@@ -1029,7 +1029,7 @@ def refresh_listing(broker_id, listing_id, claimed_status):
     if claimed_status == "rented":
         # FLOWFIX-D F16: same follow-up as set_status / the bot (offer_deal, ask_renter, open viewings).
         return {"ok": True, "status": "rented",
-                "message_vi": "Đã đánh dấu đã cho thuê.",
+                "message_vi": "Đã chuyển sang «Đã thuê».",
                 "offer_deal": db.deals.offer_deal_after_status(broker_id, "rented", result.get("kind")),
                 **_rented_followup(broker_id, listing_id, "rented", result.get("kind"))}, 200
     return {"ok": True, "status": "available", "age_days": 0.0,

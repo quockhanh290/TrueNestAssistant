@@ -951,10 +951,10 @@ def expired_for_digest(broker_id, now=None):
 # A kept text post without a photo lives 5 days.  The broker gets ONE own message on day 4 (not tied to
 # notify_digest) and, when it expires, ONE sentence with a short summary of each post BEFORE it is deleted.
 PASTE_REMIND_BEFORE_S = 86400
-EXPIRY_SOON_VI = ("Còn dưới 1 ngày nữa là bài dán chưa có ảnh hết hạn:\n{lines}\n"
-                  "{Pn} gửi ảnh cho em để đăng, hoặc mở mục Cần xem trong app để xử lý ạ.")
-EXPIRED_VI = ("Bài dán chưa có ảnh đã hết hạn 5 ngày nên em đã xóa:\n{lines}\n"
-              "Nếu còn cần, {pn} gửi lại tin kèm ảnh để em đăng lại ạ.")
+EXPIRY_SOON_VI = ("Các tin chưa có ảnh sau đây sẽ hết hạn trong vòng 24 giờ:\n{lines}\n"
+                  "{Pn} gửi ảnh cho em hoặc mở mục Cần xem trong app để xử lý nhé.")
+EXPIRED_VI = ("Các tin chưa có ảnh sau đây đã được xóa vì đã quá 5 ngày kể từ khi gửi:\n{lines}\n"
+              "Nếu vẫn cần đăng, {pn} gửi lại tin kèm ảnh nhé.")
 
 
 def _ensure_expiry_notice(conn):

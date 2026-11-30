@@ -296,8 +296,8 @@ def open_viewings_of_listing(broker_id, listing_id, limit=200, path=None):
 
 
 RENTED_VIEWINGS_HEAD_VI = "⚠️ Căn này còn {n} lịch xem sắp tới:"
-RENTED_VIEWINGS_ASK_VI = ("Căn đã cho thuê, {pn} có muốn hủy lịch không ạ? "
-                          "Em chưa hủy lịch và chưa nhắn khách.")
+RENTED_VIEWINGS_ASK_VI = ("Căn đã cho thuê. {pn} có muốn hủy các lịch xem này không ạ? "
+                          "Em chưa hủy lịch hay thông báo cho khách.")
 RENTED_BY_ASK_VI = "Có phải khách {names} thuê căn này không ạ?"
 
 
@@ -436,8 +436,8 @@ NUDGE_AFTER = NUDGE_AFTER_S
 # viewing is closed as "không rõ kết quả".  The viewing status set has no "unknown": it is stored as "done"
 # (no contact record, no client move - only db.update_viewing) with this note, so every list shows it closed.
 UNKNOWN_RESULT_NOTE = "Không rõ kết quả"
-UNKNOWN_RESULT_TEXT_VI = ("Buổi xem với {client} hôm {when} đã quá 4 ngày em chưa nhận được kết quả, nên em đã đóng "
-                          "lịch này là «không rõ kết quả». Nếu {pn} vẫn muốn ghi kết quả thì bấm nút bên dưới ạ.")
+UNKNOWN_RESULT_TEXT_VI = ("Em chưa nhận được kết quả buổi xem với {client} hôm {when} sau 4 ngày. Em đã đóng lịch với "
+                          "trạng thái «Không rõ kết quả». {pn} vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
 UNKNOWN_RESULT_NOTICE_DAYS = 7
 
 

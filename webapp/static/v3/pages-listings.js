@@ -61,7 +61,7 @@
 
   /** FLOWFIX-D F16: các câu hỏi sau "Đã thuê" (từ db.deal_outcome.after_rented_followup, câu chữ do máy chủ gửi, bot cũng dùng đúng câu này). */
   function rentedFollowup(r) {
-    var h = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p>';
+    var h = '<p class="tn-hint">Đã chuyển sang «Đã thuê».</p>';
     var vws = r.open_viewings || [];
     if (vws.length) {
       h += '<div class="tn-card"><p><b>' + esc(r.viewings_head_vi) + '</b></p>' + vws.map(function (v) {
@@ -75,7 +75,7 @@
         return '<button type="button" class="tn-btn tn-btn--soft" data-rb="' + esc(c.request_id) + '">Đúng, khách ' + esc(c.name || 'khách') + '</button>';
       }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-rb="">Không, khách khác</button></div>';
     }
-    if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
+    if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi giao dịch cho căn này ›</button>';
     return h;
   }
 
@@ -119,7 +119,7 @@
         var vw = ev.target.closest('[data-vw-cancel]');
         if (vw) {
           PF.haptic.tap();
-          PF.confirm('Hủy lịch xem này? Lịch chuyển sang Đã hủy.', function (yes) {
+          PF.confirm('Hủy lịch xem này? Lịch sẽ chuyển sang Đã hủy.', function (yes) {
             if (!yes) return;
             API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch'); }, fail);
           });

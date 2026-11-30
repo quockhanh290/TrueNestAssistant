@@ -89,7 +89,7 @@ def _delete_via_bot(deal, broker=A):
 
 
 def _reopen_sends(outbox):
-    return [o for o in outbox if o["kind"] == "send" and "Mở lại căn này?" in o["text"]]
+    return [o for o in outbox if o["kind"] == "send" and "về «Còn trống» không?" in o["text"]]
 
 
 def test_f15_bot_delete_asks_reopen_and_free_restores_prior_status():
@@ -99,10 +99,10 @@ def test_f15_bot_delete_asks_reopen_and_free_restores_prior_status():
     asks = _reopen_sends(out)
     assert len(asks) == 1 and asks[0]["chat_id"] == A
     buttons = [(b.text, b.callback_data) for row in asks[0]["markup"].inline_keyboard for b in row]
-    assert buttons == [("Còn trống", f"deal:ro:free:{lid}"), ("Vẫn đã thuê", f"deal:ro:rented:{lid}")]
+    assert buttons == [("Chuyển về còn trống", f"deal:ro:free:{lid}"), ("Giữ trạng thái đã thuê", f"deal:ro:rented:{lid}")]
     assert _status(lid) == "rented", "chua chon thi chua doi"
     ans = asyncio.run(bot_call(feat_deals.deal_reopen_cb, A, callback=f"deal:ro:free:{lid}"))
-    assert [o["text"] for o in ans if o["kind"] == "edit"] == ["Đã mở lại căn ✓"]
+    assert [o["text"] for o in ans if o["kind"] == "edit"] == ["Đã chuyển căn về «Còn trống» ✓"]
     assert _status(lid) == "submitted"
     # tap twice / old message: nothing written, stale sentence
     again = asyncio.run(bot_call(feat_deals.deal_reopen_cb, A, callback=f"deal:ro:free:{lid}"))
@@ -125,7 +125,7 @@ def test_f15_keep_rented_and_other_brokers_button_do_nothing():
     assert [o["text"] for o in other if o["kind"] == "edit"] == [db.deals.REOPEN_STALE_VI]
     assert _status(lid) == "rented"
     keep = asyncio.run(bot_call(feat_deals.deal_reopen_cb, A, callback=f"deal:ro:rented:{lid}"))
-    assert [o["text"] for o in keep if o["kind"] == "edit"] == ["Đã giữ căn là Đã thuê ✓"]
+    assert [o["text"] for o in keep if o["kind"] == "edit"] == ["Đã giữ trạng thái «Đã thuê» ✓"]
     assert _status(lid) == "rented"
 
 
@@ -149,7 +149,7 @@ def test_f15_web_cancel_returns_same_question_and_reopen_route_works():
     assert status == 200
     bot_text = db.deals.REOPEN_TEXT_VI.format(label=body["reopen"]["label"])
     assert body["reopen"]["listing_id"] == lid and body["reopen"]["text_vi"] == bot_text
-    assert (body["reopen"]["free_vi"], body["reopen"]["keep_vi"]) == ("Còn trống", "Vẫn đã thuê")
+    assert (body["reopen"]["free_vi"], body["reopen"]["keep_vi"]) == ("Chuyển về còn trống", "Giữ trạng thái đã thuê")
     assert web_call("POST", f"/api/listing/{lid}/reopen", {"choice": "bogus"}, A)[0] == 400
     assert web_call("POST", f"/api/listing/{lid}/reopen", {"choice": "free"}, B)[0] == 404
     assert _status(lid) == "rented"
@@ -251,9 +251,9 @@ def test_f18_reminder_text_and_once():
     assert len(bot.calls) == 1
     chat, text = bot.calls[0][0], bot.calls[0][1]
     assert chat == A
-    assert text == ("Còn dưới 1 ngày nữa là bài dán chưa có ảnh hết hạn:\n"
+    assert text == ("Các tin chưa có ảnh sau đây sẽ hết hạn trong vòng 24 giờ:\n"
                     "• «Cho thuê căn 2PN An Thượng giá 9 triệu gần biển»\n"
-                    "Bạn gửi ảnh cho em để đăng, hoặc mở mục Cần xem trong app để xử lý ạ.")
+                    "Bạn gửi ảnh cho em hoặc mở mục Cần xem trong app để xử lý nhé.")
     _job(day + 1800, bot)
     assert len(bot.calls) == 1, "chi nhac mot lan"
     assert paste_drafts.get_paste_draft(row["id"], now=day) is not None, "nhac khong xoa bai"
@@ -275,9 +275,9 @@ def test_f18_expired_is_told_with_summary_before_delete():
                                              now=day - 5.2 * 86400)
     bot = _job(day)
     assert len(bot.calls) == 1
-    assert bot.calls[0][1] == ("Bài dán chưa có ảnh đã hết hạn 5 ngày nên em đã xóa:\n"
+    assert bot.calls[0][1] == ("Các tin chưa có ảnh sau đây đã được xóa vì đã quá 5 ngày kể từ khi gửi:\n"
                                "• «Nhà nguyên căn Ngũ Hành Sơn 3PN xem ngay»\n"
-                               "Nếu còn cần, bạn gửi lại tin kèm ảnh để em đăng lại ạ.")
+                               "Nếu vẫn cần đăng, bạn gửi lại tin kèm ảnh nhé.")
     assert _sql("SELECT COUNT(*) FROM paste_drafts WHERE id = ?", row["id"]) == [(0,)]
     assert len(_job(day + 1800, bot).calls) == 1
 
@@ -330,7 +330,7 @@ def _run_viewings(bot, now):
 
 
 def _closed_texts(bot):
-    return [c for c in bot.calls if "không rõ kết quả" in c[1]]
+    return [c for c in bot.calls if "Không rõ kết quả" in c[1]]
 
 
 def test_f17_silence_closes_viewing_and_tells_broker_once():
@@ -341,8 +341,8 @@ def test_f17_silence_closes_viewing_and_tells_broker_once():
     assert v["status"] == "done" and "Không rõ kết quả" in v["notes"].splitlines()
     told = _closed_texts(bot)
     assert len(told) == 1 and told[0][0] == A
-    assert told[0][1] == ("Buổi xem với Lan hôm 24/11 đã quá 4 ngày em chưa nhận được kết quả, nên em đã đóng "
-                          "lịch này là «không rõ kết quả». Nếu bạn vẫn muốn ghi kết quả thì bấm nút bên dưới ạ.")
+    assert told[0][1] == ("Em chưa nhận được kết quả buổi xem với Lan hôm 24/11 sau 4 ngày. Em đã đóng lịch với "
+                          "trạng thái «Không rõ kết quả». Bạn vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
     assert told[0][2].inline_keyboard, "co nut ghi ket qua"
     assert len(deal_outcome.silence_events(A, 0)) == 1, "co admin van ghi nhu cu"
     _run_viewings(bot, make_now(2026, 11, 29, 11, 0))

@@ -457,12 +457,12 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
 # FLOWFIX-D F15 (Khanh 29/11): a deal pushes its listing to "rented" (record_deal, source "deal").  Deleting
 # that deal must ask "reopen this home?"; the state before the deal is read from tg_events (no new column).
 _REOPEN_STATUSES = ("submitted", "negotiating", "deposited", "uncertain")
-REOPEN_TEXT_VI = "Căn {label} vẫn đang là Đã thuê vì giao dịch vừa xóa. Mở lại căn này?"
-REOPEN_FREE_VI = "Còn trống"
-REOPEN_KEEP_VI = "Vẫn đã thuê"
-REOPEN_DONE_FREE_VI = "Đã mở lại căn ✓"
-REOPEN_DONE_KEEP_VI = "Đã giữ căn là Đã thuê ✓"
-REOPEN_STALE_VI = "Câu hỏi này không còn hiệu lực ạ (căn đã được đổi trạng thái)."
+REOPEN_TEXT_VI = "Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. Anh/chị muốn chuyển căn này về «Còn trống» không?"
+REOPEN_FREE_VI = "Chuyển về còn trống"
+REOPEN_KEEP_VI = "Giữ trạng thái đã thuê"
+REOPEN_DONE_FREE_VI = "Đã chuyển căn về «Còn trống» ✓"
+REOPEN_DONE_KEEP_VI = "Đã giữ trạng thái «Đã thuê» ✓"
+REOPEN_STALE_VI = "Trạng thái căn đã thay đổi. Câu hỏi này không còn hiệu lực."
 
 
 def _deal_rented_event(conn, broker_id, listing_id, deal_created_at=None):
