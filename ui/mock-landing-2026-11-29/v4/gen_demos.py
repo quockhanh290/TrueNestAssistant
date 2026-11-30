@@ -40,11 +40,14 @@ b4 = chat.CHATS['b4']['events'][0]
 D['b4'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b4), dict(k='tap', t='🔄 Cập nhật trong web app')])
 EM = dict(name='TrueNest · Renter assistant', av='T')
 e11, e12, e13, e14 = (chat.CHATS[k]['events'] for k in ('e11', 'e12', 'e13', 'e14'))
-for suf, app11, app12, app14 in (('', 'kh-nhu-cau', 'kh-de-xuat', 'kh-trang-chinh'), ('e', 'kh-trang-chinh-en', 'kh-de-xuat-en', 'kh-trang-chinh-en')):
-    D['e11' + suf] = dict(EM, steps=[msg(e11[0]), dict(k='tap', t='Confirm'), msg(e11[1]), dict(k='app', img=app11)])
+# Doi chieu Ember voi main a0969e79 (30/11): ma nhu cau la <code>, them hang Close request; chi giu buoc mini app khi bot that co nut dan toi
+# (e11 vi: Edit request -> /request/{id} = kh-nhu-cau; e12: Compare offers -> /offers = kh-de-xuat; e11e chua co anh kh-nhu-cau-en; e13 /booked, e14 khong co nut -> chi chat)
+e11[1] = dict(e11[1], text=e11[1]['text'].replace('<b>abc123</b>', '<code>abc123</code>'), rows=[['Edit request'], ['Compare offers'], ['Close request']])
+for suf, app12 in (('', 'kh-de-xuat'), ('e', 'kh-de-xuat-en')):
+    D['e11' + suf] = dict(EM, steps=[msg(e11[0]), dict(k='tap', t='Confirm'), msg(e11[1])] + ([dict(k='tap', t='Edit request'), dict(k='app', img='kh-nhu-cau')] if not suf else [dict(k='tap', t='Edit request')]))
     D['e12' + suf] = dict(EM, steps=[msg(e12[0]), dict(k='tap', t='Compare offers'), dict(k='app', img=app12)])
-    D['e13' + suf] = dict(EM, steps=[msg(e13[0]), msg(e13[1]), dict(k='tap', t='View schedule'), dict(k='app', img='kh-chon-gio')])
-    D['e14' + suf] = dict(EM, steps=[msg(e14[0]), dict(k='tap', t='Tiếng Việt' if not suf else 'English'), dict(k='app', img=app14, dark=False)])
+    D['e13' + suf] = dict(EM, steps=[msg(e13[0]), msg(e13[1]), dict(k='tap', t='View schedule')])
+    D['e14' + suf] = dict(EM, steps=[msg(e14[0]), dict(k='tap', t='Tiếng Việt' if not suf else 'English')])
 for s in D.values():
     for st in s['steps']:
         if st['k'] == 'app':
