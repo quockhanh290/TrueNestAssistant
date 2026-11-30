@@ -21,7 +21,7 @@
     this.msgs = h('div', 'dm-msgs'); this.list = h('div', 'dm-in'); this.msgs.appendChild(this.list); chat.appendChild(this.msgs);
     chat.appendChild(h('div', 'dm-cmp', 'Message'));
     this.app = h('div', 'dm-app');
-    ph.appendChild(h('div', 'dm-sb', '<b>9:41</b><span><i><s style="height:35%"></s><s style="height:55%"></s><s style="height:78%"></s><s style="height:100%"></s></i><em></em></span>'));
+    ph.appendChild(h('div', 'dm-sb', '<b>9:41</b><span><svg viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.7" y="5.5" width="3" height="6.5" rx=".8"/><rect x="9.4" y="3" width="3" height="9" rx=".8"/><rect x="14" y="0" width="3" height="12" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.2 4.3a9.600 9.600 0 0 1 13.600 0M3.600 6.900a6.200 6.200 0 0 1 8.800 0M6 9.400a2.800 2.800 0 0 1 4 0"/></svg><svg viewBox="0 0 27 12" fill="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3.300" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.200 4v4c.9-.3 1.600-1.100 1.600-2s-.7-1.700-1.600-2z" opacity=".45"/></svg></span>'));
     ph.appendChild(chat); ph.appendChild(this.app);
     root.appendChild(bar); root.appendChild(ph);
     this.bC.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('chat'); };
