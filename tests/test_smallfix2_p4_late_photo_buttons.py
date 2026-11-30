@@ -1,6 +1,7 @@
-"""SMALLFIX2 P4 (owner decision): every button of a "which post for this photo?" question stays pressable
-after the 30-minute timer.  A late tap still merges the photo while it waits in the hold (paste_photo_holds,
-5 days); a photo already handled keeps the old "hết hạn / đã xử lý" answer.
+"""SMALLFIX2 P4 (Khanh keeps L5-E: the buttons come off the message after 30 minutes).  This file pins what is
+NOT changed: an old callback (a stale client, a second device) still works while the photo waits in the hold
+(paste_photo_holds, 5 days), and a photo already handled keeps the old "hết hạn / đã xử lý" answer.  It does not
+assert that the buttons stay on the message, so it does not contradict L5-E (tests/test_photofix8_l5e_30_11.py).
 
 Run: python -m pytest tests/test_smallfix2_p4_late_photo_buttons.py -q --timeout=120
 """
