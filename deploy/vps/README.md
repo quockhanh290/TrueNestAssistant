@@ -294,3 +294,12 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 - **`OPS_SSHD_CONFIG`** (mặc định `/etc/ssh/sshd_config`): tệp cấu hình sshd và các tệp `Include` được đọc để biết `PasswordAuthentication`. Chưa kiểm: `sshd_config.d/*.conf` do cloud-init đặt có thể là 600 (user `truenest` không đọc được) thì tín hiệu `ssh_password` báo lỗi đọc (log `ops signal ssh_password failed`), không báo sai; khi đó cần `chmod 640` + nhóm đọc.
 - Nút lệnh (`Khởi động lại`, `Lùi bản`, `Thử lại`) hỏi lại 60 giây; `Xem log` chạy ngay. Bot ops chỉ chạy `opsctl restart|logs`, `deploy.sh <bản trước> <env>`, `restore_r2.sh <env> --latest` bằng danh sách tham số, ghi `act-run ...` vào log.
 - Trước khi bật tin `Web chậm`: đo trên VPS bao nhiêu dòng `webapp.access` khớp mẫu (đo 22/11 chỉ 393/2.926 dòng khớp) vì p95 chỉ đúng cho phần khớp.
+
+
+## Chủ đề (topic) trong chat bot ops — OPSTHREAD 29/11/2026
+
+Sáu chủ đề: Cần xử lý, Hệ thống, Báo cáo, Cung, Cầu, Sweep (mẫu `ui/mock-opsthread-2026-11-29/`). Chưa bật thì mọi tin gửi như cũ.
+1. BotFather > bot ops > Bot Settings > bật **Threaded mode**.
+2. Trên VPS, một lần: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.ops_topics --env-file /etc/truenest/ops.env ensure`. Lệnh kiểm `getMe.has_topics_enabled`, tạo chủ đề còn thiếu, ghi `ops_topics.json` trong `OPS_ALERT_DIR`, in `OPS_TOPIC_HE_THONG=<id>` và `OPS_TOPIC_SWEEP=<id>` (không in token) cho phiên Radar đặt env. Chạy lại an toàn (không tạo trùng); `show` chỉ đọc tệp.
+3. Tắt khẩn cấp: `OPS_TOPICS=0` trong ops.env (hoặc xoá `ops_topics.json`). Chủ đề bị xoá tay: lần gửi kế tiếp gặp "thread not found" tự tạo lại đúng 1 lần.
+4. Tin có nút callback của bot môi giới vẫn đi bot môi giới (chat đó không có chủ đề), không kèm thread id.

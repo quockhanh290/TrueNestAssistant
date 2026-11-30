@@ -659,7 +659,8 @@ def run_digest(send, path=None, now=None):
 def send_via_ops(text, button_text, url):
     from tgkit import admin_notify
     markup = {"inline_keyboard": [[{"text": button_text, "web_app": {"url": url}}]]}
-    return bool(admin_notify.send_sync(text, via="ops", reply_markup=markup))
+    with admin_notify.topic_scope("kho_review"):      # OPSTHREAD: topic Cần xử lý (web_app button, no callback)
+        return bool(admin_notify.send_sync(text, via="ops", reply_markup=markup))
 
 
 def _set_meta(path, key, value):

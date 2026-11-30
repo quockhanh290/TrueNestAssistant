@@ -280,6 +280,20 @@ def take_pending(nonce: str, uid: int) -> dict | None:
     return item
 
 
+def _thread_kw(message) -> dict:
+    """OPSTHREAD: a command typed in a topic is answered in that topic (message_thread_id of the incoming message).
+    Set explicitly because reply_text only copies it when Telegram marks the message as a topic message."""
+    thread = getattr(message, "message_thread_id", None)
+    return {"message_thread_id": thread} if isinstance(thread, int) and not isinstance(thread, bool) and thread > 0 else {}
+
+
+async def _rt(message, text, **kw):
+    for key, value in _thread_kw(message).items():
+        kw.setdefault(key, value)
+    return await message.reply_text(text, **kw)
+
+
+
 async def ask_confirm(update, label: str, argv: list, timeout: float):
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
     nonce = make_pending(update.effective_user.id, label, argv, timeout)
@@ -288,7 +302,7 @@ async def ask_confirm(update, label: str, argv: list, timeout: float):
         InlineKeyboardButton("Huy", callback_data=f"no:{nonce}"),
     ]])
     audit(update, f"hoi xac nhan: {label}")
-    await update.message.reply_text(
+    await _rt(update.message, 
         f"Xac nhan chay: {label}\n(het han sau {int(cfg().ttl)} giay)", reply_markup=kb)
 
 
@@ -374,7 +388,7 @@ def slice_usage() -> str:
 
 
 async def _reply(update, text: str):
-    await update.message.reply_text(clean(text))
+    await _rt(update.message, clean(text))
 
 
 @admin_only
@@ -546,36 +560,36 @@ def _report_page(env, page):
 async def cmd_metrics(update, context):
     env, valid = _report_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/metrics {env}")
     rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "metrics"])
     if rc == 0:
-        return await update.message.reply_text(out)
-    await update.message.reply_text(f"Không lấy được số liệu ({env}), mã {rc}.\n{out}")
+        return await _rt(update.message, out)
+    await _rt(update.message, f"Không lấy được số liệu ({env}), mã {rc}.\n{out}")
 
 
 @admin_only
 async def cmd_baocao(update, context):
     env, valid = _report_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/baocao {env}")
     rc, text, markup = await asyncio.to_thread(_report_page, env, 0)
     if text is None:
-        return await update.message.reply_text(f"Không lấy được báo cáo ({env}), mã {rc}.")
-    await update.message.reply_text(text, reply_markup=markup)
+        return await _rt(update.message, f"Không lấy được báo cáo ({env}), mã {rc}.")
+    await _rt(update.message, text, reply_markup=markup)
 
 
 @admin_only
 async def cmd_cau(update, context):
     env, valid = _report_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/cau {env}")
     rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "bridges"])
     if rc == 0:
-        return await update.message.reply_text(clip(redact(out)))
-    await update.message.reply_text(clip(redact(f"Không lấy được trạng thái cầu ({env}), mã {rc}.\n{out}")))
+        return await _rt(update.message, clip(redact(out)))
+    await _rt(update.message, clip(redact(f"Không lấy được trạng thái cầu ({env}), mã {rc}.\n{out}")))
 
 
 @admin_only
@@ -632,42 +646,42 @@ def _tool_text(out, rc, env):
 async def cmd_approve(update, context):
     env, args, valid = _split_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/approve {env} " + " ".join(a[:20] for a in args[:2]))
     if not args:
         rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-list"])
-        return await update.message.reply_text(out)
+        return await _rt(update.message, out)
     if not TELEGRAM_ID_RE.match(args[0]):
-        return await update.message.reply_text("ID không hợp lệ.")
+        return await _rt(update.message, "ID không hợp lệ.")
     tier = args[1] if len(args) > 1 else "premium"
     if not TIER_RE.match(tier):
-        return await update.message.reply_text("Gói phải là Premium.")
+        return await _rt(update.message, "Gói phải là Premium.")
     rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-approve", args[0], tier])
-    await update.message.reply_text(_tool_text(out, rc, env))
+    await _rt(update.message, _tool_text(out, rc, env))
 
 
 @admin_only
 async def cmd_reject(update, context):
     env, args, valid = _split_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/reject {env} " + " ".join(a[:20] for a in args[:1]))
     if not args or not TELEGRAM_ID_RE.match(args[0]):
-        return await update.message.reply_text("ID không hợp lệ.")
+        return await _rt(update.message, "ID không hợp lệ.")
     rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-reject", args[0]])
-    await update.message.reply_text(_tool_text(out, rc, env))
+    await _rt(update.message, _tool_text(out, rc, env))
 
 
 @admin_only
 async def cmd_deallog(update, context):
     env, valid = _report_env(context)
     if not valid:
-        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+        return await _rt(update.message, f"Môi trường không hợp lệ: {env}")
     audit(update, f"/deallog {env}")
     rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "deallog"])
     if rc == 0:
-        return await update.message.reply_text(out)
-    await update.message.reply_text(f"Không lấy được nhật ký deal ({env}), mã {rc}.\n{out}")
+        return await _rt(update.message, out)
+    await _rt(update.message, f"Không lấy được nhật ký deal ({env}), mã {rc}.\n{out}")
 
 
 @admin_only
@@ -788,19 +802,19 @@ async def on_act_callback(update, context):
     rc, result = await asyncio.to_thread(run_cmd, argv, wait)
     audit(update, f"act-run {env} {alert_id} {label} ma={rc}")
     if op == "logs":
-        return await q.message.reply_text(clip(redact(result)))
-    await q.message.reply_text(clip(redact(f"{label} -> ma {rc}\n{result}")))
+        return await _rt(q.message, clip(redact(result)))
+    await _rt(q.message, clip(redact(f"{label} -> ma {rc}\n{result}")))
 
 
 @admin_only
 async def cmd_admin(update, context):
     if not cfg().admin_urls:
-        return await update.message.reply_text(
+        return await _rt(update.message, 
             "Chưa cấu hình địa chỉ trang Quản trị (OPS_ADMIN_URL).")
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
     rows = [[InlineKeyboardButton(label, web_app=WebAppInfo(url=url))]
             for label, url in cfg().admin_urls]
-    await update.message.reply_text("Mở trang Quản trị:", reply_markup=InlineKeyboardMarkup(rows))
+    await _rt(update.message, "Mở trang Quản trị:", reply_markup=InlineKeyboardMarkup(rows))
 
 
 @admin_only

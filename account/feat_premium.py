@@ -251,14 +251,15 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     dname = _html.escape(str(broker.get("display_name") or broker.get("name") or ""))
     if admin_notify.admin_id():
         try:
-            await admin_notify.send(
-                f"💰 <b>Yêu cầu premium mới</b>\n\n"
-                f"👤 {uname} {('(' + dname + ')') if dname else ''}\n"
-                f"🆔 <code>{uid}</code>\n"
-                f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
-                f"🔑 Request: <code>{rid}</code>\n\n"
-                f"Duyệt trong bot điều hành: <code>/approve {uid} {tier}</code>",
-                parse_mode="HTML", bot=ctx.bot)
+            with admin_notify.topic_scope("premium"):       # OPSTHREAD: topic Cần xử lý
+                await admin_notify.send(
+                    f"💰 <b>Yêu cầu premium mới</b>\n\n"
+                    f"👤 {uname} {('(' + dname + ')') if dname else ''}\n"
+                    f"🆔 <code>{uid}</code>\n"
+                    f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
+                    f"🔑 Request: <code>{rid}</code>\n\n"
+                    f"Duyệt trong bot điều hành: <code>/approve {uid} {tier}</code>",
+                    parse_mode="HTML", bot=ctx.bot)
         except Exception:
             pass
     ctx.user_data.pop("wanted_tier", None)
