@@ -67,7 +67,7 @@ def test_viewing_reminder_shows_vietnam_time_not_host_time(monkeypatch):
     create_broker(None, broker)
     _viewing(broker, make_now(2026, 10, 20, 15, 0))
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 20, 14, 5))
+    _run(bot, make_now(2026, 10, 20, 14, 35))      # Khanh 30/11: the one reminder is ~30 min ahead
     # feat_remind_viewings.py:70-83 formats the scheduled wall-clock time.
     expected_time = vntime.from_ts(vntime.to_ts(make_now(2026, 10, 20, 15, 0))).strftime("%H:%M")
     assert expected_time in bot.calls[0][1]
@@ -78,9 +78,9 @@ def test_moving_a_viewing_re_arms_its_reminder():
     create_broker(None, broker)
     vid = _viewing(broker, make_now(2026, 10, 20, 15, 0))
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 20, 14, 0))
+    _run(bot, make_now(2026, 10, 20, 14, 35))
     db.update_viewing(vid, scheduled_at=vntime.to_ts(make_now(2026, 10, 20, 16, 0)))
-    _run(bot, make_now(2026, 10, 20, 15, 0))
+    _run(bot, make_now(2026, 10, 20, 15, 35))
     assert len(bot.calls) == 2
 
 
@@ -104,10 +104,10 @@ def test_late_pre_reminder_uses_real_minutes_and_retries_only_three_times():
     _viewing(broker, make_now(2026, 10, 20, 15, 0))
     bot = FakeBot({broker: RuntimeError("network")})
     now = make_now(2026, 10, 20, 14, 20)
-    for minute in (20, 25, 30, 35):
+    for minute in (30, 35, 40, 45):
         _run(bot, make_now(2026, 10, 20, 14, minute))
     assert len(bot.calls) == 3
-    assert "40 phút" in bot.calls[0][1]
+    assert "30 phút" in bot.calls[0][1]
 
 
 def test_pre_reminder_lists_three_and_more_and_uses_broker_pronoun():
@@ -116,7 +116,7 @@ def test_pre_reminder_lists_three_and_more_and_uses_broker_pronoun():
     db.update_broker(broker, pronoun="chị")
     _viewing(broker, make_now(2026, 10, 20, 15, 0), listings=5)
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 20, 14, 0))
+    _run(bot, make_now(2026, 10, 20, 14, 35))
     assert "và 2 căn nữa" in bot.calls[0][1]
     assert "anh" not in bot.calls[0][1].lower()
 

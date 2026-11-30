@@ -65,8 +65,7 @@ def _pre30_text(viewing, now):
     """The existing pre-viewing text plus the client's phone line (same layout, "còn N phút")."""
     lines = _pre_text(viewing, now).split("\n")
     at = next((i for i, line in enumerate(lines) if line.startswith("Khách: ")), 1)
-    # always the name: the 60-minute reminder (or a digest) may already have "mentioned" it, which _pre_text masks
-    lines[at] = "Khách: " + html.escape(str(viewing.get("client_name") or "khách"), quote=False)
+    # the name keeps _pre_text's rule: shown as "khách" only when a digest already named this viewing today (GROUPC T3)
     phone = _client_phone_line(viewing)
     if phone:
         lines.insert(at + 1, phone.rstrip("\n"))
@@ -250,16 +249,10 @@ async def run(rs, now):
     for viewing in remind_viewings.pre_viewings(now_ts):
         await rs.send("viewing_pre", viewing["broker_id"],
                       [(viewing["id"], int(viewing["scheduled_at"]))],
-                      _pre_text(viewing, now), _pre_markup(viewing["id"]),
-                      pref="notify_viewing", max_attempts=3, now=now)
-    for viewing in remind_viewings.pre30_viewings(now_ts):
-        # Khanh 30/11: the broker is told 30 minutes ahead too; one message per (viewing, time),
-        # a cancelled or moved viewing is not scheduled-at-that-time any more so it is never sent.
-        # same kind as the 60-minute reminder (same quiet-hours exemption and budget); own window key
-        await rs.send("viewing_pre", viewing["broker_id"],
-                      [(viewing["id"], "%d:30min" % int(viewing["scheduled_at"]))],
                       _pre30_text(viewing, now), _pre30_markup(viewing["id"]),
                       pref="notify_viewing", max_attempts=3, now=now)
+        # Khanh 30/11: the ONE broker reminder, ~30 minutes ahead, once per (viewing, time); a cancelled or
+        # moved viewing is no longer scheduled at that time, so nothing goes out for the old one.
     # L3FIX2: imported here, not at module top: feat_reminders imports this module for HANDLERS,
     # and feat_viewings (APPLINK2) imports this module first in a fresh process -> circular import.
     from reminders import feat_reminders
