@@ -116,7 +116,12 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .dm-dots{align-self:flex-start;display:flex;gap:1cqw;padding:2.6cqw 3cqw;border-radius:3.9cqw;background:var(--b-surface);border:1px solid var(--b-line)}
 .dm-dots i{width:1.6cqw;height:1.6cqw;border-radius:50%;background:var(--b-ink-3);animation:dmd 1s infinite}.dm-dots i:nth-child(2){animation-delay:.15s}.dm-dots i:nth-child(3){animation-delay:.3s}
 @keyframes dmd{0%,60%,100%{opacity:.3}30%{opacity:1}}
-.dm-pop{animation:dmp .3s ease-out}
-@keyframes dmp{from{opacity:0;transform:translateY(2cqw) scale(.97)}to{opacity:1;transform:none}}
+.dm-pop{animation:dmp .42s cubic-bezier(.2,.9,.3,1.2) both}
+.dm-m.in.dm-pop{transform-origin:0 100%}.dm-m.out.dm-pop{transform-origin:100% 100%}
+@keyframes dmp{from{opacity:0;transform:translateY(3cqw) scale(.82)}60%{opacity:1}to{opacity:1;transform:none}}
+.dm-kb.dm-pop{animation:none}.dm-kb.dm-pop .dm-kr{animation:dmk .38s cubic-bezier(.2,.9,.3,1.15) both}
+.dm-kb.dm-pop .dm-kr:nth-child(2){animation-delay:.07s}.dm-kb.dm-pop .dm-kr:nth-child(3){animation-delay:.14s}.dm-kb.dm-pop .dm-kr:nth-child(n+4){animation-delay:.21s}
+@keyframes dmk{from{opacity:0;transform:translateY(2cqw) scale(.94)}to{opacity:1;transform:none}}
+.dm-dots i{animation-name:dmb}@keyframes dmb{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-1cqw)}}
 @media (min-width:900px){.dm{margin:0;gap:12px}.dm-phone{aspect-ratio:600/1298;width:min(320px,calc((100svh - 190px) * .462))}}
-@media (prefers-reduced-motion:reduce){.dm-pop,.dm-dots i{animation:none}.dm-chat,.dm-app,.dm-kr span{transition:none}}
+@media (prefers-reduced-motion:reduce){.dm-pop,.dm-dots i,.dm-kb.dm-pop .dm-kr{animation:none}.dm-chat,.dm-app,.dm-kr span{transition:none}}
