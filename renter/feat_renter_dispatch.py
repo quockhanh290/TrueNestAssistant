@@ -34,7 +34,7 @@ def _board_markup(request_id):
 # FLOWFIX-B F4/F5: broker-bot texts that used to be words only now carry one button to the right Mini App screen.
 # Labels are the ones already on screen: feat_viewings ("Mở lịch xem trong app"), feat_remind_viewings
 # (VIEWING_APP_TEXT, OUTCOME_APP_TEXT) and feat_clients ("Xem khách"). No new words.
-LIST_APP_TEXT = "Mở lịch xem trong app"
+LIST_APP_TEXT = "Xem lịch trong app"
 CLIENT_APP_TEXT = "\U0001F440 Xem khách"
 
 

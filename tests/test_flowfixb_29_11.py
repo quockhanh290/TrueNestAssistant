@@ -232,7 +232,7 @@ def test_debrief_summary_old_row_without_ids_has_no_button(env):
 
 
 LIST_URL = BASE + "/v3/viewings"
-LIST_LABEL = "Mở lịch xem trong app"
+LIST_LABEL = "Xem lịch trong app"
 
 
 @pytest.mark.parametrize("kind,payload", [
