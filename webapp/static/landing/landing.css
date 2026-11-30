@@ -13,7 +13,7 @@
 @font-face{font-family:'JetBrains Mono';font-weight:500;font-display:swap;src:url(/static/v2/fonts/jetbrains-mono-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC}
 /* Landing v3 — moi khoi = mot tinh nang. Mau CHI qua token v3 bo cl; khong hex. */
 *{box-sizing:border-box;margin:0}
-html{-webkit-text-size-adjust:100%;color-scheme:light;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%;color-scheme:light;scroll-behavior:smooth}
 html[data-scheme="dark"]{color-scheme:dark}
 body{font:400 17px/1.5 'Be Vietnam Pro',system-ui,sans-serif;background:var(--b-bg);color:var(--b-ink);-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%}
@@ -33,7 +33,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--b-ink);outline-offs
 .chip{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
 [data-lang="en"] [data-l="vi"],[data-lang="vi"] [data-l="en"]{display:none}
 
-.blk{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;padding:70px 0 18px;border-bottom:1px solid var(--b-line)}
+.blk{min-height:100svh;content-visibility:auto;contain-intrinsic-size:auto 100svh;display:flex;align-items:center;padding:70px 0 18px;border-bottom:1px solid var(--b-line)}
 .blk:nth-of-type(even){background:var(--b-surface-2)}
 .who{display:block;margin-bottom:10px;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--b-link)}
 .blk p{margin-top:12px;color:var(--b-ink-2);font-size:16px;line-height:1.45}
@@ -80,7 +80,7 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .cta .txt{max-width:640px}.cta .btns{margin-top:22px}
 
 /* ===== Demo dong: man dien thoai co animation (demo.js). Mau chi qua token --b-*; co chu = cqw theo be rong khung. ===== */
-html{scroll-snap-type:y proximity}
+
 .dm{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .dm-bar{display:flex;gap:8px;align-items:center}
 .dm-tabs{display:flex;border:1px solid var(--b-line);border-radius:12px;overflow:hidden;background:var(--b-surface)}
