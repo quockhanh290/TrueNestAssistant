@@ -131,17 +131,19 @@
 
   /* LANGFIX2: lan dau (chua chon, chua co ngon ngu tu dong) hoi may chu ngon ngu bot truoc MOI lenh /api/renter/ khac,
    * nen khong man nao ve chu bang ngon ngu Telegram roi moi doi. Co ngon ngu khac thi nap + tai lai (lenh treo, khong ve gi). */
-  var langGate = null;
+  var langGate = null, langDone = false;
   function langProbe(path) {
     var p = P();
     if (!p.userLanguage || !p.autoLanguage || String(path).indexOf('/api/renter/') !== 0 || path === '/api/renter/lang') return null;
-    if (p.chosenLanguage() || p.autoLanguage()) return null;
+    if (langDone || p.chosenLanguage() || p.autoLanguage()) return null;
     if (!langGate) {
-      langGate = doRequest('GET', '/api/renter/lang', null, undefined, { 'X-App-Lang': '' }).then(function (d) {
+      var asked = doRequest('GET', '/api/renter/lang', null, undefined, { 'X-App-Lang': '' }).then(function (d) {
         var lang = d && d.lang;
-        if (lang && p.adoptLanguage(lang)) return new Promise(function () {});
-        if (lang) p.settleLanguage(lang);
+        if (lang && p.adoptLanguage(lang)) { if (p.autoLanguage() === lang) return new Promise(function () {}); }   /* chi dung han khi trang that su tai lai */
+        else if (lang) p.settleLanguage(lang);
       }, function () { /* khong hoi duoc: de lenh that tu bao loi cua no */ });
+      var cap = new Promise(function (ok) { setTimeout(ok, 3000); });   /* tran thoi gian: cong khong bao gio giu lenh qua 3 giay */
+      langGate = Promise.race([asked, cap]).then(function () { langDone = true; });
     }
     return langGate;
   }
