@@ -87,7 +87,7 @@ html{scroll-snap-type:y proximity}
 .dm-tabs button,.dm-re{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--b-ink-2);font:500 13.5px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
 .dm-tabs button.on{background:var(--b-primary);color:var(--b-on-primary)}
 .dm-re{min-width:44px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);font-size:19px;color:var(--b-ink)}
-.dm-phone{container-type:inline-size;width:min(84vw,320px);aspect-ratio:390/580;position:relative;overflow:hidden;border-radius:30px;border:6px solid var(--b-ink);background:var(--b-bg);box-shadow:var(--b-shadow);color:var(--b-ink)}
+.dm-phone{container-type:inline-size;width:min(84vw,320px,calc((100svh - 150px) * .462));aspect-ratio:600/1298;position:relative;overflow:hidden;border-radius:30px;border:6px solid var(--b-ink);background:var(--b-bg);box-shadow:var(--b-shadow);color:var(--b-ink)}
 .dm-chat,.dm-app{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .35s}
 .dm-app{opacity:0;pointer-events:none;background:var(--b-photo-bg)}
 .dm[data-tab="app"] .dm-app{opacity:1}.dm[data-tab="app"] .dm-chat{opacity:0}
