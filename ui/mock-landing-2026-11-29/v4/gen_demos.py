@@ -25,11 +25,11 @@ def msg(e, **kw):
     return o
 
 
-c01, c10 = load('c01'), load('c10')
+c01, c10, c11 = load('c01'), load('c10'), load('c11')
 D = {}
 fwd = dict(c01[0]); fwd['text'] = 'Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567'
 D['b1'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
-    msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), dict(k='app', img='app-b1')])
+    msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), msg(c11[0]), msg(c11[1]), dict(k='tap', t='Quản lý căn'), dict(k='app', img='app-b1')])
 D['b2'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
     msg(pick(c10, 'Em bóc được')), dict(k='tap', t='✅ Đúng rồi, tìm tin'), msg(pick(c10, 'Em tìm được')),
     dict(k='tap', t='1. Gửi cho khách'), msg(pick(c10, 'Chọn tin gửi')), dict(k='app', img='mg-khop')])
