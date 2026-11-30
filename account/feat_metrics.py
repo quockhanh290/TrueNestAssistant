@@ -66,6 +66,13 @@ async def cmd_metrics(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"• Hoa hồng: <b>{m['deals_count']}</b> deal × "
         f"{_fmt_vnd(m['commission_total'])}",
     ]
+    try:   # SMALLFIX 3 (COMMREC): fee the trial-mode TrueNest deals would have owed, statistics only
+        from db.deal_source import pilot_fee_shadow
+        shadow = pilot_fee_shadow(since=since)
+        lines.append(f"• Phí lẽ ra phải trả (dùng thử): <b>{shadow['deals']}</b> deal — "
+                     f"<b>{_fmt_vnd(shadow['total_vnd'])}</b>")
+    except Exception:
+        pass
 
     # ---- công nợ: per-broker list for bill cross-check ----
     if m["debts"]:

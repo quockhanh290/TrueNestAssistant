@@ -96,6 +96,12 @@ def get_me(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 
+def get_language(tg_id):
+    """LANGFIX2: the language the bot talks to this renter in (latest request), or null when there is none.
+    A tiny call the app makes before it draws any words, so the first open never shows the Telegram language first."""
+    return {"lang": renter_rules.known_language(tg_id)}, 200
+
+
 def post_language(tg_id, body):
     language = renter_rules.save_chosen_language(tg_id, (body or {}).get("language") if isinstance(body, dict) else None)
     if language is None:

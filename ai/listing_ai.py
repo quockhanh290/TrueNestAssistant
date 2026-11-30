@@ -760,6 +760,8 @@ def read_listing(text, photo_count=0):
              if isinstance(w, str) and w and _in_text(w, text)]
     fields = dict(rule_result.get("fields", {}))
     confidence = dict(rule_result.get("confidence", {}))
+    # GUESSAREA (Khanh 29/11): a district read from the NAMED AREA of the post (area_landmark table) is no guess.
+    named_area_district = (parser.area_landmark(text, skip_near=True) or {}).get("district") or ""
     for field in _AI_FIELDS:
         if field in _NEW_AI_FIELDS and field not in ai:
             continue
@@ -818,7 +820,9 @@ def read_listing(text, photo_count=0):
                 continue
         fields[field] = value
         confidence[field] = ("medium" if field not in ("district", "ward")
-                             or _in_text(value, text) else "low")
+                             or _in_text(value, text)
+                             or (field == "district" and _fold(value) == _fold(named_area_district))
+                             else "low")
         if field == "price_vnd" and _price_words_only(value, text):
             confidence[field] = "words"      # SEC-R20 Q6: the card says "(em đọc từ chữ)"
     filled = set()
@@ -849,7 +853,7 @@ def read_listing(text, photo_count=0):
                 district = None          # a district written in the post is never replaced by an area guess
         if district:
             fields["district"] = district
-            confidence["district"] = "low"
+            confidence["district"] = "medium" if _fold(district) == _fold(named_area_district) else "low"
             filled.add("district")
     if not fields.get("ward") and not _street_is_ambiguous(fields.get("street")):
         ward = _legacy_unit_ward(fields.get("street"), text) if fields.get("street") else None
@@ -867,7 +871,7 @@ def read_listing(text, photo_count=0):
                     else None)
         if district:
             fields["district"] = district
-            confidence["district"] = "low"
+            confidence["district"] = "medium" if _fold(district) == _fold(named_area_district) else "low"
             filled.add("district")
     if fields.get("ward") and fields.get("district") and not _ward_matches_district(
             fields["ward"], fields["district"]):

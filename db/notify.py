@@ -215,7 +215,8 @@ def release_notification(nid, path=None):
 # QUIETPRON: web->bot outbox kinds that DM one broker unprompted (payload broker_id). Replies to something the
 # broker just did (deal_fee_instructions, bridge_link_send, web_draft_saved, ...) and admin notices are not here.
 QUIET_OUTBOX_KINDS = frozenset({"xbroker_notice", "listing_report", "listing_match", "trial_expiring",
-                                "velocity_warning", "pilot_ended", "kho_stale_remind", "broker_text"})
+                                "velocity_warning", "pilot_ended", "kho_stale_remind", "broker_text",
+                                "xrent_confirm"})
 
 
 def outbox_quiet_due(ntype, payload, now_ts=None, path=None):

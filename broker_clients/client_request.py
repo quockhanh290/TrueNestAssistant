@@ -1673,4 +1673,10 @@ def parse_client_request(text, reference_time=None):
     out["want_lease_type"] = wants.get("want_lease_type")
     out["needs_foreigner_ok"] = bool(wants.get("needs_foreigner_ok"))
     out["needs_ev"] = bool(wants.get("needs_ev"))
+    # REQFIELDS (Khanh 29/11): the fields a standard listing post carries, read from the need (one reader, db.request_fields).
+    from db.request_fields import read_request_fields
+    fields = read_request_fields(text)
+    out.update(fields)
+    if fields.get("pets_required") and "pets" not in out:
+        out["pets"] = "allowed"
     return out

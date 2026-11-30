@@ -303,3 +303,9 @@ Sáu chủ đề: Cần xử lý, Hệ thống, Báo cáo, Cung, Cầu, Sweep (m
 2. Trên VPS, một lần: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.ops_topics --env-file /etc/truenest/ops.env ensure`. Lệnh kiểm `getMe.has_topics_enabled`, tạo chủ đề còn thiếu, ghi `ops_topics.json` trong `OPS_ALERT_DIR`, in `OPS_TOPIC_HE_THONG=<id>` và `OPS_TOPIC_SWEEP=<id>` (không in token) cho phiên Radar đặt env. Chạy lại an toàn (không tạo trùng); `show` chỉ đọc tệp.
 3. Tắt khẩn cấp: `OPS_TOPICS=0` trong ops.env (hoặc xoá `ops_topics.json`). Chủ đề bị xoá tay: lần gửi kế tiếp gặp "thread not found" tự tạo lại đúng 1 lần.
 4. Tin có nút callback của bot môi giới vẫn đi bot môi giới (chat đó không có chủ đề), không kèm thread id.
+
+## Inline mode cho bot môi giới (INLINEMODE 29/11) — việc Khanh làm ở BotFather
+Môi giới gõ `@<bot> 2pn sơn trà` (hoặc `12tr hải châu`, tên toà, mã căn) trong bất kỳ chat nào, chọn căn của chính mình, thẻ căn (ảnh + tóm tắt + link /s/) được chèn vào chat. Code đã có trong `broker_clients/feat_inline.py`; bot chỉ nhận inline khi BotFather bật:
+1. BotFather → `/setinline` → chọn `@truenest_assistant_stagingbot` → placeholder gợi ý: `2pn sơn trà`.
+2. Tuỳ chọn: `/setinlinefeedback` → chọn bot → `Enabled` (100%). Khi bật, lúc môi giới chọn một căn, trang chia sẻ của căn đó được đặt `sent_confirmed_at` (hiện trong danh sách link đã gửi). Không ghi khách nào và không ghi lịch sử gửi. Không bật thì thẻ vẫn gửi được, trang chỉ không hiện trong danh sách link đã gửi.
+3. Bản thật (prod) làm lại hai bước trên cho bot prod khi được duyệt. Môi giới chưa đăng ký thấy nút «Đăng ký TrueNest» mở chat bot, không thấy căn nào.

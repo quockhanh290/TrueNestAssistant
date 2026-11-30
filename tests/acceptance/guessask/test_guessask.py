@@ -28,7 +28,7 @@ GUESS_TEXT = ("Cho thuê căn hộ 1PN đường Lương Thế Vinh, full nội 
               "giá 7tr/tháng, cọc 1 tháng, liên hệ 0905123456")
 GUESS_AI = {"street": "Lương Thế Vinh", "district": None, "price_vnd": 7_000_000,
             "bedrooms": 1, "property_type": "apartment"}
-# Post names no district; the AI says Ngũ Hành Sơn and nothing contradicts it (kept, still a guess).
+# Post names no district but names the area "khu Nam Việt Á" (area table: Ngũ Hành Sơn). Khanh 29/11: not a guess.
 AI_TEXT = ("Cho thuê villa 3 tầng khu Nam Việt Á, hồ bơi, 4PN, giá 37 triệu/tháng, "
            "liên hệ 0905123456")
 AI_AI = {"district": "Ngũ Hành Sơn", "price_vnd": 37_000_000, "bedrooms": 4,
@@ -112,9 +112,9 @@ def _find_key(obj, key):
 
 @pytest.mark.parametrize("text, ai, district", [
     (GUESS_TEXT, GUESS_AI, "Sơn Trà"),
-    (AI_TEXT, AI_AI, "Ngũ Hành Sơn"),
 ])
 def test_guessed_district_is_marked_and_offers_change(h, monkeypatch, text, ai, district):
+    # District filled from the STREET table (Lương Thế Vinh -> Sơn Trà): still a guess, marked "(em đoán)".
     _ai(monkeypatch, ai)
     lid, entries = _paste(h, text)
     summary = _summary(entries, lid)
@@ -124,6 +124,23 @@ def test_guessed_district_is_marked_and_offers_change(h, monkeypatch, text, ai, 
     assert len(_area_button(summary)) == 1
     assert len(_cb(summary)) <= 6
     assert "district" in _guessed(lid)
+
+
+@pytest.mark.parametrize("ai_district", ["Ngũ Hành Sơn", None], ids=["ai-agrees", "ai-empty"])
+def test_district_from_a_named_area_is_not_marked(h, monkeypatch, ai_district):
+    # Khanh 29/11 (popup): a district read from the AREA NAME ("khu Nam Việt Á" in the area table,
+    # PARSEVILLA eb19cf64) is not a guess. Only a district read from the street table keeps the mark (test above).
+    # The summary has no "(em đoán)" today only because ward == district here ("Ngũ Hành Sơn") and
+    # geo/listing_address.py shows the unguessed ward instead; "district" is still in guessed_fields (which also
+    # drives "📍 Đổi khu vực" and the mini app "bot đoán"). So the guess flag itself is pinned.
+    _ai(monkeypatch, dict(AI_AI, district=ai_district))
+    lid, entries = _paste(h, AI_TEXT)
+    summary = _summary(entries, lid)
+    assert (db.get_listing(lid)["parsed"] or {}).get("district") == "Ngũ Hành Sơn"
+    assert "Ngũ Hành Sơn" in summary["text"]
+    assert "đoán" not in summary["text"].lower()
+    assert "district" not in _guessed(lid), "district from the area name is still flagged as a guess"
+    assert _area_button(summary) == []
 
 
 def test_district_written_in_post_is_not_marked(h, monkeypatch):

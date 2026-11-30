@@ -8,7 +8,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from broker_clients.client_request import parse_client_request
-from db import client_rules, gate, matching, renter, settings
+from db import client_rules, gate, matching, renter, request_fields, settings
 from ai import demand_ai
 from geo import locations
 from core import schema
@@ -64,6 +64,13 @@ def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
     if forced:
         return forced
     return stored_language(renter_telegram_id, draft=draft, request=request, fallback=fallback, path=path)
+
+
+def known_language(renter_telegram_id, path=None):
+    """The bot language when the renter has a request that says one, else None (the app then follows Telegram)."""
+    latest = renter.get_latest_request(renter_telegram_id, path=path) if renter_telegram_id is not None else None
+    language = latest.get("language") if latest else None
+    return language if language in LANGS else None
 
 
 def stored_language(renter_telegram_id=None, *, draft=None, request=None, fallback="en", path=None):
@@ -708,6 +715,8 @@ def _criteria_from_fields(request_id, fields):
         "needs_foreigner_ok": bool(fields.get("needs_foreigner_ok")),
         "needs_ev": bool(fields.get("needs_ev")),
     }
+    # REQFIELDS: the listing-field wants read from the request take part in the preview too.
+    client.update({key: fields.get(key) for key in request_fields.REQUEST_KEYS})
     return _criteria_from_client(client)
 
 
@@ -912,6 +921,8 @@ def close_request_for(tg_id, rid, now):
                               (rid, stamp)).fetchall()
     from listings import write_core
     from db import renter_ended
+    renter_ended.tell_closed_proposals(rid, row["name"], stamp)     # SMALLFIX 2: proposal-only brokers
+    # (before the loop: cancelling a visit takes the broker out of 'booked', and he gets his own message)
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter",
                                  reopen=False)

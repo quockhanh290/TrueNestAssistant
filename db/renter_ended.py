@@ -134,6 +134,43 @@ def tell_closed_visits(request_id, name, visits, now, path=None):
                             "name": short_name(name)}, now=now, path=path)
 
 
+PROPOSED_CLOSED_KIND = "renter_proposal_closed"
+
+
+def tell_closed_proposals(request_id, name, now, path=None):
+    """SMALLFIX 2 (RENTERCLOSE): a broker who only sent proposals (no visit booked) is told once, merged over all
+    his homes, that the renter closed the request. Brokers with a booked visit already get their own message. No
+    contact, only the first name (same rule as tell_closed_visits). Returns the broker ids told."""
+    import json
+    from . import match, send_queue
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT match_request_ids FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        booked = {row[0] for row in conn.execute(
+            "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
+    try:
+        ids = json.loads(request["match_request_ids"] or "[]") if request else []
+    except (TypeError, ValueError):
+        ids = []
+    homes = {}
+    for proposal in match.offers_for_requests(ids, path=path):
+        broker_id = proposal.get("responder_broker_id")
+        try:
+            listed = json.loads(proposal.get("listing_ids") or "[]")
+            struck = set(json.loads(proposal.get("struck_listing_ids") or "[]"))
+        except (TypeError, ValueError):
+            continue
+        homes.setdefault(broker_id, set()).update(x for x in listed if x not in struck)
+    told = []
+    for broker_id, listed in sorted(homes.items(), key=lambda kv: str(kv[0])):
+        if broker_id in booked or not listed:
+            continue
+        if send_queue.enqueue(PROPOSED_CLOSED_KIND, request_id, broker_id,
+                              {"request_id": request_id, "name": short_name(name), "n": len(listed)},
+                              now=now, path=path):
+            told.append(broker_id)
+    return told
+
+
 def settle(now=None, path=None):
     """Run the S5/S12 follow-up once for every request that has ended and was not settled yet."""
     now = _now() if now is None else float(now)

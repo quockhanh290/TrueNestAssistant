@@ -37,6 +37,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
+from broker_clients import feat_tg_business as tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
@@ -56,6 +57,8 @@ from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
 from broker_clients import feat_clients
+from broker_clients import feat_guest
+from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics
@@ -152,6 +155,8 @@ async def _offtopic_beside_photos(update, ctx, uid, text):
 async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
+        if tg_business.is_business_update(update):
+            return   # SECRETARY: the effective user of a business update is a customer, never stamp or count one
         user = update.effective_user
         # SEC3a: ALWAYS set the caller for this update (None when there is no real user) so a
         # reused context can never carry the previous update's caller (same identity as ai_budget.acting_as).
@@ -297,6 +302,8 @@ def register_jobs(app):
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
+    from broker_clients import feat_secretary  # SECRETARY 29/11: cards for quiet customers, every 15 s
+    feat_secretary.register_job(app)
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
                                 name="outbox_housekeeping",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
@@ -1854,6 +1861,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("dlr:"):
         from listings import feat_rented_by
         await feat_rented_by.rented_by_cb(update, ctx)
+    elif data.startswith("xrk:"):
+        from listings import feat_xrent
+        await feat_xrent.xrent_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
         if act in ("cf", "cfh", "rs", "dc"):
@@ -2467,6 +2477,8 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    from broker_clients import feat_secretary  # SECRETARY 29/11: business updates stop at group -5, before -4
+    feat_secretary.register(app)
     from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
     from core import group_intake  # GROUPINTAKE 29/11: a post in a group goes to its sender's private intake
     group_guard.register(app, allow_group_replies=True, group_message=_group_intake)
@@ -2475,6 +2487,7 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
+    feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
 
 def main():
@@ -2563,6 +2576,12 @@ def main():
     app.add_handler(CommandHandler("deallog", feat_metrics.cmd_deallog))
     app.add_handler(CommandHandler("baocao", feat_metrics.cmd_baocao))
     app.add_handler(CommandHandler("shares", feat_shares.cmd_shares))
+    # INLINEMODE 29/11: @bot <query> in any chat -> the broker's own listings as cards.
+    from telegram.ext import InlineQueryHandler, ChosenInlineResultHandler
+    from broker_clients import feat_inline
+    # block=False: the per-person update lock would serialise a burst of keystrokes; the handler debounces itself.
+    app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler, block=False))
+    app.add_handler(ChosenInlineResultHandler(feat_inline.chosen_inline_result_handler))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
     app.add_handler(CommandHandler("huy", feat_listings.cmd_cancel_addphoto))
     app.add_handler(CommandHandler("thongbao", feat_notify.cmd_thongbao))
@@ -2584,7 +2603,9 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    app.run_polling()
+    # LO3 merge: GUESTMODE (guest_message) + SECRETARY (business_*) both widen the update list; ask for the union.
+    _allowed = list(dict.fromkeys([str(t) for t in tg_guest.ALLOWED_UPDATES] + tg_business.allowed_updates()))
+    app.run_polling(allowed_updates=_allowed)
 
 
 if __name__ == "__main__":

@@ -1247,14 +1247,20 @@ async def vw_outcome_home(update, ctx):
             # OUTCOMEUI: the app (or an earlier tap) already wrote this home; an old message must not overwrite it.
             await q.edit_message_text("Căn này đã ghi %s rồi ạ." % feat_remind_viewings.OUTCOME_DONE.get(had, had))
             return
-        deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
+        recorded = deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
     except (LookupError, ValueError, IndexError):
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     done = feat_remind_viewings.OUTCOME_DONE.get(outcome, outcome)
     listing = db.get_listing(listing_id) or {}
-    name = listing_rules.listing_display_name(listing.get("parsed") or {}) if listing else "?"
+    if listing and listing.get("broker_id") not in (None, uid):      # XRENTCONFIRM: another broker's home, no house number
+        from db.xbroker_confirm import public_title
+        name = public_title(listing)
+    else:
+        name = listing_rules.listing_display_name(listing.get("parsed") or {}) if listing else "?"
     text = f"Căn {name}: đã ghi {done} ✓"
+    if (recorded or {}).get("owner_asked_text"):
+        text += "\n" + recorded["owner_asked_text"]
     markup = None
     if outcome == "closed":
         # COMMREC 29/11 (Khanh): "để TrueNest tính phí" only when a fee would really be charged (not trial, switch on).

@@ -1,0 +1,95 @@
+"""Landing /gioi-thieu (29/11): route 200, bilingual, no external host, no hex colours, two closing buttons with right links, og/meta."""
+import _layout  # reorg: topic dirs on sys.path
+import os
+import re
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from test_backend_hardening import HTTPCase
+
+ROOT = Path(__file__).resolve().parents[1]
+LANDING = [ROOT / "webapp" / "static" / "landing" / "landing.css", ROOT / "webapp" / "static" / "landing" / "landing.js",
+           ROOT / "webapp" / "landing_template.html"]
+
+
+class TestLandingPage(HTTPCase):
+    def get(self, path="/gioi-thieu"):
+        with patch.dict(os.environ, {"RENTER_BOT_USERNAME": "ember_test_bot"}), \
+                patch("core.config.BOT_USERNAME", "daisy_test_bot"):
+            return self.req("GET", path, auth=False)
+
+    def test_route_returns_200_html(self):
+        status, page = self.get()
+        self.assertEqual(status, 200)
+        self.assertIn("<!doctype html>", page.lower())
+        self.assertIn("Giải pháp toàn diện cho thuê bất động sản", page)
+
+    def test_bilingual_and_meta(self):
+        _, vi = self.get("/gioi-thieu?lang=vi")
+        _, en = self.get("/gioi-thieu?lang=en")
+        self.assertIn('<html lang="vi"', vi)
+        self.assertIn('<html lang="en"', en)
+        for page in (vi, en):
+            self.assertIn('name="description"', page)
+            self.assertIn('property="og:image"', page)
+            self.assertIn("/static/landing/og.jpg", page)
+        self.assertIn("The end-to-end solution for rental agents and renters", en)
+
+    def test_closing_cta_has_exactly_two_buttons_with_right_links(self):
+        _, page = self.get()
+        cta = page[page.index('id="cta"'):]
+        cta = cta[:cta.index("</section>")]
+        links = re.findall(r'<a [^>]*class="btn[^"]*"[^>]*href="([^"]+)"', cta) or re.findall(r'href="([^"]+)"', cta)
+        self.assertEqual(links, ["https://t.me/ember_test_bot", "/kho"])
+
+    def test_no_external_resources(self):
+        _, page = self.get()
+        # only outbound links are the bot buttons (t.me); nothing is loaded from another host
+        for attr in re.findall(r'(?:src|href)="(https?://[^"]+)"', page):
+            self.assertTrue(attr.startswith("https://t.me/"), attr)
+        for f in LANDING:
+            text = f.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"https?://(?!t\.me/)", f.name)
+            self.assertNotIn("googleapis", text)
+
+    def test_no_hex_colours(self):
+        for f in LANDING:
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"#[0-9a-fA-F]{3,8}\b(?![-\w])" if f.suffix != ".html" else r"style=[^>]*#[0-9a-fA-F]{3,8}\b", f.name)
+
+    def test_bot_button_left_out_when_username_missing(self):
+        with patch.dict(os.environ, {"RENTER_BOT_USERNAME": ""}), patch("core.config.BOT_USERNAME", ""):
+            status, page = self.req("GET", "/gioi-thieu", auth=False)
+        self.assertEqual(status, 200)
+        self.assertNotIn("{{", page)
+        self.assertIn('href="/kho"', page)
+
+    def test_static_assets_served(self):
+        for path in ("/static/landing/landing.css", "/static/landing/landing.js", "/static/landing/img/chat-b1.jpg", "/static/landing/og.jpg"):
+            status, _ = self.req("GET", path, auth=False)
+            self.assertEqual(status, 200, path)
+
+    def test_demos_wired_and_valid(self):
+        import json
+        root = Path(__file__).resolve().parent.parent / "webapp"
+        demos = json.loads((root / "static/landing/demos.json").read_text(encoding="utf-8"))
+        tpl = (root / "landing_template.html").read_text(encoding="utf-8")
+        used = re.findall(r'data-demo="(\w+)"', tpl)
+        self.assertEqual(len(used), 12)
+        for d in used:
+            steps = demos[d]["steps"]
+            self.assertTrue(any(s["k"] == "msg" for s in steps) and steps[-1]["k"] == "app", d)
+            for s in steps:
+                if s["k"] == "app":
+                    for suf in ("", "-toi") if s["dark"] else ("",):
+                        self.assertTrue((root / "static/landing/img" / (s["img"] + suf + ".jpg")).exists(), s["img"])
+        status, page = self.req("GET", "/gioi-thieu", auth=False)
+        self.assertIn("/static/landing/demo.js", page)
+        js = (root / "static/landing/demo.js").read_text(encoding="utf-8")
+        self.assertIn("IntersectionObserver", js)
+        self.assertIn("prefers-reduced-motion", js)
+        self.assertNotRegex(js, r"https?://")
+
+
+if __name__ == "__main__":
+    unittest.main()

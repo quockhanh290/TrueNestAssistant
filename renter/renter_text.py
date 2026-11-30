@@ -1211,6 +1211,8 @@ BROKER_VIEWING_TEXT = {
     # PRODFIX 19/11 viec 8 (K7): the close cancelled this broker's future visit(s); one message per broker.
     "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
+    # SMALLFIX 2: the renter closed; this broker only sent proposals (no visit booked). One message, homes merged.
+    "closed_proposed": "Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa.",
 }
 
 BROKER_CANCEL_REVOKED_TEXT = {
@@ -3291,3 +3293,18 @@ _add_texts({
            "edit_closed_body": "임대 요청이 닫혔습니다. 언제든 봇에서 새 요청을 보낼 수 있습니다."},
 })
 EDIT_KINDS = EDIT_KINDS + CLOSE_EDIT_KINDS
+# GUESTMODE 29/11: the one answer a guest-mode query gets (client-visible; vi + en, other languages read en).
+GUEST_TEXTS = {
+    "vi": {
+        "intro": "Em gợi ý {n} căn hợp với anh/chị ạ:",
+        "none": "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé.",
+        "unreg": "Em là trợ lý TrueNest của môi giới. Môi giới đăng ký và dùng em tại {bot} nhé.",
+        "empty": "Anh/chị nhắn rõ khu vực, số phòng ngủ và giá giúp em nhé.",
+    },
+    "en": {
+        "intro": "Here are {n} matching places:",
+        "none": "I have nothing matching yet; I will look further and get back to you.",
+        "unreg": "I am the TrueNest assistant for brokers. Brokers can sign up and use me at {bot}.",
+        "empty": "Please tell me the area, number of bedrooms and budget.",
+    },
+}

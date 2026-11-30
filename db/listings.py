@@ -252,9 +252,20 @@ def _canonicalize_create_location(parsed, raw_text=""):
     return out, dropped_ward
 
 
+def _forget_group_post(row):
+    """GROUPPACK: a cancelled draft of a post from a group may come in again (any group)."""
+    try:
+        from core import group_intake
+        group_intake.forget_listing({"id": row["id"], "broker_id": row["broker_id"], "raw_text": row["raw_text"]})
+    except Exception:
+        pass
+
+
 def discard_unsubmitted_draft(listing_id, broker_id, path=None):
     """Delete an owned draft and undo only the writes made when it was created."""
     with closing(connect(path)) as conn:
+        gone = conn.execute("SELECT id, broker_id, raw_text FROM tg_listings WHERE id = ? AND broker_id = ? "
+                            "AND status = 'draft'", (listing_id, broker_id)).fetchone()
         removed = conn.execute(
             "DELETE FROM tg_listings"
             " WHERE id = ? AND broker_id = ? AND status = 'draft'",
@@ -268,7 +279,9 @@ def discard_unsubmitted_draft(listing_id, broker_id, path=None):
                 (broker_id,),
             )
         conn.commit()
-        return bool(removed)
+    if removed:
+        _forget_group_post(gone)      # after the commit: it opens its own connection
+    return bool(removed)
 
 
 def get_listing(listing_id, path=None):

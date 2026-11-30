@@ -71,6 +71,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
 import kho_public  # noqa: E402
+import landing_public  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 from media import photos  # noqa: E402
@@ -476,6 +477,7 @@ ROUTES = [
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
         r.broker, request_id=r.q.get("request"), first_name=r.auth_user.get("first_name"),
         photo_token=BOT_TOKEN), role="renter"),
+    Route("GET", "/api/renter/lang", lambda r: api_renter.get_language(r.broker), role="renter"),
     Route("POST", "/api/renter/language", lambda r: api_renter.post_language(r.broker, r.body), role="renter"),
     Route("GET", "/api/renter/profile", lambda r: api_renter.get_profile(
         r.broker, first_name=r.auth_user.get("first_name")), role="renter"),
@@ -561,6 +563,7 @@ ROUTES = [
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
+    Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip, req=r), public=True),
