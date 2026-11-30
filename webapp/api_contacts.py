@@ -1,6 +1,7 @@
 """Mini app v3 Cài đặt › Thông tin liên lạc (/settings/contacts, CONTACTSET 29/11/2026).
 
 GET đi cùng GET /api/profile (khoá "contacts"), nên chỉ có một route ghi:
+POST /api/profile/contacts/zalo-qr (bytes, 2 MB, png/jpg/webp; Handler._upload_zalo_qr) và DELETE cùng đường dẫn xoá ảnh mã QR Zalo.
 PUT /api/profile/contacts {"channels": {"telegram": {"value", "show"}, "zalo": {...}, "whatsapp": {...}}}
 Người gọi luôn là người dùng Telegram đã ký (r.broker); không tin id nào từ client. Cả ba kênh được kiểm trước khi ghi:
 một kênh sai thì 400 kèm kênh đó và câu tiếng Việt, không kênh nào bị ghi.
@@ -38,3 +39,8 @@ def put_contacts_api(broker_id, body):
     except db.FieldError as exc:
         return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
                 "error_vi": bc.refusal_text(exc.field, exc.reason)}, 400
+
+
+def delete_zalo_qr_api(broker_id):
+    """DELETE /api/profile/contacts/zalo-qr: remove the Zalo QR image (the file itself stays in the photo store)."""
+    return {"ok": True, "contacts": bc.clear_zalo_qr(broker_id)}, 200

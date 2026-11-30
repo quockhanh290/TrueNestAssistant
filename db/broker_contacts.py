@@ -7,6 +7,11 @@ Lưu: số Zalo ở cột sẵn có brokers.zalo (bot /zalo và màn Sửa hồ 
 nằm trong cột JSON brokers.contact_channels. Cột này NULL = môi giới chưa bao giờ lưu màn Thông tin liên lạc:
 khi đó trang /s/ chạy đúng luật cũ (chỉ hiện Zalo nếu đã có số), nên không kênh nào tự lộ ra khi chưa ai bấm Lưu.
 Bấm Lưu một lần là cả ba công tắc được ghi rõ.
+Ngoại lệ (30/11, chủ dự án): Telegram mặc định BẬT khi môi giới có username Telegram, kể cả khi chưa bấm Lưu; môi giới tắt trong màn.
+
+Zalo nhận số điện thoại HOẶC link https://zalo.me/... (30/11). Số vẫn ở cột brokers.zalo; link nằm trong JSON (zalo.link).
+Ảnh mã QR Zalo (png/jpg/webp, tối đa 2 MB) lưu bằng kho ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn /media/<uuid>
+nằm trong JSON (zalo.qr). Tải ảnh lên không tính là «đã lưu»: chỉ khi một kênh có công tắc «show» mới coi là đã bấm Lưu.
 
 Luật nguồn khách (24/11, không đổi): /s/ là link MG tự gửi nên hiện đủ kênh MG bật; khách TrueNest ẩn danh (bot khách, kho)
 vẫn che số tới khi MG chốt lịch, do renter/ và kho quyết, không qua hàm này.
@@ -23,19 +28,25 @@ CHANNELS = ("telegram", "zalo", "whatsapp")
 LABELS = {"telegram": "Telegram", "zalo": "Zalo", "whatsapp": "WhatsApp"}
 
 _TG_USER = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
+_ZALO_LINK = re.compile(r"^(?:https://)?zalo\.me/([A-Za-z0-9_][A-Za-z0-9_\-./?=&%]{0,119})$")
+QR_MAX_BYTES = 2 * 1024 * 1024
+QR_TYPES = ("image/png", "image/jpeg", "image/webp")
 
 REFUSAL = {
-    ("telegram", "bad_telegram"): "Telegram chưa đúng: gõ @tên_người_dùng (5–32 ký tự chữ, số hoặc gạch dưới) hoặc dán link t.me/tên.",
-    ("zalo", "bad_phone"): "Số Zalo chưa đúng, nhập số điện thoại 10 số như 0905 123 456.",
-    ("whatsapp", "bad_whatsapp"): "Số WhatsApp chưa đúng, nhập số có mã nước như +84 905 123 456 hoặc số 0905 123 456.",
-    ("telegram", "bad_type"): "Thông tin Telegram chưa hợp lệ.",
-    ("zalo", "bad_type"): "Thông tin Zalo chưa hợp lệ.",
-    ("whatsapp", "bad_type"): "Thông tin WhatsApp chưa hợp lệ.",
+    ("telegram", "bad_telegram"): "Nhập tên người dùng Telegram dạng @ten_nguoi_dung (5–32 ký tự chữ, số hoặc dấu gạch dưới) hoặc link t.me/ten.",
+    ("zalo", "bad_phone"): "Nhập số điện thoại Zalo gồm 10 chữ số (ví dụ 0905 123 456) hoặc link dạng zalo.me/...",
+    ("whatsapp", "bad_whatsapp"): "Nhập số WhatsApp kèm mã quốc gia, ví dụ +84 905 123 456, hoặc số 0905 123 456.",
+    ("telegram", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
+    ("zalo", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
+    ("whatsapp", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
+    ("zalo", "qr_type"): "Ảnh mã QR chỉ nhận định dạng PNG, JPG hoặc WEBP.",
+    ("zalo", "qr_too_large"): "Ảnh mã QR tối đa 2 MB.",
+    ("zalo", "qr_invalid"): "Không đọc được ảnh mã QR, hãy chọn ảnh khác.",
 }
 
 
 def refusal_text(field, reason):
-    return REFUSAL.get((field, reason), "Thông tin liên lạc chưa hợp lệ, kiểm tra lại nhé.")
+    return REFUSAL.get((field, reason), "Thông tin liên lạc chưa hợp lệ. Vui lòng kiểm tra lại.")
 
 
 def normalize_telegram(raw):
@@ -54,18 +65,30 @@ def normalize_telegram(raw):
     return text
 
 
-def normalize_zalo(raw):
-    """Same rule as the profile screen (one VN mobile/landline); '' -> ''."""
+def parse_zalo(raw):
+    """('phone', '0905123456') | ('link', 'https://zalo.me/...') | ('', ''). Only https://zalo.me/... or zalo.me/... is a link."""
     if raw is None:
-        return ""
+        return "", ""
     if not isinstance(raw, str):
         raise FieldError("zalo", "bad_type")
-    if not raw.strip():
-        return ""
-    phones = normalize_phone(raw.strip())
+    text = raw.strip()
+    if not text:
+        return "", ""
+    low = text.lower()
+    if "zalo.me" in low or low.startswith(("http:", "https:", "www.")):
+        m = _ZALO_LINK.match(text)
+        if not m or ".." in m.group(1):
+            raise FieldError("zalo", "bad_phone")
+        return "link", "https://zalo.me/" + m.group(1)
+    phones = normalize_phone(text)
     if not phones:
         raise FieldError("zalo", "bad_phone")
-    return phones[0]
+    return "phone", phones[0]
+
+
+def normalize_zalo(raw):
+    """Phone (same rule as the profile screen) or a zalo.me link; '' -> ''."""
+    return parse_zalo(raw)[1]
 
 
 def normalize_whatsapp(raw):
@@ -97,8 +120,29 @@ def _stored(broker):
     return data if isinstance(data, dict) else None
 
 
+def _flags_saved(stored):
+    """True once the broker pressed Save: some channel carries a 'show' switch (a QR upload alone does not count)."""
+    return isinstance(stored, dict) and any(isinstance(stored.get(c), dict) and "show" in stored[c] for c in CHANNELS)
+
+
 def is_saved(broker):
-    return _stored(broker) is not None
+    return _flags_saved(_stored(broker))
+
+
+def _qr_ok(url):
+    from media import photos
+    if not isinstance(url, str):
+        return False
+    if url.startswith("/media/"):
+        return photos.is_safe_local_photo_name(url[len("/media/"):])
+    return url.startswith(photos.R2_PUBLIC_BASE.rstrip("/") + "/")
+
+
+def zalo_qr(broker):
+    """Image path/URL of the broker's Zalo QR, '' when none."""
+    z = (_stored(broker) or {}).get("zalo")
+    qr = str(z.get("qr") or "") if isinstance(z, dict) else ""
+    return qr if _qr_ok(qr) else ""
 
 
 def _bridge_whatsapp(broker_id):
@@ -130,8 +174,9 @@ def view(broker):
     for ch in CHANNELS:
         flag = store.get(ch) if isinstance(store.get(ch), dict) else {}
         if ch == "zalo":
+            link = str(flag.get("link") or "")
             own = normalize_phone(broker.get("zalo") or "")
-            own = own[0] if own else (str(broker.get("zalo") or "").strip())
+            own = link or (own[0] if own else (str(broker.get("zalo") or "").strip()))
             sug = (normalize_phone(broker.get("phone") or "") or [""])[0]
             value, source = (own, "saved") if own else (sug, "phone" if sug else "")
         elif ch == "telegram":
@@ -147,7 +192,10 @@ def view(broker):
         else:
             show = bool(value)
         out[ch] = {"value": value, "display": _display(ch, value), "show": show, "source": source}
-    return {"saved": stored is not None, "channels": out}
+        if ch == "zalo":
+            out[ch]["kind"] = "link" if value.startswith("https://zalo.me/") else "phone" if value else ""
+            out[ch]["qr"] = zalo_qr(broker)
+    return {"saved": _flags_saved(stored), "channels": out}
 
 
 def save(broker_id, channels, path=None):
@@ -173,14 +221,22 @@ def save(broker_id, channels, path=None):
         if not isinstance(show, bool):
             raise FieldError(ch, "bad_type")
         new[ch] = {"value": value, "show": bool(show and value)}
+    zalo_val = new["zalo"]["value"]
+    zalo_link = zalo_val if zalo_val.startswith("https://zalo.me/") else ""
+    zalo_col = (old.get("zalo") or None) if zalo_link else (zalo_val or None)    # a link never overwrites the phone column
     payload = {
         "telegram": {"value": new["telegram"]["value"], "show": new["telegram"]["show"]},
         "zalo": {"show": new["zalo"]["show"]},
         "whatsapp": {"value": new["whatsapp"]["value"], "show": new["whatsapp"]["show"]},
     }
+    if zalo_link:
+        payload["zalo"]["link"] = zalo_link
+    qr = zalo_qr(old)
+    if qr:
+        payload["zalo"]["qr"] = qr
     with closing(connect(path)) as conn:
         conn.execute("UPDATE brokers SET zalo = ?, contact_channels = ?, updated_at = ? WHERE user_id = ?",
-                     (new["zalo"]["value"] or None, json.dumps(payload, ensure_ascii=False), _now(), broker_id))
+                     (zalo_col, json.dumps(payload, ensure_ascii=False), _now(), broker_id))
         conn.commit()
     return view(brokers.get_broker(broker_id, path=path))
 
@@ -216,16 +272,23 @@ def click_counts(broker_id, since=0, path=None):
 
 
 def public_channels(broker):
-    """Channels the share page draws as buttons: [{'channel','label','href'}]. Phone is not here (always the call button)."""
+    """Channels the share page draws as buttons: [{'channel','label','href'}] (+ 'qr' on Zalo when the broker uploaded one).
+    Phone is not here (always the call button)."""
     broker = broker or {}
-    stored = _stored(broker)
     out = []
-    if stored is None:                                   # never saved: the old rule, Zalo only when a number exists
-        zalo = re.sub(r"[^0-9]", "", str(broker.get("zalo") or ""))
-        if zalo:
-            out.append({"channel": "zalo", "label": "Zalo", "href": "https://zalo.me/" + zalo})
-        return out
     v = view(broker)["channels"]
+    if not is_saved(broker):                 # never saved: Telegram when a username exists (default ON), Zalo when a number/link exists
+        tg = str(broker.get("username") or "").lstrip("@")
+        if tg and _TG_USER.match(tg):
+            out.append({"channel": "telegram", "label": "Telegram", "href": "https://t.me/" + tg})
+        z = v["zalo"]
+        digits = re.sub(r"[^0-9]", "", str(broker.get("zalo") or ""))
+        if z["kind"] == "link" or digits:
+            item = {"channel": "zalo", "label": "Zalo", "href": z["value"] if z["kind"] == "link" else "https://zalo.me/" + digits}
+            if z["qr"]:
+                item["qr"] = z["qr"]
+            out.append(item)
+        return out
     for ch in CHANNELS:
         if not v[ch]["show"] or not v[ch]["value"]:
             continue
@@ -233,8 +296,53 @@ def public_channels(broker):
         if ch == "telegram":
             href = "https://t.me/" + val
         elif ch == "zalo":
-            href = "https://zalo.me/" + re.sub(r"[^0-9]", "", val)
+            href = val if v[ch]["kind"] == "link" else "https://zalo.me/" + re.sub(r"[^0-9]", "", val)
         else:
             href = "https://wa.me/" + re.sub(r"[^0-9]", "", val)
-        out.append({"channel": ch, "label": LABELS[ch], "href": href})
+        item = {"channel": ch, "label": LABELS[ch], "href": href}
+        if ch == "zalo" and v[ch]["qr"]:
+            item["qr"] = v[ch]["qr"]
+        out.append(item)
     return out
+
+
+def _write_qr(broker_id, qr, path=None):
+    from . import brokers
+    old = brokers.get_broker(broker_id, path=path) or {}
+    data = _stored(old) or {}
+    z = data.get("zalo") if isinstance(data.get("zalo"), dict) else {}
+    if qr:
+        z["qr"] = qr
+    else:
+        z.pop("qr", None)
+    data["zalo"] = z
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE brokers SET contact_channels = ?, updated_at = ? WHERE user_id = ?",
+                     (json.dumps(data, ensure_ascii=False), _now(), broker_id))
+        conn.commit()
+    return view(brokers.get_broker(broker_id, path=path))
+
+
+def check_qr_upload(content_type, length):
+    """Reason string when the declared upload is not acceptable, else None. Declared size is checked before any read."""
+    if content_type not in QR_TYPES:
+        return "qr_type"
+    if length > QR_MAX_BYTES:
+        return "qr_too_large"
+    return None
+
+
+def set_zalo_qr(broker_id, data, content_type, path=None):
+    """Store the QR through the photo store the listings use and remember its path. Raises FieldError."""
+    reason = check_qr_upload(content_type, len(data))
+    if reason:
+        raise FieldError("zalo", reason)
+    from media import photos
+    stored = photos.store_photo_bytes(data, content_type)
+    if not stored or not stored[0] or not _qr_ok(stored[0]):
+        raise FieldError("zalo", "qr_invalid")
+    return _write_qr(broker_id, stored[0], path=path)
+
+
+def clear_zalo_qr(broker_id, path=None):
+    return _write_qr(broker_id, "", path=path)

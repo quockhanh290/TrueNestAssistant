@@ -828,14 +828,14 @@ def _contacts_public_line(broker: dict) -> str:
     from db import broker_contacts
     names = ["Gọi"] if broker.get("phone") else []
     names += [c["label"] for c in broker_contacts.public_channels(broker)]
-    return "👀 Khách thấy trên trang chia sẻ: " + (" · ".join(names) if names else "chưa có nút nào")
+    return "👀 Kênh liên hệ khách thấy: " + (" · ".join(names) if names else "Chưa có kênh liên hệ")
 
 
 def _contacts_kb() -> InlineKeyboardMarkup:
     from telegram import WebAppInfo
     from core.utils import webapp_url
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📲 Kênh hiện cho khách (Telegram, Zalo, WhatsApp)",
+        [InlineKeyboardButton("📲 Cài đặt kênh liên hệ",
                               web_app=WebAppInfo(url=webapp_url("/settings/contacts")))],
         [InlineKeyboardButton("👤 Sửa tên", callback_data="contact:edit:name")],
         [InlineKeyboardButton("📱 Sửa SĐT", callback_data="contact:edit:phone")],

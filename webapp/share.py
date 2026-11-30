@@ -698,16 +698,28 @@ def _broker_card(broker, lang="vi", line_key="broker_you"):
     if zalo_digits:
         links.append(f'<a class="chip chip--blue" data-contact="zalo" href="https://zalo.me/{zalo_digits}">'
                      f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo"))}</a>')
-    tone = {"whatsapp": ("chip--green", "wa"), "telegram": ("chip--teal", "send")}
-    for item in sorted(extras, key=lambda c: 0 if c["channel"] == "whatsapp" else 1):
+    tone = {"zalo": ("chip--blue", "chat"), "whatsapp": ("chip--green", "wa"), "telegram": ("chip--teal", "send")}
+    qr_dialog = ""
+    for item in sorted(extras, key=lambda c: {"zalo": 0, "whatsapp": 1}.get(c["channel"], 2)):
         cls, icon = tone[item["channel"]]
+        if item["channel"] == "zalo" and item.get("qr"):
+            # CONTACTSET 30/11: the broker uploaded a Zalo QR, so the Zalo chip opens a frame with the code (and the link).
+            links.append(f'<button type="button" class="chip {cls}" data-contact="zalo" data-zalo-qr>'
+                         f'{_ic(icon)}{_esc(item["label"])}</button>')
+            qr_dialog = (f'<div class="zqr" data-zqr hidden role="dialog" aria-modal="true" aria-label="{_esc(share_text.text(lang, "r_zalo_qr"))}">'
+                         f'<div class="zqr__box"><img src="{_esc(item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
+                         f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
+                         f'<a class="chip chip--blue" data-contact="zalo" href="{_esc(item["href"])}" rel="noopener">'
+                         f'{_ic(icon)}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
+                         f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
+            continue
         links.append(f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
                      f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
     sub = share_text.text(lang, line_key) if links else share_text.text(lang, "contact")
     row = f'<div class="broker-b__links">{"".join(links)}</div>' if links else ""
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
-            f'<div class="meta">{_esc(sub)}</div>{row}</div></section>')
+            f'<div class="meta">{_esc(sub)}</div>{row}</div>{qr_dialog}</section>')
 
 
 def _day_label(day, lang):
@@ -1025,10 +1037,22 @@ function postStatus(body){return done(fetch(sharePath+'/booking-status',{method:
 function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
 /* CONTACTSET: a tap on a contact button (call, Zalo, WhatsApp, Telegram) leaves one row in the broker's contact log; the link still opens at once. */
 document.addEventListener('click',function(e){
-var a=e.target.closest&&e.target.closest('a[data-contact]'); if(!a) return;
+var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a) return;
 var raw=JSON.stringify({channel:a.getAttribute('data-contact')});
 try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/contact',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
 },true);
+/* CONTACTSET 30/11: the Zalo chip opens the QR frame; the frame closes on the button, a tap outside, or Escape. */
+document.addEventListener('click',function(e){
+var t=e.target; if(!t||!t.closest) return;
+var open=t.closest('[data-zalo-qr]');
+if(open){var card=open.closest('[data-broker-card]'); var d=card&&card.querySelector('[data-zqr]'); if(d){d.hidden=false;} return;}
+var box=t.closest('[data-zqr]');
+if(box&&(t.closest('[data-zqr-close]')||t===box)){box.hidden=true;}
+});
+document.addEventListener('keydown',function(e){
+if(e.key!=='Escape') return;
+var all=document.querySelectorAll('[data-zqr]'); for(var i=0;i<all.length;i++){all[i].hidden=true;}
+});
 var bookStore={
   key:'tn_bk_'+shareToken,
   read:function(){try{return JSON.parse(localStorage.getItem(this.key)||'[]');}catch(e){return [];}},
@@ -1369,8 +1393,11 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
     from db import broker_contacts
     chans = broker_contacts.public_channels(broker)
-    bzalo = next((c["href"].rsplit("/", 1)[-1] for c in chans if c["channel"] == "zalo"), "")
-    contact = (bname, bphone, bzalo, [c for c in chans if c["channel"] in ("telegram", "whatsapp")])
+    zc = next((c for c in chans if c["channel"] == "zalo"), None)
+    plain_zalo = bool(zc) and not zc.get("qr") and re.fullmatch(r"https://zalo\.me/[0-9]+", zc["href"])
+    bzalo = zc["href"].rsplit("/", 1)[-1] if plain_zalo else ""
+    # A Zalo with a link or a QR goes through the extras (it needs its own href / frame); a plain number keeps the old chip.
+    contact = (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
@@ -1501,6 +1528,12 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk-card__row{display:flex;gap:8px}
 [data-renter] .bk-card__btn{white-space:normal;text-align:center;line-height:1.25;padding:10px 14px;text-decoration:none;flex:1}
 [data-renter] .bk-card__btn--bad{background:var(--c-bad);color:var(--c-on-primary)}
+[data-renter] .zqr{position:fixed;inset:0;z-index:var(--z-sticky);display:flex;align-items:center;justify-content:center;padding:var(--gutter);background:var(--c-overlay)}
+[data-renter] .zqr[hidden]{display:none}
+[data-renter] .zqr__box{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:320px;padding:16px;border-radius:var(--r-sheet);background:var(--c-surface);border:1px solid var(--c-border);color:var(--c-text);text-align:center}
+[data-renter] .zqr__img{display:block;width:100%;max-width:240px;height:auto;aspect-ratio:1/1;object-fit:contain;padding:8px;border-radius:12px;background:white}
+[data-renter] .zqr__t{margin:0;font:var(--t-card)}
+[data-renter] button.chip{font-family:inherit;cursor:pointer}
 [data-renter] .bk-card[data-bk-card="pending"]{border-left:3px solid var(--c-warn)}
 [data-renter] .bk-card[data-bk-card="confirmed"]{border-left:3px solid var(--st-open-fg)}
 [data-renter] .bk-card[data-bk-card="declined"],[data-renter] .bk-card[data-bk-card="expired"],[data-renter] .bk-card[data-bk-card="cancelled"],[data-renter] .bk-card[data-bk-card="error"]{border-left:3px solid var(--c-bad)}"""

@@ -78,20 +78,20 @@ def test_zalo_uses_the_profile_phone_rule():
 
 # ------------------------------------------------------------------------------------------------ mặc định + ghi
 def test_unsaved_broker_keeps_the_old_public_rule(conn_db):
-    """Chưa bấm Lưu lần nào: /s/ chỉ có Zalo (đã có số), không Telegram dù có username, không WhatsApp."""
+    """Chưa bấm Lưu lần nào: /s/ có Telegram (mặc định bật khi có username, 30/11) và Zalo (đã có số), không WhatsApp."""
     b = _broker()
     assert not bc.is_saved(b)
-    assert [c["channel"] for c in bc.public_channels(b)] == ["zalo"]
+    assert [c["channel"] for c in bc.public_channels(b)] == ["telegram", "zalo"]
     v = bc.view(b)
     assert v["saved"] is False
     assert v["channels"]["telegram"] == {"value": "kevin_do", "display": "@kevin_do", "show": True, "source": "telegram"}
     assert v["channels"]["zalo"]["source"] == "saved" and v["channels"]["whatsapp"]["value"] == ""
 
 
-def test_unsaved_broker_without_zalo_shows_nothing_but_suggests_the_phone(conn_db):
+def test_unsaved_broker_without_zalo_shows_only_telegram_but_suggests_the_phone(conn_db):
     db.update_broker(BROKER, zalo=None)
     b = _broker()
-    assert bc.public_channels(b) == []
+    assert [c["channel"] for c in bc.public_channels(b)] == ["telegram"]    # 30/11: Telegram mặc định bật
     z = bc.view(b)["channels"]["zalo"]
     assert (z["value"], z["source"], z["show"]) == ("0901234567", "phone", True)
 
@@ -185,11 +185,11 @@ def _card(html):
     return m.group(0)
 
 
-def test_share_page_unsaved_shows_call_and_zalo_only(conn_db):
+def test_share_page_unsaved_shows_call_zalo_and_default_on_telegram(conn_db):
     _, html = _share(conn_db, None)
     card = _card(html)
     assert 'data-contact="phone"' in card and 'data-contact="zalo"' in card
-    assert "t.me/" not in card and "wa.me/" not in card
+    assert 'href="https://t.me/kevin_do"' in card and "wa.me/" not in card
 
 
 def test_share_page_shows_exactly_the_switched_on_channels(conn_db):
@@ -210,7 +210,7 @@ def test_share_page_all_off_keeps_only_the_call_chip(conn_db):
 
 def test_every_contact_link_carries_a_log_hook_and_the_page_posts_it(conn_db):
     _, html = _share(conn_db, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": True}, "whatsapp": {"value": "", "show": False}})
-    assert "a[data-contact]" in html and "sharePath+'/contact'" in html
+    assert "closest('[data-contact]')" in html and "sharePath+'/contact'" in html
     assert 'data-action="call" data-contact="phone"' in html     # nút Gọi ở thanh đáy cũng được ghi
 
 
@@ -237,7 +237,7 @@ def test_bot_contacts_card_names_what_clients_see_and_opens_the_mini_app(conn_db
     import bot
     bc.save(BROKER, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": False}})
     text = bot._contacts_text(_broker())
-    assert "Khách thấy trên trang chia sẻ: Gọi · Telegram" in text
+    assert "Kênh liên hệ khách thấy: Gọi · Telegram" in text
     kb = bot._contacts_kb()
     first = kb.inline_keyboard[0][0]
     assert first.web_app is not None and first.web_app.url.endswith("/settings/contacts") or "settings/contacts" in first.web_app.url
@@ -278,7 +278,7 @@ def test_screen_first_visit_prefills_three_cards_and_one_bottom_button(world):
         assert _bottom(page) == ["Lưu thông tin liên lạc"]
         assert page.locator('[data-ct-sw="telegram"]').get_attribute("aria-checked") == "true"
         assert page.locator('[data-ct-sw="whatsapp"]').get_attribute("aria-checked") == "false"
-        assert "Chưa lưu" in page.inner_text("[data-ct-msg]"), "lần đầu: nhắc bấm Lưu mới hiện cho khách"
+        assert "Có thay đổi chưa lưu" in page.inner_text("[data-ct-msg]"), "lần đầu: nhắc bấm Lưu mới hiện cho khách"
     finally:
         close(page)
 
@@ -309,7 +309,7 @@ def test_screen_bad_format_blocks_the_call_and_marks_the_field(world):
         page.wait_for_timeout(400)
         assert not [p for p in page._qa.posts if p[0] == "PUT"], "định dạng sai thì không gọi máy chủ"
         errs = ev(page, "return [...document.querySelectorAll('[data-ct-err]')].filter(vis).map(e => e.textContent);")
-        assert len(errs) == 2 and "Telegram chưa đúng" in errs[0] and "WhatsApp chưa đúng" in errs[1]
+        assert len(errs) == 2 and "Nhập tên người dùng Telegram" in errs[0] and "Nhập số WhatsApp" in errs[1]
         assert page.locator("#ct-telegram").get_attribute("aria-invalid") == "true"
     finally:
         close(page)

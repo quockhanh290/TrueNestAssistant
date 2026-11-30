@@ -160,8 +160,10 @@
     });
   }
 
-  function uploadPhoto(file) {
-    var r = buildRequest('/api/photos');
+  function uploadPhoto(file) { return uploadBytes('/api/photos', file); }
+
+  function uploadBytes(path, file) {
+    var r = buildRequest(path);
     var init = { method: 'POST', headers: r.headers, body: file };
     init.headers['Content-Type'] = file.type || 'application/octet-stream';
     return fetch(r.url, init).then(function (res) {
@@ -378,6 +380,8 @@
     /** PUT /api/profile { fields: { name|display_name, phone, zalo, facebook, pronoun } } -> { ok }.
      *  Lỗi 400 { error:'bad_field', field, reason, error_vi }. Máy chủ ghi lần lượt từng trường: trường đứng trước trường lỗi đã được ghi. */
     saveContacts: function (channels) { return request('PUT', '/api/profile/contacts', null, { channels: channels }); },
+    uploadZaloQr: function (file) { return uploadBytes('/api/profile/contacts/zalo-qr', file); },
+    deleteZaloQr: function () { return request('DELETE', '/api/profile/contacts/zalo-qr', null, null); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
     /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
     requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },
