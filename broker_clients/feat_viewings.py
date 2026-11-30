@@ -627,7 +627,7 @@ def rented_listing_viewings_notice(uid, listing_id, limit=4):
     if len(open_vws) > limit:
         lines.append(f"Còn {len(open_vws) - limit} lịch khác trong app.")
     lines.append("\n" + deal_outcome.RENTED_VIEWINGS_ASK_VI.format(pn=pn))
-    rows.append([InlineKeyboardButton("Mở lịch xem trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
+    rows.append([InlineKeyboardButton("Xem lịch trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
 

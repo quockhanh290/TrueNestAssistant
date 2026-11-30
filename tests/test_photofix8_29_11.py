@@ -1,4 +1,4 @@
-﻿"""PHOTOFIX8 (san thu vong 16, 29/11): album 2 anh + chu trong nhom MG: DB luu 2 anh nhung the tom tat ghi "1 anh",
+"""PHOTOFIX8 (san thu vong 16, 29/11): album 2 anh + chu trong nhom MG: DB luu 2 anh nhung the tom tat ghi "1 anh",
 vi anh thu hai toi sau khi the da gui va the khong duoc cap nhat.  Nhom chi chuyen tiep vao luong chat rieng nen
 loi nam o luong chat rieng (feat_intake._append_to_album_target): anh toi muon vao can thi sua the tai cho,
 doi dong "Anh: N anh" (giong luong chat rieng: "Da nhan them anh" sua tin cu, khong gui tin moi).

@@ -342,7 +342,7 @@ def test_f17_silence_closes_viewing_and_tells_broker_once():
     told = _closed_texts(bot)
     assert len(told) == 1 and told[0][0] == A
     assert told[0][1] == ("Em chưa nhận được kết quả buổi xem với Lan hôm 24/11 sau 4 ngày. Em đã đóng lịch với "
-                          "trạng thái «Không rõ kết quả». bạn vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
+                          "trạng thái «Không rõ kết quả». Bạn vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
     assert told[0][2].inline_keyboard, "co nut ghi ket qua"
     assert len(deal_outcome.silence_events(A, 0)) == 1, "co admin van ghi nhu cu"
     _run_viewings(bot, make_now(2026, 11, 29, 11, 0))

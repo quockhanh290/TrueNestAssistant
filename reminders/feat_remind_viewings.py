@@ -197,7 +197,7 @@ async def _send_unknown_result(rs, viewing, now):
     when = vntime.from_ts(viewing["scheduled_at"]).strftime("%d/%m")
     client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
     text = deal_outcome.UNKNOWN_RESULT_TEXT_VI.format(
-        client=client_name, when=when, pn=get_pronoun(viewing["broker_id"]))
+        client=client_name, when=when, Pn=get_pronoun(viewing["broker_id"]).capitalize())
     rows = (_outcome_app_rows(viewing["id"]) or _viewing_app_rows(viewing["id"])
             or [[InlineKeyboardButton("📅 Xem lịch", callback_data="menu:viewings")]])
     return await rs.send("viewing_outcome_closed", viewing["broker_id"], [(viewing["id"], 0)], text,

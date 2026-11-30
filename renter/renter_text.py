@@ -1285,7 +1285,13 @@ def _market_row(broker_id, line, money_vi):
 def broker_viewing_text(kind, broker_id, **slots):
     """Render broker-facing viewing copy using the broker's saved address."""
     from db.brokers import with_pronoun
-    return with_pronoun(BROKER_VIEWING_TEXT[kind].format(**slots), broker_id)
+    template = BROKER_VIEWING_TEXT[kind]
+    home = slots.get("home")
+    # FINAL345: a title that already starts with "Căn" ("Căn hộ 2PN ...") must not read "căn Căn hộ ...".
+    if isinstance(home, str) and home[:4].casefold().rstrip() == "căn" and ("ăn {home}" in template):
+        template = template.replace("Căn {home}", "{home_up}").replace("căn {home}", "{home_low}")
+        slots = dict(slots, home_up=home[:1].upper() + home[1:], home_low=home[:1].lower() + home[1:])
+    return with_pronoun(template.format(**slots), broker_id)
 
 _MONEY_FORMATS = {
     "vi": ("{n} triệu", "{n} triệu"),

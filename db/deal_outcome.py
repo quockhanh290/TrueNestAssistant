@@ -447,7 +447,7 @@ NUDGE_AFTER = NUDGE_AFTER_S
 # (no contact record, no client move - only db.update_viewing) with this note, so every list shows it closed.
 UNKNOWN_RESULT_NOTE = "Không rõ kết quả"
 UNKNOWN_RESULT_TEXT_VI = ("Em chưa nhận được kết quả buổi xem với {client} hôm {when} sau 4 ngày. Em đã đóng lịch với "
-                          "trạng thái «Không rõ kết quả». {pn} vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
+                          "trạng thái «Không rõ kết quả». {Pn} vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
 UNKNOWN_RESULT_NOTICE_DAYS = 7
 
 
