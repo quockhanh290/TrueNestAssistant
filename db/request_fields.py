@@ -67,9 +67,9 @@ _PET_NOISE = (
 # The landlord / house / neighbours keep animals: not a need of the client.
 _PET_OTHERS = (
     re.compile(r"(?:\bchu\s*nha|\bben\s*nha|\bhang\s*xom|\bnha|\bchu)\s+(?:co\s+|dang\s+)?nuoi\b[^,.;\n]{0,25}"),
-    re.compile(r"\b(?:landlord|owner|neighbou?rs?|house|building|hosts?)\s+(?:has|have|keeps?|owns?)\s+"
+    re.compile(r"\b(?:landlord|owner|neighbo(?:u)?rs?|house|building|hosts?)\s+(?:has|have|keeps?|owns?)\s+"
                r"(?:an?\s+|\d+\s+|two\s+|some\s+)*(?:pets?|dogs?|cats?)\b"),
-    re.compile(r"\b(?:landlord|owner|neighbou?rs?)'?s?\s+(?:pets?|dogs?|cats?)\b"),
+    re.compile(r"\b(?:landlord|owner|neighbo(?:u)?rs?)'?s?\s+(?:pets?|dogs?|cats?)\b"),
 )
 _PET_NEGATION = (
     re.compile(r"\b(?:ko|khong|k)\s+(?:co\s+|nuoi\s+|can\s+|dung\s+|yeu\s+cau\s+|duoc\s+)*"

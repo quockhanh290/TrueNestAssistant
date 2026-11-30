@@ -48,8 +48,12 @@ _PREVIEW_META = re.compile(r'<meta\s+(?:property="og:image"|name="twitter:image"
 def _outside_urls(html, base):
     own = urlparse(base).hostname if base else None
     page = _PREVIEW_META.sub(lambda m: "" if own and urlparse(m.group(1)).hostname == own else m.group(0), html)
+    # CONTACTSET (approved 29-30/11, mock ui/mock-contactset-2026-11-29 screens 09-11): the share page draws the broker's
+    # own contact buttons, Telegram (t.me) and WhatsApp (wa.me) next to Zalo. They are links the renter taps, not
+    # resources the page loads, exactly like the zalo.me link that was already allowed.
     return [u for u in re.findall(r"https?://[^\s\"'()<>]+", page)
-            if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/") or u == TG_JS)]
+            if not (u.startswith(("https://zalo.me/", "https://t.me/", "https://wa.me/"))
+                    or u.startswith("https://maps.googleapis.com/") or u == TG_JS)]
 
 
 def test_q1_preview_image_on_other_host_is_outside():
