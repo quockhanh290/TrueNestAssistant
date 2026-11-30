@@ -205,8 +205,10 @@ def test_second_paste_after_window_end_keeps_each_post_once(h):
         await h.settle(uid)
         asks = [m for m in h.to(uid, cursor) if _choices(h, m)]
         assert asks, "guard: no question asking which kept post"
-        assert len(_choices(h, asks[-1])) == 2, \
-            f"expected 2 posts to choose from, got {len(_choices(h, asks[-1]))}"
+        # L5-E 30/11: the question also carries the "Can moi" button; count posts only.
+        posts = [c for c in _choices(h, asks[-1]) if not c.startswith("paste:new")]
+        assert len(posts) == 2, \
+            f"expected 2 posts to choose from, got {len(posts)}"
     run(go())
 
 

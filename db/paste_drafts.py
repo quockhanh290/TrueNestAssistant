@@ -1155,6 +1155,18 @@ def latest_stray_hold(broker_id, now=None):
     return _photo_hold_row(row)
 
 
+def fresh_stray_hold(broker_id, max_age, now=None):
+    """PHOTOFIX7 A(2): the newest open stray question with photos, asked at most ``max_age`` seconds ago, else None.
+    An older one (kept 5 days for Cần xem) never takes a new post's text."""
+    now = time.time() if now is None else now
+    hold = latest_stray_hold(broker_id, now=now)
+    if not hold or not hold.get("photo_file_ids"):
+        return None
+    if now - float(hold.get("created_at") or 0) > max_age:
+        return None
+    return hold
+
+
 def store_stray_photos(broker_id, listing_id, photo_file_ids, *, caption="",
                        chat_id=None, now=None):
     """Append to this listing's open question or open a new one.

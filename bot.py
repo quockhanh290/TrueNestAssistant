@@ -1252,6 +1252,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and feat_intake.quiet_text_takes_photos(ctx, uid, text)
                 and await feat_intake.join_quiet_photos(update, ctx, uid, text)):
             return
+        # PHOTOFIX7 A(2): photos waiting in an open "Ảnh này cho tin X phải không?" question go with the next post
+        # of another home (price + other street/building, or a full post); a price fix keeps the question.
+        if (text_override is None and not (awaiting or guided or field_answer)
+                and not (buf and buf.get("texts"))
+                and feat_intake.stray_text_takes_photos(uid, text)
+                and await feat_intake.join_stray_photos(update, ctx, uid, text)):
+            return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):

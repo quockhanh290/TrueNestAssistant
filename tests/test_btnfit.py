@@ -418,7 +418,8 @@ def test_btnfit4_lone_photo_choice_within_btn6_every_post_pickable(monkeypatch, 
             break
         markup = _page_markup(markup, "ph:l" + str(n))
     assert seen == {f"d{i}" for i in range(n)}
-    assert (n > 6) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
+    # L5-E (Khanh 30/11): "Căn mới" is the 6th button of this question, so 6 posts now page too (was n > 6).
+    assert (n > 5) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
 
 
 def test_b2_3_morning_buttons_match_lines_when_text_is_cut():
