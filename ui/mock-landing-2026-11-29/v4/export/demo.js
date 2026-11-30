@@ -43,7 +43,7 @@
       var m = h('div', 'dm-m ' + (s.d === 'me' ? 'out' : 'in') + (anim ? ' dm-pop' : ''));
       var html = '';
       if (s.fwd) html += '<div class="dm-fwd">Chuyển tiếp từ<br><b>' + esc(s.fwd) + '</b></div>';
-      if (s.photo) html += '<img src="' + s.photo + '" alt="" width="420" height="315">';
+      if (s.photo) html += '<img decoding="async" src="' + s.photo + '" alt="" width="420" height="315">';
       html += esc(s.text) + '<span class="dm-t">09:41</span>';
       m.innerHTML = html;
       var g = h('div', 'dm-g ' + (s.d === 'me' ? 'out' : 'in')); g.appendChild(m); L.appendChild(g);
@@ -56,7 +56,7 @@
       var kbs = L.querySelectorAll('.dm-kb'), last = kbs[kbs.length - 1];
       if (last) [].forEach.call(last.querySelectorAll('span'), function (b) { if (b.textContent === s.t) b.className = 'on'; });
     } else if (s.k === 'app') {
-      this.app.innerHTML = '<img class="l" src="' + IMG + s.img + '.jpg" alt="Mini app" width="600" height="1298">' + (s.dark ? '<img class="d" src="' + IMG + s.img + '-toi.jpg" alt="" width="600" height="1298">' : '');
+      this.app.innerHTML = '<img decoding="async" class="l" src="' + IMG + s.img + '.jpg" alt="Mini app" width="600" height="1298">' + (s.dark ? '<img decoding="async" class="d" src="' + IMG + s.img + '-toi.jpg" alt="" width="600" height="1298">' : '');
     }
     this.scroll(anim);
   };
