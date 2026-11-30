@@ -1,4 +1,4 @@
-"""FLOWFIX-A (Khanh 29/11/2026, popup): a viewing invitation never hangs.
+﻿"""FLOWFIX-A (Khanh 29/11/2026, popup): a viewing invitation never hangs.
 F1  the renter closes / the request expires while a broker still has a pending invitation: the invitation ends, leaves
     the broker's Pending tab, the broker gets one short message, a stale Confirm answers in words, not a bare 409.
 F2  the renter unticks a broker: that broker is told, the old invitation message loses its buttons.
@@ -91,7 +91,7 @@ def test_f1_close_tells_each_broker_once_and_takes_the_buttons_off(app, rw):
         told = _to(bot, uid)
         assert len(told) == 1, told
         # renter_text.BROKER_INVITE_ENDED_TEXT["closed"]; "Nguyễn" = first word of the renter name (renter_ended.short_name)
-        assert "Khách Nguyễn đã đóng nhu cầu, lời mời xem nhà không còn hiệu lực." in told[0], told
+        assert "Khách Nguyễn đã đóng nhu cầu thuê." in told[0], told
         assert _stripped(bot, uid) == [ids[uid]], "the old invitation message loses its buttons"
     assert rw.deliver(Bot()).calls == [], "nothing is told twice"
 
@@ -128,7 +128,7 @@ def test_f1_expired_request_ends_invitations_too(app, rw):
     _expire_request(rw, s.rid)
     assert rw.intent(s.rid, L)["status"] == "closed" and _pending_ids(L) == []
     told = _to(rw.deliver(Bot()), L)
-    assert len(told) == 1 and "Nhu cầu của khách Nguyễn đã hết hạn, lời mời xem nhà không còn hiệu lực." in told[0], told
+    assert len(told) == 1 and "Nhu cầu thuê của khách Nguyễn đã hết hạn." in told[0], told
     status, body = confirm(app, s.rid, L, s.slots[0])
     assert status == 409 and body["error_vi"] == "Yêu cầu của khách đã hết hạn.", (status, body)
 
@@ -139,7 +139,7 @@ def test_f1_profile_delete_ends_invitations(app, rw):
     assert status == 200, body
     assert _pending_ids(L) == [], "the unreleased invitation row is erased with the profile (PRODFIX K7)"
     told = _to(rw.deliver(Bot()), L)
-    assert len(told) == 1 and "Khách Nguyễn đã đóng nhu cầu, lời mời xem nhà không còn hiệu lực." in told[0], told
+    assert len(told) == 1 and "Khách Nguyễn đã đóng nhu cầu thuê." in told[0], told
 
 
 def test_f1_invitation_never_delivered_is_closed_without_a_message(app, rw):
@@ -165,7 +165,7 @@ def test_f1_booked_invitation_keeps_the_old_flow(app, rw):
     assert "lời mời xem nhà" not in told_l[0], told_l
     assert rw.q("SELECT * FROM send_queue WHERE kind='renter_invite_ended' AND broker_id=?", L) == []
     told_t = _to(bot, T)
-    assert len(told_t) == 1 and "lời mời xem nhà không còn hiệu lực" in told_t[0], told_t
+    assert len(told_t) == 1 and "không cần phản hồi yêu cầu xem nhà này nữa" in told_t[0], told_t
     assert rw.intent(s.rid, T)["status"] == "closed"
 
 
@@ -180,7 +180,7 @@ def test_f2_unticking_a_broker_tells_him_and_takes_the_buttons_off(app, rw):
     told = _to(bot, T)
     assert len(told) == 1, told
     # renter_text.BROKER_INVITE_ENDED_TEXT["withdrawn"]
-    assert "Khách Nguyễn đã đổi ý, không chọn xem nhà của" in told[0], told
+    assert "Khách Nguyễn không còn chọn " in told[0] and "để xem nhà." in told[0], told
     assert _stripped(bot, T) == [ids[T]], "Tuan's old invitation message loses its buttons"
     assert _to(bot, L) == [] and _stripped(bot, L) == [], "Linh is untouched"
     assert _pending_ids(T) == [] and _pending_ids(L) == [s.rid]
@@ -190,7 +190,7 @@ def test_f2_stale_confirm_says_the_renter_changed_his_mind(app, rw):
     s = _invited(app, rw)
     pick_homes(app, s.rid, L)
     status, body = confirm(app, s.rid, T, s.slots[0])
-    assert status == 409 and body["error_vi"] == "Khách đã đổi ý.", (status, body)
+    assert status == 409 and body["error_vi"] == "Khách đã bỏ chọn môi giới cho yêu cầu xem nhà này.", (status, body)
     status, body = view(app, s.rid, T)
     assert status == 200 and body["reason"] == "renter_changed_mind", (status, body)
 
@@ -236,7 +236,7 @@ def test_f3_after_48_hours_the_invitation_expires_for_both_sides(app, rw):
     rw.dispatch(Bot())
     assert rw.intent(s.rid, L)["status"] == "expired" and _pending_ids(L) == []
     told = _to(rw.deliver(Bot()), L)
-    assert any("Lời mời xem nhà của khách Nguyễn đã hết hạn vì quá 48 giờ chưa có phản hồi." in t for t in told), told
+    assert any("Yêu cầu xem nhà của khách Nguyễn đã hết hạn do chưa được phản hồi trong 48 giờ." in t for t in told), told
     assert len(_renter_notices(rw, s.rid)) == 1
     rbot = rw.tick(Bot())
     texts = rw.told(rbot)
