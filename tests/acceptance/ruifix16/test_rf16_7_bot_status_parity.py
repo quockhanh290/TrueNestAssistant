@@ -71,6 +71,7 @@ def _set_status(lid, status):
 @pytest.mark.parametrize("status,want", [("active", "available"), ("rented", "rented"), ("deposited", "rented")])
 def test_7_bot_shows_the_same_status_label_as_the_web(app, rw, lang, status, want):
     s = _booked(app, rw, lang)
+    at_ask(s, L)   # RENTNOTIFY4 29/11: 'rented' auto-cancels only viewings not yet held -> set the status after the slot
     if status != "active":
         _set_status(s.listing_id, status)
     at_ask(s, L)

@@ -15,7 +15,7 @@ OVERALL_PER_SECOND = 25
 # Cancellations change what the broker does today, so they are never held (like the viewing reminder).
 QUIET_EXEMPT_KINDS = {"renter_viewing_cancelled", "share_booking_cancelled"}
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
-                 "renter_viewing_cancelled", "renter_invite_ended"}
+                 "renter_viewing_cancelled", "renter_invite_ended", "renter_home_reply"}
 
 
 def remember_message_id(kind, request_id, broker_id, message_id, path=None):

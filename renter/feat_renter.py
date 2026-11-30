@@ -1117,6 +1117,24 @@ async def _price_changed_callback(query, rest, uid, now, lang):
     return True
 
 
+async def _listing_changed_callback(query, rest, uid, now, lang):
+    """RENTNOTIFY4: "Still want to view" (k) / "Skip this home" (s) under a price or bedrooms change. Once per notice,
+    only the renter of that request; the rules live in renter_listing_watch.answer."""
+    from renter import renter_listing_watch
+    choice, _sep, raw = rest.partition(":")
+    if not re.fullmatch(r"[A-Za-z0-9:_-]{1,40}", raw or ""):
+        return await _stale(query, lang)
+    state, what = renter_listing_watch.answer(raw, uid, choice, now)
+    if state == "closed":
+        await query.answer()
+        return await _edit(query, text.get("already_closed", lang), None)
+    if state != "ok":
+        return await _stale(query, lang)
+    await query.answer()
+    await _edit(query, text.listing_change_more(lang, "keep_ack" if what == "keep" else "skip_ack"), None)
+    return True
+
+
 async def _kho_callback(update, query, action, code, uid, now, lang):
     """KHO K3b: the two buttons after /start k_<code> when the renter already has an open request."""
     from db import public_stock
@@ -1226,6 +1244,8 @@ async def _dispatch_callback(update, context):
             _button("btn_new_request", draft_lang, "rb:new:go")]]))
     if action == "pc":
         return await _price_changed_callback(query, rest, uid, now, lang)
+    if action == "lc":
+        return await _listing_changed_callback(query, rest, uid, now, lang)
     if action == "kn" or (action == "kp" and KHO_START_RE.match(rest or "")):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":

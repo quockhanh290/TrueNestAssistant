@@ -92,11 +92,21 @@ def changed(listing_id, before, path=None):
         from renter import renter_notify
         renter.migrate(path)
         made = 0
+        now = _now()
         with closing(connect(path)) as conn:
-            now = _now()
-            for request in _requests_holding(conn, listing_id):
+            holders = _requests_holding(conn, listing_id)
+        cancelled = {}
+        if any(event[0] == "rented" for event in events):          # RENTNOTIFY4 3: a rented home ends its viewings
+            for request in holders:
+                visit = cancel_rented_visit(request, listing_id, now, path)
+                if visit:
+                    cancelled[request["id"]] = visit
+        with closing(connect(path)) as conn:
+            for request in holders:
                 for what, old, new in events:
                     payload = {"change": what, "listing_id": listing_id, "old": old, "new": new}
+                    if what == "rented" and request["id"] in cancelled:
+                        payload["viewing_cancelled"] = cancelled[request["id"]]
                     ref = _event_ref(conn, request["id"], what, listing_id, old, new)
                     if ref is None:                                        # this very event is already logged
                         continue
@@ -134,7 +144,11 @@ def notice_still_due(conn, row, request):
             reason = "home gone"
         elif change == "rented":
             if current["status"] != "rented":
-                reason = "home is open again"
+                if payload.get("viewing_cancelled"):        # RENTNOTIFY4: the viewing is gone for good, say so
+                    payload["reopened"] = True
+                    row["payload"] = json.dumps(payload)
+                else:
+                    reason = "home is open again"
         elif change in ("price", "bedrooms"):
             parsed = json.loads(current["parsed"] or "{}")
             now_value = _int(parsed.get("price_vnd" if change == "price" else "bedrooms"))
@@ -159,3 +173,153 @@ def _cancels_unsent(conn, row, payload):
                 and before.get("old") == payload.get("new") and before.get("new") == payload.get("old")):
             return True
     return False
+
+
+# ---- RENTNOTIFY4 (owner 29/11) --------------------------------------------------------------------------------
+REPLY_KIND = "notice:listing_reply"
+CHOICES = {"k": "keep", "s": "skip"}
+
+
+def _visit_homes(conn, request_id, visit):
+    try:
+        ids = json.loads(visit["listing_ids"] or "[]")
+    except (TypeError, ValueError):
+        ids = []
+    if not ids:
+        ids = [r[0] for r in conn.execute("SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?",
+                                          (request_id, visit["broker_id"]))]
+    return {str(i) for i in ids}
+
+
+def cancel_rented_visit(request, listing_id, now, path=None):
+    """The renter holds a booked viewing (not yet held) whose ONLY home is the one just rented: cancel it quietly (the
+    renter hears it inside the rented notice) and tell the broker. Returns {"slot_at", "viewing_id"} or None. A viewing
+    that also covers other homes stays: only that one home is gone."""
+    try:
+        with closing(connect(path)) as conn:
+            visits = conn.execute(
+                "SELECT i.viewing_id,i.broker_id,i.slot_at,v.listing_ids FROM renter_contact_intents i"
+                " LEFT JOIN viewings v ON v.id=i.viewing_id WHERE i.request_id=? AND i.status='booked'"
+                " AND i.viewing_id IS NOT NULL AND i.slot_at>?", (request["id"], now)).fetchall()
+            visit = next((v for v in visits if _visit_homes(conn, request["id"], v) == {str(listing_id)}), None)
+        if not visit:
+            return None
+        from listings import write_core
+        result = write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="system")
+        if not result.get("ok"):
+            return None
+        with closing(connect(path)) as conn:     # the renter's own "viewing cancelled" notice would be a second message
+            conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE request_id=? AND kind='notice:viewing_changed'"
+                         " AND sent_at IS NULL AND payload LIKE ?",
+                         (now, request["id"], '%"viewing_id": "' + visit["viewing_id"] + '"%'))
+            conn.commit()
+        from db import renter_ended, send_queue
+        send_queue.enqueue("renter_viewing_cancelled", request["id"], visit["broker_id"],
+                           {"request_id": request["id"], "slot_at": visit["slot_at"], "home_rented": True,
+                            "home": _title(listing_id, "vi"), "name": renter_ended.short_name(request["name"])},
+                           now=now, path=path)
+        return {"viewing_id": visit["viewing_id"], "slot_at": float(visit["slot_at"])}
+    except Exception:
+        log.exception("cancel rented visit failed for %s", listing_id)
+        return None
+
+
+def _title(listing_id, lang):
+    from db.listings import get_listing
+    from core import schema
+    from renter import renter_offers
+    listing = get_listing(listing_id) or {}
+    return renter_offers.safe_title(schema.normalize_parsed(listing.get("parsed") or {}), lang)
+
+
+def similar_homes(request_id, listing_id, now, limit=3):
+    """Up to `limit` (title, price text) of homes still free from the renter's own proposals (the offers page rule:
+    live, not skipped; not over budget, bedrooms right). No broker name, no phone."""
+    from db import renter
+    from renter import renter_offers
+    request = renter.get_request(request_id)
+    if not request:
+        return []
+    try:
+        _stats, homes = renter_offers.hub_offers(request, now)
+    except Exception:
+        log.exception("similar homes failed for %s", request_id)
+        return []
+    mine = renter_offers._opaque_code(request_id, "home", listing_id)
+    return [(home["title"], home["price_text"]) for home in homes
+            if home["key"] != mine and not home.get("over_budget") and not home.get("bedrooms_miss")][:limit]
+
+
+def answer(queue_id, uid, choice, now):
+    """The renter pressed 'still want to view' (k) or 'skip' (s) under a price / bedrooms notice.
+    Returns (state, what): state is ok | closed | stale. Once per notice, only the request's own renter."""
+    what = CHOICES.get(choice)
+    if not what:
+        return "stale", None
+    with closing(connect()) as conn:
+        row = conn.execute("SELECT * FROM renter_message_queue WHERE id=? AND kind=?", (queue_id, KIND)).fetchone()
+        if not row or row["renter_telegram_id"] != uid or row["sent_at"] is None or not row["request_id"]:
+            return "stale", None
+        request = conn.execute("SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+                               (row["request_id"], uid)).fetchone()
+        payload = json.loads(row["payload"] or "{}")
+        listing = conn.execute("SELECT broker_id,status FROM tg_listings WHERE id=?",
+                               (payload.get("listing_id"),)).fetchone()
+        if not request or payload.get("change") not in ("price", "bedrooms") or not listing:
+            return "stale", None
+        if request["status"] not in OPEN:
+            return "closed", None
+        if listing["status"] == "rented" or conn.execute(
+                "SELECT 1 FROM renter_offer_skips WHERE request_id=? AND listing_id=?",
+                (request["id"], payload["listing_id"])).fetchone():
+            return "stale", None
+        stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+        first = conn.execute("INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at) VALUES (?,?,?,?)",
+                             (request["id"], REPLY_KIND, str(queue_id), stamp)).rowcount
+        conn.commit()
+    if not first:
+        return "stale", None                                         # second tap on the same notice
+    if what == "skip" and not _skip(request["id"], payload["listing_id"], listing["broker_id"], now):
+        with closing(connect()) as conn:
+            conn.execute("DELETE FROM renter_notice_log WHERE request_id=? AND kind=? AND ref=?",
+                         (request["id"], REPLY_KIND, str(queue_id)))
+            conn.commit()
+        return "stale", None
+    _tell_broker(request, payload, what, listing["broker_id"], stamp)
+    return "ok", what
+
+
+def _skip(request_id, listing_id, broker_id, now):
+    """Skip = the offers page's own Skip (renter_offers.skip_home); a home only on the shortlist is skipped directly."""
+    from db import renter
+    from renter import renter_offers
+    row = renter.get_request(request_id)
+    body, status = renter_offers.skip_home(row, renter_offers._opaque_code(request_id, "home", listing_id), now)
+    if status == 200:
+        return True
+    if status != 404:
+        return False
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    with closing(connect()) as conn:
+        conn.execute("INSERT OR IGNORE INTO renter_offer_skips(request_id,listing_id,broker_id,created_at) VALUES (?,?,?,?)",
+                     (request_id, listing_id, broker_id, stamp))
+        conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND listing_id=? AND broker_id=?",
+                     (request_id, listing_id, broker_id))
+        conn.commit()
+    return True
+
+
+def _tell_broker(request, payload, what, broker_id, stamp):
+    """One short line to the broker who owns the home, through the paced broker queue (his quiet hours apply there);
+    not queued when he switched the match notices off."""
+    try:
+        import db
+        from db import renter_ended, send_queue
+        if not db.get_notify_prefs(broker_id).get("notify_match", True):
+            return
+        send_queue.enqueue("renter_home_reply", request["id"], broker_id,
+                           {"request_id": request["id"], "listing_id": payload["listing_id"], "choice": what,
+                            "change": payload["change"], "home": _title(payload["listing_id"], "vi"),
+                            "name": renter_ended.short_name(request["name"])}, now=stamp)
+    except Exception:
+        log.exception("telling the broker failed")

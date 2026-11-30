@@ -101,6 +101,19 @@ def fit_criteria(listing, fields, today):
     return rows + [row for row in soft_rows if row["key"] != "move_in"]
 
 
+def mismatch_flags(listing, fields, today):
+    """RENTNOTIFY4: does the home break a hard want? over_budget = price above the renter's top price; bedrooms_miss =
+    the bedrooms criterion of fit_criteria scores 0. One rule for the bot notice, the proposal order and the label."""
+    parsed = schema.normalize_parsed((listing or {}).get("parsed") or {})
+    high = renter_rules.edit_view(_fields(fields)).get("max_price")
+    price = parsed.get("price_vnd")
+    over = high is not None and price is not None and int(price) > int(high)
+    rows = fit_criteria(listing, fields, today)
+    miss = any(row["key"] == "bedrooms" and row["fit"] == 0 for row in rows)
+    return {"over_budget": bool(over), "bedrooms_miss": bool(miss),
+            "budget_vnd": int(high) if over else None}
+
+
 def _fit_result(listing, fields, today, lang=None):
     """Compute the score and its gaps from one fit_criteria result."""
     rows = fit_criteria(listing, fields, today)
@@ -376,6 +389,14 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
     key = _opaque_code(request_id, "home", listing["id"])
     price = parsed.get("price_vnd")
     fit, fit_gaps = (None, []) if gone else _fit_result(listing, request_fields, today, lang)
+    flags = ({"over_budget": False, "bedrooms_miss": False} if gone
+             else mismatch_flags(listing, request_fields, today))          # RENTNOTIFY4: same rule as the bot notice
+    flag_texts = ([renter_text.listing_change_more(lang, "over_budget")] if flags["over_budget"] else []) + (
+        [renter_text.listing_change_more(lang, "bedrooms_miss_flag")] if flags["bedrooms_miss"] else [])
+    if flag_texts:                       # the flag says it; the two matching gaps would say it twice
+        dropped = {"price"} if flags["over_budget"] else set()
+        dropped |= {"bedrooms"} if flags["bedrooms_miss"] else set()
+        fit_gaps = [gap for gap in fit_gaps if gap["key"] not in dropped]
     deposit = parsed.get("deposit_months")
     area = parsed.get("area_m2")
     baths = parsed.get("bathrooms")
@@ -400,7 +421,9 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         "fit": fit,
         "fit_text": renter_text.get("offer_fit", lang, x=fit) if fit is not None else "—",
         "fit_gaps": fit_gaps,
-        "fit_reason_text": " · ".join(gap["text"] for gap in fit_gaps) or None,
+        "fit_reason_text": " · ".join(flag_texts + [gap["text"] for gap in fit_gaps]) or None,
+        "over_budget": flags["over_budget"],
+        "bedrooms_miss": flags["bedrooms_miss"],
         "deposit_text": renter_text.get("offer_deposit_months", lang, n=_number(deposit)) if deposit is not None else "—",
         "area_m2": area,
         "area_text": f"{_number(area)} m²" if area is not None else "—",
@@ -565,6 +588,7 @@ def _home_order(home):
     public = home["public"]
     return (1 if home["gone"] else 0,
             1 if public.get("near") else 0,
+            1 if public.get("over_budget") or public.get("bedrooms_miss") else 0,   # RENTNOTIFY4: below, not removed
             1 if public["fit"] is None else 0,
             -(public["fit"] or 0),
             public["price_vnd"] if public["price_vnd"] is not None else float("inf"),
