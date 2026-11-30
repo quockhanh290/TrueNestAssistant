@@ -823,13 +823,27 @@ def _contacts_text(broker: dict) -> str:
         f"👤 Tên: {name}\n"
         f"📱 SĐT: {phone}\n"
         f"💬 Zalo: {zalo}{zalo_note}\n"
-        f"📘 Facebook: {fb}\n\n"
+        f"📘 Facebook: {fb}\n"
+        f"{_contacts_public_line(broker)}\n\n"
         "Bấm vào từng mục để sửa nhé 👇"
     )
 
 
+def _contacts_public_line(broker: dict) -> str:
+    """CONTACTSET 29/11: one line saying which buttons a client sees on the share page; the full screen is the mini app's
+    Cài đặt › Thông tin liên lạc (bot = mini app: same db.broker_contacts, no second copy of the rule)."""
+    from db import broker_contacts
+    names = ["Gọi"] if broker.get("phone") else []
+    names += [c["label"] for c in broker_contacts.public_channels(broker)]
+    return "👀 Kênh liên hệ khách thấy: " + (" · ".join(names) if names else "Chưa có kênh liên hệ")
+
+
 def _contacts_kb() -> InlineKeyboardMarkup:
+    from telegram import WebAppInfo
+    from core.utils import webapp_url
     return InlineKeyboardMarkup([
+        [InlineKeyboardButton("📲 Cài đặt kênh liên hệ",
+                              web_app=WebAppInfo(url=webapp_url("/settings/contacts")))],
         [InlineKeyboardButton("👤 Sửa tên", callback_data="contact:edit:name")],
         [InlineKeyboardButton("📱 Sửa SĐT", callback_data="contact:edit:phone")],
         [InlineKeyboardButton("💬 Sửa Zalo", callback_data="contact:edit:zalo")],

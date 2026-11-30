@@ -127,7 +127,8 @@ class SharePageHTTPCase(unittest.TestCase):
         self.assertEqual(targets, [f"/s/{self.token}/book",
                                    f"/s/{self.token}/report",
                                    f"/s/{self.token}/booking-status",
-                                   f"/s/{self.token}/booking-cancel"])
+                                   f"/s/{self.token}/booking-cancel",
+                                   f"/s/{self.token}/contact"])        # CONTACTSET 29/11: nhật ký bấm nút liên lạc
 
         preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
         status, _ = self.request("POST", targets[0], {

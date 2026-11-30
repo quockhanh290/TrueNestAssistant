@@ -218,7 +218,7 @@ class SharePageLayoutCase(unittest.TestCase):
         _, html = self.page([self.listing("A"), self.listing("B")])
         self.assertEqual(
             sorted(set(re.findall(r"https?://[^\s\"'<>)]+", html))),
-            ["https://telegram.org/js/telegram-web-app.js", "https://zalo.me/0905123456"])
+            ["https://t.me/broker", "https://telegram.org/js/telegram-web-app.js", "https://zalo.me/0905123456"])
 
     def test_no_emoji_icons_in_markup(self):
         _, html = self.page([self.listing("A"), self.listing("B")])

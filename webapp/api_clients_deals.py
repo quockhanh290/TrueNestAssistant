@@ -18,6 +18,7 @@ import db.gate as gate
 import db.listing_rules as listing_rules
 from db import vntime
 from db import bridge_links
+from db import broker_contacts
 from core import utils
 from core import config
 from db.validate import choice
@@ -1162,6 +1163,8 @@ def get_profile_api(broker_id, first_name=None):
         "stats": stats,
         # Cài đặt v3: dòng phụ của «Liên kết Zalo / WhatsApp» (Khanh 27/11), một lần gọi với hồ sơ.
         "bridges": bridge_links.link_status(broker_id),
+        # CONTACTSET 29/11: Cài đặt › Thông tin liên lạc (Telegram / Zalo / WhatsApp + công tắc hiện trên /s/).
+        "contacts": broker_contacts.view(b),
     }, 200
 
 
