@@ -35,6 +35,7 @@ def test_no_forward_in_vietnamese_user_strings():
 
 def test_add_listing_channel_sentence_in_help_page_and_bot():
     sent = "huyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào"
-    for rel in ("webapp/static/v3/pages-settings.js", "bot.py"):
-        assert sent in (ROOT / rel).read_text(encoding="utf-8"), rel
+    assert sent in (ROOT / "bot.py").read_text(encoding="utf-8")
+    # HELPMODES (29/11): the /help page draws its steps from account/help_commands.MODES, not static JS text
+    assert "Thêm căn: chuyển tiếp hoặc dán tin" in (ROOT / "account/help_commands.py").read_text(encoding="utf-8")
     assert (ROOT / "bot.py").read_text(encoding="utf-8").count(sent) >= 2  # /help + /start

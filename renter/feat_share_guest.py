@@ -11,6 +11,7 @@ from db import share_guest
 from db import vntime
 from db.core import _now
 from renter import renter_notify
+from renter import renter_text
 
 _T = {
     "en": {"moved": "The agent moved your viewing to {at}.",
@@ -24,10 +25,10 @@ _T = {
     "vi": {"moved": "Môi giới đã đổi lịch xem sang {at}.",
            "area": "Khu vực: {area}",
            "foot_confirmed": "Xem trạng thái mới nhất trên trang đặt lịch.",
-           "foot_moved": "Nếu giờ mới không phù hợp, bạn có thể hủy lịch trên trang đặt lịch.",
-           "foot_declined": "Bạn có thể chọn giờ khác trên trang đặt lịch.",
-           "foot_expired": "Bạn có thể gửi yêu cầu mới trên trang đặt lịch.",
-           "foot_cancelled": "Bạn có thể gửi yêu cầu mới trên trang đặt lịch.",
+           "foot_moved": "Nếu giờ mới không phù hợp, [[you]] có thể hủy lịch trên trang đặt lịch.",
+           "foot_declined": "[[You]] có thể chọn giờ khác trên trang đặt lịch.",
+           "foot_expired": "[[You]] có thể gửi yêu cầu mới trên trang đặt lịch.",
+           "foot_cancelled": "[[You]] có thể gửi yêu cầu mới trên trang đặt lịch.",
            "button": "Mở lịch của tôi"},
     "ko": {"moved": "중개인이 방문 일정을 {at}(으)로 변경했습니다.",
            "area": "지역: {area}",
@@ -54,6 +55,8 @@ _T = {
            "foot_cancelled": "Вы можете отправить новый запрос на странице записи.",
            "button": "Открыть мою запись"},
 }
+# FINAL345: the renter address word comes from the shared renter rule, never written into the copy.
+_T["vi"] = {key: renter_text._renter_vi(value) for key, value in _T["vi"].items()}
 _HEAD_KEY = {"confirmed": "r_bk_confirmed", "declined": "r_bk_declined", "expired": "r_bk_expired",
              "cancelled": "r_bk_cancelled"}   # webapp/share_text.py
 

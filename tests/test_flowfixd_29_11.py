@@ -147,7 +147,7 @@ def test_f15_web_cancel_returns_same_question_and_reopen_route_works():
     deal = _deal_on(lid)
     status, body = web_call("POST", f"/api/deal/{deal}/cancel", {}, A)
     assert status == 200
-    bot_text = db.deals.REOPEN_TEXT_VI.format(label=body["reopen"]["label"])
+    bot_text = db.deals.reopen_text_vi(A, body["reopen"]["label"])
     assert body["reopen"]["listing_id"] == lid and body["reopen"]["text_vi"] == bot_text
     assert (body["reopen"]["free_vi"], body["reopen"]["keep_vi"]) == ("Chuyển về còn trống", "Giữ trạng thái đã thuê")
     assert web_call("POST", f"/api/listing/{lid}/reopen", {"choice": "bogus"}, A)[0] == 400

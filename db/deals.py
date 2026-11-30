@@ -467,7 +467,7 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
 # FLOWFIX-D F15 (Khanh 29/11): a deal pushes its listing to "rented" (record_deal, source "deal").  Deleting
 # that deal must ask "reopen this home?"; the state before the deal is read from tg_events (no new column).
 _REOPEN_STATUSES = ("submitted", "negotiating", "deposited", "uncertain")
-REOPEN_TEXT_VI = "Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. Anh/chị muốn chuyển căn này về «Còn trống» không?"
+REOPEN_TEXT_VI = "Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. {Pn} muốn chuyển căn này về «Còn trống» không?"
 REOPEN_FREE_VI = "Chuyển về còn trống"
 REOPEN_KEEP_VI = "Giữ trạng thái đã thuê"
 REOPEN_DONE_FREE_VI = "Đã chuyển căn về «Còn trống» ✓"
@@ -493,6 +493,12 @@ def _deal_rented_event(conn, broker_id, listing_id, deal_created_at=None):
     return listing, event
 
 
+def reopen_text_vi(broker_id, label, path=None):
+    """F15 question in the broker's own address word (FINAL345: no pronoun written into the copy)."""
+    from db.brokers import broker_pronoun
+    return REOPEN_TEXT_VI.format(label=label, Pn=broker_pronoun(broker_id, path=path).capitalize())
+
+
 def reopen_question_after_delete(broker_id, deal, path=None):
     """F15: after a deal is deleted, {"listing_id", "prior_status"} when the home it forced to rented should be
     asked "reopen?"; None when the home was already rented before the deal, or the broker changed it since."""
@@ -506,7 +512,7 @@ def reopen_question_after_delete(broker_id, deal, path=None):
     prior = found[1]["old_status"]
     label = deal_listing_label(broker_id, deal) or "căn này"
     return {"listing_id": listing_id, "prior_status": prior if prior in _REOPEN_STATUSES else "submitted",
-            "label": label, "text_vi": REOPEN_TEXT_VI.format(label=label),
+            "label": label, "text_vi": reopen_text_vi(broker_id, label, path=path),
             "free_vi": REOPEN_FREE_VI, "keep_vi": REOPEN_KEEP_VI}
 
 

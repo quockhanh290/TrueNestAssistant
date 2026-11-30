@@ -306,7 +306,7 @@ def open_viewings_of_listing(broker_id, listing_id, limit=200, path=None):
 
 
 RENTED_VIEWINGS_HEAD_VI = "⚠️ Căn này còn {n} lịch xem sắp tới:"
-RENTED_VIEWINGS_ASK_VI = ("Căn đã cho thuê. {pn} có muốn hủy các lịch xem này không ạ? "
+RENTED_VIEWINGS_ASK_VI = ("Căn đã cho thuê. {Pn} có muốn hủy các lịch xem này không ạ? "
                           "Em chưa hủy lịch hay thông báo cho khách.")
 RENTED_BY_ASK_VI = "Có phải khách {names} thuê căn này không ạ?"
 
@@ -326,7 +326,7 @@ def after_rented_followup(broker_id, listing_id, result_kind, path=None):
             "ask_renter_text_vi": (RENTED_BY_ASK_VI.format(names=", ".join((r["name"] or "khách") for r in renters))
                                    if renters else ""),
             "viewings_head_vi": RENTED_VIEWINGS_HEAD_VI.format(n=len(viewings)) if viewings else "",
-            "viewings_ask_vi": (RENTED_VIEWINGS_ASK_VI.format(pn=broker_pronoun(broker_id, path=path))
+            "viewings_ask_vi": (RENTED_VIEWINGS_ASK_VI.format(Pn=broker_pronoun(broker_id, path=path).capitalize())
                                 if viewings else "")}
 
 

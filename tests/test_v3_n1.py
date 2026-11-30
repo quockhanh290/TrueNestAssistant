@@ -515,7 +515,8 @@ def test_help_steps_render_even_when_the_command_list_fails(tmp_path):
     # can fail, and that block alone offers "Thử lại".
     r = render(tmp_path, "/help", mode="network")
     s = scan(r["html"])
-    assert "Bốn việc thường làm" in s.alltext and "Thêm căn" in s.alltext
+    # HELPMODES (29/11) replaced the static "Bốn việc thường làm" with the 4 modes from GET /api/help
+    assert "Bốn việc thường làm" not in s.alltext
     assert has_retry(r["html"])
 
 
