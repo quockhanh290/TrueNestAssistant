@@ -27,7 +27,7 @@ VNG = "Võ Nguyên Giáp, Sơn Trà, 70m2"
 # feat_intake._stray_question_text: "Ảnh này" / "{n} ảnh này" + " cho tin <b>label</b> phải không {pn}? 🤔"
 STRAY_Q = "cho tin <b>"
 # feat_intake.join_stray_photos: closed question text
-CLOSED = "Em đã ghép 2 ảnh này vào bài mới"
+CLOSED = "Em đã ghép 2 ảnh vào tin mới"
 
 
 class PhotoFix7Test(b.Fix5bRealStateTest):
@@ -72,7 +72,7 @@ class PhotoFix7Test(b.Fix5bRealStateTest):
         self.assertTrue(sends[0]["text"].startswith("Ảnh này cho tin"), sends[0]["text"])
         edits = self.ctx(uid).bot.edits             # MockBot.edits: (text, chat_id, message_id)
         self.assertEqual(len(edits), 1, edits)
-        self.assertTrue(edits[0][0].startswith("2 ảnh này cho tin <b>"), edits)
+        self.assertTrue(edits[0][0].startswith("2 ảnh này là của tin <b>"), edits)
         self.assertEqual(edits[0][1], uid)
         self.assertEqual([d for d in self.buttons_since(m) if d.startswith("stray:yes:")][-1], "stray:yes:" + lid)
         hold = paste_drafts.stray_hold_for_listing(uid, lid)

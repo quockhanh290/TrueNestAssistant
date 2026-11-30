@@ -2390,10 +2390,11 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     # carries the number + short name.
     buttons, body = _photo_choice_rows(
         paste_drafts.photo_choice_targets(rows), hold_id, new_button=True)
-    await update.message.reply_text(
+    sent = await update.message.reply_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?"
         + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
+    _arm_photo_question_timeout(ctx, uid, update.message.chat.id, getattr(sent, "message_id", None), hold_id)
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
 
@@ -2494,10 +2495,11 @@ async def _ask_summary_photo_choice(
                         else "list" if target["kind"] == "listing" else "pick"),
         new_button=True)
     kwargs = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
-    await ctx.bot.send_message(
+    sent = await ctx.bot.send_message(
         chat_id,
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
         reply_markup=InlineKeyboardMarkup(buttons), **kwargs)
+    _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
 async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, reply_to_message_id=None,
@@ -2516,6 +2518,7 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
                 "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
                 f"{pn} muốn ghép {len(joined)} ảnh này vào căn/bài nào ạ?\n{pending['body']}",
                 chat_id=pending["chat_id"], message_id=pending["message_id"], reply_markup=pending["markup"])
+            _arm_photo_question_timeout(ctx, uid, pending["chat_id"], pending["message_id"], pending["hold_id"])
         return
     await _ack_photo_batch(uid, {}, ctx, chat_id)
     hold_id = db.hold_photos_for_choice(uid, [file_id])
@@ -2528,6 +2531,7 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
         **_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
     ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": chat_id, "body": body, "markup": markup,
                                   "message_id": getattr(sent, "message_id", None), "at": time.time()}
+    _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
 def _remaining_photo_choice(uid, listing_id, hold_id):
@@ -2559,8 +2563,10 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
 def _stray_question_text(uid, label, count):
     """PHOTOFIX7 A: the loose-photo question names how many photos wait in it (one photo keeps the old text)."""
     pn = get_pronoun(uid)
-    lead = "Ảnh này" if count <= 1 else f"{count} ảnh này"
-    return f"{lead} cho tin <b>{html.escape(label)}</b> phải không {pn}? 🤔"
+    if count <= 1:
+        return f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {pn}? 🤔"
+    # L5-E (photofix8-1, Khanh duyệt 30/11): nhiều ảnh dùng câu mới, 1 ảnh giữ câu cũ.
+    return f"{count} ảnh này là của tin <b>{html.escape(label)}</b> phải không {pn}?"
 
 
 def _stray_question_markup(listing_id):
@@ -2585,12 +2591,18 @@ async def _show_stray_question(ctx, uid, chat_id, entry, label, reply, *, edit):
             await editor(chat_id=entry.get("chat_id") or chat_id, message_id=mid, text=text,
                          parse_mode="HTML", reply_markup=markup)
             log.info("stray question updated uid=%s listing=%s photos=%s", uid, entry["listing_id"], count)
+            if hold:
+                _arm_photo_question_timeout(ctx, uid, entry.get("chat_id") or chat_id, mid, hold["id"],
+                                            stray_listing_id=entry["listing_id"])
             return
         except Exception:
             log.info("stray question not editable, asking again", exc_info=True)
     sent = await reply(text, parse_mode="HTML", reply_markup=markup)
     entry["message_id"] = getattr(sent, "message_id", None)
     entry["chat_id"] = entry.get("chat_id") or chat_id
+    if hold:
+        _arm_photo_question_timeout(ctx, uid, entry["chat_id"], entry["message_id"], hold["id"],
+                                    stray_listing_id=entry["listing_id"])
 
 
 def _bridge_same_lot(ctx, message_id, kind):
@@ -2979,10 +2991,11 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     hold_id = db.hold_photos_for_choice(uid, buf["photos"])
     targets = paste_drafts.photo_choice_targets(rows)
     buttons, body = _photo_choice_rows(targets, hold_id)
-    await ctx.bot.send_message(
+    sent = await ctx.bot.send_message(
         buf["chat_id"],
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
         reply_markup=InlineKeyboardMarkup(buttons))
+    _arm_photo_question_timeout(ctx, uid, buf["chat_id"], getattr(sent, "message_id", None), hold_id)
     return True
 
 
@@ -3003,6 +3016,55 @@ async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=
 # such text the window ends and the old question is asked.  Memory only: a restart inside the window loses the hold.
 QUIET_PHOTO_WINDOW = 5 * 60
 _quiet_photos = {}                # uid -> {"photos", "chat_id", "at", "reply_to", "timer", "photo_ack_sent"}
+
+
+# L5-E (Khanh quyết 30/11): a "which post?" photo question (loose photo or stray photo) nobody taps in 30 minutes
+# loses its buttons.  The photos are already a "Ảnh chờ chọn bài" row of Cần xem (paste_photo_holds, 5 days, listed
+# by review_queue._collect), so nothing is sent and no reminder goes out.  Memory timer like the quiet hold: a
+# restart inside the 30 minutes leaves the buttons on the old question (they still work, the row is durable).
+PHOTO_QUESTION_WAIT = 30 * 60
+_question_timers = {}             # (uid, hold_id) -> asyncio TimerHandle
+
+
+def _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
+    """(Re)start the 30-minute timer of one photo question message."""
+    if not (message_id and hold_id):
+        return
+    key = (uid, str(hold_id))
+    old = _question_timers.pop(key, None)
+    if old is not None:
+        old.cancel()
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _question_timers[key] = loop.call_later(
+        PHOTO_QUESTION_WAIT,
+        lambda: loop.create_task(_photo_question_timed_out(
+            ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray_listing_id)))
+
+
+def _clear_photo_question_timeout(uid, hold_id):
+    handle = _question_timers.pop((uid, str(hold_id)), None)
+    if handle is not None:
+        handle.cancel()
+
+
+async def _photo_question_timed_out(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
+    """30 minutes without a tap: take the buttons off the old question; the photos wait in Cần xem."""
+    _question_timers.pop((uid, str(hold_id)), None)
+    if not paste_drafts.get_photo_hold(uid, hold_id):
+        return                    # answered, dropped or expired meanwhile: nothing to do
+    pending = ctx.user_data.get("photo_ask")
+    if pending and pending.get("hold_id") == hold_id:
+        ctx.user_data.pop("photo_ask", None)
+    if stray_listing_id is not None:
+        _take_stray(ctx, stray_listing_id)
+    editor = getattr(ctx.bot, "edit_message_reply_markup", None)
+    if editor:
+        await _best_effort("photo_question_timeout", editor,
+                           chat_id=chat_id, message_id=message_id, reply_markup=None)
+    log.info("photo question timed out uid=%s hold=%s: buttons removed, photos stay in Cần xem", uid, hold_id)
 
 
 def _photo_ask_open(uid, ctx):
@@ -3140,10 +3202,10 @@ async def _quiet_photos_expired(uid, ctx, entry):
         await ctx.bot.send_message(chat_id, "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
         return
     if route["kind"] == "ask":
-        # Kept-post question keeps its pre-FIX5 shape (no "Căn mới"): PNP/BTNFIT acceptance tests encode it; adding
-        # the button is waiting on Khanh (FIX5b report).
+        # L5-E (Khanh quyết 30/11): the kept-post question (no summary card) also gets "Căn mới", as the card case
+        # does; paste:new opens a new post from these photos (review_queue.make_new).
         await _ask_quiet_photo_choice(uid, ctx, entry, paste_drafts.photo_choice_targets(route["rows"]),
-                                      lambda target: "pick", new_button=False)
+                                      lambda target: "pick", new_button=True)
         return
     _keep_paste_buffer(uid, {"texts": [], "photos": photos, "chat_id": chat_id})
 
@@ -3161,6 +3223,7 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
         **_quote_kwargs(entry.get("reply_to"), ctx.bot.send_message))
     ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": chat_id, "body": body, "markup": markup,
                                   "message_id": getattr(sent, "message_id", None), "at": time.time()}
+    _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
 async def join_quiet_photos(update, ctx, uid, text):
@@ -3234,7 +3297,7 @@ async def join_stray_photos(update, ctx, uid, text):
     photos = list(taken["hold"].get("photo_file_ids") or [])
     chat_id = update.message.chat.id
     log.info("stray question joined post text uid=%s listing=%s photos=%s", uid, listing_id, len(photos))
-    closed = f"Em đã ghép {len(photos)} ảnh này vào bài mới {get_pronoun(uid)} vừa gửi ✓"
+    closed = f"Em đã ghép {len(photos)} ảnh vào tin mới {get_pronoun(uid)} vừa gửi ✓"   # photofix8-2
     mid = entry.get("message_id")
     editor = getattr(ctx.bot, "edit_message_text", None)
     if mid and editor:
