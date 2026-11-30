@@ -201,7 +201,7 @@ def test_keep_changes_nothing_but_the_broker_hears_it_in_vietnamese_with_his_pro
     texts = _sent_text()
     from db import renter_ended
     title = renter_listing_watch._title(lid, "vi")
-    assert texts == ["Khách %s vẫn muốn xem căn %s sau khi anh đổi giá." % (renter_ended.short_name("R"), title)]
+    assert texts == ["Khách %s vẫn muốn xem căn %s với giá mới." % (renter_ended.short_name("R"), title)]
 
 
 def test_second_tap_does_nothing_and_does_not_queue_a_second_line():
@@ -320,8 +320,8 @@ def test_bedrooms_no_longer_matching_is_said():
     _propose(rid, [lid], shortlist=[lid])
     db.update_listing_field(lid, "bedrooms", 3)
     row = _notice(rid, "bedrooms")
-    assert "not the number of bedrooms you need" in _content(row, rid, "en")[0]
-    assert "không còn đủ số phòng ngủ bạn cần" in _content(row, rid, "vi")[0]
+    assert "no longer matches what you need" in _content(row, rid, "en")[0]
+    assert "không còn khớp nhu cầu của bạn" in _content(row, rid, "vi")[0]
 
 
 def test_bedrooms_change_that_still_fits_keeps_the_plain_sentence():
@@ -383,8 +383,8 @@ def test_rented_home_cancels_the_booked_viewing_and_tells_renter_and_broker_once
     note = _broker_rows("renter_viewing_cancelled")
     assert len(note) == 1 and note[0]["broker_id"] == BROKER and note[0]["p"]["home_rented"] is True
     texts = _sent_text()
-    assert len(texts) == 1 and texts[0].startswith("Căn ") and "đã thuê nên lịch xem lúc" in texts[0]
-    assert "của khách" in texts[0] and "đã tự hủy" in texts[0]
+    assert len(texts) == 1 and texts[0].startswith("Căn ") and "đã được đánh dấu «Đã thuê». Lịch xem lúc" in texts[0]
+    assert "của khách" in texts[0] and "đã tự động hủy" in texts[0]
 
 
 def test_viewing_with_other_homes_stays_and_a_past_viewing_is_left_alone():
@@ -445,7 +445,7 @@ def test_rented_then_opened_again_before_sending_still_tells_the_cancelled_viewi
     due = [d for d in renter_notify.outbox_batch(time.time() + 10) if d["row"]["kind"] == "notice:listing_changed"]
     assert len(due) == 1
     body = outbox._content(due[0]["row"], dict(due[0]["request"], language="en"))[0]
-    assert "was cancelled" in body and "open again" in body and "Similar" not in body
+    assert "was cancelled earlier" in body and "available again" in body and "Similar" not in body
     assert _viewing_status(viewing) == "cancelled"                              # opening again does not bring it back
 
 
