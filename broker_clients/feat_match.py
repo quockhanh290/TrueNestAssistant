@@ -480,7 +480,8 @@ async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _p, act, request_id = (q.data.split(":", 2) + ["", ""])[:3]
     req = db.xbroker_confirm.owner_request(request_id, uid)
     if not req:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"])
+        await q.edit_message_text(db.match.foreign_request_text(
+            db.get_match_request(request_id) if request_id else None))
         return
     if act == "keep":
         await q.edit_message_text(db.xbroker.NUDGE_KEPT_TEXT_VI)
@@ -586,7 +587,7 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     n = db.count_responses(mr_id)
@@ -608,7 +609,7 @@ async def match_request_close_confirm(update: Update, ctx: ContextTypes.DEFAULT_
     mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     if not db.match.request_open(r):
@@ -1597,7 +1598,7 @@ async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _, mr_id, _ = _parse_mresp_cb(q.data)
     r = db.get_match_request(mr_id)
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     if not db.match.request_open(r):
@@ -1641,14 +1642,14 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if uid == r["broker_id"]:
         # Requester side: can only message brokers that responded.
         if not db.has_responded(r["id"], target_id):
-            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+            await q.edit_message_text(db.match.foreign_request_text(r),
                                       reply_markup=menu_button_keyboard())
             return
         responder_id = target_id
     else:
         # Responder side: can only reply within their own thread.
         if not db.has_responded(r["id"], uid):
-            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+            await q.edit_message_text(db.match.foreign_request_text(r),
                                       reply_markup=menu_button_keyboard())
             return
         responder_id = uid

@@ -1194,6 +1194,8 @@ MATCH_INVENTORY_MIN = 40
 _REFUSAL_TEMPLATES = {
     "closed": "Yêu cầu này đã đóng rồi ạ.",
     "expired": "Yêu cầu này đã hết hạn rồi ạ.",
+    # SMALLFIX2: bấm nút của yêu cầu do môi giới khác đăng (không phải hết hạn).
+    "not_owner": "Nút này thuộc yêu cầu của môi giới khác ạ.",
     "debt": ("{Pn} còn công nợ chưa thanh toán 💰\n"
              "{Pn} up bill chuyển khoản vào chat riêng với em"
              " để tiếp tục nhé!"),
@@ -1221,6 +1223,12 @@ def _format_refusal(template, broker_id=None, **extra):
 
 REFUSAL_TEXT_VI = {kind: _format_refusal(template)
                    for kind, template in _REFUSAL_TEMPLATES.items()}
+
+
+def foreign_request_text(request):
+    """Refusal text for a button pressed on a request the presser does not own or
+    did not answer: 'not_owner' when the request exists, 'expired' when it is gone."""
+    return REFUSAL_TEXT_VI["not_owner" if request else "expired"]
 
 
 def _refusal(kind, broker_id=None, **extra):
