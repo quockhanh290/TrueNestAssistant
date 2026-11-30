@@ -1,4 +1,4 @@
-﻿"""GUESSAREA (Khanh 29/11): district read from a NAMED AREA is no guess; "hai phòng tắm" is no road."""
+"""GUESSAREA (Khanh 29/11): district read from a NAMED AREA is no guess; "hai phòng tắm" is no road."""
 import pytest
 
 from ai import listing_ai

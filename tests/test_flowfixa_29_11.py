@@ -1,4 +1,4 @@
-﻿"""FLOWFIX-A (Khanh 29/11/2026, popup): a viewing invitation never hangs.
+"""FLOWFIX-A (Khanh 29/11/2026, popup): a viewing invitation never hangs.
 F1  the renter closes / the request expires while a broker still has a pending invitation: the invitation ends, leaves
     the broker's Pending tab, the broker gets one short message, a stale Confirm answers in words, not a bare 409.
 F2  the renter unticks a broker: that broker is told, the old invitation message loses its buttons.
