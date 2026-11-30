@@ -401,6 +401,9 @@ def _group_link(group_id, message_id):
 def xpost_message(result, pn):
     """Vietnamese text for a db.post_xbroker_request result (bot side)."""
     if result.get("ok"):
+        if result.get("no_recipients"):
+            # XBROKER3 (30/11): the truth when no broker has a matching listing (request stays open).
+            return db.xbroker.NO_RECIPIENTS_TEXT_VI
         n = result.get("notified_count", 0)
         return ("Em đã đăng tìm liên môi giới rồi nhé ✓\n"
                 f"Em báo ngay khi có anh em gửi căn phù hợp cho {pn}."
@@ -450,6 +453,44 @@ async def match_xpost_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         xpost_message(result, pn),
         reply_markup=InlineKeyboardMarkup(rows))
     return bool(result.get("ok"))
+
+
+def xnudge_text_and_markup(request_id, broker_id, client_id):
+    """XBROKER3: the one 24 h "nobody proposed" message with its 3 buttons (bot DM)."""
+    pn = get_pronoun(broker_id)
+    client = db.get_client(client_id, broker_id=broker_id) or {}
+    text = db.xbroker.NUDGE_TEXT_VI.format(
+        pn=pn, Pn=pn.capitalize(), client=client.get("name") or "khách")
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton(db.xbroker.NUDGE_WIDEN_LABEL,
+                              web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit")))],
+        [InlineKeyboardButton(db.xbroker.NUDGE_KEEP_LABEL,
+                              callback_data=f"xnudge:keep:{request_id}")],
+        [InlineKeyboardButton(db.xbroker.NUDGE_CLOSE_LABEL,
+                              callback_data=f"xnudge:close:{request_id}")],
+    ])
+    return text, kb
+
+
+async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """xnudge:keep:<rid> / xnudge:close:<rid> - the poster's answer to the 24 h nudge."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _p, act, request_id = (q.data.split(":", 2) + ["", ""])[:3]
+    req = db.xbroker_confirm.owner_request(request_id, uid)
+    if not req:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"])
+        return
+    if act == "keep":
+        await q.edit_message_text(db.xbroker.NUDGE_KEPT_TEXT_VI)
+        return
+    if act == "close":
+        db.xbroker_confirm.close_by_owner(request_id, uid)
+        await q.edit_message_text(
+            "Em đã đóng yêu cầu rồi nhé ✓",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("✓ Đã đóng", callback_data="noop:done")]]))
 
 
 async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -805,6 +846,10 @@ async def outbox_housekeeping(ctx, _release_expired=True):
         except Exception as e:
             log.warning("slot expiry tick failed: %s", e)
     db.match.expire_old_requests()
+    try:      # XBROKER3: 24 h with no proposal -> one nudge row per request (sent by the outbox sender)
+        db.xbroker.queue_due_nudges()
+    except Exception as e:
+        log.warning("xbroker nudge scan failed: %s", e)
     # Expiry and client-status closures are claimed by the shared domain rule.
     for notice in db.match.pending_close_notices():
         try:
@@ -1121,6 +1166,16 @@ async def send_outbox_notifications(ctx):
                 # XRENTCONFIRM: another broker reported this listing rented; ask its owner (buttons Đúng / Chưa).
                 from listings import feat_xrent
                 await feat_xrent.send_question(ctx.bot, n.get("payload") or {})
+            elif n["ntype"] == "xbroker_nudge":
+                # XBROKER3: 24 h and nobody proposed; one message with 3 buttons. The row waited out the
+                # poster's quiet hours (QUIET_OUTBOX_KINDS); drop it if the request moved on meanwhile.
+                payload = n.get("payload") or {}
+                req = db.get_match_request(n["request_id"]) if n.get("request_id") else None
+                if (payload.get("broker_id") and req and db.match.request_open(req)
+                        and not db.xbroker._proposed_total(req["id"])):
+                    text, markup = xnudge_text_and_markup(
+                        req["id"], payload["broker_id"], payload.get("client_id") or req.get("client_id"))
+                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=text, reply_markup=markup)
             elif n["ntype"] == "bridge_link_send":
                 # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
                 from intake.feat_bridge_link import send_from_outbox

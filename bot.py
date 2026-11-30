@@ -2127,6 +2127,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_match.match_xpost(update, ctx)
     elif data.startswith("client:xpostok:"):
         return await feat_match.match_xpost_confirm(update, ctx)
+    elif data.startswith("xnudge:"):
+        await feat_match.match_xnudge(update, ctx)
     elif data.startswith("client:reqs:"):
         await feat_match.match_requests_list(update, ctx)
     elif data.startswith("mreq:closeyes:"):

@@ -1686,8 +1686,12 @@ def post_client_xbroker(broker_id, client_id):
     (client:xpost:<id>); ownership is checked there, on the server."""
     result = db.post_xbroker_request(broker_id, client_id, "web")
     if result["ok"]:
-        return {"ok": True, "request_id": result["request_id"],
-                "notified_count": result["notified_count"]}, 200
+        out = {"ok": True, "request_id": result["request_id"],
+               "notified_count": result["notified_count"],
+               "no_recipients": bool(result.get("no_recipients"))}
+        if out["no_recipients"]:      # XBROKER3: same sentence as the bot
+            out["message_vi"] = db.xbroker.NO_RECIPIENTS_TEXT_VI
+        return out, 200
     reason = result["reason"]
     return {"error": reason, "reason": reason, "info": result.get("info") or {},
             "error_vi": db.xbroker.refusal_text_vi(
@@ -1711,6 +1715,9 @@ def get_xbroker_requests(broker_id):
             "x2": bool(r.get("x2")),
             "match_count": r.get("match_count"),
             "my_count": r.get("my_count"),
+            "seen_at": r.get("seen_at"),
+            "seen_label": (db.xbroker.seen_label_vi(r.get("seen_at"))
+                           if r.get("x2") and r.get("my_count") else ""),
             "proposed_total": r.get("proposed_total"),
             "cap": r.get("cap"),
             "days_left": r.get("days_left"),
@@ -1950,6 +1957,7 @@ def get_xbroker_board(broker_id, request_id):
     state = xc.request_state(req)
     open_contacts = xc.contact_open_for(request_id)
     rows = xc.board_rows(request_id)
+    db.xbroker.mark_board_seen(request_id, broker_id)   # XBROKER3: first open stamps each responder's "seen"
     items = [_xc_item(r, open_contacts) for r in rows]
     contacts = []
     for rid, lids in xc.confirmed_by_responder(request_id).items():
