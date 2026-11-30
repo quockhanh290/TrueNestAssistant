@@ -420,6 +420,9 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
         renter_change = _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
                                                 cancelled_by=origin, notify=origin != "renter",
                                                 reopen=reopen) or {}
+        if origin == "broker" and v.get("status") == "scheduled":
+            from db import share_guest
+            share_guest.enqueue(viewing_id, "cancelled", v.get("scheduled_at"))   # L5-B: the /s/ renter hears it in the bot
     else:
         renter_change = {}
     client_id = v.get("client_id")

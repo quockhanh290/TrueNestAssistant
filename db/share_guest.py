@@ -19,7 +19,7 @@ from .core import connect, _now
 from .send_message import LANGS
 
 KIND = "sharenotice:booking"        # not "notice:%", so renter_notify.outbox_batch never touches it
-EVENTS = ("confirmed", "moved", "declined", "expired")
+EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled")
 BATCH = 20
 
 def chat_started(tg_id, path=None):
@@ -97,7 +97,7 @@ def _still_true(conn, booking, payload):
     event = payload.get("event")
     if event in ("confirmed", "moved"):
         return view["status"] == "scheduled" and float(view["scheduled_at"] or 0) == float(payload.get("slot_at") or 0)
-    if event == "declined":
+    if event in ("declined", "cancelled"):
         return view["status"] == "cancelled"
     if event == "expired":
         return booking["expired_at"] is not None

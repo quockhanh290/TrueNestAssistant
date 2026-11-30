@@ -150,8 +150,10 @@ def test_answer_that_changed_before_sending_is_dropped(h):
     b = _book_in_bot(h)
     h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
     assert write_core.close_viewing(BROKER, b["viewing_id"], "cancelled", origin="broker").get("ok")
-    assert _tick(h) == [], "a confirmation went out for a viewing the broker had already cancelled"
+    sent = _tick(h)
+    assert not any(m["text"].startswith("Viewing confirmed") for m in sent), "a confirmation went out for a viewing the broker had already cancelled"
     assert _rows(h)[0]["failed_at"] is not None
+    assert len(sent) == 1 and sent[0]["text"].startswith("This viewing was cancelled."), sent   # L5-B: the cancel itself is told
 
 
 def test_message_waits_for_quiet_hours_to_end(h):
@@ -162,3 +164,66 @@ def test_message_waits_for_quiet_hours_to_end(h):
     assert _tick(h) == []
     row = _rows(h)[0]
     assert row["sent_at"] is None and row["next_try_at"] > row["created_at"]
+
+
+# ---- L5-B: the broker cancels a confirmed viewing -------------------------------------------------------------
+
+def test_broker_cancel_of_a_confirmed_viewing_tells_the_renter_with_one_hint_and_the_button(h):
+    from listings import write_core
+    _start_chat()
+    b = _book_in_bot(h)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    assert len(_tick(h)) == 1
+    assert write_core.close_viewing(BROKER, b["viewing_id"], "cancelled", origin="broker").get("ok")
+    h.move_clock(60)
+    sent = _tick(h)
+    assert len(sent) == 2, sent
+    lines = sent[1]["text"].split("\n")
+    assert lines == ["This viewing was cancelled.", "You can send a new request on your booking page."], lines   # r_bk_cancelled (en) + flowfixc-6
+    assert sent[1]["markup"].inline_keyboard[0][0].text == "Open my booking"
+    assert _url(sent[1]).endswith(f"/s/{b['token']}?lang=en"), _url(sent[1])
+    assert not leaks(sent[1]["text"])
+    assert state_of(dict(b, raw=None))["state"] == "cancelled"
+    h.move_clock(60)
+    assert len(_tick(h)) == 2, "a second tick sent it again"
+
+
+def test_cancel_notice_text_in_every_language_ends_with_the_approved_hint():
+    from renter import feat_share_guest
+    want = {"vi": "Bạn có thể gửi yêu cầu mới trên trang đặt lịch.",
+            "en": "You can send a new request on your booking page.",
+            "ru": "Вы можете отправить новый запрос на странице записи.",
+            "zh": "您可以在预约页面重新发送请求。",
+            "ko": "예약 페이지에서 새 요청을 보낼 수 있습니다."}
+    for lang, hint in want.items():
+        text, url, label = feat_share_guest.content({"token": "tok", "listing_id": None},
+                                                    {"event": "cancelled", "lang": lang})
+        assert text.split("\n")[-1] == hint and len(text.split("\n")) == 2, (lang, text)
+        assert f"/s/tok?lang={lang}" in url and label
+
+
+def test_renter_own_cancel_and_unconfirmed_viewing_send_nothing_new(h):
+    from listings import write_core
+    _start_chat()
+    b = _book_in_bot(h)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    assert len(_tick(h)) == 1
+    assert write_core.close_viewing(BROKER, b["viewing_id"], "cancelled", origin="renter").get("ok")
+    h.move_clock(60)
+    assert len(_tick(h)) == 1, "the renter's own cancel must not message the renter"
+    b2 = _book_in_bot(h, lid=listing("FLOWFIXC Toa B"))          # never confirmed: closing it is not a cancel of a confirmed viewing
+    assert write_core.close_viewing(BROKER, b2["viewing_id"], "cancelled", origin="broker").get("ok")
+    assert [r for r in _rows(h) if json_event(r) == "cancelled"] == []
+
+
+def json_event(row):
+    import json
+    return json.loads(row["payload"]).get("event")
+
+
+def test_cancel_notice_not_sent_to_a_renter_the_bot_cannot_reach(h):
+    from listings import write_core
+    b = _book_in_bot(h, tg=STRANGER)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    assert write_core.close_viewing(BROKER, b["viewing_id"], "cancelled", origin="broker").get("ok")
+    assert _rows(h) == []
