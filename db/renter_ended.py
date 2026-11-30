@@ -146,7 +146,7 @@ def tell_closed_proposals(request_id, name, now, path=None):
     with closing(connect(path)) as conn:
         request = conn.execute("SELECT match_request_ids FROM renter_requests WHERE id=?", (request_id,)).fetchone()
         booked = {row[0] for row in conn.execute(
-            "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
+            "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status IN ('booked','cancelled')", (request_id,))}
     try:
         ids = json.loads(request["match_request_ids"] or "[]") if request else []
     except (TypeError, ValueError):
