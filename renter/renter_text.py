@@ -3126,22 +3126,34 @@ def listing_change_more(lang, key):
     return _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"])[key]
 
 
+def _home_no_double_can(template, home):
+    """FINAL345 (coordinator 30/11), same rule as broker_viewing_text: a title that already starts with "Căn"
+    ("Căn hộ 3PN ...") must not read "Căn Căn hộ ..." / "giá căn Căn hộ ..."; the template's own "Căn"/"căn" is dropped
+    and the title takes its case. Only Vietnamese templates put a "căn" before {home}."""
+    if isinstance(home, str) and home[:4].casefold().rstrip() == "căn" and "ăn {home}" in template:
+        template = template.replace("Căn {home}", "{home_up}").replace("căn {home}", "{home_low}")
+    return template
+
+
 def listing_changed_text(lang, change, home, old=None, new=None, *, budget=None, bedrooms_miss=False, at=None,
                          reopened=False, similar=()):
     """The renter's notice. `budget` (VND): a price over it says so; `bedrooms_miss`: the new bedrooms no longer fit;
     `at`: a booked viewing cancelled because the home is rented; `similar`: up to 3 (title, price text) lines."""
-    table = _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"])
-    more = _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"])
+    table = {k: _home_no_double_can(v, home) for k, v in _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"]).items()}
+    more = {k: _home_no_double_can(v, home)
+            for k, v in _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"]).items()}
+    text = str(home)
+    names = {"home": home, "home_up": text[:1].upper() + text[1:], "home_low": text[:1].lower() + text[1:]}
     if change == "price":
         template = more["price_over"] if budget is not None else table["price"]
-        body = template.format(home=home, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang),
+        body = template.format(**names, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang),
                                budget=money(budget / 1_000_000, lang) if budget is not None else "")
     elif change == "bedrooms":
-        body = (more["bedrooms_miss"] if bedrooms_miss else table["bedrooms"]).format(home=home, m=old, n=new)
+        body = (more["bedrooms_miss"] if bedrooms_miss else table["bedrooms"]).format(**names, m=old, n=new)
     elif change == "rented" and at and reopened:
-        body = more["cancelled_reopened"].format(home=home, at=at)
+        body = more["cancelled_reopened"].format(**names, at=at)
     else:
-        body = table["rented"].format(home=home)
+        body = table["rented"].format(**names)
         if change == "rented" and at:
             body += " " + more["cancelled"].format(at=at)
     if change == "rented" and similar and not reopened:

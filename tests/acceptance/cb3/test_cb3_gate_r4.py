@@ -60,7 +60,8 @@ KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
         "debrief_ask": "debrief_ask", "debrief_remind": "debrief_remind", "debrief_done": "debrief_done",
-        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head2"}  # RENTERFIX5 T3: the S8 head line without the ko particle; the other four languages copy prep_soon_head
+        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head2",
+        "invite_expired": "notice_invite_expired"}  # RENTERFIX5 T3: the S8 head line without the ko particle; the other four languages copy prep_soon_head
 NEW_WORDS = ("pick_closed", "pick_error_confirm", "pick_error_decline", "schedule_error_contact",
              "schedule_error_no_broker", "schedule_error_send", "schedule_cancel_booking", "schedule_cancel_confirm",
              "offer_viewing_pending", "offer_viewing_booked", "offer_viewing_declined")
@@ -177,6 +178,16 @@ def scene_expired(app, rw, lang, night):
     return rid, day
 
 
+def scene_invite_expired(app, rw, lang, night):
+    # FLOWFIX-A F3 (Khanh 29/11): an invitation nobody answers ends after 48 hours; the renter is told once, with the
+    # way to other agents / homes. Day 2 is past 48 hours from the day-0 invitation, day or night.
+    s = stage(app, rw, uids=(L,), slots=FAR, lang=lang)
+    day = go(rw, night, 2)
+    rw.dispatch()
+    assert rw.intent(s.rid, L)["status"] == "expired"
+    return s.rid, day
+
+
 def scene_booked(app, rw, lang, night):
     s = stage(app, rw, uids=(L,), slots=FAR, lang=lang)
     day = go(rw, night, 0)
@@ -274,7 +285,7 @@ SCENES = {"proposals": scene_proposals, "round_full": scene_round_full, "no_offe
           "booked": scene_booked, "declined": scene_declined, "broker_silent": scene_broker_silent,
           "slots_gone": scene_slots_gone, "viewing_changed": scene_changed, "viewing_cancelled": scene_cancelled,
           "debrief_ask": scene_debrief_ask, "debrief_remind": scene_debrief_remind, "debrief_done": scene_debrief_done,
-          "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon}
+          "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon, "invite_expired": scene_invite_expired}
 # S8 messages are tied to the viewing hour (20:00 the evening before, 30 minutes before), so they have no night scene here
 # S9ONE (07/11): the end message after a Done tap answers the renter's own tap, so like prep_soon it ignores quiet hours
 NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_") and name != "debrief_done"]
@@ -1285,7 +1296,12 @@ def listing_changed_words(change, lang):
     """The fixed parts of the approved text for one change, without its slots."""
     texts = rt()._LISTING_CHANGED.get(lang)
     assert texts and change in texts, f"listing_changed has no {lang} words for {change}"
-    return [part.strip() for part in re.split(r"\{\w+\}", texts[change]) if part.strip()]
+    text = texts[change]
+    if change == "bedrooms":
+        # RENTNOTIFY4 (agreed 30/11): the scene's renter asked for 2 bedrooms, so 2 -> 3 no longer fits and she gets
+        # the "bedrooms_miss" text (home moved to the end of the proposals), not the plain bedrooms text.
+        text = rt()._LISTING_CHANGED_MORE[lang]["bedrooms_miss"]
+    return [part.strip() for part in re.split(r"\{\w+\}", text) if part.strip()]
 
 
 def listing_changed_calls(rw, bot, change, lang):
