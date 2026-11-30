@@ -1,4 +1,4 @@
-﻿"""Chụp 390x844 trang Trợ giúp thật (v3 /help, HELPMODES 29/11), bộ màu cl sáng + tối, và kiểm không dòng nào bị cắt sai.
+"""Chụp 390x844 trang Trợ giúp thật (v3 /help, HELPMODES 29/11), bộ màu cl sáng + tối, và kiểm không dòng nào bị cắt sai.
 
 Máy chủ thật trong pytest (DB tạm V3REST); nội dung do GET /api/help thật trả (account/help_commands.py).
 Chạy: python -m pytest ui/v3-helpmodes-2026-11-29/test_shoot.py -q -p no:cacheprovider

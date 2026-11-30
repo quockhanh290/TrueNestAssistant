@@ -1,4 +1,4 @@
-﻿"""Chá»¥p 390x844 hai chá»— XBROKER3 (30/11) tá»« code tháº­t, bá»™ mÃ u cl, sÃ¡ng + tá»‘i.
+"""Chá»¥p 390x844 hai chá»— XBROKER3 (30/11) tá»« code tháº­t, bá»™ mÃ u cl, sÃ¡ng + tá»‘i.
 
 01: mÃ n "YÃªu cáº§u Ä‘ang tÃ¬m" tab Gá»­i tá»›i tÃ´i, nhÃ³m "ÄÃ£ Ä‘á» xuáº¥t": dÃ²ng "ChÆ°a xem" vÃ  dÃ²ng "NgÆ°á»i Ä‘Äƒng Ä‘Ã£ xem lÃºc ...".
 02: toast sau khi Ä‘Äƒng tÃ¬m mÃ  chÆ°a cÃ³ mÃ´i giá»›i nÃ o cÃ³ cÄƒn khá»›p (cÃ¹ng cÃ¢u vá»›i bot).

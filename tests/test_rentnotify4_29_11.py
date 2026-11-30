@@ -201,7 +201,9 @@ def test_keep_changes_nothing_but_the_broker_hears_it_in_vietnamese_with_his_pro
     texts = _sent_text()
     from db import renter_ended
     title = renter_listing_watch._title(lid, "vi")
-    assert texts == ["Khách %s vẫn muốn xem căn %s với giá mới." % (renter_ended.short_name("R"), title)]
+    # FINAL345: a title that already starts with "Căn" is not prefixed with a second "căn".
+    home = ("c" + title[1:]) if title.startswith("Căn ") else "căn " + title
+    assert texts == ["Khách %s vẫn muốn xem %s với giá mới." % (renter_ended.short_name("R"), home)]
 
 
 def test_second_tap_does_nothing_and_does_not_queue_a_second_line():
