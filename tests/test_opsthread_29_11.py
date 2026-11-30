@@ -420,14 +420,14 @@ def test_report_texts_and_vn_date(stock_db, monkeypatch):
     assert "Theo môi giới: An 3 · Binh 2 · Chi 1" in supply
     assert "hết hạn 2 · đã thuê 1 · đã xoá 1" in supply and "Tin cũ hơn 30 ngày: 1" in supply
     demand = ops_report.build_demand(NOW)
-    assert "Yêu cầu khách mới: 5 · khớp ít nhất 1 căn: 3 · không khớp: 2" in demand
+    assert "Nhu cầu thuê mới: 5 · khớp ít nhất 1 căn: 3 · không khớp: 2" in demand
     assert "Không khớp nhiều nhất: dưới 6 triệu ở Sơn Trà (2)" in demand
-    assert "Radar đếm: 46 người tìm thuê, 32 người rõ khu" in demand
+    assert "Radar: 46 người tìm thuê, 32 người có khu vực xác định" in demand
     # ngay VN: 18:30 UTC ngay 29/11 la 01:30 ngay 30/11 gio VN (may chu o ngay khac)
     import datetime as dt
     late = dt.datetime(2026, 11, 29, 18, 30, tzinfo=dt.timezone.utc).timestamp()
     text = ops_report.build_supply(late)
-    assert "01:30 30/11/2026 giờ VN" in text and "29/11/2026" not in text
+    assert "tính đến 01:30 30/11/2026, giờ VN" in text and "29/11/2026" not in text
 
 
 def test_morning_send_supply_demand_only_when_topics_on(chat, stock_db, monkeypatch):

@@ -379,13 +379,13 @@ def build_supply(now):
     """OPSTHREAD topic Cung: new listings in 24 hours by district and broker, new kho cards, expired / removed."""
     from db import ops_stats, vntime
     s = ops_stats.supply_24h(now)
-    head = f"🏠 Cung — 24 giờ tới {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')} giờ VN"
+    head = f"🏠 Cung — 24 giờ qua (tính đến {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')}, giờ VN)"
     lines = [head,
              f"• Căn mới: {s['new']} ({_delta(s['new'], s['prev'])})",
              f"• Theo khu: {_pairs(s['by_district'])}",
              f"• Theo môi giới: {_pairs(s['by_broker'])}",
              f"• Kho: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
-             f"• Hết hạn hoặc dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xoá {s['deleted']}",
+             f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xoá {s['deleted']}",
              f"• Tin cũ hơn 30 ngày: {s['old_30d']}"]
     return "\n".join(lines)
 
@@ -394,16 +394,16 @@ def build_demand(now):
     """OPSTHREAD topic Cầu: renter requests in 24 hours, matched or not, the biggest unmatched group, Radar count."""
     from db import ops_stats, vntime
     d = ops_stats.demand_24h(now)
-    head = f"🎯 Cầu — 24 giờ tới {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')} giờ VN"
+    head = f"🎯 Cầu — 24 giờ qua (tính đến {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')}, giờ VN)"
     lines = [head,
-             f"• Yêu cầu khách mới: {d['new']} · khớp ít nhất 1 căn: {d['matched']} · không khớp: {d['unmatched']}",
+             f"• Nhu cầu thuê mới: {d['new']} · khớp ít nhất 1 căn: {d['matched']} · không khớp: {d['unmatched']}",
              f"• Theo khu: {_pairs(d['by_district'])}"]
     top = d["top_unmatched"]
     if top:
         lines.append(f"• Không khớp nhiều nhất: {top['budget']} ở {top['district']} ({top['n']})")
     radar = d["radar"]
     if radar:
-        lines.append(f"• Radar đếm: {radar['people_total']} người tìm thuê, {radar['people_with_district']} người rõ khu")
+        lines.append(f"• Radar: {radar['people_total']} người tìm thuê, {radar['people_with_district']} người có khu vực xác định")
     return "\n".join(lines)
 
 
