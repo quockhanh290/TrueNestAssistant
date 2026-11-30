@@ -1,9 +1,9 @@
-"""Chụp 390x844 hai chỗ XBROKER3 (30/11) từ code thật, bộ màu cl, sáng + tối.
+﻿"""Chá»¥p 390x844 hai chá»— XBROKER3 (30/11) tá»« code tháº­t, bá»™ mÃ u cl, sÃ¡ng + tá»‘i.
 
-01: màn "Yêu cầu đang tìm" tab Gửi tới tôi, nhóm "Đã đề xuất": dòng "Chưa xem" và dòng "Người đăng đã xem lúc ...".
-02: toast sau khi đăng tìm mà chưa có môi giới nào có căn khớp (cùng câu với bot).
+01: mÃ n "YÃªu cáº§u Ä‘ang tÃ¬m" tab Gá»­i tá»›i tÃ´i, nhÃ³m "ÄÃ£ Ä‘á» xuáº¥t": dÃ²ng "ChÆ°a xem" vÃ  dÃ²ng "NgÆ°á»i Ä‘Äƒng Ä‘Ã£ xem lÃºc ...".
+02: toast sau khi Ä‘Äƒng tÃ¬m mÃ  chÆ°a cÃ³ mÃ´i giá»›i nÃ o cÃ³ cÄƒn khá»›p (cÃ¹ng cÃ¢u vá»›i bot).
 
-Chạy: python -m pytest ui/mock-xbroker3-2026-11-30/test_shoot.py -q -p no:cacheprovider
+Cháº¡y: python -m pytest ui/mock-xbroker3-2026-11-30/test_shoot.py -q -p no:cacheprovider
 """
 import importlib.util
 import time
@@ -28,29 +28,29 @@ _DONE = []
 def _seed(world):
     import db
     if _DONE:
-        lonely = db.create_client(R.BROKER, name="Khách Lẻ", requirements={"bedrooms": 9, "district": "Cẩm Lệ", "max_price": 1_000_000})
+        lonely = db.create_client(R.BROKER, name="KhÃ¡ch Láº»", requirements={"bedrooms": 9, "district": "Cáº©m Lá»‡", "max_price": 1_000_000})
         db.touch_contact(lonely, broker_id=R.BROKER)
         return lonely
     db.get_or_create_broker(POSTER, "poster", "Poster")
-    db.update_broker(POSTER, name="Chị Hạnh Bí Mật", phone="0911000222", status="active")
+    db.update_broker(POSTER, name="Chá»‹ Háº¡nh BÃ­ Máº­t", phone="0911000222", status="active")
     mine = db.list_broker_listings(R.BROKER, limit=5)
     real = db.match.settings.get
     db.match.settings.get = lambda key, path=None: (
         0 if key == "BROADCAST_COOLDOWN_HOURS" else 99 if key in ("BROADCAST_DAILY_LIMIT", "BROADCAST_WEEKLY_LIMIT")
         else real(key, path))
     reqs = []
-    for i, (name, req) in enumerate((("Khách A", {"bedrooms": 2, "district": "Sơn Trà", "max_price": 14_000_000}),
-                                     ("Khách B", {"bedrooms": 1, "district": "Hải Châu", "max_price": 9_000_000}))):
+    for i, (name, req) in enumerate((("KhÃ¡ch A", {"bedrooms": 2, "district": "SÆ¡n TrÃ ", "max_price": 14_000_000}),
+                                     ("KhÃ¡ch B", {"bedrooms": 1, "district": "Háº£i ChÃ¢u", "max_price": 9_000_000}))):
         cid = db.create_client(POSTER, name=name, requirements=req)
         db.touch_contact(cid, broker_id=POSTER)
         res = db.post_xbroker_request(POSTER, cid, "web")
         assert res["ok"], res
         db.match.add_match_response(res["request_id"], R.BROKER, listing_ids=[mine[i % len(mine)]["id"]])
         reqs.append(res["request_id"])
-    # (giới hạn nới giữ nguyên cho tới hết phiên chụp: lần đăng của "Khách Lẻ" cũng cần)
-    # yêu cầu thứ hai: người đăng đã mở bảng, yêu cầu thứ nhất thì chưa
+    # (giá»›i háº¡n ná»›i giá»¯ nguyÃªn cho tá»›i háº¿t phiÃªn chá»¥p: láº§n Ä‘Äƒng cá»§a "KhÃ¡ch Láº»" cÅ©ng cáº§n)
+    # yÃªu cáº§u thá»© hai: ngÆ°á»i Ä‘Äƒng Ä‘Ã£ má»Ÿ báº£ng, yÃªu cáº§u thá»© nháº¥t thÃ¬ chÆ°a
     db.xbroker.mark_board_seen(reqs[1], POSTER)
-    lonely = db.create_client(R.BROKER, name="Khách Lẻ", requirements={"bedrooms": 9, "district": "Cẩm Lệ", "max_price": 1_000_000})
+    lonely = db.create_client(R.BROKER, name="KhÃ¡ch Láº»", requirements={"bedrooms": 9, "district": "Cáº©m Lá»‡", "max_price": 1_000_000})
     db.touch_contact(lonely, broker_id=R.BROKER)
     _DONE.append(True)
     return lonely
@@ -68,8 +68,8 @@ def test_shoot_xbroker3(world, scheme):
         page.wait_for_timeout(400)
         page.screenshot(path=str(out / ("01-da-de-xuat-%s.png" % tag)))
         txt = page.inner_text("body")
-        assert "Chưa xem" in txt and "Đã xem lúc" in txt
-        assert "Hạnh" not in txt and "Khách A" not in txt and "0911000222" not in txt
+        assert "ChÆ°a xem" in txt and "ÄÃ£ xem lÃºc" in txt
+        assert "Háº¡nh" not in txt and "KhÃ¡ch A" not in txt and "0911000222" not in txt
     finally:
         ctx.close()
     page, ctx = R.open_page(world, "/clients/" + lonely, "[data-xpost]", scheme=scheme)
@@ -78,6 +78,7 @@ def test_shoot_xbroker3(world, scheme):
         page.wait_for_selector(".tn-toast, [role=status]", timeout=8000)
         page.wait_for_timeout(300)
         page.screenshot(path=str(out / ("02-toast-chua-co-mg-%s.png" % tag)))
-        assert "Chưa có môi giới nào có căn khớp" in page.inner_text("body")
+        assert "ChÆ°a cÃ³ mÃ´i giá»›i nÃ o cÃ³ cÄƒn khá»›p" in page.inner_text("body")
     finally:
         ctx.close()
+
