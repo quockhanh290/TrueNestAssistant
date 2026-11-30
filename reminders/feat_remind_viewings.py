@@ -49,6 +49,37 @@ def _pre_text(viewing, now):
     )
 
 
+PRE30_APP_TEXT = "Xem lịch trong app"      # label approved by Khanh 30/11
+
+
+def _client_phone_line(viewing):
+    """"SĐT: ..." when the broker may see the client's number (profile not hidden behind an unconfirmed /s/ booking)."""
+    client = db.get_client(viewing["client_id"], broker_id=viewing["broker_id"]) if viewing.get("client_id") else None
+    phone = (client or {}).get("phone") or ""
+    if not phone or (client or {}).get("phone_hidden"):
+        return ""
+    return "SĐT: " + html.escape(str(phone), quote=False) + "\n"
+
+
+def _pre30_text(viewing, now):
+    """The existing pre-viewing text plus the client's phone line (same layout, "còn N phút")."""
+    lines = _pre_text(viewing, now).split("\n")
+    at = next((i for i, line in enumerate(lines) if line.startswith("Khách: ")), 1)
+    # always the name: the 60-minute reminder (or a digest) may already have "mentioned" it, which _pre_text masks
+    lines[at] = "Khách: " + html.escape(str(viewing.get("client_name") or "khách"), quote=False)
+    phone = _client_phone_line(viewing)
+    if phone:
+        lines.insert(at + 1, phone.rstrip("\n"))
+    return "\n".join(lines)
+
+
+def _pre30_markup(viewing_id):
+    url = viewing_detail_url(viewing_id)
+    button = (InlineKeyboardButton(PRE30_APP_TEXT, web_app=WebAppInfo(url=url)) if url
+              else InlineKeyboardButton(PRE30_APP_TEXT, callback_data="menu:viewings"))
+    return InlineKeyboardMarkup([[button], [_off_button()]])
+
+
 def _day_part(scheduled_at, now):
     return db.viewings.day_part(scheduled_at, now)
 
@@ -220,6 +251,14 @@ async def run(rs, now):
         await rs.send("viewing_pre", viewing["broker_id"],
                       [(viewing["id"], int(viewing["scheduled_at"]))],
                       _pre_text(viewing, now), _pre_markup(viewing["id"]),
+                      pref="notify_viewing", max_attempts=3, now=now)
+    for viewing in remind_viewings.pre30_viewings(now_ts):
+        # Khanh 30/11: the broker is told 30 minutes ahead too; one message per (viewing, time),
+        # a cancelled or moved viewing is not scheduled-at-that-time any more so it is never sent.
+        # same kind as the 60-minute reminder (same quiet-hours exemption and budget); own window key
+        await rs.send("viewing_pre", viewing["broker_id"],
+                      [(viewing["id"], "%d:30min" % int(viewing["scheduled_at"]))],
+                      _pre30_text(viewing, now), _pre30_markup(viewing["id"]),
                       pref="notify_viewing", max_attempts=3, now=now)
     # L3FIX2: imported here, not at module top: feat_reminders imports this module for HANDLERS,
     # and feat_viewings (APPLINK2) imports this module first in a fresh process -> circular import.

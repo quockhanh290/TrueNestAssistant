@@ -221,6 +221,7 @@ def _viewing_address_texts(broker_id):
                         f"{Pn} chọn hồ sơ này để đặt lịch nhé?",
         "client_required": (f"Chưa có hồ sơ khách này. {Pn} tạo hồ sơ trước "
                             "rồi tiếp tục đặt lịch nhé?"),
+        "move_too_soon": f"Giờ mới phải cách lúc đổi ít nhất 1 tiếng. {Pn} chọn giờ khác giúp em nhé.",
         "not_pending": ("Lịch này không còn chờ xác nhận. "
                         f"Muốn bỏ lịch thì {pn} dùng nút Hủy lịch nhé."),
     }
@@ -242,6 +243,19 @@ def viewing_time_refusal(scheduled_at, now=None, broker_id=None):
     text = _viewing_address_texts(broker_id)[reason]
     return {"ok": False, "kind": "bad_time", "field": "scheduled_at",
             "reason": reason, "text_vi": text}
+
+
+VIEWING_MOVE_MIN_NOTICE_S = 3600    # Khanh 30/11: a viewing may only be moved to a time at least 1 hour from the move
+
+
+def viewing_move_refusal(new_time, now=None, broker_id=None):
+    """None, or the refusal for a new viewing time closer than 1 hour to the moment of the move."""
+    import time as _time
+    now = _time.time() if now is None else now
+    if new_time is not None and new_time < now + VIEWING_MOVE_MIN_NOTICE_S:
+        return {"ok": False, "kind": "bad_time", "field": "scheduled_at", "reason": "move_too_soon",
+                "text_vi": _viewing_address_texts(broker_id)["move_too_soon"]}
+    return None
 
 
 def _viewing_overlap(broker_id, viewing_id, scheduled_at):
@@ -599,6 +613,8 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
         return {"ok": True, "kind": "unchanged", "changed": False, "viewing_id": viewing_id,
                 "status": "scheduled", "scheduled_at": new_time,
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
+    if refusal := viewing_move_refusal(new_time, broker_id=broker_id):
+        return {**refusal, "viewing_id": viewing_id}
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled",
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
