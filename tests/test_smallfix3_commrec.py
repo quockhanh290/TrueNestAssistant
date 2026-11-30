@@ -1,4 +1,4 @@
-﻿"""SMALLFIX 3 (COMMREC follow-ups): backfill script for old trial-mode deals, the shadow-fee line in /metrics, and the
+"""SMALLFIX 3 (COMMREC follow-ups): backfill script for old trial-mode deals, the shadow-fee line in /metrics, and the
 single fee_reason_now check behind fee_terms / fee_charging_now."""
 import asyncio
 import pathlib
