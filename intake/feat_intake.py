@@ -2394,7 +2394,8 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?"
         + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
-    _arm_photo_question_timeout(ctx, uid, update.message.chat.id, getattr(sent, "message_id", None), hold_id)
+    _arm_photo_question_timeout(ctx, uid, getattr(getattr(update.message, "chat", None), "id", None) or uid,
+                                getattr(sent, "message_id", None), hold_id)
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
 
