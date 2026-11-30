@@ -1468,7 +1468,12 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .langsw .lang[aria-current]{text-decoration:none}
 [data-renter] a.hero{display:block}
 [data-renter] .hero img{display:block;width:100%;height:100%;object-fit:cover}
-[data-renter] .feat-b .pstrip{margin:0 8px;border-radius:14px;background:var(--acc-blue-soft)}
+[data-renter] .feat-b .pstrip{margin:0 8px;border-radius:14px;background:transparent}
+[data-renter] .price,[data-renter] .noprice{color:var(--c-text)}
+[data-renter] .price__per{color:var(--c-muted)}
+[data-renter] .spec .ic,[data-renter] .offer-spec svg{color:var(--c-muted)}
+[data-renter] .chip--blue{background:var(--c-surface);color:var(--c-text);border-color:var(--c-border)}
+[data-renter] .chip--blue .ic{color:var(--c-muted)}
 [data-renter] .langsw{flex-wrap:nowrap}
 [data-renter] .langsw .lang{flex:none;font-weight:600}
 [data-renter] .spec-grid--3{grid-template-columns:repeat(3,1fr)}
