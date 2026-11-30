@@ -145,7 +145,8 @@
           if (!ok) return;
           API.cancelDeal(id, key).then(function (res) {
             PF.haptic.success();
-            if (res.ask_client_status && res.client) showStatusQuestion(res.client); else App.replace('/deals');
+            var next = function () { if (res.ask_client_status && res.client) showStatusQuestion(res.client); else App.replace('/deals'); };
+            if (res.reopen) showReopenQuestion(res.reopen, next); else next();   // FLOWFIX-D F15: "Mở lại căn này?" như bot
           }, showError);
         });
       });
@@ -155,6 +156,17 @@
       PF.haptic.error();
       if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', UI.errorText(e)) + '</div>'; App.refreshChrome(); return; }
       UI.toast(UI.errorText(e));
+    }
+    function showReopenQuestion(q, next) {
+      deal = null;
+      box.innerHTML = '<div class="tn-card"><b>Đã xóa giao dịch ✓</b><p>' + esc(q.text_vi) + '</p><div class="tn-list"><button type="button" class="tn-btn tn-btn--soft" data-ro="free">' + esc(q.free_vi) + '</button><button type="button" class="tn-btn tn-btn--soft" data-ro="rented">' + esc(q.keep_vi) + '</button></div></div>';
+      var asked = false;
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ro]'); if (!b || asked) return;
+        asked = true; PF.haptic.tap();
+        API.reopenListing(q.listing_id, b.getAttribute('data-ro')).then(function (r) { PF.haptic.success(); UI.toast(r.message_vi); next(); }, function (err) { if (err && err.status === 409) { UI.toast(UI.errorText(err)); next(); } else { asked = false; showError(err); } });
+      });
+      App.refreshChrome();
     }
     function showStatusQuestion(client) {
       deal = null;

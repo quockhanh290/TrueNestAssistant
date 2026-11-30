@@ -406,6 +406,10 @@
     /** PUT /api/listing/<id>/status { status: submitted|rented|negotiating|deposited|uncertain|deleted } -> { status }.
      *  Lỗi: 404 not_found, 400 { error: bad_transition | missing_info, missing_fields[] } + error_vi (câu của db/listing_rules, hiện nguyên văn). */
     setListingStatus: function (id, status) { return request('PUT', '/api/listing/' + seg(id) + '/status', null, { status: status }); },
+  /** FLOWFIX-D F16: POST /api/listing/<id>/rented-by { request_id: id | null } -> { ok }. null = "Không, khách khác". */
+  answerRentedBy: function (id, requestId, key) { return request('POST', '/api/listing/' + seg(id) + '/rented-by', null, { request_id: requestId }, { 'Idempotency-Key': key || newKey() }); },
+  /** FLOWFIX-D F15: POST /api/listing/<id>/reopen { choice: 'free' | 'rented' } -> { ok, kind, status, message_vi } | 409 stale. */
+  reopenListing: function (id, choice, key) { return request('POST', '/api/listing/' + seg(id) + '/reopen', null, { choice: choice }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/listing/<id>/refresh { status:'available'|'rented' } -> { ok, status, velocity_flagged?, warning_vi?, message_vi? }. */
     refreshListing: function (id, status) { return request('POST', '/api/listing/' + seg(id) + '/refresh', null, { status: status }); },
     /** POST /api/post/<id>/generate { lang } -> { lang, text, langs }. Idempotency-Key bắt buộc; gọi lại trả bài đã có.

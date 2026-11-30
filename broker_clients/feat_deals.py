@@ -327,6 +327,12 @@ async def deal_delete_confirm(update, ctx):
         return
     rows = db.audit_for_admin(0, uid)
     await _notify_admin_from_audit(ctx, next(r for r in rows if r["deal_id"] == deal_id and r["action"] == "delete"))
+    # FLOWFIX-D F15: the home the deal forced to rented is asked about in its own message (one core: db.deals).
+    reopen = deal_rules.reopen_question_after_delete(uid, result["deal"])
+    if reopen:
+        await ctx.bot.send_message(uid, reopen["text_vi"], reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(reopen["free_vi"], callback_data=f"deal:ro:free:{reopen['listing_id']}"),
+            InlineKeyboardButton(reopen["keep_vi"], callback_data=f"deal:ro:rented:{reopen['listing_id']}")]]))
     if result["ask_client_status"]:
         c = result["client"]
         kb = InlineKeyboardMarkup([[InlineKeyboardButton("Đang đàm phán", callback_data=f"deal:st:{c['id']}:negotiating"),
@@ -336,6 +342,20 @@ async def deal_delete_confirm(update, ctx):
     else:
         await _edit_or_reply(q, "Đã xóa ✓", InlineKeyboardMarkup([[
             InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+
+
+async def deal_reopen_cb(update, ctx):
+    """deal:ro:<free|rented>:<listing_id> - FLOWFIX-D F15 answer to "Mở lại căn này?"."""
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    choice, _, listing_id = q.data[len("deal:ro:"):].partition(":")
+    result = deal_rules.answer_reopen_after_delete(uid, listing_id, choice, source="bot")
+    if result["ok"]:
+        text = (deal_rules.REOPEN_DONE_FREE_VI if result["kind"] == "reopened"
+                else deal_rules.REOPEN_DONE_KEEP_VI)
+    else:
+        text = deal_rules.REOPEN_STALE_VI
+    await _edit_or_reply(q, text, None)
 
 
 async def deal_client_status_after_delete(update, ctx):

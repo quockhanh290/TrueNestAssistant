@@ -191,6 +191,20 @@ async def _send_nudge(rs, nudge, now):
         deal_outcome.mark_nudged(viewing["id"], nudge["n"])
 
 
+async def _send_unknown_result(rs, viewing, now):
+    """F17: one sentence that the viewing was closed without a result, with a button to still record it."""
+    from db import deal_outcome
+    when = vntime.from_ts(viewing["scheduled_at"]).strftime("%d/%m")
+    client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
+    text = deal_outcome.UNKNOWN_RESULT_TEXT_VI.format(
+        client=client_name, when=when, pn=get_pronoun(viewing["broker_id"]))
+    rows = (_outcome_app_rows(viewing["id"]) or _viewing_app_rows(viewing["id"])
+            or [[InlineKeyboardButton("📅 Xem lịch", callback_data="menu:viewings")]])
+    return await rs.send("viewing_outcome_closed", viewing["broker_id"], [(viewing["id"], 0)], text,
+                  InlineKeyboardMarkup(rows),
+                  pref="notify_viewing", max_attempts=1, now=now)
+
+
 def _pre_markup(viewing_id=None):
     return InlineKeyboardMarkup([[InlineKeyboardButton(
         "📅 Xem lịch", callback_data="menu:viewings")], *_viewing_app_rows(viewing_id), [_off_button()]])
@@ -252,6 +266,11 @@ async def run(rs, now):
         # DEAL30 D10: nudges at first ask + 24 h / + 72 h while something is unanswered; silence event at + 96 h.
         for nudge in deal_outcome.outcome_tick(now_ts)["nudges"]:
             await _send_nudge(rs, nudge, now)
+        # FLOWFIX-D F17: silence (+96 h) closes the viewing as "không rõ kết quả" and tells the broker once.
+        for item in deal_outcome.silenced_open_viewings(now_ts):
+            if item["notify"] and await _send_unknown_result(rs, item["viewing"], now) in ("deferred_quiet", "skipped_cap"):
+                continue   # not told yet: leave it open and try again on the next tick
+            deal_outcome.close_unknown_result(item["viewing"]["id"])
 
 
 def callback_samples(viewing_id):

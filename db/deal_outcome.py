@@ -294,6 +294,42 @@ def rented_by_candidates(broker_id, listing_id, path=None):
             for r in rows]
 
 
+def open_viewings_of_listing(broker_id, listing_id, limit=200, path=None):
+    """FLOWFIX-D F16: the broker's open viewings (booked or waiting, from now on) that include this home, soonest
+    first: [{"id", "scheduled_at", "client_name", "status", "status_label"}].  The one list behind the bot's
+    "căn này còn N lịch xem" notice and the web answer of a rented mark."""
+    from . import viewings
+    return [{"id": v["id"], "scheduled_at": v["scheduled_at"], "client_name": v.get("client_name") or "",
+             "status": v.get("status"), "status_label": viewings.status_label(v.get("status"))}
+            for v in viewings.list_viewings(broker_id, upcoming_only=True, limit=limit, path=path)
+            if listing_id in (v.get("listing_ids") or [])]
+
+
+RENTED_VIEWINGS_HEAD_VI = "⚠️ Căn này còn {n} lịch xem sắp tới:"
+RENTED_VIEWINGS_ASK_VI = ("Căn đã cho thuê. {pn} có muốn hủy các lịch xem này không ạ? "
+                          "Em chưa hủy lịch hay thông báo cho khách.")
+RENTED_BY_ASK_VI = "Có phải khách {names} thuê căn này không ạ?"
+
+
+def after_rented_followup(broker_id, listing_id, result_kind, path=None):
+    """FLOWFIX-D F16: everything a "marked rented" must ask next, for bot AND web: {"ask_renter": [{request_id,
+    name}], "open_viewings": [...], and the fixed sentences}.  Empty lists unless the status really changed
+    (result_kind "changed")."""
+    if result_kind != "changed" or not listing_id:
+        return {"ask_renter": [], "open_viewings": [], "ask_renter_text_vi": "",
+                "viewings_head_vi": "", "viewings_ask_vi": ""}
+    from .brokers import broker_pronoun
+    renters = [{"request_id": c["request_id"], "name": c["renter_name"]}
+               for c in rented_by_candidates(broker_id, listing_id, path=path)]
+    viewings = open_viewings_of_listing(broker_id, listing_id, path=path)
+    return {"ask_renter": renters, "open_viewings": viewings,
+            "ask_renter_text_vi": (RENTED_BY_ASK_VI.format(names=", ".join((r["name"] or "khách") for r in renters))
+                                   if renters else ""),
+            "viewings_head_vi": RENTED_VIEWINGS_HEAD_VI.format(n=len(viewings)) if viewings else "",
+            "viewings_ask_vi": (RENTED_VIEWINGS_ASK_VI.format(pn=broker_pronoun(broker_id, path=path))
+                                if viewings else "")}
+
+
 def _flag(conn, broker_id, request_id, listing_id, reason):
     conn.execute("INSERT OR IGNORE INTO deal_review_flags (request_id, listing_id, reason, broker_id, at)"
                  " VALUES (?,?,?,?,?)", (request_id, listing_id, reason, broker_id, _now()))
@@ -405,6 +441,48 @@ def outcome_tick(now_ts, path=None):
 
 
 NUDGE_AFTER = NUDGE_AFTER_S
+
+# FLOWFIX-D F17 (Khanh 29/11): at first ask + 96 h with no answer the silence event is written (above) AND the
+# viewing is closed as "không rõ kết quả".  The viewing status set has no "unknown": it is stored as "done"
+# (no contact record, no client move - only db.update_viewing) with this note, so every list shows it closed.
+UNKNOWN_RESULT_NOTE = "Không rõ kết quả"
+UNKNOWN_RESULT_TEXT_VI = ("Em chưa nhận được kết quả buổi xem với {client} hôm {when} sau 4 ngày. Em đã đóng lịch với "
+                          "trạng thái «Không rõ kết quả». {pn} vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
+UNKNOWN_RESULT_NOTICE_DAYS = 7
+
+
+def close_unknown_result(viewing_id, path=None):
+    """Close one still-open viewing as "không rõ kết quả"; returns the viewing row as it was, or None when it was
+    already closed or is gone (a repeat is a no-op).  Nothing is sent to anyone here."""
+    from . import viewings
+    v = viewings.get_viewing(viewing_id, path=path)
+    if not v or v.get("status") not in viewings.OPEN_VIEWING_STATUSES:
+        return None
+    lines = [x for x in (v.get("notes") or "").splitlines() if x.strip()]
+    if UNKNOWN_RESULT_NOTE not in lines:
+        lines.append(UNKNOWN_RESULT_NOTE)
+    viewings.update_viewing(viewing_id, path=path, status="done", notes="\n".join(lines))
+    return v
+
+
+def silenced_open_viewings(now_ts, path=None):
+    """F17: viewings that have a silence event (written by outcome_tick at + 96 h) but are still "scheduled":
+    [{"viewing": row, "notify": bool}], oldest first.  notify is True when the silence is recent (<= 7 days), so
+    the broker is told once; older ones (from before this rule) are closed without a message."""
+    from . import viewings
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT d.viewing_id, d.at FROM deal_silence d JOIN viewings v ON v.id = d.viewing_id"
+                " WHERE v.status = 'scheduled' ORDER BY d.at, d.viewing_id").fetchall()
+    except sqlite3.OperationalError:
+        return []
+    out = []
+    for row in rows:
+        v = viewings.get_viewing(row["viewing_id"], path=path)
+        if v:
+            out.append({"viewing": v, "notify": now_ts - row["at"] <= UNKNOWN_RESULT_NOTICE_DAYS * 86400})
+    return out
 
 
 def silence_events(broker_id, since_ts, path=None):

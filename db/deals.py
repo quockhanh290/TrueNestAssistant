@@ -464,6 +464,72 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
         return True
 
 
+# FLOWFIX-D F15 (Khanh 29/11): a deal pushes its listing to "rented" (record_deal, source "deal").  Deleting
+# that deal must ask "reopen this home?"; the state before the deal is read from tg_events (no new column).
+_REOPEN_STATUSES = ("submitted", "negotiating", "deposited", "uncertain")
+REOPEN_TEXT_VI = "Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. Anh/chị muốn chuyển căn này về «Còn trống» không?"
+REOPEN_FREE_VI = "Chuyển về còn trống"
+REOPEN_KEEP_VI = "Giữ trạng thái đã thuê"
+REOPEN_DONE_FREE_VI = "Đã chuyển căn về «Còn trống» ✓"
+REOPEN_DONE_KEEP_VI = "Đã giữ trạng thái «Đã thuê» ✓"
+REOPEN_STALE_VI = "Trạng thái căn đã thay đổi. Câu hỏi này không còn hiệu lực."
+
+
+def _deal_rented_event(conn, broker_id, listing_id, deal_created_at=None):
+    """(listing row, last "-> rented" event) when the listing is still rented, owned, has no other deal and
+    that last rented change was made by a deal (not before the deal, not by the broker); else None."""
+    listing = conn.execute("SELECT status, broker_id FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+    if not listing or listing["broker_id"] != broker_id or listing["status"] != "rented":
+        return None
+    if conn.execute("SELECT 1 FROM deals WHERE listing_id = ? LIMIT 1", (listing_id,)).fetchone():
+        return None
+    event = conn.execute(
+        "SELECT old_status, changed_by, created_at FROM tg_events WHERE listing_id = ? AND new_status = 'rented'"
+        " ORDER BY id DESC LIMIT 1", (listing_id,)).fetchone()
+    if not event or event["changed_by"] != "deal":
+        return None
+    if deal_created_at is not None and event["created_at"] < float(deal_created_at) - 2:
+        return None
+    return listing, event
+
+
+def reopen_question_after_delete(broker_id, deal, path=None):
+    """F15: after a deal is deleted, {"listing_id", "prior_status"} when the home it forced to rented should be
+    asked "reopen?"; None when the home was already rented before the deal, or the broker changed it since."""
+    listing_id = (deal or {}).get("listing_id")
+    if not listing_id:
+        return None
+    with closing(connect(path)) as conn:
+        found = _deal_rented_event(conn, broker_id, listing_id, (deal or {}).get("created_at"))
+    if not found:
+        return None
+    prior = found[1]["old_status"]
+    label = deal_listing_label(broker_id, deal) or "căn này"
+    return {"listing_id": listing_id, "prior_status": prior if prior in _REOPEN_STATUSES else "submitted",
+            "label": label, "text_vi": REOPEN_TEXT_VI.format(label=label),
+            "free_vi": REOPEN_FREE_VI, "keep_vi": REOPEN_KEEP_VI}
+
+
+def answer_reopen_after_delete(broker_id, listing_id, choice, *, source, path=None):
+    """F15: the broker's answer. choice "free" puts the home back to its state before the deleted deal,
+    "rented" keeps it rented.  A repeat tap, or a home that changed since, is kind "stale" (nothing written)."""
+    if choice not in ("free", "rented"):
+        return {"ok": False, "kind": "bad_choice"}
+    with closing(connect(path)) as conn:
+        found = _deal_rented_event(conn, broker_id, listing_id)
+    if not found:
+        return {"ok": False, "kind": "stale"}
+    if choice == "rented":
+        return {"ok": True, "kind": "kept", "status": "rented"}
+    from .listing_rules import change_listing_status
+    prior = found[1]["old_status"]
+    prior = prior if prior in _REOPEN_STATUSES else "submitted"
+    result = change_listing_status(broker_id, listing_id, prior, source=source, path=path)
+    if not result.get("ok"):
+        return {"ok": False, "kind": result.get("kind") or "failed"}
+    return {"ok": True, "kind": "reopened", "status": (get_listing(listing_id, path=path) or {}).get("status", prior)}
+
+
 def audit_for_admin(since, broker_id=None, path=None):
     """Append-only deal changes since an epoch, newest first."""
     with closing(connect(path)) as conn:
