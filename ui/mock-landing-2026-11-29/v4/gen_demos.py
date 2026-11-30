@@ -52,6 +52,8 @@ for s in D.values():
     for st in s['steps']:
         if st['k'] == 'app':
             st.setdefault('dark', st['img'] not in ('kh-trang-chinh', 'kh-trang-chinh-en'))
+for _s in D['b1']['steps']:
+    if '💡' in (_s.get('text') or ''): _s['text']=_s['text'][:_s['text'].index('💡')].rstrip()  # bot hint nhac nut khong co
 (R / 'webapp/static/landing/demos.json').write_text(json.dumps(D, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 # anh gui kem (tin chuyen tiep)
