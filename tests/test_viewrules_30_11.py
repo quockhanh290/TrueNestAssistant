@@ -53,7 +53,7 @@ def test_move_to_less_than_an_hour_is_refused_on_the_server(monkeypatch):
     _clock(monkeypatch, now)
     result = write_core.reschedule_viewing(broker, vid, now + 59 * 60, source="web")
     assert result["ok"] is False and result["kind"] == "bad_time" and result["reason"] == "move_too_soon"
-    assert "1 tiếng" in result["text_vi"]
+    assert "1 giờ" in result["text_vi"]
     assert db.get_viewing(vid)["scheduled_at"] == vntime.to_ts(make_now(2026, 12, 1, 15, 0))
 
 
@@ -76,7 +76,7 @@ def test_web_route_returns_the_same_refusal(monkeypatch):
     vid = _viewing(broker, make_now(2026, 12, 1, 15, 0))
     _clock(monkeypatch, now)
     body, status = api_clients_deals.reschedule_viewing_api(broker, vid, {"scheduled_at": now + 1800})
-    assert status == 400 and body["reason"] == "move_too_soon" and "1 tiếng" in body["error_vi"]
+    assert status == 400 and body["reason"] == "move_too_soon" and "1 giờ" in body["error_vi"]
 
 
 def test_unchanged_time_is_not_refused_by_the_rule(monkeypatch):
@@ -107,7 +107,7 @@ def test_broker_is_reminded_once_30_minutes_before_with_name_phone_and_app_butto
     for hour, minute in ((13, 50), (14, 20), (14, 31), (14, 40), (14, 50)):   # 14:00 is the 60-minute reminder window
         _run(bot, make_now(2026, 12, 1, hour, minute))
     texts = [c[1] for c in bot.calls]
-    mine = [c for c in bot.calls if "SĐT: 0901234567" in c[1]]
+    mine = [c for c in bot.calls if "Điện thoại: 0901234567" in c[1]]
     assert len(mine) == 1, texts
     assert "Khách: Lan" in mine[0][1] and "15:00" in mine[0][1] and "còn" in mine[0][1]
     labels = [b.text for row in mine[0][2].inline_keyboard for b in row]
@@ -122,7 +122,7 @@ def test_not_sent_before_the_window_nor_after_the_start():
     _run(bot, make_now(2026, 12, 1, 14, 20))    # 40 minutes ahead: too early
     _run(bot, make_now(2026, 12, 1, 14, 56))    # 4 minutes ahead: too late
     _run(bot, make_now(2026, 12, 1, 15, 5))
-    assert not [c for c in bot.calls if "SĐT:" in c[1]]
+    assert not [c for c in bot.calls if "Điện thoại:" in c[1]]
 
 
 def test_phone_is_left_out_while_the_client_number_is_hidden():
@@ -155,7 +155,7 @@ def test_moved_viewing_is_reminded_at_the_new_time_not_the_old_one():
     _run(bot, make_now(2026, 12, 1, 14, 40))       # old time: nothing
     assert bot.calls == []
     _run(bot, make_now(2026, 12, 1, 16, 40))       # new time: one reminder
-    assert len([c for c in bot.calls if "SĐT:" in c[1]]) == 1
+    assert len([c for c in bot.calls if "Điện thoại:" in c[1]]) == 1
 
 
 def test_sent_even_in_the_quiet_hours_like_the_hour_reminder():
@@ -164,4 +164,4 @@ def test_sent_even_in_the_quiet_hours_like_the_hour_reminder():
     _viewing(broker, make_now(2026, 12, 1, 8, 10), created_before=7200)
     bot = FakeBot()
     _run(bot, make_now(2026, 12, 1, 7, 50))
-    assert len([c for c in bot.calls if "SĐT:" in c[1]]) == 1
+    assert len([c for c in bot.calls if "Điện thoại:" in c[1]]) == 1

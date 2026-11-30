@@ -425,7 +425,7 @@ _R_TEXT = {
     "r_zalo": ("Zalo", "Zalo", "Zalo", "Zalo", "Zalo"),
     "r_zalo_qr": ("Quét mã để nhắn Zalo", "Scan the code to message on Zalo", "코드를 스캔해 Zalo로 메시지 보내기",
                   "扫码在 Zalo 上发消息", "Отсканируйте код, чтобы написать в Zalo"),
-    "r_zalo_qr_link": ("Mở link Zalo", "Open Zalo link", "Zalo 링크 열기", "打开 Zalo 链接", "Открыть ссылку Zalo"),
+    "r_zalo_qr_link": ("Mở Zalo", "Open Zalo", "Zalo 열기", "打开 Zalo", "Открыть Zalo"),
     "r_zalo_qr_close": ("Đóng", "Close", "닫기", "关闭", "Закрыть"),
     "r_contact_via": ("Liên lạc qua", "Contact me by", "연락 방법", "联系方式", "Связаться через"),
     "r_ch_call": ("Gọi", "Call", "전화", "电话", "Звонок"),

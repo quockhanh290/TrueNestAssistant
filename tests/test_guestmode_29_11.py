@@ -145,7 +145,7 @@ def test_only_other_broker_has_it_means_no_match(world):
     ctx = run(guest_update(ME, reply=CLIENT_MSG))
     text = answer_text(ctx)
     assert "OtherSecretTower" not in text and "https://" not in text
-    assert "chưa có căn hợp" in text
+    assert "chưa tìm được căn nào phù hợp" in text
 
 
 def test_unregistered_person_gets_pointer_and_no_listing(world):
@@ -160,7 +160,7 @@ def test_unregistered_person_gets_pointer_and_no_listing(world):
 def test_no_match_answers_short_and_tells_broker_privately(world):
     world.mk(ME, building_name="Monarchy", district="Hải Châu")     # wrong area
     ctx = run(guest_update(ME, reply=CLIENT_MSG))
-    assert answer_text(ctx) == "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé."
+    assert answer_text(ctx) == "Hiện em chưa tìm được căn nào phù hợp với nhu cầu của anh/chị."
     ((chat, text, markup),) = ctx.bot.sent
     assert chat == ME and CLIENT_MSG in text
     button = markup.inline_keyboard[0][0]
@@ -190,7 +190,7 @@ def test_listing_without_photo_is_hidden(world):
     world.mk(ME, building_name="NoPhotoTower", photos=[])
     ctx = run(guest_update(ME, reply=CLIENT_MSG))
     text = answer_text(ctx)
-    assert "NoPhotoTower" not in text and "chưa có căn hợp" in text
+    assert "NoPhotoTower" not in text and "chưa tìm được căn nào phù hợp" in text
 
 
 def test_english_message_gets_english_reply(world, _clock):
@@ -201,7 +201,7 @@ def test_english_message_gets_english_reply(world, _clock):
     assert "Monarchy" in text and "Em " not in text
     _clock[0] += 5
     ctx2 = run(guest_update(ME, reply="I want a 5 bedroom house in Hai Chau", qid="Q2"))
-    assert "I have nothing matching yet" in answer_text(ctx2)
+    assert "I could not find a place matching your request" in answer_text(ctx2)
 
 
 def test_rate_cap_one_per_three_seconds_per_broker(world, _clock):

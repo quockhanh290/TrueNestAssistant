@@ -53,12 +53,12 @@ PRE30_APP_TEXT = "Xem lịch trong app"      # label approved by Khanh 30/11
 
 
 def _client_phone_line(viewing):
-    """"SĐT: ..." when the broker may see the client's number (profile not hidden behind an unconfirmed /s/ booking)."""
+    """"Điện thoại: ..." when the broker may see the client's number (profile not hidden behind an unconfirmed /s/ booking)."""
     client = db.get_client(viewing["client_id"], broker_id=viewing["broker_id"]) if viewing.get("client_id") else None
     phone = (client or {}).get("phone") or ""
     if not phone or (client or {}).get("phone_hidden"):
         return ""
-    return "SĐT: " + html.escape(str(phone), quote=False) + "\n"
+    return "Điện thoại: " + html.escape(str(phone), quote=False) + "\n"
 
 
 def _pre30_text(viewing, now):

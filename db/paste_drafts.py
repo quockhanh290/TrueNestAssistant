@@ -951,10 +951,10 @@ def expired_for_digest(broker_id, now=None):
 # A kept text post without a photo lives 5 days.  The broker gets ONE own message on day 4 (not tied to
 # notify_digest) and, when it expires, ONE sentence with a short summary of each post BEFORE it is deleted.
 PASTE_REMIND_BEFORE_S = 86400
-EXPIRY_SOON_VI = ("Các tin chưa có ảnh sau đây sẽ hết hạn trong vòng 24 giờ:\n{lines}\n"
-                  "{Pn} gửi ảnh cho em hoặc mở mục Cần xem trong app để xử lý nhé.")
-EXPIRED_VI = ("Các tin chưa có ảnh sau đây đã được xóa vì đã quá 5 ngày kể từ khi gửi:\n{lines}\n"
-              "Nếu vẫn cần đăng, {pn} gửi lại tin kèm ảnh nhé.")
+EXPIRY_SOON_VI = ("Các tin dưới đây chưa có ảnh và sẽ hết hạn trong vòng 24 giờ:\n{lines}\n"
+                  "{Pn} có thể gửi thêm ảnh cho em hoặc mở mục Cần xem trong ứng dụng để hoàn tất.")
+EXPIRED_VI = ("Các tin dưới đây đã được xóa vì chưa được bổ sung ảnh sau 5 ngày:\n{lines}\n"
+              "Nếu vẫn muốn đăng, {pn} vui lòng gửi lại tin kèm ảnh nhé.")
 
 
 def _ensure_expiry_notice(conn):
@@ -1008,7 +1008,7 @@ def expiry_text(kind, pronoun, rows, show=3):
     """The Vietnamese sentence for a day-4 reminder (kind "soon") or an expiry notice ("expired")."""
     lines = ["• «%s»" % post_summary(r) for r in rows[:show]]
     if len(rows) > show:
-        lines.append("• và %d bài khác" % (len(rows) - show))
+        lines.append("• Và %d tin khác" % (len(rows) - show))
     template = EXPIRY_SOON_VI if kind == "soon" else EXPIRED_VI
     return template.format(lines="\n".join(lines), Pn=pronoun.capitalize(), pn=pronoun)
 

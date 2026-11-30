@@ -27,7 +27,7 @@ from broker_clients import feat_match  # noqa: E402
 
 MG = 7831
 MG2 = 7832
-NONE_TEXT = "Chưa có môi giới nào có căn khớp, em sẽ báo khi có căn mới đăng."
+NONE_TEXT = "Hiện chưa có môi giới nào có căn phù hợp. Yêu cầu vẫn được giữ mở, em sẽ báo khi có môi giới đề xuất căn."
 
 
 @pytest.fixture
@@ -129,7 +129,7 @@ def test_nudge_message_has_three_buttons_and_is_sent_once_by_the_poller(h):
     nudge = [m for m in sent if "24 giờ" in (m["text"] or "")]
     assert len(nudge) == 1
     kb = nudge[0]["markup"].inline_keyboard
-    assert [row[0].text for row in kb] == ["Nới tiêu chí", "Giữ nguyên chờ tiếp", "Đóng yêu cầu"]
+    assert [row[0].text for row in kb] == ["Mở rộng tiêu chí", "Tiếp tục chờ", "Đóng yêu cầu"]
     assert f"/clients/{cid}/edit" in kb[0][0].web_app.url             # opens the client edit form
     assert kb[1][0].callback_data == f"xnudge:keep:{rid}"
     assert kb[2][0].callback_data == f"xnudge:close:{rid}"
@@ -169,7 +169,7 @@ def test_nudge_waits_through_the_posters_quiet_hours(h):
 def test_keep_button_edits_the_message_and_does_nothing_else(h):
     cid, rid = _post(h)
     out = h.tap(OWNER, f"xnudge:keep:{rid}")
-    assert out[-1]["text"] == "Đã giữ, em báo khi có đề xuất."
+    assert out[-1]["text"] == "Em vẫn giữ yêu cầu mở với tiêu chí hiện tại và sẽ báo khi có môi giới đề xuất căn."
     assert db.get_match_request(rid)["status"] == "open"
 
 

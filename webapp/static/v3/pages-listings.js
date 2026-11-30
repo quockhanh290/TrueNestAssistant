@@ -61,12 +61,12 @@
 
   /** FLOWFIX-D F16: các câu hỏi sau "Đã thuê" (từ db.deal_outcome.after_rented_followup, câu chữ do máy chủ gửi, bot cũng dùng đúng câu này). */
   function rentedFollowup(r) {
-    var h = '<p class="tn-hint">Đã chuyển sang «Đã thuê».</p>';
+    var h = '<p class="tn-hint">Đã chuyển trạng thái sang Đã thuê.</p>';
     var vws = r.open_viewings || [];
     if (vws.length) {
       h += '<div class="tn-card"><p><b>' + esc(r.viewings_head_vi) + '</b></p>' + vws.map(function (v) {
         return '<div class="tn-fr"><span>' + esc(UI.fmtDateTime(v.scheduled_at) + ' · ' + (v.client_name || 'khách') + ' (' + v.status_label + ')') +
-          '</span> <button type="button" class="tn-btn tn-btn--soft" data-vw-cancel="' + esc(v.id) + '">Hủy lịch</button></div>';
+          '</span> <button type="button" class="tn-btn tn-btn--soft" data-vw-cancel="' + esc(v.id) + '">Hủy lịch xem</button></div>';
       }).join('') + '<p class="tn-hint">' + esc(r.viewings_ask_vi) + '</p></div>';
     }
     var who = r.ask_renter || [];
@@ -75,7 +75,7 @@
         return '<button type="button" class="tn-btn tn-btn--soft" data-rb="' + esc(c.request_id) + '">Đúng, khách ' + esc(c.name || 'khách') + '</button>';
       }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-rb="">Không, khách khác</button></div>';
     }
-    if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi giao dịch cho căn này ›</button>';
+    if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi nhận giao dịch</button>';
     return h;
   }
 
@@ -121,7 +121,7 @@
           PF.haptic.tap();
           PF.confirm('Hủy lịch xem này? Lịch sẽ chuyển sang Đã hủy.', function (yes) {
             if (!yes) return;
-            API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch'); }, fail);
+            API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch xem'); }, fail);
           });
           return;
         }

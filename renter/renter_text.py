@@ -3407,15 +3407,15 @@ EDIT_KINDS = EDIT_KINDS + CLOSE_EDIT_KINDS
 # GUESTMODE 29/11: the one answer a guest-mode query gets (client-visible; vi + en, other languages read en).
 GUEST_TEXTS = {
     "vi": {
-        "intro": "Em gợi ý {n} căn hợp với anh/chị ạ:",
-        "none": "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé.",
-        "unreg": "Em là trợ lý TrueNest của môi giới. Môi giới đăng ký và dùng em tại {bot} nhé.",
-        "empty": "Anh/chị nhắn rõ khu vực, số phòng ngủ và giá giúp em nhé.",
+        "intro": "Em tìm được {n} căn phù hợp với nhu cầu của anh/chị:",
+        "none": "Hiện em chưa tìm được căn nào phù hợp với nhu cầu của anh/chị.",
+        "unreg": "Em là trợ lý bất động sản TrueNest. Môi giới có thể đăng ký sử dụng tại {bot}.",
+        "empty": "Anh/chị cho em biết khu vực muốn thuê, số phòng ngủ và ngân sách dự kiến nhé.",
     },
     "en": {
         "intro": "Here are {n} matching places:",
-        "none": "I have nothing matching yet; I will look further and get back to you.",
-        "unreg": "I am the TrueNest assistant for brokers. Brokers can sign up and use me at {bot}.",
+        "none": "I could not find a place matching your request right now.",
+        "unreg": "I am the TrueNest real estate assistant. Brokers can sign up to use me at {bot}.",
         "empty": "Please tell me the area, number of bedrooms and budget.",
     },
 }

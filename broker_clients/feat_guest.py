@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 
 SAVE_LABEL = "Lưu khách này"
 NOTE_NONE = {
-    "vi": "Có khách vừa nhờ em tìm nhưng {pn} chưa có căn hợp trong kho.\nNhu cầu em đọc được: {need}",
+    "vi": "Có khách vừa nhờ em tìm nhà, nhưng hiện {pn} chưa có căn nào phù hợp.\nNhu cầu của khách: {need}",
     "en": "A client asked me to search but nothing in your stock matches.\nRequest I read: {need}",
 }
 
