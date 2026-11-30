@@ -590,14 +590,17 @@ class TestE8_LeaseBackGuard(R3):
 class TestNote_BasketOnlyWithSummary(R3):
 
     async def test_note_receipt_question_still_comes_first(self):
+        # DEBTPHOTO (Khanh 30/11): this used to pin the bill question with a text waiting for its photo. Now that
+        # photo joins the text (button "Đây là bill chuyển khoản" under its receipt); the question stays when
+        # nothing waits for a photo (tests/acceptance/intake2/test_debtphoto.py).
         uid = self.broker()
         await self.text(uid, TEXT_A)
         self.clock.advance(1)
         mark = len(self.outbox)
         with patch.object(db, "unpaid_deals", return_value=[{"id": 1, "commission_vnd": 1}]):
             await self.photo(uid, "bill")
-        self.assertIn("pay:receipt_yes", self.data_since(mark))
-        self.assertEqual(_buffers[uid]["photos"], [], "the bill went into the listing basket")
+        self.assertNotIn("pay:receipt_yes", self.data_since(mark))
+        self.assertEqual(_buffers[uid]["photos"], ["bill"])
 
     async def test_note_hourly_limit_still_stops_the_photo(self):
         uid = self.broker()

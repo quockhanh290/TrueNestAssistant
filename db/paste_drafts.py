@@ -924,6 +924,22 @@ def add_photos_to_draft(broker_id, draft_id, photo_file_ids, now=None):
     return get_paste_draft(draft_id, broker_id=broker_id, now=now)
 
 
+def remove_photo_from_drafts(broker_id, file_id, now=None):
+    """DEBTPHOTO: take one photo back out of this broker's kept drafts (it was a bill). Returns the drafts touched."""
+    touched = 0
+    for row in list_paste_drafts(broker_id, now=now):
+        photos = list(row.get("photo_file_ids") or [])
+        if file_id not in photos:
+            continue
+        photos = [p for p in photos if p != file_id]
+        with closing(connect()) as conn:
+            conn.execute("UPDATE paste_drafts SET photo_file_ids = ? WHERE id = ? AND broker_id = ?",
+                         (json.dumps(photos, ensure_ascii=False), row["id"], broker_id))
+            conn.commit()
+        touched += 1
+    return touched
+
+
 def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):
     """Persist the broker's duplicate decision on an owned draft."""
     with closing(connect()) as conn:

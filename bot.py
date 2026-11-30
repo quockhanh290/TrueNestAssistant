@@ -1981,6 +1981,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":
         await feat_payment.receipt_yes_cb(update, ctx)
+    elif data.startswith("pay:isbill:"):
+        await feat_payment.photo_is_bill_cb(update, ctx)
     elif data == "pay:receipt_no":
         await feat_payment.receipt_no_cb(update, ctx)
     elif data.startswith("pay:pick:"):
