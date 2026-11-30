@@ -90,8 +90,9 @@ def test_f1_close_tells_each_broker_once_and_takes_the_buttons_off(app, rw):
     for uid in (L, T):
         told = _to(bot, uid)
         assert len(told) == 1, told
-        # renter_text.BROKER_INVITE_ENDED_TEXT["closed"]; "Nguyễn" = first word of the renter name (renter_ended.short_name)
-        assert "Khách Nguyễn đã đóng nhu cầu thuê." in told[0], told
+        # FINAL345 (Khanh 30/11): one message - "closed_proposed_invite"; "Nguyễn" = renter_ended.short_name
+        assert "Khách Nguyễn đã đóng nhu cầu." in told[0] and "đã đề xuất" in told[0], told
+        assert "cũng không cần phản hồi yêu cầu xem nhà của khách này nữa." in told[0], told
         assert _stripped(bot, uid) == [ids[uid]], "the old invitation message loses its buttons"
     assert rw.deliver(Bot()).calls == [], "nothing is told twice"
 
@@ -103,7 +104,8 @@ def test_f1_failing_to_edit_the_old_buttons_never_blocks_the_message(app, rw):
     bot.fail_markup = True
     rw.deliver(bot)
     assert len(_to(bot, L)) == 1
-    assert rw.q("SELECT status FROM send_queue WHERE kind='renter_invite_ended' AND broker_id=?", L)[0]["status"] == "sent"
+    # FINAL345: the invitation rode on the one "closed" message (renter_proposal_closed, payload invite=1)
+    assert rw.q("SELECT status FROM send_queue WHERE kind='renter_proposal_closed' AND broker_id=?", L)[0]["status"] == "sent"
 
 
 def test_f1_stale_confirm_and_decline_say_the_renter_closed(app, rw):
@@ -139,7 +141,8 @@ def test_f1_profile_delete_ends_invitations(app, rw):
     assert status == 200, body
     assert _pending_ids(L) == [], "the unreleased invitation row is erased with the profile (PRODFIX K7)"
     told = _to(rw.deliver(Bot()), L)
-    assert len(told) == 1 and "Khách Nguyễn đã đóng nhu cầu thuê." in told[0], told
+    assert len(told) == 1 and "Khách Nguyễn đã đóng nhu cầu." in told[0], told
+    assert "cũng không cần phản hồi yêu cầu xem nhà" in told[0], told
 
 
 def test_f1_invitation_never_delivered_is_closed_without_a_message(app, rw):
@@ -147,7 +150,9 @@ def test_f1_invitation_never_delivered_is_closed_without_a_message(app, rw):
     _close(rw, s.rid)
     assert rw.intent(s.rid, L)["status"] == "closed" and _pending_ids(L) == []
     assert rw.q("SELECT * FROM send_queue WHERE kind='renter_invite_ended'") == []
-    assert _to(rw.deliver(Bot()), L) == [], "the broker never saw the invitation, nothing to withdraw"
+    told = _to(rw.deliver(Bot()), L)
+    # SMALLFIX 2 still tells a broker who proposed homes; no invitation sentence (he never saw the invitation)
+    assert len(told) == 1 and "yêu cầu xem nhà" not in told[0], told
 
 
 def test_f1_booked_invitation_keeps_the_old_flow(app, rw):
@@ -165,7 +170,7 @@ def test_f1_booked_invitation_keeps_the_old_flow(app, rw):
     assert "lời mời xem nhà" not in told_l[0], told_l
     assert rw.q("SELECT * FROM send_queue WHERE kind='renter_invite_ended' AND broker_id=?", L) == []
     told_t = _to(bot, T)
-    assert len(told_t) == 1 and "không cần phản hồi yêu cầu xem nhà này nữa" in told_t[0], told_t
+    assert len(told_t) == 1 and "cũng không cần phản hồi yêu cầu xem nhà của khách này nữa." in told_t[0], told_t
     assert rw.intent(s.rid, T)["status"] == "closed"
 
 

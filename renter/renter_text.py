@@ -1219,6 +1219,9 @@ BROKER_VIEWING_TEXT = {
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
     # SMALLFIX 2: the renter closed; this broker only sent proposals (no visit booked). One message, homes merged.
     "closed_proposed": "Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa.",
+    # FINAL345 (Khanh 30/11): same message when the broker also had a pending viewing invitation - one message only.
+    "closed_proposed_invite": ("Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa. "
+                               "Anh/chị cũng không cần phản hồi yêu cầu xem nhà của khách này nữa."),
 }
 
 BROKER_CANCEL_REVOKED_TEXT = {

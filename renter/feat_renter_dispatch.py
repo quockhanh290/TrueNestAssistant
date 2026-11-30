@@ -130,8 +130,17 @@ async def send_tick(ctx):
                 kind, chat_id, name=payload.get("name") or "—"), reply_markup=_list_markup())
             return
         if payload.get("_kind") == "renter_proposal_closed":
+            invite = bool(payload.get("invite"))
+            if invite:   # FINAL345: the pending invitation ended with the close; its old message loses its buttons
+                for message_id in send_queue.invite_message_ids(payload.get("request_id") or "", chat_id):
+                    try:
+                        await ctx.bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id,
+                                                                reply_markup=None)
+                    except Exception as exc:
+                        log.debug("invite buttons not removed: %s", exc)
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
-                "closed_proposed", chat_id, name=payload.get("name") or "—", n=int(payload.get("n") or 1)))
+                "closed_proposed_invite" if invite else "closed_proposed", chat_id,
+                name=payload.get("name") or "—", n=int(payload.get("n") or 1)))
             return
         if payload.get("_kind") == "renter_viewing_cancelled" and payload.get("closed"):
             # PRODFIX 19/11 viec 8 (K7): one message per broker when the renter closed the request

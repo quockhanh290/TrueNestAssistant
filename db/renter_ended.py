@@ -36,6 +36,8 @@ def queue_invite_ended(conn, request_id, broker_id, why, name, now):
     if not isinstance(broker_id, int) or broker_id <= 0 or not _ask_was_sent(conn, request_id, broker_id):
         return False
     import json
+    if why == "closed" and _merge_into_proposal_closed(conn, request_id, broker_id):
+        return True
     conn.execute(
         "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
         " VALUES (?,?,?,?,'queued',0,?)"
@@ -44,6 +46,16 @@ def queue_invite_ended(conn, request_id, broker_id, why, name, now):
         (INVITE_ENDED_KIND, request_id, broker_id,
          json.dumps({"request_id": request_id, "why": why, "name": short_name(name)}, ensure_ascii=False), now))
     return True
+
+
+def _merge_into_proposal_closed(conn, request_id, broker_id):
+    """FINAL345 (Khanh 30/11): a renter close gives a broker ONE message. When his "closed, N homes proposed" message
+    (SMALLFIX 2) is still queued, the pending invitation rides on it (payload invite=1) instead of a second message."""
+    cur = conn.execute(
+        "UPDATE send_queue SET payload=json_set(COALESCE(NULLIF(payload,''),'{}'),'$.invite',1)"
+        " WHERE request_id=? AND broker_id=? AND kind=? AND status='queued'",
+        (request_id, broker_id, PROPOSED_CLOSED_KIND))
+    return cur.rowcount > 0
 
 
 def end_pending_invites(conn, request_id, name, status, now):
@@ -207,6 +219,15 @@ def tell_closed_proposals(request_id, name, now, path=None):
                               {"request_id": request_id, "name": short_name(name), "n": len(listed)},
                               now=now, path=path):
             told.append(broker_id)
+    if told:   # FINAL345: an invitation-ended "closed" message queued first is folded into the one message
+        with closing(connect(path)) as conn:
+            for broker_id in told:
+                gone = conn.execute(
+                    "DELETE FROM send_queue WHERE request_id=? AND broker_id=? AND kind=? AND status='queued'"
+                    " AND json_extract(payload,'$.why')='closed'", (request_id, broker_id, INVITE_ENDED_KIND)).rowcount
+                if gone:
+                    _merge_into_proposal_closed(conn, request_id, broker_id)
+            conn.commit()
     return told
 
 
