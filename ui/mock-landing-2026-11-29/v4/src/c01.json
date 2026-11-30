@@ -1,0 +1,53 @@
+{
+ "id": "c01",
+ "title": "Forward 1 tin đủ thông tin + ảnh (đăng thẳng)",
+ "desc": "Môi giới forward một bài từ kênh cho thuê kèm 1 ảnh; bot tóm tắt, môi giới bấm lưu.",
+ "status": "ok",
+ "error": "",
+ "events": [
+  {
+   "d": "me",
+   "kind": "photo",
+   "text": "Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất, 2 WC, cho nuôi thú cưng, trống ngay, cọc 1 tháng, thuê tối thiểu 6 tháng. Giá 12tr/tháng. LH 0901234567",
+   "fwd": "Kênh Cho Thuê Đà Nẵng"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "Em tóm tắt lại tin này nhé:\n\n↗️ (chuyển tiếp từ Kênh Cho Thuê Đà Nẵng)\n\n🏠 Loại: Căn hộ 2PN\n📍 Địa chỉ: Sơn Trà\n💰 Giá: 12tr/tháng\n💵 Cọc: 1 tháng\n📆 Thuê tối thiểu: 6 tháng\n📐 Diện tích: 65m²\n🛏️ Phòng ngủ: 2 | 🛁 Phòng tắm: 2\n🛋️ Nội thất: Full\n🐾 Thú cưng: Cho phép\n📱 SĐT: 0901234567\n📅 Tình trạng: Còn trống\n📸 Ảnh: 1 ảnh\n✨ Điểm nổi bật:\n• View biển\n\nĐúng hết chưa anh? Chỗ nào chưa đúng anh gõ lại luôn (vd: 2PN, giá 13tr).",
+   "rows": [
+    [
+     "✅ Đúng rồi, lưu tin"
+    ],
+    [
+     "✨ Thêm điểm nổi bật"
+    ],
+    [
+     "✏️ Sửa",
+     "📱 Sửa trong app"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "✅ Đúng rồi, lưu tin"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Đã lưu ✅ (🏠 2PN · Sơn Trà, 12tr/tháng 🟢 mới)\n\nNhập tiếp căn nữa không?\n\nGợi ý bổ sung sau (không ảnh hưởng việc đã lưu): giá điện, đơn vị điện, giá nước, đơn vị nước, phí quản lý.\n\n💡 Bấm ✍️ <b>Viết bài đăng</b> để em tạo bài FB cho căn này nhé",
+   "rows": [
+    [
+     "➕ Nhập tiếp"
+    ],
+    [
+     "✅ Xong"
+    ],
+    [
+     "Bỏ qua"
+    ]
+   ]
+  }
+ ]
+}

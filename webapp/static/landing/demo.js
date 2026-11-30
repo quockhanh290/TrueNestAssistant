@@ -21,11 +21,13 @@
     this.msgs = h('div', 'dm-msgs'); this.list = h('div', 'dm-in'); this.msgs.appendChild(this.list); chat.appendChild(this.msgs);
     chat.appendChild(h('div', 'dm-cmp', 'Message'));
     this.app = h('div', 'dm-app');
+    ph.appendChild(h('div', 'dm-sb', '<b>9:41</b><span><i><s style="height:35%"></s><s style="height:55%"></s><s style="height:78%"></s><s style="height:100%"></s></i><em></em></span>'));
     ph.appendChild(chat); ph.appendChild(this.app);
     root.appendChild(bar); root.appendChild(ph);
     this.bC.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('chat'); };
     this.bA.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('app'); };
     re.onclick = function () { self.play(); };
+    if (!sc.steps.some(function (s) { return s.k === 'app'; })) this.bA.style.display = 'none';
     this.show(RM ? sc.steps.length : 0);
     if (RM) this.tab('chat');
   }

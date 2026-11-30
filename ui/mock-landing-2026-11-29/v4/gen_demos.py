@@ -4,7 +4,7 @@ import json, pathlib, re, subprocess, sys
 from PIL import Image
 
 R = pathlib.Path(__file__).resolve().parents[3]
-SRC = pathlib.Path('D:/TrueNest/TrueNestAssistant/.coord/chatshots')
+SRC = pathlib.Path(__file__).resolve().parent / 'src'  # chup lai 30/11 tu code main a0969e79 (bo chup rec/cases/capture da va cho layout goi moi)
 sys.path.insert(0, str(R / 'ui/mock-landing-2026-11-29/v3'))
 import chat  # noqa: E402  (CHATS: chuoi b3/b4/Ember da duyet)
 
@@ -25,17 +25,19 @@ def msg(e, **kw):
     return o
 
 
-c01, c10, c11 = load('c01'), load('c10'), load('c11')
+c01, c09, c09b, c11 = load('c01'), load('c09'), load('c09b'), load('c11')
 D = {}
 fwd = dict(c01[0]); fwd['text'] = 'Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567'
 D['b1'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
     msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), msg(c11[0]), msg(c11[1]), dict(k='tap', t='Quản lý căn'), dict(k='app', img='app-b1')])
 D['b2'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
-    msg(pick(c10, 'Em bóc được')), dict(k='tap', t='✅ Đúng rồi, tìm tin'), msg(pick(c10, 'Em tìm được')),
-    dict(k='tap', t='1. Gửi cho khách'), msg(pick(c10, 'Chọn tin gửi')), dict(k='app', img='mg-khop')])
+    msg(c09[8]), msg(c09[9]), dict(k='tap', t='✅ Đúng rồi, tìm tin'), msg(c09[13]),
+    dict(k='tap', t='Gửi 1'), msg(c09[15])])
 b3 = chat.CHATS['b3']['events'][0]; b4 = chat.CHATS['b4']['events'][0]
-D['b3'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b3), dict(k='tap', t='📣 Đăng tìm'), dict(k='app', img='mg-dang-tim')])
-D['b4'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b4), dict(k='tap', t='🔄 Cập nhật trong web app'), dict(k='app', img='mg-het-han')])
+D['b3'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
+    msg(c09b[13]), dict(k='tap', t='📣 Đăng tìm liên môi giới'), msg(c09b[15]), dict(k='tap', t='📣 Đăng tìm'), msg(c09b[17])])
+b4 = chat.CHATS['b4']['events'][0]
+D['b4'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b4), dict(k='tap', t='🔄 Cập nhật trong web app')])
 EM = dict(name='TrueNest · Renter assistant', av='T')
 e11, e12, e13, e14 = (chat.CHATS[k]['events'] for k in ('e11', 'e12', 'e13', 'e14'))
 for suf, app11, app12, app14 in (('', 'kh-nhu-cau', 'kh-de-xuat', 'kh-trang-chinh'), ('e', 'kh-trang-chinh-en', 'kh-de-xuat-en', 'kh-trang-chinh-en')):

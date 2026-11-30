@@ -1,0 +1,199 @@
+{
+ "id": "c09b",
+ "title": "Đăng tìm liên môi giới",
+ "desc": "Từ kết quả khớp, bấm Đăng tìm liên môi giới rồi xác nhận.",
+ "status": "ok",
+ "error": "",
+ "events": [
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/clients"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "<b>Khách hàng (4):</b>\n1. 👤 Synthetic Client 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n2. 👤 Khách Thử 01 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n3. 👤 Khách Thử 02 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n4. 👤 Khách Thử 03 🟡\n📱 chưa có SĐT\n💰 chưa rõ nhu cầu | 🆕 Mới",
+   "rows": [
+    [
+     "1. Chi tiết"
+    ],
+    [
+     "2. Chi tiết"
+    ],
+    [
+     "3. Chi tiết"
+    ],
+    [
+     "4. Chi tiết"
+    ],
+    [
+     "Xem tất cả trong app"
+    ],
+    [
+     "Thêm thao tác"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "Thêm thao tác"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Thêm thao tác khách hàng:",
+   "rows": [
+    [
+     "Lọc"
+    ],
+    [
+     "Thêm khách"
+    ],
+    [
+     "Hoa hồng"
+    ],
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "Thêm khách"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Anh đã có thông tin khách viết sẵn chưa ạ?\n(vd: copy từ Zalo/chat với khách rồi gửi em)",
+   "rows": [
+    [
+     "✅ Có, em gửi luôn"
+    ],
+    [
+     "❌ Chưa, hỏi từng câu"
+    ],
+    [
+     "⬅️ Quay lại"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "✅ Có, em gửi luôn"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Ok anh gửi thông tin khách vào đây nhé 📋\n(vd: \"Anh Tuấn 0901234567 cần 2PN dưới 15tr ở Sơn Trà, cần gấp trong tuần này\")",
+   "rows": [
+    [
+     "❌ Hủy"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "Khách Lan, 2 phòng ngủ, Hải Châu, ngân sách 13 triệu, dọn vào 01/12, liên hệ 0901234567"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "Em bóc được như này, đúng không ạ?\n👤 Tên: <b>Lan</b>\n📱 SĐT: <b>0901234567</b>\n🚻 Giới tính: <b>(chưa rõ)</b>\n🛏️ Phòng: <b>2PN</b>\n💰 Ngân sách: <b>khoảng 13tr</b>\n📍 Khu vực: <b>Hải Châu</b>\n📅 Dọn vào: <b>01/12/2026</b>\n🟡 Độ gấp: <b>Bình thường</b>",
+   "rows": [
+    [
+     "✅ Đúng rồi, tìm tin"
+    ],
+    [
+     "✏️ Có chỗ chưa đúng"
+    ],
+    [
+     "📱 Sửa trong app"
+    ],
+    [
+     "❌ Hủy"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "✅ Đúng rồi, tìm tin"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Đã lưu khách <b>Lan</b> ✓\n\nKhách có yêu cầu đặc biệt gì thêm không ạ?\n(vd: “cần view biển”, “không chung chủ”, “có chỗ để ô tô”)",
+   "rows": [
+    [
+     "➡️ Bỏ qua, tìm luôn"
+    ],
+    [
+     "✏️ Sửa trong app"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "➡️ Bỏ qua, tìm luôn"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Em tìm được <b>2</b> tin phù hợp với <b>Lan</b> (1-2):\n\n1. 🏠 2PN · SIM-TOWER-2, 12tr/tháng 🟢 mới\n📐 60m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống ⭐\n\n2. 🏠 2PN · SIM-TOWER-1, 12tr/tháng 🟢 mới\n📐 60m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống ⭐\n\nAnh bấm số để gửi cho khách nhé 👇",
+   "rows": [
+    [
+     "Gửi 1",
+     "Gửi 2"
+    ],
+    [
+     "📣 Đăng tìm liên môi giới"
+    ],
+    [
+     "👀 Xem khách"
+    ],
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "📣 Đăng tìm liên môi giới"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "📣 Đăng tìm liên môi giới cho <b>Lan</b>?\nEm sẽ gửi nhu cầu này tới các môi giới có căn khớp:\n💰 2PN · Hải Châu · dưới 13tr\nChỉ hiện nhu cầu, không lộ tên và SĐT khách.",
+   "rows": [
+    [
+     "📣 Đăng tìm"
+    ],
+    [
+     "⬅️ Quay lại"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "tap",
+   "text": "📣 Đăng tìm"
+  },
+  {
+   "d": "bot",
+   "kind": "edit",
+   "text": "Em đã đăng tìm liên môi giới rồi nhé ✓\nEm báo ngay khi có anh em gửi căn phù hợp cho anh.",
+   "rows": [
+    [
+     "✓ Đã gửi 07:00"
+    ]
+   ]
+  }
+ ]
+}

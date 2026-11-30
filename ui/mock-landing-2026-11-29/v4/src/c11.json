@@ -1,0 +1,151 @@
+{
+ "id": "c11",
+ "title": "Các lệnh menu",
+ "desc": "Môi giới gõ lần lượt /menu /clients /viewings /premium /thongbao /help.",
+ "status": "ok",
+ "error": "",
+ "events": [
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/menu"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "Hôm nay\n• 3 căn thiếu thông tin",
+   "rows": [
+    [
+     "Dashboard"
+    ],
+    [
+     "3 căn thiếu thông tin"
+    ],
+    [
+     "Quản lý căn",
+     "Quản lý khách"
+    ],
+    [
+     "Hồ sơ",
+     "Cài đặt"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/clients"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "<b>Khách hàng (4):</b>\n1. 👤 Synthetic Client 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n2. 👤 Khách Thử 01 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n3. 👤 Khách Thử 02 🟡\n📱 chưa có SĐT\n💰 2PN Hải Châu &lt;13tr | 🆕 Mới\n4. 👤 Khách Thử 03 🟡\n📱 chưa có SĐT\n💰 chưa rõ nhu cầu | 🆕 Mới",
+   "rows": [
+    [
+     "1. Chi tiết"
+    ],
+    [
+     "2. Chi tiết"
+    ],
+    [
+     "3. Chi tiết"
+    ],
+    [
+     "4. Chi tiết"
+    ],
+    [
+     "Xem tất cả trong app"
+    ],
+    [
+     "Thêm thao tác"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/viewings"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "Chưa có lịch xem nào sắp tới.",
+   "rows": [
+    [
+     "📅 Đặt lịch mới"
+    ],
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/premium"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "💎 <b>NÂNG CẤP PREMIUM</b>\n\n\n<b>Free — Miễn phí</b>\n• Không giới hạn số tin\n• Quản lý tin/khách cơ bản\n• Chọn tin thủ công cho khách\n• Viết bài Việt + Anh\n\n<b>Premium 💎 — 149k/tháng</b> ✅ <i>(đang dùng)</i>\n• Thông báo căn mới khớp khách\n• Tìm kiếm bằng ngôn ngữ tự nhiên\n• Viết bài 5 ngôn ngữ\n• Đăng yêu cầu liên môi giới\n• Tạo mẫu tin nhắn riêng\n\n💳 <b>Chuyển khoản tới:</b>\nChưa cài thông tin chuyển khoản\nNội dung: <code>880001</code>\n\nChuyển xong bấm nút bên dưới nhé 👇",
+   "rows": [
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/thongbao"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "🔔 <b>Thông báo của anh:</b>\n\n• Khách khớp căn đang có: ✅ Bật\n• Chất lượng tin: ✅ Bật\n• Lượt thử và hạn gói: ✅ Bật\n• Khách đặt lịch: ✅ Bật\n• Nhắc lịch xem: ✅ Bật\n• Bản tin sáng, trưa, tối: ✅ Bật\n• Nhắc việc tồn (khách, tin cũ): ✅ Bật",
+   "rows": [
+    [
+     "✅ Khách khớp căn đang có"
+    ],
+    [
+     "✅ Chất lượng tin"
+    ],
+    [
+     "✅ Lượt thử và hạn gói"
+    ],
+    [
+     "➡️ Xem thêm"
+    ],
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  },
+  {
+   "d": "me",
+   "kind": "text",
+   "text": "/help"
+  },
+  {
+   "d": "bot",
+   "kind": "msg",
+   "text": "📖 <b>HƯỚNG DẪN</b>\n\n1. Thêm căn mới: chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây\n2. Xem, sửa, cập nhật trạng thái căn\n3. Lưu khách và theo dõi nhu cầu\n4. Viết bài gửi khách từ căn có sẵn\n5. Đặt lịch xem và nhận nhắc việc\n6. Xem gói Premium và nâng cấp\n\nGói Free viết bài gửi khách bằng tiếng Việt và tiếng Anh; Premium thêm tiếng Hàn, Trung, Nga.\nKho tin của anh là mọi căn đã lưu, xem ở Quản lý căn.\n\nLệnh: /menu · /clients · /viewings · /linkzalo · /linkwhatsapp · /macdinh · /thongbao · /premium · /help\n\nChọn chủ đề bên dưới để xem hướng dẫn chi tiết.",
+   "rows": [
+    [
+     "🏠 Căn",
+     "👥 Khách"
+    ],
+    [
+     "✍️ Gửi khách",
+     "💎 Gói"
+    ],
+    [
+     "📖 Tất cả lệnh"
+    ],
+    [
+     "☰ Trang chính"
+    ]
+   ]
+  }
+ ]
+}
