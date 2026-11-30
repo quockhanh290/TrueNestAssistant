@@ -14,11 +14,50 @@ from .core import connect, _now
 
 OPEN_STATUSES = ("open", "proposed", "chosen")
 ENDED_KIND = "renter_request_ended"
+INVITE_ENDED_KIND = "renter_invite_ended"      # FLOWFIX-A: a viewing invitation that stopped being answerable
 
 
 def short_name(name):
     """First word of the renter name, the only part a broker may see (same rule as the S9 summary)."""
     return (str(name or "").split() or ["—"])[0]
+
+
+def _ask_was_sent(conn, request_id, broker_id):
+    """The broker really got the invitation message (an unsent one is dropped at send time, nothing to withdraw)."""
+    return conn.execute(
+        "SELECT 1 FROM send_queue WHERE request_id=? AND broker_id=? AND status='sent'"
+        " AND kind IN ('renter_viewing_ask','renter_viewing_nudge') LIMIT 1", (request_id, broker_id)).fetchone() is not None
+
+
+def queue_invite_ended(conn, request_id, broker_id, why, name, now):
+    """FLOWFIX-A F1/F2/F3: tell one broker his pending viewing invitation is over (no commit; caller owns the transaction).
+
+    ``why``: closed | expired_request | withdrawn | timeout. Only when the invitation message was delivered."""
+    if not isinstance(broker_id, int) or broker_id <= 0 or not _ask_was_sent(conn, request_id, broker_id):
+        return False
+    import json
+    conn.execute(
+        "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+        " VALUES (?,?,?,?,'queued',0,?)"
+        " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+        " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+        (INVITE_ENDED_KIND, request_id, broker_id,
+         json.dumps({"request_id": request_id, "why": why, "name": short_name(name)}, ensure_ascii=False), now))
+    return True
+
+
+def end_pending_invites(conn, request_id, name, status, now):
+    """FLOWFIX-A F1: the request ended (renter closed it / it expired) while brokers still had a pending invitation:
+    the invitation ends too (it leaves the broker's Pending tab) and the broker is told once."""
+    why = "expired_request" if status == "expired" else "closed"
+    brokers = [row[0] for row in conn.execute(
+        "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='pending'", (request_id,))]
+    for broker_id in brokers:
+        queue_invite_ended(conn, request_id, broker_id, why, name, now)
+    if brokers:
+        conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
+                     " WHERE request_id=? AND status='pending'", (now, request_id))
+    return len(brokers)
 
 
 def _card_still_backed(conn, broker_id, client_id):
@@ -196,6 +235,7 @@ def settle(now=None, path=None):
                 "SELECT DISTINCT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'"
                 " AND viewing_id IS NOT NULL", (request_id,))]
             conn.execute("UPDATE renter_requests SET ended_at=? WHERE id=?", (now, request_id))
+            end_pending_invites(conn, request_id, request["name"], request["status"], now)
             import json
             payload = json.dumps({"status": request["status"], "name": short_name(request["name"])},
                                  ensure_ascii=False)
@@ -205,4 +245,11 @@ def settle(now=None, path=None):
                              (ENDED_KIND, request_id, broker_id, payload, now))
             conn.commit()
             done += 1
+    with closing(connect(path)) as conn:      # requests settled before FLOWFIX-A: close their invitations quietly
+        if conn.execute("SELECT 1 FROM renter_contact_intents i JOIN renter_requests r ON r.id=i.request_id"
+                        " WHERE i.status='pending' AND r.status IN ('closed','expired') LIMIT 1").fetchone():
+            conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=? WHERE status='pending'"
+                         " AND request_id IN (SELECT id FROM renter_requests WHERE status IN ('closed','expired'))",
+                         (now,))
+            conn.commit()
     return done

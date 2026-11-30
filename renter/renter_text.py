@@ -3308,3 +3308,34 @@ GUEST_TEXTS = {
         "empty": "Please tell me the area, number of bedrooms and budget.",
     },
 }
+
+
+# FLOWFIX-A (Khanh 29/11/2026): a viewing invitation that ends without the broker answering it.
+# Broker side (Vietnamese only, "anh/chị" follows the broker's saved address); renter side in five languages.
+BROKER_INVITE_ENDED_TEXT = {
+    "closed": "Khách {name} đã đóng nhu cầu thuê. Anh/chị không cần phản hồi yêu cầu xem nhà này nữa.",
+    "expired_request": "Nhu cầu thuê của khách {name} đã hết hạn. Anh/chị không cần phản hồi yêu cầu xem nhà này nữa.",
+    "withdrawn": "Khách {name} không còn chọn anh/chị để xem nhà. Anh/chị không cần phản hồi yêu cầu này nữa.",
+    "timeout": "Yêu cầu xem nhà của khách {name} đã hết hạn do chưa được phản hồi trong 48 giờ. Khách đã được thông báo để chọn môi giới khác.",
+}
+# The answer a stale Confirm / Decline gets from the server (shown in place of a bare 409).
+BROKER_GONE_TEXT = {
+    "request_closed": "Khách đã đóng yêu cầu.",
+    "request_expired": "Yêu cầu của khách đã hết hạn.",
+    "invite_expired": "Lời mời xem nhà đã hết hạn.",
+    "renter_changed_mind": "Khách đã bỏ chọn môi giới cho yêu cầu xem nhà này.",
+}
+
+
+def broker_invite_ended_text(why, broker_id, name="—"):
+    from db.brokers import with_pronoun
+    return with_pronoun(BROKER_INVITE_ENDED_TEXT[why].format(name=name or "—"), broker_id)
+
+
+_add_texts({
+    "en": {"notice_invite_expired": "Your viewing request has expired because the agent did not reply within 48 hours. You can pick another agent or home."},
+    "vi": {"notice_invite_expired": "Yêu cầu xem nhà của [[you]] đã hết hạn vì môi giới chưa phản hồi trong 48 giờ. [[You]] có thể chọn môi giới hoặc căn khác."},
+    "ru": {"notice_invite_expired": "Ваш запрос на просмотр истёк, потому что риелтор не ответил в течение 48 часов. Вы можете выбрать другого риелтора или другую квартиру."},
+    "zh": {"notice_invite_expired": "您的看房请求已过期，因为经纪人在 48 小时内未回复。您可以选择其他经纪人或房源。"},
+    "ko": {"notice_invite_expired": "중개인이 48시간 안에 답하지 않아 방문 요청이 만료되었습니다. 다른 중개인이나 매물을 선택할 수 있습니다."},
+})

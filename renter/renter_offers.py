@@ -925,9 +925,13 @@ def save_shortlist(row, keys, now):
                                " WHERE request_id=? AND status='pending'", (row["id"],)).fetchall()
         for item in pending:
             if item["broker_id"] not in chosen_brokers:
-                conn.execute("UPDATE renter_contact_intents SET status='cancelled',cancelled_by='renter',updated_at=?"
-                             " WHERE request_id=? AND broker_id=? AND status='pending'",
-                             (stamp, row["id"], item["broker_id"]))
+                cur = conn.execute("UPDATE renter_contact_intents SET status='cancelled',cancelled_by='renter',updated_at=?"
+                                   " WHERE request_id=? AND broker_id=? AND status='pending'",
+                                   (stamp, row["id"], item["broker_id"]))
+                if cur.rowcount:        # FLOWFIX-A F2: the broker is told the renter changed his mind
+                    from db import renter_ended
+                    renter_ended.queue_invite_ended(conn, row["id"], item["broker_id"], "withdrawn",
+                                                    row["name"] if "name" in row.keys() else "", stamp)
         conn.commit()
     return {"ok": True, "count": len(chosen)}, 200
 
