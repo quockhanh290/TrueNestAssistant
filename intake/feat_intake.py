@@ -224,6 +224,16 @@ def _bill_offer_kwargs(uid, state, ctx, file_id):
     return {"reply_markup": markup} if markup else {}
 
 
+def _bill_button(ctx, uid, file_id):
+    """BILLBTN2: (text, callback_data) of the bill offer button for a "which post?" question, or None."""
+    from account import feat_payment  # lazy: avoid cycle
+    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
+    if not offer:
+        return None
+    button = offer.inline_keyboard[0][0]
+    return (button.text, button.callback_data)
+
+
 def _with_bill_offer(ctx, uid, markup, file_id):
     """DEBTPHOTO2: the same "this is a bill" button under a photo that joined a card, as a last row."""
     from account import feat_payment  # lazy: avoid cycle
@@ -2433,8 +2443,10 @@ PHOTO_CHOICE_MORE_HINT = "Bấm ▸ để xem nút của các bài tiếp theo."
 def _choice_window(entry, offset):
     """Buttons for one page of a photo choice, always within BTN6."""
     items, fixed = entry["items"], entry["fixed"]
-    paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
-    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - 1)
+    bill = entry.get("bill")   # BILLBTN2: the "this is a bill" button, on every page, counted in BTN6
+    extra = 1 if bill else 0
+    paged = len(items) + len(fixed) + extra > keyboard_policy.MAX_BUTTONS
+    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - extra - 1)
                 if paged else len(items))
     offset = offset if 0 <= offset < len(items) else 0
     shown = items[offset:offset + per_page]
@@ -2442,6 +2454,8 @@ def _choice_window(entry, offset):
                for text, cb in shown]
     buttons.extend([InlineKeyboardButton(text, callback_data=cb)]
                    for text, cb in fixed)
+    if bill:
+        buttons.append([InlineKeyboardButton(bill[0], callback_data=bill[1])])
     if paged:
         nxt = offset + per_page
         nxt = nxt if nxt < len(items) else 0
@@ -2451,7 +2465,7 @@ def _choice_window(entry, offset):
 
 
 def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
-                       new_button=False, drop_button=False):
+                       new_button=False, drop_button=False, bill=None):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
@@ -2466,12 +2480,15 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
-    already_paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
-    if drop_button and (already_paged or len(items) + len(fixed) < keyboard_policy.MAX_BUTTONS):
+    extra = 1 if bill else 0
+    already_paged = len(items) + len(fixed) + extra > keyboard_policy.MAX_BUTTONS
+    if drop_button and (already_paged or len(items) + len(fixed) + extra < keyboard_policy.MAX_BUTTONS):
         # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post; the button never
         # pushes a question that fits BTN6 into paging (test_btnfit4: exactly 6 posts stay unpaged, no drop button).
         fixed.append((PHOTO_HOLD_TEXT["vi"]["drop_btn"], f"paste:dropph:{hold_id}"))
     entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
+    if bill:
+        entry["bill"] = list(bill)
     buttons, paged = _choice_window(entry, 0)
     if paged:
         _CHOICE_PAGES[str(hold_id)] = entry
@@ -2625,9 +2642,10 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     await _ack_photo_batch(uid, {}, ctx, chat_id)
     hold_id = db.hold_photos_for_choice(uid, [file_id])
     kw = {"new_button": True} if new_button else {}
+    kw["bill"] = _bill_button(ctx, uid, file_id)   # BILLBTN2: one offer, kept on every page
     buttons, body = (_photo_choice_rows(targets, hold_id, action_for, **kw) if action_for
                      else _photo_choice_rows(targets, hold_id, **kw))
-    markup = _with_bill_offer(ctx, uid, InlineKeyboardMarkup(buttons), file_id)   # BILLBTN2
+    markup = InlineKeyboardMarkup(buttons)
     sent = await ctx.bot.send_message(
         chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,
         **_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
@@ -3356,9 +3374,10 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     (a stale one never takes these photos); photos arriving while it is fresh join it (Q11)."""
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
-    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button, drop_button=True)
-    markup = _with_bill_offer(ctx, uid, InlineKeyboardMarkup(buttons),
-                              photos[0] if len(photos) == 1 else None)   # BILLBTN2
+    buttons, body = _photo_choice_rows(
+        targets, hold_id, action_for, new_button=new_button, drop_button=True,
+        bill=_bill_button(ctx, uid, photos[0] if len(photos) == 1 else None))   # BILLBTN2
+    markup = InlineKeyboardMarkup(buttons)
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(
         chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,

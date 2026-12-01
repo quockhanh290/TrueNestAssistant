@@ -127,3 +127,47 @@ class BillBtn2Test(b.Fix5bRealStateTest):
         self.assertEqual(sent.await_args.args[3], "c1")
         self.assertIsNone(db.paste_drafts.get_photo_hold(uid, hold_id), "the bill stayed in the question's hold")
         self.assertNotIn("photo_ask", self.ctx(uid).user_data)
+
+
+    # ---------------- paging / BTN6 (BILLBTN2 round 2)
+    async def _many_posts_question(self, uid, n=9):
+        from tgkit import keyboard_policy
+        await self.open_card(uid)
+        self.keep(uid, [f"Cho thuê căn hộ {i}PN đường số {i}0 Sơn Trà, {10 + i}tr/tháng, full nội thất"
+                        for i in range(1, n + 1)])
+        with owes():
+            await self.private_photo(uid, "c1")
+            held = feat_intake._quiet_photos[uid]
+            m = self.mark()
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
+            await self.drain(30)
+        return keyboard_policy.MAX_BUTTONS, m
+
+    def _datas_of_last_markup(self, uid):
+        rows = self.ctx(uid).user_data["photo_ask"]["markup"].inline_keyboard
+        return [btn.callback_data for row in rows for btn in row]
+
+    async def test_c_paged_question_keeps_bill_button_and_stays_within_max_buttons(self):
+        uid = self.broker(phone="0905123456")
+        max_buttons, m = await self._many_posts_question(uid)
+        page1 = self._datas_of_last_markup(uid)
+        self.assertLessEqual(len(page1), max_buttons, page1)
+        self.assertTrue([d for d in page1 if d.startswith(BILL)], page1)
+        pg = [d for d in page1 if d.startswith("paste:pg:")]
+        self.assertTrue(pg, "9 posts must page")
+        before = dict(self.ctx(uid).user_data.get("bill_offers") or {})
+        import test_flows as tf
+
+        async def edit_markup(q, reply_markup=None, **_k):
+            q._outbox.append({"kind": "edit", "text": None, "markup": reply_markup, "data": q.data})
+
+        with patch.object(tf.MockCallbackQuery, "edit_message_reply_markup", edit_markup, create=True):
+            await self.cb(uid, pg[0])
+            await self.drain(30)
+        self.assertEqual(dict(self.ctx(uid).user_data.get("bill_offers") or {}), before, "a new offer per page")
+        last = self.outbox[-1]
+        self.assertEqual(last.get("data"), pg[0], "page 2 was not drawn")
+        datas2 = [btn.callback_data for row in last["markup"].inline_keyboard for btn in row]
+        self.assertLessEqual(len(datas2), max_buttons, datas2)
+        self.assertTrue([d for d in datas2 if d.startswith(BILL)], datas2)
+        self.assertNotEqual(datas2, page1)
