@@ -850,15 +850,6 @@ def _report_form(f, lang="vi", nested=False):
       </section>'''
 
 
-def _action_bar(broker, lang="vi"):
-    """Bottom bar: Book (main) then Call (tel:, secondary when the broker has a number); nothing else."""
-    phone_digits = re.sub(r"[^0-9+]", "", broker[1] or "")
-    call = (f'<a class="btn btn--sub" data-action="call" data-contact="phone" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
-            f'{_esc(share_text.text(lang, "call"))}</a>' if phone_digits else "")
-    return (f'<div class="actionbar" data-actionbar><button type="button" class="btn" data-action="book">'
-            f'{_ic("cal")} {_esc(share_text.text(lang, "book"))}</button>{call}</div>')
-
-
 def _gallery(f, total, lang="vi"):
     photos = f["photos"]
     if not photos:
@@ -933,7 +924,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         tail = (f'<section class="card-b detail-actions">'
                 f'{_booking_form(f, lang, nested=True, client_pronoun=client_pronoun)}'
                 f'{_report_form(f, lang, nested=True)}</section>')
-        bar = _action_bar(broker, lang)
+        bar = ""       # 01/12: no bottom bar; booking form below is the main action, call icon sits in the broker box
     return f"""
     <section class="detail" id="detail-{k}">
       {head}

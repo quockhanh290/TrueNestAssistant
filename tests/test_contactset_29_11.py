@@ -213,7 +213,8 @@ def test_share_page_all_off_keeps_only_the_call_chip(conn_db):
 def test_every_contact_link_carries_a_log_hook_and_the_page_posts_it(conn_db):
     _, html = _share(conn_db, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": True}, "whatsapp": {"value": "", "show": False}})
     assert "closest('[data-contact]')" in html and "sharePath+'/contact'" in html
-    assert 'data-action="call" data-contact="phone"' in html     # nút Gọi ở thanh đáy cũng được ghi
+    assert 'data-contact="phone" data-action="call"' in html     # icon Gọi trong box môi giới được ghi
+    assert not re.search(r"<(?:div|nav|footer)b[^>]*bdata-actionbar", html)
 
 
 # ------------------------------------------------------------------------------------------------ nhật ký bấm nút
