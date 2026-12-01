@@ -30,6 +30,11 @@ const ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…";
 // BRIDGEFIX3: one fixed sentence when a short answer finds no live session (Telegram holds the question).
 const EXPIRED_ANSWER_TEXT = "Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram để trả lời, hoặc gửi lại bài vào đây nhé.";
 
+// SILENCE A4/A5/A6 (Khanh 01/12): the bridge never drops a message without telling the broker.
+const RATE_NOTICE_TEXT = "Anh/chị gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. Anh/chị chờ 1 phút rồi gửi lại những tin đó giúp em nhé.";
+const ANSWER_FAILED_TEXT = "Em chưa nhận được câu trả lời, anh/chị gửi lại hoặc mở Telegram giúp em.";
+const TROUBLE_TEXT = "Em gặp trục trặc, anh/chị gửi lại giúp em.";
+
 const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest.\n\n" +
   "Để liên kết: mở bot TrueNest trên Telegram, gửi /linkzalo để lấy mã, " +
@@ -74,6 +79,7 @@ function createCore(deps) {
   };
   const linkCache = new Map();                 // zaloId -> telegramId
   const rate = new Map();                      // zaloId -> [ts]
+  const rateNotice = {};                       // zaloId -> ts of the last "slow down" / "trouble" notice (not persisted)
 
   function persist() {
     const snaps = {};
@@ -227,7 +233,15 @@ function createCore(deps) {
   /* ev: normalized batch event; raw: {quoteData} from the platform msg */
   async function handleMessage(sender, ev, raw = {}) {
     const enteredAt = now();
-    if (!rateOk(sender)) return;
+    if (!rateOk(sender)) {
+      // SILENCE A5: over 20 events/minute used to be dropped without a word; tell the broker at most once a minute.
+      const t = now();
+      if (t - (rateNotice[sender] || 0) >= 60) {
+        rateNotice[sender] = t;
+        await deps.send(sender, RATE_NOTICE_TEXT, null);
+      }
+      return;
+    }
     const text = ev.kind === "text" ? (ev.body || "").trim() : "";
 
     // pairing works for everyone, linked or not
@@ -289,6 +303,14 @@ function createCore(deps) {
         || (Array.isArray(raw.replyTo) && raw.replyTo.length > 0);
       if (why === "no_session" && shortAnswer) {
         await deps.send(sender, EXPIRED_ANSWER_TEXT, null);
+        return;
+      }
+      // SILENCE A4: a real failure of the answer path (the helper returned an error such as "command" or an
+      // exception text) is told, not swallowed. "Not an answer" outcomes (nothing_waiting, no_session, empty,
+      // source, no_broker) and a result without any error keep falling through to a new post as before.
+      const NOT_AN_ANSWER = ["nothing_waiting", "no_session", "empty", "source", "no_broker"];
+      if (answered && !answered.ok && answered.error && !NOT_AN_ANSWER.includes(why)) {
+        await deps.send(sender, ANSWER_FAILED_TEXT, null);
         return;
       }
     }
@@ -437,8 +459,22 @@ ${row.text || ""}`);
     persist();
   }
 
-  return { handleMessage, handleUndo, tick,
+  /* SILENCE A6: handleMessage threw; tell the broker (at most once a minute), never throw again. */
+  async function reportTrouble(sender) {
+    try {
+      const t = now();
+      if (t - (rateNotice["t:" + sender] || 0) < 60) return false;
+      rateNotice["t:" + sender] = t;
+      await deps.send(sender, TROUBLE_TEXT, null);
+      return true;
+    } catch (e) {
+      console.error("reportTrouble:", e && e.message);
+      return false;
+    }
+  }
+
+  return { handleMessage, handleUndo, tick, reportTrouble,
            notePhotoUrl: (id, url) => { S.photoUrls[id] = url; } };
 }
 
-module.exports = { createCore, summaryOf, ACK_TEXT };
+module.exports = { createCore, summaryOf, ACK_TEXT, RATE_NOTICE_TEXT, ANSWER_FAILED_TEXT, TROUBLE_TEXT };

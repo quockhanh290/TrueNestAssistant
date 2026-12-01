@@ -147,7 +147,10 @@ class GroupIntakeTest(tf.LinhFlowTest):
         stranger = 4_242_001
         taken = await self.group(stranger, photo_ids=["s1"], caption=POST_A, media_group_id="mgS")
         self.assertFalse(taken)
-        self.assertEqual(self.outbox, [])
+        # SILENCE B1 (01/12): not taken, but the sender hears why in PRIVATE (never in the group)
+        self.assertEqual([(m["kind"], m["chat_id"]) for m in self.outbox], [("send", stranger)])
+        self.assertIn("chưa có tài khoản", self.outbox[0]["text"])
+        self.assertEqual(self.group_traffic(), [])
         self.assertIsNone(db.get_broker(stranger))
 
     async def test_anonymous_admin_and_bot_are_skipped(self):
@@ -178,7 +181,9 @@ class GroupIntakeTest(tf.LinhFlowTest):
         finally:
             offtopic_ai.classify = real
         self.assertEqual(calls, [])
-        self.assertEqual(self.outbox, [])
+        # SILENCE B1: chatter text stays silent; only the photo (looks like a post) gets one private line
+        self.assertEqual([(m["kind"], m["chat_id"]) for m in self.outbox], [("send", uid)])
+        self.assertIn("đang giữ ảnh", self.outbox[0]["text"])
         self.assertNotIn(uid, _buffers)
 
     async def test_group_post_is_never_an_edit_reply(self):

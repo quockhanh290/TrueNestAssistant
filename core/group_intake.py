@@ -22,6 +22,7 @@ import asyncio
 import contextvars
 import json
 import logging
+import re
 import time
 from urllib.parse import urlparse
 
@@ -344,6 +345,60 @@ def _is_post_text(text):
         return False
 
 
+# SILENCE B1 (Khanh 01/12): a post the group intake drops is told to its sender in a PRIVATE message, never in the group.
+# Threshold "looks like a post": any photo, or a text with a price (number + tr/triệu/tỷ/k/usd/đ, or parser._rental_price_evidence).
+# Plain chat without a price stays silent.  At most one notice per kind per broker per VN day (kept in memory).
+_notice_day = {}      # (uid, kind) -> VN date string
+
+NOTICE_TEXT = {
+    "not_registered": "Em thấy {pn} đăng bài trong nhóm nhưng em chưa có tài khoản của {pn} nên chưa đọc được ạ. "
+                      "{Pn} nhắn /start cho em ở đây để em đọc bài trong nhóm nhé.",
+    "not_a_post": "Em chưa lấy tin {pn} đăng trong nhóm vì em thấy chưa giống bài cho thuê nhà "
+                  "(thiếu giá hoặc thông tin căn). Nếu là bài thuê, {pn} gửi riêng cho em ở đây nhé.",
+    "photo_before_text": "Em đang giữ ảnh {pn} gửi trong nhóm, chờ chữ của bài. "
+                         "{Pn} gửi chữ bài đăng trong nhóm trong 5 phút thì em ghép ảnh vào bài đó nhé.",
+    "same_post_other_group": "Em bỏ tin vừa đăng trong nhóm vì {pn} đã đăng đúng bài này ở nhóm khác rồi ạ, "
+                             "em không nhận trùng.",
+}
+
+
+_PRICE_WORD = re.compile(r"\d[\d.,]*\s*(?:tr|trieu|ty|ti|usd|vnd|k|\$|d|dong)(?![a-z])")
+
+
+def _looks_like_post(msg):
+    if getattr(msg, "photo", None):
+        return True
+    text = getattr(msg, "text", None) or ""
+    if not text.strip():
+        return False
+    try:
+        from intake import parser as listing_parser
+        folded = listing_parser._strip_accents(listing_parser._norm(listing_parser._ascii_digits(text)))
+        return bool(_PRICE_WORD.search(folded) or listing_parser._rental_price_evidence(folded))
+    except Exception:
+        log.debug("group intake: price check failed", exc_info=True)
+        return False
+
+
+async def _notify_dropped(ctx, msg, uid, kind):
+    """One private line saying why a post-looking group message was not taken; once per kind per day."""
+    if not _looks_like_post(msg):
+        return False
+    try:
+        from db import vntime
+        from core.utils import get_pronoun
+        today = vntime.now().strftime("%Y-%m-%d")
+        if _notice_day.get((uid, kind)) == today:
+            return False
+        _notice_day[(uid, kind)] = today
+        pn = get_pronoun(uid)
+        await ctx.bot.send_message(uid, NOTICE_TEXT[kind].format(pn=pn, Pn=pn.capitalize()))
+        return True
+    except Exception:
+        log.info("group intake notice failed kind=%s uid=%s", kind, uid, exc_info=True)   # e.g. the user never opened the bot
+        return False
+
+
 def _prune(now):
     if len(_albums) > 5000:
         for key in [k for k, t in _albums.items() if now - t > FOLLOW_WINDOW]:
@@ -424,14 +479,17 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
     uid = user.id
     if not _registered(uid):
         log.info("group intake skip reason=not_registered chat_id=%s uid=%s", chat.id, uid)
+        await _notify_dropped(ctx, msg, uid, "not_registered")
         return False
     now = time.time()
     if not _accept(msg, uid, now):
         if msg.photo and not (msg.caption or "").strip():
             _hold_photo(chat.id, uid, update, now)
             log.info("group intake hold reason=photo_before_text chat_id=%s uid=%s", chat.id, uid)
+            await _notify_dropped(ctx, msg, uid, "photo_before_text")
             return False                  # not in the intake (yet): only a following post text releases it
         log.info("group intake skip reason=not_a_post chat_id=%s uid=%s", chat.id, uid)
+        await _notify_dropped(ctx, msg, uid, "not_a_post")
         return False
     group = getattr(msg, "media_group_id", None)
     if _is_repeat_in_other_group(msg, uid, now):
@@ -441,6 +499,7 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
         elif group:
             _take_held(chat.id, uid, now, group)
         log.info("group intake skip reason=same_post_other_group chat_id=%s uid=%s", chat.id, uid)
+        await _notify_dropped(ctx, msg, uid, "same_post_other_group")
         return False
     key = None if _is_follow_photo(msg) else post_hash(msg.text or msg.caption)
     if key:

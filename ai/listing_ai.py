@@ -742,11 +742,22 @@ def prefetch(text):
         return None
 
 
+def _model_was_expected():
+    """True when the model should have answered (switch on, key set) so a missing answer is a failure, not a choice."""
+    try:
+        from db import settings
+        return bool(settings.get("LISTING_AI")) and bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+    except Exception:
+        return False
+
+
 def read_listing(text, photo_count=0):
     ai = _model_answer(text)
     text = evidence_text(text)      # SEC2: injected lines never reach the rule parser or the grounding checks
     rule_result = parser.parse_listing(text, photo_count=photo_count)
     if not isinstance(ai, dict):
+        if _model_was_expected():
+            rule_result["ai_degraded"] = True    # SILENCE B4: the card says the model did not answer
         return rule_result
     streets = []
     rule_street = rule_result.get("fields", {}).get("street")
