@@ -1,4 +1,4 @@
-﻿# DEBTGATE: chặn đăng tin khi nợ phí quá hạn, màn `/v3/pay` (đặc tả 01/12/2026)
+# DEBTGATE: chặn đăng tin khi nợ phí quá hạn, màn `/v3/pay` (đặc tả 01/12/2026)
 
 Trạng thái: CHỜ KHANH DUYỆT câu chữ và ảnh `ui/mock-debtgate-2026-12-01/` (16 ảnh 390×844, bộ màu `cl`). Chưa code. Quyết định gốc: Khanh chốt bằng popup 01/12/2026. Thay hướng nút bill gắn vào luồng ảnh (DEBTPHOTO, DEBTPHOTO2, BILLBTN2, ALBUMBILL): ảnh gửi vào bot không bao giờ là bill nữa, nút bill gỡ khỏi luồng ảnh căn.
 
@@ -17,6 +17,7 @@ Trạng thái: CHỜ KHANH DUYỆT câu chữ và ảnh `ui/mock-debtgate-2026-1
 8. **Admin duyệt** → khoản nợ đóng, bot hiện lại **thẻ nháp chờ MG bấm Lưu** (không tự đăng).
 9. **Admin từ chối** → nháp giữ nguyên, vẫn chặn, MG tải ảnh khác (ảnh 10, tin 12). Mặc định, Khanh chưa hỏi; cần duyệt.
 10. **Lối vào chủ động:** dòng «Phí cần thanh toán» trên trang chính (chỉ hiện khi có khoản quá hạn) và nút «Thanh toán phí» trên tin nhắc nợ admin gửi MG.
+11. **Đăng lại cũng qua cổng** (Khanh 01/12): căn đã thuê / hết hạn quay về đang đăng (đổi trạng thái, «Còn trống», làm mới) bị chặn như đăng mới; làm mới một nháp đi qua `submit_listing`. «Cập nhật căn cũ» trên căn đang đăng vẫn được.. **MG Premium còn hạn không bị chặn** (Khanh 01/12, `db.is_premium`): vẫn đăng và đăng lại như thường; vẫn thấy dòng «Phí cần thanh toán» và màn `/v3/pay`. Premium hết hạn bị chặn như MG Free. Ngừng gửi khách TrueNest cho MG nợ là việc riêng, không thuộc DEBTGATE.
 
 ## 2. Màn `/v3/pay`
 

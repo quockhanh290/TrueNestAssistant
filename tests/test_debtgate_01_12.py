@@ -160,7 +160,7 @@ def core_db(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", path)
     db.init_db()
     db.get_or_create_broker(77501, "77501", "Broker A")
-    db.update_broker(77501, phone="0905123456", tier="pro")
+    db.update_broker(77501, phone="0905123456", tier="free")
     return 77501
 
 
@@ -489,7 +489,7 @@ def w(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", path)
     db.init_db()
     db.get_or_create_broker(A, str(A), "Broker A")
-    db.update_broker(A, phone="0905123456", tier="pro")
+    db.update_broker(A, phone="0905123456", tier="free")
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN, raising=False)
     monkeypatch.setenv("ADMIN_TELEGRAM_ID", str(ADMIN))
     monkeypatch.setenv("OPS_BOT_TOKEN", "ops-token")
@@ -523,6 +523,8 @@ def w(monkeypatch, tmp_path):
         monkeypatch.setattr(bill_vision, "classify_bill", fake)
 
     state.set_ai = set_ai
+    state.monkeypatch = monkeypatch
+    monkeypatch.setattr(server, "_manual_bill_sends", {})
     srv = server.Server(("127.0.0.1", 0), server.Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
@@ -684,3 +686,209 @@ def test_rejection_keeps_the_draft_and_the_block(w):
     from listings import write_core
     again = write_core.submit_listing(A, lid, source="bot", duplicate_action="new")
     assert again.get("kind") == "debt_overdue", again
+
+
+# ================================================================ round 2 (gate review 01/12): refresh / re-publication holes
+def _live(me, status="submitted", photo="f"):
+    from listings import write_core
+    from media.listing_photos import add_entry
+    item = write_core.submit_listing(me, raw_text="Cho thuê căn 2PN Hồ Nghinh", parsed=web_fields(),
+                                     photos=add_entry([], web_url="/media/" + photo * 32 + ".jpg"),
+                                     source="webapp", duplicate_action="new")
+    assert item.get("submitted") is True, item
+    if status != "submitted":
+        db.set_listing_status(item["listing_id"], status)
+    return item["listing_id"]
+
+
+def _draft(me, *, complete=True):
+    from media.listing_photos import add_entry
+    parsed = web_fields() if complete else {"price_vnd": 12_500_000, "district": "Sơn Trà"}
+    return db.create_listing(me, raw_text="Cho thuê căn 2PN", parsed=parsed, missing_fields=[],
+                             photos=add_entry([], web_url="/media/" + "9" * 32 + ".jpg"),
+                             status="draft" if complete else "pending_info")
+
+
+def test_refresh_of_a_draft_passes_the_debt_gate(core_db):
+    """Hole 1: POST /api/listing/<id>/refresh used to write status='submitted' on a draft with no gate."""
+    from webapp import api
+    me = core_db
+    lid = _draft(me)
+    two_overdue(me)
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 402 and body.get("error") == "debt_overdue", (status, body)
+    assert db.get_listing(lid)["status"] == "draft"
+
+
+def test_refresh_of_an_incomplete_draft_checks_missing_fields(core_db):
+    from webapp import api
+    me = core_db
+    lid = _draft(me, complete=False)
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 400 and body.get("error") == "missing_info", (status, body)
+    assert db.get_listing(lid)["status"] in ("draft", "pending_info")
+
+
+def test_refresh_of_a_complete_draft_without_debt_publishes_it(core_db):
+    from webapp import api
+    me = core_db
+    lid = _draft(me)
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 200, (status, body)
+    assert db.get_listing(lid)["status"] == "submitted"
+
+
+@pytest.mark.parametrize("old", ["rented", "expired"])
+def test_republishing_a_rented_or_expired_home_passes_the_debt_gate(core_db, old):
+    """Khanh 01/12: re-posting is blocked too (status back to submitted, refresh 'still available')."""
+    from webapp import api
+    me = core_db
+    lid = _live(me, status=old)
+    two_overdue(me)
+    body, status = api.set_status(me, lid, "submitted")
+    assert status == 402 and body.get("error") == "debt_overdue", (status, body)
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 402 and body.get("error") == "debt_overdue", (status, body)
+    assert db.get_listing(lid)["status"] == old
+
+
+def test_republishing_without_debt_works_as_before(core_db):
+    from webapp import api
+    me = core_db
+    lid = _live(me, status="rented")
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 200, (status, body)
+    assert db.get_listing(lid)["status"] == "submitted"
+
+
+def test_rented_report_and_live_refresh_are_never_blocked(core_db):
+    from webapp import api
+    me = core_db
+    live, other = _live(me, photo="1"), _live(me, photo="2")
+    two_overdue(me)
+    body, status = api.refresh_listing(me, live, "available")
+    assert status == 200, "a live home confirmed available is not a new publication: %r" % (body,)
+    body, status = api.set_status(me, other, "rented")
+    assert status == 200, body
+    assert db.get_listing(other)["status"] == "rented"
+
+
+def test_dupupdate_of_a_live_home_is_not_blocked(core_db):
+    """'Cập nhật căn cũ' on a home that is still posted only edits it: allowed while owing."""
+    from db import listing_dupupdate
+    me = core_db
+    lid = _live(me)
+    two_overdue(me)
+    res = listing_dupupdate.update_listing_from_duplicate(
+        me, lid, parsed=web_fields(price_vnd=13_000_000), source="webapp", accept_fields="all")
+    assert res.get("ok"), res
+    row = db.get_listing(lid)
+    assert row["status"] == "submitted"
+    assert row["parsed"].get("price_vnd") == 13_000_000
+
+
+def test_dupupdate_reopening_a_rented_home_is_blocked(core_db):
+    from db import listing_dupupdate
+    me = core_db
+    lid = _live(me, status="rented")
+    two_overdue(me)
+    res = listing_dupupdate.update_listing_from_duplicate(
+        me, lid, parsed=web_fields(price_vnd=13_000_000), source="webapp")
+    assert not res.get("reactivated"), res
+    assert db.get_listing(lid)["status"] == "rented"
+
+
+# ---------------------------------------------------------------- C18 reminder + bridge pay link
+def test_fee_reminder_uses_c18_and_opens_the_pay_screen(core_db, monkeypatch):
+    from account import ops_signals_money
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://app.test", raising=False)
+    me = core_db
+    two_overdue(me)
+    res = ops_signals_money._remind_fee({"broker_id": me, "amount": 4_500_000, "days": 26}, ADMIN, time.time(), None)
+    notice = res["notice"]
+    assert "Nhắc phí chưa thanh toán" in notice["text"], notice
+    buttons = markup_buttons(notice.get("reply_markup"))
+    assert any(t == "Thanh toán phí" and "/v3/pay" in u for t, _d, u in buttons), buttons
+
+
+def test_bridge_keeps_the_pay_entry_as_a_mini_app_link(monkeypatch):
+    from account import debt_text
+    from intake import bridge_relay
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://app.test", raising=False)
+    monkeypatch.setattr(config, "BOT_USERNAME", "tn_test_bot", raising=False)
+    links = bridge_relay.relay_links({"reply_markup": debt_text.pay_markup_dict()})
+    assert any("startapp=pay" in line for line in links), links
+
+
+# ---------------------------------------------------------------- /api/pay/bill: twice, manual cap, AI actor
+def test_second_bill_while_one_waits_is_refused(w):
+    w.set_ai("bill")
+    two_overdue(A)
+    status, _ = post_pay_bill(w, _jpeg())
+    assert status == 200
+    status, body = post_pay_bill(w, _jpeg("blue"))
+    assert status == 409 and body.get("error") == "already_sent", (status, body)
+    assert len(ops_sends(w)) == 1
+
+
+def test_manual_send_is_capped_at_three_an_hour(w):
+    w.set_ai("not_bill")
+    two_overdue(A)
+    codes = [post_pay_bill(w, _jpeg(), manual=True)[0] for _ in range(4)]
+    assert codes[:3] != [429, 429, 429] and codes[3] == 429, codes
+    assert len(ops_sends(w)) <= 3
+
+
+def test_ai_call_is_counted_for_the_broker(w):
+    from ai import ai_budget
+    seen = []
+    from account import bill_vision
+
+    def fake(photo):
+        seen.append(ai_budget.current_actor())
+        return "bill"
+    import pytest as _pt  # noqa: F401
+    w.monkeypatch.setattr(bill_vision, "classify_bill", fake)
+    two_overdue(A)
+    status, _ = post_pay_bill(w, _jpeg())
+    assert status == 200
+    assert seen and seen[0] and seen[0][0] == A and seen[0][1] == "broker", seen
+
+
+# ---------------------------------------------------------------- Premium exemption (Khanh 01/12)
+def test_active_premium_broker_publishes_while_owing(core_db):
+    me = core_db
+    db.set_tier(me, "premium", days=30)
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("submitted") is True, res
+    from webapp import api
+    lid = _live(me, status="rented", photo="3")
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 200, (status, body)
+
+
+def test_expired_premium_is_blocked_like_free(core_db):
+    me = core_db
+    db.set_tier(me, "premium", days=30)
+    db.update_broker(me, tier_expires_at=time.time() - 86400)
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res
+
+def test_pilot_mode_does_not_exempt_a_free_broker(core_db):
+    """Pilot mode makes everyone 'premium' in effective_tier; the debt gate reads the paid tier only."""
+    from db import gate
+    me = core_db
+    gate.set_pilot_mode(ADMIN, True)
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res
+
+
+def test_trial_broker_is_blocked(core_db):
+    me = core_db
+    db.update_broker(me, tier="free", trial_ends_at=time.time() + 7 * 86400)
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res

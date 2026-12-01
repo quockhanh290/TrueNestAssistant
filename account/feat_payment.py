@@ -506,8 +506,8 @@ def _is_admin(uid):
 
 
 def notice_markup(notice):
-    from account import debt_text as _debt_text
     """DEBTGATE: an inline keyboard carried in a notice as a Telegram JSON dict (queued notices are JSON), or None."""
+    from account import debt_text as _debt_text
     raw = (notice or {}).get("reply_markup")
     if not isinstance(raw, dict) or not raw.get("inline_keyboard"):
         return None

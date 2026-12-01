@@ -561,6 +561,7 @@ REFRESH_VELOCITY_WARNING = (
 STATUS_REFUSAL_TEXT = {
     "bad_transition": "Không thể chuyển tin sang trạng thái này.",
     "missing_info": "Tin còn thiếu thông tin bắt buộc, {pn} bổ sung giúp em nhé.",
+    "debt_overdue": "Em chưa đăng lại tin này được: {pn} còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.",
 }
 
 
@@ -1087,6 +1088,26 @@ def listing_photo_count(listing):
     return photo_count(listing or {})
 
 
+# DEBTGATE: statuses from which "submitted" means the home goes back on the market (a re-publication).
+RELIST_STATUSES = ("rented", "expired")
+
+
+def _paid_premium(broker_id, path=None):
+    """Paid, unexpired Premium only: not pilot mode, not a trial (Khanh 01/12; effective_tier would free everyone)."""
+    from db import gate
+    return gate.TIER_ORDER.get(gate.real_tier(broker_id, path=path), 0) >= gate.TIER_ORDER["premium"]
+
+
+def debt_refusal(broker_id, path=None):
+    """The publish-gate refusal for a broker with an overdue fee, or None (same shape as submit_listing's)."""
+    if _paid_premium(broker_id, path=path):
+        return None
+    debt = db.overdue_fees(broker_id, path=path)
+    if not debt["count"]:
+        return None
+    return {"ok": False, "kind": "debt_overdue", "debt": debt, "submitted": False}
+
+
 def change_listing_status(broker_id, listing_id, new_status, *, source,
                           path=None):
     """Apply one of the broker-facing state changes to an owned live listing."""
@@ -1099,6 +1120,12 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
         return {"ok": False, "kind": "bad_transition"}
     if listing["status"] == new_status:
         return {"ok": True, "kind": "unchanged"}
+    # DEBTGATE (Khanh 01/12/2026): putting a rented/expired home back on the market is a publication too, so it
+    # passes the overdue-fee gate. Drafts reach the gate through submit_listing below; live homes are not touched.
+    if new_status == "submitted" and listing["status"] in RELIST_STATUSES:
+        refusal = debt_refusal(broker_id, path=path)
+        if refusal:
+            return refusal
     # Pending/draft publication must take the same final submit path as create.
     if new_status == "submitted" and listing["status"] in ("draft", "pending_info"):
         from listings import write_core
@@ -1107,7 +1134,7 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
         if result["kind"] == "pending_info":
             return {"ok": False, "kind": "missing_info",
                     "missing_fields": result.get("missing_fields", [])}
-        return {"ok": bool(result.get("ok")), "kind": result["kind"]}
+        return {"ok": bool(result.get("ok")), "kind": result["kind"], **({"debt": result["debt"]} if result.get("debt") else {})}
     # V6 (Khanh 17/11): a draft that was marked rented and is now "available" again must not become
     # "dang trong" while required information is still missing - it goes back to draft.
     # Only a listing that still carries missing fields qualifies: an already-complete submitted listing
@@ -1143,6 +1170,18 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
         return {**result, "velocity_warning": False}
     if claimed_status not in (None, "available"):
         return {"ok": False, "kind": "bad_transition", "velocity_warning": False}
+    # DEBTGATE: "still available" on a draft publishes it, on a rented/expired home re-publishes it. A draft takes
+    # the one publish door (debt gate + missing fields); a rented/expired home passes the debt gate first.
+    if listing["status"] in ("draft", "pending_info"):
+        result = change_listing_status(broker_id, listing_id, "submitted", source=source)
+        if not result.get("ok"):
+            return {**result, "velocity_warning": False}
+        db.log_refresh_claim(listing_id, broker_id, "available")
+        return {"ok": True, "kind": "refreshed", "velocity_warning": False, "warning_vi": None}
+    if listing["status"] in RELIST_STATUSES:
+        refusal = debt_refusal(broker_id)
+        if refusal:
+            return {**refusal, "velocity_warning": False}
     # check_velocity=False: the XBROKER2 "còn trống?" step before a proposal send
     # (Khanh 17/11) has no speed warning; the refresh is still logged.
     warning = db.check_refresh_velocity(broker_id) if check_velocity else False

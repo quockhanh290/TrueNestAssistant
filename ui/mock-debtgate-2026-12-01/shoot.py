@@ -1,4 +1,4 @@
-﻿"""Chup mau DEBTGATE: moi man mot anh 390x844. Chay: python shoot.py"""
+"""Chup mau DEBTGATE: moi man mot anh 390x844. Chay: python shoot.py"""
 import os
 from playwright.sync_api import sync_playwright
 

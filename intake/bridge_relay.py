@@ -71,6 +71,8 @@ _LINK_EDIT_DATA = re.compile(r"^(?:clients:extrareq:skip:|client:match:)" + _CID
 _LINK_MATCH_DATA = re.compile(r"^client:(?:send|xpost):" + _CID + r"(?::|$)")
 LINK_EDIT_TEXT = "✏️ Sửa thông tin khách ngay: {url}"
 LINK_MATCH_TEXT = "🏠 Căn hợp với khách: {url}"
+# DEBTGATE: the C1 "Đã thanh toán" web-app button becomes a mini-app link to /v3/pay (startapp "pay") on Zalo/WA.
+LINK_PAY_TEXT = "Đã thanh toán: {url}"
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
 
@@ -173,11 +175,13 @@ def relay_links(data: dict) -> list:
     với khách" (cm_<hex>). Added after build_bridge_text's filter (which drops every "http" line)."""
     from bridge_save import mini_app_link
     edit, match = [], []
+    pay = False
     for row in _dict(data.get("reply_markup")).get("inline_keyboard", []) or []:
         for raw in row or []:
             button = _dict(raw)
             url = str(_dict(button.get("web_app")).get("url") or "").split("?", 1)[0]
             callback = str(button.get("callback_data") or "")
+            pay = pay or url.rstrip("/").endswith("/v3/pay")
             for pattern, value, bucket in ((_LINK_EDIT_URL, url, edit), (_LINK_MATCH_URL, url, match),
                                            (_LINK_EDIT_DATA, callback, edit),
                                            (_LINK_MATCH_DATA, callback, match)):
@@ -190,6 +194,10 @@ def relay_links(data: dict) -> list:
             url = mini_app_link(code + ids[0][len("cli:"):])
             if url:
                 out.append(template.format(url=url))
+    if pay:
+        url = mini_app_link("pay")
+        if url:
+            out.append(LINK_PAY_TEXT.format(url=url))
     return out
 
 

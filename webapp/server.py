@@ -868,6 +868,33 @@ def v2_bot_meta():
     return '<meta name="tn-bot" content="%s">' % _html.escape(name, quote=True)
 
 
+# DEBTGATE: POST /api/pay/bill refusals and the cap on the broker's "Đây đúng là bill, gửi admin xem" (manual=1).
+_ALREADY_SENT = {"error": "already_sent", "state": "pending",
+                 "error_vi": "Bill đã gửi, đang chờ duyệt. Duyệt xong em nhắn trong bot."}
+_MANUAL_BILL_LIMIT = 3
+_MANUAL_BILL_WINDOW_S = 3600
+_manual_bill_sends = {}
+_manual_bill_lock = _threading.Lock()
+
+
+def _manual_bill_allowed(broker_id, now=None):
+    """At most 3 manual sends per broker per hour (in memory, like the other per-process rate windows)."""
+    now = time.time() if now is None else now
+    with _manual_bill_lock:
+        recent = [t for t in _manual_bill_sends.get(broker_id, []) if now - t < _MANUAL_BILL_WINDOW_S]
+        allowed = len(recent) < _MANUAL_BILL_LIMIT
+        if allowed:
+            recent.append(now)
+        _manual_bill_sends[broker_id] = recent
+        return allowed
+
+
+def _bill_waiting(debt):
+    """True when every overdue fee already has a bill waiting for review (a rejection clears bill_sent_at)."""
+    rows = [db.get_deal(i) for i in debt.get("deal_ids") or []]
+    return bool(rows) and all(r and r.get("bill_sent_at") is not None for r in rows)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNestWebApp/0.1"
     # H1 (review 15/11): socket timeout for every read, including headers and body.
@@ -1148,6 +1175,7 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        ai_budget.set_actor(broker_id, "broker")   # the AI look at this bill counts for this broker
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type",
@@ -1164,9 +1192,16 @@ class Handler(BaseHTTPRequestHandler):
         refusal = broker_write_refusal(broker_id, "POST", path)
         if refusal:
             return self._json(*refusal)
+        manual = query.get("manual") == "1"
+        if manual and not _manual_bill_allowed(broker_id):
+            return self._json(429, {"error": "rate_limited",
+                                    "error_vi": "Đã gửi admin xem tay 3 lần trong 1 giờ. Thử lại sau ít phút."})
         no_fee = {"error": "no_fee_due", "error_vi": "Không có phí quá hạn nào cần thanh toán."}
-        if not db.overdue_fees(broker_id)["count"]:
+        first = db.overdue_fees(broker_id)
+        if not first["count"]:
             return self._json(409, no_fee)
+        if _bill_waiting(first):
+            return self._json(409, dict(_ALREADY_SENT))
         raw = self.rfile.read(length)
         self._body_read = True
         if len(raw) != length:
@@ -1179,11 +1214,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             raise BadRequest({"error": "invalid_image",
                               "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
-        manual = query.get("manual") == "1"
         with self.server.fee_bill_lock("pay:%s" % broker_id):
             debt = db.overdue_fees(broker_id)
             if not debt["count"]:
                 return self._json(409, no_fee)
+            if _bill_waiting(debt):
+                return self._json(409, dict(_ALREADY_SENT))
             if manual:
                 note = "AI cho là không phải bill"
             else:

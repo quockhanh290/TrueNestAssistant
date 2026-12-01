@@ -1028,6 +1028,8 @@ def set_status(broker_id, listing_id, status):
     """PUT /api/listing/<id>/status — {status}"""
     result = listing_rules.change_listing_status(broker_id, listing_id, status,
                                                  source="webapp")
+    if not result["ok"] and result.get("kind") == "debt_overdue":
+        return _debt_overdue_response(broker_id, {**result, "listing_id": listing_id}), 402
     if not result["ok"]:
         return ({"error": "not_found"}, 404) if result["kind"] == "not_found" else (
             {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
@@ -1061,6 +1063,11 @@ def refresh_listing(broker_id, listing_id, claimed_status):
     if not result["ok"]:
         if result["kind"] == "not_found":
             return {"error": "not_found"}, 404
+        if result["kind"] == "debt_overdue":
+            return _debt_overdue_response(broker_id, {**result, "listing_id": listing_id}), 402
+        if result["kind"] == "missing_info":
+            return {"error": "missing_info", "missing_fields": result.get("missing_fields", []),
+                    "error_vi": listing_rules.listing_status_refusal_text("missing_info", broker_id)}, 400
         return {"error": "invalid_status", "error_vi": "Trạng thái không hợp lệ."}, 400
     if claimed_status == "rented":
         # FLOWFIX-D F16: same follow-up as set_status / the bot (offer_deal, ask_renter, open viewings).

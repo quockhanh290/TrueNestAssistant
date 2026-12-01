@@ -160,6 +160,14 @@ def _reminder(d, button, path):
                 f"khoản cũ nhất đã {d['days']} ngày ạ.\n"
                 f"{cap} up bill chuyển khoản vào chat riêng với em giúp em nhé.")
     payload = {"broker_id": d["broker_id"], "text": text, "parse_mode": None}
+    if not button:
+        # DEBTGATE C18: with a fee past the 7-day mark the reminder says new posts are held and opens /v3/pay.
+        from account import debt_text
+        debt = db.overdue_fees(d["broker_id"], path=path)
+        if debt["count"]:
+            text = debt_text.reminder_text(d["broker_id"], debt)
+            payload = {"broker_id": d["broker_id"], "text": text, "parse_mode": None,
+                       "reply_markup": debt_text.pay_markup_dict("Thanh toán phí")}
     if button:
         payload["button"] = "premium_plans"
     return {"ok": True, "kind": "remind", "text": "Đã xếp gửi", "notice": payload,
