@@ -274,6 +274,7 @@ def withdraw_photo(uid, file_id):
             _quiet_photos.pop(uid, None)
             quiet_store.forget_quiet_hold(uid)
     paste_drafts.remove_photo_from_drafts(uid, file_id)
+    paste_drafts.remove_photo_from_holds(uid, file_id)   # BILLBTN2: the "which post?" question held it too
     # DEBTPHOTO2 (Khanh 30/11): a card still a draft gives the bill photo back too; a posted listing never does.
     try:
         for row in db.list_broker_listings(uid, limit=20, statuses=["draft"]):
@@ -789,17 +790,21 @@ async def _photo_into_card_being_edited(ctx, uid, chat_id, reply_to, confirming,
             f"{get_pronoun(uid).capitalize()} bỏ bớt ảnh trong mini app rồi gửi lại giúp em nhé.")
         await _best_effort("photo_cap_notice", ctx.bot.send_message, chat_id, text)
         return True
-    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids)
+    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids,
+                                 bill_uid=uid, bill_file_id=file_ids[0] if len(file_ids) == 1 else None)
     return True
 
 
-async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
+async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids, *, bill_uid=None, bill_file_id=None):
     if not entry_ids:
         return
+    markup = _unphoto_markup(ctx, listing_id, entry_ids)
+    if bill_uid is not None and bill_file_id:   # BILLBTN2: a single photo sent while editing may be a bill
+        markup = _with_bill_offer(ctx, bill_uid, markup, bill_file_id)
     await _best_effort(
         "adopted_photos_notice", ctx.bot.send_message, chat_id,
         f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
-        reply_markup=_unphoto_markup(ctx, listing_id, entry_ids))
+        reply_markup=markup)
 
 
 def _unphoto_markup(ctx, listing_id, entry_ids):
@@ -2622,7 +2627,7 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     kw = {"new_button": True} if new_button else {}
     buttons, body = (_photo_choice_rows(targets, hold_id, action_for, **kw) if action_for
                      else _photo_choice_rows(targets, hold_id, **kw))
-    markup = InlineKeyboardMarkup(buttons)
+    markup = _with_bill_offer(ctx, uid, InlineKeyboardMarkup(buttons), file_id)   # BILLBTN2
     sent = await ctx.bot.send_message(
         chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,
         **_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
@@ -3352,7 +3357,8 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
     buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button, drop_button=True)
-    markup = InlineKeyboardMarkup(buttons)
+    markup = _with_bill_offer(ctx, uid, InlineKeyboardMarkup(buttons),
+                              photos[0] if len(photos) == 1 else None)   # BILLBTN2
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(
         chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,

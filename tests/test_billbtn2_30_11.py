@@ -1,0 +1,129 @@
+"""BILLBTN2 (30/11): the "this is a bill" button (DEBTPHOTO2) on two more photo paths.
+A. A photo sent while the card is in Sua (edit) mode: the "Em da them N anh" notice carries the button.
+B. The "which post does this photo go with?" question for a loose photo carries the button.
+Only a broker who owes gets it; a tap takes the photo off a draft card / out of the question (never off a posted
+listing) and sends it down the bill way.
+
+Run: python -m pytest tests/test_billbtn2_30_11.py -q --timeout=120
+"""
+import os
+import sys
+from unittest.mock import AsyncMock, patch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for p in (os.path.join(ROOT, "tests"), ROOT):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import db  # noqa: E402
+from intake import feat_intake  # noqa: E402
+import test_fix5b_real_state_29_11 as b  # noqa: E402
+
+DEBT = [{"id": 1, "fee_vnd": 100000}]
+BILL = "pay:isbill:"
+VNG = "Võ Nguyên Giáp, Sơn Trà, 70m2"
+
+
+def owes():
+    return patch.object(db, "unpaid_deals", lambda *a, **k: list(DEBT))
+
+
+def pay_patches(sent):
+    return (patch("account.feat_payment._billable_deals", lambda _uid: list(DEBT)),
+            patch("account.feat_payment.forward_receipt_to_admin", sent))
+
+
+class BillBtn2Test(b.Fix5bRealStateTest):
+    async def _editing_card(self, uid):
+        await self.open_card(uid)
+        self.keep(uid, [b.KEPT_1, b.KEPT_3])
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        await self.cb(uid, "cfm:edit:" + lid)
+        return lid
+
+    def bill_buttons(self, m):
+        return [d for d in self.buttons_since(m) if d.startswith(BILL)]
+
+    # ---------------- A: photo into the card being edited
+    async def test_a_owing_broker_gets_the_button_under_the_adopted_photo_notice(self):
+        uid = self.broker(phone="0905123456")
+        await self._editing_card(uid)
+        m = self.mark()
+        with owes():
+            await self.private_photo(uid, "s1")
+        self.assertEqual(self.listing_with(uid, VNG)["photo_file_ids"], ["card0", "s1"])
+        self.assertTrue(self.bill_buttons(m), self.buttons_since(m))
+        self.assertTrue([d for d in self.buttons_since(m) if d.startswith("paste:unphoto:")])
+
+    async def test_a_broker_who_owes_nothing_gets_no_button(self):
+        uid = self.broker(phone="0905123456")
+        await self._editing_card(uid)
+        m = self.mark()
+        await self.private_photo(uid, "s1")
+        self.assertFalse(self.bill_buttons(m), self.buttons_since(m))
+        self.assertTrue([d for d in self.buttons_since(m) if d.startswith("paste:unphoto:")])
+
+    async def test_a_tap_takes_the_photo_off_the_draft_card_and_goes_the_bill_way(self):
+        uid = self.broker(phone="0905123456")
+        await self._editing_card(uid)
+        sent = AsyncMock()
+        m = self.mark()
+        p1, p2 = pay_patches(sent)
+        with owes(), p1, p2:
+            await self.private_photo(uid, "s1")
+            await self.cb(uid, self.bill_buttons(m)[-1])
+            await self.drain(30)
+        self.assertEqual(sent.await_count, 1)
+        self.assertEqual(sent.await_args.args[3], "s1")
+        self.assertEqual(self.listing_with(uid, VNG)["photo_file_ids"], ["card0"])
+
+    async def test_a_tap_never_pulls_the_photo_off_a_posted_listing(self):
+        uid = self.broker(phone="0905123456")
+        lid = await self._editing_card(uid)
+        sent = AsyncMock()
+        m = self.mark()
+        p1, p2 = pay_patches(sent)
+        with owes(), p1, p2:
+            await self.private_photo(uid, "s1")
+            db.update_listing(lid, status="submitted")
+            await self.cb(uid, self.bill_buttons(m)[-1])
+            await self.drain(30)
+        self.assertEqual(sent.await_count, 1)
+        self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["card0", "s1"])
+
+    # ---------------- B: "which post?" question for a loose photo
+    async def _loose_photo_question(self, uid, fid="c1", debt=False):
+        await self.open_card(uid)
+        self.keep(uid, [b.KEPT_1, b.KEPT_3])
+        with (owes() if debt else patch.object(db, "unpaid_deals", lambda *a, **k: [])):
+            await self.private_photo(uid, fid)
+            held = feat_intake._quiet_photos[uid]
+            m = self.mark()
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
+            await self.drain(30)
+        self.assertTrue(any(d.startswith("paste:new:") for d in self.buttons_since(m)), self.buttons_since(m))
+        return m
+
+    async def test_b_owing_broker_gets_the_button_on_the_question(self):
+        uid = self.broker(phone="0905123456")
+        m = await self._loose_photo_question(uid, debt=True)
+        self.assertTrue(self.bill_buttons(m), self.buttons_since(m))
+
+    async def test_b_broker_who_owes_nothing_gets_no_button_on_the_question(self):
+        uid = self.broker(phone="0905123456")
+        m = await self._loose_photo_question(uid)
+        self.assertFalse(self.bill_buttons(m), self.buttons_since(m))
+
+    async def test_b_tap_sends_the_photo_down_the_bill_way_and_closes_the_question(self):
+        uid = self.broker(phone="0905123456")
+        sent = AsyncMock()
+        p1, p2 = pay_patches(sent)
+        m = await self._loose_photo_question(uid, debt=True)
+        with owes(), p1, p2:
+            hold_id = self.ctx(uid).user_data["photo_ask"]["hold_id"]
+            await self.cb(uid, self.bill_buttons(m)[-1])
+            await self.drain(30)
+        self.assertEqual(sent.await_count, 1)
+        self.assertEqual(sent.await_args.args[3], "c1")
+        self.assertIsNone(db.paste_drafts.get_photo_hold(uid, hold_id), "the bill stayed in the question's hold")
+        self.assertNotIn("photo_ask", self.ctx(uid).user_data)

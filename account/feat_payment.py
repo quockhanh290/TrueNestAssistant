@@ -196,6 +196,9 @@ async def photo_is_bill_cb(update, ctx):
     offer["used"] = True
     from intake.feat_intake import withdraw_photo  # lazy: avoid cycle
     withdraw_photo(uid, offer["file_id"])
+    pending = ctx.user_data.get("photo_ask")   # BILLBTN2: the "which post?" question lost its photo with it
+    if pending and not db.paste_drafts.get_photo_hold(uid, pending.get("hold_id")):
+        ctx.user_data.pop("photo_ask", None)
     ctx.user_data["receipt_pending"] = {"file_id": offer["file_id"], "caption": ""}
     await receipt_yes_cb(update, ctx)
 

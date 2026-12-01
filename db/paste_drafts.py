@@ -955,6 +955,25 @@ def remove_photo_from_drafts(broker_id, file_id, now=None):
     return touched
 
 
+def remove_photo_from_holds(broker_id, file_id, now=None):
+    """BILLBTN2: take one photo out of this broker's "which post?" holds (it was a bill); an emptied hold is deleted."""
+    touched = 0
+    for row in list_photo_holds(broker_id, now=now):
+        photos = list(row.get("photo_file_ids") or [])
+        if file_id not in photos:
+            continue
+        photos = [p for p in photos if p != file_id]
+        with closing(connect()) as conn:
+            if photos:
+                conn.execute("UPDATE paste_photo_holds SET photo_file_ids = ? WHERE id = ? AND broker_id = ?",
+                             (json.dumps(photos, ensure_ascii=False), row["id"], broker_id))
+            else:
+                conn.execute("DELETE FROM paste_photo_holds WHERE id = ? AND broker_id = ?", (row["id"], broker_id))
+            conn.commit()
+        touched += 1
+    return touched
+
+
 def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):
     """Persist the broker's duplicate decision on an owned draft."""
     with closing(connect()) as conn:
