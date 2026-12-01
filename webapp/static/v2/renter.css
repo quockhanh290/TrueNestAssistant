@@ -16,7 +16,8 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .rt-app{width:100%;max-width:var(--app-max);margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(24px + var(--safe-bottom))}
 [data-renter] .rt-app.has-bar{padding-bottom:calc(var(--bar-h) + var(--safe-bottom))}
 [data-renter] .rt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(12px + var(--safe-top)) var(--gutter) 4px}
-[data-renter] .rt-brand{font:var(--t-card)}
+[data-renter] .rt-brand{display:flex;align-items:center;gap:10px;font:var(--t-card)}
+[data-renter] .rt-mark{flex:none;width:36px;height:36px;border-radius:10px;background:var(--c-primary);color:var(--c-on-primary);display:grid;place-items:center;font:700 20px/1 var(--f-num,inherit)}
 [data-renter] .rt-brand small{display:block;font:var(--t-quiet);color:var(--c-muted)}
 [data-renter] .rt-langdd{position:relative}
 [data-renter] .rt-langdd summary{list-style:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--r-chip);background:var(--c-surface);border:1px solid var(--c-border);color:var(--c-text);font:var(--t-mono-sm);font-weight:600;cursor:pointer;user-select:none}

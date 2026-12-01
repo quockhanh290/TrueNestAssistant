@@ -1456,8 +1456,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                      else share_text.text(lang, "language_aria"))
     cur = (f'<summary class="rt-langcur" aria-label="{_esc(language_aria)}">{_ic("globe")}'
            f'<span>{lang.upper()}</span><svg class="ic rt-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>')
-    top = (f'<header class="rt-top"><div class="rt-brand">{_WORDMARK}<small>'
-           f'{_esc(share_text.text(lang, "top"))}</small></div>'
+    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
+           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
            f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
            f'<div class="rt-langmenu">{switches}</div></details></nav></header>')
     pronoun = share_db.page_client_pronoun(page)
@@ -1611,7 +1611,7 @@ def _error_page(kind, lang="vi"):
     heading = share_text.text(lang, head_key)
     sub = share_text.text(lang, body_key)
     return _page(heading, f"""{_SPRITE}
-    <div class="rt-app"><header class="rt-top"><div class="rt-brand">{_WORDMARK}</div></header>
+    <div class="rt-app"><header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span><span class="rt-bt">{_WORDMARK}</span></div></header>
       <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
         <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
       <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)
