@@ -16,6 +16,8 @@ for p in (E / 'img').glob('*.jpg'):
     n = p.stem[:-4] if p.stem.endswith('-toi') else p.stem
     if n in _used: imgs[p.name] = small(p.name)
 imgs['photo.jpg'] = small('photo.jpg')
+imgs['scr-ph1.jpg'] = small('scr-ph1.jpg')
+imgs['scr-ph2.jpg'] = small('scr-ph2.jpg')
 html = (E / 'index.html').read_text(encoding='utf-8')
 html = html.replace('<link rel="stylesheet" href="tokens.css">', '<style>' + css('tokens.css') + '</style>').replace('<link rel="stylesheet" href="landing.css">', '<style>' + css('landing.css') + '</style>')
 demo = (E / 'demo.js').read_text(encoding='utf-8').replace("var IMG = 'img/';", 'var IMG = null;')
