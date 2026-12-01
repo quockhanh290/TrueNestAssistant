@@ -54,6 +54,7 @@
         U3.row({ to: '/settings/defaults', icon: 'sliders', label: 'Mặc định khi đăng căn', sub: 'Cọc, thuê tối thiểu, thú cưng, ngày trống' }),
         U3.row({ to: '/settings/contacts', icon: 'phone', label: 'Thông tin liên hệ', sub: p && p.contacts ? contactSummary(p.contacts) : 'Chọn kênh liên hệ với khách' }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để chuyển tiếp bài về bot' }),
+        U3.row({ to: '/terms', icon: 'doc', label: 'Điều khoản nhận khách TrueNest', sub: 'Xem lại điều khoản' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
     if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
@@ -850,6 +851,8 @@
       (pl.tier === cur ? '<span class="v3-bd">Gói hiện tại</span>' : pl.tier === pend ? '<span class="v3-bd v3-bd--soft">Đang chờ duyệt</span>' : '') +
       '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd)) : '0 đ') + '</div><div class="v3-plan__u">' + (pl.price_vnd ? 'mỗi tháng' : 'mãi mãi') + '</div>' +
       (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+      /* FEEBLOCK: Premium khong bao gom khach TrueNest (note_vi tu plan_cards; hien tren the Premium, mau 08). */
+      (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>' + esc(pl.note_vi) + '</span></div>' : '') +
       (pl.price_vnd && pl.transfer_info && String(pl.transfer_info).trim() !== NO_TRANSFER ?'<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') + '</article>';
   }
   App.route('/profile/upgrade', 'Nâng cấp gói', function (ctx) {

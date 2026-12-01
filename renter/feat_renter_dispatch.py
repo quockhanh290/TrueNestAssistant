@@ -72,7 +72,50 @@ def _booking_viewing_id(payload):
     return (booking or {}).get("viewing_id")
 
 
+_first_block_next_scan = 0.0
+
+
+def reset_first_block_timer():
+    global _first_block_next_scan
+    _first_block_next_scan = 0.0
+
+
+async def send_first_block_notices(ctx):
+    """FEEBLOCK Q7 sentence 2, sent when a broker becomes blocked (no lead needed), once per debt period. Runs at the
+    start of send_tick so it always goes before a limited lead (sentence 1). The scan runs at most once a minute; a
+    failed send is recorded: Forbidden = handled for this debt period, any other error = retried after an hour."""
+    global _first_block_next_scan
+    from account import debt_text
+    from db import broker_terms
+    now = _now()
+    if _first_block_next_scan - broker_terms.FIRST_BLOCK_SCAN_SECONDS <= now < _first_block_next_scan:
+        return
+    _first_block_next_scan = now + broker_terms.FIRST_BLOCK_SCAN_SECONDS
+    try:
+        due = broker_terms.first_block_due()
+    except Exception as exc:
+        log.warning("first-block scan failed: %s", exc)
+        return
+    for broker_id in due:
+        try:
+            await ctx.bot.send_message(
+                chat_id=broker_id, text=broker_terms.first_block_text(broker_id),
+                reply_markup=InlineKeyboardMarkup(
+                    [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]))
+            broker_terms.mark_first_block_sent(broker_id)
+        except Exception as exc:
+            forbidden = type(exc).__name__ == "Forbidden"
+            log.warning("first-block notice to %s failed (%s): %s", broker_id,
+                        "handled" if forbidden else "retry in 1h", exc)
+            try:
+                broker_terms.mark_first_block_failed(broker_id, forbidden)
+            except Exception as exc2:
+                log.warning("first-block attempt not recorded for %s: %s", broker_id, exc2)
+
+
 async def send_tick(ctx):
+    await send_first_block_notices(ctx)
+
     async def sender(chat_id, payload):
         if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
             # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)
@@ -214,6 +257,9 @@ async def send_tick(ctx):
             rows.append([InlineKeyboardButton(
                 "📱 Gửi đề xuất",
                 web_app=WebAppInfo(url=webapp_url("/xbroker/" + payload["request_id"], ui="v3")))])
+        if payload.get("limited") == "debt":
+            from account import debt_text
+            rows.append([InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))])
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))

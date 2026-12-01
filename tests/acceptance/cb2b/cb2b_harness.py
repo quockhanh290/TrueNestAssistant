@@ -210,8 +210,13 @@ class World(_World):
                          " client_id, contact_released_at, updated_at) VALUES (?,?,?,?,?,?,?)",
                          (rid, uid, "booked", now - 1800, cid, now - 600, now - 600))
             conn.commit()
-        self.db.create_deal(uid, client_id=cid, client_name="x", commission_vnd=5_000_000)
+        deal_id = self.db.create_deal(uid, client_id=cid, client_name="x", commission_vnd=5_000_000)
         assert self.db.has_unpaid_debt(uid), "harness: the deal did not make a debt"
+        # FEEBLOCK (01/12): a broker is stopped only when the fee is MORE than 7 days old (DEBTGATE overdue_fees).
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("UPDATE deals SET closed_at=? WHERE id=?", (time.time() - 8 * DAY, deal_id))
+            conn.commit()
+        assert self.db.overdue_fees(uid)["count"] > 0, "harness: the debt is not overdue"
 
     def ban(self, uid, days=5):
         """The 7-day propose ban, written to its real column."""

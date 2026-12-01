@@ -142,7 +142,8 @@ def _plans_text(uid, pn):
         mark = " ✅ <i>(đang dùng)</i>" if tier == card["tier"] else ""
         price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd'] // 1000}k/tháng"
         lines.append(f"\n<b>{TIER_LABEL[card['tier']]} — {price}</b>{mark}\n" +
-                     f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]))
+                     f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]) +
+                     (f"\n⚠️ <i>{_html.escape(card['note_vi'])}</i>" if card.get("note_vi") and card["tier"] == "premium" else ""))
     lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
     return f"\n".join(lines)
 

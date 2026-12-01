@@ -6,7 +6,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
-from db import clients, renter, deals, refresh, money as db_money, same_home
+from db import clients, renter, deals, refresh, money as db_money, same_home, broker_terms
 from db.viewings import viewing_state
 from media import listing_photos
 from media import photos
@@ -472,7 +472,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
             eligible = {}
             for broker_id, listing_ids in grouped.items():
                 cooldown = refresh.get_refresh_cooldown(broker_id, path=path)
-                locked = deals.has_unpaid_debt(broker_id, path=path) or (cooldown and float(cooldown) > now)
+                locked = broker_terms.is_fee_blocked(broker_id, now=now, path=path) or (cooldown and float(cooldown) > now)
                 if not locked:
                     eligible[broker_id] = listing_ids
             if not eligible:
@@ -927,6 +927,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
     if isinstance(slot_at, bool) or not isinstance(slot_at, (int, float)):
         return {"error": "bad_field"}, 400
     slot_at = float(slot_at)
+    broker_terms.rule_since(now=now, path=path)     # FEEBLOCK: stored before the write transaction below opens
     try:
         with closing(connect(path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -938,6 +939,10 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
                 return {"error": "not_found"}, 404
             if request["status"] != "chosen" or intent["status"] != "pending":
                 return _gone(request, intent)
+            # FEEBLOCK terms_missing: his own action. An invitation sent before the terms rule needs no agreement.
+            if broker_terms.terms_block(broker_id, intent["created_at"], path=path):
+                return {"error": "terms_required", "kind": "terms",
+                        "error_vi": broker_terms.REFUSAL_TEXT_TERMS}, 403
             if slot_at < now + MIN_NOTICE or not conn.execute(
                     "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at=?",
                     (request_id, slot_at)).fetchone():

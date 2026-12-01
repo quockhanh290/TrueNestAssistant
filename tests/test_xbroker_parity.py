@@ -343,7 +343,7 @@ def _debt(uid):
                      " source, fee_rate, fee_vnd, fee_reason)"
                      " VALUES (?, ?, 'K', 5000000, 0, ?, ?, ?,"
                      " 'truenest', 0.3, 1500000, 'charged')",
-                     (f"deal:debt{uid}", uid, now, now, now))
+                     (f"deal:debt{uid}", uid, now - 8 * 86400, now, now))   # FEEBLOCK: overdue means > 7 whole days
         conn.commit()
 
 

@@ -125,7 +125,7 @@ def _grouping_copies(conn, copies):
     return list(by_id.values())
 
 
-def stock_index(path=None, lang="vi"):
+def stock_index(path=None, lang="vi", hide_blocked=False):
     """([entry...] sorted by price then id, {copy listing id: entry id}). The index lets an old link find the entry
     of the home its copy belongs to now (find_entry)."""
     from db import kho_review
@@ -139,6 +139,15 @@ def stock_index(path=None, lang="vi"):
     with market.cells_scope():      # OFFERSPEED: every home's price check shares one read of the market
         units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
                                              keep_ids={listing["id"] for _, listing in copies})
+        if hide_blocked:
+            # FEEBLOCK (Khanh 01/12): a card whose only copies belong to brokers stopped by an overdue fee is not
+            # public. Only the people-facing views ask for this: kho_copies/KHOREVIEW still see every copy.
+            from db import broker_terms
+            blocked = {b for b in {b for u in units for b, _ in u["copies"]}
+                       if broker_terms.is_fee_blocked(b, path=path)}
+            if blocked:
+                units = [dict(u, copies=[pair for pair in u["copies"] if pair[0] not in blocked]) for u in units]
+                units = [u for u in units if u["copies"]]
         for unit in units:
             ids = {listing["id"] for _, listing in unit["copies"]}
             own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
@@ -169,12 +178,12 @@ def stock_index(path=None, lang="vi"):
 
 def public_stock(path=None, lang="vi"):
     """[entry...] sorted by price ascending, then id. Each entry is safe to publish."""
-    return stock_index(path, lang)[0]
+    return stock_index(path, lang, hide_blocked=True)[0]
 
 
 def stock_index_only(path=None, lang="vi"):
     """{copy listing id: entry id} of the homes the admin published (used on a miss only)."""
-    return stock_index(path, lang)[1]
+    return stock_index(path, lang, hide_blocked=True)[1]
 
 
 def resolve_entry(entries, index, entry_id, path=None, index_fn=None):

@@ -1550,10 +1550,10 @@ def get_propose(broker_id, request_id):
     hold_on_submit = req.get("broker_id") == renter.PLATFORM_BROKER_ID
 
     upfront_refusal = xmatch.propose_refusal(broker_id, req, [])
-    if upfront_refusal and upfront_refusal["kind"] in ("closed", "expired", "debt", "banned", "full"):
+    if upfront_refusal and upfront_refusal["kind"] in ("closed", "expired", "debt", "banned", "full", "terms"):
         kind = upfront_refusal["kind"]
         error, status = {"closed": ("closed", 410), "expired": ("closed", 410),
-                         "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
+                         "debt": ("debt", 403), "terms": ("terms_required", 403), "banned": ("propose_cooldown", 403),
                          "full": ("full", 410)}[kind]
         return {"error": error, "kind": kind,
                 "error_vi": upfront_refusal["text_vi"]}, status
@@ -1823,7 +1823,7 @@ def submit_propose(broker_id, request_id, listing_ids, availability=None):
         kind = refusal["kind"]
         error, status = {
             "closed": ("closed", 410), "expired": ("closed", 410),
-            "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
+            "debt": ("debt", 403), "banned": ("propose_cooldown", 403), "terms": ("terms_required", 403),
             "no_slot": ("no_slot", 403), "slot_expired": ("expired", 410),
             "stale": ("stale", 422), "full": ("full", 410),
             "priority_window": ("priority_window", 403),
@@ -2147,6 +2147,29 @@ def _pay_transfer_info(broker_id):
     digits = "".join(ch for ch in str(row.get("phone") or "") if ch.isdigit()) or str(broker_id)
     return {"configured": bool((bank and number) or legacy), "bank": bank, "account_no": number,
             "holder": holder, "note": f"{prefix} {digits[-4:]}".strip(), "bank_text": legacy}
+
+
+def get_terms(broker_id):
+    """GET /api/terms (FEEBLOCK): the terms text with the numbers read from settings, and whether this broker agreed."""
+    from db import broker_terms
+    if not db.get_broker(broker_id):
+        return {"error": "not_found"}, 404
+    return broker_terms.terms_payload(broker_id), 200
+
+
+def post_terms_accept(broker_id, body):
+    """POST /api/terms/accept {version}: append one acceptance row. The version must be the current one (a page
+    opened before a new version cannot agree to the old text). Already agreed: nothing is added."""
+    from db import broker_terms
+    if not db.get_broker(broker_id):
+        return {"error": "not_found"}, 404
+    version = (body or {}).get("version")
+    if version != broker_terms.CURRENT_VERSION:
+        return {"error": "stale_version", "version": broker_terms.CURRENT_VERSION,
+                "error_vi": "Điều khoản vừa được cập nhật, anh/chị mở lại để đọc bản mới."}, 409
+    if not broker_terms.has_accepted(broker_id):
+        broker_terms.accept(broker_id, version)
+    return {"ok": True, "version": version, "accepted": True}, 200
 
 
 def get_pay(broker_id):
