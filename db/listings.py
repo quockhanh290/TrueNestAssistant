@@ -1441,6 +1441,19 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
 
 
 _DRAFT_STATUSES = ("draft", "pending_info")   # same as intake/review_queue.DRAFT_STATUSES
+SAME_HOME_PRICE_GAP = 0.05   # Khanh 30/11 (popup): 10% chained 10/11/12/13tr into one home; 5% chosen
+
+
+def _same_home_prices_differ(pa, pb):
+    """SMALLFIX2 same-home: True when both prices are known and the gap is > 5% of the lower price.
+    A missing or unreadable price on either side says nothing (False)."""
+    try:
+        x, y = float(pa.get("price_vnd") or 0), float(pb.get("price_vnd") or 0)
+    except (TypeError, ValueError):
+        return False
+    if x <= 0 or y <= 0:
+        return False
+    return abs(x - y) > SAME_HOME_PRICE_GAP * min(x, y) + 1e-6
 
 
 class _DupContext:
@@ -1539,6 +1552,8 @@ class _DupContext:
             ta, tb = _normal_intake_text(a.get("raw_text")), _normal_intake_text(b.get("raw_text"))
             if _refs_conflict(a.get("raw_text"), b.get("raw_text")):
                 result = False
+            elif _same_home_prices_differ(_old_parsed(a), _old_parsed(b)):
+                result = False      # Khanh 30/11 (popup): price gap > 5% = another home
             elif ta and ta == tb:
                 result = True
             else:
