@@ -6,6 +6,7 @@
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/<(?!\/?(b|i|u|code)>)/g, '&lt;').replace(/&amp;(lt|gt|amp);/g, '&$1;'); }
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   var IMG = '/static/landing/img/';
+  function isrc(n) { return (window.TN_IMG && window.TN_IMG[n + '.jpg']) || (IMG + n + '.jpg'); }
 
   function Demo(root, sc) {
     var self = this; this.root = root; this.sc = sc; this.tok = 0; this.seen = false;
@@ -55,6 +56,13 @@
     } else if (s.k === 'tap') {
       var kbs = L.querySelectorAll('.dm-kb'), last = kbs[kbs.length - 1];
       if (last) [].forEach.call(last.querySelectorAll('span'), function (b) { if (b.textContent === s.t) b.className = 'on'; });
+    } else if (s.k === 'app' && s.bar) {
+      var im = function (n, c, e) { return '<img decoding="async" class="sc ' + c + '" style="--e:' + e + '%" src="' + isrc(n + (c === 'd' ? '-toi' : '')) + '" alt="Mini app" width="600">'; };
+      var bi = function (c) { return '<img decoding="async" class="bar ' + c + '" src="' + isrc(s.bar + (c === 'd' ? '-toi' : '')) + '" alt="" width="600" height="112">'; };
+      this.app.innerHTML = '<div class="dm-sc">' + im(s.img, 'l', s.e[0]) + im(s.img, 'd', s.e[1]) + '</div>' + bi('l') + bi('d');
+      var scs = this.app.querySelectorAll('.sc');
+      if (anim) setTimeout(function () { [].forEach.call(scs, function (x) { x.classList.add('go'); }); }, 900);
+      else [].forEach.call(scs, function (x) { x.style.transition = 'none'; x.classList.add('go'); });
     } else if (s.k === 'app') {
       this.app.innerHTML = '<img decoding="async" class="l" src="' + IMG + s.img + '.jpg" alt="Mini app" width="600" height="1298">' + (s.dark ? '<img decoding="async" class="d" src="' + IMG + s.img + '-toi.jpg" alt="" width="600" height="1298">' : '');
     }

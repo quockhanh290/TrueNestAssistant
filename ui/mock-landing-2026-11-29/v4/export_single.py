@@ -7,9 +7,9 @@ def css(name):
     return re.sub(r'url\(([^)]+)\)', lambda m: f"url({b64(m.group(1).strip(chr(39)+chr(34)), 'font/woff2')})" if m.group(1).strip('\'"').endswith('.woff2') else m.group(0), s)
 import io, json as _j
 from PIL import Image
-_used = set(re.findall(r'"img":"([a-z0-9-]+)"', (E / 'demos.js').read_text(encoding='utf-8')))
+_used = set(re.findall(r'"(?:img|bar)":"([a-z0-9-]+)"', (E / 'demos.js').read_text(encoding='utf-8')))
 def small(p):  # nhe: 480px rong, q72 (man mini app ~308px css)
-    im = Image.open(E / 'img' / p).convert('RGB'); im.thumbnail((480, 2000)); b = io.BytesIO(); im.save(b, 'JPEG', quality=72, optimize=True)
+    im = Image.open(E / 'img' / p).convert('RGB'); im.thumbnail((480, 4000)); b = io.BytesIO(); im.save(b, 'JPEG', quality=72, optimize=True)
     return 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
 imgs = {}
 for p in (E / 'img').glob('*.jpg'):

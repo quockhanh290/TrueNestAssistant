@@ -101,6 +101,22 @@ with sync_playwright() as p:
         goto(pg, "/listings/%s" % lid); save(pg, "app-b1b", scheme)
         pg.locator("[data-copy-link]").first.evaluate("e=>e.scrollIntoView({block:'center'})"); pg.wait_for_timeout(600)
         save(pg, "app-b1c", scheme)
+        # anh dai (cuon muot trong demo): trang chi tiet dung het chieu cao, an thanh nut day; luu vi tri cuon cua b1c
+        y1 = pg.evaluate("()=>window.scrollY||document.scrollingElement.scrollTop||0")
+        for el in ("[data-copy-link]",):
+            pass
+        sh = pg.evaluate("()=>Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)")
+        pg.evaluate("()=>{document.querySelectorAll('*').forEach(e=>{const s=getComputedStyle(e);if(s.position==='fixed'&&e.getBoundingClientRect().bottom>=innerHeight-4)e.style.visibility='hidden'})}")
+        pg.set_viewport_size({"width": W, "height": int(sh)}); pg.wait_for_timeout(2500); sh2 = pg.evaluate("()=>Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)"); print("sh", sh, sh2)
+        pg.evaluate("()=>window.scrollTo(0,0)")
+        y1 = pg.evaluate("()=>{const r=document.querySelector('[data-copy-link]').getBoundingClientRect();return Math.max(0,r.top+scrollY+r.height/2-%d/2)}" % H)
+        png = pg.screenshot(type="png"); tim = Image.open(io.BytesIO(png)).convert("RGB")
+        tw = 600; th = round(tim.size[1] * tw / tim.size[0]); tim = tim.resize((tw, th), Image.LANCZOS)
+        tim.save(OUT / ("app-b1t" + ("-toi" if scheme == "dark" else "") + ".jpg"), "JPEG", quality=78)
+        import json as _j
+        (OUT / ("tall-toi.json" if scheme == "dark" else "tall.json")).write_text(_j.dumps({"h": th, "y1": round(y1 * tw / W), "page": int(sh)}), encoding="utf-8")
+        print("tall", tim.size, "y1", y1, "page", sh)
+        pg.set_viewport_size({"width": W, "height": H}); pg.wait_for_timeout(300)
         if pg.locator("[data-copy-link]").count():
             pg.locator("[data-copy-link]").first.click(); pg.wait_for_timeout(500); save(pg, "app-b1d", scheme)
         else:

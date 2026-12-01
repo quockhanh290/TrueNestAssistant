@@ -27,9 +27,11 @@ def msg(e, **kw):
 
 c01, c09, c09b, c11 = load('c01'), load('c09'), load('c09b'), load('c11')
 D = {}
+_tl = json.loads((R / 'ui/mock-landing-2026-11-29/v4/app_shots/tall.json').read_text()); _td = json.loads((R / 'ui/mock-landing-2026-11-29/v4/app_shots/tall-toi.json').read_text())
+TALL_E = [round(_tl['y1'] / _tl['h'] * 100, 3), round(_td['y1'] / _td['h'] * 100, 3)]  # cuon muot tren anh dai
 fwd = dict(c01[0]); fwd['text'] = 'Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567'
 D['b1'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
-    msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), dict(k='tap', t='✅ Xong'), dict(k='msg', d='bot', text='Xong! Đã nhập 1 căn ✅', rows=[['📱 Xem trong web app'], ['☰ Trang chính']]), dict(k='tap', t='📱 Xem trong web app'), dict(k='app', img='app-b1a'), dict(k='app', img='app-b1b'), dict(k='app', img='app-b1c', hold=1500), dict(k='app', img='app-b1d', hold=1800), dict(k='app', img='app-b1e')])  # batch_done_cb; app: danh sach -> chi tiet -> cuon toi 'Sao chep link' -> toast -> trang cong khai khach mo tu link, intake/feat_intake.py:4381
+    msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), dict(k='tap', t='✅ Xong'), dict(k='msg', d='bot', text='Xong! Đã nhập 1 căn ✅', rows=[['📱 Xem trong web app'], ['☰ Trang chính']]), dict(k='tap', t='📱 Xem trong web app'), dict(k='app', img='app-b1a'), dict(k='app', img='app-b1b'), dict(k='app', img='app-b1t', bar='app-b1bar', e=TALL_E, hold=3800), dict(k='app', img='app-b1d', hold=1800), dict(k='app', img='app-b1e')])  # batch_done_cb; app: danh sach -> chi tiet -> cuon toi 'Sao chep link' -> toast -> trang cong khai khach mo tu link, intake/feat_intake.py:4381
 D['b2'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
     msg(c09[8]), msg(c09[9]), dict(k='tap', t='✅ Đúng rồi, tìm tin'), msg(c09[13]),
     dict(k='tap', t='Gửi 1'), msg(c09[15])])

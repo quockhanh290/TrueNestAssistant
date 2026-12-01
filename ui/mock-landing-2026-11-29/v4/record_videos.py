@@ -23,7 +23,7 @@ with sync_playwright() as p:
         pg.evaluate("(s)=>{document.querySelector(s).scrollIntoView({behavior:'smooth'})}", sec)
         t0 = time.time()
         dm = f'.dm[data-demo="{d}"]'
-        pg.wait_for_function("(q)=>{var e=document.querySelector(q),S=e._d.sc.steps;return S.some(s=>s.k==='app')?e.dataset.tab==='app':e.querySelectorAll('.dm-m').length>=S.filter(s=>s.k==='msg').length}", arg=dm, timeout=60000)
+        pg.wait_for_function("(q)=>{var e=document.querySelector(q),S=e._d.sc.steps;return S.some(s=>s.k==='app')?(e.dataset.tab==='app'&&[].some.call(e.querySelectorAll('.dm-app img'),function(m){return m.src.indexOf(S[S.length-1].img)>=0})):e.querySelectorAll('.dm-m').length>=S.filter(s=>s.k==='msg').length}", arg=dm, timeout=60000)
         t_run = time.time() - t0
         pg.wait_for_timeout(1500)
         msgs = pg.evaluate("(q)=>document.querySelectorAll(q+' .dm-m').length", dm)
