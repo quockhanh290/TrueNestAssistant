@@ -213,6 +213,7 @@ from .deals import (
     set_deal_bill_sent,
     suggested_deal_pairs,
     unpaid_deals,
+    overdue_fees,
     update_deal,
 )
 
@@ -566,6 +567,7 @@ __all__ = [
     "set_deal_bill_sent",
     "suggested_deal_pairs",
     "unpaid_deals",
+    "overdue_fees",
     "update_deal",
     "decide_bill_group",
     "get_bill_group",

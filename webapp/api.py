@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import threading
+import time
 import json as _json
 import urllib.error as _urlerror
 import urllib.request as _urlrequest
@@ -855,6 +856,10 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
         if not missing:
             result = write_core.submit_listing(broker_id, listing_id, source="webapp",
                                                duplicate_action=duplicate_action, check_missing=True)
+            if result.get("kind") == "debt_overdue":
+                body = _debt_overdue_response(broker_id, result)
+                body["updated"] = updated
+                return body, 402
             if result.get("kind") == "same_post":
                 return _same_post_conflict(broker_id, result.get("duplicate") or {})
             if result.get("kind") == "possible_duplicate":
@@ -989,6 +994,8 @@ def create_listing(broker_id, data):
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True,
         photo_hashes=_web_photo_hashes(broker_id, photo_add_urls))
     lid = result["listing_id"]
+    if result.get("kind") == "debt_overdue":
+        return _debt_overdue_response(broker_id, result), 402
     if result.get("kind") == "same_post":
         duplicate = result.get("duplicate") or {}
         discard_unsubmitted_draft(lid, broker_id)
@@ -1008,6 +1015,13 @@ def create_listing(broker_id, data):
              "missing_fields": listing.get("missing_fields") or [],
              "photos_deep_link": _photos_deep_link(lid),
              "listing": listing_detail(listing)}, 201
+
+
+def _debt_overdue_response(broker_id, result):
+    """DEBTGATE: the publish gate refused; the draft is kept and the body says why (HTTP 402 at the caller)."""
+    from account import debt_text
+    return {"error": "debt_overdue", "listing_id": result["listing_id"], "debt": result.get("debt"),
+            "error_vi": debt_text.c1_text(broker_id, result["debt"])}
 
 
 def set_status(broker_id, listing_id, status):
@@ -2112,6 +2126,48 @@ def _today_trends(broker_id, start, listings, clients, show_fee):
     return out
 
 
+def _pay_transfer_info(broker_id):
+    """DEBTGATE: where the broker sends the money. Read from the environment (Khanh fills it); when nothing is
+    set the screen says "chưa cấu hình" instead of showing a made-up account. PAYMENT_BANK (the older single-text
+    setting the bot already shows) is the fallback."""
+    env = os.environ
+    bank = (env.get("PAYMENT_BANK_NAME") or "").strip()
+    number = (env.get("PAYMENT_ACCOUNT_NO") or "").strip()
+    holder = (env.get("PAYMENT_ACCOUNT_HOLDER") or "").strip()
+    prefix = (env.get("PAYMENT_NOTE_PREFIX") or "TN").strip()
+    legacy = (db.settings.get("PAYMENT_BANK") or "").strip()
+    row = db.get_broker(broker_id) or {}
+    digits = "".join(ch for ch in str(row.get("phone") or "") if ch.isdigit()) or str(broker_id)
+    return {"configured": bool((bank and number) or legacy), "bank": bank, "account_no": number,
+            "holder": holder, "note": f"{prefix} {digits[-4:]}".strip(), "bank_text": legacy}
+
+
+def get_pay(broker_id):
+    """GET /api/pay: the data of the /v3/pay screen. The 7-day rule is computed here (db.overdue_fees), never in the page."""
+    from account import fee_bill
+    from db import vntime
+    from db.deal_source import deal_fee_vnd
+    if not db.get_broker(broker_id):
+        return {"error": "not_found"}, 404
+    debt = db.overdue_fees(broker_id)
+    now = time.time()
+    deals = []
+    for deal_id in debt["deal_ids"]:
+        deal = db.get_deal(deal_id)
+        if not deal:
+            continue
+        closed = deal.get("closed_at")
+        deals.append({
+            "id": deal["id"], "label": fee_bill._deal_label(deal), "fee_vnd": int(deal_fee_vnd(deal)),
+            "closed_at": closed, "closed_label": vntime.fmt(closed, "%d/%m") if closed else "",
+            "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
+            "bill_sent": deal.get("bill_sent_at") is not None})
+    return {"count": debt["count"], "total_vnd": debt["total_vnd"],
+            "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
+            "state": ("none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"),
+            "transfer": _pay_transfer_info(broker_id)}, 200
+
+
 def get_today(broker_id, first_name=None):
     """GET /api/today — the mini app's home screen in one call.
 
@@ -2229,9 +2285,13 @@ def get_today(broker_id, first_name=None):
         month_summary["fee_owed_vnd"] = None
     trends = _today_trends(broker_id, start, all_listings, open_all,
                            gate.fee_is_shown(broker_id))
+    debt = db.overdue_fees(broker_id)
+    fee_due = ({"count": debt["count"], "total_vnd": debt["total_vnd"],
+                "oldest_overdue_days": debt["oldest_overdue_days"]} if debt["count"] else None)
     return {
         "registered": True,
         "first_name": (first_name or "").strip(),
+        "fee_due": fee_due,      # DEBTGATE: the "Phí cần thanh toán" line of the home screen
         "trends": trends,
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,

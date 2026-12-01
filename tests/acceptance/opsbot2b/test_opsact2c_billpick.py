@@ -24,7 +24,7 @@ SEND_FAILED = "Em chưa gửi được bill. Bạn thử up lại giúp em nhé.
 CHANGED = "Bill này đã thay đổi."
 ALL_CLEAR = "✅ Đã xác nhận thanh toán, cảm ơn bạn!\nCông nợ đã được xóa. Bạn tiếp tục nhé 🎉"
 STILL_OWES = "✅ Đã xác nhận thanh toán, cảm ơn bạn!\nBạn tiếp tục nhé 🎉"
-REJECTED = "Bạn kiểm tra lại giúp em nhé, em chưa thấy tiền về 😅\nBạn up lại bill giúp em 📸"
+REJECTED = "Bill chưa được duyệt. Tin vẫn giữ ở nháp. Bạn gửi lại ảnh bill khác để em đăng tiếp."  # DEBTGATE C16
 
 
 def u16(text):

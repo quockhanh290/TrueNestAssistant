@@ -580,6 +580,31 @@ def unpaid_deals(broker_id, path=None, missing_table_ok=False):
                 if gate.fee_owed_for_deal(deal, path=path)]
 
 
+DEBT_GRACE_DAYS = 7
+
+
+def overdue_fees(broker_id, now=None, path=None):
+    """DEBTGATE (Khanh 01/12/2026): the platform fees a broker still owes MORE THAN 7 whole days after the deal closed.
+
+    Returns {"count", "total_vnd", "oldest_overdue_days", "deal_ids"}; count 0 when nothing is overdue.
+    "oldest_overdue_days" = whole days of the oldest fee PAST the 7-day mark. A fee whose bill waits for review is
+    still overdue (it still blocks); only approval (paid) ends it."""
+    from .deal_source import deal_fee_vnd
+    now = time.time() if now is None else now
+    ids, total, oldest = [], 0, 0
+    for deal in unpaid_deals(broker_id, path=path, missing_table_ok=True):
+        closed = deal.get("closed_at")
+        if closed is None:
+            continue
+        days = int((now - float(closed)) // 86400)
+        if days <= DEBT_GRACE_DAYS:
+            continue
+        ids.append(deal["id"])
+        total += int(deal_fee_vnd(deal))
+        oldest = max(oldest, days - DEBT_GRACE_DAYS)
+    return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids}
+
+
 def has_unpaid_debt(broker_id, path=None):
     """True if the broker has any unpaid deal (công nợ)."""
     return bool(unpaid_deals(broker_id, path=path))

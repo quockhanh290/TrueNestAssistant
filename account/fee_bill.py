@@ -117,3 +117,67 @@ def send_bill_bytes(broker_id, deal, photo: bytes, *, sent_at=None,
     if mark_sent:
         db.set_deal_bill_sent(deal["id"], sent_at)
     return "sent"
+
+
+# ---------------------------------------------------------------- DEBTGATE: one bill for every overdue fee
+def _vnd(amount):
+    return f"{int(amount):,}".replace(",", ".") + " ₫"
+
+
+def overdue_caption(broker_id, deals, ai_note):
+    """C19: the ops caption of one bill that pays every overdue fee ("Bill phí từ <MG>: N khoản, T ₫. AI: ...")."""
+    broker = db.get_broker(broker_id) or {}
+    name = broker.get("display_name") or broker.get("username") or f"ID {broker_id}"
+    total = sum(int(deal_fee_vnd(d)) for d in deals)
+    lines = []
+    for deal in deals[:6]:
+        closed = deal.get("closed_at")
+        when = vntime.fmt(closed, "%d/%m/%Y") if closed else "?"
+        lines.append(f"• {html.escape(str(_deal_label(deal)))} · chốt {when} · {_vnd(deal_fee_vnd(deal))}")
+    if len(deals) > 6:
+        lines.append(f"• … và {len(deals) - 6} khoản nữa")
+    return (f"💰 Bill phí từ <b>{html.escape(str(name))}</b>: {len(deals)} khoản, <b>{_vnd(total)}</b>.\n"
+            f"{html.escape(ai_note)}.\n\n" + "\n".join(lines) + "\n\n"
+            f"{broker_pronoun(admin_notify.admin_id()).capitalize()} check tài khoản giúp em nhé 👇")
+
+
+def send_overdue_bill(broker_id, deals, photo: bytes, ai_note):
+    """Send ONE bill photo that pays every deal in *deals* (all the broker's overdue fees).
+
+    One deal: the ordinary deal bill; two or more: one bill group ("many:" id), recorded once the photo is
+    delivered. Returns "sent", "admin_not_configured" or "send_failed"."""
+    if not admin_notify.admin_id():
+        return "admin_not_configured"
+    sent_at = admin_billing.bill_sent_now()
+    token = admin_billing.bill_token(sent_at)
+    group = len(deals) > 1
+    bill_id = db.new_bill_group_id() if group else deals[0]["id"]
+    base = {"chat_id": admin_notify.admin_id(),
+            "caption": admin_notify._label(overdue_caption(broker_id, deals, ai_note)), "parse_mode": "HTML"}
+    env = os.environ.get("TRUENEST_ENV", "").strip()
+    ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
+    delivered = False
+    if ops_token and _ENV_NAME.fullmatch(env):
+        try:
+            delivered = bool(admin_notify._post_photo(
+                ops_token, dict(base, reply_markup=ops_buttons(bill_id, token, env)), photo).get("ok"))
+        except Exception:
+            delivered = False
+    if not delivered:
+        broker_token = admin_notify._broker_token()
+        if broker_token:
+            try:
+                delivered = bool(admin_notify._post_photo(
+                    broker_token, dict(base, reply_markup=broker_buttons(bill_id, token)), photo).get("ok"))
+            except Exception:
+                delivered = False
+    if not delivered:
+        return "send_failed"
+    if group:
+        snapshots = [{"id": d["id"], "fee": int(deal_fee_vnd(d)), "bill_sent_at": d.get("bill_sent_at"),
+                      "label": _deal_label(d)} for d in deals]
+        if not db.record_bill_group(bill_id, broker_id, sent_at, snapshots):
+            return "send_failed"
+    else:
+        db.set_deal_bill_sent(bill_id, sent_at)
+    return "sent"

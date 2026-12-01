@@ -75,6 +75,19 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         return {"ok": True, "kind": "already_submitted", "listing_id": listing_id,
                 "submitted": False, "enqueue_referral_check": False}
 
+    # DEBTGATE (Khanh 01/12/2026): the one publish door. A broker who owes a fee more than 7 days after the deal
+    # closed keeps taking drafts, but cannot publish; the listing stays a draft and the caller says why.
+    if not check_missing_only:
+        debt = db.overdue_fees(broker_id)
+        if debt["count"]:
+            try:
+                from db import debtgate
+                debtgate.hold(broker_id, listing_id)
+            except Exception:
+                log.warning("could not remember the held draft %s", listing_id, exc_info=True)
+            return {"ok": False, "kind": "debt_overdue", "listing_id": listing_id,
+                    "submitted": False, "debt": debt, "enqueue_referral_check": False}
+
     if duplicate_action == "ask":
         same = db.find_same_post(
             broker_id, raw_text=listing.get("raw_text") or "",

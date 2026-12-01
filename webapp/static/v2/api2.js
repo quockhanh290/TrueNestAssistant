@@ -260,6 +260,8 @@
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
+    pay: function () { return request('GET', '/api/pay'); },
+    payBill: function (file, manual) { return uploadBytes('/api/pay/bill' + (manual ? '?manual=1' : ''), file); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },
     /** GET /api/shares[?client_id=] -> { shares: [{token,title,client_id,client_name,listing_count,view_count,booking_count,created_at,expires_at,cancelled,expired}] } (404 khi khách không phải của mình) */

@@ -924,6 +924,8 @@ async def _send_admin_action_notice(ctx, payload):
     if not broker_id or not text:
         return
     markup = menu_button_keyboard()
+    from account import feat_payment  # lazy: avoid cycle
+    markup = feat_payment.notice_markup(payload) or markup      # DEBTGATE: Luu / Sửa / Đã thanh toán buttons
     if payload.get("button") == "premium_plans":
         markup = InlineKeyboardMarkup([[
             InlineKeyboardButton("💎 Xem gói", callback_data="premium:plans")]])

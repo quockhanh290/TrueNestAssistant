@@ -216,95 +216,13 @@ def _photo_hold_text(uid, key, **kw):
     return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
 
 
-def _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill=True):
-    """DEBTPHOTO: a broker who owes fees gets a small "this is a bill" button on the photo receipt."""
-    from account import feat_payment  # lazy: avoid cycle
-    photos = state.get("photos") or []
-    if not offer_bill or len(photos) > 1:   # ALBUMBILL (Khanh 01/12): an album never carries the bill offer
-        return {}
-    markup = feat_payment.bill_offer_markup(ctx, uid, file_id or (photos[0] if photos else None))
-    return {"reply_markup": markup} if markup else {}
-
-
-def _bill_button(ctx, uid, file_id):
-    """BILLBTN2: (text, callback_data) of the bill offer button for a "which post?" question, or None."""
-    from account import feat_payment  # lazy: avoid cycle
-    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
-    if not offer:
-        return None
-    button = offer.inline_keyboard[0][0]
-    return (button.text, button.callback_data)
-
-
-def _with_bill_offer(ctx, uid, markup, file_id):
-    """DEBTPHOTO2: the same "this is a bill" button under a photo that joined a card, as a last row."""
-    from account import feat_payment  # lazy: avoid cycle
-    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
-    if not offer:
-        return markup
-    rows = [list(r) for r in (markup.inline_keyboard if markup else [])]
-    return InlineKeyboardMarkup(rows + [list(r) for r in offer.inline_keyboard])
-
-
-def _draft_waits_for_photo(ctx, uid, basket=None):
-    """DEBTPHOTO: True when some draft or card of this broker still waits for its photo."""
-    if paste_drafts.waiting_photo_posts(uid):
-        return True
-    if basket and (basket.get("texts") or []) and not (basket.get("photos") or []):
-        return True
-    awaiting = ctx.user_data.get("awaiting")
-    if awaiting and awaiting.get("field") == "photos":
-        return True
-    guided = ctx.user_data.get("guided")
-    if guided and GUIDED_STEPS[guided["step"]] == "photos":
-        return True
-    confirming = ctx.user_data.get(_cc.CK())
-    if confirming:
-        listing = db.get_listing(confirming.get("listing_id"))
-        # DEBTPHOTO2: a card still being confirmed takes every further photo too, not only the first one.
-        if listing and (listing.get("status") == "draft"
-                        or not (listing.get("photo_file_ids") or listing.get("photos"))):
-            return True
-    return False
-
-
-def withdraw_photo(uid, file_id):
-    """DEBTPHOTO: the photo turned out to be a bill; take it out of every place that is still holding it
-    (collection basket, quiet hold, kept drafts). A photo already turned into a listing stays there."""
-    buf = _buffers.get(uid)
-    if buf and file_id in (buf.get("photos") or []):
-        buf["photos"] = [p for p in buf["photos"] if p != file_id]
-    entry = _quiet_photos.get(uid)
-    if entry and file_id in entry["photos"]:
-        entry["photos"] = [p for p in entry["photos"] if p != file_id]
-        if entry["photos"]:
-            quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=entry["chat_id"], reply_to=entry.get("reply_to"),
-                                        ack_sent=entry.get("photo_ack_sent", False), held_at=entry["at"])
-        else:
-            if entry.get("timer"):
-                entry["timer"].cancel()
-            _quiet_photos.pop(uid, None)
-            quiet_store.forget_quiet_hold(uid)
-    paste_drafts.remove_photo_from_drafts(uid, file_id)
-    paste_drafts.remove_photo_from_holds(uid, file_id)   # BILLBTN2: the "which post?" question held it too
-    # DEBTPHOTO2 (Khanh 30/11): a card still a draft gives the bill photo back too; a posted listing never does.
-    try:
-        for row in db.list_broker_listings(uid, limit=20, statuses=["draft"]):
-            entries = listing_photos.list_entries(row)
-            kept = [e for e in entries if e.get("telegram_file_id") != file_id]
-            if len(kept) != len(entries):
-                db.update_listing(row["id"], photos=kept)
-    except Exception:
-        log.exception("could not take the bill photo off a draft card")
-
-
 async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None, offer_bill=True):
     """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
     the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
-    extra = _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill)
+    extra = {}   # DEBTGATE: a photo is never offered as a bill
     if held:
         sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
         state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
@@ -802,17 +720,14 @@ async def _photo_into_card_being_edited(ctx, uid, chat_id, reply_to, confirming,
             f"{get_pronoun(uid).capitalize()} bỏ bớt ảnh trong mini app rồi gửi lại giúp em nhé.")
         await _best_effort("photo_cap_notice", ctx.bot.send_message, chat_id, text)
         return True
-    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids,
-                                 bill_uid=uid, bill_file_id=file_ids[0] if len(file_ids) == 1 else None)
+    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids)
     return True
 
 
-async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids, *, bill_uid=None, bill_file_id=None):
+async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
     if not entry_ids:
         return
     markup = _unphoto_markup(ctx, listing_id, entry_ids)
-    if bill_uid is not None and bill_file_id:   # BILLBTN2: a single photo sent while editing may be a bill
-        markup = _with_bill_offer(ctx, bill_uid, markup, bill_file_id)
     await _best_effort(
         "adopted_photos_notice", ctx.bot.send_message, chat_id,
         f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
@@ -2623,37 +2538,6 @@ async def _ask_summary_photo_choice(
     _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
-def _drop_bill_from_question(uid, pending):
-    """BILLBTN2: a second photo joined the open question, so the bill offer (made for ONE photo) goes: the saved
-    page entry loses ``bill`` (memory + DB), the question markup is rebuilt without the bill row, and the number of
-    posts per page is back to what it is for a broker who owes nothing."""
-    hold_id = pending["hold_id"]
-    entry = _CHOICE_PAGES.get(str(hold_id))
-    if entry is None:
-        try:
-            entry = paste_drafts.hold_choice(uid, hold_id)
-        except Exception:
-            log.warning("photo choice page not readable", exc_info=True)
-    if entry and entry.get("bill"):
-        entry.pop("bill", None)
-        buttons, paged = _choice_window(entry, 0)
-        if paged:
-            _CHOICE_PAGES[str(hold_id)] = entry
-        else:
-            _CHOICE_PAGES.pop(str(hold_id), None)
-            pending["body"] = (pending.get("body") or "").replace("\n" + PHOTO_CHOICE_MORE_HINT, "")
-        try:
-            paste_drafts.save_hold_choice(hold_id, entry)
-        except Exception:
-            log.warning("photo choice page not saved", exc_info=True)
-        pending["markup"] = InlineKeyboardMarkup(buttons)
-    markup = pending.get("markup")
-    if markup is not None:   # an unpaged question has no saved entry: just take the bill row off
-        rows = [list(r) for r in markup.inline_keyboard]
-        kept = [[b for b in r if not str(b.callback_data or "").startswith("pay:isbill:")] for r in rows]
-        pending["markup"] = InlineKeyboardMarkup([r for r in kept if r])
-
-
 async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, reply_to_message_id=None,
                                     action_for=None, new_button=False):
     """SEC-R20 Q10/Q11 (tgweb 20/11): a loose photo that needs "which post?" -> the receipt goes out at once (once per
@@ -2665,8 +2549,6 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id])
               if pending and _photo_ask_fresh(uid, ctx) else None)
     if joined is not None:
-        if len(joined) > 1:
-            _drop_bill_from_question(uid, pending)   # BILLBTN2: the offer is for exactly one photo
         if pending.get("message_id"):
             await _best_effort(
                 "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
@@ -2677,7 +2559,6 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     await _ack_photo_batch(uid, {}, ctx, chat_id)
     hold_id = db.hold_photos_for_choice(uid, [file_id])
     kw = {"new_button": True} if new_button else {}
-    kw["bill"] = _bill_button(ctx, uid, file_id)   # BILLBTN2: one offer, kept on every page
     buttons, body = (_photo_choice_rows(targets, hold_id, action_for, **kw) if action_for
                      else _photo_choice_rows(targets, hold_id, **kw))
     markup = InlineKeyboardMarkup(buttons)
@@ -3410,8 +3291,7 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
     buttons, body = _photo_choice_rows(
-        targets, hold_id, action_for, new_button=new_button, drop_button=True,
-        bill=_bill_button(ctx, uid, photos[0] if len(photos) == 1 else None))   # BILLBTN2
+        targets, hold_id, action_for, new_button=new_button, drop_button=True)
     markup = InlineKeyboardMarkup(buttons)
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(
@@ -4749,6 +4629,11 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
         except Exception:
             log.warning("duplicate notice send failed for %s", listing_id, exc_info=True)
     fastpath_lead = ctx.user_data.pop("fastpath_lead", None)
+    if result.get("kind") == "debt_overdue":
+        # DEBTGATE (Khanh 01/12/2026): the draft stays a draft; the card is replaced by C1 + "Đã thanh toán".
+        from account import debt_text
+        await _say(debt_text.c1_text(uid, result["debt"]), debt_text.pay_markup(uid))
+        return False
     if not result.get("submitted"):
         if fastpath_lead:
             await _say(fastpath_lead + " ✓")
@@ -6568,7 +6453,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption, offer
         prefix += phone_note + "\n\n"
     sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
-        reply_markup=_with_bill_offer(ctx, uid, kb, file_id) if offer_bill else kb)   # ALBUMBILL
+        reply_markup=kb)
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
     # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
     await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
@@ -7610,23 +7495,6 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
         from listings.feat_listings import _handle_add_photo  # lazy: avoid cycle
         await _handle_add_photo(update, ctx, addp, file_id, caption)
-        return
-
-    # A single loose photo from a broker with unpaid debt may be a receipt.
-    # This question owns the photo before any caption classification.
-    receipt_basket = _buffers.get(uid)
-    summary_basket_owns = bool(
-        ctx.user_data.get(_cc.CK()) and receipt_basket
-        and (receipt_basket.get("texts") or [])
-        and not receipt_basket.get("guided"))
-    # DEBTPHOTO (Khanh 30/11): with a draft or card waiting for its photo, the photo goes to it as for a broker
-    # who owes nothing; the receipt carries a small "this is a bill" button instead of a question.
-    if (not mg_id and not ctx.user_data.get("receipt_pending")
-            and not summary_basket_owns and db.unpaid_deals(uid)
-            and not _draft_waits_for_photo(ctx, uid, receipt_basket)):
-        from account import feat_payment  # lazy: avoid cycle
-        await feat_payment.ask_is_receipt(
-            update, ctx, uid, file_id, caption=caption)
         return
 
     # A photo which could start a new listing is capped before its caption is

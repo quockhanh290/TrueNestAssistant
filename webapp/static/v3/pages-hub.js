@@ -79,6 +79,14 @@
         '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
+  /* DEBTGATE: dong "Phi can thanh toan" chi hien khi may chu tra fee_due (co khoan qua 7 ngay); chạm = /pay (1 chạm). */
+  function dueRow(d) {
+    var f = d && d.fee_due;
+    if (!f || !num(f.count)) return '';
+    return '<a class="v3-due" href="' + U3.href('/pay') + '" data-go="/pay"><span class="v3-due__ic" aria-hidden="true">' + UI.ICON.wallet(24) + '</span>' +
+      '<span class="v3-due__l">Phí cần thanh toán<small>' + num(f.count) + ' khoản quá hạn</small></span>' +
+      '<span class="v3-due__v">' + esc(UI.fmtMoney(f.total_vnd)) + '</span><span class="v3-due__c" aria-hidden="true">' + UI.ICON.chevron(16) + '</span></a>';
+  }
   function navRows(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
     /* Khanh quyet 23/11: dong Cham cap kho cho admin, di thang /admin/khoreview (2 cham); loi lay so thi chi an so. */
@@ -110,7 +118,7 @@
         if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; nav.innerHTML = ''; return; }
         var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
         greet.innerHTML = greeting(r[0] || {}, d);
-        today.innerHTML = todayBlock(d);
+        today.innerHTML = dueRow(d) + todayBlock(d);
         clients.innerHTML = shown ? UI.sec('Khách cần căn · ' + total, total > 3 ? U3.secLink('/clients', 'Xem cả ' + total) : '') + clientRows(d) : '';
         nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
         /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */

@@ -37,9 +37,9 @@ FLOW C — DEAL PLATFORM FEE (20% commission)
 =====================================================================
 1. Deal recorded -> feat_payment.payment_instructions_text()
    bot sends bank details + fee amount + deal short_id
-2. Broker uploads receipt photo (has unpaid deals)
-   -> feat_intake.py:1133 calls feat_payment.ask_is_receipt()
-   bot asks: "Ảnh này có phải bill chuyển khoản không?"
+2. (DEBTGATE 01/12/2026) The bot no longer asks whether a photo is a bill: the broker pays in the mini app
+   screen /v3/pay (POST /api/pay/bill), which sends ONE bill for every overdue fee to the ops bot.
+   The callbacks below stay only for buttons sent before that change.
 3a. [Đúng là bill] -> "pay:receipt_yes" -> receipt_yes_cb (bot.py:1013)
     -> một khoản: forward_receipt_to_admin()
     -> nhiều khoản: hỏi khoản nào, "pay:pick:<mã>:<chọn>" -> bill_pick_cb
@@ -146,61 +146,20 @@ def deal_label(deal):
     return f"{cname}{linfo}"
 
 
-async def ask_is_receipt(update, ctx, uid, file_id, caption=""):
-    """Broker has unpaid debt and sent a single photo — ask if it's a receipt."""
-    ctx.user_data["receipt_pending"] = {
-        "file_id": file_id, "caption": caption or ""}
-    await update.message.reply_text(
-        f"{get_pronoun(uid).capitalize()} ơi, {get_pronoun(uid)} còn công nợ chưa thanh toán.\n"
-        "Ảnh này có phải bill chuyển khoản không ạ?",
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton("✅ Đúng là bill",
-                                  callback_data="pay:receipt_yes")],
-            [InlineKeyboardButton("❌ Không, ảnh tin đăng",
-                                  callback_data="pay:receipt_no")],
-        ]))
-
-
-BILL_OFFER_BUTTON = "Đây là bill chuyển khoản"
-
-
-def bill_offer_markup(ctx, uid, file_id):
-    """DEBTPHOTO: a small button under the photo receipt of a broker who owes fees.
-
-    The photo went to the waiting draft; one tap says it was a bill after all. The offer is kept per nonce so
-    a second tap, or a tap on an old message, is harmless. Returns None when there is nothing to offer."""
-    if not file_id or not db.unpaid_deals(uid, missing_table_ok=True):
-        return None
-    offers = ctx.user_data.setdefault("bill_offers", {})
-    nonce = secrets.token_hex(4)
-    while nonce in offers:
-        nonce = secrets.token_hex(4)
-    offers[nonce] = {"file_id": file_id, "used": False}
-    while len(offers) > 5:
-        offers.pop(next(iter(offers)))
-    return InlineKeyboardMarkup([[InlineKeyboardButton(
-        BILL_OFFER_BUTTON, callback_data=f"pay:isbill:{nonce}")]])
-
-
 async def photo_is_bill_cb(update, ctx):
-    """The broker says the photo we took for a draft is a transfer receipt: take it back, go the bill way."""
+    """DEBTGATE (Khanh 01/12/2026): the "Đây là bill chuyển khoản" button no longer exists (a photo sent to the bot is
+    never a bill). A button sent before the change answers softly and points to the pay screen."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    offer = ctx.user_data.get("bill_offers", {}).get(q.data.split(":", 2)[-1])
-    if not offer:
-        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} up lại ảnh giúp em nhé.")
-        return
-    if offer["used"]:
-        return
-    offer["used"] = True
-    from intake.feat_intake import withdraw_photo  # lazy: avoid cycle
-    withdraw_photo(uid, offer["file_id"])
-    pending = ctx.user_data.get("photo_ask")   # BILLBTN2: the "which post?" question lost its photo with it
-    if pending and not db.paste_drafts.get_photo_hold(uid, pending.get("hold_id")):
-        ctx.user_data.pop("photo_ask", None)
-    ctx.user_data["receipt_pending"] = {"file_id": offer["file_id"], "caption": ""}
-    await receipt_yes_cb(update, ctx)
+    from account import debt_text
+    try:
+        await q.edit_message_text(
+            f"Gửi bill thanh toán phí trong mini app giúp em nhé, {get_pronoun(uid)}.",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                "Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]))
+    except Exception:
+        log.warning("old bill button answer failed", exc_info=True)
 
 
 def _billable_deals(broker_id):
@@ -546,12 +505,32 @@ def _is_admin(uid):
     return config.is_admin(uid)
 
 
+def notice_markup(notice):
+    from account import debt_text as _debt_text
+    """DEBTGATE: an inline keyboard carried in a notice as a Telegram JSON dict (queued notices are JSON), or None."""
+    raw = (notice or {}).get("reply_markup")
+    if not isinstance(raw, dict) or not raw.get("inline_keyboard"):
+        return None
+    rows = []
+    for row in raw["inline_keyboard"]:
+        buttons = []
+        for b in row:
+            # The payload can never choose an arbitrary callback or URL: only our own pay page and the two draft buttons.
+            if (b.get("web_app") or {}).get("url") == _debt_text.pay_url():
+                buttons.append(InlineKeyboardButton(b["text"], web_app=WebAppInfo(url=b["web_app"]["url"])))
+            elif re.fullmatch(r"cfm:(save|edit):[A-Za-z0-9:_.\-]{1,40}", str(b.get("callback_data") or "")):
+                buttons.append(InlineKeyboardButton(b["text"], callback_data=b["callback_data"]))
+        if buttons:
+            rows.append(buttons)
+    return InlineKeyboardMarkup(rows) if rows else None
+
+
 async def _notify_broker(ctx, notice):
     try:
         await ctx.bot.send_message(
             chat_id=notice["broker_id"], text=notice["text"],
             parse_mode=notice.get("parse_mode"),
-            reply_markup=menu_button_keyboard())
+            reply_markup=notice_markup(notice) or menu_button_keyboard())
     except Exception as e:
         log.warning("notify broker failed: %s", e)
 

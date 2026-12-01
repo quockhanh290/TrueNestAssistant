@@ -696,6 +696,7 @@ ROUTES = [
           lambda r: api.post_xbroker_close(r.broker, r.p["request"]), idempotent=True),
     Route("POST", "/api/xbroker/{request}/hold",
           lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
+    Route("GET", "/api/pay", lambda r: api.get_pay(r.broker)),
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),
     # ---- clients, viewings, deals, profile
@@ -1138,6 +1139,75 @@ class Handler(BaseHTTPRequestHandler):
             body["already_sent"] = False
             return self._json(status, body)
 
+    def _pay_bill(self, query, path):
+        """DEBTGATE: POST /api/pay/bill, one raw bill image that pays EVERY overdue fee of the broker.
+
+        An AI looks at the photo first (account.bill_vision): "bill" -> ops; "not_bill" -> 422, nothing sent;
+        "unavailable" (error, quota) -> ops marked "AI chưa xem được". ?manual=1 is the broker's "đây đúng là bill,
+        gửi admin xem" after a refusal: no second AI call, ops caption says the AI thought it was not a bill."""
+        broker_id = self._auth(query)
+        if not broker_id:
+            return self._unauthorized()
+        ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
+        if ctype not in ("image/jpeg", "image/png", "image/webp"):
+            raise BadRequest({"error": "unsupported_media_type",
+                              "error_vi": "Chỉ nhận ảnh bill (JPG, PNG, WEBP)."}, status=415)
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length",
+                              "error_vi": "Kích thước ảnh bill không hợp lệ."}) from None
+        if length < 1:
+            raise BadRequest({"error": "empty_photo", "error_vi": "Ảnh bill đang trống."})
+        if length > photos.MAX_PHOTO_BYTES:
+            raise BadRequest({"error": "too_large", "error_vi": "Ảnh quá lớn (tối đa 10 MB)."}, status=413)
+        refusal = broker_write_refusal(broker_id, "POST", path)
+        if refusal:
+            return self._json(*refusal)
+        no_fee = {"error": "no_fee_due", "error_vi": "Không có phí quá hạn nào cần thanh toán."}
+        if not db.overdue_fees(broker_id)["count"]:
+            return self._json(409, no_fee)
+        raw = self.rfile.read(length)
+        self._body_read = True
+        if len(raw) != length:
+            raise BadRequest({"error": "incomplete_body", "error_vi": "Ảnh bill tải lên chưa đủ."})
+        try:
+            from io import BytesIO
+            from PIL import Image
+            with Image.open(BytesIO(raw)) as image:
+                image.verify()
+        except Exception:
+            raise BadRequest({"error": "invalid_image",
+                              "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
+        manual = query.get("manual") == "1"
+        with self.server.fee_bill_lock("pay:%s" % broker_id):
+            debt = db.overdue_fees(broker_id)
+            if not debt["count"]:
+                return self._json(409, no_fee)
+            if manual:
+                note = "AI cho là không phải bill"
+            else:
+                from account import bill_vision
+                try:
+                    verdict = bill_vision.classify_bill(raw)
+                except Exception:
+                    log.warning("bill vision raised", exc_info=True)
+                    verdict = "unavailable"
+                if verdict == "not_bill":
+                    return self._json(422, {"error": "not_bill", "can_send_anyway": True,
+                                            "error_vi": "Ảnh này không phải bill chuyển khoản. Chọn lại ảnh chụp "
+                                                        "màn hình giao dịch, có số tiền và nội dung chuyển."})
+                note = "AI: là bill" if verdict == "bill" else "AI chưa xem được"
+            deals = [d for d in (db.get_deal(i) for i in debt["deal_ids"]) if d]
+            sent = fee_bill.send_overdue_bill(broker_id, deals, raw, note)
+            if sent == "admin_not_configured":
+                return self._json(503, {"error": sent, "error_vi": "Chưa cấu hình admin nhận bill."})
+            if sent != "sent":
+                return self._json(502, {"error": "bill_send_failed",
+                                        "error_vi": "Chưa gửi được bill cho admin. Thử lại sau ít phút."})
+            return self._json(200, {"ok": True, "state": "pending", "count": debt["count"],
+                                    "total_vnd": debt["total_vnd"]})
+
     def _renter_tgphoto(self, value):
         """Serve one signed, still-authorized renter offer photo. SECFIX15b M11: the bytes come from a small
         in-memory cache once fetched (the token and the offer are still checked on every request), and at most
@@ -1341,6 +1411,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._upload_photo(query)
         if method == "POST" and path == "/api/profile/contacts/zalo-qr":
             return self._upload_zalo_qr(query)
+        if method == "POST" and path == "/api/pay/bill":
+            return self._pay_bill(query, path)
         if method == "POST":
             match = re.fullmatch(r"/api/deal/([^/]+)/fee-bill", path)
             if match:

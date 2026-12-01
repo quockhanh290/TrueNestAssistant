@@ -1,0 +1,54 @@
+/* TrueNest v3 DEBTGATE: man /v3/pay va dong hub "Phi can thanh toan". Mau CHI qua var() tu tokens.css.
+ * Mau duyet: ui/mock-debtgate-2026-12-01/ (debtgate.css). Dac ta: docs/design/debtgate-spec-2026-12-01.md. */
+.v3-pay__hero{margin-top:8px;padding:14px 16px;border-radius:20px;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.v3-pay__hero small{display:block;font:500 13px/18px var(--f-body);color:var(--b-hero-mute)}
+.v3-pay__amt{display:block;margin-top:2px;font:700 32px/38px "Space Grotesk","Be Vietnam Pro",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.v3-pay__sm{display:block;margin-top:2px;font:400 13px/18px var(--f-body);color:var(--b-hero-mute)}
+.v3-pay__card{background:var(--b-surface);border-radius:20px;margin-top:10px;overflow:hidden}
+.v3-pay__fee{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--b-line)}
+.v3-pay__fee:first-child{border-top:0}
+.v3-pay__fb{flex:1;min-width:0}
+.v3-pay__fb b{display:block;font-weight:600;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-pay__fb span{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
+.v3-pay__fb span i{font-style:normal;color:var(--b-urgent);font-weight:600}
+.v3-pay__fa{flex:none;font:700 15px/20px "Space Grotesk","Be Vietnam Pro",sans-serif;font-variant-numeric:tabular-nums}
+.v3-pay__bank{padding:4px 14px}
+.v3-pay__bk{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--b-line)}
+.v3-pay__bk:first-child{border-top:0}
+.v3-pay__bl{flex:none;width:92px;font-size:12px;line-height:16px;color:var(--b-ink-2)}
+.v3-pay__bv{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:20px;word-break:break-word}
+.v3-pay__bv.is-num{font-family:"Space Grotesk","Be Vietnam Pro",sans-serif;font-weight:700;letter-spacing:.02em}
+.v3-pay__cp{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--b-line);border-radius:999px;background:var(--b-surface-2);color:var(--b-link);font:500 12px/16px var(--f-body);cursor:pointer}
+.v3-pay__miss{padding:12px 14px;font-size:14px;line-height:20px;color:var(--b-ink-2)}
+.v3-pay__up{margin-top:10px;display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed var(--b-line);border-radius:20px;background:var(--b-surface);color:var(--b-ink);width:100%;text-align:left;cursor:pointer;font:inherit}
+.v3-pay__ui{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-link)}
+.v3-pay__up b{display:block;font-weight:600;font-size:15px;line-height:20px}
+.v3-pay__up span{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
+.v3-pay__pv{margin-top:10px;display:flex;gap:12px;padding:12px;border-radius:20px;background:var(--b-surface)}
+.v3-pay__img{flex:none;width:92px;height:128px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
+.v3-pay__img img{width:100%;height:100%;object-fit:cover;display:block}
+.v3-pay__pb{flex:1;min-width:0}
+.v3-pay__pb b{display:block;font-weight:600;font-size:14px;line-height:20px}
+.v3-pay__pb span{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2);margin-top:2px}
+.v3-pay__chk{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--b-surface-2);font-weight:500;font-size:14px;line-height:20px}
+.v3-pay__spin{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--b-line);border-top-color:var(--b-primary);animation:v3-pay-rot 1s linear infinite}
+@keyframes v3-pay-rot{to{transform:rotate(360deg)}}
+.v3-pay__err{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--b-urgent) 12%,var(--b-surface));font-size:14px;line-height:20px}
+.v3-pay__err svg{flex:none;margin-top:1px;color:var(--b-urgent)}
+.v3-pay__err b{display:block;font-weight:600}
+.v3-pay__force{display:block;margin-top:8px;padding:0;border:0;background:none;color:var(--b-link);font:600 14px/20px var(--f-body);text-decoration:underline;cursor:pointer}
+.v3-pay__steps{margin:10px 0 0;padding:0;list-style:none;border-radius:20px;background:var(--b-surface)}
+.v3-pay__steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--b-line);font-size:14px;line-height:20px}
+.v3-pay__steps li:first-child{border-top:0}
+.v3-pay__n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface-2);font:700 12px/1 "Space Grotesk",sans-serif;color:var(--b-ink-2)}
+.v3-pay__steps .is-on .v3-pay__n{background:var(--b-primary);color:var(--b-on-primary)}
+.v3-pay__steps .is-ok .v3-pay__n{background:var(--b-open);color:var(--b-on-primary)}
+.v3-pay__steps b{display:block;font-weight:600}
+.v3-pay__steps span{color:var(--b-ink-2);font-size:13px}
+/* dong hub */
+.v3-due{display:flex;align-items:center;gap:12px;min-height:56px;margin:8px 0 0;padding:0 14px;border-radius:20px;background:color-mix(in srgb,var(--b-urgent) 10%,var(--b-surface));color:var(--b-ink);text-decoration:none}
+.v3-due__ic{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--b-urgent)}
+.v3-due__l{flex:1;min-width:0;font-weight:500;font-size:16px;line-height:22px}
+.v3-due__l small{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
+.v3-due__v{flex:none;font:700 14px/20px "Space Grotesk","Be Vietnam Pro",sans-serif;color:var(--b-urgent);font-variant-numeric:tabular-nums}
+.v3-due__c{flex:none;color:var(--b-ink-3)}

@@ -90,12 +90,42 @@ def decide_bill(action, deal_id, token=None, path=None):
         return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
     return result
 
+def _held_drafts_markup(held):
+    """DEBTGATE: one row per held draft, "Lưu tin" (cfm:save:<id>) + "Sửa" (cfm:edit:<id>), as a Telegram JSON dict."""
+    return {"inline_keyboard": [
+        [{"text": "Lưu tin" if len(held) == 1 else f"Lưu tin {i}", "callback_data": f"cfm:save:{lid}"},
+         {"text": "Sửa", "callback_data": f"cfm:edit:{lid}"}]
+        for i, lid in enumerate(held, 1)]}
+
+
 def _confirmed_notice(broker_id, path):
+    """DEBTGATE (Khanh 01/12/2026): with drafts held by the publish gate the notice is C15 and re-shows them with
+    their Luu button (never posts by itself); otherwise the old text."""
+    from db import debtgate
+    from account import debt_text
+    held = debtgate.held_listing_ids(broker_id, path=path)
+    if held:
+        for lid in held:
+            debtgate.release(lid, path=path)
+        notice = _notice(broker_id, debt_text.approved_text(broker_id))
+        notice["reply_markup"] = _held_drafts_markup(held)
+        return notice
     pn = broker_pronoun(broker_id, path=path)
     middle = "" if db.unpaid_deals(broker_id, path=path) else "Công nợ đã được xóa. "
     return _notice(
         broker_id,
         f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\n{middle}{_cap(pn)} tiếp tục nhé 🎉")
+
+
+def _rejected_notice(broker_id, path, old_text):
+    """DEBTGATE: a broker still blocked by overdue fees (or holding a gated draft) gets C16 + the pay button."""
+    from db import debtgate
+    from account import debt_text
+    if db.overdue_fees(broker_id, path=path)["count"] or debtgate.held_listing_ids(broker_id, path=path):
+        notice = _notice(broker_id, debt_text.rejected_text(broker_id))
+        notice["reply_markup"] = debt_text.pay_markup_dict()
+        return notice
+    return _notice(broker_id, old_text)
 
 
 def _group_refusal(action, state):
@@ -119,8 +149,8 @@ def _group_result(action, group_id, expected_sent_at, path):
     if state == "confirmed":
         return _result(True, "confirmed", "Đã xác nhận nhận tiền.", _confirmed_notice(broker_id, path))
     pn = broker_pronoun(broker_id, path=path)
-    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _notice(
-        broker_id,
+    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _rejected_notice(
+        broker_id, path,
         f"{_cap(pn)} kiểm tra lại giúp em nhé, em chưa thấy tiền về 😅\n"
         f"{_cap(pn)} up lại bill giúp em 📸"))
 
@@ -187,8 +217,8 @@ def reject_bill(deal_id, path=None, expected_sent_at=None):
             return _result(False, "changed", "Bill này đã thay đổi.")
         return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
     pn = broker_pronoun(deal["broker_id"], path=path)
-    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _notice(
-        deal["broker_id"],
+    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _rejected_notice(
+        deal["broker_id"], path,
         f"{_cap(pn)} kiểm tra lại giúp em nhé, em chưa thấy tiền về 😅\n{_cap(pn)} up lại bill giúp em 📸"))
 
 
