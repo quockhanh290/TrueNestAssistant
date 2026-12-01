@@ -1,13 +1,14 @@
 """Them 3 demo (m1 can->khach, m2 khach->can, m3 trung/cap nhat) vao demos.json + 3 section vao landing_template.html.
 Chu lay tu bot that: python real_text_two_way.py --shoot (src/two_way_real.json + app_shots/two_way/*). Idempotent."""
 import json, pathlib, shutil, html
+from _imgcopy import copy_or_skip
 R = pathlib.Path(__file__).resolve().parents[3]
 V4 = pathlib.Path(__file__).resolve().parent
 d = json.loads((V4 / 'src/two_way_real.json').read_text(encoding='utf-8'))
 IMG = R / 'webapp/static/landing/img'
 for n in ('share-a', 'share-b', 'ct-b', 'ct-c'):
     for suf in ('', '-toi'):
-        shutil.copy(V4 / 'app_shots/two_way' / (n + suf + '.jpg'), IMG / (n + suf + '.jpg'))
+        copy_or_skip(V4 / 'app_shots/two_way' / (n + suf + '.jpg'), IMG / (n + suf + '.jpg'))
 BOT = dict(name='Daisy · Trợ lý ảo TrueNest', av='D')
 
 

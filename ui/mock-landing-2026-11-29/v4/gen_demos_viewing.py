@@ -1,13 +1,14 @@
 """Them 2 demo lich xem (v1 dat lich, v2 sau buoi xem + chot) vao demos.json + 2 section vao landing_template.html.
 Chu lay tu bot that: python real_text_viewing.py --shoot (src/viewing_real.json + app_shots/vw/*). Chay SAU gen_demos_xbroker.py. Idempotent."""
 import json, pathlib, shutil, html
+from _imgcopy import copy_or_skip
 R = pathlib.Path(__file__).resolve().parents[3]
 V4 = pathlib.Path(__file__).resolve().parent
 d = json.loads((V4 / 'src/viewing_real.json').read_text(encoding='utf-8'))
 IMG = R / 'webapp/static/landing/img'
 for n in ('pending', 'client', 'list', 'outcome'):
     for suf in ('', '-toi'):
-        shutil.copy(V4 / 'app_shots/vw' / (n + suf + '.jpg'), IMG / ('vw-' + n + suf + '.jpg'))
+        copy_or_skip(V4 / 'app_shots/vw' / (n + suf + '.jpg'), IMG / ('vw-' + n + suf + '.jpg'))
 BOT = dict(name='Daisy · Trợ lý ảo TrueNest', av='D')
 
 
