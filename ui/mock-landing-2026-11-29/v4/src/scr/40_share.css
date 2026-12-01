@@ -1,0 +1,24 @@
+
+/* trang khach /s/ (zh, en), chi tiet co thanh gia, sheet "Vi sao n/100" */
+.scr .pcard .mt{margin:6px 8px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.scr .secl{margin:16px 20px 8px;font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.scr .mapph{margin:0 16px;height:110px;border-radius:16px;background:var(--b-surface-2)}
+.scr .rng{margin:12px 16px 0;padding:14px 16px 12px;border-radius:20px;background:var(--b-surface)}
+.scr .rng .rt{display:flex;align-items:center;gap:6px;font:600 15px/20px var(--f-body);color:var(--b-open)}
+.scr .rng .rt span{font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.scr .rng .bar2{position:relative;height:6px;margin:16px 6px 10px;border-radius:3px;background:var(--b-surface-2)}
+.scr .rng .bar2 s{position:absolute;left:20%;right:30%;top:0;bottom:0;border-radius:3px;background:var(--st-soon-soft)}
+.scr .rng .bar2 u{position:absolute;left:18%;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--b-primary);border:3px solid var(--b-surface);box-sizing:border-box}
+.scr .rng .bar2 b{position:absolute;left:44%;top:-4px;width:2px;height:14px;background:var(--b-ink)}
+.scr .rng .ends{display:flex;justify-content:space-between;font:500 13px/18px var(--f-num);color:var(--b-ink-2)}
+.scr .dim{position:absolute;left:0;right:0;top:0;bottom:0;background:color-mix(in srgb,var(--b-ink) 45%,transparent)}
+.scr .sheet{position:absolute;left:0;right:0;bottom:0;top:54px;border-radius:24px 24px 0 0;background:var(--b-bg);overflow:hidden}
+.scr .sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 14px;font:600 17px/24px var(--f-body)}
+.scr .sheet .sh svg{color:var(--b-ink-2)}
+.scr .sheet .secl{margin:6px 28px 8px}
+.scr .qrow{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;position:relative}
+.scr .qrow+.qrow:before{content:"";position:absolute;left:52px;right:0;top:0;border-top:1px solid var(--b-line)}
+.scr .qrow>svg{flex:none;color:var(--b-ink-2)}
+.scr .qrow .qt{flex:1;min-width:0;font:500 15px/20px var(--f-body)}
+.scr .qrow .qt span{display:block;font:400 12.5px/17px var(--f-body);color:var(--b-ink-2)}
+.scr .qrow .qp{font:500 14px/20px var(--f-num);color:var(--b-ink-2)}

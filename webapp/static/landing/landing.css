@@ -311,4 +311,27 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .scr .abar i.gry{background:var(--b-surface-2);color:var(--b-ink);border:calc(var(--u)*1) solid var(--b-line)}
 .scr .orow .o2 span{display:flex;align-items:center;gap:calc(var(--u)*4)}
 .scr .orow .o2 svg{vertical-align:baseline}
+/* trang khach /s/ (zh, en), chi tiet co thanh gia, sheet "Vi sao n/100" */
+.scr .pcard .mt{margin:calc(var(--u)*6) calc(var(--u)*8) 0;font:400 calc(var(--u)*13)/calc(var(--u)*18) var(--f-body);color:var(--b-ink-2)}
+.scr .secl{margin:calc(var(--u)*16) calc(var(--u)*20) calc(var(--u)*8);font:600 calc(var(--u)*15)/calc(var(--u)*20) var(--f-body);color:var(--b-ink)}
+.scr .mapph{margin:0 calc(var(--u)*16);height:calc(var(--u)*110);border-radius:calc(var(--u)*16);background:var(--b-surface-2)}
+.scr .rng{margin:calc(var(--u)*12) calc(var(--u)*16) 0;padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*12);border-radius:calc(var(--u)*20);background:var(--b-surface)}
+.scr .rng .rt{display:flex;align-items:center;gap:calc(var(--u)*6);font:600 calc(var(--u)*15)/calc(var(--u)*20) var(--f-body);color:var(--b-open)}
+.scr .rng .rt span{font:400 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2)}
+.scr .rng .bar2{position:relative;height:calc(var(--u)*6);margin:calc(var(--u)*16) calc(var(--u)*6) calc(var(--u)*10);border-radius:calc(var(--u)*3);background:var(--b-surface-2)}
+.scr .rng .bar2 s{position:absolute;left:20%;right:30%;top:0;bottom:0;border-radius:calc(var(--u)*3);background:var(--st-soon-soft)}
+.scr .rng .bar2 u{position:absolute;left:18%;top:calc(var(--u)*-6);width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;background:var(--b-primary);border:calc(var(--u)*3) solid var(--b-surface);box-sizing:border-box}
+.scr .rng .bar2 b{position:absolute;left:44%;top:calc(var(--u)*-4);width:calc(var(--u)*2);height:calc(var(--u)*14);background:var(--b-ink)}
+.scr .rng .ends{display:flex;justify-content:space-between;font:500 calc(var(--u)*13)/calc(var(--u)*18) var(--f-num);color:var(--b-ink-2)}
+.scr .dim{position:absolute;left:0;right:0;top:0;bottom:0;background:color-mix(in srgb,var(--b-ink) 45%,transparent)}
+.scr .sheet{position:absolute;left:0;right:0;bottom:0;top:calc(var(--u)*54);border-radius:calc(var(--u)*24) calc(var(--u)*24) 0 0;background:var(--b-bg);overflow:hidden}
+.scr .sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--u)*20) calc(var(--u)*20) calc(var(--u)*14);font:600 calc(var(--u)*17)/calc(var(--u)*24) var(--f-body)}
+.scr .sheet .sh svg{color:var(--b-ink-2)}
+.scr .sheet .secl{margin:calc(var(--u)*6) calc(var(--u)*28) calc(var(--u)*8)}
+.scr .qrow{display:flex;align-items:center;gap:calc(var(--u)*14);min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*16);position:relative}
+.scr .qrow+.qrow:before{content:"";position:absolute;left:calc(var(--u)*52);right:0;top:0;border-top:calc(var(--u)*1) solid var(--b-line)}
+.scr .qrow>svg{flex:none;color:var(--b-ink-2)}
+.scr .qrow .qt{flex:1;min-width:0;font:500 calc(var(--u)*15)/calc(var(--u)*20) var(--f-body)}
+.scr .qrow .qt span{display:block;font:400 calc(var(--u)*12.5)/calc(var(--u)*17) var(--f-body);color:var(--b-ink-2)}
+.scr .qrow .qp{font:500 calc(var(--u)*14)/calc(var(--u)*20) var(--f-num);color:var(--b-ink-2)}
 /* SCR-END */
