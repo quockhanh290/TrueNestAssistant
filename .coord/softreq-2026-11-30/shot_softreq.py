@@ -41,8 +41,9 @@ with sync_playwright() as pw:
     for scheme in ("light", "dark"):
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=1,
                                   color_scheme=scheme)
-        ctx.route("**/telegram-web-app.js", lambda r, s=scheme: r.fulfill(
-            status=200, content_type="application/javascript", body=FAKE_TG.replace("colorScheme:'light'", "colorScheme:'%s'" % s)))
+        tg_body = FAKE_TG.replace("colorScheme:'light'", "colorScheme:'%s'" % scheme)   # (not a lambda default: Playwright passes (route, request))
+        ctx.route("**/telegram-web-app.js", lambda r, *_a, b=tg_body: r.fulfill(
+            status=200, content_type="application/javascript", body=b))
         ctx.route(re.compile(r"\.(jpg|jpeg|png|webp)(\?|$)"), lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
         page = ctx.new_page()
         errs = []
