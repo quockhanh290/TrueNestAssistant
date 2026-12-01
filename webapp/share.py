@@ -417,8 +417,10 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 </defs></svg>"""
 
 
-# Brand wordmark: "True" on a primary pill, "Nest" inside a house silhouette (CSS clip-path, renter.css).
-_WORDMARK = '<span class="rt-logo" aria-label="TrueNest"><b class="rt-true">True</b><b class="rt-nest">Nest</b></span>'
+# Brand wordmark: "True" on a primary pill, "Nest" inside an outlined house (inline SVG stroke, renter.css).
+_WORDMARK = ('<span class="rt-logo" aria-label="TrueNest"><b class="rt-true">True</b><b class="rt-nest">'
+             '<svg viewBox="0 0 60 38" preserveAspectRatio="none" aria-hidden="true">'
+             '<path vector-effect="non-scaling-stroke" d="M0 14 30 2l30 12v24H0"/></svg><span>Nest</span></b></span>')
 
 
 def _ic(name):

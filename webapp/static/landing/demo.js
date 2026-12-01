@@ -193,7 +193,7 @@
   P.globe = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';
   P.down = '<path d="m6 9 6 6 6-6"/>';
   function pubhd(tag, code) {
-    return '<div class="pubhd"><div><span class="wm"><b class="tr">True</b><b class="ne">Nest</b></span><span class="tg">' + tag + '</span></div>' +
+    return '<div class="pubhd"><div><span class="wm"><b class="tr">True</b><b class="ne"><svg viewBox="0 0 60 38" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 14 30 2l30 12v24H0"/></svg><span>Nest</span></b></span><span class="tg">' + tag + '</span></div>' +
       '<span class="lgb">' + I('globe', 16) + code + I('down', 14) + '</span></div>';
   }
   LSCR['b1-public'] = function () {
