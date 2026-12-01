@@ -188,6 +188,10 @@ def _start_stale_session(uid, key):
 
 
 
+def _debt_refused(result):
+    return isinstance(result, dict) and result.get("kind") == "debt_overdue"
+
+
 async def _send_debt_refusal(q, uid):
     """DEBTGATE: the overdue-fee reason plus the 'Đã thanh toán' button (same as listings.feat_listings)."""
     from account import debt_text   # the callback was already answered at the top of stale_action_cb
@@ -392,10 +396,10 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
         # rewriting for repost confirms availability
         result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
-        if result.get("kind") == "debt_overdue":
+        if _debt_refused(result):
             await _send_debt_refusal(q, uid)
             return
-        if not result.get("ok"):
+        if not _write_succeeded(result):
             await q.answer("Em chưa cập nhật được tin này, " + pn + " mở tin trong app kiểm tra lại giúp em nhé.",
                            show_alert=True)
             return
@@ -434,7 +438,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if act == "ok" and l.get("status") == "uncertain":
             # Decision 48: "Còn trống" from "chưa chắc" brings the listing back even when the round already ended.
             result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
-            if result.get("kind") == "debt_overdue":
+            if _debt_refused(result):
                 await _send_debt_refusal(q, uid)
                 return
             if _write_succeeded(result):
@@ -448,7 +452,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     brief = _listing_brief(l)
     if act == "ok":
         result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
-        if result.get("kind") == "debt_overdue":
+        if _debt_refused(result):
             # DEBTGATE: an "uncertain" home said available again is a re-post; say why, keep the round going.
             _mark_passed(uid, session, listing_id, skipped=True)
             await _send_debt_refusal(q, uid)
