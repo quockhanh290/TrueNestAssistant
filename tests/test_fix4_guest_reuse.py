@@ -1,5 +1,6 @@
-"""FIX4-3 (Khanh 30/11): guest mode (@bot in a chat) - the same broker asking again in the same chat within 24 hours
-gets the /s/ page already made for that listing; after 24 hours a new page is made."""
+"""FIX4-3 + FIX4-6 (Khanh 30/11): guest mode (@bot in a chat) - ONE /s/ page per client chat.
+Every listing the same broker sends to the same chat inside 24 hours is on one page; a listing sent later is added to it
+(the link does not change); after 24 hours, or when the page was cancelled, a new page is made."""
 import dataclasses
 import re
 
@@ -13,8 +14,12 @@ DAY = 24 * 3600
 
 
 def tokens(ctx):
-    # reply lines carry https://share.example/s/<token> (db/guest_reply.py _line)
+    # the reply ends with ONE https://share.example/s/<token> (db/guest_reply.py compose)
     return re.findall(r"https://share\.example/s/([\w-]+)", answer_text(ctx))
+
+
+def ids_on(token):
+    return db.get_share_page(token, bump_view=False)["listing_ids"]
 
 
 def ask(world, now, wall, qid, chat_id=-100123, text=CLIENT_MSG):
@@ -30,25 +35,46 @@ def ask(world, now, wall, qid, chat_id=-100123, text=CLIENT_MSG):
         tg_guest.read_update = real
 
 
-def test_two_replies_in_a_row_use_the_same_pages(world, _clock, monkeypatch):
+def wall_clock(monkeypatch):
     wall = [1_800_000_000.0]
     monkeypatch.setattr(guest_reply, "_wall", lambda: wall[0])
+    return wall
+
+
+def page_count():
+    conn = db.share.connect()
+    try:
+        return conn.execute("SELECT COUNT(*) FROM share_pages").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def test_one_link_for_all_listings_and_the_same_link_on_the_next_reply(world, _clock, monkeypatch):
+    wall = wall_clock(monkeypatch)
     for i in range(3):
         world.mk(ME, building_name=f"Tower{i}")
     first = tokens(ask(world, _clock, wall, "Q1"))
     wall[0] += 3600
     second = tokens(ask(world, _clock, wall, "Q2"))
-    assert len(first) == 3 and sorted(first) == sorted(second)       # same three pages, none new
-    conn = db.share.connect()
-    try:
-        assert conn.execute("SELECT COUNT(*) FROM share_pages").fetchone()[0] == 3
-    finally:
-        conn.close()
+    assert len(first) == 1 and first == second                      # one link, the same one
+    assert len(ids_on(first[0])) == 3 and page_count() == 1
+
+
+def test_a_listing_sent_later_is_added_to_the_same_page(world, _clock, monkeypatch):
+    wall = wall_clock(monkeypatch)
+    a = world.mk(ME, building_name="Tower0")
+    (first,) = tokens(ask(world, _clock, wall, "Q1"))
+    assert ids_on(first) == [a]
+    wall[0] += 3600
+    b = world.mk(ME, building_name="Tower1")                        # a new listing the broker now sends
+    (second,) = tokens(ask(world, _clock, wall, "Q2"))
+    assert second == first and sorted(ids_on(first)) == sorted([a, b]) and page_count() == 1
+    (third,) = tokens(ask(world, _clock, wall, "Q3"))                # asking again adds nothing twice
+    assert third == first and len(ids_on(first)) == 2
 
 
 def test_after_24_hours_a_new_page_is_made(world, _clock, monkeypatch):
-    wall = [1_800_000_000.0]
-    monkeypatch.setattr(guest_reply, "_wall", lambda: wall[0])
+    wall = wall_clock(monkeypatch)
     world.mk(ME, building_name="Monarchy")
     first = tokens(ask(world, _clock, wall, "Q1"))
     wall[0] += DAY - 60
@@ -60,8 +86,7 @@ def test_after_24_hours_a_new_page_is_made(world, _clock, monkeypatch):
 
 
 def test_another_chat_gets_its_own_page(world, _clock, monkeypatch):
-    wall = [1_800_000_000.0]
-    monkeypatch.setattr(guest_reply, "_wall", lambda: wall[0])
+    wall = wall_clock(monkeypatch)
     world.mk(ME, building_name="Monarchy")
     a = tokens(ask(world, _clock, wall, "Q1"))
     b = tokens(ask(world, _clock, wall, "Q2", chat_id=-100999))
@@ -69,10 +94,19 @@ def test_another_chat_gets_its_own_page(world, _clock, monkeypatch):
 
 
 def test_a_cancelled_page_is_not_reused(world, _clock, monkeypatch):
-    wall = [1_800_000_000.0]
-    monkeypatch.setattr(guest_reply, "_wall", lambda: wall[0])
-    world.mk(ME, building_name="Monarchy")
+    wall = wall_clock(monkeypatch)
+    x = world.mk(ME, building_name="Monarchy")
     (first,) = tokens(ask(world, _clock, wall, "Q1"))
     assert db.share.cancel_share_page(first, ME)
     (second,) = tokens(ask(world, _clock, wall, "Q2"))
-    assert second != first
+    assert second != first and ids_on(second) == [x]
+
+
+def test_mutation_without_the_append_the_new_listing_is_missing(world, _clock, monkeypatch):
+    wall = wall_clock(monkeypatch)
+    a = world.mk(ME, building_name="Tower0")
+    (first,) = tokens(ask(world, _clock, wall, "Q1"))
+    monkeypatch.setattr(db.share, "add_listings_to_share_page", lambda *a_, **k: True)   # append switched off
+    b = world.mk(ME, building_name="Tower1")
+    (second,) = tokens(ask(world, _clock, wall, "Q2"))
+    assert second == first and b not in ids_on(first)                 # the page would miss the new listing: the test above is red

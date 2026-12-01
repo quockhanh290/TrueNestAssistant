@@ -91,49 +91,50 @@ def _brief(parsed):
 
 
 def _ensure_reuse(conn):
-    conn.execute("CREATE TABLE IF NOT EXISTS guest_share_reuse (broker_id INTEGER NOT NULL, chat_key TEXT NOT NULL,"
-                 " listing_id TEXT NOT NULL, token TEXT NOT NULL, created_at REAL NOT NULL,"
-                 " PRIMARY KEY (broker_id, chat_key, listing_id))")
+    conn.execute("CREATE TABLE IF NOT EXISTS guest_share_page (broker_id INTEGER NOT NULL, chat_key TEXT NOT NULL,"
+                 " token TEXT NOT NULL, started_at REAL NOT NULL, PRIMARY KEY (broker_id, chat_key))")
 
 
-def share_token_for(broker_id, chat_key, row, now=None, path=None):
-    """The /s/ token to answer with for one listing. FIX4-3 (Khanh 30/11): the same broker asking again in the same
-    chat within 24 hours gets the page made for that listing before (still alive, same listing) instead of a new one;
-    after the window, or when the page is gone, a new page is made and remembered. chat_key None = no reuse."""
+def share_page_for(broker_id, chat_key, rows, now=None, path=None):
+    """The ONE /s/ token for this client's chat. FIX4-6 (Khanh 30/11): every listing the same broker sends to the same
+    chat inside 24 hours lives on one page; a listing sent later is added to that page, so the link never changes.
+    After 24 hours, or when the page was cancelled / expired, a new page is made and remembered.
+    chat_key None = no reuse (a page for just these listings)."""
     now = _wall() if now is None else now
-    title = listing_display_name(row.get("parsed"))
+    ids = [r["id"] for r in rows]
+    title = listing_display_name(rows[0].get("parsed")) if len(rows) == 1 else ""
 
     def make():
         # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
-        return share_db.create_share_page(broker_id, [row["id"]], title=title, prepared=True, lang="", path=path)
+        return share_db.create_share_page(broker_id, ids, title=title, prepared=True, lang="", path=path)
 
     if chat_key is None:
         return make()
     key = str(chat_key)
     with closing(share_db.connect(path)) as conn:
         _ensure_reuse(conn)
-        old = conn.execute("SELECT token, created_at FROM guest_share_reuse WHERE broker_id = ? AND chat_key = ?"
-                           " AND listing_id = ?", (broker_id, key, row["id"])).fetchone()
+        old = conn.execute("SELECT token, started_at FROM guest_share_page WHERE broker_id = ? AND chat_key = ?",
+                           (broker_id, key)).fetchone()
         conn.commit()
-    if old and now - old["created_at"] < REUSE_WINDOW_S:
+    if old and now - old["started_at"] < REUSE_WINDOW_S:
         page = share_db.get_share_page(old["token"], path=path, bump_view=False)
-        if page and page.get("broker_id") == broker_id and page.get("listing_ids") == [row["id"]]:
-            return old["token"]
+        if page and page.get("broker_id") == broker_id:
+            if share_db.add_listings_to_share_page(old["token"], broker_id, ids, path=path):
+                return old["token"]
     token = make()
     with closing(share_db.connect(path)) as conn:
         _ensure_reuse(conn)
-        conn.execute("INSERT OR REPLACE INTO guest_share_reuse (broker_id, chat_key, listing_id, token, created_at)"
-                     " VALUES (?,?,?,?,?)", (broker_id, key, row["id"], token, now))
+        conn.execute("INSERT OR REPLACE INTO guest_share_page (broker_id, chat_key, token, started_at)"
+                     " VALUES (?,?,?,?)", (broker_id, key, token, now))
         conn.commit()
     return token
 
 
-def _line(row, token, base_url):
+def _line(row):
     from core.utils import fmt_price
     parsed = row.get("parsed") or {}
-    url = send_rules.share_links(base_url, token, 1)["url"]
     bits = [listing_display_name(parsed), fmt_price(parsed.get("price_vnd")), _brief(parsed)]
-    return " · ".join(b for b in bits if b) + "\n" + url, url
+    return " · ".join(b for b in bits if b)
 
 
 def compose(caller_id, query_text, reply_text, bot_username="", chat_key=None):
@@ -152,15 +153,15 @@ def compose(caller_id, query_text, reply_text, bot_username="", chat_key=None):
     client = criteria_client(caller_id, need)
     hits = own_matches(caller_id, client) if client else []
     base_url = send_rules.public_base_url() if hits else ""
-    lines, first = [], None
-    for row in hits if base_url else []:
-        token = share_token_for(caller_id, chat_key, row)
-        line, url = _line(row, token, base_url)
-        lines.append(line)
-        first = first or url
+    shown = hits if base_url else []
+    lines = [_line(row) for row in shown]
+    url = None
+    if shown:
+        token = share_page_for(caller_id, chat_key, shown)
+        url = send_rules.share_links(base_url, token, 1)["url"]
     if not lines:
         return {"state": "none", "lang": lang, "need": need, "text": tx["none"], "preview": None}
-    return {"state": "ok", "lang": lang, "need": need, "preview": first,
-            "text": tx["intro"].format(n=len(lines)) + "\n\n" + "\n\n".join(lines)}
+    return {"state": "ok", "lang": lang, "need": need, "preview": url,
+            "text": tx["intro"].format(n=len(lines)) + "\n\n" + "\n".join(lines) + "\n\n" + url}
 
 

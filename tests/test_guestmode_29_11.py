@@ -1,6 +1,7 @@
 """GUESTMODE 29/11: the broker mentions @bot (or replies to a client's message with it) in a chat the bot is
 not in; the bot answers once, with the broker's OWN matching listings only."""
 import asyncio
+import re
 from collections import defaultdict
 from types import SimpleNamespace
 
@@ -123,7 +124,9 @@ def test_at_most_three_listings_best_first(world):
         world.mk(ME, building_name=f"Tower{i}")
     ctx = run(guest_update(ME, text=f"@{BOT} {CLIENT_MSG}"))
     text = answer_text(ctx)
-    assert text.count("https://share.example/s/") == 3
+    # FIX4-6 (Khanh 30/11): one /s/ link per client chat, the three listings are on that one page
+    (token,) = re.findall(r"https://share\.example/s/([\w-]+)", text)
+    assert len(db.get_share_page(token, bump_view=False)["listing_ids"]) == 3
 
 
 def test_other_brokers_listing_never_leaks(world):
