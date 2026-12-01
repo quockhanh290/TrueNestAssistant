@@ -12,13 +12,13 @@
   ]
  },
  "ids": {
-  "request": "rr:2c6af7e7b5fa",
+  "request": "rr:c26a42ce097e",
   "homes": [
-   "tg:45f3b733c7a2",
-   "tg:501b3bb7a6ed"
+   "tg:b891f03d033c",
+   "tg:c951fffef356"
   ],
-  "viewing": "vw:6a8f8a909256",
-  "client": "cli:2ba9411b14b0"
+  "viewing": "vw:50f029bb75da",
+  "client": "cli:e823d7291c6a"
  },
  "intent_client": null,
  "pre30": {
@@ -83,7 +83,7 @@
   "overpriced": "Giá chưa xứng"
  },
  "closed": {
-  "text": "Căn 2PN · Coral Bay Suites: đã ghi khách đã chốt ✓  🔑 Ghi giao dịch luôn nhé?",
+  "text": "Căn 2PN · Coral Bay Suites: đã ghi khách đã chốt ✓\n🎉 Chúc mừng chị chốt được căn này nhé!\n🔑 Ghi giao dịch luôn nhé?",
   "rows": [
    [
     "📝 Ghi giao dịch"
