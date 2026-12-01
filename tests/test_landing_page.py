@@ -75,7 +75,7 @@ class TestLandingPage(HTTPCase):
         demos = json.loads((root / "static/landing/demos.json").read_text(encoding="utf-8"))
         tpl = (root / "landing_template.html").read_text(encoding="utf-8")
         used = re.findall(r'data-demo="(\w+)"', tpl)
-        self.assertEqual(len(used), 12)
+        self.assertEqual(len(used), 15)  # 12 + m1/m2/m3 (khop hai chieu, trung/cap nhat) them 01/12
         for d in used:
             steps = demos[d]["steps"]
             self.assertTrue(any(s["k"] == "msg" for s in steps) and (steps[-1]["k"] == "app" or d in ("b2", "b3", "b4", "e11e", "e13", "e13e", "e14", "e14e")), d)  # b2-b4: bot that khong co nut mo mini app, nen khong co buoc app

@@ -1,0 +1,244 @@
+{
+ "A_notice": {
+  "text": "🏠 Căn vừa đăng 2PN · Coral Bay Suites hợp với 2 khách của anh:\n1. Liu Wei — nhu cầu phù hợp\n   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê\n2. Emma Wilson — nhu cầu phù hợp\n   ✅ Khớp: hồ bơi, nhận khách nước ngoài, hợp thời hạn thuê",
+  "buttons": [
+   {
+    "text": "1. Gửi cho Liu Wei",
+    "callback_data": "client:send:cli:8c7240cce92b:tg:eddcb2b19795"
+   },
+   {
+    "text": "2. Gửi cho Emma Wilson",
+    "callback_data": "client:send:cli:ada6c3391308:tg:eddcb2b19795"
+   },
+   {
+    "text": "Tắt loại này",
+    "callback_data": "notify:off:notify_match"
+   }
+  ]
+ },
+ "A_send": {
+  "ok": true,
+  "message": "您好Liu Wei！我找到了1套符合您需求的房源：\n\n1. 🏠 2房 公寓, Coral Bay Suites, Hoang Sa, Son Tra: 1250万₫/月\n   📐 68m², 全配\n   ✨ 海景, 靠近海滩\n🔗 查看照片和详情：\nhttps://truenest.vn/s/QOJVFYktbhN1\n\n您觉得合适的话，我来安排看房好吗？😊",
+  "token": "QOJVFYktbhN1",
+  "client": "cli:8c7240cce92b",
+  "listing": "tg:eddcb2b19795"
+ },
+ "B_client": {
+  "id": "cli:b0e5d3899172",
+  "summary": "2PN Hải Châu <14tr căn hộ"
+ },
+ "B_matches": {
+  "text": "Em tìm được <b>2</b> tin phù hợp với <b>Anna Novak</b> (1-2):\n\n1. 🏠 2PN · Green Leaf Apartment, 10,5tr/tháng 🟡 6 ngày\n📐 65m² | 🛋️ Full NT | 🐾 No pet | 👀 0 xem | ✅ đang trống ⭐\n\n2. 🏠 2PN · Sông Hàn Residence, 13,5tr/tháng 🟡 6 ngày\n📐 72m² | 🛋️ Full NT | 🐾 No pet | 👀 0 xem | ✅ đang trống ⭐\n\nAnh bấm số để gửi cho khách nhé 👇",
+  "rows": [
+   [
+    "Gửi 1",
+    "Gửi 2"
+   ],
+   [
+    "📣 Đăng tìm liên môi giới"
+   ],
+   [
+    "👀 Xem khách"
+   ],
+   [
+    "☰ Trang chính"
+   ]
+  ],
+  "n": 2,
+  "ids": [
+   "tg:6cc516a0424c",
+   "tg:740ccce521ce"
+  ]
+ },
+ "B_send": {
+  "ok": true,
+  "message": "Hi Anna Novak! I found 1 property matching your needs:\n\n1. 🏠 2BR apartment — Green Leaf Apartment, Dien Bien Phu, Thanh Khe: VND 10.5M/month\n   📐 65m², Fully furnished\n   ✨ Central location, Lots of natural light\n🔗 View photos and details:\nhttps://truenest.vn/s/Ckk2mAxjvkoy\n\nWould you like to view it? 😊",
+  "token": "Ckk2mAxjvkoy"
+ },
+ "C_dup": {
+  "hold": true,
+  "sent": [
+   {
+    "text": "💡 Tin vừa lưu có vẻ giống tin <b>2PN · Coral Bay Suites, 11.5tr/tháng</b> anh đã gửi 6 ngày trước.\n\nNếu cập nhật:\n• Giá thuê: 11,5tr → 10,8tr\n• 5 ảnh đã có, bỏ qua\n\nChị chọn giúp em nhé 👇",
+    "rows": [
+     [
+      "🔄 Cập nhật tất cả"
+     ],
+     [
+      "✅ Vẫn tạo mới"
+     ],
+     [
+      "👀 Xem tin cũ"
+     ],
+     [
+      "🧩 Chọn trường…"
+     ]
+    ]
+   }
+  ],
+  "old": "tg:410e7bdd91e1",
+  "new": "tg:d1cf02b33b51"
+ },
+ "C_quality": {
+  "old": [
+   96.0,
+   [
+    "Tiện ích (+3đ, thêm để đủ 5đ)",
+    "Điểm nổi bật (+1đ, thêm để đủ 3đ)"
+   ]
+  ],
+  "new": [
+   96.0,
+   [
+    "Tiện ích (+3đ, thêm để đủ 5đ)",
+    "Điểm nổi bật (+1đ, thêm để đủ 3đ)"
+   ]
+  ],
+  "rows": [
+   [
+    "Giá thuê",
+    8,
+    8,
+    true
+   ],
+   [
+    "Ảnh (nên có 3 ảnh)",
+    7,
+    7,
+    true
+   ],
+   [
+    "Số phòng ngủ",
+    7,
+    7,
+    true
+   ],
+   [
+    "Diện tích (nhà/căn hộ)",
+    6,
+    6,
+    true
+   ],
+   [
+    "Khu vực",
+    9,
+    9,
+    true
+   ],
+   [
+    "Ngày trống",
+    5,
+    5,
+    true
+   ],
+   [
+    "Loại hình",
+    4,
+    4,
+    true
+   ],
+   [
+    "Số WC",
+    4,
+    4,
+    true
+   ],
+   [
+    "SĐT liên hệ",
+    4,
+    4,
+    true
+   ],
+   [
+    "Nội thất",
+    3,
+    3,
+    true
+   ],
+   [
+    "Hợp đồng tối thiểu",
+    2,
+    2,
+    true
+   ],
+   [
+    "Giá điện",
+    1,
+    1,
+    true
+   ],
+   [
+    "Giá nước",
+    1,
+    1,
+    true
+   ],
+   [
+    "Đặt cọc (tháng)",
+    2,
+    2,
+    true
+   ],
+   [
+    "Mô tả chi tiết",
+    2,
+    2,
+    true
+   ],
+   [
+    "Tiện ích",
+    3.0,
+    5,
+    false
+   ],
+   [
+    "Điểm nổi bật",
+    1.0,
+    3,
+    false
+   ],
+   [
+    "Chính sách pet",
+    2,
+    2,
+    true
+   ],
+   [
+    "Tên tòa nhà/dự án",
+    7,
+    7,
+    true
+   ],
+   [
+    "Số căn (VD: A1502)",
+    4,
+    4,
+    true
+   ],
+   [
+    "Số tầng",
+    4,
+    4,
+    true
+   ],
+   [
+    "Phí quản lý",
+    4,
+    4,
+    true
+   ],
+   [
+    "Hướng ban công",
+    3,
+    3,
+    true
+   ],
+   [
+    "View",
+    3,
+    3,
+    true
+   ]
+  ]
+ }
+}
