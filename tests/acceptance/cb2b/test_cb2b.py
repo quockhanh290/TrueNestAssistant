@@ -788,8 +788,10 @@ def _assert_limited(w, rid, mr, bot):
         for leak in (summary, "Hải Châu", "15tr", "•", "12.000.000", mr, rid, RENTER_NAME, RENTER_PHONE):
             assert leak not in blob, (leak, blob)
     btns = buttons(call)
-    assert not [b for b in btns if b.web_app is not None or b.url], "no way to the propose form"
-    assert [b.callback_data for b in btns] == ["notify:off:notify_match"]
+    # FEEBLOCK Q7 (01/12): a debt lead may carry the pay button (/v3/pay) and nothing else that opens an app screen.
+    assert not [b for b in btns if (b.web_app is not None and not b.web_app.url.endswith("/v3/pay")) or b.url], \
+        "no way to the propose form"
+    assert [b.callback_data for b in btns if b.callback_data] == ["notify:off:notify_match"]
     normal = bot.to(B2)[0]
     assert summary in normal["text"] and [b for b in buttons(normal) if b.web_app is not None]
     return text.lower()
@@ -1000,7 +1002,9 @@ def test_a_stale_listing_is_refused_and_takes_no_slot(w):
 def test_pin_a_broker_in_debt_is_refused_and_takes_no_slot(w):
     import db.deals
     rid, mr = _d10(w)
-    w.mp.setattr(db.deals, "has_unpaid_debt", lambda *a, **k: True)
+    # FEEBLOCK: the debt fact is DEBTGATE's overdue_fees (more than 7 days), not any unpaid deal.
+    w.mp.setattr(db.deals, "overdue_fees", lambda *a, **k: {"count": 1, "total_vnd": 1, "oldest_overdue_days": 9,
+                                                            "deal_ids": [1]})
     res, code = _send(w, B1, mr)
     assert code == 403 and res["kind"] == "debt", res
     assert w.slots(mr) == []

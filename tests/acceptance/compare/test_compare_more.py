@@ -385,7 +385,8 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                          # XBROKER2 3a874da1 (26/11, merged 66a0cf52, Khanh 17/11 drops the 60-minute hold):
                          # sync_requirement_change neither promises nor resets 60 minutes on an xbroker request.
                          # SIMFIX 7108cd7d (Khanh 29/11): mark_requirement_changed counts every edit, the 4th is blocked.
-                         "db/match.py": {"mark_requirement_changed", "can_broadcast", "save_propose_response", "hold_slot", "propose_refusal",
+                         # FEEBLOCK (Khanh 01/12): _broker_refusal reads db.broker_terms.is_fee_blocked (overdue > 7 days).
+                         "db/match.py": {"_broker_refusal", "mark_requirement_changed", "can_broadcast", "save_propose_response", "hold_slot", "propose_refusal",
                                          "list_requests_for", "release_expired_slots", "request_summary_line",
                                          "set_match_consent", "request_matching_listings", "inventory_refusal",
                                          "request_criteria", "sync_requirement_change"}}
