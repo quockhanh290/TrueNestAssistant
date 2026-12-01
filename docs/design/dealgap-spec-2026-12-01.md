@@ -10,6 +10,10 @@ Test chấp nhận: `tests/acceptance/dealgap/` (41 test, đỏ trên main 536da
   tin gửi bot ops kèm nút, nút nhắc có bước xác nhận 60 giây như `fee_overdue`, tin cho môi giới xếp outbox
   `admin_action_notice`.
 - Nhóm: tiền (`money`), vì cả hai bảo vệ phí TrueNest.
+- **Khanh duyệt 01/12: chỉ tính từ lúc bật tín hiệu.** Lần quét đầu tiên ghi mốc bật vào bảng `ops_counters`
+  có sẵn (dòng `deal_signals_since`, ngày `mark`, qua `db/ops_act.py signal_mark`; không tạo bảng mới), các lần
+  sau chỉ đọc lại mốc đó. `deal_gap` bỏ qua lời khách nói trước mốc; `deal_trace` bỏ qua lần đổi trạng thái căn
+  trước mốc. Nhờ vậy ngày deploy không bắn một loạt tín hiệu về dữ liệu cũ.
 
 ## 1. `deal_gap` — khi nào báo
 Khách thuê (bot khách) đã nói một trong hai câu, về một căn:

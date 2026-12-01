@@ -24,10 +24,22 @@ STATUS_VI = {"rented": "Đã thuê", "deleted": "Đã xoá", "expired": "Hết h
 VIRTUAL_PREFIX = "renter-client:"
 
 
-def _name(broker_id, path):
-    import db
-    broker = db.get_broker(broker_id, path=path) or {}
-    return str(broker.get("display_name") or broker.get("username") or broker_id)
+MARK = "deal_signals_since"
+
+
+def _since(now, path):
+    """Khanh 01/12: only words and status changes from the moment the signals were switched on count."""
+    from db import ops_act as store
+    return store.signal_mark(MARK, now, path=path)
+
+
+def _name(broker_id, path, names):
+    """Broker display name, read once per reader call (`names` is that call's cache)."""
+    if broker_id not in names:
+        import db
+        broker = db.get_broker(broker_id, path=path) or {}
+        names[broker_id] = str(broker.get("display_name") or broker.get("username") or broker_id)
+    return names[broker_id]
 
 
 def _label(conn, listing_id):
@@ -64,7 +76,8 @@ def _alert_exists(conn, signal, request_id, listing_id):
 
 # ------------------------------------------------------------------ deal_gap
 
-def _gap_items(conn, now, path):
+def _gap_rows(conn, now, since):
+    """[(request_id, listing_id, kind, at, broker_id, request row)] that qualify for deal_gap (no names, no labels)."""
     rows = list(conn.execute("SELECT request_id, listing_id, answer AS word, answered_at AS at, NULL AS broker_id "
                              "FROM renter_deal_checks"))
     rows += list(conn.execute("SELECT request_id, listing_id, verdict AS word, updated_at AS at, broker_id "
@@ -76,7 +89,7 @@ def _gap_items(conn, now, path):
     out = []
     for (request_id, listing_id), r in sorted(words.items()):
         kind = POSITIVE.get(r["word"])
-        if not kind or now - r["at"] <= GAP_AFTER:
+        if not kind or now - r["at"] <= GAP_AFTER or r["at"] < since:
             continue
         req = conn.execute("SELECT name, created_at FROM renter_requests WHERE id=?", (request_id,)).fetchone()
         if not req:
@@ -91,20 +104,27 @@ def _gap_items(conn, now, path):
             continue
         if _has_deal(conn, broker_id, listing_id, req["created_at"]):
             continue
-        out.append({"key": f"deal_gap:{request_id}:{listing_id}", "signal": "deal_gap",
-                    "target": f"{request_id}:{listing_id}",
-                    "data": {"request_id": request_id, "listing_id": listing_id, "broker_id": broker_id,
-                             "kind": kind, "renter": req["name"] or "khách", "label": _label(conn, listing_id),
-                             "broker_name": _name(broker_id, path), "at": r["at"],
-                             "days": int((now - r["at"]) // DAY),
-                             "client_id": _broker_client(conn, request_id, broker_id)}})
+        out.append((request_id, listing_id, kind, r["at"], broker_id, req))
     return out
 
 
+def _gap_items(conn, now, path, since):
+    names = {}
+    return [{"key": f"deal_gap:{request_id}:{listing_id}", "signal": "deal_gap",
+             "target": f"{request_id}:{listing_id}",
+             "data": {"request_id": request_id, "listing_id": listing_id, "broker_id": broker_id,
+                      "kind": kind, "renter": req["name"] or "khách", "label": _label(conn, listing_id),
+                      "broker_name": _name(broker_id, path, names), "at": at,
+                      "days": int((now - at) // DAY),
+                      "client_id": _broker_client(conn, request_id, broker_id)}}
+            for request_id, listing_id, kind, at, broker_id, req in _gap_rows(conn, now, since)]
+
+
 def deal_gap(now, path=None):
+    since = _since(now, path)
     with closing(connect(path)) as conn:
         try:
-            items = _gap_items(conn, now, path)
+            items = _gap_items(conn, now, path, since)
         except sqlite3.OperationalError:
             return []
         return [i for i in items
@@ -113,8 +133,8 @@ def deal_gap(now, path=None):
 
 # ------------------------------------------------------------------ deal_trace
 
-def _trace_items(conn, now, path):
-    out, seen = [], set()
+def _trace_items(conn, now, path, since):
+    out, seen, names = [], set(), {}
     rows = conn.execute(
         "SELECT i.request_id, i.broker_id, i.client_id, v.id AS viewing_id, v.scheduled_at, v.listing_ids, "
         "v.listing_id AS one, r.name, r.created_at AS req_created "
@@ -136,8 +156,9 @@ def _trace_items(conn, now, path):
             ev = conn.execute(
                 "SELECT new_status, created_at FROM tg_events WHERE listing_id=? "
                 "AND new_status IN ('rented','deleted','expired') AND created_at>=? AND created_at<=? "
-                "AND created_at<=? ORDER BY created_at, id LIMIT 1",
-                (listing_id, r["scheduled_at"], r["scheduled_at"] + TRACE_WINDOW, now - TRACE_GRACE)).fetchone()
+                "AND created_at<=? AND created_at>=? ORDER BY created_at, id LIMIT 1",
+                (listing_id, r["scheduled_at"], r["scheduled_at"] + TRACE_WINDOW, now - TRACE_GRACE,
+                 since)).fetchone()
             if not ev or _has_deal(conn, r["broker_id"], listing_id, r["req_created"]):
                 continue
             seen.add((r["request_id"], listing_id))
@@ -146,7 +167,7 @@ def _trace_items(conn, now, path):
                         "data": {"request_id": r["request_id"], "listing_id": listing_id,
                                  "broker_id": r["broker_id"], "viewing_id": r["viewing_id"],
                                  "status": ev["new_status"], "renter": r["name"] or "khách",
-                                 "label": _label(conn, listing_id), "broker_name": _name(r["broker_id"], path),
+                                 "label": _label(conn, listing_id), "broker_name": _name(r["broker_id"], path, names),
                                  "viewed_at": r["scheduled_at"], "changed_at": ev["created_at"],
                                  "days": int((ev["created_at"] - r["scheduled_at"]) // DAY),
                                  "client_id": _own_card(r["client_id"])}})
@@ -154,10 +175,11 @@ def _trace_items(conn, now, path):
 
 
 def deal_trace(now, path=None):
+    since = _since(now, path)
     with closing(connect(path)) as conn:
         try:
-            items = _trace_items(conn, now, path)
-            gap_now = {(i["data"]["request_id"], i["data"]["listing_id"]) for i in _gap_items(conn, now, path)}
+            items = _trace_items(conn, now, path, since)
+            gap_now = {(row[0], row[1]) for row in _gap_rows(conn, now, since)} if items else set()
         except sqlite3.OperationalError:
             return []
         out = []

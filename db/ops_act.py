@@ -86,6 +86,23 @@ def get_counter(name, now=None, path=None):
     return int(row[0]) if row else 0
 
 
+MARK_DAY = "mark"
+
+
+def signal_mark(name, now=None, path=None):
+    """DEALGAP (Khanh 01/12): the epoch second a signal family was switched on. The first call stores `now` and
+    every later call returns that stored value (one row of ops_counters, day "mark"; no new table)."""
+    import time
+    stamp = int(time.time() if now is None else now)
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
+                     "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, day))")
+        conn.execute("INSERT OR IGNORE INTO ops_counters (name, day, n) VALUES (?, ?, ?)", (name, MARK_DAY, stamp))
+        conn.commit()
+        row = conn.execute("SELECT n FROM ops_counters WHERE name=? AND day=?", (name, MARK_DAY)).fetchone()
+    return int(row[0])
+
+
 def open_tasks(limit=3, path=None):
     """Open alerts, most urgent area first, then oldest, then id; a signal with no area comes after `data`."""
     rank = {area: i for i, area in enumerate(AREAS)}

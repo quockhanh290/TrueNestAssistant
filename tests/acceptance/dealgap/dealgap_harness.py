@@ -25,6 +25,7 @@ from opsact_r2_harness import (ADMIN, BROKER, BROKER2, DAY, HOUR, NOW, FakeBot, 
 
 WEBAPP = "https://tn-staging.example.vn/app"
 SIGNAL = "deal_gap"
+MARK = "deal_signals_since"   # ops_counters row (day "mark"): when the two signals were switched on
 THREE = 3 * DAY
 KIND_VI = {"deposited": "đã cọc", "may_close": "có thể chốt"}
 
@@ -71,8 +72,13 @@ def remind_text(pronoun, renter, kind, label, date):
 class Gap:
     """Seeding + reading for one test, on top of the turn 2 world."""
 
-    def __init__(self, w, monkeypatch):
+    def __init__(self, w, monkeypatch, mark=True):
         self.w = w
+        if mark:
+            # Khanh 01/12: the signals count only from the moment they were switched on. Every older test seeds
+            # words and status changes in the past, so it switches them on 90 days before NOW first.
+            from db import ops_act
+            assert ops_act.signal_mark(MARK, w.t - 90 * DAY, path=w.path) == int(w.t - 90 * DAY)
         self._tg = 990100
         self._booked = 0
         from core import config
