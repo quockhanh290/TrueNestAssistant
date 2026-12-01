@@ -155,3 +155,11 @@ class TestDebtPhoto2(IntakeCase):
             await self.cb(uid, data)
             await self.drain()
         self.assertEqual(sent.await_count, 1, "bill button dead after a restart")
+
+
+class TestPhotoHoldGoneText(IntakeCase):
+    def test_expired_row_says_expired_and_missing_row_says_handled(self):
+        uid = self.broker()
+        old = db.hold_photos_for_choice(uid, ["x"], now=1.0)     # expires long ago, not swept yet
+        self.assertIn("hết hạn", feat_intake._photo_hold_gone_text(uid, old))
+        self.assertEqual(feat_intake._photo_hold_gone_text(uid, "ph:nope"), "Ảnh này em đã xử lý rồi ạ.")

@@ -491,6 +491,17 @@ def take_held_photos(broker_id, hold_id, now=None):
         return []
 
 
+def photo_hold_expired(broker_id, hold_id, now=None):
+    """True only when the hold row is still in the table but past its expiry (not yet swept). A hold taken by
+    a button, or already swept, has no row: those cannot be told apart from here."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT expires_at FROM paste_photo_holds WHERE id = ? AND broker_id = ?",
+            (hold_id, broker_id)).fetchone()
+    return bool(row and row["expires_at"] <= now)
+
+
 def peek_held_photos(broker_id, hold_id, now=None):
     """Read an unexpired broker-owned photo hold without consuming it."""
     now = time.time() if now is None else now

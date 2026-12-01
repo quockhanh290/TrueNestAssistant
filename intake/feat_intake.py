@@ -1689,8 +1689,7 @@ async def kept_paste_callback(update, ctx):
             return
         pending = db.peek_held_photos(uid, hold_id)
         if not pending:
-            await q.edit_message_text(
-                "Bài này đã hết hạn hoặc đã được xử lý.")
+            await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
             return
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
@@ -1768,10 +1767,18 @@ async def kept_paste_callback(update, ctx):
         return
     pending = db.take_held_photos(uid, hold_id) if hold_id else None
     if not pending:
-        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
         return
     await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
     await _complete_kept_photo(uid, row, pending, ctx)
+
+
+def _photo_hold_gone_text(uid, hold_id):
+    """A loose photo whose hold is gone: "expired" only when the hold really passed its 5 days (row still there);
+    otherwise another button already handled the photo (Khanh 30/11)."""
+    if hold_id and db.photo_hold_expired(uid, hold_id):
+        return "Bài này đã hết hạn hoặc đã được xử lý."
+    return "Ảnh này em đã xử lý rồi ạ."
 
 
 async def _attach_held_to_listing(q, uid, listing_id, hold_id):
@@ -1782,7 +1789,7 @@ async def _attach_held_to_listing(q, uid, listing_id, hold_id):
     if not done.get("ok"):
         await q.edit_message_text(
             done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
-            else "Bài này đã hết hạn hoặc đã được xử lý.")
+            else _photo_hold_gone_text(uid, hold_id))
         return
     _start_photo_store(listing_id, done["entry_ids"])
     await q.edit_message_text(

@@ -82,7 +82,7 @@ class LateTap(base.PhotoQuestionTest):
         self.assertNotIn(GONE, self.texts(mark), self.texts(mark))
         self.assertEqual(len(db.get_listing(lid).get("photo_file_ids") or []), before + 2)
 
-    async def test_photo_really_handled_keeps_the_old_answer(self):
+    async def test_photo_really_handled_says_it_was_handled(self):
         uid = self.broker(phone="0905123456")
         data = await self.ask_and_time_out(uid)
         picks = [d for d in data if d.startswith("paste:pick:")]
@@ -92,7 +92,8 @@ class LateTap(base.PhotoQuestionTest):
             mark = len(self.outbox)
             await self.cb(uid, picks[1])                            # same hold, already merged into post 1
             await self.drain(30)
-        self.assertIn(GONE, self.texts(mark), self.texts(mark))
+        self.assertNotIn(GONE, self.texts(mark), self.texts(mark))
+        self.assertIn("Ảnh này em đã xử lý rồi ạ.", self.texts(mark), self.texts(mark))
 
 
 for _name in dir(base.PhotoQuestionTest):

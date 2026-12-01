@@ -121,7 +121,7 @@ from .paste_drafts import (
     FORWARD_ORIGIN_GAP, create_paste_draft, is_cap_pending, oldest_kept, resolve_cap_pending, CAP_PENDING_TTL,
     delete_paste_draft, expire_paste_drafts_for_broker, get_paste_draft,
     list_paste_drafts, route_photo, hold_photos_for_choice,
-    take_held_photos, peek_held_photos, add_photos_to_hold, route_text,
+    take_held_photos, peek_held_photos, photo_hold_expired, add_photos_to_hold, route_text,
     photo_first_text_route, photo_belongs_to_refusal,
     refusal_opens_photo_window, should_keep_buffer,
     should_keep_text_buffer_before_next_text, keep_buffer, finish_kept,
