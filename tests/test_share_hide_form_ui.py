@@ -183,3 +183,32 @@ def test_no_bottom_bar_and_call_icon_stays_in_broker_box(h, site):
     card(site)
     assert no_bar(site)
     assert site.page.locator('a.broker-b__call[data-action="call"][data-contact="phone"][href^="tel:"]').first.is_visible()
+
+
+def test_book_jump_button_in_broker_box_scrolls_to_form_and_hides_with_it(h, site):
+    b = booked(h)
+    open_with_code(site, b["token"], b["lid"], b["code"])
+    card(site)
+    # lịch đang chờ -> form ẩn -> nút nhảy cũng ẩn
+    assert form_hidden(site)
+    assert site.page.locator("[data-book-jump]").first.is_hidden()
+    # form hiện lại (huỷ) -> nút hiện, trỏ đúng form, bấm thì cuộn tới form
+    _stub(site, STATE["cancelled_call"])
+    open_with_code(site, b["token"], b["lid"], b["code"])
+    card(site)
+    btn = site.page.locator("[data-book-jump]").first
+    assert btn.is_visible() and btn.get_attribute("data-book-jump") == b["lid"] and "Đặt lịch xem" in btn.inner_text()
+    site.page.evaluate("window.scrollTo(0,0)")
+    btn.click()
+    site.page.wait_for_function("()=>{var r=document.querySelector('[data-form=book]').closest('section').getBoundingClientRect();return r.top<window.innerHeight*0.6;}", timeout=5000)
+
+
+def test_call_icon_stays_when_booking_is_confirmed(h, site):
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 10, 10, 0)
+    confirm_at_14(h, b)
+    set_vn_clock(h, 2026, 11, 10, 11, 0)
+    open_with_code(site, b["token"], b["lid"], b["code"])
+    assert card(site).get_attribute("data-bk-card") == "confirmed"
+    assert form_hidden(site)
+    assert site.page.locator('a.broker-b__call[data-action="call"][data-contact="phone"][href^="tel:"]').first.is_visible()

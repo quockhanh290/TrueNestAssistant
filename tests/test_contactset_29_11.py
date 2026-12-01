@@ -198,8 +198,8 @@ def test_share_page_shows_exactly_the_switched_on_channels(conn_db):
     card = _card(html)
     assert 'href="https://t.me/kevin_do"' in card and 'href="https://wa.me/84905123456"' in card
     assert "zalo.me" not in card and 'data-contact="phone"' in card
-    assert card.index("t.me") < card.index("wa.me"), "thứ tự chip: Telegram, Zalo, WhatsApp (kênh tắt thì mờ)"
-    assert re.search(r'<button type="button" class="chip chip--off" data-contact="zalo', card), "Zalo tắt -> chip mờ, không phải link"
+    assert card.index("t.me") < card.index("wa.me"), "thứ tự chip: Telegram, Zalo, WhatsApp (kênh có thì hiện đúng thứ tự)"
+    assert 'data-contact="zalo"' not in card and "chip--off" not in card, "Zalo tắt -> không có chip nào (không còn chip mờ)"
 
 
 def test_share_page_all_off_keeps_only_the_call_chip(conn_db):
@@ -207,14 +207,14 @@ def test_share_page_all_off_keeps_only_the_call_chip(conn_db):
                                "whatsapp": {"value": "", "show": False}})
     card = _card(html)
     assert 'data-contact="phone"' in card and not re.search(r'<a [^>]*data-contact="(zalo|whatsapp|telegram)"', card)
-    assert card.count("chip--off") == 3, "cả ba kênh tắt -> ba chip mờ"
+    assert "chip--off" not in card and not re.search(r'data-contact="(zalo|whatsapp|telegram)"', card), "cả ba kênh tắt -> không chip nào"
 
 
 def test_every_contact_link_carries_a_log_hook_and_the_page_posts_it(conn_db):
     _, html = _share(conn_db, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": True}, "whatsapp": {"value": "", "show": False}})
     assert "closest('[data-contact]')" in html and "sharePath+'/contact'" in html
     assert 'data-contact="phone" data-action="call"' in html     # icon Gọi trong box môi giới được ghi
-    assert not re.search(r"<(?:div|nav|footer)b[^>]*bdata-actionbar", html)
+    assert not re.search(r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar", html)
 
 
 # ------------------------------------------------------------------------------------------------ nhật ký bấm nút
@@ -378,3 +378,25 @@ def test_v3_gates_no_hex_no_direct_fetch_one_api_function():
     css = (ROOT / "webapp/static/v3/v3.css").read_text(encoding="utf-8")
     tail = css[css.index("CONTACTSET 29/11"):]
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", tail), "CSS mới chỉ dùng token"
+
+
+def test_actionbar_regex_catches_a_planted_bar():
+    """Nghịch: regex kiểm thanh đáy phải đỏ khi chèn data-actionbar giả (trước đây thiếu \\b nên không bao giờ khớp)."""
+    pat = r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar"
+    assert re.search(pat, '<div class="actionbar" data-actionbar>')
+    assert re.search(pat, '<nav data-actionbar hidden>')
+    assert not re.search(pat, '<section data-broker-card>')
+
+
+def test_only_present_channels_render_and_book_jump_button_is_in_the_box(conn_db):
+    _, html = _share(conn_db, {"telegram": {"value": "", "show": False}, "zalo": {"show": False}, "whatsapp": {"value": "84905123456", "show": True}})
+    card = _card(html)
+    assert 'data-contact="whatsapp"' in card and 'data-contact="telegram"' not in card and 'data-contact="zalo"' not in card
+    assert "chip--off" not in card
+    cards = re.findall(r'<section class="card-b broker-b" data-broker-card>.*?</section>', html, re.S)
+    assert cards and "data-book-jump" in cards[-1], "thẻ ở trang chi tiết có nút Đặt lịch xem"
+    card = cards[-1]
+    m = re.search(r'<button type="button" class="chip chip--book" data-book-jump="([^"]+)">.*?Đặt lịch xem</button>', card, re.S)
+    assert m, "box môi giới có nút nhỏ Đặt lịch xem"
+    assert re.search(r'<form data-form="book" data-listing="%s"' % m.group(1), html), "nút trỏ đúng form của căn"
+    assert card.index("wa.me") < card.index("data-book-jump"), "nút Đặt lịch xem nằm sau các kênh"

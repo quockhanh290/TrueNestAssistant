@@ -688,7 +688,7 @@ def _chips(title, items, icon, per_item=None, nested=False):
             f'<ul class="chips chips-{icon}">{chips}</ul></section>')
 
 
-def _broker_card(broker, lang="vi", line_key="broker_you"):
+def _broker_card(broker, lang="vi", line_key="broker_you", book_lid=None):
     """Broker card: avatar, name, full number, tel: and Zalo links (same rule on list and detail)."""
     bname, bphone, bzalo, *rest = broker
     extras = rest[0] if rest else []           # CONTACTSET: WhatsApp / Telegram the broker chose to show (db.broker_contacts)
@@ -723,13 +723,15 @@ def _broker_card(broker, lang="vi", line_key="broker_you"):
         chips[item["channel"]] = (f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
                                   f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
     has_any = bool(call or chips)
-    cells = []
-    for ch in ("telegram", "zalo", "whatsapp"):
-        cells.append(chips.get(ch) or (f'<button type="button" class="chip chip--off" data-contact="{ch}" disabled>'
-                                       f'{_ic(tone[ch][1])}{_esc(names[ch])}</button>'))
+    # 01/12: a channel the broker does not have is simply absent (no dimmed placeholder); order stays Telegram, Zalo, WhatsApp.
+    cells = [chips[ch] for ch in ("telegram", "zalo", "whatsapp") if ch in chips]
+    if book_lid:
+        # Small jump button to the booking form of this listing (not pinned); bkVis hides it together with the form.
+        cells.append(f'<button type="button" class="chip chip--book" data-book-jump="{_esc(book_lid)}">'
+                     f'{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button>')
     sub = share_text.text(lang, line_key) if has_any else share_text.text(lang, "contact")
     phone_line = f'<div class="broker-b__phone">{_esc(bphone)}</div>' if phone_digits else ""
-    row = f'<div class="broker-b__links">{"".join(cells)}</div>' if has_any else ""
+    row = f'<div class="broker-b__links">{"".join(cells)}</div>' if cells else ""
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
             f'<div class="meta">{_esc(sub)}</div>{phone_line}</div>{call}{row}{qr_dialog}</section>')
@@ -928,7 +930,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
-      {_broker_card(broker, lang)}
+      {_broker_card(broker, lang, book_lid=None if f["rented"] else f["id"])}
       {map_block}
       {_info_blocks(f, lang)}
       {tail}
@@ -1086,6 +1088,7 @@ function bkVis(l,hide,hideCall){
     var sec=form.closest('section');
     if(!sec){continue;}
     var was=sec.hidden;sec.hidden=hide;
+    document.querySelectorAll('[data-book-jump]').forEach(function(j){if(j.dataset.bookJump===l){j.hidden=hide;}});
     if(was&&!hide){setState(form,'fields');}
     var view=sec.closest('.view'),bar=view&&view.querySelector('[data-actionbar]');
     if(bar){
@@ -1290,6 +1293,13 @@ function submitReport(form){
         var st=history.state;
         if(st&&st.tn&&st.from==='v-list'){history.back();}else{go('');}
       }else{go(h);}
+      return;
+    }
+    var jump=t.closest('[data-book-jump]');
+    if(jump){
+      var jf=[].slice.call(document.querySelectorAll('[data-form="book"]')).filter(function(x){return x.dataset.listing===jump.dataset.bookJump;})[0];
+      var js=jf&&jf.closest('section');
+      if(js&&!js.hidden){js.scrollIntoView({behavior:'smooth',block:'start'});}
       return;
     }
     var day=t.closest('[data-day]:not([data-band])');
