@@ -67,6 +67,71 @@ def get_review_detail_api(broker_id, target, days=None, signed=True):
     return broker_review.admin_detail(target, _days(days)), 200
 
 
+_BAD_FIELD = ({"error": "bad_field"}, 400)
+
+
+def get_timeline_api(broker_id, q, signed=True):
+    """GET /api/admin/timeline?request_id=&broker_id=&listing_id=&limit= -> {"items": [...]} (PAIRLOG; admin only).
+    At least one filter; broker_id and limit must be numbers."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    q = q or {}
+    try:
+        target = int(q["broker_id"]) if q.get("broker_id") not in (None, "") else None
+        limit = int(q["limit"]) if q.get("limit") not in (None, "") else 200
+    except (TypeError, ValueError):
+        return _BAD_FIELD
+    request_id = q.get("request_id") or None
+    listing_id = q.get("listing_id") or None
+    if request_id is None and target is None and listing_id is None:
+        return _BAD_FIELD
+    from db import pair_events
+    body = {"items": pair_events.timeline(request_id=request_id, broker_id=target, listing_id=listing_id,
+                                          limit=limit)}
+    if request_id is not None and target is not None:
+        body["summary"] = pair_events.pair_summary(request_id, target)
+    return body, 200
+
+
+def get_timeline_pairs_api(broker_id, q, signed=True):
+    """GET /api/admin/timeline/pairs?q=&limit= -> {"pairs": [...]}: the picker of the Dong thoi gian screen."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    q = q or {}
+    try:
+        limit = int(q["limit"]) if q.get("limit") not in (None, "") else 60
+    except (TypeError, ValueError):
+        return _BAD_FIELD
+    from db import pair_events
+    return {"pairs": pair_events.pair_list(q.get("q"), limit)}, 200
+
+
+def post_timeline_nudge_api(broker_id, body, signed=True):
+    """POST /api/admin/timeline/nudge {request_id, broker_id}: queue the broker one reminder to record the deal
+    (same notice as the ops "Nhac ghi deal" button; the screen asks the admin to confirm first)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    body = body if isinstance(body, dict) else {}
+    try:
+        target = int(body.get("broker_id"))
+    except (TypeError, ValueError):
+        return _BAD_FIELD
+    request_id = body.get("request_id")
+    if not isinstance(request_id, str) or not request_id:
+        return _BAD_FIELD
+    from db import pair_events
+    out = pair_events.remind_record_deal(request_id, target)
+    if out and out.get("error") == "already_today":
+        return {"error": "already_today", "error_vi": "Hôm nay đã nhắc cặp này rồi."}, 429
+    return (out, 200) if out else ({"error": "not_found"}, 404)
+
+
 def put_setting_api(broker_id, body, signed=True):
     """PUT /api/admin/settings {"key", "value"} or {"key", "reset": true}."""
     if not signed:                      # the ?demo=1 shortcut never reaches the admin settings

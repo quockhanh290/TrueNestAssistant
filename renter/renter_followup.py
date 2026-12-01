@@ -9,7 +9,7 @@ import json
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
-from db import renter
+from db import pair_events, renter
 from db.core import _now, connect
 
 
@@ -143,6 +143,7 @@ def record(tg_id, request_id, home_key, kind, value, seen, source, now=None, pat
             " (request_id,listing_id,viewing_id,kind,value,move_in_date,source,created_at)"
             " VALUES (?,?,?,?,?,?,?,?)",
             (request_id, home["listing_id"], home["viewing_id"], kind, value, date, source, stamp))
+        pair_events.on_home_answer(conn, request_id, home["listing_id"], home["viewing_id"], "followup_answered", {"kind": kind, "value": value}, stamp)
         conn.commit()
         close_after = kind == "close" and value == "yes"
         body = {"ok": True, **home, "kind": kind, "value": value, "source": source,

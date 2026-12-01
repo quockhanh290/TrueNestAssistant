@@ -17,6 +17,7 @@ from contextlib import closing
 from .core import connect, _now
 from . import vntime
 from . import settings
+from . import pair_events
 
 PLATFORM_BROKER_ID = -900000001
 VIRTUAL_CLIENT_PREFIX = "renter-client:"
@@ -379,6 +380,7 @@ def migrate(path=None):
             conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_at REAL")
         if "closed_by_viewing" not in ask_price_cols:
             conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_by_viewing TEXT")
+        conn.executescript(pair_events.DDL)  # PAIRLOG: append-only pair events
         _backfill_soft_wants(conn)
         _mark_schema(conn)
         conn.commit()
@@ -722,6 +724,8 @@ def record_page_event(page_token, kind, listing_id=None, created_at=None, path=N
     with closing(connect(path)) as conn:
         cur = conn.execute("INSERT INTO renter_page_events(page_token,listing_id,kind,created_at) VALUES (?,?,?,?)",
                            (page_token, listing_id, kind, _now() if created_at is None else created_at))
+        if kind == "choose_broker":
+            pair_events.on_broker_chosen(conn, page_token, listing_id, created_at)
         conn.commit()
         return cur.lastrowid
 
@@ -765,6 +769,7 @@ def queue_viewing_nudges(now, path=None):
             conn.execute(
                 "UPDATE renter_contact_intents SET reminded_at=? WHERE request_id=? AND broker_id=?",
                 (now, item["request_id"], item["broker_id"]))
+            pair_events.record(conn, request_id=item["request_id"], broker_id=item["broker_id"], kind="invite_reminded", actor="system", now=now)
         conn.commit()
     return made
 

@@ -8,6 +8,7 @@ import json
 import logging
 from contextlib import closing
 
+from db import pair_events
 from db.core import connect, _now
 
 log = logging.getLogger(__name__)
@@ -303,8 +304,10 @@ def _skip(request_id, listing_id, broker_id, now):
     with closing(connect()) as conn:
         conn.execute("INSERT OR IGNORE INTO renter_offer_skips(request_id,listing_id,broker_id,created_at) VALUES (?,?,?,?)",
                      (request_id, listing_id, broker_id, stamp))
+        before = pair_events.shortlist_snapshot(conn, request_id)
         conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND listing_id=? AND broker_id=?",
                      (request_id, listing_id, broker_id))
+        pair_events.on_shortlist_changed(conn, request_id, before, stamp)
         conn.commit()
     return True
 

@@ -13,6 +13,7 @@ import time
 import datetime as _dt
 import logging
 from . import vntime
+from . import pair_events
 from .gate import usable_listing
 
 
@@ -225,6 +226,7 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 # The deal is durable; record_deal must still finish.
                 log.exception("listing rental transition failed for %s", listing_id)
                 listing_transition_failed = True
+        pair_events.on_deal_created_own(broker_id, client_id, listing_id, deal_id, listing_rented, now, path)
         if return_result:
             return {"deal_id": deal_id, "listing_rented": listing_rented,
                     "listing_transition_failed": listing_transition_failed,
@@ -461,6 +463,7 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
                fee_old=_deal_fee(dict(old)), fee_new=0,
                actor_id=actor_id, source=source, snapshot=snapshot, at=now,
                fee_rate=old["fee_rate"])
+        pair_events.on_deal_cancelled(conn, broker_id, old["client_id"], old["listing_id"], deal_id, now)
         conn.commit()
         return True
 

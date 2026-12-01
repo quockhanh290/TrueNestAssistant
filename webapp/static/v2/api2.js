@@ -297,6 +297,9 @@
     adminKhoStock: function () { return request('GET', '/api/admin/khostock'); },
     adminKhoAge: function () { return request('GET', '/api/admin/khoage'); },
     adminKhoHold: function (body) { return request('POST', '/api/admin/khoage/hold', null, body); },
+    adminTimelinePairs: function (q) { return request('GET', '/api/admin/timeline/pairs', q ? { q: q } : null); },
+    adminTimeline: function (requestId, brokerId) { return request('GET', '/api/admin/timeline', { request_id: requestId, broker_id: brokerId }); },
+    adminTimelineNudge: function (requestId, brokerId) { return request('POST', '/api/admin/timeline/nudge', null, { request_id: requestId, broker_id: Number(brokerId) }); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },

@@ -7,7 +7,7 @@ import this module or read the table (see ALLOWED_IMPORTERS in tests/acceptance/
 import json
 from contextlib import closing
 
-from db import renter
+from db import pair_events, renter
 from db.core import connect, _now
 
 GOOD_TAGS = ("on_time", "as_described", "helpful", "no_pressure")
@@ -145,6 +145,8 @@ def record_stars(tg_id, request_id, viewing_id, stars, source, now=None, tags=()
             "INSERT INTO renter_broker_review(viewing_id,request_id,broker_id,stars,tags,source,created_at,updated_at)"
             " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(viewing_id) DO NOTHING",
             (viewing_id, request_id, intent["broker_id"], stars, json.dumps(chips), source, now, now))
+        if cur.rowcount:
+            pair_events.record(conn, request_id=request_id, broker_id=intent["broker_id"], kind="broker_rated", actor="renter", viewing_id=viewing_id, detail={"stars": stars, "tags": chips}, now=now)
         conn.commit()
         if not cur.rowcount:
             return {"error": "already", "already": True}, 409

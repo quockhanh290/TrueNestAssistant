@@ -14,6 +14,7 @@ import db
 import db.client_rules as client_rules
 import db.gate as gate
 import db.listing_rules as listing_rules
+from db import pair_events
 from db.validate import commission_money
 from media.listing_photos import add_entry, list_entries, photo_count
 from core.utils import fmt_price
@@ -313,7 +314,7 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
     with _closing(_connect()) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='renter_contact_intents'").fetchone():
             return {"revoked": share_revoked}
-        intent = conn.execute("SELECT request_id,broker_id FROM renter_contact_intents WHERE viewing_id=?",
+        intent = conn.execute("SELECT request_id,broker_id,slot_at FROM renter_contact_intents WHERE viewing_id=?",
                               (viewing_id,)).fetchone()
         if not intent:
             return {"revoked": share_revoked}
@@ -326,6 +327,7 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
             # Khanh 24/11: only the renter cancelling before the visit revokes the contact.
             from db import renter_ended
             revoked = renter_ended.revoke_contact(conn, intent["request_id"], intent["broker_id"], now)
+        pair_events.on_viewing_changed(conn, intent, viewing_id, scheduled_at, cancelled, cancelled_by, revoked, now)
         if cancelled and reopen:
             # KHO-REOPEN: the invitations this booking closed open again, in this same transaction.
             from renter import renter_schedule
@@ -454,6 +456,7 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
             share_guest.enqueue(viewing_id, "cancelled", v.get("scheduled_at"))   # L5-B: the /s/ renter hears it in the bot
     else:
         renter_change = {}
+        pair_events.on_viewing_closed(viewing_id, outcome, origin)
     client_id = v.get("client_id")
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if outcome == "no_show" and client_id and client:

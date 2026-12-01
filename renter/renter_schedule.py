@@ -6,7 +6,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
-from db import clients, renter, deals, refresh, money as db_money, same_home
+from db import clients, renter, deals, refresh, money as db_money, same_home, pair_events
 from db.viewings import viewing_state
 from media import listing_photos
 from media import photos
@@ -114,6 +114,7 @@ def expire_stale_invites(now=None, path=None):
             if not cur.rowcount:
                 continue
             done += 1
+            pair_events.record(conn, request_id=row["request_id"], broker_id=row["broker_id"], kind="invite_expired", actor="system", detail={"after_hours": 48}, now=now)
             renter_ended.queue_invite_ended(conn, row["request_id"], row["broker_id"], "timeout", row["name"], now)
             by_request.setdefault(row["request_id"], []).append(row)
         for request_id, items in by_request.items():
@@ -497,6 +498,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
             for broker_id, listing_ids in eligible.items():
                 existing = conn.execute("SELECT status,viewing_id,cancelled_by,reopen_count FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                                         (request_id, broker_id)).fetchone()
+                shown = {"slot_count": len(slots), "listing_count": len(listing_ids), "channel": channel}
                 if existing:
                     if (existing["status"] == "cancelled" and existing["cancelled_by"] == "renter"
                             and int(existing["reopen_count"] or 0) < 1):
@@ -504,6 +506,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                                      " reminded_at=NULL,renter_told_at=NULL,slot_at=NULL,viewing_id=NULL,cancelled_by=NULL,"
                                      " reopen_count=reopen_count+1,updated_at=? WHERE request_id=? AND broker_id=?",
                                      (len(listing_ids), now, now, request_id, broker_id))
+                        pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="invite_reopened", actor="renter", detail={"from_status": "cancelled", "reopen_count": int(existing["reopen_count"] or 0) + 1}, now=now)
                     elif existing["status"] == "cancelled":
                         rebook_refused += 1
                         continue
@@ -515,17 +518,20 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                         conn.execute("UPDATE renter_contact_intents SET status='pending',listing_count=?,notified_at=?,"
                                      " reminded_at=NULL,updated_at=? WHERE request_id=? AND broker_id=?",
                                      (len(listing_ids), now, now, request_id, broker_id))
+                        pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="invite_reopened", actor="renter", detail={"from_status": "closed", "reopen_count": int(existing["reopen_count"] or 0)}, now=now)
                     else:
                         if existing["status"] == "pending":
                             conn.execute("UPDATE renter_contact_intents SET listing_count=?,notified_at=?,"
                                          " reminded_at=NULL,updated_at=? WHERE request_id=? AND broker_id=?",
                                          (len(listing_ids), now, now, request_id, broker_id))
+                            pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="times_updated", actor="renter", detail=shown, now=now)
                         continue
                 else:
                     conn.execute("INSERT INTO renter_contact_intents"
                                  " (request_id,broker_id,status,created_at,listing_count,notified_at,updated_at)"
                                  " VALUES (?,?,'pending',?,?,?,?)",
                                  (request_id, broker_id, now, len(listing_ids), now, now))
+                    pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="times_sent", actor="renter", detail=shown, now=now)
                 payload = {"request_id": request_id, "listing_count": len(listing_ids)}
                 conn.execute("INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
                              " VALUES ('renter_viewing_ask',?,?,?,'queued',0,?)"
@@ -677,8 +683,9 @@ def reinvite_cancelled(conn, request_id, now):
             conn.execute("UPDATE renter_ask_prices SET closed_at=NULL,closed_by_viewing=NULL"
                          " WHERE request_id=? AND broker_id=? AND listing_id=? AND closed_at IS NOT NULL",
                          (request_id, broker_id, listing_id))
-            conn.execute("INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at)"
-                         " VALUES (?,?,?,?)", (request_id, broker_id, listing_id, now))
+            if conn.execute("INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at)"
+                            " VALUES (?,?,?,?)", (request_id, broker_id, listing_id, now)).rowcount:
+                pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="home_picked", actor="renter", listing_id=listing_id, detail={"via": "stock"}, now=now)
 
 
 def reopen_closed_by(conn, viewing_id, now, path=None):
@@ -729,6 +736,8 @@ def reopen_closed_by(conn, viewing_id, now, path=None):
         conn.execute("UPDATE renter_contact_intents SET status='pending',notified_at=?,reminded_at=NULL,updated_at=?"
                      " WHERE request_id=? AND broker_id=? AND status IN ('closed','pending')",
                      (now, now, request_id, other_id))
+        if state["status"] == "closed":
+            pair_events.record(conn, request_id=request_id, broker_id=other_id, kind="invite_reopened", actor="system", detail={"from_status": "closed"}, now=now)
         cards = {row["card"] for row in reopened}
         lines = [line for line in broker_lines(conn, request_id, other_id, path)
                  if (line["card"] or line["listing_id"]) in cards]
@@ -800,9 +809,11 @@ def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now
             "SELECT 1 FROM renter_ask_prices WHERE request_id=? AND broker_id=? AND closed_at IS NULL LIMIT 1",
             (request_id, other_id)).fetchone()
         if not remaining:
-            conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
-                         " WHERE request_id=? AND broker_id=? AND status='pending'",
-                         (now, request_id, other_id))
+            closed_now = conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
+                                      " WHERE request_id=? AND broker_id=? AND status='pending'",
+                                      (now, request_id, other_id))
+            if closed_now.rowcount:
+                pair_events.record(conn, request_id=request_id, broker_id=other_id, kind="invite_closed", actor="system", detail={"reason": "home_taken"}, now=now)
         if _fail_queued_same_ids(conn, request_id, other_id, "renter_viewing_reopened", sorted(closed_ids)):
             continue
         payload = {"request_id": request_id, "listing_ids": sorted(closed_ids), "titles": titles}
@@ -1052,6 +1063,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
             conn.execute("UPDATE renter_contact_intents SET viewing_id=?,client_id=?,confirmed_contact=?"
                          " WHERE request_id=? AND broker_id=?",
                          (viewing_id, client_id, request["phone"], request_id, broker_id))
+            pair_events.on_confirmed(conn, request_id, broker_id, viewing_id, slot_at, now)
             _close_other_stock_invitations(conn, request_id, broker_id, taken_lines, now, path, viewing_id)
             ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
             _queue_notice(conn, request, "notice:booked", ref,
@@ -1084,6 +1096,7 @@ def decline(broker_id, request_id, now=None, path=None):
             return _gone(request, intent)
         ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
         _queue_notice(conn, request, "notice:declined", ref, {"broker_id": broker_id}, now)
+        pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="viewing_declined", actor="broker", now=now)
         conn.commit()
     return {"ok": True}, 200
 

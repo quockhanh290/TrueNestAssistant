@@ -18,6 +18,7 @@ from contextlib import closing
 from core import schema
 from db import match, matching, post_lang, renter, vntime
 from db.listings import get_listing
+from db import pair_events
 
 
 LIVE_STATUSES = frozenset(("submitted", "uncertain", "active"))
@@ -828,8 +829,10 @@ def skip_home(row, key, now):
             return {"error": "home_booked"}, 409
         conn.execute("INSERT OR IGNORE INTO renter_offer_skips(request_id,listing_id,broker_id,created_at) "
                      "VALUES (?,?,?,?)", (row["id"], listing_id, broker_id, stamp))
+        before = pair_events.shortlist_snapshot(conn, row["id"])
         conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND listing_id=? AND broker_id=?",
                      (row["id"], listing_id, broker_id))
+        pair_events.on_shortlist_changed(conn, row["id"], before, stamp)
         conn.commit()
     return {"ok": True, "skipped": True}, 200
 
@@ -933,6 +936,7 @@ def save_shortlist(row, keys, now):
                 " ON a.request_id=s.request_id AND a.broker_id=s.broker_id AND a.listing_id=s.listing_id"
                 " WHERE s.request_id=? AND a.card IN (%s)" % ",".join("?" * len(cards)),
                 [row["id"]] + sorted(cards))]
+        before = pair_events.shortlist_snapshot(conn, row["id"])
         conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id NOT IN "
                      "(SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked')",
                      (row["id"], row["id"]))
@@ -944,6 +948,7 @@ def save_shortlist(row, keys, now):
             "INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at) VALUES (?,?,?,?)",
             [(row["id"], broker_id, listing_id, stamp) for broker_id, listing_id in chosen
             if broker_id not in booked])
+        pair_events.on_shortlist_changed(conn, row["id"], before, stamp, "offers")
         chosen_brokers = set(counts)
         pending = conn.execute("SELECT broker_id FROM renter_contact_intents"
                                " WHERE request_id=? AND status='pending'", (row["id"],)).fetchall()
