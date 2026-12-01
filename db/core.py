@@ -699,6 +699,7 @@ def init_db(path=None):
         _migrate_brokers(conn)
         _migrate_clients(conn)
         _migrate_deals_received_at(conn)
+        _migrate_feeblock_debt_state(conn)
         _migrate_listings_private_note(conn)
         _migrate_listings_description_source(conn)
         _migrate_desc_ai_calls(conn)
@@ -1121,6 +1122,14 @@ def _migrate_deals_received_at(conn):
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(deals)")}
     if "received_at" not in cols:
         conn.execute("ALTER TABLE deals ADD COLUMN received_at REAL")
+
+
+def _migrate_feeblock_debt_state(conn):
+    """FEEBLOCK sentence-2 state (db/broker_terms.py creates it lazily too; both are IF NOT EXISTS)."""
+    conn.execute("CREATE TABLE IF NOT EXISTS feeblock_debt_state (broker_id INTEGER PRIMARY KEY, "
+                 "active INTEGER NOT NULL, notified_at REAL, attempt_at REAL)")
+    if "attempt_at" not in {r["name"] for r in conn.execute("PRAGMA table_info(feeblock_debt_state)")}:
+        conn.execute("ALTER TABLE feeblock_debt_state ADD COLUMN attempt_at REAL")
 
 
 def _migrate_listings_private_note(conn):

@@ -72,11 +72,25 @@ def _booking_viewing_id(payload):
     return (booking or {}).get("viewing_id")
 
 
+_first_block_next_scan = 0.0
+
+
+def reset_first_block_timer():
+    global _first_block_next_scan
+    _first_block_next_scan = 0.0
+
+
 async def send_first_block_notices(ctx):
     """FEEBLOCK Q7 sentence 2, sent when a broker becomes blocked (no lead needed), once per debt period. Runs at the
-    start of send_tick so it always goes before a limited lead (sentence 1). Marked sent only after Telegram took it."""
+    start of send_tick so it always goes before a limited lead (sentence 1). The scan runs at most once a minute; a
+    failed send is recorded: Forbidden = handled for this debt period, any other error = retried after an hour."""
+    global _first_block_next_scan
     from account import debt_text
     from db import broker_terms
+    now = _now()
+    if _first_block_next_scan - broker_terms.FIRST_BLOCK_SCAN_SECONDS <= now < _first_block_next_scan:
+        return
+    _first_block_next_scan = now + broker_terms.FIRST_BLOCK_SCAN_SECONDS
     try:
         due = broker_terms.first_block_due()
     except Exception as exc:
@@ -90,7 +104,13 @@ async def send_first_block_notices(ctx):
                     [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]))
             broker_terms.mark_first_block_sent(broker_id)
         except Exception as exc:
-            log.warning("first-block notice to %s failed: %s", broker_id, exc)
+            forbidden = type(exc).__name__ == "Forbidden"
+            log.warning("first-block notice to %s failed (%s): %s", broker_id,
+                        "handled" if forbidden else "retry in 1h", exc)
+            try:
+                broker_terms.mark_first_block_failed(broker_id, forbidden)
+            except Exception as exc2:
+                log.warning("first-block attempt not recorded for %s: %s", broker_id, exc2)
 
 
 async def send_tick(ctx):

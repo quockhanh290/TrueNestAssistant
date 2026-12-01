@@ -226,8 +226,9 @@ def test_q7_sentence_1_names_the_amount_and_days_in_the_limited_lead(rw):
     assert limited["text"] == text and "công nợ phí sàn" not in limited["text"]
 
 
-def _tick(rw):
-    """Run the real send_tick of the renter dispatcher against a fake bot; returns [(chat_id, text, buttons)]."""
+def _tick(rw, error=None, fresh_timer=True):
+    """Run the real send_tick of the renter dispatcher against a fake bot; returns [(chat_id, text, buttons)] for every
+    send ATTEMPT (a bot that raises `error` still records the attempt). fresh_timer=False keeps the once-a-minute timer."""
     import asyncio
     from types import SimpleNamespace
     sent = []
@@ -236,10 +237,14 @@ def _tick(rw):
         async def send_message(self, chat_id, text, reply_markup=None, **kw):
             rows = reply_markup.inline_keyboard if reply_markup else []
             sent.append((chat_id, text, [b for r in rows for b in r]))
+            if error is not None:
+                raise error
             return SimpleNamespace(message_id=len(sent))
-    asyncio.run(prod("renter.feat_renter_dispatch").send_tick(SimpleNamespace(bot=Bot())))
+    dispatch = prod("renter.feat_renter_dispatch")
+    if fresh_timer:
+        dispatch.reset_first_block_timer()
+    asyncio.run(dispatch.send_tick(SimpleNamespace(bot=Bot())))
     return sent
-
 
 def _mine(sent):
     return [m for m in sent if m[0] == L]
@@ -291,6 +296,48 @@ def test_q7_sentence_2_is_the_first_thing_the_broker_gets_from_the_tick(rw):
     rw.named_broker(L)
     owe(rw, L, 9)
     assert _mine(_tick(rw))[0][1].startswith("Từ hôm nay")
+
+
+def test_q7_forbidden_send_is_handled_for_the_debt_period_and_never_resent(rw):
+    from telegram.error import Forbidden
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    assert len(_mine(_tick(rw, error=Forbidden("bot was blocked by the user")))) == 1
+    rw.clock.t += 2 * HOUR
+    assert not _mine(_tick(rw)), "Forbidden = nobody can reach him: not retried inside the same debt period"
+    rw.clock.t += 24 * HOUR
+    assert not _mine(_tick(rw))
+
+
+def test_q7_transient_send_error_is_retried_only_after_the_backoff(rw):
+    from telegram.error import NetworkError
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    assert len(_mine(_tick(rw, error=NetworkError("timeout")))) == 1
+    rw.clock.t += 5 * 60
+    assert not _mine(_tick(rw)), "a failed attempt is not repeated every tick"
+    rw.clock.t += 40 * 60
+    assert not _mine(_tick(rw)), "still inside the one-hour backoff"
+    rw.clock.t += 20 * 60
+    assert len(_mine(_tick(rw))) == 1, "after an hour it is tried again"
+    assert not _mine(_tick(rw)), "and once Telegram took it, never again"
+
+
+def test_q7_first_block_scan_runs_at_most_once_a_minute(rw, monkeypatch):
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    calls = []
+    bt = terms()
+    real = bt.first_block_due
+    monkeypatch.setattr(bt, "first_block_due", lambda *a, **k: calls.append(1) or real(*a, **k))
+    _tick(rw)
+    for _ in range(5):
+        rw.clock.t += 5
+        _tick(rw, fresh_timer=False)
+    assert len(calls) == 1, calls
+    rw.clock.t += 60
+    _tick(rw, fresh_timer=False)
+    assert len(calls) == 2
 
 
 def test_group_reply_uses_a_url_button_never_web_app(monkeypatch):

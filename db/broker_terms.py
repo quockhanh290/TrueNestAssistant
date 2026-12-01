@@ -210,51 +210,72 @@ def first_block_text(broker_id, path=None):
             f"Thanh toán xong là nhận lại ngay.")
 
 
+FIRST_BLOCK_RETRY_SECONDS = 3600   # a failed sentence-2 send is retried at most once an hour
+FIRST_BLOCK_SCAN_SECONDS = 60      # the scan itself runs at most once a minute (send_tick keeps the timer)
+
+
 def _state_conn(path):
     conn = connect(path)
     conn.execute("CREATE TABLE IF NOT EXISTS feeblock_debt_state (broker_id INTEGER PRIMARY KEY, "
-                 "active INTEGER NOT NULL, notified_at REAL)")
+                 "active INTEGER NOT NULL, notified_at REAL, attempt_at REAL)")
+    if "attempt_at" not in {r[1] for r in conn.execute("PRAGMA table_info(feeblock_debt_state)")}:
+        conn.execute("ALTER TABLE feeblock_debt_state ADD COLUMN attempt_at REAL")
     return conn
 
 
 def first_block_due(path=None, now=None):
     """Brokers who must hear Q7 sentence 2 now. A debt period starts when a broker goes from 0 overdue fees to 1 or
     more and ends when he is back to 0; paying the oldest fee while another is still overdue does NOT start a new one.
-    Scans every broker with an unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
+    Scans every broker with an old unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
+    A broker whose last send failed is due again only after FIRST_BLOCK_RETRY_SECONDS. One state connection per pass.
     Not for use inside a write transaction."""
+    now = _now() if now is None else now
+    due = []
     with closing(_state_conn(path)) as conn:
         try:
             owing = {r[0] for r in conn.execute(
-                "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0")}
+                "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0 "
+                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - 8 * 86400,))}
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}
-        conn.commit()
-    due = []
-    for broker_id in sorted(owing | inside):
-        count = fee_overdue(broker_id, now=now, path=path)["count"]
-        with closing(_state_conn(path)) as conn:
-            row = conn.execute("SELECT active, notified_at FROM feeblock_debt_state WHERE broker_id=?",
+        for broker_id in sorted(owing | inside):
+            count = fee_overdue(broker_id, now=now, path=path)["count"]
+            row = conn.execute("SELECT active, notified_at, attempt_at FROM feeblock_debt_state WHERE broker_id=?",
                                (broker_id,)).fetchone()
             if not count:
                 if row and row[0]:
                     conn.execute("UPDATE feeblock_debt_state SET active=0 WHERE broker_id=?", (broker_id,))
             elif not row:
-                conn.execute("INSERT INTO feeblock_debt_state (broker_id, active, notified_at) VALUES (?, 1, NULL)",
-                             (broker_id,))
+                conn.execute("INSERT INTO feeblock_debt_state (broker_id, active, notified_at, attempt_at) "
+                             "VALUES (?, 1, NULL, NULL)", (broker_id,))
                 due.append(broker_id)
             elif not row[0]:
-                conn.execute("UPDATE feeblock_debt_state SET active=1, notified_at=NULL WHERE broker_id=?",
-                             (broker_id,))
+                conn.execute("UPDATE feeblock_debt_state SET active=1, notified_at=NULL, attempt_at=NULL "
+                             "WHERE broker_id=?", (broker_id,))
                 due.append(broker_id)
-            elif row[1] is None:
+            elif row[1] is None and (row[2] is None or now - row[2] >= FIRST_BLOCK_RETRY_SECONDS):
                 due.append(broker_id)
-            conn.commit()
+        conn.commit()
     return due
 
 
 def mark_first_block_sent(broker_id, now=None, path=None):
     with closing(_state_conn(path)) as conn:
-        conn.execute("UPDATE feeblock_debt_state SET notified_at=? WHERE broker_id=?",
-                     (_now() if now is None else now, broker_id))
+        now = _now() if now is None else now
+        conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
+                     (now, now, broker_id))
+        conn.commit()
+
+
+def mark_first_block_failed(broker_id, forbidden, now=None, path=None):
+    """Record a failed sentence-2 send. Forbidden (the broker blocked the bot, nobody can reach him): the notice counts
+    as handled for this debt period. Any other error is transient: retried after FIRST_BLOCK_RETRY_SECONDS."""
+    now = _now() if now is None else now
+    with closing(_state_conn(path)) as conn:
+        if forbidden:
+            conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
+                         (now, now, broker_id))
+        else:
+            conn.execute("UPDATE feeblock_debt_state SET attempt_at=? WHERE broker_id=?", (now, broker_id))
         conn.commit()

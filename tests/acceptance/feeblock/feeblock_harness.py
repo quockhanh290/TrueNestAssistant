@@ -35,6 +35,17 @@ from cb3_harness import (  # noqa: E402,F401
 )
 from kho_harness import good, stock_ok  # noqa: E402,F401
 
+# Load every renter module that does `from db.core import _now` NOW, at collection. cb3's Cb3World.bind() patches `_now`
+# only on modules already in sys.modules and monkeypatch restores them; a module first imported inside a test (through
+# prod(...) or send_tick) would keep the fake 3/11 clock for the rest of the session and turn dealgap red.
+import renter.feat_renter_dispatch  # noqa: E402,F401
+import renter.feat_renter_outbox  # noqa: E402,F401
+import renter.feat_share_guest  # noqa: E402,F401
+import renter.renter_deal_check  # noqa: E402,F401
+import renter.renter_debrief  # noqa: E402,F401
+import renter.renter_followup  # noqa: E402,F401
+import renter.renter_schedule  # noqa: E402,F401
+
 DAY = 86400
 HOUR = 3600
 FEE_VND = 1_500_000          # 30% of a 5,000,000 commission
