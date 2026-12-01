@@ -27,6 +27,15 @@ db = t2.db
 feat_intake = t2.feat_intake
 
 POST = tf.DUP_CAPTION
+# REFWD 570e1bc4 / REFWD-10P (21/11): the SAME post sent again (any time; inside 10 minutes even with new file ids)
+# gets the REFWD "same post" question (dup:keepold Còn trống / Đã thuê + dup:drop + dup:sibling), covered at every
+# door by tests/acceptance/refwd (test_refwd_10min t1-t6, test_refwd_bot).  Measured 01/12: moving the clock past
+# 600 s does not bring the usual question back.  These taps are about the usual duplicate question, which REFWD keeps
+# for an edited post (refwd test_control_price_edit_is_not_the_same_post), so the albums resend the post with its
+# price edited.  A text resend has no new photo: it gets the REFWD question.
+POST_EDITED = POST.replace("12tr", "13tr", 1)
+assert POST_EDITED != POST
+REFWD_TEXT_BUTTONS = ["dup:keepold", "dup:keepold", "dup:drop", "dup:sibling"]
 DUP_BUTTONS = ["dup:view", "dup:save", "dup:update"]
 
 
@@ -95,11 +104,16 @@ class TapCase(IntakeCase):
         """Same text, new photos (n1, n2) or none, through one door."""
         mark = len(self.outbox)
         if door == "forward_album":
-            await self.fwd_album(uid, ["n1", "n2"], caption=POST, mg_id="again")
+            await self.fwd_album(uid, ["n1", "n2"], caption=POST_EDITED, mg_id="again")
             await self.fire_media(uid)
         elif door == "hand_album":
-            await self.album(uid, ["n1", "n2"], caption=POST, mg_id="again")
+            await self.album(uid, ["n1", "n2"], caption=POST_EDITED, mg_id="again")
             await self.fire_media(uid)
+            # A hand-pasted edited post asks the duplicate question when its summary card is saved (refwd r12).
+            cfm = self.ud(uid).get("confirming")
+            if cfm and not [d for d in self.data_since(mark) if d.startswith("dup:")]:
+                await self.cb(uid, f"cfm:save:{cfm['listing_id']}")
+                await self.drain()
         elif door == "forward_text":
             await self.fwd_text(uid, POST)
         elif door == "hand_text":
@@ -109,7 +123,7 @@ class TapCase(IntakeCase):
         datas = self.data_since(mark)
         # Khanh 20/11 (b2): the same text with no new photo has nothing to update, so the question
         # is "Căn này vẫn còn trống?" [Còn trống] [Đã thuê] instead of the three L3 buttons.
-        want = ["dup:keepold", "dup:keepold"] if door.endswith("_text") else DUP_BUTTONS
+        want = REFWD_TEXT_BUTTONS if door.endswith("_text") else DUP_BUTTONS
         self.assertEqual(_dup_button_kinds(
             [d for d in datas if d.startswith("dup:")]), want,
                          f"{door}: no duplicate question: {self.shape(uid)}")
@@ -198,9 +212,14 @@ class TestDuplicateQuestionTaps(TapCase):
 
     async def test_no_answer_for_60_seconds_keeps_the_post_held(self):
         async def act(uid, door, timers):
-            self.assertFalse(self.rows_with(uid, photo="n1") if door.endswith("album")
-                             else self.rows_with(uid, phrase=POST, exclude=None)[1:],
-                             f"{door}: created before the answer")
+            if door == "hand_album":
+                # a hand paste is a summary-card draft before the question (asked on save): nothing published yet
+                made = [r for r in self.rows_with(uid, photo="n1") if r["status"] == "submitted"]
+            elif door.endswith("album"):
+                made = self.rows_with(uid, photo="n1")
+            else:
+                made = self.rows_with(uid, phrase=POST, exclude=None)[1:]
+            self.assertFalse(made, f"{door}: created before the answer")
             self.clock.advance(61)
             timers.fire(61)
             await self.drain(12)

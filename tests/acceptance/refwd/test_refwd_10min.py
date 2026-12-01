@@ -132,6 +132,27 @@ class TestInsideTenMinutes(TenMinuteCase):
                          "the late photos opened a usual duplicate question")
 
 
+    # 01/12 (INTAKE2 tests): the 10-minute REFWD question at the two doors t1-t4 did not cover, so the four doors of
+    # tests/acceptance/intake2/test_intake_matrix_taps.py (forward album t3, hand text t1/t2, forward text t5,
+    # hand album t6) are all covered inside the window.
+    async def test_t5_text_only_forward_60_seconds_later_asks_about_n1(self):
+        uid = self.broker(phone="0905123456")
+        n1 = await self.fresh_n1(uid)
+        before = self.live_ids(uid)
+        self.clock.advance(60)
+        mark = await self.forward(uid, door="text")
+        await self._save_card(uid, mark)
+        self.assert_refwd(uid, mark, n1, before, "forward text +60 s")
+
+    async def test_t6_hand_album_with_caption_60_seconds_later_asks_about_n1(self):
+        uid = self.broker(phone="0905123456")
+        n1 = await self.fresh_n1(uid)
+        before = self.live_ids(uid)
+        self.clock.advance(60)
+        mark = await self.forward(uid, tag="b", door="hand_album")
+        self.assert_refwd(uid, mark, n1, before, "hand album +60 s, new file ids")
+
+
 class TestControlsTenMinutes(TenMinuteCase):
     async def test_control_same_file_ids_inside_ten_minutes_is_still_a_repeat(self):
         """Green on 0929c393 and must stay green (spec 1 table, row '10 phút, cùng file_id'): N1 published,

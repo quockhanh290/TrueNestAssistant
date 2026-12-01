@@ -639,7 +639,10 @@ class TestNote_NoRoomOnA(R3):
         self.assertEqual(len(db.get_listing(lid)["photo_file_ids"]), MAX_PHOTOS - room)
         self.clock.advance(6)
         await self.hand_text(uid, TEXT_B)
-        self.clock.advance(6)
+        # Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): within 10 minutes of B the photo goes to B at
+        # once and there is no paste:cur to tap; the A-or-B question (and so this note) is past 10 minutes only,
+        # after the FIX5b quiet hold runs out.  The new-rule twin (latest card full -> told) is test_l10.
+        self.clock.now = self.kept(uid)[0]["created_at"] + 601
         mark = len(self.outbox)
         if len(ids) == 1:
             await self.photo(uid, ids[0])
@@ -647,6 +650,11 @@ class TestNote_NoRoomOnA(R3):
         else:
             await self.album(uid, ids, mg_id="late")
             await self.fire_media(uid)
+        held = feat_intake._quiet_photos.get(uid)
+        if held is not None:
+            self.clock.advance(feat_intake.QUIET_PHOTO_WINDOW + 1)
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
+        await self.drain()
         return lid, self.button("paste:cur:", mark=mark)
 
     async def tap_and_read(self, uid, data):
