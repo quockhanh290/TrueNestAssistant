@@ -169,7 +169,7 @@ def bill_offer_markup(ctx, uid, file_id):
 
     The photo went to the waiting draft; one tap says it was a bill after all. The offer is kept per nonce so
     a second tap, or a tap on an old message, is harmless. Returns None when there is nothing to offer."""
-    if not file_id or not db.unpaid_deals(uid):
+    if not file_id or not db.unpaid_deals(uid, missing_table_ok=True):
         return None
     offers = ctx.user_data.setdefault("bill_offers", {})
     nonce = secrets.token_hex(4)
