@@ -224,6 +224,16 @@ def _bill_offer_kwargs(uid, state, ctx, file_id):
     return {"reply_markup": markup} if markup else {}
 
 
+def _with_bill_offer(ctx, uid, markup, file_id):
+    """DEBTPHOTO2: the same "this is a bill" button under a photo that joined a card, as a last row."""
+    from account import feat_payment  # lazy: avoid cycle
+    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
+    if not offer:
+        return markup
+    rows = [list(r) for r in (markup.inline_keyboard if markup else [])]
+    return InlineKeyboardMarkup(rows + [list(r) for r in offer.inline_keyboard])
+
+
 def _draft_waits_for_photo(ctx, uid, basket=None):
     """DEBTPHOTO: True when some draft or card of this broker still waits for its photo."""
     if paste_drafts.waiting_photo_posts(uid):
@@ -239,7 +249,9 @@ def _draft_waits_for_photo(ctx, uid, basket=None):
     confirming = ctx.user_data.get(_cc.CK())
     if confirming:
         listing = db.get_listing(confirming.get("listing_id"))
-        if listing and not (listing.get("photo_file_ids") or listing.get("photos")):
+        # DEBTPHOTO2: a card still being confirmed takes every further photo too, not only the first one.
+        if listing and (listing.get("status") == "draft"
+                        or not (listing.get("photo_file_ids") or listing.get("photos"))):
             return True
     return False
 
@@ -262,6 +274,15 @@ def withdraw_photo(uid, file_id):
             _quiet_photos.pop(uid, None)
             quiet_store.forget_quiet_hold(uid)
     paste_drafts.remove_photo_from_drafts(uid, file_id)
+    # DEBTPHOTO2 (Khanh 30/11): a card still a draft gives the bill photo back too; a posted listing never does.
+    try:
+        for row in db.list_broker_listings(uid, limit=20, statuses=["draft"]):
+            entries = listing_photos.list_entries(row)
+            kept = [e for e in entries if e.get("telegram_file_id") != file_id]
+            if len(kept) != len(entries):
+                db.update_listing(row["id"], photos=kept)
+    except Exception:
+        log.exception("could not take the bill photo off a draft card")
 
 
 async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None):
@@ -6439,7 +6460,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         prefix += phone_note + "\n\n"
     sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
-        reply_markup=kb)
+        reply_markup=_with_bill_offer(ctx, uid, kb, file_id))
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
     # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
     await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
