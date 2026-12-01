@@ -927,6 +927,13 @@ async def _send_admin_action_notice(ctx, payload):
     if payload.get("button") == "premium_plans":
         markup = InlineKeyboardMarkup([[
             InlineKeyboardButton("💎 Xem gói", callback_data="premium:plans")]])
+    elif payload.get("button") == "deal_new" and payload.get("listing_id"):
+        # DEALGAP: the URL is built here from ids; no URL is taken from the payload.
+        params = {"listing_id": str(payload["listing_id"])}
+        if payload.get("client_id"):
+            params["client_id"] = str(payload["client_id"])
+        markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+            "📝 Ghi giao dịch", web_app=WebAppInfo(url=webapp_url("/deals/new", **params)))]])
     await ctx.bot.send_message(
         chat_id=broker_id, text=text, parse_mode=payload.get("parse_mode"),
         reply_markup=markup)

@@ -91,3 +91,75 @@ class TestDebtPhoto(IntakeCase):
         await self.photo(uid, "pic1")
         await self.fire_flush(uid)
         self.assertNotIn(BILL, "".join(self.data_since(mark)))
+
+
+class TestDebtPhoto2(IntakeCase):
+    """DEBTPHOTO2 (Khanh 30/11, san thu r30): bill takes itself off a draft card; later photos join the card;
+    the button survives a restart."""
+
+    async def card_with_first_photo(self, uid):
+        await self.hand_text(uid, TEXT_A)
+        self.clock.advance(6)
+        await self.photo(uid, "pic1")
+        await self.fire_flush(uid)
+        self.assertIsNotNone(self.ud(uid).get("confirming"), self.shape(uid))
+
+    async def test_bill_button_takes_the_photo_off_the_draft_card(self):
+        uid = self.broker()
+        sent = AsyncMock()
+        mark = len(self.outbox)
+        with owes(), patch("account.feat_payment._billable_deals", lambda _uid: list(DEBT)), \
+                patch("account.feat_payment.forward_receipt_to_admin", sent):
+            await self.card_with_first_photo(uid)
+            lid = self.confirming_id(uid)
+            self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pic1"])
+            await self.cb(uid, self.button(BILL, mark=mark))
+            await self.drain()
+        self.assertEqual(sent.await_count, 1)
+        self.assertEqual(db.get_listing(lid)["photo_file_ids"], [], "the bill stayed on the draft card")
+
+    async def test_bill_button_never_pulls_a_photo_off_a_posted_listing(self):
+        uid = self.broker()
+        with owes():
+            await self.card_with_first_photo(uid)
+            lid = self.confirming_id(uid)
+            db.update_listing(lid, status="submitted")
+            feat_intake.withdraw_photo(uid, "pic1")
+        self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pic1"])
+
+    async def test_second_photo_joins_the_card_with_a_bill_button_and_no_question(self):
+        uid = self.broker()
+        with owes():
+            await self.card_with_first_photo(uid)
+            lid = self.confirming_id(uid)
+            mark = len(self.outbox)
+            await self.photo(uid, "pic2")
+            await self.fire_flush(uid)
+        self.assertNotIn("pay:receipt_yes", self.data_since(mark), "asked for a bill for the second photo")
+        self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pic1", "pic2"])
+        self.assertTrue(self.button(BILL, mark=mark), "no bill button under the second photo")
+
+    async def test_bill_button_still_works_after_a_restart(self):
+        import json
+        from core import state_persistence as sp
+        uid = self.broker()
+        sent = AsyncMock()
+        mark = len(self.outbox)
+        with owes(), patch("account.feat_payment._billable_deals", lambda _uid: list(DEBT)), \
+                patch("account.feat_payment.forward_receipt_to_admin", sent):
+            await self.card_with_first_photo(uid)
+            data = self.button(BILL, mark=mark)
+            kept = json.loads(json.dumps(sp.kept_part(self.ud(uid))))
+            self.ud(uid).clear()                 # the restart: only the kept keys come back
+            self.ud(uid).update(kept)
+            await self.cb(uid, data)
+            await self.drain()
+        self.assertEqual(sent.await_count, 1, "bill button dead after a restart")
+
+
+class TestPhotoHoldGoneText(IntakeCase):
+    def test_expired_row_says_expired_and_missing_row_says_handled(self):
+        uid = self.broker()
+        old = db.hold_photos_for_choice(uid, ["x"], now=1.0)     # expires long ago, not swept yet
+        self.assertIn("hết hạn", feat_intake._photo_hold_gone_text(uid, old))
+        self.assertEqual(feat_intake._photo_hold_gone_text(uid, "ph:nope"), "Ảnh này em đã xử lý rồi ạ.")

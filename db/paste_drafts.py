@@ -495,6 +495,17 @@ def take_held_photos(broker_id, hold_id, now=None):
         return []
 
 
+def photo_hold_expired(broker_id, hold_id, now=None):
+    """True only when the hold row is still in the table but past its expiry (not yet swept). A hold taken by
+    a button, or already swept, has no row: those cannot be told apart from here."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT expires_at FROM paste_photo_holds WHERE id = ? AND broker_id = ?",
+            (hold_id, broker_id)).fetchone()
+    return bool(row and row["expires_at"] <= now)
+
+
 def peek_held_photos(broker_id, hold_id, now=None):
     """Read an unexpired broker-owned photo hold without consuming it."""
     now = time.time() if now is None else now
@@ -939,6 +950,25 @@ def remove_photo_from_drafts(broker_id, file_id, now=None):
         with closing(connect()) as conn:
             conn.execute("UPDATE paste_drafts SET photo_file_ids = ? WHERE id = ? AND broker_id = ?",
                          (json.dumps(photos, ensure_ascii=False), row["id"], broker_id))
+            conn.commit()
+        touched += 1
+    return touched
+
+
+def remove_photo_from_holds(broker_id, file_id, now=None):
+    """BILLBTN2: take one photo out of this broker's "which post?" holds (it was a bill); an emptied hold is deleted."""
+    touched = 0
+    for row in list_photo_holds(broker_id, now=now):
+        photos = list(row.get("photo_file_ids") or [])
+        if file_id not in photos:
+            continue
+        photos = [p for p in photos if p != file_id]
+        with closing(connect()) as conn:
+            if photos:
+                conn.execute("UPDATE paste_photo_holds SET photo_file_ids = ? WHERE id = ? AND broker_id = ?",
+                             (json.dumps(photos, ensure_ascii=False), row["id"], broker_id))
+            else:
+                conn.execute("DELETE FROM paste_photo_holds WHERE id = ? AND broker_id = ?", (row["id"], broker_id))
             conn.commit()
         touched += 1
     return touched

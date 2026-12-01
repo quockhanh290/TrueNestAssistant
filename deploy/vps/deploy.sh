@@ -163,8 +163,10 @@ touch "$DEST/.release-ok"
 # ---- 4. danh sach don vi cua env ----
 declare -a NAMES=() UNITS=() KINDS=()
 while IFS=$'\t' read -r n k u e _h _l; do
-  [ "$e" = "$ENVN" ] || continue
-  case "$k" in web|broker|renter|worker|connector) ;; *) continue;; esac
+  # bot ops (env "ops") chay tu current/staging -> deploy staging phai khoi dong lai no (su co 01/12: chay code cu 7 ngay)
+  if [ "$k" = ops ] && [ "$e" = ops ] && [ "$ENVN" = staging ]; then :
+  else [ "$e" = "$ENVN" ] || continue; fi
+  case "$k" in web|broker|renter|worker|connector|ops) ;; *) continue;; esac
   # chi dong den don vi dang chay hoac da enable (staging/renter co the tat chu y)
   if systemctl is-active --quiet "$u" 2>/dev/null || systemctl is-enabled --quiet "$u" 2>/dev/null; then
     NAMES+=("$n"); UNITS+=("$u"); KINDS+=("$k")
@@ -288,7 +290,18 @@ IN_USE="$(for l in "$CUR"/*; do [ -L "$l" ] && basename "$(readlink -f "$l")"; d
 mapfile -t OLD < <(cd "$REL" && ls -1dt -- */ 2>/dev/null | sed 's#/$##' | grep -E '^[0-9a-f]{12}$' | tail -n +"$((KEEP + 1))" || true)
 for d in "${OLD[@]}"; do
   if grep -qx -- "$d" <<<"$IN_USE"; then echo "giu $d (dang duoc tro toi)"; continue; fi
-  rm -rf -- "${REL:?}/$d"; echo "xoa release cu $d"
+  # Don dep chi la viec phu: deploy da OK + health OK o tren. Loi xoa (vd tep thuoc root do ai do chay python bang root
+  # trong releases/) CHI CANH BAO, khong lam deploy that bai, de van in bang dich vu/loi/dung luong o buoc sau.
+  if rm -rf -- "${REL:?}/$d"; then echo "xoa release cu $d"
+  else echo "CANH BAO: khong xoa duoc release cu $d (xem: find $REL/$d ! -user truenest); deploy van OK" >&2; fi
 done
+# Tien trinh truenest con chay tu thu muc release da xoa (cwd "(deleted)"): chi bao, khong tu restart
+# (vd truenest-tunnel-wa@: restart doi URL quick tunnel, webhook WhatsApp khong tu cap nhat -> phai restart tay + dan URL moi).
+STALE="$(for p in /proc/[0-9]*; do
+  c="$(readlink "$p/cwd" 2>/dev/null || true)"
+  case "$c" in "$REL"/*"(deleted)") echo "pid ${p#/proc/} $(ps -o user=,comm= -p "${p#/proc/}" 2>/dev/null | tr -s " ") cwd=$c";; esac
+done || true)"
+if [ -n "$STALE" ]; then echo "CANH BAO: tien trinh chay tu release da xoa:" >&2; echo "$STALE" >&2
+else echo "tien trinh chay tu release da xoa: khong co"; fi
 RESULT=ok
 echo "Xong."

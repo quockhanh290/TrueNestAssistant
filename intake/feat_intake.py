@@ -216,12 +216,34 @@ def _photo_hold_text(uid, key, **kw):
     return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
 
 
-def _bill_offer_kwargs(uid, state, ctx, file_id):
+def _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill=True):
     """DEBTPHOTO: a broker who owes fees gets a small "this is a bill" button on the photo receipt."""
     from account import feat_payment  # lazy: avoid cycle
     photos = state.get("photos") or []
+    if not offer_bill or len(photos) > 1:   # ALBUMBILL (Khanh 01/12): an album never carries the bill offer
+        return {}
     markup = feat_payment.bill_offer_markup(ctx, uid, file_id or (photos[0] if photos else None))
     return {"reply_markup": markup} if markup else {}
+
+
+def _bill_button(ctx, uid, file_id):
+    """BILLBTN2: (text, callback_data) of the bill offer button for a "which post?" question, or None."""
+    from account import feat_payment  # lazy: avoid cycle
+    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
+    if not offer:
+        return None
+    button = offer.inline_keyboard[0][0]
+    return (button.text, button.callback_data)
+
+
+def _with_bill_offer(ctx, uid, markup, file_id):
+    """DEBTPHOTO2: the same "this is a bill" button under a photo that joined a card, as a last row."""
+    from account import feat_payment  # lazy: avoid cycle
+    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
+    if not offer:
+        return markup
+    rows = [list(r) for r in (markup.inline_keyboard if markup else [])]
+    return InlineKeyboardMarkup(rows + [list(r) for r in offer.inline_keyboard])
 
 
 def _draft_waits_for_photo(ctx, uid, basket=None):
@@ -239,7 +261,9 @@ def _draft_waits_for_photo(ctx, uid, basket=None):
     confirming = ctx.user_data.get(_cc.CK())
     if confirming:
         listing = db.get_listing(confirming.get("listing_id"))
-        if listing and not (listing.get("photo_file_ids") or listing.get("photos")):
+        # DEBTPHOTO2: a card still being confirmed takes every further photo too, not only the first one.
+        if listing and (listing.get("status") == "draft"
+                        or not (listing.get("photo_file_ids") or listing.get("photos"))):
             return True
     return False
 
@@ -262,15 +286,25 @@ def withdraw_photo(uid, file_id):
             _quiet_photos.pop(uid, None)
             quiet_store.forget_quiet_hold(uid)
     paste_drafts.remove_photo_from_drafts(uid, file_id)
+    paste_drafts.remove_photo_from_holds(uid, file_id)   # BILLBTN2: the "which post?" question held it too
+    # DEBTPHOTO2 (Khanh 30/11): a card still a draft gives the bill photo back too; a posted listing never does.
+    try:
+        for row in db.list_broker_listings(uid, limit=20, statuses=["draft"]):
+            entries = listing_photos.list_entries(row)
+            kept = [e for e in entries if e.get("telegram_file_id") != file_id]
+            if len(kept) != len(entries):
+                db.update_listing(row["id"], photos=kept)
+    except Exception:
+        log.exception("could not take the bill photo off a draft card")
 
 
-async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None):
+async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None, offer_bill=True):
     """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
     the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
-    extra = _bill_offer_kwargs(uid, state, ctx, file_id)
+    extra = _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill)
     if held:
         sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
         state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
@@ -289,7 +323,7 @@ async def ack_text_during_album(uid, buf, ctx, chat_id):
                and not e.get("is_forward") and not e.get("web_target")]
     if any(e.get("photo_ack_sent") for e in entries):
         buf["photo_ack_sent"] = True
-    await _ack_photo_batch(uid, buf, ctx, chat_id)
+    await _ack_photo_batch(uid, buf, ctx, chat_id, offer_bill=False)   # ALBUMBILL
     for e in entries:
         e["photo_ack_sent"] = True
 
@@ -768,17 +802,21 @@ async def _photo_into_card_being_edited(ctx, uid, chat_id, reply_to, confirming,
             f"{get_pronoun(uid).capitalize()} bỏ bớt ảnh trong mini app rồi gửi lại giúp em nhé.")
         await _best_effort("photo_cap_notice", ctx.bot.send_message, chat_id, text)
         return True
-    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids)
+    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids,
+                                 bill_uid=uid, bill_file_id=file_ids[0] if len(file_ids) == 1 else None)
     return True
 
 
-async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
+async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids, *, bill_uid=None, bill_file_id=None):
     if not entry_ids:
         return
+    markup = _unphoto_markup(ctx, listing_id, entry_ids)
+    if bill_uid is not None and bill_file_id:   # BILLBTN2: a single photo sent while editing may be a bill
+        markup = _with_bill_offer(ctx, bill_uid, markup, bill_file_id)
     await _best_effort(
         "adopted_photos_notice", ctx.bot.send_message, chat_id,
         f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
-        reply_markup=_unphoto_markup(ctx, listing_id, entry_ids))
+        reply_markup=markup)
 
 
 def _unphoto_markup(ctx, listing_id, entry_ids):
@@ -1415,17 +1453,7 @@ async def kept_paste_callback(update, ctx):
     if action == "list":
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else ""
-        listing = db.get_listing(listing_id)
-        done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
-                if hold_id else {"ok": False, "reason": "gone"})
-        if not done.get("ok"):
-            await q.edit_message_text(
-                done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
-                else "Bài này đã hết hạn hoặc đã được xử lý.")
-            return
-        _start_photo_store(listing_id, done["entry_ids"])
-        await q.edit_message_text(
-            f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        await _attach_held_to_listing(q, uid, listing_id, hold_id)
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
@@ -1602,7 +1630,7 @@ async def kept_paste_callback(update, ctx):
         if pending and pending.get("hold_id") == payload:
             ctx.user_data.pop("photo_ask", None)
         if not claimed:
-            await q.edit_message_text(_photo_hold_text(uid, "drop_gone"))
+            await q.edit_message_text(_photo_hold_gone_text(uid, payload))
             return
         log.info("photo hold dropped by broker uid=%s photos=%s", uid, len(claimed.get("photo_file_ids") or []))
         await q.edit_message_text(_photo_hold_text(uid, "dropped", n=len(claimed.get("photo_file_ids") or [])))
@@ -1611,7 +1639,9 @@ async def kept_paste_callback(update, ctx):
         made = review_queue.make_new(
             uid, payload, source="bot", chat_id=q.message.chat_id)
         if not made.get("ok"):
-            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            await q.edit_message_text(
+                _photo_hold_gone_text(uid, payload) if payload.startswith("ph:")
+                else "Bài này đã hết hạn hoặc đã được xử lý.")
             return
         row = made["row"]
         await q.edit_message_text(_kept_notice(row, broker_id=uid),
@@ -1663,6 +1693,11 @@ async def kept_paste_callback(update, ctx):
         current_listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
             "listing_id")
         if current_listing_id != listing_id:
+            # PHOTOBTN 30/11: the waiting card was saved or replaced since, but the photo still waits in the
+            # hold: the button does its own job (add to that listing), same as the "list" button.
+            if marker:
+                await _attach_held_to_listing(q, uid, listing_id, hold_id)
+                return
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
             return
@@ -1673,8 +1708,7 @@ async def kept_paste_callback(update, ctx):
             return
         pending = db.peek_held_photos(uid, hold_id)
         if not pending:
-            await q.edit_message_text(
-                "Bài này đã hết hạn hoặc đã được xử lý.")
+            await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
             return
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
@@ -1752,10 +1786,33 @@ async def kept_paste_callback(update, ctx):
         return
     pending = db.take_held_photos(uid, hold_id) if hold_id else None
     if not pending:
-        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
         return
     await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
     await _complete_kept_photo(uid, row, pending, ctx)
+
+
+def _photo_hold_gone_text(uid, hold_id):
+    """A loose photo whose hold is gone: "expired" only when the hold really passed its 5 days (row still there);
+    otherwise another button already handled the photo (Khanh 30/11)."""
+    if hold_id and db.photo_hold_expired(uid, hold_id):
+        return "Bài này đã hết hạn hoặc đã được xử lý."
+    return "Ảnh này em đã xử lý rồi ạ."
+
+
+async def _attach_held_to_listing(q, uid, listing_id, hold_id):
+    """Add the held photos of a loose-photo question to a listing of this broker (buttons "list" and a late "cur")."""
+    listing = db.get_listing(listing_id)
+    done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
+            if hold_id else {"ok": False, "reason": "gone"})
+    if not done.get("ok"):
+        await q.edit_message_text(
+            done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
+            else _photo_hold_gone_text(uid, hold_id))
+        return
+    _start_photo_store(listing_id, done["entry_ids"])
+    await q.edit_message_text(
+        f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
 
 
 def _sent_ts(msg):
@@ -2388,8 +2445,10 @@ PHOTO_CHOICE_MORE_HINT = "Bấm ▸ để xem nút của các bài tiếp theo."
 def _choice_window(entry, offset):
     """Buttons for one page of a photo choice, always within BTN6."""
     items, fixed = entry["items"], entry["fixed"]
-    paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
-    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - 1)
+    bill = entry.get("bill")   # BILLBTN2: the "this is a bill" button, on every page, counted in BTN6
+    extra = 1 if bill else 0
+    paged = len(items) + len(fixed) + extra > keyboard_policy.MAX_BUTTONS
+    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - extra - 1)
                 if paged else len(items))
     offset = offset if 0 <= offset < len(items) else 0
     shown = items[offset:offset + per_page]
@@ -2397,6 +2456,8 @@ def _choice_window(entry, offset):
                for text, cb in shown]
     buttons.extend([InlineKeyboardButton(text, callback_data=cb)]
                    for text, cb in fixed)
+    if bill:
+        buttons.append([InlineKeyboardButton(bill[0], callback_data=bill[1])])
     if paged:
         nxt = offset + per_page
         nxt = nxt if nxt < len(items) else 0
@@ -2406,7 +2467,7 @@ def _choice_window(entry, offset):
 
 
 def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
-                       new_button=False, drop_button=False):
+                       new_button=False, drop_button=False, bill=None):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
@@ -2421,12 +2482,15 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
-    already_paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
-    if drop_button and (already_paged or len(items) + len(fixed) < keyboard_policy.MAX_BUTTONS):
+    extra = 1 if bill else 0
+    already_paged = len(items) + len(fixed) + extra > keyboard_policy.MAX_BUTTONS
+    if drop_button and (already_paged or len(items) + len(fixed) + extra < keyboard_policy.MAX_BUTTONS):
         # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post; the button never
         # pushes a question that fits BTN6 into paging (test_btnfit4: exactly 6 posts stay unpaged, no drop button).
         fixed.append((PHOTO_HOLD_TEXT["vi"]["drop_btn"], f"paste:dropph:{hold_id}"))
     entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
+    if bill:
+        entry["bill"] = list(bill)
     buttons, paged = _choice_window(entry, 0)
     if paged:
         _CHOICE_PAGES[str(hold_id)] = entry
@@ -2559,6 +2623,37 @@ async def _ask_summary_photo_choice(
     _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
+def _drop_bill_from_question(uid, pending):
+    """BILLBTN2: a second photo joined the open question, so the bill offer (made for ONE photo) goes: the saved
+    page entry loses ``bill`` (memory + DB), the question markup is rebuilt without the bill row, and the number of
+    posts per page is back to what it is for a broker who owes nothing."""
+    hold_id = pending["hold_id"]
+    entry = _CHOICE_PAGES.get(str(hold_id))
+    if entry is None:
+        try:
+            entry = paste_drafts.hold_choice(uid, hold_id)
+        except Exception:
+            log.warning("photo choice page not readable", exc_info=True)
+    if entry and entry.get("bill"):
+        entry.pop("bill", None)
+        buttons, paged = _choice_window(entry, 0)
+        if paged:
+            _CHOICE_PAGES[str(hold_id)] = entry
+        else:
+            _CHOICE_PAGES.pop(str(hold_id), None)
+            pending["body"] = (pending.get("body") or "").replace("\n" + PHOTO_CHOICE_MORE_HINT, "")
+        try:
+            paste_drafts.save_hold_choice(hold_id, entry)
+        except Exception:
+            log.warning("photo choice page not saved", exc_info=True)
+        pending["markup"] = InlineKeyboardMarkup(buttons)
+    markup = pending.get("markup")
+    if markup is not None:   # an unpaged question has no saved entry: just take the bill row off
+        rows = [list(r) for r in markup.inline_keyboard]
+        kept = [[b for b in r if not str(b.callback_data or "").startswith("pay:isbill:")] for r in rows]
+        pending["markup"] = InlineKeyboardMarkup([r for r in kept if r])
+
+
 async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, reply_to_message_id=None,
                                     action_for=None, new_button=False):
     """SEC-R20 Q10/Q11 (tgweb 20/11): a loose photo that needs "which post?" -> the receipt goes out at once (once per
@@ -2570,6 +2665,8 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id])
               if pending and _photo_ask_fresh(uid, ctx) else None)
     if joined is not None:
+        if len(joined) > 1:
+            _drop_bill_from_question(uid, pending)   # BILLBTN2: the offer is for exactly one photo
         if pending.get("message_id"):
             await _best_effort(
                 "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
@@ -2580,6 +2677,7 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     await _ack_photo_batch(uid, {}, ctx, chat_id)
     hold_id = db.hold_photos_for_choice(uid, [file_id])
     kw = {"new_button": True} if new_button else {}
+    kw["bill"] = _bill_button(ctx, uid, file_id)   # BILLBTN2: one offer, kept on every page
     buttons, body = (_photo_choice_rows(targets, hold_id, action_for, **kw) if action_for
                      else _photo_choice_rows(targets, hold_id, **kw))
     markup = InlineKeyboardMarkup(buttons)
@@ -3056,7 +3154,7 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     return True
 
 
-async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False):
+async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False, offer_bill=True):
     """SEC-R20 H7-3-11 (Khanh 20/11, rule 5/11): photos that would attach to a kept post wait one collection window
     first.  A post typed inside it goes WITH these photos (the broker sent photos, then the next post); with no text
     the window ends and the photos attach to the kept post as before (LATEPHOTO)."""
@@ -3064,7 +3162,7 @@ async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=
            "album": True, "late_target": route["row"], "late_kind": route["kind"],
            "photo_ack_sent": photo_ack_sent}
     _buffers[uid] = buf
-    await _ack_photo_batch(uid, buf, ctx, chat_id)   # PHOTOACK: the receipt never waits for the window
+    await _ack_photo_batch(uid, buf, ctx, chat_id, offer_bill=offer_bill)   # PHOTOACK: the receipt never waits for the window
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
@@ -3216,7 +3314,7 @@ async def _update_hold_notice(ctx, chat_id, entry, text):
 
 
 async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False,
-                             ack=True):
+                             ack=True, offer_bill=True):
     """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold.
     ack=False: the caller says its own line (the Sửa path adopts the hold at once)."""
     entry = _quiet_photos.get(uid)
@@ -3238,7 +3336,7 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
                                 ack_sent=photo_ack_sent, held_at=entry["at"])
     log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
     if ack:
-        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True)   # PHOTOACK: receipt at once, no question
+        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True, offer_bill=offer_bill)   # PHOTOACK: receipt at once, no question
     loop = asyncio.get_running_loop()
     entry["timer"] = loop.call_later(
         QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
@@ -3311,7 +3409,9 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     (a stale one never takes these photos); photos arriving while it is fresh join it (Q11)."""
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
-    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button, drop_button=True)
+    buttons, body = _photo_choice_rows(
+        targets, hold_id, action_for, new_button=new_button, drop_button=True,
+        bill=_bill_button(ctx, uid, photos[0] if len(photos) == 1 else None))   # BILLBTN2
     markup = InlineKeyboardMarkup(buttons)
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(
@@ -6394,7 +6494,7 @@ async def _continue_confirm_correction(
     await _send_supplement_result(ctx, uid, chat_id, listing_id, result)
 
 
-async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
+async def _handle_confirm_photo(update, ctx, confirming, file_id, caption, offer_bill=True):
     """Photo sent while a draft summary is pending: attach to the draft
     and re-show the summary."""
     uid = update.effective_user.id
@@ -6468,7 +6568,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         prefix += phone_note + "\n\n"
     sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
-        reply_markup=kb)
+        reply_markup=_with_bill_offer(ctx, uid, kb, file_id) if offer_bill else kb)   # ALBUMBILL
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
     # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
     await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
@@ -6991,7 +7091,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             # FIX5b: an album without text while the summary card waits is held quietly too (as a single photo).
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
                                      reply_to_message_id=entry.get("reply_to_message_id"),
-                                     photo_ack_sent=entry.get("photo_ack_sent", False))
+                                     photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, "quiet_hold")
             return
         if len(targets) >= 2:
@@ -7003,7 +7103,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         for index, file_id in enumerate(entry["photos"]):
             await _handle_confirm_photo(
                 entry["update"], ctx, confirming, file_id,
-                caption if index == 0 else "")
+                caption if index == 0 else "", offer_bill=False)   # ALBUMBILL: no bill offer on an album
         _log_album_route(entry, key, "confirm")
         return
     if not _buffers.get(uid):
@@ -7022,12 +7122,12 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             # FIX5 (Khanh 29/11) + FIX5b: an album without text is held quietly too; the question waits 5 minutes.
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
                                      reply_to_message_id=entry.get("reply_to_message_id"),
-                                     photo_ack_sent=entry.get("photo_ack_sent", False))
+                                     photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, "quiet_hold")
             return
         if route["kind"] in ("attach", "attach_recent"):
             await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
-                              photo_ack_sent=entry.get("photo_ack_sent", False))
+                              photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, route["kind"])
             return
         if route["kind"] == "join_photo_first":
@@ -7799,7 +7899,7 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
             or (active_buf and active_buf.get("texts"))
             or durable_route in ("attach", "attach_recent"))
         if not explicit_target and has_text:
-            await _ack_photo_batch(uid, entry, ctx, msg.chat.id)
+            await _ack_photo_batch(uid, entry, ctx, msg.chat.id, offer_bill=False)   # ALBUMBILL
         elif (not explicit_target and not active_buf
               and durable_route == "none" and not recent):
             await _tell_photo_first_wait(uid, entry, ctx, msg.chat.id)
