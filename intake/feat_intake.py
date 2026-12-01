@@ -1613,7 +1613,7 @@ async def kept_paste_callback(update, ctx):
         if pending and pending.get("hold_id") == payload:
             ctx.user_data.pop("photo_ask", None)
         if not claimed:
-            await q.edit_message_text(_photo_hold_text(uid, "drop_gone"))
+            await q.edit_message_text(_photo_hold_gone_text(uid, payload))
             return
         log.info("photo hold dropped by broker uid=%s photos=%s", uid, len(claimed.get("photo_file_ids") or []))
         await q.edit_message_text(_photo_hold_text(uid, "dropped", n=len(claimed.get("photo_file_ids") or [])))
@@ -1622,7 +1622,9 @@ async def kept_paste_callback(update, ctx):
         made = review_queue.make_new(
             uid, payload, source="bot", chat_id=q.message.chat_id)
         if not made.get("ok"):
-            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            await q.edit_message_text(
+                _photo_hold_gone_text(uid, payload) if payload.startswith("ph:")
+                else "Bài này đã hết hạn hoặc đã được xử lý.")
             return
         row = made["row"]
         await q.edit_message_text(_kept_notice(row, broker_id=uid),

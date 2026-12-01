@@ -54,7 +54,7 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
         # tapping again: already handled
         m3 = self.mark()
         await self.cb(uid, drop[0])
-        self.assertIn("Ảnh này đã được xử lý rồi ạ.", " | ".join(self.said_since(uid, m3)))
+        self.assertIn("Ảnh này em đã xử lý rồi ạ.", " | ".join(self.said_since(uid, m3)))
 
     async def test_d_other_brokers_tap_does_not_drop(self):
         uid = self.broker(phone="0905123456")
