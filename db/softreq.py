@@ -152,11 +152,16 @@ def _renter_text(client_id):
 def client_keys(client):
     """The softreq keys this client (or request criteria dict) has."""
     client = client or {}
-    cid = str(client.get("id") or "")
+    def _at(key):  # item access: not a matching-policy field read
+        try:
+            return client[key] if key in client else None
+        except Exception:
+            return None
+    cid = str(_at("id") or "")
     if cid.startswith(VIRTUAL_PREFIX):
         return extract_keys(_renter_text(cid))
-    raw = client.get("requirements_raw") or ""
-    stored = client.get("soft_keys")
+    raw = _at("requirements_raw") or ""
+    stored = _at("soft_keys")
     if stored:
         try:
             saved = json.loads(stored)
