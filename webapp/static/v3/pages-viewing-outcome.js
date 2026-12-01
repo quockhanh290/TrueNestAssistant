@@ -35,7 +35,7 @@
   }
 
   App.route('/viewings/:id/outcome', 'Kết quả buổi xem', function (ctx) {
-    var vid = ctx.params.id, data = null, picks = {}, mode = 'form', saved = null, busy = false, keys = {}, handle;
+    var vid = ctx.params.id, data = null, picks = {}, mode = 'form', saved = null, busy = false, keys = {}, handle, asked = {};
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-oc" data-oc><div data-oc-box></div></div>';
     var box = ctx.el.querySelector('[data-oc-box]');
 
@@ -52,6 +52,8 @@
       var body = '', pick = o.locked ? h.outcome : picks[h.listing_id];
       if (o.locked) {
         body = '<div class="v3-oc__done">' + IC.check + '<span>Đã ghi: ' + esc(DONE[pick] || pick) + '</span></div>';
+        /* XRENTCONFIRM: căn của MG khác -> máy chủ trả owner_asked_text, đúng câu bot nói với MG */
+        if (pick === 'closed' && asked[h.listing_id]) body += '<div class="v3-oc__hint" data-owner-asked>' + IC.info + '<span>' + esc(asked[h.listing_id]) + '</span></div>';
         if (pick === 'closed' && o.deal) body += '<div class="v3-oc__ask"><b>Ghi giao dịch luôn để TrueNest tính phí nhé?</b>' + (o.dealBtn ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-deal="' + esc(h.listing_id) + '">' + IC.wallet + 'Ghi giao dịch</button>' : '') + '</div>';
       } else {
         body = '<div class="v3-oc__opts" role="radiogroup" aria-label="Khách thế nào ạ?">' + OPTS.map(function (x) {
@@ -111,7 +113,7 @@
           return;
         }
         var h = list[i], o = picks[h.listing_id], k = keys[h.listing_id + ':' + o] = keys[h.listing_id + ':' + o] || API.newKey();
-        API.saveViewingOutcome(vid, h.listing_id, o, k).then(function () { h.outcome = o; i += 1; next(); }, function (e) {
+        API.saveViewingOutcome(vid, h.listing_id, o, k).then(function (r) { h.outcome = o; if (r && r.owner_asked_text) asked[h.listing_id] = r.owner_asked_text; i += 1; next(); }, function (e) {
           busy = false; PF.haptic.error(); UI.toast(UI.errorText(e));
           if (e && (e.status === 400 || e.status === 404 || e.status === 409)) handle.reload(); else App.refreshChrome();
         });
