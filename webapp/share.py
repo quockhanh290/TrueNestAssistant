@@ -417,6 +417,10 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 </defs></svg>"""
 
 
+# Brand wordmark: plain text (a house/pill logo was tried 1/12 and rejected by the owner).
+_WORDMARK = 'TrueNest'
+
+
 def _ic(name):
     return f'<svg {_ICON_ATTRS}><use href="#i-{name}"/></svg>'
 
@@ -691,21 +695,24 @@ def _broker_card(broker, lang="vi", line_key="broker_you"):
     initial = (bname.strip()[:1] or "T").upper()
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
-    links = []
+    call = ""
     if phone_digits:
-        links.append(f'<a class="chip" data-contact="phone" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
-                     f'<span class="broker-b__phone">{_esc(bphone)}</span></a>')
-    if zalo_digits:
-        links.append(f'<a class="chip chip--blue" data-contact="zalo" href="https://zalo.me/{zalo_digits}">'
-                     f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo"))}</a>')
+        call = (f'<a class="broker-b__call" data-contact="phone" data-action="call" href="tel:{_esc(phone_digits)}" '
+                f'aria-label="{_esc(bphone)}">{_ic("phone")}</a>')
+    # Three fixed chips (Telegram, Zalo, WhatsApp): present channels are links, missing ones stay as dimmed placeholders.
     tone = {"zalo": ("chip--blue", "chat"), "whatsapp": ("chip--green", "wa"), "telegram": ("chip--teal", "send")}
+    names = {"telegram": "Telegram", "zalo": share_text.text(lang, "r_zalo"), "whatsapp": "WhatsApp"}
+    chips = {}
+    if zalo_digits:
+        chips["zalo"] = (f'<a class="chip chip--blue" data-contact="zalo" href="https://zalo.me/{zalo_digits}">'
+                         f'{_ic("chat")}{_esc(names["zalo"])}</a>')
     qr_dialog = ""
-    for item in sorted(extras, key=lambda c: {"zalo": 0, "whatsapp": 1}.get(c["channel"], 2)):
+    for item in extras:
         cls, icon = tone[item["channel"]]
         if item["channel"] == "zalo" and item.get("qr"):
             # CONTACTSET 30/11: the broker uploaded a Zalo QR, so the Zalo chip opens a frame with the code (and the link).
-            links.append(f'<button type="button" class="chip {cls}" data-contact="zalo" data-zalo-qr>'
-                         f'{_ic(icon)}{_esc(item["label"])}</button>')
+            chips["zalo"] = (f'<button type="button" class="chip {cls}" data-contact="zalo" data-zalo-qr>'
+                             f'{_ic(icon)}{_esc(item["label"])}</button>')
             qr_dialog = (f'<div class="zqr" data-zqr hidden role="dialog" aria-modal="true" aria-label="{_esc(share_text.text(lang, "r_zalo_qr"))}">'
                          f'<div class="zqr__box"><img src="{_esc(item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
                          f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
@@ -713,13 +720,19 @@ def _broker_card(broker, lang="vi", line_key="broker_you"):
                          f'{_ic(icon)}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
                          f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
             continue
-        links.append(f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
-                     f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
-    sub = share_text.text(lang, line_key) if links else share_text.text(lang, "contact")
-    row = f'<div class="broker-b__links">{"".join(links)}</div>' if links else ""
+        chips[item["channel"]] = (f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
+                                  f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
+    has_any = bool(call or chips)
+    cells = []
+    for ch in ("telegram", "zalo", "whatsapp"):
+        cells.append(chips.get(ch) or (f'<button type="button" class="chip chip--off" data-contact="{ch}" disabled>'
+                                       f'{_ic(tone[ch][1])}{_esc(names[ch])}</button>'))
+    sub = share_text.text(lang, line_key) if has_any else share_text.text(lang, "contact")
+    phone_line = f'<div class="broker-b__phone">{_esc(bphone)}</div>' if phone_digits else ""
+    row = f'<div class="broker-b__links">{"".join(cells)}</div>' if has_any else ""
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
-            f'<div class="meta">{_esc(sub)}</div>{row}</div>{qr_dialog}</section>')
+            f'<div class="meta">{_esc(sub)}</div>{phone_line}</div>{call}{row}{qr_dialog}</section>')
 
 
 def _day_label(day, lang):
@@ -837,15 +850,6 @@ def _report_form(f, lang="vi", nested=False):
       </section>'''
 
 
-def _action_bar(broker, lang="vi"):
-    """Bottom bar: Book (main) then Call (tel:, secondary when the broker has a number); nothing else."""
-    phone_digits = re.sub(r"[^0-9+]", "", broker[1] or "")
-    call = (f'<a class="btn btn--sub" data-action="call" data-contact="phone" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
-            f'{_esc(share_text.text(lang, "call"))}</a>' if phone_digits else "")
-    return (f'<div class="actionbar" data-actionbar><button type="button" class="btn" data-action="book">'
-            f'{_ic("cal")} {_esc(share_text.text(lang, "book"))}</button>{call}</div>')
-
-
 def _gallery(f, total, lang="vi"):
     photos = f["photos"]
     if not photos:
@@ -920,7 +924,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         tail = (f'<section class="card-b detail-actions">'
                 f'{_booking_form(f, lang, nested=True, client_pronoun=client_pronoun)}'
                 f'{_report_form(f, lang, nested=True)}</section>')
-        bar = _action_bar(broker, lang)
+        bar = ""       # 01/12: no bottom bar; booking form below is the main action, call icon sits in the broker box
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
@@ -1441,10 +1445,12 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     )
     language_aria = ("Language" if lang == "vi"
                      else share_text.text(lang, "language_aria"))
-    top = (f'<header class="rt-top"><div class="rt-brand">TrueNest<small>'
-           f'{_esc(share_text.text(lang, "top"))}</small></div></header>'
-           f'<div class="rt-langrow"><nav class="langsw" '
-           f'aria-label="{_esc(language_aria)}">{switches}</nav></div>')
+    cur = (f'<summary class="rt-langcur" aria-label="{_esc(language_aria)}">{_ic("globe")}'
+           f'<span>{lang.upper()}</span><svg class="ic rt-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>')
+    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
+           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
+           f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
+           f'<div class="rt-langmenu">{switches}</div></details></nav></header>')
     pronoun = share_db.page_client_pronoun(page)
     has_bar = False
     if n == 1:
@@ -1596,7 +1602,7 @@ def _error_page(kind, lang="vi"):
     heading = share_text.text(lang, head_key)
     sub = share_text.text(lang, body_key)
     return _page(heading, f"""{_SPRITE}
-    <div class="rt-app"><header class="rt-top"><div class="rt-brand">TrueNest</div></header>
+    <div class="rt-app"><header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span><span class="rt-bt">{_WORDMARK}</span></div></header>
       <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
         <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
       <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)

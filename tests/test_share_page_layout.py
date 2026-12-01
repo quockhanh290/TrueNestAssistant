@@ -173,28 +173,26 @@ class SharePageLayoutCase(unittest.TestCase):
 
     # --- contact bar -----------------------------------------------------
 
-    def test_contact_bar_has_zalo_and_call_only_when_broker_has_them(self):
-        """Q1-B commit 29ca36ea: scope the channel label 'Gọi' to the contact action bar."""
+    def test_broker_box_has_zalo_and_call_icon_only_when_broker_has_them_and_no_bottom_bar(self):
+        """01/12: bo thanh day; icon goi nam trong box moi gioi, chi co khi MG co so."""
+        call = r'<a class="broker-b__call"[^>]*href="tel:0905123456"'
         _, html = self.page([self.listing("Azura")])
-        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertIn("Trần Hoàng Nam", H.text_of(html))
         self.assertIn('href="https://zalo.me/0905123456"', html)
-        self.assertIn('href="tel:0905123456"', contact_bar)
-        self.assertRegex(H.text_of(contact_bar), r"\bGọi\b")
+        self.assertRegex(html, call)
+        self.assertNotRegex(html, r'<(?:div|nav|footer)[^>]*data-actionbar')
+        self.assertNotIn('class="actionbar"', html)
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])
-        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertNotIn("zalo.me", html)
-        self.assertIn('href="tel:0905123456"', contact_bar)
-        self.assertRegex(H.text_of(contact_bar), r"\bGọi\b")
+        self.assertRegex(html, call)
 
         db.update_broker(BROKER, zalo="0905123456", phone=None)
         _, html = self.page([self.listing("Azura")])
-        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertIn("https://zalo.me/0905123456", html)
-        self.assertNotIn("tel:", contact_bar)
-        self.assertNotRegex(H.text_of(contact_bar), r"\bGọi\b")
+        self.assertNotIn('href="tel:', html)
+        self.assertNotIn("broker-b__call", html)
 
     def test_contact_bar_respects_the_bottom_safe_area(self):
         _, html = self.page([self.listing("Azura")])
