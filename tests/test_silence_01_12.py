@@ -248,12 +248,10 @@ def _relay(uid, update, gbot):
 def grp(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "grp.sqlite"))
     db.init_db()
-    group_intake._notice_day.clear()
     group_intake._held_photos.clear()
     group_intake._recent_post.clear()
     group_intake._albums.clear()
     yield
-    group_intake._notice_day.clear()
     group_intake._held_photos.clear()
 
 
@@ -279,12 +277,33 @@ def test_b1_registered_non_post_with_price_is_told(grp):
     assert len(gbot.sent) == 1 and "chưa giống bài cho thuê" in gbot.sent[0][1], gbot.sent
 
 
-def test_b1_photo_waiting_for_text_is_told(grp):
+def test_b1_lone_photo_without_text_is_silent_but_a_gathered_post_is_told(grp):
     db.get_or_create_broker(990063, "b1p", "Anh B1P")
     db.update_broker(990063, pronoun="chị")
     gbot = _GroupBot()
     _relay(990063, _group_update(990063, photo=True), gbot)
+    assert gbot.sent == [], gbot.sent                       # a meme / lone photo: nothing
+    _relay(990063, _group_update(990063, photo=True), gbot)  # second photo in a row = a post being gathered
     assert len(gbot.sent) == 1 and "đang giữ ảnh chị gửi trong nhóm" in gbot.sent[0][1], gbot.sent
+
+
+def test_b1_unregistered_lone_photo_is_silent(grp):
+    gbot = _GroupBot()
+    _relay(990064, _group_update(990064, photo=True), gbot)
+    assert gbot.sent == []
+
+
+def test_b1_once_a_day_survives_a_restart_and_follows_the_vietnam_day(grp, monkeypatch):
+    from db import group_notice, vntime
+    gbot = _GroupBot()
+    _relay(990065, _group_update(990065, text=POST), gbot)
+    assert len(gbot.sent) == 1
+    # "restart": every in-memory structure is gone, only the DB remains
+    group_intake._held_photos.clear(); group_intake._recent_post.clear(); group_intake._albums.clear()
+    _relay(990065, _group_update(990065, text=POST), gbot)
+    assert len(gbot.sent) == 1, gbot.sent
+    assert group_notice.claim(990065, "not_registered", "2099-01-01") is True     # a later Vietnam day tells again
+    assert group_notice.claim(990065, "not_registered", "2099-01-01") is False
 
 
 # ---------------------------------------------------------------- audit: evening checklist button that no longer parses

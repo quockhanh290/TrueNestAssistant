@@ -347,8 +347,9 @@ def _is_post_text(text):
 
 # SILENCE B1 (Khanh 01/12): a post the group intake drops is told to its sender in a PRIVATE message, never in the group.
 # Threshold "looks like a post": any photo, or a text with a price (number + tr/triệu/tỷ/k/usd/đ, or parser._rental_price_evidence).
-# Plain chat without a price stays silent.  At most one notice per kind per broker per VN day (kept in memory).
-_notice_day = {}      # (uid, kind) -> VN date string
+# Plain chat without a price stays silent, and so does a photo without caption.  At most one notice per kind per
+# broker per VN day (table group_notice_sent).
+# (the once-a-day memory is the table group_notice_sent, see db/group_notice.py)
 
 NOTICE_TEXT = {
     "not_registered": "Em thấy {pn} đăng bài trong nhóm nhưng em chưa có tài khoản của {pn} nên chưa đọc được ạ. "
@@ -367,7 +368,8 @@ _PRICE_WORD = re.compile(r"\d[\d.,]*\s*(?:tr|trieu|ty|ti|usd|vnd|k|\$|d|dong)(?!
 
 def _looks_like_post(msg):
     if getattr(msg, "photo", None):
-        return True
+        # a photo without any text is silent (a meme, a lone photo); it only counts when text may follow (held)
+        return bool((getattr(msg, "caption", None) or "").strip())
     text = getattr(msg, "text", None) or ""
     if not text.strip():
         return False
@@ -380,17 +382,17 @@ def _looks_like_post(msg):
         return False
 
 
-async def _notify_dropped(ctx, msg, uid, kind):
+async def _notify_dropped(ctx, msg, uid, kind, force=False):
     """One private line saying why a post-looking group message was not taken; once per kind per day."""
-    if not _looks_like_post(msg):
+    if not force and not _looks_like_post(msg):
         return False
     try:
         from db import vntime
         from core.utils import get_pronoun
         today = vntime.now().strftime("%Y-%m-%d")
-        if _notice_day.get((uid, kind)) == today:
+        from db import group_notice
+        if not group_notice.claim(uid, kind, today):     # persisted: a restart does not repeat the notice
             return False
-        _notice_day[(uid, kind)] = today
         pn = get_pronoun(uid)
         await ctx.bot.send_message(uid, NOTICE_TEXT[kind].format(pn=pn, Pn=pn.capitalize()))
         return True
@@ -486,7 +488,9 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
         if msg.photo and not (msg.caption or "").strip():
             _hold_photo(chat.id, uid, update, now)
             log.info("group intake hold reason=photo_before_text chat_id=%s uid=%s", chat.id, uid)
-            await _notify_dropped(ctx, msg, uid, "photo_before_text")
+            if len(_held_photos.get((chat.id, uid), [])) >= 2:
+                # two or more captionless photos in a row = a post being gathered (a lone photo stays silent)
+                await _notify_dropped(ctx, msg, uid, "photo_before_text", force=True)
             return False                  # not in the intake (yet): only a following post text releases it
         log.info("group intake skip reason=not_a_post chat_id=%s uid=%s", chat.id, uid)
         await _notify_dropped(ctx, msg, uid, "not_a_post")

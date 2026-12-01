@@ -181,9 +181,8 @@ class GroupIntakeTest(tf.LinhFlowTest):
         finally:
             offtopic_ai.classify = real
         self.assertEqual(calls, [])
-        # SILENCE B1: chatter text stays silent; only the photo (looks like a post) gets one private line
-        self.assertEqual([(m["kind"], m["chat_id"]) for m in self.outbox], [("send", uid)])
-        self.assertIn("đang giữ ảnh", self.outbox[0]["text"])
+        # SILENCE B1: chatter text and a lone captionless photo stay silent
+        self.assertEqual(self.outbox, [])
         self.assertNotIn(uid, _buffers)
 
     async def test_group_post_is_never_an_edit_reply(self):
