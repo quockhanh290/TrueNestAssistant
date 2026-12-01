@@ -5,7 +5,7 @@ fee never change from it (owner 07/11 point 8)."""
 from contextlib import closing
 import sqlite3
 
-from db import renter
+from db import pair_events, renter
 from db.core import connect, _now
 
 ANSWERS = ("deposited", "negotiating", "not_renting")
@@ -30,6 +30,8 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
             " answered_at=excluded.answered_at"
             " WHERE renter_deal_checks.answer <> excluded.answer",
             (request_id, listing_id, answer, answered_at))
+        if cur.rowcount:
+            pair_events.on_home_answer(conn, request_id, listing_id, None, "deal_check_answered", {"answer": answer}, answered_at)
         conn.commit()
     if cur.rowcount == 0:
         return {"request_id": request_id, "listing_id": listing_id,

@@ -12,7 +12,7 @@ from contextlib import closing
 
 import db
 from core import config
-from db import ai_budget_overrides, vntime
+from db import ai_budget_overrides, pair_events, vntime
 from db.core import connect
 from db.listings import LISTING_STATUSES
 
@@ -174,6 +174,7 @@ def _move(listing_id, old, new, now, path):
         if won:
             conn.execute("INSERT INTO tg_events (listing_id, old_status, new_status, changed_by, created_at) "
                          "VALUES (?, ?, ?, 'admin', ?)", (listing_id, old, new, now))
+            pair_events.on_listing_status(conn, listing_id, old, new, "admin", now)
             conn.commit()
             return "ok"
         conn.rollback()

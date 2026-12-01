@@ -11,6 +11,7 @@ cancellation message. ``settle`` runs this once per request; it is a single SELE
 from contextlib import closing
 
 from .core import connect, _now
+from . import pair_events
 
 OPEN_STATUSES = ("open", "proposed", "chosen")
 ENDED_KIND = "renter_request_ended"
@@ -66,6 +67,7 @@ def end_pending_invites(conn, request_id, name, status, now):
         "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='pending'", (request_id,))]
     for broker_id in brokers:
         queue_invite_ended(conn, request_id, broker_id, why, name, now)
+        pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="invite_closed", actor="system", detail={"reason": "request_ended"}, now=now)
     if brokers:
         conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
                      " WHERE request_id=? AND status='pending'", (now, request_id))
