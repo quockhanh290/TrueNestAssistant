@@ -726,7 +726,10 @@ class TestE_SeveralPrices(IntakeCase):
 
 
 # ======================================================================================
-# G. A photo with no caption after B became a kept draft, while A's summary waits (owner, 31/10)
+# G. A photo with no caption after B became a kept draft, while A's summary waits.
+# Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): a captionless photo within 10 minutes of the latest
+# post goes to that post AT ONCE, even with a summary card waiting -> B (g1, g2, g4).  The old one-tap question
+# (31/10) now comes only past 10 minutes, after the FIX5b quiet hold runs out (g3, g5, g6, g8).
 # ======================================================================================
 class TestG_LatePhoto(IntakeCase):
 
@@ -738,72 +741,81 @@ class TestG_LatePhoto(IntakeCase):
         self.clock.advance(6)
         return lid, self.kept(uid)[0]
 
-    async def test_g1_asks_once_and_moves_nothing_yet(self):
-        uid = self.broker()
+    async def late_photo_question(self, uid):
+        """Past 10 minutes since B (the latest post): the photo is held quietly (FIX5b), the hold runs out and the
+        A-or-B question comes.  Returns the outbox mark before the photo."""
         lid, b = await self.b_kept(uid)
+        self.clock.now = b["created_at"] + 601
         mark = len(self.outbox)
         await self.photo(uid, "late")
         await self.fire_flush(uid)
-        self.assertEqual(self.question_count(mark), 1, self.data_since(mark))
-        self.button("paste:pick:", b["id"], mark)
-        self.button("paste:cur:", mark=mark)
-        self.assert_a_untouched(lid)
-        self.assertEqual(self.record_with(uid, "3PN")[1], [])
-
-    async def test_g2_one_tap_to_b(self):
-        uid = self.broker()
-        lid, b = await self.b_kept(uid)
-        mark = len(self.outbox)
-        await self.photo(uid, "late")
-        await self.fire_flush(uid)
-        await self.cb(uid, self.button("paste:pick:", b["id"], mark))
+        held = feat_intake._quiet_photos.get(uid)
+        if held is not None:
+            self.clock.advance(feat_intake.QUIET_PHOTO_WINDOW + 1)
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
         await self.drain()
+        return lid, b, mark
+
+    def no_question_no_quiet_hold(self, uid, mark):
+        self.assertEqual(self.question_count(mark), 0, self.data_since(mark))
+        self.assertEqual(self.question_count(mark, "paste:cur:"), 0, self.data_since(mark))
+        self.assertFalse([m.get("text") for m in self.outbox[mark:] if "5 phút" in (m.get("text") or "")],
+                         "held quietly for 5 minutes")
+        self.assertNotIn(uid, feat_intake._quiet_photos)
+
+    async def test_g1_goes_to_b_at_once_and_asks_nothing(self):
+        uid = self.broker()
+        lid, b = await self.b_kept(uid)
+        mark = len(self.outbox)
+        await self.photo(uid, "late")
+        await self.fire_flush(uid)
+        self.no_question_no_quiet_hold(uid, mark)
+        self.assert_a_untouched(lid)
+        self.assertEqual(self.record_with(uid, "3PN")[1], ["late"])
+
+    async def test_g2_b_gets_it_with_no_tap_and_still_waits_behind_a(self):
+        uid = self.broker()
+        lid, b = await self.b_kept(uid)
+        mark = len(self.outbox)
+        await self.photo(uid, "late")
+        await self.fire_flush(uid)
         self.assert_a_untouched(lid)
         self.assertEqual(self.record_with(uid, "3PN")[1], ["late"])
         self.assertEqual(self.confirming_id(uid), lid, "B must wait behind A")
+        # LATEPHOTO 5/11: the automatic attach carries "Không phải bài này" to undo it
+        self.assertTrue(any(d.startswith("paste:notthis:") for d in self.data_since(mark)), self.data_since(mark))
 
-    async def test_g3_one_tap_to_a(self):
+    async def test_g3_past_ten_minutes_one_tap_to_a(self):
         uid = self.broker()
-        lid, b = await self.b_kept(uid)
-        mark = len(self.outbox)
-        await self.photo(uid, "late")
-        await self.fire_flush(uid)
+        lid, b, mark = await self.late_photo_question(uid)
         await self.cb(uid, self.button("paste:cur:", mark=mark))
         await self.drain()
         self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa", "late"])
         self.assertEqual(db.get_listing(lid)["parsed"]["price_vnd"], A_PRICE)
         self.assertEqual(self.record_with(uid, "3PN")[1], [])
 
-    async def test_g4_an_album_with_no_caption_asks_once_and_keeps_every_photo(self):
+    async def test_g4_an_album_with_no_caption_goes_to_b_whole_at_once(self):
         uid = self.broker()
         lid, b = await self.b_kept(uid)
         mark = len(self.outbox)
         await self.album(uid, ["l1", "l2", "l3"], mg_id="late")
         await self.fire_media(uid)
-        self.assertEqual(self.question_count(mark), 1, self.data_since(mark))
-        await self.cb(uid, self.button("paste:pick:", b["id"], mark))
-        await self.drain()
+        self.no_question_no_quiet_hold(uid, mark)
         self.assert_a_untouched(lid)
         self.assertEqual(sorted(self.record_with(uid, "3PN")[1]), ["l1", "l2", "l3"])
 
-    async def test_g5_a_button_pressed_after_a_finished_changes_nothing(self):
+    async def test_g5_past_ten_minutes_a_button_pressed_after_a_finished_changes_nothing(self):
         uid = self.broker()
-        lid, b = await self.b_kept(uid)
-        mark = len(self.outbox)
-        await self.photo(uid, "late")
-        await self.fire_flush(uid)
+        lid, b, mark = await self.late_photo_question(uid)
         data = self.button("paste:cur:", mark=mark)
         self.ud(uid).pop("confirming")
         await self.cb(uid, data)
         await self.drain()
         self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa"])
 
-    async def test_g6_another_broker_cannot_press_it(self):
+    async def test_g6_past_ten_minutes_another_broker_cannot_press_it(self):
         uid, other = self.broker(), self.broker()
-        lid, b = await self.b_kept(uid)
-        mark = len(self.outbox)
-        await self.photo(uid, "late")
-        await self.fire_flush(uid)
+        lid, b, mark = await self.late_photo_question(uid)
         data = self.button("paste:cur:", mark=mark)
         theirs = await self.summary_waiting(other, photo="po")     # a summary of their own, so only the owner check can stop it
         await self.cb(other, data)
@@ -811,12 +823,9 @@ class TestG_LatePhoto(IntakeCase):
         self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa"])
         self.assertEqual(db.get_listing(theirs)["photo_file_ids"], ["po"])
 
-    async def test_g8_every_late_photo_button_fits_telegram(self):
+    async def test_g8_past_ten_minutes_every_late_photo_button_fits_telegram(self):
         uid = self.broker()
-        await self.b_kept(uid)
-        mark = len(self.outbox)
-        await self.photo(uid, "late")
-        await self.fire_flush(uid)
+        _lid, _b, mark = await self.late_photo_question(uid)
         data = self.data_since(mark)
         self.assertTrue(any(d.startswith("paste:cur:") for d in data), data)
         self.assertEqual([d for d in data if len(d.encode()) > 64], [])

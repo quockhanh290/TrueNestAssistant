@@ -172,6 +172,7 @@ SHOW = {
     "dupask": "đi màn hỏi trùng có sẵn, không tạo im lặng, không tính lỗi",
     "conflict": "hỏi Đổi/Giữ, chưa đổi trường trên căn {to}",
     "ask_pending": "hỏi ảnh vào căn/bài nào và giữ ảnh chờ lựa chọn",
+    "latest": "vào ngay bài mới nhất {to}, không hỏi, không giữ im 5 phút",
 }
 JK = "luật 1 chốt 1/11: not_rental từ 40 ký tự, căn chờ hoặc giỏ mở"
 
@@ -564,6 +565,14 @@ def build_cells():
     for sid in ("S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S26", "S27", "S31", "S32"):
         axis, _sid, key, _old = cells[f"{sid}__t_nof"]
         cells[f"{sid}__t_nof"] = (axis, sid, key, E("beside", "Khanh 20/11 SEC-R20 Q1+Q4+Q5"))
+    # đổi theo quyết định Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): ảnh không chữ tới trong 10 phút
+    # sau bài mới nhất thì vào ngay bài đó, kể cả khi thẻ tóm tắt đang chờ (thay "hỏi" 5/11 và "giữ im 5 phút" FIX5b).
+    # S09/T5_S08: B trong hàng đợi sau A; S10/T5_S07: B nháp giữ sau A -> B.  S11: B giữ trước A -> A mới nhất.
+    for cid, to in (("S09__p_none", "B"), ("S09__a_none", "B"), ("S10__p_none", "B"), ("S10__a_none", "B"),
+                    ("S11__p_none", "A"), ("S11__a_none", "A"), ("T5_S07__p_none", "B"), ("T5_S07__a_none", "B"),
+                    ("T5_S08__p_none", "B"), ("T5_S08__a_none", "B")):
+        axis, sid, key, _old = cells[cid]
+        cells[cid] = (axis, sid, key, E("latest", "Khanh 01/12", to=to))
     for sid in ("S04", "S06", "S07"):
         cells[f"HH_{sid}__two"] = ("hh", sid, "t_full", IMP(SAME_TIME))
     cells["S25b__idle_no_recent"] = ("co", "S25", "t_full", IMP(
@@ -1251,6 +1260,16 @@ class Matrix(R3):
         self._nothing(i, hits, has_photos, fails)
         self._no_strike(strikes, fails)
 
+    def ck_latest(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
+        """Khanh 01/12: the captionless photo went at once into the latest post e.to; no question, no quiet hold."""
+        (self.ck_to if e.to == "A" else self.ck_join)(w, i, e, recs, hits, has_photos, datas, strikes, level0,
+                                                      fails, before)
+        asked = [d for d in datas if d.startswith(("paste:pick:", "paste:cur:", "paste:list:", "paste:new:"))]
+        if asked:
+            fails.append(f"R vẫn hỏi ghép vào bài nào: {asked[:3]}")
+        if feat_intake._quiet_photos.get(w["uid"]):
+            fails.append("R ảnh bị giữ im 5 phút thay vì vào bài mới nhất")
+
     def ck_ask_stray(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
         if not any(d.startswith("stray:") for d in datas):
             fails.append("R không hỏi ảnh của căn gần nhất")
@@ -1382,12 +1401,19 @@ class Matrix(R3):
         return self.data_of("paste:fix")
 
     async def late_question(self, uid):
-        """A waits, B is a kept draft after it, a captionless photo asks which post."""
+        """A waits, B is a kept draft after it, a captionless photo asks which post.
+        Khanh 01/12: within 10 minutes of B the photo goes to B at once (no question, cells S10__p_none ...), so the
+        question these old buttons answer comes only past 10 minutes, after the FIX5b quiet hold runs out."""
         await self.summary_waiting(uid)
         self.clock.advance(1)
         await self.hand_text(uid, TEXT_B)
-        self.clock.advance(1)
+        self.clock.now = self.kept(uid)[0]["created_at"] + 601
         await self.photo(uid, "x1")
+        await self.close_windows(uid)
+        held = feat_intake._quiet_photos.get(uid)
+        if held is not None:
+            self.clock.advance(feat_intake.QUIET_PHOTO_WINDOW + 1)
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
         await self.close_windows(uid)
 
     async def run_button(self, bid):

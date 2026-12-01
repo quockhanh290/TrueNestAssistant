@@ -64,6 +64,13 @@ class Fix5bRealStateTest(fix5.Fix5PhotoThenTextTest):
         await self.private_photo(uid, "card0", caption=POST_VNG)
         await self.finish(uid)
         self.assertIsNotNone(self.ctx(uid).user_data.get("confirming"), self.said(uid))
+        # Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): a captionless photo within 10 minutes of the
+        # latest post goes to it at once, card or not.  These FIX5b cases are about a photo that waits for its text,
+        # which now applies past 10 minutes only, so the card is made an hour old (the kept posts already are).
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        with db.connect() as conn:
+            conn.execute("UPDATE tg_listings SET created_at = ? WHERE id = ?", (time.time() - 3600, lid))
+            conn.commit()
 
     def assert_one_post(self, uid, mark, photos, needle="Phạm Văn Đồng"):
         said = self.said_since(uid, mark)
