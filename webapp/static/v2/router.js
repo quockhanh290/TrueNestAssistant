@@ -371,7 +371,7 @@
       if (!renterPath && root.TrueNestAPI) {
         /* FEEBLOCK: a 403 terms_required from send/hold/confirm opens the terms screen; after agreeing the broker goes back. */
         root.TrueNestAPI.onTermsRequired = function () {
-          if (!match('/terms')) { PF.openLink('/v3/terms'); return; }       /* /v2 has no terms screen: open the v3 one */
+          if (!match('/terms')) { PF.navigateSameOrigin('/v3/terms'); return; }       /* /v2 has no terms screen: go to the v3 one inside the webview (openLink would leave to the browser, no initData) */
           if (top() && top().path !== '/terms') App.go('/terms');
         };
       }

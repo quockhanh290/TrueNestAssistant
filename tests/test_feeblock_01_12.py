@@ -226,24 +226,71 @@ def test_q7_sentence_1_names_the_amount_and_days_in_the_limited_lead(rw):
     assert limited["text"] == text and "công nợ phí sàn" not in limited["text"]
 
 
-def test_q7_sentence_2_is_sent_once_per_debt_period_with_the_pay_button(rw):
+def _tick(rw):
+    """Run the real send_tick of the renter dispatcher against a fake bot; returns [(chat_id, text, buttons)]."""
+    import asyncio
+    from types import SimpleNamespace
+    sent = []
+
+    class Bot:
+        async def send_message(self, chat_id, text, reply_markup=None, **kw):
+            rows = reply_markup.inline_keyboard if reply_markup else []
+            sent.append((chat_id, text, [b for r in rows for b in r]))
+            return SimpleNamespace(message_id=len(sent))
+    asyncio.run(prod("renter.feat_renter_dispatch").send_tick(SimpleNamespace(bot=Bot())))
+    return sent
+
+
+def _mine(sent):
+    return [m for m in sent if m[0] == L]
+
+
+def test_q7_sentence_2_goes_out_from_send_tick_without_any_lead_and_only_once(rw):
     rw.named_broker(L)
     owe(rw, L, 9)
-    assert terms().notify_first_block(L) is True
-    assert terms().notify_first_block(L) is False, "once per debt period"
-    sent = _outbox(rw)
-    assert len(sent) == 1
+    mine = _mine(_tick(rw))
+    assert len(mine) == 1, mine
     pn = prod("db.brokers").broker_pronoun(L)
-    assert sent[0]["text"] == (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí 1.500.000 ₫ "
-                               "đã quá 7 ngày. Khách đang hẹn xem vẫn giữ nguyên. Thanh toán xong là nhận lại ngay.")
-    assert sent[0]["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"].endswith("/v3/pay")
+    assert mine[0][1] == (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí 1.500.000 ₫ "
+                          "đã quá 7 ngày. Khách đang hẹn xem vẫn giữ nguyên. Thanh toán xong là nhận lại ngay.")
+    assert mine[0][2][0].web_app.url.endswith("/v3/pay")
+    assert not _mine(_tick(rw)), "the next tick (and a restart: the state is in the database) is silent"
 
 
 def test_q7_sentence_2_is_not_sent_when_nothing_is_overdue(rw):
     rw.named_broker(L)
     owe(rw, L, 5)
-    assert terms().notify_first_block(L) is False
-    assert not _outbox(rw)
+    assert not _mine(_tick(rw))
+
+
+def test_q7_paying_the_oldest_fee_while_another_is_overdue_is_not_a_new_period(rw):
+    rw.named_broker(L)
+    oldest = owe(rw, L, 12)
+    owe(rw, L, 9)
+    assert len(_mine(_tick(rw))) == 1
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE deals SET paid=1 WHERE id=?", (oldest,))
+        conn.commit()
+    assert gate(L) == (False, "fee_overdue")
+    assert not _mine(_tick(rw)), "still inside the same debt period"
+
+
+def test_q7_a_new_period_after_all_overdue_fees_were_paid_says_it_again(rw):
+    rw.named_broker(L)
+    first = owe(rw, L, 9)
+    assert len(_mine(_tick(rw))) == 1
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE deals SET paid=1 WHERE id=?", (first,))
+        conn.commit()
+    assert not _mine(_tick(rw))          # back to zero: the period ends
+    owe(rw, L, 9)
+    assert len(_mine(_tick(rw))) == 1
+
+
+def test_q7_sentence_2_is_the_first_thing_the_broker_gets_from_the_tick(rw):
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    assert _mine(_tick(rw))[0][1].startswith("Từ hôm nay")
 
 
 def test_group_reply_uses_a_url_button_never_web_app(monkeypatch):
@@ -253,13 +300,28 @@ def test_group_reply_uses_a_url_button_never_web_app(monkeypatch):
     button = markup.inline_keyboard[0][0]
     assert button.url == "https://t.me/truenest_testbot?startapp=terms"
     assert button.web_app is None
+
+
+def test_group_button_falls_back_to_the_running_bots_username(monkeypatch):
+    from core import config
     monkeypatch.setattr(config, "BOT_USERNAME", "")
-    assert prod("account.terms_text").terms_link_markup() is None
+    text = prod("account.terms_text")
+    assert text.terms_link_markup(bot_username="live_bot").inline_keyboard[0][0].url == \
+        "https://t.me/live_bot?startapp=terms"
+    assert text.terms_link_markup() is None, "only when neither is known"
 
 
-def test_v2_router_falls_back_to_the_v3_terms_screen():
-    src = (pathlib.Path(__file__).resolve().parent.parent / "webapp" / "static" / "v2" / "router.js").read_text(
-        encoding="utf-8")
-    hook = src[src.index("onTermsRequired = function"):]
-    hook = hook[:hook.index("};")]
-    assert "match('/terms')" in hook and "PF.openLink('/v3/terms')" in hook
+def test_v2_terms_required_navigates_inside_the_webview_not_to_the_outside_browser():
+    import json
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    root = pathlib.Path(__file__).resolve().parent
+    out = subprocess.run([node, str(root / "js_probe_terms_nav.js"), str(root.parent / "webapp/static/v2/platform.js"),
+                          str(root.parent / "webapp/static/v2/router.js")], capture_output=True, text=True,
+                         timeout=60, check=True).stdout
+    probe = json.loads(out)
+    assert probe["same"] is True and probe["other"] is False
+    assert probe["hook_calls"] == [["assign", "https://app.test/v3/terms"]], probe       # no openLink, no window.open

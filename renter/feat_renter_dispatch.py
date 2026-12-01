@@ -72,7 +72,30 @@ def _booking_viewing_id(payload):
     return (booking or {}).get("viewing_id")
 
 
+async def send_first_block_notices(ctx):
+    """FEEBLOCK Q7 sentence 2, sent when a broker becomes blocked (no lead needed), once per debt period. Runs at the
+    start of send_tick so it always goes before a limited lead (sentence 1). Marked sent only after Telegram took it."""
+    from account import debt_text
+    from db import broker_terms
+    try:
+        due = broker_terms.first_block_due()
+    except Exception as exc:
+        log.warning("first-block scan failed: %s", exc)
+        return
+    for broker_id in due:
+        try:
+            await ctx.bot.send_message(
+                chat_id=broker_id, text=broker_terms.first_block_text(broker_id),
+                reply_markup=InlineKeyboardMarkup(
+                    [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]))
+            broker_terms.mark_first_block_sent(broker_id)
+        except Exception as exc:
+            log.warning("first-block notice to %s failed: %s", broker_id, exc)
+
+
 async def send_tick(ctx):
+    await send_first_block_notices(ctx)
+
     async def sender(chat_id, payload):
         if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
             # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)
@@ -220,12 +243,6 @@ async def send_tick(ctx):
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))
-        if payload.get("limited") == "debt":      # FEEBLOCK Q7 sentence 2: once per debt period
-            try:
-                from db import broker_terms
-                broker_terms.notify_first_block(chat_id)
-            except Exception as exc:
-                log.warning("first-block notice failed: %s", exc)
 
     return await send_queue.send_due(sender)
 

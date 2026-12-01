@@ -367,6 +367,18 @@
     root.open(u, '_blank', 'noopener');
   }
 
+  /** FEEBLOCK: go to another screen of this same app INSIDE the webview (openLink opens the outside browser, which has no
+   *  initData). Same origin only; returns false (does nothing) for any other address. Telegram keeps initData in
+   *  sessionStorage, so the next page still signs in. */
+  function navigateSameOrigin(p) {
+    try {
+      var u = new URL(p, root.location.href);
+      if (u.origin !== root.location.origin) return false;
+      root.location.assign(u.href);
+      return true;
+    } catch (e) { return false; }
+  }
+
   var started = false;
   function init() {
     if (started) return; started = true;
@@ -404,6 +416,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

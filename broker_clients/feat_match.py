@@ -1589,7 +1589,7 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         markup = None
         if kind == "terms":      # FEEBLOCK: the terms screen, then press the button again
             from account import terms_text
-            markup = terms_text.terms_link_markup()      # a group reply: url button, never web_app
+            markup = terms_text.terms_link_markup(bot_username=getattr(ctx.bot, "username", None))    # a group reply: url button, never web_app
         await reply(result.get("text_vi") or db.match.REFUSAL_TEXT_VI["closed"], reply_markup=markup)
         return
     pn = get_pronoun(replier.id)

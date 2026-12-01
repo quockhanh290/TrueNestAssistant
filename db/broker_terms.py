@@ -210,25 +210,51 @@ def first_block_text(broker_id, path=None):
             f"Thanh toán xong là nhận lại ngay.")
 
 
-def notify_first_block(broker_id, now=None, path=None):
-    """Queue Q7 sentence 2 once per debt period (keyed by the oldest overdue deal) with the pay button.
-    True when queued now; False when already sent or nothing is overdue. Not for use inside a write transaction."""
-    debt = fee_overdue(broker_id, now=now, path=path)
-    if not debt["count"]:
-        return False
-    episode = "d" + str(min(debt["deal_ids"]))
-    with closing(connect(path)) as conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
-                     "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, day))")
-        cur = conn.execute("INSERT OR IGNORE INTO ops_counters (name, day, n) VALUES (?, ?, 1)",
-                           (f"feeblock_notice:{broker_id}", episode))
+def _state_conn(path):
+    conn = connect(path)
+    conn.execute("CREATE TABLE IF NOT EXISTS feeblock_debt_state (broker_id INTEGER PRIMARY KEY, "
+                 "active INTEGER NOT NULL, notified_at REAL)")
+    return conn
+
+
+def first_block_due(path=None, now=None):
+    """Brokers who must hear Q7 sentence 2 now. A debt period starts when a broker goes from 0 overdue fees to 1 or
+    more and ends when he is back to 0; paying the oldest fee while another is still overdue does NOT start a new one.
+    Scans every broker with an unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
+    Not for use inside a write transaction."""
+    with closing(_state_conn(path)) as conn:
+        try:
+            owing = {r[0] for r in conn.execute(
+                "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0")}
+        except sqlite3.OperationalError:
+            owing = set()
+        inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}
         conn.commit()
-        fresh = cur.rowcount == 1
-    if not fresh:
-        return False
-    from account import debt_text
-    from .notify import queue_notification
-    queue_notification("admin_action_notice", payload={
-        "broker_id": broker_id, "text": first_block_text(broker_id, path=path),
-        "reply_markup": debt_text.pay_markup_dict("Thanh toán phí")}, path=path)
-    return True
+    due = []
+    for broker_id in sorted(owing | inside):
+        count = fee_overdue(broker_id, now=now, path=path)["count"]
+        with closing(_state_conn(path)) as conn:
+            row = conn.execute("SELECT active, notified_at FROM feeblock_debt_state WHERE broker_id=?",
+                               (broker_id,)).fetchone()
+            if not count:
+                if row and row[0]:
+                    conn.execute("UPDATE feeblock_debt_state SET active=0 WHERE broker_id=?", (broker_id,))
+            elif not row:
+                conn.execute("INSERT INTO feeblock_debt_state (broker_id, active, notified_at) VALUES (?, 1, NULL)",
+                             (broker_id,))
+                due.append(broker_id)
+            elif not row[0]:
+                conn.execute("UPDATE feeblock_debt_state SET active=1, notified_at=NULL WHERE broker_id=?",
+                             (broker_id,))
+                due.append(broker_id)
+            elif row[1] is None:
+                due.append(broker_id)
+            conn.commit()
+    return due
+
+
+def mark_first_block_sent(broker_id, now=None, path=None):
+    with closing(_state_conn(path)) as conn:
+        conn.execute("UPDATE feeblock_debt_state SET notified_at=? WHERE broker_id=?",
+                     (_now() if now is None else now, broker_id))
+        conn.commit()

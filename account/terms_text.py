@@ -8,16 +8,17 @@ def terms_url():
     return (config.WEBAPP_URL or "").rstrip("/") + "/v3/terms"
 
 
-def terms_link_url():
-    """https://t.me/<bot>?startapp=terms, or None when the bot username is not configured. A group reply cannot carry a
-    web_app button (Telegram refuses it), so groups get this plain url button."""
-    username = (getattr(config, "BOT_USERNAME", "") or "").strip().lstrip("@").strip()
+def terms_link_url(bot_username=None):
+    """https://t.me/<bot>?startapp=terms. A group reply cannot carry a web_app button (Telegram refuses it), so groups
+    get this plain url button. The username is BOT_USERNAME, else the running bot's own (ctx.bot.username, cached by
+    PTB after initialize), so the button exists even when the variable is not set. None only when neither is known."""
+    username = (getattr(config, "BOT_USERNAME", "") or bot_username or "").strip().lstrip("@").strip()
     return f"https://t.me/{username}?startapp=terms" if username else None
 
 
-def terms_link_markup(label="Xem điều khoản"):
+def terms_link_markup(label="Xem điều khoản", bot_username=None):
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-    url = terms_link_url()
+    url = terms_link_url(bot_username)
     return InlineKeyboardMarkup([[InlineKeyboardButton(label, url=url)]]) if url else None
 
 
