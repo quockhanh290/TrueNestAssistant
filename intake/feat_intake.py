@@ -1324,6 +1324,17 @@ async def kept_paste_callback(update, ctx):
     await q.answer()
     uid = q.from_user.id
     action, payload = q.data[len("paste:"):].split(":", 1)
+    if action in ("curyes", "curno"):
+        listing_id, marker, hold_tail = payload.partition(":ph:")
+        hold_id = "ph:" + hold_tail if marker else ""
+        if action == "curyes":
+            await _attach_held_to_listing(q, uid, listing_id, hold_id, approved=True)
+            return
+        if hold_id and db.take_held_photos(uid, hold_id):
+            await q.edit_message_text("Dạ, em bỏ ảnh này rồi ạ.")
+        else:
+            await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
+        return
     if action == "photoback":
         await _photos_back_to_old_post(q, ctx, uid, payload)
         return
@@ -1613,13 +1624,10 @@ async def kept_paste_callback(update, ctx):
         if current_listing_id != listing_id:
             # PHOTOBTN 30/11: the waiting card was saved or replaced since, but the photo still waits in the
             # hold: the button does its own job (add to that listing), same as the "list" button.
-            # Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md mục 4): a question this session still holds
-            # open (photo_ask) whose waiting card is gone is answered "đã xử lý": the card was finished (or set aside)
-            # after the question, so the photo must not land on it by a late tap.  A question the session no longer
-            # remembers (restart, PHOTOBTN 30/11) still adds the held photo to that listing.
-            asked_here = (ctx.user_data.get("photo_ask") or {}).get("hold_id") == hold_id
-            if marker and not asked_here:
-                await _attach_held_to_listing(q, uid, listing_id, hold_id)
+            # Khanh 01/12 (spec mục 6): a late tap on a card that is no longer waiting asks Có/Không first; the
+            # answer is the same with or without the session remembering the question.
+            if marker:
+                await _ask_late_cur_yes_no(q, ctx, uid, listing_id, hold_id)
                 return
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
@@ -1723,7 +1731,22 @@ def _photo_hold_gone_text(uid, hold_id):
     return "Ảnh này em đã xử lý rồi ạ."
 
 
-async def _attach_held_to_listing(q, uid, listing_id, hold_id):
+async def _ask_late_cur_yes_no(q, ctx, uid, listing_id, hold_id):
+    listing = db.get_listing(listing_id)
+    pending = db.peek_held_photos(uid, hold_id) if hold_id else None
+    if not listing or listing.get("broker_id") != uid or not pending:
+        await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
+        return
+    pn = get_pronoun(uid)
+    await q.edit_message_text(
+        f"Căn «{paste_drafts.photo_target_label(listing)}» đã lưu rồi ạ. {pn.capitalize()} có muốn thêm ảnh này "
+        "vào căn đó không?",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("Có", callback_data=f"paste:curyes:{listing_id}:{hold_id}"),
+            InlineKeyboardButton("Không", callback_data=f"paste:curno:{listing_id}:{hold_id}")]]))
+
+
+async def _attach_held_to_listing(q, uid, listing_id, hold_id, *, approved=False):
     """Add the held photos of a loose-photo question to a listing of this broker (buttons "list" and a late "cur")."""
     listing = db.get_listing(listing_id)
     done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
@@ -1734,8 +1757,10 @@ async def _attach_held_to_listing(q, uid, listing_id, hold_id):
             else _photo_hold_gone_text(uid, hold_id))
         return
     _start_photo_store(listing_id, done["entry_ids"])
+    label = paste_drafts.photo_target_label(listing)
     await q.edit_message_text(
-        f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        f"Em đã thêm {done['added']} ảnh vào căn «{label}» rồi nhé 📸" if approved
+        else f"Đã thêm {done['added']} ảnh vào {label} ✓")
 
 
 def _sent_ts(msg):
@@ -7239,6 +7264,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             if latest == "card":
                 for file_id in entry["photos"]:
                     await _handle_confirm_photo(entry["update"], ctx, confirming, file_id, "", offer_bill=False)
+                _note_moveable_photos(ctx, confirming.get("listing_id"), list(entry["photos"]))
                 _log_album_route(entry, key, "confirm")
                 return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
@@ -7890,6 +7916,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 return
             if latest == "card":
                 await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
+                _note_moveable_photos(ctx, confirming.get("listing_id"), [file_id])
                 return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b (TEST7 ca 1/2/3): with the summary card on screen the photo asked at once (or joined an old

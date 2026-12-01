@@ -111,7 +111,7 @@ ngay kiểu cũ (trước FIX5b) thì không ghép. **Lỗi code cần sửa; ha
 - Kết quả KHÔNG phụ thuộc bot có khởi động lại hay không, và không phụ thuộc phiên còn nhớ câu hỏi (`photo_ask`)
   hay không. Thay cách phân «phiên còn nhớ câu hỏi» của 2505661b (cổng 01/12: lệch theo lần khởi động lại) và thay
   kỳ vọng cũ của PHOTOBTN 30/11 (bấm muộn ghép ngay) cùng g5/B05 (bấm muộn báo đã xử lý).
-- **Câu chữ đề xuất, chờ Khanh duyệt** (test chỉ kiểm nút «Có» / «Không», không kiểm nguyên văn):
+- **Khanh duyệt nguyên văn 01/12** (test chỉ kiểm nút «Có» / «Không», không kiểm nguyên văn):
   > Căn «[tên căn]» đã lưu rồi ạ. {Anh/chị} có muốn thêm ảnh này vào căn đó không?
   >
   > [Có] [Không]
