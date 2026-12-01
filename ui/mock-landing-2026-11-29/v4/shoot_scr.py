@@ -13,13 +13,14 @@ with sync_playwright() as p:
         pg = b.new_page(viewport={"width": 1100, "height": 900}, color_scheme=scheme, device_scale_factor=2)
         pg.goto(u); pg.wait_for_timeout(500)
         pg.evaluate("document.documentElement.dataset.scheme='%s'" % scheme)
+        pg.evaluate("document.documentElement.dataset.lang='%s'" % ('en' if any(s[0].endswith('e') for s in specs) else 'vi'))
         ims = []
         for did, scr, real in specs:
-            pg.evaluate("document.getElementById('%s').scrollIntoView()" % did); pg.wait_for_timeout(500)
-            pg.click("#%s .dm-tabs button:nth-child(2)" % did); pg.wait_for_timeout(500)
-            pg.evaluate("(s)=>{var a=document.querySelector('#%s .dm-app');a.innerHTML='<div class=\"scr\">'+LSCR[s]()+'</div>';var t=a.querySelector('.tall');if(t){t.style.transition='none';t.classList.add('go')}}" % did, scr)
+            pg.evaluate("(document.getElementById('%s')||document.querySelector('[data-demo=%s]')).scrollIntoView()" % (did,did)); pg.wait_for_timeout(500)
+            pg.click("[data-demo=%s] .dm-tabs button:nth-child(2)" % did); pg.wait_for_timeout(500)
+            pg.evaluate("(s)=>{var a=document.querySelector('[data-demo=%s] .dm-app');a.innerHTML='<div class=\"scr\">'+LSCR[s]()+'</div>';var t=a.querySelector('.tall');if(t){t.style.transition='none';t.classList.add('go')}}" % did, scr)
             pg.wait_for_timeout(700)
-            pg.locator("#%s .dm-phone" % did).screenshot(path="C:/tmp/pilot/_s.png")
+            pg.locator("[data-demo=%s] .dm-phone" % did).screenshot(path="C:/tmp/pilot/_s.png")
             a = Image.open("C:/tmp/pilot/_s.png").convert("RGB"); r = Image.open(IMG / (real + suf + ".jpg")).convert("RGB")
             h = 800
             ims.append((a.resize((int(a.width * h / a.height), h)), r.resize((int(r.width * h / r.height), h))))

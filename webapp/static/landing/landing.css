@@ -268,4 +268,47 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .scr .pubbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*16) calc(var(--u)*16);background:var(--b-bg);border-top:calc(var(--u)*1) solid var(--b-line)}
 .scr .pubbar i{flex:1;height:calc(var(--u)*48);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);border-radius:calc(var(--u)*14);font:600 calc(var(--u)*16)/calc(var(--u)*20) var(--f-body);font-style:normal;background:var(--b-primary);color:var(--b-on-primary)}
 .scr .pubbar i.out{flex:.8;background:var(--b-surface);color:var(--b-ink);border:calc(var(--u)*1) solid var(--b-line)}
+/* nguoi thue: sua nhu cau (pages-r3-*), de xuat (so sanh offers) */
+.scr .rcard{margin:calc(var(--u)*12) calc(var(--u)*16) 0;padding:calc(var(--u)*16);border-radius:calc(var(--u)*20);background:var(--b-surface)}
+.scr .rcard .r1{display:flex;align-items:baseline;gap:calc(var(--u)*6)}
+.scr .rcard .r1 b{font:700 calc(var(--u)*32)/calc(var(--u)*36) var(--f-num)}
+.scr .rcard .r1 span{font:400 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2)}
+.scr .rcard .r1 .pill{margin-left:auto;align-self:center}
+.scr .rcard .r2{font:400 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2);margin-top:calc(var(--u)*2)}
+.scr .rchips{display:flex;flex-wrap:wrap;gap:calc(var(--u)*8);margin-top:calc(var(--u)*12)}
+.scr .rchips i{display:inline-flex;align-items:center;gap:calc(var(--u)*6);height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*999);border:calc(var(--u)*1) solid var(--b-line);font:500 calc(var(--u)*14)/calc(var(--u)*20) var(--f-num);font-style:normal}
+.scr .rchips i svg{color:var(--b-ink-2)}
+.scr .rdots{display:flex;align-items:center;gap:calc(var(--u)*6);margin-top:calc(var(--u)*14);font:400 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2)}
+.scr .rdots u{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:var(--b-line);display:inline-block}
+.scr .rsec{margin:calc(var(--u)*18) calc(var(--u)*20) calc(var(--u)*8);font:600 calc(var(--u)*17)/calc(var(--u)*24) var(--f-body)}
+.scr .rbud{display:flex;gap:calc(var(--u)*16);padding:calc(var(--u)*16);margin:0 calc(var(--u)*16);border-radius:calc(var(--u)*20) calc(var(--u)*20) 0 0;background:var(--b-surface)}
+.scr .rbud div{flex:1}
+.scr .rbud small{display:block;font:400 calc(var(--u)*15)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2);margin-bottom:calc(var(--u)*8)}
+.scr .rbud em{display:flex;align-items:center;height:calc(var(--u)*48);padding:0 calc(var(--u)*14);border-radius:calc(var(--u)*12);background:var(--b-surface-2);font:500 calc(var(--u)*16)/calc(var(--u)*20) var(--f-num);font-style:normal}
+.scr .rgrp{margin:0 calc(var(--u)*16);padding:calc(var(--u)*14) calc(var(--u)*16);background:var(--b-surface);border-top:calc(var(--u)*1) solid var(--b-line)}
+.scr .rgrp>small{display:block;font:400 calc(var(--u)*15)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2);margin-bottom:calc(var(--u)*10)}
+.scr .rgrp .rp{display:flex;flex-wrap:wrap;gap:calc(var(--u)*10)}
+.scr .rgrp .rp i{display:inline-flex;align-items:center;justify-content:center;min-width:calc(var(--u)*44);height:calc(var(--u)*44);padding:0 calc(var(--u)*16);border-radius:calc(var(--u)*999);border:calc(var(--u)*1) solid var(--b-line);font:500 calc(var(--u)*16)/calc(var(--u)*20) var(--f-body);font-style:normal}
+.scr .rgrp .rp i.on{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+/* de xuat */
+.scr .rhead{margin:calc(var(--u)*14) calc(var(--u)*20) 0;font:700 calc(var(--u)*32)/calc(var(--u)*38) var(--f-num)}
+.scr .rsub{margin:calc(var(--u)*2) calc(var(--u)*20) calc(var(--u)*10);font:400 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);color:var(--b-ink-2)}
+.scr .orow{margin:calc(var(--u)*12) calc(var(--u)*16) 0;padding:calc(var(--u)*10);border-radius:calc(var(--u)*20);background:var(--b-surface);display:flex;gap:calc(var(--u)*12)}
+.scr .orow .op{position:relative;flex:none;width:calc(var(--u)*84);height:calc(var(--u)*122);border-radius:calc(var(--u)*14);overflow:hidden;background:var(--b-photo-bg)}
+.scr .orow .op img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scr .orow .op b{position:absolute;left:calc(var(--u)*8);top:calc(var(--u)*8);padding:calc(var(--u)*2) calc(var(--u)*7);border-radius:calc(var(--u)*8);background:var(--b-ink);color:var(--b-bg);font:600 calc(var(--u)*11)/calc(var(--u)*16) var(--f-num)}
+.scr .orow .ob{flex:1;min-width:0}
+.scr .orow .o1{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*6)}
+.scr .orow .o1 b{font:600 calc(var(--u)*16)/calc(var(--u)*22) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr .orow .o1 b.pr{font:700 calc(var(--u)*16)/calc(var(--u)*22) var(--f-num);flex:none}
+.scr .orow .o2{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*6);font:400 calc(var(--u)*12.5)/calc(var(--u)*18) var(--f-body);color:var(--b-ink-2);white-space:nowrap}
+.scr .orow .o2 .fit{font:600 calc(var(--u)*12)/calc(var(--u)*16) var(--f-num);color:var(--b-open)}
+.scr .orow .o2 svg{vertical-align:calc(var(--u)*-2)}
+.scr .orow .ob p{margin:0;font:400 calc(var(--u)*12.5)/calc(var(--u)*18) var(--f-body);color:var(--b-ink-2)}
+.scr .orow .ob .ab{display:flex;gap:calc(var(--u)*8);margin-top:calc(var(--u)*8)}
+.scr .orow .ob .ab i{flex:1;height:calc(var(--u)*44);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*6);border-radius:calc(var(--u)*999);border:calc(var(--u)*1) solid var(--b-line);font:500 calc(var(--u)*14)/calc(var(--u)*20) var(--f-body);font-style:normal}
+.scr .orow .ob .ab i.on{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.scr .abar i.gry{background:var(--b-surface-2);color:var(--b-ink);border:calc(var(--u)*1) solid var(--b-line)}
+.scr .orow .o2 span{display:flex;align-items:center;gap:calc(var(--u)*4)}
+.scr .orow .o2 svg{vertical-align:baseline}
 /* SCR-END */
