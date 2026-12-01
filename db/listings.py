@@ -1440,6 +1440,9 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
         return None
 
 
+_DRAFT_STATUSES = ("draft", "pending_info")   # same as intake/review_queue.DRAFT_STATUSES
+
+
 class _DupContext:
     """DUPFIX2: everything one incoming listing needs to be judged against old
     homes of the same broker (photo groups, the common-photo test, candidates).
@@ -1490,10 +1493,17 @@ class _DupContext:
 
         # DUPFIX L1/L3: the stored hashes of the new listing count as "has photo
         # codes" too, and a photo shared by >= 3 other homes is not evidence.
-        stored_by_owner = {r["id"]: self.stored_codes(_listing_dict(r)) for r in all_rows}
+        all_dicts = {r["id"]: _listing_dict(r) for r in all_rows}
+        stored_by_owner = {oid: self.stored_codes(d) for oid, d in all_dicts.items()}
         self.new_has_codes = bool(
             self.photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))
+        # SMALLFIX2: the "common photo" count is over DISTINCT real homes: drafts and rows already marked as
+        # duplicates of another listing are not counted, and rows of one home count once (is_common below).
+        self._rows_by_id = all_dicts
+        self._same_row_cache = {}
         self._flat_codes = [(oid, int(c, 16)) for oid, codes in stored_by_owner.items()
+                            if all_dicts[oid].get("status") not in _DRAFT_STATUSES
+                            and not (all_dicts[oid].get("duplicate_of") or "")
                             for c in codes if same_home.is_hex(c)]
         self._common_cache = {}
         self.usable_groups = []
@@ -1511,8 +1521,36 @@ class _DupContext:
         key = (code, owner_id)
         if key in self._common_cache:
             return self._common_cache[key]
-        result = same_home.is_common_same_broker(code, owner_id, self._flat_codes)
+        result = same_home.is_common_same_broker(code, owner_id, self._flat_codes,
+                                                 same_home=self.same_row_home)
         self._common_cache[key] = result
+        return result
+
+    def same_row_home(self, id_a, id_b):
+        """SMALLFIX2: two stored rows are one real home (a repost): equal normalized text, or no clash of rooms /
+        building / place / unit codes AND positive agreement (same known bedrooms, building or street)."""
+        key = (id_a, id_b) if str(id_a) <= str(id_b) else (id_b, id_a)
+        if key in self._same_row_cache:
+            return self._same_row_cache[key]
+        a, b = self._rows_by_id.get(id_a), self._rows_by_id.get(id_b)
+        result = False
+        if a is not None and b is not None:
+            from .paste_drafts import _normal_intake_text
+            ta, tb = _normal_intake_text(a.get("raw_text")), _normal_intake_text(b.get("raw_text"))
+            if _refs_conflict(a.get("raw_text"), b.get("raw_text")):
+                result = False
+            elif ta and ta == tb:
+                result = True
+            else:
+                pa, pb = _old_parsed(a), _old_parsed(b)
+                if not (_bedrooms_differ(pa, pb) or _buildings_differ(pa.get("building_name"), pb.get("building_name"))
+                        or _fields_contradict(pa, pb)):
+                    wa, wb = _building_words(pa.get("building_name")), _building_words(pb.get("building_name"))
+                    ba, bb = pa.get("bedrooms"), pb.get("bedrooms")
+                    result = bool((ba is not None and bb is not None)
+                                  or (wa and wa == wb)
+                                  or (_street_key(pa.get("street")) and _street_key(pa.get("street")) == _street_key(pb.get("street"))))
+        self._same_row_cache[key] = result
         return result
 
     def photo_score(self, parsed, old):

@@ -82,13 +82,23 @@ def flat_hash(code):
     return ones <= 8 or ones >= 56
 
 
-def is_common_same_broker(code, owner_id, flat_codes):
+def is_common_same_broker(code, owner_id, flat_codes, same_home=None):
     """Flat picture, or near a photo of >= COMMON_HOMES OTHER homes of the broker.
-    ``flat_codes`` = [(owner listing id, int hash)]."""
+    ``flat_codes`` = [(owner listing id, int hash)].
+    SMALLFIX2: ``same_home(id_a, id_b)`` (optional) says two listing rows are one real home; reposts of the
+    owner's own home then do not count, and several rows of one other home count once."""
     result = flat_hash(code)
     if not result and is_hex(code):
         x = int(code, 16)
         owners = {oid for oid, y in flat_codes if oid != owner_id and hamming(x, y) <= HAMMING_MAX}
+        if same_home is not None:
+            homes = []
+            for oid in sorted(owners):
+                if same_home(oid, owner_id):
+                    continue
+                if not any(same_home(oid, other) for other in homes):
+                    homes.append(oid)
+            owners = homes
         result = len(owners) >= COMMON_HOMES
     return result
 
