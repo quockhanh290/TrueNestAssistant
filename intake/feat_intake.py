@@ -2621,6 +2621,37 @@ async def _ask_summary_photo_choice(
     _arm_photo_question_timeout(ctx, uid, chat_id, getattr(sent, "message_id", None), hold_id)
 
 
+def _drop_bill_from_question(uid, pending):
+    """BILLBTN2: a second photo joined the open question, so the bill offer (made for ONE photo) goes: the saved
+    page entry loses ``bill`` (memory + DB), the question markup is rebuilt without the bill row, and the number of
+    posts per page is back to what it is for a broker who owes nothing."""
+    hold_id = pending["hold_id"]
+    entry = _CHOICE_PAGES.get(str(hold_id))
+    if entry is None:
+        try:
+            entry = paste_drafts.hold_choice(uid, hold_id)
+        except Exception:
+            log.warning("photo choice page not readable", exc_info=True)
+    if entry and entry.get("bill"):
+        entry.pop("bill", None)
+        buttons, paged = _choice_window(entry, 0)
+        if paged:
+            _CHOICE_PAGES[str(hold_id)] = entry
+        else:
+            _CHOICE_PAGES.pop(str(hold_id), None)
+            pending["body"] = (pending.get("body") or "").replace("\n" + PHOTO_CHOICE_MORE_HINT, "")
+        try:
+            paste_drafts.save_hold_choice(hold_id, entry)
+        except Exception:
+            log.warning("photo choice page not saved", exc_info=True)
+        pending["markup"] = InlineKeyboardMarkup(buttons)
+    markup = pending.get("markup")
+    if markup is not None:   # an unpaged question has no saved entry: just take the bill row off
+        rows = [list(r) for r in markup.inline_keyboard]
+        kept = [[b for b in r if not str(b.callback_data or "").startswith("pay:isbill:")] for r in rows]
+        pending["markup"] = InlineKeyboardMarkup([r for r in kept if r])
+
+
 async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, reply_to_message_id=None,
                                     action_for=None, new_button=False):
     """SEC-R20 Q10/Q11 (tgweb 20/11): a loose photo that needs "which post?" -> the receipt goes out at once (once per
@@ -2632,6 +2663,8 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
     joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id])
               if pending and _photo_ask_fresh(uid, ctx) else None)
     if joined is not None:
+        if len(joined) > 1:
+            _drop_bill_from_question(uid, pending)   # BILLBTN2: the offer is for exactly one photo
         if pending.get("message_id"):
             await _best_effort(
                 "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),

@@ -171,3 +171,63 @@ class BillBtn2Test(b.Fix5bRealStateTest):
         self.assertLessEqual(len(datas2), max_buttons, datas2)
         self.assertTrue([d for d in datas2 if d.startswith(BILL)], datas2)
         self.assertNotEqual(datas2, page1)
+
+    async def _page(self, uid, data):
+        import test_flows as tf
+
+        async def edit_markup(q, reply_markup=None, **_k):
+            q._outbox.append({"kind": "edit", "text": None, "markup": reply_markup, "data": q.data})
+
+        with patch.object(tf.MockCallbackQuery, "edit_message_reply_markup", edit_markup, create=True):
+            await self.cb(uid, data)
+            await self.drain(30)
+        last = self.outbox[-1]
+        self.assertEqual(last.get("data"), data, "page was not drawn")
+        return [btn.callback_data for row in last["markup"].inline_keyboard for btn in row]
+
+    async def test_d_second_photo_joining_the_question_takes_the_bill_button_off_every_page(self):
+        import json
+        uid = self.broker(phone="0905123456")
+        max_buttons, m = await self._many_posts_question(uid)
+        hold_id = self.ctx(uid).user_data["photo_ask"]["hold_id"]
+        with owes():
+            await self.private_photo(uid, "c2")
+            await self.drain(30)
+        self.assertEqual(db.paste_drafts.get_photo_hold(uid, hold_id)["photo_file_ids"], ["c1", "c2"])
+        page1 = self._datas_of_last_markup(uid)
+        self.assertFalse([d for d in page1 if d.startswith(BILL)], page1)
+        self.assertEqual(len(page1), max_buttons, "posts per page must be back to the no-debt count")
+        pg = [d for d in page1 if d.startswith("paste:pg:")]
+        self.assertTrue(pg, page1)
+        page2 = await self._page(uid, pg[0])
+        self.assertFalse([d for d in page2 if d.startswith(BILL)], page2)
+        saved = json.dumps(db.paste_drafts.hold_choice(uid, hold_id))
+        self.assertNotIn("bill", saved)
+
+    async def test_e_bill_from_page_two_sends_the_right_photo_and_closes_the_hold(self):
+        uid = self.broker(phone="0905123456")
+        sent = AsyncMock()
+        p1, p2 = pay_patches(sent)
+        max_buttons, m = await self._many_posts_question(uid)
+        hold_id = self.ctx(uid).user_data["photo_ask"]["hold_id"]
+        pg = [d for d in self._datas_of_last_markup(uid) if d.startswith("paste:pg:")]
+        page2 = await self._page(uid, pg[0])
+        bill = [d for d in page2 if d.startswith(BILL)]
+        self.assertTrue(bill, page2)
+        with owes(), p1, p2:
+            await self.cb(uid, bill[0])
+            await self.drain(30)
+        self.assertEqual(sent.await_count, 1)
+        self.assertEqual(sent.await_args.args[3], "c1")
+        self.assertIsNone(db.paste_drafts.get_photo_hold(uid, hold_id))
+
+    async def test_f_after_a_restart_page_two_still_has_the_same_bill_button(self):
+        uid = self.broker(phone="0905123456")
+        max_buttons, m = await self._many_posts_question(uid)
+        page1 = self._datas_of_last_markup(uid)
+        bill1 = [d for d in page1 if d.startswith(BILL)]
+        pg = [d for d in page1 if d.startswith("paste:pg:")]
+        feat_intake._CHOICE_PAGES.clear()          # the restart: the page entry comes back from the DB
+        page2 = await self._page(uid, pg[0])
+        self.assertEqual([d for d in page2 if d.startswith(BILL)], bill1)
+        self.assertLessEqual(len(page2), max_buttons)
