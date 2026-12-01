@@ -1,0 +1,110 @@
+{
+ "notes": [],
+ "invite": {
+  "text": "Khách đã chọn 2 căn của chị. Chị chọn một giờ xem phù hợp nhé.",
+  "rows": [
+   [
+    "Chọn căn (2)"
+   ],
+   [
+    "Chọn giờ xem"
+   ]
+  ]
+ },
+ "ids": {
+  "request": "rr:c26a42ce097e",
+  "homes": [
+   "tg:b891f03d033c",
+   "tg:c951fffef356"
+  ],
+  "viewing": "vw:50f029bb75da",
+  "client": "cli:e823d7291c6a"
+ },
+ "intent_client": null,
+ "pre30": {
+  "text": "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Anna Novak\nĐiện thoại: 0900000777\nThời gian: 09:00, 02/12/2026\nCăn xem:\n• 2PN Coral Bay Suites 11,5tr\n• 2PN Green Leaf Apartment 10,5tr",
+  "rows": [
+   [
+    "Xem lịch trong app"
+   ],
+   [
+    "Tắt loại này"
+   ]
+  ]
+ },
+ "happened": {
+  "text": "💬 Sáng nay chị dẫn Anna Novak (khách từ TrueNest) đi xem:\n• 2PN Coral Bay Suites 11,5tr\n• 2PN Green Leaf Apartment 10,5tr\n\nBuổi xem có diễn ra không ạ?",
+  "rows": [
+   [
+    "✅ Có, đã xem",
+    "🚫 Khách không đến"
+   ],
+   [
+    "❌ Hủy lịch"
+   ],
+   [
+    "📱 Mở buổi xem trong app"
+   ],
+   [
+    "Tắt loại này"
+   ]
+  ]
+ },
+ "home_question": {
+  "text": "💬 Sáng nay chị dẫn Anna Novak (khách từ TrueNest) đi xem căn 2PN · Coral Bay Suites (căn 1/2). Khách thế nào ạ?",
+  "rows": [
+   [
+    "🔑 Chốt",
+    "⏳ Sắp chốt",
+    "🤔 Cân nhắc"
+   ],
+   [
+    "👋 Loại",
+    "🚫 Khách không đến"
+   ],
+   [
+    "📱 Mở trong app"
+   ]
+  ]
+ },
+ "debrief_verdicts": {
+  "liked": "Ưng",
+  "disliked": "Không ưng",
+  "may_close": "Có thể chốt",
+  "not_viewed": "Không xem được"
+ },
+ "debrief_tags": {
+  "as_photos": "Đúng như ảnh",
+  "bright": "Sáng",
+  "quiet": "Yên tĩnh",
+  "broker_helpful": "Môi giới nhiệt tình",
+  "noisy": "Ồn",
+  "damp": "Mùi/ẩm",
+  "overpriced": "Giá chưa xứng"
+ },
+ "closed": {
+  "text": "Căn 2PN · Coral Bay Suites: đã ghi khách đã chốt ✓\n🎉 Chúc mừng chị chốt được căn này nhé!\n🔑 Ghi giao dịch luôn nhé?",
+  "rows": [
+   [
+    "📝 Ghi giao dịch"
+   ]
+  ]
+ },
+ "done_labels": {
+  "closed": "khách đã chốt",
+  "closing": "đang tiến tới chốt",
+  "considering": "khách còn cân nhắc",
+  "dropped": "khách đã loại"
+ },
+ "debrief": {
+  "text": "Khách Anna đã xem 2 căn của chị lúc 09:00 02/12:\n• Căn hộ 2PN Sơn Trà — Có thể chốt · Sáng, Đúng như ảnh\n• Căn hộ 2PN Thanh Khê — Ưng · Yên tĩnh",
+  "rows": [
+   [
+    "👀 Xem khách"
+   ],
+   [
+    "📱 Mở trong app"
+   ]
+  ]
+ }
+}

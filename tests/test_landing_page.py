@@ -75,10 +75,10 @@ class TestLandingPage(HTTPCase):
         demos = json.loads((root / "static/landing/demos.json").read_text(encoding="utf-8"))
         tpl = (root / "landing_template.html").read_text(encoding="utf-8")
         used = re.findall(r'data-demo="(\w+)"', tpl)
-        self.assertEqual(len(used), 12)
+        self.assertEqual(len(used), 19)  # 12 + m1-m5 (khop hai chieu, trung/cap nhat, diem, lien MG) them 01/12
         for d in used:
             steps = demos[d]["steps"]
-            self.assertTrue(any(s["k"] == "msg" for s in steps) and steps[-1]["k"] == "app", d)
+            self.assertTrue(any(s["k"] == "msg" for s in steps) and (steps[-1]["k"] == "app" or d in ("b2", "b3", "b4", "v2", "e11e", "e13", "e13e", "e14", "e14e")), d)  # b2-b4: bot that khong co nut mo mini app, nen khong co buoc app
             for s in steps:
                 if s["k"] == "app":
                     for suf in ("", "-toi") if s["dark"] else ("",):
@@ -89,6 +89,20 @@ class TestLandingPage(HTTPCase):
         self.assertIn("IntersectionObserver", js)
         self.assertIn("prefers-reduced-motion", js)
         self.assertNotRegex(js, r"https?://")
+
+    def test_hand_built_screens_not_screenshots(self):
+        """19 buoc app da co man dung tay (src/scr/map.json): demos.json khong duoc tro lai anh chup. Chay sai thu tu build (gen_demos* sau gen_screens) se do."""
+        import json
+        v4 = ROOT / "ui" / "mock-landing-2026-11-29" / "v4"
+        mp = json.loads((v4 / "src/scr/map.json").read_text(encoding="utf-8"))
+        demos = json.loads((ROOT / "webapp/static/landing/demos.json").read_text(encoding="utf-8"))
+        n = 0
+        for did, d in demos.items():
+            for s in d["steps"]:
+                if s["k"] == "app" and s["img"] in mp:
+                    n += 1
+                    self.assertEqual(s.get("scr"), mp[s["img"]], "%s: buoc app %s con la anh chup (chay build.py)" % (did, s["img"]))
+        self.assertGreaterEqual(n, 19)
 
 
 if __name__ == "__main__":

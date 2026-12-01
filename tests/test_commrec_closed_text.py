@@ -35,3 +35,27 @@ def test_trial_mode_no_fee_promise(h, monkeypatch):
     fee_on()
     monkeypatch.setattr(gate, "pilot_mode_status", lambda path=None: {"enabled": True})
     assert FEE_WORDS not in _closed_reply(h)
+
+
+CONGRATS = "Chúc mừng"
+
+
+def _tap_text(h, outcome):
+    lid = h.listing(building_name="Toà " + outcome)
+    tn = truenest_renter(h, [lid], viewing_at=at(10, 0))
+    assert with_prefix(tick(h, at(12, 5)), "dol:"), "setup: no outcome question"
+    set_clock(h, at(12, 7))
+    after = h.tap(OWNER, f"dol:{outcome}:{tn['viewing_id']}:0")
+    return " ".join(e.get("text") or "" for e in after)
+
+
+def test_closed_congratulates_before_the_deal_prompt(h):
+    text = _tap_text(h, "closed")
+    assert CONGRATS in text and "chốt được căn này" in text, text
+    assert text.index(CONGRATS) < text.index("Ghi giao dịch luôn"), text
+
+
+def test_other_outcomes_do_not_congratulate(h):
+    for outcome in ("closing", "considering", "dropped"):
+        text = _tap_text(h, outcome)
+        assert "đã ghi" in text and CONGRATS not in text, (outcome, text)
