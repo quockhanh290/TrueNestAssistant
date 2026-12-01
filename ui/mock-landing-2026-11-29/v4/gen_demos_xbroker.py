@@ -1,13 +1,14 @@
 """Them 2 demo: m4 (diem chat luong) va m5 (lien moi gioi) vao demos.json + 2 section vao landing_template.html.
 Chu lay tu bot that: python real_text_xbroker.py --shoot (src/xbroker_real.json + app_shots/xb/*). Chay SAU gen_demos_two_way.py. Idempotent."""
 import json, pathlib, shutil, html
+from _imgcopy import copy_or_skip
 R = pathlib.Path(__file__).resolve().parents[3]
 V4 = pathlib.Path(__file__).resolve().parent
 d = json.loads((V4 / 'src/xbroker_real.json').read_text(encoding='utf-8'))
 IMG = R / 'webapp/static/landing/img'
 for n in ('xb-propose', 'xb-board', 'q-sheet'):
     for suf in ('', '-toi'):
-        shutil.copy(V4 / 'app_shots/xb' / (n + suf + '.jpg'), IMG / (n + suf + '.jpg'))
+        copy_or_skip(V4 / 'app_shots/xb' / (n + suf + '.jpg'), IMG / (n + suf + '.jpg'))
 BOT = dict(name='Daisy · Trợ lý ảo TrueNest', av='D')
 bot = lambda t, rows=None: dict(k='msg', d='bot', text=t, **({'rows': rows} if rows else {}))
 tap = lambda t: dict(k='tap', t=t)
