@@ -190,8 +190,14 @@
     return '<div class="hd">TrueNest</div><div class="tall go" style="--n:502;top:44px;transition:none">' + detailTop() + detailRest() + '</div><div class="toast">Đã chép link</div>';
   };
   /* /s/<token>: trang cong khai cho khach */
+  P.globe = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';
+  P.down = '<path d="m6 9 6 6 6-6"/>';
+  function pubhd(tag, code) {
+    return '<div class="pubhd"><div><span class="wm"><b class="tr">True</b><b class="ne">Nest</b></span><span class="tg">' + tag + '</span></div>' +
+      '<span class="lgb">' + I('globe', 16) + code + I('down', 14) + '</span></div>';
+  }
   LSCR['b1-public'] = function () {
-    return '<div class="pubhd"><b>TrueNest</b><span>Thuê nhà Đà Nẵng tin cậy</span><div class="lang"><i>EN</i><i class="on">VI</i><i>RU</i><i>ZH</i><i>KO</i></div></div>' +
+    return pubhd('Thuê nhà Đà Nẵng tin cậy', 'VI') +
       '<div class="pcard"><div class="hero">' + PHX('photo') + '<span class="cnt">1/7</span></div><div class="pr2"><div class="price">12 triệu<small> / tháng</small></div><span class="okp">Còn trống</span></div>' +
       '<div class="ttl">Sea Breeze Tower</div><div class="loc">An Hải, Đà Nẵng</div>' +
       '<div class="facts"><div>' + I('bed', 20) + '<b>2</b><span>Phòng ngủ</span></div><div>' + I('bath', 20) + '<b>2</b><span>Phòng tắm</span></div><div>' + I('area', 20) + '<b>65 m²</b><span>Diện tích</span></div><div>' + I('building', 20) + '<b>18</b><span>Tầng</span></div></div></div>' +
@@ -242,10 +248,9 @@
   LSCR['kh-de-xuat-en'] = function () { return offers(true); };
   /* ===== /s/ (trang khach, zh + en), ct-c, q-sheet ===== */
   P.warn = '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>';
-  P.down = '<path d="M12 5v14M5 12l7 7 7-7"/>';
+  P.down2 = '<path d="M12 5v14M5 12l7 7 7-7"/>';
   function pubpage(L) {
-    return '<div class="pubhd"><b>TrueNest</b><span>' + L.tag + '</span><div class="lang">' +
-      ['EN', 'VI', 'RU', 'ZH', 'KO'].map(function (c) { return '<i' + (c === L.on ? ' class="on"' : '') + '>' + c + '</i>'; }).join('') + '</div></div>' +
+    return pubhd(L.tag, L.on) +
       '<div class="pcard"><div class="hero">' + PHX(L.ph) + '<span class="cnt">1/5</span></div>' +
       '<div class="pr2"><div class="price">' + L.price + '<small> ' + L.per + '</small></div><span class="okp">' + L.ok + '</span></div>' +
       '<div class="ttl">' + L.ttl + '</div><div class="loc">' + L.loc + '</div>' + (L.mt ? '<div class="mt">' + L.mt + '</div>' : '') +
@@ -267,7 +272,7 @@
              ['eye', 'Biển', 'Tầm nhìn'], ['paw', 'Có', 'Thú cưng'], ['cal', 'Trống ngay', 'Trống từ'], ['tag', '1 tháng', 'Cọc']];
     return '<div class="hd">TrueNest</div><div class="hero">' + PHX('scr-ph2') + '<span class="st">Còn trống</span><span class="cnt">1/5</span></div>' +
       '<div class="price">11,5tr<small>/tháng</small></div><div class="ttl">Coral Bay Suites</div>' +
-      '<div class="rng"><div class="rt">' + I('down', 16) + 'Thấp hơn trung vị 8% <span>· 5 căn</span></div><div class="bar2"><s></s><b></b><u></u></div><div class="ends"><span>10,8tr</span><span>16,5tr</span></div></div>' +
+      '<div class="rng"><div class="rt">' + I('down2', 16) + 'Thấp hơn trung vị 8% <span>· 5 căn</span></div><div class="bar2"><s></s><b></b><u></u></div><div class="ends"><span>10,8tr</span><span>16,5tr</span></div></div>' +
       '<div class="own"><span class="av">CN</span><div class="wb"><b>Chủ nhà</b><span>0900000324</span></div><span class="call">' + I('phone', 18) + '</span></div>' +
       '<div class="facts">' + f.map(function (x) { return '<div>' + I(x[0], 20) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>' +
       '<div class="abar"><i class="soft">Hẹn xem</i><i>Gửi khách</i></div>';

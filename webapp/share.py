@@ -417,6 +417,10 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 </defs></svg>"""
 
 
+# Brand wordmark: "True" on a primary pill, "Nest" inside a house silhouette (CSS clip-path, renter.css).
+_WORDMARK = '<span class="rt-logo" aria-label="TrueNest"><b class="rt-true">True</b><b class="rt-nest">Nest</b></span>'
+
+
 def _ic(name):
     return f'<svg {_ICON_ATTRS}><use href="#i-{name}"/></svg>'
 
@@ -1441,10 +1445,12 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     )
     language_aria = ("Language" if lang == "vi"
                      else share_text.text(lang, "language_aria"))
-    top = (f'<header class="rt-top"><div class="rt-brand">TrueNest<small>'
-           f'{_esc(share_text.text(lang, "top"))}</small></div></header>'
-           f'<div class="rt-langrow"><nav class="langsw" '
-           f'aria-label="{_esc(language_aria)}">{switches}</nav></div>')
+    cur = (f'<summary class="rt-langcur" aria-label="{_esc(language_aria)}">{_ic("globe")}'
+           f'<span>{lang.upper()}</span><svg class="ic rt-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>')
+    top = (f'<header class="rt-top"><div class="rt-brand">{_WORDMARK}<small>'
+           f'{_esc(share_text.text(lang, "top"))}</small></div>'
+           f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
+           f'<div class="rt-langmenu">{switches}</div></details></nav></header>')
     pronoun = share_db.page_client_pronoun(page)
     has_bar = False
     if n == 1:
@@ -1596,7 +1602,7 @@ def _error_page(kind, lang="vi"):
     heading = share_text.text(lang, head_key)
     sub = share_text.text(lang, body_key)
     return _page(heading, f"""{_SPRITE}
-    <div class="rt-app"><header class="rt-top"><div class="rt-brand">TrueNest</div></header>
+    <div class="rt-app"><header class="rt-top"><div class="rt-brand">{_WORDMARK}</div></header>
       <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
         <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
       <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)

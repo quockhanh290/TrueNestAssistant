@@ -248,12 +248,13 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .scr .abar i.out{background:var(--b-surface);color:var(--b-ink);border:calc(var(--u)*1) solid var(--b-line)}
 .scr .abar i svg{margin-right:calc(var(--u)*8)}
 /* trang khach /s/ */
-.scr .pubhd{padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*10);background:var(--b-bg)}
-.scr .pubhd b{display:block;font:600 calc(var(--u)*17)/calc(var(--u)*24) var(--f-body);letter-spacing:-.calc(var(--u)*1)}
-.scr .pubhd span{display:block;font:400 calc(var(--u)*13)/calc(var(--u)*18) var(--f-body);color:var(--b-ink-2)}
-.scr .lang{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*10)}
-.scr .lang i{height:calc(var(--u)*26);min-width:calc(var(--u)*30);padding:0 calc(var(--u)*7);display:grid;place-items:center;border-radius:calc(var(--u)*999);background:var(--b-surface-2);color:var(--b-ink);font:500 calc(var(--u)*12)/calc(var(--u)*16) 'JetBrains Mono',monospace;font-weight:600;font-style:normal}
-.scr .lang i.on{background:var(--b-primary);color:var(--b-on-primary)}
+.scr .pubhd{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*10);background:var(--b-bg)}
+.scr .wm{display:inline-flex;align-items:flex-end;gap:calc(var(--u)*3);font:700 calc(var(--u)*20)/1 var(--f-num);letter-spacing:-.calc(var(--u)*2)}
+.scr .wm b{display:block;font:inherit}
+.scr .wm .tr{padding:calc(var(--u)*5) calc(var(--u)*9) calc(var(--u)*6);border-radius:calc(var(--u)*9);background:var(--b-primary);color:var(--b-on-primary)}
+.scr .wm .ne{padding:calc(var(--u)*11) calc(var(--u)*10) calc(var(--u)*5);background:var(--b-ink);color:var(--b-bg);clip-path:polygon(50% 0,100% 34%,100% 100%,0 100%,0 34%)}
+.scr .pubhd span.tg{display:block;margin-top:calc(var(--u)*6);font:400 calc(var(--u)*13)/calc(var(--u)*18) var(--f-body);color:var(--b-ink-2)}
+.scr .lgb{display:flex;align-items:center;gap:calc(var(--u)*6);height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*999);background:var(--b-surface);border:calc(var(--u)*1) solid var(--b-line);font:600 calc(var(--u)*12)/calc(var(--u)*16) 'JetBrains Mono',monospace;color:var(--b-ink)}
 .scr .pcard{margin:calc(var(--u)*12) calc(var(--u)*12) 0;padding:calc(var(--u)*10);border-radius:calc(var(--u)*24);background:var(--b-surface)}
 .scr .pcard .hero{margin:0;height:calc(var(--u)*176)}
 .scr .pcard .pr2{display:flex;align-items:flex-end;justify-content:space-between;margin:calc(var(--u)*14) calc(var(--u)*8) 0}

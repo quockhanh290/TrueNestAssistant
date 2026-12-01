@@ -1,10 +1,9 @@
 
   /* ===== /s/ (trang khach, zh + en), ct-c, q-sheet ===== */
   P.warn = '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>';
-  P.down = '<path d="M12 5v14M5 12l7 7 7-7"/>';
+  P.down2 = '<path d="M12 5v14M5 12l7 7 7-7"/>';
   function pubpage(L) {
-    return '<div class="pubhd"><b>TrueNest</b><span>' + L.tag + '</span><div class="lang">' +
-      ['EN', 'VI', 'RU', 'ZH', 'KO'].map(function (c) { return '<i' + (c === L.on ? ' class="on"' : '') + '>' + c + '</i>'; }).join('') + '</div></div>' +
+    return pubhd(L.tag, L.on) +
       '<div class="pcard"><div class="hero">' + PHX(L.ph) + '<span class="cnt">1/5</span></div>' +
       '<div class="pr2"><div class="price">' + L.price + '<small> ' + L.per + '</small></div><span class="okp">' + L.ok + '</span></div>' +
       '<div class="ttl">' + L.ttl + '</div><div class="loc">' + L.loc + '</div>' + (L.mt ? '<div class="mt">' + L.mt + '</div>' : '') +
@@ -26,7 +25,7 @@
              ['eye', 'Biển', 'Tầm nhìn'], ['paw', 'Có', 'Thú cưng'], ['cal', 'Trống ngay', 'Trống từ'], ['tag', '1 tháng', 'Cọc']];
     return '<div class="hd">TrueNest</div><div class="hero">' + PHX('scr-ph2') + '<span class="st">Còn trống</span><span class="cnt">1/5</span></div>' +
       '<div class="price">11,5tr<small>/tháng</small></div><div class="ttl">Coral Bay Suites</div>' +
-      '<div class="rng"><div class="rt">' + I('down', 16) + 'Thấp hơn trung vị 8% <span>· 5 căn</span></div><div class="bar2"><s></s><b></b><u></u></div><div class="ends"><span>10,8tr</span><span>16,5tr</span></div></div>' +
+      '<div class="rng"><div class="rt">' + I('down2', 16) + 'Thấp hơn trung vị 8% <span>· 5 căn</span></div><div class="bar2"><s></s><b></b><u></u></div><div class="ends"><span>10,8tr</span><span>16,5tr</span></div></div>' +
       '<div class="own"><span class="av">CN</span><div class="wb"><b>Chủ nhà</b><span>0900000324</span></div><span class="call">' + I('phone', 18) + '</span></div>' +
       '<div class="facts">' + f.map(function (x) { return '<div>' + I(x[0], 20) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>' +
       '<div class="abar"><i class="soft">Hẹn xem</i><i>Gửi khách</i></div>';

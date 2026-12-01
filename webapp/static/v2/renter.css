@@ -18,7 +18,17 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .rt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(12px + var(--safe-top)) var(--gutter) 4px}
 [data-renter] .rt-brand{font:var(--t-card)}
 [data-renter] .rt-brand small{display:block;font:var(--t-quiet);color:var(--c-muted)}
-[data-renter] .rt-langrow{padding:0 var(--gutter) 8px}
+[data-renter] .rt-logo{display:inline-flex;align-items:flex-end;gap:3px;font:700 20px/1 var(--f-num);letter-spacing:-.2px}
+[data-renter] .rt-true{padding:5px 9px 6px;border-radius:9px;background:var(--c-primary);color:var(--c-on-primary);font-weight:700}
+[data-renter] .rt-nest{padding:11px 10px 5px;background:var(--c-text);color:var(--c-bg);font-weight:700;clip-path:polygon(50% 0,100% 34%,100% 100%,0 100%,0 34%)}
+[data-renter] .rt-brand small{margin-top:6px}
+[data-renter] .rt-langdd{position:relative}
+[data-renter] .rt-langdd summary{list-style:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--r-chip);background:var(--c-surface);border:1px solid var(--c-border);color:var(--c-text);font:var(--t-mono-sm);font-weight:600;cursor:pointer;user-select:none}
+[data-renter] .rt-langdd summary::-webkit-details-marker{display:none}
+[data-renter] .rt-langdd .rt-chev{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+[data-renter] .rt-langmenu{position:absolute;right:0;top:40px;z-index:20;display:flex;flex-direction:column;min-width:96px;padding:6px;border-radius:14px;background:var(--c-surface);border:1px solid var(--c-border);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+[data-renter] .rt-langmenu .lang{justify-content:flex-start;height:38px;border-radius:10px;background:transparent}
+[data-renter] .rt-langmenu .lang[aria-current]{background:var(--c-surface-quiet);color:var(--c-text);text-decoration:none}
 [data-renter] .langsw{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;color:var(--c-muted)}
 [data-renter] .langsw .lang{display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:30px;padding:0 8px;border-radius:var(--r-chip);background:var(--c-icon-btn-bg);color:var(--c-text);font:var(--t-meta);font-weight:400;text-decoration:none}
 [data-renter] .langsw .lang[aria-current]{background:var(--c-primary);color:var(--c-on-primary);font-weight:700;text-decoration:underline}
