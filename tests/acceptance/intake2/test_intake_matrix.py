@@ -1113,7 +1113,8 @@ class Matrix(R3):
                 if not any(m in r[0] for r in recs):
                     fails.append(f"I3 bài {n} biến mất")
         allow = set(getattr(e, "allow", ()) or ())
-        if code in ("to", "join") and e.to:
+        # "latest" (Khanh 01/12): the photo goes into the latest post e.to at once; S11 = card A is the latest post.
+        if code in ("to", "join", "latest") and e.to:
             allow.add(e.to)
         for n, old in before.items():
             now = self._one(w["prot"][n])

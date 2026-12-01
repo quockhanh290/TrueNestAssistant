@@ -215,6 +215,10 @@ class PhotoFix7Test(b.Fix5bRealStateTest):
         await self.private_text(uid, b.POST_PVD)       # kept, 0 photos: "gửi giúp em ít nhất 1 ảnh"
         kept = [r for r in db.list_paste_drafts(uid) if "Phạm Văn Đồng" in (r.get("raw_text") or "")]
         self.assertEqual([r.get("photo_file_ids") or [] for r in kept], [[]])
+        # Khanh 01/12 (photo-latest-post): within 10 min the photo would join PVD at once; age PVD past 10 min to keep this FIX5b case.
+        with db.connect() as conn:
+            conn.execute("UPDATE paste_drafts SET created_at = ? WHERE id = ?", (time.time() - 700, kept[0]["id"]))
+            conn.commit()
         m = self.mark()
         await self.private_photo(uid, "c9")
         # feat_intake.PHOTO_HOLD_TEXT "first": "Đã nhận ảnh của {pn} rồi ... 5 phút ..."
@@ -242,7 +246,8 @@ class PhotoFix7Test(b.Fix5bRealStateTest):
         self.assertEqual(self.photos_of(uid, "Phạm Văn Đồng"), ["x1", "x2"])
     async def test_c_post_older_than_card_keeps_fix5b_hold(self):
         uid = self.broker(phone="0905123456")
-        self.keep(uid, [b.KEPT_3], age=120)            # pasted BEFORE the card
+        # Khanh 01/12: open_card now ages the card 1 h, so "before the card" means older than 1 h (past 10 min too).
+        self.keep(uid, [b.KEPT_3], age=4000)           # pasted BEFORE the card
         await self.open_card(uid)
         await self.private_photo(uid, "c8")
         self.assertEqual(feat_intake._quiet_photos[uid]["photos"], ["c8"])
