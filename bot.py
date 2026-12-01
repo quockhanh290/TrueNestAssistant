@@ -198,6 +198,33 @@ async def apologize_for_late_update(update, context):
         await record_last_seen(update, context)
 
 
+EDITED_PRIVATE_FILTER = filters.UpdateType.EDITED_MESSAGE & filters.ChatType.PRIVATE
+EDITED_NOTICE_GAP = 60
+_edited_notice_at = {}
+EDITED_MESSAGE_REPLY = "Em chưa đọc được tin đã sửa, {pn} gửi tin mới giúp em nhé."
+
+
+async def reject_edited_private_message(update, context):
+    """SILENCE A1 (01/12): an edited message has update.message None, so every message handler
+    below would crash and the broker would get the generic error. Say so in one line and stop."""
+    chat = getattr(update, "effective_chat", None)
+    edited = getattr(update, "edited_message", None)
+    if edited is not None and (getattr(edited, "location", None) is not None
+                               or getattr(edited, "live_period", None)):
+        raise ApplicationHandlerStop          # live location pings arrive as edits: never answer those
+    if chat is not None and getattr(chat, "type", None) == "private":
+        now = time.time()
+        if now - _edited_notice_at.get(chat.id, 0) < EDITED_NOTICE_GAP:
+            raise ApplicationHandlerStop      # at most one line a minute per broker
+        _edited_notice_at[chat.id] = now
+        try:
+            await context.bot.send_message(
+                chat.id, EDITED_MESSAGE_REPLY.format(pn=get_pronoun(chat.id)))
+        except Exception:
+            log.warning("edited-message notice failed chat=%s", chat.id, exc_info=True)
+        raise ApplicationHandlerStop
+
+
 async def _outbox_poller(ctx):
     """Heavy outbox housekeeping, every 30 s (no message sending)."""
     try:
@@ -1006,6 +1033,22 @@ def _is_intake_callback(data):
             or data.startswith("stray:yes:")
             or data.startswith("stray:new:"))
 
+DUPLICATE_TEXT_NOTICE = "Tin này em nhận rồi ạ."
+_duplicate_notice_at = {}     # uid -> ts: at most one line a minute
+
+
+async def _tell_duplicate_text(update, uid):
+    """SILENCE B3: a repeated update (Telegram resend, double tap) used to return without a word."""
+    now = time.time()
+    if now - _duplicate_notice_at.get(uid, 0) < 60:
+        return
+    _duplicate_notice_at[uid] = now
+    try:
+        await update.message.reply_text(DUPLICATE_TEXT_NOTICE)
+    except Exception:
+        log.info("duplicate notice failed uid=%s", uid, exc_info=True)
+
+
 @_cc.in_update_channel   # CHANNELQ: typed steps + basket of the channel typed in
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
@@ -1055,6 +1098,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     if config.INTAKE_EVENTS:
         event_id = _record_text_intake(update, ctx, uid, text, fwd_here)
         if event_id is None:
+            await _tell_duplicate_text(update, uid)   # SILENCE B3
             return
 
     # A summary card whose draft was deleted must not swallow this text.
@@ -1499,6 +1543,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         buf["deadline"] = time.time() + COLLECT_WINDOW
         buf["text_at"] = time.time()
         feat_intake._wake_flush(uid, ctx, buf)
+        await feat_intake.tell_text_joined(ctx, update.effective_chat.id, buf)  # SILENCE A3
         return
 
     if photo_first is None:
@@ -1585,7 +1630,6 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     if fwd:
         # clean channel promo footers from forwarded text
         _buffers[uid]["texts"] = [strip_forward_noise(text)]
-    fwd_note = f" (chuyển tiếp từ {fwd})" if fwd else ""
     _buffers[uid]["text_at"] = time.time()
     if album_collecting(uid):
         # Album first, text while it is still collecting (RID50 run 2, owner
@@ -1596,7 +1640,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             uid, _buffers[uid], ctx, update.effective_chat.id)
     else:
         receipt = await update.message.reply_text(
-            f"Em nhận bài{fwd_note} của {get_pronoun(uid)} rồi 📥 Em đang đọc...")
+            feat_intake.reading_receipt_text(uid, fwd))
         _buffers[uid]["receipt_message_id"] = receipt.message_id
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
@@ -2518,6 +2562,7 @@ def install_early_handlers(app):
     group_guard.register(app, allow_group_replies=True, group_message=_group_intake)
     app.add_handler(ChatMemberHandler(group_intake.on_my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER),
                     group=group_guard.GATE_GROUP)
+    app.add_handler(MessageHandler(EDITED_PRIVATE_FILTER, reject_edited_private_message), group=-2)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)

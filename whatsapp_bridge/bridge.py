@@ -404,6 +404,21 @@ def batch_summary(b) -> str:
     return _summary_from_parsed(b.parsed, len(b.photos), len(b.others))
 
 
+RATE_NOTICE_TEXT = ("{you} gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. "
+                    "{you} chờ 1 phút rồi gửi lại những tin đó giúp em nhé.")
+ANSWER_FAILED_TEXT = "Em chưa nhận được câu trả lời, {you} gửi lại hoặc mở Telegram giúp em."
+_rate_notice_at: dict = {}
+
+
+def _rate_notice_due(sender: str) -> bool:
+    """SILENCE A5: at most one 'slow down' notice per sender per minute."""
+    now = time.time()
+    if now - _rate_notice_at.get(sender, 0) < 60:
+        return False
+    _rate_notice_at[sender] = now
+    return True
+
+
 def _rate_ok(sender: str) -> bool:
     now = time.time()
     hits = [t for t in _rate.get(sender, []) if now - t < 60]
@@ -581,7 +596,13 @@ EXPIRED_ANSWER_TEXT = ("Câu hỏi này đã hết hạn trả lời ở đây. 
 
 def route_event(sender_raw: str, ev: Event):
     phone = wam.normalize_phone(sender_raw)
-    if not phone or not _rate_ok(phone):
+    if not phone:
+        return
+    if not _rate_ok(phone):
+        if _rate_notice_due(phone):
+            tg = wam.get_telegram_id_by_phone(phone)
+            you = _you(tg) if tg is not None else "Anh/chị"
+            wa_send_text(phone, RATE_NOTICE_TEXT.format(you=_cap(you)))
         return
     tg_id = wam.get_telegram_id_by_phone(phone)
     if tg_id is None:
@@ -623,6 +644,10 @@ def route_event(sender_raw: str, ev: Event):
             _log_answer(res)
             # staging 27/11 07:09: after "Đã lưu" nothing is waiting -> the text is a new post
             if not (isinstance(res, dict) and res.get("error") == "nothing_waiting"):
+                if not (isinstance(res, dict) and res.get("ok")):
+                    # SILENCE A4: a failed answer used to vanish (log only); say so.
+                    wa_send_text(phone, ANSWER_FAILED_TEXT.format(you=_you(tg_id)),
+                                 quote_msg_id=ev.msg_id or "")
                 return
         # BRIDGEFIX3: no live WhatsApp session. A short answer (a number, or a quote of a
         # bridge message) gets one fixed notice instead of being swallowed; a post goes on.

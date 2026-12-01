@@ -111,6 +111,12 @@ function quoteDataOf(data) {
   };
 }
 
+// SILENCE A6: a failed handleMessage used to be only console.error (or nothing); the broker now hears about it.
+function handleFailed(core, sender, e) {
+  console.error("handleMessage:", e && e.message);
+  Promise.resolve(core.reportTrouble && core.reportTrouble(sender)).catch(() => {});
+}
+
 function normalize(api, core, msg) {
   // ZALOGROUP probe (off by default): one structure-only log line per group message, then stop.
   if (msg.type === ThreadType.Group && groupProbe.enabled()) { groupProbe.logGroupProbe(msg); return; }
@@ -131,7 +137,7 @@ function normalize(api, core, msg) {
   const content = data.content;
   if (typeof content === "string") {
     core.handleMessage(sender, { sender, kind: "text", body: content, msg_id: msgId }, raw)
-      .catch((e) => console.error("handleMessage:", e.message));
+      .catch((e) => handleFailed(core, sender, e));
     return;
   }
   // photo/video/file messages: content is an object with an href
@@ -140,7 +146,7 @@ function normalize(api, core, msg) {
   const items = atts || (content && typeof content === "object" ? [content] : []);
   if (!items.length) {
     core.handleMessage(sender, { sender, kind: "sticker", msg_id: msgId }, raw)
-      .catch(() => {});
+      .catch((e) => handleFailed(core, sender, e));
     return;
   }
   const capSource = (content && typeof content === "object" ? content : null) || items[0] || {};
@@ -163,7 +169,7 @@ function normalize(api, core, msg) {
       captionTaken = true;
       console.log(`bridge caption len=${caption.length}`);
     }
-    core.handleMessage(sender, ev, raw).catch((e) => console.error("handleMessage:", e.message));
+    core.handleMessage(sender, ev, raw).catch((e) => handleFailed(core, sender, e));
   });
 }
 

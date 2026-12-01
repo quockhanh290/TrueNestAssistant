@@ -718,6 +718,7 @@ def _model_answer(text):
         ai = _call_model(text)
         if getattr(_STATE, "blocked", False):
             _STATE.blocked = False
+            _STATE.last_blocked = True       # SILENCE B4: read_listing tells "budget spent" from "model failed"
             return ai
         with _INFLIGHT_LOCK:
             _CACHE[digest] = ai
@@ -742,11 +743,26 @@ def prefetch(text):
         return None
 
 
+def _model_was_expected():
+    """True when the model should have answered (switch on, key set) so a missing answer is a failure, not a choice."""
+    try:
+        from db import settings
+        return bool(settings.get("LISTING_AI")) and bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+    except Exception:
+        return False
+
+
 def read_listing(text, photo_count=0):
+    _STATE.last_blocked = False
     ai = _model_answer(text)
+    budget_spent = bool(getattr(_STATE, "blocked", False) or getattr(_STATE, "last_blocked", False))
+    _STATE.last_blocked = False
     text = evidence_text(text)      # SEC2: injected lines never reach the rule parser or the grounding checks
     rule_result = parser.parse_listing(text, photo_count=photo_count)
     if not isinstance(ai, dict):
+        if _model_was_expected():
+            # SILENCE B4: the card says why the model did not answer: "budget" (ai_budget refused) or "error"
+            rule_result["ai_degraded"] = "budget" if budget_spent else "error"
         return rule_result
     streets = []
     rule_street = rule_result.get("fields", {}).get("street")

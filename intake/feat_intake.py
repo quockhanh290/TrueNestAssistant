@@ -3788,6 +3788,30 @@ def _pending_forward_album(uid, msg, fwd_source):
 
 FORWARD_ALBUM_WAIT = 8
 
+# SILENCE A2/A3 (Khanh 01/12): the broker bot is Vietnamese only (no language setting), so one vi copy each.
+AI_BUDGET_NOTICE = "⏳ Hôm nay em đọc bài bằng cách đơn giản hơn, {pn} kiểm lại thông tin giúp em nhé."
+AI_DEGRADED_NOTICE = "⏳ Em đang đọc chậm hơn bình thường, {pn} kiểm lại thông tin giúp em nhé."
+READING_RECEIPT_TEXT = "Em nhận bài{fwd_note} của {pn} rồi 📥 Em đang đọc..."
+JOINED_TEXT_NOTICE = "Em ghép chữ này vào bài đang gom 📎"
+
+
+def reading_receipt_text(uid, forward_source=None):
+    """The one 'Em nhận bài … Em đang đọc' sentence (typed text, forward, album, basket) so every route reads alike."""
+    fwd_note = f" (chuyển tiếp từ {forward_source})" if forward_source else ""
+    return READING_RECEIPT_TEXT.format(fwd_note=fwd_note, pn=get_pronoun(uid))
+
+
+async def tell_text_joined(ctx, chat_id, state=None, fwd_source=None):
+    """SILENCE A3: text appended to an open basket / pending album got only a heart, and the heart is dropped
+    when the send budget is short.  One plain line, best effort, never raises.  Silent when the unit already
+    told the broker (photo ack / waiting-for-text line) or comes from the Zalo/WhatsApp bridge (LANEFAIR)."""
+    state = state or {}
+    if (fwd_source or state.get("forward_source")) in ("Zalo", "WhatsApp"):
+        return
+    if state.get("photo_ack_sent") or state.get("photo_wait_sent") or state.get("receipt_message_id"):
+        return
+    await _best_effort("joined notice", ctx.bot.send_message, chat_id, JOINED_TEXT_NOTICE)
+
 
 async def _wait_forward_album_in_progress(uid):
     """FWDRACE (btn10 07/11): the album's 2 s debounce ended and it is being
@@ -3876,6 +3900,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     pending_album = _pending_forward_album(uid, msg, fwd_source)
     if pending_album:
         pending_album["caption"] = clean
+        await tell_text_joined(ctx, update.effective_chat.id, pending_album, fwd_source)
         return
     buf = _buffers.get(uid)
     if (buf and buf.get("album") and not buf.get("guided")
@@ -3887,6 +3912,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         if not buf.get("forward_source"):
             buf["forward_source"] = fwd_source
         _wake_flush(uid, ctx, buf)
+        await tell_text_joined(ctx, update.effective_chat.id, buf, fwd_source)
         return
     # FWDSPLIT (6/11): forwarded photos already wait for exactly this text.
     # Join them first; the duplicate question is asked on the joined post at
@@ -4045,6 +4071,15 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
         return
     if refused:
         await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[refused])
+    # SILENCE A2 (01/12): the broker must see "reading" BEFORE the 2.5-3 s model call, not after it.
+    await _best_effort(
+        "typing indicator", send_soft_signal, "typing",
+        ChatRef(ctx.bot, chat_id))
+    if (not buf.get("photo_ack_sent") and not buf.get("photo_wait_sent")
+            and not buf.get("receipt_message_id") and not _buf_from_bridge(buf)):
+        await _best_effort(
+            "reading notice", ctx.bot.send_message, chat_id,
+            reading_receipt_text(uid, buf.get("forward_source")))
     # Keep the no-model path synchronous.  Besides avoiding needless thread
     # scheduling, this preserves the legacy bot event ordering when the model
     # is unavailable (the timeout/callback tasks must not run mid-parse).
@@ -4060,14 +4095,8 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
         result["fields"].update({k: v for k, v in field_overrides.items()
                                  if v is not None})
 
-    # LANEFAIR 28/11 (Khanh duyệt ≤ 3 tin mỗi bài cầu): bài từ Zalo/WA đã có album + "Đã nhận ảnh"
-    # + thẻ; câu "em đang làm" ngẫu nhiên chỉ thêm một tin vào chat đang bị giới hạn ~1 tin/giây.
-    if not buf.get("photo_ack_sent") and not _buf_from_bridge(buf):
-        await _best_effort(
-            "listing hint", maybe_send_hint_to_chat, ctx, chat_id)
-    await _best_effort(
-        "typing indicator", send_soft_signal, "typing",
-        ChatRef(ctx.bot, chat_id))
+    # LANEFAIR 28/11: bridge posts already have album + "Đã nhận ảnh" + card, so no extra message for them.
+    # SILENCE A2: the typing signal and the "reading" notice now go out before the model call (above).
 
     # CANXEM 08/11: phone autofill, strict list fields, area notice, the draft row and the end
     # of the kept post are one shared core (review_queue), also used by the mini app.
@@ -4187,6 +4216,9 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     if confirming_data["several_prices_notice"]:
         text = confirming_data["several_prices_notice"] + "\n\n" + text
+    if result.get("ai_degraded"):
+        notice = AI_BUDGET_NOTICE if result.get("ai_degraded") == "budget" else AI_DEGRADED_NOTICE
+        text = notice.format(pn=pn) + "\n\n" + text   # SILENCE B4
     if area_notice:
         text = area_notice + "\n\n" + text
     if dropped:
@@ -7227,6 +7259,19 @@ def _event_timestamp(value):
             return None
 
 
+REFUSED_PHOTO_DROPPED_TEXT = "Em bỏ ảnh này vì tin trước chưa đăng được."
+_refused_photo_notice_at = {}     # chat_id -> ts, at most one line per 15 s window (a burst of photos is one refusal)
+
+
+async def _tell_photo_dropped_after_refusal(ctx, chat_id):
+    """SILENCE B2 (Khanh 01/12): a captionless photo within 15 s of a refused text was dropped without a word."""
+    now = time.time()
+    if now - _refused_photo_notice_at.get(chat_id, 0) < 15:
+        return
+    _refused_photo_notice_at[chat_id] = now
+    await _best_effort("refused photo notice", ctx.bot.send_message, chat_id, REFUSED_PHOTO_DROPPED_TEXT)
+
+
 def _photo_intake_door(ctx, uid, caption, mg_id, forward_source, refusal):
     if db.photo_belongs_to_refusal(
             _intake_refused_at.get(uid), db._now(), caption):
@@ -7340,6 +7385,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await drop_stale_confirming(ctx, msg.chat.id, uid)
     if (not fwd_src and not mg_id and db.photo_belongs_to_refusal(
             _intake_refused_at.get(uid), db._now(), caption)):
+        await _tell_photo_dropped_after_refusal(ctx, msg.chat.id)  # SILENCE B2
         return
     if mg_id:
         album_key = f"{uid}:{mg_id}"

@@ -131,7 +131,10 @@ class GroupPackTest(tf.LinhFlowTest):
         before = len(self.outbox)
         with self.assertLogs("core.group_intake", "INFO") as lg:
             self.assertFalse(await self.group(uid, text=POST_A, chat_id=G2))
-        self.assertEqual(len(self.outbox), before)
+        # SILENCE B1 (01/12): not taken, the sender hears it once in PRIVATE, nothing goes to the group
+        self.assertEqual(len(self.outbox), before + 1)
+        self.assertEqual(self.outbox[-1]["chat_id"], uid)
+        self.assertIn("đã đăng đúng bài này ở nhóm khác", self.outbox[-1]["text"])
         self.assertTrue(any("same_post_other_group" in r for r in lg.output), lg.output)
 
     async def test_photos_following_a_skipped_post_are_skipped(self):

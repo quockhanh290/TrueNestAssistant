@@ -102,6 +102,9 @@ async def eve_go(update, ctx):
     uid = q.from_user.id
     act, kind, ref = _parse_eve_cb(q.data)
     if not kind or not ref:
+        # SILENCE audit 01/12: a button that no longer parses used to do nothing visible.
+        await q.edit_message_text("Nút này đã cũ rồi ạ, mở lại tin nhắc việc giúp em nhé.",
+                                  reply_markup=menu_button_keyboard())
         return
     db.clear_checklist_item(uid, kind, ref)
     if kind == "feedback":
