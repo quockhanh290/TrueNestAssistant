@@ -637,7 +637,8 @@ class TestNote_NoRoomOnA(R3):
         for extra in filled:
             await self.photo(uid, extra)
         self.assertEqual(len(db.get_listing(lid)["photo_file_ids"]), MAX_PHOTOS - room)
-        self.clock.advance(6)
+        # PHOTOLATEST 1b: text B within 120 s of A's photos would take them over; past it B stays a kept text draft.
+        self.clock.advance(feat_intake.PHOTO_MOVE_WINDOW + 1)
         await self.hand_text(uid, TEXT_B)
         # Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): within 10 minutes of B the photo goes to B at
         # once and there is no paste:cur to tap; the A-or-B question (and so this note) is past 10 minutes only,
