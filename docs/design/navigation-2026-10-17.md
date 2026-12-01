@@ -203,7 +203,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 └─ (quản trị, ẩn với người thường)    /v2/admin
 ```
 
-Đích ngoài mini app: `/s/<token>` (trang công khai cho khách, đã có).
+Đích ngoài mini app: `/s/<token>` (trang công khai cho khách, đã có). Khanh duyệt 01/12 bỏ thanh đáy /s/ (không còn «Gọi ngay» / «Đặt lịch xem» ghim đáy), icon gọi trong box môi giới cùng 3 chip Telegram / Zalo / WhatsApp; form đặt lịch trong trang là hành động chính. Gọi = 1 chạm từ chi tiết căn (icon trong box môi giới).
 
 Khối "Khách đặt xem qua trang chia sẻ" nằm ở cuối Trang đã chia sẻ và cuối chi tiết căn; không phải màn riêng (2 chạm).
 
