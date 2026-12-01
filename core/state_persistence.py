@@ -26,6 +26,7 @@ KEPT_KEYS = (
     *_CONFIRM_KEYS,
     "stray_photos",
     "stray_photo",
+    "bill_offers",                 # DEBTPHOTO2: the "this is a bill" button must survive a restart
     "dup_questions",
     "imgdup_check",
     "paste_duplicate_links",

@@ -224,6 +224,16 @@ def _bill_offer_kwargs(uid, state, ctx, file_id):
     return {"reply_markup": markup} if markup else {}
 
 
+def _with_bill_offer(ctx, uid, markup, file_id):
+    """DEBTPHOTO2: the same "this is a bill" button under a photo that joined a card, as a last row."""
+    from account import feat_payment  # lazy: avoid cycle
+    offer = feat_payment.bill_offer_markup(ctx, uid, file_id)
+    if not offer:
+        return markup
+    rows = [list(r) for r in (markup.inline_keyboard if markup else [])]
+    return InlineKeyboardMarkup(rows + [list(r) for r in offer.inline_keyboard])
+
+
 def _draft_waits_for_photo(ctx, uid, basket=None):
     """DEBTPHOTO: True when some draft or card of this broker still waits for its photo."""
     if paste_drafts.waiting_photo_posts(uid):
@@ -239,7 +249,9 @@ def _draft_waits_for_photo(ctx, uid, basket=None):
     confirming = ctx.user_data.get(_cc.CK())
     if confirming:
         listing = db.get_listing(confirming.get("listing_id"))
-        if listing and not (listing.get("photo_file_ids") or listing.get("photos")):
+        # DEBTPHOTO2: a card still being confirmed takes every further photo too, not only the first one.
+        if listing and (listing.get("status") == "draft"
+                        or not (listing.get("photo_file_ids") or listing.get("photos"))):
             return True
     return False
 
@@ -262,6 +274,15 @@ def withdraw_photo(uid, file_id):
             _quiet_photos.pop(uid, None)
             quiet_store.forget_quiet_hold(uid)
     paste_drafts.remove_photo_from_drafts(uid, file_id)
+    # DEBTPHOTO2 (Khanh 30/11): a card still a draft gives the bill photo back too; a posted listing never does.
+    try:
+        for row in db.list_broker_listings(uid, limit=20, statuses=["draft"]):
+            entries = listing_photos.list_entries(row)
+            kept = [e for e in entries if e.get("telegram_file_id") != file_id]
+            if len(kept) != len(entries):
+                db.update_listing(row["id"], photos=kept)
+    except Exception:
+        log.exception("could not take the bill photo off a draft card")
 
 
 async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None):
@@ -1415,17 +1436,7 @@ async def kept_paste_callback(update, ctx):
     if action == "list":
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else ""
-        listing = db.get_listing(listing_id)
-        done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
-                if hold_id else {"ok": False, "reason": "gone"})
-        if not done.get("ok"):
-            await q.edit_message_text(
-                done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
-                else "Bài này đã hết hạn hoặc đã được xử lý.")
-            return
-        _start_photo_store(listing_id, done["entry_ids"])
-        await q.edit_message_text(
-            f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        await _attach_held_to_listing(q, uid, listing_id, hold_id)
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
@@ -1663,6 +1674,11 @@ async def kept_paste_callback(update, ctx):
         current_listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
             "listing_id")
         if current_listing_id != listing_id:
+            # PHOTOBTN 30/11: the waiting card was saved or replaced since, but the photo still waits in the
+            # hold: the button does its own job (add to that listing), same as the "list" button.
+            if marker:
+                await _attach_held_to_listing(q, uid, listing_id, hold_id)
+                return
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
             return
@@ -1673,8 +1689,7 @@ async def kept_paste_callback(update, ctx):
             return
         pending = db.peek_held_photos(uid, hold_id)
         if not pending:
-            await q.edit_message_text(
-                "Bài này đã hết hạn hoặc đã được xử lý.")
+            await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
             return
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
@@ -1752,10 +1767,33 @@ async def kept_paste_callback(update, ctx):
         return
     pending = db.take_held_photos(uid, hold_id) if hold_id else None
     if not pending:
-        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
         return
     await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
     await _complete_kept_photo(uid, row, pending, ctx)
+
+
+def _photo_hold_gone_text(uid, hold_id):
+    """A loose photo whose hold is gone: "expired" only when the hold really passed its 5 days (row still there);
+    otherwise another button already handled the photo (Khanh 30/11)."""
+    if hold_id and db.photo_hold_expired(uid, hold_id):
+        return "Bài này đã hết hạn hoặc đã được xử lý."
+    return "Ảnh này em đã xử lý rồi ạ."
+
+
+async def _attach_held_to_listing(q, uid, listing_id, hold_id):
+    """Add the held photos of a loose-photo question to a listing of this broker (buttons "list" and a late "cur")."""
+    listing = db.get_listing(listing_id)
+    done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
+            if hold_id else {"ok": False, "reason": "gone"})
+    if not done.get("ok"):
+        await q.edit_message_text(
+            done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
+            else _photo_hold_gone_text(uid, hold_id))
+        return
+    _start_photo_store(listing_id, done["entry_ids"])
+    await q.edit_message_text(
+        f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
 
 
 def _sent_ts(msg):
@@ -6468,7 +6506,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         prefix += phone_note + "\n\n"
     sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
-        reply_markup=kb)
+        reply_markup=_with_bill_offer(ctx, uid, kb, file_id))
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
     # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
     await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
