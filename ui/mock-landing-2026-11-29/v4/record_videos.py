@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.on('requestfailed', lambda r: bad.append((name, 'reqfail ' + r.url)))
         pg.goto(f'{URL}?scheme={scheme}&lang=vi'); pg.wait_for_timeout(900)
         sec = f'#{SEC[d]}'
-        pg.evaluate("(s)=>{document.querySelector(s).scrollIntoView({behavior:'smooth'})}", sec)
+        pg.evaluate("(s)=>{document.documentElement.style.scrollBehavior='auto';document.querySelector(s).scrollIntoView()}", sec)
         t0 = time.time()
         dm = f'.dm[data-demo="{d}"]'
         pg.wait_for_function("(q)=>{var e=document.querySelector(q),S=e._d.sc.steps;return S.some(s=>s.k==='app')?(e.dataset.tab==='app'&&[].some.call(e.querySelectorAll('.dm-app img'),function(m){return m.src.indexOf(S[S.length-1].img)>=0})):e.querySelectorAll('.dm-m').length>=S.filter(s=>s.k==='msg').length}", arg=dm, timeout=60000)

@@ -33,7 +33,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--b-ink);outline-offs
 .chip{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
 [data-lang="en"] [data-l="vi"],[data-lang="vi"] [data-l="en"]{display:none}
 
-.blk{min-height:100svh;content-visibility:auto;contain-intrinsic-size:auto 100svh;display:flex;align-items:center;padding:70px 0 18px;border-bottom:1px solid var(--b-line)}
+.blk{min-height:100svh;display:flex;align-items:center;padding:70px 0 18px;border-bottom:1px solid var(--b-line)}
 .blk:nth-of-type(even){background:var(--b-surface-2)}
 .who{display:block;margin-bottom:10px;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--b-link)}
 .blk p{margin-top:12px;color:var(--b-ink-2);font-size:16px;line-height:1.45}
