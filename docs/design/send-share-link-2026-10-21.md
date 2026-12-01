@@ -85,7 +85,7 @@ chép link từ tin xác nhận và dán thêm. [đã đọc code]
 | D4 | Ngôn ngữ | Chọn 5 ngôn ngữ cho tin; trang luôn vi | Không có ngôn ngữ |
 | D5 | Đường một căn | `client:send` không tạo trang, tin không link (`feat_clients.py:1940-1983`) | Một căn có `client_id` vẫn tạo trang như nhiều căn |
 | D6 | Lúc ghi "đã gửi" khách | Một căn: ngay lúc soạn (`feat_clients.py:1958`); nhiều căn: lúc bấm "Đã gửi" (`feat_sendclient.py:533`) | Ngay lúc tạo trang, trước khi Telegram thực sự gửi (`api.py:698`) |
-| D7 | Số liên hệ trong tin | Một căn chèn số điện thoại môi giới nếu có (`feat_clients.py:1973`); nhiều căn không | Không có tin; số hiện ở thanh liên hệ của trang /s/ |
+| D7 | Số liên hệ trong tin | Một căn chèn số điện thoại môi giới nếu có (`feat_clients.py:1973`); nhiều căn không | Không có tin; số hiện ở thanh liên hệ của trang /s/ (từ 01/12: Khanh duyệt bỏ thanh đáy /s/, số và icon gọi nằm trong box môi giới) |
 | D8 | Gửi không gắn khách | Không có đường | Có (`pages-listings.js:32`), không ghi gì cho khách |
 
 Hai phía đã chung: cổng gói và luật từ chối (`send_refusal`), việc ghi "đã gửi"

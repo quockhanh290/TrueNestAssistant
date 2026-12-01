@@ -233,15 +233,6 @@ def _bar_is_flat_with_a_hairline(p, selector):
 
 @XFAIL
 @pytest.mark.parametrize("scheme", SCHEMES)
-def test_p7_share_bottom_bar_is_flat_with_a_thin_top_line(app, rw, phone, scheme):
-    token, _ = _share(rw, 1)
-    p = phone()
-    _open_s(p, token, scheme)
-    _bar_is_flat_with_a_hairline(p, "[data-actionbar]")
-
-
-@XFAIL
-@pytest.mark.parametrize("scheme", SCHEMES)
 def test_p7_renter_detail_bottom_bar_is_flat_with_a_thin_top_line(app, rw, phone, scheme):
     p = _renter_screen(app, rw, phone, "detail", scheme)
     _bar_is_flat_with_a_hairline(p, BAR)

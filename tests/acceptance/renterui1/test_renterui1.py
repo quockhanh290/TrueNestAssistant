@@ -187,22 +187,26 @@ def test_q3_list_broker_card_and_chat_rows(h):
 
 
 # ---------------------------------------------------------------- Q5 detail
-def test_q5_detail_bar_exactly_book_and_call(h):
+def test_q5_no_bottom_bar_call_icon_in_broker_box_and_form_is_the_action(h):
+    """01/12: bo thanh day. Icon goi tron nam trong box moi gioi (tel:), form dat lich la hanh dong chinh."""
     _, html, root = _get(share_page([listing("Azura")]))
     det = view(root, "v-can-1")
-    bars = root.find_all(by_attr("data-actionbar"))
-    assert len(bars) == 1 and bars[0] in list(det.walk())
-    acts = actionable(bars[0])
-    assert [n.get("data-action") for n in acts] == ["book", "call"]
-    assert acts[1].tag == "a" and acts[1].get("href") == f"tel:{BROKER_PHONE}"
-    assert "zalo.me" not in " ".join(n.get("href", "") for n in acts)
+    assert root.find_all(by_attr("data-actionbar")) == []
+    call = det.find(by_attr("data-broker-card")).find(
+        lambda n: n.tag == "a" and n.get("data-action") == "call" and n.get("data-contact") == "phone")
+    assert call is not None and call.get("href") == f"tel:{BROKER_PHONE}"
+    assert _book_form(det) is not None, "the booking form is the main action"
+    assert not [n for n in actionable(det) if n.get("href", "").startswith("tg://")]
 
 
-def test_q5_no_phone_means_book_only(h):
+def test_q5_no_phone_means_no_call_icon(h):
     db.update_broker(BROKER, phone="")
     _, _, root = _get(share_page([listing("Azura")]))
-    bar = root.find(by_attr("data-actionbar"))
-    assert bar is not None and [n.get("data-action") for n in actionable(bar)] == ["book"]
+    det = view(root, "v-can-1")
+    assert root.find_all(by_attr("data-actionbar")) == []
+    assert det.find(lambda n: n.tag == "a" and n.get("data-action") == "call") is None
+    assert not any(n.get("href", "").startswith("tel:") for n in det.walk() if n.tag == "a")
+    assert _book_form(det) is not None
 
 
 def test_q5_broker_card_full_phone_and_zalo_in_content(h):
@@ -414,7 +418,7 @@ def test_q4_q10_compare_in_b_frame_no_tabbar(h):
     assert [a.get("href") for a in heads] == ["#can-1", "#can-2"]
     assert cmp_view.find(by_attr("data-card")) is not None, "compare table sits in a B card (data-card)"
     assert root.find(lambda n: n.get("role") == "tablist" or n.get("data-fab") is not None) is None
-    assert len(root.find_all(by_attr("data-actionbar"))) == 2   # one per detail view, none on list/compare
+    assert root.find_all(by_attr("data-actionbar")) == []   # thanh day da bo (01/12)
 
 
 def test_q13_partial_morning_opens_from_ten(h):
@@ -507,12 +511,12 @@ def test_q9_no_mock_only_data_one_broker_card_per_view(h):
         assert not re.search(r"\b(còn|left)\s+\d+\s+(ngày|days?)\b", text, re.I), (vid, "days-left chip")
     for vid in ("v-can-1", "v-can-2"):
         node = view(root, vid)
-        bar = node.find(by_attr("data-actionbar"))
-        assert bar is not None
-        outside = [n for n in actionable(node) if n not in list(bar.walk())
-                   and n.get("href", "").startswith("tg://")]
+        assert node.find(by_attr("data-actionbar")) is None
+        outside = [n for n in actionable(node) if n.get("href", "").startswith("tg://")]
         assert outside == [], "message-broker link"
-        assert [n.get("data-action") for n in actionable(bar)] == ["book", "call"]
+        call = node.find(by_attr("data-broker-card")).find(
+            lambda n: n.tag == "a" and n.get("data-action") == "call")
+        assert call is not None and call.get("href", "").startswith("tel:")
 
 
 def test_q9_no_zalo_means_no_zalo_link_and_list_card_unmasked(h):

@@ -41,12 +41,12 @@
 .scr .abar i.out{background:var(--b-surface);color:var(--b-ink);border:1px solid var(--b-line)}
 .scr .abar i svg{margin-right:8px}
 /* trang khach /s/ */
-.scr .pubhd{padding:14px 16px 10px;background:var(--b-bg)}
-.scr .pubhd b{display:block;font:600 17px/24px var(--f-body);letter-spacing:-.1px}
-.scr .pubhd span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
-.scr .lang{display:flex;gap:6px;margin-top:10px}
-.scr .lang i{height:26px;min-width:30px;padding:0 7px;display:grid;place-items:center;border-radius:999px;background:var(--b-surface-2);color:var(--b-ink);font:500 12px/16px 'JetBrains Mono',monospace;font-weight:600;font-style:normal}
-.scr .lang i.on{background:var(--b-primary);color:var(--b-on-primary)}
+.scr .pubhd{display:flex;align-items:flex-start;justify-content:space-between;padding:14px 16px 10px;background:var(--b-bg)}
+.scr .pubhd .brd{display:flex;align-items:center;gap:10px}
+.scr .pubhd .mk{flex:none;width:36px;height:36px;border-radius:10px;background:var(--b-primary);color:var(--b-on-primary);display:grid;place-items:center;font:700 20px/1 var(--f-num)}
+.scr .pubhd b.bn{display:block;font:600 17px/24px var(--f-body)}
+.scr .pubhd span.tg{display:block;margin-top:0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.scr .lgb{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--b-surface);border:1px solid var(--b-line);font:600 12px/16px 'JetBrains Mono',monospace;color:var(--b-ink)}
 .scr .pcard{margin:12px 12px 0;padding:10px;border-radius:24px;background:var(--b-surface)}
 .scr .pcard .hero{margin:0;height:176px}
 .scr .pcard .pr2{display:flex;align-items:flex-end;justify-content:space-between;margin:14px 8px 0}
@@ -56,12 +56,16 @@
 .scr .pcard .ttl{margin:18px 8px 0;font:600 20px/26px var(--f-body)}
 .scr .pcard .loc{margin:2px 8px 0;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
 .scr .pcard .facts{margin:12px 0 4px;grid-template-columns:repeat(4,1fr);background:transparent}
-.scr .bro{margin:10px 12px 0;padding:14px 16px;border-radius:24px;background:var(--b-surface);display:flex;gap:12px}
-.scr .bro .av{background:var(--st-soon-soft);color:var(--b-link);width:52px;height:52px;font-size:20px}
+.scr .bro{margin:10px 12px 0;padding:14px 16px;border-radius:24px;background:var(--b-surface);display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.scr .bro .av{background:var(--st-soon-soft);color:var(--b-link);width:48px;height:48px;font-size:19px}
+.scr .bro .bt{flex:1;min-width:0}
 .scr .bro b{display:block;font:600 16px/22px var(--f-body)}.scr .bro .rl{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
-.scr .bro .ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.scr .bro .ct i{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);font:500 13px/18px var(--f-num);font-style:normal}
-.scr .bro .ct i.tg{background:var(--st-open-soft);color:var(--b-open);border-color:transparent;font-family:var(--f-body)}
+.scr .bro .call{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--b-primary);color:var(--b-on-primary)}
+.scr .bro .ct{flex:0 0 100%;display:flex;gap:8px}
+.scr .bro .ct i{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 6px;border-radius:999px;border:1px solid transparent;font:500 13px/16px var(--f-body);font-style:normal;white-space:nowrap;min-width:0;flex:1 1 0}
+.scr .bro .ct i.tg{background:var(--st-open-soft);color:var(--b-open)}
+.scr .bro .ct i.zl{background:var(--st-soon-soft);color:var(--b-link)}
+.scr .bro .ct i.bk{background:var(--b-primary);color:var(--b-on-primary)}
 .scr .pubbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 16px 16px;background:var(--b-bg);border-top:1px solid var(--b-line)}
 .scr .pubbar i{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font:600 16px/20px var(--f-body);font-style:normal;background:var(--b-primary);color:var(--b-on-primary)}
 .scr .pubbar i.out{flex:.8;background:var(--b-surface);color:var(--b-ink);border:1px solid var(--b-line)}
