@@ -297,7 +297,7 @@
     adminKhoStock: function () { return request('GET', '/api/admin/khostock'); },
     adminKhoAge: function () { return request('GET', '/api/admin/khoage'); },
     adminKhoHold: function (body) { return request('POST', '/api/admin/khoage/hold', null, body); },
-    adminTimelinePairs: function (q) { return request('GET', '/api/admin/timeline/pairs', q ? { q: q } : null); },
+    adminTimelinePairs: function (q, brokerId) { var o = {}; if (q) o.q = q; if (brokerId) o.broker_id = brokerId; return request('GET', '/api/admin/timeline/pairs', q || brokerId ? o : null); },
     adminTimeline: function (requestId, brokerId) { return request('GET', '/api/admin/timeline', { request_id: requestId, broker_id: brokerId }); },
     adminTimelineNudge: function (requestId, brokerId) { return request('POST', '/api/admin/timeline/nudge', null, { request_id: requestId, broker_id: Number(brokerId) }); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },

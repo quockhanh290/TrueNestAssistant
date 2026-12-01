@@ -38,7 +38,7 @@ def test_viewed_then_gone_after_five_days_without_a_deal_raises_one_alert(g, sta
     assert len(sent) == 1, g.sink.delivered
     text, buttons = sent[0]
     assert text == trace_text(g.label(lid), "Lan Anh", status, CHANGED, 5, "Hoa", VIEWED)
-    assert coded(buttons, row["id"]) == OPS_BUTTONS
+    assert coded(buttons, row["id"], pair=(g.data(row)["request_id"], g.data(row)["broker_id"])) == OPS_BUTTONS
     data = g.data(row)
     assert (data.get("broker_id"), data.get("listing_id"), data.get("request_id")) == (BROKER, lid, b.rid)
     assert data.get("viewing_id") == b.viewing_id and data.get("status") == status

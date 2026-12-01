@@ -461,10 +461,12 @@ def pair_summary(request_id, broker_id, now=None, path=None):
     return out
 
 
-def pair_list(search=None, limit=60, now=None, path=None):
+def pair_list(search=None, limit=60, now=None, path=None, broker_id=None):
     """Pairs that have events for the admin picker: flagged pairs first (longest wait first), then the rest by last
-    activity; `search` filters by renter name, broker name, request id or broker id."""
+    activity; `search` filters by renter name, broker name, request id or broker id; `broker_id` keeps only the pairs
+    of exactly that broker (equality, never a substring)."""
     now = _now() if now is None else now
+    only_broker = int(broker_id) if broker_id not in (None, "") else None
     needle = (search or "").strip().lower()
     out = []
     with closing(connect(path)) as conn:
@@ -473,7 +475,9 @@ def pair_list(search=None, limit=60, now=None, path=None):
             " r.name AS renter_name, COALESCE(NULLIF(b.display_name,''), b.name, '') AS broker_name"
             " FROM pair_events e LEFT JOIN renter_requests r ON r.id=e.request_id"
             " LEFT JOIN brokers b ON b.user_id=e.broker_id"
-            " GROUP BY e.request_id, e.broker_id ORDER BY last_at DESC LIMIT 500").fetchall()
+            + (" WHERE e.broker_id=?" if only_broker is not None else "") +
+            " GROUP BY e.request_id, e.broker_id ORDER BY last_at DESC LIMIT 500",
+            (only_broker,) if only_broker is not None else ()).fetchall()
         for r in rows:
             renter_name = " ".join(str(r["renter_name"] or "").split())
             broker_name = str(r["broker_name"] or "") or str(r["broker_id"])
@@ -664,12 +668,17 @@ def backfill(path=None, dry_run=False, report=None):
 
     Pairs that already have a live row are skipped; reruns add nothing (UNIQUE dedup_key).  `report`, if a dict, is
     filled with {kind: count}.  dry_run writes nothing."""
-    migrate(path)
+    if not dry_run:
+        migrate(path)
     added = 0
     with closing(connect(path)) as conn:
-        live = {(r[0], int(r[1])) for r in conn.execute(
-            "SELECT DISTINCT request_id, broker_id FROM pair_events WHERE source='live'")}
-        have = {r[0] for r in conn.execute("SELECT dedup_key FROM pair_events WHERE dedup_key IS NOT NULL")}
+        if dry_run and not conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pair_events'").fetchone():
+            live, have = set(), set()   # dry run on a database without the table: count, create nothing
+        else:
+            live = {(r[0], int(r[1])) for r in conn.execute(
+                "SELECT DISTINCT request_id, broker_id FROM pair_events WHERE source='live'")}
+            have = {r[0] for r in conn.execute("SELECT dedup_key FROM pair_events WHERE dedup_key IS NOT NULL")}
         seen = set()
         for row in _backfill_rows(conn):
             if (row["request_id"], row["broker_id"]) in live or row["dedup_key"] in have or row["dedup_key"] in seen:

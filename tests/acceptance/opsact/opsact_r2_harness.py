@@ -14,6 +14,8 @@ import datetime as dt
 import importlib
 import io
 import json
+import re
+from urllib.parse import unquote
 import pathlib
 import socket
 import sqlite3
@@ -74,12 +76,24 @@ def flat(buttons):
     return [(str(b[0]), str(b[1])) for row in (buttons or []) for b in row]
 
 
-def coded(buttons, alert_id, env="staging"):
-    """[(label, code)]; every callback must be act:{env}:{id}:{code}."""
-    out, head = [], f"act:{env}:{alert_id}:"
+def coded(buttons, alert_id, env="staging", pair=None):
+    """[(label, code)]; every callback must be act:{env}:{id}:{code}.
+
+    PAIRLOG 01/12: điều phối cho phép nút Xem dòng thời gian: ĐÚNG MỘT nút web_app có url
+    .../v3/admin/timeline/<request>/<broker> (khớp `pair` nếu có) được đứng cạnh các nút callback; nó không vào
+    danh sách trả về. Mọi nút khác vẫn phải là callback act:."""
+    out, head, web = [], f"act:{env}:{alert_id}:", []
     for label, data in flat(buttons):
+        if data.startswith("{'web_app'"):
+            m = re.fullmatch(r"\{'web_app': \{'url': '(https://[^']+)/v3/admin/timeline/([^/']+)/(\d+)'\}\}", data)
+            assert m, f"web_app button {data!r} is not the timeline link"
+            if pair is not None:
+                assert (unquote(m.group(2)), int(m.group(3))) == (str(pair[0]), int(pair[1])), f"timeline pair {data!r}"
+            web.append(label)
+            continue
         assert data.startswith(head), f"callback {data!r}, expected {head}<code>"
         out.append((label, data[len(head):]))
+    assert len(web) <= 1, f"more than one web_app button: {web}"
     return out
 
 

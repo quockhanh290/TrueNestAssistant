@@ -106,8 +106,16 @@ def get_timeline_pairs_api(broker_id, q, signed=True):
         limit = int(q["limit"]) if q.get("limit") not in (None, "") else 60
     except (TypeError, ValueError):
         return _BAD_FIELD
+    only = q.get("broker_id")
+    if only not in (None, ""):
+        try:
+            only = int(only)
+        except (TypeError, ValueError):
+            return _BAD_FIELD
+    else:
+        only = None
     from db import pair_events
-    return {"pairs": pair_events.pair_list(q.get("q"), limit)}, 200
+    return {"pairs": pair_events.pair_list(q.get("q"), limit, broker_id=only)}, 200
 
 
 def post_timeline_nudge_api(broker_id, body, signed=True):

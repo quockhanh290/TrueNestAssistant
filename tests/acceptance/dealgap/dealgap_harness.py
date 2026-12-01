@@ -35,6 +35,7 @@ OPS_TEXT = ("🤝 Khách {renter} báo {kind} căn {label} của {broker} từ {
             "Nên làm: nhắc môi giới ghi deal.")
 REMIND_TEXT = ("{P} ơi, khách {renter} báo {kind} căn {label} từ ngày {date} ạ.\n"
                "{P} ghi giao dịch cho căn này trong app giúp em nhé.")
+# PAIRLOG 01/12: điều phối cho phép nút Xem dòng thời gian (web_app) cạnh hai nút callback; coded() kiểm riêng nút đó.
 OPS_BUTTONS = [("Nhắc ghi deal", "remind"), ("Bỏ qua", "dismiss")]
 APP_BUTTON = "📝 Ghi giao dịch"
 

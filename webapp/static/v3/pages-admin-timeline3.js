@@ -108,11 +108,11 @@
       (q ? '' : '<div class="tl-note">' + ic('help', 14) + '<span>Tín hiệu từ bộ ops chống trốn phí. Sắp theo số ngày, lâu nhất trước.</span></div>');
   }
   function pickPage(ctx) {
-    var q = ctx.params && ctx.params.bid ? unseg(ctx.params.bid) : '', timer = null;
+    var bid = ctx.params && ctx.params.bid ? unseg(ctx.params.bid) : '', q = '', timer = null;
     ctx.el.innerHTML = shell('<h1 class="v3-h1">Dòng thời gian</h1><p class="tl-sub">Xem từng bước của một cặp khách và môi giới. Chỉ đọc.</p>' +
       '<label class="tl-search">' + ic('search', 20) + '<input type="search" class="tl-q" data-tl-q value="' + esc(q) + '" placeholder="Tìm khách, môi giới hoặc mã yêu cầu" autocomplete="off" aria-label="Tìm cặp"></label><div data-tl-list></div>');
     var box = ctx.el.querySelector('[data-tl-list]'), inp = ctx.el.querySelector('[data-tl-q]');
-    var h = UI.load(box, function () { return API.adminTimelinePairs(q); }, function (d) { return listHtml(d, q); }, {
+    var h = UI.load(box, function () { return API.adminTimelinePairs(q, bid); }, function (d) { return listHtml(d, q); }, {
       what: 'dòng thời gian', skeleton: SK_LIST, errorHtml: failHtml('dòng thời gian'),
       empty: UI.msg('doc', q ? 'Không có cặp nào khớp' : 'Chưa có cặp nào cần xem', q ? 'Thử tên khách, tên môi giới hoặc mã yêu cầu khác.' : 'Chưa có sự kiện nào được ghi. Khi khách và môi giới làm việc với nhau, từng bước sẽ hiện ở đây.')
     });

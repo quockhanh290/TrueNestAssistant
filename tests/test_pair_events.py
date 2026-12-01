@@ -122,3 +122,38 @@ def test_events_are_append_only(db_path):
             c.execute("UPDATE pair_events SET actor='admin'")
         with pytest.raises(sqlite3.DatabaseError):
             c.execute("DELETE FROM pair_events")
+
+
+def test_backfill_dry_run_does_not_create_the_table(db_path):
+    _seed_old(db_path)
+    with closing(sqlite3.connect(db_path)) as c:
+        c.execute("DROP TABLE pair_events")
+        c.commit()
+    report = {}
+    assert pair_events.backfill(db_path, dry_run=True, report=report) == 5
+    assert report == {"home_picked": 3, "times_sent": 1, "viewing_declined": 1}
+    with closing(sqlite3.connect(db_path)) as c:
+        assert c.execute("SELECT 1 FROM sqlite_master WHERE name='pair_events'").fetchone() is None
+    assert pair_events.backfill(db_path) == 5                      # a real run still creates it and fills it
+
+
+def test_pair_list_broker_filter_is_exact_not_substring(db_path):
+    for bid, rid in ((5, "rr:a"), (15, "rr:b"), (105, "rr:c"), (7, "rr:5x")):
+        assert pair_events.record(request_id=rid, broker_id=bid, kind="home_picked", actor="renter",
+                                  listing_id="L1", now=100.0, path=db_path)
+    got = pair_events.pair_list(path=db_path, broker_id=5)
+    assert [(p["request_id"], p["broker_id"]) for p in got] == [("rr:a", 5)]
+    assert len(pair_events.pair_list("5", path=db_path)) == 4      # the old text search still matches loosely
+    assert len(pair_events.pair_list(path=db_path)) == 4
+    assert len(pair_events.pair_list(path=db_path, broker_id="")) == 4
+
+
+def test_timeline_pairs_api_takes_broker_id(monkeypatch):
+    from webapp import api_admin
+    monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", 555)
+    assert api_admin.get_timeline_pairs_api(555, {"broker_id": "x5"})[1] == 400
+    assert api_admin.get_timeline_pairs_api(556, {"broker_id": "5"})[1] == 403
+    seen = {}
+    monkeypatch.setattr(pair_events, "pair_list", lambda q=None, limit=60, **kw: seen.update(kw) or [])
+    assert api_admin.get_timeline_pairs_api(555, {"broker_id": "5"})[1] == 200
+    assert seen == {"broker_id": 5}
