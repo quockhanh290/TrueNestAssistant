@@ -612,23 +612,22 @@ def rented_listing_viewings_notice(uid, listing_id, limit=4):
     viewings (booked or waiting).  (text, markup) asking the broker whether to cancel them, else None.
     Nothing is cancelled and no renter is messaged here: each button goes to the usual "Hủy lịch?"
     confirmation (vw:del:<id>)."""
-    open_vws = [v for v in viewing_rules.list_viewings(uid, upcoming_only=True, limit=200)
-                if listing_id in (v.get("listing_ids") or [])]
+    from db import deal_outcome
+    open_vws = deal_outcome.open_viewings_of_listing(uid, listing_id)   # FLOWFIX-D F16: one list for bot and web
     if not open_vws:
         return None
     pn = get_pronoun(uid)
-    lines = [f"⚠️ Căn này còn {len(open_vws)} lịch xem sắp tới:"]
+    lines = [deal_outcome.RENTED_VIEWINGS_HEAD_VI.format(n=len(open_vws))]
     rows = []
     for i, v in enumerate(open_vws[:limit], 1):
         name = v.get("client_name") or "khách"
         lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {client_html(name)}"
-                     f" ({viewing_rules.status_label(v.get('status'))})")
+                     f" ({v['status_label']})")
         rows.append([InlineKeyboardButton(numbered_label(i, "Hủy lịch " + name), callback_data=f"vw:del:{v['id']}")])
     if len(open_vws) > limit:
         lines.append(f"Còn {len(open_vws) - limit} lịch khác trong app.")
-    lines.append(f"\nCăn đã cho thuê, {pn} có muốn hủy lịch không ạ? "
-                 f"Em chưa hủy lịch và chưa nhắn khách.")
-    rows.append([InlineKeyboardButton("Mở lịch xem trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
+    lines.append("\n" + deal_outcome.RENTED_VIEWINGS_ASK_VI.format(Pn=pn.capitalize()))
+    rows.append([InlineKeyboardButton("Xem lịch trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
 
@@ -1242,16 +1241,30 @@ async def vw_outcome_home(update, ctx):
         if info and info.get("happened") is False:
             await q.edit_message_text("Buổi xem này đã ghi khách không đến rồi ạ.")
             return
-        deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
+        had = ((info or {}).get("outcomes") or {}).get(listing_id)
+        if had:
+            # OUTCOMEUI: the app (or an earlier tap) already wrote this home; an old message must not overwrite it.
+            await q.edit_message_text("Căn này đã ghi %s rồi ạ." % feat_remind_viewings.OUTCOME_DONE.get(had, had))
+            return
+        recorded = deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
     except (LookupError, ValueError, IndexError):
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     done = feat_remind_viewings.OUTCOME_DONE.get(outcome, outcome)
     listing = db.get_listing(listing_id) or {}
-    name = listing_rules.listing_display_name(listing.get("parsed") or {}) if listing else "?"
+    if listing and listing.get("broker_id") not in (None, uid):      # XRENTCONFIRM: another broker's home, no house number
+        from db.xbroker_confirm import public_title
+        name = public_title(listing)
+    else:
+        name = listing_rules.listing_display_name(listing.get("parsed") or {}) if listing else "?"
     text = f"Căn {name}: đã ghi {done} ✓"
+    if (recorded or {}).get("owner_asked_text"):
+        text += "\n" + recorded["owner_asked_text"]
     markup = None
     if outcome == "closed":
-        text += "  🔑 Ghi giao dịch luôn để TrueNest tính phí nhé?"
+        # COMMREC 29/11 (Khanh): "để TrueNest tính phí" only when a fee would really be charged (not trial, switch on).
+        from db.deal_source import fee_charging_now
+        text += ("  🔑 Ghi giao dịch luôn để TrueNest tính phí nhé?" if fee_charging_now()
+                 else "  🔑 Ghi giao dịch luôn nhé?")
         markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data=f"deal:tn:{vid}:{index}")]])
     await q.edit_message_text(text, reply_markup=markup)

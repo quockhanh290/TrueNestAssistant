@@ -10,7 +10,7 @@ from renter import renter_post
 from db import brokers, renter, renter_scan, send_queue
 from db.core import _now
 from renter import renter_text
-from core.utils import webapp_url
+from core.utils import webapp_url, viewing_detail_url, viewing_outcome_url, client_app_url
 
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,47 @@ def _board_markup(request_id):
     tail = request_id[3:] if request_id.startswith("mr:") else request_id
     return InlineKeyboardMarkup([[InlineKeyboardButton(
         "Xem yêu cầu", url=f"https://t.me/{username}?startapp=x_{tail}")]])
+
+
+# FLOWFIX-B F4/F5: broker-bot texts that used to be words only now carry one button to the right Mini App screen.
+# Labels are the ones already on screen: feat_viewings ("Xem lịch trong app"), feat_remind_viewings
+# (VIEWING_APP_TEXT, OUTCOME_APP_TEXT) and feat_clients ("Xem khách"). No new words.
+LIST_APP_TEXT = "Xem lịch trong app"
+CLIENT_APP_TEXT = "\U0001F440 Xem khách"
+
+
+def _one_button(label, url):
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=url))]])
+
+
+def _viewing_markup(viewing_id=None):
+    """The viewing's own screen (v3), else the viewings list (v2 has no /viewings/:id)."""
+    from reminders.feat_remind_viewings import VIEWING_APP_TEXT
+    url = viewing_detail_url(viewing_id)
+    return _one_button(VIEWING_APP_TEXT, url) if url else _one_button(LIST_APP_TEXT, webapp_url("/viewings"))
+
+
+def _list_markup():
+    return _one_button(LIST_APP_TEXT, webapp_url("/viewings"))
+
+
+def _debrief_markup(payload):
+    """F4: open the client + record the result / close (the result screen exists in v3 only)."""
+    from reminders.feat_remind_viewings import OUTCOME_APP_TEXT
+    rows = []
+    client_url = client_app_url(payload.get("client_id"))
+    if client_url:
+        rows.append([InlineKeyboardButton(CLIENT_APP_TEXT, web_app=WebAppInfo(url=client_url))])
+    outcome = viewing_outcome_url(payload.get("viewing_id"))
+    if outcome:
+        rows.append([InlineKeyboardButton(OUTCOME_APP_TEXT, web_app=WebAppInfo(url=outcome))])
+    return InlineKeyboardMarkup(rows) if rows else None
+
+
+def _booking_viewing_id(payload):
+    import db.share
+    booking = db.share.get_share_booking(payload.get("booking_id")) if payload.get("booking_id") else None
+    return (booking or {}).get("viewing_id")
 
 
 async def send_tick(ctx):
@@ -54,7 +95,8 @@ async def send_tick(ctx):
             text = renter_text.broker_viewing_text("cancelled", chat_id, at=at)
             if payload.get("revoked"):
                 text += "\n" + renter_text.BROKER_CANCEL_REVOKED_TEXT["vi"]
-            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                       reply_markup=_viewing_markup(_booking_viewing_id(payload)))
             return
         if payload.get("_kind") == "share_booking_expired":
             import db.share
@@ -64,15 +106,41 @@ async def send_tick(ctx):
             label = booking.get("name") or "—"
             pn = brokers.broker_pronoun(chat_id)
             text = f"⌛ Lịch xem của khách {label} đã hết hạn vì {pn} chưa phản hồi. Khách được báo đặt lại hoặc gọi trực tiếp."
-            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                       reply_markup=_viewing_markup(booking.get("viewing_id")))
             return
         if payload.get("_kind") == "renter_debrief_summary":
-            await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
+            await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
+                                       reply_markup=_debrief_markup(payload))
+            return
+        if payload.get("_kind") == "renter_invite_ended":
+            # FLOWFIX-A: the old invitation message loses its button (error ignored), then one short message
+            for message_id in send_queue.invite_message_ids(payload.get("request_id") or "", chat_id):
+                try:
+                    await ctx.bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id,
+                                                            reply_markup=None)
+                except Exception as exc:
+                    log.debug("invite buttons not removed: %s", exc)
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_invite_ended_text(
+                payload.get("why") or "closed", chat_id, name=payload.get("name") or "—"))
             return
         if payload.get("_kind") == "renter_request_ended":
             kind = "expired" if payload.get("status") == "expired" else "closed"
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
-                kind, chat_id, name=payload.get("name") or "—"))
+                kind, chat_id, name=payload.get("name") or "—"), reply_markup=_list_markup())
+            return
+        if payload.get("_kind") == "renter_proposal_closed":
+            invite = bool(payload.get("invite"))
+            if invite:   # FINAL345: the pending invitation ended with the close; its old message loses its buttons
+                for message_id in send_queue.invite_message_ids(payload.get("request_id") or "", chat_id):
+                    try:
+                        await ctx.bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id,
+                                                                reply_markup=None)
+                    except Exception as exc:
+                        log.debug("invite buttons not removed: %s", exc)
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                "closed_proposed_invite" if invite else "closed_proposed", chat_id,
+                name=payload.get("name") or "—", n=int(payload.get("n") or 1)))
             return
         if payload.get("_kind") == "renter_viewing_cancelled" and payload.get("closed"):
             # PRODFIX 19/11 viec 8 (K7): one message per broker when the renter closed the request
@@ -80,20 +148,33 @@ async def send_tick(ctx):
             at = ", ".join(dt.datetime.fromtimestamp(float(s), vn).strftime("%H:%M %d/%m")
                            for s in (payload.get("slots") or [payload.get("slot_at") or 0]))
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
-                "closed_cancelled", chat_id, name=payload.get("name") or "—", at=at))
+                "closed_cancelled", chat_id, name=payload.get("name") or "—", at=at),
+                reply_markup=_list_markup())
+            return
+        if payload.get("_kind") == "renter_home_reply":
+            # RENTNOTIFY4 4: the renter's answer after the broker changed the price / bedrooms of a home
+            key = "home_%s_%s" % ("keep" if payload.get("choice") == "keep" else "skip",
+                                  "bedrooms" if payload.get("change") == "bedrooms" else "price")
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                key, chat_id, name=payload.get("name") or "—", home=payload.get("home") or "—"))
             return
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+            if payload.get("home_rented"):          # RENTNOTIFY4 3: cancelled because the home was rented
+                await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                    "home_rented_cancelled", chat_id, at=at, name=payload.get("name") or "—",
+                    home=payload.get("home") or "—"))
+                return
             text = renter_text.broker_viewing_text("cancelled", chat_id, at=at)
             if payload.get("revoked"):
                 text += "\n" + renter_text.BROKER_CANCEL_REVOKED_TEXT["vi"]
-            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            await ctx.bot.send_message(chat_id=chat_id, text=text, reply_markup=_list_markup())
             return
         if payload.get("_kind") == "renter_viewing_closed":
             sentence = renter_text.broker_viewing_text("closed_other", chat_id)
             text = "\n".join(f"{title}: {sentence}." for title in payload.get("titles") or [])
-            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            await ctx.bot.send_message(chat_id=chat_id, text=text, reply_markup=_list_markup())
             return
         if payload.get("_kind") == "renter_viewing_reopened":
             # KHO-REOPEN: same words as the close, plus the same button as "Xin xem" (Khanh 24/11)
@@ -120,8 +201,13 @@ async def send_tick(ctx):
                 rows.insert(0, [InlineKeyboardButton(
                     renter_text.broker_viewing_text("button_homes", chat_id, n=len(lines) or payload.get("listing_count")),
                     web_app=WebAppInfo(url=webapp_url("/pick/" + request_id + "?step=homes", ui="v3")))])
-            await ctx.bot.send_message(chat_id=chat_id, text=text,
-                                       reply_markup=InlineKeyboardMarkup(rows))
+            sent = await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                              reply_markup=InlineKeyboardMarkup(rows))
+            try:        # FLOWFIX-A F2: keep the id so a withdrawn invitation can lose its buttons
+                send_queue.remember_message_id(payload.get("_kind"), request_id, chat_id,
+                                               int(getattr(sent, "message_id", 0) or 0) or None)
+            except Exception as exc:
+                log.debug("invite message id not kept: %s", exc)
             return
         rows = []
         if not payload.get("limited"):
@@ -148,6 +234,11 @@ async def _post_board(ctx, row, channel_id):
 
 async def dispatch_tick(ctx):
     renter.queue_viewing_nudges(_now())
+    try:        # FLOWFIX-A F3: a viewing invitation unanswered for 48 hours ends
+        from renter import renter_schedule
+        renter_schedule.expire_stale_invites(_now())
+    except Exception as exc:
+        log.warning("expire stale invites failed: %s", exc)
     try:
         import db.share
         db.share.expire_share_bookings(_now())

@@ -164,7 +164,8 @@ def test_nothing_to_say_is_silent_and_viewing_reminders_stay_separate(tmp_path, 
         conn.execute("UPDATE viewings SET created_at = ? WHERE id = ?",
                      (vntime.to_ts(now.replace(hour=9)), viewing_id))
     viewing = FakeBot()
-    asyncio.run(feat_remind_viewings.run(ReminderSender(viewing), now.replace(hour=9)))
+    # VIEWRULES2 (30/11): the one broker reminder goes 5-30 minutes before the viewing (no 1-hour message any more).
+    asyncio.run(feat_remind_viewings.run(ReminderSender(viewing), now.replace(hour=9, minute=35)))
     assert len(viewing.calls) == 1 and viewing.calls[0][0] == 502
 
 

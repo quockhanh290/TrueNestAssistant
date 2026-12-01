@@ -997,13 +997,17 @@ def set_status(broker_id, listing_id, status):
             {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
              "error_vi": listing_rules.listing_status_refusal_text(result["kind"])}, 400)
     offer = db.deals.offer_deal_after_status(broker_id, status, result.get("kind"))
-    # DEAL30 D7: the same candidates the bot asks about (db.deal_outcome.rented_by_candidates)
-    ask = []
-    if status == "rented" and result.get("kind") == "changed":
-        from db import deal_outcome
-        ask = [{"request_id": c["request_id"], "name": c["renter_name"]}
-               for c in deal_outcome.rented_by_candidates(broker_id, listing_id)]
-    return {"status": status, "offer_deal": offer, "ask_renter": ask}, 200
+    # DEAL30 D7 + FLOWFIX-D F16: the same follow-up the bot asks (db.deal_outcome.after_rented_followup):
+    # renter candidates AND the still-open viewings of this home.
+    return {"status": status, "offer_deal": offer,
+            **_rented_followup(broker_id, listing_id, status, result.get("kind"))}, 200
+
+
+def _rented_followup(broker_id, listing_id, status, result_kind):
+    """ask_renter / open_viewings / sentences for a home just marked rented (empty for any other status)."""
+    from db import deal_outcome
+    return deal_outcome.after_rented_followup(
+        broker_id, listing_id, result_kind if status == "rented" else None)
 
 
 def refresh_listing(broker_id, listing_id, claimed_status):
@@ -1023,8 +1027,11 @@ def refresh_listing(broker_id, listing_id, claimed_status):
             return {"error": "not_found"}, 404
         return {"error": "invalid_status", "error_vi": "Trạng thái không hợp lệ."}, 400
     if claimed_status == "rented":
+        # FLOWFIX-D F16: same follow-up as set_status / the bot (offer_deal, ask_renter, open viewings).
         return {"ok": True, "status": "rented",
-                "message_vi": "Đã đánh dấu đã cho thuê."}, 200
+                "message_vi": "Đã chuyển sang «Đã thuê».",
+                "offer_deal": db.deals.offer_deal_after_status(broker_id, "rented", result.get("kind")),
+                **_rented_followup(broker_id, listing_id, "rented", result.get("kind"))}, 200
     return {"ok": True, "status": "available", "age_days": 0.0,
             "freshness_emoji": "🟢", "freshness_label": "Mới",
             "velocity_flagged": result["velocity_warning"],
@@ -1679,8 +1686,12 @@ def post_client_xbroker(broker_id, client_id):
     (client:xpost:<id>); ownership is checked there, on the server."""
     result = db.post_xbroker_request(broker_id, client_id, "web")
     if result["ok"]:
-        return {"ok": True, "request_id": result["request_id"],
-                "notified_count": result["notified_count"]}, 200
+        out = {"ok": True, "request_id": result["request_id"],
+               "notified_count": result["notified_count"],
+               "no_recipients": bool(result.get("no_recipients"))}
+        if out["no_recipients"]:      # XBROKER3: same sentence as the bot
+            out["message_vi"] = db.xbroker.NO_RECIPIENTS_TEXT_VI
+        return out, 200
     reason = result["reason"]
     return {"error": reason, "reason": reason, "info": result.get("info") or {},
             "error_vi": db.xbroker.refusal_text_vi(
@@ -1704,6 +1715,9 @@ def get_xbroker_requests(broker_id):
             "x2": bool(r.get("x2")),
             "match_count": r.get("match_count"),
             "my_count": r.get("my_count"),
+            "seen_at": r.get("seen_at"),
+            "seen_label": (db.xbroker.seen_label_vi(r.get("seen_at"))
+                           if r.get("x2") and r.get("my_count") else ""),
             "proposed_total": r.get("proposed_total"),
             "cap": r.get("cap"),
             "days_left": r.get("days_left"),
@@ -1943,6 +1957,7 @@ def get_xbroker_board(broker_id, request_id):
     state = xc.request_state(req)
     open_contacts = xc.contact_open_for(request_id)
     rows = xc.board_rows(request_id)
+    db.xbroker.mark_board_seen(request_id, broker_id)   # XBROKER3: first open stamps each responder's "seen"
     items = [_xc_item(r, open_contacts) for r in rows]
     contacts = []
     for rid, lids in xc.confirmed_by_responder(request_id).items():
@@ -2059,7 +2074,9 @@ def _today_trends(broker_id, start, listings, clients, show_fee):
     for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
         out[key] = {"listings": stock(l_at, n), "clients": stock(c_at, n),
                     "viewings": flow(v_pairs, n),
-                    "fee": flow(d_at, n) if show_fee else None}
+                    # COMMREC 29/11 (Khanh): the tile sums commission, so it shows in trial mode too
+                    # ("Hoa hồng đã chốt"); show_fee only hides the platform-fee fields of month_summary.
+                    "fee": flow(d_at, n)}
     return out
 
 

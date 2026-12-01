@@ -174,6 +174,7 @@ def test_4_write_post_picker_lists_items_and_has_app_row(monkeypatch):
 def test_5_edit_picker_lists_items_and_has_app_row(monkeypatch):
     items = listings(5)
     monkeypatch.setattr(feat_listings.db, "get_or_create_broker", lambda *a, **k: None)
+    monkeypatch.setattr(feat_listings.db, "get_broker", lambda *a, **k: {"user_id": 1})  # MENUGATE: broker da dang ky
     monkeypatch.setattr(feat_listings.db, "list_broker_listings", lambda *a, **k: items)
     monkeypatch.setattr(feat_listings, "usable_listing", lambda *a, **k: True)
     monkeypatch.setattr(feat_listings, "get_pronoun", lambda uid: "anh")
@@ -417,7 +418,8 @@ def test_btnfit4_lone_photo_choice_within_btn6_every_post_pickable(monkeypatch, 
             break
         markup = _page_markup(markup, "ph:l" + str(n))
     assert seen == {f"d{i}" for i in range(n)}
-    assert (n > 6) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
+    # L5-E (Khanh 30/11): "Căn mới" is the 6th button of this question, so 6 posts now page too (was n > 6).
+    assert (n > 5) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
 
 
 def test_b2_3_morning_buttons_match_lines_when_text_is_cut():

@@ -32,8 +32,14 @@ class Clock:
 
 
 def _gate_from(app):
-    first = min(app.handlers)
-    return app.handlers[first][0]
+    # GROUPGUARD 884f292b: group -5 now holds the group-chat guard, so the flood gate is no longer the very
+    # first handler. Pick the FloodGate itself, earliest group first.
+    from core.flood_gate import FloodGate
+    for group in sorted(app.handlers):
+        for handler in app.handlers[group]:
+            if isinstance(handler, FloodGate):
+                return handler
+    raise AssertionError("no FloodGate installed")
 
 
 @pytest.fixture

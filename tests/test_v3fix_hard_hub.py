@@ -174,7 +174,7 @@ def test_dashboard_deltas_are_status_pills(world, scheme):
         assert by["Khách cần căn"]["color"] == r["rented"], r
         assert by["Lịch xem"]["pill"] == "−2" and "tn-s-urgent" in by["Lịch xem"]["cls"], r["tiles"]
         assert by["Lịch xem"]["color"] == r["urgent"], r
-        assert by["Phí đã chốt"]["pill"] and "tn-s-open" in by["Phí đã chốt"]["cls"], r["tiles"]
+        assert by["Hoa hồng đã chốt"]["pill"] and "tn-s-open" in by["Hoa hồng đã chốt"]["cls"], r["tiles"]
     finally:
         close(page)
 

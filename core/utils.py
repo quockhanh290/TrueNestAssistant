@@ -43,6 +43,22 @@ def viewing_detail_url(viewing_id):
     return webapp_url("/viewings/" + str(viewing_id))
 
 
+def client_app_url(client_id):
+    """FLOWFIX-B F4: the Mini App screen of one of the broker's clients (/clients/:id, v2 and v3), or None."""
+    if not client_id:
+        return None
+    return webapp_url("/clients/" + str(client_id))
+
+
+def viewing_outcome_url(viewing_id):
+    """OUTCOMEUI (Khanh 29/11): the Mini App screen where the broker records the result of one TrueNest viewing, or None.
+
+    /viewings/:id/outcome exists only in v3 (webapp/static/v3/pages-viewing-outcome.js); v2 keeps the bot-only buttons."""
+    if not viewing_id or config.WEBAPP_UI != "v3":
+        return None
+    return webapp_url("/viewings/" + str(viewing_id) + "/outcome")
+
+
 def menu_button_keyboard():
     """Return the one-button shortcut to the current main menu."""
     return InlineKeyboardMarkup([[
@@ -1002,3 +1018,28 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         kb = InlineKeyboardMarkup(rows[:6])
     return f"\n".join(lines), kb
 
+
+# MENUGATE (Khanh 29/11): a menu/lookup command typed by someone who never did /start must not create an
+# empty brokers row; it runs the /start newcomer path instead (row + greeting + Anh/Chi question).
+# bot.py registers its cmd_start here (feature modules never import bot).
+_new_user_start = None
+
+
+def set_new_user_start(fn):
+    global _new_user_start
+    _new_user_start = fn
+
+
+async def start_if_new(update, ctx) -> bool:
+    """True when the sender has no broker row: /start was run for them and the caller must stop."""
+    uid = update.effective_user.id
+    if db.get_broker(uid) is not None:
+        return False
+    if _new_user_start is None:
+        return False
+    try:
+        ctx.args = []  # "/menu x" must not be read as a /start parameter (photos_..., ref_...)
+    except Exception:
+        pass
+    await _new_user_start(update, ctx)
+    return True

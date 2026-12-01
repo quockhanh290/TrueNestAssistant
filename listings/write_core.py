@@ -221,6 +221,7 @@ def _viewing_address_texts(broker_id):
                         f"{Pn} chọn hồ sơ này để đặt lịch nhé?",
         "client_required": (f"Chưa có hồ sơ khách này. {Pn} tạo hồ sơ trước "
                             "rồi tiếp tục đặt lịch nhé?"),
+        "move_too_soon": f"Giờ mới phải cách lúc đổi ít nhất 1 tiếng. {Pn} chọn giờ khác giúp em nhé.",
         "not_pending": ("Lịch này không còn chờ xác nhận. "
                         f"Muốn bỏ lịch thì {pn} dùng nút Hủy lịch nhé."),
     }
@@ -242,6 +243,19 @@ def viewing_time_refusal(scheduled_at, now=None, broker_id=None):
     text = _viewing_address_texts(broker_id)[reason]
     return {"ok": False, "kind": "bad_time", "field": "scheduled_at",
             "reason": reason, "text_vi": text}
+
+
+VIEWING_MOVE_MIN_NOTICE_S = 3600    # Khanh 30/11: a viewing may only be moved to a time at least 1 hour from the move
+
+
+def viewing_move_refusal(new_time, now=None, broker_id=None):
+    """None, or the refusal for a new viewing time closer than 1 hour to the moment of the move."""
+    import time as _time
+    now = _time.time() if now is None else now
+    if new_time is not None and new_time < now + VIEWING_MOVE_MIN_NOTICE_S:
+        return {"ok": False, "kind": "bad_time", "field": "scheduled_at", "reason": "move_too_soon",
+                "text_vi": _viewing_address_texts(broker_id)["move_too_soon"]}
+    return None
 
 
 def _viewing_overlap(broker_id, viewing_id, scheduled_at):
@@ -420,6 +434,9 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
         renter_change = _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
                                                 cancelled_by=origin, notify=origin != "renter",
                                                 reopen=reopen) or {}
+        if origin == "broker" and v.get("status") == "scheduled":
+            from db import share_guest
+            share_guest.enqueue(viewing_id, "cancelled", v.get("scheduled_at"))   # L5-B: the /s/ renter hears it in the bot
     else:
         renter_change = {}
     client_id = v.get("client_id")
@@ -575,6 +592,8 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
     db.share.mark_share_confirmed(viewing_id)
+    from db import share_guest
+    share_guest.enqueue(viewing_id, "confirmed", new_time)      # FLOWFIX-C: the /s/ renter hears it in the bot
     if new_time != v.get("scheduled_at"):
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
@@ -599,10 +618,14 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
         return {"ok": True, "kind": "unchanged", "changed": False, "viewing_id": viewing_id,
                 "status": "scheduled", "scheduled_at": new_time,
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
+    if refusal := viewing_move_refusal(new_time, broker_id=broker_id):
+        return {**refusal, "viewing_id": viewing_id}
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled",
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
     db.share.mark_share_confirmed(viewing_id)
+    from db import share_guest
+    share_guest.enqueue(viewing_id, "moved" if v.get("status") == "scheduled" else "confirmed", new_time)   # FLOWFIX-C
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
@@ -620,7 +643,11 @@ def decline_viewing(broker_id, viewing_id, *, source):
         return _viewing_refusal("not_found")
     if v.get("status") == "scheduled":
         return _viewing_refusal("not_pending", broker_id=broker_id, status="scheduled")
-    return close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
+    result = close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
+    if result.get("ok"):
+        from db import share_guest
+        share_guest.enqueue(viewing_id, "declined")          # FLOWFIX-C: the /s/ renter hears it in the bot
+    return result
 
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
@@ -684,6 +711,7 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,
             "listing_rented": listing_rented,
+            "owner_asked_text": created.get("owner_asked_text"),   # XRENTCONFIRM: A is told the owner was asked
             # DEAL30 D5: the bank text goes out only for a deal that owes a fee (bot and web read this one flag)
             "enqueue_deal_fee_instructions": int((deal or {}).get("fee_vnd") or 0) > 0}
 

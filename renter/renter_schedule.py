@@ -64,6 +64,66 @@ def _queue_notice(conn, request, kind, ref, payload, now):
                       kind, json.dumps(payload, ensure_ascii=False), now, now))
 
 
+INVITE_TTL_S = 48 * 3600       # FLOWFIX-A F3 (Khanh 29/11): a viewing invitation nobody answers ends after 48 hours
+INVITE_EXPIRED_NOTICE = "notice:invite_expired"
+
+
+def gone_reason(request, intent):
+    """FLOWFIX-A F1/F2/F3: why an invitation can no longer be answered (None while it can)."""
+    if request["status"] == "closed":
+        return "request_closed"
+    if request["status"] == "expired":
+        return "request_expired"
+    if intent["status"] == "expired":
+        return "invite_expired"
+    if intent["status"] == "cancelled" and intent["cancelled_by"] == "renter":
+        return "renter_changed_mind"
+    if request["status"] != "chosen" or intent["status"] != "pending":
+        return "not_available"
+    return None
+
+
+def _gone(request, intent):
+    """The 409 a stale Confirm / Decline gets: the old ``not_available`` code plus a plain Vietnamese reason."""
+    reason = gone_reason(request, intent) or "not_available"
+    result = {"error": "not_available", "reason": reason}
+    if reason in renter_text.BROKER_GONE_TEXT:
+        result["error_vi"] = renter_text.BROKER_GONE_TEXT[reason]
+    return result, 409
+
+
+def expire_stale_invites(now=None, path=None):
+    """FLOWFIX-A F3: pending invitations unanswered for 48 hours end; the renter gets a notice with the way to
+    other agents / homes, the broker a short message (the 12-hour reminder stays as it was)."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    from db import renter_ended
+    done = 0
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        rows = conn.execute(
+            "SELECT i.request_id,i.broker_id,i.reopen_count,r.name,r.renter_telegram_id,r.id AS rid"
+            " FROM renter_contact_intents i JOIN renter_requests r ON r.id=i.request_id"
+            " WHERE i.status='pending' AND r.status='chosen' AND i.notified_at IS NOT NULL AND i.notified_at<=?"
+            " ORDER BY i.request_id,i.broker_id", (now - INVITE_TTL_S,)).fetchall()
+        by_request = {}
+        for row in rows:
+            cur = conn.execute("UPDATE renter_contact_intents SET status='expired',updated_at=?"
+                               " WHERE request_id=? AND broker_id=? AND status='pending'",
+                               (now, row["request_id"], row["broker_id"]))
+            if not cur.rowcount:
+                continue
+            done += 1
+            renter_ended.queue_invite_ended(conn, row["request_id"], row["broker_id"], "timeout", row["name"], now)
+            by_request.setdefault(row["request_id"], []).append(row)
+        for request_id, items in by_request.items():
+            ref = ",".join("%s:%s" % (item["broker_id"], item["reopen_count"] or 0) for item in items)
+            _queue_notice(conn, {"id": request_id, "renter_telegram_id": items[0]["renter_telegram_id"]},
+                          INVITE_EXPIRED_NOTICE, ref, {"count": len(items)}, now)
+        conn.commit()
+    return done
+
+
 def _public_name(row, lang):
     """Broker name a renter sees before the viewing is fixed: no phone, Zalo or link
     (security review 15/11 H3; same rule as the Offers page)."""
@@ -807,7 +867,8 @@ def broker_page(broker_id, request_id, now=None, path=None):
             slots.append({"slot_at": value, "state": state})
         return {"request": request_id, "homes": homes, "slots": slots,
                 "title": renter_text.pick_title_text(len(homes), "vi"),
-                "status": "closed" if closed else intent["status"]}
+                "status": "closed" if closed else intent["status"],
+                "reason": gone_reason(request, intent) if closed else None}
 
 
 def _find_client_by_phone(conn, broker_id, phone):
@@ -876,7 +937,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
             if not request or not intent:
                 return {"error": "not_found"}, 404
             if request["status"] != "chosen" or intent["status"] != "pending":
-                return {"error": "not_available"}, 409
+                return _gone(request, intent)
             if slot_at < now + MIN_NOTICE or not conn.execute(
                     "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at=?",
                     (request_id, slot_at)).fetchone():
@@ -1015,12 +1076,12 @@ def decline(broker_id, request_id, now=None, path=None):
         if not request or not conn.execute("SELECT 1 FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                                            (request_id, broker_id)).fetchone():
             return {"error": "not_found"}, 404
-        intent = conn.execute("SELECT reopen_count FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+        intent = conn.execute("SELECT * FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                               (request_id, broker_id)).fetchone()
         cur = conn.execute("UPDATE renter_contact_intents SET status='declined',updated_at=?"
                            " WHERE request_id=? AND broker_id=? AND status='pending'", (now, request_id, broker_id))
         if not cur.rowcount:
-            return {"error": "not_available"}, 409
+            return _gone(request, intent)
         ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
         _queue_notice(conn, request, "notice:declined", ref, {"broker_id": broker_id}, now)
         conn.commit()

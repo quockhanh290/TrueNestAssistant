@@ -384,6 +384,8 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l1.7-4.9A8.4 8.4 0 1 1 21 11.5Z"/><path d="M9 8.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.9-.4-1.600-1.100-2-2l.8-.8-1-2Z"/></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
 <symbol id="i-a-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
 <symbol id="i-a-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
@@ -684,22 +686,40 @@ def _chips(title, items, icon, per_item=None, nested=False):
 
 def _broker_card(broker, lang="vi", line_key="broker_you"):
     """Broker card: avatar, name, full number, tel: and Zalo links (same rule on list and detail)."""
-    bname, bphone, bzalo = broker
+    bname, bphone, bzalo, *rest = broker
+    extras = rest[0] if rest else []           # CONTACTSET: WhatsApp / Telegram the broker chose to show (db.broker_contacts)
     initial = (bname.strip()[:1] or "T").upper()
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
     links = []
     if phone_digits:
-        links.append(f'<a class="chip" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
+        links.append(f'<a class="chip" data-contact="phone" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
                      f'<span class="broker-b__phone">{_esc(bphone)}</span></a>')
     if zalo_digits:
-        links.append(f'<a class="chip chip--blue" href="https://zalo.me/{zalo_digits}">'
+        links.append(f'<a class="chip chip--blue" data-contact="zalo" href="https://zalo.me/{zalo_digits}">'
                      f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo"))}</a>')
+    tone = {"zalo": ("chip--blue", "chat"), "whatsapp": ("chip--green", "wa"), "telegram": ("chip--teal", "send")}
+    qr_dialog = ""
+    for item in sorted(extras, key=lambda c: {"zalo": 0, "whatsapp": 1}.get(c["channel"], 2)):
+        cls, icon = tone[item["channel"]]
+        if item["channel"] == "zalo" and item.get("qr"):
+            # CONTACTSET 30/11: the broker uploaded a Zalo QR, so the Zalo chip opens a frame with the code (and the link).
+            links.append(f'<button type="button" class="chip {cls}" data-contact="zalo" data-zalo-qr>'
+                         f'{_ic(icon)}{_esc(item["label"])}</button>')
+            qr_dialog = (f'<div class="zqr" data-zqr hidden role="dialog" aria-modal="true" aria-label="{_esc(share_text.text(lang, "r_zalo_qr"))}">'
+                         f'<div class="zqr__box"><img src="{_esc(item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
+                         f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
+                         f'<a class="chip chip--blue" data-contact="zalo" href="{_esc(item["href"])}" rel="noopener">'
+                         f'{_ic(icon)}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
+                         f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
+            continue
+        links.append(f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
+                     f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
     sub = share_text.text(lang, line_key) if links else share_text.text(lang, "contact")
     row = f'<div class="broker-b__links">{"".join(links)}</div>' if links else ""
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
-            f'<div class="meta">{_esc(sub)}</div>{row}</div></section>')
+            f'<div class="meta">{_esc(sub)}</div>{row}</div>{qr_dialog}</section>')
 
 
 def _day_label(day, lang):
@@ -820,7 +840,7 @@ def _report_form(f, lang="vi", nested=False):
 def _action_bar(broker, lang="vi"):
     """Bottom bar: Book (main) then Call (tel:, secondary when the broker has a number); nothing else."""
     phone_digits = re.sub(r"[^0-9+]", "", broker[1] or "")
-    call = (f'<a class="btn btn--sub" data-action="call" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
+    call = (f'<a class="btn btn--sub" data-action="call" data-contact="phone" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
             f'{_esc(share_text.text(lang, "call"))}</a>' if phone_digits else "")
     return (f'<div class="actionbar" data-actionbar><button type="button" class="btn" data-action="book">'
             f'{_ic("cal")} {_esc(share_text.text(lang, "book"))}</button>{call}</div>')
@@ -1015,6 +1035,24 @@ function postReport(body){
 }
 function postStatus(body){return done(fetch(sharePath+'/booking-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
 function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
+/* CONTACTSET: a tap on a contact button (call, Zalo, WhatsApp, Telegram) leaves one row in the broker's contact log; the link still opens at once. */
+document.addEventListener('click',function(e){
+var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a) return;
+var raw=JSON.stringify({channel:a.getAttribute('data-contact')});
+try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/contact',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
+},true);
+/* CONTACTSET 30/11: the Zalo chip opens the QR frame; the frame closes on the button, a tap outside, or Escape. */
+document.addEventListener('click',function(e){
+var t=e.target; if(!t||!t.closest) return;
+var open=t.closest('[data-zalo-qr]');
+if(open){var card=open.closest('[data-broker-card]'); var d=card&&card.querySelector('[data-zqr]'); if(d){d.hidden=false;} return;}
+var box=t.closest('[data-zqr]');
+if(box&&(t.closest('[data-zqr-close]')||t===box)){box.hidden=true;}
+});
+document.addEventListener('keydown',function(e){
+if(e.key!=='Escape') return;
+var all=document.querySelectorAll('[data-zqr]'); for(var i=0;i<all.length;i++){all[i].hidden=true;}
+});
 var bookStore={
   key:'tn_bk_'+shareToken,
   read:function(){try{return JSON.parse(localStorage.getItem(this.key)||'[]');}catch(e){return [];}},
@@ -1340,6 +1378,9 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
     lang = share_db.page_language(page, requested_lang) if page else "vi"
+    from db.send_message import LANGS
+    if page and requested_lang not in LANGS and page.get("lang") == "":
+        lang = _browser_language(accept_language) or "vi"     # INLINEMODE: a link made from @bot pins no language
     if not page:
         old = share_db.get_share_page_any(token)
         if old:
@@ -1351,8 +1392,15 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     bname = (broker.get("display_name") or broker.get("name")
              or share_text.text(lang, "broker_default"))
     bphone = broker.get("phone") or ""
-    bzalo = broker.get("zalo") or ""
-    contact = (bname, bphone, bzalo)
+    # CONTACTSET 29/11: this link is the broker's own, so every channel the broker switched on shows (Telegram / Zalo /
+    # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
+    from db import broker_contacts
+    chans = broker_contacts.public_channels(broker)
+    zc = next((c for c in chans if c["channel"] == "zalo"), None)
+    plain_zalo = bool(zc) and not zc.get("qr") and re.fullmatch(r"https://zalo\.me/[0-9]+", zc["href"])
+    bzalo = zc["href"].rsplit("/", 1)[-1] if plain_zalo else ""
+    # A Zalo with a link or a QR goes through the extras (it needs its own href / frame); a plain number keeps the old chip.
+    contact = (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
@@ -1454,7 +1502,10 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
       <main>{"".join(views)}</main>
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
-    return _page(title, body, lang, client_pronoun=pronoun), 200
+    og = {"title": facts[0]["title"] if n == 1 else title,
+          "description": facts[0].get("price_text") if n == 1 else None,
+          "images": list(facts[0].get("photos") or [])}
+    return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
@@ -1468,7 +1519,12 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .langsw .lang[aria-current]{text-decoration:none}
 [data-renter] a.hero{display:block}
 [data-renter] .hero img{display:block;width:100%;height:100%;object-fit:cover}
-[data-renter] .feat-b .pstrip{margin:0 8px;border-radius:14px;background:var(--acc-blue-soft)}
+[data-renter] .feat-b .pstrip{margin:0 8px;border-radius:14px;background:transparent}
+[data-renter] .price,[data-renter] .noprice{color:var(--c-text)}
+[data-renter] .price__per{color:var(--c-muted)}
+[data-renter] .spec .ic,[data-renter] .offer-spec svg{color:var(--c-muted)}
+[data-renter] .chip--blue{background:var(--c-surface);color:var(--c-text);border-color:var(--c-border)}
+[data-renter] .chip--blue .ic{color:var(--c-muted)}
 [data-renter] .langsw{flex-wrap:nowrap}
 [data-renter] .langsw .lang{flex:none;font-weight:600}
 [data-renter] .spec-grid--3{grid-template-columns:repeat(3,1fr)}
@@ -1483,14 +1539,40 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk-card__row{display:flex;gap:8px}
 [data-renter] .bk-card__btn{white-space:normal;text-align:center;line-height:1.25;padding:10px 14px;text-decoration:none;flex:1}
 [data-renter] .bk-card__btn--bad{background:var(--c-bad);color:var(--c-on-primary)}
+[data-renter] .zqr{position:fixed;inset:0;z-index:var(--z-sticky);display:flex;align-items:center;justify-content:center;padding:var(--gutter);background:var(--c-overlay)}
+[data-renter] .zqr[hidden]{display:none}
+[data-renter] .zqr__box{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:320px;padding:16px;border-radius:var(--r-sheet);background:var(--c-surface);border:1px solid var(--c-border);color:var(--c-text);text-align:center}
+[data-renter] .zqr__img{display:block;width:100%;max-width:240px;height:auto;aspect-ratio:1/1;object-fit:contain;padding:8px;border-radius:12px;background:white}
+[data-renter] .zqr__t{margin:0;font:var(--t-card)}
+[data-renter] button.chip{font-family:inherit;cursor:pointer}
 [data-renter] .bk-card[data-bk-card="pending"]{border-left:3px solid var(--c-warn)}
 [data-renter] .bk-card[data-bk-card="confirmed"]{border-left:3px solid var(--st-open-fg)}
 [data-renter] .bk-card[data-bk-card="declined"],[data-renter] .bk-card[data-bk-card="expired"],[data-renter] .bk-card[data-bk-card="cancelled"],[data-renter] .bk-card[data-bk-card="error"]{border-left:3px solid var(--c-bad)}"""
 
 
-def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
+def _og_meta(og):
+    """INLINEMODE: Open Graph tags so Telegram builds a link preview (big photo) from a /s/ link."""
+    if not og:
+        return ""
+    out = ['<meta property="og:type" content="website">',
+           f'<meta property="og:title" content="{_esc(og.get("title") or "")}">']
+    if og.get("description"):
+        out.append(f'<meta property="og:description" content="{_esc(og["description"])}">')
+    cands = list(og.get("images") or []) + ([og["image"]] if og.get("image") else [])
+    image = next((str(c) for c in cands if str(c).startswith("/media/")), "")
+    if image:
+        from db import send_rules
+        base = send_rules.public_base_url()
+        image = base + image if base else ""
+    if image.startswith("https://"):
+        out.append(f'<meta property="og:image" content="{_esc(image)}">')
+        out.append('<meta name="twitter:card" content="summary_large_image">')
+    return "\n".join(out) + "\n"
+
+
+def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None):
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="cl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+{_og_meta(og)}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>
@@ -1711,6 +1793,21 @@ def handle_booking_status(token, data, client_ip=None):
 
 def handle_booking_cancel(token, data, client_ip=None):
     return _handle_booking_cancel_raw(token, data, client_ip)
+
+
+def handle_contact_click(token, data, client_ip=None):
+    """POST /s/<token>/contact {channel} — one tap on a contact button; public, rate limited, answers 204-like {"ok": true}."""
+    page = db.get_share_page(token, bump_view=False)
+    if not page:
+        return {"error": "invalid_token"}, 404
+    channel = str((data or {}).get("channel") or "")
+    if channel not in ("phone", "zalo", "whatsapp", "telegram"):
+        return {"error": "invalid_channel"}, 400
+    if _rate_limited("contact", token, client_ip):
+        return {"error": "rate_limited"}, 429
+    from db import broker_contacts
+    broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"))
+    return {"ok": True}, 200
 
 
 def handle_report(token, data, client_ip=None):

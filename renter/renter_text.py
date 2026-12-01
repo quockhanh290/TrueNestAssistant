@@ -1200,6 +1200,12 @@ BROKER_VIEWING_TEXT = {
     "line_plain": "{i}. {home}: {price}.",
     "button_homes": "Chọn căn ({n})",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
+    # RENTNOTIFY4 (owner 29/11): the renter's answer to a price / bedrooms change, and a viewing cancelled by a rent.
+    "home_keep_price": "Khách {name} vẫn muốn xem căn {home} với giá mới.",
+    "home_keep_bedrooms": "Khách {name} vẫn muốn xem căn {home} sau khi số phòng ngủ được cập nhật.",
+    "home_skip_price": "Khách {name} đã bỏ qua căn {home} sau khi giá được cập nhật.",
+    "home_skip_bedrooms": "Khách {name} đã bỏ qua căn {home} sau khi số phòng ngủ được cập nhật.",
+    "home_rented_cancelled": "Căn {home} đã được đánh dấu «Đã thuê». Lịch xem lúc {at} của khách {name} đã tự động hủy.",
     "closed_other": "Khách đã chốt lịch với môi giới khác cho căn này",
     "reopened": "Khách lại cần xem căn này",
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
@@ -1211,6 +1217,11 @@ BROKER_VIEWING_TEXT = {
     # PRODFIX 19/11 viec 8 (K7): the close cancelled this broker's future visit(s); one message per broker.
     "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
+    # SMALLFIX 2: the renter closed; this broker only sent proposals (no visit booked). One message, homes merged.
+    "closed_proposed": "Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa.",
+    # FINAL345 (Khanh 30/11): same message when the broker also had a pending viewing invitation - one message only.
+    "closed_proposed_invite": ("Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa. "
+                               "Anh/chị cũng không cần phản hồi yêu cầu xem nhà của khách này nữa."),
 }
 
 BROKER_CANCEL_REVOKED_TEXT = {
@@ -1277,7 +1288,13 @@ def _market_row(broker_id, line, money_vi):
 def broker_viewing_text(kind, broker_id, **slots):
     """Render broker-facing viewing copy using the broker's saved address."""
     from db.brokers import with_pronoun
-    return with_pronoun(BROKER_VIEWING_TEXT[kind].format(**slots), broker_id)
+    template = BROKER_VIEWING_TEXT[kind]
+    home = slots.get("home")
+    # FINAL345: a title that already starts with "Căn" ("Căn hộ 2PN ...") must not read "căn Căn hộ ...".
+    if isinstance(home, str) and home[:4].casefold().rstrip() == "căn" and ("ăn {home}" in template):
+        template = template.replace("Căn {home}", "{home_up}").replace("căn {home}", "{home_low}")
+        slots = dict(slots, home_up=home[:1].upper() + home[1:], home_low=home[:1].lower() + home[1:])
+    return with_pronoun(template.format(**slots), broker_id)
 
 _MONEY_FORMATS = {
     "vi": ("{n} triệu", "{n} triệu"),
@@ -3018,6 +3035,132 @@ def price_changed_ack(which, lang):
     return entry[3 if which == "yes" else 4]
 
 
+# RENTNOTIFY (owner 29/11): the broker changed a home the renter is looking at. English is the standard; other
+# languages fall back to it, like _PRICE_CHANGED.
+_LISTING_CHANGED = {
+    "en": {"price": "A home you were looking at changed: {home} is now {new} (was {old}).",
+           "rented": "{home} has just been rented and is no longer available.",
+           "bedrooms": "{home} now has {n} bedrooms (was {m})."},
+    "vi": {"price": "Căn bạn đang xem có thay đổi: {home} nay giá {new} (trước đó {old}).",
+           "rented": "{home} vừa có người thuê, không còn trống nữa.",
+           "bedrooms": "{home} nay có {n} phòng ngủ (trước đó {m})."},
+    "ko": {"price": "보고 계신 매물에 변경이 있습니다. {home} 가격이 {new}(으)로 바뀌었습니다 (이전 {old}).",
+           "rented": "{home} 매물이 방금 임대되어 더 이상 이용할 수 없습니다.",
+           "bedrooms": "{home} 침실 수가 {n}개로 바뀌었습니다 (이전 {m}개)."},
+    "zh": {"price": "您关注的房源有变动：{home} 现价 {new}（原价 {old}）。",
+           "rented": "{home} 刚刚已被租出，不再可租。",
+           "bedrooms": "{home} 现为 {n} 间卧室（原为 {m} 间）。"},
+    "ru": {"price": "В объекте, который вы смотрите, есть изменение: {home} теперь стоит {new} (было {old}).",
+           "rented": "{home} только что сдан и больше недоступен.",
+           "bedrooms": "В {home} теперь спален: {n} (было {m})."},
+}
+
+
+# RENTNOTIFY4 (owner 29/11): the same notice also says when the new value no longer fits the request, when a booked
+# viewing was cancelled because the home is rented, and which similar homes are still free. English is the standard.
+_LISTING_CHANGED_MORE = {
+    "en": {"price_over": "The price of {home} changed from {old} to {new}, over your budget of {budget}. "
+                         "This home has been moved to the bottom of your proposals.",
+           "bedrooms_miss": "{home} was updated from {m} to {n} bedrooms, which no longer matches what you need. "
+                            "This home has been moved to the bottom of your proposals.",
+           "cancelled": "Your viewing at {at} for this home is cancelled.",
+           "cancelled_reopened": "{home} has been updated as available again. Your viewing at {at} was cancelled earlier. "
+                                 "You can book a new viewing.",
+           "similar": "Similar homes still available:",
+           "keep": "Still want to view", "skip": "Skip this home",
+           "keep_ack": "This home is kept in your proposals.",
+           "skip_ack": "Done, this home is removed from your proposals.",
+           "over_budget": "Over your budget", "bedrooms_miss_flag": "Bedrooms do not match"},
+    "vi": {"price_over": "Giá căn {home} đã đổi từ {old} thành {new}, vượt ngân sách {budget} của bạn. "
+                         "Căn này được chuyển xuống cuối danh sách đề xuất.",
+           "bedrooms_miss": "Căn {home} được cập nhật từ {m} thành {n} phòng ngủ, không còn khớp nhu cầu của bạn. "
+                            "Căn này được chuyển xuống cuối danh sách đề xuất.",
+           "cancelled": "Lịch xem căn này lúc {at} của bạn đã được hủy.",
+           "cancelled_reopened": "{home} đã được cập nhật lại là còn trống. Lịch xem lúc {at} của bạn đã bị hủy trước đó. "
+                                 "Bạn có thể đặt lịch xem mới.",
+           "similar": "Một số căn tương tự còn trống:",
+           "keep": "Vẫn muốn xem", "skip": "Bỏ qua căn này",
+           "keep_ack": "Đã giữ căn này trong danh sách đề xuất của bạn.",
+           "skip_ack": "Đã bỏ căn này khỏi danh sách đề xuất.",
+           "over_budget": "Vượt ngân sách", "bedrooms_miss_flag": "Số phòng ngủ không khớp"},
+    "ko": {"price_over": "{home} 가격이 {old}에서 {new}(으)로 변경되어 예산 {budget}을(를) 넘습니다. "
+                         "이 매물은 제안 목록 맨 아래로 이동되었습니다.",
+           "bedrooms_miss": "{home} 침실 수가 {m}개에서 {n}개로 업데이트되어 필요하신 조건과 더 이상 맞지 않습니다. "
+                            "이 매물은 제안 목록 맨 아래로 이동되었습니다.",
+           "cancelled": "이 매물의 {at} 방문 일정이 취소되었습니다.",
+           "cancelled_reopened": "{home} 매물이 다시 이용 가능으로 업데이트되었습니다. {at} 방문 일정은 앞서 취소되었습니다. "
+                                 "새로 방문 일정을 예약하실 수 있습니다.",
+           "similar": "비슷한 매물 중 아직 가능한 곳:",
+           "keep": "계속 보고 싶어요", "skip": "이 매물 건너뛰기",
+           "keep_ack": "이 매물을 제안 목록에 그대로 두었습니다.",
+           "skip_ack": "이 매물을 제안 목록에서 뺐습니다.",
+           "over_budget": "예산 초과", "bedrooms_miss_flag": "침실 수 불일치"},
+    "zh": {"price_over": "{home} 的价格已从 {old} 调整为 {new}，超出您的预算 {budget}。"
+                         "该房源已移到推荐列表末尾。",
+           "bedrooms_miss": "{home} 的卧室数已从 {m} 间更新为 {n} 间，不再符合您的需求。该房源已移到推荐列表末尾。",
+           "cancelled": "您在 {at} 看这套房的预约已取消。",
+           "cancelled_reopened": "{home} 已更新为可租状态。您在 {at} 的看房预约此前已被取消。"
+                                 "您可以重新预约看房时间。",
+           "similar": "仍可租的类似房源：",
+           "keep": "仍想看房", "skip": "跳过这套",
+           "keep_ack": "已将这套房源保留在您的推荐列表中。",
+           "skip_ack": "已将这套房源从推荐中移除。",
+           "over_budget": "超出预算", "bedrooms_miss_flag": "卧室数不符"},
+    "ru": {"price_over": "Цена {home} изменилась с {old} на {new}, это выше вашего бюджета {budget}. "
+                         "Объект перемещён в конец списка предложений.",
+           "bedrooms_miss": "В {home} количество спален изменено с {m} на {n}, и объект больше не соответствует "
+                            "вашим требованиям. Объект перемещён в конец списка предложений.",
+           "cancelled": "Ваш просмотр этого объекта в {at} отменён.",
+           "cancelled_reopened": "{home} снова отмечен как свободный. Ваш просмотр в {at} был отменён ранее. "
+                                 "Вы можете записаться на новый просмотр.",
+           "similar": "Похожие объекты, которые ещё свободны:",
+           "keep": "Всё ещё хочу посмотреть", "skip": "Пропустить объект",
+           "keep_ack": "Объект оставлен в вашем списке предложений.",
+           "skip_ack": "Готово, объект убран из предложений.",
+           "over_budget": "Выше бюджета", "bedrooms_miss_flag": "Спальни не подходят"},
+}
+
+
+def listing_change_more(lang, key):
+    """One RENTNOTIFY4 phrase (button, ack, flag, tail) in the renter's language; English when the language is unknown."""
+    return _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"])[key]
+
+
+def _home_no_double_can(template, home):
+    """FINAL345 (coordinator 30/11), same rule as broker_viewing_text: a title that already starts with "Căn"
+    ("Căn hộ 3PN ...") must not read "Căn Căn hộ ..." / "giá căn Căn hộ ..."; the template's own "Căn"/"căn" is dropped
+    and the title takes its case. Only Vietnamese templates put a "căn" before {home}."""
+    if isinstance(home, str) and home[:4].casefold().rstrip() == "căn" and "ăn {home}" in template:
+        template = template.replace("Căn {home}", "{home_up}").replace("căn {home}", "{home_low}")
+    return template
+
+
+def listing_changed_text(lang, change, home, old=None, new=None, *, budget=None, bedrooms_miss=False, at=None,
+                         reopened=False, similar=()):
+    """The renter's notice. `budget` (VND): a price over it says so; `bedrooms_miss`: the new bedrooms no longer fit;
+    `at`: a booked viewing cancelled because the home is rented; `similar`: up to 3 (title, price text) lines."""
+    table = {k: _home_no_double_can(v, home) for k, v in _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"]).items()}
+    more = {k: _home_no_double_can(v, home)
+            for k, v in _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"]).items()}
+    text = str(home)
+    names = {"home": home, "home_up": text[:1].upper() + text[1:], "home_low": text[:1].lower() + text[1:]}
+    if change == "price":
+        template = more["price_over"] if budget is not None else table["price"]
+        body = template.format(**names, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang),
+                               budget=money(budget / 1_000_000, lang) if budget is not None else "")
+    elif change == "bedrooms":
+        body = (more["bedrooms_miss"] if bedrooms_miss else table["bedrooms"]).format(**names, m=old, n=new)
+    elif change == "rented" and at and reopened:
+        body = more["cancelled_reopened"].format(**names, at=at)
+    else:
+        body = table["rented"].format(**names)
+        if change == "rented" and at:
+            body += " " + more["cancelled"].format(at=at)
+    if change == "rented" and similar and not reopened:
+        body += "\n\n" + more["similar"] + "\n" + "\n".join("• %s · %s" % (title, price) for title, price in similar)
+    return body
+
+
 _BOOKED_PRICE = {
     "vi": ("{broker} nhận cho bạn xem căn {home} ở giá {price}, thấp hơn {quoted} bạn đã xin.",
            "{broker} nhận cho bạn xem {taken}, không nhận {skipped}."),
@@ -3216,4 +3359,94 @@ _add_texts({
            "lock_more_opened": "5자리 추가됨", "btn_back": "↩ 뒤로", "btn_skip": "건너뛰기",
            "btn_change_channel": "채널 변경",
            "draft_dropped": "이미 진행 중인 요청이 있어 작성 중이던 초안을 삭제했습니다."},
+})
+
+
+# RENTERCLOSE (Khanh 29/11/2026): the renter closes his own request from the bot (reason asked after the close, one tap)
+# and from the mini app (edit page). English is the source copy, vi follows [[You]].
+CLOSE_BOT_KINDS = ("close_why_ask", "btn_close_found", "btn_close_gone", "close_why_thanks")
+CLOSE_EDIT_KINDS = ("edit_closing", "edit_btn_close", "edit_close_confirm", "edit_close_failed", "edit_closed_title", "edit_closed_body")
+_add_texts({
+    "en": {"close_why_ask": "Why did you close it? One tap is enough.", "btn_close_found": "I found a home",
+           "btn_close_gone": "Not needed", "close_why_thanks": "Thank you, noted.",
+           "edit_closing": "Closing...", "edit_btn_close": "Close request",
+           "edit_close_confirm": "Close this rental request? No more homes will be sent and any viewing you booked will be cancelled.",
+           "edit_close_failed": "Could not close the request. Please try again.",
+           "edit_closed_title": "Request closed",
+           "edit_closed_body": "Your rental request is closed. Send a new request in the bot any time."},
+    "vi": {"close_why_ask": "[[You]] đóng vì lý do gì? Chạm một nút là đủ.", "btn_close_found": "Đã tìm được căn",
+           "btn_close_gone": "Không cần nữa", "close_why_thanks": "Cảm ơn [[you]], đã ghi nhận.",
+           "edit_closing": "Đang đóng...", "edit_btn_close": "Đóng nhu cầu",
+           "edit_close_confirm": "Đóng nhu cầu thuê này? Sẽ không gửi thêm căn nào và lịch xem [[you]] đã đặt sẽ bị hủy.",
+           "edit_close_failed": "Chưa đóng được nhu cầu. [[You]] thử lại nhé.",
+           "edit_closed_title": "Đã đóng nhu cầu",
+           "edit_closed_body": "Nhu cầu thuê của [[you]] đã đóng. [[You]] có thể gửi nhu cầu mới trong bot bất cứ lúc nào."},
+    "ru": {"close_why_ask": "Почему вы закрыли запрос? Достаточно одного нажатия.", "btn_close_found": "Я нашёл жильё",
+           "btn_close_gone": "Больше не нужно", "close_why_thanks": "Спасибо, записано.",
+           "edit_closing": "Закрываем...", "edit_btn_close": "Закрыть запрос",
+           "edit_close_confirm": "Закрыть этот запрос? Новые варианты больше не придут, а назначенные просмотры будут отменены.",
+           "edit_close_failed": "Не удалось закрыть запрос. Попробуйте ещё раз.",
+           "edit_closed_title": "Запрос закрыт",
+           "edit_closed_body": "Ваш запрос закрыт. Новый запрос можно отправить в боте в любой момент."},
+    "zh": {"close_why_ask": "您为什么关闭需求？点一下即可。", "btn_close_found": "已经找到房子",
+           "btn_close_gone": "不再需要", "close_why_thanks": "谢谢，已记录。",
+           "edit_closing": "正在关闭...", "edit_btn_close": "关闭需求",
+           "edit_close_confirm": "关闭这个租房需求？将不再推送房源，已预约的看房也会取消。",
+           "edit_close_failed": "无法关闭需求，请重试。",
+           "edit_closed_title": "需求已关闭",
+           "edit_closed_body": "您的租房需求已关闭。随时可以在机器人里发送新的需求。"},
+    "ko": {"close_why_ask": "요청을 닫은 이유는 무엇인가요? 한 번만 누르면 됩니다.", "btn_close_found": "집을 구했어요",
+           "btn_close_gone": "더 이상 필요 없어요", "close_why_thanks": "감사합니다. 기록했습니다.",
+           "edit_closing": "닫는 중...", "edit_btn_close": "요청 닫기",
+           "edit_close_confirm": "이 임대 요청을 닫을까요? 더 이상 매물이 전송되지 않고 예약한 방문도 취소됩니다.",
+           "edit_close_failed": "요청을 닫지 못했습니다. 다시 시도해 주세요.",
+           "edit_closed_title": "요청이 닫혔습니다",
+           "edit_closed_body": "임대 요청이 닫혔습니다. 언제든 봇에서 새 요청을 보낼 수 있습니다."},
+})
+EDIT_KINDS = EDIT_KINDS + CLOSE_EDIT_KINDS
+# GUESTMODE 29/11: the one answer a guest-mode query gets (client-visible; vi + en, other languages read en).
+GUEST_TEXTS = {
+    "vi": {
+        "intro": "Em gợi ý {n} căn hợp với anh/chị ạ:",
+        "none": "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé.",
+        "unreg": "Em là trợ lý TrueNest của môi giới. Môi giới đăng ký và dùng em tại {bot} nhé.",
+        "empty": "Anh/chị nhắn rõ khu vực, số phòng ngủ và giá giúp em nhé.",
+    },
+    "en": {
+        "intro": "Here are {n} matching places:",
+        "none": "I have nothing matching yet; I will look further and get back to you.",
+        "unreg": "I am the TrueNest assistant for brokers. Brokers can sign up and use me at {bot}.",
+        "empty": "Please tell me the area, number of bedrooms and budget.",
+    },
+}
+
+
+# FLOWFIX-A (Khanh 29/11/2026): a viewing invitation that ends without the broker answering it.
+# Broker side (Vietnamese only, "anh/chị" follows the broker's saved address); renter side in five languages.
+BROKER_INVITE_ENDED_TEXT = {
+    "closed": "Khách {name} đã đóng nhu cầu thuê. Anh/chị không cần phản hồi yêu cầu xem nhà này nữa.",
+    "expired_request": "Nhu cầu thuê của khách {name} đã hết hạn. Anh/chị không cần phản hồi yêu cầu xem nhà này nữa.",
+    "withdrawn": "Khách {name} không còn chọn anh/chị để xem nhà. Anh/chị không cần phản hồi yêu cầu này nữa.",
+    "timeout": "Yêu cầu xem nhà của khách {name} đã hết hạn do chưa được phản hồi trong 48 giờ. Khách đã được thông báo để chọn môi giới khác.",
+}
+# The answer a stale Confirm / Decline gets from the server (shown in place of a bare 409).
+BROKER_GONE_TEXT = {
+    "request_closed": "Khách đã đóng yêu cầu.",
+    "request_expired": "Yêu cầu của khách đã hết hạn.",
+    "invite_expired": "Lời mời xem nhà đã hết hạn.",
+    "renter_changed_mind": "Khách đã bỏ chọn môi giới cho yêu cầu xem nhà này.",
+}
+
+
+def broker_invite_ended_text(why, broker_id, name="—"):
+    from db.brokers import with_pronoun
+    return with_pronoun(BROKER_INVITE_ENDED_TEXT[why].format(name=name or "—"), broker_id)
+
+
+_add_texts({
+    "en": {"notice_invite_expired": "Your viewing request has expired because the agent did not reply within 48 hours. You can pick another agent or home."},
+    "vi": {"notice_invite_expired": "Yêu cầu xem nhà của [[you]] đã hết hạn vì môi giới chưa phản hồi trong 48 giờ. [[You]] có thể chọn môi giới hoặc căn khác."},
+    "ru": {"notice_invite_expired": "Ваш запрос на просмотр истёк, потому что риелтор не ответил в течение 48 часов. Вы можете выбрать другого риелтора или другую квартиру."},
+    "zh": {"notice_invite_expired": "您的看房请求已过期，因为经纪人在 48 小时内未回复。您可以选择其他经纪人或房源。"},
+    "ko": {"notice_invite_expired": "중개인이 48시간 안에 답하지 않아 방문 요청이 만료되었습니다. 다른 중개인이나 매물을 선택할 수 있습니다."},
 })

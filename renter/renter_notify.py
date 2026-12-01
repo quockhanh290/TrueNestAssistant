@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import uuid
 from contextlib import closing
+import sqlite3
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
@@ -102,6 +103,19 @@ def _already_viewed(conn, request_id, now):
     return bool(conn.execute(
         "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked' AND slot_at IS NOT NULL"
         " AND slot_at<?", (request_id, now)).fetchone())
+
+
+def _deal_closed(conn, request_id):
+    """COMMREC 29/11 (Khanh): a home of this request is closed - a deal recorded on it (DEAL30 renter_request_id) or the
+    broker reported "closed" for one of its viewings. After that, "pick new times" for another agent is noise."""
+    try:
+        if conn.execute("SELECT 1 FROM deals WHERE renter_request_id=? LIMIT 1", (request_id,)).fetchone():
+            return True
+        return bool(conn.execute(
+            "SELECT 1 FROM deal_outcomes o JOIN renter_contact_intents i ON i.viewing_id=o.viewing_id"
+            " WHERE i.request_id=? AND o.outcome='closed' LIMIT 1", (request_id,)).fetchone())
+    except sqlite3.OperationalError:          # renter-only test DB without the broker tables
+        return False
 
 
 def _debrief_viewing_answered(conn, request_id, intent):
@@ -258,6 +272,8 @@ def plan(now, path=None):
                                    " WHERE request_id=? AND status='pending'", (request["id"],)).fetchall()
             available = conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=? LIMIT 1",
                                      (request["id"], now + 14400)).fetchone() if pending else True
+            if pending and not available and _deal_closed(conn, request["id"]):
+                continue                          # COMMREC 29/11: the request already closed a deal
             if pending and not available and _slots_all_passed(conn, request["id"], now) and _already_viewed(
                     conn, request["id"], now):
                 # RENTERFIX1 K2: every offered time is behind us and the renter already went to a viewing:
@@ -325,6 +341,9 @@ def _still_due(conn, row, request, now):
         from renter import renter_followup
         if not renter_followup.notice_still_due(conn, row, request):
             return False
+    if kind == "notice:listing_changed":            # RENTNOTIFY3: recheck home / request / Skip at send time
+        from renter import renter_listing_watch
+        return renter_listing_watch.notice_still_due(conn, row, request)
     if kind == "notice:no_offer":
         ids = json.loads(request["match_request_ids"] or "[]")
         if ids:
@@ -342,6 +361,8 @@ def _still_due(conn, row, request, now):
                 (row["request_id"], broker_id)).fetchone():
             return False
     if kind == "notice:slots_gone":
+        if _deal_closed(conn, row["request_id"]):
+            return False                          # COMMREC 29/11: queued before the deal, dropped after it
         if conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=?",
                         (row["request_id"], now + 14400)).fetchone():
             return False

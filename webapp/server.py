@@ -66,6 +66,7 @@ import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
 import api_templates  # noqa: E402
 import api_bridges  # noqa: E402
+import api_contacts  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
@@ -73,6 +74,7 @@ import share  # noqa: E402
 import kho_public  # noqa: E402
 import landing_public  # noqa: E402
 import db  # noqa: E402
+from db import broker_contacts  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 from media import photos  # noqa: E402
 from media import photo_budget  # noqa: E402
@@ -477,6 +479,7 @@ ROUTES = [
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
         r.broker, request_id=r.q.get("request"), first_name=r.auth_user.get("first_name"),
         photo_token=BOT_TOKEN), role="renter"),
+    Route("GET", "/api/renter/lang", lambda r: api_renter.get_language(r.broker), role="renter"),
     Route("POST", "/api/renter/language", lambda r: api_renter.post_language(r.broker, r.body), role="renter"),
     Route("GET", "/api/renter/profile", lambda r: api_renter.get_profile(
         r.broker, first_name=r.auth_user.get("first_name")), role="renter"),
@@ -486,6 +489,8 @@ ROUTES = [
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/request/{request}/close",
+          lambda r: api_renter.post_close(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/offers/{request}",
           lambda r: api_renter.get_offers(
               r.broker, r.p["request"], photo_token=BOT_TOKEN,
@@ -558,6 +563,8 @@ ROUTES = [
           lambda r: share.handle_booking_status(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
+    Route("POST", "/s/{token}/contact",
+          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
@@ -727,10 +734,14 @@ ROUTES = [
               "no_show" if r.body.get("no_show") is True else "cancelled"), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/done",
           lambda r: api2.close_viewing_api(r.broker, r.p["viewing"], "done", r.body), idempotent=True),
+    Route("GET", "/api/viewing/{viewing}/outcome",
+          lambda r: api2.viewing_outcome_info_api(r.broker, r.p["viewing"])),
     Route("POST", "/api/viewing/{viewing}/outcome",
           lambda r: api2.viewing_outcome_api(r.broker, r.p["viewing"], r.body), idempotent=True),
     Route("POST", "/api/listing/{listing}/rented-by",
           lambda r: api2.rented_by_api(r.broker, r.p["listing"], r.body), idempotent=True),
+    Route("POST", "/api/listing/{listing}/reopen",
+          lambda r: api2.reopen_listing_api(r.broker, r.p["listing"], r.body), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/confirm",
           lambda r: api2.confirm_viewing_api(r.broker, r.p["viewing"], r.body), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/reschedule",
@@ -812,6 +823,9 @@ ROUTES = [
           lambda r: api2.start_personal_trial_api(r.broker), idempotent=True),
     # Cài đặt › Nối Zalo / WhatsApp (Khanh 27/11): same db.bridge_links functions as
     # /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp; scoped to the signed user.
+    Route("PUT", "/api/profile/contacts", lambda r: api_contacts.put_contacts_api(r.broker, r.body), idempotent=True),
+    # The QR upload is raw bytes, so Handler._upload_zalo_qr serves POST /api/profile/contacts/zalo-qr (like /api/photos).
+    Route("DELETE", "/api/profile/contacts/zalo-qr", lambda r: api_contacts.delete_zalo_qr_api(r.broker)),
     Route("GET", "/api/bridges", lambda r: api_bridges.get_bridges_api(r.broker)),
     Route("POST", "/api/bridges/code", lambda r: api_bridges.post_code_api(r.broker, r.body)),
     Route("POST", "/api/bridges/send", lambda r: api_bridges.post_send_api(r.broker, r.body)),
@@ -1017,6 +1031,37 @@ class Handler(BaseHTTPRequestHandler):
         db.save_web_photo_hash(url, broker_id, dhash, phash)
         return self._json(201, {"url": url, "thumbnail_url": photos.thumb_url(url),
                                 "dhash": dhash, "phash": phash})
+
+    def _upload_zalo_qr(self, query):
+        """CONTACTSET 30/11: one Zalo QR image for the signed broker. The declared size (2 MB) is checked before any read."""
+        broker_id = self._auth(query)
+        if not broker_id:
+            return self._unauthorized()
+        ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length"}) from None
+        if length < 1:
+            raise BadRequest({"error": "empty_photo"})
+        reason = broker_contacts.check_qr_upload(ctype, length)
+        if reason:
+            raise BadRequest({"error": "bad_field", "field": "zalo", "reason": reason,
+                              "error_vi": broker_contacts.refusal_text("zalo", reason)},
+                             status=415 if reason == "qr_type" else 413)
+        refusal = broker_write_refusal(broker_id, "POST", "/api/profile/contacts/zalo-qr")
+        if refusal:
+            return self._json(*refusal)
+        raw = self.rfile.read(length)
+        self._body_read = True
+        if len(raw) != length:
+            raise BadRequest({"error": "incomplete_body"})
+        try:
+            contacts = broker_contacts.set_zalo_qr(broker_id, raw, ctype)
+        except db.FieldError as exc:
+            raise BadRequest({"error": "bad_field", "field": exc.field, "reason": exc.reason,
+                              "error_vi": broker_contacts.refusal_text(exc.field, exc.reason)}) from None
+        return self._json(201, {"ok": True, "contacts": contacts})
 
     def _upload_fee_bill(self, query, deal_id, path):
         """Accept one raw bill image and send it to the configured admin."""
@@ -1292,6 +1337,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if method == "POST" and path == "/api/photos":
             return self._upload_photo(query)
+        if method == "POST" and path == "/api/profile/contacts/zalo-qr":
+            return self._upload_zalo_qr(query)
         if method == "POST":
             match = re.fullmatch(r"/api/deal/([^/]+)/fee-bill", path)
             if match:

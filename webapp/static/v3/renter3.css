@@ -209,6 +209,9 @@
 .r3 .r3-pos--about b,.r3 .r3-pos--unknown b{color:var(--b-ink-2)}
 .r3 .r3-fit--l{font-size:13px}
 .r3 .r3-btn--wide{width:100%}
+.r3 .r3-btn--danger{color:var(--b-urgent)}
+.r3 [data-request-close-error][hidden]{display:none}
+.r3 [data-request-close-block]{padding-bottom:calc(88px + var(--tg-safe-area-inset-bottom,0px))}
 .r3 .r3-state--inline{padding:28px 16px 8px}
 .r3 .r3-vs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--b-surface-2)}
 .r3 .r3-vs button{min-height:34px;border:0;border-radius:var(--r-pill);background:none;color:var(--b-ink-2);font:600 14px/18px var(--f-body)}

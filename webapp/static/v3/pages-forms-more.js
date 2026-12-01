@@ -191,7 +191,10 @@
       },
       renderDone: function (res) {
         var fee = res.fee;
-        var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot.' : 'Đã ghi nhận hoa hồng. Trong chế độ dùng thử, phí sàn đang được ẩn.', fee ? '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>' : '');
+        /* COMMREC 29/11: khong co khoi phi vi hai ly do khac nhau. Che do dung thu (fee_state 'hidden') hay khoan khong tinh phi
+         * (khach rieng / cong tac thu phi tat, fee_state 'none', cau fee_note_vi cua may chu = cau bot). Truoc day ca hai deu ghi "dung thu". */
+        var noFee = res.fee_state === 'none' ? 'Đã ghi nhận hoa hồng. ' + esc(res.fee_note_vi || '') : 'Đã ghi nhận hoa hồng. Trong chế độ dùng thử, phí sàn đang được ẩn.';
+        var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot.' : noFee, fee ? '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>' : '');
         var rows = [['Hoa hồng', res.commission_vnd != null ? F.fmtNum(res.commission_vnd) + ' đ' : '']];
         if (fee) rows = rows.concat([
           ['Phí sàn cần chuyển', fee.platform_fee_vnd != null ? F.fmtNum(fee.platform_fee_vnd) + ' đ' : ''],

@@ -171,7 +171,7 @@ def test_4_pre_reminder_run_passes_the_viewing(monkeypatch, v3):
     rs = SimpleNamespace(send=send, dry_run=True)
     asyncio.run(frv.run(rs, dt.datetime.now(vntime.VN_TZ)))
     assert [(k, b) for k, b, _m in calls] == [("viewing_pre", 7)]
-    assert _apps(calls[0][2]) == [VIEWING_ROW]
+    assert _apps(calls[0][2]) == [("Xem lịch trong app", BASE + "/v3/viewings/vw:r1")]   # Khanh 30/11 label
 
 
 def test_4_saved_viewing_card_opens_it(v3):

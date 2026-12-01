@@ -23,6 +23,7 @@ from geo.cities import DEFAULT_CITY
 
 from . import gate
 from . import listing_rules
+from . import request_fields
 from .clients import bedroom_or_more, get_client, list_clients
 from .listings import confirmed_ts, list_broker_listings
 
@@ -80,7 +81,8 @@ def client_criteria(client):
         "district", "ward", "property_type", "accepted_bedrooms",
         "accepted_areas", "excluded_areas", "budget_approx", "pets",
         "status", "city", "move_in_date", "lease_months", "want_amenities",
-        "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev")}
+        "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev",
+        "requirements_raw") + request_fields.REQUEST_KEYS}
 
 
 def same_city(listing, client):
@@ -195,6 +197,11 @@ def _bedroom_accepts(listing_bedrooms, choices):
     return False
 
 
+def _type_accepted(client_type, listing_type):
+    """MATCHFIX1 (Khanh 29/11): a villa is a house; a client who wants a villa still gets villas only."""
+    return listing_type == client_type or (client_type == "house" and listing_type == "villa")
+
+
 def _accepts_bedroom(listing, client):
     choices = client.get("accepted_bedrooms") or []
     has_studio = _has_studio_choice(choices)
@@ -215,8 +222,8 @@ def _accepts_bedroom(listing, client):
     client_type = _fold(client.get("property_type"))
     if numeric_choices and client_type and client_type != "studio":
         return (_bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
-                and _fold((listing.get("parsed") or {}).get("property_type"))
-                == client_type)
+                and _type_accepted(
+                    client_type, _fold((listing.get("parsed") or {}).get("property_type"))))
     return _bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
 
 
@@ -384,7 +391,10 @@ def _passes_hard(listing, client):
            for area in (client.get("excluded_areas") or [])):
         return False
     if (property_type and not studio_client
-            and (parsed.get("property_type") or "").strip() != property_type):
+            and not _type_accepted(property_type, (parsed.get("property_type") or "").strip())):
+        return False
+    # REQFIELDS (Khanh 29/11): a listing that states the opposite of a want read from the request is dropped.
+    if request_fields.hard_violation(listing, client):
         return False
     return True
 
@@ -553,6 +563,7 @@ def soft_fit(listing, client, today=None):
         value = _fold(parsed.get("ev_policy"))
         parts["ev"] = (SOFT_WEIGHTS["ev"],
                        1.0 if value == "allowed" else 0.0 if value == "not_allowed" else 0.5)
+    parts.update(request_fields.soft_parts(listing, client))     # REQFIELDS: clear match 1.0, unknown 0.5
     total = sum(w for w, _f in parts.values())
     if not total:
         return parts, 0.0

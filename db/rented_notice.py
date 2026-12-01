@@ -48,7 +48,7 @@ def _priced_notice_matches(broker_id, raw, notice):
     đã thuê. Chỉ nhận khi giá trong câu bằng giá một căn của chính môi giới đó (đang đăng hoặc nháp, BWFIX3) (và cùng
     quận nếu câu ghi quận); không khớp căn nào thì vẫn coi là bài đăng như luật STAGEFIX."""
     from intake import parser as listing_parser
-    fields = listing_parser.parse_listing(raw).get("fields") or {}
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(raw))
     price = _num(fields.get("price_vnd"))
     if not price:
         return None
@@ -144,7 +144,7 @@ def _priced_draft_matches(broker_id, raw, folded):
         text = (row.get("raw_text") or "").strip()
         if not text:
             continue
-        p = listing_parser.parse_listing(text).get("fields") or {}
+        p = listing_parser.stated_fields(listing_parser.parse_listing(text))
         have = _num(p.get("price_vnd"))
         if not have or abs(have - price) > price * DRAFT_PRICE_TOLERANCE:
             continue

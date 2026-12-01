@@ -1611,6 +1611,9 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    from core.utils import start_if_new
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
     usable_items = [l for l in db.list_broker_listings(u.id, limit=50, offset=0)

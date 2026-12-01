@@ -401,6 +401,9 @@ def _group_link(group_id, message_id):
 def xpost_message(result, pn):
     """Vietnamese text for a db.post_xbroker_request result (bot side)."""
     if result.get("ok"):
+        if result.get("no_recipients"):
+            # XBROKER3 (30/11): the truth when no broker has a matching listing (request stays open).
+            return db.xbroker.NO_RECIPIENTS_TEXT_VI
         n = result.get("notified_count", 0)
         return ("Em đã đăng tìm liên môi giới rồi nhé ✓\n"
                 f"Em báo ngay khi có anh em gửi căn phù hợp cho {pn}."
@@ -450,6 +453,44 @@ async def match_xpost_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         xpost_message(result, pn),
         reply_markup=InlineKeyboardMarkup(rows))
     return bool(result.get("ok"))
+
+
+def xnudge_text_and_markup(request_id, broker_id, client_id):
+    """XBROKER3: the one 24 h "nobody proposed" message with its 3 buttons (bot DM)."""
+    pn = get_pronoun(broker_id)
+    client = db.get_client(client_id, broker_id=broker_id) or {}
+    text = db.xbroker.NUDGE_TEXT_VI.format(
+        pn=pn, Pn=pn.capitalize(), client=client.get("name") or "khách")
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton(db.xbroker.NUDGE_WIDEN_LABEL,
+                              web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit")))],
+        [InlineKeyboardButton(db.xbroker.NUDGE_KEEP_LABEL,
+                              callback_data=f"xnudge:keep:{request_id}")],
+        [InlineKeyboardButton(db.xbroker.NUDGE_CLOSE_LABEL,
+                              callback_data=f"xnudge:close:{request_id}")],
+    ])
+    return text, kb
+
+
+async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """xnudge:keep:<rid> / xnudge:close:<rid> - the poster's answer to the 24 h nudge."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _p, act, request_id = (q.data.split(":", 2) + ["", ""])[:3]
+    req = db.xbroker_confirm.owner_request(request_id, uid)
+    if not req:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"])
+        return
+    if act == "keep":
+        await q.edit_message_text(db.xbroker.NUDGE_KEPT_TEXT_VI)
+        return
+    if act == "close":
+        db.xbroker_confirm.close_by_owner(request_id, uid)
+        await q.edit_message_text(
+            "Em đã đóng yêu cầu rồi nhé ✓",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("✓ Đã đóng", callback_data="noop:done")]]))
 
 
 async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -699,6 +740,11 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
             request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None,
             only_broker=only_broker):
         uid = rec["broker_id"]
+        due = db.broker_quiet_until(uid, db.core._now())    # QUIETPRON: this lead waits for his quiet hours
+        if due > db.core._now():
+            from db.notify import queue_notification as _hold_row
+            _hold_row("xbroker_lead", request_id, {"broker_id": uid}, not_before=due)
+            continue
         scored = rec["items"]
         trial_left = rec["trial_left"]
         pn = get_pronoun(uid)
@@ -800,6 +846,10 @@ async def outbox_housekeeping(ctx, _release_expired=True):
         except Exception as e:
             log.warning("slot expiry tick failed: %s", e)
     db.match.expire_old_requests()
+    try:      # XBROKER3: 24 h with no proposal -> one nudge row per request (sent by the outbox sender)
+        db.xbroker.queue_due_nudges()
+    except Exception as e:
+        log.warning("xbroker nudge scan failed: %s", e)
     # Expiry and client-status closures are claimed by the shared domain rule.
     for notice in db.match.pending_close_notices():
         try:
@@ -1037,9 +1087,15 @@ async def send_outbox_notifications(ctx):
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
     for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
+        # QUIETPRON: an unprompted DM to a broker in his own quiet hours waits (row kept, same order) until they end.
+        due = db_notify.outbox_quiet_due(n["ntype"], n.get("payload"))
+        if due:
+            db_notify.defer_notification(n["id"], due)
+            continue
         if not db_notify.claim_notification(n["id"]):
             continue  # another run already took this row
         keep_unsent = False      # Q4: a failed hand-over to send_queue leaves the row for the next poll
+        drop_reason = None       # FLOWFIX-B: why a row was marked done without a delivery
         try:
             if n["ntype"] == "slot_reopened":
                 payload = n.get("payload") or {}
@@ -1106,13 +1162,60 @@ async def send_outbox_notifications(ctx):
                             "Mở trong app", web_app=WebAppInfo(url=webapp_url(payload["path"])))]])
                     await ctx.bot.send_message(chat_id=payload["broker_id"],
                                                text=payload["text_vi"], reply_markup=markup)
+            elif n["ntype"] == "xrent_confirm":
+                # XRENTCONFIRM: another broker reported this listing rented; ask its owner (buttons Đúng / Chưa).
+                from listings import feat_xrent
+                await feat_xrent.send_question(ctx.bot, n.get("payload") or {})
+            elif n["ntype"] == "xbroker_nudge":
+                # XBROKER3: 24 h and nobody proposed; one message with 3 buttons. The row waited out the
+                # poster's quiet hours (QUIET_OUTBOX_KINDS); drop it if the request moved on meanwhile.
+                payload = n.get("payload") or {}
+                req = db.get_match_request(n["request_id"]) if n.get("request_id") else None
+                if (payload.get("broker_id") and req and db.match.request_open(req)
+                        and not db.xbroker._proposed_total(req["id"])):
+                    text, markup = xnudge_text_and_markup(
+                        req["id"], payload["broker_id"], payload.get("client_id") or req.get("client_id"))
+                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=text, reply_markup=markup)
             elif n["ntype"] == "bridge_link_send":
                 # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
                 from intake.feat_bridge_link import send_from_outbox
                 await send_from_outbox(ctx, n.get("payload") or {})
+            elif n["ntype"] == "broker_text":
+                # QUIETPRON: a job's one-off text held for the broker's quiet hours (db.notify.hold_text_if_quiet).
+                payload = n.get("payload") or {}
+                if payload.get("broker_id") and payload.get("text"):
+                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
             elif n["ntype"] == "match_close":
+                # FLOWFIX-B F9/F5: one notice that fails must not cost the notices after it. A transient failure
+                # goes back as its own row (counted, backed off); a permanent one is logged and dropped.
+                from db.notify import queue_notification as _hold_row
+                retry_notices, retry_exc = [], None
                 for notice in (n.get("payload") or {}).get("notices", []):
-                    await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+                    try:
+                        due = db.broker_quiet_until(notice["broker_id"], db.core._now())   # QUIETPRON
+                        if due > db.core._now():
+                            _hold_row("match_close", n.get("request_id"),
+                                      {"notices": [notice]}, not_before=due)
+                            continue
+                        await ctx.bot.send_message(
+                            chat_id=notice["broker_id"], text=notice["text_vi"],
+                            reply_markup=_open_app_markup(
+                                "/xbroker/" + str(notice.get("request_id") or n.get("request_id") or "")))
+                    except Exception as e2:
+                        if db_notify.classify_send_error(e2) == "transient":
+                            retry_notices.append(notice)
+                            retry_exc = e2
+                        log.warning("match_close notice to %s failed (%s): %s", notice.get("broker_id"),
+                                    db_notify.classify_send_error(e2), e2)
+                if retry_notices:
+                    attempts = int((n.get("payload") or {}).get("_attempts") or 0) + 1
+                    if attempts >= db_notify.OUTBOX_MAX_ATTEMPTS:
+                        log.error("outbox %s: %d match_close notices dropped after %d tries",
+                                  n.get("id"), len(retry_notices), attempts)
+                    else:
+                        _hold_row("match_close", n.get("request_id"),
+                                  {"notices": retry_notices, "_attempts": attempts},
+                                  not_before=db.core._now() + db_notify.outbox_backoff_seconds(attempts, retry_exc))
             elif n["ntype"] == "booking_created":
                 # Q4 (23/11/2026): the message goes through the persistent send_queue (retry, pacing);
                 # the outbox row only hands it over. A failed hand-over leaves the row for the next poll.
@@ -1130,8 +1233,11 @@ async def send_outbox_notifications(ctx):
                                 if k in payload}})
                     except Exception as e2:
                         log.warning("booking hand-over to send_queue failed, will retry: %s", e2)
-                        db_notify.release_notification(n["id"])
-                        keep_unsent = True
+                        if db_notify.retry_outbox_row(n, e2):      # FLOWFIX-B F9: same counted retry as every kind
+                            keep_unsent = True
+                        else:
+                            drop_reason = "booking hand-over failed %d times" % db_notify.OUTBOX_MAX_ATTEMPTS
+                            log.error("outbox %s dropped: %s", n.get("id"), drop_reason)
             elif n["ntype"] == "sendlink_missing_address":
                 payload = n.get("payload") or {}
                 if admin_notify.admin_id():
@@ -1310,6 +1416,18 @@ async def send_outbox_notifications(ctx):
                         reply_markup=InlineKeyboardMarkup([[
                             InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")
                         ]]))
+            elif n["ntype"] == "viewing_home_done":
+                # OUTCOMEUI: the app saved a home's result (or no-show): retire the bot's question message(s).
+                from db import deal_outcome
+                payload = n.get("payload") or {}
+                for sent in deal_outcome.home_messages(payload.get("viewing_id")):
+                    if payload.get("home_index") is not None and sent["home_index"] != payload["home_index"]:
+                        continue
+                    try:
+                        await ctx.bot.edit_message_text(chat_id=sent["chat_id"], message_id=sent["message_id"],
+                                                        text=payload.get("text") or "✓ Đã ghi", reply_markup=None)
+                    except Exception as e2:
+                        log.warning("viewing_home_done edit failed: %s", e2)
             elif n["ntype"] == "deal_changed":
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)
@@ -1347,14 +1465,25 @@ async def send_outbox_notifications(ctx):
             else:
                 log.error("outbox notification %s has unknown kind %r; dropping",
                           n.get("id"), n.get("ntype"))
+                drop_reason = "unknown_kind:%s" % n.get("ntype")      # FLOWFIX-B F10: marked, so never read again
         except Exception as e:
-            log.warning("outbox notification %s failed (dropped): %s",
-                        n.get("id"), e)
+            # FLOWFIX-B F9: a transient failure (network, 429, 5xx) goes back for a later poll, up to a cap;
+            # a permanent one (broker blocked the bot, chat gone, text refused) is dropped with its reason.
+            if db_notify.classify_send_error(e) == "transient" and db_notify.retry_outbox_row(n, e):
+                keep_unsent = True
+                log.warning("outbox notification %s failed, will retry: %s", n.get("id"), e)
+            else:
+                drop_reason = "%s: %s" % (type(e).__name__, e)
+                log.warning("outbox notification %s failed (dropped): %s", n.get("id"), e)
         finally:
             # Mark done regardless of type/outcome. Unknown kinds are logged
             # once and dropped so 20 bad rows cannot starve the queue.
             try:
-                if not keep_unsent:
+                if keep_unsent:
+                    pass
+                elif drop_reason:
+                    db_notify.mark_notification_dropped(n["id"], drop_reason)
+                else:
                     db.mark_notification_sent(n["id"])
             except Exception as e3:
                 log.warning("outbox mark %s failed: %s", n.get("id"), e3)
@@ -1363,6 +1492,11 @@ async def send_outbox_notifications(ctx):
     # twenty-first notification until the next poll.
     if db.pop_unsent_notifications(limit=1, exclude_ntypes=BRIDGE_NTYPES):
         await send_outbox_notifications(ctx)
+
+
+def _open_app_markup(path, label="Mở trong app"):
+    """One button that opens a Mini App screen (label as on the xbroker_notice DM)."""
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]])
 
 
 def _group_xbroker_url():

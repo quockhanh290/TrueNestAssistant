@@ -139,6 +139,35 @@ def _content(row, request):
                                  callback_data="rb:pc:y:%s:%s" % (payload.get("key"), payload.get("price_vnd"))),
             InlineKeyboardButton(renter_text.price_changed_button("no", lang),
                                  callback_data="rb:pc:n:%s:%s" % (payload.get("key"), payload.get("price_vnd")))]])
+    if kind == "notice:listing_changed":          # RENTNOTIFY: price / bedrooms / rented, one notice each
+        import db
+        from renter import renter_offers
+        from renter import renter_listing_watch
+        listing = db.get_listing(payload.get("listing_id")) or {}
+        home = renter_offers.safe_title(renter_offers.schema.normalize_parsed(listing.get("parsed") or {}), lang)
+        change, extra = payload.get("change"), {}
+        full = None
+        if change in ("price", "bedrooms"):      # RENTNOTIFY4 2: say so when the new value breaks a hard want
+            from db import renter as renter_db
+            full = renter_db.get_request(request["id"]) or request
+            flags = renter_offers.mismatch_flags(listing, full, renter_offers._today(_now()))
+            extra = {"budget": flags["budget_vnd"] if change == "price" else None,
+                     "bedrooms_miss": change == "bedrooms" and flags["bedrooms_miss"]}
+        elif change == "rented":                 # RENTNOTIFY4 3: a cancelled viewing and similar homes, in the one notice
+            cancelled = payload.get("viewing_cancelled") or {}
+            reopened = bool(payload.get("reopened"))
+            extra = {"at": _at(cancelled["slot_at"], lang) if cancelled.get("slot_at") else None, "reopened": reopened,
+                     "similar": () if reopened else renter_listing_watch.similar_homes(
+                         request["id"], payload.get("listing_id"), _now())}
+        body = renter_text.listing_changed_text(lang, change, home, payload.get("old"), payload.get("new"), **extra)
+        rows = [[InlineKeyboardButton(renter_text.get("btn_offers", lang), web_app=WebAppInfo(
+            url=webapp_url("/offers/" + request["id"], ui="v3")))]]
+        if change in ("price", "bedrooms"):      # RENTNOTIFY4 1: two answers; the offers button above stays
+            rows.append([InlineKeyboardButton(renter_text.listing_change_more(lang, "keep"),
+                                              callback_data="rb:lc:k:%s" % row["id"]),
+                         InlineKeyboardButton(renter_text.listing_change_more(lang, "skip"),
+                                              callback_data="rb:lc:s:%s" % row["id"])])
+        return body, InlineKeyboardMarkup(rows)
     if kind == "notice:proposals":
         return renter_text.notice_proposals_text(payload.get("count", 0), lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
@@ -151,6 +180,8 @@ def _content(row, request):
         from db import renter as renter_db
         body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
         from db import near_match
+        # RENTERCLOSE: the same Close request road as /me (rb:close -> ask again -> rb:closeyes)
+        close_button = InlineKeyboardButton(renter_text.get("btn_close", lang), callback_data="rb:close:" + request["id"])
         close = near_match.notice_invite(
             request["renter_telegram_id"], request["id"], _now())
         if close.get("ok"):
@@ -162,8 +193,11 @@ def _content(row, request):
                                       callback_data="rb:nm:" + tail)],
                 [InlineKeyboardButton(renter_text.get(label, lang),
                                       web_app=WebAppInfo(url=webapp_url(path, ui="v3")))],
+                [close_button],
             ])
-        return body, _button(renter_text.get(label, lang), path)
+        return body, InlineKeyboardMarkup([
+            [InlineKeyboardButton(renter_text.get(label, lang), web_app=WebAppInfo(url=webapp_url(path, ui="v3")))],
+            [close_button]])
     if kind == "notice:nudge":
         return renter_text.get("notice_nudge", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
@@ -213,6 +247,9 @@ def _content(row, request):
             path += "/" + home if home else ""
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"), lang)), _button(
             renter_text.get(label, lang), path)
+    if kind == "notice:invite_expired":           # FLOWFIX-A F3: nobody answered for 48 hours -> other agents / homes
+        return renter_text.get("notice_invite_expired", lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     return "", None
 
 

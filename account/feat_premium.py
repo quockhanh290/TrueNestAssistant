@@ -162,6 +162,9 @@ def _plans_kb(uid):
 async def cmd_premium(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/premium — show tier plans and upgrade instructions."""
     uid = update.effective_user.id
+    from core.utils import start_if_new
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     db.get_or_create_broker(uid, update.effective_user.username,
                             update.effective_user.full_name)
     pn = get_pronoun(uid)
@@ -248,14 +251,15 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     dname = _html.escape(str(broker.get("display_name") or broker.get("name") or ""))
     if admin_notify.admin_id():
         try:
-            await admin_notify.send(
-                f"💰 <b>Yêu cầu premium mới</b>\n\n"
-                f"👤 {uname} {('(' + dname + ')') if dname else ''}\n"
-                f"🆔 <code>{uid}</code>\n"
-                f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
-                f"🔑 Request: <code>{rid}</code>\n\n"
-                f"Duyệt trong bot điều hành: <code>/approve {uid} {tier}</code>",
-                parse_mode="HTML", bot=ctx.bot)
+            with admin_notify.topic_scope("premium"):       # OPSTHREAD: topic Cần xử lý
+                await admin_notify.send(
+                    f"💰 <b>Yêu cầu premium mới</b>\n\n"
+                    f"👤 {uname} {('(' + dname + ')') if dname else ''}\n"
+                    f"🆔 <code>{uid}</code>\n"
+                    f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
+                    f"🔑 Request: <code>{rid}</code>\n\n"
+                    f"Duyệt trong bot điều hành: <code>/approve {uid} {tier}</code>",
+                    parse_mode="HTML", bot=ctx.bot)
         except Exception:
             pass
     ctx.user_data.pop("wanted_tier", None)

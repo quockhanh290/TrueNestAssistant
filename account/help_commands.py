@@ -72,6 +72,247 @@ GROUPS = [
 ]
 
 
+# HELPMODES (Khanh duyet mau 29/11): trang Tro giup mo dau bang 4 danh muc; moi che do 3 buoc + 1 dong gioi han.
+# Noi dung che do nam o day (cung nguon voi bang lenh) va ra mini app qua GET /api/help; trang khong ghi lai chu.
+# Che do chua gop vao main mang nhan "Sap co": gop nhanh nao thi bo khoa cua che do do khoi SOON_MODES (hoac lam rong).
+SOON_MODES = ("inline", "guest", "secretary")
+
+# acc = mau nhan cua o so buoc (bo 6 mau nhan); icon = ten icon, lay ten dau tien trang co.
+MODES = {
+    "forward": {
+        "icon": [
+            "send"
+        ],
+        "title": "Thêm căn: chuyển tiếp hoặc dán tin",
+        "acc": "blue",
+        "steps": [
+            "Chuyển tiếp hoặc dán bài vào chat bot",
+            "Kiểm thẻ, bấm Đúng rồi, lưu tin",
+            "Trả lời tối đa 2 câu hỏi phần thiếu"
+        ],
+        "limit": "Chưa bấm lưu thì căn chưa vào kho"
+    },
+    "group": {
+        "icon": [
+            "users"
+        ],
+        "title": "Thêm bot vào nhóm Telegram",
+        "acc": "orange",
+        "steps": [
+            "Thêm bot vào nhóm (người thêm đã Start)",
+            "Bot nhắn riêng một dòng xác nhận",
+            "Ai đăng bài, thẻ về chat riêng người đó"
+        ],
+        "limit": "Bot im trong nhóm; chỉ nhập người đã Start"
+    },
+    "bridge": {
+        "icon": [
+            "link"
+        ],
+        "title": "Cầu Zalo và WhatsApp",
+        "acc": "green",
+        "steps": [
+            "Gõ /linkzalo hoặc /linkwhatsapp",
+            "Bấm Mở Zalo hoặc Mở WhatsApp, gửi mã",
+            "Chuyển tiếp bài; LUU lưu ngay, BO bỏ"
+        ],
+        "limit": "Mã dùng một lần, hết hạn sau 15 phút"
+    },
+    "inline": {
+        "icon": [
+            "search"
+        ],
+        "title": "Gõ @bot trong mọi chat",
+        "acc": "purple",
+        "steps": [
+            "Gõ @tênbot và từ khóa: 2pn sơn trà",
+            "Chọn căn; đuôi en, ko, zh, ru đổi ngôn ngữ",
+            "Thẻ có ảnh, tóm tắt, nút Xem căn"
+        ],
+        "limit": "Chỉ căn có giá và ảnh; cần bật /setinline"
+    },
+    "appsend": {
+        "icon": [
+            "send"
+        ],
+        "title": "Gửi cho khách bằng mini app",
+        "acc": "blue",
+        "steps": [
+            "Quản lý căn, mở căn, bấm Gửi khách",
+            "Hoặc mở khách, bấm Gửi căn",
+            "Chọn căn rồi bấm Gửi N căn"
+        ],
+        "limit": "Bot và app không tự nhắn khách"
+    },
+    "guest": {
+        "icon": [
+            "messageCircle"
+        ],
+        "title": "Gọi @bot trả lời khách",
+        "acc": "red",
+        "steps": [
+            "Trả lời tin khách bằng @bot trong chat",
+            "Bot so nhu cầu với kho của môi giới",
+            "Bot đăng câu trả lời, tối đa 3 căn"
+        ],
+        "limit": "Khách thấy câu trả lời; cần bật Guest Mode"
+    },
+    "secretary": {
+        "icon": [
+            "clock"
+        ],
+        "title": "Thư ký Telegram Business",
+        "acc": "teal",
+        "steps": [
+            "Telegram Business, Chatbots, chọn bot",
+            "Khách nhắn, im 60 giây thì có thẻ riêng",
+            "Bấm Gửi câu hỏi, Gửi căn hợp hoặc Bỏ qua"
+        ],
+        "limit": "Chỉ trả lời trong 24 giờ sau tin cuối khách"
+    },
+    "viewing": {
+        "icon": [
+            "calendar"
+        ],
+        "title": "Đặt lịch xem",
+        "acc": "purple",
+        "steps": [
+            "Mở căn, bấm Hẹn xem",
+            "Chọn khách, ngày và giờ",
+            "Lịch hôm nay hiện ở trang chính"
+        ],
+        "limit": "Lịch sắp tới xem bằng lệnh /viewings"
+    },
+    "fresh": {
+        "icon": [
+            "bell"
+        ],
+        "title": "Giữ tin mới",
+        "acc": "green",
+        "steps": [
+            "Căn quá 7 ngày chưa xác nhận bị nhắc",
+            "Nhắc hiện ở trang chính",
+            "Xác nhận còn trống hoặc đã thuê"
+        ],
+        "limit": "Căn quá 60 ngày chưa xác nhận bị ẩn"
+    },
+    "appmanage": {
+        "icon": [
+            "home"
+        ],
+        "title": "Mini app: quản lý căn, khách, lịch",
+        "acc": "blue",
+        "steps": [
+            "Nút Menu hoặc /menu mở trang chính",
+            "Quản lý căn, Quản lý khách, Hồ sơ",
+            "Cài đặt: bộ màu, kiểu danh sách, liên kết"
+        ],
+        "limit": "Mọi tin gửi khách do môi giới bấm gửi"
+    }
+}
+
+# Moi muc cua danh muc la {"mode": khoa} hoac {"cmd": ten lenh}; lenh lay chu tu GROUPS (khoa trung /huy: dong Telegram).
+CATEGORIES = [
+    {
+        "k": "dang",
+        "icon": [
+            "upload",
+            "send"
+        ],
+        "title": "Đăng căn",
+        "items": [
+            {
+                "mode": "forward"
+            },
+            {
+                "mode": "group"
+            },
+            {
+                "mode": "bridge"
+            },
+            {
+                "cmd": "/macdinh"
+            },
+            {
+                "cmd": "/edit"
+            },
+            {
+                "cmd": "/huy"
+            }
+        ]
+    },
+    {
+        "k": "gui",
+        "icon": [
+            "users"
+        ],
+        "title": "Gửi căn cho khách",
+        "items": [
+            {
+                "mode": "appsend"
+            },
+            {
+                "mode": "inline"
+            },
+            {
+                "cmd": "/shares"
+            },
+            {
+                "cmd": "/templates"
+            }
+        ]
+    },
+    {
+        "k": "tra",
+        "icon": [
+            "messageCircle"
+        ],
+        "title": "Trả lời khách",
+        "items": [
+            {
+                "mode": "guest"
+            },
+            {
+                "mode": "secretary"
+            }
+        ]
+    },
+    {
+        "k": "quan",
+        "icon": [
+            "building"
+        ],
+        "title": "Quản lý",
+        "items": [
+            {
+                "mode": "viewing"
+            },
+            {
+                "mode": "fresh"
+            },
+            {
+                "mode": "appmanage"
+            },
+            {
+                "cmd": "/menu"
+            },
+            {
+                "cmd": "/clients"
+            },
+            {
+                "cmd": "/viewings"
+            },
+            {
+                "cmd": "/contacts"
+            },
+            {
+                "cmd": "/thongbao"
+            }
+        ]
+    }
+]
+
+
 def menu_commands():
     """[(command, label)] for Telegram set_my_commands, in the approved menu order."""
     rows = [c for _, items in GROUPS for c in items if c["menu"]]
@@ -79,13 +320,35 @@ def menu_commands():
     return [(c["cmd"].lstrip("/"), c["menu"][1]) for c in rows]
 
 
+def _item(c):
+    return {
+        "cmd": c["cmd"], "text": c["text"], "where": c["where"],
+        "where_label": " \u00b7 ".join(WHERE_LABELS[w] for w in c["where"]),
+        "copy": c["copy"], "in_menu": bool(c["menu"]),
+    }
+
+
+def _cmd_by_name():
+    out = {}
+    for _, items in GROUPS:
+        for c in items:
+            out.setdefault(c["cmd"], c)
+    return out
+
+
 def help_payload():
-    """The Trợ giúp page body: groups of {cmd, text, where, where_label, copy, in_menu}."""
-    return {"groups": [
-        {"title": title, "items": [{
-            "cmd": c["cmd"], "text": c["text"], "where": c["where"],
-            "where_label": " · ".join(WHERE_LABELS[w] for w in c["where"]),
-            "copy": c["copy"], "in_menu": bool(c["menu"]),
-        } for c in items]}
-        for title, items in GROUPS
-    ]}
+    """The Tr\u1ee3 gi\u00fap page body.
+
+    groups: every command (the "T\u1ea5t c\u1ea3 l\u1ec7nh" sub-page), each {cmd, text, where, where_label, copy, in_menu}.
+    categories + modes: the 4 opening categories (HELPMODES); a category item is {"mode": key} or {"cmd": item}.
+    """
+    by_name = _cmd_by_name()
+    modes = {k: dict(m, soon=k in SOON_MODES) for k, m in MODES.items()}
+    categories = [{
+        "k": c["k"], "icon": c["icon"], "title": c["title"],
+        "items": [{"mode": it["mode"]} if "mode" in it else {"cmd": _item(by_name[it["cmd"]])} for it in c["items"]],
+    } for c in CATEGORIES]
+    return {
+        "groups": [{"title": title, "items": [_item(c) for c in items]} for title, items in GROUPS],
+        "categories": categories, "modes": modes,
+    }

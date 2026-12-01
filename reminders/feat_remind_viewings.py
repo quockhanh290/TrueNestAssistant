@@ -8,7 +8,7 @@ from db import deal_outcome
 from db import remind_budget
 from db import vntime
 from intake.followup import _short_desc
-from core.utils import get_pronoun, viewing_detail_url
+from core.utils import get_pronoun, viewing_detail_url, viewing_outcome_url
 
 
 def _listings(viewing):
@@ -49,6 +49,36 @@ def _pre_text(viewing, now):
     )
 
 
+PRE30_APP_TEXT = "Xem lịch trong app"      # label approved by Khanh 30/11
+
+
+def _client_phone_line(viewing):
+    """"SĐT: ..." when the broker may see the client's number (profile not hidden behind an unconfirmed /s/ booking)."""
+    client = db.get_client(viewing["client_id"], broker_id=viewing["broker_id"]) if viewing.get("client_id") else None
+    phone = (client or {}).get("phone") or ""
+    if not phone or (client or {}).get("phone_hidden"):
+        return ""
+    return "SĐT: " + html.escape(str(phone), quote=False) + "\n"
+
+
+def _pre30_text(viewing, now):
+    """The existing pre-viewing text plus the client's phone line (same layout, "còn N phút")."""
+    lines = _pre_text(viewing, now).split("\n")
+    at = next((i for i, line in enumerate(lines) if line.startswith("Khách: ")), 1)
+    # the name keeps _pre_text's rule: shown as "khách" only when a digest already named this viewing today (GROUPC T3)
+    phone = _client_phone_line(viewing)
+    if phone:
+        lines.insert(at + 1, phone.rstrip("\n"))
+    return "\n".join(lines)
+
+
+def _pre30_markup(viewing_id):
+    url = viewing_detail_url(viewing_id)
+    button = (InlineKeyboardButton(PRE30_APP_TEXT, web_app=WebAppInfo(url=url)) if url
+              else InlineKeyboardButton(PRE30_APP_TEXT, callback_data="menu:viewings"))
+    return InlineKeyboardMarkup([[button], [_off_button()]])
+
+
 def _day_part(scheduled_at, now):
     return db.viewings.day_part(scheduled_at, now)
 
@@ -66,8 +96,7 @@ def _feedback_text(viewing, now):
 # ---------------------------------------------------------------- DEAL30 D6: TrueNest viewings
 OUTCOME_LABELS = (("closed", "🔑 Chốt"), ("closing", "⏳ Sắp chốt"),
                   ("considering", "🤔 Cân nhắc"), ("dropped", "👋 Loại"))
-OUTCOME_DONE = {"closed": "khách đã chốt", "closing": "đang tiến tới chốt",
-                "considering": "khách còn cân nhắc", "dropped": "khách đã loại"}
+OUTCOME_DONE = deal_outcome.OUTCOME_DONE_VI   # one wording for the bot and the app (OUTCOMEUI)
 
 
 def _tn_happened_text(viewing, now):
@@ -89,6 +118,15 @@ def _viewing_app_rows(viewing_id):
     return [[InlineKeyboardButton(VIEWING_APP_TEXT, web_app=WebAppInfo(url=url))]] if url else []
 
 
+OUTCOME_APP_TEXT = "📱 Mở trong app"
+
+
+def _outcome_app_rows(viewing_id):
+    """OUTCOMEUI (Khanh 29/11): one row opening the whole-viewing result screen in the Mini App (v3 only, else none)."""
+    url = viewing_outcome_url(viewing_id)
+    return [[InlineKeyboardButton(OUTCOME_APP_TEXT, web_app=WebAppInfo(url=url))]] if url else []
+
+
 def _tn_happened_markup(viewing_id):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Có, đã xem", callback_data="dov:y:" + viewing_id),
@@ -108,7 +146,9 @@ def home_question(viewing, index, now):
         label, callback_data=f"dol:{code}:{viewing['id']}:{index}")
         for code, label in OUTCOME_LABELS]
     rows = [outcome_buttons[:3], [outcome_buttons[3], InlineKeyboardButton(
-        "🚫 Khách không đến", callback_data="vw:noshow:" + viewing["id"])], [_off_button()]]
+        "🚫 Khách không đến", callback_data="vw:noshow:" + viewing["id"])],
+        # BTN6 (tgkit/keyboard_policy.MAX_BUTTONS = 6): the app row takes the slot of "Tắt loại này" (still in Cài đặt > thông báo)
+        *(_outcome_app_rows(viewing["id"]) or [[_off_button()]])]
     suffix = f" (căn {index + 1}/{len(viewing['listing_ids'])})" if len(viewing["listing_ids"]) > 1 else ""
     client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
     text = ("💬 " + _day_part(viewing["scheduled_at"], now) + " "
@@ -181,6 +221,20 @@ async def _send_nudge(rs, nudge, now):
         deal_outcome.mark_nudged(viewing["id"], nudge["n"])
 
 
+async def _send_unknown_result(rs, viewing, now):
+    """F17: one sentence that the viewing was closed without a result, with a button to still record it."""
+    from db import deal_outcome
+    when = vntime.from_ts(viewing["scheduled_at"]).strftime("%d/%m")
+    client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
+    text = deal_outcome.UNKNOWN_RESULT_TEXT_VI.format(
+        client=client_name, when=when, Pn=get_pronoun(viewing["broker_id"]).capitalize())
+    rows = (_outcome_app_rows(viewing["id"]) or _viewing_app_rows(viewing["id"])
+            or [[InlineKeyboardButton("📅 Xem lịch", callback_data="menu:viewings")]])
+    return await rs.send("viewing_outcome_closed", viewing["broker_id"], [(viewing["id"], 0)], text,
+                  InlineKeyboardMarkup(rows),
+                  pref="notify_viewing", max_attempts=1, now=now)
+
+
 def _pre_markup(viewing_id=None):
     return InlineKeyboardMarkup([[InlineKeyboardButton(
         "📅 Xem lịch", callback_data="menu:viewings")], *_viewing_app_rows(viewing_id), [_off_button()]])
@@ -209,8 +263,10 @@ async def run(rs, now):
     for viewing in remind_viewings.pre_viewings(now_ts):
         await rs.send("viewing_pre", viewing["broker_id"],
                       [(viewing["id"], int(viewing["scheduled_at"]))],
-                      _pre_text(viewing, now), _pre_markup(viewing["id"]),
+                      _pre30_text(viewing, now), _pre30_markup(viewing["id"]),
                       pref="notify_viewing", max_attempts=3, now=now)
+        # Khanh 30/11: the ONE broker reminder, ~30 minutes ahead, once per (viewing, time); a cancelled or
+        # moved viewing is no longer scheduled at that time, so nothing goes out for the old one.
     # L3FIX2: imported here, not at module top: feat_reminders imports this module for HANDLERS,
     # and feat_viewings (APPLINK2) imports this module first in a fresh process -> circular import.
     from reminders import feat_reminders
@@ -242,6 +298,11 @@ async def run(rs, now):
         # DEAL30 D10: nudges at first ask + 24 h / + 72 h while something is unanswered; silence event at + 96 h.
         for nudge in deal_outcome.outcome_tick(now_ts)["nudges"]:
             await _send_nudge(rs, nudge, now)
+        # FLOWFIX-D F17: silence (+96 h) closes the viewing as "không rõ kết quả" and tells the broker once.
+        for item in deal_outcome.silenced_open_viewings(now_ts):
+            if item["notify"] and await _send_unknown_result(rs, item["viewing"], now) in ("deferred_quiet", "skipped_cap"):
+                continue   # not told yet: leave it open and try again on the next tick
+            deal_outcome.close_unknown_result(item["viewing"]["id"])
 
 
 def callback_samples(viewing_id):

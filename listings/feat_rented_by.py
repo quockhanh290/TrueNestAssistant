@@ -32,7 +32,7 @@ async def ask_after_rented(bot, uid, listing_id, result_kind="changed"):
                                   callback_data=f"dlr:y:{c['request_id']}:{listing_id}")] for c in candidates]
     rows.append([InlineKeyboardButton("Không, khách khác", callback_data=f"dlr:n:{listing_id}")])
     names = ", ".join(html.escape(_label(c)) for c in candidates)
-    await bot.send_message(chat_id=uid, text=f"Có phải khách {names} thuê căn này không ạ?",
+    await bot.send_message(chat_id=uid, text=deal_outcome.RENTED_BY_ASK_VI.format(names=names),
                            reply_markup=InlineKeyboardMarkup(rows), parse_mode="HTML")
     return True
 

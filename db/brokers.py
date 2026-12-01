@@ -28,6 +28,8 @@ CONTACT_REFUSAL_TEXT = {
     ("pronoun", "invalid_choice"): lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé.",
     ("pronoun", "bad_type"): lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé.",
 }
+# The template address a stored sentence carries until with_pronoun swaps in the broker's own word.
+TEMPLATE_ADDRESS = "anh/chị"
 DEFAULT_CONTACT_REFUSAL_TEXT = lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé."
 
 

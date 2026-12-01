@@ -843,8 +843,9 @@ def check_c9(root, base, names):
     found = []
     for rel in names:
         # C9 is a product-source check; scanners and acceptance helpers are
-        # fixtures, not broker-facing source.
-        if rel.startswith(("scripts/dev/", "tests/")):
+        # fixtures, not broker-facing source. ui/ (coordinator 30/11) holds design mocks, demo chats and shoot
+        # scripts for screenshots; their sample lines never reach a broker, so they are not scanned either.
+        if rel.startswith(("scripts/dev/", "tests/", "ui/")):
             continue
         p = root / rel
         if not p.is_file() or not (rel.endswith(".py") or rel.endswith(".js")):

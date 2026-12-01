@@ -45,7 +45,7 @@ def _fold(text):
 def is_post_sized(text):
     """A pasted post (long or many lines) is not an answer to "muốn sửa gì?"."""
     t = str(text or "").strip()
-    return len(t) > 200 or t.count(chr(10)) >= 3
+    return len(t) > 200 or t.count("\n") >= 3
 
 
 def normalize_reply(text):

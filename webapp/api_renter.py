@@ -56,6 +56,20 @@ def put_request(tg_id, request_id, body, now=None):
     return {"error": "bad_field", "text": result.get("text", "")}, 400
 
 
+def post_close(tg_id, request_id, body, now=None):
+    """RENTERCLOSE: the renter closes his own request. Closing twice answers 200 with already=true, never an error."""
+    now = _now() if now is None else now
+    reason = body.get("reason") if isinstance(body, dict) else None
+    if reason not in (None, "") and reason not in renter_rules.CLOSE_REASONS:
+        return {"error": "bad_reason", "text": "Lý do không hợp lệ."}, 400
+    result = renter_rules.close_request_for(tg_id, request_id, now)
+    if result in ("not_found", "not_yours"):
+        return {"error": "not_found"}, 404
+    if reason:
+        renter_rules.record_close_reason(tg_id, request_id, reason, now)
+    return {"ok": True, "status": "closed", "already": result == "already_closed"}, 200
+
+
 def get_offers(tg_id, request_id, now=None, photo_token=None, area=None, price_max=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
@@ -80,6 +94,12 @@ def get_me(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
                                   request_id=request_id, first_name=first_name,
                                   photo_token=photo_token)
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def get_language(tg_id):
+    """LANGFIX2: the language the bot talks to this renter in (latest request), or null when there is none.
+    A tiny call the app makes before it draws any words, so the first open never shows the Telegram language first."""
+    return {"lang": renter_rules.known_language(tg_id)}, 200
 
 
 def post_language(tg_id, body):

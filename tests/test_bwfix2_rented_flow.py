@@ -95,7 +95,7 @@ def test_rented_home_with_open_viewing_asks_to_cancel_and_cancels_nothing():
     sends = [m for m in out if m["kind"] == "send"]
     notice = next(m for m in sends if "lịch xem sắp tới" in m["text"])
     assert "Lan" in notice["text"] and "Đã hẹn" in notice["text"]
-    assert "chưa hủy" in notice["text"] and "chưa nhắn khách" in notice["text"]
+    assert "chưa hủy" in notice["text"] and "thông báo cho khách" in notice["text"]
     assert any(d == f"vw:del:{vid}" for _, d in _labels(notice["markup"]))
     assert all(m.get("chat_id") == BROKER for m in sends)    # only the broker is told
     assert db.get_viewing(vid)["status"] == "scheduled"     # not cancelled by itself

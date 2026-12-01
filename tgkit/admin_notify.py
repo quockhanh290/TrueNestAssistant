@@ -11,11 +11,30 @@ import socket
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from core import config
+from tgkit import ops_topics
 
 log = logging.getLogger(__name__)
+_SCOPE = ContextVar("ops_topic_scope", default=None)
+
+
+@contextmanager
+def topic_scope(topic):
+    """OPSTHREAD: every send inside the block that names no topic goes to `topic` (a topic key or a kind in
+    ops_topics.KIND_TOPIC). Lets a caller route without changing the signature of the send function it calls."""
+    token = _SCOPE.set(topic)
+    try:
+        yield
+    finally:
+        _SCOPE.reset(token)
+
+
+def _topic(explicit, default):
+    return explicit or _SCOPE.get() or default
 _KEY = re.compile(r"^[a-z0-9][a-z0-9:._@-]{0,80}$")
 
 
@@ -86,21 +105,56 @@ def _has_callback(value) -> bool:
     return False
 
 
-def _payload(text, parse_mode=None, reply_markup=None):
+def _payload(text, parse_mode=None, reply_markup=None, topic=None):
     out = {"chat_id": admin_id(), "text": _label(text)}
     if parse_mode is not None:
         out["parse_mode"] = parse_mode
     if reply_markup is not None:
         out["reply_markup"] = _markup_value(reply_markup)
+    thread = ops_topics.thread_id(topic) if topic else None     # None until the topics are on: payload as before
+    if thread:
+        out["message_thread_id"] = thread
     return out
 
 
-async def send_photo(photo, caption, *, parse_mode=None, buttons=None) -> bool:
+def _is_ops_token(token) -> bool:
+    return bool(token) and token == os.environ.get("OPS_BOT_TOKEN", "").strip()
+
+
+def _send_message(token, payload):
+    """sendMessage. A thread id goes only to the ops bot (the broker bot chat has no topics). When Telegram says the
+    thread is gone, the topic is made again and the message is sent once more (one retry, no loop)."""
+    if "message_thread_id" in payload and not _is_ops_token(token):
+        payload = {k: v for k, v in payload.items() if k != "message_thread_id"}
+    failure = result = None
+    try:
+        result = _post(token, "sendMessage", payload)
+        if not result.get("ok"):
+            failure = result
+    except Exception as exc:
+        failure = exc
+    if failure is None:
+        return result
+    if payload.get("message_thread_id") and ops_topics.is_thread_missing(failure):
+        new = ops_topics.recreate(ops_topics.topic_of_thread(payload["message_thread_id"]), token)
+        retry = {k: v for k, v in payload.items() if k != "message_thread_id"}
+        if new:
+            retry["message_thread_id"] = new
+        return _post(token, "sendMessage", retry)
+    if result is not None:
+        return result
+    raise failure
+
+
+async def send_photo(photo, caption, *, parse_mode=None, buttons=None, topic=None) -> bool:
     """Photo to the admin through the ops bot ONLY (no fallback here: the caller falls back)."""
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     if not ops_token or not admin_id():
         return False
     payload = {"chat_id": admin_id(), "caption": _label(caption)}
+    thread = ops_topics.thread_id(_topic(topic, ops_topics.CAN_XU_LY))
+    if thread:
+        payload["message_thread_id"] = thread
     if parse_mode is not None:
         payload["parse_mode"] = parse_mode
     if buttons:
@@ -108,8 +162,22 @@ async def send_photo(photo, caption, *, parse_mode=None, buttons=None) -> bool:
             [{"text": text, "callback_data": data} for text, data in row] for row in buttons]}
     try:
         result = await asyncio.to_thread(_post_photo, ops_token, payload, bytes(photo))
+        failure = None if result.get("ok") else result
     except Exception as exc:
-        log.warning("admin_notify: ops photo failed (%s)", type(exc).__name__)
+        failure = exc
+        result = None
+    if failure is not None and payload.get("message_thread_id") and ops_topics.is_thread_missing(failure):
+        new = ops_topics.recreate(ops_topics.topic_of_thread(payload["message_thread_id"]), ops_token)
+        payload.pop("message_thread_id", None)
+        if new:
+            payload["message_thread_id"] = new
+        try:
+            result = await asyncio.to_thread(_post_photo, ops_token, payload, bytes(photo))
+        except Exception as exc:
+            log.warning("admin_notify: ops photo failed (%s)", type(exc).__name__)
+            return False
+    elif failure is not None and result is None:
+        log.warning("admin_notify: ops photo failed (%s)", type(failure).__name__)
         return False
     return bool(result.get("ok"))
 
@@ -123,19 +191,21 @@ def _try_post(token, payload):
     if not token:
         return False, "MissingToken"
     try:
-        result = _post(token, "sendMessage", payload)
+        result = _send_message(token, payload)
         return bool(result.get("ok")), "TelegramError" if not result.get("ok") else ""
     except Exception as exc:
         return False, type(exc).__name__
 
 
-def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None) -> bool:
+def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None, topic=None) -> bool:
+    """topic: where the message goes in the ops chat (default: Hệ thống). A message with a callback button still goes
+    through the broker bot (its callbacks are answered there), which has no topics, so no thread id is sent."""
     if not admin_id():
         log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")
         return False
     if _has_callback(reply_markup):
         via = "broker"
-    payload = _payload(text, parse_mode, reply_markup)
+    payload = _payload(text, parse_mode, reply_markup, _topic(topic, ops_topics.HE_THONG))
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     if via == "ops" and ops_token:
         ok, error = _try_post(ops_token, payload)
@@ -148,8 +218,8 @@ def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None) -> bool:
     return _try_post(_broker_token(), payload)[0]
 
 
-def send_ops_sync(text, buttons) -> bool:
-    """Send an OPSACT message through the ops bot only, with no fallback."""
+def send_ops_sync(text, buttons, topic=None) -> bool:
+    """Send an OPSACT message through the ops bot only, with no fallback. Default topic: Cần xử lý."""
     token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     if not token or not admin_id():
         return False
@@ -158,27 +228,27 @@ def send_ops_sync(text, buttons) -> bool:
          for label, data in row]
         for row in (buttons or [])
     ]}
-    payload = _payload(text, reply_markup=markup)
+    payload = _payload(text, reply_markup=markup, topic=_topic(topic, ops_topics.CAN_XU_LY))
     try:
-        result = _post(token, "sendMessage", payload)
+        result = _send_message(token, payload)
         return bool(result.get("ok"))
     except Exception as exc:
         log.warning("admin_notify: ops action send failed (%s)", type(exc).__name__)
         return False
 
 
-async def send(text, *, parse_mode=None, reply_markup=None, bot=None, via="ops") -> bool:
+async def send(text, *, parse_mode=None, reply_markup=None, bot=None, via="ops", topic=None) -> bool:
     if not admin_id():
         log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")
         return False
     if _has_callback(reply_markup):
         via = "broker"
-    payload = _payload(text, parse_mode, reply_markup)
+    payload = _payload(text, parse_mode, reply_markup, _topic(topic, ops_topics.HE_THONG))
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     error = "MissingToken"
     if via == "ops" and ops_token:
         try:
-            result = await asyncio.to_thread(_post, ops_token, "sendMessage", payload)
+            result = await asyncio.to_thread(_send_message, ops_token, payload)
             if result.get("ok"):
                 return True
             error = "TelegramError"

@@ -1,6 +1,7 @@
 """Decisions 63, 66, 67: the kho finds duplicates of one broker by itself. Spec 2.0, 2.A, 2.I.
 
-Same broker, by the same-broker photo rule: two shared photos join, exactly one waits for the admin.
+Same broker, by the same-broker photo rule: two shared photos join; exactly one photo = two cards, not queued (Khanh 29/11).
+The broker answered "post as new" = two cards, also for two shared photos (Khanh 29/11, SAMEMG2).
 Four or more listings of one home and the direction of the score: test_kr_a73_copies.py (decision 73).
 CONTROLS, green before the change: through another broker, label different, zero photos, intake, another broker's rule.
 """
@@ -53,8 +54,9 @@ def test_a66_photos_one_bit_away_are_the_same_photos(world):
     assert world.one()["copies"] == 2
 
 
-def test_a67_the_answer_still_create_changes_nothing(world):
-    """The broker was asked (the intake rule finds the first) and kept two listings. The kho does not read that."""
+def test_a67_the_question_alone_changes_nothing(world):
+    """The intake rule would ask him (it finds the first); until he answers "post as new" the kho joins the SURE pair.
+    His answer: test_a67_the_broker_said_post_as_new_two_sure_listings_two_cards (Khanh 29/11)."""
     w = world
     a = w.put(A, 12 * M, ["n1", "n2"], complete=True)
     b = w.put(A, 11 * M, ["n1", "n2"], complete=True)
@@ -92,46 +94,81 @@ def test_a67_already_one_card_is_not_sent_to_the_admin(world):
 
 
 # ---- exactly one photo
+# SAMEMG2, Khanh 29/11 (popup, replaces decision 67 for one broker): a same-broker pair the rule calls MAYBE (e.g. exactly
+# one shared photo) is NOT queued for the admin; the kho keeps two cards and the broker decides through "Cap nhat can cu".
+# Khanh: the broker knows the home better, so when he answered "post as new" the kho keeps two cards even for a SURE
+# pair. Pairs of two brokers keep the old rule (test_a66_control_two_brokers_keep_their_own_rule).
 
 
-def test_a67_one_photo_two_cards_waiting_for_the_admin(world):
-    a = world.put(A, 12 * M, ["one"], complete=True)
-    b = world.put(A, 11 * M, ["one"], complete=True)
+def test_a67_one_photo_two_cards_not_sent_to_the_admin(world):
+    world.put(A, 12 * M, ["one"], complete=True)
+    world.put(A, 11 * M, ["one"], complete=True)
     assert cards(world) == [(11 * M, 1), (12 * M, 1)]
-    assert open_pairs(world) == {tuple(sorted((a, b)))}
+    assert open_pairs(world) == set()
+    assert world.report() == []
 
 
-def test_a67_one_photo_already_in_one_card_is_not_asked(world):
+def test_a67_one_photo_of_one_broker_is_not_asked_beside_a_pair_of_two(world):
     w = world
     a = w.put(A, 12 * M, ["once", "ab1", "ab2"], complete=True)
     b = w.put(A, 11 * M, ["once", "bc1", "bc2"], complete=True)
     w.put(B, 12 * M, ["ab1", "ab2", "bc1", "bc2"], complete=True)
-    waiting = (w.put(C, 12 * M, ["alone"], complete=True), w.put(C, 11 * M, ["alone"], complete=True))
+    w.put(A, 9 * M, ["solo"], complete=True)
+    w.put(A, 8 * M, ["solo"], complete=True)
+    waiting = tuple(w.maybe(copy(C, 12 * M), copy(D, 11 * M)))           # control: two brokers still wait
     assert open_pairs(w) == {tuple(sorted(waiting))}, (a, b)
 
 
-@pytest.mark.parametrize("answer,count", [("same", 1), ("different", 2)])
-def test_a67_the_admin_can_judge_a_pair_of_one_broker(app, answer, count):
+def test_a67_a_one_broker_pair_queued_before_29_11_leaves_the_queue(app):
+    """A pair the old scan queued (decision 67) is closed by the next hourly job; the admin page no longer shows it."""
     w = app.world
     a, b = sorted((w.put(A, 12 * M, ["one"], complete=True), w.put(A, 11 * M, ["one"], complete=True)))
-    assert open_pairs(w) == {(a, b)}
+    w.sql("INSERT INTO kho_review_pairs(a_id, b_id, source, diff, score, state, first_seen, last_seen)"
+          " VALUES (?,?,'rule','[]',NULL,'open',?,?)", (a, b, w.now, w.now))
+    assert open_pairs(w) == set()
     status, body, _ = app.call("GET", REVIEW, uid=ADMIN)
-    assert status == 200, body
-    assert [(p["a"], p["b"]) for g in body["groups"] for p in g["pairs"]] == [(a, b)]
-    status, body, _ = app.call("GET", "%s/pair?a=%s&b=%s" % (REVIEW, a, b), uid=ADMIN)
-    assert status == 200, body
-    # as with two brokers: "same" goes through preview and publish, "different" is the label
-    if answer == "same":
-        status, body, _ = app.call("POST", REVIEW + "/preview", uid=ADMIN, body={"a": a, "b": b})
-        assert status == 200, body
-        status, body, _ = app.call("POST", REVIEW + "/publish", uid=ADMIN, body={"a": a, "b": b})
-    else:
-        status, body, _ = app.call("POST", REVIEW + "/label", uid=ADMIN, body={"a": a, "b": b, "label": answer})
-    assert status == 200, body
-    assert len(w.stock()) == count
-    w.tick()
-    status, body, _ = app.call("GET", REVIEW, uid=ADMIN)
-    assert (status, body["groups"]) == (200, []), "judged, it left the queue"
+    assert (status, body["groups"]) == (200, [])
+    assert len(w.stock()) == 2
+
+
+def answer_post_as_new(broker, new_id, old_ids, status="answered"):
+    """He tapped "Van tao tin moi" (review_queue.dup_new -> 'answered') or "Giu lam can moi" (keep_draft_hold -> 'kept')."""
+    from db import listing_dupupdate
+    hold = listing_dupupdate.create_duplicate_hold(broker, new_id, "listing", list(old_ids))
+    listing_dupupdate.mark_duplicate_hold(broker, hold["token"], status=status)
+
+
+@pytest.mark.parametrize("status", ["answered", "kept"])
+def test_a67_the_broker_said_post_as_new_two_sure_listings_two_cards(world, status):
+    w = world
+    a = w.put(A, 12 * M, ["new1", "new2"], complete=True)
+    b = w.put(A, 11 * M, ["new1", "new2"], complete=True)
+    assert w.one()["copies"] == 2, "fixture: SURE, one card before the answer"
+    answer_post_as_new(A, b, [a], status)
+    assert cards(w) == [(11 * M, 1), (12 * M, 1)]
+    assert open_pairs(w) == set() and w.report() == []
+
+
+def test_a67_an_unanswered_question_still_joins(world):
+    from db import listing_dupupdate
+    a = world.put(A, 12 * M, ["wait1", "wait2"], complete=True)
+    b = world.put(A, 11 * M, ["wait1", "wait2"], complete=True)
+    listing_dupupdate.create_duplicate_hold(A, b, "listing", [a])
+    assert world.one()["copies"] == 2
+
+
+@pytest.mark.parametrize("bridge", [B, A], ids=["other_broker", "his_own"])
+def test_a67_post_as_new_is_not_undone_by_a_third_listing(world, bridge):
+    """Both of his listings share two photos with a third one: the kho must still not put his two in one card."""
+    w = world
+    a = w.put(A, 12 * M, ["t1", "t2", "t3", "t4"], complete=True)
+    b = w.put(A, 11 * M, ["t1", "t2", "t3", "t4"], complete=True)
+    c = w.put(bridge, 10 * M, ["t1", "t2", "t3", "t4"], complete=True)
+    answer_post_as_new(A, b, [a])
+    from db import same_unit
+    groups = same_unit.analyse([a, b, c], w.path)["groups"]
+    assert not any({a, b} <= set(g) for g in groups), groups
+    assert len(w.stock()) >= 2
 
 
 # ---- the same-broker rule keeps its guards

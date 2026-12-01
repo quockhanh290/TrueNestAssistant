@@ -60,7 +60,8 @@ KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
         "debrief_ask": "debrief_ask", "debrief_remind": "debrief_remind", "debrief_done": "debrief_done",
-        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head2"}  # RENTERFIX5 T3: the S8 head line without the ko particle; the other four languages copy prep_soon_head
+        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head2",
+        "invite_expired": "notice_invite_expired"}  # RENTERFIX5 T3: the S8 head line without the ko particle; the other four languages copy prep_soon_head
 NEW_WORDS = ("pick_closed", "pick_error_confirm", "pick_error_decline", "schedule_error_contact",
              "schedule_error_no_broker", "schedule_error_send", "schedule_cancel_booking", "schedule_cancel_confirm",
              "offer_viewing_pending", "offer_viewing_booked", "offer_viewing_declined")
@@ -177,6 +178,16 @@ def scene_expired(app, rw, lang, night):
     return rid, day
 
 
+def scene_invite_expired(app, rw, lang, night):
+    # FLOWFIX-A F3 (Khanh 29/11): an invitation nobody answers ends after 48 hours; the renter is told once, with the
+    # way to other agents / homes. Day 2 is past 48 hours from the day-0 invitation, day or night.
+    s = stage(app, rw, uids=(L,), slots=FAR, lang=lang)
+    day = go(rw, night, 2)
+    rw.dispatch()
+    assert rw.intent(s.rid, L)["status"] == "expired"
+    return s.rid, day
+
+
 def scene_booked(app, rw, lang, night):
     s = stage(app, rw, uids=(L,), slots=FAR, lang=lang)
     day = go(rw, night, 0)
@@ -274,7 +285,7 @@ SCENES = {"proposals": scene_proposals, "round_full": scene_round_full, "no_offe
           "booked": scene_booked, "declined": scene_declined, "broker_silent": scene_broker_silent,
           "slots_gone": scene_slots_gone, "viewing_changed": scene_changed, "viewing_cancelled": scene_cancelled,
           "debrief_ask": scene_debrief_ask, "debrief_remind": scene_debrief_remind, "debrief_done": scene_debrief_done,
-          "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon}
+          "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon, "invite_expired": scene_invite_expired}
 # S8 messages are tied to the viewing hour (20:00 the evening before, 30 minutes before), so they have no night scene here
 # S9ONE (07/11): the end message after a Done tap answers the renter's own tap, so like prep_soon it ignores quiet hours
 NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_") and name != "debrief_done"]
@@ -292,6 +303,9 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
     found -= {"price_changed"}
     # S9B (coordinator 10/11): followup_remind / followup_movein have their own scenes in tests/acceptance/s9b.
     found -= {"followup_remind", "followup_movein"}
+    # RENTNOTIFY (Khanh 29/11): notice:listing_changed has its own scenes at the end of this file (its words come from
+    # renter_text.listing_changed_text, one text per change, not from one KINDS key).
+    found -= {"listing_changed"}
     assert found and found - set(KEYS) == set()
 
 
@@ -1264,3 +1278,138 @@ def test_rebook_on_telegram_with_a_new_account_adds_a_line(app, rw):
     notes = row["notes"] or ""
     assert BROKER_NOTE in notes and "@hoa_moi" in notes, notes
 
+
+# ---- RENTNOTIFY: the broker changes a home the renter is looking at -------------------------------------------------
+# Khanh 29/11 (RENTNOTIFY): a renter who has a home in his proposals or shortlist is told by the renter bot at once, EACH
+# time the broker changes its price, its number of bedrooms or marks it rented. The message never shows the broker's
+# name or phone. A closed request is not told. A home the renter pressed Skip on is not told. Quiet hours hold it until
+# 07:00 like every other notice. Same rule as every notice above: five languages, none falls back to English.
+
+LISTING_CHANGES = {
+    "price": (lambda rw, lid: rw.db.update_listing_field(lid, "price_vnd", 13_500_000), 12_000_000, 13_500_000),
+    "bedrooms": (lambda rw, lid: rw.db.update_listing_field(lid, "bedrooms", 3), 2, 3),
+    "rented": (lambda rw, lid: rw.db.set_listing_status(lid, "rented"), None, None),
+}
+
+
+def listing_changed_words(change, lang):
+    """The fixed parts of the approved text for one change, without its slots."""
+    texts = rt()._LISTING_CHANGED.get(lang)
+    assert texts and change in texts, f"listing_changed has no {lang} words for {change}"
+    text = texts[change]
+    if change == "bedrooms":
+        # RENTNOTIFY4 (agreed 30/11): the scene's renter asked for 2 bedrooms, so 2 -> 3 no longer fits and she gets
+        # the "bedrooms_miss" text (home moved to the end of the proposals), not the plain bedrooms text.
+        text = rt()._LISTING_CHANGED_MORE[lang]["bedrooms_miss"]
+    return [part.strip() for part in re.split(r"\{\w+\}", text) if part.strip()]
+
+
+def listing_changed_calls(rw, bot, change, lang):
+    return [c for c in rw.told_calls(bot) if all(w in c["text"] for w in listing_changed_words(change, lang))]
+
+
+def scene_listing_changed(app, rw, lang, night, change="price"):
+    """One home proposed to the renter (the proposals notice already delivered), then the broker changes it."""
+    rw.at(0, 9)
+    rid, _mr, lid = rw.one_home_request(lang=lang)
+    rw.at(0, 10)
+    ticks(rw, rw.bot())                     # the proposals notice leaves now, not together with this one
+    day = go(rw, night, 0)
+    LISTING_CHANGES[change][0](rw, lid)
+    return rid, day, lid
+
+
+@pytest.mark.parametrize("change", list(LISTING_CHANGES))
+@pytest.mark.parametrize("lang", LANGS)
+def test_a_changed_home_is_told_once_in_its_own_words_in_every_language(app, rw, lang, change):
+    rid, _, _ = scene_listing_changed(app, rw, lang, False, change)
+    bot = ticks(rw, rw.bot())
+    assert len(rw.told(bot)) == 1, rw.told(bot)               # one save, one message
+    hits = listing_changed_calls(rw, bot, change, lang)
+    assert len(hits) == 1, rw.told(bot)
+    text = hits[0]["text"]
+    _, old, new = LISTING_CHANGES[change]
+    if change == "price":
+        assert rt().money(old / 1_000_000, lang) in text and rt().money(new / 1_000_000, lang) in text, text
+    if change == "bedrooms":
+        assert str(old) in text and str(new) in text, text
+    assert NAMES[L] not in text and PHONES[L] not in text, text  # never the broker
+    assert any("/offers/" + rid in u for u in urls(hits[0])), urls(hits[0])
+    if lang != "en":                                           # no English fallback
+        assert not all(w in text for w in listing_changed_words(change, "en")), text
+    if lang != "vi":
+        assert not VIETNAMESE.search(" ".join(labels(hits[0]))), labels(hits[0])
+
+
+@pytest.mark.parametrize("change", list(LISTING_CHANGES))
+def test_a_changed_home_waits_for_seven_like_every_notice(app, rw, change):
+    _, day, _ = scene_listing_changed(app, rw, "vi", True, change)
+    bot = ticks(rw, rw.bot(), n=3)
+    rw.at(day + 1, 0, 30)
+    rw.tick(bot)
+    rw.at(day + 1, 6, 59, 30)
+    rw.tick(bot)
+    assert rw.told(bot) == []
+    rw.at(day + 1, 7, 0, 1)
+    ticks(rw, bot, n=3)
+    assert len(listing_changed_calls(rw, bot, change, "vi")) == 1, rw.told(bot)
+
+
+def test_every_price_change_is_told_even_back_to_the_old_price(app, rw):
+    """Khanh 29/11 "every time": 12 -> 13.5 -> 12 -> 13.5 is three messages, the second with the price going back."""
+    _rid, _, lid = scene_listing_changed(app, rw, "vi", False, "price")
+    bot = ticks(rw, rw.bot())
+    rw.db.update_listing_field(lid, "price_vnd", 12_000_000)
+    ticks(rw, bot)
+    rw.db.update_listing_field(lid, "price_vnd", 13_500_000)
+    ticks(rw, bot)
+    hits = listing_changed_calls(rw, bot, "price", "vi")
+    assert len(hits) == 3, rw.told(bot)
+    second = hits[1]["text"]
+    assert second.index(rt().money(12, "vi")) < second.index(rt().money(13.5, "vi")), second
+
+
+def test_rented_again_after_reopening_is_told_again(app, rw):
+    _rid, _, lid = scene_listing_changed(app, rw, "vi", False, "rented")
+    bot = ticks(rw, rw.bot())
+    rw.db.set_listing_status(lid, "submitted")                 # the broker reopens it: no message for that
+    ticks(rw, bot)
+    assert len(rw.told(bot)) == 1, rw.told(bot)
+    rw.db.set_listing_status(lid, "rented")
+    ticks(rw, bot)
+    assert len(listing_changed_calls(rw, bot, "rented", "vi")) == 2, rw.told(bot)
+
+
+def test_another_field_of_the_home_tells_nothing(app, rw):
+    """Only price, bedrooms and rented: another edit of the same home leaves no message."""
+    rw.at(0, 9)
+    _rid, _mr, lid = rw.one_home_request(lang="vi")
+    rw.at(0, 10)
+    ticks(rw, rw.bot())
+    rw.db.update_listing_field(lid, "area_m2", 80)
+    assert rw.told(ticks(rw, rw.bot())) == []
+
+
+def test_a_closed_request_is_not_told_of_a_change(app, rw):
+    rw.at(0, 9)
+    rid, _mr, lid = rw.one_home_request(lang="vi")
+    rw.at(0, 10)
+    ticks(rw, rw.bot())
+    close(rw, rid)
+    for do, _old, _new in LISTING_CHANGES.values():
+        do(rw, lid)
+    bot = ticks(rw, rw.bot())
+    assert [c for ch in LISTING_CHANGES for c in listing_changed_calls(rw, bot, ch, "vi")] == [], rw.told(bot)
+
+
+def test_a_home_the_renter_skipped_is_not_told_of_a_change(app, rw):
+    rw.at(0, 9)
+    rid, _mr, lid = rw.one_home_request(lang="vi")
+    rw.at(0, 10)
+    ticks(rw, rw.bot())
+    key = page_of(app, rid)["homes"][0]["key"]
+    assert app.call("POST", "/api/renter/offers/" + rid + "/skip", uid=RENTER_TG, body={"key": key})[0] == 200
+    for do, _old, _new in LISTING_CHANGES.values():
+        do(rw, lid)
+    bot = ticks(rw, rw.bot())
+    assert [c for ch in LISTING_CHANGES for c in listing_changed_calls(rw, bot, ch, "vi")] == [], rw.told(bot)

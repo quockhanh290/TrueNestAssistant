@@ -172,8 +172,8 @@
       if (xp) {
         if (xpostBusy) return;
         xpostBusy = true; xp.disabled = true; PF.haptic.tap();
-        API.postXbroker(id, xpostKey).then(function () {
-          xpostBusy = false; PF.haptic.success(); UI.toast('Đã đăng tìm liên môi giới'); handle.reload();
+        API.postXbroker(id, xpostKey).then(function (res) {
+          xpostBusy = false; PF.haptic.success(); UI.toast((res && res.no_recipients && res.message_vi) || 'Đã đăng tìm liên môi giới'); handle.reload();
         }, function (er) {
           xpostBusy = false; xpostKey = API.newKey(); xp.disabled = false; PF.haptic.error();
           if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (b, sh) { b.innerHTML = U3.fix(UI.tierPrompt(er)); b.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }

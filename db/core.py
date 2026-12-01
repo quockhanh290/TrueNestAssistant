@@ -150,6 +150,34 @@ CREATE TABLE IF NOT EXISTS paste_drafts (
 CREATE INDEX IF NOT EXISTS idx_paste_drafts_broker_expiry
     ON paste_drafts(broker_id, expires_at, created_at);
 
+-- GROUPPACK (29/11): groups the bot was added to by a registered broker, and the one-time "one group is enough" advice
+CREATE TABLE IF NOT EXISTS group_memberships (
+    chat_id    INTEGER PRIMARY KEY,
+    broker_id  INTEGER NOT NULL,
+    title      TEXT,
+    added_at   REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_group_memberships_broker ON group_memberships(broker_id);
+CREATE TABLE IF NOT EXISTS group_post_seen (
+    broker_id  INTEGER NOT NULL,
+    hash       TEXT NOT NULL,
+    group_id   INTEGER NOT NULL,
+    seen_at    REAL NOT NULL,
+    title      TEXT,
+    confirmed  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (broker_id, hash, group_id)
+);
+CREATE TABLE IF NOT EXISTS group_listing_origin (
+    listing_id TEXT PRIMARY KEY,
+    title      TEXT,
+    group_id   INTEGER,
+    created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS group_advice_sent (
+    broker_id  INTEGER PRIMARY KEY,
+    sent_at    REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS listing_duplicate_holds (
     token        TEXT PRIMARY KEY,
     broker_id    INTEGER NOT NULL REFERENCES brokers(user_id),
@@ -910,7 +938,7 @@ def _migrate_brokers(conn):
         if col not in cols:
             conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
     # V3-API5 (23/11/2026): work areas (JSON) and a short bio, NULL on old rows.
-    for col in ("work_areas", "bio"):
+    for col in ("work_areas", "bio", "contact_channels"):
         if col not in cols:
             conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
     if "tier" not in cols:
@@ -1063,7 +1091,9 @@ def _migrate_deal_terms(conn):
                      ("fee_rate", "REAL"), ("fee_vnd", "INTEGER"), ("fee_reason", "TEXT"),
                      # V3-API5: record-only fields, never read by the fee rule
                      ("rent_price_vnd", "INTEGER"), ("move_in_date", "TEXT"),
-                     ("lease_months", "INTEGER")):
+                     ("lease_months", "INTEGER"),
+                     # COMMREC 29/11 (Khanh): fee a trial-mode TrueNest deal would have owed; admin stats only
+                     ("fee_shadow_vnd", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""
@@ -1333,6 +1363,9 @@ def _migrate_share_pages(conn):
         conn.execute("ALTER TABLE share_bookings ADD COLUMN confirmed_at DOUBLE")
     if "renter_cancelled_at" not in booking_cols:
         conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_cancelled_at DOUBLE")
+    if "renter_telegram_id" not in booking_cols:
+        # FLOWFIX-C 29/11: the renter-bot user who opened /s/ inside the bot's mini app (signed initData), if any
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_telegram_id INTEGER")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sharebookings_code_hash"
                  " ON share_bookings(booking_code_hash) WHERE booking_code_hash IS NOT NULL")
 
@@ -1357,6 +1390,9 @@ def _migrate_outbox(conn):
         "CREATE INDEX IF NOT EXISTS idx_outbox_unsent"
         " ON outbox_notifications(sent_at) WHERE sent_at IS NULL"
     )
+    # QUIETPRON: a row held for the broker's quiet hours stays unsent and is skipped until not_before.
+    if "not_before" not in {r[1] for r in conn.execute("PRAGMA table_info(outbox_notifications)")}:
+        conn.execute("ALTER TABLE outbox_notifications ADD COLUMN not_before REAL")
 
 
 def _migrate_match_notifications(conn):

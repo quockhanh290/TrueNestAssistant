@@ -252,9 +252,20 @@ def _canonicalize_create_location(parsed, raw_text=""):
     return out, dropped_ward
 
 
+def _forget_group_post(row):
+    """GROUPPACK: a cancelled draft of a post from a group may come in again (any group)."""
+    try:
+        from core import group_intake
+        group_intake.forget_listing({"id": row["id"], "broker_id": row["broker_id"], "raw_text": row["raw_text"]})
+    except Exception:
+        pass
+
+
 def discard_unsubmitted_draft(listing_id, broker_id, path=None):
     """Delete an owned draft and undo only the writes made when it was created."""
     with closing(connect(path)) as conn:
+        gone = conn.execute("SELECT id, broker_id, raw_text FROM tg_listings WHERE id = ? AND broker_id = ? "
+                            "AND status = 'draft'", (listing_id, broker_id)).fetchone()
         removed = conn.execute(
             "DELETE FROM tg_listings"
             " WHERE id = ? AND broker_id = ? AND status = 'draft'",
@@ -268,7 +279,9 @@ def discard_unsubmitted_draft(listing_id, broker_id, path=None):
                 (broker_id,),
             )
         conn.commit()
-        return bool(removed)
+    if removed:
+        _forget_group_post(gone)      # after the commit: it opens its own connection
+    return bool(removed)
 
 
 def get_listing(listing_id, path=None):
@@ -363,6 +376,7 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
         fields["photos"] = canonical_photos
         fields["photo_file_ids"], fields["photo_urls"] = legacy_columns(canonical_photos)
     new_parsed = fields.get("parsed")
+    watch = _watch_before(listing_id, "parsed" in fields or "status" in fields, path)
     sets, vals = [], []
     for k, v in fields.items():
         if k not in allowed:
@@ -404,7 +418,23 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
         conn.close()
     if {"parsed", "photo_hashes", "photo_phashes"} & set(fields):
         recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: the one hook
+    _watch_after(listing_id, watch, path)
     return dropped if lenient else None
+
+
+def _watch_before(listing_id, wanted, path=None):
+    """RENTNOTIFY: the watched values (price, bedrooms, status) before a write that can change them."""
+    if not wanted:
+        return None
+    from renter import renter_listing_watch
+    return renter_listing_watch.snapshot(listing_id, path)
+
+
+def _watch_after(listing_id, before, path=None):
+    """RENTNOTIFY: queue the renter notices (queue rows only, never a send) for what changed since `before`."""
+    if before:
+        from renter import renter_listing_watch
+        renter_listing_watch.changed(listing_id, before, path)
 
 
 def _refuse_unknown_source(fn):
@@ -465,6 +495,8 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             )
         conn.commit()
         conn.close()
+    if "rented" in (new_status, old_status):
+        _watch_after(listing_id, {"price": None, "bedrooms": None, "status": old_status}, path)
     if new_status == "submitted" and old_status in ("draft", "pending_info", "rented"):
         # XT3: a listing that just went live may answer a cross-broker request posted earlier.
         from . import xbroker
@@ -546,6 +578,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
     if field != "location" and field not in master_schema.ALLOWED_PARSED_FIELDS:
         raise FieldError(field, "unknown_field")
     value = _check_parsed_value(field, value)
+    watch = _watch_before(listing_id, field in ("price_vnd", "bedrooms"), path)
     with closing(connect(path)) as conn:
         row = conn.execute(
             "SELECT parsed, raw_text, missing_fields, status FROM tg_listings"
@@ -654,6 +687,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
         conn.close()
         if field != "description":
             recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: same hook as update_listing
+        _watch_after(listing_id, watch, path)
         return True
 
 

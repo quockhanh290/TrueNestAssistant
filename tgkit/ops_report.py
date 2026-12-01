@@ -259,10 +259,13 @@ def _tasks(now, limit=3):
     return out
 
 
+_BLANK_LINE = "\n\n"
+
+
 def _tasks_block(tasks):
     if not tasks:
         return ["Việc hôm nay: không có việc cần làm."]
-    return ["📌 Việc hôm nay"] + [f"{i}. {text.split(chr(10) * 2)[0]}" for i, (text, _) in enumerate(tasks, 1)]
+    return ["📌 Việc hôm nay"] + [f"{i}. {text.split(_BLANK_LINE)[0]}" for i, (text, _) in enumerate(tasks, 1)]
 
 
 def _ops_block(env, registry, var, now, daily):
@@ -363,6 +366,70 @@ def _claim(path):
         return False
 
 
+def _delta(now_n, prev_n):
+    diff = now_n - prev_n
+    return "bằng hôm trước" if diff == 0 else (f"tăng {diff}" if diff > 0 else f"giảm {-diff}") + " so với hôm trước"
+
+
+def _pairs(items):
+    return " · ".join(f"{name} {n}" for name, n in items) or "chưa có"
+
+
+def build_supply(now):
+    """OPSTHREAD topic Cung: new listings in 24 hours by district and broker, new kho cards, expired / removed."""
+    from db import ops_stats, vntime
+    s = ops_stats.supply_24h(now)
+    head = f"🏠 Cung — 24 giờ qua (tính đến {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')}, giờ VN)"
+    lines = [head,
+             f"• Căn mới: {s['new']} ({_delta(s['new'], s['prev'])})",
+             f"• Theo khu: {_pairs(s['by_district'])}",
+             f"• Theo môi giới: {_pairs(s['by_broker'])}",
+             f"• Kho: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
+             f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xoá {s['deleted']}",
+             f"• Tin cũ hơn 30 ngày: {s['old_30d']}"]
+    return "\n".join(lines)
+
+
+def build_demand(now):
+    """OPSTHREAD topic Cầu: renter requests in 24 hours, matched or not, the biggest unmatched group, Radar count."""
+    from db import ops_stats, vntime
+    d = ops_stats.demand_24h(now)
+    head = f"🎯 Cầu — 24 giờ qua (tính đến {vntime.from_ts(now).strftime('%H:%M %d/%m/%Y')}, giờ VN)"
+    lines = [head,
+             f"• Nhu cầu thuê mới: {d['new']} · khớp ít nhất 1 căn: {d['matched']} · không khớp: {d['unmatched']}",
+             f"• Theo khu: {_pairs(d['by_district'])}"]
+    top = d["top_unmatched"]
+    if top:
+        lines.append(f"• Không khớp nhiều nhất: {top['budget']} ở {top['district']} ({top['n']})")
+    radar = d["radar"]
+    if radar:
+        lines.append(f"• Radar: {radar['people_total']} người tìm thuê, {radar['people_with_district']} người có khu vực xác định")
+    return "\n".join(lines)
+
+
+def _send_supply_demand(now, env, day, force):
+    """08:00 with the morning report: Cung and Cầu go to their own topics. Nothing is sent while the topics are off
+    (the morning report stays as it was). Returns True when something failed."""
+    from tgkit import admin_notify, ops_topics
+    failed = False
+    for name, topic, build in (("supply", ops_topics.CUNG, build_supply), ("demand", ops_topics.CAU, build_demand)):
+        if ops_topics.thread_id(topic) is None:
+            continue
+        marker = _alert_path(f"report-{name}-{env}-{day}")
+        if not force and not _claim(marker):
+            continue
+        with admin_notify.topic_scope(topic):
+            ok = admin_notify.send_sync(build(now))
+        if not ok:
+            failed = True
+            if not force:
+                try:
+                    marker.unlink()
+                except OSError:
+                    pass
+    return failed
+
+
 def cmd_report(args, now):
     from db import vntime
     from tgkit import admin_notify
@@ -382,7 +449,11 @@ def cmd_report(args, now):
             continue
         tasks = _tasks(now) if kind == "daily" else None
         text, restart_total = build_report(kind, env, args.registry, args.var, now, radar, tasks)
-        if admin_notify.send_sync(text):
+        with admin_notify.topic_scope("report_" + kind):        # OPSTHREAD: topic Báo cáo
+            sent = admin_notify.send_sync(text)
+        if sent:
+            if kind == "daily" and _send_supply_demand(now, env, day, args.force):
+                failed = True
             # one message per task, after the report: the ops bot edits the pressed message, not the report
             for task_text, task_buttons in tasks or ():
                 if not admin_notify.send_ops_sync(task_text, task_buttons):

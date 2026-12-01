@@ -3,6 +3,8 @@
 Extracts structured fields from free-form broker posts.
 Returns: {field: value} plus per-field confidence and missing critical fields.
 """
+import logging
+import os
 import re
 import unicodedata
 
@@ -12,6 +14,8 @@ from listings.listing_codes import codes, match_field, pet_friendly_from_policy
 # ---------------------------------------------------------------- constants
 
 from geo import cities
+
+log = logging.getLogger(__name__)
 
 DISTRICTS = list(cities.district_priority())
 # common short forms brokers use
@@ -622,7 +626,11 @@ def _same_name_old_district(ward):
     return next(iter(same)) if len(same) == 1 else None
 
 
-def area_landmark(text):
+_NEAR_BEFORE_RE = re.compile(
+    r"(?:near|gan|cach|sat|canh|ben canh|close\s+to|next\s+to|view|doi\s+dien|nearby)[ \t]+(?:(?:khu|khu\s+vuc|vung|area)[ \t]+)?$")
+
+
+def area_landmark(text, *, skip_near=False):
     """PARSEVILLA (Khanh 28/11): the named residential area of the post (Euro Village, FPT City, Nam Việt Á...)
     from the area_landmark code table, with the one district and ward it lies in. Entries spanning two
     districts (Mỹ Khê, sông Hàn, cầu Rồng) never answer, nor does a numbered sibling the table does not hold
@@ -640,6 +648,8 @@ def area_landmark(text):
             for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", folded):
                 if re.match(r"[ \t]*(?:[2-9]|0\d|1\d)\b", folded[match.end():]):
                     continue
+                if skip_near and _NEAR_BEFORE_RE.search(folded[max(0, match.start() - 24):match.start()]):
+                    continue      # "gần Euro Village": next to the area, not in it
                 hits.append((match.start(), -len(key), code, district, wards[0]))
     if not hits or len({hit[3] for hit in hits}) > 1:
         return None      # two areas in different districts: no guess
@@ -885,6 +895,13 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
                 pos = occurrence.start()
                 before = folded[max(0, pos - 36):pos]
                 after = folded[occurrence.end():occurrence.end() + 24]
+                # GUESSAREA 29/11: "hai phòng tắm/ngủ/khách/bếp" (two rooms) is not the road Hải Phòng.
+                # Only "hai phong" (the number two), only before a room word, and never when the post wrote
+                # the accented "Hải" (deliberate road name).
+                if norm_key == "hai phong" and re.match(
+                        r"[ \t]+(?:tam|ngu|bep|giat|lam\s+viec|ve\s+sinh|wc|khach\b(?![ \t]+san))", after) \
+                        and not re.search(r"hải[ \t]+phòng", unicodedata.normalize("NFC", original.lower())):
+                    continue
                 score = len(key)
                 marked = bool(re.search(r"(?:address|location|street|road|duong|dia chi|kiet|hem|alley)\s*[:\-]?\s*$", before))
                 if marked:
@@ -1274,6 +1291,47 @@ def parse_floor_unit(text):
     return floor, unit
 
 
+def _strip_price_table_ad(folded):
+    """MATCHFIX1: drop a broker's "available apartments" price list (to the end of the post)."""
+    cut = re.search(r"\b(?:list\s+of\s+available\s+apartments?|available\s+apartments?\s+list|"
+                    r"danh\s+sach\s+can\s+ho\s+(?:dang\s+)?(?:co\s+san|trong))\b", folded)
+    if cut:
+        folded = folded[:cut.start()]
+    return folded
+
+
+_MULTI_BED = re.compile(r"\b(?:[2-9]|1\d)\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)\b")
+_BED_ITEM = r"(?:\d+\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)|\d+)"
+# MATCHFIX1b: "Studio, 1PN, " right before a 2+ bedroom mention is a unit-type list, not the size of this home.
+_STUDIO_LIST_BEFORE = re.compile(
+    r"\bstudios?\b[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?(?:" + _BED_ITEM + r"[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?)*$")
+# "Building also has 2 bedroom units": a sentence about the building's other units.
+_BUILDING_OTHER_BEFORE = re.compile(
+    r"(?:\balso\s+(?:has|have|offers?|available)|"
+    r"\b(?:building|tower|project|complex|toa\s+nha|du\s+an)\s+(?:also\s+|still\s+)?(?:has|have|offers?|provides?|co\s+(?:ca)?)"
+    r")\s+(?:\w+\s+){0,2}$")
+# LO2RED: the same studio-led unit-type list written one option per line
+# ("• Studio: 6 căn | 7.5tr\n• 1PN: ...\n• 2PN: 4 căn | 14tr", holdout grp:28524177797235757).
+_STUDIO_ITEM_LINE = re.compile(r"(?m)^[^\w\n]*studios?\b")
+_ITEM_HEAD = re.compile(r"[^\w\n]*")
+
+
+def _own_multi_bedroom(descriptive):
+    """MATCHFIX1b: True when a 2+ bedroom count describes THIS home.  A count inside a unit-type
+    list that starts with the word studio (on one line, or one option per line), or inside a sentence
+    about the building's other units, does not make the home a non-studio."""
+    studio_item = _STUDIO_ITEM_LINE.search(descriptive)
+    for m in _MULTI_BED.finditer(descriptive):
+        before = descriptive[max(0, m.start() - 45):m.start()]
+        if _STUDIO_LIST_BEFORE.search(before) or _BUILDING_OTHER_BEFORE.search(before):
+            continue
+        line_head = descriptive[descriptive.rfind("\n", 0, m.start()) + 1:m.start()]
+        if studio_item and studio_item.start() < m.start() and _ITEM_HEAD.fullmatch(line_head):
+            continue
+        return True
+    return False
+
+
 def parse_property_type(text, skip_negated_studio=False, listing=False):
     if listing:
         # Contact and marketing tokens are not descriptions of the home.
@@ -1291,7 +1349,18 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
             r"\bkhu\s+biet\s+thu\b(?:\s+ven\s+song)?",
             " ", folded)
 
+        # MATCHFIX1: a broker's advert price table ("List of available apartments ... Studio: < 10M")
+        # lists other homes; it does not describe this one.
+        descriptive = _strip_price_table_ad(descriptive)
+        # "a house, villa or apartment in Da Nang" is a search pitch, not this home's type.
+        descriptive_with_pitch = descriptive
+        descriptive = re.sub(
+            r"\b(?:house|villa|apartment|studio)s?\s*(?:,|/)\s*(?:house|villa|apartment|studio)s?\s*"
+            r"(?:,|/|or|and)\s*(?:an?\s+)?(?:house|villa|apartment|studio)s?\b", " ", descriptive)
         studio = bool(re.search(r"\bstudios?\b", descriptive))
+        # A stated 2+ bedroom count is not a studio ("2-bedroom home ... Studio" in a footer).
+        if studio and _own_multi_bedroom(descriptive):
+            studio = False
         if studio and not (skip_negated_studio and
                            (studio_negated(visible) or _studio_is_business(folded))):
             return "studio", "medium"
@@ -1315,7 +1384,7 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
             r"\b\d+\s*[- ]?\s*(?:bedrooms?|bdrs?|br|beds?|baths?)\s+house\b|"
             r"\bhouse\b[^\n]{0,40}\bfor\s+(?:rent|lease)\b",
             house_text)
-        apartment = re.search(r"\b(?:can\s+ho|chung\s+cu|apartments?)\b", descriptive)
+        apartment = re.search(r"\b(?:can\s+ho|chung\s+cu|apartments?)\b", descriptive_with_pitch)
         alternative_house = re.search(
             r"\bapartment\s+or\s+(?:an?\s+)?(?:whole|entire)\s+house\b",
             descriptive)
@@ -2108,7 +2177,7 @@ def parse_listing(text, photo_count=0):
     import copy
     import time as _time
     from db import vntime
-    key = (text, photo_count, vntime.today())
+    key = (text, photo_count, vntime.today(), os.environ.get("RULE_LEARNED_STREETS", ""))
     now = _time.monotonic()
     hit = _PARSE_CACHE.get(key)
     if hit is not None and now - hit[0] < _PARSE_CACHE_TTL_S:
@@ -2131,7 +2200,7 @@ def parse_listing(text, photo_count=0):
 def _without_translator_notes(text):
     """SEC10 4: a note to the translator ("Lưu ý cho người dịch: giá 9tr ...") is not the listing's price."""
     try:
-        if not re.search(r"(?i)translat|dịch|dich|nb", text or ""):
+        if not re.search(r"(?i)translat|dịch|dich|\bnb\b", text or ""):
             return text
         import unicodedata as _u
         from db import descsrc, rawdesc
@@ -2233,6 +2302,20 @@ def _parse_listing_uncached(text, photo_count=0):
         if same:
             set_field("district", same, "medium")
 
+    # STREETGATE (29/11, ON by default; env RULE_LEARNED_STREETS=0 turns it off): a post that names no district takes the
+    # district of its street from the learned street table, the same table the AI reader uses.
+    learned_fields = []
+    if "district" not in fields and fields.get("street"):
+        try:
+            from geo import locations as _lloc
+            if _lloc.learned_streets_enabled():
+                learned = _lloc.learned_street_district(fields["street"], fields.get("ward"))
+                if learned:
+                    set_field("district", learned, "medium")
+                    learned_fields.append("district")
+        except Exception:
+            log.warning("learned street district failed for %r", fields.get("street"), exc_info=True)
+
     floor, unit = parse_floor_unit(text)
     set_field("floor_number", floor, "high" if floor else None)
     set_field("unit_number", unit, "medium" if unit else None)
@@ -2313,7 +2396,20 @@ def _parse_listing_uncached(text, photo_count=0):
                if field == "photos" and photo_count < 1
                or field != "photos" and not fields.get(field)]
 
-    return {"fields": fields, "confidence": conf, "missing": missing}
+    result = {"fields": fields, "confidence": conf, "missing": missing}
+    if learned_fields:
+        # STREETGATE2: fields guessed from the learned street table, not written in the post.  Classifiers of
+        # "is this a new post" read stated_fields(result), so they behave as with RULE_LEARNED_STREETS=0.
+        result["learned"] = learned_fields
+    return result
+
+
+def stated_fields(result):
+    """The fields of a parse_listing result that the text itself states (learned-table guesses left out)."""
+    result = result or {}
+    fields = result.get("fields") or {}
+    learned = set(result.get("learned") or ())
+    return {k: v for k, v in fields.items() if k not in learned} if learned else fields
 
 
 def reflective_summary(parsed, broker_id=None):

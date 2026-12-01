@@ -32,6 +32,8 @@
     var price = r.budget_max ? 'đến ' + UI.fmtPrice(r.budget_max) : '';
     var l2 = (urg ? 'Gấp · ' : 'Từ môi giới khác · ') + 'còn ' + n0(r.days_left) + ' ngày';
     var l3 = (mine ? '<span class="tn-sent">' + I.check(14) + 'Đã gửi ' + mine + ' căn</span>' : '<span>' + fit + ' căn hợp</span>') + ' <span>· ' + n0(r.proposed_total) + '/' + n0(r.cap || 15) + ' căn đã đề xuất</span>';
+    /* XBROKER3: với căn B đã gửi, dòng hai là "Chưa xem" / "Đã xem lúc HH:MM dd/mm" (người đăng đã mở bảng đề xuất; không lộ tên). Số ngày còn lại xem ở chi tiết. */
+    if (mine && r.seen_label) l2 = (urg ? 'Gấp · ' : '') + r.seen_label;
     return U3.clientRow({ to: '/xbroker/' + encodeURIComponent(r.id), name: title, l2: l2, l3: l3, side: price ? '<span class="v3-dl__pr v3-num">' + esc(price) + '</span>' : '' });
   }
   function xbX2(list) {

@@ -193,9 +193,8 @@ class Fix5bRealStateTest(fix5.Fix5PhotoThenTextTest):
         self.assert_one_post(uid, m, ["g2"])
         self.assertEqual(db.add_photos_to_hold(uid, pa["hold_id"], []), ["old1"])
 
-    # (e) 5 minutes with no text: the question comes, with "Căn mới".  Kept-post question: NOT done in FIX5b, the
-    # PNP/BTNFIT acceptance tests encode it without the button (test_pnp_gate_r1 counts 2 choices); Khanh decides.
-    @unittest.expectedFailure
+    # (e) 5 minutes with no text: the question comes, with "Căn mới".  Kept-post question: Khanh decided 30/11 (L5-E)
+    # that it gets the button too.
     async def test_e_expiry_asks_with_can_moi(self):
         uid = self.broker(phone="0905123456")
         self.keep(uid, [KEPT_1, KEPT_2])

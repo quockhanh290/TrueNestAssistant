@@ -303,7 +303,8 @@ def _saved_view(request_id, lang):
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))]]
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))],
+            [_button("btn_close", lang, "rb:close:" + request_id)]]   # RENTERCLOSE: the same close road as /me
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -1116,6 +1117,24 @@ async def _price_changed_callback(query, rest, uid, now, lang):
     return True
 
 
+async def _listing_changed_callback(query, rest, uid, now, lang):
+    """RENTNOTIFY4: "Still want to view" (k) / "Skip this home" (s) under a price or bedrooms change. Once per notice,
+    only the renter of that request; the rules live in renter_listing_watch.answer."""
+    from renter import renter_listing_watch
+    choice, _sep, raw = rest.partition(":")
+    if not re.fullmatch(r"[A-Za-z0-9:_-]{1,40}", raw or ""):
+        return await _stale(query, lang)
+    state, what = renter_listing_watch.answer(raw, uid, choice, now)
+    if state == "closed":
+        await query.answer()
+        return await _edit(query, text.get("already_closed", lang), None)
+    if state != "ok":
+        return await _stale(query, lang)
+    await query.answer()
+    await _edit(query, text.listing_change_more(lang, "keep_ack" if what == "keep" else "skip_ack"), None)
+    return True
+
+
 async def _kho_callback(update, query, action, code, uid, now, lang):
     """KHO K3b: the two buttons after /start k_<code> when the renter already has an open request."""
     from db import public_stock
@@ -1168,6 +1187,30 @@ async def _kho_close_and_new(update, query, rest, uid, now, lang):
     await _kho_draft(update, uid, entry, lang, now, _home_line(entry, lang), close_old=rid_text if active else None)
 
 
+_CLOSE_ORIGIN = {}          # (chat id, message id) -> (html text, markup) of the message Close request was tapped on
+_CLOSE_ORIGIN_MAX = 500
+
+
+def _close_key(query):
+    message = getattr(query, "message", None)
+    return (getattr(getattr(message, "chat", None), "id", None), getattr(message, "message_id", None))
+
+
+def _remember_close_origin(query):
+    """Keep what the message showed before the "close?" question so "No, keep" can draw it back unchanged."""
+    message = getattr(query, "message", None)
+    key = _close_key(query)
+    if message is None or key[0] is None or key[1] is None:
+        return
+    body = getattr(message, "text_html", None) or html.escape(str(getattr(message, "text", "") or ""))
+    markup = getattr(message, "reply_markup", None)
+    if not body:
+        return
+    if len(_CLOSE_ORIGIN) >= _CLOSE_ORIGIN_MAX:
+        _CLOSE_ORIGIN.pop(next(iter(_CLOSE_ORIGIN)))
+    _CLOSE_ORIGIN[key] = (body, markup)
+
+
 async def _dispatch_callback(update, context):
     query = update.callback_query
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
@@ -1201,6 +1244,8 @@ async def _dispatch_callback(update, context):
             _button("btn_new_request", draft_lang, "rb:new:go")]]))
     if action == "pc":
         return await _price_changed_callback(query, rest, uid, now, lang)
+    if action == "lc":
+        return await _listing_changed_callback(query, rest, uid, now, lang)
     if action == "kn" or (action == "kp" and KHO_START_RE.match(rest or "")):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":
@@ -1544,6 +1589,7 @@ async def _dispatch_callback(update, context):
             if not row:
                 return await _stale(query, lang)
             await query.answer()
+            _remember_close_origin(query)
             markup = InlineKeyboardMarkup([[_button("btn_close_yes", lang, "rb:closeyes:" + rid),
                                             _button("btn_close_no", lang, "rb:closeno:" + rid)]])
             future = rules.future_booked_viewings(uid, rid, now)
@@ -1560,6 +1606,9 @@ async def _dispatch_callback(update, context):
             if not row:
                 return await _stale(query, lang)
             await query.answer()
+            origin = _CLOSE_ORIGIN.pop(_close_key(query), None)
+            if origin:       # RENTERCLOSE: "No, keep" puts the very message back (text and buttons), whatever it was
+                return await _edit(query, origin[0], origin[1])
             body, markup = _open_view(row, lang, mine=True)
             return await _edit(query, body, markup)
         result = rules.close_request_for(uid, rid, now)
@@ -1570,7 +1619,26 @@ async def _dispatch_callback(update, context):
         if row:
             body += "\n\n" + text.get("request_code", lang, code=rid.split(":", 1)[-1])
         await _edit(query, body)
+        if result == "closed":
+            # RENTERCLOSE: ask why in a NEW message with one tap (the closeyes message is locked by RENTER_LOCK_REGISTRY, so
+            # buttons on it would never answer); the close itself never waits for the answer.
+            await context.bot.send_message(
+                update.effective_chat.id, text.get("close_why_ask", lang), parse_mode="HTML",
+                reply_markup=InlineKeyboardMarkup([[_button("btn_close_found", lang, "rb:cwf:" + rid),
+                                                    _button("btn_close_gone", lang, "rb:cwg:" + rid)]]))
         return True if result == "closed" else None
+    if action in ("cwf", "cwg"):
+        rid = rest
+        row = _owned(renter.get_request(rid), uid)
+        lang = _lang(update, request=row)
+        if not row:
+            return await _stale(query, lang)
+        outcome = rules.record_close_reason(uid, rid, "found" if action == "cwf" else "gone", now)
+        if outcome not in ("recorded", "already"):
+            return await _stale(query, lang)
+        await query.answer(text.get("close_why_thanks", lang))
+        await _edit(query, text.get("close_why_thanks", lang))
+        return None
     draft = renter.get_draft(uid, now.timestamp())
     if not draft:
         return await _stale(query, lang)
@@ -1874,6 +1942,8 @@ def build_application(token):
     app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
+    from renter.feat_share_guest import share_guest_tick      # FLOWFIX-C 29/11: broker's answer to a /s/ renter
+    app.job_queue.run_repeating(share_guest_tick, interval=30, first=5, name="share_guest_tick")
     from tgkit import bot_health_monitor
     app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
                                 name="telegram_bot_health", data={"bot_kind": "renter"})

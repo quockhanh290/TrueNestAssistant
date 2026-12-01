@@ -180,8 +180,8 @@
       if (xp) {
         if (xpostBusy) return;
         xpostBusy = true; xp.disabled = true; PF.haptic.tap();
-        API.postXbroker(id, xpostKey).then(function () {
-          xpostBusy = false; PF.haptic.success(); UI.toast('Đã đăng tìm liên môi giới'); handle.reload();
+        API.postXbroker(id, xpostKey).then(function (res) {
+          xpostBusy = false; PF.haptic.success(); UI.toast((res && res.no_recipients && res.message_vi) || 'Đã đăng tìm liên môi giới'); handle.reload();
         }, function (er) {
           xpostBusy = false; xpostKey = API.newKey(); xp.disabled = false; PF.haptic.error();
           if (UI.isTier(er)) { tierSheet(er); return; }

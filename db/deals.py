@@ -193,18 +193,19 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
             " commission_vnd, closed_at, notes, created_at, updated_at,"
             " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason,"
-            " rent_price_vnd, move_in_date, lease_months)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " rent_price_vnd, move_in_date, lease_months, fee_shadow_vnd)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
              commission_vnd, closed_at or now, notes, now, now,
              terms["source"], terms["renter_request_id"], terms["viewing_id"],
              terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"],
-             rent_price_vnd, move_in_date, lease_months),
+             rent_price_vnd, move_in_date, lease_months, terms.get("fee_shadow_vnd", 0)),
         )
         conn.commit()
         conn.close()
         listing_rented = False
         listing_transition_failed = False
+        owner_asked_text = None
         if listing_id:
             try:
                 # Preserve the exact broker/web Rented-button rule, including
@@ -214,13 +215,19 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                     broker_id, listing_id, "rented", source="deal", path=path)
                 listing_rented = bool(result.get("ok") and
                                       result.get("kind") == "changed")
+                if result.get("kind") == "not_found":
+                    # XRENTCONFIRM: another broker's listing is never moved by this report; its owner is asked.
+                    from .xbroker_rent import report_rented
+                    asked = report_rented(broker_id, listing_id, source="deal", path=path)
+                    owner_asked_text = asked.get("text_vi")
             except Exception:
                 # The deal is durable; record_deal must still finish.
                 log.exception("listing rental transition failed for %s", listing_id)
                 listing_transition_failed = True
         if return_result:
             return {"deal_id": deal_id, "listing_rented": listing_rented,
-                    "listing_transition_failed": listing_transition_failed}
+                    "listing_transition_failed": listing_transition_failed,
+                    "owner_asked_text": owner_asked_text}
         return deal_id
 
 
@@ -297,9 +304,12 @@ def deal_month_summaries(broker_id, start_ts, end_ts, path=None):
     while (year, number) <= (last.year, last.month):
         summary = month_summary(broker_id, f"{year:04d}-{number:02d}", path=path)
         deals = summary["deals"]
+        # LO2RED: "paid_*" = the deals GET /api/deals?month= lists under "closed" (gate.deal_counts_as_settled), so
+        # a no-fee deal settled by COMMREC 29/11 (own client / fee switch off) is counted here too, as on that list.
+        settled = [d for d in deals if gate.deal_counts_as_settled(d, path=path)]
         rows.append({"month": summary["month"],
-                     "paid_count": sum(bool(d.get("paid")) for d in deals),
-                     "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if d.get("paid")),
+                     "paid_count": len(settled),
+                     "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in settled),
                      "owed_count": sum(gate.fee_owed_for_deal(d, path=path) for d in deals),
                      "owed_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals
                                                 if gate.fee_owed_for_deal(d, path=path)),
@@ -392,6 +402,11 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
             # DEAL30 D2: a charged deal keeps the rate it was recorded with.
             sets.append("fee_vnd = ?")
             values.append(_deal_fee(dict(old), supplied["commission_vnd"]))
+        if "commission_vnd" in changed and old["fee_reason"] == "pilot" and old["source"] == "truenest":
+            # COMMREC 29/11: the admin-only "fee it would have owed" follows the edited commission.
+            from .deal_source import shadow_fee_vnd
+            sets.append("fee_shadow_vnd = ?")
+            values.append(shadow_fee_vnd(supplied["commission_vnd"], path))
         cur = conn.execute(
             "UPDATE deals SET " + ", ".join(sets)
             + ", updated_at = ? WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,
@@ -447,6 +462,78 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
                fee_rate=old["fee_rate"])
         conn.commit()
         return True
+
+
+# FLOWFIX-D F15 (Khanh 29/11): a deal pushes its listing to "rented" (record_deal, source "deal").  Deleting
+# that deal must ask "reopen this home?"; the state before the deal is read from tg_events (no new column).
+_REOPEN_STATUSES = ("submitted", "negotiating", "deposited", "uncertain")
+REOPEN_TEXT_VI = "Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. {Pn} muốn chuyển căn này về «Còn trống» không?"
+REOPEN_FREE_VI = "Chuyển về còn trống"
+REOPEN_KEEP_VI = "Giữ trạng thái đã thuê"
+REOPEN_DONE_FREE_VI = "Đã chuyển căn về «Còn trống» ✓"
+REOPEN_DONE_KEEP_VI = "Đã giữ trạng thái «Đã thuê» ✓"
+REOPEN_STALE_VI = "Trạng thái căn đã thay đổi. Câu hỏi này không còn hiệu lực."
+
+
+def _deal_rented_event(conn, broker_id, listing_id, deal_created_at=None):
+    """(listing row, last "-> rented" event) when the listing is still rented, owned, has no other deal and
+    that last rented change was made by a deal (not before the deal, not by the broker); else None."""
+    listing = conn.execute("SELECT status, broker_id FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+    if not listing or listing["broker_id"] != broker_id or listing["status"] != "rented":
+        return None
+    if conn.execute("SELECT 1 FROM deals WHERE listing_id = ? LIMIT 1", (listing_id,)).fetchone():
+        return None
+    event = conn.execute(
+        "SELECT old_status, changed_by, created_at FROM tg_events WHERE listing_id = ? AND new_status = 'rented'"
+        " ORDER BY id DESC LIMIT 1", (listing_id,)).fetchone()
+    if not event or event["changed_by"] != "deal":
+        return None
+    if deal_created_at is not None and event["created_at"] < float(deal_created_at) - 2:
+        return None
+    return listing, event
+
+
+def reopen_text_vi(broker_id, label, path=None):
+    """F15 question in the broker's own address word (FINAL345: no pronoun written into the copy)."""
+    from db.brokers import broker_pronoun
+    return REOPEN_TEXT_VI.format(label=label, Pn=broker_pronoun(broker_id, path=path).capitalize())
+
+
+def reopen_question_after_delete(broker_id, deal, path=None):
+    """F15: after a deal is deleted, {"listing_id", "prior_status"} when the home it forced to rented should be
+    asked "reopen?"; None when the home was already rented before the deal, or the broker changed it since."""
+    listing_id = (deal or {}).get("listing_id")
+    if not listing_id:
+        return None
+    with closing(connect(path)) as conn:
+        found = _deal_rented_event(conn, broker_id, listing_id, (deal or {}).get("created_at"))
+    if not found:
+        return None
+    prior = found[1]["old_status"]
+    label = deal_listing_label(broker_id, deal) or "căn này"
+    return {"listing_id": listing_id, "prior_status": prior if prior in _REOPEN_STATUSES else "submitted",
+            "label": label, "text_vi": reopen_text_vi(broker_id, label, path=path),
+            "free_vi": REOPEN_FREE_VI, "keep_vi": REOPEN_KEEP_VI}
+
+
+def answer_reopen_after_delete(broker_id, listing_id, choice, *, source, path=None):
+    """F15: the broker's answer. choice "free" puts the home back to its state before the deleted deal,
+    "rented" keeps it rented.  A repeat tap, or a home that changed since, is kind "stale" (nothing written)."""
+    if choice not in ("free", "rented"):
+        return {"ok": False, "kind": "bad_choice"}
+    with closing(connect(path)) as conn:
+        found = _deal_rented_event(conn, broker_id, listing_id)
+    if not found:
+        return {"ok": False, "kind": "stale"}
+    if choice == "rented":
+        return {"ok": True, "kind": "kept", "status": "rented"}
+    from .listing_rules import change_listing_status
+    prior = found[1]["old_status"]
+    prior = prior if prior in _REOPEN_STATUSES else "submitted"
+    result = change_listing_status(broker_id, listing_id, prior, source=source, path=path)
+    if not result.get("ok"):
+        return {"ok": False, "kind": result.get("kind") or "failed"}
+    return {"ok": True, "kind": "reopened", "status": (get_listing(listing_id, path=path) or {}).get("status", prior)}
 
 
 def audit_for_admin(since, broker_id=None, path=None):

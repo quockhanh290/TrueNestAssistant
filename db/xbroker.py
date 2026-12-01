@@ -37,12 +37,32 @@ _SCHEMA = (
     " client_id TEXT,"
     " source TEXT,"
     " created_at REAL NOT NULL,"
-    " charged_at REAL)"
+    " charged_at REAL)",
+    # XBROKER3 (Khanh 30/11): the one 24 h "nobody proposed yet" nudge per request.
+    "CREATE TABLE IF NOT EXISTS xbroker_nudges ("
+    " request_id TEXT PRIMARY KEY, sent_at REAL NOT NULL)",
+    # XBROKER3: first time the poster opened the board holding this responder's listings.
+    "CREATE TABLE IF NOT EXISTS xbroker_seen ("
+    " request_id TEXT NOT NULL, responder_id INTEGER NOT NULL,"
+    " seen_at REAL NOT NULL, PRIMARY KEY (request_id, responder_id))",
 )
+
+XBROKER_NUDGE_AFTER_H = 24      # [QĐ Khanh 30/11] one nudge when nobody proposed after 24 h
+NO_RECIPIENTS_TEXT_VI = ("Chưa có môi giới nào có căn khớp,"
+                         " em sẽ báo khi có căn mới đăng.")
+NUDGE_TEXT_VI = ("Yêu cầu của {pn} đăng tìm cho khách {client} đã 24 giờ mà chưa có môi giới nào"
+                 " đề xuất căn. {Pn} muốn làm gì tiếp ạ?")
+NUDGE_KEPT_TEXT_VI = "Đã giữ, em báo khi có đề xuất."
+NUDGE_WIDEN_LABEL = "Nới tiêu chí"
+NUDGE_KEEP_LABEL = "Giữ nguyên chờ tiếp"
+NUDGE_CLOSE_LABEL = "Đóng yêu cầu"
+SEEN_TEXT_VI = "Đã xem lúc {when}"
+NOT_SEEN_TEXT_VI = "Chưa xem"
 
 
 def _ensure(conn):
-    conn.execute(_SCHEMA)
+    for ddl in _SCHEMA:
+        conn.execute(ddl)
 
 
 def is_xbroker_request(request_id, path=None):
@@ -225,12 +245,18 @@ def post_xbroker_request(broker_id, client_id, source, path=None):
             " VALUES (?, ?, ?, ?, ?)",
             (request_id, broker_id, client["id"], source, _now()))
         conn.commit()
+    # XBROKER3 (30/11): nobody eligible at all (same rule as the DM, ignoring only the per-day
+    # DM cap) -> the poster is told the truth; the request stays open for late listings.
+    eligible = len(lead_recipients(request_id, path=path))
     notified = len(lead_recipients(request_id, daily_cap=XBROKER_DM_PER_DAY,
                                    path=path))
     queue_notification("xbroker_lead", request_id=request_id,
                        payload={"source": source}, path=path)
+    no_recipients = eligible == 0
     return {"ok": True, "reason": None, "request_id": request_id,
-            "notified_count": notified, "info": {}, "text_vi": ""}
+            "notified_count": notified, "eligible_count": eligible,
+            "no_recipients": no_recipients, "info": {},
+            "text_vi": NO_RECIPIENTS_TEXT_VI if no_recipients else ""}
 
 
 def _hours(h):
@@ -431,12 +457,117 @@ def open_requests_for(broker_id, limit=None, path=None):
         if not match_count and not my_count:
             continue
         left = r["created_at"] + XBROKER_EXPIRE_DAYS * 86400 - now
+        seen_at = seen_at_for(r["id"], broker_id, path=path) if my_count else None
         r.update({"x2": True, "match_count": match_count, "my_count": my_count,
+                  "seen_at": seen_at,
                   "proposed_total": _proposed_total(r["id"], path=path),
                   "cap": XBROKER_MAX_LISTINGS_PER_REQUEST,
                   "days_left": max(0, int(-(-left // 86400)))})
         out.append(r)
     return out if limit is None else out[:max(0, int(limit))]
+
+
+# ------------------------------------------------------------ XBROKER3 seen
+def mark_board_seen(request_id, owner_id, path=None):
+    """The poster opened the board: stamp, once per (request, responder), every responder
+    who currently holds at least one listing on it. Returns the responders newly stamped.
+    Never tells the responder (no DM) and never exposes the poster's name."""
+    from .xbroker_confirm import owner_request, proposed
+    if not owner_request(request_id, owner_id, path=path):
+        return []
+    responders = sorted({rid for rid, _lid, _s in proposed(request_id, path=path)})
+    if not responders:
+        return []
+    fresh = []
+    with closing(connect(path)) as conn:
+        _ensure(conn)
+        for rid in responders:
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO xbroker_seen (request_id, responder_id, seen_at)"
+                " VALUES (?, ?, ?)", (request_id, rid, _now()))
+            if cur.rowcount == 1:
+                fresh.append(rid)
+        conn.commit()
+    return fresh
+
+
+def seen_at_for(request_id, responder_id, path=None):
+    """Epoch the poster first opened the board with this responder's listings, else None.
+    Read path: never creates the table."""
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute(
+                "SELECT seen_at FROM xbroker_seen WHERE request_id = ? AND responder_id = ?",
+                (request_id, responder_id)).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        return row["seen_at"] if row else None
+
+
+def seen_label_vi(seen_at, tz=None):
+    """"Đã xem lúc HH:MM dd/mm" or "Chưa xem" (VN time)."""
+    if not seen_at:
+        return NOT_SEEN_TEXT_VI
+    import datetime as dt
+    try:
+        from vntime import VN_TZ
+    except Exception:       # pragma: no cover - vntime always importable in the app
+        VN_TZ = dt.timezone(dt.timedelta(hours=7))
+    when = dt.datetime.fromtimestamp(float(seen_at), tz or VN_TZ)
+    return SEEN_TEXT_VI.format(when=when.strftime("%H:%M %d/%m"))
+
+
+# ---------------------------------------------------------------- XBROKER3 nudge
+def nudges_due(now=None, path=None):
+    """Requests (open, XBROKER2) older than 24 h, with no listing proposed by anyone and
+    no nudge sent yet: [{"request_id", "broker_id", "client_id"}]. Read path."""
+    from .match import list_responses
+    from .xbroker_confirm import request_state
+    now = _now() if now is None else now
+    cutoff = now - XBROKER_NUDGE_AFTER_H * 3600
+    with closing(connect(path)) as conn:
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT r.id, r.broker_id, r.client_id, r.status, r.created_at"
+                " FROM match_requests r JOIN xbroker_posts p ON p.request_id = r.id"
+                " WHERE r.status IN ('open', 'matched') AND r.created_at <= ?"
+                " AND NOT EXISTS (SELECT 1 FROM xbroker_nudges n WHERE n.request_id = r.id)",
+                (cutoff,)).fetchall()]
+        except sqlite3.OperationalError:
+            return []
+    out = []
+    for r in rows:
+        if request_state(r) != "open":
+            continue
+        if _proposed_total(r["id"], path=path):
+            continue
+        out.append({"request_id": r["id"], "broker_id": r["broker_id"],
+                    "client_id": r["client_id"]})
+    return out
+
+
+def queue_due_nudges(now=None, path=None):
+    """Claim every due nudge (the row in xbroker_nudges IS the "once" guard, written by one
+    INSERT OR IGNORE) and queue one ``xbroker_nudge`` outbox row for the poster. The outbox
+    sender holds it through the poster's quiet hours (QUIET_OUTBOX_KINDS). Returns the
+    number queued."""
+    from .notify import queue_notification
+    due = nudges_due(now=now, path=path)
+    queued = 0
+    for item in due:
+        with closing(connect(path)) as conn:
+            _ensure(conn)
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO xbroker_nudges (request_id, sent_at) VALUES (?, ?)",
+                (item["request_id"], _now() if now is None else now))
+            conn.commit()
+            if cur.rowcount != 1:
+                continue
+        queue_notification("xbroker_nudge", request_id=item["request_id"], path=path,
+                           payload={"broker_id": item["broker_id"],
+                                    "client_id": item["client_id"]})
+        queued += 1
+    return queued
 
 
 MINE_LIMIT = 50

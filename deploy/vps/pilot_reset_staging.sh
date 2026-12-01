@@ -29,7 +29,7 @@ count() {  # in so dong cac bang chinh, chi doc
   "$PY" -I - "$1" <<'EOF'
 import sqlite3, sys
 c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-for t in ("brokers", "tg_listings", "clients", "deals", "viewings", "paste_drafts", "renter_requests", "share_pages", "match_requests"):
+for t in ("brokers", "tg_listings", "clients", "deals", "viewings", "paste_drafts", "group_memberships", "group_post_seen", "group_listing_origin", "group_advice_sent", "renter_requests", "share_pages", "match_requests"):
     try: print(f"  {t}: {c.execute(f'select count(*) from {t}').fetchone()[0]}")
     except Exception as e: print(f"  {t}: (khong co bang)")
 EOF

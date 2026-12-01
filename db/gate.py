@@ -233,8 +233,20 @@ def fee_owed_for_deal(deal, path=None):
 
 
 def deal_counts_as_settled(deal, path=None):
-    """Return whether a deal belongs in the settled/closed presentation."""
-    return bool(deal and (deal.get("paid") or deal_fee_waived(deal, path=path)))
+    """Return whether a deal belongs in the settled/closed presentation.
+
+    COMMREC 29/11: a deal that owes no fee (own client, or the TrueNest fee switch was off when it was made: fee
+    frozen at 0, DEAL30 D2) is settled too; before, it sat with the debts (bot 🔴, mini app "Chờ phí") although
+    the broker owes nothing on it. A deal whose bill waits for review still owes its fee and is not settled."""
+    if not deal:
+        return False
+    if deal.get("paid") or deal_fee_waived(deal, path=path):
+        return True
+    from .deal_source import deal_fee_vnd
+    # A commission-0 row (only reachable by editing the DB; commission must be > 0) keeps the red dot as pinned
+    # 23/10 in tests/test_pilot_bot_handlers.py: it is a broken row to look at, not a settled deal.
+    return ((deal.get("commission_vnd") or 0) > 0 and deal_fee_vnd(deal) <= 0
+            and deal.get("bill_sent_at") is None)
 
 
 def fee_is_shown(broker_id, path=None):

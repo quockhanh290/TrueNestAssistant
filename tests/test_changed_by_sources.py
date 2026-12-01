@@ -55,10 +55,17 @@ def test_every_literal_source_reaching_the_rules_is_known():
             tree = ast.parse(p.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.keyword) and node.arg == "source" \
-                    and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-                seen.add(node.value.value)
+        for call in ast.walk(tree):
+            if not isinstance(call, ast.Call):
+                continue
+            # FINAL345: db.xbroker_rent's source= labels a cross-broker rent report (XRENTCONFIRM), it never reaches
+            # listing_rules / write_core as changed_by, so a static scan must not count it as a rules source.
+            func = call.func
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "xbroker_rent":
+                continue
+            for node in call.keywords:
+                if node.arg == "source" and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                    seen.add(node.value.value)
     unknown = seen - listings.CHANGE_SOURCES
     # "web"/"bot"/... are all listed; anything else must be a different feature's label
     assert not unknown, unknown

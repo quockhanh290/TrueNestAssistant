@@ -967,6 +967,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "kho_stale_remind": {"broker_id": self.uid, "listing_ids": []},
             "listing_default_offer": {"broker_id": self.uid, "offers": [["deposit_months", "2"]]},
             "bridge_link_send": {"telegram_id": self.uid, "channel": "zalo", "code": "ZZ-TEST"},
+            "viewing_home_done": {"viewing_id": "vw:none", "broker_id": self.uid, "home_index": 0, "text": "x"},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)

@@ -37,6 +37,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
+from broker_clients import feat_tg_business as tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
@@ -56,6 +57,8 @@ from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
 from broker_clients import feat_clients
+from broker_clients import feat_guest
+from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics
@@ -77,6 +80,7 @@ from account import feat_menu
 from db import vntime
 from db import demand_counts
 from core import hints
+from core.utils import start_if_new, set_new_user_start
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
@@ -151,6 +155,8 @@ async def _offtopic_beside_photos(update, ctx, uid, text):
 async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
+        if tg_business.is_business_update(update):
+            return   # SECRETARY: the effective user of a business update is a customer, never stamp or count one
         user = update.effective_user
         # SEC3a: ALWAYS set the caller for this update (None when there is no real user) so a
         # reused context can never carry the previous update's caller (same identity as ai_budget.acting_as).
@@ -238,11 +244,12 @@ async def _expire_duplicate_holds_job(ctx):
         for broker_id, slot in per_broker.items():
             try:
                 pn = get_pronoun(broker_id)
-                await ctx.bot.send_message(
-                    broker_id, f"{pn.capitalize()} ơi, "
-                    + review_queue.expiry_notice(
-                        len(slot["dropped"]), slot["dropped"],
-                        parked=slot["parked"], published=slot["published"], pn=pn))
+                expiry_text = (f"{pn.capitalize()} ơi, "
+                               + review_queue.expiry_notice(
+                                   len(slot["dropped"]), slot["dropped"],
+                                   parked=slot["parked"], published=slot["published"], pn=pn))
+                if not db.notify.hold_text_if_quiet(broker_id, expiry_text):   # QUIETPRON
+                    await ctx.bot.send_message(broker_id, expiry_text)
             except Exception:
                 log.debug("expiry notice failed", exc_info=True)
         for item in told:
@@ -257,9 +264,10 @@ async def _expire_duplicate_holds_job(ctx):
         # CANXEM2: drafts untouched for 7 days - one merged reminder per broker, each draft once ever.
         for nudge in await asyncio.to_thread(review_queue.draft_nudges_due):
             try:
-                await ctx.bot.send_message(
-                    nudge["broker_id"], f"{get_pronoun(nudge['broker_id']).capitalize()} ơi, "
-                    + review_queue.draft_nudge_text(nudge["count"]))
+                nudge_text = (f"{get_pronoun(nudge['broker_id']).capitalize()} ơi, "
+                              + review_queue.draft_nudge_text(nudge["count"]))
+                if not db.notify.hold_text_if_quiet(nudge["broker_id"], nudge_text):   # QUIETPRON
+                    await ctx.bot.send_message(nudge["broker_id"], nudge_text)
             except Exception:
                 log.debug("draft nudge failed", exc_info=True)
     except Exception as e:
@@ -294,6 +302,8 @@ def register_jobs(app):
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
+    from broker_clients import feat_secretary  # SECRETARY 29/11: cards for quiet customers, every 15 s
+    feat_secretary.register_job(app)
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
                                 name="outbox_housekeeping",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
@@ -307,6 +317,9 @@ def register_jobs(app):
                                 job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(text_wait_review_job, interval=60, first=60,
                                 name="bridge_text_wait_review",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
+    from intake.feat_bridge import paste_expiry_job
+    app.job_queue.run_repeating(paste_expiry_job, interval=1800, first=90, name="paste_expiry_notice",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
@@ -432,6 +445,9 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # ---------------------------------------------------------------- simplified onboarding (new brokers, 3 steps)
 
+set_new_user_start(cmd_start)  # MENUGATE: /menu /clients /contacts /phone của người chưa /start chạy đường này
+
+
 async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Step 1: welcome + pronoun choice. Only for brand-new brokers."""
     await natural_delay(update)
@@ -539,6 +555,8 @@ async def _handle_onboarding2(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
 async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE: chua /start thi di duong nguoi moi, khong tao dong rong
+        return
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id,
                                             keep_guided=True)
     db.get_or_create_broker(u.id, u.username, u.full_name)
@@ -808,13 +826,27 @@ def _contacts_text(broker: dict) -> str:
         f"👤 Tên: {name}\n"
         f"📱 SĐT: {phone}\n"
         f"💬 Zalo: {zalo}{zalo_note}\n"
-        f"📘 Facebook: {fb}\n\n"
+        f"📘 Facebook: {fb}\n"
+        f"{_contacts_public_line(broker)}\n\n"
         "Bấm vào từng mục để sửa nhé 👇"
     )
 
 
+def _contacts_public_line(broker: dict) -> str:
+    """CONTACTSET 29/11: one line saying which buttons a client sees on the share page; the full screen is the mini app's
+    Cài đặt › Thông tin liên lạc (bot = mini app: same db.broker_contacts, no second copy of the rule)."""
+    from db import broker_contacts
+    names = ["Gọi"] if broker.get("phone") else []
+    names += [c["label"] for c in broker_contacts.public_channels(broker)]
+    return "👀 Kênh liên hệ khách thấy: " + (" · ".join(names) if names else "Chưa có kênh liên hệ")
+
+
 def _contacts_kb() -> InlineKeyboardMarkup:
+    from telegram import WebAppInfo
+    from core.utils import webapp_url
     return InlineKeyboardMarkup([
+        [InlineKeyboardButton("📲 Cài đặt kênh liên hệ",
+                              web_app=WebAppInfo(url=webapp_url("/settings/contacts")))],
         [InlineKeyboardButton("👤 Sửa tên", callback_data="contact:edit:name")],
         [InlineKeyboardButton("📱 Sửa SĐT", callback_data="contact:edit:phone")],
         [InlineKeyboardButton("💬 Sửa Zalo", callback_data="contact:edit:zalo")],
@@ -825,6 +857,8 @@ def _contacts_kb() -> InlineKeyboardMarkup:
 
 async def cmd_contacts(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
     await update.message.reply_text(
@@ -837,6 +871,8 @@ async def cmd_contacts(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Quick phone change (shortcut; full profile lives in /contacts)."""
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
     ctx.user_data["editing_contact"] = "phone"
     await natural_delay(update)
@@ -953,7 +989,7 @@ def _record_text_intake(update, ctx, uid, text, forward_source):
 
 
 _INTAKE_CALLBACK_PREFIXES = (
-    "paste:", "bridgejoin:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
+    "paste:", "bridgejoin:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:", "cfm:drop:", "cfm:dropyes:", "cfm:dropno:",
     "cfm:area:", "cfm:area_keep:", "cfm:area0:", "cfm:area1:",
     "cfm:area2:", "cfm:area3:", "cfm:area4:", "cfm:add_hl:",
     "cfm:hl_done:", "savedskip:", "b70:",
@@ -1215,6 +1251,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and not (buf and buf.get("texts"))
                 and feat_intake.quiet_text_takes_photos(ctx, uid, text)
                 and await feat_intake.join_quiet_photos(update, ctx, uid, text)):
+            return
+        # PHOTOFIX7 A(2): photos waiting in an open "Ảnh này cho tin X phải không?" question go with the next post
+        # of another home (price + other street/building, or a full post); a price fix keeps the question.
+        if (text_override is None and not (awaiting or guided or field_answer)
+                and not (buf and buf.get("texts"))
+                and feat_intake.stray_text_takes_photos(uid, text)
+                and await feat_intake.join_stray_photos(update, ctx, uid, text)):
             return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
@@ -1842,6 +1885,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("dlr:"):
         from listings import feat_rented_by
         await feat_rented_by.rented_by_cb(update, ctx)
+    elif data.startswith("xrk:"):
+        from listings import feat_xrent
+        await feat_xrent.xrent_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
         if act in ("cf", "cfh", "rs", "dc"):
@@ -1965,6 +2011,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_cancel_edit(update, ctx)
         elif rest.startswith("st:"):
             await feat_deals.deal_client_status_after_delete(update, ctx)
+        elif rest.startswith("ro:"):
+            await feat_deals.deal_reopen_cb(update, ctx)
     elif data.startswith("cms:"):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":
@@ -2079,6 +2127,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_match.match_xpost(update, ctx)
     elif data.startswith("client:xpostok:"):
         return await feat_match.match_xpost_confirm(update, ctx)
+    elif data.startswith("xnudge:"):
+        await feat_match.match_xnudge(update, ctx)
     elif data.startswith("client:reqs:"):
         await feat_match.match_requests_list(update, ctx)
     elif data.startswith("mreq:closeyes:"):
@@ -2162,6 +2212,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_bridge.handled_tap_cb(update, ctx)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
+    elif data.startswith(("cfm:drop:", "cfm:dropyes:", "cfm:dropno:")):
+        await feat_intake.draft_drop_cb(update, ctx)
     elif data.startswith("ldf:"):    # DEFAULTS1: first-save "set your 4 usual terms" steps
         from intake import defaults_onboard
         await defaults_onboard.ldf_cb(update, ctx)
@@ -2453,6 +2505,8 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    from broker_clients import feat_secretary  # SECRETARY 29/11: business updates stop at group -5, before -4
+    feat_secretary.register(app)
     from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
     from core import group_intake  # GROUPINTAKE 29/11: a post in a group goes to its sender's private intake
     group_guard.register(app, allow_group_replies=True, group_message=_group_intake)
@@ -2461,6 +2515,7 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
+    feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
 
 def main():
@@ -2549,6 +2604,12 @@ def main():
     app.add_handler(CommandHandler("deallog", feat_metrics.cmd_deallog))
     app.add_handler(CommandHandler("baocao", feat_metrics.cmd_baocao))
     app.add_handler(CommandHandler("shares", feat_shares.cmd_shares))
+    # INLINEMODE 29/11: @bot <query> in any chat -> the broker's own listings as cards.
+    from telegram.ext import InlineQueryHandler, ChosenInlineResultHandler
+    from broker_clients import feat_inline
+    # block=False: the per-person update lock would serialise a burst of keystrokes; the handler debounces itself.
+    app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler, block=False))
+    app.add_handler(ChosenInlineResultHandler(feat_inline.chosen_inline_result_handler))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
     app.add_handler(CommandHandler("huy", feat_listings.cmd_cancel_addphoto))
     app.add_handler(CommandHandler("thongbao", feat_notify.cmd_thongbao))
@@ -2570,7 +2631,9 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    app.run_polling()
+    # LO3 merge: GUESTMODE (guest_message) + SECRETARY (business_*) both widen the update list; ask for the union.
+    _allowed = list(dict.fromkeys([str(t) for t in tg_guest.ALLOWED_UPDATES] + tg_business.allowed_updates()))
+    app.run_polling(allowed_updates=_allowed)
 
 
 if __name__ == "__main__":

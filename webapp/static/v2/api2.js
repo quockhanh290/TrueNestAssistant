@@ -39,6 +39,7 @@
   /** Mô tả chế độ xác thực hiện tại, để giao diện nói được vì sao bị 401. */
   function authMode() { return P().authMode(); }
 
+  var REQ_SCOPED = /^\/api\/renter\/(request|offers|debrief|stock|schedule|booked|contacts|kept|deal-check|history|review|followup)\//;
   function buildRequest(path, params) {
     var qs = new URLSearchParams();
     if (params) {
@@ -50,7 +51,12 @@
     }
     var headers = {};
     /* Ngon ngu khach da chon (hoac theo Telegram, roi en): may chu doi chu moi man theo gia tri nay. */
-    if (P().userLanguage && String(path).indexOf('/api/renter/') === 0) headers['X-App-Lang'] = P().userLanguage();
+    /* LANGFIX 29/11: khach da tu chon thi header thang moi man. Chua chon: man gan yeu cau (REQ_SCOPED) khong gui, de may chu dung ngon ngu khach dang nhan bot; man khong gan yeu cau thi theo tu dong/Telegram. */
+    if (P().userLanguage && String(path).indexOf('/api/renter/') === 0) {
+      var chosen = P().chosenLanguage ? P().chosenLanguage() : '';
+      if (chosen) headers['X-App-Lang'] = chosen;
+      else if (!REQ_SCOPED.test(String(path))) headers['X-App-Lang'] = P().userLanguage();
+    }
     var dev = P().authParams();
     if (dev) {
       qs.set('demo', '1');
@@ -123,7 +129,27 @@
     } catch (e) { prefetching = false; }
   }
 
+  /* LANGFIX2: lan dau (chua chon, chua co ngon ngu tu dong) hoi may chu ngon ngu bot truoc MOI lenh /api/renter/ khac,
+   * nen khong man nao ve chu bang ngon ngu Telegram roi moi doi. Co ngon ngu khac thi nap + tai lai (lenh treo, khong ve gi). */
+  var langGate = null, langDone = false;
+  function langProbe(path) {
+    var p = P();
+    if (!p.userLanguage || !p.autoLanguage || String(path).indexOf('/api/renter/') !== 0 || path === '/api/renter/lang') return null;
+    if (langDone || p.chosenLanguage() || p.autoLanguage()) return null;
+    if (!langGate) {
+      var asked = doRequest('GET', '/api/renter/lang', null, undefined, { 'X-App-Lang': '' }).then(function (d) {
+        var lang = d && d.lang;
+        if (lang && p.adoptLanguage(lang)) { if (p.autoLanguage() === lang) return new Promise(function () {}); }   /* chi dung han khi trang that su tai lai */
+        else if (lang) p.settleLanguage(lang);
+      }, function () { /* khong hoi duoc: de lenh that tu bao loi cua no */ });
+      var cap = new Promise(function (ok) { setTimeout(ok, 3000); });   /* tran thoi gian: cong khong bao gio giu lenh qua 3 giay */
+      langGate = Promise.race([asked, cap]).then(function () { langDone = true; });
+    }
+    return langGate;
+  }
   function doRequest(method, path, params, body, extraHeaders) {
+    var gate = langProbe(path);
+    if (gate) return gate.then(function () { return doRequest(method, path, params, body, extraHeaders); });
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
@@ -142,6 +168,11 @@
          * page lower in the router stack.  Keep this state here: API is the
          * sole HTTP layer and deliberately has no knowledge of the DOM. */
         if (method !== 'GET') writeVersion++;
+        /* LANGFIX 29/11: man gan yeu cau tra ve ngon ngu cua yeu cau; khach chua chon thi app theo no (nap vao 'tu dong', tai lai mot lan). */
+        if (method === 'GET' && data && data.lang && REQ_SCOPED.test(String(path))) {
+          var P2 = P();
+          if (P2.adoptLanguage && P2.chosenLanguage && !P2.chosenLanguage() && P2.adoptLanguage(data.lang)) return new Promise(function () {});   /* trang dang tai lai: khong ve gi bang ngon ngu cu */
+        }
         return data == null ? {} : data;
       });
     }, function () {
@@ -149,8 +180,10 @@
     });
   }
 
-  function uploadPhoto(file) {
-    var r = buildRequest('/api/photos');
+  function uploadPhoto(file) { return uploadBytes('/api/photos', file); }
+
+  function uploadBytes(path, file) {
+    var r = buildRequest(path);
     var init = { method: 'POST', headers: r.headers, body: file };
     init.headers['Content-Type'] = file.type || 'application/octet-stream';
     return fetch(r.url, init).then(function (res) {
@@ -366,12 +399,19 @@
     /* ---------- vòng U1b: hồ sơ, gói, quản lý tin, bài đăng (đối chiếu webapp/api.py và api_clients_deals.py) ---------- */
     /** PUT /api/profile { fields: { name|display_name, phone, zalo, facebook, pronoun } } -> { ok }.
      *  Lỗi 400 { error:'bad_field', field, reason, error_vi }. Máy chủ ghi lần lượt từng trường: trường đứng trước trường lỗi đã được ghi. */
+    saveContacts: function (channels) { return request('PUT', '/api/profile/contacts', null, { channels: channels }); },
+    uploadZaloQr: function (file) { return uploadBytes('/api/profile/contacts/zalo-qr', file); },
+    deleteZaloQr: function () { return request('DELETE', '/api/profile/contacts/zalo-qr', null, null); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
     /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
     requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },
     /** PUT /api/listing/<id>/status { status: submitted|rented|negotiating|deposited|uncertain|deleted } -> { status }.
      *  Lỗi: 404 not_found, 400 { error: bad_transition | missing_info, missing_fields[] } + error_vi (câu của db/listing_rules, hiện nguyên văn). */
     setListingStatus: function (id, status) { return request('PUT', '/api/listing/' + seg(id) + '/status', null, { status: status }); },
+  /** FLOWFIX-D F16: POST /api/listing/<id>/rented-by { request_id: id | null } -> { ok }. null = "Không, khách khác". */
+  answerRentedBy: function (id, requestId, key) { return request('POST', '/api/listing/' + seg(id) + '/rented-by', null, { request_id: requestId }, { 'Idempotency-Key': key || newKey() }); },
+  /** FLOWFIX-D F15: POST /api/listing/<id>/reopen { choice: 'free' | 'rented' } -> { ok, kind, status, message_vi } | 409 stale. */
+  reopenListing: function (id, choice, key) { return request('POST', '/api/listing/' + seg(id) + '/reopen', null, { choice: choice }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/listing/<id>/refresh { status:'available'|'rented' } -> { ok, status, velocity_flagged?, warning_vi?, message_vi? }. */
     refreshListing: function (id, status) { return request('POST', '/api/listing/' + seg(id) + '/refresh', null, { status: status }); },
     /** POST /api/post/<id>/generate { lang } -> { lang, text, langs }. Idempotency-Key bắt buộc; gọi lại trả bài đã có.
@@ -410,6 +450,12 @@
     /** POST /api/viewing/<id>/reschedule { date:'YYYY-MM-DD', time:'HH:MM' (giờ VN) } -> { id, status:'scheduled', viewing, warnings?, warning_vi? }. */
     rescheduleViewing: function (id, date, time, key) { return request('POST', '/api/viewing/' + seg(id) + '/reschedule', null, { date: date, time: time }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/decline {} -> { id, status:'cancelled', viewing }. */
+    /** OUTCOMEUI: GET /api/viewing/<id>/outcome -> { viewing_id, client_id, client_name, scheduled_at, status, happened, open, homes:[{listing_id,title,sub,photo,outcome}] } | 404 (không phải buổi khách TrueNest của môi giới này). */
+    viewingOutcome: function (id) { return request('GET', '/api/viewing/' + seg(id) + '/outcome'); },
+    /** OUTCOMEUI: POST /api/viewing/<id>/outcome { listing_id, outcome: closed|closing|considering|dropped } -> { ok, offer_deal, client_id }. Lỗi 400 viewing_no_show | listing_not_in_viewing, 404. */
+    saveViewingOutcome: function (id, listingId, outcome, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { listing_id: listingId, outcome: outcome }, { 'Idempotency-Key': key || newKey() }); },
+    /** OUTCOMEUI: POST /api/viewing/<id>/outcome { no_show: true } -> { ok, no_show, client_id } | 409 has_outcome | 404. Cùng các bước như nút Khách không đến của bot. */
+    viewingNoShow: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { no_show: true }, { 'Idempotency-Key': key || newKey() }); },
     declineViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/decline', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/posts -> { items:[{listing_id,title,price,price_vnd,district,cover,status,langs[],vi_text,confirmed_at}], total } */
     posts: function () { return request('GET', '/api/posts'); },
@@ -439,6 +485,7 @@
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
+    renterClose: function (id, reason) { return request('POST', '/api/renter/request/' + seg(id) + '/close', null, reason ? { reason: reason } : {}); },
     renterMe: function (requestId) {
       return request('GET', '/api/renter/me', requestId ? { request: requestId } : null);
     },
