@@ -1,8 +1,8 @@
 """DEMO DATA 30/11: gieo một bộ dữ liệu demo đầy đủ, đẹp, KHÔNG có dữ liệu thật vào một DB SQLite riêng.
 
 Dùng cho ảnh chụp / video của trang giới thiệu (mini app môi giới v3 + trang chia sẻ /s/).
-Mọi ảnh là ảnh công khai trên Wikimedia Commons (CC0 / Public domain / CC BY), tự lưu trong
-data/demo/img/, nguồn + tác giả + giấy phép trong data/demo/CREDITS.md. Tên, số điện thoại,
+Mọi ảnh là ảnh công khai KHÔNG cần ghi công (CC0 / Public domain; Wikimedia Commons, StockSnap, Flickr CC0),
+tự lưu trong data/demo/img/, nguồn + tác giả + giấy phép + cách kiểm trong data/demo/CREDITS.md. Tên, số điện thoại,
 tên toà nhà đều bịa (số dạng 0900 000 xxx).
 
 Chạy (PowerShell, trong worktree):
@@ -29,7 +29,7 @@ IMG_DIR = ROOT / "data" / "demo" / "img"
 MAIN_BROKER = 900000101
 OTHER_BROKERS = (900000102, 900000103, 900000104)
 MARKER_TABLE = "demo_seed_marker"
-CC0_LICENSES = ("CC0", "Public domain")
+FREE_LICENSES = ("CC0", "Public domain")
 VN = dt.timezone(dt.timedelta(hours=7))
 
 
@@ -427,7 +427,7 @@ def install_photos(photo_dir, names):
 
 
 # ------------------------------------------------------------------ gieo
-def seed(db_path, photo_dir=None, cc0_only=False, quiet=False):
+def seed(db_path, photo_dir=None, quiet=False):
     """Gieo DB demo tại db_path. Trả dict số đếm + id."""
     reason = refuse_reason(db_path)
     if reason:
@@ -456,17 +456,14 @@ def seed(db_path, photo_dir=None, cc0_only=False, quiet=False):
     conn.close()
 
     lic = credits()
-    allowed = {n for n, l in lic.items() if (not cc0_only or l in CC0_LICENSES)}
     names = sorted({p for row in LISTINGS for p in row[1]} | {p for row in OTHER_LISTINGS for p in row[2]})
-    if cc0_only:
-        pool = sorted(allowed)
-        names = pool
+    # Chủ dự án quyết 30/11: chỉ ảnh không cần ghi công (CC0 / Public domain). Ảnh nào khác thì dừng.
+    bad = [n for n in names if lic.get(n) not in FREE_LICENSES]
+    if bad:
+        raise SystemExit("ảnh demo thiếu trong CREDITS.md hoặc cần ghi công: %s" % ", ".join(bad))
     media = install_photos(photo_dir, names)
 
     def photos_for(seq, key):
-        if cc0_only:   # chỉ ảnh không cần ghi công: chia vòng theo mã căn
-            start = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(names)
-            seq = [names[(start + i * 7) % len(names)] for i in range(len(seq))]
         return [{"id": "demo_%s_%d" % (key, i), "telegram_file_id": None, "web_url": media[n]}
                 for i, n in enumerate(seq)]
 
@@ -603,9 +600,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", required=True, help="đường dẫn DB demo (sẽ bị ghi đè nếu là DB demo cũ)")
     ap.add_argument("--photo-dir", help="thư mục ảnh máy chủ (mặc định <thư mục DB>/photos)")
-    ap.add_argument("--cc0-only", action="store_true", help="chỉ dùng ảnh CC0/Public domain (không cần ghi công)")
     a = ap.parse_args(argv)
-    seed(a.db, a.photo_dir, a.cc0_only)
+    seed(a.db, a.photo_dir)
 
 
 if __name__ == "__main__":

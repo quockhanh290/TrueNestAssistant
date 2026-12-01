@@ -76,6 +76,21 @@ def test_seed_demo_counts_and_fields(tmp_path):
     c.close()
 
 
+def test_demo_images_need_no_attribution():
+    """Chủ dự án quyết 30/11: ảnh demo chỉ CC0 / Public domain; mỗi ảnh có tệp, nguồn và cách đã kiểm."""
+    img = ROOT / "data" / "demo" / "img"
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+            for line in (ROOT / "data" / "demo" / "CREDITS.md").read_text(encoding="utf-8").splitlines()]
+    rows = [r for r in rows if r and r[0].endswith(".jpg")]
+    assert len(rows) == 69
+    for r in rows:
+        assert r[3] in ("CC0", "Public domain"), r
+        assert r[2].startswith("https://") and r[4], r          # nguồn + bằng chứng kiểm giấy phép
+        assert (img / r[0]).is_file() and (img / r[0].replace(".jpg", ".400.jpg")).is_file(), r[0]
+    jpgs = {p.name for p in img.glob("*.jpg") if not p.name.endswith(".400.jpg")}
+    assert jpgs == {r[0] for r in rows}
+
+
 def test_seed_demo_refuses_real_db(tmp_path):
     sys.path.insert(0, str(ROOT / "scripts" / "dev"))
     try:
