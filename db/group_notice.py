@@ -4,12 +4,19 @@ from contextlib import closing
 from .core import connect
 
 
+_DDL = ("CREATE TABLE IF NOT EXISTS group_notice_sent ("
+        "broker_id INTEGER NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, "
+        "PRIMARY KEY(broker_id, kind))")
+
+
+def migrate(conn):
+    conn.execute(_DDL)
+
+
 def claim(broker_id, kind, day, *, path=None):
     """True when this (broker, kind) has not been told on `day` (YYYY-MM-DD, Vietnam time); records it atomically."""
     with closing(connect(path)) as conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS group_notice_sent ("
-                     "broker_id INTEGER NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, "
-                     "PRIMARY KEY(broker_id, kind))")
+        conn.execute(_DDL)
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT day FROM group_notice_sent WHERE broker_id=? AND kind=?",
                            (int(broker_id), str(kind))).fetchone()

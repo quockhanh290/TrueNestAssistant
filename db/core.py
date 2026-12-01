@@ -731,8 +731,9 @@ def init_db(path=None):
         _migrate_trial_usage(conn)
         _migrate_share_pages(conn)
         _migrate_outbox(conn)
-        from . import bridge
+        from . import bridge, group_notice
         bridge.migrate(conn)
+        group_notice.migrate(conn)
         from core import choice_lock
         choice_lock.migrate(conn)
         from . import listing_defaults

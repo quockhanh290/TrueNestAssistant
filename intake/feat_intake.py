@@ -3789,6 +3789,7 @@ def _pending_forward_album(uid, msg, fwd_source):
 FORWARD_ALBUM_WAIT = 8
 
 # SILENCE A2/A3 (Khanh 01/12): the broker bot is Vietnamese only (no language setting), so one vi copy each.
+AI_BUDGET_NOTICE = "⏳ Hôm nay em đọc bài bằng cách đơn giản hơn, {pn} kiểm lại thông tin giúp em nhé."
 AI_DEGRADED_NOTICE = "⏳ Em đang đọc chậm hơn bình thường, {pn} kiểm lại thông tin giúp em nhé."
 READING_RECEIPT_TEXT = "Em nhận bài{fwd_note} của {pn} rồi 📥 Em đang đọc..."
 JOINED_TEXT_NOTICE = "Em ghép chữ này vào bài đang gom 📎"
@@ -3800,9 +3801,15 @@ def reading_receipt_text(uid, forward_source=None):
     return READING_RECEIPT_TEXT.format(fwd_note=fwd_note, pn=get_pronoun(uid))
 
 
-async def tell_text_joined(ctx, chat_id):
+async def tell_text_joined(ctx, chat_id, state=None, fwd_source=None):
     """SILENCE A3: text appended to an open basket / pending album got only a heart, and the heart is dropped
-    when the send budget is short.  One plain line, best effort, never raises."""
+    when the send budget is short.  One plain line, best effort, never raises.  Silent when the unit already
+    told the broker (photo ack / waiting-for-text line) or comes from the Zalo/WhatsApp bridge (LANEFAIR)."""
+    state = state or {}
+    if (fwd_source or state.get("forward_source")) in ("Zalo", "WhatsApp"):
+        return
+    if state.get("photo_ack_sent") or state.get("photo_wait_sent") or state.get("receipt_message_id"):
+        return
     await _best_effort("joined notice", ctx.bot.send_message, chat_id, JOINED_TEXT_NOTICE)
 
 
@@ -3893,7 +3900,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     pending_album = _pending_forward_album(uid, msg, fwd_source)
     if pending_album:
         pending_album["caption"] = clean
-        await tell_text_joined(ctx, update.effective_chat.id)
+        await tell_text_joined(ctx, update.effective_chat.id, pending_album, fwd_source)
         return
     buf = _buffers.get(uid)
     if (buf and buf.get("album") and not buf.get("guided")
@@ -3905,7 +3912,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         if not buf.get("forward_source"):
             buf["forward_source"] = fwd_source
         _wake_flush(uid, ctx, buf)
-        await tell_text_joined(ctx, update.effective_chat.id)
+        await tell_text_joined(ctx, update.effective_chat.id, buf, fwd_source)
         return
     # FWDSPLIT (6/11): forwarded photos already wait for exactly this text.
     # Join them first; the duplicate question is asked on the joined post at
@@ -4068,8 +4075,8 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
     await _best_effort(
         "typing indicator", send_soft_signal, "typing",
         ChatRef(ctx.bot, chat_id))
-    if (not buf.get("photo_ack_sent") and not buf.get("receipt_message_id")
-            and not _buf_from_bridge(buf)):
+    if (not buf.get("photo_ack_sent") and not buf.get("photo_wait_sent")
+            and not buf.get("receipt_message_id") and not _buf_from_bridge(buf)):
         await _best_effort(
             "reading notice", ctx.bot.send_message, chat_id,
             reading_receipt_text(uid, buf.get("forward_source")))
@@ -4210,7 +4217,8 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
     if confirming_data["several_prices_notice"]:
         text = confirming_data["several_prices_notice"] + "\n\n" + text
     if result.get("ai_degraded"):
-        text = AI_DEGRADED_NOTICE.format(pn=pn) + "\n\n" + text   # SILENCE B4
+        notice = AI_BUDGET_NOTICE if result.get("ai_degraded") == "budget" else AI_DEGRADED_NOTICE
+        text = notice.format(pn=pn) + "\n\n" + text   # SILENCE B4
     if area_notice:
         text = area_notice + "\n\n" + text
     if dropped:

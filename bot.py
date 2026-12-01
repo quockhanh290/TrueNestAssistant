@@ -199,6 +199,8 @@ async def apologize_for_late_update(update, context):
 
 
 EDITED_PRIVATE_FILTER = filters.UpdateType.EDITED_MESSAGE & filters.ChatType.PRIVATE
+EDITED_NOTICE_GAP = 60
+_edited_notice_at = {}
 EDITED_MESSAGE_REPLY = "Em chưa đọc được tin đã sửa, {pn} gửi tin mới giúp em nhé."
 
 
@@ -206,7 +208,15 @@ async def reject_edited_private_message(update, context):
     """SILENCE A1 (01/12): an edited message has update.message None, so every message handler
     below would crash and the broker would get the generic error. Say so in one line and stop."""
     chat = getattr(update, "effective_chat", None)
+    edited = getattr(update, "edited_message", None)
+    if edited is not None and (getattr(edited, "location", None) is not None
+                               or getattr(edited, "live_period", None)):
+        raise ApplicationHandlerStop          # live location pings arrive as edits: never answer those
     if chat is not None and getattr(chat, "type", None) == "private":
+        now = time.time()
+        if now - _edited_notice_at.get(chat.id, 0) < EDITED_NOTICE_GAP:
+            raise ApplicationHandlerStop      # at most one line a minute per broker
+        _edited_notice_at[chat.id] = now
         try:
             await context.bot.send_message(
                 chat.id, EDITED_MESSAGE_REPLY.format(pn=get_pronoun(chat.id)))
@@ -1533,7 +1543,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         buf["deadline"] = time.time() + COLLECT_WINDOW
         buf["text_at"] = time.time()
         feat_intake._wake_flush(uid, ctx, buf)
-        await feat_intake.tell_text_joined(ctx, update.effective_chat.id)  # SILENCE A3
+        await feat_intake.tell_text_joined(ctx, update.effective_chat.id, buf)  # SILENCE A3
         return
 
     if photo_first is None:

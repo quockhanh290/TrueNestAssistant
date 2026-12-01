@@ -67,6 +67,29 @@ def test_a1_edited_message_in_a_group_is_not_matched_and_not_answered(tmp_path, 
     assert outbox == []
 
 
+def test_a1_at_most_one_line_a_minute_and_live_location_edits_are_ignored(tmp_path, monkeypatch):
+    ctx, outbox = _setup(tmp_path, monkeypatch, "a1r", 990003)
+    bot._edited_notice_at.clear()
+    for _ in range(3):
+        with pytest.raises(ApplicationHandlerStop):
+            asyncio.run(bot.reject_edited_private_message(_edited_update(uid=990003), ctx))
+    assert len(outbox) == 1                       # the 2nd and 3rd edit within a minute stay quiet
+    bot._edited_notice_at[990003] = time.time() - 61
+    with pytest.raises(ApplicationHandlerStop):
+        asyncio.run(bot.reject_edited_private_message(_edited_update(uid=990003), ctx))
+    assert len(outbox) == 2
+    live = Update.de_json({
+        "update_id": 8,
+        "edited_message": {"message_id": 6, "date": 1700000000, "edit_date": 1700000100,
+                           "chat": {"id": 990004, "type": "private"},
+                           "from": {"id": 990004, "is_bot": False, "first_name": "x"},
+                           "location": {"latitude": 16.0, "longitude": 108.2, "live_period": 3600}}}, None)
+    n = len(outbox)
+    with pytest.raises(ApplicationHandlerStop):
+        asyncio.run(bot.reject_edited_private_message(live, ctx))
+    assert len(outbox) == n                       # live location ping: nothing said
+
+
 # ---------------------------------------------------------------- A2
 def test_a2_reading_notice_goes_out_before_the_model_call(tmp_path, monkeypatch):
     uid = 990010
@@ -114,6 +137,16 @@ def test_a3_text_joining_an_open_basket_says_so(tmp_path, monkeypatch):
         buf = _buffers.pop(uid, None)
         if buf and buf.get("timer"):
             buf["timer"].cancel()
+
+
+def test_a3_no_joined_line_when_the_unit_already_told_or_comes_from_the_bridge(tmp_path, monkeypatch):
+    ctx, outbox = _setup(tmp_path, monkeypatch, "a3b", 990021)
+    for state, fwd in [({"photo_wait_sent": True}, None), ({"photo_ack_sent": True}, None),
+                       ({}, "Zalo"), ({"forward_source": "WhatsApp"}, None)]:
+        asyncio.run(feat_intake.tell_text_joined(ctx, 990021, state, fwd))
+    assert outbox == []
+    asyncio.run(feat_intake.tell_text_joined(ctx, 990021, {}, "Telegram"))
+    assert _texts(outbox) == ["Em ghép chữ này vào bài đang gom 📎"]
 
 
 # ---------------------------------------------------------------- B2
@@ -169,9 +202,51 @@ def test_b4_model_failure_marks_the_result_and_the_card_says_so(tmp_path, monkey
     monkeypatch.setattr(listing_ai, "_model_answer", lambda text: None)
     real_get = settings.get
     monkeypatch.setattr(settings, "get", lambda key, *a, **k: True if key == "LISTING_AI" else real_get(key, *a, **k))
-    assert listing_ai.read_listing(POST).get("ai_degraded") is True
+    assert listing_ai.read_listing(POST).get("ai_degraded") == "error"
     monkeypatch.setattr(settings, "get", lambda key, *a, **k: False if key == "LISTING_AI" else real_get(key, *a, **k))
     assert "ai_degraded" not in listing_ai.read_listing(POST)      # switched off on purpose: not a failure
+
+
+def _force_listing_ai(monkeypatch):
+    from db import settings
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    real_get = settings.get
+    monkeypatch.setattr(settings, "get", lambda key, *a, **k: True if key == "LISTING_AI" else real_get(key, *a, **k))
+
+
+def test_b4_budget_refusal_is_told_apart_from_a_model_failure(tmp_path, monkeypatch):
+    from ai import listing_ai, ai_budget
+    _force_listing_ai(monkeypatch)
+    listing_ai._CACHE.clear()
+    monkeypatch.setattr(ai_budget, "reserve", lambda *a, **k: None)          # daily AI budget spent
+    assert listing_ai.read_listing(POST + " budget").get("ai_degraded") == "budget"
+    # a real failure afterwards (budget granted, the call raises) is "error", the marker does not leak
+    monkeypatch.setattr(ai_budget, "reserve", lambda *a, **k: object())
+    monkeypatch.setattr(ai_budget, "settle", lambda *a, **k: None)
+    monkeypatch.setattr(listing_ai.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(OSError("down")))
+    assert listing_ai.read_listing(POST + " failure").get("ai_degraded") == "error"
+
+
+@pytest.mark.parametrize("reason,line", [
+    ("budget", "Hôm nay em đọc bài bằng cách đơn giản hơn, anh kiểm lại thông tin giúp em nhé."),
+    ("error", "Em đang đọc chậm hơn bình thường, anh kiểm lại thông tin giúp em nhé."),
+])
+def test_b4_card_line_follows_the_reason(tmp_path, monkeypatch, reason, line):
+    uid = 990051
+    ctx, outbox = _setup(tmp_path, monkeypatch, "b4r" + reason, uid)
+    real = feat_intake.listing_parser.parse_listing
+
+    def degraded(*a, **k):
+        out = real(*a, **k)
+        out["ai_degraded"] = reason
+        return out
+
+    monkeypatch.setattr(feat_intake.listing_parser, "parse_listing", degraded)
+    buf = {"texts": [POST], "photos": ["ph1"], "chat_id": uid, "receipt_message_id": 5}
+    asyncio.run(feat_intake._process_buffer(uid, buf, ctx))
+    other = "Em đang đọc chậm hơn" if reason == "budget" else "Hôm nay em đọc bài bằng cách đơn giản"
+    assert any("⏳ " + line in t for t in _texts(outbox)), _texts(outbox)
+    assert not any(other in t for t in _texts(outbox))
 
 
 def test_b4_card_carries_the_slow_reading_line(tmp_path, monkeypatch):
@@ -181,7 +256,7 @@ def test_b4_card_carries_the_slow_reading_line(tmp_path, monkeypatch):
 
     def degraded(*a, **k):
         out = real(*a, **k)
-        out["ai_degraded"] = True
+        out["ai_degraded"] = "error"
         return out
 
     monkeypatch.setattr(feat_intake.listing_parser, "parse_listing", degraded)
@@ -212,6 +287,8 @@ def test_a5_wa_over_rate_limit_is_told_once_a_minute(wa):  # noqa: F811
     for i in range(30):
         bridge.route_event(phone, Event(sender=phone, kind="text", body="xin chào", msg_id=f"r{i}"))
     told = [t for t in _wa_texts(graph) if "gửi nhanh quá" in t]
+    bridge._rate.clear()                 # leave no flood state for the next test that shares the bridge module
+    bridge._rate_notice_at.clear()
     assert len(told) == 1, _wa_texts(graph)
 
 
@@ -324,3 +401,11 @@ def test_evening_go_button_that_does_not_parse_says_so(tmp_path, monkeypatch):
 
     asyncio.run(feat_evening.eve_go(SimpleNamespace(callback_query=Q()), ctx))
     assert edits == ["Nút này đã cũ rồi ạ, mở lại tin nhắc việc giúp em nhé."]
+
+
+def test_group_notice_table_is_created_by_init_db(tmp_path, monkeypatch):
+    from contextlib import closing
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "gn.sqlite"))
+    db.init_db()
+    with closing(db.connect()) as conn:
+        assert conn.execute("SELECT name FROM sqlite_master WHERE name='group_notice_sent'").fetchone()
