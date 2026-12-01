@@ -42,6 +42,17 @@ def _name(broker_id, path, names):
     return names[broker_id]
 
 
+def _renter_name(raw):
+    """Renter name as the renter-bot request holds it (same source as renter_debrief._broker_summary); "" when empty."""
+    return " ".join(str(raw or "").split())
+
+
+def _who(d, capital=False):
+    """"khách Hoa", or just "khách" when the renter left no name (never "khách khách")."""
+    word = "Khách" if capital else "khách"
+    return f"{word} {d['renter']}" if d.get("renter") else word
+
+
 def _label(conn, listing_id):
     row = conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
     try:
@@ -113,7 +124,7 @@ def _gap_items(conn, now, path, since):
     return [{"key": f"deal_gap:{request_id}:{listing_id}", "signal": "deal_gap",
              "target": f"{request_id}:{listing_id}",
              "data": {"request_id": request_id, "listing_id": listing_id, "broker_id": broker_id,
-                      "kind": kind, "renter": req["name"] or "khách", "label": _label(conn, listing_id),
+                      "kind": kind, "renter": _renter_name(req["name"]), "label": _label(conn, listing_id),
                       "broker_name": _name(broker_id, path, names), "at": at,
                       "days": int((now - at) // DAY),
                       "client_id": _broker_client(conn, request_id, broker_id)}}
@@ -166,7 +177,7 @@ def _trace_items(conn, now, path, since):
                         "target": f"{r['request_id']}:{listing_id}",
                         "data": {"request_id": r["request_id"], "listing_id": listing_id,
                                  "broker_id": r["broker_id"], "viewing_id": r["viewing_id"],
-                                 "status": ev["new_status"], "renter": r["name"] or "khách",
+                                 "status": ev["new_status"], "renter": _renter_name(r["name"]),
                                  "label": _label(conn, listing_id), "broker_name": _name(r["broker_id"], path, names),
                                  "viewed_at": r["scheduled_at"], "changed_at": ev["created_at"],
                                  "days": int((ev["created_at"] - r["scheduled_at"]) // DAY),
@@ -199,7 +210,7 @@ READERS = (deal_gap, deal_trace)
 # ------------------------------------------------------------------ texts, buttons, reminder
 
 def _text_gap(d):
-    return (f"🤝 Khách {d['renter']} báo {KIND_VI[d['kind']]} căn {d['label']} của {d['broker_name']} từ "
+    return (f"🤝 {_who(d, True)} báo {KIND_VI[d['kind']]} căn {d['label']} của {d['broker_name']} từ "
             f"{vntime.fmt(d['at'])}, đã {d['days']} ngày mà chưa có deal.\n\n"
             "Nếu bỏ mặc: deal không được ghi, TrueNest mất phí của deal này.\n\n"
             "Nên làm: nhắc môi giới ghi deal.")
@@ -207,7 +218,7 @@ def _text_gap(d):
 
 def _text_trace(d):
     return (f"🔎 Căn {d['label']} của {d['broker_name']} chuyển «{STATUS_VI[d['status']]}» ngày "
-            f"{vntime.fmt(d['changed_at'])}, {d['days']} ngày sau buổi xem với khách {d['renter']} "
+            f"{vntime.fmt(d['changed_at'])}, {d['days']} ngày sau buổi xem với {_who(d)} "
             f"(khách TrueNest, xem ngày {vntime.fmt(d['viewed_at'])}), mà chưa có deal.\n\n"
             "Nếu bỏ mặc: khách có thể đã thuê căn này mà deal không được ghi, TrueNest mất phí.\n\n"
             "Nên làm: nhắc môi giới ghi deal.")
@@ -228,7 +239,7 @@ def _payload(d, text):
 def _remind_gap(d, actor, now, path):
     pn = broker_pronoun(d["broker_id"], path=path)
     cap = pn[:1].upper() + pn[1:]
-    text = (f"{cap} ơi, khách {d['renter']} báo {KIND_VI[d['kind']]} căn {d['label']} từ ngày "
+    text = (f"{cap} ơi, {_who(d)} báo {KIND_VI[d['kind']]} căn {d['label']} từ ngày "
             f"{vntime.fmt(d['at'])} ạ.\n{cap} ghi giao dịch cho căn này trong app giúp em nhé.")
     return _payload(d, text)
 
@@ -237,7 +248,7 @@ def _remind_trace(d, actor, now, path):
     pn = broker_pronoun(d["broker_id"], path=path)
     cap = pn[:1].upper() + pn[1:]
     text = (f"{cap} ơi, căn {d['label']} đã chuyển «{STATUS_VI[d['status']]}» sau buổi xem ngày "
-            f"{vntime.fmt(d['viewed_at'])} với khách {d['renter']} ạ.\n"
+            f"{vntime.fmt(d['viewed_at'])} với {_who(d)} ạ.\n"
             f"Nếu khách đã thuê căn này, {pn} ghi giao dịch trong app giúp em nhé.")
     return _payload(d, text)
 
