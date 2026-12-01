@@ -369,7 +369,9 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                                             # (18/11): set_listing_status queues late leads when a listing goes live.
                                             # LF2 e43fb75b (20/11, Khanh 21/11 "lam luon LF2-LF5"): add_photo_hash also
                                             # queues the photo for its DINOv2 vector (queue write only, errors swallowed).
-                                            "_hamming_hex", "set_listing_status", "refresh_listing", "add_photo_hash"},
+                                            "_hamming_hex", "set_listing_status", "refresh_listing", "add_photo_hash",
+                                            # GROUPPACK ad461ccf 29/11: xoa dau da gap khi huy nhap (SELECT gone truoc DELETE)
+                                            "discard_unsubmitted_draft"},
                          # ADMINCFG 07/11: BROADCAST_* đọc từ settings (spec ADMINCFG), so can_broadcast changes.
                          # OFFERNEW 12/11: save_propose_response ghi mốc vào đề xuất từng căn (listing_added_at), spec _spec_offernew.md
                          # XBROKER2 L1 7ddbdcc5 (17/11): can_broadcast loses the ">= 10 listings" gate.

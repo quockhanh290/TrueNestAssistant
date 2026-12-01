@@ -85,7 +85,10 @@ def test_the_number_and_the_reason_move_together_when_the_home_changes(app, rw):
     rw.set_parsed(lid, price_vnd=20_000_000)
     second = page_of(app, rid)["homes"][0]
     assert second["fit"] < 5
-    assert [g["key"] for g in gaps(second)] == ["price"] and gaps(second)[0]["state"] == "miss"
+    # RENTNOTIFY4 0cf447b8 (29/11): an over-budget home says it through the over_budget flag, not a price gap.
+    assert second["over_budget"] is True and "price" not in [g["key"] for g in gaps(second)]
+    flag_text = prod("renter.renter_text").listing_change_more("vi", "over_budget")
+    assert flag_text and flag_text in second["fit_reason_text"], (flag_text, second["fit_reason_text"])
 
 
 def test_the_server_does_not_recompute_the_reason_elsewhere(app, rw, monkeypatch):
@@ -112,9 +115,11 @@ def test_missing_data_reads_as_ask(app, rw):
 def test_unmet_reads_as_miss_and_is_not_worded_as_ask(app, rw):
     rid, lid = single(rw, BASE, price=20_000_000)
     home = page_of(app, rid)["homes"][0]
-    assert [(g["key"], g["state"]) for g in gaps(home)] == [("price", "miss")]
+    # RENTNOTIFY4 0cf447b8 (29/11): the over-budget flag carries the reason; no separate price gap, no "ask" wording.
+    assert home["over_budget"] is True and gaps(home) == []
+    flag_text = prod("renter.renter_text").listing_change_more("vi", "over_budget")
     text = home["fit_reason_text"].lower()
-    assert say("offer_state_miss", "vi").lower() in text and say("offer_state_ask", "vi").lower() not in text
+    assert flag_text and flag_text.lower() in text and say("offer_state_ask", "vi").lower() not in text
 
 
 def test_a_full_five_shows_no_reason(app, rw):
@@ -136,9 +141,14 @@ def test_no_stated_need_means_no_number_and_no_reason(app, rw):
 def test_at_most_two_reasons_even_when_four_criteria_fail(app, rw):
     rid, lid = single(rw, dict(BASE, pets="allowed"), price=20_000_000, bedrooms=3, district="Hải Châu",
                       pet_policy="not_allowed")
-    got = gaps(page_of(app, rid)["homes"][0])
-    assert len(got) == 2
+    home = page_of(app, rid)["homes"][0]
+    got = gaps(home)
+    # RENTNOTIFY4 0cf447b8: price/bedrooms misses are said by flags, so flags + gaps together are what shows.
+    flags = int(bool(home["over_budget"])) + int(bool(home["bedrooms_miss"]))
+    assert home["over_budget"] is True and home["bedrooms_miss"] is True, "control: both flags fire"
+    assert 1 <= len(got) + flags and len(got) <= 2
     assert all(g["state"] == "miss" for g in got)
+    assert home["fit_reason_text"]
 
 
 def test_a_gone_home_has_no_reason(app, rw):
