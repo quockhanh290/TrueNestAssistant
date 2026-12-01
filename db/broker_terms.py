@@ -13,7 +13,7 @@ CURRENT_VERSION: every broker then agrees again.
 from __future__ import annotations
 
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 
 from .core import _now, connect
 
@@ -214,13 +214,15 @@ FIRST_BLOCK_RETRY_SECONDS = 3600   # a failed sentence-2 send is retried at most
 FIRST_BLOCK_SCAN_SECONDS = 60      # the scan itself runs at most once a minute (send_tick keeps the timer)
 
 
+@contextmanager
 def _state_conn(path):
-    conn = connect(path)
-    conn.execute("CREATE TABLE IF NOT EXISTS feeblock_debt_state (broker_id INTEGER PRIMARY KEY, "
-                 "active INTEGER NOT NULL, notified_at REAL, attempt_at REAL)")
-    if "attempt_at" not in {r[1] for r in conn.execute("PRAGMA table_info(feeblock_debt_state)")}:
-        conn.execute("ALTER TABLE feeblock_debt_state ADD COLUMN attempt_at REAL")
-    return conn
+    """Yields one connection with the state table ready; always closed, also when the body raises."""
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS feeblock_debt_state (broker_id INTEGER PRIMARY KEY, "
+                     "active INTEGER NOT NULL, notified_at REAL, attempt_at REAL)")
+        if "attempt_at" not in {r[1] for r in conn.execute("PRAGMA table_info(feeblock_debt_state)")}:
+            conn.execute("ALTER TABLE feeblock_debt_state ADD COLUMN attempt_at REAL")
+        yield conn
 
 
 def first_block_due(path=None, now=None):
@@ -231,7 +233,7 @@ def first_block_due(path=None, now=None):
     Not for use inside a write transaction."""
     now = _now() if now is None else now
     due = []
-    with closing(_state_conn(path)) as conn:
+    with _state_conn(path) as conn:
         try:
             owing = {r[0] for r in conn.execute(
                 "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0 "
@@ -261,7 +263,7 @@ def first_block_due(path=None, now=None):
 
 
 def mark_first_block_sent(broker_id, now=None, path=None):
-    with closing(_state_conn(path)) as conn:
+    with _state_conn(path) as conn:
         now = _now() if now is None else now
         conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
                      (now, now, broker_id))
@@ -272,7 +274,7 @@ def mark_first_block_failed(broker_id, forbidden, now=None, path=None):
     """Record a failed sentence-2 send. Forbidden (the broker blocked the bot, nobody can reach him): the notice counts
     as handled for this debt period. Any other error is transient: retried after FIRST_BLOCK_RETRY_SECONDS."""
     now = _now() if now is None else now
-    with closing(_state_conn(path)) as conn:
+    with _state_conn(path) as conn:
         if forbidden:
             conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
                          (now, now, broker_id))
