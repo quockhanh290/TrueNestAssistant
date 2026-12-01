@@ -689,6 +689,8 @@ def _fit_fields(item, listing, client):
     note = fit_note_text([k for k in matched if k != "move_in"], "vi")
     if note:
         item["fit_note_text"] = note
+    from . import softreq
+    softreq.annotate(item, listing, client)    # SOFTREQ: answers rank softly, never exclude
 
 
 def _rank(listings, client, limit, include_stale, keywords=(), now=None):

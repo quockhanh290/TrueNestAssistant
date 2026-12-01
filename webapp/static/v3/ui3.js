@@ -283,5 +283,40 @@
       || UI.cleanLabel(String(l.street || '').trim());
   }
 
-  window.TrueNestUI3 = { listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /* SOFTREQ (30/11): khối «Khách cần thêm» của một căn. Chữ, nhãn và đáp án đều do máy chủ trả (b), giao diện không tự đặt luật.
+     Bỏ trống vẫn gửi được: khối không chặn nút gửi. */
+  function softreqBlock(listingId, name, b) {
+    if (!b || !b.keys || !b.keys.length) return '';
+    var ch = b.choices || {};
+    return '<div class="v3-sr" data-softreq="' + esc(listingId) + '" role="group" aria-label="' + esc(b.title) + '">' +
+      '<div class="v3-sr__h"><b>' + esc(b.title) + '</b>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div><p class="v3-sr__s">' + esc(b.sub) + '</p>' +
+      b.keys.map(function (k) {
+        return '<div class="v3-sr__r" data-sr-key="' + esc(k.key) + '"><span class="v3-sr__l">' + esc(k.label) + '</span><span class="v3-sr__c">' +
+          ['y', 'n', 'u'].map(function (a) { return '<button type="button" class="tn-chip' + (k.answer === a ? ' is-on' : '') + '" data-sr-ans="' + a + '" aria-pressed="' + (k.answer === a ? 'true' : 'false') + '">' + esc(ch[a] || a) + '</button>'; }).join('') + '</span></div>';
+      }).join('') + '</div>';
+  }
+  /* Chạm một đáp án = lưu ngay qua API (POST /api/listing/<id>/softreq). Lỗi thì trả nút về như cũ. onSet(listingId, key, answer) cho trang cập nhật bản sao trong bộ nhớ. */
+  function bindSoftreq(root, onSet) {
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-sr-ans]') : null;
+      if (!btn || !root.contains(btn)) return;
+      var box = btn.closest('[data-softreq]'), row = btn.closest('[data-sr-key]');
+      if (!box || !row) return;
+      var lid = box.getAttribute('data-softreq'), key = row.getAttribute('data-sr-key'), ans = btn.getAttribute('data-sr-ans');
+      var prev = row.querySelector('[data-sr-ans].is-on'), prevAns = prev ? prev.getAttribute('data-sr-ans') : null;
+      if (prevAns === ans) return;
+      function paint(a) {
+        Array.prototype.forEach.call(row.querySelectorAll('[data-sr-ans]'), function (b) {
+          var on = b.getAttribute('data-sr-ans') === a;
+          b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+      var PFm = window.TrueNestPlatform; if (PFm && PFm.haptic) PFm.haptic.select();
+      paint(ans);
+      var data = {}; data[key] = ans;
+      window.TrueNestAPI.setSoftreq(lid, data).then(function () { if (onSet) onSet(lid, key, ans); }, function (er) { paint(prevAns); UI.toast(UI.errorText(er)); });
+    });
+  }
+
+  window.TrueNestUI3 = { softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

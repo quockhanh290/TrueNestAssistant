@@ -244,7 +244,13 @@
       var p = picked();
       return p.length > 0 && p.every(function (k) { return avail[k] === 'available' || avail[k] === 'rented'; });
     }
+    /* SOFTREQ: khối «Khách cần thêm» cho từng căn đang chọn; không chặn nút gửi. */
+    function srHtml() {
+      return items.filter(function (l) { return sel[l.id] && l.softreq; }).map(function (l) { return U3.softreqBlock(l.id, l.title_plain || titleOf(l), l.softreq); }).join('');
+    }
+    function paintSr() { var box = body.querySelector('[data-sr-box]'); if (box) box.innerHTML = U3.fix(srHtml()); }
     function paintSel() {
+      paintSr();
       if (confirming) { confirming = false; avail = {}; paintConfirm(); }
       Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
         var on = !!sel[b.getAttribute('data-pick')];
@@ -326,7 +332,7 @@
         h += '<div class="v3-count"><span><b>' + ls.length + ' căn khớp</b></span><span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span></div>';
         h += '<div class="tn-rows v3-grp" data-cards>' + items.map(function (l) { return pickRow(l, !!sel[l.id], !!sent[l.id]); }).join('') + '</div>';
         if (ls.length > 30) h += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
-        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-confirm-box></div>';
+        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-sr-box>' + srHtml() + '</div><div data-confirm-box></div>';
       }
       var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
       var notes = [];
@@ -347,6 +353,9 @@
       },
       onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
 
+    U3.bindSoftreq(body, function (lid, key, ans) {      // giữ bản sao trong bộ nhớ khớp với máy chủ
+      items.forEach(function (l) { if (String(l.id) === String(lid) && l.softreq) l.softreq.keys.forEach(function (k) { if (k.key === key) k.answer = ans; }); });
+    });
     body.addEventListener('click', function (e) {
       var av = e.target.closest('[data-av]');
       if (av) { PF.haptic.select(); avail[av.getAttribute('data-av')] = av.getAttribute('data-ans'); paintConfirm(); return; }

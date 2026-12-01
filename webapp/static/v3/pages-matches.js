@@ -92,7 +92,8 @@
     var pick = closed ? '' : '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '"' + (suggested ? ' data-suggested="true"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>';
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +
       '<a class="v3-ml__go' + (closed ? ' v3-ml__go--pad' : '') + '" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + matchPhoto(l) +
-      '<span class="v3-ml__b"><span class="v3-ml__l1">' + titleHtml + '</span><span class="v3-ml__l2">' + l2 + '</span><span class="v3-ml__l3">' + l3 + '</span></span>' +
+      '<span class="v3-ml__b"><span class="v3-ml__l1">' + titleHtml + '</span><span class="v3-ml__l2">' + l2 + '</span><span class="v3-ml__l3">' + l3 + '</span>' +
+      (l.softreq_line ? '<span class="v3-ml__l3 v3-sr-line" data-softreq-line>' + esc(l.softreq_line) + '</span>' : '') + '</span>' +
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' +
       (l.matched === true && isFinite(score) ? '<span class="v3-bd">Hợp ' + Math.round(score) + '</span>' : '') + '</span></a></div>';
   }

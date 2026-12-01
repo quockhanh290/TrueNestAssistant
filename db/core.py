@@ -764,6 +764,8 @@ def init_db(path=None):
         kho_metrics.migrate(conn)
         from . import kho_sources
         kho_sources.migrate(conn)
+        from . import softreq
+        softreq.migrate(conn)       # SOFTREQ: listing_softreq + clients.soft_keys
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()

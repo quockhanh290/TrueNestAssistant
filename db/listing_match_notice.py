@@ -2,7 +2,7 @@
 
 import html
 
-from . import gate, matching, remindlog
+from . import gate, matching, remindlog, softreq
 from .brokers import broker_pronoun
 from .listings import get_listing
 from .notify import get_notify_prefs
@@ -55,6 +55,10 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
             lines.append(f"   ⚠️ {html.escape(str(item['over_budget_note']))}")
         if item.get("floor_note_text"):
             lines.append(f"   ⚠️ {html.escape(str(item['floor_note_text']))}")
+        # SOFTREQ: one text line, no button, only while a wish of this client has no answer for this listing.
+        ask = softreq.bot_line(softreq.client_keys(client), {listing_id: softreq.effective_answers(listing_id)})
+        if ask:
+            lines.append(f"   {html.escape(ask)}")
     if len(items) > 4:
         lines.append(f"và {len(items) - 4} khách nữa")
     buttons = [{"text": f"{i}. Gửi cho {item['client'].get('name') or 'khách'}",
