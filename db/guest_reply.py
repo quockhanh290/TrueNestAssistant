@@ -6,6 +6,7 @@ reader (broker_clients.client_request), the hard matching rules (db.matching) an
 """
 import re
 import time
+from contextlib import closing
 
 import db
 from db import matching, send_rules, share as share_db
@@ -17,6 +18,9 @@ MAX_LISTINGS = 3
 MIN_GAP = 3.0            # seconds between two answered guest queries of one broker
 _clock = time.monotonic
 _last = {}               # broker id -> clock of the last answered query
+
+REUSE_WINDOW_S = 24 * 3600   # FIX4-3: same broker + same chat + same listing inside this window -> the same /s/ page
+_wall = time.time            # wall clock for the window (tests move it here)
 
 _VI_HINT = re.compile(r"\b(pn|tr|can|thue|nha|gia|trieu|phong|ngu|tim|muon|cho)\b", re.I)
 
@@ -86,6 +90,44 @@ def _brief(parsed):
     return "·".join(parts)
 
 
+def _ensure_reuse(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS guest_share_reuse (broker_id INTEGER NOT NULL, chat_key TEXT NOT NULL,"
+                 " listing_id TEXT NOT NULL, token TEXT NOT NULL, created_at REAL NOT NULL,"
+                 " PRIMARY KEY (broker_id, chat_key, listing_id))")
+
+
+def share_token_for(broker_id, chat_key, row, now=None, path=None):
+    """The /s/ token to answer with for one listing. FIX4-3 (Khanh 30/11): the same broker asking again in the same
+    chat within 24 hours gets the page made for that listing before (still alive, same listing) instead of a new one;
+    after the window, or when the page is gone, a new page is made and remembered. chat_key None = no reuse."""
+    now = _wall() if now is None else now
+    title = listing_display_name(row.get("parsed"))
+
+    def make():
+        # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
+        return share_db.create_share_page(broker_id, [row["id"]], title=title, prepared=True, lang="", path=path)
+
+    if chat_key is None:
+        return make()
+    key = str(chat_key)
+    with closing(share_db.connect(path)) as conn:
+        _ensure_reuse(conn)
+        old = conn.execute("SELECT token, created_at FROM guest_share_reuse WHERE broker_id = ? AND chat_key = ?"
+                           " AND listing_id = ?", (broker_id, key, row["id"])).fetchone()
+        conn.commit()
+    if old and now - old["created_at"] < REUSE_WINDOW_S:
+        page = share_db.get_share_page(old["token"], path=path, bump_view=False)
+        if page and page.get("broker_id") == broker_id and page.get("listing_ids") == [row["id"]]:
+            return old["token"]
+    token = make()
+    with closing(share_db.connect(path)) as conn:
+        _ensure_reuse(conn)
+        conn.execute("INSERT OR REPLACE INTO guest_share_reuse (broker_id, chat_key, listing_id, token, created_at)"
+                     " VALUES (?,?,?,?,?)", (broker_id, key, row["id"], token, now))
+        conn.commit()
+    return token
+
+
 def _line(row, token, base_url):
     from core.utils import fmt_price
     parsed = row.get("parsed") or {}
@@ -94,7 +136,7 @@ def _line(row, token, base_url):
     return " · ".join(b for b in bits if b) + "\n" + url, url
 
 
-def compose(caller_id, query_text, reply_text, bot_username=""):
+def compose(caller_id, query_text, reply_text, bot_username="", chat_key=None):
     """Everything the handler needs. Returns a dict:
     state: 'unregistered' | 'empty' | 'ok' | 'none'; text: the one answer; lang; need: the request read;
     can_save: whether the broker may be offered "Lưu khách này"; preview: first link or None."""
@@ -112,9 +154,7 @@ def compose(caller_id, query_text, reply_text, bot_username=""):
     base_url = send_rules.public_base_url() if hits else ""
     lines, first = [], None
     for row in hits if base_url else []:
-        # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
-        token = share_db.create_share_page(caller_id, [row["id"]], title=listing_display_name(row.get("parsed")),
-                                           prepared=True, lang="")
+        token = share_token_for(caller_id, chat_key, row)
         line, url = _line(row, token, base_url)
         lines.append(line)
         first = first or url

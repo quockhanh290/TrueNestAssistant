@@ -44,7 +44,8 @@ async def _answer(update, ctx):
         log.info("guest query dropped (rate cap) caller=%s", gq.caller_id)
         return
     username = getattr(ctx.bot, "username", "") or ""
-    result = await asyncio.to_thread(guest_reply.compose, gq.caller_id, gq.text, gq.reply_text, username)
+    result = await asyncio.to_thread(guest_reply.compose, gq.caller_id, gq.text, gq.reply_text, username,
+                                       gq.chat_id)
     await tg_guest.answer(ctx.bot, gq.query_id, result["text"], preview_url=result["preview"])
     if result["state"] == "none" and result["need"]:
         await _note_to_broker(ctx, gq.caller_id, result)
