@@ -22,6 +22,7 @@ import unicodedata
 from functools import lru_cache
 
 VIOLATES = "violates"
+LOW = "low"      # FIX4 (Khanh 30/11): a known low floor for a "tang cao" want - a preference, never a drop
 UNKNOWN = "unknown"
 MATCH = "match"
 
@@ -298,7 +299,7 @@ def check_high_floor(parsed):
     marks = _folded_list(parsed.get("highlights"))
     if floor is not None:
         if floor <= HIGH_FLOOR_LOW_MAX:
-            return VIOLATES
+            return LOW
         if floor >= HIGH_FLOOR_CLEAR:
             return MATCH
     if any(re.search(r"tang\s+cao|high\s+floor|lau\s+cao", m) for m in marks):
@@ -372,6 +373,17 @@ def violated_keys(listing, client):
     return [k for k, v in verdicts(listing, client).items() if v == VIOLATES]
 
 
+FLOOR_LOW_NOTE = "Tầng thấp, khách muốn tầng cao"
+FLOOR_LOW_NOTE_EN = "Low floor, client wants a high floor"
+
+
+def floor_note_text(listing, client, lang="vi"):
+    """Short warning beside a listing that stays in the results but is a low floor for a "tang cao" want."""
+    if verdicts(listing, client).get("high_floor") != LOW:
+        return None
+    return FLOOR_LOW_NOTE_EN if lang == "en" else FLOOR_LOW_NOTE
+
+
 def hard_violation(listing, client):
     return bool(violated_keys(listing, client))
 
@@ -382,7 +394,7 @@ SOFT_WEIGHTS = {"pets_required": 2, "high_floor": 1, "min_floor": 1, "furnishing
 
 
 def soft_parts(listing, client):
-    """{key: (weight, fit)} for db.matching.soft_fit: a clear match 1.0, a missing value 0.5, never 0
-    (a clear contradiction was already dropped by ``hard_violation``)."""
-    return {k: (SOFT_WEIGHTS[k], 1.0 if v == MATCH else 0.5)
+    """{key: (weight, fit)} for db.matching.soft_fit: a clear match 1.0, a missing value 0.5,
+    a known low floor 0.0 (a clear contradiction was already dropped by ``hard_violation``)."""
+    return {k: (SOFT_WEIGHTS[k], 1.0 if v == MATCH else 0.0 if v == LOW else 0.5)
             for k, v in verdicts(listing, client).items() if v != VIOLATES}

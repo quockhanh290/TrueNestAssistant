@@ -445,6 +445,8 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
             item["fit_note"] = candidate["fit_note_text"]
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
+        if candidate.get("floor_note_text"):
+            item["floor_note"] = candidate["floor_note_text"]
         items.append(item)
     card_titles = listing_rules.picker_card_titles(
         [candidate["listing"] for candidate in result["items"]])
@@ -502,7 +504,8 @@ def get_listing_clients(broker_id, listing_id, limit=20):
               "pet_note": candidate.get("pet_note_text"),
               "fit_matched": candidate.get("fit_matched") or [],
               "fit_note": candidate.get("fit_note_text"),
-              "over_budget_note": candidate.get("over_budget_note")}
+              "over_budget_note": candidate.get("over_budget_note"),
+              "floor_note": candidate.get("floor_note_text")}
              for candidate in result["items"]]
     return {"count": result["total"], "total": result["total"],
             "listing": listing_summary(row),

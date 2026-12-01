@@ -53,6 +53,8 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
             lines.append(f"   ⚠️ {html.escape(str(item['pet_note_text']))}")
         if item.get("over_budget_note"):
             lines.append(f"   ⚠️ {html.escape(str(item['over_budget_note']))}")
+        if item.get("floor_note_text"):
+            lines.append(f"   ⚠️ {html.escape(str(item['floor_note_text']))}")
     if len(items) > 4:
         lines.append(f"và {len(items) - 4} khách nữa")
     buttons = [{"text": f"{i}. Gửi cho {item['client'].get('name') or 'khách'}",

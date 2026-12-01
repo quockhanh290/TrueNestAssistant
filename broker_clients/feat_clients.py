@@ -1999,6 +1999,8 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
             lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
         if item.get("over_budget_note"):
             lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
+        if item.get("floor_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['floor_note_text'])}")
     if hidden_lines:
         lines.append("")
         lines.extend(hidden_lines)
@@ -2083,6 +2085,8 @@ def _paged_match_hits_content(uid, client_id, c, pn, extra_keywords, items,
             lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
         if item.get("over_budget_note"):
             lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
+        if item.get("floor_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['floor_note_text'])}")
     if hidden_lines:
         lines.append("")
         lines.extend(hidden_lines)
@@ -2470,6 +2474,8 @@ def _listing_clients_content(uid, listing_id, page=0):
             lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
         if item.get("over_budget_note"):
             lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
+        if item.get("floor_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['floor_note_text'])}")
         kb.append([InlineKeyboardButton(
             f"{i}. Gửi cho {c.get('name') or 'khách'}"[:60],
             callback_data=f"client:send:{c['id']}:{listing_id}")])

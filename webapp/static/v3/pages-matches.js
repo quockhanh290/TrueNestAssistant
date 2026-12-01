@@ -76,7 +76,7 @@
       if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
       titleHtml = esc(plain);
     }
-    var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
+    var notes = [l.fit_note, l.pet_note, l.over_budget_note, l.floor_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
     var oldLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
     oldLabel += (oldLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
     var rowLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || '');
@@ -251,7 +251,7 @@
         goLink('/listings/' + encodeURIComponent(id) + '/edit', 'Sửa căn'));
       return head + UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') +
         '<div class="tn-rows v3-grp">' + items.map(function (c) {
-          var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
+          var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note, c.floor_note].filter(Boolean);
           var score = c.match_score != null ? '<span class="v3-bd">Hợp ' + esc(c.match_score) + '</span>' : '';
           return U3.clientRow({
             to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2: notes.join(' · '), l3: esc(c.status_vi || ''),
