@@ -83,9 +83,9 @@
   function dueRow(d) {
     var f = d && d.fee_due;
     if (!f || !num(f.count)) return '';
-    return '<a class="v3-due" href="' + U3.href('/pay') + '" data-go="/pay"><span class="v3-due__ic" aria-hidden="true">' + UI.ICON.wallet(24) + '</span>' +
+    return '<a class="v3-due" href="' + U3.href('/pay') + '" data-go="/pay"><span class="v3-due__ic" aria-hidden="true">' + '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M4 7l11-3v3M16 13.5h.01"/></svg>' + '</span>' +
       '<span class="v3-due__l">Phí cần thanh toán<small>' + num(f.count) + ' khoản quá hạn</small></span>' +
-      '<span class="v3-due__v">' + esc(UI.fmtMoney(f.total_vnd)) + '</span><span class="v3-due__c" aria-hidden="true">' + UI.ICON.chevron(16) + '</span></a>';
+      '<span class="v3-due__v">' + esc(String(Math.round(Number(f.total_vnd) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫') + '</span><span class="v3-due__c" aria-hidden="true">' + UI.ICON.chevron(16) + '</span></a>';
   }
   function navRows(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };

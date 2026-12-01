@@ -892,3 +892,19 @@ def test_trial_broker_is_blocked(core_db):
     two_overdue(me)
     res = core_submit(me)
     assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res
+
+# ---------------------------------------------------------------- B8: GET /api/pay shows a rejection (spec 2)
+def test_get_pay_reports_a_rejected_bill_until_a_new_one_is_sent(w):
+    from account import admin_billing
+    from webapp import api
+    w.set_ai("bill")
+    two_overdue(A)
+    assert api.get_pay(A)[0]["state"] == "due"
+    assert post_pay_bill(w, _jpeg())[0] == 200
+    assert api.get_pay(A)[0]["state"] == "pending"
+    bill_id, token = ops_decision(ops_sends(w)[0], "reject")
+    assert admin_billing.decide_bill("reject", bill_id, token)["ok"]
+    body, status = api.get_pay(A)
+    assert status == 200 and body["state"] == "rejected", body
+    assert post_pay_bill(w, _jpeg("blue"))[0] == 200, "a rejected bill can be replaced"
+    assert api.get_pay(A)[0]["state"] == "pending"

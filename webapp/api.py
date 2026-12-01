@@ -2169,10 +2169,30 @@ def get_pay(broker_id):
             "closed_at": closed, "closed_label": vntime.fmt(closed, "%d/%m") if closed else "",
             "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
             "bill_sent": deal.get("bill_sent_at") is not None})
+    state = "none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"
+    if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals}):
+        state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
-            "state": ("none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"),
-            "transfer": _pay_transfer_info(broker_id)}, 200
+            "state": state, "transfer": _pay_transfer_info(broker_id)}, 200
+
+
+def _last_bill_rejected(broker_id, owed_ids):
+    """DEBTGATE spec 2: a rejection clears bill_sent_at, so the only trace is bill_groups.status='rejected'.
+    True when the broker's newest bill group was rejected, still covers a fee owed now, and no open group is newer."""
+    from contextlib import closing
+    from db.core import connect
+    try:
+        with closing(connect()) as conn:
+            row = conn.execute("SELECT id, status FROM bill_groups WHERE broker_id=? "
+                               "ORDER BY sent_at DESC, created_at DESC LIMIT 1", (broker_id,)).fetchone()
+            if not row or row["status"] != "rejected":
+                return False
+            members = {r[0] for r in conn.execute(
+                "SELECT deal_id FROM bill_group_deals WHERE group_id=?", (row["id"],)).fetchall()}
+    except Exception:
+        return False
+    return bool(members & set(owed_ids))
 
 
 def get_today(broker_id, first_name=None):

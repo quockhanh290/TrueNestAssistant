@@ -21,9 +21,9 @@
 .v3-pay__cp{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--b-line);border-radius:999px;background:var(--b-surface-2);color:var(--b-link);font:500 12px/16px var(--f-body);cursor:pointer}
 .v3-pay__miss{padding:12px 14px;font-size:14px;line-height:20px;color:var(--b-ink-2)}
 .v3-pay__up{margin-top:10px;display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed var(--b-line);border-radius:20px;background:var(--b-surface);color:var(--b-ink);width:100%;text-align:left;cursor:pointer;font:inherit}
-.v3-pay__ui{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-link)}
+.v3-pay__up .v3-pay__ui{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-link)}.v3-pay__ui svg{display:block;width:24px;height:24px}
 .v3-pay__up b{display:block;font-weight:600;font-size:15px;line-height:20px}
-.v3-pay__up span{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
+.v3-pay__ut{display:block;min-width:0}.v3-pay__ut>span{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
 .v3-pay__pv{margin-top:10px;display:flex;gap:12px;padding:12px;border-radius:20px;background:var(--b-surface)}
 .v3-pay__img{flex:none;width:92px;height:128px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
 .v3-pay__img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -52,3 +52,25 @@
 .v3-due__l small{display:block;font-size:12px;line-height:16px;color:var(--b-ink-2)}
 .v3-due__v{flex:none;font:700 14px/20px "Space Grotesk","Be Vietnam Pro",sans-serif;color:var(--b-urgent);font-variant-numeric:tabular-nums}
 .v3-due__c{flex:none;color:var(--b-ink-3)}
+/* round 2 (gate 01/12): match ui/mock-debtgate-2026-12-01 screens 02-07 and 10 */
+.v3-pay{padding-bottom:calc(var(--actionbar-h,76px) + 28px)}
+.v3-pay__sub{margin:10px 4px 12px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-pay__h1{margin:8px 4px 2px;font:600 24px/30px var(--f-body);letter-spacing:-.02em}
+.v3-pay__gh{margin:14px 6px 2px;font:600 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-pay__gh+.v3-pay__card{margin-top:4px}
+.v3-pay__pill{display:inline-flex;align-items:center;margin-top:10px;padding:2px 8px;border-radius:999px;font:600 12px/16px var(--f-body);white-space:nowrap;background:color-mix(in srgb,var(--b-soon) 15%,var(--b-surface));color:var(--b-soon)}
+.v3-pay__sub .v3-pay__pill{margin-top:0}
+.v3-pay__swap{margin-top:10px}
+.v3-pay__hint{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-pay__hint svg{flex:none;margin-top:1px;color:var(--b-link)}
+.v3-pay__err b{margin-bottom:2px}
+.v3-pay__center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:96px 28px 0}
+.v3-pay__big{width:72px;height:72px;border-radius:50%;background:var(--b-surface-2);display:grid;place-items:center;color:var(--b-ink)}
+.v3-pay__center h2{margin:6px 0 0;font:600 20px/26px var(--f-body)}
+.v3-pay__center p{margin:0;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-pay__retry{margin-top:8px;display:inline-flex;align-items:center;gap:6px;background:var(--b-primary);color:var(--b-on-primary)}
+.v3-pay__sk{display:flex;flex-direction:column;gap:12px;padding-top:8px}
+.v3-pay__sk i{display:block;margin:0 4px;border-radius:8px;background:var(--b-surface-2);animation:v3-pay-pulse 1.2s ease-in-out infinite}
+@keyframes v3-pay-pulse{50%{opacity:.55}}
+.view:has([data-pay]) .actionbar{border-top:1px solid var(--b-line)}
+.view:has([data-pay]) .actionbar .actionbar__btn--main:disabled{background:var(--b-primary);color:var(--b-on-primary);opacity:.4}.v3-pay .v3-pay__swap{background:var(--b-surface-2);color:var(--b-ink)}
