@@ -21,7 +21,7 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 import test_intake2 as t2  # noqa: E402  (brings the FWDFIX frame, repo paths and temp DB)
-from test_intake2 import IntakeCase, TEXT_B  # noqa: E402
+from test_intake2 import IntakeCase, TEXT_B, TEXT_C  # noqa: E402
 
 db = t2.db
 feat_intake = t2.feat_intake
@@ -143,9 +143,10 @@ class TestLatestPost(LatestCase):
         self.assertEqual(self.asked(mark), [])
         self.assertEqual(self.quiet_notice(mark), [])
 
-    async def test_l7_latest_post_already_published_takes_the_photo_at_once(self):
-        """CẦN KHANH XÁC NHẬN (đặc tả mục 3): đọc đúng chữ luật, bài mới nhất đã đăng (thẻ đã Lưu) vẫn là "bài mới
-        nhất": ảnh ghép ngay, kèm "Không phải bài này", không hỏi "có phải ảnh của căn gần nhất" (stray:)."""
+    async def test_l7_latest_post_already_published_asks_yes_no_and_does_not_attach(self):
+        """Khanh quyết 01/12 (popup): bài mới nhất ĐÃ ĐĂNG (thẻ đã Lưu) + ảnh không chữ <= 10 phút thì KHÔNG ghép
+        ngay; hỏi «ảnh này của căn [tên] phải không?» Có/Không (stray:), như code hiện tại.  Bài còn nháp thì ghép
+        ngay (test_l1, test_l6, test_guard_one_kept_post_takes_the_photo)."""
         uid = self.broker()
         lid = await self.summary_waiting(uid)
         await self.cb(uid, f"cfm:save:{lid}")
@@ -155,10 +156,11 @@ class TestLatestPost(LatestCase):
         mark = len(self.outbox)
         await self.photo(uid, "after")
         await self.fire_flush(uid)
-        self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa", "after"], self.data_since(mark))
-        self.assertFalse([d for d in self.data_since(mark) if d.startswith("stray:")], self.data_since(mark))
-        self.assertEqual(self.asked(mark), [])
-        self.assertTrue(any(d.startswith("paste:notthis:") for d in self.data_since(mark)), self.data_since(mark))
+        await self.expire_quiet(uid)
+        self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa"], "attached to a published post without asking")
+        self.assertTrue([d for d in self.data_since(mark) if d.startswith("stray:")],
+                        f"no yes/no question for the published post: {self.data_since(mark)}")
+        self.assertFalse([d for d in self.data_since(mark) if d.startswith("paste:notthis:")], self.data_since(mark))
 
     # -- môi giới đang nợ (DEBTGATE 01/12) ----------------------------------------------------------------------
     async def test_l8_broker_in_debt_photo_joins_the_kept_draft_without_a_bill_button(self):
@@ -216,3 +218,70 @@ class TestFix5bPartsThatStay(LatestCase):
         await self.fire_flush(uid)
         self.assertEqual(self.b_photos(uid), ["late"], self.shape(uid))
         self.assertEqual(self.asked(mark), [])
+
+
+MOVE_WINDOW = 120   # Khanh 01/12: chữ của căn MỚI tới trong 2 phút sau ảnh thì ảnh chuyển sang căn mới
+TEXT_B_EDIT = TEXT_B.replace("18tr", "17tr", 1)   # cùng căn B, sửa giá: không phải căn mới
+
+
+class TestPhotoMovesToNewText(LatestCase):
+    """Ảnh trước chữ sau (Khanh quyết 01/12, popup): ảnh không chữ vẫn ghép ngay vào bài mới nhất (B, còn nháp);
+    nếu trong 2 phút sau ảnh có chữ của một căn MỚI (C) tới thì ảnh tự chuyển sang C và môi giới được báo một câu
+    (không im lặng).  Chữ tới sau 2 phút, hoặc chữ là sửa bài B, thì ảnh ở lại B.  Câu báo đề xuất: đặc tả mục 4."""
+
+    async def photo_on_b(self, uid):
+        await self.hand_text(uid, TEXT_B)
+        self.assertEqual(len(self.kept(uid)), 1, self.shape(uid))
+        self.clock.advance(30)
+        await self.photo(uid, "late")
+        await self.fire_flush(uid)
+        self.assertEqual(self.b_photos(uid), ["late"], f"photo did not join B at once: {self.shape(uid)}")
+
+    def said_since(self, mark):
+        return [m.get("text") or "" for m in self.outbox[mark:]]
+
+    def move_notice(self, mark):
+        return [t for t in self.said_since(mark) if "chuyển" in t.lower() and "ảnh" in t.lower()]
+
+    def holders(self, uid, fid):
+        return [raw for raw, photos in self.all_records(uid) if fid in photos]
+
+    async def test_m1_text_of_a_new_home_within_2_minutes_takes_the_photo(self):
+        uid = self.broker()
+        await self.photo_on_b(uid)
+        self.clock.advance(MOVE_WINDOW - 30)
+        mark = len(self.outbox)
+        await self.hand_text(uid, TEXT_C)
+        self.assertEqual(self.record_with(uid, "studio")[1], ["late"], f"photo did not move to C: {self.shape(uid)}")
+        self.assertEqual(self.b_photos(uid), [], f"photo still on B: {self.shape(uid)}")
+        self.assertEqual(len(self.move_notice(mark)), 1, f"broker not told once: {self.said_since(mark)}")
+
+    async def test_m2_exactly_2_minutes_still_moves(self):
+        uid = self.broker()
+        await self.photo_on_b(uid)
+        self.clock.advance(MOVE_WINDOW)
+        mark = len(self.outbox)
+        await self.hand_text(uid, TEXT_C)
+        self.assertEqual(self.holders(uid, "late"), [self.record_with(uid, "studio")[0]], self.shape(uid))
+        self.assertTrue(self.move_notice(mark), self.said_since(mark))
+
+    async def test_m3_text_after_2_minutes_does_not_move(self):
+        uid = self.broker()
+        await self.photo_on_b(uid)
+        self.clock.advance(MOVE_WINDOW + 1)
+        mark = len(self.outbox)
+        await self.hand_text(uid, TEXT_C)
+        self.assertEqual(self.b_photos(uid), ["late"], f"photo left B after 2 minutes: {self.shape(uid)}")
+        self.assertEqual(len(self.holders(uid, "late")), 1, self.shape(uid))
+        self.assertEqual(self.move_notice(mark), [])
+
+    async def test_m4_text_that_edits_b_does_not_move(self):
+        uid = self.broker()
+        await self.photo_on_b(uid)
+        self.clock.advance(30)
+        mark = len(self.outbox)
+        await self.hand_text(uid, TEXT_B_EDIT)
+        holders = self.holders(uid, "late")
+        self.assertEqual(len(holders), 1, f"photo copied or lost: {self.shape(uid)}")
+        self.assertIn("3PN", holders[0], f"photo moved off B on an edit: {self.shape(uid)}")
+        self.assertEqual(self.move_notice(mark), [])
