@@ -1415,17 +1415,7 @@ async def kept_paste_callback(update, ctx):
     if action == "list":
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else ""
-        listing = db.get_listing(listing_id)
-        done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
-                if hold_id else {"ok": False, "reason": "gone"})
-        if not done.get("ok"):
-            await q.edit_message_text(
-                done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
-                else "Bài này đã hết hạn hoặc đã được xử lý.")
-            return
-        _start_photo_store(listing_id, done["entry_ids"])
-        await q.edit_message_text(
-            f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        await _attach_held_to_listing(q, uid, listing_id, hold_id)
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
@@ -1663,6 +1653,11 @@ async def kept_paste_callback(update, ctx):
         current_listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
             "listing_id")
         if current_listing_id != listing_id:
+            # PHOTOBTN 30/11: the waiting card was saved or replaced since, but the photo still waits in the
+            # hold: the button does its own job (add to that listing), same as the "list" button.
+            if marker:
+                await _attach_held_to_listing(q, uid, listing_id, hold_id)
+                return
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
             return
@@ -1756,6 +1751,21 @@ async def kept_paste_callback(update, ctx):
         return
     await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
     await _complete_kept_photo(uid, row, pending, ctx)
+
+
+async def _attach_held_to_listing(q, uid, listing_id, hold_id):
+    """Add the held photos of a loose-photo question to a listing of this broker (buttons "list" and a late "cur")."""
+    listing = db.get_listing(listing_id)
+    done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
+            if hold_id else {"ok": False, "reason": "gone"})
+    if not done.get("ok"):
+        await q.edit_message_text(
+            done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
+            else "Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    _start_photo_store(listing_id, done["entry_ids"])
+    await q.edit_message_text(
+        f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
 
 
 def _sent_ts(msg):
