@@ -3030,37 +3030,76 @@ _quiet_photos = {}                # uid -> {"photos", "chat_id", "at", "reply_to
 # loses its buttons.  The photos are already a "Ảnh chờ chọn bài" row of Cần xem (paste_photo_holds, 5 days, listed
 # by review_queue._collect), so nothing is sent and no reminder goes out.  Memory timer like the quiet hold: a
 # restart inside the 30 minutes leaves the buttons on the old question (they still work, the row is durable).
+# FIX4-4 (30/11): the deadline is stored on the hold row; bot._post_init calls restore_photo_question_timers.
 PHOTO_QUESTION_WAIT = 30 * 60
 _question_timers = {}             # (uid, hold_id) -> asyncio TimerHandle
 
 
-def _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
-    """(Re)start the 30-minute timer of one photo question message."""
+def _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None,
+                                wait=None, persist=True):
+    """(Re)start the 30-minute timer of one photo question message.  FIX4-4: the deadline is also written on the hold
+    row (paste_photo_holds.question_due), so ``restore_photo_question_timers`` can finish the job after a restart."""
     if not (message_id and hold_id):
         return
+    wait = PHOTO_QUESTION_WAIT if wait is None else wait
     key = (uid, str(hold_id))
     old = _question_timers.pop(key, None)
     if old is not None:
         old.cancel()
+    if persist:
+        try:
+            paste_drafts.set_photo_question_due(uid, hold_id, chat_id, message_id, wait, stray_listing_id)
+        except Exception:
+            log.exception("photo question deadline not stored uid=%s hold=%s", uid, hold_id)
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return
     _question_timers[key] = loop.call_later(
-        PHOTO_QUESTION_WAIT,
+        wait,
         lambda: loop.create_task(_photo_question_timed_out(
             ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray_listing_id)))
+
+
+def _forget_photo_question_due(uid, hold_id):
+    try:
+        paste_drafts.clear_photo_question_due(uid, hold_id)
+    except Exception:
+        log.exception("photo question deadline not cleared uid=%s hold=%s", uid, hold_id)
 
 
 def _clear_photo_question_timeout(uid, hold_id):
     handle = _question_timers.pop((uid, str(hold_id)), None)
     if handle is not None:
         handle.cancel()
+    _forget_photo_question_due(uid, hold_id)
+
+
+async def restore_photo_question_timers(bot, ctx_factory):
+    """FIX4-4 (L5-E after a restart): a deadline already past -> take the buttons off now; one still ahead -> arm the
+    timer again for the time left.  The deadline lives on the hold row, so nothing depends on the old process."""
+    for row in paste_drafts.list_photo_questions_due():
+        uid, hold_id = row["broker_id"], row["id"]
+        if (uid, str(hold_id)) in _question_timers:
+            continue
+        try:
+            ctx = ctx_factory(uid)
+            chat_id, message_id = row.get("question_chat_id") or uid, row["question_message_id"]
+            stray = row.get("question_stray") or None
+            left = row["question_left"]
+            if left <= 0:
+                await _photo_question_timed_out(ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray)
+            else:
+                _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray,
+                                            wait=left, persist=False)
+        except Exception:
+            log.exception("could not restore a photo question timer uid=%s hold=%s", uid, hold_id)
 
 
 async def _photo_question_timed_out(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
     """30 minutes without a tap: take the buttons off the old question; the photos wait in Cần xem."""
     _question_timers.pop((uid, str(hold_id)), None)
+    _forget_photo_question_due(uid, hold_id)
     if not paste_drafts.get_photo_hold(uid, hold_id):
         return                    # answered, dropped or expired meanwhile: nothing to do
     pending = ctx.user_data.get("photo_ask")
