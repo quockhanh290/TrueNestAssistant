@@ -1008,3 +1008,84 @@ def test_pay_screen_has_no_subtitle_line():
     import pathlib
     js = (pathlib.Path(__file__).resolve().parents[1] / "webapp/static/v3/pages-pay.js").read_text(encoding="utf-8")
     assert "em đăng tiếp tin đang chờ" not in js
+
+# ================================================================ UX round (01/12): reminder buttons answer the debt
+class _BotQuery:
+    def __init__(self, data, uid):
+        from types import SimpleNamespace
+        self.data, self.from_user = data, SimpleNamespace(id=uid)
+        self.edits, self.answers, self.replies = [], [], []
+        q = self
+
+        async def reply_text(text, **kw):
+            q.replies.append((text, kw.get("reply_markup")))
+        self.message = SimpleNamespace(message_id=1, chat_id=uid, reply_text=reply_text)
+
+    async def answer(self, *a, **kw):
+        self.answers.append((a, kw))
+
+    async def edit_message_text(self, text, **kw):
+        self.edits.append((text, kw.get("reply_markup")))
+
+    def said(self):
+        return [t for t, _m in self.edits + self.replies] + [str(a[0]) for a, _k in self.answers if a]
+
+    def pay_button(self):
+        for _t, m in self.edits + self.replies:
+            for row in getattr(m, "inline_keyboard", None) or []:
+                for b in row:
+                    if getattr(getattr(b, "web_app", None), "url", "").endswith("/v3/pay"):
+                        return True
+        return False
+
+
+def _call(handler, q):
+    import asyncio
+    from types import SimpleNamespace
+    asyncio.run(handler(SimpleNamespace(callback_query=q, effective_user=q.from_user), SimpleNamespace(user_data={}, bot=None)))
+
+
+def _assert_debt_answer(q):
+    text = " | ".join(q.said())
+    assert "phí quá 7 ngày" in text and "đã xác nhận" not in text.lower() and "không còn tồn tại" not in text, text
+    assert q.pay_button(), text
+
+
+def test_reminder_renew_button_tells_the_debt(core_db, monkeypatch):
+    from listings import feat_refresh
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://app.test", raising=False)
+    me = core_db
+    lid = _live(me, status="expired", photo="a")
+    two_overdue(me)
+    q = _BotQuery("rf:renew:" + lid, me)
+    _call(feat_refresh.rf_action, q)
+    _assert_debt_answer(q)
+    assert db.get_listing(lid)["status"] == "expired"
+
+
+def test_stale_rewrite_button_tells_the_debt(core_db, monkeypatch):
+    from listings import feat_stale
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://app.test", raising=False)
+    monkeypatch.setattr(feat_stale.feat_premium, "requires_tier", lambda uid, tier: True)
+    monkeypatch.setattr(feat_stale.feat_write, "generate_post", lambda l, lang="vi": "BAI DANG MOI")
+    me = core_db
+    lid = _live(me, status="uncertain", photo="b")
+    two_overdue(me)
+    q = _BotQuery("stale:rewrite:" + lid, me)
+    _call(feat_stale.stale_action_cb, q)
+    _assert_debt_answer(q)
+    assert not any("BAI DANG MOI" in t for t in q.said()), q.said()
+    assert db.get_listing(lid)["status"] == "uncertain"
+
+
+def test_stale_available_on_an_uncertain_home_tells_the_debt(core_db, monkeypatch):
+    from listings import feat_stale
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://app.test", raising=False)
+    me = core_db
+    lid = _live(me, status="uncertain", photo="c")
+    monkeypatch.setattr(feat_stale, "_stale_for_broker", lambda uid, path=None, now=None: [db.get_listing(lid)])
+    two_overdue(me)
+    q = _BotQuery("stale:ok:" + lid, me)
+    _call(feat_stale.stale_action_cb, q)
+    _assert_debt_answer(q)
+    assert db.get_listing(lid)["status"] == "uncertain"
