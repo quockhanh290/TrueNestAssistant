@@ -166,6 +166,8 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
         "pet_note": (candidate or {}).get("pet_note_text"),
         "fit_note": (candidate or {}).get("fit_note_text"),
         "over_budget_note": (candidate or {}).get("over_budget_note"),
+        "floor_note": (candidate or {}).get("floor_note_text"),
+        "softreq_line": (candidate or {}).get("softreq_line"),    # SOFTREQ: stored answers for this client's wishes
         "warning_label": (candidate or {}).get("warning_label"),
         "sent_at": sent_at,
         "sent_label_vi": sent_label_vi(sent_at),
@@ -439,7 +441,17 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
             "text_limit": text_limit,
             "client": ({"name": client.get("name") or "", "summary": client_rules.client_req_summary(client) or "Chưa ghi nhu cầu"}
                        if client else None),
-            "reminder": None if public_base_url() else REMINDER_LINE}
+            "reminder": None if public_base_url() else REMINDER_LINE,
+            "softreq": _softreq_blocks(client, rows)}
+
+
+def _softreq_blocks(client, rows):
+    """SOFTREQ: {listing_id: block} of this client's wishes, fixed labels + stored answers only."""
+    from . import softreq
+    keys = softreq.client_keys(client) if client else []
+    if not keys:
+        return {}
+    return {row["id"]: softreq.listing_block(row["id"], keys) for row in rows if row}
 
 
 def queue_missing_address_notice(broker_id, *, path=None):

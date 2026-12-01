@@ -227,6 +227,7 @@
           (price || typeof age === 'number' ? '<span class="v3-snd-pr">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + (typeof age === 'number' ? '<small' + (stale ? ' class="is-old"' : '') + '>' + (age > 0 ? age + ' ngày' : 'Hôm nay') + '</small>' : '') + '</span>' : '') +
           (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">Bỏ</button>' : '') + '</div>';
       }).join('') + '</div>' +
+        ids.map(function (rid) { var r = rows[String(rid)] || {}; return U3.softreqBlock(rid, r.title || '', (d.softreq || {})[String(rid)]); }).join('') +
         UI.sec('Mẫu tin') + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
           return '<button type="button" class="tn-chip' + (x.key === template ? ' is-on' : '') + '" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(x.label) + '</button>';
         }).join('') + '</div>' +
@@ -284,6 +285,7 @@
       }
       call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
     }
+    U3.bindSoftreq(body);   // SOFTREQ: câu trả lời lưu ngay, không chặn nút gửi
     body.addEventListener('click', function (e) {
       if (e.target.closest('[data-copy]')) { var tc = body.querySelector('textarea[data-message]'); copyOut(tc ? tc.value : message, 'Đã sao chép tin nhắn'); return; }
       if (e.target.closest('[data-edit-msg]')) { var ta0 = body.querySelector('textarea[data-message]'); if (ta0) ta0.focus(); return; }

@@ -592,6 +592,8 @@ ROUTES = [
     Route("GET", "/api/listing/{listing}/clients",
            lambda r: api.get_listing_clients(r.broker, r.p["listing"],
                                              limit=_limit(r.q, 20))),
+    Route("POST", "/api/listing/{listing}/softreq",
+          lambda r: api.set_listing_softreq(r.broker, r.p["listing"], r.body)),
     Route("PUT", "/api/listing/{listing}",
           lambda r: api.update_listing(r.broker, r.p["listing"],
                                        _obj(r.body, "fields"),

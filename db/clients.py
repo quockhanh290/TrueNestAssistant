@@ -54,6 +54,10 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
             values.insert(22, language)
         columns.append("city")
         values.append(cities.clean_city(r.get("city"), broker_default_city(conn, broker_id)))
+        if "soft_keys" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
+            from . import softreq      # SOFTREQ: keys read from the free text
+            columns.append("soft_keys")
+            values.append(softreq.stored_value(requirements_raw))
         marks = ", ".join("?" for _ in columns)
         conn.execute(f"INSERT INTO clients ({', '.join(columns)}) VALUES ({marks})", values)
         return client_id
@@ -664,6 +668,10 @@ def update_client(client_id, path=None, broker_id=None, **fields):
             continue
         sets.append(f"{k} = ?")
         vals.append(v)
+        if k == "requirements_raw":     # SOFTREQ: recompute the wishes when the text changes
+            from . import softreq
+            sets.append("soft_keys = ?")
+            vals.append(softreq.stored_value(v))
     if not sets:
         return False
     sets.append("updated_at = ?")

@@ -2495,6 +2495,10 @@ async def _post_init(application):
         await feat_intake.restore_quiet_photos(application.bot, _ctx)   # FIX5c
     except Exception:
         log.exception("restoring quiet photo holds failed")
+    try:
+        await feat_intake.restore_photo_question_timers(application.bot, _ctx)   # FIX4-4 (L5-E)
+    except Exception:
+        log.exception("restoring photo question timers failed")
 
 
 def install_early_handlers(app):

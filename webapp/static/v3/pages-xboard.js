@@ -59,7 +59,7 @@
       var sel = it.shortlisted && !it.confirmed && !it.rented;
       return '<article class="v3-xb-card' + (sel ? ' is-sel' : '') + (it.rented || it.skipped ? ' is-dim' : '') + '" data-xb-item="' + esc(it.id) + '"' + (it.rented ? ' data-rented' : '') + '>' + photo(it) +
         '<div class="v3-xb-b"><div class="v3-xb-t">' + priceHtml(it) + (it.score != null ? '<span class="v3-xb-fit">Hợp ' + Math.round(it.score) + '</span>' : '') + '</div>' +
-        '<b class="v3-xb-name">' + esc(it.title) + '</b><span class="v3-xb-s">' + esc(spec(it)) + '</span>' + (tag ? '<span class="v3-xb-tag">' + tag + '</span>' : '') + acts + '</div></article>';
+        '<b class="v3-xb-name">' + esc(it.title) + '</b><span class="v3-xb-s">' + esc(spec(it)) + '</span>' + (it.softreq_line ? '<span class="v3-xb-s v3-sr-line" data-softreq-line>' + esc(it.softreq_line) + '</span>' : '') + (tag ? '<span class="v3-xb-tag">' + tag + '</span>' : '') + acts + '</div></article>';
     }
     function contactRows(d) {
       return U3.rows(d.contacts.map(function (c) {

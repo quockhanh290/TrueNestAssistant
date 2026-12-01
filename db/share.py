@@ -126,6 +126,28 @@ def create_share_page(broker_id, listing_ids, title="", client_id=None,
         conn.close()
 
 
+def add_listings_to_share_page(token, broker_id, listing_ids, path=None):
+    """Append listings (those not already there) to a live page of this broker; the link stays the same.
+    False when the page is missing, cancelled, expired or not the broker's (the caller then starts a new page)."""
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT listing_ids, expires_at, cancelled_at FROM share_pages"
+                           " WHERE token=? AND broker_id=?", (token, broker_id)).fetchone()
+        if not row or row["cancelled_at"] or (row["expires_at"] and row["expires_at"] <= _now()):
+            conn.rollback()
+            return False
+        try:
+            have = json.loads(row["listing_ids"] or "[]")
+        except (TypeError, ValueError):
+            have = []
+        merged = list(have) + [i for i in dict.fromkeys(listing_ids or []) if i not in have]
+        if merged != have:
+            conn.execute("UPDATE share_pages SET listing_ids=? WHERE token=? AND broker_id=?",
+                         (json.dumps(merged, ensure_ascii=False), token, broker_id))
+        conn.commit()
+        return True
+
+
 def confirm_prepared_share_page(token, broker_id, path=None):
     """Confirm one owned prepared share exactly once.
 

@@ -140,10 +140,11 @@ def test_small_only_and_ask_are_not_a_ban(monkeypatch):
     assert sorted(ranked(rows, "2PN Sơn Trà nuôi pet", monkeypatch)) == ["l1", "l2"]
 
 
-def test_high_floor_drops_a_low_listing_and_ranks_a_high_one_first(monkeypatch):
+def test_high_floor_keeps_a_low_listing_ranks_it_last_and_a_high_one_first(monkeypatch):
+    # Khanh 30/11 replaced the 29/11 drop: a high floor is a preference only, a low floor is kept and ranked last
     rows = [listing(1, floor_number=1), listing(2), listing(3, floor_number=15), listing(4, floor_number=5)]
     order = ranked(rows, "2PN Sơn Trà tầng cao", monkeypatch)
-    assert "l1" not in order and order[0] == "l3" and set(order) == {"l2", "l3", "l4"}
+    assert order[0] == "l3" and order[-1] == "l1" and set(order) == {"l1", "l2", "l3", "l4"}
 
 
 def test_min_floor_uses_the_stated_floor_only(monkeypatch):
@@ -204,3 +205,64 @@ def test_mutation_removing_the_soft_points_changes_the_order(monkeypatch):
     monkeypatch.setattr(request_fields, "soft_parts", lambda *_a, **_k: {})
     scored = matching._rank(rows, client("2PN Sơn Trà nuôi pet"), 30, False)["items"]
     assert scored[0]["score"] == scored[1]["score"]
+
+
+# ---------------------------------------------------------------- FIX4 round 2 (Khanh 30/11): a high floor is a preference only
+LOW_NOTE = "Tầng thấp, khách muốn tầng cao"
+
+
+def test_a_low_floor_stays_in_the_results_with_a_short_note(monkeypatch):
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    rows = [listing(1, floor_number=1), listing(2, floor_number=15), listing(3)]
+    items = {i["listing"]["id"]: i for i in matching._rank(rows, client("2PN Sơn Trà tầng cao"), 30, False)["items"]}
+    assert set(items) == {"l1", "l2", "l3"}
+    assert items["l1"]["floor_note_text"] == LOW_NOTE
+    assert "floor_note_text" not in items["l2"] and "floor_note_text" not in items["l3"]   # high / unknown: no note
+    assert items["l1"]["score"] < items["l3"]["score"] < items["l2"]["score"]
+
+
+def test_the_note_is_shown_only_when_the_client_wants_a_high_floor(monkeypatch):
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    item = matching._rank([listing(1, floor_number=1)], client("2PN Sơn Trà"), 30, False)["items"][0]
+    assert "floor_note_text" not in item
+    house = matching._rank([listing(1, property_type="house", floor_number=1)], client("2PN Sơn Trà tầng cao"), 30, False)
+    assert "floor_note_text" not in house["items"][0]
+
+
+def test_listing_to_clients_keeps_the_client_who_wants_a_high_floor(monkeypatch):
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    row = listing(1, floor_number=1)
+    wants, plain = client("2PN Sơn Trà tầng cao"), dict(client("2PN Sơn Trà"), id="c2")
+    monkeypatch.setattr(matching.gate, "usable_listing", lambda broker_id, lid: row)
+    monkeypatch.setattr(matching, "list_clients", lambda broker_id, limit=None: [wants, plain])
+    items = {i["client"]["id"]: i for i in matching.listing_clients(BROKER, row, limit=None)["items"]}
+    assert set(items) == {"c1", "c2"}
+    assert items["c1"]["floor_note_text"] == LOW_NOTE and "floor_note_text" not in items["c2"]
+
+
+def test_the_other_broker_direction_keeps_a_low_floor_too(monkeypatch):
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    rows = [listing(1, floor_number=1), listing(2, floor_number=15)]
+    monkeypatch.setattr(matching, "list_broker_listings", lambda broker_id, limit=None: rows)
+    items = matching.responder_candidates(BROKER, client("2PN Sơn Trà tầng cao"))["items"]
+    assert [i["listing"]["id"] for i in items] == ["l2", "l1"]
+    assert items[1]["floor_note_text"] == LOW_NOTE
+
+
+def test_the_mini_app_payload_carries_the_note():
+    from db import send_rules
+    candidate = {"floor_note_text": LOW_NOTE, "listing": listing(1, floor_number=1), "score": 50, "raw_score": 50}
+    src = open(send_rules.__file__, encoding="utf-8").read()
+    assert '"floor_note": (candidate or {}).get("floor_note_text")' in src
+    web = open(matching.__file__.replace("db\\matching.py", "webapp\\static\\v3\\pages-matches.js")
+               .replace("db/matching.py", "webapp/static/v3/pages-matches.js"), encoding="utf-8").read()
+    assert web.count("floor_note") == 2
+
+
+def test_mutation_a_low_floor_back_to_a_violation_drops_it(monkeypatch):
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    rows = [listing(1, floor_number=1), listing(2, floor_number=15)]
+    assert len(matching._rank(rows, client("2PN Sơn Trà tầng cao"), 30, False)["items"]) == 2
+    monkeypatch.setattr(request_fields, "check_high_floor",
+                        lambda parsed: request_fields.VIOLATES if (parsed.get("floor_number") or 99) <= 2 else request_fields.MATCH)
+    assert [i["listing"]["id"] for i in matching._rank(rows, client("2PN Sơn Trà tầng cao"), 30, False)["items"]] == ["l2"]

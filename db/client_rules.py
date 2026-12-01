@@ -579,6 +579,14 @@ def client_wants_labels(client, lang="vi"):
     labels += [views.format(listing_codes.label("view", code, lang).lower()
                             if lang == "vi" else listing_codes.label("view", code, lang))
                for code in client.get("want_views") or []]
+    # FIX4-2: the floor wants the shared reader finds in the need (db.request_fields), shown with the other wants
+    from .request_fields import client_wants
+    floor_wants = client_wants(client)
+    if floor_wants.get("high_floor"):
+        labels.append("Tầng cao" if lang == "vi" else "High floor")
+    if floor_wants.get("min_floor"):
+        labels.append(f"Từ tầng {int(floor_wants['min_floor'])} trở lên" if lang == "vi"
+                      else f"Floor {int(floor_wants['min_floor'])} or higher")
     if client.get("needs_foreigner_ok"):
         labels.append("Nhận khách nước ngoài" if lang == "vi" else "Foreigners welcome")
     if client.get("needs_ev"):

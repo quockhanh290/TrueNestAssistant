@@ -133,7 +133,11 @@ def _migrate_photo_holds(conn):
                       # PRODFIX K4 19/11: the paged "which post?" buttons, so
                       # "▸" still works after a restart while the photos are held.
                       ("choice_json", "TEXT"),
-                      ("forward_source", "TEXT")):
+                      ("forward_source", "TEXT"),
+                      # FIX4-4 (L5-E): the 30-minute "which post?" question: where it was asked and when its
+                      # buttons go, so a bot restart does not lose the deadline.
+                      ("question_chat_id", "INTEGER"), ("question_message_id", "INTEGER"),
+                      ("question_due", "REAL"), ("question_stray", "TEXT")):
         if name not in cols:
             conn.execute(
                 f"ALTER TABLE paste_photo_holds ADD COLUMN {name} {ddl}")
@@ -1110,6 +1114,44 @@ def get_photo_hold(broker_id, hold_id, now=None):
             "SELECT * FROM paste_photo_holds WHERE id = ? AND broker_id = ? "
             "AND expires_at > ?", (hold_id, broker_id, now)).fetchone()
     return _photo_hold_row(row)
+
+
+def set_photo_question_due(broker_id, hold_id, chat_id, message_id, wait_s, stray_listing_id=None):
+    """FIX4-4: remember the question message of an owned hold and that its buttons come off ``wait_s`` seconds from
+    now (the clock is read here, in the core layer). True when stored."""
+    due = time.time() + wait_s
+    with closing(connect()) as conn:
+        cur = conn.execute(
+            "UPDATE paste_photo_holds SET question_chat_id = ?, question_message_id = ?, question_due = ?,"
+            " question_stray = ? WHERE id = ? AND broker_id = ?",
+            (chat_id, message_id, float(due), None if stray_listing_id is None else str(stray_listing_id),
+             hold_id, broker_id))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def clear_photo_question_due(broker_id, hold_id):
+    """FIX4-4: the question was answered or its buttons are off. True when a deadline was cleared."""
+    with closing(connect()) as conn:
+        cur = conn.execute(
+            "UPDATE paste_photo_holds SET question_due = NULL WHERE id = ? AND broker_id = ?"
+            " AND question_due IS NOT NULL", (hold_id, broker_id))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def list_photo_questions_due(now=None):
+    """FIX4-4: every live hold whose question still has a deadline, oldest deadline first (read at start-up).
+    Each row carries ``question_left``: seconds to the deadline (<= 0 = already past)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE question_due IS NOT NULL AND question_message_id IS NOT NULL"
+            " AND expires_at > ? ORDER BY question_due ASC", (now,)).fetchall()
+    out = [_photo_hold_row(row) for row in rows]
+    for item in out:
+        item["question_left"] = item["question_due"] - now
+    return out
 
 
 def claim_photo_hold(broker_id, hold_id, now=None):

@@ -750,6 +750,8 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
         trial_left = rec["trial_left"]
         pn = get_pronoun(uid)
         lines = []
+        # SOFTREQ: one text line, no button; labels only (never the client's own words).
+        ask = _softreq_lead_line(r, c, [l for l, _s in scored])
         for l, s in scored:
             p = l.get("parsed") or {}
             title = listing_rules.listing_display_name(p)
@@ -763,6 +765,7 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
                     f"🎯 Có lead mới phù hợp với tin của {pn}!\n\n"
                     f"Cần: {req_summary}\n\n"
                     f"Tin phù hợp:\n" + f"\n".join(lines)
+                    + (f"\n\n{ask}" if ask else "")
                     + (_lead_trial_left_text(uid, trial_left)
                        if trial_left else "")
                 ),
@@ -781,6 +784,13 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
         except Exception as e:
             log.warning("proactive notify failed for %s: %s", uid, e)
     return sent
+
+
+def _softreq_lead_line(request, client, listings):
+    """SOFTREQ text line for a lead DM: the client's wishes this broker's listings lack an answer for."""
+    from db import softreq
+    keys = softreq.request_keys(request) or softreq.client_keys(client)
+    return softreq.bot_line(keys, {l["id"]: softreq.effective_answers(l["id"]) for l in listings})
 
 
 # Round RX texts (X10 answer A, 18/10/2026).
