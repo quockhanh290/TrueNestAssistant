@@ -368,6 +368,10 @@
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
       var renterPath = isRenterPath(path);
+      if (!renterPath && root.TrueNestAPI) {
+        /* FEEBLOCK: a 403 terms_required from send/hold/confirm opens the terms screen; after agreeing the broker goes back. */
+        root.TrueNestAPI.onTermsRequired = function () { if (top() && top().path !== '/terms') App.go('/terms'); };
+      }
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.ops_session === true) {
@@ -447,7 +451,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay',
+    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);

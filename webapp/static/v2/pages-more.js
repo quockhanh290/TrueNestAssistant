@@ -642,6 +642,7 @@
           '<div class="tn-plan__t"><b>' + esc(TIER[pl.tier] || pl.tier) + '</b>' + (pl.tier === cur ? UI.pill('Gói hiện tại', 'open') : pl.tier === pend ? UI.pill('Đang chờ duyệt', 'soon', 'clock') : '') + '</div>' +
           (pl.price_vnd ? '<span class="tn-price">' + esc(vnd(pl.price_vnd)) + '<small>/tháng</small></span>' : UI.pill('Miễn phí', 'open')) + '</div>' +
           (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+          (pl.note_vi && pl.tier === 'premium' ? '<p class="tn-hint" data-plan-note>' + esc(pl.note_vi) + '</p>' : '') +
           (pl.price_vnd && pl.transfer_info ? '<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') +
           (canAsk ? '<button type="button" class="tn-btn" data-ask="' + esc(pl.tier) + '">Gửi yêu cầu nâng cấp ' + esc(TIER[pl.tier] || pl.tier) + '</button>' : '') +
           '</article>';

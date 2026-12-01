@@ -488,7 +488,13 @@ def _broker_rows(row, now, photo_token=None):
             (request_id,)).fetchall()
     intents = {item["broker_id"]: dict(item) for item in intent_rows}
     contacted = {broker_id for broker_id, item in intents.items() if item["status"] != "declined"}
+    from db import broker_terms
     for data in grouped.values():
+        # FEEBLOCK (Khanh 01/12): a broker stopped by an overdue fee leaves the page, unless the renter is already
+        # in his flow (an invitation pending or booked). terms_missing never hides homes from the renter.
+        held = intents.get(data["id"])
+        if not (held and held["status"] in ("pending", "booked")) and broker_terms.is_fee_blocked(data["id"]):
+            continue
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []
         for source in data["homes"]:

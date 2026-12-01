@@ -1,0 +1,183 @@
+"""FEEBLOCK (Khanh 01/12/2026): who may receive NEW TrueNest clients, and the terms a broker agrees to.
+
+One gate function for both rules (spec docs/design/feeblock-spec-2026-12-01.md section 3):
+  fee_overdue   : db.deals.overdue_fees(broker)["count"] > 0, the SAME count DEBTGATE uses (no second rule);
+                  the grace is db.deals.DEBT_GRACE_DAYS. Premium does not help.
+  terms_missing : the broker has not agreed to CURRENT_VERSION of the terms. It stops only the broker's own
+                  action (send homes, hold a slot, confirm an invitation), it never hides homes from a renter.
+
+broker_terms_acceptance is append only (triggers refuse UPDATE and DELETE). It is created lazily by accept();
+reading a database that has no such table means "not agreed". Any change of the terms text needs a new
+CURRENT_VERSION: every broker then agrees again.
+"""
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+
+from .core import _now, connect
+
+CURRENT_VERSION = "2026-12-01"
+RULE_MARK = "terms_rule"      # ops_counters mark: the moment the terms rule was switched on (see rule_since)
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS broker_terms_acceptance (
+    broker_id INTEGER NOT NULL,
+    terms_version TEXT NOT NULL,
+    accepted_at REAL NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS broker_terms_acceptance_no_update BEFORE UPDATE ON broker_terms_acceptance
+BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
+CREATE TRIGGER IF NOT EXISTS broker_terms_acceptance_no_delete BEFORE DELETE ON broker_terms_acceptance
+BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
+"""
+
+REFUSAL_TEXT_TERMS = "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút)."
+
+
+def accept(broker_id, version, path=None):
+    """Append ONE acceptance row. Raises ValueError for an unknown broker or an empty version (nothing is written)."""
+    version = (version or "").strip() if isinstance(version, str) else ""
+    if not version:
+        raise ValueError("terms version is empty")
+    from .brokers import get_broker
+    if not get_broker(broker_id, path=path):
+        raise ValueError("unknown broker")
+    with closing(connect(path)) as conn:
+        conn.executescript(_SCHEMA)
+        conn.execute("INSERT INTO broker_terms_acceptance (broker_id, terms_version, accepted_at) VALUES (?,?,?)",
+                     (broker_id, version, float(_now())))
+        conn.commit()
+
+
+def has_accepted(broker_id, version=None, path=None):
+    version = CURRENT_VERSION if version is None else version
+    with closing(connect(path)) as conn:
+        try:
+            return bool(conn.execute(
+                "SELECT 1 FROM broker_terms_acceptance WHERE broker_id=? AND terms_version=? LIMIT 1",
+                (broker_id, version)).fetchone())
+        except sqlite3.OperationalError:
+            return False
+
+
+def last_accepted(broker_id, path=None):
+    """{"terms_version", "accepted_at"} of the newest acceptance row, or None."""
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT terms_version, accepted_at FROM broker_terms_acceptance WHERE broker_id=?"
+                               " ORDER BY rowid DESC LIMIT 1", (broker_id,)).fetchone()
+        except sqlite3.OperationalError:
+            return None
+    return dict(row) if row else None
+
+
+def fee_overdue(broker_id, now=None, path=None):
+    """The overdue-fee summary of DEBTGATE (db.deals.overdue_fees); the only place FEEBLOCK reads debt."""
+    from .deals import overdue_fees
+    return overdue_fees(broker_id, now=now, path=path)
+
+
+def can_receive_truenest_clients(broker_id, now=None, path=None):
+    """(True, None) | (False, "fee_overdue") | (False, "terms_missing"). Debt first: the broker fixes it by paying.
+    Premium is not read here on purpose: a paid plan does not include TrueNest clients."""
+    if fee_overdue(broker_id, now=now, path=path)["count"] > 0:
+        return False, "fee_overdue"
+    if not has_accepted(broker_id, path=path):
+        return False, "terms_missing"
+    return True, None
+
+
+def is_fee_blocked(broker_id, now=None, path=None):
+    """True when the broker is stopped by an overdue fee (renters must not be sent to him)."""
+    return can_receive_truenest_clients(broker_id, now=now, path=path)[1] == "fee_overdue"
+
+
+def rule_since(now=None, path=None):
+    """The epoch second the terms rule was first checked (stored once in ops_counters, like DEALGAP's mark).
+    An invitation or lead made before it was sent before the rule existed, so it needs no agreement."""
+    from .ops_act import MARK_DAY, signal_mark
+    with closing(connect(path)) as conn:          # read first: a caller inside a write transaction must not write
+        try:
+            row = conn.execute("SELECT n FROM ops_counters WHERE name=? AND day=?", (RULE_MARK, MARK_DAY)).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+    if row:
+        return int(row[0])
+    return signal_mark(RULE_MARK, now=now, path=path)
+
+
+def terms_block(broker_id, created_at, now=None, path=None):
+    """True when the broker must agree before acting on a TrueNest invitation/lead made at `created_at`.
+    False when he agreed already, or when it was made before the rule existed."""
+    if has_accepted(broker_id, path=path):
+        return False
+    since = rule_since(now=now, path=path)
+    return created_at is None or float(created_at) >= since
+
+
+# --- the terms text (one copy for the mini app page, read from settings, never typed in) -------------------------
+
+def numbers(path=None):
+    from . import settings
+    from .deals import DEBT_GRACE_DAYS
+    rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
+    pct = rate * 100
+    pct_text = f"{pct:g}".replace(".", ",") + "%"
+    return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
+            "grace_days": int(DEBT_GRACE_DAYS)}
+
+
+def plan_note_vi(path=None):
+    """The sentence every plan card carries (Khanh 01/12): Premium does not include TrueNest clients."""
+    n = numbers(path)
+    return (f"Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
+            f"Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói.")
+
+
+def articles(path=None):
+    """The seven articles, word for word (Khanh 01/12): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
+    n = numbers(path)
+    rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
+    raw = [
+        ("Định nghĩa", [
+            "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest.",
+            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới anh/chị.",
+            "«Giao dịch» là hợp đồng thuê mà anh/chị chốt với khách TrueNest, cho bất kỳ căn nào."]),
+        ("Phí và cách tính", [
+            f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest "
+            f"phí bằng {rate} hoa hồng anh/chị nhận được.",
+            f"Giao dịch chốt sau {win} ngày thì không tính phí.",
+            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu "
+            "khách từ hệ thống TrueNest."]),
+        ("Ghi giao dịch trung thực", [
+            "Anh/chị ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
+            "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
+        ("Thời hạn và cách thanh toán", [
+            f"Anh/chị trả phí trong {grace} ngày kể từ ngày chốt giao dịch.",
+            "Anh/chị chuyển khoản tới tài khoản TrueNest ghi trong app, rồi gửi ảnh bill ở mục «Phí cần thanh toán».",
+            "Khoản phí được tính là đã trả khi TrueNest xác nhận bill."]),
+        ("Khi quá hạn", [
+            f"Quá {grace} ngày chưa trả: anh/chị tạm ngừng nhận khách TrueNest mới.",
+            "Khách đã được gửi lời mời xem hoặc đã chốt lịch với anh/chị vẫn giữ nguyên.",
+            "Trả xong và được xác nhận bill: anh/chị nhận khách TrueNest lại ngay."]),
+        ("Thay đổi điều khoản", [
+            "TrueNest có thể thay đổi điều khoản này. Mỗi lần thay đổi là một phiên bản mới.",
+            "Anh/chị cần đồng ý phiên bản mới thì mới tiếp tục nhận khách TrueNest mới. "
+            "Khách đang dở luồng không bị ảnh hưởng."]),
+        ("Hiệu lực", [
+            "Điều khoản có hiệu lực từ lúc anh/chị bấm «Tôi đồng ý», và áp dụng cho khách TrueNest giới thiệu từ "
+            "thời điểm đó.",
+            "Anh/chị xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
+    ]
+    return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": text} for j, text in enumerate(clauses, 1)]}
+            for i, (title, clauses) in enumerate(raw, 1)]
+
+
+def terms_payload(broker_id, path=None):
+    """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
+    last = last_accepted(broker_id, path=path)
+    return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
+            "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
+            "numbers": numbers(path), "articles": articles(path),
+            "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}

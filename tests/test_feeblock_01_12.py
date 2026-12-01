@@ -1,0 +1,206 @@
+"""FEEBLOCK (Khanh 01/12/2026) product tests added by the coder, on top of tests/acceptance/feeblock/.
+
+Covers what the acceptance files do not: every terms_missing stop (hold a slot, send homes, confirm an invitation),
+the /api/terms page data and the append-only acceptance, an invitation sent before the terms rule needs no
+agreement, and fee_overdue reading the very same count DEBTGATE uses.
+"""
+import pathlib
+import sqlite3
+import sys
+from contextlib import closing
+
+_ACC = pathlib.Path(__file__).resolve().parent / "acceptance" / "feeblock"
+sys.path.insert(0, str(_ACC))
+
+import pytest  # noqa: E402
+from feeblock_harness import (  # noqa: E402
+    HOUR, L, T, M, accept, app, booked, confirm, gate, owe, prod, rw, stage, terms,
+)
+from cb3_harness import BROKER_TOKEN  # noqa: E402
+
+
+def _rows(rw, uid):
+    with closing(sqlite3.connect(rw.path)) as conn:
+        try:
+            return conn.execute("SELECT * FROM broker_terms_acceptance WHERE broker_id=?", (uid,)).fetchall()
+        except sqlite3.OperationalError:
+            return []
+
+
+def _rule_from_in_an_hour(rw):
+    """The terms rule starts one hour from now: what is made now (proposals, invitations) is older than the rule."""
+    from db.ops_act import signal_mark
+    signal_mark(terms().RULE_MARK, now=rw.clock.t + HOUR, path=rw.path)
+
+
+def _after_rule(rw):
+    rw.clock.advance(2 * HOUR)
+
+
+def _stage_after_rule(rw, app):
+    """The proposals exist, THEN the rule starts, THEN the renter invites Linh (an invitation newer than the rule)."""
+    from types import SimpleNamespace
+    from feeblock_harness import SLOTS, pick_homes, post_times
+    for uid in (L, T):
+        rw.named_broker(uid)
+    _rule_from_in_an_hour(rw)
+    rid, mr, ids = rw.scene()
+    _after_rule(rw)
+    pick_homes(app, rid, L)
+    status, body = post_times(app, rid)
+    assert status == 200, (status, body)
+    return SimpleNamespace(rid=rid, slots=list(SLOTS))
+
+
+# --- terms_missing stops only the broker's own action -----------------------------------------------------------
+
+def test_confirm_needs_the_terms_when_the_invitation_is_newer_than_the_rule(rw, app):
+    s = _stage_after_rule(rw, app)
+    status, body = confirm(app, s.rid, L, s.slots[0])
+    assert status == 403 and body["error"] == "terms_required", (status, body)
+    assert rw.intent(s.rid, L)["status"] == "pending", "nothing was booked"
+    accept(L)
+    status, body = confirm(app, s.rid, L, s.slots[0])
+    assert status == 200, (status, body)
+
+
+def test_an_invitation_sent_before_the_rule_needs_no_agreement(rw, app):
+    _rule_from_in_an_hour(rw)                # the rule starts AFTER the invitation is sent
+    s = stage(app, rw, uids=(L,))
+    status, body = confirm(app, s.rid, L, s.slots[0])
+    assert status == 200, (status, body)
+    assert not _rows(rw, L), "no agreement was written for him"
+
+
+def test_hold_and_propose_stop_on_terms_but_not_for_a_broker_who_agreed(rw):
+    match = prod("db.match")
+    for uid in (L, T):
+        rw.named_broker(uid)
+    _rule_from_in_an_hour(rw)
+    rid, mr, ids = rw.scene()
+    _after_rule(rw)
+    with closing(sqlite3.connect(rw.path)) as conn:       # the same request, made after the rule began
+        conn.execute("UPDATE match_requests SET created_at=? WHERE id=?", (rw.clock.t, mr))
+        conn.commit()
+    req = match.get_match_request(mr)
+    assert match.terms_refusal(L, req)["kind"] == "terms"
+    assert match.terms_refusal(L, req)["text_vi"].startswith("Để nhận khách TrueNest")
+    accept(T)
+    assert match.terms_refusal(T, req) is None
+    newcomer = 77000999                     # nobody of sample D: has not answered this request ("already")
+    rw.named_broker(newcomer)
+    hold = match.hold_slot(mr, newcomer)
+    assert hold["kind"] == "terms", hold
+    propose = match.propose_refusal(newcomer, req, [])
+    assert propose and propose["kind"] == "terms", propose
+
+
+def test_terms_never_apply_to_a_broker_request_only_to_a_truenest_renter(rw):
+    match = prod("db.match")
+    terms().rule_since()
+    rw.named_broker(L)
+    broker_request = {"id": "x", "broker_id": M, "created_at": rw.clock.t}      # another broker's own client
+    assert match.terms_refusal(L, broker_request) is None
+
+
+def test_terms_missing_does_not_hide_the_broker_from_the_renter(rw, app):
+    """The renter still sees the proposals of a broker who has not agreed: only his own action waits."""
+    from feeblock_harness import NAMES, offer_names, page_of
+    for uid in (L, T):
+        rw.named_broker(uid)
+    _rule_from_in_an_hour(rw)
+    rid, mr, ids = rw.scene()
+    _after_rule(rw)
+    assert gate(L) == (False, "terms_missing")
+    assert NAMES[L] in offer_names(page_of(app, rid))
+
+
+# --- /api/terms ------------------------------------------------------------------------------------------------
+
+def test_api_terms_returns_seven_articles_with_numbers_from_the_settings(rw, app):
+    rw.named_broker(L)
+    status, body = app.call("GET", "/api/terms", uid=L, token=BROKER_TOKEN)
+    assert status == 200 and body["accepted"] is False
+    assert [a["n"] for a in body["articles"]] == [1, 2, 3, 4, 5, 6, 7]
+    text = " ".join(c["text"] for a in body["articles"] for c in a["clauses"])
+    settings = prod("db.settings")
+    assert body["numbers"]["window_days"] == settings.get("TRUENEST_FEE_WINDOW_DAYS") == 90
+    assert body["numbers"]["grace_days"] == prod("db.deals").DEBT_GRACE_DAYS == 7
+    assert "bằng 30% hoa hồng anh/chị nhận được" in text and "trong vòng 90 ngày" in text
+    assert "Quá 7 ngày chưa trả" in text and "«Tôi đồng ý»" in text
+    assert body["version"] == terms().CURRENT_VERSION
+
+
+def test_the_numbers_follow_the_settings(rw, app, monkeypatch):
+    settings = prod("db.settings")
+    real = settings.get
+
+    def fake(key, *a, **k):
+        return {"TRUENEST_FEE_RATE": 0.25, "TRUENEST_FEE_WINDOW_DAYS": 60}.get(key, real(key, *a, **k))
+    monkeypatch.setattr(settings, "get", fake)
+    rw.named_broker(L)
+    _, body = app.call("GET", "/api/terms", uid=L, token=BROKER_TOKEN)
+    text = " ".join(c["text"] for a in body["articles"] for c in a["clauses"])
+    assert "25% hoa hồng" in text and "60 ngày" in text and "30%" not in text and "90 ngày" not in text
+    assert "(25% hoa hồng)" in prod("db.brokers").plan_cards()[0]["note_vi"]
+
+
+def test_post_accept_writes_one_row_and_a_second_post_adds_none(rw, app):
+    rw.named_broker(L)
+    v = terms().CURRENT_VERSION
+    for _ in range(2):
+        status, body = app.call("POST", "/api/terms/accept", uid=L, token=BROKER_TOKEN, body={"version": v})
+        assert status == 200 and body["accepted"] is True
+    assert len(_rows(rw, L)) == 1
+    assert gate(L) == (True, None)
+    _, page = app.call("GET", "/api/terms", uid=L, token=BROKER_TOKEN)
+    assert page["accepted"] is True and page["accepted_at"]
+
+
+def test_post_accept_refuses_an_old_version_and_writes_nothing(rw, app):
+    rw.named_broker(L)
+    status, body = app.call("POST", "/api/terms/accept", uid=L, token=BROKER_TOKEN, body={"version": "1999-01-01"})
+    assert status == 409 and body["error"] == "stale_version"
+    assert not _rows(rw, L)
+
+
+def test_the_acceptance_table_refuses_update_and_delete(rw):
+    rw.named_broker(L)
+    accept(L)
+    with closing(sqlite3.connect(rw.path)) as conn:
+        with pytest.raises(sqlite3.DatabaseError):
+            conn.execute("UPDATE broker_terms_acceptance SET terms_version='x'")
+        with pytest.raises(sqlite3.DatabaseError):
+            conn.execute("DELETE FROM broker_terms_acceptance")
+    assert len(_rows(rw, L)) == 1
+
+
+# --- fee_overdue is the DEBTGATE count, not a second rule -------------------------------------------------------
+
+def test_fee_overdue_follows_db_overdue_fees_and_nothing_else(rw, monkeypatch):
+    rw.named_broker(L)
+    accept(L)
+    deals = prod("db.deals")
+    calls = []
+
+    def fake(broker_id, now=None, path=None):
+        calls.append(broker_id)
+        return {"count": 1, "total_vnd": 1, "oldest_overdue_days": 1, "deal_ids": [1]}
+    monkeypatch.setattr(deals, "overdue_fees", fake)
+    assert gate(L) == (False, "fee_overdue")
+    assert calls, "the gate asked db.deals.overdue_fees"
+
+
+def test_the_grace_is_the_debtgate_constant(rw, monkeypatch):
+    rw.named_broker(L)
+    accept(L)
+    owe(rw, L, 5)
+    assert gate(L) == (True, None)
+    monkeypatch.setattr(prod("db.deals"), "DEBT_GRACE_DAYS", 3)
+    assert gate(L) == (False, "fee_overdue")
+
+
+def test_plan_cards_note_names_the_rate_and_no_premium_inclusion(rw):
+    for card in prod("db.brokers").plan_cards():
+        assert card["note_vi"] == ("Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
+                                   "Phí khách TrueNest (30% hoa hồng) áp dụng cho mọi gói.")

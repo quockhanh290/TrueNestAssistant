@@ -1199,6 +1199,7 @@ _REFUSAL_TEMPLATES = {
     "debt": ("{Pn} còn công nợ chưa thanh toán 💰\n"
              "{Pn} up bill chuyển khoản vào chat riêng với em"
              " để tiếp tục nhé!"),
+    "terms": "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút).",
     "banned": ("{Pn} đang bị hạn chế đề xuất đến {until}"
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",
@@ -1302,15 +1303,28 @@ def _has_slot_history(request_id, broker_id, path=None):
 
 def _broker_refusal(broker_id, path=None):
     """Fee debt, then the 7-day propose ban (X11): same order both sides."""
-    from .deals import has_unpaid_debt
+    from .broker_terms import is_fee_blocked
     from .refresh import get_refresh_cooldown
     from . import vntime
-    if has_unpaid_debt(broker_id, path=path):
+    # FEEBLOCK (Khanh 01/12): a fee more than 7 days overdue (the DEBTGATE count), not "any unpaid fee".
+    if is_fee_blocked(broker_id, path=path):
         return _refusal("debt", broker_id=broker_id)
     until = get_refresh_cooldown(broker_id, path=path)
     if until:
         return _refusal("banned", broker_id=broker_id, until=vntime.fmt(until, "%d/%m/%Y"),
                         until_ts=until)
+    return None
+
+
+def terms_refusal(broker_id, request, path=None):
+    """FEEBLOCK terms_missing: a broker who has not agreed to the terms may not act on a TrueNest renter request
+    (hold a slot, send homes) that was made after the terms rule began. It never hides homes from the renter."""
+    from . import renter_owner
+    from . import broker_terms
+    if not request or not renter_owner.is_virtual_owner(request.get("broker_id")):
+        return None
+    if broker_terms.terms_block(broker_id, request.get("created_at"), path=path):
+        return _refusal("terms", broker_id=broker_id)
     return None
 
 
@@ -1395,7 +1409,7 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
         trial_ok, _remaining = check_trial(broker_id, "xbroker_match", path=path)
         if not trial_ok:
             return _refusal("trial_exhausted", broker_id=broker_id)
-    refusal = _broker_refusal(broker_id, path=path)
+    refusal = _broker_refusal(broker_id, path=path) or terms_refusal(broker_id, req, path=path)
     if refusal:
         return refusal
     refusal = inventory_refusal(req, broker_id, now=now, path=path)
@@ -1461,7 +1475,7 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     now = _now() if now is None else now
     if not request_open(request, now):
         return _refusal(_closed_kind(request), broker_id=broker_id)
-    refusal = _broker_refusal(broker_id, path=path)
+    refusal = _broker_refusal(broker_id, path=path) or terms_refusal(broker_id, request, path=path)
     if refusal:
         return refusal
     row = get_match_response(request["id"], broker_id, path=path)

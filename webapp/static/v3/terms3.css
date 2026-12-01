@@ -1,0 +1,33 @@
+/* TrueNest v3 FEEBLOCK: man /v3/terms (Dieu khoan nhan khach TrueNest). Mau CHI qua var() tu tokens.css.
+ * Mau duyet: ui/mock-terms-2026-12-01/terms.html (class tm-* doi thanh v3-tm-*). */
+.v3-tm{padding-top:calc(8px + var(--safe-top))}
+.v3-tm__sum{background:var(--b-surface);border:1px solid var(--b-line);border-radius:20px;padding:4px 14px}
+.v3-tm__r{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--b-line)}
+.v3-tm__r:first-child{border-top:0}
+.v3-tm__k{flex:none;width:92px;font:700 26px/30px var(--f-num);color:var(--b-signal);white-space:nowrap}
+.v3-tm__k small{display:block;font:600 13px/16px var(--f-body);color:var(--b-ink-2);margin-top:2px}
+.v3-tm__k svg{color:var(--b-signal)}
+.v3-tm__t{min-width:0;font:600 15px/20px var(--f-body)}
+.v3-tm__t span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2);margin-top:2px}
+.v3-tm__arts{background:var(--b-surface);border:1px solid var(--b-line);border-radius:20px;padding:4px 14px;list-style:none;margin:0}
+.v3-tm__arts>li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--b-line)}
+.v3-tm__arts>li:first-child{border-top:0}
+.v3-tm__n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--b-surface-2);color:var(--b-ink-2);font:600 12px/24px var(--f-num);text-align:center}
+.v3-tm__arts b{display:block;font:600 15px/20px var(--f-body)}
+.v3-tm__arts p{margin:6px 0 0;font:400 14px/21px var(--f-body);color:var(--b-ink-2)}
+.v3-tm__arts p>i{font:600 13px/21px var(--f-num);font-style:normal;color:var(--b-ink);margin-right:6px}
+.v3-tm__banner{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin:0 0 12px;font:400 14px/20px var(--f-body)}
+.v3-tm__banner svg{flex:none;margin-top:1px}
+.v3-tm__banner b{display:block;font:600 15px/20px var(--f-body)}
+.v3-tm__banner span{color:var(--b-ink-2)}
+.v3-tm__banner--ok{background:var(--st-open-soft);border:1px solid color-mix(in srgb,var(--b-open) 45%,transparent)}
+.v3-tm__banner--ok svg{color:var(--b-open)}
+.v3-tm__banner--new{background:var(--st-soon-soft);border:1px solid color-mix(in srgb,var(--b-soon) 45%,transparent)}
+.v3-tm__banner--new svg{color:var(--b-soon)}
+.v3-tm__ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 20px 16px}
+.v3-tm__oki{width:72px;height:72px;border-radius:50%;background:var(--st-open-soft);color:var(--b-open);display:flex;align-items:center;justify-content:center}
+.v3-tm__ok h2{margin:0;font:600 22px/28px var(--f-body)}
+.v3-tm__ok p{margin:0;font:400 14px/20px var(--f-body);color:var(--b-ink-2);max-width:300px}
+.v3-tm__end{margin:12px 6px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-tm__sk{display:flex;flex-direction:column;gap:12px}
+.v3-tm__sk i{display:block;border-radius:20px;background:var(--b-surface-2)}
