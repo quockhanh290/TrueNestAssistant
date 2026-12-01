@@ -46,6 +46,7 @@ SIGNAL_AREA = {
     "queue_stuck": "reliability", "web_slow": "reliability", "web_5xx": "reliability",
     "restore_fail": "reliability", "service_silent": "reliability",
     "bill_wait": "money", "premium_wait": "money", "premium_due": "money", "fee_overdue": "money",
+    "deal_gap": "money", "deal_trace": "money",
     "ai_spend": "ai", "ai_cap": "ai", "ai_new_broker": "ai", "ai_share": "ai",
     "spam_lock": "abuse", "report_fake": "abuse", "report_wait": "abuse",
     "kho_wait": "data", "photo_fail": "data",
@@ -83,6 +84,23 @@ def get_counter(name, now=None, path=None):
         except Exception:
             return 0
     return int(row[0]) if row else 0
+
+
+MARK_DAY = "mark"
+
+
+def signal_mark(name, now=None, path=None):
+    """DEALGAP (Khanh 01/12): the epoch second a signal family was switched on. The first call stores `now` and
+    every later call returns that stored value (one row of ops_counters, day "mark"; no new table)."""
+    import time
+    stamp = int(time.time() if now is None else now)
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
+                     "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, day))")
+        conn.execute("INSERT OR IGNORE INTO ops_counters (name, day, n) VALUES (?, ?, ?)", (name, MARK_DAY, stamp))
+        conn.commit()
+        row = conn.execute("SELECT n FROM ops_counters WHERE name=? AND day=?", (name, MARK_DAY)).fetchone()
+    return int(row[0])
 
 
 def open_tasks(limit=3, path=None):
