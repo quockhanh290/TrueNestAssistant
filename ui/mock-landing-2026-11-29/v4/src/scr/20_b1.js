@@ -89,7 +89,7 @@
   P.globe = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';
   P.down = '<path d="m6 9 6 6 6-6"/>';
   function pubhd(tag, code) {
-    return '<div class="pubhd"><div><span class="wm"><b class="tr">True</b><b class="ne"><svg viewBox="0 0 60 38" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 14 30 2l30 12v24H0"/></svg><span>Nest</span></b></span><span class="tg">' + tag + '</span></div>' +
+    return '<div class="pubhd"><div><b class="bn">TrueNest</b><span class="tg">' + tag + '</span></div>' +
       '<span class="lgb">' + I('globe', 16) + code + I('down', 14) + '</span></div>';
   }
   LSCR['b1-public'] = function () {
@@ -97,6 +97,6 @@
       '<div class="pcard"><div class="hero">' + PHX('photo') + '<span class="cnt">1/7</span></div><div class="pr2"><div class="price">12 triệu<small> / tháng</small></div><span class="okp">Còn trống</span></div>' +
       '<div class="ttl">Sea Breeze Tower</div><div class="loc">An Hải, Đà Nẵng</div>' +
       '<div class="facts"><div>' + I('bed', 20) + '<b>2</b><span>Phòng ngủ</span></div><div>' + I('bath', 20) + '<b>2</b><span>Phòng tắm</span></div><div>' + I('area', 20) + '<b>65 m²</b><span>Diện tích</span></div><div>' + I('building', 20) + '<b>18</b><span>Tầng</span></div></div></div>' +
-      '<div class="bro"><span class="av">N</span><div><b>Nguyễn Hải Yến</b><div class="rl">Môi giới của bạn</div><div class="ct"><i>' + I('phone', 14) + '0900000101</i><i>' + I('chat', 14) + 'Zalo</i><i class="tg">' + I('tg', 14) + 'Telegram</i></div></div></div>' +
+      '<div class="bro"><span class="av">N</span><div class="bt"><b>Nguyễn Hải Yến</b><div class="rl">Môi giới của bạn</div></div><div class="ct"><i>' + I('phone', 14) + '0900000101</i><i>' + I('chat', 14) + 'Zalo</i><i class="tg">' + I('tg', 14) + 'Telegram</i></div></div>' +
       '<div class="pubbar"><i class="out">' + I('phone', 18) + 'Gọi ngay</i><i>' + I('cal', 18) + 'Đặt lịch xem</i></div>';
   };

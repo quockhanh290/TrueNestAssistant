@@ -417,10 +417,8 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 </defs></svg>"""
 
 
-# Brand wordmark: "True" on a primary pill, "Nest" inside an outlined house (inline SVG stroke, renter.css).
-_WORDMARK = ('<span class="rt-logo" aria-label="TrueNest"><b class="rt-true">True</b><b class="rt-nest">'
-             '<svg viewBox="0 0 60 38" preserveAspectRatio="none" aria-hidden="true">'
-             '<path vector-effect="non-scaling-stroke" d="M0 14 30 2l30 12v24H0"/></svg><span>Nest</span></b></span>')
+# Brand wordmark: plain text (a house/pill logo was tried 1/12 and rejected by the owner).
+_WORDMARK = 'TrueNest'
 
 
 def _ic(name):
@@ -725,7 +723,7 @@ def _broker_card(broker, lang="vi", line_key="broker_you"):
     row = f'<div class="broker-b__links">{"".join(links)}</div>' if links else ""
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
-            f'<div class="meta">{_esc(sub)}</div>{row}</div>{qr_dialog}</section>')
+            f'<div class="meta">{_esc(sub)}</div></div>{row}{qr_dialog}</section>')
 
 
 def _day_label(day, lang):
