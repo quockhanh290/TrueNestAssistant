@@ -179,6 +179,24 @@ def confirm_bill(deal_id, path=None, expected_sent_at=None):
                    _confirmed_notice(deal["broker_id"], path))
 
 
+def _record_single_rejection(path, deal):
+    """DEBTGATE spec 2: a rejected one-deal bill leaves the same trace as a rejected group (a bill_groups row with
+    status 'rejected'), so GET /api/pay can say "Bill chưa được duyệt". Inert for every open-group reader."""
+    import secrets
+    from db import bill_groups
+    try:
+        with closing(connect(path)) as conn:
+            conn.executescript(bill_groups._SCHEMA)
+            gid = "one:" + secrets.token_hex(6)
+            now = _now()
+            conn.execute("INSERT INTO bill_groups (id, broker_id, sent_at, status, created_at) VALUES (?, ?, ?, 'rejected', ?)",
+                         (gid, deal["broker_id"], deal.get("bill_sent_at") or now, now))
+            conn.execute("INSERT INTO bill_group_deals (group_id, deal_id) VALUES (?, ?)", (gid, deal["id"]))
+            conn.commit()
+    except Exception:
+        pass   # the trace is optional: the rejection itself already stands
+
+
 def reject_bill(deal_id, path=None, expected_sent_at=None):
     if str(deal_id).startswith("many:"):
         return _group_result("reject", deal_id, expected_sent_at, path)
@@ -204,6 +222,8 @@ def reject_bill(deal_id, path=None, expected_sent_at=None):
             grouped = True
         else:
             conn.commit()
+            if won:
+                _record_single_rejection(path, deal)
     if not won:
         if grouped:
             return _result(False, "changed", "Bill này đã thay đổi.")

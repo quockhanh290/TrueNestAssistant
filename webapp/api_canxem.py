@@ -18,7 +18,8 @@ ACTIONS = {
     "cap": ("capyes", "capno"),
 }
 _STATUS = {"not_found": 404, "gone": 409, "bad_target": 400, "empty_text": 400,
-           "not_rental": 400, "photo_cap": 409, "rate_limited": 429, "field_error": 400}
+           "not_rental": 400, "photo_cap": 409, "rate_limited": 429, "field_error": 400,
+           "debt_overdue": 402}
 
 
 def _error(result):

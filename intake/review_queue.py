@@ -1064,6 +1064,13 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
     old = db.get_listing(old_id)
     if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
         return _fail("bad_target", "Tin cũ không còn nữa.")
+    if still_available and old.get("status") != "submitted":
+        # DEBTGATE (gate review 01/12): "still available" puts a rented/expired home back on the market; a broker
+        # with an overdue fee is refused BEFORE the hold is claimed, so the question stays open after paying.
+        refusal = listing_rules.debt_refusal(broker_id)
+        if refusal:
+            return {**refusal, "reason": "debt_overdue", "listing_id": old_id,
+                    "text_vi": listing_rules.listing_status_refusal_text("debt_overdue", broker_id)}
     if not dupupdate.claim_duplicate_hold(broker_id, token):
         return _fail("gone")
     draft_id = hold.get("draft_id")
@@ -1076,11 +1083,13 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
             db.update_listing(draft_id, status="deleted", duplicate_of=old_id)
             dupupdate.close_holds_for_gone_listing(draft_id)
     if still_available:
-        if old.get("status") == "rented":
-            listing_rules.change_listing_status(
-                broker_id, old_id, "submitted", source=source)
-        db.refresh_listing(old_id, broker_id, "available", source=source)
         status_result = {"ok": True, "kind": "refreshed"}
+        if old.get("status") == "rented":
+            status_result = listing_rules.change_listing_status(
+                broker_id, old_id, "submitted", source=source)
+        if status_result.get("ok"):
+            db.refresh_listing(old_id, broker_id, "available", source=source)
+            status_result = {"ok": True, "kind": "refreshed"}
     else:
         status_result = listing_rules.change_listing_status(broker_id, old_id, "rented", source=source)
     _queue_dup_closed(hold, broker_id, token, source, "keep_old", old_id)

@@ -529,6 +529,12 @@ async def show_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
 
 
+async def _send_debt_refusal(q, text):
+    """DEBTGATE: a re-post refused for an overdue fee says why and opens /v3/pay (button 'Đã thanh toán')."""
+    from account import debt_text
+    await q.message.reply_text(text, reply_markup=debt_text.pay_markup())
+
+
 async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle extended status buttons: rented / negotiating / deposited /
     submitted. Re-renders the detail view."""
@@ -540,7 +546,11 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         result = listing_rules.change_listing_status(
             q.from_user.id, listing_id, new_status, source="bot")
     refusal_text = listing_rules.listing_status_refusal_text(result["kind"], q.from_user.id)
-    await q.answer(refusal_text, show_alert=bool(refusal_text))
+    if result.get("kind") == "debt_overdue":
+        await q.answer()
+        await _send_debt_refusal(q, refusal_text)
+    else:
+        await q.answer(refusal_text, show_alert=bool(refusal_text))
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
@@ -564,6 +574,9 @@ async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     result = {"ok": False, "velocity_warning": False}
     if listing_id:
         result = listing_rules.refresh_listing(q.from_user.id, listing_id, "available", source="bot")
+    if result.get("kind") == "debt_overdue":
+        await _send_debt_refusal(q, listing_rules.listing_status_refusal_text("debt_overdue", q.from_user.id))
+        return
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())

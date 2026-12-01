@@ -2170,7 +2170,7 @@ def get_pay(broker_id):
             "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
             "bill_sent": deal.get("bill_sent_at") is not None})
     state = "none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"
-    if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals}):
+    if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals if not d["bill_sent"]}):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,

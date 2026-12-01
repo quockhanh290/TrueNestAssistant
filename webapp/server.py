@@ -1192,16 +1192,17 @@ class Handler(BaseHTTPRequestHandler):
         refusal = broker_write_refusal(broker_id, "POST", path)
         if refusal:
             return self._json(*refusal)
-        manual = query.get("manual") == "1"
-        if manual and not _manual_bill_allowed(broker_id):
-            return self._json(429, {"error": "rate_limited",
-                                    "error_vi": "Đã gửi admin xem tay 3 lần trong 1 giờ. Thử lại sau ít phút."})
         no_fee = {"error": "no_fee_due", "error_vi": "Không có phí quá hạn nào cần thanh toán."}
         first = db.overdue_fees(broker_id)
         if not first["count"]:
             return self._json(409, no_fee)
         if _bill_waiting(first):
             return self._json(409, dict(_ALREADY_SENT))
+        # a 409 (nothing due / already sent) never spends a manual try: the cap is counted after those checks
+        manual = query.get("manual") == "1"
+        if manual and not _manual_bill_allowed(broker_id):
+            return self._json(429, {"error": "rate_limited",
+                                    "error_vi": "Đã gửi admin xem tay 3 lần trong 1 giờ. Thử lại sau ít phút."})
         raw = self.rfile.read(length)
         self._body_read = True
         if len(raw) != length:

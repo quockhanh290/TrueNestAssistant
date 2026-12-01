@@ -5155,6 +5155,12 @@ async def _dup_keep_old_cb(update, ctx, q, uid, parts):
     done = await asyncio.to_thread(
         review_queue.dup_keep_old, uid, token, old_id or None,
         still_available=(flag == "a"), source="bot")
+    if not done.get("ok") and done.get("reason") == "debt_overdue":
+        # DEBTGATE: the question stays open (hold not claimed); the broker is told why and gets the pay button.
+        from account import debt_text
+        await q.answer()
+        await q.message.reply_text(done.get("text_vi") or "", reply_markup=debt_text.pay_markup())
+        return
     if not done.get("ok"):
         await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓" if done.get("reason") == "gone"
                        else (done.get("text_vi") or "Tin cũ không còn nữa."), show_alert=True)

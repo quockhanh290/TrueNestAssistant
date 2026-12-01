@@ -19,7 +19,6 @@
   };
   /* Mau duyet ghi tien day du «4.500.000 ₫» (khong rut gon kieu 4,5tr). */
   function money(v) { var n = Math.round(Number(v) || 0); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫'; }
-  var SUB = 'Thanh toán xong, em đăng tiếp tin đang chờ.';
 
   function skeleton() {
     return '<div class="v3-pay__sk" role="status" aria-label="Đang tải"><i style="height:30px;width:60%"></i><i style="height:18px;width:85%"></i>' +
@@ -44,7 +43,6 @@
     function repaint() { box.innerHTML = view(); App.refreshChrome(); }
     function n() { return data.count; }
 
-    function sub() { return '<p class="v3-pay__sub">' + SUB + '</p>'; }
     function hero() {
       return '<div class="v3-pay__hero"><small>Tổng cần chuyển</small><span class="v3-pay__amt">' + esc(money(data.total_vnd)) + '</span>' +
         '<span class="v3-pay__sm">' + n() + ' khoản · 1 ảnh bill trả cả ' + n() + ' khoản</span></div>';
@@ -87,7 +85,7 @@
     function view() {
       if (data.state === 'none') return center(IC.done, 'Không có phí quá hạn', 'Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.', '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
-      var h = sub();
+      var h = '';
       if (data.state === 'rejected' && !file) {
         return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.</div></div>' + hero() + fees() + upload();
       }

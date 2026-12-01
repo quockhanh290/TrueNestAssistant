@@ -832,6 +832,8 @@ def test_second_bill_while_one_waits_is_refused(w):
 
 
 def test_manual_send_is_capped_at_three_an_hour(w):
+    from account import fee_bill
+    w.monkeypatch.setattr(fee_bill, "send_overdue_bill", lambda *a, **k: "send_failed")  # nothing gets "waiting"
     w.set_ai("not_bill")
     two_overdue(A)
     codes = [post_pay_bill(w, _jpeg(), manual=True)[0] for _ in range(4)]
@@ -908,3 +910,101 @@ def test_get_pay_reports_a_rejected_bill_until_a_new_one_is_sent(w):
     assert status == 200 and body["state"] == "rejected", body
     assert post_pay_bill(w, _jpeg("blue"))[0] == 200, "a rejected bill can be replaced"
     assert api.get_pay(A)[0]["state"] == "pending"
+
+# ================================================================ round 3 (gate review of 17de17a7)
+def _dup_hold_on(me, old_id):
+    from db import listing_dupupdate
+    draft = _draft(me)
+    return listing_dupupdate.create_duplicate_hold(me, draft, "listing", [old_id])["token"]
+
+
+@pytest.mark.parametrize("old", ["rented", "expired"])
+def test_keep_old_still_available_passes_the_debt_gate(core_db, old):
+    """Hole: dup_keep_old ignored change_listing_status's refusal and db.refresh_listing wrote 'submitted'."""
+    from intake import review_queue
+    me = core_db
+    lid = _live(me, status=old, photo="4")
+    token = _dup_hold_on(me, lid)
+    two_overdue(me)
+    res = review_queue.dup_keep_old(me, token, lid, still_available=True, source="webapp")
+    assert not res.get("ok") and res.get("reason") == "debt_overdue", res
+    assert db.get_listing(lid)["status"] == old
+    assert (db.get_duplicate_hold(me, token) or {}).get("status") == "open", "the question stays open"
+
+
+def test_keep_old_marked_rented_is_never_blocked(core_db):
+    from intake import review_queue
+    me = core_db
+    lid = _live(me, photo="5")
+    token = _dup_hold_on(me, lid)
+    two_overdue(me)
+    res = review_queue.dup_keep_old(me, token, lid, still_available=False, source="webapp")
+    assert res.get("ok"), res
+    assert db.get_listing(lid)["status"] == "rented"
+
+
+def test_canxem_keep_old_answers_402(core_db):
+    from webapp import api_canxem
+    me = core_db
+    lid = _live(me, status="expired", photo="6")
+    token = _dup_hold_on(me, lid)
+    two_overdue(me)
+    body, status = api_canxem.act_api(me, "dup", token, "keepold", {"old_id": lid, "available": True})
+    assert status == 402 and body.get("error") == "debt_overdue", (status, body)
+
+
+@pytest.mark.parametrize("mid", ["negotiating", "deposited", "uncertain"])
+def test_no_two_step_relist_through_a_halfway_status(core_db, mid):
+    from webapp import api
+    me = core_db
+    lid = _live(me, status="rented", photo="7")
+    two_overdue(me)
+    body, status = api.set_status(me, lid, mid)
+    assert status == 200, (status, body)
+    body, status = api.set_status(me, lid, "submitted")
+    assert status == 402 and body.get("error") == "debt_overdue", (status, body)
+    body, status = api.refresh_listing(me, lid, "available")
+    assert status == 402, (status, body)
+    assert db.get_listing(lid)["status"] == mid
+
+
+def test_live_home_can_still_go_halfway_while_owing(core_db):
+    from webapp import api
+    me = core_db
+    lid = _live(me, photo="8")
+    two_overdue(me)
+    for st in ("negotiating", "deposited"):
+        body, status = api.set_status(me, lid, st)
+        assert status == 200, (st, status, body)
+
+
+def test_rejected_single_fee_bill_shows_rejected(w):
+    from account import admin_billing
+    from webapp import api
+    w.set_ai("bill")
+    fee_deal(A, age_days=26)
+    assert post_pay_bill(w, _jpeg())[0] == 200
+    assert api.get_pay(A)[0]["state"] == "pending"
+    bill_id, token = ops_decision(ops_sends(w)[0], "reject")
+    assert not str(bill_id).startswith("many:"), bill_id
+    assert admin_billing.decide_bill("reject", bill_id, token)["ok"]
+    assert api.get_pay(A)[0]["state"] == "rejected"
+    assert post_pay_bill(w, _jpeg("blue"))[0] == 200
+    assert api.get_pay(A)[0]["state"] == "pending"
+
+
+def test_already_sent_does_not_spend_a_manual_try(w):
+    w.set_ai("bill")
+    two_overdue(A)
+    assert post_pay_bill(w, _jpeg())[0] == 200
+    codes = [post_pay_bill(w, _jpeg(), manual=True)[0] for _ in range(4)]
+    assert codes == [409, 409, 409, 409], codes
+    from webapp import server
+    assert not server._manual_bill_sends.get(A), server._manual_bill_sends
+
+
+def test_pay_screen_has_no_subtitle_line():
+    """Khanh 01/12: the line 'Thanh toán xong, em đăng tiếp tin đang chờ.' is gone from /v3/pay."""
+    import pathlib
+    js = (pathlib.Path(__file__).resolve().parents[1] / "webapp/static/v3/pages-pay.js").read_text(encoding="utf-8")
+    assert "em đăng tiếp tin đang chờ" not in js

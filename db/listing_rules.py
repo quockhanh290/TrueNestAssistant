@@ -1122,7 +1122,9 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
         return {"ok": True, "kind": "unchanged"}
     # DEBTGATE (Khanh 01/12/2026): putting a rented/expired home back on the market is a publication too, so it
     # passes the overdue-fee gate. Drafts reach the gate through submit_listing below; live homes are not touched.
-    if new_status == "submitted" and listing["status"] in RELIST_STATUSES:
+    # Gate review 01/12: ANY non-draft status -> submitted (rented, expired and the halfway negotiating/deposited/
+    # uncertain, so rented -> negotiating -> submitted is no way round). Leaving "submitted" is never gated.
+    if new_status == "submitted" and listing["status"] not in ("submitted", "draft", "pending_info"):
         refusal = debt_refusal(broker_id, path=path)
         if refusal:
             return refusal
@@ -1178,7 +1180,7 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
             return {**result, "velocity_warning": False}
         db.log_refresh_claim(listing_id, broker_id, "available")
         return {"ok": True, "kind": "refreshed", "velocity_warning": False, "warning_vi": None}
-    if listing["status"] in RELIST_STATUSES:
+    if listing["status"] != "submitted":   # db.refresh_listing writes status=submitted unconditionally
         refusal = debt_refusal(broker_id)
         if refusal:
             return {**refusal, "velocity_warning": False}
