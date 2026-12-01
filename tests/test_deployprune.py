@@ -11,3 +11,15 @@ def test_prune_failure_is_warning_not_exit():
     assert "exit 1" not in block and "fail " not in block
     # khong con rm tran (set -e se thoat) trong buoc don dep
     assert "\n  rm -rf" not in block
+
+
+def test_ops_unit_restarted_on_staging_deploy():
+    assert '[ "$k" = ops ] && [ "$e" = ops ] && [ "$ENVN" = staging ]' in SRC
+    assert "web|broker|renter|worker|connector|ops)" in SRC
+
+
+def test_stale_cwd_report_after_prune_is_warning_only():
+    i = SRC.index("(deleted)")
+    tail = SRC[i:]
+    assert "CANH BAO" in tail and "exit 1" not in tail.split("Xong.")[0]
+    assert tail.index("RESULT=ok") > 0
