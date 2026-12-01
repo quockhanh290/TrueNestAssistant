@@ -216,10 +216,12 @@ def _photo_hold_text(uid, key, **kw):
     return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
 
 
-def _bill_offer_kwargs(uid, state, ctx, file_id):
+def _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill=True):
     """DEBTPHOTO: a broker who owes fees gets a small "this is a bill" button on the photo receipt."""
     from account import feat_payment  # lazy: avoid cycle
     photos = state.get("photos") or []
+    if not offer_bill or len(photos) > 1:   # ALBUMBILL (Khanh 01/12): an album never carries the bill offer
+        return {}
     markup = feat_payment.bill_offer_markup(ctx, uid, file_id or (photos[0] if photos else None))
     return {"reply_markup": markup} if markup else {}
 
@@ -296,13 +298,13 @@ def withdraw_photo(uid, file_id):
         log.exception("could not take the bill photo off a draft card")
 
 
-async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None):
+async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None, offer_bill=True):
     """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
     the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
-    extra = _bill_offer_kwargs(uid, state, ctx, file_id)
+    extra = _bill_offer_kwargs(uid, state, ctx, file_id, offer_bill)
     if held:
         sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
         state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
@@ -321,7 +323,7 @@ async def ack_text_during_album(uid, buf, ctx, chat_id):
                and not e.get("is_forward") and not e.get("web_target")]
     if any(e.get("photo_ack_sent") for e in entries):
         buf["photo_ack_sent"] = True
-    await _ack_photo_batch(uid, buf, ctx, chat_id)
+    await _ack_photo_batch(uid, buf, ctx, chat_id, offer_bill=False)   # ALBUMBILL
     for e in entries:
         e["photo_ack_sent"] = True
 
@@ -3152,7 +3154,7 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     return True
 
 
-async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False):
+async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False, offer_bill=True):
     """SEC-R20 H7-3-11 (Khanh 20/11, rule 5/11): photos that would attach to a kept post wait one collection window
     first.  A post typed inside it goes WITH these photos (the broker sent photos, then the next post); with no text
     the window ends and the photos attach to the kept post as before (LATEPHOTO)."""
@@ -3160,7 +3162,7 @@ async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=
            "album": True, "late_target": route["row"], "late_kind": route["kind"],
            "photo_ack_sent": photo_ack_sent}
     _buffers[uid] = buf
-    await _ack_photo_batch(uid, buf, ctx, chat_id)   # PHOTOACK: the receipt never waits for the window
+    await _ack_photo_batch(uid, buf, ctx, chat_id, offer_bill=offer_bill)   # PHOTOACK: the receipt never waits for the window
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
@@ -3312,7 +3314,7 @@ async def _update_hold_notice(ctx, chat_id, entry, text):
 
 
 async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False,
-                             ack=True):
+                             ack=True, offer_bill=True):
     """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold.
     ack=False: the caller says its own line (the Sửa path adopts the hold at once)."""
     entry = _quiet_photos.get(uid)
@@ -3334,7 +3336,7 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
                                 ack_sent=photo_ack_sent, held_at=entry["at"])
     log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
     if ack:
-        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True)   # PHOTOACK: receipt at once, no question
+        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True, offer_bill=offer_bill)   # PHOTOACK: receipt at once, no question
     loop = asyncio.get_running_loop()
     entry["timer"] = loop.call_later(
         QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
@@ -6492,7 +6494,7 @@ async def _continue_confirm_correction(
     await _send_supplement_result(ctx, uid, chat_id, listing_id, result)
 
 
-async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
+async def _handle_confirm_photo(update, ctx, confirming, file_id, caption, offer_bill=True):
     """Photo sent while a draft summary is pending: attach to the draft
     and re-show the summary."""
     uid = update.effective_user.id
@@ -6566,7 +6568,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         prefix += phone_note + "\n\n"
     sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
-        reply_markup=_with_bill_offer(ctx, uid, kb, file_id))
+        reply_markup=_with_bill_offer(ctx, uid, kb, file_id) if offer_bill else kb)   # ALBUMBILL
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
     # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
     await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
@@ -7089,7 +7091,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             # FIX5b: an album without text while the summary card waits is held quietly too (as a single photo).
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
                                      reply_to_message_id=entry.get("reply_to_message_id"),
-                                     photo_ack_sent=entry.get("photo_ack_sent", False))
+                                     photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, "quiet_hold")
             return
         if len(targets) >= 2:
@@ -7101,7 +7103,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         for index, file_id in enumerate(entry["photos"]):
             await _handle_confirm_photo(
                 entry["update"], ctx, confirming, file_id,
-                caption if index == 0 else "")
+                caption if index == 0 else "", offer_bill=False)   # ALBUMBILL: no bill offer on an album
         _log_album_route(entry, key, "confirm")
         return
     if not _buffers.get(uid):
@@ -7120,12 +7122,12 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             # FIX5 (Khanh 29/11) + FIX5b: an album without text is held quietly too; the question waits 5 minutes.
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
                                      reply_to_message_id=entry.get("reply_to_message_id"),
-                                     photo_ack_sent=entry.get("photo_ack_sent", False))
+                                     photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, "quiet_hold")
             return
         if route["kind"] in ("attach", "attach_recent"):
             await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
-                              photo_ack_sent=entry.get("photo_ack_sent", False))
+                              photo_ack_sent=entry.get("photo_ack_sent", False), offer_bill=False)
             _log_album_route(entry, key, route["kind"])
             return
         if route["kind"] == "join_photo_first":
@@ -7897,7 +7899,7 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
             or (active_buf and active_buf.get("texts"))
             or durable_route in ("attach", "attach_recent"))
         if not explicit_target and has_text:
-            await _ack_photo_batch(uid, entry, ctx, msg.chat.id)
+            await _ack_photo_batch(uid, entry, ctx, msg.chat.id, offer_bill=False)   # ALBUMBILL
         elif (not explicit_target and not active_buf
               and durable_route == "none" and not recent):
             await _tell_photo_first_wait(uid, entry, ctx, msg.chat.id)
