@@ -331,6 +331,8 @@
     listingClients: function (id) { return request('GET', '/api/listing/' + seg(id) + '/clients'); },
     /** GET /api/share-bookings -> { items:[{id,token,link,listing_id,listing_title,name,phone,preferred_date,note,created_at,share_view_count}] } */
     shareBookings: function () { return request('GET', '/api/share-bookings'); },
+    /** POST /api/listing/<id>/softreq { answers:{ key: 'y'|'n'|'u' } } -> { answers }. SOFTREQ: chỉ chủ căn ghi; người khác nhận 404. */
+    setSoftreq: function (listingId, answers) { return request('POST', '/api/listing/' + seg(listingId) + '/softreq', null, { answers: answers }); },
     /** GET /api/propose/<request_id> -> { request, has_slot, slot_released:false, can_release, propose_cooldown_until, already_submitted, listings[], failed_summary, stale_count, max_listings }. Chỉ đọc, không có tác dụng phụ. */
     propose: function (requestId) { return request('GET', '/api/propose/' + seg(requestId)); },
     /** POST /api/propose/<request_id>/release -> { released }. */

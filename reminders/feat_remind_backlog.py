@@ -40,7 +40,7 @@ def _line(kind, row, broker_id, number=1):
     if kind == "rented":
         # FLOWFIX-D F22: the client is already "Đã thuê" but no deal (commission) was recorded.
         name = escape(row.get("name") or "khách chưa có tên")
-        return row["id"], f"Khách {name} đã thuê nhưng chưa ghi giao dịch.", InlineKeyboardButton(
+        return row["id"], f"Khách {name} đã thuê nhà nhưng chưa có giao dịch được ghi nhận.", InlineKeyboardButton(
             f"{number}. Ghi deal", callback_data="deal:new")
     if kind == "response":
         client = db.get_client(row["client_id"], broker_id=broker_id)

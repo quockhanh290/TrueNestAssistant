@@ -480,7 +480,8 @@ async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _p, act, request_id = (q.data.split(":", 2) + ["", ""])[:3]
     req = db.xbroker_confirm.owner_request(request_id, uid)
     if not req:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"])
+        await q.edit_message_text(db.match.foreign_request_text(
+            db.get_match_request(request_id) if request_id else None))
         return
     if act == "keep":
         await q.edit_message_text(db.xbroker.NUDGE_KEPT_TEXT_VI)
@@ -488,7 +489,7 @@ async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if act == "close":
         db.xbroker_confirm.close_by_owner(request_id, uid)
         await q.edit_message_text(
-            "Em đã đóng yêu cầu rồi nhé ✓",
+            "Em đã đóng yêu cầu ✓",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("✓ Đã đóng", callback_data="noop:done")]]))
 
@@ -586,7 +587,7 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     n = db.count_responses(mr_id)
@@ -608,7 +609,7 @@ async def match_request_close_confirm(update: Update, ctx: ContextTypes.DEFAULT_
     mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     if not db.match.request_open(r):
@@ -749,6 +750,8 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
         trial_left = rec["trial_left"]
         pn = get_pronoun(uid)
         lines = []
+        # SOFTREQ: one text line, no button; labels only (never the client's own words).
+        ask = _softreq_lead_line(r, c, [l for l, _s in scored])
         for l, s in scored:
             p = l.get("parsed") or {}
             title = listing_rules.listing_display_name(p)
@@ -762,6 +765,7 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
                     f"🎯 Có lead mới phù hợp với tin của {pn}!\n\n"
                     f"Cần: {req_summary}\n\n"
                     f"Tin phù hợp:\n" + f"\n".join(lines)
+                    + (f"\n\n{ask}" if ask else "")
                     + (_lead_trial_left_text(uid, trial_left)
                        if trial_left else "")
                 ),
@@ -780,6 +784,13 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
         except Exception as e:
             log.warning("proactive notify failed for %s: %s", uid, e)
     return sent
+
+
+def _softreq_lead_line(request, client, listings):
+    """SOFTREQ text line for a lead DM: the client's wishes this broker's listings lack an answer for."""
+    from db import softreq
+    keys = softreq.request_keys(request) or softreq.client_keys(client)
+    return softreq.bot_line(keys, {l["id"]: softreq.effective_answers(l["id"]) for l in listings})
 
 
 # Round RX texts (X10 answer A, 18/10/2026).
@@ -1597,7 +1608,7 @@ async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _, mr_id, _ = _parse_mresp_cb(q.data)
     r = db.get_match_request(mr_id)
     if not r or r["broker_id"] != uid:
-        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+        await q.edit_message_text(db.match.foreign_request_text(r),
                                   reply_markup=menu_button_keyboard())
         return
     if not db.match.request_open(r):
@@ -1641,14 +1652,14 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if uid == r["broker_id"]:
         # Requester side: can only message brokers that responded.
         if not db.has_responded(r["id"], target_id):
-            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+            await q.edit_message_text(db.match.foreign_request_text(r),
                                       reply_markup=menu_button_keyboard())
             return
         responder_id = target_id
     else:
         # Responder side: can only reply within their own thread.
         if not db.has_responded(r["id"], uid):
-            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+            await q.edit_message_text(db.match.foreign_request_text(r),
                                       reply_markup=menu_button_keyboard())
             return
         responder_id = uid

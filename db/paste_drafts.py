@@ -133,7 +133,11 @@ def _migrate_photo_holds(conn):
                       # PRODFIX K4 19/11: the paged "which post?" buttons, so
                       # "▸" still works after a restart while the photos are held.
                       ("choice_json", "TEXT"),
-                      ("forward_source", "TEXT")):
+                      ("forward_source", "TEXT"),
+                      # FIX4-4 (L5-E): the 30-minute "which post?" question: where it was asked and when its
+                      # buttons go, so a bot restart does not lose the deadline.
+                      ("question_chat_id", "INTEGER"), ("question_message_id", "INTEGER"),
+                      ("question_due", "REAL"), ("question_stray", "TEXT")):
         if name not in cols:
             conn.execute(
                 f"ALTER TABLE paste_photo_holds ADD COLUMN {name} {ddl}")
@@ -924,6 +928,22 @@ def add_photos_to_draft(broker_id, draft_id, photo_file_ids, now=None):
     return get_paste_draft(draft_id, broker_id=broker_id, now=now)
 
 
+def remove_photo_from_drafts(broker_id, file_id, now=None):
+    """DEBTPHOTO: take one photo back out of this broker's kept drafts (it was a bill). Returns the drafts touched."""
+    touched = 0
+    for row in list_paste_drafts(broker_id, now=now):
+        photos = list(row.get("photo_file_ids") or [])
+        if file_id not in photos:
+            continue
+        photos = [p for p in photos if p != file_id]
+        with closing(connect()) as conn:
+            conn.execute("UPDATE paste_drafts SET photo_file_ids = ? WHERE id = ? AND broker_id = ?",
+                         (json.dumps(photos, ensure_ascii=False), row["id"], broker_id))
+            conn.commit()
+        touched += 1
+    return touched
+
+
 def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):
     """Persist the broker's duplicate decision on an owned draft."""
     with closing(connect()) as conn:
@@ -951,10 +971,10 @@ def expired_for_digest(broker_id, now=None):
 # A kept text post without a photo lives 5 days.  The broker gets ONE own message on day 4 (not tied to
 # notify_digest) and, when it expires, ONE sentence with a short summary of each post BEFORE it is deleted.
 PASTE_REMIND_BEFORE_S = 86400
-EXPIRY_SOON_VI = ("Các tin chưa có ảnh sau đây sẽ hết hạn trong vòng 24 giờ:\n{lines}\n"
-                  "{Pn} gửi ảnh cho em hoặc mở mục Cần xem trong app để xử lý nhé.")
-EXPIRED_VI = ("Các tin chưa có ảnh sau đây đã được xóa vì đã quá 5 ngày kể từ khi gửi:\n{lines}\n"
-              "Nếu vẫn cần đăng, {pn} gửi lại tin kèm ảnh nhé.")
+EXPIRY_SOON_VI = ("Các tin dưới đây chưa có ảnh và sẽ hết hạn trong vòng 24 giờ:\n{lines}\n"
+                  "{Pn} có thể gửi thêm ảnh cho em hoặc mở mục Cần xem trong ứng dụng để hoàn tất.")
+EXPIRED_VI = ("Các tin dưới đây đã được xóa vì chưa được bổ sung ảnh sau 5 ngày:\n{lines}\n"
+              "Nếu vẫn muốn đăng, {pn} vui lòng gửi lại tin kèm ảnh nhé.")
 
 
 def _ensure_expiry_notice(conn):
@@ -1008,7 +1028,7 @@ def expiry_text(kind, pronoun, rows, show=3):
     """The Vietnamese sentence for a day-4 reminder (kind "soon") or an expiry notice ("expired")."""
     lines = ["• «%s»" % post_summary(r) for r in rows[:show]]
     if len(rows) > show:
-        lines.append("• và %d bài khác" % (len(rows) - show))
+        lines.append("• Và %d tin khác" % (len(rows) - show))
     template = EXPIRY_SOON_VI if kind == "soon" else EXPIRED_VI
     return template.format(lines="\n".join(lines), Pn=pronoun.capitalize(), pn=pronoun)
 
@@ -1094,6 +1114,44 @@ def get_photo_hold(broker_id, hold_id, now=None):
             "SELECT * FROM paste_photo_holds WHERE id = ? AND broker_id = ? "
             "AND expires_at > ?", (hold_id, broker_id, now)).fetchone()
     return _photo_hold_row(row)
+
+
+def set_photo_question_due(broker_id, hold_id, chat_id, message_id, wait_s, stray_listing_id=None):
+    """FIX4-4: remember the question message of an owned hold and that its buttons come off ``wait_s`` seconds from
+    now (the clock is read here, in the core layer). True when stored."""
+    due = time.time() + wait_s
+    with closing(connect()) as conn:
+        cur = conn.execute(
+            "UPDATE paste_photo_holds SET question_chat_id = ?, question_message_id = ?, question_due = ?,"
+            " question_stray = ? WHERE id = ? AND broker_id = ?",
+            (chat_id, message_id, float(due), None if stray_listing_id is None else str(stray_listing_id),
+             hold_id, broker_id))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def clear_photo_question_due(broker_id, hold_id):
+    """FIX4-4: the question was answered or its buttons are off. True when a deadline was cleared."""
+    with closing(connect()) as conn:
+        cur = conn.execute(
+            "UPDATE paste_photo_holds SET question_due = NULL WHERE id = ? AND broker_id = ?"
+            " AND question_due IS NOT NULL", (hold_id, broker_id))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def list_photo_questions_due(now=None):
+    """FIX4-4: every live hold whose question still has a deadline, oldest deadline first (read at start-up).
+    Each row carries ``question_left``: seconds to the deadline (<= 0 = already past)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE question_due IS NOT NULL AND question_message_id IS NOT NULL"
+            " AND expires_at > ? ORDER BY question_due ASC", (now,)).fetchall()
+    out = [_photo_hold_row(row) for row in rows]
+    for item in out:
+        item["question_left"] = item["question_due"] - now
+    return out
 
 
 def claim_photo_hold(broker_id, hold_id, now=None):

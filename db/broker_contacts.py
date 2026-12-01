@@ -34,14 +34,14 @@ QR_TYPES = ("image/png", "image/jpeg", "image/webp")
 
 REFUSAL = {
     ("telegram", "bad_telegram"): "Nhập tên người dùng Telegram dạng @ten_nguoi_dung (5–32 ký tự chữ, số hoặc dấu gạch dưới) hoặc link t.me/ten.",
-    ("zalo", "bad_phone"): "Nhập số điện thoại Zalo gồm 10 chữ số (ví dụ 0905 123 456) hoặc link dạng zalo.me/...",
+    ("zalo", "bad_phone"): "Nhập số điện thoại Zalo gồm 10 chữ số hoặc liên kết dạng zalo.me/...",
     ("whatsapp", "bad_whatsapp"): "Nhập số WhatsApp kèm mã quốc gia, ví dụ +84 905 123 456, hoặc số 0905 123 456.",
     ("telegram", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
     ("zalo", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
     ("whatsapp", "bad_type"): "Thông tin Telegram/Zalo/WhatsApp chưa hợp lệ.",
-    ("zalo", "qr_type"): "Ảnh mã QR chỉ nhận định dạng PNG, JPG hoặc WEBP.",
-    ("zalo", "qr_too_large"): "Ảnh mã QR tối đa 2 MB.",
-    ("zalo", "qr_invalid"): "Không đọc được ảnh mã QR, hãy chọn ảnh khác.",
+    ("zalo", "qr_type"): "Vui lòng chọn ảnh PNG, JPG hoặc WebP.",
+    ("zalo", "qr_too_large"): "Ảnh vượt quá 2 MB. Vui lòng chọn ảnh nhỏ hơn.",
+    ("zalo", "qr_invalid"): "Không đọc được ảnh mã QR. Vui lòng chọn ảnh khác.",
 }
 
 

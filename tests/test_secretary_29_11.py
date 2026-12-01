@@ -236,9 +236,9 @@ def test_connection_of_broker_is_stored_and_explained(feat, bot, clock):
     assert '"can_read_messages": true' in rows[0]["rights_json"]    # rights object read from api_kwargs
     first = bot.calls[0]
     assert first["chat_id"] == A and first["business_connection_id"] is None
-    assert "Bot không bao giờ tự gửi cho khách" in first["text"] and "do bạn bấm nút" in first["text"]
+    assert "Em chỉ gửi tin nhắn cho khách khi bạn xác nhận" in first["text"]
     assert [b.callback_data for row in first["markup"].inline_keyboard for b in row] == ["sec:off"]
-    assert [b.text for row in first["markup"].inline_keyboard for b in row] == ["Tắt thư ký"]
+    assert [b.text for row in first["markup"].inline_keyboard for b in row] == ["Tắt chế độ thư ký"]
 
 
 def test_connection_without_reply_right_is_stored_as_cannot_reply(feat, bot, clock):
@@ -246,7 +246,7 @@ def test_connection_without_reply_right_is_stored_as_cannot_reply(feat, bot, clo
     assert sql("SELECT can_reply FROM business_connections")[0]["can_reply"] == 0
     dispatch(feat, bot, conn_update("BC-NR", B, True, "no_reply", clock.t))
     assert sql("SELECT can_reply FROM business_connections WHERE connection_id='BC-NR'")[0]["can_reply"] == 0
-    assert "chưa có quyền trả lời thay" in bot.to(B)[0]["text"]
+    assert "chưa được cấp quyền gửi tin nhắn thay" in bot.to(B)[0]["text"]
 
 
 def test_second_connection_update_does_not_explain_again(feat, bot, clock):
@@ -292,10 +292,10 @@ def test_full_need_makes_one_correct_card_after_the_batching_window(feat, bot, c
     card_msgs = bot.to(A)[1:]
     assert len(card_msgs) == 1
     text = card_msgs[0]["text"]
-    assert "👤 Anna" in text and "Khách đã nói đủ thông tin chính" in text
+    assert "Khách: Anna" in text and "Khách đã cung cấp đủ thông tin chính" in text
     assert "2 căn của" in text and "dọn vào 15/12/2026" in text
-    assert "Bot chưa gửi gì cho khách" in text
-    assert buttons(card_msgs[0]) == ["Gửi căn hợp", "Lưu khách", "Bỏ qua"]     # nothing missing: no "Gửi câu hỏi"
+    assert "Em chưa gửi tin nhắn nào cho khách" in text
+    assert buttons(card_msgs[0]) == ["Gửi căn phù hợp", "Lưu khách", "Bỏ qua"]     # nothing missing: no "Gửi câu hỏi"
     sweep(feat, bot)
     assert len(bot.to(A)[1:]) == 1                          # one card, not one per sweep
     assert bot.business() == []
@@ -310,22 +310,22 @@ def test_messages_of_the_same_customer_are_gathered_into_one_card(feat, bot, clo
     sweep(feat, bot)
     cards = sql("SELECT request_text FROM business_cards")
     assert len(cards) == 1 and "dưới 15tr" in cards[0]["request_text"]
-    assert "Còn thiếu: ngày dọn vào" in bot.to(A)[1]["text"]       # budget came from the second message
+    assert "Cần hỏi thêm: ngày dọn vào" in bot.to(A)[1]["text"]       # budget came from the second message
 
 
 def test_missing_fields_become_the_right_question_in_vietnamese(feat, bot, clock):
     connect_broker(feat, bot, clock)
     card = make_card(feat, bot, clock, NEED_NO_BUDGET)
     shown = bot.to(A)[1]
-    assert "Còn thiếu: ngân sách, ngày dọn vào" in shown["text"]
+    assert "Cần hỏi thêm: ngân sách, ngày dọn vào" in shown["text"]
     assert buttons(shown)[0] == "Gửi câu hỏi"
     tap(feat, bot, cb_of(shown, "Gửi câu hỏi"))
     (sent,) = bot.business()
     assert sent["chat_id"] == CUST1 and sent["business_connection_id"] == CONN
     # db.secretary.CLIENT_TEXT ask_intro + ask_budget + ask_move_in (order: budget, area, bedrooms, move_in)
-    assert sent["text"] == ("Dạ em chào anh/chị ạ. Để em tìm đúng căn cho anh/chị, anh/chị cho em xin thêm vài thông tin nhé:\n"
+    assert sent["text"] == ("Chào anh/chị, để tìm căn phù hợp với nhu cầu của anh/chị, anh/chị cho em xin thêm vài thông tin nhé:\n"
                             "- Ngân sách tối đa mỗi tháng khoảng bao nhiêu ạ?\n"
-                            "- Anh/chị dự định dọn vào ngày nào ạ?")
+                            "- Anh/chị dự định chuyển vào ngày nào ạ?")
     assert sql("SELECT ask_sent_at FROM business_cards WHERE card_id=?", (card["card_id"],))[0]["ask_sent_at"] == clock.t
 
 
@@ -346,7 +346,7 @@ def test_matches_message_has_at_most_three_own_listings_and_a_share_link(feat, b
     make_card(feat, bot, clock)
     shown = bot.to(A)[1]
     assert "4 căn của" in shown["text"]
-    tap(feat, bot, cb_of(shown, "Gửi căn hợp"))
+    tap(feat, bot, cb_of(shown, "Gửi căn phù hợp"))
     (sent,) = bot.business()
     assert sent["chat_id"] == CUST1 and sent["business_connection_id"] == CONN
     page = db.share.list_share_pages(A)[0]
@@ -363,7 +363,7 @@ def test_other_brokers_listings_are_not_counted_on_my_card(feat, bot, clock):
     make_card(feat, bot, clock)
     shown = bot.to(A)[1]
     assert "Chưa có căn nào của" in shown["text"]
-    assert "Gửi căn hợp" not in buttons(shown)
+    assert "Gửi căn phù hợp" not in buttons(shown)
 
 
 def test_save_client_creates_a_client_once_and_skip_deletes_the_request_text(feat, bot, clock):
@@ -433,11 +433,11 @@ def test_old_button_after_reload_after_skip_and_other_brokers_button_do_not_send
     assert len(bot.business()) == 1
     card2 = make_card(fs, bot, clock, NEED_NO_BUDGET, cust=CUST2, name="Bao")
     res = tap(fs, bot, f"sec:{card2['card_id']}:ask", user=B)      # broker B taps broker A's button
-    assert res.toasts == [("Thẻ này không còn nữa.", True)] and len(bot.business()) == 1
+    assert res.toasts == [("Thẻ này không còn khả dụng.", True)] and len(bot.business()) == 1
     assert sql("SELECT ask_sent_at FROM business_cards WHERE card_id=?", (card2["card_id"],))[0]["ask_sent_at"] is None
     tap(fs, bot, f"sec:{card2['card_id']}:skip")
     gone = tap(fs, bot, f"sec:{card2['card_id']}:ask")             # old message after the card was dropped
-    assert gone.toasts == [("Thẻ này không còn nữa.", True)] and len(bot.business()) == 1
+    assert gone.toasts == [("Thẻ này không còn khả dụng.", True)] and len(bot.business()) == 1
 
 
 def test_two_open_cards_are_independent(feat, bot, clock):
@@ -459,7 +459,7 @@ def test_after_24_hours_the_broker_gets_the_text_to_copy_and_nothing_is_sent(fea
     tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
     assert bot.business() == []
     copy = bot.to(A)[-1]["text"]
-    assert "đã quá 24 giờ kể từ tin cuối của khách" in copy and "Ngân sách tối đa mỗi tháng" in copy
+    assert "đã quá 24 giờ kể từ tin nhắn cuối của khách" in copy and "Ngân sách tối đa mỗi tháng" in copy
     assert sql("SELECT ask_sent_at FROM business_cards WHERE card_id=?", (card["card_id"],))[0]["ask_sent_at"] is None
 
 
@@ -468,7 +468,7 @@ def test_without_reply_right_the_broker_gets_the_text_to_copy(feat, bot, clock):
     make_card(feat, bot, clock, NEED_NO_BUDGET)
     tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
     assert bot.business() == []
-    assert "bot chưa có quyền trả lời thay" in bot.to(A)[-1]["text"]
+    assert "em chưa được cấp quyền gửi tin nhắn thay" in bot.to(A)[-1]["text"]
 
 
 def test_telegram_refusing_the_send_gives_the_text_to_copy_and_keeps_the_lock(feat, bot, clock):
@@ -477,7 +477,7 @@ def test_telegram_refusing_the_send_gives_the_text_to_copy_and_keeps_the_lock(fe
     bot.fail_business = True
     tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
     assert bot.business() == []
-    assert "Telegram không cho gửi" in bot.to(A)[-1]["text"]
+    assert "Telegram không cho phép gửi tin nhắn" in bot.to(A)[-1]["text"]
     assert sql("SELECT ask_sent_at FROM business_cards WHERE card_id=?", (card["card_id"],))[0]["ask_sent_at"] is not None
 
 
@@ -488,7 +488,7 @@ def test_deadline_is_shown_in_vietnam_time_when_host_date_differs(feat, bot, clo
     customer_says(feat, bot, clock, NEED_FULL)
     clock.advance(61)
     sweep(feat, bot)
-    assert "Trả lời được tới 00:30 01/12 (giờ VN)" in bot.to(A)[1]["text"]
+    assert "Có thể gửi tin nhắn đến 00:30 01/12 (giờ VN)" in bot.to(A)[1]["text"]
 
 
 # ---------------------------------------------------------------- 5. switching off
@@ -499,7 +499,7 @@ def test_connection_turned_off_in_telegram_stops_everything_and_deletes_data(fea
     dispatch(feat, bot, conn_update(CONN, A, False, "9.0", clock.t))
     for table in ("business_connections", "business_cards", "business_inbox"):
         assert sql(f"SELECT * FROM {table}") == [], table
-    assert "đã xoá dữ liệu kết nối" in bot.to(A)[-1]["text"]
+    assert "đã xóa dữ liệu kết nối" in bot.to(A)[-1]["text"]
     sent = len(bot.calls)
     customer_says(feat, bot, clock, NEED_FULL, sender=CUST2, chat=CUST2)
     clock.advance(120)
@@ -511,9 +511,9 @@ def test_turn_off_button_deletes_data_can_be_tapped_again_and_stops_reading(feat
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock)
     first = tap(feat, bot, "sec:off")
-    assert first.toasts[0][0].startswith("Đã tắt thư ký và xoá dữ liệu kết nối")
+    assert first.toasts[0][0].startswith("Em đã tắt chế độ thư ký và xóa dữ liệu kết nối")
     again = tap(feat, bot, "sec:off")
-    assert again.toasts == [("Thư ký đang tắt rồi.", True)]
+    assert again.toasts == [("Chế độ thư ký đang tắt.", True)]
     assert sql("SELECT * FROM business_connections") == [] and sql("SELECT * FROM business_cards") == []
     customer_says(feat, bot, clock, NEED_FULL, sender=CUST2, chat=CUST2)
     assert sql("SELECT * FROM business_inbox") == []              # the connection still exists in Telegram: ignored
@@ -743,7 +743,7 @@ def test_C_refused_send_keeps_the_lock_and_the_button_says_it_was_not_sent(feat,
     bot.fail_business = True
     res = tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
     labels = [b.text for row in res.edits[-1][1].inline_keyboard for b in row]
-    assert "Chưa gửi được, đã đưa tin để chép" in labels
+    assert "Chưa gửi được" in labels
     assert not any(label.startswith("✓ Đã gửi") for label in labels)
     bot.fail_business = False
     card_id = sql("SELECT card_id FROM business_cards")[0]["card_id"]
@@ -785,18 +785,18 @@ def test_E_turned_off_secretary_is_not_switched_on_by_a_new_connection_and_can_b
     tap(feat, bot, "sec:off")
     connect_broker(feat, bot, clock, conn_id="BC-A-2")             # the broker re-adds the bot in Telegram
     offer = bot.to(A)[-1]
-    assert offer["text"].startswith("Thư ký đang tắt") and "Bật thư ký" in buttons(offer)
+    assert offer["text"].startswith("Chế độ thư ký của") and "đang tắt" in offer["text"] and "Bật chế độ thư ký" in buttons(offer)
     assert sql("SELECT * FROM business_connections") == []
     customer_says(feat, bot, clock, NEED_FULL, conn_id="BC-A-2")
     assert sql("SELECT * FROM business_inbox") == []
     res = tap(feat, bot, "sec:on")
-    assert res.toasts == [("Đã bật thư ký ✅", False)]
+    assert res.toasts == [("Đã bật chế độ thư ký ✅", False)]
     assert [r["connection_id"] for r in sql("SELECT connection_id FROM business_connections")] == ["BC-A-2"]
     customer_says(feat, bot, clock, NEED_FULL, conn_id="BC-A-2")
     clock.advance(61)
     sweep(feat, bot)
     assert len(sql("SELECT * FROM business_cards")) == 1
-    assert tap(feat, bot, "sec:on").toasts == [("Thư ký đang bật rồi.", False)]
+    assert tap(feat, bot, "sec:on").toasts == [("Chế độ thư ký đang bật.", False)]
 
 
 def test_E_switch_on_without_any_connection_asks_to_add_the_bot_and_other_brokers_are_unaffected(feat, bot, clock):

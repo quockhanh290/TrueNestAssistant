@@ -48,13 +48,13 @@ _SCHEMA = (
 )
 
 XBROKER_NUDGE_AFTER_H = 24      # [QĐ Khanh 30/11] one nudge when nobody proposed after 24 h
-NO_RECIPIENTS_TEXT_VI = ("Chưa có môi giới nào có căn khớp,"
-                         " em sẽ báo khi có căn mới đăng.")
-NUDGE_TEXT_VI = ("Yêu cầu của {pn} đăng tìm cho khách {client} đã 24 giờ mà chưa có môi giới nào"
-                 " đề xuất căn. {Pn} muốn làm gì tiếp ạ?")
-NUDGE_KEPT_TEXT_VI = "Đã giữ, em báo khi có đề xuất."
-NUDGE_WIDEN_LABEL = "Nới tiêu chí"
-NUDGE_KEEP_LABEL = "Giữ nguyên chờ tiếp"
+NO_RECIPIENTS_TEXT_VI = ("Hiện chưa có môi giới nào có căn phù hợp. Yêu cầu vẫn được giữ mở,"
+                         " em sẽ báo khi có môi giới đề xuất căn.")
+NUDGE_TEXT_VI = ("Đã 24 giờ kể từ khi {pn} đăng nhu cầu tìm nhà cho khách {client} nhưng chưa nhận được"
+                 " đề xuất nào. {Pn} muốn xử lý thế nào ạ?")
+NUDGE_KEPT_TEXT_VI = "Em vẫn giữ yêu cầu mở với tiêu chí hiện tại và sẽ báo khi có môi giới đề xuất căn."
+NUDGE_WIDEN_LABEL = "Mở rộng tiêu chí"
+NUDGE_KEEP_LABEL = "Tiếp tục chờ"
 NUDGE_CLOSE_LABEL = "Đóng yêu cầu"
 SEEN_TEXT_VI = "Đã xem lúc {when}"
 NOT_SEEN_TEXT_VI = "Chưa xem"

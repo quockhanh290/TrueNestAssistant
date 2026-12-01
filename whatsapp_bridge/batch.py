@@ -38,6 +38,7 @@ Photo bytes/download live outside the engine (media ids only here).
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import time
@@ -164,6 +165,9 @@ class Batch:
     started_at: float = 0.0
     last_at: float = 0.0
     reason: str = ""         # silence|hardcap|split|save_kw
+    ev_ms: list = field(default_factory=list)      # BRIDGELOG: ms of each photo/text event (not persisted)
+    n_text: int = 0                                # BRIDGELOG: text events that joined this batch
+    photo_after_text: int = 0                      # BRIDGELOG: a photo event arrived after a text event
 
     @property
     def combined_text(self) -> str:
@@ -275,6 +279,10 @@ class Batcher:
             return []
         b.reason = reason
         log.info("gather end batch=%s reason=%s photos=%d", b.batch_id, reason, len(b.photos))
+        try:
+            self._log_close(b, reason, now)
+        except Exception:  # noqa: BLE001 - logging never changes batching
+            pass
         prev = self.recent.get(sender)
         self.recent[sender] = (b.batch_id, now)
         # The broker already answered the supplement question for this burst.
@@ -371,10 +379,29 @@ class Batcher:
         b = self.batches.get(sender)
         if b is None:
             b = next((a[1] for a in acts if len(a) > 1 and isinstance(a[1], Batch)), None)
+        if b is not None and self.batches.get(sender) is b:
+            b.ev_ms.append(ms)
+            if ev.kind == "text":
+                b.n_text += 1
+            elif ev.kind == "image" and b.n_text > 0:
+                b.photo_after_text = 1
         price = 1 if b is not None and parse_listing(b.combined_text).get("price_vnd") else 0
         log.info("gather event batch=%s kind=%s t_ms=%d gap_ms=%d photos_so_far=%d has_price=%d",
                  b.batch_id if b else 0, "photo" if ev.kind == "image" else "text", ms,
                  0 if prev is None else ms - prev, len(b.photos) if b else 0, price)
+
+    def _log_close(self, b: "Batch", reason: str, now: float) -> None:
+        """BRIDGELOG: one line when a batch closes. No text, no phone, no chat id (6-hex hash)."""
+        evs = b.ev_ms or [int(b.started_at * 1000), int(b.last_at * 1000)]
+        gaps = [evs[i] - evs[i - 1] for i in range(1, len(evs))][:20]
+        last = evs[-1]
+        price = 1 if parse_listing(b.combined_text).get("price_vnd") else 0
+        why = {"silence": "silence", "complete": "quick_close", "hardcap": "max"}.get(reason, "other")
+        chat = hashlib.sha1(str(b.sender).encode()).hexdigest()[:6]
+        log.info("bridge gather channel=whatsapp chat=%s texts=%d photos=%d has_price=%d photo_after_text=%d reason=%s "
+                 "first_last_ms=%d last_close_ms=%d gaps_ms=%s",
+                 chat, b.n_text, len(b.photos), price, b.photo_after_text, why, last - evs[0],
+                 int(now * 1000) - last, ",".join(str(g) for g in gaps) or "-")
 
     def on_event(self, ev: Event) -> list:
         acts = self._on_event(ev)

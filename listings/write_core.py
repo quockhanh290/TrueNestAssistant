@@ -221,7 +221,7 @@ def _viewing_address_texts(broker_id):
                         f"{Pn} chọn hồ sơ này để đặt lịch nhé?",
         "client_required": (f"Chưa có hồ sơ khách này. {Pn} tạo hồ sơ trước "
                             "rồi tiếp tục đặt lịch nhé?"),
-        "move_too_soon": f"Giờ mới phải cách lúc đổi ít nhất 1 tiếng. {Pn} chọn giờ khác giúp em nhé.",
+        "move_too_soon": f"Khi đổi lịch, giờ xem mới phải cách thời điểm hiện tại ít nhất 1 giờ. {Pn} chọn thời gian khác nhé.",
         "not_pending": ("Lịch này không còn chờ xác nhận. "
                         f"Muốn bỏ lịch thì {pn} dùng nút Hủy lịch nhé."),
     }

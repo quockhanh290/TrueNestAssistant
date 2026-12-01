@@ -216,19 +216,68 @@ def _photo_hold_text(uid, key, **kw):
     return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
 
 
-async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False):
+def _bill_offer_kwargs(uid, state, ctx, file_id):
+    """DEBTPHOTO: a broker who owes fees gets a small "this is a bill" button on the photo receipt."""
+    from account import feat_payment  # lazy: avoid cycle
+    photos = state.get("photos") or []
+    markup = feat_payment.bill_offer_markup(ctx, uid, file_id or (photos[0] if photos else None))
+    return {"reply_markup": markup} if markup else {}
+
+
+def _draft_waits_for_photo(ctx, uid, basket=None):
+    """DEBTPHOTO: True when some draft or card of this broker still waits for its photo."""
+    if paste_drafts.waiting_photo_posts(uid):
+        return True
+    if basket and (basket.get("texts") or []) and not (basket.get("photos") or []):
+        return True
+    awaiting = ctx.user_data.get("awaiting")
+    if awaiting and awaiting.get("field") == "photos":
+        return True
+    guided = ctx.user_data.get("guided")
+    if guided and GUIDED_STEPS[guided["step"]] == "photos":
+        return True
+    confirming = ctx.user_data.get(_cc.CK())
+    if confirming:
+        listing = db.get_listing(confirming.get("listing_id"))
+        if listing and not (listing.get("photo_file_ids") or listing.get("photos")):
+            return True
+    return False
+
+
+def withdraw_photo(uid, file_id):
+    """DEBTPHOTO: the photo turned out to be a bill; take it out of every place that is still holding it
+    (collection basket, quiet hold, kept drafts). A photo already turned into a listing stays there."""
+    buf = _buffers.get(uid)
+    if buf and file_id in (buf.get("photos") or []):
+        buf["photos"] = [p for p in buf["photos"] if p != file_id]
+    entry = _quiet_photos.get(uid)
+    if entry and file_id in entry["photos"]:
+        entry["photos"] = [p for p in entry["photos"] if p != file_id]
+        if entry["photos"]:
+            quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=entry["chat_id"], reply_to=entry.get("reply_to"),
+                                        ack_sent=entry.get("photo_ack_sent", False), held_at=entry["at"])
+        else:
+            if entry.get("timer"):
+                entry["timer"].cancel()
+            _quiet_photos.pop(uid, None)
+            quiet_store.forget_quiet_hold(uid)
+    paste_drafts.remove_photo_from_drafts(uid, file_id)
+
+
+async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None):
     """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
     the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
+    extra = _bill_offer_kwargs(uid, state, ctx, file_id)
     if held:
-        sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"))
+        sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
         state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
         return
     await ctx.bot.send_message(
         chat_id,
-        f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
+        f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…", **extra)
 
 
 async def ack_text_during_album(uid, buf, ctx, chat_id):
@@ -3030,37 +3079,76 @@ _quiet_photos = {}                # uid -> {"photos", "chat_id", "at", "reply_to
 # loses its buttons.  The photos are already a "Ảnh chờ chọn bài" row of Cần xem (paste_photo_holds, 5 days, listed
 # by review_queue._collect), so nothing is sent and no reminder goes out.  Memory timer like the quiet hold: a
 # restart inside the 30 minutes leaves the buttons on the old question (they still work, the row is durable).
+# FIX4-4 (30/11): the deadline is stored on the hold row; bot._post_init calls restore_photo_question_timers.
 PHOTO_QUESTION_WAIT = 30 * 60
 _question_timers = {}             # (uid, hold_id) -> asyncio TimerHandle
 
 
-def _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
-    """(Re)start the 30-minute timer of one photo question message."""
+def _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None,
+                                wait=None, persist=True):
+    """(Re)start the 30-minute timer of one photo question message.  FIX4-4: the deadline is also written on the hold
+    row (paste_photo_holds.question_due), so ``restore_photo_question_timers`` can finish the job after a restart."""
     if not (message_id and hold_id):
         return
+    wait = PHOTO_QUESTION_WAIT if wait is None else wait
     key = (uid, str(hold_id))
     old = _question_timers.pop(key, None)
     if old is not None:
         old.cancel()
+    if persist:
+        try:
+            paste_drafts.set_photo_question_due(uid, hold_id, chat_id, message_id, wait, stray_listing_id)
+        except Exception:
+            log.exception("photo question deadline not stored uid=%s hold=%s", uid, hold_id)
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return
     _question_timers[key] = loop.call_later(
-        PHOTO_QUESTION_WAIT,
+        wait,
         lambda: loop.create_task(_photo_question_timed_out(
             ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray_listing_id)))
+
+
+def _forget_photo_question_due(uid, hold_id):
+    try:
+        paste_drafts.clear_photo_question_due(uid, hold_id)
+    except Exception:
+        log.exception("photo question deadline not cleared uid=%s hold=%s", uid, hold_id)
 
 
 def _clear_photo_question_timeout(uid, hold_id):
     handle = _question_timers.pop((uid, str(hold_id)), None)
     if handle is not None:
         handle.cancel()
+    _forget_photo_question_due(uid, hold_id)
+
+
+async def restore_photo_question_timers(bot, ctx_factory):
+    """FIX4-4 (L5-E after a restart): a deadline already past -> take the buttons off now; one still ahead -> arm the
+    timer again for the time left.  The deadline lives on the hold row, so nothing depends on the old process."""
+    for row in paste_drafts.list_photo_questions_due():
+        uid, hold_id = row["broker_id"], row["id"]
+        if (uid, str(hold_id)) in _question_timers:
+            continue
+        try:
+            ctx = ctx_factory(uid)
+            chat_id, message_id = row.get("question_chat_id") or uid, row["question_message_id"]
+            stray = row.get("question_stray") or None
+            left = row["question_left"]
+            if left <= 0:
+                await _photo_question_timed_out(ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray)
+            else:
+                _arm_photo_question_timeout(ctx, uid, chat_id, message_id, hold_id, stray_listing_id=stray,
+                                            wait=left, persist=False)
+        except Exception:
+            log.exception("could not restore a photo question timer uid=%s hold=%s", uid, hold_id)
 
 
 async def _photo_question_timed_out(ctx, uid, chat_id, message_id, hold_id, *, stray_listing_id=None):
     """30 minutes without a tap: take the buttons off the old question; the photos wait in Cần xem."""
     _question_timers.pop((uid, str(hold_id)), None)
+    _forget_photo_question_due(uid, hold_id)
     if not paste_drafts.get_photo_hold(uid, hold_id):
         return                    # answered, dropped or expired meanwhile: nothing to do
     pending = ctx.user_data.get("photo_ask")
@@ -7431,8 +7519,11 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         ctx.user_data.get(_cc.CK()) and receipt_basket
         and (receipt_basket.get("texts") or [])
         and not receipt_basket.get("guided"))
+    # DEBTPHOTO (Khanh 30/11): with a draft or card waiting for its photo, the photo goes to it as for a broker
+    # who owes nothing; the receipt carries a small "this is a bill" button instead of a question.
     if (not mg_id and not ctx.user_data.get("receipt_pending")
-            and not summary_basket_owns and db.unpaid_deals(uid)):
+            and not summary_basket_owns and db.unpaid_deals(uid)
+            and not _draft_waits_for_photo(ctx, uid, receipt_basket)):
         from account import feat_payment  # lazy: avoid cycle
         await feat_payment.ask_is_receipt(
             update, ctx, uid, file_id, caption=caption)
@@ -7760,7 +7851,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             await _hold_quiet_photos(uid, ctx, msg.chat.id, [file_id], reply_to_message_id=msg.message_id)
             return
         if route["kind"] in ("attach", "attach_recent"):
-            await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
+            await _ack_photo_batch(uid, {}, ctx, msg.chat.id, file_id=file_id)
             await _hold_late_photos(uid, ctx, msg.chat.id, [file_id], route, photo_ack_sent=True)
             return
         if route["kind"] == "join_photo_first":

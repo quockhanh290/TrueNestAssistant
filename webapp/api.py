@@ -445,6 +445,10 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
             item["fit_note"] = candidate["fit_note_text"]
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
+        if candidate.get("floor_note_text"):
+            item["floor_note"] = candidate["floor_note_text"]
+        if candidate.get("softreq_line"):       # SOFTREQ: answers under the listing
+            item["softreq_line"] = candidate["softreq_line"]
         items.append(item)
     card_titles = listing_rules.picker_card_titles(
         [candidate["listing"] for candidate in result["items"]])
@@ -486,6 +490,23 @@ def get_client_viewing_listings(broker_id, client_id):
             "items": items, "total": len(items)}, 200
 
 
+def set_listing_softreq(broker_id, listing_id, body):
+    """POST /api/listing/<id>/softreq {answers: {key: "y"|"n"|"u"}} (SOFTREQ).
+
+    Only the listing's owner writes; anyone else gets the same 404 as an unknown listing."""
+    from db import softreq
+    answers = (body or {}).get("answers")
+    if not isinstance(answers, dict):
+        return {"error": "bad_request", "error_vi": "Thiếu câu trả lời."}, 400
+    try:
+        stored = softreq.set_answers(listing_id, broker_id, answers)
+    except softreq.SoftreqError as exc:
+        if exc.kind == "not_found":
+            return {"error": "not_found"}, 404
+        return {"error": exc.kind, "error_vi": "Câu trả lời không hợp lệ."}, 400
+    return {"answers": stored}, 200
+
+
 def get_listing_clients(broker_id, listing_id, limit=20):
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
@@ -502,7 +523,8 @@ def get_listing_clients(broker_id, listing_id, limit=20):
               "pet_note": candidate.get("pet_note_text"),
               "fit_matched": candidate.get("fit_matched") or [],
               "fit_note": candidate.get("fit_note_text"),
-              "over_budget_note": candidate.get("over_budget_note")}
+              "over_budget_note": candidate.get("over_budget_note"),
+              "floor_note": candidate.get("floor_note_text")}
              for candidate in result["items"]]
     return {"count": result["total"], "total": result["total"],
             "listing": listing_summary(row),
@@ -1261,7 +1283,7 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
         return out, 402 if refusal["kind"] == "tier_required" else 400
     return {k: result[k] for k in ("text", "lang", "template", "templates",
                                     "max_chars", "text_limit", "listings",
-                                    "reminder", "client")}, 200
+                                    "reminder", "client", "softreq")}, 200
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
@@ -1576,6 +1598,8 @@ def get_propose(broker_id, request_id):
                 broker_id, req, now, state=priority_state),
         }
     scored = []
+    from db import softreq
+    softreq_keys = softreq.request_keys(req)
     for candidate in result["items"]:
         r = candidate["listing"]
         p = master_schema.normalize_parsed(r.get("parsed") or {})
@@ -1592,6 +1616,8 @@ def get_propose(broker_id, request_id):
         item["warning_label"] = candidate["warning_label"]
         if candidate.get("pet_note_text"):
             item["pet_note"] = candidate["pet_note_text"]
+        if softreq_keys:        # SOFTREQ: the block asked in the mini app; fixed labels only
+            item["softreq"] = softreq.listing_block(r["id"], softreq_keys)
         # Detailed quality info for improvement suggestions (Khanh 2026-10-16)
         item["quality_missing"] = [
             {"label": label, "weight": w} for label, w in missing_detailed
@@ -1959,6 +1985,12 @@ def get_xbroker_board(broker_id, request_id):
     rows = xc.board_rows(request_id)
     db.xbroker.mark_board_seen(request_id, broker_id)   # XBROKER3: first open stamps each responder's "seen"
     items = [_xc_item(r, open_contacts) for r in rows]
+    from db import softreq
+    wish_keys = softreq.request_keys(req)
+    for item in items:      # SOFTREQ: the listing broker's answers as one line under the listing
+        line = softreq.answer_line(wish_keys, softreq.effective_answers(item["id"]))
+        if line:
+            item["softreq_line"] = line
     contacts = []
     for rid, lids in xc.confirmed_by_responder(request_id).items():
         b = db.get_broker(rid) or {}

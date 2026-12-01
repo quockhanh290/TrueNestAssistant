@@ -834,18 +834,18 @@ def _contacts_text(broker: dict) -> str:
 
 def _contacts_public_line(broker: dict) -> str:
     """CONTACTSET 29/11: one line saying which buttons a client sees on the share page; the full screen is the mini app's
-    Cài đặt › Thông tin liên lạc (bot = mini app: same db.broker_contacts, no second copy of the rule)."""
+    Cài đặt › Thông tin liên hệ (bot = mini app: same db.broker_contacts, no second copy of the rule)."""
     from db import broker_contacts
     names = ["Gọi"] if broker.get("phone") else []
     names += [c["label"] for c in broker_contacts.public_channels(broker)]
-    return "👀 Kênh liên hệ khách thấy: " + (" · ".join(names) if names else "Chưa có kênh liên hệ")
+    return "Kênh liên hệ hiển thị: " + (" · ".join(names) if names else "Chưa có kênh liên hệ")
 
 
 def _contacts_kb() -> InlineKeyboardMarkup:
     from telegram import WebAppInfo
     from core.utils import webapp_url
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📲 Cài đặt kênh liên hệ",
+        [InlineKeyboardButton("Cài đặt kênh liên hệ",
                               web_app=WebAppInfo(url=webapp_url("/settings/contacts")))],
         [InlineKeyboardButton("👤 Sửa tên", callback_data="contact:edit:name")],
         [InlineKeyboardButton("📱 Sửa SĐT", callback_data="contact:edit:phone")],
@@ -2017,6 +2017,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":
         await feat_payment.receipt_yes_cb(update, ctx)
+    elif data.startswith("pay:isbill:"):
+        await feat_payment.photo_is_bill_cb(update, ctx)
     elif data == "pay:receipt_no":
         await feat_payment.receipt_no_cb(update, ctx)
     elif data.startswith("pay:pick:"):
@@ -2493,6 +2495,10 @@ async def _post_init(application):
         await feat_intake.restore_quiet_photos(application.bot, _ctx)   # FIX5c
     except Exception:
         log.exception("restoring quiet photo holds failed")
+    try:
+        await feat_intake.restore_photo_question_timers(application.bot, _ctx)   # FIX4-4 (L5-E)
+    except Exception:
+        log.exception("restoring photo question timers failed")
 
 
 def install_early_handlers(app):

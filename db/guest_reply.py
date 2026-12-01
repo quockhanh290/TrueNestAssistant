@@ -6,6 +6,7 @@ reader (broker_clients.client_request), the hard matching rules (db.matching) an
 """
 import re
 import time
+from contextlib import closing
 
 import db
 from db import matching, send_rules, share as share_db
@@ -17,6 +18,9 @@ MAX_LISTINGS = 3
 MIN_GAP = 3.0            # seconds between two answered guest queries of one broker
 _clock = time.monotonic
 _last = {}               # broker id -> clock of the last answered query
+
+REUSE_WINDOW_S = 24 * 3600   # FIX4-3: same broker + same chat + same listing inside this window -> the same /s/ page
+_wall = time.time            # wall clock for the window (tests move it here)
 
 _VI_HINT = re.compile(r"\b(pn|tr|can|thue|nha|gia|trieu|phong|ngu|tim|muon|cho)\b", re.I)
 
@@ -86,15 +90,54 @@ def _brief(parsed):
     return "·".join(parts)
 
 
-def _line(row, token, base_url):
+def _ensure_reuse(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS guest_share_page (broker_id INTEGER NOT NULL, chat_key TEXT NOT NULL,"
+                 " token TEXT NOT NULL, started_at REAL NOT NULL, PRIMARY KEY (broker_id, chat_key))")
+
+
+def share_page_for(broker_id, chat_key, rows, now=None, path=None):
+    """The ONE /s/ token for this client's chat. FIX4-6 (Khanh 30/11): every listing the same broker sends to the same
+    chat inside 24 hours lives on one page; a listing sent later is added to that page, so the link never changes.
+    After 24 hours, or when the page was cancelled / expired, a new page is made and remembered.
+    chat_key None = no reuse (a page for just these listings)."""
+    now = _wall() if now is None else now
+    ids = [r["id"] for r in rows]
+    title = listing_display_name(rows[0].get("parsed")) if len(rows) == 1 else ""
+
+    def make():
+        # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
+        return share_db.create_share_page(broker_id, ids, title=title, prepared=True, lang="", path=path)
+
+    if chat_key is None:
+        return make()
+    key = str(chat_key)
+    with closing(share_db.connect(path)) as conn:
+        _ensure_reuse(conn)
+        old = conn.execute("SELECT token, started_at FROM guest_share_page WHERE broker_id = ? AND chat_key = ?",
+                           (broker_id, key)).fetchone()
+        conn.commit()
+    if old and now - old["started_at"] < REUSE_WINDOW_S:
+        page = share_db.get_share_page(old["token"], path=path, bump_view=False)
+        if page and page.get("broker_id") == broker_id:
+            if share_db.add_listings_to_share_page(old["token"], broker_id, ids, path=path):
+                return old["token"]
+    token = make()
+    with closing(share_db.connect(path)) as conn:
+        _ensure_reuse(conn)
+        conn.execute("INSERT OR REPLACE INTO guest_share_page (broker_id, chat_key, token, started_at)"
+                     " VALUES (?,?,?,?)", (broker_id, key, token, now))
+        conn.commit()
+    return token
+
+
+def _line(row):
     from core.utils import fmt_price
     parsed = row.get("parsed") or {}
-    url = send_rules.share_links(base_url, token, 1)["url"]
     bits = [listing_display_name(parsed), fmt_price(parsed.get("price_vnd")), _brief(parsed)]
-    return " · ".join(b for b in bits if b) + "\n" + url, url
+    return " · ".join(b for b in bits if b)
 
 
-def compose(caller_id, query_text, reply_text, bot_username=""):
+def compose(caller_id, query_text, reply_text, bot_username="", chat_key=None):
     """Everything the handler needs. Returns a dict:
     state: 'unregistered' | 'empty' | 'ok' | 'none'; text: the one answer; lang; need: the request read;
     can_save: whether the broker may be offered "Lưu khách này"; preview: first link or None."""
@@ -110,17 +153,15 @@ def compose(caller_id, query_text, reply_text, bot_username=""):
     client = criteria_client(caller_id, need)
     hits = own_matches(caller_id, client) if client else []
     base_url = send_rules.public_base_url() if hits else ""
-    lines, first = [], None
-    for row in hits if base_url else []:
-        # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
-        token = share_db.create_share_page(caller_id, [row["id"]], title=listing_display_name(row.get("parsed")),
-                                           prepared=True, lang="")
-        line, url = _line(row, token, base_url)
-        lines.append(line)
-        first = first or url
+    shown = hits if base_url else []
+    lines = [_line(row) for row in shown]
+    url = None
+    if shown:
+        token = share_page_for(caller_id, chat_key, shown)
+        url = send_rules.share_links(base_url, token, 1)["url"]
     if not lines:
         return {"state": "none", "lang": lang, "need": need, "text": tx["none"], "preview": None}
-    return {"state": "ok", "lang": lang, "need": need, "preview": first,
-            "text": tx["intro"].format(n=len(lines)) + "\n\n" + "\n\n".join(lines)}
+    return {"state": "ok", "lang": lang, "need": need, "preview": url,
+            "text": tx["intro"].format(n=len(lines)) + "\n\n" + "\n".join(lines) + "\n\n" + url}
 
 

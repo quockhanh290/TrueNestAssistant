@@ -251,9 +251,9 @@ def test_f18_reminder_text_and_once():
     assert len(bot.calls) == 1
     chat, text = bot.calls[0][0], bot.calls[0][1]
     assert chat == A
-    assert text == ("Các tin chưa có ảnh sau đây sẽ hết hạn trong vòng 24 giờ:\n"
+    assert text == ("Các tin dưới đây chưa có ảnh và sẽ hết hạn trong vòng 24 giờ:\n"
                     "• «Cho thuê căn 2PN An Thượng giá 9 triệu gần biển»\n"
-                    "Bạn gửi ảnh cho em hoặc mở mục Cần xem trong app để xử lý nhé.")
+                    "Bạn có thể gửi thêm ảnh cho em hoặc mở mục Cần xem trong ứng dụng để hoàn tất.")
     _job(day + 1800, bot)
     assert len(bot.calls) == 1, "chi nhac mot lan"
     assert paste_drafts.get_paste_draft(row["id"], now=day) is not None, "nhac khong xoa bai"
@@ -275,9 +275,9 @@ def test_f18_expired_is_told_with_summary_before_delete():
                                              now=day - 5.2 * 86400)
     bot = _job(day)
     assert len(bot.calls) == 1
-    assert bot.calls[0][1] == ("Các tin chưa có ảnh sau đây đã được xóa vì đã quá 5 ngày kể từ khi gửi:\n"
+    assert bot.calls[0][1] == ("Các tin dưới đây đã được xóa vì chưa được bổ sung ảnh sau 5 ngày:\n"
                                "• «Nhà nguyên căn Ngũ Hành Sơn 3PN xem ngay»\n"
-                               "Nếu vẫn cần đăng, bạn gửi lại tin kèm ảnh nhé.")
+                               "Nếu vẫn muốn đăng, bạn vui lòng gửi lại tin kèm ảnh nhé.")
     assert _sql("SELECT COUNT(*) FROM paste_drafts WHERE id = ?", row["id"]) == [(0,)]
     assert len(_job(day + 1800, bot).calls) == 1
 
@@ -301,7 +301,7 @@ def test_f22_rented_client_without_deal_in_morning_backlog_with_deal_button():
     now = make_now(2026, 11, 29, 8, 0)
     sections, buttons, keys = feat_remind_backlog.morning_parts(A, now)
     lines = [l for _, ls in sections for l in ls]
-    assert lines == ["1. Khách Mai đã thuê nhưng chưa ghi giao dịch."], lines
+    assert lines == ["1. Khách Mai đã thuê nhà nhưng chưa có giao dịch được ghi nhận."], lines
     assert [(b.text, b.callback_data) for b in buttons] == [("1. Ghi deal", "deal:new")]
     assert keys[0][1] == "rented:" + cid
 
@@ -341,8 +341,9 @@ def test_f17_silence_closes_viewing_and_tells_broker_once():
     assert v["status"] == "done" and "Không rõ kết quả" in v["notes"].splitlines()
     told = _closed_texts(bot)
     assert len(told) == 1 and told[0][0] == A
-    assert told[0][1] == ("Em chưa nhận được kết quả buổi xem với Lan hôm 24/11 sau 4 ngày. Em đã đóng lịch với "
-                          "trạng thái «Không rõ kết quả». Bạn vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
+    assert told[0][1] == ("Em đã hỏi kết quả buổi xem nhà với Lan ngày 24/11 nhưng sau 4 ngày vẫn chưa nhận được phản hồi.\n\n"
+                          "Em đã đóng lịch với trạng thái «Không rõ kết quả».\n\n"
+                          "Bạn vẫn có thể cập nhật kết quả bằng nút bên dưới.")
     assert told[0][2].inline_keyboard, "co nut ghi ket qua"
     assert len(deal_outcome.silence_events(A, 0)) == 1, "co admin van ghi nhu cu"
     _run_viewings(bot, make_now(2026, 11, 29, 11, 0))

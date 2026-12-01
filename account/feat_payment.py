@@ -161,6 +161,45 @@ async def ask_is_receipt(update, ctx, uid, file_id, caption=""):
         ]))
 
 
+BILL_OFFER_BUTTON = "Đây là bill chuyển khoản"
+
+
+def bill_offer_markup(ctx, uid, file_id):
+    """DEBTPHOTO: a small button under the photo receipt of a broker who owes fees.
+
+    The photo went to the waiting draft; one tap says it was a bill after all. The offer is kept per nonce so
+    a second tap, or a tap on an old message, is harmless. Returns None when there is nothing to offer."""
+    if not file_id or not db.unpaid_deals(uid, missing_table_ok=True):
+        return None
+    offers = ctx.user_data.setdefault("bill_offers", {})
+    nonce = secrets.token_hex(4)
+    while nonce in offers:
+        nonce = secrets.token_hex(4)
+    offers[nonce] = {"file_id": file_id, "used": False}
+    while len(offers) > 5:
+        offers.pop(next(iter(offers)))
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        BILL_OFFER_BUTTON, callback_data=f"pay:isbill:{nonce}")]])
+
+
+async def photo_is_bill_cb(update, ctx):
+    """The broker says the photo we took for a draft is a transfer receipt: take it back, go the bill way."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    offer = ctx.user_data.get("bill_offers", {}).get(q.data.split(":", 2)[-1])
+    if not offer:
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} up lại ảnh giúp em nhé.")
+        return
+    if offer["used"]:
+        return
+    offer["used"] = True
+    from intake.feat_intake import withdraw_photo  # lazy: avoid cycle
+    withdraw_photo(uid, offer["file_id"])
+    ctx.user_data["receipt_pending"] = {"file_id": offer["file_id"], "caption": ""}
+    await receipt_yes_cb(update, ctx)
+
+
 def _billable_deals(broker_id):
     """Bot candidates use the shared bill refusals; pending stays replaceable."""
     return [deal for deal in db.unpaid_deals(broker_id)

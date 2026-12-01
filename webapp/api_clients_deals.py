@@ -992,6 +992,8 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
             "fee_state": state,
             "fee_note_vi": NO_FEE_NOTE_VI if state == "none" else None,
             "listing_rented": bool(result.get("listing_rented")),
+            # XRENTCONFIRM: the bot tells A the owner was asked; the app shows the same sentence (BOT = MINI APP)
+            "owner_asked_text": result.get("owner_asked_text"),
             "client_status": "rented" if data.get("client_id") else None}, route_status
 
 

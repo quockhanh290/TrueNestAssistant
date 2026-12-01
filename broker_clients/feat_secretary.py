@@ -1,7 +1,7 @@
 """SECRETARY 29/11 (Khanh): Telegram Business handlers of the broker bot.
 
 The bot never writes to a customer on its own.  It prepares a card in the broker's chat with the bot; the broker's tap
-on "Gửi câu hỏi" / "Gửi căn hợp" is the only thing that reaches feat_tg_business.send_text.  Rules live in
+on "Gửi câu hỏi" / "Gửi căn phù hợp" is the only thing that reaches feat_tg_business.send_text.  Rules live in
 db.secretary (R24); this file reads the update, calls them and lays out the broker's messages.
 
 Group -5, before every other handler: a business update stops here (ApplicationHandlerStop), so the flood gate,
@@ -23,37 +23,43 @@ GROUP = -5
 SWEEP_SECONDS = 15
 
 # Text for the BROKER (Vietnamese).  The customer's text is in db.secretary.CLIENT_TEXT.
-T_EXPLAIN = ("Thư ký đã bật ✅\n"
-             "Bot đọc tin khách trong các chat {pn} đã chọn ở Telegram Business, rồi soạn sẵn câu hỏi hoặc căn hợp cho {pn}.\n"
-             "Bot không bao giờ tự gửi cho khách: tin nào đi ra cũng do {pn} bấm nút. "
-             "Tin chào hỏi và chuyện riêng thì bot bỏ qua, không lưu.\n"
-             "Muốn tắt: bấm nút dưới, hoặc vào Cài đặt Telegram > Telegram Business > Chatbots.")
-T_NO_REPLY_RIGHT = "\nLưu ý: bot chưa có quyền trả lời thay {pn}. Bot vẫn soạn sẵn, {pn} tự chép gửi khách."
-T_NOT_BROKER = ("Thư ký chỉ dùng được cho môi giới đã đăng ký TrueNest. "
-                "Nhấn /start trong bot này để đăng ký, rồi nối lại bot ở Telegram Business nhé.")
-T_DISABLED = "Thư ký đã tắt. Em đã xoá dữ liệu kết nối và không đọc tin khách nữa."
-T_OFF_DONE = ("Đã tắt thư ký và xoá dữ liệu kết nối. Muốn bật lại: bấm Bật thư ký. Muốn gỡ hẳn bot khỏi tài khoản: "
-              "Cài đặt Telegram > Telegram Business > Chatbots > xoá bot.")
-T_OFF_ALREADY = "Thư ký đang tắt rồi."
-T_OFF_MSG = ("Thư ký đã tắt, bot không đọc tin khách và đã xoá dữ liệu kết nối. "
-             "Có nối lại bot ở Telegram Business thì thư ký cũng vẫn tắt, tới khi {pn} bấm Bật thư ký.")
-T_OPTED_OUT = "Thư ký đang tắt theo ý {pn}, nên bot chưa đọc tin khách. Bấm nút dưới nếu {pn} muốn bật lại."
-T_ON_DONE = "Đã bật thư ký ✅"
-T_ON_NO_CONN = ("Đã bỏ cờ tắt, nhưng bot chưa có kết nối nào. {pn} thêm bot ở Telegram Business > Chatbots "
-                "để thư ký bắt đầu đọc tin khách.")
-T_ON_ALREADY = "Thư ký đang bật rồi."
-T_FAILED_COPY = "Tin đã đưa ở trên để chép, chưa gửi được cho khách."
-T_CARD_GONE = "Thẻ này không còn nữa."
+T_EXPLAIN = ("Đã bật chế độ thư ký ✅\n\n"
+             "Em sẽ đọc tin nhắn của khách trong các cuộc trò chuyện mà {pn} đã chọn trên Telegram Business, "
+             "soạn sẵn câu hỏi và gợi ý những căn phù hợp cho {pn}.\n\n"
+             "Em chỉ gửi tin nhắn cho khách khi {pn} xác nhận. "
+             "Những tin nhắn chào hỏi và chuyện riêng sẽ được bỏ qua, không lưu lại.\n\n"
+             "Để tắt chế độ thư ký, bấm nút bên dưới hoặc vào Cài đặt Telegram > Telegram Business > Chatbots.")
+T_NO_REPLY_RIGHT = ("\nLưu ý: Em chưa được cấp quyền gửi tin nhắn thay {pn}. "
+                    "Em vẫn sẽ soạn sẵn nội dung để {pn} gửi cho khách.")
+T_NOT_BROKER = ("Chế độ thư ký chỉ dành cho môi giới đã đăng ký TrueNest. "
+                "Bấm /start để đăng ký, sau đó kết nối lại bot với Telegram Business.")
+T_DISABLED = "Đã tắt chế độ thư ký. Em đã xóa dữ liệu kết nối và không còn đọc tin nhắn của khách."
+T_OFF_DONE = ("Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Để sử dụng lại, bấm Bật chế độ thư ký. "
+              "Để ngắt kết nối hoàn toàn, vào Cài đặt Telegram > Telegram Business > Chatbots > Xóa bot.")
+T_OFF_ALREADY = "Chế độ thư ký đang tắt."
+T_OFF_MSG = ("Chế độ thư ký đang tắt. Em không đọc tin nhắn của khách và đã xóa dữ liệu kết nối. "
+             "Việc kết nối lại bot trên Telegram Business sẽ không tự bật chế độ thư ký. "
+             "Để sử dụng lại, {pn} cần bấm Bật chế độ thư ký.")
+T_OPTED_OUT = ("Chế độ thư ký của {pn} đang tắt nên em không đọc tin nhắn của khách. "
+               "{pn} có thể bấm nút bên dưới để bật lại.")
+T_ON_DONE = "Đã bật chế độ thư ký ✅"
+T_ON_NO_CONN = "Để hoàn tất việc bật chế độ thư ký, {pn} cần kết nối bot với Telegram Business trong mục Chatbots."
+T_ON_ALREADY = "Chế độ thư ký đang bật."
+T_FAILED_COPY = "Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên."
+T_CARD_GONE = "Thẻ này không còn khả dụng."
 T_ALREADY_SENT = "Đã gửi rồi."
 T_SENT = "Đã gửi cho khách ✓"
 T_SKIPPED = "Đã bỏ qua."
 T_SAVED = "Đã lưu khách ✓"
-T_COPY = "Em chưa gửi được cho khách ({why}). {pn} chép tin dưới đây rồi gửi tay nhé:\n\n{text}"
-WHY = {"expired": "đã quá 24 giờ kể từ tin cuối của khách", "no_rights": "bot chưa có quyền trả lời thay {pn}",
-       "off": "kết nối thư ký đã tắt", "error": "Telegram không cho gửi"}
-B_ASK, B_MATCH, B_SAVE, B_SKIP, B_OFF = "Gửi câu hỏi", "Gửi căn hợp", "Lưu khách", "Bỏ qua", "Tắt thư ký"
-B_ON = "Bật thư ký"
-B_FAILED = "Chưa gửi được, đã đưa tin để chép"
+T_COPY = ("Em chưa gửi được tin nhắn cho khách ({why}). "
+          "{pn} có thể sao chép nội dung bên dưới để gửi trực tiếp nhé:\n\n{text}")
+WHY = {"expired": "đã quá 24 giờ kể từ tin nhắn cuối của khách",
+       "no_rights": "em chưa được cấp quyền gửi tin nhắn thay {pn}",
+       "off": "kết nối Telegram Business đã bị tắt hoặc gỡ", "error": "Telegram không cho phép gửi tin nhắn"}
+B_ASK, B_MATCH, B_SAVE, B_SKIP, B_OFF = ("Gửi câu hỏi", "Gửi căn phù hợp", "Lưu khách", "Bỏ qua",
+                                         "Tắt chế độ thư ký")
+B_ON = "Bật chế độ thư ký"
+B_FAILED = "Chưa gửi được"
 
 
 def _clock(ts):
@@ -66,19 +72,20 @@ def _cb(card_id, action):
 
 def card_text(card, view, pn, status):
     lines = ["📨 Khách mới hỏi thuê (Telegram Business)",
-             "👤 " + (view["name"] or "(chưa có tên)"),
+             "Khách: " + (view["name"] or "(chưa có tên)"),
              "Nhu cầu: " + (view["summary"] or "chưa đọc được nhu cầu cụ thể"),
-             ("Còn thiếu: " + ", ".join(view["missing_labels"])) if view["missing_labels"]
-             else "Khách đã nói đủ thông tin chính"]
+             ("Cần hỏi thêm: " + ", ".join(view["missing_labels"])) if view["missing_labels"]
+             else "Khách đã cung cấp đủ thông tin chính"]
     if view["match_count"]:
-        lines.append(f"🏠 {view['match_count']} căn của {pn} hợp với khách")
+        lines.append(f"Căn phù hợp: {view['match_count']} căn của {pn}")
     else:
-        lines.append(f"🏠 Chưa có căn nào của {pn} hợp với khách")
+        lines.append(f"Chưa có căn nào của {pn} phù hợp với khách")
     if status == "ok":
-        lines.append(f"⏳ Trả lời được tới {_clock(view['deadline_ts'])} (giờ VN)")
+        lines.append(f"Có thể gửi tin nhắn đến {_clock(view['deadline_ts'])} (giờ VN)")
     else:
-        lines.append("⚠️ " + WHY.get(status, WHY["error"]).format(pn=pn) + ": bấm gửi thì em đưa tin để " + pn + " tự chép")
-    lines.append("Bot chưa gửi gì cho khách. Bấm nút nào thì bot mới gửi.")
+        lines.append("⚠️ " + WHY.get(status, WHY["error"]).format(pn=pn) + ": bấm gửi để em đưa nội dung cho " + pn
+                     + " sao chép")
+    lines.append(f"Em chưa gửi tin nhắn nào cho khách. Em chỉ gửi khi {pn} bấm nút gửi bên dưới.")
     return "\n".join(lines)
 
 

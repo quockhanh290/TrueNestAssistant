@@ -446,8 +446,9 @@ NUDGE_AFTER = NUDGE_AFTER_S
 # viewing is closed as "không rõ kết quả".  The viewing status set has no "unknown": it is stored as "done"
 # (no contact record, no client move - only db.update_viewing) with this note, so every list shows it closed.
 UNKNOWN_RESULT_NOTE = "Không rõ kết quả"
-UNKNOWN_RESULT_TEXT_VI = ("Em chưa nhận được kết quả buổi xem với {client} hôm {when} sau 4 ngày. Em đã đóng lịch với "
-                          "trạng thái «Không rõ kết quả». {Pn} vẫn có thể bấm nút bên dưới để cập nhật kết quả ạ.")
+UNKNOWN_RESULT_TEXT_VI = ("Em đã hỏi kết quả buổi xem nhà với {client} ngày {when} nhưng sau 4 ngày vẫn chưa nhận được phản hồi.\n\n"
+                          "Em đã đóng lịch với trạng thái «Không rõ kết quả».\n\n"
+                          "{Pn} vẫn có thể cập nhật kết quả bằng nút bên dưới.")
 UNKNOWN_RESULT_NOTICE_DAYS = 7
 
 

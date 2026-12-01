@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 
 SAVE_LABEL = "Lưu khách này"
 NOTE_NONE = {
-    "vi": "Có khách vừa nhờ em tìm nhưng {pn} chưa có căn hợp trong kho.\nNhu cầu em đọc được: {need}",
+    "vi": "Có khách vừa nhờ em tìm nhà, nhưng hiện {pn} chưa có căn nào phù hợp.\nNhu cầu của khách: {need}",
     "en": "A client asked me to search but nothing in your stock matches.\nRequest I read: {need}",
 }
 
@@ -44,7 +44,8 @@ async def _answer(update, ctx):
         log.info("guest query dropped (rate cap) caller=%s", gq.caller_id)
         return
     username = getattr(ctx.bot, "username", "") or ""
-    result = await asyncio.to_thread(guest_reply.compose, gq.caller_id, gq.text, gq.reply_text, username)
+    result = await asyncio.to_thread(guest_reply.compose, gq.caller_id, gq.text, gq.reply_text, username,
+                                       gq.chat_id)
     await tg_guest.answer(ctx.bot, gq.query_id, result["text"], preview_url=result["preview"])
     if result["state"] == "none" and result["need"]:
         await _note_to_broker(ctx, gq.caller_id, result)

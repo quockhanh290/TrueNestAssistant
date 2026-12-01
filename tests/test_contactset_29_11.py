@@ -237,7 +237,7 @@ def test_bot_contacts_card_names_what_clients_see_and_opens_the_mini_app(conn_db
     import bot
     bc.save(BROKER, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": False}})
     text = bot._contacts_text(_broker())
-    assert "Kênh liên hệ khách thấy: Gọi · Telegram" in text
+    assert "Kênh liên hệ hiển thị: Gọi · Telegram" in text
     kb = bot._contacts_kb()
     first = kb.inline_keyboard[0][0]
     assert first.web_app is not None and first.web_app.url.endswith("/settings/contacts") or "settings/contacts" in first.web_app.url
@@ -275,7 +275,7 @@ def test_screen_first_visit_prefills_three_cards_and_one_bottom_button(world):
         assert page.locator("[data-ct]").count() == 3
         assert page.input_value("#ct-telegram") == "@kevin_do" and page.input_value("#ct-zalo") == "0905111222"
         assert page.input_value("#ct-whatsapp") == ""
-        assert _bottom(page) == ["Lưu thông tin liên lạc"]
+        assert _bottom(page) == ["Lưu thay đổi"]
         assert page.locator('[data-ct-sw="telegram"]').get_attribute("aria-checked") == "true"
         assert page.locator('[data-ct-sw="whatsapp"]').get_attribute("aria-checked") == "false"
         assert "Có thay đổi chưa lưu" in page.inner_text("[data-ct-msg]"), "lần đầu: nhắc bấm Lưu mới hiện cho khách"
@@ -288,7 +288,7 @@ def test_screen_save_sends_all_three_channels_in_one_put(world):
     try:
         page.fill("#ct-whatsapp", "0905 123 456")
         page.locator('[data-ct-sw="whatsapp"]').click()
-        page.locator(".actionbar__btn:visible", has_text="Lưu thông tin liên lạc").click()
+        page.locator(".actionbar__btn:visible", has_text="Lưu thay đổi").click()
         page.wait_for_timeout(700)
         puts = [json.loads(p[2] or "null") for p in page._qa.posts if p[0] == "PUT" and p[1] == "/api/profile/contacts"]
         assert len(puts) == 1, page._qa.posts
@@ -305,7 +305,7 @@ def test_screen_bad_format_blocks_the_call_and_marks_the_field(world):
     try:
         page.fill("#ct-telegram", "ab")
         page.fill("#ct-whatsapp", "abc")
-        page.locator(".actionbar__btn:visible", has_text="Lưu thông tin liên lạc").click()
+        page.locator(".actionbar__btn:visible", has_text="Lưu thay đổi").click()
         page.wait_for_timeout(400)
         assert not [p for p in page._qa.posts if p[0] == "PUT"], "định dạng sai thì không gọi máy chủ"
         errs = ev(page, "return [...document.querySelectorAll('[data-ct-err]')].filter(vis).map(e => e.textContent);")
@@ -320,7 +320,7 @@ def test_screen_server_400_marks_every_field_it_names(world):
     page = _page(world, put=(400, bad))
     try:
         page.fill("#ct-whatsapp", "0905 123 456")
-        page.locator(".actionbar__btn:visible", has_text="Lưu thông tin liên lạc").click()
+        page.locator(".actionbar__btn:visible", has_text="Lưu thay đổi").click()
         page.wait_for_timeout(600)
         assert "Số Zalo chưa đúng, thử lại." in page.inner_text('[data-ct="zalo"]')
     finally:
@@ -339,7 +339,7 @@ def test_screen_preview_follows_the_switches(world):
 
 
 def test_screen_four_states_error_and_session(world):
-    for status, want in ((500, "Không tải được thông tin liên lạc"), (401, "bot")):
+    for status, want in ((500, "Không tải được thông tin liên hệ"), (401, "bot")):
         page = open_v3(world, "/settings/contacts", mocks=[(r"/api/profile(\?|$)", {"GET": (status, {"error": "x"})})],
                        wait=".v3-page", settle=900)
         try:
@@ -356,7 +356,7 @@ def test_settings_row_summarises_what_clients_see(world):
                    wait='[data-go="/settings/contacts"]', settle=600)
     try:
         row = page.inner_text('[data-go="/settings/contacts"]')
-        assert "Thông tin liên lạc" in row and "Khách thấy: Gọi · Telegram · Zalo" in row, row
+        assert "Thông tin liên hệ" in row and "Hiển thị: Gọi · Telegram · Zalo" in row, row
     finally:
         close(page)
 

@@ -166,7 +166,7 @@ MODES = {
         "steps": [
             "Telegram Business, Chatbots, chọn bot",
             "Khách nhắn, im 60 giây thì có thẻ riêng",
-            "Bấm Gửi câu hỏi, Gửi căn hợp hoặc Bỏ qua"
+            "Bấm Gửi câu hỏi, Gửi căn phù hợp hoặc Bỏ qua"
         ],
         "limit": "Chỉ trả lời trong 24 giờ sau tin cuối khách"
     },

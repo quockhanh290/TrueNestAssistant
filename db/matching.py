@@ -689,6 +689,8 @@ def _fit_fields(item, listing, client):
     note = fit_note_text([k for k in matched if k != "move_in"], "vi")
     if note:
         item["fit_note_text"] = note
+    from . import softreq
+    softreq.annotate(item, listing, client)    # SOFTREQ: answers rank softly, never exclude
 
 
 def _rank(listings, client, limit, include_stale, keywords=(), now=None):
@@ -725,6 +727,9 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
         over_note = over_budget_note(listing, client)
         if over_note:
             item["over_budget_note"] = over_note
+        floor_note = request_fields.floor_note_text(listing, client)
+        if floor_note:
+            item["floor_note_text"] = floor_note
         candidates.append(item)
     # Confirmed inventory always precedes uncertain inventory.  Within each
     # status group rank on the uncapped score; ties: typed keywords, freshness,
@@ -824,6 +829,9 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
         over_note = over_budget_note(row, client)
         if over_note:
             item["over_budget_note"] = over_note
+        floor_note = request_fields.floor_note_text(row, client)
+        if floor_note:
+            item["floor_note_text"] = floor_note
         items.append(item)
     items.sort(key=cmp_to_key(_compare_rank_items))
     for item in items:

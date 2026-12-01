@@ -1,4 +1,5 @@
 """Deals / commission."""
+import sqlite3
 from contextlib import closing
 from .core import connect, _now
 from .listings import get_listing
@@ -553,20 +554,27 @@ def audit_for_admin(since, broker_id=None, path=None):
         return [dict(row) for row in rows]
 
 
-def unpaid_deals(broker_id, path=None):
+def unpaid_deals(broker_id, path=None, missing_table_ok=False):
     """Unpaid deals (công nợ) for a broker, oldest first.
 
     Only deals with a positive commission count — zero/None commissions
     are not debts.
+    missing_table_ok=True (R14, DEBTPHOTO bill offer): a database without the deals table reads as "no debt"
+    instead of raising; the default keeps the old behaviour for every other caller.
     """
     from . import gate
 
     with closing(connect(path)) as conn:
-        rows = conn.execute(
-            "SELECT * FROM deals WHERE broker_id = ? AND paid = 0"
-            " AND commission_vnd > 0 ORDER BY closed_at ASC, id ASC",
-            (broker_id,),
-        ).fetchall()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM deals WHERE broker_id = ? AND paid = 0"
+                " AND commission_vnd > 0 ORDER BY closed_at ASC, id ASC",
+                (broker_id,),
+            ).fetchall()
+        except sqlite3.OperationalError as exc:
+            if missing_table_ok and "no such table" in str(exc).lower():
+                return []
+            raise
         conn.close()
         return [deal for deal in (dict(r) for r in rows)
                 if gate.fee_owed_for_deal(deal, path=path)]

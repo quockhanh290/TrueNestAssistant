@@ -1173,3 +1173,15 @@ details.v3-disc>summary svg{flex:none}
 .v3-ctchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
 .v3-ctchip--telegram,.v3-ctchip--zalo{color:var(--acc-blue)}
 .v3-ctchip--whatsapp{color:var(--acc-green)}
+
+/* SOFTREQ (30/11): khối «Khách cần thêm» + dòng đáp án dưới căn. Chỉ dùng token. */
+.v3-sr{margin:12px 0;padding:12px 14px;border:1px solid var(--b-line);border-radius:var(--r-card,14px);background:var(--b-surface);color:var(--b-ink)}
+.v3-sr__h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.v3-sr__h span{color:var(--b-ink-2);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v3-sr__s{margin:2px 0 8px;color:var(--b-ink-2);font-size:13px}
+.v3-sr__r{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--b-line)}
+.v3-sr__l{font-weight:600}
+.v3-sr__c{display:flex;flex-wrap:wrap;gap:6px}
+.v3-sr__c button{min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);user-select:none}
+.v3-sr__c button.is-on,.v3-sr__c button[aria-pressed="true"]{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary);font-weight:600}
+.v3-sr-line{color:var(--b-ink-2);font-size:12px;line-height:1.35;white-space:normal}
