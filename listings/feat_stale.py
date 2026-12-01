@@ -187,6 +187,17 @@ def _start_stale_session(uid, key):
     return session
 
 
+
+def _debt_refused(result):
+    return isinstance(result, dict) and result.get("kind") == "debt_overdue"
+
+
+async def _send_debt_refusal(q, uid):
+    """DEBTGATE: the overdue-fee reason plus the 'Đã thanh toán' button (same as listings.feat_listings)."""
+    from account import debt_text   # the callback was already answered at the top of stale_action_cb
+    await q.message.reply_text(listing_rules.listing_status_refusal_text("debt_overdue", uid),
+                               reply_markup=debt_text.pay_markup())
+
 async def _stale_callback_expired(q):
     """Give old/invalid stale buttons a visible, harmless response."""
     await q.answer("Phiên cập nhật tin cũ đã hết hoặc tin không còn nữa.",
@@ -384,7 +395,14 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                            show_alert=True)
             return
         # rewriting for repost confirms availability
-        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        if _debt_refused(result):
+            await _send_debt_refusal(q, uid)
+            return
+        if not _write_succeeded(result):
+            await q.answer("Em chưa cập nhật được tin này, " + pn + " mở tin trong app kiểm tra lại giúp em nhé.",
+                           show_alert=True)
+            return
         post = feat_write.generate_post(l, lang="vi")
         await q.message.reply_text(
             f"✍️ Bài đăng mới cho tin này:\n\n{post}\n\n"
@@ -420,6 +438,9 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if act == "ok" and l.get("status") == "uncertain":
             # Decision 48: "Còn trống" from "chưa chắc" brings the listing back even when the round already ended.
             result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+            if _debt_refused(result):
+                await _send_debt_refusal(q, uid)
+                return
             if _write_succeeded(result):
                 await q.answer("Đã cập nhật: vẫn còn trống ✓")
                 if not _is_morning_brief(q):
@@ -431,6 +452,13 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     brief = _listing_brief(l)
     if act == "ok":
         result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        if _debt_refused(result):
+            # DEBTGATE: an "uncertain" home said available again is a re-post; say why, keep the round going.
+            _mark_passed(uid, session, listing_id, skipped=True)
+            await _send_debt_refusal(q, uid)
+            text, kb = _stale_session_view(uid, key, session)
+            await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+            return
         if not _write_succeeded(result):
             _mark_passed(uid, session, listing_id, skipped=True)
             await q.answer("Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",

@@ -49,7 +49,17 @@ async def rf_action(update, ctx):
                                   reply_markup=menu_button_keyboard())
         return False
     if act == "renew":
-        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        if result.get("kind") == "debt_overdue":
+            # DEBTGATE: a re-post refused for an overdue fee says why and opens /v3/pay, never "đã xác nhận".
+            from account import debt_text
+            await q.edit_message_text(listing_rules.listing_status_refusal_text("debt_overdue", uid),
+                                      reply_markup=debt_text.pay_markup())
+            return False
+        if not result.get("ok"):
+            await q.edit_message_text("Em chưa cập nhật được tin này, " + pn + " mở tin trong app kiểm tra lại giúp em nhé.",
+                                      reply_markup=menu_button_keyboard())
+            return False
         await q.edit_message_text(
             "Em đã xác nhận tin còn trống rồi ✓",
             reply_markup=menu_button_keyboard())
