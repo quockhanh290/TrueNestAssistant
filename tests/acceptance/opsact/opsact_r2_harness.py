@@ -94,6 +94,8 @@ def coded(buttons, alert_id, env="staging", pair=None):
         assert data.startswith(head), f"callback {data!r}, expected {head}<code>"
         out.append((label, data[len(head):]))
     assert len(web) <= 1, f"more than one web_app button: {web}"
+    if pair is not None:
+        assert len(web) == 1, f"the timeline web_app button is missing: {web}"
     return out
 
 
