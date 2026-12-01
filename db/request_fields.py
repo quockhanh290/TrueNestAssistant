@@ -30,6 +30,7 @@ REQUEST_KEYS = ("pets_required", "high_floor", "min_floor", "furnishing", "min_b
 # A floor at or below this is clearly not "high" (ground, 1st, 2nd); from HIGH_FLOOR_CLEAR it clearly is.
 HIGH_FLOOR_LOW_MAX = 2
 HIGH_FLOOR_CLEAR = 8
+HOUSE_TYPES = ("house", "villa")       # whole-house listings: the floor wants are not checked against them
 
 _ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4,
              "fifth": 5, "5th": 5, "sixth": 6, "6th": 6, "seventh": 7, "7th": 7, "eighth": 8, "8th": 8,
@@ -348,12 +349,14 @@ def verdicts(listing, client):
     if not wants:
         return {}
     parsed = (listing or {}).get("parsed") or {}
+    # FIX4-2 (Khanh 30/11): a house / villa has no "floor of the building" to compare, so the floor wants do not apply.
+    floor_applies = parsed.get("property_type") not in HOUSE_TYPES
     out = {}
     if wants.get("pets_required"):
         out["pets_required"] = check_pets(parsed)
-    if wants.get("high_floor"):
+    if wants.get("high_floor") and floor_applies:
         out["high_floor"] = check_high_floor(parsed)
-    if wants.get("min_floor"):
+    if wants.get("min_floor") and floor_applies:
         out["min_floor"] = check_min_floor(parsed, int(wants["min_floor"]))
     if wants.get("furnishing") in _FURN_LEVEL:
         out["furnishing"] = check_furnishing(parsed, wants["furnishing"])
