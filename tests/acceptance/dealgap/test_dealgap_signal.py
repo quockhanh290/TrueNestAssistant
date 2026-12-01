@@ -197,6 +197,8 @@ def test_after_a_reminder_the_same_gap_is_not_raised_again(g):
     g.answer(r, "deposited", THREE + 1)
     row, _, _ = g.raised()
     assert g.do(row["id"], "remind")["kind"] == "done"
+    # the outbox sender does not run in this test; without this the unsent notice ages into a queue_stuck alert
+    g.sql("UPDATE outbox_notifications SET sent_at = created_at WHERE sent_at IS NULL")
     sent = len(g.sink.delivered)
     for _ in range(3):
         g.after(DAY)
