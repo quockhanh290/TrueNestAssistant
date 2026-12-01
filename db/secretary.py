@@ -35,14 +35,14 @@ _LOCK_COLUMN = {"ask": "ask_sent_at", "match": "match_sent_at", "save": "saved_a
 CLIENT_LANGS = ("vi", "en")   # the two languages the secretary has customer text for
 CLIENT_TEXT = {
     "ask_intro": {
-        "vi": "Dạ em chào {pronoun} ạ. Để em tìm đúng căn cho {pronoun}, {pronoun} cho em xin thêm vài thông tin nhé:",
+        "vi": "Chào {pronoun}, để tìm căn phù hợp với nhu cầu của {pronoun}, {pronoun} cho em xin thêm vài thông tin nhé:",
         "en": "Hi{name}! To find the right place for you, could you tell me a bit more:",
     },
     "ask_budget": {"vi": "- Ngân sách tối đa mỗi tháng khoảng bao nhiêu ạ?",
                    "en": "- What is your maximum monthly budget?"},
     "ask_area": {"vi": "- {Pronoun} muốn ở khu vực nào ạ?", "en": "- Which area would you like to live in?"},
     "ask_bedrooms": {"vi": "- {Pronoun} cần mấy phòng ngủ ạ?", "en": "- How many bedrooms do you need?"},
-    "ask_move_in": {"vi": "- {Pronoun} dự định dọn vào ngày nào ạ?", "en": "- When would you like to move in?"},
+    "ask_move_in": {"vi": "- {Pronoun} dự định chuyển vào ngày nào ạ?", "en": "- When would you like to move in?"},
 }
 MISSING_ORDER = ("budget", "area", "bedrooms", "move_in")
 MISSING_LABEL_VI = {"budget": "ngân sách", "area": "khu vực", "bedrooms": "số phòng ngủ", "move_in": "ngày dọn vào"}
@@ -489,23 +489,23 @@ def matches_text(card, path=None):
     from . import send_rules
     items = broker_matches(card["broker_id"], card["req"], path)[:MAX_SENT_LISTINGS]
     if not items:
-        return {"ok": False, "reason_vi": "Không còn căn nào của %s hợp với khách này." % _broker_pn(card["broker_id"])}
+        return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
     ids = [item["listing"]["id"] for item in items]
     lang = card["lang"] if card["lang"] in CLIENT_LANGS else "en"
     result = send_rules.prepare_send(card["broker_id"], ids, None, lang=lang, pronoun=_client_pronoun(),
                                      template="short", path=path)
     if not result.get("ok"):
-        return {"ok": False, "reason_vi": (result.get("refusal") or {}).get("text_vi") or "Chưa soạn được tin."}
+        return {"ok": False, "reason_vi": (result.get("refusal") or {}).get("text_vi") or "Em chưa soạn được tin nhắn."}
     return {"ok": True, "text": result["message"], "listing_ids": ids}
 
 
 def compose(card, kind, path=None):
     if kind == "ask":
         text = question_text(card)
-        return {"ok": True, "text": text} if text else {"ok": False, "reason_vi": "Khách đã đủ thông tin chính."}
+        return {"ok": True, "text": text} if text else {"ok": False, "reason_vi": "Khách đã cung cấp đủ thông tin cần thiết."}
     if kind == "match":
         return matches_text(card, path)
-    return {"ok": False, "reason_vi": "Không có tin để gửi."}
+    return {"ok": False, "reason_vi": "Chưa có nội dung để gửi."}
 
 
 # ------------------------------------------------------------------ one tap, one send
@@ -534,14 +534,14 @@ def save_client(card, path=None):
     from .clients import create_client
     from .validate import FieldError
     if card["customer_name"] and client_rules.find_duplicate_clients(card["broker_id"], "", card["customer_name"]):
-        return {"ok": False, "reason_vi": "%s đã có khách tên này trong Quản lý khách." % _broker_pn(card["broker_id"]).capitalize()}
+        return {"ok": False, "reason_vi": "%s đã có khách cùng tên trong mục Quản lý khách." % _broker_pn(card["broker_id"]).capitalize()}
     try:
         client_id = create_client(card["broker_id"], name=card["customer_name"] or "",
                                   requirements_raw=card["request_text"], requirements=card["req"],
                                   urgency="normal", language=card["lang"] if card["lang"] in CLIENT_LANGS else None,
                                   path=path)
     except FieldError:
-        return {"ok": False, "reason_vi": "Chưa lưu được khách này, %s thêm tay trong Quản lý khách nhé." % _broker_pn(card["broker_id"])}
+        return {"ok": False, "reason_vi": "Em chưa lưu được khách này. %s có thể thêm khách trực tiếp trong mục Quản lý khách nhé." % _broker_pn(card["broker_id"])}
     _run("UPDATE business_cards SET saved_client_id=? WHERE card_id=?", (client_id, card["card_id"]), path)
     return {"ok": True, "client_id": client_id}
 
