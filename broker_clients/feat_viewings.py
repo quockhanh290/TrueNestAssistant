@@ -1264,7 +1264,8 @@ async def vw_outcome_home(update, ctx):
     if outcome == "closed":
         # COMMREC 29/11 (Khanh): "để TrueNest tính phí" only when a fee would really be charged (not trial, switch on).
         from db.deal_source import fee_charging_now
-        text += ("  🔑 Ghi giao dịch luôn để TrueNest tính phí nhé?" if fee_charging_now()
-                 else "  🔑 Ghi giao dịch luôn nhé?")
+        text += f"\n🎉 Chúc mừng {get_pronoun(uid)} chốt được căn này nhé!"       # CLOSECONGRATS 01/12 (Khanh)
+        text += ("\n🔑 Ghi giao dịch luôn để TrueNest tính phí nhé?" if fee_charging_now()
+                 else "\n🔑 Ghi giao dịch luôn nhé?")
         markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data=f"deal:tn:{vid}:{index}")]])
     await q.edit_message_text(text, reply_markup=markup)
