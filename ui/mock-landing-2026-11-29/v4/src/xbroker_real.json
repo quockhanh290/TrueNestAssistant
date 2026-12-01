@@ -1,0 +1,222 @@
+{
+ "post": {
+  "ok": true,
+  "reason": null,
+  "request_id": "mr:ea285b293e05",
+  "notified_count": 1,
+  "eligible_count": 1,
+  "no_recipients": false,
+  "text_vi": ""
+ },
+ "confirm_prompt": {
+  "summary": "2PN · Hải Châu · 8tr-12tr · căn hộ",
+  "client": "Trần Minh Khoa"
+ },
+ "posted_text": "Em đã đăng tìm liên môi giới rồi nhé ✓\nEm báo ngay khi có anh em gửi căn phù hợp cho anh. (Đã báo cho 1 môi giới có căn khớp.)",
+ "lead_dm": [
+  {
+   "chat_id": 900000102,
+   "text": "🎯 Có lead mới phù hợp với tin của anh!\n\nCần: 2PN · Hải Châu · 8tr-12tr · căn hộ\n\nTin phù hợp:\n• 2PN · River View Tower — 11,5tr (Match 100%)",
+   "rows": [
+    [
+     "📱 Đề xuất ngay"
+    ],
+    [
+     "🔕 Tắt thông báo loại này"
+    ]
+   ]
+  }
+ ],
+ "lead_dm_count": 1,
+ "submit_note": "AttributeError(\"module 'db.match' has no attribute 'submit_propose_response'\")",
+ "poster_dm": [
+  {
+   "chat_id": 900000101,
+   "text": "🎉 Có môi giới phản hồi cho khách <b>Trần Minh Khoa</b> (1).",
+   "rows": [
+    [
+     "👀 Xem đề xuất"
+    ]
+   ]
+  }
+ ],
+ "ids": {
+  "request": "mr:ea285b293e05",
+  "other_listing": "tg:7bb18f7cee99",
+  "client": "cli:62d4008bd003"
+ },
+ "quality": {
+  "id": "tg:0512d0dac8de",
+  "score": 48.0,
+  "rows": [
+   [
+    "Giá thuê",
+    8,
+    8,
+    true,
+    ""
+   ],
+   [
+    "Ảnh (nên có 3 ảnh)",
+    0,
+    7,
+    false,
+    "Nên có 3 ảnh"
+   ],
+   [
+    "Số phòng ngủ",
+    7,
+    7,
+    true,
+    ""
+   ],
+   [
+    "Diện tích (nhà/căn hộ)",
+    6,
+    6,
+    true,
+    ""
+   ],
+   [
+    "Khu vực",
+    9,
+    9,
+    true,
+    ""
+   ],
+   [
+    "Ngày trống",
+    0,
+    5,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Loại hình",
+    4,
+    4,
+    true,
+    ""
+   ],
+   [
+    "Số WC",
+    0,
+    4,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "SĐT liên hệ",
+    4,
+    4,
+    true,
+    ""
+   ],
+   [
+    "Nội thất",
+    3,
+    3,
+    true,
+    ""
+   ],
+   [
+    "Hợp đồng tối thiểu",
+    2,
+    2,
+    true,
+    ""
+   ],
+   [
+    "Giá điện",
+    0,
+    1,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Giá nước",
+    0,
+    1,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Đặt cọc (tháng)",
+    2,
+    2,
+    true,
+    ""
+   ],
+   [
+    "Mô tả chi tiết",
+    0,
+    2,
+    false,
+    "Viết mô tả trên 50 ký tự"
+   ],
+   [
+    "Tiện ích",
+    0.0,
+    5,
+    false,
+    "Chỉ tiện ích trong danh sách được 0,5 điểm (tối đa 10 tiện ích)"
+   ],
+   [
+    "Điểm nổi bật",
+    0.0,
+    3,
+    false,
+    "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm nổi bật)"
+   ],
+   [
+    "Chính sách pet",
+    0,
+    2,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Tên tòa nhà/dự án",
+    0,
+    7,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Số căn (VD: A1502)",
+    0,
+    4,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Số tầng",
+    0,
+    4,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Phí quản lý",
+    0,
+    4,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "Hướng ban công",
+    0,
+    3,
+    false,
+    "Bổ sung thông tin này"
+   ],
+   [
+    "View",
+    3,
+    3,
+    true,
+    ""
+   ]
+  ]
+ }
+}
