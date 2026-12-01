@@ -6,7 +6,7 @@
   if (q.get('lang') === 'en' || q.get('lang') === 'vi') d.setAttribute('data-lang', q.get('lang'));
   function nav() {
     var en = d.getAttribute('data-lang') === 'en', a = document.getElementById('navKh');
-    if (a) a.setAttribute('href', en ? '#renter-en' : '#renter');
+    if (a) a.setAttribute('href', en ? '#kh-en' : '#kh');
   }
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.getElementById('schemeBtn'), l = document.getElementById('langBtn');
