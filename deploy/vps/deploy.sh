@@ -288,7 +288,10 @@ IN_USE="$(for l in "$CUR"/*; do [ -L "$l" ] && basename "$(readlink -f "$l")"; d
 mapfile -t OLD < <(cd "$REL" && ls -1dt -- */ 2>/dev/null | sed 's#/$##' | grep -E '^[0-9a-f]{12}$' | tail -n +"$((KEEP + 1))" || true)
 for d in "${OLD[@]}"; do
   if grep -qx -- "$d" <<<"$IN_USE"; then echo "giu $d (dang duoc tro toi)"; continue; fi
-  rm -rf -- "${REL:?}/$d"; echo "xoa release cu $d"
+  # Don dep chi la viec phu: deploy da OK + health OK o tren. Loi xoa (vd tep thuoc root do ai do chay python bang root
+  # trong releases/) CHI CANH BAO, khong lam deploy that bai, de van in bang dich vu/loi/dung luong o buoc sau.
+  if rm -rf -- "${REL:?}/$d"; then echo "xoa release cu $d"
+  else echo "CANH BAO: khong xoa duoc release cu $d (xem: find $REL/$d ! -user truenest); deploy van OK" >&2; fi
 done
 RESULT=ok
 echo "Xong."
