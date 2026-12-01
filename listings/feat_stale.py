@@ -186,7 +186,7 @@ def _start_stale_session(uid, key):
     _save_stale_session(uid, session)
     return session
 
-
+
 
 def _debt_refused(result):
     return isinstance(result, dict) and result.get("kind") == "debt_overdue"
