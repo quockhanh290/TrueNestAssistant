@@ -808,10 +808,17 @@ class TestG_LatePhoto(IntakeCase):
         uid = self.broker()
         lid, b, mark = await self.late_photo_question(uid)
         data = self.button("paste:cur:", mark=mark)
-        self.ud(uid).pop("confirming")
+        # Khanh 01/12 (popup, spec mục 6): A is SAVED after the question; a late tap asks Có/Không, nothing added yet.
+        await self.cb(uid, f"cfm:save:{lid}")
+        await self.drain()
+        mark = len(self.outbox)
         await self.cb(uid, data)
         await self.drain()
         self.assertEqual(db.get_listing(lid)["photo_file_ids"], ["pa"])
+        labels = [b.text.strip() for m in self.outbox[mark:]
+                  for row in (getattr(m.get("markup"), "inline_keyboard", None) or []) for b in row]
+        self.assertTrue(any(t.startswith("Có") for t in labels) and any(t.startswith("Không") for t in labels),
+                        f"no Có/Không question: {[(m.get('text') or '')[:60] for m in self.outbox[mark:]]}")
 
     async def test_g6_past_ten_minutes_another_broker_cannot_press_it(self):
         uid, other = self.broker(), self.broker()

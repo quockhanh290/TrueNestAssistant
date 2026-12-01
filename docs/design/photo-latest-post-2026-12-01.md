@@ -28,11 +28,15 @@ khi bài mới nhất còn trong 10 phút.
   (gỡ khỏi bài cũ) và môi giới được báo **một câu** (không im lặng).
 - Chữ tới sau 2 phút (121 giây): ảnh ở lại bài cũ, không báo.
 - Chữ là **sửa bài cũ** (cùng căn, ví dụ đổi giá 18tr → 17tr): ảnh ở lại bài cũ, không báo.
-- **Câu báo đề xuất, chờ Khanh duyệt** (một tin, kèm một nút):
+- **Câu báo — Khanh duyệt nguyên văn 01/12** (một tin, kèm một nút):
   > Em đã chuyển [N] ảnh vừa gửi sang bài mới «[tên căn mới]», vì chữ của bài này tới ngay sau ảnh.
   > Nếu ảnh thuộc bài cũ «[tên căn cũ]», anh/chị bấm «Trả ảnh về bài cũ».
 
   Test chỉ kiểm có đúng một tin chứa «chuyển» và «ảnh», không kiểm nguyên văn, để Khanh sửa câu không phải sửa test.
+- Luật chuyển áp dụng cho MỌI bài nhận ảnh còn nháp, kể cả thẻ tóm tắt đang chờ (ảnh vào thẻ A rồi chữ căn C
+  trong 2 phút thì ảnh sang C) — cổng 01/12 đo được nhánh thẻ chưa chuyển
+  (`tests/acceptance/intake2/test_photo_latest_gate2.py::TestMoveFromTheCard`).
+- Nút «Trả ảnh về bài cũ» phải chạy cả sau khi bot khởi động lại (không chỉ nhớ trong phiên).
 - Ca FIX5 cũ (`tests/test_fix5_photo_then_text_29_11.py`: bài giữ đã 1 giờ, ảnh giữ im rồi chữ tới) không mâu
   thuẫn: bài đã quá 10 phút nên ảnh không ghép ngay, chữ tới thì ghép thành một bài như cũ.
 
@@ -96,4 +100,23 @@ ngay kiểu cũ (trước FIX5b) thì không ghép. **Lỗi code cần sửa; ha
   này» là đường sửa. Trong 2 phút thì luật chuyển ảnh (mục 1b) sửa giúp.
 - Phân biệt «chữ căn mới» với «chữ sửa bài cũ» dựa vào bộ cùng-căn hiện có (`listing_rules.photo_first_text_is_post`
   / REFWD); chọn sai thì ảnh chuyển nhầm, nên câu báo luôn kèm nút trả ảnh về.
-- Câu báo chuyển ảnh ở mục 1b là bản đề xuất, chưa được Khanh duyệt.
+- Câu báo chuyển ảnh ở mục 1b: Khanh duyệt nguyên văn 01/12.
+
+## 6. Nút «ảnh này của căn đang chờ» bấm muộn khi căn đã lưu (Khanh quyết 01/12 bằng popup)
+
+- Môi giới bấm nút ảnh lẻ «của căn đang chờ» (`paste:cur`) SAU khi căn đó đã được lưu, ảnh vẫn còn giữ: bot KHÔNG
+  ghép ngay và KHÔNG báo «đã hết hạn». Bot báo căn đã lưu rồi và hỏi Có/Không thêm ảnh vào căn đã lưu, giống luật
+  «bài mới nhất đã đăng thì hỏi Có/Không» ở mục 1.
+- **Có** → thêm ảnh vào căn đã lưu, báo một câu. **Không** → bỏ ảnh, không ảnh nào vào căn, báo một câu.
+- Kết quả KHÔNG phụ thuộc bot có khởi động lại hay không, và không phụ thuộc phiên còn nhớ câu hỏi (`photo_ask`)
+  hay không. Thay cách phân «phiên còn nhớ câu hỏi» của 2505661b (cổng 01/12: lệch theo lần khởi động lại) và thay
+  kỳ vọng cũ của PHOTOBTN 30/11 (bấm muộn ghép ngay) cùng g5/B05 (bấm muộn báo đã xử lý).
+- **Câu chữ đề xuất, chờ Khanh duyệt** (test chỉ kiểm nút «Có» / «Không», không kiểm nguyên văn):
+  > Căn «[tên căn]» đã lưu rồi ạ. {Anh/chị} có muốn thêm ảnh này vào căn đó không?
+  >
+  > [Có] [Không]
+
+  Sau «Có»: «Em đã thêm [N] ảnh vào căn «[tên căn]» rồi nhé 📸». Sau «Không»: «Dạ, em bỏ ảnh này rồi ạ.»
+- Test: `tests/acceptance/intake2/test_photo_latest_gate2.py::TestLateCurOnSavedListing` (có câu hỏi trong phiên /
+  sau khởi động lại / ảnh giữ chỉ có trong DB × Có/Không), `test_intake2.py::TestG_LatePhoto::test_g5`, ma trận
+  `B05`, `tests/test_photobtn_30_11.py`.

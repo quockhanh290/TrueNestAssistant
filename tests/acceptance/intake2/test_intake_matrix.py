@@ -463,7 +463,7 @@ BUTTONS = OrderedDict([
     ("B02", ("nút đây là câu sửa, bấm hai lần", "lần hai không làm gì", "1/11")),
     ("B03", ("nút câu sửa sau khi A đã xác nhận", "báo hết hạn, A không đổi", "1/11")),
     ("B04", ("nút câu sửa lúc căn đang ở bước điểm nổi bật", "không lỗi, có phản hồi", "đề bài")),
-    ("B05", ("nút ảnh này của căn đang chờ, sau khi hết tóm tắt", "báo hết hạn, căn không đổi", "đề 10")),
+    ("B05", ("nút ảnh này của căn đang chờ, bấm muộn sau khi căn đã lưu", "hỏi Có/Không, căn chưa đổi", "Khanh 01/12")),
     ("B06", ("nút ảnh này của căn đang chờ, sau khi căn khác thay A", "ảnh không vào căn khác", "gate ghi chú")),
     ("B07", ("nút ảnh này của căn đang chờ, khi A đã đầy ảnh", "ảnh không mất im lặng", "gate ghi chú")),
     ("B08", ("nút chọn bài sau khi nháp đã bị hủy", "không lỗi, có phản hồi", "đề bài")),
@@ -1473,12 +1473,18 @@ class Matrix(R3):
         await self.late_question(uid)
         d = self.data_of("paste:cur")
         lid = self.ud(uid)["confirming"]["listing_id"]
-        self.ud(uid).pop("confirming")
+        # Khanh 01/12 (popup, spec mục 6): A is saved after the question; the late tap asks Có/Không, A not changed yet.
+        await self.press(uid, f"cfm:save:{lid}")
         one = self._one(lid)
+        mark = len(self.outbox)
         if not await self.press(uid, d):
             fails.append("I2 không phản hồi")
         if self._one(lid) != one:
-            fails.append("R căn đổi sau khi hết tóm tắt")
+            fails.append("R căn đổi trước khi môi giới trả lời Có")
+        labels = [b.text.strip() for m in self.outbox[mark:]
+                  for row in (getattr(m.get("markup"), "inline_keyboard", None) or []) for b in row]
+        if not (any(t.startswith("Có") for t in labels) and any(t.startswith("Không") for t in labels)):
+            fails.append("R không hỏi Có/Không thêm ảnh vào căn đã lưu")
 
     async def b_B06(self, uid, fails):
         await self.late_question(uid)
