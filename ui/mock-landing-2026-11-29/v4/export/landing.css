@@ -128,3 +128,7 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 .dm-dots i{animation-name:dmb}@keyframes dmb{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-1cqw)}}
 @media (min-width:900px){.dm{margin:0;gap:12px}.dm-phone{aspect-ratio:600/1298;width:min(320px,calc((100svh - 190px) * .462))}}
 @media (prefers-reduced-motion:reduce){.dm-app img,.dm-pop,.dm-dots i,.dm-kb.dm-pop .dm-kr{animation:none}.dm-chat,.dm-app,.dm-kr span{transition:none}}
+
+.grp{min-height:0;padding-block:96px 36px}.grp .txt{max-width:640px}.grp h2{font-size:clamp(30px,4vw,44px)}
+.chips{list-style:none;padding:0;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{border:1px solid var(--b-line);border-radius:999px;padding:6px 12px;font-size:15px}
