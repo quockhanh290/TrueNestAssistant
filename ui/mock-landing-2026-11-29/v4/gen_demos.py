@@ -59,7 +59,7 @@ for _s in D['b1']['steps']:
 (R / 'webapp/static/landing/demos.json').write_text(json.dumps(D, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 # anh gui kem (tin chuyen tiep)
-im = Image.open('D:/TrueNest/TrueNestAssistant/ui/mock-renter-2026-11-08/_base/img/l1-1.jpg').convert('RGB')
+im = Image.open(R / 'data/demo/img/pool-07.jpg').convert('RGB')
 im.thumbnail((420, 420)); im.save(R / 'webapp/static/landing/img/photo.jpg', quality=78)
 
 # template: cap anh tinh -> demo

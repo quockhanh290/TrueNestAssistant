@@ -8,36 +8,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / "webapp")]
-IMG_DIR = ROOT / "ui" / "mock-renter-2026-11-08" / "_base" / "img"
 OUT = Path(__file__).resolve().parent / "app_shots"
 OUT.mkdir(parents=True, exist_ok=True)
-PHOTOS = ["l2-2", "l3-2", "l4-1", "l3-1"]
-BROKER = 790425
 W, H, SCALE = 390, 844, 600 / 390
 
+sys.path.insert(0, str(ROOT / "scripts" / "dev"))
+import seed_demo
+res = seed_demo.seed(os.path.join(tempfile.mkdtemp(prefix="b1demo"), "demo.db"), quiet=True)
 from core import config
+config.WEBAPP_URL = "https://app.truenest.example"
 import db
 import server
 from PIL import Image
 from playwright.sync_api import sync_playwright
-
-config.DB_PATH = os.path.join(tempfile.mkdtemp(prefix="b1shots"), "b1.db")
-config.WEBAPP_URL = "https://app.truenest.example"
+import sqlite3, json as _jj
 server.DEV_MODE = True
-db.init_db()
-db.get_or_create_broker(BROKER, "demo", "Demo")
-db.update_broker(BROKER, name="Hoàng Anh", display_name="Hoàng Anh", phone="0905123456", zalo="0905123456", status="active")
-lid, _ = db.create_listing(
-    BROKER, raw_text="Cho thuê căn hộ 2PN Sơn Trà, 65m², full nội thất, 12tr/tháng, gần biển Mỹ Khê",
-    status="submitted",
-    photos=[{"id": "p%d" % i, "web_url": "https://img.test/%s.jpg" % n} for i, n in enumerate(PHOTOS)],
-    parsed={"price_vnd": 12_000_000, "bedrooms": 2, "bathrooms": 2, "district": "Sơn Trà", "street": "Võ Nguyên Giáp",
-            "property_type": "apartment", "area_m2": 65, "furnishing": "full", "primary_phone": "0905123456",
-            "available_from": "2026-11-20", "min_lease_months": 6, "deposit_months": 1, "pet_policy": "allowed",
-            "floor_number": 12, "electricity_price": 3500, "water_price": 100000},
-    lenient=True)
-from db import listing_rules
-print("missing:", listing_rules.critical_missing_fields(db.get_listing(lid)))
+BROKER = 900000101
+# Can b1 = L01 cua bo demo, doi vai truong cho khop bai forward trong chat (65 m2, 12 tr, view bien, LH 0901234567)
+_L = db.get_listing(res["ids"]["L01"])
+_p = dict(_L["parsed"]); _ph = list(_L["photos"])
+_p.update(area_m2=65, price_vnd=12_000_000, primary_phone="0901234567", landlord_phone="0901234567",
+          pet_policy="allowed", highlights=["View biển"])
+lid, _ = db.create_listing(BROKER, raw_text="Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567",
+                           status="submitted", photos=_ph, parsed=_p, lenient=True)
 srv = server.Server(("127.0.0.1", 0), server.Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = "http://127.0.0.1:%d" % srv.server_address[1]
@@ -60,11 +53,6 @@ def ctx_for(br, scheme, tg=True):
     if tg:
         ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
                                                                  body=FAKE_TG.replace("%SCHEME%", scheme)))
-
-    def photo(route):
-        name = route.request.url.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        route.fulfill(status=200, content_type="image/jpeg", body=(IMG_DIR / (name + ".jpg")).read_bytes())
-    ctx.route("https://img.test/**", photo)
     return ctx
 
 
