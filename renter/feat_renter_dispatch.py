@@ -214,9 +214,18 @@ async def send_tick(ctx):
             rows.append([InlineKeyboardButton(
                 "📱 Gửi đề xuất",
                 web_app=WebAppInfo(url=webapp_url("/xbroker/" + payload["request_id"], ui="v3")))])
+        if payload.get("limited") == "debt":
+            from account import debt_text
+            rows.append([InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))])
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))
+        if payload.get("limited") == "debt":      # FEEBLOCK Q7 sentence 2: once per debt period
+            try:
+                from db import broker_terms
+                broker_terms.notify_first_block(chat_id)
+            except Exception as exc:
+                log.warning("first-block notice failed: %s", exc)
 
     return await send_queue.send_due(sender)
 

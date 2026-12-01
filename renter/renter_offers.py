@@ -493,7 +493,7 @@ def _broker_rows(row, now, photo_token=None):
         # FEEBLOCK (Khanh 01/12): a broker stopped by an overdue fee leaves the page, unless the renter is already
         # in his flow (an invitation pending or booked). terms_missing never hides homes from the renter.
         held = intents.get(data["id"])
-        if not (held and held["status"] in ("pending", "booked")) and broker_terms.is_fee_blocked(data["id"]):
+        if not (held and held["status"] in ("pending", "booked")) and broker_terms.is_fee_blocked(data["id"], now=now):
             continue
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []

@@ -112,10 +112,15 @@ def _listing_lines(items, near=False):
     return lines
 
 
-def _limited_payload(request_id, refusal, fingerprint):
-    if refusal["kind"] == "debt":
-        text = ("Có một yêu cầu thuê mới phù hợp với một tin đang đăng.\n\n"
-                "Chi tiết lead chưa thể gửi vì còn công nợ phí sàn. Vui lòng thanh toán để tiếp tục đề xuất.")
+def _limited_payload(request_id, refusal, fingerprint, broker_id=None, path=None):
+    if refusal["kind"] == "debt" and broker_id:
+        from . import broker_terms     # FEEBLOCK Q7 sentence 1 (Khanh 01/12/2026)
+        text = broker_terms.lead_limited_text(broker_id, path=path)
+    elif refusal["kind"] == "debt":
+        from .brokers import broker_pronoun
+        pn = broker_pronoun(None)
+        text = (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết vì khoản phí "
+                f"đã quá hạn. Thanh toán xong là {pn} nhận khách lại ngay.")
     else:
         text = ("Có một yêu cầu thuê mới phù hợp với một tin đang đăng.\n\n"
                 "Tài khoản đang tạm khóa đề xuất do báo sai trạng thái tin. "
@@ -136,7 +141,7 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
     from renter import renter_rules
     fingerprint = renter_rules.edit_fingerprint(renter_request)
     if refusal:
-        return _limited_payload(request["id"], refusal, fingerprint)
+        return _limited_payload(request["id"], refusal, fingerprint, broker_id=broker_id, path=path)
     state = priority_state or lead_priority.round_state(request["id"], now, path=path)
     note = (lead_priority.priority_note(broker_id, request, now, path=path, state=state)
             if broker_id else "")

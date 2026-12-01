@@ -181,3 +181,54 @@ def terms_payload(broker_id, path=None):
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path),
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
+
+
+# --- FEEBLOCK Q7 sentences 1 and 2 (the debt ones; the third is REFUSAL_TEXT_TERMS) ---
+
+def _vnd(amount):
+    return f"{int(amount):,}".replace(",", ".") + " ₫"
+
+
+def lead_limited_text(broker_id, path=None):
+    """Q7 sentence 1: the shortened lead of a broker stopped by an overdue fee (its button opens /v3/pay)."""
+    from .brokers import broker_pronoun
+    pn = broker_pronoun(broker_id, path=path)
+    debt = fee_overdue(broker_id, path=path)
+    return (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+            f"{_vnd(debt['total_vnd'])} đã quá hạn {debt['oldest_overdue_days']} ngày. "
+            f"Thanh toán xong là {pn} nhận khách lại ngay.")
+
+
+def first_block_text(broker_id, path=None):
+    """Q7 sentence 2: said once when the broker is first stopped (the 7 is db.deals.DEBT_GRACE_DAYS)."""
+    from .brokers import broker_pronoun
+    from .deals import DEBT_GRACE_DAYS
+    pn = broker_pronoun(broker_id, path=path)
+    debt = fee_overdue(broker_id, path=path)
+    return (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí {_vnd(debt['total_vnd'])} "
+            f"đã quá {DEBT_GRACE_DAYS} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
+            f"Thanh toán xong là nhận lại ngay.")
+
+
+def notify_first_block(broker_id, now=None, path=None):
+    """Queue Q7 sentence 2 once per debt period (keyed by the oldest overdue deal) with the pay button.
+    True when queued now; False when already sent or nothing is overdue. Not for use inside a write transaction."""
+    debt = fee_overdue(broker_id, now=now, path=path)
+    if not debt["count"]:
+        return False
+    episode = "d" + str(min(debt["deal_ids"]))
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
+                     "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, day))")
+        cur = conn.execute("INSERT OR IGNORE INTO ops_counters (name, day, n) VALUES (?, ?, 1)",
+                           (f"feeblock_notice:{broker_id}", episode))
+        conn.commit()
+        fresh = cur.rowcount == 1
+    if not fresh:
+        return False
+    from account import debt_text
+    from .notify import queue_notification
+    queue_notification("admin_action_notice", payload={
+        "broker_id": broker_id, "text": first_block_text(broker_id, path=path),
+        "reply_markup": debt_text.pay_markup_dict("Thanh toán phí")}, path=path)
+    return True

@@ -204,3 +204,62 @@ def test_plan_cards_note_names_the_rate_and_no_premium_inclusion(rw):
     for card in prod("db.brokers").plan_cards():
         assert card["note_vi"] == ("Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
                                    "Phí khách TrueNest (30% hoa hồng) áp dụng cho mọi gói.")
+
+
+# --- Q7 sentences 1 and 2, group url button, /v2 fallback (gate follow-up 01/12) ---------------------------------
+
+def _outbox(rw):
+    import json
+    with closing(sqlite3.connect(rw.path)) as conn:
+        return [json.loads(r[0]) for r in conn.execute(
+            "SELECT payload FROM outbox_notifications WHERE ntype='admin_action_notice' ORDER BY created_at")]
+
+
+def test_q7_sentence_1_names_the_amount_and_days_in_the_limited_lead(rw):
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    text = terms().lead_limited_text(L)
+    pn = prod("db.brokers").broker_pronoun(L)
+    assert text == (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+                    f"1.500.000 ₫ đã quá hạn 2 ngày. Thanh toán xong là {pn} nhận khách lại ngay."), text
+    limited = prod("db.renter_scan")._limited_payload("rr:x", {"kind": "debt"}, "fp", broker_id=L, path=rw.path)
+    assert limited["text"] == text and "công nợ phí sàn" not in limited["text"]
+
+
+def test_q7_sentence_2_is_sent_once_per_debt_period_with_the_pay_button(rw):
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    assert terms().notify_first_block(L) is True
+    assert terms().notify_first_block(L) is False, "once per debt period"
+    sent = _outbox(rw)
+    assert len(sent) == 1
+    pn = prod("db.brokers").broker_pronoun(L)
+    assert sent[0]["text"] == (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí 1.500.000 ₫ "
+                               "đã quá 7 ngày. Khách đang hẹn xem vẫn giữ nguyên. Thanh toán xong là nhận lại ngay.")
+    assert sent[0]["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"].endswith("/v3/pay")
+
+
+def test_q7_sentence_2_is_not_sent_when_nothing_is_overdue(rw):
+    rw.named_broker(L)
+    owe(rw, L, 5)
+    assert terms().notify_first_block(L) is False
+    assert not _outbox(rw)
+
+
+def test_group_reply_uses_a_url_button_never_web_app(monkeypatch):
+    from core import config
+    monkeypatch.setattr(config, "BOT_USERNAME", "truenest_testbot")
+    markup = prod("account.terms_text").terms_link_markup()
+    button = markup.inline_keyboard[0][0]
+    assert button.url == "https://t.me/truenest_testbot?startapp=terms"
+    assert button.web_app is None
+    monkeypatch.setattr(config, "BOT_USERNAME", "")
+    assert prod("account.terms_text").terms_link_markup() is None
+
+
+def test_v2_router_falls_back_to_the_v3_terms_screen():
+    src = (pathlib.Path(__file__).resolve().parent.parent / "webapp" / "static" / "v2" / "router.js").read_text(
+        encoding="utf-8")
+    hook = src[src.index("onTermsRequired = function"):]
+    hook = hook[:hook.index("};")]
+    assert "match('/terms')" in hook and "PF.openLink('/v3/terms')" in hook

@@ -131,6 +131,18 @@ _HANG_DUMP = open(os.path.join(tempfile.gettempdir(), "truenest_hang_dump.txt"),
 
 
 @pytest.fixture(autouse=True)
+def _brokers_agreed_to_terms(request, monkeypatch):
+    """FEEBLOCK (01/12): every broker a test builds has already agreed to the current terms, so terms_missing does
+    not stop confirm/hold/propose in the older tests. FEEBLOCK's own tests (any path with "feeblock") use the real rule."""
+    if "feeblock" in request.node.nodeid.lower():
+        yield
+        return
+    from db import broker_terms
+    monkeypatch.setattr(broker_terms, "has_accepted", lambda *a, **k: True)
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _hang_guard(request):
     import faulthandler
     _HANG_DUMP.seek(0)

@@ -30,9 +30,10 @@ EXEMPTIONS = [
     {"what": "2 bạn", "reason": "the cross-broker group address is intentional"},
     {"what": "regular expressions", "reason": "the word is regex syntax"},
     {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
+    {"what": "terms text", "reason": "db/broker_terms.py holds the terms of receiving TrueNest clients: one shared legal text with the fixed address anh/chị (coordinator decision 01/12); bot sentences outside that text still use get_pronoun"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
-RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
+RENTER_FILES = {"db/broker_terms.py", "webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),
