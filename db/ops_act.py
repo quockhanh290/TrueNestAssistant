@@ -46,6 +46,7 @@ SIGNAL_AREA = {
     "queue_stuck": "reliability", "web_slow": "reliability", "web_5xx": "reliability",
     "restore_fail": "reliability", "service_silent": "reliability",
     "bill_wait": "money", "premium_wait": "money", "premium_due": "money", "fee_overdue": "money",
+    "deal_gap": "money", "deal_trace": "money",
     "ai_spend": "ai", "ai_cap": "ai", "ai_new_broker": "ai", "ai_share": "ai",
     "spam_lock": "abuse", "report_fake": "abuse", "report_wait": "abuse",
     "kho_wait": "data", "photo_fail": "data",

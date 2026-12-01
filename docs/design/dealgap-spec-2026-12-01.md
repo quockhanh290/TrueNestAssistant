@@ -1,6 +1,6 @@
 # DEALGAP — hai tín hiệu bot ops: `deal_gap` và `deal_trace` (01/12/2026)
 
-Chủ dự án quyết 01/12/2026. Bản này chờ Khanh duyệt câu chữ (mục 4, 7.7) và các luật đánh dấu **ĐỀ XUẤT**.
+Chủ dự án quyết 01/12/2026. Khanh đã duyệt ngày 01/12 câu chữ mục 4 và 7.7 cùng các luật từng đánh dấu ĐỀ XUẤT (nay ghi «Khanh duyệt 01/12»).
 Test chấp nhận: `tests/acceptance/dealgap/` (41 test, đỏ trên main 536daeb9 vì chưa có tính năng).
 
 ## 0. Luật chung
@@ -44,10 +44,10 @@ Lý do đo được:
   Khi môi giới xác nhận lịch, `renter_schedule.confirm` tạo/tìm thẻ khách **riêng của môi giới** và ghi vào
   `renter_contact_intents.client_id`. Vì vậy không so khách, chỉ so căn + môi giới.
 - Deal của môi giới khác trên cùng căn **không** tính (không phải deal của người nhận khách từ TrueNest).
-- **ĐỀ XUẤT:** deal ghi trước khi yêu cầu được tạo (khách thuê trước) không tính.
+- **Khanh duyệt 01/12:** deal ghi trước khi yêu cầu được tạo (khách thuê trước) không tính.
 - Xoá deal (`cancel_deal`) xoá dòng, nên tín hiệu có thể bật lại ở lần quét sau.
 
-## 4. Câu chữ `deal_gap` (chờ duyệt)
+## 4. Câu chữ `deal_gap` (Khanh duyệt 01/12)
 Tin bot ops (ngày theo giờ Việt Nam, dd/mm/yyyy; `{kind}` = «đã cọc» hoặc «có thể chốt»):
 
 > 🤝 Khách {tên khách} báo {kind} căn {tên căn} của {tên môi giới} từ {ngày}, đã {n} ngày mà chưa có deal.
@@ -96,11 +96,10 @@ buổi xem của khách riêng của môi giới (viewing không có intent nào
   (lấy giờ từ `tg_events.created_at`). Đổi trạng thái trước giờ xem hoặc sau 30 ngày: không báo.
 - Chưa có deal theo mục 3.
 
-### 7.3 «Ẩn»
-Đo trong code: `tg_listings` **không có** trạng thái «ẩn» (`db/listings.py LISTING_STATUSES`). «Ẩn» chỉ có ở thẻ kho
-(`kho_age_asks.hidden_at`). Chưa có test cho «ẩn» — cần Khanh chỉ rõ «ẩn» là gì trước khi thêm.
+### 7.3 «Ẩn» (Khanh duyệt 01/12: đã bỏ)
+Đo trong code: `tg_listings` không có trạng thái «ẩn» (`db/listings.py LISTING_STATUSES`). Đã bỏ «ẩn»: chỉ theo Đã thuê / Đã xoá / Hết hạn.
 
-### 7.4 Chờ 24 giờ (**ĐỀ XUẤT**)
+### 7.4 Chờ 24 giờ (**Khanh duyệt 01/12**)
 Báo khi thay đổi trạng thái đã qua 24 giờ, để môi giới bấm «Đã thuê» rồi ghi deal vài phút sau không bị báo oan.
 
 ### 7.5 Key
@@ -111,7 +110,7 @@ Báo khi thay đổi trạng thái đã qua 24 giờ, để môi giới bấm «
   ngày khách báo).
 - Tín hiệu nào đã báo trước thì giữ; tín hiệu kia không báo thêm cho cặp đó (kể cả khi tín hiệu trước đã `done`).
 
-### 7.7 Câu chữ `deal_trace` (chờ duyệt)
+### 7.7 Câu chữ `deal_trace` (Khanh duyệt 01/12)
 Trạng thái: «Đã thuê», «Đã xoá», «Hết hạn».
 
 > 🔎 Căn {tên căn} của {tên môi giới} chuyển «{trạng thái}» ngày {ngày đổi}, {n} ngày sau buổi xem với khách
