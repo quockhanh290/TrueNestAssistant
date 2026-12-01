@@ -103,6 +103,9 @@ class Batch {
     this.started_at = 0;
     this.last_at = 0;
     this.reason = "";
+    this.ev_ms = [];       // BRIDGELOG: ms of each photo/text event (not persisted)
+    this.n_text = 0;       // BRIDGELOG: text events that joined this batch
+    this.photo_after_text = 0;  // BRIDGELOG: a photo event arrived after a text event
   }
   get combined_text() { return this.texts.join("\n"); }
   get parsed() { return parseListing(this.combined_text); }
@@ -177,6 +180,7 @@ class Batcher {
     if (!b || (!b.texts.length && !b.photos.length && !b.notes.length
                && !b.others.length)) return [];
     b.reason = reason;
+    try { this._logClose(b, reason, now); } catch { /* logging never changes batching */ }
     const prev = this.recent.get(sender);
     this.recent.set(sender, [b.batch_id, now]);
     const mode = this.suppMode.get(sender);
@@ -255,11 +259,30 @@ class Batcher {
     this._lastEv.set(sender, ms);
     const b = this.batches.get(sender)
       || (acts.find((a) => a[1] && a[1].batch_id !== undefined) || [])[1];
+    if (b && this.batches.get(sender) === b) {
+      b.ev_ms.push(ms);
+      if (ev.kind === "text") b.n_text += 1;
+      else if (ev.kind === "image" && b.n_text > 0) b.photo_after_text = 1;
+    }
     const n = b ? b.batch_id : 0;
     const photos = b ? b.photos.length : 0;
     const price = b && parseListing(b.combined_text).price_vnd ? 1 : 0;
     console.log(`gather event batch=${n} kind=${ev.kind === "image" ? "photo" : "text"} t_ms=${ms}`
       + ` gap_ms=${prev === undefined ? 0 : ms - prev} photos_so_far=${photos} has_price=${price}`);
+  }
+
+  // BRIDGELOG: one line when a batch closes. No text, no phone, no chat id (6-hex hash).
+  _logClose(b, reason, now) {
+    const evs = b.ev_ms.length ? b.ev_ms : [Math.round(b.started_at * 1000), Math.round(b.last_at * 1000)];
+    const gaps = [];
+    for (let i = 1; i < evs.length && gaps.length < 20; i++) gaps.push(evs[i] - evs[i - 1]);
+    const last = evs[evs.length - 1];
+    const price = parseListing(b.combined_text).price_vnd ? 1 : 0;
+    const why = { silence: "silence", complete: "quick_close", hardcap: "max" }[reason] || "other";
+    const chat = require("node:crypto").createHash("sha1").update(String(b.sender)).digest("hex").slice(0, 6);
+    console.log(`bridge gather channel=zalo chat=${chat} texts=${b.n_text} photos=${b.photos.length}`
+      + ` has_price=${price} photo_after_text=${b.photo_after_text} reason=${why} first_last_ms=${last - evs[0]}`
+      + ` last_close_ms=${Math.round(now * 1000) - last} gaps_ms=${gaps.length ? gaps.join(",") : "-"}`);
   }
 
   onEvent(ev) {
