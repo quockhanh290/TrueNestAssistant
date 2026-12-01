@@ -8,7 +8,7 @@
       '<div class="pr2"><div class="price">' + L.price + '<small> ' + L.per + '</small></div><span class="okp">' + L.ok + '</span></div>' +
       '<div class="ttl">' + L.ttl + '</div><div class="loc">' + L.loc + '</div>' + (L.mt ? '<div class="mt">' + L.mt + '</div>' : '') +
       '<div class="facts">' + L.f.map(function (x, i) { return '<div>' + I(['bed', 'bath', 'area', 'building'][i], 20) + '<b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>' +
-      '<div class="bro"><span class="av">N</span><div class="bt"><b>Nguyễn Hải Yến</b><div class="rl">' + L.ag + '</div></div><div class="ct"><i>' + I('phone', 14) + '0900000101</i><i>' + I('chat', 14) + 'Zalo</i><i class="tg">' + I('tg', 14) + 'Telegram</i></div></div>' +
+      '<div class="bro"><span class="av">N</span><div class="bt"><b>Nguyễn Hải Yến</b><div class="rl">' + L.ag + '</div><div class="rl">0900000101</div></div><span class="call">' + I('phone', 18) + '</span><div class="ct"><i class="tg">' + I('tg', 14) + 'Telegram</i><i class="zl">' + I('chat', 14) + 'Zalo</i><i class="off">' + I('chat', 14) + 'WhatsApp</i></div></div>' +
       '<div class="secl">' + L.lc + '</div><div class="mapph"></div>' +
       '<div class="pubbar"><i class="out">' + I('phone', 18) + L.call + '</i><i>' + I('cal', 18) + L.book + '</i></div>';
   }

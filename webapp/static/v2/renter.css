@@ -122,10 +122,13 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 16px/1 var(--f-body);background:var(--acc-blue-soft);color:var(--acc-blue);flex:none}
 [data-renter] .broker-b__t{flex:1;min-width:0}
 [data-renter] .broker-b__t b{font:var(--t-card)}
-[data-renter] .broker-b__links{flex:0 0 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+[data-renter] .broker-b__links{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 [data-renter] .broker-b__links .chip{justify-content:center;height:38px;padding:0 8px;white-space:nowrap;min-width:0}
 [data-renter] .broker-b__links .chip:first-child:not(:last-child){grid-column:span 1}
 [data-renter] .broker-b__phone{font:var(--t-mono-sm);color:var(--c-text)}
+[data-renter] .broker-b__call{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c-primary);color:var(--c-on-primary)}
+[data-renter] .broker-b__call svg{width:18px;height:18px}
+[data-renter] .chip--off{opacity:.38;pointer-events:none;cursor:default}
 
 /* description, insight, map */
 [data-renter] .desc{font:var(--t-body);line-height:22px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
