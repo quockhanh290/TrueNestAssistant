@@ -116,6 +116,8 @@ SEVERAL_PRICES = {
     "by_client": "Cho thuê căn hộ Sơn Trà 0905111236, khách Việt 9tr/tháng, khách nước ngoài 11tr/tháng",
     "by_term": "Cho thuê 1PN An Thượng LH 0905111237, hợp đồng 6 tháng 10tr, hợp đồng 12 tháng 9tr",
 }
+# SPLIT70 (6cebcaee): these posts list several home types, so they get the split question, not the warning.
+SPLIT_TYPES = ("list", "english")
 ONE_PRICE = {
     "deposit": "Cho thuê 2PN An Thượng 12tr/tháng, cọc 24tr, điện 3k5, nước 100k/người. 0905111232",
     "service_fee": "Cho thuê studio Sơn Trà 7tr/tháng, phí quản lý 300k, wifi 100k. LH 0905111233",
@@ -638,7 +640,13 @@ class TestE_SeveralPrices(IntakeCase):
                 await self.photo(uid, "pa")
                 await self.fire_flush(uid)
                 self.assertEqual(len(self.rows(uid)), 1, self.shape(uid))
-                self.assertTrue(self.warned(mark))
+                if name in SPLIT_TYPES:
+                    # SPLIT70 (6cebcaee, Khanh 22/11): several home types -> the one split question (b70:)
+                    # replaces the several-prices warning (intake/feat_intake.py _ask_bundle).
+                    self.assertTrue(any(d.startswith("b70:") for d in self.data_since(mark)), self.data_since(mark))
+                    self.assertFalse(self.warned(mark))
+                else:
+                    self.assertTrue(self.warned(mark))
 
     async def test_e2_warns_when_there_is_no_photo_yet(self):
         uid = self.broker()
@@ -663,7 +671,8 @@ class TestE_SeveralPrices(IntakeCase):
         uid = self.broker()
         await self.summary_waiting(uid)
         self.clock.advance(6)
-        await self.photo(uid, "pb", caption=SEVERAL_PRICES["list"])
+        # SPLIT70: "list" now gets the split question; one home type with several prices still warns.
+        await self.photo(uid, "pb", caption=SEVERAL_PRICES["by_term"])
         await self.fire_flush(uid)
         mark = len(self.outbox)
         self.ud(uid).pop("confirming")   # the broker finished A
@@ -689,6 +698,12 @@ class TestE_SeveralPrices(IntakeCase):
             with self.subTest(post=name):
                 out, status = web.parse_text_api("listing", post, broker_id=None)
                 self.assertEqual(status, 200)
+                if name in SPLIT_TYPES:
+                    # SPLIT70 (webapp/api_clients_deals.py): >= 2 home types -> unit_question, no several-prices line.
+                    self.assertGreaterEqual(len(out.get("unit_options") or []), 2, out)
+                    self.assertTrue(out.get("unit_question"), out)
+                    self.assertNotIn("nhiều giá", (out.get("notice_vi") or "").lower())
+                    continue
                 self.assertIn("nhiều giá", (out.get("notice_vi") or "").lower())
                 self.assertIn(listing_rules.several_prices_notice(post), out["notice_vi"])
 
@@ -696,7 +711,8 @@ class TestE_SeveralPrices(IntakeCase):
         from db import listing_rules
         from webapp import api_clients_deals as web
         with patch.object(listing_rules, "listing_area_notice", lambda f, b: (f, "AREA")):
-            out, _ = web.parse_text_api("listing", SEVERAL_PRICES["list"], broker_id=None)
+            # SPLIT70: a one-type post, since "list" (3 types) gets the split question instead of the warning.
+            out, _ = web.parse_text_api("listing", SEVERAL_PRICES["by_term"], broker_id=None)
         self.assertIn("AREA", out["notice_vi"])
         self.assertIn("nhiều giá", out["notice_vi"].lower())
 

@@ -360,8 +360,9 @@ def muted_row():
 
 
 def receipt_row():
-    q = E("receipt", "vòng 3 mục 8: câu hỏi biên lai chạy như main")
-    return over(idle_row(), p_none=q, p_short=q, p_full=q, p_sale=q, p_renter=q)
+    # DEBTGATE 52effc52 (Khanh 01/12): the photo flow no longer offers the bill button; a photo while in debt goes on
+    # as if there were no debt (judge adds "no pay button" for every S30 cell).  Old rule: vòng 3 mục 8 receipt question.
+    return idle_row()
 
 
 def kept_photo_row():
@@ -439,7 +440,7 @@ STATES = OrderedDict([
     ("S27", ("tóm tắt chờ, căn đầy ảnh", "st_cap", cap_row)),
     ("S28", ("tài khoản đang bị khoá", "st_muted", muted_row)),
     ("S29", ("sát ngưỡng lỗi spam (2 lần trong giờ)", "st_strike", idle_row)),
-    ("S30", ("đang nợ phí, ảnh đơn thành biên lai", "st_debt", receipt_row)),
+    ("S30", ("đang nợ phí, ảnh đi như khi không nợ (DEBTGATE 01/12)", "st_debt", receipt_row)),
     ("S31", ("nháp ảnh chờ chữ", "st_kept_photo", kept_photo_row)),
     ("S32", ("nháp chữ chờ ảnh", "st_kept_text", kept_text_row)),
     ("S33", ("tài khoản bị khoá + tóm tắt chờ", "st_mute_sum", muted_row)),
@@ -475,8 +476,8 @@ BUTTONS = OrderedDict([
     ("B16", ("ảnh chú thích đầy đủ lúc có căn gần: không còn câu hỏi", "thành bài mới, không vào căn cũ", "luật 2")),
     ("B17", ("nút hỏi ảnh căn gần nhất đã hết", "không lỗi, có phản hồi", "đề bài")),
     ("B18", ("nút xong khi giỏ đã đóng", "không lỗi, có phản hồi", "đề bài")),
-    ("B19", ("nút không phải biên lai, ảnh có chú thích đầy đủ", "chú thích không mất", "đề bài")),
-    ("B20", ("nút không phải biên lai, ảnh không chú thích", "ảnh đi tiếp như main", "main")),
+    ("B19", ("đang nợ, ảnh có chú thích đầy đủ: không có nút biên lai", "chú thích không mất", "DEBTGATE 01/12")),
+    ("B20", ("đang nợ, ảnh không chú thích: không có nút biên lai", "ảnh không mất", "DEBTGATE 01/12")),
     ("B21", ("nút đây là câu sửa lúc căn chờ", "chạy câu sửa cho đúng căn", "luật 1 chốt 1/11")),
     ("B22", ("nút đây là câu sửa lúc giỏ mở", "câu vào bài trong giỏ, không tính lỗi", "luật 1 chốt 1/11")),
 ])
@@ -1154,6 +1155,8 @@ class Matrix(R3):
                 if (len(recs) <= len(hits) + rows_before
                         and not all(kept_answers.get(a) == v for a, v in w["guided"].items())):
                     fails.append("I3 luồng từng bước dở bị mất")
+        if w.get("debt") and any(d.startswith("pay") for d in datas):
+            fails.append("R DEBTGATE 01/12: luồng ảnh không còn nút biên lai")
         if code is None or code == "inv":
             return
         ck = getattr(self, "ck_" + code, None)
@@ -1557,11 +1560,14 @@ class Matrix(R3):
         if not await self.press(uid, "buf:done"):
             fails.append("I2 không phản hồi")
 
-    async def _receipt(self, uid, cap):
+    async def _receipt(self, uid, cap, fails):
+        """DEBTGATE 52effc52 (Khanh 01/12): the bill button left the photo flow; a photo sent while in debt is
+        never asked "is this a receipt?" (the old "Không phải biên lai" button no longer exists to be pressed)."""
         with patch.object(db, "unpaid_deals", lambda *a, **k: [{"id": 1, "fee_vnd": 100000}]):
             await self.photo(uid, "x1", caption=cap)
             await self.close_windows(uid)
-            await self.press(uid, [d for d in self.datas(0) if d.startswith("pay") and "no" in d][-1])
+        if [d for d in self.datas(0) if d.startswith("pay")]:
+            fails.append("R DEBTGATE: luồng ảnh vẫn có nút biên lai")
 
     def fix_of(self, fails):
         ds = [d for d in self.datas(0) if d.startswith("paste:fix")]
@@ -1590,12 +1596,12 @@ class Matrix(R3):
             fails.append("R tính lỗi")
 
     async def b_B19(self, uid, fails):
-        await self._receipt(uid, INPUTS["p_full"].text)
+        await self._receipt(uid, INPUTS["p_full"].text, fails)
         if INPUTS["p_full"].mark not in " ".join(r[0] for r in self.recs(uid)):
             fails.append("I3 chú thích đầy đủ mất sau khi bấm")
 
     async def b_B20(self, uid, fails):
-        await self._receipt(uid, None)
+        await self._receipt(uid, None, fails)
         if "x1" not in [p for r in self.recs(uid) for p in r[1]]:
             fails.append("I3 ảnh mất")
 
