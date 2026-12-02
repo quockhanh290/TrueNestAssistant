@@ -1183,7 +1183,11 @@ async def vw_card(update, ctx):
     records = _viewing_records(q.from_user.id)
     v = next((v for _, v in records if str(v.get("id")) == vid), None)
     if not v:
-        await q.edit_message_text("Lịch xem không còn nữa.", reply_markup=menu_button_keyboard())
+        v = db.get_viewing(vid)
+        if not v or v.get("broker_id") != q.from_user.id:
+            await q.edit_message_text("Lịch xem không còn nữa.", reply_markup=menu_button_keyboard())
+            return
+        await _vw_card_readonly(q, v)
         return
     rows = []
     if v.get("status") == "pending":
@@ -1202,6 +1206,19 @@ async def vw_card(update, ctx):
     rows.append([InlineKeyboardButton("Danh sách", callback_data="menu:viewings")])
     homes = _viewing_homes_short(q.from_user.id, v, limit=3)
     await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}"
+                              + (f"\nCăn: {client_html(homes)}" if homes else ""),
+                              parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def _vw_card_readonly(q, v):
+    """A viewing the list no longer carries (finished, cancelled): read-only card, "Ghi deal" if it has a client."""
+    state = viewing_rules.viewing_state(v)
+    label = (f" — {viewing_rules.status_label(state)}"
+             if state in ("pending", "past", "done") else "")
+    rows = deal_button_rows(v)
+    rows.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
+    homes = _viewing_homes_short(q.from_user.id, v, limit=3)
+    await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}{label}\nKhách: {client_html(v.get('client_name') or '?')}"
                               + (f"\nCăn: {client_html(homes)}" if homes else ""),
                               parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
