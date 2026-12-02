@@ -1290,14 +1290,18 @@ def fresh_stray_hold(broker_id, max_age, now=None):
 
 
 def store_stray_photos(broker_id, listing_id, photo_file_ids, *, caption="",
-                       chat_id=None, now=None):
+                       chat_id=None, now=None, forward_source=""):
     """Append to this listing's open question or open a new one.
 
     Returns ``(hold_row, created)``. The hold lives 5 days like every kept item.
+    forward_source (NOCROSSJOIN, WAFIX4): 'Zalo'/'WhatsApp' when the photos came over that bridge, '' when
+    typed on Telegram; a question of another channel is never appended to.
     """
     now = time.time() if now is None else now
     photo_file_ids = list(photo_file_ids or [])
     existing = stray_hold_for_listing(broker_id, listing_id, now=now)
+    if existing and (existing.get("forward_source") or "") != (forward_source or ""):
+        existing = None
     if existing:
         photos = list(existing["photo_file_ids"]) + photo_file_ids
         merged = existing.get("caption") or ""
@@ -1315,10 +1319,10 @@ def store_stray_photos(broker_id, listing_id, photo_file_ids, *, caption="",
     with closing(connect()) as conn:
         conn.execute(
             "INSERT INTO paste_photo_holds (id, broker_id, photo_file_ids, "
-            "created_at, expires_at, suggested_listing_id, chat_id, caption) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "created_at, expires_at, suggested_listing_id, chat_id, caption, forward_source) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (hold_id, broker_id, json.dumps(photo_file_ids, ensure_ascii=False),
-             now, now + PASTE_DRAFT_TTL, listing_id, chat_id, caption or ""))
+             now, now + PASTE_DRAFT_TTL, listing_id, chat_id, caption or "", forward_source or ""))
         conn.commit()
     return get_photo_hold(broker_id, hold_id, now=now), True
 

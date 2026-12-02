@@ -1187,7 +1187,7 @@ def _stray_for_listing(ctx, listing_id):
     return None
 
 
-def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id, uid=None):
+def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id, uid=None, forward_source=""):
     """Append to one listing's question, or create a new latest question.
 
     CANXEM 08/11: the question also lives in ``paste_photo_holds`` (5 days, shown on the
@@ -1199,7 +1199,8 @@ def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id, uid=None):
     hold, db_created = None, None
     if uid is not None:
         hold, db_created = paste_drafts.store_stray_photos(
-            uid, listing_id, list(file_ids), caption=caption or "", chat_id=chat_id)
+            uid, listing_id, list(file_ids), caption=caption or "", chat_id=chat_id,
+            forward_source=forward_source)
     created_now = (not existing) if db_created is None else db_created
     if existing and not created_now:
         existing.setdefault("file_ids", [existing.get("file_id")])
@@ -2748,7 +2749,7 @@ def bridge_waiting_posts(broker_id, channel, now=None):
         broker_id, time.time() if now is None else now, channel=channel))
 
 
-async def _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates):
+async def _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates, bridge_source):
     """WAFIX4 (4): a loose bridge photo that joins no post of its channel, while a listing of that same
     channel was made in the last 2 hours, gets the Telegram question "Ảnh này cho tin X phải không?"
     (_handle_single_photo, stray) instead of going straight to "Cần xem".  Same-channel only
@@ -2759,7 +2760,7 @@ async def _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates):
         return False
     label = listing_rules.listing_display_name(listing.get("parsed") or {})
     entry, created = _store_stray(ctx, listing["id"], list(file_ids), caption="",
-                                  chat_id=chat_id, uid=uid)
+                                  chat_id=chat_id, uid=uid, forward_source=bridge_source)
 
     async def reply(text, **kw):
         return await ctx.bot.send_message(chat_id, text, **kw)
@@ -2910,7 +2911,7 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
                  candidate["gap_s"], photo_ch, photo_ch)
         return True
     try:
-        if await _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates):
+        if await _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates, bridge_source):
             paste_drafts.claim_photo_hold(uid, hold_id)
             log.info("bridge join level=stray_ask photo_ch=%s target_ch=%s", photo_ch, photo_ch)
             return True
@@ -3690,10 +3691,14 @@ async def _post_text_with_photos(update, ctx, uid, text, photos, *, forward_sour
                           **({"reply_to_message_id": update.message.message_id} if forward_source else {}))
 
 
-def _open_stray_question(uid, now=None):
+def _open_stray_question(uid, now=None, channel=None):
     """PHOTOFIX7 A(2): the 'Ảnh này cho tin X phải không?' question asked within QUIET_PHOTO_WINDOW, else None.
     An older one (kept 5 days for Cần xem) never takes a new post's text (same window as FIX5b's old question)."""
-    return paste_drafts.fresh_stray_hold(uid, QUIET_PHOTO_WINDOW, now=now)
+    hold = paste_drafts.fresh_stray_hold(uid, QUIET_PHOTO_WINDOW, now=now)
+    # NOCROSSJOIN 27/11 (WAFIX4): only text of the photos' own channel ('' / None = typed on Telegram) takes them.
+    if hold and (hold.get("forward_source") or None) != (channel or None):
+        return None
+    return hold
 
 
 def stray_text_takes_photos(uid, text):

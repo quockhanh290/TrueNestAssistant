@@ -142,6 +142,39 @@ class WaFix4Test(tf.LinhFlowTest):
         self.assertNotIn(REVIEW, out)
         self.assertIn("phải không", out)
 
+    # NOCROSSJOIN 27/11: the stray question's photos are taken only by post text of the SAME channel.
+    def post_photos(self, uid, street):
+        photos = []
+        for r in db.list_paste_drafts(uid):
+            if street in (r.get("raw_text") or ""):
+                photos += list(r.get("photo_file_ids") or [])
+        for lst in db.list_broker_listings(uid, limit=10, statuses=["draft", "pending_info", "submitted"]):
+            if street in (lst.get("raw_text") or ""):
+                photos += [e.get("telegram_file_id") for e in (lst.get("photos") or [])]
+        return photos
+
+    async def typed_text(self, uid, text):
+        await bot.on_text(tf.MockUpdate(message=self._msg(uid, text=text)), self.ctx(uid))
+        await self.settle(uid)
+
+    async def test_typed_text_never_takes_the_photo_of_a_bridge_stray_question(self):
+        uid = self.broker()
+        self.old_listing(uid, POST_PVD, 1800, channel="whatsapp")
+        await self.wa_photo(uid, "wf4-x-wa")
+        self.assertIn("phải không", " ".join(self.since(0)))
+        await self.typed_text(uid, POST_LHT)          # another home, typed on Telegram
+        self.assertNotIn("wf4-x-wa", self.post_photos(uid, "Lê Hữu Trác"))
+        self.assertIsNotNone(feat_intake._open_stray_question(uid, channel="WhatsApp"), "the WA question stays open")
+
+    async def test_bridge_text_never_takes_the_photo_of_a_telegram_stray_question(self):
+        uid = self.broker()
+        lid = self.old_listing(uid, POST_PVD, 1800, channel="telegram")
+        ctx = self.ctx(uid)
+        feat_intake._store_stray(ctx, lid, ["wf4-x-tg"], caption="", chat_id=uid, uid=uid)
+        await self.wa_text(uid, POST_LHT)             # another home, over the WA bridge
+        self.assertNotIn("wf4-x-tg", self.post_photos(uid, "Lê Hữu Trác"))
+        self.assertIsNotNone(feat_intake._open_stray_question(uid), "the Telegram question stays open")
+
     async def test_two_bridge_photos_then_text_are_one_post(self):
         uid = self.broker()
         await self.wa_photo(uid, "wf4-a")
