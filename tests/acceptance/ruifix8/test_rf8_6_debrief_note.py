@@ -63,6 +63,9 @@ def _after_verdict(app, rw):
     sess = Session(app, rw, s)
     sess.open_ask()
     sess.press(renter_text.get("debrief_verdict_liked", "vi"))
+    # 5d2c959b (25/11, UX bot khach dot 2): a verdict now shows one "Thêm chi tiết" button (rb:do); the note button
+    # "Gõ thêm ghi chú" (rb:dm) moved to the optional-details screen behind it. Same note flow, one tap deeper.
+    sess.press(renter_text.get("debrief_add_details", "vi"))
     label = renter_text.get("debrief_note", "vi")
     assert label in sess.buttons(), ("harness: the note button follows a verdict", sorted(sess.buttons()))
     return s, sess, sess.buttons()[label]

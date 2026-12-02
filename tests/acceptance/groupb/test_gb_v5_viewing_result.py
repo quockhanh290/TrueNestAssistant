@@ -65,7 +65,7 @@ def test_result_question_offers_one_tap_liked(h):
     vid = h.viewing(h.cid, h.lid, at=at(15, 0))
     q = _question(h, vid)
     assert button_with(q, "khách thích") is not None, labels(q)
-    assert button_with(q, "Khách không đến") is not None, "keep the no-show button"
+    assert button_with(q, "Không đến") is not None, "keep the no-show button"  # label shortened by 2bbf1372 (24/11, UX-BROKER-REST)
     assert len(buttons(q)) <= 6
 
 
