@@ -27,6 +27,22 @@ _STATUS_LABELS = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
 # for this long, then it moves to "past".
 AWAITING_FEEDBACK_HOURS = 72
 
+# VIEWFUTURE: a result (happened / no_show / per-home outcome) is written only from RESULT_EARLY_GRACE_S before the
+# appointment on (the renter may arrive early, clocks drift). One rule for bot, web and domain writers.
+RESULT_EARLY_GRACE_S = 15 * 60
+RESULT_TOO_EARLY_TEXT = "Chưa tới giờ hẹn nên chưa ghi kết quả được ạ. Sau giờ hẹn mình ghi nhé."
+
+
+def result_too_early(scheduled_at, now=None):
+    """True when a viewing at scheduled_at (epoch, None = no time) is still more than the grace before its time."""
+    if scheduled_at is None:
+        return False
+    now = _now() if now is None else now
+    try:
+        return float(now) < float(scheduled_at) - RESULT_EARLY_GRACE_S
+    except (TypeError, ValueError):
+        return False
+
 
 def day_part(scheduled_at, now=None):
     """Return the broker-facing Vietnam day phrase for a viewing."""

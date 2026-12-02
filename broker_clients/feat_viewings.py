@@ -823,6 +823,7 @@ async def vw_noshow(update, ctx):
                 if not allowed.get("ok"):
                     text = ("Buổi này đã có căn ghi kết quả nên không ghi khách không đến được ạ."
                             if allowed.get("reason") in ("has_outcome", "happened")
+                            else viewing_rules.RESULT_TOO_EARLY_TEXT if allowed.get("reason") == "too_early"
                             else "Lịch này không còn nữa.")
                     await q.edit_message_text(text, reply_markup=menu_button_keyboard())
                     return
@@ -945,6 +946,9 @@ async def _begin_feedback(q, ctx, uid, vid):
                                        "viewing_feedback")
         if not c:
             return
+    if v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES and viewing_rules.result_too_early(v.get("scheduled_at")):
+        await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
+        return
     if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
         await q.edit_message_text(write_core.VIEWING_CLOSED_TEXT,
                                   reply_markup=menu_button_keyboard())
@@ -1210,6 +1214,11 @@ async def vw_outcome_happened(update, ctx):
     except LookupError:
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
         return
+    except ValueError as exc:
+        if str(exc) != deal_outcome.TOO_EARLY:
+            raise
+        await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
+        return
     if not result["changed"]:
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
@@ -1247,7 +1256,10 @@ async def vw_outcome_home(update, ctx):
             await q.edit_message_text("Căn này đã ghi %s rồi ạ." % feat_remind_viewings.OUTCOME_DONE.get(had, had))
             return
         recorded = deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
-    except (LookupError, ValueError, IndexError):
+    except (LookupError, ValueError, IndexError) as exc:
+        if str(exc) == deal_outcome.TOO_EARLY:
+            await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
+            return
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     done = feat_remind_viewings.OUTCOME_DONE.get(outcome, outcome)

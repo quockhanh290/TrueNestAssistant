@@ -614,7 +614,7 @@ def _viewing_refusal_response(result):
                                 "phone": _shown_phone(c)[0], "status": c.get("status"),
                                 "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status"))}
                                for c in result["candidates"]]}, 409
-    if kind in ("viewing_closed", "not_pending"):
+    if kind in ("viewing_closed", "not_pending", "too_early"):
         return {"error": kind, "error_vi": result["text_vi"],
                 "status": result.get("status")}, 409
     if kind in ("bad_outcome", "feedback_bad_type", "feedback_foreign_listing",
@@ -1351,6 +1351,9 @@ def viewing_outcome_api(broker_id, viewing_id, data):
     except LookupError:
         return {"error": "not_found"}, 404
     except ValueError as exc:
+        if str(exc) == deal_outcome.TOO_EARLY:
+            from db import viewings as viewing_rules
+            return {"error": "too_early", "error_vi": viewing_rules.RESULT_TOO_EARLY_TEXT}, 409
         return {"error": str(exc) or "bad_value"}, 400
     return {"error": "nothing_to_change"}, 400
 
@@ -1386,6 +1389,9 @@ def _truenest_no_show(broker_id, viewing_id):
         return {"error": "not_found"}, 404
     allowed = deal_outcome.can_record_no_show(broker_id, viewing_id)
     if not allowed.get("ok"):
+        if allowed.get("reason") == "too_early":
+            from db import viewings as viewing_rules
+            return {"error": "too_early", "error_vi": viewing_rules.RESULT_TOO_EARLY_TEXT}, 409
         if allowed.get("reason") in ("has_outcome", "happened"):
             return {"error": "has_outcome",
                     "error_vi": "Buổi này đã có căn ghi kết quả nên không ghi khách không đến được."}, 409

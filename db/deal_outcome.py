@@ -126,10 +126,23 @@ def _pairlog_closed(conn, viewing_id, outcome):
     pair_events.on_outcome_changed(conn, viewing_id, "viewing_closed", "broker", outcome)
 
 
+TOO_EARLY = "viewing_too_early"
+
+
+def _refuse_if_early(viewing):
+    """VIEWFUTURE: no result before the appointment (minus the grace); every writer below goes through this."""
+    from . import viewings as viewing_rules
+    if viewing_rules.result_too_early(viewing.get("scheduled_at")):
+        raise ValueError(TOO_EARLY)
+
+
 def record_happened(broker_id, viewing_id, happened, source, path=None, first_only=False):
-    """The broker says whether the TrueNest viewing took place (source: bot | webapp)."""
+    """The broker says whether the TrueNest viewing took place (source: bot | webapp).
+
+    ValueError("viewing_too_early") when the appointment is still in the future."""
     with closing(connect(path)) as conn:
-        _owned_truenest(conn, broker_id, viewing_id)
+        viewing, _ = _owned_truenest(conn, broker_id, viewing_id)
+        _refuse_if_early(viewing)
         _ensure_state(conn, broker_id, viewing_id)
         sql = "UPDATE deal_viewing_state SET happened = ?, happened_at = ? WHERE viewing_id = ?"
         if first_only:
@@ -177,6 +190,8 @@ def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, p
         viewing, intent = _owned_truenest(conn, broker_id, viewing_id)
         if strict and listing_id not in viewing["listing_ids"]:
             raise ValueError("listing_not_in_viewing")
+        if strict:          # strict=False is answer_rented_by: a rented-by fact about the home, not a viewing result
+            _refuse_if_early(viewing)
         state = _state(conn, viewing_id)
         if state is not None and state["happened"] == 0:
             raise ValueError("viewing_no_show")
@@ -242,9 +257,12 @@ def can_record_no_show(broker_id, viewing_id, path=None):
     """Whether an owned TrueNest viewing can still be marked no-show."""
     with closing(connect(path)) as conn:
         try:
-            _owned_truenest(conn, broker_id, viewing_id)
+            viewing, _ = _owned_truenest(conn, broker_id, viewing_id)
         except LookupError:
             return {"ok": False, "reason": "not_found"}
+        from . import viewings as viewing_rules
+        if viewing_rules.result_too_early(viewing.get("scheduled_at")):
+            return {"ok": False, "reason": "too_early"}
         if _outcomes(conn, viewing_id):
             return {"ok": False, "reason": "has_outcome"}
         state = _state(conn, viewing_id)

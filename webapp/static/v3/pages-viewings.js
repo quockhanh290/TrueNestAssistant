@@ -60,7 +60,12 @@
     else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
     else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')].concat(v.status === 'done' && v.client_id ? [b('deal', 'tn-btn--primary', 'wallet', 'Ghi deal')] : []);
     else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
-    else if (kind === 'scheduled') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')];
+    else if (kind === 'scheduled') {
+      /* VIEWFUTURE: máy chủ chỉ nhận kết quả từ 15 phút trước giờ hẹn; chưa tới thì ẩn Đã xem và ghi một dòng nhỏ. */
+      var early = Number(v.scheduled_at) - Date.now() / 1000 > 900;
+      acts = (early ? [] : [b('done', 'tn-btn--soft', 'check', 'Đã xem')]).concat([b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')]);
+      if (early) return '<div class="v3-vw__act">' + acts.join('') + '</div><div class="v3-vw__hint">Sau giờ hẹn mới ghi kết quả</div>';
+    }
     return acts.length ? '<div class="v3-vw__act">' + acts.join('') + '</div>' : '';
   }
   function whenText(v, kind) {
