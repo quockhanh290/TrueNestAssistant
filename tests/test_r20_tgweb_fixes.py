@@ -126,6 +126,8 @@ def test_ask_candidates_summary_card_and_kept_post_one_grouped_question(monkeypa
     uid = h.broker(9405, "anh")
     run(play(h, uid, [photo(2), chu(P_PHOTO, 2)], "405a"))     # bài có ảnh (thành căn, thẻ tóm tắt chờ)
     run(play(h, uid, [chu(P_NOPHOTO_B, 40)], "405b"))          # bài chữ chưa ảnh
+    # PHOTOLATEST (Khanh 01/12): within 10 min the photos go to the latest post at once; 601 s keeps the question case.
+    h.offset += 601
     n = len(h.outbox)
     for i in range(3):
         h.offset += 1
@@ -159,6 +161,8 @@ def test_ask_two_candidates_one_grouped_question_one_tap_for_all(monkeypatch, tm
     h.ctx(uid).bot.edit_message_text = _edit
     run(play(h, uid, [photo(2), chu(P_PHOTO, 2)], "406a"))
     run(play(h, uid, [chu(P_NOPHOTO_A), chu(P_NOPHOTO_B, 40)], "406b"))
+    # PHOTOLATEST (Khanh 01/12): within 10 min the photos go to the latest post at once; 601 s keeps the question case.
+    h.offset += 601
     n = len(h.outbox)
     for i in range(3):
         h.offset += 1
