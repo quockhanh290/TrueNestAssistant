@@ -29,6 +29,15 @@ class LateCur(late.LateTap):
             await self.cb(uid, f"paste:cur:{lid}:{hold}")
             await self.drain(30)
         self.assertNotIn(late.GONE, self.texts(mark), self.texts(mark))
+        # Khanh 01/12 (popup, spec mục 6): the listing is saved, so the late tap asks Có/Không first; Có adds the photo.
+        self.assertEqual(len(db.get_listing(lid).get("photo_file_ids") or []), before, "added before Có")
+        btns = [b for m in self.outbox[mark:]
+                for row in (getattr(m.get("markup"), "inline_keyboard", None) or []) for b in row if b.callback_data]
+        yes = [b.callback_data for b in btns if b.text.strip().startswith("Có")]
+        self.assertTrue(yes and any(b.text.strip().startswith("Không") for b in btns), self.texts(mark))
+        with self.later():
+            await self.cb(uid, yes[0])
+            await self.drain(30)
         self.assertEqual(len(db.get_listing(lid).get("photo_file_ids") or []), before + 1)
 
 

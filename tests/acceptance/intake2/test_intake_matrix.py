@@ -172,6 +172,7 @@ SHOW = {
     "dupask": "đi màn hỏi trùng có sẵn, không tạo im lặng, không tính lỗi",
     "conflict": "hỏi Đổi/Giữ, chưa đổi trường trên căn {to}",
     "ask_pending": "hỏi ảnh vào căn/bài nào và giữ ảnh chờ lựa chọn",
+    "latest": "vào ngay bài mới nhất {to}, không hỏi, không giữ im 5 phút",
 }
 JK = "luật 1 chốt 1/11: not_rental từ 40 ký tự, căn chờ hoặc giỏ mở"
 
@@ -360,8 +361,9 @@ def muted_row():
 
 
 def receipt_row():
-    q = E("receipt", "vòng 3 mục 8: câu hỏi biên lai chạy như main")
-    return over(idle_row(), p_none=q, p_short=q, p_full=q, p_sale=q, p_renter=q)
+    # DEBTGATE 52effc52 (Khanh 01/12): the photo flow no longer offers the bill button; a photo while in debt goes on
+    # as if there were no debt (judge adds "no pay button" for every S30 cell).  Old rule: vòng 3 mục 8 receipt question.
+    return idle_row()
 
 
 def kept_photo_row():
@@ -439,7 +441,7 @@ STATES = OrderedDict([
     ("S27", ("tóm tắt chờ, căn đầy ảnh", "st_cap", cap_row)),
     ("S28", ("tài khoản đang bị khoá", "st_muted", muted_row)),
     ("S29", ("sát ngưỡng lỗi spam (2 lần trong giờ)", "st_strike", idle_row)),
-    ("S30", ("đang nợ phí, ảnh đơn thành biên lai", "st_debt", receipt_row)),
+    ("S30", ("đang nợ phí, ảnh đi như khi không nợ (DEBTGATE 01/12)", "st_debt", receipt_row)),
     ("S31", ("nháp ảnh chờ chữ", "st_kept_photo", kept_photo_row)),
     ("S32", ("nháp chữ chờ ảnh", "st_kept_text", kept_text_row)),
     ("S33", ("tài khoản bị khoá + tóm tắt chờ", "st_mute_sum", muted_row)),
@@ -461,7 +463,7 @@ BUTTONS = OrderedDict([
     ("B02", ("nút đây là câu sửa, bấm hai lần", "lần hai không làm gì", "1/11")),
     ("B03", ("nút câu sửa sau khi A đã xác nhận", "báo hết hạn, A không đổi", "1/11")),
     ("B04", ("nút câu sửa lúc căn đang ở bước điểm nổi bật", "không lỗi, có phản hồi", "đề bài")),
-    ("B05", ("nút ảnh này của căn đang chờ, sau khi hết tóm tắt", "báo hết hạn, căn không đổi", "đề 10")),
+    ("B05", ("nút ảnh này của căn đang chờ, bấm muộn sau khi căn đã lưu", "hỏi Có/Không, căn chưa đổi", "Khanh 01/12")),
     ("B06", ("nút ảnh này của căn đang chờ, sau khi căn khác thay A", "ảnh không vào căn khác", "gate ghi chú")),
     ("B07", ("nút ảnh này của căn đang chờ, khi A đã đầy ảnh", "ảnh không mất im lặng", "gate ghi chú")),
     ("B08", ("nút chọn bài sau khi nháp đã bị hủy", "không lỗi, có phản hồi", "đề bài")),
@@ -475,8 +477,8 @@ BUTTONS = OrderedDict([
     ("B16", ("ảnh chú thích đầy đủ lúc có căn gần: không còn câu hỏi", "thành bài mới, không vào căn cũ", "luật 2")),
     ("B17", ("nút hỏi ảnh căn gần nhất đã hết", "không lỗi, có phản hồi", "đề bài")),
     ("B18", ("nút xong khi giỏ đã đóng", "không lỗi, có phản hồi", "đề bài")),
-    ("B19", ("nút không phải biên lai, ảnh có chú thích đầy đủ", "chú thích không mất", "đề bài")),
-    ("B20", ("nút không phải biên lai, ảnh không chú thích", "ảnh đi tiếp như main", "main")),
+    ("B19", ("đang nợ, ảnh có chú thích đầy đủ: không có nút biên lai", "chú thích không mất", "DEBTGATE 01/12")),
+    ("B20", ("đang nợ, ảnh không chú thích: không có nút biên lai", "ảnh không mất", "DEBTGATE 01/12")),
     ("B21", ("nút đây là câu sửa lúc căn chờ", "chạy câu sửa cho đúng căn", "luật 1 chốt 1/11")),
     ("B22", ("nút đây là câu sửa lúc giỏ mở", "câu vào bài trong giỏ, không tính lỗi", "luật 1 chốt 1/11")),
 ])
@@ -563,6 +565,14 @@ def build_cells():
     for sid in ("S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S26", "S27", "S31", "S32"):
         axis, _sid, key, _old = cells[f"{sid}__t_nof"]
         cells[f"{sid}__t_nof"] = (axis, sid, key, E("beside", "Khanh 20/11 SEC-R20 Q1+Q4+Q5"))
+    # đổi theo quyết định Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): ảnh không chữ tới trong 10 phút
+    # sau bài mới nhất thì vào ngay bài đó, kể cả khi thẻ tóm tắt đang chờ (thay "hỏi" 5/11 và "giữ im 5 phút" FIX5b).
+    # S09/T5_S08: B trong hàng đợi sau A; S10/T5_S07: B nháp giữ sau A -> B.  S11: B giữ trước A -> A mới nhất.
+    for cid, to in (("S09__p_none", "B"), ("S09__a_none", "B"), ("S10__p_none", "B"), ("S10__a_none", "B"),
+                    ("S11__p_none", "A"), ("S11__a_none", "A"), ("T5_S07__p_none", "B"), ("T5_S07__a_none", "B"),
+                    ("T5_S08__p_none", "B"), ("T5_S08__a_none", "B")):
+        axis, sid, key, _old = cells[cid]
+        cells[cid] = (axis, sid, key, E("latest", "Khanh 01/12", to=to))
     for sid in ("S04", "S06", "S07"):
         cells[f"HH_{sid}__two"] = ("hh", sid, "t_full", IMP(SAME_TIME))
     cells["S25b__idle_no_recent"] = ("co", "S25", "t_full", IMP(
@@ -1103,7 +1113,8 @@ class Matrix(R3):
                 if not any(m in r[0] for r in recs):
                     fails.append(f"I3 bài {n} biến mất")
         allow = set(getattr(e, "allow", ()) or ())
-        if code in ("to", "join") and e.to:
+        # "latest" (Khanh 01/12): the photo goes into the latest post e.to at once; S11 = card A is the latest post.
+        if code in ("to", "join", "latest") and e.to:
             allow.add(e.to)
         for n, old in before.items():
             now = self._one(w["prot"][n])
@@ -1154,6 +1165,8 @@ class Matrix(R3):
                 if (len(recs) <= len(hits) + rows_before
                         and not all(kept_answers.get(a) == v for a, v in w["guided"].items())):
                     fails.append("I3 luồng từng bước dở bị mất")
+        if w.get("debt") and any(d.startswith("pay") for d in datas):
+            fails.append("R DEBTGATE 01/12: luồng ảnh không còn nút biên lai")
         if code is None or code == "inv":
             return
         ck = getattr(self, "ck_" + code, None)
@@ -1247,6 +1260,16 @@ class Matrix(R3):
                 fails.append(f"R ảnh không còn chờ lựa chọn: {pending}")
         self._nothing(i, hits, has_photos, fails)
         self._no_strike(strikes, fails)
+
+    def ck_latest(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
+        """Khanh 01/12: the captionless photo went at once into the latest post e.to; no question, no quiet hold."""
+        (self.ck_to if e.to == "A" else self.ck_join)(w, i, e, recs, hits, has_photos, datas, strikes, level0,
+                                                      fails, before)
+        asked = [d for d in datas if d.startswith(("paste:pick:", "paste:cur:", "paste:list:", "paste:new:"))]
+        if asked:
+            fails.append(f"R vẫn hỏi ghép vào bài nào: {asked[:3]}")
+        if feat_intake._quiet_photos.get(w["uid"]):
+            fails.append("R ảnh bị giữ im 5 phút thay vì vào bài mới nhất")
 
     def ck_ask_stray(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
         if not any(d.startswith("stray:") for d in datas):
@@ -1379,12 +1402,19 @@ class Matrix(R3):
         return self.data_of("paste:fix")
 
     async def late_question(self, uid):
-        """A waits, B is a kept draft after it, a captionless photo asks which post."""
+        """A waits, B is a kept draft after it, a captionless photo asks which post.
+        Khanh 01/12: within 10 minutes of B the photo goes to B at once (no question, cells S10__p_none ...), so the
+        question these old buttons answer comes only past 10 minutes, after the FIX5b quiet hold runs out."""
         await self.summary_waiting(uid)
         self.clock.advance(1)
         await self.hand_text(uid, TEXT_B)
-        self.clock.advance(1)
+        self.clock.now = self.kept(uid)[0]["created_at"] + 601
         await self.photo(uid, "x1")
+        await self.close_windows(uid)
+        held = feat_intake._quiet_photos.get(uid)
+        if held is not None:
+            self.clock.advance(feat_intake.QUIET_PHOTO_WINDOW + 1)
+            await feat_intake._quiet_photos_expired(uid, self.ctx(uid), held)
         await self.close_windows(uid)
 
     async def run_button(self, bid):
@@ -1443,12 +1473,18 @@ class Matrix(R3):
         await self.late_question(uid)
         d = self.data_of("paste:cur")
         lid = self.ud(uid)["confirming"]["listing_id"]
-        self.ud(uid).pop("confirming")
+        # Khanh 01/12 (popup, spec mục 6): A is saved after the question; the late tap asks Có/Không, A not changed yet.
+        await self.press(uid, f"cfm:save:{lid}")
         one = self._one(lid)
+        mark = len(self.outbox)
         if not await self.press(uid, d):
             fails.append("I2 không phản hồi")
         if self._one(lid) != one:
-            fails.append("R căn đổi sau khi hết tóm tắt")
+            fails.append("R căn đổi trước khi môi giới trả lời Có")
+        labels = [b.text.strip() for m in self.outbox[mark:]
+                  for row in (getattr(m.get("markup"), "inline_keyboard", None) or []) for b in row]
+        if not (any(t.startswith("Có") for t in labels) and any(t.startswith("Không") for t in labels)):
+            fails.append("R không hỏi Có/Không thêm ảnh vào căn đã lưu")
 
     async def b_B06(self, uid, fails):
         await self.late_question(uid)
@@ -1557,11 +1593,14 @@ class Matrix(R3):
         if not await self.press(uid, "buf:done"):
             fails.append("I2 không phản hồi")
 
-    async def _receipt(self, uid, cap):
+    async def _receipt(self, uid, cap, fails):
+        """DEBTGATE 52effc52 (Khanh 01/12): the bill button left the photo flow; a photo sent while in debt is
+        never asked "is this a receipt?" (the old "Không phải biên lai" button no longer exists to be pressed)."""
         with patch.object(db, "unpaid_deals", lambda *a, **k: [{"id": 1, "fee_vnd": 100000}]):
             await self.photo(uid, "x1", caption=cap)
             await self.close_windows(uid)
-            await self.press(uid, [d for d in self.datas(0) if d.startswith("pay") and "no" in d][-1])
+        if [d for d in self.datas(0) if d.startswith("pay")]:
+            fails.append("R DEBTGATE: luồng ảnh vẫn có nút biên lai")
 
     def fix_of(self, fails):
         ds = [d for d in self.datas(0) if d.startswith("paste:fix")]
@@ -1590,12 +1629,12 @@ class Matrix(R3):
             fails.append("R tính lỗi")
 
     async def b_B19(self, uid, fails):
-        await self._receipt(uid, INPUTS["p_full"].text)
+        await self._receipt(uid, INPUTS["p_full"].text, fails)
         if INPUTS["p_full"].mark not in " ".join(r[0] for r in self.recs(uid)):
             fails.append("I3 chú thích đầy đủ mất sau khi bấm")
 
     async def b_B20(self, uid, fails):
-        await self._receipt(uid, None)
+        await self._receipt(uid, None, fails)
         if "x1" not in [p for r in self.recs(uid) for p in r[1]]:
             fails.append("I3 ảnh mất")
 

@@ -27,6 +27,7 @@ KEPT_KEYS = (
     "stray_photos",
     "stray_photo",
     "bill_offers",                 # DEBTPHOTO2: the "this is a bill" button must survive a restart
+    "photo_back",                  # PHOTOLATEST: the "Trả ảnh về bài cũ" button must survive a restart
     "dup_questions",
     "imgdup_check",
     "paste_duplicate_links",
@@ -64,6 +65,12 @@ def kept_part(user_data) -> dict:
         except (TypeError, ValueError):
             log.warning("state persistence: %s is not JSON, not kept", key)
             continue
+        if key == "photo_back" and isinstance(value, dict):
+            # PHOTOLATEST: an entry lives 24 h; expired ones are dropped here so the key never grows
+            value = {k: v for k, v in value.items()
+                     if isinstance(v, dict) and time.time() - (v.get("at") or 0) <= 24 * 3600}
+            if not value:
+                continue
         out[key] = value
     return out
 

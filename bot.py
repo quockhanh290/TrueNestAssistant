@@ -1296,6 +1296,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and feat_intake.quiet_text_takes_photos(ctx, uid, text)
                 and await feat_intake.join_quiet_photos(update, ctx, uid, text)):
             return
+        # Khanh 01/12: photos that went into the latest post <= 2 minutes ago move to the post of ANOTHER home.
+        if (text_override is None and not (awaiting or guided or field_answer)
+                and not (buf and buf.get("texts"))
+                and feat_intake.moved_text_takes_photos(ctx, uid, text)
+                and await feat_intake.move_recent_photos(update, ctx, uid, text)):
+            return
         # PHOTOFIX7 A(2): photos waiting in an open "Ảnh này cho tin X phải không?" question go with the next post
         # of another home (price + other street/building, or a full post); a price fix keeps the question.
         if (text_override is None and not (awaiting or guided or field_answer)

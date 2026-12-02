@@ -1324,6 +1324,20 @@ async def kept_paste_callback(update, ctx):
     await q.answer()
     uid = q.from_user.id
     action, payload = q.data[len("paste:"):].split(":", 1)
+    if action in ("curyes", "curno"):
+        listing_id, marker, hold_tail = payload.partition(":ph:")
+        hold_id = "ph:" + hold_tail if marker else ""
+        if action == "curyes":
+            await _attach_held_to_listing(q, uid, listing_id, hold_id, approved=True)
+            return
+        if hold_id and db.take_held_photos(uid, hold_id):
+            await q.edit_message_text("Dạ, em bỏ ảnh này rồi ạ.")
+        else:
+            await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
+        return
+    if action == "photoback":
+        await _photos_back_to_old_post(q, ctx, uid, payload)
+        return
     if action in ("conflict-change", "conflict-keep"):
         changed = action == "conflict-change"
         result = db.resolve_supplement_conflict(
@@ -1610,8 +1624,10 @@ async def kept_paste_callback(update, ctx):
         if current_listing_id != listing_id:
             # PHOTOBTN 30/11: the waiting card was saved or replaced since, but the photo still waits in the
             # hold: the button does its own job (add to that listing), same as the "list" button.
+            # Khanh 01/12 (spec mục 6): a late tap on a card that is no longer waiting asks Có/Không first; the
+            # answer is the same with or without the session remembering the question.
             if marker:
-                await _attach_held_to_listing(q, uid, listing_id, hold_id)
+                await _ask_late_cur_yes_no(q, ctx, uid, listing_id, hold_id)
                 return
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
@@ -1715,7 +1731,22 @@ def _photo_hold_gone_text(uid, hold_id):
     return "Ảnh này em đã xử lý rồi ạ."
 
 
-async def _attach_held_to_listing(q, uid, listing_id, hold_id):
+async def _ask_late_cur_yes_no(q, ctx, uid, listing_id, hold_id):
+    listing = db.get_listing(listing_id)
+    pending = db.peek_held_photos(uid, hold_id) if hold_id else None
+    if not listing or listing.get("broker_id") != uid or not pending:
+        await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
+        return
+    pn = get_pronoun(uid)
+    await q.edit_message_text(
+        f"Căn «{paste_drafts.photo_target_label(listing)}» đã lưu rồi ạ. {pn.capitalize()} có muốn thêm ảnh này "
+        "vào căn đó không?",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("Có", callback_data=f"paste:curyes:{listing_id}:{hold_id}"),
+            InlineKeyboardButton("Không", callback_data=f"paste:curno:{listing_id}:{hold_id}")]]))
+
+
+async def _attach_held_to_listing(q, uid, listing_id, hold_id, *, approved=False):
     """Add the held photos of a loose-photo question to a listing of this broker (buttons "list" and a late "cur")."""
     listing = db.get_listing(listing_id)
     done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
@@ -1726,8 +1757,10 @@ async def _attach_held_to_listing(q, uid, listing_id, hold_id):
             else _photo_hold_gone_text(uid, hold_id))
         return
     _start_photo_store(listing_id, done["entry_ids"])
+    label = paste_drafts.photo_target_label(listing)
     await q.edit_message_text(
-        f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        f"Em đã thêm {done['added']} ảnh vào căn «{label}» rồi nhé 📸" if approved
+        else f"Đã thêm {done['added']} ảnh vào {label} ✓")
 
 
 def _sent_ts(msg):
@@ -2300,6 +2333,7 @@ async def _attach_recent_photos(uid, row, photo_file_ids, ctx, chat_id, *,
         uid, row, photo_file_ids, ctx, photo_ack_sent=photo_ack_sent)
     if not listing_id:
         return listing_id
+    _note_moveable_photos(ctx, listing_id, photo_file_ids)   # Khanh 01/12: text of a new home within 2 min takes them
     await _best_effort(
         "attach_recent_notice", ctx.bot.send_message, chat_id,
         f"Em ghép ảnh vào bài vừa dán{(' (' + label + ')') if label else ''} rồi nhé.",
@@ -3035,6 +3069,218 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     return True
 
 
+# Khanh 01/12 (docs/design/photo-latest-post-2026-12-01.md): a captionless photo (or album) that comes within 10
+# minutes of the broker's LATEST post goes into that post AT ONCE, even with a summary card waiting (reverses the
+# FIX5b "hold quietly 5 minutes" of the card case).  The latest post is the newest of: the waiting card, the queued
+# cards, the kept text posts.  A latest post that is already PUBLISHED does not take it (the old yes/no question).
+PHOTO_MOVE_WINDOW = 120            # text of a NEW home within 2 minutes of the photo takes the photo (Khanh 01/12)
+PHOTO_BACK_TTL = 24 * 3600            # a "Trả ảnh về bài cũ" entry lives 24 h
+
+
+def _latest_post_for_photo(ctx, uid, confirming):
+    """("card" | "queued" | "draft", row) for the post a captionless photo belongs to right now, else None
+    (no post, older than LATE_PHOTO_AUTO_WINDOW, the newest post is published or was refused with "Không phải bài này")."""
+    now = db._now()
+    cands = []
+    card = db.get_listing((confirming or {}).get("listing_id"))
+    if card:
+        cands.append(("card", card))
+    for item in ctx.user_data.get(_cc.QK()) or []:
+        queued = db.get_listing(item.get("listing_id"))
+        if queued and not any(queued["id"] == c[1]["id"] for c in cands):
+            cands.append(("queued", queued))
+    for row in db.list_paste_drafts(uid):
+        if (row.get("raw_text") or "").strip() and row.get("source") != "duplicate_hold":
+            cands.append(("draft", row))
+    if not cands:
+        return None
+    best = cands[0]
+    for cand in cands[1:]:
+        if (cand[1].get("created_at") or 0) >= (best[1].get("created_at") or 0):
+            best = cand
+    created = best[1].get("created_at") or 0
+    if now - created > paste_drafts.LATE_PHOTO_AUTO_WINDOW or best[1].get("photo_declined"):
+        return None
+    ids = {c[1]["id"] for c in cands}
+    recent = db.list_broker_listings(uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
+    if recent and recent[0]["id"] not in ids and (recent[0].get("created_at") or 0) > created:
+        return None                # the newest post is already published: the yes/no question stays
+    return best
+
+
+async def _photo_into_latest_post(ctx, uid, chat_id, photos, confirming, *, update=None, single=False,
+                                  photo_ack_sent=False, reply_to=None):
+    """Khanh 01/12: route a captionless photo/album while a summary card waits.  Returns None (no rule applies, the
+    caller goes on), "card" (the waiting card is the latest post: the caller adds it to the card as before) or
+    "handled" (done here, the broker was told)."""
+    if quiet_photos_waiting(uid):
+        return None
+    latest = _latest_post_for_photo(ctx, uid, confirming)
+    if not latest:
+        return None
+    kind, row = latest
+    if kind == "card":
+        return "card"
+    if kind == "draft":
+        existing = _buffers.get(uid)
+        if existing:
+            if (existing.get("late_target") and not any(t.strip() for t in existing["texts"])
+                    and existing["late_target"].get("id") == row["id"]):
+                existing["photos"].extend(photos)           # a second photo inside the 5 s window: the same unit
+                existing["deadline"] = time.time() + COLLECT_WINDOW
+                _wake_flush(uid, ctx, existing)
+                return "handled"
+            return None
+        route = {"kind": "attach_recent", "row": row, "rows": [row]}
+        if single:
+            await _ack_photo_batch(uid, {}, ctx, chat_id, file_id=photos[0])
+            photo_ack_sent = True
+        await _hold_late_photos(uid, ctx, chat_id, list(photos), route, photo_ack_sent=photo_ack_sent,
+                                offer_bill=single)
+        return "handled"
+    # a queued card (its post already became a summary behind the waiting one)
+    hold_id = db.hold_photos_for_choice(uid, list(photos))
+    done = review_queue.attach(uid, hold_id, "listing", row["id"], source="bot")
+    pn = get_pronoun(uid)
+    if not done.get("ok"):
+        await ctx.bot.send_message(
+            chat_id, done.get("text_vi") or f"Em chưa ghép được ảnh vào bài này, {pn} thử lại giúp em nhé.")
+        return "handled"
+    _start_photo_store(row["id"], done["entry_ids"])
+    label = paste_drafts.photo_target_label(db.get_listing(row["id"]) or row)
+    text = f"Em đã thêm {done['added']} ảnh vào bài {label} rồi nhé 📸"
+    if done.get("text_vi"):
+        text += "\n" + done["text_vi"]
+    await ctx.bot.send_message(chat_id, text, reply_markup=_unphoto_markup(ctx, row["id"], done["entry_ids"]))
+    _note_moveable_photos(ctx, row["id"], list(photos)[:done["added"]])
+    return "handled"
+
+
+def _note_moveable_photos(ctx, listing_id, photos):
+    """Remember the photos just put into a post: text of ANOTHER home within PHOTO_MOVE_WINDOW takes them over."""
+    old = ctx.user_data.get("photo_moveable") or {}
+    kept = list(old.get("photos") or []) if old.get("listing_id") == listing_id else []
+    ctx.user_data["photo_moveable"] = {"listing_id": listing_id, "photos": kept + list(photos), "at": db._now()}
+
+
+def _moveable_state(ctx, uid):
+    st = ctx.user_data.get("photo_moveable")
+    if not st:
+        return None
+    if db._now() - (st.get("at") or 0) > PHOTO_MOVE_WINDOW:
+        ctx.user_data.pop("photo_moveable", None)
+        return None
+    listing = db.get_listing(st["listing_id"])
+    if not listing or listing.get("broker_id") != uid or listing.get("status") != "draft":
+        ctx.user_data.pop("photo_moveable", None)
+        return None
+    return {**st, "listing": listing}
+
+
+_HOME_KEYS = ("primary_phone", "district", "street", "building_name", "bedrooms", "property_type")
+
+
+def _text_names_another_home(text, listing):
+    """True when the text states an identity field (phone, district, street, building, bedrooms, type) that differs
+    from the listing's.  A price fix or text that names nothing of these is the same home (an edit)."""
+    stated = listing_parser.stated_fields(listing_parser.parse_listing(text))
+    parsed = listing.get("parsed") or {}
+    for key in _HOME_KEYS:
+        new, old = stated.get(key), parsed.get(key)
+        if new in (None, "") or old in (None, ""):
+            continue
+        if key in ("district", "street", "building_name"):
+            if listing_rules._place_key(new) != listing_rules._place_key(old):
+                return True
+        elif key == "primary_phone":
+            if normalize_phone(str(new)) != normalize_phone(str(old)):
+                return True
+        elif str(new).strip().lower() != str(old).strip().lower():
+            return True
+    return False
+
+
+def moved_text_takes_photos(ctx, uid, text):
+    """bot.on_text gate: photos went into a post <= PHOTO_MOVE_WINDOW ago and this text is the post of ANOTHER home."""
+    st = _moveable_state(ctx, uid)
+    if not st:
+        return False
+    if not (paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
+            or listing_rules.photo_first_text_is_post(text, st["listing"])):
+        return False
+    return _text_names_another_home(text, st["listing"])
+
+
+async def move_recent_photos(update, ctx, uid, text):
+    """Khanh 01/12: photo first, text of a new home right after -> the photos leave the old post for the new one, and
+    the broker is told once (with "Trả ảnh về bài cũ")."""
+    st = _moveable_state(ctx, uid)
+    if not st:
+        return False
+    old = st["listing"]
+    photos = [p for p in st["photos"] if p]
+    entries = listing_photos.list_entries(old)
+    gone = [e for e in entries if e.get("telegram_file_id") in photos]
+    if not gone:
+        ctx.user_data.pop("photo_moveable", None)
+        return False
+    for entry in gone:
+        entries, _ = listing_photos.delete_entry(entries, entry["id"])
+    db.update_listing(old["id"], photos=entries)
+    ctx.user_data.pop("photo_moveable", None)
+    old_label = paste_drafts.photo_target_label(old)
+    recent = db.list_broker_listings(
+        uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
+    handled = await route_photo_intake(update, ctx, uid, text, photos, recent_listing=bool(recent))
+    if not handled:
+        await _post_text_with_photos(update, ctx, uid, text, photos)
+    new_label = paste_drafts.photo_target_label({"raw_text": text})
+    token = secrets.token_hex(4)
+    ctx.user_data.setdefault("photo_back", {})[token] = {
+        "listing_id": old["id"], "photos": photos, "at": time.time()}
+    pn = get_pronoun(uid)
+    await ctx.bot.send_message(
+        update.message.chat.id,
+        f"Em đã chuyển {len(photos)} ảnh vừa gửi sang bài mới «{new_label}», vì chữ của bài này tới ngay sau ảnh. "
+        f"Nếu ảnh thuộc bài cũ «{old_label}», {pn} bấm «Trả ảnh về bài cũ».",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            "Trả ảnh về bài cũ", callback_data=f"paste:photoback:{token}")]]))
+    return True
+
+
+async def _photos_back_to_old_post(q, ctx, uid, token):
+    """"Trả ảnh về bài cũ": take the moved photos off the post that took them and put them back on the old one."""
+    pending = (ctx.user_data.get("photo_back") or {}).pop(token, None)
+    old = db.get_listing(pending["listing_id"]) if pending else None
+    if (not pending or not old or old.get("broker_id") != uid
+            or time.time() - (pending.get("at") or 0) > PHOTO_BACK_TTL):
+        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    photos = list(pending["photos"])
+    on_old = {e.get("telegram_file_id") for e in listing_photos.list_entries(old)}
+    if all(p in on_old for p in photos):      # a restart restored the state from before the first tap
+        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    for listing in db.list_broker_listings(uid, limit=20, statuses=["draft", "pending_info", "submitted"]):
+        if listing["id"] == old["id"]:
+            continue
+        entries = listing_photos.list_entries(listing)
+        hit = [e for e in entries if e.get("telegram_file_id") in photos]
+        if hit:
+            for entry in hit:
+                entries, _ = listing_photos.delete_entry(entries, entry["id"])
+            db.update_listing(listing["id"], photos=entries)
+    entries = listing_photos.list_entries(old)
+    added = []
+    for file_id in photos:
+        entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
+        added.append(entries[-1]["id"])
+    db.update_listing(old["id"], photos=entries)
+    _start_photo_store(old["id"], added)
+    await q.edit_message_text(
+        f"Em đã trả {len(photos)} ảnh về bài cũ «{paste_drafts.photo_target_label(old)}» rồi nhé ✓")
+
+
 async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False, offer_bill=True):
     """SEC-R20 H7-3-11 (Khanh 20/11, rule 5/11): photos that would attach to a kept post wait one collection window
     first.  A post typed inside it goes WITH these photos (the broker sent photos, then the next post); with no text
@@ -3408,7 +3654,10 @@ async def _flush_late_photos(uid, buf, ctx):
     if buf.get("late_kind") == "attach_recent":
         return await _attach_recent_photos(uid, row, photos, ctx, buf["chat_id"],
                                            photo_ack_sent=buf.get("photo_ack_sent", False))
-    return await _complete_kept_photo(uid, row, photos, ctx, photo_ack_sent=buf.get("photo_ack_sent", False))
+    listing_id = await _complete_kept_photo(uid, row, photos, ctx, photo_ack_sent=buf.get("photo_ack_sent", False))
+    if listing_id:
+        _note_moveable_photos(ctx, listing_id, photos)   # Khanh 01/12: text of a new home within 2 min takes them
+    return listing_id
 
 
 async def _flush_after_inner(uid, ctx, expected_buf=None):
@@ -7010,6 +7259,21 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             # Review 29/11 #1: Sửa, then an album: it goes into the card at once, like a single photo.
             _log_album_route(entry, key, "edit_card")
             return
+        if not caption:
+            # Khanh 01/12: an album within 10 minutes of the latest post goes there whole, at once.
+            latest = await _photo_into_latest_post(
+                ctx, uid, entry["chat_id"], list(entry["photos"]), confirming,
+                photo_ack_sent=entry.get("photo_ack_sent", False),
+                reply_to=entry.get("reply_to_message_id"))
+            if latest == "handled":
+                _log_album_route(entry, key, "latest")
+                return
+            if latest == "card":
+                for file_id in entry["photos"]:
+                    await _handle_confirm_photo(entry["update"], ctx, confirming, file_id, "", offer_bill=False)
+                _note_moveable_photos(ctx, confirming.get("listing_id"), list(entry["photos"]))
+                _log_album_route(entry, key, "confirm")
+                return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b: an album without text while the summary card waits is held quietly too (as a single photo).
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
@@ -7650,6 +7914,17 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 and await _photo_into_card_being_edited(
                     ctx, uid, msg.chat.id, msg.message_id, confirming, [file_id])):
             return
+        if not caption:
+            # Khanh 01/12: within 10 minutes of the latest post the photo goes there at once (card: as before).
+            latest = await _photo_into_latest_post(
+                ctx, uid, msg.chat.id, [file_id], confirming, update=update, single=True,
+                reply_to=msg.message_id)
+            if latest == "handled":
+                return
+            if latest == "card":
+                await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
+                _note_moveable_photos(ctx, confirming.get("listing_id"), [file_id])
+                return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b (TEST7 ca 1/2/3): with the summary card on screen the photo asked at once (or joined an old
             # question) and FIX5 never ran.  Now it waits quietly for the post text; after 5 minutes this same
