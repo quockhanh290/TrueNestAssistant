@@ -241,10 +241,10 @@ class Batcher {
     if (!b.anchor_msg_id && ev.msg_id) b.anchor_msg_id = ev.msg_id;
   }
 
-  _addText(b, text, now, msgId = "") {
+  _addText(b, text, now, msgId = "", asListing = false) {
     text = (text || "").trim();
     if (!text) return;
-    if (hasListingMarkers(text)) {
+    if (asListing || hasListingMarkers(text)) {
       if (!b.texts.includes(text)) {
         b.texts.push(text);
         if (msgId) b.text_ids[msgId] = text;
@@ -383,14 +383,15 @@ class Batcher {
         return acts;
       }
       if (!b) {
-        if (!hasListingMarkers(text) && text.length <= SHORT_MAX) {
+        if (!hasListingMarkers(text) && text.length <= SHORT_MAX && !(ev.meta && ev.meta.status_notice)) {
           if (isOffTopicChat(text)) return [["offtopic", ev]];
           return [["ignore_chat", ev]];
         }
         b = this._open(sender, now);
         this._touchAnchor(b, ev);
       }
-      this._addText(b, text, now, ev.msg_id);
+      // ZALOSESSION: a rented / deposited notice is kept as text for the bot, however short.
+      this._addText(b, text, now, ev.msg_id, !!(ev.meta && ev.meta.status_notice));
       return [];
     }
 

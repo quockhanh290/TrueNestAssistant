@@ -356,7 +356,11 @@ function createCore(deps) {
       // SILENCE A4: a real failure of the answer path (the helper returned an error such as "command" or an
       // exception text) is told, not swallowed. "Not an answer" outcomes (nothing_waiting, no_session, empty,
       // source, no_broker) and a result without any error keep falling through to a new post as before.
-      const NOT_AN_ANSWER = ["nothing_waiting", "no_session", "empty", "source", "no_broker"];
+      const NOT_AN_ANSWER = ["nothing_waiting", "no_session", "empty", "source", "no_broker",
+        "status_notice", "new_post"];
+      // ZALOSESSION (02/12): a rented / deposited notice or a short full post is for the gatherer and the
+      // bot (the Python side asked the bot's own rules); the flag keeps a short notice out of ignore_chat.
+      if (why === "status_notice") ev = { ...ev, meta: { ...(ev.meta || {}), status_notice: true } };
       if (answered && !answered.ok && answered.error && !NOT_AN_ANSWER.includes(why)) {
         await deps.send(sender, ANSWER_FAILED_TEXT, null);
         return;

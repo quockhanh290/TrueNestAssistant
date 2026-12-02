@@ -190,6 +190,25 @@ def _enrich_link(telegram_id, channel, row) -> dict:
     return {"ok": True, "kind": "link"}
 
 
+def _post_or_status(telegram_id, body: str) -> str:
+    """"status_notice" for a rented / deposited notice, "new_post" for a full post, else "".
+
+    Asked of the bot's own rules (rented_notice.read_notice, paste_drafts.intake_route), so the bridge
+    holds no copy of them.  Only short texts (<= 300, as the bridge's answer path) and any error means
+    "" (stays an answer)."""
+    if len(body) > 300:
+        return ""
+    try:
+        from db import paste_drafts, rented_notice
+        if rented_notice.read_notice(body, broker_id=telegram_id):
+            return "status_notice"
+        if paste_drafts.intake_route(body)[0] == "new_post":
+            return "new_post"
+    except Exception:
+        log.debug("post/status check failed", exc_info=True)
+    return ""
+
+
 def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                   src_ref=None) -> dict:
     """Queue a linked bridge reply as a Telegram tap, typed text, or a reminder.
@@ -216,6 +235,12 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
         return {"ok": False, "error": "no_session"}
 
     ids = [str(q) for q in (quote_ids or []) if q is not None and str(q) != ""]
+    if not ids and parse_number(original) is None:
+        own = _post_or_status(telegram_id, original)
+        if own:
+            # ZALOSESSION (02/12): a rented/deposited notice or a short full post is not an answer to
+            # the open question; the bridge hands it to the gatherer and the bot decides, as on Telegram.
+            return {"ok": False, "error": own}
     quoted_old = bridge_db.relay_by_ext_ids(telegram_id, channel, ids) if ids else None
     quoted = (bridge_db.latest_version(telegram_id, channel, quoted_old.get("tg_message_id"))
               if quoted_old and quoted_old.get("tg_message_id") is not None else quoted_old)
