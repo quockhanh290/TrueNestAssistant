@@ -676,6 +676,18 @@ async def s2c_tpl(update, ctx):
     ]))
 
 
+def sent_confirm_text(n, cname, client_pn, pn, has_link):
+    """Câu xác nhận sau [Đã gửi cho khách] (chủ dự án duyệt 02/12). Có link /s/ thì khách tự đặt lịch trên trang căn và
+    bot báo ngay (notify_new_booking), nên nút [Khách đã chọn căn] chỉ còn cho khách trả lời qua Zalo/WhatsApp.
+    Không có link (máy chủ chưa có địa chỉ công khai) thì giữ câu cũ: môi giới tự ghi khi khách trả lời."""
+    if has_link:
+        return (f"Em đã ghi gửi {n} căn cho <b>{cname}</b> ✓. {client_pn.capitalize()} ấy mở link đặt lịch xem "
+                f"là em báo {pn} ngay. Nếu {client_pn} ấy trả lời qua Zalo hay WhatsApp, {pn} bấm "
+                f"[Khách đã chọn căn] để ghi lại.")
+    return (f"Em đã ghi gửi {n} căn cho <b>{cname}</b> ✓. Khi {client_pn} ấy trả lời, "
+            f"{pn} bấm [Khách đã chọn căn]. Em sẽ nhắc lại sau 2 ngày.")
+
+
 @_acked
 async def s2c_sent(update, ctx):
     """Step 2 done: record sent listings + arm the 2-day follow-up."""
@@ -713,8 +725,7 @@ async def s2c_sent(update, ctx):
     if s2c.get("token") and send_rules.public_base_url():
         link = "\n🌐 " + send_rules.share_links(send_rules.public_base_url(), s2c["token"], n)["url"]
     await q.edit_message_text(
-        f"Em đã ghi gửi {n} căn cho <b>{cname}</b> ✓. Khi {client_pn} ấy trả lời, "
-        f"{pn} bấm [Khách đã chọn căn]. Em sẽ nhắc lại sau 2 ngày."
+        sent_confirm_text(n, cname, client_pn, pn, bool(link))
         + link + (f"\n{s2c.get('reminder')}" if s2c.get("reminder") else ""),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[

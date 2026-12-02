@@ -40,10 +40,19 @@ def clients_awaiting_choice(broker_id, before_ts, limit=20, path=None):
             "AND (client_choice IS NULL OR client_choice = '')",
             (broker_id,),
         )
+        # khách tự đặt lịch xem qua link /s/ không ghi client_choice (chỉ nút của môi giới ghi), nên trước 02/12 bot vẫn
+        # nhắc "chưa biết khách chọn căn nào" dù khách đã đặt lịch -> bỏ qua khách có lịch xem (chưa huỷ) tạo sau lần gửi cuối
+        booked = {}
+        for v in conn.execute(
+                "SELECT client_id, MAX(created_at) AS at FROM viewings WHERE broker_id = ? AND client_id IS NOT NULL "
+                "AND status != 'cancelled' GROUP BY client_id", (broker_id,)).fetchall():
+            booked[v["client_id"]] = v["at"] or 0
     out = []
     for item in rows:
         sent_at = max((entry.get("sent_at") or 0
                        for entry in item["sent_listings"]), default=0)
+        if booked.get(item["id"], -1) >= sent_at:
+            continue
         if sent_at <= before_ts:
             out.append(item)
         if len(out) >= limit:
