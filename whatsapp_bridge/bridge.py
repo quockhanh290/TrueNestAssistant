@@ -632,6 +632,24 @@ EXPIRED_ANSWER_TEXT = ("Câu hỏi này đã hết hạn trả lời ở đây. 
                        " để trả lời, hoặc gửi lại bài vào đây nhé.")
 
 
+def _post_or_status(tg_id, body: str) -> str:
+    """WASESSION (02/12): "status" for a rented / deposited notice, "post" for a short full post.
+
+    Either one goes to the gatherer and the bot, never down the answer path, even while the Q&A
+    session is open (the bot's own RENTGATE / intake_route decide, as on Telegram).  Anything
+    else (a number, a short field answer, a quote) stays an answer; an error means "answer"."""
+    try:
+        from db import rented_notice, paste_drafts
+        if rented_notice.read_notice(body, broker_id=tg_id):
+            return "status"
+        # the bot's own full-post rule (not has_listing_markers: it misses "14,500,000 VND")
+        if paste_drafts.intake_route(body)[0] == "new_post":
+            return "post"
+    except Exception:
+        log.debug("post/status check failed", exc_info=True)
+    return ""
+
+
 def route_event(sender_raw: str, ev: Event):
     phone = wam.normalize_phone(sender_raw)
     if not phone:
@@ -674,8 +692,13 @@ def route_event(sender_raw: str, ev: Event):
                      f"Chào {you} 👋 {_cap(you)} chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.",
                      quote_msg_id=ev.msg_id or "")
         return
-    if ev.kind == "text" and len(body) <= 300:
-        quote_id = (ev.meta or {}).get("quote_id")
+    quote_id = (ev.meta or {}).get("quote_id") if ev.kind == "text" else None
+    own = ""
+    if ev.kind == "text" and len(body) <= 300 and not quote_id and parse_number(ev.body) is None:
+        own = _post_or_status(tg_id, body)
+        if own == "status":
+            ev.meta = {**(ev.meta or {}), "status_notice": True}
+    if ev.kind == "text" and len(body) <= 300 and not own:
         if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:
             res = bridge_save.answer_to_bot(
                 tg_id, ev.body or "", "whatsapp",

@@ -483,7 +483,9 @@ class Batcher:
                 self._add_text(b, text, now, ev.msg_id)
                 return acts
             if b is None:
-                if not has_listing_markers(text) and len(text) <= SHORT_MAX:
+                # WASESSION: a rented / deposited notice (flag set by the bridge) is for the bot.
+                if (not has_listing_markers(text) and len(text) <= SHORT_MAX
+                        and not (ev.meta or {}).get("status_notice")):
                     if is_offtopic_chat(text):
                         return [("offtopic", ev)]
                     return [("ignore_chat", ev)]
