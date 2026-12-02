@@ -31,6 +31,23 @@ def idle_new_clients(broker_id, before_ts, limit=20, path=None):
         )
 
 
+def _latest_booking_by_client(conn, broker_id):
+    """{client_id: created_at of the newest non-cancelled viewing}.  A client who booked a viewing (e.g. herself via the
+    /s/ link) wrote to the broker, so that booking counts as contact (SENTCONFIRM 02/12, BOOKCONTACT 02/12)."""
+    return {v["client_id"]: v["at"] or 0 for v in conn.execute(
+        "SELECT client_id, MAX(created_at) AS at FROM viewings WHERE broker_id = ? AND client_id IS NOT NULL "
+        "AND status != 'cancelled' GROUP BY client_id", (broker_id,)).fetchall()}
+
+
+def drop_clients_booked_since_contact(broker_id, clients, path=None):
+    """Keep only clients with no non-cancelled viewing created at/after their last contact (last_contact_at, else
+    created_at).  Used by the 'chưa được liên lạc' line."""
+    with closing(connect(path)) as conn:
+        booked = _latest_booking_by_client(conn, broker_id)
+    return [c for c in clients
+            if booked.get(c["id"], -1) < (c.get("last_contact_at") or c.get("created_at") or 0)]
+
+
 def clients_awaiting_choice(broker_id, before_ts, limit=20, path=None):
     with closing(connect(path)) as conn:
         rows = _client_rows(
@@ -40,13 +57,7 @@ def clients_awaiting_choice(broker_id, before_ts, limit=20, path=None):
             "AND (client_choice IS NULL OR client_choice = '')",
             (broker_id,),
         )
-        # khách tự đặt lịch xem qua link /s/ không ghi client_choice (chỉ nút của môi giới ghi), nên trước 02/12 bot vẫn
-        # nhắc "chưa biết khách chọn căn nào" dù khách đã đặt lịch -> bỏ qua khách có lịch xem (chưa huỷ) tạo sau lần gửi cuối
-        booked = {}
-        for v in conn.execute(
-                "SELECT client_id, MAX(created_at) AS at FROM viewings WHERE broker_id = ? AND client_id IS NOT NULL "
-                "AND status != 'cancelled' GROUP BY client_id", (broker_id,)).fetchall():
-            booked[v["client_id"]] = v["at"] or 0
+        booked = _latest_booking_by_client(conn, broker_id)
     out = []
     for item in rows:
         sent_at = max((entry.get("sent_at") or 0

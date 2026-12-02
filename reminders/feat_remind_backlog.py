@@ -69,7 +69,8 @@ def morning_parts(broker_id, now):
         ("rented", remind_backlog.rented_clients_without_deal(broker_id, now_ts - 86400)),
         ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
         ("choice", remind_backlog.clients_awaiting_choice(broker_id, now_ts - 2 * 86400)),
-        ("stale", today.followup_clients_for(broker_id, limit=20, now=now_ts)),
+        ("stale", remind_backlog.drop_clients_booked_since_contact(
+            broker_id, today.followup_clients_for(broker_id, limit=None, now=now_ts))[:20]),
     )
     response_refs = {}
     for response in response_rows:
