@@ -43,7 +43,7 @@ APP_BUTTON = "📝 Ghi giao dịch"
 TRACE = "deal_trace"
 TRACE_WINDOW = 30 * DAY
 TRACE_GRACE = DAY
-STATUS_VI = {"rented": "Đã thuê", "deleted": "Đã xoá", "expired": "Hết hạn"}
+STATUS_VI = {"rented": "Đã thuê", "deleted": "Đã xóa", "expired": "Hết hạn"}
 TRACE_TEXT = ("🔎 Căn {label} của {broker} chuyển «{status}» ngày {changed}, {days} ngày sau buổi xem với khách "
               "{renter} (khách TrueNest, xem ngày {viewed}), mà chưa có deal.\n\n"
               "Nếu bỏ mặc: khách có thể đã thuê căn này mà deal không được ghi, TrueNest mất phí.\n\n"
