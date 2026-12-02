@@ -565,8 +565,11 @@ def availability(parsed, status=None, today=None):
         except ValueError:
             available_on = None
         if available_on:
+            # VNTODAY (Khanh 02/12): "hôm nay" theo giờ Việt Nam, không theo ngày của máy chủ (Calgary chậm 14 giờ):
+            # căn trống từ hôm nay (giờ VN) từng hiện «Từ 02/12» thay «Trống ngay» suốt buổi tối Calgary.
+            from db import vntime
             reference = (date_type.fromisoformat(today) if isinstance(today, str)
-                         else today or date_type.today())
+                         else today or vntime.today())
             if available_on <= reference:
                 return state("now", True)
             suffix = available_on.strftime("%d/%m")
