@@ -33,7 +33,10 @@ BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
                           # BRIDGECLIENT2 (3) (Khanh 29/11): "cập nhật hàng" after the match results;
                           # bridge_save.answer_to_bot answers "Cập nhật ngay" with a mini-app link.
                           "enrich:start", "enrich:later",
-                          "edpk:save:", "edpk:redo:", "edpk:client:", "edpk:cancel:")
+                          "edpk:save:", "edpk:redo:", "edpk:client:", "edpk:cancel:",
+                          # WAFIX5 r54:54b2: "Ghi deal" under a saved viewing feedback (DEALBTN 02/12) and its
+                          # home picker for a viewing of several homes; the commission step after it is typed.
+                          "deal:vw:", "deal:ml:")
 # Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other

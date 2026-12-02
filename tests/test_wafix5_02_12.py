@@ -110,3 +110,27 @@ class WaDupCase(du.DupCase):
         out = " ".join((m.get("text") or "") for m in self.outbox[mark:])
         self.assertIn("Căn còn trống không", out)
         self.assertTrue(self.dup_buttons(mark), out)
+
+# 54b2 -------------------------------------------------------------------------------------------------
+def test_ghi_deal_button_reaches_the_bridge_as_a_numbered_option():
+    """DEALBTN: "Cảm ơn…! Em đã lưu feedback buổi xem" carries "Ghi deal" (deal:vw:<vid>) on Telegram; the bridge
+    relay listed only allowed callbacks, so WA got the message without it (r54:54b2)."""
+    from intake import bridge_relay
+    from broker_clients import feat_viewings
+    markup = feat_viewings._with_deal_button({"id": "vw_1", "status": "done", "client_id": "cli:1"}, {"ok": True})
+    _text, options = bridge_relay.relay_content({"text": "Cảm ơn anh! Em đã lưu feedback buổi xem với Khách ✓",
+                                                 "reply_markup": markup.to_dict()})
+    assert [(o["label"], o["data"]) for o in options] == [("Ghi deal", "deal:vw:vw_1")]
+
+
+def test_deal_home_picker_of_a_two_home_viewing_reaches_the_bridge():
+    """After "Ghi deal" on a viewing of 2 homes the bot asks which home (deal:ml:<id>); without these options a
+    WA broker could not go on."""
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    from intake import bridge_relay
+    markup = InlineKeyboardMarkup([[InlineKeyboardButton("1. Căn A", callback_data="deal:ml:l1")],
+                                   [InlineKeyboardButton("2. Căn B", callback_data="deal:ml:l2")],
+                                   [InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
+    _text, options = bridge_relay.relay_content({"text": "Giao dịch cho Khách — chọn tin:",
+                                                 "reply_markup": markup.to_dict()})
+    assert [o["data"] for o in options] == ["deal:ml:l1", "deal:ml:l2"]
