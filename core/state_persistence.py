@@ -65,6 +65,12 @@ def kept_part(user_data) -> dict:
         except (TypeError, ValueError):
             log.warning("state persistence: %s is not JSON, not kept", key)
             continue
+        if key == "photo_back" and isinstance(value, dict):
+            # PHOTOLATEST: an entry lives 24 h; expired ones are dropped here so the key never grows
+            value = {k: v for k, v in value.items()
+                     if isinstance(v, dict) and time.time() - (v.get("at") or 0) <= 24 * 3600}
+            if not value:
+                continue
         out[key] = value
     return out
 

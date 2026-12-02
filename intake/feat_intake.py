@@ -3074,6 +3074,7 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
 # FIX5b "hold quietly 5 minutes" of the card case).  The latest post is the newest of: the waiting card, the queued
 # cards, the kept text posts.  A latest post that is already PUBLISHED does not take it (the old yes/no question).
 PHOTO_MOVE_WINDOW = 120            # text of a NEW home within 2 minutes of the photo takes the photo (Khanh 01/12)
+PHOTO_BACK_TTL = 24 * 3600            # a "Trả ảnh về bài cũ" entry lives 24 h
 
 
 def _latest_post_for_photo(ctx, uid, confirming):
@@ -3235,7 +3236,8 @@ async def move_recent_photos(update, ctx, uid, text):
         await _post_text_with_photos(update, ctx, uid, text, photos)
     new_label = paste_drafts.photo_target_label({"raw_text": text})
     token = secrets.token_hex(4)
-    ctx.user_data.setdefault("photo_back", {})[token] = {"listing_id": old["id"], "photos": photos}
+    ctx.user_data.setdefault("photo_back", {})[token] = {
+        "listing_id": old["id"], "photos": photos, "at": time.time()}
     pn = get_pronoun(uid)
     await ctx.bot.send_message(
         update.message.chat.id,
@@ -3250,10 +3252,15 @@ async def _photos_back_to_old_post(q, ctx, uid, token):
     """"Trả ảnh về bài cũ": take the moved photos off the post that took them and put them back on the old one."""
     pending = (ctx.user_data.get("photo_back") or {}).pop(token, None)
     old = db.get_listing(pending["listing_id"]) if pending else None
-    if not pending or not old or old.get("broker_id") != uid:
+    if (not pending or not old or old.get("broker_id") != uid
+            or time.time() - (pending.get("at") or 0) > PHOTO_BACK_TTL):
         await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
         return
     photos = list(pending["photos"])
+    on_old = {e.get("telegram_file_id") for e in listing_photos.list_entries(old)}
+    if all(p in on_old for p in photos):      # a restart restored the state from before the first tap
+        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        return
     for listing in db.list_broker_listings(uid, limit=20, statuses=["draft", "pending_info", "submitted"]):
         if listing["id"] == old["id"]:
             continue
