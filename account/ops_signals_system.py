@@ -173,13 +173,19 @@ def ssh_login(now, path=None):
 def _password_auth_enabled(config_path):
     """The first PasswordAuthentication value wins (Include expanded in place); absent = OpenSSH default yes."""
     base = Path(config_path).parent
-    state = {"value": None}
+    state = {"value": None, "unreadable": None}
 
     def walk(file):
-        with open(file, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        if state["value"] is not None or state["unreadable"]:
+            return
+        try:
+            with open(file, encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+        except OSError:                                        # PermissionError etc.
+            state["unreadable"] = str(file)                    # may hide the value: stop here
+            return
         for line in lines:
-            if state["value"] is not None:
+            if state["value"] is not None or state["unreadable"]:
                 return
             words = line.strip().split(None, 1)
             if not words or words[0].startswith("#"):
@@ -197,19 +203,25 @@ def _password_auth_enabled(config_path):
             elif key == "passwordauthentication":
                 state["value"] = (arg.split() or [""])[0].lower()
     walk(config_path)
-    return state["value"] != "no"
+    if state["value"] is None and state["unreadable"]:
+        return None, state["unreadable"]                       # unknown: unreadable file before any value
+    return state["value"] != "no", None
 
 
 def ssh_password(now, path=None):
     if not _is_host_env():
         return []
     config = os.environ.get("OPS_SSHD_CONFIG") or "/etc/ssh/sshd_config"
-    if not _password_auth_enabled(config):
+    enabled, unreadable = _password_auth_enabled(config)
+    if enabled is False:
         return []
     probes = sum(1 for _, message in _journal(now) if _FAILED.match(message))
     year, week, _ = vntime.from_ts(now).isocalendar()
     key = f"ssh_password:{year}-W{week:02d}"
-    return [{"key": key, "signal": "ssh_password", "target": f"{year}-W{week:02d}", "data": {"probes": probes}}]
+    data = {"probes": probes}
+    if enabled is None:
+        data["unknown_file"] = os.path.basename(unreadable)
+    return [{"key": key, "signal": "ssh_password", "target": f"{year}-W{week:02d}", "data": data}]
 
 
 # ------------------------------------------------------------------ WEBAPP_DEV and web log (S13, S16, S17)
@@ -386,6 +398,10 @@ def _text_ssh_login(data):
 
 
 def _text_ssh_password(data):
+    if data.get("unknown_file"):
+        return _parts(f"🔓 Chưa biết SSH có còn nhận mật khẩu không: không đọc được tệp {data['unknown_file']}.",
+                      "Nếu bỏ mặc: SSH có thể vẫn nhận mật khẩu mà không ai hay.",
+                      "Nên làm: cho dịch vụ đọc được tệp đó hoặc tự kiểm cấu hình SSH.")
     return _parts(f"🔓 SSH còn nhận mật khẩu, {int(data.get('probes') or 0)} lần dò trong 24 giờ.",
                   "Nếu bỏ mặc: đoán trúng là mất máy chủ.",
                   "Nên làm: chạy lệnh siết SSH trên máy Khanh.")
