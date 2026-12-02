@@ -21,7 +21,7 @@ KINDS = ("home_picked", "home_unpicked", "broker_chosen", "times_sent", "times_u
          "invite_reminded", "invite_expired", "invite_closed", "viewing_confirmed", "contact_opened",
          "viewing_declined", "viewing_rescheduled", "viewing_cancelled", "viewing_closed", "home_rated",
          "broker_rated", "followup_answered", "deal_check_answered", "deal_created", "deal_cancelled",
-         "listing_status_changed")
+         "listing_status_changed", "home_outcome")
 ACTORS = ("renter", "broker", "admin", "system")
 ACTOR_VI = {"renter": "Khách", "broker": "Môi giới", "admin": "Quản trị", "system": "Hệ thống"}
 
@@ -40,21 +40,23 @@ SPEC = {
     "contact_opened": ("Đã mở số cho hai bên", ("to",)),
     "viewing_declined": ("Môi giới từ chối", ()),
     "viewing_rescheduled": ("Môi giới đổi giờ xem", ("from_slot_at", "to_slot_at")),
-    "viewing_cancelled": ("Huỷ buổi xem", ("before_visit", "contact_revoked")),
+    "viewing_cancelled": ("Hủy buổi xem", ("before_visit", "contact_revoked")),
     "viewing_closed": ("Buổi xem kết thúc", ("outcome",)),
     "home_rated": ("Khách đánh giá căn", ("verdict", "tags")),
     "broker_rated": ("Khách chấm sao môi giới", ("stars", "tags")),
     "followup_answered": ("Khách trả lời hỏi thăm", ("kind", "value")),
     "deal_check_answered": ("Khách báo tình trạng thuê", ("answer",)),
     "deal_created": ("Môi giới tạo deal", ("deal_id", "listing_rented")),
-    "deal_cancelled": ("Môi giới huỷ deal", ("deal_id",)),
+    "deal_cancelled": ("Môi giới hủy deal", ("deal_id",)),
     "listing_status_changed": ("Căn đổi trạng thái", ("from", "to")),
+    "home_outcome": ("Môi giới báo kết quả căn", ("outcome",)),
 }
 assert tuple(SPEC) == KINDS
 
 _STATUS_VI = {"submitted": "còn trống", "rented": "đã thuê", "negotiating": "đang thương lượng",
               "deposited": "đã cọc", "uncertain": "chưa chắc", "draft": "nháp", "pending_info": "thiếu thông tin"}
 _VERDICT_VI = {"liked": "thích", "disliked": "không thích", "may_close": "có thể chốt", "not_viewed": "chưa xem được"}
+_HOME_OUTCOME_VI = {"closed": "đã chốt", "closing": "sắp chốt", "considering": "khách đang cân nhắc", "dropped": "khách bỏ"}
 _ANSWER_VI = {"deposited": "đã cọc", "negotiating": "đang thương lượng", "not_renting": "không thuê"}
 
 DDL = """
@@ -112,9 +114,10 @@ def _write(conn, row):
 
 
 def record(conn=None, *, request_id, broker_id, kind, actor, listing_id=None, viewing_id=None, detail=None,
-           now=None, path=None):
+           now=None, path=None, dedup_key=None):
     """Add one event.  Never raises: a bad kind/actor or any error is logged and gives False.  With `conn` the row
-    joins that transaction (the caller commits); without it a connection of its own writes and commits."""
+    joins that transaction (the caller commits); without it a connection of its own writes and commits.  A `dedup_key`
+    (live keys start "live:") makes a repeat of the same step a no-op (UNIQUE index, INSERT OR IGNORE)."""
     try:
         if kind not in KINDS or actor not in ACTORS:
             log.warning("pair_events: refused kind=%r actor=%r", kind, actor)
@@ -122,7 +125,7 @@ def record(conn=None, *, request_id, broker_id, kind, actor, listing_id=None, vi
         if request_id is None or broker_id is None:
             return False
         row = _row(request_id, broker_id, kind, actor, listing_id, viewing_id, detail,
-                   _now() if now is None else now)
+                   _now() if now is None else now, dedup_key=dedup_key)
         if conn is not None:
             _write(conn, row)
             return True
@@ -201,9 +204,34 @@ def on_viewing_changed(conn, intent, viewing_id, scheduled_at, cancelled, cancel
 def on_viewing_closed(viewing_id, outcome, origin="broker", path=None):
     """A booked viewing ended as done / no_show (cancelling goes through on_viewing_changed)."""
     with closing(connect(path)) as conn:
-        on_viewing_event(conn, viewing_id, "viewing_closed", "broker" if origin == "broker" else "system",
-                         {"outcome": outcome})
+        on_outcome_changed(conn, viewing_id, "viewing_closed", "broker" if origin == "broker" else "system", outcome)
         conn.commit()
+
+
+@_safe
+def on_outcome_changed(conn, viewing_id, kind, actor, outcome, listing_id=None, now=None):
+    """viewing_closed / home_outcome: write the row only when `outcome` differs from the LAST recorded one of that
+    kind for this viewing (and listing, for home_outcome).  A repeat adds nothing; a flip and a flip back each do,
+    so the timeline always ends on what the database holds.  Whichever path reports first (close_viewing,
+    deal_outcome) wins; the other sees the same last value and stays quiet."""
+    sql = "SELECT detail FROM pair_events WHERE viewing_id=? AND kind=?"
+    args = [viewing_id, kind]
+    if listing_id is not None:
+        sql += " AND listing_id=?"
+        args.append(listing_id)
+    last = conn.execute(sql + " ORDER BY id DESC LIMIT 1", args).fetchone()
+    if last:
+        try:
+            if json.loads(last[0] or "{}").get("outcome") == outcome:
+                return
+        except (TypeError, ValueError):
+            pass
+    on_viewing_event(conn, viewing_id, kind, actor, {"outcome": outcome}, now=now, listing_id=listing_id)
+
+
+def on_home_outcome(conn, viewing_id, listing_id, outcome, now=None):
+    """The broker reported how one home of a viewing ended (deal_outcome.record_listing_outcome)."""
+    return on_outcome_changed(conn, viewing_id, "home_outcome", "broker", outcome, listing_id=listing_id, now=now)
 
 
 @_safe
@@ -216,12 +244,12 @@ def on_home_answer(conn, request_id, listing_id, viewing_id, kind, detail, now=N
 
 
 @_safe
-def on_viewing_event(conn, viewing_id, kind, actor, detail=None, now=None):
+def on_viewing_event(conn, viewing_id, kind, actor, detail=None, now=None, listing_id=None, dedup_key=None):
     """Event of the pair that owns `viewing_id` (reschedule / cancel / close)."""
     pair = pair_of_viewing(conn, viewing_id)
     if pair:
         record(conn, request_id=pair[0], broker_id=pair[1], kind=kind, actor=actor, viewing_id=viewing_id,
-               detail=detail, now=now)
+               listing_id=listing_id, detail=detail, now=now, dedup_key=dedup_key)
 
 
 @_safe
@@ -329,6 +357,10 @@ def _label(kind, d):
         return "%s: %s" % (base, ("%s sao" % d["stars"]) if d.get("stars") else "bỏ qua")
     if kind == "deal_check_answered" and d.get("answer") in _ANSWER_VI:
         return "%s: %s" % (base, _ANSWER_VI[d["answer"]])
+    if kind == "viewing_closed" and d.get("outcome") == "unknown":
+        return base + ": không rõ kết quả"
+    if kind == "home_outcome" and d.get("outcome") in _HOME_OUTCOME_VI:
+        return "%s: %s" % (base, _HOME_OUTCOME_VI[d["outcome"]])
     if kind == "viewing_cancelled" and d.get("before_visit") is False:
         return base + " (sau giờ hẹn)"
     return base
@@ -439,7 +471,7 @@ def summarize(items, now=None):
                     % (e.get("listing_label") or "căn", _dm(e["created_at"]), days)})
     elif gone:
         days = int((now - gone["created_at"]) // 86400)
-        to = {"rented": "Đã thuê", "deleted": "Đã xoá", "expired": "Hết hạn"}[gone["detail"]["to"]]
+        to = {"rented": "Đã thuê", "deleted": "Đã xóa", "expired": "Hết hạn"}[gone["detail"]["to"]]
         out.update(days=int((gone["created_at"] - viewed_at) // 86400), act=True, signal={
             "level": "soon", "title": "Căn đổi trạng thái, chưa có deal",
             "text": "%s chuyển «%s» ngày %s, sau buổi xem; MG chưa ghi deal."
@@ -639,6 +671,26 @@ def _backfill_rows(conn):
         if hit:
             out.append(bf("deal_audit", r["deal_id"], "deal_cancelled", hit[0], r["broker_id"], "broker", r["at"],
                           listing_id=snap.get("listing_id"), detail={"deal_id": r["deal_id"]}))
+    vpair = {r["viewing_id"]: (r["request_id"], r["broker_id"]) for r in conn.execute(
+        "SELECT viewing_id, request_id, broker_id FROM renter_contact_intents WHERE viewing_id IS NOT NULL")}
+    for r in conn.execute("SELECT viewing_id, happened, happened_at FROM deal_viewing_state WHERE happened IS NOT NULL"):
+        hit = vpair.get(r["viewing_id"])
+        if hit:
+            out.append(bf("viewing_state", r["viewing_id"], "viewing_closed", hit[0], hit[1], "broker",
+                          r["happened_at"] or 0, viewing_id=r["viewing_id"],
+                          detail={"outcome": "done" if r["happened"] else "no_show"}))
+    for r in conn.execute("SELECT viewing_id, listing_id, outcome, at FROM deal_outcomes"):
+        hit = vpair.get(r["viewing_id"])
+        if hit:
+            out.append(bf("deal_outcomes", "%s:%s" % (r["viewing_id"], r["listing_id"]), "home_outcome", hit[0],
+                          hit[1], "broker", r["at"], listing_id=r["listing_id"], viewing_id=r["viewing_id"],
+                          detail={"outcome": r["outcome"]}))
+    for r in conn.execute("SELECT id, updated_at FROM viewings WHERE status='done' AND (notes=? OR notes LIKE ?"
+                          " OR notes LIKE ?)", ("Không rõ kết quả", "%\nKhông rõ kết quả", "Không rõ kết quả\n%")):
+        hit = vpair.get(r["id"])
+        if hit:
+            out.append(bf("viewings_unknown", r["id"], "viewing_closed", hit[0], hit[1], "system", r["updated_at"],
+                          viewing_id=r["id"], detail={"outcome": "unknown"}))
     starts = {(r["request_id"], r["broker_id"]): r["created_at"]
               for r in conn.execute("SELECT request_id, broker_id, created_at FROM renter_contact_intents")}
     for (rid, bid), since in starts.items():

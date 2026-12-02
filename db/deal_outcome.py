@@ -9,6 +9,7 @@ import sqlite3
 
 from .core import connect, _now
 from . import deal_source
+from . import pair_events
 
 OUTCOMES = ("closed", "closing", "considering", "dropped")
 RENTER_ASKING = ("closed", "closing")          # only these two ask the renter (D8)
@@ -119,6 +120,12 @@ def _ensure_state(conn, broker_id, viewing_id):
 
 
 # ------------------------------------------------------------------ D6 answers
+def _pairlog_closed(conn, viewing_id, outcome):
+    """PAIRLOG: the broker's first answer closes the viewing in the pair timeline (same transaction; never raises;
+    a repeat of the last recorded outcome is ignored, a changed answer is written again)."""
+    pair_events.on_outcome_changed(conn, viewing_id, "viewing_closed", "broker", outcome)
+
+
 def record_happened(broker_id, viewing_id, happened, source, path=None, first_only=False):
     """The broker says whether the TrueNest viewing took place (source: bot | webapp)."""
     with closing(connect(path)) as conn:
@@ -130,6 +137,7 @@ def record_happened(broker_id, viewing_id, happened, source, path=None, first_on
         changed = conn.execute(sql, (1 if happened else 0, _now(), viewing_id)).rowcount == 1
         if changed:
             _late(conn, viewing_id)
+            _pairlog_closed(conn, viewing_id, "done" if happened else "no_show")
         conn.commit()
     return {"viewing_id": viewing_id, "happened": bool(happened), "source": source,
             "changed": changed}
@@ -172,7 +180,11 @@ def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, p
         state = _state(conn, viewing_id)
         if state is not None and state["happened"] == 0:
             raise ValueError("viewing_no_show")
+        first_answer = state is None or state["happened"] is None      # a home result implies "it happened"
         _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source)
+        if first_answer:
+            _pairlog_closed(conn, viewing_id, "done")
+        pair_events.on_home_outcome(conn, viewing_id, listing_id, outcome)
         conn.commit()
     from . import xbroker_rent
     xrent = None
@@ -463,6 +475,7 @@ def close_unknown_result(viewing_id, path=None):
     if UNKNOWN_RESULT_NOTE not in lines:
         lines.append(UNKNOWN_RESULT_NOTE)
     viewings.update_viewing(viewing_id, path=path, status="done", notes="\n".join(lines))
+    pair_events.on_viewing_closed(viewing_id, "unknown", origin="system", path=path)
     return v
 
 

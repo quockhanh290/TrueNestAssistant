@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS pair_events (
     actor       TEXT    NOT NULL CHECK(actor IN ('renter','broker','admin','system')),
     detail      TEXT    NOT NULL DEFAULT '{}',   -- JSON, xem luật riêng tư mục 4
     source      TEXT    NOT NULL DEFAULT 'live' CHECK(source IN ('live','backfill')),
-    dedup_key   TEXT,                      -- chỉ dòng backfill có; NULL với dòng live
+    dedup_key   TEXT,                      -- chỉ dòng backfill ("bf:...") có; NULL với dòng live
     created_at  REAL    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_pair_events_pair    ON pair_events(request_id, broker_id, created_at);
@@ -91,7 +91,8 @@ sinh hai sự kiện liền nhau `viewing_confirmed` rồi `contact_opened`.
 | `viewing_declined` | broker | — | — | `{}` | renter_schedule.decline | Môi giới từ chối |
 | `viewing_rescheduled` | broker | — | có | `{"from_slot_at": ts, "to_slot_at": ts}` | _renter_viewing_changed khi giờ đổi | Môi giới đổi giờ xem |
 | `viewing_cancelled` | renter hoặc broker | — | có | `{"before_visit": bool, "contact_revoked": bool}` | _renter_viewing_changed(cancelled=True) | Huỷ buổi xem |
-| `viewing_closed` | broker hoặc system | — | có | `{"outcome": "done"\|"no_show"}` | close_viewing với outcome khác cancelled | Buổi xem kết thúc |
+| `viewing_closed` | broker hoặc system | — | có | `{"outcome": "done"\|"no_show"\|"unknown"}` | close_viewing với outcome khác cancelled; deal_outcome.record_happened (câu trả lời đầu tiên: true=done, false=no_show); record_listing_outcome khi chưa có câu trả lời (kết quả căn ngầm hiểu buổi xem đã diễn ra = done); close_unknown_result (system, "unknown"). Chỉ ghi khi kết quả khác dòng viewing_closed cuối của buổi xem (đổi done→no_show→done ghi đủ 3 dòng; lặp lại hoặc hai đường báo cùng kết quả chỉ ghi một dòng). Backfill: deal_viewing_state.happened, viewings ghi chú "Không rõ kết quả" | Buổi xem kết thúc (unknown: "Buổi xem kết thúc: không rõ kết quả") |
+| `home_outcome` | broker | có | có | `{"outcome": "closed"\|"closing"\|"considering"\|"dropped"}` | deal_outcome.record_listing_outcome (chỉ ghi khi khác dòng home_outcome cuối của cùng buổi xem + căn); backfill từ deal_outcomes | Môi giới báo kết quả căn (kèm kết quả: đã chốt / sắp chốt / khách đang cân nhắc / khách bỏ) |
 | `home_rated` | renter | có | có | `{"verdict": ..., "tags": [...]}` — KHÔNG có lý do/ghi chú tự do | renter_debrief.record | Khách đánh giá căn |
 | `broker_rated` | renter | — | có | `{"stars": 1..5 hoặc null, "tags": [...]}` | broker_review.record_stars | Khách chấm sao môi giới |
 | `followup_answered` | renter | có | có/không | `{"kind": ..., "value": ...}` | renter_followup.record (không gồm phần chiếu của deal check) | Khách trả lời hỏi thăm |
