@@ -22,6 +22,16 @@ class Pacing(unittest.IsolatedAsyncioTestCase):
     async def _call(self, rl, endpoint, fn, chat_id=1):
         return await rl.process_request(fn, (), {}, endpoint, {"chat_id": chat_id}, None)
 
+    async def test_reaction_through_limiter_does_not_raise_on_ptb_22_8(self):
+        """PTB 22.8 made allow_paid_broadcast a required argument of AIORateLimiter._run_request."""
+        rl = tg_rate_limit.IntakeRateLimiter()
+
+        async def heart():
+            return True
+
+        for data in ({"chat_id": 1}, {"chat_id": 1, "allow_paid_broadcast": True}):
+            self.assertTrue(await rl.process_request(heart, (), {}, "setMessageReaction", data, None))
+
     async def test_real_message_retried_after_retry_after(self):
         rl = tg_rate_limit.IntakeRateLimiter()
         calls = []

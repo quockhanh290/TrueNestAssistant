@@ -125,6 +125,7 @@ class IntakeRateLimiter(AIORateLimiter):
             try:
                 return await self._run_request(
                     chat=data.get("chat_id") is not None, group=False,
+                    allow_paid_broadcast=data.get("allow_paid_broadcast", False),   # PTB 22.8 requires it
                     callback=callback, args=args, kwargs=kwargs)
             except RetryAfter:
                 self.dropped += 1
