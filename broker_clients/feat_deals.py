@@ -547,6 +547,33 @@ async def deal_pick_listing(update, ctx):
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 
 
+async def deal_vw_start(update, ctx):
+    """deal:vw:<viewing id> - DEALBTN: "Ghi deal" under one finished viewing. The viewing already names the client and
+    the home(s), so the broker does not pick them again: one home goes straight to the commission step, several
+    homes show a short picker (deal:ml) limited to this viewing's homes."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    vid = q.data[len("deal:vw:"):]
+    v = db.get_viewing(vid)
+    if not v or v.get("broker_id") != uid or v.get("status") != "done" or not v.get("client_id"):
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.", reply_markup=menu_button_keyboard())
+        return
+    c = await require_owned_client(q, ctx, uid, v["client_id"], "deal_new")
+    if not c:
+        return
+    homes = [l for l in (deal_rules.usable_listing(uid, lid) for lid in (v.get("listing_ids") or [])) if l]
+    if len(homes) <= 1:
+        await _ask_deal_amount(q, ctx, uid, c, homes[0] if homes else None, edit=True)
+        return
+    ctx.user_data["deal_new"] = {"client_id": c["id"]}
+    labels = listing_rules.picker_labels(homes)
+    kb = [[InlineKeyboardButton(numbered_label(n, labels[l["id"]]), callback_data=f"deal:ml:{l['id']}")]
+          for n, l in enumerate(homes[:3], start=1)]
+    kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
+    await q.edit_message_text(f"Giao dịch cho <b>{client_html(c.get('name'))}</b> — chọn tin:",
+                              parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
+
 async def deal_tn_start(update, ctx):
     """deal:tn:<viewing id>:<home index> - DEAL30 D6: the deal form at the commission step, with the TrueNest renter's
     client card and the home the broker said was closed already chosen."""

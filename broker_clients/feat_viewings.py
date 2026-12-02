@@ -764,6 +764,17 @@ def _feedback_brief(vid_listing_id):
     return listing_line(l).splitlines()[0] if l else "?"
 
 
+def deal_button_rows(v):
+    """DEALBTN: the "Ghi deal" row under a finished viewing that has a client; nothing otherwise."""
+    if v and v.get("status") == "done" and v.get("client_id"):
+        return [[InlineKeyboardButton("Ghi deal", callback_data=f"deal:vw:{v['id']}")]]
+    return []
+
+def _with_deal_button(v, result):
+    kb = menu_button_keyboard()
+    rows = deal_button_rows(v) if result.get("ok") else []
+    return InlineKeyboardMarkup(rows + [list(r) for r in kb.inline_keyboard]) if rows else kb
+
 async def vw_feedback_start(update, ctx):
     """Start per-listing feedback for a past viewing. callback vw:fb:{vid}."""
     q = update.callback_query
@@ -791,7 +802,7 @@ async def vw_liked(update, ctx):
     await q.edit_message_text(
         "Đã ghi: Khách thích ✓" if result.get("ok") else
         (result.get("text_vi") or write_core.VIEWING_CLOSED_TEXT),
-        reply_markup=menu_button_keyboard())
+        reply_markup=_with_deal_button(db.get_viewing(vid), result))
 
 
 async def vw_noshow(update, ctx):
@@ -1046,7 +1057,7 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
     cname = (v.get("client_name") if v else None) or "khách"
     await update.message.reply_text(
         f"Cảm ơn {pn}! Em đã lưu feedback buổi xem với {cname} ✓",
-        reply_markup=menu_button_keyboard())
+        reply_markup=_with_deal_button(v, result))
 
 
 def parse_feedback_map(v):
@@ -1187,6 +1198,7 @@ async def vw_card(update, ctx):
     _ov = viewing_rules.viewings_overview(q.from_user.id)
     if v.get("id") in {x.get("id") for x in _ov["awaiting_feedback"] + (_ov.get("answered_unrecorded") or [])}:
         rows.append([InlineKeyboardButton("Nhập feedback", callback_data=f"vw:fb:{vid}")])
+    rows.extend(deal_button_rows(v))
     rows.append([InlineKeyboardButton("Danh sách", callback_data="menu:viewings")])
     homes = _viewing_homes_short(q.from_user.id, v, limit=3)
     await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}"
