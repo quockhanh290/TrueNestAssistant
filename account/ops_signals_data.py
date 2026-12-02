@@ -12,7 +12,7 @@ from contextlib import closing
 
 import db
 from core import config
-from db import ai_budget_overrides, pair_events, vntime
+from db import ai_budget_overrides, vntime
 from db.core import connect
 from db.listings import LISTING_STATUSES
 
@@ -167,17 +167,11 @@ def _answer(path, action, listing_id, actor, now, kind):
 
 
 def _move(listing_id, old, new, now, path):
-    """One conditional UPDATE (status must still be `old`) plus its tg_events row in the same transaction."""
+    """Compare-and-set through the one shared writer (status must still be `old`); it writes the
+    tg_events row, the pair event and the status hooks in its own transaction."""
+    if db.set_listing_status(listing_id, new, changed_by="admin", path=path, only_if_status=old, now=now):
+        return "ok"
     with closing(connect(path)) as conn:
-        won = conn.execute("UPDATE tg_listings SET status=?, updated_at=? WHERE id=? AND status=?",
-                           (new, now, listing_id, old)).rowcount
-        if won:
-            conn.execute("INSERT INTO tg_events (listing_id, old_status, new_status, changed_by, created_at) "
-                         "VALUES (?, ?, ?, 'admin', ?)", (listing_id, old, new, now))
-            pair_events.on_listing_status(conn, listing_id, old, new, "admin", now)
-            conn.commit()
-            return "ok"
-        conn.rollback()
         exists = conn.execute("SELECT 1 FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
     return "changed" if exists else "not_found"
 

@@ -453,11 +453,17 @@ def _refuse_unknown_source(fn):
 
 
 @_refuse_unknown_source
-def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
+def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
+                       only_if_status=None, now=None):
     """Raises FieldError for a status outside LISTING_STATUSES (the webapp
     stored "bogus" before, and the listing vanished from every filter).
     Publishing from draft, pending_info or rented confirms availability;
-    other status changes leave confirmed_at alone."""
+    other status changes leave confirmed_at alone.
+
+    only_if_status (optional): compare-and-set. The write happens only while
+    the stored status still equals it; otherwise nothing is written and the
+    result is False (a missing listing is False too; the caller tells them
+    apart). now (optional): timestamp to stamp instead of the clock."""
     choice(new_status, "status", LISTING_STATUSES)
     with closing(connect(path)) as conn:
         row = conn.execute(
@@ -467,21 +473,29 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             conn.close()
             return False
         old_status = row["status"]
+        if only_if_status is not None and old_status != only_if_status:
+            conn.close()
+            return False
         if old_status == new_status:
             conn.close()
             return True
-        now = _now()
+        now = _now() if now is None else now
+        guard, guard_args = ("", ()) if only_if_status is None else (" AND status = ?", (only_if_status,))
         if new_status == "submitted" and old_status != "submitted":
-            conn.execute(
+            won = conn.execute(
                 "UPDATE tg_listings SET status = ?, updated_at = ?,"
-                " confirmed_at = ? WHERE id = ?",
-                (new_status, now, now, listing_id),
-            )
+                " confirmed_at = ? WHERE id = ?" + guard,
+                (new_status, now, now, listing_id) + guard_args,
+            ).rowcount
         else:
-            conn.execute(
-                "UPDATE tg_listings SET status = ?, updated_at = ? WHERE id = ?",
-                (new_status, now, listing_id),
-            )
+            won = conn.execute(
+                "UPDATE tg_listings SET status = ?, updated_at = ? WHERE id = ?" + guard,
+                (new_status, now, listing_id) + guard_args,
+            ).rowcount
+        if not won:     # another writer moved it between our read and the UPDATE
+            conn.rollback()
+            conn.close()
+            return False
         conn.execute(
             "INSERT INTO tg_events (listing_id, old_status, new_status, changed_by, created_at)"
             " VALUES (?, ?, ?, ?, ?)",
