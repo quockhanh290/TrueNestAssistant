@@ -35,6 +35,10 @@ def main() -> None:
         elif cmd == "unlink":
             zalo_id = sys.argv[2]
             print(json.dumps({"ok": dbm.unlink_zalo(zalo_id)}))
+        elif cmd == "stale_beat":
+            # SILENCE3: the last bot heartbeat when older than 2 minutes, else null (fresh or never written).
+            from db import bridge as bridge_db
+            print(json.dumps({"ok": True, "stale_at": bridge_db.stale_beat("bot")}))
         elif cmd == "help_link":
             # FIX3 (28/11): https://t.me/<bot>?startapp=<code> for the off-topic answer.
             from bridge_save import mini_app_link

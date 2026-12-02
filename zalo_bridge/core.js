@@ -34,6 +34,11 @@ const EXPIRED_ANSWER_TEXT = "Câu hỏi này đã hết hạn trả lời ở đ
 const RATE_NOTICE_TEXT = "Anh/chị gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. Anh/chị chờ 1 phút rồi gửi lại những tin đó giúp em nhé.";
 const ANSWER_FAILED_TEXT = "Em chưa nhận được câu trả lời, anh/chị gửi lại hoặc mở Telegram giúp em.";
 const TROUBLE_TEXT = "Em gặp trục trặc, anh/chị gửi lại giúp em.";
+// SILENCE3 (Khanh 02/12): a broker's message in a Zalo group (the bridge reads 1:1 only) is answered
+// privately once a day; a bot that is down (stale heartbeat) is told once per outage.
+const GROUP_TEXT = "Em chưa đọc được tin trong nhóm Zalo. Anh/chị gửi riêng bài cho em ở đây giúp em nhé.";
+const BUSY_TEXT = "Em đang bận một chút, tin của anh/chị em đã nhận và sẽ xử lý ngay khi em quay lại.";
+const HEARTBEAT_CACHE_S = 10;
 
 const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest.\n\n" +
@@ -76,6 +81,8 @@ function createCore(deps) {
     outbox: (state.outbox || []).filter((r) => r.type === "forward"),
     guideSent: state.guideSent || {},          // sender -> ts
     offtopicAt: state.offtopicAt || {},        // sender -> ts of the last off-topic answer
+    groupToldDay: state.groupToldDay || {},    // sender -> day number of the last "group" notice (SILENCE3)
+    busyTold: state.busyTold || {},            // sender -> stale heartbeat value of the outage already told
   };
   const linkCache = new Map();                 // zaloId -> telegramId
   const rate = new Map();                      // zaloId -> [ts]
@@ -230,6 +237,46 @@ function createCore(deps) {
     return true;
   }
 
+  /* SILENCE3: the main bot's heartbeat is older than 2 minutes -> tell the broker once per outage
+   * (the outage is identified by its last heartbeat value). The message itself is handled as usual
+   * and waits in the shared DB for the bot. No heartbeat yet (fresh DB) = unknown = silent. */
+  let beatCache = { at: -Infinity, stale: null };
+  function staleBeat() {
+    const t = now();
+    if (t - beatCache.at < HEARTBEAT_CACHE_S && t >= beatCache.at) return beatCache.stale;
+    let r = null;
+    try { r = deps.dbCall("stale_beat", "bot"); } catch { r = null; }
+    const stale = r && r.ok && r.stale_at !== null && r.stale_at !== undefined ? Number(r.stale_at) : null;
+    beatCache = { at: t, stale };
+    return stale;
+  }
+  async function noteBotBusy(sender) {
+    try {
+      const stale = staleBeat();
+      if (stale === null || S.busyTold[sender] === stale) return;
+      S.busyTold[sender] = stale;
+      persist();
+      await deps.send(sender, BUSY_TEXT, null);
+    } catch (e) { console.error("noteBotBusy:", e && e.message); }
+  }
+
+  /* SILENCE3: a message in a Zalo group. Nothing goes to the group; a linked broker gets one private
+   * line a day (day = Vietnam calendar day, kept in the persisted state). */
+  async function handleGroupMessage(sender) {
+    try {
+      const day = Math.floor((now() + 7 * 3600) / 86400);
+      if (S.groupToldDay[sender] === day) return false;
+      S.groupToldDay[sender] = day;
+      persist();
+      if (!lookup(sender)) return false;
+      await deps.send(sender, GROUP_TEXT, null);
+      return true;
+    } catch (e) {
+      console.error("handleGroupMessage:", e && e.message);
+      return false;
+    }
+  }
+
   /* ev: normalized batch event; raw: {quoteData} from the platform msg */
   async function handleMessage(sender, ev, raw = {}) {
     const enteredAt = now();
@@ -262,6 +309,7 @@ function createCore(deps) {
     }
 
     const tgId = lookup(sender);
+    if (tgId) await noteBotBusy(sender);
     if (!tgId) {
       const t = now();
       if (t - (S.guideSent[sender] || 0) > GUIDE_INTERVAL) {
@@ -473,8 +521,8 @@ ${row.text || ""}`);
     }
   }
 
-  return { handleMessage, handleUndo, tick, reportTrouble,
+  return { handleMessage, handleUndo, tick, reportTrouble, handleGroupMessage,
            notePhotoUrl: (id, url) => { S.photoUrls[id] = url; } };
 }
 
-module.exports = { createCore, summaryOf, ACK_TEXT, RATE_NOTICE_TEXT, ANSWER_FAILED_TEXT, TROUBLE_TEXT };
+module.exports = { createCore, summaryOf, ACK_TEXT, RATE_NOTICE_TEXT, ANSWER_FAILED_TEXT, TROUBLE_TEXT, GROUP_TEXT, BUSY_TEXT };

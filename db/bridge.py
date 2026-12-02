@@ -556,3 +556,37 @@ def purge(*, now=None, path=None) -> int:
                      (stamp - SESSION_SECONDS,))
         conn.commit()
         return cur.rowcount
+
+
+# ---------------------------------------------------------------- bot heartbeat (SILENCE3)
+# The main bot writes one row every ~30 s; the Zalo/WhatsApp bridges read it to tell a broker
+# "em đang bận" when the bot is down. No row yet (fresh DB) means "unknown", never "down".
+HEARTBEAT_STALE_SECONDS = 120
+_HEARTBEAT_DDL = "CREATE TABLE IF NOT EXISTS bot_heartbeat (name TEXT PRIMARY KEY, at REAL NOT NULL)"
+
+
+def beat(name: str = "bot", *, now=None, path=None) -> None:
+    stamp = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        conn.execute(_HEARTBEAT_DDL)
+        conn.execute("INSERT INTO bot_heartbeat(name, at) VALUES(?,?) "
+                     "ON CONFLICT(name) DO UPDATE SET at=excluded.at", (name, stamp))
+        conn.commit()
+
+
+def last_beat(name: str = "bot", *, path=None):
+    """Timestamp of the last heartbeat, or None when there never was one."""
+    with closing(connect(path)) as conn:
+        conn.execute(_HEARTBEAT_DDL)
+        row = conn.execute("SELECT at FROM bot_heartbeat WHERE name=?", (name,)).fetchone()
+        return float(row[0]) if row else None
+
+
+def stale_beat(name: str = "bot", *, now=None, path=None):
+    """The last heartbeat when older than HEARTBEAT_STALE_SECONDS, else None. The value doubles
+    as the id of the outage (a new outage has a new last beat)."""
+    stamp = time.time() if now is None else float(now)
+    at = last_beat(name, path=path)
+    if at is None or stamp - at <= HEARTBEAT_STALE_SECONDS:
+        return None
+    return at

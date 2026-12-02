@@ -121,6 +121,11 @@ function normalize(api, core, msg) {
   // ZALOGROUP probe (off by default): one structure-only log line per group message, then stop.
   if (msg.type === ThreadType.Group && groupProbe.enabled()) { groupProbe.logGroupProbe(msg); return; }
   if (msg.isSelf) return;
+  if (msg.type === ThreadType.Group) {           // SILENCE3: never answer in the group; tell the sender privately
+    const gsender = String((msg.data && msg.data.uidFrom) || "");
+    if (gsender) Promise.resolve(core.handleGroupMessage(gsender)).catch(() => {});
+    return;
+  }
   if (msg.type !== ThreadType.User) return;      // 1:1 DM only
   const data = msg.data || {};
   const sender = String(data.uidFrom || msg.threadId || "");
