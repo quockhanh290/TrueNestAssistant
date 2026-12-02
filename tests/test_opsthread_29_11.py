@@ -418,7 +418,7 @@ def test_report_texts_and_vn_date(stock_db, monkeypatch):
     assert "Căn mới: 6 (tăng 4 so với hôm trước)" in supply
     assert "Theo khu: Hải Châu 3 · Sơn Trà 2 · chưa rõ khu 1" in supply
     assert "Theo môi giới: An 3 · Binh 2 · Chi 1" in supply
-    assert "hết hạn 2 · đã thuê 1 · đã xoá 1" in supply and "Tin cũ hơn 30 ngày: 1" in supply
+    assert "hết hạn 2 · đã thuê 1 · đã xóa 1" in supply and "Tin cũ hơn 30 ngày: 1" in supply
     demand = ops_report.build_demand(NOW)
     assert "Nhu cầu thuê mới: 5 · khớp ít nhất 1 căn: 3 · không khớp: 2" in demand
     assert "Không khớp nhiều nhất: dưới 6 triệu ở Sơn Trà (2)" in demand

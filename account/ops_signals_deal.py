@@ -22,7 +22,7 @@ TRACE_WINDOW = 30 * DAY
 TRACE_GRACE = DAY
 POSITIVE = {"deposited": "deposited", "may_close": "may_close"}
 KIND_VI = {"deposited": "đã cọc", "may_close": "có thể chốt"}
-STATUS_VI = {"rented": "Đã thuê", "deleted": "Đã xoá", "expired": "Hết hạn"}
+STATUS_VI = {"rented": "Đã thuê", "deleted": "Đã xóa", "expired": "Hết hạn"}
 VIRTUAL_PREFIX = "renter-client:"
 
 

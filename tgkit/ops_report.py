@@ -385,7 +385,7 @@ def build_supply(now):
              f"• Theo khu: {_pairs(s['by_district'])}",
              f"• Theo môi giới: {_pairs(s['by_broker'])}",
              f"• Kho: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
-             f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xoá {s['deleted']}",
+             f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xóa {s['deleted']}",
              f"• Tin cũ hơn 30 ngày: {s['old_30d']}"]
     return "\n".join(lines)
 
