@@ -173,3 +173,27 @@ def test_send_queue_forbidden_flags_the_broker_and_skips_the_next_row(env):
         status = conn.execute("SELECT status FROM send_queue WHERE request_id='rr:b'").fetchone()[0]
     assert status == "failed"
     assert len(_scan(env)) == 1
+
+
+def test_a_flagged_broker_does_not_stop_admin_notices_or_referral_steps(env, monkeypatch):
+    env.db.outbox_block.mark_blocked(BROKER, "Forbidden")
+    nid = env.db.queue_notification("premium_request", None, {"broker_id": BROKER, "tier": "premium",
+                                                              "request_id": "r1", "broker_name": "OD One"})
+    ref = env.db.queue_notification("referral_check", None, {"broker_id": BROKER})
+    from tgkit import admin_notify
+    from account import feat_referral
+    monkeypatch.setattr(admin_notify, "admin_id", lambda: 777)
+    admin_sent, checked = [], []
+
+    async def fake_send(text, **kw):
+        admin_sent.append(text)
+    monkeypatch.setattr(admin_notify, "send", fake_send)
+
+    async def fake_check(ctx, broker_id):
+        checked.append(broker_id)
+    monkeypatch.setattr(feat_referral, "on_listing_submitted", fake_check)
+    _tick(Bot())
+    assert len(admin_sent) == 1 and "/approve" in admin_sent[0]
+    assert checked == [BROKER]
+    for n in (nid, ref):
+        assert "_dropped" not in json.loads(_row(env, n)["payload"])

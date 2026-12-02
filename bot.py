@@ -173,7 +173,7 @@ async def record_last_seen(update, context):
             # my_chat_member update (the block itself) is not one.
             if getattr(update, "message", None) is not None or getattr(update, "callback_query", None) is not None:
                 from db import outbox_block
-                if outbox_block.clear(user.id):
+                if outbox_block.is_blocked(user.id) and outbox_block.clear(user.id):    # SELECT first: no write lock per update
                     log.info("broker %s wrote again: blocked-bot flag cleared", user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)

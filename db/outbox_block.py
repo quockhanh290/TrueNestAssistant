@@ -32,6 +32,15 @@ def _ensure(conn):
     conn.executescript(SCHEMA)
 
 
+# OUTBOXDROP: only these web->bot kinds send a message to the chat of payload.broker_id. Admin notices
+# (premium_request, sendlink_missing_address, admin_action_notice, deal_changed) and non-sending steps
+# (referral_check, false_*_suspect, *_question_closed) must never be skipped or flag a broker.
+BROKER_DM_NTYPES = frozenset({"xbroker_notice", "xrent_confirm", "xbroker_nudge", "bridge_link_send", "broker_text",
+                              "listing_match", "listing_report", "listing_default_offer", "web_draft_saved",
+                              "trial_expiring", "velocity_warning", "deal_fee_instructions", "pilot_ended",
+                              "kho_stale_remind", "booking_created"})
+
+
 def is_blocked_error(exc):
     """True when no later try can reach the broker: Forbidden (blocked the bot, user deactivated, never
     started) or BadRequest 'chat not found'. Any other permanent error (text refused) is not a block."""

@@ -1124,7 +1124,8 @@ async def send_outbox_notifications(ctx):
     from db import outbox_block
     for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
         # OUTBOXDROP: a broker who blocked the bot gets nothing until he writes again; the row is closed with its reason.
-        target = outbox_block.target_broker(n.get("payload"))
+        target = (outbox_block.target_broker(n.get("payload"))
+                  if n["ntype"] in outbox_block.BROKER_DM_NTYPES else None)
         if target and outbox_block.is_blocked(target):
             if db_notify.claim_notification(n["id"]):
                 db_notify.mark_notification_dropped(n["id"], "broker_blocked_bot")
