@@ -392,6 +392,32 @@ def _plan_photos(old, photos, photo_hashes):
     return entries, added_keys, dup, over_cap
 
 
+_PLACE_FIELDS = ("street", "ward", "district", "building_name", "location")
+
+
+def _place_key(value):
+    """DUPDIFF 02/12: a place name folded for comparing only (no accents, d for đ, lower case,
+    one space, punctuation dropped). Reuses the compare table's fold (intake.review_queue)."""
+    import re
+    from intake.review_queue import _fold   # lazy: review_queue imports this module
+    key = " ".join(re.sub(r"[^\w]+", " ", _fold(value)).split())
+    # the field editor stores "Đường X" where a post says "X": the prefix word is not a difference
+    return re.sub(r"^(duong|phuong|quan) (?=\S)", "", key)
+
+
+def _same_field_value(field, previous, value):
+    """DUPDIFF 02/12: True when ``value`` is no real change over ``previous``: equal, a place
+    name differing only by accents / case / spacing / punctuation (the old text is kept, even
+    when it has no accents and the new one has), or a list with the same items in another order."""
+    if previous == value:
+        return True
+    if field in _PLACE_FIELDS and isinstance(previous, str) and isinstance(value, str):
+        return _place_key(previous) == _place_key(value)
+    if isinstance(previous, (list, tuple)) and isinstance(value, (list, tuple)):
+        return {str(x).strip() for x in previous} == {str(x).strip() for x in value}
+    return False
+
+
 def _plan_fields(parsed, current_parsed):
     """DUPUPDATE2 L3: split the incoming fields into ``fill`` (the old home has nothing there,
     always applied) and ``change`` (the old home has another value). One rule for preview
@@ -404,7 +430,7 @@ def _plan_fields(parsed, current_parsed):
         if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
             continue
         previous = (current_parsed or {}).get(field)
-        if previous == value:
+        if _same_field_value(field, previous, value):
             continue
         if _missing(previous):
             fill.append({"field": field, "value": value})
