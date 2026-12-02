@@ -50,7 +50,8 @@ V_DONE = dict(_LV, id="v4", scheduled_at=NOW - 3 * DAY, status="done", status_vi
 # Q5: buổi 'scheduled' đã qua giờ hơn 72 giờ: máy chủ không xếp vào upcoming cũng không vào awaiting_feedback (nằm ở past).
 V_STALE = dict(_LV, id="v5", client_name="Anh Bảo", scheduled_at=NOW - 8 * DAY, status="scheduled", status_vi="Đã hẹn")
 VIEWINGS = {"viewings": [V_PEND, V_SCHED, V_AWAIT, V_DONE, V_STALE], "awaiting_feedback": [V_AWAIT]}
-VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"done", "resched", "cancel"}, "v3": {"done", "noshow"}, "v4": {"done", "deal"}}
+# VIEWFUTURE d582049d: v2 is tomorrow, so no 'done' until 15 min before the time (bot side same).
+VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"resched", "cancel"}, "v3": {"done", "noshow"}, "v4": {"done", "deal"}}
 VWK = {"confirm": "primary", "done": "primary", "deal": "primary", "rebook": "primary", "resched": "soft", "decline": "danger", "cancel": "danger", "noshow": "danger"}
 
 SHARE_A = {"token": "tokA", "title": "2PN Hoàng Sa", "client_name": "Chị Lan", "listing_count": 2, "view_count": 3,
