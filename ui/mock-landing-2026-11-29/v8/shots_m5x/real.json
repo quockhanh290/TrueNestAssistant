@@ -4,32 +4,32 @@
   "full": [
    [
     {
-     "text": "1. Chi tiết",
-     "cb": "client:cli:d70ce2f570fb:0:a:a",
+     "text": "1. Liu Wei · 2PN Sơn Trà 10tr-14tr căn…",
+     "cb": "client:cli:5971038575e3:0:a:a",
      "web_app": null,
      "url": null
     }
    ],
    [
     {
-     "text": "2. Chi tiết",
-     "cb": "client:cli:ea69d5e0ee1d:0:a:a",
+     "text": "2. Lê Thị Thu Trang · Studio Hải Châu…",
+     "cb": "client:cli:f9a3a4f298d5:0:a:a",
      "web_app": null,
      "url": null
     }
    ],
    [
     {
-     "text": "3. Chi tiết",
-     "cb": "client:cli:47f29d35cd56:0:a:a",
+     "text": "3. Emma Wilson · 2PN Sơn Trà 12tr-18tr…",
+     "cb": "client:cli:1f56cba10306:0:a:a",
      "web_app": null,
      "url": null
     }
    ],
    [
     {
-     "text": "4. Chi tiết",
-     "cb": "client:cli:68d454d04189:0:a:a",
+     "text": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
+     "cb": "client:cli:57a5e555e8c8:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -52,20 +52,20 @@
    ]
   ]
  },
- "list_tap": "4. Chi tiết",
+ "list_tap": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
  "card": {
   "text": "👤 <b>Lukas Schneider</b> 🟡\n📱 SĐT: 0900000204\n🚻 Giới tính: Nam\n💰 Nhu cầu: 4PN Ngũ Hành Sơn 35tr-60tr villa\n🌐 Ngôn ngữ: English\n   <i>“Ngũ Hành Sơn, 4 PN, villa, tối đa 60.000.000”</i>\n⏰ Mức gấp: 🟡 Bình thường\n📌 Trạng thái: 👀 Đã xem\n📝 Ghi chú:\nFamily of 5 with a dog, needs a private pool and garden. Kids start at the international school in January.\n📅 Lịch sắp tới: Đã hẹn",
   "full": [
    [
     {
      "text": "🏠 Gợi ý tin",
-     "cb": "client:match:cli:68d454d04189",
+     "cb": "client:match:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     },
     {
      "text": "📤 Gửi tin cho khách",
-     "cb": "send2client:start:cli:68d454d04189",
+     "cb": "send2client:start:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     }
@@ -73,21 +73,21 @@
    [
     {
      "text": "📅 Đặt lịch xem",
-     "cb": "vw:c:cli:68d454d04189",
+     "cb": "vw:c:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     },
     {
      "text": "✏️ Sửa trong app",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/clients/cli:68d454d04189/edit",
+     "web_app": "https://truenest.vn/v3/clients/cli:57a5e555e8c8/edit",
      "url": null
     }
    ],
    [
     {
      "text": "➕ Thêm thao tác",
-     "cb": "client:more:cli:68d454d04189",
+     "cb": "client:more:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     }
@@ -109,7 +109,7 @@
    [
     {
      "text": "Gửi 1",
-     "cb": "client:send:cli:68d454d04189:tg:3a00ec32ed12",
+     "cb": "client:send:cli:57a5e555e8c8:tg:9ad9016c4a03",
      "web_app": null,
      "url": null
     }
@@ -117,7 +117,7 @@
    [
     {
      "text": "📣 Đăng tìm liên môi giới",
-     "cb": "client:xpost:cli:68d454d04189",
+     "cb": "client:xpost:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     }
@@ -125,7 +125,7 @@
    [
     {
      "text": "👀 Xem khách",
-     "cb": "client:cli:68d454d04189:0:a:a",
+     "cb": "client:cli:57a5e555e8c8:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -147,7 +147,7 @@
    [
     {
      "text": "📣 Đăng tìm",
-     "cb": "client:xpostok:cli:68d454d04189",
+     "cb": "client:xpostok:cli:57a5e555e8c8",
      "web_app": null,
      "url": null
     }
@@ -155,7 +155,7 @@
    [
     {
      "text": "⬅️ Quay lại",
-     "cb": "client:cli:68d454d04189:0:a:a",
+     "cb": "client:cli:57a5e555e8c8:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -183,7 +183,7 @@
     {
      "text": "📱 Đề xuất ngay",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/mr:39327afa8a7c",
+     "web_app": "https://truenest.vn/v3/xbroker/mr:868f2ac02267",
      "url": null
     }
    ],
@@ -205,7 +205,7 @@
     {
      "text": "👀 Xem đề xuất",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/board/mr:39327afa8a7c",
+     "web_app": "https://truenest.vn/v3/xbroker/board/mr:868f2ac02267",
      "url": null
     }
    ]
@@ -220,7 +220,7 @@
      {
       "text": "Mở trong app",
       "cb": null,
-      "web_app": "https://truenest.vn/v3/xbroker/mr:39327afa8a7c",
+      "web_app": "https://truenest.vn/v3/xbroker/mr:868f2ac02267",
       "url": null
      }
     ]
