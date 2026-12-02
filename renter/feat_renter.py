@@ -26,6 +26,7 @@ from renter import renter_kept
 from renter import renter_offers
 from renter import renter_prep
 from renter import renter_hub
+from renter import typing_keeper
 from core.utils import webapp_url
 from core import choice_lock
 from tgkit import choice_lock_ui
@@ -662,6 +663,12 @@ def _normalise_read(parsed):
     return result
 
 
+async def _read_demand_typing(update, raw, now):
+    """The AI read of a renter text, with "typing" shown until it returns (no new text)."""
+    async with typing_keeper.typing_while(getattr(update, "effective_chat", None)):
+        return await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
+
+
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     if draft and draft.get("step") == "kho_contact_text":
@@ -701,7 +708,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         if os.environ.get("ANTHROPIC_API_KEY", "").strip() and raw.strip():
             from ai import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
-                answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
+                answer = await _read_demand_typing(update, raw, now)
             if answer["off_topic"] and not demand_ai.has_home_word(raw) and not rules.read_anything(_normalise_read(answer["parsed"])):
                 return await _reply(update, offtopic_text.get("offtopic", lang))      # SEC4 2
         if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
@@ -744,7 +751,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             # SEC3a: the 10-a-day cap and its one-a-day notice live in ai_budget; a blocked call falls back inside
             from ai import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
-                answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
+                answer = await _read_demand_typing(update, raw, now)
             incoming, ai_off_topic = answer["parsed"], answer["off_topic"]
             clean = rules.redact_phones(raw)
         else:
