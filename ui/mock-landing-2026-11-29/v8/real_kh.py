@@ -124,7 +124,13 @@ def shoot(phone, name, path, selector, after=None, langs=("vi", "en"), tap=None)
         _rdb.set_renter_language(RENTER_TG, lang, path=phone.rw.path)
         for dark in (False, True):
             p = make(phone, dark)
-            p.page.goto(p.base + "/v3" + path, wait_until="domcontentloaded", timeout=45000)
+            try:
+                p.page.goto(p.base + "/v3" + path, wait_until="domcontentloaded", timeout=45000)
+            except Exception:
+                import faulthandler
+                with open(OUT / "stack.txt", "w") as fh:
+                    faulthandler.dump_traceback(fh, all_threads=True)
+                raise
             p.wait(selector, timeout=15000)
             p.page.evaluate("document.fonts.ready.then(()=>1)")
             p.page.wait_for_timeout(900)
@@ -224,7 +230,15 @@ def test_real_kh(app, rw, phone):
     # mau cb3 'Sample D': khach Sơn Trà, nuoi thu cung; 4 moi gioi de xuat 5 can (Linh 2, Tuan, Mai, Hung)
     for uid, number in PHONES.items():
         rw.named_broker(uid, phone=number)
+    # RENTERMSG2: tin 'da luu nhu cau' gui ngay khi luu, LUC DO chua co de xuat (nut So sanh de xuat chi hien khi da co)
+    # -> hoan cac lan rw.offer cua mau toi sau khi dung tin nay; cung cac buoc that, chi doi thu tu.
+    held, offer = [], rw.offer
+    rw.offer = lambda *a, **k: held.append((a, k))
     rid, mr, ids = rw.scene(lang="vi", tg=RENTER_TG)
+    keep("saved", lambda lang: fr._saved_view(rid, lang))
+    rw.offer = offer
+    for a, k in held:
+        rw.offer(*a, **k)
     # anh can: 3 anh web moi can (web_url trong cot photos, cach kho_harness lam) -> moi man (de xuat, hoi sau xem,
     # can da ung) cung mot anh cho cung mot can; trinh duyet nhan anh CC0 data/demo/img qua route cdn.truenest.test
     from media.listing_photos import list_entries
@@ -244,18 +258,16 @@ def test_real_kh(app, rw, phone):
     TEXT["_request"] = {"id": rid, "parsed_fields": pf, "now": rw.clock.t}
     # 2. the xac nhan nhu cau (buoc confirm cua _step_view) + tin da luu (_saved_view, can DB)
     keep("confirm", lambda lang: fr._step_view({"language": lang, "token": "t0", "step": "confirm", "parsed_fields": pf}))
-    keep("saved", lambda lang: fr._saved_view(rid, lang))
-    # 3. de xuat ve: notice:proposals neu plan xep (khong thi dung chinh ham chu cua notice do)
-    try:
-        notice(rw, rid, "notice:proposals", "proposals")
-    except AssertionError as e:
-        LOG.append("proposals khong xep trong mau: %s" % str(e)[:200])
-        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-        keep("proposals", lambda lang: (rt.notice_proposals_text(5, lang),
-                                        InlineKeyboardMarkup([[InlineKeyboardButton(rt.get("btn_offers", lang), callback_data="x")]])))
-        TEXT["proposals"]["kind"] = "notice_proposals_text(5) + btn_offers"
+    # 3. de xuat ve: 11:00 (sau RENTER_FIRST_NOTICE_MINUTES, nhu cb3 scene_proposals) renter_notify.plan xep
+    # notice:proposals voi payload {count, brokers} tu _new_offer_numbers -> feat_renter_outbox._content (HTML)
+    rw.at(0, 11)
+    notice(rw, rid, "notice:proposals", "proposals")
+    pl = json.loads(TEXT["proposals"]["payload"])
+    assert pl == {"count": 5, "brokers": 4}, pl          # mau: 5 can cua 4 moi gioi (Linh 2, Tuan, Mai, Hung)
+    # gui that (renter_tick) de doi chieu: lam SAU khi trinh duyet dung chung da mo (tick truoc do lam treo may chu thu)
     # man mini app truoc khi dat lich: trang chinh, nhu cau, de xuat, so sanh, chi tiet can
     shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]")
+    tick(rw, "proposals")
     off = "/offers/" + rid
     shoot(phone, "kh-offers", off, "[data-offers-state=ready]", tap=".actionbar[data-chrome] .actionbar__btn--secondary")
     # can khach mo xem = can dau cua Linh (moi gioi se chot lich o buoc sau)

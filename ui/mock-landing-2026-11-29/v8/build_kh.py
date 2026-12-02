@@ -6,7 +6,7 @@ thu cua tests/acceptance, tin bot qua ham that (feat_renter._step_view/_saved_vi
 Khong co nut mo bot khach (chua mo cho nguoi thue).
 Chay: python build_kh.py (import build_v8 = dung lai ca trang moi gioi, ket qua trang do khong doi)
 Ra: TrueNest-nguoi-thue-v8.html"""
-import base64, io, json, re
+import base64, html, io, json, re
 from PIL import Image
 import build_v8 as B
 from build_v8 import L, step, dm, shot
@@ -38,11 +38,27 @@ DEMO_JS = B.DEMO_JS.replace(_a, "  " + json.dumps(SCR + [n + '-en' for n in EN])
 _b = "        if (s.k === 'msg') {\n          if (s.d !== 'me') {"
 assert DEMO_JS.count(_b) == 1
 DEMO_JS = DEMO_JS.replace(_b, "        if (s.k === 'msg') {\n          self.tab('chat');\n          if (s.d !== 'me') {")
+# tin bot gui parse_mode HTML (RENTERMSG2: <b>...</b>): s.html = chu da escape, chi tra lai the <b>/<i> (build dung o bot())
+_c = "html += esc(s.text).replace("
+assert DEMO_JS.count(_c) == 1
+DEMO_JS = DEMO_JS.replace(_c, "html += (s.html || esc(s.text)).replace(")
 
 
 # --- kich ban chat: chu + nut nguyen van tu real.json (vi va en)
+def tg_html(text):
+    """Chu Telegram parse_mode HTML -> HTML an toan: escape het, chi tra lai <b> <i> <code> (cac the bot khach dung)."""
+    out = html.escape(html.unescape(text), quote=False)
+    for t in ('b', 'i', 'code'):
+        out = out.replace('&lt;%s&gt;' % t, '<%s>' % t).replace('&lt;/%s&gt;' % t, '</%s>' % t)
+    return out
+
+
 def bot(key, lang):
-    m = T[key][lang]; return {'k': 'msg', 'd': 'bot', 'text': m['text'], 'rows': m['rows']}
+    m = T[key][lang]
+    s = {'k': 'msg', 'd': 'bot', 'text': html.unescape(m['text']), 'rows': m['rows']}
+    if '<' in m['text'] or '&' in m['text']:
+        s['html'] = tg_html(m['text'])
+    return s
 
 
 def tap(key, lang, r=0, c=0):
@@ -72,7 +88,13 @@ for k in ('lang', 'mode', 'ask_text', 'confirm', 'saved', 'proposals', 'booked',
           'cancelled', 'keep_ask'):
     assert T[k]['vi']['text'] and T[k]['en']['text'], k
 # tin that da gui qua renter_tick khop tin dung tu _content (doi chieu)
-assert T['_after_times'] == {'renter_bot_sent': [], 'queued_notices': []}, T['_after_times']   # gui gio: bot im
+assert any(m['text'] == T['proposals']['vi']['text'] for m in T['_sent']['proposals']), T['_sent']['proposals']
+assert [r[0] for r in T['saved']['vi']['rows']][:1] == ['Xem / sửa nhu cầu'] and \
+    not any('So sánh' in b for r in T['saved']['vi']['rows'] for b in r), T['saved']   # chua co de xuat: khong nut So sanh
+# gui gio: bot khach im (tick sau khi gui gio gui 0 tin); queued_notices la moi notice cua yeu cau tu dau, chi con
+# notice:proposals da gui o buoc 2 (_sent['proposals']), khong co notice moi nao
+assert T['_after_times']['renter_bot_sent'] == [] and set(T['_after_times']['queued_notices']) <= {'notice:proposals'}, \
+    T['_after_times']
 for k in ('booked', 'prep_evening', 'prep_soon', 'debrief_ask'):
     assert T['_sent'][k] and T['_sent'][k][-1]['text'] == T[k]['vi']['text'], k
 
@@ -82,7 +104,8 @@ for lang in ('vi', 'en'):
     sc = lambda steps, mini: {'name': NAME[lang], 'av': 'E', 'steps': steps, 'mini': mini}
     D['k1' + sfx] = sc([bot('lang', lang), tap('lang', lang, *LANG_TAP[lang]), bot('mode', lang), tap('mode', lang, 0, 0),
                         bot('ask_text', lang), {'k': 'msg', 'd': 'me', 'text': NEED[lang]},
-                        bot('confirm', lang), tap('confirm', lang), bot('saved', lang)],
+                        bot('confirm', lang), tap('confirm', lang), bot('saved', lang),
+                        tap('saved', lang), app('kh-request', lang)],      # nut 'Xem / sua nhu cau' (RENTERMSG2) mo man Nhu cau
                        [app('kh-request', lang)])
     # buoc 2: De xuat (cham So sanh) -> So sanh (cham can) -> Chi tiet (cham 'Chon can nay') -> De xuat voi 1 can da chon
     # (cham nut day dat lich = renterShortlist) -> man chon gio
