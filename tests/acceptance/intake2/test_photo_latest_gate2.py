@@ -99,6 +99,46 @@ class TestBackAfterRestart(Gate2Case):
         self.assertEqual(self.b_photos(uid), ["late"], f"{self.said_since(mark)} {self.shape(uid)}")
         self.assertEqual(self.record_with(uid, "studio")[1], [], self.shape(uid))
 
+    async def moved_back_button(self, uid):
+        await self.photo_on_b(uid)
+        self.clock.advance(30)
+        mark = len(self.outbox)
+        await self.hand_text(uid, TEXT_C)
+        self.assertEqual(self.record_with(uid, "studio")[1], ["late"], self.shape(uid))
+        return self.button("paste:photoback:", mark=mark)
+
+    async def test_3b_restart_within_5_seconds_of_the_tap_then_second_tap_no_duplicate(self):
+        """Cổng 3: persistence writes every 5 s; a restart before it restores the button state from BEFORE the tap."""
+        uid = self.broker()
+        data = await self.moved_back_button(uid)
+        stale = copy.deepcopy(state_persistence.kept_part(self.ud(uid)))
+        await self.cb(uid, data)
+        await self.drain()
+        self.restart(uid)
+        dict.clear(self.ud(uid))
+        dict.update(self.ud(uid), stale)
+        mark = len(self.outbox)
+        await self.cb(uid, data)
+        await self.drain()
+        self.assertEqual(self.b_photos(uid), ["late"], f"photo doubled on the old post: {self.shape(uid)}")
+        self.assertEqual(self.record_with(uid, "studio")[1], [], self.shape(uid))
+        self.assertTrue(self.said_since(mark), "second tap got no reply")
+
+    async def test_3c_back_button_entry_expires_after_24_hours_and_the_tap_is_answered(self):
+        """Cổng 3 (đặc tả 1b): a photo_back entry lives 24 h; past it the persisted state no longer holds it (KEPT_KEYS
+        does not grow forever) and a tap gets one reply, the photo stays where it is."""
+        uid = self.broker()
+        data = await self.moved_back_button(uid)
+        self.clock.advance(24 * 3600 + 1)
+        self.restart(uid)
+        self.assertFalse(self.ud(uid).get("photo_back"), f"expired entry still kept: {self.ud(uid).get('photo_back')}")
+        mark = len(self.outbox)
+        await self.cb(uid, data)
+        await self.drain()
+        self.assertEqual(len(self.said_since(mark)), 1, f"want one reply: {self.said_since(mark)}")
+        self.assertEqual(self.record_with(uid, "studio")[1], ["late"], self.shape(uid))
+        self.assertEqual(self.b_photos(uid), [], self.shape(uid))
+
 
 class TestLateCurOnSavedListing(Gate2Case, t2.TestG_LatePhoto):
     """Khanh 01/12 (popup): late «của căn đang chờ» on a SAVED listing asks Có/Không, the same with or without the
@@ -135,6 +175,13 @@ class TestLateCurOnSavedListing(Gate2Case, t2.TestG_LatePhoto):
         self.assertTrue(self.said_since(mark), "no reply after the answer")
         want = before + [fid] if answer else before
         self.assertEqual(db.get_listing(lid)["photo_file_ids"], want, self.said_since(mark))
+        if not answer:
+            # Cổng 3 (Khanh 01/12 mục 6 "Không -> bỏ ảnh"): the photo leaves the hold; a later Có adds nothing.
+            hold_id = "ph:" + data.partition(":ph:")[2]
+            self.assertFalse(db.peek_held_photos(uid, hold_id), "photo still held after Không")
+            await self.cb(uid, yes)
+            await self.drain()
+            self.assertEqual(db.get_listing(lid)["photo_file_ids"], before, "Có after Không added the photo")
 
     async def test_4a_question_in_session_yes_adds_the_photo(self):
         uid = self.broker()

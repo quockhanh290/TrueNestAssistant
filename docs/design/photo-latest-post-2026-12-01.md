@@ -37,6 +37,7 @@ khi bài mới nhất còn trong 10 phút.
   trong 2 phút thì ảnh sang C) — cổng 01/12 đo được nhánh thẻ chưa chuyển
   (`tests/acceptance/intake2/test_photo_latest_gate2.py::TestMoveFromTheCard`).
 - Nút «Trả ảnh về bài cũ» phải chạy cả sau khi bot khởi động lại (không chỉ nhớ trong phiên).
+- Nút «Trả ảnh về bài cũ» sống 24 giờ: quá 24 giờ mục nhớ nút bị dọn (không phình KEPT_KEYS), bấm thì bot báo một câu, ảnh ở yên; bấm hai lần (kể cả qua khởi động lại) không nhân đôi ảnh.
 - Ca FIX5 cũ (`tests/test_fix5_photo_then_text_29_11.py`: bài giữ đã 1 giờ, ảnh giữ im rồi chữ tới) không mâu
   thuẫn: bài đã quá 10 phút nên ảnh không ghép ngay, chữ tới thì ghép thành một bài như cũ.
 
