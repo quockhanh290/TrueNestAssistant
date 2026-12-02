@@ -1,4 +1,4 @@
-﻿"""WAFIX5 (02/12, sân thử cầu WA đợt 2 sau WAFIX4): the same post through the WhatsApp bridge gives what
+"""WAFIX5 (02/12, sân thử cầu WA đợt 2 sau WAFIX4): the same post through the WhatsApp bridge gives what
 Telegram gives.
 
 54c4: the broker sends again, over WA, the album + caption of a home that has expired. Telegram asks the
@@ -134,3 +134,32 @@ def test_deal_home_picker_of_a_two_home_viewing_reaches_the_bridge():
     _text, options = bridge_relay.relay_content({"text": "Giao dịch cho Khách — chọn tin:",
                                                  "reply_markup": markup.to_dict()})
     assert [o["data"] for o in options] == ["deal:ml:l1", "deal:ml:l2"]
+
+
+# R14.3 ------------------------------------------------------------------------------------------------
+import test_wafix4_02_12 as _w4  # noqa: E402
+
+
+class WaCardPhotoUndo(_w4.WaFix4Test):
+    async def test_photo_onto_waiting_card_over_wa_can_be_taken_back(self):
+        """Telegram: a photo onto the waiting summary card -> "Bỏ ảnh vừa thêm" (paste:unphoto, PHOTOFIX7 B).
+        WA (r14:R14.3): «Đã ghép 1 ảnh vào bài …» + the card with 2 photos, no way to take it back."""
+        from intake import bridge_relay
+        uid = self.broker()
+        await self.wa_text(uid, _w4.POST_PVD)
+        await self.wa_photo(uid, "wf5-c1")
+        cards = [lst for lst in db.list_broker_listings(uid, limit=5, statuses=["draft", "pending_info"])
+                 if "Phạm Văn Đồng" in (lst.get("raw_text") or "")]
+        self.assertEqual(len(cards), 1, " | ".join(self.since(0)))
+        lid = cards[0]["id"]
+        self.ctx(uid).user_data.pop("forward_join", None)   # the sandbox photo came ~20 s later: join window over
+        n0 = len(self.outbox)
+        await self.wa_photo(uid, "wf5-c2")
+        self.assertEqual(len(db.get_listing(lid).get("photos") or []), 2)
+        undo = [m for m in self.outbox[n0:]
+                if any((getattr(b, "callback_data", "") or "").startswith("paste:unphoto:")
+                       for row in getattr(m.get("markup"), "inline_keyboard", None) or [] for b in row)]
+        self.assertTrue(undo, " | ".join(self.since(n0)))
+        _t, options = bridge_relay.relay_content({"text": undo[-1].get("text"),
+                                                  "reply_markup": undo[-1]["markup"].to_dict()})
+        self.assertEqual([o["label"] for o in options], ["Bỏ ảnh vừa thêm"])

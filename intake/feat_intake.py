@@ -2826,14 +2826,16 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
         same_lot = (same_lot or _same_bridge_source_lot(
             uid, bridge_source, reply_to_message_id, candidate))
 
-        async def tell_merged(_listing_id=None):
+        async def tell_merged(_listing_id=None, entry_ids=None):
             if same_lot:
                 return
+            # WAFIX5 R14.3: as on Telegram (PHOTOFIX7 B), photos put on a home can be taken back off it.
+            markup = _unphoto_markup(ctx, _listing_id, entry_ids) if (_listing_id and entry_ids) else None
             with relay_as("photo_merged"):
                 await ctx.bot.send_message(
                     chat_id,
                     f"Đã ghép {len(file_ids)} ảnh vào bài {candidate['label']}.",
-                    reply_to_message_id=reply_to_message_id)
+                    reply_to_message_id=reply_to_message_id, reply_markup=markup)
 
         try:
             listing_id = None
@@ -2851,7 +2853,7 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
                     uid, hold_id, "listing", candidate["target_id"],
                     source="bot")
                 if result.get("ok"):
-                    await tell_merged(result.get("listing_id"))
+                    await tell_merged(result.get("listing_id"), result.get("entry_ids"))
                     listing_id = result.get("listing_id")
                     await _send_current_confirming_card(
                         ctx, chat_id, uid, listing_id)

@@ -75,7 +75,9 @@ PHOTO_DIR = Path(os.environ.get("E2E_RID_PHOTOS", r"D:\TrueNest\TrueNestAssistan
 FORBIDDEN = ("bấm", "Bấm", "👆", "👇", "http", "Trang chính", "mini app", "web app", "Telegram")
 KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:", "paste:cancelno:",
                  # FIX3 (28/11): "Bài … đang chờ ảnh, chưa thành căn. Anh bỏ bài này nhé?" Bỏ bài này / Giữ lại
-                 "paste:rentdrop:", "paste:rentkeep:")
+                 "paste:rentdrop:", "paste:rentkeep:",
+                 # WAFIX5 R14.3 (02/12): "Bỏ ảnh vừa thêm" under photos just put on a home, as on Telegram
+                 "paste:unphoto:")
 # Thử WA staging 27/11 09:55 (điều phối): câu "5 bài chờ ảnh" và "Hủy bài này" cần trả lời được trên cầu.
 ALLOWED_PREFIXES = ("cfm:save:", "editval:") + KEPT_PREFIXES
 _COMPLETE = {"property_type": "apartment", "district": "Sơn Trà", "bedrooms": 1,
