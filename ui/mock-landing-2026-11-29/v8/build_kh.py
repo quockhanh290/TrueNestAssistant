@@ -1,0 +1,195 @@
+"""Trang gioi thieu RIENG cho nguoi thue (Ember) - chu du an 02/12: "Looking for a rental" ghi ro sap ra mat, giai doan nay chi
+moi moi gioi, "nhung can tach rieng va lam tuong tu nhu trang moi gioi, day du cac luong cua khach thue".
+Dung lai khung cua trang moi gioi (build_v8: token, phong, css, trinh phat demo chat + man mini app), khong sua phan BODY cua no.
+Noi dung = man + tin THAT do real_kh.py chup/ghi (shots_kh/*.jpg, shots_kh/real.json): man mini app khach v3 that tren the gioi
+thu cua tests/acceptance, tin bot qua ham that (feat_renter._step_view/_saved_view/keep_ask_content, feat_renter_outbox._content).
+Khong co nut mo bot khach (chua mo cho nguoi thue).
+Chay: python build_kh.py (import build_v8 = dung lai ca trang moi gioi, ket qua trang do khong doi)
+Ra: TrueNest-nguoi-thue-v8.html"""
+import base64, io, json, re
+from PIL import Image
+import build_v8 as B
+from build_v8 import L, step, dm, shot
+
+V8 = B.V8
+KH = V8 / 'shots_kh'
+R = json.loads((KH / 'real.json').read_text(encoding='utf-8'))
+T = R['text']
+B.IMG_DIRS.append(KH)          # shot() (anh o man dau) tim them trong shots_kh
+
+# --- anh man that -> TN_IMG (chi anh cua trang nay; trang moi gioi giu bo anh rieng)
+SCR = ['kh-request', 'kh-offers', 'kh-compare', 'kh-home', 'kh-schedule', 'kh-booked', 'kh-me', 'kh-debrief', 'kh-kept']
+EN = ['kh-offers', 'kh-schedule', 'kh-me']          # man co ban tieng Anh that (real_kh.py chup voi ngon ngu en)
+IMG = {}
+for k in SCR + [n + '-en' for n in EN]:
+    for s in ('', '-toi'):
+        im = Image.open(KH / (k + s + '.jpg')).convert('RGB'); assert abs(im.width / im.height - 390 / 820) < .005, (k, im.size)
+        b = io.BytesIO(); im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(b, 'JPEG', quality=78, optimize=True, progressive=True)
+        IMG[k + s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
+TN_IMG_JS = 'window.TN_IMG=' + json.dumps(IMG) + B._rest
+# man that trong trinh phat demo: them ten cac man kh-* vao bo man anh chup (shot2 cua build_v8)
+_a = "  LSCR['m5x-ha'] = function"
+assert B.DEMO_JS.count(_a) == 1
+DEMO_JS = B.DEMO_JS.replace(_a, "  " + json.dumps(SCR + [n + '-en' for n in EN])
+                            + ".forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });\n" + _a)
+
+
+# --- kich ban chat: chu + nut nguyen van tu real.json (vi va en)
+def bot(key, lang):
+    m = T[key][lang]; return {'k': 'msg', 'd': 'bot', 'text': m['text'], 'rows': m['rows']}
+
+
+def tap(key, lang, r=0, c=0):
+    return {'k': 'tap', 't': T[key][lang]['rows'][r][c]}
+
+
+def app(n, lang, hold=None):
+    s = {'k': 'app', 'scr': n + ('-en' if lang == 'en' and n in EN else '')}
+    if hold: s['hold'] = hold
+    return s
+
+
+# tin khach tu go o buoc 1: cau mau viet khop dung cac truong cua yeu cau trong the gioi thu (real.json _request.parsed_fields:
+# 2 PN, Son Tra, toi da 15 trieu, vao o 13/11, co thu cung); the xac nhan phia sau la ham that tren chinh cac truong do
+PF = R['text']['_request']['parsed_fields']
+assert PF['bedrooms'] == 2 and PF['district'] == 'Sơn Trà' and PF['max_price'] == 15_000_000 and PF['pets'] == 'allowed' \
+    and PF['move_in'].endswith('-11-13'), PF
+NEED = {'vi': 'Mình cần thuê căn 2 phòng ngủ ở Sơn Trà, tối đa 15 triệu, vào ở 13/11. Mình có nuôi mèo.',
+        'en': 'Looking for a 2-bedroom in Son Tra, up to 15 million, moving in on 13/11. I have a cat.'}
+NAME = {'vi': 'Ember · Trợ lý thuê nhà TrueNest', 'en': 'Ember · TrueNest renter assistant'}
+# nut chon ngon ngu: o ban en khach cham English
+LANG_TAP = {'vi': (0, 0), 'en': (1, 0)}
+for k in ('lang', 'mode', 'ask_text', 'confirm', 'saved', 'proposals', 'booked', 'prep_evening', 'prep_soon', 'debrief_ask',
+          'cancelled', 'keep_ask'):
+    assert T[k]['vi']['text'] and T[k]['en']['text'], k
+# tin that da gui qua renter_tick khop tin dung tu _content (doi chieu)
+for k in ('booked', 'prep_evening', 'prep_soon', 'debrief_ask'):
+    assert T['_sent'][k] and T['_sent'][k][-1]['text'] == T[k]['vi']['text'], k
+
+D = {}
+for lang in ('vi', 'en'):
+    sfx = '' if lang == 'vi' else 'e'
+    sc = lambda steps, mini: {'name': NAME[lang], 'av': 'E', 'steps': steps, 'mini': mini}
+    D['k1' + sfx] = sc([bot('lang', lang), tap('lang', lang, *LANG_TAP[lang]), bot('mode', lang), tap('mode', lang, 0, 0),
+                        bot('ask_text', lang), {'k': 'msg', 'd': 'me', 'text': NEED[lang]},
+                        bot('confirm', lang), tap('confirm', lang), bot('saved', lang)],
+                       [app('kh-request', lang)])
+    D['k2' + sfx] = sc([bot('proposals', lang), tap('proposals', lang), app('kh-offers', lang, 4200),
+                        app('kh-compare', lang, 4200), app('kh-home', lang)],
+                       [dict(app('kh-offers', lang), ms=3600), dict(app('kh-compare', lang), ms=3600), app('kh-home', lang)])
+    D['k3' + sfx] = sc([bot('booked', lang), tap('booked', lang), app('kh-booked', lang)],
+                       [dict(app('kh-schedule', lang), ms=4200), app('kh-booked', lang)])
+    D['k4' + sfx] = sc([bot('prep_evening', lang), bot('prep_soon', lang)], [app('kh-booked', lang)])
+    D['k5' + sfx] = sc([bot('debrief_ask', lang)], [app('kh-debrief', lang)])
+    D['k6' + sfx] = sc([bot('cancelled', lang), bot('keep_ask', lang)], [dict(app('kh-kept', lang), ms=3600), app('kh-me', lang)])
+for k in D:                         # moi nut duoc cham phai co trong tin ngay truoc no
+    S = D[k]['steps']
+    for i, s in enumerate(S):
+        if s['k'] == 'tap':
+            assert any(s['t'] in r for r in S[i - 1]['rows']), (k, s)
+B.D.update(D)                       # dm() kiem ten kich ban trong B.D
+
+
+def dmL(key):
+    return '<div class="dm" data-demo="%s" data-l="vi"></div><div class="dm" data-demo="%se" data-l="en"></div>' % (key, key)
+
+
+STEPS = ''.join([
+    step(1, 'orange', L('Chọn ngôn ngữ, nói nhu cầu một lần', 'Pick a language, say what you need once'),
+         L('Ember nói 5 thứ tiếng: Việt, Anh, Nga, Trung, Hàn. Bạn viết nhu cầu trong một tin (hoặc trả lời từng câu hỏi); Ember đọc ra ngân sách, số phòng, khu vực, ngày vào ở rồi hỏi lại để bạn xác nhận. Sửa sau trong mini app.',
+           'Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions); Ember reads out budget, bedrooms, area and move-in date and asks you to confirm. Edit it later in the mini app.', 'p'),
+         dmL('k1')),
+    step(2, 'blue', L('Môi giới có căn khớp gửi đề xuất', 'Agents with matching homes send offers'),
+         L('Nhu cầu đi tới tối đa 5 môi giới có căn hợp. Ember báo khi có đề xuất; trong app bạn xem từng căn, lọc, so sánh giá, diện tích, cọc, thú cưng cạnh nhau. Số điện thoại hai bên vẫn ẩn ở bước này.',
+           'Your need goes to up to 5 agents with matching homes. Ember tells you when offers arrive; in the app you browse, filter and compare price, size, deposit and pets side by side. Both sides\' phone numbers stay hidden at this point.', 'p'),
+         dmL('k2')),
+    step(3, 'teal', L('Chọn giờ rảnh, môi giới chốt một giờ', 'Pick your free times, the agent confirms one'),
+         L('Chọn những căn muốn xem rồi đánh dấu mọi giờ bạn rảnh, cả buổi hoặc từng giờ. Môi giới chốt một giờ; Ember báo lịch kèm tên, số của môi giới và các căn sẽ xem.',
+           'Pick the homes you want to see, then mark every time you are free, a whole part of the day or single hours. The agent confirms one; Ember sends the booking with the agent\'s name, number and the homes.', 'p'),
+         dmL('k3')),
+    step(4, 'purple', L('Nhắc tối hôm trước và 30 phút trước', 'Reminders the evening before and 30 minutes before'),
+         L('20:00 tối hôm trước Ember gửi lịch ngày mai kèm 7 câu nên hỏi tại chỗ. 30 phút trước buổi xem, 4 điều cần nhớ để không mất cọc oan.',
+           'At 20:00 the evening before, Ember sends tomorrow\'s viewings with 7 questions worth asking on the spot. 30 minutes before, 4 things to keep your deposit safe.', 'p'),
+         dmL('k4')),
+    step(5, 'green', L('Xem xong, mỗi căn một chạm', 'After the viewing, one tap per home'),
+         L('Một giờ sau giờ xem Ember hỏi bạn thấy từng căn thế nào: Ưng, Không ưng, Có thể chốt hay Không xem được. Thêm chi tiết nếu muốn.',
+           'An hour after the viewing Ember asks about each home: liked, not for me, may sign, or could not view. Add details if you like.', 'p'),
+         dmL('k5')),
+    step(6, 'red', L('Lịch đổi, nhu cầu kết thúc', 'Plans change, the request ends'),
+         L('Lịch bị huỷ thì Ember báo ngay và mở lại chỗ chọn giờ. Khi nhu cầu kết thúc, bạn chọn giữ danh sách căn đã ưng để xem lại. Mọi thứ nằm ở trang chính của bạn trong mini app.',
+           'If a viewing is cancelled Ember tells you right away and lets you book another time. When the request ends you can keep the list of homes you liked. Everything sits on your home screen in the mini app.', 'p'),
+         dmL('k6')),
+])
+LINES = [
+    ('orange', 'Sửa nhu cầu trong app', 'Ngân sách, số phòng, khu vực, ngày vào ở; mỗi nhu cầu có số lượt sửa và hạn rõ ràng.',
+     'Edit your need in the app', 'Budget, bedrooms, area, move-in date; each request shows its edits left and end date.'),
+    ('teal', 'Số của bạn được giữ kín', 'Môi giới chỉ thấy liên hệ của bạn khi bạn đặt lịch; trang Riêng tư cho biết ai đang có số của bạn.',
+     'Your number stays private', 'Agents see your contact only once you book; the Privacy page shows who has your number.'),
+    ('purple', 'Căn đã ưng, lịch sử', 'Căn đã ưng giữ lại sau khi nhu cầu kết thúc; lịch sử các buổi đã xem và cảm nhận của bạn.',
+     'Liked homes, history', 'Liked homes kept after a request ends; a history of past viewings and your notes.'),
+]
+MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
+
+MG_PAGE = 'TrueNest-gioi-thieu-v8.html'
+FAN = ('<div class="fan" aria-hidden="true">' + shot('kh-offers.jpg', 'f1', crop=None, sb=True)
+       + shot('kh-me.jpg', 'f2', crop=None, sb=True) + shot('kh-booked.jpg', 'f3', crop=None, sb=True) + '</div>')
+SOON = L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
+BODY = (
+    '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
+    '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
+    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+    '<a class="pg-go" href="%s">%s</a></div></header>' % (MG_PAGE, L('Cho môi giới', 'For agents'))
+    + '<main id="top">'
+    '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht"><div class="soonw">' + SOON + '</div>'
+    + L('<span class="pg-nw">Nói một lần.</span><br>Ember <span class="pg-nw">tìm căn.</span>',
+        '<span class="pg-nw">Say it once.</span><br>Ember <span class="pg-nw">finds the home.</span>', 'h1')
+    + L('Trợ lý Telegram cho người thuê nhà ở Đà Nẵng: nói nhu cầu bằng ngôn ngữ của bạn, nhận đề xuất từ các môi giới có căn khớp, so sánh, đặt lịch xem và được nhắc trước mỗi buổi.',
+        'A Telegram assistant for people renting in Da Nang: say what you need in your language, get offers from agents with matching homes, compare, book viewings and get reminders.', 'p', ' class="lede"')
+    + L('Giai đoạn này TrueNest chỉ mời môi giới. Ember sẽ mở cho người thuê sau.',
+        'For now TrueNest is open to invited agents only. Ember opens to renters later.', 'p', ' class="lede soonh"')
+    + '<div class="acts"><a class="cta" href="#path">%s</a><a class="cta2" href="%s">%s</a></div>' % (
+        L('Xem Ember làm gì', 'See what Ember does'), MG_PAGE, L('Tôi là môi giới', 'I\'m an agent'))
+    + '</div>' + FAN + '</div></section>'
+
+    '<section class="path" id="path"><div class="pg-w">'
+    + L('Một nhu cầu, từ tin đầu tiên tới lúc chọn được nhà.', 'One request, from the first message to the right home.', 'h2')
+    + L('Sáu bước dưới đây là tin và màn hình thật của Ember, theo đúng thứ tự. Nút Mini app trên mỗi điện thoại mở màn tương ứng.',
+        'The six steps below are Ember\'s real messages and screens, in order. The Mini app button on each phone opens the matching screen.', 'p', ' class="pg-sub"')
+    + '<ol>' + STEPS + '</ol></div></section>'
+
+    '<section class="stats"><div class="pg-w"><div class="stt">'
+    + L('Và vài điều nhỏ, cũng quan trọng.', 'And a few small things that matter.', 'h2')
+    + '<ul class="mlines">' + MLINES + '</ul>'
+    + L('Màn hình và tin nhắn thật của bản thử, dữ liệu mẫu (môi giới và căn không có thật).',
+        'Real screens and messages from the test build, sample data (agents and homes are not real).', 'p', ' class="note"')
+    + '</div></div></section>'
+
+    '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">' + SOON
+    + L('Ember chưa mở cho người thuê.', 'Ember is not open to renters yet.', 'h2')
+    + L('Giai đoạn này TrueNest chỉ mời môi giới. Khi Ember mở, trang này sẽ có nút bắt đầu.',
+        'For now TrueNest is open to invited agents only. When Ember opens, this page will get a start button.', 'p', ' class="soonp"')
+    + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Xem Daisy cho môi giới', 'See Daisy for agents'))
+
+    + '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
+    '<a href="%s">%s</a><span>%s</span></div></footer>' % (MG_PAGE, L('Daisy cho môi giới', 'Daisy for agents'),
+                                                          L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
+    + '</main>'
+)
+assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach
+# tren nen hero (mau dat) nhan Sap ra mat dao mau; dong "chi moi moi gioi" dam hon
+CSS_KH = ('.pg-hero .soon{background:var(--b-hero-fg);color:var(--b-hero-bg)}.soonw{margin-bottom:14px}'
+          '.pg-hero .soonh{font-weight:600;margin-top:10px}'
+          '.ember .ew{padding-bottom:72px}')
+assert not re.search(r'#[0-9a-fA-F]{3,8}\b', CSS_KH)
+out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<title>TrueNest · Ember cho người thuê (sắp ra mắt)</title><script>' + B.HEAD_JS + '</script>'
+            '<style>' + B.TOKENS + '\n' + B.FONTS + '\n' + B.DEMO_CSS + '\n' + B.css + '\n' + CSS_KH + '</style></head><body>' + BODY
+            + '<script>' + TN_IMG_JS + '</script>'
+            + '<script>' + B.TN_JOURNEY_JS + '</script>'
+            + '<script>window.TN_DEMOS=' + json.dumps(D, ensure_ascii=False) + ';</script>'
+            + '<script>' + DEMO_JS + '</script>'
+            + '<script>' + B.js + '</script></body></html>')
+out = V8 / B.KH_PAGE
+out.write_text(out_html, encoding='utf-8')
+print(out, round(out.stat().st_size / 1e6, 2), 'MB; _rest', len(B._rest), 'journey', len(B.TN_JOURNEY_JS))

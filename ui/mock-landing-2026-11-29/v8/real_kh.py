@@ -1,0 +1,275 @@
+"""Trang gioi thieu NGUOI THUE (Ember) - man + tin THAT (chu du an 02/12: "tach rieng va lam tuong tu nhu trang moi gioi,
+day du cac luong cua khach thue").
+Chay code that tren bo the gioi thu cua tests/acceptance (cb3 -> s9 -> s5s12 -> rui6: DB tam, dong ho gia, may chu that,
+Playwright + Telegram gia), giong v4/shoot_r3_demo.py nhung khung 390x820 (khung dien thoai cua trang gioi thieu), xuat JPEG 540px.
+Mau: khach Sơn Trà (cb3 'Sample D'), 4 moi gioi de xuat 5 can; khach chon 2 can cua Linh, gui gio ranh, Linh chot gio.
+Tin bot: ham that feat_renter._step_view / _saved_view / keep_ask_content va feat_renter_outbox._content tren dong
+renter_message_queue that (renter_notify.plan), moi tin hai ngon ngu vi + en; moi lan rw.tick() cung gui that de doi chieu.
+Chay (o goc worktree):
+  $env:PYTHONIOENCODING='utf-8'; $env:PYTHONUTF8='1'
+  python -m pytest ui/mock-landing-2026-11-29/v8/real_kh.py -q -p no:cacheprovider -s --timeout 900
+Ra: v8/shots_kh/*.jpg (sang + '-toi') va v8/shots_kh/real.json."""
+import json
+import pathlib
+import sqlite3
+import sys
+import zlib
+from contextlib import closing
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+ACC = ROOT / "tests" / "acceptance"
+for sub in ("renterui6", "renterui5", "renterui2", "s9one", "s9", "c2", "viewdone", "s5s12", "cb3", "contactlog", "clientbot",
+            "compare", "multi", "kho", "reqedit", "cb2b"):
+    p = str(ACC / sub)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+for extra in (str(ROOT), str(ROOT / "tests"), str(ROOT / "webapp")):
+    if extra not in sys.path:
+        sys.path.insert(0, extra)
+
+from rui6_harness import app, phone, rw, L, RENTER_TG  # noqa: E402,F401
+from types import SimpleNamespace  # noqa: E402
+# tep nay nam ngoai tests/ nen tests/conftest.py khong tu nap: lay cac fixture autouse cua bo test (dieu khoan moi gioi
+# FEEBLOCK, dong ho Viet Nam, trinh duyet dung chung...) de the gioi thu chay dung nhu trong bo test
+from conftest import (_brokers_agreed_to_terms, _no_connection_pool_leak, _photo_fetch_cache_isolation,  # noqa: E402,F401
+                      _asyncio_run_beside_shared_phone_browser, _no_real_telegram_getfile_in_renter_ui_suites,
+                      _close_shared_phone_browser, _real_init_db_marker, _forced_vietnam_clock,
+                      _isolate_named_test_clocks_and_fwdfix_env)
+from s9_harness import at_ask  # noqa: E402
+from s5s12_harness import end_expired  # noqa: E402
+from cb3_harness import PHONES, SLOTS, pick_homes, post_times, confirm  # noqa: E402
+import compare_harness as ch  # noqa: E402
+from PIL import Image  # noqa: E402
+
+V8 = pathlib.Path(__file__).resolve().parent
+OUT = V8 / "shots_kh"
+W, H, OW = 390, 820, 540
+IMGS = sorted(p for p in (ROOT / "data" / "demo" / "img").glob("*.jpg")
+              if ".400." not in p.name and p.name.startswith(("living", "bedroom", "kitchen", "exterior")))
+
+# khung 390x820 + anh 540px nhu cac anh that cua trang moi gioi (real_dash.py): moi Phone cua harness tao context qua
+# _shared_browser().new_context -> boc lai de doi kich thuoc; Telegram gia bao viewportStableHeight 820
+_orig_browser = ch._shared_browser
+
+
+class _Sized:
+    def __init__(self, b):
+        self.b = b
+
+    def new_context(self, **kw):
+        kw.update(viewport={"width": W, "height": H}, device_scale_factor=OW / W)
+        return self.b.new_context(**kw)
+
+    def __getattr__(self, k):
+        return getattr(self.b, k)
+
+
+ch._shared_browser = lambda: _Sized(_orig_browser())
+ch.TG_STUB = ch.TG_STUB.replace("viewportHeight: 844, viewportStableHeight: 844", "viewportHeight: %d, viewportStableHeight: %d" % (H, H))
+assert "viewportStableHeight: %d" % H in ch.TG_STUB
+
+# ten khach tren man "Chào ..." lay tu initData (harness ky voi first_name "T"): ky lai dung cach Telegram, ten mau Sarah
+def _sign(token, user_id, auth_date=None, tamper=False):
+    import hashlib, hmac, time
+    from urllib.parse import urlencode
+    data = {"auth_date": str(int(auth_date if auth_date is not None else time.time())), "query_id": "AAH_test",
+            "user": json.dumps({"id": user_id, "first_name": "Sarah"}, separators=(",", ":"))}
+    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+    data["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    return urlencode(data)
+
+
+ch.sign_init_data = _sign
+LOG, TEXT, SHOTS = [], {}, {}
+
+
+def photo_hook(route):
+    url = route.request.url
+    if "/media/" in url or "/tgphoto/" in url:
+        name = url.rsplit("/", 1)[-1].split("?")[0]
+        route.fulfill(status=200, content_type="image/jpeg", body=IMGS[zlib.crc32(name.encode()) % len(IMGS)].read_bytes())
+        return True
+    return False
+
+
+def make(phone, dark):
+    p = phone(hook=photo_hook)
+    p.page.route("https://cdn.truenest.test/**", lambda route: route.fulfill(
+        status=200, content_type="image/jpeg", body=IMGS[zlib.crc32(route.request.url.encode()) % len(IMGS)].read_bytes()))
+    if dark:
+        p.page.add_init_script("window.Telegram.WebApp.colorScheme = 'dark';")
+    p.errs = []
+    p.page.on("pageerror", lambda e: p.errs.append(str(e)))
+    return p
+
+
+def shoot(phone, name, path, selector, after=None, langs=("vi",)):
+    """Chup man that sang + toi; after(p) = thao tac trong man truoc khi chup (vd cham tab So sanh)."""
+    from db import renter as _rdb
+    for lang in langs:
+        _rdb.set_renter_language(RENTER_TG, lang, path=phone.rw.path)
+        for dark in (False, True):
+            p = make(phone, dark)
+            p.page.goto(p.base + "/v3" + path, wait_until="domcontentloaded", timeout=45000)
+            p.wait(selector, timeout=15000)
+            p.page.evaluate("document.fonts.ready.then(()=>1)")
+            p.page.wait_for_timeout(900)
+            if after:
+                after(p)
+                p.page.wait_for_timeout(600)
+            fn = OUT / ("%s%s%s.jpg" % (name, "" if lang == "vi" else "-" + lang, "-toi" if dark else ""))
+            im = Image.open(__import__("io").BytesIO(p.page.screenshot(type="png"))).convert("RGB")
+            assert im.size == (OW, round(OW * H / W)) or abs(im.width / im.height - W / H) < .005, im.size
+            im.save(fn, "JPEG", quality=80)
+            if not dark and lang == "vi":
+                SHOTS[name] = {"path": path, "text": p.page.inner_text(".view:not([hidden])")[:1500]}
+            assert not p.errs, (name, p.errs)
+            LOG.append("ok %s %s" % (fn.name, path))
+    _rdb.set_renter_language(RENTER_TG, "vi", path=phone.rw.path)
+
+
+def rows_of(markup):
+    return [[b.text for b in r] for r in (markup.inline_keyboard if markup else [])]
+
+
+def keep(key, fn):
+    """fn(lang) -> (text, markup) qua ham that; ghi ca vi + en."""
+    TEXT[key] = {lang: {"text": t, "rows": rows_of(m)} for lang in ("vi", "en") for t, m in [fn(lang)]}
+
+
+def notice(rw, rid, kind, key):
+    """Dong that trong renter_message_queue (do renter_notify.plan xep) -> feat_renter_outbox._content, vi + en."""
+    from renter import feat_renter_outbox as ob
+    rw.plan()
+    found = rw.notices(rid, kind)
+    assert found, (kind, [n["kind"] for n in rw.notices(rid)])
+    row = dict(found[-1])
+    req = dict(rw.rr(rid))
+
+    def fn(lang):
+        out = ob._content(row, dict(req, language=lang))
+        assert out and out[0], (kind, lang, out)
+        return out[0], out[1]
+    keep(key, fn)
+    TEXT[key]["kind"] = kind
+    TEXT[key]["payload"] = row.get("payload")
+
+
+def tick(rw, key):
+    """Gui that (renter_tick) - ghi lai tin vi da gui de doi chieu voi ban dung tu _content."""
+    bot = rw.tick()
+    TEXT.setdefault("_sent", {})[key] = [{"text": c["text"], "rows": rows_of(c["kw"].get("reply_markup"))}
+                                         for c in rw.told_calls(bot)]
+
+
+def to_compare(p):
+    p.page.click(".actionbar[data-chrome] .actionbar__btn--secondary")
+    p.wait("[data-offers-view=compare]", timeout=8000)
+
+
+def pick_times(p):
+    """Man chon gio: cham 'Ca buoi' cua buoi dau con gio + mot gio le cua buoi sau (thao tac that cua khach)."""
+    p.page.click("[data-band][aria-pressed=false]:not([disabled])")
+    p.page.wait_for_timeout(300)
+    free = p.page.query_selector_all(".s3-slot[aria-pressed=false]:not([disabled])")
+    assert free, "khong con gio le"
+    free[-1].click()
+
+
+def test_real_kh(app, rw, phone):
+    OUT.mkdir(parents=True, exist_ok=True)
+    phone.rw = rw
+    from renter import feat_renter as fr
+    from renter import renter_text as rt
+    # 1. /start: chon ngon ngu -> cach noi nhu cau -> o viet nhu cau (_step_view that, khong can Telegram)
+    keep("lang", lambda lang: fr._step_view({"language": lang, "token": "t0", "step": "lang"}))
+    keep("mode", lambda lang: fr._step_view({"language": lang, "token": "t0", "step": "mode"}))
+    keep("ask_text", lambda lang: fr._step_view({"language": lang, "token": "t0", "step": "text"}))
+
+    # mau cb3 'Sample D': khach Sơn Trà, nuoi thu cung; 4 moi gioi de xuat 5 can (Linh 2, Tuan, Mai, Hung)
+    for uid, number in PHONES.items():
+        rw.named_broker(uid, phone=number)
+    rid, mr, ids = rw.scene(lang="vi", tg=RENTER_TG)
+    # anh can: 3 anh web moi can (web_url trong cot photos, cach kho_harness lam) -> moi man (de xuat, hoi sau xem,
+    # can da ung) cung mot anh cho cung mot can; trinh duyet nhan anh CC0 data/demo/img qua route cdn.truenest.test
+    from media.listing_photos import list_entries
+    with closing(sqlite3.connect(rw.path)) as conn:
+        for (lid,) in conn.execute("SELECT id FROM tg_listings").fetchall():
+            entries = list_entries(rw.db.get_listing(lid))[:3]
+            safe = str(lid).replace(":", "-")
+            for i in range(3):
+                if i >= len(entries):
+                    entries.append({"id": "kw%d" % i, "telegram_file_id": None})
+                entries[i]["web_url"] = "https://cdn.truenest.test/kho/%s/%d.jpg" % (safe, i)
+            conn.execute("UPDATE tg_listings SET photos=? WHERE id=?", (json.dumps(entries), lid))
+        conn.commit()
+    req = dict(rw.rr(rid))
+    pf = req.get("parsed_fields")
+    pf = json.loads(pf) if isinstance(pf, str) else pf
+    TEXT["_request"] = {"id": rid, "parsed_fields": pf, "now": rw.clock.t}
+    # 2. the xac nhan nhu cau (buoc confirm cua _step_view) + tin da luu (_saved_view, can DB)
+    keep("confirm", lambda lang: fr._step_view({"language": lang, "token": "t0", "step": "confirm", "parsed_fields": pf}))
+    keep("saved", lambda lang: fr._saved_view(rid, lang))
+    # 3. de xuat ve: notice:proposals neu plan xep (khong thi dung chinh ham chu cua notice do)
+    try:
+        notice(rw, rid, "notice:proposals", "proposals")
+    except AssertionError as e:
+        LOG.append("proposals khong xep trong mau: %s" % str(e)[:200])
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        keep("proposals", lambda lang: (rt.notice_proposals_text(5, lang),
+                                        InlineKeyboardMarkup([[InlineKeyboardButton(rt.get("btn_offers", lang), callback_data="x")]])))
+        TEXT["proposals"]["kind"] = "notice_proposals_text(5) + btn_offers"
+    # man mini app truoc khi dat lich: trang chinh, nhu cau, de xuat, so sanh, chi tiet can
+    shoot(phone, "kh-me0", "/me", "[data-me-state=ready]")
+    shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]")
+    off = "/offers/" + rid
+    shoot(phone, "kh-offers", off, "[data-offers-state=ready]", langs=("vi", "en"))
+    shoot(phone, "kh-compare", off, "[data-offers-state=ready]", to_compare)
+    probe = make(phone, False)
+    probe.page.goto(probe.base + "/v3" + off, wait_until="domcontentloaded", timeout=45000)
+    probe.wait("[data-offer-card]", timeout=15000)
+    key = probe.page.get_attribute("[data-offer-card]", "data-offer-card")
+    shoot(phone, "kh-home", off + "/home/" + key, "[data-home-page][data-offers-state=ready]")
+
+    # 4. khach chon 2 can cua Linh (shortlist) -> man chon gio -> gui gio ranh -> Linh chot gio dau = lich da chot
+    # (cung cac buoc cb3 stage/booked, tren chinh yeu cau nay)
+    pick_homes(app, rid, L)
+    shoot(phone, "kh-schedule", "/schedule/" + rid, "[data-schedule-page]", pick_times, langs=("vi", "en"))
+    st, body = post_times(app, rid)
+    assert st == 200, (st, body)
+    st, body = confirm(app, rid, L, SLOTS[0])
+    assert st == 200, (st, body)
+    s = SimpleNamespace(rid=rid, rw=rw, slot=SLOTS[0], slots=list(SLOTS))
+    TEXT["_booked"] = {"id": rid, "slot": s.slot, "slots": s.slots}
+    notice(rw, rid, "notice:booked", "booked")
+    tick(rw, "booked")
+    shoot(phone, "kh-booked", "/booked/" + rid, "[data-booked-state=ready]")
+    shoot(phone, "kh-me", "/me", "[data-me-state=ready]", langs=("vi", "en"))
+    # 5. nhac truoc buoi xem: 20:00 toi hom truoc + 30 phut truoc (renter_prep)
+    rw.at(0, 20, 0)
+    notice(rw, rid, "notice:prep_evening", "prep_evening")
+    tick(rw, "prep_evening")
+    rw.clock.t = s.slot - 30 * 60
+    notice(rw, rid, "notice:prep_soon", "prep_soon")
+    tick(rw, "prep_soon")
+    # 6. sau buoi xem: hoi cam nhan tung can (S9)
+    at_ask(s, L)
+    notice(rw, rid, "notice:debrief_ask", "debrief_ask")
+    tick(rw, "debrief_ask")
+    shoot(phone, "kh-debrief", "/debrief/" + rid, "[data-debrief-state=ready] [data-verdict]")
+    # 7. huy lich: chu that cua notice_viewing_cancelled (renter_text) + nut dat gio khac
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    at = fr.vntime.from_ts(s.slot).strftime("%H:%M %d/%m") if hasattr(fr, "vntime") else ""
+    keep("cancelled", lambda lang: (rt.get("notice_viewing_cancelled", lang, at=at),
+                                    InlineKeyboardMarkup([[InlineKeyboardButton(rt.get("schedule_book_other", lang), callback_data="x")]])))
+    # 8. yeu cau het han -> hoi giu danh sach can da ung (S12)
+    end_expired(rw, rid)
+    keep("keep_ask", lambda lang: fr.keep_ask_content(rid, lang))
+    try:
+        notice(rw, rid, "notice:expired", "expired")
+    except AssertionError as e:
+        LOG.append("expired: %s" % str(e)[:200])
+    shoot(phone, "kh-kept", "/kept/" + rid, "[data-kept-state=ready]")
+    (OUT / "real.json").write_text(json.dumps({"text": TEXT, "shots": SHOTS}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    (OUT / "log.txt").write_text("\n".join(LOG) + "\n", encoding="utf-8")
