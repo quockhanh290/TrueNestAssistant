@@ -98,7 +98,8 @@ def test_one_kept_post_with_photos_and_a_new_post_has_one_candidate(monkeypatch,
     """The kept post already owns photos, so it is not a candidate: the new post takes the next photos, no question."""
     h = bot_world(monkeypatch, tmp_path)
     uid = h.broker(9533, "anh")
-    run(play(h, uid, [chu(HOA_XUAN), photo(3, 60), chu("Căn hộ 2PN Blooming Bạch Đằng 16tr view cầu Rồng", 70)], "533"))
+    # PHOTOLATEST 1b (Khanh 01/12): a new home's text <= 120 s after the photos takes them over; 190 s keeps this case.
+    run(play(h, uid, [chu(HOA_XUAN), photo(3, 60), chu("Căn hộ 2PN Blooming Bạch Đằng 16tr view cầu Rồng", 190)], "533"))
     rows, replies, kept = listings(uid), h.texts_to(uid), stored_texts(uid)
     h.close()
     assert not any("muốn ghép ảnh này vào" in r for r in replies)
