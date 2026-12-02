@@ -99,10 +99,15 @@ def test_bot_link_labels_are_in_the_message_language(h, lang, n):
     token = _assert_one_link_layout(h, msg, n)
     url = f"{HTTPS_BASE}/s/{token}"
     lay = layout(msg, h.link_re())
-    problems = label_problems(lang, lay["lines"][lay["main"][0]].strip(), url, n)
+    # 1f2bffd4 (LINKLINE, 21/11): the label sits on its own line and the URL alone on the line below, so the label
+    # is read from the line above the link line and put back in front of the URL before it is judged.
+    def label_and_link(i):
+        assert i > 0 and lay["lines"][i - 1].strip(), "the link has no label line above it"
+        return lay["lines"][i - 1].strip() + " " + lay["lines"][i].strip()
+
+    problems = label_problems(lang, label_and_link(lay["main"][0]), url, n)
     if n >= 2:
-        problems += label_problems(lang, lay["lines"][lay["compare"][0]].strip(),
-                                   url, n, compare=True)
+        problems += label_problems(lang, label_and_link(lay["compare"][0]), url, n, compare=True)
     assert not problems, problems
 
 

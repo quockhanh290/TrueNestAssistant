@@ -188,7 +188,9 @@ def test_missing_public_address_broker_sees_one_reminder_line(h):
         since = h.compose(A, cid, lids, "vi")
         h.copy(A)
         h.tap(A, "send2client:sent")
-        return set(h.lines_since(A, since))
+        # 72529800 (SENTCONFIRM, 02/12): the "Em da ghi gui N can..." confirmation differs with and without a link by
+        # design (link: the client books through it; no link: the old sentence). It is not the reminder line.
+        return {l for l in h.lines_since(A, since) if not l.startswith("Em đã ghi gửi")}
 
     good = bot_lines(HTTPS_BASE)
     bad = bot_lines("http://localhost:8080")

@@ -169,7 +169,10 @@ def test_control_vietnamese_link_is_unchanged(h):
     html = _page(h, _share(h, "vi"))
     assert html_lang(html) == "vi"
     text = visible_text(html)
-    assert all(w in text for w in ("Đặt lịch xem", "Báo tin sai", "Gọi ngay")), text[:800]
+    # 5c1bbd54 (01/12): the pinned bar with the "Gọi ngay" text is gone; the call is the phone icon in the broker box
+    # (a tel: link with the number as its aria-label), so the call is checked as a link, not as visible text.
+    assert all(w in text for w in ("Đặt lịch xem", "Báo tin sai")), text[:800]
+    assert 'data-action="call"' in html and 'href="tel:' in html, "the broker call link is missing"
     assert VI_DESC in text
 
 
