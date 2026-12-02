@@ -56,8 +56,31 @@ function parseListing(text) {
   return out;
 }
 
+// ZALOTEXT (Khanh 02/12): markers are also looked for in a de-accented copy of the text,
+// so "Cam Le", "1-BEDROOM", "6,500,000 VND", "₫18" count like their Vietnamese forms.
+function stripAccents(text) {
+  return String(text || "").normalize("NFD").replace(/\p{M}+/gu, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+}
+const DISTRICTS_PLAIN = [...DISTRICTS.map(stripAccents), "hoa vang"];
+const DISTRICT_PLAIN_RES = DISTRICTS_PLAIN.map((d) => new RegExp(`(?<![a-z0-9])${d}(?![a-z0-9])`));
+// price: 6,500,000 / 6.500.000 (2+ groups), or a number touching a currency mark (₫18, 5000 vnd)
+const PRICE_BIG_RE = /(?<![\d.,])\d{1,3}(?:[.,]\d{3}){2,}(?!\d)/;
+const PRICE_CUR_RE = /(?:₫\s*\d|\d\s*(?:vnd|vnđ|₫|đ)(?![\p{L}\p{N}])|\bvn[dđ]\b|\busd\b|\$\s*\d)/iu;
+const PRICE_PERIOD_RE = /(?:\/\s*(?:month|mo\b|thang|nam|night|day|ngay)|per\s+month|a\s+month|\bmonthly\b)/;
+const BED_PLAIN_RE = /(\d+)\s*[- ]?\s*(?:bedrooms?|beds?|br|pn|phong ngu)(?![a-z0-9])/;
+const STUDIO_RE = /(?<![a-z0-9])studio(?![a-z0-9])/;
+// phone with spaces / dots / dashes, or a +84 / 84 prefix
+const PHONE_LOOSE_RE = /(?<!\d[\s.\-]?)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)/;
+
 function hasListingMarkers(text) {
-  return Object.keys(parseListing(text)).length > 0;
+  if (Object.keys(parseListing(text)).length > 0) return true;
+  const t = String(text || "");
+  const plain = stripAccents(t);
+  if (PRICE_BIG_RE.test(t) || PRICE_CUR_RE.test(t) || PRICE_PERIOD_RE.test(plain)) return true;
+  if (BED_PLAIN_RE.test(plain) || STUDIO_RE.test(plain)) return true;
+  if (DISTRICT_PLAIN_RES.some((re) => re.test(plain))) return true;
+  return PHONE_LOOSE_RE.test(t);
 }
 
 function isPairingCode(text) {
@@ -108,6 +131,13 @@ class Batch {
     this.photo_after_text = 0;  // BRIDGELOG: a photo event arrived after a text event
   }
   get combined_text() { return this.texts.join("\n"); }
+  // ZALOTEXT: what is handed to the bot = listing texts + the notes (chat lines without listing
+  // markers) when the batch has photos or the note is long; a short note with no photo stays
+  // chat noise. The bot's AI classifies off-topic lines, as on the Telegram channel.
+  get forward_text() {
+    const keep = this.notes.filter((n) => this.photos.length > 0 || n.length > SHORT_MAX);
+    return [...this.texts, ...keep].join("\n");
+  }
   get parsed() { return parseListing(this.combined_text); }
   get is_multi() {
     const t = this.combined_text;

@@ -145,7 +145,7 @@ function createCore(deps) {
     let result = null;
     try {
       const anchor = quoteFor(sender, b);
-      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers,
+      result = await deps.forwardPost({ tgId, text: b.forward_text, photoBuffers: buffers,
         srcRef: anchor ? JSON.stringify(anchor) : null });
     } catch { result = null; }
 
