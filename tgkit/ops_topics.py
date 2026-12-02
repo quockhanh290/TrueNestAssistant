@@ -44,7 +44,7 @@ KIND_TOPIC = {
 # ops_act: tin khoi phuc (khong nut) cua cac tin hieu he thong di vao He thong, con lai Can xu ly
 SYSTEM_SIGNALS = frozenset({
     "bridge_conn", "bridge_session", "bridge_service", "bridge_tunnel", "ssh_login", "ssh_password", "webapp_dev",
-    "queue_stuck", "web_slow", "web_5xx", "restore_fail", "service_silent", "ai_broken", "deploy_fail"})
+    "queue_stuck", "web_slow", "web_5xx", "restore_fail", "service_silent", "ai_broken", "cred_bad", "deploy_fail"})
 
 
 KEYS_OR_KIND = {**KIND_TOPIC, **{k: k for k in KEYS}}

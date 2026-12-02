@@ -17,7 +17,8 @@ from db import vntime
 from db.core import connect
 
 log = logging.getLogger(__name__)
-MODULES = ("account.ops_signals_money", "account.ops_signals_ai",
+# ops_signals_creds first: its Anthropic probe must land before ops_signals_system.ai_broken reads
+MODULES = ("account.ops_signals_creds", "account.ops_signals_money", "account.ops_signals_ai",
            "account.ops_signals_system", "account.ops_signals_data", "account.ops_signals_bridge",
            "account.ops_signals_gaps", "account.ops_signals_deal", "account.ops_signals_outbox")
 _GONE = {"changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"}

@@ -113,7 +113,12 @@ def bridge_session(now, path=None):
         return []
     since = int(status.get("since") or 0)
     data = _data("zalo", env, state, since=since, code=status.get("code"), tag=status.get("tag"))
-    return [{"key": f"bridge_session:zalo:{state}:{since}", "signal": "bridge_session",
+    key = f"bridge_session:zalo:{state}:{since}"
+    if state in ("kicked", "verify"):
+        # CREDPROBE 02/12: a kicked / verify session is announced again once an hour while it lasts (hour 0 keeps the old key)
+        bucket = max(0, int((now - since) // 3600))
+        key += f":{bucket}" if bucket else ""
+    return [{"key": key, "signal": "bridge_session",
              "target": env, "data": data}]
 
 
