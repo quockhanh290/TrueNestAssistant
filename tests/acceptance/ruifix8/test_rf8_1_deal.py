@@ -23,7 +23,8 @@ def test_1a_deal_check_message_has_a_button_to_the_deal_screen_of_this_home(h):
     tn = truenest_renter(h, [lid])
     _body, markup = _content(tn["request_id"], lid)
     urls = [b.web_app.url for row in markup.inline_keyboard for b in row if getattr(b, "web_app", None)]
-    want = "/v2/deal/" + tn["request_id"] + "/" + _key(tn["request_id"], lid)
+    # 881ec715 (27/11, V3CUT): the bot deal button opens the v3 page (ui="v3"), not /v2
+    want = "/v3/deal/" + tn["request_id"] + "/" + _key(tn["request_id"], lid)
     assert any(u.endswith(want) for u in urls), ("no button to the deal screen of this home", urls, want)
     answers = [b for row in markup.inline_keyboard for b in row if (b.callback_data or "").startswith("rb:dc:")]
     assert len(answers) == 3, "guard: the three one-tap answers stay in the message"
