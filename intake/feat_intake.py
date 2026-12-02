@@ -4107,6 +4107,11 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
     if fwd_source in ("Zalo", "WhatsApp"):
+        # WAFIX3 (02/12): a rented / deposited notice over the bridge goes the same way as the same text
+        # typed on Telegram (the rented question), not into a new post waiting for photos.
+        from listings import feat_rented_msg
+        if await feat_rented_msg.handle_notice(update, uid, clean):
+            return
         from intake import bridge_relay
         now = time.time()
         holds = [row for row in paste_drafts.list_photo_holds(uid, now=now)

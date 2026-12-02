@@ -41,6 +41,7 @@ from broker_clients import feat_tg_business as tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
+import db.rented_notice as rented_notice
 import db.listing_rules as listing_rules
 from intake import parser as listing_parser
 from intake.normalize import normalize_phone
@@ -1068,6 +1069,10 @@ async def _tell_duplicate_text(update, uid):
         log.info("duplicate notice failed uid=%s", uid, exc_info=True)
 
 
+# WAFIX3: awaited fields whose answer is free text (a rented-looking sentence may be the answer)
+_FREE_TEXT_AWAIT = frozenset({"description", "notes", "note", "highlights", "requirements"})
+
+
 @_cc.in_update_channel   # CHANNELQ: typed steps + basket of the channel typed in
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
@@ -1292,6 +1297,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         form_wait = bool(awaiting and awaiting.get("field") == "web_required_fields")
         asked_now = bool((awaiting and not form_wait) or (confirming and (
             confirming.get("awaiting_area") or confirming.get("awaiting_highlights"))))
+        # WAFIX3 (02/12): a typed "căn X đã cho thuê" is never the answer to a choice / number question
+        # (months, bedrooms...): read_notice already refuses price/area/phone, so it goes to the rented path.
+        if (asked_now and text_override is None and not guided and awaiting and not form_wait
+                and (awaiting.get("field") or "") not in _FREE_TEXT_AWAIT
+                and rented_notice.read_notice(text, broker_id=uid)):
+            asked_now = False
         if text_override is None and not (asked_now or guided):
             from listings import feat_rented_msg
             if await feat_rented_msg.handle_notice(update, uid, text):
