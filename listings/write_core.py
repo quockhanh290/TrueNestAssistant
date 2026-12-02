@@ -441,6 +441,9 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
                 "viewing_id": viewing_id, "status": target}
     if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
         return _viewing_refusal("viewing_closed", status=v.get("status"))
+    if outcome in ("done", "no_show") and viewing_rules.result_too_early(v.get("scheduled_at")):
+        return {"ok": False, "kind": "too_early", "text_vi": viewing_rules.RESULT_TOO_EARLY_TEXT,
+                "viewing_id": viewing_id}       # VIEWFUTURE: cancel stays allowed, a result waits for the time
     fields = {"status": target}
     if note:
         fields["notes"] = f"\n".join(lines + [note])

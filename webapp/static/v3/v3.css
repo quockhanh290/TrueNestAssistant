@@ -550,6 +550,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-vw__top>.tn-pill,.v3-vw__top>.v3-pill,.v3-vw__top>span:last-child:not(.v3-vw__tm){flex:none;white-space:nowrap}
 .v3-vw__fb{margin:6px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-vw__act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.v3-vw__hint{margin:6px 0 0;font:400 12px/16px var(--f-body);color:var(--b-ink-2)}
 .v3-dl__pr{font:600 15px/20px var(--f-num);color:var(--b-ink)}
 .v3-sh{margin:0 0 8px}
 .v3-sh.is-off{opacity:.7}

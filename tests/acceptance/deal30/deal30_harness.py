@@ -108,6 +108,10 @@ def h(monkeypatch, tmp_path):
     clock = Clock(at(8, 0))
     monkeypatch.setattr(time, "time", clock)
     monkeypatch.setattr(vntime, "now", lambda: dt.datetime.fromtimestamp(clock(), vntime.VN_TZ))
+    # VIEWFUTURE (02/12): results are refused before the appointment. Older DEAL30 tests answer a 10:00 viewing at the
+    # 08:00 start of the fake clock, so the guard is off here; tests/test_viewfuture_02_12.py turns it back on.
+    from db import viewings as _viewing_rules
+    monkeypatch.setattr(_viewing_rules, "RESULT_EARLY_GRACE_S", 10 ** 9)
     harness = Harness(monkeypatch, tmp_path)
     harness.clock = clock
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)

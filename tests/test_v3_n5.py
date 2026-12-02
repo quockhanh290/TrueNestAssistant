@@ -188,7 +188,8 @@ V_SCHED = dict(_LV, id="v2", scheduled_at=NOW + 86400, status="scheduled", statu
 V_AWAIT = dict(_LV, id="v3", scheduled_at=NOW - 86400, status="scheduled", status_vi="Đã hẹn")
 V_DONE = dict(_LV, id="v4", scheduled_at=NOW - 3 * 86400, status="done", status_vi="Đã xem")
 VIEWINGS = {"/api/viewings": {"viewings": [V_PEND, V_SCHED, V_DONE], "awaiting_feedback": [V_AWAIT]}}
-VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"done", "resched", "cancel"}, "v3": {"done", "noshow"}}
+# VIEWFUTURE 02/12: v2 hẹn sau 1 ngày, chưa tới giờ thì không có "done" (Đã xem).
+VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"resched", "cancel"}, "v3": {"done", "noshow"}}
 VIEW_TABS = [{"click": '@[data-tab="pending"]'}, {"click": '@[data-tab="past"]'}, {"click": '@[data-tab="upcoming"]'}]
 
 DEAL1 = {"id": "d1", "client_name": "Chị Lan", "listing_title": "2PN Hoàng Sa", "closed_at": NOW - 86400,
