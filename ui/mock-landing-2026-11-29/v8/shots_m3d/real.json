@@ -8,7 +8,7 @@
     {
      "text": "👀 Xem tin cũ",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/listings/tg:edf5ce139f96",
+     "web_app": "https://truenest.vn/v3/listings/tg:7f0e62f45c41",
      "url": null
     }
    ],
@@ -23,7 +23,7 @@
    [
     {
      "text": "✅ Vẫn tạo mới",
-     "cb": "dup:save:c95e663f8ea7",
+     "cb": "dup:save:2f15714cd399",
      "web_app": null,
      "url": null
     }
@@ -31,7 +31,7 @@
    [
     {
      "text": "🔄 Cập nhật tất cả",
-     "cb": "dup:update:c95e663f8ea7:tg:edf5ce139f96",
+     "cb": "dup:update:2f15714cd399:tg:7f0e62f45c41",
      "web_app": null,
      "url": null
     }
@@ -40,7 +40,7 @@
     {
      "text": "🧩 Chọn trường…",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/dupupdate/c95e663f8ea7",
+     "web_app": "https://truenest.vn/v3/dupupdate/2f15714cd399",
      "url": null
     }
    ]
@@ -53,12 +53,12 @@
     {
      "text": "Xem căn",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/listings/tg:edf5ce139f96",
+     "web_app": "https://truenest.vn/v3/listings/tg:7f0e62f45c41",
      "url": null
     }
    ]
   ]
  },
- "listing_id": "tg:edf5ce139f96",
- "token": "c95e663f8ea7"
+ "listing_id": "tg:7f0e62f45c41",
+ "token": "2f15714cd399"
 }

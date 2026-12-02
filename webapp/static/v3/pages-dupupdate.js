@@ -112,7 +112,8 @@
       }
       h += '</div>';
     } else if (pv.photos_dup) {
-      h += '<div class="v3-dup-grp"><div class="v3-dup-f" data-dupu-photos><span class="v3-dup-f__b"><span class="v3-dup-f__k">KHÔNG CÓ ẢNH MỚI</span><small class="v3-dup-keep">' + pv.photos_dup + ' ảnh trùng đã bỏ</small></span></div></div>';
+      /* tieu de nhom "Anh" nhu mau S.dDup (ui/mock-v3-admin-2026-11-23): thieu no thi hop anh dinh lien hop "Khac nhau" (Khanh 02/12) */
+      h += '<div class="v3-dup-sec" data-dupu-group="photos"><span>Ảnh</span></div><div class="v3-dup-grp"><div class="v3-dup-f" data-dupu-photos><span class="v3-dup-f__b"><span class="v3-dup-f__k">KHÔNG CÓ ẢNH MỚI</span><small class="v3-dup-keep">' + pv.photos_dup + ' ảnh trùng đã bỏ</small></span></div></div>';
     }
     if (!change.length && !addN && !ph) h += stateBlock('check', 'Không có gì để cập nhật', 'Tin mới không có gì khác tin cũ.');
     else if (!change.length) h += '<p class="v3-dup-hint" data-dupu-only>Không có trường nào khác nhau, chỉ có phần mới được thêm vào căn cũ.</p>';
