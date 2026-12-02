@@ -168,6 +168,14 @@ async def send_due(send, *, now=None, path=None):
                         continue
                     row = dict(fresh)
                 priority_has_window = bool(priority_state["has_window"])
+        from . import outbox_block
+        if outbox_block.is_blocked(row["broker_id"], path):      # OUTBOXDROP: he blocked the bot; closed, not sent
+            log.info("send_queue %s skipped: broker %s blocked the bot", row["id"], row["broker_id"])
+            with closing(connect(path)) as conn:
+                conn.execute("UPDATE send_queue SET status='failed' WHERE id=?", (row["id"],))
+                conn.commit()
+            processed += 1
+            continue
         attempts = int(row["attempts"] or 0) + 1
         with closing(connect(path)) as conn:
             conn.execute("UPDATE send_queue SET attempted_at=? WHERE id=?", (now, row["id"]))
@@ -186,6 +194,11 @@ async def send_due(send, *, now=None, path=None):
                          or (error_name == "BadRequest"
                              and "chat not found" in str(exc).lower()))
                 status = "failed" if fatal or attempts >= MAX_ATTEMPTS else "queued"
+                if fatal:
+                    try:
+                        outbox_block.mark_blocked(row["broker_id"], error_name, path)
+                    except Exception as exc2:
+                        log.warning("broker %s not flagged: %s", row["broker_id"], exc2)
                 next_try = now + 60
                 if status == "failed" and row["kind"] in SHARE_BOOKING_KINDS:
                     log.warning("share_booking_failed kind=%s booking=%s broker=%s attempts=%s error=%s",
