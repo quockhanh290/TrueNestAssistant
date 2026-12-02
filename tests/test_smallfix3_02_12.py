@@ -10,3 +10,14 @@ def test_first_block_cutoff_is_grace_plus_one_and_unchanged():
     src = inspect.getsource(broker_terms.first_block_due)
     assert "8 * 86400" not in src
     assert "DEBT_GRACE_DAYS" in src
+
+
+def test_renter_menu_shadow_survives_flat_reset_and_uses_token():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / "webapp/static/v2/renter.css").read_text(encoding="utf-8")
+    assert "box-shadow:none!important" in css  # the flat reset stays for everything else
+    m = re.search(r"\[data-renter\] \.rt-langmenu\{box-shadow:var\(--b-shadow\)!important\}", css)
+    assert m, "menu shadow override missing"
+    assert css.index("box-shadow:none!important") < m.start()  # later + higher specificity wins
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", m.group(0))

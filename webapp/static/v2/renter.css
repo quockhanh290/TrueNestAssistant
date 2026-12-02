@@ -39,6 +39,8 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 /* cards */
 [data-renter] .card-b{margin:var(--s-3) var(--gutter) 0;background:var(--c-surface);border-radius:var(--r-sheet);box-shadow:var(--sh-card);overflow:hidden}
 [data-renter] *,[data-renter] *::before,[data-renter] *::after{box-shadow:none!important}
+/* floating language menu keeps its shadow (token --b-shadow); higher specificity beats the flat reset above */
+[data-renter] .rt-langmenu{box-shadow:var(--b-shadow)!important}
 [data-renter] .card-pad{padding:14px}
 [data-renter] .card-pad--rows{padding:0 0 4px}
 [data-renter] .sec__h{font:var(--t-h2);margin-bottom:var(--s-2);display:flex;align-items:baseline;justify-content:space-between}
