@@ -68,6 +68,9 @@ def test_stale_draft_button_loses_its_buttons():
 
 
 def test_stale_on_a_non_draft_message_leaves_it_alone():
+    # Intended change 1e44f422 / b735c646 (UX bot khach dot 1, spec docs/specs/ux-renter-bot-2026-11-24.md item 2.1):
+    # _stale now strips the keyboard of the tapped message for EVERY card kind, not only drafts. The old "leaves it alone"
+    # rule is gone; the stale answer must still be given and the buttons must be removed (exactly once).
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
     from renter import feat_renter
     seen = []
@@ -83,7 +86,7 @@ def test_stale_on_a_non_draft_message_leaves_it_alone():
             seen.append(1)
 
     asyncio.run(feat_renter._stale(_Query(), "en"))
-    assert seen == []
+    assert seen == [1]
 
 
 def test_new_draft_card_retires_the_previous_one():

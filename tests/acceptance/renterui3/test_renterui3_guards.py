@@ -109,6 +109,18 @@ def test_renter_text_only_gains_lines_since_renterui2():
                 return True
         return False
     removed = [line for line in removed if not inserted_only(spell(line))]
+    # Approved changes that move or extend an old line (no existing renter text value lost or reworded). Exact old lines only:
+    # - 380a5ece UXFIX 21/11: new key edit_locked_sent appended on the en line whose value was already rewritten broker->agent
+    #   by TEXTFIX4 cdefb011 (Khanh 11/11, exception in tx4_guard), so the same-line-shape rule of tx4_guard no longer matches.
+    # - fa73ae97 FINAL345 (29/11): code line of the F17 sentence builder, template.format(**slots) replaces the table lookup.
+    # - 6af238e0 RETESTFIX 22/11: new pair hub_today_review(_sub) in zh/ko, the old line was re-flowed (hub_today_keep to its own line).
+    approved_since_renterui3 = (
+        '"edit_locked_chosen": "This request is locked after choosing a broker.",',
+        "return with_pronoun(BROKER_VIEWING_TEXT[kind].format(**slots), broker_id)",
+        '"hub_today_debrief_sub": "为每套房留下简短备注", "hub_today_keep": "保留这些房源？",',
+        '"hub_today_debrief_sub": "각 매물에 짧은 메모를 남겨 주세요", "hub_today_keep": "이 매물을 보관할까요?",',
+    )
+    removed = [line for line in removed if line.strip() not in approved_since_renterui3]
     assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])
 
 
