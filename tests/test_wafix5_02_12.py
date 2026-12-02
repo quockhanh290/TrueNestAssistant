@@ -1,0 +1,112 @@
+﻿"""WAFIX5 (02/12, sân thử cầu WA đợt 2 sau WAFIX4): the same post through the WhatsApp bridge gives what
+Telegram gives.
+
+54c4: the broker sends again, over WA, the album + caption of a home that has expired. Telegram asks the
+      duplicate question («Căn còn trống không bạn?» with Cập nhật / Vẫn tạo tin mới). Over WA the bridge
+      gatherer put the caption among chat notes (has_listing_markers misses "Price: 16.000.000 VND"), so the
+      batch reached the bot as 3 photos with no text and they went to «Cần xem».
+
+Run: python -m pytest tests/test_wafix5_02_12.py -q --timeout=120
+"""
+import json
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+_DUP = ROOT / "tests" / "acceptance" / "dupupdate"
+for _p in (str(_DUP), str(ROOT / "whatsapp_bridge")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import test_dupupdate as du  # noqa: E402
+
+tf = du.tf
+db = du.db
+
+# r54:54c4 post as the broker sent it (English, price "16.000.000 VND": no marker the gatherer knows)
+POST_54C4 = ("1-BEDROOM PENHOUSE WITH LARGE BALCONY - NEAR THE BEACH\n------\n"
+             "- Location: My Khe 1 Street; close to the beach, minimarts, gyms, coffee shops, etc.\n"
+             "- High-end, modern interior.\n- Private washing machine and dryer included.\n"
+             "- Spacious, airy balcony.\n- Flexible monthly payment terms.\n------\n"
+             "Price: 16.000.000 VND.\nContact Tien: (WhatsApp/FB/Zalo).")
+
+
+class WaGatherCaption(unittest.TestCase):
+    """The WA gatherer: a caption rides with its photos, as on Telegram."""
+
+    def test_caption_without_known_markers_is_the_batch_text(self):
+        from batch import Batcher, Event
+        t = [0.0]
+        eng = Batcher(now=lambda: t[0])
+        eng.on_event(Event(sender="s", kind="image", photo_id="p0", caption=POST_54C4, msg_id="m0"))
+        eng.on_event(Event(sender="s", kind="image", photo_id="p1", msg_id="m1"))
+        eng.on_event(Event(sender="s", kind="image", photo_id="p2", msg_id="m2"))
+        b = eng.batches["s"]
+        self.assertEqual(b.combined_text, POST_54C4)      # forwarded to the bot WITH the photos
+        self.assertEqual(b.photos, ["p0", "p1", "p2"])
+
+    def test_plain_chat_text_is_still_a_note(self):
+        from batch import Batcher, Event
+        t = [0.0]
+        eng = Batcher(now=lambda: t[0])
+        eng.on_event(Event(sender="s", kind="image", photo_id="p0", msg_id="m0"))
+        eng.on_event(Event(sender="s", kind="text", body="ok anh", msg_id="m1"))
+        self.assertEqual(eng.batches["s"].combined_text, "")
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ZaloGatherCaption(unittest.TestCase):
+    def test_caption_without_known_markers_is_the_batch_text(self):
+        js = (
+            "const {Batcher}=require(process.argv[1]);let t=0;const e=new Batcher({now:()=>t});"
+            "e.onEvent({sender:'s',kind:'image',photo_id:'p0',caption:process.argv[2],msg_id:'m0'});"
+            "e.onEvent({sender:'s',kind:'image',photo_id:'p1',msg_id:'m1'});"
+            "const b=e.batches.get('s');console.log(JSON.stringify({texts:b.texts,photos:b.photos}));")
+        out = subprocess.run(["node", "-e", js, str(ROOT / "zalo_bridge" / "batch.js"), POST_54C4],
+                             capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        got = json.loads(out.stdout.strip().splitlines()[-1])
+        self.assertEqual(got["texts"], [POST_54C4])
+        self.assertEqual(got["photos"], ["p0", "p1"])
+
+
+class _WAOrigin:
+    type = "hidden_user"
+    sender_user_name = "WhatsApp"
+    date = None
+
+
+class WaDupCase(du.DupCase):
+    """Bot side: once the caption arrives with the album, WA asks the duplicate question like Telegram."""
+
+    def _forward(self, uid, source, posted_ago, **kw):
+        if source != "WhatsApp":
+            return super()._forward(uid, source, posted_ago, **kw)
+        msg = self._msg(uid, forward_sender_name="WhatsApp", **kw)
+        msg.forward_origin = _WAOrigin()
+        return tf.MockUpdate(message=msg)
+
+    async def _expired_resend(self, door):
+        uid = self.broker(phone="0905123456")
+        await self.saved_original(uid, status="expired")
+        if door == "wa":
+            mark = len(self.outbox)
+            await self.fwd_album(uid, ["n1", "n2"], caption=du.POST, mg_id="wa-again", source="WhatsApp")
+            await self.fire_media(uid)
+            await self.drain(12)
+        else:
+            mark = await self.resend(uid)
+        return mark
+
+    async def test_control_telegram_resend_of_expired_home_asks(self):
+        mark = await self._expired_resend("tg")
+        self.assertTrue(self.dup_buttons(mark))
+
+    async def test_wa_album_with_caption_of_expired_home_asks_like_telegram(self):
+        mark = await self._expired_resend("wa")
+        out = " ".join((m.get("text") or "") for m in self.outbox[mark:])
+        self.assertIn("Căn còn trống không", out)
+        self.assertTrue(self.dup_buttons(mark), out)

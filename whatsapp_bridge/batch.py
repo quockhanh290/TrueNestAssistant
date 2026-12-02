@@ -328,11 +328,11 @@ class Batcher:
         if not b.anchor_msg_id and ev.msg_id:
             b.anchor_msg_id = ev.msg_id
 
-    def _add_text(self, b: Batch, text: str, now: float, msg_id: str = ""):
+    def _add_text(self, b: Batch, text: str, now: float, msg_id: str = "", as_listing: bool = False):
         text = (text or "").strip()
         if not text:
             return
-        if has_listing_markers(text):
+        if as_listing or has_listing_markers(text):
             if text not in b.texts:  # broker pasted the same text twice
                 b.texts.append(text)
                 if msg_id:
@@ -461,7 +461,9 @@ class Batcher:
                     b.locations.append(dict(ev.meta))
             b.last_at = now
             if ev.caption:
-                self._add_text(b, ev.caption, now, ev.msg_id)
+                # WAFIX5 54c4: a caption is the text of its photo, as on Telegram (photo + caption reaches the bot
+                # whole). Demoted to a note when has_listing_markers missed "16.000.000 VND", the photos went on alone.
+                self._add_text(b, ev.caption, now, ev.msg_id, as_listing=True)
             return []
 
         if ev.kind == "text":
