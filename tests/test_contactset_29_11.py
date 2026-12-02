@@ -396,7 +396,10 @@ def test_only_present_channels_render_and_book_jump_button_is_in_the_box(conn_db
     cards = re.findall(r'<section class="card-b broker-b" data-broker-card>.*?</section>', html, re.S)
     assert cards and "data-book-jump" in cards[-1], "thẻ ở trang chi tiết có nút Đặt lịch xem"
     card = cards[-1]
-    m = re.search(r'<button type="button" class="chip chip--book" data-book-jump="([^"]+)">.*?Đặt lịch xem</button>', card, re.S)
-    assert m, "box môi giới có nút nhỏ Đặt lịch xem"
+    m = re.search(r'<button type="button" class="chip chip--book broker-b__book" data-book-jump="([^"]+)">.*?Đặt lịch xem</button>', card, re.S)
+    assert m, "box môi giới có nút Đặt lịch xem"
+    # 02/12 (sharechips): Đặt lịch xem là hàng riêng rộng hết khung, nằm NGOÀI hàng chip kênh (hàng 4 chip tràn ở 390px).
+    links = re.search(r'<div class="broker-b__links">(.*?)</div>', card, re.S)
+    assert links and "data-book-jump" not in links.group(1) and "wa.me" in links.group(1)
     assert re.search(r'<form data-form="book" data-listing="%s"' % m.group(1), html), "nút trỏ đúng form của căn"
     assert card.index("wa.me") < card.index("data-book-jump"), "nút Đặt lịch xem nằm sau các kênh"
