@@ -725,13 +725,16 @@ def _broker_card(broker, lang="vi", line_key="broker_you", book_lid=None):
     has_any = bool(call or chips)
     # 01/12: a channel the broker does not have is simply absent (no dimmed placeholder); order stays Telegram, Zalo, WhatsApp.
     cells = [chips[ch] for ch in ("telegram", "zalo", "whatsapp") if ch in chips]
+    book = ""
     if book_lid:
-        # Small jump button to the booking form of this listing (not pinned); bkVis hides it together with the form.
-        cells.append(f'<button type="button" class="chip chip--book" data-book-jump="{_esc(book_lid)}">'
-                     f'{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button>')
+        # 02/12: the primary action sits on its own full-width row under the channel chips (a 4-chip row overflowed at 390px).
+        # Jump button to the booking form of this listing (not pinned); bkVis hides it together with the form.
+        book = (f'<button type="button" class="chip chip--book broker-b__book" data-book-jump="{_esc(book_lid)}">'
+                f'{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button>')
     sub = share_text.text(lang, line_key) if has_any else share_text.text(lang, "contact")
     phone_line = f'<div class="broker-b__phone">{_esc(bphone)}</div>' if phone_digits else ""
     row = f'<div class="broker-b__links">{"".join(cells)}</div>' if cells else ""
+    row += book
     return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
             f'<div class="meta">{_esc(sub)}</div>{phone_line}</div>{call}{row}{qr_dialog}</section>')

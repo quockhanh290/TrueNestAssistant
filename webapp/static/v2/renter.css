@@ -125,9 +125,10 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 16px/1 var(--f-body);background:var(--acc-blue-soft);color:var(--acc-blue);flex:none}
 [data-renter] .broker-b__t{flex:1;min-width:0}
 [data-renter] .broker-b__t b{font:var(--t-card)}
-[data-renter] .broker-b__links{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:8px}
-[data-renter] .broker-b__links .chip{flex:1 1 0;justify-content:center;height:38px;padding:0 8px;white-space:nowrap;min-width:0}
-[data-renter] .broker-b__links .chip--book{flex:1.6 1 0}
+[data-renter] .broker-b__links{flex:0 0 100%;display:flex;flex-wrap:nowrap;gap:6px}
+[data-renter] .broker-b__links .chip{flex:1 1 0;justify-content:center;height:38px;padding:0 3px;gap:4px;white-space:nowrap;min-width:0}
+[data-renter] .broker-b__book{flex:0 0 100%;justify-content:center;height:40px;padding:0 12px;font-weight:600}
+[data-renter] .broker-b__links .chip{overflow:hidden;text-overflow:ellipsis}
 [data-renter] .chip--book{background:var(--c-primary);color:var(--c-on-primary);border-color:transparent}
 [data-renter] .chip--book .ic{color:inherit}
 [data-renter] [data-book-jump][hidden]{display:none}
