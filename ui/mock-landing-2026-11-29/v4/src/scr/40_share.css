@@ -22,3 +22,4 @@
 .scr .qrow .qt{flex:1;min-width:0;font:500 15px/20px var(--f-body)}
 .scr .qrow .qt span{display:block;font:400 12.5px/17px var(--f-body);color:var(--b-ink-2)}
 .scr .qrow .qp{font:500 14px/20px var(--f-num);color:var(--b-ink-2)}
+html[data-scheme="dark"] .scr .dim{background:color-mix(in srgb,var(--b-bg) 72%,transparent)}

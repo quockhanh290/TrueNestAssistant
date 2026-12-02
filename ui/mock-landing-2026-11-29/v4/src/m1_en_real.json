@@ -1,0 +1,85 @@
+{
+ "raw": "Coral Bay Suites 1204, Sơn Trà, 2PN view biển. Giá 12.5tr. LH 0900000101",
+ "parsed": {
+  "property_type": "apartment",
+  "bedrooms": 2.0,
+  "bathrooms": 2.0,
+  "area_m2": 68.0,
+  "price_vnd": 12500000.0,
+  "district": "Sơn Trà",
+  "ward": "Sơn Trà",
+  "street": "Đường Hoàng Sa",
+  "building_name": "Coral Bay Suites",
+  "floor_number": 12.0,
+  "unit_number": "1204",
+  "view": "sea",
+  "balcony_direction": "northeast",
+  "furnishing": "full",
+  "amenities": [
+   "pool",
+   "elevator",
+   "security",
+   "ac",
+   "wifi",
+   "balcony"
+  ],
+  "highlights": [
+   "View biển",
+   "Gần biển"
+  ],
+  "pet_policy": "allowed",
+  "deposit_months": 1.0,
+  "min_lease_months": 6.0,
+  "pay_months": 1,
+  "electricity_price": 3500.0,
+  "water_price": 100000.0,
+  "water_unit": "per_person",
+  "management_fee": 400000.0,
+  "foreigner_ok": "yes",
+  "lease_type": "long_term",
+  "description": "Căn 2 phòng ngủ gần biển Mân Thái, sáng ra ngắm thuyền thúng, chiều đi bộ ra cảng cá.",
+  "primary_phone": "0900000101",
+  "landlord_phone": "0900000324",
+  "electricity_unit": "per_kwh",
+  "available_from": "2026-11-25",
+  "ward_written": "Mân Thái"
+ },
+ "summary": {
+  "text": "Em tóm tắt lại tin này nhé:\n\n↗️ (chuyển tiếp từ Kênh Cho Thuê Đà Nẵng)\n\n🏠 Loại: Căn hộ 2PN\n📍 Địa chỉ: Coral Bay Suites, Đường Hoàng Sa, Sơn Trà (Mân Thái), tầng 12, căn 1204\n💰 Giá: 12,5tr/tháng\n💵 Cọc: 1 tháng\n📆 Thuê tối thiểu: 6 tháng\n📐 Diện tích: 68m²\n🛏️ Phòng ngủ: 2 | 🛁 Phòng tắm: 2\n🛋️ Nội thất: Full\n📱 SĐT: 0900000101\n📸 Ảnh: 5 ảnh\n✨ Điểm nổi bật:\n• View biển\n• Gần biển\n\nĐúng hết chưa anh? Chỗ nào chưa đúng anh gõ lại luôn (vd: 2PN, giá 13tr).",
+  "rows": [
+   [
+    "✅ Đúng rồi, lưu tin"
+   ],
+   [
+    "✨ Thêm điểm nổi bật"
+   ],
+   [
+    "✏️ Sửa",
+    "📱 Sửa trong app"
+   ]
+  ]
+ },
+ "notice": {
+  "text": "🏠 Căn vừa đăng 2PN · Coral Bay Suites hợp với 2 khách của anh:\n1. Liu Wei — nhu cầu phù hợp\n   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê\n2. Emma Wilson — nhu cầu phù hợp\n   ✅ Khớp: hồ bơi, nhận khách nước ngoài, hợp thời hạn thuê",
+  "buttons": [
+   {
+    "text": "1. Gửi cho Liu Wei",
+    "callback_data": "client:send:cli:00797ac8fe4b:tg:c83731edb043"
+   },
+   {
+    "text": "2. Gửi cho Emma Wilson",
+    "callback_data": "client:send:cli:5906d6be3c56:tg:c83731edb043"
+   },
+   {
+    "text": "Tắt loại này",
+    "callback_data": "notify:off:notify_match"
+   }
+  ]
+ },
+ "emma_button": "2. Gửi cho Emma Wilson",
+ "send_en": {
+  "ok": true,
+  "message": "Hi Emma Wilson! I found 1 property matching your needs:\n\n1. 🏠 2BR apartment — Coral Bay Suites, Hoang Sa, Son Tra: VND 12.5M/month\n   📐 68m², Fully furnished\n   ✨ Sea view, Near the beach\n🔗 View photos and details:\nhttps://truenest.vn/s/AUyi4j64w1Mg\n\nWould you like to view it? 😊",
+  "client": "Emma Wilson"
+ }
+}

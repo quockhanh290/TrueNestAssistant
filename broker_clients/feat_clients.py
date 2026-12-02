@@ -172,6 +172,22 @@ def _client_line(c):
             f"💰 {client_html(_client_req_summary(c))} | {st} {sl}")
 
 
+CLIENT_BTN_MAX = 40  # BTNLABEL 02/12: nút một hàng rộng hết khung, dài hơn thì Telegram tự cắt
+
+
+def _client_btn_label(i, c):
+    """BTNLABEL (Khanh 02/12): nút ghi tên khách + nhu cầu, không còn «N. Chi tiết» phải dò số ở tin phía trên.
+    Chữ trên nút là chữ thô (không HTML)."""
+    name = (c.get("name") or "").strip() or client_rules.CLIENT_NAME_EMPTY_TEXT
+    label = f"{i}. {name} · {_client_req_summary(c)}"
+    if len(label) <= CLIENT_BTN_MAX:
+        return label
+    cut = label[:CLIENT_BTN_MAX - 1]
+    if " " in cut[len(f"{i}. ") + 1:]:  # cắt ở ranh giới từ, không để «Sơn v…»
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ·") + "…"
+
+
 def _clients_back_kb(page, s, u):
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("⬅️ Danh sách",
@@ -2675,7 +2691,7 @@ async def _send_client_list(msg_or_q, uid, page, s, u_, edit):
     for i, c in enumerate(items, page * 4 + 1):
         lines.append(f"{i}. {_client_line(c)}")
         rows.append([InlineKeyboardButton(
-            f"{i}. Chi tiết", callback_data=f"client:{c['id']}:{page}:{s}:{u_}")])
+            _client_btn_label(i, c), callback_data=f"client:{c['id']}:{page}:{s}:{u_}")])
     if total > len(items):
         lines.append(f"\nCòn {total - len(items)} khách khác — xem toàn bộ trong app web.")
     if not items:

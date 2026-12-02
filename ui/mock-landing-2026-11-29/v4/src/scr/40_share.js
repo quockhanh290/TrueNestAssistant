@@ -11,9 +11,9 @@
       '<div class="bro"><span class="av">N</span><div class="bt"><b>Nguyễn Hải Yến</b><div class="rl">' + L.ag + '</div><div class="rl">0900000101</div></div><span class="call">' + I('phone', 18) + '</span><div class="ct"><i class="tg">' + I('tg', 14) + 'Telegram</i><i class="zl">' + I('chat', 14) + 'Zalo</i><i class="bk">' + I('cal', 14) + L.book + '</i></div></div>' +
       '<div class="secl">' + L.lc + '</div><div class="mapph"></div>';
   }
-  LSCR['share-a'] = function () {
-    return pubpage({ tag: '值得信赖的岘港租房', on: 'ZH', ph: 'scr-ph2', price: '1250万', per: '₫ / 月', ok: '有空房', ttl: 'Coral Bay Suites', loc: 'Son Tra, 岘港', mt: '匹配：接待外国人, 符合租期',
-      f: [['2', '卧室'], ['2', '卫生间'], ['68 m²', '面积'], ['12', '楼层']], ag: '您的经纪人', lc: '位置', call: '立即致电', book: '预约看房' });
+  LSCR['share-a'] = function () {   /* Coral Bay gui Emma Wilson (khach tieng Anh); chu theo share_text en + db.matching fit_note_text en */
+    return pubpage({ tag: 'Trusted Da Nang rentals', on: 'EN', ph: 'scr-ph2', price: '12.5M', per: '₫ / month', ok: 'Available', ttl: 'Coral Bay Suites', loc: 'Son Tra, Da Nang', mt: 'Matches: foreigners welcome, fits lease length',
+      f: [['2', 'Bedrooms'], ['2', 'Bathrooms'], ['68 m²', 'Area'], ['12', 'Floor']], ag: 'Your agent', lc: 'Location', call: 'Call now', book: 'Book a viewing' });
   };
   LSCR['share-b'] = function () {
     return pubpage({ tag: 'Trusted Da Nang rentals', on: 'EN', ph: 'scr-ph1', price: '10.5M', per: '₫ / month', ok: 'Available', ttl: 'Green Leaf Apartment', loc: 'Thanh Khe, Da Nang', mt: '',

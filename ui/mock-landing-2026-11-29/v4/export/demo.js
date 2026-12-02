@@ -257,9 +257,9 @@
       '<div class="bro"><span class="av">N</span><div class="bt"><b>Nguyễn Hải Yến</b><div class="rl">' + L.ag + '</div><div class="rl">0900000101</div></div><span class="call">' + I('phone', 18) + '</span><div class="ct"><i class="tg">' + I('tg', 14) + 'Telegram</i><i class="zl">' + I('chat', 14) + 'Zalo</i><i class="bk">' + I('cal', 14) + L.book + '</i></div></div>' +
       '<div class="secl">' + L.lc + '</div><div class="mapph"></div>';
   }
-  LSCR['share-a'] = function () {
-    return pubpage({ tag: '值得信赖的岘港租房', on: 'ZH', ph: 'scr-ph2', price: '1250万', per: '₫ / 月', ok: '有空房', ttl: 'Coral Bay Suites', loc: 'Son Tra, 岘港', mt: '匹配：接待外国人, 符合租期',
-      f: [['2', '卧室'], ['2', '卫生间'], ['68 m²', '面积'], ['12', '楼层']], ag: '您的经纪人', lc: '位置', call: '立即致电', book: '预约看房' });
+  LSCR['share-a'] = function () {   /* Coral Bay gui Emma Wilson (khach tieng Anh); chu theo share_text en + db.matching fit_note_text en */
+    return pubpage({ tag: 'Trusted Da Nang rentals', on: 'EN', ph: 'scr-ph2', price: '12.5M', per: '₫ / month', ok: 'Available', ttl: 'Coral Bay Suites', loc: 'Son Tra, Da Nang', mt: 'Matches: foreigners welcome, fits lease length',
+      f: [['2', 'Bedrooms'], ['2', 'Bathrooms'], ['68 m²', 'Area'], ['12', 'Floor']], ag: 'Your agent', lc: 'Location', call: 'Call now', book: 'Book a viewing' });
   };
   LSCR['share-b'] = function () {
     return pubpage({ tag: 'Trusted Da Nang rentals', on: 'EN', ph: 'scr-ph1', price: '10.5M', per: '₫ / month', ok: 'Available', ttl: 'Green Leaf Apartment', loc: 'Thanh Khe, Da Nang', mt: '',
@@ -298,17 +298,31 @@
       '<span>2PN · 2WC · 72 m²</span><span class="r"></span><span>Hải Châu <i class="nw">Mới</i></span><span class="r ok">' + I('chk', 12) + 'Đã gửi</span><span>hôm nay</span><span class="r"></span></div></div>' +
       '<div class="abar"><i class="gry">Đã gửi 1 căn</i></div>';
   };
-  LSCR['xb-board'] = function () {
-    return '<div class="hd">Đề xuất nhận được</div>' +
+  /* bang de xuat: 0 = moi nhan, 1 = da tim (shortlist) -> nut day Xac nhan 1 can, 2 = hop xac nhan, 3 = da xac nhan, mo lien he */
+  function xboard(st) {
+    var open = st === 3;
+    var note = open ? 'Số điện thoại hiện với môi giới của căn đã xác nhận; số nhà không hiện. Căn đã xác nhận không rút lại được.'
+      : 'Tên và số điện thoại môi giới chỉ hiện sau khi anh xác nhận (số nhà không hiện). Căn đã xác nhận không rút lại được.';
+    var card = '<div class="xbo' + (st === 1 || st === 2 ? ' sel' : '') + '"><div class="hero">' + PHX('photo') + '</div><div class="pp">11,5tr<small>/tháng</small>' + pill('Hợp 90', 'open') + '</div>' +
+      '<p><b>2PN · River View Tower</b>2PN · 72 m² · Hải Châu · Trần Phú, Hải Châu' + (open ? '' : ' · MG A') + '</p>' +
+      (open ? '<div class="xtag">' + pill(I('chk', 12) + 'Đã xác nhận', 'open') + '</div>'
+            : '<div class="xa"><i' + (st ? ' class="on"' : '') + '>' + I('heart', 18) + '</i><i>Chi tiết</i></div>') + '</div>';
+    var h = '<div class="hd">Đề xuất nhận được</div>' +
       '<div class="xsec" style="justify-content:flex-start;gap:8px;margin-top:14px"><b style="font:600 18px/24px var(--f-body)">Trần Minh Khoa</b><span>còn 7 ngày</span></div>' +
-      '<div class="cnt2" style="margin:-4px 20px 0">1 căn từ 1 môi giới · liên hệ chưa mở</div>' +
-      '<div class="nt w" style="margin-top:12px">' + I('lock', 22) + '<span>Tên và số điện thoại môi giới chỉ hiện sau khi chị xác nhận (số nhà không hiện). Căn đã xác nhận không rút lại được.</span></div>'.replace('chị', 'anh') +
-      '<div class="xsec">Căn được đề xuất · 1</div>' +
-      '<div class="xbo"><div class="hero">' + PHX('photo') + '</div><div class="pp">11,5tr<small>/tháng</small>' + pill('Hợp 90', 'open') + '</div>' +
-      '<p><b>2PN · River View Tower</b>2PN · 72 m² · Hải Châu · Trần Phú, Hải Châu · MG A</p>' +
-      '<div class="xa"><i>' + I('heart', 18) + '</i><i>Chi tiết</i></div></div>' +
+      '<div class="cnt2" style="margin:-4px 20px 0">1 căn từ 1 môi giới · ' + (open ? 'đã mở liên hệ' : 'liên hệ chưa mở') + '</div>' +
+      '<div class="nt w" style="margin-top:12px">' + I('lock', 22) + '<span>' + note + '</span></div>' +
+      (open ? '<div class="xsec">1 căn đã xác nhận · 1 môi giới</div>' +
+              '<div class="own xct"><span class="av">LB</span><div class="wb"><b>Lê Quốc Bảo</b><span>0900000102 · Môi giới A · @demo_mg_bao</span></div><span class="call">' + I('phone', 18) + '</span></div>'
+            : '<div class="xsec">Căn được đề xuất · 1</div>') + card +
       '<span class="xbtn">Đóng yêu cầu</span>';
-  };
+    if (st === 1) h += '<div class="abar"><i>Xác nhận 1 căn</i></div>';
+    if (st === 2) h += '<div class="dim"></div><div class="xdlg"><p>Xác nhận 1 căn? Liên hệ với môi giới của các căn này sẽ được mở và không rút lại được.</p><div><i>Huỷ</i><i class="ok">OK</i></div></div>';
+    return h;
+  }
+  LSCR['xb-board'] = function () { return xboard(0); };
+  LSCR['xb-picked'] = function () { return xboard(1); };
+  LSCR['xb-confirm'] = function () { return xboard(2); };
+  LSCR['xb-open'] = function () { return xboard(3); };
   LSCR['vw-pending'] = function () {
     return '<div class="hd">Lịch xem</div><div class="pg vpend"><h1>Lịch xem</h1><div class="head"><span class="bsoft">' + I('plus', 14) + 'Đặt lịch</span></div>' +
       '<div class="seg"><i>Sắp tới 5</i><i class="on">Chờ chốt 3</i><i>Đã xem 18</i></div>' +
@@ -330,8 +344,27 @@
       gr('edit', 'Sửa thông tin khách', '', { chev: 1 }) + gr('file', 'Thêm ghi chú', '', { chev: 1 }) + '</div>' +
       '<div class="abar"><i class="soft">Đặt lịch xem</i><i>Gửi căn</i></div>';
   };
+  /* ===== /listings/:id/post (pages-post3.js): bai dang da ngon ngu. Chu bai = db.post_build that (real_text_post.py -> src/post_real.json) ===== */
+  var POSTS = {"vi": "🏠 Cho thuê căn hộ 2PN — Coral Bay Suites, Sơn Trà\n💰 12.500.000đ/tháng · cọc 1 tháng\n📍 Võ Nguyên Giáp, Sơn Trà\n🛏️ 2PN · 🛁 2WC · 📐 68m²\n✨ Tiện ích: hồ bơi, gym, thang máy, ban công, máy giặt riêng\n💡 Chi phí: điện 3.500đ/kWh · nước 100.000đ/người/tháng\n💬 Inbox để biết thêm", "en": "🏠 2BR Apartment for Rent — Coral Bay Suites, Son Tra\n💰 12,500,000 VND/month · 1-month deposit\n📍 Vo Nguyen Giap, Son Tra\n🛏️ 2BR · 🛁 2BA · 📐 68m²\n✨ Amenities: Pool, Gym, Elevator, Balcony, Private washing machine\n💡 Costs: electricity 3,500 VND/kWh · water 100,000 VND/person/month\n💬 Message for details", "zh": "🏠 2 卧室 公寓 出租 — Coral Bay Suites, Son Tra\n💰 12.500.000 VND/月 · 1个月押金\n📍 Vo Nguyen Giap, Son Tra\n🛏️ 2 卧室 · 🛁 2 浴室 · 📐 68m²\n✨ 设施: 游泳池, 健身房, 电梯, 阳台, 独立洗衣机\n💡 费用: 电费 3.500 VND/kWh · 水费 100.000 VND/人/月\n💬 请留言详询"};
+  function postScr(lang) {
+    var L = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']], has = ['vi', 'en', 'zh'];
+    var t = POSTS[lang], chars = Array.from(t).length, lines = t.split('\n').filter(function (x) { return x.trim(); }).length;
+    var nm = L.filter(function (l) { return l[0] === lang; })[0][1];
+    return '<div class="hd">Bài đăng</div><div class="pg pst"><div class="sub">2PN · CORAL BAY SUITES</div>' +
+      '<div class="cfg"><b class="ct">Ảnh kèm bài (5)</b><div class="strip">' + ['scr-ph2', 'photo', 'photo', 'photo'].map(function (p, i) {
+        return '<span class="pt">' + PHX(p) + (i === 0 ? '<b class="cv">Ảnh bìa</b>' : '') + '</span>'; }).join('') + '</div></div>' +
+      '<div class="cfg"><b class="ct">Đăng ở đâu</b><div class="lb">Kênh</div><div class="chs"><i class="on">Facebook</i><i>Zalo</i><i>Nhóm Telegram</i></div>' +
+      '<div class="lb">Ngôn ngữ</div><div class="seg">' + L.map(function (l) {
+        return '<i' + (l[0] === lang ? ' class="on"' : (has.indexOf(l[0]) < 0 ? ' class="em"' : '')) + '>' + l[1] + (has.indexOf(l[0]) < 0 ? '<small>chưa có</small>' : '') + '</i>'; }).join('') + '</div></div>' +
+      '<div class="prev"><div class="ph"><span>XEM TRƯỚC</span><span>Facebook · ' + I('edit', 13) + 'Sửa bài</span></div><div class="txt">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>' +
+      '<div class="mt"><span>Ký tự <b>' + chars + '</b></span><span>Dòng <b>' + lines + '</b></span><span>Ngôn ngữ <b>3/5</b></span></div></div></div>' +
+      '<div class="abar"><i class="soft">Chia sẻ</i><i>Sao chép bài đăng</i></div>';
+  }
+  LSCR['post-vi'] = function () { return postScr('vi'); };
+  LSCR['post-en'] = function () { return postScr('en'); };
+  LSCR['post-zh'] = function () { return postScr('zh'); };
   /* SCR-END */
-  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.tab('chat'); };
+  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.bA.textContent = 'Mini app'; this.tab('chat'); };
   Demo.prototype.scroll = function (smooth) { this.msgs.scrollTo({ top: this.msgs.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); };
   Demo.prototype.add = function (s, anim) {
     var L = this.list;
@@ -340,7 +373,7 @@
       var html = '';
       if (s.fwd) html += '<div class="dm-fwd">Chuyển tiếp từ<br><b>' + esc(s.fwd) + '</b></div>';
       if (s.photo) html += '<img decoding="async" src="' + s.photo + '" alt="" width="420" height="315">';
-      html += esc(s.text) + '<span class="dm-t">09:41</span>';
+      html += esc(s.text).replace(/https:\/\/\S+/g, function (u) { return '<span class="dm-lk">' + u + '</span>'; }) + '<span class="dm-t">09:41</span>';
       m.innerHTML = html;
       var g = h('div', 'dm-g ' + (s.d === 'me' ? 'out' : 'in')); g.appendChild(m); L.appendChild(g);
       if (s.rows) {
@@ -349,9 +382,11 @@
         g.appendChild(kb);
       }
     } else if (s.k === 'tap') {
+      if (s.link) { var lks = L.querySelectorAll('.dm-lk'); if (lks.length) lks[lks.length - 1].className = 'dm-lk on'; this.scroll(anim); return; }
       var kbs = L.querySelectorAll('.dm-kb'), last = kbs[kbs.length - 1];
       if (last) [].forEach.call(last.querySelectorAll('span'), function (b) { if (b.textContent === s.t) b.className = 'on'; });
     } else if (s.k === 'app' && s.scr) {
+      this.bA.textContent = s.tab || 'Mini app';   /* vd Trang khach nhan */
       this.app.innerHTML = '<div class="scr">' + LSCR[s.scr]() + '</div>';
       var tl = this.app.querySelector('.tall');
       if (tl) { if (anim) setTimeout(function () { tl.classList.add('go'); }, 900); else { tl.style.transition = 'none'; tl.classList.add('go'); } }

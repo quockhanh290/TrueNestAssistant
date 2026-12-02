@@ -136,6 +136,16 @@ def _describe_filters(f):
     return ", ".join(bits) if bits else "tất cả tin"
 
 
+QUERY_BTN_MAX = 22  # BTNLABEL 02/12: nút nửa hàng (cạnh «📱 Mở»)
+
+
+def _query_btn_label(i, l):
+    """BTNLABEL (Khanh 02/12): nút kết quả tìm ghi tên căn thay «N. Chi tiết»."""
+    name = listing_rules.listing_display_name(l.get("parsed") or {}) or "Căn"
+    label = f"{i}. {name}"
+    return label if len(label) <= QUERY_BTN_MAX else label[:QUERY_BTN_MAX - 1].rstrip(" ·,") + "…"
+
+
 async def _handle_query(update, ctx, uid, text):
     """Natural-language listing search, e.g. 'cho xem tin 2PN dưới 15tr'."""
     filters = listing_parser.parse_query(text)
@@ -171,7 +181,7 @@ async def _handle_query(update, ctx, uid, text):
                 web_app=WebAppInfo(url=webapp_url(
                     "/listings/" + l["id"]))),
             InlineKeyboardButton(
-                f"{i}. Chi tiết",
+                _query_btn_label(i, l),
                 callback_data=f"qdetail:{l['id']}:0"),
         ])
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])

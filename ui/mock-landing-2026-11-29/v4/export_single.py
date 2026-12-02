@@ -23,7 +23,10 @@ html = html.replace('<link rel="stylesheet" href="tokens.css">', '<style>' + css
 demo = (E / 'demo.js').read_text(encoding='utf-8').replace("var IMG = 'img/';", 'var IMG = null;')
 demo = 'document.addEventListener("DOMContentLoaded",function(){' + demo + '});'  # tep nhung khong co defer
 demo = demo.replace("IMG + s.img + '.jpg\"", "window.TN_IMG[s.img + '.jpg'] + '\"").replace("IMG + s.img + '-toi.jpg\"", "window.TN_IMG[s.img + '-toi.jpg'] + '\"")
-demos = (E / 'demos.js').read_text(encoding='utf-8').replace('img/photo.jpg', imgs['photo.jpg'])
+demos = (E / 'demos.js').read_text(encoding='utf-8')
+imgs['fwd-coral.jpg'] = small('fwd-coral.jpg')
+for _n in ('photo.jpg', 'fwd-coral.jpg'):   # anh trong tin chuyen tiep (b1, m1)
+    demos = demos.replace('img/' + _n, imgs[_n])
 import json
 tn = 'window.TN_IMG=' + json.dumps(imgs) + ';'
 for tag, body in (('<script src="landing.js">', (E / 'landing.js').read_text(encoding='utf-8')), ('<script src="demos.js">', tn + demos), ('<script src="demo.js" defer>', demo)):

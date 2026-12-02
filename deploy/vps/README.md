@@ -247,7 +247,10 @@ Từ 27/11 12:51 khoá trên staging bị Anthropic từ chối (401), mọi l�
 tin bằng luật. Giờ mỗi lần hỏng có một dòng `WARNING ai_error module=... status=... kind=... at=...` trong log
 (không có khoá, header hay nội dung tin), và bot ops báo:
 - khoá bị từ chối (401/403): báo ngay ở lượt quét kế (timer `truenest-ops-act@<env>` mỗi 5 phút), rồi tối đa
-  1 lần mỗi giờ khi còn hỏng;
+  1 lần mỗi giờ khi còn hỏng. CREDPROBE 02/12: cùng lượt quét đó, mỗi 30 phút còn thăm dò miễn phí
+  `GET /v1/models?limit=1` (không ai gửi bài thì khoá chết vẫn lộ), và `getMe` cho token bot Telegram
+  (`TELEGRAM_BOT_TOKEN`, `RENTER_BOT_TOKEN`) + Graph cho token WhatsApp (`WA_ACCESS_TOKEN` + `WA_PHONE_NUMBER_ID`);
+  thiếu cấu hình thì bỏ qua (`account/ops_signals_creds.py`);
 - lỗi khác (timeout, rate_limit_error, overloaded_error, json...): báo khi có ≥ 5 lỗi liên tiếp trong 10 phút;
 - một lời gọi thành công là hết báo. Bộ đếm nằm trong DB của env (bảng `ai_failures`, `ai_health`).
 

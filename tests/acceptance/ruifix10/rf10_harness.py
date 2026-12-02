@@ -48,9 +48,12 @@ class Waiting:
         sess = Session(app, rw, self.s)
         sess.open_ask()
         sess.press(renter_text.get("debrief_verdict_liked", "vi"))
+        details = renter_text.get("debrief_add_details", "vi")           # 5d2c959b: the note sits behind "Thêm chi tiết"
+        assert details in sess.buttons(), ("harness: Add details follows a verdict", sorted(sess.buttons()))
+        sess.press(details)
         found = sess.buttons()
         label = renter_text.get("debrief_note", "vi")
-        assert label in found, ("harness: the note button follows a verdict", sorted(found))
+        assert label in found, ("harness: the note button is on the details card", sorted(found))
         self.note_data = found[label].callback_data            # rb:dm:<request tail>:<home>
         self.r = Renter(sess, RENTER_TG)
         asked = [e for e in self.r.tap(self.note_data) if e.get("text")]

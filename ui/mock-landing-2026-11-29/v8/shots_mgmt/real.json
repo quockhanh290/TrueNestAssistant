@@ -1,0 +1,243 @@
+{
+ "home": {
+  "text": "Hôm nay\n• 2 yêu cầu chờ chốt — Khách đã gửi giờ xem, chờ anh xác nhận\n• Trần Minh Khoa — 09:30 · 2PN · Green Leaf Apartment\n• Emma Wilson — 11:00 · 2PN · Coral Bay Suites",
+  "full": [
+   [
+    {
+     "text": "Dashboard",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/dashboard",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Quản lý căn",
+     "cb": "menu:listings",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Quản lý khách",
+     "cb": "menu:clients:menu",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Hồ sơ",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/profile",
+     "url": null
+    },
+    {
+     "text": "Cài đặt",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/settings",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "home_ltap": "Quản lý căn",
+ "home_ctap": "Quản lý khách",
+ "lmenu": {
+  "text": "Quản lý căn",
+  "full": [
+   [
+    {
+     "text": "Nhập căn",
+     "cb": "menu:new",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Danh sách căn",
+     "cb": "menu:list:0:s:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Mở Quản lý căn",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/listings",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "lmenu_tap": "Danh sách căn",
+ "llist": {
+  "text": "<b>📋 Tin của anh (26):</b>\n1. 🏠 2PN · Coral Bay Suites, 11,5tr/tháng 🟢 mới\n📐 68m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n2. 🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới\n📐 112m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n3. 🏠 3PN · Mỹ Khê Horizon, 45tr/tháng 🟢 mới\n📐 160m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n4. 🏠 2PN · Sea Breeze Tower, 16,5tr/tháng 🟢 1 ngày\n📐 78m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n5. 🏠 Villa 5PN · Hoàng Sa, Sơn Trà, 75tr/tháng 🟢 1 ngày\n📐 400m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống",
+  "full": [
+   [
+    {
+     "text": "● Tất cả",
+     "cb": "menu:list:0:f0000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Đang trống",
+     "cb": "menu:list:0:f1000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Không còn trống",
+     "cb": "menu:list:0:f2000",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🔎 Lọc theo PN · Giá · Khu vực",
+     "cb": "flt:menu:0:f0000",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "1",
+     "cb": "detail:tg:f060326dd1fe:0:f0000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "2",
+     "cb": "detail:tg:47dda9d1436b:0:f0000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "3",
+     "cb": "detail:tg:b51521198338:0:f0000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "4",
+     "cb": "detail:tg:a5438d761f87:0:f0000",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "5",
+     "cb": "detail:tg:5b6e77c20684:0:f0000",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "➡️ Xem thêm",
+     "cb": "menu:list:1:f0000",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "☰ Trang chính",
+     "cb": "menu:back",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "cmenu": {
+  "text": "Quản lý khách",
+  "full": [
+   [
+    {
+     "text": "Thêm khách",
+     "cb": "clients:new",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Danh sách khách",
+     "cb": "menu:clients",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Khách cần căn",
+     "cb": "openclients:0",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Mở Quản lý khách",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/clients",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "cmenu_tap": "Danh sách khách",
+ "clist": {
+  "text": "<b>Khách hàng (11):</b>\n1. 👤 Liu Wei 🔴\n📱 0900000211\n💰 2PN Sơn Trà 10tr-14tr căn hộ | ⏳ Chờ chốt xem\n2. 👤 Lê Thị Thu Trang 🔴\n📱 0900000205\n💰 Studio Hải Châu &lt;7,5tr | 🆕 Mới\n3. 👤 Emma Wilson 🔴\n📱 0900000201\n💰 2PN Sơn Trà 12tr-18tr căn hộ | 📤 Đã gửi tin\n4. 👤 Lukas Schneider 🟡\n📱 0900000204\n💰 4PN Ngũ Hành Sơn 35tr-60tr villa | 👀 Đã xem\n\nCòn 7 khách khác — xem toàn bộ trong app web.",
+  "full": [
+   [
+    {
+     "text": "1. Liu Wei · 2PN Sơn Trà 10tr-14tr căn…",
+     "cb": "client:cli:3788f8faaa93:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "2. Lê Thị Thu Trang · Studio Hải Châu…",
+     "cb": "client:cli:00dce482a428:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "3. Emma Wilson · 2PN Sơn Trà 12tr-18tr…",
+     "cb": "client:cli:0425a47e527c:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
+     "cb": "client:cli:40e401503a56:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Xem tất cả trong app",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/clients",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Thêm thao tác",
+     "cb": "clients:more:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ }
+}
