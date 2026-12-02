@@ -144,6 +144,11 @@ def test_the_just_saved_message_has_it_too(rw):
     feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     _, markup = feat._saved_view(rid, "vi")
+    # RENTERMSG2 (Khanh 02/12): no Compare offers on the saved message before any offer; it appears with the first one
+    assert _offers(markup) == []
+    from compare_harness import OTHER_TG
+    rid = rw.scene(tg=OTHER_TG)[0]                       # another renter: one open request each
+    _, markup = feat._saved_view(rid, "vi")
     assert len(_offers(markup)) == 1
     counts = [b for row in markup.inline_keyboard for b in row if str(getattr(b, "callback_data", "")).startswith("rb:nb:")]
     # LEADPRIO L6 (owner 2/11): the 3/5/10 broker count buttons are gone from the saved message.

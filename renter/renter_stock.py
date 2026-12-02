@@ -171,13 +171,12 @@ def _key(row, unit, known=None):
     return renter.offer_code(row["id"], "home", target)
 
 
-def _summary(row, lang):
+def _summary_parts(row, lang):
+    """The request fields as display words, each "" when the renter has not given it (shared by _summary and need_line)."""
     fields = row.get("parsed_fields") or {}
-    parts = []
     areas = [item.get("district") or item.get("name") for item in fields.get("areas") or [] if isinstance(item, dict)]
     areas = [str(item) for item in areas if item] or ([str(fields["district"])] if fields.get("district") else [])
-    if areas:
-        parts.append(", ".join(areas) if lang == "vi" else ", ".join(_plain(item) for item in areas))
+    area = (", ".join(areas) if lang == "vi" else ", ".join(_plain(item) for item in areas)) if areas else ""
     beds = fields.get("accepted_bedrooms") or ([fields["bedrooms"]] if fields.get("bedrooms") is not None else [])
     labels = []
     for value in beds:
@@ -185,12 +184,37 @@ def _summary(row, lang):
             labels.append(renter_text.get("market_studio", lang))
         else:
             labels.append(renter_text.get("market_beds", lang, n=value))
-    if labels:
-        parts.append(", ".join(dict.fromkeys(labels)))
     budget = fields.get("max_price") or fields.get("budget_max")
-    if isinstance(budget, (int, float)) and budget > 0:
-        parts.append("≤ " + renter_text.money(budget / 1_000_000, lang, short=True))
-    return " · ".join(parts)
+    budget = budget if isinstance(budget, (int, float)) and budget > 0 else None
+    move_in = ""
+    try:
+        import datetime as dt
+        if fields.get("move_in"):
+            move_in = renter_text.day_text(dt.date.fromisoformat(str(fields["move_in"])[:10]), lang)
+    except ValueError:
+        move_in = ""
+    return {"area": area, "beds": ", ".join(dict.fromkeys(labels)), "budget_vnd": budget, "move_in": move_in}
+
+
+def _summary(row, lang):
+    parts = _summary_parts(row, lang)
+    out = [part for part in (parts["area"], parts["beds"]) if part]
+    if parts["budget_vnd"]:
+        out.append("≤ " + renter_text.money(parts["budget_vnd"] / 1_000_000, lang, short=True))
+    return " · ".join(out)
+
+
+def need_line(row, lang, move_in=True):
+    """RENTERMSG2 (Khanh 02/12): "2PN · Sơn Trà · tối đa 15 triệu · vào ở 13/11" for the bot's saved and offers messages.
+
+    Same field words as the mini app summary (_summary_parts); a field the renter has not given is left out."""
+    parts = _summary_parts(row, lang)
+    out = [part for part in (parts["beds"], parts["area"]) if part]
+    if parts["budget_vnd"]:
+        out.append(renter_text.get("need_max", lang, price=renter_text.money(parts["budget_vnd"] / 1_000_000, lang)))
+    if move_in and parts["move_in"]:
+        out.append(renter_text.get("need_move_in", lang, date=parts["move_in"]))
+    return " · ".join(out)
 
 
 def _plain(value):

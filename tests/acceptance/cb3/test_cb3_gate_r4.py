@@ -29,7 +29,7 @@ from urllib.parse import unquote
 import pytest
 
 from cb3_harness import (BROKER_TOKEN, CONTACT, LANGS, L, M, MAIN, N1, NAMES, PHONES, RENTER_TG, ROOT, SCHED, SECONDARY,
-                         SON_TRA, SLOTS, T, app, booked, broker_key, confirm, decline, get_times, home_keys, ints, leaks,
+                         SON_TRA, SLOTS, T, app, booked, broker_key, confirm, decline, get_times, home_keys, ints, leaks, offer_homes,
                          page_of, phone, pick_homes, post_shortlist, post_times, prod, rw, slot_states, stage, view,
                          vn_ts)
 
@@ -55,7 +55,8 @@ def fast_disk(monkeypatch):
 
 MARK = "§"
 FAR = (vn_ts(3, 9), vn_ts(3, 14))
-KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
+KEYS = {"proposals": "notice_offers_next",  # RENTERMSG2 (02/12): the fixed sentence of the new offers notice
+        "round_full": "notice_round_full", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
         "expired": "notice_expired", "booked": "notice_booked", "declined": "notice_declined",
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
@@ -964,7 +965,7 @@ def test_the_count_held_overnight_is_the_count_at_seven(app, rw):
     rw.set_status(ids["a"], "rented")
     rw.at(1, 7, 0, 1)
     told = rw.told(ticks(rw, rw.bot(), n=3))
-    assert len(told) == 1 and ints(told[0]) == [4], told
+    assert len(told) == 1 and offer_homes(told[0]) == [4], told   # RENTERMSG2: n from the bold homes part
 
 
 def test_two_moves_overnight_give_one_message_with_the_last_hour(app, rw):

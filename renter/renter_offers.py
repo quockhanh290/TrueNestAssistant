@@ -653,10 +653,11 @@ def _stats_of(row, brokers, after=None):
     live = [(home, broker["id"]) for broker in brokers if not broker["banned"]
             for home in broker["homes"] if not home["gone"] and not home["hidden_copy"]
             and not home["unit_skipped"]]
-    return {"count": len(live),
-            "new": sum(1 for home, _broker_id in live
-                       if (seen_at is None or home["unit_joined_at"] >= seen_at)
-                       and (after is None or home["unit_joined_at"] >= after))}
+    new = [broker_id for home, broker_id in live
+           if (seen_at is None or home["unit_joined_at"] >= seen_at)
+           and (after is None or home["unit_joined_at"] >= after)]
+    # RENTERMSG2 (02/12): the agents behind exactly the homes counted in "new", from the same list, so they never drift.
+    return {"count": len(live), "new": len(new), "new_brokers": len(set(new))}
 
 
 def _read_only(row, now, lang):

@@ -169,7 +169,14 @@ def _content(row, request):
                                               callback_data="rb:lc:s:%s" % row["id"])])
         return body, InlineKeyboardMarkup(rows)
     if kind == "notice:proposals":
-        return renter_text.notice_proposals_text(payload.get("count", 0), lang), _button(
+        if payload.get("brokers"):           # RENTERMSG2 (Khanh 02/12): greeting, homes + agents, the request, next step
+            from db import renter as renter_db
+            from renter import renter_stock
+            need = renter_stock.need_line(renter_db.get_request(request["id"]) or request, lang, move_in=False)
+            body = renter_text.notice_offers_text(payload.get("count", 0), payload["brokers"], need, lang)
+        else:                                # a row queued before RENTERMSG2 that skipped the send-time recount
+            body = renter_text.notice_proposals_text(payload.get("count", 0), lang)
+        return body, _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:round_full":
         return (renter_text.get("notice_round_full", lang),
@@ -260,7 +267,7 @@ async def _renter_tick(ctx):
         try:
             text, markup = _content(row, request)
             kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}
-            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
+            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals"):
                 kwargs["parse_mode"] = "HTML"
             await ctx.bot.send_message(**kwargs)
         except Exception as exc:

@@ -3450,3 +3450,68 @@ _add_texts({
     "zh": {"notice_invite_expired": "您的看房请求已过期，因为经纪人在 48 小时内未回复。您可以选择其他经纪人或房源。"},
     "ko": {"notice_invite_expired": "중개인이 48시간 안에 답하지 않아 방문 요청이 만료되었습니다. 다른 중개인이나 매물을 선택할 수 있습니다."},
 })
+
+
+# RENTERMSG2 (Khanh approved 02/12/2026): the "request saved" message says what happens next and that Edit opens the
+# mini app; the "new offers" notice greets, counts homes AND agents and says what to do. English is the source copy.
+_add_texts({
+    "en": {"saved_next": "Ember will send this request to agents who have matching homes. As soon as there is an offer, we'll message you.",
+           "saved_edit_hint": "You can view and edit your request anytime in the mini app: tap <b>View / edit request</b> below.",
+           "btn_view_edit_request": "View / edit request", "need_max": "up to {price}", "need_move_in": "move in {date}",
+           "notice_offers_head": "Hi 👋 <b>{homes}</b> match your request{need}, sent by <b>{agents}</b>.",
+           "notice_offers_next": "Tap <b>Compare offers</b> to see each home's photos, price and location. Like one? Save it, then pick the times you're free to book a viewing."},
+    "vi": {"saved_next": "Ember sẽ gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn [[you]] ngay.",
+           "saved_edit_hint": "[[You]] có thể xem và sửa nhu cầu bất cứ lúc nào trong mini app: bấm <b>Xem / sửa nhu cầu</b> bên dưới.",
+           "btn_view_edit_request": "Xem / sửa nhu cầu", "need_max": "tối đa {price}", "need_move_in": "vào ở {date}",
+           "notice_offers_head": "Chào [[you]] 👋 Có <b>{homes}</b> hợp nhu cầu của [[you]]{need}, do <b>{agents}</b> gửi.",
+           "notice_offers_next": "Bấm <b>So sánh đề xuất</b> để xem ảnh, giá, vị trí từng căn. Ưng căn nào thì lưu lại rồi chọn giờ rảnh để đặt lịch xem."},
+    "ru": {"saved_next": "Ember отправит этот запрос риелторам, у которых есть подходящие объекты. Как только появится предложение, мы сразу вам напишем.",
+           "saved_edit_hint": "Смотреть и изменять запрос можно в любое время в мини-приложении: нажмите <b>Смотреть / изменить запрос</b> ниже.",
+           "btn_view_edit_request": "Смотреть / изменить запрос", "need_max": "до {price}", "need_move_in": "въезд {date}",
+           "notice_offers_head": "Здравствуйте 👋 Для вашего запроса{need} есть <b>{homes}</b> от <b>{agents}</b>.",
+           "notice_offers_next": "Нажмите <b>Сравнить предложения</b>, чтобы посмотреть фото, цену и расположение каждого объекта. Понравился объект — сохраните его и выберите удобное время, чтобы записаться на просмотр."},
+    "zh": {"saved_next": "Ember 会把这个需求发送给有匹配房源的经纪人。一有提案，我们会立即通知您。",
+           "saved_edit_hint": "您可以随时在小程序中查看和修改需求：点击下方的 <b>查看 / 修改需求</b>。",
+           "btn_view_edit_request": "查看 / 修改需求", "need_max": "最高 {price}", "need_move_in": "{date} 入住",
+           "notice_offers_head": "您好 👋 有 <b>{homes}</b>符合您的需求{need}，由 <b>{agents}</b>发送。",
+           "notice_offers_next": "点击 <b>比较提案</b> 查看每套房源的照片、价格和位置。看中哪套就先保存，再选择空闲时间预约看房。"},
+    "ko": {"saved_next": "Ember가 이 요청을 조건에 맞는 매물이 있는 중개인에게 보냅니다. 제안이 오면 바로 알려 드릴게요.",
+           "saved_edit_hint": "미니 앱에서 언제든지 요청을 보고 수정할 수 있습니다: 아래 <b>요청 보기 / 수정</b>을 누르세요.",
+           "btn_view_edit_request": "요청 보기 / 수정", "need_max": "최대 {price}", "need_move_in": "{date} 입주",
+           "notice_offers_head": "안녕하세요 👋 <b>{agents}</b>이 요청{need}에 맞는 <b>{homes}</b>를 보냈어요.",
+           "notice_offers_next": "<b>제안 비교</b>를 눌러 매물별 사진, 가격, 위치를 확인하세요. 마음에 드는 매물은 저장한 뒤 가능한 시간을 골라 방문 일정을 잡으세요."},
+})
+for _lang, _saved in {"en": "Your rental request is saved ✅", "vi": "Đã lưu nhu cầu thuê của [[you]] ✅",
+                      "ru": "Ваш запрос на аренду сохранён ✅", "zh": "您的租房需求已保存 ✅",
+                      "ko": "임대 요청이 저장되었습니다 ✅"}.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang]["saved"] = _renter_vi(_saved)
+
+# Count words of the offers notice: (one, other) in English, (one, few, many) in Russian ("от" takes the genitive
+# for agents), one form elsewhere.
+_OFFERS_HOMES = {"en": ("{n} new home", "{n} new homes"), "vi": ("{n} căn mới",),
+                 "ru": ("{n} новый объект", "{n} новых объекта", "{n} новых объектов"),
+                 "zh": ("{n} 套新房源",), "ko": ("새 매물 {n}개",)}
+_OFFERS_AGENTS = {"en": ("{n} agent", "{n} agents"), "vi": ("{n} môi giới",),
+                  "ru": ("{n} риелтора", "{n} риелторов", "{n} риелторов"),
+                  "zh": ("{n} 位经纪人",), "ko": ("중개인 {n}명",)}
+
+
+_NEED_BRACKETS = {"zh": "（{}）", "ko": "({})"}     # Chinese full-width, Korean without the space
+
+
+def _count_words(table, n, lang):
+    forms = table.get(lang, table["en"])
+    if len(forms) == 1:
+        return forms[0].format(n=n)
+    if lang == "ru":
+        return ru_form(n, forms).format(n=n)
+    return (forms[0] if int(n) == 1 else forms[1]).format(n=n)
+
+
+def notice_offers_text(homes, agents, need, lang):
+    """RENTERMSG2: the "new offers" notice (HTML). ``homes`` and ``agents`` come from one count
+    (renter_offers._stats_of: the new homes and the distinct agents behind exactly those homes); ``need`` may be ""."""
+    head = get("notice_offers_head", lang, homes=_count_words(_OFFERS_HOMES, int(homes), lang),
+               agents=_count_words(_OFFERS_AGENTS, int(agents), lang), need=_NEED_BRACKETS.get(lang, " ({})").format(need)
+               if need else "")
+    return head + "\n" + get("notice_offers_next", lang)

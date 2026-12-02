@@ -416,6 +416,8 @@ _LATER_ROUNDS = {
                               "profile_delete_confirm profile_deleted").split()),
         # 6ee5fefb (18/11) RWFIX 4+7+8+9+11: shorter ru label
         ("ru", "btn_schedule_n"),
+        # RENTERMSG2 (Khanh approved 02/12): "request saved ✅" headline, five languages
+        *((lg, "saved") for lg in ("vi", "en", "ru", "zh", "ko")),
     },
     "webapp/share_text.py": {
         # c6d38581 (18/11) MARKETWORDS: market lines say median of the same district, bedrooms, type (5 languages)

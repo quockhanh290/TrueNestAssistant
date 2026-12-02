@@ -325,7 +325,8 @@ def test_each_slot_of_the_new_kinds_carries_its_value(lang):
 @pytest.mark.parametrize("which", ["open", "saved"])
 def test_the_offers_button_is_alone_on_its_row(rw, which):
     feat = prod("renter.feat_renter")
-    rid = rw.request(bridge=False)
+    # RENTERMSG2 (02/12): the saved message shows Compare offers only once there is an offer, so it uses sample D
+    rid = rw.scene()[0] if which == "saved" else rw.request(bridge=False)
     markup = feat._open_view(rw.rr(rid), "vi", mine=True)[1] if which == "open" else feat._saved_view(rid, "vi")[1]
     rows = [r for r in markup.inline_keyboard
             if any(getattr(b, "web_app", None) and "/v3/offers/" in b.web_app.url for b in r)]

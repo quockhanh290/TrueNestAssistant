@@ -197,7 +197,8 @@ def test_saved_message_keeps_the_count_buttons_and_adds_edit(rw, lang):
     counts = [b.callback_data for b in _cb_buttons(markup) if b.callback_data.startswith("rb:nb:")]
     assert counts == []
     web = _web_buttons(markup)
-    assert len(web) == 1 and rid in web[0].web_app.url and web[0].text == text.get("btn_edit_request", lang)
+    # RENTERMSG2 (Khanh 02/12): the saved message's Edit button reads "View / edit request" (it opens the mini app)
+    assert len(web) == 1 and rid in web[0].web_app.url and web[0].text == text.get("btn_view_edit_request", lang)
     assert text.get("saved", lang) in body
 
 

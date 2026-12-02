@@ -2,7 +2,7 @@
 import pytest
 
 from cb3_harness import (DAY, HOUR, L, M, NAMES, N1, PHONES, RENTER_TG, SLOTS, T, T0, app, buttons, confirm, decline,
-                         ints, leaks, need, page_of, pick_homes, post_times, rw, stage, vn_ts)
+                         ints, leaks, need, offer_homes, page_of, pick_homes, post_times, rw, stage, vn_ts)
 
 ALL_KINDS = {"notice:proposals", "notice:no_offer", "notice:nudge", "notice:expired", "notice:booked",
              "notice:declined", "notice:broker_silent", "notice:slots_gone", "notice:viewing_changed"}
@@ -90,7 +90,7 @@ def test_the_next_message_at_three_hours_counts_every_home_on_show(rw):
     rid, bot, sent = _second(rw)
     rw.clock.t = sent + 3 * HOUR
     rw.tick(bot)
-    assert len(rw.told(bot)) == 2 and ints(rw.told(bot)[1]) == [1]
+    assert len(rw.told(bot)) == 2 and offer_homes(rw.told(bot)[1]) == [1]   # RENTERMSG2: the bold homes part
     assert [r["ref"] for r in rw.log(rid, "notice:proposals")] == ["1", "2"]
 
 

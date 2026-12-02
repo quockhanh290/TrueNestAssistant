@@ -37,6 +37,9 @@ from cb3_harness import HOUR, N1, buttons, ints  # noqa: E402
 LANGS = ("en", "vi", "ru", "zh", "ko")
 
 
+from cb3_harness import offer_homes as ints  # noqa: E402  RENTERMSG2 (02/12): n = the bold homes part of the notice
+
+
 # ---- helpers -------------------------------------------------------------------------------------------------------
 
 def _first_offer(rw, *mrs):
@@ -239,6 +242,9 @@ def test_the_second_message_uses_the_plural_rule_for_the_new_count(rw, lang):
     rw.tick(bot)
     texts = _calls_for(rw, bot, rid)
     assert len(texts) == 2, texts
-    # renter_text.py:2007 notice_proposals_text: the shared text rule (Russian 1 / 2-4 / 5+ forms)
-    want = prod("renter.renter_text").notice_proposals_text(1, lang)
+    # RENTERMSG2 (02/12): renter_text.notice_offers_text, the count words keep the plural rule (Russian 1 / 2-4 / 5+)
+    rt = prod("renter.renter_text")
+    want = "<b>" + rt._count_words(rt._OFFERS_HOMES, 1, lang) + "</b>"
     assert want in texts[1], (lang, texts[1], want)
+    agent = "<b>" + rt._count_words(rt._OFFERS_AGENTS, 1, lang) + "</b>"
+    assert agent in texts[1], (lang, texts[1], agent)

@@ -354,3 +354,17 @@ def phone(app):
 
 def ints(text):
     return [int(x) for x in re.findall(r"\d+", text)]
+
+
+def offer_homes(text):
+    """RENTERMSG2 (Khanh 02/12): the offers notice also carries the agent count and the request line (2PN, 15 triệu),
+    so its home count n is read from the bold homes part ("<b>5 căn mới</b>"; Korean puts the agents first).
+    A text without that part (old notice_proposals wording): every number, as ints()."""
+    rt = prod("renter.renter_text")
+    shapes = [re.escape(form).replace(r"\{n\}", r"(\d+)") for forms in rt._OFFERS_HOMES.values() for form in forms]
+    for part in re.findall(r"<b>([^<]*)</b>", text):
+        for shape in shapes:
+            hit = re.fullmatch(shape, part)
+            if hit:
+                return [int(hit.group(1))]
+    return ints(text)

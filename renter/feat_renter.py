@@ -298,14 +298,22 @@ def _app_doors(request, lang):
 
 
 def _saved_view(request_id, lang):
+    """RENTERMSG2 (Khanh 02/12): saved + the request in one line + area price + what happens next + Edit is the mini app."""
+    from db.core import _now
+    from renter import renter_stock
     request = renter.get_request(request_id) or {}
-    body = text.get("saved", lang) + "\n" + market_cells.card_line(request.get("parsed_fields"), lang) + "\n\n" + text.get(
-        "request_code", lang, code=request_id.split(":", 1)[-1])
-    rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))],
-            [InlineKeyboardButton(text.get("btn_offers", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))],
-            [_button("btn_close", lang, "rb:close:" + request_id)]]   # RENTERCLOSE: the same close road as /me
+    need = renter_stock.need_line(request, lang) if request else ""
+    body = (text.get("saved", lang) + ("\n🏠 " + html.escape(need, quote=False) if need else "")
+            + "\n" + market_cells.card_line(request.get("parsed_fields"), lang)
+            + "\n\n" + text.get("saved_next", lang) + "\n" + text.get("saved_edit_hint", lang)
+            + "\n\n" + text.get("request_code", lang, code=request_id.split(":", 1)[-1]))
+    rows = [[InlineKeyboardButton(text.get("btn_view_edit_request", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))]]
+    # Compare offers only once the request has an offer: the mini app hub's rule (renter_hub: doors offers + count).
+    if request and renter_hub.doors(request)["offers"] and renter_offers.offer_stats(request, _now())["count"]:
+        rows.append([InlineKeyboardButton(text.get("btn_offers", lang),
+                                          web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))])
+    rows.append([_button("btn_close", lang, "rb:close:" + request_id)])   # RENTERCLOSE: the same close road as /me
     return body, InlineKeyboardMarkup(rows)
 
 

@@ -67,18 +67,24 @@ def _add_or_refresh_prep_soon(conn, request, payload, now):
     return False
 
 
-def _new_offer_count(conn, request_id, now):
+def _new_offer_numbers(conn, request_id, now):
     """OFFERNEW2: homes new to the renter, by the one function the web uses (renter_offers.offer_stats).
 
-    The cut is the later of the last Offers look (inside offer_stats) and the last proposals notice really sent."""
+    The cut is the later of the last Offers look (inside offer_stats) and the last proposals notice really sent.
+    RENTERMSG2 (02/12): also the distinct agents behind exactly those homes ("new_brokers", same list)."""
     conn.commit()        # offer_stats writes through its own connection (opaque codes); free our write lock first
     row = renter.get_request(request_id)
     if not row:
-        return 0
+        return {"new": 0, "new_brokers": 0}
     last = conn.execute("SELECT MAX(sent_at) FROM renter_message_queue"
                         " WHERE request_id=? AND kind='notice:proposals' AND sent_at IS NOT NULL",
                         (request_id,)).fetchone()[0]
-    return renter_offers.offer_stats(row, now, after=last)["new"]
+    stats = renter_offers.offer_stats(row, now, after=last)
+    return {"new": stats["new"], "new_brokers": stats["new_brokers"]}
+
+
+def _new_offer_count(conn, request_id, now):
+    return _new_offer_numbers(conn, request_id, now)["new"]
 
 
 BUSY_BEFORE_S = 1800        # RENTERFIX1 K1: a confirmed viewing keeps "agent silent" quiet from 30 min before ...
@@ -248,7 +254,8 @@ def plan(now, path=None):
             if not offers and status in ("open", "proposed") and now >= request["created_at"] + _minutes_setting("RENTER_NO_OFFER_INVITE_MINUTES", path) * 60:
                 made += _add(conn, request, "notice:no_offer", "1", {}, now)
             if offers:
-                count = _new_offer_count(conn, request["id"], now)
+                numbers = _new_offer_numbers(conn, request["id"], now)
+                count = numbers["new"]
                 previous = conn.execute("SELECT l.ref,l.created_at,q.payload FROM renter_notice_log l"
                                         " LEFT JOIN renter_message_queue q ON q.request_id=l.request_id AND q.kind=l.kind"
                                         " WHERE l.request_id=? AND l.kind='notice:proposals' ORDER BY CAST(l.ref AS INTEGER)",
@@ -262,7 +269,7 @@ def plan(now, path=None):
                                       " AND kind='notice:proposals' AND sent_at IS NULL AND failed_at IS NULL",
                                       (request["id"],)).fetchone()
                 if count and due and not unsent:   # a held/queued notice recounts at send time; never stack a second
-                    made += _add(conn, request, "notice:proposals", len(previous) + 1, {"count": count}, now)
+                    made += _add(conn, request, "notice:proposals", len(previous) + 1, {"count": count, "brokers": numbers["new_brokers"]}, now)
                 first = conn.execute("SELECT created_at FROM renter_notice_log WHERE request_id=?"
                                      " AND kind='notice:proposals' ORDER BY created_at LIMIT 1", (request["id"],)).fetchone()
                 has_shortlist = conn.execute("SELECT 1 FROM renter_shortlist WHERE request_id=?", (request["id"],)).fetchone()
@@ -373,11 +380,13 @@ def _still_due(conn, row, request, now):
             payload["passed"] = True          # the text says "have passed", not "too soon"
             row["payload"] = json.dumps(payload)
     if kind == "notice:proposals":
-        count = _new_offer_count(conn, row["request_id"], now)
+        numbers = _new_offer_numbers(conn, row["request_id"], now)
+        count = numbers["new"]
         if not count:
             return False
         payload = json.loads(row["payload"] or "{}")
         payload["count"] = count
+        payload["brokers"] = numbers["new_brokers"]       # RENTERMSG2: recounted with count, from the same list
         row["payload"] = json.dumps(payload)
     if kind == "notice:round_full":
         ids = json.loads(request["match_request_ids"] or "[]")

@@ -33,7 +33,7 @@ def test_saved_card_has_close_request_beside_edit_request(env):
     # renter_text.py: btn_close = "Đóng nhu cầu" (vi); the callback is the one /me already uses (feat_renter.py rb:close)
     assert text.get("btn_close", "vi") in labels
     assert data_with(after, "rb:close:") == "rb:close:" + rid
-    assert text.get("btn_edit_request", "vi") in labels
+    assert text.get("btn_view_edit_request", "vi") in labels      # RENTERMSG2 (02/12): saved card's Edit label
 
 
 def test_close_then_one_tap_reason_is_recorded_once(env):
