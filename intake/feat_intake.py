@@ -1816,9 +1816,18 @@ async def _forward_relevance_refusal(update, ctx, uid, text):
     if kind == "renter_request":
         await send_renter_suggestion(update, ctx, uid, text)
         return True
+    message = refusal_text(uid, reason)
+    if get_forward_source(update.message) in ("Zalo", "WhatsApp"):
+        # WAFIX3 C1 (OFFTOPICLANG 16/11): over the bridge a text in another language gets the same fixed sentence
+        # in ITS language as when typed on Telegram; Vietnamese keeps the generic refusal (pinned 28/11).
+        from moderation import broker_offtopic
+        from renter.renter_rules import detect_language
+        lang = detect_language(text)
+        if lang and lang != "vi" and broker_offtopic.is_offtopic(text):
+            message = broker_offtopic.redirect_text(lang)
     await ctx.bot.send_message(
         update.message.chat.id,
-        refusal_text(uid, reason),
+        message,
         reply_markup=menu_button_keyboard(),
         reply_to_message_id=update.message.message_id)
     if db.refusal_opens_photo_window(text, reason):

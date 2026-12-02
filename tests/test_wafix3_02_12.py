@@ -65,3 +65,47 @@ def test_rented_notice_goes_to_the_rented_path_typed_or_bridge_forwarded(tmp_pat
         ctx.user_data["awaiting"] = {"listing_id": lid, "field": field}
     out = _type(uid, NH, ctx, outbox, forwarded=fwd)
     assert _is_rented_reply(out), out
+
+
+EN = "What's the weather like in Da Nang today?"
+KO = "오늘 다낭 날씨 어때요?"
+VI = "Hôm nay trời đẹp quá bạn ơi"
+
+
+EN_CLEAR = "Hello, please tell me a joke"
+
+
+@pytest.mark.parametrize("text", [EN_CLEAR, KO])
+def test_offtopic_text_is_refused_in_its_own_language_typed_or_bridge_forwarded(tmp_path, monkeypatch, text):
+    """C1 (OFFTOPICLANG 16/11): the language of the text, same sentence typed on Telegram and over the bridge."""
+    from moderation import broker_offtopic
+    from renter.renter_rules import detect_language
+    want = broker_offtopic.redirect_text(detect_language(text))
+    assert want != broker_offtopic.redirect_text("vi")
+    uid = 886311
+    ctx, outbox = _setup(tmp_path, monkeypatch, "wf3c1", uid)
+    typed = _type(uid, text, ctx, outbox)
+    assert typed == [want], typed
+    ctx2, outbox2 = _setup(tmp_path, monkeypatch, "wf3c1b", uid)
+    fwd = _type(uid, text, ctx2, outbox2, forwarded=True)
+    assert fwd == [want], fwd
+
+
+def test_vietnamese_offtopic_forward_keeps_the_pinned_generic_refusal(tmp_path, monkeypatch):
+    ctx, outbox = _setup(tmp_path, monkeypatch, "wf3c1c", 886312)
+    out = _type(886312, VI, ctx, outbox, forwarded=True)
+    assert out and out[0].startswith("Tin này em thấy chưa đủ dấu hiệu bất động sản")
+
+
+@pytest.mark.parametrize("field,answer", [("min_lease_months", "Anh chọn số tháng hợp lệ"),
+                                           ("primary_phone", "ghi lại 10 số")])
+@pytest.mark.parametrize("text", [VI, KO])
+def test_offtopic_text_while_a_field_is_asked_is_the_field_retry_on_telegram(tmp_path, monkeypatch,
+                                                                            field, answer, text):
+    """B3 / C2 pin: typed on Telegram while the bot waits for that field, the answer is the retry line
+    (so the bridge, which relays the same text as the answer, matches Telegram)."""
+    uid = 886313
+    ctx, outbox = _setup(tmp_path, monkeypatch, "wf3b3", uid)
+    ctx.user_data["awaiting"] = {"listing_id": _listing(uid), "field": field}
+    out = _type(uid, text, ctx, outbox)
+    assert answer in " ".join(out), out
