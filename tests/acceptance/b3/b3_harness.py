@@ -63,6 +63,9 @@ def with_note(app, rw, note=NOTE):
     sess = Session(app, rw, s)
     sess.open_ask()
     sess.press(renter_text.get("debrief_verdict_liked", "vi"))
+    # 5d2c959b (UX bot khach dot 2, Khanh 25/11): the verdict now moves straight to the next home; the note button lives
+    # on the optional card behind "Them chi tiet" (rb:do), so open that card first.
+    sess.press(renter_text.get("debrief_add_details", "vi"))
     found = sess.buttons()
     label = renter_text.get("debrief_note", "vi")
     assert label in found, ("harness: the note button follows a verdict", sorted(found))

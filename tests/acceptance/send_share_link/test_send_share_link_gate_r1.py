@@ -107,12 +107,15 @@ def _two_listings(uid):
 
 def _body_lines(h, text):
     """Non-empty lines without the share link lines (B1, B2)."""
-    out = []
-    for line in (text or "").splitlines():
-        if not line.strip() or h.link_re().search(line):
-            continue
-        out.append(line.rstrip())
-    return out
+    # 1f2bffd4 (LINKLINE, 21/11): a link is now a label line plus a URL-only line; both are link lines here.
+    lines = [l for l in (text or "").splitlines() if l.strip()]
+    drop = set()
+    for i, line in enumerate(lines):
+        if h.link_re().search(line):
+            drop.add(i)
+            if i > 0 and not h.link_re().search(lines[i - 1]) and line.strip() == h.link_re().search(line).group(0):
+                drop.add(i - 1)
+    return [l.rstrip() for i, l in enumerate(lines) if i not in drop]
 
 
 # ------------------------------------------------- B7: template kept exactly
