@@ -231,13 +231,14 @@ def first_block_due(path=None, now=None):
     Scans every broker with an old unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
     A broker whose last send failed is due again only after FIRST_BLOCK_RETRY_SECONDS. One state connection per pass.
     Not for use inside a write transaction."""
+    from .deals import DEBT_GRACE_DAYS
     now = _now() if now is None else now
     due = []
     with _state_conn(path) as conn:
         try:
             owing = {r[0] for r in conn.execute(
                 "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0 "
-                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - 8 * 86400,))}
+                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - (int(DEBT_GRACE_DAYS) + 1) * 86400,))}
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}
