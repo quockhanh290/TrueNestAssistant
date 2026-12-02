@@ -40,14 +40,14 @@ SPEC = {
     "contact_opened": ("Đã mở số cho hai bên", ("to",)),
     "viewing_declined": ("Môi giới từ chối", ()),
     "viewing_rescheduled": ("Môi giới đổi giờ xem", ("from_slot_at", "to_slot_at")),
-    "viewing_cancelled": ("Huỷ buổi xem", ("before_visit", "contact_revoked")),
+    "viewing_cancelled": ("Hủy buổi xem", ("before_visit", "contact_revoked")),
     "viewing_closed": ("Buổi xem kết thúc", ("outcome",)),
     "home_rated": ("Khách đánh giá căn", ("verdict", "tags")),
     "broker_rated": ("Khách chấm sao môi giới", ("stars", "tags")),
     "followup_answered": ("Khách trả lời hỏi thăm", ("kind", "value")),
     "deal_check_answered": ("Khách báo tình trạng thuê", ("answer",)),
     "deal_created": ("Môi giới tạo deal", ("deal_id", "listing_rented")),
-    "deal_cancelled": ("Môi giới huỷ deal", ("deal_id",)),
+    "deal_cancelled": ("Môi giới hủy deal", ("deal_id",)),
     "listing_status_changed": ("Căn đổi trạng thái", ("from", "to")),
     "home_outcome": ("Môi giới báo kết quả căn", ("outcome",)),
 }
@@ -458,7 +458,7 @@ def summarize(items, now=None):
                     % (e.get("listing_label") or "căn", _dm(e["created_at"]), days)})
     elif gone:
         days = int((now - gone["created_at"]) // 86400)
-        to = {"rented": "Đã thuê", "deleted": "Đã xoá", "expired": "Hết hạn"}[gone["detail"]["to"]]
+        to = {"rented": "Đã thuê", "deleted": "Đã xóa", "expired": "Hết hạn"}[gone["detail"]["to"]]
         out.update(days=int((gone["created_at"] - viewed_at) // 86400), act=True, signal={
             "level": "soon", "title": "Căn đổi trạng thái, chưa có deal",
             "text": "%s chuyển «%s» ngày %s, sau buổi xem; MG chưa ghi deal."
