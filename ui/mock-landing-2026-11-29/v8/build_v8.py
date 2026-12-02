@@ -91,7 +91,7 @@ for _k in ('b4-detail', 'b4-sheet', 'b4-done'):
 # muc Can trung (v8/real_m3d.py), Lien moi gioi (v8/real_m5x.py), Quan ly can / Quan ly khach (v8/real_mgmt.py): man THAT sang/toi
 REAL_TAPS = {}
 for _d, _ks in (('shots_m3d', ('m3d-pick', 'm3d-done')),
-                ('shots_m5x', ('m5x-propose', 'm5x-avail', 'm5x-sent', 'm5x-board', 'm5x-picked', 'm5x-open')),
+                ('shots_m5x', ('m5x-board', 'm5x-picked', 'm5x-open')),
                 ('shots_mgmt', ('mg-listings', 'mg-listings-detail', 'mg-clients', 'mg-clients-detail'))):
     REAL_TAPS.update(json.loads((V8 / _d / 'taps.json').read_text(encoding='utf-8')))
     for _k in _ks:
@@ -99,7 +99,7 @@ for _d, _ks in (('shots_m3d', ('m3d-pick', 'm3d-done')),
             _im = Image.open(V8 / _d / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
             _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
             _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
-REAL_SCR = ['m3d-pick', 'm3d-done', 'm5x-propose', 'm5x-avail', 'm5x-sent', 'm5x-board', 'm5x-picked', 'm5x-open',
+REAL_SCR = ['m3d-pick', 'm3d-done', 'm5x-board', 'm5x-picked', 'm5x-open',
             'mg-listings', 'mg-listings-detail', 'mg-clients', 'mg-clients-detail']
 TN_IMG_JS ='window.TN_IMG=' + json.dumps(_img) + _rest
 DEMO_JS = next(s for s in SCRIPTS if 'function boot(demos)' in s)
@@ -123,7 +123,13 @@ def _gmap():
     assert all(g.values()) and '"' not in ''.join(g.values()) and "'" not in ''.join(g.values()), 'thieu khoa Google Maps'
     return {k: html.escape(v) for k, v in g.items()}
 GMAP = _gmap()
-M1_N = 1322  # do cao phan troi cua man m1-detail (don vi --u, khung 390): do lai bang scratch tm8.py moi khi doi noi dung man
+_ha = json.loads((V8 / 'shots_m5x' / 'real.json').read_text(encoding='utf-8'))['after_confirm']
+assert len(_ha) == 1 and _ha[0]['chat'] == 900000103 and 'Liên hệ: Nguyễn Hải Yến' in _ha[0]['text'], _ha
+M5X_HA = ('<div class="dm-msgs hachat"><div class="dm-in"><div class="dm-g in"><div class="dm-m in">'
+          + html.escape(_ha[0]['text']) + '<span class="dm-t">09:42</span></div><div class="dm-kb">'
+          + ''.join('<div class="dm-kr">' + ''.join('<span>' + html.escape(b['text']) + '</span>' for b in r) + '</div>'
+                    for r in _ha[0]['full']) + '</div></div></div></div>')
+M1_N = 1322 # do cao phan troi cua man m1-detail (don vi --u, khung 390): do lai bang scratch tm8.py moi khi doi noi dung man
 # v8 (chu du an 01/12): nut phat lai gop vao nut Bot Telegram (bam = chay lai chat); nut Mini app luon co,
 # kich ban khong co man app thi dung man 'mini' gan rieng (man mini app that, ham LSCR cua v5)
 for a, b in [
@@ -175,6 +181,8 @@ for a, b in [
      "  LSCR['m2-sent'] = function () { return shot2('m2-sent'); };\n"
      "  LSCR['m4s-detail'] = function () { return shot2('m4s-detail'); };\n"
      "  " + json.dumps(['m5s-detail', 'm5s-form', 'm5s-done', 'b4-detail', 'b4-sheet', 'b4-done'] + REAL_SCR) + ".forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });\n"
+     # man cuoi Lien moi gioi (chu du an 02/12): tin THAT bot gui MG Thu Ha sau khi ban xac nhan (real_m5x.py, after_confirm)
+     "  LSCR['m5x-ha'] = function () { return " + json.dumps(M5X_HA) + "; };\n"
      "  LSCR['m2-picker'] = function () {\n"
      "    var c = [['Emma Wilson', 'last seen recently'], ['Liu Wei', 'online'], ['Anna Novak', 'last seen yesterday']];\n"
      "    return shot2('m2-review') + '<div class=\"tgdim\"></div><div class=\"tgp\"><i class=\"tgg\"></i><b class=\"tgt\">Chọn cuộc trò chuyện</b>' +\n"
@@ -337,12 +345,12 @@ D['m5'] = dict(D['m5'], steps=[{'k': 'msg', 'd': 'me', 'text': '/clients'},
                                {'k': 'msg', 'd': 'bot', 'text': M5X['posted']['text'], 'rows': _rows(M5X['posted']['full'])},
                                {'k': 'msg', 'd': 'bot', 'text': M5X['response']['text'], 'rows': _rows(M5X['response']['full'])},
                                {'k': 'tap', 't': '👀 Xem đề xuất'}],
-              mini=[{'k': 'app', 'scr': 'm5x-propose', 'tab': HA, 'tap': REAL_TAPS['m5x-propose'], 'ms': 3600},
-                    {'k': 'app', 'scr': 'm5x-avail', 'tab': HA, 'tap': REAL_TAPS['m5x-avail'], 'ms': 3200},
-                    {'k': 'app', 'scr': 'm5x-sent', 'tab': HA, 'ms': 2600},
-                    {'k': 'app', 'scr': 'm5x-board', 'tap': REAL_TAPS['m5x-board'], 'ms': 3600},
+              # Mini app = man NHAN de xuat cua ban (chu du an 02/12: chat la cua ban, bam Xem de xuat thi mo bang de xuat;
+              # man MG Thu Ha gui de xuat bo khoi chuoi) -> chon -> mo lien he -> tin that bot gui MG Thu Ha
+              mini=[{'k': 'app', 'scr': 'm5x-board', 'tap': REAL_TAPS['m5x-board'], 'ms': 3600},
                     {'k': 'app', 'scr': 'm5x-picked', 'tap': REAL_TAPS['m5x-picked'], 'ms': 3000},
-                    {'k': 'app', 'scr': 'm5x-open'}])
+                    {'k': 'app', 'scr': 'm5x-open', 'ms': 3600},
+                    {'k': 'app', 'scr': 'm5x-ha', 'tab': 'Bot · MG Thu Hà'}])
 # hai muc moi trong Nhung viec nho (chu du an 02/12): Quan ly can / Quan ly khach — menu that cua bot + danh sach that, Mini app:
 # danh sach -> cham dong -> chi tiet (v8/real_mgmt.py)
 MG = json.loads((V8 / 'shots_mgmt' / 'real.json').read_text(encoding='utf-8'))
