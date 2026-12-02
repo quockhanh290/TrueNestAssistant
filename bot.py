@@ -137,6 +137,9 @@ async def _offtopic_beside_post(update, ctx, uid, text, *, buf, confirming, phot
     kind = broker_offtopic.classify_beside_post(text)
     if kind == "unsure" and len(text.strip()) >= BESIDE_POST_AI_MIN_CHARS:
         from ai import offtopic_ai
+        # SILENCE2 A10: the model pass takes seconds; "typing" goes out first (one soft-signal path, never raises).
+        from core.utils import ChatRef, send_soft_signal
+        await send_soft_signal("typing", ChatRef(ctx.bot, update.effective_chat.id))
         kind = "offtopic" if await asyncio.to_thread(offtopic_ai.classify, text) is True else "post"
     if kind != "offtopic":
         return False

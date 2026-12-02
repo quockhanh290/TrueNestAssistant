@@ -564,6 +564,13 @@ def _desc_preview_view(listing_id, result):
     return text, InlineKeyboardMarkup(rows)
 
 
+async def _typing_before_model(q):
+    """SILENCE2 A2-style: show "typing" before a button that waits on the model (never raises)."""
+    chat = getattr(getattr(q, "message", None), "chat", None)
+    if chat is not None:
+        await send_soft_signal("typing", chat)
+
+
 async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Show a source-derived draft without changing the saved description.
     ``postdescadd:<id>:<index>`` (SEC8) puts one dropped line back and shows the new draft."""
@@ -577,6 +584,7 @@ async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_T
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     from db import rawdesc
+    await _typing_before_model(q)    # SILENCE2: the rewrite asks the model (seconds); "typing" first
     if adding:
         try:
             index = int(index_text)
@@ -616,6 +624,7 @@ async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     rest = q.data.split(":", 1)[1]
     listing_id, lang = rest.rsplit(":", 1)
     from db.listing_rules import regenerate_posts
+    await _typing_before_model(q)
     result = await asyncio.to_thread(regenerate_posts, q.from_user.id, listing_id)
     if not result["ok"] and result["kind"] == "hand_edited":
         await q.edit_message_text(result["error_vi"], reply_markup=InlineKeyboardMarkup([[
@@ -638,6 +647,7 @@ async def on_post_regenerate_confirm(update: Update, ctx: ContextTypes.DEFAULT_T
     rest = q.data.split(":", 1)[1]
     listing_id, lang = rest.rsplit(":", 1)
     from db.listing_rules import regenerate_posts
+    await _typing_before_model(q)
     result = await asyncio.to_thread(regenerate_posts, q.from_user.id, listing_id, confirm=True)
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
@@ -797,6 +807,7 @@ async def on_write_gen_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id, lang = rest.rsplit(":", 1)
     uid = q.from_user.id
     from db.listing_rules import generate_post_for
+    await _typing_before_model(q)
     result = await asyncio.to_thread(generate_post_for, uid, listing_id, lang)
     if not result["ok"]:
         await q.edit_message_text(
