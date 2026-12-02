@@ -139,11 +139,33 @@ def _error_code(body) -> int | None:
         return None
 
 
+SEND_GAP = float(os.environ.get("WA_SEND_GAP", "1.0"))   # WASESSION-D: 1 message per second per chat
+_pace_lock = threading.Lock()
+_pace_next: dict = {}       # recipient -> earliest time the next message may go out
+
+
+def _pace(to) -> None:
+    """Reserve the next send slot of this chat and wait for it (other chats are not held up)."""
+    if SEND_GAP <= 0 or not to:
+        return
+    with _pace_lock:
+        now = time.time()
+        slot = max(now, _pace_next.get(to, 0.0))
+        _pace_next[to] = slot + SEND_GAP
+        if len(_pace_next) > 2000:
+            for k in [k for k, t in _pace_next.items() if t < now]:
+                _pace_next.pop(k, None)
+    if slot > now:
+        time.sleep(slot - now)
+
+
 def _graph_post(payload: dict):
     """POST to Graph. Returns the sent message id (str) on success, True when
     sent but no id could be read, False on failure (the Meta error code, when
     there is one, is then in last_graph_error())."""
     _graph_err.code = None
+    if ACCESS_TOKEN and PHONE_NUMBER_ID:
+        _pace(payload.get("to"))
     if not ACCESS_TOKEN or not PHONE_NUMBER_ID:
         log.warning("WA creds missing; cannot send: %s", str(payload)[:120])
         return False
@@ -362,10 +384,32 @@ def get_engine(sender: str) -> Batcher:
         return eng
 
 
-def persist(sender: str):
+PERSIST_TRIES = 3
+PERSIST_RETRY_DELAY = 0.5
+_persist_dirty: set = set()     # senders whose snapshot could not be saved yet
+
+
+def persist(sender: str) -> bool:
+    """WASESSION-A (02/12): saving the state snapshot never raises.
+
+    A locked DB used to raise out of route_event after the message was already in the in-memory
+    gatherer, so the broker was told "gửi lại" while the batch was still flushed and forwarded
+    (a duplicate post when the broker obeyed).  Now: retry a few times, then remember the sender
+    and let the tick loop save again; the message itself is not affected."""
     eng = _engines.get(sender)
-    if eng is not None:
-        st.save_snapshot(sender, eng.snapshot(), time.time())
+    if eng is None:
+        return True
+    for i in range(PERSIST_TRIES):
+        try:
+            st.save_snapshot(sender, eng.snapshot(), time.time())
+            _persist_dirty.discard(sender)
+            return True
+        except Exception:
+            log.warning("persist failed try=%d", i + 1, exc_info=True)
+            if i + 1 < PERSIST_TRIES:
+                time.sleep(PERSIST_RETRY_DELAY)
+    _persist_dirty.add(sender)
+    return False
 
 
 def _you(tg_id) -> str:
@@ -488,8 +532,14 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
     told)."""
     datas, dl_failed = _download_batch_photos(b)
     try:
+        # WASESSION-C: a text with no listing sign and no photo (English / Korean chat, a rented
+        # notice) sits in b.notes; send it as the text so the bot answers in the text's language
+        # instead of "no text or photo to forward".
+        text = b.combined_text
+        if not text.strip() and not b.photos and not b.others and b.notes:
+            text = "\n".join(b.notes)
         result = bridge_save.forward_to_bot(
-            tg_id, b.combined_text, datas, channel="whatsapp",
+            tg_id, text, datas, channel="whatsapp",
             src_ref=b.anchor_msg_id or None)
     except Exception:
         log.warning("forward failed for batch %s", b.batch_id, exc_info=True)
@@ -852,6 +902,14 @@ def _tick_once():
         acts = eng.tick()
         if acts:
             handle_actions(sender, tg_id, acts)
+    for sender in list(_persist_dirty):
+        try:
+            st.save_snapshot(sender, _engines[sender].snapshot(), now)
+            _persist_dirty.discard(sender)
+        except KeyError:
+            _persist_dirty.discard(sender)
+        except Exception:
+            log.warning("persist retry failed", exc_info=True)
     for row in st.due_outbox(now):
         payload = row["payload"]
         b = batch_from_dict(payload["batch"])
