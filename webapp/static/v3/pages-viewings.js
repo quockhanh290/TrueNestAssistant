@@ -186,7 +186,13 @@
       else if (act === 'cancel') PF.confirm('Hủy lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để ' + UI.address() + ' xem lại.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã hủy lịch xem'); });
       else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
       else if (act === 'rebook') F.open('/viewings/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
-      else if (act === 'deal' && v.client_id) F.open('/deals/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
+      else if (act === 'deal' && v.client_id) {
+        /* DEALPREFILL (Khanh 01/12): buổi xem đúng một căn thì mang sẵn căn đó sang form (như Ghi kết quả của khách TrueNest);
+         * nhiều căn thì để môi giới chọn căn đã chốt. Form tự kiểm căn còn thuộc tài khoản (validateRoutePrefill). */
+        var lids = v.listing_ids || [], dargs = { client_id: v.client_id, client_label: v.client_name || 'Khách' };
+        if (lids.length === 1) { dargs.listing_id = lids[0]; dargs.listing_ids = [lids[0]]; dargs.listing_labels = (v.listing_titles || [])[0] || ''; }
+        F.open('/deals/new', dargs);
+      }
       return true;
     }
     return { onClick: onClick };

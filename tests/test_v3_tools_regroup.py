@@ -130,6 +130,24 @@ def test_deal_button_click_opens_commission_form(tmp_path):
     assert "Chọn khách…" not in n5.text_of(after["html"]) or "Chị Lan" in n5.text_of(after["html"]), "form phải điền sẵn khách c1"
 
 
+# DEALPREFILL (Khanh 01/12): buổi xem đúng một căn -> Ghi deal mang sẵn căn đó sang form; nhiều căn -> để môi giới chọn
+@needs_node
+def test_deal_button_prefills_the_single_viewed_home(tmp_path):
+    r = n5.v3(tmp_path, "/viewings/v4", replies=n4a.merged(n5.VIEWINGS, n4a.R7), steps=[{"click": '@[data-vw="deal"][data-id="v4"]'}])
+    assert r["afters"][-1]["buttons"]["main"]["text"] == "Lưu hoa hồng"
+    # form F7 kiểm căn điền sẵn còn thuộc tài khoản (validateRoutePrefill -> GET /api/listing/<id>) chỉ khi có căn điền sẵn
+    assert any(c.split("?")[0] == "GET /api/listing/L1" for c in r["calls"]), "form phải điền sẵn căn L1 của buổi xem: %s" % r["calls"]
+
+
+@needs_node
+def test_deal_button_leaves_home_empty_when_viewing_has_several(tmp_path):
+    two = dict(n5.V_DONE, listing_ids=["L1", "L2"], listing_titles=["2PN Hoàng Sa", "1PN Mỹ Khê"])
+    rep = n4a.merged({"/api/viewings": {"viewings": [two], "awaiting_feedback": []}}, n4a.R7)
+    r = n5.v3(tmp_path, "/viewings/v4", replies=rep, steps=[{"click": '@[data-vw="deal"][data-id="v4"]'}])
+    assert r["afters"][-1]["buttons"]["main"]["text"] == "Lưu hoa hồng"
+    assert not any(c.startswith("GET /api/listing/") for c in r["calls"]), "buổi xem nhiều căn: không tự chọn căn nào: %s" % r["calls"]
+
+
 @needs_node
 @pytest.mark.parametrize("vid", ["v1", "v2", "v3"])
 def test_guard_deal_button_absent_when_not_finished(tmp_path, vid):
