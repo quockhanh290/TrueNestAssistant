@@ -37,7 +37,8 @@ from conftest import (_brokers_agreed_to_terms, _no_connection_pool_leak, _photo
                       _isolate_named_test_clocks_and_fwdfix_env)
 from s9_harness import at_ask  # noqa: E402
 from s5s12_harness import end_expired  # noqa: E402
-from cb3_harness import PHONES, SLOTS, pick_homes, post_times, confirm  # noqa: E402
+from cb3_harness import (PHONES, SLOTS, post_times, confirm, home_keys, page_of, post_shortlist,  # noqa: E402
+                         vn_ts)
 import compare_harness as ch  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -104,8 +105,20 @@ def make(phone, dark):
     return p
 
 
-def shoot(phone, name, path, selector, after=None, langs=("vi",)):
-    """Chup man that sang + toi; after(p) = thao tac trong man truoc khi chup (vd cham tab So sanh)."""
+TAPS = {}
+
+
+def box(p, sel):
+    """Khung that (bounding box) cua nut se cham, ti le theo khung 390x820 - vong cham tren trang gioi thieu."""
+    el = p.page.query_selector(sel) if isinstance(sel, str) else sel
+    assert el, sel
+    b = el.bounding_box()
+    return [round(b["x"] / W, 4), round(b["y"] / H, 4), round(b["width"] / W, 4), round(b["height"] / H, 4)]
+
+
+def shoot(phone, name, path, selector, after=None, langs=("vi", "en"), tap=None):
+    """Chup man that sang + toi, vi + en; after(p) = thao tac trong man truoc khi chup (vd cham tab So sanh);
+    tap = bo chon nut khach se cham tiep tren man nay (ghi khung that vao TAPS[name][lang])."""
     from db import renter as _rdb
     for lang in langs:
         _rdb.set_renter_language(RENTER_TG, lang, path=phone.rw.path)
@@ -118,12 +131,16 @@ def shoot(phone, name, path, selector, after=None, langs=("vi",)):
             if after:
                 after(p)
                 p.page.wait_for_timeout(600)
+            if tap and not dark:
+                TAPS.setdefault(name, {})[lang] = box(p, tap)
             fn = OUT / ("%s%s%s.jpg" % (name, "" if lang == "vi" else "-" + lang, "-toi" if dark else ""))
             im = Image.open(__import__("io").BytesIO(p.page.screenshot(type="png"))).convert("RGB")
             assert im.size == (OW, round(OW * H / W)) or abs(im.width / im.height - W / H) < .005, im.size
             im.save(fn, "JPEG", quality=80)
-            if not dark and lang == "vi":
-                SHOTS[name] = {"path": path, "text": p.page.inner_text(".view:not([hidden])")[:1500]}
+            if not dark:
+                SHOTS[name + ("" if lang == "vi" else "-" + lang)] = {
+                    "path": path, "text": p.page.inner_text(".view:not([hidden])")[:1500],
+                    "main": (p.page.inner_text(MAIN) if p.page.query_selector(MAIN) else None)}
             assert not p.errs, (name, p.errs)
             LOG.append("ok %s %s" % (fn.name, path))
     _rdb.set_renter_language(RENTER_TG, "vi", path=phone.rw.path)
@@ -168,13 +185,30 @@ def to_compare(p):
     p.wait("[data-offers-view=compare]", timeout=8000)
 
 
+MAIN = ".actionbar[data-chrome] .actionbar__btn--main"
+BAND = "[data-band=morning]"            # 'Ca buoi' buoi Sang cua ngay xem (09-11h)
+SLOT14 = '.s3-slot[data-slot="%d"]' % SLOTS[2]   # 14:00 cung ngay
+
+
+def pick_band(p):
+    p.page.click(BAND)
+    p.wait(BAND + "[aria-pressed=true]", timeout=5000)
+
+
 def pick_times(p):
-    """Man chon gio: cham 'Ca buoi' cua buoi dau con gio + mot gio le cua buoi sau (thao tac that cua khach)."""
-    p.page.click("[data-band][aria-pressed=false]:not([disabled])")
-    p.page.wait_for_timeout(300)
-    free = p.page.query_selector_all(".s3-slot[aria-pressed=false]:not([disabled])")
-    assert free, "khong con gio le"
-    free[-1].click()
+    """Man chon gio: cham 'Ca buoi' Sang (09, 10, 11) roi gio le 14:00 (thao tac that cua khach)."""
+    pick_band(p)
+    p.page.click(SLOT14)
+    p.wait(SLOT14 + "[aria-pressed=true]", timeout=5000)
+
+
+def choose_home(p):
+    """Chi tiet can: cham nut day 'Chon can nay' -> ve danh sach De xuat, can da danh dau, nut day btn_schedule_n
+    ('Dat lich xem 1 can' / 'Book viewings (1)')."""
+    p.page.click(MAIN)
+    p.wait("[data-offers-state=ready]:not([data-home-page]) [data-offer-card]", timeout=10000)
+    p.page.wait_for_function("(s) => { const b = document.querySelector(s); return b && /(^|\\D)1(\\D|$)/.test(b.innerText); }",
+                             arg=MAIN, timeout=8000)
 
 
 def test_real_kh(app, rw, phone):
@@ -221,23 +255,41 @@ def test_real_kh(app, rw, phone):
                                         InlineKeyboardMarkup([[InlineKeyboardButton(rt.get("btn_offers", lang), callback_data="x")]])))
         TEXT["proposals"]["kind"] = "notice_proposals_text(5) + btn_offers"
     # man mini app truoc khi dat lich: trang chinh, nhu cau, de xuat, so sanh, chi tiet can
-    shoot(phone, "kh-me0", "/me", "[data-me-state=ready]")
     shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]")
     off = "/offers/" + rid
-    shoot(phone, "kh-offers", off, "[data-offers-state=ready]", langs=("vi", "en"))
-    shoot(phone, "kh-compare", off, "[data-offers-state=ready]", to_compare)
-    probe = make(phone, False)
-    probe.page.goto(probe.base + "/v3" + off, wait_until="domcontentloaded", timeout=45000)
-    probe.wait("[data-offer-card]", timeout=15000)
-    key = probe.page.get_attribute("[data-offer-card]", "data-offer-card")
-    shoot(phone, "kh-home", off + "/home/" + key, "[data-home-page][data-offers-state=ready]")
+    shoot(phone, "kh-offers", off, "[data-offers-state=ready]", tap=".actionbar[data-chrome] .actionbar__btn--secondary")
+    # can khach mo xem = can dau cua Linh (moi gioi se chot lich o buoc sau)
+    key = home_keys(page_of(app, rid), L)[0]
+    shoot(phone, "kh-compare", off, "[data-offers-state=ready]", to_compare, tap='[data-home="%s"]' % key)
+    shoot(phone, "kh-home", off + "/home/" + key, "[data-home-page][data-offers-state=ready]", tap=MAIN)
+    # cham 'Chon can nay' that: ve danh sach De xuat voi can do da chon, nut day 'Chon gio xem (1)'
+    shoot(phone, "kh-offers-picked", off + "/home/" + key, "[data-home-page][data-offers-state=ready]", choose_home, tap=MAIN)
 
-    # 4. khach chon 2 can cua Linh (shortlist) -> man chon gio -> gui gio ranh -> Linh chot gio dau = lich da chot
-    # (cung cac buoc cb3 stage/booked, tren chinh yeu cau nay)
-    pick_homes(app, rid, L)
-    shoot(phone, "kh-schedule", "/schedule/" + rid, "[data-schedule-page]", pick_times, langs=("vi", "en"))
-    st, body = post_times(app, rid)
+    # 4. 'Chon gio xem (1)' = renterShortlist (confirmContact, pages-r3-offers.js) tren dung can do -> man chon gio.
+    # Dong ho sang 18:00 hom nay: gio hom nay deu < 4 tieng nen man mo ngay mai (ngay cua SLOTS cb3).
+    st, body = post_shortlist(app, rid, [key])
     assert st == 200, (st, body)
+    rw.clock.t = vn_ts(0, 18)
+    sch = "/schedule/" + rid
+    shoot(phone, "kh-schedule0", sch, "[data-schedule-page] " + BAND, tap=BAND)
+    shoot(phone, "kh-schedule1", sch, "[data-schedule-page] " + BAND, pick_band, tap=SLOT14)
+    shoot(phone, "kh-schedule", sch, "[data-schedule-page] " + BAND, pick_times, tap=MAIN)
+    # gio da chon tren man (doc tu DOM) = gio gui len may chu; may chu chi xep tin hoi gio cho MOI GIOI
+    # (renter_schedule.save_schedule -> send_queue 'renter_viewing_ask'), khach khong nhan tin bot nao
+    probe = make(phone, False)
+    probe.page.goto(probe.base + "/v3" + sch, wait_until="domcontentloaded", timeout=45000)
+    probe.wait(BAND, timeout=15000)
+    pick_times(probe)
+    chosen = sorted(int(x) for x in probe.page.eval_on_selector_all(
+        ".s3-slot[aria-pressed=true]", "els => els.map(e => e.dataset.slot)"))
+    assert chosen == [SLOTS[0], SLOTS[1], SLOTS[0] + 7200, SLOTS[2]], chosen
+    st, body = post_times(app, rid, slots=chosen)
+    assert st == 200, (st, body)
+    rw.plan()
+    bot = rw.tick()
+    TEXT["_after_times"] = {"renter_bot_sent": [c["text"] for c in rw.told_calls(bot)],
+                            "queued_notices": [n["kind"] for n in rw.notices(rid)]}
+    shoot(phone, "kh-schedule-sent", sch, "[data-schedule-page]")
     st, body = confirm(app, rid, L, SLOTS[0])
     assert st == 200, (st, body)
     s = SimpleNamespace(rid=rid, rw=rw, slot=SLOTS[0], slots=list(SLOTS))
@@ -271,5 +323,5 @@ def test_real_kh(app, rw, phone):
     except AssertionError as e:
         LOG.append("expired: %s" % str(e)[:200])
     shoot(phone, "kh-kept", "/kept/" + rid, "[data-kept-state=ready]")
-    (OUT / "real.json").write_text(json.dumps({"text": TEXT, "shots": SHOTS}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    (OUT / "real.json").write_text(json.dumps({"text": TEXT, "shots": SHOTS, "taps": TAPS}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     (OUT / "log.txt").write_text("\n".join(LOG) + "\n", encoding="utf-8")

@@ -18,8 +18,10 @@ T = R['text']
 B.IMG_DIRS.append(KH)          # shot() (anh o man dau) tim them trong shots_kh
 
 # --- anh man that -> TN_IMG (chi anh cua trang nay; trang moi gioi giu bo anh rieng)
-SCR = ['kh-request', 'kh-offers', 'kh-compare', 'kh-home', 'kh-schedule', 'kh-booked', 'kh-me', 'kh-debrief', 'kh-kept']
-EN = ['kh-offers', 'kh-schedule', 'kh-me']          # man co ban tieng Anh that (real_kh.py chup voi ngon ngu en)
+SCR = ['kh-request', 'kh-offers', 'kh-compare', 'kh-home', 'kh-offers-picked', 'kh-schedule0', 'kh-schedule1', 'kh-schedule',
+       'kh-booked', 'kh-me', 'kh-debrief', 'kh-kept']
+EN = list(SCR)          # moi man deu co ban tieng Anh that (real_kh.py chup ca vi + en, chu du an 02/12)
+TAPS = R['taps']        # khung that cua nut khach cham tren tung man (bounding box / 390x820), theo ngon ngu
 IMG = {}
 for k in SCR + [n + '-en' for n in EN]:
     for s in ('', '-toi'):
@@ -32,6 +34,10 @@ _a = "  LSCR['m5x-ha'] = function"
 assert B.DEMO_JS.count(_a) == 1
 DEMO_JS = B.DEMO_JS.replace(_a, "  " + json.dumps(SCR + [n + '-en' for n in EN])
                             + ".forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });\n" + _a)
+# buoc 3 di man app -> tin bot: tin moi cua bot dua khung ve tab Chat (chi trang nay; trang moi gioi giu nguyen)
+_b = "        if (s.k === 'msg') {\n          if (s.d !== 'me') {"
+assert DEMO_JS.count(_b) == 1
+DEMO_JS = DEMO_JS.replace(_b, "        if (s.k === 'msg') {\n          self.tab('chat');\n          if (s.d !== 'me') {")
 
 
 # --- kich ban chat: chu + nut nguyen van tu real.json (vi va en)
@@ -43,9 +49,12 @@ def tap(key, lang, r=0, c=0):
     return {'k': 'tap', 't': T[key][lang]['rows'][r][c]}
 
 
-def app(n, lang, hold=None):
+def app(n, lang, hold=None, ring=False, ms=None):
+    """ring=True: vong cham len nut that khach cham tiep tren man nay (TAPS do real_kh.py ghi)."""
     s = {'k': 'app', 'scr': n + ('-en' if lang == 'en' and n in EN else '')}
     if hold: s['hold'] = hold
+    if ring: s['tap'] = TAPS[n][lang]
+    if ms: s['ms'] = ms
     return s
 
 
@@ -63,6 +72,7 @@ for k in ('lang', 'mode', 'ask_text', 'confirm', 'saved', 'proposals', 'booked',
           'cancelled', 'keep_ask'):
     assert T[k]['vi']['text'] and T[k]['en']['text'], k
 # tin that da gui qua renter_tick khop tin dung tu _content (doi chieu)
+assert T['_after_times'] == {'renter_bot_sent': [], 'queued_notices': []}, T['_after_times']   # gui gio: bot im
 for k in ('booked', 'prep_evening', 'prep_soon', 'debrief_ask'):
     assert T['_sent'][k] and T['_sent'][k][-1]['text'] == T[k]['vi']['text'], k
 
@@ -74,11 +84,17 @@ for lang in ('vi', 'en'):
                         bot('ask_text', lang), {'k': 'msg', 'd': 'me', 'text': NEED[lang]},
                         bot('confirm', lang), tap('confirm', lang), bot('saved', lang)],
                        [app('kh-request', lang)])
-    D['k2' + sfx] = sc([bot('proposals', lang), tap('proposals', lang), app('kh-offers', lang, 4200),
-                        app('kh-compare', lang, 4200), app('kh-home', lang)],
-                       [dict(app('kh-offers', lang), ms=3600), dict(app('kh-compare', lang), ms=3600), app('kh-home', lang)])
-    D['k3' + sfx] = sc([bot('booked', lang), tap('booked', lang), app('kh-booked', lang)],
-                       [dict(app('kh-schedule', lang), ms=4200), app('kh-booked', lang)])
+    # buoc 2: De xuat (cham So sanh) -> So sanh (cham can) -> Chi tiet (cham 'Chon can nay') -> De xuat voi 1 can da chon
+    # (cham nut day dat lich = renterShortlist) -> man chon gio
+    K2 = [('kh-offers', 1), ('kh-compare', 1), ('kh-home', 1), ('kh-offers-picked', 1), ('kh-schedule0', 0)]
+    D['k2' + sfx] = sc([bot('proposals', lang), tap('proposals', lang)] + [app(n, lang, 4200, r) for n, r in K2],
+                       [app(n, lang, ring=r, ms=3600) for n, r in K2])
+    # buoc 3 noi tiep: chon gio (cham Ca buoi Sang, cham 14:00, cham Gui) -> khach KHONG nhan tin bot nao luc gui
+    # (renter_schedule.save_schedule chi xep 'renter_viewing_ask' cho moi gioi; real.json _after_times rong; man sau khi
+    # gui chi tai lai chinh man chon gio nen khong dua vao) -> tin 'Lich xem da duoc chot' -> cham Xem lich -> Lich da dat
+    K3 = [('kh-schedule0', 1), ('kh-schedule1', 1), ('kh-schedule', 1)]
+    D['k3' + sfx] = sc([app(n, lang, 4200, r) for n, r in K3] + [bot('booked', lang), tap('booked', lang), app('kh-booked', lang)],
+                       [app(n, lang, ring=r, ms=3600) for n, r in K3] + [app('kh-booked', lang)])
     D['k4' + sfx] = sc([bot('prep_evening', lang), bot('prep_soon', lang)], [app('kh-booked', lang)])
     D['k5' + sfx] = sc([bot('debrief_ask', lang)], [app('kh-debrief', lang)])
     D['k6' + sfx] = sc([bot('cancelled', lang), bot('keep_ask', lang)], [dict(app('kh-kept', lang), ms=3600), app('kh-me', lang)])
@@ -100,12 +116,12 @@ STEPS = ''.join([
            'Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions); Ember reads out budget, bedrooms, area and move-in date and asks you to confirm. Edit it later in the mini app.', 'p'),
          dmL('k1')),
     step(2, 'blue', L('Môi giới có căn khớp gửi đề xuất', 'Agents with matching homes send offers'),
-         L('Nhu cầu đi tới tối đa 5 môi giới có căn hợp. Ember báo khi có đề xuất; trong app bạn xem từng căn, lọc, so sánh giá, diện tích, cọc, thú cưng cạnh nhau. Số điện thoại hai bên vẫn ẩn ở bước này.',
-           'Your need goes to up to 5 agents with matching homes. Ember tells you when offers arrive; in the app you browse, filter and compare price, size, deposit and pets side by side. Both sides\' phone numbers stay hidden at this point.', 'p'),
+         L('Nhu cầu đi tới tối đa 5 môi giới có căn hợp. Ember báo khi có đề xuất; trong app bạn xem danh sách, so sánh giá, diện tích, cọc, thú cưng cạnh nhau, mở một căn và chạm “Chọn căn này”. Về danh sách, chạm “Đặt lịch xem” để sang chọn giờ. Số điện thoại hai bên vẫn ẩn ở bước này.',
+           'Your need goes to up to 5 agents with matching homes. Ember tells you when offers arrive; in the app you see the list, compare price, size, deposit and pets side by side, open a home and tap “Choose this home”. Back on the list, tap “Book viewings” to pick times. Both sides\' phone numbers stay hidden at this point.', 'p'),
          dmL('k2')),
     step(3, 'teal', L('Chọn giờ rảnh, môi giới chốt một giờ', 'Pick your free times, the agent confirms one'),
-         L('Chọn những căn muốn xem rồi đánh dấu mọi giờ bạn rảnh, cả buổi hoặc từng giờ. Môi giới chốt một giờ; Ember báo lịch kèm tên, số của môi giới và các căn sẽ xem.',
-           'Pick the homes you want to see, then mark every time you are free, a whole part of the day or single hours. The agent confirms one; Ember sends the booking with the agent\'s name, number and the homes.', 'p'),
+         L('Trên màn chọn giờ, đánh dấu mọi giờ bạn rảnh (cả buổi hoặc từng giờ) rồi chạm “Gửi giờ rảnh”. Lúc gửi Ember không nhắn gì; giờ của bạn đến môi giới. Khi môi giới chốt một giờ, Ember báo “Lịch xem đã được chốt” kèm tên, số của môi giới và căn sẽ xem; chạm “Xem lịch” để mở Lịch đã đặt.',
+           'On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. Ember sends nothing at that point; your times go to the agent. When the agent confirms one, Ember sends “Your viewing is booked” with the agent\'s name, number and the home; tap “View schedule” to open your booking.', 'p'),
          dmL('k3')),
     step(4, 'purple', L('Nhắc tối hôm trước và 30 phút trước', 'Reminders the evening before and 30 minutes before'),
          L('20:00 tối hôm trước Ember gửi lịch ngày mai kèm 7 câu nên hỏi tại chỗ. 30 phút trước buổi xem, 4 điều cần nhớ để không mất cọc oan.',

@@ -113,7 +113,7 @@
    }
   },
   "_request": {
-   "id": "rr:c74168b30f0a",
+   "id": "rr:4152af2cdb1a",
    "parsed_fields": {
     "accepted_bedrooms": [
      2
@@ -159,7 +159,7 @@
   },
   "saved": {
    "vi": {
-    "text": "Nhu cầu thuê của bạn đã được lưu.\nChưa đủ dữ liệu giá khu này.\n\nMã nhu cầu: <code>c74168b30f0a</code>",
+    "text": "Nhu cầu thuê của bạn đã được lưu.\nChưa đủ dữ liệu giá khu này.\n\nMã nhu cầu: <code>4152af2cdb1a</code>",
     "rows": [
      [
       "Sửa nhu cầu"
@@ -173,7 +173,7 @@
     ]
    },
    "en": {
-    "text": "Your rental request has been saved.\nNot enough price data for this area yet.\n\nRequest code: <code>c74168b30f0a</code>",
+    "text": "Your rental request has been saved.\nNot enough price data for this area yet.\n\nRequest code: <code>4152af2cdb1a</code>",
     "rows": [
      [
       "Edit request"
@@ -206,8 +206,12 @@
    },
    "kind": "notice_proposals_text(5) + btn_offers"
   },
+  "_after_times": {
+   "renter_bot_sent": [],
+   "queued_notices": []
+  },
   "_booked": {
-   "id": "rr:c74168b30f0a",
+   "id": "rr:4152af2cdb1a",
    "slot": 1793757600.0,
    "slots": [
     1793757600.0,
@@ -218,7 +222,7 @@
   },
   "booked": {
    "vi": {
-    "text": "Lịch xem đã được chốt: 09:00 04/11 · Linh Trần · 0911000111 · Sơn Thủy · The Monarchy",
+    "text": "Lịch xem đã được chốt: 09:00 04/11 · Linh Trần · 0911000111 · The Monarchy",
     "rows": [
      [
       "Xem lịch"
@@ -226,7 +230,7 @@
     ]
    },
    "en": {
-    "text": "Your viewing is booked: Wed, 4 Nov, 09:00 · Linh Trần · 0911000111 · Sơn Thủy · The Monarchy",
+    "text": "Your viewing is booked: Wed, 4 Nov, 09:00 · Linh Trần · 0911000111 · The Monarchy",
     "rows": [
      [
       "View schedule"
@@ -234,12 +238,12 @@
     ]
    },
    "kind": "notice:booked",
-   "payload": "{\"broker_id\": 77000101, \"slot_at\": 1793757600.0, \"listing_ids\": [\"tg:a9f33730f0b9\", \"tg:fee668b5aadc\"], \"lower\": [], \"skipped\": []}"
+   "payload": "{\"broker_id\": 77000101, \"slot_at\": 1793757600.0, \"listing_ids\": [\"tg:c2ce99edbdbd\"], \"lower\": [], \"skipped\": []}"
   },
   "_sent": {
    "booked": [
     {
-     "text": "Lịch xem đã được chốt: 09:00 04/11 · Linh Trần · 0911000111 · Sơn Thủy · The Monarchy",
+     "text": "Lịch xem đã được chốt: 09:00 04/11 · Linh Trần · 0911000111 · The Monarchy",
      "rows": [
       [
        "Xem lịch"
@@ -249,7 +253,7 @@
    ],
    "prep_evening": [
     {
-     "text": "Ngày mai (T4 04/11) bạn có 1 buổi xem:\n• 09:00 — Căn hộ 2PN Sơn Trà, The Monarchy · môi giới Linh Trần\n\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:\n1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\n2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\n3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\n4. Hợp đồng có bản tiếng Anh/song ngữ không?\n5. Chủ nhà có đăng ký tạm trú cho bạn không?\n6. Có cho nuôi thú cưng, có khách ở qua đêm được không?\n7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?",
+     "text": "Ngày mai (T4 04/11) bạn có 1 buổi xem:\n• 09:00 — The Monarchy · môi giới Linh Trần\n\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:\n1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\n2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\n3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\n4. Hợp đồng có bản tiếng Anh/song ngữ không?\n5. Chủ nhà có đăng ký tạm trú cho bạn không?\n6. Có cho nuôi thú cưng, có khách ở qua đêm được không?\n7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?",
      "rows": [
       [
        "Xem lịch"
@@ -272,7 +276,7 @@
    ],
    "debrief_ask": [
     {
-     "text": "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 Căn hộ 2PN Sơn Trà · 12 triệu · Còn trống",
+     "text": "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 The Monarchy · 11 triệu · Còn trống",
      "rows": [
       [
        "Ưng",
@@ -288,7 +292,7 @@
   },
   "prep_evening": {
    "vi": {
-    "text": "Ngày mai (T4 04/11) bạn có 1 buổi xem:\n• 09:00 — Căn hộ 2PN Sơn Trà, The Monarchy · môi giới Linh Trần\n\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:\n1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\n2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\n3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\n4. Hợp đồng có bản tiếng Anh/song ngữ không?\n5. Chủ nhà có đăng ký tạm trú cho bạn không?\n6. Có cho nuôi thú cưng, có khách ở qua đêm được không?\n7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?",
+    "text": "Ngày mai (T4 04/11) bạn có 1 buổi xem:\n• 09:00 — The Monarchy · môi giới Linh Trần\n\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:\n1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\n2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\n3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\n4. Hợp đồng có bản tiếng Anh/song ngữ không?\n5. Chủ nhà có đăng ký tạm trú cho bạn không?\n6. Có cho nuôi thú cưng, có khách ở qua đêm được không?\n7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?",
     "rows": [
      [
       "Xem lịch"
@@ -299,7 +303,7 @@
     ]
    },
    "en": {
-    "text": "Tomorrow (Wed, 4 Nov) you have 1 viewing:\n• 09:00 — Apartment 2BR Son Tra, The Monarchy · agent Linh Trần\n\nWorth asking the landlord or agent on the spot:\n1. What does the rent include (management fee, internet, cleaning, parking)?\n2. Are electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?\n3. How many months' deposit? What are the conditions for getting it back when you move out?\n4. Is there an English or bilingual contract?\n5. Will the landlord register your temporary residence?\n6. Are pets allowed? Can guests stay overnight?\n7. If something breaks during your stay, who repairs it and who pays?",
+    "text": "Tomorrow (Wed, 4 Nov) you have 1 viewing:\n• 09:00 — The Monarchy · agent Linh Trần\n\nWorth asking the landlord or agent on the spot:\n1. What does the rent include (management fee, internet, cleaning, parking)?\n2. Are electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?\n3. How many months' deposit? What are the conditions for getting it back when you move out?\n4. Is there an English or bilingual contract?\n5. Will the landlord register your temporary residence?\n6. Are pets allowed? Can guests stay overnight?\n7. If something breaks during your stay, who repairs it and who pays?",
     "rows": [
      [
       "View schedule"
@@ -330,11 +334,11 @@
     ]
    },
    "kind": "notice:prep_soon",
-   "payload": "{\"viewing_id\": \"vw:ece77f051489\", \"broker_id\": 77000101, \"slot_at\": 1793757600.0}"
+   "payload": "{\"viewing_id\": \"vw:ce4f235d665d\", \"broker_id\": 77000101, \"slot_at\": 1793757600.0}"
   },
   "debrief_ask": {
    "vi": {
-    "text": "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 Căn hộ 2PN Sơn Trà · 12 triệu · Còn trống",
+    "text": "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 The Monarchy · 11 triệu · Còn trống",
     "rows": [
      [
       "Ưng",
@@ -347,7 +351,7 @@
     ]
    },
    "en": {
-    "text": "Your Wed, 4 Nov, 09:00 viewing with Linh Trần: how was this home? One tap per home.\n\n🏠 Căn hộ 2PN Sơn Trà · 12 triệu · Available",
+    "text": "Your Wed, 4 Nov, 09:00 viewing with Linh Trần: how was this home? One tap per home.\n\n🏠 The Monarchy · 11 triệu · Available",
     "rows": [
      [
       "Liked",
@@ -360,7 +364,7 @@
     ]
    },
    "kind": "notice:debrief_ask",
-   "payload": "{\"viewing_id\": \"vw:ece77f051489\", \"broker_id\": 77000101, \"slot_at\": 1793757600.0, \"day\": \"2026-11-04\", \"through_slot\": 1793757600.0}"
+   "payload": "{\"viewing_id\": \"vw:ce4f235d665d\", \"broker_id\": 77000101, \"slot_at\": 1793757600.0, \"day\": \"2026-11-04\", \"through_slot\": 1793757600.0}"
   },
   "cancelled": {
    "vi": {
@@ -402,45 +406,235 @@
   }
  },
  "shots": {
-  "kh-me0": {
-   "path": "/me",
-   "text": "Trang thuê nhà\nChào Sarah\nYêu cầu của bạn\nSơn Trà · 2PN · ≤ 15 triệu\nĐang tìm\nĐề xuất\nCăn môi giới gửi cho bạn\n5\nLịch xem\nGiờ hẹn và lịch đã chốt\nRiêng tư & hồ sơ\nLiên hệ, căn đã giữ và lịch sử"
-  },
   "kh-request": {
-   "path": "/request/rr:c74168b30f0a",
-   "text": "Sửa nhu cầu thuê\nSửa nhu cầu thuê\n≤ 15M VND / tháng\n0 lượt đã dùng\nĐang mở\n2 PN\nSơn Trà\n13/11\nTôi có thú cưng\nCòn 3 lượt sửa \n · Còn 7 ngày\nChỉnh sửa · Ngân sách (₫/tháng)\nTối thiểu\nTối đa\nPhòng ngủ\nStudio\n1\n2\n3\nTừ 4 phòng\nKhu vực\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nNgày vào ở\nThú cưng\nTôi có thú cưng\nKhông có thú cưng\nLoại nhà\nBất kỳ loại nào\nCăn hộ\nMặt bằng\nNhà\nPhòng\nCăn studio\nBiệt thự\nKhu vực không muốn\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nHòa Cường\nAn Khê\nAn Hải\nHòa Khánh\nHải Vân\nHòa Xuân\nTam Kỳ\nQuảng Phú\nHương Trà\nBàn Thạch\nĐiện Bàn\nĐiện Bàn Đông\nAn Thắng\nĐiện Bàn Bắc\nHội An\nHội An Đông\nHội An Tây\nĐóng nhu cầu\nLưu thay đổi"
+   "path": "/request/rr:4152af2cdb1a",
+   "text": "Sửa nhu cầu thuê\nSửa nhu cầu thuê\n≤ 15M VND / tháng\n0 lượt đã dùng\nĐang mở\n2 PN\nSơn Trà\n13/11\nTôi có thú cưng\nCòn 3 lượt sửa \n · Còn 7 ngày\nChỉnh sửa · Ngân sách (₫/tháng)\nTối thiểu\nTối đa\nPhòng ngủ\nStudio\n1\n2\n3\nTừ 4 phòng\nKhu vực\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nNgày vào ở\nThú cưng\nTôi có thú cưng\nKhông có thú cưng\nLoại nhà\nBất kỳ loại nào\nCăn hộ\nMặt bằng\nNhà\nPhòng\nCăn studio\nBiệt thự\nKhu vực không muốn\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nHòa Cường\nAn Khê\nAn Hải\nHòa Khánh\nHải Vân\nHòa Xuân\nTam Kỳ\nQuảng Phú\nHương Trà\nBàn Thạch\nĐiện Bàn\nĐiện Bàn Đông\nAn Thắng\nĐiện Bàn Bắc\nHội An\nHội An Đông\nHội An Tây\nĐóng nhu cầu\nLưu thay đổi",
+   "main": "Lưu thay đổi"
+  },
+  "kh-request-en": {
+   "path": "/request/rr:4152af2cdb1a",
+   "text": "Edit rental request\nEdit rental request\n≤ 15M VND / month\nEdits used: 0\nOpen\n2 BR\nSơn Trà\nFri, 13 Nov\nI have pets\n3 edits left \n · Days left: 7\nEdit · Budget (₫/month)\nMinimum\nMaximum\nBedrooms\nStudio\n1\n2\n3\n4 or more\nAreas\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nMove-in date\nPets\nI have pets\nNo pets\nProperty type\nAny type\nApartment\nCommercial space\nHouse\nRoom\nStudio\nVilla\nExcluded areas\nHải Châu\nThanh Khê\nSơn Trà\nNgũ Hành Sơn\nLiên Chiểu\nCẩm Lệ\nHòa Cường\nAn Khê\nAn Hải\nHòa Khánh\nHải Vân\nHòa Xuân\nTam Kỳ\nQuảng Phú\nHương Trà\nBàn Thạch\nĐiện Bàn\nĐiện Bàn Đông\nAn Thắng\nĐiện Bàn Bắc\nHội An\nHội An Đông\nHội An Tây\nClose request\nSave changes",
+   "main": "Save changes"
   },
   "kh-offers": {
-   "path": "/offers/rr:c74168b30f0a",
-   "text": "So sánh đề xuất\nCăn dành cho bạn\n\nLinh Trần + 3 môi giới chọn · 5/5\n\nTất cả 5\nCho nuôi thú cưng\nDưới 12 triệu\n#1\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Linh Trần\n11 triệu\nKhớp 5/5\nBỏ qua\nLưu\n#2\nCăn hộ 2PN Sơn Trà\n2 PN · 2 WC · 74 m²\nSơn Trà · Tuấn Võ\n12,5 triệu\nKhớp 5/5\nBỏ qua\nLưu\n#3\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Mai Phạm\n10,5 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#4\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 65 m²\nSơn Trà · Hùng Lê\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#5\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 70 m²\nSơn Trà · Linh Trần\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\nSo sánh 5"
+   "path": "/offers/rr:4152af2cdb1a",
+   "text": "So sánh đề xuất\nCăn dành cho bạn\n\nLinh Trần + 3 môi giới chọn · 5/5\n\nTất cả 5\nCho nuôi thú cưng\nDưới 12 triệu\n#1\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Linh Trần\n11 triệu\nKhớp 5/5\nBỏ qua\nLưu\n#2\nCăn hộ 2PN Sơn Trà\n2 PN · 2 WC · 74 m²\nSơn Trà · Tuấn Võ\n12,5 triệu\nKhớp 5/5\nBỏ qua\nLưu\n#3\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Mai Phạm\n10,5 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#4\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 65 m²\nSơn Trà · Hùng Lê\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#5\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 70 m²\nSơn Trà · Linh Trần\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\nSo sánh 5",
+   "main": null
+  },
+  "kh-offers-en": {
+   "path": "/offers/rr:4152af2cdb1a",
+   "text": "Compare offers\nHomes for you\n\nPicked by Linh Trần + 3 more · 5 of 5\n\nAll 5\nPets allowed\nUnder 12 million\n#1\nThe Monarchy\n2 beds · 2 baths · 68 m²\nSon Tra · Linh Trần\n11 million\nFit 5/5\nSkip\nShortlist\n#2\nApartment 2BR Son Tra\n2 beds · 2 baths · 74 m²\nSon Tra · Tuấn Võ\n12.5 million\nFit 5/5\nSkip\nShortlist\n#3\nThe Monarchy\n2 beds · 2 baths · 68 m²\nSon Tra · Mai Phạm\n10.5 million\nFit 4/5\nSkip\nShortlist\n#4\nApartment 2BR Son Tra\n2 beds · 1 bath · 65 m²\nSon Tra · Hùng Lê\n12 million\nFit 4/5\nSkip\nShortlist\n#5\nApartment 2BR Son Tra\n2 beds · 1 bath · 70 m²\nSon Tra · Linh Trần\n12 million\nFit 4/5\nSkip\nShortlist\nCompare 5",
+   "main": null
   },
   "kh-compare": {
-   "path": "/offers/rr:c74168b30f0a",
-   "text": "So sánh đề xuất\nCăn dành cho bạn\n\nLinh Trần + 3 môi giới chọn · 5/5\n\nTheo môi giới\nSo sánh\nRẻ nhất\n10,5 triệu\nThe Monarchy\nMai Phạm\nHợp nhất\nKhớp 5/5\nThe Monarchy\nGiá/tháng\nKhớp\nDiện tích\nPN · WC\nCọc\nNội thất\nThú cưng\nTrống từ\n#1\nThe Monarchy\nLinh Trần\nLưu\n11 triệu\nKhớp 5/5\n68 m²\n2 PN · 2 WC\n2 tháng\nnội thất đầy đủ\nCho nuôi\nTrống từ 06/11\n#2\nCăn hộ 2PN Sơn Trà\nTuấn Võ\nLưu\n12,5 triệu\nKhớp 5/5\n74 m²\n2 PN · 2 WC\n2 tháng\nnội thất đầy đủ\nCho nuôi\nTrống từ 06/11\n#3\nThe Monarchy\nMai Phạm\nLưu\n10,5 triệu\nKhớp 4/5\n68 m²\n2 PN · 2 WC\n1 tháng\nnội thất đầy đủ\nHỏi chủ nhà\nTrống từ 06/11\n#4\nCăn hộ 2PN Sơn Trà\nHùng Lê\nLưu\n12 triệu\nKhớp 4/5\n65 m²\n2 PN · 1 WC\n1 tháng\nnội thất đầy đủ\nHỏi chủ nhà\nTrống từ 06/11\n#5\nCăn hộ 2PN Sơn Trà\nLinh Trần\nLưu\n12 triệu\nKhớp 4/5\n70 m²\n2 PN · 1 WC\n2 tháng\nnội thất cơ bản\nHỏi chủ nhà\nTrống từ 06/11\n\nTốt nhất trong so sánh · Vuốt ngang để so sánh"
+   "path": "/offers/rr:4152af2cdb1a",
+   "text": "So sánh đề xuất\nCăn dành cho bạn\n\nLinh Trần + 3 môi giới chọn · 5/5\n\nTheo môi giới\nSo sánh\nRẻ nhất\n10,5 triệu\nThe Monarchy\nMai Phạm\nHợp nhất\nKhớp 5/5\nThe Monarchy\nGiá/tháng\nKhớp\nDiện tích\nPN · WC\nCọc\nNội thất\nThú cưng\nTrống từ\n#1\nThe Monarchy\nLinh Trần\nLưu\n11 triệu\nKhớp 5/5\n68 m²\n2 PN · 2 WC\n2 tháng\nnội thất đầy đủ\nCho nuôi\nTrống từ 06/11\n#2\nCăn hộ 2PN Sơn Trà\nTuấn Võ\nLưu\n12,5 triệu\nKhớp 5/5\n74 m²\n2 PN · 2 WC\n2 tháng\nnội thất đầy đủ\nCho nuôi\nTrống từ 06/11\n#3\nThe Monarchy\nMai Phạm\nLưu\n10,5 triệu\nKhớp 4/5\n68 m²\n2 PN · 2 WC\n1 tháng\nnội thất đầy đủ\nHỏi chủ nhà\nTrống từ 06/11\n#4\nCăn hộ 2PN Sơn Trà\nHùng Lê\nLưu\n12 triệu\nKhớp 4/5\n65 m²\n2 PN · 1 WC\n1 tháng\nnội thất đầy đủ\nHỏi chủ nhà\nTrống từ 06/11\n#5\nCăn hộ 2PN Sơn Trà\nLinh Trần\nLưu\n12 triệu\nKhớp 4/5\n70 m²\n2 PN · 1 WC\n2 tháng\nnội thất cơ bản\nHỏi chủ nhà\nTrống từ 06/11\n\nTốt nhất trong so sánh · Vuốt ngang để so sánh",
+   "main": null
+  },
+  "kh-compare-en": {
+   "path": "/offers/rr:4152af2cdb1a",
+   "text": "Compare offers\nHomes for you\n\nPicked by Linh Trần + 3 more · 5 of 5\n\nBy agent\nCompare\nCheapest\n10.5 million\nThe Monarchy\nMai Phạm\nBest fit\nFit 5/5\nThe Monarchy\nPrice/month\nFit\nSize\nBeds · baths\nDeposit\nFurnishing\nPets\nAvailable\n#1\nThe Monarchy\nLinh Trần\nShortlist\n11 million\nFit 5/5\n68 m²\n2 beds · 2 baths\n2 mo\nFully furnished\nPets allowed\nAvailable from Fri, 6 Nov\n#2\nApartment 2BR Son Tra\nTuấn Võ\nShortlist\n12.5 million\nFit 5/5\n74 m²\n2 beds · 2 baths\n2 mo\nFully furnished\nPets allowed\nAvailable from Fri, 6 Nov\n#3\nThe Monarchy\nMai Phạm\nShortlist\n10.5 million\nFit 4/5\n68 m²\n2 beds · 2 baths\n1 mo\nFully furnished\nAsk landlord\nAvailable from Fri, 6 Nov\n#4\nApartment 2BR Son Tra\nHùng Lê\nShortlist\n12 million\nFit 4/5\n65 m²\n2 beds · 1 bath\n1 mo\nFully furnished\nAsk landlord\nAvailable from Fri, 6 Nov\n#5\nApartment 2BR Son Tra\nLinh Trần\nShortlist\n12 million\nFit 4/5\n70 m²\n2 beds · 1 bath\n2 mo\nBasic furnishing\nAsk landlord\nAvailable from Fri, 6 Nov\n\nBest in this comparison · Swipe sideways to compare",
+   "main": null
   },
   "kh-home": {
-   "path": "/offers/rr:c74168b30f0a/home/9dc756902b45",
-   "text": "The Monarchy\nTrống từ 06/11\n1/3\n11 triệu\nKhớp 5/5\ni Chưa đủ dữ liệu giá khu này.\nThe Monarchy\nSơn Trà\n2\nPhòng ngủ\n2\nPhòng tắm\n68 m²\nDiện tích\nL\nLinh Trần\nThông tin liên hệ vẫn được ẩn ở bước này.\nNội thất\nnội thất đầy đủ\nThú cưng\nCho nuôi\nCọc\n2 tháng\nTrống từ\nTrống từ 06/11\nKhớp\nKhớp 5/5\nChọn căn này"
+   "path": "/offers/rr:4152af2cdb1a/home/313ef9a764d4",
+   "text": "The Monarchy\nTrống từ 06/11\n1/3\n11 triệu\nKhớp 5/5\ni Chưa đủ dữ liệu giá khu này.\nThe Monarchy\nSơn Trà\n2\nPhòng ngủ\n2\nPhòng tắm\n68 m²\nDiện tích\nL\nLinh Trần\nThông tin liên hệ vẫn được ẩn ở bước này.\nNội thất\nnội thất đầy đủ\nThú cưng\nCho nuôi\nCọc\n2 tháng\nTrống từ\nTrống từ 06/11\nKhớp\nKhớp 5/5\nChọn căn này",
+   "main": "Chọn căn này"
+  },
+  "kh-home-en": {
+   "path": "/offers/rr:4152af2cdb1a/home/313ef9a764d4",
+   "text": "The Monarchy\nAvailable from Fri, 6 Nov\n1/3\n11 million\nFit 5/5\ni Not enough price data for this area yet.\nThe Monarchy\nSon Tra\n2\nBedrooms\n2\nBathrooms\n68 m²\nSize\nL\nLinh Trần\nContact details stay hidden at this step.\nFurnishing\nFully furnished\nPets\nPets allowed\nDeposit\n2 mo\nAvailable\nAvailable from Fri, 6 Nov\nFit\nFit 5/5\nChoose this home",
+   "main": "Choose this home"
+  },
+  "kh-offers-picked": {
+   "path": "/offers/rr:4152af2cdb1a/home/313ef9a764d4",
+   "text": "So sánh đề xuất\nCăn dành cho bạn\n\nLinh Trần + 3 môi giới chọn · 5/5\n\nTất cả 5\nCho nuôi thú cưng\nDưới 12 triệu\n#1\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Linh Trần\n11 triệu\nKhớp 5/5\nBỏ qua\nĐã lưu\n#2\nCăn hộ 2PN Sơn Trà\n2 PN · 2 WC · 74 m²\nSơn Trà · Tuấn Võ\n12,5 triệu\nKhớp 5/5\nBỏ qua\nLưu\n#3\nThe Monarchy\n2 PN · 2 WC · 68 m²\nSơn Trà · Mai Phạm\n10,5 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#4\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 65 m²\nSơn Trà · Hùng Lê\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\n#5\nCăn hộ 2PN Sơn Trà\n2 PN · 1 WC · 70 m²\nSơn Trà · Linh Trần\n12 triệu\nKhớp 4/5\nBỏ qua\nLưu\nSo sánh 5\nĐặt lịch xem 1 căn",
+   "main": "Đặt lịch xem 1 căn"
+  },
+  "kh-offers-picked-en": {
+   "path": "/offers/rr:4152af2cdb1a/home/313ef9a764d4",
+   "text": "Compare offers\nHomes for you\n\nPicked by Linh Trần + 3 more · 5 of 5\n\nAll 5\nPets allowed\nUnder 12 million\n#1\nThe Monarchy\n2 beds · 2 baths · 68 m²\nSon Tra · Linh Trần\n11 million\nFit 5/5\nSkip\nShortlisted\n#2\nApartment 2BR Son Tra\n2 beds · 2 baths · 74 m²\nSon Tra · Tuấn Võ\n12.5 million\nFit 5/5\nSkip\nShortlist\n#3\nThe Monarchy\n2 beds · 2 baths · 68 m²\nSon Tra · Mai Phạm\n10.5 million\nFit 4/5\nSkip\nShortlist\n#4\nApartment 2BR Son Tra\n2 beds · 1 bath · 65 m²\nSon Tra · Hùng Lê\n12 million\nFit 4/5\nSkip\nShortlist\n#5\nApartment 2BR Son Tra\n2 beds · 1 bath · 70 m²\nSon Tra · Linh Trần\n12 million\nFit 4/5\nSkip\nShortlist\nCompare 5\nBook viewings (1)",
+   "main": "Book viewings (1)"
+  },
+  "kh-schedule0": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "Bạn rảnh lúc nào?\n\nChọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.\n\n0\ngiờ rảnh đã chọn\n1 căn của 1 môi giới\nNgày xem · còn 6 ngày có giờ\nThứ 4, 04/11\n›\nSáng9–11h\nCả buổi\n0/3\n09:00\n10:00\n11:00\nChiều13–16h\nCả buổi\n0/4\n13:00\n14:00\n15:00\n16:00\nTối18–19h\nCả buổi\n0/2\n18:00\n19:00\nĐã chọn\nKhông thể chọn\nCăn sẽ xem\n1 căn · 1 môi giới\nThe Monarchy\nSơn Trà · Linh Trần\n11 triệu\nMôi giới liên hệ bạn qua\nĐiện thoại\nZalo\nWhatsApp\nTelegram\nDùng số Telegram\n\nⓘ\nKhi môi giới chốt giờ, số của bạn mở cho đúng người đó: Linh Trần. Chưa chốt thì họ không thấy.\n\nChọn ít nhất 1 giờ để gửi",
+   "main": "Chọn ít nhất 1 giờ để gửi"
+  },
+  "kh-schedule0-en": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "When are you free?\n\nPick every hour you're free. An agent will confirm one.\n\n0\nfree hours picked\n1 home from 1 agent\nViewing day · 6 days with hours\nWed, 4 Nov\n›\nMorning9–11\nWhole session\n0/3\n09:00\n10:00\n11:00\nAfternoon13–16\nWhole session\n0/4\n13:00\n14:00\n15:00\n16:00\nEvening18–19\nWhole session\n0/2\n18:00\n19:00\nSelected\nUnavailable\nHomes to view\n1 home · 1 agent\nThe Monarchy\nSon Tra · Linh Trần\n11 million\nAgents contact you via\nPhone\nZalo\nWhatsApp\nTelegram\nUse Telegram number\n\nⓘ\nWhen an agent confirms a time, your contact is shared only with that person: Linh Trần. Until then they cannot see it.\n\nPick at least 1 hour to send",
+   "main": "Pick at least 1 hour to send"
+  },
+  "kh-schedule1": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "Bạn rảnh lúc nào?\n\nChọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.\n\n3\ngiờ rảnh đã chọn · 1 ngày\n1 căn của 1 môi giới\n›\nNgày xem · còn 6 ngày có giờ\nThứ 4, 04/11\n›\nSáng9–11h\nCả buổi\n3/3\n09:00\n10:00\n11:00\nChiều13–16h\nCả buổi\n0/4\n13:00\n14:00\n15:00\n16:00\nTối18–19h\nCả buổi\n0/2\n18:00\n19:00\nĐã chọn\nKhông thể chọn\nCăn sẽ xem\n1 căn · 1 môi giới\nThe Monarchy\nSơn Trà · Linh Trần\n11 triệu\nMôi giới liên hệ bạn qua\nĐiện thoại\nZalo\nWhatsApp\nTelegram\nDùng số Telegram\n\nⓘ\nKhi môi giới chốt giờ, số của bạn mở cho đúng người đó: Linh Trần. Chưa chốt thì họ không thấy.\n\nGửi 3 giờ rảnh",
+   "main": "Gửi 3 giờ rảnh"
+  },
+  "kh-schedule1-en": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "When are you free?\n\nPick every hour you're free. An agent will confirm one.\n\n3\nfree hours picked · 1 day\n1 home from 1 agent\n›\nViewing day · 6 days with hours\nWed, 4 Nov\n›\nMorning9–11\nWhole session\n3/3\n09:00\n10:00\n11:00\nAfternoon13–16\nWhole session\n0/4\n13:00\n14:00\n15:00\n16:00\nEvening18–19\nWhole session\n0/2\n18:00\n19:00\nSelected\nUnavailable\nHomes to view\n1 home · 1 agent\nThe Monarchy\nSon Tra · Linh Trần\n11 million\nAgents contact you via\nPhone\nZalo\nWhatsApp\nTelegram\nUse Telegram number\n\nⓘ\nWhen an agent confirms a time, your contact is shared only with that person: Linh Trần. Until then they cannot see it.\n\nSend 3 free hours",
+   "main": "Send 3 free hours"
   },
   "kh-schedule": {
-   "path": "/schedule/rr:c74168b30f0a",
-   "text": "Bạn rảnh lúc nào?\n\nChọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.\n\n5\ngiờ rảnh đã chọn · 1 ngày\n2 căn của 1 môi giới\n›\nNgày xem · còn 7 ngày có giờ\nThứ 3, 03/11 · Hôm nay\n›\nSáng9–11h\nHết giờ\n09:00\n10:00\n11:00\nChiều13–16h\nCả buổi\n4/4\n13:00\n14:00\n15:00\n16:00\nTối18–19h\nCả buổi\n1/2\n18:00\n19:00\nĐã chọn\nKhông thể chọn\n\nGiờ cách bây giờ chưa đủ 4 tiếng thì chưa chọn được.\n\nCăn sẽ xem\n2 căn · 1 môi giới\nThe Monarchy\nSơn Trà · Linh Trần\n11 triệu\nCăn hộ 2PN Sơn Trà\nSơn Trà · Linh Trần\n12 triệu\nMôi giới liên hệ bạn qua\nĐiện thoại\nZalo\nWhatsApp\nTelegram\nDùng số Telegram\n\nⓘ\nKhi môi giới chốt giờ, số của bạn mở cho đúng người đó: Linh Trần. Chưa chốt thì họ không thấy.\n\nGửi 5 giờ rảnh"
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "Bạn rảnh lúc nào?\n\nChọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.\n\n4\ngiờ rảnh đã chọn · 1 ngày\n1 căn của 1 môi giới\n›\nNgày xem · còn 6 ngày có giờ\nThứ 4, 04/11\n›\nSáng9–11h\nCả buổi\n3/3\n09:00\n10:00\n11:00\nChiều13–16h\nCả buổi\n1/4\n13:00\n14:00\n15:00\n16:00\nTối18–19h\nCả buổi\n0/2\n18:00\n19:00\nĐã chọn\nKhông thể chọn\nCăn sẽ xem\n1 căn · 1 môi giới\nThe Monarchy\nSơn Trà · Linh Trần\n11 triệu\nMôi giới liên hệ bạn qua\nĐiện thoại\nZalo\nWhatsApp\nTelegram\nDùng số Telegram\n\nⓘ\nKhi môi giới chốt giờ, số của bạn mở cho đúng người đó: Linh Trần. Chưa chốt thì họ không thấy.\n\nGửi 4 giờ rảnh",
+   "main": "Gửi 4 giờ rảnh"
+  },
+  "kh-schedule-en": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "When are you free?\n\nPick every hour you're free. An agent will confirm one.\n\n4\nfree hours picked · 1 day\n1 home from 1 agent\n›\nViewing day · 6 days with hours\nWed, 4 Nov\n›\nMorning9–11\nWhole session\n3/3\n09:00\n10:00\n11:00\nAfternoon13–16\nWhole session\n1/4\n13:00\n14:00\n15:00\n16:00\nEvening18–19\nWhole session\n0/2\n18:00\n19:00\nSelected\nUnavailable\nHomes to view\n1 home · 1 agent\nThe Monarchy\nSon Tra · Linh Trần\n11 million\nAgents contact you via\nPhone\nZalo\nWhatsApp\nTelegram\nUse Telegram number\n\nⓘ\nWhen an agent confirms a time, your contact is shared only with that person: Linh Trần. Until then they cannot see it.\n\nSend 4 free hours",
+   "main": "Send 4 free hours"
+  },
+  "kh-schedule-sent": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "Bạn rảnh lúc nào?\n\nChọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.\n\n4\ngiờ rảnh đã chọn · 1 ngày\n1 căn của 1 môi giới\n›\nNgày xem · còn 6 ngày có giờ\nThứ 4, 04/11\n›\nSáng9–11h\nCả buổi\n3/3\n09:00\n10:00\n11:00\nChiều13–16h\nCả buổi\n1/4\n13:00\n14:00\n15:00\n16:00\nTối18–19h\nCả buổi\n0/2\n18:00\n19:00\nĐã chọn\nKhông thể chọn\nCăn sẽ xem\n1 căn · 1 môi giới\nThe Monarchy\nSơn Trà · Linh Trần\n11 triệu\nMôi giới liên hệ bạn qua\n•••••••999\n\nMôi giới chỉ nhận liên hệ này sau khi lịch xem được xác nhận.\n\nAi có số của bạn\n›\nLịch đã đặt\n›\n\nⓘ\nKhi môi giới chốt giờ, số •••••••999 của bạn mở cho đúng người đó: Linh Trần. Chưa chốt thì họ không thấy.\n\nGửi 4 giờ rảnh",
+   "main": "Gửi 4 giờ rảnh"
+  },
+  "kh-schedule-sent-en": {
+   "path": "/schedule/rr:4152af2cdb1a",
+   "text": "When are you free?\n\nPick every hour you're free. An agent will confirm one.\n\n4\nfree hours picked · 1 day\n1 home from 1 agent\n›\nViewing day · 6 days with hours\nWed, 4 Nov\n›\nMorning9–11\nWhole session\n3/3\n09:00\n10:00\n11:00\nAfternoon13–16\nWhole session\n1/4\n13:00\n14:00\n15:00\n16:00\nEvening18–19\nWhole session\n0/2\n18:00\n19:00\nSelected\nUnavailable\nHomes to view\n1 home · 1 agent\nThe Monarchy\nSon Tra · Linh Trần\n11 million\nAgents contact you via\n•••••••999\n\nAgents only receive this contact after a viewing is confirmed.\n\nWho has your number\n›\nBooked viewings\n›\n\nⓘ\nWhen an agent confirms a time, your contact •••••••999 is shared only with that person: Linh Trần. Until then they cannot see it.\n\nSend 4 free hours",
+   "main": "Send 4 free hours"
   },
   "kh-booked": {
-   "path": "/booked/rr:c74168b30f0a",
-   "text": "Lịch đã đặt\n09:00\nThứ Tư, 04/11\nLịch còn hiệu lực\nL\nLinh Trần\n0911000111\n2 căn\nThe Monarchy\n11 triệu\nCăn hộ 2PN Sơn Trà\n12 triệu\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ\nXem cả 7\nGiá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\nĐiện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\nCọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\nTrước khi đi\nXem sổ hồng hoặc giấy uỷ quyền của người cho thuê.\nKhông đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.\nMọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.\nKhi nhận nhà, chụp ảnh hiện trạng từng phòng.\nMình không đi được\nGọi Linh Trần"
+   "path": "/booked/rr:4152af2cdb1a",
+   "text": "Lịch đã đặt\n09:00\nThứ Tư, 04/11\nLịch còn hiệu lực\nL\nLinh Trần\n0911000111\n1 căn\nThe Monarchy\n11 triệu\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ\nXem cả 7\nGiá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\nĐiện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\nCọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\nTrước khi đi\nXem sổ hồng hoặc giấy uỷ quyền của người cho thuê.\nKhông đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.\nMọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.\nKhi nhận nhà, chụp ảnh hiện trạng từng phòng.\nMình không đi được\nGọi Linh Trần",
+   "main": "Gọi Linh Trần"
+  },
+  "kh-booked-en": {
+   "path": "/booked/rr:4152af2cdb1a",
+   "text": "Booked viewings\n09:00\nWed, 4 Nov\nViewing active\nL\nLinh Trần\n0911000111\nHomes: 1\nThe Monarchy\n11 million\nWorth asking the landlord or agent on the spot\nSee all 7\nWhat does the rent include (management fee, internet, cleaning, parking)?\nAre electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?\nHow many months' deposit? What are the conditions for getting it back when you move out?\nBefore you leave\nAsk to see the ownership certificate (pink book) or the landlord's letter of authorisation.\nNever pay a holding deposit for a home you haven't seen in person.\nEvery amount you agree on must be written into the contract.\nWhen you move in, take photos of every room as it is.\nCan't make it\nCall Linh Trần",
+   "main": "Call Linh Trần"
   },
   "kh-me": {
    "path": "/me",
-   "text": "Trang thuê nhà\nChào Sarah\nHôm nay\n09:00\nSắp tới giờ xem\n1 căn · 04/11 · 09:00\nYêu cầu của bạn\nSơn Trà · 2PN · ≤ 15 triệu\nĐang tìm\nĐề xuất\nCăn môi giới gửi cho bạn\n5\nLịch xem\nGiờ hẹn và lịch đã chốt\n1\nRiêng tư & hồ sơ\nLiên hệ, căn đã giữ và lịch sử"
+   "text": "Trang thuê nhà\nChào Sarah\nHôm nay\n09:00\nSắp tới giờ xem\n1 căn · 04/11 · 09:00\nYêu cầu của bạn\nSơn Trà · 2PN · ≤ 15 triệu\nĐang tìm\nĐề xuất\nCăn môi giới gửi cho bạn\n5\nLịch xem\nGiờ hẹn và lịch đã chốt\n1\nRiêng tư & hồ sơ\nLiên hệ, căn đã giữ và lịch sử",
+   "main": null
+  },
+  "kh-me-en": {
+   "path": "/me",
+   "text": "Your rental\nHi, Sarah\nToday\n09:00\nUpcoming viewing\nHomes: 1 · Wed, 4 Nov · 09:00\nMy request\nSon Tra · 2-bed · ≤ 15 million\nSearching\nOffers\nHomes agents sent you\n5\nViewing schedule\nTimes and confirmed viewings\n1\nPrivacy & profile\nContacts, saved homes and history",
+   "main": null
   },
   "kh-debrief": {
-   "path": "/debrief/rr:c74168b30f0a",
-   "text": "Phản hồi buổi xem\nCĂN 1 TRÊN 2 · ĐÃ XEM 04/11, 09:00 · LINH TRẦN\nCăn hộ 2PN Sơn Trà\n2PN · 70 m²\n12 triệu\nCòn trống\nBạn thấy căn này thế nào?\nƯng\nKhông ưng\nCó thể chốt\nKhông xem được\n\nMột chạm là đủ. Bước sau có thể thêm chi tiết.\n\nCăn tiếp\nThe Monarchy\n11 triệu"
+   "path": "/debrief/rr:4152af2cdb1a",
+   "text": "Phản hồi buổi xem\nCĂN 1 TRÊN 1 · ĐÃ XEM 04/11, 09:00 · LINH TRẦN\nThe Monarchy\n2PN · 68 m²\n11 triệu\nCòn trống\nBạn thấy căn này thế nào?\nƯng\nKhông ưng\nCó thể chốt\nKhông xem được\n\nMột chạm là đủ. Bước sau có thể thêm chi tiết.",
+   "main": null
+  },
+  "kh-debrief-en": {
+   "path": "/debrief/rr:4152af2cdb1a",
+   "text": "Viewing feedback\nHOME 1 OF 1 · VIEWED WED, 4 NOV, 09:00 · LINH TRẦN\nThe Monarchy\n2BR · 68 m²\n11 million\nAvailable\nDid you like this home?\nLiked\nDidn't like\nMight take it\nCould not view\n\nOne tap is enough. You can add details next.",
+   "main": null
   },
   "kh-kept": {
-   "path": "/kept/rr:c74168b30f0a",
-   "text": "Căn bạn đã ưng\nCăn bạn đã ưng\nNhu cầu của bạn đã kết thúc. Bạn có muốn giữ danh sách căn đã ưng để xem lại sau không?\n2 căn bạn đã ưng\nLưu tới 12/12/2026\nCăn hộ 2PN Sơn Trà\nSơn Trà\n12 triệu\nThe Monarchy\nSơn Trà\n11 triệu\nKhông giữ\nGiữ danh sách"
+   "path": "/kept/rr:4152af2cdb1a",
+   "text": "Căn bạn đã ưng\nCăn bạn đã ưng\nNhu cầu của bạn đã kết thúc. Bạn có muốn giữ danh sách căn đã ưng để xem lại sau không?\n1 căn bạn đã ưng\nLưu tới 12/12/2026\nThe Monarchy\nSơn Trà\n11 triệu\nKhông giữ\nGiữ danh sách",
+   "main": "Giữ danh sách"
+  },
+  "kh-kept-en": {
+   "path": "/kept/rr:4152af2cdb1a",
+   "text": "Homes you liked\nHomes you liked\nYour request has ended. Keep the list of homes you liked so you can look back at it later?\n1 homes you liked\nKept until Sat, 12 Dec 2026\nThe Monarchy\nSơn Trà\n11 million\nDon't keep\nKeep the list",
+   "main": "Keep the list"
+  }
+ },
+ "taps": {
+  "kh-offers": {
+   "vi": [
+    0.041,
+    0.922,
+    0.9179,
+    0.0634
+   ],
+   "en": [
+    0.041,
+    0.922,
+    0.9179,
+    0.0634
+   ]
+  },
+  "kh-compare": {
+   "vi": [
+    0.2667,
+    0.3463,
+    0.3487,
+    0.1573
+   ],
+   "en": [
+    0.2667,
+    0.3463,
+    0.3487,
+    0.1573
+   ]
+  },
+  "kh-home": {
+   "vi": [
+    0.041,
+    0.922,
+    0.9179,
+    0.0634
+   ],
+   "en": [
+    0.041,
+    0.922,
+    0.9179,
+    0.0634
+   ]
+  },
+  "kh-offers-picked": {
+   "vi": [
+    0.5128,
+    0.922,
+    0.4462,
+    0.0634
+   ],
+   "en": [
+    0.5128,
+    0.922,
+    0.4462,
+    0.0634
+   ]
+  },
+  "kh-schedule0": {
+   "vi": [
+    0.6695,
+    0.2488,
+    0.2536,
+    0.039
+   ],
+   "en": [
+    0.5657,
+    0.2732,
+    0.3574,
+    0.039
+   ]
+  },
+  "kh-schedule1": {
+   "vi": [
+    0.2936,
+    0.4,
+    0.1962,
+    0.0537
+   ],
+   "en": [
+    0.2936,
+    0.4244,
+    0.1962,
+    0.0537
+   ]
+  },
+  "kh-schedule": {
+   "vi": [
+    0.041,
+    0.9293,
+    0.9179,
+    0.0561
+   ],
+   "en": [
+    0.041,
+    0.9293,
+    0.9179,
+    0.0561
+   ]
   }
  }
 }
