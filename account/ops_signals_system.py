@@ -466,7 +466,7 @@ TEXTS = {"ssh_login": _text_ssh_login, "ssh_password": _text_ssh_password, "weba
 
 LABELS = {
     "ssh_login": lambda d: [("Xem đăng nhập", "ssh_view"), ("Đúng là tôi", "mine")],
-    "ssh_password": lambda d: [("Đã siết, kiểm lại", "recheck")],
+    "ssh_password": lambda d: [("Kiểm lại" if d.get("unknown_file") else "Đã siết, kiểm lại", "recheck")],
     "webapp_dev": lambda d: [("Khởi động lại web", "restart")],
     "queue_stuck": lambda d: [("Khởi động lại", "restart"), ("Xem log", "logs")],
     "web_slow": lambda d: [("Khởi động lại web", "restart"), ("Xem log", "logs")],

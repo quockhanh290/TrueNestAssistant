@@ -50,6 +50,11 @@ def test_unreadable_before_value_is_unknown(cfg, monkeypatch):
     assert "50-cloud-init.conf" in oss._text_ssh_password(items[0]["data"])
 
 
+def test_button_label():
+    assert oss.LABELS["ssh_password"]({"probes": 1}) == [("Đã siết, kiểm lại", "recheck")]
+    assert oss.LABELS["ssh_password"]({"probes": 1, "unknown_file": "x.conf"}) == [("Kiểm lại", "recheck")]
+
+
 def test_readable_cases_unchanged(cfg):
     d, main = cfg
     first = oss.ssh_password(NOW)
