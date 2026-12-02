@@ -169,6 +169,12 @@ async def record_last_seen(update, context):
         if (not user.is_bot
                 and getattr(update.effective_chat, "type", None) == "private"):
             db.gate.note_bot_use(user.id)
+            # OUTBOXDROP: a message or button press (/start included) proves he can read the bot again; a
+            # my_chat_member update (the block itself) is not one.
+            if getattr(update, "message", None) is not None or getattr(update, "callback_query", None) is not None:
+                from db import outbox_block
+                if outbox_block.clear(user.id):
+                    log.info("broker %s wrote again: blocked-bot flag cleared", user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)
         if now_ts - _last_seen_writes.get(user.id, 0) < 600:

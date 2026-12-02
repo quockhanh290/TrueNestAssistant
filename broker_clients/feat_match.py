@@ -1078,12 +1078,27 @@ async def _send_bridge_row(ctx, n):
     if not db_notify.claim_notification(n["id"]):
         return
     started = _clock()
+    from db import outbox_block
+    target = outbox_block.target_broker(n.get("payload"))
+    drop_reason = None
     try:
-        await _handle_bridge_outbox_row(ctx, n)
+        if target and outbox_block.is_blocked(target):       # OUTBOXDROP: he blocked the bot; nothing is sent
+            drop_reason = "broker_blocked_bot"
+            log.info("bridge outbox %s skipped: broker %s blocked the bot", n.get("id"), target)
+        else:
+            await _handle_bridge_outbox_row(ctx, n)
     except Exception as exc:
         log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
+        if target and outbox_block.is_blocked_error(exc):
+            try:
+                outbox_block.mark_blocked(target, type(exc).__name__)
+            except Exception as e5:
+                log.warning("broker %s not flagged: %s", target, e5)
     finally:
-        db.mark_notification_sent(n["id"])
+        if drop_reason:
+            db_notify.mark_notification_dropped(n["id"], drop_reason)
+        else:
+            db.mark_notification_sent(n["id"])
         ms = int(round((_clock() - started) * 1000))
         if ms > 1000:
             log.info("bridge outbox %s chạy %d ms", n.get("ntype"), ms)
@@ -1106,7 +1121,15 @@ async def send_outbox_notifications(ctx):
     # delivered, nothing to deliver (dropped), or failed. The queue is read
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
+    from db import outbox_block
     for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
+        # OUTBOXDROP: a broker who blocked the bot gets nothing until he writes again; the row is closed with its reason.
+        target = outbox_block.target_broker(n.get("payload"))
+        if target and outbox_block.is_blocked(target):
+            if db_notify.claim_notification(n["id"]):
+                db_notify.mark_notification_dropped(n["id"], "broker_blocked_bot")
+                log.info("outbox %s skipped: broker %s blocked the bot", n.get("id"), target)
+            continue
         # QUIETPRON: an unprompted DM to a broker in his own quiet hours waits (row kept, same order) until they end.
         due = db_notify.outbox_quiet_due(n["ntype"], n.get("payload"))
         if due:
@@ -1212,6 +1235,9 @@ async def send_outbox_notifications(ctx):
                 retry_notices, retry_exc = [], None
                 for notice in (n.get("payload") or {}).get("notices", []):
                     try:
+                        if outbox_block.is_blocked(notice["broker_id"]):      # OUTBOXDROP
+                            log.info("match_close notice to %s skipped: blocked the bot", notice.get("broker_id"))
+                            continue
                         due = db.broker_quiet_until(notice["broker_id"], db.core._now())   # QUIETPRON
                         if due > db.core._now():
                             _hold_row("match_close", n.get("request_id"),
@@ -1225,6 +1251,8 @@ async def send_outbox_notifications(ctx):
                         if db_notify.classify_send_error(e2) == "transient":
                             retry_notices.append(notice)
                             retry_exc = e2
+                        elif outbox_block.is_blocked_error(e2) and outbox_block.target_broker(notice):
+                            outbox_block.mark_blocked(notice["broker_id"], type(e2).__name__)    # OUTBOXDROP
                         log.warning("match_close notice to %s failed (%s): %s", notice.get("broker_id"),
                                     db_notify.classify_send_error(e2), e2)
                 if retry_notices:
@@ -1486,6 +1514,10 @@ async def send_outbox_notifications(ctx):
                 log.error("outbox notification %s has unknown kind %r; dropping",
                           n.get("id"), n.get("ntype"))
                 drop_reason = "unknown_kind:%s" % n.get("ntype")      # FLOWFIX-B F10: marked, so never read again
+                try:
+                    outbox_block.record_unknown_kind(n.get("ntype"))     # OUTBOXDROP: one ops signal per kind per day
+                except Exception as e4:
+                    log.warning("outbox unknown kind not recorded: %s", e4)
         except Exception as e:
             # FLOWFIX-B F9: a transient failure (network, 429, 5xx) goes back for a later poll, up to a cap;
             # a permanent one (broker blocked the bot, chat gone, text refused) is dropped with its reason.
@@ -1495,6 +1527,11 @@ async def send_outbox_notifications(ctx):
             else:
                 drop_reason = "%s: %s" % (type(e).__name__, e)
                 log.warning("outbox notification %s failed (dropped): %s", n.get("id"), e)
+                if target and outbox_block.is_blocked_error(e):     # OUTBOXDROP: flag him, one ops signal reads it
+                    try:
+                        outbox_block.mark_blocked(target, type(e).__name__)
+                    except Exception as e5:
+                        log.warning("broker %s not flagged: %s", target, e5)
         finally:
             # Mark done regardless of type/outcome. Unknown kinds are logged
             # once and dropped so 20 bad rows cannot starve the queue.

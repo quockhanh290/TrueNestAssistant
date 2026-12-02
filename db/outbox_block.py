@@ -1,0 +1,112 @@
+"""OUTBOXDROP (02/12): what the broker bot does when a web->bot row cannot be delivered for good.
+
+Two facts are kept here, both read back by the ops signals (account/ops_signals_outbox.py):
+  * broker_bot_blocked: the broker blocked the bot (Forbidden), the chat is gone or the user was deactivated.
+    While the flag stands no row is sent to that broker (skipped with a log line); it clears by itself when
+    the broker next writes to the bot or presses /start (bot.record_last_seen).
+  * outbox_drop_events: an outbox row of a kind no dispatcher knows (a programming error), once per kind per day.
+Logic only: no Telegram import, errors are recognised by name along their MRO (like db.notify.classify_send_error).
+Own small tables, created on first write: no change to the shared brokers table.
+"""
+import logging
+import sqlite3
+from contextlib import closing
+
+from . import core
+from . import vntime
+
+log = logging.getLogger(__name__)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS broker_bot_blocked (
+ broker_id INTEGER PRIMARY KEY, blocked_at REAL NOT NULL, reason TEXT
+);
+CREATE TABLE IF NOT EXISTS outbox_drop_events (
+ kind TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first_at REAL NOT NULL,
+ PRIMARY KEY (kind, day)
+);
+"""
+
+
+def _ensure(conn):
+    conn.executescript(SCHEMA)
+
+
+def is_blocked_error(exc):
+    """True when no later try can reach the broker: Forbidden (blocked the bot, user deactivated, never
+    started) or BadRequest 'chat not found'. Any other permanent error (text refused) is not a block."""
+    names = {cls.__name__ for cls in type(exc).__mro__}
+    if "Forbidden" in names:
+        return True
+    return "BadRequest" in names and "chat not found" in str(exc).lower()
+
+
+def target_broker(payload):
+    """The broker an outbox payload is addressed to, or None."""
+    try:
+        value = int((payload or {}).get("broker_id"))
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return value if value > 0 else None
+
+
+def mark_blocked(broker_id, reason="", path=None):
+    """Set the flag. True only the first time (the caller raises no second signal while it stands)."""
+    with closing(core.connect(path)) as conn:
+        _ensure(conn)
+        cur = conn.execute("INSERT OR IGNORE INTO broker_bot_blocked (broker_id, blocked_at, reason) VALUES (?,?,?)",
+                           (int(broker_id), core._now(), str(reason)[:120]))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def is_blocked(broker_id, path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            return conn.execute("SELECT 1 FROM broker_bot_blocked WHERE broker_id=?",
+                                (int(broker_id),)).fetchone() is not None
+    except (sqlite3.OperationalError, TypeError, ValueError):     # no table yet = nobody flagged
+        return False
+
+
+def clear(broker_id, path=None):
+    """The broker wrote to the bot again: lift the flag. True when there was one."""
+    try:
+        with closing(core.connect(path)) as conn:
+            cur = conn.execute("DELETE FROM broker_bot_blocked WHERE broker_id=?", (int(broker_id),))
+            conn.commit()
+            return cur.rowcount > 0
+    except sqlite3.OperationalError:
+        return False
+
+
+def blocked_rows(path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT broker_id, blocked_at, reason FROM broker_bot_blocked ORDER BY blocked_at")]
+    except sqlite3.OperationalError:
+        return []
+
+
+def record_unknown_kind(kind, path=None):
+    """Remember that a row of an unknown kind was dropped today. True the first time for this kind and day."""
+    now = core._now()
+    day = vntime.fmt(now, "%Y-%m-%d")
+    with closing(core.connect(path)) as conn:
+        _ensure(conn)
+        cur = conn.execute("INSERT OR IGNORE INTO outbox_drop_events (kind, day, n, first_at) VALUES (?,?,1,?)",
+                           (str(kind)[:60], day, now))
+        if not cur.rowcount:
+            conn.execute("UPDATE outbox_drop_events SET n=n+1 WHERE kind=? AND day=?", (str(kind)[:60], day))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def unknown_kinds_on(day, path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT kind, n, first_at FROM outbox_drop_events WHERE day=? ORDER BY first_at", (day,))]
+    except sqlite3.OperationalError:
+        return []

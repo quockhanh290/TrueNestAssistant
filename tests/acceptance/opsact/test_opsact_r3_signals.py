@@ -49,7 +49,8 @@ def test_ops_act_loads_a_fixed_list_of_signal_modules():
                            "account.ops_signals_system", "account.ops_signals_data",
                            "account.ops_signals_bridge",   # BRIDGEMON M5 (24/11)
                            "account.ops_signals_gaps",     # OPSACT turn 6 (28/11)
-                           "account.ops_signals_deal")     # DEALGAP (01/12)
+                           "account.ops_signals_deal",    # DEALGAP (01/12)
+                           "account.ops_signals_outbox")   # OUTBOXDROP (02/12)
 
 
 def test_the_ai_module_declares_the_registry_tables():
