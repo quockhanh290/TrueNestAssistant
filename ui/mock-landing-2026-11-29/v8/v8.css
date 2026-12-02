@@ -129,7 +129,17 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 .mlines h3{font-size:16.5px;letter-spacing:-.01em}
 .mlines p{margin-top:2px;color:var(--b-ink-2);font-size:14.5px}
 
+/* Thong ke: man Dashboard that (chu du an 02/12) */
+.stats{padding:40px 0 96px}
+.stats h2{font-weight:700;font-size:clamp(34px,5vw,60px);line-height:1.02;letter-spacing:-.035em;max-width:860px}
+.stw{display:grid;gap:36px}
+.stt{display:grid;gap:18px;align-content:start;justify-items:start}
+.stt .mlines{margin-top:8px;grid-area:auto}
+.stt .note{color:var(--b-ink-3);font-size:13.5px}
+
 /* Ember: dai muc dam */
+.soon{justify-self:start;padding:5px 12px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font-weight:600;font-size:14px}
+.ember .soonp{color:var(--b-bg);font-weight:600}
 .ember{background:var(--b-ink);color:var(--b-bg);overflow:hidden}
 .ew{display:grid;gap:36px;padding-top:72px}
 .et{display:grid;gap:18px;justify-items:start}
@@ -161,6 +171,8 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
   .flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px}
   .mw{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"t v" "l v";column-gap:56px;row-gap:28px;align-items:start}
   .mt{grid-area:t}.mvis{grid-area:v}.mlines{grid-area:l;margin-top:0}
+  .stats{padding:60px 0 120px}
+  .stw{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center}
   .ew{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center;padding-top:100px}
   .ember .et{padding-bottom:100px}
   .shot.big{align-self:end;margin-bottom:-60px;width:340px}

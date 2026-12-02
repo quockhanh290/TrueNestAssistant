@@ -382,7 +382,8 @@ D['m1b'] = dict(D['m1b'], mini=[{'k': 'app', 'scr': 'm2-detail', 'tap': '.abar i
                                 {'k': 'app', 'scr': 'm2-sent'}])
 ROWS = lambda s: (ast.literal_eval(s['rows']) if isinstance(s['rows'], str) else s['rows']) if s.get('rows') else []
 
-IMG_DIRS = [LAND / 'assets', REPO / 'webapp' / 'static' / 'landing' / 'img']
+# shots_dash: man Dashboard that (v8/real_dash.py) cho muc Thong ke (chu du an 02/12)
+IMG_DIRS = [LAND / 'assets', REPO / 'webapp' / 'static' / 'landing' / 'img', V8 / 'shots_dash']
 _size = [0]
 
 
@@ -496,6 +497,7 @@ MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, t
 
 lang = ST('e14', 0)
 BOT_MG = 'https://t.me/truenest_assistant_stagingbot'; BOT_KH = 'https://t.me/truenest_sale_stagingbot'
+KH_PAGE = 'TrueNest-nguoi-thue-v8.html'  # trang rieng cho khach thue (chu du an 02/12), dung canh trang nay
 
 FAN = ('<div class="fan" aria-hidden="true">'
        # nguyen man (600x1298, ti le 2,16); cat 1,55 lam mat 28% day man nen trong cut (chu du an 01/12)
@@ -528,17 +530,35 @@ BODY = (
     + '<div class="vis mvis" style="--a:var(--acc-%s)">%s</div>' % (TABS[0][1], MDEMO)
     + '<ul class="mlines">' + MLINES + '</ul></div></section>'
 
+    # Thong ke (chu du an 02/12): man Dashboard that /v3/dashboard, chu lay dung cac khoi tren man (real_dash.py)
+    '<section class="stats"><div class="pg-w stw"><div class="stt">'
+    + L('Số liệu của bạn, gọn trong một màn.', 'Your numbers, on one screen.', 'h2')
+    + L('Mở Dashboard từ trang chính của Daisy. Xem theo hôm nay, 7 ngày hoặc 30 ngày.',
+        'Open Dashboard from Daisy\'s home screen. View today, the last 7 days or 30 days.', 'p', ' class="pg-sub"')
+    + '<ul class="mlines">' + ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in (
+        ('orange', 'Bốn ô số liệu', 'Căn đang đăng, khách cần căn, lịch xem, hoa hồng đã chốt; mỗi ô có số tăng thêm và đường xu hướng.',
+         'Four tiles', 'Live homes, clients needing a home, viewings, commission earned; each with its change and a trend line.'),
+        ('green', 'Trạng thái căn', 'Bao nhiêu căn còn trống, đang chốt, đã thuê, trên một vòng.',
+         'Home status', 'How many homes are available, closing or rented, in one ring.'),
+        ('purple', 'Lịch xem', 'Các buổi xem hôm nay và số buổi từng ngày trong 7 ngày tới.',
+         'Viewings', 'Today\'s viewings and how many are booked each day for the next 7 days.'))) + '</ul>'
+    + L('Màn hình thật của mini app, số liệu của tài khoản mẫu.', 'Real mini app screen, sample account data.', 'p', ' class="note"')
+    + '</div><div class="vis">' + shot('dash.jpg', crop=None, alt='Dashboard') + '</div></div></section>'
+
+    # Ember (chu du an 02/12): sap ra mat, giai doan nay chi moi moi gioi; luong khach thue o trang rieng
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
+    + L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
     + L('Đang tìm nhà thuê ở Đà Nẵng?', 'Looking for a rental in Da Nang?', 'h2')
-    + L('Nhắn Ember, trợ lý của người thuê. Nói nhu cầu một lần, bằng ngôn ngữ của bạn. Mỗi lượt tối đa 5 môi giới có căn khớp gửi đề xuất; không ai nhắn thẳng cho bạn. So sánh, lưu căn, đặt giờ xem ngay trong app.',
-        'Message Ember, the renters\' assistant. Say what you need once, in your language. Up to 5 agents with matching homes send offers each round; nobody messages you directly. Compare, save and book a viewing in the app.', 'p')
-    + bubble(lang['text'], ROWS(lang), tap='English')
-    + '<a class="cta inv" href="%s">%s</a></div>' % (BOT_KH, L('Nhắn Ember', 'Message Ember'))
+    + L('Ember là trợ lý của người thuê: nói nhu cầu một lần bằng ngôn ngữ của bạn, nhận đề xuất từ các môi giới có căn khớp, so sánh và đặt lịch xem ngay trong app.',
+        'Ember is the renters\' assistant: say what you need once, in your language, get offers from agents with matching homes, compare and book a viewing in the app.', 'p')
+    + L('Giai đoạn này TrueNest chỉ mời môi giới. Ember sẽ mở cho người thuê sau.',
+        'For now TrueNest is open to invited agents only. Ember opens to renters later.', 'p', ' class="soonp"')
+    + '<a class="cta inv" href="%s">%s</a></div>' % (KH_PAGE, L('Xem Ember làm gì cho người thuê', 'See what Ember does for renters'))
     + '<div class="evis"><div class="dm" data-demo="e12" data-l="vi"></div><div class="dm" data-demo="e12e" data-l="en"></div></div>'
     + '</div></section>'
 
     '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">Daisy</a><a href="%s">Ember</a></div></footer>' % (BOT_MG, BOT_KH)
+    '<a href="%s">Daisy</a><a href="%s">%s</a></div></footer>' % (BOT_MG, KH_PAGE, L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
     + '</main>'
 )
 
