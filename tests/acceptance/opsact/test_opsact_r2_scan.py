@@ -547,7 +547,9 @@ def test_the_debt_sent_again_shows_the_numbers_of_now(w, notified):
     assert new.startswith("💰 Lan Anh còn nợ 1.234.568đ phí TrueNest, khoản cũ nhất 9 ngày (2 deal).\n\n")
     assert w.alert(row["id"])["data"] != row["data"]
     asked = w.press(row["id"], "remind")
-    assert "1.234.568đ" in asked["text"] and "đã 9 ngày" in asked["text"]
+    # DEBTGATE C18 (a3b63106): the reminder counts only the fees past the 7-day mark, so the 1-hour-old 1 đồng deal is
+    # not in it and "quá 2 ngày" is 9 - 7.
+    assert "1 khoản quá hạn, tổng 1.234.567 ₫ (cũ nhất quá 2 ngày)" in asked["text"]
     assert w.press(row["id"], "back")["text"] == new
     assert w.do(row["id"], "remind")["text"].startswith(new + "\n")
 

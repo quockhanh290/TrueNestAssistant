@@ -6,13 +6,16 @@ import pytest
 
 from opsact_r2_harness import BROKER, DAY, HOUR, BeforeSQL, coded, flat
 
-PAY = "{P} ơi, {p} còn {amount} phí TrueNest chưa thanh toán, khoản cũ nhất đã {days} ngày ạ.\n" \
-      "{P} up bill chuyển khoản vào chat riêng với em giúp em nhé."
+# C18 of docs/design/debtgate-spec-2026-12-01.md (approved 01/12/2026, commit a3b63106). "quá N ngày" counts the days
+# past the 7-day grace, so `days` below (days since the deal closed) shows as days - 7.
+PAY = "Nhắc phí chưa thanh toán.\n" \
+      "{P} còn {count} khoản quá hạn, tổng {amount} (cũ nhất quá {over} ngày). " \
+      "Từ lúc này tin mới sẽ được giữ ở nháp cho tới khi thanh toán."
 RENEW = "{P} ơi, gói Premium của {p} hết hạn ngày 24/11/2026 ạ.\n{P} gia hạn trước ngày đó để không bị gián đoạn nhé."
 
 
-def pay(amount="1.234.567đ", days=8, p="anh"):
-    return PAY.format(P=p.capitalize(), p=p, amount=amount, days=days)
+def pay(amount="1.234.567 ₫", days=8, p="anh", count=1):
+    return PAY.format(P=p.capitalize(), amount=amount, over=days - 7, count=count)
 
 
 def renew(p="anh"):
@@ -20,7 +23,7 @@ def renew(p="anh"):
 
 
 def _one_dong_more(w):
-    w.deal(BROKER, age=HOUR, fee=1)
+    w.deal(BROKER, age=8 * DAY, fee=1)       # a second overdue fee (C18 counts only fees past the 7-day mark)
 
 
 def _older_debt(w):
@@ -32,7 +35,7 @@ def _pronoun(w):
 
 
 CHANGED = [
-    ("fee_overdue", _one_dong_more, pay(), pay(amount="1.234.568đ")),
+    ("fee_overdue", _one_dong_more, pay(), pay(amount="1.234.568 ₫", count=2)),
     ("fee_overdue", _older_debt, pay(), pay(days=9)),
     ("fee_overdue", _pronoun, pay(), pay(p="chị")),
     ("premium_due", _pronoun, renew(), renew(p="chị")),
@@ -83,13 +86,13 @@ def test_a_day_that_turns_during_the_question_is_asked_again(w):
 def test_it_asks_as_many_times_as_the_sentence_changes(w):
     _, aid, _, _ = w.ready("fee_overdue")
     w.press(aid, "remind")
-    for amount in ("1.234.568đ", "1.234.569đ"):
+    for amount, count in (("1.234.568 ₫", 2), ("1.234.569 ₫", 3)):
         _one_dong_more(w)
         res = w.press(aid, "remind.ok")
-        assert res["kind"] == "confirm" and pay(amount=amount) in res["text"]
+        assert res["kind"] == "confirm" and pay(amount=amount, count=count) in res["text"]
         assert w.notices() == []
     assert w.press(aid, "remind.ok")["kind"] == "done"
-    assert [n["text"] for n in w.notices()] == [pay(amount="1.234.569đ")]
+    assert [n["text"] for n in w.notices()] == [pay(amount="1.234.569 ₫", count=3)]
 
 
 @pytest.mark.parametrize("signal,sentence", [("fee_overdue", pay()), ("premium_due", renew())])

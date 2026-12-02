@@ -25,8 +25,14 @@ def test_no_displayed_xoa_with_old_spelling():
                 if not f.endswith((".py", ".js")) or f.startswith("test_"):
                     continue
                 p = os.path.join(r, f)
+                in_doc = False       # inside a multi-line """docstring""": a comment, left alone like "#" lines
                 for n, line in enumerate(open(p, encoding="utf-8"), 1):
                     scanned += 1
+                    if in_doc or '"""' in line:
+                        if line.count('"""') % 2:
+                            in_doc = not in_doc
+                        if in_doc or '"""' in line.strip():
+                            continue
                     if OLD.search(_shown(line, p)):
                         bad.append(f"{os.path.relpath(p, ROOT)}:{n}")
     assert scanned > 10000, "scan walked nothing"

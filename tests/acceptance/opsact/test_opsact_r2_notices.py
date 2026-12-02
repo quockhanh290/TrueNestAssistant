@@ -15,12 +15,19 @@ RENEW_CHI = ("Chị ơi, gói Premium của chị hết hạn ngày 24/11/2026 �
              "Chị gia hạn trước ngày đó để không bị gián đoạn nhé.")
 RENEW_BAN = ("Bạn ơi, gói Premium của bạn hết hạn ngày 24/11/2026 ạ.\n"
              "Bạn gia hạn trước ngày đó để không bị gián đoạn nhé.")
-PAY_ANH = ("Anh ơi, anh còn 1.234.567đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 8 ngày ạ.\n"
-           "Anh up bill chuyển khoản vào chat riêng với em giúp em nhé.")
-PAY_CHI = ("Chị ơi, chị còn 1.234.567đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 8 ngày ạ.\n"
-           "Chị up bill chuyển khoản vào chat riêng với em giúp em nhé.")
-PAY_BAN = ("Bạn ơi, bạn còn 1.234.567đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 8 ngày ạ.\n"
-           "Bạn up bill chuyển khoản vào chat riêng với em giúp em nhé.")
+
+
+# C18 of docs/design/debtgate-spec-2026-12-01.md (approved 01/12/2026, commit a3b63106): the debt reminder a fee_overdue
+# tap sends. "quá N ngày" counts the days PAST the 7-day grace, so a deal closed 8 days ago says 1.
+def pay_sentence(P, count, total, overdue):
+    return (f"Nhắc phí chưa thanh toán.\n"
+            f"{P} còn {count} khoản quá hạn, tổng {total} (cũ nhất quá {overdue} ngày). "
+            f"Từ lúc này tin mới sẽ được giữ ở nháp cho tới khi thanh toán.")
+
+
+PAY_ANH = pay_sentence("Anh", 1, "1.234.567 ₫", 1)
+PAY_CHI = pay_sentence("Chị", 1, "1.234.567 ₫", 1)
+PAY_BAN = pay_sentence("Bạn", 1, "1.234.567 ₫", 1)
 
 
 def only_notice(w, broker):
@@ -66,8 +73,12 @@ def test_fee_reminder_is_word_for_word_and_shown_before_sending(w, broker, sente
     n = only_notice(w, broker)
     assert n["text"] == sentence
     assert n.get("parse_mode") is None
-    assert not n.get("button"), "the fee reminder has no button of its own"
-    assert set(n) <= {"broker_id", "text", "parse_mode", "button"}
+    assert not n.get("button"), "the fee reminder has no premium_plans/deal_new button"
+    # DEBTGATE C18 (a3b63106): one web_app button "Thanh toán phí" that opens /v3/pay.
+    rows = n["reply_markup"]["inline_keyboard"]
+    assert [[b["text"] for b in row] for row in rows] == [["Thanh toán phí"]]
+    assert rows[0][0]["web_app"]["url"].endswith("/v3/pay")
+    assert set(n) <= {"broker_id", "text", "parse_mode", "button", "reply_markup"}
 
 
 def test_renew_reminder_date_is_the_vietnam_date(w):
@@ -83,11 +94,10 @@ def test_fee_reminder_uses_the_numbers_of_the_moment_of_the_tap(w):
     w.deal(BROKER, age=8 * DAY, fee=1_200_000, commission=88_000_000)
     row, text, _ = w.raised("fee_overdue")
     assert "1.200.000đ" in text
-    w.deal(BROKER, age=DAY, fee=700_000, commission=19_000_000)
+    w.deal(BROKER, age=5 * DAY, fee=700_000, commission=19_000_000)     # 8 days old at the tap: also overdue
     w.after(3 * DAY)
     asked = w.press(row["id"], "remind")
-    expected = ("Anh ơi, anh còn 1.900.000đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 11 ngày ạ.\n"
-                "Anh up bill chuyển khoản vào chat riêng với em giúp em nhé.")
+    expected = pay_sentence("Anh", 2, "1.900.000 ₫", 4)
     assert expected in asked["text"]
     w.press(row["id"], "remind.ok")
     assert only_notice(w, BROKER)["text"] == expected
@@ -100,18 +110,16 @@ def test_fee_reminder_leaves_out_what_got_a_bill_since_the_alert(w):
     row, _, _ = w.raised("fee_overdue")
     assert db.set_deal_bill_sent(younger, sent_at=NOW, path=w.path)
     w.do(row["id"], "remind")
-    assert only_notice(w, BROKER)["text"] == (
-        "Anh ơi, anh còn 1.200.000đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 12 ngày ạ.\n"
-        "Anh up bill chuyển khoản vào chat riêng với em giúp em nhé.")
+    # DEBTGATE: a fee whose bill waits for review is still overdue (it still blocks), so the debt reminder keeps it
+    # (db.overdue_fees docstring, a3b63106 spec C18); only approval removes it.
+    assert only_notice(w, BROKER)["text"] == pay_sentence("Anh", 2, "3.700.000 ₫", 5)
 
 
 def test_30_day_fee_reminder_says_30_days(w):
     w.deal(BROKER2, age=30 * DAY, fee=950_000)
     row, _, _ = w.raised("fee_overdue")
     w.do(row["id"], "remind")
-    assert only_notice(w, BROKER2)["text"] == (
-        "Chị ơi, chị còn 950.000đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 30 ngày ạ.\n"
-        "Chị up bill chuyển khoản vào chat riêng với em giúp em nhé.")
+    assert only_notice(w, BROKER2)["text"] == pay_sentence("Chị", 1, "950.000 ₫", 23)
 
 
 def test_fee_reminder_changes_no_money_row(w):
@@ -199,6 +207,7 @@ def keyboard(kw):
 
 MENU = [[("☰ Trang chính", "menu:home")]]
 PLANS = [[("💎 Xem gói", "premium:plans")]]
+PAYBTN = [[("Thanh toán phí", None)]]          # DEBTGATE C18: a web_app button, so it has no callback_data
 
 
 def test_premium_plans_button_becomes_the_plans_button(w):
@@ -227,7 +236,7 @@ def test_any_other_payload_keeps_the_menu_button(w, extra):
     assert keyboard(sent[0][2]) == MENU
 
 
-@pytest.mark.parametrize("signal,sentence,board", [("premium_due", RENEW_ANH, PLANS), ("fee_overdue", PAY_ANH, MENU)])
+@pytest.mark.parametrize("signal,sentence,board", [("premium_due", RENEW_ANH, PLANS), ("fee_overdue", PAY_ANH, PAYBTN)])
 def test_from_the_tap_to_the_brokers_chat_exactly_once(w, signal, sentence, board):
     _, aid, _, _ = w.ready(signal)
     w.do(aid, "remind")
@@ -257,6 +266,4 @@ def test_fee_reminder_writes_the_sum_to_the_dong(w):
     w.deal(BROKER2, age=8 * DAY, fee=7_777)
     row, _, _ = w.raised("fee_overdue")
     w.do(row["id"], "remind")
-    assert only_notice(w, BROKER2)["text"] == (
-        "Chị ơi, chị còn 1.242.344đ phí TrueNest chưa thanh toán, khoản cũ nhất đã 9 ngày ạ.\n"
-        "Chị up bill chuyển khoản vào chat riêng với em giúp em nhé.")
+    assert only_notice(w, BROKER2)["text"] == pay_sentence("Chị", 2, "1.242.344 ₫", 2)
