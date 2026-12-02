@@ -36,6 +36,8 @@ def _migrate_paste_drafts(conn):
         conn.execute("ALTER TABLE paste_drafts ADD COLUMN photo_declined INTEGER")
     if "msgs" not in cols:  # CANXEM2: the bot messages that carry the 5-post-cap question
         conn.execute("ALTER TABLE paste_drafts ADD COLUMN msgs TEXT")
+    if "photo_hashes" not in cols:  # DUPHASH 02/12: {file_id: [dhash, phash]} of a held duplicate post
+        conn.execute("ALTER TABLE paste_drafts ADD COLUMN photo_hashes TEXT")
     # CANXEM2: a stale draft is nudged once, ever (one row per listing)
     conn.execute("CREATE TABLE IF NOT EXISTS draft_nudges ("
                  "listing_id TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, nudged_at REAL NOT NULL)")
@@ -972,6 +974,38 @@ def remove_photo_from_holds(broker_id, file_id, now=None):
             conn.commit()
         touched += 1
     return touched
+
+
+def paste_draft_photo_hashes(row):
+    """{file_id: (dhash, phash)} stored on a paste draft (DUPHASH), {} when none."""
+    try:
+        raw = json.loads((row or {}).get("photo_hashes") or "{}")
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): tuple(v for v in (vals if isinstance(vals, (list, tuple)) else [vals]) if v)
+            for k, vals in raw.items() if vals}
+
+
+def add_paste_draft_photo_hashes(broker_id, draft_id, hashes):
+    """DUPHASH 02/12: remember the photo hashes the bot already computed for a held post, so
+    the duplicate question counts photos the old home has as "đã có" instead of "ảnh mới"."""
+    hashes = {str(k): [v for v in (vals or ()) if v] for k, vals in (hashes or {}).items()}
+    hashes = {k: v for k, v in hashes.items() if v}
+    if not hashes:
+        return False
+    with closing(connect()) as conn:
+        row = conn.execute("SELECT photo_hashes FROM paste_drafts WHERE id = ? AND broker_id = ?",
+                           (draft_id, broker_id)).fetchone()
+        if row is None:
+            return False
+        merged = {k: list(v) for k, v in paste_draft_photo_hashes(dict(row)).items()}
+        merged.update(hashes)
+        conn.execute("UPDATE paste_drafts SET photo_hashes = ? WHERE id = ? AND broker_id = ?",
+                     (json.dumps(merged), draft_id, broker_id))
+        conn.commit()
+    return True
 
 
 def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):

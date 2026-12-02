@@ -871,6 +871,10 @@ def _dup_inputs(hold, post, *, photo_hashes=None, read_ai=True):
     hashes = {}
     if hold.get("held_kind") != "paste_draft":
         hashes.update(listing_photo_hashes(post))      # CXDRAFT: hashes already stored
+    else:
+        # DUPHASH 02/12: hashes the bot computed when it held the post. Without them a
+        # re-forwarded identical album was announced as "+5 ảnh mới" and then added 0.
+        hashes.update(paste_drafts.paste_draft_photo_hashes(post))
     hashes.update(photo_hashes or {})
     return {"parsed": parsed, "raw_text": raw_text, "file_ids": file_ids, "photos": photos,
             "photo_hashes": hashes, "source_listing_id": source_listing_id,

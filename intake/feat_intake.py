@@ -1939,6 +1939,7 @@ async def _join_dup_text_held(ctx, uid, chat_id, file_ids):
     if not row:
         ctx.user_data.pop("dup_text_held", None)
         return False
+    await _store_held_photo_hashes(uid, state["draft_id"], list(file_ids))
     state["at"] = db._now()
     if not state.get("told"):
         state["told"] = True
@@ -1949,8 +1950,23 @@ async def _join_dup_text_held(ctx, uid, chat_id, file_ids):
     return True
 
 
+async def _store_held_photo_hashes(uid, draft_id, file_ids, known=None):
+    """DUPHASH 02/12: keep the photo hashes of a held duplicate post on the draft, so the
+    duplicate question (bot and mini app) counts photos the old home already has as "đã có"."""
+    if not file_ids:
+        return
+    hashes = {f: v for f, v in (known or {}).items() if f in set(file_ids)}
+    missing = [f for f in file_ids if f not in hashes]
+    if missing:
+        hashes.update(await _duplicate_photo_hashes(missing))
+    try:
+        paste_drafts.add_paste_draft_photo_hashes(uid, draft_id, hashes)
+    except Exception:
+        log.warning("could not store held photo hashes", exc_info=True)
+
+
 async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
-                                *, forward_source="", album_key=None):
+                                *, forward_source="", album_key=None, photo_hashes=None):
     """Persist a complete intake unit, then use the normal duplicate prompt."""
     row, _dropped = db.create_paste_draft(
         uid, update.message.chat.id, text, list(photos or []),
@@ -1970,6 +1986,7 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         if album_key:
             _mark_album_rejected(album_key, uid)
         return None
+    await _store_held_photo_hashes(uid, row["id"], list(photos or []), photo_hashes)
     await _ask_held_duplicate(
         ctx, uid, update.message.chat.id, row, duplicate,
         forward_source=forward_source, had_photos=bool(photos),
@@ -2075,7 +2092,7 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
             update, ctx, uid, caption, file_ids, reason,
             forward_source=(get_forward_source(update.message)
                             if forwarded else ""),
-            album_key=album_key)
+            album_key=album_key, photo_hashes=context.get("photo_hashes"))
         if album_key and listing_id:
             entry = _media_groups.get(album_key)
             if entry and not entry.get("rejected"):

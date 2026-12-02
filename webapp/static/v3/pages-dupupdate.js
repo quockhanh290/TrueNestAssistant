@@ -75,7 +75,8 @@
     var pv = src.preview, sel = pick.sel, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
     var ph = pv.photos_new || 0, addN = fill.length, h = '';
     h += '<p class="v3-dup-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>';
-    h += '<div class="v3-dup-old" data-dupu-old><span class="v3-dup-old__ph" aria-hidden="true">' + UI.ICON.image(22) + '</span><span class="v3-dup-old__t"><b>' + esc(old.title || 'Căn đã có') + '</b><small>' +
+    h += '<div class="v3-dup-old" data-dupu-old><span class="v3-dup-old__ph" aria-hidden="true">' +
+      (old.thumb ? '<img src="' + esc(old.thumb) + '" alt="" loading="lazy">' : UI.ICON.image(22)) + '</span><span class="v3-dup-old__t"><b>' + esc(old.title || 'Căn đã có') + '</b><small>' +
       esc([old.date_label ? 'Tin cũ đăng ' + old.date_label : 'Tin cũ', old.photo_count != null ? old.photo_count + ' ảnh' : ''].filter(Boolean).join(' · ')) + '</small></span>' +
       (old.status_label ? '<span class="v3-dup-pill">' + esc(old.status_label) + '</span>' : '') + '</div>';
     if (change.length) {
@@ -141,7 +142,7 @@
       olds.forEach(function (o) { if (oldId && String(o.id) === String(oldId)) od = o; });
       if (!od) return { mode: 'token', none: true };
       return { mode: 'token', token: id, preview: od.preview, newThumbs: (d.new && d.new.thumbs) || [],
-        old: { id: od.id, title: od.title, status_label: od.status_label, date_label: od.date_label, photo_count: od.photo_count } };
+        old: { id: od.id, title: od.title, status_label: od.status_label, date_label: od.date_label, photo_count: od.photo_count, thumb: (od.thumbs || [])[0] || '' } };
     });
   }
 
