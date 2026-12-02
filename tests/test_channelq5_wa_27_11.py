@@ -51,7 +51,7 @@ def test_after_saved_with_nothing_waiting_text_is_not_an_answer(broker, monkeypa
     bridge_db.add_relay(broker, channel, "Đã lưu ✅ Căn hộ 2PN · Sơn Trà 12tr", [], 501)
     assert bridge_save.answer_to_bot(broker, "HUY LINK nhầm", channel) == \
         {"ok": False, "error": "nothing_waiting"}
-    assert bridge_save.answer_to_bot(broker, POST, channel)["error"] == "nothing_waiting"
+    assert bridge_save.answer_to_bot(broker, POST, channel)["error"] in ("nothing_waiting", "new_post")  # ZALOSESSION 02/12: bài mới ngắn trả new_post, vẫn không phải câu trả lời
     assert queued == [], "không gửi sang bot như câu trả lời"
 
 
