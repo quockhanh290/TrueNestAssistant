@@ -1020,6 +1020,10 @@ details.v3-disc>summary svg{flex:none}
 .v3-xb-pill[data-short][aria-pressed="true"]{color:var(--b-on-primary)}
 .v3-xb-pill[data-short][aria-pressed="true"] svg{fill:currentColor}
 .v3-xb-pill svg{width:20px;height:20px;flex:none}
+/* 9: chi 1 can trong luoi thi the rong het man, anh 16:9 (Khanh 02/12; mau 17-xboard chi ve ca 6 can, ca 1 can bo trong nua phai) */
+.v3-xb-grid>.v3-xb-card:only-child{grid-column:1/-1}
+.v3-xb-grid>.v3-xb-card:only-child .v3-xb-ph{height:auto;aspect-ratio:16/9}
+.v3-xb-grid>.v3-xb-card:only-child .v3-xb-name,.v3-xb-grid>.v3-xb-card:only-child .v3-xb-s{font-size:13px}
 .v3-xb-sheet{box-sizing:border-box;max-height:calc(var(--tg-viewport-stable-height,100dvh) - var(--safe-top));overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--s-4) + var(--safe-bottom));background:var(--b-bg)}
 .v3-xb-sheet .sheet__body{min-width:0}
 .v3-xb-sheet .tn-detail{padding-bottom:0}

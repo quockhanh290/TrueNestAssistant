@@ -5,7 +5,7 @@
    [
     {
      "text": "1. Liu Wei · 2PN Sơn Trà 10tr-14tr căn…",
-     "cb": "client:cli:5971038575e3:0:a:a",
+     "cb": "client:cli:793fad1b6117:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -13,7 +13,7 @@
    [
     {
      "text": "2. Lê Thị Thu Trang · Studio Hải Châu…",
-     "cb": "client:cli:f9a3a4f298d5:0:a:a",
+     "cb": "client:cli:4a6ebba38615:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -21,7 +21,7 @@
    [
     {
      "text": "3. Emma Wilson · 2PN Sơn Trà 12tr-18tr…",
-     "cb": "client:cli:1f56cba10306:0:a:a",
+     "cb": "client:cli:db21f0dec437:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -29,7 +29,7 @@
    [
     {
      "text": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
-     "cb": "client:cli:57a5e555e8c8:0:a:a",
+     "cb": "client:cli:971b87679604:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -59,13 +59,13 @@
    [
     {
      "text": "🏠 Gợi ý tin",
-     "cb": "client:match:cli:57a5e555e8c8",
+     "cb": "client:match:cli:971b87679604",
      "web_app": null,
      "url": null
     },
     {
      "text": "📤 Gửi tin cho khách",
-     "cb": "send2client:start:cli:57a5e555e8c8",
+     "cb": "send2client:start:cli:971b87679604",
      "web_app": null,
      "url": null
     }
@@ -73,21 +73,21 @@
    [
     {
      "text": "📅 Đặt lịch xem",
-     "cb": "vw:c:cli:57a5e555e8c8",
+     "cb": "vw:c:cli:971b87679604",
      "web_app": null,
      "url": null
     },
     {
      "text": "✏️ Sửa trong app",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/clients/cli:57a5e555e8c8/edit",
+     "web_app": "https://truenest.vn/v3/clients/cli:971b87679604/edit",
      "url": null
     }
    ],
    [
     {
      "text": "➕ Thêm thao tác",
-     "cb": "client:more:cli:57a5e555e8c8",
+     "cb": "client:more:cli:971b87679604",
      "web_app": null,
      "url": null
     }
@@ -109,7 +109,7 @@
    [
     {
      "text": "Gửi 1",
-     "cb": "client:send:cli:57a5e555e8c8:tg:9ad9016c4a03",
+     "cb": "client:send:cli:971b87679604:tg:792c0b12600d",
      "web_app": null,
      "url": null
     }
@@ -117,7 +117,7 @@
    [
     {
      "text": "📣 Đăng tìm liên môi giới",
-     "cb": "client:xpost:cli:57a5e555e8c8",
+     "cb": "client:xpost:cli:971b87679604",
      "web_app": null,
      "url": null
     }
@@ -125,7 +125,7 @@
    [
     {
      "text": "👀 Xem khách",
-     "cb": "client:cli:57a5e555e8c8:0:a:a",
+     "cb": "client:cli:971b87679604:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -147,7 +147,7 @@
    [
     {
      "text": "📣 Đăng tìm",
-     "cb": "client:xpostok:cli:57a5e555e8c8",
+     "cb": "client:xpostok:cli:971b87679604",
      "web_app": null,
      "url": null
     }
@@ -155,7 +155,7 @@
    [
     {
      "text": "⬅️ Quay lại",
-     "cb": "client:cli:57a5e555e8c8:0:a:a",
+     "cb": "client:cli:971b87679604:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -183,7 +183,7 @@
     {
      "text": "📱 Đề xuất ngay",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/mr:868f2ac02267",
+     "web_app": "https://truenest.vn/v3/xbroker/mr:53f75cdde3d0",
      "url": null
     }
    ],
@@ -205,7 +205,7 @@
     {
      "text": "👀 Xem đề xuất",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/board/mr:868f2ac02267",
+     "web_app": "https://truenest.vn/v3/xbroker/board/mr:53f75cdde3d0",
      "url": null
     }
    ]
@@ -220,7 +220,7 @@
      {
       "text": "Mở trong app",
       "cb": null,
-      "web_app": "https://truenest.vn/v3/xbroker/mr:868f2ac02267",
+      "web_app": "https://truenest.vn/v3/xbroker/mr:53f75cdde3d0",
       "url": null
      }
     ]
