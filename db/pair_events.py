@@ -204,21 +204,34 @@ def on_viewing_changed(conn, intent, viewing_id, scheduled_at, cancelled, cancel
 def on_viewing_closed(viewing_id, outcome, origin="broker", path=None):
     """A booked viewing ended as done / no_show (cancelling goes through on_viewing_changed)."""
     with closing(connect(path)) as conn:
-        on_viewing_event(conn, viewing_id, "viewing_closed", "broker" if origin == "broker" else "system",
-                         {"outcome": outcome}, dedup_key=closed_key(viewing_id, outcome))
+        on_outcome_changed(conn, viewing_id, "viewing_closed", "broker" if origin == "broker" else "system", outcome)
         conn.commit()
 
 
-def closed_key(viewing_id, outcome):
-    """One viewing_closed per (viewing, outcome), whichever path (close_viewing / deal_outcome) reports it first."""
-    return "live:viewing_closed:%s:%s" % (viewing_id, outcome)
-
-
 @_safe
+def on_outcome_changed(conn, viewing_id, kind, actor, outcome, listing_id=None, now=None):
+    """viewing_closed / home_outcome: write the row only when `outcome` differs from the LAST recorded one of that
+    kind for this viewing (and listing, for home_outcome).  A repeat adds nothing; a flip and a flip back each do,
+    so the timeline always ends on what the database holds.  Whichever path reports first (close_viewing,
+    deal_outcome) wins; the other sees the same last value and stays quiet."""
+    sql = "SELECT detail FROM pair_events WHERE viewing_id=? AND kind=?"
+    args = [viewing_id, kind]
+    if listing_id is not None:
+        sql += " AND listing_id=?"
+        args.append(listing_id)
+    last = conn.execute(sql + " ORDER BY id DESC LIMIT 1", args).fetchone()
+    if last:
+        try:
+            if json.loads(last[0] or "{}").get("outcome") == outcome:
+                return
+        except (TypeError, ValueError):
+            pass
+    on_viewing_event(conn, viewing_id, kind, actor, {"outcome": outcome}, now=now, listing_id=listing_id)
+
+
 def on_home_outcome(conn, viewing_id, listing_id, outcome, now=None):
     """The broker reported how one home of a viewing ended (deal_outcome.record_listing_outcome)."""
-    on_viewing_event(conn, viewing_id, "home_outcome", "broker", {"outcome": outcome}, now=now, listing_id=listing_id,
-                     dedup_key="live:home_outcome:%s:%s:%s" % (viewing_id, listing_id, outcome))
+    return on_outcome_changed(conn, viewing_id, "home_outcome", "broker", outcome, listing_id=listing_id, now=now)
 
 
 @_safe

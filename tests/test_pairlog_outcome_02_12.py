@@ -134,3 +134,48 @@ def test_close_viewing_then_deal_outcome_same_outcome_not_doubled(h):
     pair_events.on_viewing_closed(a["viewing_id"], "done")
     deal_outcome.record_happened(OWNER, a["viewing_id"], True, "bot")
     assert len(_ev("viewing_closed")) == 1
+
+
+def test_happened_flip_and_back_records_three_rows_ending_on_db_value(h):
+    _lids, a = _renter(h)
+    for ans in (True, False, True, True):
+        deal_outcome.record_happened(OWNER, a["viewing_id"], ans, "webapp")
+    assert [r["detail"]["outcome"] for r in _ev("viewing_closed")] == ["done", "no_show", "done"]
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+        assert conn.execute("SELECT happened FROM deal_viewing_state WHERE viewing_id=?",
+                            (a["viewing_id"],)).fetchone()[0] == 1
+
+
+def test_home_outcome_flip_and_back_records_three_rows_ending_on_db_value(h):
+    lids, a = _renter(h)
+    for o in ("considering", "closed", "considering", "considering"):
+        deal_outcome.record_listing_outcome(OWNER, a["viewing_id"], lids[0], o, "webapp")
+    deal_outcome.record_listing_outcome(OWNER, a["viewing_id"], lids[1], "considering", "webapp")   # other home: own history
+    rows = [r for r in _ev("home_outcome") if r["listing_id"] == lids[0]]
+    assert [r["detail"]["outcome"] for r in rows] == ["considering", "closed", "considering"]
+    assert len(_ev("home_outcome")) == 4
+    assert deal_outcome.listing_outcomes(a["viewing_id"])[lids[0]] == "considering"
+
+
+def test_close_viewing_twice_gives_one_row(h):
+    _lids, a = _renter(h)
+    pair_events.on_viewing_closed(a["viewing_id"], "done")
+    pair_events.on_viewing_closed(a["viewing_id"], "done")
+    assert len(_ev("viewing_closed")) == 1
+
+
+def test_backfill_ignores_viewing_without_intent(h):
+    import db
+    lids, _a = _renter(h)
+    cid = db.create_client(OWNER, name="Own", phone="0977000222", status="new")
+    vid = db.create_viewing(OWNER, client_id=cid, client_name="Own", listing_id=lids[0], listing_ids=list(lids),
+                            scheduled_at=int(at(11, 0).timestamp()))
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+        conn.execute("INSERT INTO deal_viewing_state (viewing_id, broker_id, happened, happened_at) VALUES (?,?,1,5.0)",
+                     (vid, OWNER))
+        conn.execute("INSERT INTO deal_outcomes (viewing_id, listing_id, broker_id, outcome, source, at)"
+                     " VALUES (?,?,?,?,?,?)", (vid, lids[0], OWNER, "closed", "bot", 6.0))
+        conn.execute("UPDATE viewings SET status='done', notes='Không rõ kết quả' WHERE id=?", (vid,))
+        conn.commit()
+    pair_events.backfill()
+    assert [r for r in _ev() if r["viewing_id"] == vid] == []

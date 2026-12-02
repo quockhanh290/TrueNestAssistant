@@ -122,9 +122,8 @@ def _ensure_state(conn, broker_id, viewing_id):
 # ------------------------------------------------------------------ D6 answers
 def _pairlog_closed(conn, viewing_id, outcome):
     """PAIRLOG: the broker's first answer closes the viewing in the pair timeline (same transaction; never raises;
-    a repeat of the same answer, or close_viewing reporting the same outcome, is ignored by the dedup key)."""
-    pair_events.on_viewing_event(conn, viewing_id, "viewing_closed", "broker", {"outcome": outcome},
-                                 dedup_key=pair_events.closed_key(viewing_id, outcome))
+    a repeat of the last recorded outcome is ignored, a changed answer is written again)."""
+    pair_events.on_outcome_changed(conn, viewing_id, "viewing_closed", "broker", outcome)
 
 
 def record_happened(broker_id, viewing_id, happened, source, path=None, first_only=False):
