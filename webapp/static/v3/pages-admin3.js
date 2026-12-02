@@ -138,6 +138,7 @@
     return U3.rows([
       U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: logSub, val: (r.settings.audit || []).length ? String(r.settings.audit.length) : '' }),
       U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
+      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' }),
       U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub }),
       U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })
     ]);
@@ -220,8 +221,9 @@
       if (ctx.setTitle && data.name) ctx.setTitle(data.name);
       var list = data.reviews || [];
       var head = '<h2 class="sr-only">' + esc(data.name || 'Môi giới') + '</h2><div class="v3-tiles">' + tile('Điểm TB', starText(data.avg), '90 ngày') + tile('Đánh giá', nf.format(data.n || 0), 'có chấm sao') + '</div>';
-      if (!list.length) return head + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.');
-      return head + UI.sec('Khách đã chấm') + U3.rows(list.map(function (r) {
+      var tl = U3.rows([U3.row({ to: '/admin/timeline/broker/' + encodeURIComponent(ctx.params.broker), icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa môi giới này và khách' })]);
+      if (!list.length) return head + tl + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.');
+      return head + tl + UI.sec('Khách đã chấm') + U3.rows(list.map(function (r) {
         var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(' · ');
         var homes = r.homes_seen ? 'đã xem ' + r.homes_seen + ' căn' : '';
         return U3.row({ plain: true, label: tags || 'Không chọn chip', sub: [whenText(r.slot_at || r.created_at), homes].filter(Boolean).join(' · '), val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });

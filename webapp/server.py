@@ -772,6 +772,12 @@ ROUTES = [
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
           r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/timeline", lambda r: api_admin.get_timeline_api(
+          r.broker, r.q, bool(r.auth_user))),
+    Route("GET", "/api/admin/timeline/pairs", lambda r: api_admin.get_timeline_pairs_api(
+          r.broker, r.q, bool(r.auth_user))),
+    Route("POST", "/api/admin/timeline/nudge", lambda r: api_admin.post_timeline_nudge_api(
+          r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/zalo/qr", lambda r: api_admin.get_zalo_qr_api(
           r.broker, bool(r.auth_user), BOT_TOKEN)),
     Route("POST", "/api/admin/zalo/pair", lambda r: api_admin.post_zalo_pair_api(

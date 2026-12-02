@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="vi" data-palette="cl" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3 · Dòng thời gian</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="timeline.css">
+</head>
+<body>
+<div class="phone" id="ph"></div>
+<script>
+/* Mau tinh "Dong thoi gian" (quan tri, chi doc). ?theme=light|dark&screen=<ten>&scroll=<px>. Ten, so lieu la GIA. Gio Viet Nam. */
+(function () {
+  var q = location.search;
+  var theme = (/theme=(\w+)/.exec(q) || [])[1] || 'light';
+  var screen = (/screen=(\w+)/.exec(q) || [])[1] || 'pick';
+  var scroll = +((/scroll=(\d+)/.exec(q) || [])[1] || 0);
+  document.documentElement.setAttribute('data-scheme', theme);
+
+  function svg(d, s) { return '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 20),
+    x: svg('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>', 18),
+    chev: svg('<path d="M9 6l6 6-6 6"/>', 18),
+    bell: svg('<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/>', 20),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 14),
+    pin: svg('<path d="M12 21s6.5-5.7 6.5-11A6.5 6.5 0 005.5 10c0 5.3 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.2"/>', 18),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', 18),
+    phone: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1.5 1.5 0 01-1.6 1.5C10.5 20 4 13.5 3.5 5.6A1.5 1.5 0 015 4z"/>', 18),
+    swap: svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>', 18),
+    cancel: svg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>', 18),
+    reopen: svg('<path d="M4 12a8 8 0 108-8H7M7 4L4 7l3 3"/>', 18),
+    note: svg('<path d="M5 4h14v12H9l-4 4z"/><path d="M9 9h6M9 12h4"/>', 18),
+    star: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/>', 18),
+    coin: svg('<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.5-.8-1.5-1.2-2.6-1.2-1.5 0-2.6.8-2.6 2 0 3 5.4 1.4 5.4 4.4 0 1.2-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.4M12 6v2M12 16v2"/>', 18),
+    ban: svg('<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M8 9V6.5a4 4 0 018 0V9M12 13v3"/>', 18),
+    home: svg('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', 18),
+    deal: svg('<path d="M6 3.5h9l3 3V20.5H6z"/><path d="M9 12.5l2.2 2.2 4-4.4"/>', 18),
+    alert: svg('<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/>', 22),
+    ok: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>', 22),
+    list: svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 30),
+    wifi: svg('<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.5-2.8M19 12.5a10 10 0 00-3-2M2 8.8a15 15 0 015-3M22 8.8A15 15 0 0011 5"/><path d="M12 20h.01"/>', 30),
+    lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 30),
+    refresh: svg('<path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.6 9A7.5 7.5 0 0118.4 8L20 10M18.4 15A7.5 7.5 0 015.6 16L4 14"/>', 16),
+    eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', 14)
+  };
+  var KIND = {
+    choose: [IC.pin, ''], slots: [IC.clock, ''], confirm: [IC.phone, ''], resched: [IC.swap, ''], cancel: [IC.cancel, ''],
+    reopen: [IC.reopen, ''], review: [IC.note, ''], stars: [IC.star, ''], deposit: [IC.coin, 'sig'], notrent: [IC.ban, 'sig'],
+    status: [IC.home, 'sys'], deal: [IC.deal, 'ok']
+  };
+  var WHO = { kh: 'Khách', mg: 'MG', ht: 'Hệ thống' };
+  var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  function wd(d) { var p = d.split('/'); return WD[new Date(2026, +p[1] - 1, +p[0]).getDay()]; }
+  function ini(n) { var p = n.split(' '); return p[p.length - 1].charAt(0); }
+
+  /* ---- du lieu gia ---- */
+  var L1 = '2PN · Mỹ An', L2 = 'Studio · Sơn Trà', L3 = '3PN · Hải Châu', L4 = 'Studio · An Thượng', L5 = '1PN · Thọ Quang';
+  var P = {
+    gap: {
+      kh: 'Trần Minh Hoa', mg: 'Lê Quốc Bảo', chosen: 3, views: 2, open: ['15/11', '08:40'], deal: null,
+      sig: ['bad', 'Có dấu hiệu chốt ngoài', 'Khách báo đã cọc ' + L1 + ' ngày 24/11; sau 7 ngày MG vẫn chưa ghi deal.'], act: 'gap',
+      ev: [
+        ['choose', '14/11', '09:30', 'kh', 'Chọn căn vào danh sách xem', L1], ['choose', '14/11', '09:31', 'kh', 'Chọn căn vào danh sách xem', L2],
+        ['choose', '14/11', '09:34', 'kh', 'Chọn căn vào danh sách xem', L3], ['slots', '14/11', '20:15', 'kh', 'Gửi giờ rảnh: T7 sáng, CN chiều', ''],
+        ['confirm', '15/11', '08:40', 'mg', 'Xác nhận lịch xem và mở số cho khách', L1], ['confirm', '15/11', '08:42', 'mg', 'Xác nhận lịch xem', L2],
+        ['resched', '16/11', '18:00', 'mg', 'Đổi giờ xem: 10:00 → 14:00, 17/11', L1], ['cancel', '16/11', '18:30', 'kh', 'Huỷ lịch xem', L3],
+        ['reopen', '17/11', '07:50', 'kh', 'Mở lại lịch xem đã huỷ', L3], ['review', '17/11', '14:20', 'kh', 'Đánh giá căn: «Thích, muốn thuê»', L1],
+        ['stars', '17/11', '14:21', 'kh', 'Chấm 5 sao', L1], ['review', '17/11', '16:45', 'kh', 'Đánh giá căn: «Hơi ồn buổi tối»', L2],
+        ['deposit', '24/11', '16:20', 'kh', 'Báo đã cọc căn này', L1]
+      ]
+    },
+    trace: {
+      kh: 'Phạm Thu Hà', mg: 'Võ Thành Đạt', chosen: 2, views: 1, open: ['09/11', '19:05'], deal: null,
+      sig: ['soon', 'Căn đổi trạng thái, chưa có deal', L4 + ' chuyển «Đã thuê» sau buổi xem 12 ngày; MG chưa ghi deal.'], act: 'trace',
+      ev: [
+        ['choose', '08/11', '21:10', 'kh', 'Chọn căn vào danh sách xem', L4], ['choose', '08/11', '21:12', 'kh', 'Chọn căn vào danh sách xem', L5],
+        ['slots', '08/11', '21:15', 'kh', 'Gửi giờ rảnh: T3 chiều', ''], ['confirm', '09/11', '19:05', 'mg', 'Xác nhận lịch xem và mở số cho khách', L4],
+        ['review', '10/11', '17:30', 'kh', 'Đánh giá căn: «Hợp, cần hỏi thêm giá»', L4], ['stars', '10/11', '17:31', 'kh', 'Chấm 4 sao', L4],
+        ['deposit', '11/11', '10:02', 'kh', 'Báo đã cọc căn này', L4], ['notrent', '11/11', '22:40', 'kh', 'Báo không thuê nữa', L4],
+        ['status', '22/11', '06:00', 'ht', 'Căn đổi trạng thái: Còn trống → Đã thuê', L4]
+      ]
+    },
+    deal: {
+      kh: 'Nguyễn Hải Yến', mg: 'Lê Quốc Bảo', chosen: 1, views: 1, open: ['02/11', '10:12'], deal: '20/11', sig: ['ok', 'Không có dấu hiệu chốt ngoài', 'MG đã ghi deal 20/11, đúng 2 ngày sau khi khách báo cọc.'], act: null,
+      ev: [
+        ['choose', '02/11', '09:50', 'kh', 'Chọn căn vào danh sách xem', L1], ['slots', '02/11', '09:52', 'kh', 'Gửi giờ rảnh: T4 sáng', ''],
+        ['confirm', '02/11', '10:12', 'mg', 'Xác nhận lịch xem và mở số cho khách', L1], ['review', '04/11', '11:05', 'kh', 'Đánh giá căn: «Rất ưng»', L1],
+        ['stars', '04/11', '11:06', 'kh', 'Chấm 5 sao', L1], ['deposit', '18/11', '15:30', 'kh', 'Báo đã cọc căn này', L1],
+        ['deal', '20/11', '09:15', 'mg', 'Ghi giao dịch thuê, phí 30%', L1]
+      ]
+    },
+    old: {
+      kh: 'Ngô Thị Lan', mg: 'Đinh Văn Khoa', chosen: 2, views: 1, open: ['03/10', ''], deal: null,
+      sig: ['soon', 'Căn đổi trạng thái, chưa có deal', L2 + ' chuyển «Hết hạn» ngày 20/10; cặp này có dữ liệu cũ nên mốc giờ chưa đủ.'], act: 'trace',
+      ev: [
+        ['choose', '03/10', '', 'kh', 'Đã chọn căn', L2, 1], ['choose', '03/10', '', 'kh', 'Đã chọn căn', L5, 1],
+        ['confirm', '03/10', '', 'mg', 'Đã xác nhận và mở số', L2, 1], ['review', '08/10', '', 'kh', 'Đã đánh giá căn', L2, 1],
+        ['status', '20/10', '06:00', 'ht', 'Căn đổi trạng thái: Còn trống → Hết hạn', L2]
+      ]
+    }
+  };
+  var LIST = [
+    ['Bùi Tuấn Kiệt', 'Võ Thành Đạt', L1, 'trace', 26], ['Ngô Thị Lan', 'Đinh Văn Khoa', L2, 'trace', 18],
+    ['Phạm Thu Hà', 'Võ Thành Đạt', L4, 'trace', 12], ['Trần Minh Hoa', 'Lê Quốc Bảo', L1, 'gap', 7],
+    ['Hồ Gia Bảo', 'Lê Quốc Bảo', L3, 'gap', 5], ['Đặng Phương Anh', 'Vũ Hoàng Long', L5, 'gap', 4]
+  ];
+  var SIGL = { gap: ['Báo cọc, chưa ghi deal', 'urgent'], trace: ['Căn đổi, chưa có deal', 'soon'] };
+
+  /* ---- khung ---- */
+  function head() { return '<div class="tg-head">Dòng thời gian</div>'; }
+  function wrap(inner, bar, extra) { return head() + '<div class="scroll' + (bar ? ' has-bar' : '') + '"><div class="inner" style="transform:translateY(-' + scroll + 'px)">' + inner + '</div></div>' + (bar || '') + (extra || ''); }
+  function avs(k, m) { return '<div class="avs"><span class="av av--a">' + ini(k) + '</span><span class="av av--b">' + ini(m) + '</span></div>'; }
+
+  /* ---- trang chon ---- */
+  function row(r) {
+    var s = SIGL[r[3]];
+    return '<div class="row">' + avs(r[0], r[1]) + '<div class="row__b"><b>' + r[0] + '</b><em>↔ ' + r[1] + '</em><span>' + r[2] + '</span><span class="pill pill--' + s[1] + '">' + s[0] + '</span></div>' +
+      '<div class="row__r"><span class="d' + (r[4] >= 7 ? ' u' : '') + '">' + r[4] + ' ngày</span><small>' + (r[3] === 'gap' ? 'từ lúc báo cọc' : 'từ buổi xem') + '</small></div></div>';
+  }
+  function searchBox(txt) {
+    return '<div class="search">' + IC.search + (txt ? '<span class="q">' + txt + '<span class="caret"></span></span><span class="x">' + IC.x + '</span>' : '<span class="q" style="color:var(--b-ink-3)">Tìm khách, môi giới hoặc căn</span>') + '</div>';
+  }
+  function pick() {
+    return wrap('<h1 class="h1">Dòng thời gian</h1><p class="sub">Xem từng bước của một cặp khách và môi giới. Chỉ đọc.</p>' + searchBox('') +
+      '<div class="sec"><span>Cặp cần xem</span><span class="n">' + LIST.length + '</span></div><div class="card">' + LIST.map(row).join('') + '</div>' +
+      '<div class="note">' + IC.info + '<span>Tín hiệu từ bộ ops chống trốn phí. Sắp theo số ngày, lâu nhất trước.</span></div>');
+  }
+  function found() {
+    var pr = LIST.filter(function (r) { return r[1] === 'Lê Quốc Bảo'; });
+    return wrap('<h1 class="h1">Dòng thời gian</h1>' + searchBox('Bảo') +
+      '<div class="sec"><span>Môi giới khớp</span><span class="n">1</span></div><div class="card"><div class="row" style="min-height:60px"><div class="avs" style="width:40px"><span class="av av--b" style="left:0;top:2px;width:40px;height:40px;font-size:14px">B</span></div><div class="row__b"><b>Lê Quốc Bảo</b><span>14 khách · 3 cặp đang có tín hiệu</span></div><span class="row__c">' + IC.chev + '</span></div></div>' +
+      '<div class="sec"><span>Cặp của Lê Quốc Bảo</span><span class="n">3</span></div><div class="card">' + pr.map(row).join('') +
+      '<div class="row"><div class="avs"><span class="av av--a">Y</span><span class="av av--b">B</span></div><div class="row__b"><b>Nguyễn Hải Yến</b><em>↔ Lê Quốc Bảo</em><span>' + L1 + '</span><span class="pill pill--open">Đã có deal</span></div><div class="row__r"><span class="d">20/11</span><small>ghi deal</small></div></div></div>');
+  }
+
+  /* ---- dong thoi gian theo cap ---- */
+  function evHtml(e) {
+    var k = KIND[e[0]], cls = k[1] ? ' ev--' + k[1] : '';
+    return '<div class="ev' + cls + '"><div class="ev__ic">' + k[0] + '</div><div class="ev__b"><div class="ev__t">' + e[4] + '</div><div class="ev__m"><span class="who who--' + e[3] + '">' + WHO[e[3]] + '</span>' +
+      (e[5] ? '<span class="lst">' + IC.home.replace('width="18" height="18"', 'width="13" height="13"') + e[5] + '</span>' : '') +
+      (e[6] ? '<span class="old">dữ liệu cũ, chỉ trạng thái cuối</span>' : '') + '</div></div><div class="ev__tm">' + (e[2] || '') + '</div></div>';
+  }
+  function days(evs) {
+    var out = '', cur = '', list = evs.slice().reverse();
+    var by = [];
+    list.forEach(function (e) { if (e[1] !== cur) { cur = e[1]; by.push([cur, []]); } by[by.length - 1][1].push(e); });
+    by.forEach(function (g) { out += '<div class="day">' + g[0] + '<small>' + wd(g[0]) + '</small></div><div class="evs">' + g[1].map(evHtml).join('') + '</div>'; });
+    return out;
+  }
+  function chips(p, sel) {
+    var ls = []; p.ev.forEach(function (e) { if (e[5] && ls.indexOf(e[5]) < 0) ls.push(e[5]); });
+    var cnt = function (l) { return p.ev.filter(function (e) { return e[5] === l; }).length; };
+    return '<div class="chips"><span class="chip" aria-pressed="' + (!sel) + '">Tất cả<em>' + p.ev.length + '</em></span>' +
+      ls.map(function (l) { return '<span class="chip" aria-pressed="' + (sel === l) + '">' + l + '<em>' + cnt(l) + '</em></span>'; }).join('') + '</div>';
+  }
+  function pairScreen(key, o) {
+    o = o || {};
+    var p = P[key], sg = p.sig, ev = o.filter ? p.ev.filter(function (e) { return e[5] === o.filter; }) : p.ev;
+    var dealCell = p.deal ? '<span class="v s o">' + p.deal + '</span>' : '<span class="v s' + (p.act ? ' u' : '') + '">Chưa có</span>';
+    var inner = '<div class="pair">' + avs(p.kh, p.mg).replace('class="avs"', 'class="avs"') + '<div class="pair__b"><b>' + p.kh + '<i>↔</i>' + p.mg + '</b><span>Khách ↔ môi giới</span></div></div>' +
+      '<div class="sum"><div><span class="v">' + p.chosen + '</span><span class="l">Căn đã chọn</span></div><div><span class="v">' + p.views + '</span><span class="l">Buổi xem</span></div>' +
+      '<div><span class="v s">' + p.open[0] + '</span><span class="l">Mở số' + (p.open[1] ? ' · ' + p.open[1] : '') + '</span></div><div>' + dealCell + '<span class="l">Giao dịch</span></div></div>' +
+      '<div class="verdict verdict--' + sg[0] + '">' + (sg[0] === 'ok' ? IC.ok : IC.alert) + '<div><b>' + sg[1] + '</b><span>' + sg[2] + '</span></div></div>' +
+      chips(p, o.filter) + '<div class="tz"><span>Mới nhất trên</span><span>Giờ Việt Nam (GMT+7)</span></div>' + days(ev);
+    var bar = p.act ? '<div class="bar"><button class="btn">' + IC.bell + 'Nhắc MG ghi giao dịch</button></div>' : '';
+    return wrap(inner, bar, o.dlg ? dlg() : '');
+  }
+  function dlg() {
+    return '<div class="scrim"><div class="dlg"><h3>Nhắc MG ghi giao dịch?</h3><p>Bot ops nhắn Lê Quốc Bảo ghi giao dịch cho Trần Minh Hoa, căn ' + L1 + '. Mỗi cặp chỉ nhắc một lần mỗi ngày.</p><div class="dlg__b"><button class="btn">Gửi nhắc</button><button class="btn btn--soft">Để sau</button></div></div></div>';
+  }
+
+  /* ---- 4 trang thai ---- */
+  function loading() {
+    var r = function (w) { return '<div class="skr"><span class="sk c"></span><div style="flex:1"><div class="sk l" style="width:' + w + '%"></div><div class="sk l" style="width:' + (w - 25) + '%;margin-top:8px"></div></div></div>'; };
+    return wrap('<div class="sk" style="height:44px;margin-top:10px;width:70%"></div><div class="sk" style="height:66px;margin-top:12px;border-radius:20px"></div><div class="sk" style="height:70px;margin-top:10px;border-radius:20px"></div>' +
+      '<div class="skc">' + r(80) + r(62) + r(74) + r(56) + r(70) + '</div>');
+  }
+  function empty() { return wrap('<h1 class="h1">Dòng thời gian</h1>' + searchBox('') + '<div class="center"><div class="big">' + IC.list + '</div><h2>Chưa có cặp nào cần xem</h2><p>Không cặp nào có tín hiệu chốt ngoài. Gõ tên khách, môi giới hoặc căn ở ô tìm để xem một cặp bất kỳ.</p></div>'); }
+  function error() { return wrap('<h1 class="h1">Dòng thời gian</h1><div class="center"><div class="big">' + IC.wifi + '</div><h2>Không tải được</h2><p>Mất kết nối mạng. Kiểm tra mạng rồi thử lại.</p><button class="btn">' + IC.refresh + 'Thử lại</button></div>'); }
+  function session() { return wrap('<h1 class="h1">Dòng thời gian</h1><div class="center"><div class="big">' + IC.lock + '</div><h2>Phiên đã hết hạn</h2><p>Đóng mini app rồi mở lại từ bot ops để đăng nhập lại.</p></div>'); }
+
+  var S = {
+    pick: pick, found: found, gap: function () { return pairScreen('gap'); }, trace: function () { return pairScreen('trace'); },
+    filter: function () { return pairScreen('gap', { filter: L1 }); }, deal: function () { return pairScreen('deal'); },
+    old: function () { return pairScreen('old'); }, confirm: function () { return pairScreen('gap', { dlg: 1 }); },
+    loading: loading, empty: empty, error: error, session: session
+  };
+  document.getElementById('ph').innerHTML = (S[screen] || S.pick)();
+})();
+</script>
+</body>
+</html>

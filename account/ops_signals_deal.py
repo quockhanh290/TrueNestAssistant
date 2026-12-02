@@ -8,7 +8,9 @@ a status. One alert at most per (request, home): deal_gap wins; whichever was ra
 import json
 import sqlite3
 from contextlib import closing
+from urllib.parse import quote
 
+from core import config
 from db import listing_rules
 from db import vntime
 from db.brokers import broker_pronoun
@@ -224,8 +226,20 @@ def _text_trace(d):
             "Nên làm: nhắc môi giới ghi deal.")
 
 
-def _labels(_data):
-    return [("Nhắc ghi deal", "remind")]
+def timeline_url(data):
+    """PAIRLOG: the admin screen of this alert's renter/broker pair, or "" when no https app address is set."""
+    url = str(getattr(config, "WEBAPP_URL", "") or "")
+    if not url.startswith("https://") or not data.get("request_id") or not data.get("broker_id"):
+        return ""
+    return "%s/v3/admin/timeline/%s/%s" % (url.rstrip("/"), quote(str(data["request_id"]), safe=""), int(data["broker_id"]))
+
+
+def _labels(data):
+    out = [("Nhắc ghi deal", "remind")]
+    url = timeline_url(data)
+    if url:
+        out.append(("Xem dòng thời gian", {"web_app": {"url": url}}))
+    return out
 
 
 def _payload(d, text):

@@ -5,7 +5,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
-from db import renter
+from db import pair_events, renter
 from moderation import offtopic
 from renter import broker_review
 from renter import renter_offers
@@ -453,6 +453,7 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
             "verdict=excluded.verdict,tags=excluded.tags,reason=excluded.reason,note=COALESCE(excluded.note, renter_debrief.note),updated_at=excluded.updated_at",
             (request_id, home["viewing_id"], home["broker_id"], home["listing_id"], verdict,
              json.dumps(list(dict.fromkeys(tags)), ensure_ascii=False), reason, note, now, now))
+        pair_events.record(conn, request_id=request_id, broker_id=home["broker_id"], kind="home_rated", actor="renter", listing_id=home["listing_id"], viewing_id=home["viewing_id"], detail={"verdict": verdict, "tags": list(dict.fromkeys(tags))}, now=now)
         last = is_last(conn, home["viewing_id"], home["listing_id"])
         if last and verdict == "not_viewed":
             _close(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"], now, "reason")

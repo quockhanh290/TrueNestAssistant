@@ -23,7 +23,7 @@ def test_deposited_three_days_ago_without_a_deal_raises_one_alert(g):
     row, text, buttons = g.raised()
     assert text == ops_text("Hoa", "deposited", g.label(lid), "Lan Anh", VN_DAY)
     assert "18/11" not in text, "the day the renter answered is a Viet Nam day"
-    assert coded(buttons, row["id"]) == OPS_BUTTONS
+    assert coded(buttons, row["id"], pair=(g.data(row)["request_id"], g.data(row)["broker_id"])) == OPS_BUTTONS
     data = g.data(row)
     assert (data.get("broker_id"), data.get("listing_id"), data.get("request_id")) == (BROKER, lid, r.rid)
     assert data.get("kind") == "deposited"
@@ -49,7 +49,7 @@ def test_may_close_three_days_ago_without_a_deal_raises_one_alert(g):
     g.debrief(r, "may_close", THREE + 1)
     row, text, buttons = g.raised()
     assert text == ops_text("Tom", "may_close", g.label(lid), "Minh", VN_DAY)
-    assert coded(buttons, row["id"]) == OPS_BUTTONS
+    assert coded(buttons, row["id"], pair=(g.data(row)["request_id"], g.data(row)["broker_id"])) == OPS_BUTTONS
     data = g.data(row)
     assert (data.get("broker_id"), data.get("listing_id"), data.get("kind")) == (BROKER2, lid, "may_close")
 

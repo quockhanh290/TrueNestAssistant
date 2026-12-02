@@ -10,6 +10,7 @@ from core import config
 from media import photos
 from .refresh import log_refresh_claim
 from . import same_home
+from . import pair_events
 import uuid
 from media.listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
@@ -486,6 +487,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             " VALUES (?, ?, ?, ?, ?)",
             (listing_id, old_status, new_status, changed_by, now),
         )
+        pair_events.on_listing_status(conn, listing_id, old_status, new_status, changed_by, now)
         if new_status == "submitted" and old_status in ("draft", "pending_info"):
             # first-time submission only — toggling negotiating/deposited/rented
             # back to submitted must not inflate the qualification counter

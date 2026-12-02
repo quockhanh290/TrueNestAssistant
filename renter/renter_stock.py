@@ -16,7 +16,7 @@ from contextlib import closing
 
 from renter import renter_offers
 from renter import renter_text
-from db import match, renter, unit_pick
+from db import match, pair_events, renter, unit_pick
 from db.core import connect
 
 GATE_SCORE = 40
@@ -344,10 +344,12 @@ def ask(row, keys, now, seen_prices=None):
                      json.dumps(listing_ids), stamp, stamp))
         booked = {item[0] for item in conn.execute(
             "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'", (row["id"],))}
+        before = pair_events.shortlist_snapshot(conn, row["id"])
         conn.executemany(
             "INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at) VALUES (?,?,?,?)",
             [(row["id"], broker_id, listing_id, stamp) for broker_id, listing_ids in per_broker.items()
              if broker_id not in booked for listing_id in listing_ids])
+        pair_events.on_shortlist_changed(conn, row["id"], before, stamp, "stock")
         for key in sent:                                     # the price of the card he pressed, written once (22, 64)
             unit = units[key]
             lowest = {}
