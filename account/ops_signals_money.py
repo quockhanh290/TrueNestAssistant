@@ -75,7 +75,12 @@ def fee_overdue(now, path=None):
                  if r.get("bill_sent_at") is None and (r.get("fee_vnd") or 0) > 0]
         if not debts:
             continue
-        debts.sort(key=lambda r: (r.get("closed_at") or now, str(r.get("id"))))
+        # closed_at tie (deals are dated by day): the deal recorded first (rowid) is the oldest, never the random
+        # uuid in deals.id -- else a same-day deal added later could take over the alert key and the open alert
+        # would turn stale (R2REMIND 02/12). unpaid_deals() keeps its id order (OPSACT2C bill list).
+        with closing(connect(path)) as conn:
+            order = dict(conn.execute("SELECT id, rowid FROM deals WHERE broker_id=?", (broker_id,)).fetchall())
+        debts.sort(key=lambda r: (r.get("closed_at") or now, order.get(r.get("id"), 0)))
         days = int((now - debts[0]["closed_at"]) // DAY)
         mark = 30 if days >= 30 else 7 if days >= 7 else None
         if mark is None:
