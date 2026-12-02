@@ -141,22 +141,43 @@ def test_weekly_ai_section_lists_seven_vn_days_and_a_total(rep):
 
 # ---------------------------------------------------------------- business section
 
+def _seed_paid_deal(path, broker, fee_vnd, commission_vnd, closed_at):
+    """A paid deal with a stored fee (bed41827 OPSACT 5, S28: the revenue line counts paid fees by close date)."""
+    import sqlite3
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("INSERT INTO deals (id, broker_id, client_name, commission_vnd, fee_vnd, paid, closed_at,"
+                     " created_at, updated_at) VALUES (?,?,?,?,?,1,?,?,?)",
+                     (f"p{broker}{int(fee_vnd)}", broker, "Khách", commission_vnd, fee_vnd, closed_at, closed_at,
+                      closed_at))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def test_daily_business_is_24_hours_weekly_is_7_days(rep):
+    # Unpaid deals feed the commission and debt lines (unchanged meaning).
     seed_unpaid_deal(rep.path, BROKER, 1_500_000, MON_0800 - 3600)
     seed_unpaid_deal(rep.path, BROKER, 500_000, MON_0800 - 3 * 86400)
     seed_unpaid_deal(rep.path, BROKER2, 300_000, MON_0800 - 7200)
+    # Paid deals feed "Doanh thu TrueNest (phí đã thu)" (S28): inside 24 h, inside 7 days only, outside both.
+    _seed_paid_deal(rep.path, BROKER, 150_000, 4_000_000, MON_0800 - 5400)          # 1.5 h ago: daily + weekly
+    _seed_paid_deal(rep.path, BROKER2, 70_000, 2_000_000, MON_0800 - 4 * 86400)     # 4 days ago: weekly only
+    _seed_paid_deal(rep.path, BROKER, 900_000, 9_000_000, MON_0800 - 10 * 86400)    # 10 days ago: neither
     rep.clock(MON_0800)
     rep.report()
     daily, weekly = (c[2]["text"] for c in _sent(rep))
     d = _lines(daily)
     i = d.index("💼 Kinh doanh 24 giờ")
     assert d[i + 2] == "• Căn (chưa xóa): 0"
-    assert d[i + 4] == "• Hoa hồng: 2 deal · 1,8tr"                   # db.money.format_vnd
-    assert d[i + 5] == "• Công nợ: 2 môi giới · 2,3tr chưa thanh toán"   # all-time, get_metrics_summary debts
+    assert d[i + 4] == "• Doanh thu TrueNest (phí đã thu): 1 deal · 150.000đ"
+    assert d[i + 5] == "• Hoa hồng: 3 deal · 5,8tr"                   # 1,5 + 0,3 unpaid + 4 paid, db.money.format_vnd
+    assert d[i + 6] == "• Công nợ: 2 môi giới · 2,3tr chưa thanh toán"   # all-time, get_metrics_summary debts
     w = _lines(weekly)
     j = w.index("💼 Kinh doanh 7 ngày")
-    assert w[j + 4] == "• Hoa hồng: 3 deal · 2,3tr"
-    assert w[j + 5] == "• Công nợ: 2 môi giới · 2,3tr chưa thanh toán"
+    assert w[j + 4] == "• Doanh thu TrueNest (phí đã thu): 2 deal · 220.000đ"
+    assert w[j + 5] == "• Hoa hồng: 5 deal · 8,3tr"                    # 2,3 unpaid + 4 + 2 paid
+    assert w[j + 6] == "• Công nợ: 2 môi giới · 2,3tr chưa thanh toán"
 
 
 def test_no_debt_line(rep):
@@ -165,6 +186,7 @@ def test_no_debt_line(rep):
     lines = _lines(_last_text(rep))
     assert "• Công nợ: không có" in lines
     assert "• Hoa hồng: 0 deal · 0đ" in lines
+    assert "• Doanh thu TrueNest (phí đã thu): 0 deal · 0đ" in lines
     assert any(re.fullmatch(r"• Ghép khách: \d+ yêu cầu MG · \d+ yêu cầu khách · \d+ giữ chỗ · \d+ gửi căn · \d+ khách chọn",
                             line) for line in lines)
     assert any(re.fullmatch(r"• Môi giới hoạt động: \d+ · mới: \d+", line) for line in lines)

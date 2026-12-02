@@ -290,16 +290,21 @@ def test_f18_failed_send_keeps_the_post():
 
 
 # ============================================================================ F22
+F22_NOW = make_now(2026, 11, 29, 8, 0)
+
+
 def _rented_client(broker=A, name="Khách thuê", age_s=3 * 86400, cid_prefix=""):
+    # Age is counted back from the fixed clock the test passes to morning_parts, not from the wall clock: with
+    # time.time() the "3 days old" client slid under the 1-day cut-off once the real date passed 29/11 + 1 day.
     cid = db.create_client(broker, name=name)
-    _sql("UPDATE clients SET status='rented', updated_at=? WHERE id=?", time.time() - age_s, cid)
+    _sql("UPDATE clients SET status='rented', updated_at=? WHERE id=?", vntime.to_ts(F22_NOW) - age_s, cid)
     return cid
 
 
 def test_f22_rented_client_without_deal_in_morning_backlog_with_deal_button():
     cid = _rented_client(name="Mai")
     now = make_now(2026, 11, 29, 8, 0)
-    sections, buttons, keys = feat_remind_backlog.morning_parts(A, now)
+    sections, buttons, keys = feat_remind_backlog.morning_parts(A, F22_NOW)
     lines = [l for _, ls in sections for l in ls]
     assert lines == ["1. Khách Mai đã thuê nhà nhưng chưa có giao dịch được ghi nhận."], lines
     assert [(b.text, b.callback_data) for b in buttons] == [("1. Ghi deal", "deal:new")]
