@@ -332,8 +332,18 @@ async def _wal_checkpoint_job(ctx):
         log.warning("wal_checkpoint job failed (WAL will grow): %s", e)
 
 
+async def _heartbeat_job(ctx):
+    # SILENCE3: the Zalo/WhatsApp bridges read this row to tell brokers the bot is busy/down.
+    try:
+        from db import bridge as bridge_db
+        await asyncio.to_thread(bridge_db.beat, "bot")
+    except Exception as e:
+        log.warning("heartbeat job failed: %s", e)
+
+
 def register_jobs(app):
     from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(_heartbeat_job, interval=30, first=1, name="bot_heartbeat")
     app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,

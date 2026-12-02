@@ -407,7 +407,12 @@ def batch_summary(b) -> str:
 RATE_NOTICE_TEXT = ("{you} gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. "
                     "{you} chờ 1 phút rồi gửi lại những tin đó giúp em nhé.")
 ANSWER_FAILED_TEXT = "Em chưa nhận được câu trả lời, {you} gửi lại hoặc mở Telegram giúp em."
+# SILENCE3 (Khanh 02/12): same sentence as the Zalo bridge (core.js TROUBLE_TEXT / BUSY_TEXT).
+TROUBLE_TEXT = "Em gặp trục trặc, {you} gửi lại giúp em."
+BUSY_TEXT = "Em đang bận một chút, tin của {you} em đã nhận và sẽ xử lý ngay khi em quay lại."
 _rate_notice_at: dict = {}
+_trouble_at: dict = {}
+_busy_told: dict = {}       # phone -> last-heartbeat value of the outage already told
 
 
 def _rate_notice_due(sender: str) -> bool:
@@ -417,6 +422,39 @@ def _rate_notice_due(sender: str) -> bool:
         return False
     _rate_notice_at[sender] = now
     return True
+
+
+def _report_trouble(sender_raw: str) -> bool:
+    """SILENCE3: handling a webhook event failed; tell the broker (at most once a minute), never raise."""
+    try:
+        phone = wam.normalize_phone(sender_raw)
+        if not phone:
+            return False
+        now = time.time()
+        if now - _trouble_at.get(phone, 0) < 60:
+            return False
+        _trouble_at[phone] = now
+        you = _you(wam.get_telegram_id_by_phone(phone))
+        wa_send_text(phone, TROUBLE_TEXT.format(you=you))
+        return True
+    except Exception:
+        log.warning("report trouble failed", exc_info=True)
+        return False
+
+
+def _note_bot_busy(phone: str, tg_id) -> bool:
+    """SILENCE3: the main bot's heartbeat is older than 2 minutes -> one line per outage per broker.
+    The message itself is processed as usual (it waits in the shared DB). No heartbeat = silent."""
+    try:
+        stale = bridge_db.stale_beat("bot")
+        if stale is None or _busy_told.get(phone) == stale:
+            return False
+        _busy_told[phone] = stale
+        wa_send_text(phone, BUSY_TEXT.format(you=_you(tg_id)))
+        return True
+    except Exception:
+        log.warning("bot busy notice failed", exc_info=True)
+        return False
 
 
 def _rate_ok(sender: str) -> bool:
@@ -614,6 +652,7 @@ def route_event(sender_raw: str, ev: Event):
                      bool(ev.kind == "text" and is_pairing_code(ev.body or "")))
             _send_guide(phone)
         return
+    _note_bot_busy(phone, tg_id)
     body = (ev.body or "").strip()
     if ev.kind == "text" and re.fullmatch(r"/huy", body, re.IGNORECASE):
         # CHANNELQ (Khanh 27/11): /huy reaches the bot (its "đã huỷ" note comes back here,
@@ -880,9 +919,17 @@ class Handler(BaseHTTPRequestHandler):
             events, buttons = _extract(event)
             log.info("webhook in events=%d buttons=%d", len(events), len(buttons))
             for sender, ev in events:
-                route_event(sender, ev)
+                try:
+                    route_event(sender, ev)
+                except Exception:
+                    log.warning("webhook handling failed", exc_info=True)
+                    _report_trouble(sender)
             for sender, bid, quote_id, src_ref in buttons:
-                handle_button(sender, bid, quote_id, src_ref)
+                try:
+                    handle_button(sender, bid, quote_id, src_ref)
+                except Exception:
+                    log.warning("webhook handling failed", exc_info=True)
+                    _report_trouble(sender)
         except Exception:
             log.warning("webhook handling failed", exc_info=True)
 
