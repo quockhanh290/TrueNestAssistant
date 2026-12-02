@@ -18,6 +18,7 @@ price 8.6tr -> 9.6tr, three photos re-used); photo dHash/pHash are the real code
 photos are URLs whose server-side hash rows hold the new ad's real codes (what POST /api/photos stores).
 Never import this file outside pytest (db.init_db has side effects).
 """
+import datetime as dt
 import json
 import pathlib
 import sys
@@ -32,18 +33,23 @@ for p in (str(SEC1), str(HERE.parents[2])):
 
 from sec1_harness import app, sec, world  # noqa: E402,F401
 from rawdesc_harness import BROKER, OTHER  # noqa: E402
+from db import vntime  # noqa: E402
 
 ADS = json.loads((HERE.parent / "dupupdate2" / "nhatot_ads_extract.json").read_text(encoding="utf-8"))["ads"]
 OLD_AD, NEW_AD = "134735742", "134735798"
 
+# A future date relative to the (Vietnam) clock: the server clamps a past available_from to today, so a fixed
+# date made the old home (stored as-is) and the form (clamped) differ once the calendar passed it (02/12).
+AVAIL = (vntime.today() + dt.timedelta(days=30)).isoformat()
+
 # The web form of the new post: complete (the server requires these), price 9.6tr (was 8.6tr), a deposit the
 # old home does not have, a bigger area.
 FORM = {"district": "Ngũ Hành Sơn", "property_type": "apartment", "bedrooms": 1.0, "bathrooms": 1.0,
-        "furnishing": "full", "available_from": "2026-12-01", "min_lease_months": 6, "deposit_months": 2,
+        "furnishing": "full", "available_from": AVAIL, "min_lease_months": 6, "deposit_months": 2,
         "pet_policy": "not_allowed", "primary_phone": "0905123456", "price_vnd": 9_600_000.0,
         "area_m2": 48.0, "street": "Đa Phước 10"}
 OLD_PARSED = {"district": "Ngũ Hành Sơn", "property_type": "apartment", "bedrooms": 1.0, "bathrooms": 1.0,
-              "furnishing": "full", "available_from": "2026-12-01", "min_lease_months": 6,
+              "furnishing": "full", "available_from": AVAIL, "min_lease_months": 6,
               "pet_policy": "not_allowed", "primary_phone": "0905123456", "price_vnd": 8_600_000.0,
               "area_m2": 45.0, "street": "Đa Phước 10"}
 
