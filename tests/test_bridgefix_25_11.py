@@ -833,14 +833,16 @@ def test_f10_text_8_minutes_after_photos_auto_merges_no_candidate_goes_to_review
         {"quiet": 2.5}])
     calls, relay, steps = res["calls"], res["relay"], res["steps"]
     assert not any(d.startswith("paste:pick") for c in calls for d in _buttons(c)), "không hỏi ghép bài nào"
-    assert [r["text"] for r in _review_rows(relay)] == [REVIEW_PHOTO.format(n=2), REVIEW_PHOTO.format(n=1)], \
+    # WAFIX4 (Khanh 02/12, P1/R14.2): step 7 is a loose photo 23 minutes after a Zalo listing (< 2 h, same channel):
+    # it gets the Telegram question "Ảnh này cho tin X phải không?" instead of going straight to Cần xem.
+    assert [r["text"] for r in _review_rows(relay)] == [REVIEW_PHOTO.format(n=2)], \
         [r["text"][:40] for r in relay]
     mid = relay[steps[3]["n_relay"]:steps[6]["n_relay"]]
     assert not [r for r in mid if r["text"].startswith("Ghép ")], "chắc -> không có câu hỏi"
     assert any(r["text"].startswith("Đã ghép") for r in mid), [r["text"][:30] for r in mid]
     assert any(any(o["data"].startswith("cfm:save:") for o in r["options"]) for r in mid), "thẻ lên cầu"
     assert any(x["n_photos"] == 2 for x in res["listings"]), "chữ ghép vào 2 ảnh đang chờ"
-    assert _zalo_items(1), "ảnh lạc từ cầu có mặt trong Cần xem, nguồn Zalo, đủ số ảnh"
+    assert any("phải không" in r["text"] for r in relay[steps[7]["n_relay"]:]), "ảnh lạc: hỏi như Telegram"
     _check_bridge_rows(relay)
 
 
@@ -1125,8 +1127,8 @@ def test_same_lot_long_text_and_album_gets_only_the_card(broker):
 def test_m_text_after_two_photo_items_asks_which_photos(broker):
     """M (F10 mức Có gợi ý, chiều chữ): chữ tới sau >= 2 mục ảnh trong 10 phút -> câu
     'Ghép tin này vào {N} ảnh nhận lúc HH:MM?' + 1/2, gợi ý mục ảnh GẦN NHẤT (N = số ảnh của nó).
-    ĐỎ hiện tại: handle_forward_text chỉ xử lý đúng 1 mục ảnh; 2 mục -> rơi xuống text_wait."""
-    import re
+    ĐỎ hiện tại: handle_forward_text chỉ xử lý đúng 1 mục ảnh; 2 mục -> rơi xuống text_wait.
+    WAFIX4 02/12: thay bằng gộp hai mục ảnh cùng kênh (xem chú thích dưới)."""
     texts = _rid_texts()
     pa, pb = _rid_photos(36, 2), _rid_photos(38, 1)
     res = _story(pa + pb, [
@@ -1136,12 +1138,12 @@ def test_m_text_after_two_photo_items_asks_which_photos(broker):
         {"quiet": 2},                                        # 3
         {"forward": {"text": texts[21], "src_ref": "S_M3"}},  # 4
         {"quiet": 2.5}])
+    # WAFIX4 (Khanh 02/12, R14.2): two loose photo items of one channel within 10 minutes are one held lot, so the
+    # text that follows takes all 3 photos with no question, as photo, photo, text typed on Telegram.
     relay, steps = res["relay"], res["steps"]
     after = relay[steps[4]["n_relay"]:]
-    ask = [r for r in after if r["options"]]
-    assert len(ask) == 1, [r["text"][:40] for r in after]
-    assert re.match(r"^Ghép tin này vào 1 ảnh nhận lúc \d{2}:\d{2}\?", ask[0]["text"]), ask[0]["text"][:60]
-    assert [o["n"] for o in ask[0]["options"]] == [1, 2]
+    assert not [r for r in after if r["text"].startswith("Ghép tin này vào")], [r["text"][:40] for r in after]
+    assert any(x["n_photos"] == 3 for x in res["listings"]), res["listings"]
     assert TEXT_WAIT not in [r["text"] for r in after]
     _check_bridge_rows(relay)
 

@@ -1131,6 +1131,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # 0b2. Forwarded text has its own durable pairing route and bypasses
     # unrelated typed-answer states (confirming/awaiting/guided).
+    # WAFIX4 (6): feedback typed over the Zalo/WA bridge while "Nhập feedback" waits is that feedback,
+    # as typed on Telegram (1b9 below), not a forwarded post.  A full post still goes to intake.
+    if (fwd_here in ("Zalo", "WhatsApp") and ctx.user_data.get("viewing_feedback")
+            and not listing_rules.post_is_full_post(text)):
+        await feat_viewings._handle_viewing_feedback(
+            update, ctx, ctx.user_data["viewing_feedback"], text)
+        return
     if fwd_here:
         log.info("intake route uid=%s action=forward_text", uid)
         await feat_intake.handle_forward_text(

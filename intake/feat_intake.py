@@ -2748,6 +2748,51 @@ def bridge_waiting_posts(broker_id, channel, now=None):
         broker_id, time.time() if now is None else now, channel=channel))
 
 
+async def _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates):
+    """WAFIX4 (4): a loose bridge photo that joins no post of its channel, while a listing of that same
+    channel was made in the last 2 hours, gets the Telegram question "Ảnh này cho tin X phải không?"
+    (_handle_single_photo, stray) instead of going straight to "Cần xem".  Same-channel only
+    (BRIDGEFIX3: a listing of another / unknown channel is never a target).  True when asked."""
+    listing = next((c["row"] for c in candidates
+                    if c["target_kind"] == "listing" and c["gap_s"] < 7200), None)
+    if not listing:
+        return False
+    label = listing_rules.listing_display_name(listing.get("parsed") or {})
+    entry, created = _store_stray(ctx, listing["id"], list(file_ids), caption="",
+                                  chat_id=chat_id, uid=uid)
+
+    async def reply(text, **kw):
+        return await ctx.bot.send_message(chat_id, text, **kw)
+
+    await _show_stray_question(ctx, uid, chat_id, entry, label, reply, edit=not created)
+    return True
+
+
+def _merge_bridge_photo_hold(uid, hold_id, bridge_source):
+    """WAFIX4 (4) R14.2: put this bridge photo hold into the previous loose-photo hold of the same channel
+    (<= BRIDGE_JOIN_SUGGEST_S, no question on it), so photo, photo, text is one post as on Telegram.
+    Returns the merged photo count, or None when there is nothing to merge into."""
+    from intake import bridge_relay
+    now = time.time()
+    mine = paste_drafts.get_photo_hold(uid, hold_id)
+    if not mine:
+        return None
+    older = [row for row in paste_drafts.list_photo_holds(uid, now=now)
+             if row.get("id") != hold_id
+             and row.get("forward_source") == bridge_source
+             and not row.get("suggested_listing_id")
+             and not (row.get("choice") or row.get("choice_json"))
+             and 0 <= now - float(row.get("created_at") or 0) <= bridge_relay.BRIDGE_JOIN_SUGGEST_S]
+    if not older:
+        return None
+    target = max(older, key=lambda row: float(row.get("created_at") or 0))
+    photos = paste_drafts.add_photos_to_hold(uid, target["id"], list(mine.get("photo_file_ids") or []))
+    if photos is None:
+        return None
+    paste_drafts.claim_photo_hold(uid, hold_id)
+    return len(photos)
+
+
 async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                                reply_to_message_id):
     """F10 decision shared by single photos and debounced albums."""
@@ -2761,6 +2806,9 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
                                           reply_to_message_id):
     from intake import bridge_relay
     same_lot = _bridge_same_lot(ctx, reply_to_message_id, "photo")
+    # WAFIX4 (1): photos right after a post held on the duplicate question join that post, as typed (BWFIX A).
+    if await _join_dup_text_held(ctx, uid, chat_id, file_ids):
+        return True
     # BRIDGEFIX3: only posts of the photo's own channel are join targets.
     photo_ch = review_queue.channel_of_source(bridge_source)
     candidates = review_queue.bridge_join_candidates(uid, time.time(), channel=photo_ch)
@@ -2794,6 +2842,9 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
                 if target:
                     listing_id = await _complete_kept_photo(
                         uid, target, file_ids, ctx, before_summary=tell_merged)
+                    if listing_id:
+                        # WAFIX4 (5): as typed (_flush_late_photos), the text of another home right after takes them.
+                        _note_moveable_photos(ctx, listing_id, file_ids, channel=bridge_source)
             else:
                 result = review_queue.attach(
                     uid, hold_id, "listing", candidate["target_id"],
@@ -2858,10 +2909,20 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
         log.info("bridge join gap_s=%s level=suggest photo_ch=%s target_ch=%s",
                  candidate["gap_s"], photo_ch, photo_ch)
         return True
+    try:
+        if await _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates):
+            paste_drafts.claim_photo_hold(uid, hold_id)
+            log.info("bridge join level=stray_ask photo_ch=%s target_ch=%s", photo_ch, photo_ch)
+            return True
+    except Exception:
+        log.exception("bridge stray question failed; photos kept for review")
+    # WAFIX4 (4) R14.2: loose photos of one channel in a row wait as ONE item, so the post text
+    # that follows takes them all (handle_forward_text joins a single waiting item), as typed.
+    held_n = _merge_bridge_photo_hold(uid, hold_id, bridge_source) or len(file_ids)
     with relay_as("review_sent"):
         await ctx.bot.send_message(
             chat_id,
-            f"Em chưa chắc {len(file_ids)} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để {get_pronoun(uid)} ghép.",
+            f"Em chưa chắc {held_n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để {get_pronoun(uid)} ghép.",
             reply_to_message_id=reply_to_message_id)
     log.info("bridge join gap_s=%s level=review photo_ch=%s target_ch=%s",
              candidates[0]["gap_s"] if candidates else None, photo_ch,
@@ -2913,6 +2974,9 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
             if listing_id:
                 _forward_state(ctx, msg, "closed" if is_album else "open",
                                listing_id=listing_id)
+                if get_forward_source(msg) in ("Zalo", "WhatsApp"):
+                    # WAFIX4 (5): as typed, the text of another home right after takes these photos.
+                    _note_moveable_photos(ctx, listing_id, file_ids, channel=get_forward_source(msg))
             return
         action = "route"
     if action == "add_draft":
@@ -3182,11 +3246,13 @@ async def _photo_into_latest_post(ctx, uid, chat_id, photos, confirming, *, upda
     return "handled"
 
 
-def _note_moveable_photos(ctx, listing_id, photos):
-    """Remember the photos just put into a post: text of ANOTHER home within PHOTO_MOVE_WINDOW takes them over."""
+def _note_moveable_photos(ctx, listing_id, photos, channel=None):
+    """Remember the photos just put into a post: text of ANOTHER home within PHOTO_MOVE_WINDOW takes them over.
+    channel (WAFIX4): 'Zalo'/'WhatsApp' when the photos came over that bridge; only text of the same channel moves them."""
     old = ctx.user_data.get("photo_moveable") or {}
     kept = list(old.get("photos") or []) if old.get("listing_id") == listing_id else []
-    ctx.user_data["photo_moveable"] = {"listing_id": listing_id, "photos": kept + list(photos), "at": db._now()}
+    ctx.user_data["photo_moveable"] = {"listing_id": listing_id, "photos": kept + list(photos), "at": db._now(),
+                                       "channel": channel}
 
 
 def _moveable_state(ctx, uid):
@@ -3226,10 +3292,11 @@ def _text_names_another_home(text, listing):
     return False
 
 
-def moved_text_takes_photos(ctx, uid, text):
-    """bot.on_text gate: photos went into a post <= PHOTO_MOVE_WINDOW ago and this text is the post of ANOTHER home."""
+def moved_text_takes_photos(ctx, uid, text, channel=None):
+    """bot.on_text gate: photos went into a post <= PHOTO_MOVE_WINDOW ago and this text is the post of ANOTHER home.
+    channel: the bridge the text came over (None = typed on Telegram); photos move only within one channel."""
     st = _moveable_state(ctx, uid)
-    if not st:
+    if not st or st.get("channel") != channel:
         return False
     if not (paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
             or listing_rules.photo_first_text_is_post(text, st["listing"])):
@@ -3237,9 +3304,9 @@ def moved_text_takes_photos(ctx, uid, text):
     return _text_names_another_home(text, st["listing"])
 
 
-async def move_recent_photos(update, ctx, uid, text):
+async def move_recent_photos(update, ctx, uid, text, *, forward_source=None):
     """Khanh 01/12: photo first, text of a new home right after -> the photos leave the old post for the new one, and
-    the broker is told once (with "Trả ảnh về bài cũ")."""
+    the broker is told once (with "Trả ảnh về bài cũ").  forward_source (WAFIX4): the text came over the bridge."""
     st = _moveable_state(ctx, uid)
     if not st:
         return False
@@ -3255,11 +3322,14 @@ async def move_recent_photos(update, ctx, uid, text):
     db.update_listing(old["id"], photos=entries)
     ctx.user_data.pop("photo_moveable", None)
     old_label = paste_drafts.photo_target_label(old)
-    recent = db.list_broker_listings(
-        uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
-    handled = await route_photo_intake(update, ctx, uid, text, photos, recent_listing=bool(recent))
+    if forward_source:   # WAFIX4: a bridge post keeps its channel
+        handled = False
+    else:
+        recent = db.list_broker_listings(
+            uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
+        handled = await route_photo_intake(update, ctx, uid, text, photos, recent_listing=bool(recent))
     if not handled:
-        await _post_text_with_photos(update, ctx, uid, text, photos)
+        await _post_text_with_photos(update, ctx, uid, text, photos, forward_source=forward_source)
     new_label = paste_drafts.photo_target_label({"raw_text": text})
     token = secrets.token_hex(4)
     ctx.user_data.setdefault("photo_back", {})[token] = {
@@ -3603,8 +3673,9 @@ async def join_quiet_photos(update, ctx, uid, text):
     return False
 
 
-async def _post_text_with_photos(update, ctx, uid, text, photos):
-    """A short post text that takes held photos: collected like photo + caption (FIX5b tail, shared by PHOTOFIX7)."""
+async def _post_text_with_photos(update, ctx, uid, text, photos, *, forward_source=None):
+    """A short post text that takes held photos: collected like photo + caption (FIX5b tail, shared by PHOTOFIX7).
+    forward_source 'Zalo'/'WhatsApp' (WAFIX4): the post came over that bridge, its card stays in that channel."""
     chat_id = update.message.chat.id
     if not await _allow_new_listing(ctx, uid, chat_id, subject="Ảnh"):
         return
@@ -3613,7 +3684,10 @@ async def _post_text_with_photos(update, ctx, uid, text, photos):
         await _detach_and_flush_buffer(uid, buf, ctx)
     next_buf = {"texts": [text], "photos": list(photos), "deadline": time.time(),  # ui-timer
                 "chat_id": chat_id, "photo_ack_sent": True}
-    await _process_buffer(uid, next_buf, ctx, check_rental_relevance=True)
+    if forward_source:
+        next_buf["forward_source"] = forward_source
+    await _process_buffer(uid, next_buf, ctx, check_rental_relevance=True,
+                          **({"reply_to_message_id": update.message.message_id} if forward_source else {}))
 
 
 def _open_stray_question(uid, now=None):
@@ -4121,6 +4195,12 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         from listings import feat_rented_msg
         if await feat_rented_msg.handle_notice(update, uid, clean):
             return
+        # WAFIX4 (5): as typed on Telegram (bot.on_text, Khanh 01/12), photos that just went into a post of
+        # this channel move to the post of ANOTHER home whose text comes right after ("Trả ảnh về bài cũ").
+        if (not (_buffers.get(uid) or {}).get("texts")
+                and moved_text_takes_photos(ctx, uid, clean, channel=fwd_source)
+                and await move_recent_photos(update, ctx, uid, clean, forward_source=fwd_source)):
+            return
         from intake import bridge_relay
         now = time.time()
         holds = [row for row in paste_drafts.list_photo_holds(uid, now=now)
@@ -4217,11 +4297,15 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
                 ctx, msg, "closed",
                 **({"listing_id": listing_id} if listing_id else {}))
             return
+    # WAFIX4 (1): a post sent over the Zalo/WA bridge is the broker's own post, as typed on Telegram,
+    # not a forward of someone else's: the near-duplicate check that only forwards get
+    # (paste_drafts.route_intake `if forwarded`) asked "giống tin … chọn giúp" where Telegram makes
+    # the new post.  The exact same post again is still asked (find_same_post, typed or not).
     action, reason = paste_drafts.route_intake(
         clean, uid,
         {"allow_search": False, "accept_context": False,
          "photo_file_ids": []},
-        forwarded=True, has_photos=False)
+        forwarded=fwd_source not in ("Zalo", "WhatsApp"), has_photos=False)
     if action == "repeat":
         await send_repeat_received(update, ctx, uid)
         return
@@ -4534,6 +4618,8 @@ def _queued_duplicate(uid, listing, queued):
             exclude_id=listing["id"])
         if same:
             return same
+        if queued.get("forward_source") in ("Zalo", "WhatsApp"):
+            return None   # WAFIX4 (1): a bridge post is the broker's own post: only the same post is asked, as typed
         return db.find_duplicate_listing(
             uid, parsed=listing.get("parsed") or {}, raw_text=raw,
             photo_hashes=db.listing_hash_groups(listing),
