@@ -41,3 +41,13 @@
 .scr .stt b{font:700 20px/26px var(--f-num);color:var(--b-ink)}
 .scr .stt svg{color:var(--b-ink-2);margin-bottom:2px}
 .scr .vpend .vw{margin:0 16px 8px}
+.scr .xbo.sel{box-shadow:0 0 0 2px var(--b-primary)}
+.scr .xbo .xa i.on{background:var(--b-primary);color:var(--b-on-primary);border-color:var(--b-primary)}
+.scr .xbo .xtag{margin:10px 10px 0}
+.scr .own.xct{margin-top:0;background:var(--b-surface)}
+.scr .own.xct .wb span{font:400 12.5px/17px var(--f-body);letter-spacing:0}
+.scr .own.xct .call{width:40px;height:40px;flex:none}
+.scr .xdlg{position:absolute;left:36px;right:36px;top:38%;padding:20px 20px 8px;border-radius:16px;background:var(--b-surface);color:var(--b-ink);font:400 15px/21px var(--f-body)}
+.scr .xdlg div{display:flex;justify-content:flex-end;gap:4px;margin-top:12px}
+.scr .xdlg i{font-style:normal;font:600 15px/20px var(--f-body);color:var(--b-link);padding:10px 14px}
+.scr .xdlg p{margin:0;font:400 15px/21px var(--f-body);color:var(--b-ink)}

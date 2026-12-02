@@ -12,17 +12,31 @@
       '<span>2PN · 2WC · 72 m²</span><span class="r"></span><span>Hải Châu <i class="nw">Mới</i></span><span class="r ok">' + I('chk', 12) + 'Đã gửi</span><span>hôm nay</span><span class="r"></span></div></div>' +
       '<div class="abar"><i class="gry">Đã gửi 1 căn</i></div>';
   };
-  LSCR['xb-board'] = function () {
-    return '<div class="hd">Đề xuất nhận được</div>' +
+  /* bang de xuat: 0 = moi nhan, 1 = da tim (shortlist) -> nut day Xac nhan 1 can, 2 = hop xac nhan, 3 = da xac nhan, mo lien he */
+  function xboard(st) {
+    var open = st === 3;
+    var note = open ? 'Số điện thoại hiện với môi giới của căn đã xác nhận; số nhà không hiện. Căn đã xác nhận không rút lại được.'
+      : 'Tên và số điện thoại môi giới chỉ hiện sau khi anh xác nhận (số nhà không hiện). Căn đã xác nhận không rút lại được.';
+    var card = '<div class="xbo' + (st === 1 || st === 2 ? ' sel' : '') + '"><div class="hero">' + PHX('photo') + '</div><div class="pp">11,5tr<small>/tháng</small>' + pill('Hợp 90', 'open') + '</div>' +
+      '<p><b>2PN · River View Tower</b>2PN · 72 m² · Hải Châu · Trần Phú, Hải Châu' + (open ? '' : ' · MG A') + '</p>' +
+      (open ? '<div class="xtag">' + pill(I('chk', 12) + 'Đã xác nhận', 'open') + '</div>'
+            : '<div class="xa"><i' + (st ? ' class="on"' : '') + '>' + I('heart', 18) + '</i><i>Chi tiết</i></div>') + '</div>';
+    var h = '<div class="hd">Đề xuất nhận được</div>' +
       '<div class="xsec" style="justify-content:flex-start;gap:8px;margin-top:14px"><b style="font:600 18px/24px var(--f-body)">Trần Minh Khoa</b><span>còn 7 ngày</span></div>' +
-      '<div class="cnt2" style="margin:-4px 20px 0">1 căn từ 1 môi giới · liên hệ chưa mở</div>' +
-      '<div class="nt w" style="margin-top:12px">' + I('lock', 22) + '<span>Tên và số điện thoại môi giới chỉ hiện sau khi chị xác nhận (số nhà không hiện). Căn đã xác nhận không rút lại được.</span></div>'.replace('chị', 'anh') +
-      '<div class="xsec">Căn được đề xuất · 1</div>' +
-      '<div class="xbo"><div class="hero">' + PHX('photo') + '</div><div class="pp">11,5tr<small>/tháng</small>' + pill('Hợp 90', 'open') + '</div>' +
-      '<p><b>2PN · River View Tower</b>2PN · 72 m² · Hải Châu · Trần Phú, Hải Châu · MG A</p>' +
-      '<div class="xa"><i>' + I('heart', 18) + '</i><i>Chi tiết</i></div></div>' +
+      '<div class="cnt2" style="margin:-4px 20px 0">1 căn từ 1 môi giới · ' + (open ? 'đã mở liên hệ' : 'liên hệ chưa mở') + '</div>' +
+      '<div class="nt w" style="margin-top:12px">' + I('lock', 22) + '<span>' + note + '</span></div>' +
+      (open ? '<div class="xsec">1 căn đã xác nhận · 1 môi giới</div>' +
+              '<div class="own xct"><span class="av">LB</span><div class="wb"><b>Lê Quốc Bảo</b><span>0900000102 · Môi giới A · @demo_mg_bao</span></div><span class="call">' + I('phone', 18) + '</span></div>'
+            : '<div class="xsec">Căn được đề xuất · 1</div>') + card +
       '<span class="xbtn">Đóng yêu cầu</span>';
-  };
+    if (st === 1) h += '<div class="abar"><i>Xác nhận 1 căn</i></div>';
+    if (st === 2) h += '<div class="dim"></div><div class="xdlg"><p>Xác nhận 1 căn? Liên hệ với môi giới của các căn này sẽ được mở và không rút lại được.</p><div><i>Huỷ</i><i class="ok">OK</i></div></div>';
+    return h;
+  }
+  LSCR['xb-board'] = function () { return xboard(0); };
+  LSCR['xb-picked'] = function () { return xboard(1); };
+  LSCR['xb-confirm'] = function () { return xboard(2); };
+  LSCR['xb-open'] = function () { return xboard(3); };
   LSCR['vw-pending'] = function () {
     return '<div class="hd">Lịch xem</div><div class="pg vpend"><h1>Lịch xem</h1><div class="head"><span class="bsoft">' + I('plus', 14) + 'Đặt lịch</span></div>' +
       '<div class="seg"><i>Sắp tới 5</i><i class="on">Chờ chốt 3</i><i>Đã xem 18</i></div>' +

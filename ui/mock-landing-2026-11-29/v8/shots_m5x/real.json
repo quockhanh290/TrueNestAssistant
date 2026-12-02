@@ -1,0 +1,230 @@
+{
+ "list": {
+  "text": "<b>Khách hàng (11):</b>\n1. 👤 Liu Wei 🔴\n📱 0900000211\n💰 2PN Sơn Trà 10tr-14tr căn hộ | ⏳ Chờ chốt xem\n2. 👤 Lê Thị Thu Trang 🔴\n📱 0900000205\n💰 Studio Hải Châu &lt;7,5tr | 🆕 Mới\n3. 👤 Emma Wilson 🔴\n📱 0900000201\n💰 2PN Sơn Trà 12tr-18tr căn hộ | 📤 Đã gửi tin\n4. 👤 Lukas Schneider 🟡\n📱 0900000204\n💰 4PN Ngũ Hành Sơn 35tr-60tr villa | 👀 Đã xem\n\nCòn 7 khách khác — xem toàn bộ trong app web.",
+  "full": [
+   [
+    {
+     "text": "1. Chi tiết",
+     "cb": "client:cli:d70ce2f570fb:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "2. Chi tiết",
+     "cb": "client:cli:ea69d5e0ee1d:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "3. Chi tiết",
+     "cb": "client:cli:47f29d35cd56:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "4. Chi tiết",
+     "cb": "client:cli:68d454d04189:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Xem tất cả trong app",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/clients",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Thêm thao tác",
+     "cb": "clients:more:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "list_tap": "4. Chi tiết",
+ "card": {
+  "text": "👤 <b>Lukas Schneider</b> 🟡\n📱 SĐT: 0900000204\n🚻 Giới tính: Nam\n💰 Nhu cầu: 4PN Ngũ Hành Sơn 35tr-60tr villa\n🌐 Ngôn ngữ: English\n   <i>“Ngũ Hành Sơn, 4 PN, villa, tối đa 60.000.000”</i>\n⏰ Mức gấp: 🟡 Bình thường\n📌 Trạng thái: 👀 Đã xem\n📝 Ghi chú:\nFamily of 5 with a dog, needs a private pool and garden. Kids start at the international school in January.\n📅 Lịch sắp tới: Đã hẹn",
+  "full": [
+   [
+    {
+     "text": "🏠 Gợi ý tin",
+     "cb": "client:match:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "📤 Gửi tin cho khách",
+     "cb": "send2client:start:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "📅 Đặt lịch xem",
+     "cb": "vw:c:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "✏️ Sửa trong app",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/clients/cli:68d454d04189/edit",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "➕ Thêm thao tác",
+     "cb": "client:more:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "⬅️ Danh sách",
+     "cb": "clients:list:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "card_tap": "🏠 Gợi ý tin",
+ "match": {
+  "text": "Em tìm được <b>1</b> tin phù hợp với <b>Lukas Schneider</b> (1-1):\n\n1. 🏠 Villa 4PN · Trường Sa, Ngũ Hành Sơn, 55tr/tháng 🟢 2 ngày\n📐 320m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống ⭐\n   ✅ Khớp: hồ bơi, sân vườn, nhận khách nước ngoài, hợp thời hạn thuê\n\nAnh bấm số để gửi cho khách nhé 👇",
+  "full": [
+   [
+    {
+     "text": "Gửi 1",
+     "cb": "client:send:cli:68d454d04189:tg:3a00ec32ed12",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "📣 Đăng tìm liên môi giới",
+     "cb": "client:xpost:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "👀 Xem khách",
+     "cb": "client:cli:68d454d04189:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "☰ Trang chính",
+     "cb": "menu:back",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "match_tap": "📣 Đăng tìm liên môi giới",
+ "preview": {
+  "text": "📣 Đăng tìm liên môi giới cho <b>Lukas Schneider</b>?\nEm sẽ gửi nhu cầu này tới các môi giới có căn khớp:\n💰 4PN · Ngũ Hành Sơn · 35tr-60tr · villa\nChỉ hiện nhu cầu, không lộ tên và SĐT khách.",
+  "full": [
+   [
+    {
+     "text": "📣 Đăng tìm",
+     "cb": "client:xpostok:cli:68d454d04189",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "⬅️ Quay lại",
+     "cb": "client:cli:68d454d04189:0:a:a",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "posted": {
+  "text": "Em đã đăng tìm liên môi giới rồi nhé ✓\nEm báo ngay khi có anh em gửi căn phù hợp cho anh. (Đã báo cho 1 môi giới có căn khớp.)",
+  "full": [
+   [
+    {
+     "text": "✓ Đã gửi 10:00",
+     "cb": "noop:done",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "lead": {
+  "chat": 900000103,
+  "text": "🎯 Có lead mới phù hợp với tin của chị!\n\nCần: 4PN · Ngũ Hành Sơn · 35tr-60tr · villa\n\nTin phù hợp:\n• Villa 4PN · Trường Sa, Ngũ Hành Sơn — 50tr (Match 100%)",
+  "full": [
+   [
+    {
+     "text": "📱 Đề xuất ngay",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/xbroker/mr:39327afa8a7c",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🔕 Tắt thông báo loại này",
+     "cb": "notify:off:notify_match",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "response": {
+  "chat": 900000101,
+  "text": "🎉 Có môi giới phản hồi cho khách <b>Lukas Schneider</b> (1).",
+  "full": [
+   [
+    {
+     "text": "👀 Xem đề xuất",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/xbroker/board/mr:39327afa8a7c",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "after_confirm": [
+  {
+   "chat": 900000103,
+   "text": "Căn Villa 4PN · Trường Sa, Ngũ Hành Sơn của mình đã được môi giới xác nhận cho khách. Liên hệ: Nguyễn Hải Yến · @demo_mg_yen · 0900000101. Hoa hồng hai bên tự thoả thuận ạ.",
+   "full": [
+    [
+     {
+      "text": "Mở trong app",
+      "cb": null,
+      "web_app": "https://truenest.vn/v3/xbroker/mr:39327afa8a7c",
+      "url": null
+     }
+    ]
+   ]
+  }
+ ]
+}

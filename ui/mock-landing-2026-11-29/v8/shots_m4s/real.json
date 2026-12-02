@@ -1,0 +1,191 @@
+{
+ "token": "sumYhb8Jc37m",
+ "viewing_id": "vw:9afbf8b5f3ff",
+ "listing_id": "tg:6ad9e2273285",
+ "emma_phone_seed": "0900000201",
+ "booking_request": {
+  "listing_id": "tg:6ad9e2273285",
+  "name": "Emma Wilson",
+  "phone": "0900000201",
+  "contact_channel": "telegram",
+  "preferred_date": "2026-12-02",
+  "band": "morning",
+  "note": ""
+ },
+ "booking_response": {
+  "ok": true,
+  "booking_id": "sb:7fd77072ad5574cd94c1c3d4ed20931a2ac4b6c65a77a956",
+  "viewing_id": "vw:9afbf8b5f3ff",
+  "booking_code": "fDPD3uXccd-IwTqZCfHFLaH4XMo5J9EWtClwE9TbYCk",
+  "message": "Request sent."
+ },
+ "notify": {
+  "text": "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Emma Wilson\n📱 0900000201 · Khách chọn Telegram\n🏠 2PN · Coral Bay Suites\n📅 Muốn xem: Thứ 4, 2/12 · buổi sáng (từ 09:00)\n📌 Trạng thái tin: đang đăng",
+  "full": [
+   [
+    {
+     "text": "✅ 09:00",
+     "cb": "vw:cfh:09:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "✅ 10:00",
+     "cb": "vw:cfh:10:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "✅ 11:00",
+     "cb": "vw:cfh:11:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🕙 Giờ khác",
+     "cb": "vw:rs:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "🚫 Từ chối",
+     "cb": "vw:dc:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "👀 Xem chi tiết",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/viewings/vw:9afbf8b5f3ff",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Nhắn Telegram",
+     "cb": null,
+     "web_app": null,
+     "url": "https://t.me/+84900000201"
+    }
+   ]
+  ]
+ },
+ "confirm": {
+  "callback": "vw:cfh:11:vw:9afbf8b5f3ff",
+  "sink": [
+   {
+    "text": "Đã xác nhận lịch xem ✓\n🕙 Thứ 4, 2/12 lúc 11:00\n👤 Emma Wilson · 📱 0900000201 · Khách chọn Telegram",
+    "full": [
+     [
+      {
+       "text": "Nhắn Telegram",
+       "cb": null,
+       "web_app": null,
+       "url": "https://t.me/+84900000201"
+      }
+     ],
+     [
+      {
+       "text": "☰ Trang chính",
+       "cb": "menu:home",
+       "web_app": null,
+       "url": null
+      }
+     ]
+    ]
+   }
+  ],
+  "status": "scheduled",
+  "at": "11:00 02/12/2026"
+ },
+ "pre30": {
+  "text": "⏰ Anh ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Emma Wilson\nĐiện thoại: 0900000201\nThời gian: 11:00, 02/12/2026\nCăn xem:\n• 2PN Coral Bay Suites 11,5tr",
+  "full": [
+   [
+    {
+     "text": "Xem lịch trong app",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/viewings/vw:9afbf8b5f3ff",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Tắt loại này",
+     "cb": "notify:off:notify_viewing",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "feedback": {
+  "is_truenest_viewing": false,
+  "text": "💬 Sáng nay anh dẫn Emma Wilson đi xem:\n• 2PN Coral Bay Suites 11,5tr\n\nKhách phản ứng thế nào ạ?",
+  "full": [
+   [
+    {
+     "text": "✅ Đã xem",
+     "cb": "vw:seen:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "👍 Khách thích",
+     "cb": "vw:liked:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🚫 Không đến",
+     "cb": "vw:noshow:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "❌ Hủy lịch",
+     "cb": "vw:cancelrem:vw:9afbf8b5f3ff",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "📱 Mở buổi xem trong app",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/viewings/vw:9afbf8b5f3ff",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Tắt loại này",
+     "cb": "notify:off:notify_viewing",
+     "web_app": null,
+     "url": null
+    }
+   ]
+  ]
+ },
+ "liked": [
+  {
+   "text": "Đã ghi: Khách thích ✓",
+   "full": [
+    [
+     {
+      "text": "☰ Trang chính",
+      "cb": "menu:home",
+      "web_app": null,
+      "url": null
+     }
+    ]
+   ]
+  }
+ ]
+}

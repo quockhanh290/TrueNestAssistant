@@ -1,0 +1,59 @@
+/* ===== Landing v6: bo cuc gon. Mau CHI qua token --b-* (khong ma hex). Ghi de cac luat chung cua v4/v5 o day. ===== */
+.v6s,.blk.v6h{min-height:0;display:block;padding:84px 0 56px}
+.v6s .wrap,.blk.v6h .wrap{display:block}
+.v6s .wrap>h2{max-width:780px}
+.v6s .lead6{max-width:680px}
+.blk.v6h .txt>h1{font-size:clamp(34px,6.4vw,58px)}
+.blk.v6h .txt{max-width:560px}
+.blk.v6h .note6{margin-top:18px;font:500 13px/1.45 'JetBrains Mono',monospace;color:var(--b-ink-3)}
+.blk.v6h .jr{margin-top:28px}
+
+/* Vi sao: 3 the, the TrueNest nhan mau */
+.v6s .c6{display:grid;gap:12px;margin-top:24px}
+.v6s .d6{padding:20px;border-radius:16px;background:var(--b-surface);border:1px solid var(--b-line)}
+.v6s .d6 b{display:block;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--b-link)}
+.v6s .d6 p{margin-top:10px;color:var(--b-ink);font-size:17px;line-height:1.45}
+.v6s .d6.hl{background:var(--b-primary);border-color:transparent}
+.v6s .d6.hl b,.v6s .d6.hl p{color:var(--b-on-primary)}
+
+/* Khoi tab: dien thoai: hang chip cuon ngang tren, panel duoi; may tinh: cot tab trai, chu + dien thoai phai */
+.t6{display:grid;gap:18px;margin-top:26px}
+.t6n{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:2px 22px 6px;scroll-snap-type:x proximity}
+.t6n::-webkit-scrollbar{display:none}
+.t6n b{display:none}
+.t6n button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 15px/1.2 'Be Vietnam Pro',sans-serif;white-space:nowrap;cursor:pointer;user-select:none;transition:background .2s,color .2s}
+.t6n button[aria-selected="true"]{background:var(--b-primary);color:var(--b-on-primary);border-color:transparent}
+.t6p .pn{display:grid;gap:6px;justify-items:center}
+.t6p .pn[hidden]{display:none}
+.t6p .pt{width:100%;max-width:560px}
+.t6p .pt>h3{font:700 22px/1.2 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.t6p .pt>p{margin-top:8px}
+.t6p .pn>.dm{margin-top:14px}
+
+/* Loi vao cuoi trang */
+.cta6 .d6{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cta6 .d6 b{font:700 24px/1.2 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em;text-transform:none;color:var(--b-ink)}
+.cta6 .d6 p{color:var(--b-ink-2);margin:6px 0 16px}
+
+@media (min-width:900px){
+  .v6s,.blk.v6h{padding:104px 0 72px}
+  .blk.v6h{min-height:100svh;display:flex;align-items:center;padding:76px 0 28px}
+  /* dien thoai vua mot man: thanh chip + chu thich (~100px) + dau trang (56px) + dem */
+  .blk.v6h .dm-phone{width:min(300px,calc((100svh - 240px) * .462))}
+  .t6p .pn>.dm .dm-phone{width:min(300px,calc((100svh - 190px) * .462))}
+  .blk.v6h .wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+  .blk.v6h .jr{margin-top:0}
+  .v6s .c6{grid-template-columns:repeat(3,1fr)}
+  .cta6 .c6{grid-template-columns:1fr 1fr}
+  .t6{grid-template-columns:250px 1fr;gap:40px;align-items:start;margin-top:36px}
+  .t6n{flex-direction:column;overflow:visible;margin:0;padding:0;gap:4px;position:sticky;top:80px}
+  .t6n b{display:block;margin:14px 0 4px;font:500 11.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--b-ink-3)}
+  .t6n b:first-child{margin-top:0}
+  .t6n button{border-radius:12px;text-align:left;white-space:normal;border-color:transparent;background:transparent;padding:0 14px}
+  .t6n button:hover{background:var(--b-surface)}
+  .t6n button[aria-selected="true"]:hover{background:var(--b-primary)}
+  .t6p .pn{grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center;justify-items:stretch}
+  .t6p .pt>h3{font-size:30px}
+  .t6p .pn>.dm{margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){.t6n button{transition:none}}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landing v5 · chọn kiểu máy bay giấy</title>
+<link rel="stylesheet" href="../v4/export/tokens.css">
+<style>
+/* Trang so sanh kieu bay cho landing v5 (khong phai landing). Mau chi qua token --b-* cua tokens.css. */
+body{margin:0;background:var(--b-bg);color:var(--b-ink);font:15px/1.45 'Be Vietnam Pro',system-ui,sans-serif}
+h1{font-size:20px;margin:22px 20px 4px}p.sub{margin:0 20px 16px;color:var(--b-ink-2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:0 20px 28px}
+.card{background:var(--b-surface);border:1px solid var(--b-line);border-radius:16px;overflow:hidden}
+.card h2{font-size:15px;margin:0;padding:12px 14px 2px}.card p{margin:0;padding:0 14px 10px;color:var(--b-ink-2);font-size:13px}
+.st{position:relative;height:460px;background:var(--b-bg);border-top:1px solid var(--b-line);overflow:hidden}
+.ph{position:absolute;left:50%;top:62%;width:150px;height:300px;margin:-150px 0 0 -75px;border:5px solid var(--b-ink);border-radius:24px;background:var(--b-surface);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:30px 12px}
+.ph b{font-size:12px}.ph i{display:block;height:10px;border-radius:5px;background:var(--b-surface-2)}.ph i.w{width:60%}.ph i.p{background:var(--b-primary);width:45%}
+.ph.kh{border-color:var(--b-primary)}
+.ph.fold{animation:fold 1.1s cubic-bezier(.55,0,.4,1) both}.ph.unfold{animation:fold .95s cubic-bezier(.3,0,.45,1) reverse both}
+@keyframes fold{0%{clip-path:polygon(0 0,50% 0,100% 0,100% 100%,0 100%);transform:none;opacity:1}
+ 30%{clip-path:polygon(0 26%,50% 0,100% 26%,100% 100%,0 100%);transform:none;opacity:1}
+ 60%{clip-path:polygon(30% 42%,50% 0,70% 42%,62% 100%,38% 100%);transform:scale(.9);opacity:1}
+ 85%{clip-path:polygon(30% 42%,50% 0,70% 42%,62% 100%,38% 100%);transform:scale(.42) rotate(58deg);opacity:1}
+ 100%{clip-path:polygon(30% 42%,50% 0,70% 42%,62% 100%,38% 100%);transform:scale(.3) rotate(62deg);opacity:0}}
+.ph.gone{opacity:0}
+svg.tr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+svg.tr path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pl{position:absolute;left:50%;top:62%;width:0;height:0;pointer-events:none;opacity:0}
+.pl svg{position:absolute;overflow:visible}
+.pl .a{fill:var(--b-surface);stroke:var(--b-ink);stroke-width:1.6;stroke-linejoin:round}
+.pl .b{fill:var(--b-surface-2);stroke:var(--b-ink);stroke-width:1.6;stroke-linejoin:round}
+.pl .c{fill:var(--b-primary);stroke:var(--b-ink);stroke-width:1.6;stroke-linejoin:round}
+.pl .d{fill:var(--b-line);stroke:var(--b-ink);stroke-width:1.6;stroke-linejoin:round}
+.sh{position:absolute;left:50%;top:0;width:90px;height:14px;margin-left:-45px;border-radius:50%;background:var(--b-ink);opacity:0;filter:blur(5px)}
+.sp{position:absolute;height:2px;border-radius:2px;background:var(--b-ink-3);opacity:0}
+.re{float:right;margin:10px 12px 0 0;min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--b-line);background:var(--b-surface-2);color:var(--b-ink);font:inherit;font-size:13px;cursor:pointer}
+</style></head><body>
+<h1>Chọn kiểu máy bay giấy cho landing v5</h1>
+<p class="sub">Mỗi ô tự lặp: điện thoại gập → bay → mở thành máy kia. Chọn một kiểu (A–E), tôi gắn vào landing.</p>
+<div class="grid" id="g"></div>
+<script>
+/* ---- hinh may bay ---- */
+var FLAT = '<svg viewBox="0 0 64 64" width="120" height="120" style="left:-60px;top:-60px"><path class="a" d="M4 30 60 6 36 58 28 36z"/><path class="b" d="M28 36 60 6 20 40z"/><path class="c" d="M20 40 28 36 24 48z"/></svg>';
+/* nhin 3/4: mui ben phai; canh xa (nhat), song (mau nhan), canh gan (sang) */
+var Q = '<svg viewBox="0 0 100 60" width="150" height="90" style="left:-75px;top:-45px"><path class="d" d="M98 28 8 4 26 30z"/><path class="c" d="M98 28 26 31 34 50z"/><path class="a" d="M98 28 26 30 2 48z"/><path d="M98 28 26 30" stroke="var(--b-ink)" stroke-width="1.2" fill="none"/></svg>';
+function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+/* ---- cac kieu bay: f(e,t,W,H) -> {x,y,s(scale),a(goc mui, do),sy(nen doc = nghieng canh),fx(lat ngang)} ---- */
+var OPT = [
+ { k: 'A', t: 'A · Phẳng, vòng tròn, vệt nét đứt', d: 'Bản anh đã ưng (2D). Để so.', pl: FLAT, trail: 'dash',
+   f: function (e) { var th = Math.PI / 2 - 2 * Math.PI * e, R = 105; return { x: R * Math.cos(th), y: -R + R * Math.sin(th), s: 1, a: 45 - 360 * e }; } },
+ { k: 'B', t: 'B · 2.5D: vòng có chiều sâu + bóng dưới đất', d: 'Máy bay vẽ góc 3/4, bay ra xa thì nhỏ và cao, quay đầu thì lật; bóng mờ chạy dưới; vệt liền mờ dần ở đuôi.', pl: Q, trail: 'comet', shadow: 1,
+   f: function (e) { var ph = 2 * Math.PI * e, R = 115, z = Math.cos(ph); var s = .62 + .38 * (z + 1) / 2;
+     var vx = Math.cos(ph), vy = -.55 * Math.sin(ph) * -1; return { x: R * Math.sin(ph), y: -85 * (1 - z), s: s, a: Math.atan2(.5 * Math.sin(ph) * -1, Math.abs(vx) + .001) * 180 / Math.PI * (vx < 0 ? -1 : 1), fx: vx < 0 ? -1 : 1, sy: .75 + .25 * Math.abs(vx) }; } },
+ { k: 'C', t: 'C · Nhào lộn dọc (loop) có lật cánh', d: 'Vòng dọc như máy bay nhào lộn; qua đỉnh vòng thì cánh dẹt lại như đang lật; vệt liền mờ dần.', pl: Q, trail: 'comet',
+   f: function (e) { var th = Math.PI / 2 - 2 * Math.PI * e, R = 105; return { x: R * Math.cos(th) * .9, y: -R + R * Math.sin(th), s: 1 - .15 * Math.sin(Math.PI * e), a: -360 * e, sy: Math.cos(2 * Math.PI * e) * .5 + .5 > .5 ? 1 : .35 + Math.abs(Math.cos(2 * Math.PI * e)) * .65 }; } },
+ { k: 'D', t: 'D · Vút ra xa rồi lượn về', d: 'Bay xoắn ra xa tới chấm nhỏ ở trên, rồi lượn về phía người xem và to dần; có vạch tốc độ; vệt chấm.', pl: Q, trail: 'dots', speed: 1,
+   f: function (e) { var ph = 2 * Math.PI * e, far = Math.sin(Math.PI * e); var s = 1 - .82 * far;
+     return { x: 110 * Math.sin(ph) * (1 - .4 * far), y: -200 * far + 20 * Math.sin(2 * ph), s: s, a: (e < .5 ? -25 : 20) + 25 * Math.sin(ph), fx: Math.cos(ph) < 0 ? -1 : 1, sy: .8 + .2 * Math.abs(Math.cos(ph)) }; } },
+ { k: 'E', t: 'E · Phẳng như A, vệt liền mờ dần + bóng', d: 'Giữ đường bay A anh đã ưng, thay máy bay vẽ góc 3/4 cho có khối, vệt liền thuôn, bóng dưới đất.', pl: Q, trail: 'comet', shadow: 1,
+   f: function (e) { var th = Math.PI / 2 - 2 * Math.PI * e, R = 105, vx = Math.sin(th); return { x: R * Math.cos(th), y: -R + R * Math.sin(th), s: 1, a: -360 * e + (vx < 0 ? 0 : 0), sy: .7 + .3 * Math.abs(Math.cos(2 * Math.PI * e)) }; } }
+];
+/* F = B (may bay 3/4, lat mat khi quay dau, bong, vet lien mo dan) + duong bay D (xoan ra xa roi luon ve). Huong mui tinh tu van toc that. */
+function pathF(e) { var ph = 2 * Math.PI * e, far = Math.sin(Math.PI * e);
+  return { x: 115 * Math.sin(ph) * (1 - .35 * far), y: -200 * far + 22 * Math.sin(2 * ph), s: 1 - .78 * far }; }
+function aim(path) { return function (e) {
+  var p = path(e), q = path(Math.min(1, e + .004)), r = path(Math.max(0, e - .004)), dx = q.x - r.x, dy = q.y - r.y;
+  var h = Math.atan2(dy, dx), r2 = Math.max(-1, Math.min(1, Math.cos(h) * 2.5));   /* huong mui theo van toc, doi chieu thi lat muot quanh truc than */
+  return { x: p.x, y: p.y, s: p.s, a: h * 180 / Math.PI, fx: 1, sy: Math.abs(r2) < .12 ? (r2 < 0 ? -.12 : .12) : r2 };
+}; }
+OPT.unshift({ k: 'F', t: 'F · B + vút ra xa rồi lượn về (anh chọn)', d: 'Máy bay 3/4 có khối, xoắn ra xa (nhỏ, cao) rồi lượn về to dần; lật mặt khi đổi hướng; bóng dưới đất; vệt liền mờ dần.', pl: Q, trail: 'comet', shadow: 1, f: aim(pathF) });
+var NS = 'http://www.w3.org/2000/svg';
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function card(o) {
+  var c = document.createElement('div'); c.className = 'card';
+  c.innerHTML = '<button class="re" type="button">↻ Phát lại</button><h2>' + o.t + '</h2><p>' + o.d + '</p><div class="st"><div class="sh"></div><svg class="tr"></svg><div class="ph"><b>Môi giới</b><i></i><i class="w"></i><i></i><i class="p"></i></div><div class="pl">' + o.pl + '</div></div>';
+  document.getElementById('g').appendChild(c);
+  var st = c.querySelector('.st'), ph = c.querySelector('.ph'), pl = c.querySelector('.pl'), tr = c.querySelector('.tr'), sh = c.querySelector('.sh'), tok = 0, kh = false;
+  var sp = []; if (o.speed) for (var i = 0; i < 5; i++) { var s = document.createElement('i'); s.className = 'sp'; st.appendChild(s); sp.push(s); }
+  function draw(pts) {
+    tr.innerHTML = '';
+    if (o.trail === 'dash') { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join('L')); p.setAttribute('style', 'stroke:var(--b-ink-2);stroke-width:2;stroke-dasharray:7 7'); tr.appendChild(p); return; }
+    if (o.trail === 'dots') { pts.forEach(function (q, i) { if (i % 4) return; var c2 = document.createElementNS(NS, 'circle'); c2.setAttribute('cx', q[0]); c2.setAttribute('cy', q[1]); c2.setAttribute('r', (1 + 2.2 * q[2]).toFixed(1)); c2.setAttribute('style', 'fill:var(--b-ink-2);opacity:' + (.25 + .75 * i / pts.length).toFixed(2)); tr.appendChild(c2); }); return; }
+    var n = pts.length, seg = 14;   /* comet: doan cang moi cang dam, cang day */
+    for (var j = 1; j <= seg; j++) {
+      var a = Math.floor((j - 1) * n / seg), b = Math.min(n - 1, Math.floor(j * n / seg) + 1); if (b - a < 1) continue;
+      var p2 = document.createElementNS(NS, 'path'), r = j / seg;
+      p2.setAttribute('d', 'M' + pts.slice(a, b + 1).map(function (q) { return q[0] + ' ' + q[1]; }).join('L'));
+      p2.setAttribute('style', 'stroke:var(--b-primary);stroke-width:' + (1.4 + 3 * r).toFixed(2) + ';opacity:' + (.3 + .65 * r).toFixed(2)); tr.appendChild(p2);
+    }
+  }
+  function fly(my, ms) {
+    return new Promise(function (done) {
+      var W = st.clientWidth, H = st.clientHeight, t0 = performance.now(), pts = [];
+      (function fr(now) {
+        if (my !== tok) return done();
+        var t = Math.min(1, (now - t0) / ms), e = ease(t), q = o.f(e, t);
+        var fx = q.fx || 1, sy = q.sy == null ? 1 : q.sy;
+        pl.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) scale(' + q.s.toFixed(3) + ') rotate(' + q.a.toFixed(1) + 'deg) scale(' + fx + ',' + sy.toFixed(3) + ')';
+        pts.push([(W / 2 + q.x).toFixed(1), (H * .62 + q.y).toFixed(1), q.s]); draw(pts);
+        if (o.shadow) { sh.style.opacity = (.12 + .1 * q.s).toFixed(2); sh.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + (H * .62 + 125) + 'px) scale(' + (q.s * (1 + q.y / 600)).toFixed(2) + ')'; }
+        sp.forEach(function (s, i) { var k = (t * 3 + i / 5) % 1; s.style.opacity = o.speed && t > .05 && t < .95 ? (.5 * (1 - k)).toFixed(2) : 0;
+          s.style.width = (30 + 30 * q.s) + 'px'; s.style.left = (W / 2 + q.x - 70 - 60 * k) + 'px'; s.style.top = (H * .62 + q.y - 18 + i * 9) + 'px'; });
+        if (t < 1) requestAnimationFrame(fr); else { sp.forEach(function (s) { s.style.opacity = 0; }); done(); }
+      })(t0);
+    });
+  }
+  async function run() {
+    var my = ++tok;
+    while (my === tok) {
+      tr.innerHTML = ''; tr.style.transition = ''; tr.style.opacity = 1; pl.style.transition = ''; pl.style.opacity = 0; sh.style.opacity = 0;
+      ph.className = 'ph' + (kh ? ' kh' : ''); ph.firstChild.textContent = kh ? 'Khách' : 'Môi giới';
+      await wait(900); if (my !== tok) return;
+      ph.classList.add('fold'); await wait(850); if (my !== tok) return;
+      var q0 = o.f(0, 0); pl.style.transform = 'translate(0,0) scale(.3) rotate(' + q0.a + 'deg)'; pl.style.transition = 'opacity .3s'; pl.style.opacity = 1;
+      await wait(300); pl.style.transition = '';
+      await fly(my, o.k === 'D' || o.k === 'F' ? 2100 : 1800); if (my !== tok) return;
+      kh = !kh; ph.className = 'ph' + (kh ? ' kh' : '') + ' unfold'; ph.firstChild.textContent = kh ? 'Khách' : 'Môi giới';
+      pl.style.transition = 'opacity .25s'; pl.style.opacity = 0; sh.style.opacity = 0; tr.style.transition = 'opacity .3s'; tr.style.opacity = 0;
+      await wait(1000); if (my !== tok) return; ph.className = 'ph' + (kh ? ' kh' : '');
+      await wait(900);
+    }
+  }
+  c.querySelector('.re').onclick = run; run();
+}
+OPT.forEach(card);
+</script></body></html>

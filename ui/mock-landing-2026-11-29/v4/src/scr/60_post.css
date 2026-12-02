@@ -1,0 +1,25 @@
+
+/* bai dang da ngon ngu (pages-post3.js, v3.css .v3-post-*) */
+.scr .pst{padding:4px 16px 90px}
+.scr .pst .sub{margin:2px 4px 10px;font:500 12px/16px 'JetBrains Mono',monospace;letter-spacing:.04em;color:var(--b-ink-2)}
+.scr .pst .cfg{margin:0 0 10px;padding:14px 16px;border-radius:20px;background:var(--b-surface)}
+.scr .pst .ct{display:block;margin:0 0 10px;font:600 15px/20px var(--f-body)}
+.scr .pst .strip{display:flex;gap:8px}
+.scr .pst .pt{position:relative;flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--b-surface-2)}
+.scr .pst .pt img,.scr .pst .pt div{width:100%;height:100%;object-fit:cover}
+.scr .pst .cv{position:absolute;left:4px;bottom:4px;padding:1px 6px;border-radius:999px;background:var(--b-ink);color:var(--b-surface);font:600 10px/14px var(--f-body)}
+.scr .pst .lb{margin:0 0 6px;font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
+.scr .pst .chs{display:flex;gap:6px;margin:0 0 12px}
+.scr .pst .chs i{height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--b-surface-2);font:500 13px/18px var(--f-body);font-style:normal}
+.scr .pst .chs i.on{background:var(--b-primary);color:var(--b-on-primary)}
+.scr .pst .seg{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--b-surface-2)}
+.scr .pst .seg i{flex:1;min-height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font:500 12px/16px var(--f-body);font-style:normal;color:var(--b-ink-2);white-space:nowrap}
+.scr .pst .seg i.on{background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.scr .pst .seg i.em{opacity:.75}
+.scr .pst .seg small{font-size:9px;line-height:11px}
+.scr .pst .prev{border:1px solid var(--b-line);border-radius:20px;background:var(--b-surface);overflow:hidden}
+.scr .pst .ph{display:flex;justify-content:space-between;align-items:center;margin:12px 16px 0;font:500 11px/16px 'JetBrains Mono',monospace;letter-spacing:.04em;color:var(--b-ink-2)}
+.scr .pst .ph span:last-child{display:flex;align-items:center;gap:4px;color:var(--b-link)}
+.scr .pst .txt{padding:6px 16px 10px;font:400 13.5px/20px var(--f-body);white-space:pre-wrap;word-break:break-word}
+.scr .pst .mt{display:flex;gap:14px;padding:8px 16px 10px;border-top:1px solid var(--b-line);font:500 11px/16px 'JetBrains Mono',monospace;color:var(--b-ink-2)}
+.scr .pst .mt b{color:var(--b-ink)}

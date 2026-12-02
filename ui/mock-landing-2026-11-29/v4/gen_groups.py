@@ -7,7 +7,7 @@ def grp(sid, lang, who, title, sub, chips):
     return ('<section class="blk grp" id="%s"%s><div class="wrap"><div class="txt"><span class="who">%s</span><h2>%s</h2><p>%s</p>'
             '<ul class="chips">%s</ul></div></div></section>') % (sid, a, who, html.escape(title), html.escape(sub), ''.join('<li>%s</li>' % html.escape(c) for c in chips))
 MG = grp('mg', '', 'Daisy · Trợ lý của môi giới', 'Dành cho môi giới', 'Bot Telegram làm phần nhập liệu và theo dõi, mini app để xem và sửa. Sáu việc bạn dùng hằng ngày:',
-         ['Forward tin tạo căn', 'Điểm chất lượng tin', 'Khớp căn ↔ khách hai chiều', 'Trang chia sẻ cho khách', 'Tin nhắn đa ngôn ngữ', 'Đăng tìm liên môi giới'])
+         ['Khớp căn ↔ khách hai chiều', 'Chuyển tiếp tin tạo căn', 'Chấm điểm tin', 'Trang chia sẻ cho khách', 'Bài đăng đa ngôn ngữ', 'Đăng tìm liên môi giới'])
 KH = grp('kh', 'vi', 'Ember · Trợ lý của người thuê', 'Dành cho người thuê', 'Nói nhu cầu một lần, nhận căn khớp từ các môi giới, đặt giờ xem ngay trong app.',
          ['Một yêu cầu, nhiều môi giới', 'Chỉ căn khớp, không spam', 'Đặt giờ xem, có nhắc', '5 ngôn ngữ'])
 KE = grp('kh-en', 'en', 'Ember · For renters', 'For renters', 'Say what you need once, get matching homes from agents, book a viewing in the app.',

@@ -35,7 +35,7 @@ if jb in t:
 else:
     k = t.index('  Demo.prototype.reset')
     t = t[:k] + blk + t[k:]
-hook = ("    } else if (s.k === 'app' && s.scr) {\n      this.app.innerHTML = '<div class=\"scr\">' + LSCR[s.scr]() + '</div>';\n"
+hook = ("    } else if (s.k === 'app' && s.scr) {\n      this.bA.textContent = s.tab || 'Mini app';   /* vd Trang khach nhan */\n      this.app.innerHTML = '<div class=\"scr\">' + LSCR[s.scr]() + '</div>';\n"
         "      var tl = this.app.querySelector('.tall');\n"
         "      if (tl) { if (anim) setTimeout(function () { tl.classList.add('go'); }, 900); else { tl.style.transition = 'none'; tl.classList.add('go'); } }\n")
 if "s.k === 'app' && s.scr" in t:
@@ -54,7 +54,7 @@ n = 0
 for d in D.values():
     for s in d['steps']:
         if s.get('k') == 'app' and s.get('img') in BUILT:
-            s['scr'] = BUILT[s['img']]; n += 1
+            s.setdefault('scr', BUILT[s['img']]); n += 1  # buoc da co man rieng (gen_restructure) giu nguyen
             s.pop('bar', None); s.pop('e', None)
 dp.write_text(json.dumps(D, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 print('ok; man dung tay:', n, 'buoc;', len(BUILT), 'man')

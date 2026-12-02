@@ -1,0 +1,109 @@
+/* ===== Landing v7. Mau CHI qua token (--b-*, --acc-*), bo clb. Hai phong: Space Grotesk (tieu de, so), Be Vietnam Pro (chu). ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;color-scheme:light}
+html[data-scheme="dark"]{color-scheme:dark}
+[data-lang="en"] [data-l="vi"],[data-lang="vi"] [data-l="en"]{display:none}
+body{background:var(--b-bg);color:var(--b-ink);font:400 17px/1.55 'Be Vietnam Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid var(--b-primary);outline-offset:3px;border-radius:6px}
+.w{max-width:1160px;margin:0 auto;padding:0 22px}
+h1,h2,h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
+
+/* dau trang */
+.hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;background:var(--b-bg);border-bottom:1px solid var(--b-line)}
+.brand{font:700 20px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em}
+.ctl{display:flex;align-items:center;gap:4px}
+.tg{min-height:44px;padding:0 10px;font-size:14px;color:var(--b-ink-2);border-radius:10px;user-select:none}
+.tg:hover{color:var(--b-ink);background:var(--b-surface-2)}
+.go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap}
+
+/* man dau */
+.hero{padding:44px 0 56px}
+.hero h1{font-weight:700;font-size:clamp(46px,9.4vw,124px);line-height:.94;letter-spacing:-.045em}
+.lede{display:grid;gap:20px;align-items:start;margin-top:26px;max-width:620px}
+.lede p{font-size:18.5px;line-height:1.55;color:var(--b-ink-2)}
+.cta{justify-self:start;display:inline-flex;align-items:center;min-height:54px;padding:0 26px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font-weight:600;font-size:17px;text-decoration:none}
+.flow{display:grid;gap:22px;margin-top:44px}
+.col{display:grid;gap:8px;align-content:start}
+.who2{font-size:13.5px;color:var(--b-ink-3);padding-left:4px}
+.again{justify-self:start;margin-top:14px;min-height:44px;padding:0 4px;font-size:14px;color:var(--b-link);text-decoration:underline;text-underline-offset:3px}
+
+/* bong bong tin nhan (kieu Telegram, khong khung dien thoai) */
+.bb{max-width:460px;border-radius:18px;background:var(--b-surface);border:1px solid var(--b-line);overflow:hidden}
+.bb.me{justify-self:start;background:color-mix(in srgb,var(--b-primary) 9%,var(--b-surface))}
+.bt{padding:11px 14px 12px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.bt code{font-family:'JetBrains Mono',monospace;font-size:.92em}
+.fw{padding:10px 14px 0;font-size:13px;font-weight:600;color:var(--b-link)}
+.ph{margin:8px 8px 0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:var(--b-photo-bg);box-shadow:0 0 0 0 var(--c);transition:box-shadow .35s}
+.ph img{width:100%;height:100%;object-fit:cover}
+.lk{color:var(--b-link);text-decoration:underline;text-underline-offset:2px}
+.kbd{display:grid;gap:5px;padding:0 6px 6px}
+.kr{display:flex;gap:5px}
+.kb{flex:1;display:flex;align-items:center;justify-content:center;min-height:36px;padding:4px 8px;border-radius:10px;background:var(--b-surface-2);color:var(--b-ink);font-size:13.5px;font-weight:500;text-align:center;line-height:1.25}
+.kb.tap{background:var(--b-primary);color:var(--b-on-primary)}
+
+/* doc tin: manh trong tin goc <-> dong trong ban tom tat, cung mau nhan */
+.raw mark{background:transparent;color:inherit;border-radius:4px;padding:0 1px;transition:background .35s,box-shadow .35s}
+.raw mark.on{background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:inset 0 -2px 0 var(--c)}
+.ph.on{box-shadow:0 0 0 3px var(--c)}
+.sum .bt{display:flex;flex-direction:column}
+.sum .sp{display:block;height:.7em}
+.sum .ln{display:block}
+.sum .ln.f{padding-left:9px;margin-left:-2px;box-shadow:inset 3px 0 0 transparent;opacity:.16;transition:opacity .35s,box-shadow .35s}
+.sum .ln.f.on{opacity:1;box-shadow:inset 3px 0 0 var(--c)}
+.sum .kbd{opacity:.16;transition:opacity .35s}
+.sum.done .kbd{opacity:1}
+.sum .kb.tap{background:var(--b-surface-2);color:var(--b-ink);transition:background .2s,color .2s}
+.sum.press .kb.tap{background:var(--b-primary);color:var(--b-on-primary)}
+.ok{opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+.ok.on{opacity:1;transform:none}
+
+/* sau khi can vao kho: chuoi 4 tin that (thu tu that, nen danh so) */
+.seq{padding:72px 0;border-top:1px solid var(--b-line)}
+.seq h2,.more h2,.ember h2{font-weight:700;font-size:clamp(32px,4.6vw,54px);line-height:1.04;letter-spacing:-.03em;max-width:820px}
+.sub{margin-top:14px;max-width:620px;color:var(--b-ink-2);font-size:17px}
+.seq ol{list-style:none;counter-reset:s;margin-top:40px;display:grid}
+.seq li{counter-increment:s;display:grid;gap:16px;padding:28px 0;border-top:1px solid var(--b-line)}
+.st h3{display:flex;gap:14px;align-items:baseline;font-size:23px;line-height:1.2;letter-spacing:-.015em}
+.st h3::before{content:counter(s);font:700 15px/1 'Space Grotesk',sans-serif;color:var(--b-on-primary);background:var(--b-primary);min-width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;flex:none;transform:translateY(-3px)}
+.st p{margin-top:8px;color:var(--b-ink-2);max-width:440px;padding-left:42px}
+.sb{display:grid;gap:10px;justify-items:start}
+
+/* viec nho: danh sach chu */
+.more{padding:72px 0;background:var(--b-surface-2)}
+.more ul{list-style:none;display:grid;gap:0;margin-top:34px}
+.more li{padding:18px 0;border-top:1px solid var(--b-line)}
+.more h3{font-size:19px;letter-spacing:-.01em}
+.more p{margin-top:4px;color:var(--b-ink-2);font-size:15.5px;max-width:440px}
+
+/* Ember: dai mau */
+.ember{padding:76px 0;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.ember .w{display:grid;gap:36px}
+.ember p{margin-top:16px;color:var(--b-hero-mute);font-size:18px;max-width:520px}
+.cta.inv{margin-top:26px;background:var(--b-hero-fg);color:var(--b-hero-bg)}
+.eb{display:grid;gap:10px;justify-items:start;color:var(--b-ink)}
+
+.ft{padding:30px 0 40px;font-size:14.5px;color:var(--b-ink-2)}
+.ft .w{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.ft b{font-family:'Space Grotesk',sans-serif;color:var(--b-ink);font-size:17px}
+.ft a{min-height:44px;display:inline-flex;align-items:center}
+
+@media (min-width:900px){
+  .hd{padding:0 40px}.w{padding:0 40px}
+  .hero{padding:44px 0 80px}
+  .hero h1{font-size:clamp(46px,7.4vw,100px)}
+  .lede{margin-top:20px}
+  .flow .ph{aspect-ratio:2/1}
+  .lede{grid-template-columns:1fr auto;max-width:none;gap:48px;align-items:end}
+  .lede p{max-width:560px}
+  .flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:40px;align-items:start}
+  .seq,.more{padding:104px 0}
+  .seq li{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;padding:40px 0}
+  .more ul{grid-template-columns:repeat(3,1fr);column-gap:40px}
+  .ember{padding:110px 0}
+  .ember .w{grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+}
+@media (max-width:420px){.tg{padding:0 6px;font-size:13px}.go{padding:0 12px;font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

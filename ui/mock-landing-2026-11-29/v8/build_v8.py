@@ -1,0 +1,557 @@
+"""Landing v8 (Khanh 01/12: v7 'xau va boring' -> lam v8). Do v7: chi 14% diem anh co mau, gan het nam o 1 anh + dai Ember.
+Huong v8:
+- Bo mau cl (kem + cam dat) = dung bo mau mac dinh cua app, nen anh chup man hinh that cua app khop mau trang.
+- Man dau: nen cam dat tran mep, tieu de lon chu trang, 3 anh chup that cua app xoe ra (trang can cua moi gioi, trang khach
+  nhan, man de xuat cua nguoi thue). Chuyen dong khi tai trang: 3 anh nang len lan luot. Mot lan duy nhat.
+- Mot can, tu tin dang toi luc chot: 5 buoc that, moi buoc mot mau nhan rieng (bo 6 mau), moi buoc mot cach trinh bay:
+  1 nhap can (tin goc <-> ban tom tat sang cung mau, chay khi cuon toi), 2 khop khach (anh man Can hop voi khach + tin bot),
+  3 khach nhan (trang can cong khai + tin tieng Anh), 4 lich xem (man chon gio cua khach + tin nhac), 5 chot (tin hoi ket qua).
+- Viec nho khac: danh sach chu ngan. Ember: dai muc dam, anh man de xuat that + tin chon ngon ngu that.
+Chu bot: nguyen van tu kich ban demo v5 (window.TN_DEMOS). Anh: ui/mock-landing-2026-11-29/assets + webapp/static/landing/img
+(anh chup app that, co ban toi '-toi'), thu nho 440px nhung vao trang. Khong ma hex ngoai tokens.
+Ra: TrueNest-gioi-thieu-v8.html"""
+import ast, base64, html, io, json, pathlib, re
+from PIL import Image
+V8 = pathlib.Path(__file__).resolve().parent
+LAND = V8.parent; REPO = LAND.parent.parent
+src = (LAND / 'v5' / 'TrueNest-gioi-thieu-v5.html').read_text(encoding='utf-8')
+css = (V8 / 'v8.css').read_text(encoding='utf-8'); js = (V8 / 'v8.js').read_text(encoding='utf-8')
+assert not re.search(r'#[0-9a-fA-F]{3,8}\b', css + js), 'ma hex ngoai tokens.css'
+
+styles = re.findall(r'<style>(.*?)</style>', src[:src.index('<body')], flags=re.S)
+TOKENS = styles[0]; assert '--b-bg' in TOKENS and 'data-palette="cl"' in TOKENS
+FONTS = '\n'.join(re.findall(r'@font-face\{[^}]*\}', styles[1])); assert FONTS.count('@font-face') >= 3
+# trinh phat demo chat cua v5 (demo.js) + anh man app (TN_IMG) + chi phan CSS cua demo (bo luat trang v5 trung lop voi v8)
+import sys; sys.path.insert(0, str(V8)); from demo_css import extract
+SCRIPTS = re.findall(r'<script>(.*?)</script>', src, flags=re.S)
+TN_IMG_JS = next(s for s in SCRIPTS if s.startswith('window.TN_IMG='))
+TN_JOURNEY_JS = next(s for s in SCRIPTS if s.startswith('window.TN_JOURNEY='))  # du lieu cho cac man v5-* (JD())
+# anh can trong demo (chu du an 01/12: "sao chon hinh xau vay"): v5 cat tu anh chup man app (phong tranh Dali, con dinh
+# nhan "Con trong"/"1/5" in san trong anh) -> thay bang anh CC0 trong data/demo/img (CREDITS.md), cat dung khung cu.
+# Coral Bay Suites (tam nhin bien) = living-11 (phong khach nhin ra bien); can 70 m2 = living-01; 'photo' (Sea Breeze) giu.
+_img, _end = json.JSONDecoder().raw_decode(TN_IMG_JS, len('window.TN_IMG='))  # cung the script con TN_DEMOS phia sau
+_rest = TN_IMG_JS[_end:]
+def _demo_photo(src, w, h):
+    im = Image.open(REPO / 'data' / 'demo' / 'img' / src).convert('RGB')
+    r = w / h; cw, ch = (im.width, round(im.width / r)) if im.width / im.height < r else (round(im.height * r), im.height)
+    x, y = (im.width - cw) // 2, (im.height - ch) // 2
+    im = im.crop((x, y, x + cw, y + ch)).resize((w, h), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, 'JPEG', quality=82, optimize=True, progressive=True)
+    return 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
+for _k, _src in (('scr-ph2.jpg', 'living-11.jpg'), ('fwd-coral.jpg', 'living-11.jpg'), ('scr-ph1.jpg', 'living-01.jpg')):
+    _old = Image.open(io.BytesIO(base64.b64decode(_img[_k].split(',', 1)[1])))
+    _img[_k] = _demo_photo(_src, *_old.size)
+# ct-c (man chi tiet Coral Bay trong mini app that) chup lai 01/12 voi anh bia living-11 (scratch shoot_ctc.py = real_text_two_way.py
+# --shoot, chi doi anh L24 trong lan chay) -> nam o LAND/assets (uu tien truoc webapp/static/landing/img); demo cung dung ban moi
+for _k in ('ct-c.jpg', 'ct-c-toi.jpg'):
+    _new = Image.open(LAND / 'assets' / _k).convert('RGB')
+    _old = Image.open(io.BytesIO(base64.b64decode(_img[_k].split(',', 1)[1])))
+    _b = io.BytesIO(); _new.resize(_old.size, Image.LANCZOS).save(_b, 'JPEG', quality=80, optimize=True, progressive=True)
+    _img[_k] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# buoc 2 tab Mini app = chuoi man THAT (v8/shoot_m2.py chup mini app tren bo demo, khung 390x820 = khung man demo):
+# Chon khach (/send/clients) -> Xem lai (/send/review); TAPS = vi tri nut duoc cham (ti le khung) do luc chup (chu du an 01/12)
+M2 = V8 / 'shots_m2'; TAPS = json.loads((M2 / 'taps.json').read_text(encoding='utf-8'))
+for _k in ('m2-clients', 'm2-review', 'm2-sent'):
+    for _s in ('', '-toi'):
+        _im = Image.open(M2 / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+        _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
+        _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# buoc 3 tab Trang khach nhan = trang /s/ THAT khach mo tu link (v8/shoot_m3.py chup ca trang, rong 390) -> tu cuon tu tren xuong
+# (thay man share-a ve tay: nut Book a viewing bi cat chu, khung Location trong; chu du an 01/12)
+M3 = V8 / 'shots_m3'; M3H = json.loads((M3 / 'meta.json').read_text(encoding='utf-8'))['light']['h390']
+for _s in ('', '-toi'):
+    _im = Image.open(M3 / ('m3-share' + _s + '.jpg')).convert('RGB'); assert abs(_im.height * 390 / _im.width - M3H) < 2, (_im.size, M3H)
+    _b = io.BytesIO(); _im.save(_b, 'JPEG', quality=74, optimize=True, progressive=True)
+    _img['m3-share' + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# diem dung cuoi: khung "Book a viewing" nam ngay duoi thanh gio/pin (54 don vi), khong cuon toi day trang: cuon toi day thi
+# tieu de khung (1612) lot duoi thanh gio/pin, nhin nhu bi cat (chu du an 01/12)
+M3F = json.loads((M3 / 'meta.json').read_text(encoding='utf-8'))['light']['form']; assert M3F and M3F['box'] > 820, M3F
+M3N = round(min(M3H - 820.44, M3F['box'] - 54))
+# buoc 4 nut Mini app = man THAT nut [Xem chi tiet] trong tin bao dat lich mo (v8/shoot_m4s.py: /v3/viewings/<id>, da hen 11:00)
+for _s in ('', '-toi'):
+    _im = Image.open(V8 / 'shots_m4s' / ('m4s-detail' + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+    _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
+    _img['m4s-detail' + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# buoc 5 nut Mini app = chuoi man THAT sau buoi xem (v8/shoot_m5s.py): buoi xem Emma da ghi Khach thich (Ghi phan hoi / Ghi deal)
+# -> cham Ghi deal -> form Ghi nhan hoa hong (Emma + can 1204 dien san tu buoi xem - DEALPREFILL, go 11,5tr) -> cham Luu -> the Da ghi hoa hong
+M5S_TAPS = json.loads((V8 / 'shots_m5s' / 'taps.json').read_text(encoding='utf-8'))
+for _k in ('m5s-detail', 'm5s-form', 'm5s-done'):
+    for _s in ('', '-toi'):
+        _im = Image.open(V8 / 'shots_m5s' / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+        _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
+        _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# muc Tin cu: chuoi man THAT tu nut [Mo can] cua ban tin sang (v8/real_b4.py): chi tiet An Thuong Loft "Can kiem tra lai"
+# -> cham nhan trang thai -> sheet Xac nhan con trong -> nhan "Con trong" + toast
+B4_TAPS = json.loads((V8 / 'shots_b4' / 'taps.json').read_text(encoding='utf-8'))
+for _k in ('b4-detail', 'b4-sheet', 'b4-done'):
+    for _s in ('', '-toi'):
+        _im = Image.open(V8 / 'shots_b4' / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+        _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
+        _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+# muc Can trung (v8/real_m3d.py), Lien moi gioi (v8/real_m5x.py), Quan ly can / Quan ly khach (v8/real_mgmt.py): man THAT sang/toi
+REAL_TAPS = {}
+for _d, _ks in (('shots_m3d', ('m3d-pick', 'm3d-done')),
+                ('shots_m5x', ('m5x-propose', 'm5x-avail', 'm5x-sent', 'm5x-board', 'm5x-picked', 'm5x-open')),
+                ('shots_mgmt', ('mg-listings', 'mg-listings-detail', 'mg-clients', 'mg-clients-detail'))):
+    REAL_TAPS.update(json.loads((V8 / _d / 'taps.json').read_text(encoding='utf-8')))
+    for _k in _ks:
+        for _s in ('', '-toi'):
+            _im = Image.open(V8 / _d / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+            _b = io.BytesIO(); _im.resize((480, round(480 * 820 / 390)), Image.LANCZOS).save(_b, 'JPEG', quality=78, optimize=True, progressive=True)
+            _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+REAL_SCR = ['m3d-pick', 'm3d-done', 'm5x-propose', 'm5x-avail', 'm5x-sent', 'm5x-board', 'm5x-picked', 'm5x-open',
+            'mg-listings', 'mg-listings-detail', 'mg-clients', 'mg-clients-detail']
+TN_IMG_JS ='window.TN_IMG=' + json.dumps(_img) + _rest
+DEMO_JS = next(s for s in SCRIPTS if 'function boot(demos)' in s)
+def _gmap():
+    """Ban do man chi tiet can buoc 1: URL Google Static Maps ky bang chinh geo/ cua app (cung khoa voi app, doc tu moi truong
+    hoac .env gan nhat phia tren repo). Duong Hoang Sa + Son Tra: phuong cu 'Man Thai' khong ra vung nao trong danh muc."""
+    import os
+    for d in (REPO, *REPO.parents):
+        if (d / '.env').is_file():
+            for ln in (d / '.env').read_text(encoding='utf-8').splitlines():
+                k, _, v = ln.partition('=')
+                if k in ('GOOGLE_MAPS_KEY', 'GOOGLE_MAPS_SIGNING_SECRET') and not os.environ.get(k):
+                    os.environ[k] = v.strip().strip('"')
+            break
+    sys.path.insert(0, str(REPO)); from geo import map_geo, map_google
+    map_google._count_signed_url = lambda: None   # dung trang gioi thieu khong dem vao so lieu ops
+    parsed = {'street': 'Hoàng Sa', 'district': 'Sơn Trà', 'city': 'Đà Nẵng'}
+    t = map_geo.resolve_map_target(parsed); assert t and t['level'] == 'street', t
+    g = {'url': map_google.static_url(t), 'url_dark': map_google.static_url(t, dark=True),
+         'maps_url': map_geo.maps_search_url(parsed, t, city=parsed['city'])}
+    assert all(g.values()) and '"' not in ''.join(g.values()) and "'" not in ''.join(g.values()), 'thieu khoa Google Maps'
+    return {k: html.escape(v) for k, v in g.items()}
+GMAP = _gmap()
+M1_N = 1322  # do cao phan troi cua man m1-detail (don vi --u, khung 390): do lai bang scratch tm8.py moi khi doi noi dung man
+# v8 (chu du an 01/12): nut phat lai gop vao nut Bot Telegram (bam = chay lai chat); nut Mini app luon co,
+# kich ban khong co man app thi dung man 'mini' gan rieng (man mini app that, ham LSCR cua v5)
+for a, b in [
+    ("this.bC = h('button', 'on', 'Bot Telegram');",
+     "this.bC = h('button', 'on', '<span aria-hidden=\"true\">↻ </span>Bot Telegram'); this.bC.setAttribute('aria-label', 'Bot Telegram, phát lại / replay');"),
+    ("bar.appendChild(tabs); bar.appendChild(re);", "bar.appendChild(tabs);"),
+    ("this.bC.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('chat'); };",
+     "this.bC.onclick = function () { self.play(); };"),
+    ("this.bA.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('app'); };",
+     # man 'mini' dung lai moi lan bam, co hieu ung (anim=true): man dai (.tall) tu cuon cham xuong (chu du an 01/12)
+     "this.bA.onclick = function () { self.stop(); self.show(self.sc.steps.length); if (self.sc.mini) self.mini(); self.tab('app'); };"),
+    # mini = mot man hoac chuoi man: moi man dung ms, ve vong cham len nut 'tap' (bo chon trong man hoac [x,y,w,h] ti le khung)
+    # roi sang man ke; bam tab khac / bam lai thi dung (tok) va chay lai tu dau
+    ("Demo.prototype.stop = function () { this.tok++; };",
+     "Demo.prototype.stop = function () { this.tok++; };\n"
+     "  Demo.prototype.ring = function (t) {\n"
+     "    var scr = this.app.querySelector('.scr'), r = t;\n"
+     "    if (!t) return;   /* man chuyen goc nhin (vd Lien moi gioi: MG Thu Ha -> ban), khong cham nut nao */\n"
+     "    if (typeof t === 'string') { var a = scr.getBoundingClientRect(), b = scr.querySelector(t).getBoundingClientRect();\n"
+     "      r = [(b.left - a.left) / a.width, (b.top - a.top) / a.height, b.width / a.width, b.height / a.height]; }\n"
+     "    var d = document.createElement('div'); d.className = 'mtap';\n"
+     "    d.style.cssText = 'left:' + r[0] * 100 + '%;top:' + r[1] * 100 + '%;width:' + r[2] * 100 + '%;height:' + r[3] * 100 + '%';\n"
+     "    scr.appendChild(d);\n"
+     "  };\n"
+     "  Demo.prototype.mini = function () {\n"
+     "    var self = this, my = ++this.tok, M = [].concat(this.sc.mini);\n"
+     "    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }\n"
+     "    self.add(M[0], true);\n"
+     "    (async function () {\n"
+     "      for (var i = 0; i < M.length - 1; i++) {\n"
+     "        await wait(M[i].ms || 2400); if (my !== self.tok) return;\n"
+     "        self.ring(M[i].tap); await wait(1000); if (my !== self.tok) return;\n"
+     "        self.add(M[i + 1], true);\n"
+     "      }\n"
+     "    })();\n"
+     "  };"),
+    # man mini app trong kich ban (vd buoc 4: Cho chot -> khach -> Lich xem) dung 1,8 s thi chuyen: nhanh qua, chua kip doc
+    # (chu du an 01/12) -> 4 s; nut chay lai / chuoi mini tinh rieng
+    # buoc app co 'tap' (buoc 4 man that): het hold thi ve vong cham len nut, 1 s sau moi sang man ke
+    ("if (i < S.length - 1) await wait(s.hold || 1800);",
+     "if (i < S.length - 1) { await wait(s.hold || 4000); if (s.tap && ok()) { self.ring(s.tap); await wait(1000); } }"),
+    # man buoc 2: anh chup that sang/toi + hop chon cuoc tro chuyen do Telegram ve khi bam Gui (shareMessage); ten chat = khach demo
+    ("LSCR['v5-picker'] = function () {",
+     "function shot2(n) { return '<img class=\"shot2 li\" src=\"' + isrc(n) + '\" alt=\"\"><img class=\"shot2 dk\" src=\"' + isrc(n + '-toi') + '\" alt=\"\">'; }\n"
+     "  LSCR['m2-detail'] = function () { return LSCR['m1-detail']().replace('class=\"tall\"', 'class=\"tall still\"'); };\n"
+     "  LSCR['m2-clients'] = function () { return shot2('m2-clients'); };\n"
+     "  LSCR['m3-share'] = function () { return '<div class=\"tall\" style=\"--n:" + str(M3N) + ";transition-duration:16s;transition-delay:.8s\">' + shot2('m3-share').replace(/shot2/g, 'shot3') + '</div>'; };\n"
+     "  LSCR['m2-review'] = function () { return shot2('m2-review'); };\n"
+     "  LSCR['m2-sent'] = function () { return shot2('m2-sent'); };\n"
+     "  LSCR['m4s-detail'] = function () { return shot2('m4s-detail'); };\n"
+     "  " + json.dumps(['m5s-detail', 'm5s-form', 'm5s-done', 'b4-detail', 'b4-sheet', 'b4-done'] + REAL_SCR) + ".forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });\n"
+     "  LSCR['m2-picker'] = function () {\n"
+     "    var c = [['Emma Wilson', 'last seen recently'], ['Liu Wei', 'online'], ['Anna Novak', 'last seen yesterday']];\n"
+     "    return shot2('m2-review') + '<div class=\"tgdim\"></div><div class=\"tgp\"><i class=\"tgg\"></i><b class=\"tgt\">Chọn cuộc trò chuyện</b>' +\n"
+     "      '<div class=\"tgs\">' + I('srch', 16) + 'Tìm kiếm</div>' + c.map(function (x, i) {\n"
+     "        return '<div class=\"tgc' + (i ? '' : ' on') + '\"><span class=\"av\">' + x[0].charAt(0) + '</span><div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>' +\n"
+     "          (i ? '' : '<span class=\"tgk\">' + I('chk', 14) + '</span>') + '</div>';\n"
+     "      }).join('') + '<div class=\"tgsend\">Gửi</div></div>';\n"
+     "  };\n"
+     "  LSCR['v5-picker'] = function () {"),
+    ("if (!sc.steps.some(function (s) { return s.k === 'app'; })) this.bA.style.display = 'none';",
+     "if (!sc.mini && !sc.steps.some(function (s) { return s.k === 'app'; })) this.bA.style.display = 'none';"),
+    # man chi tiet cho chinh can vua luu o buoc 1 (Coral Bay Suites 1204): so lieu lay tu ban tom tat that cua bot (m1 doan 1),
+    # dung cac ham dung man cua v5 (ctc/detailTop: hero, price, facts, num, gr, abar); 2 khach hop = Liu Wei + Emma Wilson (m1 doan 4)
+    ("LSCR['ct-c'] = ctc;",
+     "LSCR['ct-c'] = ctc;\n  LSCR['m1-detail'] = function () {\n"
+     "    var f = [['bed', '2', 'Phòng ngủ'], ['bath', '2', 'Phòng tắm'], ['area', '68 m²', 'Diện tích'], ['sofa', 'Full', 'Nội thất'],\n"
+     "             ['eye', 'Biển', 'Tầm nhìn'], ['building', '12', 'Tầng'], ['clock', '6 tháng', 'Thuê tối thiểu'], ['tag', '1 tháng', 'Cọc']];\n"
+     # ca trang nam trong .tall (co che cuon cua v5: translateY(-n), n do bang tm8.py); cuon cham 11 s de doc duoc (chu du an 01/12)
+     "    return '<div class=\"hd\">TrueNest</div><div class=\"tall\" style=\"--n:" + str(M1_N) + ";top:calc(var(--u) * 44);transition-duration:11s\">' +\n"
+     "      '<div class=\"hero\">' + PHX('scr-ph2') + '<span class=\"st\">Còn trống</span><span class=\"cnt\">1/5</span></div>' +\n"
+     "      '<div class=\"price\">11,5tr<small>/tháng</small></div><div class=\"ttl\">Coral Bay Suites</div>' +\n"
+     "      '<div class=\"facts\">' + f.map(function (x) { return '<div>' + I(x[0], 20) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>' +\n"
+     "      '<div class=\"num\"><div><span>Số trong tin</span><b>0900000101</b></div><span class=\"call\">' + I('phone', 18) + '</span></div>' +\n"
+     # nhom viec duoi so dien thoai giong man that (webapp/static/v3/pages-listings.js tn-detail-work): Khach hop, Sua thong tin,
+     # Bai dang, Sao chep link; khong co nhom nay thi man demo trong mot khoang duoi dong Khach hop (chu du an 01/12)
+     "      '<div class=\"gpx\">' + gr('users', 'Khách hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei · Emma Wilson' }) +\n"
+     "        gr('edit', 'Sửa thông tin', '', { chev: 1 }) + gr('file', 'Bài đăng', '', { chev: 1 }) +\n"
+     "        gr('link', 'Sao chép link', '', { sub: 'Dán vào Zalo, WhatsApp' }) + '</div>' +\n"
+     # ban do ngay sau nhom viec nhu man that (pages-listings.js tn-map): anh Google Static Maps ky bang chinh geo/ cua app,
+     # trinh duyet tai thang tu Google, khong luu anh (luat 08/11; chu du an chon 01/12); chip 'Vi tri gan dung · duong'
+     "      '<div class=\"gpx mapx\"><a class=\"mm\" href=\"" + GMAP['maps_url'] + "\" target=\"_blank\" rel=\"noopener noreferrer\">' +\n"
+     "        '<img class=\"li\" src=\"" + GMAP['url'] + "\" alt=\"Vị trí gần đúng\"><img class=\"dk\" src=\"" + GMAP['url_dark'] + "\" alt=\"\">' +\n"
+     "        '<span class=\"chip\">' + I('pin', 14) + 'Vị trí gần đúng · Hoàng Sa</span></a>' + gr('pin', 'Mở Google Maps', '', { chev: 1 }) + '</div>' +\n"
+     # phan duoi giong man that (pages-listings.js): Diem noi bat, Thong tin them (Vi tri / Dieu kien thue / Chi phi hang thang),
+     # Mo ta. Tien ich bo vi tin khong neu (man that an muc rong); chi phi thieu hien '+ Chưa có' nhu che do moi gioi;
+     # mo ta = tin goc bo gia + SDT, khach chua thay (luat RAWDESC 07/11). So lieu = ban tom tat that cua bot (m1 doan 1)
+     "      '<div class=\"h3\">Điểm nổi bật</div><div class=\"chips2\"><i>View biển</i><i>Gần biển</i></div>' +\n"
+     "      '<div class=\"h3\">Thông tin thêm</div><div class=\"h4\">Vị trí</div><div class=\"gpx kv\">' +\n"
+     "      gr('pin', 'Địa chỉ', 'Hoàng Sa') + gr('map', 'Khu vực', 'Mân Thái, Sơn Trà') + gr('building', 'Tòa nhà', 'Coral Bay Suites') +\n"
+     "      gr('door', 'Căn số', '1204') + gr('home', 'Loại nhà', 'Căn hộ') + gr('eye', 'Tầm nhìn', 'Biển') + gr('stairs', 'Tầng', '12') + '</div>' +\n"
+     "      '<div class=\"h4\">Điều kiện thuê</div><div class=\"gpx kv\">' + gr('cash', 'Giá thuê', '11,5tr/tháng', { chev: 1 }) +\n"
+     "      gr('clock', 'Thuê tối thiểu', '6 tháng') + gr('lock', 'Tiền cọc', '1 tháng') + '</div>' +\n"
+     "      '<div class=\"h4\">Chi phí hằng tháng</div><div class=\"gpx kv\">' + gr('bolt', 'Điện', '+ Chưa có') + gr('drop', 'Nước', '+ Chưa có') +\n"
+     "      gr('receipt', 'Phí quản lý', '+ Chưa có') + '</div>' +\n"
+     "      '<div class=\"h3\">Mô tả</div><div class=\"desc\">Cho thuê căn hộ Coral Bay Suites 1204, đường Hoàng Sa, Sơn Trà. 2PN 2WC, 68m2, tầng 12, full nội thất, view biển, gần biển.</div>' +\n"
+     "      '<div style=\"height:90px\"></div></div>' +\n"
+     "      '<div class=\"abar\"><i class=\"soft\">Hẹn xem</i><i>Gửi khách</i></div>';\n  };"),
+]:
+    assert DEMO_JS.count(a) == 1, a
+    DEMO_JS = DEMO_JS.replace(a, b)
+DEMO_CSS = extract(re.sub(r'@font-face\{[^}]*\}', '', styles[1]) + '\n' + (styles[2] if len(styles) > 2 else ''))
+assert '.dm-phone' in DEMO_CSS and '.scr' in DEMO_CSS and not re.search(r'(^|[},])\s*\.hero\{', DEMO_CSS)
+i = src.index('window.TN_DEMOS='); D =json.loads(src[i + 16:src.index('</script>', i)].rstrip().rstrip(';'))
+# anh cua tin chuyen tiep o buoc 1 nhung thang trong kich ban (khong qua TN_IMG) -> lan doi anh truoc bi sot; cung living-11
+assert D['m1']['steps'][0]['photo'].startswith('data:image/jpeg')
+_o = Image.open(io.BytesIO(base64.b64decode(D['m1']['steps'][0]['photo'].split(',', 1)[1])))
+D['m1']['steps'][0]['photo'] = _demo_photo('living-11.jpg', *_o.size)
+# gia can Coral Bay o buoc 1 = 11,5tr cho khop anh chup app that o man dau (ct-c) va buoc 3 (m3: "11.5tr anh da gui 6 ngay truoc"), v2
+_ph = D['m1']['steps'][0].pop('photo'); _m1 = json.dumps(D['m1'], ensure_ascii=False)
+for _a, _b, _n in (('12.5tr', '11.5tr', 1), ('12,5tr', '11,5tr', 2), ('12.5M', '11.5M', 2)):
+    assert _m1.count(_a) == _n, (_a, _m1.count(_a)); _m1 = _m1.replace(_a, _b)
+assert not re.search(r'12[.,]5', _m1); D['m1'] = json.loads(_m1); D['m1']['steps'][0]['photo'] = _ph
+ST = lambda k, n: D[k]['steps'][n]
+SCR = set(re.findall(r"LSCR\['([\w-]+)'\]\s*=", DEMO_JS))
+# cat kich ban m1 thanh hai doan cho hai buoc: khop khach + tin cho khach; ghi da gui + trang khach nhan
+D['m1a'] = dict(D['m1'], steps=D['m1']['steps'][0:4])  # chuyen tiep tin -> tom tat -> bam luu -> da luu
+# bo doan 7-8 (bam Copy -> bot gui lai nguyen tin dang chu tron de chep): dung voi bot that (s2c_copy)
+# nhung tren trang gioi thieu trong nhu trung hai tin (chu du an 01/12)
+_m1 = D['m1']['steps']
+assert _m1[7] == {'k': 'tap', 't': '📋 Copy tin nhắn'} and _m1[9]['t'] == '✅ Đã gửi cho khách'
+# khep buoc 2 (chu du an 02/12): sau cham [Da gui cho khach] la tin that cua bot "Em da ghi gui 1 can cho Emma Wilson" (doan 10);
+# buoc 3 mo dau bang chinh tin do (co link /s/) roi cham link -> hai buoc noi nhau
+assert _m1[10]['k'] == 'msg' and 'Emma Wilson' in _m1[10]['text'] and '/s/' in _m1[10]['text'], _m1[10]
+# SENTCONFIRM (chu du an 02/12): cau cu "Khi chi ay tra loi, anh bam [Khach da chon can]" la tan du truoc khi co link /s/;
+# bot that doi cau -> lay nguyen van tu ham that broker_clients.feat_sendclient.sent_confirm_text (co link), giu dong link cu
+sys.path[:0] = [str(REPO), str(REPO / 'webapp')]
+from broker_clients.feat_sendclient import sent_confirm_text
+_old, _link = _m1[10]['text'].split('\n🌐 ', 1)
+assert _old == 'Em đã ghi gửi 1 căn cho <b>Emma Wilson</b> ✓. Khi chị ấy trả lời, anh bấm [Khách đã chọn căn]. Em sẽ nhắc lại sau 2 ngày.', _old
+_m1[10]['text'] = sent_confirm_text(1, 'Emma Wilson', 'chị', 'anh', True) + '\n🌐 ' + _link
+D['m1b'] = dict(D['m1'], steps=_m1[4:7] + _m1[9:11])
+D['m1c'] = dict(D['m1'], steps=D['m1']['steps'][10:13])
+# buoc 4 = duong link /s/ noi tiep buoc 2-3 (chu du an 01/12): Emma mo link Coral Bay, dat lich buoi sang 02/12 -> Daisy bao
+# moi gioi kem nut gio trong buoi (feat_notify.build_booking_message) -> moi gioi cham 11:00 -> tin xac nhan. Chu + nut lay
+# nguyen tu v8/real_m4s.py (ham/handler that tren bo demo, dong ho 01/12 20:00). 11:00: bo demo co lich 09:30 02/12 nen
+# 09:00/10:00 kem canh bao trung lich. Thay tin cua duong bot khach (Chon can (2) / Chon gio xem) + 3 man ve tay.
+# Nut Mini app = man that nut [Xem chi tiet] mo (/v3/viewings/<id>, shoot_m4s.py).
+M4S = json.loads((V8 / 'shots_m4s' / 'real.json').read_text(encoding='utf-8'))
+_rows = lambda full: [[b['text'] for b in r] for r in full]
+_nt, _cf = M4S['notify'], M4S['confirm']
+assert _nt['text'].startswith('📅 <b>Khách vừa đặt lịch xem!</b>') and 'Emma Wilson' in _nt['text'] and 'Coral Bay Suites' in _nt['text'], _nt
+assert _rows(_nt['full'])[0] == ['✅ 09:00', '✅ 10:00', '✅ 11:00'] and ['👀 Xem chi tiết'] in _rows(_nt['full']), _nt
+assert _cf['callback'].startswith('vw:cfh:11:') and _cf['status'] == 'scheduled' and 'trùng' not in _cf['sink'][-1]['text'], _cf
+_v1s = D['v1']['steps']
+assert [s['k'] for s in _v1s] == ['msg', 'tap', 'app', 'app', 'app'] and _v1s[1]['t'] == 'Chọn giờ xem', _v1s
+D['v1'] = dict(D['v1'], steps=[{'k': 'msg', 'd': 'bot', 'text': _nt['text'], 'rows': _rows(_nt['full'])},
+                               {'k': 'tap', 't': '✅ 11:00'},
+                               {'k': 'msg', 'd': 'bot', 'text': _cf['sink'][-1]['text'], 'rows': _rows(_cf['sink'][-1]['full'])}],
+              mini={'k': 'app', 'scr': 'm4s-detail'})
+# buoc 5 = cung buoi xem Emma (khach rieng cua moi gioi, dat tu link): nhac 30 phut -> hoi sau buoi xem (ban khach rieng: Da xem /
+# Khach thich / Khong den / Huy) -> cham Khach thich -> "Da ghi". Chu + nut nguyen tu real_m4s.py (frv._pre30_text/_feedback_text,
+# handler vw_liked, dong ho 12:00 02/12). Thay kich ban Anna Novak (khach TrueNest, 2 can, vong ket qua tung can + Chot) cua v5:
+# khach rieng khong co vong do; chot = man that Ghi deal -> form hoa hong (nut Mini app, shoot_m5s.py).
+_p30, _fb, _lk = M4S['pre30'], M4S['feedback'], M4S['liked']
+assert 'Emma Wilson' in _p30['text'] and '11:00, 02/12/2026' in _p30['text'] and 'Coral Bay Suites 11,5tr' in _p30['text'], _p30
+assert _fb['is_truenest_viewing'] is False and 'Emma Wilson' in _fb['text'] and 'TrueNest' not in _fb['text'], _fb
+assert _rows(_fb['full'])[0] == ['✅ Đã xem', '👍 Khách thích'], _fb
+assert _lk and _lk[-1]['text'] == 'Đã ghi: Khách thích ✓', _lk
+_v2s = D['v2']['steps']
+assert _v2s[0]['k'] == 'msg' and 'Anna Novak' in _v2s[0]['text'] and _v2s[-2] == {'k': 'tap', 't': '🔑 Chốt'}, _v2s[0]
+D['v2'] = dict(D['v2'], steps=[{'k': 'msg', 'd': 'bot', 'text': _p30['text'], 'rows': _rows(_p30['full'])},
+                               {'k': 'msg', 'd': 'bot', 'text': _fb['text'], 'rows': _rows(_fb['full'])},
+                               {'k': 'tap', 't': '👍 Khách thích'},
+                               {'k': 'msg', 'd': 'bot', 'text': _lk[-1]['text'], 'rows': _rows(_lk[-1]['full'])}],
+              mini=[{'k': 'app', 'scr': 'm5s-detail', 'tap': M5S_TAPS['m5s-detail'], 'ms': 3200},
+                    {'k': 'app', 'scr': 'm5s-form', 'tap': M5S_TAPS['m5s-form'], 'ms': 4200},
+                    {'k': 'app', 'scr': 'm5s-done'}])
+# muc Tin cu (chu du an 02/12): thay tin v5 ve tay ("3 tin cua anh da cu", SIM-TOWER-1..3, nut "Cap nhat trong web app" khong co
+# trong bot) bang ban tin sang THAT 08:00 02/12 (dong Tin can lam moi + nut) -> cham Xu ly tin cu -> 1 ✅ -> 2 ✅ -> "Xong! Da cap nhat 2 tin"
+# (v8/real_b4.py, feat_remind_digests._morning + feat_stale.stale_action_cb). Nut Mini app = duong [Mo can]: chi tiet -> Xac nhan con trong
+B4 = json.loads((V8 / 'shots_b4' / 'real.json').read_text(encoding='utf-8'))
+assert D['b4']['steps'][0]['text'].startswith('📅 <b>3 tin của anh đã cũ'), D['b4']
+_bf, _fl = B4['brief'], B4['flow']
+assert [f['cb'].split(':')[1] for f in _fl] == ['more', 'ok', 'ok'] and _fl[-1]['text'].startswith('Xong! Đã cập nhật 2 tin'), _fl
+D['b4'] = dict(D['b4'], steps=[{'k': 'msg', 'd': 'bot', 'text': _bf['text'], 'rows': _rows(_bf['full'])},
+                               {'k': 'tap', 't': 'Xử lý tin cũ'},
+                               {'k': 'msg', 'd': 'bot', 'text': _fl[0]['text'], 'rows': _rows(_fl[0]['full'])},
+                               {'k': 'tap', 't': '1 ✅'},
+                               {'k': 'msg', 'd': 'bot', 'text': _fl[1]['text'], 'rows': _rows(_fl[1]['full'])},
+                               {'k': 'tap', 't': '2 ✅'},
+                               {'k': 'msg', 'd': 'bot', 'text': _fl[2]['text'], 'rows': _rows(_fl[2]['full'])}],
+              mini=[{'k': 'app', 'scr': 'b4-detail', 'tap': B4_TAPS['b4-detail'], 'ms': 3200},
+                    {'k': 'app', 'scr': 'b4-sheet', 'tap': B4_TAPS['b4-sheet'], 'ms': 3200},
+                    {'k': 'app', 'scr': 'b4-done'}])
+# muc Can trung (chu du an 02/12): thay tin v5 ve tay bang bai chuyen tiep lai THAT qua bo dinh tuyen anh (v8/real_m3d.py:
+# feat_intake.route_photo_intake, ma bam anh that) -> cau hoi trung that -> cham Cap nhat tat ca (dup_action_cb) -> "Da cap nhat can cu".
+# Nut Mini app = duong [Chon truong…] (/v3/dupupdate) -> nut day Cap nhat 2 truong -> chi tiet can 10,8tr
+M3D = json.loads((V8 / 'shots_m3d' / 'real.json').read_text(encoding='utf-8'))
+assert D['m3']['steps'][0]['fwd'] == M3D['source'] and M3D['done']['text'].startswith('Đã cập nhật căn cũ'), M3D['done']
+D['m3'] = dict(D['m3'], steps=[{'k': 'msg', 'd': 'me', 'text': M3D['post'], 'fwd': M3D['source'], 'photo': _img['fwd-coral.jpg']},
+                               {'k': 'msg', 'd': 'bot', 'text': M3D['ask']['text'], 'rows': _rows(M3D['ask']['full'])},
+                               {'k': 'tap', 't': '🔄 Cập nhật tất cả'},
+                               {'k': 'msg', 'd': 'bot', 'text': M3D['done']['text'], 'rows': _rows(M3D['done']['full'])}],
+              mini=[{'k': 'app', 'scr': 'm3d-pick', 'tap': REAL_TAPS['m3d-pick'], 'ms': 3600}, {'k': 'app', 'scr': 'm3d-done'}])
+# muc Lien moi gioi (chu du an 02/12): thay chuoi v5 ve tay (Tran Minh Khoa, xb-*) bang luong THAT (v8/real_m5x.py): Yen dang tim cho
+# Lukas Schneider -> hang doi bao Pham Thu Ha (co can 4PN 50tr) -> Ha de xuat trong app -> Yen nhan bao, xac nhan -> mo lien he
+M5X = json.loads((V8 / 'shots_m5x' / 'real.json').read_text(encoding='utf-8'))
+assert M5X['response']['text'].startswith('🎉 Có môi giới phản hồi') and M5X['lead']['chat'] == 900000103, M5X['lead']
+HA = 'Mini app · MG Thu Hà'
+# mo dau bang thao tac cua moi gioi (chu du an 02/12): /clients -> Chi tiet Lukas -> 🏠 Goi y tin -> 📣 Dang tim lien moi gioi
+D['m5'] = dict(D['m5'], steps=[{'k': 'msg', 'd': 'me', 'text': '/clients'},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['list']['text'], 'rows': _rows(M5X['list']['full'])},
+                               {'k': 'tap', 't': M5X['list_tap']},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['card']['text'], 'rows': _rows(M5X['card']['full'])},
+                               {'k': 'tap', 't': M5X['card_tap']},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['match']['text'], 'rows': _rows(M5X['match']['full'])},
+                               {'k': 'tap', 't': M5X['match_tap']},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['preview']['text'], 'rows': _rows(M5X['preview']['full'])},
+                               {'k': 'tap', 't': '📣 Đăng tìm'},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['posted']['text'], 'rows': _rows(M5X['posted']['full'])},
+                               {'k': 'msg', 'd': 'bot', 'text': M5X['response']['text'], 'rows': _rows(M5X['response']['full'])},
+                               {'k': 'tap', 't': '👀 Xem đề xuất'}],
+              mini=[{'k': 'app', 'scr': 'm5x-propose', 'tab': HA, 'tap': REAL_TAPS['m5x-propose'], 'ms': 3600},
+                    {'k': 'app', 'scr': 'm5x-avail', 'tab': HA, 'tap': REAL_TAPS['m5x-avail'], 'ms': 3200},
+                    {'k': 'app', 'scr': 'm5x-sent', 'tab': HA, 'ms': 2600},
+                    {'k': 'app', 'scr': 'm5x-board', 'tap': REAL_TAPS['m5x-board'], 'ms': 3600},
+                    {'k': 'app', 'scr': 'm5x-picked', 'tap': REAL_TAPS['m5x-picked'], 'ms': 3000},
+                    {'k': 'app', 'scr': 'm5x-open'}])
+# hai muc moi trong Nhung viec nho (chu du an 02/12): Quan ly can / Quan ly khach — menu that cua bot + danh sach that, Mini app:
+# danh sach -> cham dong -> chi tiet (v8/real_mgmt.py)
+MG = json.loads((V8 / 'shots_mgmt' / 'real.json').read_text(encoding='utf-8'))
+# mo dau: moi gioi go /menu -> trang chinh cua bot (cmd_menu) -> cham Quan ly can / Quan ly khach (chu du an 02/12)
+for _key, _htap, _menu, _tap, _list, _scr in (('mq', 'home_ltap', 'lmenu', 'lmenu_tap', 'llist', 'mg-listings'),
+                                              ('mk', 'home_ctap', 'cmenu', 'cmenu_tap', 'clist', 'mg-clients')):
+    D[_key] = dict(D['m3'], steps=[{'k': 'msg', 'd': 'me', 'text': '/menu'},
+                                   {'k': 'msg', 'd': 'bot', 'text': MG['home']['text'], 'rows': _rows(MG['home']['full'])},
+                                   {'k': 'tap', 't': MG[_htap]},
+                                   {'k': 'msg', 'd': 'bot', 'text': MG[_menu]['text'], 'rows': _rows(MG[_menu]['full'])},
+                                   {'k': 'tap', 't': MG[_tap]},
+                                   {'k': 'msg', 'd': 'bot', 'text': MG[_list]['text'], 'rows': _rows(MG[_list]['full'])}],
+                   mini=[{'k': 'app', 'scr': _scr, 'tap': REAL_TAPS[_scr], 'ms': 3600}, {'k': 'app', 'scr': _scr + '-detail'}])
+assert D['m1c']['steps'][-1]['scr'] == 'share-a'
+D['m1c']['steps'][-1] = {'k': 'app', 'scr': 'm3-share', 'tab': D['m1c']['steps'][-1]['tab']}
+assert D['m1b']['steps'][0]['k'] == 'msg' and D['m1c']['steps'][-1]['k'] == 'app'
+# man mini app cho nut Mini app o cac kich ban chi co chat: vua luu can -> chi tiet can; khop khach -> Can hop voi khach;
+# (b4 Tin cu: chuoi man rieng gan o tren)
+assert 'm1-detail' in SCR and not any(s['k'] == 'app' for s in D['m1a']['steps'])
+D['m1a'] = dict(D['m1a'], mini={'k': 'app', 'scr': 'm1-detail'})
+# buoc 2 trong mini app that: chi tiet can -> Gui khach -> Chon khach (cham Emma) -> Xem lai (cham Gui cho Emma Wilson) -> hop chon chat
+# (pages-listings.js:821 App.go('/send/clients'), pages-matches.js:297 -> /send/review, pages-post3.js shareMessage).
+# Thay man v5-match cu (Can hop voi khach: chieu nguoc lai, 3 dong Coral Bay trung nhau)
+assert {'m2-detail', 'm2-clients', 'm2-review', 'm2-picker'} <= SCR and not any(s['k'] == 'app' for s in D['m1b']['steps'])
+D['m1b'] = dict(D['m1b'], mini=[{'k': 'app', 'scr': 'm2-detail', 'tap': '.abar i:last-child', 'ms': 3200},
+                                {'k': 'app', 'scr': 'm2-clients', 'tap': TAPS['m2-clients'], 'ms': 3800},
+                                {'k': 'app', 'scr': 'm2-review', 'tap': TAPS['m2-review'], 'ms': 5000},
+                                {'k': 'app', 'scr': 'm2-picker', 'tap': '.tgsend', 'ms': 3200},
+                                {'k': 'app', 'scr': 'm2-sent'}])
+ROWS = lambda s: (ast.literal_eval(s['rows']) if isinstance(s['rows'], str) else s['rows']) if s.get('rows') else []
+
+IMG_DIRS = [LAND / 'assets', REPO / 'webapp' / 'static' / 'landing' / 'img']
+_size = [0]
+
+
+def uri(name, w=440, crop=None):
+    f = next(d / name for d in IMG_DIRS if (d / name).exists())
+    im = Image.open(f).convert('RGB')
+    if crop: im = im.crop((0, 0, im.width, int(im.width * crop)))
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, 'JPEG', quality=80, optimize=True, progressive=True)
+    _size[0] += b.tell()
+    return 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
+
+
+# thanh trang thai dien thoai (gio, song, wifi, pin) dat tren anh o man dau: anh chup bat dau ngay mep tren app,
+# khong co no thi noi dung sat mep va bi goc bo cat (chu du an 01/12). Mau = currentColor, nen = --b-bg (dai tren anh do ra dung mau nay)
+SB = ('<div class="sb" aria-hidden="true"><b>9:41</b><span>'
+      '<svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>'
+      '<rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
+      '<svg viewBox="0 0 16 12"><path d="M8 2.2a9.6 9.6 0 0 1 6.6 2.6l1.4-1.5A11.7 11.7 0 0 0 8 .1 11.7 11.7 0 0 0 0 3.3l1.4 1.5A9.6 9.6 0 0 1 8 2.2Zm0 3.6a6 6 0 0 1 4.1 1.6l1.4-1.5A8 8 0 0 0 8 3.7a8 8 0 0 0-5.5 2.2l1.4 1.5A6 6 0 0 1 8 5.8Zm0 3.6c.6 0 1.2.2 1.6.6L8 11.8 6.4 10c.4-.4 1-.6 1.6-.6Z"/></svg>'
+      '<svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/>'
+      '<rect x="2" y="2" width="20" height="8" rx="1.8"/><path d="M25 4v4a2 2 0 0 0 0-4Z" opacity=".4"/></svg>'
+      '</span></div>')
+
+
+def shot(name, cls='', alt='', crop=1.55, sb=False):
+    """anh chup app that, ban sang + ban toi (doi theo data-scheme)"""
+    dark = name.replace('.jpg', '-toi.jpg')
+    has_dark = any((d / dark).exists() for d in IMG_DIRS)
+    a = html.escape(alt)
+    # khong dung loading="lazy": anh la data URI da nam san trong trang (lazy khong tiet kiem gi),
+    # va trong iframe (khung xem Artifact) anh lazy cao 0 nam duoi mep nen khong bao gio tai -> man dau trong
+    out = SB if sb else ''
+    out += '<img class="li" src="%s" alt="%s">' % (uri(name, crop=crop), a)
+    out += '<img class="dk" src="%s" alt="%s">' % (uri(dark if has_dark else name, crop=crop), a)
+    return '<figure class="shot %s">%s</figure>' % (cls, out)
+
+
+def esc(t):
+    t = html.escape(t, quote=False)
+    return re.sub(r'&lt;(/?)(b|i|code)&gt;', r'<\1\2>', t)
+
+
+def linkify(t):
+    return re.sub(r'(https://truenest\.vn/s/\w+)', r'<span class="pg-lk">\1</span>', t)
+
+
+def bubble(text, rows=(), tap=None, cls=''):
+    kb = ''.join('<div class="kr">%s</div>' % ''.join('<span class="kb%s">%s</span>' % (' tap' if b == tap else '', esc(b)) for b in r) for r in rows)
+    return '<div class="bb %s"><div class="pg-bt">%s</div>%s</div>' % (cls, linkify(esc(text)).replace('\n', '<br>'), '<div class="kbd">%s</div>' % kb if kb else '')
+
+
+def L(vi, en, tag='span', attrs=''):
+    return '<%s data-l="vi"%s>%s</%s><%s data-l="en"%s>%s</%s>' % (tag, attrs, vi, tag, tag, attrs, en, tag)
+
+
+def dm(key):  # dien thoai chay kich ban chat that (demo.js cua v5), phat khi cuon toi
+    assert key in D, key
+    return '<div class="dm" data-demo="%s"></div>' % key
+
+
+def step(n, acc, title, text, vis, wide=False):
+    return ('<li class="step%s" style="--a:var(--acc-%s)"><div class="pg-txt"><span class="no">%d</span><h3>%s</h3>%s</div>'
+            '<div class="vis">%s</div></li>') % (' wide' if wide else '', acc, n, title, text, vis)
+
+
+STEPS = ''.join([
+    step(1, 'orange', L('Chuyển tiếp tin, Daisy nhập căn', 'Forward a post, Daisy adds the home'),
+         L('Tin từ Zalo, Facebook hay nhóm chat. Daisy đọc ra giá, diện tích, cọc, liên hệ; bạn xem lại rồi bấm lưu.',
+           'From Zalo, Facebook or a group chat. Daisy reads out price, size, deposit and contact; you check and save.', 'p'),
+         dm('m1a')),
+    step(2, 'blue', L('Daisy tìm khách hợp', 'Daisy finds matching clients'),
+         L('Vừa lưu căn, Daisy so với nhu cầu khách của bạn, nói rõ khớp ở điểm nào, rồi soạn sẵn tin cho khách bằng ngôn ngữ của khách.',
+           'As soon as the home is saved, Daisy checks it against your clients, says what matches, and drafts a message in the client\'s language.', 'p'),
+         dm('m1b')),
+    step(3, 'teal', L('Khách nhận trang căn', 'The client gets the home page'),
+         L('Bạn chép tin gửi qua Zalo hay WhatsApp. Khách mở link thấy trang căn có ảnh, giá và liên hệ của bạn.',
+           'Copy the message to Zalo or WhatsApp. The client opens a home page with photos, price and your contact.', 'p'),
+         dm('m1c')),
+    step(4, 'purple', L('Khách đặt lịch, bạn chạm chọn giờ', 'The client books, you tap a time'),
+         L('Khách bấm đặt lịch ngay trên trang căn, chọn ngày và buổi. Daisy báo bạn kèm sẵn các giờ trong buổi đó; chạm một giờ là xác nhận.',
+           'The client books right on the home page, picking a day and part of the day. Daisy tells you with the hours in that slot; one tap confirms.', 'p'),
+         dm('v1')),
+    step(5, 'green', L('Nhắc lịch, hỏi kết quả, ghi chốt', 'Reminder, outcome, deal'),
+         L('30 phút trước buổi xem Daisy nhắc đủ tên, số, căn nào. Xem xong Daisy hỏi khách thấy sao, một chạm là ghi. Khách chốt thì bấm Ghi deal trong buổi xem, gõ hoa hồng là xong.',
+           '30 minutes before the viewing Daisy reminds you with name, number and home. Afterwards it asks how it went; one tap logs it. When the client signs, tap Ghi deal on the viewing and type your commission.', 'p'),
+         dm('v2')),
+])
+
+# viec nho: viec nao co kich ban chat that thi la nut chon + dien thoai phat demo; viec khong co kich ban chi la dong chu
+TABS = [
+    ('m3', 'blue', 'Căn trùng', 'Chuyển tiếp lại căn đã có: Daisy chỉ ra giá, ảnh nào đổi, bạn chọn cập nhật hay tạo mới.',
+     'Duplicates', 'Forward a home you already have: Daisy shows what changed; update it or keep both.'),
+    ('m5', 'purple', 'Liên môi giới', 'Đăng nhu cầu không lộ khách; môi giới có căn khớp đề xuất, bạn chọn trong app.',
+     'Agent network', 'Post a need without revealing the client; agents with a match propose, you pick in the app.'),
+    ('b4', 'green', 'Tin cũ', 'Quá 14 ngày Daisy nhắc cập nhật; quá 60 ngày chưa xác nhận thì không gửi khách.',
+     'Old listings', 'After 14 days Daisy asks for an update; unconfirmed for 60 days, it is not sent to clients.'),
+    ('mq', 'orange', 'Quản lý căn', 'Mọi căn trong một danh sách: lọc còn trống, sắp trống; chạm một căn là thấy giá, liên hệ, khách hợp.',
+     'Listings', 'All your homes in one list: filter by available or soon; tap one for price, contact and matching clients.'),
+    ('mk', 'teal', 'Quản lý khách', 'Danh sách khách kèm nhu cầu, lịch hẹn, trạng thái; chạm một khách là thấy ngân sách và căn đã gửi.',
+     'Clients', 'Every client with needs, viewings and status; tap one for budget and the homes you sent.'),
+]
+LINES = [
+    ('orange', 'Chấm điểm tin', 'Điểm 0–100 và mục còn thiếu cho từng căn.', 'Listing score', 'A 0–100 score and what is missing, per home.'),
+    ('teal', 'Bài đăng 5 ngôn ngữ', 'Việt, Anh, Trung, Hàn, Nga, chép đi đăng.', 'Posts in 5 languages', 'Vietnamese, English, Chinese, Korean, Russian.'),
+    ('red', 'Daisy trong nhóm', 'Tin đăng trong nhóm vào thẳng kho người đăng.', 'Daisy in groups', 'Posts in a group go into the poster\'s stock.'),
+]
+MTABS = ''.join('<button class="mtab" type="button" role="tab" aria-selected="%s" data-k="%s" style="--a:var(--acc-%s)">%s%s</button>'
+                % ('true' if n == 0 else 'false', dm(k) and k, a, L(t, te, 'b'), L(x, xe, 'span', ' class="md"')) for n, (k, a, t, x, te, xe) in enumerate(TABS))
+MDEMO = ''.join('<div class="dm%s" data-demo="%s"></div>' % ('' if n == 0 else ' off', k) for n, (k, *_r) in enumerate(TABS))
+MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
+
+lang = ST('e14', 0)
+BOT_MG = 'https://t.me/truenest_assistant_stagingbot'; BOT_KH = 'https://t.me/truenest_sale_stagingbot'
+
+FAN = ('<div class="fan" aria-hidden="true">'
+       # nguyen man (600x1298, ti le 2,16); cat 1,55 lam mat 28% day man nen trong cut (chu du an 01/12)
+       + shot('ct-c.jpg', 'f1', crop=None, sb=True) + shot('app-b1e.jpg', 'f2', crop=None, sb=True)
+       + shot('kh-de-xuat.jpg', 'f3', crop=None, sb=True) + '</div>')
+
+BODY = (
+    '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
+    '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
+    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+    '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))
+    + '<main id="top">'
+    '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
+    + L('<span class="pg-nw">Chuyển tiếp tin.</span><br>Daisy lo <span class="pg-nw">phần còn lại.</span>',
+        '<span class="pg-nw">Forward the post.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1')
+    + L('Trợ lý Telegram cho môi giới cho thuê ở Đà Nẵng: nhập căn, tìm khách hợp, gửi trang căn đúng ngôn ngữ khách, nhắc lịch xem, ghi chốt.',
+        'A Telegram assistant for rental agents in Da Nang: add homes, find matching clients, send the home page in the client\'s language, get viewing reminders, log deals.', 'p', ' class="lede"')
+    + '<div class="acts"><a class="cta" href="%s">%s</a><a class="cta2" href="#kh">%s</a></div>' % (
+        BOT_MG, L('Mở Daisy trên Telegram', 'Open Daisy on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
+    + '</div>' + FAN + '</div></section>'
+
+    '<section class="path"><div class="pg-w">'
+    + L('Một căn, từ tin đăng tới lúc chốt.', 'One home, from post to signed lease.', 'h2')
+    + L('Năm bước dưới đây là tin và màn hình thật của Daisy, theo đúng thứ tự.', 'The five steps below are Daisy\'s real messages and screens, in order.', 'p', ' class="pg-sub"')
+    + '<ol>' + STEPS + '</ol></div></section>'
+
+    '<section class="more"><div class="pg-w mw"><div class="mt">'
+    + L('Và những việc nhỏ, cũng tự động.', 'And the small jobs, handled too.', 'h2')
+    + '<div class="mtabs" role="tablist">' + MTABS + '</div></div>'
+    + '<div class="vis mvis" style="--a:var(--acc-%s)">%s</div>' % (TABS[0][1], MDEMO)
+    + '<ul class="mlines">' + MLINES + '</ul></div></section>'
+
+    '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
+    + L('Đang tìm nhà thuê ở Đà Nẵng?', 'Looking for a rental in Da Nang?', 'h2')
+    + L('Nhắn Ember, trợ lý của người thuê. Nói nhu cầu một lần, bằng ngôn ngữ của bạn. Mỗi lượt tối đa 5 môi giới có căn khớp gửi đề xuất; không ai nhắn thẳng cho bạn. So sánh, lưu căn, đặt giờ xem ngay trong app.',
+        'Message Ember, the renters\' assistant. Say what you need once, in your language. Up to 5 agents with matching homes send offers each round; nobody messages you directly. Compare, save and book a viewing in the app.', 'p')
+    + bubble(lang['text'], ROWS(lang), tap='English')
+    + '<a class="cta inv" href="%s">%s</a></div>' % (BOT_KH, L('Nhắn Ember', 'Message Ember'))
+    + '<div class="evis"><div class="dm" data-demo="e12" data-l="vi"></div><div class="dm" data-demo="e12e" data-l="en"></div></div>'
+    + '</div></section>'
+
+    '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
+    '<a href="%s">Daisy</a><a href="%s">Ember</a></div></footer>' % (BOT_MG, BOT_KH)
+    + '</main>'
+)
+
+HEAD_JS = ("(function(){var d=document.documentElement,q=new URLSearchParams(location.search);"
+           "d.setAttribute('data-scheme',q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));"
+           "d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();")
+out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<title>TrueNest · Daisy cho môi giới cho thuê</title><script>' + HEAD_JS + '</script>'
+            '<style>' + TOKENS + '\n' + FONTS + '\n' + DEMO_CSS + '\n' + css + '</style></head><body>' + BODY
+            + '<script>' + TN_IMG_JS + '</script>'
+            + '<script>' + TN_JOURNEY_JS + '</script>'
+            + '<script>window.TN_DEMOS=' + json.dumps(D, ensure_ascii=False) + ';</script>'
+            + '<script>' + DEMO_JS + '</script>'
+            + '<script>' + js + '</script></body></html>')
+# moi gia can Coral Bay o cac buoc con lai (danh sach, so sanh, lich xem, bai dang, hoa hong = 1 thang) -> 11,5tr cho khop buoc 1
+# (chu du an 01/12: "sua di"). Anh base64 khong co '.'/',' nen khong trung; duong ve icon wifi "8.500a15" khong khop mau
+_PR = [(r'12([.,])5(tr|M)\b', r'11\g<1>5\g<2>'), (r'12(\.500\.000|,500,000)', r'11\g<1>')]
+for _p, _r in _PR:
+    out_html, _n = re.subn(_p, _r, out_html); print('gia', _p, _n)
+assert not re.search(r'12[.,]5(tr|M)\b|12[.,]500[.,]000', out_html)
+out = V8 / 'TrueNest-gioi-thieu-v8.html'
+out.write_text(out_html, encoding='utf-8')
+print(out, round(out.stat().st_size / 1e6, 2), 'MB; anh', round(_size[0] / 1e3), 'KB')

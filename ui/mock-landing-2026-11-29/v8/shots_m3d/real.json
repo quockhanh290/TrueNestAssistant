@@ -1,0 +1,64 @@
+{
+ "post": "Coral Bay Suites 1204, Sơn Trà, 2PN view biển. Giá 10.8tr. LH 0900000101",
+ "source": "Kênh Cho Thuê Đà Nẵng",
+ "ask": {
+  "text": "💡 Tin này có vẻ giống tin <b>2PN · Coral Bay Suites, 11.5tr/tháng</b> anh đã gửi 6 ngày trước.\n\nNếu cập nhật:\n• Giá thuê: 11,5tr → 10,8tr\n• Điểm nổi bật: View biển, Gần biển → View biển\n• 5 ảnh đã có, bỏ qua\n\nAnh chọn giúp em nhé 👇",
+  "full": [
+   [
+    {
+     "text": "👀 Xem tin cũ",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/listings/tg:edf5ce139f96",
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "↩ Xem trong chat",
+     "cb": "dup:view",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "✅ Vẫn tạo mới",
+     "cb": "dup:save:c95e663f8ea7",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🔄 Cập nhật tất cả",
+     "cb": "dup:update:c95e663f8ea7:tg:edf5ce139f96",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "🧩 Chọn trường…",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/dupupdate/c95e663f8ea7",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "done": {
+  "text": "Đã cập nhật căn cũ ✓",
+  "full": [
+   [
+    {
+     "text": "Xem căn",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/listings/tg:edf5ce139f96",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "listing_id": "tg:edf5ce139f96",
+ "token": "c95e663f8ea7"
+}

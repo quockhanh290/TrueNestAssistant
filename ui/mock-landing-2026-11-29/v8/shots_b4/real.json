@@ -1,0 +1,163 @@
+{
+ "brief": {
+  "text": "☀️ Chào buổi sáng anh!\n\n📌 Hôm nay:\n• 2 yêu cầu chờ chốt — Khách đã gửi giờ xem, chờ anh xác nhận\n• Trần Minh Khoa — 09:30 · 2PN · Green Leaf Apartment\n• Tin cần làm mới — 2 căn quá 14 ngày: 1PN · An Thượng Loft, 2PN · Sea Breeze Tower",
+  "full": [
+   [
+    {
+     "text": "Mở căn",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/listings/tg:49fcd322ccf7",
+     "url": null
+    },
+    {
+     "text": "Vẫn còn",
+     "cb": "stale:ok:tg:49fcd322ccf7",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Đã cho thuê",
+     "cb": "stale:rented:tg:49fcd322ccf7",
+     "web_app": null,
+     "url": null
+    }
+   ],
+   [
+    {
+     "text": "Xử lý tin cũ",
+     "cb": "stale:more:0",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Tắt bản tin sáng",
+     "cb": "notify:off:notify_digest",
+     "web_app": null,
+     "url": null
+    },
+    {
+     "text": "Dashboard",
+     "cb": null,
+     "web_app": "https://truenest.vn/v3/dashboard",
+     "url": null
+    }
+   ]
+  ]
+ },
+ "flow": [
+  {
+   "cb": "stale:more:0",
+   "text": "📋 Anh có <b>2</b> tin cũ cần cập nhật (đang hiện 1/2):\n\n1. 🏠 1PN · An Thượng Loft, 9.5tr — 62 ngày chưa update\n\nChọn trạng thái hoặc bỏ qua tin này nhé 👇\n✅ Còn trống · ❌ Đã cho thuê · ❓ Ko chắc",
+   "full": [
+    [
+     {
+      "text": "1 ✅",
+      "cb": "stale:ok:tg:49fcd322ccf7",
+      "web_app": null,
+      "url": null
+     },
+     {
+      "text": "1 ❌",
+      "cb": "stale:rented:tg:49fcd322ccf7",
+      "web_app": null,
+      "url": null
+     },
+     {
+      "text": "1 ❓",
+      "cb": "stale:unsure:tg:49fcd322ccf7",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "➡️ Bỏ qua",
+      "cb": "stale:skip:tg:49fcd322ccf7",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "☰ Trang chính",
+      "cb": "menu:back",
+      "web_app": null,
+      "url": null
+     }
+    ]
+   ]
+  },
+  {
+   "cb": "stale:ok:tg:49fcd322ccf7",
+   "text": "📋 Anh có <b>2</b> tin cũ cần cập nhật (đang hiện 2/2):\n\n2. 🏠 2PN · Sea Breeze Tower, 16.5tr — 21 ngày chưa update\n\nChọn trạng thái hoặc bỏ qua tin này nhé 👇\n✅ Còn trống · ❌ Đã cho thuê · ❓ Ko chắc",
+   "full": [
+    [
+     {
+      "text": "2 ✅",
+      "cb": "stale:ok:tg:a188f88b7428",
+      "web_app": null,
+      "url": null
+     },
+     {
+      "text": "2 ❌",
+      "cb": "stale:rented:tg:a188f88b7428",
+      "web_app": null,
+      "url": null
+     },
+     {
+      "text": "2 ❓",
+      "cb": "stale:unsure:tg:a188f88b7428",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "➡️ Bỏ qua",
+      "cb": "stale:skip:tg:a188f88b7428",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "✍️ Viết lại tin vừa rồi để đăng",
+      "cb": "stale:rewrite:tg:49fcd322ccf7",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "☰ Trang chính",
+      "cb": "menu:back",
+      "web_app": null,
+      "url": null
+     }
+    ]
+   ]
+  },
+  {
+   "cb": "stale:ok:tg:a188f88b7428",
+   "text": "Xong! Đã cập nhật 2 tin, bỏ qua 0 tin.",
+   "full": [
+    [
+     {
+      "text": "✍️ Viết lại tin vừa rồi để đăng",
+      "cb": "stale:rewrite:tg:a188f88b7428",
+      "web_app": null,
+      "url": null
+     }
+    ],
+    [
+     {
+      "text": "☰ Trang chính",
+      "cb": "menu:home",
+      "web_app": null,
+      "url": null
+     }
+    ]
+   ]
+  }
+ ]
+}

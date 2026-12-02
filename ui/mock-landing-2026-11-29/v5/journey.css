@@ -1,0 +1,48 @@
+/* ===== Landing v5: luong tron hai dien thoai + may bay giay (journey.js). Mau chi qua token --b-*. ===== */
+.jr{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.jr-bar{display:flex;gap:8px;align-items:center}
+.jr-who{display:flex;border:1px solid var(--b-line);border-radius:12px;overflow:hidden;background:var(--b-surface)}
+.jr-who span{min-height:44px;display:flex;align-items:center;padding:0 14px;color:var(--b-ink-2);font:500 13.5px/1 'Be Vietnam Pro',sans-serif;cursor:pointer;user-select:none;transition:background .3s,color .3s}
+.jr-who span.on{background:var(--b-primary);color:var(--b-on-primary)}
+.jr-cap{max-width:min(92vw,360px);text-align:center;min-height:28px;padding:5px 12px;border-radius:99px;font:600 13px/18px 'Be Vietnam Pro',sans-serif;color:var(--b-ink-2);background:transparent;opacity:0;transition:opacity .4s}
+.jr-cap.on{opacity:1;background:var(--b-surface-2);border:1px solid var(--b-line)}
+.jr-stage{position:relative;display:grid}
+.jr-stage>.jr-ph{grid-area:1/1;margin:0}
+.jr-ph .dm-bar{display:none}
+.jr-ph.off{visibility:hidden;opacity:0}
+/* Gap giay 3 nep nhu gap may bay that: (1) gap 2 goc tren, (2) gap 2 mep vao giua, (3) gap doi doc than thanh mui ten;
+   roi mui ten thu nho + xoay ve DUNG tu the, kich thuoc, vi tri cua may bay luc cat canh (--tx --ty --r --k do journey.js tinh)
+   va hoa vao may bay tai cho (khong bat may bay tu giua ra). Ha canh: chay nguoc voi tu the luc ha canh. 5 diem clip-path giu nguyen. */
+.jr-ph.fold .dm-phone{animation:jrfold 1.3s both}   /* clip tren than may, khong tren ca khoi .dm (khoi cao hon may -> lo vach o day) */
+.jr-ph.unfold .dm-phone{animation:jrfold 1.15s reverse both}
+/* nen may trung mau nen trang -> manh giay "tan" vao nen; vien mo theo dung hinh da clip de thay ro to giay dang gap */
+.jr-ph.fold,.jr-ph.unfold{filter:drop-shadow(0 0 1px var(--b-ink)) drop-shadow(0 6px 10px var(--b-line))}
+.jr-ph.fold>:not(.dm-phone),.jr-ph.unfold>:not(.dm-phone){visibility:hidden}
+@keyframes jrfold{
+  0%{clip-path:polygon(0 0,50% 0,100% 0,100% 100%,0 100%);transform:none;opacity:1;animation-timing-function:cubic-bezier(.6,0,.3,1)}
+  20%{clip-path:polygon(0 22%,50% 0,100% 22%,100% 100%,0 100%);transform:none;opacity:1;animation-timing-function:cubic-bezier(.6,0,.3,1)}
+  40%{clip-path:polygon(24% 34%,50% 0,76% 34%,76% 100%,24% 100%);transform:none;opacity:1;animation-timing-function:cubic-bezier(.6,0,.3,1)}
+  58%{clip-path:polygon(42% 40%,50% 0,58% 40%,55% 100%,45% 100%);transform:none;opacity:1;animation-timing-function:cubic-bezier(.45,0,.25,1)}
+  82%{clip-path:polygon(42% 40%,50% 0,58% 40%,55% 100%,45% 100%);transform:translate(var(--tx,0),var(--ty,0)) rotate(var(--r,60deg)) scale(var(--k,.2));opacity:1;animation-timing-function:linear}
+  100%{clip-path:polygon(42% 40%,50% 0,58% 40%,55% 100%,45% 100%);transform:translate(var(--tx,0),var(--ty,0)) rotate(var(--r,60deg)) scale(var(--k,.2));opacity:0}}
+.jr-plane{position:absolute;left:50%;top:50%;width:150px;height:90px;margin:-45px 0 0 -75px;pointer-events:none;opacity:0;z-index:5}
+.jr-plane svg{width:100%;height:100%;overflow:visible}
+.jr-plane .w1{fill:var(--b-surface);stroke:var(--b-ink);stroke-width:2;stroke-linejoin:round}
+.jr-plane .w2{fill:var(--b-surface-2);stroke:var(--b-ink);stroke-width:2;stroke-linejoin:round}
+.jr-plane .w3{fill:var(--b-primary);stroke:var(--b-ink);stroke-width:2;stroke-linejoin:round}
+.jr-plane .w4{fill:none;stroke:var(--b-ink);stroke-width:1.4}
+.jr-plane .w2{fill:var(--b-line)}
+.jr-shd{position:absolute;left:50%;top:50%;width:90px;height:14px;margin:-7px 0 0 -45px;border-radius:50%;background:var(--b-ink);filter:blur(5px);opacity:0;pointer-events:none;z-index:3}
+.jr-plane.in{animation:jrpi .24s linear both}
+.jr-plane.go{opacity:1}   /* duong bay vong tron do journey.js ve (translate/rotate), keo vet .jr-trail */
+.jr-trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:4;opacity:0}
+.jr-trail path{fill:none;stroke:var(--b-primary);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 7}   /* net dut; journey.js noi nhip net giua cac doan (dashoffset) */
+.jr-trail.on{opacity:1}
+.jr-trail.off{opacity:0;transition:opacity .3s ease-out}
+.jr-plane.out{animation:jrpo .21s linear both}
+@keyframes jrpi{from{opacity:0}to{opacity:1}}   /* hoa tu mui ten giay: chi do mo, cung tu the */
+@keyframes jrpo{from{opacity:1}to{opacity:0}}
+.jr-nt{position:absolute;z-index:4;left:3cqw;right:3cqw;top:12cqw;padding:2.6cqw 3.4cqw;border-radius:4cqw;background:var(--b-surface);border:1px solid var(--b-line);box-shadow:var(--b-shadow);font:3.5cqw/1.35 'Be Vietnam Pro',sans-serif;color:var(--b-ink);transform:translateY(-140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.15),opacity .3s}
+.jr-nt b{display:block;font-weight:700;margin-bottom:.6cqw}
+.jr-nt.on{transform:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.jr-nt,.jr-cap{transition:none}.jr-ph.fold .dm-phone,.jr-ph.unfold .dm-phone{animation:none}.jr-plane,.jr-trail,.jr-shd{display:none}}
