@@ -1,4 +1,4 @@
-"""VIEWFUTURE (02/12/2026): a result (Đã xem / Khách không đến / kết quả từng căn) is refused before the appointment.
+﻿"""VIEWFUTURE (02/12/2026): a result (Đã xem / Khách không đến / kết quả từng căn) is refused before the appointment.
 
 Rule: write allowed from scheduled_at - 15 minutes (db.viewings.RESULT_EARLY_GRACE_S). Cancel and reschedule stay open.
 Real paths: db.deal_outcome, listings.write_core.close_viewing, HTTP through h.web, bot taps through h.tap.
@@ -124,3 +124,18 @@ def test_ui_hides_done_button_for_future_viewing():
     v2 = (root / "v2" / "pages-lists.js").read_text(encoding="utf-8")
     assert "Sau giờ hẹn mới ghi kết quả" in v3 and "early ? [] :" in v3
     assert "early ? [] :" in v2
+
+
+def test_noshow_first_tap_refused_before_time_and_confirms_in_grace(h):
+    """NOSHOW (02/12): the first vw:noshow tap (the confirm prompt) obeys the same guard as vw:noshow:y."""
+    from db import viewings as viewing_rules
+    lids, a = _viewing(h)                                   # clock 08:00, viewing 10:00
+    vid = a["viewing_id"]
+    text = "\n".join(e.get("text") or "" for e in h.tap(OWNER, f"vw:noshow:{vid}"))
+    assert viewing_rules.RESULT_TOO_EARLY_TEXT in text and "Ghi khách không đến?" not in text
+    assert db.get_viewing(vid)["status"] == "scheduled"
+    assert _state(vid) is None and _closed_events() == []
+    h.clock.set(at(9, 50))                                  # inside the 15-minute grace
+    text = "\n".join(e.get("text") or "" for e in h.tap(OWNER, f"vw:noshow:{vid}"))
+    assert "Ghi khách không đến?" in text and viewing_rules.RESULT_TOO_EARLY_TEXT not in text
+    assert db.get_viewing(vid)["status"] == "scheduled"     # confirm prompt alone writes nothing

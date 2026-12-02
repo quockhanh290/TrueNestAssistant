@@ -874,6 +874,9 @@ async def vw_noshow(update, ctx):
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
     if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
         vid = v["id"]
+        if viewing_rules.result_too_early(v.get("scheduled_at")):
+            await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
+            return
         await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
         return
     _, vid = _parse_vw_cb(q.data)
