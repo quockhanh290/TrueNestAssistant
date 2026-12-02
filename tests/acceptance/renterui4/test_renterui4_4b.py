@@ -42,7 +42,8 @@ def test_4b_s8_evening_button_opens_the_booked_screen(app, rw):
     calls = [c for c in rw.told_calls(rw.tick()) if "EVN" in c["text"]]
     assert len(calls) == 1
     urls = web_urls(calls[0])
-    assert any("/v2/booked/" + s.rid in u for u in urls) and not any("/v2/schedule/" in u for u in urls)
+    # 881ec715 (Khanh 28/11): every renter bot mini app link is pinned to ui="v3" (RENTER_WEBAPP_UI switch removed).
+    assert any("/v3/booked/" + s.rid in u for u in urls) and not any("/v3/schedule/" in u for u in urls)
 
 
 def test_4b_s8_thirty_minute_button_opens_the_booked_screen(app, rw):
@@ -50,7 +51,7 @@ def test_4b_s8_thirty_minute_button_opens_the_booked_screen(app, rw):
     rw.at(1, 8, 30)
     calls = [c for c in rw.told_calls(rw.tick()) if c["text"].count("✅") >= 1]
     assert len(calls) == 1
-    assert any("/v2/booked/" + s.rid in u for u in web_urls(calls[0]))
+    assert any("/v3/booked/" + s.rid in u for u in web_urls(calls[0]))  # v3 pin: 881ec715
 
 
 def test_4b_the_booked_notice_button_opens_the_booked_screen(app, rw):
@@ -58,4 +59,4 @@ def test_4b_the_booked_notice_button_opens_the_booked_screen(app, rw):
     bot = rw.tick()
     calls = [c for c in rw.told_calls(bot) if "0911000111" in c["text"]]
     assert calls, "the 'booked' notice carries the broker's number"
-    assert any("/v2/booked/" + s.rid in u for u in web_urls(calls[0]))
+    assert any("/v3/booked/" + s.rid in u for u in web_urls(calls[0]))  # v3 pin: 881ec715
