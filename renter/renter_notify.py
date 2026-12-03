@@ -34,6 +34,9 @@ def _minutes_setting(key, path=None):
 
 
 _quiet_until = quiet_until
+# Kinds that go out at any hour. TIMESACKNIGHT (Khanh 03/12/2026): the "your free times were sent" receipt answers a tap
+# the renter just made in the app, so it is not held until 07:00 like the other notices.
+QUIET_EXEMPT_KINDS = frozenset((renter_prep.SOON_KIND, "notice:times_sent"))
 
 
 def _add(conn, request, kind, ref, payload, now, next_try_at=None):
@@ -500,7 +503,7 @@ def outbox_batch(now, path=None):
             if NOTICE_PRIORITY.get(row["kind"], 3) != priorities.get(row["request_id"], 3):
                 continue
             payload = json.loads(row["payload"] or "{}")
-            quiet_due = (now if row["kind"] == renter_prep.SOON_KIND
+            quiet_due = (now if row["kind"] in QUIET_EXEMPT_KINDS
                          or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
                          else quiet_until(now))
             if quiet_due > now:
@@ -623,7 +626,7 @@ def mark_failed(row_id, now, error_name, retry_after=0, path=None, error=None):
             delay = 30.0 * (2 ** (attempts - 1))
         retry_at = float(now) + delay
         payload = json.loads(row["payload"] or "{}")
-        next_try = (retry_at if row["kind"] == renter_prep.SOON_KIND
+        next_try = (retry_at if row["kind"] in QUIET_EXEMPT_KINDS
                     or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
                     else quiet_until(retry_at))
         failed = now if not transient and (error_name == "Forbidden" or attempts >= 5) else None

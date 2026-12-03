@@ -143,23 +143,34 @@ def test_a_save_after_the_notice_was_sent_queues_a_new_one(app, rw):
     assert call["text"].startswith("Đã gửi <b>1 giờ rảnh</b> của bạn tới <b>2 môi giới</b>"), call["text"]
 
 
-def test_sent_at_night_and_booked_before_seven_only_the_booking_goes_out(app, rw):
-    """Quiet hours hold the receipt; if the agent books before 07:00 the booking says more, the receipt is dropped."""
+def test_sent_at_night_the_receipt_still_goes_out_at_once(app, rw):
+    """TIMESACKNIGHT (Khanh 03/12/2026): the receipt answers a tap the renter just made, so 22:00-07:00 does not hold it."""
     rid = _ready(app, rw, L)
     rw.at(0, 23)
     assert post_times(app, rid)[0] == 200
-    assert rw.told(rw.tick(), acks=True) == [], "22:00-07:00: nothing goes out"
-    assert confirm(app, rid, L, SLOTS[0])[0] == 200
-    rw.at(1, 7, 1)
     bot = rw.tick()
-    for _ in range(3):              # one priority tier per tick: prep (0), booked (1), then the receipt is judged
-        rw.tick(bot)
-    assert _times_calls(rw, bot, rid) == []
-    texts = rw.told(bot, acks=True)
-    assert any(t.startswith("Lịch xem đã được chốt") for t in texts), texts
-    assert not any(t.startswith("Đã gửi") for t in texts), texts
+    assert len(_times_calls(rw, bot, rid)) == 1, rw.told(bot, acks=True)
     rows = _times_rows(rw, rid)
-    assert len(rows) == 1 and rows[0]["sent_at"] is None and rows[0]["failed_at"] is not None
+    assert len(rows) == 1 and rows[0]["sent_at"] is not None
+
+
+def test_other_notices_still_wait_for_seven(app, rw):
+    """Only the receipt is exempt: a booking made at night still waits out the quiet hours."""
+    rid = _ready(app, rw, L)
+    rw.at(0, 23)
+    assert post_times(app, rid)[0] == 200
+    rw.tick()
+    assert confirm(app, rid, L, SLOTS[0])[0] == 200
+    bot = rw.tick()
+    for _ in range(3):              # one priority tier per tick
+        rw.tick(bot)
+    texts = rw.told(bot, acks=True)
+    assert not any(t.startswith("Lịch xem đã được chốt") for t in texts), texts
+    rw.at(1, 7, 1)
+    for _ in range(4):
+        rw.tick(bot)
+    texts = rw.told(bot, acks=True)
+    assert any(t.startswith("Lịch xem đã được chốt") for t in texts), "fixture: the booking does go out at 07:00"
 
 
 def test_a_decline_in_the_same_tick_goes_out_together_with_the_receipt(app, rw):
