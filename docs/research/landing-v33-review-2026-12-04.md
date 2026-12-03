@@ -162,3 +162,15 @@ Mọi đề xuất giữ đúng luật trong `CLAUDE.md`: màu qua token, ba ph�
 - Câu chữ lấy bằng `innerText` từng khối. Số từ đếm theo dấu cách.
 - Con số giá, giới hạn, phí đối chiếu với `db/settings.py`, `db/share.py`, `v8/build_legal.py`.
 - Script chụp nằm ở thư mục nháp của phiên, không đưa vào repo.
+
+## 5. Khanh chọn (popup 04/12/2026)
+
+Khanh chọn làm cả bốn nhóm:
+- Nhóm A làm ngay (mục 1–4).
+- Khối giá/gói làm lại (mục 5).
+- Riêng tư + Ember + gom tính năng + nhãn giai đoạn (mục 6–9).
+- **Đổi tiêu đề lớn sang câu V3.3**: "Bạn lo chốt khách. Daisy lo việc còn lại." và nút "Bắt đầu trên Telegram".
+
+Nhóm C (không nên làm) giữ nguyên, không làm.
+
+Câu chữ mới vẫn cần Khanh duyệt nguyên văn trước khi đăng. Mục 5–9 chụp 390px cho Khanh duyệt trước khi coi là xong.
