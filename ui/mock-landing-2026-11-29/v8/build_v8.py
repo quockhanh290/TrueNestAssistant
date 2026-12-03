@@ -572,7 +572,8 @@ BODY = (
     + '</div></section>'
 
     '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">Daisy</a><a href="%s">%s</a></div></footer>' % (BOT_MG, KH_PAGE, L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
+    '<a href="%s">Daisy</a><a href="%s">%s</a>' % (BOT_MG, KH_PAGE, L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
+    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a></div></footer>'
     + '</main>'
 )
 
