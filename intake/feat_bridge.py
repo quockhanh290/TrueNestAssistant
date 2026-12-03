@@ -229,9 +229,13 @@ async def handle_bridge_forward(ctx, payload):
                 # handler does.
                 intake_ctx = CallbackContext(
                     ctx.application, chat_id=broker_id, user_id=broker_id)
-                await feat_intake._route_bridge_photos(
-                    intake_ctx, broker_id, broker_id, file_ids, label,
-                    (updates[0].get("message") or {}).get("message_id"))
+                # AICAP 03/12: this job has no Update, so bot.py's set_actor never ran; AI reads the photo
+                # post triggers must count for the broker (acting_as keeps the chat lock + broker fund).
+                from ai import ai_budget
+                with ai_budget.acting_as(broker_id, "broker"):
+                    await feat_intake._route_bridge_photos(
+                        intake_ctx, broker_id, broker_id, file_ids, label,
+                        (updates[0].get("message") or {}).get("message_id"))
                 log.info("bridge forward (%s) broker=%s routed %d bridge photos",
                          source, broker_id, len(file_ids))
                 return

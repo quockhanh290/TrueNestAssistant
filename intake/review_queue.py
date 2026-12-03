@@ -1574,6 +1574,13 @@ def draft_nudges_due(now=None):
 
 # ------------------------------------------------------------------ expiry
 def _park_expired_hold(hold, now):
+    """AICAP 03/12: called by an hourly job with no caller; the AI read of the parked post counts for its owner."""
+    from ai import ai_budget
+    with ai_budget.owner_context(hold.get("broker_id")):
+        return _park_expired_hold_inner(hold, now)
+
+
+def _park_expired_hold_inner(hold, now):
     """DUPEXP 21/11: a duplicate question nobody answered in 3 days never loses the post.
     A post still kept as a paste draft becomes a draft listing (through the shared core); a draft
     listing stays a draft; a published listing stays published.  The closed question keeps the old home so the label
