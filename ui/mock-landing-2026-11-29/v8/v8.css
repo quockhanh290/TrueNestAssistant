@@ -179,3 +179,7 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 }
 @media (max-width:420px){.pg-tg{padding:0 6px;font-size:13px}.pg-go{padding:0 12px;font-size:13.5px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Khung dien thoai demo: thay 100svh cua CSS demo v5 bang --vh0 (chot trong v8.js) de khong co gian khi cuon (03/12).
+   Thu tu: luat chung roi luat >=900px, cung do uu tien va dung sau CSS demo nen de len ca hai. */
+.dm-phone{width:min(84vw,320px,calc((var(--vh0,100svh) - 150px) * .462))}
+@media (min-width:900px){.dm-phone{width:min(320px,calc((var(--vh0,100svh) - 190px) * .462))}}
