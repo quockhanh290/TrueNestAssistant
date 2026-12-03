@@ -1,0 +1,6 @@
+/* Màn 05 (trang /s/ thật của MG free): chỉ thêm khung "Vẫn chưa ưng?". Chỉ var(), không mã hex. */
+[data-renter] .kb-need{padding:14px}
+[data-renter] .kb-need__h{display:flex;align-items:center;gap:8px;font:var(--t-h2)}
+[data-renter] .kb-need p{margin:8px 0 0;font:var(--t-body);color:var(--c-text)}
+[data-renter] .kb-need .btn{text-decoration:none}
+[data-renter] .kb-need .kb-need__n{font:var(--t-quiet);color:var(--c-muted)}
