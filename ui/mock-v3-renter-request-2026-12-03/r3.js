@@ -122,6 +122,8 @@
 
   /* ---------- 05 nhu cau ---------- */
   function request() {
+    var wl = [['Gần biển', 'Close to the beach'], ['Yên tĩnh', 'Quiet'], ['Không gần công trình', 'No construction nearby'], ['Không ẩm mốc', 'No damp or mold'], ['Gần chợ, siêu thị, cà phê', 'Shops & cafés nearby'], ['Bếp riêng', 'Private kitchen'], ['Chỗ làm việc', 'Workspace'], ['Chỗ để ô tô', 'Car parking'], ['Phòng tắm riêng', 'Private bathroom']];
+    var wants = '<div class="fld" id="wants"><div class="fld__l"><span>' + T('Mong muốn thêm', 'Also important to you') + '</span><span>' + T('chọn nhiều', 'choose any') + '</span></div><div class="req__s" style="margin-bottom:8px">' + T('Môi giới sẽ được hỏi từng căn có đáp ứng không. Chạm để thêm hoặc bỏ.', 'Agents are asked whether each home fits. Tap to add or remove.') + '</div><div class="seg">' + wl.map(function (x) { return '<span class="chip' + (x[0] === 'Gần biển' || x[0] === 'Yên tĩnh' ? ' chip--on' : '') + '">' + T(x[0], x[1]) + '</span>'; }).join('') + '</div></div>';
     function chipset(arr, on) { return '<div class="seg">' + arr.map(function (x) { return '<span class="chip' + (x[0] === on ? ' chip--on' : '') + '">' + T(x[0], x[1]) + '</span>'; }).join('') + '</div>'; }
     var b = '<div class="card" data-q="main" style="margin-top:8px"><div class="pricebar" style="margin:0"><div><div class="price" style="font-size:26px;line-height:30px">' + T('12 – 20 <small>triệu / tháng</small>', '12 – 20 <small>million ₫ / month</small>') + '</div>' +
       '<div class="req__s">' + T('Môi giới đang tìm theo nhu cầu này', 'Agents are searching for this request') + '</div></div><span class="st st--open">' + T('Đang mở', 'Open') + '</span></div>' +
@@ -135,7 +137,8 @@
       '<div class="fld"><div class="fld__l"><span>' + T('Ngày dọn vào', 'Move-in date') + '</span></div><div class="inp">' + ic('i-calendar') + '01/12/2026</div></div>' +
       '<div class="fld" id="lease"><div class="fld__l"><span>' + T('Thời hạn thuê', 'Lease length') + '</span></div>' + chipset([['Dưới 6 tháng', 'Under 6 months'], ['6–11 tháng', '6–11 months'], ['Từ 12 tháng', '12 months or more']], 'Từ 12 tháng') + '</div>' +
       '<div class="fld"><div class="fld__l"><span>' + T('Nội thất', 'Furnishing') + '</span></div>' + chipset([['Đủ nội thất', 'Fully furnished'], ['Cơ bản', 'Basic'], ['Không cần', 'Unfurnished is fine']], 'Đủ nội thất') + '</div>' +
-      '<div class="fld"><div class="fld__l"><span>' + T('Thú cưng', 'Pets') + '</span></div>' + chipset([['Tôi có thú cưng', 'I have a pet'], ['Không có', 'No pets']], 'Tôi có thú cưng') + '</div></div>';
+      '<div class="fld"><div class="fld__l"><span>' + T('Thú cưng', 'Pets') + '</span></div>' + chipset([['Tôi có thú cưng', 'I have a pet'], ['Không có', 'No pets']], 'Tôi có thú cưng') + '</div>' +
+      wants + '</div>';
     return page(T('Nhu cầu thuê', 'Rental request'), b, bb(T('Lưu thay đổi', 'Save changes')));
   }
   function requestLocked() {

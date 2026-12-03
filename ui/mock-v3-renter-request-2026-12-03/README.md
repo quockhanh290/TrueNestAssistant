@@ -41,3 +41,12 @@ Câu chữ mới (bản nháp, chờ Khanh duyệt; ru/zh/ko dịch sau và ki�
    Bản tiếng Anh của các chữ cũ trên màn này do agent dựng mẫu tự đặt, cũng cần duyệt.
 
 9 ý "Khách cần thêm": AI đọc ở cả 5 thứ tiếng, lưu vào yêu cầu, hiện trên thẻ xác nhận; màn sửa chưa có chip (chờ đo sau phương án A).
+
+## Thêm 03/12 (Khanh chốt qua điều phối): nhóm chip 9 ý «Khách cần thêm» trên màn sửa, ngay trong A
+- Ô mới nằm sau Thú cưng. 9 chip chọn nhiều, nhãn vi/en theo bộ đã duyệt 30/11 (`db/softreq.py:28-39`).
+- Ảnh: `05a-nhu-cau-sua-mong-muon-sang/-toi/-tieng-anh-sang.png`, `05a-nhu-cau-sua-cuoi-trang-sang.png`.
+- Kiểm 8 ảnh, 0 lỗi. Ô cuối cách đỉnh nút đáy 27px.
+- **CHỜ DUYỆT nguyên văn** tiêu đề nhóm và dòng phụ:
+  - vi «Mong muốn thêm» · «Môi giới sẽ được hỏi từng căn có đáp ứng không. Chạm để thêm hoặc bỏ.»
+  - en «Also important to you» · «Agents are asked whether each home fits. Tap to add or remove.»
+  - Bản nháp ru/zh/ko của tiêu đề và 9 nhãn nằm trong báo cáo ở thư mục ghi chú. Kiểm bằng dịch ngược mù.

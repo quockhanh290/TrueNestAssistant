@@ -16,6 +16,10 @@ SHOTS = [('05a', 'request', 'nhu-cau-sua')]
 EXTRA = [  # (so, slug, ten, state, lang, theme)
     ('05a', 'request', 'nhu-cau-sua-tieng-anh', 'ok', 'en', 'light'),
     ('05a', 'request', 'nhu-cau-sua-cuon', 'ok', 'vi', 'light'),
+    ('05a', 'request', 'nhu-cau-sua-mong-muon', 'ok', 'vi', 'light'),
+    ('05a', 'request', 'nhu-cau-sua-mong-muon', 'ok', 'vi', 'dark'),
+    ('05a', 'request', 'nhu-cau-sua-cuoi-trang', 'ok', 'vi', 'light'),
+    ('05a', 'request', 'nhu-cau-sua-mong-muon-tieng-anh', 'ok', 'en', 'light'),
 ]
 HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])")
 URL = re.compile(r"https?://[^\s\"'<>)]+")
@@ -85,6 +89,20 @@ def main():
             if 'cuon' in fn:
                 pg.evaluate("document.getElementById('lease').scrollIntoView({block:'start'});window.scrollBy(0,-60)")
                 pg.wait_for_timeout(150)
+            if 'mong-muon' in fn:
+                pg.evaluate("document.getElementById('wants').scrollIntoView({block:'start'})")
+                pg.wait_for_timeout(150)
+                w = pg.evaluate("(()=>{const r=document.getElementById('wants').getBoundingClientRect();const b=document.querySelector('.bbar').getBoundingClientRect();return [r.top,r.bottom,b.top]})()")
+                rows.append('%-46s wants top=%.0f bottom=%.0f bbar_top=%.0f' % (tag, w[0], w[1], w[2]))
+                if w[0] < 0 or w[1] > w[2]:
+                    fails.append((tag, 'wants', 'o Mong muon khong tron khung %r' % (w,)))
+            if 'cuoi-trang' in fn:
+                pg.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+                pg.wait_for_timeout(150)
+                g = pg.evaluate("(()=>{const f=[...document.querySelectorAll('.page > *')].pop();const b=document.querySelector('.bbar').getBoundingClientRect();return [f.getBoundingClientRect().bottom,b.top]})()")
+                rows.append('%-46s cuoi_noi_dung=%.1f dinh_nut_day=%.1f cach=%.1f' % (tag, g[0], g[1], g[1] - g[0]))
+                if g[0] > g[1]:
+                    fails.append((tag, 'che', 'phan tu cuoi bi nut day che %.1f > %.1f' % (g[0], g[1])))
             pg.screenshot(path=str(out / ('%s-%s-%s.png' % (n, fn, 'sang' if th == 'light' else 'toi'))))
             ctx.close()
         br.close()
