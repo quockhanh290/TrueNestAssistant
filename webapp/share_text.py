@@ -435,6 +435,9 @@ _R_TEXT = {
     "err_channel": ("Chọn cách liên lạc hợp lệ.", "Please choose a valid contact method.",
                     "올바른 연락 방법을 선택해 주세요.", "请选择有效的联系方式。",
                     "Выберите допустимый способ связи."),
+    "err_channel_required": ("Chọn cách môi giới liên lạc với bạn.", "Choose how the agent should contact you.",
+                             "중개인이 연락할 방법을 선택해 주세요.", "请选择经纪人联系您的方式。",
+                             "Выберите, как агенту связаться с вами."),
     "r_gallery": ("Ảnh", "Photos", "사진", "照片", "Фото"),
 }
 for _key, _values in _R_TEXT.items():

@@ -679,12 +679,16 @@ def _band_hours(v):
     return viewing_bands.confirmable_hours(day, v.get("preferred_band"))
 
 
-def _viewing_item(v, listings, flags=None):
+def _viewing_item(v, listings, flags=None, *, photo_token=None):
     from broker_clients.feat_viewings import parse_feedback_map
     from db.viewings import is_no_show, status_label, viewing_state
     state = viewing_state(v)
     band = v.get("preferred_band") or None
     source = v.get("source") or ("share" if v.get("status") == "pending" else "broker")
+    homes = db.viewings.viewing_homes(
+        v.get("broker_id"), v.get("listing_ids") or [], photo_token=photo_token)
+    booking = db.share.booking_for_viewing(v.get("id"))
+    released = db.share.released_contact_for_viewing(v.get("id"))
     return {
         "preferred_band": band,
         "band_hours": _band_hours(v) if band and v.get("status") == "pending" else [],
@@ -702,6 +706,10 @@ def _viewing_item(v, listings, flags=None):
         "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
         "address": [((listings[lid].get("parsed") or {}).get("street"))
                     for lid in v.get("listing_ids") or [] if lid in listings],
+        "homes": homes,
+        "contact_channel": booking.get("contact_channel") if booking else None,
+        "contact_link": released.get("link") if released else None,
+        "time_notice_text": db.viewings.time_notice_text(v, homes),
         "source": source,
         "source_label": v.get("source_label") or
                         ("Khách thuê" if source == "renter" else
@@ -715,7 +723,7 @@ def _viewing_item(v, listings, flags=None):
     }
 
 
-def list_viewings_api(broker_id, scope="upcoming"):
+def list_viewings_api(broker_id, scope="upcoming", *, photo_token=None):
     """GET /api/viewings — the shared overview (db.viewings.viewings_overview).
 
     Pro only, like the bot (Q10). scope upcoming = overview "upcoming";
@@ -742,8 +750,8 @@ def list_viewings_api(broker_id, scope="upcoming"):
     listings = db.listing_titles(broker_id, ids)
     from db import deal_outcome
     flags = deal_outcome.truenest_flags(broker_id, [v["id"] for v in every])
-    return {"viewings": [_viewing_item(v, listings, flags) for v in vws],
-            "awaiting_feedback": [_viewing_item(v, listings, flags)
+    return {"viewings": [_viewing_item(v, listings, flags, photo_token=photo_token) for v in vws],
+            "awaiting_feedback": [_viewing_item(v, listings, flags, photo_token=photo_token)
                                   for v in overview["awaiting_feedback"]],
             "pending_count": sum(v.get("status") == "pending" for v in every)}, 200
 

@@ -109,7 +109,7 @@ def test_share_route_cancelled_client_is_accepted_and_keeps_cancelled_status():
     status, body = web_call("POST", f"/s/{token}/book", {
         "listing_id": lid, "name": "Lan", "phone": "0905123456",
         "preferred_date": (vntime.today() + dt.timedelta(days=2)).isoformat(),
-        "band": "morning"}, BROKER)  # UX-FIX2 §2: bắt chọn buổi
+        "band": "morning", "contact_channel": "call"}, BROKER)  # UX-FIX2 §2: bắt chọn buổi
     # Owner decision: public booking reopens the lead flow without reopening the client.
     assert status == 200 and body.get("viewing_id")
     assert db.get_client(cid)["status"] == "cancelled"

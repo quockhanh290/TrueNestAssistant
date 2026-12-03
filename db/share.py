@@ -303,9 +303,9 @@ CONTACT_CHANNEL_LABEL = {"call": "Gọi", "zalo": "Zalo", "telegram": "Telegram"
 
 
 def clean_contact_channel(value):
-    """Channel the renter picked on /s/: missing means call, an unknown value is None (refuse)."""
+    """Channel the renter picked on /s/: missing is required, an unknown value is refused."""
     if value is None or value == "":
-        return "call"
+        return "channel_required"
     return value if value in CONTACT_CHANNELS else None
 
 
@@ -353,7 +353,7 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
             (bid, token, broker_id, listing_id, name or "", phone or "",
              preferred_date or "", note or "", created_at,
              preferred_band or None, preferred_from or None,
-             clean_contact_channel(contact_channel) or "call", viewing_id or None,
+             contact_channel, viewing_id or None,
              created_at if release_contact else None, _booking_code_hash(code),
              int(renter_telegram_id) if renter_telegram_id else None),
         )

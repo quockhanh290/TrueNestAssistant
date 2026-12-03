@@ -728,7 +728,7 @@ ROUTES = [
     Route("POST", "/api/client/{client}/reopen",
           lambda r: api2.reopen_client_api(r.broker, r.p["client"]), idempotent=True),
     Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(
-          r.broker, scope=r.q.get("scope", "upcoming"))),
+          r.broker, scope=r.q.get("scope", "upcoming"), photo_token=BOT_TOKEN)),
     Route("POST", "/api/viewings",
           lambda r: api2.create_viewing_api(r.broker, r.body), idempotent=True),
     # RV: a viewing row is never deleted; these close or move it through

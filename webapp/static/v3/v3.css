@@ -694,6 +694,13 @@ details.v3-disc>summary svg{flex:none}
 .v3-vwd .v3-vw__act{margin-top:16px}
 .v3-vwd .v3-vw__act .tn-btn{flex:1 1 auto;min-height:44px}
 .v3-vwd .v3-vw__act .v3-vw__btn{height:auto}
+.v3-vwhome__pic{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden;color:var(--b-ink-3)}
+.v3-vwhome__pic img{width:100%;height:100%;object-fit:cover}
+.v3-vwhome__fallback{display:grid;place-items:center;width:100%;height:100%}
+.v3-vwhome__pic i{position:absolute;right:1px;bottom:1px;padding:1px 4px;border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:600 10px/14px var(--f-num)}
+.v3-vw__who small{font:500 11px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-vwhomes{display:grid;gap:8px;margin-top:6px}.v3-vwhome{display:flex;align-items:center;gap:10px;color:var(--b-ink);text-decoration:none}.v3-vwhome>b{min-width:0}.v3-vwhome small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--b-ink-3)}
+.v3-vwd__contact,.v3-vwd__copy{margin-top:8px}.v3-vwd__facts>div>small{display:block;margin-top:4px;color:var(--b-ink-3)}
 
 /* QA1 Q20: dong 3 co chu 'hom nay' (tn-hint): cho xuong dong theo tung muc, 'hom nay' khong bi cat va khong tu gay dong */
 .v3-ml__l3:has(.tn-hint){flex-wrap:wrap;overflow:visible;row-gap:2px}

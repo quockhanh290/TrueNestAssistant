@@ -6,7 +6,8 @@ import logging
 import random
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
+from telegram import (CopyTextButton, InlineKeyboardButton, InlineKeyboardMarkup,
+                      InputMediaPhoto, LinkPreviewOptions, Update, WebAppInfo)
 from tgkit.keyboard_policy import cap_rows, numbered_label
 from telegram.ext import ContextTypes
 
@@ -215,9 +216,10 @@ async def vw_pick_time(update, ctx):
         result = write_core.reschedule_viewing(
             uid, sched["reschedule_id"], vntime.to_ts(dt), source="bot")
         contact = _released_contact(result, sched["reschedule_id"])
+        text, markup, preview = _viewing_card_result(
+            uid, sched["reschedule_id"], result, "rescheduled", contact)
         await q.edit_message_text(
-            _viewing_result_text(result, "rescheduled") + (_contact_text(contact) if contact else ""),
-            reply_markup=_contact_keyboard(contact))
+            text, reply_markup=markup, **({"link_preview_options": preview} if preview else {}))
         return
     if sched.get("single_listing"):
         await _save_scheduling(q, ctx, saved_keyboard=True)
@@ -420,15 +422,47 @@ def _contact_text(contact):
     return f"\n👤 {contact['name']} · 📱 {contact['phone']} · Khách chọn {label}"
 
 
-def _contact_keyboard(contact):
+def _contact_keyboard(contact, notice_text=None, *, lang="vi"):
     """Menu button plus the URL button of the channel the renter chose (none for call: tel: is not allowed)."""
     rows = []
+    if notice_text:
+        from db.share import CONTACT_CHANNEL_LABEL
+        channel = (contact or {}).get("contact_channel") or "call"
+        label = CONTACT_CHANNEL_LABEL.get(channel, "Gọi")
+        copy_label = (("📋 Chép tin gửi SMS" if channel == "call" else f"📋 Chép tin gửi {label}")
+                      if lang == "vi" else
+                      ("📋 Copy message for SMS" if channel == "call" else f"📋 Copy message for {label}"))
+        rows.append([InlineKeyboardButton(copy_label, copy_text=CopyTextButton(notice_text))])
     if contact and contact.get("link"):
         from db.share import CONTACT_CHANNEL_LABEL
         label = CONTACT_CHANNEL_LABEL[contact["contact_channel"]]
         rows.append([InlineKeyboardButton(f"Nhắn {label}", url=contact["link"])])
     base = menu_button_keyboard()
     return InlineKeyboardMarkup(rows + list(base.inline_keyboard)) if rows else base
+
+
+def _viewing_card_result(uid, vid, result, success_kind, contact):
+    """Text, keyboard and optional small preview for a confirmed/rescheduled viewing."""
+    viewing = db.get_viewing(vid) or {}
+    homes = viewing_rules.viewing_homes(uid, viewing.get("listing_ids") or [])
+    text = _viewing_result_text(result, success_kind)
+    if homes:
+        home = homes[0]
+        text += "\n🏠 " + home["title"] + (" · " + home["price"] if home.get("price") else "")
+        if home.get("address_short"):
+            text += "\n📍 " + home["address_short"]
+    notice = viewing_rules.time_notice_text(viewing, homes)
+    booking = db.share.booking_for_viewing(vid)
+    page = db.share.get_share_page_any(booking.get("token")) if booking else None
+    lang = (page or {}).get("lang") or "vi"
+    markup = _contact_keyboard(contact, notice, lang=lang)
+    preview = None
+    if homes and homes[0].get("thumb"):
+        from webapp.api import _public_photo_url
+        url = _public_photo_url(homes[0]["thumb"])
+        if url:
+            preview = LinkPreviewOptions(url=url, prefer_small_media=True, show_above_text=False)
+    return text + (_contact_text(contact) if contact else ""), markup, preview
 
 
 def _viewing_result_text(result, success_kind):
@@ -733,9 +767,9 @@ async def _vw_card_action(q, ctx, uid, op, vid):
                 reply_markup=InlineKeyboardMarkup(band_hour_rows(vid, result.get("band_hours") or [])))
             return
         contact = _released_contact(result, vid)
+        text, markup, preview = _viewing_card_result(uid, vid, result, "confirmed", contact)
         await q.edit_message_text(
-            _viewing_result_text(result, "confirmed") + (_contact_text(contact) if contact else ""),
-            reply_markup=_contact_keyboard(contact))
+            text, reply_markup=markup, **({"link_preview_options": preview} if preview else {}))
     elif op == "dc":
         result = write_core.decline_viewing(uid, vid, source="bot")
         text = ("Đã từ chối lịch xem ạ." if result.get("ok")

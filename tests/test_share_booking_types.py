@@ -42,7 +42,7 @@ def _post(token, lid, **over):
     # UX-FIX2 §2: bắt chọn buổi (ngày + buổi hợp lệ mặc định để các test kiểu dữ liệu vẫn kiểm đúng ý chính).
     day = (vntime.today() + dt.timedelta(days=2)).isoformat()
     payload = {"listing_id": lid, "name": "Lan", "phone": "0905123456", "note": "",
-               "preferred_date": day, "band": "morning"}
+               "preferred_date": day, "band": "morning", "contact_channel": "call"}
     payload.update(over)
     return public_share.handle_booking(token, payload, client_ip=f"types-{id(over)}-{len(repr(over))}")
 

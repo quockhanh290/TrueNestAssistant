@@ -52,7 +52,7 @@ def _localized_reply(payload, lang):
         return dict(payload, message=share_text.text(lang, key))
     messages = {"invalid_input": "err_input", "invalid_name": "err_name",
                 "invalid_phone": "err_phone", "invalid_date": "err_date",
-                "invalid_channel": "err_channel",
+                "invalid_channel": "err_channel", "channel_required": "err_channel_required",
                 "booking_failed": "err_booking",
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report",
@@ -805,9 +805,10 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           <div class="sec__h" style="margin-top:8px"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
-              f'<button type="button" class="chip{" chip--sel" if ch == "call" else ""}" data-channel="{ch}"'
-              f' role="radio" aria-checked="{"true" if ch == "call" else "false"}">{t("r_ch_" + ch)}</button>'
+              f'<button type="button" class="chip" data-channel="{ch}"'
+              f' role="radio" aria-checked="false">{t("r_ch_" + ch)}</button>'
               for ch in share_db.CONTACT_CHANNELS)}</div>
+          <small class="field-error" data-error="contact_channel"></small>
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
           <button type="submit" class="btn btn--block">{t("send")}</button>
           <div class="form-msg" role="status"></div>
@@ -1221,9 +1222,12 @@ function submitBooking(form){
   if(!(fd.get('name')||'').trim()){form.querySelector('[data-error="name"]').textContent=msg('name');return;}
   if(phone.replace(/[^0-9]/g,'').length<8){form.querySelector('[data-error="phone"]').textContent=msg('phone');return;}
   var ch=form.querySelector('[data-channel][aria-checked="true"]');
-  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'call',lang:document.documentElement.lang};
+  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'',lang:document.documentElement.lang};
   var band=form.querySelector('[data-band][aria-pressed="true"]');
-  if(!band){var be=form.querySelector('[data-error="band"]');if(be){be.textContent=msg('band');}return;}
+  var lack=false;
+  if(!band){var be=form.querySelector('[data-error="band"]');if(be){be.textContent=msg('band');}lack=true;}
+  if(!ch){form.querySelector('[data-error="contact_channel"]').textContent=msg('channel_required');lack=true;}
+  if(lack){return;}
   if(band){body.preferred_date=band.dataset.day;body.band=band.dataset.band;}
   out.textContent=msg('sending');
   postBook(body).then(function(r){
@@ -1512,7 +1516,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in (
         ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
         ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
-        ("band", "r_err_band_required"), ("cancel", "r_bk_cancel"),
+        ("band", "r_err_band_required"), ("channel_required", "err_channel_required"),
+        ("cancel", "r_bk_cancel"),
         ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late"),
         ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net")))
     body = f"""{_SPRITE}
@@ -1660,6 +1665,9 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         if phone_reason == "missing_country_code":
             bad["reason"] = phone_reason
         return invalid(bad)
+    if channel == "channel_required":
+        return invalid({"error": "channel_required", "field": "contact_channel",
+                        "error_vi": share_text.TEXT["vi"]["err_channel_required"]})
     if channel is None:
         return invalid({"error": "invalid_channel", "field": "contact_channel",
                         "error_vi": "Vui lòng chọn cách liên lạc."})

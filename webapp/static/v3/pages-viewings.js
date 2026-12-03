@@ -17,9 +17,16 @@
     return UI.pill(v.status_label || v.status_vi || v.status || '', key, state === 'pending' ? 'clock' : '');
   }
   function vwTitleLine(v) {
-    var titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), nl = (v.listing_ids || []).length;
-    return [titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''), clean(v.notes)].filter(Boolean).join(' · ');
+    var homes = v.homes || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), nl = (v.listing_ids || []).length;
+    var first = homes[0], home = first ? first.title + (first.price ? ' · ' + first.price : '') + (homes.length > 1 ? ' +' + (homes.length - 1) : '') : (titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''));
+    return [home, clean(v.notes)].filter(Boolean).join(' · ');
   }
+  function homeThumb(home, more) {
+    var fallback = '<span class="v3-vwhome__fallback">' + I.home(20) + '</span>';
+    return '<span class="v3-vwhome__pic">' + (home && home.thumb ? '<img src="' + esc(home.thumb) + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="v3-vwhome__fallback">' + I.home(20) + '</span>' : fallback) + (more ? '<i>+' + more + '</i>' : '') + '</span>';
+  }
+  function channelName(v) { return ({ call: 'Gọi', zalo: 'Zalo', telegram: 'Telegram', whatsapp: 'WhatsApp' })[v.contact_channel] || ''; }
+  function channelHint(v) { var c = channelName(v); return c ? (v.contact_channel === 'call' ? 'Gọi' : 'Khách chọn ' + c) : ''; }
   function feedbackLines(v) {
     var map = v.feedback || {}, ids = v.listing_ids || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), out = [];
     if (!ids.length && map._all) out.push('Nhận xét chung: ' + map._all);
@@ -210,10 +217,11 @@
   function row(v, kind) {
     var id = esc(v.id), dt = v.scheduled_at == null ? { t: '—', s: '' } : UI.splitDT(v.scheduled_at), when = whenText(v, kind), fb = feedbackLines(v), target = v.target || '/viewings/' + encodeURIComponent(v.id), oc = outcomeOpen(v, kind);
     if (oc) target = outcomePath(v);
+    var homes = v.homes || [], first = homes[0];
     return '<article class="tn-card v3-vw v3-vw--row" role="link" tabindex="0" data-viewing="' + id + '" data-card="' + id + '" data-go="' + esc(target) + '">' +
-      '<div class="v3-vw__top"><span class="v3-vw__tm v3-num">' + esc(dt.t) + '<small>' + esc(dt.s) + '</small></span>' +
+      '<div class="v3-vw__top">' + homeThumb(first, homes.length > 1 ? homes.length - 1 : 0) + '<span class="v3-vw__tm v3-num">' + esc(dt.t) + '<small>' + esc(dt.s) + '</small></span>' +
       '<div class="v3-vw__b"><b class="v3-vw__who">' + esc(v.client_name || 'Khách') + (v.source_label ? ' ' + UI.pill(v.source_label, 'soon') : '') + '</b>' +
-      (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + (oc ? UI.pill('Ghi kết quả', 'soon', 'clock') : outcomeDone(v, kind) ? UI.pill('Đã ghi kết quả', 'open', 'check') : vwStatusPill(v)) + '</div>' +
+      (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (first && first.address_short ? '<span class="v3-vw__sub">' + esc(first.address_short) + '</span>' : '') + (channelHint(v) ? '<span class="v3-vw__sub">' + esc(channelHint(v)) + '</span>' : '') + (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + (oc ? UI.pill('Ghi kết quả', 'soon', 'clock') : outcomeDone(v, kind) ? UI.pill('Đã ghi kết quả', 'open', 'check') : vwStatusPill(v)) + '</div>' +
       (fb ? '<div class="v3-vw__fb">' + esc(fb) + '</div>' : '') + '</article>';
   }
   function enterToGo(ctx) {
@@ -307,18 +315,29 @@
       setNotice: function (t) { notice.innerHTML = noticeHtml(t); },
       sheet: function (m) { sheetMain = m; App.refreshChrome(); }
     });
-    ctx.el.addEventListener('click', function (e) { acts.onClick(e); });
+    ctx.el.addEventListener('click', function (e) {
+      var copy = e.target.closest('[data-copy-notice]');
+      if (copy && cur && cur.time_notice_text) {
+        var ch = cur.contact_channel === 'call' ? 'SMS' : channelName(cur);
+        navigator.clipboard.writeText(cur.time_notice_text).then(function () { PF.haptic.success(); UI.toast('Đã chép. Dán vào ' + ch + ' gửi khách nhé.'); }, function () { PF.haptic.error(); UI.toast('Chưa chép được, ' + UI.address() + ' giữ và chọn tin bên dưới.\n' + cur.time_notice_text); });
+        return;
+      }
+      var link = e.target.closest('[data-contact-link]');
+      if (link) { PF.openLink(link.getAttribute('data-contact-link')); return; }
+      acts.onClick(e);
+    });
     function detail(v, kind) {
-      var titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), fb = feedbackLines(v), dt = UI.splitDT(v.scheduled_at);
+      var homes = v.homes || [], fb = feedbackLines(v), dt = UI.splitDT(v.scheduled_at);
       var who = esc(v.client_name || 'Khách');
       var name = v.client_id ? '<a class="v3-link" href="' + U3.href('/clients/' + encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '">' + who + '</a>' : who;
       var when = whenText(v, kind), wide = ' style="grid-column:1/-1"';
       return '<article class="tn-card v3-vwd" data-viewing-detail="' + esc(v.id) + '"><div class="v3-vwd__top"><div class="v3-vw__b"><b class="v3-vwd__who">' + name + '</b>' +
         (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
         '<div class="v3-vwd__facts"><div><span>Giờ hẹn</span><b>' + esc(dt.t + ' · ' + dt.s) + '</b></div><div><span>Số căn</span><b>' + (v.listing_ids || []).length + '</b></div>' +
-        (titles.length ? '<div' + wide + '><span>Căn xem</span><b>' + titles.map(esc).join('<br>') + '</b></div>' : '') +
+        '<div' + wide + '><span>Căn sẽ xem</span>' + (homes.length ? '<div class="v3-vwhomes">' + homes.map(function (h) { return '<a href="' + U3.href('/listings/' + encodeURIComponent(h.id)) + '" data-go="/listings/' + esc(encodeURIComponent(h.id)) + '" class="v3-vwhome">' + homeThumb(h, 0) + '<b>' + esc(h.title + (h.price ? ' · ' + h.price : '')) + '<small>' + esc(h.address_short || '') + '</small></b></a>'; }).join('') + '</div>' : '<b>Chưa gắn căn</b>') + '</div>' +
+        (v.contact_channel ? '<div' + wide + '><span>Liên hệ</span><b>' + esc(channelHint(v)) + '</b>' + (v.contact_link && v.contact_channel !== 'call' ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__contact" data-contact-link="' + esc(v.contact_link) + '">Nhắn ' + esc(channelName(v)) + '</button>' : (!v.contact_link ? '<small>Số hiện sau khi ' + esc(UI.address()) + ' xác nhận giờ</small>' : '')) + '</div>' : '') +
         (clean(v.notes) ? '<div' + wide + '><span>Ghi chú</span><b>' + esc(clean(v.notes)) + '</b></div>' : '') +
-        (fb ? '<div' + wide + '><span>Phản hồi</span><b>' + esc(fb) + '</b></div>' : '') + '</div>' + actionsHtml(v, kind) + '</article>';
+        (fb ? '<div' + wide + '><span>Phản hồi</span><b>' + esc(fb) + '</b></div>' : '') + '</div>' + (v.time_notice_text ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__copy" data-copy-notice>📋 Chép tin gửi ' + esc(v.contact_channel === 'call' ? 'SMS' : channelName(v)) + '</button>' : '') + actionsHtml(v, kind) + '</article>';
     }
     handle = UI.load(box, function () { return API.viewings('all'); }, function (data) {
       var nowSec = Date.now() / 1000, awaiting = {}, v = null;

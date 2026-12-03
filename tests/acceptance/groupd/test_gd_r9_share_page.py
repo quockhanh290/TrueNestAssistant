@@ -216,7 +216,7 @@ def test_control_broker_notice_of_an_english_booking_stays_vietnamese(h):
     day = (dt.date.today() + dt.timedelta(days=3)).isoformat()
     s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "John Smith",
                                                    "phone": "0905123999", "preferred_date": day,
-                                                   "band": "morning",  # UX-FIX2 §2: bắt chọn buổi
+                                                   "contact_channel": "call", "band": "morning",  # UX-FIX2 §2: bắt chọn buổi
                                                    "lang": "en"})
     assert s == 200, reply
     cursor = len(h.outbox)

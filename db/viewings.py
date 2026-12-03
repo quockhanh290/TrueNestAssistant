@@ -208,7 +208,13 @@ def format_share_booking_lines(booking):
     if not label:
         from .listing_rules import listing_display_name
         label = listing_display_name({})
-    label = html.escape(str(label))
+    home = viewing_homes(
+        booking.get("broker_id"), [booking.get("listing_id")]
+    ) if booking.get("broker_id") and booking.get("listing_id") else []
+    home = home[0] if home else {}
+    label = html.escape(str(home.get("title") or label))
+    price = html.escape(str(home.get("price") or ""))
+    address = html.escape(str(home.get("address_short") or ""))
     name = html.escape(str(booking.get("name") or ""))
     phone = html.escape(str(booking.get("phone") or ""))
     from .share import CONTACT_CHANNEL_LABEL
@@ -226,9 +232,11 @@ def format_share_booking_lines(booking):
     wanted = html.escape(str(preferred_date)) + (f" · {html.escape(band_line)}" if band_line else "")
     lines = [
         "📅 <b>Khách vừa đặt lịch xem!</b>", "", f"👤 {name}",
-        f"📱 {phone}", f"🏠 {label}",
+        f"📱 {phone}", f"🏠 {label}" + (f" · {price}" if price else ""),
         f"📅 Muốn xem: {wanted}",
     ]
+    if address:
+        lines.insert(5, f"📍 {address}")
     status = _SHARE_STATUS_TEXT.get(booking.get("listing_status"))
     if status:
         lines.append(f"📌 Trạng thái tin: {html.escape(status)}")
@@ -236,6 +244,94 @@ def format_share_booking_lines(booking):
     if isinstance(note, str) and note:
         lines.append(f"📝 Ghi chú: {html.escape(note)}")
     return lines
+
+
+def viewing_homes(broker_id, listing_ids, *, photo_token=None, path=None):
+    """Broker-owned, non-deleted homes attached to a viewing, in viewing order."""
+    ids = list(dict.fromkeys(x for x in (listing_ids or []) if isinstance(x, str) and x))
+    if not ids or broker_id is None:
+        return []
+    marks = ",".join("?" for _ in ids)
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT * FROM tg_listings WHERE broker_id=? AND status!='deleted' "
+                f"AND id IN ({marks})", [broker_id, *ids]
+            ).fetchall()
+    except sqlite3.OperationalError as exc:
+        if "no such table" not in str(exc).lower():
+            raise
+        return []
+    by_id = {}
+    from . import listing_rules, money
+    from .listings import _listing_dict
+    for raw in rows:
+        row = _listing_dict(raw)
+        parsed = row.get("parsed") or {}
+        summary = listing_rules.listing_summary_fields(
+            row, photo_token=photo_token, viewer_id=broker_id)
+        photo = next((p for p in summary.get("photos") or [] if p.get("web_url")), None)
+        street = str(parsed.get("street") or "").strip()
+        area = str(parsed.get("ward") or parsed.get("district") or "").strip()
+        address = ", ".join(x for x in (street, area) if x)[:60]
+        by_id[row["id"]] = {
+            "id": row["id"],
+            "title": listing_rules.listing_display_name(parsed),
+            "price": money.price_text(parsed) or "",
+            "address_short": address,
+            "thumb": ((photo.get("thumbnail") or photo.get("web_url")) if photo else None),
+        }
+    return [by_id[lid] for lid in ids if lid in by_id]
+
+
+def _notice_context(viewing, path=None):
+    """Share-page language and contact names used by the broker's copy-ready notice."""
+    from . import brokers, share
+    booking = share.booking_for_viewing(viewing.get("id"), path=path)
+    page = share.get_share_page_any(booking.get("token"), path=path) if booking else None
+    broker = brokers.get_broker(viewing.get("broker_id"), path=path) or {}
+    return {
+        "name": (booking or {}).get("name") or viewing.get("client_name") or "bạn",
+        "broker": brokers.broker_display_name(broker) or "môi giới",
+        "phone": broker.get("phone") or broker.get("zalo") or "",
+        "lang": (page or {}).get("lang") or "vi",
+    }
+
+
+def time_notice_text(viewing, homes, *, lang=None, path=None):
+    """Copy-ready confirmed-viewing notice; Telegram copy_text allows at most 256 characters."""
+    viewing = dict(viewing or {})
+    if viewing.get("status") != "scheduled" or viewing.get("scheduled_at") is None:
+        return None
+    ctx = _notice_context(viewing, path=path)
+    use_vi = (lang or ctx["lang"]) == "vi"
+    at = datetime.datetime.fromtimestamp(float(viewing["scheduled_at"]), VN_TZ)
+    weekdays_vi = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
+    weekdays_en = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    weekday = (weekdays_vi if use_vi else weekdays_en)[at.weekday()]
+    when = f"{at:%H:%M} {weekday} {at:%d/%m}"
+    home = (homes or [{}])[0]
+    title, price = str(home.get("title") or ""), str(home.get("price") or "")
+    address = str(home.get("address_short") or "")
+
+    def build(with_price=True, addr=address):
+        home_line = f"🏠 {title}" + (f" · {price}" if with_price and price else "")
+        address_line = f"📍 {addr}" if addr else ""
+        if use_vi:
+            lines = [f"Chào {ctx['name']}, em chốt lịch xem nhà {when}.", home_line,
+                     address_line, f"Có gì {ctx['name']} gọi em: {ctx['broker']} {ctx['phone']}."]
+        else:
+            lines = [f"Hi {ctx['name']}, your viewing is confirmed for {when}.", home_line,
+                     address_line, f"Questions? Call me: {ctx['broker']} {ctx['phone']}."]
+        return "\n".join(x for x in lines if x)
+
+    text = build()
+    if len(text) > 256:
+        text = build(False)
+    if len(text) > 256 and address:
+        overflow = len(text) - 256
+        text = build(False, address[:max(0, len(address) - overflow - 1)].rstrip() + "…")
+    return text[:256]
 
 
 def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
