@@ -417,6 +417,15 @@
     uploadZaloQr: function (file) { return uploadBytes('/api/profile/contacts/zalo-qr', file); },
     deleteZaloQr: function () { return request('DELETE', '/api/profile/contacts/zalo-qr', null, null); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
+    /** BROKER-KHO: trang kho riêng /m/<tên>. GET -> cài đặt trang (402 tier_required: state locked|expired + text_vi). */
+    brokerPage: function () { return request('GET', '/api/broker-page'); },
+    updateBrokerPage: function (fields) { return request('PUT', '/api/broker-page', null, fields); },
+    renameBrokerPage: function (slug) { return request('PUT', '/api/broker-page/slug', null, { slug: slug }); },
+    hideListingOnPage: function (id, hidden) { return request('PUT', '/api/broker-page/hidden', null, { listing_id: id, hidden: !!hidden }); },
+    createPageGroup: function (title) { return request('POST', '/api/broker-page/groups', null, { title: title }); },
+    updatePageGroup: function (id, fields) { return request('PUT', '/api/broker-page/groups/' + encodeURIComponent(id), null, fields); },
+    deletePageGroup: function (id) { return request('DELETE', '/api/broker-page/groups/' + encodeURIComponent(id), null, null); },
+    verifyPhone: function () { return request('POST', '/api/broker-page/verify-phone', null, {}); },
     /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
     requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },
     /** PUT /api/listing/<id>/status { status: submitted|rented|negotiating|deposited|uncertain|deleted } -> { status }.

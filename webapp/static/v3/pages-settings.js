@@ -60,6 +60,7 @@
         U3.row({ to: '/settings/post', icon: 'doc', label: T('Bài đăng hiện gì') }),
         U3.row({ to: '/settings/defaults', icon: 'sliders', label: T('Mặc định khi đăng căn'), sub: T('Cọc, thuê tối thiểu, thú cưng, ngày trống') }),
         U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
+        U3.row({ to: '/settings/kho', icon: 'globe', label: T('Trang kho của tôi'), sub: T('Link riêng để khách xem mọi căn của bạn') }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: T('Liên kết Zalo / WhatsApp'), sub: p && p.bridges ? bridgeSummary(p.bridges) : T('Liên kết để chuyển tiếp bài về bot') }),
         U3.row({ to: '/terms', icon: 'doc', label: T('Điều khoản nhận khách TrueNest'), sub: T('Xem lại điều khoản') }),
         U3.row({ to: '/help', icon: 'help', label: T('Trợ giúp') })
