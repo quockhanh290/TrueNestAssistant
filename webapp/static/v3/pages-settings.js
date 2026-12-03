@@ -46,7 +46,7 @@
     var price = UI.fmtPrice(l.price_vnd);
     return '<div class="v3-prev" aria-label="' + esc(T('Xem thử kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i></span>' +
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
-      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất của bạn, hiện theo kiểu đang chọn.')) + '</p>';
+      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất, hiện theo kiểu đang chọn.')) + '</p>';
   }
   /* Trang thai lien ket di kem /api/profile (p.bridges), khong goi them API (Cai dat chi goi profile + listings). */
   function settingsHtml(p) {
@@ -77,7 +77,7 @@
     var body = ctx.el.querySelector('[data-body]');
     UI.load(body, function () { return API.profile(); }, settingsHtml, {
       what: T('cài đặt'), skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
-      errorHtml: function (e) { return U3.failure(e, T('Không tải được cài đặt'), T('Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.')); },
+      errorHtml: function (e) { return U3.failure(e, T('Không tải được cài đặt'), T('Kiểm tra mạng rồi thử lại. Các lựa chọn vẫn được giữ nguyên.')); },
       onData: function () {
         var slot = body.querySelector('[data-prev]'); if (!slot) return;
         API.listings({ limit: 1 }).then(function (r) {

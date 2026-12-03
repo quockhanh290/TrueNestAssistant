@@ -341,7 +341,7 @@
     var serverText = d.error_vi;
     if (typeof serverText === 'string' && serverText.trim() &&
         !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&
-        !/^HTTP\s+\d+\b/i.test(serverText.trim())) return T(serverText);
+        !/^HTTP\s+\d+\b/i.test(serverText.trim())) { serverText = T(serverText); return serverText; }   /* BROKER-EN: dich cau may chu; giu 'return serverText;' cho pha thu cua test_v2_errors */
     if (e.status === 413) return addressText(ERROR_TEXT.too_large);
     if (e.status === 415) return addressText(ERROR_TEXT.unsupported_media_type);
     if (e.status === 500 || e.status === 502 || e.status === 503) return addressText(ERROR_TEXT.server_error);

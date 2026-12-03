@@ -31,7 +31,7 @@ EN = {
     "Cài đặt": "Settings",
     "cài đặt": "settings",
     "Không tải được cài đặt": "Couldn't load settings",
-    "Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.":
+    "Kiểm tra mạng rồi thử lại. Các lựa chọn vẫn được giữ nguyên.":
         "Check your connection and try again. Your choices are not lost.",
     "Ngôn ngữ · Language": "Language",
     "Bộ màu": "Color theme",
@@ -55,7 +55,7 @@ EN = {
     "Ảnh rộng, giá nổi bật": "Wide photos, prominent price",
     "Xem thử": "Preview",
     "Xem thử kiểu danh sách": "Listing layout preview",
-    "Căn mới nhất của bạn, hiện theo kiểu đang chọn.": "Your newest listing, shown in the selected layout.",
+    "Căn mới nhất, hiện theo kiểu đang chọn.": "Your newest listing, shown in the selected layout.",
     "Thiết lập": "Preferences",
     "Cài đặt thông báo": "Notification settings",
     "Bài đăng hiện gì": "What your posts show",

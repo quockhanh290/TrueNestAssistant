@@ -27,7 +27,7 @@ Nguồn: `webapp/broker_text.py`. Chỗ trống `{...}` là phần app tự đi�
 | 13 | Cài đặt | Settings |
 | 14 | cài đặt | settings |
 | 15 | Không tải được cài đặt | Couldn't load settings |
-| 16 | Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất. | Check your connection and try again. Your choices are not lost. |
+| 16 | Kiểm tra mạng rồi thử lại. Các lựa chọn vẫn được giữ nguyên. | Check your connection and try again. Your choices are not lost. |
 | 17 | Ngôn ngữ · Language | Language |
 | 18 | Bộ màu | Color theme |
 | 19 | Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định. | Light or dark still follows Telegram. Renters always see the default theme. |
@@ -49,7 +49,7 @@ Nguồn: `webapp/broker_text.py`. Chỗ trống `{...}` là phần app tự đi�
 | 35 | Ảnh rộng, giá nổi bật | Wide photos, prominent price |
 | 36 | Xem thử | Preview |
 | 37 | Xem thử kiểu danh sách | Listing layout preview |
-| 38 | Căn mới nhất của bạn, hiện theo kiểu đang chọn. | Your newest listing, shown in the selected layout. |
+| 38 | Căn mới nhất, hiện theo kiểu đang chọn. | Your newest listing, shown in the selected layout. |
 | 39 | Thiết lập | Preferences |
 | 40 | Cài đặt thông báo | Notification settings |
 | 41 | Bài đăng hiện gì | What your posts show |
