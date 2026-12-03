@@ -99,14 +99,16 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
             '<strong>Home pages for clients</strong>: web pages an agent sends to a client; no sign-in needed.'),
            ('<strong>Kho căn công khai</strong>: trang web liệt kê căn đang cho thuê của các môi giới TrueNest, ai cũng xem được.',
             '<strong>Public home list</strong>: a web page listing homes for rent from TrueNest agents; anyone can view it.')])
-     + P('Bên cung cấp dịch vụ: <strong>TrueNest</strong>. Địa chỉ và cách liên hệ: ' + K('địa chỉ, email hoặc kênh liên hệ chính thức', 'official address, email or contact channel') + '.',
-         'Service provider: <strong>TrueNest</strong>. Address and contact: ' + K('địa chỉ, email hoặc kênh liên hệ chính thức', 'official address, email or contact channel') + '.')),
+     # Khanh 03/12: phap nhan ghi "TrueNest"; lien he = email rieng (chua co dia chi)
+     + P('Bên cung cấp dịch vụ: <strong>TrueNest</strong>. Email liên hệ: ' + K('địa chỉ email', 'email address') + '.',
+         'Service provider: <strong>TrueNest</strong>. Contact email: ' + K('địa chỉ email', 'email address') + '.')),
 
     ('tai-khoan', 'Ai được dùng', 'Who can use TrueNest',
      P('Giai đoạn này TrueNest chỉ mở cho môi giới được mời. Môi giới cần một tài khoản Telegram. Ember sẽ mở cho người thuê sau.',
        'For now TrueNest is open to invited agents only. Agents need a Telegram account. Ember opens to renters later.')
-     + P('Điều kiện khác (tuổi tối thiểu, môi giới có cần giấy phép hành nghề...): ' + K('điều kiện người dùng, nếu có', 'user eligibility, if any') + '.',
-         'Other conditions (minimum age, whether agents need a licence...): ' + K('điều kiện người dùng, nếu có', 'user eligibility, if any') + '.')),
+     # Khanh 03/12
+     + P('Người dùng phải đủ 18 tuổi. Môi giới tự chịu trách nhiệm tuân thủ quy định về hành nghề môi giới.',
+         'Users must be 18 or older. Agents are responsible for following the rules that apply to working as an agent.')),
 
     ('goi', 'Gói dịch vụ cho môi giới', 'Plans for agents',
      # db/brokers.py:187, 550-551; db/settings.py PREMIUM_PRICE_VND, PERSONAL_TRIAL_DAYS
@@ -116,8 +118,9 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
           '<strong>Premium</strong>: <span class="num">149,000 ₫</span>/month, one <span class="num">14</span>-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in 5 languages, cross-agent requests, your own message templates.')])
      + P('Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. Phí khách TrueNest (%s hoa hồng) áp dụng cho mọi gói.' % RATE,
          'Premium does not include clients introduced by TrueNest. The TrueNest client fee (%s of commission) applies to every plan.' % RATE)
-     + P('Cách gia hạn, huỷ và hoàn tiền gói Premium: ' + K('luật gia hạn / huỷ / hoàn tiền Premium', 'Premium renewal / cancellation / refund rules') + '.',
-         'Premium renewal, cancellation and refunds: ' + K('luật gia hạn / huỷ / hoàn tiền Premium', 'Premium renewal / cancellation / refund rules') + '.')),
+     # Khanh 03/12; db/brokers.py decide_premium_request(days=30): admin duyet tung 30 ngay, khong tu gia han
+     + P('Premium trả trước từng 30 ngày, không tự gia hạn. Hết hạn thì tài khoản về gói Miễn phí. Không hoàn tiền tháng đã trả.',
+         'Premium is paid ahead for 30 days at a time and does not renew by itself. When it ends, the account goes back to Free. Months already paid are not refunded.')),
 
     ('phi', 'Phí khách TrueNest', 'The TrueNest client fee',
      P('Đây là nguyên văn điều khoản phí môi giới đồng ý trong mini app (Cài đặt › Điều khoản, phiên bản 2026-12-01).',
@@ -161,10 +164,9 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
          'Trả lời khách, lịch xem, báo căn đã thuê vẫn dùng như thường. Môi giới Premium còn hạn vẫn đăng tin như thường.',
          'With an overdue fee, a Free agent can still send posts and photos to Daisy, but new homes are kept as drafts until the receipt is confirmed. '
          'Replying to clients, viewings and marking homes rented work as usual. An agent with active Premium keeps posting as usual.')
-     + P('Phí hiện có đang được thu không: ' + K('giai đoạn thử nghiệm phí đang tắt (TRUENEST_FEE_ENABLED mặc định tắt). Ghi "đang thử nghiệm, chưa thu" hay bỏ câu này?',
-                                                  'fee collection is off by default in the pilot. Say "pilot, not charged yet" or drop this line?') + '.',
-         'Is the fee charged today: ' + K('giai đoạn thử nghiệm phí đang tắt (TRUENEST_FEE_ENABLED mặc định tắt). Ghi "đang thử nghiệm, chưa thu" hay bỏ câu này?',
-                                          'fee collection is off by default in the pilot. Say "pilot, not charged yet" or drop this line?') + '.')),
+     # Khanh 03/12: ghi dang thu nghiem (TRUENEST_FEE_ENABLED mac dinh tat, db/settings.py)
+     + P('<strong>Giai đoạn thử nghiệm:</strong> TrueNest chưa thu phí này.',
+         '<strong>Pilot:</strong> TrueNest does not charge this fee yet.')),
 
     ('gioi-han', 'Giới hạn sử dụng', 'Usage limits',
      # db/settings.py REGISTRY (gia tri mac dinh)
@@ -176,8 +178,13 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
             'Requests to the agent group: up to <span class="num">3</span> a day, <span class="num">10</span> a week, at least <span class="num">6</span> hours apart.'),
            ('<span class="num">5</span> tin không liên quan tới cho thuê nhà trong <span class="num">60</span> phút được tính là một vi phạm.',
             '<span class="num">5</span> messages unrelated to renting within <span class="num">60</span> minutes count as one violation.')])
-     + P('Hậu quả khi vi phạm nhiều lần, và các hành vi bị cấm khác (tin sai sự thật, căn không có thật, spam...): ' + K('luật xử lý vi phạm', 'rules on violations') + '.',
-         'What happens after repeated violations, and other banned conduct (false posts, fake homes, spam...): ' + K('luật xử lý vi phạm', 'rules on violations') + '.')),
+     # Khanh 03/12; db/spam.py: STRIKE_DECAY_DAYS 30, tu vi pham thu 4 khoa CONTENT_LONG_MUTE_S 7 ngay roi tu mo; admin_lock
+     + L('Khi vi phạm', 'Violations', 'h3')
+     + UL([('Từ vi phạm thứ <span class="num">4</span>, tài khoản tạm ngừng đăng tin <span class="num">7</span> ngày rồi tự mở lại.',
+            'From the <span class="num">4th</span> violation, the account cannot post for <span class="num">7</span> days, then reopens by itself.'),
+           ('Vi phạm hết được tính sau <span class="num">30</span> ngày.', 'A violation stops counting after <span class="num">30</span> days.'),
+           ('Đăng căn không có thật, tin sai sự thật, hoặc gian lận phí: TrueNest có thể khoá tài khoản.',
+            'Posting homes that do not exist, false information, or cheating on fees: TrueNest may close the account.')])),
 
     ('noi-dung', 'Tin đăng, trang căn và kho công khai', 'Posts, home pages and the public list',
      # db/public_stock.py:1-11, 37, 59-97; webapp/share.py:693-740; db/share.py:23
@@ -188,24 +195,24 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
            ('Kho không hiện: số điện thoại, Zalo, đường link, số nhà, tên đường, tòa nhà, ghi chú riêng, bài đăng gốc. Mọi dãy từ 8 chữ số trở lên bị xoá khỏi chữ hiển thị.',
             'Not shown: phone, Zalo, links, house number, street, building, private notes, the original post. Any run of 8 or more digits is removed from the text.'),
            ('Căn rời kho khi không còn ở trạng thái đang đăng.', 'A home leaves the list once it is no longer live.')])
-     + P('Môi giới có được chọn không đưa căn lên kho không: ' + K('hiện code chưa có nút tắt; có cho tắt không?', 'the code has no opt-out today; allow one?') + '.',
-         'Can an agent keep homes off the list: ' + K('hiện code chưa có nút tắt; có cho tắt không?', 'the code has no opt-out today; allow one?') + '.')
      + L('Trang căn gửi khách', 'Home pages sent to clients', 'h3')
      + P('Trang căn môi giới gửi cho khách hiện tên, số điện thoại và Zalo của môi giới gửi, để khách liên hệ thẳng. Link mở được trong <span class="num">%d</span> ngày; môi giới huỷ link được bất cứ lúc nào.' % TTL,
          'A home page an agent sends shows that agent\'s name, phone and Zalo so the client can reach them. The link works for <span class="num">%d</span> days; the agent can cancel it at any time.' % TTL)
      + L('Trách nhiệm về nội dung', 'Responsibility for content', 'h3')
-     + P(K('ai chịu trách nhiệm về tính đúng của tin đăng, ảnh, giá; quyền TrueNest dùng / sửa / gỡ tin', 'who is responsible for posts, photos and prices being accurate; TrueNest\'s right to use / edit / remove posts') + '.',
-         K('ai chịu trách nhiệm về tính đúng của tin đăng, ảnh, giá; quyền TrueNest dùng / sửa / gỡ tin', 'who is responsible for posts, photos and prices being accurate; TrueNest\'s right to use / edit / remove posts') + '.')),
+     # Khanh 03/12
+     + P('Môi giới chịu trách nhiệm tin đăng đúng sự thật và có quyền đăng ảnh. TrueNest được tóm tắt, dịch, hiển thị tin trong dịch vụ, và gỡ tin sai hoặc vi phạm.',
+         'Agents are responsible for posts being true and for having the right to post the photos. TrueNest may summarise, translate and show posts within the service, and remove posts that are false or break these terms.')),
 
     ('nguoi-thue', 'Người thuê nhà', 'Renters',
      # renter/renter_rules.py:18; renter/renter_profile.py:98-154; db/public_stock.py:11 (so mo sau khi chot gio)
      UL([('Ember nói chuyện bằng tiếng Việt, Anh, Nga, Trung và Hàn.', 'Ember speaks Vietnamese, English, Russian, Chinese and Korean.'),
          ('Khi bạn xin xem căn từ kho công khai, số điện thoại chỉ mở cho môi giới sau khi đã chốt giờ xem.', 'When you ask to view a home from the public list, your number opens to the agent only once a viewing time is set.'),
          ('Bạn xoá hồ sơ thuê bất cứ lúc nào bằng nút «Xóa hồ sơ của tôi».', 'You can delete your rental profile any time with "Delete my profile".')])
-     + P('TrueNest có thu phí người thuê không: ' + K('code không có khoản thu nào phía người thuê; ghi "miễn phí cho người thuê"?', 'the code charges renters nothing; say "free for renters"?') + '.',
-         'Does TrueNest charge renters: ' + K('code không có khoản thu nào phía người thuê; ghi "miễn phí cho người thuê"?', 'the code charges renters nothing; say "free for renters"?') + '.')
-     + P('TrueNest là bên kết nối. Hợp đồng thuê, tiền cọc và tiền thuê là thoả thuận giữa người thuê, môi giới và chủ nhà: ' + K('xác nhận vai trò của TrueNest trong giao dịch thuê', 'confirm TrueNest\'s role in the lease') + '.',
-         'TrueNest connects people. The lease, deposit and rent are agreed between renter, agent and owner: ' + K('xác nhận vai trò của TrueNest trong giao dịch thuê', 'confirm TrueNest\'s role in the lease') + '.')),
+     # Khanh 03/12: mien phi cho nguoi thue (code khong co khoan thu nao phia nguoi thue)
+     + P('TrueNest miễn phí cho người thuê.', 'TrueNest is free for renters.')
+     # Khanh 03/12: "khong la ben lien quan trong hop dong thue"
+     + P('TrueNest không là bên liên quan trong hợp đồng thuê. Hợp đồng, tiền cọc và tiền thuê là thoả thuận giữa người thuê, môi giới và chủ nhà.',
+         'TrueNest is not a party to the lease. The lease, deposit and rent are agreed between renter, agent and owner.')),
 
     ('du-lieu', 'Dữ liệu chúng tôi lưu', 'Data we keep',
      # db/core.py:28-299, 437-448; renter/renter_profile.py:151-152
@@ -227,20 +234,30 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
            ('Số liệu lượt xem kho công khai: <span class="num">90</span> ngày. Nhật ký trả lời: <span class="num">180</span> ngày.', 'Public list view stats: <span class="num">90</span> days. Reply log: <span class="num">180</span> days.'),
            ('Đặt lịch qua trang căn: xoá <span class="num">90</span> ngày sau khi link hết hạn.', 'Bookings from a home page: deleted <span class="num">90</span> days after the link expires.'),
            ('Hồ sơ người thuê: tới khi bạn xoá.', 'Renter profile: until you delete it.'),
-           ('Tài khoản môi giới, căn, khách, giao dịch: ' + K('thời hạn lưu (code chưa có hạn xoá)', 'keep time (no expiry in the code today)'),
-            'Agent accounts, homes, clients, deals: ' + K('thời hạn lưu (code chưa có hạn xoá)', 'keep time (no expiry in the code today)'))])
+           # Khanh 03/12
+           ('Tài khoản môi giới, căn, khách, giao dịch: giữ khi tài khoản còn hoạt động; xoá trong <span class="num">30</span> ngày sau khi bạn yêu cầu, trừ bản ghi giao dịch và phí cần giữ làm căn cứ.',
+            'Agent accounts, homes, clients, deals: kept while the account is active; deleted within <span class="num">30</span> days of your request, except deal and fee records kept as evidence.')])
      + L('Xoá dữ liệu', 'Deleting your data', 'h3')
      # renter/renter_profile.py:98-154
      + P('Người thuê: nút «Xóa hồ sơ của tôi» đóng các yêu cầu đang mở và xoá tên, số điện thoại, tin nhắn gốc, yêu cầu. Thông tin đã chuyển cho môi giới được ẩn danh nhưng vẫn giữ bản ghi đã giới thiệu, vì đó là căn cứ tính phí.',
          'Renters: "Delete my profile" closes open requests and deletes your name, phone, original message and needs. What was passed to agents is anonymised, but the record of the introduction stays because the fee is based on it.')
-     + P('Môi giới muốn xoá tài khoản và dữ liệu: ' + K('cách yêu cầu (app chưa có nút xoá tài khoản)', 'how to ask (the app has no delete-account button yet)') + '.',
-         'Agents who want their account and data deleted: ' + K('cách yêu cầu (app chưa có nút xoá tài khoản)', 'how to ask (the app has no delete-account button yet)') + '.')),
+     # Khanh 03/12: email, xu ly tay
+     + P('Môi giới muốn xoá tài khoản và dữ liệu: gửi yêu cầu tới email liên hệ ở mục 1, TrueNest xử lý trong <span class="num">30</span> ngày.',
+         'Agents who want their account and data deleted: email the contact address in section 1; TrueNest handles it within <span class="num">30</span> days.')),
 
     ('phap-ly', 'Trách nhiệm và luật áp dụng', 'Liability and governing law',
-     UL([('Giới hạn trách nhiệm của TrueNest: ' + K('nội dung', 'wording'), 'TrueNest\'s limitation of liability: ' + K('nội dung', 'wording')),
-         ('Tạm ngừng hoặc chấm dứt tài khoản: ' + K('khi nào, báo trước bao lâu', 'when, and how much notice'), 'Suspending or closing an account: ' + K('khi nào, báo trước bao lâu', 'when, and how much notice')),
-         ('Luật áp dụng và nơi giải quyết tranh chấp: ' + K('luật áp dụng, toà án / trọng tài', 'governing law, court / arbitration'), 'Governing law and disputes: ' + K('luật áp dụng, toà án / trọng tài', 'governing law, court / arbitration')),
-         ('Thay đổi điều khoản chung (ngoài điều khoản phí ở trên): ' + K('báo thế nào, trước bao lâu', 'how and how far ahead users are told'), 'Changes to these general terms (beyond the fee terms above): ' + K('báo thế nào, trước bao lâu', 'how and how far ahead users are told'))])),
+     # Khanh 03/12: khong tran trach nhiem, chi ghi ro khong chiu trach nhiem; bo "Da Nang" o noi giai quyet tranh chap
+     L('Trách nhiệm', 'Liability', 'h3')
+     + P('Dịch vụ được cung cấp theo hiện trạng. TrueNest không chịu trách nhiệm về căn, tin đăng và giao dịch giữa các bên.',
+         'The service is provided as is. TrueNest is not responsible for homes, posts or deals between the parties.')
+     + L('Thay đổi, tạm ngừng, chấm dứt', 'Changes, suspension, closing', 'h3')
+     + UL([('Đổi điều khoản chung hoặc chấm dứt tài khoản: TrueNest báo qua Daisy trước <span class="num">7</span> ngày và ghi ngày cập nhật trên trang này. Điều khoản phí theo điều 6 ở mục 4.',
+            'Changing these general terms or closing an account: TrueNest tells you through Daisy <span class="num">7</span> days ahead and shows the update date on this page. The fee terms follow article 6 in section 4.'),
+           ('Gian lận phí hoặc đăng căn không có thật: TrueNest khoá tài khoản ngay.', 'Cheating on fees or posting homes that do not exist: TrueNest closes the account at once.'),
+           ('Bạn ngừng dùng TrueNest bất cứ lúc nào.', 'You can stop using TrueNest at any time.')])
+     + L('Luật áp dụng', 'Governing law', 'h3')
+     + P('Áp dụng pháp luật Việt Nam. Tranh chấp được thương lượng trước; không thương lượng được thì đưa ra toà án có thẩm quyền.',
+         'Vietnamese law applies. Disputes are first settled by talking; if that fails, they go to the competent court.')),
 ]
 
 toc = '<nav class="toc">' + L('Mục lục', 'Contents', 'b') + '<ol>' + ''.join(
@@ -294,8 +311,8 @@ FAQ_GROUPS = [  # (id, mau, tieu de vi, en, [(hoi vi, hoi en, dap vi, dap en)])
          P('149.000 ₫ mỗi tháng, dùng thử 14 ngày một lần. Thêm: báo căn mới khớp khách, tìm bằng câu nói thường, viết bài 5 ngôn ngữ, đăng yêu cầu liên môi giới, mẫu tin riêng, và 30 tin mới mỗi giờ.',
            '149,000 ₫ a month, with one 14-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in 5 languages, cross-agent requests, your own templates, and 30 new homes an hour.')),
         ('Phí 30% là gì?', 'What is the 30% fee?',
-         P('Khi bạn chốt thuê với khách do TrueNest giới thiệu, trong vòng 90 ngày kể từ ngày giới thiệu, bạn trả TrueNest 30% hoa hồng bạn nhận. Tính trên hoa hồng, không tính trên tiền thuê.',
-           'When you close a lease with a client TrueNest introduced, within 90 days of the introduction, you pay TrueNest 30% of the commission you receive. It is counted on the commission, not on the rent.')),
+         P('Khi bạn chốt thuê với khách do TrueNest giới thiệu, trong vòng 90 ngày kể từ ngày giới thiệu, bạn trả TrueNest 30% hoa hồng bạn nhận. Tính trên hoa hồng, không tính trên tiền thuê. Giai đoạn thử nghiệm: TrueNest chưa thu phí này.',
+           'When you close a lease with a client TrueNest introduced, within 90 days of the introduction, you pay TrueNest 30% of the commission you receive. It is counted on the commission, not on the rent. During the pilot, TrueNest does not charge this fee yet.')),
         ('Khách của riêng tôi có bị tính phí không?', 'Is there a fee on my own clients?',
          P('Không. Phí chỉ áp cho khách do TrueNest giới thiệu. Khách bạn tự có, căn bạn tự chốt thì không tính phí, ở mọi gói.',
            'No. The fee is only for clients TrueNest introduces. Your own clients carry no fee, on any plan.')),
@@ -315,8 +332,7 @@ FAQ_GROUPS = [  # (id, mau, tieu de vi, en, [(hoi vi, hoi en, dap vi, dap en)])
          P('Được, bằng nút «Xóa hồ sơ của tôi» trong Ember. Tên, số điện thoại, tin nhắn và yêu cầu của bạn bị xoá; các yêu cầu đang mở được đóng.',
            'Yes, with "Delete my profile" in Ember. Your name, phone, messages and needs are deleted and open requests are closed.')),
         ('Người thuê có phải trả phí không?', 'Do renters pay anything?',
-         P(K('code không có khoản thu nào phía người thuê; ghi "Không, TrueNest miễn phí cho người thuê"?', 'the code charges renters nothing; say "No, TrueNest is free for renters"?'),
-           K('code không có khoản thu nào phía người thuê; ghi "Không, TrueNest miễn phí cho người thuê"?', 'the code charges renters nothing; say "No, TrueNest is free for renters"?')))]),
+         P('Không. TrueNest miễn phí cho người thuê.', 'No. TrueNest is free for renters.'))]),
     ('du-lieu', 'teal', 'Dữ liệu', 'Your data', [
         ('TrueNest dùng AI nào?', 'Which AI does TrueNest use?',
          P('Mô hình Claude của Anthropic, để đọc bài đăng và yêu cầu thuê, dịch bài và xét ảnh bill.',
@@ -325,7 +341,7 @@ FAQ_GROUPS = [  # (id, mau, tieu de vi, en, [(hoi vi, hoi en, dap vi, dap en)])
          P('Mỗi loại một thời hạn, ghi ở mục «Dữ liệu chúng tôi lưu» trong <a href="%s#du-lieu" data-keep>Điều khoản</a>.' % TERMS,
            'Each kind has its own keep time, listed under "Data we keep" in the <a href="%s#du-lieu" data-keep>Terms</a>.' % TERMS)),
         ('Liên hệ TrueNest thế nào?', 'How do I contact TrueNest?',
-         P(K('kênh liên hệ / hỗ trợ', 'contact / support channel'), K('kênh liên hệ / hỗ trợ', 'contact / support channel')))]),
+         P('Gửi email tới ' + K('địa chỉ email', 'email address') + '.', 'Email ' + K('địa chỉ email', 'email address') + '.'))]),
 ]
 
 faq_toc = '<nav class="toc">' + L('Chủ đề', 'Topics', 'b') + '<ol>' + ''.join(
