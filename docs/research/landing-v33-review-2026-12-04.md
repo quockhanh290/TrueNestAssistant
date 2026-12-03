@@ -1,0 +1,164 @@
+# So sánh landing V3.3 với landing hiện tại (04/12/2026)
+
+Chỉ đọc và đề xuất. Không sửa code landing. Câu chữ mới bên dưới là **bản nháp**, chờ Khanh duyệt nguyên văn.
+
+Nhãn dùng trong báo cáo:
+- **đã xác minh**: đã chụp ảnh, đếm số hoặc đối chiếu với code.
+- **thiếu bằng chứng**: có lý do để nghĩ vậy nhưng chưa đo được.
+- **chưa kiểm**: chưa ai thử.
+
+## 1. V3.3 là gì
+
+- **Bản hiện tại** là `ui/mock-landing-2026-11-29/v8/TrueNest-landing-v8.html` (10,4 MB). Bản này đang đăng ở link artifact PEAPcouJ…, chuyển giữa hai trang bằng `#moi-gioi` và `#nguoi-thue`.
+- **V3.3** là `Downloads/TrueNest-V3.3.html` (10,5 MB).
+- **V3.3 không phải một thiết kế khác. Nó là bản v8 viết lại câu chữ và thêm khối** (đã xác minh):
+  - Cùng tiêu đề trang, cùng bảng màu `cl`, cùng ba phông, cùng ảnh mock app và demo điện thoại.
+  - Không thêm mã màu hex nào ngoài khối token.
+  - Không gọi máy chủ ngoài, trừ một link Google Maps có sẵn từ v8.
+
+So từng khối (đã xác minh, chụp bằng Chromium khổ 390×844 và 1280×800, nền sáng):
+
+| | Bản hiện tại | V3.3 |
+|---|---|---|
+| Trang môi giới | 5 khối: màn đầu, 5 bước, việc nhỏ, số liệu, Ember | 10 khối: thêm **lợi ích**, **riêng tư**, **giá/gói**, **hỏi đáp**, **lời kêu gọi cuối** |
+| Trang người thuê | 4 khối | 7 khối: thêm **lợi ích**, **riêng tư**, **hỏi đáp** |
+| Chân trang | 1 dòng: TrueNest, Đà Nẵng, 4 link | 3 cột: Sản phẩm, Tìm hiểu, Hỗ trợ & pháp lý, thêm email hotro@truenest.vn |
+| Chiều dài trang môi giới trên điện thoại | 11.546 px | 15.900 px (**+38%**) |
+| Chiều dài trang người thuê trên điện thoại | 9.484 px | 11.430 px (+21%) |
+| Câu dưới tiêu đề lớn | 28 từ | 41 từ (+46%) |
+| Mô tả bước 1 / 2 / 3 | 22 / 28 / 22 từ | 39 / 37 / 31 từ (dài hơn 32–77%) |
+
+**Các con số V3.3 mới đưa vào đều khớp điều khoản và code** (đã xác minh), gồm:
+- Premium 149.000 ₫ (`db/settings.py`), dùng thử 14 ngày.
+- Gói Miễn phí: 10 tin mới mỗi giờ, 500 ảnh mỗi ngày, tối đa 5 căn mỗi lần gửi.
+- Phí 30% trên hoa hồng trong 90 ngày, giai đoạn thử chưa thu.
+- Link trang căn mở được 30 ngày (`db/share.py` SHARE_TTL_DAYS = 30).
+- Kho công khai chỉ hiện bản đồ ở mức phường.
+- Số người thuê chỉ mở cho môi giới sau khi đã chốt giờ xem.
+
+Tất cả có trong `v8/build_legal.py`, tức trang Điều khoản và Hỏi đáp đã đăng. V3.3 lấy nội dung từ hai trang đó đưa lên trang chính.
+
+## 2. So từng phần
+
+Ảnh đặt cạnh nhau nằm ở `docs/research/landing-v33-review-2026-12-04/`: bản hiện tại bên trái, V3.3 bên phải.
+
+**Màn đầu (ảnh 01, 09, 12)**
+- Bố cục và ảnh giữ nguyên. Thanh đầu của V3.3 tách khỏi nền cam: nền kem, nút "Mở Daisy" màu mực đen.
+- Tiêu đề lớn đổi từ cách dùng ("Chuyển tiếp tin. Daisy lo phần còn lại.") sang lợi ích ("Bạn lo chốt khách. Daisy lo việc còn lại.").
+  - Câu cũ nói ngay *phải làm gì*. Câu mới nói *được gì*.
+  - Câu nào kéo môi giới bấm nhiều hơn: **thiếu bằng chứng**, chưa có số đo lượt bấm.
+- V3.3 thêm chữ "Trợ lý AI", một nhãn người đọc hiểu ngay.
+- Nút "Bắt đầu trên Telegram" nói rõ hành động hơn "Mở Daisy trên Telegram" với người chưa biết Daisy là gì (thiếu bằng chứng).
+
+**Khối lợi ích ngay dưới màn đầu (ảnh 02, 10)**
+- Đây là khối mới. V3.3 có 4 dòng chỉ chữ: Quản lý nguồn căn, Kết nối nhu cầu khách, Vượt qua rào cản ngôn ngữ, Chủ động lịch hẹn.
+- Ý tốt: người lướt nhanh nắm được 4 việc trước khi vào 5 bước dài 5.840 px.
+- Cách làm kém (đã xác minh): khối cao 794 px, gần trọn một màn điện thoại, cho 4 câu ngắn, không icon, không số, không ảnh.
+  - Khối này đẩy demo thật xuống thêm một màn.
+  - Khối này cũng nói lại đúng những gì 5 bước bên dưới nói.
+
+**Phần 5 bước (ảnh 03)**
+- Bố cục giữ nguyên, chỉ đổi câu chữ, và đổi theo hướng dài và chung chung hơn.
+  - Ví dụ: "Năm bước dưới đây là tin và màn hình thật của Daisy" thành "Khám phá cách Daisy hỗ trợ bạn trong từng bước làm việc qua giao diện và hội thoại thực tế".
+  - Câu cũ cụ thể và hứa một điều kiểm được ("thật"). Câu mới là văn quảng cáo.
+- V3.3 có thêm một ý đáng giữ ở bước 1: "Thiếu thông tin nào, Daisy sẽ hỏi lại."
+- Trang người thuê có thêm nhãn "Giai đoạn 1 · Chia sẻ nhu cầu / 2 · Khám phá lựa chọn / 3 · Đặt lịch". Nhãn này giúp người đọc biết mình đang ở đâu trong 6 bước.
+
+**Tính năng phụ (ảnh 04)**
+- V3.3 gom thẻ thành 2 nhóm có tiêu đề nhỏ: "Quản lý nguồn căn" và "Kết nối và chăm sóc khách hàng". Dễ quét hơn 5 thẻ rời.
+- **V3.3 sửa một chỗ bản hiện tại nói quá** (đã xác minh với điều khoản):
+  - Bản hiện tại ghi "Bài đăng 5 ngôn ngữ", nhưng gói Miễn phí chỉ có tiếng Việt và tiếng Anh.
+  - V3.3 ghi đúng: "Premium hỗ trợ thêm Trung, Hàn, Nga".
+  - V3.3 cũng ghi "Liên môi giới" là tính năng Premium.
+
+**Khối Ember trên trang môi giới (ảnh 05)**
+- Tiêu đề "Hai trợ lý. Một kết nối." nói được *vì sao* môi giới nên quan tâm tới Ember: nhu cầu khách tìm tới môi giới.
+- Bản hiện tại viết như quảng cáo cho người thuê ("Đang tìm nhà thuê…") nằm giữa trang môi giới.
+
+**Riêng tư (ảnh 06, 11, mới ở V3.3)**
+- Trả lời đúng câu môi giới sẽ hỏi: số của tôi có bị lộ trong kho không, link gửi khách sống bao lâu. Trả lời bằng 2 thẻ chữ ngắn và một link sang điều khoản.
+- Nội dung đúng (đã xác minh).
+
+**Giá và gói (ảnh 07, 13, mới ở V3.3)**
+- Đây là thứ bản hiện tại thiếu rõ nhất. Muốn biết giá, môi giới hiện phải sang trang Hỏi đáp.
+- Số đúng. Nhưng trình bày có 4 lỗi (đã xác minh bằng ảnh):
+  1. Hai gói không có khung thẻ, chỉ ngăn bằng một đường kẻ. Trên điện thoại khó thấy đâu là gói nào.
+  2. "Giới hạn 10 căn mới mỗi giờ" và gạch đầu dòng "10 tin mới mỗi giờ" lặp nhau, lại dùng hai chữ khác nhau (căn / tin).
+  3. Không có chữ "/tháng" sau 149.000 ₫. Phải đọc dòng nhỏ "mỗi 30 ngày".
+  4. Khối cao 1.394 px trên điện thoại. Đoạn phí 30% dài 62 từ.
+
+**Hỏi đáp (ảnh 08, 11, mới ở V3.3)**
+- 3 câu dạng mở/đóng và link "Xem tất cả". Gọn, chọn đúng 3 câu hỏi môi giới hay vướng: cài gì, khách tự tìm có mất phí không, ai được dùng.
+
+**Lời kêu gọi cuối + chân trang (ảnh 08)**
+- Bản hiện tại hết trang là hết, không có nút nào ở cuối. V3.3 thêm khối "Bớt việc mỗi ngày. Thêm thời gian chốt khách." kèm nút và dòng "Hiện dành cho môi giới được mời".
+- Nút "Bắt đầu với Daisy" bị lệch: chữ sát mép trên của nút (đã xác minh bằng ảnh).
+  - Nguyên nhân có thể là `.v2-cta .cta{display:inline-block}` đè lên kiểu căn giữa của nút (thiếu bằng chứng).
+- Chân trang 3 cột có email hỗ trợ. Trông giống một sản phẩm có người đứng sau hơn, nhưng dài thêm khoảng 600 px trên điện thoại.
+- Chưa kiểm: link "Tính năng", "Gói dịch vụ" ở chân trang khi đang ở trang người thuê. Hai khối đó nằm ở trang môi giới, nên có thể bấm mà không nhảy đi đâu.
+
+**Chưa kiểm ở cả hai bản:** demo điện thoại tự chạy khi cuộn tới. Trong ảnh chụp tự động, màn điện thoại còn trống ở cả hai bản. Đây là do công cụ chụp, không phải khác biệt giữa hai bản.
+
+## 3. Đề xuất, xếp theo đáng làm nhất
+
+Mọi đề xuất giữ đúng luật trong `CLAUDE.md`: màu qua token, ba phông tự lưu, không CDN. Không đề xuất nào phá luật.
+
+### Nhóm A: làm ngay
+Ít rủi ro, nội dung đã có trong điều khoản. Chỉ cần Khanh duyệt câu.
+
+1. **Sửa chỗ nói quá "Bài đăng 5 ngôn ngữ".**
+   - Ghi Miễn phí: Việt + Anh. Premium thêm Trung, Hàn, Nga. Ghi "Liên môi giới" là Premium.
+   - Lý do: hiện trang hứa thứ gói Miễn phí không có (đã xác minh).
+   - Công sức: khoảng 15 phút.
+2. **Thêm khối hỏi đáp 3 câu + nút kêu gọi ở cuối trang môi giới.**
+   - Lấy từ V3.3 nhưng sửa nút lệch.
+   - Lý do: hiện người đọc tới cuối trang không có nút nào để bấm (đã xác minh). Câu hỏi về phí và ai được dùng đang nằm ở trang khác.
+   - Công sức: khoảng 1 giờ.
+3. **Thêm câu "Thiếu thông tin nào, Daisy sẽ hỏi lại" vào bước 1.**
+   - Lý do: trả lời nỗi lo "nó đọc sai thì sao" bằng một hành vi thật của bot.
+   - Câu này đúng với bot hiện tại: chưa kiểm, cần soát lại với luồng nhập căn trước khi đăng.
+   - Công sức: 5 phút.
+4. **Thêm email hỗ trợ vào chân trang** (giữ chân trang một dòng như cũ, chưa cần 3 cột).
+   - Lý do: email đã có trong điều khoản (Khanh chốt 03/12). Trang chính hiện không có kênh liên hệ nào.
+   - Công sức: 10 phút.
+
+### Nhóm B: cần duyệt mẫu
+Đổi bố cục hoặc câu chủ đạo. Chụp 390px cho Khanh duyệt trước.
+
+5. **Khối giá/gói, làm lại cho gọn.**
+   - Hai thẻ có khung đặt cạnh nhau trên máy tính và chồng nhau trên điện thoại. Ghi "149.000 ₫/tháng". Mỗi gói tối đa 4 dòng.
+   - Phí 30% rút còn một câu và link sang Hỏi đáp.
+   - Mục tiêu: khối ≤ 900 px trên điện thoại (V3.3 cao 1.394 px).
+   - Lý do: giá là câu hỏi lớn nhất trước khi thử, mà hiện phải rời trang mới thấy.
+   - Công sức: khoảng 2–3 giờ, cộng chụp duyệt.
+6. **Khối riêng tư** cho cả hai trang, dùng đúng 2 thẻ của V3.3 nhưng câu ngắn hơn.
+   - Công sức: khoảng 1 giờ.
+7. **Viết lại khối Ember trên trang môi giới theo góc nhìn môi giới.**
+   - Học ý "Hai trợ lý. Một kết nối." Nháp: *"Khách tìm tới bạn. Khi Ember mở, nhu cầu của người thuê sẽ đến thẳng môi giới có căn hợp."*
+   - Công sức: 30 phút.
+8. **Gom thẻ tính năng phụ thành 2 nhóm có tiêu đề nhỏ**, như V3.3. Công sức: khoảng 1 giờ.
+9. **Trang người thuê: thêm nhãn "Giai đoạn 1/2/3"** cho 6 bước. Công sức: khoảng 30 phút.
+10. **Tiêu đề lớn và nút chính: hỏi Khanh chọn**, không tự đổi.
+    - (a) Giữ "Chuyển tiếp tin. Daisy lo phần còn lại.", vì nói ngay cách dùng.
+    - (b) "Bạn lo chốt khách. Daisy lo việc còn lại.", vì nói lợi ích.
+    - Có thể thêm chữ "Trợ lý AI" vào câu phụ ở cả hai phương án.
+    - Câu nào hiệu quả hơn: thiếu bằng chứng. Nếu muốn đo, cần đếm lượt bấm nút theo từng bản sau khi mời môi giới.
+
+### Nhóm C: không nên làm
+11. **Không chép nguyên câu chữ V3.3.**
+    - Câu V3.3 dài hơn 32–77% (đã xác minh) và chung chung hơn: "Khám phá cách Daisy hỗ trợ bạn…", "Toàn cảnh công việc, ngay trong tầm tay".
+    - Mất điều cụ thể đang là thế mạnh của bản hiện tại: "tin và màn hình thật", "theo đúng thứ tự".
+12. **Không thêm khối lợi ích 4 dòng chữ ngay dưới màn đầu** như V3.3.
+    - Khối tốn gần một màn (794 px), nói lại 5 bước, đẩy demo thật xuống.
+    - Nếu muốn có tóm tắt, gắn 4 ý đó thành 4 chữ nhỏ ngay trong màn đầu.
+13. **Không đổi chân trang sang 3 cột** lúc này. Trang chỉ có 2 trang con và 2 trang pháp lý. Chân trang 3 cột dài thêm khoảng 600 px trên điện thoại mà không thêm thông tin mới ngoài email (đã có ở mục 4).
+14. **Không đổi thanh đầu sang nền kem với nút đen.**
+    - Thanh này tách khỏi màn đầu cam. Nút đen là màu mực, không phải màu nút của palette `cl`.
+    - Chưa có lý do đo được để đổi.
+
+## 4. Đã làm gì để có số liệu trên
+
+- Chụp bằng Playwright Chromium. Mỗi bản chụp hai trang `#moi-gioi` và `#nguoi-thue`, mỗi trang hai khổ 390 và 1280, gồm cả màn đầu và cả trang. Vị trí và chiều cao từng khối đo bằng `getBoundingClientRect`.
+- Câu chữ lấy bằng `innerText` từng khối. Số từ đếm theo dấu cách.
+- Con số giá, giới hạn, phí đối chiếu với `db/settings.py`, `db/share.py`, `v8/build_legal.py`.
+- Script chụp nằm ở thư mục nháp của phiên, không đưa vào repo.
