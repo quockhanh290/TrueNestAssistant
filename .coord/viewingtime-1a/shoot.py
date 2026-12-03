@@ -71,6 +71,7 @@ def main():
         shots = [("form-s-chua-chon-kenh", "S", None), ("lich-xem-dang-tai", "/viewings", "load"),
                  ("lich-xem-rong", "/viewings", "empty"), ("lich-xem-loi-mang", "/viewings", "net"),
                  ("lich-xem-het-phien-401", "/viewings", "401"),
+                 ] + [("chi-tiet-%d" % i, "/viewings/%s" % vid, None) for i, vid in enumerate(vids)] + [
                  ("chi-tiet-chua-chot-gio", "/viewings/%s" % pend, None),
                  ("chi-tiet-chua-gan-can", "/viewings/%s" % nohome, None)]
         with sync_playwright() as pw:
@@ -106,7 +107,7 @@ def main():
                     else:
                         page.goto("%s/v3%s?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (base, path, BROKER),
                                   wait_until="load")
-                        page.wait_for_timeout(5000 if mode in ('net', '401') else 2500)
+                        page.wait_for_timeout(5000 if mode in ("net", "401") else 4500)
                     page.screenshot(path=str(OUT / ("%s-%s.png" % (name, tag))))
                     ctx.close()
             browser.close()

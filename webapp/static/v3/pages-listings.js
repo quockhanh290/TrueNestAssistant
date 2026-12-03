@@ -1027,5 +1027,7 @@
     };
   });
   window.TrueNestV3Detail = { render: renderDetail };
+  /* VIEWINGTIME 1a: màn chi tiết buổi xem dùng lại đúng ruột dòng căn của Quản lý căn. */
+  window.TrueNestV3Rows = { inner: function (l, extra) { return rowInner(l, UI.listingStatus(l), extra); } };
 })();
 

@@ -21,6 +21,45 @@
     var first = homes[0], home = first ? first.title + (first.price ? ' · ' + first.price : '') + (homes.length > 1 ? ' +' + (homes.length - 1) : '') : (titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''));
     return [home, clean(v.notes)].filter(Boolean).join(' · ');
   }
+  /* VIEWINGTIME 1a: «Căn sẽ xem» = danh sách dòng căn đúng kiểu Quản lý căn (ruột dòng do pages-listings.js xuất ra).
+   * Máy chủ chỉ trả tên/giá/địa chỉ/ảnh của căn gắn buổi xem, nên dòng hiện ngay từ dữ liệu đó, rồi nâng lên đủ thông số khi tải được căn. */
+  function homeAddr(l, h) {
+    var a = h ? clean(h.address_short) : [clean(l.street), UI.areaLabel(l)].filter(Boolean).join(', ');
+    return '<span class="v3-where">' + esc(a) + '</span>';
+  }
+  function homeRow(h, full) {
+    var R = window.TrueNestV3Rows, id = String(h.id);
+    if (full) { full = Object.assign({}, full); delete full.age_days; }   /* cột «N ngày» không hợp ngữ cảnh buổi xem */
+    var l = full || { id: id, title: h.title, photos: h.thumb ? [{ thumbnail: h.thumb }] : [] };
+    var inner = R ? R.inner(l, { left3: homeAddr(l, full ? null : h) }) : '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(h.title) + '</span></span></span>';
+    if (!full && h.price) inner = inner.replace(/<span class="v3-lr__pr v3-num is-none">[^<]*<\/span>/, '<span class="v3-lr__pr v3-num">' + esc(h.price) + '</span>');
+    return '<a class="v3-lr" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
+  }
+  function homeGone(title) {
+    return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || 'Căn đã xoá') + '</span></span><span class="v3-lr__l3"><span class="v3-where">Căn không còn để mở</span></span></span></div>';
+  }
+  function homesList(v, homes) {
+    var ids = v.listing_ids || [], titles = v.listing_titles || [], byId = {}, rows = [];
+    homes.forEach(function (h) { byId[String(h.id)] = h; });
+    if (!homes.length && !ids.length) return '<b>Chưa gắn căn</b>';
+    (ids.length ? ids : homes.map(function (h) { return h.id; })).forEach(function (id, i) {
+      rows.push(byId[String(id)] ? homeRow(byId[String(id)]) : homeGone(titles[i] ? titleOf({ title: titles[i] }) : ''));
+    });
+    return '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
+  }
+  /* Tải đủ căn để có phòng ngủ / WC / m² và giá số; lỗi thì giữ dòng đã có. */
+  function upgradeHomes(box, homes) {
+    homes.forEach(function (h) {
+      API.listing(h.id).then(function (l) {
+        var el = box.isConnected && box.querySelector('[data-home="' + String(h.id).replace(/"/g, '') + '"]');
+        if (!el || !l || l.status === 'deleted') return;
+        var t = document.createElement('div');
+        t.innerHTML = homeRow(h, l);
+        el.replaceWith(t.firstChild);
+      }, function () {});
+    });
+  }
+
   function homeThumb(home, more) {
     var fallback = '<span class="v3-vwhome__fallback">' + I.home(20) + '</span>';
     return '<span class="v3-vwhome__pic">' + (home && home.thumb ? '<img src="' + esc(home.thumb) + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="v3-vwhome__fallback">' + I.home(20) + '</span>' : fallback) + (more ? '<i>+' + more + '</i>' : '') + '</span>';
@@ -334,7 +373,7 @@
       return '<article class="tn-card v3-vwd" data-viewing-detail="' + esc(v.id) + '"><div class="v3-vwd__top"><div class="v3-vw__b"><b class="v3-vwd__who">' + name + '</b>' +
         (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
         '<div class="v3-vwd__facts"><div><span>Giờ hẹn</span><b>' + esc(dt.t + ' · ' + dt.s) + '</b></div><div><span>Số căn</span><b>' + (v.listing_ids || []).length + '</b></div>' +
-        '<div' + wide + '><span>Căn sẽ xem</span>' + (homes.length ? '<div class="v3-vwhomes">' + homes.map(function (h) { return '<a href="' + U3.href('/listings/' + encodeURIComponent(h.id)) + '" data-go="/listings/' + esc(encodeURIComponent(h.id)) + '" class="v3-vwhome">' + homeThumb(h, 0) + '<b>' + esc(h.title + (h.price ? ' · ' + h.price : '')) + '<small>' + esc(h.address_short || '') + '</small></b></a>'; }).join('') + '</div>' : '<b>Chưa gắn căn</b>') + '</div>' +
+        (homes.length || (v.listing_ids || []).length ? '</div><div class="v3-vwd__facts" style="border:0;margin-top:6px;padding-top:0"><div' + wide + '><span>Căn sẽ xem</span></div></div>' + homesList(v, homes) + '<div class="v3-vwd__facts" style="border:0;margin-top:6px;padding-top:0">' : '<div' + wide + '><span>Căn sẽ xem</span><b>Chưa gắn căn</b></div>') +
         (v.contact_channel ? '<div' + wide + '><span>Liên hệ</span><b>' + esc(channelHint(v)) + '</b>' + (v.contact_link && v.contact_channel !== 'call' ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__contact" data-contact-link="' + esc(v.contact_link) + '">Nhắn ' + esc(channelName(v)) + '</button>' : (!v.contact_link ? '<small>Số hiện sau khi ' + esc(UI.address()) + ' xác nhận giờ</small>' : '')) + '</div>' : '') +
         (clean(v.notes) ? '<div' + wide + '><span>Ghi chú</span><b>' + esc(clean(v.notes)) + '</b></div>' : '') +
         (fb ? '<div' + wide + '><span>Phản hồi</span><b>' + esc(fb) + '</b></div>' : '') + '</div>' + (v.time_notice_text && v.contact_channel ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__copy" data-copy-notice>📋 Chép tin gửi ' + esc(v.contact_channel === 'call' ? 'SMS' : channelName(v)) + '</button>' : '') + actionsHtml(v, kind) + '</article>';
@@ -344,6 +383,7 @@
       (data.awaiting_feedback || []).forEach(function (x) { awaiting[x.id] = true; });
       (data.viewings || []).concat(data.awaiting_feedback || []).forEach(function (x) { if (!v && String(x.id) === String(vid)) v = x; });
       cur = v;
+      if (v) setTimeout(function () { upgradeHomes(box, v.homes || []); }, 0);
       return v ? detail(v, kindOf(v, awaiting, nowSec)) : '';
     }, {
       what: 'buổi xem', skeleton: UI.skWrap(UI.sb('100%', 160, 'border-radius:16px;margin-top:12px')), errorHtml: U3.loadError('buổi xem'),
