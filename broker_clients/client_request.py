@@ -425,7 +425,10 @@ PREFERRED_CUE = (r"(?:(?:cac\s+)?(?:toa(?:\s+nha)?|du\s+an|chung\s+cu)\s+uu\s+ti
 _LIST_ITEM_SPLIT = re.compile(r"\s*(?:,|/|;|&|\+|\band\b|\bor\b|\bva\b|\bhoac\b|\bhay\b)\s*")
 # Owner decision 20/10/2026: these two say nothing about the centre.
 CENTRE_NO_INFO = (r"(?:khong\s+qua\s+xa|not\s+too\s+far\s+from|khong\s+can\s+(?:phai\s+)?o|"
-                  r"(?:does(?:n't|\s+not)|do(?:n't|\s+not)|no)\s+need\s+(?:to\s+be\s+)?(?:in|near|at))")
+                  r"(?:does(?:n't|\s+not)|do(?:n't|\s+not)|no)\s+need\s+(?:to\s+be\s+)?(?:in|near|at)|"
+                  # RENTERINTAKEA 03/12: "outside / far from / away from / X minutes from" the centre is not a request for it.
+                  r"(?:(?<![a-z])ngoai|(?<![a-z])xa|(?<![a-z])cach|outside(?:\s+of)?(?:\s+the)?|"
+                  r"(?:away|far)\s+from(?:\s+the)?)(?=\s*$))")
 
 
 def _span_after(t, cue_re, end_re):

@@ -90,6 +90,8 @@ def _validated(raw):
             canonical = catalogue.get(_fold(item)) if isinstance(item, str) else None
             if canonical and canonical not in clean:
                 clean.append(canonical)
+        if len(clean) >= 6:
+            clean = []      # RENTERINTAKEA 03/12: nearly every district = "any district", no area limit
         if clean:
             result["areas"] = [{"name": name, "district": name, "ward": None}
                                for name in clean]
