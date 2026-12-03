@@ -1,0 +1,225 @@
+<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TrueNest · Câu hỏi thường gặp</title><script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search);d.setAttribute('data-scheme',q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();</script><style>/* TrueNest v3 - NOI DUY NHAT chua ma mau cua v3 (CLAUDE.md muc "Thiet ke v3"). Mac dinh bo cl; moi gioi chon cl, clm, clo, clb qua <html data-palette>, sang/toi qua <html data-scheme> (platform.js dat theo Telegram colorScheme).
+   Nguon: ui/mock-v3-hybrid-2026-11-16/tokens-palettes.css (da do tuong phan bang contrast.py). */
+
+/* ---- dung chung moi bang mau: trang thai + 6 mau nhan ---- */
+:root{
+  --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
+  --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
+  --b-on-scrim:#ffffff;
+}
+:root[data-scheme="dark"]{
+  --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
+  --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+}
+
+/* ---- Bang kieu app Claude: kem am + cam dat set ---- */
+:root,
+:root[data-palette="cl"]{
+  --b-bg:#f5f4ee; --b-surface:#fbfaf6; --b-surface-2:#ece9de; --b-line:#d9d5c7;
+  --b-ink:#141413; --b-ink-2:#4a4943; --b-ink-3:#5e5d59;
+  --b-primary:#b5502d; --b-on-primary:#ffffff;
+  --b-signal:#b5502d; --b-on-signal:#ffffff;
+  --b-link:#a2431f;
+  --b-hero-bg:#b5502d; --b-hero-fg:#ffffff; --b-hero-mute:#ffffff; --b-hero-line:#cf7a58;
+  --b-bar:#f5f4ee; --b-photo-bg:#e3dfd2;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+}
+:root[data-scheme="dark"],
+:root[data-palette="cl"][data-scheme="dark"]{
+  --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
+  --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
+  --b-primary:#d97757; --b-on-primary:#1f0f08;
+  --b-signal:#d97757; --b-on-signal:#1f0f08;
+  --b-link:#e8946f;
+  --b-hero-bg:#d97757; --b-hero-fg:#1f0f08; --b-hero-mute:#4a1f0e; --b-hero-line:#b85f3f;
+  --b-bar:#1f1e1d; --b-photo-bg:#31302d;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+.sw-cl{--sw-a:#b5502d;--sw-b:#f5f4ee}
+:root[data-palette="clm"]{
+  --b-bg:#f5f4ee; --b-surface:#fbfaf6; --b-surface-2:#ece9de; --b-line:#d9d5c7;
+  --b-ink:#141413; --b-ink-2:#4a4943; --b-ink-3:#5e5d59;
+  --b-primary:#141413; --b-on-primary:#faf9f5;
+  --b-signal:#b5502d; --b-on-signal:#ffffff;
+  --b-link:#a2431f;
+  --b-hero-bg:#141413; --b-hero-fg:#faf9f5; --b-hero-mute:#b8b5a9; --b-hero-line:#3a3936;
+  --b-bar:#f5f4ee; --b-photo-bg:#e3dfd2;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+}
+:root[data-palette="clm"][data-scheme="dark"]{
+  --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
+  --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
+  --b-primary:#faf9f5; --b-on-primary:#141413;
+  --b-signal:#d97757; --b-on-signal:#1f0f08;
+  --b-link:#e8946f;
+  --b-hero-bg:#faf9f5; --b-hero-fg:#141413; --b-hero-mute:#5e5d59; --b-hero-line:#bdbab0;
+  --b-bar:#1f1e1d; --b-photo-bg:#31302d;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+.sw-clm{--sw-a:#141413;--sw-b:#c15f3c}
+:root[data-palette="clo"]{
+  --b-bg:#f5f4ee; --b-surface:#fbfaf6; --b-surface-2:#ece9de; --b-line:#d9d5c7;
+  --b-ink:#141413; --b-ink-2:#4a4943; --b-ink-3:#5e5d59;
+  --b-primary:#4d4a3a; --b-on-primary:#faf9f5;
+  --b-signal:#b5502d; --b-on-signal:#ffffff;
+  --b-link:#a2431f;
+  --b-hero-bg:#4d4a3a; --b-hero-fg:#faf9f5; --b-hero-mute:#d6d2c0; --b-hero-line:#6b6853;
+  --b-bar:#f5f4ee; --b-photo-bg:#e3dfd2;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+}
+:root[data-palette="clo"][data-scheme="dark"]{
+  --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
+  --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
+  --b-primary:#cfc9a8; --b-on-primary:#1f1e1d;
+  --b-signal:#d97757; --b-on-signal:#1f0f08;
+  --b-link:#e8946f;
+  --b-hero-bg:#cfc9a8; --b-hero-fg:#1f1e1d; --b-hero-mute:#4d4a3a; --b-hero-line:#a29d80;
+  --b-bar:#1f1e1d; --b-photo-bg:#31302d;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+.sw-clo{--sw-a:#4d4a3a;--sw-b:#cfc9a8}
+:root[data-palette="clb"]{
+  --b-bg:#f5f4ee; --b-surface:#fbfaf6; --b-surface-2:#ece9de; --b-line:#d9d5c7;
+  --b-ink:#141413; --b-ink-2:#4a4943; --b-ink-3:#5e5d59;
+  --b-primary:#3d5a73; --b-on-primary:#ffffff;
+  --b-signal:#b5502d; --b-on-signal:#ffffff;
+  --b-link:#35506a;
+  --b-hero-bg:#3d5a73; --b-hero-fg:#ffffff; --b-hero-mute:#d7e2ec; --b-hero-line:#6a89a3;
+  --b-bar:#f5f4ee; --b-photo-bg:#e3dfd2;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+}
+:root[data-palette="clb"][data-scheme="dark"]{
+  --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
+  --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
+  --b-primary:#8fb2d0; --b-on-primary:#10181f;
+  --b-signal:#d97757; --b-on-signal:#1f0f08;
+  --b-link:#a6c4de;
+  --b-hero-bg:#8fb2d0; --b-hero-fg:#10181f; --b-hero-mute:#233a4e; --b-hero-line:#6e92b0;
+  --b-bar:#1f1e1d; --b-photo-bg:#31302d;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+.sw-clb{--sw-a:#3d5a73;--sw-b:#8fb2d0}
+
+/* ---- do nhat dan xuat (khong ma hex) ---- */
+:root{
+  --acc-blue-soft:color-mix(in srgb,var(--acc-blue) 16%,var(--b-surface)); --acc-orange-soft:color-mix(in srgb,var(--acc-orange) 16%,var(--b-surface));
+  --acc-purple-soft:color-mix(in srgb,var(--acc-purple) 16%,var(--b-surface)); --acc-red-soft:color-mix(in srgb,var(--acc-red) 16%,var(--b-surface));
+  --acc-green-soft:color-mix(in srgb,var(--acc-green) 16%,var(--b-surface)); --acc-teal-soft:color-mix(in srgb,var(--acc-teal) 16%,var(--b-surface));
+  --st-open-soft:color-mix(in srgb,var(--b-open) 14%,var(--b-surface)); --st-soon-soft:color-mix(in srgb,var(--b-soon) 14%,var(--b-surface));
+  --st-rented-soft:color-mix(in srgb,var(--b-rented) 14%,var(--b-surface)); --st-urgent-soft:color-mix(in srgb,var(--b-urgent) 14%,var(--b-surface));
+}
+
+/* mau mau mau cua nut chon bang (hien dung dung bang du dang o bang nao) */
+
+/* Cau noi voi lop boc nen tang: platform.js doc --c-bg de to thanh dau/day Telegram. */
+:root{--c-bg:var(--b-bg)}
+
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/db92f684a8be.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/9caaa500741c.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/3abedf1c5144.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;font-display:swap;src:url(fonts/b7dac3a81add.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;font-display:swap;src:url(fonts/b0fad4e80239.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;font-display:swap;src:url(fonts/86136d4362fc.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/f5afbb40bcac.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/4cf0245b322e.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/4d966fea578d.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(fonts/c5ad6d5b1f22.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(fonts/187bc9a92913.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-weight:500;font-display:swap;src:url(fonts/cdd71838b26f.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC}
+/* Trang Dieu khoan + Hoi dap cua landing v8: cung khung dau trang, phong, token mau nhu TrueNest-landing-v8.html. Khong ma hex. */
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;color-scheme:light}
+html[data-scheme="dark"]{color-scheme:dark}
+[data-lang="en"] [data-l="vi"],[data-lang="vi"] [data-l="en"]{display:none!important}
+body{background:var(--b-bg);color:var(--b-ink);font:400 17px/1.6 'Be Vietnam Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
+.pg-w{max-width:1180px;margin:0 auto;padding:0 22px}
+
+/* dau trang: giong landing */
+.pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.brand{font:700 21px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em}
+.ctl{display:flex;align-items:center;gap:2px}
+.pg-tg{min-height:44px;padding:0 10px;font-size:14px;border-radius:10px;user-select:none;opacity:.85}
+.pg-tg:hover{opacity:1}
+.pg-go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-hero-fg);color:var(--b-hero-bg);font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap;user-select:none}
+
+/* dai tieu de */
+.lg-hero{background:var(--b-hero-bg);color:var(--b-hero-fg);padding:56px 0 52px}
+.lg-hero .kick{display:inline-block;font:600 13px/1 'Be Vietnam Pro',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--b-hero-mute)}
+.lg-hero h1{margin-top:14px;font-weight:700;font-size:clamp(38px,7vw,72px);line-height:1;letter-spacing:-.04em}
+.lg-hero p{margin-top:18px;max-width:640px;font-size:18px;color:var(--b-hero-mute)}
+.lg-hero .upd{margin-top:22px;font:500 14px/1.4 'JetBrains Mono',monospace;color:var(--b-hero-mute)}
+
+/* than trang: muc luc trai (desktop) + noi dung */
+.lg-body{display:grid;gap:40px;padding-top:44px;padding-bottom:40px}
+.toc{font-size:15px}
+.toc b{display:block;font:600 13px/1 'Be Vietnam Pro',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--b-ink-3);margin-bottom:12px}
+.toc ol{list-style:none;display:flex;flex-direction:column;gap:2px;counter-reset:t}
+.toc a{display:flex;gap:10px;align-items:baseline;min-height:36px;padding:6px 0;text-decoration:none;color:var(--b-ink-2)}
+.toc a:hover{color:var(--b-ink)}
+.toc .n{font:500 13px/1 'JetBrains Mono',monospace;color:var(--b-ink-3);font-variant-numeric:tabular-nums;min-width:22px}
+.art{max-width:720px;min-width:0}
+.art section{padding:8px 0 30px;scroll-margin-top:80px}
+.art section+section{border-top:1px solid var(--b-line);padding-top:30px}
+.art h2{font-size:clamp(24px,3.2vw,30px);line-height:1.15;letter-spacing:-.02em;display:flex;gap:14px;align-items:baseline}
+.art h2 .n{font:600 15px/1 'JetBrains Mono',monospace;color:var(--a,var(--b-primary));font-variant-numeric:tabular-nums}
+.art h3{margin-top:22px;font-size:19px;line-height:1.3}
+.art p,.art li{color:var(--b-ink-2)}
+.art p{margin-top:12px}
+.art ul{margin-top:12px;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.art li::marker{color:var(--a,var(--b-primary))}
+.art strong{color:var(--b-ink);font-weight:600}
+.num{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;font-weight:600;color:var(--b-ink)}
+
+/* o can Khanh dien */
+.todo{display:inline;padding:1px 7px;border-radius:6px;background:var(--st-soon-soft);color:var(--b-ink);font:600 .86em/1.6 'JetBrains Mono',monospace;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.box{margin-top:18px;padding:16px 18px;border-radius:14px;background:var(--b-surface);border:1px solid var(--b-line)}
+.box p:first-child{margin-top:0}
+
+/* hoi dap */
+.grp{scroll-margin-top:80px}
+.grp+.grp{margin-top:44px}
+.grp>h2{font-size:clamp(24px,3.2vw,30px);letter-spacing:-.02em;display:flex;gap:12px;align-items:center}
+.grp>h2 i{width:10px;height:10px;border-radius:3px;background:var(--a);flex:none}
+.qa{margin-top:16px;border-radius:16px;background:var(--b-surface);border:1px solid var(--b-line);overflow:hidden}
+.qa details+details{border-top:1px solid var(--b-line)}
+.qa summary{list-style:none;display:flex;gap:14px;align-items:center;justify-content:space-between;min-height:56px;padding:14px 18px;cursor:pointer;font-weight:600;color:var(--b-ink);user-select:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--b-ink-3);border-bottom:2px solid var(--b-ink-3);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.qa details[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.qa .ans{padding:0 18px 18px;color:var(--b-ink-2)}
+.qa .ans p+p,.qa .ans ul{margin-top:10px}
+.qa .ans ul{padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.qa .ans li::marker{color:var(--a)}
+.more{margin-top:48px;padding:24px;border-radius:18px;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.more h3{font-size:22px}
+.more p{margin-top:8px;color:var(--b-hero-mute)}
+.more a{display:inline-flex;align-items:center;min-height:48px;margin-top:16px;padding:0 22px;border-radius:999px;background:var(--b-hero-fg);color:var(--b-hero-bg);font-weight:700;text-decoration:none}
+
+/* chan trang: giong landing + 2 link moi */
+.ft{padding:72px 0 40px;font-size:14.5px;color:var(--b-ink-2)}
+.ft .pg-w{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.ft b{font-family:'Space Grotesk',sans-serif;color:var(--b-ink);font-size:17px}
+.ft a{min-height:44px;display:inline-flex;align-items:center}
+.ft a[aria-current]{color:var(--b-ink);font-weight:600;text-decoration:none}
+
+@media (min-width:900px){
+  .pg-w{padding:0 40px}
+  .lg-hero{padding:80px 0 72px}
+  .lg-body{grid-template-columns:240px minmax(0,1fr);gap:64px;padding-top:64px}
+  .toc{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+}
+@media (max-width:899px){.toc{padding:18px;border-radius:16px;background:var(--b-surface);border:1px solid var(--b-line)}}
+@media (max-width:420px){.pg-tg{padding:0 6px;font-size:13px}.pg-go{padding:0 12px;font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style></head><body><header class="pg-hd"><a class="brand" href="/" data-keep>TrueNest</a><div class="ctl"><button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button><button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button><a class="pg-go" href="https://t.me/truenest_assistant_stagingbot"><span data-l="vi">Mở Daisy</span><span data-l="en">Open Daisy</span></a></div></header><main id="top"><section class="lg-hero"><div class="pg-w"><span data-l="vi" class="kick">Hỏi đáp</span><span data-l="en" class="kick">FAQ</span><h1 data-l="vi">Câu hỏi thường gặp</h1><h1 data-l="en">Frequently asked questions</h1><p data-l="vi">Câu trả lời ngắn về Daisy, Ember, phí và dữ liệu. Chi tiết đầy đủ ở trang Điều khoản.</p><p data-l="en">Short answers about Daisy, Ember, fees and data. The full details are in the Terms.</p><p data-l="vi" class="upd">Bản nháp · 03/12/2026</p><p data-l="en" class="upd">Draft · 3 Dec 2026</p></div></section><div class="pg-w lg-body"><nav class="toc"><b data-l="vi">Chủ đề</b><b data-l="en">Topics</b><ol><li><a href="#chung"><span class="n">01</span><span data-l="vi">Về TrueNest</span><span data-l="en">About TrueNest</span></a></li><li><a href="#moi-gioi"><span class="n">02</span><span data-l="vi">Cho môi giới</span><span data-l="en">For agents</span></a></li><li><a href="#phi"><span class="n">03</span><span data-l="vi">Phí và gói</span><span data-l="en">Fees and plans</span></a></li><li><a href="#nguoi-thue"><span class="n">04</span><span data-l="vi">Cho người thuê</span><span data-l="en">For renters</span></a></li><li><a href="#du-lieu"><span class="n">05</span><span data-l="vi">Dữ liệu</span><span data-l="en">Your data</span></a></li></ol></nav><article class="art"><div class="grp" id="chung" style="--a:var(--acc-orange)"><h2><i></i><span data-l="vi">Về TrueNest</span><span data-l="en">About TrueNest</span></h2><div class="qa"><details><summary><span data-l="vi">Daisy và Ember là gì?</span><span data-l="en">What are Daisy and Ember?</span></summary><div class="ans"><p data-l="vi">Daisy là trợ lý Telegram cho môi giới cho thuê ở Đà Nẵng: nhập căn, tìm khách hợp, gửi trang căn đúng ngôn ngữ khách, nhắc lịch xem, ghi chốt. Ember là trợ lý cho người thuê, sắp ra mắt.</p><p data-l="en">Daisy is a Telegram assistant for rental agents in Da Nang: add homes, find matching clients, send the home page in the client's language, viewing reminders, log deals. Ember is the renters' assistant, coming soon.</p></div></details><details><summary><span data-l="vi">Ai dùng được TrueNest bây giờ?</span><span data-l="en">Who can use TrueNest now?</span></summary><div class="ans"><p data-l="vi">Giai đoạn này TrueNest chỉ mở cho môi giới được mời. Ember sẽ mở cho người thuê sau.</p><p data-l="en">For now TrueNest is open to invited agents only. Ember opens to renters later.</p></div></details><details><summary><span data-l="vi">Tôi cần cài gì?</span><span data-l="en">What do I need to install?</span></summary><div class="ans"><p data-l="vi">Chỉ cần Telegram. Mini app của Daisy mở ngay trong Telegram, không cần cài thêm.</p><p data-l="en">Just Telegram. Daisy's mini app opens inside Telegram; nothing else to install.</p></div></details><details><summary><span data-l="vi">App có tiếng Anh không?</span><span data-l="en">Is the app in English?</span></summary><div class="ans"><p data-l="vi">App môi giới hiện chỉ có tiếng Việt, tiếng Anh sắp có. Bài đăng Daisy viết được 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga. Trang căn gửi khách và Ember có đủ 5 ngôn ngữ đó.</p><p data-l="en">The agent app is in Vietnamese for now; English is coming soon. Daisy writes posts in 5 languages: Vietnamese, English, Chinese, Korean, Russian. Home pages for clients and Ember come in those 5 languages.</p></div></details></div></div><div class="grp" id="moi-gioi" style="--a:var(--acc-blue)"><h2><i></i><span data-l="vi">Cho môi giới</span><span data-l="en">For agents</span></h2><div class="qa"><details><summary><span data-l="vi">Tôi nhập căn thế nào?</span><span data-l="en">How do I add a home?</span></summary><div class="ans"><p data-l="vi">Chuyển tiếp tin đăng (chữ và ảnh) cho Daisy. Daisy đọc giá, khu vực, số phòng, rồi lưu thành một căn; thiếu gì Daisy hỏi lại.</p><p data-l="en">Forward the post (text and photos) to Daisy. Daisy reads the price, area and rooms and saves it as a home; if something is missing, Daisy asks.</p></div></details><details><summary><span data-l="vi">Tôi dùng Zalo hoặc WhatsApp được không?</span><span data-l="en">Can I use Zalo or WhatsApp?</span></summary><div class="ans"><p data-l="vi">Được. Gõ /linkzalo hoặc /linkwhatsapp trong Daisy để nối tài khoản, sau đó gửi tin đăng qua Zalo hoặc WhatsApp như gửi trên Telegram. Bạn vẫn cần tài khoản Telegram để mở mini app.</p><p data-l="en">Yes. Type /linkzalo or /linkwhatsapp in Daisy to link your account, then send posts through Zalo or WhatsApp just like on Telegram. You still need a Telegram account to open the mini app.</p></div></details><details><summary><span data-l="vi">Thêm Daisy vào nhóm thì sao?</span><span data-l="en">What if I add Daisy to a group?</span></summary><div class="ans"><p data-l="vi">Tin đăng của ai trong nhóm vào kho căn của người đó. Daisy không nói gì trong nhóm, chỉ nhắn riêng cho người đăng. Thành viên chưa đăng ký TrueNest thì Daisy bỏ qua tin của họ.</p><p data-l="en">Each member's posts go into that member's own homes. Daisy says nothing in the group and only messages the poster privately. Posts from members not on TrueNest are ignored.</p></div></details><details><summary><span data-l="vi">Gửi căn cho khách thế nào?</span><span data-l="en">How do I send homes to a client?</span></summary><div class="ans"><p data-l="vi">Chọn tối đa 5 căn, Daisy tạo một trang căn bằng ngôn ngữ của khách. Trang có tên, số điện thoại và Zalo của bạn để khách liên hệ thẳng, và khách đặt lịch xem ngay trên trang. Link mở được 30 ngày.</p><p data-l="en">Pick up to 5 homes and Daisy makes a home page in the client's language. It shows your name, phone and Zalo so the client reaches you directly, and the client can book a viewing on the page. The link works for 30 days.</p></div></details><details><summary><span data-l="vi">Kho căn công khai có lộ số điện thoại của tôi không?</span><span data-l="en">Does the public list show my phone number?</span></summary><div class="ans"><p data-l="vi">Không. Kho chỉ hiện giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của bạn. Số điện thoại, Zalo, số nhà, tên đường, bài gốc đều không hiện.</p><p data-l="en">No. The list shows only price, photos, details, a ward-level map and your public name. Phone, Zalo, house number, street and the original post are never shown.</p></div></details></div></div><div class="grp" id="phi" style="--a:var(--acc-green)"><h2><i></i><span data-l="vi">Phí và gói</span><span data-l="en">Fees and plans</span></h2><div class="qa"><details><summary><span data-l="vi">Gói Miễn phí có giới hạn gì?</span><span data-l="en">What are the limits on Free?</span></summary><div class="ans"><p data-l="vi">Không giới hạn số tin và số lần gửi khách. Giới hạn chung: 10 tin mới mỗi giờ, 500 ảnh mỗi ngày, tối đa 5 căn mỗi lần gửi.</p><p data-l="en">No limit on posts or on sending to clients. General limits: 10 new homes an hour, 500 photos a day, up to 5 homes per send.</p></div></details><details><summary><span data-l="vi">Premium giá bao nhiêu, có gì thêm?</span><span data-l="en">How much is Premium and what does it add?</span></summary><div class="ans"><p data-l="vi">149.000 ₫ mỗi tháng, dùng thử 14 ngày một lần. Thêm: báo căn mới khớp khách, tìm bằng câu nói thường, viết bài 5 ngôn ngữ, đăng yêu cầu liên môi giới, mẫu tin riêng, và 30 tin mới mỗi giờ.</p><p data-l="en">149,000 ₫ a month, with one 14-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in 5 languages, cross-agent requests, your own templates, and 30 new homes an hour.</p></div></details><details><summary><span data-l="vi">Phí 30% là gì?</span><span data-l="en">What is the 30% fee?</span></summary><div class="ans"><p data-l="vi">Khi bạn chốt thuê với khách do TrueNest giới thiệu, trong vòng 90 ngày kể từ ngày giới thiệu, bạn trả TrueNest 30% hoa hồng bạn nhận. Tính trên hoa hồng, không tính trên tiền thuê. Giai đoạn thử nghiệm: TrueNest chưa thu phí này.</p><p data-l="en">When you close a lease with a client TrueNest introduced, within 90 days of the introduction, you pay TrueNest 30% of the commission you receive. It is counted on the commission, not on the rent. During the pilot, TrueNest does not charge this fee yet.</p></div></details><details><summary><span data-l="vi">Khách của riêng tôi có bị tính phí không?</span><span data-l="en">Is there a fee on my own clients?</span></summary><div class="ans"><p data-l="vi">Không. Phí chỉ áp cho khách do TrueNest giới thiệu. Khách bạn tự có, căn bạn tự chốt thì không tính phí, ở mọi gói.</p><p data-l="en">No. The fee is only for clients TrueNest introduces. Your own clients carry no fee, on any plan.</p></div></details><details><summary><span data-l="vi">Premium có miễn phí 30% không?</span><span data-l="en">Does Premium remove the 30% fee?</span></summary><div class="ans"><p data-l="vi">Không. Phí khách TrueNest áp dụng cho mọi gói, kể cả Premium.</p><p data-l="en">No. The TrueNest client fee applies to every plan, including Premium.</p></div></details><details><summary><span data-l="vi">Trả phí thế nào, quá hạn thì sao?</span><span data-l="en">How do I pay, and what if I'm late?</span></summary><div class="ans"><p data-l="vi">Trả trong 7 ngày kể từ ngày chốt: chuyển khoản tới tài khoản ghi trong app, rồi gửi ảnh bill ở mục «Phí cần thanh toán». Quá 7 ngày, bạn tạm ngừng nhận khách TrueNest mới; khách đã hẹn xem vẫn giữ. Bill được xác nhận là nhận khách lại ngay.</p><p data-l="en">Pay within 7 days of closing: transfer to the account shown in the app, then send a receipt photo under "Fees to pay". After 7 days you stop receiving new TrueNest clients; clients already booked stay with you. Once the receipt is confirmed, new clients resume right away.</p></div></details></div></div><div class="grp" id="nguoi-thue" style="--a:var(--acc-purple)"><h2><i></i><span data-l="vi">Cho người thuê</span><span data-l="en">For renters</span></h2><div class="qa"><details><summary><span data-l="vi">Kho căn công khai là gì?</span><span data-l="en">What is the public home list?</span></summary><div class="ans"><p data-l="vi">Trang web liệt kê căn đang cho thuê của các môi giới TrueNest, ai cũng xem được, không cần đăng nhập. Một căn nhiều môi giới đăng thì chỉ hiện một lần, với giá thấp nhất.</p><p data-l="en">A web page of homes for rent from TrueNest agents. Anyone can view it, no sign-in. A home posted by several agents appears once, at the lowest price.</p></div></details><details><summary><span data-l="vi">Khi nào môi giới có số điện thoại của tôi?</span><span data-l="en">When does an agent get my phone number?</span></summary><div class="ans"><p data-l="vi">Khi bạn xin xem căn từ kho công khai, số điện thoại chỉ mở cho môi giới sau khi đã chốt giờ xem. Nếu bạn đặt lịch trên trang căn môi giới gửi, số bạn điền gửi thẳng cho môi giới đó.</p><p data-l="en">When you ask to view a home from the public list, your number opens to the agent only once a viewing time is set. If you book on a home page an agent sent you, the number you enter goes straight to that agent.</p></div></details><details><summary><span data-l="vi">Tôi xoá hồ sơ được không?</span><span data-l="en">Can I delete my profile?</span></summary><div class="ans"><p data-l="vi">Được, bằng nút «Xóa hồ sơ của tôi» trong Ember. Tên, số điện thoại, tin nhắn và yêu cầu của bạn bị xoá; các yêu cầu đang mở được đóng.</p><p data-l="en">Yes, with "Delete my profile" in Ember. Your name, phone, messages and needs are deleted and open requests are closed.</p></div></details><details><summary><span data-l="vi">Người thuê có phải trả phí không?</span><span data-l="en">Do renters pay anything?</span></summary><div class="ans"><p data-l="vi">Không. TrueNest miễn phí cho người thuê.</p><p data-l="en">No. TrueNest is free for renters.</p></div></details></div></div><div class="grp" id="du-lieu" style="--a:var(--acc-teal)"><h2><i></i><span data-l="vi">Dữ liệu</span><span data-l="en">Your data</span></h2><div class="qa"><details><summary><span data-l="vi">TrueNest dùng AI nào?</span><span data-l="en">Which AI does TrueNest use?</span></summary><div class="ans"><p data-l="vi">Mô hình Claude của Anthropic, để đọc bài đăng và yêu cầu thuê, dịch bài và xét ảnh bill.</p><p data-l="en">Anthropic's Claude model, to read posts and rental requests, translate posts and check receipt photos.</p></div></details><details><summary><span data-l="vi">Dữ liệu của tôi được giữ bao lâu?</span><span data-l="en">How long is my data kept?</span></summary><div class="ans"><p data-l="vi">Mỗi loại một thời hạn, ghi ở mục «Dữ liệu chúng tôi lưu» trong <a href="TrueNest-dieu-khoan.html#du-lieu" data-keep>Điều khoản</a>.</p><p data-l="en">Each kind has its own keep time, listed under "Data we keep" in the <a href="TrueNest-dieu-khoan.html#du-lieu" data-keep>Terms</a>.</p></div></details><details><summary><span data-l="vi">Liên hệ TrueNest thế nào?</span><span data-l="en">How do I contact TrueNest?</span></summary><div class="ans"><p data-l="vi">Gửi email tới <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>.</p><p data-l="en">Email <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>.</p></div></details></div></div><div class="more"><h3 data-l="vi">Chưa thấy câu bạn cần?</h3><h3 data-l="en">Didn't find your question?</h3><p data-l="vi">Hỏi thẳng Daisy trên Telegram, hoặc đọc Điều khoản đầy đủ.</p><p data-l="en">Ask Daisy on Telegram, or read the full Terms.</p><a href="https://t.me/truenest_assistant_stagingbot"><span data-l="vi">Mở Daisy</span><span data-l="en">Open Daisy</span></a></div></article></div></main><footer class="ft"><div class="pg-w"><b>TrueNest</b><span><span data-l="vi">Đà Nẵng, 2026</span><span data-l="en">Da Nang, 2026</span></span><a href="/" data-keep><span data-l="vi">Trang chủ</span><span data-l="en">Home</span></a><a href="TrueNest-dieu-khoan.html" data-keep><span data-l="vi">Điều khoản</span><span data-l="en">Terms</span></a><a href="TrueNest-hoi-dap.html" data-keep aria-current="page"><span data-l="vi">Câu hỏi thường gặp</span><span data-l="en">FAQ</span></a><a href="https://t.me/truenest_assistant_stagingbot">Daisy</a></div></footer><script>(function(){var d=document.documentElement;document.getElementById('langBtn').onclick=function(){d.setAttribute('data-lang',d.getAttribute('data-lang')==='en'?'vi':'en');};document.getElementById('schemeBtn').onclick=function(){d.setAttribute('data-scheme',d.getAttribute('data-scheme')==='dark'?'light':'dark');};[].forEach.call(document.querySelectorAll('a[data-keep]'),function(a){a.addEventListener('click',function(){var h=a.getAttribute('href'),i=h.indexOf('#'),b=i<0?h:h.slice(0,i),t=i<0?'':h.slice(i);if(d.getAttribute('data-lang')==='en')a.href=b+'?lang=en'+t;});});})();</script></body></html>
