@@ -154,6 +154,12 @@
         if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title')));
       }
       if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('beforeend', closeBlock());   /* trong .r3 de an CSS v3 */
+      /* Mau 03/12 (Khanh duyet): dong phu nhom Mong muon them nam ngay duoi tieu de, tren chip. */
+      var wantsRow = ctx.el.querySelector('[data-row="softreq_keys"]'), wantsSub = wantsRow && wantsRow.querySelector('[data-hint="softreq_keys"]');
+      if (wantsSub && wantsRow.firstElementChild && wantsRow.firstElementChild.nextElementSibling !== wantsSub) {
+        wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
+        wantsSub.style.margin = '0 0 8px';
+      }
     }
     function mountForm() {
       var request = data.request, options = data.options, t = data.texts;
