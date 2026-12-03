@@ -156,7 +156,7 @@ def bedroom_evidence(text):
     if isinstance(parsed.get("bedrooms"), int) and not isinstance(parsed.get("bedrooms"), bool):
         found.add(parsed["bedrooms"])
     low = raw.lower()
-    if _STUDIO_RES.search(low):
+    if any(not re.search(r"(?<![а-яёa-z])не\s*[\"'(«]?\s*$", low[:m.start()]) for m in _STUDIO_RES.finditer(low)):
         found.add(0)
     for rx, count in _RU_RES:
         if rx.search(low):
@@ -245,6 +245,7 @@ def read_demand_ex(text, now):
             del _REUSE[rkey]
     flag, ok_box = [], []
     parsed = _read_demand(text, now, flag, ok_box)
+    parsed = _clamp_month_move_in(parsed, now)
     result = {"parsed": parsed, "off_topic": bool(flag and flag[0] is True)}
     if rkey is not None and ok_box:
         _REUSE.pop(rkey, None)
@@ -252,6 +253,22 @@ def read_demand_ex(text, now):
         while len(_REUSE) > _REUSE_MAX:
             del _REUSE[next(iter(_REUSE))]
     return result
+
+
+def _clamp_month_move_in(parsed, now):
+    """03/12: a month-only move-in for the current month reads as the 1st, already past: use today instead."""
+    import datetime as dt
+    try:
+        mi = (parsed or {}).get("move_in")
+        if isinstance(mi, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", mi):
+            today = now.date() if hasattr(now, "date") else now
+            d = dt.date.fromisoformat(mi)
+            if (d.year, d.month) == (today.year, today.month) and d < today:
+                parsed = dict(parsed)
+                parsed["move_in"] = today.isoformat()
+    except Exception:
+        pass
+    return parsed
 
 
 def _read_demand(text, now, flag, ok_box=None):
