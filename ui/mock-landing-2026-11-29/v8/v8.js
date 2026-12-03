@@ -1,4 +1,16 @@
 /* Landing v8: nut ngon ngu / nen toi; khoi "viec nho": chon viec -> dien thoai phat kich ban cua viec do. */
+/* Co khung dien thoai demo (chu du an bao 03/12 "man mock zoom to nho khi cuon"): CSS demo v5 tinh be ngang theo 100svh,
+   ma trinh duyet trong app (Telegram/Zalo/Facebook) va Chrome iOS doi chieu cao khung web khi thanh cong cu an/hien -> ca man
+   (don vi cqw) co gian theo. Chot chieu cao luc mo (--vh0); may cam ung chi tinh lai khi doi be ngang (xoay may),
+   may tinh tinh lai moi lan doi co cua so nhu cu. */
+(function () {
+  var d = document.documentElement, w0 = -1, touch = matchMedia('(pointer: coarse)').matches;
+  function fix() {
+    if (touch && innerWidth === w0) return;
+    w0 = innerWidth; d.style.setProperty('--vh0', innerHeight + 'px');
+  }
+  fix(); addEventListener('resize', fix); addEventListener('orientationchange', function () { w0 = -1; setTimeout(fix, 300); });
+})();
 (function () {
   var d = document.documentElement;
   document.getElementById('langBtn').onclick = function () { d.setAttribute('data-lang', d.getAttribute('data-lang') === 'en' ? 'vi' : 'en'); };
