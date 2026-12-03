@@ -520,8 +520,10 @@ async def text_wait_review_job(ctx):
                         broker_id, review_queue.channel_of_source(row.get("forward_source")),
                         now=now))
                     if waiting <= 1:
-                        text = (f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Ảnh {pn} gửi sau "
-                                f"em sẽ hỏi {pn} có ghép vào bài này không.")
+                        # BRIDGETEXT C1 (Khanh 03/12): the late-photo ask is real here (feat_intake
+                        # bridge join: exactly one waiting post -> "Ghép N ảnh này vào bài…?").
+                        text = (f"Bài này đã 10 phút chưa có ảnh, em vẫn giữ 5 ngày. {pn.capitalize()} gửi "
+                                f"ảnh sau, em sẽ hỏi có ghép vào bài này không.")
                     else:
                         text = (f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. {pn.capitalize()} "
                                 f"đang có {waiting} bài chờ ảnh nên ảnh gửi sau em chưa biết thuộc bài "

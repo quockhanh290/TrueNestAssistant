@@ -5675,6 +5675,8 @@ def _same_post_prompt(old, pn):
     status = old.get("status")
     status_text = ("nháp, còn thiếu thông tin" if status in review_queue.DRAFT_STATUSES
                    else "đang ghi là đã thuê" if status == "rented"
+                   else "đang thương lượng" if status == "negotiating"   # BRIDGETEXT A (Khanh 03/12)
+                   else "tin đã hết hạn" if status == "expired"
                    else "đang đăng")
     return (f"💡 Bài này {pn} đã đăng thành căn <b>{html.escape(label)}, {price_s}</b> "
             f"({status_text}, gửi {age}) rồi.\n"

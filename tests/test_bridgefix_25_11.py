@@ -99,8 +99,8 @@ TEXT_WAIT_JOB = "text_wait_review_job"   # K1: async def text_wait_review_job(ct
 REVIEW_PHOTO_VI = "Em chưa chắc {n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
 REVIEW_PHOTO = _pn(REVIEW_PHOTO_VI)
 # BRIDGEFIX3 (Khanh 27/11 "Đổi lời cho khớp"): câu 10 phút báo bài vẫn giữ + ảnh sau sẽ được hỏi ghép.
-REVIEW_TEXT_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. "
-                  "Ảnh anh/chị gửi sau em sẽ hỏi anh/chị có ghép vào bài này không.")
+REVIEW_TEXT_VI = ("Bài này đã 10 phút chưa có ảnh, em vẫn giữ 5 ngày. "
+                  "Anh/chị gửi ảnh sau, em sẽ hỏi có ghép vào bài này không.")   # BRIDGETEXT C1 (Khanh 03/12)
 REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
 # PHOTOMERGE 28/11 (Khanh giữ đặc tả BRIDGEFIX3 mục 5, chỉ sửa câu hứa): từ 2 bài chữ chờ ảnh cùng kênh,
 # ảnh muộn vào Cần xem, nên câu 10 phút không được hứa hỏi ghép.
@@ -753,7 +753,7 @@ def test_quoted_answers_reply_to_card_and_quote_the_answer(broker):
 
 def _review_rows(relay):
     # BRIDGEFIX3: câu 10 phút cho bài chữ mở đầu bằng "Quá 10 phút" (câu ảnh lẻ vẫn "Em chưa chắc").
-    return [r for r in relay if r["text"].startswith(("Em chưa chắc", "Quá 10 phút"))]
+    return [r for r in relay if r["text"].startswith(("Em chưa chắc", "Quá 10 phút", "Bài này đã 10 phút"))]
 
 
 def _items():

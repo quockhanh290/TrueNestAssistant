@@ -1469,14 +1469,23 @@ def apply_reread_amenities(listing_id, new_auto):
     return changed
 
 
-def auto_amenities_notice(fields):
-    """One Vietnamese sentence telling the broker which amenities were read from the post (empty if none)."""
+AMEN_NOTICE_TAIL = "Mục nào không đúng thì gỡ ở Sửa › Tiện ích."
+# BRIDGETEXT B (Khanh 03/12): on Zalo / WhatsApp there is no Sửa menu; the card carries an edit link line instead.
+# No "mini app" / "http" / "web app" here: the bridge filter drops a line that has one.
+AMEN_NOTICE_TAIL_BRIDGE = "Mục nào không đúng thì {pn} gỡ ở link bên dưới nhé."
+
+
+def auto_amenities_notice(fields, bridge=False, pn=""):
+    """One Vietnamese sentence telling the broker which amenities were read from the post (empty if none).
+
+    ``bridge=True`` (Zalo / WhatsApp, BRIDGETEXT B) ends with "gỡ ở link bên dưới" instead of the Sửa menu."""
     from listings import listing_codes
     codes = _code_list((fields or {}).get("amenities_auto"))
     if not codes:
         return ""
     names = ", ".join(str(listing_codes.label("amenities", c, "vi")).lower() for c in codes)
-    return f"Em tự đọc từ bài và điền tiện ích: {names}. Mục nào không đúng thì gỡ ở Sửa › Tiện ích."
+    tail = AMEN_NOTICE_TAIL_BRIDGE.format(pn=pn) if bridge else AMEN_NOTICE_TAIL
+    return f"Em tự đọc từ bài và điền tiện ích: {names}. {tail}"
 
 
 # ----------------------------------------------------------------------------- PARSEB: highlights are not amenities

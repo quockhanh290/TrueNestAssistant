@@ -489,6 +489,8 @@
     if (outcomeScreen) return '/viewings/vw:' + outcomeScreen[1] + '/outcome';
     var clientScreen = /^c([em])_([0-9a-f]{12})$/.exec(p);   // APPLINK1 (Khanh 29/11): ce_ = sửa khách, cm_ = căn hợp với khách
     if (clientScreen) return '/clients/cli:' + clientScreen[2] + (clientScreen[1] === 'e' ? '/edit' : '/matches');
+    var listingEdit = /^le_([0-9a-f]{12})$/.exec(p);   // BRIDGETEXT (Khanh 03/12): le_ = sửa căn (Zalo/WhatsApp gửi link; startapp không mang được "?")
+    if (listingEdit) return '/listings/tg:' + listingEdit[1] + '/edit';
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

@@ -101,9 +101,52 @@ def _is_token_error(status: int | None, body: bytes = b"") -> bool:
     if status == 401:
         return True
     try:
-        return json.loads(body or b"{}").get("error", {}).get("code") == 190
+        # 190 = token expired / revoked; 102 = API session expired (BRIDGETEXT C2, Khanh 03/12).
+        return json.loads(body or b"{}").get("error", {}).get("code") in (190, 102)
     except (AttributeError, TypeError, ValueError):
         return False
+
+
+# BRIDGETEXT C2 (Khanh 03/12): HTTP 429 from Graph = sending too fast / over the number's limit.
+_last_rate_alert: float | None = None
+_rate_alert_open = False
+_RATE_ALERT_TEXT = (
+    "⚠️ WhatsApp từ chối vì gửi quá nhanh hoặc quá hạn mức (429). Tin chưa gửi được sẽ thử lại "
+    "sau 1, 5, 15 phút. Nên làm: xem lượng tin trong giờ qua; nếu kéo dài quá 1 giờ thì kiểm "
+    "hạn mức số WhatsApp ở Meta."
+)
+_RATE_OK_TEXT = "✅ WhatsApp nhận tin lại bình thường."
+
+
+def _is_rate_error(status: int | None) -> bool:
+    return status == 429
+
+
+def _alert_rate() -> None:
+    """Tell ops once per hour (same guard as _alert_token) that WhatsApp answers 429."""
+    global _last_rate_alert, _rate_alert_open
+    try:
+        now = _now()
+        if (_last_rate_alert is not None
+                and 0 <= now - _last_rate_alert < 3600):
+            return
+        _last_rate_alert = now
+        _rate_alert_open = True
+        admin_notify.send_ops_sync(_RATE_ALERT_TEXT, [])
+    except Exception:
+        log.warning("Meta rate alert failed", exc_info=True)
+
+
+def _rate_recovered() -> None:
+    """A send went through after a 429 alert was sent: say so once."""
+    global _rate_alert_open
+    if not _rate_alert_open:
+        return
+    _rate_alert_open = False
+    try:
+        admin_notify.send_ops_sync(_RATE_OK_TEXT, [])
+    except Exception:
+        log.warning("Meta rate recovery notice failed", exc_info=True)
 
 
 def _alert_for_http_error(exc: Exception, body: bytes | None = None) -> None:
@@ -117,6 +160,8 @@ def _alert_for_http_error(exc: Exception, body: bytes | None = None) -> None:
             body = b""
     if _is_token_error(status, body):
         _alert_token()
+    elif _is_rate_error(status):
+        _alert_rate()
 
 # ------------------------------------------------------------------ send
 
@@ -183,7 +228,10 @@ def _graph_post(payload: dict):
                 _graph_err.code = _error_code(body)
                 if _is_token_error(status, body):
                     _alert_token()
+                elif _is_rate_error(status):
+                    _alert_rate()
                 return False
+            _rate_recovered()
             try:
                 log.info("graph send ok kind=%s", payload.get("type"))
                 mid = json.loads(body or b"{}")["messages"][0]["id"]

@@ -33,8 +33,8 @@ from test_bridgefix2_m5_27_11 import WA_BTN, ZALO_BTN, _buttons, _final_markup_o
 
 ROOT = Path(__file__).resolve().parents[1]
 UID = 7_250_011                     # môi giới của tests/bridgefix_driver.py
-TEXT_WAIT_REVIEW_NEW = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. "
-                        "Ảnh anh gửi sau em sẽ hỏi anh có ghép vào bài này không.")
+TEXT_WAIT_REVIEW_NEW = ("Bài này đã 10 phút chưa có ảnh, em vẫn giữ 5 ngày. "
+                        "Anh gửi ảnh sau, em sẽ hỏi có ghép vào bài này không.")   # BRIDGETEXT C1 (Khanh 03/12)
 REVIEW_TEXT_OLD = "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh ghép."
 REVIEW_PHOTO = "Em chưa chắc {n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh ghép."
 EXPIRED_ANSWER = ("Câu hỏi này đã hết hạn trả lời ở đây. Anh mở bot TrueNest trên Telegram để trả lời, "

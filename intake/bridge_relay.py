@@ -81,6 +81,8 @@ _LINK_EDIT_URL = re.compile(r"/clients/" + _CID + r"/edit$")
 _LINK_MATCH_URL = re.compile(r"/clients/" + _CID + r"/matches$")
 _LINK_EDIT_DATA = re.compile(r"^(?:clients:extrareq:skip:|client:match:)" + _CID + r"$")
 _LINK_MATCH_DATA = re.compile(r"^client:(?:send|xpost):" + _CID + r"(?::|$)")
+_LINK_LISTING_EDIT_URL = re.compile(r"/listings/tg:([0-9a-f]{12})/edit$")
+LINK_LISTING_EDIT_TEXT = "✏️ Sửa căn: {url}"   # BRIDGETEXT B / 6a (Khanh 03/12), startapp le_<12hex>
 LINK_EDIT_TEXT = "✏️ Sửa thông tin khách ngay: {url}"
 LINK_MATCH_TEXT = "🏠 Căn hợp với khách: {url}"
 # DEBTGATE: the C1 "Đã thanh toán" web-app button becomes a mini-app link to /v3/pay (startapp "pay") on Zalo/WA.
@@ -210,7 +212,7 @@ def relay_links(data: dict) -> list:
     A saved client -> its edit screen (startapp ce_<hex>); match results of one client -> "Căn hợp
     với khách" (cm_<hex>). Added after build_bridge_text's filter (which drops every "http" line)."""
     from bridge_save import mini_app_link
-    edit, match = [], []
+    edit, match, listing_edit = [], [], []
     pay = False
     for row in _dict(data.get("reply_markup")).get("inline_keyboard", []) or []:
         for raw in row or []:
@@ -218,6 +220,9 @@ def relay_links(data: dict) -> list:
             url = str(_dict(button.get("web_app")).get("url") or "").split("?", 1)[0]
             callback = str(button.get("callback_data") or "")
             pay = pay or url.rstrip("/").endswith("/v3/pay")
+            lhit = _LINK_LISTING_EDIT_URL.search(url) if url else None
+            if lhit and lhit.group(1) not in listing_edit:
+                listing_edit.append(lhit.group(1))
             for pattern, value, bucket in ((_LINK_EDIT_URL, url, edit), (_LINK_MATCH_URL, url, match),
                                            (_LINK_EDIT_DATA, callback, edit),
                                            (_LINK_MATCH_DATA, callback, match)):
@@ -230,11 +235,25 @@ def relay_links(data: dict) -> list:
             url = mini_app_link(code + ids[0][len("cli:"):])
             if url:
                 out.append(template.format(url=url))
+    if len(listing_edit) == 1:
+        url = mini_app_link("le_" + listing_edit[0])
+        if url:
+            out.append(LINK_LISTING_EDIT_TEXT.format(url=url))
     if pay:
         url = mini_app_link("pay")
         if url:
             out.append(LINK_PAY_TEXT.format(url=url))
     return out
+
+
+def bridge_amenity_notice(text, links, pn):
+    """BRIDGETEXT B: when the card carries the "Sửa căn" link line, its amenity sentence points to that link
+    instead of the Telegram "Sửa › Tiện ích" menu (same sentence, other ending)."""
+    from db import listing_rules
+    if not any(str(x).startswith("✏️ Sửa căn:") for x in links or []):
+        return text
+    return str(text or "").replace(listing_rules.AMEN_NOTICE_TAIL,
+                                   listing_rules.AMEN_NOTICE_TAIL_BRIDGE.format(pn=pn))
 
 
 def _u16(value: str) -> int:
@@ -510,6 +529,9 @@ class RelayRequest(BaseRequest):
             if echo is not None:
                 raw_text = trim_app_clauses(raw_text)
             links = relay_links(data) if kind != "saved" else []
+            if links:
+                from db.brokers import broker_pronoun
+                raw_text = bridge_amenity_notice(raw_text, links, broker_pronoun(broker_id))
             text, styles = build_bridge_text(raw_text, options, links=links)
             if not text:
                 return result
