@@ -1,0 +1,142 @@
+"""BROKER-KHO (03/12/2026): ONE table of every sentence of the /m/<name> page and the /settings/kho screen.
+
+C/K/M/O/N codes = approved text, ui/mock-broker-kho-2026-12-03/COPY.md, VERBATIM. Codes in DRAFT are the six groups Khanh
+asked to be drafted (ui/mock-broker-kho-2026-12-03/COPY-DRAFT-2.md); after he approves, edit ONLY this file.
+"""
+from __future__ import annotations
+
+TABLE = {
+    # A. page (guest)
+    "K1": ("VI", "EN"), "K1a": ("Ngôn ngữ", "Language"),
+    "K2": ("Môi giới · {city} · {n} căn", "Agent · {city} · {n} homes"),
+    "K3": ("Đã xác minh", "Verified"),
+    "K4": ("{n} căn đã cho thuê", "{n} homes rented"),
+    "K5": ("Gọi", "Call"),
+    "K6": ("Danh sách", "List"),
+    "K7": ("Bản đồ theo khu", "Map by area"),
+    "K8": ("Tìm theo tên, khu vực…", "Search by name or area…"),
+    "K9": ("Lọc", "Filter"),
+    "K10": ("Tất cả", "All"),
+    "K11": ("Căn nổi bật", "Featured"),
+    "K12": ("Còn trống", "Available"),
+    "K13": ("Sắp trống", "Available soon"),
+    "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
+    "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
+    "K15": ("Chưa ưng căn nào? Gửi nhu cầu", "Nothing fits? Send your needs"),
+    "K16": ("Xem thêm {n} căn", "Show {n} more"),
+    "K17": ("{broker} chưa có căn nào đang cho thuê. Nhắn môi giới để hỏi thêm.",
+            "{broker} has no homes for rent right now. Message the agent to ask."),
+    "K18": ("Không có căn hợp. Thử bỏ bớt bộ lọc.", "No homes match. Try removing a filter."),
+    "K19": ("Chưa tải được trang. Kiểm tra mạng rồi thử lại.", "Couldn't load the page. Check your connection and try again."),
+    "K20": ("Thử lại", "Try again"),
+    # B. map
+    "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
+    "M2": ("Mỗi vòng là một khu, không phải vị trí căn. Chạm vào khu để xem căn.",
+           "Each circle is an area, not a home's location. Tap an area to see its homes."),
+    "M3": ("Vị trí theo khu, không ghi số nhà", "Area only, no street number"),
+    "M4": ("{n} căn", "{n} homes"),
+    "M5": ("Chưa tải được bản đồ. Xem danh sách khu bên dưới.", "The map didn't load. See the list of areas below."),
+    # C. link card
+    "O1": ("{broker} · {n} căn cho thuê ở {city}", "{broker} · {n} homes for rent in {city}"),
+    "O2": ("{type} ở {area} từ {price}/tháng. Xem ảnh, giá và đặt lịch xem.",
+           "{type} in {area} from {price}/month. See photos, prices and book a viewing."),
+    "O3": ("TrueNest", "TrueNest"),
+    # D. shared 404
+    "N1": ("Trang này không còn", "This page is no longer available"),
+    "N2": ("Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",
+           "The link may have changed or the page is hidden. Ask the agent who sent it to you."),
+    "N3": ("Tìm căn qua TrueNest", "Find a home with TrueNest"),
+    # F. settings
+    "C1": ("Trang kho của tôi", "My listings page"),
+    "C2": ("Đổi gì cũng lưu ngay. Khách thấy bản mới khi mở lại trang.", "Changes save right away. Clients see them when they reopen the page."),
+    "C3": ("{n} căn đang hiện · {k} căn ẩn", "{n} shown · {k} hidden"),
+    "C4": ("Xem như khách", "View as client"),
+    "C5": ("Chia sẻ link", "Share link"),
+    "C6": ("Hồ sơ", "Profile"),
+    "C7": ("Ảnh đại diện", "Profile photo"),
+    "C8": ("Ảnh người hoặc chữ cái đầu", "Your photo or your initial"),
+    "C9": ("Chữ {x}", "Initial {x}"),
+    "C10": ("Ảnh bìa", "Cover photo"),
+    "C11": ("Bỏ trống thì không có ảnh bìa", "Leave empty for no cover"),
+    "C12": ("Chưa có", "None"),
+    "C13": ("Giới thiệu", "About"),
+    "C14": ("Tên trang", "Page name"),
+    "C15": ("Xác minh số qua Telegram", "Verify your number via Telegram"),
+    "C16": ("Chia sẻ số bằng nút của Telegram", "Share your number with Telegram's button"),
+    "C17": ("Đã xác minh", "Verified"),
+    "C18": ("Chưa xác minh", "Not verified"),
+    "C19": ("Hiển thị", "Display"),
+    "C20": ("Bộ màu", "Color theme"),
+    "C21": ("Kiểu danh sách căn", "Listing layout"),
+    "C22a": ("Dòng", "Rows"), "C22b": ("Dày", "Compact"), "C22c": ("Lưới", "Grid"), "C22d": ("Ảnh lớn", "Large photos"),
+    "C23": ("Nhóm căn", "Groups"),
+    "C23v": ("{n} mục", "{n} groups"),
+    "C24": ("Căn ẩn khỏi trang", "Hidden homes"),
+    "C24v": ("{n} căn", "{n} homes"),
+    "C25": ("Cho Google tìm thấy trang", "Show in Google search"),
+    "C26": ("Tắt thì chỉ người có link mới mở được", "When off, only people with the link can open it"),
+    "C27": ("Khi dán link lên Zalo, Facebook", "When the link is shared on Zalo, Facebook"),
+    "C28": ("Ảnh xem trước", "Preview image"),
+    "C28v": ("Ảnh căn nổi bật", "Featured home photo"),
+    "C29": ("Dòng mô tả", "Description"),
+    "C30": ("Dòng «Đã xác minh · N căn đã cho thuê» do TrueNest tính, không sửa tay. Chỉ đếm căn chốt qua TrueNest; chưa có căn nào thì ẩn số.",
+            "The \"Verified · N homes rented\" line is set by TrueNest and can't be edited. Only homes closed through TrueNest count; with none, the number is hidden."),
+    "C31": ("Đã chép link trang kho.", "Page link copied."),
+    "C32": ("Chưa lưu được. Kiểm tra mạng rồi thử lại.", "Couldn't save. Check your connection and try again."),
+    "C33": ("Tên này đã có người dùng. Thử {suggest}.", "This name is taken. Try {suggest}."),
+    "C34": ("Tên chỉ gồm chữ thường không dấu, số và dấu gạch ngang, dài 3–30 ký tự.", "Use 3–30 lowercase letters, numbers or hyphens."),
+    "C35": ("{you} đổi tên được lần nữa sau {date}.", "You can change the name again after {date}."),
+    "C36": ("Số Telegram khác số trong hồ sơ. Sửa số trong Hồ sơ rồi xác minh lại.", "Your Telegram number differs from your profile. Update it in Profile, then verify again."),
+    "C37": ("Trang kho riêng có ở gói Premium. Khách xem được mọi căn của {you} qua một link.", "Your own listings page comes with Premium. Clients see all your homes from one link."),
+    "C38": ("Xem gói Premium", "See Premium"),
+    "C39": ("Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
+}
+
+# ---- DRAFT (Khanh 03/12: six groups still to approve). After approval edit ONLY here.
+DRAFT = {
+    # 1. invite to share the phone number + its button (sent by the bot to the broker)
+    "P1": ("Để xác minh số, {you} bấm nút bên dưới. Telegram chỉ gửi số của chính {you}.",
+           "To verify your number, tap the button below. Telegram only sends your own number."),
+    "P2": ("Chia sẻ số của tôi", "Share my number"),
+    "P4": ("Đã gửi tin vào bot. Bấm nút chia sẻ số ở đó.", "Sent to the bot. Tap the share-number button there."),
+    # 2. verified success
+    "P3": ("Đã xác minh số. Trang kho của {you} hiện dấu «Đã xác minh».", "Number verified. Your page now shows the \"Verified\" mark."),
+    # 3. title of the remaining-listings section
+    "R1": ("Các căn còn lại", "More homes"),
+    # 4. package name (FEATURE_NAME_VI["s_stock"])
+    "PKG": ("Trang kho riêng", "Your own listings page"),
+    # 5. Groups / Hidden-homes sub-screens
+    "G1": ("Thêm nhóm", "Add group"),
+    "G2": ("Tên nhóm", "Group name"),
+    "G3": ("Đổi tên nhóm", "Rename group"),
+    "G4": ("Xoá nhóm", "Delete group"),
+    "G5": ("Xoá nhóm «{title}»? Các căn vẫn ở trang, chỉ bỏ khỏi nhóm.", "Delete the group \"{title}\"? The homes stay on the page, only the group goes."),
+    "G6": ("Chưa có nhóm nào. Thêm nhóm để xếp căn theo ý {you}.", "No groups yet. Add a group to arrange your homes."),
+    "G7": ("Tên nhóm tối đa 40 ký tự.", "Group names are up to 40 characters."),
+    "H1": ("Chưa có căn nào bị ẩn.", "No hidden homes."),
+    "H2": ("Hiện lại", "Show again"),
+    "H3": ("Căn ẩn không hiện trên trang kho. Vẫn thấy trong Quản lý căn.", "Hidden homes don't show on the page. You still see them in Manage listings."),
+    # 6. image upload error
+    "U1": ("Chưa tải được ảnh. Thử ảnh khác hoặc thử lại.", "Couldn't upload the photo. Try another one or try again."),
+    "U2": ("Bỏ ảnh", "Remove photo"),
+}
+TABLE.update(DRAFT)
+
+
+def text(code, lang="vi", **vars):
+    """The sentence for `code` in vi/en (any other language falls back to en, like the rest of the guest pages)."""
+    pair = TABLE[code]
+    out = pair[0] if lang == "vi" else pair[1]
+    for k, v in vars.items():
+        out = out.replace("{%s}" % k, str(v))
+    return out
+
+
+def pairs():
+    """{code: [vi, en]} for the mini app (the settings screen picks the language itself)."""
+    return {k: list(v) for k, v in TABLE.items()}
+
+
+def copy_for_client(lang="vi"):
+    """Everything the mini app / public JS needs, as {code: sentence} (placeholders kept)."""
+    return {k: (v[0] if lang == "vi" else v[1]) for k, v in TABLE.items()}

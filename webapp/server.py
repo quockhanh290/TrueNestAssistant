@@ -72,6 +72,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
 import kho_public  # noqa: E402
+import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
 import landing_public  # noqa: E402
 import db  # noqa: E402
 from db import broker_contacts  # noqa: E402
@@ -264,7 +265,7 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # Route parameter kinds that are not owned by the caller (checked by the
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home")
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -568,6 +569,18 @@ ROUTES = [
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
+    # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
+    # these are its mini app routes and the two public JSON routes (404 like the page when it is not open).
+    Route("GET", "/api/broker-page", bpage.get_settings),
+    Route("PUT", "/api/broker-page", bpage.put_settings, idempotent=True),
+    Route("PUT", "/api/broker-page/slug", bpage.rename, idempotent=True),
+    Route("PUT", "/api/broker-page/hidden", bpage.set_hidden, idempotent=True),
+    Route("POST", "/api/broker-page/groups", bpage.create_group, idempotent=True),
+    Route("PUT", "/api/broker-page/groups/{group}", bpage.update_group, idempotent=True),
+    Route("DELETE", "/api/broker-page/groups/{group}", bpage.delete_group, idempotent=True),
+    Route("POST", "/api/broker-page/verify-phone", bpage.verify_phone, idempotent=True),
+    Route("GET", "/api/m/{slug}/listings", lambda r: bpage.api_listings(r.p["slug"], r.q, r.client_ip), public=True),
+    Route("GET", "/api/m/{slug}/areas", lambda r: bpage.api_areas(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip, req=r), public=True),
@@ -965,7 +978,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin")
         _path = urlparse(self.path or "").path
-        if _path.startswith("/s/") or _path == "/kho" or _path.startswith(("/kho/", "/api/kho")):
+        if _path.startswith(("/s/", "/m/", "/api/m/")) or _path == "/kho" or _path.startswith(("/kho/", "/api/kho")):
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         if _path == "/kho" or _path.startswith(("/kho/", "/api/kho")):
@@ -1487,6 +1500,8 @@ class Handler(BaseHTTPRequestHandler):
             # V3 route (23/11/2026): same SPA shell, v3 entry page + files under static/v3/.
             if path == "/v3" or path.startswith("/v3/"):
                 return self._v3(path[len("/v3"):])
+            if path.startswith("/m/"):
+                return self._broker_page(path[len("/m/"):], parsed.query, query)
 
         for route in ROUTES:
             params = route.match(method, path)
@@ -1593,6 +1608,11 @@ class Handler(BaseHTTPRequestHandler):
             if not self._auth(query):
                 return self._unauthorized()
         return self._json(404, {"error": "not_found"})
+
+    def _broker_page(self, rest, raw_query, query):
+        """BROKER-KHO: GET /m/<name>. The page, a 301 to the new name, or the one shared 404 (webapp/broker_page.py)."""
+        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip())
+        return self._send(status, body, "text/html; charset=utf-8", headers)
 
     def _legacy_v1_redirect(self, query):
         """Keep already-sent v1 Mini App URLs usable after v1 removal."""

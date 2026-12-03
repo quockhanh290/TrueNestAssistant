@@ -1,0 +1,580 @@
+"""BROKER-KHO (03/12/2026): the broker's own stock page /m/<name> and the /api/broker-page* routes.
+
+Spec: docs/spec/broker-kho-page-2026-12-03.md. Domain rules (names, hidden, groups, trust) live in db/broker_page.py;
+this module renders the public page (server side, v3 row markup) and answers the mini app (settings) routes.
+Every sentence comes from broker_page_copy.TABLE (one table). Nothing here reads window/location or draws a colour.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections import Counter
+from contextlib import closing
+from html import escape
+from urllib.parse import quote, unquote
+
+import broker_page_copy as copy
+import db
+import kho_public
+import share
+from broker_page_icons import svg
+from db import broker_page as bp
+from db import broker_contacts, gate, money, send_rules
+from db.brokers import broker_pronoun
+from geo.cities import CITIES
+from listings import listing_codes
+
+OPEN = ("submitted", "negotiating")
+GROUP_ROWS = 6                       # rows shown per group before "Xem thêm"
+FEATURED_AUTO = 3                    # newest listings when the broker made no "Căn nổi bật" group
+MAX_PAGE_LISTINGS = 200
+AVATAR_ACCENT = "blue"
+NOT_FOUND_HEADERS = {"X-Robots-Tag": "noindex, nofollow"}
+_SOON_DAYS = 0
+
+esc = lambda v: escape(str(v if v is not None else ""), quote=True)  # noqa: E731
+
+
+def _lang(query):
+    return "en" if str((query or {}).get("lang") or "").lower() == "en" else "vi"
+
+
+def _t(code, lang, **vars):
+    return copy.text(code, lang, **vars)
+
+
+def _you(broker_id):
+    return broker_pronoun(broker_id)
+
+
+# ---------------------------------------------------------------- listings
+def _price_text(vnd, lang):
+    if not vnd:
+        return ""
+    if lang == "en":
+        return ("%g" % round(float(vnd) / 1_000_000, 1)) + "M ₫" if vnd >= 1_000_000 else money.format_vnd(vnd)
+    return money.format_vnd(vnd)
+
+
+def _clean_street(street):
+    """A street name without a leading house number ('12 Bạch Đằng' -> 'Bạch Đằng'); never the exact address (M3)."""
+    text = str(street or "").strip()
+    text = re.sub(r"^(?:số\s*)?\d+[A-Za-z]?(?:[/-]\d+[A-Za-z]?)*[,\s]+(?=\D)", "", text, flags=re.I)
+    return "" if re.search(r"\d{2,}", text) and not re.search(r"[^\W\d_]{3,}", text) else text
+
+
+def _photo_urls(raw):
+    try:
+        entries = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    out = []
+    for e in entries if isinstance(entries, list) else []:
+        if not isinstance(e, dict):
+            continue
+        for key in ("web_url", "thumbnail"):
+            url = str(e.get(key) or "")
+            if url.startswith("/media/") and ".." not in url:
+                out.append(url)
+                break
+    return out
+
+
+def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
+    """Open listings of the broker as plain dicts (never the post text, house number, building or the post phone)."""
+    marks = ",".join("?" * len(OPEN))
+    sql = ("SELECT id, photos, parsed, created_at FROM tg_listings WHERE broker_id = ? AND status IN (%s)"
+           " AND COALESCE(duplicate_of, '') = ''" % marks)
+    args = [broker_id, *OPEN]
+    if not include_hidden:
+        sql += " AND id NOT IN (SELECT listing_id FROM broker_page_hidden WHERE broker_id = ?)"
+        args.append(broker_id)
+    sql += " ORDER BY created_at DESC, id LIMIT %d" % MAX_PAGE_LISTINGS
+    with closing(db.connect(path)) as conn:
+        rows = conn.execute(sql, args).fetchall()
+    out = []
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7 * 3600))
+    for r in rows:
+        if ids is not None and r["id"] not in ids:
+            continue
+        try:
+            parsed = json.loads(r["parsed"] or "{}")
+        except ValueError:
+            parsed = {}
+        if not isinstance(parsed, dict):
+            parsed = {}
+        price = parsed.get("price_vnd")
+        price = int(price) if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0 else None
+        beds = parsed.get("bedrooms")
+        ptype = str(parsed.get("property_type") or "")
+        avail = str(parsed.get("available_from") or "")
+        out.append({
+            "id": r["id"], "created_at": r["created_at"], "price": price, "ptype": ptype,
+            "area": str(parsed.get("district") or parsed.get("ward") or "").strip(),
+            "beds": beds if isinstance(beds, (int, float)) and not isinstance(beds, bool) else None,
+            "baths": parsed.get("bathrooms") if isinstance(parsed.get("bathrooms"), (int, float)) else None,
+            "m2": parsed.get("area_m2") if isinstance(parsed.get("area_m2"), (int, float)) else None,
+            "street": _clean_street(parsed.get("street")), "soon": bool(avail) and avail > today,
+            "photos": _photo_urls(r["photos"]),
+        })
+    return out
+
+
+def _type_label(code, lang):
+    return listing_codes.label("property_type", code, lang) if code else ""
+
+
+def _beds_label(item, lang):
+    if item["ptype"] == "studio" or item["beds"] == 0:
+        return _t("K14studio", lang)
+    return _t("K14br", lang, n=int(item["beds"])) if item["beds"] else ""
+
+
+def _title(item, lang):
+    return " ".join(x for x in (_type_label(item["ptype"], lang), _beds_label(item, lang)) if x) or _t("K14studio", lang)
+
+
+def _row(item, lang):
+    """a.v3-lr, the markup of Quản lý căn v3 (pages-listings.js listRow/rowInner) without the age column."""
+    dot, label = ("soon", _t("K13", lang)) if item["soon"] else ("open", _t("K12", lang))
+    title = _title(item, lang)
+    beds = _beds_label(item, lang)
+    spec = []
+    if beds:
+        spec.append('<span class="v3-sp">%s%s</span>' % (svg("bed", 13), esc(beds)))
+    if item["baths"] is not None:
+        spec.append('<span class="v3-sp">%s%s</span>' % (svg("bath", 13), esc(_t("K14bath", lang, n=int(item["baths"])))))
+    if item["m2"]:
+        spec.append('<span class="v3-sp">%s%s</span>' % (svg("area", 13), esc(_t("K14m2", lang, n=("%g" % item["m2"])))))
+    where = ", ".join(x for x in (item["street"], item["area"]) if x)
+    spec_text = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", item["area"]) if x)
+    photo = item["photos"][0] if item["photos"] else ""
+    ph = ('<span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">%s</span>%s<i class="v3-dot v3-dot--%s"></i></span>'
+          % (svg("camera", 22), ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", dot))
+    price = _price_text(item["price"], lang)
+    search = " ".join((title, item["area"], item["street"])).lower()
+    return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-q="%s" data-photos="%s" href="#home-%s">%s'
+            '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
+            '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
+            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span></span>'
+            '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
+        esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), esc(search), esc("|".join(item["photos"][:12])),
+        esc(item["id"]), ph, esc(title), "".join(spec), esc(spec_text), esc(label),
+        ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "", esc(price))
+
+
+def _sections(page, broker_id, items, lang):
+    """[(key, title, [items])]: featured first, then the broker's groups by position, then the rest (spec 7.1)."""
+    by_id = {i["id"]: i for i in items}
+    groups = bp.list_groups(broker_id)
+    featured_title = _t("K11", lang)
+    feat = next((g for g in groups if g["title"].strip().lower() in ("căn nổi bật", "featured")), None)
+    out = []
+    used = set()
+    if feat is not None:
+        featured = [by_id[i] for i in feat["listing_ids"] if i in by_id]
+        groups = [g for g in groups if g is not feat]
+    else:
+        featured = items[:FEATURED_AUTO]
+    if featured:
+        out.append(("featured", featured_title, featured))
+        used.update(i["id"] for i in featured)
+    for g in groups:
+        rows = [by_id[i] for i in g["listing_ids"] if i in by_id]
+        if rows:
+            out.append((str(g["id"]), g["title"], rows))
+            used.update(i["id"] for i in rows)
+    rest = [i for i in items if i["id"] not in used]
+    if rest:
+        rest.sort(key=lambda i: (i["price"] is None, i["price"] or 0, i["id"]))
+        out.append(("rest", _t("R1", lang), rest))
+    return out
+
+
+def _section_html(key, title, rows, lang):
+    shown = "".join(_row(r, lang) if n < GROUP_ROWS else _row(r, lang).replace("<a ", "<a hidden ", 1)
+                    for n, r in enumerate(rows))
+    more = ("" if len(rows) <= GROUP_ROWS else
+            '<button type="button" class="v3-more m-more" data-more>%s</button>' % esc(_t("K16", lang, n=len(rows) - GROUP_ROWS)))
+    return ('<section class="m-group" data-group="%s"><div class="tn-sec"><span>%s</span><span class="kh-n v3-num">%d</span></div>'
+            '<div class="v3-lst">%s</div>%s</section>') % (esc(key), esc(title), len(rows), shown, more)
+
+
+def _areas(items):
+    counter = Counter(i["area"] for i in items if i["area"])
+    return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+# ---------------------------------------------------------------- page pieces
+def _city_name(broker, lang):
+    city = CITIES.get(str((broker or {}).get("default_city") or "danang"), CITIES["danang"])
+    return city["name_vi" if lang == "vi" else "name_en"]
+
+
+def _trust_html(broker_id, lang):
+    t = bp.trust(broker_id)
+    parts = []
+    if t["verified"]:
+        parts.append(_t("K3", lang))
+    if t["rented_n"] > 0:
+        parts.append(_t("K4", lang, n=t["rented_n"]))
+    if not parts:
+        return ""
+    return '<span class="kh-trust" data-trust>%s%s</span>' % (svg("check", 13), esc(" · ".join(parts)))
+
+
+def _contacts_html(broker, lang):
+    buttons = []
+    phone = re.sub(r"[^\d+]", "", str((broker or {}).get("phone") or ""))
+    if phone:
+        buttons.append(("tel:" + phone, svg("phone", 16), _t("K5", lang)))
+    for ch in broker_contacts.public_channels(broker)[:3]:
+        icon = svg("send" if ch["channel"] == "telegram" else "messageCircle", 16)
+        buttons.append((ch["href"], icon, ch["label"]))
+    buttons = buttons[:3]
+    if not buttons:
+        return ""
+    return '<div class="kh-act%s">%s</div>' % (
+        " kh-act--2" if len(buttons) == 2 else "",
+        "".join('<a class="tn-btn%s" href="%s"%s>%s%s</a>' % (
+            "" if n == 0 else " tn-btn--soft", esc(href), "" if href.startswith("tel:") else ' rel="noopener" target="_blank"',
+            icon, esc(label)) for n, (href, icon, label) in enumerate(buttons)))
+
+
+def _avatar(page, name, size):
+    if page["avatar_url"]:
+        return '<img class="tn-avatar kh-photo" src="%s" alt="" style="--sz:%dpx">' % (esc(page["avatar_url"]), size)
+    return ('<span class="tn-avatar" style="--acc:var(--acc-%s);--sz:%dpx" aria-hidden="true">%s</span>'
+            % (AVATAR_ACCENT, size, esc((name.strip() or "?")[:1].upper())))
+
+
+def _lang_button(lang):
+    other = "vi" if lang == "en" else "en"
+    return ('<a class="kh-lang" data-lang href="?lang=%s" aria-label="%s">%s%s%s</a>'
+            % (other, esc(_t("K1a", lang)), svg("globe", 15), "EN" if lang == "en" else "VI", svg("chevron", 13)))
+
+
+def _header_html(page, broker, n_shown, lang):
+    name = (broker.get("display_name") or broker.get("name") or "").strip()
+    h2 = bool(page["cover_url"])
+    sub = _t("K2", lang, city=_city_name(broker, lang), n=n_shown)
+    bio = str(broker.get("bio") or "").strip()
+    ident = ('<div class="v3-id kh-id">%s<div class="v3-id__t"><h1 class="v3-h1">%s</h1><span class="kh-sub">%s</span>%s</div></div>'
+             % (_avatar(page, name, 72 if h2 else 64), esc(name), esc(sub), _trust_html(page["broker_id"], lang)))
+    bio_html = '<p class="kh-bio">%s</p>' % esc(bio) if bio else ""
+    if h2:
+        top = '<div class="kh-cover" style="background-image:url(%s)">%s</div>' % (esc(page["cover_url"]), _lang_button(lang))
+        return '<header class="kh kh--h2" data-kho-head="h2">%s%s%s%s</header>' % (top, ident, bio_html, _contacts_html(broker, lang))
+    return ('<header class="kh kh--h1" data-kho-head="h1"><div class="kh-top">%s</div>%s%s%s</header>'
+            % (_lang_button(lang), ident, bio_html, _contacts_html(broker, lang)))
+
+
+def _og(page, broker, items, sections, lang):
+    name = (broker.get("display_name") or broker.get("name") or "").strip()
+    title = _t("O1", lang, broker=name, n=len(items), city=_city_name(broker, lang))
+    desc = (page["og_description"] or "").strip()
+    if not desc and items:
+        areas = _areas(items)
+        if areas:
+            top_area = areas[0][0]
+            in_area = [i for i in items if i["area"] == top_area]
+            ptypes = Counter(i["ptype"] for i in in_area if i["ptype"])
+            ptype = sorted(ptypes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if ptypes else ""
+            prices = [i["price"] for i in in_area if i["price"]]
+            if ptype and prices:
+                desc = _t("O2", lang, type=_type_label(ptype, lang), area=top_area, price=_price_text(min(prices), lang))
+    image = ""
+    pick = page["og_image_listing_id"]
+    by_id = {i["id"]: i for i in items}
+    if pick and pick in by_id and by_id[pick]["photos"]:
+        image = by_id[pick]["photos"][0]
+    if not image and sections and sections[0][2] and sections[0][2][0]["photos"]:
+        image = sections[0][2][0]["photos"][0]
+    if not image and page["cover_url"].startswith("/media/"):
+        image = page["cover_url"]
+    return share._og_meta({"title": title, "description": desc, "image": image})
+
+
+def _map_html(areas, n_total, lang):
+    rows = "".join(
+        '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
+        '<span class="tn-row__lb">%s<span class="tn-row__sub">%s</span></span><span class="tn-row__val">%s</span>'
+        '<span class="tn-row__chev">%s</span></a>'
+        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
+        for name, n in areas)
+    return ('<div class="m-panel" data-map hidden><p class="v3-sub kh-note">%s</p><p class="kh-n m-m1">%s</p>'
+            '<div class="tn-rows">%s</div></div>' % (esc(_t("M2", lang)), esc(_t("M1", lang, n=n_total, k=len(areas))), rows))
+
+
+def _renter_href():
+    meta = kho_public._renter_bot_meta()
+    return ("https://t.me/" + meta["renter_bot"]) if meta.get("renter_bot") else "#"
+
+
+def _doc(lang, palette, list_style, head, body, slug=""):
+    return ('<!DOCTYPE html>\n<html lang="%s" data-palette="%s" data-list="%s" data-scheme="light">\n<head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">%s'
+            '<script>%s</script>'
+            '<link rel="stylesheet" href="/static/v3/tokens.css"><link rel="stylesheet" href="/static/v2/app2.css">'
+            '<link rel="stylesheet" href="/static/v3/v3.css"><link rel="stylesheet" href="/static/m/m.css"></head>\n'
+            '<body data-slug="%s"><main class="tn-page v3-page">%s</main>'
+            '<script src="/static/m/m-data.js"></script><script src="/static/m/m.js"></script></body></html>'
+            % (lang, esc(palette), esc(list_style), head, share.SCHEME_JS, esc(slug), body))
+
+
+def not_found_html(lang="vi"):
+    """The one shared 404 (spec 6): the same bytes for every reason, no echo of the path (N1/N2/N3, O3)."""
+    head = ('<title>%s</title><meta name="robots" content="noindex"><meta property="og:type" content="website">'
+            '<meta property="og:title" content="%s">' % (esc(_t("O3", lang)), esc(_t("O3", lang))))
+    body = ('<div class="m-gone"><h1 class="v3-h1">%s</h1><p class="v3-sub">%s</p>'
+            '<a class="tn-btn" href="%s">%s</a></div>'
+            % (esc(_t("N1", lang)), esc(_t("N2", lang)), esc(_renter_href()), esc(_t("N3", lang))))
+    return _doc(lang, "cl", "chat", head, body)
+
+
+# ---------------------------------------------------------------- the public page
+def page_for(slug_raw, raw_query, query, client_ip):
+    """-> (status, body, headers) for GET /m/<slug>. The server wraps it in text/html."""
+    lang = _lang(query)
+    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+        return 429, "", {"Retry-After": "60"}
+    slug_raw = unquote(slug_raw or "").strip("/")
+    verdict = bp.resolve_public(slug_raw) if re.fullmatch(r"[A-Za-z0-9-]{1,40}", slug_raw) else "not_found"
+    if verdict == "not_found":
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    if isinstance(verdict, tuple):
+        return 301, "", {"Location": "/m/" + verdict[1] + (("?" + raw_query) if raw_query else "")}
+    broker_id = bp.broker_id_for_slug(slug_raw)
+    page = bp.get_page(broker_id)
+    broker = db.get_broker(broker_id) or {}
+    items = _load_listings(broker_id)
+    sections = _sections(page, broker_id, items, lang)
+    areas = _areas(items)
+    name = (broker.get("display_name") or broker.get("name") or "").strip()
+    head = ('<title>%s · TrueNest</title>%s%s' % (esc(name), _og(page, broker, items, sections, lang),
+                                                  "" if page["seo_index"] else '<meta name="robots" content="noindex">'))
+    chips = ""
+    if items:
+        chips = ('<div class="v3-chips"><button type="button" class="v3-chip is-on" data-area="">%s <span class="v3-chip__n">%d</span></button>%s</div>'
+                 % (esc(_t("K10", lang)), len(items), "".join(
+                     '<button type="button" class="v3-chip" data-area="%s">%s <span class="v3-chip__n">%d</span></button>' % (esc(a), esc(a), n)
+                     for a, n in areas)))
+    if items:
+        list_panel = ('<div class="m-panel" data-list-panel><div class="v3-sb"><label class="v3-search">%s'
+                      '<input type="search" data-search placeholder="%s" aria-label="%s"></label>'
+                      '<button type="button" class="v3-sq" aria-label="%s">%s</button></div>%s%s'
+                      '<p class="v3-sub m-empty" data-empty hidden>%s</p></div>'
+                      % (svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
+                         chips, "".join(_section_html(k, t, r, lang) for k, t, r in sections), esc(_t("K18", lang))))
+        tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
+                '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
+                % (esc(_t("K6", lang)), esc(_t("K7", lang))))
+        panels = tabs + list_panel + _map_html(areas, len(items), lang)
+    else:
+        panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
+    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href()), svg("search", 16), esc(_t("K15", lang))))
+    sheet = ('<div class="m-sheet" data-sheet hidden role="dialog" aria-modal="true"><div class="m-sheet__box">'
+             '<button type="button" class="m-sheet__x" data-close aria-label="×">×</button>'
+             '<div class="m-sheet__ph" data-sheet-photos></div><div class="m-sheet__b" data-sheet-body></div></div></div>')
+    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet
+    return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
+        {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
+
+
+def api_listings(slug, query, client_ip):
+    """GET /api/m/{slug}/listings -> ({"items", "total"}, 200) or 404 like the page (spec 6)."""
+    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    if bp.resolve_public(slug) != "ok":
+        return {"error": "not_found"}, 404
+    broker_id = bp.broker_id_for_slug(slug)
+    lang = _lang(query)
+    items = _load_listings(broker_id)
+    area = str(query.get("area") or "").strip()
+    q = str(query.get("q") or "").strip().lower()
+    group = str(query.get("group") or "").strip()
+    if group.isdigit():
+        g = next((g for g in bp.list_groups(broker_id) if str(g["id"]) == group), None)
+        keep = set(g["listing_ids"]) if g else set()
+        items = [i for i in items if i["id"] in keep]
+    if area:
+        items = [i for i in items if i["area"] == area]
+    if q:
+        items = [i for i in items if q in " ".join((_title(i, lang), i["area"], i["street"])).lower()]
+    items.sort(key=lambda i: (i["price"] is None, i["price"] or 0, i["id"]))
+    try:
+        offset, limit = max(int(query.get("offset", 0)), 0), min(max(int(query.get("limit", 50)), 1), 100)
+    except ValueError:
+        offset, limit = 0, 50
+    page = [{"id": i["id"], "area": i["area"], "price": i["price"], "html": _row(i, lang)} for i in items[offset:offset + limit]]
+    return {"items": page, "total": len(items)}, 200
+
+
+def api_areas(slug, query, client_ip):
+    """GET /api/m/{slug}/areas -> areas with counts only (never a listing's own position, M2/M3)."""
+    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    if bp.resolve_public(slug) != "ok":
+        return {"error": "not_found"}, 404
+    items = _load_listings(bp.broker_id_for_slug(slug))
+    return {"areas": [{"name": n, "count": c} for n, c in _areas(items)], "map_url": None}, 200
+
+
+# ---------------------------------------------------------------- mini app (settings) routes
+def _locked(broker_id):
+    """The 402 payload when the broker may not use s_stock, else None (spec 3.1)."""
+    refusal = gate.feature_refusal(broker_id, bp.FEATURE)
+    if refusal is None:
+        return None
+    you = _you(broker_id)
+    page = bp.get_page(broker_id)
+    payload = {"error": "tier_required", "feature": bp.FEATURE, "required_tier": refusal["required_tier"], "you": you,
+               "copy": copy.pairs()}
+    if page:
+        payload.update(state="expired", slug=page["slug"], text_vi=_t("C39", "vi", slug=page["slug"], you=you),
+                       text_en=_t("C39", "en", slug=page["slug"], you=you))
+    else:
+        payload.update(state="locked", text_vi=_t("C37", "vi", you=you), text_en=_t("C37", "en", you=you))
+    return payload
+
+
+def _settings_payload(broker_id):
+    broker = db.get_broker(broker_id) or {}
+    name = (broker.get("display_name") or broker.get("name") or "")
+    page = bp.get_or_create_page(broker_id, name)
+    trust = bp.trust(broker_id)
+    base = send_rules.public_base_url() or ""
+    return {
+        "slug": page["slug"], "url": base + "/m/" + page["slug"], "counts": bp.counts(broker_id),
+        "avatar_url": page["avatar_url"], "cover_url": page["cover_url"], "bio_len": len(str(broker.get("bio") or "")),
+        "initial": (name.strip()[:1] or "?").upper(),
+        "verified": trust["verified"], "rented_n": trust["rented_n"], "palette": page["palette"], "list_style": page["list_style"],
+        "groups": bp.list_groups(broker_id), "hidden_ids": bp.hidden_listing_ids(broker_id),
+        "seo_index": bool(page["seo_index"]), "og_image_listing_id": page["og_image_listing_id"],
+        "og_description": page["og_description"], "slug_changed_at": page["slug_changed_at"],
+        "can_rename_after": bp.can_rename_after(page), "you": _you(broker_id), "copy": copy.pairs(),
+    }
+
+
+def get_settings(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    return _settings_payload(r.broker), 200
+
+
+def _bad(field):
+    return {"error": "bad_field", "field": field}, 400
+
+
+def _media_ok(value):
+    return value == "" or (isinstance(value, str) and value.startswith("/media/") and len(value) <= 300
+                           and ".." not in value and "//" not in value[1:] and "?" not in value)
+
+
+def put_settings(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    body, fields = r.body or {}, {}
+    for key, value in body.items():
+        if key in ("avatar_url", "cover_url"):
+            if not _media_ok(value):
+                return _bad(key)
+        elif key == "palette":
+            if value not in bp.PALETTES:
+                return _bad(key)
+        elif key == "list_style":
+            if value not in bp.LIST_STYLES:
+                return _bad(key)
+        elif key == "seo_index":
+            if not isinstance(value, (bool, int)) or value not in (0, 1, True, False):
+                return _bad(key)
+        elif key == "og_description":
+            if not isinstance(value, str) or len(value) > bp.OG_DESCRIPTION_MAX:
+                return _bad(key)
+            value = re.sub(r"\s+", " ", value).strip()
+        elif key == "og_image_listing_id":
+            if not isinstance(value, str):
+                return _bad(key)
+            if value and db.owner_of("listing", value) != r.broker:
+                return {"error": "not_found"}, 404
+        else:
+            return _bad(key)
+        fields[key] = value
+    _settings_payload(r.broker)                       # makes sure the row exists
+    bp.update_page(r.broker, fields)
+    return _settings_payload(r.broker), 200
+
+
+def rename(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    _settings_payload(r.broker)
+    you = _you(r.broker)
+    try:
+        bp.rename(r.broker, (r.body or {}).get("slug"))
+    except bp.BadSlug:
+        return {"error": "bad_slug", "error_vi": _t("C34", "vi")}, 400
+    except bp.SlugTaken as exc:
+        return {"error": "slug_taken", "suggest": exc.suggest, "error_vi": _t("C33", "vi", suggest=exc.suggest)}, 409
+    except bp.RenameTooSoon as exc:
+        return {"error": "rename_too_soon", "until": exc.until,
+                "error_vi": _t("C35", "vi", you=you.capitalize(), date=bp.format_vn_date(exc.until))}, 409
+    return _settings_payload(r.broker), 200
+
+
+def set_hidden(r):
+    body = r.body or {}
+    lid, hidden = body.get("listing_id"), body.get("hidden")
+    if not isinstance(lid, str) or not lid or not isinstance(hidden, bool):
+        return _bad("listing_id" if not isinstance(lid, str) or not lid else "hidden")
+    if db.owner_of("listing", lid) != r.broker:
+        return {"error": "not_found"}, 404
+    return {"counts": bp.set_hidden(r.broker, lid, hidden)}, 200
+
+
+def _group_ids_ok(broker_id, ids):
+    return isinstance(ids, list) and all(isinstance(i, str) and db.owner_of("listing", i) == broker_id for i in ids)
+
+
+def create_group(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    try:
+        group = bp.create_group(r.broker, (r.body or {}).get("title"))
+    except ValueError:
+        return _bad("title")
+    return group, 201
+
+
+def update_group(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    body = r.body or {}
+    ids = body.get("listing_ids")
+    if ids is not None and not _group_ids_ok(r.broker, ids):
+        return {"error": "not_found"}, 404
+    try:
+        group = bp.update_group(r.broker, int(r.p["group"]), title=body.get("title"), listing_ids=ids, position=body.get("position"))
+    except (ValueError, TypeError):
+        return _bad("title")
+    return (group, 200) if group else ({"error": "not_found"}, 404)
+
+
+def delete_group(r):
+    locked = _locked(r.broker)
+    if locked:
+        return locked, 402
+    return ({"deleted": True}, 200) if bp.delete_group(r.broker, int(r.p["group"])) else ({"error": "not_found"}, 404)
+
+
+def verify_phone(r):
+    """Queue the bot message that asks the broker to share the number with Telegram's own button (spec 5.5)."""
+    from db import notify
+    notify.queue_notification("broker_phone_invite", payload={"broker_id": r.broker})
+    return {"sent": True}, 200
