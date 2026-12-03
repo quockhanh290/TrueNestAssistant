@@ -17,7 +17,7 @@
       return Array.isArray(list) ? list : [];
     } catch (e) { return []; }
   })();
-  var CLIENT_BEDS = [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4+', '4PN+']];
+  var CLIENT_BEDS = [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4+', '4PN+']].map(function (x) { return [x[0], (window.TrueNestUI.bed || String)(x[1])]; });
   var LISTING_CODES = window.TrueNestListingCodes || {};
   var listingCodesRequest = null;
   var AREA_OPTIONS = { districts: DISTRICTS, wards: [] };

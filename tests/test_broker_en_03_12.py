@@ -25,17 +25,25 @@ VI = re.compile(r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽê
                 r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]")
 # Ten ngon ngu viet bang chinh no (khong dich): duoc phep co dau.
 NATIVE = {"Tiếng Việt"}
-VISIBLE_ATTRS = ("aria-label", "placeholder", "title", "alt")
+VN_PRICE = re.compile(r"\d(?:,\d+)?tr\b|\d\s?PN\b")   # gia "28tr", so phong ngu "2PN" (Khanh 03/12: doi thanh 2BR)
+VISIBLE_ATTRS =("aria-label", "placeholder", "title", "alt")
 
 # Man trong pham vi (Khanh duyet 03/12: man landing truoc). Them dan theo nhom.
 SCREENS = ["/settings"]   # nhom 2 (/dashboard, /) them o luot sau: docs/design/broker-en-plan-2026-12-03.md
 MODES = ["delay", "network", "401", "data"]
 
 # Du lieu gia khong dau.
+# Du lieu day du (co can, kenh lien he, cau Zalo/WA) de moi dong phu deu hien ra: du lieu rong da de lot
+# "Hien thi: Goi...", "Zalo chua lien ket...", nhan "Con trong", gia "28tr" (Khanh xem trang that 03/12).
+LISTING = {"id": 1, "status": "submitted", "title": "2PN · Sunrise Tower", "bedroom_label": "2PN", "area_m2": 40,
+           "ward": "An Hai", "price_vnd": 28000000, "photos": []}
 ASCII_REPLIES = {
     "/api/profile": {"name": "Alex Tran", "first_name": "Alex", "tier": "free", "stats": {}, "is_admin": False,
-                     "contacts": None, "bridges": None},
-    "/api/listings": {"listings": [], "items": [], "total": 0},
+                     "contacts": {"saved": True, "channels": {"telegram": {"show": True, "value": "alex_tran"},
+                                                              "zalo": {"show": True, "value": "0900000101"},
+                                                              "whatsapp": {"show": False, "value": ""}}},
+                     "bridges": {"zalo": {"enabled": True, "linked": False}, "whatsapp": {"enabled": False}}},
+    "/api/listings": {"listings": [LISTING], "items": [LISTING], "total": 1},
 }
 
 
@@ -115,6 +123,9 @@ def test_english_screen_has_no_vietnamese(tmp_path, en_table, path, mode):
     assert res["html"], "man khong ve gi"
     left = vietnamese_left(res["html"])
     assert not left, "%s [%s] con chu Viet: %s" % (path, mode, left[:15])
+    # Gia kieu Viet "28tr"/"12,5tr" khong co dau nen VI khong bat: kiem rieng.
+    vnd = sorted({t for t in visible(res["html"]) if VN_PRICE.search(t)})
+    assert not vnd, "%s [%s] con gia kieu Viet: %s" % (path, mode, vnd[:10])
 
 
 @n1.needs_node
@@ -122,6 +133,10 @@ def test_english_screen_has_no_vietnamese(tmp_path, en_table, path, mode):
 def test_default_stays_vietnamese_without_choice(tmp_path, en_table):
     res = render(tmp_path, "/settings", "data", en_table(), prefs={})
     assert vietnamese_left(res["html"]), "khong chon English thi phai giu tieng Viet"
+    # Bo do gia kieu Viet phai bat duoc "28tr" o tieng Viet (khong thi kiem gia o man en khong the do).
+    assert any(VN_PRICE.search(t) for t in visible(res["html"])), "khong thay gia 28tr o tieng Viet"
+    assert "Còn trống" in visible(res["html"])
+    assert any("2PN" in t for t in visible(res["html"])), "khong thay 2PN o tieng Viet"
 
 
 @n1.needs_node
@@ -139,6 +154,25 @@ def test_settings_language_choice_saves_tn3_lang(tmp_path, en_table):
     assert res["clicks"][0], "khong thay o chon English (data-lang=\"en\")"
     assert ["tn3.lang", "en"] in res["afters"][0]["prefSets"]
     assert "select" in res["afters"][0]["haptics"]
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_mutation_bed_label_not_converted_turns_gate_red(tmp_path, en_table):
+    """Pha thu tren ban sao ui2.js trong tmp (khong sua tep that): bed() khong doi PN -> man en lo "2PN"."""
+    table = en_table()
+    base = scripts(table)
+    i = [Path(x).name for x in base].index("ui2.js")
+    src = Path(base[i]).read_text(encoding="utf-8")
+    needle = "return LANG === 'en' ? s.replace("
+    assert needle in src
+    bad = tmp_path / "mut" / "ui2.js"
+    bad.parent.mkdir()
+    bad.write_text(src.replace(needle, "return false ? s.replace("), encoding="utf-8")
+    base[i] = str(bad)
+    res = n1.run(tmp_path, base, path="/settings", mode="data", replies=ASCII_REPLIES,
+                 prefs={"tn3.lang": "en"}, clicks=None, name="en_mut_bed")
+    assert any(VN_PRICE.search(t) for t in visible(res["html"]))
 
 
 @n1.needs_node

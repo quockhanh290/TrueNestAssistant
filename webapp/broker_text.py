@@ -69,6 +69,27 @@ EN = {
     "Xem lại điều khoản": "Review the terms",
     "Trợ giúp": "Help",
     "Quản trị": "Admin",
+    "Hiển thị: Gọi · {list}": "Showing: Call · {list}",
+    "Chỉ hiển thị nút Gọi": "Only the Call button is shown",
+    "{name} đã liên kết": "{name} linked",
+    "{name} chưa liên kết": "{name} not linked",
+    "{name} chưa bật": "{name} off",
+
+    # --- Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram ---
+    "Còn trống": "Available",
+    "Đang đăng": "Posted",
+    "Cần kiểm tra lại": "Needs re-check",
+    "Đã thuê": "Rented",
+    "Đã ký HĐ": "Contract signed",
+    "Hết hạn": "Expired",
+    "Đang thương lượng": "Negotiating",
+    "Đã cọc": "Deposit paid",
+    "Chưa xác nhận": "Unconfirmed",
+    "Bổ sung": "Needs info",
+    "Chưa đăng": "Not posted",
+    "Chưa rõ": "Unknown",
+    "Trang trước": "Back",
+    "3PN trở lên": "3BR or more",
 }
 
 

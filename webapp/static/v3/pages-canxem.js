@@ -213,7 +213,7 @@
         var f = o.fields || {}, on = String(o.id) === String(pickedId);
         return '<button type="button" class="dc-chip' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on + '" data-cx-old="' + esc(o.id) + '"><b>' + esc(f.price_vnd != null ? (UI.fmtPrice(f.price_vnd) || f.price_vnd) : 'Chưa có giá') + '</b>' +
           '<span>' + esc(f.address || f.district || 'Chưa có địa chỉ') + '</span>' +
-          '<span>' + esc([fmtValue('property_type', f.property_type), f.bedrooms != null ? f.bedrooms + 'PN' : '', o.status_label].filter(function (x) { return x && x !== '-'; }).join(' · ')) + '</span></button>';
+          '<span>' + esc([fmtValue('property_type', f.property_type), f.bedrooms != null ? (window.TrueNestUI.bed || String)(f.bedrooms + 'PN') : '', o.status_label].filter(function (x) { return x && x !== '-'; }).join(' · ')) + '</span></button>';
       }).join('') + '</div>';
   }
   function compareBlock(d, od) {

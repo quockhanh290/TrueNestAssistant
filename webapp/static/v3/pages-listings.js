@@ -8,7 +8,7 @@
   var PAGE = 100;               // server giới hạn tối đa 100 căn / lượt
   /* Bộ lọc tình trạng do máy chủ định nghĩa (db.search_listings): active = submitted + uncertain + active; waiting = draft + pending_info; rented. */
   var STATUS_LABEL = { active: 'Còn trống', waiting: 'Chờ bổ sung', rented: 'Đã thuê' };
-  var BED_LABEL = { studio: 'Studio', '1': '1PN', '2': '2PN', '3+': '3PN trở lên' };
+  var BED_LABEL = { studio: 'Studio', '1': (window.TrueNestUI.bed || String)('1PN'), '2': (window.TrueNestUI.bed || String)('2PN'), '3+': (window.TrueNestUI.bed || String)((window.TrueNestUI.T || String)('3PN trở lên')) };
 
   var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
@@ -403,7 +403,7 @@
         if (state.district && !districts[state.district]) dOpts.push([state.district, state.district]);
         body.innerHTML =
           seg('Tình trạng', 'status', [['active', 'Còn trống'], ['waiting', 'Chờ bổ sung'], ['rented', 'Đã thuê']]) +
-          seg('Phòng ngủ', 'bedrooms', [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3+', '3PN+']]) +
+          seg('Phòng ngủ', 'bedrooms', [['studio', 'Studio'], ['1', BED_LABEL['1']], ['2', BED_LABEL['2']], ['3+', (window.TrueNestUI.bed || String)('3PN+')]]) +
           (dOpts.length ? seg('Khu vực', 'district', dOpts) : '') +
           '<div class="field"><span class="field__label">Giá thuê (triệu/tháng)</span><div class="range">' +
           '<input type="number" id="f-min" inputmode="decimal" min="0" step="0.5" placeholder="Từ" aria-label="Giá từ, triệu mỗi tháng" value="' + esc(state.minPrice) + '"> – ' +

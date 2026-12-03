@@ -63,3 +63,27 @@ Nguồn: `webapp/broker_text.py`. Chỗ trống `{...}` là phần app tự đi�
 | 49 | Xem lại điều khoản | Review the terms |
 | 50 | Trợ giúp | Help |
 | 51 | Quản trị | Admin |
+| 52 | Hiển thị: Gọi · {list} | Showing: Call · {list} |
+| 53 | Chỉ hiển thị nút Gọi | Only the Call button is shown |
+| 54 | {name} đã liên kết | {name} linked |
+| 55 | {name} chưa liên kết | {name} not linked |
+| 56 | {name} chưa bật | {name} off |
+
+## Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram
+
+| # | Tiếng Việt (gốc) | English |
+|---|---|---|
+| 57 | Còn trống | Available |
+| 58 | Đang đăng | Posted |
+| 59 | Cần kiểm tra lại | Needs re-check |
+| 60 | Đã thuê | Rented |
+| 61 | Đã ký HĐ | Contract signed |
+| 62 | Hết hạn | Expired |
+| 63 | Đang thương lượng | Negotiating |
+| 64 | Đã cọc | Deposit paid |
+| 65 | Chưa xác nhận | Unconfirmed |
+| 66 | Bổ sung | Needs info |
+| 67 | Chưa đăng | Not posted |
+| 68 | Chưa rõ | Unknown |
+| 69 | Trang trước | Back |
+| 70 | 3PN trở lên | 3BR or more |

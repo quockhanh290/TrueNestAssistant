@@ -13,7 +13,7 @@
   function bedLabel(n) {
     if (n === null || n === undefined || n === '') return '';
     if (String(n).toLowerCase() === 'studio') return 'Studio';
-    return Number(n) === 0 ? 'Studio' : n + 'PN';
+    return Number(n) === 0 ? 'Studio' : (window.TrueNestUI.bed || String)(n + 'PN');
   }
   function goLink(path, label, cls) { return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
   function goUrl(path) { return U3.href(path); }
@@ -73,7 +73,7 @@
       plain = prefix + (head ? ' · ' + head : '');
       titleHtml = esc(head || prefix);
     } else {
-      if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
+      if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*(?:PN|BR)|Studio)\s*[·\-–,]\s*/i, '') || plain;
       titleHtml = esc(plain);
     }
     var notes = [l.fit_note, l.pet_note, l.over_budget_note, l.floor_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);

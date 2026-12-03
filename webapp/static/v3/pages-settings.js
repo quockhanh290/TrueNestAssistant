@@ -112,7 +112,7 @@
   function bridgeSummary(d) {
     return BRIDGE_ORDER.map(function (k) {
       var s = bridgeState(d && d[k]);
-      return BRIDGE[k].name + ' ' + (s === 'on' ? 'đã liên kết' : s === 'none' ? 'chưa liên kết' : 'chưa bật');
+      return T(s === 'on' ? '{name} đã liên kết' : s === 'none' ? '{name} chưa liên kết' : '{name} chưa bật', { name: BRIDGE[k].name });
     }).join(' · ');
   }
   function bridgeCard(k, c, code) {
@@ -186,9 +186,9 @@
     });
   }
   function contactSummary(c) {
-    if (!c || !c.channels) return 'Chọn kênh liên hệ với khách';
+    if (!c || !c.channels) return T('Chọn kênh liên hệ với khách');
     var on = ctShown(c).map(function (k) { return CT[k].name; });
-    return on.length ? 'Hiển thị: Gọi · ' + on.join(' · ') : 'Chỉ hiển thị nút Gọi';
+    return on.length ? T('Hiển thị: Gọi · {list}', { list: on.join(' · ') }) : T('Chỉ hiển thị nút Gọi');
   }
   function ctInputText(k, v) { v = String(v || ''); return !v ? '' : k === 'telegram' ? '@' + v.replace(/^@/, '') : k === 'whatsapp' ? '+' + v.replace(/^\+/, '') : v; }
   function ctCheck(k, raw) {

@@ -66,7 +66,7 @@
   var PTYPE = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà phố', villa: 'Biệt thự', room: 'Phòng trọ' };
   var LANG = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' };
   var TEXT_NEED = { language: 1, contacts: 1, preferred: 1, excluded: 1 };
-  function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : n + 'PN'); }
+  function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : (window.TrueNestUI.bed || String)(n + 'PN')); }
   function budgetText(c) {
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
     function tr(v) { return UI.fmtPrice(v).replace('tr', ''); }

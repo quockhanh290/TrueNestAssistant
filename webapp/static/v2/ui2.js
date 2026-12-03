@@ -45,15 +45,18 @@
     var n = Number(vnd);
     if (!isFinite(n) || n <= 0) return '';
     if (n < 1e6) return Math.round(n / 1e3) + 'k';
-    var s = (Math.round(n / 1e5) / 10).toString().replace('.', ',');
-    return s + 'tr';
+    return millions(n);
+  }
+  /* BROKER-EN: tieng Anh viet 12.5M (dau cham), tieng Viet 12,5tr. */
+  function millions(n) {
+    var s = (Math.round(n / 1e5) / 10).toString();
+    return LANG === 'en' ? s + 'M' : s.replace('.', ',') + 'tr';
   }
   function fmtMoney(vnd) {
     var n = Number(vnd);
     if (!isFinite(n) || n === 0) return '0 ₫';   /* 0tr trong Space Grotesk đọc như chữ O */
     if (n > 0 && n < 1e6) return Math.round(n / 1e3) + 'k';
-    var s = (Math.round(n / 1e5) / 10).toString().replace('.', ',');
-    return s + 'tr';
+    return millions(n);
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* Lịch xem tính theo giờ Việt Nam (UTC+7) dù máy người xem ở múi giờ nào. */
@@ -671,7 +674,9 @@
   }
 
   /* ---------- trạng thái và tiêu đề của căn ---------- */
-  function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
+  function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : bed(String(s)); }
+  /* BROKER-EN: so phong ngu viet tat "3PN" (phong ngu) -> "3BR" o tieng Anh; nhan may chu gui di qua cleanLabel. */
+  function bed(s) { s = String(s == null ? '' : s); return LANG === 'en' ? s.replace(/(\d)\s?PN\b/g, '$1BR') : s; }
   /** Bỏ đúng cụm emoji đầu nhãn do API thêm để trình bày, còn chữ máy chủ gửi giữ nguyên. */
   function stripLeadingEmoji(s) {
     var label = cleanLabel(s);
@@ -688,17 +693,17 @@
    *  "Sắp trống" của mẫu 3 chưa có trạng thái tương ứng trong API (xem báo cáo): chưa dùng. */
   function listingStatus(l) {
     var code = l.status, days = Number(l.refresh_days) || 0;
-    if (l.needs_refresh === true) return { key: 'urgent', label: 'Cần kiểm tra lại', quiet: false, days: days };
-    if (code === 'rented') return { key: 'rented', label: 'Đã thuê', quiet: true, days: days };
-    if (code === 'contracted') return { key: 'rented', label: 'Đã ký HĐ', quiet: true, days: days };
-    if (code === 'expired') return { key: 'rented', label: 'Hết hạn', quiet: true, days: days };
-    if (code === 'negotiating') return { key: 'soon', label: 'Đang thương lượng', quiet: false, days: days };
-    if (code === 'deposited') return { key: 'soon', label: 'Đã cọc', quiet: false, days: days };
-    if (code === 'uncertain') return { key: 'soon', label: 'Chưa xác nhận', quiet: false, days: days };   // máy chủ vẫn tính là còn trống (AVAILABLE_LISTING_STATUSES)
+    if (l.needs_refresh === true) return { key: 'urgent', label: T('Cần kiểm tra lại'), quiet: false, days: days };
+    if (code === 'rented') return { key: 'rented', label: T('Đã thuê'), quiet: true, days: days };
+    if (code === 'contracted') return { key: 'rented', label: T('Đã ký HĐ'), quiet: true, days: days };
+    if (code === 'expired') return { key: 'rented', label: T('Hết hạn'), quiet: true, days: days };
+    if (code === 'negotiating') return { key: 'soon', label: T('Đang thương lượng'), quiet: false, days: days };
+    if (code === 'deposited') return { key: 'soon', label: T('Đã cọc'), quiet: false, days: days };
+    if (code === 'uncertain') return { key: 'soon', label: T('Chưa xác nhận'), quiet: false, days: days };   // máy chủ vẫn tính là còn trống (AVAILABLE_LISTING_STATUSES)
     /* BWFIX3: nhãn nháp theo một luật máy chủ (listing_rules.draft_label): "Bổ sung" khi thiếu mục, "Chưa đăng" khi đủ. */
-    if (code === 'draft' || code === 'pending_info') return { key: 'soon', label: cleanLabel(l.draft_label) || 'Bổ sung', quiet: false, days: days };
-    if (code === 'submitted' || code === 'active') return { key: 'open', label: code === 'active' ? 'Đang đăng' : 'Còn trống', quiet: false, days: days };
-    return { key: 'soon', label: 'Chưa rõ', quiet: false, days: days };
+    if (code === 'draft' || code === 'pending_info') return { key: 'soon', label: T(cleanLabel(l.draft_label) || 'Bổ sung'), quiet: false, days: days };
+    if (code === 'submitted' || code === 'active') return { key: 'open', label: T(code === 'active' ? 'Đang đăng' : 'Còn trống'), quiet: false, days: days };
+    return { key: 'soon', label: T('Chưa rõ'), quiet: false, days: days };
   }
 
   /** Administrative districts were superseded in 2025.  Keep old records
@@ -1008,7 +1013,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
-    T: T, lang: lang,
+    T: T, lang: lang, bed: bed,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

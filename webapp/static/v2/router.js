@@ -98,7 +98,7 @@
     if (needBack && !PF.hasNativeBack()) {
       var crumb = doc.createElement('button');
       crumb.type = 'button'; crumb.className = 'crumb'; crumb.setAttribute('data-chrome', '');
-      crumb.innerHTML = root.TrueNestUI.ICON.back(16) + '<span>Trang trước</span>';
+      crumb.innerHTML = root.TrueNestUI.ICON.back(16) + '<span>' + root.TrueNestUI.esc((root.TrueNestUI.T || String)('Trang trước')) + '</span>';
       crumb.addEventListener('click', function () { App.back(); });
       var header = entry.el.querySelector('[data-page-header]');
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
