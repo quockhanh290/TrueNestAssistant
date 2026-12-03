@@ -3515,3 +3515,61 @@ def notice_offers_text(homes, agents, need, lang):
                agents=_count_words(_OFFERS_AGENTS, int(agents), lang), need=_NEED_BRACKETS.get(lang, " ({})").format(need)
                if need else "")
     return head + "\n" + get("notice_offers_next", lang)
+
+
+# RENTERTIMESACK (Khanh approved the Vietnamese 02/12/2026): after the renter sends her free times in the mini app, Ember
+# tells her how many times went to how many agents (for how many of her homes), what happens next and that
+# "Edit free times" opens the times screen. One extra line only when some homes could not be sent (agent locked).
+# English is the source copy, translated close to the approved Vietnamese.
+_add_texts({
+    "en": {"notice_times_sent_head": "Sent your <b>{slots}</b> to <b>{agents}</b> ({homes} you picked) ✅",
+           "notice_times_sent_next": "The agent will pick one of these times. Once a viewing is booked, we'll message you right away.",
+           "notice_times_sent_edit": "To change your times: tap <b>Edit free times</b> below.",
+           "notice_times_sent_held": "<b>{homes}</b> could not be sent yet because the agent is temporarily not taking viewings.",
+           "btn_edit_times": "Edit free times"},
+    "vi": {"notice_times_sent_head": "Đã gửi <b>{slots}</b> của [[you]] tới <b>{agents}</b> ({homes} [[you]] chọn) ✅",
+           "notice_times_sent_next": "Môi giới sẽ chọn một giờ trong số đó. Có lịch xem là mình nhắn [[you]] ngay.",
+           "notice_times_sent_edit": "Muốn đổi giờ: bấm <b>Sửa giờ rảnh</b> bên dưới.",
+           "notice_times_sent_held": "<b>{homes}</b> chưa gửi được vì môi giới tạm thời không nhận lịch.",
+           "btn_edit_times": "Sửa giờ rảnh"},
+    "ru": {"notice_times_sent_head": "Ваше свободное время (<b>{slots}</b>) отправлено <b>{agents}</b> (выбранных вами объектов: {homes}) ✅",
+           "notice_times_sent_next": "Риелтор выберет один из этих слотов. Как только просмотр будет назначен, мы сразу вам напишем.",
+           "notice_times_sent_edit": "Чтобы изменить время, нажмите <b>Изменить свободное время</b> ниже.",
+           "notice_times_sent_held": "Пока не отправлено: <b>{homes}</b> — риелтор временно не принимает записи на просмотр.",
+           "btn_edit_times": "Изменить свободное время"},
+    "zh": {"notice_times_sent_head": "已将您的 <b>{slots}</b>发送给 <b>{agents}</b>（您选的 {homes}）✅",
+           "notice_times_sent_next": "经纪人会从中选一个时间。一旦约好看房，我们会立即通知您。",
+           "notice_times_sent_edit": "想修改时间：点击下方的 <b>修改空闲时间</b>。",
+           "notice_times_sent_held": "<b>{homes}</b>暂未发送，因为经纪人暂时不接受预约。",
+           "btn_edit_times": "修改空闲时间"},
+    "ko": {"notice_times_sent_head": "<b>{slots}</b>을 <b>{agents}</b>에게 보냈어요 (선택한 {homes}) ✅",
+           "notice_times_sent_next": "중개인이 그중 한 시간을 고릅니다. 방문 일정이 잡히면 바로 알려 드릴게요.",
+           "notice_times_sent_edit": "시간을 바꾸려면 아래 <b>가능한 시간 수정</b>을 누르세요.",
+           "notice_times_sent_held": "<b>{homes}</b>는 중개인이 잠시 일정을 받지 않아 아직 보내지 못했어요.",
+           "btn_edit_times": "가능한 시간 수정"},
+})
+
+_TIMES_SLOTS = {"en": ("{n} free time", "{n} free times"), "vi": ("{n} giờ rảnh",),
+                "ru": ("{n} слот", "{n} слота", "{n} слотов"),
+                "zh": ("{n} 个空闲时间",), "ko": ("가능한 시간 {n}개",)}
+_TIMES_AGENTS = {"en": ("{n} agent", "{n} agents"), "vi": ("{n} môi giới",),
+                 "ru": ("{n} риелтору", "{n} риелторам", "{n} риелторам"),        # dative: "отправлено 2 риелторам"
+                 "zh": ("{n} 位经纪人",), "ko": ("중개인 {n}명",)}
+_TIMES_HOMES = {"en": ("{n} home", "{n} homes"), "vi": ("{n} căn",),
+                "ru": ("{n}", "{n}", "{n}"), "zh": ("{n} 套房源",), "ko": ("매물 {n}개",)}
+_TIMES_HELD = {"en": ("{n} home", "{n} homes"), "vi": ("{n} căn",),
+               "ru": ("{n} объект", "{n} объекта", "{n} объектов"), "zh": ("{n} 套房源",), "ko": ("매물 {n}개",)}
+
+
+def notice_times_sent_text(slots, agents, homes, held, lang):
+    """RENTERTIMESACK: the "your free times were sent" notice (HTML). ``slots`` = times the renter just sent,
+    ``agents`` / ``homes`` = agents whose invitation now carries those times and their homes, ``held`` = homes of agents
+    that could not take the times (fee block / refresh cooldown / cancelled, not reopened); 0 = no extra line."""
+    lines = [get("notice_times_sent_head", lang, slots=_count_words(_TIMES_SLOTS, int(slots), lang),
+                 agents=_count_words(_TIMES_AGENTS, int(agents), lang),
+                 homes=_count_words(_TIMES_HOMES, int(homes), lang)),
+             get("notice_times_sent_next", lang)]
+    if int(held or 0) > 0:
+        lines.append(get("notice_times_sent_held", lang, homes=_count_words(_TIMES_HELD, int(held), lang)))
+    lines.append(get("notice_times_sent_edit", lang))
+    return "\n".join(lines)

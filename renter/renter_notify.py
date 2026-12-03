@@ -399,6 +399,10 @@ def _still_due(conn, row, request, now):
             "SELECT COUNT(*) FROM match_responses WHERE request_id=?", (ids[0],)).fetchone()[0]
         if state["round"] != payload.get("round") or held < state["cap"]:
             return False
+    if kind == "notice:times_sent" and conn.execute(
+            "SELECT 1 FROM renter_message_queue WHERE request_id=? AND kind='notice:booked' AND created_at>=? LIMIT 1",
+            (row["request_id"], row["created_at"])).fetchone():
+        return False        # RENTERTIMESACK: held (quiet hours) until a viewing was booked: the booking says more, drop it
     if kind == "notice:booked":
         payload = json.loads(row["payload"] or "{}")
         current = conn.execute(

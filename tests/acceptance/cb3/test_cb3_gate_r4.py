@@ -307,6 +307,9 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
     # RENTNOTIFY (Khanh 29/11): notice:listing_changed has its own scenes at the end of this file (its words come from
     # renter_text.listing_changed_text, one text per change, not from one KINDS key).
     found -= {"listing_changed"}
+    # RENTERTIMESACK (Khanh 02/12): notice:times_sent has its own scenes in all five languages in
+    # tests/acceptance/rentertimesack (its words come from renter_text.notice_times_sent_text, not one KINDS key).
+    found -= {"times_sent"}
     assert found and found - set(KEYS) == set()
 
 

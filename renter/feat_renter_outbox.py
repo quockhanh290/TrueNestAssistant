@@ -223,6 +223,10 @@ def _content(row, request):
     if kind == "notice:slots_gone":
         return renter_text.get("notice_slots_passed" if payload.get("passed") else "notice_slots_gone", lang), _button(
             renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    if kind == "notice:times_sent":               # RENTERTIMESACK (Khanh 02/12): times sent, next step, Edit opens the times
+        body = renter_text.notice_times_sent_text(payload.get("slots", 0), payload.get("brokers", 0),
+                                                  payload.get("homes", 0), payload.get("held", 0), lang)
+        return body, _button(renter_text.get("btn_edit_times", lang), "/schedule/" + request["id"])
     if kind == "notice:booked":
         broker, titles = renter_notify.booking_details(
             request["id"], payload.get("broker_id"))
@@ -267,7 +271,7 @@ async def _renter_tick(ctx):
         try:
             text, markup = _content(row, request)
             kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}
-            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals"):
+            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals", "notice:times_sent"):
                 kwargs["parse_mode"] = "HTML"
             await ctx.bot.send_message(**kwargs)
         except Exception as exc:

@@ -66,6 +66,14 @@ def vn_ts(days, hour, minute=0, second=0):
     return dt.datetime(d.year, d.month, d.day, hour, minute, second, tzinfo=VN).timestamp()
 
 
+def _is_times_ack(call):
+    """The RENTERTIMESACK receipt: one web button labelled Edit free times (any language) opening /v3/schedule/<rid>."""
+    text = prod("renter.renter_text")
+    labels = {text.get("btn_edit_times", lang) for lang in LANGS}
+    web = [b for b in buttons(call) if getattr(b, "web_app", None)]
+    return any(b.text in labels and "/v3/schedule/" in b.web_app.url for b in web)
+
+
 T0 = vn_ts(0, 8)
 SLOTS = (vn_ts(1, 9), vn_ts(1, 10), vn_ts(1, 14), vn_ts(2, 9))
 
@@ -168,12 +176,17 @@ class Cb3World(CWorld):
         run(need("renter.feat_renter_outbox", "renter_tick")(make_ctx(bot)))
         return bot
 
-    def told(self, bot, tg=RENTER_TG):
+    def told(self, bot, tg=RENTER_TG, acks=False):
         """Texts sent to this chat."""
-        return [c["text"] for c in self.told_calls(bot, tg)]
+        return [c["text"] for c in self.told_calls(bot, tg, acks=acks)]
 
-    def told_calls(self, bot, tg=RENTER_TG):
-        return [c for c in bot.calls if c["method"] == "send_message" and c["chat_id"] == tg]
+    def told_calls(self, bot, tg=RENTER_TG, acks=False):
+        """RENTERTIMESACK (Khanh 02/12): every save of free times now also sends the renter one "your times were sent"
+        receipt (notice:times_sent, tested in tests/acceptance/rentertimesack). The CB3 counts are about the OTHER
+        notices, so that receipt is left out unless acks=True. It is recognised by its one button, the Edit-free-times
+        door to the times screen, in any of the five languages."""
+        calls = [c for c in bot.calls if c["method"] == "send_message" and c["chat_id"] == tg]
+        return calls if acks else [c for c in calls if not _is_times_ack(c)]
 
     def deliver(self, bot=None, n=6):
         """Run the broker bot sender until the queue is empty."""

@@ -471,11 +471,14 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
             for row in chosen:
                 grouped.setdefault(row["broker_id"], []).append(row["listing_id"])
             eligible = {}
+            held_homes = 0          # RENTERTIMESACK: homes of agents who cannot take the times now
             for broker_id, listing_ids in grouped.items():
                 cooldown = refresh.get_refresh_cooldown(broker_id, path=path)
                 locked = broker_terms.is_fee_blocked(broker_id, now=now, path=path) or (cooldown and float(cooldown) > now)
                 if not locked:
                     eligible[broker_id] = listing_ids
+                else:
+                    held_homes += len(listing_ids)
             if not eligible:
                 return {"error": "no_broker"}, 409
             booked_slots = [row[0] for row in conn.execute(
@@ -495,6 +498,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                 conn.execute("UPDATE send_queue SET status='failed' WHERE kind='renter_lead'"
                              f" AND status='queued' AND request_id IN ({marks})", match_ids)
             rebook_refused = 0
+            reached = {}            # RENTERTIMESACK: agent -> homes, whose pending invitation now carries these times
             for broker_id, listing_ids in eligible.items():
                 existing = conn.execute("SELECT status,viewing_id,cancelled_by,reopen_count FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                                         (request_id, broker_id)).fetchone()
@@ -509,6 +513,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                         pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="invite_reopened", actor="renter", detail={"from_status": "cancelled", "reopen_count": int(existing["reopen_count"] or 0) + 1}, now=now)
                     elif existing["status"] == "cancelled":
                         rebook_refused += 1
+                        held_homes += len(listing_ids)
                         continue
                     elif existing["status"] == "closed":
                         if not conn.execute(
@@ -525,6 +530,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                                          " reminded_at=NULL,updated_at=? WHERE request_id=? AND broker_id=?",
                                          (len(listing_ids), now, now, request_id, broker_id))
                             pair_events.record(conn, request_id=request_id, broker_id=broker_id, kind="times_updated", actor="renter", detail=shown, now=now)
+                            reached[broker_id] = len(listing_ids)    # still invited: the new times reach him too
                         continue
                 else:
                     conn.execute("INSERT INTO renter_contact_intents"
@@ -538,10 +544,30 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                              " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
                              " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
                              (request_id, broker_id, json.dumps(payload), now))
+                reached[broker_id] = len(listing_ids)
+            if reached:
+                _queue_times_sent(conn, request, {"slots": len(slots), "brokers": len(reached),
+                                                  "homes": sum(reached.values()), "held": held_homes}, now)
             conn.commit()
     except Exception:
         return {"error": "write_failed"}, 500
     return {"ok": True, "rebook_refused": rebook_refused}, 200
+
+
+TIMES_SENT_KIND = "notice:times_sent"
+
+
+def _queue_times_sent(conn, request, payload, now):
+    """RENTERTIMESACK: one "your times were sent" notice per save; an unsent older one is replaced, never stacked."""
+    body = json.dumps(payload, ensure_ascii=False)
+    queued = conn.execute(
+        "SELECT id FROM renter_message_queue WHERE request_id=? AND kind=? AND sent_at IS NULL AND failed_at IS NULL"
+        " ORDER BY created_at DESC LIMIT 1", (request["id"], TIMES_SENT_KIND)).fetchone()
+    if queued:
+        conn.execute("UPDATE renter_message_queue SET payload=?,created_at=?,next_try_at=?,attempts=0 WHERE id=?",
+                     (body, now, now, queued["id"]))
+        return
+    _queue_notice(conn, request, TIMES_SENT_KIND, uuid.uuid4().hex, payload, now)
 
 
 def _listing_row(conn, listing_id):
