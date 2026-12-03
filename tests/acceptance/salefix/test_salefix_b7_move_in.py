@@ -12,7 +12,9 @@ from salefix_harness import *  # noqa: F401,F403
 from salefix_harness import env, prod
 from cb_harness import T0
 
-CASES = [("dọn vào đầu tháng 11", "2026-11-01"),
+# Khanh quyết 03/12 (RENTERINTAKE A mục 2): the current month never reads as a day already past; on 3/11
+# "đầu tháng 11" is today (was 01/11). See tests/test_ruleread_fix_03_12.py. Other months keep the 1st/15th/last.
+CASES = [("dọn vào đầu tháng 11", "2026-11-03"),
          ("dọn vào giữa tháng 11", "2026-11-15"),
          ("dọn vào cuối tháng 11", "2026-11-30"),
          ("dọn vào giữa tháng 12", "2026-12-15"),

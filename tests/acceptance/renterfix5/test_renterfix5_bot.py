@@ -147,5 +147,6 @@ def test_t2_confirm_summary_shows_the_day_and_month_not_the_iso_date(rw, monkeyp
     for n, lang in enumerate(("en", "vi")):
         env = Env(rw, 886400 + n)
         body = env.say(SAMPLES[lang][0], lang)[0]["text"]
-        assert re.search(r"\b01/11\b", body), body
+        # Khanh quyết 03/12: "đầu tháng 11" said on 3/11 (harness clock) is today, 03/11, not the past 01/11.
+        assert re.search(r"\b03/11\b", body), body
         assert not re.search(r"\d{4}-\d{2}-\d{2}", body), body

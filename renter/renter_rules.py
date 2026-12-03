@@ -220,7 +220,8 @@ def redact_phones(text):
 
 
 def read_request(text, now):
-    return {"parsed": demand_ai._fallback(text, now),
+    # 03/12: same current-month clamp as the AI path (read_demand_ex), so both paths agree on move_in.
+    return {"parsed": demand_ai._clamp_month_move_in(demand_ai._fallback(text, now), now),
             "clean_text": redact_phones(text)}
 
 

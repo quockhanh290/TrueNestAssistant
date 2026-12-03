@@ -84,8 +84,9 @@ def test_prompt_tells_the_model_today_in_vietnam(ai):
 
 def test_ai_guessed_year_same_month_stays_this_month(ai):
     # month level, same rule as the parser (SALEFIX B7: "đầu tháng 11" said in November = this November)
+    # Khanh quyết 03/12 (RENTERINTAKE A mục 2): the current month never reads as a past day: today, not 01/11.
     ai("2025-11-01")
-    assert demand_ai.read_demand("studio 8 triệu, dọn vào đầu tháng 11", NOW)["move_in"] == "2026-11-01"
+    assert demand_ai.read_demand("studio 8 triệu, dọn vào đầu tháng 11", NOW)["move_in"] == "2026-11-19"
 
 
 def test_rules_month_behind_today_goes_next_year():
