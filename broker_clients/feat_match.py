@@ -1224,6 +1224,10 @@ async def send_outbox_notifications(ctx):
                 # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
                 from intake.feat_bridge_link import send_from_outbox
                 await send_from_outbox(ctx, n.get("payload") or {})
+            elif n["ntype"] == "broker_phone_invite":
+                # BROKER-KHO: invite to share the number with Telegram's button (account/feat_phone_verify.py).
+                from account.feat_phone_verify import send_invite
+                await send_invite(ctx, n.get("payload") or {})
             elif n["ntype"] == "broker_text":
                 # QUIETPRON: a job's one-off text held for the broker's quiet hours (db.notify.hold_text_if_quiet).
                 payload = n.get("payload") or {}

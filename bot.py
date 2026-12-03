@@ -2744,6 +2744,8 @@ def main():
             filters.ANIMATION), on_unsupported_message))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.PHOTO, feat_intake.on_photo))
+    from account import feat_phone_verify  # BROKER-KHO: share-number button
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.CONTACT, feat_phone_verify.on_contact))
     app.add_error_handler(on_error)
     register_jobs(app)
     import graceful_stop
