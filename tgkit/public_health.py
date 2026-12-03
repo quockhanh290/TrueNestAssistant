@@ -24,6 +24,12 @@ FIX_HINT = ("Chạy trên Windows: ssh -i ~/.ssh/id_ed25519_vps root@103.82.26.2
             "< deploy/vps/staging_tunnel_fix.sh")
 
 
+def _is_quick_tunnel(base):
+    """True for a random *.trycloudflare.com address (changes on restart); False for a fixed domain."""
+    host = base.split("://", 1)[-1].split("/", 1)[0].lower()
+    return host.endswith(".trycloudflare.com")
+
+
 def _state(env, name):
     return admin_notify._alert_dir() / f"public-{name}-{env}"
 
@@ -83,14 +89,21 @@ def check(env, base_url, timeout=10.0, hint=FIX_HINT):
         fails = 1
     _write(counter, str(fails))
     if fails >= FAILS_TO_ALERT:
+        if _is_quick_tunnel(base):
+            cause = "Thường do đường hầm tạm chết hoặc đổi địa chỉ.\n"
+            effect = "Lệnh tự tạo lại đường hầm, ghi địa chỉ mới vào WEBAPP_URL và khởi động lại web + 2 bot."
+        else:
+            cause = "Thường do đường hầm có tên (cloudflared) hoặc web staging đang dừng.\n"
+            effect = ("Lệnh khởi động lại đường hầm có tên + web; địa chỉ giữ nguyên nên link /s/ đã gửi vẫn dùng được "
+                      "khi mở lại. Vẫn hỏng thì xem trang Cloudflare Zero Trust > Tunnels.")
         admin_notify.incident(
             key,
             f"🚨 Mini app ({env}) không mở được từ ngoài {fails} lần kiểm liền: {reason}.\n"
             f"Địa chỉ: {base}\n"
             "Môi giới bấm Menu sẽ thấy trang trắng, link /s/ gửi khách không mở được. "
-            "Thường do đường hầm tạm chết hoặc đổi địa chỉ.\n"
+            f"{cause}"
             f"{hint}\n"
-            "Lệnh tự tạo lại đường hầm, ghi địa chỉ mới vào WEBAPP_URL và khởi động lại web + 2 bot.")
+            f"{effect}")
     return "fail"
 
 

@@ -1,0 +1,34 @@
+# Duong ham Cloudflare CO TEN cho staging (STAGING-DOMAIN 03/12/2026): ten mien co dinh staging.truenest.vn.
+# Thay truenest-tunnel-staging (quick tunnel, URL doi moi lan chay lai) + truenest-tunnel-wa@staging.
+# Kieu "remotely-managed": luat dinh tuyen nam o Cloudflare Zero Trust > Tunnels > truenest-staging > Public Hostnames
+#   1. staging.truenest.vn, path wa-webhook.*  -> http://127.0.0.1:18090  (cau WhatsApp)
+#   2. staging.truenest.vn                     -> http://127.0.0.1:18081  (mini app staging)
+# Token chi chay duoc dung mot ham nay (khong phai cert.pem cua ca zone). Ghi bang set-tunnel-token.ps1,
+# tep /etc/truenest/cloudflared-staging.token (640 root:truenest). Khong co tep thi unit khong chay.
+# Bat: set-tunnel-token.ps1 tu enable --now. Chuyen WEBAPP_URL: staging_domain_cutover.sh --apply.
+[Unit]
+Description=TrueNest staging named Cloudflare tunnel (staging.truenest.vn)
+After=network-online.target truenest-web@staging.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+ConditionPathExists=/etc/truenest/cloudflared-staging.token
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-staging.slice
+Environment=HOME=/opt/truenest
+# --metrics cong co dinh 20251 (quick tunnel dung 20250): xem so ket noi o http://127.0.0.1:20251/metrics
+ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20251 run --token-file /etc/truenest/cloudflared-staging.token
+Restart=always
+RestartSec=5
+MemoryMax=300M
+TasksMax=300
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

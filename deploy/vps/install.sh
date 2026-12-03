@@ -47,6 +47,9 @@ for f in deploy.sh opsctl opsreport backup_r2.sh restore_r2.sh r2_tool.py; do ru
 run install -o truenest -g truenest -m 0644 "$SRC/r2_lib.sh" "$TN_ROOT/bin/r2_lib.sh"
 # root chay (timer) nen dat ngoai /opt/truenest/bin: truenest ghi duoc thu muc do -> thay duoc tep = leo quyen root
 run install -o root -g root -m 0755 "$SRC/disk_guard.sh" /usr/local/sbin/truenest-disk-guard
+# watcher quick tunnel cung chay bang root (03/12): truoc day cai tay vao /opt/truenest/bin (truenest ghi duoc) -> doi sang day
+run install -o root -g root -m 0755 "$SRC/tunnel_staging_sync.sh" /usr/local/sbin/truenest-tunnel-staging-sync
+run rm -f "$TN_ROOT/bin/tunnel_staging_sync.sh"
 
 echo "== 3. registry + mau env"
 if [ -e "$TN_ETC/registry.toml" ] && [ "$FORCE_REG" != 1 ]; then
@@ -88,5 +91,5 @@ Xong buoc cai. Chua bat gi. Tiep theo (bang tay):
   1. Tao /etc/truenest/prod.env tu env.example (thay ENVNAME, dien token), chmod 640, chown root:truenest.
   2. cd /opt/truenest/app && git clone/pull ma nguon; sudo -u truenest /opt/truenest/bin/deploy.sh main prod  (se bao loi neu chua enable don vi nao: enable truoc, xem README)
   3. systemctl enable --now truenest-web@prod truenest-bot@prod  (renter khi co token)
-  4. Caddy: xem README, chi khi co ten mien.
+  4. Ten mien staging: duong ham co ten (truenest-tunnel-named-staging, docs/ops/staging-domain-2026-12-03.md), khong Caddy.
 MSG

@@ -79,6 +79,14 @@ apply() {  # $1 = URL moi (https://...)
 log "bat dau; theo doi $METRICS"
 while true; do
   host=$(current_url)
+  # STAGING-DOMAIN 03/12: WEBAPP_URL da la ten mien co dinh -> khong bao gio ghi de bang URL quick tunnel
+  # (phong khi ai bat lai unit nay). Lui ve quick tunnel: staging_domain_cutover.sh --rollback ghi lai URL trycloudflare truoc.
+  cur=$(env_url)
+  if [ -n "$cur" ] && ! [[ "$cur" =~ \.trycloudflare\.com/?$ ]]; then
+    [ -z "${SKIP_LOGGED:-}" ] && { log "WEBAPP_URL la ten mien co dinh ($cur), bo qua quick tunnel"; SKIP_LOGGED=1; }
+    sleep 60; continue
+  fi
+  SKIP_LOGGED=
   if [ -n "$host" ]; then
     new="https://$host"
     if [ "$new" != "$(env_url)" ] || [ -e "$PENDING" ]; then

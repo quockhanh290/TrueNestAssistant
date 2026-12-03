@@ -146,14 +146,31 @@ trong Meta rồi bấm **Verify and save**. Để tắt và quay lui đường h
 systemctl disable --now truenest-tunnel-wa@staging
 ```
 
-Khi đã có tên miền và Caddy phục vụ `/wa-webhook*`, bỏ unit đường hầm này và dùng URL theo tên miền.
+Khi đã có tên miền, bỏ unit đường hầm này và dùng URL theo tên miền (xem mục dưới).
 
-**Đường hầm mini app staging (28/11, tạm tới khi có tên miền):** `truenest-tunnel-staging.service` (cloudflared quick
+**Tên miền cố định `staging.truenest.vn` (STAGING-DOMAIN 03/12/2026, thay hai đường hầm nhanh):** dùng đường hầm
+Cloudflare có tên `truenest-staging` (kiểu token, quản lý ở Zero Trust > Networks > Tunnels), không dùng Caddy:
+không mở cổng, không lộ IP VPS. Một đường hầm, hai luật Public Hostname theo đúng thứ tự:
+1. `staging.truenest.vn`, path `wa-webhook.*` → `http://127.0.0.1:18090` (cầu WhatsApp);
+2. `staging.truenest.vn` → `http://127.0.0.1:18081` (mini app).
+
+Unit `truenest-tunnel-named-staging.service` chạy `cloudflared tunnel run --token-file /etc/truenest/cloudflared-staging.token`
+(640 root:truenest; token chỉ chạy được đúng đường hầm này, khác `cert.pem` của `cloudflared tunnel login` có quyền cả
+zone). Ghi token bằng `.\deploy\vps\set-tunnel-token.ps1` (hỏi ẩn, đi qua stdin ssh, tự bật unit, in health).
+Chuyển `WEBAPP_URL` một lần bằng `staging_domain_cutover.sh` (`--check` chỉ đọc; `--apply` tắt watcher quick tunnel,
+sao lưu env `.bak-domain-*`, ghi `WEBAPP_URL=https://staging.truenest.vn`, restart web + 2 bot, kiểm Menu 2 bot, rồi tắt
+`truenest-tunnel-staging` + `truenest-tunnel-wa@staging`; hỏng thì tự lùi; `--rollback` bật lại quick tunnel).
+Callback URL Meta: `https://staging.truenest.vn/wa-webhook`, đổi TRƯỚC `--apply`. Hướng dẫn từng bước cho Khanh:
+`docs/ops/staging-domain-2026-12-03.md`. Từ đây `staging_tunnel_fix.sh` chỉ restart đường hầm có tên + web, không đổi URL;
+`tunnel_staging_sync.sh` không bao giờ ghi đè `WEBAPP_URL` khi nó không phải `*.trycloudflare.com`.
+
+**Đường hầm mini app staging (28/11, tạm tới khi có tên miền; thay bằng mục trên từ 03/12):** `truenest-tunnel-staging.service` (cloudflared quick
 tunnel, `Restart=always`, enabled, sống qua reboot) thay unit tạm `systemd-run` cũ; `truenest-tunnel-staging-sync.service`
-chạy `tunnel_staging_sync.sh` (cài ở `/opt/truenest/bin/`, root) mỗi 10 giây đọc URL từ `127.0.0.1:20250/quicktunnel`;
+chạy `tunnel_staging_sync.sh` (từ 03/12 `install.sh` cài vào `/usr/local/sbin/truenest-tunnel-staging-sync`, root:root,
+`deploy-staging.ps1` tự cài lại khi lệch; trước đó cài tay ở `/opt/truenest/bin/`) mỗi 10 giây đọc URL từ `127.0.0.1:20250/quicktunnel`;
 URL đổi thì ghi `WEBAPP_URL` (sao lưu env, giữ 5 bản), restart web + 2 bot, chờ `/api/health` 200, kiểm
 `getChatMenuButton` 2 bot, rồi báo admin qua bot ops (lỗi thì ghi log `journalctl -u truenest-tunnel-staging-sync`).
-Cài: chép 2 unit vào `/etc/systemd/system/`, script vào `/opt/truenest/bin/`, `systemctl daemon-reload`,
+Cài: `install.sh` (deploy-staging tự chạy khi unit/script lệch), rồi
 `systemctl enable --now truenest-tunnel-staging truenest-tunnel-staging-sync`. Khi cần: `staging_tunnel_fix.sh --force`
 giờ chỉ restart unit cố định (watcher lo phần còn lại).
 

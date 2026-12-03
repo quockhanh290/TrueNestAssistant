@@ -7,7 +7,8 @@ Wants=truenest-tunnel-staging.service
 
 [Service]
 Type=simple
-ExecStart=/opt/truenest/bin/tunnel_staging_sync.sh
+# Script root nam ngoai /opt/truenest/bin (truenest ghi duoc thu muc do = leo quyen root); install.sh cai (03/12).
+ExecStart=/usr/local/sbin/truenest-tunnel-staging-sync
 Restart=always
 RestartSec=10
 

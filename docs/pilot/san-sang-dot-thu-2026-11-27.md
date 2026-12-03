@@ -84,6 +84,11 @@ Cách xử lý tạm, đã viết sẵn: `deploy/vps/staging_tunnel_fix.sh`.
 
 Cách sửa hẳn là tên miền + Caddy, theo quyết định làm sau cùng.
 
+**Cập nhật 03/12/2026 (STAGING-DOMAIN):** Khanh duyệt tên miền cố định `staging.truenest.vn` qua **đường hầm Cloudflare có
+tên** (không dùng Caddy), một đường hầm cho cả mini app và `/wa-webhook`. Sau khi chuyển: restart VPS hay cloudflared
+không đổi địa chỉ, nút Menu và link `/s/` gửi từ lúc chuyển trở đi sống mãi; link `/s/` gửi trước lúc chuyển (tên
+trycloudflare) vẫn chết. Hướng dẫn: `docs/ops/staging-domain-2026-12-03.md`; kỹ thuật: `deploy/vps/README.md`.
+
 ## 5. Rủi ro có thể chặn đợt thử
 
 1. **Đường hầm** (mục 4). Rủi ro lớn nhất vì làm hỏng link đã gửi khách. Cách giảm: không restart VPS trong đợt thử, và chạy sẵn `staging_tunnel_fix.sh` khi có báo lỗi.
@@ -101,6 +106,7 @@ Cách sửa hẳn là tên miền + Caddy, theo quyết định làm sau cùng.
 5. **WhatsApp số thử của Meta** chỉ nhắn được tới tối đa 5 số đã thêm vào ô "To". Môi giới mới muốn nối WhatsApp thì Khanh phải thêm số của họ ở Meta trước. Muốn bỏ giới hạn thì cần số thật đã xác minh.
 6. **Báo lỗi**: bot ops chạy và gửi báo cáo 08:00 hằng ngày, timer kiểm sống mỗi 2 phút đang bật. Đường hầm chết thì không có báo (xem mục 4).
 7. **Mini app chậm**: p95 4,55 giây hôm nay, do đường hầm nhanh đi qua HKG (đo 14/11: thêm 0,17–0,97 giây mỗi yêu cầu). Sẽ hết khi có tên miền. Nên nói trước với môi giới thử.
+   - Sửa 03/12: câu "sẽ hết khi có tên miền" chưa đúng. Đường hầm có tên vẫn đi qua mép Cloudflare HKG/SIN (đo 03/12: 13/16 lần nối HKG, 3 SIN; `/api/health` qua hầm 0,18–0,22 giây, gọi thẳng 0,0025 giây). Tên miền sửa việc đổi URL, không làm nhanh hơn đáng kể; phần lớn p95 nằm ở app.
 8. **Google Maps**: có khoá và chữ ký. Hạn mức và ngân sách chỉ xem được trong Google Cloud Console, **chưa ai kiểm**.
 9. **Mô tả bot trống** (mục 3).
 10. **Không có bản sao lưu ngoài VPS** (mục 2). Dữ liệu thật đầu tiên của môi giới sẽ chỉ nằm trên một máy.

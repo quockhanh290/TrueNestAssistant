@@ -1,4 +1,6 @@
 # Caddyfile mau cho TrueNest. CHUA CAI, CHUA DUNG: can ten mien (DOMAIN) co ban ghi A tro ve IP VPS.
+# 03/12/2026: staging.truenest.vn dung duong ham Cloudflare co ten (truenest-tunnel-named-staging.service), KHONG dung
+# Caddy (khong mo cong, khong lo IP). Tep nay chi giu lam phuong an du phong.
 # Chay Caddy rieng cua TrueNest o 80/443 (ufw da mo). Radar khong dung 80/443 (da do 13/11).
 # Dat DOMAIN bang bien moi truong cua dich vu Caddy (vd: DOMAIN=truenest.example.com), khong ghi cung o day.
 # Ops bot KHONG mo ra ngoai: khong co dong nao tro toi no.

@@ -68,6 +68,10 @@ Invoke-Vps ("set -o pipefail; tmp=`$(mktemp -d /tmp/truenest-deploy-vps.XXXXXX) 
      "if [ ! -f `"`$dst`" ] || [ `"`$(sha256sum `"`$src`" | cut -c1-64)`" != `"`$(sha256sum `"`$dst`" | cut -c1-64)`" ]; then changed=1; fi; done; " +
      "src=`"`$tmp/deploy/vps/registry.toml`"; dst=/etc/truenest/registry.toml; " +
      "if [ ! -f `"`$dst`" ] || [ `"`$(sha256sum `"`$src`" | cut -c1-64)`" != `"`$(sha256sum `"`$dst`" | cut -c1-64)`" ]; then changed=1; fi; " +
+     # script chay bang root do install.sh cai vao /usr/local/sbin (03/12): lech cung cai lai
+     "for pair in disk_guard.sh:truenest-disk-guard tunnel_staging_sync.sh:truenest-tunnel-staging-sync; do " +
+     "src=`"`$tmp/deploy/vps/`${pair%%:*}`"; dst=/usr/local/sbin/`${pair#*:}; [ -e `"`$src`" ] || continue; " +
+     "if [ ! -f `"`$dst`" ] || [ `"`$(sha256sum `"`$src`" | cut -c1-64)`" != `"`$(sha256sum `"`$dst`" | cut -c1-64)`" ]; then changed=1; fi; done; " +
      "if [ `"`$changed`" -eq 1 ]; then bash `$tmp/deploy/vps/install.sh --force-registry >/dev/null && echo '    da cai lai unit/registry'; " +
      "else echo '    unit/registry khop'; fi")
 
