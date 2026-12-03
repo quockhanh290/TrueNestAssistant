@@ -4,6 +4,12 @@
   var D = window.MData;
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  /* Ảnh không tải được: bỏ thẻ img để chỉ còn khung + icon máy ảnh (không hiện icon ảnh vỡ của trình duyệt). */
+  document.addEventListener('error', function (ev) {
+    var t = ev.target;
+    if (t && t.tagName === 'IMG') t.remove();
+  }, true);
+  $$('img').forEach(function (i) { if (i.complete && i.getAttribute('src') && !i.naturalWidth) i.remove(); });
   var listPanel = $('[data-list-panel]'), mapPanel = $('[data-map]');
   if (!listPanel) return;
   var state = { area: '', q: '' };

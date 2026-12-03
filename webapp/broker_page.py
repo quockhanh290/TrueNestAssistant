@@ -296,6 +296,37 @@ def _og(page, broker, items, sections, lang):
     return share._og_meta({"title": title, "description": desc, "image": image})
 
 
+def _area_center(name):
+    """(lat, lon) of an area from the repo's own ward table (mean of the district's wards, or the ward itself); None if unknown."""
+    try:
+        from geo import map_geo
+        cat = map_geo.load_catalog()
+        pts = map_geo._area_refs({"district": name}, cat) or map_geo._area_refs({"ward": name}, cat)
+    except Exception:
+        return None
+    pts = [p for p in pts if p]
+    if not pts:
+        return None
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def _area_map_html(areas, lang):
+    """The signed Google Static map with one circle per area (never a listing's own position). "" when no keys or no centers."""
+    from geo import map_google
+    centers = [(n, c, _area_center(n)) for n, c in areas]
+    centers = [x for x in centers if x[2]]
+    built = map_google.area_map([x[2] for x in centers], lang=lang) if centers else None
+    if not built:
+        return '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
+    spots = "".join(
+        '<span class="kb-area" style="left:%s%%;top:%s%%"><i></i><b>%d</b><span>%s</span></span>' % (x, y, c, esc(n))
+        for (n, c, _), (x, y) in zip(centers, built["spots"]))
+    alt = esc(_t("M3", lang))
+    return ('<div class="kb-map" data-mapimg><img class="kb-lt" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">'
+            '<img class="kb-dk" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">%s</div>'
+            % (esc(built["url"]), alt, esc(built["url_dark"]), alt, spots))
+
+
 def _map_html(areas, n_total, lang):
     rows = "".join(
         '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
@@ -303,8 +334,8 @@ def _map_html(areas, n_total, lang):
         '<span class="tn-row__chev">%s</span></a>'
         % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
         for name, n in areas)
-    return ('<div class="m-panel" data-map hidden><p class="v3-sub kh-note">%s</p><p class="kh-n m-m1">%s</p>'
-            '<div class="tn-rows">%s</div></div>' % (esc(_t("M2", lang)), esc(_t("M1", lang, n=n_total, k=len(areas))), rows))
+    return ('<div class="m-panel" data-map hidden>%s<p class="v3-sub kh-note">%s</p><p class="kh-n m-m1">%s</p>'
+            '<div class="tn-rows">%s</div></div>' % (_area_map_html(areas, lang), esc(_t("M2", lang)), esc(_t("M1", lang, n=n_total, k=len(areas))), rows))
 
 
 def _renter_href():

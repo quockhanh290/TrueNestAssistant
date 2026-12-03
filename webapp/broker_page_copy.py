@@ -1,7 +1,7 @@
 """BROKER-KHO (03/12/2026): ONE table of every sentence of the /m/<name> page and the /settings/kho screen.
 
 C/K/M/O/N codes = approved text, ui/mock-broker-kho-2026-12-03/COPY.md, VERBATIM. Codes in DRAFT are the six groups Khanh
-asked to be drafted (ui/mock-broker-kho-2026-12-03/COPY-DRAFT-2.md); after he approves, edit ONLY this file.
+approved verbatim 03/12/2026 (COPY-DRAFT-2.md). Edit sentences ONLY in this file.
 """
 from __future__ import annotations
 
@@ -92,8 +92,8 @@ TABLE = {
     "C39": ("Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
 }
 
-# ---- DRAFT (Khanh 03/12: six groups still to approve). After approval edit ONLY here.
-DRAFT = {
+# ---- APPROVED_2 (Khanh duyet nguyen van 18 cau, 03/12/2026; ui/mock-broker-kho-2026-12-03/COPY-DRAFT-2.md). Sua cau chi o day.
+APPROVED_2 = {
     # 1. invite to share the phone number + its button (sent by the bot to the broker)
     "P1": ("Để xác minh số, {you} bấm nút bên dưới. Telegram chỉ gửi số của chính {you}.",
            "To verify your number, tap the button below. Telegram only sends your own number."),
@@ -120,7 +120,8 @@ DRAFT = {
     "U1": ("Chưa tải được ảnh. Thử ảnh khác hoặc thử lại.", "Couldn't upload the photo. Try another one or try again."),
     "U2": ("Bỏ ảnh", "Remove photo"),
 }
-TABLE.update(DRAFT)
+TABLE.update(APPROVED_2)
+DRAFT = APPROVED_2   # ten cu, giu cho code cu
 
 
 def text(code, lang="vi", **vars):

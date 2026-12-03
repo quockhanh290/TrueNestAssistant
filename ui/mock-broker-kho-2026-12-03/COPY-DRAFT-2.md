@@ -1,6 +1,6 @@
-# COPY-DRAFT-2: 6 nhóm câu còn thiếu của trang kho riêng (03/12/2026, chờ Khanh duyệt)
+# COPY-DRAFT-2: 6 nhóm câu của trang kho riêng. Khanh duyệt nguyên văn 18 câu ngày 03/12/2026
 
-Nguồn duy nhất trong code: `webapp/broker_page_copy.py`, từ điển `DRAFT`. Duyệt xong chỉ sửa ở đó. `{you}` = đại từ của môi giới như các câu đã duyệt.
+Nguồn duy nhất trong code: `webapp/broker_page_copy.py`, từ điển `APPROVED_2`. Trạng thái: ĐÃ DUYỆT (Khanh duyệt 03/12). Sửa câu chỉ ở đó. `{you}` = đại từ của môi giới như các câu đã duyệt.
 
 | Mã | Hiện ở đâu | vi | en | Lý do |
 |---|---|---|---|---|
