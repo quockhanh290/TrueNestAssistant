@@ -2930,7 +2930,7 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
         targets = [{key: c[key] for key in ("target_kind", "target_id", "label", "gap_s")} for c in late[:8]]
         paste_drafts.save_hold_choice(hold_id, {"targets": targets, "photo_count": len(file_ids)})
         pn = get_pronoun(uid)
-        rows = [[InlineKeyboardButton((t["label"] or "bài đang giữ")[:40],
+        rows = [[InlineKeyboardButton(numbered_label(i + 1, t["label"] or "bài đang giữ"),
                                       callback_data=f"editval:bridgejoin:pick:{hold_id}:{i}")]
                 for i, t in enumerate(targets)]
         rows.append([InlineKeyboardButton("Không bài nào", callback_data=f"editval:bridgejoin:no:{hold_id}")])
