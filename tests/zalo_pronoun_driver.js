@@ -1,7 +1,7 @@
 "use strict";
 /* ZALO-GATEFIX (d): the short-chat sentence uses the broker's own address; anh/chị until chosen. */
 const path = require("node:path");
-const { createCore } = require(path.join(__dirname, "core.js"));
+const { createCore } = require(path.join(__dirname, "..", "zalo_bridge", "core.js"));
 const Z = "zalo-user-88";
 const results = [];
 function check(name, cond, detail = "") { results.push([name, !!cond]); console.log((cond ? "PASS " : "FAIL ") + name + (detail ? `  [${detail}]` : "")); }

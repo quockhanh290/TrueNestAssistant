@@ -46,3 +46,10 @@ def test_zalo_db_cli_pronoun_empty_until_chosen(dbpath):
     assert call() == {"ok": True, "pronoun": ""}
     brokers.update_broker(9303, pronoun="chị")
     assert call() == {"ok": True, "pronoun": "chị"}
+
+
+def test_zalo_core_short_text_uses_chosen_pronoun():
+    out = subprocess.run(["node", str(ROOT / "tests" / "zalo_pronoun_driver.js")],
+                         capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=60)
+    assert out.returncode == 0, out.stdout[-800:] + out.stderr[-400:]
+    assert "3/3 pass" in out.stdout
