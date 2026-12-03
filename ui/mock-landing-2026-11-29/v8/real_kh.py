@@ -183,7 +183,7 @@ def tick(rw, key):
     """Gui that (renter_tick) - ghi lai tin vi da gui de doi chieu voi ban dung tu _content."""
     bot = rw.tick()
     TEXT.setdefault("_sent", {})[key] = [{"text": c["text"], "rows": rows_of(c["kw"].get("reply_markup"))}
-                                         for c in rw.told_calls(bot)]
+                                         for c in rw.told_calls(bot, acks=True)]   # acks: ca tin "da gui gio ranh" (RENTERTIMESACK)
 
 
 def to_compare(p):
@@ -286,8 +286,8 @@ def test_real_kh(app, rw, phone):
     shoot(phone, "kh-schedule0", sch, "[data-schedule-page] " + BAND, tap=BAND)
     shoot(phone, "kh-schedule1", sch, "[data-schedule-page] " + BAND, pick_band, tap=SLOT14)
     shoot(phone, "kh-schedule", sch, "[data-schedule-page] " + BAND, pick_times, tap=MAIN)
-    # gio da chon tren man (doc tu DOM) = gio gui len may chu; may chu chi xep tin hoi gio cho MOI GIOI
-    # (renter_schedule.save_schedule -> send_queue 'renter_viewing_ask'), khach khong nhan tin bot nao
+    # gio da chon tren man (doc tu DOM) = gio gui len may chu; may chu xep tin hoi gio cho MOI GIOI
+    # (renter_schedule.save_schedule -> send_queue 'renter_viewing_ask') va tin bao khach 'notice:times_sent' (RENTERTIMESACK)
     probe = make(phone, False)
     probe.page.goto(probe.base + "/v3" + sch, wait_until="domcontentloaded", timeout=45000)
     probe.wait(BAND, timeout=15000)
@@ -297,10 +297,9 @@ def test_real_kh(app, rw, phone):
     assert chosen == [SLOTS[0], SLOTS[1], SLOTS[0] + 7200, SLOTS[2]], chosen
     st, body = post_times(app, rid, slots=chosen)
     assert st == 200, (st, body)
-    rw.plan()
-    bot = rw.tick()
-    TEXT["_after_times"] = {"renter_bot_sent": [c["text"] for c in rw.told_calls(bot)],
-                            "queued_notices": [n["kind"] for n in rw.notices(rid)]}
+    notice(rw, rid, "notice:times_sent", "times_sent")
+    tick(rw, "times_sent")
+    TEXT["_after_times"] = {"queued_notices": [n["kind"] for n in rw.notices(rid)]}
     shoot(phone, "kh-schedule-sent", sch, "[data-schedule-page]")
     st, body = confirm(app, rid, L, SLOTS[0])
     assert st == 200, (st, body)

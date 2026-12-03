@@ -84,18 +84,16 @@ NEED = {'vi': 'Mình cần thuê căn 2 phòng ngủ ở Sơn Trà, tối đa 15
 NAME = {'vi': 'Ember · Trợ lý thuê nhà TrueNest', 'en': 'Ember · TrueNest renter assistant'}
 # nut chon ngon ngu: o ban en khach cham English
 LANG_TAP = {'vi': (0, 0), 'en': (1, 0)}
-for k in ('lang', 'mode', 'ask_text', 'confirm', 'saved', 'proposals', 'booked', 'prep_evening', 'prep_soon', 'debrief_ask',
+for k in ('lang', 'mode', 'ask_text', 'confirm', 'saved', 'proposals', 'times_sent', 'booked', 'prep_evening', 'prep_soon', 'debrief_ask',
           'cancelled', 'keep_ask'):
     assert T[k]['vi']['text'] and T[k]['en']['text'], k
 # tin that da gui qua renter_tick khop tin dung tu _content (doi chieu)
 assert any(m['text'] == T['proposals']['vi']['text'] for m in T['_sent']['proposals']), T['_sent']['proposals']
 assert [r[0] for r in T['saved']['vi']['rows']][:1] == ['Xem / sửa nhu cầu'] and \
     not any('So sánh' in b for r in T['saved']['vi']['rows'] for b in r), T['saved']   # chua co de xuat: khong nut So sanh
-# gui gio: bot khach im (tick sau khi gui gio gui 0 tin); queued_notices la moi notice cua yeu cau tu dau, chi con
-# notice:proposals da gui o buoc 2 (_sent['proposals']), khong co notice moi nao
-assert T['_after_times']['renter_bot_sent'] == [] and set(T['_after_times']['queued_notices']) <= {'notice:proposals'}, \
-    T['_after_times']
-for k in ('booked', 'prep_evening', 'prep_soon', 'debrief_ask'):
+# gui gio: bot khach bao da gui (RENTERTIMESACK); tin that da gui qua renter_tick khop tin dung tu _content (doi chieu)
+assert 'notice:times_sent' in T['_after_times']['queued_notices'], T['_after_times']
+for k in ('times_sent', 'booked', 'prep_evening', 'prep_soon', 'debrief_ask'):
     assert T['_sent'][k] and T['_sent'][k][-1]['text'] == T[k]['vi']['text'], k
 
 D = {}
@@ -112,11 +110,11 @@ for lang in ('vi', 'en'):
     K2 = [('kh-offers', 1), ('kh-compare', 1), ('kh-home', 1), ('kh-offers-picked', 1), ('kh-schedule0', 0)]
     D['k2' + sfx] = sc([bot('proposals', lang), tap('proposals', lang)] + [app(n, lang, 4200, r) for n, r in K2],
                        [app(n, lang, ring=r, ms=3600) for n, r in K2])
-    # buoc 3 noi tiep: chon gio (cham Ca buoi Sang, cham 14:00, cham Gui) -> khach KHONG nhan tin bot nao luc gui
-    # (renter_schedule.save_schedule chi xep 'renter_viewing_ask' cho moi gioi; real.json _after_times rong; man sau khi
-    # gui chi tai lai chinh man chon gio nen khong dua vao) -> tin 'Lich xem da duoc chot' -> cham Xem lich -> Lich da dat
+    # buoc 3 noi tiep: chon gio (cham Ca buoi Sang, cham 14:00, cham Gui) -> tin 'Da gui N gio ranh toi M moi gioi'
+    # (RENTERTIMESACK, nut Sua gio ranh) -> tin 'Lich xem da duoc chot' -> cham Xem lich -> Lich da dat
     K3 = [('kh-schedule0', 1), ('kh-schedule1', 1), ('kh-schedule', 1)]
-    D['k3' + sfx] = sc([app(n, lang, 4200, r) for n, r in K3] + [bot('booked', lang), tap('booked', lang), app('kh-booked', lang)],
+    D['k3' + sfx] = sc([app(n, lang, 4200, r) for n, r in K3] + [bot('times_sent', lang), bot('booked', lang),
+                        tap('booked', lang), app('kh-booked', lang)],
                        [app(n, lang, ring=r, ms=3600) for n, r in K3] + [app('kh-booked', lang)])
     D['k4' + sfx] = sc([bot('prep_evening', lang), bot('prep_soon', lang)], [app('kh-booked', lang)])
     D['k5' + sfx] = sc([bot('debrief_ask', lang)], [app('kh-debrief', lang)])
@@ -143,8 +141,8 @@ STEPS = ''.join([
            'Your need goes to up to 5 agents with matching homes. Ember tells you when offers arrive; in the app you see the list, compare price, size, deposit and pets side by side, open a home and tap “Choose this home”. Back on the list, tap “Book viewings” to pick times. Both sides\' phone numbers stay hidden at this point.', 'p'),
          dmL('k2')),
     step(3, 'teal', L('Chọn giờ rảnh, môi giới chốt một giờ', 'Pick your free times, the agent confirms one'),
-         L('Trên màn chọn giờ, đánh dấu mọi giờ bạn rảnh (cả buổi hoặc từng giờ) rồi chạm “Gửi giờ rảnh”. Lúc gửi Ember không nhắn gì; giờ của bạn đến môi giới. Khi môi giới chốt một giờ, Ember báo “Lịch xem đã được chốt” kèm tên, số của môi giới và căn sẽ xem; chạm “Xem lịch” để mở Lịch đã đặt.',
-           'On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. Ember sends nothing at that point; your times go to the agent. When the agent confirms one, Ember sends “Your viewing is booked” with the agent\'s name, number and the home; tap “View schedule” to open your booking.', 'p'),
+         L('Trên màn chọn giờ, đánh dấu mọi giờ bạn rảnh (cả buổi hoặc từng giờ) rồi chạm “Gửi giờ rảnh”. Ember báo ngay đã gửi bao nhiêu giờ tới mấy môi giới, kèm nút “Sửa giờ rảnh” nếu muốn đổi. Khi môi giới chốt một giờ, Ember báo “Lịch xem đã được chốt” kèm tên, số của môi giới và căn sẽ xem; chạm “Xem lịch” để mở Lịch đã đặt.',
+           'On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. Ember confirms right away how many times went to how many agents, with an “Edit free times” button if you want to change them. When the agent confirms one, Ember sends “Your viewing is booked” with the agent\'s name, number and the home; tap “View schedule” to open your booking.', 'p'),
          dmL('k3')),
     step(4, 'purple', L('Nhắc tối hôm trước và 30 phút trước', 'Reminders the evening before and 30 minutes before'),
          L('20:00 tối hôm trước Ember gửi lịch ngày mai kèm 7 câu nên hỏi tại chỗ. 30 phút trước buổi xem, 4 điều cần nhớ để không mất cọc oan.',
