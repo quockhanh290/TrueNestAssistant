@@ -211,6 +211,22 @@ def _is_closed_notice(text: str) -> bool:
     return value in CLOSED_NOTICE_TEXTS or value.startswith(CLOSED_NOTICE_PREFIXES)
 
 
+ADDITIVE_PREFIXES = ("paste:unphoto:",)
+ADDITIVE_OPEN_SECONDS = 10 * 60
+
+
+def _is_additive(row: dict, stamp: float) -> bool:
+    options = row.get("options") or []
+    return (bool(options) and stamp - float(row.get("created_at") or 0) <= ADDITIVE_OPEN_SECONDS
+            and all(str(o.get("data") or "").startswith(ADDITIVE_PREFIXES) for o in options))
+
+
+def open_additive(broker_id: int, channel: str, prefixes=None, *, now=None, path=None) -> list[dict]:
+    """Open rows whose choices only add to the next message of the same post ("Bỏ ảnh vừa thêm")."""
+    stamp = time.time() if now is None else float(now)
+    return [r for r in open_relays(broker_id, channel, now=stamp, path=path) if _is_additive(r, stamp)]
+
+
 def _open_rows(conn, broker_id: int, channel: str, stamp: float) -> list[dict]:
     """Open questions (newest first): options, not answered, not replaced by a
     newer row of the same Telegram message, younger than RELAY_OPEN_SECONDS."""
@@ -229,6 +245,8 @@ def _open_rows(conn, broker_id: int, channel: str, stamp: float) -> list[dict]:
     keyed_newer = []
     for candidate in newer:
         options = _decode_options(candidate["options_json"])
+        if _is_additive({"options": options, "created_at": time.time()}, time.time()):
+            continue    # DUPQNUM: "Bỏ ảnh vừa thêm" never replaces the card of its post
         keys = _post_keys(options)
         if options and keys:
             keyed_newer.append((int(candidate["id"]), keys))
@@ -240,6 +258,9 @@ def _open_rows(conn, broker_id: int, channel: str, stamp: float) -> list[dict]:
         if not d["options"] or _is_closed_notice(d.get("text")):
             continue
         keys = _post_keys(d["options"])
+        if _is_additive(d, stamp):
+            out.append(d)       # DUPQNUM: "Bỏ ảnh vừa thêm" stays beside the card that follows it
+            continue
         if keys and any(new_id > int(d["id"]) and keys & new_keys
                         for new_id, new_keys in keyed_newer):
             continue
@@ -339,7 +360,7 @@ def text_wait_sent(draft_id: str, broker_id: int, *, path=None) -> bool:
 
 def add_relay(broker_id: int, channel: str, text: str, options: list,
               tg_message_id, *, now=None, path=None, quote_ref=None,
-              styles_json=None, sent_at=None, require_session=True) -> bool:
+              styles_json=None, sent_at=None, require_session=True, keep_numbers=False) -> bool:
     """require_session=False (CHANNELQ /huy note): a one-off note to a channel without a
     live Q&A session; it does not open one."""
     stamp = time.time() if now is None else float(now)
@@ -349,8 +370,11 @@ def add_relay(broker_id: int, channel: str, text: str, options: list,
         return False
     with closing(connect(path)) as conn:
         migrate(conn)
-        opts = [{**o, "n": i} if isinstance(o, dict) else o
-                for i, o in enumerate(list(options or []), 1)]
+        if keep_numbers and all(isinstance(o, dict) and isinstance(o.get("n"), int) for o in options or []):
+            opts = list(options or [])    # DUPQNUM: numbers continue across open messages
+        else:
+            opts = [{**o, "n": i} if isinstance(o, dict) else o
+                    for i, o in enumerate(list(options or []), 1)]
         conn.execute(
             "INSERT INTO bridge_relay_out(broker_id,channel,text,options_json,"
             "tg_message_id,created_at,quote_ref,styles_json,sent_at) VALUES (?,?,?,?,?,?,?,?,?)",

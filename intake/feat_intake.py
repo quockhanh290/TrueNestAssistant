@@ -5775,13 +5775,9 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     draft = (db.get_listing(draft_id)
              or db.get_paste_draft(draft_id, broker_id=uid)
              or {})
-    source = forward_source or dc.get("forward_source") or draft.get("forward_source")
-    if source in ("Zalo", "WhatsApp"):
-        from intake import bridge_relay
-        with relay_as("dup_review"):
-            await ctx.bot.send_message(
-                chat_id, bridge_relay.dup_review_text(uid),
-                reply_to_message_id=reply_to_message_id)
+    # DUPQNUM (Khanh 03/12): the question itself reaches Zalo / WhatsApp with typed-number choices
+    # (bridge_relay.BRIDGE_OPTION_PREFIXES "dup:*"), so the K3 line "da dua vao muc Can xem" is no longer sent
+    # beside it (it said the post was parked before the broker could answer).
     if not schedule_timeout:
         return
     loop = asyncio.get_running_loop()

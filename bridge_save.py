@@ -281,6 +281,15 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                     if selected:
                         row = recent
                 if not selected:
+                    # DUPQNUM: numbers continue across a "Bỏ ảnh vừa thêm" and the card after it
+                    for cand in open_rows[1:]:
+                        if (bridge_db._is_additive(cand, time.time())
+                                or bridge_db._is_additive(recent, time.time())):
+                            selected = pick(cand, n)
+                            if selected:
+                                row = cand
+                                break
+                if not selected:
                     return _remind(telegram_id, channel, n, open_rows, quote, "need_quote")
             if len(open_rows) == 1:
                 row = open_rows[0]

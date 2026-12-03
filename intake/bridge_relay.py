@@ -29,6 +29,7 @@ _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
 # type (Q2 25/11: "bấm" -> "gõ số"). /macdinh's own buttons (ldef:pick/clear/menu) stay off.
 # EDITREPLY (Khanh 29/11): the answers to a typed edit after "muốn sửa gì?" (listings/edit_pick.py:
 # Lưu / Sửa lại, and Đây là khách mới / Huỷ when nothing was read) reach Zalo/WA as numbers too.
+ADDITIVE_PREFIXES = ("paste:unphoto:",)   # DUPQNUM: choices that stay open beside a later message of the same post
 BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
                           # BRIDGECLIENT2 (3) (Khanh 29/11): "cập nhật hàng" after the match results;
                           # bridge_save.answer_to_bot answers "Cập nhật ngay" with a mini-app link.
@@ -36,7 +37,13 @@ BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
                           "edpk:save:", "edpk:redo:", "edpk:client:", "edpk:cancel:",
                           # WAFIX5 r54:54b2: "Ghi deal" under a saved viewing feedback (DEALBTN 02/12) and its
                           # home picker for a viewing of several homes; the commission step after it is typed.
-                          "deal:vw:", "deal:ml:")
+                          "deal:vw:", "deal:ml:",
+                          # DUPQNUM (Khanh 03/12): the duplicate question (post / saved home / same-photo
+                          # suggestion) is answered by typing a number, as every other choice (K3 of
+                          # BRIDGEFIX 25/11 kept it text-only). "Xem tin cu" / "Chon truong" are mini-app
+                          # buttons (web_app) and stay out of the numbered list.
+                          "dup:save", "dup:update", "dup:keepold:", "dup:drop:", "dup:sibling:",
+                          "imgdup:keep", "imgdup:update")
 # Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other
@@ -150,7 +157,7 @@ def _dict(value):
     return value if isinstance(value, dict) else {}
 
 
-def relay_content(data: dict) -> tuple[str, list]:
+def relay_content(data: dict, offset: int = 0) -> tuple[str, list]:
     text = str(data.get("text") or data.get("caption") or "")
     options = []
     markup = _dict(data.get("reply_markup"))
@@ -169,8 +176,32 @@ def relay_content(data: dict) -> tuple[str, list]:
                 label = (_BRIDGE_LABELS.get(callback)
                          or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
                          or strip_number_prefix(label))
-                options.append({"n": len(options) + 1, "label": label, "data": callback})
+                options.append({"n": offset + len(options) + 1, "label": label, "data": callback})
     return text, options
+
+
+def additive_offset(broker_id, channel, tg_message_id, options) -> int:
+    """DUPQNUM (R14.3): a message that goes with a still-open "Bỏ ảnh vừa thêm" of the same post
+    (the card that follows "Đã ghép N ảnh") numbers its choices after it, so a typed number names one choice."""
+    try:
+        from db import bridge as bridge_db
+        keys = bridge_db._post_keys(options)
+        if not keys:
+            return 0
+        mine = all(str(o.get("data") or "").startswith(ADDITIVE_PREFIXES) for o in options)
+        now = time.time()
+        top = 0
+        for row in bridge_db.open_relays(broker_id, channel):
+            if tg_message_id is not None and row.get("tg_message_id") == tg_message_id:
+                continue
+            if bridge_db._is_additive(row, now) == mine:
+                continue    # only the two kinds of one post number after each other
+            if keys & bridge_db._post_keys(row["options"]):
+                top = max(top, max(int(o.get("n") or 0) for o in row["options"]))
+        return top
+    except Exception:
+        log.debug("additive offset failed", exc_info=True)
+        return 0
 
 
 def relay_links(data: dict) -> list:
@@ -227,6 +258,12 @@ def trim_app_clauses(text) -> str:
                 line = head[:cut].rstrip(" ,") + "."
         out.append(line)
     return "\n".join(out)
+
+
+def _num(option, fallback):
+    """DUPQNUM: a choice keeps the number it was given (numbers continue across open messages)."""
+    n = option.get("n")
+    return n if isinstance(n, int) and n > 0 else fallback
 
 
 def build_bridge_text(html_text, options, links=None) -> tuple[str, list]:
@@ -295,15 +332,15 @@ def build_bridge_text(html_text, options, links=None) -> tuple[str, list]:
     if opts:
         labels = [strip_number_prefix(o.get("label")) for o in opts]
         block = "Gõ số để chọn:\n" + "\n".join(
-            format_choice(i, label) for i, label in enumerate(labels, 1))
+            format_choice(_num(o, i), label) for i, (o, label) in enumerate(zip(opts, labels), 1))
         text = text + ("\n" if text else "") + block
         hdr = text.rfind("Gõ số để chọn:")
         hdr16 = _u16(text[:hdr])
         add(hdr16, _u16("Gõ số để chọn:"), "f_13")
         add(hdr16, _u16("Gõ số để chọn:"), "i")
         pos = hdr + len("Gõ số để chọn:\n")
-        for i in range(1, len(opts) + 1):
-            marker = format_number(i)
+        for i, o in enumerate(opts, 1):
+            marker = format_number(_num(o, i))
             add(_u16(text[:pos]), _u16(marker), "b")
             pos = text.find("\n", pos)
             if pos < 0:
@@ -461,6 +498,10 @@ class RelayRequest(BaseRequest):
             if channel is None:
                 return result
             raw_text, options = relay_content(data)
+            if options:
+                shift = additive_offset(broker_id, channel, data.get("message_id"), options)
+                if shift:
+                    raw_text, options = relay_content(data, shift)
             if kind == "saved":
                 first = plain_text(raw_text).splitlines()[0].strip()
                 title = re.sub(r"^Đã lưu ✅\s*\((.*)\)$", r"\1", first)
@@ -495,7 +536,7 @@ class RelayRequest(BaseRequest):
                            if os.environ.get("BRIDGE_ZALO_STYLES") == "1" else None)
             bridge_db.add_relay(broker_id, channel, text, options, mid,
                                 quote_ref=quote_ref, styles_json=styles_json,
-                                require_session=echo is None)
+                                require_session=echo is None, keep_numbers=True)
         except Exception:
             log.debug("bridge relay capture failed", exc_info=True)
         return result

@@ -79,7 +79,10 @@ KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancel
                  # WAFIX5 R14.3 (02/12): "Bỏ ảnh vừa thêm" under photos just put on a home, as on Telegram
                  "paste:unphoto:")
 # Thử WA staging 27/11 09:55 (điều phối): câu "5 bài chờ ảnh" và "Hủy bài này" cần trả lời được trên cầu.
-ALLOWED_PREFIXES = ("cfm:save:", "editval:") + KEPT_PREFIXES
+# DUPQNUM (03/12): the duplicate question's choices (dup:save / dup:update / dup:keepold / dup:drop / dup:sibling,
+# imgdup:keep / imgdup:update) are typed-number choices too.
+DUP_PREFIXES = ("dup:", "imgdup:")
+ALLOWED_PREFIXES = ("cfm:save:", "editval:") + KEPT_PREFIXES + DUP_PREFIXES
 _COMPLETE = {"property_type": "apartment", "district": "Sơn Trà", "bedrooms": 1,
              "bathrooms": 1, "furnishing": "full", "available_from": "2026-12-01",
              "min_lease_months": 6, "deposit_months": 1, "pet_policy": "ask",
@@ -1167,9 +1170,12 @@ def test_d_duplicate_bridge_post_goes_to_review_with_dup_notice(broker):
         {"quiet": 3}])
     relay, steps = res["relay"], res["steps"]
     after = relay[steps[6]["n_relay"]:]
-    dup = [r for r in after if r["text"] == DUP_REVIEW]
+    # DUPQNUM (Khanh 03/12) replaces K3 here: the duplicate question itself reaches Zalo with typed-number
+    # choices (dup:*), and the "đã đưa vào Cần xem" line is not sent beside it.
+    assert not [r for r in after if r["text"] == DUP_REVIEW], [r["text"][:40] for r in after]
+    dup = [r for r in after if any(str(o.get("data") or "").startswith("dup:") for o in r["options"])]
     assert len(dup) == 1, [r["text"][:40] for r in after]
-    assert dup[0]["options"] == [] and dup[0].get("quote_ref") == "S_D2"
+    assert dup[0].get("quote_ref") == "S_D2"
     assert [i for i in _items() if i["kind"] == "dup"], "mục vào nhóm trùng ở Cần xem"
 
 
