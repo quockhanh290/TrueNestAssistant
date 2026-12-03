@@ -87,7 +87,8 @@ def render(tmp_path, path, mode, table, prefs=None, clicks=None):
 
 
 def test_generated_js_matches_python_table():
-    disk = (ROOT / "webapp" / "static" / "v3" / "i18n-en.js").read_text(encoding="utf-8")
+    disk = (ROOT / "webapp" / "static" / "v3" / "i18n-en.js").read_bytes().decode("utf-8")
+    disk = disk.replace("\r\n", "\n")   # git co the doi sang CRLF luc checkout
     assert disk == broker_text.js_source(), "chay lai: python tools/gen_broker_i18n.py"
 
 
