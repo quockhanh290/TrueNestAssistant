@@ -12,6 +12,12 @@
   function clientPill(c) { return window.TrueNestForms.clientPill(c); }
   function goLink(path, label, cls) { return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
 
+  /* VIEWINGTIME 1b: nguồn khách. share_booking -> S1; có tiêu chí -> S2; còn lại -> S3 (câu chữ Khanh duyệt 03/12). */
+  function sourceText(c) {
+    if (c.source === 'share_booking') return 'Đặt lịch qua trang chia sẻ' + (clean(c.source_listing_title) ? ' · ' + c.source_listing_title : '');
+    return c.needs_requirements ? 'Chưa có nhu cầu' : 'Có nhu cầu riêng';
+  }
+
   /* ---------------------------------------------------------------- /clients */
   function clientListRow(c, nowSec) {
     /* Hàng 3: số điện thoại co lại trước (cắt ...), phần "hẹn xem ngày giờ" giữ nguyên không cắt. */
@@ -19,7 +25,7 @@
     var l3 = (ph || vw) ? '<span class="v3-cl__l3s">' + (ph ? '<span class="v3-cl__ph">' + esc(ph) + '</span>' : '') +
       (vw ? '<span class="v3-cl__vw" data-viewing>' + (ph ? '<span aria-hidden="true"> · </span>' : '') + esc(vw) + '</span>' : '') + '</span>' : '';
     return U3.clientRow({
-      to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2: clean(c.req_summary) || clean(c.notes),
+      to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2: c.needs_requirements ? sourceText(c) : (clean(c.req_summary) || clean(c.notes)),
       l3: l3,
       side: (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent') : '') + clientPill(c)
     });
@@ -90,7 +96,8 @@
     var cell = '<div class="v3-need">' + UI.sb('20px', 20, 'border-radius:5px;flex:none') + '<div style="flex:1;min-width:0">' + UI.sb('72%', 15) + UI.sb('58%', 12, 'margin-top:4px') + '</div></div>';
     return UI.skWrap('<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 20) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div>' +
       '<div class="v3-needs">' + [1, 2, 3, 4, 5, 6].map(function () { return cell; }).join('') + '</div></div>' +
-      '<div class="v3-gap">' + UI.sb('100%', 64, 'border-radius:20px') + '</div><div class="v3-gap">' + UI.sb('100%', 72, 'border-radius:20px') + '</div>');
+      '<div class="v3-gap">' + UI.sb('100%', 64, 'border-radius:20px') + '</div><div class="v3-gap">' + UI.sb('100%', 72, 'border-radius:20px') + '</div>' +
+      [1, 2, 3].map(function () { return '<div class="v3-gap">' + UI.sb('100%', 56, 'border-radius:16px') + '</div>'; }).join(''));
   }
 
   App.route('/clients/:id', 'TrueNest', function (ctx) {
@@ -123,7 +130,8 @@
         ['excluded', 'close', 'Không nhận', (c.excluded_buildings || []).join(', ')]
       ].filter(function (x) { return x[3]; });
       var h = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="v3-idc__t">' +
-        '<h1 class="v3-h1">' + esc(c.name || 'Khách') + '</h1><div class="v3-idc__pills">' + clientPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
+        '<h1 class="v3-h1">' + esc(c.name || 'Khách') + '</h1><div class="v3-idc__pills">' + clientPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div>' +
+        '<div class="v3-idc__src" data-source="' + esc(c.source || 'unknown') + '">' + esc(sourceText(c)) + '</div></div></div>';
       h += c.phone
         ? '<div class="v3-idc__tel"><span>' + I.phone(16) + '<span class="v3-num">' + esc(c.phone) + '</span></span><button type="button" class="tn-btn tn-btn--soft" data-call="' + esc(c.phone) + '">' + I.phone(16) + 'Gọi</button></div>'
         : '<div class="v3-idc__tel v3-idc__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
@@ -132,6 +140,14 @@
       }).join('') + '</div>';
       h += '</div>';
 
+      /* VIEWINGTIME 1b: chưa có nhu cầu -> «Thêm nhu cầu» mở màn sửa khách (form trống), không có nút đăng tìm liên môi giới. */
+      if (c.needs_requirements && !closed) h += '<div class="tn-card tn-xb v3-gap" data-needreq>' +
+        '<p class="tn-hint">Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.</p>' +
+        goLink('/clients/' + encodeURIComponent(id) + '/edit', I.plus(16) + 'Thêm nhu cầu', 'tn-btn tn-btn--wide') + '</div>';
+      var sim = c.needs_requirements && !closed && Array.isArray(c.similar_listings) ? c.similar_listings : [];
+      if (sim.length && U3.matchRow) h += UI.sec('Căn tương tự căn khách đã đặt', '<span class="tn-sec__n">' + sim.length + '</span>') +
+        '<div class="tn-rows v3-grp" data-similar>' + sim.map(function (l) { return U3.matchRow(l, false, true, false); }).join('') + '</div>' +
+        '<div class="v3-gap">' + '<button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-act="similar" data-like="' + esc(c.source_listing_id || '') + '">Chọn để gửi thêm</button>' + '</div>';
       /* XBROKER2: đã có yêu cầu mở thì hiện "Đang tìm" thay nút đăng. */
       if (c.xbroker) h += '<div class="tn-card tn-xb v3-gap">' + (c.xbroker.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + U3.href('/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(c.xbroker.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
@@ -188,6 +204,7 @@
       else if (act === 'deal') F.open('/deals/new', { client_id: id, client_label: cname });
       else if (act === 'note') F.noteSheet(id, function () { UI.toast('Đã thêm ghi chú'); });
       else if (act === 'tpl') F.open('/tools/templates', { client_id: id });
+      else if (act === 'similar') App.go('/clients/' + encodeURIComponent(id) + '/matches', { like: b.getAttribute('data-like') });   // VIEWINGTIME 1b: màn Chọn để gửi có sẵn
       else if (act === 'cancel') cancelClient();
       else if (act === 'reopen') reopenClient();
     });

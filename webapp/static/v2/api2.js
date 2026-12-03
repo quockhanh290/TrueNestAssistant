@@ -337,7 +337,11 @@
     /** GET /api/client/<id>/matches?include_stale=1 -> { client:{id,name,budget_min,budget_max,bedrooms,district,property_type}, total, include_stale,
      *  items:[listing_summary + match_score (0-100, đã nhân hệ số độ mới), savings_vnd, age_days, freshness_label, warning_label (null | câu cảnh báo của máy chủ)],
      *  hidden_draft_count, hidden_stale_count (quá 60 ngày), hidden_budget_floor_count, hidden:{hard:{}, stale:n} } */
-    clientMatches: function (id, includeStale) { return request('GET', '/api/client/' + seg(id) + '/matches', includeStale ? { include_stale: '1', limit: 100 } : { limit: 100 }); },
+    clientMatches: function (id, includeStale, like) {
+      var q = includeStale ? { include_stale: '1', limit: 100 } : { limit: 100 };
+      if (like) q.like = like;   // VIEWINGTIME 1b: khách chưa có nhu cầu -> căn tương tự căn này
+      return request('GET', '/api/client/' + seg(id) + '/matches', q);
+    },
     clientViewingListings: function (id) { return request('GET', '/api/client/' + seg(id) + '/viewing-listings'); },
     /** GET /api/listing/<id>/clients -> { count, items:[{id,name,status,urgency,match_score}] } (khách còn mở, xếp theo điểm khớp) */
     listingClients: function (id) { return request('GET', '/api/listing/' + seg(id) + '/clients'); },

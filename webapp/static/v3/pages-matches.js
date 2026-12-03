@@ -97,6 +97,7 @@
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' +
       (l.matched === true && isFinite(score) ? '<span class="v3-bd">Hợp ' + Math.round(score) + '</span>' : '') + '</span></a></div>';
   }
+  U3.matchRow = matchRow;   // VIEWINGTIME 1b: chi tiết khách dùng đúng dòng căn này cho mục «Căn tương tự»
   function matchSkeleton(n) {
     var one = '<div class="v3-ml v3-ml--sk"><span class="v3-ml__ph tn-skb"></span><span class="v3-ml__b">' + UI.sb('58%', 16) + UI.sb('82%', 12, 'margin-top:4px') + UI.sb('68%', 12, 'margin-top:4px') + '</span></div>', out = '';
     for (var i = 0; i < (n || 4); i++) out += one;
@@ -106,6 +107,7 @@
 
   /* ---------------------------------------------------------------- /clients/:id/matches */
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
+    var likeId = String((ctx.query || {}).like || '');   // VIEWINGTIME 1b: khách chưa có nhu cầu -> căn tương tự căn khách đã đặt
     var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
     ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="v3-h1">Căn hợp với khách</h1><div data-senderr></div><div data-body></div></div>';
     var body = ctx.el.querySelector('[data-body]');
@@ -159,7 +161,7 @@
       }
       if (items.length) {
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
-        if (hasMatch) h += UI.sec(matchedItems.length + ' căn hợp', closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
+        if (hasMatch) h += UI.sec(likeId ? 'Căn tương tự căn khách đã đặt' : matchedItems.length + ' căn hợp', closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
         function rows(list) { return list.map(function (l) { return matchRow(l, !!sel[l.id], closed, suggestedIds.indexOf(String(l.id)) >= 0); }).join(''); }
         if (hasMatch) h += '<div class="tn-rows v3-grp" data-cards>' + rows(matchedItems) + '</div>';
         if (unmatchedItems.length) h += UI.sec('Tất cả căn còn trống (' + unmatchedItems.length + ')') + '<div class="tn-rows v3-grp" data-cards>' + rows(unmatchedItems) + '</div>';
@@ -215,7 +217,7 @@
     });
     var loadErr = U3.loadError('danh sách căn hợp', 'clients');
     handle = UI.load(body, function () {
-      return (API.sendListings ? API.sendListings(id, includeStale) : API.clientMatches(id, includeStale)).then(function (d) {
+      return (likeId ? API.clientMatches(id, false, likeId) : API.sendListings ? API.sendListings(id, includeStale) : API.clientMatches(id, includeStale)).then(function (d) {
         d.client = d.client || { id: id, name: clientName };
         if (typeof d.total !== 'number') d.total = (d.items || []).filter(function (l) { return l.matched === true; }).length || (d.items || []).length;
         d.closed = !!d.closed;

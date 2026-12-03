@@ -412,6 +412,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-idc__t{flex:1;min-width:0}
 .v3-idc__t .v3-h1{font:600 22px/28px var(--f-body);margin:0}
 .v3-idc__pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v3-idc__src{font:400 13px/18px var(--f-body);color:var(--b-ink-2);margin-top:4px}
 .v3-idc__tel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--b-line);font:500 15px/20px var(--f-body)}
 .v3-idc__tel>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .v3-idc__tel--none{justify-content:flex-start;color:var(--b-ink-3);font-weight:400}
