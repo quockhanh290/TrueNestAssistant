@@ -132,11 +132,15 @@ Khanh quyết 03/12:
 Điều phối quyết 03/12:
 5. Ảnh nhỏ trong tin báo đặt lịch **dời sang lượt 2** (§1.3).
 
-Còn chờ Khanh:
-6. Khoảng giá điền sẵn và tiêu chí "căn tương tự": đề xuất giá căn đã đặt **±20%** (làm tròn 0,5tr), cùng quận, cùng loại nhà; số phòng theo luật `client_matches` (§6.3).
-7. Số căn tương tự: đề xuất **5** ở chi tiết khách (MG), **3** trên /s/ (khách) (§6.4, §7.1).
-8. Mục «Căn tương tự» trên /s/: bật mặc định cho mọi trang, hay MG bật/tắt? Đề xuất bật mặc định, công tắc trong Cài đặt (§7).
-9. /s/ có loại căn MG đã gửi khách này qua trang khác không? Đề xuất loại (§7.1).
+Khanh quyết thêm 03/12 (lần 2):
+6. **Không điền sẵn nhu cầu** từ căn đã đặt (bác §6.3 bản cũ). «Thêm nhu cầu» mở form trống. Test `test_add_needs_prefill_comes_from_booked_home_and_is_not_saved` (`tests/acceptance/viewingtime/test_client_source.py`) **lỗi thời**, phải xoá trước khi giao lượt 1b.
+7. Số căn tương tự: **5** ở chi tiết khách (MG), **3** trên /s/ (khách).
+8. Mục «Căn tương tự» trên /s/ **bật sẵn**, MG tắt được trong Cài đặt.
+9. /s/ **loại** căn MG đã gửi khách này qua trang khác.
+10. **Căn tương tự (§6.4, §7) chỉ lấy từ kho của chính MG.** Không lấy kho TrueNest, căn liên MG hay /kho công khai. Căn của MG khác chỉ tới khách qua luồng nhập nhu cầu (`docs/spec/s-page-fallback-flow-2026-12-03.md` bước c).
+11. Bắt chọn kênh (lượt 1a): duyệt sửa 19 tệp test/script thiếu `contact_channel` trong lượt 1a; tệp `tests/acceptance/` do Opus sửa (R21).
+
+Còn chờ Khanh: luồng khách không ưng căn → kho MG → nhu cầu TrueNest, xem `docs/spec/s-page-fallback-flow-2026-12-03.md` §3.
 
 ## 5. Chưa kiểm được
 - Số khách bỏ qua ô kênh: DB Windows 0 booking; DB staging chưa đọc.
@@ -169,12 +173,14 @@ Còn chờ Khanh:
 - Máy chủ giữ từ chối `not_matchable` (không cần code mới; test giữ).
 - Bot = web: nơi bot đưa lối đăng tìm (grep `entry_for_client`, `entry_and_match_count`, `post_xbroker_request`) dùng cùng cờ.
 
-### 6.3 «Thêm nhu cầu» điền sẵn (7c)
-- Hàm logic `db/matching.py: requirement_from_listing(listing)` → `{district, ward, property_type, bedrooms, budget_min, budget_max}`: khu, loại, số phòng chép từ `parsed`; `budget_min = giá × 0,8`, `budget_max = giá × 1,2`, làm tròn 500.000đ (chờ §4.6). Giá dạng khoảng → giữa khoảng. Không có giá → bỏ hai trường giá.
+### 6.3 «Thêm nhu cầu» điền sẵn (7c) — **KHANH BÁC 03/12, KHÔNG LÀM**
+«Thêm nhu cầu» mở form trống. Các gạch đầu dòng dưới chỉ giữ để tra lịch sử. Riêng `requirement_from_listing`, nếu cần, chỉ là tiêu chí nội bộ của `similar_listings` (§6.4), không trả về màn, không điền form.
+- (bỏ) Hàm logic `db/matching.py: requirement_from_listing(listing)` → `{district, ward, property_type, bedrooms, budget_min, budget_max}`: khu, loại, số phòng chép từ `parsed`; `budget_min = giá × 0,8`, `budget_max = giá × 1,2`, làm tròn 500.000đ (chờ §4.6). Giá dạng khoảng → giữa khoảng. Không có giá → bỏ hai trường giá.
 - `get_client_api` thêm `requirement_prefill` = hàm trên với căn `source_listing_id` (nguồn khác: căn của lịch xem gần nhất), chỉ khi `needs_requirements`. **Không lưu**.
 - Nút «Thêm nhu cầu» mở form sửa khách có sẵn (`/clients/:id/edit`, `pages-forms-client.js` F5) với các ô điền sẵn + dòng `S5`. MG bấm Lưu mới ghi (PUT `/api/client/{id}` có sẵn).
 
 ### 6.4 Căn tương tự trong kho của MG (7d)
+- **Chỉ kho của chính MG (Khanh 03/12):** `client_matches(broker_id, ...)` đã chỉ xét căn của `broker_id`. Không thêm kho TrueNest, căn liên MG hay /kho. Test phải giữ: căn của MG khác giống hệt không bao giờ xuất hiện.
 - Hàm `db/matching.py: similar_listings(broker_id, listing_id, *, limit=5, exclude_ids=())` = `client_matches(broker_id, {**requirement_from_listing(seed), "broker_id": broker_id, "status": "new"}, include_stale=False, ...)`, bỏ căn gốc + `exclude_ids`. **Không viết bộ khớp mới**: luật gửi được, độ mới, điểm khớp là của `client_matches`.
 - `get_client_api` thêm `similar_listings` (≤ 5, chờ §4.7) chỉ khi `needs_requirements` và có căn gốc; mỗi mục cùng dạng dòng căn của màn Căn hợp. Có tiêu chí → rỗng (màn Căn hợp thường lo).
 - Chi tiết khách: mục `S6` (≤ 5 dòng kiểu chat), nút `S7` mở **màn Chọn để gửi có sẵn** (`/clients/:id/matches`) với `?like=<listing_id>`; `GET /api/client/{id}/matches?like=` dùng `similar_listings` khi khách chưa có tiêu chí. Gửi qua đường gửi căn có sẵn.
@@ -191,7 +197,8 @@ Còn chờ Khanh:
 ### 7.1 Nguồn căn
 - Chỉ căn của **chính MG sở hữu trang** (`page.broker_id`), qua `similar_listings` (§6.4): gửi được, chưa cũ, không phải đã thuê/xoá, không thuộc kho chung hay MG khác.
 - Hạt giống: căn đầu của trang (trang một căn: chính căn đó). Loại mọi căn đã có trong `page.listing_ids`; trang gắn khách loại thêm căn đã gửi khách này (chờ §4.9).
-- Tối đa **3 căn** (chờ §4.7); 0 căn → không có mục.
+- Tối đa **3 căn** (Khanh duyệt 03/12); 0 căn → không có mục.
+- Khanh 03/12: **chỉ kho của MG**. Căn của MG khác chỉ tới khách qua bước (c) của `docs/spec/s-page-fallback-flow-2026-12-03.md`, khi khách đã nhập nhu cầu.
 
 ### 7.2 Luật lộ thông tin
 Dùng đúng `_facts(row, n, lang)` của thẻ căn /s/ hiện có: giá kiểu bản địa, ảnh, khu vực công khai, thông số; không địa chỉ chính xác, không số chủ nhà, không mô tả MG chưa xác nhận (luật DESCSRC). Không thêm trường nào thẻ /s/ đang không hiện.
