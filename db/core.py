@@ -768,6 +768,8 @@ def init_db(path=None):
         kho_sources.migrate(conn)
         from . import softreq
         softreq.migrate(conn)       # SOFTREQ: listing_softreq + clients.soft_keys
+        from . import broker_page
+        broker_page.migrate(conn)     # BROKER-KHO: trang /m/<tên>
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
