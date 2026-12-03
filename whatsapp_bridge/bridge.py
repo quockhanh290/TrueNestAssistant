@@ -471,6 +471,17 @@ def _you(tg_id) -> str:
         return "anh/chị"
 
 
+def _you_chosen(tg_id) -> str:
+    """Broker's chosen address only; "anh/chị" until they have chosen one."""
+    if tg_id is None:
+        return "anh/chị"
+    try:
+        from db.brokers import broker_pronoun_choice
+        return broker_pronoun_choice(tg_id) or "anh/chị"
+    except Exception:
+        return "anh/chị"
+
+
 def _cap(word: str) -> str:
     return word[:1].upper() + word[1:]
 
@@ -652,7 +663,7 @@ def handle_actions(sender: str, tg_id: int, actions: list):
         elif kind == "short_chat":
             ev = act[1]
             if wa_offtopic.may_answer_short(sender):
-                wa_send_text(sender, wa_offtopic.short_chat_text(ev.body or "", _you(tg_id)),
+                wa_send_text(sender, wa_offtopic.short_chat_text(ev.body or "", _you_chosen(tg_id)),
                              quote_msg_id=ev.msg_id or "")
         # cancel / ignore / ignore_chat / duplicate / retracted: no reply
     persist(sender)

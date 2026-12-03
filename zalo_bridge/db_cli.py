@@ -33,8 +33,8 @@ def main() -> None:
             tg_id = dbm.get_telegram_id(zalo_id)
             print(json.dumps({"ok": True, "telegram_id": tg_id}))
         elif cmd == "pronoun":
-            from db.brokers import broker_pronoun
-            print(json.dumps({"ok": True, "pronoun": broker_pronoun(int(sys.argv[2]))}, ensure_ascii=False))
+            from db.brokers import broker_pronoun_choice
+            print(json.dumps({"ok": True, "pronoun": broker_pronoun_choice(int(sys.argv[2]))}))
         elif cmd == "unlink":
             zalo_id = sys.argv[2]
             print(json.dumps({"ok": dbm.unlink_zalo(zalo_id)}))

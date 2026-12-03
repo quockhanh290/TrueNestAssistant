@@ -110,6 +110,7 @@ function createCore(deps) {
   }
 
   function pronoun(tgId) {
+    if (!tgId) return DEFAULT_PRONOUN;
     const r = deps.dbCall("pronoun", String(tgId));
     return r && r.ok && r.pronoun ? r.pronoun : DEFAULT_PRONOUN;
   }
