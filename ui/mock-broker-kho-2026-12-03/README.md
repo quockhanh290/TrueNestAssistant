@@ -163,7 +163,13 @@ Các mã `kho_*` có thể gộp hết vào `s_stock`: vì cả trang kho đã l
 
 ## 6. Câu hỏi còn lại cho Khanh
 
-1. Premium hết hạn: `/m/` trả 404 ngay, hay giữ thêm một thời gian để link đã dán không chết đột ngột?
-2. Gộp các mã `kho_*` vào một `s_stock`, hay giữ tách nhỏ?
-3. Chọn đầu trang H1, H2, hay để môi giới tự chọn bằng cách có hoặc không đặt ảnh bìa (như mẫu đang làm)?
-4. Duyệt câu chữ trên 9 màn và luật tên `/m/`.
+**Đã chốt (Khanh, 03/12, sau vòng 3):**
+- **Đầu trang:** dùng H2 có ảnh bìa. Môi giới bỏ trống ảnh bìa thì trang tự về H1.
+- **Hết premium:**
+  - `/m/` ẩn ngay và trả trang 404 chung (mục 3, «Chống dò»).
+  - Tên trang vẫn giữ cho môi giới đó; người khác không lấy được.
+  - Môi giới lên premium lại thì link cũ mở lại được.
+
+**Còn mở:**
+1. Gộp các mã `kho_*` vào một `s_stock`, hay giữ tách nhỏ?
+2. Duyệt câu chữ (xem `COPY.md`) và luật tên `/m/`.
