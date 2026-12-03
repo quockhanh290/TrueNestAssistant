@@ -160,6 +160,52 @@
         wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
         wantsSub.style.margin = '0 0 8px';
       }
+      dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+    }
+    /* Mau 03/12: Ngay vao hien dd/mm/yyyy + icon lich; o ISO that van la nguon gia tri (forms.js khong doi). */
+    function dressMoveIn() {
+      var row = ctx.el.querySelector('[data-row="move_in"]'), input = row && row.querySelector('input[name="move_in"]');
+      if (!input || row.querySelector('[data-r3-date]')) return;
+      var box = document.createElement('div'), label = document.createElement('span');
+      box.className = 'r3-dfield'; box.setAttribute('data-r3-date', ''); box.setAttribute('role', 'button'); box.tabIndex = 0;
+      box.innerHTML = ic('calendar', '', 20); box.appendChild(label);
+      function sync() {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(input.value || '').trim());
+        label.textContent = m ? m[3] + '/' + m[2] + '/' + m[1] : 'dd/mm/yyyy';
+        box.classList.toggle('is-empty', !m);
+      }
+      sync();
+      input.addEventListener('input', sync); input.addEventListener('change', sync);
+      box.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); box.click(); } });
+      input.insertAdjacentElement('afterend', box);
+    }
+    /* Nhan goc phai cho o chon nhieu (Khu vuc, Mong muon them, Khu vuc khong muon). */
+    function dressMulti() {
+      [['areas', 'edit_multi_hint'], ['softreq_keys', 'edit_wants_hint'], ['excluded_areas', 'edit_multi_hint']].forEach(function (pair) {
+        var lb = ctx.el.querySelector('[data-row="' + pair[0] + '"] .tn-fr__lb');
+        if (!lb || lb.querySelector('.r3-multi') || !text(pair[1])) return;
+        lb.insertAdjacentHTML('beforeend', '<span class="r3-multi">' + esc(text(pair[1])) + '</span>');
+      });
+    }
+    /* Thu gon: chi hang chip dau + chip da chon; nut "Xem them (n)" mo rong tai cho. */
+    var expanded = {};
+    function dressCollapse(name) {
+      var row = ctx.el.querySelector('[data-row="' + name + '"]'), seg = row && row.querySelector('.seg');
+      if (!seg) return;
+      var btns = [].slice.call(seg.querySelectorAll('button')), old = row.querySelector('[data-r3-more]');
+      if (old) old.remove();
+      btns.forEach(function (b) { b.hidden = false; });
+      if (btns.length < 2) return;
+      var top = btns[0].offsetTop, extra = btns.filter(function (b) { return b.offsetTop > top + 4; });
+      if (!extra.length) return;
+      var hide = expanded[name] ? [] : extra.filter(function (b) { return b.getAttribute('aria-pressed') !== 'true'; });
+      hide.forEach(function (b) { b.hidden = true; });
+      var more = document.createElement('button');
+      more.type = 'button'; more.className = 'r3-more'; more.setAttribute('data-r3-more', name);
+      more.setAttribute('aria-expanded', String(!!expanded[name]));
+      more.textContent = expanded[name] ? text('edit_less') : text('edit_more') + ' (' + hide.length + ')';
+      more.addEventListener('click', function () { expanded[name] = !expanded[name]; dressCollapse(name); });
+      seg.insertAdjacentElement('afterend', more);
     }
     function mountForm() {
       var request = data.request, options = data.options, t = data.texts;

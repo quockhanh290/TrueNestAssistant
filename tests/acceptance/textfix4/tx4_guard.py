@@ -49,6 +49,10 @@ RENTERINTAKEA_CHANGED = {
     ("ask_text", "请用一条消息写下完整租房需求。"),
     ("ask_text", "원하는 임대 조건을 한 메시지에 모두 적어 주세요."),
     ("summary_extra", "Đã ghi thêm:{extras}."),
+    # Khanh quyết 03/12 (sửa màn Sửa nhu cầu đúng mẫu ui/mock-v3-renter-request-2026-12-03): en «I have a pet»,
+    # vi «Không có». Only these two old values; ru/zh/ko and the other language of each key stay red if changed.
+    ("edit_pets_yes", "I have pets"),
+    ("edit_pets_no", "Không có thú cưng"),
 }
 
 

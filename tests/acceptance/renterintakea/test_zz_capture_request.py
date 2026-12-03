@@ -56,5 +56,14 @@ def test_capture_request(app, rw, phone, lang, scheme):
     p.page.evaluate("() => { const s = document.scrollingElement; s.scrollTop = s.scrollHeight; }")
     p.page.wait_for_timeout(400)
     _snap(p, f"app-end-{tag}")
+    if lang == "vi" and scheme == "light":
+        _scroll_to(p, "[data-row='property_type']", -120)
+        _snap(p, "app-collapsed-vi-light")
+        p.page.evaluate("() => document.querySelectorAll('[data-r3-more]').forEach(b => b.click())")
+        p.page.wait_for_timeout(300)
+        _scroll_to(p, "[data-row='property_type']", -120)
+        _snap(p, "app-expanded-vi-light")
+        _scroll_to(p, "[data-row='excluded_areas']", -120)
+        _snap(p, "app-expanded-excl-vi-light")
     open(os.path.join(OUT, f"dom-{tag}.txt"), "w", encoding="utf-8").write(
         p.page.evaluate("() => { const n = String.fromCharCode(10); return [...document.querySelectorAll('[data-row]')].map(e => e.getAttribute('data-row') + ' | ' + e.innerText.split(n).join(' / ')).join(n) + n + 'overflowX=' + (document.documentElement.scrollWidth - innerWidth); }"))

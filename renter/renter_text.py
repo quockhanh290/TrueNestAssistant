@@ -248,7 +248,7 @@ _EDIT_EN = {
     "edit_field_bedrooms": "Bedrooms", "edit_field_areas": "Areas", "edit_field_property_type": "Property type",
     "edit_field_move_in": "Move-in date",
     "edit_field_pets": "Pets", "edit_field_excluded_areas": "Excluded areas",
-    "edit_pets_yes": "I have pets", "edit_pets_no": "No pets", "edit_err_required": "This field is required.",
+    "edit_pets_yes": "I have a pet", "edit_pets_no": "No pets", "edit_err_required": "This field is required.",
     "edit_err_out_of_range": "Value is out of range.",
     "edit_err_price_range": "Minimum budget cannot exceed maximum budget.",
     "edit_err_unknown_area": "Area is not recognized.",
@@ -291,7 +291,7 @@ _EDIT_TRANSLATIONS = {
         "edit_field_property_type": "Loại nhà", "edit_field_move_in": "Ngày vào ở",
         "edit_field_pets": "Thú cưng",
         "edit_field_excluded_areas": "Khu vực không muốn",
-        "edit_pets_yes": "Tôi có thú cưng", "edit_pets_no": "Không có thú cưng",
+        "edit_pets_yes": "Tôi có thú cưng", "edit_pets_no": "Không có",
         "edit_err_required": "Mục này là bắt buộc.", "edit_err_out_of_range": "Giá trị nằm ngoài phạm vi.",
         "edit_err_price_range": "Ngân sách tối thiểu không được cao hơn tối đa.",
         "edit_err_unknown_area": "Không nhận ra khu vực này.",
@@ -412,7 +412,7 @@ _INTAKE_KINDS = tuple((
     "edit_field_lease edit_lease_3 edit_lease_6 edit_lease_12 "
     "edit_field_furnishing edit_furn_full edit_furn_basic edit_furn_empty "
     "edit_field_wants edit_wants_sub edit_wants_hint "
-    "summary_chip_lease12 summary_chip_furn"
+    "summary_chip_lease12 summary_chip_furn edit_multi_hint edit_more edit_less"
 ).split())
 _INTAKE_WANT_KINDS = tuple("edit_want_" + key for key in (
     "near_beach", "quiet", "no_construction", "no_mold", "near_amenities",
@@ -432,6 +432,7 @@ _INTAKE_TRANSLATIONS = {
         "edit_field_wants": "Also important to you",
         "edit_wants_sub": "When a home fits, its agent is asked whether it meets these. Tap to add or remove.",
         "edit_wants_hint": "choose any", "summary_chip_lease12": "12+ months", "summary_chip_furn": "Furnished",
+        "edit_multi_hint": "pick several", "edit_more": "Show more", "edit_less": "Show less",
     },
     "vi": {
         "summary_furn_full": "đủ nội thất", "summary_furn_basic": "nội thất cơ bản",
@@ -445,6 +446,7 @@ _INTAKE_TRANSLATIONS = {
         "edit_field_wants": "Mong muốn thêm",
         "edit_wants_sub": "Khi có căn hợp, môi giới sẽ được hỏi căn có đáp ứng không. Chạm để thêm hoặc bỏ.",
         "edit_wants_hint": "chọn nhiều", "summary_chip_lease12": "12 tháng+", "summary_chip_furn": "Đủ nội thất",
+        "edit_multi_hint": "chọn nhiều", "edit_more": "Xem thêm", "edit_less": "Thu gọn",
     },
     "ru": {
         "summary_furn_full": "полностью меблировано", "summary_furn_basic": "базовая мебель",
@@ -458,6 +460,7 @@ _INTAKE_TRANSLATIONS = {
         "edit_field_wants": "Что ещё важно",
         "edit_wants_sub": "Когда найдётся подходящее жильё, риелтора спросят, отвечает ли оно этим пожеланиям. Нажмите, чтобы добавить или убрать.",
         "edit_wants_hint": "можно несколько", "summary_chip_lease12": "12+ месяцев", "summary_chip_furn": "Полная меблировка",
+        "edit_multi_hint": "можно несколько", "edit_more": "Показать ещё", "edit_less": "Свернуть",
     },
     "zh": {
         "summary_furn_full": "家具齐全", "summary_furn_basic": "基础家具", "summary_furn_empty": "无家具",
@@ -469,6 +472,7 @@ _INTAKE_TRANSLATIONS = {
         "edit_field_wants": "其他重要需求",
         "edit_wants_sub": "找到合适房源后，我们会询问经纪人该房源是否满足这些需求。点击即可添加或取消。",
         "edit_wants_hint": "可多选", "summary_chip_lease12": "12 个月以上", "summary_chip_furn": "家具齐全",
+        "edit_multi_hint": "可多选", "edit_more": "查看更多", "edit_less": "收起",
     },
     "ko": {
         "summary_furn_full": "가구 완비", "summary_furn_basic": "기본 가구", "summary_furn_empty": "가구 없음",
@@ -480,6 +484,7 @@ _INTAKE_TRANSLATIONS = {
         "edit_field_wants": "추가로 중요한 조건",
         "edit_wants_sub": "조건에 맞는 집이 나오면 중개인에게 이 요청을 충족하는지 확인합니다. 눌러서 추가하거나 빼세요.",
         "edit_wants_hint": "복수 선택", "summary_chip_lease12": "12개월 이상", "summary_chip_furn": "가구 완비",
+        "edit_multi_hint": "복수 선택", "edit_more": "더 보기", "edit_less": "접기",
     },
 }
 from db import softreq as _softreq
