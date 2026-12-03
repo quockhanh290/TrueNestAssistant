@@ -328,7 +328,7 @@
       var date = day(body.until, body.lang);
       shell('ready', '<div class="r3-card r3-mt8" data-q="main"><div class="r3-req__t">' + esc(t('keep_title')) + '</div>' +
         (body.choice == null ? '<div class="r3-req__s r3-mt8">' + esc(t('keep_ask')) + '</div>' : '') + '</div>' +
-        R.sech(body.homes.length + ' ' + t('keep_title').charAt(0).toLowerCase() + t('keep_title').slice(1), date ? fill(t('keep_until'), { date: date }) : '').replace('<small>', '<small data-keep-until>') +
+        R.sech(body.count_text || (body.homes.length + ' ' + t('keep_title')), date ? fill(t('keep_until'), { date: date }) : '').replace('<small>', '<small data-keep-until>') +
         '<div class="r3-grp">' + body.homes.map(home).join('') + '</div>');
       askOpen = body.choice == null; App.refreshChrome();
     }

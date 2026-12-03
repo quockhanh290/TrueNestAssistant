@@ -3573,3 +3573,15 @@ def notice_times_sent_text(slots, agents, homes, held, lang):
         lines.append(get("notice_times_sent_held", lang, homes=_count_words(_TIMES_HELD, int(held), lang)))
     lines.append(get("notice_times_sent_edit", lang))
     return "\n".join(lines)
+
+
+# KEPTCOUNT (03/12): the count line over the kept homes ("1 home you liked", not "1 homes you liked"). The screen used to
+# glue the number to the lower-cased title; the plural belongs to the language, so the server builds the whole line.
+_KEPT_COUNT = {"en": ("{n} home you liked", "{n} homes you liked"), "vi": (_renter_vi("{n} căn [[you]] đã ưng"),),
+               "ru": ("{n} понравившийся вариант", "{n} понравившихся варианта", "{n} понравившихся вариантов"),
+               "zh": ("您喜欢的 {n} 套房源",), "ko": ("마음에 든 집 {n}곳",)}
+
+
+def kept_count_text(n, lang):
+    """KEPTCOUNT: "<n> home(s) you liked" in the renter's language, singular/plural right (ru: three forms)."""
+    return _count_words(_KEPT_COUNT, int(n), lang if lang in _KEPT_COUNT else "en")

@@ -84,9 +84,10 @@ def page(tg_id, request_id, now=None, path=None):
         choice = request.get("keep_choice")
         shown = request["status"] in ENDED and choice != "drop"
         until = (request.get("ended_at") or 0) + MY_DAYS * 86400 if request.get("ended_at") else None
+        found = homes(conn, request, lang) if shown else []
         return {"request": request_id, "status": request["status"], "choice": choice, "lang": lang,
-                "texts": renter_text.public_schedule_texts(lang), "until": until,
-                "homes": homes(conn, request, lang) if shown else []}
+                "texts": renter_text.public_schedule_texts(lang), "until": until, "homes": found,
+                "count_text": renter_text.kept_count_text(len(found), lang)}     # KEPTCOUNT: plural per language
 
 
 def answer(tg_id, request_id, choice, now=None, path=None, first_only=False):
