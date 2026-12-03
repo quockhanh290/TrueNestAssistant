@@ -31,10 +31,10 @@ def test_a6_kho_request_without_text_has_its_saved_wishes(env):
 def test_a6_saved_list_wins_over_the_text_even_when_empty(env):
     rid = make_request(env, base_fields(**{STORE_KEY: []}), "Cần căn gần biển, yên tĩnh", tg=TG)
     assert _keys(rid) == [], "the renter removed every wish; the text must not bring them back"
-    rid2 = make_request(env, base_fields(**{STORE_KEY: ["workspace"]}), "Cần căn gần biển", tg=TG)
+    rid2 = make_request(env, base_fields(**{STORE_KEY: ["workspace"]}), "Cần căn gần biển", tg=TG + 1)   # one open request per renter
     assert _keys(rid2) == ["workspace"]
     # fallback kept: an old request saved before A1 (no key at all) still reads its text
-    rid3 = make_request(env, base_fields(), "Cần căn gần biển, có chỗ để ô tô", tg=TG)
+    rid3 = make_request(env, base_fields(), "Cần căn gần biển, có chỗ để ô tô", tg=TG + 2)
     assert _keys(rid3) == ["near_beach", "car"]
 
 

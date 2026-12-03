@@ -43,8 +43,8 @@ def test_a5_edit_view_has_the_new_fields_and_unknown_pets():
 
 def test_a5_edit_page_carries_options_and_approved_words(env):
     rules = _rules()
-    for lang in ("vi", "en"):
-        rid = make_request(env, base_fields(), "", lang=lang, tg=TG)
+    for n, lang in enumerate(("vi", "en")):
+        rid = make_request(env, base_fields(), "", lang=lang, tg=TG + n)   # one open request per renter (db/renter.py:523)
         page = rules.edit_page(_row(env, rid), env.clock.now.timestamp())
         opts = page["options"]
         assert list(opts.get("lease_months") or []) == list(LEASE_BUCKETS), opts
@@ -57,10 +57,10 @@ def test_a5_edit_page_carries_options_and_approved_words(env):
         labels = softreq.LABEL_VI if lang == "vi" else softreq.LABEL_EN
         for key in KEYS:
             assert labels[key] in values, (lang, key)
-    for lang in ("ru", "zh", "ko"):
-        rid = make_request(env, base_fields(), "", lang=lang, tg=TG)
+    for n, lang in enumerate(("ru", "zh", "ko")):
+        rid = make_request(env, base_fields(), "", lang=lang, tg=TG + 10 + 2 * n)   # one open request per renter
         texts = rules.edit_page(_row(env, rid), env.clock.now.timestamp())["texts"]
-        en_rid = make_request(env, base_fields(), "", lang="en", tg=TG)
+        en_rid = make_request(env, base_fields(), "", lang="en", tg=TG + 11 + 2 * n)
         en = rules.edit_page(_row(env, en_rid), env.clock.now.timestamp())["texts"]
         new = [k for k, v in en.items() if v in (EDIT_LABELS["en"]["lease"], EDIT_LABELS["en"]["wants"])]
         assert len(new) == 2, new
