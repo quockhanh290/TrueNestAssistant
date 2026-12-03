@@ -82,7 +82,7 @@ class TestSalesFlowFixes(LinhFlowTest):
         # UX-FIX2 §2: bắt chọn buổi (thêm ngày + buổi hợp lệ để test vẫn kiểm đúng giới hạn tốc độ).
         payload = {"listing_id": listing["id"], "name": "Lan", "phone": "0901111111",
                    "preferred_date": (db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
-                   "band": "morning"}  # UX-FIX2 §2: bắt chọn buổi
+                   "band": "morning", "contact_channel": "call"}  # UX-FIX2 §2 + VIEWINGTIME 1a: bắt chọn buổi và kênh
         for _ in range(3):
             self.assertEqual(public_share.handle_booking(token, payload, client_ip="203.0.113.1")[1], 200)
         body, code = public_share.handle_booking(token, payload, client_ip="203.0.113.1")
@@ -176,7 +176,7 @@ class TestPublicShareClientIP(HTTPCase):
         # UX-FIX2 §2: bắt chọn buổi (thêm ngày + buổi hợp lệ để test vẫn kiểm đúng giới hạn tốc độ).
         payload = {"listing_id": listing_id, "name": "Lan", "phone": "0901111111",
                    "preferred_date": (db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
-                   "band": "morning"}  # UX-FIX2 §2: bắt chọn buổi
+                   "band": "morning", "contact_channel": "call"}  # UX-FIX2 §2 + VIEWINGTIME 1a: bắt chọn buổi và kênh
         tokens = [db.create_share_page(111001, [listing_id]) for _ in range(4)]
         seq = iter(range(1, 100))
 

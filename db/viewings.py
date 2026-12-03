@@ -286,12 +286,15 @@ def viewing_homes(broker_id, listing_ids, *, photo_token=None, path=None):
 
 def _notice_context(viewing, path=None):
     """Share-page language and contact names used by the broker's copy-ready notice."""
-    from . import brokers, share
+    from . import brokers, share, send_message
     booking = share.booking_for_viewing(viewing.get("id"), path=path)
     page = share.get_share_page_any(booking.get("token"), path=path) if booking else None
     broker = brokers.get_broker(viewing.get("broker_id"), path=path) or {}
+    lang = (page or {}).get("lang") or "vi"
+    # No name on file: address the renter like every other renter text (unknown gender -> "anh/chị").
+    fallback = send_message.client_pronoun(None) if lang == "vi" else "there"
     return {
-        "name": (booking or {}).get("name") or viewing.get("client_name") or "bạn",
+        "name": (booking or {}).get("name") or viewing.get("client_name") or fallback,
         "broker": brokers.broker_display_name(broker) or "môi giới",
         "phone": broker.get("phone") or broker.get("zalo") or "",
         "lang": (page or {}).get("lang") or "vi",

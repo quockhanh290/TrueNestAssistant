@@ -99,7 +99,8 @@ def test_share_booking_for_cancelled_client_keeps_lead_and_status():
     with patch.object(public_share, "_rate_limited", lambda *a, **k: False):
         body, status = public_share.handle_booking(
             token, {"listing_id": listing, "name": "Khách", "phone": "0905123456",
-                    "preferred_date": day, "band": "morning"})  # UX-FIX2 §2: bắt chọn buổi
+                    "preferred_date": day, "band": "morning",
+                    "contact_channel": "call"})  # UX-FIX2 §2: bắt chọn buổi
     assert status == 200 and body.get("viewing_id")
     assert db.get_client(client)["status"] == "cancelled"
     notices = [n for n in db.pop_unsent_notifications()
