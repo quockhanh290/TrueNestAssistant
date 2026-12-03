@@ -174,3 +174,32 @@ Khanh chọn làm cả bốn nhóm:
 Nhóm C (không nên làm) giữ nguyên, không làm.
 
 Câu chữ mới vẫn cần Khanh duyệt nguyên văn trước khi đăng. Mục 5–9 chụp 390px cho Khanh duyệt trước khi coi là xong.
+
+## 6. Khanh: "duyệt, nhưng coi lại bố cục, có vẻ hơi dài" (04/12)
+
+**Đo (đã xác minh, khổ 390, trang môi giới hiện tại dài 11.546 px ≈ 13,7 màn điện thoại 844 px):**
+
+| Khối | Cao | Trong đó khung điện thoại |
+|---|---|---|
+| Màn đầu | 855 | (3 ảnh xoè 354) |
+| 5 bước | 5.682 (49% trang) | 5 × 692 = 3.460 |
+| Việc nhỏ | 1.870 | 766 |
+| Số liệu | 1.402 | 710 |
+| Ember | 1.369 | 766 |
+
+Khung điện thoại chiếm khoảng 5.700 px, tức một nửa trang. Trang người thuê: 6 bước × 692 px nằm trong 7.242 px.
+
+**Nếu làm đủ 4 nhóm đã duyệt mà không gọn lại** (ước lượng theo chiều cao khối của V3.3): riêng tư 634, giá khoảng 900, hỏi đáp 361, kêu gọi cuối 405. Trang môi giới lên khoảng **13.850 px (+20%)**, khoảng 16,4 màn. Khanh nói đúng: dài.
+
+**Cách gọn lại, xếp theo lợi trên công sức** (số tiết kiệm là ước lượng):
+
+1. **Khối Ember trên trang môi giới bỏ điện thoại**, chỉ giữ chữ và link sang trang người thuê. Giảm khoảng 770 px. Trang người thuê đã có đủ demo Ember.
+2. **Riêng tư gộp vào hỏi đáp** thành 2 câu mở/đóng, không đứng thành khối riêng. Giảm khoảng 500 px.
+3. **Thu khung điện thoại trên điện thoại từ 692 xuống khoảng 540 px** (8 khung). Giảm khoảng 1.200 px. Cần chụp kiểm chữ trong mock app còn đọc được: chưa kiểm.
+4. **Khối giá ≤ 700 px**: hai thẻ, mỗi thẻ 3 dòng, phí 30% một câu.
+
+Làm 1–4: trang khoảng **11.400 px, bằng hoặc ngắn hơn hiện tại** mà vẫn có thêm giá, hỏi đáp và nút cuối trang.
+
+5. (Lớn hơn, tuỳ chọn) **Một điện thoại ghim, chữ 5 bước cuộn qua**: điện thoại đổi màn theo bước đang đọc. Phần 5 bước từ 5.682 còn khoảng 2.200 px, tức giảm thêm khoảng 3.400. Công sức khoảng 1 ngày. Có rủi ro với demo tự chạy, phải chụp duyệt.
+
+Bản máy tính 1280 dài 7.743 px, đã gọn hơn nhiều vì điện thoại đứng cạnh chữ. Các mục trên chủ yếu nhắm khổ điện thoại.
