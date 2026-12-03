@@ -56,7 +56,7 @@ def homes(conn, request, lang=None):
                     "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None,
                     "price_text": renter_text.money(price / 1_000_000 if price is not None else None,
                                                      lang, short=True),
-                    "area_label": " · ".join(value for value in
+                    "area_label": " · ".join(renter_rules.place_label(value, lang) for value in
                                                    (parsed.get("ward"), parsed.get("district")) if value) or "—"})
     return out
 
