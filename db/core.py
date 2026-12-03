@@ -768,6 +768,8 @@ def init_db(path=None):
         kho_sources.migrate(conn)
         from . import softreq
         softreq.migrate(conn)       # SOFTREQ: listing_softreq + clients.soft_keys
+        from . import rate_limit
+        rate_limit.migrate(conn)    # SIPLIMIT: rate_hits (public-page per-IP limits)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()

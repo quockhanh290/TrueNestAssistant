@@ -169,6 +169,11 @@ def _visitor_allows():
     ip = _VISITOR_IP.get()
     if ip is None:
         return True
+    try:                                        # SIPLIMIT: counts live in the DB so a restart does not reset them
+        from db import rate_limit
+        return rate_limit.hit("translate", [ip], VISITOR_TRANSLATIONS_PER_HOUR, 3600)
+    except Exception:                           # noqa: BLE001 - RateStoreError or import trouble: use RAM
+        log.warning("rate store unavailable; using in-memory limit", exc_info=True)
     now = time()
     with _visitor_lock:
         hits = [t for t in _visitor_hits.get(ip, ()) if t > now - 3600]
@@ -895,6 +900,11 @@ def clear_cache():
     _failed_until.clear()
     with _visitor_lock:
         _visitor_hits.clear()
+    try:
+        from db import rate_limit
+        rate_limit.clear_bucket("translate")
+    except Exception:                           # noqa: BLE001
+        pass
 
 
 def merge_stored_translation(public_fields, lang, stored_translation):

@@ -33,6 +33,9 @@ from db import viewings as viewings_db  # noqa: E402
 from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db import viewing_bands  # noqa: E402
+from db import rate_limit  # noqa: E402
+import logging as _logging
+log = _logging.getLogger(__name__)
 from db.post_lang import fold_place_name  # noqa: E402
 from db.reply_log import mask_phones  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
@@ -70,13 +73,38 @@ def _localized_reply(payload, lang):
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
 _INVALID_RATE_MAX = 20
-_rate_hits = defaultdict(deque)
-_invalid_rate_hits = defaultdict(deque)
+class _RateHits(defaultdict):
+    """RAM fallback counters. SIPLIMIT: the real counts live in the DB (db.rate_limit); clear() wipes both."""
+
+    def __init__(self, bucket_prefix):
+        super().__init__(deque)
+        self.bucket_prefix = bucket_prefix
+
+    def clear(self):
+        super().clear()
+        rate_limit.clear_bucket(self.bucket_prefix)
+
+
+_rate_hits = _RateHits("share.")
+_invalid_rate_hits = _RateHits("shareinv.")
 _rate_lock = threading.Lock()
+
+
+def _persisted_limited(bucket_prefix, kind, token, client_ip, limit):
+    """True/False from the DB counters (link + IP together); None when the DB failed (caller uses RAM)."""
+    try:
+        return not rate_limit.hit(f"{bucket_prefix}{kind}", ("link:" + str(token), "ip:" + str(client_ip or "unknown")),
+                                  limit, _RATE_WINDOW)
+    except rate_limit.RateStoreError:
+        log.warning("rate store unavailable; using in-memory limit", exc_info=True)
+        return None
 
 
 def _rate_limited(kind, token, client_ip):
     """Limit each public POST by both share link and client IP."""
+    persisted = _persisted_limited("share.", kind, token, client_ip, _RATE_MAX)
+    if persisted is not None:
+        return persisted
     now = time.monotonic()
     keys = ((kind, "link", token), (kind, "ip", client_ip or "unknown"))
     with _rate_lock:
@@ -93,6 +121,9 @@ def _rate_limited(kind, token, client_ip):
 
 def _invalid_rate_limited(kind, token, client_ip):
     """Wider abuse guard for rejected submissions; valid-rate is separate."""
+    persisted = _persisted_limited("shareinv.", kind, token, client_ip, _INVALID_RATE_MAX)
+    if persisted is not None:
+        return persisted
     now = time.monotonic()
     keys = ((kind, "link", token), (kind, "ip", client_ip or "unknown"))
     with _rate_lock:

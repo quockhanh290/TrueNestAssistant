@@ -14,7 +14,7 @@ import unicodedata
 from html import escape
 from urllib.parse import unquote
 
-from core.rate_window import SlidingWindow
+from db.rate_limit import PersistentWindow
 from db import kho_metrics, kho_review, public_stock
 from geo import market
 from listings import listing_codes
@@ -42,7 +42,7 @@ SEARCH_TYPE_LABELS = {
 }
 
 DB_PATH = None          # None = the production database; a test points it at a temporary file
-_rate = SlidingWindow(PER_MINUTE, 60)
+_rate = PersistentWindow("kho", PER_MINUTE, 60)    # SIPLIMIT: survives a restart
 _lock = threading.Lock()
 _cache = {}
 _renter_bot_missing_logged = False
