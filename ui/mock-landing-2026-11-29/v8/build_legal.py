@@ -29,6 +29,7 @@ for frag in ('«Khách TrueNest» là khách tìm đến môi giới qua hệ th
     assert frag in BT, 'dieu khoan phi trong code da doi: ' + frag
 
 BOT_MG = 'https://t.me/truenest_assistant_stagingbot'  # giong build_v8.py (ban thu); doi sang bot that khi len prod
+MAIL = '<a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>'  # Khanh 03/12
 LANDING = 'TrueNest-landing-v8.html'; TERMS = 'TrueNest-dieu-khoan.html'; FAQ = 'TrueNest-hoi-dap.html'
 
 
@@ -100,8 +101,8 @@ T_SECTIONS = [  # (id, tieu de vi, en, noi dung)
            ('<strong>Kho căn công khai</strong>: trang web liệt kê căn đang cho thuê của các môi giới TrueNest, ai cũng xem được.',
             '<strong>Public home list</strong>: a web page listing homes for rent from TrueNest agents; anyone can view it.')])
      # Khanh 03/12: phap nhan ghi "TrueNest"; lien he = email rieng (chua co dia chi)
-     + P('Bên cung cấp dịch vụ: <strong>TrueNest</strong>. Email liên hệ: ' + K('địa chỉ email', 'email address') + '.',
-         'Service provider: <strong>TrueNest</strong>. Contact email: ' + K('địa chỉ email', 'email address') + '.')),
+     + P('Bên cung cấp dịch vụ: <strong>TrueNest</strong>. Email liên hệ: ' + MAIL + '.',
+         'Service provider: <strong>TrueNest</strong>. Contact email: ' + MAIL + '.')),
 
     ('tai-khoan', 'Ai được dùng', 'Who can use TrueNest',
      P('Giai đoạn này TrueNest chỉ mở cho môi giới được mời. Môi giới cần một tài khoản Telegram. Ember sẽ mở cho người thuê sau.',
@@ -341,7 +342,7 @@ FAQ_GROUPS = [  # (id, mau, tieu de vi, en, [(hoi vi, hoi en, dap vi, dap en)])
          P('Mỗi loại một thời hạn, ghi ở mục «Dữ liệu chúng tôi lưu» trong <a href="%s#du-lieu" data-keep>Điều khoản</a>.' % TERMS,
            'Each kind has its own keep time, listed under "Data we keep" in the <a href="%s#du-lieu" data-keep>Terms</a>.' % TERMS)),
         ('Liên hệ TrueNest thế nào?', 'How do I contact TrueNest?',
-         P('Gửi email tới ' + K('địa chỉ email', 'email address') + '.', 'Email ' + K('địa chỉ email', 'email address') + '.'))]),
+         P('Gửi email tới ' + MAIL + '.', 'Email ' + MAIL + '.'))]),
 ]
 
 faq_toc = '<nav class="toc">' + L('Chủ đề', 'Topics', 'b') + '<ol>' + ''.join(
