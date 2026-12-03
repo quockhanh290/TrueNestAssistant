@@ -10,8 +10,8 @@ import pytest
 from test_bridgefix3_27_11 import (  # noqa: F401  (broker là fixture)
     JOIN_ASK, REVIEW_PHOTO, TEXT_WAIT_REVIEW_NEW, UID, _rid_photos, _rid_texts, _story, broker)
 
-MULTI_PROMISE = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Anh đang có {n} bài chờ ảnh nên ảnh "
-                 "gửi sau em chưa biết thuộc bài nào, sẽ đưa vào mục Cần xem trong TrueNest để anh ghép.")
+MULTI_PROMISE = ("Đã 10 phút chưa có ảnh, em vẫn giữ bài 5 ngày. Anh đang có {n} bài chờ ảnh nên ảnh "
+                 "gửi sau em chưa biết thuộc bài nào; em sẽ hỏi anh ghép vào bài nào.")   # BRIDGETEXT C1 03/12
 
 
 def _ask_rows(res):
@@ -43,8 +43,9 @@ def test_wa_single_post_late_photo_promise_then_ask_and_yes_joins(broker):
         t.startswith("Đã ghép 1 ảnh") for t in out), "Có -> ghép"
 
 
-def test_wa_two_posts_promise_matches_review(broker):
-    """Hai bài WA chữ đang giữ: câu 10 phút không hứa hỏi; ảnh tới vào Cần xem như câu đã nói."""
+def test_wa_two_posts_promise_matches_pick_question(broker):
+    """BRIDGETEXT C1 (Khanh 03/12, đổi quyết định PHOTOMERGE): hai bài WA chữ đang giữ -> ảnh muộn được hỏi
+    «của bài nào» bằng số, không vào Cần xem; gõ số ghép đúng bài."""
     texts = _rid_texts()
     p = _rid_photos(6, 1)
     res = _story(broker, p, [
@@ -52,13 +53,18 @@ def test_wa_two_posts_promise_matches_review(broker):
         {"forward": {"text": texts[5], "src_ref": "SRC_T2", "channel": "whatsapp"}}, {"quiet": 1.5},
         {"age": 660}, {"run_job": "text_wait_review_job"}, {"quiet": 1.0},
         {"age": 60},
-        {"forward": {"photos": p, "src_ref": "SRC_LATE", "channel": "whatsapp"}}, {"quiet": 2.5}],
-        channel="whatsapp")
+        {"forward": {"photos": p, "src_ref": "SRC_LATE", "channel": "whatsapp"}}, {"quiet": 2.5},
+        {"mark_sent": True},
+        {"answer": {"text": "2", "quote": "last_options", "src_ref": "S_ANS", "channel": "whatsapp"}},
+        {"quiet": 2.5}], channel="whatsapp")
     out = _texts(res)
-    assert TEXT_WAIT_REVIEW_NEW not in out, ("nhiều bài -> không được hứa hỏi ghép", out)
-    assert out.count(MULTI_PROMISE.format(n=2)) == 2, ("mỗi bài nhận đúng 1 câu nói ảnh sẽ vào Cần xem", out)
-    assert not _ask_rows(res), "nhiều bài -> không hỏi (đặc tả BRIDGEFIX3 mục 5)"
-    assert REVIEW_PHOTO.format(n=1) in out, out
+    assert TEXT_WAIT_REVIEW_NEW not in out, ("nhiều bài -> không hứa hỏi có/không", out)
+    assert out.count(MULTI_PROMISE.format(n=2)) == 2, ("mỗi bài nhận đúng 1 câu hứa hỏi chọn bài", out)
+    assert REVIEW_PHOTO.format(n=1) not in out, ("không đưa thẳng vào Cần xem", out)
+    ask = [r for r in res["relay"] if "ảnh này là của bài nào" in r["text"] and len(r["options"]) >= 3]
+    assert len(ask) == 1 and ask[0]["channel"] == "whatsapp", ("hỏi chọn bài trên WA", out)
+    assert any(x["n_photos"] == 1 for x in res["listings"]) or any(
+        t.startswith("Đã ghép 1 ảnh") for t in out), "gõ số -> ghép"
 
 
 def test_kept_notice_with_another_held_post_does_not_promise_ask(broker):
@@ -69,8 +75,8 @@ def test_kept_notice_with_another_held_post_does_not_promise_ask(broker):
     row, _ = db.create_paste_draft(UID, UID, raw_text=t[5], source="forward", forward_source="WhatsApp")
     text = feat_intake._kept_notice(row, broker_id=UID, bridge=True)
     text = text if isinstance(text, str) else str(text)
-    assert "em sẽ hỏi" not in text, ("đang có 2 bài chờ ảnh -> câu giữ bài không hứa hỏi ghép", text)
-    assert "Cần xem" in text and "10 phút" in text and "5 ngày" in text, text
+    assert "ghép vào bài nào" in text and "Cần xem" not in text, ("2 bài chờ ảnh -> hứa hỏi chọn bài", text)
+    assert "10 phút" in text and "5 ngày" in text, text
 
 
 def test_kept_notice_other_channel_post_does_not_count(broker):

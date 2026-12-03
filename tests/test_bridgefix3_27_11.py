@@ -625,10 +625,13 @@ def test_5_late_zalo_photo_no_goes_to_review(broker):
     assert _review_stray("Zalo"), "Không -> ảnh vào Cần xem"
 
 
-def test_5_two_held_posts_do_not_ask(broker):
+def test_5_two_held_posts_ask_which_post(broker):
+    """BRIDGETEXT C1 (Khanh 03/12, thay quyết định cũ «2 bài không hỏi»): hỏi «của bài nào» bằng số."""
     res = _late_story(broker, extra_text=True)
-    assert not _ask_rows(res), "2 bài chữ đang giữ -> như hiện nay, không hỏi"
-    assert REVIEW_PHOTO.format(n=1) in [r["text"] for r in res["relay"]], [r["text"][:40] for r in res["relay"]]
+    assert not _ask_rows(res), "không phải câu Có/Không của một bài"
+    pick = [r for r in res["relay"] if "ảnh này là của bài nào" in r["text"] and r["options"]]
+    assert len(pick) == 1 and len(pick[0]["options"]) == 3, [r["text"][:40] for r in res["relay"]]
+    assert REVIEW_PHOTO.format(n=1) not in [r["text"] for r in res["relay"]]
 
 
 def test_5_single_post_other_channel_does_not_ask(broker):

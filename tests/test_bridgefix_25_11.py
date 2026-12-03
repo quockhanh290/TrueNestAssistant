@@ -104,8 +104,8 @@ REVIEW_TEXT_VI = ("Bài này đã 10 phút chưa có ảnh, em vẫn giữ 5 ng�
 REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
 # PHOTOMERGE 28/11 (Khanh giữ đặc tả BRIDGEFIX3 mục 5, chỉ sửa câu hứa): từ 2 bài chữ chờ ảnh cùng kênh,
 # ảnh muộn vào Cần xem, nên câu 10 phút không được hứa hỏi ghép.
-REVIEW_MULTI_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Anh/chị đang có {n} bài chờ ảnh nên ảnh "
-                   "gửi sau em chưa biết thuộc bài nào, sẽ đưa vào mục Cần xem trong TrueNest để anh/chị ghép.")
+REVIEW_MULTI_VI = ("Đã 10 phút chưa có ảnh, em vẫn giữ bài 5 ngày. Anh/chị đang có {n} bài chờ ảnh nên ảnh "
+                   "gửi sau em chưa biết thuộc bài nào; em sẽ hỏi anh/chị ghép vào bài nào.")   # BRIDGETEXT C1 03/12
 
 
 def _review_for(n, p="anh"):
@@ -753,7 +753,7 @@ def test_quoted_answers_reply_to_card_and_quote_the_answer(broker):
 
 def _review_rows(relay):
     # BRIDGEFIX3: câu 10 phút cho bài chữ mở đầu bằng "Quá 10 phút" (câu ảnh lẻ vẫn "Em chưa chắc").
-    return [r for r in relay if r["text"].startswith(("Em chưa chắc", "Quá 10 phút", "Bài này đã 10 phút"))]
+    return [r for r in relay if r["text"].startswith(("Em chưa chắc", "Quá 10 phút", "Bài này đã 10 phút", "Đã 10 phút"))]
 
 
 def _items():

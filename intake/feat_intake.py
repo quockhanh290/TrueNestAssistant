@@ -939,8 +939,8 @@ def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
             waiting = len(bridge_waiting_posts(
                 broker_id, review_queue.channel_of_source((row or {}).get("forward_source"))))
             later = (f"ảnh gửi sau em sẽ hỏi {pn} ghép" if waiting <= 1 else
-                     f"{pn} đang có {waiting} bài chờ ảnh nên ảnh gửi sau em sẽ đưa vào "
-                     f"mục Cần xem để {pn} ghép")
+                     f"{pn} đang có {waiting} bài chờ ảnh nên ảnh gửi sau em sẽ hỏi {pn} "
+                     f"ghép vào bài nào")   # TODO-DUYET (BRIDGETEXT C1)
             text = (f"Em đã giữ bài của {pn} rồi 📝 {pn.capitalize()} gửi giúp em ít nhất 1 "
                     f"ảnh của {target}: ảnh tới trong 10 phút em tự ghép vào bài này; "
                     f"{later}, bài được giữ trong 5 ngày. "
@@ -2502,11 +2502,23 @@ async def bridge_join_callback(update, ctx):
     if data.startswith("editval:bridgejoin:"):
         data = data[len("editval:"):]
     parts = data.split(":", 2)
-    if len(parts) != 3 or parts[1] not in ("yes", "no"):
+    if len(parts) != 3 or parts[1] not in ("yes", "no", "pick"):
         return
     answer, hold_id = parts[1], parts[2]
+    pick_idx = None
+    if answer == "pick":    # BRIDGETEXT C1: "editval:bridgejoin:pick:<hold>:<n>" names one of the waiting posts
+        hold_id, _, raw_idx = hold_id.rpartition(":")
+        if not raw_idx.isdigit():
+            return
+        pick_idx = int(raw_idx)
     uid = q.from_user.id
     choice = paste_drafts.hold_choice(uid, hold_id) or {}
+    if pick_idx is not None:
+        targets = choice.get("targets") or []
+        if pick_idx >= len(targets):
+            return
+        choice = {**choice, "target": targets[pick_idx]}
+        answer = "yes"
     target = choice.get("target") or {}
     hold = paste_drafts.get_photo_hold(uid, hold_id)
     if not hold:
@@ -2911,6 +2923,23 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
                 reply_to_message_id=candidate["row"].get("reply_to_message_id"))
         log.info("bridge join gap_s=%s level=suggest photo_ch=%s target_ch=%s",
                  candidate["gap_s"], photo_ch, photo_ch)
+        return True
+    if len(late) >= 2 and not sure and not recent:
+        # BRIDGETEXT C1 (Khanh 03/12): 2+ text posts wait in this channel -> ask which post the photo is for
+        # (typed number), instead of sending it to Cần xem.  TODO-DUYET: question wording.
+        targets = [{key: c[key] for key in ("target_kind", "target_id", "label", "gap_s")} for c in late[:8]]
+        paste_drafts.save_hold_choice(hold_id, {"targets": targets, "photo_count": len(file_ids)})
+        pn = get_pronoun(uid)
+        rows = [[InlineKeyboardButton((t["label"] or "bài đang giữ")[:40],
+                                      callback_data=f"editval:bridgejoin:pick:{hold_id}:{i}")]
+                for i, t in enumerate(targets)]
+        rows.append([InlineKeyboardButton("Không bài nào", callback_data=f"editval:bridgejoin:no:{hold_id}")])
+        with relay_as("join_ask"):
+            await ctx.bot.send_message(
+                chat_id, f"{len(file_ids)} ảnh này là của bài nào {pn}?",
+                reply_markup=InlineKeyboardMarkup(rows),
+                reply_to_message_id=reply_to_message_id)
+        log.info("bridge join level=pick_ask posts=%s photo_ch=%s", len(targets), photo_ch)
         return True
     try:
         if await _bridge_stray_ask(ctx, uid, chat_id, file_ids, candidates, bridge_source):
