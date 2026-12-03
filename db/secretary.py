@@ -539,7 +539,7 @@ def save_client(card, path=None):
         client_id = create_client(card["broker_id"], name=card["customer_name"] or "",
                                   requirements_raw=card["request_text"], requirements=card["req"],
                                   urgency="normal", language=card["lang"] if card["lang"] in CLIENT_LANGS else None,
-                                  path=path)
+                                  path=path, source="unknown")
     except FieldError:
         return {"ok": False, "reason_vi": "Em chưa lưu được khách này. %s có thể thêm khách trực tiếp trong mục Quản lý khách nhé." % _broker_pn(card["broker_id"])}
     _run("UPDATE business_cards SET saved_client_id=? WHERE card_id=?", (client_id, card["card_id"]), path)

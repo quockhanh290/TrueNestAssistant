@@ -514,7 +514,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     client_id, contact_open, client_cancelled = _resolve_booking_client(
         page, name, phone, path=path, telegram_user_id=telegram_user_id)
     if not client_id:
-        client_id = clients.create_client(broker_id, name=name, phone=phone, path=path)
+        client_id = clients.create_client(broker_id, name=name, phone=phone, path=path,
+                                          source="share_booking", source_listing_id=listing_id)
         with closing(connect(path)) as conn:
             conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
             conn.commit()

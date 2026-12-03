@@ -18,11 +18,17 @@ CLIENT_STATUSES = ("new", "sent", "pending_viewing", "scheduled", "viewed",
                    "viewing")
 
 
+CLIENT_SOURCES = ("share_booking", "manual", "renter_bot", "bridge", "group", "unknown")
+
+
 def create_client(broker_id, name="", phone="", requirements_raw="",
                   requirements=None, urgency="normal", path=None,
-                  status="new", gender=None, language=None, connection=None):
+                  status="new", gender=None, language=None, connection=None,
+                  source="manual", source_listing_id=None):
     """Create a client. requirements is a parse_query-style filter dict.
-    urgency: 'urgent' | 'normal' | 'low'."""
+    urgency: 'urgent' | 'normal' | 'low'.
+    source (VIEWINGTIME 1b): where the client came from, written once here: one of CLIENT_SOURCES."""
+    choice(source, "source", CLIENT_SOURCES)
     choice(urgency, "urgency", ("urgent", "normal", "low"))
     if status == "viewing":
         raise FieldError("status", "legacy_status")
@@ -52,6 +58,9 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
         if "language" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
             columns.insert(22, "language")
             values.insert(22, language)
+        if "source" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
+            columns.extend(["source", "source_listing_id"])
+            values.extend([source, source_listing_id])
         columns.append("city")
         values.append(cities.clean_city(r.get("city"), broker_default_city(conn, broker_id)))
         if "soft_keys" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:

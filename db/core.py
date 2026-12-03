@@ -770,6 +770,7 @@ def init_db(path=None):
         softreq.migrate(conn)       # SOFTREQ: listing_softreq + clients.soft_keys
         from . import rate_limit
         rate_limit.migrate(conn)    # SIPLIMIT: rate_hits (public-page per-IP limits)
+        _migrate_client_source(conn)  # VIEWINGTIME 1b: clients.source + source_listing_id
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -819,6 +820,34 @@ def _migrate_updated_at(conn):
     ]
     for _name, sql in new_indexes:
         conn.execute(sql)
+
+
+def _migrate_client_source(conn):
+    """VIEWINGTIME 1b: where a client came from. Written once at creation, never overwritten.
+
+    Old clients (NULL): share_booking when a share_bookings row points (viewing_id -> viewings.client_id)
+    at them, with the earliest booking's home as source_listing_id; otherwise 'unknown' (never guessed 'manual').
+    Idempotent: only rows with source IS NULL are touched.
+    """
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(clients)")}
+    if not cols:
+        return
+    if "source" not in cols:
+        conn.execute("ALTER TABLE clients ADD COLUMN source TEXT")
+    if "source_listing_id" not in cols:
+        conn.execute("ALTER TABLE clients ADD COLUMN source_listing_id TEXT")
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "share_bookings" in tables and "viewings" in tables:
+        booking_cols = {r[1] for r in conn.execute("PRAGMA table_info(share_bookings)")}
+        if "viewing_id" in booking_cols:
+            conn.execute(
+                "UPDATE clients SET source='share_booking', source_listing_id=("
+                " SELECT b.listing_id FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+                " WHERE v.client_id=clients.id ORDER BY b.created_at ASC LIMIT 1)"
+                " WHERE source IS NULL AND EXISTS ("
+                " SELECT 1 FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+                " WHERE v.client_id=clients.id)")
+    conn.execute("UPDATE clients SET source='unknown' WHERE source IS NULL")
 
 
 def _migrate_clients(conn):
