@@ -145,7 +145,7 @@ def test_no_phone_street_or_internal_id_in_any_response(web, db):
 
 def test_rate_limit_is_429_after_the_limit(web, db, monkeypatch):
     seed(db)
-    monkeypatch.setattr(kho_public, "_rate", kho_public.SlidingWindow(3, 60))
+    monkeypatch.setattr(kho_public, "_rate", kho_public.PersistentWindow("kho", 3, 60))
     codes = [web.get("/api/kho")[0] for _ in range(5)]
     assert codes == [200, 200, 200, 429, 429]
     assert web.get("/api/kho/h2")[0] == 429, "list and detail share the visitor's budget"
