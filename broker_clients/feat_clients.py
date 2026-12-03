@@ -817,7 +817,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
             uid, name=addc.get("name", ""), phone=addc.get("phone", ""),
             requirements_raw=addc.get("requirements_raw", ""),
             requirements=addc.get("requirements") or {},
-            urgency=urgency)
+            urgency=urgency, client_source=_new_client_source(uid, update_or_msg))
     except db.FieldError as exc:
         addc["step"] = "req"
         send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
@@ -1024,7 +1024,7 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
                 requirements_raw=parsed.get("requirements_raw", ""),
                 requirements=parsed.get("requirements") or {},
                 urgency=parsed.get("urgency") or "normal",
-                language=parsed.get("language"))
+                language=parsed.get("language"), client_source=_new_client_source(uid, q))
         except db.FieldError as exc:
             addc["step"] = "paste_confirm"
             await q.message.reply_text(_client_field_error_message(exc, uid))
@@ -1824,6 +1824,21 @@ async def client_manual_page(update, ctx):
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
 
 
+def _new_client_source(uid, msg):
+    """VIEWINGTIME 1b: where a client typed into the bot comes from: a group chat, a Zalo/WA bridge session, else the broker's own chat."""
+    chat = (getattr(msg, "effective_chat", None) or getattr(msg, "chat", None)
+            or getattr(getattr(msg, "message", None), "chat", None))
+    if getattr(chat, "type", None) in ("group", "supergroup"):
+        return "group"
+    try:
+        from db import bridge as bridge_db
+        if bridge_db.active_channel(uid):
+            return "bridge"
+    except Exception:
+        pass
+    return "manual"
+
+
 def _nomatch_content(uid, client_id, c, pn):
     """(text, kb) when no inventory matches."""
     # XBROKER2: two ways out, no Telegram group needed. "Đăng tìm liên môi
@@ -1833,6 +1848,9 @@ def _nomatch_content(uid, client_id, c, pn):
         kb[0].append(InlineKeyboardButton(
             "📣 Đăng tìm liên môi giới",
             callback_data=f"client:xpost:{client_id}"))
+    else:                                   # Khanh 03/12: same slot, opens the edit-client screen in the app
+        kb[0].append(InlineKeyboardButton(
+            "Thêm nhu cầu", web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit"))))
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại",
         callback_data=f"client:{client_id}:0:a:a")])
@@ -1980,6 +1998,9 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
             rows.insert(insert_at, [InlineKeyboardButton(
                 "📣 Đăng tìm liên môi giới",
                 callback_data=f"client:xpost:{client_id}")])
+        elif not matching.client_is_matchable(c):
+            rows.insert(insert_at, [InlineKeyboardButton(
+                "Thêm nhu cầu", web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit")))])
         if sum(len(row) for row in rows) > 6:
             rows = [row for row in rows if not (
                 len(row) == 1 and row[0].callback_data == "menu:back")]
@@ -1994,6 +2015,9 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         kb.append([InlineKeyboardButton(
             "📣 Đăng tìm liên môi giới",
             callback_data=f"client:xpost:{client_id}")])
+    elif not matching.client_is_matchable(c):
+        kb.append([InlineKeyboardButton(
+            "Thêm nhu cầu", web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit")))])
     kb.append([InlineKeyboardButton(
         "👀 Xem khách",
         callback_data=f"client:{client_id}:0:a:a")])
