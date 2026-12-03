@@ -215,8 +215,9 @@ BODY = (
     + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Xem Daisy cho môi giới', 'See Daisy for agents'))
 
     + '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">%s</a><span>%s</span></div></footer>' % (MG_PAGE, L('Daisy cho môi giới', 'Daisy for agents'),
-                                                          L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
+    '<a href="%s">%s</a><span>%s</span>' % (MG_PAGE, L('Daisy cho môi giới', 'Daisy for agents'),
+                                           L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
+    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a></div></footer>'
     + '</main>'
 )
 assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach
