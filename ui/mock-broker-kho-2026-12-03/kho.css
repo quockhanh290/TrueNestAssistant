@@ -1,0 +1,43 @@
+/* Mẫu trang kho MG 03/12/2026. Xếp trên tokens.css + share3.css + renter.css của /s/. Chỉ var(), không mã hex. */
+[data-renter] .kb-back{display:inline-flex;align-items:center;gap:4px;font:var(--t-meta);color:var(--c-accent-text);text-decoration:none}
+[data-renter] .kb-back .ic{width:18px;height:18px}
+[data-renter] .hd-b .kb-back{margin-bottom:4px}
+[data-renter] .kb-filter{display:flex;gap:8px;padding:var(--s-4) var(--gutter) 0}
+[data-renter] .kb-dd{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;padding:0 8px;border-radius:var(--r-btn);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);font:var(--t-meta);white-space:nowrap}
+[data-renter] .kb-dd span{overflow:hidden;text-overflow:ellipsis}
+[data-renter] .kb-dd .ic{width:16px;height:16px;color:var(--c-muted)}
+[data-renter] .kb-dd--on{border-color:var(--c-primary)}
+[data-renter] .kb-quick{padding:var(--s-2) var(--gutter) 0;flex-wrap:nowrap;overflow:hidden}
+[data-renter] .kb-pinchip{background:var(--c-surface-quiet);color:var(--c-text)}
+[data-renter] .kb-pinchip .ic{width:13px;height:13px}
+[data-renter] .kb-bio{margin:var(--s-3) var(--gutter) 0;font:var(--t-body);color:var(--c-text)}
+[data-renter] .kb-ava-img{overflow:hidden;padding:0}
+[data-renter] .kb-ava-img img{width:100%;height:100%;object-fit:cover}
+[data-renter] .kb-nofit{margin-bottom:var(--s-5)}
+/* phương án B/C */
+[data-renter] .kb-cover{position:relative;height:150px;background:var(--c-photo-fallback) center/cover no-repeat}
+[data-renter] .kb-back--on{position:absolute;left:12px;top:12px;padding:6px 12px 6px 8px;border-radius:var(--r-pill);background:var(--b-scrim);color:var(--b-on-scrim)}
+[data-renter] .kb-prof{display:flex;align-items:flex-start;gap:12px;padding:0 var(--gutter);position:relative}
+[data-renter] .kb-ava{width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid var(--c-bg);background:var(--c-photo-fallback);flex:none;margin-top:-40px}
+[data-renter] .kb-ava img{width:100%;height:100%;object-fit:cover}
+[data-renter] .kb-prof__t{flex:1;min-width:0;padding-top:8px}
+[data-renter] .kb-prof__t h1{font:var(--t-h1);margin:0}
+[data-renter] .kb-prof__t .meta{margin:0}
+[data-renter] .kb-prof__lang{display:none}
+[data-renter] .kb-contact{display:flex;gap:8px;padding:var(--s-3) var(--gutter) 0}
+[data-renter] .kb-contact .btn{flex:1;min-width:0;padding:0 10px;font-size:14px;text-decoration:none}
+[data-renter] .kb-contact .kb-main{flex:1.6}
+[data-renter] .kb-contact .ic{width:18px;height:18px}
+[data-renter] .kb-areas{padding:var(--s-3) var(--gutter) 0}
+[data-renter] .kb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:var(--s-3) var(--gutter) 0}
+[data-renter] .kb-stat{background:var(--c-surface);border-radius:var(--r-photo);padding:10px 10px 12px;min-width:0}
+[data-renter] .kb-stat b{display:flex;align-items:center;gap:3px;font:var(--t-price-m);font-variant-numeric:tabular-nums;color:var(--c-text)}
+[data-renter] .kb-stat span{display:block;font:var(--t-quiet);font-size:12px;line-height:16px;color:var(--c-muted);margin-top:2px}
+[data-renter] .kb-star{width:16px;height:16px;color:var(--b-soon)}
+[data-renter] .kb-rented .lrow__img img{filter:grayscale(.6)}
+/* 05 gói free */
+[data-renter] .kb-need{padding:14px}
+[data-renter] .kb-need__h{display:flex;align-items:center;gap:8px;font:var(--t-h2)}
+[data-renter] .kb-need p{margin:8px 0 0;font:var(--t-body);color:var(--c-text)}
+[data-renter] .kb-need .btn{text-decoration:none}
+[data-renter] .kb-need .kb-need__n{font:var(--t-quiet);color:var(--c-muted)}

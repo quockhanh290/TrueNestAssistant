@@ -1,0 +1,37 @@
+/* Mẫu màn Cài đặt › Trang kho của tôi (mini app v3) 03/12/2026. Chỉ token b-* của v3/tokens.css. Không mã hex. */
+html[data-mini] body{background:var(--b-bg);color:var(--b-ink)}
+[data-mini] .rt-app{padding:var(--s-4) 0 calc(96px + var(--safe-bottom))}
+[data-mini] .m-h1{font:var(--t-h1);margin:0 var(--gutter)}
+[data-mini] .m-sub{font:var(--t-quiet);color:var(--b-ink-2);margin:2px var(--gutter) 0}
+[data-mini] .m-prev{display:block;margin:12px 16px 0;border-radius:20px;overflow:hidden;background:var(--b-surface);box-shadow:var(--b-shadow);color:inherit;text-decoration:none}
+[data-mini] .m-prev__cover{display:block;height:64px;background:var(--b-photo-bg) center/cover}
+[data-mini] .m-prev__body{display:flex;align-items:center;gap:10px;padding:0 14px 10px}
+[data-mini] .m-prev__ava{width:48px;height:48px;border-radius:50%;overflow:hidden;border:3px solid var(--b-surface);margin-top:-18px;flex:none}
+[data-mini] .m-prev__ava img{width:100%;height:100%;object-fit:cover}
+[data-mini] .m-prev__t{flex:1;min-width:0;display:flex;flex-direction:column}
+[data-mini] .m-prev__t b{font:var(--t-card)}
+[data-mini] .m-prev__t small{font:var(--t-quiet);color:var(--b-ink-2)}
+[data-mini] .m-prev__go{display:inline-flex;align-items:center;font:var(--t-meta);color:var(--b-link)}
+[data-mini] .m-prev__go .ic{width:16px;height:16px}
+[data-mini] .m-grp{margin:12px 16px 0;background:var(--b-surface);border-radius:20px;box-shadow:var(--b-shadow);padding:0 0 4px}
+[data-mini] .m-grp__h{padding:12px 16px 4px;font:var(--t-section);color:var(--b-ink-2)}
+[data-mini] .m-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-top:1px solid var(--b-line)}
+[data-mini] .m-grp__h+.m-row{border-top:0}
+[data-mini] .m-row>.ic{color:var(--b-ink-2)}
+[data-mini] .m-row__t{flex:1;min-width:0;font:var(--t-body)}
+[data-mini] .m-row__r{font:var(--t-meta);color:var(--b-ink-2)}
+[data-mini] .m-chev{width:16px;height:16px;color:var(--b-ink-3)}
+[data-mini] .m-grip{color:var(--b-ink-3)}
+[data-mini] .m-thumb{width:44px;height:30px;border-radius:6px;background:var(--b-photo-bg) center/cover}
+[data-mini] .m-thumb--round{width:32px;height:32px;border-radius:50%}
+[data-mini] .m-fld{display:flex;flex-direction:column;gap:4px;padding:8px 16px 8px;border-top:1px solid var(--b-line)}
+[data-mini] .m-fld__l{font:var(--t-meta);color:var(--b-ink-2)}
+[data-mini] .m-inp{display:flex;align-items:flex-start;gap:8px;min-height:48px;border-radius:14px;background:var(--b-surface-2);padding:10px 12px;font:var(--t-input)}
+[data-mini] .m-inp em{margin-left:auto;font:var(--t-mono-sm);font-style:normal;color:var(--b-ink-2);white-space:nowrap}
+[data-mini] .m-sws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 12px 10px}
+[data-mini] .m-sw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:14px;border:1.5px solid transparent;background:none;font:var(--t-meta);color:var(--b-ink);font-size:12px}
+[data-mini] .m-sw.on{border-color:var(--b-primary);background:var(--b-surface-2)}
+[data-mini] .m-sw__dot{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--sw-a) 50%,var(--sw-b) 50%);border:1px solid var(--b-line)}
+[data-mini] .m-bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + var(--safe-bottom));background:var(--b-bar);border-top:1px solid var(--b-line)}
+[data-mini] .m-btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--b-primary);color:var(--b-on-primary);font:600 15px/1 var(--f-body);text-decoration:none}
+[data-mini] .m-btn--sub{background:var(--b-surface-2);color:var(--b-ink)}
