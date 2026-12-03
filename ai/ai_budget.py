@@ -336,8 +336,8 @@ def _block_notices(conn, reason, tid, role, lang, day):
     if reason == "muted":
         _MUTED_HIT.set(True)
         return out          # the broker was already told about the mute; no "AI cap" notice on top
-    if reason == "new":
-        return out          # SECFIX15c: a new broker is never told about a cap; the bot quietly uses the parser
+    # reason "new" (new-broker own cap or the shared new pool) falls through: the broker gets the
+    # existing broker_cap sentence once a day (Khanh 03/12; replaces the SECFIX15c silence)
     if reason == "share":
         log.info("ai_budget: /s/ visitor ledger reached its daily cap; pages show the Vietnamese original")
         return out

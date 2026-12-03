@@ -5,7 +5,7 @@ moi gioi that mat AI ca ngay. Quyet dinh:
   - moi gioi CHUA co can da luu (moi can deu la nhap) la "nguoi moi": tran rieng moi nguoi
     AI_NEW_BROKER_DAILY_CAP (mac dinh 30 = ~3 lan so luot AI dem theo code truoc khi luu can dau tien),
     va ca nhom dung chung tui AI_NEW_BROKER_DAILY_USD (mac dinh 1 USD/ngay) trong 5 USD tong;
-  - nguoi moi cham tran KHONG nhan tin 'het luot' (bot lang le dung bo doc thuong);
+  - nguoi moi cham tran nhan cau broker_cap 1 lan/ngay (AICAP, Khanh duyet 03/12; truoc do im lang);
   - moi gioi da co can da luu: tran 100 nhu cu, khong bi tui nguoi moi anh huong; tai khoan mien tru giu nguyen.
 """
 import pathlib
@@ -25,10 +25,13 @@ def _settle_usd(b, uid, usd):
     b.mod.settle(ticket, HAIKU, int(round(usd * 1e7)), 0)
 
 
-def test_broker_without_a_saved_listing_gets_the_new_cap_silently(bud):
+def test_broker_without_a_saved_listing_gets_the_new_cap_notice_once_a_day(bud):
+    # AICAP (Khanh 03/12): nguoi moi nhan cau broker_cap 1 lan/ngay (thay quyet dinh im lang SECFIX15c)
     bud.fill(OTHER, "broker", NEW_CAP)
     assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None, "nguoi moi vuot tran rieng"
-    assert bud.to(OTHER) == [], "nguoi moi khong nhan tin 'het luot'"
+    assert len(bud.to(OTHER)) == 1 and bud.to(OTHER)[0][:2] == ("broker", OTHER)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
+    assert len(bud.to(OTHER)) == 1, "lan 2 cung ngay khong nhan nua"
 
 
 def test_drafts_only_still_count_as_new(bud):
@@ -58,7 +61,9 @@ def test_new_brokers_share_one_small_pool(bud):
         bud.w.db.get_or_create_broker(uid, username=f"n{uid}", display_name="N", path=bud.w.path)
     _settle_usd(bud, a, 1.0)
     assert bud.mod.reserve("listing_ai", actor=(b, "broker")) is None, "tui nguoi moi 1 USD da can"
-    assert bud.to(b) == []
+    assert len(bud.to(b)) == 1, "AICAP: nhan broker_cap 1 lan"
+    assert bud.mod.reserve("listing_ai", actor=(b, "broker")) is None
+    assert len(bud.to(b)) == 1, "lan 2 cung ngay khong nhan nua"
     bud.w.listing(broker=OTHER)
     assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is not None, \
         "moi gioi da co can bi chan vi nguoi moi tieu het tui"

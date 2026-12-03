@@ -95,8 +95,6 @@ def test_no_listing_ai_row_without_actor(bud, monkeypatch):
     assert _rows(bud, "module='listing_ai' AND actor_id IS NULL") == []
 
 
-@pytest.mark.xfail(strict=True, reason="AICAP: can sua ai/ai_budget.py::_block_notices (nhanh 'new' bo qua thong bao); "
-                                       "phien nay bi cam sua ai_budget.py. Bo xfail khi ban va vao.")
 def test_new_broker_cap_notice_once_per_day(bud):
     bud.fill(OTHER, "broker", 30)
     assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
