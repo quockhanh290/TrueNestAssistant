@@ -2,7 +2,7 @@
 /* BRIDGEOFFTOPIC (Khanh 28/11): off-topic short text on the Zalo bridge gets one fixed sentence. */
 const path = require("node:path");
 const { createCore } = require(path.join(__dirname, "core.js"));
-const { TEXTS } = require(path.join(__dirname, "offtopic.js"));
+const { TEXTS, DEFAULT_PRONOUN } = require(path.join(__dirname, "offtopic.js"));
 // FIX3 (28/11): one plain line under the sentence opens the mini app's Help page.
 const HELP_URL = "https://t.me/truenest_fix3_bot?startapp=help";
 const VI_ANSWER = TEXTS.vi + "\nTrợ giúp: " + HELP_URL;
@@ -76,12 +76,18 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   check("greeting keeps its own answer", sent.length === 1 && sent[0].text.startsWith("Chào anh/chị"));
 
   sent = [];
+  const shortAnswers = [];
   for (const t of ["ok bạn", "Dạ em cảm ơn", "👍", "12345", "Khách cần phòng gần biển", "2PN Sơn Trà 12tr"]) {
     clock += 1000;
     await core.handleMessage(Z, ev(t, "q" + t.length), {});
+    if (sent.length) shortAnswers.push(sent.pop().text);
   }
-  check("acks, emoji, numbers and short rental texts stay silent",
-    !sent.some((s) => s.text.startsWith(TEXTS.vi)), JSON.stringify(sent.map((s) => s.text)));
+  const approvedShort = `Dạ em chưa rõ ${DEFAULT_PRONOUN} cần em làm gì ạ 🙂 Muốn thêm căn, `
+    + `${DEFAULT_PRONOUN} chuyển tiếp tin đăng (chữ + ảnh) vào đây giúp em nhé.`;
+  check("acks, emoji, numbers and short rental texts get the approved short-chat answer",
+    shortAnswers.filter((text) => text === approvedShort).length === 4
+      && !shortAnswers.some((text) => text.startsWith(TEXTS.vi)),
+    JSON.stringify(shortAnswers));
 
   const fails = results.filter((r) => !r[1]);
   console.log(`\n${results.length - fails.length}/${results.length} pass`);

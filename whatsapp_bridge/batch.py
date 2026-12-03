@@ -101,7 +101,7 @@ def is_social_greeting(text: str) -> bool:
     """True only for a stand-alone greeting, never for a possible listing."""
     value = " ".join((text or "").strip().lower().split())
     plain = re.sub(r"[^\wÀ-ỹ/]+", " ", value, flags=re.UNICODE).strip()
-    return value == META_BUSINESS_GREETING or plain in {
+    return value == META_BUSINESS_GREETING or bool(re.fullmatch(r"chào\s+\w+", plain)) or plain in {
         "hi", "hello", "hey", "xin chào", "chào", "chào anh chị",
         "chào em", "alo", "alo alo", "cảm ơn", "thank you",
     }
@@ -488,9 +488,12 @@ class Batcher:
                 # WASESSION: a rented / deposited notice (flag set by the bridge) is for the bot.
                 if (not has_listing_markers(text) and len(text) <= SHORT_MAX
                         and not (ev.meta or {}).get("status_notice")):
+                    # Production answers greetings before the batcher; keep direct batch use silent.
+                    if is_social_greeting(text):
+                        return [("ignore_chat", ev)]
                     if is_offtopic_chat(text):
                         return [("offtopic", ev)]
-                    return [("ignore_chat", ev)]
+                    return [("short_chat", ev)]
                 b = self._open(sender, now)
                 self._touch_anchor(b, ev)
             self._add_text(b, text, now, ev.msg_id)

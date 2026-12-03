@@ -90,7 +90,7 @@ function isPairingCode(text) {
 function isSocialGreeting(text) {
   const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
   const plain = value.replace(/[^\p{L}\p{N}_/]+/gu, " ").trim();
-  return value === META_BUSINESS_GREETING || new Set([
+  return value === META_BUSINESS_GREETING || /^chào\s+\p{L}+$/u.test(plain) || new Set([
     "hi", "hello", "hey", "xin chào", "chào", "chào anh chị",
     "chào em", "alo", "alo alo", "cảm ơn", "thank you",
   ]).has(plain);
@@ -384,8 +384,10 @@ class Batcher {
       }
       if (!b) {
         if (!hasListingMarkers(text) && text.length <= SHORT_MAX && !(ev.meta && ev.meta.status_notice)) {
+          // Production answers greetings before the batcher; keep direct batch use silent.
+          if (isSocialGreeting(text)) return [["ignore_chat", ev]];
           if (isOffTopicChat(text)) return [["offtopic", ev]];
-          return [["ignore_chat", ev]];
+          return [["short_chat", ev]];
         }
         b = this._open(sender, now);
         this._touchAnchor(b, ev);

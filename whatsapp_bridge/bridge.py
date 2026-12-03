@@ -649,6 +649,11 @@ def handle_actions(sender: str, tg_id: int, actions: list):
             if wa_offtopic.may_answer(sender):
                 wa_send_text(sender, wa_offtopic.offtopic_text(ev.body or "", _you(tg_id)),
                              quote_msg_id=ev.msg_id or "")
+        elif kind == "short_chat":
+            ev = act[1]
+            if wa_offtopic.may_answer_short(sender):
+                wa_send_text(sender, wa_offtopic.short_chat_text(ev.body or "", _you(tg_id)),
+                             quote_msg_id=ev.msg_id or "")
         # cancel / ignore / ignore_chat / duplicate / retracted: no reply
     persist(sender)
 

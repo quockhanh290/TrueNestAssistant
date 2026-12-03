@@ -86,6 +86,91 @@ _CARD_SENT_MAX = 300
 _CARD_PHOTO_LINE = re.compile("(\U0001F4F8 Ảnh: )\\d+( ảnh)")
 
 
+def _pending_question_from_state(ctx, uid):
+    """Return the exact open onboarding/contact question, including legacy in-memory states."""
+    question = ctx.user_data.get("pending_question")
+    if question:
+        return question
+    pn = get_pronoun(uid)
+    ob = ctx.user_data.get("onboarding") or {}
+    step = ob.get("step")
+    if step == "phone":
+        return onboarding_phone_question(pn)[0]
+    if step == "pronoun":
+        return f"{pn.capitalize()} muốn em gọi là anh hay chị ạ?"
+    if step == "dname":
+        broker = db.get_broker(uid) or {}
+        username = broker.get("username")
+        name = f"@{username}" if username else (broker.get("display_name") or broker.get("name") or "").strip()
+        return (f"Em gọi {pn} bằng tên Telegram ({name}) nhé, hay {pn} muốn tên khác?" if name
+                else f"Em gọi {pn} bằng tên Telegram nhé, hay {pn} muốn tên khác?")
+    field = ctx.user_data.get("editing_contact")
+    if not field:
+        return None
+    broker = db.get_broker(uid) or {}
+    if field == "phone":
+        if broker.get("phone"):
+            return (f"SĐT hiện tại của {pn} là {broker['phone']}. "
+                    f"{pn.capitalize()} muốn đổi thành số nào ạ? 📱")
+        return f"{pn.capitalize()} chưa có SĐT nào. {pn.capitalize()} cho em xin SĐT nhé? 📱"
+    return {
+        "name": f"{pn.capitalize()} muốn đổi tên thành gì ạ?",
+        "zalo": f"Số Zalo mới của {pn} là gì ạ?\n(Gõ “xóa” để Zalo dùng lại SĐT)",
+        "facebook": f"{pn.capitalize()} gửi link Facebook hoặc tên FB giúp em nhé? 📘",
+    }.get(field)
+
+
+def mark_pending_reask(ctx, uid):
+    """Keep an open question in place while one listing is processed normally."""
+    question = _pending_question_from_state(ctx, uid)
+    if question:
+        ctx.user_data["pending_question"] = question
+        ctx.user_data["pending_reask"] = question
+        ctx.user_data["pending_reask_uid"] = uid
+    return question
+
+
+def _pending_reask_text(question, uid):
+    from renter.renter_rules import detect_language
+    if detect_language(question) == "en":
+        lead = "Your post is saved as a draft. One earlier question is still open, please answer it:"
+    else:
+        pn = get_pronoun(uid)
+        lead = f"Em giữ bài này ở nháp rồi ạ. Còn câu em hỏi lúc nãy, {pn} trả lời giúp em nhé:"
+    return lead + "\n" + question
+
+
+async def _send_pending_reask(ctx, chat_id, *, relay_kind="card"):
+    question = ctx.user_data.get("pending_reask")
+    if not question:
+        return False
+    uid = ctx.user_data.get("pending_reask_uid", chat_id)
+    text = _pending_reask_text(question, uid)
+    try:
+        with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
+            await ctx.bot.send_message(chat_id, text)
+    except Exception:
+        log.warning("pending question reask failed", exc_info=True)
+        return False
+    if ctx.user_data.get("pending_reask") == question:
+        ctx.user_data.pop("pending_reask", None)
+        ctx.user_data.pop("pending_reask_uid", None)
+    return True
+
+
+def _album_early_reply_due(ctx, uid, media_group_id):
+    """Claim the sole early-gate reply for an album; loose photos remain independent."""
+    if not media_group_id:
+        return True
+    key = f"{uid}:{media_group_id}"
+    seen = ctx.user_data.setdefault("album_early_replies", [])
+    if key in seen:
+        return False
+    seen.append(key)
+    del seen[:-50]
+    return True
+
+
 async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", **kwargs):
     """Retry one transient Telegram failure without repeating DB work."""
     try:
@@ -101,6 +186,7 @@ async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", **kwargs):
             "text": text, "markup": kwargs.get("reply_markup"), "parse_mode": kwargs.get("parse_mode")}
         while len(_CARD_SENT) > _CARD_SENT_MAX:
             _CARD_SENT.pop(next(iter(_CARD_SENT)))
+    await _send_pending_reask(ctx, chat_id, relay_kind=relay_kind)
     return sent
 
 
@@ -1050,6 +1136,7 @@ async def _deliver_kept_notice(uid, buf, ctx, row, text, *, reply_to_message_id=
                 text, chat_id=buf.get("chat_id") or uid,
                 message_id=receipt_message_id, **kwargs)
             _record_cap_message(row, buf.get("chat_id") or uid, receipt_message_id, text)
+            await _send_pending_reask(ctx, buf.get("chat_id") or uid)
             return
         except Exception:
             log.warning("kept-post receipt edit failed", exc_info=True)
@@ -1057,6 +1144,7 @@ async def _deliver_kept_notice(uid, buf, ctx, row, text, *, reply_to_message_id=
         kwargs.update(_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
     sent = await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
     _record_cap_message(row, buf.get("chat_id") or uid, getattr(sent, "message_id", None), text)
+    await _send_pending_reask(ctx, buf.get("chat_id") or uid)
 
 
 async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
@@ -5193,6 +5281,7 @@ async def _onboard_before_save(update_or_q, ctx, uid, listing_id, chat_id):
     ctx.user_data["onboarding"] = {"step": "phone"}
     pn = get_pronoun(uid)
     question, kb = onboarding_phone_question(pn)
+    ctx.user_data["pending_question"] = question
     await ctx.bot.send_message(
         chat_id,
         f"Em giữ tin này ở nháp rồi ạ. Trước khi lưu tin, {pn} cho em "
@@ -7745,20 +7834,19 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # applies when this photo will start a new listing below.
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned":
-        await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+        if _album_early_reply_due(ctx, uid, msg.media_group_id):
+            await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
 
-    if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):
-        await update.message.reply_text(
-            f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
-        return
     # SEC3b: one photo cap per broker per Vietnam day; a photo over it is dropped before anything else.
     if not photo_budget.take(uid, "bot"):
-        if photo_budget.notice_due(uid):
+        if photo_budget.notice_due(uid) and _album_early_reply_due(ctx, uid, msg.media_group_id):
             from renter.renter_rules import language_from_code
             lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
             await update.message.reply_text(photo_budget.notice_text(lang))
         return
+    if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):
+        mark_pending_reask(ctx, uid)
     file_id = msg.photo[-1].file_id  # largest size
     file_unique_id = getattr(msg.photo[-1], "file_unique_id", None)
     caption = (msg.caption or "").strip()

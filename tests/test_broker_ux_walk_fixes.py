@@ -36,7 +36,11 @@ def test_pasted_post_is_not_taken_as_phone(tmp_path, monkeypatch, key):
     uid, ctx, outbox = _run_on_text(
         tmp_path, monkeypatch, key, POST + " Mã thử " + key)  # mỗi ca một nội dung, tránh chặn trùng
     assert not (db.get_broker(uid) or {}).get("phone")
-    assert key not in ctx.user_data
+    if key == "onboarding":
+        # ZALO-GATEFIX G3: giu buoc SDT de hoi lai sau the tin (khong con pop am tham)
+        assert ctx.user_data.get(key) == {"step": "phone"}
+    else:
+        assert key not in ctx.user_data
     said = " ".join(str(o) for o in outbox)
     assert "Em lưu SĐT" not in said
     # Bài được xử lý như bài thường: sau V4 tin nhận bài được SỬA thành tin giữ bài (chờ ảnh),

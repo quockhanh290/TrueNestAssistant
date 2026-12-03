@@ -44,4 +44,18 @@ function offTopicText(text, helpUrl) {
   return TEXTS[lang] + (line ? "\n" + line : "");
 }
 
-module.exports = { offTopicText, languageOf, OFFTOPIC_INTERVAL, TEXTS, HELP_START, HELP_LABEL, helpLine };
+const SHORT_CHAT_TEXTS = {
+  vi: "Dạ em chưa rõ {pn} cần em làm gì ạ 🙂 Muốn thêm căn, {pn} chuyển tiếp tin đăng (chữ + ảnh) vào đây giúp em nhé.",
+  en: "I'm not sure what you need yet 🙂 To add a listing, forward the post (text + photos) here.",
+};
+const DEFAULT_PRONOUN = TEXTS.vi.split(/\s+/)
+  .find((word) => word.includes("/"))
+  .replace(/[^\p{L}/]/gu, "").toLowerCase();
+
+function shortChatText(text, pronoun) {
+  const lang = languageOf(text) === "en" ? "en" : "vi";
+  return SHORT_CHAT_TEXTS[lang].replaceAll("{pn}", pronoun || DEFAULT_PRONOUN);
+}
+
+module.exports = { offTopicText, shortChatText, languageOf, OFFTOPIC_INTERVAL, TEXTS, SHORT_CHAT_TEXTS,
+  DEFAULT_PRONOUN, HELP_START, HELP_LABEL, helpLine };

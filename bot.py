@@ -485,6 +485,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         ctx.user_data["onboarding"] = {"step": "phone"}
         await asyncio.sleep(0.8)
         question, kb = feat_intake.onboarding_phone_question(pn)
+        ctx.user_data["pending_question"] = question
         await update.message.reply_text(question, reply_markup=kb)
     elif not broker_pronoun_choice(u.id, broker=broker):
         await _onboard_ask_pronoun_msg(update, ctx)
@@ -735,8 +736,10 @@ async def _onboard_ask_pronoun_msg(update: Update,
     """Pronoun question via a normal message (from /start or typed flow)."""
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await asyncio.sleep(0.8)
+    question = (lambda p: f"{p.capitalize()} muốn em gọi là anh hay chị ạ?")(get_pronoun(update.effective_user.id))
+    ctx.user_data["pending_question"] = question
     await update.message.reply_text(
-        (lambda p: f"{p.capitalize()} muốn em gọi là anh hay chị ạ?")(get_pronoun(update.effective_user.id)),
+        question,
         reply_markup=_pronoun_kb())
 
 
@@ -785,8 +788,9 @@ async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         db.update_broker(uid, pronoun=pronoun)
         ctx.user_data["onboarding"] = {"step": "dname"}
         broker = db.get_broker(uid)
+        ctx.user_data["pending_question"] = _dname_question(pronoun, broker)
         await update.message.reply_text(
-            _dname_question(pronoun, broker), reply_markup=_dname_kb())
+            ctx.user_data["pending_question"], reply_markup=_dname_kb())
 
     elif step == "dname":
         # typed directly (without tapping the buttons) = custom name
@@ -803,6 +807,9 @@ async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
     else:
         greet = f"Dạ ok {pn} 😊"
     ctx.user_data.pop("onboarding", None)
+    ctx.user_data.pop("pending_question", None)
+    ctx.user_data.pop("pending_reask", None)
+    ctx.user_data.pop("pending_reask_uid", None)
     text = f"{greet} {pn.capitalize()} cần gì cứ bảo em."
     if via_callback:
         await update_or_q.edit_message_text(text, reply_markup=menu_button_keyboard())
@@ -818,9 +825,10 @@ async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     ctx.user_data["onboarding"] = {"step": "pronoun"}
+    question = f"{get_pronoun(uid).capitalize()} muốn em gọi là anh hay chị ạ?"
+    ctx.user_data["pending_question"] = question
     await q.edit_message_text(
-            f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n"
-            f"{get_pronoun(uid).capitalize()} muốn em gọi là anh hay chị ạ?",
+            f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n{question}",
         reply_markup=_pronoun_kb())
 
 
@@ -832,8 +840,9 @@ async def onboard_pronoun_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     db.update_broker(uid, pronoun=pronoun)
     ctx.user_data["onboarding"] = {"step": "dname"}
     broker = db.get_broker(uid)
+    ctx.user_data["pending_question"] = _dname_question(pronoun, broker)
     await q.edit_message_text(
-        _dname_question(pronoun, broker), reply_markup=_dname_kb())
+        ctx.user_data["pending_question"], reply_markup=_dname_kb())
 
 
 async def onboard_dname_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -849,7 +858,8 @@ async def onboard_dname_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _onboard_finish_name(q, ctx, uid, dname, via_callback=True)
     else:
         ctx.user_data["onboarding"] = {"step": "dname"}
-        await q.edit_message_text(f"Vậy {pn} muốn em gọi là gì ạ?")
+        ctx.user_data["pending_question"] = f"Vậy {pn} muốn em gọi là gì ạ?"
+        await q.edit_message_text(ctx.user_data["pending_question"])
 
 
 def _contacts_text(broker: dict) -> str:
@@ -924,10 +934,11 @@ async def cmd_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data["editing_contact"] = "phone"
     await natural_delay(update)
     if broker.get("phone"):
-        await update.message.reply_text(
-            f"SĐT hiện tại của {get_pronoun(u.id)} là {broker['phone']}. {get_pronoun(u.id).capitalize()} muốn đổi thành số nào ạ? 📱")
+        question = f"SĐT hiện tại của {get_pronoun(u.id)} là {broker['phone']}. {get_pronoun(u.id).capitalize()} muốn đổi thành số nào ạ? 📱"
     else:
-        await update.message.reply_text(f"{get_pronoun(u.id).capitalize()} chưa có SĐT nào. {get_pronoun(u.id).capitalize()} cho em xin SĐT nhé? 📱")
+        question = f"{get_pronoun(u.id).capitalize()} chưa có SĐT nào. {get_pronoun(u.id).capitalize()} cho em xin SĐT nhé? 📱"
+    ctx.user_data["pending_question"] = question
+    await update.message.reply_text(question)
 
 
 async def contact_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -941,7 +952,9 @@ async def contact_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "facebook": f"{get_pronoun(q.from_user.id).capitalize()} gửi link Facebook hoặc tên FB giúp em nhé? 📘",
     }
     ctx.user_data["editing_contact"] = field
-    await q.edit_message_text(prompts.get(field, f"{get_pronoun(q.from_user.id).capitalize()} nhập giá trị mới nhé?"))
+    question = prompts.get(field, f"{get_pronoun(q.from_user.id).capitalize()} nhập giá trị mới nhé?")
+    ctx.user_data["pending_question"] = question
+    await q.edit_message_text(question)
 
 
 async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
@@ -950,6 +963,9 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     text = (text or "").strip()
     if field not in {"phone", "zalo", "name", "facebook", "pronoun"}:
         ctx.user_data.pop("editing_contact", None)
+        ctx.user_data.pop("pending_question", None)
+        ctx.user_data.pop("pending_reask", None)
+        ctx.user_data.pop("pending_reask_uid", None)
         return
     try:
         db.brokers.update_broker_contact(uid, field, text)
@@ -967,6 +983,9 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         done = "Đã cập nhật Facebook ✓"
 
     ctx.user_data.pop("editing_contact", None)
+    ctx.user_data.pop("pending_question", None)
+    ctx.user_data.pop("pending_reask", None)
+    ctx.user_data.pop("pending_reask_uid", None)
     broker = db.get_broker(uid)
     await natural_delay(update)
     await update.message.reply_text(done)
@@ -1094,10 +1113,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # 0. onboarding (phone/name collection) takes priority
     ob = ctx.user_data.get("onboarding")
-    if ob and ob.get("step") == "phone" and _looks_like_post_not_phone(text):
+    if ob and _looks_like_post_not_phone(text):
         # Đi thử 16/11: bài dán đầu tiên bị lấy làm "SĐT" rồi bỏ. Đây là bài
-        # đăng, không phải câu trả lời SĐT: bỏ bước SĐT, xử lý bài như thường.
-        ctx.user_data.pop("onboarding", None)
+        # đăng, không phải câu trả lời đang chờ: giữ bước và hỏi lại sau khi xử lý bài.
+        feat_intake.mark_pending_reask(ctx, uid)
         ob = None
     if ob:
         await _handle_onboarding(update, ctx, ob, text)
@@ -1114,6 +1133,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # 0b. editing a contact field via /contacts or /phone
     ec = ctx.user_data.get("editing_contact")
+    if ec and _looks_like_post_not_phone(text):
+        feat_intake.mark_pending_reask(ctx, uid)
+        ec = None
     if ec:
         await _handle_contact_edit(update, ctx, ec, text)
         return

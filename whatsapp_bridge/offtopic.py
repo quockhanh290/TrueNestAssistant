@@ -57,6 +57,7 @@ def offtopic_text(text: str, you: str, link: str = None) -> str:
 
 
 _last_at: dict = {}
+_short_last_at: dict = {}
 
 
 def may_answer(phone: str, now: float = None) -> bool:
@@ -68,4 +69,24 @@ def may_answer(phone: str, now: float = None) -> bool:
     _last_at[phone] = now
     for old in [k for k, t in _last_at.items() if now - t > INTERVAL]:
         _last_at.pop(old, None)
+    return True
+
+
+def short_chat_text(text: str, you: str) -> str:
+    if language_of(text) == "en":
+        return "I'm not sure what you need yet 🙂 To add a listing, forward the post (text + photos) here."
+    you = you or "anh/chị"
+    return (f"Dạ em chưa rõ {you} cần em làm gì ạ 🙂 Muốn thêm căn, {you} chuyển tiếp "
+            "tin đăng (chữ + ảnh) vào đây giúp em nhé.")
+
+
+def may_answer_short(phone: str, now: float = None) -> bool:
+    """Short unclassified chat has a throttle independent from off-topic chat."""
+    now = time.time() if now is None else now
+    last = _short_last_at.get(phone)
+    if last is not None and 0 <= now - last < INTERVAL:
+        return False
+    _short_last_at[phone] = now
+    for old in [k for k, t in _short_last_at.items() if now - t > INTERVAL]:
+        _short_last_at.pop(old, None)
     return True

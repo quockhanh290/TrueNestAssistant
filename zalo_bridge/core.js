@@ -21,7 +21,7 @@
  * }
  */
 const { Batcher, batchToDict, batchFromDict, isPairingCode, isSocialGreeting } = require("./batch.js");
-const { offTopicText, OFFTOPIC_INTERVAL, HELP_START } = require("./offtopic.js");
+const { offTopicText, shortChatText, OFFTOPIC_INTERVAL, HELP_START, DEFAULT_PRONOUN } = require("./offtopic.js");
 
 const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
@@ -81,6 +81,7 @@ function createCore(deps) {
     outbox: (state.outbox || []).filter((r) => r.type === "forward"),
     guideSent: state.guideSent || {},          // sender -> ts
     offtopicAt: state.offtopicAt || {},        // sender -> ts of the last off-topic answer
+    shortAt: state.shortAt || {},              // sender -> ts of the last unclassified-short answer
     groupToldDay: state.groupToldDay || {},    // sender -> day number of the last "group" notice (SILENCE3)
     busyTold: state.busyTold || {},            // sender -> stale heartbeat value of the outage already told
   };
@@ -106,6 +107,11 @@ function createCore(deps) {
     const tg = r && r.ok ? r.telegram_id : null;
     if (tg) linkCache.set(sender, tg);
     return tg;
+  }
+
+  function pronoun(tgId) {
+    const r = deps.dbCall("pronoun", String(tgId));
+    return r && r.ok && r.pronoun ? r.pronoun : DEFAULT_PRONOUN;
   }
 
   function quoteFor(sender, batch) {
@@ -212,6 +218,14 @@ function createCore(deps) {
         if (last === undefined || t - last >= OFFTOPIC_INTERVAL || t < last) {
           S.offtopicAt[sender] = t;
           await deps.send(sender, offTopicText(x.body || "", helpUrl()), x.quote || null);
+        }
+      }
+      else if (kind === "short_chat") {
+        const t = now();
+        const last = S.shortAt[sender];
+        if (last === undefined || t - last >= OFFTOPIC_INTERVAL || t < last) {
+          S.shortAt[sender] = t;
+          await deps.send(sender, shortChatText(x.body || "", pronoun(tgId)), x.quote || null);
         }
       }
       // cancel / ignore / ignore_chat / duplicate / retracted: silent
