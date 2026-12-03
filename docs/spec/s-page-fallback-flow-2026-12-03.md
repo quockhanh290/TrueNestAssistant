@@ -63,6 +63,18 @@ Khanh bổ sung 03/12: **căn tương tự (việc 7 phía MG, việc 8 trên /s
 
 ## 3. Điểm Khanh phải quyết (mỗi điểm có đề xuất + lý do)
 
+**ĐÃ QUYẾT (Khanh 03/12): theo đúng các đề xuất dưới đây.**
+- Điểm 1–2: MG gốc giữ khách, gửi căn tiếp được. MG gốc chốt căn hợp nhu cầu mới trong 90 ngày thì **không tính phí**: `fee_terms` trả `own_client` khi `renter_request_origins.origin_broker_id == broker_id`.
+- Điểm 6/8: MG premium cho khách xem cả kho của MG ngay trên /s/ (`s_stock`). Mọi gói đều có 3 căn tương tự, rồi tới F1.
+- Điểm 4: F1 dẫn sang Ember. Khách không dùng Telegram thấy dòng F4 mời liên hệ MG gốc. Lượt này không làm form web.
+- Điểm 3, 5, 9, 10 giữ mặc định:
+  - số khách lộ theo luật Ember;
+  - N1 không kèm số, không kèm tên;
+  - F2 ghi rõ nhu cầu tới MG khác;
+  - mỗi trang + mỗi Telegram một lần F1;
+  - giới hạn tần suất chống lách.
+- Câu chữ §6 vẫn CHỜ DUYỆT (lượt 4).
+
 1. **MG gốc có còn giữ khách không, có gửi căn tiếp được không?**
    Đề xuất: giữ. Hồ sơ khách ở MG gốc (nếu có) không đổi; MG gốc gửi tiếp /s/ mới được. Yêu cầu TrueNest là một đường song song, không xoá quan hệ cũ.
    Lý do: `clients` thuộc MG (`db/share.py:408-430`), còn yêu cầu Ember thuộc chủ ảo; hai bên vốn tách rời, không phải gỡ dữ liệu.

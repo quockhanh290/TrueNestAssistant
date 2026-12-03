@@ -1,7 +1,7 @@
 """VIEWINGTIME việc 7 — acceptance (Opus, 03/12/2026). Rule R21: Codex must not edit this file.
 
 Spec: docs/spec/viewing-time-renter-2026-12-03.md §6 (client source, "Thêm nhu cầu" instead of an empty
-cross-broker post, prefill from the booked home, similar homes from the broker's own stock).
+cross-broker post, similar homes from the broker's own stock only; prefill dropped by Khanh 03/12).
 Measured on main a4eead1b (rule R8):
   - db/share.py:517 creates the booking client with name + phone only; db/clients.py:21 create_client has no source;
   - webapp/api_clients_deals.py:294-299 always fills `xbroker` from db/xbroker.py:295 entry_state, which looks at
@@ -124,17 +124,7 @@ def test_server_refuses_empty_xbroker_post(h):
     assert not db.xbroker.request_ids()
 
 
-# ---------------------------------------------------------------- 7c: điền sẵn từ căn đã đặt
-def test_add_needs_prefill_comes_from_booked_home_and_is_not_saved(h):
-    cid = booked_client(h)
-    pre = client_api(h, cid).get("requirement_prefill")
-    assert isinstance(pre, dict), pre
-    assert pre.get("district") == "Sơn Trà" and pre.get("property_type") == "apartment", pre
-    assert pre.get("bedrooms") == 2, pre
-    assert pre.get("budget_min") is not None and pre.get("budget_max") is not None, pre
-    assert pre["budget_min"] < PRICE < pre["budget_max"], pre
-    stored = db.get_client(cid)
-    assert stored.get("district") in (None, "") and stored.get("budget_max") is None, stored   # broker saves it
+# 7c (điền sẵn từ căn đã đặt): Khanh bác 03/12, test đã xoá; «Thêm nhu cầu» mở form trống.
 
 
 # ---------------------------------------------------------------- 7d: căn tương tự trong kho của chính môi giới

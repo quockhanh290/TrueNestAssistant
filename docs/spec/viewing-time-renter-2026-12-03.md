@@ -140,7 +140,15 @@ Khanh quyết thêm 03/12 (lần 2):
 10. **Căn tương tự (§6.4, §7) chỉ lấy từ kho của chính MG.** Không lấy kho TrueNest, căn liên MG hay /kho công khai. Căn của MG khác chỉ tới khách qua luồng nhập nhu cầu (`docs/spec/s-page-fallback-flow-2026-12-03.md` bước c).
 11. Bắt chọn kênh (lượt 1a): duyệt sửa 19 tệp test/script thiếu `contact_channel` trong lượt 1a; tệp `tests/acceptance/` do Opus sửa (R21).
 
-Còn chờ Khanh: luồng khách không ưng căn → kho MG → nhu cầu TrueNest, xem `docs/spec/s-page-fallback-flow-2026-12-03.md` §3.
+12. Luồng khách không ưng căn → kho MG → nhu cầu TrueNest: **Khanh quyết 03/12 theo cả 4 đề xuất** (`docs/spec/s-page-fallback-flow-2026-12-03.md` §3). Tóm tắt:
+    - MG gốc giữ khách, được miễn phí 90 ngày;
+    - premium được xem cả kho trên /s/;
+    - mọi gói có 3 căn tương tự;
+    - không Telegram thì hiện dòng mời liên hệ MG;
+    - các điểm còn lại theo mặc định.
+    Xếp lượt 4. Test `test_add_needs_prefill…` đã xoá.
+
+Bảng duyệt câu chữ lượt 1a + 1b: `docs/spec/approve-copy-luot1-2026-12-03.md`.
 
 ## 5. Chưa kiểm được
 - Số khách bỏ qua ô kênh: DB Windows 0 booking; DB staging chưa đọc.
