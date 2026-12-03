@@ -1828,10 +1828,11 @@ def _nomatch_content(uid, client_id, c, pn):
     """(text, kb) when no inventory matches."""
     # XBROKER2: two ways out, no Telegram group needed. "Đăng tìm liên môi
     # giới" calls db.post_xbroker_request, the function the mini app uses.
-    kb = [[InlineKeyboardButton("➕ Thêm căn", callback_data="menu:new"),
-           InlineKeyboardButton(
-               "📣 Đăng tìm liên môi giới",
-               callback_data=f"client:xpost:{client_id}")]]
+    kb = [[InlineKeyboardButton("➕ Thêm căn", callback_data="menu:new")]]
+    if matching.client_is_matchable(c):    # VIEWINGTIME 1b: no needs yet -> no empty cross-broker post (same rule as the app)
+        kb[0].append(InlineKeyboardButton(
+            "📣 Đăng tìm liên môi giới",
+            callback_data=f"client:xpost:{client_id}"))
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại",
         callback_data=f"client:{client_id}:0:a:a")])
@@ -1967,7 +1968,7 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
                                          keywords=extra_keywords or ())
     items = result["items"]
     matches = [item["listing"] for item in items]
-    offer_xpost = db.gate.real_tier(uid) != "free"
+    offer_xpost = db.gate.real_tier(uid) != "free" and matching.client_is_matchable(c)
     hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result, pn)
     if page_size:
         text, paged_kb, visible, warnings = _paged_match_hits_content(

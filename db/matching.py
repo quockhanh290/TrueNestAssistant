@@ -764,6 +764,43 @@ def client_matches(broker_id, client, *, include_stale=False, limit=30,
     return _rank(rows, client, limit, include_stale, keywords, now)
 
 
+def requirement_from_listing(listing):
+    """Internal criteria of `similar_listings` (VIEWINGTIME 1b): the booked home's own district / ward / type /
+    bedrooms and price x0.8..x1.2 (rounded to 500k). Never returned to a screen, never fills a form (Khanh 03/12)."""
+    parsed = (listing or {}).get("parsed") or {}
+    out = {"city": (listing or {}).get("city")}
+    for key in ("district", "ward", "property_type", "bedrooms"):
+        if parsed.get(key) not in (None, ""):
+            out[key] = parsed[key]
+    price = parsed.get("price_vnd")
+    try:
+        price = float(price)
+    except (TypeError, ValueError):
+        price = None
+    if price and price > 0:
+        step = 500_000
+        out["budget_min"] = int(round(price * 0.8 / step)) * step
+        out["budget_max"] = int(round(price * 1.2 / step)) * step
+    return out
+
+
+def similar_listings(broker_id, listing_id, *, limit=5, exclude_ids=()):
+    """Homes like `listing_id` from the broker's OWN stock only (VIEWINGTIME 1b, Khanh 03/12).
+
+    Uses `client_matches` (sendable, fresh, scored) with a client built from the seed home; never a new matcher.
+    Drops the seed and `exclude_ids`. Same shape as client_matches items; [] when the seed is gone."""
+    seed = gate.usable_listing(broker_id, listing_id)
+    if not seed:
+        return []
+    need = requirement_from_listing(seed)
+    if not client_is_matchable(need):
+        return []
+    skip = {str(seed["id"])} | {str(x) for x in exclude_ids or ()}
+    pseudo = {**need, "broker_id": broker_id, "status": "new"}
+    items = client_matches(broker_id, pseudo, include_stale=False, limit=None)["items"]
+    return [i for i in items if str(i["listing"]["id"]) not in skip][:max(0, int(limit))]
+
+
 def header_matches(broker_id, client, *, listings=None, include_stale=False):
     """The ranked result behind the "N căn hợp" header.
 

@@ -15,6 +15,7 @@ import db
 import db.deals as deal_rules
 from db.deal_source import deal_fee_vnd, fee_state, NO_FEE_NOTE_VI
 import db.gate as gate
+import db.matching as matching
 import db.listing_rules as listing_rules
 from db import vntime
 from db import bridge_links
@@ -157,8 +158,18 @@ def _mask_notes(notes, viewing_id):
     return notes
 
 
-def _client_summary(c):
+def _source_titles(broker_id, clients):
+    """VIEWINGTIME 1b: {listing_id: display name} of the homes the clients came from ("" when deleted)."""
+    ids = [c.get("source_listing_id") for c in clients if c.get("source_listing_id")]
+    found = db.listing_titles(broker_id, ids) if ids else {}
+    return {i: (_listing_title(found[i]) if i in found and found[i].get("status") != "deleted" else "")
+            for i in ids}
+
+
+def _client_summary(c, source_titles=None):
     """Compact dict for list views."""
+    if source_titles is None:
+        source_titles = _source_titles(c.get("broker_id"), [c])
     phone, phone_hidden = _shown_phone(c)
     bedroom_choices = client_rules.client_bedroom_choices(c)
     bedroom_label = client_rules.bedroom_choices_label(bedroom_choices)
@@ -178,6 +189,10 @@ def _client_summary(c):
         "accepted_bedrooms": bedroom_choices,
         "bedroom_label": bedroom_label,
         "bedroom_choice_labels": client_rules.bedroom_choice_labels_for_values(bedroom_choices),
+        "source": c.get("source") or "unknown",
+        "source_listing_id": c.get("source_listing_id") or None,
+        "source_listing_title": source_titles.get(c.get("source_listing_id"), ""),
+        "needs_requirements": not matching.client_is_matchable(c),
     }
 
 
@@ -191,9 +206,10 @@ def list_clients_api(broker_id, status=None, q=None):
         clients = [c for c in clients if needle in " ".join(
             (c.get("name") or "", _shown_phone(c)[0])).lower()]
     next_viewings = db.client_next_viewings(broker_id)
+    source_titles = _source_titles(broker_id, clients)
     items = []
     for c in clients:
-        item = _client_summary(c)
+        item = _client_summary(c, source_titles)
         item["following"] = c.get("status") not in db.clients.CLOSED_CLIENT_STATUSES
         # BWFIX2 B: a closed client (rented / cancelled) shows no "hẹn xem" line on the list.
         item["next_viewing"] = next_viewings.get(c["id"]) if item["following"] else None
@@ -297,6 +313,16 @@ def get_client_api(broker_id, client_id):
     else:
         _xb, _mc = db.xbroker.entry_and_match_count(broker_id, client_id)
         out["xbroker"], out["has_match"] = _xb, _mc > 0
+        if out["needs_requirements"]:     # VIEWINGTIME 1b: "Thêm nhu cầu" replaces the entry
+            out["xbroker"] = None
+    out["similar_listings"] = []
+    if out["needs_requirements"] and not out["closed"] and c.get("source_listing_id"):
+        import api as _api
+        if not gate.feature_refusal(broker_id, "auto_match"):
+            try:
+                out["similar_listings"] = _api.similar_cards(broker_id, c, limit=5)
+            except Exception:
+                out["similar_listings"] = []
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:

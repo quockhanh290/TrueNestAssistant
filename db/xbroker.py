@@ -299,6 +299,9 @@ def entry_state(broker_id, client, match_count, path=None, include_matches=False
     callers which only offered the entry in an empty state."""
     if not client or (match_count and not include_matches):
         return None
+    from . import matching
+    if not matching.client_is_matchable(client):
+        return None      # VIEWINGTIME 1b: no needs yet -> "Thêm nhu cầu", never an empty cross-broker post
     from .match import open_request_for_client
     open_req = open_request_for_client(broker_id, client["id"], path=path)
     return {"open_request_id": open_req["id"] if open_req else None}

@@ -408,26 +408,16 @@ def _tier_refusal_body(refusal):
             "error_vi": refusal["text_vi"]}
 
 
-def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
-    """Return the shared matcher result, enriched for the mini-app cards."""
+def _match_cards(client, candidates):
+    """Enrich ranked candidates (client_matches items) into the Căn hợp row dicts."""
     import db.send_rules as send_rules
-    client = db.get_client(client_id)
-    if not client or client.get("broker_id") != broker_id:
-        return {"error": "not_found"}, 404
-    # Owner decision 18/10/2026 (plan question 5 = A): automatic matching
-    # needs Pro on bot AND web; the bot shows the manual picker instead.
-    refusal = gate.feature_refusal(broker_id, "auto_match")
-    if refusal:
-        return _tier_refusal_body(refusal), 403
-    result = matching.client_matches(
-        broker_id, client, include_stale=include_stale, limit=limit)
     items = []
     sent_by_id = {
         str(item.get("id")): item.get("sent_at")
         for item in (client.get("sent_listings") or [])
         if isinstance(item, dict) and item.get("id")
     }
-    for candidate in result["items"]:
+    for candidate in candidates:
         row = candidate["listing"]
         item = listing_summary(row)
         item.update({"match_score": candidate["score"],
@@ -451,10 +441,45 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
         if candidate.get("softreq_line"):       # SOFTREQ: answers under the listing
             item["softreq_line"] = candidate["softreq_line"]
         items.append(item)
-    card_titles = listing_rules.picker_card_titles(
-        [candidate["listing"] for candidate in result["items"]])
+    card_titles = listing_rules.picker_card_titles([c["listing"] for c in candidates])
     for item in items:
         item.update(card_titles[item["id"]])
+    return items
+
+
+def similar_cards(broker_id, client, limit=5):
+    """VIEWINGTIME 1b: up to `limit` homes like the one this client booked, from the broker's own stock,
+    minus homes already sent to this client. [] when the client has no source home."""
+    seed = client.get("source_listing_id")
+    if not seed:
+        return []
+    sent = {str(i.get("id")) for i in (client.get("sent_listings") or []) if isinstance(i, dict)}
+    found = matching.similar_listings(broker_id, seed, limit=limit, exclude_ids=sent)
+    return _match_cards(client, found)
+
+
+def get_client_matches(broker_id, client_id, include_stale=False, limit=30, like=None):
+    """Return the shared matcher result, enriched for the mini-app cards.
+
+    ``like`` (VIEWINGTIME 1b): a client without requirements gets homes like that listing instead of the
+    empty "needs requirements" result; a client who has requirements ignores it."""
+    client = db.get_client(client_id)
+    if not client or client.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    # Owner decision 18/10/2026 (plan question 5 = A): automatic matching
+    # needs Pro on bot AND web; the bot shows the manual picker instead.
+    refusal = gate.feature_refusal(broker_id, "auto_match")
+    if refusal:
+        return _tier_refusal_body(refusal), 403
+    if like and not matching.client_is_matchable(client):
+        sent = {str(i.get("id")) for i in (client.get("sent_listings") or []) if isinstance(i, dict)}
+        found = matching.similar_listings(broker_id, like, limit=limit, exclude_ids=sent)
+        result = {"items": found, "total": len(found), "hidden_draft_count": 0,
+                  "hidden_stale_count": 0, "hidden_budget_floor_count": 0}
+    else:
+        result = matching.client_matches(
+            broker_id, client, include_stale=include_stale, limit=limit)
+    items = _match_cards(client, result["items"])
     wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type")
     payload = {"client": {k: client.get(k) for k in wanted}, "items": items,
             "total": result["total"], "include_stale": include_stale,
