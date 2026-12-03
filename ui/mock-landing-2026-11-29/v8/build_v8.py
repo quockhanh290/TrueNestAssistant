@@ -515,6 +515,8 @@ BODY = (
         '<span class="pg-nw">Forward the post.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1')
     + L('Trợ lý Telegram cho môi giới cho thuê ở Đà Nẵng: nhập căn, tìm khách hợp, gửi trang căn đúng ngôn ngữ khách, nhắc lịch xem, ghi chốt.',
         'A Telegram assistant for rental agents in Da Nang: add homes, find matching clients, send the home page in the client\'s language, get viewing reminders, log deals.', 'p', ' class="lede"')
+    # app moi gioi v3 chi co tieng Viet: ban en giu anh man tieng Viet that va noi ro (chu du an 03/12: "english is coming soon")
+    + '<p class="lede" data-l="en"><b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app.</p>'
     + '<div class="acts"><a class="cta" href="%s">%s</a><a class="cta2" href="#kh">%s</a></div>' % (
         BOT_MG, L('Mở Daisy trên Telegram', 'Open Daisy on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
     + '</div>' + FAN + '</div></section>'
