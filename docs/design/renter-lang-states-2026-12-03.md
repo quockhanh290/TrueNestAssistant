@@ -56,7 +56,7 @@ Màn `/pick` (nơi gọi `errorState(error, 'lịch xem')`) là màn của môi 
 
 Một dòng ở `webapp/static/v2/router.js`: tiêu đề dự phòng "Trang" → "TrueNest" (tên thương hiệu, không phụ
 thuộc ngôn ngữ, đã hiện sẵn ở thanh tiêu đề màn So sánh căn và Kho căn hợp). Không đổi `ui2.js`.
-Không có câu mới nào cần dịch.
+Không có câu mới nào cần dịch. Khanh duyệt "TrueNest" 03/12/2026.
 
 ## Test
 
