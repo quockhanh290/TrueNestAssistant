@@ -1041,7 +1041,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
                 client_id = clients.create_client(
                     broker_id, name=request["name"], phone=phone, status="new",
                     language=request["language"], connection=conn,
-                    source="renter_bot")
+                    client_source="renter_bot")
             elif telegram_client and request["contact_channel"] != "telegram":
                 from db.client_rules import canonical_phone
                 typed_phone = canonical_phone(phone)
