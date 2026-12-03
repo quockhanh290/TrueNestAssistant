@@ -170,8 +170,15 @@ LINES = [
 MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
 
 MG_PAGE = 'TrueNest-gioi-thieu-v8.html'
-FAN = ('<div class="fan" aria-hidden="true">' + shot('kh-offers.jpg', 'f1', crop=None, sb=True)
-       + shot('kh-me.jpg', 'f2', crop=None, sb=True) + shot('kh-booked.jpg', 'f3', crop=None, sb=True) + '</div>')
+def fan(sfx, lang):
+    """3 man o dau trang, theo ngon ngu trang (chu du an 03/12: ban en phai la anh tieng Anh)"""
+    return ('<div class="fan" aria-hidden="true" data-l="%s">' % lang
+            + shot('kh-offers%s.jpg' % sfx, 'f1', crop=None, sb=True)
+            + shot('kh-me%s.jpg' % sfx, 'f2', crop=None, sb=True)
+            + shot('kh-booked%s.jpg' % sfx, 'f3', crop=None, sb=True) + '</div>')
+
+
+FAN = fan('', 'vi') + fan('-en', 'en')
 SOON = L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
 BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
