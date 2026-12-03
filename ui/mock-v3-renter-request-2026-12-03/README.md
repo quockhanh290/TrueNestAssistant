@@ -46,7 +46,7 @@ Câu chữ mới (bản nháp, chờ Khanh duyệt; ru/zh/ko dịch sau và ki�
 - Ô mới nằm sau Thú cưng. 9 chip chọn nhiều, nhãn vi/en theo bộ đã duyệt 30/11 (`db/softreq.py:28-39`).
 - Ảnh: `05a-nhu-cau-sua-mong-muon-sang/-toi/-tieng-anh-sang.png`, `05a-nhu-cau-sua-cuoi-trang-sang.png`.
 - Kiểm 8 ảnh, 0 lỗi. Ô cuối cách đỉnh nút đáy 27px.
-- **CHỜ DUYỆT nguyên văn** tiêu đề nhóm và dòng phụ:
-  - vi «Mong muốn thêm» · «Môi giới sẽ được hỏi từng căn có đáp ứng không. Chạm để thêm hoặc bỏ.»
-  - en «Also important to you» · «Agents are asked whether each home fits. Tap to add or remove.»
+- **Khanh DUYỆT nguyên văn 03/12 (popup qua điều phối)** tiêu đề nhóm + dòng phụ bản chặt:
+  - vi «Mong muốn thêm» · «Khi có căn hợp, môi giới sẽ được hỏi căn có đáp ứng không. Chạm để thêm hoặc bỏ.»
+  - en «Also important to you» · «When a home fits, its agent is asked whether it meets these. Tap to add or remove.»
   - Bản nháp ru/zh/ko của tiêu đề và 9 nhãn nằm trong báo cáo ở thư mục ghi chú. Kiểm bằng dịch ngược mù.
