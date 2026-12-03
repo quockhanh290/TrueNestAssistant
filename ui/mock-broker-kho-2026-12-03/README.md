@@ -1,103 +1,162 @@
-# Mẫu trang kho riêng của môi giới + phương án sắp lại gói (03/12/2026)
+# Trang kho riêng của môi giới `/m/<tên>`: mẫu vòng 2 + bảng gói đề xuất (03/12/2026)
 
-Chỉ là mẫu HTML tĩnh và tài liệu, chưa có code sản phẩm, chưa có test.
-Nối với đặc tả lượt 4: `docs/spec/s-page-fallback-flow-2026-12-03.md` (nhánh `worktree-agent-af55ed8bd73c5339c`), mục (b) «khách xem kho của MG trên /s/».
+Chỉ là mẫu HTML tĩnh và tài liệu. Chưa có code sản phẩm, chưa có test.
+Nối với đặc tả lượt 4: `docs/spec/s-page-fallback-flow-2026-12-03.md` (nhánh `worktree-agent-af55ed8bd73c5339c`).
 
-**Toàn bộ câu chữ trên mẫu: CHỜ DUYỆT.** Tên MG, số điện thoại, số liệu (6 năm, 42 căn, 4,8 sao) là dữ liệu bịa để dựng mẫu.
+Vòng 2 làm theo quyết định của Khanh ngày 03/12:
+- Tuỳ biến mức B, cộng thêm: kiểu danh sách, thẻ xem trước khi dán link, nhóm căn, bản đồ, huy hiệu tin cậy.
+- Bỏ ô đánh giá sao.
+- Có đường dẫn cố định `/m/<tên>`.
+- Ẩn căn cho mọi gói.
+- Chia gói chưa chốt.
+
+**Toàn bộ câu chữ trên mẫu: CHỜ DUYỆT.** Tên môi giới, số điện thoại và các con số trên mẫu (18 căn, 12 căn đã cho thuê) đều bịa để dựng mẫu.
 
 ## 1. Các màn
 
-Khổ 390×844, Chromium headless. Mỗi màn có ảnh khung đầu (`NN-....png`) và ảnh cả trang (`NN-...-full.png`).
+Khổ 390×844, chụp bằng Chromium headless. Mỗi màn có 2 ảnh: `NN-....png` là khung đầu, `NN-...-full.png` là cả trang.
 
-| Số | Tệp | Nội dung | Bộ màu |
+| Số | Tệp | Nội dung |
+|---|---|---|
+| 01 | `01-kho-mac-dinh` | Kho mặc định, môi giới chưa tuỳ biến gì (bộ màu `cl`, kiểu dòng). Gồm: đầu trang, thẻ môi giới (chữ cái đầu, số, Telegram/Zalo/WhatsApp, nút gọi), huy hiệu tin cậy, tab Danh sách/Bản đồ, lọc khu/giá/loại, sắp xếp, danh sách căn, nút «Chưa ưng căn nào?». |
+| 03 | `03-tuy-bien-B` (+ `-toi`) | Phương án B đủ mục, bộ màu Olive `clo`. Gồm: ảnh bìa, ảnh đại diện (chữ M), giới thiệu, huy hiệu, nút liên hệ theo thứ tự môi giới đặt, 3 nhóm căn «Căn nổi bật», «Gần biển», «Dưới 10 tr», sắp xếp mặc định «Mới đăng trước». |
+| 03b | `03b-kieu-day` | Trang 03 ở kiểu «dày» (`dense`). |
+| 03c | `03c-kieu-luoi` | Trang 03 ở kiểu «lưới» 2 cột (`luoi`). |
+| 03d | `03d-kieu-anh-lon` | Trang 03 ở kiểu «ảnh lớn» (`anh`). |
+| 05 | `05-free-chua-ung` | Giữ từ vòng 1: môi giới free, khách bấm «Chưa ưng căn nào?», thấy 3 căn tương tự rồi tới bước nhập nhu cầu. Chụp lại với CSS mới. |
+| 06 | `06-caidat-trang-kho` | Mini app v3, Cài đặt › Trang kho của tôi. Có ô xem trước (link `/m/minh-anh`, nút «Xem như khách» và «Chia sẻ link») và 6 nhóm: Hồ sơ · Giao diện (4 bộ màu, 4 kiểu danh sách) · Căn trên trang (nổi bật, nhóm, sắp xếp, ẩn) · Nút liên hệ (kéo đổi thứ tự) · Khi dán link (ảnh, dòng mô tả) · Huy hiệu (chỉ xem). |
+| 07 | `07-ban-do` | Tab Bản đồ: mỗi khu là một vòng kèm số căn, không có điểm căn, không ghi số nhà; dưới bản đồ là danh sách khu. |
+| 08 | `08-the-link` | Mô phỏng thẻ link khi dán `/m/minh-anh` vào tin nhắn (kiểu Zalo) và bài đăng (kiểu Facebook). Thẻ gồm ảnh, tiêu đề, dòng mô tả, tên miền. |
+
+**Sửa so với vòng 1:**
+- Bỏ màn 02 và 04.
+- Khách không còn thấy nhãn «Ghim». Căn ghim hiện thành nhóm «Căn nổi bật».
+- Ảnh đại diện dùng chữ cái đầu, không dùng ảnh phòng.
+- Bỏ bản tối của 01 (vòng này chỉ yêu cầu bản tối cho 03).
+
+**Đếm chạm (từ trang chính mini app):**
+- Trang chính → Cài đặt → Trang kho của tôi: 2 chạm.
+- Từ màn đó mọi mục sửa ngay tại chỗ (giới thiệu, bộ màu, kiểu danh sách, thứ tự nút) hoặc mở một màn chọn (căn nổi bật, nhóm, căn ẩn, ảnh). Theo luật P1 05/11, chạm trong chính màn không đếm.
+
+**Cách dựng và đã kiểm:**
+- Dựng lại: `build.py` rồi `shoot.py`.
+- Màu và chữ lấy từ chính các tệp trang /s/ đang nạp (`webapp/share.py:1598-1600`) và chuỗi `PAGE_CSS` (`webapp/share.py:1531`). Phần thêm nằm ở `kho.css` và `app.css`, chỉ dùng `var()`, 0 mã hex.
+- Khi chụp: 10/10 ảnh có `scrollWidth` = 390, 0 lỗi 404, nạp đủ 3 phông.
+
+**Chưa ai kiểm:**
+- Màn 06 dựa theo `ui/mock-v3-all-2026-11-19/shared.css`, vì mẫu duyệt `ui/mock-v3-broker-2026-11-23/` không có trong repo.
+- Ảnh nền bản đồ ở 07 mượn ảnh mẫu cũ `map-light.png`. Vòng xanh lớn và dòng «(mock)» là của ảnh đó, không thuộc thiết kế.
+- Kiểu dày/lưới/ảnh lớn ở 03b–03d mô phỏng bằng CSS riêng theo `webapp/static/v3/v3.css:156-171, 250-313`. Đây không phải mã thật của Quản lý căn.
+- Trang /s/ hiện khoá cứng bộ màu `cl` (`webapp/share.py:1593`). Độ tương phản 4 bộ màu chưa đo trên các cặp màu riêng của /s/.
+
+## 2. Đo nguồn dữ liệu cho từng mục (đọc code + DB Windows chỉ đọc, 03/12)
+
+| Mục | Có sẵn? | Tệp:dòng / ghi chú |
+|---|---|---|
+| Giới thiệu | **Có**: `brokers.bio`, tối đa 300 ký tự | `db/brokers.py:442` (`BIO_MAX_CHARS`), `:470-473`. DB Windows: 0/5 MG có nội dung. |
+| Khu làm việc | **Có**: `brokers.work_areas`, tối đa 10 khu | `db/brokers.py:441`, `:446-463`. Có thể dùng để tự nhóm căn theo khu. DB Windows: 0/5 MG có. |
+| Ảnh đại diện, ảnh bìa, bộ màu trang, kiểu danh sách trang, căn nổi bật, căn ẩn, nhóm căn, sắp xếp, thứ tự nút, ảnh và dòng mô tả khi dán link, tên trang `/m/` | **Chưa có** | Không có cột nào trong `brokers` (đã liệt kê cột DB). Cần một bảng hồ sơ trang kho mới. |
+| Kênh liên hệ hiện có | Có: `brokers.contact_channels` | Đây là kênh môi giới bật (CONTACTSET). Thứ tự hiện đang cố định Telegram, Zalo, WhatsApp (`webapp/share.py:727`). |
+| Huy hiệu «Số điện thoại đã xác minh» | **Chưa có cho môi giới** | `phone_verified` chỉ có ở yêu cầu của khách (`db/renter.py:331`). Đề xuất: môi giới bấm nút chia sẻ số qua Telegram (`request_contact`). Máy chủ nhận thẻ liên hệ, kiểm `contact.user_id` trùng người gửi, và số trùng `brokers.phone` thì ghi thời điểm xác minh. Hiện chưa có đoạn code nào dùng `request_contact` (chỉ có trong tệp thử `.coord/`). |
+| Huy hiệu «X căn đã cho thuê qua TrueNest» | **Có nguồn**: `deals.source = 'truenest'` | Cột `source` có ở `db/core.py:1092-1102`, gán ở `db/deal_source.py:106`. Chỉ deal tính nguồn TrueNest mới gắn với khách đã mở số qua Ember. Deal do môi giới tự ghi thì môi giới tự khai được, nên không đếm. DB Windows: bảng `deals` có 0 dòng. Đề xuất: ẩn huy hiệu khi bằng 0. |
+| Đánh giá sao | Có bảng `renter_broker_review` (sao 1–5) | `db/renter.py:211-223`. Khanh đã bỏ ô này; nếu sau này muốn dùng thì đã có nguồn. |
+| Bản đồ theo khu | Có hàm ký URL Google Static | `geo/map_google.py:65-106`: một tâm, một vòng, khổ 640×320 scale 2, URL ≤ 8.192 ký tự, đếm lượt ký (`:108`). Bản đồ nhiều khu cần thêm đường vẽ nhiều vòng trong cùng URL (giới hạn độ dài) hoặc vẽ vòng bằng HTML trên ảnh. Tâm khu lấy từ toạ độ cấp phường/khu, không lấy toạ độ căn. Chi phí theo lượt tải chưa đo. |
+| Thẻ xem trước khi dán link | Có `_og_meta` cho /s/ | `webapp/share.py:1572`: `og:title`, `og:description`, `og:image`. Ảnh chỉ nhận đường dẫn `/media/…` qua https. Trang `/m/` dùng lại hàm này, thay chữ và ảnh bằng lựa chọn của môi giới. |
+| Kiểu danh sách | Có ở Quản lý căn v3 | `webapp/static/v3/v3.css:156-171, 250-313`, `pages-listings.js:143`. Trang khách /s/ chưa có. |
+| Số căn mỗi môi giới | DB Windows: môi giới A có 20 căn `submitted`, môi giới B có 300 | Đây là dữ liệu thử, không dùng để chọn ngưỡng N ở phương án P3. |
+
+## 3. Luật tên trang `/m/<tên>` (đề xuất, CHỜ DUYỆT)
+
+- **Ký tự:** chữ thường a–z, số, gạch ngang `-`; dài 3–30; bắt đầu bằng chữ; không có hai gạch liền nhau.
+  - Mã `startapp` chỉ nhận chữ thường, số, gạch dưới (CLAUDE.md B.16). Khi cần mở mini app thì đổi `-` thành `_`.
+- **Gợi ý tự động:** lấy từ tên môi giới, bỏ dấu tiếng Việt (Minh Anh → `minh-anh`). Tên đã có người dùng thì thêm số (`minh-anh-2`).
+- **Trùng:** so không phân biệt hoa thường; ai lấy trước thì được.
+  - Danh sách tên cấm: `admin`, `api`, `kho`, `s`, `m`, `v2`, `v3`, `help`, `truenest`, `staging`, `static`, `media`, `pay`…
+  - Admin thu hồi được tên mạo danh.
+- **Đổi tên:** tối đa một lần mỗi 30 ngày.
+  - Tên cũ chuyển hướng 301 sang tên mới trong 90 ngày, để link đã dán lên Zalo/Facebook vẫn mở được.
+  - Trong 90 ngày đó không ai khác lấy được tên cũ.
+- **Chống dò:**
+  - Tên không tồn tại, môi giới tạm ẩn trang, hay môi giới hết hoạt động đều trả cùng một trang 404.
+  - Không có trang liệt kê mọi tên.
+  - Giới hạn tần suất giống `/api/kho` (`webapp/kho_public.py:168`).
+  - Trang chỉ hiện thông tin công khai như thẻ /s/.
+- **Câu cần Khanh chọn:** có cho Google tìm thấy trang `/m/` không. Nếu không thì thêm `noindex`.
+
+## 4. Gói hiện tại (đọc code)
+
+- Hai gói: `free` / `premium` (`db/brokers.py:181-182`).
+- Premium 149.000 ₫/tháng (`db/brokers.py:187`, `db/settings.py:92-94`).
+- Dùng thử cá nhân 14 ngày, một lần (`db/settings.py:95-97`).
+- Chế độ dùng thử chung: bật thì mọi môi giới dùng như Premium (`db/settings.py:89-91`).
+- Tính năng chưa có trong bảng thì mặc định cần premium (`db/gate.py:346`).
+- Đăng tin: free 10 tin/giờ, premium 30 tin/giờ (`db/settings.py:108-113`).
+- Premium hiện có 5 tính năng: `natural_query`, `match_notice`, `fb_multilang`, `templates`, `broadcast`.
+- Free hiện có 6 tính năng: `auto_match`, `viewings`, `commission`, `refresh`, `send2client`, `followup`.
+- Nguồn bảng tính năng: `db/gate.py:40-52`; tên hiển thị: `db/gate.py:54-66`.
+- DB Windows: 5/5 môi giới free, 0 người dùng thử, chế độ thử chung tắt.
+
+**Vì sao ở P1 không khách nào thấy kho:** P1 khoá kho sau gói premium, mà DB Windows hiện 0/5 môi giới premium. Cho tới khi có người trả tiền hoặc bật chế độ dùng thử chung, không trang nào hiện kho. Vì vậy cũng không đo được kho có giúp khách chốt căn hay không.
+
+## 5. Ba phương án, cập nhật cho các mục mới
+
+Cả ba phương án đều giống nhau ở 4 điểm:
+- Có `/m/<tên>`.
+- Ẩn căn cho mọi gói.
+- Huy hiệu tin cậy cho mọi gói, vì là dữ liệu thật và làm khách tin cả hệ thống.
+- 3 căn tương tự + nút «Chưa ưng căn nào?» cho mọi gói.
+
+| Mục | P1 kho premium | P2 kho cho mọi gói, làm đẹp premium | P3 kho mọi gói có trần N căn |
 |---|---|---|---|
-| 01 | `01-kho-mac-dinh.png`, `-toi.png` | Kho MG mặc định, không tuỳ biến. Đầu trang có lối về trang /s/ gốc, thẻ MG giống thẻ /s/ hiện tại, lọc khu / giá / loại + chip giá nhanh, danh sách căn kiểu dòng /s/, «Xem thêm», nút F1 «Chưa ưng căn nào?» | `cl` |
-| 02 | `02-tuy-bien-A.png` | **A tối thiểu:** ảnh đại diện + 1 dòng giới thiệu + mục «Minh Anh ghim» 3 căn | `cl` |
-| 03 | `03-tuy-bien-B.png`, `-toi.png` | **B vừa:** A + ảnh bìa + bộ màu MG chọn (mẫu dùng Olive `clo`) + hàng nút liên hệ theo thứ tự MG đặt (Zalo làm nút chính). Ẩn căn không thấy được trên ảnh (căn ẩn chỉ không xuất hiện) | `clo` |
-| 04 | `04-tuy-bien-C.png` | **C nhiều:** B + chip khu chuyên + 3 ô số (năm kinh nghiệm, căn đã cho thuê, đánh giá) + mục «Căn đã cho thuê gần đây» | `clb` |
-| 05 | `05-free-chua-ung.png` | MG gói free, khách bấm F1: chỉ 3 căn tương tự của chính MG, rồi hộp F2 + nút F3 sang Telegram + dòng F4, thẻ MG cuối trang. Để so với 01–04 (premium) | `cl` |
-| 06 | `06-caidat-trang-kho.png` | Mini app v3, Cài đặt › Trang kho của tôi: ô xem trước, ảnh bìa, ảnh đại diện, 1 dòng giới thiệu (đếm ký tự), 4 bộ màu, căn ghim, căn ẩn, thứ tự nút liên hệ (kéo), nút đáy «Xem trang» / «Lưu trang kho» | `cl` |
+| Xem kho (trên /s/ và `/m/`) | premium | mọi gói | free tối đa N căn, premium không giới hạn |
+| `/m/<tên>` của môi giới free | chỉ hồ sơ + liên hệ + nhập nhu cầu | đủ kho | kho N căn |
+| Ảnh đại diện, giới thiệu, lọc, sắp xếp cho khách | premium | mọi gói | mọi gói |
+| Ảnh bìa, 4 bộ màu, kiểu danh sách | premium | premium | premium |
+| Căn nổi bật, nhóm căn, sắp xếp mặc định | premium | premium | premium |
+| Thứ tự nút liên hệ | premium | premium | premium |
+| Ảnh + dòng mô tả khi dán link | free: tự sinh; premium: tự chọn | như P1 | như P1 |
+| Tab bản đồ | premium | premium (vì tốn phí Google theo lượt) | premium |
+| Lợi | Đúng đặc tả đã duyệt; thêm lý do trả 149k | Có số đo ngay với 5 môi giới hiện tại; môi giới thấy giá trị trước khi trả tiền | Khách vẫn có lựa chọn; trần tạo lý do nâng gói mà khách không thấy chữ «nâng gói» |
+| Hại | Lúc đầu không ai thấy kho, không có số đo | Đảo quyết định `s_stock` = premium; nút «Chưa ưng» tới muộn hơn nên có thể ít khách vào hệ thống hơn | Thêm một ngưỡng phải chỉnh; môi giới phải hiểu vì sao trang chỉ có N căn |
+| Đo để quyết | Số môi giới lên premium sau khi ra | Tỉ lệ khách bấm «Chưa ưng» khi có kho so với khi chỉ có 3 căn tương tự | Phân bố số căn đang đăng mỗi môi giới trên dữ liệu thật (chưa có) |
 
-Cách dựng (chạy lại được):
-- `python UI/mock-broker-kho-2026-12-03/build.py` dựng 6 tệp HTML; `python UI/mock-broker-kho-2026-12-03/shoot.py` chụp lại ảnh (mở máy chủ http tạm ở gốc repo vì `file://` chặn phông).
-- Màu, chữ, khoảng cách: dùng thẳng các tệp mà trang /s/ đang nạp (`webapp/share.py:1598-1600`: `v3/tokens.css`, `v3/share3.css`, `v2/renter.css`), cộng chuỗi `PAGE_CSS` đọc từ `webapp/share.py:1531`. Phần thêm của mẫu ở `kho.css` (trang khách) và `app.css` (màn 06), chỉ dùng `var()`. Tìm `#[0-9a-fA-F]{3,6}` trong `kho.css`, `app.css`, `build.py`: 0 kết quả.
-- Phông: Be Vietnam Pro, Space Grotesk, JetBrains Mono tự lưu (qua `UI/mock-renter-2026-11-08/_base/fonts.css`); `shoot.py` in danh sách phông đã nạp, cả 3 có mặt. Ảnh căn: `UI/mock-renter-2026-11-08/_base/img/`.
-- Đo khi chụp: `scrollWidth` = 390 ở cả 8 ảnh (không tràn ngang), 0 yêu cầu lỗi 404.
+### Bảng gói mới đầy đủ (đề xuất để Khanh sửa; mặc định chọn cột P2)
 
-Lưu ý thiết kế (chưa ai kiểm, cần Khanh nhìn):
-- Màn 06 dùng khung v3. Mẫu duyệt `ui/mock-v3-broker-2026-11-23/` **không có trong repo** ở nhánh này, nên dựa theo `UI/mock-v3-all-2026-11-19/shared.css` (nhóm bo góc, ô nhập, nút đáy). Phải so lại với 45 ảnh mẫu duyệt trước khi code.
-- Bộ màu MG chọn cho trang kho (màn 03/04) **khác** bộ màu mini app của chính MG (Cài đặt › Bộ màu). Mẫu 06 vẫn ở `cl` của mini app; ô xem trước ghi «bộ màu Olive».
-- Màn 03/04: nút liên hệ thành hàng 3 nút trong nội dung, không phải nút đáy (trang danh sách tra cứu không có nút đáy).
-- Trang /s/ hiện bị khoá `data-palette="cl"` (`webapp/share.py:1593`). Phương án B đổi điều này: palette theo MG sở hữu trang. Độ tương phản 4 bộ đã đo cho mini app (CLAUDE.md, thấp nhất 4,50 ở tối `cl`), chưa đo trên các cặp màu riêng của /s/ (`share3.css`, chip trạng thái).
+| Mã (dự kiến) | Tính năng | Free | Premium |
+|---|---|---|---|
+| `auto_match` | Tự động gợi ý tin cho khách | ✓ | ✓ |
+| `viewings` | Lịch xem nhà | ✓ | ✓ |
+| `commission` | Theo dõi hoa hồng | ✓ | ✓ |
+| `refresh` | Gợi ý cập nhật tin cũ | ✓ | ✓ |
+| `send2client` | Gửi tin cho khách (/s/) | ✓ | ✓ |
+| `followup` | Nhắc theo dõi khách | ✓ | ✓ |
+| `s_similar` | 3 căn tương tự trên /s/ | ✓ | ✓ |
+| `kho_page` | Trang `/m/<tên>` + kho trên /s/ (ảnh đại diện, giới thiệu, lọc, sắp xếp cho khách) | ✓ | ✓ |
+| `kho_hide` | Ẩn căn khỏi trang | ✓ | ✓ |
+| `kho_badges` | Huy hiệu tin cậy (tự tính) | ✓ | ✓ |
+| `kho_og_auto` | Thẻ link tự sinh khi dán | ✓ | ✓ |
+| `kho_brand` | Ảnh bìa, 4 bộ màu, kiểu danh sách | — | ✓ |
+| `kho_arrange` | Căn nổi bật, nhóm căn, sắp xếp mặc định, thứ tự nút liên hệ | — | ✓ |
+| `kho_og_custom` | Tự chọn ảnh + dòng mô tả khi dán link | — | ✓ |
+| `kho_map` | Tab bản đồ theo khu | — | ✓ |
+| `natural_query` | Tìm kiếm bằng ngôn ngữ tự nhiên | — | ✓ |
+| `match_notice` | Thông báo căn mới khớp khách | — | ✓ |
+| `fb_multilang` | Viết bài tiếng Hàn/Trung/Nga | — | ✓ |
+| `templates` | Mẫu tin nhắn | — | ✓ |
+| `broadcast` | Match liên broker | — | ✓ |
+| (giới hạn) | Đăng tin mỗi giờ | 10 | 30 |
 
-## 2. Gói hiện tại (đọc code 03/12)
+Nếu chọn P1 thì `kho_page` chuyển sang premium (đổi tên thành `s_stock` như đặc tả). Nếu chọn P3 thì `kho_page` của free có trần N căn.
 
-| Mục | Giá trị | Tệp:dòng |
-|---|---|---|
-| Các gói | `free`, `premium` (tên cũ `pro`, `max` quy về `premium`) | `db/brokers.py:181-182` |
-| Giá Premium | 149.000 ₫/tháng (mặc định), admin đổi được | `db/brokers.py:187`, `db/settings.py:92-94` |
-| Dùng thử cá nhân | 14 ngày, một lần mỗi MG | `db/settings.py:95-97`, `db/gate.py:132-169` |
-| Chế độ dùng thử chung | Bật thì mọi MG dùng như Premium, ẩn phí | `db/settings.py:89-91`, `db/gate.py:105` |
-| Tính năng không có trong bảng | Mặc định cần `premium` | `db/gate.py:346` |
-| Giới hạn đăng tin | Free 10 tin/giờ, Premium 30 tin/giờ | `db/settings.py:108-113` |
-| Ngoại lệ liên MG | Free nhận lead liên MG trong lượt thử `xbroker_match`, khi bật chế độ thử thì không giới hạn | `db/gate.py:176-179`, `db/matching.py:865-881` |
+## 6. Thiếu số liệu
+- Chưa có môi giới premium nào, chưa ai dùng thử, chưa hỏi môi giới thật.
+- DB Windows là dữ liệu thử: 0 deal, 0 môi giới có giới thiệu. DB staging chưa đọc.
+- Chưa đo chi phí Google Static nếu mỗi lượt mở tab bản đồ ký một URL.
 
-`FEATURE_TIER` (`db/gate.py:40-52`), tên hiển thị `FEATURE_NAME_VI` (`db/gate.py:54-66`):
-
-| Mã | Tên hiển thị | Gói |
-|---|---|---|
-| `natural_query` | Tìm kiếm bằng ngôn ngữ tự nhiên | premium |
-| `match_notice` | Thông báo căn mới khớp khách | premium |
-| `fb_multilang` | Viết bài tiếng Hàn/Trung/Nga | premium |
-| `templates` | Mẫu tin nhắn | premium |
-| `broadcast` | Match liên broker | premium |
-| `auto_match` | Tự động gợi ý tin cho khách | free |
-| `viewings` | Lịch xem nhà | free |
-| `commission` | Theo dõi hoa hồng | free |
-| `refresh` | Gợi ý cập nhật tin cũ | free |
-| `send2client` | Gửi tin cho khách | free |
-| `followup` | (không có tên hiển thị) | free |
-
-Trạng thái DB bot Windows (chỉ đọc, 03/12): 5 MG đều `free`, 0 MG đã dùng thử cá nhân, bảng `pilot_mode` không có dòng (chế độ thử chung tắt). Đặc tả lượt 4 thêm `s_stock` = premium (kho MG trên /s/).
-
-## 3. Phương án sắp lại gói có trang kho riêng
-
-Cả ba đều giữ: 3 căn tương tự trên /s/ cho mọi gói (đã duyệt), F1 → nhập nhu cầu cho mọi gói.
-
-### P1. Kho giữ premium, tuỳ biến cũng premium (gần đặc tả nhất)
-- Free: màn 05. Premium: màn 01 + tuỳ biến A/B (C nếu làm).
-- Lợi: không đổi gì đã duyệt; thêm một lý do để trả 149k.
-- Hại: hiện 0/5 MG premium, nên lúc đầu không khách nào thấy kho MG, không có số đo nào về việc kho có giúp khách chốt không. Tuỳ biến làm xong nhưng không ai dùng.
-- Đo được để quyết: số MG lên premium sau khi ra (so với trước), tỉ lệ khách bấm K1 trên trang premium.
-
-### P2. Kho + tuỳ biến A cho mọi gói; B và C cho premium
-- Free: màn 01/02 (kho + ảnh đại diện + 1 dòng + ghim 3 căn). Premium: thêm ảnh bìa, bộ màu, thứ tự nút, ẩn căn, (C) khu chuyên + bằng chứng.
-- Lợi: mọi khách thấy kho, có số liệu ngay từ 5 MG hiện tại; MG thấy giá trị trước khi trả tiền; premium bán phần «làm thương hiệu» thay vì «cho khách xem kho».
-- Hại: đảo quyết định đã duyệt (`s_stock` premium). Kho ai cũng có thì F1 (khách thành khách TrueNest) xuất hiện muộn hơn, có thể giảm số khách vào hệ thống. Ẩn căn nằm ở premium thì MG free không giấu được căn họ không muốn khách thấy.
-- Đo được để quyết: tỉ lệ khách bấm F1 khi có kho so với khi chỉ có 3 căn tương tự (cần chia nhóm theo MG hoặc theo thời gian); số MG free bấm vào màn «nâng cấp tuỳ biến».
-
-### P3. Kho cho mọi gói nhưng giới hạn số căn; premium mở hết + tuỳ biến
-- Free: kho hiện tối đa N căn (ví dụ 10), rồi F1. Premium: không giới hạn + B/C.
-- Lợi: khách free vẫn có lựa chọn; giới hạn tạo lý do nâng gói mà khách không thấy chữ «nâng gói» (đúng luật đặc tả §2b).
-- Hại: MG phải hiểu vì sao trang chỉ có 10 căn; cần chọn căn nào vào 10 (mới nhất? MG ghim?). Thêm một ngưỡng phải chỉnh.
-- Đo được để quyết: phân bố số căn đang đăng mỗi MG (**chưa đo**, bảng căn trên DB Windows chưa đọc). Nếu đa số MG có < N căn thì P3 gần như bằng P2.
-
-Phần tuỳ biến nào thật sự làm được ngay (đọc code, chưa ai kiểm sâu):
-- Chưa có cột nào cho ảnh đại diện, giới thiệu, ảnh bìa, ghim, ẩn căn, bộ màu trang (tìm trong `db/*.py`: 0 kết quả). Mọi phương án đều cần thêm bảng hồ sơ trang kho.
-- «Căn đã cho thuê» và «số căn đã cho thuê» có thể đếm từ deal / căn đã thuê, chưa đo số thật.
-- **Đánh giá sao: không có nguồn dữ liệu.** Muốn có phải làm luồng khách chấm điểm sau khi thuê. Nếu không làm thì C bỏ ô này.
-- «Số năm kinh nghiệm» chỉ là MG tự khai, không kiểm được.
-
-## 4. Thiếu số liệu (không dùng để kết luận)
-- Chưa có MG premium nào, chưa ai dùng thử cá nhân: không biết MG có trả tiền vì trang kho không.
-- Chưa hỏi MG thật nào muốn tuỳ biến gì.
-- DB Windows là dữ liệu thử (12 trang /s/, 5 có lượt xem): không biết bao nhiêu khách mở /s/ rồi bỏ đi.
-- DB staging chưa đọc.
-
-## 5. Câu hỏi cho Khanh
-1. Chọn P1, P2 hay P3 (hay cách khác)? P2 và P3 đảo quyết định `s_stock` = premium đã duyệt.
-2. Tuỳ biến dừng ở mức nào: A, B, hay C? C có ô đánh giá chưa có dữ liệu: bỏ ô đó hay làm luồng chấm điểm?
-3. Trang kho có đường dẫn riêng cố định để MG dán lên Zalo/Facebook không (ví dụ `/m/<tên>`), hay chỉ mở được từ trang /s/ như đặc tả? Có đường dẫn riêng thì khách vào thẳng, không qua căn MG gửi.
-4. «Ẩn căn» thuộc gói nào? Đề xuất để Khanh cân: ẩn căn là quyền riêng tư của MG nên có thể cho mọi gói.
-5. Có cần hỏi 2–3 MG thử trên staging (bộ nhớ «Thử MG thật trên staging 27/11») trước khi chọn gói không?
-6. Duyệt câu chữ trên 6 màn (đang CHỜ DUYỆT).
+## 7. Câu hỏi còn lại cho Khanh
+1. Chọn P1, P2 hay P3. Bảng gói đề xuất đang theo P2.
+2. Bản đồ để premium hay mọi gói? Tốn phí theo lượt tải, chưa đo.
+3. Có cho Google tìm thấy trang `/m/` không (có thêm `noindex` không)?
+4. Xác minh số qua nút chia sẻ số của Telegram, đúng như đề xuất?
+5. Huy hiệu «căn đã cho thuê» chỉ đếm deal nguồn TrueNest (hiện 0 deal), hay đếm cả deal môi giới tự ghi (môi giới tự khai được)?
+6. Duyệt câu chữ trên 9 màn và luật tên `/m/`.

@@ -14,9 +14,9 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-NAMES = ["01-kho-mac-dinh", "02-tuy-bien-A", "03-tuy-bien-B", "04-tuy-bien-C",
-         "05-free-chua-ung", "06-caidat-trang-kho"]
-DARK = {"01-kho-mac-dinh", "03-tuy-bien-B"}
+NAMES = ["01-kho-mac-dinh", "03-tuy-bien-B", "03b-kieu-day", "03c-kieu-luoi", "03d-kieu-anh-lon",
+         "05-free-chua-ung", "06-caidat-trang-kho", "07-ban-do", "08-the-link"]
+DARK = {"03-tuy-bien-B"}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
