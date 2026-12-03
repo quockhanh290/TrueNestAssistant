@@ -4,7 +4,7 @@
  * Bo mau + kieu danh sach: bam la ap ngay va luu (TrueNestTheme), rung selectionChanged. */
 (function () {
   'use strict';
-  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, TH = window.TrueNestTheme, I = UI.ICON, esc = UI.esc;
+  var UI = window.TrueNestUI, T = UI.T || function (x) { return x; }, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, TH = window.TrueNestTheme, I = UI.ICON, esc = UI.esc;
   var TIER = { free: 'Free', premium: 'Premium' };
   var TIER_ACC = { free: 'blue', premium: 'orange' };
   var RANK = { free: 0, premium: 1 };
@@ -17,16 +17,22 @@
    * ===================================================================== */
   function radioRow(attr, code, on, lead, name, sub) {
     return '<button type="button" class="v3-opt" role="radio" aria-checked="' + on + '" ' + attr + '="' + code + '">' + lead +
-      '<span class="v3-opt__t"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></span><span class="v3-radio" aria-hidden="true"></span></button>';
+      '<span class="v3-opt__t"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span><span class="v3-radio" aria-hidden="true"></span></button>';
   }
   function paletteRows(cur) {
-    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="Bộ màu">' + TH.PALETTES.map(function (x) {
-      return radioRow('data-pal', x.code, x.code === cur, '<span class="v3-sw sw-' + x.code + '" aria-hidden="true"><i></i><i></i></span>', x.name, x.sub);
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(T('Bộ màu')) + '">' + TH.PALETTES.map(function (x) {
+      return radioRow('data-pal', x.code, x.code === cur, '<span class="v3-sw sw-' + x.code + '" aria-hidden="true"><i></i><i></i></span>', T(x.name), T(x.sub));
     }).join('') + '</div>';
   }
   function listRows(cur) {
-    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="Kiểu danh sách căn">' + TH.LISTS.map(function (x) {
-      return radioRow('data-lst', x.code, x.code === cur, '', x.name, x.sub);
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(T('Kiểu danh sách căn')) + '">' + TH.LISTS.map(function (x) {
+      return radioRow('data-lst', x.code, x.code === cur, '', T(x.name), T(x.sub));
+    }).join('') + '</div>';
+  }
+  /* BROKER-EN 03/12: chon ngon ngu app (mac dinh tieng Viet). Ten ngon ngu viet bang chinh no, khong dich. */
+  function langRows(cur) {
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(T('Ngôn ngữ · Language')) + '">' + (TH.LANGS || []).map(function (x) {
+      return radioRow('data-lang', x.code, x.code === cur, '', x.name, '');
     }).join('') + '</div>';
   }
   /* Xem thu: dong cua can that dau tien cua moi gioi (GET /api/listings), kieu hien theo <html data-list>. */
@@ -38,26 +44,27 @@
     var img = ph ? '<img src="' + esc(ph.thumbnail || ph.web_url) + '" alt="" loading="lazy">' : UI.tile('building', 'blue', 48, 24);
     var specs = [UI.cleanLabel(l.bedroom_label), l.area_m2 ? num(l.area_m2) + ' m²' : '', UI.areaLabel(l)].filter(Boolean).join(' · ');
     var price = UI.fmtPrice(l.price_vnd);
-    return '<div class="v3-prev" aria-label="Xem thử kiểu danh sách"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i></span>' +
+    return '<div class="v3-prev" aria-label="' + esc(T('Xem thử kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i></span>' +
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
-      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">Căn mới nhất của bạn, hiện theo kiểu đang chọn.</p>';
+      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất của bạn, hiện theo kiểu đang chọn.')) + '</p>';
   }
   /* Trang thai lien ket di kem /api/profile (p.bridges), khong goi them API (Cai dat chi goi profile + listings). */
   function settingsHtml(p) {
     var st = TH.current();
-    var h = UI.sec('Bộ màu') + paletteRows(st.palette) +
-      '<p class="v3-note">' + I.globe(16) + '<span>Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.</span></p>' +
-      UI.sec('Kiểu danh sách căn') + listRows(st.list) + '<div data-prev></div>' +
-      UI.sec('Thiết lập') + UI.rows([
-        U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
-        U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
-        U3.row({ to: '/settings/defaults', icon: 'sliders', label: 'Mặc định khi đăng căn', sub: 'Cọc, thuê tối thiểu, thú cưng, ngày trống' }),
-        U3.row({ to: '/settings/contacts', icon: 'phone', label: 'Thông tin liên hệ', sub: p && p.contacts ? contactSummary(p.contacts) : 'Chọn kênh liên hệ với khách' }),
-        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để chuyển tiếp bài về bot' }),
-        U3.row({ to: '/terms', icon: 'doc', label: 'Điều khoản nhận khách TrueNest', sub: 'Xem lại điều khoản' }),
-        U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
+    var h = UI.sec(T('Bộ màu')) + paletteRows(st.palette) +
+      '<p class="v3-note">' + I.globe(16) + '<span>' + esc(T('Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.')) + '</span></p>' +
+      UI.sec(T('Kiểu danh sách căn')) + listRows(st.list) + '<div data-prev></div>' +
+      UI.sec(T('Ngôn ngữ · Language')) + langRows(st.lang) +
+      UI.sec(T('Thiết lập')) + UI.rows([
+        U3.row({ to: '/profile/notifications', icon: 'bell', label: T('Cài đặt thông báo') }),
+        U3.row({ to: '/settings/post', icon: 'doc', label: T('Bài đăng hiện gì') }),
+        U3.row({ to: '/settings/defaults', icon: 'sliders', label: T('Mặc định khi đăng căn'), sub: T('Cọc, thuê tối thiểu, thú cưng, ngày trống') }),
+        U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
+        U3.row({ to: '/settings/bridges', icon: 'link', label: T('Liên kết Zalo / WhatsApp'), sub: p && p.bridges ? bridgeSummary(p.bridges) : T('Liên kết để chuyển tiếp bài về bot') }),
+        U3.row({ to: '/terms', icon: 'doc', label: T('Điều khoản nhận khách TrueNest'), sub: T('Xem lại điều khoản') }),
+        U3.row({ to: '/help', icon: 'help', label: T('Trợ giúp') })
       ]);
-    if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
+    if (p && p.is_admin) h += UI.sec(T('Quản trị')) + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: T('Quản trị') })]);
     return h;
   }
   function syncChoices(body, st) {
@@ -65,22 +72,23 @@
       Array.prototype.forEach.call(body.querySelectorAll(g[0]), function (b) { b.setAttribute('aria-checked', String(b.getAttribute(g[1]) === g[2])); });
     });
   }
-  App.route('/settings', 'Cài đặt', function (ctx) {
-    ctx.el.innerHTML = U3.page('Cài đặt', '<div data-body></div>');
+  App.route('/settings', T('Cài đặt'), function (ctx) {
+    ctx.el.innerHTML = U3.page(T('Cài đặt'), '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
     UI.load(body, function () { return API.profile(); }, settingsHtml, {
-      what: 'cài đặt', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
-      errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt', 'Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.'); },
+      what: T('cài đặt'), skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
+      errorHtml: function (e) { return U3.failure(e, T('Không tải được cài đặt'), T('Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.')); },
       onData: function () {
         var slot = body.querySelector('[data-prev]'); if (!slot) return;
         API.listings({ limit: 1 }).then(function (r) {
           var first = ((r && (r.items || r.listings)) || [])[0];
-          if (first) slot.innerHTML = UI.sec('Xem thử') + preview(first);
+          if (first) slot.innerHTML = UI.sec(T('Xem thử')) + preview(first);
         }, function () { /* khong co du lieu that thi khong hien khoi Xem thu */ });
       }
     });
     body.addEventListener('click', function (e) {
-      var pal = e.target.closest('[data-pal]'), lst = e.target.closest('[data-lst]');
+      var pal = e.target.closest('[data-pal]'), lst = e.target.closest('[data-lst]'), lng = e.target.closest('[data-lang]');
+      if (lng) { PF.haptic.select(); TH.choose('lang', lng.getAttribute('data-lang')); return; }   /* doi ngon ngu -> tai lai trang */
       if (!pal && !lst) return;
       PF.haptic.select();
       var st = pal ? TH.choose('palette', pal.getAttribute('data-pal')) : TH.choose('list', lst.getAttribute('data-lst'));

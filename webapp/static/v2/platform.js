@@ -171,6 +171,8 @@
     safe(function () { root.location.reload(); });
     return true;
   }
+  /* BROKER-EN 03/12: tai lai trang khi moi gioi doi ngon ngu app (tn3.lang) - chi lop boc nay dung location. */
+  function reloadPage() { safe(function () { root.location.reload(); }); }
 
   /* ---------- theme + vùng an toàn ---------- */
   /* Telegram nhận mã hex cho màu thanh đầu/nền/thanh đáy; lấy màu nền cố định của scheme hiện tại từ token. */
@@ -411,7 +413,7 @@
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, autoLanguage: autoLanguage, settleLanguage: settleLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
-    prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad,
+    prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad, reloadPage: reloadPage,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,

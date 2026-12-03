@@ -15,6 +15,25 @@
 
   var PF = function () { return root.TrueNestPlatform; };
 
+  /* BROKER-EN 03/12 (Khanh): chu mini app moi gioi khoa bang chinh cau tieng Viet goc. Bang vi->en nam o
+   * webapp/broker_text.py (nguon duy nhat), sinh ra v3/i18n-en.js (window.TrueNestI18nEN) nap truoc tep nay.
+   * Mac dinh tieng Viet; chi tieng Anh khi moi gioi chon English o Cai dat (khoa tn3.lang) VA bang da nap
+   * (man khach thue khong nap bang -> luon tieng Viet nhu cu). Ngon ngu chot luc nap trang; doi thi tai lai trang. */
+  var LANG = (function () {
+    var v = null;
+    try { v = PF() && PF().prefGet ? PF().prefGet('tn3.lang') : null; } catch (e) { v = null; }
+    return v === 'en' && root.TrueNestI18nEN ? 'en' : 'vi';
+  })();
+  function fill(s, slots) {
+    return slots ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in slots ? String(slots[k]) : m; }) : String(s);
+  }
+  /** T('Lưu') -> 'Save' khi dang tieng Anh; T('Chào {name}', { name: x }) dien cho trong. Thieu bang -> giu cau Viet. */
+  function T(vi, slots) {
+    var en = LANG === 'en' ? root.TrueNestI18nEN[vi] : null;
+    return fill(typeof en === 'string' ? en : vi, slots);
+  }
+  function lang() { return LANG; }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -294,8 +313,8 @@
   };
   var UNKNOWN_ERROR = `Có lỗi, __ADDRESS__ thử lại giúp em nhé.`;
   function addressText(text) {
-    var raw = String(address());
-    return String(text).replace(/__ADDRESS__/g, function (_, offset, whole) {
+    var raw = LANG === 'en' ? 'you' : String(address());   /* BROKER-EN: cau dich qua T(), xung ho tieng Anh la "you" */
+    return String(T(text)).replace(/__ADDRESS__/g, function (_, offset, whole) {
       var before = whole.slice(0, offset);
       var startsSentence = !before || /[.!?]\s*$/.test(before);
       var lower = raw.toLocaleLowerCase('vi');
@@ -304,9 +323,9 @@
   }
   function sessionExpiredText(e) {
     var bot = PF().botUsername ? PF().botUsername() : '';
-    var text = addressText('Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot' + (bot ? ' @' + bot : '') + '.');
+    var text = addressText(T('Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot{bot}.', { bot: bot ? ' @' + bot : '' }));
     if (e && e.data && e.data.dev && PF().authMode() === 'none') {
-      text += '\nKhi thử trên máy, thêm ?demo=1&broker_id=… vào địa chỉ.';
+      text += '\n' + T('Khi thử trên máy, thêm ?demo=1&broker_id=… vào địa chỉ.');
     }
     return text;
   }
@@ -319,7 +338,7 @@
     var serverText = d.error_vi;
     if (typeof serverText === 'string' && serverText.trim() &&
         !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&
-        !/^HTTP\s+\d+\b/i.test(serverText.trim())) return serverText;
+        !/^HTTP\s+\d+\b/i.test(serverText.trim())) return T(serverText);
     if (e.status === 413) return addressText(ERROR_TEXT.too_large);
     if (e.status === 415) return addressText(ERROR_TEXT.unsupported_media_type);
     if (e.status === 500 || e.status === 502 || e.status === 503) return addressText(ERROR_TEXT.server_error);
@@ -457,7 +476,7 @@
   function skeleton(n, h) {
     var out = '';
     for (var i = 0; i < (n || 3); i++) out += '<div class="skel"' + (h ? ' style="height:' + h + 'px"' : '') + '></div>';
-    return '<div class="skels" role="status" aria-label="Đang tải">' + out + '</div>';
+    return '<div class="skels" role="status" aria-label="' + esc(T('Đang tải')) + '">' + out + '</div>';
   }
   function msg(iconName, title, text, actionHtml, role) {
     return '<div class="msg"' + (role ? ' role="' + role + '"' : '') + '>' + ICON[iconName](40) + '<h3>' + esc(title) + '</h3>' +
@@ -480,12 +499,12 @@
   }
   function errorState(e, what, notFound) {
     if (e && e.status === 401) {
-      return msg('lock', 'Phiên đã hết hạn', esc(sessionExpiredText(e)), '', 'alert');
+      return msg('lock', T('Phiên đã hết hạn'), esc(sessionExpiredText(e)), '', 'alert');
     }
     if (isTier(e)) return tierPrompt(e);
     if (e && e.status === 404) return notFoundState(notFound);
-    return msg('alert', 'Không tải được ' + (what || 'dữ liệu'), esc(errorText(e)),
-      '<button type="button" class="add add--quiet" data-retry>' + ICON.refresh(16) + 'Thử lại</button>', 'alert');
+    return msg('alert', T('Không tải được {what}', { what: T(what || 'dữ liệu') }), esc(errorText(e)),
+      '<button type="button" class="add add--quiet" data-retry>' + ICON.refresh(16) + esc(T('Thử lại')) + '</button>', 'alert');
   }
   function emptyState(iconName, title, text, actionHtml) { return msg(iconName, title, esc(text || ''), actionHtml); }
 
@@ -839,7 +858,7 @@
   function listingSkeleton(n) {
     var one = '<div class="tn-skc"><div class="tn-skc__top"><div class="tn-skc__ph tn-skb"></div><div class="tn-skc__ln">' + sb('55%', 22) + sb('85%', 16) + sb('65%', 14) + sb('75%', 12, 'margin-top:auto') + '</div></div><div class="tn-skc__fo"></div></div>';
     var out = ''; for (var i = 0; i < (n || 3); i++) out += one;
-    return '<div class="tn-list" role="status" aria-label="Đang tải">' + out + '</div>';
+    return '<div class="tn-list" role="status" aria-label="' + esc(T('Đang tải')) + '">' + out + '</div>';
   }
 
   /* ---------- trạng thái gọn trong một khối (trang chính): đang tải / rỗng / lỗi mạng / hết phiên ---------- */
@@ -956,7 +975,7 @@
   }
   function skCard(h) { return '<div class="tn-card tn-skcard">' + sb('45%', 16) + sb('85%', 12, 'margin-top:10px') + sb('100%', h || 60, 'margin-top:12px') + '</div>'; }
   /** Gói khung xương thành vùng trạng thái "đang tải" (đọc được bằng trình đọc màn hình). */
-  function skWrap(inner) { return '<div role="status" aria-label="Đang tải">' + inner + '</div>'; }
+  function skWrap(inner) { return '<div role="status" aria-label="' + esc(T('Đang tải')) + '">' + inner + '</div>'; }
 
   /* A missing-field chip navigates through router.js.  Once the async form is
    * painted, focus the requested row's first real control (chip fields use a
@@ -989,6 +1008,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
+    T: T, lang: lang,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

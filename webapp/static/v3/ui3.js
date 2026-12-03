@@ -40,7 +40,7 @@
   /* Man loi/het phien dung chung cho man chi co mot khoi du lieu. */
   function failure(e, title, hint) {
     if (e && e.status === 401) return UI.blockError(e);
-    return UI.msg('alert', title, esc(hint || UI.errorText(e)), '<button type="button" class="tn-btn" data-retry>Thử lại</button>', 'alert');
+    return UI.msg('alert', title, esc(hint || UI.errorText(e)), '<button type="button" class="tn-btn" data-retry>' + esc(UI.T('Thử lại')) + '</button>', 'alert');
   }
 
   /* ---------------------------------------------------------------- Bo chon ngay/gio tu ve
