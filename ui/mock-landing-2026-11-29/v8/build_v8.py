@@ -499,6 +499,18 @@ lang = ST('e14', 0)
 BOT_MG = 'https://t.me/truenest_assistant_stagingbot'; BOT_KH = 'https://t.me/truenest_sale_stagingbot'
 KH_PAGE = 'TrueNest-nguoi-thue-v8.html'  # trang rieng cho khach thue (chu du an 02/12), dung canh trang nay
 
+# man Dashboard trong cung khung dien thoai cua demo (chu du an 03/12: "sao man So lieu khong nam trong mock dien thoai"):
+# .dm[data-tab=app] > .dm-phone > thanh gio/pin .dm-sb + .dm-app > .scr > anh sang/toi .shot2 (giong man m2/m4s trong demo).
+# Khong co data-demo nen JS demo khong dung vao; anh 540x1135 = khung dau 390x820 cua real_dash.py, khong can cuon.
+DASH_SB = ('<div class="dm-sb"><b>9:41</b><span><svg viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/>'
+           '<rect x="4.7" y="5.5" width="3" height="6.5" rx=".8"/><rect x="9.4" y="3" width="3" height="9" rx=".8"/><rect x="14" y="0" width="3" height="12" rx=".8"/></svg>'
+           '<svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.2 4.3a9.6 9.6 0 0 1 13.6 0M3.6 6.9a6.2 6.2 0 0 1 8.8 0M6 9.4a2.8 2.8 0 0 1 4 0"/></svg>'
+           '<svg viewBox="0 0 27 12" fill="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3.3" fill="none" stroke="currentColor" opacity=".4"/>'
+           '<rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.2 4v4c.9-.3 1.6-1.1 1.6-2s-.7-1.7-1.6-2z" opacity=".45"/></svg></span></div>')
+DASH_PHONE = ('<div class="dm dash-ph" data-tab="app"><div class="dm-phone">' + DASH_SB + '<div class="dm-app"><div class="scr">'
+              '<img class="shot2 li" src="%s" alt="Dashboard"><img class="shot2 dk" src="%s" alt="Dashboard"></div></div></div></div>'
+              % (uri('dash.jpg', w=480), uri('dash-toi.jpg', w=480)))
+
 FAN = ('<div class="fan" aria-hidden="true">'
        # nguyen man (600x1298, ti le 2,16); cat 1,55 lam mat 28% day man nen trong cut (chu du an 01/12)
        + shot('ct-c.jpg', 'f1', crop=None, sb=True) + shot('app-b1e.jpg', 'f2', crop=None, sb=True)
@@ -545,7 +557,7 @@ BODY = (
         ('purple', 'Lịch xem', 'Các buổi xem hôm nay và số buổi từng ngày trong 7 ngày tới.',
          'Viewings', 'Today\'s viewings and how many are booked each day for the next 7 days.'))) + '</ul>'
     + L('Màn hình thật của mini app, số liệu của tài khoản mẫu.', 'Real mini app screen, sample account data.', 'p', ' class="note"')
-    + '</div><div class="vis">' + shot('dash.jpg', crop=None, alt='Dashboard') + '</div></div></section>'
+    + '</div><div class="vis">' + DASH_PHONE + '</div></div></section>'
 
     # Ember (chu du an 02/12): sap ra mat, giai doan nay chi moi moi gioi; luong khach thue o trang rieng
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
