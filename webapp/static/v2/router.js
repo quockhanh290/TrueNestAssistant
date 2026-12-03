@@ -66,7 +66,9 @@
   function titleFor(entry, data) {
     var title = entry.title;
     if (typeof title === 'function') title = title(data);
-    return String(title || 'Trang');
+    /* RENTERLANG 03/12: route khong tieu de (man khach thue, /pick) hien thanh nay toi khi trang tu ve; ten thuong hieu
+     * khong phu thuoc ngon ngu, thay "Trang" tieng Viet ma khach en/ru/zh/ko tung thay khi lenh lay chu con cho. */
+    return String(title || 'TrueNest');
   }
   function setTitle(entry, data) {
     var title = titleFor(entry, data), node = entry.el.querySelector('[data-page-title]');
