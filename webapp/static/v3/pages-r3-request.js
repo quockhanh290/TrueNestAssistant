@@ -17,7 +17,7 @@
   }
 
   App.route('/request/:id', '', function (ctx) {
-    var data = null, formPage = null, alive = true, publicTexts = {}, storedTexts = {};
+    var data = null, formPage = null, alive = true, publicTexts = {}, storedTexts = {}, leaseOriginal = null, leaseInitial = null;
     try { storedTexts = JSON.parse(root.sessionStorage.getItem('request-texts-' + ctx.params.id) || '{}'); }
     catch (ignore) { storedTexts = {}; }
 
@@ -126,6 +126,10 @@
       return String(value);
     }
     function propertyLabel(value) { return text(value ? 'edit_property_' + value : 'edit_property_any'); }
+    function leaseBucket(value) {
+      if (value == null) return null;
+      return Number(value) < 6 ? 3 : Number(value) < 12 ? 6 : 12;
+    }
     function normalize(values) {
       function money(value) {
         if (value === '' || value == null) return null;
@@ -136,7 +140,10 @@
         min_price: money(values.min_price), max_price: money(values.max_price),
         accepted_bedrooms: (values.accepted_bedrooms || []).map(function (value) { return /^\d+$/.test(String(value)) ? Number(value) : value; }),
         areas: values.areas || [], property_type: values.property_type || null, move_in: values.move_in || null,
-        pets: values.pets, excluded_areas: values.excluded_areas || []
+        lease_months: Number(values.lease_months) === leaseInitial ? leaseOriginal :
+          (values.lease_months == null ? null : Number(values.lease_months)),
+        furnishing: values.furnishing || null, softreq_keys: values.softreq_keys || [],
+        pets: values.pets == null ? null : values.pets, excluded_areas: values.excluded_areas || []
       };
     }
     /* Forms ve vao ctx.el; gan lop r3 + thanh tieu de v3 sau moi lan ve khung. */
@@ -150,10 +157,13 @@
     }
     function mountForm() {
       var request = data.request, options = data.options, t = data.texts;
+      leaseOriginal = request.fields.lease_months == null ? null : Number(request.fields.lease_months);
+      leaseInitial = leaseBucket(leaseOriginal);
       var initial = Object.assign({}, request.fields, {
         min_price: request.fields.min_price == null ? '' : Forms.moneyFormat(request.fields.min_price),
         max_price: request.fields.max_price == null ? '' : Forms.moneyFormat(request.fields.max_price),
-        property_type: request.fields.property_type || ''
+        property_type: request.fields.property_type || '',
+        lease_months: leaseInitial
       });
       formPage = Forms.create(ctx, {
         renter: true, header: headerHtml, changedText: t.edit_changed, title: t.edit_title,
@@ -170,7 +180,12 @@
           { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel) },
           { name: 'areas', label: t.edit_field_areas, type: 'chips', multi: true, options: pairs(options.areas, function (v) { return v; }) },
           { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },
+          { name: 'lease_months', label: t.edit_field_lease, type: 'chips', options: pairs(options.lease_months, function (v) { return t['edit_lease_' + v]; }) },
+          { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
           { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
+          { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true,
+            options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }),
+            hint: t.edit_wants_sub },
           { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
             options: pairs(options.excluded_areas || options.areas, function (v) { return v; }),

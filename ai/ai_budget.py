@@ -292,6 +292,12 @@ def _check(conn, tid, role, day):
         budget = daily_budget_usd(now=now, conn=conn)
         if _spent(conn, day) >= budget:
             return "system"
+    if role == "renter" and not exempt:
+        pool_usd = float(_setting("AI_RENTER_DAILY_USD", 1.5))
+        row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_calls WHERE vn_day=? AND role='renter'",
+                           (day,)).fetchone()
+        if float(row[0] or 0) >= pool_usd:
+            return "renter_pool"
     if role == SHARE_ROLE:
         share_cap = float(_setting("AI_SHARE_DAILY_USD", 1.0))
         row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_calls WHERE vn_day=? AND role=?",
@@ -335,9 +341,15 @@ def _block_notices(conn, reason, tid, role, lang, day):
     if reason == "share":
         log.info("ai_budget: /s/ visitor ledger reached its daily cap; pages show the Vietnamese original")
         return out
+    if reason == "renter_pool":
+        log.info("ai_budget: renter pool reached its daily cap; renters read with the standard reader")
     if tid is not None and role in ("broker", "renter"):
         if _claim(conn, "user", tid, day):
-            out.append((role, tid, "renter_cap" if role == "renter" else "broker_cap",
+            if role == "renter":
+                key = "renter_system" if reason in ("system", "renter_pool") else "renter_cap"
+            else:
+                key = "broker_cap"
+            out.append((role, tid, key,
                         lang or ("en" if role == "renter" else "vi"), {}))
     admin = getattr(config, "ADMIN_TELEGRAM_ID", 0)
     if reason == "system" and admin > 0 and _claim(conn, "admin_cap", admin, day):

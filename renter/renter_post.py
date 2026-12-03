@@ -111,4 +111,14 @@ def build_broker_post(request_row):
         lines.append(f"Ngày dọn vào: {move_in}")
     if fields.get("pets") == "allowed" or fields.get("pets") is True:
         lines.append("Có thú cưng")
+    lease = fields.get("lease_months")
+    if isinstance(lease, int) and not isinstance(lease, bool) and lease > 0:
+        lines.append(f"Thời hạn: {lease} tháng")
+    furnishing = {"full": "đủ", "basic": "cơ bản", "empty": "không cần"}.get(fields.get("furnishing"))
+    if furnishing:
+        lines.append("Nội thất: " + furnishing)
+    from db import softreq
+    wishes = softreq.renter_keys(fields, (request_row or {}).get("original_text"))
+    if wishes:
+        lines.append("Khách cần thêm: " + ", ".join(softreq.LABEL_VI[key] for key in wishes))
     return mask_contacts("\n".join(lines))

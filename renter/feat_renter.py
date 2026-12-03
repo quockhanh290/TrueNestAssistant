@@ -11,7 +11,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppI
 from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHandler,
                           CommandHandler, MessageHandler, TypeHandler, filters)
 
-from db import get_listing, renter, vntime
+from db import get_listing, renter, vntime, softreq
 from listings import listing_codes
 from renter import broker_review
 from ai import demand_ai
@@ -123,14 +123,31 @@ def _extras_line(parsed, lang):
     months = data.get("lease_months")
     if isinstance(months, (int, float)) and not isinstance(months, bool) and months > 0:
         parts.append(text.get("summary_lease", lang, n=int(months)))
-    wanted = data.get("want_amenities") or data.get("amenities") or []
-    labels = [listing_codes.label("amenities", c, lang) for c in wanted
-              if c in listing_codes.codes("amenities")]
+    furnishing = data.get("furnishing")
+    if furnishing in ("full", "basic", "empty"):
+        parts.append(text.get("summary_furn_" + furnishing, lang))
+    property_type = data.get("property_type")
+    if property_type:
+        parts.append(text.get("edit_property_" + property_type, lang))
+    minimum = data.get("min_price")
+    if isinstance(minimum, (int, float)) and not isinstance(minimum, bool):
+        parts.append(text.get("summary_min_price", lang, X=text.money(minimum / 1_000_000, lang)))
+    raw_amenities = list(data.get("want_amenities") or []) + list(data.get("amenities") or [])
+    aliases = {"washing machine": "washing_machine"}
+    wanted = []
+    for value in raw_amenities:
+        code = aliases.get(str(value).lower(), value)
+        if code in listing_codes.codes("amenities") and code not in wanted and code != "furnished":
+            wanted.append(code)
+    labels = [text.amenity_label(c, lang) for c in wanted]
     parts += [label for label in labels if label]
     if data.get("pets") == "allowed":
         parts.append(text.get("edit_pets_yes", lang))
     elif data.get("pets") == "none":
         parts.append(text.get("edit_pets_no", lang))
+    wish_labels = {"vi": softreq.LABEL_VI, "en": softreq.LABEL_EN,
+                   "ru": softreq.LABEL_RU, "zh": softreq.LABEL_ZH, "ko": softreq.LABEL_KO}[lang]
+    parts += [wish_labels[key] for key in softreq.renter_keys(data, "")]
     return text.get("summary_extra", lang, extras=", ".join(parts)) if parts else ""
 
 
@@ -140,11 +157,8 @@ def _short_date(value):
     return f"{match.group(2)}/{match.group(1)}" if match else (value or "—")
 
 
-def _next_draft_step(parsed):
-    missing = rules.missing_steps(parsed)
-    if missing:
-        return missing[0]
-    return "kho_when" if parsed.get(rules.KHO_HOME_KEY) else "confirm"
+def _next_draft_step(parsed, original_text=""):
+    return rules.next_draft_step(parsed, original_text)
 
 
 def _kho_pair_lines(parsed, lang):
@@ -196,6 +210,11 @@ def _step_view(draft, notice=""):
                 for key, label in entries]
         rows.append([_button("btn_done", lang, f"rb:area:{token}:done")])
         return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
+    if step == "move_in":
+        choices = ("this", "next", "later", "unsure")
+        rows = [[_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[:2]],
+                [_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[2:]]]
+        return prefix + text.get("ask_move_in", lang), InlineKeyboardMarkup(rows)
     if step == "kho_when":
         from db import viewing_bands
         selected = {tuple(pair) for pair in (draft.get("parsed_fields", {}).get("kho_pairs") or ())}
@@ -567,7 +586,7 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
-_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:")
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:")
 # PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
 # cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
 _DRAFT_BUBBLE = {}
@@ -815,7 +834,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             else:
                 notice = text.get("junk_redirect", lang)
     else:
-        step = _next_draft_step(merged)
+        step = _next_draft_step(merged, clean)
     current = _save(uid, token, step, merged, clean, lang, now)
     body, markup = _step_view(current, notice)
     return await _reply(update, body, markup)
@@ -876,7 +895,7 @@ async def _kho_draft(update, uid, entry, lang, now, home, close_old=None):
     same = renter.get_draft(uid, now.timestamp())
     # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
     keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
-    current = _save(uid, keep, _next_draft_step(parsed), parsed, "", lang, now)
+    current = _save(uid, keep, _next_draft_step(parsed, ""), parsed, "", lang, now)
     renter.set_draft_kho_entry(uid, str(entry["id"]))      # KHOREVIEW2 L3 (the request is linked when it is posted)
     send_kind = "kho_a1_btn_send" if parsed.get("kho_attach") else "btn_post"
     body, markup = _step_view(current, text.get("khostart_intro", lang, home=home, send=text.get(send_kind, lang)))
@@ -1663,7 +1682,7 @@ async def _dispatch_callback(update, context):
     except ValueError:
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
-                "bed": ("bedrooms",), "area": ("area",), "ok": ("confirm",),
+                "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "ok": ("confirm",),
                 "edit": ("confirm",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"),
                 "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
@@ -1691,7 +1710,7 @@ async def _dispatch_callback(update, context):
         except (ValueError, TypeError):
             return await _stale(query, lang)
         await query.answer()
-        current = _save(uid, token, _next_draft_step(changed), changed,
+        current = _save(uid, token, _next_draft_step(changed, draft["original_text"]), changed,
                         draft["original_text"], lang, now)
     elif action in ("bed", "area"):
         step = "bedrooms" if action == "bed" else "area"
@@ -1702,7 +1721,7 @@ async def _dispatch_callback(update, context):
                 return
             await query.answer()
             chosen_notice = "✓ " + ", ".join(_draft_selected_labels(action, parsed, lang))
-            current = _save(uid, token, _next_draft_step(parsed), parsed,
+            current = _save(uid, token, _next_draft_step(parsed, draft["original_text"]), parsed,
                             draft["original_text"], lang, now)
         else:
             cast = int(value) if action == "bed" and value in ("1", "2", "3") else value
@@ -1712,6 +1731,15 @@ async def _dispatch_callback(update, context):
                 return await _stale(query, lang)
             await query.answer()
             current = _save(uid, token, draft["step"], changed, draft["original_text"], lang, now)
+    elif action == "mi":
+        try:
+            move_in = rules.move_in_choice(value, now)
+        except (TypeError, ValueError):
+            return await _stale(query, lang)
+        changed = dict(parsed, move_in=move_in)
+        await query.answer()
+        current = _save(uid, token, _next_draft_step(changed, draft["original_text"]), changed,
+                        draft["original_text"], lang, now)
     elif action == "edit":
         # UX bot khach dot 1 (1.3): the old fields stay until the renter sends new text (it is merged on top)
         await query.answer()

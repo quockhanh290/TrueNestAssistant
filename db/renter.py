@@ -1043,6 +1043,8 @@ def update_request_fields(request_id, fields, path=None):
                      (json.dumps(current, ensure_ascii=False, sort_keys=True), request_id))
         sync_virtual_client(conn, request_id, current)
         conn.commit()
+        from . import softreq
+        softreq.forget_renter(request_id)
         return True
 
 

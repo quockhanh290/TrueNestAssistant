@@ -1,4 +1,6 @@
 """Optional demand reader for renter text; networking is isolated here."""
+import copy
+import hashlib
 import json
 import os
 import re
@@ -9,6 +11,8 @@ import urllib.request
 from geo import locations
 from broker_clients.client_request import _vn_date, not_budget, parse_client_request, roll_past_move_in
 from ai.anthropic_headers import anthropic_headers
+from core import schema
+from db import softreq
 
 _URL = "https://api.anthropic.com/v1/messages"
 _MODEL = "claude-haiku-5-5"
@@ -31,7 +35,20 @@ def _fold(value):
 
 
 def _fallback(text, now):
-    return parse_client_request(text, reference_time=now)
+    return _with_softreq(parse_client_request(text, reference_time=now), text)
+
+
+def _with_softreq(parsed, text):
+    """Add rule-read renter wishes only when the message contains a readable rental field."""
+    result = dict(parsed or {})
+    keys = result.get("softreq_keys") or softreq.extract_keys(text)
+    if keys and any(value not in (None, "", []) for key, value in result.items()
+                    if key != "softreq_keys"):
+        result["softreq_keys"] = [key for key in softreq.KEYS if key in keys]
+    elif not any(value not in (None, "", []) for key, value in result.items()
+                 if key != "softreq_keys"):
+        result.pop("softreq_keys", None)
+    return result
 
 
 def fill_missing_from_rules(parsed, text, now):
@@ -50,6 +67,11 @@ def _validated(raw):
     budget = raw.get("max_price_vnd")
     if isinstance(budget, (int, float)) and not isinstance(budget, bool) and 1_000_000 <= budget <= 200_000_000:
         result["max_price"] = int(budget)
+    minimum = raw.get("min_price_vnd")
+    if (isinstance(minimum, (int, float)) and not isinstance(minimum, bool)
+            and 1_000_000 <= minimum <= 200_000_000
+            and ("max_price" not in result or minimum <= result["max_price"])):
+        result["min_price"] = int(minimum)
     bedrooms = raw.get("bedrooms")
     if isinstance(bedrooms, list):
         clean = []
@@ -73,6 +95,8 @@ def _validated(raw):
                                for name in clean]
             result["district"] = clean[0]
     move_in = raw.get("move_in")
+    if isinstance(move_in, str) and re.fullmatch(r"\d{4}-\d{2}", move_in):
+        move_in += "-01"      # RENTERINTAKEA 03/12: a month-only answer ("2027-01") is the 1st, as the rules read "đầu tháng 12"
     if isinstance(move_in, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", move_in):
         try:
             import datetime as dt
@@ -80,6 +104,23 @@ def _validated(raw):
             result["move_in"] = move_in
         except ValueError:
             pass
+    lease = raw.get("lease_months")
+    if isinstance(lease, int) and not isinstance(lease, bool) and 1 <= lease <= 60:
+        result["lease_months"] = lease
+    furnishing = raw.get("furnishing")
+    if furnishing in ("full", "basic", "empty"):
+        result["furnishing"] = furnishing
+    pets = raw.get("pets")
+    if pets in ("allowed", "none"):
+        result["pets"] = pets
+    property_type = raw.get("property_type")
+    if property_type in schema.PROPERTY_TYPES:
+        result["property_type"] = property_type
+    wishes = raw.get("softreq_keys")
+    if isinstance(wishes, list):
+        clean = [key for key in softreq.KEYS if key in wishes]
+        if clean:
+            result["softreq_keys"] = clean
     return result
 
 
@@ -90,9 +131,11 @@ _MORE_SIGNAL = re.compile(
 _HAN_N = {"一": 1, "两": 2, "兩": 2, "二": 2, "三": 3, "四": 4, "五": 5}
 _STUDIO_RES = re.compile(
     r"(?<![a-z])studio(?![a-z])|студи|单间|單間|开间|開間|원룸|스튜디오|single\s+room", re.I)
-_RU_RES = ((re.compile(r"однушк|одн\w*\s+спальн|одной\s+спальн"), 1),
+# RENTERINTAKEA 03/12: "одной или двумя спальнями" names 1 too (the noun follows the second number only)
+_RU_RES = ((re.compile(r"однушк|одн\w*\s+(?:(?:или|и)\s+\w+\s+)?спальн|одной\s+спальн"), 1),
            (re.compile(r"двушк|двумя\s+спальн|двух\s*комнат"), 2),
            (re.compile(r"трёшк|трешк|тремя\s+спальн"), 3))
+_RU_NUM_ROOM = re.compile(r"(?<![\d.,])(\d{1,2})\s+(?:[а-яё]+\s+)?спальн")   # "1 отдельная спальня"
 _HAN_ROOM = re.compile(r"([一两兩二三四五])\s*个\s*(?:卧室|臥室|房间|房間|房)")
 _SPAN = re.compile(
     r"(?<![\d.,])(\d{1,2})\s*(?:-|–|—|~|或|hoặc|hoac|or|или)\s*(\d{1,2})(?![\d.,])", re.I)
@@ -118,6 +161,8 @@ def bedroom_evidence(text):
     for rx, count in _RU_RES:
         if rx.search(low):
             found.add(count)
+    for m in _RU_NUM_ROOM.finditer(low):
+        found.add(int(m.group(1)))
     for m in _HAN_ROOM.finditer(raw):
         found.add(_HAN_N[m.group(1)])
     for m in _SPAN.finditer(low):
@@ -144,18 +189,72 @@ def _ground_bedrooms(parsed, text):
     return parsed
 
 
+def _answer_object(answer, start, end):
+    """The JSON object of the answer. RENTERINTAKEA 03/12: with thinking disabled the model sometimes writes an
+    object, a prose self-correction, then a corrected object; the span from the first { to the last } is then
+    not JSON (holdout 2, h2-02). Use the last whole object in that case; none -> the original JSON error."""
+    try:
+        return json.loads(answer[start:end + 1])
+    except ValueError as exc:
+        error = exc
+    decoder, found, pos = json.JSONDecoder(), None, start
+    while 0 <= pos <= end:
+        try:
+            value, stop = decoder.raw_decode(answer, pos)
+        except ValueError:
+            pos = answer.find("{", pos + 1)
+            continue
+        if isinstance(value, dict):
+            found = value
+        pos = answer.find("{", stop)
+    if found is None:
+        raise error
+    return found
+
+
 def read_demand(text, now):
     return read_demand_ex(text, now)["parsed"]
 
 
+_REUSE = {}                 # (actor id, sha256 of the folded text) -> (stored at, result); in-process, 24 hours
+_REUSE_MAX = 5000
+_REUSE_SECONDS = 24 * 3600
+
+
+def _reuse_key(text):
+    from ai import ai_budget
+    actor = ai_budget.current_actor()
+    if not actor:
+        return None
+    folded = " ".join(str(text or "").split()).lower()
+    from core import config
+    # the ledger database is part of the key: a different database (another environment) shares no answers
+    return (str(getattr(config, "DB_PATH", "")), actor[0], hashlib.sha256(folded.encode("utf-8")).hexdigest())
+
+
 def read_demand_ex(text, now):
-    """SEC4 2: {"parsed": fields, "off_topic": bool}; off_topic is True only when the model said exactly true."""
-    flag = []
-    parsed = _read_demand(text, now, flag)
-    return {"parsed": parsed, "off_topic": bool(flag and flag[0] is True)}
+    """SEC4 2: {"parsed": fields, "off_topic": bool}; off_topic is True only when the model said exactly true.
+    A9 03/12: the same actor sending the same text within 24 hours gets the earlier AI answer (no HTTP, no ledger row)."""
+    from ai import ai_budget
+    rkey = _reuse_key(text)
+    if rkey is not None:
+        hit = _REUSE.get(rkey)
+        if hit is not None:
+            if ai_budget._now() - hit[0] < _REUSE_SECONDS:
+                return copy.deepcopy(hit[1])
+            del _REUSE[rkey]
+    flag, ok_box = [], []
+    parsed = _read_demand(text, now, flag, ok_box)
+    result = {"parsed": parsed, "off_topic": bool(flag and flag[0] is True)}
+    if rkey is not None and ok_box:
+        _REUSE.pop(rkey, None)
+        _REUSE[rkey] = (ai_budget._now(), copy.deepcopy(result))
+        while len(_REUSE) > _REUSE_MAX:
+            del _REUSE[next(iter(_REUSE))]
+    return result
 
 
-def _read_demand(text, now, flag):
+def _read_demand(text, now, flag, ok_box=None):
     raw_text = str(text or "")
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
@@ -163,13 +262,15 @@ def _read_demand(text, now, flag):
     clean = mask_contacts(raw_text)[:2000]
     payload = json.dumps({
         "model": _MODEL,
-        "max_tokens": 1500,
+        "max_tokens": 400,
+        "thinking": {"type": "disabled"},      # RENTERINTAKEA: the default thinking spent ~60% of the output tokens
         "system": ("Extract fields when the writer is looking for a place to rent. A terse text "
                    "that gives a place, room count, or price is a rental need. Only when a text is "
                    "clearly about something else, return every field as null. Do not invent a "
                    "value the text does not support. For a rental need, extract the maximum "
                    "monthly budget in VND, acceptable bedroom counts (0 means studio), Da Nang "
-                   "districts, and move-in date. Today in Vietnam is "
+                   "districts, move-in date, minimum monthly budget, lease length, furnishing, "
+                   "pets, property type, and explicitly stated extra wishes. Today in Vietnam is "
                    f"{_vn_date(now).isoformat()}; a move-in day or month without a year is its next "
                    "occurrence on or after today. The district catalogue is: "
                    f"{_DISTRICT_CATALOGUE}. Names, translations, and transliterations in any "
@@ -182,13 +283,34 @@ def _read_demand(text, now, flag):
                    "catalogue district, for example Mỹ Khê, My Khe, 美溪, 미케, or Миткхе means "
                    "Sơn Trà; convert foreign money approximately to VND using USD 25,000 and KRW "
                    "18.5, and read '12 000 тыс.' as 12 million; 单间 and 원룸 mean studio. "
-                   "Return compact JSON only, with no markdown or explanation, using exactly "
-                   "these keys: max_price_vnd, bedrooms, districts, move_in, off_topic. Use null when "
-                   "a field is unknown. off_topic is true when the text is not about renting a "
-                   "place to live (for example a question about food, money exchange, transport "
-                   "or anything else), otherwise false."),
+                   "min_price_vnd is the minimum monthly budget in VND ('from 10 to 15 million' "
+                   "means 10000000); use null when absent. lease_months is an integer number of "
+                   "months (one year is 12, half a year is 6). furnishing is full, basic, or empty "
+                   "for fully furnished, basic furniture, or an empty home. pets is allowed when "
+                   "the renter has or brings a pet, none when they explicitly have no pets, and "
+                   "null otherwise. property_type is one of: "
+                   f"{', '.join(sorted(schema.PROPERTY_TYPES))}. softreq_keys contains only wishes "
+                   "the renter explicitly asks for, using these codes: "
+                   f"{'; '.join(key + ' = ' + softreq.LABEL_EN[key] for key in softreq.KEYS)}. "
+                   "A code is added only when the text itself asks for that thing; a related, "
+                   "implied, or merely mentioned detail (a bathroom count, a cleanliness word, a "
+                   "listed facility) is not a code. When unsure, leave the code out. Not a code: "
+                   "a kitchen that is large or simply present (bếp rộng, с кухней) is not "
+                   "private_kitchen, which needs a kitchen of the renter's own; naming an area or "
+                   "ward is not near_beach, which needs the beach or sea named; clean or new is "
+                   "not no_mold; quiet and no_construction need those words in the text. "
+                   "A text that says apartment, căn hộ, квартира, "
+                   "公寓, or 아파트 means property_type apartment. "
+                   "Return one line of compact JSON only, with no markdown or explanation, using "
+                   "only these keys: max_price_vnd, min_price_vnd, bedrooms, districts, move_in, "
+                   "lease_months, furnishing, pets, property_type, softreq_keys, off_topic. "
+                   "Write only the keys that have a value: leave out a field that is unknown, "
+                   "never write null, an empty list, or an empty string. When nothing can be "
+                   "read, return {}. off_topic is written only when it is true: the text is not "
+                   "about renting a place to live (for example a question about food, money "
+                   "exchange, transport or anything else)."),
         "messages": [{"role": "user", "content": clean}],
-    }).encode("utf-8")
+    }, separators=(",", ":")).encode("utf-8")
     headers = anthropic_headers(key, _VERSION)
     req = urllib.request.Request(
         _URL, data=payload, method="POST",
@@ -215,11 +337,13 @@ def _read_demand(text, now, flag):
         start, end = answer.find("{"), answer.rfind("}")
         if start < 0 or end < start:
             return _fallback(raw_text, now)
-        model_result = json.loads(answer[start:end + 1])
+        model_result = _answer_object(answer, start, end)
         ok = True
+        if ok_box is not None:
+            ok_box.append(True)
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
-        parsed = _ground_bedrooms(_validated(model_result), raw_text)
+        parsed = _with_softreq(_ground_bedrooms(_validated(model_result), raw_text), raw_text)
         if parsed.get("move_in"):
             # PRODFIX 19/11: the model guesses a year it was never told; a past date without a written year
             # moves to the nearest day/month on or after today (staging stored 2024-12-01 for "đầu tháng 12").
@@ -231,9 +355,8 @@ def _read_demand(text, now, flag):
         if parsed:
             return fill_missing_from_rules(parsed, raw_text, now)
         expected = {"max_price_vnd", "bedrooms", "districts", "move_in"}   # off_topic is optional
-        if (isinstance(model_result, dict) and expected <= set(model_result)
-                and all(model_result[name] is None or model_result[name] == []
-                        for name in expected)):
+        if (isinstance(model_result, dict)
+                and all(model_result.get(name) in (None, []) for name in expected)):   # an absent key reads as null
             return fill_missing_from_rules({}, raw_text, now)
         return _fallback(raw_text, now)
     except Exception as exc:

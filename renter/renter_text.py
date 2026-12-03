@@ -101,7 +101,7 @@ _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the agent you choose.",
     "choose_lang": "Choose your language / Chọn ngôn ngữ / Выберите язык / 选择语言 / 언어를 선택하세요",
     "mode_prompt": "How would you like to create your rental request?",
-    "ask_text": "Write your full rental request in one message.",
+    "ask_text": "Write your full rental request in one message. The more detail, the closer the homes we send. For example: \"2-bedroom apartment in Son Tra, up to 15 million, fully furnished, move in early January, 12-month lease, I have a small dog, near the beach, quiet.\"",
     "ask_budget": "What is your maximum monthly budget?",
     "ask_bedrooms": "Which bedroom options work for you? Choose one or more, then tap Done.",
     "ask_area": "TrueNest currently has listings only in Da Nang. Which districts work for you? Choose one or more, then tap Done.",
@@ -136,11 +136,11 @@ _EN = {
 _VI = {
     "greeting": "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới [[you]] chọn.",
     "choose_lang": "Chọn ngôn ngữ / English / Русский / 中文 / 한국어",
-    "mode_prompt": "[[You]] muốn tạo nhu cầu thuê bằng cách nào?", "ask_text": "[[You]] hãy viết đầy đủ nhu cầu thuê trong một tin nhắn.",
+    "mode_prompt": "[[You]] muốn tạo nhu cầu thuê bằng cách nào?", "ask_text": "[[You]] hãy viết đầy đủ nhu cầu thuê trong một tin nhắn. Càng chi tiết, căn gửi tới càng sát. Ví dụ: \"Căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi chó nhỏ, gần biển, yên tĩnh.\"",
     "ask_budget": "Ngân sách thuê tối đa mỗi tháng của [[you]] là bao nhiêu?", "ask_bedrooms": "[[You]] chấp nhận những lựa chọn phòng ngủ nào? Chọn rồi bấm Xong.",
     "ask_area": "TrueNest hiện chỉ có tin nhà tại Đà Nẵng. [[You]] chấp nhận khu vực nào? Chọn một hoặc nhiều khu vực rồi bấm Xong.",
     "summary": "[[You]] xác nhận nhé: ngân sách {budget}; phòng ngủ {bedrooms}; khu vực {area}; ngày vào {move_in}.",
-    "summary_extra": "Đã ghi thêm:{extras}.", "summary_lease": "thuê {n} tháng",
+    "summary_extra": "Đã ghi thêm: {extras}.", "summary_lease": "thuê {n} tháng",
     "saved": "Nhu cầu thuê của [[you]] đã được lưu.", "already_open": "[[You]] đang có nhu cầu mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}.",
     "open_need_first": "[[You]] đang có một nhu cầu mở. Muốn tìm căn khác, [[you]] hãy đóng nhu cầu này trước.",
     "cannot_answer": "Mình chưa trả lời được câu hỏi này. Mình có thể ghi nhu cầu thuê, hiện đề xuất và đặt lịch xem với môi giới. [[You]] gửi /my để xem nhu cầu đang mở.",
@@ -172,7 +172,7 @@ _VI = {kind: _renter_vi(value) for kind, value in _VI.items()}
 
 _RU = {
     "greeting": "Здравствуйте! Сервис аренды TrueNest бесплатный. Контакты получит только выбранный вами риелтор.",
-    "choose_lang": _VI["choose_lang"], "mode_prompt": "Как вы хотите создать запрос на аренду?", "ask_text": "Опишите весь запрос одним сообщением.",
+    "choose_lang": _VI["choose_lang"], "mode_prompt": "Как вы хотите создать запрос на аренду?", "ask_text": "Опишите все пожелания по аренде одним сообщением. Чем больше деталей, тем точнее будут варианты. Например: \"Квартира с 2 спальнями в Сон Тра, до 15 миллионов, полностью меблированная, въезд в начале января, аренда на 12 месяцев, у меня маленькая собака, рядом с пляжем, тихо.\"",
     "ask_budget": "Каков ваш максимальный бюджет в месяц?", "ask_bedrooms": "Какие варианты количества спален подходят? Выберите один или несколько, затем нажмите «Готово».",
     "ask_area": "Сейчас у TrueNest есть объявления только в Дананге. Какие районы подходят? Выберите один или несколько, затем нажмите «Готово».", "summary": "Подтвердите: бюджет {budget}; спальни {bedrooms}; район {area}; въезд {move_in}.", "summary_extra": "Также учтено: {extras}.", "summary_lease": "аренда {n} мес.",
     "saved": "Ваш запрос на аренду сохранён.", "already_open": "У вас уже открыт запрос: бюджет {budget}, спальни {bedrooms}, район {area}.",
@@ -194,7 +194,7 @@ _RU = {
 
 _ZH = {
     "greeting": "您好！TrueNest 租房服务免费。联系方式只会提供给您选择的经纪人。", "choose_lang": _VI["choose_lang"],
-    "mode_prompt": "您想怎样创建租房需求？", "ask_text": "请用一条消息写下完整租房需求。", "ask_budget": "您的每月最高预算是多少？",
+    "mode_prompt": "您想怎样创建租房需求？", "ask_text": "请用一条消息写下完整的租房需求。细节越多，我们推荐的房源越合适。例如：\"山茶郡两居室公寓，最高 1500 万越南盾，家具齐全，一月初入住，租期 12 个月，我有一只小狗，靠近海滩，环境安静。\"", "ask_budget": "您的每月最高预算是多少？",
     "ask_bedrooms": "哪些卧室数量可以接受？请选择一个或多个，然后点击完成。", "ask_area": "TrueNest 目前仅在岘港有房源。哪些区域可以接受？请选择一个或多个，然后点击完成。",
     "summary": "请确认：预算 {budget}；卧室 {bedrooms}；区域 {area}；入住 {move_in}。", "summary_extra": "另外已记录：{extras}。", "summary_lease": "租期 {n} 个月", "saved": "您的租房需求已保存。",
     "already_open": "您已有进行中的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。", "limit_7d": "您已达到七天三个需求的上限。",
@@ -214,7 +214,7 @@ _ZH = {
 
 _KO = {
     "greeting": "안녕하세요! TrueNest 임대 서비스는 무료입니다. 연락처는 고객님이 선택한 중개인에게만 전달됩니다.", "choose_lang": _VI["choose_lang"],
-    "mode_prompt": "임대 요청을 어떻게 작성하시겠어요?", "ask_text": "원하는 임대 조건을 한 메시지에 모두 적어 주세요.", "ask_budget": "월 최대 예산은 얼마인가요?",
+    "mode_prompt": "임대 요청을 어떻게 작성하시겠어요?", "ask_text": "원하는 임대 조건을 한 메시지에 모두 적어 주세요. 자세할수록 더 잘 맞는 집을 보내 드릴 수 있어요. 예: \"선짜의 침실 2개 아파트, 최대 1500만 동, 가구 완비, 1월 초 입주, 12개월 임대, 작은 개를 키움, 해변 근처, 조용한 곳.\"", "ask_budget": "월 최대 예산은 얼마인가요?",
     "ask_bedrooms": "가능한 침실 수를 하나 이상 선택한 다음 완료를 눌러 주세요.", "ask_area": "TrueNest는 현재 다낭에만 매물이 있습니다. 가능한 지역을 하나 이상 선택한 다음 완료를 눌러 주세요.",
     "summary": "확인해 주세요: 예산 {budget}; 침실 {bedrooms}; 지역 {area}; 입주 {move_in}.", "summary_extra": "추가로 기록됨: {extras}.", "summary_lease": "임대 {n}개월", "saved": "임대 요청이 저장되었습니다.",
     "already_open": "이미 진행 중인 요청이 있습니다: 예산 {budget}, 침실 {bedrooms}, 지역 {area}.", "limit_7d": "7일 동안 요청 3개 한도에 도달했습니다.",
@@ -403,6 +403,92 @@ _EDIT_TRANSLATIONS = {
     },
 }
 for _lang, _translations in _EDIT_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERINTAKE A (03/12): confirmation, optional move-in step and the three new edit groups.
+_INTAKE_KINDS = tuple((
+    "summary_furn_full summary_furn_basic summary_furn_empty summary_min_price "
+    "ask_move_in btn_mi_this btn_mi_next btn_mi_later btn_mi_unsure "
+    "edit_field_lease edit_lease_3 edit_lease_6 edit_lease_12 "
+    "edit_field_furnishing edit_furn_full edit_furn_basic edit_furn_empty "
+    "edit_field_wants edit_wants_sub edit_wants_hint "
+    "summary_chip_lease12 summary_chip_furn"
+).split())
+_INTAKE_WANT_KINDS = tuple("edit_want_" + key for key in (
+    "near_beach", "quiet", "no_construction", "no_mold", "near_amenities",
+    "private_kitchen", "workspace", "car", "private_bath"))
+KINDS = KINDS + _INTAKE_KINDS + _INTAKE_WANT_KINDS
+EDIT_KINDS = EDIT_KINDS + tuple(kind for kind in _INTAKE_KINDS if kind.startswith("edit_")) + _INTAKE_WANT_KINDS
+_INTAKE_TRANSLATIONS = {
+    "en": {
+        "summary_furn_full": "fully furnished", "summary_furn_basic": "basic furniture",
+        "summary_furn_empty": "unfurnished", "summary_min_price": "from {X}",
+        "ask_move_in": "When would you like to move in?", "btn_mi_this": "This month",
+        "btn_mi_next": "Next month", "btn_mi_later": "Later", "btn_mi_unsure": "Not sure",
+        "edit_field_lease": "Lease length", "edit_lease_3": "Under 6 months",
+        "edit_lease_6": "6–11 months", "edit_lease_12": "12 months or more",
+        "edit_field_furnishing": "Furnishing", "edit_furn_full": "Fully furnished",
+        "edit_furn_basic": "Basic", "edit_furn_empty": "Unfurnished is fine",
+        "edit_field_wants": "Also important to you",
+        "edit_wants_sub": "When a home fits, its agent is asked whether it meets these. Tap to add or remove.",
+        "edit_wants_hint": "choose any", "summary_chip_lease12": "12+ months", "summary_chip_furn": "Furnished",
+    },
+    "vi": {
+        "summary_furn_full": "đủ nội thất", "summary_furn_basic": "nội thất cơ bản",
+        "summary_furn_empty": "nhà trống", "summary_min_price": "từ {X}",
+        "ask_move_in": "[[You]] muốn vào ở khi nào?", "btn_mi_this": "Trong tháng này",
+        "btn_mi_next": "Tháng sau", "btn_mi_later": "Sau nữa", "btn_mi_unsure": "Chưa rõ",
+        "edit_field_lease": "Thời hạn thuê", "edit_lease_3": "Dưới 6 tháng",
+        "edit_lease_6": "6–11 tháng", "edit_lease_12": "Từ 12 tháng",
+        "edit_field_furnishing": "Nội thất", "edit_furn_full": "Đủ nội thất",
+        "edit_furn_basic": "Cơ bản", "edit_furn_empty": "Không cần",
+        "edit_field_wants": "Mong muốn thêm",
+        "edit_wants_sub": "Khi có căn hợp, môi giới sẽ được hỏi căn có đáp ứng không. Chạm để thêm hoặc bỏ.",
+        "edit_wants_hint": "chọn nhiều", "summary_chip_lease12": "12 tháng+", "summary_chip_furn": "Đủ nội thất",
+    },
+    "ru": {
+        "summary_furn_full": "полностью меблировано", "summary_furn_basic": "базовая мебель",
+        "summary_furn_empty": "без мебели", "summary_min_price": "от {X}",
+        "ask_move_in": "Когда вы хотите въехать?", "btn_mi_this": "В этом месяце",
+        "btn_mi_next": "В следующем месяце", "btn_mi_later": "Позже", "btn_mi_unsure": "Пока не знаю",
+        "edit_field_lease": "Срок аренды", "edit_lease_3": "Менее 6 месяцев",
+        "edit_lease_6": "6–11 месяцев", "edit_lease_12": "От 12 месяцев",
+        "edit_field_furnishing": "Меблировка", "edit_furn_full": "Полностью меблировано",
+        "edit_furn_basic": "Базовая", "edit_furn_empty": "Можно без мебели",
+        "edit_field_wants": "Что ещё важно",
+        "edit_wants_sub": "Когда найдётся подходящее жильё, риелтора спросят, отвечает ли оно этим пожеланиям. Нажмите, чтобы добавить или убрать.",
+        "edit_wants_hint": "можно несколько", "summary_chip_lease12": "12+ месяцев", "summary_chip_furn": "Полная меблировка",
+    },
+    "zh": {
+        "summary_furn_full": "家具齐全", "summary_furn_basic": "基础家具", "summary_furn_empty": "无家具",
+        "summary_min_price": "{X} 起", "ask_move_in": "您想什么时候入住？", "btn_mi_this": "本月",
+        "btn_mi_next": "下个月", "btn_mi_later": "更晚", "btn_mi_unsure": "还不确定",
+        "edit_field_lease": "租期", "edit_lease_3": "少于 6 个月", "edit_lease_6": "6–11 个月",
+        "edit_lease_12": "至少 12 个月", "edit_field_furnishing": "家具",
+        "edit_furn_full": "家具齐全", "edit_furn_basic": "基础家具", "edit_furn_empty": "无家具也可以",
+        "edit_field_wants": "其他重要需求",
+        "edit_wants_sub": "找到合适房源后，我们会询问经纪人该房源是否满足这些需求。点击即可添加或取消。",
+        "edit_wants_hint": "可多选", "summary_chip_lease12": "12 个月以上", "summary_chip_furn": "家具齐全",
+    },
+    "ko": {
+        "summary_furn_full": "가구 완비", "summary_furn_basic": "기본 가구", "summary_furn_empty": "가구 없음",
+        "summary_min_price": "{X}부터", "ask_move_in": "언제 입주하고 싶으세요?", "btn_mi_this": "이번 달",
+        "btn_mi_next": "다음 달", "btn_mi_later": "그 이후", "btn_mi_unsure": "아직 모름",
+        "edit_field_lease": "임대 기간", "edit_lease_3": "6개월 미만", "edit_lease_6": "6–11개월",
+        "edit_lease_12": "12개월 이상", "edit_field_furnishing": "가구",
+        "edit_furn_full": "가구 완비", "edit_furn_basic": "기본", "edit_furn_empty": "가구 없어도 됨",
+        "edit_field_wants": "추가로 중요한 조건",
+        "edit_wants_sub": "조건에 맞는 집이 나오면 중개인에게 이 요청을 충족하는지 확인합니다. 눌러서 추가하거나 빼세요.",
+        "edit_wants_hint": "복수 선택", "summary_chip_lease12": "12개월 이상", "summary_chip_furn": "가구 완비",
+    },
+}
+from db import softreq as _softreq
+for _lang, _translations in _INTAKE_TRANSLATIONS.items():
+    labels = {"en": _softreq.LABEL_EN, "vi": _softreq.LABEL_VI, "ru": _softreq.LABEL_RU,
+              "zh": _softreq.LABEL_ZH, "ko": _softreq.LABEL_KO}[_lang]
+    _translations.update({"edit_want_" + key: labels[key] for key in _softreq.KEYS})
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 _OFFER_TRANSLATIONS = {
@@ -1341,6 +1427,14 @@ def get(kind, lang, **slots):
     defaults = {name: "—" for name in SLOTS_EXAMPLE}
     defaults.update(safe)
     return template.format_map(defaults)
+
+
+def amenity_label(code, lang):
+    """Customer-facing amenity label; broker listing labels remain unchanged."""
+    if code == "kitchen" and lang in ("vi", "en"):
+        return "Có bếp" if lang == "vi" else "Kitchen"
+    from listings import listing_codes
+    return listing_codes.label("amenities", code, lang)
 
 
 def edit_note_kind(miniapp_edit=False):

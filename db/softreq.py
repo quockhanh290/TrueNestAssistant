@@ -37,6 +37,22 @@ LABEL_EN = {
     "private_kitchen": "Private kitchen", "workspace": "Workspace", "car": "Car parking",
     "private_bath": "Private bathroom",
 }
+LABEL_RU = {
+    "near_beach": "Рядом с пляжем", "quiet": "Тихо", "no_construction": "Без стройки поблизости",
+    "no_mold": "Без сырости и плесени", "near_amenities": "Магазины и кафе рядом",
+    "private_kitchen": "Отдельная кухня", "workspace": "Рабочее место", "car": "Парковка для автомобиля",
+    "private_bath": "Отдельная ванная",
+}
+LABEL_ZH = {
+    "near_beach": "靠近海滩", "quiet": "安静", "no_construction": "附近无施工",
+    "no_mold": "无潮湿霉菌", "near_amenities": "附近有商店和咖啡馆",
+    "private_kitchen": "独立厨房", "workspace": "工作区", "car": "汽车停车位", "private_bath": "独立浴室",
+}
+LABEL_KO = {
+    "near_beach": "해변 근처", "quiet": "조용함", "no_construction": "주변 공사 없음",
+    "no_mold": "습기와 곰팡이 없음", "near_amenities": "상점과 카페 근처",
+    "private_kitchen": "전용 주방", "workspace": "업무 공간", "car": "자동차 주차 공간", "private_bath": "전용 욕실",
+}
 ANSWERS = ("y", "n", "u")
 ANSWER_WORD = {"vi": {"y": "có", "n": "không", "u": "chưa rõ"},
                "en": {"y": "yes", "n": "no", "u": "not sure"}}
@@ -130,23 +146,46 @@ _renter_cache = {}
 _renter_lock = threading.Lock()
 
 
-def _renter_text(client_id):
-    """original_text of a self-posted renter request behind a virtual client."""
+def _renter_keys(client_id):
+    """Stored wishes of a self-posted renter request behind a virtual client."""
     now = time.time()
     with _renter_lock:
         hit = _renter_cache.get(client_id)
         if hit and now - hit[0] < _RENTER_TTL:
             return hit[1]
-    text = ""
+    keys = []
     try:
         from . import renter
         row = renter.get_request(client_id[len(VIRTUAL_PREFIX):])
-        text = (row or {}).get("original_text") or ""
+        fields = (row or {}).get("parsed_fields") or {}
+        keys = renter_keys(fields, (row or {}).get("original_text"))
     except Exception:       # missing table / row reads as no wishes (R14)
-        text = ""
+        keys = []
     with _renter_lock:
-        _renter_cache[client_id] = (now, text)
-    return text
+        _renter_cache[client_id] = (now, keys)
+    return list(keys)
+
+
+def renter_keys(fields, original_text):
+    """Renter wishes: a stored list wins (including []); old rows fall back to safe free text."""
+    fields = fields if isinstance(fields, dict) else {}
+    if "softreq_keys" in fields and isinstance(fields.get("softreq_keys"), list):
+        return [key for key in KEYS if key in fields["softreq_keys"]]
+    amenities = [str(value).strip().lower() for value in (fields.get("amenities") or [])
+                 if isinstance(value, str)]
+    mapped = []
+    if "near beach" in amenities:
+        mapped.append("near_beach")
+    if "quiet" in amenities:
+        mapped.append("quiet")
+    free = " ".join(amenities)
+    return [key for key in KEYS if key in set(extract_keys(original_text) + extract_keys(free) + mapped)]
+
+
+def forget_renter(request_id):
+    """Invalidate the short virtual-client wish cache after a request save."""
+    with _renter_lock:
+        _renter_cache.pop(VIRTUAL_PREFIX + str(request_id), None)
 
 
 def client_keys(client):
@@ -159,7 +198,7 @@ def client_keys(client):
             return None
     cid = str(_at("id") or "")
     if cid.startswith(VIRTUAL_PREFIX):
-        return extract_keys(_renter_text(cid))
+        return _renter_keys(cid)
     raw = _at("requirements_raw") or ""
     stored = _at("soft_keys")
     if stored:
@@ -179,7 +218,7 @@ def request_keys(request):
         return client_keys(request)
     cid = str(client_id)
     if cid.startswith(VIRTUAL_PREFIX):
-        return extract_keys(_renter_text(cid))
+        return _renter_keys(cid)
     from .clients import get_client
     return client_keys(get_client(cid) or {})
 

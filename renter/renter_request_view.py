@@ -57,6 +57,10 @@ def summary(fields, request, lang):
     except ValueError:
         move_text = "\u2014"
     chips = [{"kind": "area", "text": name} for name in areas]
+    if isinstance(fields.get("lease_months"), int) and fields["lease_months"] >= 12:
+        chips.append({"kind": "lease", "text": renter_text.get("summary_chip_lease12", lang)})
+    if fields.get("furnishing") == "full":
+        chips.append({"kind": "furnishing", "text": renter_text.get("summary_chip_furn", lang)})
     if fields.get("pets") == "none":
         chips.append({"kind": "pets", "text": renter_text.get("edit_pets_no", lang)})
     elif fields.get("pets") == "allowed":

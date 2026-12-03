@@ -40,6 +40,7 @@ RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("broker_clients/feat_sendclient.py", "_build_client_message"),
                 ("db/broker_terms.py", "articles")}
 RENTER_MODULES = {("db/broker_terms.py", "<module:REFUSAL_TEXT_TERMS>"),
+                  ("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}
 CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),

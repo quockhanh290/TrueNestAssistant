@@ -8,7 +8,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from broker_clients.client_request import parse_client_request
-from db import client_rules, gate, matching, renter, request_fields, settings
+from db import client_rules, gate, matching, renter, request_fields, settings, softreq
 from ai import demand_ai
 from geo import locations
 from core import schema
@@ -55,6 +55,31 @@ AREA_KEYS = {
     "haichau": "Hải Châu", "thanhkhe": "Thanh Khê", "sontra": "Sơn Trà",
     "nguhanhson": "Ngũ Hành Sơn", "lienchieu": "Liên Chiểu", "camle": "Cẩm Lệ",
 }
+
+
+def move_in_choice(choice, now):
+    """Translate a button choice to a Vietnam-calendar date."""
+    if choice == "unsure":
+        return None
+    if choice not in ("this", "next", "later"):
+        raise ValueError("unknown move-in choice")
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    today = dt.datetime.fromtimestamp(stamp, ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    if choice == "this":
+        return today.isoformat()
+    offset = 1 if choice == "next" else 2
+    month_index = today.year * 12 + today.month - 1 + offset
+    return dt.date(month_index // 12, month_index % 12 + 1, 1).isoformat()
+
+
+def next_draft_step(parsed, original_text=""):
+    """Choose the next question without sending written requests through the optional date step."""
+    missing = missing_steps(parsed)
+    if missing:
+        return missing[0]
+    if not original_text and "move_in" not in (parsed or {}) and not (parsed or {}).get(KHO_HOME_KEY):
+        return "move_in"
+    return "kho_when" if (parsed or {}).get(KHO_HOME_KEY) else "confirm"
 
 
 def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
@@ -195,7 +220,7 @@ def redact_phones(text):
 
 
 def read_request(text, now):
-    return {"parsed": parse_client_request(text, reference_time=now),
+    return {"parsed": demand_ai._fallback(text, now),
             "clean_text": redact_phones(text)}
 
 
@@ -382,7 +407,7 @@ def draft_fields_from_home(entry):
 
 
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
-                         "property_type", "move_in", "pets",
+                         "property_type", "move_in", "lease_months", "furnishing", "softreq_keys", "pets",
                          "excluded_areas"))
 REQUIREMENT_FIELDS = EDIT_FIELDS
 
@@ -426,7 +451,11 @@ def edit_view(row):
             "accepted_bedrooms": fields.get("accepted_bedrooms", fields.get("bedroom_options")) or [],
             "areas": areas, "property_type": fields.get("property_type"),
             "move_in": fields.get("move_in", fields.get("move_in_date")),
-            "pets": "allowed" if fields.get("pets") == "allowed" else "none",
+            "lease_months": fields.get("lease_months"),
+            "furnishing": fields.get("furnishing"),
+            "softreq_keys": softreq.renter_keys(fields, (row or {}).get("original_text")),
+            "pets": ("allowed" if fields.get("pets") == "allowed" else
+                     "none" if fields.get("pets") in ("none", "not_allowed") else None),
             "excluded_areas": excluded}
 
 
@@ -469,15 +498,25 @@ def display_view(row):
 def edit_fingerprint(row):
     """Short stable identity for the renter fields used to build a lead."""
     view = edit_view(row)
+    source = (row or {}).get("parsed_fields", row or {}) or {}
+    for field in ("lease_months", "furnishing", "softreq_keys"):
+        value = source.get(field)
+        view.pop(field, None)
+        if value not in (None, [], ""):
+            view[field] = ([key for key in softreq.KEYS if key in value]
+                           if field == "softreq_keys" and isinstance(value, list) else value)
+    if view.get("pets") is None:
+        view["pets"] = "none"
     for field in _EDIT_LIST_FIELDS:
-        view[field] = sorted(view[field], key=lambda value: json.dumps(
-            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        if field in view:
+            view[field] = sorted(view[field], key=lambda value: json.dumps(
+                value, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
     encoded = json.dumps(view, ensure_ascii=False, sort_keys=True,
                          separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()[:16]
 
 
-_EDIT_LIST_FIELDS = frozenset(("accepted_bedrooms", "areas", "excluded_areas"))
+_EDIT_LIST_FIELDS = frozenset(("accepted_bedrooms", "areas", "excluded_areas", "softreq_keys"))
 
 
 def _edit_value_equal(field, left, right):
@@ -559,8 +598,24 @@ def validate_edit(changes, current_fields, now):
                     errors.append(_edit_error(key, "out_of_range", lang))
                 else:
                     patch[key] = value
+        elif key == "lease_months":
+            if value is not None and (not integer(value) or not 1 <= value <= 60):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = value
+        elif key == "furnishing":
+            if value is not None and value not in ("full", "basic", "empty"):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = value
+        elif key == "softreq_keys":
+            if (not isinstance(value, list)
+                    or any(not isinstance(item, str) or item not in softreq.KEYS for item in value)):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = [item for item in softreq.KEYS if item in value]
         elif key == "pets":
-            if value not in ("allowed", "none"):
+            if value not in ("allowed", "none", None):
                 errors.append(_edit_error(key, "bad_value", lang))
             else:
                 patch[key] = value
@@ -667,7 +722,10 @@ def edit_page(row, now):
         "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),
                      "areas": list(AREA_KEYS.values()),
                      "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
-                     "property_types": sorted(schema.PROPERTY_TYPES)},
+                     "property_types": sorted(schema.PROPERTY_TYPES),
+                     "lease_months": [3, 6, 12],
+                     "furnishing": ["full", "basic", "empty"],
+                     "softreq_keys": list(softreq.KEYS)},
         "texts": texts,
     }
 
@@ -845,7 +903,8 @@ def edit_request(tg_id, request_id, changes, now):
         if ids:
             if requirement_changed:
                 column = {"min_price": "budget_min", "max_price": "budget_max",
-                          "areas": "accepted_areas", "move_in": "move_in_date"}
+                          "areas": "accepted_areas", "move_in": "move_in_date",
+                          "furnishing": "requirements_raw", "softreq_keys": "requirements_raw"}
                 match.mark_requirement_changed(
                     client_id, {column.get(k, k) for k in changed}, renter_batch=True,
                     now=stamp, conn=conn)
@@ -854,6 +913,7 @@ def edit_request(tg_id, request_id, changes, now):
                     (summary, ids[0]))
             renter_scan.refresh_leads(ids[0], now=stamp, conn=conn, planned=lead_plan)
         conn.commit()
+    softreq.forget_renter(request_id)
     saved = renter.get_request(request_id)
     final_status = edit_status(saved, now)
     return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],

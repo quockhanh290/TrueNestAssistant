@@ -39,6 +39,25 @@ RU_PLURAL_MOVED = (
 )
 
 
+# RENTERINTAKE A (Khanh duyệt 03/12/2026): the ask_text prompt (5 languages) gains the long worded example, and the
+# vi summary_extra gains the missing space after the colon. Only these exact (key, OLD value) pairs may change value
+# in place (same keys, same line shape); a changed pair with any other key or any other old value stays red.
+RENTERINTAKEA_CHANGED = {
+    ("ask_text", "Write your full rental request in one message."),
+    ("ask_text", "[[You]] hãy viết đầy đủ nhu cầu thuê trong một tin nhắn."),
+    ("ask_text", "Опишите весь запрос одним сообщением."),
+    ("ask_text", "请用一条消息写下完整租房需求。"),
+    ("ask_text", "원하는 임대 조건을 한 메시지에 모두 적어 주세요."),
+    ("summary_extra", "Đã ghi thêm:{extras}."),
+}
+
+
+def renterintakea_ok(old_pairs, new_pairs):
+    """True when every pair whose value differs is one of RENTERINTAKEA_CHANGED (and at least one differs)."""
+    changed = [(k, v) for k, v in old_pairs.items() if v != new_pairs.get(k)]
+    return bool(changed) and all(pair in RENTERINTAKEA_CHANGED for pair in changed)
+
+
 def table_keys():
     tree = ast.parse((HERE / "test_textfix4.py").read_text(encoding="utf-8"))
     for node in tree.body:
@@ -110,6 +129,9 @@ def bad_removed_lines(root, ref, rel="renter/renter_text.py"):
                     continue
                 changed = [k for k in old_pairs if old_pairs[k] != new_pairs.get(k)]
                 if changed and lang == "en" and all(k in keys for k in changed):
+                    match = cand
+                    break
+                if renterintakea_ok(old_pairs, new_pairs):
                     match = cand
                     break
             if match is None:

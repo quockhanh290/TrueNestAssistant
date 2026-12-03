@@ -177,7 +177,7 @@ _FURN_NEGATION = re.compile(
     r"|\bnha\s+trong\b|\bban\s+giao\s+tho\b|\bdon'?t\s+need\s+(?:any\s+)?furniture\b")
 _FURN_NOISE = re.compile(r"\bfully\s+(?:equipped|functional|fitted)\b|\bwell[- ]furnished\s+kitchen\b|\bfurnished\s+kitchen\b")
 _FURN_FULL = re.compile(
-    r"\bfull(?:y)?[- ]?furnish\w*\b|\bfull\s*(?:noi\s*that|nt)\b|\bday\s+du\s+noi\s*that\b|\bnoi\s*that\s+day\s+du\b"
+    r"\bfull(?:y)?[- ]?furnish\w*\b|\bfull\s*(?:noi\s*that|nt)\b|\bday\s+du\s+noi\s*that\b|\bdu\s+noi\s*that\b|\bnoi\s*that\s+day\s+du\b"
     r"|\bhoan\s+thien\s+noi\s*that\b|\bnoi\s*that\s+(?:cao\s+cap|full)\b|\bfully\s+furnished\b")
 _FURN_BASIC = re.compile(
     r"\bnoi\s*that\s+co\s*ban\b|\bco\s*ban\s+noi\s*that\b|\bbasic\s+furnish\w*\b|\bsemi[- ]furnished\b|\bnt\s+co\s*ban\b"
