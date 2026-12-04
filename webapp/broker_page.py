@@ -430,13 +430,25 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
                       % (svg("area", 16), esc(_t("K36", lang))))
         cmp_bar = ('<div class="m-cmpbar" data-cmp-bar hidden><a class="tn-btn" data-cmp-go href="#" data-max="%d" data-tpl="%s">'
                    '</a></div>' % (COMPARE_MAX, esc(share_text.TEXT[lang]["compare_n"])))
+    saved_open = saved_sheet = ""
+    if items:
+        # BROKERKHO-SHORTLIST (04/12): homes saved with «Lưu căn» on the detail (kept on this device by m-data.js); the row
+        # shows once one is saved, the sheet lists them and «Mở trong Telegram» carries them to the renter bot.
+        saved_open = ('<button type="button" class="v3-more m-saved-open" data-saved-open hidden data-tpl="%s">%s<span></span></button>'
+                      % (esc(_t("K39", lang)), svg("bookmark", 16)))
+        tg = ('<div class="kh-act m-fs__ft"><button type="button" class="tn-btn" data-saved-tg>%s</button></div>'
+              % esc(_t("K41", lang))) if kho_public._renter_bot_meta().get("renter_bot") else ""
+        saved_sheet = ('<div class="m-sheet" data-saved-sheet hidden><div class="m-sheet__box m-fs"><div class="m-fs__hd"><h2>%s</h2>'
+                       '<button type="button" class="m-sheet__x" data-close aria-label="×">×</button></div>'
+                       '<div class="v3-list m-saved-list" data-saved-list></div><p class="v3-sub m-saved-note">%s</p>%s</div></div>'
+                       % (esc(_t("K42", lang)), esc(_t("K40", lang)), tg))
     if items:
         list_panel = ('<div class="m-panel" data-list-panel><div class="v3-sb"><label class="v3-search">%s'
                       '<input type="search" data-search placeholder="%s" aria-label="%s"></label>'
                       '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button></div>%s%s%s'
                       '<p class="v3-sub m-empty" data-empty hidden>%s</p></div>'
                       % (svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
-                         chips, cmp_toggle, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
+                         chips, cmp_toggle + saved_open, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
         tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
                 '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
                 % (esc(_t("K6", lang)), esc(_t("K7", lang))))
@@ -445,7 +457,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href()), svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
-    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet + cmp_bar
+    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet + saved_sheet + cmp_bar
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
@@ -477,7 +489,8 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     slug = slug.lower()
     html = share.render_stock_detail(broker_id, row, lang, self_href="/m/%s/%s" % (slug, quote(lid, safe=":")),
                                      back_href="/m/%s%s" % (slug, "?lang=en" if lang == "en" else ""),
-                                     palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip)
+                                     palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip,
+                                     save={"lid": lid, "slug": slug, "on": _t("K38", lang), "off": _t("K37", lang)})
     from db import kho_metrics
     if not kho_metrics.BOT_UA.search(str(user_agent or "")):      # link previews and crawlers are not views
         try:
@@ -553,6 +566,33 @@ def stock_action(slug, lid, action, body, client_ip, telegram_user_id=None):
     if action == "contact":
         return share.handle_contact_click(token, body, client_ip)
     return share.handle_report(token, body, client_ip)
+
+
+def shortlist_post(slug, body, client_ip):
+    """BROKERKHO-SHORTLIST (04/12): POST /m/<name>/shortlist {"ids": [...]} -> {"url": t.me/<renter bot>?start=m_<code>}.
+    Same gates as the page; keeps only listings on it (first 10, no repeats); no renter bot configured -> 503."""
+    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
+    verdict = bp.resolve_public(slug) if ok else "not_found"
+    if verdict == "not_found":
+        return {"error": "not_found"}, 404
+    broker_id = bp.broker_id_for_slug(verdict[1] if isinstance(verdict, tuple) else slug)
+    raw = (body or {}).get("ids") if isinstance(body, dict) else None
+    if not broker_id or not isinstance(raw, list):
+        return {"error": "not_found"}, 404
+    ids = []
+    for lid in raw[:50]:
+        lid = str(lid or "")
+        if lid not in ids and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid) and bp.listing_on_page(broker_id, lid):
+            ids.append(lid)
+    if not ids:
+        return {"error": "not_found"}, 404
+    bot = kho_public._renter_bot_meta().get("renter_bot")
+    if not bot:
+        return {"error": "unavailable"}, 503
+    code = bp.create_handoff(broker_id, ids[:bp.HANDOFF_MAX])
+    return {"url": "https://t.me/%s?start=m_%s" % (bot, code)}, 200
 
 
 def api_listings(slug, query, client_ip):

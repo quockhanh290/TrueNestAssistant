@@ -2,7 +2,9 @@
    gọi danh sách căn. m.js không đụng location, fetch hay localStorage. */
 (function () {
   'use strict';
-  var slug = (document.body && document.body.getAttribute('data-slug')) || '';
+  /* trang /m/<tên> đặt data-slug ở body; trang chi tiết đặt ở nút «Lưu căn» (BROKERKHO-SHORTLIST 04/12) */
+  var slugEl = document.querySelector('[data-slug]');
+  var slug = (slugEl && slugEl.getAttribute('data-slug')) || '';
   function lang() { return /[?&]lang=en\b/.test(location.search) ? 'en' : 'vi'; }
   function listings(params) {
     var qs = Object.keys(params || {}).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
@@ -25,6 +27,25 @@
   function compareUrl(ids) {
     return '/m/' + encodeURIComponent(slug) + '/so-sanh?ids=' + ids.map(encodeURIComponent).join(',') + (lang() === 'en' ? '&lang=en' : '');
   }
+  /* BROKERKHO-SHORTLIST 04/12: căn khách bấm «Lưu căn», nhớ trên máy theo từng trang (localStorage); «Mở trong Telegram» xin
+     máy chủ một link t.me rồi chuyển trang. */
+  var SAVED_KEY = 'tn_m_saved_' + slug;
+  function savedLoad() {
+    try {
+      var v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+  function savedSave(ids) {
+    try { if (ids.length) localStorage.setItem(SAVED_KEY, JSON.stringify(ids)); else localStorage.removeItem(SAVED_KEY); } catch (e) { /* ignore */ }
+  }
+  function handoff(ids) {
+    return fetch('/m/' + encodeURIComponent(slug) + '/shortlist', {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: ids })
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) { if (d && d.url) location.href = d.url; else return Promise.reject(0); });
+  }
   window.MData = { slug: slug, lang: lang, listings: listings, tabFromHash: tabFromHash, setHash: setHash,
-                   cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl };
+                   cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl,
+                   savedLoad: savedLoad, savedSave: savedSave, handoff: handoff };
 })();
