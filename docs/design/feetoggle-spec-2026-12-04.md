@@ -7,6 +7,11 @@ Công tắc: `TRUENEST_FEE_ENABLED` (`db/settings.py:74`). Không thêm cài đ�
 
 **Cấm đụng:** `bot.py`, `webapp/server.py`, `account/consent_gate.py`, `docs/legal/**`, v2 (`webapp/static/v2/**`).
 
+**Nhánh pháp lý (CONSENTGATE) đang làm lại `pages-terms.js` và GET `/api/terms` trong `webapp/api.py`:**
+- C2: chỉ thêm khoá `fee_status` vào `db/broker_terms.terms_payload` + **đúng một dòng hiển thị** trong
+  `pages-terms.js`; không đổi cấu trúc trang đó.
+- `webapp/api.py`: chỉ thêm khoá `"enforced"` vào dict trả về của `get_pay` (một dòng), không chạm hàm nào khác.
+
 ## 1. Hai hàm đọc mới — `db/deal_source.py`
 
 - `fee_enforced(path=None) -> bool`: `bool(settings.get("TRUENEST_FEE_ENABLED", path))`. **Chỉ công tắc**, không
@@ -76,3 +81,13 @@ Test chấp nhận: `tests/acceptance/feetoggle/` (viết trước, đỏ đúng
 xanh + `tests/acceptance/deal30`, `tests/acceptance/admincfg`, `tests/test_feeblock_01_12.py`,
 `tests/test_commrec_*.py` xanh; mọi lệnh `--timeout=120`. Đột biến (mục MUTATIONS.md trong thư mục test) phải
 làm đỏ ít nhất một test.
+
+## 8. Chốt các chỗ mơ hồ (theo test chấp nhận)
+
+- `{date}` của C3 = ngày giờ Việt Nam của `at` dòng nhật ký bật.
+- Nút C3: đúng 1 nút, chữ «Xem điều khoản phí», đường dẫn chứa `/v3/terms`.
+- `fee_started_at` = `at` dòng nhật ký bật mới nhất; bật chỉ bằng env → `None`.
+- C2 en: thêm vào `webapp/broker_text.py` rồi chạy `python tools/gen_broker_i18n.py` để sinh lại `i18n-en.js`
+  (không sửa tay `i18n-en.js`).
+- `pages-pay.js`: mỗi dòng chứa «giữ ở nháp» phải đọc `enforced` ngay trên dòng đó.
+- Tin báo gửi mọi môi giới có dòng trong `broker_terms_acceptance` (không lọc phiên bản), mỗi người một tin.
