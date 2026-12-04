@@ -15,7 +15,7 @@
     { sec: 'Khi có sự cố', ids: ['switch'] },
     { sec: 'Tiền', ids: ['money', 'pay'] },
     { sec: 'Môi giới và khách', ids: ['broker', 'renter', 'match', 'quiet'] },
-    { sec: 'Kho công khai', ids: ['kho'] },
+    { sec: 'Kho', ids: ['kho'] },
     { sec: 'Cầu Zalo/WA', ids: ['bridge'] },
     { sec: 'Giới hạn', ids: ['spam'] },
     { sec: 'AI', ids: ['aibudget', 'aiuse'] },
@@ -34,7 +34,7 @@
     spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
     aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
     aiuse: { label: 'AI: lượt dùng', icon: 'cpuClock', sub: 'Số lượt AI tối đa mỗi ngày' },
-    system: { label: 'Hệ thống', icon: 'book', sub: 'Nhật ký thay đổi' },
+    system: { label: 'Nhật ký thay đổi', icon: 'book', sub: 'Ai đã đổi gì và lúc nào' },
     tiers: { label: 'Bảng tính năng theo gói', icon: 'crown', sub: 'Mỗi tính năng cần gói Miễn phí hay Premium' }   /* khong nam tren hub: mo tu dong Bảng tính năng theo gói cua Tiền & gói */
   };
   function menuOf(it) { return it.menu || it.group; }
@@ -43,11 +43,6 @@
     if (gid === 'match') return [
       U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
       U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' })];
-    if (gid === 'kho') return [
-      U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: 'Hàng chờ cặp tin trùng' }),
-      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: 'Số tin, nhóm gộp, tuổi tin' }),
-      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: 'Tin quá ngưỡng, hỏi lại môi giới' }),
-      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: 'Phễu từ xem kho tới chốt thuê' })];
     if (gid === 'bridge') return [U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })];
     if (gid === 'system') {
       var last = ((data && data.audit) || [])[0], n = ((data && data.audit) || []).length;
@@ -155,12 +150,15 @@
   function workRows(r) {
     var rv = r.review.ok ? r.review.v : null, st = r.stock.ok ? r.stock.v : null, ag = r.age.ok ? r.age.v : null;
     var groups = rv ? (rv.groups || []) : [], pairs = rv ? (rv.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0)) : 0;
+    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
+    if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
     var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';
     return U3.rows([
       U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
       U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
-      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' })
+      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub })
     ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
       : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã nhắn bạn.', 'bell') : '');
   }
@@ -181,10 +179,11 @@
       var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
-          return U3.row({ to: '/admin/' + id, icon: g.icon, label: g.label, sub: g.sub, val: n ? n + ' đã đổi' : '' });
+          var waiting = id === 'kho' && r.review.ok ? (r.review.v.groups || []).length : 0;   /* so nhom cap tin cho cham: kho chi nam o nhom nay */
+          return U3.row({ to: '/admin/' + id, icon: g.icon, label: g.label, sub: g.sub, val: waiting ? waiting + ' nhóm chờ chấm' : (n ? n + ' đã đổi' : '') });
         }));
       }).join('') + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
-      return UI.sec('Việc cần làm') + workRows(r) + (r.age.ok ? ageBlock(r.age.v) : '') + cfg;
+      return cfg;
     }, { what: 'trang quản trị', skeleton: skeleton(5), errorHtml: failHtml('trang quản trị') });
     return { buttons: function () { return {}; } };
   });
@@ -412,11 +411,16 @@
   }
 
   function groupScreen(ctx) {
-    var gid = ctx.params.group, data = null, tier = null, loader;
+    var gid = ctx.params.group, data = null, tier = null, loader, kex = null;
     ctx.el.innerHTML = shell('Cấu hình', 'v3-adm-group', '<div data-adm-group></div>');
     var box = ctx.el.querySelector('[data-adm-group]');
     function loadAll() {
       var p = API.adminSettings();
+      if (gid === 'kho') {                  /* viec cua kho: so cho cham, tinh hinh, tin cu, so lieu; loi o day khong lam hong trang */
+        return Promise.all([p, soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30))]).then(function (a) {
+          kex = { review: a[1], stock: a[2], age: a[3], metrics: a[4] }; return a[0];
+        });
+      }
       if (gid !== 'money') return p;
       return p.then(function (d) {          /* goi test cua rieng admin: loi o day khong lam hong trang */
         return API.profile().then(function (pr) { tier = pr && pr.tier || 'free'; return d; }, function () { tier = null; return d; });
@@ -429,12 +433,12 @@
       if (ctx.setTitle) ctx.setTitle(g.label);
       var mine = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return menuOf(x) === gid; });
       var nav = navRows(gid, d);
-      if (!mine.length && !nav.length) return EMPTY_SETTINGS();
+      if (!mine.length && !nav.length && !kex) return EMPTY_SETTINGS();
       var list = mine.map(valRow).concat(nav);
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
       if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
-      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
