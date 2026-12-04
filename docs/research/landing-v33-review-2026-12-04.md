@@ -371,3 +371,40 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
 - **Ảnh:**
   - 30: khối "Daisy còn hỗ trợ".
   - 31: Tổng quan người thuê ở chế độ tối.
+
+## 10. Bảng gói đầy đủ — Khanh DUYỆT NGUYÊN VĂN (popup 04/12, nháp lần 2)
+Thay các dòng cũ cùng chỗ ở bảng mục 8 (Ember tiêu đề, Miễn phí, Premium, nút kêu gọi). Ảnh 45-*.
+
+| Tiếng Việt | Tiếng Anh |
+|---|---|
+| Nút kêu gọi: Chat với Daisy | Chat with Daisy |
+| Ember tiêu đề: Ember, trợ lý của người thuê. | Ember, the renters' assistant. |
+| **Quản lý tin đăng** | **Your listings** |
+| Thêm căn bằng cách chuyển tiếp tin, dán bài, hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá, vị trí, ảnh | Add homes by forwarding a post, pasting it, or sending it through a Telegram group, Zalo or WhatsApp. Daisy reads the price, location and photos |
+| Danh sách căn có bộ lọc, trạng thái còn trống hoặc đã thuê, sửa nhanh | A home list with filters, available or rented status, quick edits |
+| Phát hiện căn trùng, chấm điểm tin, nhắc cập nhật tin cũ | Duplicate detection, listing quality score, reminders to refresh old posts |
+| Bài đăng soạn sẵn tiếng Việt và tiếng Anh | Ready-made posts in Vietnamese and English |
+| Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày | Up to 10 new homes an hour, 500 photos a day |
+| **Khách** | **Clients** |
+| Quản lý khách và nhu cầu, gợi ý căn hợp với từng khách | Clients and their needs, matching homes for each client |
+| Trang chia sẻ căn chuyên nghiệp: tối đa 5 căn mỗi lần, hiện theo ngôn ngữ của khách (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ, nút gọi và đặt lịch xem | A polished share page: up to 5 homes at a time, in the client's language (Vietnamese, English, Korean, Chinese, Russian), with a comparison table, map, call and booking buttons |
+| Báo ngay khi khách đặt lịch xem nhà trên trang chia sẻ | An alert as soon as a client books a viewing on the share page |
+| Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc | Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while |
+| **Lịch xem và giao dịch** | **Viewings and deals** |
+| Lịch xem nhà, nhắc trước giờ xem, ghi kết quả từng căn | Viewing schedule, reminders before each viewing, an outcome for each home |
+| Ghi giao dịch và hoa hồng, Dashboard | Deal and commission log, Dashboard |
+| Bản tin việc trong ngày: sáng, trưa, tối | Daily briefings: morning, noon and evening |
+| **Liên môi giới** | **Other agents** |
+| Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu | Try cross-agent requests: post 3, receive 3 |
+| Mọi tính năng của gói Miễn phí, thêm: | Everything in Free, plus: |
+| Báo ngay khi có căn mới hợp khách | Alerts when a new home matches a client |
+| Tìm căn bằng câu nói thường | Search in plain words |
+| Bài đăng thêm tiếng Trung, Hàn, Nga | Posts also in Chinese, Korean, Russian |
+| Mẫu tin nhắn gửi khách: mẫu có sẵn và mẫu tự soạn | Message templates for clients: ready-made and your own |
+| Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu | Unlimited cross-agent requests, posting and receiving |
+| Trang kho căn riêng mang tên bạn | Your own public home list page |
+| Tối đa 30 căn mới mỗi giờ | Up to 30 new homes an hour |
+
+- Nguồn chia gói: `db/gate.py` FEATURE_TIER, `db/trial.py` (3+3), `db/settings.py` (10/30 căn mỗi giờ, 500 ảnh), `db/send_rules.py` (5 căn mỗi lần gửi), `webapp/share_text.py` (5 ngôn ngữ trang chia sẻ), `reminders/feat_notify.py` (báo đặt lịch).
+- **Chưa kiểm:** Dashboard và ghi kết quả từng căn không khoá gói (chỉ tìm chữ); chế độ thử nghiệm Premium cho mọi MG đang bật/tắt trên staging/bản thật.
+- Hỏi đáp và Điều khoản còn câu cũ về gói, chưa sửa.

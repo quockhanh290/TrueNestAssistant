@@ -78,7 +78,7 @@ PLANS = (
     + '<div class="ptabs" role="tablist">'
     + '<button class="ptab" type="button" role="tab" aria-selected="true" aria-controls="plan-free">%s</button>' % L('Miễn phí', 'Free')
     + '<button class="ptab" type="button" role="tab" aria-selected="false" aria-controls="plan-pre">Premium</button></div>'
-    # NHAP 04/12 lan 2 (Khanh: "chua thay quan ly tin dang, trang chia se, bao dat lich"): kiem ke theo
+    # DA DUYET nguyen van 04/12 (nhap lan 2; Khanh: "chua thay quan ly tin dang, trang chia se, bao dat lich"): kiem ke theo
     # db/gate.py FEATURE_TIER, db/trial.py, db/settings.py, db/send_rules.py, webapp/share_text.py, reminders/feat_notify.py
     + plan('plan-free', '0 ₫', '', [
         ('#', 'Quản lý tin đăng', 'Your listings'),
