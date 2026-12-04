@@ -612,8 +612,8 @@ def test_other_admin_screens_have_no_bottom_buttons(tmp_path, path):
 def test_hub_links_reach_every_admin_area(tmp_path):
     r = v3(tmp_path, "/admin", replies=ADMIN_ALL)
     gos = set(attr_vals(r["html"], "data-go"))
-    for must in ("/admin/khoreview", "/admin/khostock", "/admin/khoage", "/admin/khometrics", "/admin/broker", "/admin/renter",
-                 "/admin/money", "/admin/system", "/admin/log", "/admin/reviews"):
+    for must in ("/admin/khoreview", "/admin/khostock", "/admin/khoage", "/admin/kho", "/admin/broker", "/admin/renter",
+                 "/admin/money", "/admin/system"):   # ADMINMENU 04/12: log + reviews nam trong nhom Hệ thống / Ghép khách (2 chạm)
         assert any(g.endswith(must) or g == must for g in gos), (must, sorted(gos))
 
 

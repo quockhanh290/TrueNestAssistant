@@ -10,13 +10,49 @@
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
   var esc = UI.esc, nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }), nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
-  var GROUP_ICON = { broker: 'users', renter: 'user', money: 'wallet', system: 'settings' };
-  var GROUP_SUB = {
-    broker: 'Gửi nhóm, tin đăng, nhắc việc',
-    renter: 'Giờ yên lặng, hạn yêu cầu, ưu tiên môi giới',
-    money: 'Phí, giá Premium, dùng thử, gói test',
-    system: 'Dịch AI, AI đọc bài, hạn mức AI'
+  /* ADMINMENU (Khanh 04/12): 13 nhom trong 8 muc. Khoa nao nam nhom nao do db/settings.py MENU_OF (truong "menu"); o day chi la nhan, icon va thu tu. */
+  var MENU = [
+    { sec: 'Khi có sự cố', ids: ['switch'] },
+    { sec: 'Tiền', ids: ['money', 'pay'] },
+    { sec: 'Môi giới và khách', ids: ['broker', 'renter', 'match', 'quiet'] },
+    { sec: 'Kho công khai', ids: ['kho'] },
+    { sec: 'Cầu Zalo/WA', ids: ['bridge'] },
+    { sec: 'Giới hạn', ids: ['spam'] },
+    { sec: 'AI', ids: ['aibudget', 'aiuse'] },
+    { sec: 'Hệ thống', ids: ['system'] }
+  ];
+  var GROUP = {
+    switch: { label: 'Công tắc khẩn cấp', icon: 'zap', sub: 'Bật tắt nhanh khi có sự cố' },
+    money: { label: 'Tiền & gói', icon: 'wallet', sub: 'Giá Premium, dùng thử, phí khách TrueNest' },
+    pay: { label: 'Thanh toán & khuyến mãi', icon: 'card', sub: 'Tài khoản nhận phí, thưởng giới thiệu' },
+    broker: { label: 'Môi giới', icon: 'users', sub: 'Gửi nhóm, tin đăng mỗi giờ' },
+    renter: { label: 'Khách thuê', icon: 'user', sub: 'Tin nhắn, hạn và số lần yêu cầu' },
+    match: { label: 'Ghép khách với môi giới', icon: 'swap', sub: 'Mời môi giới, ưu tiên, đánh giá' },
+    quiet: { label: 'Giờ yên lặng', icon: 'moon', sub: 'Giờ bot không nhắn' },
+    kho: { label: 'Kho công khai', icon: 'building', sub: 'Chấm cặp, tình hình, tin cũ, số liệu' },
+    bridge: { label: 'Cầu Zalo và WhatsApp', icon: 'link', sub: 'Ghép tài khoản Zalo phụ' },
+    spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
+    aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
+    aiuse: { label: 'AI: lượt dùng', icon: 'cpuClock', sub: 'Số lượt AI tối đa mỗi ngày' },
+    system: { label: 'Hệ thống', icon: 'book', sub: 'Nhật ký thay đổi' }
   };
+  function menuOf(it) { return it.menu || it.group; }
+  function navRows(gid, data) {
+    if (gid === 'match') return [
+      U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
+      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' })];
+    if (gid === 'kho') return [
+      U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: 'Hàng chờ cặp tin trùng' }),
+      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: 'Số tin, nhóm gộp, tuổi tin' }),
+      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: 'Tin quá ngưỡng, hỏi lại môi giới' }),
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: 'Phễu từ xem kho tới chốt thuê' })];
+    if (gid === 'bridge') return [U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })];
+    if (gid === 'system') {
+      var last = ((data && data.audit) || [])[0], n = ((data && data.audit) || []).length;
+      return [U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: last ? 'Lần đổi cuối ' + auditLine(last, flat(data)).when : 'Chưa có thay đổi nào', val: n ? String(n) : '' })];
+    }
+    return [];
+  }
   var ROW_ICON = {
     BROADCAST_DAILY_LIMIT: 'share', BROADCAST_WEEKLY_LIMIT: 'share', BROADCAST_COOLDOWN_HOURS: 'timer',
     LISTING_RATE_FREE_PER_HOUR: 'doc', LISTING_RATE_PREMIUM_PER_HOUR: 'doc', SEND_MAX_LISTINGS: 'listPlus', REMIND_DAILY_CAP: 'bell',
@@ -94,7 +130,7 @@
   }
   function flat(data) {
     var out = {};
-    (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { out[it.key] = it; }); });
+    (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { if (!it.menu) it.menu = it.group || g.id; out[it.key] = it; }); });
     return out;
   }
   function isChanged(it) { return it.source === 'db' && it.key !== 'PILOT_MODE'; }
@@ -131,18 +167,6 @@
       bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
       '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
   }
-  function logRows(r, items) {
-    var last = (r.settings.audit || [])[0], logSub = last ? 'Lần đổi cuối ' + auditLine(last, items).when : 'Chưa có thay đổi nào';
-    var met = r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
-    if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
-    return U3.rows([
-      U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: logSub, val: (r.settings.audit || []).length ? String(r.settings.audit.length) : '' }),
-      U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
-      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' }),
-      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub }),
-      U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })
-    ]);
-  }
   App.route('/admin', 'Quản trị', function (ctx) {
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-adm v3-adm-hub"><h1 class="v3-h1">Quản trị</h1><p class="v3-adm-sub">Chỉ Khanh thấy trang này</p><div data-adm-hub></div></div>';
     UI.load(ctx.el.querySelector('[data-adm-hub]'), function () {
@@ -151,11 +175,13 @@
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
-      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : U3.rows(data.groups.map(function (g) {
-        var n = g.items.filter(isChanged).length;
-        return U3.row({ to: '/admin/' + g.id, icon: GROUP_ICON[g.id] || 'settings', label: g.label_vi, sub: GROUP_SUB[g.id] || '', val: n ? n + ' đã đổi' : '' });
-      })) + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
-      return UI.sec('Việc cần làm') + workRows(r) + (r.age.ok ? ageBlock(r.age.v) : '') + UI.sec('Cấu hình') + cfg + UI.sec('Nhật ký') + logRows(r, items);
+      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
+        return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
+          var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
+          return U3.row({ to: '/admin/' + id, icon: g.icon, label: g.label, sub: g.sub, val: n ? n + ' đã đổi' : '' });
+        }));
+      }).join('') + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
+      return UI.sec('Việc cần làm') + workRows(r) + (r.age.ok ? ageBlock(r.age.v) : '') + cfg;
     }, { what: 'trang quản trị', skeleton: skeleton(5), errorHtml: failHtml('trang quản trị') });
     return { buttons: function () { return {}; } };
   });
@@ -395,15 +421,17 @@
     }
     loader = UI.load(box, loadAll, function (d) {
       data = d;
-      var g = (d.groups || []).filter(function (x) { return x.id === gid; })[0];
+      var g = GROUP[gid], all = flat(d);
       if (!g) return stateBlock('doc', 'Không có nhóm này', 'Quay lại và chọn một nhóm cấu hình.');
-      if (ctx.setTitle) ctx.setTitle(g.label_vi);
-      if (!g.items.length) return EMPTY_SETTINGS();
-      var list = g.items.map(valRow);
+      if (ctx.setTitle) ctx.setTitle(g.label);
+      var mine = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return menuOf(x) === gid; });
+      var nav = navRows(gid, d);
+      if (!mine.length && !nav.length) return EMPTY_SETTINGS();
+      var list = mine.map(valRow).concat(nav);
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
       if (gid === 'money' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
-      return '<h2 class="sr-only">' + esc(g.label_vi) + '</h2>' + UI.sec(GROUP_SUB[gid] || g.label_vi) + U3.rows(list) + hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
@@ -418,7 +446,7 @@
   /* Tieu de la ham: router.js chi doi chu khi tieu de la ham (setTitle(data) tra ve data). */
   App.route('/admin/:group', function (data) { return data || groupTitle; }, function (ctx) {
     var kho = window.TrueNestV3Kho && window.TrueNestV3Kho['/admin/' + ctx.params.group];
-    groupTitle = KHO_TITLE[ctx.params.group] || 'Cấu hình';
+    groupTitle = KHO_TITLE[ctx.params.group] || (GROUP[ctx.params.group] && GROUP[ctx.params.group].label) || 'Cấu hình';
     if (kho) return kho(ctx);
     return groupScreen(ctx);
   });

@@ -194,6 +194,29 @@ REGISTRY: dict[str, Spec] = {
 
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
 
+# ADMINMENU (Khanh 04/12): the admin menu of the mini app has 13 groups (db/settings.py is the one place that says which
+# key sits in which). ``group`` above stays the 4-way split of the API; ``menu`` is only how the page arranges rows.
+# Group ids and labels live in webapp/static/v3/pages-admin3.js (MENU). A key missing here falls back to its ``group``.
+MENU_OF = {
+    "TRUENEST_FEE_ENABLED": "switch", "TRANSLATION_ENABLED": "switch", "LISTING_AI": "switch",
+    "REPLY_AI": "switch", "DESC_AI": "switch",
+    "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money",
+    "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
+    "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
+    "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",
+    "LISTING_RATE_FREE_PER_HOUR": "broker", "LISTING_RATE_PREMIUM_PER_HOUR": "broker", "SEND_MAX_LISTINGS": "broker",
+    "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
+    "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
+    "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
+    "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
+    "RENTER_QUIET_START": "quiet", "RENTER_QUIET_END": "quiet",
+    "OFFTOPIC_STRIKE_REPEAT": "spam", "PHOTO_DAILY_CAP": "spam", "REMIND_DAILY_CAP": "spam",
+    "AI_DAILY_BUDGET_USD": "aibudget", "AI_SHARE_DAILY_USD": "aibudget", "AI_RENTER_DAILY_USD": "aibudget",
+    "AI_NEW_BROKER_DAILY_USD": "aibudget",
+    "AI_BROKER_DAILY_CAP": "aiuse", "AI_RENTER_DAILY_CAP": "aiuse", "AI_NEW_BROKER_DAILY_CAP": "aiuse",
+    "REPLY_AI_DAILY_CAP": "aiuse", "REPLY_AI_GLOBAL_DAILY_CAP": "aiuse",
+}
+
 # Never editable and never readable through this module: tokens, API keys, chat ids, owner ids, paths, ports and the
 # auth rules (inventory section 2). PLATFORM_FEE_RATE is the old fee, kept only to read deals made before DEAL30.
 SECRET_KEYS = frozenset({
@@ -398,7 +421,7 @@ def describe(path=None):
         else:
             value, source = _resolve(key, spec, _rows(path), _path(path))
         items.append({"key": key, "value": value, "source": source, "default": spec.default, "type": spec.type,
-                      "min": spec.min, "max": spec.max, "group": spec.group, "label_vi": spec.label_vi,
+                      "min": spec.min, "max": spec.max, "group": spec.group, "menu": MENU_OF.get(key, spec.group), "label_vi": spec.label_vi,
                       "help_vi": spec.help_vi, "unit_vi": spec.unit_vi, "money": spec.money,
                       "scale": spec.scale, "max_len": spec.max_len})
     return items
