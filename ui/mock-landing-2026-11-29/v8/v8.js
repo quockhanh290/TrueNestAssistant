@@ -17,8 +17,7 @@
   document.getElementById('schemeBtn').onclick = function () { d.setAttribute('data-scheme', d.getAttribute('data-scheme') === 'dark' ? 'light' : 'dark'); };
 
   var vis = document.querySelector('.mvis'), tabs = document.querySelectorAll('.mtab');
-  [].forEach.call(tabs, function (t) {
-    t.onclick = function () {
+  function pick(t, scroll) {
       var k = t.getAttribute('data-k');
       [].forEach.call(tabs, function (o) { o.setAttribute('aria-selected', o === t ? 'true' : 'false'); });
       vis.style.setProperty('--a', t.style.getPropertyValue('--a'));
@@ -29,12 +28,25 @@
         if (on && el._d && el._d.seen) el._d.play();
       });
       // khổ hẹp: dien thoai nam duoi cac nut chon, cuon toi de thay demo vua chon
-      if (matchMedia('(max-width: 899px)').matches) {
+      if (scroll && matchMedia('(max-width: 899px)').matches) {
         var r = vis.getBoundingClientRect();
         if (r.top > innerHeight * 0.35) vis.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       }
-    };
-  });
+  }
+  [].forEach.call(tabs, function (t) { t.onclick = function () { pick(t, true); }; });
+  // vuot ngang (Khanh 04/12, kho hep): the dung o mep trai sau khi vuot thi duoc chon, dien thoai doi theo, khong cuon trang
+  var strip = document.querySelector('.mtabs'), wait;
+  if (strip) strip.addEventListener('scroll', function () {
+    clearTimeout(wait);
+    wait = setTimeout(function () {
+      if (strip.scrollWidth <= strip.clientWidth) return;
+      var x = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).scrollPaddingLeft || 0), best, bd = 1e9;
+      // vuot het cuoi thi chon the cuoi
+      if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4) best = tabs[tabs.length - 1];
+      else [].forEach.call(tabs, function (b) { var dd = Math.abs(b.getBoundingClientRect().left - x); if (dd < bd) { bd = dd; best = b; } });
+      if (best && best.getAttribute('aria-selected') !== 'true') pick(best, false);
+    }, 120);
+  }, { passive: true });
 })();
 // gia/goi dang tab (04/12): chon tab -> hien dung goi
 (function () {

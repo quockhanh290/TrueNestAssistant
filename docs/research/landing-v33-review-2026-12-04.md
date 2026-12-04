@@ -337,3 +337,22 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
 | Kêu gọi cuối | Bớt việc mỗi ngày. Thêm thời gian chốt khách. / Chỉ cần Telegram, không cài thêm ứng dụng. / Bắt đầu trên Telegram / Hiện dành cho môi giới được mời. | Less busywork. More time to close. / All you need is Telegram. Nothing else to install. / Start on Telegram / Currently for invited agents. |
 | Giai đoạn người thuê | Giai đoạn 1 · Chia sẻ nhu cầu / Giai đoạn 2 · Khám phá lựa chọn / Giai đoạn 3 · Đặt lịch và xem nhà | Stage 1 · Share your need / Stage 2 · Explore options / Stage 3 · Book and view |
 | Đầu trang (en) | — | You close the deals. Daisy does the rest. / Start on Telegram |
+
+## 9. Khanh: "các phần việc nhỏ nên vuốt ngang thay vì dọc" (04/12)
+- **Khanh chọn (popup):** cả hai khối vuốt ngang trên điện thoại.
+  - Khối "Daisy còn hỗ trợ": 5 thẻ tính năng và 3 dòng dưới điện thoại.
+  - Khối Tổng quan.
+  - Máy tính giữ nguyên.
+- **Cách làm:**
+  - Thẻ rộng 78% khung, thấy mép thẻ kế để biết còn vuốt được; thẻ dừng ngay mép trái.
+  - Thẻ tính năng dừng ở mép trái thì được chọn, điện thoại đổi demo theo, trang không bị cuộn. Chạm thẻ vẫn như cũ.
+  - Tên nhóm ("Quản lý nguồn căn", "Khách và liên môi giới") nằm phía trên thẻ đầu của nhóm.
+  - Khối Tổng quan trang người thuê ("Những điều giúp bạn yên tâm hơn") dùng chung kiểu nên cũng vuốt ngang.
+- **Số đo (390×844, Playwright, đã xác minh):**
+  - Trang môi giới 12.520 → 11.632 px (−888).
+  - Trang người thuê 9.806 → 9.658 px (−148).
+  - Máy tính 1280×800 không đổi: 8.771 và 6.888 px.
+- **Thử vuốt:** đặt vị trí vuốt tới từng thẻ 1–5, thẻ được chọn và demo khớp đúng 5/5; trang cuộn thêm 0 px.
+- **Ảnh:** 27 khối "Daisy còn hỗ trợ", 28 khối Tổng quan môi giới, 29 khối Tổng quan người thuê.
+- **Không chạy lại script dựng** (để không đọc `.env`). CSS/JS mới được thay thẳng vào 4 tệp đã dựng: mỗi chỗ thay đúng 1 lần, có kiểm. Kết quả tương đương dựng lại vì chỉ `v8.css` và `v8.js` đổi.
+- **Chưa kiểm:** vuốt bằng tay trên máy thật iOS/Android, Telegram thật.
