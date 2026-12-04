@@ -171,13 +171,21 @@ def relay_content(data: dict, offset: int = 0) -> tuple[str, list]:
             button = _dict(raw)
             label = plain_text(button.get("text"))
             callback = str(button.get("callback_data") or "")
+            pending_prefixes = ("pask:skip:", "pask:skipall:", "pask:open:")
             if (callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES
                                     + BRIDGE_CLIENT_PREFIXES)
+                    or callback.startswith(pending_prefixes)
                     or _BRIDGE_CLIENT_MATCH.match(callback)
                     or (fix_pair and callback.startswith(_PAIRED_FIX))):
-                label = (_BRIDGE_LABELS.get(callback)
-                         or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
-                         or strip_number_prefix(label))
+                if callback.startswith(("pask:skip:", "pask:skipall:")):
+                    from intake import pending_ask
+                    lang = "en" if label in (pending_ask.COPY["C4"]["en"],
+                                              pending_ask.COPY["C5"]["en"]) else "vi"
+                    label = pending_ask.COPY["C6"][lang].split(". ", 1)[1]
+                else:
+                    label = (_BRIDGE_LABELS.get(callback)
+                             or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
+                             or strip_number_prefix(label))
                 options.append({"n": offset + len(options) + 1, "label": label, "data": callback})
     return text, options
 
@@ -519,6 +527,9 @@ class RelayRequest(BaseRequest):
             raw_text, options = relay_content(data)
             if options:
                 shift = additive_offset(broker_id, channel, data.get("message_id"), options)
+                if kind == "reask":
+                    shift = max(shift, bridge_db.reask_number_offset(
+                        broker_id, channel, data.get("message_id")))
                 if shift:
                     raw_text, options = relay_content(data, shift)
             if kind == "saved":
@@ -545,6 +556,8 @@ class RelayRequest(BaseRequest):
             previous = bridge_db.latest_version(broker_id, channel, mid)
             if direct:
                 quote_ref = direct.get("src_ref")
+            elif kind == "reask":
+                quote_ref = replied_relay.get("quote_ref") if replied_relay else None
             elif kind == "card_tg" or (kind == "card" and reply is not None and replied_relay is None):
                 quote_ref = None  # thẻ quote bài gốc không đến từ cầu: không lùi về tin gõ gần nhất
             elif kind == "ask_field" and replied_relay:

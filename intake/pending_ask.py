@@ -66,6 +66,8 @@ COPY = {
     "C3c": {"vi": "{n} ảnh chờ chọn bài", "en": "{n} photos waiting for a post"},
     "C3d": {"vi": "số căn / tầng", "en": "unit / floor number"},
     "C5": {"vi": "⏭ Để sau tất cả", "en": "⏭ All later"},
+    "C6": {"vi": "{n}. Để sau (em để ở Cần xem)",
+           "en": "{n}. Later (kept in To review)"},
     "C9": {"vi": "Dạ, em để {n} câu này ở Cần xem rồi ạ. Lúc nào rảnh {you} mở Cần xem trả lời sau nhé.",
            "en": "OK, these {n} questions are now in To review. Answer them there whenever you're free."},
     "C11": {"vi": "Em để câu này ở Cần xem ạ.", "en": "Moved to To review."},
@@ -323,7 +325,9 @@ async def _send(ctx, chat_id, body, rows, quote, relay_kind):
     from contextlib import nullcontext
     from intake.bridge_relay import relay_as
     from db import bridge as bridge_db
-    with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
+    # D2: every pending-question re-ask has one relay kind, independently of
+    # the kind used by the card/field flow that caused it.
+    with relay_as("reask") if bridge_db.active_channel(chat_id) else nullcontext():
         return await ctx.bot.send_message(chat_id, body, reply_markup=InlineKeyboardMarkup(rows), **quote)
 
 

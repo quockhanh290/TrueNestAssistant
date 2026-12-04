@@ -295,3 +295,42 @@ Mỗi lượt chạy tầng nhanh + `tests/acceptance/intake2` (luật «sửa f
 ## 5. Quyết định
 
 Đã quyết hết ngày 04/12: xem mục 0.1 (K1 30 phút, K2 tự để sau + dòng C10, K3 bỏ qua hẳn, K4 trích thẻ tóm tắt).
+
+## 6. Lượt 3 cầu + lượt 4: thiết kế để code (điều phối giao 04/12, trên `ed27a9e1`)
+
+Đọc code trước khi viết (đã xác minh): câu hỏi lại gửi qua `pending_ask._send` với `relay_as(relay_kind)`; câu
+trường thiếu dùng kind `ask_field` nên trích dẫn kế thừa `quote_ref` của thẻ cũ (`bridge_relay.py` nhánh
+`kind == "ask_field" and replied_relay`), còn câu `sibling` dùng kind `card` nên lùi về `latest_source` = **bài mới**
+(sai bài). Nút `pask:*` chưa nằm trong danh sách tiền tố được đánh số qua cầu, nên câu hỏi lại qua Zalo/WA không có
+số «Để sau». Số của câu hỏi lại đánh lại từ 1 (chỉ nối tiếp khi cùng bài, `additive_offset`), và
+`bridge_save.answer_to_bot` với ≥ 2 câu mở chỉ thử câu mới nhất rồi nhắc trích dẫn.
+
+- **D1 — số «Để sau» qua cầu.** `pask:skip:` và `pask:skipall:` được đánh số qua cầu, nhãn = C6 bỏ phần số:
+  «Để sau (em để ở Cần xem)» / en «Later (kept in To review)» (en khi nút là C4/C5 tiếng Anh). `pask:open:`
+  (nút từng bài dưới C3) cũng được đánh số, giữ nhãn «{post}». Số «Để sau» luôn là số **cuối** của câu hỏi lại.
+- **D2 — trích dẫn (P14).** `pending_ask._send` gửi mọi câu hỏi lại bằng kind mới `reask`. Với `reask`:
+  `quote_ref` = `quote_ref` của bản relay mà câu hỏi lại trả lời vào (thẻ bài cũ → `src_ref` bài cũ); không có
+  relay đó thì `None`. **Không bao giờ** lùi về `latest_source` (đó là bài mới). Câu không gắn căn (onboarding,
+  liên hệ) không trích (mục 3.3).
+- **D3 — số nối tiếp trong một đợt hiển thị (P15).** Với kind `reask`, số bắt đầu sau số lớn nhất của các câu mở
+  cùng kênh được ghi trong `REASK_BATCH_SECONDS = 120` giây trước đó (thẻ bài mới vừa gửi), trừ chính tin đó.
+  Không có câu nào trong khoảng đó (hẹn giờ 30 phút) → bắt đầu từ 1.
+- **D4 — đọc số không trích dẫn (P15).** Trong `answer_to_bot`, ≥ 2 câu mở, số gõ không có trong câu mới nhất:
+  nếu câu mới nhất có lựa chọn `pask:` thì tìm trong các câu mở ghi trong 120 giây trước nó; đúng **một** câu có
+  số đó → chọn câu đó. Ngoài trường hợp này giữ nguyên luật cũ (nhắc trích dẫn).
+- **D5 — gõ chữ «Để sau» qua cầu (P16).** Tin không trích dẫn (hoặc trích đúng câu hỏi lại) mà chữ chuẩn hoá là
+  một trong «để sau», «de sau», «bỏ qua», «skip» (spec 3.4), và có **đúng một** câu mở mang lựa chọn
+  `pask:skip:`/`pask:skipall:` → xử lý như gõ số của lựa chọn đó (callback + đánh dấu hàng relay đã trả lời).
+  Khác đi thì giữ đường cũ (chữ vào bot; bot tự xử «để sau» như Telegram).
+- **D6 — album (P17).** Album qua cầu khi có câu chờ = một bài: đúng một câu hỏi lại sau thẻ.
+- **D7 — tiếng Anh (lượt 4).** Mọi câu C1–C15 lấy nguyên văn từ tệp copy (vi + en). Khoá BTNLOCK của nút `pask:`
+  khi câu hỏi tiếng Anh: «✓ Later», «↩ Change», toast «Already chosen» (bảng copy mục 4). Ngôn ngữ = ngôn ngữ của
+  câu hỏi trong sổ (`pending_ask._lang`), vì bot môi giới không truyền `lang_of` cho khoá.
+- **Câu thiếu trong bảng duyệt (không tự viết, gửi điều phối):** dòng «Gõ số để chọn:» của cầu khi câu hỏi tiếng
+  Anh; câu báo «Câu hỏi này đã được trả lời rồi ạ ✓» (nút cũ) bản tiếng Anh; «Đã quá 10 phút, không thể chọn lại.»
+  bản tiếng Anh.
+
+**Lượt 3 cầu + lượt 4 đã làm (nhánh `claude/pendskip-bridge-en`, test `tests/test_pending_skip_bridge_04_12.py` 15 test
+P14–P17, `tests/test_pending_skip_copy_04_12.py` 43 test so nguyên văn vi + en):** D1–D5, D7 như trên; D6 không cần
+sửa (album qua cầu đã ra đúng 1 câu hỏi lại). Ngôn ngữ khoá BTNLOCK của nút `pask:` đi qua `lang_of` của
+`ChoiceLockUI` (`bot._pask_lock_lang`), không giữ trạng thái giữa hai lần bấm.
