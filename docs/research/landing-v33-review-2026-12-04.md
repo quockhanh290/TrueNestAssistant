@@ -219,3 +219,55 @@ Bản máy tính 1280 dài 7.743 px, đã gọn hơn nhiều vì điện thoại
 **Ước lượng chiều dài trang môi giới khổ 390, chưa đo:** khoảng 8.500 px. Hiện tại là 11.546 px. Nếu thêm đủ khối mà không gọn thì khoảng 13.850 px.
 
 Mọi khối mới và phần 5 bước ghim phải chụp 390px cho Khanh duyệt trước khi coi là xong. Câu chữ mới duyệt nguyên văn.
+
+## 7. Khanh: "có nhiều khoảng trống không cần thiết" (04/12)
+
+**Cách đo (đã xác minh):**
+- Quét từng hàng điểm ảnh theo chiều dọc. Hàng nào không có chữ, ảnh, nút hay khung điện thoại là hàng trống.
+- Chỉ cộng những dải trống liền nhau từ 40 px trở lên. Đây là mức tối thiểu; khoảng nhỏ hơn 40 px không tính.
+- Ảnh 14: dải trống tô đỏ, trang môi giới khổ 390.
+
+| Bản / trang | Khổ 390 | Khổ 1280 |
+|---|---|---|
+| Hiện tại · môi giới | 1.106 px (9%) | 1.357 px (17%) |
+| Hiện tại · người thuê | 913 px (9%) | 1.402 px (20%) |
+| V3.3 · môi giới | 2.138 px (13%) | 2.368 px (22%) |
+| V3.3 · người thuê | 1.626 px (14%) | 2.049 px (24%) |
+
+**Khoảng trống nằm ở đâu (đã xác minh):**
+
+1. **Khung điện thoại trống lúc mới cuộn tới. Đây là chỗ thấy rõ nhất.**
+   - Demo chỉ bắt đầu chạy khi điện thoại vào màn hình, và mất vài giây mới đầy tin.
+   - Lúc trang vừa tải xong 1,5 giây, mọi khung điện thoại 692 px đều trống trơn (ảnh 03, 04).
+   - Sau khoảng 9 giây khung đầy tin (đã chụp lại kiểm). Người lướt nhanh sẽ thấy các khung trắng lớn.
+   - Bảng trên không tính chỗ này, vì khung điện thoại được coi là có nội dung.
+2. **Khoảng cách giữa các bước** trong phần 5 bước: 60–70 px trên điện thoại, 85–102 px trên máy tính, lặp khoảng 8 lần.
+3. **Lề trên/dưới của khối lớn:**
+   - Phần 5 bước: 76/40 px trên điện thoại, 110/60 px trên máy tính.
+   - Việc nhỏ: 64/80 px.
+   - Số liệu: lề dưới 96 px trên điện thoại, 120 px trên máy tính.
+4. **Chân trang**: lề trên 120 px. 59% chiều cao chân trang là khoảng trống.
+5. **Khối Ember trang người thuê, khổ máy tính**: 278 / 590 px trống (47%).
+6. **Các khối mới của V3.3 trống nhiều nhất:**
+   - Lợi ích: 52% chiều cao là khoảng trống.
+   - Riêng tư: 42%.
+   - Giá: 18%.
+   - Khoảng giữa các dòng trong các khối này 59–74 px.
+
+**Đề xuất (một thang khoảng cách chung, giữ token, không phá luật thiết kế):**
+
+- **A. Điện thoại có sẵn màn cuối trước khi demo chạy.**
+  - Hiện ngay khung đã đầy tin như ảnh tĩnh. Khi điện thoại vào màn hình mới phát lại từ đầu, hoặc bắt đầu phát sớm hơn khi còn cách khoảng nửa màn.
+  - Bỏ được cảm giác khung trắng mà không đổi chiều dài trang.
+  - Công sức: khoảng 2–3 giờ. Cần thử cuộn nhanh trên máy thật: chưa kiểm.
+- **B. Trần khoảng cách:**
+  - Lề khối ≤ 48 px trên điện thoại và ≤ 64 px trên máy tính.
+  - Khoảng giữa các bước ≤ 40 px trên điện thoại và ≤ 56 px trên máy tính.
+  - Chân trang lề trên 120 → 40 px.
+  - Số liệu lề dưới 96 → 48 px.
+  - Khoảng giữa các dòng trong khối chữ ≤ 24 px.
+  - Ước lượng tiết kiệm (chưa đo sau khi sửa): khoảng 450 px trên điện thoại, khoảng 600 px trên máy tính cho trang môi giới hiện tại.
+  - Công sức: khoảng 1 giờ (sửa CSS) + chụp duyệt.
+- **C. Các khối mới** (giá dạng tab, hỏi đáp, kêu gọi cuối) dựng theo trần ở mục B ngay từ đầu, không chép khoảng cách của V3.3.
+
+Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng **8.000 px**. Chưa đo, đo lại sau khi dựng.
