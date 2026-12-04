@@ -66,8 +66,10 @@ for s in ('149.000 ₫', '14 ngày', '10 căn mới mỗi giờ', '500 ảnh m�
 
 
 def plan(pid, price, unit, rows, note, hidden):
+    # dong ('#', vi, en) = tieu de nhom trong goi (Khanh 04/12: liet ke du tinh nang)
+    li = ''.join('<li class="pg">%s</li>' % L(*r[1:]) if r[0] == '#' else '<li>%s</li>' % L(*r) for r in rows)
     return ('<div class="plan" id="%s" role="tabpanel"%s><p class="pr">%s%s</p><ul>%s</ul>%s</div>'
-            % (pid, ' hidden' if hidden else '', price, unit, ''.join('<li>%s</li>' % L(*r) for r in rows), note))
+            % (pid, ' hidden' if hidden else '', price, unit, li, note))
 
 
 PLANS = (
@@ -76,16 +78,25 @@ PLANS = (
     + '<div class="ptabs" role="tablist">'
     + '<button class="ptab" type="button" role="tab" aria-selected="true" aria-controls="plan-free">%s</button>' % L('Miễn phí', 'Free')
     + '<button class="ptab" type="button" role="tab" aria-selected="false" aria-controls="plan-pre">Premium</button></div>'
-    # NHAP 04/12 (Khanh hoi "sao ko liet ke het"): du tinh nang theo db/gate.py FEATURE_TIER, db/trial.py, db/settings.py
+    # NHAP 04/12 lan 2 (Khanh: "chua thay quan ly tin dang, trang chia se, bao dat lich"): kiem ke theo
+    # db/gate.py FEATURE_TIER, db/trial.py, db/settings.py, db/send_rules.py, webapp/share_text.py, reminders/feat_notify.py
     + plan('plan-free', '0 ₫', '', [
-        ('Thêm căn không giới hạn: chuyển tiếp tin, dán bài hoặc thêm Daisy vào nhóm Telegram', 'Unlimited homes: forward a post, paste it, or add Daisy to your Telegram group'),
+        ('#', 'Quản lý tin đăng', 'Your listings'),
+        ('Thêm căn bằng cách chuyển tiếp tin, dán bài, hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá, vị trí, ảnh', 'Add homes by forwarding a post, pasting it, or sending it through a Telegram group, Zalo or WhatsApp. Daisy reads the price, location and photos'),
+        ('Danh sách căn có bộ lọc, trạng thái còn trống hoặc đã thuê, sửa nhanh', 'A home list with filters, available or rented status, quick edits'),
+        ('Phát hiện căn trùng, chấm điểm tin, nhắc cập nhật tin cũ', 'Duplicate detection, listing quality score, reminders to refresh old posts'),
+        ('Bài đăng soạn sẵn tiếng Việt và tiếng Anh', 'Ready-made posts in Vietnamese and English'),
         ('Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày', 'Up to 10 new homes an hour, 500 photos a day'),
-        ('Phát hiện căn trùng, nhắc cập nhật tin cũ', 'Duplicate detection and reminders to refresh old posts'),
-        ('Bài đăng tiếng Việt và tiếng Anh', 'Posts in Vietnamese and English'),
-        ('Quản lý khách, gợi ý căn hợp với từng khách, nhắc theo dõi khách', 'Client list, matching homes for each client, follow-up reminders'),
-        ('Gửi tối đa 5 căn mỗi lần bằng trang giới thiệu theo ngôn ngữ của khách', 'Send up to 5 homes at a time on a page in the client\'s language'),
-        ('Lịch xem nhà, ghi giao dịch và hoa hồng, Dashboard', 'Viewing schedule, deal and commission log, Dashboard'),
-        ('Dùng Daisy qua Zalo hoặc WhatsApp', 'Use Daisy through Zalo or WhatsApp'),
+        ('#', 'Khách', 'Clients'),
+        ('Quản lý khách và nhu cầu, gợi ý căn hợp với từng khách', 'Clients and their needs, matching homes for each client'),
+        ('Trang chia sẻ căn chuyên nghiệp: tối đa 5 căn mỗi lần, hiện theo ngôn ngữ của khách (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ, nút gọi và đặt lịch xem', "A polished share page: up to 5 homes at a time, in the client's language (Vietnamese, English, Korean, Chinese, Russian), with a comparison table, map, call and booking buttons"),
+        ('Báo ngay khi khách đặt lịch xem nhà trên trang chia sẻ', 'An alert as soon as a client books a viewing on the share page'),
+        ('Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc', "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"),
+        ('#', 'Lịch xem và giao dịch', 'Viewings and deals'),
+        ('Lịch xem nhà, nhắc trước giờ xem, ghi kết quả từng căn', 'Viewing schedule, reminders before each viewing, an outcome for each home'),
+        ('Ghi giao dịch và hoa hồng, Dashboard', 'Deal and commission log, Dashboard'),
+        ('Bản tin việc trong ngày: sáng, trưa, tối', "Daily briefings: morning, noon and evening"),
+        ('#', 'Liên môi giới', 'Other agents'),
         ('Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu', 'Try cross-agent requests: post 3, receive 3')], '', False)
     + plan('plan-pre', '149.000 ₫', L('/tháng', '/month', 'small'), [
         ('Mọi tính năng của gói Miễn phí, thêm:', 'Everything in Free, plus:'),
