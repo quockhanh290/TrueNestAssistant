@@ -23,7 +23,7 @@
 
     function text(key) { return data && data.texts && data.texts[key] || storedTexts[key] || publicTexts[key] || ''; }
     function shell(kind, body) {
-      ctx.el.innerHTML = R.page('data-request-state="' + esc(kind) + '"', body, text('edit_title'));
+      ctx.el.innerHTML = R.page('data-request-state="' + esc(kind) + '"', body, text('edit_title_page') || text('edit_title'));
       R.bindState(ctx.el, load);
       App.refreshChrome();
     }
@@ -45,9 +45,9 @@
       var meter = '<div class="r3-req__s r3-mt12" data-request-meter><span><b>' + esc(s.left_text || text('edit_edits_left')) + '</b>' +
         (s.dots ? ' ' + dots(s.dots.used, s.dots.total) : '') + '</span><span> · ' + esc(text('edit_days_left')) + '</span></div>';
       return '<section class="r3-card r3-mt8" data-request-summary' + (locked ? '' : ' data-q="main"') + '>' +
-        '<div class="r3-pricebar r3-pricebar--flush"><div><div class="r3-price" data-request-price>' + esc(s.price_text || '') +
-        ' <small>' + esc(text('edit_price_unit')) + '</small></div>' +
-        '<div class="r3-req__s">' + esc(fill(text('edit_used_badge'), { used: request.edits_used || 0 })) + '</div></div>' +
+        '<div class="r3-pricebar r3-pricebar--flush"><div><div class="r3-price" data-request-price>' + esc(s.price_num || s.price_text || '') +
+        ' <small>' + esc(text('edit_price_unit_m') || text('edit_price_unit')) + '</small></div>' +
+        '<div class="r3-req__s">' + esc(text('edit_searching') || fill(text('edit_used_badge'), { used: request.edits_used || 0 })) + '</div></div>' +
         (locked ? '' : '<span class="r3-st r3-st--open">' + esc(text('edit_state_open')) + '</span>') + '</div>' +
         chipsHtml(s) + (locked ? '' : meter) + '</section>';
     }
@@ -58,7 +58,7 @@
     }
     function headerHtml() {
       if (!data.summary) return '<p class="r3-lede">' + esc(text('edit_sub')) + '</p>';
-      return summaryCard(false) + stockRow() + R.sech(text('edit_budget_head'));
+      return summaryCard(false) + stockRow() + R.sech(text('edit_edit_head') || text('edit_budget_head'));
     }
     /* RENTERCLOSE (Khanh 29/11): khach tu dong yeu cau cua minh; hoi lai bang showConfirm, loi hien ngay duoi nut. */
     var closing = false;
@@ -151,7 +151,7 @@
       var form = ctx.el.querySelector('.tn-form');
       if (form && !form.hasAttribute('data-r3')) {
         form.classList.add('r3'); form.setAttribute('data-r3', ''); form.setAttribute('data-request-state', 'form');
-        if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title')));
+        if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title_page') || text('edit_title')));
       }
       if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('beforeend', closeBlock());   /* trong .r3 de an CSS v3 */
       /* Mau 03/12 (Khanh duyet): dong phu nhom Mong muon them nam ngay duoi tieu de, tren chip. */
@@ -160,7 +160,22 @@
         wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
         wantsSub.style.margin = '0 0 8px';
       }
-      dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+      dressBudget(); dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+    }
+    /* Mau 05a: mot dong nhan "Ngan sach (d/thang)" + "Da doi" cho ca hai o; chu phu Tu/Den nam trong o truoc so. */
+    function dressBudget() {
+      var min = ctx.el.querySelector('[data-row="min_price"]'), max = ctx.el.querySelector('[data-row="max_price"]');
+      var group = min && min.parentNode;
+      if (!group || group.querySelector('[data-r3-bud]')) return;
+      group.insertAdjacentHTML('afterbegin', '<div class="r3-bud__h" data-r3-bud><span>' + esc(text('edit_budget_label')) + '</span>' +
+        '<span class="r3-dirty" data-r3-bud-dirty>' + esc(text('edit_changed')) + '</span></div>');
+      [[min, 'edit_from'], [max, 'edit_to']].forEach(function (pair) {
+        var row = pair[0], input = row && row.querySelector('input');
+        if (!input) return;
+        var box = document.createElement('div'), tag = document.createElement('span');
+        box.className = 'r3-pfx'; tag.className = 'r3-req__s'; tag.textContent = text(pair[1]);
+        input.insertAdjacentElement('beforebegin', box); box.appendChild(tag); box.appendChild(input);
+      });
     }
     /* Mau 03/12: Ngay vao hien dd/mm/yyyy + icon lich; o ISO that van la nguon gia tri (forms.js khong doi). */
     function dressMoveIn() {

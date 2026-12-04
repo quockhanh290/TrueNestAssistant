@@ -323,7 +323,7 @@
 .r3 .tn-fr.is-changed input{border-color:var(--b-primary)}
 .r3 .tn-fr__hint[data-date-display]{display:none}
 .r3 .tn-fr__hint{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin-top:6px}
-.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]){display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
+.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0}
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row]{padding:14px 16px;border-top:1px solid var(--b-line)}
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row]:first-child,.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{border-top:0}
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"]{padding-right:6px}
@@ -339,3 +339,16 @@
 .r3 .tn-fr.is-changed .r3-dfield{border-color:var(--b-primary)}
 .r3 .seg button[hidden]{display:none}
 .r3 button.r3-more{display:inline-flex;align-items:center;min-height:34px;margin-top:8px;padding:0;border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body)}
+
+/* Mau 05a: o ngan sach co nhan chung + chu phu Tu/Den trong o */
+.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]) > .r3-bud__h{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]) > .r3-bud__h .r3-dirty{display:none}
+.r3[data-r3].tn-form .tn-fg:has(.tn-fr.is-changed[data-row="min_price"]) > .r3-bud__h .r3-dirty,.r3[data-r3].tn-form .tn-fg:has(.tn-fr.is-changed[data-row="max_price"]) > .r3-bud__h .r3-dirty{display:inline}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"] > .tn-fr__lb,.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"] > .tn-fr__lb{display:none}
+.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]) > .tn-fr[data-row="min_price"],.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]) > .tn-fr[data-row="max_price"]{padding-top:10px}
+.r3 .r3-pfx{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--b-line);border-radius:14px;background:var(--b-bg)}
+.r3[data-r3] .tn-fr .r3-pfx input[type=text],.r3[data-r3] .tn-fr.is-changed .r3-pfx input[type=text]{border:0;border-radius:0;background:none;box-shadow:none;padding:0;min-width:0;min-height:42px;flex:1;width:auto}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"],.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{border-top:0}
+.r3 .tn-fr.is-changed .r3-pfx{border-color:var(--b-primary)}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"],.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{min-width:0}
+.r3 .r3-pfx > span{flex:none}

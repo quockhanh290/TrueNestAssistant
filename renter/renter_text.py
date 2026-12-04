@@ -3684,3 +3684,30 @@ _KEPT_COUNT = {"en": ("{n} home you liked", "{n} homes you liked"), "vi": (_rent
 def kept_count_text(n, lang):
     """KEPTCOUNT: "<n> home(s) you liked" in the renter's language, singular/plural right (ru: three forms)."""
     return _count_words(_KEPT_COUNT, int(n), lang if lang in _KEPT_COUNT else "en")
+
+
+# RENTERINTAKE A (03/12): top of the request page as in the approved mock 05a. Append-only; English source.
+_REQTOP_KINDS = ("edit_title_page edit_price_unit_m edit_searching edit_edit_head edit_budget_label edit_from edit_to").split()
+KINDS = KINDS + tuple(_REQTOP_KINDS)
+EDIT_KINDS = EDIT_KINDS + tuple(_REQTOP_KINDS)
+_REQTOP_TRANSLATIONS = {
+    "en": {"edit_title_page": "Rental request", "edit_price_unit_m": "million ₫ / month",
+           "edit_searching": "Agents are searching for this request", "edit_edit_head": "Edit",
+           "edit_budget_label": "Budget (₫/month)", "edit_from": "From", "edit_to": "To"},
+    "vi": {"edit_title_page": "Nhu cầu thuê", "edit_price_unit_m": "triệu / tháng",
+           "edit_searching": "Môi giới đang tìm theo nhu cầu này", "edit_edit_head": "Chỉnh sửa",
+           "edit_budget_label": "Ngân sách (₫/tháng)", "edit_from": "Từ", "edit_to": "Đến"},
+    "ru": {"edit_title_page": "Запрос на аренду", "edit_price_unit_m": "млн ₫ / мес.",
+           "edit_searching": "Риелторы ищут жильё по этому запросу", "edit_edit_head": "Правка",
+           "edit_budget_label": "Бюджет (₫/мес.)", "edit_from": "От", "edit_to": "До"},
+    "zh": {"edit_title_page": "租房需求", "edit_price_unit_m": "₫ / 月",
+           "edit_searching": "经纪人正在按此需求找房", "edit_edit_head": "修改",
+           "edit_budget_label": "预算（₫/月）", "edit_from": "从", "edit_to": "到"},
+    "ko": {"edit_title_page": "임대 요청", "edit_price_unit_m": "₫ / 월",
+           "edit_searching": "중개인이 이 요청에 맞는 집을 찾고 있어요", "edit_edit_head": "수정",
+           "edit_budget_label": "예산 (₫/월)", "edit_from": "부터", "edit_to": "까지"},
+}
+for _lang, _translations in _REQTOP_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

@@ -34,6 +34,20 @@ def _range_text(low, high, lang):
     return "—"
 
 
+def _plain_range(low, high, lang):
+    """Big-number part of the price: 10 - 15, 12,5 - 20 (vi/en/ru, unit text carries "million"); zh/ko keep 万/만."""
+    def one(value):
+        text = _band_money(value, lang)
+        return text[:-1] if text.endswith("M") else text
+    if low is not None and high is not None:
+        return one(low) + " – " + one(high)
+    if high is not None:
+        return "≤ " + one(high)
+    if low is not None:
+        return "≥ " + one(low)
+    return "—"
+
+
 def _beds_text(values, lang):
     numbers = sorted(int(v) for v in values if str(v).isdigit())
     words = []
@@ -72,6 +86,7 @@ def summary(fields, request, lang):
     used, left = request.get("edits_used", 0), request.get("edits_left")
     return {
         "price_text": _range_text(fields.get("min_price"), fields.get("max_price"), lang),
+        "price_num": _plain_range(fields.get("min_price"), fields.get("max_price"), lang),
         "beds_text": _beds_text(fields.get("accepted_bedrooms") or [], lang),
         "areas_text": (areas[0] if len(areas) == 1 else renter_text.get("edit_areas_count", lang, n=len(areas)))
                       if areas else "\u2014",
