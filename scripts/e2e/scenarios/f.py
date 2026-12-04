@@ -577,7 +577,8 @@ def F6(sim):
         r.bot.text(r.uid, POST_NEW)
         r.bot.flush_buffers(r.uid)
         r.bot.drain()
-        ck.hard(r.said(NEWPOST, mark), f"F6a thiếu câu 'vừa dán bài mới'; actual={r.texts(mark)}")
+        # PENDSKIP (Khanh 04/12): câu "tạm gác bước nhập giá" đã bỏ; câu hỏi giá nằm trong sổ pending_asks, hỏi lại sau thẻ
+        ck.hard(not r.said("tạm gác bước nhập giá", mark), f"F6a còn câu 'tạm gác bước nhập giá'; actual={r.texts(mark)}")
         ck.hard(lid_a is not None and _price_of(lid_a) is None, f"F6a giá căn đang hỏi phải còn None; có {_price_of(lid_a) if lid_a else None}")
         ck.hard((r.bot.ctx(r.uid).user_data.get("awaiting") or {}).get("field") != "price_vnd", "F6a awaiting vẫn trỏ price_vnd")
         ck.hard(_units(r) == n_a + 1, f"F6a đơn vị phải tăng đúng 1; {n_a} -> {_units(r)}")

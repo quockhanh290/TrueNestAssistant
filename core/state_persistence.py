@@ -36,6 +36,12 @@ KEPT_KEYS = (
     *scoped_keys("forward_join"),
     *scoped_keys("awaiting"),
     *scoped_keys("editing"),
+    # PENDSKIP (04/12): the questions a broker has not answered yet must survive a restart (spec 1.1-4)
+    "onboarding",
+    "onboarding2",
+    "editing_contact",
+    "pending_question",
+    "same_post_sibling",
 )
 
 

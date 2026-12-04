@@ -54,6 +54,7 @@ from intake import feat_whatsapp
 from intake import feat_zalo
 from media import photo_store
 from intake import review_queue
+from intake import pending_ask
 from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
@@ -1125,7 +1126,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # 0a. simplified onboarding for new brokers (3 steps)
     ob2 = ctx.user_data.get("onboarding2")
     if ob2 and ob2.get("step") == "phone" and _looks_like_post_not_phone(text):
-        ctx.user_data.pop("onboarding2", None)  # cùng lỗi V1, đường onboarding2
+        # PENDSKIP Q1b: như đường onboarding ở trên, giữ bước SĐT và hỏi lại sau thẻ (trước đây xoá im lặng)
+        feat_intake.mark_pending_reask(ctx, uid)
         ob2 = None
     if ob2:
         await _handle_onboarding2(update, ctx, ob2, text)
@@ -1168,6 +1170,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     log.info("intake route uid=%s action=route", uid)
 
     sibling = ctx.user_data.get("same_post_sibling")
+    if sibling and listing_rules.post_is_full_post(text):
+        # PENDSKIP Q5b: a pasted post is not the unit/floor answer; the question is asked again after its card
+        sibling = None
     if sibling:
         await feat_intake.handle_same_post_sibling_answer(
             update, ctx, sibling, text)
@@ -1439,9 +1444,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 # The flow's photos are now a photo-only draft: route again.
                 photo_first = None
             # A new post may queue behind a summary which is still waiting.
-            # Missing-field questions, unlike summaries, are closed by it.
-            if (ctx.user_data.get("awaiting") or {}).get("field") == "price_vnd":
-                await update.message.reply_text(feat_intake.price_step_shelved_text(uid))
+            # Missing-field questions, unlike summaries, are closed by it: the question stays in the
+            # PENDSKIP book (db.pending_asks) and is asked again once after the new card (Khanh 04/12:
+            # no "tạm gác bước nhập giá" line any more).
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
 
@@ -2336,6 +2341,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake.change_area_cb(update, ctx)
     elif data.startswith("savedskip:"):
         await feat_intake.saved_skip_optional_cb(update, ctx)
+    elif data.startswith(pending_ask.SKIP_PREFIX):     # PENDSKIP: "⏭ Để sau" = left for later for good (K3)
+        return await pending_ask.skip_cb(update, ctx)
     elif data.startswith("b70:"):
         await feat_intake.bundle70_cb(update, ctx)
     elif data == "drafts:resume":
@@ -2404,6 +2411,7 @@ CHOICE_LOCK_REGISTRY = (
     ("client:xpostok:", "G", "Đã gửi"),   # nút gửi thật của ux-broker-rest mục 8; handler phải trả True khi gửi xong
     ("client:delconfirm:", "K", "Đã xoá"),
     ("delconfirm:", "K", "Đã xoá"),
+    ("pask:skip:", "M", "Để sau"),        # PENDSKIP: «✓ Để sau» + «↩ Chọn lại»
 )
 CHOICE_LOCK_TOASTS = {"A": "Đã chọn rồi", "G": "Đã gửi rồi", "K": "Đã xoá rồi"}
 

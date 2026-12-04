@@ -251,6 +251,19 @@ pytest như GATEFIX). Mỗi test ≤ 30 giây, có `--timeout`.
 
 Mỗi lượt chạy tầng nhanh + `tests/acceptance/intake2` (luật «sửa feat_intake phải chạy intake2», 01/12).
 
+**Lượt 1 đã làm (nhánh `claude/pending-skip-spec`, test `tests/test_pending_skip_04_12.py`, 14 test):**
+- Sổ `pending_asks` (`db/pending_asks.py`), ghi câu trường thiếu (`_ask_missing`, chưa ghi nhánh form web) và câu
+  sibling; câu onboarding/SĐT/sửa liên hệ đồng bộ từ cờ trong bộ nhớ (`intake/pending_ask.sync_state`, giờ hỏi
+  không rõ nên luật «hỏi ≥ 60 giây» chỉ áp cho câu gắn căn).
+- Hỏi lại một lần sau thẻ bài mới bằng C1 (trích thẻ bài cũ, K4) hoặc C2; bài mới tới khi câu đã hỏi lại → tự để
+  sau, dòng C10 cuối thẻ (câu trạng thái tự để sau thì im, chưa có câu duyệt cho trường hợp này).
+- Nút C4 «⏭ Để sau» + C8 + nút C7 mở `/canxem`, khoá nút BTNLOCK; câu trạng thái để sau dùng C12.
+- Cần xem: `review_queue.list_items` gắn `skipped_at` (chưa có nhãn/thứ tự trên giao diện, để lượt 2).
+- Bỏ câu «tạm gác bước nhập giá» (bot.py early router + `_handle_answer`); e2e F6a đổi thành kiểm câu đó vắng.
+- Persistence: `onboarding`, `onboarding2`, `editing_contact`, `pending_question`, `same_post_sibling` qua restart.
+- Còn lại: hẹn giờ 30 phút + C11 (K1), C3/C5/C9 gộp, gõ chữ «để sau», nhãn C13–C15 (lượt 2); cầu P14–P17 và
+  đánh số qua cầu (lượt 3); tiếng Anh (lượt 4).
+
 ## 5. Quyết định
 
 Đã quyết hết ngày 04/12: xem mục 0.1 (K1 30 phút, K2 tự để sau + dòng C10, K3 bỏ qua hẳn, K4 trích thẻ tóm tắt).
