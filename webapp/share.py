@@ -262,11 +262,12 @@ def _availability_text(parsed, status, lang):
     return share_text.text(lang, "availability_" + state)
 
 
-def _facts(lst, number, lang="vi"):
+def _facts(lst, number, lang="vi", stock=False):
     """Everything the page shows about one listing, privacy filtered.
 
     Never reads street, alley_info or any free address field: clients see the
     building name and the district only, until they choose the broker.
+    stock=True (BROKERKHO-DETAIL 04/12, the public /m/ page): no building name either, and the map stops at the ward.
     """
     p = master_schema.normalize_parsed(lst.get("parsed") or {})
     labels = listing_labels(p, lst.get("status"), lang)
@@ -278,7 +279,7 @@ def _facts(lst, number, lang="vi"):
     elif p.get("bedrooms") not in (None, ""):
         br = _int_text(p.get("bedrooms"))
     district = str(p.get("district") or "").strip()
-    building = str(p.get("building_name") or "").strip()
+    building = "" if stock else str(p.get("building_name") or "").strip()
     type_label = (_TYPE_LABEL.get(ptype, "Căn hộ") if lang == "vi"
                   else listing_label("property_type", ptype, lang))
     kicker_type = type_label
@@ -339,7 +340,7 @@ def _facts(lst, number, lang="vi"):
         "rented": lst.get("status") == "rented",
         "uncertain": lst.get("status") == "uncertain",
         "insight": market.get_market_insight(p, exclude_id=lst.get("id"), lang=lang),
-        "map": map_service.public_map_payload(lst, lang),
+        "map": map_service.public_map_payload(lst, lang, max_level="ward" if stock else None),
     }
 
 
@@ -901,7 +902,7 @@ def _gallery(f, total, lang="vi"):
             f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
 
 
-def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
+def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", stock=False):
     k = f["n"]
     gallery = _gallery(f, total, lang)
 
@@ -952,7 +953,11 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
             f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
             f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}{notes}</div>'
             f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
-    if f["rented"]:
+    if stock:
+        # BROKERKHO-DETAIL 04/12: booking / report are tied to a share page token; the anonymous /m/ visitor waits for
+        # Khanh's decision (proposal 04/12), so the /m/ detail has neither form yet.
+        tail, bar = "", ""
+    elif f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
                 f'{_report_form(f, lang, nested=True)}</section>')
@@ -965,7 +970,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
-      {_broker_card(broker, lang, book_lid=None if f["rented"] else f["id"])}
+      {_broker_card(broker, lang, book_lid=None if (f["rented"] or stock) else f["id"])}
       {map_block}
       {_info_blocks(f, lang)}
       {tail}
@@ -1054,7 +1059,7 @@ s(m);if(m.addEventListener){m.addEventListener('change',s);}else if(m.addListene
 PAGE_JS = """
 var app=document.querySelector('.rt-app');
 var shareToken=app.dataset.token;
-var sharePath='/s/'+encodeURIComponent(shareToken);
+var sharePath=app.hasAttribute('data-path')?app.getAttribute('data-path'):'/s/'+encodeURIComponent(shareToken);
 function msg(key){return app.getAttribute('data-m-'+key)||'';}
 function done(p){
   return p.then(function(r){return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:{}};});});
@@ -1078,7 +1083,7 @@ function postStatus(body){return done(fetch(sharePath+'/booking-status',{method:
 function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
 /* CONTACTSET: a tap on a contact button (call, Zalo, WhatsApp, Telegram) leaves one row in the broker's contact log; the link still opens at once. */
 document.addEventListener('click',function(e){
-var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a) return;
+var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a||!sharePath) return;
 var raw=JSON.stringify({channel:a.getAttribute('data-contact')});
 try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/contact',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
 },true);
@@ -1426,6 +1431,22 @@ def _state_language(page, requested_lang, accept_language):
     return _browser_language(accept_language) or "vi"
 
 
+def _contact_tuple(broker, lang):
+    """(name, phone, plain Zalo number, extra channels) of the broker who owns the link or the page."""
+    bname = (broker.get("display_name") or broker.get("name")
+             or share_text.text(lang, "broker_default"))
+    bphone = broker.get("phone") or ""
+    # CONTACTSET 29/11: this link is the broker's own, so every channel the broker switched on shows (Telegram / Zalo /
+    # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
+    from db import broker_contacts
+    chans = broker_contacts.public_channels(broker)
+    zc = next((c for c in chans if c["channel"] == "zalo"), None)
+    plain_zalo = bool(zc) and not zc.get("qr") and re.fullmatch(r"https://zalo\.me/[0-9]+", zc["href"])
+    bzalo = zc["href"].rsplit("/", 1)[-1] if plain_zalo else ""
+    # A Zalo with a link or a QR goes through the extras (it needs its own href / frame); a plain number keeps the old chip.
+    return (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
+
+
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
@@ -1441,18 +1462,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         return _error_page("not_found", _state_language(None, requested_lang, accept_language)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
-    bname = (broker.get("display_name") or broker.get("name")
-             or share_text.text(lang, "broker_default"))
-    bphone = broker.get("phone") or ""
-    # CONTACTSET 29/11: this link is the broker's own, so every channel the broker switched on shows (Telegram / Zalo /
-    # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
-    from db import broker_contacts
-    chans = broker_contacts.public_channels(broker)
-    zc = next((c for c in chans if c["channel"] == "zalo"), None)
-    plain_zalo = bool(zc) and not zc.get("qr") and re.fullmatch(r"https://zalo\.me/[0-9]+", zc["href"])
-    bzalo = zc["href"].rsplit("/", 1)[-1] if plain_zalo else ""
-    # A Zalo with a link or a QR goes through the extras (it needs its own href / frame); a plain number keeps the old chip.
-    contact = (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
+    contact = _contact_tuple(broker, lang)
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
@@ -1563,6 +1573,38 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
+
+def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None):
+    """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
+
+    The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
+    made (a visitor of /m/ is not a client the broker sent); no building, map at ward level, no booking / report form yet.
+    """
+    broker = db.get_broker(broker_id) or {}
+    contact = _contact_tuple(broker, lang)
+    from ai import translate
+    with translate.public_visitor(client_ip, token="m:%s" % broker_id):
+        localized = translate.listing_for_public_render(row, lang)
+    f = _facts(localized, 1, lang, stock=True)
+    switches = "".join(
+        (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'
+         if code == lang else
+         f'<a class="lang" href="{_esc(self_href)}?lang={code}" lang="{code}" '
+         f'aria-label="{_esc(NATIVE[code])}" title="{_esc(NATIVE[code])}">{code.upper()}</a>')
+        for code in ("en", "vi") if code in NATIVE)
+    language_aria = "Language" if lang == "vi" else share_text.text(lang, "language_aria")
+    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
+           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
+           f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
+    back = (f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a></div>')
+    body = f"""{_SPRITE}
+    <div class="rt-app" data-token="" data-path="" data-stock>
+      <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact, stock=True)}</div></main>
+      <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
+    </div>"""
+    og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}
+    return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
+
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
 PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2')}
 [data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
@@ -1588,6 +1630,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
 [data-renter] .actionbar--solo .btn{flex:1}
+[data-renter] .backbar a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--c-accent-text);font:var(--t-meta);text-decoration:none}
 [data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}
 [data-renter] .bk-card__t{font:var(--t-card);margin:0;overflow-wrap:anywhere}
 [data-renter] .bk-card .meta{margin:0;overflow-wrap:anywhere}
@@ -1625,9 +1668,10 @@ def _og_meta(og):
     return "\n".join(out) + "\n"
 
 
-def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None):
-    return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="cl"><head><meta charset="utf-8">
-{_og_meta(og)}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None, palette="cl", noindex=False):
+    robots = '<meta name="robots" content="noindex">\n' if noindex else ""
+    return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="{_esc(palette)}"><head><meta charset="utf-8">
+{robots}{_og_meta(og)}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>

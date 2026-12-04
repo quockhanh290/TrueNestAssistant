@@ -135,7 +135,7 @@ def _title(item, lang):
     return " ".join(x for x in (_type_label(item["ptype"], lang), _beds_label(item, lang)) if x) or _t("K14studio", lang)
 
 
-def _row(item, lang):
+def _row(item, lang, slug):
     """a.v3-lr, the markup of Quản lý căn v3 (pages-listings.js listRow/rowInner) without the age column."""
     dot, label = ("soon", _t("K13", lang)) if item["soon"] else ("open", _t("K12", lang))
     title = _title(item, lang)
@@ -154,13 +154,14 @@ def _row(item, lang):
           % (svg("camera", 22), ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", dot))
     price = _price_text(item["price"], lang)
     search = " ".join((title, item["area"], item["street"])).lower()
-    return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-q="%s" data-photos="%s" href="#home-%s">%s'
+    beds = "0" if item["ptype"] == "studio" or item["beds"] == 0 else ("%d" % item["beds"] if item["beds"] else "")
+    return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
             '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span></span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
-        esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), esc(search), esc("|".join(item["photos"][:12])),
-        esc(item["id"]), ph, esc(title), "".join(spec), esc(spec_text), esc(label),
+        esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
+        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), ph, esc(title), "".join(spec), esc(spec_text), esc(label),
         ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "", esc(price))
 
 
@@ -192,8 +193,8 @@ def _sections(page, broker_id, items, lang):
     return out
 
 
-def _section_html(key, title, rows, lang):
-    shown = "".join(_row(r, lang) if n < GROUP_ROWS else _row(r, lang).replace("<a ", "<a hidden ", 1)
+def _section_html(key, title, rows, lang, slug):
+    shown = "".join(_row(r, lang, slug) if n < GROUP_ROWS else _row(r, lang, slug).replace("<a ", "<a hidden ", 1)
                     for n, r in enumerate(rows))
     more = ("" if len(rows) <= GROUP_ROWS else
             '<button type="button" class="v3-more m-more" data-more>%s</button>' % esc(_t("K16", lang, n=len(rows) - GROUP_ROWS)))
@@ -338,6 +339,33 @@ def _map_html(areas, n_total, lang):
             '<div class="tn-rows">%s</div></div>' % (_area_map_html(areas, lang), esc(_t("M2", lang)), esc(_t("M1", lang, n=n_total, k=len(areas))), rows))
 
 
+PRICE_BANDS = (("any", "K33any", None, None), ("0-8", "K33a", None, 7_999_999), ("8-15", "K33b", 8_000_000, 15_000_000),
+               ("15-25", "K33c", 15_000_001, 25_000_000), ("25+", "K33d", 25_000_001, None))   # same bands as /kho
+
+
+def _filter_sheet(items, lang):
+    """The sheet behind the filter button K9 (Khanh 04/12: the button did nothing): price band + bedrooms, applied by m.js
+    on the rows' data-price / data-beds, together with the search box and the area chips."""
+    def chip(kind, value, label, on):
+        return ('<button type="button" class="v3-chip%s" data-f-%s="%s" aria-pressed="%s">%s</button>'
+                % (" is-on" if on else "", kind, esc(value), "true" if on else "false", esc(label)))
+    prices = "".join(chip("price", key, _t(code, lang), key == "any") for key, code, _lo, _hi in PRICE_BANDS)
+    beds = sorted({0 if (i["ptype"] == "studio" or i["beds"] == 0) else int(i["beds"]) for i in items
+                   if i["ptype"] == "studio" or i["beds"] is not None})
+    bed_chips = chip("beds", "", _t("K10", lang), True) + "".join(
+        chip("beds", str(b), _t("K14studio", lang) if b == 0 else _t("K14br", lang, n=b), False) for b in beds)
+    bands = ";".join("%s:%s:%s" % (k, lo or "", hi or "") for k, _c, lo, hi in PRICE_BANDS)
+    return ('<div class="m-sheet" data-filter-sheet hidden role="dialog" aria-modal="true" aria-label="%s" data-bands="%s">'
+            '<div class="m-sheet__box m-fs"><div class="m-fs__hd"><h2>%s</h2>'
+            '<button type="button" class="m-sheet__x" data-close aria-label="×">×</button></div>'
+            '<div class="m-fs__sec"><h3>%s</h3><div class="v3-chips">%s</div></div>'
+            '<div class="m-fs__sec"><h3>%s</h3><div class="v3-chips">%s</div></div>'
+            '<div class="kh-act kh-act--2 m-fs__ft"><button type="button" class="tn-btn tn-btn--soft" data-f-clear>%s</button>'
+            '<button type="button" class="tn-btn" data-f-apply>%s</button></div></div></div>'
+            % (esc(_t("K30", lang)), esc(bands), esc(_t("K30", lang)), esc(_t("K31", lang)), prices,
+               esc(_t("K32", lang)), bed_chips, esc(_t("K34", lang)), esc(_t("K35", lang))))
+
+
 def _renter_href():
     meta = kho_public._renter_bot_meta()
     return ("https://t.me/" + meta["renter_bot"]) if meta.get("renter_bot") else "#"
@@ -365,12 +393,14 @@ def not_found_html(lang="vi"):
 
 
 # ---------------------------------------------------------------- the public page
-def page_for(slug_raw, raw_query, query, client_ip):
+def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     """-> (status, body, headers) for GET /m/<slug>. The server wraps it in text/html."""
     lang = _lang(query)
     if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
         return 429, "", {"Retry-After": "60"}
     slug_raw = unquote(slug_raw or "").strip("/")
+    if "/" in slug_raw:
+        return detail_for(slug_raw, raw_query, query, client_ip, user_agent)
     verdict = bp.resolve_public(slug_raw) if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug_raw) else "not_found"
     if verdict == "not_found":
         return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
@@ -394,10 +424,10 @@ def page_for(slug_raw, raw_query, query, client_ip):
     if items:
         list_panel = ('<div class="m-panel" data-list-panel><div class="v3-sb"><label class="v3-search">%s'
                       '<input type="search" data-search placeholder="%s" aria-label="%s"></label>'
-                      '<button type="button" class="v3-sq" aria-label="%s">%s</button></div>%s%s'
+                      '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button></div>%s%s'
                       '<p class="v3-sub m-empty" data-empty hidden>%s</p></div>'
                       % (svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
-                         chips, "".join(_section_html(k, t, r, lang) for k, t, r in sections), esc(_t("K18", lang))))
+                         chips, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
         tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
                 '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
                 % (esc(_t("K6", lang)), esc(_t("K7", lang))))
@@ -405,12 +435,45 @@ def page_for(slug_raw, raw_query, query, client_ip):
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href()), svg("search", 16), esc(_t("K15", lang))))
-    sheet = ('<div class="m-sheet" data-sheet hidden role="dialog" aria-modal="true"><div class="m-sheet__box">'
-             '<button type="button" class="m-sheet__x" data-close aria-label="×">×</button>'
-             '<div class="m-sheet__ph" data-sheet-photos></div><div class="m-sheet__b" data-sheet-body></div></div></div>')
+    sheet = _filter_sheet(items, lang) if items else ""
     body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
+
+
+def detail_for(path, raw_query, query, client_ip, user_agent=None):
+    """BROKERKHO-DETAIL (04/12/2026): GET /m/<name>/<listing id> = the /s/ listing detail of one home on the page.
+
+    Same gates as the page: a closed page (free / banned / unknown name), or a listing that is not on it right now
+    (hidden, rented, another broker's, a duplicate, unknown) answers the one shared 404. Noindex follows the page's
+    Google switch. A view is counted for the stock page (broker_page_views), never as a share page."""
+    lang = _lang(query)
+    slug, _sep, lid = path.partition("/")
+    lid = lid.strip("/")
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug) and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid)
+    verdict = bp.resolve_public(slug) if ok else "not_found"
+    if verdict == "not_found":
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    if isinstance(verdict, tuple):
+        return 301, "", {"Location": "/m/%s/%s" % (verdict[1], quote(lid, safe=":")) + (("?" + raw_query) if raw_query else "")}
+    broker_id = bp.broker_id_for_slug(slug)
+    if not bp.listing_on_page(broker_id, lid):
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    row = db.get_listing(lid)
+    if not row:
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    page = bp.get_page(broker_id)
+    slug = slug.lower()
+    html = share.render_stock_detail(broker_id, row, lang, self_href="/m/%s/%s" % (slug, quote(lid, safe=":")),
+                                     back_href="/m/%s%s" % (slug, "?lang=en" if lang == "en" else ""),
+                                     palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip)
+    from db import kho_metrics
+    if not kho_metrics.BOT_UA.search(str(user_agent or "")):      # link previews and crawlers are not views
+        try:
+            bp.count_view(broker_id, lid)
+        except Exception:      # a counter never breaks the page
+            pass
+    return 200, html, ({} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
 
 def api_listings(slug, query, client_ip):
@@ -438,7 +501,7 @@ def api_listings(slug, query, client_ip):
         offset, limit = max(int(query.get("offset", 0)), 0), min(max(int(query.get("limit", 50)), 1), 100)
     except ValueError:
         offset, limit = 0, 50
-    page = [{"id": i["id"], "area": i["area"], "price": i["price"], "html": _row(i, lang)} for i in items[offset:offset + limit]]
+    page = [{"id": i["id"], "area": i["area"], "price": i["price"], "html": _row(i, lang, slug.lower())} for i in items[offset:offset + limit]]
     return {"items": page, "total": len(items)}, 200
 
 

@@ -1,4 +1,4 @@
-/* BROKER-KHO 03/12/2026: tab, tìm, chip khu, "Xem thêm", bảng chi tiết căn. Chỉ DOM; dữ liệu qua m-data.js. */
+/* BROKER-KHO 03/12/2026: tab, tìm, chip khu, "Xem thêm", bảng lọc (04/12). Chỉ DOM; dữ liệu qua m-data.js. */
 (function () {
   'use strict';
   var D = window.MData;
@@ -12,7 +12,7 @@
   $$('img').forEach(function (i) { if (i.complete && i.getAttribute('src') && !i.naturalWidth) i.remove(); });
   var listPanel = $('[data-list-panel]'), mapPanel = $('[data-map]');
   if (!listPanel) return;
-  var state = { area: '', q: '' };
+  var state = { area: '', q: '', price: '', beds: '' };
 
   function setTab(tab) {
     $$('[data-tab]').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('data-tab') === tab ? 'true' : 'false'); });
@@ -26,13 +26,21 @@
 
   function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); }
   function apply() {
-    var filtering = !!(state.area || state.q), any = false, needle = fold(state.q);
+    var filtering = !!(state.area || state.q || state.price || state.beds), any = false, needle = fold(state.q);
+    var band = state.price ? bands[state.price] : null;
+    function priceOk(row) {
+      if (!band) return true;
+      var v = Number(row.getAttribute('data-price') || 0);
+      if (!v) return false;
+      return (band[0] === null || v >= band[0]) && (band[1] === null || v <= band[1]);
+    }
     $$('.m-group', listPanel).forEach(function (sec) {
       var rows = $$('.v3-lr', sec), shown = 0, cap = 6;
       var expanded = sec.getAttribute('data-open') === '1';
       rows.forEach(function (row) {
         var ok = (!state.area || row.getAttribute('data-area') === state.area) &&
-          (!needle || fold(row.getAttribute('data-q')).indexOf(needle) >= 0);
+          (!needle || fold(row.getAttribute('data-q')).indexOf(needle) >= 0) && priceOk(row) &&
+          (!state.beds || row.getAttribute('data-beds') === state.beds);
         if (ok) shown += 1;
         row.hidden = !ok || (!filtering && !expanded && shown > cap);
       });
@@ -71,29 +79,43 @@
     });
   });
 
-  /* Chạm một dòng căn: bảng chi tiết ngay trong trang (ảnh, giá, thông số, nút liên hệ). Chưa có trang chi tiết công khai. */
-  var sheet = $('[data-sheet]'), sheetPhotos = $('[data-sheet-photos]'), sheetBody = $('[data-sheet-body]');
-  function openSheet(row) {
-    sheetPhotos.textContent = '';
-    (row.getAttribute('data-photos') || '').split('|').filter(Boolean).forEach(function (src) {
-      var img = document.createElement('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; sheetPhotos.appendChild(img);
+  /* Chạm một dòng căn: thẻ a mở trang chi tiết thật /m/<tên>/<mã căn> (bộ vẽ chi tiết của /s/), không chặn.
+   * Nút lọc (BROKERKHO-DETAIL 04/12, trước đây không gắn sự kiện nào): mở bảng data-filter-sheet; chọn mức giá + phòng ngủ
+   * rồi bấm Xem kết quả để lọc cùng ô tìm và chip khu. Xóa trả về mặc định. */
+  var fsheet = $('[data-filter-sheet]'), fbtn = $('[data-filter]', listPanel);
+  var bands = {};
+  if (fsheet) (fsheet.getAttribute('data-bands') || '').split(';').forEach(function (b) {
+    var p = b.split(':'); bands[p[0]] = [p[1] ? Number(p[1]) : null, p[2] ? Number(p[2]) : null];
+  });
+  function pick(kind, value) {
+    $$('[data-f-' + kind + ']', fsheet).forEach(function (c) {
+      var on = c.getAttribute('data-f-' + kind) === value;
+      c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    sheetBody.textContent = '';
-    ['.v3-lr__t', '.v3-lr__pr', '.v3-lr__l2', '.v3-lr__l3'].forEach(function (sel) {
-      var src = $(sel, row); if (!src) return;
-      sheetBody.appendChild(src.cloneNode(true));
-    });
-    var act = $('.kh-act'); if (act) sheetBody.appendChild(act.cloneNode(true));
-    sheet.hidden = false;
   }
-  function closeSheet() { sheet.hidden = true; }
-  if (sheet) {
-    listPanel.addEventListener('click', function (ev) {
-      var row = ev.target.closest('.v3-lr'); if (!row) return;
-      ev.preventDefault(); openSheet(row);
+  function chosen(kind) { var c = $('[data-f-' + kind + '].is-on', fsheet); return c ? c.getAttribute('data-f-' + kind) : ''; }
+  function openFilter() { pick('price', state.price || 'any'); pick('beds', state.beds || ''); fsheet.hidden = false; }
+  function closeFilter() { fsheet.hidden = true; }
+  if (fsheet && fbtn) {
+    fbtn.addEventListener('click', openFilter);
+    fsheet.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (t === fsheet || t.closest('[data-close]')) { closeFilter(); return; }
+      var c = t.closest('[data-f-price],[data-f-beds]');
+      if (c) {
+        var kind = c.hasAttribute('data-f-price') ? 'price' : 'beds';
+        pick(kind, c.getAttribute('data-f-' + kind));
+        return;
+      }
+      if (t.closest('[data-f-clear]')) { pick('price', 'any'); pick('beds', ''); return; }
+      if (t.closest('[data-f-apply]')) {
+        state.price = chosen('price') === 'any' ? '' : chosen('price');
+        state.beds = chosen('beds');
+        fbtn.classList.toggle('is-on', !!(state.price || state.beds));
+        closeFilter(); apply();
+      }
     });
-    sheet.addEventListener('click', function (ev) { if (ev.target === sheet || ev.target.closest('[data-close]')) closeSheet(); });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSheet(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeFilter(); });
   }
 
   apply();

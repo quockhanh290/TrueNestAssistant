@@ -29,6 +29,18 @@ TABLE = {
     "K18": ("Không có căn hợp. Thử bỏ bớt bộ lọc.", "No homes match. Try removing a filter."),
     "K19": ("Chưa tải được trang. Kiểm tra mạng rồi thử lại.", "Couldn't load the page. Check your connection and try again."),
     "K20": ("Thử lại", "Try again"),
+    # Filter sheet of /m/ (BROKERKHO-DETAIL 04/12): the button K9 did nothing. Sentences reused VERBATIM from the approved
+    # public stock /kho (webapp/static/kho/kho-i18n.js: filters, price, beds, price.*, clear, apply); no new copy.
+    "K30": ("Bộ lọc", "Filters"),
+    "K31": ("Giá", "Price"),
+    "K32": ("Phòng ngủ", "Bedrooms"),
+    "K33any": ("Mọi mức giá", "Any price"),
+    "K33a": ("Dưới 8 triệu", "Under 8M"),
+    "K33b": ("8 - 15 triệu", "8 - 15M"),
+    "K33c": ("15 - 25 triệu", "15 - 25M"),
+    "K33d": ("Trên 25 triệu", "Over 25M"),
+    "K34": ("Xóa", "Clear"),
+    "K35": ("Xem kết quả", "Show results"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     "M2": ("Mỗi vòng là một khu, không phải vị trí căn. Chạm vào khu để xem căn.",
