@@ -271,3 +271,7 @@ Mọi khối mới và phần 5 bước ghim phải chụp 390px cho Khanh duy�
 - **C. Các khối mới** (giá dạng tab, hỏi đáp, kêu gọi cuối) dựng theo trần ở mục B ngay từ đầu, không chép khoảng cách của V3.3.
 
 Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng **8.000 px**. Chưa đo, đo lại sau khi dựng.
+
+### Khanh chọn (popup 04/12)
+- **Duyệt:** trần khoảng cách (mục B) và khối mới dựng theo trần từ đầu (mục C).
+- **Không chọn:** điện thoại hiện sẵn màn cuối trước khi demo chạy (mục A). Giữ demo như hiện tại.
