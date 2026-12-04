@@ -36,3 +36,18 @@
     };
   });
 })();
+// gia/goi dang tab (04/12): chon tab -> hien dung goi
+(function () {
+  [].forEach.call(document.querySelectorAll('.ptabs'), function (g) {
+    var bs = g.querySelectorAll('.ptab');
+    [].forEach.call(bs, function (b) {
+      b.onclick = function () {
+        [].forEach.call(bs, function (o) {
+          var on = o === b;
+          o.setAttribute('aria-selected', on ? 'true' : 'false');
+          document.getElementById(o.getAttribute('aria-controls')).hidden = !on;
+        });
+      };
+    });
+  });
+})();

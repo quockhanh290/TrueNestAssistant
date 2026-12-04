@@ -157,6 +157,14 @@ STEPS = ''.join([
            'If a viewing is cancelled Ember tells you right away and lets you book another time. When the request ends you can keep the list of homes you liked. Everything sits on your home screen in the mini app.', 'p'),
          dmL('k6')),
 ])
+# nhan giai doan cho 6 buoc (Khanh duyet 04/12, hoc tu V3.3): dat o buoc mo dau moi giai doan
+import landing_extra as EXTRA
+for _n, _vi, _en in ((1, 'Giai đoạn 1 · Chia sẻ nhu cầu', 'Stage 1 · Share your need'),
+                     (2, 'Giai đoạn 2 · Khám phá lựa chọn', 'Stage 2 · Explore options'),
+                     (3, 'Giai đoạn 3 · Đặt lịch và xem nhà', 'Stage 3 · Book and view')):
+    _o = '<span class="no">%d</span><h3>' % _n
+    assert STEPS.count(_o) == 1, _n
+    STEPS = STEPS.replace(_o, '<span class="no">%d</span>%s<h3>' % (_n, L(_vi, _en, 'span', ' class="phase"')))
 LINES = [
     ('orange', 'Linh hoạt điều chỉnh nhu cầu', 'Chỉnh ngân sách, số phòng, khu vực và ngày chuyển vào ngay trong ứng dụng; mỗi nhu cầu hiển thị số lượt sửa còn lại và thời hạn.',
      'Edit your need in the app', 'Budget, bedrooms, area, move-in date; each request shows its edits left and end date.'),
@@ -207,7 +215,7 @@ BODY = (
     + L('Giao diện và tin nhắn thực tế của bản thử nghiệm, dùng dữ liệu minh họa (môi giới và căn không có thật).',
         'Real screens and messages from the test build, sample data (agents and homes are not real).', 'p', ' class="note"')
     + '</div></div></section>'
-
+    + EXTRA.KH_BLOCKS +
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">' + SOON
     + L('Ember hiện chưa mở cho người thuê.', 'Ember is not open to renters yet.', 'h2')
     + L('Trong giai đoạn này, TrueNest chỉ dành cho môi giới được mời. Chúng tôi sẽ cập nhật trên trang này khi Ember sẵn sàng phục vụ người thuê.',
@@ -217,14 +225,14 @@ BODY = (
     + '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
     '<a href="%s">%s</a><span>%s</span>' % (MG_PAGE, L('Daisy cho môi giới', 'Daisy for agents'),
                                            L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a></div></footer>'
+    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
     + '</main>'
 )
 assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach
 # tren nen hero (mau dat) nhan Sap ra mat dao mau; dong "chi moi moi gioi" dam hon
 CSS_KH = ('.pg-hero .soon{background:var(--b-hero-fg);color:var(--b-hero-bg)}.soonw{margin-bottom:14px}'
           '.pg-hero .soonh{font-weight:600;margin-top:10px}'
-          '.ember .ew{padding-bottom:72px}')
+          '.ember .ew{padding-bottom:48px}')
 assert not re.search(r'#[0-9a-fA-F]{3,8}\b', CSS_KH)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

@@ -275,3 +275,65 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
 ### Khanh chọn (popup 04/12)
 - **Duyệt:** trần khoảng cách (mục B) và khối mới dựng theo trần từ đầu (mục C).
 - **Không chọn:** điện thoại hiện sẵn màn cuối trước khi demo chạy (mục A). Giữ demo như hiện tại.
+
+## 8. Đã dựng (04/12) — chờ Khanh duyệt câu chữ nguyên văn
+
+### Khanh đổi ý giữa chừng
+- **Bỏ điện thoại ghim.** Khanh: "ko làm điện thoại ghim nữa, phần trống ở dưới điện thoại thì tự co lại theo size màn hình". Các bước giữ nguyên cấu trúc.
+- Khoảng dưới điện thoại mỗi bước giờ theo chiều cao màn hình (2,4% chiều cao, trong khoảng 8–20 px mỗi bên).
+
+### Đã làm (trên nhánh Copy Polish đã gộp vào)
+- **Đầu trang:** "Bạn lo chốt khách. Daisy lo việc còn lại." + nút "Bắt đầu trên Telegram" (ảnh 15).
+- **Tính năng chia nhóm:** "Quản lý nguồn căn" và "Khách và liên môi giới". Điện thoại ở khối này, khối số liệu và khối Ember thu từ 320×692 xuống 252×545 trên điện thoại; máy tính giữ 282×610 (ảnh 16).
+- **Khối Ember:** giữ điện thoại, câu mới (ảnh 17).
+- **Giá dạng tab** Miễn phí / Premium, dòng phí 30% bên dưới (ảnh 18, 19, 25). Bấm tab đổi đúng gói: đã thử bằng trình duyệt tự động.
+- **Hỏi đáp ngắn:**
+  - Trang môi giới 5 câu (ảnh 20, 26), trong đó câu riêng tư thay khối riêng tư riêng.
+  - Trang người thuê 4 câu (ảnh 23).
+  - Câu chữ chép nguyên văn từ trang Hỏi đáp đã duyệt; script dựng tự dừng nếu hai nơi lệch nhau.
+- **Kêu gọi cuối trang** (ảnh 21).
+- **Nhãn giai đoạn** 1–3 ở trang người thuê (ảnh 22).
+- **Email hỗ trợ** ở chân trang (ảnh 24).
+- **Trần khoảng cách** theo mục 7B.
+
+### Số đo sau khi dựng (Playwright, đã xác minh)
+| | Trước | Sau | Khối mới thêm |
+|---|---|---|---|
+| Môi giới 390 px | 11.989 | 12.460 | 1.340 (giá 524 + hỏi đáp 487 + kêu gọi 329) |
+| Người thuê 390 px | 9.623 | 9.746 | 410 (hỏi đáp) |
+| Môi giới 1280 px | 7.798 | 8.711 | 1.331 |
+| Người thuê 1280 px | 6.949 | 6.828 | 430 |
+
+- Trần khoảng cách + điện thoại nhỏ lại bớt được khoảng 870 px (môi giới 390), 290 px (người thuê 390), 420 px và 550 px (máy tính). Phần bớt này bù gần hết chiều dài của khối mới.
+- **Ước lượng 8.000 px ở mục 7 không đạt.** Ước lượng đó tính cả điện thoại ghim, nay đã bỏ. Không có điện thoại ghim thì 5 điện thoại bước (mỗi cái 692 px) vẫn chiếm khoảng 3.500 px.
+- **Khoảng trống:**
+  - Điện thoại: 9% → 5% (môi giới), 9% → 3% (người thuê).
+  - Máy tính: 17% → 13%, 20% → 14%.
+- **Khoảng dưới điện thoại bước:** trước luôn 74 px; nay 32 px ở màn cao 667, 40 px ở màn 844 trở lên.
+- **Trên máy tính, chữ bước kế cách điện thoại 236–333 px.** Phần này do bố cục hai cột (chữ đặt cạnh điện thoại), không phải lề. Chưa sửa.
+- **Kiểm khác:**
+  - Không trùng id ở trang gộp.
+  - Không có mã màu ngoài tệp token: script dựng có sẵn bước tự kiểm và đã chạy qua.
+
+### Lưu ý
+- Script dựng (`build_v8._gmap`) tự đọc khoá bản đồ Google trong `.env` để ký ảnh bản đồ. Phiên này không mở tệp đó; chỉ chạy script dựng có sẵn.
+- **Chưa kiểm:**
+  - Telegram thật.
+  - Chế độ tối của các khối mới.
+  - Bản tiếng Anh của các khối mới.
+
+### Câu chữ mới — NHÁP, chờ Khanh duyệt nguyên văn
+| Chỗ | Tiếng Việt | Tiếng Anh |
+|---|---|---|
+| Nhóm tính năng 1 | Quản lý nguồn căn | Your homes |
+| Nhóm tính năng 2 | Khách và liên môi giới | Clients and other agents |
+| Ember tiêu đề | Khách tìm tới bạn. | Clients come to you. |
+| Ember đoạn | Ember là trợ lý của người thuê. Khi Ember mở, người thuê nói nhu cầu một lần bằng ngôn ngữ của họ, và nhu cầu đó đến thẳng các môi giới có căn phù hợp. | Ember is the renters' assistant. Once it opens, a renter says what they need once, in their own language, and the request goes straight to agents with a matching home. |
+| Giá tiêu đề | Bắt đầu miễn phí. Nâng cấp khi cần. | Start free. Upgrade when you need to. |
+| Miễn phí | Không giới hạn số tin đăng và số lần gửi khách / Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày, 5 căn mỗi lần gửi / Bài đăng tiếng Việt và tiếng Anh | No limit on posts or on sending to clients / Up to 10 new homes an hour, 500 photos a day, 5 homes per send / Posts in Vietnamese and English |
+| Premium 149.000 ₫/tháng | Báo khi có căn mới hợp khách / Tìm căn bằng câu nói thường / Bài đăng thêm tiếng Trung, Hàn, Nga / Đăng yêu cầu liên môi giới, mẫu tin riêng, 30 căn mới mỗi giờ | Alerts when a new home matches a client / Search in plain words / Posts also in Chinese, Korean, Russian / Cross-agent requests, your own templates, 30 new homes an hour |
+| Premium ghi chú | Dùng thử 14 ngày. Trả trước mỗi 30 ngày, không tự gia hạn. | 14-day trial. Paid ahead every 30 days, no auto-renewal. |
+| Dòng phí | Khách do TrueNest giới thiệu chốt thuê trong 90 ngày: phí 30% trên hoa hồng, ở mọi gói. Giai đoạn thử nghiệm chưa thu. Chi tiết phí | A client TrueNest introduced who signs within 90 days: a 30% fee on your commission, on every plan. Not charged during the pilot. Fee details |
+| Kêu gọi cuối | Bớt việc mỗi ngày. Thêm thời gian chốt khách. / Chỉ cần Telegram, không cài thêm ứng dụng. / Bắt đầu trên Telegram / Hiện dành cho môi giới được mời. | Less busywork. More time to close. / All you need is Telegram. Nothing else to install. / Start on Telegram / Currently for invited agents. |
+| Giai đoạn người thuê | Giai đoạn 1 · Chia sẻ nhu cầu / Giai đoạn 2 · Khám phá lựa chọn / Giai đoạn 3 · Đặt lịch và xem nhà | Stage 1 · Share your need / Stage 2 · Explore options / Stage 3 · Book and view |
+| Đầu trang (en) | — | You close the deals. Daisy does the rest. / Start on Telegram |

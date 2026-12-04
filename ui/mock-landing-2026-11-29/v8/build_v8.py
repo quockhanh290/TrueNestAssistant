@@ -16,6 +16,7 @@ V8 = pathlib.Path(__file__).resolve().parent
 LAND = V8.parent; REPO = LAND.parent.parent
 src = (LAND / 'v5' / 'TrueNest-gioi-thieu-v5.html').read_text(encoding='utf-8')
 css = (V8 / 'v8.css').read_text(encoding='utf-8'); js = (V8 / 'v8.js').read_text(encoding='utf-8')
+import landing_extra as EXTRA  # khoi gia/goi, hoi dap, keu goi cuoi, email (Khanh duyet 04/12)
 assert not re.search(r'#[0-9a-fA-F]{3,8}\b', css + js), 'ma hex ngoai tokens.css'
 
 styles = re.findall(r'<style>(.*?)</style>', src[:src.index('<body')], flags=re.S)
@@ -476,22 +477,24 @@ STEPS = ''.join([
 TABS = [
     ('m3', 'blue', 'Phát hiện căn trùng', 'Khi bạn chuyển tiếp lại một căn đã có, Daisy chỉ ra giá và ảnh nào đã thay đổi để bạn chọn cập nhật căn cũ hay tạo căn mới.',
      'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both.'),
-    ('m5', 'purple', 'Kết nối liên môi giới', 'Đăng nhu cầu tìm căn mà không lộ thông tin khách; môi giới có căn phù hợp gửi đề xuất, bạn chọn trong ứng dụng. Tính năng của gói Premium.',
-     'Agent network', 'Post a need without revealing the client; agents with a match propose, you pick in the app. A Premium feature.'),
     ('b4', 'green', 'Nhắc cập nhật tin đăng', 'Sau 14 ngày, Daisy nhắc bạn xác nhận căn còn trống. Căn quá 60 ngày chưa xác nhận sẽ không còn được gợi ý khi gửi khách.',
      'Listing refresh reminders', 'After 14 days Daisy asks you to confirm the home is still available. After 60 days unconfirmed, it is no longer suggested when you send to clients.'),
     ('mq', 'orange', 'Quản lý căn', 'Toàn bộ căn trong một danh sách, lọc theo còn trống hoặc sắp trống; chạm vào một căn để xem giá, liên hệ và khách phù hợp.',
      'Listings', 'All your homes in one list: filter by available or soon; tap one for price, contact and matching clients.'),
     ('mk', 'teal', 'Quản lý khách', 'Danh sách khách kèm nhu cầu, lịch hẹn và trạng thái; chạm vào một khách để xem ngân sách và các căn đã gửi.',
      'Clients', 'Every client with needs, viewings and status; tap one for budget and the homes you sent.'),
+    ('m5', 'purple', 'Kết nối liên môi giới', 'Đăng nhu cầu tìm căn mà không lộ thông tin khách; môi giới có căn phù hợp gửi đề xuất, bạn chọn trong ứng dụng. Tính năng của gói Premium.',
+     'Agent network', 'Post a need without revealing the client; agents with a match propose, you pick in the app. A Premium feature.'),
 ]
 LINES = [
     ('orange', 'Đánh giá chất lượng tin đăng', 'Mỗi căn có điểm từ 0 đến 100 kèm danh sách thông tin còn thiếu.', 'Listing score', 'A 0–100 score and what is missing, per home.'),
     ('teal', 'Soạn tin đa ngôn ngữ', 'Daisy viết bài đăng tiếng Việt và tiếng Anh để bạn sao chép và đăng; gói Premium thêm tiếng Trung, Hàn và Nga.', 'Multilingual posts', 'Vietnamese and English posts to copy and share; Premium adds Chinese, Korean and Russian.'),
     ('red', 'Daisy trong nhóm chat', 'Tin đăng trong nhóm Telegram được lưu vào kho căn của chính người đăng; Daisy chỉ nhắn riêng, không nói trong nhóm.', 'Daisy in group chats', 'Posts in a Telegram group go into the poster\'s own homes; Daisy replies privately, never in the group.'),
 ]
-MTABS = ''.join('<button class="mtab" type="button" role="tab" aria-selected="%s" data-k="%s" style="--a:var(--acc-%s)">%s%s</button>'
+MGROUP = {'m3': ('Quản lý nguồn căn', 'Your homes'), 'mk': ('Khách và liên môi giới', 'Clients and other agents')}
+MTABS = ''.join(('<p class="mgh">%s</p>' % L(*MGROUP[k]) if k in MGROUP else '') + '<button class="mtab" type="button" role="tab" aria-selected="%s" data-k="%s" style="--a:var(--acc-%s)">%s%s</button>'
                 % ('true' if n == 0 else 'false', dm(k) and k, a, L(t, te, 'b'), L(x, xe, 'span', ' class="md"')) for n, (k, a, t, x, te, xe) in enumerate(TABS))
+assert [k for k, *_r in TABS] == ['m3', 'b4', 'mq', 'mk', 'm5'], [k for k, *_r in TABS]
 MDEMO = ''.join('<div class="dm%s" data-demo="%s"></div>' % ('' if n == 0 else ' off', k) for n, (k, *_r) in enumerate(TABS))
 MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
 
@@ -523,14 +526,14 @@ BODY = (
     '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
-    + L('<span class="pg-nw">Chuyển tiếp tin.</span><br>Daisy lo <span class="pg-nw">phần còn lại.</span>',
-        '<span class="pg-nw">Forward the post.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1')
+    + L('<span class="pg-nw">Bạn lo chốt khách.</span><br>Daisy lo <span class="pg-nw">việc còn lại.</span>',
+        '<span class="pg-nw">You close the deals.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1')
     + L('Trợ lý AI trên Telegram dành cho môi giới cho thuê tại Đà Nẵng: thêm căn từ tin đăng, tìm khách phù hợp, gửi trang giới thiệu căn bằng ngôn ngữ của khách, nhắc lịch xem và ghi nhận giao dịch.',
         'An AI assistant on Telegram for rental agents in Da Nang: add homes from your posts, find matching clients, send home pages in each client\'s language, get viewing reminders and log deals.', 'p', ' class="lede"')
     # app moi gioi v3 chi co tieng Viet: ban en giu anh man tieng Viet that va noi ro (chu du an 03/12: "english is coming soon")
     + '<p class="lede" data-l="en"><b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app.</p>'
     + '<div class="acts"><a class="cta" href="%s">%s</a><a class="cta2" href="#kh">%s</a></div>' % (
-        BOT_MG, L('Mở Daisy trên Telegram', 'Open Daisy on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
+        BOT_MG, L('Bắt đầu trên Telegram', 'Start on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
     + '</div>' + FAN + '</div></section>'
 
     '<section class="path"><div class="pg-w">'
@@ -562,18 +565,19 @@ BODY = (
     # Ember (chu du an 02/12): sap ra mat, giai doan nay chi moi moi gioi; luong khach thue o trang rieng
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
     + L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
-    + L('Đang tìm nhà thuê ở Đà Nẵng?', 'Looking for a rental in Da Nang?', 'h2')
-    + L('Ember là trợ lý dành cho người thuê nhà: chia sẻ nhu cầu một lần bằng ngôn ngữ của bạn, nhận đề xuất từ các môi giới có căn phù hợp, so sánh và đặt lịch xem nhà ngay trong ứng dụng.',
-        'Ember is the renters\' assistant: say what you need once, in your language, get offers from agents with matching homes, compare and book a viewing in the app.', 'p')
+    + L('Khách tìm tới bạn.', 'Clients come to you.', 'h2')
+    + L('Ember là trợ lý của người thuê. Khi Ember mở, người thuê nói nhu cầu một lần bằng ngôn ngữ của họ, và nhu cầu đó đến thẳng các môi giới có căn phù hợp.',
+        'Ember is the renters\' assistant. Once it opens, a renter says what they need once, in their own language, and the request goes straight to agents with a matching home.', 'p')
     + L('Hiện TrueNest chỉ dành cho môi giới được mời; Ember chưa mở cho người thuê.',
         'For now TrueNest is for invited agents only; Ember is not yet open to renters.', 'p', ' class="soonp"')
     + '<a class="cta inv" href="%s">%s</a></div>' % (KH_PAGE, L('Tìm hiểu Ember dành cho người thuê', 'See what Ember does for renters'))
     + '<div class="evis"><div class="dm" data-demo="e12" data-l="vi"></div><div class="dm" data-demo="e12e" data-l="en"></div></div>'
     + '</div></section>'
 
+    + EXTRA.MG_BLOCKS % {'bot': BOT_MG} +
     '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
     '<a href="%s">Daisy</a><a href="%s">%s</a>' % (BOT_MG, KH_PAGE, L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a></div></footer>'
+    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
     + '</main>'
 )
 
