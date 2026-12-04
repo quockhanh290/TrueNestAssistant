@@ -276,7 +276,7 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
 - **Duyệt:** trần khoảng cách (mục B) và khối mới dựng theo trần từ đầu (mục C).
 - **Không chọn:** điện thoại hiện sẵn màn cuối trước khi demo chạy (mục A). Giữ demo như hiện tại.
 
-## 8. Đã dựng (04/12) — chờ Khanh duyệt câu chữ nguyên văn
+## 8. Đã dựng (04/12) — Khanh duyệt câu chữ nguyên văn
 
 ### Khanh đổi ý giữa chừng
 - **Bỏ điện thoại ghim.** Khanh: "ko làm điện thoại ghim nữa, phần trống ở dưới điện thoại thì tự co lại theo size màn hình". Các bước giữ nguyên cấu trúc.
@@ -322,7 +322,7 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
   - Chế độ tối của các khối mới.
   - Bản tiếng Anh của các khối mới.
 
-### Câu chữ mới — NHÁP, chờ Khanh duyệt nguyên văn
+### Câu chữ mới — Khanh DUYỆT NGUYÊN VĂN (popup 04/12)
 | Chỗ | Tiếng Việt | Tiếng Anh |
 |---|---|---|
 | Nhóm tính năng 1 | Quản lý nguồn căn | Your homes |
