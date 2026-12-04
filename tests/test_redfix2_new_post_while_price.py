@@ -18,7 +18,7 @@ for sub in ("acceptance/e2efix3", "acceptance/money2"):
 import db  # noqa: E402
 from intake import feat_intake  # noqa: E402
 from e3_harness import (FULL_PARSED, FakeChat, FakeMessage, FakeUpdate, FakeUser, OWNER, Harness, 
-                        stored, to_user)  # noqa: E402
+                        count_listings, paste_reached_new_listing_flow, stored, to_user)  # noqa: E402
 
 KEYS = ["8a777e9d384d", "61c454e60764", "ce67164be2ab", "f54351aba820"]
 
@@ -80,9 +80,17 @@ def test_intake_price_question_releases_a_pasted_gold_post(h, key):
     lid = _ask_price(h)
     res, out = _answer_directly(h, GOLD[key])
     assert res is False
-    assert "vừa dán bài mới" in _said(out), _said(out)[:200]
+    # PENDSKIP (Khanh 04/12): the «Em tạm gác bước nhập giá… vừa dán bài mới» line is gone; the post is
+    # released silently here and the price question is asked again with C1 right after the new post's card
+    # (tests/test_pending_skip_04_12.py::TestPricePasteReleasedThenAskedAgain).
+    assert "tạm gác" not in _said(out), _said(out)[:200]
     assert stored(lid).get("price_vnd") is None
     assert (h.ctx(OWNER).user_data.get("awaiting") or {}).get("field") != "price_vnd"
+    # through the whole bot (on_text) with the price question open again: the post is not eaten
+    _ask_price(h)
+    before = count_listings()
+    h.text(OWNER, GOLD[key])
+    assert paste_reached_new_listing_flow(OWNER, GOLD[key], before), "the pasted post goes the new-post way"
 
 
 @pytest.mark.parametrize("key", KEYS)

@@ -36,11 +36,11 @@ def test_pasted_post_is_not_taken_as_phone(tmp_path, monkeypatch, key):
     uid, ctx, outbox = _run_on_text(
         tmp_path, monkeypatch, key, POST + " Mã thử " + key)  # mỗi ca một nội dung, tránh chặn trùng
     assert not (db.get_broker(uid) or {}).get("phone")
-    if key == "onboarding":
-        # ZALO-GATEFIX G3: giu buoc SDT de hoi lai sau the tin (khong con pop am tham)
-        assert ctx.user_data.get(key) == {"step": "phone"}
-    else:
-        assert key not in ctx.user_data
+    # ZALO-GATEFIX G3 (onboarding) + PENDSKIP P4 (onboarding2, Khanh 04/12 K2): giữ bước SĐT để hỏi lại
+    # một lần sau thẻ tin, không còn xoá im lặng; bài dán vẫn không bị lấy làm SĐT (dòng trên).
+    assert ctx.user_data.get(key) == {"step": "phone"}
+    if key == "onboarding2":
+        assert ctx.user_data.get("pending_reask", "").startswith("Số điện thoại của")
     said = " ".join(str(o) for o in outbox)
     assert "Em lưu SĐT" not in said
     # Bài được xử lý như bài thường: sau V4 tin nhận bài được SỬA thành tin giữ bài (chờ ảnh),
