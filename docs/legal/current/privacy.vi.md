@@ -74,7 +74,7 @@ tắt được bất cứ lúc nào.
     liệu theo Chính sách quyền riêng tư của Google: https://policies.google.com/privacy
   - Cloudflare, Inc. — phân phối trang truenest.vn, đường truyền tới mini app, lưu ảnh căn
     (Cloudflare R2) và bản sao lưu dữ liệu đã mã hoá.
-  - Nhà cung cấp máy chủ tại Việt Nam [CẦN KHANH: tên nhà cung cấp VPS, có muốn nêu tên].
+  - CloudFly (Việt Nam) — máy chủ chạy dịch vụ và lưu cơ sở dữ liệu, đặt tại Việt Nam.
 
 Chúng tôi không dùng tin nhắn, ảnh hay dữ liệu của bạn để huấn luyện mô hình AI, và không
 cho phép các nhà cung cấp trên làm việc đó.
@@ -108,7 +108,7 @@ khả năng vẫn phải nộp].
 | Nhật ký trả lời | 180 ngày |
 | Đặt lịch qua trang giới thiệu căn | xóa 90 ngày sau khi đường dẫn hết hạn |
 | Hồ sơ người thuê | đến khi người thuê xóa |
-| Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xóa trong 30 ngày kể từ khi có yêu cầu |
+| Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xóa trong 20 ngày kể từ khi có yêu cầu |
 | Bản ghi giao dịch và phí | 5 năm kể từ ngày giao dịch [LUẬT SƯ chốt số năm theo luật kế toán/thuế] |
 | Tài khoản không hoạt động 24 tháng | báo trước qua Daisy hoặc Ember, rồi xóa |
 | Bản ghi đồng ý | trong thời gian lưu dữ liệu liên quan |
@@ -126,19 +126,19 @@ Rút lại đồng ý không làm mất hiệu lực của việc xử lý đã 
   và nhu cầu; thông tin môi giới đã nhận được ẩn danh; bản ghi ẩn danh về lần đã chia sẻ
   liên hệ được giữ làm căn cứ tính phí.
 - Môi giới: gửi yêu cầu tới hotro@truenest.vn từ số điện thoại hoặc tài khoản Telegram đã
-  đăng ký [CẦN KHANH: cách xác minh người gửi yêu cầu].
+  đăng ký. Trước khi thực hiện, chúng tôi nhắn xác nhận qua tài khoản Telegram đã đăng ký và
+  chỉ thực hiện khi chủ tài khoản xác nhận.
 - Chúng tôi xác nhận đã nhận yêu cầu trong 2 ngày làm việc; xem hoặc sửa trong 10 ngày; rút
   đồng ý hoặc hạn chế xử lý trong 15 ngày; xóa trong 20 ngày
   [CẦN LUẬT SƯ: số ngày theo Nghị định 356/2025, đọc qua bản tóm tắt của EY, chưa đối chiếu
-  chính văn. Trang Điều khoản hiện ghi xóa trong 30 ngày → phải sửa về 20 nếu đúng], và báo lý do nếu không thực hiện được (ví dụ dữ liệu phải giữ theo
+  chính văn], và báo lý do nếu không thực hiện được (ví dụ dữ liệu phải giữ theo
   luật).
 
 ## 9. Bảo vệ dữ liệu
 Kết nối mã hoá; kiểm chữ ký mỗi lần mở mini app; chỉ người vận hành được giao mới xem dữ
-liệu quản trị; số điện thoại và địa chỉ chi tiết không đưa lên trang công khai; sao lưu
-định kỳ. Khi có sự cố lộ dữ liệu, chúng tôi báo cơ quan có thẩm quyền và người bị ảnh
+liệu quản trị; số điện thoại và địa chỉ chi tiết không đưa lên trang công khai.
+Khi có sự cố lộ dữ liệu, chúng tôi báo cơ quan có thẩm quyền và người bị ảnh
 hưởng theo thời hạn luật định [CẦN LUẬT SƯ: 72 giờ].
-[CẦN KHANH: chỉ giữ câu nào đúng với thực tế; tài liệu nghiên cứu mục 2 ghi bằng chứng.]
 
 ## 10. Trẻ em
 Dịch vụ dành cho người từ đủ 18 tuổi. Chúng tôi không cố ý thu dữ liệu của người dưới 18

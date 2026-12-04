@@ -142,6 +142,20 @@ Tất cả: ĐÃ XÁC MINH (đo bằng Grep, tệp:dòng).
 | Q4 | Thời hạn lưu | **Giao dịch/phí 5 năm; tài khoản không hoạt động 24 tháng → báo trước rồi xoá** | Code job xoá 24 tháng; luật sư chốt 5 năm |
 | Q5 | Cầu Zalo nick cá nhân | **Giữ nick cá nhân, chấp nhận rủi ro khoá nick** (Zalo Điều 4.7); chính sách nêu tin đi qua tài khoản Zalo của TrueNest | Không |
 
+### 7b. Quyết thay theo ủy quyền (điều phối báo Khanh duyệt hết tới sáng 05/12; nghiêng phương án an toàn pháp lý)
+| # | Mục | Quyết định | Lý do |
+|---|---|---|---|
+| QA | Tên nhà cung cấp máy chủ | **Nêu tên CloudFly (Việt Nam)** trong mục bên nhận dữ liệu | Luật 91/2025 đòi nêu bên nhận; minh bạch an toàn hơn giấu tên; tên đã ghi trong tài liệu VPS 12/11 |
+| QB | Xác minh người gửi yêu cầu về dữ liệu | **Nhắn xác nhận qua Telegram đã đăng ký, chỉ làm khi chủ tài khoản xác nhận** | Chặn người khác giả email để xem/xóa dữ liệu của môi giới; Telegram là danh tính đã kiểm chữ ký |
+| QC | Câu «sao lưu định kỳ» ở mục bảo vệ dữ liệu | **Bỏ** | Chưa ai kiểm sao lưu đã bật trên VPS (nghiên cứu G3); không cam kết biện pháp chưa chứng minh. Câu nêu Cloudflare giữ bản sao lưu ở mục bên nhận vẫn giữ (nêu thừa an toàn hơn nêu thiếu) |
+| QD | Thời hạn khiếu nại (Điều khoản mục 13) | **Xác nhận trong 2 ngày làm việc, trả lời trong 15 ngày** | Khớp mốc 2 ngày của chính sách quyền riêng tư; một văn bản hai mốc khác nhau là rủi ro |
+| QE | Hạn xóa dữ liệu (bảng lưu ghi 30, mục quyền ghi 20) | **20 ngày ở cả hai chỗ**, giữ dấu chờ luật sư cho số ngày | Hạn ngắn hơn không vi phạm nếu luật cho dài hơn; ngược lại thì có |
+| QF | Bản tiếng Anh thiếu dấu chờ | **Thêm đủ dấu chờ luật sư như bản Việt** | Bản Anh không được trông như đã xong khi bản Việt còn chờ |
+| QG | 2 câu màn «đã đồng ý» chưa duyệt | **Giữ**: «Anh/chị đã đồng ý ngày … (bản …).» và «Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn» | Luật 91/2025 cho quyền rút đồng ý; chỉ chỗ rút ngay nơi đã đồng ý là an toàn hơn |
+
+**Vẫn chờ luật sư / pháp nhân (không tự quyết):** danh tính bên kiểm soát (Q2); phân vai dữ liệu khách do môi giới nhập; câu nhà cung cấp không huấn luyện mô hình (kiểm hợp đồng); hồ sơ chuyển dữ liệu ra nước ngoài Mẫu 09 + 60 ngày; số ngày xử lý yêu cầu theo Nghị định 356/2025; mốc báo sự cố 72 giờ.
+**Chờ code:** ảnh bill còn gửi AI (Q1) — chưa bật cổng đồng ý trên prod khi chưa bỏ.
+
 ## 8. Nguồn
 - Luật 91/2025: https://hethongphapluat.com/luat-bao-ve-du-lieu-ca-nhan-2025/dieu-9 (thay số điều: /dieu-8, /dieu-20, /dieu-21, /dieu-23, /dieu-38, /dieu-39)
 - Nghị định 356/2025: https://ketoananpha.vn/nghi-dinh-356-2025-nd-cp · tóm tắt EY: https://www.ey.com/vi_vn/technical/tax/tax-and-law-updates/nghi-dinh-so-356-2025-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-va-bien-phap-thi-hanh-luat-bao-ve-du-lieu-ca-nhan
