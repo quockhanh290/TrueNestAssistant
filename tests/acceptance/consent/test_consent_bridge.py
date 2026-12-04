@@ -10,8 +10,11 @@ T-HOLD with the button. Red today: db.consent does not exist, and the post is fe
 import asyncio
 import collections
 import pathlib
+import sqlite3
 import sys
+import time
 import types
+from contextlib import closing
 
 import pytest
 
@@ -46,9 +49,30 @@ def relays(rw, uid):
         return []
 
 
+def make_premium(rw, uid):
+    """MERGE4: the bridge tier gate (BRIDGETIER) runs before the consent gate; a Free broker never reaches consent.
+    Same way as tests/acceptance/bridgetier World: paid Premium, 60 days."""
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE brokers SET tier='premium', tier_expires_at=? WHERE user_id=?",
+                     (time.time() + 60 * 86400, uid))
+        conn.commit()
+
+
+def link_zalo_then_migrate(rw, uid):
+    """Free broker linked before the tier rule first runs: gets the 30 day transition (bridge_grace.eligible=1)."""
+    from db import bridge_tier, zalo
+    zalo.init_zalo_tables(rw.path)
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("INSERT INTO zalo_links (zalo_id, telegram_id, zalo_name, linked_at) VALUES (?,?,?,?)",
+                     (f"zalo-{uid}", uid, "Z", int(time.time())))
+        conn.commit()
+    bridge_tier.migrate(rw.path)
+
+
 @pytest.mark.parametrize("channel", ["zalo", "whatsapp"])
 def test_a_bridge_lot_before_agreeing_is_not_read_and_gets_one_t_bridge(rw, channel):
     new_broker(rw)
+    make_premium(rw, NEWB)
     assert state(NEWB) == "required"
     before = count(rw, "intake_events")
     queued, bot = forward(NEWB, channel)
@@ -62,6 +86,7 @@ def test_a_bridge_lot_before_agreeing_is_not_read_and_gets_one_t_bridge(rw, chan
 
 def test_the_second_lot_the_same_day_adds_no_relay(rw):
     new_broker(rw)
+    make_premium(rw, NEWB)
     forward(NEWB, "zalo")
     rw.clock.advance(2 * HOUR)
     queued, _bot = forward(NEWB, "zalo")
@@ -71,6 +96,32 @@ def test_the_second_lot_the_same_day_adds_no_relay(rw):
 
 def test_a_broker_in_grace_goes_through_as_usual(rw):
     old_broker(rw, L)
+    make_premium(rw, L)
     queued, bot = forward(L, "zalo")
     assert queued >= 1
     assert spec_vi("T-BRIDGE") not in [r["text"] for r in relays(rw, L)]
+
+
+def test_free_broker_past_the_transition_not_agreed_gets_the_premium_notice_not_t_bridge(rw):
+    """MERGE4 (Khanh chose a, 04/12): the package check comes first, then consent."""
+    new_broker(rw)
+    link_zalo_then_migrate(rw, NEWB)
+    rw.clock.advance(31 * 24 * HOUR)
+    before = count(rw, "intake_events")
+    queued, bot = forward(NEWB, "zalo")
+    assert queued == 0
+    assert count(rw, "intake_events") == before
+    assert spec_vi("T-BRIDGE") not in [r["text"] for r in relays(rw, NEWB)], "no T-BRIDGE for a blocked Free broker"
+    sent = bot.sends(NEWB)
+    assert sent, "the Premium notice must reach the broker"
+    assert not any(c["text"] == spec_vi("T-HOLD") for c in sent), "consent hold must not be sent first"
+
+
+def test_free_broker_in_the_transition_not_agreed_still_gets_t_bridge(rw):
+    new_broker(rw)
+    link_zalo_then_migrate(rw, NEWB)
+    queued, bot = forward(NEWB, "zalo")
+    assert queued == 0
+    assert relays(rw, NEWB) == [{"channel": "zalo", "text": spec_vi("T-BRIDGE")}]
+    holds = [c for c in bot.sends(NEWB) if c["text"] == spec_vi("T-HOLD")]
+    assert len(holds) == 1 and has_terms_button(holds[0])
