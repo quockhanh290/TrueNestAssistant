@@ -75,6 +75,17 @@ EN = {
     "{name} chưa liên kết": "{name} not linked",
     "{name} chưa bật": "{name} off",
 
+    # --- VIEWINGTIME 1b: nguồn khách, thêm nhu cầu, căn tương tự (cột English của bảng duyệt 03/12) ---
+    "Đặt lịch qua trang chia sẻ · {home}": "Booked via share page · {home}",
+    "Đặt lịch qua trang chia sẻ": "Booked via share page",
+    "Có nhu cầu riêng": "Has own requirements",
+    "Chưa có nhu cầu": "No requirements yet",
+    "Thêm nhu cầu": "Add requirements",
+    "Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.":
+        "This client only booked a viewing. Add requirements to match homes and post to other agents.",
+    "Căn tương tự căn khách đã đặt": "Similar to the booked home",
+    "Chọn để gửi thêm": "Pick more to send",
+
     # --- Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram ---
     "Còn trống": "Available",
     "Đang đăng": "Posted",

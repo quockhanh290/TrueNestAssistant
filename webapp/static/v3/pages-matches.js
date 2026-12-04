@@ -161,7 +161,7 @@
       }
       if (items.length) {
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
-        if (hasMatch) h += UI.sec(likeId ? 'Căn tương tự căn khách đã đặt' : matchedItems.length + ' căn hợp', closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
+        if (hasMatch) h += UI.sec(likeId ? (UI.T ? UI.T('Căn tương tự căn khách đã đặt') : 'Căn tương tự căn khách đã đặt') : matchedItems.length + ' căn hợp', closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
         function rows(list) { return list.map(function (l) { return matchRow(l, !!sel[l.id], closed, suggestedIds.indexOf(String(l.id)) >= 0); }).join(''); }
         if (hasMatch) h += '<div class="tn-rows v3-grp" data-cards>' + rows(matchedItems) + '</div>';
         if (unmatchedItems.length) h += UI.sec('Tất cả căn còn trống (' + unmatchedItems.length + ')') + '<div class="tn-rows v3-grp" data-cards>' + rows(unmatchedItems) + '</div>';

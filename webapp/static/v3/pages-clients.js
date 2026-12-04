@@ -4,7 +4,7 @@
  * Dữ liệu chỉ qua TrueNestAPI; liên kết qua TrueNestUI3.href; màu chỉ qua token. */
 (function () {
   'use strict';
-  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  var UI = window.TrueNestUI, T = UI.T || function (x, slots) { return slots ? String(x).replace(/\{(\w+)\}/g, function (m, k) { return k in slots ? slots[k] : m; }) : x; }, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
   var titleOf = UI.listingTitle;
 
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
@@ -14,8 +14,8 @@
 
   /* VIEWINGTIME 1b: nguồn khách. share_booking -> S1; có tiêu chí -> S2; còn lại -> S3 (câu chữ Khanh duyệt 03/12). */
   function sourceText(c) {
-    if (c.source === 'share_booking') return 'Đặt lịch qua trang chia sẻ' + (clean(c.source_listing_title) ? ' · ' + c.source_listing_title : '');
-    return c.needs_requirements ? 'Chưa có nhu cầu' : 'Có nhu cầu riêng';
+    if (c.source === 'share_booking') return clean(c.source_listing_title) ? T('Đặt lịch qua trang chia sẻ · {home}', { home: c.source_listing_title }) : T('Đặt lịch qua trang chia sẻ');
+    return c.needs_requirements ? T('Chưa có nhu cầu') : T('Có nhu cầu riêng');
   }
 
   /* ---------------------------------------------------------------- /clients */
@@ -142,12 +142,12 @@
 
       /* VIEWINGTIME 1b: chưa có nhu cầu -> «Thêm nhu cầu» mở màn sửa khách (form trống), không có nút đăng tìm liên môi giới. */
       if (c.needs_requirements && !closed) h += '<div class="tn-card tn-xb v3-gap" data-needreq>' +
-        '<p class="tn-hint">Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.</p>' +
-        goLink('/clients/' + encodeURIComponent(id) + '/edit', I.plus(16) + 'Thêm nhu cầu', 'tn-btn tn-btn--wide') + '</div>';
+        '<p class="tn-hint">' + esc(T('Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.')) + '</p>' +
+        goLink('/clients/' + encodeURIComponent(id) + '/edit', I.plus(16) + esc(T('Thêm nhu cầu')), 'tn-btn tn-btn--wide') + '</div>';
       var sim = c.needs_requirements && !closed && Array.isArray(c.similar_listings) ? c.similar_listings : [];
-      if (sim.length && U3.matchRow) h += UI.sec('Căn tương tự căn khách đã đặt', '<span class="tn-sec__n">' + sim.length + '</span>') +
+      if (sim.length && U3.matchRow) h += UI.sec(T('Căn tương tự căn khách đã đặt'), '<span class="tn-sec__n">' + sim.length + '</span>') +
         '<div class="tn-rows v3-grp" data-similar>' + sim.map(function (l) { return U3.matchRow(l, false, true, false); }).join('') + '</div>' +
-        '<div class="v3-gap">' + '<button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-act="similar" data-like="' + esc(c.source_listing_id || '') + '">Chọn để gửi thêm</button>' + '</div>';
+        '<div class="v3-gap">' + '<button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-act="similar" data-like="' + esc(c.source_listing_id || '') + '">' + esc(T('Chọn để gửi thêm')) + '</button>' + '</div>';
       /* XBROKER2: đã có yêu cầu mở thì hiện "Đang tìm" thay nút đăng. */
       if (c.xbroker) h += '<div class="tn-card tn-xb v3-gap">' + (c.xbroker.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + U3.href('/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(c.xbroker.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
