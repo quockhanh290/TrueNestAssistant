@@ -356,3 +356,18 @@ Cộng với mục 6, trang môi giới khổ 390 ước lượng còn khoảng 
 - **Ảnh:** 27 khối "Daisy còn hỗ trợ", 28 khối Tổng quan môi giới, 29 khối Tổng quan người thuê.
 - **Không chạy lại script dựng** (để không đọc `.env`). CSS/JS mới được thay thẳng vào 4 tệp đã dựng: mỗi chỗ thay đúng 1 lần, có kiểm. Kết quả tương đương dựng lại vì chỉ `v8.css` và `v8.js` đổi.
 - **Chưa kiểm:** vuốt bằng tay trên máy thật iOS/Android, Telegram thật.
+
+### Khanh: "để full trang, có indicator là được, không cần cắt nửa" (04/12)
+- **Đã sửa:**
+  - Thẻ rộng hết khung nội dung, không còn lộ mép thẻ kế.
+  - Mỗi thẻ là một nấc vuốt.
+  - Dưới mỗi dải có chấm chỉ vị trí: chấm đang xem dài hơn và đậm hơn. Màu lấy từ token, chỉ hiện trên điện thoại.
+- **Số đo (390×844, Playwright, đã xác minh):**
+  - Trang môi giới 11.659 px. Thêm 27 px so với bản lộ mép, do có hàng chấm.
+  - Trang người thuê 9.668 px.
+  - Máy tính không đổi: 8.771 và 6.888 px.
+- **Thử vuốt:** vuốt tới thẻ 1–5 thì thẻ được chọn, demo trên điện thoại và chấm đều khớp 5/5. Trang không cuộn thêm. Trang không bị tràn ngang (rộng đúng 390 px).
+- **Sửa lỗi:** chấm của trang đang ẩn từng bật sai thẻ cuối. Nay trang ẩn không bị đo, và khi chuyển trang thì đo lại.
+- **Ảnh:**
+  - 30: khối "Daisy còn hỗ trợ".
+  - 31: Tổng quan người thuê ở chế độ tối.

@@ -63,3 +63,23 @@
     });
   });
 })();
+// cham chi vi tri duoi moi dai vuot ngang (Khanh 04/12); chi hien o kho hep (CSS)
+(function () {
+  [].forEach.call(document.querySelectorAll('.mtabs, .more .mlines, .stats .mlines'), function (strip) {
+    var cards = [].filter.call(strip.children, function (e) { return e.matches('.mtab, li'); });
+    if (cards.length < 2) return;
+    var dots = document.createElement('div'); dots.className = 'sdots'; dots.setAttribute('aria-hidden', 'true');
+    cards.forEach(function () { dots.appendChild(document.createElement('i')); });
+    strip.parentNode.insertBefore(dots, strip.nextSibling);
+    function mark() {
+      if (!strip.clientWidth) return; // trang dang an (tab kia) thi chua do
+      var x = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).scrollPaddingLeft || 0), n = 0, bd = 1e9;
+      cards.forEach(function (c, i) { var d = Math.abs(c.getBoundingClientRect().left - x); if (d < bd) { bd = d; n = i; } });
+      if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4) n = cards.length - 1;
+      [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === n); });
+    }
+    dots.firstChild.classList.add('on');
+    strip.addEventListener('scroll', mark, { passive: true });
+    addEventListener('resize', mark); addEventListener('hashchange', function () { setTimeout(mark, 50); });
+  });
+})();
