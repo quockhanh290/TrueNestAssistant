@@ -26,8 +26,8 @@ Buttons: `[I agree]` `[Read the policy]`
 
 Chưa bấm «Tôi đồng ý»: bot trả lời mọi tin bằng câu nhắc ngắn + lại hai nút (không im lặng —
 luật 01/12), không lưu tin. Môi giới cũ (đã dùng trước khi có chính sách): gửi một lần tin Đ1
-kèm câu «TrueNest vừa có Chính sách quyền riêng tư» và chờ bấm; [CẦN KHANH: có chặn đăng tin
-tới khi bấm không, hay cho 7 ngày].
+kèm câu «TrueNest vừa có Chính sách quyền riêng tư» và chờ bấm. Khanh quyết Q3 04/12: cho hạn
+7 ngày (nhắc lại giữa chừng); hết 7 ngày chưa bấm thì bot không xử lý tin, chỉ trả câu nhắc + nút.
 
 ## Đ2. Bot khách (Ember) — tin đầu tiên khi `/start`, theo ngôn ngữ của khách
 **vi**

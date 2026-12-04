@@ -133,7 +133,16 @@ Tất cả: ĐÃ XÁC MINH (đo bằng Grep, tệp:dòng).
 - (g) Telegram Bot Terms 4.3 (cấm dùng dữ liệu cho «AI products»): gửi tin qua API Anthropic để đọc tin có phạm không?
 - (h) Số ngày phản hồi quyền chủ thể trong Nghị định 356 (2/10/15/20 ngày) và mức phạt theo Nghị định 330/2026.
 
-## 7. Nguồn
+## 7. Khanh đã quyết (popup 04/12/2026)
+| # | Câu hỏi | Quyết định | Việc kéo theo |
+|---|---|---|---|
+| Q1 | Ảnh bill (dữ liệu nhạy cảm) | **Bỏ gửi AI**: ảnh chỉ tới admin qua Telegram; chính sách có đoạn riêng + đồng ý riêng | Code: tắt `account/bill_vision.py` trong luồng bill. Chưa làm |
+| Q2 | Pháp nhân | **Chưa có, hỏi luật sư trước**; không đăng chính sách lên prod khi chưa điền danh tính | Hỏi luật sư câu (a), (b), (d) |
+| Q3 | Môi giới cũ chưa bấm đồng ý | **Hạn 7 ngày rồi chặn** (bot chỉ trả câu nhắc + nút) | Code cổng Đ1 |
+| Q4 | Thời hạn lưu | **Giao dịch/phí 5 năm; tài khoản không hoạt động 24 tháng → báo trước rồi xoá** | Code job xoá 24 tháng; luật sư chốt 5 năm |
+| Q5 | Cầu Zalo nick cá nhân | **Giữ nick cá nhân, chấp nhận rủi ro khoá nick** (Zalo Điều 4.7); chính sách nêu tin đi qua tài khoản Zalo của TrueNest | Không |
+
+## 8. Nguồn
 - Luật 91/2025: https://hethongphapluat.com/luat-bao-ve-du-lieu-ca-nhan-2025/dieu-9 (thay số điều: /dieu-8, /dieu-20, /dieu-21, /dieu-23, /dieu-38, /dieu-39)
 - Nghị định 356/2025: https://ketoananpha.vn/nghi-dinh-356-2025-nd-cp · tóm tắt EY: https://www.ey.com/vi_vn/technical/tax/tax-and-law-updates/nghi-dinh-so-356-2025-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-va-bien-phap-thi-hanh-luat-bao-ve-du-lieu-ca-nhan
 - Luật TMĐT 122/2025: https://english.luatvietnam.vn/law-on-e-commerce-no-122-2025-qh15-dated-december-10-2025-of-the-national-assembly-423356-doc1.html
