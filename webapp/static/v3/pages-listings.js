@@ -3,7 +3,7 @@
  * Dang ky truoc cac trang v2 de route v3 thang route cung ten. Mau chi qua token; link qua TrueNestUI3.href. */
 (function () {
   'use strict';
-  var U3 = window.TrueNestUI3, UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+  var U3 = window.TrueNestUI3, UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc, T = UI.T || function (vi) { return vi; };
 
   var PAGE = 100;               // server giới hạn tối đa 100 căn / lượt
   /* Bộ lọc tình trạng do máy chủ định nghĩa (db.search_listings): active = submitted + uncertain + active; waiting = draft + pending_info; rented. */
@@ -266,8 +266,35 @@
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
     var selectStart = el.querySelector('[data-select-start]'), addBtn = el.querySelector('.v3-sq--add'), lnav = el.querySelector('[data-lnav]');
+    /* HIDEBTN (Khanh 04/12): căn nào đang ẩn khỏi trang công khai (GET /api/broker-page -> hidden_ids). Lỗi/402 thì coi như chưa ẩn. */
+    var hiddenIds = {}, hideBusy = false;
+    function loadHidden() {
+      if (!API.brokerPage) return;
+      API.brokerPage().then(function (d) {
+        hiddenIds = {}; ((d && d.hidden_ids) || []).forEach(function (x) { hiddenIds[String(x)] = true; });
+        if (selectMode) App.refreshChrome();
+      }, function () {});
+    }
+    function allSelectedHidden() {
+      return selected.length > 0 && selected.every(function (id) { return !!hiddenIds[String(id)]; });
+    }
+    function toggleHide() {
+      if (hideBusy || !selected.length) return;
+      var show = allSelectedHidden(), ids = selected.slice();
+      hideBusy = true; App.refreshChrome();
+      Promise.all(ids.map(function (id) { return API.hideListingOnPage(id, !show); })).then(function () {
+        hideBusy = false;
+        ids.forEach(function (id) { if (show) delete hiddenIds[String(id)]; else hiddenIds[String(id)] = true; });
+        PF.haptic.success();
+        if (!show) UI.toast(T('Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang.', { n: ids.length }));
+        App.refreshChrome();
+      }, function (e) {
+        hideBusy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); loadHidden(); App.refreshChrome();
+      });
+    }
     function enterSelect(ids) {
       if (sendLoad === 'error') loadSendable();
+      loadHidden();
       selectMode = true; selected = ids || []; selectStart.hidden = true; addBtn.hidden = true; lnav.hidden = true; render(); App.refreshChrome();
     }
     function leaveSelect() {
@@ -578,7 +605,8 @@
       if (!selectMode || sendLoad !== 'ready' || !selected.length) return {};
       return { main: { text: 'Tiếp (' + selected.length + ')', onClick: function () {
         App.go('/send/clients', { ids: selected.join(',') });
-      } } };
+      } }, secondary: { text: T(allSelectedHidden() ? 'Hiện lại trên trang công khai' : 'Ẩn khỏi trang công khai'),
+        onClick: toggleHide, disabled: hideBusy, loading: hideBusy } };
     }, onBack: leaveSelect };
   });
 

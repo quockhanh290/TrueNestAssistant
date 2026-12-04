@@ -25,6 +25,7 @@ window.TrueNestI18nEN = {
  "Dòng ảnh nhỏ": "Small photo rows",
  "Gọn, thấy nhiều căn hơn": "Tighter, shows more listings",
  "Hiển thị: Gọi · {list}": "Showing: Call · {list}",
+ "Hiện lại trên trang công khai": "Show on public pages",
  "Hiện tại TrueNest chưa thu phí giới thiệu khách.": "TrueNest does not charge the client introduction fee at the moment.",
  "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
  "Hết hạn": "Expired",
@@ -83,6 +84,7 @@ window.TrueNestI18nEN = {
  "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.": "Bill sent to the admin. TrueNest will check the transfer and let you know in the bot.",
  "Đã ký HĐ": "Contract signed",
  "Đã thuê": "Rented",
+ "Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang.": "Hid {n} listings from public pages. Show them again in Settings › My listings page › Hidden homes.",
  "Đặt lịch qua trang chia sẻ": "Booked via share page",
  "Đặt lịch qua trang chia sẻ · {home}": "Booked via share page · {home}",
  "Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.": "To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.",
@@ -90,5 +92,6 @@ window.TrueNestI18nEN = {
  "Ảnh rộng, giá nổi bật": "Wide photos, prominent price",
  "Ảnh to, vài chữ": "Big photos, little text",
  "Ảnh vuông 48px, ba hàng chữ (hiện tại)": "48px square photo, three lines of text (current)",
- "Ảnh vượt quá 10 MB, __ADDRESS__ chọn ảnh nhỏ hơn giúp em nhé.": "The photo is over 10 MB. Please choose a smaller one."
+ "Ảnh vượt quá 10 MB, __ADDRESS__ chọn ảnh nhỏ hơn giúp em nhé.": "The photo is over 10 MB. Please choose a smaller one.",
+ "Ẩn khỏi trang công khai": "Hide from public pages"
 };

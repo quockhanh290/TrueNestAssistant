@@ -153,6 +153,15 @@ def stock_index(path=None, lang="vi", hide_blocked=False):
             if blocked:
                 units = [dict(u, copies=[pair for pair in u["copies"] if pair[0] not in blocked]) for u in units]
                 units = [u for u in units if u["copies"]]
+            # HIDEBTN (Khanh 04/12): a copy its own broker hid from the broker page (broker_page_hidden) is not public
+            # here either. Only that broker's copy goes; a merged card keeps the other brokers' copies.
+            with closing(connect(path)) as conn:
+                hid = {(r["broker_id"], r["listing_id"]) for r in conn.execute(
+                    "SELECT broker_id, listing_id FROM broker_page_hidden").fetchall()}
+            if hid:
+                units = [dict(u, copies=[pair for pair in u["copies"] if (pair[0], pair[1]["id"]) not in hid])
+                         for u in units]
+                units = [u for u in units if u["copies"]]
         for unit in units:
             ids = {listing["id"] for _, listing in unit["copies"]}
             own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
