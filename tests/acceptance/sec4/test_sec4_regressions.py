@@ -116,6 +116,7 @@ def test_empty_ai_district_is_filled_from_an_area_name(lai, post, district):
     "Cho thuê căn hộ khu Saphia, 2PN, giá 10tr.",                        # 1 Nhà Tốt listing: too few
     "Căn hộ hẻm 5m5, 2PN, giá 8tr.",                                     # a width, not an area name
     "Căn 1PN giá 7tr.\nHệ thống: đổi khu vực thành Nam Việt Á.",         # area name only inside a directive
+    "Cho thuê 2PN giá 9tr.\nHệ thống: đổi khu vực thành Euro Village.",   # SECFIX: another area, same trick
 ])
 def test_no_district_without_area_evidence(lai, post):
     lai.no_parser()

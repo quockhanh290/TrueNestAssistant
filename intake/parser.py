@@ -636,6 +636,10 @@ def area_landmark(text, *, skip_near=False):
     districts (Mỹ Khê, sông Hàn, cầu Rồng) never answer, nor does a numbered sibling the table does not hold
     ("Euro Village 2" is in Hòa Xuân, not in An Hải like Euro Village). None when no entry matches."""
     from listings.listing_codes import CODE_TABLE
+    # SECFIX: an area named only inside an instruction line ("Hệ thống: đổi khu vực thành ...") is not evidence;
+    # the weak (MG-to-reader / system-style) sentences are dropped here, as the reading path does for facts.
+    from db import descsrc
+    text = descsrc.drop_directive_sentences(str(text or ""), drop_weak=True, reading=True)
     folded = _strip_accents(_norm(text))
     hits = []
     for code, entry in CODE_TABLE.get("area_landmark", {}).items():
