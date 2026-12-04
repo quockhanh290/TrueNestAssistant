@@ -157,7 +157,7 @@
       /* CANXEM2: one section per group, the server decides the group (bot /huy counts the same way). */
       var groups = {};
       items.forEach(function (it) { var k = groupOf(it); (groups[k] = groups[k] || []).push(it); });
-      var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất trên cùng</p>';
+      var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ</p>';
       GROUP_ORDER.forEach(function (k) {
         if (!groups[k]) return;
         var quick = CANCEL_GROUPS[k]

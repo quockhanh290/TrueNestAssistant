@@ -341,6 +341,32 @@ class TestShelvedPriceLineGone(_Base):
         self.assertFalse(any(SHELVED in (t or "") for t in self.texts()), self.texts())
 
 
+class TestPricePasteReleasedThenAskedAgain(_Base):
+    """Gộp lượt 1 (điều phối 04/12): REDFIX2 cũ mong câu «vừa dán bài mới»; luật mới bỏ câu đó.
+    Bài dán khi đang chờ giá phải được nhả và xử lý (có thẻ tóm tắt), rồi câu giá hỏi lại bằng C1."""
+    async def test_pasted_post_during_price_question_gets_card_then_c1(self):
+        uid = self.ready_broker()
+        listing = self.listing(uid, status="pending_info", price_vnd=None)["id"]
+        ctx = self.ctx(uid)
+        await feat_intake._ask_missing(uid, uid, listing, "price_vnd", ctx, [])
+        self.assertEqual((ctx.user_data.get("awaiting") or {}).get("field"), "price_vnd")
+        price_q = self.outbox[-1]["text"]
+        _age_asks(uid)
+        start = len(self.outbox)
+        await self.post(uid, POST_B, "mB")
+        card_b = self.card_index(start)
+        self.assertIsNotNone(card_b, f"the pasted post is processed: {[m['text'] for m in self.outbox[start:]]}")
+        self.assertFalse(any(SHELVED in (m.get("text") or "") for m in self.outbox[start:]))
+        self.assertFalse(((db.get_listing(listing) or {}).get("parsed") or {}).get("price_vnd"),
+                         "the post is not read as a price")
+        reasks = self.reasks(start)
+        self.assertEqual(len(reasks), 1, [m["text"] for m in self.outbox[start:]])
+        i, m = reasks[0]
+        self.assertEqual(i, card_b + 1)
+        self.assertIn(price_q.splitlines()[0].split(": ", 1)[-1], m["text"], "C1 repeats the price question")
+        self.assertIn(C4, [t for t, _d in self.buttons_of(m)])
+
+
 class TestSkipButton(_Base):
     async def test_skip_button_closes_question_and_points_to_canxem(self):
         uid = self.ready_broker()

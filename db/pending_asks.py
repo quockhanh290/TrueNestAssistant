@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 
 from .core import connect
 
@@ -54,11 +54,12 @@ def _row(r) -> dict:
     return out
 
 
+@contextmanager
 def _conn():
-    conn = connect()
     import sqlite3
-    conn.row_factory = sqlite3.Row
-    return conn
+    with closing(connect()) as conn:
+        conn.row_factory = sqlite3.Row
+        yield conn
 
 
 def open_ask(broker_id, kind, question_text, *, ref_id="", channel="telegram", detail=None,
@@ -68,7 +69,7 @@ def open_ask(broker_id, kind, question_text, *, ref_id="", channel="telegram", d
     if kind not in KINDS:
         raise ValueError(f"unknown pending ask kind: {kind}")
     now = time.time()
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         conn.execute(
             "UPDATE pending_asks SET closed_at=? WHERE broker_id=? AND kind=? AND ref_id=? "
             "AND closed_at IS NULL AND skipped_at IS NULL",
@@ -84,7 +85,7 @@ def open_ask(broker_id, kind, question_text, *, ref_id="", channel="telegram", d
 
 
 def get(ask_id) -> dict | None:
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         r = conn.execute("SELECT * FROM pending_asks WHERE id=?", (ask_id,)).fetchone()
     return _row(r) if r else None
 
@@ -96,14 +97,14 @@ def open_asks(broker_id, kinds=None) -> list[dict]:
     if kinds:
         sql += " AND kind IN (%s)" % ",".join("?" * len(kinds))
         args += list(kinds)
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(sql + " ORDER BY asked_at, id", args).fetchall()
     return [_row(r) for r in rows]
 
 
 def live_asks(broker_id, kinds) -> list[dict]:
     """Rows not closed yet (open, or left for later), oldest first."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(
             "SELECT * FROM pending_asks WHERE broker_id=? AND closed_at IS NULL AND kind IN (%s)"
             " ORDER BY asked_at, id" % ",".join("?" * len(kinds)), [broker_id, *kinds]).fetchall()
@@ -112,7 +113,7 @@ def live_asks(broker_id, kinds) -> list[dict]:
 
 def close(ask_id) -> bool:
     """Answered / no longer applies.  A row left for later is closed too (its Cần xem mark goes away)."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         cur = conn.execute(
             "UPDATE pending_asks SET closed_at=? WHERE id=? AND closed_at IS NULL",
             (time.time(), ask_id))
@@ -121,7 +122,7 @@ def close(ask_id) -> bool:
 
 
 def close_kinds(broker_id, kinds) -> int:
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         cur = conn.execute(
             "UPDATE pending_asks SET closed_at=? WHERE broker_id=? AND closed_at IS NULL AND skipped_at IS NULL"
             " AND kind IN (%s)" % ",".join("?" * len(kinds)),
@@ -132,7 +133,7 @@ def close_kinds(broker_id, kinds) -> int:
 
 def mark_reasked(ask_id, *, asked_msg_id=None, **detail) -> None:
     """The one reask went out.  `detail` keys (the reask text, the group key) are merged into `detail`."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         conn.execute("UPDATE pending_asks SET reasked_at=?, asked_msg_id=COALESCE(?, asked_msg_id) WHERE id=?",
                      (time.time(), asked_msg_id, ask_id))
         conn.commit()
@@ -141,7 +142,7 @@ def mark_reasked(ask_id, *, asked_msg_id=None, **detail) -> None:
 
 
 def update_detail(ask_id, **values) -> None:
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         r = conn.execute("SELECT detail FROM pending_asks WHERE id=?", (ask_id,)).fetchone()
         if not r:
             return
@@ -156,7 +157,7 @@ def update_detail(ask_id, **values) -> None:
 
 def unskip(ask_id) -> bool:
     """«↩ Chọn lại» (BTNLOCK, 10 minutes): a question left for later by the button is open again."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         cur = conn.execute(
             "UPDATE pending_asks SET skipped_at=NULL, skip_how=NULL WHERE id=? AND closed_at IS NULL"
             " AND skip_how='button'", (ask_id,))
@@ -166,7 +167,7 @@ def unskip(ask_id) -> bool:
 
 def due_reask(before) -> list[dict]:
     """K1: open rows never asked again whose question is older than `before` (epoch)."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(
             "SELECT * FROM pending_asks WHERE closed_at IS NULL AND skipped_at IS NULL AND reasked_at IS NULL"
             " AND asked_at <= ? ORDER BY broker_id, asked_at, id", (before,)).fetchall()
@@ -175,7 +176,7 @@ def due_reask(before) -> list[dict]:
 
 def due_timeout(before) -> list[dict]:
     """K1: open rows asked again before `before` and still not answered."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(
             "SELECT * FROM pending_asks WHERE closed_at IS NULL AND skipped_at IS NULL AND reasked_at IS NOT NULL"
             " AND reasked_at <= ? ORDER BY broker_id, reasked_at, id", (before,)).fetchall()
@@ -184,7 +185,7 @@ def due_timeout(before) -> list[dict]:
 
 def skipped_rows(broker_id) -> list[dict]:
     """Questions left for later and not closed (the Cần xem mark), oldest first."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(
             "SELECT * FROM pending_asks WHERE broker_id=? AND skipped_at IS NOT NULL AND closed_at IS NULL"
             " AND ref_id != '' ORDER BY skipped_at, id", (broker_id,)).fetchall()
@@ -195,7 +196,7 @@ def mark_skipped(ask_id, how) -> bool:
     """Left for later (K3: never asked again).  False when the row was no longer open."""
     if how not in SKIP_HOWS:
         raise ValueError(f"unknown skip_how: {how}")
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         cur = conn.execute(
             "UPDATE pending_asks SET skipped_at=?, skip_how=? WHERE id=? AND closed_at IS NULL"
             " AND skipped_at IS NULL", (time.time(), how, ask_id))
@@ -205,7 +206,7 @@ def mark_skipped(ask_id, how) -> bool:
 
 def skipped_refs(broker_id) -> dict:
     """{ref_id: skipped_at} of the questions left for later that are not closed: the Cần xem mark."""
-    with closing(_conn()) as conn:
+    with _conn() as conn:
         rows = conn.execute(
             "SELECT ref_id, MAX(skipped_at) AS at FROM pending_asks WHERE broker_id=? AND skipped_at IS NOT NULL"
             " AND closed_at IS NULL AND ref_id != '' GROUP BY ref_id", (broker_id,)).fetchall()

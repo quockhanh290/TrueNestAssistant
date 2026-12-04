@@ -320,6 +320,9 @@ class TestP12CanxemLabel(_Base2):
     def test_v3_page_draws_the_label(self):
         js = (ROOT / "webapp/static/v3/pages-canxem.js").read_text(encoding="utf-8")
         self.assertIn("skipped_label", js)
+        # Khanh 04/12 (popup lượt 2): dòng đầu trang chỉ «{n} mục bot đang giữ», bỏ «mới nhất trên cùng»
+        self.assertIn("' mục bot đang giữ</p>'", js)
+        self.assertNotIn("mới nhất trên cùng", js)
         css = (ROOT / "webapp/static/v3/v3.css").read_text(encoding="utf-8")
         rule = re.search(r"\.cx-later\{[^}]*\}", css)
         self.assertTrue(rule, "no .cx-later rule")
