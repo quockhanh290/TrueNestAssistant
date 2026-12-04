@@ -573,7 +573,6 @@ ROUTES = [
     # these are its mini app routes and the two public JSON routes (404 like the page when it is not open).
     Route("GET", "/api/broker-page", bpage.get_settings),
     Route("PUT", "/api/broker-page", bpage.put_settings, idempotent=True),
-    Route("PUT", "/api/broker-page/slug", bpage.rename, idempotent=True),
     Route("PUT", "/api/broker-page/hidden", bpage.set_hidden, idempotent=True),
     Route("POST", "/api/broker-page/groups", bpage.create_group, idempotent=True),
     Route("PUT", "/api/broker-page/groups/{group}", bpage.update_group, idempotent=True),

@@ -1,143 +1,164 @@
-"""BROKER-KHO spec 5: the /m/<name> rules. Valid names, reserved names, taken names, one rename per 30 days,
-old name 301 for 90 days (then the shared 404), suggestions from the broker's name."""
-import re
+"""BROKER-KHO tên trang /m/<tên>, luật Khanh chốt 04/12/2026 (thay spec 5.1–5.4 cũ: tự đặt tên, gợi ý, 30 ngày một lần).
+
+- Tên trang = username Telegram viết thường, giữ nguyên gạch dưới; đồng bộ mỗi khi MG mở màn Trang kho (initData).
+- Không có username, hoặc username trùng tên hệ thống: dùng mã số Telegram /m/<user id>.
+- Đổi username (hoặc mất username): tên cũ chuyển hướng 301 trong 90 ngày.
+- Username trùng tên cũ đang chuyển hướng của MG khác: username thắng, bỏ chuyển hướng kia (như t.me).
+- Username trùng tên hiện tại (chưa đồng bộ) của MG khác: username thắng, MG kia sang mã số.
+- Bỏ ô tự đặt tên: không còn PUT /api/broker-page/slug.
+- Migration: trang có sẵn đổi sang username (theo brokers.username) hoặc mã số, tên cũ chuyển hướng 90 ngày.
+"""
+import pathlib
+import sqlite3
 import time
+from contextlib import closing
 
 import pytest
 
 from brokerkho_harness import COPY, DAY, F, P, Q, app, bp, open_page, world  # noqa: F401
 
-
-def test_the_suggested_name_drops_accents_and_takes_a_number_when_taken(app):
-    assert open_page(app, P) == "tran-minh-anh", "gợi ý tên = tên MG bỏ dấu, gạch nối (spec 5.3)"
-    assert open_page(app, Q) == "tran-minh-anh-2", "tên đã có người dùng thì thêm số (spec 5.3)"
-    assert open_page(app, P) == "tran-minh-anh", "mở lại không đổi tên"
-
-
-VALID = ["abc", "minh-anh", "a1-b2", "nha-dep-son-tra-2026", "a" * 30]
-INVALID = ["ab", "a" * 31, "1abc", "-abc", "abc-", "ab--cd", "minh anh", "minh_anh", "trần", "abc.def", ""]
-RESERVED = ["admin", "api", "kho", "truenest", "static", "media", "help", "staging", "v3"]
-# One server per test, names looped inside (keeps the file under 30 s); every message names its case.
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+PAGE_JS = ROOT / "webapp" / "static" / "v3" / "pages-broker-page.js"
+API2 = ROOT / "webapp" / "static" / "v2" / "api2.js"
+C40 = "Theo username Telegram của {you}"
+C41 = ("{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng) "
+       "rồi mở lại màn này, link sẽ đổi theo.")
 
 
-def test_valid_names_are_accepted(app):
-    open_page(app, P)
-    for name in VALID:
-        app.world.exec("UPDATE broker_pages SET slug_changed_at=NULL WHERE broker_id=?", (P,))
-        status, data, raw, _ = app.rename(P, name)
-        assert status == 200 and data.get("slug") == name, f"{name!r} hợp lệ (spec 5.1), nhận {status} {raw[:200]}"
+def _settings(app, uid):
+    status, data, raw, _ = app.page_settings(uid)
+    assert status == 200, raw[:200]
+    return data
 
 
-def test_invalid_names_are_refused_with_c34(app):
-    open_page(app, P)
-    for name in INVALID:
-        status, data, _raw, _ = app.rename(P, name)
-        assert status == 400 and data.get("error") == "bad_slug", f"{name!r} phải bị từ chối (spec 5.1): {status} {data}"
-        assert data.get("error_vi") == COPY["C34"], name
-
-
-def test_upper_case_is_folded_to_lower_case(app):
-    open_page(app, P)
-    status, data, _raw, _ = app.rename(P, "Minh-Anh")
-    assert status == 200 and data.get("slug") == "minh-anh", "chữ hoa được hạ thành chữ thường (spec 5.1)"
-
-
-def test_reserved_names_read_as_taken_with_a_suggestion(app):
-    open_page(app, P)
-    for name in RESERVED:
-        status, data, _raw, _ = app.rename(P, name)
-        assert status == 409 and data.get("error") == "slug_taken", f"{name!r} nằm trong danh sách cấm (spec 5.2): {data}"
-        suggest = data.get("suggest")
-        assert suggest and suggest != name and re.fullmatch(r"[a-z][a-z0-9-]{2,29}", suggest), data
-        assert data.get("error_vi") == COPY["C33"].format(suggest=suggest), name
-
-
-def test_a_name_taken_by_another_broker_is_409_whatever_the_case(app):
-    open_page(app, P)
-    open_page(app, Q)
-    assert app.rename(P, "minh-anh")[0] == 200
-    status, data, _raw, _ = app.rename(Q, "MINH-ANH")
-    assert status == 409 and data.get("error") == "slug_taken", data
-    assert data.get("suggest") == "minh-anh-2", "gợi ý = tên + số nhỏ nhất còn trống (spec 5.3)"
-
-
-def test_second_rename_within_30_days_is_refused_with_c35(app):
-    open_page(app, P)
-    status, data, _raw, _ = app.rename(P, "minh-anh")
-    assert status == 200
-    assert data.get("can_rename_after"), "trả mốc được đổi tên lần sau (spec 3.2)"
-    status, data, _raw, _ = app.rename(P, "minh-anh-moi")
-    assert status == 409 and data.get("error") == "rename_too_soon", f"đổi lần 2 trong 30 ngày phải bị từ chối: {data}"
-    text = data.get("error_vi") or ""
-    assert re.fullmatch(r"Anh đổi tên được lần nữa sau \d{2}/\d{2}/\d{4}\.", text), \
-        f"câu C35 với {{you}}=anh viết hoa đầu câu, ngày dd/mm/yyyy giờ Việt Nam (spec 5.4): {text!r}"
-
-
-def test_the_first_name_given_by_the_system_does_not_count_as_a_rename(app):
-    open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200, "tên tự gợi ý không tính là một lần đổi (spec 5.4)"
-
-
-def test_renaming_to_the_same_name_is_a_free_no_op(app):
-    open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200
-    status, data, _raw, _ = app.rename(P, "minh-anh")
-    assert status == 200 and data.get("slug") == "minh-anh", "đặt lại đúng tên đang có: 200, không tính lần đổi"
-
-
-def test_rename_is_allowed_again_after_30_days(app):
-    open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200
-    app.world.exec("UPDATE broker_pages SET slug_changed_at=? WHERE broker_id=?", (time.time() - 31 * DAY, P))
-    assert app.rename(P, "minh-anh-moi")[0] == 200
-
-
-def test_the_old_name_redirects_301_for_90_days_then_is_the_shared_404(app):
+def test_no_username_uses_the_telegram_id(app):
     app.world.add("L1", P)
-    old = open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200
-    status, _d, _raw, headers = app.m(old)
-    assert status == 301 and headers.get("location") == "/m/minh-anh", \
-        f"tên cũ chuyển hướng 301 sang tên mới (spec 5.4), nhận {status} {headers.get('location')}"
-    status, _d, _raw, headers = app.m(old, "lang=en")
-    assert status == 301 and headers.get("location") == "/m/minh-anh?lang=en", "giữ chuỗi truy vấn khi chuyển hướng"
-    app.world.exec("UPDATE broker_page_aliases SET expires_at=? WHERE slug=?", (time.time() - 1, old))
-    status, _d, raw, _ = app.m(old)
+    data = _settings(app, P)
+    assert data["slug"] == str(P), f"không có username thì tên trang là mã số Telegram, nhận {data['slug']!r}"
+    assert data.get("slug_is_username") is False
+    assert data.get("name_note_vi") == C41.format(You="Anh", you="anh"), "câu nhắc đặt username (Khanh duyệt 04/12)"
+    status, _d, raw, _ = app.m(str(P))
+    assert status == 200 and 'data-id="L1"' in raw, f"/m/{P} phải mở được trang"
+
+
+def test_username_is_the_page_name_lower_case_with_underscore(app):
+    app.world.add("L1", P)
+    app.usernames[P] = "Minh_Anh"
+    data = _settings(app, P)
+    assert data["slug"] == "minh_anh", f"tên trang = username viết thường, giữ gạch dưới, nhận {data['slug']!r}"
+    assert data.get("slug_is_username") is True and not data.get("name_note_vi")
+    assert data.get("name_sub_vi") == C40.format(you="anh")
+    status, _d, raw, _ = app.m("minh_anh")
+    assert status == 200 and 'data-id="L1"' in raw, "/m/minh_anh phải mở được (gạch dưới hợp lệ)"
+    status, _d, _raw, headers = app.m("Minh_Anh")
+    assert status == 301 and headers.get("location") == "/m/minh_anh", "chữ hoa chuyển về chữ thường"
+    assert app.call("GET", "/api/m/minh_anh/listings")[0] == 200, "API công khai nhận tên có gạch dưới"
+    row = app.world.rows("SELECT username FROM brokers WHERE user_id=?", (P,))[0]
+    assert row["username"] == "Minh_Anh", "đồng bộ cả brokers.username theo initData"
+
+
+def test_changing_username_redirects_the_old_name_for_90_days(app):
+    app.world.add("L1", P)
+    app.usernames[P] = "old_name"
+    assert _settings(app, P)["slug"] == "old_name"
+    app.usernames[P] = "new_name"
+    assert _settings(app, P)["slug"] == "new_name", "mở lại màn sau khi đổi username: tên đổi theo, không giới hạn 30 ngày"
+    status, _d, _raw, headers = app.m("old_name", "lang=en")
+    assert status == 301 and headers.get("location") == "/m/new_name?lang=en", (status, headers.get("location"))
+    app.world.exec("UPDATE broker_page_aliases SET expires_at=? WHERE slug=?", (time.time() - 1, "old_name"))
+    status, _d, raw, _ = app.m("old_name")
     assert status == 404 and COPY["N1"] in raw, "quá 90 ngày: tên cũ là 404 chung"
 
 
-def test_nobody_else_can_take_an_old_name_for_90_days(app):
-    old = open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200
-    open_page(app, Q)
-    status, data, _raw, _ = app.rename(Q, old)
-    assert status == 409 and data.get("error") == "slug_taken", "tên cũ trong 90 ngày không ai khác lấy được"
-
-
-def test_the_owner_may_take_back_the_old_name(app):
-    old = open_page(app, P)
-    assert app.rename(P, "minh-anh")[0] == 200
-    app.world.exec("UPDATE broker_pages SET slug_changed_at=? WHERE broker_id=?", (time.time() - 31 * DAY, P))
-    status, data, _raw, _ = app.rename(P, old)
-    assert status == 200 and data.get("slug") == old, "chính MG lấy lại tên cũ của mình được (spec 5.4)"
-    assert app.m("minh-anh")[0] == 301, "tên vừa bỏ thành tên cũ chuyển hướng"
-
-
-def test_upper_case_link_redirects_to_the_lower_case_name(app):
+def test_losing_the_username_falls_back_to_the_id_and_redirects(app):
     app.world.add("L1", P)
-    slug = open_page(app, P)
-    status, _d, _raw, headers = app.m(slug.upper())
-    assert status == 301 and headers.get("location") == f"/m/{slug}"
+    app.usernames[P] = "minh_anh"
+    _settings(app, P)
+    app.usernames.pop(P)
+    assert _settings(app, P)["slug"] == str(P)
+    status, _d, _raw, headers = app.m("minh_anh")
+    assert status == 301 and headers.get("location") == f"/m/{P}"
 
 
-def test_free_broker_cannot_rename(app):
-    status, data, _raw, _ = app.rename(F, "hoa-le")
+@pytest.mark.parametrize("name", ["support", "settings", "static", "login", "media", "staging", "truenest"])
+def test_a_reserved_username_uses_the_id(app, name):
+    app.usernames[P] = name
+    assert _settings(app, P)["slug"] == str(P), f"username {name!r} trùng tên hệ thống -> mã số"
+
+
+def test_username_wins_over_another_brokers_old_redirect(app):
+    app.world.add("LP", P)
+    app.world.add("LQ", Q)
+    app.usernames[P] = "foo_bar"
+    _settings(app, P)
+    app.usernames[P] = "p_new"
+    _settings(app, P)                                  # foo_bar is now P's old name, redirecting
+    app.usernames[Q] = "foo_bar"                       # Telegram gave the freed username to Q
+    assert _settings(app, Q)["slug"] == "foo_bar", "username thắng chuyển hướng cũ của MG khác"
+    status, _d, raw, _ = app.m("foo_bar")
+    assert status == 200 and 'data-id="LQ"' in raw and 'data-id="LP"' not in raw, "/m/foo_bar là trang của Q"
+
+
+def test_username_wins_over_another_brokers_stale_name(app):
+    app.world.add("LP", P)
+    app.world.add("LQ", Q)
+    app.usernames[P] = "foo_bar"
+    _settings(app, P)                                  # P later renames in Telegram but never reopens the screen
+    app.usernames[Q] = "foo_bar"
+    assert _settings(app, Q)["slug"] == "foo_bar"
+    row = app.world.rows("SELECT slug FROM broker_pages WHERE broker_id=?", (P,))[0]
+    assert row["slug"] == str(P), f"MG đang giữ tên cũ chuyển sang mã số, nhận {row['slug']!r}"
+    status, _d, raw, _ = app.m(str(P))
+    assert status == 200 and 'data-id="LP"' in raw
+    status, _d, raw, _ = app.m("foo_bar")
+    assert status == 200 and 'data-id="LQ"' in raw
+
+
+def test_rename_route_is_gone(app):
+    open_page(app, P)
+    status = app.call("PUT", "/api/broker-page/slug", P, {"slug": "minh-anh"})[0]
+    assert status in (404, 405), f"bỏ ô tự đặt tên: route đổi tên không còn, nhận {status}"
+    assert "renameBrokerPage" not in API2.read_text(encoding="utf-8")
+    js = PAGE_JS.read_text(encoding="utf-8")
+    assert 'data-act="slug"' not in js and "data-slug" not in js, "màn cài đặt không còn ô tự đặt tên"
+    assert "name_note_vi" in js and "name_sub_vi" in js, "màn hiện dòng phụ C40 / câu nhắc C41 từ máy chủ"
+
+
+def test_free_broker_still_gets_402(app):
+    status, data, _raw, _ = app.page_settings(F)
     assert status == 402 and data.get("error") == "tier_required"
 
 
-def test_validate_slug_is_a_pure_function():
-    validate = bp().validate_slug
-    assert validate("Minh-Anh") == "minh-anh"
-    for bad in ("ab", "ab--c", "trần"):
-        with pytest.raises(ValueError):
-            validate(bad)
+def test_migration_moves_old_names_to_username_or_id(world):
+    """Trang tạo trước 04/12 có tên tự đặt / tự sinh: lần migrate đầu đổi sang username (brokers.username) hoặc mã số,
+    tên cũ chuyển hướng 90 ngày; chạy lại không đổi gì."""
+    now = time.time()
+    with closing(sqlite3.connect(world.path)) as conn:
+        conn.execute("UPDATE brokers SET username='MinhAnh_P' WHERE user_id=?", (P,))
+        conn.execute("UPDATE brokers SET username=NULL WHERE user_id=?", (Q,))
+        conn.execute("DELETE FROM broker_page_meta")
+        for uid, slug in ((P, "tran-minh-anh"), (Q, "tran-minh-anh-2")):
+            conn.execute("INSERT INTO broker_pages(broker_id, slug, slug_changed_at, created_at, updated_at)"
+                         " VALUES (?,?,?,?,?)", (uid, slug, now - 5 * DAY, now, now))
+        conn.commit()
+    import db
+    db.init_db(world.path)
+    pages = {r["broker_id"]: r["slug"] for r in world.rows("SELECT broker_id, slug FROM broker_pages")}
+    assert pages == {P: "minhanh_p", Q: str(Q)}, pages
+    aliases = {r["slug"]: r["broker_id"] for r in world.rows("SELECT slug, broker_id FROM broker_page_aliases")}
+    assert aliases == {"tran-minh-anh": P, "tran-minh-anh-2": Q}, aliases
+    exp = world.rows("SELECT MIN(expires_at) AS e FROM broker_page_aliases")[0]["e"]
+    assert exp > now + 89 * DAY, "tên cũ chuyển hướng 90 ngày"
+    world.exec("UPDATE brokers SET username='other_p' WHERE user_id=?", (P,))
+    db.init_db(world.path)
+    assert world.rows("SELECT slug FROM broker_pages WHERE broker_id=?", (P,))[0]["slug"] == "minhanh_p", \
+        "migration chỉ chạy một lần; sau đó tên đồng bộ khi MG mở màn"
+
+
+def test_page_name_for_is_pure():
+    name_for = bp().page_name_for
+    assert name_for(123, "Minh_Anh") == "minh_anh"
+    assert name_for(123, None) == "123"
+    assert name_for(123, "") == "123"
+    assert name_for(123, "support") == "123"
+    assert name_for(123, "bad name!") == "123", "username không đúng dạng Telegram -> mã số"

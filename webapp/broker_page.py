@@ -371,7 +371,7 @@ def page_for(slug_raw, raw_query, query, client_ip):
     if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
         return 429, "", {"Retry-After": "60"}
     slug_raw = unquote(slug_raw or "").strip("/")
-    verdict = bp.resolve_public(slug_raw) if re.fullmatch(r"[A-Za-z0-9-]{1,40}", slug_raw) else "not_found"
+    verdict = bp.resolve_public(slug_raw) if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug_raw) else "not_found"
     if verdict == "not_found":
         return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
     if isinstance(verdict, tuple):
@@ -470,21 +470,42 @@ def _locked(broker_id):
     return payload
 
 
-def _settings_payload(broker_id):
+_NO_SYNC = object()
+
+
+def _settings_payload(broker_id, username=_NO_SYNC):
+    """`username`: the Telegram username from initData (None = the broker has none). Given only by GET, which is when
+    the page name follows the username (Khanh 04/12); writes keep the name as it is."""
+    if username is not _NO_SYNC:
+        if (db.get_broker(broker_id) or {}).get("username") != username:
+            db.update_broker(broker_id, username=username)
+        bp.sync_page_name(broker_id, username)
     broker = db.get_broker(broker_id) or {}
     name = (broker.get("display_name") or broker.get("name") or "")
-    page = bp.get_or_create_page(broker_id, name)
+    page = bp.get_or_create_page(broker_id)
+    you = _you(broker_id)
+    is_user = bp.slug_is_username(page, broker_id)
+    names = {"name_sub_vi": _t("C40", "vi", you=you) if is_user else "",
+             "name_sub_en": _t("C40", "en", you=you) if is_user else "",
+             "name_note_vi": "" if is_user else _t("C41", "vi", You=you.capitalize(), you=you),
+             "name_note_en": "" if is_user else _t("C41", "en", You=you.capitalize(), you=you)}
     trust = bp.trust(broker_id)
     base = send_rules.public_base_url() or ""
+    # BROKERKHO-SETTINGS 04/12: the homes that can be on the page (shown + hidden); Căn ẩn and Nhóm căn list only these
+    page_items = _load_listings(broker_id, include_hidden=True)
+    og_id = page["og_image_listing_id"]
+    og_item = next((x for x in page_items if x["id"] == og_id), None) if og_id else None
+    og_title = " · ".join(x for x in (_title(og_item, "vi"), og_item["street"] or og_item["area"]) if x) if og_item else ""
     return {
+        **names, "slug_is_username": is_user,
+        "page_listing_ids": [x["id"] for x in page_items], "og_image_title": og_title,
         "slug": page["slug"], "url": base + "/m/" + page["slug"], "counts": bp.counts(broker_id),
         "avatar_url": page["avatar_url"], "cover_url": page["cover_url"], "bio_len": len(str(broker.get("bio") or "")),
         "initial": (name.strip()[:1] or "?").upper(),
         "verified": trust["verified"], "rented_n": trust["rented_n"], "palette": page["palette"], "list_style": page["list_style"],
         "groups": bp.list_groups(broker_id), "hidden_ids": bp.hidden_listing_ids(broker_id),
         "seo_index": bool(page["seo_index"]), "og_image_listing_id": page["og_image_listing_id"],
-        "og_description": page["og_description"], "slug_changed_at": page["slug_changed_at"],
-        "can_rename_after": bp.can_rename_after(page), "you": _you(broker_id), "copy": copy.pairs(),
+        "og_description": page["og_description"], "you": you, "copy": copy.pairs(),
     }
 
 
@@ -492,7 +513,9 @@ def get_settings(r):
     locked = _locked(r.broker)
     if locked:
         return locked, 402
-    return _settings_payload(r.broker), 200
+    # initData always carries the user; demo mode (WEBAPP_DEV) has none, so the stored username is kept there
+    username = r.auth_user.get("username") if r.auth_user.get("id") else (db.get_broker(r.broker) or {}).get("username")
+    return _settings_payload(r.broker, username or None), 200
 
 
 def _bad(field):
@@ -536,24 +559,6 @@ def put_settings(r):
         fields[key] = value
     _settings_payload(r.broker)                       # makes sure the row exists
     bp.update_page(r.broker, fields)
-    return _settings_payload(r.broker), 200
-
-
-def rename(r):
-    locked = _locked(r.broker)
-    if locked:
-        return locked, 402
-    _settings_payload(r.broker)
-    you = _you(r.broker)
-    try:
-        bp.rename(r.broker, (r.body or {}).get("slug"))
-    except bp.BadSlug:
-        return {"error": "bad_slug", "error_vi": _t("C34", "vi")}, 400
-    except bp.SlugTaken as exc:
-        return {"error": "slug_taken", "suggest": exc.suggest, "error_vi": _t("C33", "vi", suggest=exc.suggest)}, 409
-    except bp.RenameTooSoon as exc:
-        return {"error": "rename_too_soon", "until": exc.until,
-                "error_vi": _t("C35", "vi", you=you.capitalize(), date=bp.format_vn_date(exc.until))}, 409
     return _settings_payload(r.broker), 200
 
 

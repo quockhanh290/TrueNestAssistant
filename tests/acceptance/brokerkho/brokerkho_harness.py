@@ -129,9 +129,13 @@ def world(monkeypatch, tmp_path):
     return World(monkeypatch, str(tmp_path / "brokerkho.db"))
 
 
-def sign_init_data(token, user_id):
+def sign_init_data(token, user_id, username=None):
+    """username: the Telegram username inside initData (BROKERKHO-SETTINGS 04/12: the page name follows it)."""
+    user = {"id": user_id, "first_name": "T"}
+    if username:
+        user["username"] = username
     data = {"auth_date": str(int(time.time())), "query_id": "AAH_brokerkho",
-            "user": json.dumps({"id": user_id, "first_name": "T"}, separators=(",", ":"))}
+            "user": json.dumps(user, separators=(",", ":"))}
     check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
     secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
     data["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
@@ -145,13 +149,14 @@ class Http:
         self.srv = server.Server(("127.0.0.1", 0), server.Handler)
         self.srv.daemon_threads = True
         self.port = self.srv.server_address[1]
+        self.usernames = {}        # uid -> Telegram username sent in initData (none = the broker has no username)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
     def call(self, method, path, uid=None, body=None, headers=None):
         """-> (status, json-or-{'_raw': text}, raw text, lower-cased headers)."""
         headers = {"Content-Type": "application/json", **(headers or {})}
         if uid is not None:
-            headers["X-Telegram-Init-Data"] = sign_init_data(BROKER_TOKEN, uid)
+            headers["X-Telegram-Init-Data"] = sign_init_data(BROKER_TOKEN, uid, self.usernames.get(uid))
         if method in ("PUT", "POST", "DELETE"):
             headers.setdefault("Idempotency-Key", uuid.uuid4().hex)
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
@@ -173,9 +178,6 @@ class Http:
 
     def put(self, uid, **fields):
         return self.call("PUT", "/api/broker-page", uid=uid, body=fields)
-
-    def rename(self, uid, slug):
-        return self.call("PUT", "/api/broker-page/slug", uid=uid, body={"slug": slug})
 
     # public side
     def m(self, slug, query=""):

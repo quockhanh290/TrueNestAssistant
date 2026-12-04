@@ -35,6 +35,12 @@
       '<button type="button" class="tn-btn" data-go="/profile/upgrade">' + esc(cp('C38', 'Xem gói Premium')) + '</button>', 'info');
   }
 
+  /* Chỉ căn có thể lên trang (căn mở: đang hiện + đang ẩn); căn đã thuê, đã cọc không lên trang nên không liệt kê.
+   * Danh sách do máy chủ tính (page_listing_ids), app không tự đoán trạng thái. */
+  function onPage(d, items) {
+    var ok = {}; ((d && d.page_listing_ids) || []).forEach(function (x) { ok[x] = true; });
+    return items.filter(function (l) { return ok[l.id]; });
+  }
   function viewUrl(d) { return d.url || ('/m/' + d.slug); }
   function sw(on, attr) { return '<button type="button" class="switch" role="switch" aria-checked="' + on + '" ' + attr + '><i></i></button>'; }
   function listStyleSeg(cur) {
@@ -64,9 +70,10 @@
       U3.row({ btn: 'data-act="avatar"', icon: 'user', label: cp('C7'), sub: cp('C8'), val: d.avatar_url ? '' : cp('C9', '', { x: d.initial || '?' }) }),
       U3.row({ btn: 'data-act="cover"', icon: 'image', label: cp('C10'), sub: cp('C11'), val: d.cover_url ? '' : cp('C12') }),
       U3.row({ to: '/profile', icon: 'pencil', label: cp('C13'), val: (d.bio_len || 0) + '/300' }),
-      U3.row({ btn: 'data-act="slug"', icon: 'link', label: cp('C14'), val: d.slug }),
+      /* Tên trang = username Telegram (Khanh 04/12): chỉ xem, không ô tự đặt. Câu do máy chủ trả theo xưng hô. */
+      U3.row({ icon: 'link', label: cp('C14'), sub: isEn() ? d.name_sub_en : d.name_sub_vi, val: d.slug }),
       U3.row({ btn: 'data-act="verify"', icon: 'smartphone', label: cp('C15'), sub: cp('C16'), val: d.verified ? cp('C17') : cp('C18') })
-    ]) + '<div data-form></div>';
+    ]) + (d.name_note_vi ? '<p class="tn-fnote kh-note">' + esc(isEn() ? d.name_note_en : d.name_note_vi) + '</p>' : '') + '<div data-form></div>';
     if (d.avatar_url || d.cover_url) {
       h += '<p class="tn-fnote">' + (d.avatar_url ? '<button type="button" class="tn-link" data-act="clear-avatar">' + esc(cp('C7') + ': ' + cp('U2')) + '</button> ' : '') +
         (d.cover_url ? '<button type="button" class="tn-link" data-act="clear-cover">' + esc(cp('C10') + ': ' + cp('U2')) + '</button>' : '') + '</p>';
@@ -78,9 +85,9 @@
       U3.row({ icon: 'globe', label: cp('C25', 'Cho Google tìm thấy trang'), sub: cp('C26', 'Tắt thì chỉ người có link mới mở được'), pill: sw(!!d.seo_index, 'data-seo') })
     ]);
     h += UI.sec(cp('C27')) + UI.rows([
-      U3.row({ btn: 'data-act="ogimg"', icon: 'image', label: cp('C28'), val: d.og_image_listing_id || cp('C28v') }),
+      U3.row({ btn: 'data-act="ogimg"', icon: 'image', label: cp('C28'), val: d.og_image_title || cp('C28v') }),
       U3.row({ btn: 'data-act="ogdesc"', icon: 'pencil', label: cp('C29'), val: d.og_description ? d.og_description.slice(0, 24) : cp('C12') })
-    ]);
+    ]) + '<div data-form-og></div>';
     return h + '<p class="tn-fnote">' + esc(cp('C30', 'Dòng «Đã xác minh · N căn đã cho thuê» do TrueNest tính, không sửa tay. Chỉ đếm căn chốt qua TrueNest; chưa có căn nào thì ẩn số.')) + '</p>';
   }
 
@@ -99,7 +106,15 @@
     function save(fields, keep) {
       return API.updateBrokerPage(fields).then(function (d) { COPY = d.copy || COPY; data = d; PF.haptic.success(); if (!keep) loader.reload(true); return d; }, fail);
     }
-    function form(html) { var el = body.querySelector('[data-form]'); if (el) el.innerHTML = html; return el; }
+    /* Form mở ngay dưới nhóm có dòng vừa bấm; mở form này thì đóng form kia. */
+    function form(html, og) {
+      var main = body.querySelector('[data-form]'), low = body.querySelector('[data-form-og]');
+      if (main) main.innerHTML = og ? '' : html;
+      if (low) low.innerHTML = og ? html : '';
+      var el = og ? low : main;
+      var f = el && el.querySelector('.kh-field'); if (f && f.focus) f.focus();
+      return el;
+    }
     function upload(field) {
       pickFile('image/*', function (file) {
         API.uploadPhoto(file).then(function (r) { var o = {}; o[field] = r.url; return save(o); }, function () { PF.haptic.error(); UI.toast(cp('U1')); });
@@ -127,30 +142,17 @@
         API.verifyPhone().then(function () { UI.toast(cp('P4')); }, fail);
         return;
       }
-      if (act === 'slug') {
-        form('<div class="tn-card v3-card"><input class="tn-input" data-slug type="text" maxlength="30" autocapitalize="none" autocomplete="off" value="' + esc(data.slug) + '">' +
-          '<p class="tn-fnote" data-err></p><button type="button" class="tn-btn" data-act="slug-save">' + esc(T('Lưu')) + '</button></div>');
-        return;
-      }
-      if (act === 'slug-save') {
-        var v = body.querySelector('[data-slug]').value;
-        API.renameBrokerPage(v).then(function (d) { data = d; PF.haptic.success(); loader.reload(true); }, function (err) {
-          var el = body.querySelector('[data-err]'); PF.haptic.error();
-          if (el) el.textContent = (err && err.data && err.data.error_vi) || cp('C32');
-        });
-        return;
-      }
       if (act === 'ogdesc') {
-        form('<div class="tn-card v3-card"><textarea class="tn-input" data-ogd rows="3" maxlength="200">' + esc(data.og_description || '') + '</textarea>' +
-          '<button type="button" class="tn-btn" data-act="ogdesc-save">' + esc(T('Lưu')) + '</button></div>');
+        form('<div class="kh-form"><textarea class="kh-field" data-ogd rows="3" maxlength="200">' + esc(data.og_description || '') + '</textarea>' +
+          '<button type="button" class="tn-btn" data-act="ogdesc-save">' + esc(T('Lưu')) + '</button></div>', true);
         return;
       }
       if (act === 'ogdesc-save') { save({ og_description: body.querySelector('[data-ogd]').value }); return; }
       if (act === 'ogimg') {
         API.listings({ limit: 50 }).then(function (r) {
-          var items = (r && (r.items || r.listings)) || [];
-          form('<div class="tn-card v3-card"><select class="tn-input" data-ogi><option value="">' + esc(cp('C28v')) + '</option>' +
-            items.map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === data.og_image_listing_id ? ' selected' : '') + '>' + esc(UI.listingTitle(l)) + '</option>'; }).join('') + '</select></div>');
+          var items = onPage(data, (r && (r.items || r.listings)) || []);
+          form('<div class="kh-form"><select class="kh-field" data-ogi><option value="">' + esc(cp('C28v')) + '</option>' +
+            items.map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === data.og_image_listing_id ? ' selected' : '') + '>' + esc(UI.listingTitle(l)) + '</option>'; }).join('') + '</select></div>', true);
           body.querySelector('[data-ogi]').addEventListener('change', function (ev) { save({ og_image_listing_id: ev.target.value }); });
         }, fail);
       }
@@ -176,7 +178,7 @@
       var a = e.target.closest('[data-act]'); if (!a || !data || data.locked) return;
       PF.haptic.tap();
       if (a.getAttribute('data-act') === 'add') {
-        body.querySelector('[data-form]').innerHTML = '<div class="tn-card v3-card"><input class="tn-input" data-title type="text" maxlength="40" placeholder="' + esc(cp('G2')) + '">' +
+        body.querySelector('[data-form]').innerHTML = '<div class="kh-form"><input class="kh-field" data-title type="text" maxlength="40" placeholder="' + esc(cp('G2')) + '">' +
           '<p class="tn-fnote">' + esc(cp('G7')) + '</p><button type="button" class="tn-btn" data-act="add-save">' + esc(T('Lưu')) + '</button></div>';
       } else if (a.getAttribute('data-act') === 'add-save') {
         API.createPageGroup(body.querySelector('[data-title]').value).then(function (g) { PF.haptic.success(); App.go('/settings/kho/groups/' + g.id); }, fail);
@@ -193,13 +195,13 @@
       return Promise.all([loadPage(), API.listings({ limit: 100 })]).then(function (r) {
         if (r[0].locked) return { locked: r[0].locked };
         var g = (r[0].groups || []).filter(function (x) { return String(x.id) === String(id); })[0];
-        return { group: g, items: (r[1] && (r[1].items || r[1].listings)) || [] };
+        return { group: g, items: onPage(r[0], (r[1] && (r[1].items || r[1].listings)) || []) };
       });
     }, function (d) {
       if (d.locked) return lockedHtml(d.locked);
       if (!d.group) return UI.msg('alert', cp('C23'), esc(cp('K18')), '', 'info');
       group = d.group; picked = {}; (group.listing_ids || []).forEach(function (x) { picked[x] = true; });
-      return '<div class="tn-card v3-card"><input class="tn-input" data-title type="text" maxlength="40" value="' + esc(group.title) + '" aria-label="' + esc(cp('G3')) + '"></div>' +
+      return '<div class="kh-form"><input class="kh-field" data-title type="text" maxlength="40" value="' + esc(group.title) + '" aria-label="' + esc(cp('G3')) + '"></div>' +
         UI.rows(d.items.map(function (l) {
           return '<label class="tn-row tn-row--plain"><span class="tn-row__lb">' + esc(UI.listingTitle(l)) + '<span class="tn-row__sub">' + esc(UI.areaLabel(l)) + '</span></span>' +
             '<input type="checkbox" data-pick="' + esc(l.id) + '"' + (picked[l.id] ? ' checked' : '') + '></label>';
@@ -234,7 +236,7 @@
     UI.load(body, function () {
       return Promise.all([loadPage(), API.listings({ limit: 100 })]).then(function (r) {
         if (r[0].locked) return { locked: r[0].locked };
-        return { hidden_ids: r[0].hidden_ids || [], items: (r[1] && (r[1].items || r[1].listings)) || [] };
+        return { hidden_ids: r[0].hidden_ids || [], items: onPage(r[0], (r[1] && (r[1].items || r[1].listings)) || []) };
       }, function (e) { throw e; });
     }, function (d) {
       if (d.locked) return lockedHtml(d.locked);

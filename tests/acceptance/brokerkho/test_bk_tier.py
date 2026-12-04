@@ -43,9 +43,7 @@ def test_expired_premium_is_404_at_once_and_keeps_the_name(app):
     status, data, _raw, _ = app.page_settings(E)
     assert status == 402 and data.get("state") == "expired" and data.get("slug") == slug, data
     assert data.get("text_vi") == COPY["C39"].format(slug=slug, you="anh"), "hết premium: câu C39 (COPY.md)"
-    status, data, _raw, _ = app.rename(P, slug)
-    assert status == 409 and data.get("error") == "slug_taken", \
-        f"tên của MG hết premium vẫn giữ cho MG đó, người khác không lấy được (Khanh 03/12), nhận {status} {data}"
+    # 04/12: ten = username Telegram (Khanh chot username thang), bo kiem "nguoi khac tu dat ten nay"
 
 
 def test_premium_again_reopens_the_old_link(app):

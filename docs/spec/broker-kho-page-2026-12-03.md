@@ -215,6 +215,21 @@ Nếu Khanh chọn tách, chỉ phải thêm mã vào `FEATURE_TIER` và kiểm 
 
 ## 5. Luật tên `/m/<tên>`
 
+> **Thay bằng luật Khanh chốt 04/12/2026 (BROKERKHO-SETTINGS).** Mục 5.1–5.4 và 5.6 bên dưới chỉ còn để tra lịch sử.
+> - Tên trang = username Telegram viết thường, giữ gạch dưới (`/m/minh_anh`). Đồng bộ mỗi khi MG mở màn Trang kho
+>   (`GET /api/broker-page`, username lấy từ initData; ghi luôn `brokers.username`). Không còn ô tự đặt, không còn
+>   `PUT /api/broker-page/slug`, không còn luật 30 ngày một lần.
+> - Không có username, hoặc username trùng tên hệ thống (`RESERVED_SLUGS`): tên = mã số Telegram (`/m/<user id>`).
+>   Mã số không bao giờ trùng nên MG không bao giờ thấy bước kiểm trùng.
+> - Đổi username / mất username: tên cũ chuyển hướng 301 trong 90 ngày.
+> - Username trùng tên cũ đang chuyển hướng của MG khác: username thắng, bỏ chuyển hướng kia. Trùng tên hiện tại
+>   (chưa đồng bộ) của MG khác: username thắng, MG kia sang mã số.
+> - Migration một lần (`broker_page_meta` khoá `page_name_username_0412`): trang có sẵn đổi sang username
+>   (`brokers.username`) hoặc mã số, tên cũ chuyển hướng 90 ngày.
+> - Câu mới: C40 «Theo username Telegram của {you}» (dòng phụ «Tên trang»), C41 câu nhắc khi chưa có username
+>   (vi Khanh duyệt nguyên văn 04/12; bản en chưa duyệt). C33–C35 không còn dùng.
+> - Hàm: `page_name_for(broker_id, username)` (thuần), `sync_page_name(...)`, `get_or_create_page(broker_id)`.
+
 ### 5.1 Ký tự
 
 `validate_slug(text) -> str`, đặt trong `db/broker_page.py`. Hàm thuần, sai thì ném `ValueError`.

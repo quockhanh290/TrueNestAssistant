@@ -90,6 +90,12 @@ TABLE = {
     "C37": ("Trang kho riêng có ở gói Premium. Khách xem được mọi căn của {you} qua một link.", "Your own listings page comes with Premium. Clients see all your homes from one link."),
     "C38": ("Xem gói Premium", "See Premium"),
     "C39": ("Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
+    # BROKERKHO-SETTINGS: tên trang = username Telegram. Bản vi Khanh duyệt nguyên văn 04/12; bản en là bản nháp chưa duyệt.
+    "C40": ("Theo username Telegram của {you}", "Your Telegram username"),
+    "C41": ("{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng)"
+            " rồi mở lại màn này, link sẽ đổi theo.",
+            "You have no Telegram username, so the link uses a temporary name. Set one in Telegram (Settings › Username),"
+            " then open this screen again and the link will follow it."),
 }
 
 # ---- APPROVED_2 (Khanh duyet nguyen van 18 cau, 03/12/2026; ui/mock-broker-kho-2026-12-03/COPY-DRAFT-2.md). Sua cau chi o day.

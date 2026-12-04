@@ -1,6 +1,6 @@
 """BROKER-KHO (03/12/2026): the broker's own stock page /m/<name>. Spec: docs/spec/broker-kho-page-2026-12-03.md.
 
-Pure domain module (R24): no telegram, no HTTP, no DOM. Schema, name rules (/m/<name>), the trust line, hidden listings,
+Pure domain module (R24): no telegram, no HTTP, no DOM. Schema, name rules (/m/<name> = Telegram username or id, Khanh 04/12), the trust line, hidden listings,
 listing groups and phone verification. Rendering and routes live in webapp/broker_page.py.
 
 Tier: one feature code, s_stock = premium (db/gate.py FEATURE_TIER). A page is OPEN when the row exists, the broker may use
@@ -10,14 +10,12 @@ from __future__ import annotations
 
 import re
 import time
-import unicodedata
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 from .core import connect
 
 DAY = 86400.0
-RENAME_GAP = 30 * DAY          # one rename per 30 days
 ALIAS_TTL = 90 * DAY           # old name redirects for 90 days
 GROUP_TITLE_MAX = 40
 OPEN_STATUSES = ("submitted", "negotiating")
@@ -32,33 +30,10 @@ RESERVED_SLUGS = frozenset({
     "admin", "api", "kho", "s", "m", "v2", "v3", "help", "truenest", "staging", "static", "media", "pay",
     "www", "bot", "ops", "login", "settings", "support", "gioi-thieu", "tro-giup",
 })
-_SLUG_RE = re.compile(r"^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$")
-_FALLBACK_NAME = "moi-gioi"
-
-
-class SlugError(Exception):
-    """Base of the rename refusals; .code is the API error code."""
-    code = "bad_slug"
-
-
-class BadSlug(SlugError):
-    code = "bad_slug"
-
-
-class SlugTaken(SlugError):
-    code = "slug_taken"
-
-    def __init__(self, suggest):
-        super().__init__(suggest)
-        self.suggest = suggest
-
-
-class RenameTooSoon(SlugError):
-    code = "rename_too_soon"
-
-    def __init__(self, until):
-        super().__init__(until)
-        self.until = until
+# BROKERKHO-SETTINGS (Khanh 04/12): the page name is the broker's Telegram username, lower case, '_' kept (like t.me);
+# no username, or a username that is a system path -> the Telegram id. Nobody types a name, so nobody sees a "taken" check.
+_TG_USERNAME_RE = re.compile(r"^[a-z][a-z0-9_]{3,31}$")
+MIGRATION_KEY = "page_name_username_0412"
 
 
 # ---------------------------------------------------------------- schema
@@ -110,54 +85,66 @@ CREATE TABLE IF NOT EXISTS broker_phone_verifications (
     phone       TEXT NOT NULL,
     verified_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS broker_page_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """ % ",".join("'%s'" % x for x in LIST_STYLES))
+    _migrate_names(conn)
 
 
-# ---------------------------------------------------------------- name rules
-def validate_slug(text):
-    """Pure: the lower-cased name, or ValueError (spec 5.1). No accents, no '_', 3-30 chars, starts with a letter."""
-    value = str(text or "").strip().lower()
-    if not _SLUG_RE.match(value):
-        raise ValueError("bad_slug")
-    return value
+def _migrate_names(conn):
+    """Once (Khanh 04/12): pages made before the username rule move to the username in brokers.username, or to the
+    Telegram id; the old name redirects for 90 days. Later changes follow the username when the broker opens the screen."""
+    if conn.execute("SELECT 1 FROM broker_page_meta WHERE key = ?", (MIGRATION_KEY,)).fetchone():
+        return
+    now = time.time()
+    rows = conn.execute("SELECT p.broker_id, b.username FROM broker_pages p LEFT JOIN brokers b ON b.user_id = p.broker_id"
+                        " ORDER BY p.broker_id").fetchall()
+    for row in rows:
+        _sync(conn, row[0], row[1], now)
+    conn.execute("INSERT OR REPLACE INTO broker_page_meta(key, value) VALUES (?, ?)", (MIGRATION_KEY, str(now)))
 
 
-def _fold(text):
-    text = unicodedata.normalize("NFD", str(text or "").replace("đ", "d").replace("Đ", "D"))
-    return "".join(c for c in text if not unicodedata.combining(c)).lower()
+# ---------------------------------------------------------------- name rules (Khanh 04/12)
+def page_name_for(broker_id, username):
+    """Pure: the page name for this broker. Username lower-cased when it has Telegram's form and is not a system path,
+    else the Telegram id (never taken by anyone else: ids are unique and a username never is all digits)."""
+    name = str(username or "").strip().lstrip("@").lower()
+    if _TG_USERNAME_RE.match(name) and name not in RESERVED_SLUGS:
+        return name
+    return str(int(broker_id))
 
 
-def _taken(conn, slug, broker_id, now):
-    """True when `slug` is a reserved name, another broker's name or another broker's unexpired old name (spec 5.3)."""
-    if slug in RESERVED_SLUGS:
-        return True
-    row = conn.execute("SELECT broker_id FROM broker_pages WHERE slug = ?", (slug,)).fetchone()
-    if row and row["broker_id"] != broker_id:
-        return True
-    row = conn.execute("SELECT broker_id FROM broker_page_aliases WHERE slug = ? AND expires_at > ?",
-                       (slug, now)).fetchone()
-    return bool(row and row["broker_id"] != broker_id)
+def _sync(conn, broker_id, username, now):
+    """Give the broker the name page_name_for() says, inside the caller's transaction. A username wins over another
+    broker's old redirect and over another broker's not-yet-synced current name (that broker moves to its id, Khanh 04/12).
+    The broker's own previous name redirects for 90 days. Creates the page row when missing."""
+    target = page_name_for(broker_id, username)
+    if target != str(int(broker_id)):
+        other = conn.execute("SELECT broker_id FROM broker_pages WHERE slug = ? AND broker_id != ?",
+                             (target, broker_id)).fetchone()
+        if other:
+            conn.execute("UPDATE broker_pages SET slug = ?, updated_at = ? WHERE broker_id = ?",
+                         (str(int(other[0])), now, other[0]))
+        conn.execute("DELETE FROM broker_page_aliases WHERE slug = ? AND broker_id != ?", (target, broker_id))
+    row = conn.execute("SELECT slug FROM broker_pages WHERE broker_id = ?", (broker_id,)).fetchone()
+    if row is None:
+        conn.execute("INSERT INTO broker_pages(broker_id, slug, created_at, updated_at) VALUES (?,?,?,?)",
+                     (broker_id, target, now, now))
+        return
+    old = str(row[0]).lower()
+    if old == target:
+        return
+    conn.execute("INSERT OR REPLACE INTO broker_page_aliases(slug, broker_id, created_at, expires_at) VALUES (?,?,?,?)",
+                 (old, broker_id, now, now + ALIAS_TTL))
+    conn.execute("DELETE FROM broker_page_aliases WHERE slug = ? AND broker_id = ?", (target, broker_id))
+    conn.execute("UPDATE broker_pages SET slug = ?, slug_changed_at = ?, updated_at = ? WHERE broker_id = ?",
+                 (target, now, now, broker_id))
 
 
-def _suggest(conn, base, broker_id, now):
-    slug = re.sub(r"[^a-z0-9]+", "-", _fold(base)).strip("-")[:30].strip("-")
-    if not _SLUG_RE.match(slug):
-        slug = _FALLBACK_NAME
-    if not _taken(conn, slug, broker_id, now):
-        return slug
-    n = 2
-    while True:
-        tail = "-%d" % n
-        cand = slug[:30 - len(tail)].rstrip("-") + tail
-        if _SLUG_RE.match(cand) and not _taken(conn, cand, broker_id, now):
-            return cand
-        n += 1
-
-
-def suggest_slug(base, broker_id=None, *, now=None, path=None):
-    """Free name from a broker's name: accents dropped, hyphens, then -2, -3... (spec 5.3)."""
-    with closing(connect(path)) as conn:
-        return _suggest(conn, base, broker_id, now or time.time())
+def slug_is_username(page, broker_id):
+    return bool(page) and page["slug"] != str(int(broker_id))
 
 
 # ---------------------------------------------------------------- page row
@@ -171,24 +158,24 @@ def get_page(broker_id, path=None):
         return _page(conn, broker_id)
 
 
-def get_or_create_page(broker_id, name="", *, now=None, path=None):
-    """The broker's page row; the first call creates it with a suggested name (not a rename, spec 5.3)."""
+def sync_page_name(broker_id, username, *, now=None, path=None):
+    """The broker's page row, named after `username` (None = no username). Called each time the broker opens the screen."""
     now = now or time.time()
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _sync(conn, broker_id, username, now)
+        conn.commit()
+        return _page(conn, broker_id)
+
+
+def get_or_create_page(broker_id, *, now=None, path=None):
+    """The broker's page row; when missing, created with the name from brokers.username (or the id)."""
     with closing(connect(path)) as conn:
         page = _page(conn, broker_id)
         if page:
             return page
-        if not name:
-            row = conn.execute("SELECT display_name, name FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
-            name = (row["display_name"] or row["name"]) if row else ""
-        conn.execute("BEGIN IMMEDIATE")
-        page = _page(conn, broker_id)
-        if not page:
-            conn.execute("INSERT INTO broker_pages(broker_id, slug, created_at, updated_at) VALUES (?,?,?,?)",
-                         (broker_id, _suggest(conn, name, broker_id, now), now, now))
-            page = _page(conn, broker_id)
-        conn.commit()
-        return page
+        row = conn.execute("SELECT username FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
+    return sync_page_name(broker_id, row["username"] if row else None, now=now, path=path)
 
 
 _FIELDS = ("avatar_url", "cover_url", "palette", "list_style", "seo_index", "og_image_listing_id", "og_description")
@@ -206,64 +193,6 @@ def update_page(broker_id, fields, *, now=None, path=None):
                          (*sets.values(), now or time.time(), broker_id))
             conn.commit()
         return _page(conn, broker_id)
-
-
-def rename(broker_id, new_slug, *, now=None, path=None):
-    """Change the name (spec 5.4). Returns the page row. Raises BadSlug, SlugTaken(suggest), RenameTooSoon(until)."""
-    now = now or time.time()
-    low = str(new_slug or "").strip().lower()
-    with closing(connect(path)) as conn:
-        if low in RESERVED_SLUGS:                       # a reserved word reads as taken even when it is too short ('v3')
-            raise SlugTaken(_suggest(conn, low, broker_id, now))
-    try:
-        slug = validate_slug(new_slug)
-    except ValueError:
-        raise BadSlug() from None
-    with closing(connect(path)) as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        page = _page(conn, broker_id)
-        if not page:
-            conn.rollback()
-            raise BadSlug()
-        if slug == page["slug"].lower():
-            conn.rollback()
-            return page                                   # the same name again: free, not a rename
-        if _taken(conn, slug, broker_id, now):
-            conn.rollback()
-            raise SlugTaken(_suggest(conn, slug, broker_id, now))
-        changed = page["slug_changed_at"]
-        if changed is not None and now < changed + RENAME_GAP:
-            conn.rollback()
-            raise RenameTooSoon(changed + RENAME_GAP)
-        conn.execute("INSERT OR REPLACE INTO broker_page_aliases(slug, broker_id, created_at, expires_at)"
-                     " VALUES (?,?,?,?)", (page["slug"].lower(), broker_id, now, now + ALIAS_TTL))
-        conn.execute("DELETE FROM broker_page_aliases WHERE slug = ? AND broker_id = ?", (slug, broker_id))
-        conn.execute("UPDATE broker_pages SET slug = ?, slug_changed_at = ?, updated_at = ? WHERE broker_id = ?",
-                     (slug, now, now, broker_id))
-        conn.commit()
-        return _page(conn, broker_id)
-
-
-def can_rename_after(page):
-    changed = (page or {}).get("slug_changed_at")
-    return None if changed is None else changed + RENAME_GAP
-
-
-def revoke_slug(broker_id, actor_id, *, now=None, path=None):
-    """Admin only (spec 5.6): a fresh name from 'moi-gioi', no redirect from the old one, rename counter reset."""
-    now = now or time.time()
-    with closing(connect(path)) as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        if not _page(conn, broker_id):
-            conn.rollback()
-            return None
-        conn.execute("DELETE FROM broker_page_aliases WHERE broker_id = ?", (broker_id,))
-        conn.execute("UPDATE broker_pages SET slug = ?, slug_changed_at = NULL, updated_at = ? WHERE broker_id = ?",
-                     ("tmp-revoke-%d" % broker_id, now, broker_id))
-        new = _suggest(conn, _FALLBACK_NAME, broker_id, now)
-        conn.execute("UPDATE broker_pages SET slug = ? WHERE broker_id = ?", (new, broker_id))
-        conn.commit()
-        return new
 
 
 def format_vn_date(ts):
