@@ -158,6 +158,11 @@
     }
     return h + '</div>';
   }
+  function bridgeTierCard(tier) {
+    return '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.tile('lock', 'orange', 36, 20) +
+      '<b class="v3-brg__n">Premium</b></div><p class="v3-brg__p">' + esc(tier.text || '') + '</p>' +
+      '<div class="v3-brg__acts"><button type="button" class="tn-btn" data-go="/profile/upgrade">Xem gói Premium</button></div></div>';
+  }
   /* =====================================================================
    * Thong tin lien lac (/settings/contacts, CONTACTSET 29/11). Khac "Lien ket Zalo / WhatsApp" (cau chuyen tiep bai ve bot):
    * day la kenh KHACH dung de lien he moi gioi, hien thanh nut tren trang chia se /s/. Du lieu: GET /api/profile (khoa contacts)
@@ -377,7 +382,10 @@
     var body = ctx.el.querySelector('[data-body]');
     var data = null, codes = {};
     function html() {
-      return BRIDGE_ORDER.map(function (k) { return bridgeCard(k, data && data[k], codes[k]); }).join('') +
+      var tier = (data && data.tier) || {};
+      var cards = tier.locked ? bridgeTierCard(tier) : BRIDGE_ORDER.map(function (k) { return bridgeCard(k, data && data[k], codes[k]); }).join('');
+      if (!tier.locked && tier.grace_until && tier.text) cards = '<p class="v3-note">' + I.clock(16) + '<span>' + esc(tier.text) + '</span></p>' + cards;
+      return cards +
         '<p class="tn-fnote" data-brg-msg role="status"></p>';
     }
     function paint() { body.innerHTML = html(); }

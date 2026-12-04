@@ -50,6 +50,7 @@ FEATURE_TIER = {
     "followup": "free",
     "broadcast": "premium",
     "s_stock": "premium",
+    "bridge": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -64,6 +65,7 @@ FEATURE_NAME_VI = {
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
     "s_stock": "Trang kho riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
+    "bridge": "Cầu Zalo/WhatsApp",
 }
 
 

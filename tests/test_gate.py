@@ -20,6 +20,7 @@ EXPECTED_FEATURE_TIER = {
     "fb_multilang": "premium", "viewings": "free", "templates": "premium",
     "commission": "free", "refresh": "free", "send2client": "free",
     "followup": "free", "broadcast": "premium", "s_stock": "premium",
+    "bridge": "premium",   # BRIDGETIER: Khanh chốt Q3 04/12/2026, cầu Zalo/WA vào Premium
 }
 
 

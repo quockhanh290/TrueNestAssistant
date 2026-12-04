@@ -116,6 +116,8 @@ class TestLinkCommandsNameTheReceiver:
         monkeypatch.setenv("WA_PHONE_NUMBER_ID", "1234567890123")
         db.init_db()
         db.get_or_create_broker(7_281_101, "mg", "MG")
+        # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+        db.set_tier(7_281_101, "premium", days=0)
         out = []
 
         async def reply_text(text, **kw):

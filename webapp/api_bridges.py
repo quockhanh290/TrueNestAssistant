@@ -6,6 +6,7 @@ Bot commands /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp call the
 same db.bridge_links functions (bot = web).
 """
 from db import bridge_links as bl
+from db import bridge_tier
 
 
 def _pn(broker_id):
@@ -26,11 +27,27 @@ def get_bridges_api(broker_id):
     for ch, st in out.items():
         if st.get("enabled"):
             st.update(bl.link_payload(ch, pn=_pn(broker_id)))
+    out["tier"] = bridge_tier.tier_status(broker_id)
     return out, 200
+
+
+def _tier_error(broker_id):
+    refusal = bridge_tier.bridge_refusal(broker_id)
+    if refusal is None:
+        return None
+    return {
+        "error": "tier_required",
+        "feature": "bridge",
+        "text": refusal["text_vi"],
+        "trial_available": refusal["trial_available"],
+    }, 402
 
 
 def post_code_api(broker_id, body):
     """POST /api/bridges/code {"channel"} -> {"code", "ttl_min"}; 409 when the bridge is off."""
+    tier_error = _tier_error(broker_id)
+    if tier_error is not None:
+        return tier_error
     ch = _channel(body)
     if not ch:
         return {"error": "bad_channel"}, 400
@@ -46,6 +63,9 @@ def post_send_api(broker_id, body):
 
     Dùng mã còn hạn mới nhất; hết hạn thì cấp mã mới (hẹn nhắc như thường). Tin đi qua outbox
     (ntype bridge_link_send) như mọi tin web -> bot. Trả cùng dạng /api/bridges/code + "queued"."""
+    tier_error = _tier_error(broker_id)
+    if tier_error is not None:
+        return tier_error
     ch = _channel(body)
     if not ch:
         return {"error": "bad_channel"}, 400
