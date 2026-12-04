@@ -179,3 +179,58 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 }
 @media (max-width:420px){.pg-tg{padding:0 6px;font-size:13px}.pg-go{padding:0 12px;font-size:13.5px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Khung dien thoai demo: thay 100svh cua CSS demo v5 bang --vh0 (chot trong v8.js) de khong co gian khi cuon (03/12).
+   Thu tu: luat chung roi luat >=900px, cung do uu tien va dung sau CSS demo nen de len ca hai. */
+.dm-phone{width:min(84vw,320px,calc((var(--vh0,100svh) - 150px) * .462))}
+@media (min-width:900px){.dm-phone{width:min(320px,calc((var(--vh0,100svh) - 190px) * .462))}}
+
+/* ===== 04/12 (Khanh duyet, docs/research/landing-v33-review-2026-12-04.md) =====
+   Tran khoang cach: le khoi <= 48px dien thoai / 64px may tinh. Khoang duoi dien thoai giua cac buoc co theo chieu cao man
+   (cung --vh0 voi khung dien thoai): 844px cao -> 40px, 667px -> ~32px; may tinh tran 56px. */
+.path{padding:48px 0 24px}
+.path ol{margin-top:24px;gap:0}
+.step{padding:clamp(8px,calc(var(--vh0,100svh) * .024),20px) 0}
+.more{padding:48px 0}
+.stats{padding:32px 0 48px}
+.ew{padding-top:48px}
+.ft{padding:40px 0 32px}
+/* khung dien thoai ngoai cac buoc (viec nho, Dashboard, Ember) nho hon tren dien thoai: ~540px cao thay 692px */
+@media (max-width:899px){.more .dm-phone,.stats .dm-phone,.ember .dm-phone{width:min(84vw,252px,calc((var(--vh0,100svh) - 150px) * .462))}}
+.mgh{margin-top:6px;font-size:13px;font-weight:600;color:var(--b-ink-3)}
+.phase{font-size:13.5px;font-weight:600;color:var(--b-ink-3)}
+/* gia/goi dang tab */
+.plans,.faq{padding:48px 0 32px}
+.plans h2,.faq h2,.endcta h2{font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em;max-width:860px}
+.ptabs{display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--b-surface-2)}
+.ptab{min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;color:var(--b-ink-2);user-select:none}
+.ptab[aria-selected=true]{background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow)}
+.plan{margin-top:12px;padding:18px 20px;border:1px solid var(--b-line);border-radius:18px;background:var(--b-surface);max-width:560px}
+.plan[hidden]{display:none}
+.plan .pr{font:700 34px/1.1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.plan .pr small{font:500 16px 'Be Vietnam Pro',sans-serif;color:var(--b-ink-2)}
+.plan ul{margin-top:10px;display:grid;gap:6px;padding-left:18px;font-size:15.5px}
+.plan .pn{margin-top:10px;color:var(--b-ink-3);font-size:14px}
+.fee{margin-top:12px;max-width:560px;color:var(--b-ink-2);font-size:14.5px}
+.fee a,.faq .all{color:var(--b-link)}
+/* hoi dap */
+.qa{margin-top:16px;max-width:760px}
+.qa details{border-top:1px solid var(--b-line)}
+.qa details:last-child{border-bottom:1px solid var(--b-line)}
+.qa summary{min-height:48px;padding:12px 0;font-weight:600;cursor:pointer;user-select:none}
+.qa details p{padding:0 0 14px;color:var(--b-ink-2);font-size:15.5px}
+.faq .all{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;text-underline-offset:4px}
+/* keu goi cuoi trang */
+.endcta{padding:48px 0;background:var(--b-surface-2);text-align:center}
+.endcta .pg-w{display:grid;justify-items:center;gap:14px}
+.endcta p{color:var(--b-ink-2)}
+.endcta .note{color:var(--b-ink-3);font-size:14px}
+@media (min-width:900px){
+  .path{padding:64px 0 40px}
+  .step{padding:clamp(12px,calc(var(--vh0,100svh) * .028),28px) 0}
+  .more{padding:64px 0}
+  .stats{padding:48px 0 64px}
+  .ew{padding-top:64px}
+  .ember .et{padding-bottom:64px}
+  .plans,.faq{padding:64px 0 40px}
+  .endcta{padding:64px 0}
+}
