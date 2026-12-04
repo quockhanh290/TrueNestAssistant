@@ -97,7 +97,7 @@ Nếu chưa muốn làm Stars: chạy C tạm thời (vùng xám), hoặc E (b�
 **Lưu ý:** ngoại lệ của Apple hay Google **không tự động** thành ngoại lệ của Telegram.
 - Telegram chỉ mượn **định nghĩa** hàng số (1.1).
 - Trong mục hỏi đáp, Telegram chỉ dẫn 3.1.1, 3.1.1(a) và 3.1.3(b). Telegram **không nhắc** các mục 3.1.3(c), (e), (f) của Apple, cũng không nhắc kiểu "app chỉ để dùng" của Google. [XM]
-- Vì vậy, khi một ngoại lệ của Apple/Google hợp với TrueNest, đó chỉ là lý lẽ để hỏi Telegram, chưa phải quyền được dùng.
+- Vì vậy, khi một ngoại lệ của Apple/Google hợp với TrueNest, đó chỉ là lý lẽ để tự bảo vệ nếu bị nhắc, chưa phải quyền được dùng.
 
 ### 2.1 Gói Premium có phải hàng số không
 - AP 3.1.1: bán mở khoá tính năng hay gói thuê bao thì "you must use in-app purchase", liệt kê cả "subscriptions". [XM]
@@ -221,7 +221,7 @@ Nguồn nói thẳng là Apple, áp vào Telegram theo mục 2.4. [suy luận t�
 
 ## 6. Còn thiếu (ai kiểm)
 1. **Chữ trong thư 17/11 gửi chủ bot** (ảnh ở Kod.ru và kênh t.me/ostorozhno_novosti/57295). [CK] Có thể giao Sonnet đọc ảnh.
-2. **Telegram nói gì với ca "trả trên web, bot im lặng"** (phương án C): chỉ Telegram trả lời được. Câu hỏi soạn sẵn ở bản trước, mục 11.4. Chưa gửi. Khanh tự gửi qua @BotSupport.
+2. **Telegram nói gì với ca "trả trên web, bot im lặng"** (phương án C): chưa có nguồn. Khanh quyết 04/12 **không hỏi Telegram**, vì hỏi là mời họ tới kiểm. Bỏ câu hỏi soạn sẵn ở mục 11.4 bản trước. Ca này để ở nhãn [TBC].
 3. Giá Stars bằng VND trong app ở Việt Nam, và rút qua Fragment từ Việt Nam: **mua thử** mới biết. [CK]
 4. Đường đổi crypto ra VND hợp pháp: luật sư hoặc kế toán Việt Nam. [TBC]
 5. Màn thanh toán **bên trong** bot của CRMChat, BotHelp...: phải đăng ký mới thấy. [CK]
@@ -235,3 +235,145 @@ Chọn đường thu gói Premium. **Đề xuất D**, chia hai bước:
 Nếu không muốn đụng Stars: C (tạm thời) hoặc E.
 
 **Cổng kiểm đề xuất cho bước 1:** tìm trong mọi tin bot và màn mini app các chữ "chuyển khoản", "STK", "truenest.vn" đi kèm "gia hạn/thanh toán". Kết quả phải bằng 0, trừ luồng phí 30%.
+
+---
+
+# Lượt bổ sung (04/12): kiểm kê code, phí 30%, gửi link web, cách ít gây chú ý
+
+Khanh bổ sung: không hỏi Telegram; kiểm kê mọi chỗ dính thanh toán trong code; tách riêng phí 30%; trả lời câu «bot gửi link thanh toán qua web được không».
+
+## 8. Bot gửi link thanh toán web (truenest.vn) được không?
+
+**Trả lời ngắn:** với gói Premium, **không nên**. Không nguồn nào cho phép ở Việt Nam, và luật Telegram dựa vào thì cấm. [XM từng mắt xích; áp vào Telegram là suy luận]
+
+Nguồn:
+- **Telegram:** điều khoản và trang Stars **không có câu nào** về link ra trang thanh toán ngoài, kể cả cho Mỹ hay châu Âu. [XM: không có]
+  - Mục hỏi đáp Stars dẫn Apple 3.1.1(a): đây là mục chỉ cho link ra ngoài ở **gian hàng Mỹ**.
+- **Apple trong app** (3.1.3): không được "encourage users to use a purchasing method other than in-app purchase". Câu này có cả nút và link. [XM]
+- **Apple, các ngoại lệ được đặt link** đều không có Việt Nam: [XM: trang Apple mở được, câu trích qua công cụ tóm tắt]
+  - Mỹ, sau vụ Epic: 3.1.1(a).
+  - Hà Lan: chỉ app hẹn hò ("dating apps on the Netherlands storefront").
+  - EU: 27 nước + Iceland, Na Uy.
+- **Google** (GP mục 4): cấm dẫn sang cách trả khác bằng "buttons, links, messaging". [XM]
+  - Các chương trình thanh toán thay thế: EEA, Úc, Brazil, Indonesia, Nhật, Nam Phi, Anh, Hàn, Ấn Độ, Mỹ. **Không có Việt Nam.** [XM]
+  - Google cho ghi chữ **không link**, nhưng chỉ với app "chỉ để dùng" không bán gì trong app (GC).
+
+**Bốn kiểu đặt link:**
+
+| Kiểu | Đánh giá | Nhãn |
+|---|---|---|
+| Bot tự gửi link trong tin (hết hạn, nhắc gia hạn) | Cấm. Đây là "lời mời trả ở ngoài" điển hình | [suy luận từ XM, chắc cao] |
+| Môi giới gõ lệnh xin, bot trả link | Vẫn là link trong app; luật Apple/Google không phân biệt ai hỏi trước | [suy luận, chắc cao] |
+| Nút mở trang web trong mini app | Như trên; mini app là một phần của app Telegram | [suy luận, chắc cao] |
+| Link trên trang hồ sơ hay landing truenest.vn (trang web, ngoài Telegram) | Được: là trang web của TrueNest, ngoài app. Nhưng **mini app không được dẫn tới đó để trả** | [suy luận từ Apple "communications outside of the app"] |
+| Email, Zalo, SMS gửi link | Được (Apple 3.1.3, Google GC đều cho nhắn ngoài app) | [XM theo luật kho; Telegram không nói] |
+
+**Các bot khác:** CRMChat (FAQ ngày 08/10/2025) cho chọn gói **trong bot**, nhập email, rồi hoá đơn Stripe hoặc crypto gửi **qua email**. Trả tiền ngoài Telegram. «Укажите свой адрес электронной почты, на который мы отправим счет» (nhập email để nhận hoá đơn). [XM: trang mở được]
+- Chưa thấy họ đổi gì sau 17/11 (mục 4). Họ chưa bị khoá **không chứng minh** cách đó được phép. [TBC]
+- Cách của CRMChat đẩy link sang email là gần với luật Apple nhất. Nhưng bước "chọn gói trong bot" vẫn là bán trong app. [suy luận]
+
+## 9. Kiểm kê: mọi chỗ trong code dính thanh toán (đọc code 04/12, main `b2e40765` + nhánh BRIDGETIER)
+
+Rủi ro theo DT §6.2:
+- **Cao:** có giá, số tài khoản hoặc nút trả tiền cho gói Premium. Đúng ca ST nói cấm. [XM]
+- **Vừa:** lời mời nâng gói không giá, không cách trả. Theo Apple vẫn là lời mời mua; nhưng nếu bên trong bot có nút Stars thì đúng luật. [suy luận]
+- **Thấp:** chỉ báo trạng thái ("đang dùng Free/Premium", "đã hết hạn"), hoặc màn chỉ admin thấy.
+
+Cột phương án:
+- **B, D:** gắn vào hoá đơn Stars.
+- **C:** bot im, chỉ báo trạng thái.
+- **E:** bỏ gói, chỉ còn phí 30%.
+
+### 9.1 Gói Premium
+
+| # | Chỗ | Tệp:dòng | Loại | Rủi ro | B / D | C | E |
+|---|---|---|---|---|---|---|---|
+| P1 | Màn gói trong bot (`/premium`, nút menu "Gói"): "Premium — 149k/tháng", "💳 Chuyển khoản tới:" + nội dung CK | `account/feat_premium.py:137-148`, lệnh ở `bot.py:2737`, `:1927`, `:1939` | hiện giá + hướng dẫn CK | **Cao** [XM] | Thay khối CK bằng nút "Mua bằng Stars" (hoá đơn XTR, giá Stars) | Chỉ ghi "Đang dùng: Free/Premium, hết hạn ngày …". Không giá, không cách trả | Gỡ màn gói, giữ dòng trạng thái |
+| P2 | Nút "💎 Đăng ký Premium (149k/tháng)" → "Chuyển khoản tới…" → "✅ Tôi đã chuyển khoản" → báo ops `/approve` | `account/feat_premium.py:151-160`, `:193-218`, `:233-271` | nút trả tiền + hướng dẫn CK | **Cao** [XM] | Thay bằng hoá đơn Stars; bỏ "Tôi đã chuyển khoản" | Gỡ cả luồng | Gỡ |
+| P3 | Màn mini app "Nâng cấp gói" `/profile/upgrade`: thẻ giá, khối "Chuyển khoản" (transfer_info), nút "Nâng cấp Premium", "duyệt thủ công sau khi nhận chuyển khoản" | `webapp/static/v3/pages-settings.js:850-915`; v2 `pages-more.js:600-659`; API `webapp/server.py:844-845` → `api_clients_deals.py:1328-1349` | hiện giá + CK + nút trả tiền | **Cao** [XM] | Nút mở hoá đơn Stars (`openInvoice`); bỏ khối CK | Màn chỉ còn trạng thái gói + quyền lợi, không giá, không nút | Gỡ route |
+| P4 | Dòng Cài đặt "Nâng cấp gói — Thêm quyền lợi cho tài khoản" | `pages-settings.js:840` (main), `:848` (BRIDGETIER) | nhắc nâng gói | Vừa | Giữ (dẫn tới mua Stars) | Đổi thành "Gói của tôi" (chỉ xem) | Gỡ |
+| P5 | Chặn tính năng cho gói Free: "🔒 … là tính năng Premium 💎 (149k/tháng). … nâng cấp để dùng nhé" + nút "💎 Xem các gói" | `db/gate.py:369-385`, `account/feat_premium.py:111-134`; gọi từ `bot.py:1404`, `:1654`, `:1998`, `:2097`, `:2214` | nhắc nâng gói + **hiện giá** | **Cao** (có giá) | Giữ câu, nút dẫn tới Stars | "… là tính năng của gói Premium." Không giá, không nút mua | Gỡ chặn |
+| P6 | Mini app chặn tính năng: "Cần gói Premium" + "Xem các gói"; xbroker "Nâng gói Premium để trả lời tiếp"; trang kho "Xem gói Premium" (402) | `webapp/static/v2/ui2.js:208`, `:219`, `:518-521`; `forms.js:434-437`; `api.py:1811-1812`, `:1925`, `:1930`; `v3/pages-xbroker.js:19-22`; `pages-broker-page.js:~35`; `pages-matches.js:21`; `pages-clients.js:195`; `pages-post3.js:20`, `:107` | nhắc nâng gói | Vừa | Giữ, nút tới Stars | Bỏ nút "Xem các gói", giữ "Cần gói Premium" | Gỡ chặn |
+| P7 | Dùng thử 14 ngày (bot, mini app, tin hết thử "pilot_ended") | `feat_premium.py:154-155`, `:221-230`; `broker_clients/feat_match.py:1459-1474`; `account/feat_payment.py:101-107`; `api_clients_deals.py:1351`; `pages-settings.js:~913` | dùng thử | Thấp (miễn phí, không trả tiền) [suy luận] | Giữ | Giữ | Gỡ |
+| P8 | Tin hết lượt thử: "Nâng cấp gói PRO để dùng không giới hạn nhé!" + "⭐ Xem gói" (còn chữ PRO cũ) | `reminders/feat_notify.py:139-168` | nhắc nâng gói | Vừa | Sửa chữ, nút tới Stars | Bỏ câu mời và nút | Gỡ |
+| P9 | Hết hạn: "Gói Premium … đã hết hạn ạ. Từ nay … gói Free" + nút "💎 Xem gói" | `reminders/feat_reminders.py:25-39` | nhắc hết hạn | Vừa (do có nút) | Giữ, nút tới Stars | **Giữ câu, bỏ nút** (mẫu đúng cho C) | Gỡ |
+| P10 | Ops nhắc trước 3 ngày: "… hết hạn ngày … gia hạn trước ngày đó" + nút gói | `account/ops_signals_money.py:55-63`, `:161-177`; `feat_match.py:929` | nhắc gia hạn (bot tự gửi) | Vừa | Giữ, nút tới Stars | Đổi sang email/Zalo, hoặc chỉ báo ngày hết hạn | Gỡ |
+| P11 | Kích hoạt: "Gói Premium 💎 … đã được kích hoạt! Dùng tới …" | `account/admin_billing.py:267-274` | trạng thái | Thấp | Gửi sau khi Stars trả xong | Giữ | Gỡ |
+| P12 | Trợ giúp: "/premium — Xem gói đang dùng và nâng cấp"; chủ đề "💎 Gói" | `account/help_commands.py:68`; `bot.py:418`, `:427` | nhắc nâng gói | Thấp–vừa | Giữ | "Xem gói đang dùng" | Gỡ |
+| P13 | Huy hiệu Free/Premium ở trang chính, cài đặt | `v3/pages-hub.js:8`, `pages-settings.js:8-10` | trạng thái | Thấp | Giữ | Giữ | Gỡ |
+| P14 | Duyệt tay `/approve`, `/testtier`, `/pilotmode`, màn admin đặt gói, CLI ops | `feat_premium.py:50-100`, `:274-343`; `admin_billing.py:277-338`; `tgkit/ops_report.py:520-524`; `pages-admin3.js` | admin | Thấp (chỉ admin) | Giữ cho ca hoàn tiền, ngoại lệ | Giữ: kích hoạt sau khi web báo đã trả | Giữ đặt tay |
+| **BT1** | **BRIDGETIER** (nhánh `claude/tier-study-89f36b`): C1 "… là quyền của gói Premium ({price}/tháng)…"; C4a, C4b có giá; C2, C3 "nâng Premium" | `db/bridge_tier.py:12-17` (nhánh) | nhắc nâng gói + **hiện giá** | **Cao** (có giá, bot tự gửi) | Giữ, nút tới Stars | **Bỏ `({price}/tháng)` và "nâng Premium"**, chỉ "là quyền của gói Premium" | Không gộp nhánh |
+| **BT2** | BRIDGETIER: nút "Xem gói Premium" (mở `/profile/upgrade`) + "Dùng thử 14 ngày" trong luồng cầu Zalo/WA | `db/bridge_tier.py:20-21`; `intake/feat_bridge.py:49-51` (nhánh) | nhắc nâng gói | Vừa | Giữ | Bỏ nút "Xem gói Premium", giữ dùng thử | Không gộp |
+| **BT3** | BRIDGETIER: thẻ cầu trong Cài đặt mini app "Xem gói Premium" | `webapp/static/v3/pages-settings.js:164` (nhánh) | nhắc nâng gói | Vừa | Giữ | Bỏ nút | Không gộp |
+
+**Riêng BRIDGETIER:**
+- Tin C1–C3 do bot **tự gửi qua cầu Zalo/WhatsApp**: chữ nằm trong Zalo/WhatsApp, không nằm trong Telegram.
+- Theo Apple ("communications outside of the app") thì phần gửi qua Zalo/WA có thể coi là ngoài app. [suy luận]
+- Nút và màn mini app thì vẫn ở trong Telegram.
+- **Đề xuất:** nếu gộp trước khi chọn phương án, ít nhất bỏ `({price}/tháng)` khỏi C1, C4a, C4b. Bản thân câu trong nhánh hiện chưa có số tài khoản. [XM: đã đọc diff]
+
+### 9.2 Phí thành công 30% (đòi nợ, chặn khi nợ, nhận biên lai)
+
+| # | Chỗ | Tệp:dòng | Loại |
+|---|---|---|---|
+| F1 | Hướng dẫn CK phí sau khi ghi deal: "chuyển phí platform (30% hoa hồng)", ngân hàng, MoMo, số tiền, nội dung | `account/feat_payment.py:110-130`; gửi từ `broker_clients/feat_deals.py:~725-731`, `feat_match.py:1445-1453` | hướng dẫn CK |
+| F2 | Chặn đăng tin khi nợ quá 7 ngày (C1) + nút "Đã thanh toán" → `/v3/pay` | `account/debt_text.py:23-52`; `intake/feat_intake.py:5179`, `:5706`; `listings/feat_listings.py:543`; `feat_refresh.py:54`; `feat_stale.py:196`, `:456`; mini app `webapp/api.py:1046-1049` (402) | đòi / chặn nợ |
+| F3 | Ops nhắc phí (C18) + nút "Thanh toán phí" | `account/ops_signals_money.py:164-178` | đòi nợ |
+| F4 | Ngừng nhận khách TrueNest khi nợ + nút "Thanh toán phí" | `renter/feat_renter_dispatch.py:80-104`, `:197-199`, `:255-262`; câu ở `db/broker_terms.py:202-210` | đòi / chặn nợ |
+| F5 | Màn mini app "Phí cần thanh toán" `/v3/pay`: số tài khoản từ biến môi trường, tải "ảnh bill chuyển khoản", "Gửi bill" | `webapp/static/v3/pages-pay.js:36-62`; `webapp/api.py:2161-2225`, `:1190`; `server.py:711`, `:1472` | hướng dẫn STK + nhận biên lai |
+| F6 | Dòng trang chính "Phí cần thanh toán · N khoản quá hạn" | `v3/pages-hub.js:82-90` | đòi nợ |
+| F7 | Sau ghi deal trong mini app: "Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot" (**chữ lỗi thời**: bot không còn nhận bill) | `v3/pages-forms-more.js:~194-201`; v2 `pages-forms.js:~1075`; `v3/pages-deals.js:20-25` | hướng dẫn CK (lỗi thời) |
+| F8 | Điều khoản nhận khách TrueNest: 30% hoa hồng, trả trong 7 ngày | `v3/pages-terms.js:26`, `:39`; `db/broker_terms.py:~141-175` | hiện mức phí |
+| F9 | Callback bill cũ (`pay:receipt_yes`, `pay:pick`…), ops duyệt "Đã nhận tiền / Chưa thấy", AI soát bill | `account/feat_payment.py:149-355`, `:426-567`; `admin_billing.py:53-246`; `account/fee_bill.py`; `bill_vision.py` | nhận biên lai / admin |
+
+**Rủi ro phí 30% theo §6.2: vừa, tách riêng khỏi Premium.** [suy luận]
+- **Lý lẽ cho "ngoài đời":**
+  - DT §6.1: "Telegram does not process payments for physical goods and services." [XM]
+  - Apple 3.1.3(e) có "services that will be consumed outside of the app". [XM]
+  - Google miễn "physical services" (ví dụ "transportation services, cleaning services"). [XM]
+  - Phí 30% chỉ phát sinh khi có **hợp đồng thuê nhà thật** và tính trên hoa hồng thật. Giống tài xế trả phần trăm cho hãng xe sau chuyến đi.
+- **Lý lẽ ngược:**
+  - Kod.ru thuật lại thư 17/11: hàng số là «всё, за что бот берёт деньги и что доставляется в цифровом виде» (mọi thứ bot thu tiền mà giao ở dạng số). [TBC: có thể là lời nhà báo]
+  - Thứ TrueNest giao cho môi giới là **thông tin khách thuê**, giao trong bot. Có thể bị coi là "bán lead số".
+  - Ngoài ra, chặn đăng tin khi nợ (F2) là khoá **tính năng phần mềm** vì chưa trả tiền: nhìn từ ngoài rất giống thu tiền dịch vụ số.
+- **Cách giảm rủi ro mà không đổi mô hình:**
+  1. Gọi đúng tên: "phí giới thiệu khách thuê, tính trên hợp đồng thuê", không gọi "phí sàn" hay "phí platform".
+  2. Chữ ở F1, F7 hiện ghi "phí platform", "phí sàn". Nên đổi, vì "platform" gợi dịch vụ số. [suy luận]
+  3. Nên chuyển việc thu sang ngoài Telegram như gói Premium (C). Phí này **không bắt buộc** chuyển: đây là đường giảm rủi ro, chưa phải bắt buộc. [suy luận]
+- **Mức độ so với Premium:** thấp hơn rõ, vì có lý lẽ "dịch vụ ngoài đời" có nguồn. Premium thì không có lý lẽ nào.
+
+## 10. Cách ít gây chú ý nhất mà vẫn đúng luật
+
+Nguyên tắc: **ít gây chú ý nhất là trong bot thật sự không có gì để thấy.** Telegram kiểm bằng cách nào thì chưa ai biết. [CK]
+
+**Không dùng mẹo che:** đổi chữ, viết tắt "ck", ảnh chứa số tài khoản, link rút gọn, giấu sau lệnh bí mật.
+- Đó vẫn là thu tiền trong app.
+- Bị thấy thì rõ là cố tình lách, xử nặng hơn.
+- Tài liệu này không đề xuất kiểu đó.
+
+**Bot và mini app ĐƯỢC nói:**
+- Trạng thái: "Đang dùng gói Free / Premium", "Gói Premium hết hạn ngày …", "Gói Premium đã hết hạn."
+- Tên quyền lợi: "… là tính năng của gói Premium." (không giá, không động từ mua)
+- Dùng thử miễn phí 14 ngày.
+- Phí 30% trong điều khoản nhận khách (dịch vụ ngoài đời, mục 9.2).
+- Nếu chọn D: nút mua bằng Stars.
+
+**Bot và mini app KHÔNG nói** (với gói Premium):
+- Giá VND ("149k/tháng", "149.000 ₫/tháng").
+- Số tài khoản, MoMo, nội dung chuyển khoản, ảnh QR.
+- Link hay tên trang để trả: "vào truenest.vn để gia hạn".
+- Nút "Tôi đã chuyển khoản", "Đăng ký Premium" dẫn tới chuyển khoản.
+- Câu mời: "nâng cấp", "gia hạn ngay", "Xem các gói" (nếu không có nút Stars).
+
+**Kênh nói chuyện tiền:** email, Zalo, SMS từ TrueNest (ngoài Telegram), và trang truenest.vn. Môi giới mới biết giá qua landing, nhóm Zalo, người giới thiệu.
+
+**Thứ tự làm (D hoặc C đều cần bước 1–3):**
+1. Gỡ P1, P2, khối CK ở P3, và giá ở P5. Đây là bốn chỗ rủi ro cao trên main.
+2. Sửa nhánh BRIDGETIER (BT1–BT3) **trước khi gộp**, bỏ giá và nút gói.
+3. P9, P10: bỏ nút, chuyển nhắc gia hạn sang email hoặc Zalo.
+4. Phí 30%: đổi chữ "phí sàn/platform" thành "phí giới thiệu khách thuê"; sửa chữ lỗi thời F7.
+5. Chọn D thì làm hoá đơn Stars; chọn C thì làm trang trả trên truenest.vn + mã nối tài khoản.
+
+**Cổng kiểm cho bước 1–3:**
+- Grep trong `account/`, `reminders/`, `db/gate.py`, `db/bridge_tier.py`, `intake/feat_bridge.py`, `webapp/static/v3/`, `webapp/static/v2/`: các chữ `149`, `/tháng`, `Chuyển khoản tới`, `transfer_info`, `Tôi đã chuyển khoản`, `Xem các gói`, `Xem gói`, `nâng cấp`, `nâng Premium`, `gia hạn`.
+- Kết quả chỉ được còn: luồng phí 30% (F1–F9), màn admin, test.
