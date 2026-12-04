@@ -41,6 +41,9 @@ TABLE = {
     "K33d": ("Trên 25 triệu", "Over 25M"),
     "K34": ("Xóa", "Clear"),
     "K35": ("Xem kết quả", "Show results"),
+    # Compare on /m/ (BROKERKHO-COMPARE): Khanh approved this line verbatim 04/12 (popup). The bottom button reuses the /s/
+    # line share_text "compare_n" ("So sánh {n} căn" / "Compare {n} homes"), no new copy.
+    "K36": ("Chọn để so sánh", "Select to compare"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     "M2": ("Mỗi vòng là một khu, không phải vị trí căn. Chạm vào khu để xem căn.",

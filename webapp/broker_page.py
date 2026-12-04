@@ -18,6 +18,7 @@ import broker_page_copy as copy
 import db
 import kho_public
 import share
+import share_text
 from broker_page_icons import svg
 from db import broker_page as bp
 from db import broker_contacts, gate, money, send_rules
@@ -421,13 +422,21 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
                  % (esc(_t("K10", lang)), len(items), "".join(
                      '<button type="button" class="v3-chip" data-area="%s">%s <span class="v3-chip__n">%d</span></button>' % (esc(a), esc(a), n)
                      for a, n in areas)))
+    cmp_toggle = cmp_bar = ""
+    if len(items) >= 2:
+        # BROKERKHO-COMPARE (Khanh 04/12): select mode toggles a check on each row; the bottom button (the select-screen
+        # exception of the design rules, shown only with >= 2 picked) opens /m/<name>/so-sanh?ids=...
+        cmp_toggle = ('<button type="button" class="v3-more m-cmp-toggle" data-cmp-toggle aria-pressed="false">%s%s</button>'
+                      % (svg("area", 16), esc(_t("K36", lang))))
+        cmp_bar = ('<div class="m-cmpbar" data-cmp-bar hidden><a class="tn-btn" data-cmp-go href="#" data-max="%d" data-tpl="%s">'
+                   '</a></div>' % (COMPARE_MAX, esc(share_text.TEXT[lang]["compare_n"])))
     if items:
         list_panel = ('<div class="m-panel" data-list-panel><div class="v3-sb"><label class="v3-search">%s'
                       '<input type="search" data-search placeholder="%s" aria-label="%s"></label>'
-                      '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button></div>%s%s'
+                      '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button></div>%s%s%s'
                       '<p class="v3-sub m-empty" data-empty hidden>%s</p></div>'
                       % (svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
-                         chips, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
+                         chips, cmp_toggle, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
         tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
                 '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
                 % (esc(_t("K6", lang)), esc(_t("K7", lang))))
@@ -436,7 +445,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href()), svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
-    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet
+    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet + cmp_bar
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
@@ -450,6 +459,8 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     lang = _lang(query)
     slug, _sep, lid = path.partition("/")
     lid = lid.strip("/")
+    if lid == COMPARE_PATH:
+        return compare_for(slug, raw_query, query, client_ip)
     ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug) and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid)
     verdict = bp.resolve_public(slug) if ok else "not_found"
     if verdict == "not_found":
@@ -474,6 +485,42 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
         except Exception:      # a counter never breaks the page
             pass
     return 200, html, ({} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
+
+
+COMPARE_PATH = "so-sanh"
+COMPARE_MAX = 6
+
+
+def compare_for(slug, raw_query, query, client_ip):
+    """BROKERKHO-COMPARE (Khanh 04/12/2026): GET /m/<name>/so-sanh?ids=a,b,... = the /s/ compare table for the picked
+    homes. Only listings on the page right now count (hidden / rented / another broker's / unknown are dropped), at most
+    COMPARE_MAX; fewer than two left, or a closed page, is the shared 404. Always noindex (a page made from a query)."""
+    lang = _lang(query)
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
+    verdict = bp.resolve_public(slug) if ok else "not_found"
+    if verdict == "not_found":
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    if isinstance(verdict, tuple):
+        return 301, "", {"Location": "/m/%s/%s" % (verdict[1], COMPARE_PATH) + (("?" + raw_query) if raw_query else "")}
+    broker_id = bp.broker_id_for_slug(slug)
+    ids = []
+    for lid in str(query.get("ids") or "").split(","):
+        lid = lid.strip()
+        if lid and lid not in ids and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid) and bp.listing_on_page(broker_id, lid):
+            ids.append(lid)
+        if len(ids) >= COMPARE_MAX:
+            break
+    rows = [r for r in (db.get_listing(lid) for lid in ids) if r]
+    if len(rows) < 2:
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
+    page = bp.get_page(broker_id)
+    slug = slug.lower()
+    suffix = "?lang=en" if lang == "en" else ""
+    html = share.render_stock_compare(
+        broker_id, rows, lang, detail_hrefs=["/m/%s/%s%s" % (slug, quote(r["id"], safe=":"), suffix) for r in rows],
+        back_href="/m/%s%s" % (slug, suffix), self_href="/m/%s/%s" % (slug, COMPARE_PATH),
+        ids=",".join(ids), palette=page["palette"], client_ip=client_ip)
+    return 200, html, dict(NOT_FOUND_HEADERS)
 
 
 STOCK_ACTIONS = ("book", "booking-status", "booking-cancel", "contact", "report")

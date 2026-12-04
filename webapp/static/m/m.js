@@ -118,6 +118,46 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeFilter(); });
   }
 
+  /* So sánh (BROKERKHO-COMPARE, Khanh 04/12): bấm «Chọn để so sánh» -> chạm dòng để đánh dấu (tối đa data-max căn) thay vì mở
+   * chi tiết; chọn từ 2 căn hiện nút đáy «So sánh {n} căn» mở /m/<tên>/so-sanh. Căn đã chọn nhớ trên máy qua MData (lớp bọc nền tảng);
+   * tắt chế độ chọn thì bỏ hết. */
+  var ctog = $('[data-cmp-toggle]', listPanel), cbar = $('[data-cmp-bar]'), cgo = cbar && $('[data-cmp-go]', cbar);
+  if (ctog && cgo) {
+    var cmax = Number(cgo.getAttribute('data-max')) || 6, onPage = {};
+    $$('.v3-lr', listPanel).forEach(function (r) { onPage[r.getAttribute('data-id')] = 1; });
+    var picked = D.cmpLoad().filter(function (id) { return onPage[id]; }).slice(0, cmax);
+    var picking = picked.length > 0;
+    var paint = function () {
+      $$('.v3-lr', listPanel).forEach(function (r) {
+        var on = picking && picked.indexOf(r.getAttribute('data-id')) >= 0;
+        r.classList.toggle('is-picked', on);
+        if (picking) r.setAttribute('aria-pressed', on ? 'true' : 'false'); else r.removeAttribute('aria-pressed');
+      });
+      document.body.classList.toggle('m-picking', picking);
+      ctog.setAttribute('aria-pressed', picking ? 'true' : 'false');
+      ctog.classList.toggle('is-on', picking);
+      cbar.hidden = !(picking && picked.length >= 2);
+      cgo.textContent = cgo.getAttribute('data-tpl').replace('{n}', String(picked.length));
+      cgo.setAttribute('href', D.compareUrl(picked));
+    };
+    ctog.addEventListener('click', function () {
+      picking = !picking;
+      if (!picking) { picked = []; D.cmpSave(picked); }
+      paint();
+    });
+    listPanel.addEventListener('click', function (ev) {
+      if (!picking) return;
+      var row = ev.target.closest('.v3-lr');
+      if (!row) return;
+      ev.preventDefault();
+      var id = row.getAttribute('data-id'), i = picked.indexOf(id);
+      if (i >= 0) picked.splice(i, 1); else if (picked.length < cmax) picked.push(id);
+      D.cmpSave(picked);
+      paint();
+    });
+    paint();
+  }
+
   apply();
   setTab(D.tabFromHash());
 })();

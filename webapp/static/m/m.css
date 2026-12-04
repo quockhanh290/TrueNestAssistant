@@ -58,3 +58,15 @@
 [data-scheme="dark"] .kb-map img.kb-lt{display:none}
 [data-scheme="dark"] .kb-map img.kb-dk{display:block}
 .m-nomap{margin-top:10px}
+/* So sánh (BROKERKHO-COMPARE 04/12): nút bật chế độ chọn, dấu chọn trên dòng căn, nút đáy (màn chọn: chỉ hiện khi đã chọn từ 2 căn). */
+.m-cmp-toggle{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 2px}
+.m-cmp-toggle.is-on{background:var(--b-primary);color:var(--b-on-primary)}
+.m-picking .v3-lr__ph{position:relative}
+.m-picking .v3-lr__ph::after{content:"";position:absolute;z-index:2;top:4px;right:4px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--b-on-primary);background:color-mix(in srgb,var(--b-ink) 35%,transparent)}
+.m-picking .v3-lr.is-picked .v3-lr__ph::after{background:var(--b-primary);border-color:var(--b-primary)}
+.m-picking .v3-lr.is-picked .v3-lr__ph::before{content:"";position:absolute;z-index:3;top:7px;right:11px;width:5px;height:10px;border:solid var(--b-on-primary);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.m-picking .v3-lr.is-picked{background:color-mix(in srgb,var(--b-primary) 10%,transparent)}
+.m-cmpbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px var(--gutter) max(10px,env(safe-area-inset-bottom));background:var(--b-bg);border-top:1px solid var(--b-line)}
+.m-cmpbar[hidden]{display:none !important}
+.m-cmpbar .tn-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:0;text-decoration:none}
+.m-picking .tn-page{padding-bottom:84px}
