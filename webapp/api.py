@@ -2198,13 +2198,15 @@ def post_terms_accept(broker_id, body):
 
 
 def get_pay(broker_id):
-    """GET /api/pay: the data of the /v3/pay screen. The 7-day rule is computed here (db.overdue_fees), never in the page."""
+    """GET /api/pay: the data of the /v3/pay screen. PRIVACYBILL (Khanh 04/12/2026, option A): the screen lists EVERY
+    unpaid fee (db.payable_fees), so a fresh fee has a bill door too; "blocking" is True when one of them is past the
+    7-day mark (the publish block, db.overdue_fees, is unchanged). Rules live here, never in the page."""
     from account import fee_bill
     from db import vntime
     from db.deal_source import deal_fee_vnd
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    debt = db.overdue_fees(broker_id)
+    debt = db.payable_fees(broker_id)
     now = time.time()
     deals = []
     for deal_id in debt["deal_ids"]:
@@ -2222,7 +2224,7 @@ def get_pay(broker_id):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
-            "state": state, "transfer": _pay_transfer_info(broker_id)}, 200
+            "blocking": bool(debt["overdue_count"]), "state": state, "transfer": _pay_transfer_info(broker_id)}, 200
 
 
 def _last_bill_rejected(broker_id, owed_ids):

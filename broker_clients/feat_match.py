@@ -1451,7 +1451,7 @@ async def send_outbox_notifications(ctx):
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=feat_payment.payment_instructions_text(deal),
-                        parse_mode="HTML")
+                        parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal))
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)

@@ -1214,7 +1214,7 @@ class Handler(BaseHTTPRequestHandler):
         if refusal:
             return self._json(*refusal)
         no_fee = {"error": "no_fee_due", "error_vi": "Không có phí quá hạn nào cần thanh toán."}
-        first = db.overdue_fees(broker_id)
+        first = db.payable_fees(broker_id)   # PRIVACYBILL 04/12: every unpaid fee, overdue or not
         if not first["count"]:
             return self._json(409, no_fee)
         if _bill_waiting(first):
@@ -1237,7 +1237,7 @@ class Handler(BaseHTTPRequestHandler):
             raise BadRequest({"error": "invalid_image",
                               "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
         with self.server.fee_bill_lock("pay:%s" % broker_id):
-            debt = db.overdue_fees(broker_id)
+            debt = db.payable_fees(broker_id)
             if not debt["count"]:
                 return self._json(409, no_fee)
             if _bill_waiting(debt):

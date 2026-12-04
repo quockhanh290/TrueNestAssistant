@@ -729,7 +729,7 @@ async def _handle_add_deal(update, ctx, ad, text):
     if deal and feat_payment.fee_is_shown_for_deal(deal):
         await update.message.reply_text(
             feat_payment.payment_instructions_text(deal),
-            parse_mode="HTML")
+            parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal))
     return True
 
 

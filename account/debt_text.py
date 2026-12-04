@@ -63,7 +63,7 @@ def rejected_text(broker_id):
     """C16 (the admin gives no reason in this version)."""
     pn = _pn(broker_id)
     return (f"Bill chưa được duyệt. Tin vẫn giữ ở nháp. "
-            f"{_cap(pn)} gửi lại ảnh bill khác để em đăng tiếp.")
+            f"{_cap(pn)} bấm «Đã thanh toán» gửi lại ảnh bill khác để em đăng tiếp.")
 
 
 def reminder_text(broker_id, debt):
