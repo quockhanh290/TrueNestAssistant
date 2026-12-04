@@ -24,6 +24,8 @@ window.TrueNestI18nEN = {
  "Dòng ảnh nhỏ": "Small photo rows",
  "Gọn, thấy nhiều căn hơn": "Tighter, shows more listings",
  "Hiển thị: Gọi · {list}": "Showing: Call · {list}",
+ "Hiện tại TrueNest chưa thu phí giới thiệu khách.": "TrueNest does not charge the client introduction fee at the moment.",
+ "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
  "Hết hạn": "Expired",
  "Kem cam": "Cream & clay",
  "Kem mực": "Cream & ink",

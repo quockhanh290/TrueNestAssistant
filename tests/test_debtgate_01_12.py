@@ -155,6 +155,8 @@ def markup_buttons(markup):
 # ================================================================ 1-2. the threshold and the core gate
 @pytest.fixture
 def core_db(monkeypatch, tmp_path):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
     path = str(tmp_path / "debtgate.db")
     monkeypatch.setenv("BOT_DB_PATH", path)
     monkeypatch.setattr(config, "DB_PATH", path)
@@ -249,6 +251,9 @@ class DebtGateBotTest(tf.LinhFlowTest):
         getattr(group_intake, "_held_photos", {}).clear()
         getattr(feat_intake, "_quiet_photos", {}).clear()
         bot._broker_flood.clear()
+        # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+        self._p_fee = patch.dict(os.environ, {"TRUENEST_FEE_ENABLED": "true"})
+        self._p_fee.start()
         self._p_url = patch.object(config, "WEBAPP_URL", "https://app.test")
         self._p_url.start()
         # DEFAULTS1's one-time "4 usual terms" question would stop the first save; it is not under test here.
@@ -259,6 +264,7 @@ class DebtGateBotTest(tf.LinhFlowTest):
     async def asyncTearDown(self):
         self._p_defaults.stop()
         self._p_url.stop()
+        self._p_fee.stop()
         quiet = getattr(feat_intake, "_quiet_photos", {})
         for entry in list(quiet.values()):
             if entry.get("timer"):
@@ -482,6 +488,8 @@ def _jpeg(color="red"):
 
 @pytest.fixture
 def w(monkeypatch, tmp_path):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
     from tgkit import admin_notify
     from webapp import server
     path = str(tmp_path / "paybill.db")

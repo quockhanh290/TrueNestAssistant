@@ -289,7 +289,7 @@
   /* =====================================================================================================
    * /admin/:group: mot nhom cau hinh (mau 12-group) + to sua gia tri (12b-group-sheet) + to Goi test
    * ===================================================================================================== */
-  function openEditor(it, done) {
+  function openEditor(it, items, done) {
     PF.haptic.tap();
     UI.sheet(it.label_vi, function (body, sh) {
       var pick = it.value, canReset = isChanged(it), numeric = it.type === 'int' || it.type === 'float';
@@ -331,6 +331,7 @@
         return { ok: true, value: v };
       }
       function confirmText(next) {
+        if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
         return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
@@ -408,7 +409,7 @@
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
       var b = ev.target.closest('[data-akey]'); if (!b || !data) return;
       var it = flat(data)[b.getAttribute('data-akey')]; if (!it) return;
-      openEditor(it, function () { loader.reloadQuietly().catch(function () {}); });
+      openEditor(it, flat(data), function () { loader.reloadQuietly().catch(function () {}); });
     });
     return { buttons: function () { return {}; } };
   }

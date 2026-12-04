@@ -1232,7 +1232,12 @@ async def send_outbox_notifications(ctx):
                 # QUIETPRON: a job's one-off text held for the broker's quiet hours (db.notify.hold_text_if_quiet).
                 payload = n.get("payload") or {}
                 if payload.get("broker_id") and payload.get("text"):
-                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
+                    if isinstance(payload.get("reply_markup"), dict):
+                        markup = InlineKeyboardMarkup.de_json(payload["reply_markup"], ctx.bot)
+                        await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"],
+                                                   reply_markup=markup)
+                    else:
+                        await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
             elif n["ntype"] == "match_close":
                 # FLOWFIX-B F9/F5: one notice that fails must not cost the notices after it. A transient failure
                 # goes back as its own row (counted, backed off); a permanent one is logged and dropped.

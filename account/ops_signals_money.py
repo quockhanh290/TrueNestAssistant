@@ -65,6 +65,9 @@ def premium_due(now, path=None):
 
 
 def fee_overdue(now, path=None):
+    from db.deal_source import fee_enforced
+    if not fee_enforced(path):
+        return []
     if premium.premium_expiry_suppressed(path=path):
         return []
     with closing(connect(path)) as conn:
