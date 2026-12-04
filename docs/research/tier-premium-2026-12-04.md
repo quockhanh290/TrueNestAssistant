@@ -277,6 +277,18 @@ Mọi giá dưới đây là **giả định**, chưa đo khả năng chi trả 
 
 ---
 
+### Khanh đã chốt (popup qua điều phối, 04/12/2026)
+
+- Q1: «Không, xem lại sau». Chưa chặn hay làm chậm lead theo gói; xem lại khi có ≥ 10 môi giới trả phí.
+- Q2: «Chưa». Chưa thêm gói thứ ba.
+- Q3: «Có, chuyển tiếp 30 ngày». Cầu Zalo/WA vào Premium.
+- Q4: «Có, ghi trong điều khoản». Premium xếp trước trong hàng gửi lead, không chặn ai.
+- Q5, Q6: giữ như đề xuất, ghi lại ở đây, chưa làm.
+
+Làm phương án B. Câu chữ mới gửi Khanh duyệt nguyên văn trước khi dán.
+
+---
+
 ## 7. Chưa kiểm
 
 - Số liệu thật trên staging/prod: số môi giới trả phí, thời gian phản hồi, trạng thái `TRUENEST_FEE_ENABLED` và `PILOT_MODE`.
