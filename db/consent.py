@@ -58,7 +58,7 @@ def _schedule_grace_notices(since, path=None):
         conn.commit()
         if not claimed:
             return
-        brokers = [int(r[0]) for r in conn.execute("SELECT user_id FROM brokers WHERE created_at<?", (since,))]
+        brokers = [int(r[0]) for r in conn.execute("SELECT user_id FROM brokers WHERE user_id > 0 AND created_at<?", (since,))]
     deadline = since + GRACE_DAYS * 86400
     for broker_id in brokers:
         if outbox_block.is_blocked(broker_id, path):
