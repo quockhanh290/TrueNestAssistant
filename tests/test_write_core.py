@@ -889,6 +889,21 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [(ctx, 991001)])
         self.assertNotIn(nid, [n["id"] for n in db.pop_unsent_notifications()])
 
+    async def test_broker_phone_invite_sends_one_share_number_button_to_its_broker(self):
+        from broker_clients import feat_match
+        sent = []
+
+        class Bot:
+            async def send_message(self, **kwargs):
+                sent.append(kwargs)
+
+        nid = db.queue_notification("broker_phone_invite", payload={"broker_id": self.uid})
+        await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
+        self.assertEqual([m["chat_id"] for m in sent], [self.uid])
+        button = sent[0]["reply_markup"].keyboard[0][0]
+        self.assertTrue(button.request_contact)
+        self.assertNotIn(nid, [n["id"] for n in db.pop_unsent_notifications()])
+
     async def test_deal_fee_instructions_only_goes_to_its_owner(self):
         from broker_clients import feat_match
         other = self.uid + 1
@@ -959,6 +974,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "false_refresh_suspect": {}, "false_amenity_suspect": {},
             "premium_request": {}, "admin_action_notice": {"broker_id": self.uid, "text": "x"},
             "referral_check": {"broker_id": self.uid},
+            "broker_phone_invite": {"broker_id": self.uid},
             "deal_fee_instructions": {"broker_id": self.uid, "deal_id": deal_id},
             "propose_submitted": {}, "web_draft_saved": {"broker_id": self.uid, "listing_id": "tg:x"},
             "listing_match": {"broker_id": self.uid, "listing_id": "tg:x"},

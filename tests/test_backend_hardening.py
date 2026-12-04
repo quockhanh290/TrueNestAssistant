@@ -148,7 +148,7 @@ class HTTPCase(DBCase):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         try:
             headers = {"Content-Type": "application/json"}
-            if method == "POST" and key is not False:
+            if (method == "POST" or key) and key is not False:
                 headers["Idempotency-Key"] = key or uuid.uuid4().hex
             conn.request(method, path, body=data, headers=headers)
             r = conn.getresponse()
@@ -454,7 +454,9 @@ class TestOwnershipMatrix(HTTPCase):
               "entry": "legacy_0",
               # RUIFIX7 E1: the renter home code of /api/renter/deal-check/{request}/{home}
               # (handler-owned through the request; an unknown code answers 404).
-              "home": "zzzzzzzzzzzz"}
+              "home": "zzzzzzzzzzzz",
+              # BROKER-KHO: a group id of /api/broker-page/groups/{group} (handler-owned; see the test below)
+              "group": "999999", "slug": "khong-co-trang"}
     # Request access is handler-owned: creator, slot holder and a broker with
     # no slot are covered in test_propose_access's HTTP matrix; an unknown id
     # uses SAMPLE above.  Keep it declared here so new request routes cannot
@@ -499,6 +501,23 @@ class TestOwnershipMatrix(HTTPCase):
                         if kind not in server.OWNED_KINDS and kind not in server.UNOWNED_PARAMS})
         self.assertEqual(loose, [], "declare these parameters in server.UNOWNED_PARAMS or OWNED_KINDS")
         self.assertIn("home", server.UNOWNED_PARAMS)
+
+    def test_broker_page_group_is_handler_owned_and_b_cannot_touch_a_group(self):
+        from db import broker_page as bpage
+        self.world()
+        self.assertIn("group", server.UNOWNED_PARAMS)
+        self.assertNotIn("group", server.OWNED_KINDS)
+        for uid in (A, B):
+            db.set_tier(uid, "premium")
+        gid = bpage.create_group(A, "Gan bien")["id"]
+        before = snapshot(self.path)
+        status, data = self.req("PUT", f"/api/broker-page/groups/{gid}", {"title": "B doi ten"}, broker=B, key="bk-b-put")
+        self.assertEqual(status, 404, data)
+        status, data = self.req("DELETE", f"/api/broker-page/groups/{gid}", {}, broker=B, key="bk-b-del")
+        self.assertEqual(status, 404, data)
+        self.assertEqual(snapshot(self.path), before, "B changed A's group")
+        status, data = self.req("PUT", f"/api/broker-page/groups/{gid}", {"title": "A doi ten"}, broker=A, key="bk-a-put")
+        self.assertEqual(status, 200, data)
 
     def test_request_routes_are_explicitly_handler_owned(self):
         self.assertIn("request", server.UNOWNED_PARAMS)

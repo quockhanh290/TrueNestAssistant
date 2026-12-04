@@ -19,7 +19,7 @@ EXPECTED_FEATURE_TIER = {
     "natural_query": "premium", "auto_match": "free", "match_notice": "premium",
     "fb_multilang": "premium", "viewings": "free", "templates": "premium",
     "commission": "free", "refresh": "free", "send2client": "free",
-    "followup": "free", "broadcast": "premium",
+    "followup": "free", "broadcast": "premium", "s_stock": "premium",
 }
 
 

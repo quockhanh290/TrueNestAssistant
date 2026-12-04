@@ -48,6 +48,7 @@ window.TrueNestI18nEN = {
  "Thông tin liên hệ": "Contact info",
  "Thẻ ảnh lớn": "Large photo cards",
  "Thử lại": "Try again",
+ "Trang kho của tôi": "My listings page",
  "Trang trước": "Back",
  "Trợ giúp": "Help",
  "Xanh khói": "Smoke blue",

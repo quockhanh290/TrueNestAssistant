@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS broker_pages (
     avatar_url          TEXT NOT NULL DEFAULT '',
     cover_url           TEXT NOT NULL DEFAULT '',
     palette             TEXT NOT NULL DEFAULT 'cl'   CHECK (palette IN ('cl','clm','clo','clb')),
-    list_style          TEXT NOT NULL DEFAULT 'chat' CHECK (list_style IN ('chat','dense','luoi','anh')),
+    list_style          TEXT NOT NULL DEFAULT 'chat' CHECK (list_style IN (%s)),
     seo_index           INTEGER NOT NULL DEFAULT 1,
     og_image_listing_id TEXT NOT NULL DEFAULT '',
     og_description      TEXT NOT NULL DEFAULT '',
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS broker_phone_verifications (
     phone       TEXT NOT NULL,
     verified_at REAL NOT NULL
 );
-""")
+""" % ",".join("'%s'" % x for x in LIST_STYLES))
 
 
 # ---------------------------------------------------------------- name rules
