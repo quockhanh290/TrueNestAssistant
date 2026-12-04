@@ -38,9 +38,12 @@ def env(monkeypatch, tmp_path):
 def _gate():
     from renter import feat_renter
     app = feat_renter.build_application("123456:TEST-not-a-real-token")
-    first = min(app.handlers)
-    assert first < 0, "bo chan phai o nhom chay truoc moi handler"
-    return app, app.handlers[first][0]
+    # TESTFIX A: GROUPGUARD 29/11 put a group-chat gate at -5; the flood gate is the earliest FloodGate handler.
+    from core.flood_gate import FloodGate
+    floods = sorted(g for g, hs in app.handlers.items() if any(isinstance(h, FloodGate) for h in hs))
+    assert floods and floods[0] < 0, "bo chan phai o nhom chay truoc moi handler"
+    first = floods[0]
+    return app, next(h for h in app.handlers[first] if isinstance(h, FloodGate))
 
 
 def _guard(env, uid, code="ko", text="hello"):

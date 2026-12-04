@@ -17,9 +17,9 @@ from pron_harness import run
     ("vi", "Какая сегодня погода?", "ru"),
     ("vi", "오늘 날씨 어때요?", "ko"),
     ("en", "今天天气怎么样？", "zh"),
-    ("en", "hello", "en"),                                          # no sign in the text -> Telegram language
-    ("ru", "hello", "ru"),
-    (None, "hello", "vi"),                                          # nothing at all -> Vietnamese
+    ("en", "bitcoin", "en"),                                        # no sign in the text -> Telegram language
+    ("ru", "bitcoin", "ru"),
+    (None, "bitcoin", "vi"),                                         # nothing at all -> Vietnamese
 ])
 def test_redirect_follows_the_text_then_the_telegram_language(monkeypatch, tmp_path, code, text, lang):
     redirect_text = need("moderation.broker_offtopic", "redirect_text")
