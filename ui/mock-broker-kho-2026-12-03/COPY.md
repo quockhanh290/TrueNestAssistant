@@ -111,8 +111,8 @@ Câu ở màn này thuộc lượt 3/4 của đặc tả `s-page-fallback-flow`.
 | C16 | 06 | `Qua nút chia sẻ của Telegram` | `With Telegram's share button` | Dòng phụ của C15. ĐÃ DUYỆT 04/12 |
 | C40 | 06 | `Theo username Telegram của {you}` | `Your Telegram username` | Dòng phụ «Tên trang». ĐÃ DUYỆT 04/12 |
 | C41 | 06 | `{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng) rồi mở lại màn này, link sẽ đổi theo.` | `You have no Telegram username, so the link uses a temporary name. Set one in Telegram (Settings › Username), then open this screen again and the link will follow it.` | Khi chưa có username (tên tạm = mã số). ĐÃ DUYỆT 04/12 |
-| C17 | 06 | `Đã xác minh` | `Verified` | Giá trị của C15. |
-| C18 | 06 | `Chưa xác minh` | `Not verified` | **MỚI.** Giá trị của C15; chạm vào thì bot gửi nút chia sẻ số. |
+| C17 | 06 | `Xong` | `Verified` | Giá trị của C15. **ĐÃ DUYỆT 04/12** (phương án A, thay «Đã xác minh» để cột phải vừa 1 dòng ở 360px). |
+| C18 | 06 | `Chưa` | `Not yet` | Giá trị của C15; chạm vào thì bot gửi nút chia sẻ số. **ĐÃ DUYỆT 04/12** (phương án A, thay «Chưa xác minh» / "Not verified"). |
 | C19 | 06 | `Hiển thị` | `Display` | Tên nhóm. |
 | C20 | 06 | `Bộ màu` | `Color theme` | Dùng lại tên 4 bộ màu ở Cài đặt v3 (`Kem ấm`…). |
 | C21 | 06 | `Kiểu danh sách căn` | `Listing layout` | |

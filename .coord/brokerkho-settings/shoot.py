@@ -109,6 +109,12 @@ def main():
                         const r = document.createRange(); let ln = 0;
                         if (lb && lb.firstChild && lb.firstChild.nodeType === 3) { r.selectNodeContents(lb.firstChild); ln = r.getClientRects().length; }
                         return {label: t.trim(), label_lines: ln, sub: sub && sub.textContent, sub_lines: lines(sub)}; }""")
+                    # dòng Tên trang: dòng phụ C40 đúng 1 dòng (Khanh 04/12)
+                    name_row = page.evaluate("""() => { const r = [...document.querySelectorAll('.tn-row')].find(x => /Tên trang|Page name/.test(x.textContent));
+                        const s = r && r.querySelector('.tn-row__sub'); if (!s) return null;
+                        return {sub: s.textContent, sub_lines: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight))}; }""")
+                    if verify is not None and name_row is not None:
+                        verify["name_sub"] = name_row["sub"]; verify["name_sub_lines"] = name_row["sub_lines"]
                     # chữ bị cắt: phần tử có chữ mà scrollWidth > clientWidth
                     clipped = page.evaluate("""() => [...document.querySelectorAll('b,span,button,p,div')].filter(e =>
                         e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 &&

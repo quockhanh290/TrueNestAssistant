@@ -75,8 +75,9 @@
       U3.row({ btn: 'data-act="avatar"', icon: 'user', label: cp('C7'), sub: cp('C8'), val: d.avatar_url ? '' : cp('C9', '', { x: d.initial || '?' }) }),
       U3.row({ btn: 'data-act="cover"', icon: 'image', label: cp('C10'), sub: cp('C11'), val: d.cover_url ? '' : cp('C12') }),
       U3.row({ to: '/profile', icon: 'pencil', label: cp('C13'), val: (d.bio_len || 0) + '/300' }),
-      /* Tên trang = username Telegram (Khanh 04/12): chỉ xem, không ô tự đặt. Câu do máy chủ trả theo xưng hô. */
-      U3.row({ icon: 'link', label: cp('C14'), sub: isEn() ? d.name_sub_en : d.name_sub_vi, val: d.slug }),
+      /* Tên trang = username Telegram (Khanh 04/12): chỉ xem, không ô tự đặt. Câu do máy chủ trả theo xưng hô.
+       * Không lặp tên trang ở cột phải: thẻ trên cùng đã ghi đủ /m/<tên>; cột phải làm dòng phụ C40 xuống 2 dòng (Khanh duyệt 04/12). */
+      U3.row({ icon: 'link', label: cp('C14'), sub: isEn() ? d.name_sub_en : d.name_sub_vi }),
       U3.row({ btn: 'data-act="verify"', icon: 'smartphone', label: cp('C15'), sub: cp('C16'), val: d.verified ? cp('C17') : cp('C18') })
     ]) + (d.name_note_vi ? '<p class="tn-fnote kh-note">' + esc(isEn() ? d.name_note_en : d.name_note_vi) + '</p>' : '') + '<div data-form></div>';
     if (d.avatar_url || d.cover_url) {
