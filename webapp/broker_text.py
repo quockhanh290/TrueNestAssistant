@@ -91,6 +91,12 @@ EN = {
     "Căn tương tự căn khách đã đặt": "Similar to the booked home",
     "Chọn để gửi thêm": "Pick more to send",
 
+    # HIDEBTN 04/12: nút ẩn / hiện lại căn ở chế độ Chọn để gửi (câu Khanh duyệt; tên màn theo tên thật trong Cài đặt)
+    "Ẩn khỏi trang công khai": "Hide from public pages",
+    "Hiện lại trên trang công khai": "Show on public pages",
+    "Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang.":
+        "Hid {n} listings from public pages. Show them again in Settings › My listings page › Hidden homes.",
+
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
     "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
         "TrueNest does not charge the client introduction fee at the moment.",
