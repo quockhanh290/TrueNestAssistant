@@ -62,7 +62,7 @@ khi `accept` lần đầu; đọc DB chưa có bảng = chưa đồng ý. `accep
   tham số `lang` (mặc định `"vi"`, chữ vi giữ nguyên từng ký tự); bản `en` lấy nguyên văn bản dịch đã đăng trên trang
   Điều khoản (`ui/mock-landing-2026-11-29/v8/build_legal.py`, mục «phi»), số vẫn lấy từ settings.
 - `docs/legal/current/VERSIONS.json` = `{"tos": {"version": ..., "sha256": {"vi": ..., "en": ...}}, "privacy": {...}}`.
-  Test: sha256 của từng tệp phải khớp; `version` phải bằng hằng số trong code. **Sửa chữ mà không nâng phiên bản →
+  sha256 tính trên chữ UTF-8 sau khi đổi mọi CRLF thành LF (git trên Windows đổi đuôi dòng). Test: sha256 phải khớp; `version` phải bằng hằng số trong code. **Sửa chữ mà không nâng phiên bản →
   test đỏ.** Script `scripts/legal/stamp_versions.py --version YYYY-MM-DD` cập nhật tệp này.
 - Module đọc `account/legal_docs.py`: `doc(kind, lang) -> {"kind","version","title","sections":[{"h","blocks":[...]}]}`;
   block là `{"p": text}`, `{"h3": text}`, `{"ul": [{"text", "sub": [..]}]}`, `{"ol": [..]}`, `{"table": [[..],..]}`,
