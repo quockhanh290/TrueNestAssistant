@@ -238,6 +238,8 @@ class World(_World):
 
 @pytest.fixture
 def w(monkeypatch, tmp_path):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
     return World(monkeypatch, str(tmp_path / "cb2b.db"))
 
 

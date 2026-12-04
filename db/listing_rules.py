@@ -1100,6 +1100,9 @@ def _paid_premium(broker_id, path=None):
 
 def debt_refusal(broker_id, path=None):
     """The publish-gate refusal for a broker with an overdue fee, or None (same shape as submit_listing's)."""
+    from db.deal_source import fee_enforced
+    if not fee_enforced(path):
+        return None
     if _paid_premium(broker_id, path=path):
         return None
     debt = db.overdue_fees(broker_id, path=path)

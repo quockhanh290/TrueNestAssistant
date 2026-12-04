@@ -4,10 +4,17 @@ same-day deal got a smaller uuid, so the open alert went stale (opsact r2 remind
 """
 import sqlite3
 
+import pytest
+
 import db
 from account import ops_signals_money
 
 BROKER = 8101
+
+@pytest.fixture(autouse=True)
+def _fee_on(monkeypatch):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
 DAY = 86400
 NOW = 1_795_000_000.0
 

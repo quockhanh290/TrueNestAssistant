@@ -86,6 +86,12 @@ EN = {
     "Căn tương tự căn khách đã đặt": "Similar to the booked home",
     "Chọn để gửi thêm": "Pick more to send",
 
+    # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
+    "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
+        "TrueNest does not charge the client introduction fee at the moment.",
+    "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.":
+        "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+
     # --- Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram ---
     "Còn trống": "Available",
     "Đang đăng": "Posted",

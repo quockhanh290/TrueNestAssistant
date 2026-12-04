@@ -19,6 +19,12 @@ from feeblock_harness import (  # noqa: E402
 from cb3_harness import BROKER_TOKEN  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _fee_on(monkeypatch):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
+
+
 def _rows(rw, uid):
     with closing(sqlite3.connect(rw.path)) as conn:
         try:

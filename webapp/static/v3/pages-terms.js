@@ -49,6 +49,7 @@
           '<p>Từ giờ anh/chị nhận được khách TrueNest. Điều khoản bản ' + esc(verLabel(data.version)) + '.</p></div>';
       }
       var h = head('Phiên bản ' + verLabel(data.version));
+      h += '<p class="v3-sub">' + esc(data.fee_status && data.fee_status.charging ? UI.T('Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.', { date: new Date((Number(data.fee_status.since) + 7 * 3600) * 1000).toISOString().slice(0, 10).split('-').reverse().join('/') }) : UI.T('Hiện tại TrueNest chưa thu phí giới thiệu khách.')) + '</p>';
       if (data.accepted) h += banner('ok', IC.ok, 'Anh/chị đã đồng ý bản này', data.accepted_at ? 'Ghi nhận lúc ' + UI.fmtDateTime(data.accepted_at) + '.' : 'Anh/chị đã đồng ý.');
       else if (data.last_version) h += banner('new', IC.warn, 'Điều khoản đã có bản mới', 'Anh/chị đọc rồi đồng ý lại để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng không bị ảnh hưởng.');
       h += UI.sec('3 ý chính') + summary(data.numbers || {}) + UI.sec('Toàn văn') + articles(data.articles);

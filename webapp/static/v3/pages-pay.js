@@ -80,14 +80,14 @@
         '<ol class="v3-pay__steps"><li class="is-ok"><span class="v3-pay__n">1</span><div><b>Đã gửi bill</b><span>' + esc(money(data.total_vnd)) + ' cho ' + n() + ' khoản</span></div></li>' +
         '<li class="is-on"><span class="v3-pay__n">2</span><div><b>Chờ bên em duyệt</b><span>Duyệt xong em nhắn anh/chị ngay trong bot.</span></div></li>' +
         '<li><span class="v3-pay__n">3</span><div><b>Bấm Lưu để đăng tin</b><span>Em hiện lại tin đang chờ, anh/chị bấm Lưu.</span></div></li></ol>' +
-        hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.');
+        (data.enforced ? hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.') : '');
     }
     function view() {
       if (data.state === 'none') return center(IC.done, 'Không có phí quá hạn', 'Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.', '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
       var h = '';
       if (data.state === 'rejected' && !file) {
-        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.</div></div>' + hero() + fees() + upload();
+        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>' + (data.enforced ? 'Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.' : 'Anh/chị gửi lại ảnh khác.') + '</div></div>' + hero() + fees() + upload();
       }
       if (!file) return h + hero() + fees() + bank() + upload();
       if (mode === 'checking') return h + hero() + preview() + '<div class="v3-pay__chk" role="status"><span class="v3-pay__spin" aria-hidden="true"></span><span>Đang kiểm tra ảnh, khoảng vài giây…</span></div>' + hint('Em xem ảnh có phải bill chuyển khoản không. Đừng đóng app lúc này.');

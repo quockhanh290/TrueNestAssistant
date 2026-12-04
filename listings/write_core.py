@@ -79,8 +79,9 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     # DEBTGATE (Khanh 01/12/2026): the one publish door. A broker who owes a fee more than 7 days after the deal
     # closed keeps taking drafts, but cannot publish; the listing stays a draft and the caller says why.
     # Khanh 01/12: an active Premium plan is exempt (the /v3/pay screen and the hub line still show).
+    from db.deal_source import fee_enforced
     from db.listing_rules import _paid_premium
-    if not check_missing_only and not _paid_premium(broker_id):
+    if fee_enforced() and not check_missing_only and not _paid_premium(broker_id):
         debt = db.overdue_fees(broker_id)
         if debt["count"]:
             try:

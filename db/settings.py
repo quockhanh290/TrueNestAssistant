@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from core import config
 from .core import connect, _now
+from .broker_terms import FEETOGGLE_TEXT
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
 REGISTRY: dict[str, Spec] = {
     # --- Tiền & gói ---
     "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
-                               "Bật thì deal đến từ khách của TrueNest (trong thời hạn tính phí) bị thu phí.",
+                               FEETOGGLE_TEXT["fee_help_vi"],
                                money=True),
     "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
                             "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
@@ -87,7 +88,7 @@ REGISTRY: dict[str, Spec] = {
                        "Số MoMo hiện cho môi giới khi chuyển phí.", "", money=True,
                        legacy=("core.config", "PAYMENT_MOMO")),
     "PILOT_MODE": _s("bool", False, "money", "Chế độ dùng thử",
-                     "Bật thì mọi môi giới dùng như Premium và phí được ẩn. Tắt thì về gói thật.",
+                     FEETOGGLE_TEXT["pilot_help_vi"],
                      money=True, storage="pilot_mode"),
     "PREMIUM_PRICE_VND": _s("int", 149_000, "money", "Giá Premium",
                             "Giá một tháng Premium.",
@@ -445,6 +446,25 @@ def log_change(conn, key, old, new, old_source, actor, source, at):
                  (key, _jdump(old), None if new is None else _jdump(new), old_source, actor, source, at))
 
 
+def _queue_fee_on_notices(conn, at, path):
+    """Queue approved C3 notices on the caller's settings transaction."""
+    from .broker_terms import fee_on_text
+    url = (config.WEBAPP_URL or "").rstrip("/") + "/v3/terms"
+    try:
+        broker_ids = [r[0] for r in conn.execute(
+            "SELECT DISTINCT broker_id FROM broker_terms_acceptance").fetchall()]
+    except Exception:
+        broker_ids = []
+    for broker_id in broker_ids:
+        payload = {"broker_id": broker_id, "text": fee_on_text(broker_id, at, path=path),
+                   "parse_mode": None, "reply_markup": {"inline_keyboard": [[{
+                       "text": FEETOGGLE_TEXT["notice_button_vi"], "web_app": {"url": url}}]]}}
+        conn.execute("INSERT OR IGNORE INTO outbox_notifications "
+                     "(id, ntype, request_id, payload, created_at) VALUES (?, ?, ?, ?, ?)",
+                     (f"fee-on:{int(at)}:{broker_id}", "broker_text", str(broker_id),
+                      json.dumps(payload, ensure_ascii=False), at))
+
+
 def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the name is fixed by the DEAL30 contract
     spec = _spec(key)
     _check_admin(actor, key)
@@ -476,6 +496,8 @@ def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the nam
                          "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, "
                          "updated_by=excluded.updated_by", (key, _jdump(clean), now, actor))
             log_change(conn, key, old, clean, old_source, actor, source, now)
+            if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(clean):
+                _queue_fee_on_notices(conn, now, p)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -500,13 +522,16 @@ def reset(key, actor, source="webapp", path=None):
                 conn.rollback()
                 return {"key": key, "old": old, "new": old, "changed": False, "source": old_source}
             conn.execute("DELETE FROM settings WHERE key = ?", (key,))
-            log_change(conn, key, old, None, old_source, actor, source, _now())
+            new, new_source = _resolve(key, spec, {}, p)
+            now = _now()
+            log_change(conn, key, old, None, old_source, actor, source, now)
+            if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(new):
+                _queue_fee_on_notices(conn, now, p)
             conn.commit()
         except Exception:
             conn.rollback()
             raise
     _invalidate(p)
-    new, new_source = _resolve(key, spec, {}, p)
     return {"key": key, "old": old, "new": new, "changed": True, "source": new_source}
 
 

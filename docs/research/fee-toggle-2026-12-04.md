@@ -158,3 +158,52 @@ Các ý Khanh hỏi, trả lời từng ý:
 - Từng dòng câu chữ ~65 chỗ v3 và ~45 chỗ bot có thật sự ẩn khi không có nợ.
 - Trang điều khoản trên nhánh pháp lý (`claude/legal-privacy-terms-dccae8`) và màn đồng ý mới đang sửa ở phiên
   khác — đề xuất H2/Q3 phải khớp với bản đó khi gộp.
+
+---
+
+## 8. Đã làm (04/12/2026, Khanh chốt Q1–Q5 theo đề xuất)
+
+Đặc tả `docs/design/feetoggle-spec-2026-12-04.md`; câu chữ C1–C5 ĐÃ DUYỆT
+(`docs/research/fee-toggle-copy-2026-12-04.md`). C1 (điều khoản công khai) do phiên pháp lý dán.
+
+**Hành vi mới** [đã xác minh bằng test]:
+- Công tắc tắt: không giữ nháp, không chặn đăng lại, vẫn nhận khách TrueNest, không nhắc nợ, ops không báo nợ
+  quá hạn. Nợ vẫn hiện (dòng «Phí cần thanh toán», màn Hoa hồng, `/v3/pay`) và vẫn tải bill được. Trang
+  `/v3/pay` bỏ mệnh đề «tin mới vẫn được giữ ở nháp» khi tắt; ô «Bill chưa được duyệt» vẫn hiện, chỉ bỏ cụm
+  «Tin vẫn giữ ở nháp,».
+- Thẻ gói ẩn câu phí khi không thu phí (tắt, hoặc đang dùng thử).
+- Trang Điều khoản phí có dòng trạng thái C2.
+- Bật (tắt → bật, qua nút hoặc «về mặc định»): mỗi môi giới đã đồng ý điều khoản nhận một tin C3 kèm nút «Xem
+  điều khoản phí», theo giờ yên lặng. Bật lúc đang bật, hoặc tắt: không gửi gì.
+- Màn Quản trị: dòng giải thích và câu hỏi lại C4.
+
+**Hàm/dòng bị chạm — để nhánh pháp lý (CONSENTGATE) ghép tay:**
+- `webapp/api.py` — chỉ `get_pay`: dòng import `fee_enforced` (~2204) + khoá `"enforced"` trong dict trả về (~2225).
+- `webapp/static/v3/pages-terms.js` — đúng **một dòng** thêm sau `var h = head(...)` (~52), đọc
+  `data.fee_status`.
+- `db/broker_terms.py` — dict `FEETOGGLE_TEXT` (sau `REFUSAL_TEXT_TERMS`), `fee_overdue` (3 dòng đầu hàm),
+  `plan_note_vi`, hàm mới `fee_on_text`, `terms_payload` (thêm khoá `fee_status`).
+- `db/settings.py` — import `FEETOGGLE_TEXT`, 2 dòng `help_` trong REGISTRY, hàm mới `_queue_fee_on_notices`,
+  `set` (2 dòng), `reset` (gửi tin khi về mặc định mà mặc định là bật).
+- Khác: `db/deal_source.py` (`fee_enforced`, `fee_started_at`), `listings/write_core.py` (cửa đăng tin),
+  `db/listing_rules.py` (`debt_refusal`), `account/ops_signals_money.py` (`fee_overdue`),
+  `broker_clients/feat_match.py` (`broker_text` nhận nút), `webapp/broker_text.py` + `i18n-en.js` (sinh lại),
+  `webapp/static/v3/pages-pay.js`, `webapp/static/v3/pages-admin3.js`.
+
+**Test:**
+- `tests/acceptance/feetoggle/` 29 test: trước khi có code 21 đỏ đúng lý do, 8 khoá hành vi có sẵn; sau khi có code 29 xanh.
+- 13 tệp test cũ (opsact r2, DEBTGATE, FEEBLOCK, cb2b, fee_overdue_tie) có tiền đề lỗi thời: dựng nợ khi công
+  tắc để mặc định tắt. Đo: bản nền 810 xanh; sau sửa code 168 đỏ; cùng code với công tắc bật qua env 810 xanh.
+  Sửa tiền đề: bật công tắc trong harness/fixture (+25 dòng, 0 assert đổi, 1 conftest mới
+  `tests/acceptance/feeblock/conftest.py`).
+- Cổng: tầng nhanh + 20 tệp test về nợ + feetoggle + deal30 + admincfg = **2.212 xanh, 0 đỏ, 5 bỏ qua**.
+- Đột biến: M1, M3, M4, M6, M9 bị bắt (2 test đỏ mỗi cái). M13 sống: đột biến tương đương, vì `settings.set`
+  thoát sớm khi giá trị không đổi.
+
+**Chưa làm / chưa kiểm:**
+- Chưa chụp 390px, chưa thử Telegram thật (trang Điều khoản phí, `/v3/pay`, màn Quản trị).
+- Bật chỉ bằng env (không qua nút) thì `fee_started_at` là `None`, và dòng C2 sẽ hiện ngày 01/01/1970.
+  Thực tế công tắc đổi qua màn Quản trị nên luôn có dòng nhật ký.
+- Ô tích T-CHK1 có «30%» viết cứng (xem bảng câu chữ). Không sửa.
+- Hai sửa nhỏ của phiên này sau Codex (Codex hết hạn mức): ô bill bị từ chối ở `/v3/pay`, và bỏ `__import__`
+  trong `get_pay`.

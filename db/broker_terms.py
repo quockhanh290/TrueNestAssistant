@@ -34,6 +34,24 @@ BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 
 REFUSAL_TEXT_TERMS = "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút)."
 
+FEETOGGLE_TEXT = {
+    "status_off_vi": "Hiện tại TrueNest chưa thu phí giới thiệu khách.",
+    "status_off_en": "TrueNest does not charge the client introduction fee at the moment.",
+    "status_on_vi": "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.",
+    "status_on_en": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+    "notice_on_vi": ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} hoa hồng cho giao dịch với "
+                     "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
+    "notice_on_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of commission on deals with "
+                     "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
+    "notice_button_vi": "Xem điều khoản phí",
+    "notice_button_en": "View fee terms",
+    "fee_help_vi": ("Bật: giao dịch ghi từ lúc bật với khách TrueNest giới thiệu bị tính phí, và mọi môi giới đã đồng ý "
+                    "điều khoản nhận tin báo qua bot. Tắt: giao dịch mới không tính phí; nợ cũ giữ nguyên nhưng không "
+                    "nhắc, không chặn; thẻ gói ẩn câu phí."),
+    "pilot_help_vi": ("Bật: mọi môi giới dùng như Premium, giao dịch không tính phí, chỉ ghi «phí lẽ ra phải trả» cho "
+                      "admin xem. Đang bật thì không thu phí dù công tắc Thu phí đang bật."),
+}
+
 
 def accept(broker_id, version, path=None):
     """Append ONE acceptance row. Raises ValueError for an unknown broker or an empty version (nothing is written)."""
@@ -74,6 +92,9 @@ def last_accepted(broker_id, path=None):
 
 def fee_overdue(broker_id, now=None, path=None):
     """The overdue-fee summary of DEBTGATE (db.deals.overdue_fees); the only place FEEBLOCK reads debt."""
+    from .deal_source import fee_enforced
+    if not fee_enforced(path):
+        return {"count": 0, "total_vnd": 0, "oldest_overdue_days": 0, "deal_ids": []}
     from .deals import overdue_fees
     return overdue_fees(broker_id, now=now, path=path)
 
@@ -130,9 +151,22 @@ def numbers(path=None):
 
 def plan_note_vi(path=None):
     """The sentence every plan card carries (Khanh 01/12): Premium does not include TrueNest clients."""
+    from .deal_source import fee_charging_now
     n = numbers(path)
-    return (f"Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
-            f"Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói.")
+    note = "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest."
+    if fee_charging_now(path):
+        note += f" Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói."
+    return note
+
+
+def fee_on_text(broker_id, at, path=None):
+    """Approved C3 Telegram notice for one off-to-on transition."""
+    from .brokers import broker_pronoun
+    from .vntime import fmt
+    n = numbers(path)
+    return FEETOGGLE_TEXT["notice_on_vi"].format(
+        date=fmt(at), rate=n["rate_text"], window=n["window_days"],
+        pn=broker_pronoun(broker_id, path=path))
 
 
 def articles(path=None):
@@ -176,10 +210,12 @@ def articles(path=None):
 
 def terms_payload(broker_id, path=None):
     """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
+    from .deal_source import fee_charging_now, fee_started_at
     last = last_accepted(broker_id, path=path)
     return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path),
+            "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
 
 
