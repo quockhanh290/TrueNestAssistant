@@ -408,3 +408,17 @@ Thay các dòng cũ cùng chỗ ở bảng mục 8 (Ember tiêu đề, Miễn ph
 - Nguồn chia gói: `db/gate.py` FEATURE_TIER, `db/trial.py` (3+3), `db/settings.py` (10/30 căn mỗi giờ, 500 ảnh), `db/send_rules.py` (5 căn mỗi lần gửi), `webapp/share_text.py` (5 ngôn ngữ trang chia sẻ), `reminders/feat_notify.py` (báo đặt lịch).
 - **Chưa kiểm:** Dashboard và ghi kết quả từng căn không khoá gói (chỉ tìm chữ); chế độ thử nghiệm Premium cho mọi MG đang bật/tắt trên staging/bản thật.
 - Hỏi đáp và Điều khoản còn câu cũ về gói, chưa sửa.
+
+## 11. Hỏi đáp và Điều khoản khớp bảng gói đã duyệt (04/12 đêm, điều phối chuyển: Khanh duyệt theo đề xuất)
+Sửa trong `ui/mock-landing-2026-11-29/v8/build_legal.py`, dựng lại 4 tệp (bản 1 tệp + bản `web/`).
+
+| Chỗ | Câu cũ | Câu mới | Lý do |
+|---|---|---|---|
+| Điều khoản, mục Gói, Miễn phí | quản lý căn và khách; chọn căn gửi khách; soạn bài đăng tiếng Việt và tiếng Anh. | quản lý tin đăng và khách; gợi ý căn hợp với từng khách; trang chia sẻ căn gửi khách theo ngôn ngữ của khách; lịch xem nhà, ghi giao dịch và hoa hồng; soạn bài đăng tiếng Việt và tiếng Anh; dùng thử liên môi giới 3 lần đăng yêu cầu và 3 lần nhận yêu cầu. | Khớp bảng gói đã duyệt; gợi ý căn, lịch xem, giao dịch là gói Miễn phí (`db/gate.py`); thử liên MG 3+3 (`db/trial.py`) trước không nhắc. |
+| Điều khoản, mục Gói, Premium | …đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ. | …mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang kho căn riêng mang tên môi giới, giới hạn 30 căn mới mỗi giờ. | Mẫu tin khoá Premium cả mẫu có sẵn, không chỉ mẫu riêng; liên MG Miễn phí có thử nên Premium là "không giới hạn"; trang kho căn riêng (`s_stock`) là Premium mà trước không nhắc. |
+| Hỏi đáp "Gói Miễn phí có những giới hạn nào?" | …Bài đăng tiếng Trung, Hàn, Nga, thông báo…, tìm kiếm…, đăng yêu cầu liên môi giới và mẫu tin nhắn riêng thuộc gói Premium. | …Liên môi giới được dùng thử 3 lần đăng yêu cầu và 3 lần nhận yêu cầu. Bài đăng tiếng Trung, Hàn, Nga, thông báo…, tìm kiếm…, mẫu tin nhắn gửi khách, liên môi giới không giới hạn và trang kho căn riêng thuộc gói Premium. | Cùng lý do hai dòng trên. |
+| Hỏi đáp "Gói Premium… có thêm những gì?" | …đăng yêu cầu liên môi giới, mẫu tin nhắn riêng và giới hạn 30 căn mới mỗi giờ. | …mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang kho căn riêng mang tên bạn và giới hạn 30 căn mới mỗi giờ. | Cùng lý do; bản tiếng Anh cũ còn ghi sai "posts in 5 languages" (Premium chỉ thêm Trung/Hàn/Nga), nay sửa. |
+
+Bản tiếng Anh đổi song song từng câu (xem diff).
+- **Quét cắt chữ:** Điều khoản 0 lỗi ở 360/390/430/1280, sáng/tối, Việt/Anh. Hỏi đáp: máy quét báo 106 chỗ, nhưng bản trước sửa cũng báo 98, đều là câu trả lời đang gập (bị khung ẩn). Mở hết 22 câu trả lời ở 360/390/430/1280 × Việt/Anh: 0 câu tràn khung, trang không tràn ngang.
+- Trang landing không đổi (các con số ở bảng gói vẫn khớp Điều khoản, có kiểm tự động trong `landing_extra.py`).
