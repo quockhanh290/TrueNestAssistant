@@ -328,7 +328,7 @@ from .webreads import (listing_status_counts, client_status_counts, following_cl
                        share_pages_for_client, share_detail,
                        broker_share_bookings)
 from .core import TYPED_NUMBER_COLUMNS, typed_columns
-from .listings import LISTING_STATUSES, confirmed_ts
+from .listings import LISTING_STATUSES, confirmed_ts, fresh_ts
 
 from .notify import (
     NOTIFY_PREFS,
@@ -718,4 +718,5 @@ __all__ = [
     "typed_columns",
     "LISTING_STATUSES",
     "confirmed_ts",
+    "fresh_ts",
 ]

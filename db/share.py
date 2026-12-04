@@ -172,8 +172,14 @@ def confirm_prepared_share_page(token, broker_id, path=None):
                 " AND sent_confirmed_at IS NULL",
                 (_now(), token, broker_id),
             )
-            conn.commit()
             changed = cur.rowcount > 0
+            if changed:                      # SHAREFRESH: a confirmed send, counted once
+                try:
+                    from .listings import record_listings_shared
+                    record_listings_shared(conn, broker_id, json.loads(row["listing_ids"] or "[]"), _now())
+                except (TypeError, ValueError, sqlite3.OperationalError):
+                    pass
+            conn.commit()
         try:
             listing_ids = json.loads(row["listing_ids"] or "[]")
         except (TypeError, ValueError):
