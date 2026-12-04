@@ -203,3 +203,19 @@ Làm 1–4: trang khoảng **11.400 px, bằng hoặc ngắn hơn hiện tại**
 5. (Lớn hơn, tuỳ chọn) **Một điện thoại ghim, chữ 5 bước cuộn qua**: điện thoại đổi màn theo bước đang đọc. Phần 5 bước từ 5.682 còn khoảng 2.200 px, tức giảm thêm khoảng 3.400. Công sức khoảng 1 ngày. Có rủi ro với demo tự chạy, phải chụp duyệt.
 
 Bản máy tính 1280 dài 7.743 px, đã gọn hơn nhiều vì điện thoại đứng cạnh chữ. Các mục trên chủ yếu nhắm khổ điện thoại.
+
+### Khanh chọn cách gọn (popup 04/12)
+
+- **Giữ điện thoại ở khối Ember** trên trang môi giới (không làm mục 1).
+- **Riêng tư gộp vào hỏi đáp** (mục 2).
+- **Thu khung điện thoại 692 → khoảng 540 px** (mục 3), áp cho các khung không nằm trong phần 5 bước nếu làm mục 5.
+- **Khối giá làm gọn hơn nữa, dạng tab** (gợi ý của Khanh):
+  - Hai tab "Miễn phí | Premium". Mỗi lúc hiện một gói, tối đa 4 dòng. Giá ghi kèm "/tháng".
+  - Phí 30% là một câu dưới tab, kèm link sang Hỏi đáp.
+  - Mục tiêu khoảng 450 px trên điện thoại (V3.3 cao 1.394 px).
+- **Một điện thoại ghim cho 5 bước** (mục 5), áp cho cả 6 bước ở trang người thuê.
+- Các khối mới (hỏi đáp, kêu gọi cuối) làm thật gọn.
+
+**Ước lượng chiều dài trang môi giới khổ 390, chưa đo:** khoảng 8.500 px. Hiện tại là 11.546 px. Nếu thêm đủ khối mà không gọn thì khoảng 13.850 px.
+
+Mọi khối mới và phần 5 bước ghim phải chụp 390px cho Khanh duyệt trước khi coi là xong. Câu chữ mới duyệt nguyên văn.
