@@ -1,7 +1,8 @@
-# Câu chữ nháp: hỏi lại câu đang chờ, «Để sau», Cần xem
+# Câu chữ: hỏi lại câu đang chờ, «Để sau», Cần xem — ĐÃ DUYỆT 04/12
 
-Đi kèm `docs/spec/pending-question-skip-2026-12-04.md`. Tất cả là **NHÁP chờ Khanh duyệt**, trừ dòng ghi
-«dùng lại». Xưng hô: `{you}` = đại từ môi giới đã chọn (anh / chị / tên gọi; trong code là `get_pronoun(uid)`,
+Đi kèm `docs/spec/pending-question-skip-2026-12-04.md`. **Khanh đã duyệt nguyên văn ngày 04/12** cả 17 câu C1, C3,
+C3a–C3d, C4–C11, C13–C15 (vi + en; tên tiếng Anh của Cần xem = «To review»). Code dùng đúng chữ dưới đây, không tự
+sửa câu nào; cần câu mới thì dừng và báo câu nháp. Câu «Em tạm gác bước nhập giá…» (mục 7): **bỏ** (Khanh 04/12). Xưng hô: `{you}` = đại từ môi giới đã chọn (anh / chị / tên gọi; trong code là `get_pronoun(uid)`,
 qua cầu là `broker_pronoun`), `{You}` = cùng đại từ viết hoa chữ đầu. Không viết cứng «bạn». Tiếng Anh dùng
 «you», không cần biến.
 
@@ -9,8 +10,7 @@ Biến khác: `{post}` = tên căn + giá như câu trùng (`listing_display_nam
 40 ký tự đầu của chữ bài + «…»; `{question}` = nguyên văn câu hỏi đang chờ; `{fields}` = tên trường còn thiếu,
 tối đa 2 tên rồi «…»; `{n}` = số; `{HH:MM}` = giờ Việt Nam.
 
-Tên mục «Cần xem» trong tiếng Anh chưa có trong `webapp/static/v3/i18n-en.js`; nháp dùng **«To review»**, đổi
-một chỗ nếu bản dịch app môi giới (03/12) chọn tên khác.
+Tên mục «Cần xem» trong tiếng Anh: **«To review»** (Khanh duyệt 04/12).
 
 ## 1. Câu hỏi lại, một câu đang chờ (gắn căn)
 
@@ -70,12 +70,12 @@ câu riêng.
 ## 7. Câu cũ bị thay hoặc giữ
 
 - «Em tạm gác bước nhập giá nhé, {you} vừa dán bài mới nên em nhận như tin mới ạ.» (`feat_intake.py:8466-8468`):
-  **đề xuất bỏ**, vì câu hỏi giá giờ được hỏi lại bằng C1 sau thẻ, nói hai lần là thừa.
+  **bỏ** (Khanh duyệt 04/12), vì câu hỏi giá giờ được hỏi lại bằng C1 sau thẻ, nói hai lần là thừa.
 - Câu hỏi số căn (`feat_intake.py:6222-6224`), câu SĐT onboarding (`onboarding_phone_question`), câu /phone
   (`bot.py:934-939`), câu hỏi trường thiếu (`_question_text`): **dùng lại nguyên văn** làm `{question}`.
 - «Câu này đang chờ {you} trả lời — trả lời vào đây giúp em nhé.» (`bridge_save.py:100-101`): giữ nguyên.
 
 ## Đếm
 
-17 câu mới cần duyệt (C1, C3, C3a–C3d, C4–C11, C13–C15), mỗi câu có vi + en; 4 chỗ dùng lại câu sẵn có
-(C2, C12, BTNLOCK, `{question}`); 1 câu đề xuất bỏ.
+17 câu mới đã duyệt 04/12 (C1, C3, C3a–C3d, C4–C11, C13–C15), mỗi câu có vi + en; 4 chỗ dùng lại câu sẵn có
+(C2, C12, BTNLOCK, `{question}`); 1 câu bỏ.

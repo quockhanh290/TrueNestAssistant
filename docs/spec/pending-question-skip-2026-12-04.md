@@ -1,12 +1,28 @@
 # Câu hỏi đang chờ môi giới trả lời: hỏi lại một lần, cho «Để sau», đưa vào Cần xem
 
-Đặc tả nháp, viết 04/12/2026 trên origin/main `5c7cf2d5`. Chỉ đọc code, chưa sửa code sản phẩm.
-Câu chữ nháp ở `docs/spec/pending-question-skip-copy-2026-12-04.md`.
+Đặc tả viết 04/12/2026 trên origin/main `5c7cf2d5`; **Khanh đã quyết K1–K4 ngày 04/12** (mục 0.1, thay mọi chỗ
+để ngỏ bên dưới). Câu chữ ở `docs/spec/pending-question-skip-copy-2026-12-04.md`, **đã duyệt nguyên văn 04/12**.
 
 ## 0. Khanh quyết 04/12 (nguyên văn)
 
 > «Nếu có tin nhắn nào chưa trả lời, thì bot/cầu cần phải hỏi rõ và cho bỏ qua, nếu chọn bỏ qua thì đưa vào
 > phần cần xem? Nếu quote dc tin nhắn của môi giới lúc hỏi thì tốt»
+
+### 0.1 Khanh quyết 04/12 (thay mục 5 cũ và mọi chỗ «đề xuất» bên dưới)
+
+- **K1 — 30 phút.** Câu hỏi chờ chưa trả lời thì hỏi lại sau 30 phút. Cách hiểu dùng để code (ghi rõ để điều phối
+  xác nhận lại nếu khác ý): hẹn giờ 30 phút tính từ câu hỏi gốc; tới mốc đó mà câu chưa được hỏi lại (chưa có bài
+  mới nào) thì hỏi lại **một lần** bằng C1/C2, không cần chờ bài mới; nếu câu đã được hỏi lại rồi và 30 phút sau
+  lần hỏi lại vẫn chưa trả lời thì tự để sau (`auto_timeout`) với dòng C11. Mỗi câu vẫn chỉ hỏi lại một lần.
+- **K2 — bài mới khi còn câu chờ đã hỏi lại.** Tự để sau câu chờ (vào Cần xem, `auto_second_post`), báo môi giới
+  bằng dòng C10 ở cuối thẻ của bài mới, và xử lý bài mới bình thường (theo đề xuất ở 3.2-2).
+- **K3 — «Để sau» là bỏ qua hẳn.** Không nhắc lại nữa; câu gắn căn chỉ còn ở Cần xem. Câu không gắn căn (SĐT, xưng
+  hô, sửa liên hệ) không vào Cần xem; Hồ sơ vẫn báo thiếu SĐT như hiện nay.
+- **K4 — trích thẻ tóm tắt.** Khi hỏi lại thì trích (reply) thẻ tóm tắt của bài, cộng dòng tên căn trong thân câu;
+  không trích nguyên văn tin của môi giới trên Telegram. Qua cầu, trích thẻ tự đổi thành trích tin gốc (mục 2).
+- **Câu chữ:** 17 câu C1, C3, C3a–d, C4–C11, C13–C15 (vi + en; tên tiếng Anh của Cần xem = «To review») duyệt
+  **nguyên văn**: code dùng đúng chữ trong tệp copy, không tự sửa. Cần câu mới thì dừng và báo câu nháp.
+- **Bỏ câu** «Em tạm gác bước nhập giá…» (`feat_intake.price_step_shelved_text`): câu hỏi giá được hỏi lại bằng C1.
 
 Sự cố gốc (02–03/12, staging, cầu Zalo): môi giới gửi một album 6 ảnh kèm bài đăng trong lúc bot đang chờ
 câu trả lời SĐT. Bot trả 6 lần «Anh trả lời tin nhắn trên giúp em trước nhé? 😊» và bỏ luôn bài.
@@ -161,11 +177,11 @@ Dấu «đã để sau» trên trang Cần xem v3 (`webapp/static/v3/pages-canxe
 ở cột phải của dòng, màu trạng thái trung tính; sắp các mục có dấu lên đầu nhóm. Đếm số trên huy hiệu Cần xem
 không đổi (mục đã có sẵn trong danh sách).
 
-### 3.6 Không trả lời, không bấm «Để sau»
+### 3.6 Không trả lời, không bấm «Để sau» (K1 đã quyết: 30 phút)
 
-Đề xuất **30 phút** sau lần hỏi lại (hoặc sau câu hỏi gốc nếu chưa có bài mới nào): tự đánh dấu để sau
-(`skip_how = auto_timeout`), gỡ nút của câu hỏi lại, thêm một dòng vào câu hỏi cũ («Em để câu này ở Cần xem»).
-Không gửi tin mới (môi giới đang vắng, gửi thêm chỉ thành tin rác).
+- 30 phút sau câu hỏi gốc mà chưa có bài mới nào (câu chưa được hỏi lại): **hỏi lại một lần** bằng C1/C2.
+- 30 phút sau lần hỏi lại mà vẫn chưa trả lời: tự đánh dấu để sau (`skip_how = auto_timeout`), gỡ nút của câu hỏi
+  lại, thêm dòng C11 vào câu hỏi cũ. Không gửi tin mới (môi giới đang vắng, gửi thêm chỉ thành tin rác).
 
 Lý do chọn 30 phút:
 - trùng mốc đã duyệt của câu ghép ảnh (`PHOTO_QUESTION_WAIT = 30 * 60`, `feat_intake.py:3524`);
@@ -235,13 +251,6 @@ pytest như GATEFIX). Mỗi test ≤ 30 giây, có `--timeout`.
 
 Mỗi lượt chạy tầng nhanh + `tests/acceptance/intake2` (luật «sửa feat_intake phải chạy intake2», 01/12).
 
-## 5. Quyết định cần Khanh chọn
+## 5. Quyết định
 
-- **K1 Thời gian tự vào Cần xem**: đề xuất 30 phút (lý do mục 3.6). Phương án khác: 10 phút; hoặc chỉ khi có bài
-  thứ hai, không hẹn giờ.
-- **K2 Bài thứ hai tới mà chưa trả lời**: đề xuất tự để sau + một dòng cuối thẻ (mục 3.2-2). Phương án khác:
-  hỏi lại lần nữa sau mỗi bài (nhiều tin hơn).
-- **K3 Câu hỏi không gắn căn (SĐT, xưng hô, sửa liên hệ)**: đề xuất không vào Cần xem; «Để sau» = bỏ qua như
-  nút sẵn có, Hồ sơ vẫn báo thiếu SĐT. Phương án khác: thêm nhóm «Hồ sơ còn thiếu» vào Cần xem.
-- **K4 Trích dẫn trên Telegram**: đề xuất lượt đầu trích **thẻ tóm tắt** của bài cũ + dòng tên căn (có sẵn, cầu tự
-  thành trích tin gốc); trích **tin gốc của môi giới** trên Telegram để lượt sau vì phải lưu thêm id tin gốc.
+Đã quyết hết ngày 04/12: xem mục 0.1 (K1 30 phút, K2 tự để sau + dòng C10, K3 bỏ qua hẳn, K4 trích thẻ tóm tắt).
