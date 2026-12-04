@@ -72,8 +72,13 @@
     ids.forEach(function (id, i) { if (map[id]) out.push((titles[i] || 'Căn đã xem') + ': ' + map[id]); });
     return out.join(' · ');
   }
+  /* VWSKEL (Khanh 04/12): khung đang tải dựng đúng khung dòng thật (.v3-vw--row > .v3-vw__top flex: ảnh | giờ | tên + 2 dòng phụ | nhãn),
+   * không dùng .v3-vw trần (display:block) vì ô ảnh sẽ chồng sát lên thanh chữ. Cao ~ dòng thật để không nhảy khi dữ liệu về. */
   function skeleton() {
-    var one = '<div class="tn-card v3-vw">' + UI.sb('56px', 40, 'flex:none') + '<div class="v3-vw__b">' + UI.sb('55%', 16) + UI.sb('75%', 12, 'margin-top:6px') + '</div></div>';
+    var one = '<div class="tn-card v3-vw v3-vw--row" aria-hidden="true"><div class="v3-vw__top">' + UI.sb('40px', 40, 'flex:none;border-radius:10px') +
+      '<div class="v3-vw__tm">' + UI.sb('44px', 18) + UI.sb('36px', 12, 'margin-top:6px') + '</div>' +
+      '<div class="v3-vw__b">' + UI.sb('60%', 16) + UI.sb('85%', 12, 'margin-top:8px') + UI.sb('70%', 12, 'margin-top:8px') + '</div>' +
+      UI.sb('56px', 24, 'flex:none;border-radius:12px') + '</div></div>';
     return UI.skWrap(UI.sb('100%', 44, 'border-radius:14px') + '<div class="v3-gap">' + one + '</div><div class="v3-gap">' + one + '</div><div class="v3-gap">' + one + '</div>');
   }
 
