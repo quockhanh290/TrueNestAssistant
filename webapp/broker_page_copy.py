@@ -64,8 +64,9 @@ TABLE = {
     # C15/C16 rút gọn để vừa 1 dòng nhãn + 1 dòng phụ ở 390px: ĐÃ DUYỆT 04/12 (Khanh chọn phương án A, cả vi và en).
     "C15": ("Xác minh số", "Verify number"),
     "C16": ("Qua nút chia sẻ của Telegram", "With Telegram's share button"),
-    "C17": ("Đã xác minh", "Verified"),
-    "C18": ("Chưa xác minh", "Not verified"),
+    # C17/C18 ĐÃ DUYỆT 04/12 (Khanh chọn A qua popup): ngắn để cột phải vừa 1 dòng ở 360px (≤ 59px)
+    "C17": ("Xong", "Verified"),
+    "C18": ("Chưa", "Not yet"),
     "C19": ("Hiển thị", "Display"),
     "C20": ("Bộ màu", "Color theme"),
     "C21": ("Kiểu danh sách căn", "Listing layout"),

@@ -79,3 +79,15 @@ def test_palette_and_list_style_use_the_app_settings_radio_rows():
     js = PAGE.read_text(encoding="utf-8")
     assert "v3-seg" not in js and "kh-segrow" not in js, "màn trang kho không còn nút phân đoạn"
     assert js.count('class="v3-opt"') >= 1 and "data-pal" in js and "data-style" in js and "v3-radio" in js
+
+
+def test_page_name_row_does_not_repeat_the_slug():
+    """Khanh 04/12: thẻ trên cùng đã ghi /m/<tên>; cột phải lặp tên làm dòng phụ C40 xuống 2 dòng ở 390px."""
+    js = PAGE.read_text(encoding="utf-8")
+    assert "val: d.slug" not in js, "dòng Tên trang không lặp tên trang ở cột phải"
+
+
+def test_verify_value_is_short_enough_for_one_line():
+    """Khanh 04/12 (popup, phương án A): cột phải dòng Xác minh số vừa 1 dòng ở 360px."""
+    from webapp.broker_page_copy import TABLE as C
+    assert C["C18"] == ("Chưa", "Not yet") and C["C17"] == ("Xong", "Verified")
