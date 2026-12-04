@@ -39,6 +39,7 @@ REASK_MIN_AGE = 60            # spec 3.2-5: the broker may still be sending an a
 LISTING_KINDS = ("field", "sibling")
 STATE_KINDS = ("onboarding", "contact")
 SKIP_PREFIX = "pask:skip:"
+ANSWER_KEY = "pask_answer"     # the C1 of a missing-field question that the next typed text may answer
 SKIPALL_PREFIX = "pask:skipall:"
 OPEN_PREFIX = "pask:open:"
 TIMER_SECONDS = 30 * 60        # K1 (Khanh 04/12, confirmed after lượt 1)
@@ -294,10 +295,24 @@ def _short_question(row, state, lang):
     return state["question"]
 
 
-def fields_text(fields, lang="vi"):
-    """{fields}: field names, at most 2 then «…» (copy file, variables)."""
+# Khanh 04/12 (popup lượt 3): short names for the C14 line «còn hỏi: …», approved word for word (vi + en).
+# A field outside this table keeps its long label.
+SHORT_FIELD_NAMES = {
+    "price_vnd": ("giá", "price"), "primary_phone": ("SĐT", "phone"), "district": ("quận", "district"),
+    "photos": ("ảnh", "photos"), "bedrooms": ("phòng ngủ", "bedrooms"), "bathrooms": ("phòng tắm", "bathrooms"),
+    "property_type": ("loại nhà", "type"), "furnishing": ("nội thất", "furnishing"),
+    "available_from": ("ngày trống", "move-in date"), "min_lease_months": ("thời hạn thuê", "lease term"),
+    "deposit_months": ("tiền cọc", "deposit"), "pet_policy": ("thú cưng", "pets"),
+}
+
+
+def fields_text(fields, lang="vi", *, short=False):
+    """{fields}: field names, at most 2 then «…» (copy file, variables).  short=True: the C14 short names."""
     names = []
     for f in fields:
+        if short and f in SHORT_FIELD_NAMES:
+            names.append(SHORT_FIELD_NAMES[f][1 if lang == "en" else 0])
+            continue
         label = listing_rules.LISTING_FIELD_LABELS_VI.get(f, f)
         names.append(label[:1].lower() + label[1:])
     out = ", ".join(names[:2])
@@ -348,6 +363,8 @@ async def send_reask(ctx, chat_id, uid, plan, *, relay_kind="card"):
             row, state = plan["reask"]
             sent, body = await _send_one(ctx, chat_id, uid, row, state, relay_kind)
             book.mark_reasked(row["id"], asked_msg_id=getattr(sent, "message_id", None), reask_text=body)
+            if row["kind"] == "field":
+                ctx.user_data[ANSWER_KEY] = {"row": row["id"]}   # the next typed text may be its answer
     except Exception:
         log.warning("pending ask reask failed", exc_info=True)
         return False
@@ -629,8 +646,119 @@ def canxem_marks(broker_id):
             missing = set(listing_rules.critical_missing_fields(listing, allow_legacy_pet_friendly=True))
             fields = [f for f in (row.get("detail") or {}).get("fields") or [] if f in missing]
             if fields:
-                mark["sub"] = text("C14", lang, fields=fields_text(fields, lang))
+                mark["sub"] = text("C14", lang, fields=fields_text(fields, lang, short=True))
         elif row["kind"] == "sibling":
             mark["sub_add"] = text("C15", lang)
         marks[row["ref_id"]] = mark       # oldest first: the newest skip of a ref wins
     return marks
+
+
+# ---------------------------------------------------------------- typed answer to C1 (Khanh 04/12, lượt 3)
+_BUSY_FLOWS = ("editing_post", "editing", "adding_client", "adding_note", "editing_client", "editing_deal",
+               "adding_deal", "refresh_discount", "adding_template", "relaying", "client_extra_req",
+               "viewing_feedback", "send2client", "adding_photos", "photo_delete", "same_post_sibling",
+               "guided", "web_photo_target")
+
+
+def value_fits(field, text):
+    """True when `text` reads as an answer to the missing field `field` (same readers as feat_intake._handle_answer)."""
+    from intake import feat_intake
+    from intake import parser as listing_parser
+    import db.money as money
+    raw = str(text or "").strip()
+    if not raw:
+        return False
+    value = feat_intake._choice_code_for_label(field, raw)
+    if field == "price_vnd":
+        return (not listing_rules.price_step_new_post(value)) and bool(money.parse_price_answer(value))
+    if field == "primary_phone":
+        return bool(listing_parser.parse_phone(value)[0])
+    if field == "district":
+        return bool(listing_rules.district_from_code(value) or listing_parser.parse_district(value)[0])
+    if field in ("bedrooms", "bathrooms"):
+        try:
+            number = float(str(value).strip().rstrip("+"))
+        except ValueError:
+            return False
+        return 0 <= number <= (10 if field == "bedrooms" else 20)
+    if field == "property_type":
+        from listings.listing_codes import codes
+        return str(value).strip().lower() in codes("property_type") or bool(listing_parser.parse_property_type(value)[0])
+    if field == "furnishing":
+        got = listing_parser.parse_furnishing(value)[0] or str(value).strip().lower()
+        return got in ("full", "basic", "empty")
+    if field == "pet_policy":
+        return listing_parser.parse_pet_answer(value) is not None
+    if field == "available_from":
+        try:
+            from db.listings import _check_parsed_value
+            _check_parsed_value(field, listing_rules.normalize_available_from(value))
+            return True
+        except Exception:
+            return False
+    if field in ("min_lease_months", "deposit_months"):
+        terms = listing_parser.parse_deposit_lease(value)
+        if (terms.get(field) or (None,))[0] is not None:
+            return True
+        prefix = "thuê tối thiểu " if field == "min_lease_months" else "cọc "
+        return (listing_parser.parse_deposit_lease(prefix + value).get(field) or (None,))[0] is not None
+    return False
+
+
+async def answer_typed(update, ctx, uid, text):
+    """Khanh 04/12: text typed right after the C1 of a missing-field question, or a reply quoting that C1, answers
+    the OLD home - not the new post's card nor the new post's next question.  Right after C1 the text must read
+    as a value of the asked field (a whole post or a card correction like "2PN" goes the normal way); a reply
+    quoting C1 always goes to the old home.  Returns True when handled."""
+    note = ctx.user_data.get(ANSWER_KEY)
+    message = getattr(update, "message", None)
+    replied = getattr(message, "reply_to_message", None)
+    replied_id = getattr(replied, "message_id", None)
+    if not note and not replied_id:
+        return False
+    if any(ctx.user_data.get(k) for k in _BUSY_FLOWS):
+        return False
+    try:
+        row = book.by_reask_msg(uid, replied_id) if replied_id else None
+        quoted = row is not None and row["kind"] == "field"
+        if not quoted:
+            if not note:
+                return False
+            ctx.user_data.pop(ANSWER_KEY, None)        # only the very next typed text
+            row = book.get(note.get("row"))
+        else:
+            ctx.user_data.pop(ANSWER_KEY, None)
+        if not row or row["kind"] != "field" or row.get("closed_at") or row.get("skipped_at"):
+            return False
+        state = _still_open(ctx, uid, row)
+        if state is None:
+            book.close(row["id"])
+            return False
+        fields = state["fields"]
+        if not quoted:
+            import db.paste_drafts as paste_drafts
+            if listing_rules.post_is_full_post(text) or paste_drafts.intake_route(text)[0] == "new_post":
+                return False
+            if not value_fits(fields[0], text):
+                return False
+    except Exception:
+        log.warning("pending ask typed answer check failed", exc_info=True)
+        return False
+    from intake import feat_intake
+    previous = ctx.user_data.get("awaiting")
+    old_id = row["ref_id"]
+    awaiting = {"listing_id": old_id, "field": fields[0], "remaining": list(fields[1:]),
+                "prompt_fields": [fields[0]]}
+    ctx.user_data["awaiting"] = awaiting
+    await feat_intake._handle_answer(update, ctx, awaiting, text)
+    now = ctx.user_data.get("awaiting")
+    # a retry, or the old home's next REQUIRED question; its optional follow-up (điện nước...) does not take the
+    # place of the new post's own question
+    still_old = bool(now and now.get("listing_id") == old_id and not now.get("optional_followup"))
+    if not still_old and previous and previous.get("listing_id") != old_id:
+        ctx.user_data["awaiting"] = previous            # the new post's own question still waits
+        if now and now.get("optional_followup"):
+            ctx.user_data.pop("optional_followup", None)
+    if not _still_open(ctx, uid, row):
+        book.close(row["id"])
+    return True
