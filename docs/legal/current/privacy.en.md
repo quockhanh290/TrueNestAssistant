@@ -3,7 +3,7 @@
 Updated: [publish date] · Version: privacy-2026-12
 
 ## 1. Who is responsible for your data
-Data controller and processor: TrueNest [NEEDS KHANH: legal name, tax/business number, address].
+Data controller and processor: TrueNest [WAITING ON LAWYER (Khanh, Q2, 4 Dec): no legal entity yet; fill in name, tax number and address after the lawyer answers. Do NOT publish while this is empty.]
 Contact for personal data: hotro@truenest.vn.
 
 This policy covers Daisy (the agent assistant on Telegram, its mini app, and messages
@@ -70,7 +70,7 @@ TrueNest's own product messages are sent only if you agree, and you can turn the
     Google Privacy Policy: https://policies.google.com/privacy
   - Cloudflare, Inc. — serves truenest.vn and the connection to the mini app, stores home
     photos (Cloudflare R2) and encrypted backups.
-  - Our server host in Vietnam.
+  - CloudFly (Vietnam) — the servers that run the service and hold the database, located in Vietnam.
 
 We do not use your messages, photos or data to train AI models, and we do not let the
 providers above do so.
@@ -80,8 +80,10 @@ providers above do so.
 TrueNest's main server is in Vietnam. For the service to work, some data passes through or
 is processed abroad: message text and photos sent to Anthropic (USA) for the AI to read;
 messages through Telegram and WhatsApp; the website through Cloudflare; maps through Google.
-These providers commit by contract not to train models on data sent through their API.
-TrueNest prepares and keeps a cross-border transfer impact assessment as the law requires.
+These providers commit by contract not to train models on data sent through their API
+[NEEDS LAWYER + check each provider's contract before keeping this sentence].
+TrueNest prepares and keeps a cross-border transfer impact assessment as the law requires
+[NEEDS LAWYER: Law 91/2025 art. 20 + Decree 356/2025 art. 17–18, Form 09: file with the Ministry of Public Security within 60 days of the first transfer].
 
 ## 6. Legal basis and your consent
 - We process data with your consent. You consent by tapping "I agree" in the bot or mini
@@ -100,7 +102,7 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 | Reply log | 180 days |
 | Bookings from a home page | deleted 90 days after the link expires |
 | Renter profile | until the renter deletes it |
-| Agent account, homes, clients, viewings | while the account is active; deleted within 30 days of a request |
+| Agent account, homes, clients, viewings | while the account is active; deleted within 20 days of a request |
 | Deal and fee records | 5 years from the deal |
 | Accounts inactive for 24 months | we warn you through Daisy or Ember, then delete |
 | Consent records | as long as the related data |
@@ -115,14 +117,17 @@ Withdrawing consent does not undo processing done before.
 - Renters: "Delete my profile" in Ember deletes your name, phone, original message and needs;
   what agents received is anonymised; an anonymous record of each shared contact is kept
   because the fee is based on it.
-- Agents: email hotro@truenest.vn from the phone or Telegram account you registered.
-- We reply within [NEEDS LAWYER] and explain if we cannot act (for example data the law makes us keep).
+- Agents: email hotro@truenest.vn from the phone or Telegram account you registered. Before acting,
+  we ask you to confirm through your registered Telegram account and act only once you confirm.
+- We confirm receipt within 2 working days; show or correct data within 10 days; handle withdrawal
+  of consent or restriction within 15 days; delete within 20 days [NEEDS LAWYER: day counts under
+  Decree 356/2025, read from a summary, not yet checked against the text], and explain if we cannot act (for example data the law makes us keep).
 
 ## 9. Keeping data safe
 Encrypted connections; a signature check each time the mini app opens; only assigned
-operators can see admin data; phone numbers and detailed addresses never go on public pages;
-regular backups. If a data breach happens, we notify the authority and affected people
-within the time the law sets.
+operators can see admin data; phone numbers and detailed addresses never go on public pages.
+If a data breach happens, we notify the authority and affected people
+within the time the law sets [NEEDS LAWYER: 72 hours].
 
 ## 10. Children
 The service is for people 18 and over. We do not knowingly collect data from anyone under

@@ -113,7 +113,7 @@ TrueNest cố gắng giữ dịch vụ chạy liên tục nhưng không cam kế
 Các giới hạn trách nhiệm trong điều khoản này không áp dụng trong trường hợp pháp luật không cho phép giới hạn, kể cả trách nhiệm của TrueNest về bảo vệ dữ liệu cá nhân.
 
 ## 13. Khiếu nại
-Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong [CẦN KHANH: 3] ngày làm việc và trả lời trong [CẦN KHANH: 15] ngày.
+Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong 2 ngày làm việc và trả lời trong 15 ngày.
 
 ## 14. Thay đổi điều khoản, tạm ngừng và chấm dứt tài khoản
 - Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy trước 7 ngày và ghi ngày cập nhật trên trang này. Mỗi lần thay đổi là một phiên bản mới; bạn cần đồng ý phiên bản mới để tiếp tục dùng Daisy. Việc thay đổi điều khoản phí thực hiện theo điều 6 tại mục 5.

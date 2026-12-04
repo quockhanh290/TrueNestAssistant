@@ -113,7 +113,7 @@ TrueNest tries to keep the service running but does not promise it will never st
 These limits do not apply where the law does not allow them, including TrueNest's duties to protect personal data.
 
 ## 13. Complaints
-Send complaints to hotro@truenest.vn with your Telegram account and what happened. TrueNest confirms receipt within [NEEDS KHANH: 3] working days and replies within [NEEDS KHANH: 15] days.
+Send complaints to hotro@truenest.vn with your Telegram account and what happened. TrueNest confirms receipt within 2 working days and replies within 15 days.
 
 ## 14. Changes, suspension and closing
 - Changing these general terms or closing an account: TrueNest tells you through Daisy 7 days ahead and shows the update date on this page. Each change is a new version; you need to accept it to keep using Daisy. The fee terms follow article 6 in section 5.
