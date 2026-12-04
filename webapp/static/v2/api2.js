@@ -157,7 +157,8 @@
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
-    if (body !== undefined) {
+    /* body null = không có thân (BROKERKHO-GROUPS 04/12): JSON.stringify(null) = "null", máy chủ trả 400 body_must_be_object. */
+    if (body !== undefined && body !== null) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
     }
@@ -226,6 +227,23 @@
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
      *          pet_friendly ('true'), furnishing, min_area, min_score, ids (<=20), limit (<=100), offset */
     listings: function (params) { return request('GET', '/api/listings', params); },
+    /* Mọi căn của MG theo trang 100 (máy chủ trần limit 100), tới đủ total; dùng cho màn cần đủ căn (Trang kho: Căn ẩn, Nhóm).
+     * Trần 50 trang để không lặp vô hạn nếu máy chủ trả total sai. */
+    listingsAll: function (params) {
+      var out = [];
+      function page(offset) {
+        var q = {}; Object.keys(params || {}).forEach(function (k) { q[k] = params[k]; });
+        q.limit = 100; q.offset = offset;
+        return request('GET', '/api/listings', q).then(function (r) {
+          var items = (r && (r.items || r.listings)) || [];
+          out = out.concat(items);
+          var total = r && typeof r.total === 'number' ? r.total : null;
+          if (items.length === 100 && (total === null || out.length < total) && offset < 4900) return page(offset + 100);
+          return out;
+        });
+      }
+      return page(0);
+    },
     /** includeStale: true -> include_stale=1, false -> include_stale=0 (the picker's "Hiện cả căn cũ" switch); omitted -> server default (only fresh listings, OLDDEFAULT 10/11). */
     sendListings: function (clientId, includeStale) {
       var q = {}; if (clientId) q.client_id = clientId;

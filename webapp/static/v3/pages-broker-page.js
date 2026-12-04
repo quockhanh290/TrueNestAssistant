@@ -155,8 +155,8 @@
       }
       if (act === 'ogdesc-save') { save({ og_description: body.querySelector('[data-ogd]').value }); return; }
       if (act === 'ogimg') {
-        API.listings({ limit: 50 }).then(function (r) {
-          var items = onPage(data, (r && (r.items || r.listings)) || []);
+        API.listingsAll().then(function (all) {
+          var items = onPage(data, all);
           form('<div class="kh-form"><select class="kh-field" data-ogi><option value="">' + esc(cp('C28v')) + '</option>' +
             items.map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === data.og_image_listing_id ? ' selected' : '') + '>' + esc(UI.listingTitle(l)) + '</option>'; }).join('') + '</select></div>', true);
           body.querySelector('[data-ogi]').addEventListener('change', function (ev) { save({ og_image_listing_id: ev.target.value }); });
@@ -198,10 +198,10 @@
     ctx.el.innerHTML = U3.page(cp('C23', T('Nhóm căn')), '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
     UI.load(body, function () {
-      return Promise.all([loadPage(), API.listings({ limit: 100 })]).then(function (r) {
+      return Promise.all([loadPage(), API.listingsAll()]).then(function (r) {
         if (r[0].locked) return { locked: r[0].locked };
         var g = (r[0].groups || []).filter(function (x) { return String(x.id) === String(id); })[0];
-        return { group: g, items: onPage(r[0], (r[1] && (r[1].items || r[1].listings)) || []) };
+        return { group: g, items: onPage(r[0], r[1]) };
       });
     }, function (d) {
       if (d.locked) return lockedHtml(d.locked);
@@ -212,7 +212,9 @@
           return '<label class="tn-row tn-row--plain"><span class="tn-row__lb">' + esc(UI.listingTitle(l)) + '<span class="tn-row__sub">' + esc(UI.areaLabel(l)) + '</span></span>' +
             '<input type="checkbox" data-pick="' + esc(l.id) + '"' + (picked[l.id] ? ' checked' : '') + '></label>';
         })) + '<div class="kh-nofit"><button type="button" class="tn-btn tn-btn--soft" data-act="delete">' + esc(cp('G4')) + '</button></div>';
-    }, { what: T('nhóm căn'), skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: failure });
+    }, { what: T('nhóm căn'), skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: failure,
+         /* nút đáy «Lưu thay đổi» vẽ theo group: tải xong phải vẽ lại (BROKERKHO-GROUPS 04/12) */
+         onData: function () { App.refreshChrome(); }, onError: function () { group = null; App.refreshChrome(); } });
     function save() {
       if (!group || saving) return;
       saving = true; App.refreshChrome();
@@ -240,9 +242,9 @@
     ctx.el.innerHTML = U3.page(cp('C24', T('Căn ẩn khỏi trang')), '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]'), hidden = {};
     UI.load(body, function () {
-      return Promise.all([loadPage(), API.listings({ limit: 100 })]).then(function (r) {
+      return Promise.all([loadPage(), API.listingsAll()]).then(function (r) {
         if (r[0].locked) return { locked: r[0].locked };
-        return { hidden_ids: r[0].hidden_ids || [], items: onPage(r[0], (r[1] && (r[1].items || r[1].listings)) || []) };
+        return { hidden_ids: r[0].hidden_ids || [], items: onPage(r[0], r[1]) };
       }, function (e) { throw e; });
     }, function (d) {
       if (d.locked) return lockedHtml(d.locked);
