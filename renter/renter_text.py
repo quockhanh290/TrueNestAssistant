@@ -412,7 +412,8 @@ _INTAKE_KINDS = tuple((
     "edit_field_lease edit_lease_3 edit_lease_6 edit_lease_12 "
     "edit_field_furnishing edit_furn_full edit_furn_basic edit_furn_empty "
     "edit_field_wants edit_wants_sub edit_wants_hint "
-    "summary_chip_lease12 summary_chip_furn edit_multi_hint edit_more edit_less"
+    "summary_chip_lease12 summary_chip_furn"
+    " edit_multi_hint edit_more edit_less"
 ).split())
 _INTAKE_WANT_KINDS = tuple("edit_want_" + key for key in (
     "near_beach", "quiet", "no_construction", "no_mold", "near_amenities",
