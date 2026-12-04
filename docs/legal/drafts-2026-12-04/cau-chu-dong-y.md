@@ -1,5 +1,7 @@
 # NHÁP — Chỗ xin đồng ý trong bot / mini app / trang /s/ (vi + en)
 
+> **ĐÃ DUYỆT 04/12/2026** — Khanh duyệt nguyên văn (qua phiên điều phối, câu «duyệt, làm đi»). Ô [CẦN …] vẫn phải điền trước khi đăng.
+
 > Trạng thái: NHÁP 04/12/2026, CHƯA DUYỆT, CHƯA CODE. Khanh duyệt nguyên văn.
 > Hiện trạng đã đo: `/start` bot môi giới (`bot.py:503-519`) chào rồi hỏi tên, không có đồng ý
 > hay link chính sách. Đồng ý duy nhất đang có là điều khoản phí (`db/broker_terms.py`, bảng

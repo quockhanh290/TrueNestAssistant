@@ -71,9 +71,9 @@ UNLIMITED_TELEGRAM_IDS = _unlimited_telegram_ids()
 PAYMENT_BANK = os.getenv("PAYMENT_BANK", "")
 PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")
 
-# Platform commission on closed deals (20%). Broker transfers this amount
-# after closing; receipt photo is verified by admin on phone.
-PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.20"))
+# Old platform fee, kept only as the fallback rate in db/deals._audit (both callers pass fee_rate).
+# Default equals settings TRUENEST_FEE_RATE (30%, Khanh 04/12); tests/test_fee_rate_parity.py locks them equal.
+PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.30"))
 
 # Claude translation for saved posts and public listing descriptions.
 # When a broker edits the Vietnamese post, other language versions are

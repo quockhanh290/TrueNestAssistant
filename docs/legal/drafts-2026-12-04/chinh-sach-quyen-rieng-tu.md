@@ -1,5 +1,7 @@
 # NHÁP — Chính sách quyền riêng tư TrueNest (vi + en)
 
+> **ĐÃ DUYỆT 04/12/2026** — Khanh duyệt nguyên văn (qua phiên điều phối, câu «duyệt, làm đi»). Ô [CẦN …] vẫn phải điền trước khi đăng.
+
 > Trạng thái: NHÁP 04/12/2026, CHƯA DUYỆT, CHƯA ĐƯA LÊN TRANG NÀO.
 > Khanh duyệt nguyên văn từng đoạn. Ô `[CẦN KHANH: …]` là chỗ chưa có dữ liệu thật.
 > Ô `[CẦN LUẬT SƯ]` là chỗ nên có luật sư xem trước khi đăng.
