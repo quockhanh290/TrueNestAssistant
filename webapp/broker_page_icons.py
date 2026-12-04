@@ -13,6 +13,7 @@ PATHS = {
     'globe': '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>',
     'chevron': '<path d="m9 18 6-6-6-6"></path>',
     'check': '<path d="M20 6 9 17l-5-5"></path>',
+    'bookmark': '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>',
     'map': '<path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"></path><path d="M9 8v10M15 5v10"></path>',
 }
 

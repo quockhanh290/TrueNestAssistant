@@ -44,6 +44,13 @@ TABLE = {
     # Compare on /m/ (BROKERKHO-COMPARE): Khanh approved this line verbatim 04/12 (popup). The bottom button reuses the /s/
     # line share_text "compare_n" ("So sánh {n} căn" / "Compare {n} homes"), no new copy.
     "K36": ("Chọn để so sánh", "Select to compare"),
+    # BROKERKHO-SHORTLIST (04/12, phương án khuyến nghị của phiên; Khanh duyệt trước mọi câu chờ tới 05/12)
+    "K37": ("Lưu căn", "Save home"),
+    "K38": ("Đã lưu", "Saved"),
+    "K39": ("Căn đã lưu ({n})", "Saved homes ({n})"),
+    "K40": ("Danh sách chỉ lưu trên máy này.", "This list is saved on this device only."),
+    "K41": ("Mở trong Telegram", "Open in Telegram"),
+    "K42": ("Căn đã lưu", "Saved homes"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     "M2": ("Mỗi vòng là một khu, không phải vị trí căn. Chạm vào khu để xem căn.",

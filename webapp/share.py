@@ -1577,7 +1577,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
 
 
 
-def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None):
+def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None,
+                        save=None):
     """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
 
     The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
@@ -1601,14 +1602,20 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
            f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
            f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
-    back = (f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a></div>')
+    save_btn = save_js = ""
+    if save:
+        # BROKERKHO-SHORTLIST (04/12): «Lưu căn» keeps the home in the visitor's saved list of /m/<name> (on this device)
+        save_btn = (f'<button type="button" class="m-save" data-m-save="{_esc(save["lid"])}" data-slug="{_esc(save["slug"])}"'
+                    f' data-on="{_esc(save["on"])}" data-off="{_esc(save["off"])}" aria-pressed="false">{_esc(save["off"])}</button>')
+        save_js = '<script src="/static/m/m-data.js"></script><script src="/static/m/m-save.js"></script>'
+    back = (f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a>{save_btn}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
     <div class="rt-app has-bar" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock {msgs}>
       <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact)}</div></main>
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
-    </div>"""
+    </div>{save_js}"""
     og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}
     return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
 
@@ -1666,6 +1673,8 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
 [data-renter] .actionbar--solo .btn{flex:1}
+[data-renter] .backbar .m-save{display:inline-flex;align-items:center;padding:0 14px;min-height:34px;height:auto;border:1px solid var(--c-border);border-radius:999px;background:var(--c-surface)}
+[data-renter] .backbar .m-save[aria-pressed="true"]{border-color:var(--c-accent-text)}
 [data-renter] .cmp thead th small{display:block;margin-top:2px;font:var(--t-quiet);color:var(--c-muted)}
 [data-renter] .backbar a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--c-accent-text);font:var(--t-meta);text-decoration:none}
 [data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}

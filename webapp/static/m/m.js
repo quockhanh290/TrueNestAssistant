@@ -158,6 +158,42 @@
     paint();
   }
 
+  /* Căn đã lưu (BROKERKHO-SHORTLIST, 04/12): dòng «Căn đã lưu ({n})» hiện khi đã lưu ít nhất một căn đang có trên trang; chạm mở bảng
+   * liệt kê đúng các dòng căn đó (bản sao dòng của trang), «Mở trong Telegram» chuyển danh sách sang bot khách qua MData. */
+  var sopen = $('[data-saved-open]', listPanel), ssheet = $('[data-saved-sheet]');
+  if (sopen && ssheet) {
+    var rowsById = {};
+    $$('.v3-lr', listPanel).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
+    var savedIds = function () { return D.savedLoad().filter(function (id) { return rowsById[id]; }); };
+    var slist = $('[data-saved-list]', ssheet), stg = $('[data-saved-tg]', ssheet);
+    var spaint = function () {
+      var ids = savedIds();
+      sopen.hidden = !ids.length;
+      sopen.lastChild.textContent = sopen.getAttribute('data-tpl').replace('{n}', String(ids.length));
+      return ids;
+    };
+    sopen.addEventListener('click', function () {
+      var ids = spaint();
+      slist.textContent = '';
+      ids.forEach(function (id) {
+        var c = rowsById[id].cloneNode(true);
+        c.hidden = false; c.classList.toggle('is-picked', false); c.setAttribute('aria-pressed', 'false');
+        slist.appendChild(c);
+      });
+      ssheet.hidden = false;
+    });
+    ssheet.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (t === ssheet || t.closest('[data-close]')) { ssheet.hidden = true; return; }
+      if (stg && t.closest('[data-saved-tg]')) {
+        stg.disabled = true;
+        D.handoff(savedIds()).catch(function () { stg.disabled = false; });
+      }
+    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') ssheet.hidden = true; });
+    spaint();
+  }
+
   apply();
   setTab(D.tabFromHash());
 })();

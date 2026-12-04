@@ -8,6 +8,7 @@ s_stock and the broker is not banned; anything else is the same shared 404 (spec
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from contextlib import closing
@@ -38,7 +39,7 @@ MIGRATION_KEY = "page_name_username_0412"
 
 # ---------------------------------------------------------------- schema
 def migrate(conn):
-    """The BROKER-KHO tables (+ broker_page_views, broker_page_share 04/12). Idempotent; never touches clients or brokers (spec 2)."""
+    """The BROKER-KHO tables (+ broker_page_views, broker_page_share, broker_page_handoff 04/12). Idempotent; never touches clients or brokers (spec 2)."""
     conn.executescript("""
 CREATE TABLE IF NOT EXISTS broker_pages (
     broker_id           INTEGER PRIMARY KEY REFERENCES brokers(user_id),
@@ -97,6 +98,12 @@ CREATE TABLE IF NOT EXISTS broker_page_share (
     listing_id TEXT NOT NULL,
     token      TEXT NOT NULL,
     PRIMARY KEY (broker_id, listing_id)
+);
+CREATE TABLE IF NOT EXISTS broker_page_handoff (
+    code        TEXT PRIMARY KEY,
+    broker_id   INTEGER NOT NULL,
+    listing_ids TEXT NOT NULL,
+    created_at  REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS broker_page_meta (
     key   TEXT PRIMARY KEY,
@@ -304,6 +311,47 @@ def stock_share_token(broker_id, listing_id, *, path=None):
                      (broker_id, listing_id, token))
         conn.commit()
     return token
+
+
+HANDOFF_TTL = 7 * DAY
+HANDOFF_MAX = 10
+_HANDOFF_RE = re.compile(r"^[0-9a-f]{12}$")
+
+
+def create_handoff(broker_id, listing_ids, *, now=None, path=None):
+    """BROKERKHO-SHORTLIST (04/12): homes a visitor saved on /m/<name>, carried to the renter bot as /start m_<code>.
+    The caller keeps only listings on the page. A code lives 7 days; it holds listing ids only, no visitor data."""
+    import secrets
+    stamp = float(now if now is not None else time.time())
+    with closing(connect(path)) as conn:
+        conn.execute("DELETE FROM broker_page_handoff WHERE created_at < ?", (stamp - HANDOFF_TTL,))
+        while True:
+            code = secrets.token_hex(6)
+            if not conn.execute("SELECT 1 FROM broker_page_handoff WHERE code = ?", (code,)).fetchone():
+                break
+        conn.execute("INSERT INTO broker_page_handoff(code, broker_id, listing_ids, created_at) VALUES (?,?,?,?)",
+                     (code, broker_id, json.dumps(list(listing_ids)), stamp))
+        conn.commit()
+    return code
+
+
+def read_handoff(code, *, now=None, path=None):
+    """{"broker_id", "listing_ids"} for a live code: not older than 7 days, the page still open, only the listings still
+    on it. Anything else (bad, unknown, expired, nothing left) -> None."""
+    if not _HANDOFF_RE.match(str(code or "")):
+        return None
+    stamp = float(now if now is not None else time.time())
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT broker_id, listing_ids, created_at FROM broker_page_handoff WHERE code = ?",
+                           (code,)).fetchone()
+    if not row or stamp - row["created_at"] > HANDOFF_TTL or not page_open(row["broker_id"], path):
+        return None
+    try:
+        ids = [str(x) for x in json.loads(row["listing_ids"] or "[]")]
+    except ValueError:
+        return None
+    keep = [lid for lid in ids if listing_on_page(row["broker_id"], lid, path)]
+    return {"broker_id": row["broker_id"], "listing_ids": keep} if keep else None
 
 
 def hidden_listing_ids(broker_id, path=None):

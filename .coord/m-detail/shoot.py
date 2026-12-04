@@ -47,7 +47,7 @@ def main():
     page = bp.get_or_create_page(BROKER, path=str(DB))
     slug = page["slug"]
     env = dict(os.environ, BOT_DB_PATH=str(DB), PHOTO_DIR=res["photo_dir"], WEBAPP_DEV="1", WEBAPP_PORT=str(PORT),
-               TELEGRAM_BOT_TOKEN="", BOT_TOKEN="", TRUENEST_LOG_DIR=str(HERE / "logs"))
+               TELEGRAM_BOT_TOKEN="", BOT_TOKEN="", RENTER_BOT_USERNAME="truenest_sale_stagingbot", TRUENEST_LOG_DIR=str(HERE / "logs"))
     srv = subprocess.Popen([sys.executable, str(ROOT / "webapp" / "server.py")], cwd=str(ROOT), env=env,
                            stdout=open(HERE / "server.log", "w"), stderr=subprocess.STDOUT)
     notes = {"slug": slug}
@@ -97,11 +97,25 @@ def main():
                 page.locator('form[data-form="book"]').scroll_into_view_if_needed()
                 page.wait_for_timeout(300)
                 page.screenshot(path=str(OUT / ("07-form-dat-lich-%s.png" % tag)))
+                # lưu căn (phần 4): bấm «Lưu căn» trên chi tiết, chụp đầu trang
+                page.evaluate("() => window.scrollTo(0, 0)")
+                page.click("[data-m-save]")
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(OUT / ("10-da-luu-%s.png" % tag)))
+                save_label = page.text_content("[data-m-save]")
                 back = page.get_attribute(".backbar a", "href")
                 page.click(".backbar a")
                 page.wait_for_load_state("load")
                 page.wait_for_timeout(600)
                 back_to = page.url
+                # danh sách đã lưu (phần 4)
+                page.screenshot(path=str(OUT / ("11-dong-can-da-luu-%s.png" % tag)))
+                saved_row = page.text_content("[data-saved-open]")
+                page.click("[data-saved-open]")
+                page.wait_for_timeout(400)
+                page.screenshot(path=str(OUT / ("12-bang-can-da-luu-%s.png" % tag)))
+                saved_rows = page.evaluate("() => document.querySelectorAll('[data-saved-list] .v3-lr').length")
+                page.click("[data-saved-sheet] [data-close]")
                 # so sánh (phần 3): bật chế độ chọn, chọn 2 căn, chụp nút đáy, mở bảng so sánh
                 page.click("[data-cmp-toggle]")
                 rows = page.locator(".m-group .v3-lr:visible")
@@ -119,7 +133,8 @@ def main():
                 notes[tag] = {"rows_shown": n_all, "prices_after_8_15": prices, "row_href": href, "detail_url": url,
                               "back_href": back, "back_to": back_to, "console_errors": errs,
                               "has_book_form": '<form data-form="book"' in body, "cmp_label": cmp_label,
-                              "cmp_url": cmp_url, "cmp_cols": cmp_cols}
+                              "cmp_url": cmp_url, "cmp_cols": cmp_cols,
+                              "save_label": save_label, "saved_row": saved_row, "saved_rows": saved_rows}
                 ctx.close()
             browser.close()
         (OUT / "notes.json").write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
