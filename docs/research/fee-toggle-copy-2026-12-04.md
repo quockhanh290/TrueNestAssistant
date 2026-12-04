@@ -1,6 +1,7 @@
 # FEETOGGLE — câu chữ chờ Khanh duyệt (04/12/2026)
 
-Trạng thái: **CHỜ DUYỆT**. Chưa dán vào code. `{pn}` = anh/chị theo cài đặt môi giới; `{rate}` lấy từ
+Trạng thái: **ĐÃ DUYỆT 04/12/2026** — Khanh chọn «Duyệt hết» C1–C5, vi + en, đúng nguyên văn (popup qua phiên
+điều phối). C1 do phiên pháp lý dán vào tệp điều khoản; C2–C5 dán vào code ở nhánh FEETOGGLE. `{pn}` = anh/chị theo cài đặt môi giới; `{rate}` lấy từ
 `TRUENEST_FEE_RATE` (hiện 30%); `{window}` từ `TRUENEST_FEE_WINDOW_DAYS` (hiện 90); `{date}` = ngày công tắc
 được bật, giờ Việt Nam, dạng dd/mm/yyyy.
 

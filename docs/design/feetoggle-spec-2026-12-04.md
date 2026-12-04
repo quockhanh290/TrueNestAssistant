@@ -62,12 +62,13 @@ khi `key == "TRUENEST_FEE_ENABLED"` và giá trị cũ false, mới true:
 - `db/settings.py` REGISTRY: `help_` của `TRUENEST_FEE_ENABLED` và `PILOT_MODE` lấy từ bảng chữ (C4).
 - `webapp/static/v3/pages-admin3.js confirmText`: nhánh riêng cho `TRUENEST_FEE_ENABLED` (bật / tắt), chữ C4.
 
-## 6. Câu chữ chưa duyệt
+## 6. Câu chữ (ĐÃ DUYỆT 04/12 — dán nguyên văn)
 
-Mọi câu mới (C2, C3, C4) đặt **một chỗ cho Python** (`db/broker_terms.py`, dict `FEETOGGLE_TEXT`) và **một
-chỗ cho JS** (đầu `pages-terms.js` / `pages-admin3.js`), giá trị tạm là chuỗi đánh dấu `«C3 chờ duyệt»`… kèm
-đủ chỗ trống `{date}`, `{rate}`, `{window}`, `{pn}`. Phiên điều phối dán câu thật sau khi Khanh duyệt.
-Test **không** so nguyên văn; chỉ kiểm có/không câu, có số phí, có ngày.
+Nguồn duy nhất: `docs/research/fee-toggle-copy-2026-12-04.md` mục C2, C3, C4 (C1 không thuộc nhánh này).
+Python: một dict `FEETOGGLE_TEXT` trong `db/broker_terms.py` (C3 vi + nút, C2 vi/en nếu máy chủ dựng).
+JS: C2 trong `pages-terms.js` (en qua `i18n-en.js`), C4 trong `pages-admin3.js`; `help_` của REGISTRY lấy C4.
+Chỗ trống: `{date}` dd/mm/yyyy giờ Việt Nam, `{rate}` như `numbers()['rate_text']` (vd «30%»), `{window}` số
+ngày, `{pn}` `broker_pronoun`. Test so **nguyên văn** sau khi điền chỗ trống.
 
 ## 7. Cổng kiểm
 
