@@ -103,7 +103,8 @@ def _migrate_names(conn):
                         " ORDER BY p.broker_id").fetchall()
     for row in rows:
         _sync(conn, row[0], row[1], now)
-    conn.execute("INSERT OR REPLACE INTO broker_page_meta(key, value) VALUES (?, ?)", (MIGRATION_KEY, str(now)))
+    # fixed value: init_db seed rows must not depend on the run (tests/test_testfast.py); the 90 days live on each alias row
+    conn.execute("INSERT OR REPLACE INTO broker_page_meta(key, value) VALUES (?, ?)", (MIGRATION_KEY, "1"))
 
 
 # ---------------------------------------------------------------- name rules (Khanh 04/12)
