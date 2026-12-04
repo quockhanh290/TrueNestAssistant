@@ -102,7 +102,8 @@ def fee_overdue(broker_id, now=None, path=None):
 def can_receive_truenest_clients(broker_id, now=None, path=None):
     """(True, None) | (False, "fee_overdue") | (False, "terms_missing"). Debt first: the broker fixes it by paying.
     Premium is not read here on purpose: a paid plan does not include TrueNest clients."""
-    if fee_overdue(broker_id, now=now, path=path)["count"] > 0:
+    from .deals import debt_gate_enabled
+    if debt_gate_enabled(path) and fee_overdue(broker_id, now=now, path=path)["count"] > 0:
         return False, "fee_overdue"
     if not has_accepted(broker_id, path=path):
         return False, "terms_missing"
@@ -141,12 +142,12 @@ def terms_block(broker_id, created_at, now=None, path=None):
 
 def numbers(path=None):
     from . import settings
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_grace_days
     rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
     pct = rate * 100
     pct_text = f"{pct:g}".replace(".", ",") + "%"
     return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
-            "grace_days": int(DEBT_GRACE_DAYS)}
+            "grace_days": debt_grace_days(path)}
 
 
 def plan_note_vi(path=None):
@@ -268,11 +269,11 @@ def lead_limited_text(broker_id, path=None):
 def first_block_text(broker_id, path=None):
     """Q7 sentence 2: said once when the broker is first stopped (the 7 is db.deals.DEBT_GRACE_DAYS)."""
     from .brokers import broker_pronoun
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_grace_days
     pn = broker_pronoun(broker_id, path=path)
     debt = fee_overdue(broker_id, path=path)
     return (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí {_vnd(debt['total_vnd'])} "
-            f"đã quá {DEBT_GRACE_DAYS} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
+            f"đã quá {debt_grace_days(path)} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
             f"Thanh toán xong là nhận lại ngay.")
 
 
@@ -297,14 +298,16 @@ def first_block_due(path=None, now=None):
     Scans every broker with an old unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
     A broker whose last send failed is due again only after FIRST_BLOCK_RETRY_SECONDS. One state connection per pass.
     Not for use inside a write transaction."""
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_gate_enabled, debt_grace_days
     now = _now() if now is None else now
     due = []
+    if not debt_gate_enabled(path):
+        return due
     with _state_conn(path) as conn:
         try:
             owing = {r[0] for r in conn.execute(
                 "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0 "
-                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - (int(DEBT_GRACE_DAYS) + 1) * 86400,))}
+                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - (debt_grace_days(path) + 1) * 86400,))}
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}

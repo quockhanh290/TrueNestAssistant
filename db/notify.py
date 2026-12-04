@@ -4,6 +4,12 @@ from .core import connect, _now, NOTIFY_PREFS, NOTIFY_PREF_LABELS, _migrate_matc
 import json
 import uuid
 
+
+def _quiet_night():
+    """The "night" quiet preset (settings BROKER_QUIET_START / BROKER_QUIET_END, default 22:00-07:00)."""
+    from . import settings
+    return settings.get("BROKER_QUIET_START"), settings.get("BROKER_QUIET_END")
+
 from .validate import to_bool, FieldError
 import re
 
@@ -87,7 +93,7 @@ def get_quiet_hours(broker_id, path=None):
         conn.close()
     mode = (row["quiet_mode"] if row else None) or "off"
     if mode == "night":
-        return {"mode": "night", "start": QUIET_NIGHT[0], "end": QUIET_NIGHT[1]}
+        return {"mode": "night", "start": _quiet_night()[0], "end": _quiet_night()[1]}
     if mode == "custom":
         return {"mode": "custom", "start": row["quiet_start"], "end": row["quiet_end"]}
     return {"mode": "off", "start": None, "end": None}
@@ -130,7 +136,7 @@ def set_quiet_hours(broker_id, value, path=None):
         raise FieldError("quiet", "bad_mode")
     start = end = None
     if mode == "night":
-        start, end = QUIET_NIGHT
+        start, end = _quiet_night()
     elif mode == "custom":
         start, end = value.get("start"), value.get("end")
         for t in (start, end):

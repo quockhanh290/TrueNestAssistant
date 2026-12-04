@@ -116,7 +116,7 @@ def get_referral_api(broker_id):
         "qualified": prog["qualified"],
         "needed": prog["needed"],
         "reward_months_active": db.active_referral_months(broker_id),
-        "max_stack": db.REFERRAL_MAX_STACK,
+        "max_stack": db.referral._cfg("REFERRAL_MAX_STACK"),
     }, 200
 
 

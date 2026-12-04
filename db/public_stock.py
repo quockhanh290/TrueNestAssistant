@@ -18,7 +18,12 @@ from db.core import connect
 from db.listings import _listing_dict
 from media.listing_photos import list_entries
 
-QUALITY_MIN = 65          # strictly above (owner decision 17/11)
+QUALITY_MIN = 65          # strictly above (owner decision 17/11); the live value is the setting KHO_QUALITY_MIN
+
+
+def _quality_min():
+    from . import settings
+    return settings.get("KHO_QUALITY_MIN")
 LIVE_STATUS = "submitted"  # the same set the renter stock page reads
 
 _PUBLIC_FIELDS = (
@@ -51,7 +56,7 @@ def _price(listing):
 
 def eligible(listing):
     """Quality above QUALITY_MIN and every required field present."""
-    return (listing_rules.listing_quality(listing) > QUALITY_MIN
+    return (listing_rules.listing_quality(listing) > _quality_min()
             and not listing_rules.critical_missing_fields(listing, allow_legacy_pet_friendly=True)
             and _price(listing) is not None)
 
@@ -70,7 +75,7 @@ def card_eligible(entry):
     missing = set(listing_rules.critical_missing_fields(card, allow_legacy_pet_friendly=True))
     missing.discard("primary_phone")       # decision s: contact is not a card field
     missing.discard("photos")              # the card uses public refs, counted above
-    return len(visible) >= 5 and entry.get("quality", listing_rules.listing_quality(card)) > QUALITY_MIN and not missing
+    return len(visible) >= 5 and entry.get("quality", listing_rules.listing_quality(card)) > _quality_min() and not missing
 
 
 def _public_name(row, lang):

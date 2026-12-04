@@ -34,7 +34,8 @@ def sent_time(message, now):
 
 
 class FloodCounter:
-    def __init__(self, limit, clock, *, window=60, album_as_one=False, max_keys=20000):
+    def __init__(self, limit, clock, *, window=60, album_as_one=False, max_keys=20000, limit_fn=None):
+        self._limit_fn = limit_fn       # ADMINSETTINGS: read each message, so an edit applies at once
         self.limit = int(limit)
         self.window = float(window)
         self._clock = clock
@@ -50,6 +51,13 @@ class FloodCounter:
         user = getattr(update, "effective_user", None)
         if message is None or user is None:
             return False
+        if self._limit_fn is not None:
+            try:
+                live = int(self._limit_fn())
+            except Exception:
+                live = self.limit
+            if live != self.limit:
+                self.limit = self._hits.limit = live
         now = sent_time(message, self._clock())
         group = getattr(message, "media_group_id", None) if self._album_as_one else None
         if group:

@@ -19,6 +19,12 @@ REFERRAL_QUALIFY_SCORE = 50    # minimum AI quality score per listing
 REFERRAL_QUALIFY_AGE_DAYS = 7  # listing must be active this long
 REFERRAL_MAX_STACK = 3         # max reward months stacked
 REFERRAL_REWARD_DAYS = 30      # days of Pro per reward
+
+
+def _cfg(key, path=None):
+    """The live value of a referral knob (admin settings, default = the constants above)."""
+    from . import settings
+    return int(settings.get(key, path=path))
 REFERRAL_PHOTO_DUP_THRESHOLD = 3  # similar photos -> fraud
 REFERRAL_DHASH_MAX_DISTANCE = 5   # same as find_photos_by_hash default
 
@@ -128,7 +134,7 @@ def get_referral_progress(broker_id, path=None):
 def _qualifying_listings(broker_id, path=None):
     """Listings that count toward referral qualification."""
     now = _now()
-    min_age = REFERRAL_QUALIFY_AGE_DAYS * 86400
+    min_age = _cfg("REFERRAL_QUALIFY_AGE_DAYS", path) * 86400
     out = []
     for lst in list_broker_listings(broker_id, limit=10000, offset=0,
                                     path=path):
@@ -322,19 +328,20 @@ def grant_referral_reward(broker_id, path=None):
     Returns expires_at timestamp, or None if already at cap.
     """
     from .brokers import TIER_ALIASES, get_broker, set_tier, update_broker
-    if active_referral_months(broker_id, path=path) >= REFERRAL_MAX_STACK:
+    max_stack, reward_days = _cfg("REFERRAL_MAX_STACK", path), _cfg("REFERRAL_REWARD_DAYS", path)
+    if active_referral_months(broker_id, path=path) >= max_stack:
         return None
     now = _now()
     b = get_broker(broker_id, path=path) or {}
     exp = b.get("tier_expires_at")
     stored_tier = b.get("tier") or "free"
     if exp and exp > now and TIER_ALIASES.get(stored_tier, stored_tier) == "premium":
-        new_exp = min(exp + REFERRAL_REWARD_DAYS * 86400,
-                      now + REFERRAL_MAX_STACK * REFERRAL_REWARD_DAYS * 86400)
+        new_exp = min(exp + reward_days * 86400,
+                      now + max_stack * reward_days * 86400)
         update_broker(broker_id, path=path, tier_expires_at=new_exp)
     else:
-        set_tier(broker_id, "premium", days=REFERRAL_REWARD_DAYS, path=path)
-        new_exp = now + REFERRAL_REWARD_DAYS * 86400
+        set_tier(broker_id, "premium", days=reward_days, path=path)
+        new_exp = now + reward_days * 86400
     conn = connect(path)
     try:
         conn.execute(

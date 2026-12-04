@@ -31,6 +31,7 @@ from telegram.ext import CallbackContext
 import bridge_save
 import db
 from db import bridge as bridge_db
+from db import bridge_links
 from intake.bridge_relay import relay_as, suppress_relay
 
 log = logging.getLogger(__name__)
@@ -186,6 +187,18 @@ async def _post_original(ctx, broker_id, text, photos, label):
     return updates
 
 
+async def _bridge_off(ctx, broker_id, channel):
+    """A message came through a bridge the owner switched off: it is dropped. The broker hears something only when the
+    owner wrote a sentence in settings (BRIDGE_OFF_NOTICE_VI); empty = nothing is sent."""
+    log.info("bridge %s is off: message of broker %s not processed", channel, broker_id)
+    text = bridge_links.off_notice("vi")
+    if text:
+        try:
+            await ctx.bot.send_message(chat_id=broker_id, text=text)
+        except Exception:
+            log.warning("bridge off notice to %s failed", broker_id, exc_info=True)
+
+
 async def handle_bridge_forward(ctx, payload):
     """One post from a bridge -> the bot's normal forwarded-post intake."""
     broker_id = payload.get("broker_id")
@@ -193,6 +206,8 @@ async def handle_bridge_forward(ctx, payload):
     text = (payload.get("text") or "").strip()
     photos = list(payload.get("photos") or [])
     label = SOURCE_LABELS.get(source)
+    if broker_id and label and not bridge_links.relay_enabled(source):
+        return await _bridge_off(ctx, broker_id, source)     # ADMINSETTINGS: the owner switched this bridge off
     try:
         if not broker_id or not label or not (text or photos):
             log.info("bridge forward dropped: payload %r", payload)
@@ -460,6 +475,8 @@ async def handle_bridge_answer(ctx, payload):
             or kind not in {"callback", "text"}):
         log.info("bridge answer dropped: payload %r", payload)
         return
+    if not bridge_links.relay_enabled(channel):
+        return await _bridge_off(ctx, broker_id, channel)     # ADMINSETTINGS: the owner switched this bridge off
     now = int(time.time())
     question = _bridge_question_text(broker_id, channel, payload.get("tg_message_id"))
     if kind == "callback":
@@ -507,7 +524,9 @@ async def paste_expiry_job(ctx, now=None):
     a summary of each post when it expires, sent BEFORE the post is deleted.  Independent of notify_digest."""
     from db import paste_drafts
     from db.brokers import broker_pronoun
-    if not paste_drafts.expiry_window_open(PASTE_EXPIRY_HOURS, now):
+    from db import settings as _settings
+    window = (int(_settings.get("DRAFT_REMIND_START")), int(_settings.get("DRAFT_REMIND_END")))
+    if not paste_drafts.expiry_window_open(window, now):
         return
     found = paste_drafts.expiry_notice_candidates(now)
     for kind in ("soon", "expired"):

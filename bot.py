@@ -81,6 +81,7 @@ from account import feat_backup
 from account import feat_menu
 from db import vntime
 from db import demand_counts
+from db import settings as db_settings
 from core import hints
 from core.utils import start_if_new, set_new_user_start
 from core.utils import (
@@ -2582,7 +2583,8 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
 # so forwarding albums is not cut. Same counter as the renter bot (core.flood_gate). Kevin/ADMIN are exempt.
 BROKER_FLOOD_LIMIT = 60
 from core.flood_gate import FloodCounter, FloodGate  # noqa: E402
-_broker_flood = FloodCounter(BROKER_FLOOD_LIMIT, lambda: vntime.now().timestamp(), album_as_one=True)  # ui-timer
+_broker_flood = FloodCounter(BROKER_FLOOD_LIMIT, lambda: vntime.now().timestamp(), album_as_one=True,  # ui-timer
+                             limit_fn=lambda: db_settings.get("BROKER_FLOOD_LIMIT"))
 
 
 def _broker_flood_text(uid):
