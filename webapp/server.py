@@ -568,6 +568,12 @@ ROUTES = [
           lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
+    # BROKERKHO-DETAIL part 1+2 (Khanh 04/12): booking / report / contact from the /m/ detail, for the page owner.
+    *[Route("POST", "/m/{slug}/{listing}/" + action,
+            (lambda action: lambda r: bpage.stock_action(
+                r.p["slug"], r.p["listing"], action, r.body, r.client_ip,
+                telegram_user_id=(_verified_renter_telegram_id(r.telegram_init_data) if action == "book" else None)))(action),
+            public=True) for action in bpage.STOCK_ACTIONS],
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
     # these are its mini app routes and the two public JSON routes (404 like the page when it is not open).
