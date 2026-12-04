@@ -25,8 +25,9 @@ log = logging.getLogger(__name__)
 
 class ChoiceLockUI:
     def __init__(self, bot, registry, texts, *, locked_cb, unlock_cb, lang_of=None, exempt_suffixes=(),
-                 after_success=None):
+                 after_success=None, on_choose_again=None):
         self.bot, self.registry, self.texts = bot, tuple(registry), texts
+        self.on_choose_again = on_choose_again   # (lock, ctx) -> None or awaitable: undo what the choice did
         self.locked_cb, self.unlock_cb = locked_cb, unlock_cb
         self.lang_of, self.exempt_suffixes, self.after_success = lang_of, tuple(exempt_suffixes), after_success
 
@@ -94,6 +95,13 @@ class ChoiceLockUI:
         await q.answer()
         await q.edit_message_text(lock["original_text"], reply_markup=markup)
         choice_lock.release(lock["chat_id"], lock["message_id"], bot=self.bot)
+        if self.on_choose_again is not None:
+            try:
+                result = self.on_choose_again(lock, ctx)
+                if hasattr(result, "__await__"):
+                    await result
+            except Exception:
+                log.warning("choose again hook failed", exc_info=True)
 
     # ---- the one entry point ----
     async def handle(self, update, ctx, dispatch):

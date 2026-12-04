@@ -22,6 +22,10 @@
   không trích nguyên văn tin của môi giới trên Telegram. Qua cầu, trích thẻ tự đổi thành trích tin gốc (mục 2).
 - **Câu chữ:** 17 câu C1, C3, C3a–d, C4–C11, C13–C15 (vi + en; tên tiếng Anh của Cần xem = «To review») duyệt
   **nguyên văn**: code dùng đúng chữ trong tệp copy, không tự sửa. Cần câu mới thì dừng và báo câu nháp.
+- **Khanh xác nhận 04/12 (sau lượt 1, qua điều phối):** (1) K1 đúng như cách hiểu trên: 30 phút sau câu gốc hỏi
+  lại một lần, thêm 30 phút vẫn im thì tự để sau + C11. (2) Câu không gắn căn (SĐT, xưng hô, sửa liên hệ) tự để
+  sau ở bài thứ hai: im, không báo. (3) Luật «câu hỏi ≥ 60 giây mới hỏi lại» chỉ áp cho câu gắn căn. (4) «Để sau»
+  ở câu sửa liên hệ dùng C12.
 - **Bỏ câu** «Em tạm gác bước nhập giá…» (`feat_intake.price_step_shelved_text`): câu hỏi giá được hỏi lại bằng C1.
 
 Sự cố gốc (02–03/12, staging, cầu Zalo): môi giới gửi một album 6 ảnh kèm bài đăng trong lúc bot đang chờ
@@ -263,6 +267,21 @@ Mỗi lượt chạy tầng nhanh + `tests/acceptance/intake2` (luật «sửa f
 - Persistence: `onboarding`, `onboarding2`, `editing_contact`, `pending_question`, `same_post_sibling` qua restart.
 - Còn lại: hẹn giờ 30 phút + C11 (K1), C3/C5/C9 gộp, gõ chữ «để sau», nhãn C13–C15 (lượt 2); cầu P14–P17 và
   đánh số qua cầu (lượt 3); tiếng Anh (lượt 4).
+
+**Lượt 2 đã làm (cùng nhánh, test `tests/test_pending_skip2_04_12.py`, 15 test, P9–P13):**
+- Hẹn giờ K1 `pending_ask.timer_tick` mỗi 60 giây (`bot.register_jobs`, tên `pending_ask_timer`), đọc sổ trong DB nên
+  khởi động lại không mất: 30 phút → hỏi lại một lần (C1/C2, gộp C3 nếu ≥ 2 câu gắn căn); thêm 30 phút →
+  `auto_timeout`, câu hỏi lại gỡ nút + dòng C11 (câu không gắn căn: chỉ gỡ nút, im; bỏ cờ bước gõ theo K3).
+  Giờ yên lặng của môi giới: hoãn hỏi lại tới khi hết giờ yên lặng.
+- Câu gộp C3 (tối đa 3 dòng, C3a/C3d) + nút từng bài (mở lại câu C1 của bài đó) + C5 → C9 + C7. Câu không gắn căn
+  không vào câu gộp (không có câu duyệt cho dòng đó); khi có ≥ 2 câu gắn căn, câu không gắn căn chờ hẹn giờ.
+- Gõ «để sau» / «de sau» (Telegram, cả khi qua cầu vì đi chung `bot.on_text`) khi đang ở bước gõ của câu hỏi hoặc
+  trong 30 phút sau câu hỏi lại = bấm nút. «bỏ qua» giữ nghĩa cũ ở bước SĐT onboarding.
+- BTNLOCK: «⏭ Để sau» / «⏭ Để sau tất cả» đổi sang kiểu A: «✓ Để sau» + «↩ Chọn lại» 10 phút; «Chọn lại» mở lại
+  câu hỏi (bỏ dấu để sau, trả cờ bước gõ). Lượt 1 dùng kiểu M nên chưa có «Chọn lại».
+- Cần xem: `skipped_label` C13 (giờ Việt Nam, máy chủ ghép chữ), dòng phụ C14 cho nháp, C15 thêm cho tin trùng chờ
+  số căn; mục để sau lên đầu nhóm. Trang v3 vẽ nhãn ở cột phải dòng 3 (thay «giữ đến khi xử lý»), lớp `.cx-later`.
+  Ảnh 390px: `ui/pendskip-canxem-2026-12-04/png/` (script `shoot.py`, máy chủ thật + DB tạm).
 
 ## 5. Quyết định
 

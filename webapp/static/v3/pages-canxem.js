@@ -123,7 +123,11 @@
       '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(item.title) + '</span><span class="cx-age' + (late ? ' is-late' : '') + '">' + esc(ageText(item.received_at)) + '</span></span>' +
       '<span class="tn-ln tn-ln2"><span>' + esc(meta.name + (item.sub ? ' · ' + item.sub : '')) + '</span></span>' +
       '<span class="tn-ln tn-ln3"><span>' + (photos ? '<span class="tn-sp">' + photos + '</span>' : '') + '</span>' +
-      '<span class="' + (late ? 'tn-lack' : '') + '">' + (late ? UI.ICON.alert(14) : '') + esc(leftText(item)) + '</span></span></span></a>';
+      /* PENDSKIP C13: a question left for later shows «Để sau lúc HH:MM» (server text, Vietnam time) in place of the time left. */
+      (item.skipped_label
+        ? '<span class="cx-later">' + esc(item.skipped_label) + '</span>'
+        : '<span class="' + (late ? 'tn-lack' : '') + '">' + (late ? UI.ICON.alert(14) : '') + esc(leftText(item)) + '</span>') +
+      '</span></span></a>';
   }
 
   App.route('/canxem', 'Cần xem', function (ctx) {
