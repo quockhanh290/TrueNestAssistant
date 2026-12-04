@@ -2457,6 +2457,8 @@ class _BrokerLockTexts:
 
     @staticmethod
     def too_late(lang):
+        if lang == "en":       # PENDSKIP lượt 4 (Khanh duyệt 04/12); lang is "en" only for an English pask: lock
+            return "More than 10 minutes have passed, so you can't choose again."
         return "Đã quá 10 phút, không thể chọn lại."
 
 

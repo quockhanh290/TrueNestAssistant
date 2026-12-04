@@ -409,7 +409,8 @@ def _bridge_question_text(broker_id, channel, tg_message_id):
         log.debug("bridge question lookup failed", exc_info=True)
         row = None
     text = str((row or {}).get("text") or "")
-    cut = text.find("Gõ số để chọn:")
+    from intake.bridge_relay import NUMBER_HEADS
+    cut = max(text.find(h) for h in NUMBER_HEADS.values())
     if cut >= 0:
         text = text[:cut]
     return text.strip()

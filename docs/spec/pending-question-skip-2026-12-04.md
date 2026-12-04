@@ -326,9 +326,8 @@ số «Để sau». Số của câu hỏi lại đánh lại từ 1 (chỉ nối
 - **D7 — tiếng Anh (lượt 4).** Mọi câu C1–C15 lấy nguyên văn từ tệp copy (vi + en). Khoá BTNLOCK của nút `pask:`
   khi câu hỏi tiếng Anh: «✓ Later», «↩ Change», toast «Already chosen» (bảng copy mục 4). Ngôn ngữ = ngôn ngữ của
   câu hỏi trong sổ (`pending_ask._lang`), vì bot môi giới không truyền `lang_of` cho khoá.
-- **Câu thiếu trong bảng duyệt (không tự viết, gửi điều phối):** dòng «Gõ số để chọn:» của cầu khi câu hỏi tiếng
-  Anh; câu báo «Câu hỏi này đã được trả lời rồi ạ ✓» (nút cũ) bản tiếng Anh; «Đã quá 10 phút, không thể chọn lại.»
-  bản tiếng Anh.
+- **Ba câu thiếu bản tiếng Anh** (dòng «Gõ số để chọn:» của cầu, «Câu hỏi này đã được trả lời rồi ạ ✓», «Đã quá
+  10 phút, không thể chọn lại.»): Khanh duyệt nguyên văn 04/12, ghi ở mục 8 tệp copy, đã code + test.
 
 **Lượt 3 cầu + lượt 4 đã làm (nhánh `claude/pendskip-bridge-en`, test `tests/test_pending_skip_bridge_04_12.py` 15 test
 P14–P17, `tests/test_pending_skip_copy_04_12.py` 43 test so nguyên văn vi + en):** D1–D5, D7 như trên; D6 không cần
