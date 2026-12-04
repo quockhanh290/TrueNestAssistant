@@ -284,7 +284,23 @@ def _collect(broker_id, now, photo_token):
             photo_count=len(row.get("photo_file_ids") or []), title=new, sub="bỏ " + old + "?",
             source=row.get("forward_source"), thumbs=[]))
     items.sort(key=lambda item: (item["received_at"] or 0, str(item["id"])), reverse=True)
+    _mark_left_for_later(broker_id, items)
     return items
+
+
+def _mark_left_for_later(broker_id, items):
+    """PENDSKIP: an item whose question the broker left for later carries `skipped_at` (the label and the
+    ordering on the page are lượt 2)."""
+    try:
+        from db import pending_asks
+        skipped = pending_asks.skipped_refs(broker_id)
+    except Exception:
+        log.debug("pending asks mark failed", exc_info=True)
+        return
+    for item in items:
+        at = skipped.get(str(item.get("id")))
+        if at:
+            item["skipped_at"] = at
 
 
 def count_items(broker_id, now=None):

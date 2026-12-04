@@ -41,6 +41,7 @@ from media import listing_photos
 from media import photo_store
 from intake import bundle70
 from intake import review_queue
+from intake import pending_ask
 from intake.bridge_relay import relay_as
 from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
@@ -92,6 +93,10 @@ def _pending_question_from_state(ctx, uid):
     if question:
         return question
     pn = get_pronoun(uid)
+    ob2 = ctx.user_data.get("onboarding2") or {}
+    if ob2.get("step") == "phone":
+        # PENDSKIP Q1b: the onboarding2 phone step, words of bot.cmd_start's resume of that step
+        return f"Số điện thoại của {pn} là gì ạ?\n(để khách liên hệ khi cần — {pn} có thể bỏ qua)"
     ob = ctx.user_data.get("onboarding") or {}
     step = ob.get("step")
     if step == "phone":
@@ -124,9 +129,11 @@ def mark_pending_reask(ctx, uid):
     """Keep an open question in place while one listing is processed normally."""
     question = _pending_question_from_state(ctx, uid)
     if question:
-        ctx.user_data["pending_question"] = question
+        if not ctx.user_data.get("onboarding2"):
+            ctx.user_data["pending_question"] = question
         ctx.user_data["pending_reask"] = question
         ctx.user_data["pending_reask_uid"] = uid
+        pending_ask.sync_state(ctx, uid)     # PENDSKIP: the book decides "asked again once"
     return question
 
 
@@ -145,13 +152,22 @@ async def _send_pending_reask(ctx, chat_id, *, relay_kind="card"):
     if not question:
         return False
     uid = ctx.user_data.get("pending_reask_uid", chat_id)
+    row = pending_ask.state_row(ctx, uid)
+    if row is not None and (row.get("reasked_at") or row.get("skipped_at")):
+        # PENDSKIP: asked again once already (or left for later): never a second time
+        ctx.user_data.pop("pending_reask", None)
+        ctx.user_data.pop("pending_reask_uid", None)
+        return False
     text = _pending_reask_text(question, uid)
+    markup = pending_ask.skip_markup(row, question) if row else None
     try:
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
-            await ctx.bot.send_message(chat_id, text)
+            sent = await ctx.bot.send_message(chat_id, text, **({"reply_markup": markup} if markup else {}))
     except Exception:
         log.warning("pending question reask failed", exc_info=True)
         return False
+    if row is not None:
+        pending_ask.book.mark_reasked(row["id"], asked_msg_id=getattr(sent, "message_id", None))
     if ctx.user_data.get("pending_reask") == question:
         ctx.user_data.pop("pending_reask", None)
         ctx.user_data.pop("pending_reask_uid", None)
@@ -171,8 +187,15 @@ def _album_early_reply_due(ctx, uid, media_group_id):
     return True
 
 
-async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", **kwargs):
-    """Retry one transient Telegram failure without repeating DB work."""
+async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", new_post=None, **kwargs):
+    """Retry one transient Telegram failure without repeating DB work.
+
+    new_post (PENDSKIP): the listing id when this is the card of a NEW post (not a redraw, not a photo that
+    joined the newest post).  Then an open question of an earlier post is asked again once right after the card,
+    and a question already asked again is left for later with the C10 line at the end of this card (K2)."""
+    plan = pending_ask.plan_after_card(ctx, chat_id, new_post) if new_post else None
+    if plan and plan.get("suffix") and isinstance(text, str):
+        text = text + plan["suffix"]
     try:
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
             sent = await ctx.bot.send_message(chat_id, text, **kwargs)
@@ -186,7 +209,8 @@ async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", **kwargs):
             "text": text, "markup": kwargs.get("reply_markup"), "parse_mode": kwargs.get("parse_mode")}
         while len(_CARD_SENT) > _CARD_SENT_MAX:
             _CARD_SENT.pop(next(iter(_CARD_SENT)))
-    await _send_pending_reask(ctx, chat_id, relay_kind=relay_kind)
+    if not (plan and await pending_ask.send_reask(ctx, chat_id, chat_id, plan, relay_kind=relay_kind)):
+        await _send_pending_reask(ctx, chat_id, relay_kind=relay_kind)
     return sent
 
 
@@ -4696,7 +4720,7 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
                 chat_id, uid, forward_source=fwd_source)
             return listing_id
     if (l and fwd_source not in ("Zalo", "WhatsApp") and await _ask_bundle(
-            ctx, chat_id, uid, l, confirming_data,
+            ctx, chat_id, uid, l, confirming_data, new_post=listing_id,
             **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {}))):
         await send_offtopic_note(ctx, chat_id, uid)
         return listing_id
@@ -4720,7 +4744,7 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
     sent = await _send_summary_card(
         ctx, chat_id, text,
         relay_kind=("card" if fwd_source in ("Zalo", "WhatsApp") or reply_to_message_id else "card_tg"),
-        **send_kw)
+        new_post=listing_id, **send_kw)
     _remember_summary_card(uid, chat_id, listing_id, sent)
     await send_offtopic_note(ctx, chat_id, uid)
     return listing_id
@@ -4807,7 +4831,7 @@ async def _promote_next_confirming(ctx, chat_id, uid):
                 _say_duplicate, ctx, nxt["listing_id"], old, pn, chat_id, uid,
                 forward_source=nxt.get("forward_source", ""))
             return True
-        if await _ask_bundle(ctx, chat_id, uid, l, nxt):
+        if await _ask_bundle(ctx, chat_id, uid, l, nxt, new_post=l["id"]):
             return True
         ctx.user_data[_cc.CK()] = nxt
         text, kb = _confirm_summary(
@@ -4825,7 +4849,7 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             text = ("\n".join(nxt["field_errors"]) +
                     "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text)
         sent = await _send_summary_card(
-            ctx, chat_id, text, reply_markup=kb,
+            ctx, chat_id, text, reply_markup=kb, new_post=nxt["listing_id"],
             **_quote_kwargs(nxt.get("reply_to_message_id"), ctx.bot.send_message))
         _remember_summary_card(uid, chat_id, nxt["listing_id"], sent)
         return True
@@ -6222,6 +6246,11 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             f"Căn mới này số mấy hoặc tầng mấy {pn}? (VD: A1502, tầng 12) — "
             f"để em phân biệt với căn <b>{html.escape(label)}</b>.",
             parse_mode="HTML", reply_markup=_listing_open_keyboard(old_id))
+        # PENDSKIP Q5b: a post pasted meanwhile is no longer eaten; this question is asked again after its card
+        pending_ask.record_sibling(
+            uid, token, old_id, dc.get("draft_id"),
+            f"Căn mới này số mấy hoặc tầng mấy {pn}? (VD: A1502, tầng 12) — để em phân biệt với căn {label}.",
+            asked_msg_id=getattr(q.message, "message_id", None))
         return
 
     def _old_record():
@@ -7168,12 +7197,15 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         # through to the listing-management handler.
         with relay_as("ask_field") if bridge_db.active_channel(uid) else nullcontext():
             await update.callback_query.edit_message_text(text, reply_markup=markup)
+        asked = getattr(update.callback_query, "message", None)
     else:
         with relay_as("ask_field") if bridge_db.active_channel(uid) else nullcontext():
-            await ctx.bot.send_message(
+            asked = await ctx.bot.send_message(
                 chat_id, text, reply_markup=markup,
                 **_summary_reply_kwargs(
                     uid, chat_id, listing_id, ctx.bot.send_message))
+    # PENDSKIP: the book keeps this question across a new post and a restart (asked again once after a card)
+    pending_ask.record_field(uid, listing_id, fields, asked_msg_id=getattr(asked, "message_id", None))
 
 
 async def _flush_media_group(key, ctx):
@@ -7845,7 +7877,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
             await update.message.reply_text(photo_budget.notice_text(lang))
         return
-    if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):
+    if (ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact")
+            or (ctx.user_data.get("onboarding2") or {}).get("step") == "phone"):
         mark_pending_reask(ctx, uid)
     file_id = msg.photo[-1].file_id  # largest size
     file_unique_id = getattr(msg.photo[-1], "file_unique_id", None)
@@ -8463,11 +8496,6 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 uid, _buffers[uid], ctx, msg.chat.id)
 
 
-def price_step_shelved_text(uid):
-    """Notice shown when a freshly pasted post shelves the price question."""
-    return f"Em tạm gác bước nhập giá nhé, {get_pronoun(uid)} vừa dán bài mới nên em nhận như tin mới ạ."
-
-
 async def _handle_answer(update, ctx, awaiting, text):
     uid = update.effective_user.id
     chat_id = update.effective_chat.id
@@ -8545,9 +8573,9 @@ async def _handle_answer(update, ctx, awaiting, text):
     text = _choice_code_for_label(field, text)
     if field == "price_vnd":
         if listing_rules.price_step_new_post(text):
+            # PENDSKIP (Khanh 04/12): no "tạm gác bước nhập giá" line; the price question is asked again (C1)
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
-            await reply(price_step_shelved_text(uid))
             return False
         price = money.parse_price_answer(text)
         if price:

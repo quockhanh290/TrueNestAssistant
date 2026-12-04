@@ -773,6 +773,8 @@ def init_db(path=None):
         _migrate_client_source(conn)  # VIEWINGTIME 1b: clients.source + source_listing_id
         from . import broker_page
         broker_page.migrate(conn)     # BROKER-KHO: trang /m/<tên>
+        from . import pending_asks
+        pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()

@@ -68,7 +68,9 @@ def test_pasted_post_after_restart_still_releases_the_edit(h):
     assert not h.ctx(OWNER).user_data.get("editing")
 
 
-def test_early_router_tells_when_a_post_shelves_the_price_question(h):
+def test_early_router_closes_the_price_question_without_the_shelved_line(h):
+    """PENDSKIP (Khanh 04/12): the "tạm gác bước nhập giá" line is gone; the open price question stays in the
+    pending-question book and is asked again once after the new card (tests/test_pending_skip_04_12.py)."""
     parsed = {k: v for k, v in FULL_PARSED.items() if k != "price_vnd"}
     lid = db.create_listing(OWNER, status="pending_info", parsed=parsed, raw_text="Cho thuê căn hộ " + "x" * 60,
                             photo_file_ids=["p1", "p2", "p3"], missing_fields=["price_vnd"])
@@ -76,7 +78,7 @@ def test_early_router_tells_when_a_post_shelves_the_price_question(h):
     asyncio.run(feat_intake._ask_missing(OWNER, OWNER, lid, "price_vnd", ctx, []))
     assert (ctx.user_data.get("awaiting") or {}).get("field") == "price_vnd"
     out = to_user(h.text(OWNER, NEW_POST))
-    assert feat_intake.price_step_shelved_text(OWNER) in _said(out)
+    assert "tạm gác bước nhập giá" not in _said(out)
     assert stored(lid).get("price_vnd") is None
     assert (h.ctx(OWNER).user_data.get("awaiting") or {}).get("field") != "price_vnd"
 
