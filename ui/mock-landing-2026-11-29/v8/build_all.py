@@ -34,7 +34,7 @@ mg = sub1(mg, '<a class="brand" href="#top">', '<a class="brand" href="#moi-gioi
 kh = sub1(kh, 'href="%s"' % K.MG_PAGE, 'href="#moi-gioi"', kh.count('href="%s"' % K.MG_PAGE))
 kh = sub1(kh, '<a class="brand" href="#top">', '<a class="brand" href="#nguoi-thue">')
 for old, new in (('id="top"', 'id="kh-top"'), ('id="path"', 'id="kh-path"'), ('href="#path"', 'href="#kh-path"'),
-                 ('id="kh"', 'id="kh-ember"'), ('id="langBtn"', 'id="langBtn2"'), ('id="schemeBtn"', 'id="schemeBtn2"')):
+                 ('id="kh"', 'id="kh-ember"'), ('id="langBtn"', 'id="langBtn2"')):
     kh = sub1(kh, old, new)
 assert B.KH_PAGE not in mg and K.MG_PAGE not in kh
 ids = re.findall(r'\bid="([^"]+)"', mg + kh)
@@ -54,7 +54,6 @@ ROUTER_JS = ("(function(){var d=document.documentElement;"
              "if(d.getAttribute('data-show')!==p){d.setAttribute('data-show',p);if(h==='nguoi-thue'||h==='moi-gioi')scrollTo(0,0);}}"
              "addEventListener('hashchange',show);show();"
              "document.getElementById('langBtn2').onclick=function(){d.setAttribute('data-lang',d.getAttribute('data-lang')==='en'?'vi':'en');};"
-             "document.getElementById('schemeBtn2').onclick=function(){d.setAttribute('data-scheme',d.getAttribute('data-scheme')==='dark'?'light':'dark');};"
              "})();")
 assert not re.search(r'#[0-9a-fA-F]{3,8}\b', ROUTER_CSS)
 

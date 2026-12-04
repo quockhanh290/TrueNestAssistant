@@ -56,18 +56,18 @@ def UL(items):
 
 def page(name, title_vi, title_en, kick_vi, kick_en, lede_vi, lede_en, upd_vi, upd_en, body, cur):
     head_js = ("(function(){var d=document.documentElement,q=new URLSearchParams(location.search);"
-               "d.setAttribute('data-scheme',q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));"
+               "var m=matchMedia('(prefers-color-scheme: dark)'),s=q.get('scheme');function f(){d.setAttribute('data-scheme',s||(m.matches?'dark':'light'));}f();if(!s){if(m.addEventListener)m.addEventListener('change',f);else if(m.addListener)m.addListener(f);}"
                "d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();")
     # giu ?lang/?scheme khi bam qua lai giua landing va hai trang nay
     foot_js = ("(function(){var d=document.documentElement;"
                "document.getElementById('langBtn').onclick=function(){d.setAttribute('data-lang',d.getAttribute('data-lang')==='en'?'vi':'en');};"
-               "document.getElementById('schemeBtn').onclick=function(){d.setAttribute('data-scheme',d.getAttribute('data-scheme')==='dark'?'light':'dark');};"
+               ""
                "[].forEach.call(document.querySelectorAll('a[data-keep]'),function(a){a.addEventListener('click',function(){"
                "var h=a.getAttribute('href'),i=h.indexOf('#'),b=i<0?h:h.slice(0,i),t=i<0?'':h.slice(i);"
                "if(d.getAttribute('data-lang')==='en')a.href=b+'?lang=en'+t;});});})();")
     hd = ('<header class="pg-hd"><a class="brand" href="%s" data-keep>TrueNest</a><div class="ctl">'
           '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
-          '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+          ''
           '<a class="pg-go" href="%s">%s</a></div></header>' % (LANDING, BOT_MG, L('Mở Daisy', 'Open Daisy')))
     hero = ('<section class="lg-hero"><div class="pg-w">' + L(kick_vi, kick_en, 'span', ' class="kick"') + L(title_vi, title_en, 'h1')
             + L(lede_vi, lede_en, 'p') + L(upd_vi, upd_en, 'p', ' class="upd"') + '</div></section>')
