@@ -377,3 +377,121 @@ Nguyên tắc: **ít gây chú ý nhất là trong bot thật sự không có g�
 **Cổng kiểm cho bước 1–3:**
 - Grep trong `account/`, `reminders/`, `db/gate.py`, `db/bridge_tier.py`, `intake/feat_bridge.py`, `webapp/static/v3/`, `webapp/static/v2/`: các chữ `149`, `/tháng`, `Chuyển khoản tới`, `transfer_info`, `Tôi đã chuyển khoản`, `Xem các gói`, `Xem gói`, `nâng cấp`, `nâng Premium`, `gia hạn`.
 - Kết quả chỉ được còn: luồng phí 30% (F1–F9), màn admin, test.
+
+---
+
+# 11. Sổ tay khi bị Telegram flag (Khanh quyết 04/12)
+
+**Quyết định:**
+- Giữ nguyên cách thu hiện tại (chuyển khoản trong bot).
+- Khi bị Telegram flag: chuyển việc thu sang web và gỡ chuyển khoản khỏi bot.
+- Không hỏi Telegram. Không sửa code lúc này.
+
+## 11.1 "Bị flag" trông thế nào, và rủi ro của cách chờ
+- **Theo điều khoản (DT §6.2):** có thông báo tới tài khoản sở hữu bot trước; không làm theo mới bị ẩn hoặc chấm dứt. [XM]
+  - Thông báo đến tài khoản Telegram đứng tên bot trong BotFather. Phải có người đọc tài khoản đó hằng ngày.
+- **Theo báo thuật lại thư 17/11:** có thể khoá "в любой момент и без предупреждения" (bất cứ lúc nào, không báo trước). [TBC]
+  - Nếu đúng, "flag" có thể **chính là** lúc bot bị ẩn khỏi bản Telegram trên điện thoại. Khi đó môi giới không mở được bot cho tới khi gỡ xong và Telegram mở lại.
+  - Telegram có mở lại sau khi sửa hay không: không nguồn nào nói. [CK]
+- **Dấu hiệu cần canh:**
+  1. Tin từ Telegram (tài khoản "Telegram", hoặc @BotFather) gửi tài khoản chủ bot.
+  2. Môi giới báo trên điện thoại không thấy hoặc không mở được bot, mini app, trong khi Telegram Desktop/Web vẫn được ("inaccessible from store versions").
+  3. Bot API trả lỗi khi gọi.
+- **Cách chờ này chỉ ít tốn công nhất khi** sửa được trong vài giờ sau khi bị flag. Vì vậy sổ tay dưới đây phải sẵn sàng.
+
+## 11.2 Danh sách gỡ theo thứ tự
+Mã P/BT/F trỏ về bảng mục 9. Dòng code đo trên main `b2e40765` và nhánh BRIDGETIER ngày 04/12. Khi dùng sổ tay phải grep lại vì dòng sẽ lệch.
+
+**Đợt 1: bắt buộc, gỡ ngay khi bị flag** (mọi chỗ có giá, số tài khoản, nút trả tiền cho gói Premium)
+
+| Bước | Mã | Tệp:dòng | Gỡ gì |
+|---|---|---|---|
+| 1 | P2 | `account/feat_premium.py:193-218`, `:233-271` | Nút "Đăng ký Premium" → "Chuyển khoản tới" → "Tôi đã chuyển khoản". Callback cũ `premium:want:*`, `premium:paid:*` vẫn phải trả lời êm (R0), vì tin cũ còn nút |
+| 2 | P1 | `account/feat_premium.py:137-148`, `:151-160` | Dòng giá "149k/tháng" và khối "💳 Chuyển khoản tới". Màn thành R1 |
+| 3 | P3 | `webapp/static/v3/pages-settings.js:850-915`; v2 `pages-more.js:600-659`; API `POST /api/premium/request` (`server.py:844-845`) | Khối chuyển khoản, giá, nút "Nâng cấp Premium". Màn thành R5. API request trả 410 |
+| 4 | P5 | `db/gate.py:369-385` | Bỏ "(149k/tháng)" và "nâng cấp để dùng nhé". Nút "💎 Xem các gói" ở `feat_premium.py:111-134` → bỏ. Thành R2 |
+| 5 | plan_cards | `db/brokers.py:537-551` (`transfer_info`, `price_vnd` gửi xuống mini app) | Ngừng gửi `transfer_info` cho broker. API không trả số tài khoản cho gói nữa |
+| 6 | BT1–BT3 (nếu đã gộp) | `db/bridge_tier.py:12-21`; `intake/feat_bridge.py:49-51`; `pages-settings.js:164` | Bỏ `({price}/tháng)`, "nâng Premium", nút "Xem gói Premium". Thành R6 |
+
+**Đợt 2: nên làm trong 1–2 ngày sau** (lời mời nâng gói không giá)
+
+| Bước | Mã | Tệp:dòng | Gỡ gì |
+|---|---|---|---|
+| 7 | P9 | `reminders/feat_reminders.py:25-39` | Bỏ nút "💎 Xem gói". Câu thành R3 |
+| 8 | P10 | `account/ops_signals_money.py:55-63`, `:161-177`; `broker_clients/feat_match.py:929` | Bỏ chữ "gia hạn" và nút gói. Câu thành R4; nhắc gia hạn chuyển sang Zalo/email (11.4) |
+| 9 | P6 | `webapp/static/v2/ui2.js:208`, `:219`, `:518-521`; `forms.js:434-437`; `webapp/api.py:1811-1812`, `:1925`, `:1930`; `v3/pages-xbroker.js:19-22`; `pages-broker-page.js:~35` | Bỏ nút "Xem các gói", "Nâng gói Premium". Giữ "Cần gói Premium" (R2) |
+| 10 | P8 | `reminders/feat_notify.py:139-168` | Bỏ "Nâng cấp gói PRO…" và nút "⭐ Xem gói" |
+| 11 | P4, P12 | `pages-settings.js:840`; `account/help_commands.py:68`; `bot.py:418`, `:427` | "Nâng cấp gói" → "Gói của tôi"; "/premium — Xem gói đang dùng" |
+
+**Giữ nguyên:**
+- P7 dùng thử, P11 kích hoạt, P13 huy hiệu.
+- P14 duyệt tay: `/approve` vẫn dùng để kích hoạt sau khi tiền về trên web.
+- Toàn bộ phí 30% (F1–F9): ngoài phạm vi, mục 9.2.
+- Nếu thông báo của Telegram nhắc **đích danh** phí giới thiệu: làm thêm đợt 3. Chuyển F1, F5, F7 sang cùng trang web, giữ F2–F4 nhưng bỏ số tài khoản trong bot.
+
+**Dữ liệu cần xử lý cùng đợt 1:**
+- Yêu cầu Premium đang chờ (`premium_request`): admin duyệt hoặc từ chối hết trước khi gỡ.
+- Môi giới đang Premium: giữ nguyên tới ngày hết hạn.
+
+**Cổng kiểm sau đợt 1** (grep, kết quả chỉ còn admin, test và luồng phí 30%):
+`149`, `/tháng`, `Chuyển khoản tới`, `transfer_info`, `Tôi đã chuyển khoản`, `Đăng ký Premium`, `Nâng cấp Premium`, `premium:want`, `premium:paid`
+trong `account/`, `db/gate.py`, `db/brokers.py`, `db/bridge_tier.py`, `intake/feat_bridge.py`, `reminders/`, `webapp/`.
+Sau đó chạy tầng nhanh + test của các tệp đã sửa (luật chạy test 15/11). Deploy staging, Khanh bấm thử `/premium` và màn Gói trên máy thật.
+
+## 11.3 Câu bot thay thế (NHÁP, chờ Khanh duyệt nguyên văn)
+Nguyên tắc: chỉ trạng thái và quyền lợi; không giá, không cách trả, không link, không "nâng cấp", "gia hạn".
+
+| Mã | Thay cho | Câu tiếng Việt | English |
+|---|---|---|---|
+| R0 | Bấm nút cũ "Đăng ký Premium" / "Tôi đã chuyển khoản" | Mục này không còn dùng nữa ạ. | This option is no longer available. |
+| R1 | Màn `/premium` (P1) | 💎 Gói của {pn}: **{Free / Premium, dùng tới {ngay}}**.<br>Gói Premium có thêm:<br>• {quyền lợi 1}<br>• {quyền lợi 2}… | 💎 Your plan: **{Free / Premium, until {date}}**.<br>Premium also includes:<br>• {benefit}… |
+| R2 | Chặn tính năng (P5, P6) | 🔒 {Tính năng} là tính năng của gói Premium 💎. | 🔒 {Feature} is a Premium feature 💎. |
+| R3 | Hết hạn (P9) | Gói Premium của {pn} đã hết hạn ạ. Từ nay tài khoản dùng gói Free. | Your Premium plan has ended. Your account is now on Free. |
+| R4 | Ops nhắc trước 3 ngày (P10) | Gói Premium của {pn} dùng tới hết ngày {ngay} ạ. | Your Premium plan runs until the end of {date}. |
+| R5 | Màn mini app (P3), tiêu đề "Gói của tôi" | Đang dùng: {Free / Premium tới {ngay}}. Danh sách quyền lợi Premium. Nút "Dùng thử 14 ngày" nếu còn lượt. Không giá, không nút khác | Current plan… (same layout) |
+| R6 | BRIDGETIER C1 | Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium. {Pn} đang dùng cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào kho nữa. Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ. | (bỏ "({price}/month)" khỏi bản en) |
+| R6 | BRIDGETIER C2 | Còn 3 ngày (tới hết {ngay}) {pn} dùng cầu Zalo/WhatsApp miễn phí. Sau đó cầu Zalo/WhatsApp cần gói Premium. Chuyển tiếp trên Telegram vẫn miễn phí. | 3 days left (until the end of {date}) of free Zalo/WhatsApp forwarding. After that it needs Premium. Forwarding on Telegram stays free. |
+| R6 | BRIDGETIER C3 | Tin {pn} vừa gửi qua {kenh} chưa được đăng: cầu Zalo/WhatsApp là quyền của gói Premium. {Pn} dán hoặc chuyển tiếp tin đó vào bot trên Telegram (miễn phí) nhé. | The post you just sent via {kenh} was not published: the Zalo/WhatsApp bridge is a Premium feature. Paste or forward it to the bot on Telegram (free). |
+| R6 | BRIDGETIER C4a / C4b | Nối Zalo/WhatsApp là quyền của gói Premium. (C4a thêm: {Pn} có thể dùng thử Premium miễn phí 14 ngày.) | Linking Zalo/WhatsApp is a Premium feature. (C4a: You can try Premium free for 14 days.) |
+
+**Môi giới hỏi bot "trả tiền ở đâu?":**
+- Bot **không** trả lời bằng link hay tên web.
+- Theo luật Apple, mục /support hay thông tin liên hệ có thể ghi kênh hỗ trợ (số Zalo, email); không ghi rằng đó là để trả tiền. [suy luận]
+- Câu cụ thể để Khanh quyết sau.
+
+## 11.4 Cách thu trên web tối thiểu
+Mục tiêu: một trang trên truenest.vn, làm trong khoảng 1 ngày, dùng lại phần duyệt tay sẵn có.
+
+1. **Trang `truenest.vn/premium`** (trang web thường, ngoài Telegram):
+   - Giá 149.000 ₫/tháng, quyền lợi.
+   - Thông tin chuyển khoản (ngân hàng, số tài khoản, chủ tài khoản) lấy từ biến môi trường như `/api/pay` (`webapp/api.py:2161-2175`).
+   - Ảnh QR chuyển khoản tạo từ thông tin trên (tuỳ chọn).
+2. **Nhận ra môi giới nào trả:**
+   - **Cách tối thiểu:** nội dung chuyển khoản = số điện thoại hoặc mã môi giới. Môi giới tìm mã trong mini app, màn "Gói của tôi" ghi "Mã tài khoản: {uid}" (chỉ là mã, không kèm lời trả tiền). [suy luận: mã tài khoản không phải lời mời mua]
+   - **Cách gọn hơn:** đăng nhập bằng Telegram Login Widget trên trang. Cần khai tên miền cho bot trong BotFather (`/setdomain`). Thêm khoảng nửa ngày. [CK: cách Login Widget hoạt động trên tên miền staging/prod]
+3. **Xác nhận:**
+   - Môi giới tải ảnh biên lai trên trang web, dùng lại phần AI soát bill (`account/fee_bill.py`, `bill_vision.py`) và nút duyệt ở bot ops.
+   - Hoặc admin đối chiếu sao kê rồi `/approve <uid> premium` như hiện nay.
+   - Sau khi duyệt, bot gửi P11 "đã được kích hoạt! Dùng tới …": chỉ là trạng thái, được giữ.
+4. **Cho môi giới biết chỗ trả**, đều ngoài Telegram:
+   - Landing truenest.vn có mục "Gói Premium".
+   - Tin Zalo hoặc email từ TrueNest khi gói sắp hết hạn: thay R4 cho ai đã có số Zalo/email.
+   - Người giới thiệu, nhóm Zalo môi giới.
+   - Nhắc gia hạn qua cầu Zalo/WA (bot gửi vào Zalo): Telegram không nói gì; theo Apple là "ngoài app". [suy luận] Nên làm câu riêng nếu dùng.
+
+## 11.5 Ước thời gian (ước lượng, chưa đo)
+Một người làm, theo luật test hiện hành.
+
+| Việc | Ước | Ghi chú |
+|---|---|---|
+| Đợt 1 (bước 1–6) + tầng nhanh + deploy staging | 3–5 giờ | Phần lớn là xoá; tốn thời gian ở test cũ khẳng định câu chuyển khoản (test bot và mini app sẽ đỏ, phải sửa) |
+| Khanh duyệt câu R0–R6 | do Khanh | **Nên duyệt trước**, để lúc bị flag chỉ còn dán câu |
+| Trang web tối thiểu (11.4, cách mã tài khoản) | 1 ngày | Cộng nửa ngày nếu dùng Telegram Login Widget |
+| Đợt 2 (bước 7–11) | 2–4 giờ | |
+| Tổng tới lúc bot sạch và có chỗ thu | khoảng 1,5–2 ngày công | Đợt 1 có thể lên prod trong ngày, trước khi trang web xong; trong lúc đó thu qua Zalo |
+
+**Cách rút thời gian xuống còn khoảng 1 giờ khi bị flag** (không sửa code bây giờ, chỉ là lựa chọn để Khanh cân):
+- Duyệt sẵn câu R0–R6.
+- Làm sẵn bản đợt 1 trên một nhánh riêng, **không gộp**, có cổng kiểm và test xanh.
+- Khi bị flag: gộp nhánh + deploy.
+- Cái giá: nhánh phải được rebase định kỳ vì `feat_premium.py`, `pages-settings.js`, `gate.py` còn thay đổi.
