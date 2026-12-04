@@ -203,7 +203,7 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 .plans h2,.faq h2,.endcta h2{font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em;max-width:860px}
 .ptabs{display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--b-surface-2)}
 .ptab{min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;color:var(--b-ink-2);user-select:none}
-.ptab[aria-selected=true]{background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow)}
+.ptab[aria-selected=true]{background:var(--b-surface);color:var(--b-ink)}
 .plan{margin-top:12px;padding:18px 20px;border:1px solid var(--b-line);border-radius:18px;background:var(--b-surface);max-width:560px}
 .plan[hidden]{display:none}
 .plan .pr{font:700 34px/1.1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;color:var(--b-ink)}
@@ -264,3 +264,5 @@ html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc
   .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 8.5))}
   html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
 }
+/* icon robot truoc ten Daisy/Ember trong thanh dau khung chat: cho biet day la bot (Khanh 04/12); mau theo chu qua mask */
+.dm-hd b::before{content:'';display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.18em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E") center/contain no-repeat}

@@ -189,7 +189,7 @@ SOON = L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
 BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
-    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+    ''
     '<a class="pg-go" href="%s">%s</a></div></header>' % (MG_PAGE, L('Cho môi giới', 'For agents'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht"><div class="soonw">' + SOON + '</div>'

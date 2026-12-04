@@ -66,7 +66,8 @@ def lazy(text):
 
 def page(html_text):
     out = DATA_RE.sub(lambda m: extract(m), html_text)
-    assert 'data:image/' not in out and 'data:font/' not in out
+    # svg nho viet tay (icon robot, mask CSS) duoc giu noi tuyen; anh/phong base64 phai da tach thanh tep
+    assert not re.search(r'data:image/(?!svg\+xml,)', out) and 'data:font/' not in out
     return lazy(out)
 
 

@@ -522,7 +522,7 @@ FAN = ('<div class="fan" aria-hidden="true">'
 BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
-    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+    ''
     '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
@@ -582,7 +582,7 @@ BODY = (
 )
 
 HEAD_JS = ("(function(){var d=document.documentElement,q=new URLSearchParams(location.search);"
-           "d.setAttribute('data-scheme',q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));"
+           "var m=matchMedia('(prefers-color-scheme: dark)'),s=q.get('scheme');function f(){d.setAttribute('data-scheme',s||(m.matches?'dark':'light'));}f();if(!s){if(m.addEventListener)m.addEventListener('change',f);else if(m.addListener)m.addListener(f);}"
            "d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();")
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
