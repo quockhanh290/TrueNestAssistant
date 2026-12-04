@@ -61,8 +61,9 @@ TABLE = {
     "C12": ("Chưa có", "None"),
     "C13": ("Giới thiệu", "About"),
     "C14": ("Tên trang", "Page name"),
-    "C15": ("Xác minh số qua Telegram", "Verify your number via Telegram"),
-    "C16": ("Chia sẻ số bằng nút của Telegram", "Share your number with Telegram's button"),
+    # C15/C16 rút gọn để vừa 1 dòng nhãn + 1 dòng phụ ở 390px: ĐÃ DUYỆT 04/12 (Khanh chọn phương án A, cả vi và en).
+    "C15": ("Xác minh số", "Verify number"),
+    "C16": ("Qua nút chia sẻ của Telegram", "With Telegram's share button"),
     "C17": ("Đã xác minh", "Verified"),
     "C18": ("Chưa xác minh", "Not verified"),
     "C19": ("Hiển thị", "Display"),
@@ -90,7 +91,7 @@ TABLE = {
     "C37": ("Trang kho riêng có ở gói Premium. Khách xem được mọi căn của {you} qua một link.", "Your own listings page comes with Premium. Clients see all your homes from one link."),
     "C38": ("Xem gói Premium", "See Premium"),
     "C39": ("Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
-    # BROKERKHO-SETTINGS: tên trang = username Telegram. Bản vi Khanh duyệt nguyên văn 04/12; bản en là bản nháp chưa duyệt.
+    # BROKERKHO-SETTINGS: tên trang = username Telegram. C40, C41 ĐÃ DUYỆT 04/12 cả vi và en (Khanh, nguyên văn).
     "C40": ("Theo username Telegram của {you}", "Your Telegram username"),
     "C41": ("{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng)"
             " rồi mở lại màn này, link sẽ đổi theo.",

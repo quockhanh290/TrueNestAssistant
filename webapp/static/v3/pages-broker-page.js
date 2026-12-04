@@ -43,17 +43,22 @@
   }
   function viewUrl(d) { return d.url || ('/m/' + d.slug); }
   function sw(on, attr) { return '<button type="button" class="switch" role="switch" aria-checked="' + on + '" ' + attr + '><i></i></button>'; }
-  function listStyleSeg(cur) {
-    return '<div class="tn-row kh-segrow"><span class="tn-row__lb">' + esc(cp('C21', 'Kiểu danh sách căn')) + '<div class="v3-seg" role="radiogroup">' +
-      [['chat', 'C22a'], ['dense', 'C22b'], ['luoi', 'C22c'], ['anh', 'C22d']].map(function (x) {
-        return '<button type="button" role="radio" data-style="' + x[0] + '" aria-selected="' + (x[0] === cur) + '">' + esc(cp(x[1])) + '</button>';
-      }).join('') + '</div></span></div>';
+  /* Bộ màu + kiểu danh sách của trang: dùng lại đúng dòng chọn (.v3-opt) của Cài đặt app (pages-settings.js radioRow),
+   * không dùng nút phân đoạn (tiếng Anh dài bị dính mép / xuống dòng ở 360px, Khanh 04/12). */
+  function radioRow(attr, code, on, lead, name, sub) {
+    return '<button type="button" class="v3-opt" role="radio" aria-checked="' + on + '" ' + attr + '="' + code + '">' + lead +
+      '<span class="v3-opt__t"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span><span class="v3-radio" aria-hidden="true"></span></button>';
   }
-  function paletteSeg(cur) {
-    return '<div class="tn-row kh-segrow"><span class="tn-row__lb">' + esc(cp('C20', 'Bộ màu')) + '<div class="v3-seg" role="radiogroup">' +
-      (TH && TH.PALETTES ? TH.PALETTES : []).map(function (x) {
-        return '<button type="button" role="radio" data-pal="' + x.code + '" aria-selected="' + (x.code === cur) + '">' + esc(T(x.name)) + '</button>';
-      }).join('') + '</div></span></div>';
+  function paletteRows(cur) {
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(cp('C20', 'Bộ màu')) + '">' + (TH && TH.PALETTES ? TH.PALETTES : []).map(function (x) {
+      return radioRow('data-pal', x.code, x.code === cur, '<span class="v3-sw sw-' + x.code + '" aria-hidden="true"><i></i><i></i></span>', T(x.name), '');
+    }).join('') + '</div>';
+  }
+  function listStyleRows(cur) {
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(cp('C21', 'Kiểu danh sách căn')) + '">' +
+      [['chat', 'C22a'], ['dense', 'C22b'], ['luoi', 'C22c'], ['anh', 'C22d']].map(function (x) {
+        return radioRow('data-style', x[0], x[0] === cur, '', cp(x[1]), '');
+      }).join('') + '</div>';
   }
   function avatarHtml(d) {
     if (d.avatar_url) return '<img class="tn-avatar kh-photo" src="' + esc(d.avatar_url) + '" alt="" style="--sz:44px">';
@@ -78,8 +83,8 @@
       h += '<p class="tn-fnote">' + (d.avatar_url ? '<button type="button" class="tn-link" data-act="clear-avatar">' + esc(cp('C7') + ': ' + cp('U2')) + '</button> ' : '') +
         (d.cover_url ? '<button type="button" class="tn-link" data-act="clear-cover">' + esc(cp('C10') + ': ' + cp('U2')) + '</button>' : '') + '</p>';
     }
+    h += UI.sec(cp('C20', 'Bộ màu')) + paletteRows(d.palette) + UI.sec(cp('C21', 'Kiểu danh sách căn')) + listStyleRows(d.list_style);
     h += UI.sec(cp('C19', 'Hiển thị')) + UI.rows([
-      paletteSeg(d.palette), listStyleSeg(d.list_style),
       U3.row({ to: '/settings/kho/groups', icon: 'listPlus', label: cp('C23'), val: cp('C23v', '', { n: (d.groups || []).length }) }),
       U3.row({ to: '/settings/kho/hidden', icon: 'eye', label: cp('C24'), val: cp('C24v', '', { n: c.hidden }) }),
       U3.row({ icon: 'globe', label: cp('C25', 'Cho Google tìm thấy trang'), sub: cp('C26', 'Tắt thì chỉ người có link mới mở được'), pill: sw(!!d.seo_index, 'data-seo') })

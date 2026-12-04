@@ -72,3 +72,10 @@ def test_inline_forms_use_styled_v3_fields():
     css = CSS.read_text(encoding="utf-8")
     assert 'class="tn-input' not in js, "tn-input là lớp v2, không có kiểu trong v3 (ô nhập hiện thô)"
     assert ".kh-field" in css and "kh-field" in js, "ô nhập trên màn trang kho dùng lớp kh-field có kiểu"
+
+
+def test_palette_and_list_style_use_the_app_settings_radio_rows():
+    """Khanh 04/12: nút phân đoạn tiếng Anh dính mép / xuống dòng ở 360px -> dùng lại dòng chọn .v3-opt của Cài đặt app."""
+    js = PAGE.read_text(encoding="utf-8")
+    assert "v3-seg" not in js and "kh-segrow" not in js, "màn trang kho không còn nút phân đoạn"
+    assert js.count('class="v3-opt"') >= 1 and "data-pal" in js and "data-style" in js and "v3-radio" in js

@@ -18,6 +18,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 DB = HERE / "demo.db"
 TAG = sys.argv[1] if len(sys.argv) > 1 else "truoc"
+EN = os.environ.get("SHOOT_LANG") == "en"
+W = int(os.environ.get("SHOOT_W", "390"))     # 360 = Android hẹp
 OUT = HERE / TAG
 OUT.mkdir(exist_ok=True)
 PORT = 8097
@@ -70,7 +72,7 @@ def main():
             browser = pw.chromium.launch(headless=True)
 
             def open_page(scheme, path, broker, mode=None):
-                ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                ctx = browser.new_context(viewport={"width": W, "height": 844}, device_scale_factor=2,
                                           is_mobile=True, has_touch=True, color_scheme=scheme)
                 ctx.route("**/telegram-web-app.js", lambda r, *_, s=scheme: r.fulfill(
                     status=200, content_type="application/javascript", body=FAKE_TG.replace("%SCHEME%", s)))
@@ -82,7 +84,7 @@ def main():
                             return route.abort()
                         return route.fulfill(status=401, content_type="application/json", body='{"error":"unauthorized"}')
                     ctx.route("**/api/broker-page*", h)
-                ctx.add_init_script("localStorage.setItem('tn3.palette','cl');")
+                ctx.add_init_script("localStorage.setItem('tn3.palette','cl');" + ("localStorage.setItem('tn3.lang','en');" if EN else ""))
                 page = ctx.new_page()
                 errs = []
                 page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -98,12 +100,33 @@ def main():
                     if scroll == "bottom":
                         page.evaluate("() => { document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 5) e.scrollTop = e.scrollHeight; }); window.scrollTo(0, 1e6); }")
                         page.wait_for_timeout(400)
-                    page.screenshot(path=str(OUT / ("%s-%s.png" % (name, tag))))
+                    page.screenshot(path=str(OUT / ("%s-%s%s%s.png" % (name, tag, "-en" if EN else "", "" if W == 390 else "-%d" % W))))
+                    # dòng xác minh: số dòng chữ của nhãn và dòng phụ (Khanh 04/12: đúng 1 + 1)
+                    verify = page.evaluate("""() => { const b = document.querySelector('[data-act=verify]'); if (!b) return null;
+                        const lines = e => e ? Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) : 0;
+                        const sub = b.querySelector('.tn-row__sub'); const lb = b.querySelector('.tn-row__lb');
+                        const t = lb ? [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') : '';
+                        const r = document.createRange(); let ln = 0;
+                        if (lb && lb.firstChild && lb.firstChild.nodeType === 3) { r.selectNodeContents(lb.firstChild); ln = r.getClientRects().length; }
+                        return {label: t.trim(), label_lines: ln, sub: sub && sub.textContent, sub_lines: lines(sub)}; }""")
                     # chữ bị cắt: phần tử có chữ mà scrollWidth > clientWidth
                     clipped = page.evaluate("""() => [...document.querySelectorAll('b,span,button,p,div')].filter(e =>
                         e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 &&
                         getComputedStyle(e).overflow !== 'visible').map(e => e.className + ': ' + e.textContent.trim().slice(0, 50))""")
-                    notes.append({"shot": name, "scheme": tag, "console_errors": errs, "clipped": clipped})
+                    # nút phân đoạn: chữ (đo bằng Range) phải nằm trong nút, cách mép >= 8px; nút phải nằm trong khung
+                    seg = page.evaluate("""() => [...document.querySelectorAll('.v3-seg button')].map(b => {
+                        const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect();
+                        const bb = b.getBoundingClientRect(); const k = b.parentElement.getBoundingClientRect();
+                        return {text: b.textContent.trim(), pad_l: Math.round(t.left - bb.left), pad_r: Math.round(bb.right - t.right),
+                                out_of_track: bb.left < k.left - 0.5 || bb.right > k.right + 0.5}; }).filter(x => x.pad_l < 8 || x.pad_r < 8 || x.out_of_track)""")
+                    # chữ bị bẻ giữa từ: một từ mà Range của nó nằm trên hơn một dòng
+                    split = page.evaluate("""() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                        for (let n = w.nextNode(); n; n = w.nextNode()) { const re = /\S+/g; let m;
+                          while ((m = re.exec(n.textContent))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                            const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top)));
+                            if (tops.size > 1) out.push(m[0]); } } return out; }""")
+                    clipped = clipped + ["seg: %r" % x for x in seg] + ["bẻ giữa từ: %s" % x for x in split]
+                    notes.append({"shot": name, "scheme": tag, "en": EN, "console_errors": errs, "clipped": clipped, "verify": verify})
                     ctx.close()
 
             # thao tác: đổi bộ màu, kiểu danh sách, SEO, mô tả; mở lại trang xem giá trị còn không
@@ -121,15 +144,15 @@ def main():
             ctx.close()
             ctx, page, errs = open_page("light", "/settings/kho", BROKER)
             acts["reopen"] = page.evaluate("""() => ({
-                pal: (document.querySelector('[data-pal][aria-selected=true]')||{}).dataset,
-                style: (document.querySelector('[data-style][aria-selected=true]')||{}).dataset,
+                pal: (document.querySelector('[data-pal][aria-checked=true]')||{}).dataset,
+                style: (document.querySelector('[data-style][aria-checked=true]')||{}).dataset,
                 seo: (document.querySelector('[data-seo]')||{}).getAttribute && document.querySelector('[data-seo]').getAttribute('aria-checked'),
                 text: document.body.innerText.slice(0, 1500)})""")
             page.screenshot(path=str(OUT / "12-mo-lai-sau-luu.png"))
             ctx.close()
             notes.append({"actions": acts})
             browser.close()
-        (OUT / "notes.json").write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
+        (OUT / ("notes%s%s.json" % ("-en" if EN else "", "" if W == 390 else "-%d" % W))).write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
         print("done", OUT)
     finally:
         srv.terminate()

@@ -1327,9 +1327,12 @@ details.v3-disc>summary svg{flex:none}
 .kh-act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kh-act--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .kh-act .tn-btn{margin:0 !important;height:40px;padding:0 8px;min-width:0;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-.kh-segrow{display:block;padding-top:10px;padding-bottom:10px}
-.kh-segrow .v3-seg{margin-top:8px}
-.kh-segrow .v3-seg button{min-width:0;padding:0 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* tiêu đề mục trên màn trang kho không cắt "…" (C27 tiếng Anh dài hơn khổ 360px) */
+.kh-prev ~ .tn-sec>span:first-child{white-space:normal;overflow:visible}
+/* dòng Xác minh số: nhãn + dòng phụ mỗi thứ đúng 1 dòng (Khanh 04/12); cột giá trị nhường chỗ, xuống dòng nếu cần */
+.tn-row[data-act="verify"] .tn-row__lb{flex:1 0 auto}
+.tn-row[data-act="verify"] .tn-row__sub{white-space:nowrap}
+.tn-row[data-act="verify"] .tn-row__val{flex:0 1 auto;min-width:0;white-space:normal;text-align:right;text-wrap:balance}
 .kh-nofit{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px 0 8px}
 .kh-form{display:flex;flex-direction:column;gap:10px;margin:10px 0 4px;padding:14px;background:var(--b-surface);border-radius:16px}
 .kh-form .tn-btn{width:100%;margin:0}

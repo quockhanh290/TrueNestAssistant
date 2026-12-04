@@ -107,8 +107,10 @@ Câu ở màn này thuộc lượt 3/4 của đặc tả `s-page-fallback-flow`.
 | C12 | 06 | `Chưa có` | `None` | Giá trị của C10 khi trống. |
 | C13 | 06 | `Giới thiệu` | `About` | Giá trị bên phải là `{n}/300`. |
 | C14 | 06 | `Tên trang` | `Page name` | |
-| C15 | 06 | `Xác minh số qua Telegram` | `Verify your number via Telegram` | |
-| C16 | 06 | `Chia sẻ số bằng nút của Telegram` | `Share your number with Telegram's button` | Dòng phụ của C15. |
+| C15 | 06 | `Xác minh số` | `Verify number` | ĐÃ DUYỆT 04/12 (thay «Xác minh số qua Telegram») |
+| C16 | 06 | `Qua nút chia sẻ của Telegram` | `With Telegram's share button` | Dòng phụ của C15. ĐÃ DUYỆT 04/12 |
+| C40 | 06 | `Theo username Telegram của {you}` | `Your Telegram username` | Dòng phụ «Tên trang». ĐÃ DUYỆT 04/12 |
+| C41 | 06 | `{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng) rồi mở lại màn này, link sẽ đổi theo.` | `You have no Telegram username, so the link uses a temporary name. Set one in Telegram (Settings › Username), then open this screen again and the link will follow it.` | Khi chưa có username (tên tạm = mã số). ĐÃ DUYỆT 04/12 |
 | C17 | 06 | `Đã xác minh` | `Verified` | Giá trị của C15. |
 | C18 | 06 | `Chưa xác minh` | `Not verified` | **MỚI.** Giá trị của C15; chạm vào thì bot gửi nút chia sẻ số. |
 | C19 | 06 | `Hiển thị` | `Display` | Tên nhóm. |
