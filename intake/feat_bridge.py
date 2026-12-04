@@ -25,7 +25,7 @@ import shutil
 import threading
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import CallbackContext
 
 import bridge_save
@@ -38,6 +38,19 @@ log = logging.getLogger(__name__)
 _SKIP_MARK = "maximum number of running instances"
 _SKIP_JOB = "bridge_outbox_send"
 _SKIP_WINDOW = 600.0
+
+
+def bridge_tier_keyboard(*, trial_available=False):
+    """Buttons shared by bridge refusals and grace notices."""
+    from core.utils import webapp_url
+    from db.bridge_tier import TEXTS_VI
+    rows = []
+    if trial_available:
+        rows.append([InlineKeyboardButton(TEXTS_VI["trial_button"], callback_data="premium:trial")])
+    rows.append([InlineKeyboardButton(
+        TEXTS_VI["plans_button"], web_app=WebAppInfo(url=webapp_url("/profile/upgrade", ui="v3"))
+    )])
+    return InlineKeyboardMarkup(rows)
 _skip_filter = None
 
 
@@ -183,6 +196,16 @@ async def handle_bridge_forward(ctx, payload):
     try:
         if not broker_id or not label or not (text or photos):
             log.info("bridge forward dropped: payload %r", payload)
+            return
+        from db import bridge_tier
+        if bridge_tier.bridge_refusal(broker_id) is not None:
+            notice = bridge_tier.block_notice(broker_id, source)
+            await ctx.bot.send_message(
+                chat_id=broker_id,
+                text=notice["text"],
+                reply_markup=bridge_tier_keyboard() if notice["full"] else None,
+            )
+            log.info("bridge forward (%s) broker=%s dropped: Premium required", source, broker_id)
             return
         bridge_db.open_session(broker_id, source)
         with suppress_relay():
@@ -489,6 +512,21 @@ async def paste_expiry_job(ctx, now=None):
                 paste_drafts.mark_expiry_soon_told(ids, now)
             else:
                 paste_drafts.mark_expiry_told(broker_id, ids)
+    await send_tier_notices(ctx, now)
+
+
+async def send_tier_notices(ctx, now=None):
+    """Send due C1/C2 messages independently and mark only successful deliveries."""
+    from db import bridge_tier
+    for notice in bridge_tier.due_notices(now):
+        try:
+            await ctx.bot.send_message(
+                notice["broker_id"], notice["text_vi"], reply_markup=bridge_tier_keyboard()
+            )
+        except Exception:
+            log.exception("bridge tier %s notice failed broker=%s", notice["kind"], notice["broker_id"])
+            continue
+        bridge_tier.mark_notice(notice["broker_id"], notice["kind"], now)
 
 
 async def text_wait_review_job(ctx):

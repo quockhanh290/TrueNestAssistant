@@ -26,6 +26,15 @@ def wa_bridge_configured() -> bool:
 
 async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    from db import bridge_tier
+    refusal = bridge_tier.bridge_refusal(user.id)
+    if refusal is not None:
+        from intake.feat_bridge import bridge_tier_keyboard
+        await update.message.reply_text(
+            refusal["text_vi"],
+            reply_markup=bridge_tier_keyboard(trial_available=refusal["trial_available"]),
+        )
+        return
     pn = get_pronoun(user.id)
     if not wa_bridge_configured():
         # A bot with no WhatsApp bridge on its DB (e.g. the Windows bot) would

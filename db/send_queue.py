@@ -75,13 +75,23 @@ async def send_due(send, *, now=None, path=None):
         attempted_recent = conn.execute(
             "SELECT COUNT(*) FROM send_queue WHERE attempted_at>?", (now - 1,)).fetchone()[0]
         allowance = max(0, OVERALL_PER_SECOND - attempted_recent)
+        fetch_limit = max(100, allowance * 4)
         rows = conn.execute(
             "SELECT * FROM send_queue q WHERE status='queued' AND next_try_at<=?"
             " AND broker_id!=?"
             " AND NOT EXISTS (SELECT 1 FROM send_queue s WHERE s.broker_id=q.broker_id"
             "   AND s.attempted_at>?)"
             " ORDER BY id LIMIT ?",
-            (now, renter.PLATFORM_BROKER_ID, now - 1, allowance)).fetchall()
+            (now, renter.PLATFORM_BROKER_ID, now - 1, fetch_limit)).fetchall()
+    from . import gate
+    rows = sorted(
+        rows,
+        key=lambda row: (
+            1 if row["kind"] == "renter_lead"
+            and not gate.tier_allows(row["broker_id"], "premium", path=path) else 0,
+            row["id"],
+        ),
+    )[:allowance]
     processed = 0
     seen_chats = set()
     for raw in rows:

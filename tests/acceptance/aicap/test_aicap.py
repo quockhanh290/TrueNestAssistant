@@ -34,6 +34,10 @@ def _bridge_photo_job(bud_, monkeypatch, result_box):
     replaced by a stub that does what _process_buffer does: one real read_listing."""
     from intake import feat_bridge, feat_intake
     from ai import listing_ai
+    import db
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.get_or_create_broker(BROKER, "aicap_bridge", "MG")
+    db.set_tier(BROKER, "premium", days=0)
     monkeypatch.setenv("LISTING_AI", "1")
     reply(bud_.w.ai, LISTING_REPLY)
 
