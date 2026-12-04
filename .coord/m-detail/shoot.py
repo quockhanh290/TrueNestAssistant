@@ -1,4 +1,4 @@
-"""BROKERKHO-DETAIL (04/12): chụp 390px /m/<tên> -> chạm căn -> chi tiết, và nút lọc, sáng + tối.
+"""BROKERKHO-DETAIL (04/12): chụp 390px /m/<tên> -> chạm căn -> chi tiết + form đặt lịch, nút lọc, chọn để so sánh, sáng + tối.
 Chạy trong worktree:  python .coord/m-detail/shoot.py [tag]
 DB demo tạm .coord/m-detail/demo.db (scripts/dev/seed_demo.py), webapp cổng 8131. Không đụng DB thật.
 """
@@ -24,7 +24,7 @@ PORT = 8131
 BROKER = 900000101
 
 
-def wait_port(port, timeout=40):
+def wait_port(port, timeout=120):
     end = time.time() + timeout
     while time.time() < end:
         with socket.socket() as s:
@@ -93,12 +93,33 @@ def main():
                 page.screenshot(path=str(OUT / ("05-chi-tiet-%s.png" % tag)))
                 page.screenshot(path=str(OUT / ("06-chi-tiet-ca-trang-%s.png" % tag)), full_page=True)
                 body = page.content()
+                # form đặt lịch (phần 1+2): cuộn tới form, chụp khung nhìn
+                page.locator('form[data-form="book"]').scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(OUT / ("07-form-dat-lich-%s.png" % tag)))
                 back = page.get_attribute(".backbar a", "href")
                 page.click(".backbar a")
                 page.wait_for_load_state("load")
+                page.wait_for_timeout(600)
+                back_to = page.url
+                # so sánh (phần 3): bật chế độ chọn, chọn 2 căn, chụp nút đáy, mở bảng so sánh
+                page.click("[data-cmp-toggle]")
+                rows = page.locator(".m-group .v3-lr:visible")
+                rows.nth(0).click()
+                rows.nth(1).click()
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(OUT / ("08-chon-so-sanh-%s.png" % tag)))
+                cmp_label = page.text_content("[data-cmp-go]")
+                page.click("[data-cmp-go]")
+                page.wait_for_load_state("load")
+                page.wait_for_timeout(1200)
+                cmp_url = page.url
+                page.screenshot(path=str(OUT / ("09-bang-so-sanh-%s.png" % tag)))
+                cmp_cols = page.evaluate("() => document.querySelectorAll('.cmp thead th a').length")
                 notes[tag] = {"rows_shown": n_all, "prices_after_8_15": prices, "row_href": href, "detail_url": url,
-                              "back_href": back, "back_to": page.url, "console_errors": errs,
-                              "has_book_form": '<form data-form="book"' in body}
+                              "back_href": back, "back_to": back_to, "console_errors": errs,
+                              "has_book_form": '<form data-form="book"' in body, "cmp_label": cmp_label,
+                              "cmp_url": cmp_url, "cmp_cols": cmp_cols}
                 ctx.close()
             browser.close()
         (OUT / "notes.json").write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")

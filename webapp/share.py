@@ -987,7 +987,9 @@ def _rented_card(f, broker, lang="vi"):
             f'{_broker_card(broker, lang)}')
 
 
-def _compare_table(facts, lang="vi"):
+def _compare_table(facts, lang="vi", links=None):
+    """links (the /m/ compare, BROKERKHO-COMPARE 04/12): one detail URL per home; a column head opens that page instead
+    of switching to the in-page detail view of /s/."""
     def best_indices(raw_key, largest=False):
         available = [(i, f["p"].get(raw_key)) for i, f in enumerate(facts) if not f["rented"]]
         available = [(i, value) for i, value in available if value not in (None, "")]
@@ -1016,7 +1018,8 @@ def _compare_table(facts, lang="vi"):
         rented = (f'<span class="chip chip--rented" data-status="rented">'
                   f'{_esc(share_text.text(lang, "rented_status"))}</span>'
                   if f["rented"] else "")
-        return (f'<th><a href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        go = (f'href="{_esc(links[f["n"] - 1])}"' if links else f'href="#can-{f["n"]}" data-go="can-{f["n"]}"')
+        return (f'<th><a {go}>'
                 f'{image}{_esc(f["title"])}</a>{rented}'
                 f'<small>{_esc(f["area_label"])}</small></th>')
     head = "".join(compare_head(f) for f in facts)
@@ -1298,7 +1301,7 @@ function submitReport(form){
   var saved={}, current='';
   function viewFor(hash){
     var h=(hash||'').replace(/^#/,'');
-    if(single){return 'v-can-1';}
+    if(single){return views[0].id;}
     if(h==='so-sanh'&&document.getElementById('v-so-sanh')){return 'v-so-sanh';}
     if(/^can-\\d+$/.test(h)&&document.getElementById('v-'+h)){return 'v-'+h;}
     return 'v-list';
@@ -1609,6 +1612,35 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}
     return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
 
+def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self_href, ids, palette="cl", client_ip=None):
+    """BROKERKHO-COMPARE (Khanh 04/12/2026): the /s/ compare table for homes picked on /m/<name>. The caller checked the
+    page is open and every listing is on it. Same privacy as the /m/ detail (no building, no post phone); always noindex."""
+    from ai import translate
+    facts = []
+    for row in rows:
+        with translate.public_visitor(client_ip, token="m:%s" % broker_id):
+            localized = translate.listing_for_public_render(row, lang)
+        facts.append(_facts(localized, len(facts) + 1, lang, stock=True))
+    switches = "".join(
+        (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'
+         if code == lang else
+         f'<a class="lang" href="{_esc(self_href)}?ids={_esc(ids)}&amp;lang={code}" lang="{code}" '
+         f'aria-label="{_esc(NATIVE[code])}" title="{_esc(NATIVE[code])}">{code.upper()}</a>')
+        for code in ("en", "vi") if code in NATIVE)
+    language_aria = "Language" if lang == "vi" else share_text.text(lang, "language_aria")
+    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
+           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
+           f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
+    back = f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a></div>'
+    title = share_text.compare_n(lang, len(facts))
+    body = f"""{_SPRITE}
+    <div class="rt-app" data-token="" data-path="" data-stock>
+      <main><div class="view" id="v-so-sanh">{top}{back}{_compare_table(facts, lang, links=detail_hrefs)}</div></main>
+      <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
+    </div>"""
+    return _page(title, body, lang, palette=palette, noindex=True)
+
+
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
 PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2')}
 [data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
@@ -1634,6 +1666,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
 [data-renter] .actionbar--solo .btn{flex:1}
+[data-renter] .cmp thead th small{display:block;margin-top:2px;font:var(--t-quiet);color:var(--c-muted)}
 [data-renter] .backbar a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--c-accent-text);font:var(--t-meta);text-decoration:none}
 [data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}
 [data-renter] .bk-card__t{font:var(--t-card);margin:0;overflow-wrap:anywhere}
