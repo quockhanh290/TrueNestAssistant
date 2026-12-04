@@ -527,7 +527,7 @@ BODY = (
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
     + L('<span class="pg-nw">Bạn lo chốt khách.</span><br>Daisy lo <span class="pg-nw">việc còn lại.</span>',
-        '<span class="pg-nw">You close the deals.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1')
+        '<span class="pg-nw">You close the deals.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1', ' class="h1-mg"')
     + L('Trợ lý AI trên Telegram dành cho môi giới cho thuê tại Đà Nẵng: thêm căn từ tin đăng, tìm khách phù hợp, gửi trang giới thiệu căn bằng ngôn ngữ của khách, nhắc lịch xem và ghi nhận giao dịch.',
         'An AI assistant on Telegram for rental agents in Da Nang: add homes from your posts, find matching clients, send home pages in each client\'s language, get viewing reminders and log deals.', 'p', ' class="lede"')
     # app moi gioi v3 chi co tieng Viet: ban en giu anh man tieng Viet that va noi ro (chu du an 03/12: "english is coming soon")
