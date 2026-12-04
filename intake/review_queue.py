@@ -289,18 +289,26 @@ def _collect(broker_id, now, photo_token):
 
 
 def _mark_left_for_later(broker_id, items):
-    """PENDSKIP: an item whose question the broker left for later carries `skipped_at` (the label and the
-    ordering on the page are lượt 2)."""
+    """PENDSKIP: an item whose question the broker left for later carries `skipped_at` + `skipped_label` (C13),
+    its draft line becomes C14 «còn hỏi: …» and a held duplicate gets C15; such items come first in their group
+    (the page keeps the server order inside a group)."""
     try:
-        from db import pending_asks
-        skipped = pending_asks.skipped_refs(broker_id)
+        from intake import pending_ask
+        marks = pending_ask.canxem_marks(broker_id)
     except Exception:
         log.debug("pending asks mark failed", exc_info=True)
         return
     for item in items:
-        at = skipped.get(str(item.get("id")))
-        if at:
-            item["skipped_at"] = at
+        mark = marks.get(str(item.get("id")))
+        if not mark:
+            continue
+        item["skipped_at"] = mark["skipped_at"]
+        item["skipped_label"] = mark["label"]
+        if mark.get("sub") and item.get("kind") == "draft" and not item.get("old_id"):
+            item["sub"] = mark["sub"]
+        elif mark.get("sub_add"):
+            item["sub"] = " · ".join(x for x in (item.get("sub"), mark["sub_add"]) if x)
+    items.sort(key=lambda item: 0 if item.get("skipped_at") else 1)   # stable: newest first inside each part
 
 
 def count_items(broker_id, now=None):

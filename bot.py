@@ -390,6 +390,9 @@ def register_jobs(app):
     app.job_queue.run_repeating(_expire_duplicate_holds_job, interval=3600, first=60,
                                 name="expire_duplicate_holds")
     app.job_queue.run_repeating(_retry_photos_job, interval=600, first=120, name="retry_photos")
+    # PENDSKIP K1: 30 phút hỏi lại một lần, 30 phút nữa tự để sau (đọc sổ pending_asks trong DB)
+    app.job_queue.run_repeating(pending_ask.timer_tick, interval=60, first=75, name="pending_ask_timer",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_daily(_purge_intake_events_job,
                             time=datetime.time(3, 40, tzinfo=vntime.VN_TZ),
                             name="purge_intake_events")
@@ -1110,6 +1113,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned":
         await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+        return
+
+    # PENDSKIP (spec 3.4): «để sau» typed while a question waits = the «⏭ Để sau» button
+    if pending_ask.is_skip_word(text) and await pending_ask.skip_typed(update, ctx):
         return
 
     # 0. onboarding (phone/name collection) takes priority
@@ -2341,8 +2348,11 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake.change_area_cb(update, ctx)
     elif data.startswith("savedskip:"):
         await feat_intake.saved_skip_optional_cb(update, ctx)
-    elif data.startswith(pending_ask.SKIP_PREFIX):     # PENDSKIP: "⏭ Để sau" = left for later for good (K3)
+    elif data.startswith((pending_ask.SKIP_PREFIX, pending_ask.SKIPALL_PREFIX)):
+        # PENDSKIP: "⏭ Để sau" / "⏭ Để sau tất cả" = left for later for good (K3)
         return await pending_ask.skip_cb(update, ctx)
+    elif data.startswith(pending_ask.OPEN_PREFIX):     # PENDSKIP: a post's button under the grouped question
+        return await pending_ask.open_cb(update, ctx)
     elif data.startswith("b70:"):
         await feat_intake.bundle70_cb(update, ctx)
     elif data == "drafts:resume":
@@ -2411,7 +2421,8 @@ CHOICE_LOCK_REGISTRY = (
     ("client:xpostok:", "G", "Đã gửi"),   # nút gửi thật của ux-broker-rest mục 8; handler phải trả True khi gửi xong
     ("client:delconfirm:", "K", "Đã xoá"),
     ("delconfirm:", "K", "Đã xoá"),
-    ("pask:skip:", "M", "Để sau"),        # PENDSKIP: «✓ Để sau» + «↩ Chọn lại»
+    ("pask:skip:", "A", "Để sau"),        # PENDSKIP: «✓ Để sau» + «↩ Chọn lại» (10 phút)
+    ("pask:skipall:", "A", "Để sau"),     # PENDSKIP C5: cùng khoá
 )
 CHOICE_LOCK_TOASTS = {"A": "Đã chọn rồi", "G": "Đã gửi rồi", "K": "Đã xoá rồi"}
 
@@ -2425,6 +2436,8 @@ class _BrokerLockTexts:
             return choice_lock.sent_label()
         if kind == "K":
             return "✓ Đã xoá"
+        if str(lock.get("callback_data") or "").startswith("pask:"):
+            return "✓ Để sau"     # PENDSKIP: mẫu BTNLOCK, không lấy nhãn «⏭ Để sau tất cả» của nút
         return f"✓ {lock['chosen_label']}"
 
     @staticmethod
@@ -2454,7 +2467,8 @@ def _mark_relay_choice_answered(q):
 
 _CHOICE_LOCK_UI = choice_lock_ui.ChoiceLockUI(
     "broker", CHOICE_LOCK_REGISTRY, _BrokerLockTexts, locked_cb=CHOICE_LOCK_CALLBACK,
-    unlock_cb=CHOICE_UNLOCK_CALLBACK, exempt_suffixes=(":reopen",), after_success=_mark_relay_choice_answered)
+    unlock_cb=CHOICE_UNLOCK_CALLBACK, exempt_suffixes=(":reopen",), after_success=_mark_relay_choice_answered,
+    on_choose_again=lambda lock, ctx: pending_ask.choose_again(lock, ctx))
 
 
 async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
