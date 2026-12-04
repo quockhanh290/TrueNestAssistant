@@ -234,6 +234,7 @@ CSS_KH = ('.pg-hero .soon{background:var(--b-hero-fg);color:var(--b-hero-bg)}.so
           '.pg-hero .soonh{font-weight:600;margin-top:10px}'
           '.ember .ew{padding-bottom:48px}')
 assert not re.search(r'#[0-9a-fA-F]{3,8}\b', CSS_KH)
+BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<title>TrueNest · Ember cho người thuê (sắp ra mắt)</title><script>' + B.HEAD_JS + '</script>'
