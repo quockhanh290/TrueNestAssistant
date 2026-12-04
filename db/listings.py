@@ -102,6 +102,42 @@ def confirmed_ts(row):
     return 0
 
 
+SHARE_FRESH_KEY = "SHARE_FRESH_MAX_DAYS"
+
+
+def share_fresh_days(path=None):
+    """SHAREFRESH: how many days a confirmed send may extend freshness (0 = signal off). Unreadable -> 0 (R14)."""
+    try:
+        from . import settings
+        return max(0, int(settings.get(SHARE_FRESH_KEY, path=path)))
+    except Exception:
+        return 0
+
+
+def fresh_ts(row, days=None, path=None):
+    """Effective freshness for hiding and nudging stale listings (SHAREFRESH 04/12/2026):
+    max(confirmed_ts, min(last_shared_at, confirmed_ts + N days)). Ranking badges still read confirmed_ts."""
+    base = confirmed_ts(row)
+    shared = row.get("last_shared_at")
+    if shared is None:
+        return base
+    n = share_fresh_days(path) if days is None else days
+    if n <= 0:
+        return base
+    return max(base, min(shared, base + n * 86400))
+
+
+def record_listings_shared(conn, broker_id, listing_ids, now):
+    """A confirmed send of a share page: stamp the sender's own submitted listings. Not updated_at, not confirmed_at."""
+    ids = [str(i) for i in dict.fromkeys(listing_ids or [])]
+    if not ids:
+        return 0
+    cur = conn.execute(
+        "UPDATE tg_listings SET last_shared_at=? WHERE broker_id=? AND status='submitted'"
+        f" AND id IN ({', '.join('?' for _ in ids)})", (now, broker_id, *ids))
+    return cur.rowcount
+
+
 _KHO_PUBLIC_PARSED_FIELDS = frozenset({
     "price_vnd", "district", "ward", "property_type", "bedrooms", "bathrooms", "area_m2", "floor_number",
     "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy", "management_fee",

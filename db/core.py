@@ -751,6 +751,7 @@ def init_db(path=None):
         _migrate_listing_reports(conn)
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
+        _migrate_listings_last_shared_at(conn)
         _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
         _migrate_broker_area_code(conn)
@@ -1677,6 +1678,18 @@ def _migrate_referrals(conn):
         "CREATE INDEX IF NOT EXISTS idx_referral_rewards_broker"
         " ON referral_rewards(broker_id, expires_at)"
     )
+
+
+def _migrate_listings_last_shared_at(conn):
+    """SHAREFRESH (04/12/2026): tg_listings.last_shared_at = the last confirmed SEND of a share page that held the
+    listing. A soft freshness signal read through listings.fresh_ts; confirmed_at is never changed by it."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "last_shared_at" not in cols:
+        try:
+            conn.execute("ALTER TABLE tg_listings ADD COLUMN last_shared_at REAL")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                raise
 
 
 def _migrate_listings_confirmed_at(conn):

@@ -35,6 +35,8 @@ def _age_days_float(row, now=None):
     freshness_at = (row.get("confirmed_at") if row.get("confirmed_at") is not None
                     else row.get("updated_at") if row.get("updated_at") is not None
                     else row.get("created_at"))
+    from db import listings          # SHAREFRESH: confirmed send extends it by <= N days
+    freshness_at = listings.fresh_ts(dict(row, confirmed_at=freshness_at))
     now_ts = _now() if now is None else now
     return (now_ts - freshness_at) / 86400
 

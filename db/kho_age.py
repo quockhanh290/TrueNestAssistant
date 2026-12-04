@@ -101,8 +101,12 @@ def excluded_ids(conn, copies, now=None):
 def _freshness(listing):
     for key in ("confirmed_at", "created_at"):
         if listing.get(key) is not None:
-            return listing[key]
-    return 0
+            base = listing[key]
+            break
+    else:
+        return 0
+    from db import listings         # SHAREFRESH: a confirmed send of a share page extends it by <= N days
+    return listings.fresh_ts(dict(listing, confirmed_at=base))
 
 
 def _needs_refresh(listing, now):
