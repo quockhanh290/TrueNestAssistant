@@ -76,6 +76,8 @@ COPY = {
     "C15": {"vi": "còn hỏi số căn / tầng", "en": "still asking unit / floor"},
     # C12 = the existing onboarding "skip phone" answer (bot.onboard_skip_phone), reused as approved.
     "C12": {"vi": "Dạ ok {you}, để sau cũng được ạ 😊", "en": "OK, that can wait 😊"},
+    # an old button of a question already answered; the English text approved by Khanh 04/12 (lượt 4)
+    "ANSWERED": {"vi": "Câu hỏi này đã được trả lời rồi ạ ✓", "en": "This question has already been answered ✓"},
 }
 
 
@@ -552,7 +554,8 @@ async def skip_cb(update, ctx):
             await q.answer()
             return None
     if not rows:
-        await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
+        asked = book.get(_ask_id(data, SKIPALL_PREFIX if data.startswith(SKIPALL_PREFIX) else SKIP_PREFIX) or 0)
+        await q.answer(text("ANSWERED", _lang((asked or {}).get("question_text"))), show_alert=True)
         return None
     await q.answer()
     if not await _skip(ctx, q.message.chat.id, uid, rows):
@@ -569,7 +572,7 @@ async def open_cb(update, ctx):
     if state is None:
         if row and row["broker_id"] == uid:
             book.close(row["id"])
-        await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
+        await q.answer(text("ANSWERED", _lang((row or {}).get("question_text"))), show_alert=True)
         return None
     await q.answer()
     await _send_one(ctx, q.message.chat.id, uid, row, state, "card")

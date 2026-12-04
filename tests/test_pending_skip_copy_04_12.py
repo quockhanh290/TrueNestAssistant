@@ -150,3 +150,89 @@ class TestEnglishReaskTelegram(_Base2):
         got = [m for m in self.outbox[start:] if want == (m.get("text") or "")]
         self.assertEqual(len(got), 1, f"C1 en word for word: {[m['text'] for m in self.outbox[start:]]}")
         self.assertIn("⏭ Later", [t for t, _d in self.buttons_of(got[0])])
+
+
+# ---------------------------------------------------------------- 3 câu tiếng Anh Khanh duyệt thêm 04/12 (lượt 4)
+HEAD_VI = "Gõ số để chọn:"
+HEAD_EN = "Type a number to choose:"
+ANSWERED_VI = "Câu hỏi này đã được trả lời rồi ạ ✓"
+ANSWERED_EN = "This question has already been answered ✓"
+TOO_LATE_VI = "Đã quá 10 phút, không thể chọn lại."
+TOO_LATE_EN = "More than 10 minutes have passed, so you can't choose again."
+
+
+def _bridge_text(skip_label):
+    from intake import bridge_relay
+    data = {"text": "question", "reply_markup": InlineKeyboardMarkup(
+        [[InlineKeyboardButton(skip_label, callback_data=f"{pending_ask.SKIP_PREFIX}5")]]).to_dict()}
+    _raw, options = bridge_relay.relay_content(data)
+    text, _styles = bridge_relay.build_bridge_text("question", options, lang=bridge_relay.options_lang(options))
+    return text
+
+
+def test_bridge_number_head_english_reask():
+    text = _bridge_text("⏭ Later")
+    assert f"\n{HEAD_EN}\n" in text, text
+    assert HEAD_VI not in text, text
+
+
+def test_bridge_number_head_vietnamese_unchanged():
+    text = _bridge_text("⏭ Để sau")
+    assert f"\n{HEAD_VI}\n" in text, text
+    assert HEAD_EN not in text, text
+
+
+def test_bridge_question_text_cuts_english_head(monkeypatch):
+    """feat_bridge: the question shown on a bridge answer drops the number block in both languages."""
+    from intake import feat_bridge
+    monkeypatch.setattr(feat_bridge.bridge_db, "latest_version",
+                        lambda *a, **k: {"text": f"One earlier question\n{HEAD_EN}\n1️⃣ Later (kept in To review)"})
+    fn = next(getattr(feat_bridge, n) for n in dir(feat_bridge)
+              if callable(getattr(feat_bridge, n)) and (getattr(feat_bridge, n).__doc__ or "").startswith(
+                  "FIX4 (29/11): the visible words of the question"))
+    assert fn(1, "zalo", 9) == "One earlier question"
+
+
+def test_whatsapp_strips_english_number_block():
+    import importlib
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "whatsapp_bridge"))
+    try:
+        wa = importlib.import_module("bridge")
+    finally:
+        sys.path.remove(str(root / "whatsapp_bridge"))
+    assert wa._without_number_block(f"One earlier question\n{HEAD_EN}\n1. Later") == "One earlier question"
+    assert wa._without_number_block(f"Câu hỏi\n*{HEAD_VI}*\n1. Để sau") == "Câu hỏi"
+
+
+def test_answered_copy_word_for_word():
+    assert pending_ask.text("ANSWERED", "vi") == ANSWERED_VI
+    assert pending_ask.text("ANSWERED", "en") == ANSWERED_EN
+
+
+def test_too_late_word_for_word():
+    assert bot._BrokerLockTexts.too_late("en") == TOO_LATE_EN
+    assert bot._BrokerLockTexts.too_late(None) == TOO_LATE_VI
+    assert bot._BrokerLockTexts.too_late("vi") == TOO_LATE_VI
+
+
+class TestAnsweredAlertLanguage(_Base2):
+    async def _closed_open_tap(self, question):
+        uid = self.ready_broker()
+        ask = book.open_ask(uid, "field", question, ref_id="tg:bbbbbbbbbbbb", channel="telegram",
+                            detail={"fields": ["district"], "post": POST})
+        book.close(ask)
+        sent = {"kind": "send", "text": "x", "markup": InlineKeyboardMarkup(
+            [[InlineKeyboardButton(f"«{POST}»", callback_data=f"{pending_ask.OPEN_PREFIX}{ask}")]])}
+        q = await self.tap(uid, f"{pending_ask.OPEN_PREFIX}{ask}", sent)
+        return q.answered
+
+    async def test_english_question_answered_alert(self):
+        answered = await self._closed_open_tap(Q_EN)
+        self.assertIn(ANSWERED_EN, answered, answered)
+
+    async def test_vietnamese_question_answered_alert(self):
+        answered = await self._closed_open_tap(Q_VI)
+        self.assertIn(ANSWERED_VI, answered, answered)

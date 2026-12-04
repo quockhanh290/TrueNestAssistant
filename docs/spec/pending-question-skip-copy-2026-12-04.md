@@ -75,6 +75,14 @@ câu riêng.
   (`bot.py:934-939`), câu hỏi trường thiếu (`_question_text`): **dùng lại nguyên văn** làm `{question}`.
 - «Câu này đang chờ {you} trả lời — trả lời vào đây giúp em nhé.» (`bridge_save.py:100-101`): giữ nguyên.
 
+## 8. Bản tiếng Anh của 3 câu sẵn có (Khanh duyệt nguyên văn 04/12, sau lượt 3 cầu)
+
+| Chỗ dùng | vi (giữ nguyên) | en |
+|---|---|---|
+| Dòng đầu khối số qua cầu, khi câu hỏi lại tiếng Anh (`bridge_relay.NUMBER_HEADS`) | Gõ số để chọn: | Type a number to choose: |
+| Bấm nút của câu hỏi đã trả lời (`pending_ask.COPY["ANSWERED"]`) | Câu hỏi này đã được trả lời rồi ạ ✓ | This question has already been answered ✓ |
+| Bấm «↩ Chọn lại» sau 10 phút, khoá nút `pask:` của câu tiếng Anh (`bot._BrokerLockTexts.too_late`) | Đã quá 10 phút, không thể chọn lại. | More than 10 minutes have passed, so you can't choose again. |
+
 ## Đếm
 
 17 câu mới đã duyệt 04/12 (C1, C3, C3a–C3d, C4–C11, C13–C15), mỗi câu có vi + en; 4 chỗ dùng lại câu sẵn có
