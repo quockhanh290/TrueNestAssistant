@@ -476,6 +476,38 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     return 200, html, ({} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
 
+STOCK_ACTIONS = ("book", "booking-status", "booking-cancel", "contact", "report")
+
+
+def stock_action(slug, lid, action, body, client_ip, telegram_user_id=None):
+    """BROKERKHO-DETAIL part 1+2 (Khanh 04/12): POST /m/<name>/<listing>/<action> = the /s/ booking, booking status /
+    cancel, contact tap and report, for the owner of the page. Same gates as the detail (closed page or a listing not on
+    it -> 404, an old name follows its alias); the /s/ handler then runs on the hidden share page of that listing
+    (db.broker_page.stock_share_token), so the booking reaches the page owner and is not counted as a send."""
+    if action not in STOCK_ACTIONS:
+        return {"error": "not_found"}, 404
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "") and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid or "")
+    verdict = bp.resolve_public(slug) if ok else "not_found"
+    if verdict == "not_found":
+        return {"error": "not_found"}, 404
+    broker_id = bp.broker_id_for_slug(verdict[1] if isinstance(verdict, tuple) else slug)
+    if not broker_id or not bp.listing_on_page(broker_id, lid):
+        return {"error": "not_found"}, 404
+    body = dict(body or {}) if isinstance(body, dict) else {}
+    if action in ("book", "report"):
+        body["listing_id"] = lid          # the page is for this one listing; a different id in the body is ignored
+    token = bp.stock_share_token(broker_id, lid)
+    if action == "book":
+        return share.handle_booking(token, body, client_ip, telegram_user_id=telegram_user_id)
+    if action == "booking-status":
+        return share.handle_booking_status(token, body, client_ip)
+    if action == "booking-cancel":
+        return share.handle_booking_cancel(token, body, client_ip)
+    if action == "contact":
+        return share.handle_contact_click(token, body, client_ip)
+    return share.handle_report(token, body, client_ip)
+
+
 def api_listings(slug, query, client_ip):
     """GET /api/m/{slug}/listings -> ({"items", "total"}, 200) or 404 like the page (spec 6)."""
     if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):

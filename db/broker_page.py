@@ -38,7 +38,7 @@ MIGRATION_KEY = "page_name_username_0412"
 
 # ---------------------------------------------------------------- schema
 def migrate(conn):
-    """The BROKER-KHO tables (+ broker_page_views 04/12). Idempotent; never touches clients or brokers (spec 2)."""
+    """The BROKER-KHO tables (+ broker_page_views, broker_page_share 04/12). Idempotent; never touches clients or brokers (spec 2)."""
     conn.executescript("""
 CREATE TABLE IF NOT EXISTS broker_pages (
     broker_id           INTEGER PRIMARY KEY REFERENCES brokers(user_id),
@@ -91,6 +91,12 @@ CREATE TABLE IF NOT EXISTS broker_page_views (
     listing_id TEXT NOT NULL,
     views      INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (day, broker_id, listing_id)
+);
+CREATE TABLE IF NOT EXISTS broker_page_share (
+    broker_id  INTEGER NOT NULL,
+    listing_id TEXT NOT NULL,
+    token      TEXT NOT NULL,
+    PRIMARY KEY (broker_id, listing_id)
 );
 CREATE TABLE IF NOT EXISTS broker_page_meta (
     key   TEXT PRIMARY KEY,
@@ -273,6 +279,31 @@ def count_view(broker_id, listing_id, *, now=None, path=None):
                      " ON CONFLICT(day, broker_id, listing_id) DO UPDATE SET views = views + 1",
                      (day, broker_id, listing_id))
         conn.commit()
+
+
+STOCK_SHARE_TTL_DAYS = 365
+
+
+def stock_share_token(broker_id, listing_id, *, path=None):
+    """BROKERKHO-DETAIL part 1+2 (Khanh 04/12): booking / report on /m/<name>/<listing> reuse the /s/ handlers, which need a
+    share page. One hidden page per (broker, listing), made 'prepared' and never confirmed, so it is left out of the sent
+    links, the send counts and the stats (they all skip prepared-not-confirmed pages); bookings still reach the broker's
+    booking list. The token never leaves the server. A page past its TTL or cancelled is replaced by a new one."""
+    from . import share as share_db
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT token FROM broker_page_share WHERE broker_id = ? AND listing_id = ?",
+                           (broker_id, listing_id)).fetchone()
+    token = row[0] if row else None
+    if token and share_db.get_share_page(token, bump_view=False, path=path):
+        return token
+    token = share_db.create_share_page(broker_id, [listing_id], prepared=True, lang="vi",
+                                       ttl_days=STOCK_SHARE_TTL_DAYS, path=path)
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT INTO broker_page_share(broker_id, listing_id, token) VALUES (?,?,?)"
+                     " ON CONFLICT(broker_id, listing_id) DO UPDATE SET token = excluded.token",
+                     (broker_id, listing_id, token))
+        conn.commit()
+    return token
 
 
 def hidden_listing_ids(broker_id, path=None):

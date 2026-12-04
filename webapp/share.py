@@ -902,7 +902,7 @@ def _gallery(f, total, lang="vi"):
             f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
 
 
-def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", stock=False):
+def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
     k = f["n"]
     gallery = _gallery(f, total, lang)
 
@@ -953,11 +953,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", st
             f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
             f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}{notes}</div>'
             f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
-    if stock:
-        # BROKERKHO-DETAIL 04/12: booking / report are tied to a share page token; the anonymous /m/ visitor waits for
-        # Khanh's decision (proposal 04/12), so the /m/ detail has neither form yet.
-        tail, bar = "", ""
-    elif f["rented"]:
+    if f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
                 f'{_report_form(f, lang, nested=True)}</section>')
@@ -970,7 +966,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", st
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
-      {_broker_card(broker, lang, book_lid=None if (f["rented"] or stock) else f["id"])}
+      {_broker_card(broker, lang, book_lid=None if f["rented"] else f["id"])}
       {map_block}
       {_info_blocks(f, lang)}
       {tail}
@@ -1447,6 +1443,16 @@ def _contact_tuple(broker, lang):
     return (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
 
 
+# Messages PAGE_JS reads from data-m-* on .rt-app (shared by /s/ and the /m/ detail).
+_JS_MESSAGES = (
+    ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
+    ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
+    ("band", "r_err_band_required"), ("channel_required", "err_channel_required"),
+    ("cancel", "r_bk_cancel"),
+    ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late"),
+    ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net"))
+
+
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
@@ -1554,13 +1560,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             f'<div class="backbar"><button type="button" data-go="list">{back}</button></div>'
             f'{_compare_table(facts, lang)}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
-    msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in (
-        ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
-        ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
-        ("band", "r_err_band_required"), ("channel_required", "err_channel_required"),
-        ("cancel", "r_bk_cancel"),
-        ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late"),
-        ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net")))
+    msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
@@ -1578,7 +1578,9 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
 
     The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
-    made (a visitor of /m/ is not a client the broker sent); no building, map at ward level, no booking / report form yet.
+    made (a visitor of /m/ is not a client the broker sent); no building, map at ward level. The /s/ booking and report
+    forms post to <self_href>/book|report (Khanh 04/12): webapp/broker_page.stock_action runs the /s/ handlers on a hidden
+    share page of the listing, so the token never reaches the page (data-token is only the browser's booking-memory key).
     """
     broker = db.get_broker(broker_id) or {}
     contact = _contact_tuple(broker, lang)
@@ -1597,9 +1599,11 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
            f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
            f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
     back = (f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a></div>')
+    tl = lambda key: _esc(share_text.text(lang, key))
+    msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
-    <div class="rt-app" data-token="" data-path="" data-stock>
-      <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact, stock=True)}</div></main>
+    <div class="rt-app has-bar" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock {msgs}>
+      <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact)}</div></main>
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>"""
     og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}

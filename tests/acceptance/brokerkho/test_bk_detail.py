@@ -88,17 +88,78 @@ def test_detail_view_is_logged_as_stock_page_not_as_a_sent_page(app):
         assert _detail(app, slug, "L1")[0] == 200
     rows = app.world.rows("SELECT broker_id, listing_id, views FROM broker_page_views")
     assert sum(r["views"] for r in rows if r["listing_id"] == "L1" and r["broker_id"] == P) == 2, rows
-    assert app.world.rows("SELECT COUNT(*) AS n FROM share_pages")[0]["n"] == 0, "không tạo trang chia sẻ, không tính khách được gửi"
+    assert app.world.rows("SELECT COUNT(*) AS n FROM share_pages")[0]["n"] == 0, "xem không tạo trang chia sẻ, không tính khách được gửi"
 
 
-def test_detail_has_no_booking_or_report_form_until_khanh_decides(app):
-    """Đặt lịch / báo sai tin trên /s/ gắn với token trang chia sẻ; phần cho khách ẩn danh chờ Khanh quyết (đề xuất 04/12)."""
+def _book_body(**over):
+    import datetime
+    from db import vntime
+    body = {"listing_id": "L1", "name": "Lan", "phone": "0901111111", "band": "morning", "contact_channel": "call",
+            "preferred_date": (vntime.today() + datetime.timedelta(days=2)).isoformat()}
+    body.update(over)
+    return body
+
+
+def test_detail_has_the_share_booking_and_report_forms_posting_to_the_stock_path(app):
+    """Khanh 04/12 (popup): đặt lịch + báo sai tin dùng nguyên form của /s/, gửi về MG chủ trang."""
     app.world.add("L1", P)
     slug = open_page(app, P)
     status, _d, raw, _h = _detail(app, slug, "L1")
     assert status == 200
-    assert '<form data-form="book"' not in raw and '<form data-form="report"' not in raw
-    assert 'data-book-jump="' not in raw and 'data-report-open="' not in raw
+    assert '<form data-form="book"' in raw and '<form data-form="report"' in raw
+    assert 'data-book-jump="L1"' in raw, "nút Đặt lịch xem trong thẻ MG nhảy tới form"
+    assert f'data-path="/m/{slug}/L1"' in raw, "form gửi về /m/<tên>/<mã căn>/book, không lộ token /s/"
+    assert 'data-token=""' not in raw and "/s/" not in raw.split("<script", 1)[0]
+
+
+def test_booking_from_the_stock_page_reaches_the_page_owner_and_is_not_a_send(app):
+    w = app.world
+    w.add("L1", P)
+    slug = open_page(app, P)
+    status, data, raw, _h = app.call("POST", f"/m/{slug}/L1/book", body=_book_body())
+    assert status == 200 and data.get("ok"), raw[:300]
+    assert data.get("booking_code") and data.get("viewing_id")
+    rows = w.rows("SELECT broker_id, listing_id, name FROM share_bookings")
+    assert [(r["broker_id"], r["listing_id"], r["name"]) for r in rows] == [(P, "L1", "Lan")]
+    assert w.rows("SELECT COUNT(*) AS n FROM viewings WHERE broker_id=?", (P,))[0]["n"] == 1
+    # lượt thứ hai (khách khác) dùng lại cùng trang ẩn, không sinh thêm trang
+    assert app.call("POST", f"/m/{slug}/L1/book", body=_book_body(name="Minh", phone="0902222222"))[0] == 200
+    pages = w.rows("SELECT token, prepared_at, sent_confirmed_at FROM share_pages")
+    assert len(pages) == 1 and pages[0]["prepared_at"] and pages[0]["sent_confirmed_at"] is None, pages
+    from db import share as share_db, webreads
+    assert share_db.list_share_pages(P) == [], "không tính là lượt gửi: không hiện trong danh sách link đã gửi"
+    assert len(webreads.broker_share_bookings(P)) == 2, "MG vẫn thấy lịch đặt trong danh sách lịch hẹn"
+    code = data["booking_code"]
+    st, sdata, sraw, _ = app.call("POST", f"/m/{slug}/L1/booking-status", body={"code": code})
+    assert st == 200 and sdata.get("state"), sraw[:200]
+    assert app.call("POST", f"/m/{slug}/L1/contact", body={"channel": "phone"})[0] == 200
+
+
+def test_report_from_the_stock_page_reaches_the_review_queue(app):
+    app.world.add("L1", P)
+    slug = open_page(app, P)
+    status, data, raw, _ = app.call("POST", f"/m/{slug}/L1/report", body={"listing_id": "L1", "reason": "price_wrong"})
+    assert status == 200 and data.get("ok"), raw[:200]
+    rows = app.world.rows("SELECT listing_id, broker_id FROM listing_reports")
+    assert [(r["listing_id"], r["broker_id"]) for r in rows] == [("L1", P)]
+
+
+def test_stock_actions_404_when_the_listing_or_page_is_not_public(app):
+    w = app.world
+    w.add("LH", P)
+    w.add("LQ", Q)
+    w.add("LE", E)
+    slug = open_page(app, P)
+    eslug = open_page(app, E)
+    assert app.call("PUT", "/api/broker-page/hidden", P, {"listing_id": "LH", "hidden": True})[0] == 200
+    w.end_premium(E)
+    for s, lid in ((slug, "LH"), (slug, "LQ"), (slug, "KHONGCO"), (eslug, "LE"), ("khongco", "LH")):
+        for action, body in (("book", _book_body(listing_id=lid)), ("report", {"listing_id": lid, "reason": "price_wrong"}),
+                             ("contact", {"channel": "phone"})):
+            status = app.call("POST", f"/m/{s}/{lid}/{action}", body=body)[0]
+            assert status == 404, f"{s}/{lid}/{action}: phải 404, nhận {status}"
+    assert w.rows("SELECT COUNT(*) AS n FROM share_pages")[0]["n"] == 0
+    assert w.rows("SELECT COUNT(*) AS n FROM share_bookings")[0]["n"] == 0
 
 
 def test_english_detail_and_language_links_stay_on_the_detail(app):
