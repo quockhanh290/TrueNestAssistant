@@ -105,6 +105,54 @@ def static_url(target, *, lang="vi", dark=False):
     return url
 
 
+def _fit_zoom(points, width=640, height=480, margin=0.78, lo=9, hi=15):
+    """Largest zoom at which every point sits inside the middle `margin` of a width x height frame."""
+    def px(lat, lon, z):
+        scale = 256 * (2 ** z)
+        siny = math.sin(math.radians(lat))
+        return ((lon + 180.0) / 360.0 * scale, (0.5 - math.log((1 + siny) / (1 - siny)) / (4 * math.pi)) * scale)
+    clat = sum(p[0] for p in points) / len(points)
+    clon = sum(p[1] for p in points) / len(points)
+    for z in range(hi, lo - 1, -1):
+        cx, cy = px(clat, clon, z)
+        if all(abs(px(a, b, z)[0] - cx) <= width * margin / 2 and abs(px(a, b, z)[1] - cy) <= height * margin / 2 for a, b in points):
+            return clat, clon, z, px
+    return clat, clon, lo, px
+
+
+def area_map(points, *, lang="vi"):
+    """Signed Static Maps URLs (light, dark) for a map by area plus each point's (left%, top%) in the frame.
+    No marker and no path in the URL: the page overlays one circle per area. None when keys are absent."""
+    if not points:
+        return None
+    clat, clon, zoom, px = _fit_zoom(points)
+    key = os.environ.get("GOOGLE_MAPS_KEY", "").strip()
+    secret = os.environ.get("GOOGLE_MAPS_SIGNING_SECRET", "").strip()
+    if not key or not secret:
+        return None
+    try:
+        signing_key = base64.urlsafe_b64decode(secret + "=" * (-len(secret) % 4))
+    except (ValueError, TypeError):
+        return None
+
+    def build(dark):
+        params = [("center", "%.5f,%.5f" % (clat, clon)), ("zoom", str(zoom)), ("size", "640x480"), ("scale", "2"),
+                  ("region", "VN"), ("language", "zh-CN" if lang == "zh" else lang), ("key", key)]
+        params.extend(("style", st) for st in _ICON_STYLES)
+        if dark:
+            params.extend(("style", st) for st in _DARK_STYLES)
+        query = urllib.parse.urlencode(params)
+        sig = base64.urlsafe_b64encode(hmac.new(signing_key, ("/maps/api/staticmap?" + query).encode("utf-8"), hashlib.sha1).digest()).decode("ascii")
+        _count_signed_url()
+        return _BASE_URL + "?" + query + "&signature=" + sig
+    cx, cy = px(clat, clon, zoom)
+    spots = []
+    for a, b in points:
+        x, y = px(a, b, zoom)
+        spots.append((round(50 + (x - cx) / 640 * 100, 1), round(50 + (y - cy) / 480 * 100, 1)))
+    return {"url": build(False), "url_dark": build(True), "spots": spots}
+
+
 def _count_signed_url():
     """OPSACT S25: one more signed URL today. Never raises: a locked or missing DB must not break a map."""
     try:

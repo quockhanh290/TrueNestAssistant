@@ -49,6 +49,7 @@ FEATURE_TIER = {
     "send2client": "free",
     "followup": "free",
     "broadcast": "premium",
+    "s_stock": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -62,6 +63,7 @@ FEATURE_NAME_VI = {
     "refresh": "Gợi ý cập nhật tin cũ",
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
+    "s_stock": "Trang kho riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
 }
 
 

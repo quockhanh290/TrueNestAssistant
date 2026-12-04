@@ -100,6 +100,7 @@ EN = {
     "Chưa đăng": "Not posted",
     "Chưa rõ": "Unknown",
     "Trang trước": "Back",
+    "Trang kho của tôi": "My listings page",
     "3PN trở lên": "3BR or more",
 }
 
