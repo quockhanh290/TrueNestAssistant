@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 DB = HERE / "demo.db"
 OUT = HERE
+import os
+EN = os.environ.get("SHOOT_LANG") == "en"
 PORT = 8095
 BROKER = 900000101
 FAKE_TG = (ROOT / ".coord" / "demo-data-2026-11-30" / "shoot.py").read_text(encoding="utf-8").split('FAKE_TG = """')[1].split('"""')[0]
@@ -56,7 +58,7 @@ def main():
     print("similar", len(matching.similar_listings(BROKER, seed_id, limit=5)))
     print("seed listing", seed_id)
     booked = cl.create_client(BROKER, name="Chi Lan Phuong", phone="0938471256", path=str(DB),
-                              source="share_booking", source_listing_id=seed_id)
+                              client_source="share_booking", source_listing_id=seed_id)
     with contextlib.closing(db.connect(str(DB))) as conn:
         conn.execute("UPDATE clients SET phone_hidden=0 WHERE id=?", (booked,))
         conn.commit()
@@ -83,7 +85,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             for scheme in ("light", "dark"):
-                tag = "sang" if scheme == "light" else "toi"
+                tag = ("sang" if scheme == "light" else "toi") + ("-en" if EN else "")
                 for name, path, mode, scroll in shots:
                     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                               is_mobile=True, has_touch=True, color_scheme=scheme)
@@ -98,7 +100,7 @@ def main():
                             elif mode == "401":
                                 route.fulfill(status=401, content_type="application/json", body='{"error":"unauthorized"}')
                         ctx.route("**/api/client/*", h)
-                    ctx.add_init_script("localStorage.setItem('tn3.palette','cl');")
+                    ctx.add_init_script("localStorage.setItem('tn3.palette','cl');" + ("localStorage.setItem('tn3.lang','en');" if EN else ""))
                     page = ctx.new_page()
                     sep = "&" if "?" in path else "?"
                     page.goto("%s/v3%s%sdemo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (base, path, sep, BROKER),
