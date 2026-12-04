@@ -131,6 +131,8 @@ def broker_db(tmp_path, monkeypatch):
     db.init_db()
     db.get_or_create_broker(UID, "bf2", "BF2 Broker")
     db.update_broker(UID, pronoun="anh")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID, "premium", days=0)
     return db
 
 
@@ -198,6 +200,8 @@ def bridge_broker(tmp_path, monkeypatch):
     wam.init_whatsapp_tables()
     db.get_or_create_broker(STORY_UID, "cau_fix2", "Anh Cau Fix")
     db.update_broker(STORY_UID, pronoun="anh", phone="0905123456", display_name="Anh Fix")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(STORY_UID, "premium", days=0)
     B.open_session(STORY_UID, "zalo")
     return path
 

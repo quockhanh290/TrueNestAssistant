@@ -296,6 +296,9 @@ def _whole_broker_read_violations(paths):
                     return
                 if self.function == "get_metrics_summary" and path.name == "core.py":
                     return
+                # CONSENTGATE 04/12: the one-off scan of every pre-rule broker (two grace reminders) is a deliberate whole read.
+                if self.function == "_schedule_grace_notices" and path.name == "consent.py":
+                    return
                 if "user_id > 0" in sql or re.search(r"(?:\w+\.)?user_id\s*=\s*\?", sql):
                     return
                 violations.append(path.as_posix())

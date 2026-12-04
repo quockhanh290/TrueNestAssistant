@@ -49,6 +49,8 @@ def broker_path(tmp_path, monkeypatch):
     wam.init_whatsapp_tables()
     db.get_or_create_broker(UID, "cau_client", "Anh Cau Client")
     db.update_broker(UID, pronoun="anh", phone="0905123456", display_name="Anh Client")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID, "premium", days=0)
     return path
 
 
