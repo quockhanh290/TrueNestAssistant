@@ -18,7 +18,8 @@ Cập nhật: [ngày đăng] · Phiên bản: privacy-2026-12
 
 ### 1. Ai chịu trách nhiệm về dữ liệu của bạn
 Bên kiểm soát và xử lý dữ liệu cá nhân: TrueNest
-[CẦN KHANH: tên pháp nhân hoặc họ tên chủ hộ kinh doanh, mã số thuế/mã số doanh nghiệp, địa chỉ].
+[CHỜ LUẬT SƯ (Khanh quyết Q2 04/12): chưa có pháp nhân; điền tên, mã số thuế, địa chỉ sau khi
+luật sư trả lời câu sàn TMĐT / môi giới BĐS. KHÔNG đăng chính sách lên prod khi ô này còn trống.]
 Email liên hệ về dữ liệu cá nhân: hotro@truenest.vn.
 
 Chính sách này áp dụng cho Daisy (trợ lý cho môi giới trên Telegram, mini app, và các tin
@@ -49,13 +50,12 @@ giới thiệu căn, kho căn công khai và trang truenest.vn.
 
 Chúng tôi không thu số căn cước, thông tin thẻ ngân hàng, vị trí GPS của thiết bị, và không
 đề nghị bạn cung cấp thông tin về sức khoẻ, tôn giáo, chính trị.
-[CẦN KHANH + LUẬT SƯ: ảnh chứng từ chuyển khoản hiện số tài khoản và giao dịch ngân hàng của
-người gửi — Nghị định 356/2025 Điều 4.1 xếp vào dữ liệu nhạy cảm. Hiện ảnh đi qua Telegram tới
-admin và sang Anthropic (`account/bill_vision.py`). Xử lý dữ liệu nhạy cảm làm mất miễn trừ
-doanh nghiệp nhỏ (Luật 91/2025 Điều 38). Nếu giữ luồng bill ảnh, chính sách phải có đoạn
-riêng + đồng ý riêng: «Ảnh chứng từ chuyển khoản có thể chứa thông tin tài khoản ngân hàng,
-là dữ liệu nhạy cảm. Chúng tôi chỉ dùng để xác nhận khoản phí, không lưu ảnh trong cơ sở dữ
-liệu…». Xem tài liệu nghiên cứu mục 5, quyết định Q1.]
+**Ảnh chứng từ chuyển khoản phí (môi giới)**: ảnh có thể chứa thông tin tài khoản ngân hàng,
+là dữ liệu cá nhân nhạy cảm. Ảnh chỉ chuyển tới người vận hành TrueNest qua Telegram để xác
+nhận khoản phí, không gửi cho AI, không lưu trong cơ sở dữ liệu của TrueNest. Bạn đồng ý riêng
+cho việc này khi gửi ảnh.
+[Khanh quyết Q1 04/12: bỏ gửi ảnh bill cho AI. CODE CHƯA ĐỔI — `account/bill_vision.py` vẫn gửi
+Anthropic; chỉ đăng câu này sau khi code bỏ xong.]
 
 ### 3. Chúng tôi dùng dữ liệu để làm gì
 1. Đọc tin đăng của môi giới thành căn có cấu trúc, dịch bài đăng.
@@ -79,11 +79,12 @@ tắt được bất cứ lúc nào.
 - **Kho căn công khai**: chỉ hiện giá, ảnh, thông số, bản đồ mức phường và tên công khai
   của môi giới; không hiện số điện thoại, Zalo, số nhà, tên đường, tòa nhà, ghi chú riêng.
 - **Nhà cung cấp dịch vụ xử lý dữ liệu thay chúng tôi**:
-  - Anthropic PBC (Hoa Kỳ) — mô hình AI Claude: đọc tin đăng, yêu cầu thuê, dịch, kiểm ảnh
-    chứng từ. [CẦN KHANH: xác nhận chỉ Anthropic; đo code ở tài liệu nghiên cứu mục 2.]
+  - Anthropic PBC (Hoa Kỳ) — mô hình AI Claude: đọc tin đăng, yêu cầu thuê, dịch bài đăng.
+    (Đo code 04/12: Anthropic là nhà cung cấp AI duy nhất.)
   - Telegram (Telegram FZ-LLC / Telegram Messenger Inc.) — chuyển tin nhắn, ảnh, mini app.
   - Zalo (Công ty Cổ phần VNG, Việt Nam) và WhatsApp (Meta Platforms) — chỉ khi môi giới tự
-    liên kết và gửi tin qua kênh đó.
+    liên kết và gửi tin qua kênh đó. Tin gửi qua Zalo đi qua một tài khoản Zalo do TrueNest
+    quản lý rồi chuyển vào Daisy.
   - Google (Google Maps Platform) — hiển thị ảnh bản đồ vị trí căn. Việc Google xử lý dữ
     liệu theo Chính sách quyền riêng tư của Google: https://policies.google.com/privacy
   - Cloudflare, Inc. — phân phối trang truenest.vn, đường truyền tới mini app, lưu ảnh căn
@@ -123,10 +124,11 @@ khả năng vẫn phải nộp].
 | Đặt lịch qua trang giới thiệu căn | xoá 90 ngày sau khi đường dẫn hết hạn |
 | Hồ sơ người thuê | đến khi người thuê xoá |
 | Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xoá trong 30 ngày kể từ khi có yêu cầu |
-| Bản ghi giao dịch, phí, chứng từ thanh toán | [CẦN KHANH + LUẬT SƯ: số năm lưu làm căn cứ kế toán/thuế, gợi ý 5 năm] |
+| Bản ghi giao dịch và phí | 5 năm kể từ ngày giao dịch [LUẬT SƯ chốt số năm theo luật kế toán/thuế] |
+| Tài khoản không hoạt động 24 tháng | báo trước qua Daisy hoặc Ember, rồi xoá |
 | Bản ghi đồng ý | trong thời gian lưu dữ liệu liên quan |
 
-[CẦN KHANH: tài khoản không dùng bao lâu thì tự xoá? Code hiện chưa có hạn. Gợi ý 24 tháng không hoạt động.]
+[Khanh quyết Q4 04/12. CODE CHƯA CÓ job xoá tài khoản 24 tháng.]
 
 ### 8. Quyền của bạn
 Bạn có quyền: được biết về việc xử lý; đồng ý hoặc không đồng ý; xem và nhận bản sao dữ
@@ -224,9 +226,11 @@ TrueNest's own product messages are sent only if you agree, and you can turn the
 - **Public home list**: shows only price, photos, details, a ward-level map and the agent's
   public name; no phone, Zalo, house number, street, building or private notes.
 - **Service providers that process data for us**:
-  - Anthropic PBC (USA) — the Claude AI model: reads posts and rental requests, translates, checks receipts.
+  - Anthropic PBC (USA) — the Claude AI model: reads posts and rental requests, translates posts.
   - Telegram — carries messages, photos and the mini app.
-  - Zalo (VNG Corporation, Vietnam) and WhatsApp (Meta Platforms) — only if an agent links and uses that channel.
+  - Zalo (VNG Corporation, Vietnam) and WhatsApp (Meta Platforms) — only if an agent links and
+    uses that channel. Messages sent through Zalo pass through a Zalo account TrueNest manages
+    and are then passed to Daisy.
   - Google (Google Maps Platform) — map images for homes. Google handles data under the
     Google Privacy Policy: https://policies.google.com/privacy
   - Cloudflare, Inc. — serves truenest.vn and the connection to the mini app, stores home
@@ -262,7 +266,8 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 | Bookings from a home page | deleted 90 days after the link expires |
 | Renter profile | until the renter deletes it |
 | Agent account, homes, clients, viewings | while the account is active; deleted within 30 days of a request |
-| Deal, fee and payment records | [NEEDS KHANH + LAWYER] |
+| Deal and fee records | 5 years from the deal |
+| Accounts inactive for 24 months | we warn you through Daisy or Ember, then delete |
 | Consent records | as long as the related data |
 
 ### 8. Your rights
