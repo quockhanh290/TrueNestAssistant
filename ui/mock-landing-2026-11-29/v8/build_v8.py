@@ -523,7 +523,7 @@ BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
     ''
-    '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))
+    '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Chat với Daisy', 'Chat with Daisy'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
     + L('<span class="pg-nw">Bạn lo chốt khách.</span><br>Daisy lo <span class="pg-nw">việc còn lại.</span>',
@@ -533,7 +533,7 @@ BODY = (
     # app moi gioi v3 chi co tieng Viet: ban en giu anh man tieng Viet that va noi ro (chu du an 03/12: "english is coming soon")
     + '<p class="lede" data-l="en"><b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app.</p>'
     + '<div class="acts"><a class="cta" href="%s">%s</a><a class="cta2" href="#kh">%s</a></div>' % (
-        BOT_MG, L('Bắt đầu trên Telegram', 'Start on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
+        BOT_MG, L('Chat với Daisy', 'Chat with Daisy'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
     + '</div>' + FAN + '</div></section>'
 
     '<section class="path"><div class="pg-w">'
@@ -565,7 +565,7 @@ BODY = (
     # Ember (chu du an 02/12): sap ra mat, giai doan nay chi moi moi gioi; luong khach thue o trang rieng
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
     + L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
-    + L('Khách tìm tới bạn.', 'Clients come to you.', 'h2')
+    + L('Ember, trợ lý của người thuê.', "Ember, the renters' assistant.", 'h2')
     + L('Ember là trợ lý của người thuê. Khi Ember mở, người thuê nói nhu cầu một lần bằng ngôn ngữ của họ, và nhu cầu đó đến thẳng các môi giới có căn phù hợp.',
         'Ember is the renters\' assistant. Once it opens, a renter says what they need once, in their own language, and the request goes straight to agents with a matching home.', 'p')
     + L('Hiện TrueNest chỉ dành cho môi giới được mời; Ember chưa mở cho người thuê.',
@@ -584,6 +584,7 @@ BODY = (
 HEAD_JS = ("(function(){var d=document.documentElement,q=new URLSearchParams(location.search);"
            "var m=matchMedia('(prefers-color-scheme: dark)'),s=q.get('scheme');function f(){d.setAttribute('data-scheme',s||(m.matches?'dark':'light'));}f();if(!s){if(m.addEventListener)m.addEventListener('change',f);else if(m.addListener)m.addListener(f);}"
            "d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();")
+BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<title>TrueNest · Daisy cho môi giới cho thuê</title><script>' + HEAD_JS + '</script>'

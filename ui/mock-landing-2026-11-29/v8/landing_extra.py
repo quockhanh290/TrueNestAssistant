@@ -76,15 +76,26 @@ PLANS = (
     + '<div class="ptabs" role="tablist">'
     + '<button class="ptab" type="button" role="tab" aria-selected="true" aria-controls="plan-free">%s</button>' % L('Miễn phí', 'Free')
     + '<button class="ptab" type="button" role="tab" aria-selected="false" aria-controls="plan-pre">Premium</button></div>'
+    # NHAP 04/12 (Khanh hoi "sao ko liet ke het"): du tinh nang theo db/gate.py FEATURE_TIER, db/trial.py, db/settings.py
     + plan('plan-free', '0 ₫', '', [
-        ('Không giới hạn số tin đăng và số lần gửi khách', 'No limit on posts or on sending to clients'),
-        ('Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày, 5 căn mỗi lần gửi', 'Up to 10 new homes an hour, 500 photos a day, 5 homes per send'),
-        ('Bài đăng tiếng Việt và tiếng Anh', 'Posts in Vietnamese and English')], '', False)
+        ('Thêm căn không giới hạn: chuyển tiếp tin, dán bài hoặc thêm Daisy vào nhóm Telegram', 'Unlimited homes: forward a post, paste it, or add Daisy to your Telegram group'),
+        ('Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày', 'Up to 10 new homes an hour, 500 photos a day'),
+        ('Phát hiện căn trùng, nhắc cập nhật tin cũ', 'Duplicate detection and reminders to refresh old posts'),
+        ('Bài đăng tiếng Việt và tiếng Anh', 'Posts in Vietnamese and English'),
+        ('Quản lý khách, gợi ý căn hợp với từng khách, nhắc theo dõi khách', 'Client list, matching homes for each client, follow-up reminders'),
+        ('Gửi tối đa 5 căn mỗi lần bằng trang giới thiệu theo ngôn ngữ của khách', 'Send up to 5 homes at a time on a page in the client\'s language'),
+        ('Lịch xem nhà, ghi giao dịch và hoa hồng, Dashboard', 'Viewing schedule, deal and commission log, Dashboard'),
+        ('Dùng Daisy qua Zalo hoặc WhatsApp', 'Use Daisy through Zalo or WhatsApp'),
+        ('Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu', 'Try cross-agent requests: post 3, receive 3')], '', False)
     + plan('plan-pre', '149.000 ₫', L('/tháng', '/month', 'small'), [
-        ('Báo khi có căn mới hợp khách', 'Alerts when a new home matches a client'),
+        ('Mọi tính năng của gói Miễn phí, thêm:', 'Everything in Free, plus:'),
+        ('Báo ngay khi có căn mới hợp khách', 'Alerts when a new home matches a client'),
         ('Tìm căn bằng câu nói thường', 'Search in plain words'),
         ('Bài đăng thêm tiếng Trung, Hàn, Nga', 'Posts also in Chinese, Korean, Russian'),
-        ('Đăng yêu cầu liên môi giới, mẫu tin riêng, 30 căn mới mỗi giờ', 'Cross-agent requests, your own templates, 30 new homes an hour')],
+        ('Mẫu tin nhắn gửi khách: mẫu có sẵn và mẫu tự soạn', 'Message templates for clients: ready-made and your own'),
+        ('Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu', 'Unlimited cross-agent requests, posting and receiving'),
+        ('Trang kho căn riêng mang tên bạn', 'Your own public home list page'),
+        ('Tối đa 30 căn mới mỗi giờ', 'Up to 30 new homes an hour')],
         L('Dùng thử 14 ngày. Trả trước mỗi 30 ngày, không tự gia hạn.', '14-day trial. Paid ahead every 30 days, no auto-renewal.', 'p', ' class="pn"'), True)
     + L('Khách do TrueNest giới thiệu chốt thuê trong 90 ngày: phí 30% trên hoa hồng, ở mọi gói. Giai đoạn thử nghiệm chưa thu. '
         '<a href="' + FAQ_PAGE + '#phi">Chi tiết phí</a>',
@@ -97,10 +108,23 @@ END_CTA = (
     '<section class="endcta"><div class="pg-w">'
     + L('Bớt việc mỗi ngày. Thêm thời gian chốt khách.', 'Less busywork. More time to close.', 'h2')
     + L('Chỉ cần Telegram, không cài thêm ứng dụng.', 'All you need is Telegram. Nothing else to install.', 'p')
-    + '<a class="cta inv" href="%%(bot)s">%s</a>' % L('Bắt đầu trên Telegram', 'Start on Telegram')
+    + '<a class="cta inv" href="%%(bot)s">%s</a>' % L('Chat với Daisy', 'Chat with Daisy')
     + L('Hiện dành cho môi giới được mời.', 'Currently for invited agents.', 'p', ' class="note"')
     + '</div></section>')
 
 MG_BLOCKS = PLANS.replace('%', '%%') + faq(FAQ_MG, ('Câu hỏi thường gặp', 'Questions')).replace('%', '%%') + END_CTA
 KH_BLOCKS = faq(FAQ_KH, ('Câu hỏi của người thuê', 'Questions from renters'))
 MAIL = '<a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>'
+
+
+# ---- icon robot truoc moi chu Daisy/Ember trong chu cua trang (Khanh 04/12): chi sua phan chu, khong dung the/thuoc tinh/script ----
+import re as _re
+_BOT = '<i class="bot-i" aria-hidden="true"></i>'
+_SKIP = _re.compile(r'(<script\b.*?</script>|<style\b.*?</style>|<title>.*?</title>|<[^>]+>)', _re.S)
+
+
+def botify(h):
+    parts = _SKIP.split(h)
+    for i in range(0, len(parts), 2):  # phan chan = chu giua cac the
+        parts[i] = _re.sub(r'(?<![\w-])(Daisy|Ember)\b', _BOT + r'\1', parts[i])
+    return ''.join(parts)

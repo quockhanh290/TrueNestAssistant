@@ -68,7 +68,7 @@ def page(name, title_vi, title_en, kick_vi, kick_en, lede_vi, lede_en, upd_vi, u
     hd = ('<header class="pg-hd"><a class="brand" href="%s" data-keep>TrueNest</a><div class="ctl">'
           '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
           ''
-          '<a class="pg-go" href="%s">%s</a></div></header>' % (LANDING, BOT_MG, L('Mở Daisy', 'Open Daisy')))
+          '<a class="pg-go" href="%s">%s</a></div></header>' % (LANDING, BOT_MG, L('Chat với Daisy', 'Chat with Daisy')))
     hero = ('<section class="lg-hero"><div class="pg-w">' + L(kick_vi, kick_en, 'span', ' class="kick"') + L(title_vi, title_en, 'h1')
             + L(lede_vi, lede_en, 'p') + L(upd_vi, upd_en, 'p', ' class="upd"') + '</div></section>')
     cur_attr = lambda n: ' aria-current="page"' if n == cur else ''
@@ -362,7 +362,7 @@ faq_art = '<article class="art">' + ''.join(
     for gid, acc, tv, te, qs in FAQ_GROUPS) + (
     '<div class="more">' + L('Bạn vẫn còn thắc mắc?', 'Still have a question?', 'h3')
     + P('Môi giới có thể hỏi trực tiếp Daisy trên Telegram. Bạn cũng có thể gửi email tới ' + MAIL + ' hoặc đọc Điều khoản sử dụng đầy đủ.', 'Agents can ask Daisy on Telegram. You can also email ' + MAIL + ' or read the full Terms of use.')
-    + '<a href="%s">%s</a></div>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))) + '</article>'
+    + '<a href="%s">%s</a></div>' % (BOT_MG, L('Chat với Daisy', 'Chat with Daisy'))) + '</article>'
 page(FAQ, 'Câu hỏi thường gặp', 'Frequently asked questions', 'Hỏi đáp', 'FAQ',
      'Giải đáp ngắn gọn về Daisy, Ember, chi phí và dữ liệu. Nội dung đầy đủ có tại trang Điều khoản sử dụng.',
      'Short answers about Daisy, Ember, fees and data. The full details are in the Terms.',
