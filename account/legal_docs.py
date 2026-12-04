@@ -1,0 +1,113 @@
+"""Parse versioned legal Markdown into structured data; never produces HTML."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from db import broker_terms
+from db.consent import PRIVACY_VERSION, TOS_VERSION
+
+ROOT = Path(__file__).resolve().parents[1] / "docs" / "legal" / "current"
+_MARKER = re.compile(r"\[(?:CẦN|CHỜ|NEEDS|WAITING)[^\]]*\]", re.S)
+
+
+def _t(text):
+    """Plain text for the UI: bold marks are dropped (the page escapes everything and draws no inline markup)."""
+    return text.replace("**", "").strip()
+
+
+def _cont(line):
+    """A wrapped line of a list item: indented, not itself a new item."""
+    return line.startswith("  ") and line.strip() and not line.startswith("  - ") and not re.match(r"^\s*\d+\. ", line)
+
+
+def _flush_paragraph(lines, blocks):
+    if lines:
+        blocks.append({"p": _t(" ".join(x.strip() for x in lines))})
+        lines.clear()
+
+
+def _blocks(lines, lang, path=None):
+    out, para = [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line == "{{fee_articles}}":
+            _flush_paragraph(para, out)
+            out.append({"fee": broker_terms.articles(path=path, lang=lang)})
+            i += 1
+        elif line.startswith("### "):
+            _flush_paragraph(para, out)
+            out.append({"h3": _t(line[4:])})
+            i += 1
+        elif re.match(r"^- ", line):
+            _flush_paragraph(para, out)
+            items = []
+            while i < len(lines) and (lines[i].startswith("- ") or lines[i].startswith("  - ") or (items and _cont(lines[i]))):
+                if lines[i].startswith("  - ") and items:
+                    items[-1]["sub"].append(_t(lines[i][4:]))
+                elif lines[i].startswith("- "):
+                    items.append({"text": _t(lines[i][2:]), "sub": []})
+                elif items[-1]["sub"]:
+                    items[-1]["sub"][-1] = items[-1]["sub"][-1] + " " + _t(lines[i])
+                else:
+                    items[-1]["text"] = items[-1]["text"] + " " + _t(lines[i])
+                i += 1
+            out.append({"ul": items})
+        elif re.match(r"^\d+\. ", line):
+            _flush_paragraph(para, out)
+            items = []
+            while i < len(lines) and (re.match(r"^\d+\. ", lines[i]) or (items and _cont(lines[i]))):
+                if re.match(r"^\d+\. ", lines[i]):
+                    items.append(_t(re.sub(r"^\d+\.\s+", "", lines[i])))
+                else:
+                    items[-1] = items[-1] + " " + _t(lines[i])
+                i += 1
+            out.append({"ol": items})
+        elif line.startswith("|"):
+            _flush_paragraph(para, out)
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [_t(c) for c in lines[i].strip("|").split("|")]
+                if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            out.append({"table": rows})
+        elif not line.strip():
+            _flush_paragraph(para, out)
+            i += 1
+        else:
+            para.append(line)
+            i += 1
+    _flush_paragraph(para, out)
+    return out
+
+
+def doc(kind, lang="vi", path=None):
+    if kind not in {"tos", "privacy"}:
+        raise ValueError("unknown legal document")
+    lang = lang if lang in {"vi", "en"} else "vi"
+    text = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    lines = text.splitlines()
+    title = lines[0][2:].strip()
+    sections = []
+    current = None
+    for line in lines[1:]:
+        if line.startswith("## "):
+            if current is not None:
+                sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path)})
+            current = [line[3:].strip(), []]
+        elif current is not None:
+            current[1].append(line)
+    if current is not None:
+        sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path)})
+    return {"kind": kind, "version": TOS_VERSION if kind == "tos" else PRIVACY_VERSION,
+            "title": title, "sections": sections}
+
+
+def open_markers():
+    found = []
+    for path in sorted(ROOT.glob("*.md")):
+        for marker in _MARKER.findall(path.read_text(encoding="utf-8")):
+            found.append({"file": path.name, "text": marker})
+    return found

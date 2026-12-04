@@ -101,7 +101,7 @@ khi `accept` lần đầu; đọc DB chưa có bảng = chưa đồng ý. `accep
   [nút đáy]       «Tôi đồng ý»  (mờ, không bấm được tới khi tích đủ 2 ô)
   ```
   Đã đồng ý: thay ô tích + nút bằng dòng «Anh/chị đã đồng ý ngày dd/mm/yyyy (bản …)» + dòng «Muốn rút đồng ý hoặc
-  xoá dữ liệu: hotro@truenest.vn». Ân hạn: thêm khung cảnh báo T-GRACE trên cùng.
+  xóa dữ liệu: hotro@truenest.vn». Ân hạn: thêm khung cảnh báo T-GRACE trên cùng.
 - `/v3/terms/tos`, `/v3/terms/privacy`: trang đọc toàn văn từ `GET /api/legal`, BackButton về `/v3/terms`.
 - Sau khi đồng ý: rung `notificationOccurred('success')`, về route đã nhớ (mặc định hub).
 - Cài đặt: thêm dòng «Điều khoản và quyền riêng tư» mở `/v3/terms`. Hub: khi `grace`, dòng đầu nhóm «Hôm nay» là
@@ -131,23 +131,25 @@ khi `accept` lần đầu; đọc DB chưa có bảng = chưa đồng ý. `accep
 ## 7. Cầu Zalo / WhatsApp (`intake/feat_bridge.py`)
 
 - Khi bot nhận một đợt `bridge_forward` của môi giới `state == "required"`: **không** đăng lại tin vào chat, **không**
-  chạy intake; xoá nội dung đợt đó khỏi hàng chờ cầu; nếu `nudge_due(uid, channel)` → `db.bridge.add_relay` một câu
+  chạy intake; xóa nội dung đợt đó khỏi hàng chờ cầu; nếu `nudge_due(uid, channel)` → `db.bridge.add_relay` một câu
   T-BRIDGE trên đúng kênh; và gửi T-HOLD qua Telegram (theo `nudge_due(uid,"tg")`).
 - `grace`: như thường.
 
-## 8. Câu chữ — NHÁP, chờ Khanh duyệt nguyên văn (không được sửa khi code)
+## 8. Câu chữ — ĐÃ DUYỆT 04/12/2026 (Khanh «Duyệt hết» qua điều phối; không được sửa khi code)
+
+`{rate}` trong T-CHK1 = `numbers.rate_text` của `/api/terms` (từ settings `TRUENEST_FEE_RATE`, Khanh 04/12).
 
 | Mã | vi | en |
 |---|---|---|
-| T-START | Chào anh/chị, em là Daisy. Trước khi dùng, anh/chị đọc và đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư giúp em (khoảng 1 phút). Em chỉ lưu tin và ảnh của anh/chị sau khi anh/chị đồng ý. | Hi, I'm Daisy. Before we start, please read and accept the Terms of use and the Privacy policy (about 1 minute). I only keep your messages and photos after you accept. |
+| T-START | Chào anh/chị, em là Daisy. Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Chi tiết ở Điều khoản sử dụng và Chính sách quyền riêng tư. Anh/chị bấm nút dưới để đọc và đồng ý. | Hi, I'm Daisy. To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Details are in the Terms of use and the Privacy policy. Tap below to read and accept. |
 | T-HOLD | Anh/chị đồng ý điều khoản trước giúp em, rồi gửi lại tin này nhé. Em chưa lưu tin vừa rồi. | Please accept the terms first, then send this again. I haven't kept that message. |
 | T-HOLD-SHORT | Anh/chị đồng ý điều khoản trước giúp em nhé. | Please accept the terms first. |
 | T-BRIDGE | Anh/chị mở Daisy trên Telegram để đồng ý điều khoản, rồi gửi lại tin này giúp em. Em chưa lưu tin vừa rồi. | Please open Daisy on Telegram to accept the terms, then send this again. I haven't kept that message. |
 | T-GRACE-DM | TrueNest vừa có Điều khoản sử dụng và Chính sách quyền riêng tư mới. Anh/chị đọc và đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy. | TrueNest has new Terms of use and a Privacy policy. Please read and accept them by {dd/mm} to keep using Daisy. |
 | T-THANKS | Cảm ơn anh/chị. Giờ anh/chị gửi tin cho em được rồi. | Thank you. You can send me messages now. |
 | Nút | Đọc và đồng ý | Read and accept |
-| T-SUM | Để giúp anh/chị đăng căn và tìm khách, Daisy lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xoá hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn. | To post homes and find clients for you, Daisy keeps your name, phone, and the messages and photos you send, and uses the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn. |
-| T-CHK1 | Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 30% hoa hồng. | I accept the Terms of use, including the 30% client introduction fee. |
+| T-SUM | Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn. | To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn. |
+| T-CHK1 | Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng. | I accept the Terms of use, including the {rate} client introduction fee. |
 | T-CHK2 | Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư, gồm việc chuyển dữ liệu ra nước ngoài nêu trong đó. | I agree that TrueNest processes my personal data under the Privacy policy, including the transfers abroad it describes. |
 | T-GRACE | Anh/chị đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy. | Please accept by {dd/mm} to keep using Daisy. |
 | T-GRACE-ROW | Đồng ý điều khoản trước {dd/mm} | Accept the terms by {dd/mm} |

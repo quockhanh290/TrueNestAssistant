@@ -211,6 +211,16 @@ ACCOUNT_BLOCKED = {"error": "account_blocked",
                                "Liên hệ admin để được hỗ trợ."}
 
 
+def consent_refusal(broker_id, method, path, ops_session=False):
+    """The one shared broker-HTTP consent rule, including raw upload routes."""
+    allowed = {("GET", "/api/terms"), ("POST", "/api/terms/accept"),
+               ("GET", "/api/legal"), ("GET", "/api/profile")}
+    if ops_session or (method, path) in allowed:
+        return None
+    from db import consent
+    return (403, {"error": "consent_required"}) if consent.state(broker_id) == "required" else None
+
+
 def broker_write_refusal(broker_id, method, pattern):
     """SEC1 3: None, or (403, payload) for a write by an unregistered, banned or (some routes) muted broker.
 
@@ -710,7 +720,9 @@ ROUTES = [
           lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
     Route("GET", "/api/pay", lambda r: api.get_pay(r.broker)),
     Route("GET", "/api/terms", lambda r: api.get_terms(r.broker)),
-    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(r.broker, r.body)),
+    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(
+        r.broker, r.body, language_code=r.auth_user.get("language_code", "vi"))),
+    Route("GET", "/api/legal", lambda r: api.get_legal(r.q.get("doc"), r.q.get("lang", "vi"))),
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),
     # ---- clients, viewings, deals, profile
@@ -1049,6 +1061,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", "/api/photos", getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type"}, status=415)
@@ -1088,6 +1103,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", "/api/profile/contacts/zalo-qr", getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         try:
             length = int(self.headers.get("Content-Length", ""))
@@ -1119,6 +1137,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type",
@@ -1196,6 +1217,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ai_budget.set_actor(broker_id, "broker")   # the AI look at this bill counts for this broker
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
@@ -1528,6 +1552,9 @@ class Handler(BaseHTTPRequestHandler):
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:
                         return self._json(*refusal)
+                    consent_stop = consent_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
+                    if consent_stop:
+                        return self._json(*consent_stop)
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest

@@ -153,7 +153,11 @@ async def on_business_update(update, ctx):
         else:
             message, edited = tg_business.business_message_of(update)
             if message is not None:
-                await asyncio.to_thread(secretary.receive_message, tg_business.message_info(message), edited=edited)
+                info = tg_business.message_info(message)
+                connection = await asyncio.to_thread(secretary.get_connection, info.get("connection_id"))
+                from db import consent
+                if connection is None or consent.state(connection["broker_id"]) != "required":
+                    await asyncio.to_thread(secretary.receive_message, info, edited=edited)
     except Exception:
         log.exception("secretary: business update failed")   # never the message text
     raise ApplicationHandlerStop

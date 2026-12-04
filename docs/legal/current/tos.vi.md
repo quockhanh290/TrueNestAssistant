@@ -30,6 +30,8 @@ Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khác
 
 Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.
 
+Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, môi giới có tin đạt điểm chất lượng được gửi căn trước; luật này áp dụng như nhau cho mọi gói.
+
 ## 5. Phí giới thiệu khách hàng
 {{fee_articles}}
 
@@ -41,7 +43,7 @@ Ngoài việc tạm ngừng nhận khách TrueNest mới theo điều 5 ở trê
 - Không gửi đề xuất cho yêu cầu liên môi giới.
 - Trả lời khách, lịch xem đã hẹn và báo căn đã cho thuê vẫn dùng như thường.
 
-**Giai đoạn thử nghiệm:** TrueNest chưa thu khoản phí này.
+**Thời điểm thu phí:** TrueNest chỉ thu phí này cho giao dịch ghi nhận sau khi TrueNest bắt đầu thu phí. Khi bắt đầu thu, TrueNest báo cho môi giới qua bot Telegram. Khi TrueNest tạm ngừng thu, khoản phí đã phát sinh vẫn giữ nguyên nhưng không bị nhắc và không dẫn tới hạn chế nào cho tới khi TrueNest thu lại. Mục Điều khoản phí trong mini app luôn ghi TrueNest đang thu phí hay chưa.
 
 ## 6. Giới hạn sử dụng
 Để bảo đảm dịch vụ vận hành ổn định cho mọi người dùng, Daisy áp dụng các giới hạn sau:
@@ -83,7 +85,7 @@ Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, s�
 Môi giới chịu trách nhiệm bảo đảm tin đăng đúng sự thật và có quyền đăng các hình ảnh trong tin. TrueNest được tóm tắt, dịch, hiển thị tin đăng trong phạm vi dịch vụ, và gỡ tin sai sự thật hoặc vi phạm điều khoản.
 
 ### Quyền sử dụng nội dung
-Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, kho căn công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xoá tài khoản, trừ bản đã chia sẻ cho người khác trước đó.
+Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, kho căn công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó.
 
 ## 9. Người thuê nhà
 - Ember hỗ trợ tiếng Việt, Anh, Nga, Trung và Hàn.
