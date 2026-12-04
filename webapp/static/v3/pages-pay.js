@@ -1,6 +1,7 @@
 /* TrueNest v3 DEBTGATE: man Thanh toan phi (/v3/pay, startapp "pay").
  * Mau: ui/mock-debtgate-2026-12-01/. Dac ta: docs/design/debtgate-spec-2026-12-01.md (cau chu C1-C19).
- * Luat 7 ngay nam o may chu (GET /api/pay); trang chi ve. Mot anh bill tra het moi khoan qua han: POST /api/pay/bill (qua TrueNestAPI).
+ * Luat nam o may chu (GET /api/pay); trang chi ve. PRIVACYBILL 04/12: man liet ke MOI khoan phi chua tra (ca chua qua han),
+ * data.blocking = co khoan qua 7 ngay (chan dang tin). Mot anh bill tra het: POST /api/pay/bill (qua TrueNestAPI).
  * Bon trang thai: dang tai (skeleton), rong (khong con phi qua han), loi mang (Thu lai), 401 (UI.errorState). Mot hanh dong chinh o nut day tu ve. */
 (function () {
   'use strict';
@@ -48,7 +49,10 @@
         '<span class="v3-pay__sm">' + n() + ' khoản · 1 ảnh bill trả cả ' + n() + ' khoản</span></div>';
     }
     function fees() {
-      return '<div class="v3-pay__gh">Các khoản quá hạn</div><div class="v3-pay__card">' + (data.deals || []).map(function (d) {
+      /* PRIVACYBILL 04/12 (phuong an A): man nhan ca khoan chua qua han; tieu de "Cac khoan qua han" chi khi moi khoan deu qua han,
+       * con lai dung ten trang da duyet "Phi can thanh toan" (khong them cau moi). */
+      var allOverdue = (data.deals || []).every(function (d) { return d.overdue_days > 0; });
+      return '<div class="v3-pay__gh">' + (allOverdue ? 'Các khoản quá hạn' : 'Phí cần thanh toán') + '</div><div class="v3-pay__card">' + (data.deals || []).map(function (d) {
         return '<div class="v3-pay__fee"><div class="v3-pay__fb"><b>' + esc(d.label) + '</b><span>Chốt ' + esc(d.closed_label) + (d.overdue_days > 0 ? ' · <i>quá hạn ' + d.overdue_days + ' ngày</i>' : '') + '</span></div><span class="v3-pay__fa">' + esc(money(d.fee_vnd)) + '</span></div>';
       }).join('') + '</div>';
     }
@@ -79,15 +83,16 @@
       return '<h1 class="v3-pay__h1">Đã gửi bill, chờ duyệt</h1><p class="v3-pay__sub"><span class="v3-pay__pill">Chờ duyệt</span></p>' +
         '<ol class="v3-pay__steps"><li class="is-ok"><span class="v3-pay__n">1</span><div><b>Đã gửi bill</b><span>' + esc(money(data.total_vnd)) + ' cho ' + n() + ' khoản</span></div></li>' +
         '<li class="is-on"><span class="v3-pay__n">2</span><div><b>Chờ bên em duyệt</b><span>Duyệt xong em nhắn anh/chị ngay trong bot.</span></div></li>' +
-        '<li><span class="v3-pay__n">3</span><div><b>Bấm Lưu để đăng tin</b><span>Em hiện lại tin đang chờ, anh/chị bấm Lưu.</span></div></li></ol>' +
-        (data.enforced ? hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.') : '');
+        /* Buoc 3 chi khi co khoan qua han (data.blocking); loi nhac giu nhap them dieu kien data.enforced. */
+        (data.blocking ? '<li><span class="v3-pay__n">3</span><div><b>Bấm Lưu để đăng tin</b><span>Em hiện lại tin đang chờ, anh/chị bấm Lưu.</span></div></li></ol>' +
+        (data.enforced ? hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.') : '') : '</ol>');
     }
     function view() {
       if (data.state === 'none') return center(IC.done, 'Không có phí quá hạn', 'Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.', '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
       var h = '';
       if (data.state === 'rejected' && !file) {
-        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>' + (data.enforced ? 'Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.' : 'Anh/chị gửi lại ảnh khác.') + '</div></div>' + hero() + fees() + upload();
+        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>' + ((data.blocking && data.enforced) ? 'Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.' : 'Anh/chị gửi lại ảnh khác.') + '</div></div>' + hero() + fees() + upload();
       }
       if (!file) return h + hero() + fees() + bank() + upload();
       if (mode === 'checking') return h + hero() + preview() + '<div class="v3-pay__chk" role="status"><span class="v3-pay__spin" aria-hidden="true"></span><span>Đang kiểm tra ảnh, khoảng vài giây…</span></div>' + hint('Em xem ảnh có phải bill chuyển khoản không. Đừng đóng app lúc này.');

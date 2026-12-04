@@ -608,6 +608,25 @@ def overdue_fees(broker_id, now=None, path=None):
     return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids}
 
 
+def payable_fees(broker_id, now=None, path=None):
+    """PRIVACYBILL (Khanh 04/12/2026, option A): every unpaid platform fee, overdue or not: what /v3/pay lists and
+    what one bill photo pays. Same shape as overdue_fees plus "overdue_count" (fees past the 7-day mark, the ones
+    that block publishing). The publish block itself still reads overdue_fees only."""
+    from .deal_source import deal_fee_vnd
+    now = time.time() if now is None else now
+    ids, total, oldest, overdue = [], 0, 0, 0
+    for deal in unpaid_deals(broker_id, path=path, missing_table_ok=True):
+        ids.append(deal["id"])
+        total += int(deal_fee_vnd(deal))
+        closed = deal.get("closed_at")
+        days = int((now - float(closed)) // 86400) if closed is not None else 0
+        if closed is not None and days > DEBT_GRACE_DAYS:
+            overdue += 1
+            oldest = max(oldest, days - DEBT_GRACE_DAYS)
+    return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids,
+            "overdue_count": overdue}
+
+
 def has_unpaid_debt(broker_id, path=None):
     """True if the broker has any unpaid deal (công nợ)."""
     return bool(unpaid_deals(broker_id, path=path))
