@@ -135,7 +135,7 @@ def plan_note_vi(path=None):
             f"Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói.")
 
 
-def articles(path=None):
+def articles(path=None, lang="vi"):
     """The seven articles, word for word (Khanh 01/12): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
     n = numbers(path)
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
@@ -170,6 +170,36 @@ def articles(path=None):
             "thời điểm đó.",
             "Anh/chị xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
     ]
+    if lang == "en":
+        raw = [
+            ("Definitions", [
+                'A "TrueNest client" is a client introduced to the broker through the TrueNest system.',
+                'The "introduction date" is the first date TrueNest introduces that client to you.',
+                'A "transaction" is a rental agreement you close with a TrueNest client for any home.']),
+            ("Fee and calculation", [
+                f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
+                f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
+                f"A transaction closed after {win} days is not charged.",
+                "The fee applies to every plan, including Free and Premium. The current Premium plan does not "
+                "include TrueNest client introductions."]),
+            ("Accurate transaction records", [
+                "Record a transaction in the app as soon as it closes, with the correct client, home and commission.",
+                "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
+            ("Payment deadline and method", [
+                f"Pay the fee within {grace} days after the transaction closes.",
+                "Transfer the fee to the TrueNest account shown in the app, then upload the receipt under "
+                '"Fees to pay".', "The fee is paid when TrueNest confirms the receipt."]),
+            ("Overdue fees", [
+                f"If the fee remains unpaid after {grace} days, you temporarily stop receiving new TrueNest clients.",
+                "Clients already invited to a viewing or with a confirmed viewing are unaffected.",
+                "You can receive clients again as soon as payment is confirmed."]),
+            ("Changes to these terms", [
+                "TrueNest may change these terms. Each change creates a new version.",
+                "You must accept the new version before receiving new TrueNest clients; active flows are unaffected."]),
+            ("Effect", [
+                'These terms take effect when you tap "I agree" and apply to clients introduced after that time.',
+                "You can review these terms at any time in Settings."]),
+        ]
     return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": text} for j, text in enumerate(clauses, 1)]}
             for i, (title, clauses) in enumerate(raw, 1)]
 

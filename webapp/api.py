@@ -2176,19 +2176,54 @@ def _pay_transfer_info(broker_id):
 
 def get_terms(broker_id):
     """GET /api/terms (FEEBLOCK): the terms text with the numbers read from settings, and whether this broker agreed."""
-    from db import broker_terms
+    from db import broker_terms, consent
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    return broker_terms.terms_payload(broker_id), 200
+    payload = broker_terms.terms_payload(broker_id)
+    payload.update({
+        "tos_version": consent.TOS_VERSION,
+        "tos_accepted": consent._accepted(broker_id, "tos", consent.TOS_VERSION),
+        "privacy_version": consent.PRIVACY_VERSION,
+        "privacy_accepted": consent._accepted(broker_id, "privacy", consent.PRIVACY_VERSION),
+        "consent_state": consent.state(broker_id),
+        "grace_until": consent.grace_until(broker_id),
+        "consent_accepted_at": consent.accepted_at(broker_id),
+    })
+    return payload, 200
 
 
-def post_terms_accept(broker_id, body):
+def get_legal(kind, lang):
+    from account import legal_docs
+    try:
+        return legal_docs.doc(kind, lang), 200
+    except ValueError:
+        return {"error": "bad_document", "error_vi": "Văn bản pháp lý không hợp lệ."}, 400
+
+
+def post_terms_accept(broker_id, body, language_code="vi"):
     """POST /api/terms/accept {version}: append one acceptance row. The version must be the current one (a page
     opened before a new version cannot agree to the old text). Already agreed: nothing is added."""
-    from db import broker_terms
+    from db import broker_terms, consent
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    version = (body or {}).get("version")
+    body = body or {}
+    is_new = "tos_version" in body or "privacy_version" in body or "checks" in body
+    if is_new:
+        checks = body.get("checks") if isinstance(body.get("checks"), dict) else {}
+        if checks.get("tos") is not True or checks.get("privacy") is not True:
+            return {"error": "checks_required"}, 400
+        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION:
+            return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
+                    "privacy_version": consent.PRIVACY_VERSION}, 409
+        first = consent.accepted_at(broker_id) is None
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"])
+        if first and consent.enabled():
+            lang = "en" if language_code == "en" else "vi"
+            db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": lang})
+        return {"ok": True, "consent_state": "ok" if consent.enabled() else "off"}, 200
+    if consent.enabled():
+        return {"error": "checks_required"}, 400
+    version = body.get("version")
     if version != broker_terms.CURRENT_VERSION:
         return {"error": "stale_version", "version": broker_terms.CURRENT_VERSION,
                 "error_vi": "Điều khoản vừa được cập nhật, anh/chị mở lại để đọc bản mới."}, 409

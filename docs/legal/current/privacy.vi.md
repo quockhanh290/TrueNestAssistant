@@ -106,31 +106,31 @@ khả năng vẫn phải nộp].
 | Hàng đợi tin qua Zalo/WhatsApp | 7 ngày |
 | Số liệu lượt xem kho công khai | 90 ngày |
 | Nhật ký trả lời | 180 ngày |
-| Đặt lịch qua trang giới thiệu căn | xoá 90 ngày sau khi đường dẫn hết hạn |
-| Hồ sơ người thuê | đến khi người thuê xoá |
-| Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xoá trong 30 ngày kể từ khi có yêu cầu |
+| Đặt lịch qua trang giới thiệu căn | xóa 90 ngày sau khi đường dẫn hết hạn |
+| Hồ sơ người thuê | đến khi người thuê xóa |
+| Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xóa trong 30 ngày kể từ khi có yêu cầu |
 | Bản ghi giao dịch và phí | 5 năm kể từ ngày giao dịch [LUẬT SƯ chốt số năm theo luật kế toán/thuế] |
-| Tài khoản không hoạt động 24 tháng | báo trước qua Daisy hoặc Ember, rồi xoá |
+| Tài khoản không hoạt động 24 tháng | báo trước qua Daisy hoặc Ember, rồi xóa |
 | Bản ghi đồng ý | trong thời gian lưu dữ liệu liên quan |
 
-[Khanh quyết Q4 04/12. CODE CHƯA CÓ job xoá tài khoản 24 tháng.]
+[Khanh quyết Q4 04/12. CODE CHƯA CÓ job xóa tài khoản 24 tháng.]
 
 ## 8. Quyền của bạn
 Bạn có quyền: được biết về việc xử lý; đồng ý hoặc không đồng ý; xem và nhận bản sao dữ
-liệu; sửa; xoá; hạn chế xử lý; phản đối xử lý; rút lại sự đồng ý; khiếu nại, tố cáo, khởi
+liệu; sửa; xóa; hạn chế xử lý; phản đối xử lý; rút lại sự đồng ý; khiếu nại, tố cáo, khởi
 kiện và yêu cầu bồi thường theo quy định pháp luật.
 Rút lại đồng ý không làm mất hiệu lực của việc xử lý đã làm trước đó.
 
 **Cách thực hiện**
-- Người thuê: nút «Xóa hồ sơ của tôi» trong Ember xoá họ tên, số điện thoại, tin nhắn gốc
+- Người thuê: nút «Xóa hồ sơ của tôi» trong Ember xóa họ tên, số điện thoại, tin nhắn gốc
   và nhu cầu; thông tin môi giới đã nhận được ẩn danh; bản ghi ẩn danh về lần đã chia sẻ
   liên hệ được giữ làm căn cứ tính phí.
 - Môi giới: gửi yêu cầu tới hotro@truenest.vn từ số điện thoại hoặc tài khoản Telegram đã
   đăng ký [CẦN KHANH: cách xác minh người gửi yêu cầu].
 - Chúng tôi xác nhận đã nhận yêu cầu trong 2 ngày làm việc; xem hoặc sửa trong 10 ngày; rút
-  đồng ý hoặc hạn chế xử lý trong 15 ngày; xoá trong 20 ngày
+  đồng ý hoặc hạn chế xử lý trong 15 ngày; xóa trong 20 ngày
   [CẦN LUẬT SƯ: số ngày theo Nghị định 356/2025, đọc qua bản tóm tắt của EY, chưa đối chiếu
-  chính văn. Trang Điều khoản hiện ghi xoá trong 30 ngày → phải sửa về 20 nếu đúng], và báo lý do nếu không thực hiện được (ví dụ dữ liệu phải giữ theo
+  chính văn. Trang Điều khoản hiện ghi xóa trong 30 ngày → phải sửa về 20 nếu đúng], và báo lý do nếu không thực hiện được (ví dụ dữ liệu phải giữ theo
   luật).
 
 ## 9. Bảo vệ dữ liệu
@@ -142,7 +142,7 @@ hưởng theo thời hạn luật định [CẦN LUẬT SƯ: 72 giờ].
 
 ## 10. Trẻ em
 Dịch vụ dành cho người từ đủ 18 tuổi. Chúng tôi không cố ý thu dữ liệu của người dưới 18
-tuổi; nếu phát hiện, chúng tôi xoá.
+tuổi; nếu phát hiện, chúng tôi xóa.
 
 ## 11. Thay đổi chính sách
 Khi thay đổi, chúng tôi ghi ngày cập nhật, báo qua Daisy hoặc Ember trước 7 ngày, và xin

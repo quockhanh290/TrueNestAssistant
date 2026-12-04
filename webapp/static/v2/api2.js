@@ -19,7 +19,7 @@
     e.code = code || '';
     e.data = data || {};
     /* FEEBLOCK: the broker has not agreed to the terms. Tell whoever listens (the router opens /terms); no DOM here. */
-    if (status === 403 && (code === 'terms_required' || code === 'terms') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
+    if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onTermsRequired(e); }, 0);
     }
     return e;
@@ -265,9 +265,10 @@
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
     pay: function () { return request('GET', '/api/pay'); },
-    /** FEEBLOCK: GET /api/terms -> { version, accepted, numbers, articles[] }; POST /api/terms/accept { version }. */
+    /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */
     terms: function () { return request('GET', '/api/terms'); },
-    acceptTerms: function (version) { return request('POST', '/api/terms/accept', { version: version }); },
+    legal: function (kind, lang) { return request('GET', '/api/legal', { doc: kind, lang: lang || 'vi' }); },
+    acceptTerms: function (body) { return request('POST', '/api/terms/accept', null, body); },
     payBill: function (file, manual) { return uploadBytes('/api/pay/bill' + (manual ? '?manual=1' : ''), file); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },

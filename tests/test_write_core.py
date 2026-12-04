@@ -954,6 +954,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             self.assertIn("fake_untracked_kind", old_kinds)
             self.assertNotIn("fake_untracked_kind", copied_kinds)
         kinds.update({"referral_check", "deal_fee_instructions"})
+        from broker_clients import feat_match as _fm
+        kinds -= set(_fm.CONSENT_NTYPES)   # CONSENTGATE: own lane in bot._outbox_send_job, never read here
         self.assertTrue(kinds)
         from broker_clients import feat_match
         calls, errors = [], []

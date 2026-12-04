@@ -249,6 +249,31 @@ async def _outbox_poller(ctx):
 async def _outbox_send_job(ctx):
     """OUTBOXFAST: send queued web->bot rows every 2 s."""
     try:
+        from db import consent
+        from db import notify as db_notify
+        from account.consent_text import TEXTS
+        for row in consent.pending_notifications():
+            if not db_notify.claim_notification(row["id"]):
+                continue
+            try:
+                broker_id = row["payload"].get("broker_id")
+                lang = "en" if row["payload"].get("language_code") == "en" else "vi"
+                if broker_id and row["ntype"] == "consent_ok":
+                    await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
+                elif broker_id:
+                    if consent.state(broker_id) == "ok":
+                        continue
+                    from db import vntime
+                    deadline = vntime.fmt(row["payload"].get("deadline") or 0, "%d/%m")
+                    from account.consent_gate import terms_markup
+                    text = TEXTS["T-GRACE-DM"][lang].replace("{dd/mm}", deadline)
+                    await ctx.bot.send_message(chat_id=broker_id, text=text, reply_markup=terms_markup(lang))
+            except Exception as exc:
+                if db_notify.classify_send_error(exc) == "transient" and db_notify.retry_outbox_row(row, exc):
+                    log.warning("consent outbox send will retry id=%s: %s", row["id"], exc)
+                else:
+                    db_notify.mark_notification_dropped(row["id"], type(exc).__name__)
+                    log.warning("consent outbox row dropped id=%s: %s", row["id"], exc)
         await feat_match.send_outbox_notifications(ctx)
     except Exception as e:
         log.warning("outbox send failed: %s", e)
@@ -2573,14 +2598,38 @@ async def _group_flood(update):
 
 
 async def _group_intake(update, context):
+    from db import consent
+    user = update.effective_user
+    if user is None:
+        return
+    uid = user.id
+    from db.brokers import get_broker
+    if not get_broker(uid):
+        from core import group_intake
+        return await group_intake.relay(update, context, on_text=on_text,
+                                        on_photo=feat_intake.on_photo, flood=_group_flood)
+    if consent.state(uid) == "required":
+        if consent.nudge_due(uid, "tg"):
+            from account.consent_gate import terms_markup
+            from account.consent_text import TEXTS
+            lang = "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+            await context.bot.send_message(chat_id=uid, text=TEXTS["T-HOLD"][lang],
+                                           reply_markup=terms_markup(lang))
+        return
     from core import group_intake
     return await group_intake.relay(update, context, on_text=on_text,
                                     on_photo=feat_intake.on_photo, flood=_group_flood)
 
 
 def install_flood_gate(app):
-    """Group -3: before the command disarm and shared early-update handler."""
-    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-3)
+    """Group -2: after the consent gate and before ordinary message handlers."""
+    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
+
+
+def install_consent_gate(app):
+    """Group -3 is immediately after CHANNELQ scope (-4) and before every ordinary reader."""
+    from account.consent_gate import gate
+    app.add_handler(TypeHandler(Update, gate), group=-3)
 
 
 def _single_instance_lock():
@@ -2719,6 +2768,7 @@ def main():
     app = builder.build()
     install_flood_gate(app)
     install_early_handlers(app)
+    install_consent_gate(app)
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("menu", cmd_menu))
     app.add_handler(CommandHandler("help", cmd_help))

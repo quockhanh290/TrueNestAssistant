@@ -70,6 +70,8 @@ def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
 
 
 REGISTRY: dict[str, Spec] = {
+    "CONSENT_GATE_ENABLED": _s("bool", False, "system", "Cổng đồng ý pháp lý",
+                                "Bật thì môi giới phải đồng ý Điều khoản và Chính sách quyền riêng tư."),
     # --- Tiền & gói ---
     "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
                                "Bật thì deal đến từ khách của TrueNest (trong thời hạn tính phí) bị thu phí.",

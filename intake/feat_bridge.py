@@ -184,6 +184,18 @@ async def handle_bridge_forward(ctx, payload):
         if not broker_id or not label or not (text or photos):
             log.info("bridge forward dropped: payload %r", payload)
             return
+        from db import consent
+        if consent.state(broker_id) == "required":
+            from account.consent_gate import terms_markup
+            from account.consent_text import TEXTS
+            if consent.nudge_due(broker_id, source):
+                bridge_db.open_session(broker_id, source)
+                bridge_db.add_relay(broker_id, source, TEXTS["T-BRIDGE"]["vi"], [], None,
+                                    require_session=True)
+            if consent.nudge_due(broker_id, "tg"):
+                await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-HOLD"]["vi"],
+                                           reply_markup=terms_markup("vi"))
+            return
         bridge_db.open_session(broker_id, source)
         with suppress_relay():
             updates = await _post_original(ctx, broker_id, text, photos, label)

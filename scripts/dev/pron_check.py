@@ -32,6 +32,7 @@ EXEMPTIONS = [
     {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
     {"what": "terms text", "reason": "only db/broker_terms.py articles() and REFUSAL_TEXT_TERMS: the shared legal text of the terms with the fixed address anh/chị (coordinator decision 01/12); the Q7 sentences in the same file are still scanned and use broker_pronoun"},
     {"what": "broker page codes", "reason": "db/broker_page.py LIST_STYLES holds the layout code anh (large photos, v3 theme code); webapp/broker_page_copy.py TABLE holds the guest-facing /m/ sentences"},
+    {"what": "consent text", "reason": "account/consent_text.py TEXTS and webapp/broker_text.py CONSENT_EN: the CONSENTGATE sentences Khanh approved verbatim 04/12, fixed address anh/chị like the terms text; they reach brokers before a pronoun is chosen"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
 RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
@@ -43,7 +44,9 @@ RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
 RENTER_MODULES = {("db/broker_terms.py", "<module:REFUSAL_TEXT_TERMS>"),
                   ("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("webapp/broker_page_copy.py", "<module:TABLE>"),   # guest-facing /m/ sentences (N2 "cho bạn"); {you} rows stay scanned in APPROVED_2
-                  ("db/broker_page.py", "<module:LIST_STYLES>"),     # list-style code "anh" = large photo layout, not an address
+                  ("db/broker_page.py", "<module:LIST_STYLES>"),
+                  ("account/consent_text.py", "<module:TEXTS>"),       # CONSENTGATE approved text, fixed anh/chị (04/12)
+                  ("webapp/broker_text.py", "<module:CONSENT_EN>"),     # list-style code "anh" = large photo layout, not an address
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}
 CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),

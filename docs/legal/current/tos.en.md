@@ -30,6 +30,8 @@ Premium does not waive the client introduction fee. The fee (30% of commission) 
 
 Premium is paid ahead for 30 days at a time and does not renew by itself. When it ends, the account goes back to Free. Months already paid are not refunded.
 
+When a new renter matches your listings, TrueNest notifies Premium brokers first, then Free brokers; the two usually go out only seconds apart. Every broker with a matching listing is notified; no plan is blocked or held back. During the first 30 minutes, brokers whose listings meet the quality score may send listings first; this rule is the same for every plan.
+
 ## 5. Client introduction fee
 {{fee_articles}}
 
@@ -41,7 +43,7 @@ Besides article 5 above (no new TrueNest clients), while a fee is overdue:
 - No offers can be sent to cross-agent requests.
 - Replying to clients, booked viewings and marking homes rented work as usual.
 
-**Pilot:** TrueNest does not charge this fee yet.
+**When the fee applies:** TrueNest charges this fee only on deals recorded after TrueNest starts charging it. When charging starts, TrueNest tells agents through the Telegram bot. While TrueNest pauses charging, fees already owed stay owed, but there are no reminders and no restrictions until charging resumes. The Fee terms section of the mini app always shows whether TrueNest is charging the fee.
 
 ## 6. Usage limits
 To keep the service steady for everyone, Daisy has these limits:
