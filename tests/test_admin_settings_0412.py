@@ -123,6 +123,8 @@ def test_debt_gate_switch_stops_blocking_but_keeps_the_debt(monkeypatch):
     debt = {"count": 2, "total_vnd": 3_000_000, "oldest_overdue_days": 4, "deal_ids": ["a", "b"]}
     monkeypatch.setattr(listing_rules.db, "overdue_fees", lambda *a, **k: debt)
     monkeypatch.setattr(listing_rules, "_paid_premium", lambda *a, **k: False)
+    from db import deal_source
+    monkeypatch.setattr(deal_source, "fee_enforced", lambda *a, **k: True)   # TRUENEST_FEE_ENABLED is a separate switch
     monkeypatch.setattr(broker_terms, "fee_overdue", lambda *a, **k: debt)
     monkeypatch.setattr(broker_terms, "has_accepted", lambda *a, **k: True)
     assert listing_rules.debt_refusal(5)["kind"] == "debt_overdue"             # publish door (listing_rules.py)
@@ -180,6 +182,8 @@ def test_bridge_switch_off_drops_the_message_and_says_nothing_without_a_sentence
     post = AsyncMock(return_value=[])
     monkeypatch.setattr(feat_bridge, "_post_original", post)
     monkeypatch.setattr(feat_bridge.bridge_db, "open_session", MagicMock())
+    from db import bridge_tier
+    monkeypatch.setattr(bridge_tier, "bridge_refusal", lambda *a, **k: None)   # BRIDGETIER (Premium door) is separate
     ctx = types.SimpleNamespace(bot=types.SimpleNamespace(send_message=AsyncMock()), application=MagicMock())
     payload = {"broker_id": 55, "source": "zalo", "text": "Căn hộ 2PN 10 triệu"}
     asyncio.run(feat_bridge.handle_bridge_forward(ctx, payload))
