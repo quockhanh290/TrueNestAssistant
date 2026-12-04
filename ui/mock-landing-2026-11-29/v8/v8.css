@@ -252,3 +252,15 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
   .sdots i{width:6px;height:6px;border-radius:3px;background:var(--b-line);transition:width .2s,background .2s}
   .sdots i.on{width:18px;background:var(--b-ink-2)}
 }
+/* chu bi cat (Khanh 04/12): khoi ten trong thanh dau khung chat mang co chu 17px + line-height 1.55 cua body (dong "bot" cao 26px) nen dinh khoi tran len thanh gio/pin,
+   chu "Daisy" sat mep thanh gio/pin; tieu de tieng Anh co cum khong xuong dong rong hon man 390 nen day ca hero tran mep phai */
+.dm-hd span:not(.dm-av){font-size:3.2cqw;line-height:1.2}
+@media (max-width:899px){.hw{grid-template-columns:minmax(0,1fr)}}
+/* tieu de moi gioi: cum dai nhat khong xuong dong rong 8,2 lan co chu (vi) / 8,7 lan (en) -> co chu theo be rong cot */
+.pg-ht{container-type:inline-size}
+.pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 8.5))}
+html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 9))}
+@media (min-width:900px){
+  .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 8.5))}
+  html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
+}
