@@ -847,13 +847,20 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 /* vuot ngang the viec nho tren kho hep (Khanh 04/12): the tinh nang, 3 dong duoi dien thoai, cac dong Tong quan. May tinh giu nguyen. */
 @media (max-width:899px){
   .mw>*,.stw>*,.mt,.stt{min-width:0;max-width:100%}
-  .mtabs,.more .mlines,.stats .mlines{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
+  .mtabs,.more .mlines,.stats .mlines{display:flex;flex-wrap:nowrap;gap:44px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
   .stt .mlines{align-self:stretch;width:calc(100% + 44px)}
   .mtabs::-webkit-scrollbar,.mlines::-webkit-scrollbar{display:none}
   .mtabs{padding-top:26px}
-  .mtab,.more .mlines li,.stats .mlines li{flex:0 0 78%;scroll-snap-align:start}
+  .mtab,.more .mlines li,.stats .mlines li{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
   .more .mlines li,.stats .mlines li{background:var(--b-surface);border:1px solid var(--b-line);border-radius:18px;padding:14px 18px;box-shadow:inset 4px 0 0 var(--a)}
-  .mgh{flex:0 0 0;width:0;margin:-26px -10px 0 0;white-space:nowrap;align-self:flex-start;overflow:visible}
+  .mgh{flex:0 0 0;width:0;margin:-26px -44px 0 0;white-space:nowrap;align-self:flex-start;overflow:visible}
+}
+/* cham chi vi tri cho dai vuot (Khanh 04/12: the rong het khung, khong cat nua) */
+.sdots{display:none}
+@media (max-width:899px){
+  .sdots{display:flex;justify-content:center;justify-self:stretch;align-self:stretch;gap:6px;margin-top:12px;user-select:none}
+  .sdots i{width:6px;height:6px;border-radius:3px;background:var(--b-line);transition:width .2s,background .2s}
+  .sdots i.on{width:18px;background:var(--b-ink-2)}
 }
 
 .pg-hero .soon{background:var(--b-hero-fg);color:var(--b-hero-bg)}.soonw{margin-bottom:14px}.pg-hero .soonh{font-weight:600;margin-top:10px}.ember .ew{padding-bottom:48px}
@@ -1664,6 +1671,26 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
         });
       };
     });
+  });
+})();
+// cham chi vi tri duoi moi dai vuot ngang (Khanh 04/12); chi hien o kho hep (CSS)
+(function () {
+  [].forEach.call(document.querySelectorAll('.mtabs, .more .mlines, .stats .mlines'), function (strip) {
+    var cards = [].filter.call(strip.children, function (e) { return e.matches('.mtab, li'); });
+    if (cards.length < 2) return;
+    var dots = document.createElement('div'); dots.className = 'sdots'; dots.setAttribute('aria-hidden', 'true');
+    cards.forEach(function () { dots.appendChild(document.createElement('i')); });
+    strip.parentNode.insertBefore(dots, strip.nextSibling);
+    function mark() {
+      if (!strip.clientWidth) return; // trang dang an (tab kia) thi chua do
+      var x = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).scrollPaddingLeft || 0), n = 0, bd = 1e9;
+      cards.forEach(function (c, i) { var d = Math.abs(c.getBoundingClientRect().left - x); if (d < bd) { bd = d; n = i; } });
+      if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4) n = cards.length - 1;
+      [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === n); });
+    }
+    dots.firstChild.classList.add('on');
+    strip.addEventListener('scroll', mark, { passive: true });
+    addEventListener('resize', mark); addEventListener('hashchange', function () { setTimeout(mark, 50); });
   });
 })();
 </script><script>(function(){var d=document.documentElement;function show(){var h=location.hash.slice(1),p=(h==='nguoi-thue'||h.indexOf('kh-')===0)?'nguoi-thue':((h==='moi-gioi'||!h)?'moi-gioi':null);if(!p)return;if(d.getAttribute('data-show')!==p){d.setAttribute('data-show',p);if(h==='nguoi-thue'||h==='moi-gioi')scrollTo(0,0);}}addEventListener('hashchange',show);show();document.getElementById('langBtn2').onclick=function(){d.setAttribute('data-lang',d.getAttribute('data-lang')==='en'?'vi':'en');};document.getElementById('schemeBtn2').onclick=function(){d.setAttribute('data-scheme',d.getAttribute('data-scheme')==='dark'?'light':'dark');};})();</script></body></html>
