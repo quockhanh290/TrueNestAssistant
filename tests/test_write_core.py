@@ -868,7 +868,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
         known_id = db.queue_notification(
             "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
         with patch("account.feat_payment", types.SimpleNamespace(
-                payment_instructions_text=lambda deal: "fee:" + deal["id"])):
+                payment_instructions_text=lambda deal: "fee:" + deal["id"],
+                payment_instructions_markup=lambda deal: None)):
             await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
         self.assertEqual([message["chat_id"] for message in sent], [self.uid])
         self.assertEqual(db.pop_unsent_notifications(), [])
@@ -917,7 +918,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
                 sent.append(kwargs)
 
         with patch("account.feat_payment", types.SimpleNamespace(
-                payment_instructions_text=lambda deal: "payment:" + deal["id"])):
+                payment_instructions_text=lambda deal: "payment:" + deal["id"],
+                payment_instructions_markup=lambda deal: None)):
             right = db.queue_notification(
                 "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
             wrong = db.queue_notification(
@@ -996,7 +998,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
              patch.dict(sys.modules, {
                  "reminders.feat_notify": fake_notify,
                  "account.feat_referral": types.SimpleNamespace(on_listing_submitted=noted),
-                 "account.feat_payment": types.SimpleNamespace(payment_instructions_text=lambda deal: "fee"),
+                 "account.feat_payment": types.SimpleNamespace(payment_instructions_text=lambda deal: "fee",
+                                                             payment_instructions_markup=lambda deal: None),
              }):
             await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
         self.assertEqual(errors, [])
