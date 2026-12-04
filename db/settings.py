@@ -218,7 +218,106 @@ MENU_OF = {
     "AI_NEW_BROKER_DAILY_USD": "aibudget",
     "AI_BROKER_DAILY_CAP": "aiuse", "AI_RENTER_DAILY_CAP": "aiuse", "AI_NEW_BROKER_DAILY_CAP": "aiuse",
     "REPLY_AI_DAILY_CAP": "aiuse", "REPLY_AI_GLOBAL_DAILY_CAP": "aiuse",
+    "DEBT_GRACE_DAYS": "money", "DEBTGATE_ENABLED": "switch", "BRIDGE_ZALO_ENABLED": "switch",
+    "BRIDGE_WA_ENABLED": "switch", "BRIDGE_OFF_NOTICE_VI": "bridge", "BRIDGE_OFF_NOTICE_EN": "bridge",
+    "KHO_WEB_PER_MINUTE": "spam", "RENTER_API_PER_MINUTE": "spam", "BROKER_FLOOD_LIMIT": "spam", "FLOOD_LIMIT": "spam",
+    "KHO_QUALITY_MIN": "kho", "KHO_REMIND_DAYS": "kho", "KHO_HIDE_DAYS": "kho",
+    "BROKER_QUIET_START": "quiet", "BROKER_QUIET_END": "quiet", "CALL_QUIET_START": "quiet", "CALL_QUIET_END": "quiet",
+    "DRAFT_REMIND_START": "quiet", "DRAFT_REMIND_END": "quiet",
+    "PREMIUM_EXPIRY_NOTICE_DAYS": "pay", "REFERRAL_REWARD_DAYS": "pay", "REFERRAL_MAX_STACK": "pay",
+    "REFERRAL_QUALIFY_AGE_DAYS": "pay",
 }
+
+
+# ADMINSETTINGS (Khanh 04/12): knobs that used to be module constants. Every default equals the value that ran before,
+# so nothing changes until an admin edits a row. ``legacy`` keeps a test (or an old deploy) that patches the module
+# constant working: a constant that differs from the default counts as the env value.
+REGISTRY.update({
+    "DEBT_GRACE_DAYS": _s("int", 7, "money", "Hạn nợ phí",
+                          "Số ngày sau khi chốt deal mà phí chưa nộp thì bị coi là quá hạn.", "ngày", 3, 30,
+                          money=True, legacy=("db.deals", "DEBT_GRACE_DAYS")),
+    "DEBTGATE_ENABLED": _s("bool", True, "money", "Khoá môi giới nợ phí",
+                           "Bật: môi giới nợ phí quá hạn bị giữ tin đăng và không nhận khách mới. "
+                           "Tắt: không chặn, khoản nợ vẫn giữ nguyên.", money=True),
+    "BRIDGE_ZALO_ENABLED": _s("bool", True, "system", "Cầu Zalo",
+                              "Tắt: tin gửi qua cầu Zalo không được xử lý."),
+    "BRIDGE_WA_ENABLED": _s("bool", True, "system", "Cầu WhatsApp",
+                            "Tắt: tin gửi qua cầu WhatsApp không được xử lý."),
+    "BRIDGE_OFF_NOTICE_VI": _s("text", "", "system", "Câu báo khi cầu tắt (tiếng Việt)",
+                               "Gửi cho môi giới khi cầu đang tắt. Để trống thì không gửi gì.", max_len=300),
+    "BRIDGE_OFF_NOTICE_EN": _s("text", "", "system", "Câu báo khi cầu tắt (tiếng Anh)",
+                               "Bản tiếng Anh của câu trên. Để trống thì không gửi gì.", max_len=300),
+    "KHO_WEB_PER_MINUTE": _s("int", 60, "system", "Kho web: yêu cầu mỗi phút",
+                             "Số lần một địa chỉ IP được xem kho công khai trong một phút.", "lần/phút", 10, 1000,
+                             legacy=("webapp.kho_public", "PER_MINUTE")),
+    "RENTER_API_PER_MINUTE": _s("int", 120, "system", "Ứng dụng khách: yêu cầu mỗi phút",
+                                "Số yêu cầu một khách được gửi lên máy chủ trong một phút.", "lần/phút", 20, 2000,
+                                legacy=("webapp.server", "RENTER_API_PER_MINUTE")),
+    "BROKER_FLOOD_LIMIT": _s("int", 60, "system", "Tin nhắn môi giới mỗi phút",
+                             "Quá số này trong một phút thì tin thừa của môi giới bị bỏ.", "tin/phút", 10, 1000,
+                             legacy=("bot", "BROKER_FLOOD_LIMIT")),
+    "FLOOD_LIMIT": _s("int", 20, "system", "Tin nhắn khách mỗi phút",
+                      "Quá số này trong một phút thì tin thừa của khách bị bỏ.", "tin/phút", 5, 500,
+                      legacy=("renter.feat_renter", "FLOOD_LIMIT")),
+    "KHO_QUALITY_MIN": _s("int", 65, "system", "Điểm tin tối thiểu để lên kho",
+                          "Tin phải có điểm cao hơn số này mới hiện trên kho công khai.", "điểm", 30, 95,
+                          legacy=("db.public_stock", "QUALITY_MIN")),
+    "KHO_REMIND_DAYS": _s("int", 2, "system", "Hỏi lại tin cũ sau",
+                          "Số ngày từ lúc bot hỏi môi giới tới lúc nhắc lần hai.", "ngày", 1, 14,
+                          legacy=("db.kho_age", "REMIND_AFTER_DAYS")),
+    "KHO_HIDE_DAYS": _s("int", 3, "system", "Ẩn tin cũ sau khi nhắc",
+                        "Số ngày từ lúc nhắc tới lúc tin bị ẩn khỏi kho nếu môi giới không trả lời.", "ngày", 1, 14,
+                        legacy=("db.kho_age", "HIDE_AFTER_DAYS")),
+    "BROKER_QUIET_START": _s("time", "22:00", "broker", "Môi giới: yên lặng ban đêm từ",
+                             "Giờ bắt đầu của chế độ yên lặng ban đêm mà môi giới chọn.",
+                             legacy=("db.core", "QUIET_NIGHT", 0)),
+    "BROKER_QUIET_END": _s("time", "07:00", "broker", "Môi giới: yên lặng ban đêm đến",
+                           "Giờ kết thúc của chế độ yên lặng ban đêm mà môi giới chọn.",
+                           legacy=("db.core", "QUIET_NIGHT", 1)),
+    "CALL_QUIET_START": _s("int", 22, "broker", "Giờ không gọi: từ",
+                           "Từ giờ này nút Gọi khách bị hoãn tới sáng.", "giờ", 18, 23,
+                           legacy=("db.share", "CALL_QUIET_HOURS", 0)),
+    "CALL_QUIET_END": _s("int", 6, "broker", "Giờ không gọi: đến",
+                         "Tới giờ này nút Gọi khách mới mở lại.", "giờ", 0, 9,
+                         legacy=("db.share", "CALL_QUIET_HOURS", 1)),
+    "DRAFT_REMIND_START": _s("int", 7, "broker", "Nhắc tin nháp: từ giờ",
+                             "Bot chỉ nhắc tin nháp sắp hết hạn trong khoảng giờ này.", "giờ", 0, 12,
+                             legacy=("intake.feat_bridge", "PASTE_EXPIRY_HOURS", 0)),
+    "DRAFT_REMIND_END": _s("int", 21, "broker", "Nhắc tin nháp: đến giờ",
+                           "Hết giờ này bot không nhắc tin nháp nữa.", "giờ", 13, 23,
+                           legacy=("intake.feat_bridge", "PASTE_EXPIRY_HOURS", 1)),
+    "PREMIUM_EXPIRY_NOTICE_DAYS": _s("int", 2, "money", "Nhắc hết hạn Premium trong",
+                                     "Số ngày sau khi hết hạn mà bot còn báo cho môi giới.", "ngày", 1, 14,
+                                     money=True, legacy=("db.premium", "PREMIUM_EXPIRY_NOTICE_DAYS")),
+    "REFERRAL_REWARD_DAYS": _s("int", 30, "money", "Thưởng giới thiệu: số ngày Premium",
+                               "Số ngày Premium tặng cho mỗi lần đủ người được mời.", "ngày", 1, 60,
+                               money=True, legacy=("db.referral", "REFERRAL_REWARD_DAYS")),
+    "REFERRAL_MAX_STACK": _s("int", 3, "money", "Thưởng giới thiệu: cộng dồn tối đa",
+                             "Số tháng thưởng tối đa một môi giới được cộng dồn.", "tháng", 1, 6,
+                             money=True, legacy=("db.referral", "REFERRAL_MAX_STACK")),
+    "REFERRAL_QUALIFY_AGE_DAYS": _s("int", 7, "money", "Thưởng giới thiệu: căn phải sống",
+                                    "Căn của người được mời phải còn đăng ít nhất số ngày này mới được tính.",
+                                    "ngày", 3, 30, money=True, legacy=("db.referral", "REFERRAL_QUALIFY_AGE_DAYS")),
+})
+
+
+def register_feature_tiers(tiers, names):
+    """One bool key per feature: on = only Premium may use it, off = Free may too. Called by db.gate for every feature
+    of its table, so a new feature (one more line in gate.FEATURE_TIER) shows up here with no change to this module."""
+    for feature, tier in tiers.items():
+        if tier not in ("free", "premium"):
+            continue
+        key = tier_key(feature)
+        if key in REGISTRY:
+            continue
+        REGISTRY[key] = Spec("bool", tier == "premium", "money", "%s: chỉ Premium" % names.get(feature, feature),
+                             "Bật: chỉ môi giới Premium dùng được. Tắt: môi giới Miễn phí cũng dùng được.",
+                             money=True)
+        MENU_OF[key] = "tiers"
+
+
+def tier_key(feature):
+    return "TIER_PREMIUM_" + str(feature).upper()
 
 # Never editable and never readable through this module: tokens, API keys, chat ids, owner ids, paths, ports and the
 # auth rules (inventory section 2). PLATFORM_FEE_RATE is the old fee, kept only to read deals made before DEAL30.

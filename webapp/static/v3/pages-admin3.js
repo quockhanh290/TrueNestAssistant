@@ -34,10 +34,12 @@
     spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
     aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
     aiuse: { label: 'AI: lượt dùng', icon: 'cpuClock', sub: 'Số lượt AI tối đa mỗi ngày' },
-    system: { label: 'Hệ thống', icon: 'book', sub: 'Nhật ký thay đổi' }
+    system: { label: 'Hệ thống', icon: 'book', sub: 'Nhật ký thay đổi' },
+    tiers: { label: 'Bảng tính năng theo gói', icon: 'crown', sub: 'Mỗi tính năng cần gói Miễn phí hay Premium' }   /* khong nam tren hub: mo tu dong Bảng tính năng theo gói cua Tiền & gói */
   };
   function menuOf(it) { return it.menu || it.group; }
   function navRows(gid, data) {
+    if (gid === 'money') return [U3.row({ to: '/admin/tiers', icon: 'crown', label: 'Bảng tính năng theo gói', sub: 'Mỗi tính năng cần Miễn phí hay Premium' })];
     if (gid === 'match') return [
       U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
       U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' })];
@@ -61,7 +63,8 @@
     LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
     TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
     PILOT_MODE: 'flask', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
-    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge'
+    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge',
+    DEBTGATE_ENABLED: 'lock', DEBT_GRACE_DAYS: 'calendarClock', BRIDGE_ZALO_ENABLED: 'link', BRIDGE_WA_ENABLED: 'link'
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
@@ -429,7 +432,7 @@
       if (!mine.length && !nav.length) return EMPTY_SETTINGS();
       var list = mine.map(valRow).concat(nav);
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
-      if (gid === 'money' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
+      if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
       return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });

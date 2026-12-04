@@ -1105,6 +1105,9 @@ def debt_refusal(broker_id, path=None):
         return None
     if _paid_premium(broker_id, path=path):
         return None
+    from .deals import debt_gate_enabled
+    if not debt_gate_enabled(path):          # ADMINSETTINGS: DEBTGATE_ENABLED off = publish is never held for debt
+        return None
     debt = db.overdue_fees(broker_id, path=path)
     if not debt["count"]:
         return None

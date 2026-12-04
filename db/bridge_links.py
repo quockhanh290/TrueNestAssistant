@@ -27,7 +27,21 @@ def wa_enabled() -> bool:
     """True when this bot shares its DB with a WhatsApp bridge: the bridge's
     non-secret WA_PHONE_NUMBER_ID is in the bot's environment (WATEST 27/11).
     Without it a code could never be redeemed, so none is handed out."""
-    return bool(os.environ.get("WA_PHONE_NUMBER_ID", "").strip())
+    return bool(os.environ.get("WA_PHONE_NUMBER_ID", "").strip()) and relay_enabled("whatsapp")
+
+
+def relay_enabled(channel) -> bool:
+    """ADMINSETTINGS switches BRIDGE_ZALO_ENABLED / BRIDGE_WA_ENABLED (default on). Off = what comes through that
+    bridge is not processed. Unknown channels stay on."""
+    from . import settings
+    key = {"zalo": "BRIDGE_ZALO_ENABLED", "whatsapp": "BRIDGE_WA_ENABLED"}.get(channel)
+    return True if key is None else bool(settings.get(key))
+
+
+def off_notice(lang="vi") -> str:
+    """The sentence for a broker whose bridge is off. Written by the owner in settings; empty = say nothing."""
+    from . import settings
+    return str(settings.get("BRIDGE_OFF_NOTICE_EN" if lang == "en" else "BRIDGE_OFF_NOTICE_VI") or "").strip()
 
 
 # BWFIX C (28/11): môi giới thật không biết gửi mã tới đâu. Số/tài khoản nhận tin của cầu nằm trong
@@ -125,7 +139,7 @@ def link_payload(channel: str, code: str = "", with_qr: bool = True, pn: str = "
 
 
 def channel_enabled(channel: str) -> bool:
-    return channel == "zalo" or (channel == "whatsapp" and wa_enabled())
+    return (channel == "zalo" and relay_enabled("zalo")) or (channel == "whatsapp" and wa_enabled())
 
 
 def issue_code(telegram_id: int, channel: str, remind: bool = True) -> dict:

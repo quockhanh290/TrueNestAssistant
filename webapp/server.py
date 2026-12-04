@@ -1005,6 +1005,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _renter_api_hit(self, broker_id):
+        """One renter API call; the per-minute limit is the admin setting RENTER_API_PER_MINUTE (default 120)."""
+        from db import settings
+        self.server.renter_api_rate.limit = int(settings.get("RENTER_API_PER_MINUTE"))
+        return self.server.renter_api_rate.hit(broker_id, time.monotonic())
+
     def _json(self, status, obj, headers=None):
         self._send(status, obj, headers=headers)
 
@@ -1530,7 +1536,7 @@ class Handler(BaseHTTPRequestHandler):
                 # answers 400 before the registration check (old order).
                 body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
-                if route.role == "renter" and not self.server.renter_api_rate.hit(broker_id, time.monotonic()):
+                if route.role == "renter" and not self._renter_api_hit(broker_id):
                     return self._json(429, {"error": "rate_limited"})   # SECFIX15b M11
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)

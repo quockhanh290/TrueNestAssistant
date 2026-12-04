@@ -43,6 +43,13 @@ SEARCH_TYPE_LABELS = {
 
 DB_PATH = None          # None = the production database; a test points it at a temporary file
 _rate = PersistentWindow("kho", PER_MINUTE, 60)    # SIPLIMIT: survives a restart
+
+
+def _rate_hit(ip):
+    """One visit from ``ip``; the per-minute limit is the admin setting KHO_WEB_PER_MINUTE (default 60)."""
+    from db import settings
+    _rate.limit = int(settings.get("KHO_WEB_PER_MINUTE"))
+    return _rate.hit(ip or "unknown", time.monotonic())
 _lock = threading.Lock()
 _cache = {}
 _renter_bot_missing_logged = False
@@ -165,7 +172,7 @@ def _search_text(entry):
 
 def list_stock(query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho."""
-    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+    if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     try:
         low, high = _int(query.get("min_price")), _int(query.get("max_price"))
@@ -210,7 +217,7 @@ def list_stock(query, client_ip, path=None, req=None):
 
 def get_entry(entry_id, query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho/<id>: the whole entry with its public photos."""
-    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+    if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     entry_id = unquote(entry_id)
     lang = _lang(query.get("lang"))
@@ -234,7 +241,7 @@ def get_entry(entry_id, query, client_ip, path=None, req=None):
 def post_event(body, client_ip, req=None, path=None):
     """(json, status) for POST /api/kho/event: the browser reports that a visitor pressed the contact button
     (navigator.sendBeacon). Only kind=contact with the id of a home that is on the kho is written; 204 either way."""
-    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+    if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     body = body if isinstance(body, dict) else {}
     entry_id = str(body.get("id") or "").strip()
@@ -250,7 +257,7 @@ def post_event(body, client_ip, req=None, path=None):
 def market_table(query, client_ip, path=None):
     """(json, status) for GET /api/kho/market: the price table by district x bedrooms x type with its n, the minimum n,
     the code labels in the asked language and the client bot name. Same rate limit as the rest; cached 5 minutes."""
-    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+    if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     lang = (query.get("lang") or "").strip().lower()[:2]
     lang = lang if lang in LABEL_LANGS else "vi"
