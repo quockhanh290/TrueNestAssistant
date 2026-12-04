@@ -1160,6 +1160,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     await feat_intake.drop_stale_confirming(
         ctx, update.effective_chat.id, uid)
 
+    # PENDSKIP lượt 3 (Khanh 04/12): typed right after the C1 reask of a missing-field question, or quoting it,
+    # the value goes to the OLD home (Telegram and Zalo/WA alike: before the bridge's forward route).
+    if text_override is None and await pending_ask.answer_typed(update, ctx, uid, text):
+        return
+
     # 0b2. Forwarded text has its own durable pairing route and bypasses
     # unrelated typed-answer states (confirming/awaiting/guided).
     # WAFIX4 (6): feedback typed over the Zalo/WA bridge while "Nhập feedback" waits is that feedback,

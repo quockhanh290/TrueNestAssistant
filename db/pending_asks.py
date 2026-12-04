@@ -183,6 +183,15 @@ def due_timeout(before) -> list[dict]:
     return [_row(r) for r in rows]
 
 
+def by_reask_msg(broker_id, msg_id) -> dict | None:
+    """The open question whose reask (C1) is the message `msg_id` (a reply quoting it answers that question)."""
+    with _conn() as conn:
+        r = conn.execute(
+            "SELECT * FROM pending_asks WHERE broker_id=? AND asked_msg_id=? AND reasked_at IS NOT NULL"
+            " AND closed_at IS NULL AND skipped_at IS NULL ORDER BY id DESC LIMIT 1", (broker_id, msg_id)).fetchone()
+    return _row(r) if r else None
+
+
 def skipped_rows(broker_id) -> list[dict]:
     """Questions left for later and not closed (the Cần xem mark), oldest first."""
     with _conn() as conn:

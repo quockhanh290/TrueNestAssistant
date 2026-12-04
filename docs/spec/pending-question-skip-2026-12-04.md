@@ -26,6 +26,15 @@
   lại một lần, thêm 30 phút vẫn im thì tự để sau + C11. (2) Câu không gắn căn (SĐT, xưng hô, sửa liên hệ) tự để
   sau ở bài thứ hai: im, không báo. (3) Luật «câu hỏi ≥ 60 giây mới hỏi lại» chỉ áp cho câu gắn căn. (4) «Để sau»
   ở câu sửa liên hệ dùng C12.
+- **Khanh duyệt 04/12 (popup sau lượt 2, làm ở lượt 3):** (1) dòng C14 «còn hỏi: …» dùng tên ngắn, bảng 12 trường
+  nguyên văn (vi / en): giá / price, SĐT / phone, quận / district, ảnh / photos, phòng ngủ / bedrooms, phòng tắm /
+  bathrooms, loại nhà / type, nội thất / furnishing, ngày trống / move-in date, thời hạn thuê / lease term, tiền cọc /
+  deposit, thú cưng / pets (`pending_ask.SHORT_FIELD_NAMES`); trường ngoài bảng giữ nhãn dài. (2) Trả lời gõ cho câu
+  hỏi lại C1 của trường thiếu: chữ gõ **ngay sau** C1 (tin gõ kế tiếp, đọc được thành giá trị của trường đang hỏi,
+  không phải cả bài) hoặc **trích dẫn tin C1** → vào **căn cũ**, không vào thẻ bài mới, kể cả khi đã lưu thẻ bài
+  mới và bài mới đang hỏi câu của nó (câu đó vẫn chờ; gợi ý điện nước của căn cũ không chiếm chỗ). Telegram và cầu
+  Zalo/WA cùng đường (`bot.on_text` → `pending_ask.answer_typed`, trước đường chuyển tiếp của cầu). Test:
+  `tests/test_pending_skip3_04_12.py`.
 - **Bỏ câu** «Em tạm gác bước nhập giá…» (`feat_intake.price_step_shelved_text`): câu hỏi giá được hỏi lại bằng C1.
 
 Sự cố gốc (02–03/12, staging, cầu Zalo): môi giới gửi một album 6 ảnh kèm bài đăng trong lúc bot đang chờ
