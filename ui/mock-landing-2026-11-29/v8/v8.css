@@ -234,3 +234,14 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
   .plans,.faq{padding:64px 0 40px}
   .endcta{padding:64px 0}
 }
+/* vuot ngang the viec nho tren kho hep (Khanh 04/12): the tinh nang, 3 dong duoi dien thoai, cac dong Tong quan. May tinh giu nguyen. */
+@media (max-width:899px){
+  .mw>*,.stw>*,.mt,.stt{min-width:0;max-width:100%}
+  .mtabs,.more .mlines,.stats .mlines{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
+  .stt .mlines{align-self:stretch;width:calc(100% + 44px)}
+  .mtabs::-webkit-scrollbar,.mlines::-webkit-scrollbar{display:none}
+  .mtabs{padding-top:26px}
+  .mtab,.more .mlines li,.stats .mlines li{flex:0 0 78%;scroll-snap-align:start}
+  .more .mlines li,.stats .mlines li{background:var(--b-surface);border:1px solid var(--b-line);border-radius:18px;padding:14px 18px;box-shadow:inset 4px 0 0 var(--a)}
+  .mgh{flex:0 0 0;width:0;margin:-26px -10px 0 0;white-space:nowrap;align-self:flex-start;overflow:visible}
+}
