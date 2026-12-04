@@ -3712,3 +3712,34 @@ for _lang, _translations in _REQTOP_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# BROKERKHO-SHORTLIST (04/12/2026): /start m_<code> from «Mở trong Telegram» on a broker's page /m/<name>.
+# Wording = the session's recommended drafts (Khanh pre-approved every pending question until 05/12 morning).
+_add_texts({
+    "en": {"mhand_gone": "This link has expired or the homes are no longer available. You can describe what you are looking for instead.",
+           "mhand_has_request": "You saved {n} home(s) from {broker}'s page:\n{homes}\n\nAdd them to the request you have open?",
+           "mhand_btn_attach": "Add to my open request",
+           "mhand_attached": "Added {n} home(s) to your list.",
+           "mhand_intro": "You saved {n} home(s) from {broker}'s page:\n{homes}\n\nWe filled in a request from the first home. Check it and tap {send}; the saved homes then go into your list."},
+    "vi": {"mhand_gone": "Link này đã hết hạn hoặc căn không còn. [[You]] có thể mô tả căn [[you]] đang tìm.",
+           "mhand_has_request": "[[You]] đã lưu {n} căn từ trang của {broker}:\n{homes}\n\nGắn các căn này vào nhu cầu [[you]] đang mở?",
+           "mhand_btn_attach": "Gắn vào nhu cầu đang tìm",
+           "mhand_attached": "Đã thêm {n} căn vào danh sách của [[you]].",
+           "mhand_intro": "[[You]] đã lưu {n} căn từ trang của {broker}:\n{homes}\n\nChúng tôi đã điền sẵn nhu cầu từ căn đầu tiên. [[You]] kiểm tra rồi bấm {send}; các căn đã lưu sẽ vào danh sách của [[you]]."},
+    "ru": {"mhand_gone": "Срок действия ссылки истёк или жильё больше недоступно. Опишите, что вы ищете.",
+           "mhand_has_request": "Вы сохранили {n} вариант(а) со страницы {broker}:\n{homes}\n\nДобавить их к вашему открытому запросу?",
+           "mhand_btn_attach": "Добавить к открытому запросу",
+           "mhand_attached": "Добавлено в ваш список: {n}.",
+           "mhand_intro": "Вы сохранили {n} вариант(а) со страницы {broker}:\n{homes}\n\nМы заполнили запрос по первому варианту. Проверьте и нажмите {send}; сохранённые варианты попадут в ваш список."},
+    "zh": {"mhand_gone": "此链接已过期或房源已下架。您可以描述想找的房子。",
+           "mhand_has_request": "您从 {broker} 的页面保存了 {n} 套房源：\n{homes}\n\n要加入您当前的需求吗？",
+           "mhand_btn_attach": "加入当前需求",
+           "mhand_attached": "已将 {n} 套房源加入您的列表。",
+           "mhand_intro": "您从 {broker} 的页面保存了 {n} 套房源：\n{homes}\n\n我们已根据第一套房源填好需求。请检查后点击 {send}，保存的房源会加入您的列表。"},
+    "ko": {"mhand_gone": "링크가 만료되었거나 매물이 더 이상 없습니다. 찾고 계신 조건을 설명해 주세요.",
+           "mhand_has_request": "{broker}님의 페이지에서 매물 {n}개를 저장했습니다:\n{homes}\n\n진행 중인 요청에 추가할까요?",
+           "mhand_btn_attach": "진행 중인 요청에 추가",
+           "mhand_attached": "매물 {n}개를 목록에 추가했습니다.",
+           "mhand_intro": "{broker}님의 페이지에서 매물 {n}개를 저장했습니다:\n{homes}\n\n첫 번째 매물로 요청을 채웠습니다. 확인 후 {send}을(를) 누르면 저장한 매물이 목록에 들어갑니다."},
+})
