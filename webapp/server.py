@@ -1627,8 +1627,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(404, {"error": "not_found"})
 
     def _broker_page(self, rest, raw_query, query):
-        """BROKER-KHO: GET /m/<name>. The page, a 301 to the new name, or the one shared 404 (webapp/broker_page.py)."""
-        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip())
+        """BROKER-KHO: GET /m/<name> and /m/<name>/<listing>. The page or detail, a 301 to the new name, or the shared 404."""
+        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip(), self.headers.get("User-Agent"))
         return self._send(status, body, "text/html; charset=utf-8", headers)
 
     def _legacy_v1_redirect(self, query):

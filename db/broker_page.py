@@ -38,7 +38,7 @@ MIGRATION_KEY = "page_name_username_0412"
 
 # ---------------------------------------------------------------- schema
 def migrate(conn):
-    """The six BROKER-KHO tables. Idempotent; never touches clients or brokers (spec 2)."""
+    """The BROKER-KHO tables (+ broker_page_views 04/12). Idempotent; never touches clients or brokers (spec 2)."""
     conn.executescript("""
 CREATE TABLE IF NOT EXISTS broker_pages (
     broker_id           INTEGER PRIMARY KEY REFERENCES brokers(user_id),
@@ -84,6 +84,13 @@ CREATE TABLE IF NOT EXISTS broker_phone_verifications (
     broker_id   INTEGER PRIMARY KEY,
     phone       TEXT NOT NULL,
     verified_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS broker_page_views (
+    day        TEXT NOT NULL,
+    broker_id  INTEGER NOT NULL,
+    listing_id TEXT NOT NULL,
+    views      INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, broker_id, listing_id)
 );
 CREATE TABLE IF NOT EXISTS broker_page_meta (
     key   TEXT PRIMARY KEY,
@@ -244,6 +251,28 @@ def shown_listing_ids(broker_id, path=None):
             " AND id NOT IN (SELECT listing_id FROM broker_page_hidden WHERE broker_id = ?)"
             " ORDER BY created_at DESC, id" % marks, (broker_id, *OPEN_STATUSES, broker_id)).fetchall()
     return [r["id"] for r in rows]
+
+
+def listing_on_page(broker_id, listing_id, path=None):
+    """BROKERKHO-DETAIL 04/12: the listing shows on /m/ right now (open, the broker's own, not a duplicate, not hidden)."""
+    marks = ",".join("?" * len(OPEN_STATUSES))
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT 1 FROM tg_listings WHERE id = ? AND broker_id = ? AND status IN (%s) AND COALESCE(duplicate_of, '') = ''"
+            " AND id NOT IN (SELECT listing_id FROM broker_page_hidden WHERE broker_id = ?)" % marks,
+            (listing_id, broker_id, *OPEN_STATUSES, broker_id)).fetchone()
+    return row is not None
+
+
+def count_view(broker_id, listing_id, *, now=None, path=None):
+    """One open of /m/<name>/<listing>: a daily counter per listing, source = the stock page. No visitor data is kept,
+    and nothing goes to share_pages (a /m/ visitor is not a client the broker sent)."""
+    day = datetime.fromtimestamp(now or time.time(), VN_TZ).strftime("%Y-%m-%d")
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT INTO broker_page_views(day, broker_id, listing_id, views) VALUES (?,?,?,1)"
+                     " ON CONFLICT(day, broker_id, listing_id) DO UPDATE SET views = views + 1",
+                     (day, broker_id, listing_id))
+        conn.commit()
 
 
 def hidden_listing_ids(broker_id, path=None):
