@@ -247,3 +247,47 @@ Tất cả là nguồn bên thứ ba, **chưa đọc văn bản gốc**:
 1. Đường thu tiền A–E (đề xuất: hỏi luật sư về D; nếu phải quyết ngay thì không dùng A).
 2. Duyệt hoặc sửa bảng câu chữ 9.3.
 3. Thêm chốt "chỉ tài khoản thử" cho thư ký (đề xuất: có).
+
+## 11. Lượt 3: ngoài thực tế người ta thu phí thế nào, và hỏi ai (tra 04/12/2026)
+
+Nguồn tra bằng công cụ đọc trang trả bản tóm tắt, chưa đọc nguyên văn. [MỞ] = đã mở trang; [TT] = chỉ thấy tóm tắt tìm kiếm.
+
+### 11.1 Dẫn ra trang thanh toán ở ngoài được không?
+- Gói thuê bao phần mềm: **không nên** đặt nút, link hay câu mời trả tiền ngoài trong bot hoặc mini app (suy luận từ §6.2; độ chắc cao).
+- Thu trên truenest.vn, bot không nhắc gì tới trả tiền: **chưa có nguồn chính thức** nói được hay cấm.
+- Dịch vụ ngoài đời thật (phí chốt thuê): nhiều khả năng ngoài phạm vi §6.2 (suy luận).
+
+### 11.2 Bot dịch vụ cho doanh nghiệp đang thu bằng gì
+| Bot | Cách thu mà trang nêu | Nguồn |
+|---|---|---|
+| CRMChat | chọn gói trong bot, hoá đơn qua email, có crypto, nhắc Stripe | [MỞ] https://crmchat.ai/ru/help-center/faq-payment-billing (08/10/2025) |
+| BotHelp | thẻ qua cổng thanh toán ngoài, chuyển khoản cho công ty | [MỞ] https://help.bothelp.io/en/overview-of-tariffs-and-payments/ |
+| PuzzleBot | trả trước qua nền tảng, tự trừ thẻ | [MỞ] https://puzzle.bot/terms?lang=en |
+| InviteMember | phí tháng/năm, đăng ký qua web; không nêu cách trả | [MỞ] https://www.invitemember.com/pricing |
+| BotSubscription | chia phần trăm doanh thu; không nêu cách trả | [MỞ] https://botsubscription.com/ |
+| ClientSync (đặt lịch) | tính bằng hryvnia; không nêu cách trả | [TT] https://www.capterra.co.uk/software/1111950/ClientSync |
+| HeyBookMeBot (đặt lịch) | khoảng 10 EUR/tháng; không nêu cách trả | [TT] https://www.capterra.com/p/10040956/HeyBookMeBot/ |
+
+Không thấy tin nào nói 7 bot này bị ẩn hay gỡ; điều đó **không chứng minh** họ được phép. Không tìm được bot bất động sản, và không tìm được bot B2B nào công khai thu phí của chính mình bằng Stars.
+
+### 11.3 Thực thi §6.2
+- Điều khoản: hàng số phải trả bằng Stars; vi phạm có thể bị thông báo, rồi ẩn trên bản cài từ chợ ứng dụng hoặc bị gỡ; không thấy ngoại lệ cho B2B. [MỞ] https://telegram.org/tos/bot-developers
+- 17/11/2026: Telegram gửi cảnh báo và rà bot/mini app, gồm cả thuê bao bot và công cụ trả phí. [MỞ] https://meduza.io/news/2026/11/17/telegram-zapretit-oplachivat-tsifrovye-uslugi-v-prilozhenii-bankovskimi-kartami-dlya-avtoritarnyh-stran-sdelayut-isklyuchenie ; https://runet.news/news/89897
+- 18/11/2026: Durov xác nhận, nêu lý do Apple/Google. [MỞ] https://iz.ru/2203894/telegram-predupredil-o-blokirovke-za-oplatu-ne-s-pomoshchiu-zvezd-izi
+- Ý kiến tác giả (không phải Telegram), còn trái nhau về link ngoài: https://vc.ru/telegram/3262114-telegram-usilivaet-kontrol-za-botami ; https://vc.ru/services/3275162-telegram-banit-botov-za-oplatu-v-obhod-stars (24/11, tác giả có bán công cụ thanh toán)
+- Chưa tìm thấy: ca B2B cụ thể bị khoá; phát biểu của Telegram cho phép "chỉ thu trên web".
+
+### 11.4 Câu hỏi để Khanh tự gửi (chưa gửi)
+Kênh: @BotSupport. Trang chính thức chỉ nêu bot này cho việc đăng ký nhà cung cấp thanh toán (https://core.telegram.org/bots/payments), nên có thể không được trả lời câu chính sách.
+
+> vi: Chào Telegram, tôi bán gói phần mềm theo tháng cho môi giới nhà thuê, họ dùng qua bot và mini app của tôi. Nếu tiền gói chỉ thu trên website truenest.vn, còn bot và mini app không có nút, link hay lời nhắc thanh toán nào, thì có vi phạm mục 6.2 Điều khoản nhà phát triển bot không?
+
+> en: Hello, I sell a monthly software subscription to rental agents, who use it through my Telegram bot and mini app. If the subscription is paid only on my website truenest.vn, and the bot and mini app contain no payment button, link or mention of payment, does this violate Section 6.2 of the Bot Developer Terms?
+
+### 11.5 Ai trả lời được câu nào
+| Chỉ Telegram trả lời được | Luật sư / kế toán Việt Nam trả lời được |
+|---|---|
+| Gói phần mềm cho doanh nghiệp có bị coi là hàng số theo §6.2 không | Nhận Stars rồi đổi crypto ra VND có hợp pháp không |
+| Thu trên web, bot im lặng, có được không | Thuế, hoá đơn cho tiền gói và phí chốt thuê |
+| Bot được nói gì khi gói hết hạn | Đăng ký website bán dịch vụ, hợp đồng với môi giới |
+| Quyền dùng cầu Zalo/WhatsApp nằm trong gói có tính là hàng số không | Xử lý dữ liệu cá nhân khi thu tiền |
