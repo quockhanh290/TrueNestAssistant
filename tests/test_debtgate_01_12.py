@@ -580,21 +580,21 @@ def deal_row(did):
     return db.get_deal(did)
 
 
-def test_ai_bill_goes_to_ops_as_one_bill_for_all_overdue_fees(w):
+def test_ai_bill_goes_to_ops_as_one_bill_for_all_unpaid_fees(w):
+    # PRIVACYBILL A (Khanh 04/12): /v3/pay takes every unpaid fee, overdue or not.
     w.set_ai("bill")
     deals = two_overdue(A)
-    fresh = fee_deal(A, age_days=3, fee=900_000, name="Hoa")     # not overdue: not part of this bill
+    fresh = fee_deal(A, age_days=3, fee=900_000, name="Hoa")     # not overdue: still part of this bill
     status, body = post_pay_bill(w, _jpeg())
     assert status == 200, (status, body)
     assert w.ai_calls == 1
     sends = ops_sends(w)
     assert len(sends) == 1, "one photo, one ops message: %r" % [s["payload"].get("caption") for s in w.sent]
     caption = sends[0]["payload"].get("caption") or ""
-    assert "2 khoản" in caption and "4.500.000" in caption and "AI: là bill" in caption, caption
+    assert "3 khoản" in caption and "5.400.000" in caption and "AI: là bill" in caption, caption
     bill_id, _token = ops_decision(sends[0], "confirm")
-    assert bill_id.startswith("many:"), "2 fees = one bill group: %r" % bill_id
-    assert all(deal_row(d).get("bill_sent_at") for d in deals), "every overdue fee waits for review"
-    assert deal_row(fresh).get("bill_sent_at") is None
+    assert bill_id.startswith("many:"), "3 fees = one bill group: %r" % bill_id
+    assert all(deal_row(d).get("bill_sent_at") for d in deals + [fresh]), "every unpaid fee waits for review"
 
 
 def test_ai_not_a_bill_refuses_and_sends_nothing(w):
@@ -632,9 +632,10 @@ def test_manual_send_after_ai_refusal_goes_to_ops_marked(w):
     assert all(deal_row(d).get("bill_sent_at") for d in deals)
 
 
-def test_pay_bill_with_nothing_overdue_is_refused(w):
+def test_pay_bill_with_nothing_owed_is_refused(w):
+    # PRIVACYBILL A (Khanh 04/12): a fee that is not overdue yet is payable (tests/test_privacy_bill_04_12.py);
+    # only "nothing unpaid at all" is refused.
     w.set_ai("bill")
-    fee_deal(A, age_days=2)
     status, body = post_pay_bill(w, _jpeg())
     assert status == 409 and body.get("error") == "no_fee_due", (status, body)
     assert not w.sent
