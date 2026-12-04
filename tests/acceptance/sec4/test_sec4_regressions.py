@@ -107,7 +107,9 @@ def test_empty_ai_district_is_filled_from_an_area_name(lai, post, district):
     lai.answer({"district": None, "street": None, "ward": None})
     fields, confidence = read_listing(lai, post)
     assert fields.get("district") == district
-    assert confidence.get("district") == "low", "quận suy ra (không ghi trong bài) hiện là đoán"
+    # TESTFIX A: GUESSAREA 29/11 - a district read from a NAMED AREA of the code table (Nam Việt Á) is no guess.
+    want = "medium" if "Nam Việt Á" in post else "low"
+    assert confidence.get("district") == want, "quận suy ra (không ghi trong bài) hiện là đoán"
 
 
 @pytest.mark.parametrize("post", [

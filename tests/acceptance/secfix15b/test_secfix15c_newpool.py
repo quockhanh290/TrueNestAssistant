@@ -83,6 +83,6 @@ def test_exempt_account_is_not_a_new_broker(sbud):
 def test_new_cap_is_a_setting(bud, monkeypatch):
     orig = bud.mod._setting
     monkeypatch.setattr(bud.mod, "_setting",
-                        lambda k, d: 3 if k == "AI_NEW_BROKER_DAILY_CAP" else orig(k, d))
+                        lambda k, d, **kw: 3 if k == "AI_NEW_BROKER_DAILY_CAP" else orig(k, d, **kw))
     bud.fill(OTHER, "broker", 3)
     assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None

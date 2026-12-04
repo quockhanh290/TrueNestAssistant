@@ -94,7 +94,7 @@ def test_redirect_follows_the_brokers_telegram_language(monkeypatch, tmp_path, c
 
     async def go():
         since = len(h.outbox)
-        await h.text(uid, "hello")
+        await h.text(uid, "bitcoin")  # TESTFIX A: "hello" is English since LANGFIX 17/11; "bitcoin" has no language sign
         assert _one_reply(h, uid, since)["text"] == redirect_text(lang)
     run(go())
     h.close()
