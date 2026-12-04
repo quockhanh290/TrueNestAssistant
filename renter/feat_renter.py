@@ -902,12 +902,60 @@ async def _kho_draft(update, uid, entry, lang, now, home, close_old=None):
     await _reply(update, body, markup)
 
 
+def _mhand_homes(handoff, lang):
+    from renter import renter_mhand
+    return "\n".join("• " + _home_line(renter_mhand.home_entry(lid), lang) for lid in handoff["listing_ids"])
+
+
+async def _start_from_broker_page(update, code):
+    """BROKERKHO-SHORTLIST (04/12): /start m_<code> = homes saved on a broker's page /m/<name>. An open request: ask before
+    attaching (one open request per renter, nothing changes without a tap). None: a draft filled from the first home; the
+    saved homes join the shortlist of the request it makes. Returns False when the code is bad or gone (reply sent)."""
+    from renter import renter_mhand
+    uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    match = renter_mhand.START_RE.match(code)
+    handoff = renter_mhand.read(match.group(1), now.timestamp()) if match else None
+    active = renter.get_active_request(uid)
+    lang = _lang(update, request=active)
+    if handoff is None:
+        await _reply(update, text.get("mhand_gone", lang))
+        return False
+    slots = {"n": len(handoff["listing_ids"]), "broker": renter_mhand.broker_name(handoff["broker_id"]),
+             "homes": _mhand_homes(handoff, lang)}
+    if active:
+        renter.delete_draft(uid)
+        markup = InlineKeyboardMarkup([[_button("mhand_btn_attach", lang, f"rb:mp:{match.group(1)}")]])
+        await _reply(update, text.get("mhand_has_request", lang, **slots), markup)
+        return True
+    parsed = rules.draft_fields_from_home(renter_mhand.home_entry(handoff["listing_ids"][0]))
+    parsed.pop(rules.KHO_HOME_KEY, None)          # not a kho viewing ask: the normal post flow, then the shortlist
+    parsed[renter_mhand.DRAFT_KEY] = match.group(1)
+    current = _save(uid, _token(), _next_draft_step(parsed, ""), parsed, "", lang, now)
+    body, markup = _step_view(current, text.get("mhand_intro", lang, send=text.get("btn_post", lang), **slots))
+    await _reply(update, body, markup)
+    return True
+
+
+async def _mhand_attach_callback(query, code, uid, now, lang):
+    from renter import renter_mhand
+    handoff = renter_mhand.read(code, now.timestamp())
+    active = renter.get_active_request(uid)
+    if handoff is None or not active:
+        return await _stale(query, lang)
+    await query.answer()
+    renter_mhand.attach(active["id"], handoff, now)
+    return await _edit(query, text.get("mhand_attached", lang, n=len(handoff["listing_ids"])))
+
+
 async def on_start(update, context):
     if not _private(update):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     _end_note_wait(context, uid=uid)  # RUIFIX9 + RUIFIX11
     args = getattr(context, "args", None) or []
+    if args and str(args[0]).startswith("m_"):
+        if await _start_from_broker_page(update, str(args[0])):
+            return
     if args and str(args[0]).startswith("k_"):
         code = str(args[0])
         if KHO_START_RE.match(code):
@@ -1280,6 +1328,8 @@ async def _dispatch_callback(update, context):
         return await _price_changed_callback(query, rest, uid, now, lang)
     if action == "lc":
         return await _listing_changed_callback(query, rest, uid, now, lang)
+    if action == "mp" and re.fullmatch(r"[0-9a-f]{12}", rest or ""):
+        return await _mhand_attach_callback(query, rest, uid, now, lang)
     if action == "kn" or (action == "kp" and KHO_START_RE.match(rest or "")):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":
@@ -1833,6 +1883,14 @@ async def _dispatch_callback(update, context):
             kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
             return await _edit(query, text.get(kind, lang, **_fields(parsed, lang)))
         rid = result["request_id"]
+        if parsed.get("kho_mhand"):       # BROKERKHO-SHORTLIST: homes saved on /m/<name> join the new request's list
+            from renter import renter_mhand
+            handoff = renter_mhand.read(parsed["kho_mhand"], now.timestamp())
+            if handoff:
+                try:
+                    renter_mhand.attach(rid, handoff, now)
+                except Exception:      # the request is made; a failed attach must not undo it
+                    pass
         body, markup = _saved_view(rid, lang)
         return await _edit(query, body, markup)
     else:
