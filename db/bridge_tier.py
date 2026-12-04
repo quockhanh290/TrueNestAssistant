@@ -29,8 +29,8 @@ TEXTS_EN = {
     "C4a": "Linking Zalo/WhatsApp is a Premium feature ({price}/month). You can try Premium free for 14 days.",
     "C4b": "Linking Zalo/WhatsApp is a Premium feature ({price}/month).",
     "C6": "Forward listings from Zalo/WhatsApp to the bot · Get new-renter alerts first (by seconds)",
-    "grace": "Free through {ngay}",
-    "plans_button": "See Premium",
+    "grace": "Free until the end of {ngay}",
+    "plans_button": "See Premium plans",
     "trial_button": "Try free for 14 days",
 }
 

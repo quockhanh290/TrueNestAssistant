@@ -689,3 +689,14 @@ def test_premium_card_lists_the_bridge_first(w):
     assert prem["benefits_vi"][:2] == C6, prem["benefits_vi"]                  # C6 duyệt 04/12, đặt đầu danh sách
     free = [c for c in brokers.plan_cards() if c["tier"] == "free"][0]
     assert not any("Zalo/WhatsApp" in b for b in free["benefits_vi"])
+
+
+def test_grace_and_button_copy_is_verbatim_as_approved():
+    """Khanh duyệt nguyên văn 04/12/2026: câu phụ chuyển tiếp + nhãn nút vi/en."""
+    from db import bridge_tier
+    assert bridge_tier.TEXTS_VI["grace"] == "Miễn phí tới hết {ngay}"
+    assert bridge_tier.TEXTS_EN["grace"] == "Free until the end of {ngay}"
+    assert bridge_tier.TEXTS_VI["plans_button"] == "Xem gói Premium"
+    assert bridge_tier.TEXTS_EN["plans_button"] == "See Premium plans"
+    assert bridge_tier.TEXTS_VI["trial_button"] == "Dùng thử 14 ngày"
+    assert bridge_tier.TEXTS_EN["trial_button"] == "Try free for 14 days"
