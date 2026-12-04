@@ -82,8 +82,8 @@ def test_switches_default_on_and_text_notices_default_empty():
         assert settings.get(key) is True
         put(key, False)
         assert settings.get(key) is False
-    assert settings.get("BRIDGE_OFF_NOTICE_VI") == "" and settings.get("BRIDGE_OFF_NOTICE_EN") == ""
-    assert bridge_links.off_notice("vi") == "" and bridge_links.off_notice("en") == ""
+    assert bridge_links.off_notice("vi") == "Kênh Zalo/WhatsApp đang tạm dừng, vui lòng nhắn qua Telegram."
+    assert bridge_links.off_notice("en") == "The Zalo/WhatsApp channel is paused for now. Please message us on Telegram."
 
 
 def test_quiet_time_keys_default_to_the_old_night_pair():
@@ -191,7 +191,12 @@ def test_bridge_switch_off_drops_the_message_and_says_nothing_without_a_sentence
     put("BRIDGE_ZALO_ENABLED", False)
     asyncio.run(feat_bridge.handle_bridge_forward(ctx, dict(payload)))
     assert post.await_count == 1                                           # off: not processed
-    ctx.bot.send_message.assert_not_awaited()                              # empty notice key: nothing sent
+    ctx.bot.send_message.assert_awaited_once_with(     # default sentence reaches the broker
+        chat_id=55, text="Kênh Zalo/WhatsApp đang tạm dừng, vui lòng nhắn qua Telegram.")
+    ctx.bot.send_message.reset_mock()
+    put("BRIDGE_OFF_NOTICE_VI", "")
+    asyncio.run(feat_bridge.handle_bridge_forward(ctx, dict(payload)))
+    ctx.bot.send_message.assert_not_awaited()                              # emptied key: nothing sent
     asyncio.run(feat_bridge.handle_bridge_forward(ctx, dict(payload, source="whatsapp")))
     assert post.await_count == 2                                           # the WhatsApp switch is separate
     put("BRIDGE_OFF_NOTICE_VI", "Câu thử của chủ")
