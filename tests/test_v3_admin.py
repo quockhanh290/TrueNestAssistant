@@ -270,7 +270,7 @@ ADMIN_ALL = merged(SETTINGS, KHOREVIEW, STOCK, AGE, METRICS, LABELED, REVIEWS, R
 
 # (đường dẫn, bản đồ trả lời, chữ phải thấy, API GET chính gây lỗi khi thử trạng thái)
 CASES = [
-    ("/admin", ADMIN_ALL, ["Quản trị", "Chấm cặp kho"], "/api/admin/settings"),
+    ("/admin", ADMIN_ALL, ["Quản trị", "Môi giới"], "/api/admin/settings"),
     ("/admin/log", ADMIN_ALL, ["Nhật ký thay đổi"], "/api/admin/settings"),
     ("/admin/reviews", ADMIN_ALL, ["Đánh giá môi giới"], "/api/admin/reviews"),
     ("/admin/reviews/b1", ADMIN_ALL, ["Môi giới A"], "/api/admin/reviews/b1"),
@@ -612,22 +612,24 @@ def test_other_admin_screens_have_no_bottom_buttons(tmp_path, path):
 def test_hub_links_reach_every_admin_area(tmp_path):
     r = v3(tmp_path, "/admin", replies=ADMIN_ALL)
     gos = set(attr_vals(r["html"], "data-go"))
-    for must in ("/admin/khoreview", "/admin/khostock", "/admin/khoage", "/admin/kho", "/admin/broker", "/admin/renter",
-                 "/admin/money", "/admin/system"):   # ADMINMENU 04/12: log + reviews nam trong nhom Hệ thống / Ghép khách (2 chạm)
+    for must in ("/admin/kho", "/admin/broker", "/admin/renter", "/admin/money", "/admin/system", "/admin/switch"):
+        # ADMINMENU 04/12: moi muc chi nam o mot nhom; muc kho chi o nhom Kho công khai (khong con tren hub)
         assert any(g.endswith(must) or g == must for g in gos), (must, sorted(gos))
 
 
 @needs_node
-def test_hub_note_when_fewer_than_five_groups(tmp_path):
-    r = v3(tmp_path, "/admin", replies=ADMIN_ALL)
+def test_kho_group_note_when_fewer_than_five_groups(tmp_path):
+    r = v3(tmp_path, "/admin/kho", replies=ADMIN_ALL)
     assert "nhóm nữa là bot nhắn bạn" in text_of(r["html"])
 
 
 @needs_node
-def test_hub_kho_failure_does_not_break_settings_part(tmp_path):
-    r = v3(tmp_path, "/admin", replies=with_reply(ADMIN_ALL, "/api/admin/khostock", {"__network": True}))
+def test_kho_group_failure_does_not_break_settings_part(tmp_path):
+    r = v3(tmp_path, "/admin/kho", replies=with_reply(ADMIN_ALL, "/api/admin/khostock", {"__network": True}))
     t = text_of(r["html"])
-    assert "Quản trị" in t and "Chấm cặp kho" in t and not r.get("clickErrors")
+    assert "Chấm cặp kho" in t and "Số liệu kho" in t and not r.get("clickErrors")
+    hub = text_of(v3(tmp_path, "/admin", replies=ADMIN_ALL)["html"])
+    assert "Chấm cặp kho" not in hub and "Tình hình kho" not in hub and hub.count("Hệ thống") == 1
 
 
 @needs_node
