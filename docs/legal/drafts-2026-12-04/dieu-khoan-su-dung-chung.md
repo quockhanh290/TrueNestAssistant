@@ -1,5 +1,7 @@
 # NHÁP — Điều khoản sử dụng chung TrueNest: phần bổ sung (vi + en)
 
+> **ĐÃ DUYỆT 04/12/2026** — Khanh duyệt nguyên văn (qua phiên điều phối, câu «duyệt, làm đi»). Ô [CẦN …] vẫn phải điền trước khi đăng.
+
 > Trạng thái: NHÁP 04/12/2026, CHƯA DUYỆT, CHƯA ĐƯA LÊN TRANG NÀO.
 > Cách dùng: trang Điều khoản đang chạy (`ui/mock-landing-2026-11-29/v8/web/TrueNest-dieu-khoan.html`,
 > nguồn `build_legal.py`) có 9 mục; Khanh đã quyết nội dung qua popup 03/12. Nháp này **giữ nguyên**
