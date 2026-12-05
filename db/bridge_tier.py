@@ -15,7 +15,8 @@ TEXTS_VI = {
     "C3b": "Thêm một tin qua {kenh} chưa được đăng (cầu Zalo/WhatsApp cần gói Premium).",
     "C4a": "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng). {Pn} có thể dùng thử Premium miễn phí 14 ngày.",
     "C4b": "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng).",
-    "C6": "Chuyển tin từ Zalo/WhatsApp về bot · Được báo khách mới trước (vài giây)",
+    # Khanh 05/12: the Zalo/WhatsApp bridge is not listed as a Premium benefit any more; only early alerts stay.
+    "C6": "Được báo khách mới trước (vài giây)",
     "grace": "Miễn phí tới hết {ngay}",
     "plans_button": "Xem gói Premium",
     "trial_button": "Dùng thử 14 ngày",
@@ -28,7 +29,7 @@ TEXTS_EN = {
     "C3b": "Another post via {kenh} was not published (the Zalo/WhatsApp bridge needs Premium).",
     "C4a": "Linking Zalo/WhatsApp is a Premium feature ({price}/month). You can try Premium free for 14 days.",
     "C4b": "Linking Zalo/WhatsApp is a Premium feature ({price}/month).",
-    "C6": "Forward listings from Zalo/WhatsApp to the bot · Get new-renter alerts first (by seconds)",
+    "C6": "Get new renter alerts first (a few seconds earlier)",
     "grace": "Free until the end of {ngay}",
     "plans_button": "See Premium plans",
     "trial_button": "Try free for 14 days",

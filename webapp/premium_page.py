@@ -42,7 +42,7 @@ TEXTS = {
     "lead": "More tools for agents to match clients and post listings faster.",
     "per_month": "/ month",
     "benefits_head": "Premium includes",
-    "benefits": ["Alerts when a new listing matches a client", "Search in plain language",
+    "benefits": ["Get new renter alerts first (a few seconds earlier)", "Alerts when a new listing matches a client", "Search in plain language",
                  "Posts in Korean, Chinese and Russian too", "Post requests to other agents", "Your own message templates"],
     "note": "Premium does not include client referrals from TrueNest. The TrueNest client fee ({rate} of commission) applies on every plan.",
     "how_head": "How to pay",
