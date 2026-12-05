@@ -13,6 +13,7 @@ from html import escape
 
 import db
 from db import broker_terms, settings
+from db.deal_source import fee_charging_now
 from db.rate_limit import PersistentWindow
 
 
@@ -44,7 +45,7 @@ TEXTS = {
     "benefits_head": "Premium includes",
     "benefits": ["Get new renter alerts first (a few seconds earlier)", "Alerts when a new listing matches a client", "Search in plain language",
                  "Posts in Korean, Chinese and Russian too", "Post requests to other agents", "Your own message templates"],
-    "note": "Premium does not include client referrals from TrueNest. The TrueNest client fee ({rate} of commission) applies on every plan.",
+    "note": "Premium does not include client referrals from TrueNest.",
     "how_head": "How to pay",
     "steps": ["Transfer {price} to the account below.",
               "Transfer note: your TrueNest account code (shown in the TrueNest bot, Plan section).",
@@ -61,6 +62,9 @@ TEXTS = {
     "back": "About TrueNest",
   },
 }
+
+# Same rule as the vi note (broker_terms.plan_note_vi): the fee sentence shows only while a fee is being charged.
+_NOTE_FEE_EN = " The TrueNest client fee ({rate} of commission) applies on every plan."
 
 _STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 _rate = PersistentWindow("premiumweb", 5, 60)     # per IP, survives a restart
@@ -100,7 +104,9 @@ def page(q_lang=None, accept_language=None):
         premium = next(c for c in db.brokers.plan_cards() if c["tier"] == "premium")
         benefits, note = premium["benefits_vi"], broker_terms.plan_note_vi()
     else:
-        benefits, note = t["benefits"], t["note"].format(rate=broker_terms.numbers()["rate_text"])
+        benefits, note = t["benefits"], t["note"]
+        if fee_charging_now():
+            note += _NOTE_FEE_EN.format(rate=broker_terms.numbers()["rate_text"])
     accounts = [str(v).strip() for v in (settings.get("PAYMENT_BANK"), settings.get("PAYMENT_MOMO"))
                 if str(v or "").strip()]
     accounts_html = ("".join(f"<p>{escape(v)}</p>" for v in accounts) if accounts

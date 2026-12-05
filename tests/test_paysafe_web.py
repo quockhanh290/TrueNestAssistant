@@ -91,6 +91,18 @@ class TestPremiumPage(PremiumWebBase):
         self.assertEqual(len(T["benefits"]), len(prem["benefits_vi"]))
         self.assertEqual(set(self.pp.TEXTS["vi"]) - {"benefits", "note"}, set(T) - {"benefits", "note"})
 
+    def test_english_fee_sentence_follows_the_switch_like_vietnamese(self):
+        from db.deal_source import fee_charging_now
+        for enabled in (True, False):
+            _set("PILOT_MODE", False)
+            _set("TRUENEST_FEE_ENABLED", enabled)
+            self.assertEqual(fee_charging_now(), enabled)
+            _, en = self.page("?lang=en")
+            _, vi = self.page()
+            self.assertIn(self.pp.TEXTS["en"]["note"], en)
+            self.assertEqual("applies on every plan" in en, enabled)
+            self.assertEqual("áp dụng cho mọi gói" in vi, enabled)
+
     def test_price_follows_setting(self):
         _set("PREMIUM_PRICE_VND", 199_000)
         _, html = self.page()
