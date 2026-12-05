@@ -104,6 +104,10 @@ REGISTRY: dict[str, Spec] = {
     "BRIDGE_GRACE_DAYS": _s("int", 30, "money", "Ngày chuyển tiếp cầu Zalo/WhatsApp",
                              "Số ngày miễn phí cho môi giới đã nối cầu khi tính năng chuyển sang Premium.",
                              "ngày", 0, 90, money=True),
+    # LEADFIRST (Khanh 05/12): quyền Premium «Được báo khách mới trước (vài giây)».
+    "LEAD_PRIORITY_DELAY_SECONDS": _s("int", 5, "money", "Premium được báo khách mới trước",
+                                      "Khi một khách mới hợp với nhiều môi giới và có môi giới Premium, môi giới "
+                                      "Miễn phí nhận tin sau số giây này (0 = tắt).", "giây", 0, 60, money=True),
     # --- Môi giới ---
     "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",
                                 "Số lần một môi giới được gửi yêu cầu vào nhóm môi giới trong 24 giờ.", "lần/ngày", 0, 100,
@@ -204,6 +208,7 @@ MENU_OF = {
     "TRUENEST_FEE_ENABLED": "switch", "TRANSLATION_ENABLED": "switch", "LISTING_AI": "switch",
     "REPLY_AI": "switch", "DESC_AI": "switch",
     "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money",
+    "LEAD_PRIORITY_DELAY_SECONDS": "money",
     "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",

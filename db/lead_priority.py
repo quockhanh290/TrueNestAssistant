@@ -25,6 +25,29 @@ def window_seconds(path=None):
 def brokers_per_round(path=None):
     return settings.get("LEAD_BROKERS_PER_ROUND", path)
 
+def premium_head_start_seconds(path=None):
+    """LEADFIRST (Khanh 05/12): seconds a Free broker waits behind Premium for the same new client."""
+    return max(0, int(settings.get("LEAD_PRIORITY_DELAY_SECONDS", path) or 0))
+
+
+def free_lead_delays(broker_ids, now, *, path=None):
+    """Return {broker_id: not_before} for the Free brokers that must wait behind Premium.
+
+    Only when several brokers match the same new client at once and at least one of them is Premium.
+    A lone match, an all-Free crowd, N = 0 and PILOT_MODE (gate.effective_tier counts everyone as
+    Premium) give no delay at all.
+    """
+    seconds = premium_head_start_seconds(path)
+    ids = list(dict.fromkeys(broker_ids))
+    if seconds <= 0 or len(ids) < 2:
+        return {}
+    from . import gate
+    premium = {uid for uid in ids if gate.tier_allows(uid, "premium", path=path)}
+    if not premium:
+        return {}
+    return {uid: float(now) + seconds for uid in ids if uid not in premium}
+
+
 _VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
 

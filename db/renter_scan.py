@@ -236,6 +236,7 @@ def scan_request(match_request_id, *, now=None, path=None):
     matched = 0
     enqueued = 0
     priority_state = lead_priority.round_state(match_request_id, now, path=path)
+    queued_now = []
     for broker_id in broker_ids:
         current_request, current_criteria = request, criteria
         for _attempt in range(3):
@@ -251,12 +252,30 @@ def scan_request(match_request_id, *, now=None, path=None):
                 matched += 1
                 if result == "queued":
                     enqueued += 1
+                    queued_now.append(broker_id)
                 break
             current_request = match.get_match_request(match_request_id, path=path)
             if not current_request or not match.request_open(current_request, now):
                 break
             current_criteria = match.request_criteria(current_request, path=path)
+    _hold_free_leads(match_request_id, queued_now, now, path=path)
     return {"prefiltered": len(broker_ids), "matched": matched, "enqueued": enqueued}
+
+
+def _hold_free_leads(match_request_id, broker_ids, now, *, path=None):
+    """LEADFIRST: push the Free rows queued in this scan behind the Premium ones (send_due reads next_try_at)."""
+    delays = lead_priority.free_lead_delays(broker_ids, now, path=path)
+    if not delays:
+        return 0
+    with closing(connect(path)) as conn:
+        changed = 0
+        for broker_id, due in delays.items():
+            changed += conn.execute(
+                "UPDATE send_queue SET next_try_at=MAX(COALESCE(next_try_at,0),?)"
+                " WHERE request_id=? AND broker_id=? AND kind=? AND status='queued'",
+                (due, match_request_id, broker_id, LEAD_KIND)).rowcount
+        conn.commit()
+    return changed
 
 
 def refresh_leads(match_request_id, *, now=None, path=None, conn=None,
