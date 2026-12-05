@@ -820,6 +820,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
         "months": [share_text.text(lang, f"dpk_month_{i}") for i in range(1, 13)],
     }
     picker_json = _esc(json.dumps(picker_labels, ensure_ascii=False))
+    phone_note = f'<p class="meta" data-phone-note>{t("phone_note")}</p>' if t("phone_note") else ""
     cls = "detail-segment card-pad" if nested else "card-b card-pad"
     name_value = f' value="{_esc(f["prefill_name"])}"' if f.get("prefill_name") else ""
     return f'''<section class="{cls}" id="book-{k}">
@@ -835,6 +836,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}"{name_value} required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
+          {phone_note}
           <div class="sec__h" style="margin-top:8px"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
               f'<button type="button" class="chip" data-channel="{ch}"'

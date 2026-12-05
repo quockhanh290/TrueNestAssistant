@@ -135,7 +135,7 @@ def test_plan_cards_free_is_unlimited_and_missing_transfer_is_explicit(monkeypat
     monkeypatch.setattr(config, "PAYMENT_BANK", "")
     monkeypatch.setattr(config, "PAYMENT_MOMO", "")
     cards = brokers.plan_cards()
-    assert cards[0]["benefits_vi"][0] == "Không giới hạn số tin"
+    assert cards[0]["benefits_vi"][0] == "Không giới hạn tổng số tin quản lý"
     assert cards[0]["transfer_info"] == "Chưa cài thông tin chuyển khoản"
 
 

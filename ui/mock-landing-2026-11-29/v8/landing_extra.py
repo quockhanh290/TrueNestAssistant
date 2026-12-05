@@ -110,6 +110,7 @@ PLANS = (
            L('Không giới hạn tổng số tin quản lý. Tối đa 500 ảnh mỗi ngày và 5 căn mỗi lần chia sẻ.', 'No limit on the total number of listings you manage. Up to 500 photos per day and 5 homes per share.', 'p', ' class="pn"'))
     + plan('plan-pre', '149.000 ₫', L('/tháng', '/month', 'small'), [
         ('Bao gồm toàn bộ tính năng gói Miễn phí', 'Everything in Free, plus:'),
+        ('Được báo khách mới trước (vài giây)', 'Get new renter alerts first (a few seconds earlier)'),
         ('Cảnh báo ngay khi có nguồn nhà mới phù hợp', 'Alerts when a new home matches a client'),
         ('Tìm kiếm bằng ngôn ngữ tự nhiên', 'Search in plain words'),
         ('Hỗ trợ thêm tiếng Trung, Hàn và Nga', 'Posts also in Chinese, Korean, Russian'),

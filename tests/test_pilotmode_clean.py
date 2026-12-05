@@ -156,5 +156,5 @@ def test_premium_plans_mark_pro_as_current_during_pilot():
     gate.set_pilot_mode(ADMIN, True)
     text = feat_premium._plans_text(BROKER, "anh")
     # feat_premium.py:_plans_text: "<b>{TIER_LABEL[tier]} — {price}</b>{mark}".
-    current = [l for l in text.splitlines() if "đang dùng" in l]
+    current = [l for l in text.splitlines() if "(đang dùng)" in l]    # the mark; the expiry line also says it
     assert len(current) == 1 and feat_premium.TIER_LABEL["premium"] in current[0], current

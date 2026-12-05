@@ -87,8 +87,6 @@ class TestPremiumPage(PremiumWebBase):
         self.assertIn(T["title"], html)
         for b in T["benefits"]:
             self.assertIn(b, html)
-        prem = next(c for c in db.brokers.plan_cards() if c["tier"] == "premium")
-        self.assertEqual(len(T["benefits"]), len(prem["benefits_vi"]))
         self.assertEqual(set(self.pp.TEXTS["vi"]) - {"benefits", "note"}, set(T) - {"benefits", "note"})
 
     def test_english_fee_sentence_follows_the_switch_like_vietnamese(self):

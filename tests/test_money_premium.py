@@ -49,6 +49,28 @@ def test_plans_screen_free_card_shows_zero_price_not_the_name_twice():
     assert "Miễn phí — Miễn phí" not in text
 
 
+def _plans_text_for(tier, expires=None):
+    with patch.object(feat_premium.gate, "payment_safe_mode", return_value=False), \
+         patch.object(feat_premium.gate, "effective_tier", return_value=tier), \
+         patch.object(feat_premium.db, "get_broker", return_value={"tier_expires_at": expires}):
+        return feat_premium._plans_text(987002, "anh")
+
+
+def test_plans_screen_free_keeps_transfer_block():
+    text = _plans_text_for("free")
+    assert "Chuyển khoản tới" in text and "bấm nút bên dưới" in text
+    assert "<code>987002</code>" in text
+
+
+def test_plans_screen_premium_shows_expiry_and_no_transfer_block():
+    expires = vn_epoch(2027, 1, 15, 12)
+    text = _plans_text_for("premium", expires)
+    assert "Chuyển khoản tới" not in text and "bấm nút bên dưới" not in text
+    assert "987002" not in text
+    assert f"tới hết ngày {feat_premium.vntime.fmt(expires)}" in text
+    assert "Anh đang dùng gói <b>Premium</b>." in _plans_text_for("premium")
+
+
 def vn_epoch(y, mo, d, h=0, mi=0):
     return _dt.datetime(y, mo, d, h, mi, tzinfo=VN).timestamp()
 
