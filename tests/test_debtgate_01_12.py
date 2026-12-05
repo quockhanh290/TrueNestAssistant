@@ -7,9 +7,8 @@ project-debtgate-01-12 (they win where the spec differs):
 - the bot answers a blocked "Luu" with C1 + a WebApp button "Da thanh toan" -> /v3/pay; the draft stays a draft;
 - exceptions: viewing callbacks (vw:), deals (deal:), rented reports (rented:/qrented:/setstatus:) keep working;
 - photos sent into the bot are never a bill any more: no pay:isbill: button, no "co phai bill" question, on any path;
-- one bill photo pays ALL overdue fees (one bill group); an AI looks at the photo first:
-  bill -> ops; not a bill -> error, nothing sent; AI error/quota -> ops with "AI chua xem duoc";
-  the broker's "Day dung la bill, gui admin xem" (manual) -> ops with "AI cho la khong phai bill";
+- one bill photo pays ALL unpaid fees (one bill group); BILLNOAI 04/12 (legal Q1 "bill khong qua AI"): no AI look,
+  the photo goes straight to the manual review in the ops bot (tests/test_billnoai_04_12.py);
 - a bill waiting for review still blocks; approval pays every fee of the group and re-shows the held draft with its
   Luu button (no auto-post); rejection keeps the draft and the block;
 - the home API carries the "Phi can thanh toan" line (total + count of overdue fees).
@@ -26,13 +25,11 @@ CONTRACT (names the code must provide; everything else reuses what exists):
    "4.500.000", "quá hạn <d> ngày") + an InlineKeyboardButton "Đã thanh toán" with web_app.url containing "/v3/pay".
 4. webapp.api.create_listing blocked -> (body, 402) with body["error"] == "debt_overdue", body["listing_id"] = the kept
    draft, body["error_vi"] containing "Em chưa đăng tin này được".
-5. account.bill_vision.classify_bill(photo: bytes) -> "bill" | "not_bill" | "unavailable" (may also raise; a raise
-   counts as "unavailable"). Tests replace it; no network.
+5. (BILLNOAI 04/12: account.bill_vision.classify_bill is no longer called by any app code.)
 6. POST /api/pay/bill (raw image body, same auth/content checks as /api/deal/<id>/fee-bill); "?manual=1" = the
    "Day dung la bill" button. 200 {"ok": true, ...} when sent to ops as ONE bill group (db bill_groups "many:" id when
-   2+ fees) covering every overdue fee; 422 {"error": "not_bill", "error_vi": ...} when the AI says not a bill;
-   409 {"error": "no_fee_due"} when nothing is overdue. The ops caption carries "AI: là bill" /
-   "AI chưa xem được" / "AI cho là không phải bill".
+   2+ fees) covering every unpaid fee; 409 {"error": "no_fee_due"} when nothing is owed. BILLNOAI 04/12: no 422
+   "not_bill" any more and no AI line in the ops caption.
 7. account.admin_billing.decide_bill (unchanged name) on that group: the notice carries text "Bill đã được duyệt" and
    a "reply_markup" (Telegram JSON dict or InlineKeyboardMarkup) with "cfm:save:<draft id>" for each draft the gate
    held; on reject the notice text has "Bill chưa được duyệt" and a web_app button to /v3/pay.
@@ -580,55 +577,33 @@ def deal_row(did):
     return db.get_deal(did)
 
 
-def test_ai_bill_goes_to_ops_as_one_bill_for_all_unpaid_fees(w):
+def test_bill_goes_to_ops_as_one_bill_for_all_unpaid_fees(w):
     # PRIVACYBILL A (Khanh 04/12): /v3/pay takes every unpaid fee, overdue or not.
     w.set_ai("bill")
     deals = two_overdue(A)
     fresh = fee_deal(A, age_days=3, fee=900_000, name="Hoa")     # not overdue: still part of this bill
     status, body = post_pay_bill(w, _jpeg())
     assert status == 200, (status, body)
-    assert w.ai_calls == 1
+    assert w.ai_calls == 0, "BILLNOAI 04/12: a bill never reaches an AI"
     sends = ops_sends(w)
     assert len(sends) == 1, "one photo, one ops message: %r" % [s["payload"].get("caption") for s in w.sent]
     caption = sends[0]["payload"].get("caption") or ""
-    assert "3 khoản" in caption and "5.400.000" in caption and "AI: là bill" in caption, caption
+    assert "3 khoản" in caption and "5.400.000" in caption and "AI" not in caption, caption
     bill_id, _token = ops_decision(sends[0], "confirm")
     assert bill_id.startswith("many:"), "3 fees = one bill group: %r" % bill_id
     assert all(deal_row(d).get("bill_sent_at") for d in deals + [fresh]), "every unpaid fee waits for review"
 
 
-def test_ai_not_a_bill_refuses_and_sends_nothing(w):
+def test_manual_send_from_an_older_page_goes_to_ops_unmarked(w):
+    # BILLNOAI 04/12: ?manual=1 (older pages, after the old AI refusal) is the same plain send, no AI line
     w.set_ai("not_bill")
     deals = two_overdue(A)
-    status, body = post_pay_bill(w, _jpeg())
-    assert status == 422 and body.get("error") == "not_bill", (status, body)
-    assert "không phải bill chuyển khoản" in (body.get("error_vi") or ""), body
-    assert not ops_sends(w) and not w.sent
-    assert all(deal_row(d).get("bill_sent_at") is None for d in deals)
-
-
-@pytest.mark.parametrize("verdict", ["unavailable", RuntimeError("quota exceeded")])
-def test_ai_failure_still_sends_to_ops_marked_unseen(w, verdict):
-    w.set_ai(verdict)
-    deals = two_overdue(A)
-    status, body = post_pay_bill(w, _jpeg())
-    assert status == 200, (status, body)
-    sends = ops_sends(w)
-    assert len(sends) == 1
-    assert "AI chưa xem được" in (sends[0]["payload"].get("caption") or ""), sends[0]["payload"].get("caption")
-    assert all(deal_row(d).get("bill_sent_at") for d in deals)
-
-
-def test_manual_send_after_ai_refusal_goes_to_ops_marked(w):
-    w.set_ai("not_bill")
-    deals = two_overdue(A)
-    status, _ = post_pay_bill(w, _jpeg())
-    assert status == 422
     status, body = post_pay_bill(w, _jpeg(), manual=True)
     assert status == 200, (status, body)
+    assert w.ai_calls == 0
     sends = ops_sends(w)
     assert len(sends) == 1
-    assert "AI cho là không phải bill" in (sends[0]["payload"].get("caption") or ""), sends[0]["payload"]
+    assert "AI" not in (sends[0]["payload"].get("caption") or ""), sends[0]["payload"]
     assert all(deal_row(d).get("bill_sent_at") for d in deals)
 
 
@@ -848,22 +823,6 @@ def test_manual_send_is_capped_at_three_an_hour(w):
     codes = [post_pay_bill(w, _jpeg(), manual=True)[0] for _ in range(4)]
     assert codes[:3] != [429, 429, 429] and codes[3] == 429, codes
     assert len(ops_sends(w)) <= 3
-
-
-def test_ai_call_is_counted_for_the_broker(w):
-    from ai import ai_budget
-    seen = []
-    from account import bill_vision
-
-    def fake(photo):
-        seen.append(ai_budget.current_actor())
-        return "bill"
-    import pytest as _pt  # noqa: F401
-    w.monkeypatch.setattr(bill_vision, "classify_bill", fake)
-    two_overdue(A)
-    status, _ = post_pay_bill(w, _jpeg())
-    assert status == 200
-    assert seen and seen[0] and seen[0][0] == A and seen[0][1] == "broker", seen
 
 
 # ---------------------------------------------------------------- Premium exemption (Khanh 01/12)
