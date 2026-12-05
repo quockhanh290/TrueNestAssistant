@@ -284,8 +284,8 @@ def _whole(number, text):
 
 @XFAIL
 def test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes(app, rw, phone):
-    """05/12 (owner, replaces the 4-cell rule of 08/11): 8 cells, 2 rows x 4, like the v3 home detail:
-    bedrooms, bathrooms, area, furnishing / view, pets, available from, deposit; still no frame/fill/shadow."""
+    """05/12 (owner, replaces the bedrooms/bathrooms/area/floor rule of 08/11): one row of 4 cells:
+    bedrooms, bathrooms, area, furnishing; still no frame/fill/shadow."""
     token, _ = _share(rw, 1)
     p = phone()
     _open_s(p, token)
@@ -293,15 +293,12 @@ def test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_
     assert got, "control: the spec grid [data-specs] is on the detail"
     tiles = got["tiles"]
     texts = [t["text"] for t in tiles]
-    assert len(tiles) == 8, ("P7.3: exactly 8 spec cells", texts)
+    assert len(tiles) == 4, ("P7.3: exactly 4 spec cells", texts)
     for value, i in ((2, 0), (3, 1), (68, 2)):                   # bedrooms, bathrooms, area m2
         assert _whole(value, texts[i]), ("P7.3: order bedrooms, bathrooms, area", value, i, texts)
-    for label, i in (("Phòng ngủ", 0), ("Phòng tắm", 1), ("Diện tích", 2), ("Nội thất", 3),
-                     ("Tầm nhìn", 4), ("Thú cưng", 5), ("Trống từ", 6), ("Cọc", 7)):
+    for label, i in (("Phòng ngủ", 0), ("Phòng tắm", 1), ("Diện tích", 2), ("Nội thất", 3)):
         assert label in texts[i], ("P7.3: label order", label, i, texts)
-    tops = sorted({round(t["top"]) for t in tiles})
-    assert len(tops) == 2 and all(sum(1 for t in tiles if abs(t["top"] - y) <= 2) == 4 for y in tops), \
-        ("P7.3: two rows of four", tops, texts)
+    assert max(t["top"] for t in tiles) - min(t["top"] for t in tiles) <= 2, ("P7.3: one row", texts)
     for t in tiles:
         assert t["svg"] == 1, ("each cell keeps its icon", t)
         assert t["bg"] == "" and t["shadow"] == "none" and t["border"] == 0, ("P7.3: no frame/fill/shadow", t)
@@ -316,13 +313,13 @@ def test_p7_share_furnishing_and_other_facts_stay_in_the_details_card(app, rw, p
     p = phone()
     _open_s(p, token)
     grid = p.page.evaluate("() => [...document.querySelectorAll('[data-specs]')].map(g => g.innerText).join(' ')")
-    assert furnishing in grid, ("05/12: furnishing is a cell of the 8-cell spec grid", furnishing, grid)
+    assert furnishing in grid, ("05/12: furnishing is a cell of the 4-cell spec grid", furnishing, grid)
     cards = _detail_cards(p)["cards"]
     head, broker, book = _index(cards, "gallery"), _index(cards, "broker"), _index(cards, "book")
     details = [c for i, c in enumerate(cards) if i not in (head, broker, book) and not c["map"]]
     assert details, ("P7.2 (b): a details card", [c["name"] for c in cards])
     text = " ".join(c["text"] for c in details)
-    assert furnishing in text, ("P7.3: furnishing is shown in the details", furnishing)
+    assert furnishing not in text, ("05/12: furnishing is not repeated in the details", furnishing)
     for key in ("direction", "deposit", "pet", "area_label"):
         if facts.get(key):
             assert facts[key] in text, ("every other fact stays in the details", key, facts[key])
