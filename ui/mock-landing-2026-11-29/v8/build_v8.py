@@ -475,7 +475,7 @@ STEPS = ''.join([
 
 # viec nho: viec nao co kich ban chat that thi la nut chon + dien thoai phat demo; viec khong co kich ban chi la dong chu
 TABS = [
-    ('m3', 'blue', 'Phát hiện và cập nhật tin trùng', 'Nhận diện các căn đã có trong danh sách, làm rõ thay đổi về giá thuê, hình ảnh, tiện ích hoặc điểm nổi bật để bạn cập nhật nhanh mà không cần nhập lại từ đầu. Hệ thống cũng tự động cập nhật trạng thái trống hoặc đã thuê dựa trên tín hiệu thị trường và nhắc bạn xác nhận khi cần.',
+    ('m3', 'blue', 'Phát hiện và cập nhật tin trùng', 'Nhận diện các căn đã có trong danh sách, làm rõ thay đổi về giá thuê, hình ảnh, tiện ích hoặc điểm nổi bật để bạn cập nhật nhanh mà không cần nhập lại từ đầu. TrueNest cũng nhắc bạn xác nhận lại và tạm ẩn khỏi kho những căn có dấu hiệu đã cho thuê.',
      'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both. TrueNest also reminds you to reconfirm and temporarily hides homes from the pool when there are signs they have been rented.'),
     ('b4', 'green', 'Nhắc xác thực tin cũ', 'Daisy nhắc bạn kiểm tra những căn đã lâu chưa cập nhật. Các tin quá hạn xác nhận sẽ tạm loại khỏi danh sách gợi ý mặc định cho khách.',
      'Listing refresh reminders', 'After 14 days Daisy asks you to confirm the home is still available. After 60 days unconfirmed, it is no longer suggested when you send to clients.'),
