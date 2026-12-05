@@ -445,7 +445,6 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-a-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-a-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-a-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></symbol>
-<symbol id="i-a-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/></symbol>
 <symbol id="i-a-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 </defs></svg>"""
 
@@ -653,15 +652,11 @@ def _block(title, rows, nested=False):
 
 
 def _spec_tiles(f, nested=False, lang="vi"):
-    # 05/12 (owner): always 2 rows x 4 cells, same order and labels as the v3 home detail; a missing fact shows "-".
+    # 05/12 (owner): always one row of 4 cells (bedrooms, bathrooms, area, furnishing); a missing fact shows "-".
     items = [(_ic("bed"), share_text.text(lang, "bedrooms"), f["bedrooms"]),
              (_ic("bath"), share_text.text(lang, "bathrooms"), f["bathrooms"]),
              (_ic("area"), share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else ""),
-             (_ica("sofa"), share_text.text(lang, "furnishing"), f["furnishing"]),
-             (_ica("eye"), share_text.text(lang, "spec_view"), f["view"]),
-             (_ica("paw"), share_text.text(lang, "pets"), f["pet"]),
-             (_ica("calendar"), share_text.text(lang, "spec_move_in"), f["available"]),
-             (_ica("tag"), share_text.text(lang, "spec_deposit"), f["deposit"])]
+             (_ica("sofa"), share_text.text(lang, "furnishing"), f["furnishing"])]
     tiles = "".join(f'<div class="spec">{icon}<span class="spec__v">{_esc(value or "-")}</span>'
                     f'<span class="spec__l">{_esc(label)}</span></div>'
                     for icon, label, value in items)
@@ -688,7 +683,6 @@ def _info_blocks(f, lang="vi"):
             ("a:eye", share_text.text(lang, "view"), f["view"]),
         ], nested=True)
         + _block(share_text.text(lang, "conditions"), [
-            ("a:sofa", share_text.text(lang, "furnishing"), f["furnishing"]),
             ("a:calendar", share_text.text(lang, "move_in"), f["available"]),
             ("a:lock", share_text.text(lang, "deposit"), f["deposit"]),
             ("a:clock", share_text.text(lang, "min_lease"), f["min_lease"]),
