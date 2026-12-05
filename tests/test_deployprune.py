@@ -14,7 +14,10 @@ def test_prune_failure_is_warning_not_exit():
 
 
 def test_ops_unit_restarted_on_staging_deploy():
-    assert '[ "$k" = ops ] && [ "$e" = ops ] && [ "$ENVN" = staging ]' in SRC
+    # PRODPREP 05/12: bot ops khoi dong lai cung env ma no chay (WorkingDirectory current/<env>); khong doc duoc = staging
+    assert '[ "$k" = ops ] && [ "$e" = ops ]; then' in SRC
+    assert 'systemctl show -p WorkingDirectory --value "$u"' in SRC
+    assert '[ "$(basename "${OPS_WD:-/staging}")" = "$ENVN" ] || continue' in SRC
     assert "web|broker|renter|worker|connector|ops)" in SRC
 
 

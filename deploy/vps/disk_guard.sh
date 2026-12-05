@@ -15,8 +15,11 @@ WARN_FREE_GB=15
 # Thu muc chi root ghi duoc (M10 review bao mat 15/11): khong ghi vao thu muc truenest so huu,
 # vi truenest co the dat symlink san de root ghi de tep he thong.
 REPORT=/var/log/truenest-disk-report.txt
-# Release chay tgkit.admin_notify. Cat prod thi doi sang current/prod (va env-file ben duoi).
-RELEASE=/opt/truenest/app/current/staging
+# Release chay tgkit.admin_notify + env-file: theo OPS_HOST_ENV trong /etc/truenest/ops.env (PRODPREP 05/12:
+# cutover-prod.sh dat OPS_HOST_ENV=prod -> tu doi sang current/prod + prod.env, khong sua tep nay). Thieu dong = staging.
+HOSTENV=$(sed -n -E 's/^OPS_HOST_ENV=//p' /etc/truenest/ops.env 2>/dev/null | tail -n 1 | tr -d '"[:space:]')
+case "$HOSTENV" in prod|staging) ;; *) HOSTENV=staging ;; esac
+RELEASE=/opt/truenest/app/current/$HOSTENV
 
 # Gui tin bot ops: notify incident|resolve disk <text>. Root KHONG chay code release (leo quyen): ha xuong user truenest.
 notify() {
@@ -24,9 +27,9 @@ notify() {
   (
     cd "$RELEASE" || exit 97
     if [ "$(id -u)" -eq 0 ]; then
-      runuser -u truenest -- env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file /etc/truenest/staging.env "$kind" "$topic" --text "$text"
+      runuser -u truenest -- env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file "/etc/truenest/$HOSTENV.env" "$kind" "$topic" --text "$text"
     else
-      env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file /etc/truenest/staging.env "$kind" "$topic" --text "$text"
+      env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file "/etc/truenest/$HOSTENV.env" "$kind" "$topic" --text "$text"
     fi
   ) || echo "disk_guard: khong gui duoc canh bao ($kind $topic)" >&2
 }
