@@ -116,8 +116,6 @@ EN = {
 
     # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---
     "Đang gửi ảnh…": "Sending photo…",
-    "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.":
-        "Bill sent to the admin. TrueNest will check the transfer and let you know in the bot.",
 }
 
 # CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản
@@ -125,6 +123,9 @@ EN = {
 CONSENT_EN = {
     "Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.": "To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.",
     "Anh/chị đồng ý trước ngày {date} để tiếp tục dùng Daisy.": "Please accept by {date} to keep using Daisy.",
+    # BILLNOAI 04/12: câu Khanh duyệt nguyên văn, xưng hô cố định anh/chị (cùng lý do với các câu đồng ý).
+    "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.":
+        "Bill sent to the admin. TrueNest will check the transfer and let you know in the bot.",
 }
 EN.update(CONSENT_EN)
 
