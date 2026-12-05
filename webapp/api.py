@@ -2222,7 +2222,7 @@ def post_terms_accept(broker_id, body, language_code="vi"):
     version = body.get("version")
     if version != broker_terms.CURRENT_VERSION:
         return {"error": "stale_version", "version": broker_terms.CURRENT_VERSION,
-                "error_vi": "Điều khoản vừa được cập nhật, anh/chị mở lại để đọc bản mới."}, 409
+                "error_vi": f"Điều khoản vừa được cập nhật, {broker_pronoun(broker_id)} mở lại để đọc bản mới."}, 409
     if not broker_terms.has_accepted(broker_id):
         broker_terms.accept(broker_id, version)
     return {"ok": True, "version": version, "accepted": True}, 200

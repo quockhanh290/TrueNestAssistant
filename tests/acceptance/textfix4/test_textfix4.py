@@ -440,6 +440,27 @@ _APPROVED_OLD = {
     ("webapp/share_text.py", ("en", "sent")): '✅ Sent! The agent will contact you soon.',
     ("webapp/share_text.py", ("en", "foot")): 'Trusted rental platform in Da Nang',
     ("webapp/share_text.py", ("en", "js_sent")): '✅ Sent! The agent will contact you soon.',
+    # UX bot khach dot 2 (Khanh 25/11, commit 5d2c959b; 5865e229/06945274 repeat it): stale, debrief and ru deposit wording.
+    ('renter/renter_text.py', ('vi', 'stale')): 'Nút này không còn hiệu lực.',
+    ('renter/renter_text.py', ('vi', 'debrief_ask')): 'Buổi xem lúc {at} với {broker} xong chưa bạn? Cho mình biết cảm nhận từng căn nhé, mỗi căn một chạm.',
+    ('renter/renter_text.py', ('vi', 'debrief_stop')): 'Dừng ở đây',
+    ('renter/renter_text.py', ('en', 'stale')): 'This button is no longer active.',
+    ('renter/renter_text.py', ('en', 'debrief_ask')): 'Is your {at} viewing with {broker} finished? Tell us how each home felt, one tap per home.',
+    ('renter/renter_text.py', ('en', 'debrief_stop')): 'Stop here',
+    ('renter/renter_text.py', ('ru', 'stale')): 'Эта кнопка больше не действует.',
+    ('renter/renter_text.py', ('ru', 'debrief_verdict_not_viewed')): 'Не удалось посмотреть',
+    ('renter/renter_text.py', ('ru', 'debrief_ask')): 'Просмотр в {at} с {broker} уже закончился? Оцените каждый вариант одним нажатием.',
+    ('renter/renter_text.py', ('ru', 'debrief_stop')): 'Закончить',
+    ('renter/renter_text.py', ('ru', 'followup_deposited')): 'Внесён залог / подписан договор',
+    ('renter/renter_text.py', ('ru', 'answer_deposited_signed')): 'Залог внесён / договор подписан',
+    ('renter/renter_text.py', ('zh', 'stale')): '这个按钮已经失效。',
+    ('renter/renter_text.py', ('zh', 'debrief_ask')): '您与 {broker} 在 {at} 的看房结束了吗？请一键评价每套房。',
+    ('renter/renter_text.py', ('zh', 'debrief_stop')): '到此为止',
+    ('renter/renter_text.py', ('ko', 'stale')): '더 이상 사용할 수 없는 버튼입니다.',
+    ('renter/renter_text.py', ('ko', 'debrief_ask')): '{at}에 {broker}님과 본 집은 어떠셨나요? 집마다 한 번씩 눌러 알려 주세요.',
+    ('renter/renter_text.py', ('ko', 'debrief_stop')): '여기서 끝내기',
+    # RENTERINTAKE A (Khanh 03/12, commit 38cd000c): vi ask_text old value (tx4_guard writes it as [[You]]).
+    ('renter/renter_text.py', ('vi', 'ask_text')): 'Bạn hãy viết đầy đủ nhu cầu thuê trong một tin nhắn.',
     # VICOPY cau 84 (Khanh 05/12, PHONEGATE): the vi greeting only, same old value as tx4_guard.RENTERINTAKEA_CHANGED.
     ("renter/renter_text.py", ("vi", "greeting")):
         "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới bạn chọn.",
