@@ -13,11 +13,13 @@ Zalo nhận số điện thoại HOẶC link https://zalo.me/... (30/11). Số v
 Ảnh mã QR Zalo (png/jpg/webp, tối đa 2 MB) lưu bằng kho ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn /media/<uuid>
 nằm trong JSON (zalo.qr). Tải ảnh lên không tính là «đã lưu»: chỉ khi một kênh có công tắc «show» mới coi là đã bấm Lưu.
 
-Luật nguồn khách (24/11, không đổi): /s/ là link MG tự gửi nên hiện đủ kênh MG bật; khách TrueNest ẩn danh (bot khách, kho)
-vẫn che số tới khi MG chốt lịch, do renter/ và kho quyết, không qua hàm này.
+Luật nguồn khách (24/11; Khanh chốt lại 05/12, PHONEGATE): khách của chính MG (MG tự thêm, hoặc đến qua link/trang của MG)
+thấy ngay tên, số và Zalo; khách đến qua TrueNest (bot khách, kho chung) chỉ thấy số và Zalo sau khi chốt giờ xem. Trang /s/
+hỏi share_contact_visible(); bot khách và kho vẫn tự che số trong renter/ như cũ.
 """
 import json
 import re
+import sqlite3
 from contextlib import closing
 
 from .core import connect, _now
@@ -304,6 +306,42 @@ def public_channels(broker):
             item["qr"] = v[ch]["qr"]
         out.append(item)
     return out
+
+
+# PHONEGATE (Khanh 05/12/2026): sources of a client who came through TrueNest (renter bot, shared stock), not through the
+# broker. renter/renter_schedule.py writes 'renter_bot' when it makes the broker's client at the fixed viewing hour.
+TRUENEST_CLIENT_SOURCES = ("renter_bot",)
+
+
+def share_contact_visible(broker_id, client_id, path=None):
+    """Whether the /s/ page of this broker may show his phone, Zalo and other channels to the page's client.
+
+    The broker's own client (added by hand, a /s/ booking, a bridge or group chat) and a page tied to no client (a link the
+    broker spread himself: copy-link, inline, Guest) see them at once. A TrueNest client sees them only once a viewing
+    hour is fixed: the renter-bot contact was released (renter_contact_intents.contact_released_at), or the broker has a
+    scheduled or done viewing with this client. An unreadable state counts as not fixed (the number stays hidden)."""
+    if not client_id:
+        return True
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT source FROM clients WHERE id=? AND broker_id=?",
+                               (client_id, broker_id)).fetchone()
+        except sqlite3.OperationalError:     # no source column yet: no client can be marked TrueNest
+            return True
+        if not row or (row["source"] or "") not in TRUENEST_CLIENT_SOURCES:
+            return True
+        try:
+            released = conn.execute(
+                "SELECT 1 FROM renter_contact_intents WHERE broker_id=? AND client_id=?"
+                " AND contact_released_at IS NOT NULL LIMIT 1", (broker_id, client_id)).fetchone()
+            if released:
+                return True
+            fixed = conn.execute(
+                "SELECT 1 FROM viewings WHERE broker_id=? AND client_id=? AND status IN ('scheduled','done') LIMIT 1",
+                (broker_id, client_id)).fetchone()
+            return bool(fixed)
+        except sqlite3.OperationalError:
+            return False
 
 
 def _write_qr(broker_id, qr, path=None):

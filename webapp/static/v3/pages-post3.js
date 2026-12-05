@@ -238,7 +238,7 @@
         '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
         '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p></section>' +
         (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '') +
-        '<p class="v3-post-fn">' + I.lock(16) + '<span>Khách chỉ thấy số điện thoại của bạn sau khi chốt lịch xem.</span></p>' +
+        '<p class="v3-post-fn">' + I.lock(16) + '<span>Khách của anh/chị thấy ngay tên, số điện thoại và Zalo của anh/chị. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.</span></p>' +
         '<p class="v3-snd-res" data-result role="status"></p>';
     }
     function load() { var p = { listing_ids: ids, lang: lang, template: template }; if (cid) p.client_id = cid; return API.sendPreview(p); }

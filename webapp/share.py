@@ -1430,10 +1430,14 @@ def _state_language(page, requested_lang, accept_language):
     return _browser_language(accept_language) or "vi"
 
 
-def _contact_tuple(broker, lang):
-    """(name, phone, plain Zalo number, extra channels) of the broker who owns the link or the page."""
+def _contact_tuple(broker, lang, visible=True):
+    """(name, phone, plain Zalo number, extra channels) of the broker who owns the link or the page.
+    visible=False (PHONEGATE 05/12, db.broker_contacts.share_contact_visible): only the name; the card then shows the
+    booking button in place of the number and the channels."""
     bname = (broker.get("display_name") or broker.get("name")
              or share_text.text(lang, "broker_default"))
+    if not visible:
+        return (bname, "", "", [])
     bphone = broker.get("phone") or ""
     # CONTACTSET 29/11: this link is the broker's own, so every channel the broker switched on shows (Telegram / Zalo /
     # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
@@ -1471,7 +1475,9 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         return _error_page("not_found", _state_language(None, requested_lang, accept_language)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
-    contact = _contact_tuple(broker, lang)
+    from db import broker_contacts
+    contact = _contact_tuple(broker, lang, visible=broker_contacts.share_contact_visible(
+        page["broker_id"], page.get("client_id")))
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
