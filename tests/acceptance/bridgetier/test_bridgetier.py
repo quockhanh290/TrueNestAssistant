@@ -692,7 +692,7 @@ def test_other_kinds_keep_id_order_ahead_of_free_leads(w, monkeypatch):
 def test_premium_card_lists_the_bridge_first(w):
     from db import brokers
     prem = [c for c in brokers.plan_cards() if c["tier"] == "premium"][0]
-    assert prem["benefits_vi"][:len(C6)] == C6, prem["benefits_vi"]           # C6 duyệt 04/12, sửa 05/12; đầu danh sách
+    assert prem["benefits_vi"][1:1 + len(C6)] == C6, prem["benefits_vi"]     # C6; cau 81 (05/12): sau dong «Toàn bộ tính năng gói Miễn phí»
     assert not any("Zalo/WhatsApp" in b for b in prem["benefits_vi"])         # Khanh 05/12: cầu không là quyền Premium
     free = [c for c in brokers.plan_cards() if c["tier"] == "free"][0]
     assert not any("Zalo/WhatsApp" in b for b in free["benefits_vi"])

@@ -163,7 +163,12 @@ def _plans_text(uid, pn):
                      f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]) +
                      (f"\n⚠️ <i>{_html.escape(card['note_vi'])}</i>" if card.get("note_vi") and card["tier"] == "premium" else ""))
     lines.append("\nThanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán.")
-    lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
+    if tier == "free":
+        lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
+    else:    # Khanh 05/12: Premium has no pay button, so no transfer block; only the expiry, in the sentence safe mode uses
+        expires = (db.get_broker(uid) or {}).get("tier_expires_at")
+        lines.append("\n" + (paysafe_text.R1_PREMIUM_VI.format(pn=pn.capitalize(), date=vntime.fmt(expires)) if expires
+                             else paysafe_text.R1_PREMIUM_NODATE_VI.format(pn=pn.capitalize())))
     return f"\n".join(lines)
 
 
