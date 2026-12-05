@@ -42,6 +42,13 @@ def test_premium_gate_uses_displayed_pro_price_not_empty_brackets():
     assert "()" not in text
 
 
+def test_plans_screen_free_card_shows_zero_price_not_the_name_twice():
+    with patch.object(feat_premium.gate, "payment_safe_mode", return_value=False):
+        text = feat_premium._plans_text(987001, "anh")
+    assert "<b>Miễn phí — 0 ₫</b>" in text
+    assert "Miễn phí — Miễn phí" not in text
+
+
 def vn_epoch(y, mo, d, h=0, mi=0):
     return _dt.datetime(y, mo, d, h, mi, tzinfo=VN).timestamp()
 
