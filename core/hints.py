@@ -34,8 +34,8 @@ HINTS = {
     ),
     "deals": (
         "💰 <b>Hoa hồng</b>\n\n"
-        "Theo dõi hoa hồng từ các giao dịch đã chốt.\n"
-        "Em tính 20% platform tự động, {pn} chỉ cần up bill."
+        "Theo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí 30% trên hoa hồng"
+        " thực nhận; giai đoạn thử nghiệm được miễn."
     ),
     "match": (
         "🤝 <b>Liên môi giới</b>\n\n"
