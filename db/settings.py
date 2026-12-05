@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from core import config
 from .core import connect, _now
 from .broker_terms import FEETOGGLE_TEXT
+from . import paysafe_text
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +66,11 @@ class Spec:
     env_one_only: bool = False     # the old code accepted only "1" as on (REPLY_AI): "true" in env stays off
     legacy: tuple | None = None    # (module, attr[, dict key[, divisor]]) read as "env" when it differs from default
 
+    @property
+    def label(self):
+        """Short alias of ``label_vi`` (PAYSAFE test reads ``REGISTRY[key].label``)."""
+        return self.label_vi
+
 
 def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
     return Spec(type_, default, group, label, help_, unit, lo, hi, **kw)
@@ -95,6 +101,10 @@ REGISTRY: dict[str, Spec] = {
     "PILOT_MODE": _s("bool", False, "money", "Chế độ dùng thử",
                      FEETOGGLE_TEXT["pilot_help_vi"],
                      money=True, storage="pilot_mode"),
+    # PAYSAFE (04/12): on = bot + mini app hide Premium price/transfer; /premium web page stays open. Read only via
+    # db.gate.payment_safe_mode(). Fallback: env PAYMENT_SAFE_MODE=1 + restart.
+    "PAYMENT_SAFE_MODE": _s("bool", False, "money", paysafe_text.ADMIN_LABEL_VI, paysafe_text.ADMIN_HELP_VI,
+                            money=True),
     "PREMIUM_PRICE_VND": _s("int", 149_000, "money", "Giá Premium",
                             "Giá một tháng Premium.",
                             "₫/tháng", 10_000, 5_000_000, money=True),
@@ -203,7 +213,7 @@ GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Ti�
 MENU_OF = {
     "TRUENEST_FEE_ENABLED": "switch", "TRANSLATION_ENABLED": "switch", "LISTING_AI": "switch",
     "REPLY_AI": "switch", "DESC_AI": "switch",
-    "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money",
+    "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money", "PAYMENT_SAFE_MODE": "money",
     "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",

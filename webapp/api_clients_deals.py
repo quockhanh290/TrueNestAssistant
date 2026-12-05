@@ -97,10 +97,17 @@ def premium_status_api(broker_id):
             remaining = max(0, limit - db.get_trial_usage(broker_id, feature))
         trials[feature] = {"remaining": remaining, "limit": limit}
     plans = db.brokers.plan_cards()
-    return {"tier": tier, "tier_expires_at": expires,
-            "trial_available": db.gate.personal_trial_available(broker_id),
-            "pending": ({k: pending.get(k) for k in ("id", "tier_requested", "created_at")}
-                        if pending else None), "trials": trials, "plans": plans}, 200
+    safe = db.gate.payment_safe_mode()
+    if safe:    # PAYSAFE (P3): no price, no transfer, no fee note inside Telegram; the web page keeps them
+        plans = [{k: v for k, v in card.items() if k not in ("transfer_info", "price_vnd", "note_vi")}
+                 for card in plans]
+    out = {"tier": tier, "tier_expires_at": expires,
+           "trial_available": db.gate.personal_trial_available(broker_id),
+           "pending": ({k: pending.get(k) for k in ("id", "tier_requested", "created_at")}
+                       if pending else None), "trials": trials, "plans": plans, "safe_mode": safe}
+    if safe:
+        out["account_code"] = str(broker_id)
+    return out, 200
 
 
 # ---------------------------------------------------------------- referral
@@ -1327,6 +1334,9 @@ def set_notify_pref_api(broker_id, pref, value):
 
 def request_premium_api(broker_id, tier):
     """Broker asks for a Premium upgrade."""
+    if db.gate.payment_safe_mode():     # PAYSAFE (P3): the mini app no longer takes payment requests
+        from db import paysafe_text
+        return {"error": "gone", "error_vi": paysafe_text.R0_VI}, 410
     refusal = db.brokers.premium_request_refusal(broker_id, tier)
     if refusal:
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, (409 if refusal["kind"] != "bad_tier" else 400)

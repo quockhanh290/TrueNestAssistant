@@ -628,6 +628,12 @@
       });
     });
     handle = UI.load(body, function () { return API.premiumStatus(); }, function (st) {
+      /* PAYSAFE (04/12): 'Gói của tôi' và 'Mã tài khoản: ' chép nguyên văn db/paysafe_text.py R5_TITLE_VI / R1_CODE_VI (test so). */
+      var safe = !!st.safe_mode;
+      if (safe) {
+        if (ctx.setTitle) ctx.setTitle('Gói của tôi');
+        var head = ctx.el.querySelector('h1'); if (head) head.textContent = 'Gói của tôi';
+      }
       var cur = st.tier || 'free', exp = Number(st.tier_expires_at) || 0, days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;
       var h = '<div class="tn-card tn-sum">' + UI.tile('tag', TIER_ACC[cur] || 'blue', 40, 22) + '<div style="flex:1;min-width:0"><div class="tn-hint">Gói hiện tại</div><div class="tn-num tn-sum__v">' + esc(TIER[cur] || cur) + '</div>' +
         (exp && cur !== 'free' ? '<div class="tn-hint">đến ' + esc(UI.fmtDate(exp)) + '</div>' : '') + '</div>' +
@@ -636,11 +642,12 @@
       if (st.pending) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + (TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + UI.fmtDate(st.pending.created_at) + ')' : '') + '.') + '</div>';
       if (st.trial_available) h += '<button type="button" class="tn-btn" data-trial style="margin-top:10px">Dùng thử Premium 14 ngày</button>';
       if (askErr) h += '<p class="form-error" role="alert" style="margin-top:10px">' + esc(askErr) + '</p>';
+      if (safe) h += '<div class="tn-fnote">Mã tài khoản: ' + esc(st.account_code || '') + '</div>';
       h += UI.sec('Các gói') + '<div class="tn-list">' + (st.plans || []).map(function (pl) {
-        var lines = pl.benefits_vi || [], canAsk = (RANK[pl.tier] || 0) > (RANK[cur] || 0) && !st.pending;
+        var lines = pl.benefits_vi || [], canAsk = !safe && (RANK[pl.tier] || 0) > (RANK[cur] || 0) && !st.pending;
         return '<article class="tn-card tn-plan' + (pl.tier === cur ? ' is-cur' : '') + '"><div class="tn-plan__top">' + UI.tile('tag', TIER_ACC[pl.tier] || 'blue', 36, 20) +
           '<div class="tn-plan__t"><b>' + esc(TIER[pl.tier] || pl.tier) + '</b>' + (pl.tier === cur ? UI.pill('Gói hiện tại', 'open') : pl.tier === pend ? UI.pill('Đang chờ duyệt', 'soon', 'clock') : '') + '</div>' +
-          (pl.price_vnd ? '<span class="tn-price">' + esc(vnd(pl.price_vnd)) + '<small>/tháng</small></span>' : UI.pill('Miễn phí', 'open')) + '</div>' +
+          (safe ? '' : pl.price_vnd ? '<span class="tn-price">' + esc(vnd(pl.price_vnd)) + '<small>/tháng</small></span>' : UI.pill('Miễn phí', 'open')) + '</div>' +
           (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
           (pl.note_vi && pl.tier === 'premium' ? '<p class="tn-hint" data-plan-note>' + esc(pl.note_vi) + '</p>' : '') +
           (pl.price_vnd && pl.transfer_info ? '<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') +
@@ -656,7 +663,7 @@
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }
-      h += '<div class="tn-fnote">Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</div>';
+      if (!safe) h += '<div class="tn-fnote">Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</div>';
       return h;
     }, { what: 'thông tin gói', skeleton: UI.skWrap(UI.skCard(10) + gap(UI.skCard(60)) + gap(UI.skCard(60))) });
     return { buttons: function () { return {}; } };

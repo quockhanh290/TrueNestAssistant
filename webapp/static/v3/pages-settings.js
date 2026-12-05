@@ -862,17 +862,20 @@
   var FEATURE = { xbroker_match: 'Liên kết môi giới: trả lời yêu cầu không giới hạn' };
   /* db.brokers.plan_cards trả câu này khi quản trị chưa cài ngân hàng/MoMo: không cho môi giới thấy (V3FIX 27/11). */
   var NO_TRANSFER = 'Chưa cài thông tin chuyển khoản';
-  function planCard(pl, cur, pend) {
+  /* PAYSAFE (04/12): hai câu chép nguyên văn db/paysafe_text.py R5_TITLE_VI và phần chữ của R1_CODE_VI (test so). */
+  var SAFE_TITLE = 'Gói của tôi', SAFE_CODE = 'Mã tài khoản: ';
+  function planCard(pl, cur, pend, safe) {
     var lines = pl.benefits_vi || [];
     return '<article class="v3-plan' + (pl.tier === cur ? ' is-cur' : '') + '"><b class="v3-plan__n">' + esc(TIER[pl.tier] || pl.tier) + '</b>' +
       (pl.tier === cur ? '<span class="v3-bd">Gói hiện tại</span>' : pl.tier === pend ? '<span class="v3-bd v3-bd--soft">Đang chờ duyệt</span>' : '') +
-      '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd)) : '0 đ') + '</div><div class="v3-plan__u">' + (pl.price_vnd ? 'mỗi tháng' : 'mãi mãi') + '</div>' +
+      (safe ? '' : '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd)) : '0 đ') + '</div><div class="v3-plan__u">' + (pl.price_vnd ? 'mỗi tháng' : 'mãi mãi') + '</div>') +
       (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
       /* FEEBLOCK: Premium khong bao gom khach TrueNest (note_vi tu plan_cards; hien tren the Premium, mau 08). */
       (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>' + esc(pl.note_vi) + '</span></div>' : '') +
       (pl.price_vnd && pl.transfer_info && String(pl.transfer_info).trim() !== NO_TRANSFER ?'<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') + '</article>';
   }
-  App.route('/profile/upgrade', 'Nâng cấp gói', function (ctx) {
+  /* PAYSAFE: tiêu đề là hàm để setTitle(SAFE_TITLE) đổi được khi chế độ an toàn bật (router.js chỉ đổi tiêu đề hàm). */
+  App.route('/profile/upgrade', function (data) { return data || 'Nâng cấp gói'; }, function (ctx) {
     ctx.el.innerHTML = U3.page('Nâng cấp gói', '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]'), asking = false, askErr = '', handle = null;
     body.addEventListener('click', function (ev) {
@@ -898,13 +901,19 @@
       });
     });
     handle = UI.load(body, function () { return API.premiumStatus(); }, function (st) {
+      var safe = !!st.safe_mode;
+      if (safe) {
+        if (ctx.setTitle) ctx.setTitle(SAFE_TITLE);
+        var head = ctx.el.querySelector('h1'); if (head) head.textContent = SAFE_TITLE;
+      }
       var cur = st.tier || 'free', exp = num(st.tier_expires_at), days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;
       var pend = st.pending ? st.pending.tier_requested : '';
       var h = '<p class="v3-sub v3-mono">Bạn đang dùng ' + esc(TIER[cur] || cur) + (exp && cur !== 'free' ? ' · đến ' + esc(UI.fmtDate(exp)) + (days > 0 ? ' (còn ' + days + ' ngày)' : '') : '') + '</p>';
       if (st.pending) h += '<div class="tn-card v3-card" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + (TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + UI.fmtDate(st.pending.created_at) + ')' : '') + '.') + '</div>';
       if (askErr) h += '<p class="form-error" role="alert">' + esc(askErr) + '</p>';
       var plans = st.plans || [];
-      h += '<div class="v3-plans">' + plans.map(function (pl) { return planCard(pl, cur, pend); }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
+      if (safe) h += '<p class="v3-sub v3-mono">' + SAFE_CODE + esc(st.account_code || '') + '</p>';
+      h += '<div class="v3-plans">' + plans.map(function (pl) { return planCard(pl, cur, pend, safe); }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
       var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
       if (tr.length) {
         h += UI.sec('Lượt thử của ' + UI.address()) + UI.rows(tr.map(function (f) {
@@ -913,9 +922,9 @@
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }
-      h += '<p class="v3-note">' + I.lock(16) + '<span>Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</span></p>';
-      /* Nut day: dung mot hanh dong chinh (gui yeu cau nang cap), mot nut phu (dung thu) khi con. */
-      var up = plans.filter(function (pl) { return (RANK[pl.tier] || 0) > (RANK[cur] || 0) && pl.price_vnd; })[0];
+      if (!safe) h += '<p class="v3-note">' + I.lock(16) + '<span>Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</span></p>';
+      /* Nut day: dung mot hanh dong chinh (gui yeu cau nang cap), mot nut phu (dung thu) khi con. PAYSAFE: khong nut nang cap. */
+      var up = safe ? null : plans.filter(function (pl) { return (RANK[pl.tier] || 0) > (RANK[cur] || 0) && pl.price_vnd; })[0];
       if (up && !st.pending) {
         h += '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-ask="' + esc(up.tier) + '">Nâng cấp ' + esc(TIER[up.tier] || up.tier) + '</button>' +
           (st.trial_available ? '<button type="button" class="v3-bbtn v3-bbtn--soft" data-trial>Thử 14 ngày</button>' : '') + '</div>';
