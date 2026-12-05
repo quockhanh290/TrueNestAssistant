@@ -5,6 +5,7 @@ Run:  python -m pytest tests/test_paysafe_web.py --timeout=120 -q
 """
 import _layout  # noqa: F401  reorg: topic dirs on sys.path
 import json
+from html import escape
 import re
 import sqlite3
 from pathlib import Path
@@ -85,8 +86,12 @@ class TestPremiumPage(PremiumWebBase):
         self.assertIn('<html lang="en"', html)
         T = self.pp.TEXTS["en"]
         self.assertIn(T["title"], html)
+        per_hour = settings.get("LISTING_RATE_PREMIUM_PER_HOUR")
         for b in T["benefits"]:
-            self.assertIn(b, html)
+            self.assertIn(f"<li>{escape(b.format(n=per_hour))}</li>", html)
+        self.assertNotIn("{n}", html)
+        prem = next(c for c in db.brokers.plan_cards() if c["tier"] == "premium")
+        self.assertEqual(len(T["benefits"]), len(prem["benefits_vi"]))
         self.assertEqual(set(self.pp.TEXTS["vi"]) - {"benefits", "note"}, set(T) - {"benefits", "note"})
 
     def test_english_fee_sentence_follows_the_switch_like_vietnamese(self):

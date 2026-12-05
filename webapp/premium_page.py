@@ -43,8 +43,15 @@ TEXTS = {
     "lead": "More tools for agents to match clients and post listings faster.",
     "per_month": "/ month",
     "benefits_head": "Premium includes",
-    "benefits": ["Get new renter alerts first (a few seconds earlier)", "Alerts when a new listing matches a client", "Search in plain language",
-                 "Posts in Korean, Chinese and Russian too", "Post requests to other agents", "Your own message templates"],
+    "benefits": ["Everything in the Free plan",
+                 "Get new renter alerts first (a few seconds earlier)",
+                 "Instant alerts when a new home matches a client",
+                 "Search in plain language",
+                 "Chinese, Korean and Russian supported too",
+                 "Unlimited cross-agent requests",
+                 "Message templates: ready-made and your own",
+                 "A personal agent page under the agent's name",
+                 "Up to {n} new listings per hour"],
     "note": "Premium does not include client referrals from TrueNest.",
     "how_head": "How to pay",
     "steps": ["Transfer {price} to the account below.",
@@ -104,6 +111,8 @@ def page(q_lang=None, accept_language=None):
         premium = next(c for c in db.brokers.plan_cards() if c["tier"] == "premium")
         benefits, note = premium["benefits_vi"], broker_terms.plan_note_vi()
     else:
+        per_hour = settings.get("LISTING_RATE_PREMIUM_PER_HOUR")    # {n}: same admin setting as the vi card
+        t = dict(t, benefits=[b.format(n=per_hour) for b in t["benefits"]])
         benefits, note = t["benefits"], t["note"]
         if fee_charging_now():
             note += _NOTE_FEE_EN.format(rate=broker_terms.numbers()["rate_text"])
