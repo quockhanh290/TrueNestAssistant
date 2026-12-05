@@ -16,13 +16,13 @@
    * không có mốc Dọn vào (move_in_date chỉ có ở GET /api/deal/{id}, api2.js chưa có hàm deal()), không có nút nộp phí
    * (Khanh 23/11: nút là "Đã nộp phí sàn" = tải ảnh bill, cần API.dealFeeBill chưa có trong api2.js). */
   function feeStep(d, data) {
-    if (d.paid) return { done: true, text: 'Đã nộp phí sàn, admin đã xác nhận' };
+    if (d.paid) return { done: true, text: 'Đã trả phí giới thiệu, TrueNest đã xác nhận' };
     if (d.bill_pending) return { done: false, text: 'Chờ admin duyệt · đã gửi ảnh hóa đơn' };
-    if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: 'Phí sàn đang ẩn trong đợt dùng thử' };
+    if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: 'Phí giới thiệu được miễn trong giai đoạn thử nghiệm' };
     /* COMMREC 29/11: phi cua chinh deal nay (may chu tra platform_fee_vnd khi phi hien), khong lay tong no ca thang. */
-    if (d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0) return { done: true, text: 'Không có phí sàn phải nộp' };
-    if (n0(data.fee_owed_vnd) <= 0) return { done: true, text: 'Không có phí sàn phải nộp' };
-    return { done: false, text: 'Chưa nộp phí sàn · gửi ảnh hóa đơn chuyển khoản cho bot' };
+    if (d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0) return { done: true, text: 'Không có phí giới thiệu phải trả' };
+    if (n0(data.fee_owed_vnd) <= 0) return { done: true, text: 'Không có phí giới thiệu phải trả' };
+    return { done: false, text: 'Chưa trả phí giới thiệu · gửi ảnh chứng từ chuyển khoản cho bot' };
   }
   function stepHtml(key, done, title, sub) {
     return '<li class="v3-dstep' + (done ? ' is-done' : '') + '" data-step="' + key + '"><span class="v3-dstep__dot" aria-hidden="true"></span>' +
@@ -32,7 +32,7 @@
     var fee = feeStep(d, data || {});
     return '<ol class="tn-card v3-dsteps v3-gap" aria-label="Các mốc giao dịch">' +
       stepHtml('closed', true, 'Chốt thuê', fullDay(d.closed_at) + ' · hoa hồng ' + UI.fmtMoney(d.commission_vnd)) +
-      stepHtml('fee', fee.done, 'Phí sàn', fee.text) + '</ol>';
+      stepHtml('fee', fee.done, 'Phí giới thiệu', fee.text) + '</ol>';
   }
 
   /* COMMREC 29/11: deal khong tinh phi (khach rieng, phi 0) khong mang nhan phi; may chu xep no vao nhom closed. */
@@ -68,11 +68,11 @@
         goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
       if (!total) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
       h += '<div class="v3-tiles v3-tiles--one v3-gap">' + (showFee ?
-        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: (owing ? '' : 'không còn nợ · ') + 'đã nộp ' + UI.fmtMoney(data.fee_paid_vnd) + ' trong tháng' }) :
-        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử chưa tính phí sàn' })) + '</div>';
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí giới thiệu còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: (owing ? '' : 'không còn nợ · ') + 'đã nộp ' + UI.fmtMoney(data.fee_paid_vnd) + ' trong tháng' }) :
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí giới thiệu còn nợ', value: 'được miễn', hint: 'giai đoạn thử nghiệm miễn phí giới thiệu' })) + '</div>';
       if (owing) {
-        if (closed.length) h += UI.sec(closed.some(noFee) ? 'Không còn nợ phí sàn' : 'Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
-        if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+        if (closed.length) h += UI.sec(closed.some(noFee) ? 'Không còn nợ phí giới thiệu' : 'Đã trả phí giới thiệu', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+        if (pending.length) h += UI.sec('Còn nợ phí giới thiệu', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
       } else {
         h += UI.sec('Đã chốt', '<span class="tn-sec__n">' + total + '</span>') + '<div class="tn-rows v3-grp">' + closed.concat(pending).map(function (d) { return dealRow(d, false); }).join('') + '</div>';
       }
@@ -90,7 +90,7 @@
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">Sửa hoa hồng</h1><div data-detail></div></div>';
     var box = ctx.el.querySelector('[data-detail]');
     function lockedText(d) {
-      return d.paid ? 'Giao dịch này đã trả phí sàn nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
+      return d.paid ? 'Giao dịch này đã trả phí giới thiệu nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
         'Hóa đơn của giao dịch này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
     }
     function values() {

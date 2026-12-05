@@ -14,8 +14,8 @@ _STATIC = os.path.join(_HERE, "static")
 _LINK_RE = r'<a [^>]*href="\{\{%s\}\}"[^>]*>.*?</a>'
 
 _META = {
-    "vi": ("TrueNest · Giải pháp toàn diện cho thuê bất động sản",
-           "Từ đăng tin đến chốt deal, cho môi giới và người tìm thuê ở Đà Nẵng. Daisy giúp môi giới quản lý tin và khớp khách, Ember giúp người thuê nhận đúng căn."),
+    "vi": ("TrueNest · Kết nối môi giới và người thuê",
+           "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản."),
     "en": ("TrueNest · The end-to-end solution for rental agents and renters",
            "From listing to closing the deal, for rental agents and renters in Da Nang. Daisy manages listings and matches clients, Ember brings renters the right homes."),
 }

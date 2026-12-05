@@ -152,7 +152,7 @@ def deal_fee_vnd(deal, commission_vnd=None):
 
 # COMMREC 29/11: the one sentence bot and mini app show after recording a deal that owes no fee (own client, or the
 # fee switch was off). Before, the mini app said "trial mode hides the fee" here even with the trial off.
-NO_FEE_NOTE_VI = "Khoản này không tính phí sàn."
+NO_FEE_NOTE_VI = "Khoản này không tính phí giới thiệu."
 
 
 def fee_state(deal, shown):

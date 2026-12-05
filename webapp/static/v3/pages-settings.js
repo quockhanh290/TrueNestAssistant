@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, T = UI.T || function (x) { return x; }, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, TH = window.TrueNestTheme, I = UI.ICON, esc = UI.esc;
-  var TIER = { free: 'Free', premium: 'Premium' };
+  var TIER = { free: 'Miễn phí', premium: 'Premium' };
   var TIER_ACC = { free: 'blue', premium: 'orange' };
   var RANK = { free: 0, premium: 1 };
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -127,15 +127,15 @@
           '<span class="v3-brg__t">Liên kết lúc ' + esc(UI.fmtDateTime(l.linked_at)) + '</span></li>';
       }).join('') + '</ul>';
     } else if (s === 'none') {
-      h += '<p class="v3-brg__p">Chưa liên kết. Tin bạn chuyển tiếp trên ' + esc(b.app) + ' chưa về được bot.</p>';
+      h += '<p class="v3-brg__p">Chưa liên kết. Tin chuyển tiếp trên ' + esc(b.app) + ' chưa về được bot.</p>';
     } else {
       h += '<p class="v3-brg__p">Bot này chưa bật cầu ' + esc(b.name) + ' nên chưa liên kết được. Khi bật, mục này sẽ cho lấy mã.</p>';
     }
     if (code) {
       /* LINKQR (Khanh 28/11): câu bước, nhãn nút, link, QR đều do máy chủ trả (db/bridge_links.link_payload), cùng câu với bot. */
       var tx = code.texts || {}, steps = tx.steps && tx.steps.length ? tx.steps :
-        ['Sao chép mã ở trên.', 'Mở ' + b.app + ', gửi mã cho ' + b.to + '.', 'Nhận tin «Đã liên kết» là xong: tin bạn chuyển tiếp trên ' + b.app + ' sẽ tự về bot Telegram này.'];
-      h += '<div class="v3-brg__code"><span class="v3-brg__lb">Mã liên kết của bạn</span><b class="v3-brg__c" data-brg-code>' + esc(code.code) + '</b>' +
+        ['Sao chép mã ở trên.', 'Mở ' + b.app + ', gửi mã cho ' + b.to + '.', 'Nhận tin «Đã liên kết» là xong: tin chuyển tiếp trên ' + b.app + ' sẽ tự về bot Telegram này.'];
+      h += '<div class="v3-brg__code"><span class="v3-brg__lb">Mã liên kết</span><b class="v3-brg__c" data-brg-code>' + esc(code.code) + '</b>' +
         '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.code) + '">' + I.clipboard(16) + 'Sao chép</button></div>';
       if (code.open_url && tx.button) {
         h += '<button type="button" class="tn-btn v3-brg__open" data-brg-open="' + k + '">' + I.send(16) + esc(tx.button) + '</button>';
@@ -180,8 +180,8 @@
       bad: 'Nhập số WhatsApp kèm mã quốc gia, ví dụ +84 905 123 456, hoặc số 0905 123 456.' }
   };
   var CT_SRC = { phone: 'Lấy từ số điện thoại trong hồ sơ', telegram: 'Lấy từ tên người dùng Telegram', bridge: 'Lấy từ tài khoản WhatsApp đã liên kết' };
-  var CT_IDLE = 'Nút Gọi luôn hiển thị nếu hồ sơ có số điện thoại. Các kênh đã tắt sẽ không hiển thị trên trang chia sẻ.';
-  var CT_DIRTY = 'Có thay đổi chưa lưu. Bấm «Lưu thay đổi» để áp dụng cho trang chia sẻ.';
+  var CT_IDLE = 'Nút Gọi luôn hiển thị nếu hồ sơ có số điện thoại. Các kênh đã tắt sẽ không hiển thị trên trang giới thiệu căn.';
+  var CT_DIRTY = 'Có thay đổi chưa lưu. Bấm «Lưu thay đổi» để áp dụng cho trang giới thiệu căn.';
   var QR_TYPES = ['image/png', 'image/jpeg', 'image/webp'], QR_MAX = 2 * 1024 * 1024;
   var QR_BAD_TYPE = 'Vui lòng chọn ảnh PNG, JPG hoặc WebP.', QR_BAD_SIZE = 'Ảnh vượt quá 2 MB. Vui lòng chọn ảnh nhỏ hơn.';
   function ctShown(c) {
@@ -217,7 +217,7 @@
       '<label class="v3-spost__lb" for="ct-' + k + '">' + esc(m.label) + '</label>' +
       '<input id="ct-' + k + '" class="v3-ct__in" name="' + k + '" type="text" inputmode="' + m.mode + '" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="' + esc(m.ph) + '" value="' + esc(ctInputText(k, c.value)) + '">' +
       '<p class="v3-ct__err" data-ct-err role="alert" hidden></p>' +
-      '<div class="v3-ct__sw"><span id="ct-sw-' + k + '">Hiện trên trang chia sẻ</span><button type="button" class="switch" role="switch" aria-labelledby="ct-sw-' + k + '" aria-checked="' + (!!c.show) + '" data-ct-sw="' + k + '"><i></i></button></div>' +
+      '<div class="v3-ct__sw"><span id="ct-sw-' + k + '">Hiện trên trang giới thiệu căn</span><button type="button" class="switch" role="switch" aria-labelledby="ct-sw-' + k + '" aria-checked="' + (!!c.show) + '" data-ct-sw="' + k + '"><i></i></button></div>' +
       (k === 'zalo' ? '<div class="v3-ct__qr" data-ct-qrbox>' + ctQrHtml(c.qr) + '</div>' : '') + '</div>';
   }
   /* Anh ma QR Zalo (30/11): tai len ngay (khong cho bam Luu), khach cham nut Zalo tren /s/ thi thay ma. */
@@ -229,7 +229,7 @@
         : '<button type="button" class="tn-btn tn-btn--soft" data-ct-qr-pick>Tải ảnh lên</button>') +
       '<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-ct-qr-file>' +
       '<p class="v3-ct__err" data-ct-qr-err role="alert" hidden></p>' +
-      '<p class="tn-fnote">' + 'Định dạng PNG, JPG hoặc WebP, tối đa 2 MB. Khách có thể quét mã QR khi bấm nút Zalo trên trang chia sẻ.' + '</p>';
+      '<p class="tn-fnote">' + 'Định dạng PNG, JPG hoặc WebP, tối đa 2 MB. Khách có thể quét mã QR khi bấm nút Zalo trên trang giới thiệu căn.' + '</p>';
   }
   function ctPreview(phone, d) {
     var chips = [];
@@ -240,7 +240,7 @@
     return chips.length ? chips.join('') : '<span class="tn-fnote">Chưa có kênh liên hệ nào</span>';
   }
   function ctHtml(p, d) {
-    return '<p class="v3-note">' + I.phone(16) + '<span>Chọn các kênh liên hệ hiển thị trên trang chia sẻ. Nút Gọi sử dụng số điện thoại trong hồ sơ.</span></p>' +
+    return '<p class="v3-note">' + I.phone(16) + '<span>Chọn các kênh liên hệ hiển thị trên trang giới thiệu căn. Nút Gọi sử dụng số điện thoại trong hồ sơ.</span></p>' +
       '<div class="tn-card v3-card v3-ct-pv"><div class="v3-spost-pv__h"><b>Xem trước thông tin liên hệ</b></div><div class="v3-ct-pv__c" data-ct-pv>' + ctPreview(p.phone, d) + '</div></div>' +
       CT_ORDER.map(function (k) { return ctCard(k, d[k]); }).join('') +
       '<p class="tn-fnote v3-spost__msg" data-ct-msg role="status">' + CT_IDLE + '</p>';
@@ -349,7 +349,7 @@
         PF.setClosingConfirm(false); PF.haptic.success();
         var now = new Date(), hh = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
         var pv = body.querySelector('[data-ct-pv]'); if (pv) pv.innerHTML = ctPreview(phone, draft);
-        say('Đã lưu lúc ' + hh + ' ✓. Thay đổi sẽ hiển thị khi khách mở lại trang chia sẻ.', 'is-ok');
+        say('Đã lưu lúc ' + hh + ' ✓. Thay đổi sẽ hiển thị khi khách mở lại trang giới thiệu căn.', 'is-ok');
         UI.toast('Đã lưu thông tin liên hệ ✓'); App.refreshChrome();
       }, function (err) {
         saving = false; if (!alive) return;
@@ -378,7 +378,7 @@
   });
 
   App.route('/settings/bridges', 'Liên kết Zalo / WhatsApp', function (ctx) {
-    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài bạn chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
+    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
     var data = null, codes = {};
     function html() {
@@ -403,7 +403,7 @@
         var isNum = cp.getAttribute('data-brg-what') === 'số';
         PF.haptic.tap();
         PF.copyText(cp.getAttribute('data-brg-copy')).then(function (ok) {
-          if (ok) { PF.haptic.success(); UI.toast(isNum ? 'Đã sao chép số.' : 'Đã sao chép mã liên kết.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); }
+          if (ok) { PF.haptic.success(); UI.toast(isNum ? 'Đã sao chép số.' : 'Đã sao chép mã liên kết.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, anh/chị chép tay giúp em nhé.'); }
         });
         return;
       }
@@ -415,7 +415,7 @@
         PF.haptic.tap();
         if (ok === 'zalo') {
           PF.copyText(c.code).then(function (done) {
-            UI.toast(done ? 'Đã chép mã, dán vào Zalo rồi gửi' : 'Không chép được mã, bạn nhớ mã ' + c.code + ' rồi dán vào Zalo nhé.');
+            UI.toast(done ? 'Đã chép mã, dán vào Zalo rồi gửi' : 'Không chép được mã, anh/chị nhớ mã ' + c.code + ' rồi dán vào Zalo nhé.');
           });
         }
         PF.openLink(c.open_url);
@@ -444,7 +444,7 @@
       if (off) {
         var ch = parts[1];
         PF.haptic.tap();
-        PF.confirm('Hủy liên kết ' + BRIDGE[ch].name + '? Tin bạn chuyển tiếp trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
+        PF.confirm('Hủy liên kết ' + BRIDGE[ch].name + '? Tin chuyển tiếp trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
           if (!ok) return;
           off.setAttribute('aria-busy', 'true');
           API.bridgeUnlink(ch).then(function (r) {
@@ -663,7 +663,7 @@
       fields.forEach(function (f) { saved[f.field] = defVal(f.value); draft[f.field] = saved[f.field]; });
       return defHtml(fields, draft);
     }, { what: 'mặc định khi đăng căn', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
-      errorHtml: function (e) { return U3.failure(e, 'Không tải được mặc định', 'Kiểm tra mạng rồi thử lại. Mặc định đã lưu của bạn chưa mất.'); },
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được mặc định', 'Kiểm tra mạng rồi thử lại. Mặc định đã lưu chưa mất.'); },
       onData: function () { App.refreshChrome(); },
       onError: function () { fields = null; App.refreshChrome(); } });
     body.addEventListener('click', function (e) {
@@ -717,11 +717,11 @@
    * ===================================================================== */
   var PREF_UI = {
     notify_match: ['users', 'Khi có khách của môi giới khác khớp căn của __ADDRESS__'],
-    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ'],
+    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang giới thiệu căn'],
     notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ'],
-    notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử ghép liên môi giới, và khi gói Premium hết hạn'],
+    notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử liên môi giới, và khi gói Premium hết hạn'],
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối'],
     notify_news: ['bolt', 'Tính năng mới của TrueNest']
   };
@@ -810,7 +810,7 @@
     return '<div class="v3-bar"><span>' + esc(label) + '</span><b class="v3-num">' + (known ? Math.round(v) + '%' : '—') + '</b>' + UI.meter(known ? v : 0, label) + '</div>';
   }
   function copyLink(text) {
-    PF.copyText(text).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã sao chép liên kết mời.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); } });
+    PF.copyText(text).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã sao chép liên kết mời.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, anh/chị chép tay giúp em nhé.'); } });
   }
   function profileHtml(p) {
     var s = p.stats || {}, score = p.score == null ? null : Math.round(num(p.score));
@@ -859,7 +859,7 @@
    * Gui yeu cau: POST /api/premium/request { tier } (khong idempotent: khoa nut khi dang gui).
    * Nut day tu ve (mot chinh + mot phu); loi tu choi (error_vi) hien nguyen van.
    * ===================================================================== */
-  var FEATURE = { xbroker_match: 'Liên kết môi giới: trả lời yêu cầu không giới hạn' };
+  var FEATURE = { xbroker_match: 'Liên môi giới: trả lời yêu cầu không giới hạn' };
   /* db.brokers.plan_cards trả câu này khi quản trị chưa cài ngân hàng/MoMo: không cho môi giới thấy (V3FIX 27/11). */
   var NO_TRANSFER = 'Chưa cài thông tin chuyển khoản';
   /* PAYSAFE (04/12): hai câu chép nguyên văn db/paysafe_text.py R5_TITLE_VI và phần chữ của R1_CODE_VI (test so). */
@@ -868,7 +868,7 @@
     var lines = pl.benefits_vi || [];
     return '<article class="v3-plan' + (pl.tier === cur ? ' is-cur' : '') + '"><b class="v3-plan__n">' + esc(TIER[pl.tier] || pl.tier) + '</b>' +
       (pl.tier === cur ? '<span class="v3-bd">Gói hiện tại</span>' : pl.tier === pend ? '<span class="v3-bd v3-bd--soft">Đang chờ duyệt</span>' : '') +
-      (safe ? '' : '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd)) : '0 đ') + '</div><div class="v3-plan__u">' + (pl.price_vnd ? 'mỗi tháng' : 'mãi mãi') + '</div>') +
+      (safe ? '' : '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd).replace(' đ', ' ₫')) : '0 ₫') + '</div>' + (pl.price_vnd ? '<div class="v3-plan__u">mỗi tháng</div>' : '')) +
       (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
       /* FEEBLOCK: Premium khong bao gom khach TrueNest (note_vi tu plan_cards; hien tren the Premium, mau 08). */
       (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>' + esc(pl.note_vi) + '</span></div>' : '') +
@@ -908,12 +908,13 @@
       }
       var cur = st.tier || 'free', exp = num(st.tier_expires_at), days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;
       var pend = st.pending ? st.pending.tier_requested : '';
-      var h = '<p class="v3-sub v3-mono">Bạn đang dùng ' + esc(TIER[cur] || cur) + (exp && cur !== 'free' ? ' · đến ' + esc(UI.fmtDate(exp)) + (days > 0 ? ' (còn ' + days + ' ngày)' : '') : '') + '</p>';
+      var h = '<p class="v3-sub v3-mono">Gói đang dùng: ' + esc(TIER[cur] || cur) + (exp && cur !== 'free' ? ' · đến ' + esc(UI.fmtDate(exp)) + (days > 0 ? ' (còn ' + days + ' ngày)' : '') : '') + '</p>';
       if (st.pending) h += '<div class="tn-card v3-card" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + (TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + UI.fmtDate(st.pending.created_at) + ')' : '') + '.') + '</div>';
       if (askErr) h += '<p class="form-error" role="alert">' + esc(askErr) + '</p>';
       var plans = st.plans || [];
       if (safe) h += '<p class="v3-sub v3-mono">' + SAFE_CODE + esc(st.account_code || '') + '</p>';
       h += '<div class="v3-plans">' + plans.map(function (pl) { return planCard(pl, cur, pend, safe); }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
+      if (!safe) h += '<p class="tn-fnote">Thanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán.</p>';
       var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
       if (tr.length) {
         h += UI.sec('Lượt thử của ' + UI.address()) + UI.rows(tr.map(function (f) {

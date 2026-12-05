@@ -73,7 +73,7 @@ MENU_KB = InlineKeyboardMarkup([
      InlineKeyboardButton("👥 Khách hàng", callback_data="menu:clients")],
     [InlineKeyboardButton("✍️ Viết bài đăng từ căn đã có", callback_data="menu:write"),
      InlineKeyboardButton("📅 Lịch xem", callback_data="menu:viewings")],
-    [InlineKeyboardButton("🤝 Liên kết broker", callback_data="menu:match"),
+    [InlineKeyboardButton("🤝 Liên môi giới", callback_data="menu:match"),
      InlineKeyboardButton("💰 Hoa hồng", callback_data="menu:deals")],
     [InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data="menu:templates"),
      InlineKeyboardButton("💎 Premium", callback_data="menu:premium")],
@@ -153,7 +153,7 @@ STATUS_EMOJI = {
 
 LIST_FILTERS = {
     "all": {"label": "Tất cả", "statuses": None},          # None = all except deleted
-    "active": {"label": "Đang trống", "statuses": ("draft", "pending_info", "submitted", "uncertain")},
+    "active": {"label": "Còn trống", "statuses": ("draft", "pending_info", "submitted", "uncertain")},
     "draft": {"label": "Nháp", "statuses": ("draft",)},
     "inactive": {"label": "Không còn trống",
                  "statuses": ("rented", "negotiating", "deposited")},

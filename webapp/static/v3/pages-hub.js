@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
-  var TIER = { free: 'Free', premium: 'Premium' };
+  var TIER = { free: 'Miễn phí', premium: 'Premium' };
   var TODAY_ICONS = { viewing: 'calendar', pending_viewings: 'calendar', stale: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
 
   function compactDay(iso) {
@@ -61,7 +61,7 @@
     var list = visibleToday(d);
     if (!list.length) {
       if (!num((d.counts || {}).listings)) {
-        return UI.emptyState('building', 'Hôm nay chưa có việc cần xử lý.', 'Thêm căn đầu tiên để bắt đầu quản lý kho.',
+        return UI.emptyState('building', 'Hôm nay chưa có việc cần xử lý.', 'Thêm căn đầu tiên để bắt đầu quản lý nguồn nhà.',
           '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>');
       }
       return '<div class="v3-today v3-today--quiet">' + UI.note('calendar', 'Hôm nay chưa có việc cần xử lý.') + '</div>';
@@ -144,7 +144,7 @@
   var STEPS = [
     ['Gửi tin căn đầu tiên', 'Chuyển tiếp tin Zalo hoặc Facebook cho bot'],
     ['Thêm khách cần căn', 'Ngân sách, khu vực, số phòng'],
-    ['Gửi căn hợp cho khách', 'Bot gợi ý, bạn chọn rồi gửi']
+    ['Gửi căn hợp cho khách', 'Bot gợi ý, chọn rồi gửi']
   ];
   function welcomeBody(d) {
     var steps = STEPS.map(function (s, i) {
@@ -176,8 +176,8 @@
     if (!total) return '';
     var segs = [
       { key: 'open', v: num(d.listed_count), label: 'Còn trống' },
-      { key: 'soon', v: num(c.negotiating) + num(c.deposited), label: 'Đang chốt' },
-      { key: 'rented', v: num(c.rented), label: 'Đã thuê' },
+      { key: 'soon', v: num(c.negotiating) + num(c.deposited), label: 'Đang giao dịch' },
+      { key: 'rented', v: num(c.rented), label: 'Đã cho thuê' },
       { key: 'rest', v: num(c.draft) + num(c.pending_info) + num(c.expired), label: 'Chưa đăng / hết hạn' }
     ].filter(function (s) { return s.v; });
     return UI.sec('Trạng thái căn') + '<div class="tn-card tn-chart tn-chart--row v3-card">' +

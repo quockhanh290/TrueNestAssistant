@@ -34,7 +34,7 @@ async def premium_expiry(rs, now):
             "premium_expiry", broker_id,
             [(str(broker_id), str(row["tier_expires_at"]))],
             f"Gói Premium của {get_pronoun(broker_id)} đã hết hạn ạ. "
-            "Từ nay tài khoản dùng gói Free; xem lại các gói bên dưới nhé.",
+            "Từ nay tài khoản dùng gói Miễn phí; xem lại các gói bên dưới nhé.",
             markup=markup, pref="notify_trial", now=now)
 
 

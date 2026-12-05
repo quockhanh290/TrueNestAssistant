@@ -431,15 +431,15 @@ HELP_TEXT = (
     "4. Viết bài gửi khách từ căn có sẵn\n"
     "5. Đặt lịch xem và nhận nhắc việc\n"
     "6. Xem gói Premium và nâng cấp\n\n"
-    "Gói Free viết bài gửi khách bằng tiếng Việt và tiếng Anh; Premium thêm tiếng Hàn, Trung, Nga.\n"
-    "Kho tin của {pn} là mọi căn đã lưu, xem ở Quản lý căn.\n\n"
+    "Gói Miễn phí soạn tin tiếng Việt và tiếng Anh; Premium thêm tiếng Trung, Hàn và Nga.\n"
+    "Nguồn nhà của {pn} là mọi căn đã lưu, xem ở Quản lý căn.\n\n"
     "{cmds}\n\n"
     "Chọn chủ đề bên dưới để xem hướng dẫn chi tiết."
 )
 
 HELP_TOPICS = {
     "listings": "🏠 <b>Căn</b>\n\n/menu → Quản lý căn\n/edit → sửa tin đã đăng\nGửi chữ + ảnh để thêm căn mới.\nTrong chi tiết căn có thể đổi trạng thái, ảnh và ngày trống.",
-    "clients": "👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần follow-up.",
+    "clients": "👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần liên hệ lại.",
     "send": "✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPremium hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
     "premium": "💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở thông báo match, tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
 }
@@ -562,11 +562,11 @@ async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     choices = ("anh", "chị")
     await update.message.reply_text(
-        f"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý quản lý tin cho thuê.\n\n"
+        f"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý AI cho môi giới cho thuê tại Đà Nẵng.\n\n"
         f"Em giúp {get_pronoun(uid)}:\n"
-        "📝 Lưu tin nhanh (gửi text/ảnh là xong)\n"
-        "👥 Quản lý khách + nhắc follow-up\n"
-        "🤝 Kết nối với môi giới khác khi cần\n\n"
+        "📝 Chuẩn hóa nguồn nhà (chuyển tiếp tin và ảnh cho em)\n"
+        "👥 Đối chiếu khách thuê với căn, nhắc liên hệ lại\n"
+        "🤝 Điều phối lịch xem và theo dõi giao dịch\n\n"
         f"{get_pronoun(uid).capitalize()} xưng hô với em là \"{choices[0]}\" hay \"{choices[1]}\" ạ?",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),

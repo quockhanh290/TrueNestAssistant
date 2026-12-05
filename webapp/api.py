@@ -1918,12 +1918,12 @@ def submit_propose(broker_id, request_id, listing_ids, availability=None):
             allowed, remaining = db.check_trial(broker_id, "xbroker_match")
             if not allowed:
                 return {"error": "trial_exhausted", "kind": "trial_exhausted",
-                        "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
+                        "error_vi": "Đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
             if remaining != -1:
                 ok, _used = db.consume_trial(broker_id, "xbroker_match")
                 if not ok:
                     return {"error": "trial_exhausted", "kind": "trial_exhausted",
-                            "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
+                            "error_vi": "Đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
                 consumed = True
     try:
         db.save_propose_response(request_id, broker_id, valid, scores)

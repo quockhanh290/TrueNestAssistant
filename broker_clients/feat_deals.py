@@ -133,7 +133,7 @@ async def cms_nav(update, ctx):
 
 
 _NOT_FOUND = "Giao dịch này không còn nữa."
-_PAID = "Giao dịch này đã trả phí sàn nên không sửa được. Cần chỉnh thì nhắn admin ạ."
+_PAID = "Giao dịch này đã trả phí giới thiệu nên không sửa được. Cần chỉnh thì nhắn admin ạ."
 _BILL_PENDING = "Bill của giao dịch này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ."
 
 # Keep callback codes and writable fields in one table.  The card renderer and
@@ -181,7 +181,7 @@ def _deal_card_content(uid, deal):
     from account import feat_payment
     deal_id = deal["id"]
     fee = deal_fee_vnd(deal)       # DEAL30: the fee stored on the deal; an own client has none
-    fee_line = (f"Phí sàn: {fmt_price(fee)}\n"
+    fee_line = (f"Phí giới thiệu: {fmt_price(fee)}\n"
                 if fee > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
     text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
             f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
@@ -244,7 +244,7 @@ async def _handle_edit_deal(update, ctx, state, text):
         from account import feat_payment
         body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}")
         if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal):
-            body += (f"\nPhí sàn: {fmt_price(deal_fee_vnd(deal))} → "
+            body += (f"\nPhí giới thiệu: {fmt_price(deal_fee_vnd(deal))} → "
                      f"{fmt_price(deal_fee_vnd(deal, value))}")
     elif field == "closed_at":
         body = f"Ngày chốt: {vntime.fmt(deal['closed_at'])} → {vntime.fmt(value)}"
@@ -304,7 +304,7 @@ async def deal_delete_ask(update, ctx):
         return
     deal = result["deal"]
     from account import feat_payment
-    fee_text = (f"\nPhí sàn {fmt_price(deal_fee_vnd(deal))}"
+    fee_text = (f"\nPhí giới thiệu {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
                 if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
     await _edit_or_reply(q, f"Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
@@ -845,7 +845,7 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
     visible = deals[page * 4:(page + 1) * 4]
     lines = [f"<b>THÁNG {yyyymm[4:]}/{yyyymm[:4]} — Hoa hồng ({len(deals)}):</b>",
              f"Tổng hoa hồng: {_fmt_money_full(summary.get('total_commission_vnd', 0))}",
-             f"Phí sàn đã trả: {_fmt_money_full(summary.get('fee_paid_vnd', 0))} / còn nợ: {_fmt_money_full(summary.get('fee_owed_vnd', 0))}"]
+             f"Phí giới thiệu đã trả: {_fmt_money_full(summary.get('fee_paid_vnd', 0))} / còn nợ: {_fmt_money_full(summary.get('fee_owed_vnd', 0))}"]
     if not feat_payment.fee_is_shown(uid):
         lines.pop()
     rows = []

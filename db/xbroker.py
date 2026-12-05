@@ -90,7 +90,7 @@ def posting_refusal(broker_id, path=None):
         return None
     return {"reason": "trial_exhausted",
             "text_vi": "Đã dùng hết 3 lượt thử đăng tìm liên môi giới."
-                       " Nâng gói Pro để đăng tiếp nhé."}
+                       " Nâng gói Premium để đăng tiếp nhé."}
 
 
 def _dm_count_24h(broker_id, path=None):

@@ -14,7 +14,7 @@ from db import vntime
 from db import paysafe_text
 from core.utils import menu_button_keyboard, get_pronoun, natural_delay
 
-TIER_LABEL = {"free": "Free", "premium": "Premium 💎",
+TIER_LABEL = {"free": "Miễn phí", "premium": "Premium 💎",
               "p" + "ro": "Premium 💎", "m" + "ax": "Premium 💎"}
 # Labels built from the one price table in db (also used to convert the
 # Pro days left on a paid Pro -> Max upgrade).
@@ -158,10 +158,11 @@ def _plans_text(uid, pn):
     cards = brokers.plan_cards()
     for card in cards:
         mark = " ✅ <i>(đang dùng)</i>" if tier == card["tier"] else ""
-        price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd'] // 1000}k/tháng"
+        price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd']:,}".replace(",", ".") + " ₫/tháng"
         lines.append(f"\n<b>{TIER_LABEL[card['tier']]} — {price}</b>{mark}\n" +
                      f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]) +
                      (f"\n⚠️ <i>{_html.escape(card['note_vi'])}</i>" if card.get("note_vi") and card["tier"] == "premium" else ""))
+    lines.append("\nThanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán.")
     lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
     return f"\n".join(lines)
 

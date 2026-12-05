@@ -14,7 +14,7 @@
 
   /* VIEWINGTIME 1b: nguồn khách. share_booking -> S1; có tiêu chí -> S2; còn lại -> S3 (câu chữ Khanh duyệt 03/12). */
   function sourceText(c) {
-    if (c.source === 'share_booking') return clean(c.source_listing_title) ? T('Đặt lịch qua trang chia sẻ · {home}', { home: c.source_listing_title }) : T('Đặt lịch qua trang chia sẻ');
+    if (c.source === 'share_booking') return clean(c.source_listing_title) ? T('Đặt lịch qua trang giới thiệu căn · {home}', { home: c.source_listing_title }) : T('Đặt lịch qua trang giới thiệu căn');
     return c.needs_requirements ? T('Chưa có nhu cầu') : T('Có nhu cầu riêng');
   }
 

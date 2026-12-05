@@ -162,8 +162,8 @@ VI_KEEP = {   # measured on main a7eb968 (vi page, same seed); SLANG must not ch
               "500.000 đ/tháng", "2 tháng", "12,5 triệu", "triệu", "/ tháng", "Căn 1/4", "So sánh 4 căn",
               "4 căn chọn riêng cho bạn", "⚠️ Chưa xác nhận còn trống.", "Sơn Trà, Đà Nẵng",
               "2 PN · 70 m² · Sơn Trà · Trống ngay", "Studio · 70 m² · Sơn Trà · Từ 20/12", "Giá thuê",
-              "Căn hộ sáng, gần biển.", "Gần biển", "Nội thất mới", "Thuê nhà Đà Nẵng tin cậy",
-              "Nền tảng thuê nhà tin cậy tại Đà Nẵng", "Họ tên của bạn *"],
+              "Căn hộ sáng, gần biển.", "Gần biển", "Nội thất mới", "Kết nối môi giới và người thuê tại Đà Nẵng",
+              "Họ tên của bạn *"],
     "types": ["Nhà phố", "Phòng trọ", "Villa", "Giá nhà nước", "20 triệu", "3 triệu", "So sánh 3 căn",
               "Hải Châu, Đà Nẵng", "1 PN · 70 m² · Hải Châu · Trống ngay"],
     "client": ["Căn cho Lan", "2 căn chọn riêng cho bạn"],   # MOCKB 15/11: mau B bo dong phu "Chạm một căn để xem chi tiết"; "2 căn chọn riêng cho bạn" giữ

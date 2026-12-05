@@ -38,8 +38,8 @@ HINTS = {
         "Em tính 20% platform tự động, {pn} chỉ cần up bill."
     ),
     "match": (
-        "🤝 <b>Liên kết broker</b>\n\n"
-        "Kết nối với broker khác để trao đổi tin.\n"
+        "🤝 <b>Liên môi giới</b>\n\n"
+        "Kết nối với môi giới khác để trao đổi nguồn nhà.\n"
         "Tìm căn cho khách của nhau, chia hoa hồng tự thỏa thuận."
     ),
     "templates": (
@@ -49,8 +49,8 @@ HINTS = {
     ),
     "premium": (
         "💎 <b>Gói Premium</b>\n\n"
-        "Mở khóa: tìm kiếm nâng cao bằng ngôn ngữ tự nhiên,\n"
-        "bài đăng đa ngôn ngữ (Hàn/Trung/Nga), gợi ý tự động."
+        "Thêm: cảnh báo khi có nguồn nhà mới phù hợp,\n"
+        "tìm kiếm bằng ngôn ngữ tự nhiên, soạn tin tiếng Trung, Hàn và Nga."
     ),
     "profile": (
         "📊 <b>Hồ sơ</b>\n\n"
