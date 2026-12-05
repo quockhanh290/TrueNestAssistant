@@ -32,7 +32,7 @@ window.TrueNestI18nEN = {
  "Kem cam": "Cream & clay",
  "Kem mực": "Cream & ink",
  "Khi thử trên máy, thêm ?demo=1&broker_id=… vào địa chỉ.": "When testing locally, add ?demo=1&broker_id=… to the address.",
- "Khách của anh/chị thấy ngay tên, số điện thoại và Zalo của anh/chị. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.": "Your own clients see your name, phone number and Zalo right away. Clients who come through TrueNest see your number only after a viewing time is confirmed.",
+ "Khách của __ADDRESS__ thấy ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.": "Your own clients see your name, phone number and Zalo right away. Clients who come through TrueNest see your number only after a viewing time is confirmed.",
  "Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.": "This client only booked a viewing. Add requirements to match homes and post to other agents.",
  "Không kết nối được máy chủ, __ADDRESS__ kiểm tra mạng rồi thử lại giúp em nhé.": "Can't reach the server. Please check your connection and try again.",
  "Không tải được cài đặt": "Couldn't load settings",

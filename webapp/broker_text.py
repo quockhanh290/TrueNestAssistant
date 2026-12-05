@@ -98,7 +98,7 @@ EN = {
         "Hid {n} listings from public pages. Show them again in Settings › My personal agent page › Hidden homes.",
 
     # --- PHONEGATE 05/12: chú thích màn xem lại trước khi gửi căn (bản en CHƯA DUYỆT) ---
-    "Khách của anh/chị thấy ngay tên, số điện thoại và Zalo của anh/chị. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.":
+    "Khách của __ADDRESS__ thấy ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.":
         "Your own clients see your name, phone number and Zalo right away. Clients who come through TrueNest see your number only after a viewing time is confirmed.",
 
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
