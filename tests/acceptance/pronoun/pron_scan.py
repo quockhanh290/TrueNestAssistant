@@ -105,6 +105,8 @@ CHOICE_SITES = {
     ("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),
     ("bot.py", "onboard2_pronoun_cb"), ("bot.py", "onboard_pronoun_cb"),
     ("bot.py", "_handle_onboarding"),
+    # SMALLFIX 05/12: "anh" in db/broker_page.LIST_STYLES is the photo list style (anh = ảnh), not the pronoun
+    ("db/broker_page.py", "<module:LIST_STYLES>"),
 }
 RENTER_SITES = {
     # SEC9 filter keyword sets (Khanh approved 15/11): word lists the filter matches
