@@ -50,6 +50,7 @@ FEATURE_TIER = {
     "followup": "free",
     "broadcast": "premium",
     "s_stock": "premium",
+    "bridge": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -64,7 +65,27 @@ FEATURE_NAME_VI = {
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
     "s_stock": "Trang kho riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
+    "bridge": "Cầu Zalo/WhatsApp",
 }
+
+
+# ADMINSETTINGS (Khanh 04/12): every feature of FEATURE_TIER gets a bool setting TIER_PREMIUM_<FEATURE> (on = Premium
+# only). Adding a feature is one more line in the tables above; nothing else changes. The table stays the default.
+settings.register_feature_tiers(FEATURE_TIER, FEATURE_NAME_VI)
+
+
+def tier_needed(feature, path=None):
+    """The tier a feature needs: the admin's row when one is saved, else FEATURE_TIER, else premium."""
+    default = FEATURE_TIER.get(feature, "premium")
+    if default not in ("free", "premium"):
+        return default
+    key = settings.tier_key(feature)
+    try:
+        if key in settings.REGISTRY and settings.source_of(key, path=path) == "db":
+            return "premium" if settings.get(key, path=path) else "free"
+    except settings.SettingError:
+        pass
+    return default
 
 
 def pilot_mode_status(path=None):
@@ -345,7 +366,7 @@ def cancel_pilot_off_confirmation(actor_id, path=None):
 
 def feature_refusal(broker_id, feature, *, source=None, readonly=False):
     """Return the stable refusal payload, or ``None`` when feature is usable."""
-    required_tier = FEATURE_TIER.get(feature, "premium")
+    required_tier = tier_needed(feature)
     if tier_allows(broker_id, required_tier):
         return None
     return {
@@ -370,7 +391,7 @@ def premium_gate_text(feature, pn, tier_labels, tier_prices):
     """Build the Vietnamese upgrade prompt from the shared feature catalogue."""
     from .brokers import plan_cards
 
-    required_tier = FEATURE_TIER.get(feature, "premium")
+    required_tier = tier_needed(feature)
     name = FEATURE_NAME_VI.get(feature, "Tính năng này")
     label = tier_labels.get(required_tier, "Premium 💎")
     # Unknown legacy feature tiers fall back to the displayed paid card.

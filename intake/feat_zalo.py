@@ -13,6 +13,15 @@ from db import bridge_links as bl
 
 async def cmd_linkzalo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    from db import bridge_tier
+    refusal = bridge_tier.bridge_refusal(user.id)
+    if refusal is not None:
+        from intake.feat_bridge import bridge_tier_keyboard
+        await update.message.reply_text(
+            refusal["text_vi"],
+            reply_markup=bridge_tier_keyboard(trial_available=refusal["trial_available"]),
+        )
+        return
     # Same function as the mini app (Cài đặt › Nối Zalo / WhatsApp): a code
     # issued on either surface replaces the other's unused one.
     r = bl.issue_code(user.id, "zalo")

@@ -193,10 +193,6 @@ def main(argv: list[str] | None = None) -> int:
     created = 0
     runtime_refused = Counter(refused)
     for _row, ((rid, text), result) in enumerate(read_results, 1):
-        cap = listing_rules.listing_cap_refusal(BROKER_ID, path=str(out))
-        if cap:
-            runtime_refused[cap["kind"]] += 1
-            continue
         try:
             saved = _create_listing(
                 text, result, listing_rules, write_core, content_hash_for_listing)

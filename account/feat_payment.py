@@ -126,8 +126,18 @@ def payment_instructions_text(deal):
         f"📱 MoMo: {db.settings.get('PAYMENT_MOMO')}\n"
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
         f"📝 Nội dung: <code>{short_id}</code>\n\n"
-        f"Chuyển xong {pronoun} <b>up ảnh bill</b> lên đây giúp em 📸"
+        f"Chuyển xong {pronoun} bấm «Gửi bill» bên dưới để gửi ảnh bill cho admin. "
+        f"Ảnh gửi vào khung chat này em sẽ hiểu là ảnh căn ạ."
     )
+
+
+def payment_instructions_markup(deal):
+    """PRIVACYBILL (Khanh 04/12/2026, option A): the fee message carries «Gửi bill», a WebApp button to /v3/pay, the
+    only bill door (a photo sent to the chat is a listing photo since DEBTGATE). None when the message asks no fee."""
+    if db.gate.deal_fee_waived(deal) or not fee_is_shown_for_deal(deal) or deal_fee_vnd(deal) <= 0:
+        return None
+    from account import debt_text
+    return debt_text.pay_markup(deal.get("broker_id"), label="Gửi bill")
 
 
 def deal_label(deal):

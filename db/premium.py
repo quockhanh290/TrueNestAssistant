@@ -8,12 +8,14 @@ from . import gate, vntime
 PREMIUM_EXPIRY_NOTICE_DAYS = 2
 
 
-def expired_pro_brokers(now=None, path=None, lookback_days=PREMIUM_EXPIRY_NOTICE_DAYS):
+def expired_pro_brokers(now=None, path=None, lookback_days=None):
     """Return stored paid accounts crossing expiry without changing them."""
     now_ts = vntime.to_ts(now) if now is not None else vntime.to_ts(vntime.now())
     # Giữ tham số cũ để các caller cũ vẫn gọi được, nhưng chính sách P6 chỉ
     # cho phép cửa sổ gần nhất; không được gửi bù khi deploy.
-    notice_days = min(lookback_days, PREMIUM_EXPIRY_NOTICE_DAYS)
+    from . import settings
+    window = int(settings.get("PREMIUM_EXPIRY_NOTICE_DAYS", path=path))     # admin setting, default 2
+    notice_days = window if lookback_days is None else min(lookback_days, window)
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT user_id, tier_expires_at FROM brokers "

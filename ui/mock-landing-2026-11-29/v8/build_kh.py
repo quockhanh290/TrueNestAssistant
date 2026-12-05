@@ -132,45 +132,45 @@ def dmL(key):
 
 
 STEPS = ''.join([
-    step(1, 'orange', L('Chia sẻ nhu cầu tìm nhà', 'Share what you are looking for'),
-         L('Ember hỗ trợ 5 ngôn ngữ: Việt, Anh, Nga, Trung và Hàn. Bạn mô tả nhu cầu trong một tin nhắn hoặc trả lời lần lượt từng câu hỏi; Ember ghi nhận ngân sách, số phòng ngủ, khu vực, ngày chuyển vào và gửi lại để bạn xác nhận. Bạn có thể chỉnh sửa sau trong mini app.',
+    step(1, 'orange', L('Mô tả tiêu chí tìm nhà của bạn', 'Share what you are looking for'),
+         L('Chia sẻ nhu cầu bằng ngôn ngữ quen thuộc. Ember tự động tổng hợp ngân sách, khu vực, số phòng ngủ và thời gian dự kiến chuyển vào để bạn rà soát, xác nhận hoặc điều chỉnh.',
            'Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions); Ember reads out budget, bedrooms, area and move-in date and asks you to confirm. Edit it later in the mini app.', 'p'),
          dmL('k1')),
-    step(2, 'blue', L('Nhận đề xuất căn phù hợp', 'Get offers that match'),
-         L('Ember gửi nhu cầu của bạn, không kèm thông tin liên hệ, tới các môi giới có căn phù hợp và báo cho bạn khi có đề xuất. Trong mini app, bạn so sánh giá, diện tích, tiền cọc và chính sách thú cưng cạnh nhau, mở từng căn và chạm «Chọn căn này», rồi quay lại danh sách và chạm «Đặt lịch xem» để chọn giờ. Ở bước này, số điện thoại của cả hai bên vẫn được ẩn.',
+    step(2, 'blue', L('Nhận đề xuất các căn phù hợp', 'Get offers that match'),
+         L('Ember chuyển yêu cầu đến những môi giới có nguồn nhà khớp tiêu chí mà vẫn bảo mật số điện thoại của bạn. Khi có đề xuất, bạn có thể xem hình ảnh, so sánh thông tin và chọn những căn muốn đi xem.',
            'Ember sends your need, without your contact details, to agents with matching homes and tells you when offers arrive; in the app you see the list, compare price, size, deposit and pets side by side, open a home and tap “Choose this home”. Back on the list, tap “Book viewings” to pick times. Both sides\' phone numbers stay hidden at this point.', 'p'),
          dmL('k2')),
-    step(3, 'teal', L('Chọn thời gian xem nhà', 'Pick times to view'),
-         L('Trên màn hình chọn giờ, bạn đánh dấu tất cả khung giờ rảnh (cả buổi hoặc từng giờ) rồi chạm «Gửi giờ rảnh». Ember xác nhận ngay số khung giờ đã gửi và số môi giới nhận được, kèm nút «Sửa giờ rảnh» nếu bạn muốn thay đổi. Khi môi giới chốt một giờ, Ember báo «Lịch xem đã được chốt» kèm tên, số điện thoại của môi giới và căn sẽ xem; chạm «Xem lịch» để mở lịch đã đặt. Đến lúc này, môi giới mới nhận được số điện thoại của bạn.',
+    step(3, 'teal', L('Chủ động chọn khung giờ xem nhà', 'Pick times to view'),
+         L('Chọn các khung giờ bạn rảnh. Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, số điện thoại của bạn chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.',
            'On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. Ember confirms right away how many times went to how many agents, with an “Edit free times” button if you want to change them. When the agent confirms one, Ember sends “Your viewing is booked” with the agent\'s name, number and the home; tap “View schedule” to open your booking. Only now does the agent receive your number.', 'p'),
          dmL('k3')),
-    step(4, 'purple', L('Nhắc lịch và chuẩn bị trước buổi xem', 'Reminders and getting ready'),
-         L('Lúc 20:00 tối hôm trước, Ember gửi lịch xem ngày mai kèm 7 câu nên hỏi khi xem nhà. 30 phút trước buổi xem, Ember nhắc 4 điều cần lưu ý để tránh rủi ro mất tiền cọc.',
+    step(4, 'purple', L('Chuẩn bị trước buổi xem', 'Reminders and getting ready'),
+         L('Ember tự động nhắc lịch, đồng thời gợi ý các câu hỏi cần trao đổi và những hạng mục quan trọng cần kiểm tra trước khi đặt cọc.',
            'At 20:00 the evening before, Ember sends tomorrow\'s viewings with 7 questions worth asking on the spot. 30 minutes before, 4 things to keep your deposit safe.', 'p'),
          dmL('k4')),
-    step(5, 'green', L('Đánh giá sau mỗi buổi xem', 'Rate each viewing'),
-         L('Một giờ sau buổi xem, Ember hỏi cảm nhận của bạn về từng căn: Ưng, Không ưng, Có thể chốt hoặc Không xem được. Bạn có thể ghi thêm chi tiết nếu muốn.',
+    step(5, 'green', L('Lưu lại đánh giá sau khi xem', 'Rate each viewing'),
+         L('Sau mỗi buổi xem, bạn có thể ghi nhận đánh giá và nhận xét chi tiết cho từng căn để làm cơ sở so sánh trước khi quyết định.',
            'An hour after the viewing Ember asks about each home: liked, not for me, may sign, or could not view. Add details if you like.', 'p'),
          dmL('k5')),
-    step(6, 'red', L('Linh hoạt thay đổi kế hoạch', 'Plans can change'),
-         L('Nếu lịch xem bị hủy, Ember báo ngay và cho bạn chọn lại giờ. Khi nhu cầu kết thúc, bạn có thể giữ lại danh sách căn đã ưng để xem sau. Mọi thông tin đều nằm ở trang chính của bạn trong mini app.',
+    step(6, 'red', L('Linh hoạt cập nhật khi kế hoạch thay đổi', 'Plans can change'),
+         L('Khi lịch trình thay đổi, Ember giúp bạn điều chỉnh và chọn lại khung giờ khác. Danh sách các căn đã lưu vẫn được giữ nguyên để bạn xem lại bất cứ lúc nào.',
            'If a viewing is cancelled Ember tells you right away and lets you book another time. When the request ends you can keep the list of homes you liked. Everything sits on your home screen in the mini app.', 'p'),
          dmL('k6')),
 ])
 # nhan giai doan cho 6 buoc (Khanh duyet 04/12, hoc tu V3.3): dat o buoc mo dau moi giai doan
 import landing_extra as EXTRA
-for _n, _vi, _en in ((1, 'Giai đoạn 1 · Chia sẻ nhu cầu', 'Stage 1 · Share your need'),
+for _n, _vi, _en in ((1, 'Giai đoạn 1 · Thiết lập nhu cầu', 'Stage 1 · Share your need'),
                      (2, 'Giai đoạn 2 · Khám phá lựa chọn', 'Stage 2 · Explore options'),
                      (3, 'Giai đoạn 3 · Đặt lịch và xem nhà', 'Stage 3 · Book and view')):
     _o = '<span class="no">%d</span><h3>' % _n
     assert STEPS.count(_o) == 1, _n
     STEPS = STEPS.replace(_o, '<span class="no">%d</span>%s<h3>' % (_n, L(_vi, _en, 'span', ' class="phase"')))
 LINES = [
-    ('orange', 'Linh hoạt điều chỉnh nhu cầu', 'Chỉnh ngân sách, số phòng, khu vực và ngày chuyển vào ngay trong ứng dụng; mỗi nhu cầu hiển thị số lượt sửa còn lại và thời hạn.',
+    ('orange', 'Linh hoạt điều chỉnh nhu cầu', 'Cập nhật ngân sách, số phòng ngủ, khu vực hoặc ngày chuyển vào. Hệ thống hiển thị rõ số lượt chỉnh sửa còn lại và thời hạn hiệu lực của yêu cầu.',
      'Edit your need in the app', 'Budget, bedrooms, area, move-in date; each request shows its edits left and end date.'),
-    ('teal', 'Bảo vệ thông tin cá nhân', 'Môi giới chỉ nhận được số điện thoại của bạn khi đã xác nhận giờ xem; trang Riêng tư cho biết những ai đang có số của bạn.',
+    ('teal', 'Quản lý quyền chia sẻ liên hệ', 'Mục Quyền riêng tư hiển thị minh bạch danh sách môi giới đã nhận được số điện thoại của bạn. Xem chi tiết quy tắc chia sẻ bên dưới.',
      'Your details stay private', 'Agents get your number only after they confirm a viewing time; the Privacy page shows who has your number.'),
-    ('purple', 'Lưu căn yêu thích và lịch sử xem', 'Căn đã ưng được giữ lại sau khi nhu cầu kết thúc, cùng lịch sử các buổi đã xem và cảm nhận của bạn.',
+    ('purple', 'Danh sách yêu thích và lịch sử xem nhà', 'Giữ lại các căn đã chọn, lịch sử các buổi xem và ghi chú cá nhân ngay cả khi yêu cầu tìm nhà đã kết thúc.',
      'Liked homes, history', 'Liked homes kept after a request ends; a history of past viewings and your notes.'),
 ]
 MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
@@ -189,43 +189,41 @@ SOON = L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
 BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
-    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
+    ''
     '<a class="pg-go" href="%s">%s</a></div></header>' % (MG_PAGE, L('Cho môi giới', 'For agents'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht"><div class="soonw">' + SOON + '</div>'
-    + L('<span class="pg-nw">Nói một lần.</span><br>Ember <span class="pg-nw">tìm căn.</span>',
+    + L('Chia sẻ nhu cầu <span class="pg-nw">một lần.</span><br>Tiếp cận đúng lựa chọn <span class="pg-nw">phù hợp.</span>',
         '<span class="pg-nw">Say it once.</span><br>Ember <span class="pg-nw">finds the home.</span>', 'h1')
-    + L('Không cần lặp lại nhu cầu với từng môi giới. Ember giúp bạn kết nối với những môi giới có căn phù hợp, so sánh các lựa chọn và sắp xếp lịch xem nhà.',
+    + L('Không cần lặp lại yêu cầu tìm nhà với từng môi giới. Ember kết nối bạn với những môi giới có nguồn nhà phù hợp, giúp bạn so sánh minh bạch và chủ động sắp xếp lịch xem.',
         'No need to repeat yourself to every agent. Ember connects you with agents who have matching homes, helps you compare options and arranges viewings.', 'p', ' class="lede"')
-    + L('Hiện TrueNest chỉ dành cho môi giới được mời; Ember chưa mở cho người thuê.',
+    + L('Hiện tại, TrueNest chỉ mở cho môi giới được mời tham gia; Ember chưa mở cho người đi thuê.',
         'For now TrueNest is for invited agents only; Ember is not yet open to renters.', 'p', ' class="lede soonh"')
     + '<div class="acts"><a class="cta" href="#path">%s</a><a class="cta2" href="%s">%s</a></div>' % (
-        L('Xem cách Ember hoạt động', 'See how Ember works'), MG_PAGE, L('Tôi là môi giới', 'I\'m an agent'))
+        L('Tìm hiểu cách Ember hoạt động', 'See how Ember works'), MG_PAGE, L('Tôi là môi giới', 'I\'m an agent'))
     + '</div>' + FAN + '</div></section>'
 
-    '<section class="path" id="path"><div class="pg-w">'
-    + L('Một nhu cầu, từ tin nhắn đầu tiên đến khi chọn được nhà.', 'One request, from the first message to the right home.', 'h2')
-    + L('Sáu bước dưới đây là tin nhắn và màn hình thực tế của Ember, theo đúng trình tự. Nút «Mini app» trên mỗi điện thoại mở màn hình tương ứng.',
+    + EXTRA.BENEFITS_KH
+    + '<section class="path" id="path"><div class="pg-w">'
+    + L('Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — chuẩn xác và gọn gàng hơn cùng Ember.', 'One request, from the first message to the right home.', 'h2')
+    + L('Sáu bước giúp bạn tìm căn phù hợp, so sánh lựa chọn và kiểm soát lịch xem hiệu quả.',
         'The six steps below are Ember\'s real messages and screens, in order. The Mini app button on each phone opens the matching screen.', 'p', ' class="pg-sub"')
     + '<ol>' + STEPS + '</ol></div></section>'
 
-    '<section class="stats"><div class="pg-w"><div class="stt">'
-    + L('Những điều giúp bạn yên tâm hơn.', 'Things that give you peace of mind.', 'h2')
+    '<section class="stats" id="kh-feat"><div class="pg-w"><div class="stt">'
+    + L('Kiểm soát trọn vẹn hành trình tìm nhà của bạn.', 'Things that give you peace of mind.', 'h2')
     + '<ul class="mlines">' + MLINES + '</ul>'
-    + L('Giao diện và tin nhắn thực tế của bản thử nghiệm, dùng dữ liệu minh họa (môi giới và căn không có thật).',
+    + L('Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm, sử dụng dữ liệu minh họa (thông tin môi giới và căn nhà chỉ mang tính mô phỏng).',
         'Real screens and messages from the test build, sample data (agents and homes are not real).', 'p', ' class="note"')
     + '</div></div></section>'
     + EXTRA.KH_BLOCKS +
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">' + SOON
-    + L('Ember hiện chưa mở cho người thuê.', 'Ember is not open to renters yet.', 'h2')
-    + L('Trong giai đoạn này, TrueNest chỉ dành cho môi giới được mời. Chúng tôi sẽ cập nhật trên trang này khi Ember sẵn sàng phục vụ người thuê.',
+    + L('Ember chưa mở cho người đi thuê.', 'Ember is not open to renters yet.', 'h2')
+    + L('TrueNest hiện đang trong giai đoạn thử nghiệm dành riêng cho môi giới được mời. Ember sẽ mở cho người đi thuê khi ra mắt chính thức.',
         'For now TrueNest is for invited agents only. We will update this page when Ember is ready for renters.', 'p', ' class="soonp"')
-    + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Xem Daisy cho môi giới', 'See Daisy for agents'))
+    + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Tìm hiểu Daisy dành cho môi giới', 'See Daisy for agents'))
 
-    + '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">%s</a><span>%s</span>' % (MG_PAGE, L('Daisy cho môi giới', 'Daisy for agents'),
-                                           L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
+    + EXTRA.footer(MG_PAGE, '#top', '#path', '#kh-feat', MG_PAGE + '#mg-plans')
     + '</main>'
 )
 assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach
@@ -234,6 +232,7 @@ CSS_KH = ('.pg-hero .soon{background:var(--b-hero-fg);color:var(--b-hero-bg)}.so
           '.pg-hero .soonh{font-weight:600;margin-top:10px}'
           '.ember .ew{padding-bottom:48px}')
 assert not re.search(r'#[0-9a-fA-F]{3,8}\b', CSS_KH)
+BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<title>TrueNest · Ember cho người thuê (sắp ra mắt)</title><script>' + B.HEAD_JS + '</script>'

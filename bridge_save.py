@@ -247,6 +247,7 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
     quote = "matched" if quoted else ("unmatched" if ids else "none")
     open_rows = bridge_db.open_relays(telegram_id, channel)
     numbered = parse_number(original)
+    normalized = " ".join(original.lower().split())
     if numbered is None and not quoted and not open_rows:
         # Thử WA staging 27/11 07:09: the session stays open 30 min after "Đã lưu ✅", so a new
         # text was taken as an answer. Nothing waiting (the last message sent to this channel
@@ -260,6 +261,15 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
         return next((o for o in row["options"] if o.get("n") == n), None)
 
     row = selected = None
+    if normalized in {"để sau", "de sau", "bỏ qua", "skip"}:
+        skip_choices = [
+            (candidate, option)
+            for candidate in open_rows
+            for option in candidate.get("options") or []
+            if str(option.get("data") or "").startswith(("pask:skip:", "pask:skipall:"))
+        ]
+        if len(skip_choices) == 1 and (not quoted or quoted.get("id") == skip_choices[0][0].get("id")):
+            row, selected = skip_choices[0]
     if numbered is not None:
         n = numbered
         if quoted:
@@ -280,6 +290,18 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                     selected = pick(recent, n)
                     if selected:
                         row = recent
+                if not selected:
+                    if any(str(o.get("data") or "").startswith("pask:")
+                           for o in recent.get("options") or []):
+                        newest_at = float(recent.get("created_at") or 0)
+                        matches = []
+                        for cand in open_rows:
+                            age = newest_at - float(cand.get("created_at") or 0)
+                            option = pick(cand, n)
+                            if 0 <= age <= bridge_db.REASK_BATCH_SECONDS and option:
+                                matches.append((cand, option))
+                        if len(matches) == 1:
+                            row, selected = matches[0]
                 if not selected:
                     # DUPQNUM: numbers continue across a "Bỏ ảnh vừa thêm" and the card after it
                     for cand in open_rows[1:]:

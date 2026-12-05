@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from core import config
 from .core import connect, _now
+from .broker_terms import FEETOGGLE_TEXT
 
 log = logging.getLogger(__name__)
 
@@ -70,9 +71,14 @@ def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
 
 
 REGISTRY: dict[str, Spec] = {
+    "CONSENT_GATE_ENABLED": _s("bool", False, "system", "Cổng đồng ý pháp lý",
+                                "Bật thì môi giới phải đồng ý Điều khoản và Chính sách quyền riêng tư."),
+    "SHARE_FRESH_MAX_DAYS": _s("int", 7, "broker", "Gia hạn tin khi gửi khách",
+                               "Môi giới gửi căn cho khách thì tin được coi là mới thêm tối đa số ngày này (0 = tắt).",
+                               "ngày", 0, 14),
     # --- Tiền & gói ---
     "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
-                               "Bật thì deal đến từ khách của TrueNest (trong thời hạn tính phí) bị thu phí.",
+                               FEETOGGLE_TEXT["fee_help_vi"],
                                money=True),
     "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
                             "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
@@ -87,7 +93,7 @@ REGISTRY: dict[str, Spec] = {
                        "Số MoMo hiện cho môi giới khi chuyển phí.", "", money=True,
                        legacy=("core.config", "PAYMENT_MOMO")),
     "PILOT_MODE": _s("bool", False, "money", "Chế độ dùng thử",
-                     "Bật thì mọi môi giới dùng như Premium và phí được ẩn. Tắt thì về gói thật.",
+                     FEETOGGLE_TEXT["pilot_help_vi"],
                      money=True, storage="pilot_mode"),
     "PREMIUM_PRICE_VND": _s("int", 149_000, "money", "Giá Premium",
                             "Giá một tháng Premium.",
@@ -95,6 +101,9 @@ REGISTRY: dict[str, Spec] = {
     "PERSONAL_TRIAL_DAYS": _s("int", 14, "money", "Ngày dùng thử Premium",
                               "Số ngày dùng thử Premium của mỗi môi giới (một lần).", "ngày", 0, 90,
                               legacy=("db.gate", "PERSONAL_TRIAL_DAYS")),
+    "BRIDGE_GRACE_DAYS": _s("int", 30, "money", "Ngày chuyển tiếp cầu Zalo/WhatsApp",
+                             "Số ngày miễn phí cho môi giới đã nối cầu khi tính năng chuyển sang Premium.",
+                             "ngày", 0, 90, money=True),
     # --- Môi giới ---
     "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",
                                 "Số lần một môi giới được gửi yêu cầu vào nhóm môi giới trong 24 giờ.", "lần/ngày", 0, 100,
@@ -187,6 +196,128 @@ REGISTRY: dict[str, Spec] = {
 }
 
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
+
+# ADMINMENU (Khanh 04/12): the admin menu of the mini app has 13 groups (db/settings.py is the one place that says which
+# key sits in which). ``group`` above stays the 4-way split of the API; ``menu`` is only how the page arranges rows.
+# Group ids and labels live in webapp/static/v3/pages-admin3.js (MENU). A key missing here falls back to its ``group``.
+MENU_OF = {
+    "TRUENEST_FEE_ENABLED": "switch", "TRANSLATION_ENABLED": "switch", "LISTING_AI": "switch",
+    "REPLY_AI": "switch", "DESC_AI": "switch",
+    "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money",
+    "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
+    "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
+    "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",
+    "LISTING_RATE_FREE_PER_HOUR": "broker", "LISTING_RATE_PREMIUM_PER_HOUR": "broker", "SEND_MAX_LISTINGS": "broker",
+    "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
+    "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
+    "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
+    "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
+    "RENTER_QUIET_START": "quiet", "RENTER_QUIET_END": "quiet",
+    "OFFTOPIC_STRIKE_REPEAT": "spam", "PHOTO_DAILY_CAP": "spam", "REMIND_DAILY_CAP": "spam",
+    "AI_DAILY_BUDGET_USD": "aibudget", "AI_SHARE_DAILY_USD": "aibudget", "AI_RENTER_DAILY_USD": "aibudget",
+    "AI_NEW_BROKER_DAILY_USD": "aibudget",
+    "AI_BROKER_DAILY_CAP": "aiuse", "AI_RENTER_DAILY_CAP": "aiuse", "AI_NEW_BROKER_DAILY_CAP": "aiuse",
+    "REPLY_AI_DAILY_CAP": "aiuse", "REPLY_AI_GLOBAL_DAILY_CAP": "aiuse",
+    "DEBT_GRACE_DAYS": "money", "DEBTGATE_ENABLED": "switch", "BRIDGE_ZALO_ENABLED": "switch",
+    "BRIDGE_WA_ENABLED": "switch", "BRIDGE_OFF_NOTICE_VI": "bridge", "BRIDGE_OFF_NOTICE_EN": "bridge",
+    "KHO_WEB_PER_MINUTE": "spam", "RENTER_API_PER_MINUTE": "spam", "BROKER_FLOOD_LIMIT": "spam", "FLOOD_LIMIT": "spam",
+    "KHO_QUALITY_MIN": "kho", "KHO_REMIND_DAYS": "kho", "KHO_HIDE_DAYS": "kho",
+    "BROKER_QUIET_START": "quiet", "BROKER_QUIET_END": "quiet", "CALL_QUIET_START": "quiet", "CALL_QUIET_END": "quiet",
+    "DRAFT_REMIND_START": "quiet", "DRAFT_REMIND_END": "quiet",
+    "PREMIUM_EXPIRY_NOTICE_DAYS": "pay", "REFERRAL_REWARD_DAYS": "pay", "REFERRAL_MAX_STACK": "pay",
+    "REFERRAL_QUALIFY_AGE_DAYS": "pay",
+}
+
+
+# ADMINSETTINGS (Khanh 04/12): knobs that used to be module constants. Every default equals the value that ran before,
+# so nothing changes until an admin edits a row. ``legacy`` keeps a test (or an old deploy) that patches the module
+# constant working: a constant that differs from the default counts as the env value.
+REGISTRY.update({
+    "DEBT_GRACE_DAYS": _s("int", 7, "money", "Hạn nợ phí",
+                          "Số ngày sau khi chốt deal mà phí chưa nộp thì bị coi là quá hạn.", "ngày", 3, 30,
+                          money=True, legacy=("db.deals", "DEBT_GRACE_DAYS")),
+    "DEBTGATE_ENABLED": _s("bool", True, "money", "Khoá môi giới nợ phí",
+                           "Bật: môi giới nợ phí quá hạn bị giữ tin đăng và không nhận khách mới. "
+                           "Tắt: không chặn, khoản nợ vẫn giữ nguyên.", money=True),
+    "BRIDGE_ZALO_ENABLED": _s("bool", True, "system", "Cầu Zalo",
+                              "Tắt: tin gửi qua cầu Zalo không được xử lý."),
+    "BRIDGE_WA_ENABLED": _s("bool", True, "system", "Cầu WhatsApp",
+                            "Tắt: tin gửi qua cầu WhatsApp không được xử lý."),
+    "BRIDGE_OFF_NOTICE_VI": _s("text", "Kênh Zalo/WhatsApp đang tạm dừng, vui lòng nhắn qua Telegram.", "system", "Câu báo khi cầu tắt (tiếng Việt)",
+                               "Gửi cho môi giới khi cầu đang tắt. Để trống thì không gửi gì.", max_len=300),
+    "BRIDGE_OFF_NOTICE_EN": _s("text", "The Zalo/WhatsApp channel is paused for now. Please message us on Telegram.", "system", "Câu báo khi cầu tắt (tiếng Anh)",
+                               "Bản tiếng Anh của câu trên. Để trống thì không gửi gì.", max_len=300),
+    "KHO_WEB_PER_MINUTE": _s("int", 60, "system", "Kho web: yêu cầu mỗi phút",
+                             "Số lần một địa chỉ IP được xem kho công khai trong một phút.", "lần/phút", 10, 1000,
+                             legacy=("webapp.kho_public", "PER_MINUTE")),
+    "RENTER_API_PER_MINUTE": _s("int", 120, "system", "Ứng dụng khách: yêu cầu mỗi phút",
+                                "Số yêu cầu một khách được gửi lên máy chủ trong một phút.", "lần/phút", 20, 2000,
+                                legacy=("webapp.server", "RENTER_API_PER_MINUTE")),
+    "BROKER_FLOOD_LIMIT": _s("int", 60, "system", "Tin nhắn môi giới mỗi phút",
+                             "Quá số này trong một phút thì tin thừa của môi giới bị bỏ.", "tin/phút", 10, 1000,
+                             legacy=("bot", "BROKER_FLOOD_LIMIT")),
+    "FLOOD_LIMIT": _s("int", 20, "system", "Tin nhắn khách mỗi phút",
+                      "Quá số này trong một phút thì tin thừa của khách bị bỏ.", "tin/phút", 5, 500,
+                      legacy=("renter.feat_renter", "FLOOD_LIMIT")),
+    "KHO_QUALITY_MIN": _s("int", 65, "system", "Điểm tin tối thiểu để lên kho",
+                          "Tin phải có điểm cao hơn số này mới hiện trên kho công khai.", "điểm", 30, 95,
+                          legacy=("db.public_stock", "QUALITY_MIN")),
+    "KHO_REMIND_DAYS": _s("int", 2, "system", "Hỏi lại tin cũ sau",
+                          "Số ngày từ lúc bot hỏi môi giới tới lúc nhắc lần hai.", "ngày", 1, 14,
+                          legacy=("db.kho_age", "REMIND_AFTER_DAYS")),
+    "KHO_HIDE_DAYS": _s("int", 3, "system", "Ẩn tin cũ sau khi nhắc",
+                        "Số ngày từ lúc nhắc tới lúc tin bị ẩn khỏi kho nếu môi giới không trả lời.", "ngày", 1, 14,
+                        legacy=("db.kho_age", "HIDE_AFTER_DAYS")),
+    "BROKER_QUIET_START": _s("time", "22:00", "broker", "Môi giới: yên lặng ban đêm từ",
+                             "Giờ bắt đầu của chế độ yên lặng ban đêm mà môi giới chọn.",
+                             legacy=("db.core", "QUIET_NIGHT", 0)),
+    "BROKER_QUIET_END": _s("time", "07:00", "broker", "Môi giới: yên lặng ban đêm đến",
+                           "Giờ kết thúc của chế độ yên lặng ban đêm mà môi giới chọn.",
+                           legacy=("db.core", "QUIET_NIGHT", 1)),
+    "CALL_QUIET_START": _s("int", 22, "broker", "Giờ không gọi: từ",
+                           "Từ giờ này nút Gọi khách bị hoãn tới sáng.", "giờ", 18, 23,
+                           legacy=("db.share", "CALL_QUIET_HOURS", 0)),
+    "CALL_QUIET_END": _s("int", 6, "broker", "Giờ không gọi: đến",
+                         "Tới giờ này nút Gọi khách mới mở lại.", "giờ", 0, 9,
+                         legacy=("db.share", "CALL_QUIET_HOURS", 1)),
+    "DRAFT_REMIND_START": _s("int", 7, "broker", "Nhắc tin nháp: từ giờ",
+                             "Bot chỉ nhắc tin nháp sắp hết hạn trong khoảng giờ này.", "giờ", 0, 12,
+                             legacy=("intake.feat_bridge", "PASTE_EXPIRY_HOURS", 0)),
+    "DRAFT_REMIND_END": _s("int", 21, "broker", "Nhắc tin nháp: đến giờ",
+                           "Hết giờ này bot không nhắc tin nháp nữa.", "giờ", 13, 23,
+                           legacy=("intake.feat_bridge", "PASTE_EXPIRY_HOURS", 1)),
+    "PREMIUM_EXPIRY_NOTICE_DAYS": _s("int", 2, "money", "Nhắc hết hạn Premium trong",
+                                     "Số ngày sau khi hết hạn mà bot còn báo cho môi giới.", "ngày", 1, 14,
+                                     money=True, legacy=("db.premium", "PREMIUM_EXPIRY_NOTICE_DAYS")),
+    "REFERRAL_REWARD_DAYS": _s("int", 30, "money", "Thưởng giới thiệu: số ngày Premium",
+                               "Số ngày Premium tặng cho mỗi lần đủ người được mời.", "ngày", 1, 60,
+                               money=True, legacy=("db.referral", "REFERRAL_REWARD_DAYS")),
+    "REFERRAL_MAX_STACK": _s("int", 3, "money", "Thưởng giới thiệu: cộng dồn tối đa",
+                             "Số tháng thưởng tối đa một môi giới được cộng dồn.", "tháng", 1, 6,
+                             money=True, legacy=("db.referral", "REFERRAL_MAX_STACK")),
+    "REFERRAL_QUALIFY_AGE_DAYS": _s("int", 7, "money", "Thưởng giới thiệu: căn phải sống",
+                                    "Căn của người được mời phải còn đăng ít nhất số ngày này mới được tính.",
+                                    "ngày", 3, 30, money=True, legacy=("db.referral", "REFERRAL_QUALIFY_AGE_DAYS")),
+})
+
+
+def register_feature_tiers(tiers, names):
+    """One bool key per feature: on = only Premium may use it, off = Free may too. Called by db.gate for every feature
+    of its table, so a new feature (one more line in gate.FEATURE_TIER) shows up here with no change to this module."""
+    for feature, tier in tiers.items():
+        if tier not in ("free", "premium"):
+            continue
+        key = tier_key(feature)
+        if key in REGISTRY:
+            continue
+        REGISTRY[key] = Spec("bool", tier == "premium", "money", "%s: chỉ Premium" % names.get(feature, feature),
+                             "Bật: chỉ môi giới Premium dùng được. Tắt: môi giới Miễn phí cũng dùng được.",
+                             money=True)
+        MENU_OF[key] = "tiers"
+
+
+def tier_key(feature):
+    return "TIER_PREMIUM_" + str(feature).upper()
 
 # Never editable and never readable through this module: tokens, API keys, chat ids, owner ids, paths, ports and the
 # auth rules (inventory section 2). PLATFORM_FEE_RATE is the old fee, kept only to read deals made before DEAL30.
@@ -392,7 +523,7 @@ def describe(path=None):
         else:
             value, source = _resolve(key, spec, _rows(path), _path(path))
         items.append({"key": key, "value": value, "source": source, "default": spec.default, "type": spec.type,
-                      "min": spec.min, "max": spec.max, "group": spec.group, "label_vi": spec.label_vi,
+                      "min": spec.min, "max": spec.max, "group": spec.group, "menu": MENU_OF.get(key, spec.group), "label_vi": spec.label_vi,
                       "help_vi": spec.help_vi, "unit_vi": spec.unit_vi, "money": spec.money,
                       "scale": spec.scale, "max_len": spec.max_len})
     return items
@@ -442,6 +573,25 @@ def log_change(conn, key, old, new, old_source, actor, source, at):
                  (key, _jdump(old), None if new is None else _jdump(new), old_source, actor, source, at))
 
 
+def _queue_fee_on_notices(conn, at, path):
+    """Queue approved C3 notices on the caller's settings transaction."""
+    from .broker_terms import fee_on_text
+    url = (config.WEBAPP_URL or "").rstrip("/") + "/v3/terms"
+    try:
+        broker_ids = [r[0] for r in conn.execute(
+            "SELECT DISTINCT broker_id FROM broker_terms_acceptance").fetchall()]
+    except Exception:
+        broker_ids = []
+    for broker_id in broker_ids:
+        payload = {"broker_id": broker_id, "text": fee_on_text(broker_id, at, path=path),
+                   "parse_mode": None, "reply_markup": {"inline_keyboard": [[{
+                       "text": FEETOGGLE_TEXT["notice_button_vi"], "web_app": {"url": url}}]]}}
+        conn.execute("INSERT OR IGNORE INTO outbox_notifications "
+                     "(id, ntype, request_id, payload, created_at) VALUES (?, ?, ?, ?, ?)",
+                     (f"fee-on:{int(at)}:{broker_id}", "broker_text", str(broker_id),
+                      json.dumps(payload, ensure_ascii=False), at))
+
+
 def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the name is fixed by the DEAL30 contract
     spec = _spec(key)
     _check_admin(actor, key)
@@ -473,6 +623,8 @@ def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the nam
                          "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, "
                          "updated_by=excluded.updated_by", (key, _jdump(clean), now, actor))
             log_change(conn, key, old, clean, old_source, actor, source, now)
+            if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(clean):
+                _queue_fee_on_notices(conn, now, p)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -497,13 +649,16 @@ def reset(key, actor, source="webapp", path=None):
                 conn.rollback()
                 return {"key": key, "old": old, "new": old, "changed": False, "source": old_source}
             conn.execute("DELETE FROM settings WHERE key = ?", (key,))
-            log_change(conn, key, old, None, old_source, actor, source, _now())
+            new, new_source = _resolve(key, spec, {}, p)
+            now = _now()
+            log_change(conn, key, old, None, old_source, actor, source, now)
+            if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(new):
+                _queue_fee_on_notices(conn, now, p)
             conn.commit()
         except Exception:
             conn.rollback()
             raise
     _invalidate(p)
-    new, new_source = _resolve(key, spec, {}, p)
     return {"key": key, "old": old, "new": new, "changed": True, "source": new_source}
 
 

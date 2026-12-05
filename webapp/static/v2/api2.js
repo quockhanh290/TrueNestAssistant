@@ -19,7 +19,7 @@
     e.code = code || '';
     e.data = data || {};
     /* FEEBLOCK: the broker has not agreed to the terms. Tell whoever listens (the router opens /terms); no DOM here. */
-    if (status === 403 && (code === 'terms_required' || code === 'terms') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
+    if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onTermsRequired(e); }, 0);
     }
     return e;
@@ -157,7 +157,8 @@
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
-    if (body !== undefined) {
+    /* body null = không có thân (BROKERKHO-GROUPS 04/12): JSON.stringify(null) = "null", máy chủ trả 400 body_must_be_object. */
+    if (body !== undefined && body !== null) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
     }
@@ -226,6 +227,23 @@
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
      *          pet_friendly ('true'), furnishing, min_area, min_score, ids (<=20), limit (<=100), offset */
     listings: function (params) { return request('GET', '/api/listings', params); },
+    /* Mọi căn của MG theo trang 100 (máy chủ trần limit 100), tới đủ total; dùng cho màn cần đủ căn (Trang kho: Căn ẩn, Nhóm).
+     * Trần 50 trang để không lặp vô hạn nếu máy chủ trả total sai. */
+    listingsAll: function (params) {
+      var out = [];
+      function page(offset) {
+        var q = {}; Object.keys(params || {}).forEach(function (k) { q[k] = params[k]; });
+        q.limit = 100; q.offset = offset;
+        return request('GET', '/api/listings', q).then(function (r) {
+          var items = (r && (r.items || r.listings)) || [];
+          out = out.concat(items);
+          var total = r && typeof r.total === 'number' ? r.total : null;
+          if (items.length === 100 && (total === null || out.length < total) && offset < 4900) return page(offset + 100);
+          return out;
+        });
+      }
+      return page(0);
+    },
     /** includeStale: true -> include_stale=1, false -> include_stale=0 (the picker's "Hiện cả căn cũ" switch); omitted -> server default (only fresh listings, OLDDEFAULT 10/11). */
     sendListings: function (clientId, includeStale) {
       var q = {}; if (clientId) q.client_id = clientId;
@@ -265,9 +283,10 @@
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
     pay: function () { return request('GET', '/api/pay'); },
-    /** FEEBLOCK: GET /api/terms -> { version, accepted, numbers, articles[] }; POST /api/terms/accept { version }. */
+    /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */
     terms: function () { return request('GET', '/api/terms'); },
-    acceptTerms: function (version) { return request('POST', '/api/terms/accept', { version: version }); },
+    legal: function (kind, lang) { return request('GET', '/api/legal', { doc: kind, lang: lang || 'vi' }); },
+    acceptTerms: function (body) { return request('POST', '/api/terms/accept', null, body); },
     payBill: function (file, manual) { return uploadBytes('/api/pay/bill' + (manual ? '?manual=1' : ''), file); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },
@@ -373,7 +392,7 @@
 
     /* ---------- lệnh ghi (docs/design/api-writes-2026-10-17.md). POST bắt buộc header Idempotency-Key. ---------- */
     /** POST /api/listings { fields, duplicate_action?, duplicate_of? } -> 201 { id, status, quality_score, missing_fields, listing }
-     *  Lỗi: 400 bad_field(+fields[]), 403 listing_cap, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
+     *  Lỗi: 400 bad_field(+fields[]), 409 possible_duplicate(+candidates[]), 429 rate_limited. */
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields, duplicate_action? } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi.
      *  409 duplicate_listing (+candidates[]) khi nháp hoàn tất bị trùng; gửi lại duplicate_action:'new' để đăng. */

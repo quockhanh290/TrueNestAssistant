@@ -35,6 +35,8 @@ def env(tmp_path, monkeypatch):
     db.init_db()
     for uid in (A, B):
         db.get_or_create_broker(uid, "u%d" % uid, "MG %d" % uid)
+        # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+        db.set_tier(uid, "premium", days=0)
     return path
 
 

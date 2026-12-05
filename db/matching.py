@@ -25,7 +25,7 @@ from . import gate
 from . import listing_rules
 from . import request_fields
 from .clients import bedroom_or_more, get_client, list_clients
-from .listings import confirmed_ts, list_broker_listings
+from .listings import confirmed_ts, fresh_ts, list_broker_listings
 
 
 # ASSUMPTION (owner decision 18/10/2026), not a measured number: a listing
@@ -457,7 +457,7 @@ def warning_label(listing, lang="vi"):
 def freshness(listing, now=None):
     """{age_days, emoji, label, multiplier, stale} from the last confirmation."""
     now = time.time() if now is None else now
-    ts = confirmed_ts(listing) or now
+    ts = fresh_ts(listing) or now   # SHAREFRESH: send signal, capped
     age = max(0.0, (now - ts) / 86400)
     for below, emoji, label, mult in FRESHNESS_TIERS:
         if age < below:

@@ -350,12 +350,13 @@ def _tap_words(body: str, labels: list) -> str:
 
 
 NUMBER_BLOCK_HEAD = "Gõ số để chọn:"
+NUMBER_BLOCK_HEADS = (NUMBER_BLOCK_HEAD, "Type a number to choose:")   # PENDSKIP lượt 4: English re-ask
 
 
 def _without_number_block(body: str) -> str:
     lines = (body or "").split("\n")
     for i in range(len(lines) - 1, -1, -1):
-        if lines[i].strip("*_ ") == NUMBER_BLOCK_HEAD:
+        if lines[i].strip("*_ ") in NUMBER_BLOCK_HEADS:
             kept = "\n".join(lines[:i]).rstrip()
             return kept or "Chọn một mục:"
     return body or "Chọn một mục:"

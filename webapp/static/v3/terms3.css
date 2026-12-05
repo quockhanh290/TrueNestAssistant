@@ -31,3 +31,10 @@
 .v3-tm__end{margin:12px 6px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-tm__sk{display:flex;flex-direction:column;gap:12px}
 .v3-tm__sk i{display:block;border-radius:20px;background:var(--b-surface-2)}
+
+/* CONSENTGATE: the tom tat + o tich dong y (mau chi qua token) */
+.v3-cg__card{padding:14px 16px;margin-top:10px}
+.v3-cg__card p{margin:0;font:400 15px/22px var(--f-body)}
+.v3-cg__card p+p{margin-top:8px}
+.v3-cg__chk{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;font:400 15px/22px var(--f-body);cursor:pointer}
+.v3-cg__chk input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--b-primary)}

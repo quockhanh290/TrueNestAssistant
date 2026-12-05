@@ -583,7 +583,19 @@ def unpaid_deals(broker_id, path=None, missing_table_ok=False):
                 if gate.fee_owed_for_deal(deal, path=path)]
 
 
-DEBT_GRACE_DAYS = 7
+DEBT_GRACE_DAYS = 7      # default; the live value is debt_grace_days() (setting DEBT_GRACE_DAYS)
+
+
+def debt_grace_days(path=None):
+    """Whole days a fee may stay unpaid before it counts as overdue (admin setting, 3-30, default 7)."""
+    from . import settings
+    return int(settings.get("DEBT_GRACE_DAYS", path=path))
+
+
+def debt_gate_enabled(path=None):
+    """ADMINSETTINGS switch DEBTGATE_ENABLED (default on). Off = nobody is stopped for debt; the debt itself is untouched."""
+    from . import settings
+    return bool(settings.get("DEBTGATE_ENABLED", path=path))
 
 
 def overdue_fees(broker_id, now=None, path=None):
@@ -594,18 +606,38 @@ def overdue_fees(broker_id, now=None, path=None):
     still overdue (it still blocks); only approval (paid) ends it."""
     from .deal_source import deal_fee_vnd
     now = time.time() if now is None else now
+    grace = debt_grace_days(path)
     ids, total, oldest = [], 0, 0
     for deal in unpaid_deals(broker_id, path=path, missing_table_ok=True):
         closed = deal.get("closed_at")
         if closed is None:
             continue
         days = int((now - float(closed)) // 86400)
-        if days <= DEBT_GRACE_DAYS:
+        if days <= grace:
             continue
         ids.append(deal["id"])
         total += int(deal_fee_vnd(deal))
-        oldest = max(oldest, days - DEBT_GRACE_DAYS)
+        oldest = max(oldest, days - grace)
     return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids}
+
+
+def payable_fees(broker_id, now=None, path=None):
+    """PRIVACYBILL (Khanh 04/12/2026, option A): every unpaid platform fee, overdue or not: what /v3/pay lists and
+    what one bill photo pays. Same shape as overdue_fees plus "overdue_count" (fees past the 7-day mark, the ones
+    that block publishing). The publish block itself still reads overdue_fees only."""
+    from .deal_source import deal_fee_vnd
+    now = time.time() if now is None else now
+    ids, total, oldest, overdue = [], 0, 0, 0
+    for deal in unpaid_deals(broker_id, path=path, missing_table_ok=True):
+        ids.append(deal["id"])
+        total += int(deal_fee_vnd(deal))
+        closed = deal.get("closed_at")
+        days = int((now - float(closed)) // 86400) if closed is not None else 0
+        if closed is not None and days > DEBT_GRACE_DAYS:
+            overdue += 1
+            oldest = max(oldest, days - DEBT_GRACE_DAYS)
+    return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids,
+            "overdue_count": overdue}
 
 
 def has_unpaid_debt(broker_id, path=None):

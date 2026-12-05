@@ -87,6 +87,12 @@
       '<span class="v3-due__l">Phí cần thanh toán<small>' + num(f.count) + ' khoản quá hạn</small></span>' +
       '<span class="v3-due__v">' + esc(String(Math.round(Number(f.total_vnd) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫') + '</span><span class="v3-due__c" aria-hidden="true">' + UI.ICON.chevron(16) + '</span></a>';
   }
+  function consentRow(terms) {
+    if (!terms || terms.consent_state !== 'grace' || !terms.grace_until) return '';
+    var date = UI.fmtDate ? UI.fmtDate(terms.grace_until) : '';
+    var label = UI.T ? UI.T('Đồng ý điều khoản trước {date}', { date: date }) : 'Đồng ý điều khoản trước ' + date;
+    return '<a class="v3-trow" href="' + U3.href('/terms') + '" data-go="/terms"><span class="v3-trow__b"><b>' + esc(label) + '</b></span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+  }
   function navRows(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
     /* Khanh quyet 23/11: dong Cham cap kho cho admin, di thang /admin/khoreview (2 cham); loi lay so thi chi an so. */
@@ -113,12 +119,12 @@
     /* STAGEFIX: trang chinh dang ky bo tai voi router de Back sau xoa/huy ve lai so dem moi. */
     function paint(quiet) {
       if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; nav.innerHTML = sk.nav; }
-      return Promise.all([API.profile(), API.today()]).then(function (r) {
+      return Promise.all([API.profile(), API.today(), API.terms().catch(function () { return null; })]).then(function (r) {
         var d = r[1];
         if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; nav.innerHTML = ''; return; }
         var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
         greet.innerHTML = greeting(r[0] || {}, d);
-        today.innerHTML = dueRow(d) + todayBlock(d);
+        today.innerHTML = dueRow(d) + consentRow(r[2]) + todayBlock(d);
         clients.innerHTML = shown ? UI.sec('Khách cần căn · ' + total, total > 3 ? U3.secLink('/clients', 'Xem cả ' + total) : '') + clientRows(d) : '';
         nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
         /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */

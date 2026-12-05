@@ -207,11 +207,11 @@ def test_3c_accept_fields_only_with_update_and_must_be_strings(app):
     assert app.db.get_listing(old)["parsed"]["price_vnd"] == 8_600_000.0
 
 
-def test_3d_update_is_not_blocked_by_the_listing_cap(app, monkeypatch):
-    """An update adds no home, so the cap and the new-home rate limit do not apply to it."""
+def test_3d_update_is_not_blocked_by_the_rate_limit(app, monkeypatch):
+    """An update adds no home, so the new-home rate limit does not apply to it (cap 300 removed 05/12)."""
     from db import listing_rules
     old, urls, _cand = conflict(app)
-    monkeypatch.setattr(listing_rules, "listing_cap_refusal",
-                        lambda *_a, **_k: {"kind": "listing_cap", "text_vi": "đủ căn"})
+    monkeypatch.setattr(listing_rules, "listing_rate_limit_attempt",
+                        lambda *_a, **_k: {"kind": "rate_limited", "text_vi": "đủ căn"})
     code, body = post(app, BROKER, urls, duplicate_action="update", duplicate_of=old, accept_fields=[])
     assert code == 200, (code, body)

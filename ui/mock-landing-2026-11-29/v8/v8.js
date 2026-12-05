@@ -14,7 +14,6 @@
 (function () {
   var d = document.documentElement;
   document.getElementById('langBtn').onclick = function () { d.setAttribute('data-lang', d.getAttribute('data-lang') === 'en' ? 'vi' : 'en'); };
-  document.getElementById('schemeBtn').onclick = function () { d.setAttribute('data-scheme', d.getAttribute('data-scheme') === 'dark' ? 'light' : 'dark'); };
 
   var vis = document.querySelector('.mvis'), tabs = document.querySelectorAll('.mtab');
   function pick(t, scroll) {

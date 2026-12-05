@@ -62,7 +62,7 @@
         U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
         U3.row({ to: '/settings/kho', icon: 'globe', label: T('Trang kho của tôi') }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: T('Liên kết Zalo / WhatsApp'), sub: p && p.bridges ? bridgeSummary(p.bridges) : T('Liên kết để chuyển tiếp bài về bot') }),
-        U3.row({ to: '/terms', icon: 'doc', label: T('Điều khoản nhận khách TrueNest'), sub: T('Xem lại điều khoản') }),
+        U3.row({ to: '/terms', icon: 'doc', label: T('Điều khoản và quyền riêng tư'), sub: T('Xem lại điều khoản') }),
         U3.row({ to: '/help', icon: 'help', label: T('Trợ giúp') })
       ]);
     if (p && p.is_admin) h += UI.sec(T('Quản trị')) + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: T('Quản trị') })]);
@@ -157,6 +157,11 @@
         (s === 'on' ? '<button type="button" class="tn-btn tn-btn--danger" data-brg-act="off:' + k + '">Hủy liên kết</button>' : '') + '</div>';
     }
     return h + '</div>';
+  }
+  function bridgeTierCard(tier) {
+    return '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.tile('lock', 'orange', 36, 20) +
+      '<b class="v3-brg__n">Premium</b></div><p class="v3-brg__p">' + esc(tier.text || '') + '</p>' +
+      '<div class="v3-brg__acts"><button type="button" class="tn-btn" data-go="/profile/upgrade">Xem gói Premium</button></div></div>';
   }
   /* =====================================================================
    * Thong tin lien lac (/settings/contacts, CONTACTSET 29/11). Khac "Lien ket Zalo / WhatsApp" (cau chuyen tiep bai ve bot):
@@ -377,7 +382,10 @@
     var body = ctx.el.querySelector('[data-body]');
     var data = null, codes = {};
     function html() {
-      return BRIDGE_ORDER.map(function (k) { return bridgeCard(k, data && data[k], codes[k]); }).join('') +
+      var tier = (data && data.tier) || {};
+      var cards = tier.locked ? bridgeTierCard(tier) : BRIDGE_ORDER.map(function (k) { return bridgeCard(k, data && data[k], codes[k]); }).join('');
+      if (!tier.locked && tier.grace_until && tier.text) cards = '<p class="v3-note">' + I.clock(16) + '<span>' + esc(tier.text) + '</span></p>' + cards;
+      return cards +
         '<p class="tn-fnote" data-brg-msg role="status"></p>';
     }
     function paint() { body.innerHTML = html(); }

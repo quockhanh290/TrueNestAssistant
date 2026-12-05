@@ -46,6 +46,8 @@ def wa(tmp_path, monkeypatch):
     db.init_db()
     db.get_or_create_broker(UID, "offtopic", "Chị OFFTOPIC")
     db.update_broker(UID, pronoun="chị")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID, "premium", days=0)
     wam.redeem_wa_pairing_code(wam.create_wa_pairing_code(UID), PHONE, "Chị OFFTOPIC")
     sys.path.insert(0, str(ROOT / "whatsapp_bridge"))
     try:
@@ -186,7 +188,8 @@ def test_long_offtopic_forward_gets_the_bot_refusal_relayed_back(tmp_path):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", BOT_DB_PATH=path)
     prep = ("import db; from db import whatsapp as w, zalo as z; db.init_db(); z.init_zalo_tables(); "
             "w.init_whatsapp_tables(); db.get_or_create_broker(7250011,'cau_fix3','Anh Cau Fix'); "
-            "db.update_broker(7250011,pronoun='anh',phone='0905123456',display_name='Anh Fix')")
+            "db.update_broker(7250011,pronoun='anh',phone='0905123456',display_name='Anh Fix'); "
+            "db.set_tier(7250011,'premium',days=0)")
     subprocess.run([sys.executable, "-c", prep], cwd=str(ROOT), env=env, check=True)
     spec = {"broker": 7250011, "photos": [], "channel": "whatsapp",
             "story": [{"forward": {"text": LONG_CHAT, "photos": [], "src_ref": "m1"}}, {"quiet": 3}]}

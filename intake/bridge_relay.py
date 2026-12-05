@@ -171,13 +171,21 @@ def relay_content(data: dict, offset: int = 0) -> tuple[str, list]:
             button = _dict(raw)
             label = plain_text(button.get("text"))
             callback = str(button.get("callback_data") or "")
+            pending_prefixes = ("pask:skip:", "pask:skipall:", "pask:open:")
             if (callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES
                                     + BRIDGE_CLIENT_PREFIXES)
+                    or callback.startswith(pending_prefixes)
                     or _BRIDGE_CLIENT_MATCH.match(callback)
                     or (fix_pair and callback.startswith(_PAIRED_FIX))):
-                label = (_BRIDGE_LABELS.get(callback)
-                         or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
-                         or strip_number_prefix(label))
+                if callback.startswith(("pask:skip:", "pask:skipall:")):
+                    from intake import pending_ask
+                    lang = "en" if label in (pending_ask.COPY["C4"]["en"],
+                                              pending_ask.COPY["C5"]["en"]) else "vi"
+                    label = pending_ask.COPY["C6"][lang].split(". ", 1)[1]
+                else:
+                    label = (_BRIDGE_LABELS.get(callback)
+                             or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
+                             or strip_number_prefix(label))
                 options.append({"n": offset + len(options) + 1, "label": label, "data": callback})
     return text, options
 
@@ -285,7 +293,18 @@ def _num(option, fallback):
     return n if isinstance(n, int) and n > 0 else fallback
 
 
-def build_bridge_text(html_text, options, links=None) -> tuple[str, list]:
+# PENDSKIP lượt 4 (Khanh duyệt 04/12): the number block's head in English when the question is English
+# (a re-ask whose «Để sau» line is the English C6). Every other bridge message stays Vietnamese.
+NUMBER_HEADS = {"vi": "Gõ số để chọn:", "en": "Type a number to choose:"}
+
+
+def options_lang(options) -> str:
+    from intake import pending_ask
+    en_label = pending_ask.COPY["C6"]["en"].split(". ", 1)[1]
+    return "en" if any(o.get("label") == en_label for o in options or []) else "vi"
+
+
+def build_bridge_text(html_text, options, links=None, lang="vi") -> tuple[str, list]:
     """Render the one canonical bridge string and zca UTF-16 style ranges.
 
     ``links`` (relay_links) are lines added after the forbidden-word filter, before the choices."""
@@ -350,14 +369,15 @@ def build_bridge_text(html_text, options, links=None) -> tuple[str, list]:
     opts = list(options or [])
     if opts:
         labels = [strip_number_prefix(o.get("label")) for o in opts]
-        block = "Gõ số để chọn:\n" + "\n".join(
+        head = NUMBER_HEADS["en" if lang == "en" else "vi"]
+        block = head + "\n" + "\n".join(
             format_choice(_num(o, i), label) for i, (o, label) in enumerate(zip(opts, labels), 1))
         text = text + ("\n" if text else "") + block
-        hdr = text.rfind("Gõ số để chọn:")
+        hdr = text.rfind(head)
         hdr16 = _u16(text[:hdr])
-        add(hdr16, _u16("Gõ số để chọn:"), "f_13")
-        add(hdr16, _u16("Gõ số để chọn:"), "i")
-        pos = hdr + len("Gõ số để chọn:\n")
+        add(hdr16, _u16(head), "f_13")
+        add(hdr16, _u16(head), "i")
+        pos = hdr + len(head) + 1
         for i, o in enumerate(opts, 1):
             marker = format_number(_num(o, i))
             add(_u16(text[:pos]), _u16(marker), "b")
@@ -519,6 +539,9 @@ class RelayRequest(BaseRequest):
             raw_text, options = relay_content(data)
             if options:
                 shift = additive_offset(broker_id, channel, data.get("message_id"), options)
+                if kind == "reask":
+                    shift = max(shift, bridge_db.reask_number_offset(
+                        broker_id, channel, data.get("message_id")))
                 if shift:
                     raw_text, options = relay_content(data, shift)
             if kind == "saved":
@@ -532,7 +555,7 @@ class RelayRequest(BaseRequest):
             if links:
                 from db.brokers import broker_pronoun
                 raw_text = bridge_amenity_notice(raw_text, links, broker_pronoun(broker_id))
-            text, styles = build_bridge_text(raw_text, options, links=links)
+            text, styles = build_bridge_text(raw_text, options, links=links, lang=options_lang(options))
             if not text:
                 return result
             status, payload = result
@@ -545,6 +568,8 @@ class RelayRequest(BaseRequest):
             previous = bridge_db.latest_version(broker_id, channel, mid)
             if direct:
                 quote_ref = direct.get("src_ref")
+            elif kind == "reask":
+                quote_ref = replied_relay.get("quote_ref") if replied_relay else None
             elif kind == "card_tg" or (kind == "card" and reply is not None and replied_relay is None):
                 quote_ref = None  # thẻ quote bài gốc không đến từ cầu: không lùi về tin gõ gần nhất
             elif kind == "ask_field" and replied_relay:

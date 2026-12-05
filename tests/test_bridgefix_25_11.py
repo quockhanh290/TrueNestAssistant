@@ -135,6 +135,8 @@ def broker(tmp_path, monkeypatch):
     wam.init_whatsapp_tables()
     db.get_or_create_broker(UID, "cau_fix", "Anh Cau Fix")
     db.update_broker(UID, pronoun="anh", phone="0905123456", display_name="Anh Fix")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID, "premium", days=0)
     B.open_session(UID, "zalo")
     return UID
 
@@ -1188,6 +1190,8 @@ def test_e_job_retries_after_send_error_and_one_broker_does_not_block_another(br
         gửi lỗi thì tin mất vĩnh viễn."""
     db.get_or_create_broker(UID2, "cau_fix2", "Chi Cau Hai")
     db.update_broker(UID2, pronoun="chị", phone="0905123457", display_name="Chi Hai")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID2, "premium", days=0)
     B.open_session(UID2, "zalo")
     texts = _rid_texts()
     lines = texts[22].split("\n")

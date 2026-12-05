@@ -355,6 +355,12 @@ def _ban(uid, days=7):
         conn.commit()
 
 
+@pytest.fixture(autouse=True)
+def _fee_on(monkeypatch):
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
+
+
 @pytest.mark.parametrize("kind,apply", [("debt", _debt), ("banned", _ban)])
 def test_debt_and_ban_refuse_with_one_kind_on_both_sides(xdb, kind, apply):
     rid = _request()

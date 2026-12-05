@@ -182,6 +182,11 @@
     globe: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>'
     ,heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"></path>'
     ,settingsHub: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>'
+    ,zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9Z"></path>'
+    ,swap: '<path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path>'
+    ,book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>'
+    ,cpuCoin: '<rect x="3" y="3" width="12" height="12" rx="2"></rect><rect x="7" y="7" width="4" height="4"></rect><path d="M7 1v2M11 1v2M1 7h2M1 11h2"></path><circle cx="17.5" cy="17.5" r="4.5"></circle><path d="M17.5 15.5v4M16 17h3"></path>'
+    ,cpuClock: '<rect x="3" y="3" width="12" height="12" rx="2"></rect><rect x="7" y="7" width="4" height="4"></rect><path d="M7 1v2M11 1v2M1 7h2M1 11h2"></path><circle cx="17.5" cy="17.5" r="4.5"></circle><path d="M17.5 15v2.5l1.5 1"></path>'
   };
   var ICON = {};
   Object.keys(P).forEach(function (k) {
@@ -206,7 +211,6 @@
     network: `Không kết nối được máy chủ, __ADDRESS__ kiểm tra mạng rồi thử lại giúp em nhé.`,
     timeout: `Máy chủ phản hồi hơi lâu, __ADDRESS__ thử lại giúp em nhé.`,
     tier_required: `Tính năng này cần nâng cấp gói, __ADDRESS__ xem các gói rồi thử lại nhé.`,
-    listing_cap: `Kho tin đã vượt giới hạn 300 căn, __ADDRESS__ liên hệ admin để được hỗ trợ nhé.`,
     not_found: `Không tìm thấy dữ liệu, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,
     invalid_status: `Trạng thái hiện tại không phù hợp, __ADDRESS__ tải lại trang rồi thử lại nhé.`,
     bad_request: `Thông tin gửi lên chưa đúng, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,

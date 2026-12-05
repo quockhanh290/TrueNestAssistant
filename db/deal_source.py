@@ -74,6 +74,25 @@ def fee_charging_now(path=None):
     return fee_reason_now(path) == "charged"
 
 
+def fee_enforced(path=None):
+    """Whether overdue-fee reminders and restrictions are currently enforced."""
+    return bool(settings.get("TRUENEST_FEE_ENABLED", path))
+
+
+def fee_started_at(path=None):
+    """The newest audit timestamp that turned fee charging on, while the switch is on."""
+    if not fee_enforced(path):
+        return None
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT at FROM settings_audit WHERE key='TRUENEST_FEE_ENABLED' AND new_value='true' "
+                "ORDER BY id DESC LIMIT 1").fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return float(row[0]) if row else None
+
+
 def shadow_fee_vnd(commission_vnd, path=None):
     """COMMREC 29/11 (Khanh): the fee a trial-mode TrueNest deal would have owed (TRUENEST_FEE_RATE x commission).
     Stored as fee_shadow_vnd for the admin page only: never in fee_vnd, never in a reminder or a broker screen."""

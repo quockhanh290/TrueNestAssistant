@@ -67,6 +67,11 @@ EN = {
     "Liên kết để chuyển tiếp bài về bot": "Link to forward posts to the bot",
     "Điều khoản nhận khách TrueNest": "TrueNest client terms",
     "Xem lại điều khoản": "Review the terms",
+    "Điều khoản và quyền riêng tư": "Terms and privacy",
+    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng.": "I accept the Terms of use, including the {rate} client introduction fee.",
+    "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư, gồm việc chuyển dữ liệu ra nước ngoài nêu trong đó.": "I agree that TrueNest processes my personal data under the Privacy policy, including the transfers abroad it describes.",
+    "Đồng ý điều khoản trước {date}": "Accept the terms by {date}",
+    "Tôi đồng ý": "I agree",
     "Trợ giúp": "Help",
     "Quản trị": "Admin",
     "Hiển thị: Gọi · {list}": "Showing: Call · {list}",
@@ -86,6 +91,12 @@ EN = {
     "Căn tương tự căn khách đã đặt": "Similar to the booked home",
     "Chọn để gửi thêm": "Pick more to send",
 
+    # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
+    "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
+        "TrueNest does not charge the client introduction fee at the moment.",
+    "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.":
+        "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+
     # --- Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram ---
     "Còn trống": "Available",
     "Đang đăng": "Posted",
@@ -102,7 +113,21 @@ EN = {
     "Trang trước": "Back",
     "Trang kho của tôi": "My listings page",
     "3PN trở lên": "3BR or more",
+
+    # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---
+    "Đang gửi ảnh…": "Sending photo…",
 }
+
+# CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản
+# (pron_check miễn trừ <module:CONSENT_EN>, cùng lý do với db/broker_terms.py articles).
+CONSENT_EN = {
+    "Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.": "To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.",
+    "Anh/chị đồng ý trước ngày {date} để tiếp tục dùng Daisy.": "Please accept by {date} to keep using Daisy.",
+    # BILLNOAI 04/12: câu Khanh duyệt nguyên văn, xưng hô cố định anh/chị (cùng lý do với các câu đồng ý).
+    "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.":
+        "Bill sent to the admin. TrueNest will check the transfer and let you know in the bot.",
+}
+EN.update(CONSENT_EN)
 
 
 def placeholders(text):

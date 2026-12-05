@@ -1,0 +1,16 @@
+{
+  "tos": {
+    "version": "2026-12-04",
+    "sha256": {
+      "vi": "377f6f3b5f3e9c5735f16a97c88a61055b586959e18063b18fc8351cb2401685",
+      "en": "d59c1714ea51fbe147982aa4ed9166507f5cd5de307ac6192c3870bcf32099b9"
+    }
+  },
+  "privacy": {
+    "version": "2026-12-04",
+    "sha256": {
+      "vi": "fbe98503ffbfa38ef796635e65a13f66d33c126755311a539abc5c0a1e79efc9",
+      "en": "81b481c849136ae1dda752443b62bb8792d25e9d504c4d3bc2e2e947a384c871"
+    }
+  }
+}

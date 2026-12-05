@@ -325,6 +325,8 @@ def w(dbp, wire, no_network, monkeypatch, tmp_path):
     monkeypatch.setattr(ops_report, "_now", clock)
     monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS", frozenset({ADMIN}))
     monkeypatch.setenv("OPS_ALERT_DIR", str(tmp_path / "alerts"))
+    # FEETOGGLE 04/12: nợ chỉ chặn/nhắc khi đang thu phí (Q1 «treo»)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
     world = World(dbp, wire, clock, monkeypatch)
     world.pronoun(BROKER, "anh")
     world.pronoun(BROKER2, "chị")

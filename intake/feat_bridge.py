@@ -25,12 +25,13 @@ import shutil
 import threading
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import CallbackContext
 
 import bridge_save
 import db
 from db import bridge as bridge_db
+from db import bridge_links
 from intake.bridge_relay import relay_as, suppress_relay
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,19 @@ log = logging.getLogger(__name__)
 _SKIP_MARK = "maximum number of running instances"
 _SKIP_JOB = "bridge_outbox_send"
 _SKIP_WINDOW = 600.0
+
+
+def bridge_tier_keyboard(*, trial_available=False):
+    """Buttons shared by bridge refusals and grace notices."""
+    from core.utils import webapp_url
+    from db.bridge_tier import TEXTS_VI
+    rows = []
+    if trial_available:
+        rows.append([InlineKeyboardButton(TEXTS_VI["trial_button"], callback_data="premium:trial")])
+    rows.append([InlineKeyboardButton(
+        TEXTS_VI["plans_button"], web_app=WebAppInfo(url=webapp_url("/profile/upgrade", ui="v3"))
+    )])
+    return InlineKeyboardMarkup(rows)
 _skip_filter = None
 
 
@@ -173,6 +187,18 @@ async def _post_original(ctx, broker_id, text, photos, label):
     return updates
 
 
+async def _bridge_off(ctx, broker_id, channel):
+    """A message came through a bridge the owner switched off: it is dropped. The broker hears something only when the
+    owner wrote a sentence in settings (BRIDGE_OFF_NOTICE_VI); empty = nothing is sent."""
+    log.info("bridge %s is off: message of broker %s not processed", channel, broker_id)
+    text = bridge_links.off_notice("vi")
+    if text:
+        try:
+            await ctx.bot.send_message(chat_id=broker_id, text=text)
+        except Exception:
+            log.warning("bridge off notice to %s failed", broker_id, exc_info=True)
+
+
 async def handle_bridge_forward(ctx, payload):
     """One post from a bridge -> the bot's normal forwarded-post intake."""
     broker_id = payload.get("broker_id")
@@ -180,9 +206,33 @@ async def handle_bridge_forward(ctx, payload):
     text = (payload.get("text") or "").strip()
     photos = list(payload.get("photos") or [])
     label = SOURCE_LABELS.get(source)
+    if broker_id and label and not bridge_links.relay_enabled(source):
+        return await _bridge_off(ctx, broker_id, source)     # ADMINSETTINGS: the owner switched this bridge off
     try:
         if not broker_id or not label or not (text or photos):
             log.info("bridge forward dropped: payload %r", payload)
+            return
+        from db import bridge_tier
+        if bridge_tier.bridge_refusal(broker_id) is not None:
+            notice = bridge_tier.block_notice(broker_id, source)
+            await ctx.bot.send_message(
+                chat_id=broker_id,
+                text=notice["text"],
+                reply_markup=bridge_tier_keyboard() if notice["full"] else None,
+            )
+            log.info("bridge forward (%s) broker=%s dropped: Premium required", source, broker_id)
+            return
+        from db import consent
+        if consent.state(broker_id) == "required":
+            from account.consent_gate import terms_markup
+            from account.consent_text import TEXTS
+            if consent.nudge_due(broker_id, source):
+                bridge_db.open_session(broker_id, source)
+                bridge_db.add_relay(broker_id, source, TEXTS["T-BRIDGE"]["vi"], [], None,
+                                    require_session=True)
+            if consent.nudge_due(broker_id, "tg"):
+                await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-HOLD"]["vi"],
+                                           reply_markup=terms_markup("vi"))
             return
         bridge_db.open_session(broker_id, source)
         with suppress_relay():
@@ -409,7 +459,8 @@ def _bridge_question_text(broker_id, channel, tg_message_id):
         log.debug("bridge question lookup failed", exc_info=True)
         row = None
     text = str((row or {}).get("text") or "")
-    cut = text.find("Gõ số để chọn:")
+    from intake.bridge_relay import NUMBER_HEADS
+    cut = max(text.find(h) for h in NUMBER_HEADS.values())
     if cut >= 0:
         text = text[:cut]
     return text.strip()
@@ -424,6 +475,8 @@ async def handle_bridge_answer(ctx, payload):
             or kind not in {"callback", "text"}):
         log.info("bridge answer dropped: payload %r", payload)
         return
+    if not bridge_links.relay_enabled(channel):
+        return await _bridge_off(ctx, broker_id, channel)     # ADMINSETTINGS: the owner switched this bridge off
     now = int(time.time())
     question = _bridge_question_text(broker_id, channel, payload.get("tg_message_id"))
     if kind == "callback":
@@ -471,7 +524,9 @@ async def paste_expiry_job(ctx, now=None):
     a summary of each post when it expires, sent BEFORE the post is deleted.  Independent of notify_digest."""
     from db import paste_drafts
     from db.brokers import broker_pronoun
-    if not paste_drafts.expiry_window_open(PASTE_EXPIRY_HOURS, now):
+    from db import settings as _settings
+    window = (int(_settings.get("DRAFT_REMIND_START")), int(_settings.get("DRAFT_REMIND_END")))
+    if not paste_drafts.expiry_window_open(window, now):
         return
     found = paste_drafts.expiry_notice_candidates(now)
     for kind in ("soon", "expired"):
@@ -489,6 +544,21 @@ async def paste_expiry_job(ctx, now=None):
                 paste_drafts.mark_expiry_soon_told(ids, now)
             else:
                 paste_drafts.mark_expiry_told(broker_id, ids)
+    await send_tier_notices(ctx, now)
+
+
+async def send_tier_notices(ctx, now=None):
+    """Send due C1/C2 messages independently and mark only successful deliveries."""
+    from db import bridge_tier
+    for notice in bridge_tier.due_notices(now):
+        try:
+            await ctx.bot.send_message(
+                notice["broker_id"], notice["text_vi"], reply_markup=bridge_tier_keyboard()
+            )
+        except Exception:
+            log.exception("bridge tier %s notice failed broker=%s", notice["kind"], notice["broker_id"])
+            continue
+        bridge_tier.mark_notice(notice["broker_id"], notice["kind"], now)
 
 
 async def text_wait_review_job(ctx):

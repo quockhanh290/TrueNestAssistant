@@ -36,6 +36,8 @@ def env(tmp_path, monkeypatch):
     db.init_db()
     for uid in (A, B):
         db.get_or_create_broker(uid, "u%d" % uid, "MG %d" % uid)
+        # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+        db.set_tier(uid, "premium", days=0)
     return path
 
 
@@ -105,7 +107,8 @@ def test_code_then_redeem_shows_masked_link_only_to_owner(env):
 def test_profile_carries_the_same_status(env):
     zdb.redeem_pairing_code(bl.issue_code(A, "zalo")["code"], "zalo-A-1234", "A")
     code, p = call("GET", "/api/profile")
-    assert code == 200 and p["bridges"] == {k: _st(v) for k, v in call("GET", "/api/bridges")[1].items()}
+    assert code == 200 and p["bridges"] == {k: _st(v) for k, v in call("GET", "/api/bridges")[1].items()
+                                          if k != "tier"}  # BRIDGETIER 04/12: khoá tier là trạng thái gói, không phải kênh
     assert p["bridges"]["zalo"]["linked"] is True
 
 

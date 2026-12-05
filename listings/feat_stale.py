@@ -82,7 +82,7 @@ def _listing_brief(l, *, now=None):
     price_s = f"{price / 1_000_000:g}tr" if price else "?/tháng"
     now_ts = time.time() if now is None else (
         vntime.to_ts(now) if hasattr(now, "tzinfo") else now)
-    days = int((now_ts - db.confirmed_ts(l)) / 86400)
+    days = int((now_ts - db.fresh_ts(l)) / 86400)
     return f"🏠 {label}, {price_s} — {days} ngày chưa update"
 
 

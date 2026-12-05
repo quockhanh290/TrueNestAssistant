@@ -451,47 +451,47 @@ def step(n, acc, title, text, vis, wide=False):
 
 
 STEPS = ''.join([
-    step(1, 'orange', L('Chuyển tiếp tin, Daisy tạo hồ sơ căn', 'Forward a post, Daisy builds the listing'),
-         L('Chuyển tiếp tin đăng từ Zalo, Facebook hoặc nhóm chat. Daisy đọc giá, diện tích, tiền cọc và liên hệ, lưu thành bản nháp; bạn kiểm tra lại rồi xác nhận. Thiếu thông tin nào, Daisy sẽ hỏi lại.',
+    step(1, 'orange', L('Thu thập và chuẩn hóa nguồn nhà', 'Forward a post, Daisy builds the listing'),
+         L('Tạo tin mới hoặc chuyển tiếp tin đăng từ Telegram, WhatsApp, Zalo. Daisy tự động trích xuất thông tin và tạo bản nháp trong danh sách riêng để bạn rà soát. Khi được thêm vào nhóm Telegram, Daisy tiếp nhận tin đăng và nhắn riêng cho người đăng để xác nhận, giữ nguyên sự tập trung cho nhóm chung.',
            'From Zalo, Facebook or a group chat. Daisy reads the price, size, deposit and contact and saves a draft; you check it and confirm. If anything is missing, Daisy asks.', 'p'),
          dm('m1a')),
-    step(2, 'blue', L('Daisy tìm khách phù hợp', 'Daisy finds matching clients'),
-         L('Ngay khi căn được lưu, Daisy đối chiếu với nhu cầu của các khách bạn đang quản lý, nêu rõ căn phù hợp ở điểm nào và soạn sẵn tin nhắn bằng ngôn ngữ của từng khách.',
+    step(2, 'blue', L('Đối chiếu khách hàng và nguồn nhà', 'Daisy finds matching clients'),
+         L('Daisy ghi nhận nhu cầu của từng khách và đề xuất ngay các căn phù hợp khi bạn thêm khách mới. Ngược lại, khi có nguồn nhà mới, hệ thống tự động rà soát danh sách khách đang tìm để không bỏ lỡ cơ hội kết nối.',
            'As soon as the home is saved, Daisy checks it against your clients, says what matches, and drafts a message in the client\'s language.', 'p'),
          dm('m1b')),
-    step(3, 'teal', L('Gửi trang giới thiệu căn cho khách', 'Send the home page to the client'),
-         L('Bạn sao chép tin nhắn và gửi qua Zalo hoặc WhatsApp. Khách mở đường dẫn sẽ thấy trang giới thiệu căn với ảnh, giá và thông tin liên hệ của bạn.',
+    step(3, 'teal', L('Chia sẻ thông tin nhà chuyên nghiệp', 'Send the home page to the client'),
+         L('Khởi tạo trang giới thiệu căn nhà rõ ràng với đầy đủ hình ảnh, giá thuê và thông tin liên hệ của bạn. Bạn cũng có thể gọi Daisy ngay trong cuộc trò chuyện được hỗ trợ để gửi nhanh các lựa chọn phù hợp mà không cần chuyển đổi ứng dụng.',
            'Copy the message to Zalo or WhatsApp. The client opens a home page with photos, price and your contact.', 'p'),
          dm('m1c')),
-    step(4, 'purple', L('Khách đặt lịch, bạn xác nhận giờ xem', 'The client books, you confirm a time'),
-         L('Khách đặt lịch ngay trên trang giới thiệu căn, chọn ngày và buổi. Daisy báo cho bạn kèm các khung giờ trong buổi đó; bạn chỉ cần chạm một giờ để xác nhận.',
+    step(4, 'purple', L('Điều phối và xác nhận lịch xem', 'The client books, you confirm a time'),
+         L('Quản lý và xác nhận lịch hẹn trực tiếp trong mini app. Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên, giảm thiểu tối đa việc trao đổi qua lại.',
            'The client books right on the home page, picking a day and part of the day. Daisy tells you with the hours in that slot; one tap confirms.', 'p'),
          dm('v1')),
-    step(5, 'green', L('Nhắc lịch và ghi nhận giao dịch', 'Reminders and deal logging'),
-         L('30 phút trước buổi xem, Daisy nhắc bạn tên khách, số điện thoại và căn sẽ xem. Sau buổi xem, Daisy hỏi bạn khách phản hồi thế nào; một chạm là ghi lại. Khi khách chốt, bạn bấm «Ghi deal» trong buổi xem và nhập hoa hồng.',
+    step(5, 'green', L('Theo dõi kết quả và phản hồi sau buổi xem', 'Reminders and deal logging'),
+         L('Daisy nhắc lịch trước giờ hẹn, đồng thời hỗ trợ ghi nhận kết quả và phản hồi của khách ngay sau khi xem nhà. Toàn bộ thông tin được cập nhật giúp bạn theo sát tình trạng và chốt giao dịch hiệu quả hơn.',
            '30 minutes before the viewing Daisy reminds you with name, number and home. Afterwards it asks you how the client felt; one tap logs it. When the client signs, tap Ghi deal on the viewing and type your commission.', 'p'),
          dm('v2')),
 ])
 
 # viec nho: viec nao co kich ban chat that thi la nut chon + dien thoai phat demo; viec khong co kich ban chi la dong chu
 TABS = [
-    ('m3', 'blue', 'Phát hiện căn trùng', 'Khi bạn chuyển tiếp lại một căn đã có, Daisy chỉ ra giá và ảnh nào đã thay đổi để bạn chọn cập nhật căn cũ hay tạo căn mới.',
-     'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both.'),
-    ('b4', 'green', 'Nhắc cập nhật tin đăng', 'Sau 14 ngày, Daisy nhắc bạn xác nhận căn còn trống. Căn quá 60 ngày chưa xác nhận sẽ không còn được gợi ý khi gửi khách.',
+    ('m3', 'blue', 'Phát hiện và cập nhật tin trùng', 'Nhận diện các căn đã có trong danh sách, làm rõ thay đổi về giá thuê, hình ảnh, tiện ích hoặc điểm nổi bật để bạn cập nhật nhanh mà không cần nhập lại từ đầu. TrueNest cũng nhắc bạn xác nhận lại và tạm ẩn khỏi kho những căn có dấu hiệu đã cho thuê.',
+     'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both. TrueNest also reminds you to reconfirm and temporarily hides homes from the pool when there are signs they have been rented.'),
+    ('b4', 'green', 'Nhắc xác thực tin cũ', 'Daisy nhắc bạn kiểm tra những căn đã lâu chưa cập nhật. Các tin quá hạn xác nhận sẽ tạm loại khỏi danh sách gợi ý mặc định cho khách.',
      'Listing refresh reminders', 'After 14 days Daisy asks you to confirm the home is still available. After 60 days unconfirmed, it is no longer suggested when you send to clients.'),
-    ('mq', 'orange', 'Quản lý căn', 'Toàn bộ căn trong một danh sách, lọc theo còn trống hoặc sắp trống; chạm vào một căn để xem giá, liên hệ và khách phù hợp.',
+    ('mq', 'orange', 'Quản lý danh mục nhà cho thuê', 'Quản lý tập trung toàn bộ nguồn nhà tại một nơi; lọc nhanh theo tình trạng còn trống hay đã thuê và xem ngay danh sách khách có nhu cầu tương ứng.',
      'Listings', 'All your homes in one list: filter by available or soon; tap one for price, contact and matching clients.'),
-    ('mk', 'teal', 'Quản lý khách', 'Danh sách khách kèm nhu cầu, lịch hẹn và trạng thái; chạm vào một khách để xem ngân sách và các căn đã gửi.',
+    ('mk', 'teal', 'Quản lý hồ sơ khách thuê', 'Quản lý chi tiết nhu cầu, ngân sách, lịch sử xem nhà và danh mục căn đã gửi cho từng khách hàng.',
      'Clients', 'Every client with needs, viewings and status; tap one for budget and the homes you sent.'),
-    ('m5', 'purple', 'Kết nối liên môi giới', 'Đăng nhu cầu tìm căn mà không lộ thông tin khách; môi giới có căn phù hợp gửi đề xuất, bạn chọn trong ứng dụng. Tính năng của gói Premium.',
+    ('m5', 'purple', 'Kết nối mạng lưới môi giới', 'Chia sẻ nhu cầu tìm nhà với các môi giới khác mà vẫn bảo mật tuyệt đối thông tin liên hệ của khách. Xem xét và lựa chọn các đề xuất phù hợp ngay trên ứng dụng.',
      'Agent network', 'Post a need without revealing the client; agents with a match propose, you pick in the app. A Premium feature.'),
 ]
 LINES = [
-    ('orange', 'Đánh giá chất lượng tin đăng', 'Mỗi căn có điểm từ 0 đến 100 kèm danh sách thông tin còn thiếu.', 'Listing score', 'A 0–100 score and what is missing, per home.'),
-    ('teal', 'Soạn tin đa ngôn ngữ', 'Daisy viết bài đăng tiếng Việt và tiếng Anh để bạn sao chép và đăng; gói Premium thêm tiếng Trung, Hàn và Nga.', 'Multilingual posts', 'Vietnamese and English posts to copy and share; Premium adds Chinese, Korean and Russian.'),
-    ('red', 'Daisy trong nhóm chat', 'Tin đăng trong nhóm Telegram được lưu vào kho căn của chính người đăng; Daisy chỉ nhắn riêng, không nói trong nhóm.', 'Daisy in group chats', 'Posts in a Telegram group go into the poster\'s own homes; Daisy replies privately, never in the group.'),
+    ('orange', 'Đánh giá chất lượng tin đăng', 'Kiểm tra điểm chất lượng dữ liệu tin đăng và nhận gợi ý các trường thông tin cần bổ sung trước khi chia sẻ.', 'Listing score', 'A 0–100 score and what is missing, per home.'),
+    ('teal', 'Khởi tạo nội dung đa ngôn ngữ', 'Tự động soạn thông tin giới thiệu nhà bằng tiếng Việt và tiếng Anh; gói Premium hỗ trợ thêm tiếng Trung, tiếng Hàn và tiếng Nga.', 'Multilingual posts', 'Vietnamese and English posts to copy and share; Premium adds Chinese, Korean and Russian.'),
+    ('red', 'Daisy trong nhóm chat Telegram', 'Tin đăng trong nhóm Telegram được phân loại và lưu vào danh sách riêng của chính người đăng. Daisy nhắn riêng để xác nhận thông tin, không làm gián đoạn cuộc trò chuyện chung.', 'Daisy in group chats', 'Posts in a Telegram group go into the poster\'s own homes; Daisy replies privately, never in the group.'),
 ]
-MGROUP = {'m3': ('Quản lý nguồn căn', 'Your homes'), 'mk': ('Khách và liên môi giới', 'Clients and other agents')}
+MGROUP = {'m3': ('Quản lý nguồn nhà cho thuê', 'Your homes'), 'mk': ('Kết nối và chăm sóc khách hàng', 'Clients and other agents')}
 MTABS = ''.join(('<p class="mgh">%s</p>' % L(*MGROUP[k]) if k in MGROUP else '') + '<button class="mtab" type="button" role="tab" aria-selected="%s" data-k="%s" style="--a:var(--acc-%s)">%s%s</button>'
                 % ('true' if n == 0 else 'false', dm(k) and k, a, L(t, te, 'b'), L(x, xe, 'span', ' class="md"')) for n, (k, a, t, x, te, xe) in enumerate(TABS))
 assert [k for k, *_r in TABS] == ['m3', 'b4', 'mq', 'mk', 'm5'], [k for k, *_r in TABS]
@@ -522,68 +522,68 @@ FAN = ('<div class="fan" aria-hidden="true">'
 BODY = (
     '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
-    '<button class="pg-tg" id="schemeBtn" type="button" aria-label="Sáng / Tối"><span data-l="vi">Nền tối</span><span data-l="en">Dark</span></button>'
-    '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Mở Daisy', 'Open Daisy'))
+    ''
+    '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Chat với Daisy', 'Chat with Daisy'))
     + '<main id="top">'
     '<section class="pg-hero"><div class="pg-w hw"><div class="pg-ht">'
-    + L('<span class="pg-nw">Bạn lo chốt khách.</span><br>Daisy lo <span class="pg-nw">việc còn lại.</span>',
+    + L('Bạn tập trung <span class="pg-nw">chốt khách.</span><br>Vận hành <span class="pg-nw">để Daisy lo.</span>',
         '<span class="pg-nw">You close the deals.</span><br>Daisy does <span class="pg-nw">the rest.</span>', 'h1', ' class="h1-mg"')
-    + L('Trợ lý AI trên Telegram dành cho môi giới cho thuê tại Đà Nẵng: thêm căn từ tin đăng, tìm khách phù hợp, gửi trang giới thiệu căn bằng ngôn ngữ của khách, nhắc lịch xem và ghi nhận giao dịch.',
+    + L('Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê tại Đà Nẵng. Chuẩn hóa nguồn nhà, đối chiếu nhu cầu khách thuê, giao tiếp đa ngôn ngữ, điều phối lịch xem và theo dõi giao dịch — tất cả trong một khung chat.',
         'An AI assistant on Telegram for rental agents in Da Nang: add homes from your posts, find matching clients, send home pages in each client\'s language, get viewing reminders and log deals.', 'p', ' class="lede"')
     # app moi gioi v3 chi co tieng Viet: ban en giu anh man tieng Viet that va noi ro (chu du an 03/12: "english is coming soon")
     + '<p class="lede" data-l="en"><b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app.</p>'
     + '<div class="acts"><a class="cta" href="%s">%s</a><a class="cta2" href="#kh">%s</a></div>' % (
-        BOT_MG, L('Bắt đầu trên Telegram', 'Start on Telegram'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
+        BOT_MG, L('Chat với Daisy trên Telegram', 'Chat with Daisy'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
     + '</div>' + FAN + '</div></section>'
 
-    '<section class="path"><div class="pg-w">'
-    + L('Một căn, từ tin đăng đến khi chốt khách.', 'One home, from post to signed lease.', 'h2')
-    + L('Năm bước dưới đây là tin nhắn và màn hình thực tế của Daisy, theo đúng trình tự.', 'The five steps below are Daisy\'s real messages and screens, in order.', 'p', ' class="pg-sub"')
+    + EXTRA.CORE
+    + '<section class="path" id="mg-path"><div class="pg-w">'
+    + L('Chuẩn hóa nguồn nhà, quản lý khách thuê và theo dõi giao dịch — tinh gọn và chính xác hơn cùng Daisy.', 'One home, from post to signed lease.', 'h2')
+    + L('Quy trình Daisy hỗ trợ bạn trong từng tác vụ hằng ngày.', 'The five steps below are Daisy\'s real messages and screens, in order.', 'p', ' class="pg-sub"')
     + '<ol>' + STEPS + '</ol></div></section>'
 
-    '<section class="more"><div class="pg-w mw"><div class="mt">'
-    + L('Daisy còn hỗ trợ bạn những việc này.', 'Daisy also helps with these.', 'h2')
+    '<section class="more" id="mg-more"><div class="pg-w mw"><div class="mt">'
+    + L('Hệ thống công cụ giúp vận hành công việc bài bản.', 'Daisy also helps with these.', 'h2')
     + '<div class="mtabs" role="tablist">' + MTABS + '</div></div>'
     + '<div class="vis mvis" style="--a:var(--acc-%s)">%s</div>' % (TABS[0][1], MDEMO)
     + '<ul class="mlines">' + MLINES + '</ul></div></section>'
 
     # Thong ke (chu du an 02/12): man Dashboard that /v3/dashboard, chu lay dung cac khoi tren man (real_dash.py)
     '<section class="stats"><div class="pg-w stw"><div class="stt">'
-    + L('Tổng quan hoạt động, gọn trong một màn hình.', 'Your activity at a glance, on one screen.', 'h2')
-    + L('Mở Dashboard từ trang chính của Daisy để xem số liệu hôm nay, 7 ngày hoặc 30 ngày qua.',
+    + L('Toàn cảnh vận hành, trực quan trên một màn hình.', 'Your activity at a glance, on one screen.', 'h2')
+    + L('Theo dõi nguồn nhà, khách hàng, lịch xem và hiệu suất giao dịch trên Dashboard của Daisy. Xem nhanh dữ liệu trong ngày hoặc tổng hợp theo chu kỳ 7 và 30 ngày.',
         'Open Dashboard from Daisy\'s home screen. View today, the last 7 days or 30 days.', 'p', ' class="pg-sub"')
     + '<ul class="mlines">' + ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in (
-        ('orange', 'Tổng quan hoạt động', 'Số căn đang đăng, khách cần căn, lịch xem và hoa hồng đã chốt, kèm mức thay đổi và đường xu hướng.',
+        ('orange', 'Tổng quan hiệu suất', 'Nắm bắt số lượng căn đang mở cho thuê, khách đang tìm nhà, lịch xem và hoa hồng đã chốt kèm biểu đồ xu hướng theo thời gian.',
          'Activity overview', 'Live homes, clients needing a home, viewings, commission earned; each with its change and a trend line.'),
-        ('green', 'Tình trạng nguồn căn', 'Số căn còn trống, đang chốt và đã cho thuê, thể hiện trên một biểu đồ vòng.',
+        ('green', 'Tình trạng căn cho thuê', 'Theo dõi tỷ lệ căn còn trống, đang giao dịch và đã cho thuê.',
          'Listing status', 'How many homes are available, closing or rented, in one ring.'),
-        ('purple', 'Lịch xem', 'Các buổi xem hôm nay và số buổi xem mỗi ngày trong 7 ngày tới.',
+        ('purple', 'Lịch xem nhà', 'Danh sách lịch hẹn trong ngày và số lượng lịch xem từng ngày trong 7 ngày tới.',
          'Viewings', 'Today\'s viewings and how many are booked each day for the next 7 days.'))) + '</ul>'
-    + L('Giao diện thực tế của ứng dụng với dữ liệu minh họa.', 'Actual app screen with sample data.', 'p', ' class="note"')
+    + L('Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.', 'Actual app screen with sample data.', 'p', ' class="note"')
     + '</div><div class="vis">' + DASH_PHONE + '</div></div></section>'
 
     # Ember (chu du an 02/12): sap ra mat, giai doan nay chi moi moi gioi; luong khach thue o trang rieng
     '<section class="ember" id="kh"><div class="pg-w ew"><div class="et">'
     + L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
-    + L('Khách tìm tới bạn.', 'Clients come to you.', 'h2')
-    + L('Ember là trợ lý của người thuê. Khi Ember mở, người thuê nói nhu cầu một lần bằng ngôn ngữ của họ, và nhu cầu đó đến thẳng các môi giới có căn phù hợp.',
+    + L('Hai trợ lý. Một hệ thống kết nối.', "Ember, the renters' assistant.", 'h2')
+    + L('Daisy hỗ trợ môi giới quản lý nguồn nhà và khách thuê. Ember được phát triển để người đi thuê mô tả nhu cầu, nhận đề xuất phù hợp và chủ động đặt lịch xem. Khi Ember ra mắt, hai trợ lý sẽ đồng bộ trực tiếp nhu cầu giữa hai phía.',
         'Ember is the renters\' assistant. Once it opens, a renter says what they need once, in their own language, and the request goes straight to agents with a matching home.', 'p')
-    + L('Hiện TrueNest chỉ dành cho môi giới được mời; Ember chưa mở cho người thuê.',
+    + L('Hiện tại, TrueNest chỉ mở cho môi giới được mời tham gia; Ember chưa mở cho người đi thuê.',
         'For now TrueNest is for invited agents only; Ember is not yet open to renters.', 'p', ' class="soonp"')
-    + '<a class="cta inv" href="%s">%s</a></div>' % (KH_PAGE, L('Tìm hiểu Ember dành cho người thuê', 'See what Ember does for renters'))
+    + '<a class="cta inv" href="%s">%s</a></div>' % (KH_PAGE, L('Tìm hiểu cách Ember hoạt động', 'See what Ember does for renters'))
     + '<div class="evis"><div class="dm" data-demo="e12" data-l="vi"></div><div class="dm" data-demo="e12e" data-l="en"></div></div>'
     + '</div></section>'
 
     + EXTRA.MG_BLOCKS % {'bot': BOT_MG} +
-    '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, 2026', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">Daisy</a><a href="%s">%s</a>' % (BOT_MG, KH_PAGE, L('Ember (sắp ra mắt)', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
+    EXTRA.footer(BOT_MG, KH_PAGE, '#mg-path', '#mg-more', '#mg-plans')
     + '</main>'
 )
 
 HEAD_JS = ("(function(){var d=document.documentElement,q=new URLSearchParams(location.search);"
-           "d.setAttribute('data-scheme',q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));"
+           "var m=matchMedia('(prefers-color-scheme: dark)'),s=q.get('scheme');function f(){d.setAttribute('data-scheme',s||(m.matches?'dark':'light'));}f();if(!s){if(m.addEventListener)m.addEventListener('change',f);else if(m.addListener)m.addListener(f);}"
            "d.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');})();")
+BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<title>TrueNest · Daisy cho môi giới cho thuê</title><script>' + HEAD_JS + '</script>'

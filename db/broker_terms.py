@@ -34,6 +34,24 @@ BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 
 REFUSAL_TEXT_TERMS = "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút)."
 
+FEETOGGLE_TEXT = {
+    "status_off_vi": "Hiện tại TrueNest chưa thu phí giới thiệu khách.",
+    "status_off_en": "TrueNest does not charge the client introduction fee at the moment.",
+    "status_on_vi": "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.",
+    "status_on_en": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+    "notice_on_vi": ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} hoa hồng cho giao dịch với "
+                     "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
+    "notice_on_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of commission on deals with "
+                     "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
+    "notice_button_vi": "Xem điều khoản phí",
+    "notice_button_en": "View fee terms",
+    "fee_help_vi": ("Bật: giao dịch ghi từ lúc bật với khách TrueNest giới thiệu bị tính phí, và mọi môi giới đã đồng ý "
+                    "điều khoản nhận tin báo qua bot. Tắt: giao dịch mới không tính phí; nợ cũ giữ nguyên nhưng không "
+                    "nhắc, không chặn; thẻ gói ẩn câu phí."),
+    "pilot_help_vi": ("Bật: mọi môi giới dùng như Premium, giao dịch không tính phí, chỉ ghi «phí lẽ ra phải trả» cho "
+                      "admin xem. Đang bật thì không thu phí dù công tắc Thu phí đang bật."),
+}
+
 
 def accept(broker_id, version, path=None):
     """Append ONE acceptance row. Raises ValueError for an unknown broker or an empty version (nothing is written)."""
@@ -74,6 +92,9 @@ def last_accepted(broker_id, path=None):
 
 def fee_overdue(broker_id, now=None, path=None):
     """The overdue-fee summary of DEBTGATE (db.deals.overdue_fees); the only place FEEBLOCK reads debt."""
+    from .deal_source import fee_enforced
+    if not fee_enforced(path):
+        return {"count": 0, "total_vnd": 0, "oldest_overdue_days": 0, "deal_ids": []}
     from .deals import overdue_fees
     return overdue_fees(broker_id, now=now, path=path)
 
@@ -81,7 +102,8 @@ def fee_overdue(broker_id, now=None, path=None):
 def can_receive_truenest_clients(broker_id, now=None, path=None):
     """(True, None) | (False, "fee_overdue") | (False, "terms_missing"). Debt first: the broker fixes it by paying.
     Premium is not read here on purpose: a paid plan does not include TrueNest clients."""
-    if fee_overdue(broker_id, now=now, path=path)["count"] > 0:
+    from .deals import debt_gate_enabled
+    if debt_gate_enabled(path) and fee_overdue(broker_id, now=now, path=path)["count"] > 0:
         return False, "fee_overdue"
     if not has_accepted(broker_id, path=path):
         return False, "terms_missing"
@@ -120,22 +142,35 @@ def terms_block(broker_id, created_at, now=None, path=None):
 
 def numbers(path=None):
     from . import settings
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_grace_days
     rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
     pct = rate * 100
     pct_text = f"{pct:g}".replace(".", ",") + "%"
     return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
-            "grace_days": int(DEBT_GRACE_DAYS)}
+            "grace_days": debt_grace_days(path)}
 
 
 def plan_note_vi(path=None):
     """The sentence every plan card carries (Khanh 01/12): Premium does not include TrueNest clients."""
+    from .deal_source import fee_charging_now
     n = numbers(path)
-    return (f"Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
-            f"Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói.")
+    note = "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest."
+    if fee_charging_now(path):
+        note += f" Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói."
+    return note
 
 
-def articles(path=None):
+def fee_on_text(broker_id, at, path=None):
+    """Approved C3 Telegram notice for one off-to-on transition."""
+    from .brokers import broker_pronoun
+    from .vntime import fmt
+    n = numbers(path)
+    return FEETOGGLE_TEXT["notice_on_vi"].format(
+        date=fmt(at), rate=n["rate_text"], window=n["window_days"],
+        pn=broker_pronoun(broker_id, path=path))
+
+
+def articles(path=None, lang="vi"):
     """The seven articles, word for word (Khanh 01/12): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
     n = numbers(path)
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
@@ -170,16 +205,48 @@ def articles(path=None):
             "thời điểm đó.",
             "Anh/chị xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
     ]
+    if lang == "en":
+        raw = [
+            ("Definitions", [
+                'A "TrueNest client" is a client introduced to the broker through the TrueNest system.',
+                'The "introduction date" is the first date TrueNest introduces that client to you.',
+                'A "transaction" is a rental agreement you close with a TrueNest client for any home.']),
+            ("Fee and calculation", [
+                f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
+                f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
+                f"A transaction closed after {win} days is not charged.",
+                "The fee applies to every plan, including Free and Premium. The current Premium plan does not "
+                "include TrueNest client introductions."]),
+            ("Accurate transaction records", [
+                "Record a transaction in the app as soon as it closes, with the correct client, home and commission.",
+                "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
+            ("Payment deadline and method", [
+                f"Pay the fee within {grace} days after the transaction closes.",
+                "Transfer the fee to the TrueNest account shown in the app, then upload the receipt under "
+                '"Fees to pay".', "The fee is paid when TrueNest confirms the receipt."]),
+            ("Overdue fees", [
+                f"If the fee remains unpaid after {grace} days, you temporarily stop receiving new TrueNest clients.",
+                "Clients already invited to a viewing or with a confirmed viewing are unaffected.",
+                "You can receive clients again as soon as payment is confirmed."]),
+            ("Changes to these terms", [
+                "TrueNest may change these terms. Each change creates a new version.",
+                "You must accept the new version before receiving new TrueNest clients; active flows are unaffected."]),
+            ("Effect", [
+                'These terms take effect when you tap "I agree" and apply to clients introduced after that time.',
+                "You can review these terms at any time in Settings."]),
+        ]
     return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": text} for j, text in enumerate(clauses, 1)]}
             for i, (title, clauses) in enumerate(raw, 1)]
 
 
 def terms_payload(broker_id, path=None):
     """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
+    from .deal_source import fee_charging_now, fee_started_at
     last = last_accepted(broker_id, path=path)
     return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path),
+            "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
 
 
@@ -202,11 +269,11 @@ def lead_limited_text(broker_id, path=None):
 def first_block_text(broker_id, path=None):
     """Q7 sentence 2: said once when the broker is first stopped (the 7 is db.deals.DEBT_GRACE_DAYS)."""
     from .brokers import broker_pronoun
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_grace_days
     pn = broker_pronoun(broker_id, path=path)
     debt = fee_overdue(broker_id, path=path)
     return (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí {_vnd(debt['total_vnd'])} "
-            f"đã quá {DEBT_GRACE_DAYS} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
+            f"đã quá {debt_grace_days(path)} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
             f"Thanh toán xong là nhận lại ngay.")
 
 
@@ -231,14 +298,16 @@ def first_block_due(path=None, now=None):
     Scans every broker with an old unpaid deal (and every broker inside a period), so it needs no lead to trigger it.
     A broker whose last send failed is due again only after FIRST_BLOCK_RETRY_SECONDS. One state connection per pass.
     Not for use inside a write transaction."""
-    from .deals import DEBT_GRACE_DAYS
+    from .deals import debt_gate_enabled, debt_grace_days
     now = _now() if now is None else now
     due = []
+    if not debt_gate_enabled(path):
+        return due
     with _state_conn(path) as conn:
         try:
             owing = {r[0] for r in conn.execute(
                 "SELECT DISTINCT broker_id FROM deals WHERE paid = 0 AND commission_vnd > 0 "
-                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - (int(DEBT_GRACE_DAYS) + 1) * 86400,))}
+                "AND closed_at IS NOT NULL AND closed_at <= ?", (now - (debt_grace_days(path) + 1) * 86400,))}
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}

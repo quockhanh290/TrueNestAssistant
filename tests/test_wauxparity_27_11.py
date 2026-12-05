@@ -188,6 +188,8 @@ def test_link_command_refuses_on_a_bot_without_whatsapp_bridge(monkeypatch, tmp_
     monkeypatch.setenv("BOT_DB_PATH", path)
     db.init_db()
     db.get_or_create_broker(UID, "cau_link", "Chi Thu")
+    # BRIDGETIER 04/12: cầu chỉ cho Premium (Khanh Q3)
+    db.set_tier(UID, "premium", days=0)
     replies = []
 
     async def reply_text(text, **kw):

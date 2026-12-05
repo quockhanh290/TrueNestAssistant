@@ -994,10 +994,6 @@ def create_listing(broker_id, data):
     if choice is None or (action != "update" and ("accept_fill" in data or "add_photos" in data)):
         raise db.FieldError("accept_fill" if "accept_fill" in data else "add_photos", "not_allowed")
     if action != "update":     # an update adds no home: no cap, no new-home rate limit
-        cap_refusal = listing_rules.listing_cap_refusal(broker_id)
-        if cap_refusal:
-            return {"error": cap_refusal["kind"],
-                    "error_vi": cap_refusal["text_vi"]}, 403
         refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
         if refusal:
             return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},
@@ -2176,19 +2172,54 @@ def _pay_transfer_info(broker_id):
 
 def get_terms(broker_id):
     """GET /api/terms (FEEBLOCK): the terms text with the numbers read from settings, and whether this broker agreed."""
-    from db import broker_terms
+    from db import broker_terms, consent
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    return broker_terms.terms_payload(broker_id), 200
+    payload = broker_terms.terms_payload(broker_id)
+    payload.update({
+        "tos_version": consent.TOS_VERSION,
+        "tos_accepted": consent._accepted(broker_id, "tos", consent.TOS_VERSION),
+        "privacy_version": consent.PRIVACY_VERSION,
+        "privacy_accepted": consent._accepted(broker_id, "privacy", consent.PRIVACY_VERSION),
+        "consent_state": consent.state(broker_id),
+        "grace_until": consent.grace_until(broker_id),
+        "consent_accepted_at": consent.accepted_at(broker_id),
+    })
+    return payload, 200
 
 
-def post_terms_accept(broker_id, body):
+def get_legal(kind, lang):
+    from account import legal_docs
+    try:
+        return legal_docs.doc(kind, lang), 200
+    except ValueError:
+        return {"error": "bad_document", "error_vi": "Văn bản pháp lý không hợp lệ."}, 400
+
+
+def post_terms_accept(broker_id, body, language_code="vi"):
     """POST /api/terms/accept {version}: append one acceptance row. The version must be the current one (a page
     opened before a new version cannot agree to the old text). Already agreed: nothing is added."""
-    from db import broker_terms
+    from db import broker_terms, consent
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    version = (body or {}).get("version")
+    body = body or {}
+    is_new = "tos_version" in body or "privacy_version" in body or "checks" in body
+    if is_new:
+        checks = body.get("checks") if isinstance(body.get("checks"), dict) else {}
+        if checks.get("tos") is not True or checks.get("privacy") is not True:
+            return {"error": "checks_required"}, 400
+        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION:
+            return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
+                    "privacy_version": consent.PRIVACY_VERSION}, 409
+        first = consent.accepted_at(broker_id) is None
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"])
+        if first and consent.enabled():
+            lang = "en" if language_code == "en" else "vi"
+            db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": lang})
+        return {"ok": True, "consent_state": "ok" if consent.enabled() else "off"}, 200
+    if consent.enabled():
+        return {"error": "checks_required"}, 400
+    version = body.get("version")
     if version != broker_terms.CURRENT_VERSION:
         return {"error": "stale_version", "version": broker_terms.CURRENT_VERSION,
                 "error_vi": "Điều khoản vừa được cập nhật, anh/chị mở lại để đọc bản mới."}, 409
@@ -2198,13 +2229,15 @@ def post_terms_accept(broker_id, body):
 
 
 def get_pay(broker_id):
-    """GET /api/pay: the data of the /v3/pay screen. The 7-day rule is computed here (db.overdue_fees), never in the page."""
+    """GET /api/pay: the data of the /v3/pay screen. PRIVACYBILL (Khanh 04/12/2026, option A): the screen lists EVERY
+    unpaid fee (db.payable_fees), so a fresh fee has a bill door too; "blocking" is True when one of them is past the
+    7-day mark (the publish block, db.overdue_fees, is unchanged). Rules live here, never in the page."""
     from account import fee_bill
     from db import vntime
-    from db.deal_source import deal_fee_vnd
+    from db.deal_source import deal_fee_vnd, fee_enforced
     if not db.get_broker(broker_id):
         return {"error": "not_found"}, 404
-    debt = db.overdue_fees(broker_id)
+    debt = db.payable_fees(broker_id)
     now = time.time()
     deals = []
     for deal_id in debt["deal_ids"]:
@@ -2222,7 +2255,7 @@ def get_pay(broker_id):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
-            "state": state, "transfer": _pay_transfer_info(broker_id)}, 200
+            "blocking": bool(debt["overdue_count"]), "state": state, "transfer": _pay_transfer_info(broker_id), "enforced": fee_enforced()}, 200
 
 
 def _last_bill_rejected(broker_id, owed_ids):

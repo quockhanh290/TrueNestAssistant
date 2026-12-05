@@ -211,6 +211,16 @@ ACCOUNT_BLOCKED = {"error": "account_blocked",
                                "Liên hệ admin để được hỗ trợ."}
 
 
+def consent_refusal(broker_id, method, path, ops_session=False):
+    """The one shared broker-HTTP consent rule, including raw upload routes."""
+    allowed = {("GET", "/api/terms"), ("POST", "/api/terms/accept"),
+               ("GET", "/api/legal"), ("GET", "/api/profile")}
+    if ops_session or (method, path) in allowed:
+        return None
+    from db import consent
+    return (403, {"error": "consent_required"}) if consent.state(broker_id) == "required" else None
+
+
 def broker_write_refusal(broker_id, method, pattern):
     """SEC1 3: None, or (403, payload) for a write by an unregistered, banned or (some routes) muted broker.
 
@@ -710,7 +720,9 @@ ROUTES = [
           lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
     Route("GET", "/api/pay", lambda r: api.get_pay(r.broker)),
     Route("GET", "/api/terms", lambda r: api.get_terms(r.broker)),
-    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(r.broker, r.body)),
+    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(
+        r.broker, r.body, language_code=r.auth_user.get("language_code", "vi"))),
+    Route("GET", "/api/legal", lambda r: api.get_legal(r.q.get("doc"), r.q.get("lang", "vi"))),
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),
     # ---- clients, viewings, deals, profile
@@ -993,6 +1005,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _renter_api_hit(self, broker_id):
+        """One renter API call; the per-minute limit is the admin setting RENTER_API_PER_MINUTE (default 120)."""
+        from db import settings
+        self.server.renter_api_rate.limit = int(settings.get("RENTER_API_PER_MINUTE"))
+        return self.server.renter_api_rate.hit(broker_id, time.monotonic())
+
     def _json(self, status, obj, headers=None):
         self._send(status, obj, headers=headers)
 
@@ -1049,6 +1067,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", "/api/photos", getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type"}, status=415)
@@ -1088,6 +1109,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", "/api/profile/contacts/zalo-qr", getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         try:
             length = int(self.headers.get("Content-Length", ""))
@@ -1119,6 +1143,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
+        refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type",
@@ -1188,15 +1215,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(status, body)
 
     def _pay_bill(self, query, path):
-        """DEBTGATE: POST /api/pay/bill, one raw bill image that pays EVERY overdue fee of the broker.
+        """DEBTGATE: POST /api/pay/bill, one raw bill image that pays EVERY unpaid fee of the broker.
 
-        An AI looks at the photo first (account.bill_vision): "bill" -> ops; "not_bill" -> 422, nothing sent;
-        "unavailable" (error, quota) -> ops marked "AI chưa xem được". ?manual=1 is the broker's "đây đúng là bill,
-        gửi admin xem" after a refusal: no second AI call, ops caption says the AI thought it was not a bill."""
+        BILLNOAI (Khanh 04/12, legal Q1 "bill không qua AI"): the photo goes straight to the manual review in the ops
+        bot, no AI look. ?manual=1 (sent by older pages after an AI refusal) is accepted and treated the same."""
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
-        ai_budget.set_actor(broker_id, "broker")   # the AI look at this bill counts for this broker
+        refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type",
@@ -1214,7 +1242,7 @@ class Handler(BaseHTTPRequestHandler):
         if refusal:
             return self._json(*refusal)
         no_fee = {"error": "no_fee_due", "error_vi": "Không có phí quá hạn nào cần thanh toán."}
-        first = db.overdue_fees(broker_id)
+        first = db.payable_fees(broker_id)   # PRIVACYBILL 04/12: every unpaid fee, overdue or not
         if not first["count"]:
             return self._json(409, no_fee)
         if _bill_waiting(first):
@@ -1237,27 +1265,13 @@ class Handler(BaseHTTPRequestHandler):
             raise BadRequest({"error": "invalid_image",
                               "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
         with self.server.fee_bill_lock("pay:%s" % broker_id):
-            debt = db.overdue_fees(broker_id)
+            debt = db.payable_fees(broker_id)
             if not debt["count"]:
                 return self._json(409, no_fee)
             if _bill_waiting(debt):
                 return self._json(409, dict(_ALREADY_SENT))
-            if manual:
-                note = "AI cho là không phải bill"
-            else:
-                from account import bill_vision
-                try:
-                    verdict = bill_vision.classify_bill(raw)
-                except Exception:
-                    log.warning("bill vision raised", exc_info=True)
-                    verdict = "unavailable"
-                if verdict == "not_bill":
-                    return self._json(422, {"error": "not_bill", "can_send_anyway": True,
-                                            "error_vi": "Ảnh này không phải bill chuyển khoản. Chọn lại ảnh chụp "
-                                                        "màn hình giao dịch, có số tiền và nội dung chuyển."})
-                note = "AI: là bill" if verdict == "bill" else "AI chưa xem được"
             deals = [d for d in (db.get_deal(i) for i in debt["deal_ids"]) if d]
-            sent = fee_bill.send_overdue_bill(broker_id, deals, raw, note)
+            sent = fee_bill.send_overdue_bill(broker_id, deals, raw, "")   # BILLNOAI: no AI line
             if sent == "admin_not_configured":
                 return self._json(503, {"error": sent, "error_vi": "Chưa cấu hình admin nhận bill."})
             if sent != "sent":
@@ -1522,12 +1536,15 @@ class Handler(BaseHTTPRequestHandler):
                 # answers 400 before the registration check (old order).
                 body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
-                if route.role == "renter" and not self.server.renter_api_rate.hit(broker_id, time.monotonic()):
+                if route.role == "renter" and not self._renter_api_hit(broker_id):
                     return self._json(429, {"error": "rate_limited"})   # SECFIX15b M11
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:
                         return self._json(*refusal)
+                    consent_stop = consent_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
+                    if consent_stop:
+                        return self._json(*consent_stop)
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest

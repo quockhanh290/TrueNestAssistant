@@ -81,6 +81,7 @@ from account import feat_backup
 from account import feat_menu
 from db import vntime
 from db import demand_counts
+from db import settings as db_settings
 from core import hints
 from core.utils import start_if_new, set_new_user_start
 from core.utils import (
@@ -249,6 +250,31 @@ async def _outbox_poller(ctx):
 async def _outbox_send_job(ctx):
     """OUTBOXFAST: send queued web->bot rows every 2 s."""
     try:
+        from db import consent
+        from db import notify as db_notify
+        from account.consent_text import TEXTS
+        for row in consent.pending_notifications():
+            if not db_notify.claim_notification(row["id"]):
+                continue
+            try:
+                broker_id = row["payload"].get("broker_id")
+                lang = "en" if row["payload"].get("language_code") == "en" else "vi"
+                if broker_id and row["ntype"] == "consent_ok":
+                    await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
+                elif broker_id:
+                    if consent.state(broker_id) == "ok":
+                        continue
+                    from db import vntime
+                    deadline = vntime.fmt(row["payload"].get("deadline") or 0, "%d/%m")
+                    from account.consent_gate import terms_markup
+                    text = TEXTS["T-GRACE-DM"][lang].replace("{dd/mm}", deadline)
+                    await ctx.bot.send_message(chat_id=broker_id, text=text, reply_markup=terms_markup(lang))
+            except Exception as exc:
+                if db_notify.classify_send_error(exc) == "transient" and db_notify.retry_outbox_row(row, exc):
+                    log.warning("consent outbox send will retry id=%s: %s", row["id"], exc)
+                else:
+                    db_notify.mark_notification_dropped(row["id"], type(exc).__name__)
+                    log.warning("consent outbox row dropped id=%s: %s", row["id"], exc)
         await feat_match.send_outbox_notifications(ctx)
     except Exception as e:
         log.warning("outbox send failed: %s", e)
@@ -2442,20 +2468,44 @@ class _BrokerLockTexts:
         if kind == "K":
             return "✓ Đã xoá"
         if str(lock.get("callback_data") or "").startswith("pask:"):
-            return "✓ Để sau"     # PENDSKIP: mẫu BTNLOCK, không lấy nhãn «⏭ Để sau tất cả» của nút
+            return "✓ Later" if lang == "en" else "✓ Để sau"   # PENDSKIP D7: lang from _pask_lock_lang
         return f"✓ {lock['chosen_label']}"
 
     @staticmethod
     def again(lang):
-        return "↩ Chọn lại"
+        return "↩ Change" if lang == "en" else "↩ Chọn lại"
 
     @staticmethod
     def toast(kind, lang):
+        if kind == "A" and lang == "en":
+            return "Already chosen"
         return CHOICE_LOCK_TOASTS.get(kind, "Đã chọn rồi")
 
     @staticmethod
     def too_late(lang):
+        if lang == "en":       # PENDSKIP lượt 4 (Khanh duyệt 04/12); lang is "en" only for an English pask: lock
+            return "More than 10 minutes have passed, so you can't choose again."
         return "Đã quá 10 phút, không thể chọn lại."
+
+
+def _pask_lock_lang(update):
+    """PENDSKIP D7: the lock of a «⏭ Để sau» button speaks the language of its question (pending_ask._lang);
+    every other lock of the broker bot stays Vietnamese (None).  Passed as lang_of, so check/again/toast all
+    get it from the tap itself (a locked tap carries choice_lock:..., the lock row carries the pask: data)."""
+    try:
+        q = update.callback_query
+        data = str(q.data or "")
+        if not data.startswith("pask:"):
+            from core import choice_lock
+            lock = choice_lock.get(q.message.chat.id, q.message.message_id, bot=_CHOICE_LOCK_UI.bot)
+            data = str((lock or {}).get("callback_data") or "")
+        if not data.startswith("pask:"):
+            return None
+        row = pending_ask.book.get(int(data.rsplit(":", 1)[1])) or {}
+        return "en" if pending_ask._lang(row.get("question_text")) == "en" else None
+    except Exception:
+        log.debug("pending lock language failed", exc_info=True)
+        return None
 
 
 def _mark_relay_choice_answered(q):
@@ -2471,7 +2521,7 @@ def _mark_relay_choice_answered(q):
 
 
 _CHOICE_LOCK_UI = choice_lock_ui.ChoiceLockUI(
-    "broker", CHOICE_LOCK_REGISTRY, _BrokerLockTexts, locked_cb=CHOICE_LOCK_CALLBACK,
+    "broker", CHOICE_LOCK_REGISTRY, _BrokerLockTexts, locked_cb=CHOICE_LOCK_CALLBACK, lang_of=_pask_lock_lang,
     unlock_cb=CHOICE_UNLOCK_CALLBACK, exempt_suffixes=(":reopen",), after_success=_mark_relay_choice_answered,
     on_choose_again=lambda lock, ctx: pending_ask.choose_again(lock, ctx))
 
@@ -2533,7 +2583,8 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
 # so forwarding albums is not cut. Same counter as the renter bot (core.flood_gate). Kevin/ADMIN are exempt.
 BROKER_FLOOD_LIMIT = 60
 from core.flood_gate import FloodCounter, FloodGate  # noqa: E402
-_broker_flood = FloodCounter(BROKER_FLOOD_LIMIT, lambda: vntime.now().timestamp(), album_as_one=True)  # ui-timer
+_broker_flood = FloodCounter(BROKER_FLOOD_LIMIT, lambda: vntime.now().timestamp(), album_as_one=True,  # ui-timer
+                             limit_fn=lambda: db_settings.get("BROKER_FLOOD_LIMIT"))
 
 
 def _broker_flood_text(uid):
@@ -2573,14 +2624,38 @@ async def _group_flood(update):
 
 
 async def _group_intake(update, context):
+    from db import consent
+    user = update.effective_user
+    if user is None:
+        return
+    uid = user.id
+    from db.brokers import get_broker
+    if not get_broker(uid):
+        from core import group_intake
+        return await group_intake.relay(update, context, on_text=on_text,
+                                        on_photo=feat_intake.on_photo, flood=_group_flood)
+    if consent.state(uid) == "required":
+        if consent.nudge_due(uid, "tg"):
+            from account.consent_gate import terms_markup
+            from account.consent_text import TEXTS
+            lang = "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+            await context.bot.send_message(chat_id=uid, text=TEXTS["T-HOLD"][lang],
+                                           reply_markup=terms_markup(lang))
+        return
     from core import group_intake
     return await group_intake.relay(update, context, on_text=on_text,
                                     on_photo=feat_intake.on_photo, flood=_group_flood)
 
 
 def install_flood_gate(app):
-    """Group -3: before the command disarm and shared early-update handler."""
-    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-3)
+    """Group -2: after the consent gate and before ordinary message handlers."""
+    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
+
+
+def install_consent_gate(app):
+    """Group -3 is immediately after CHANNELQ scope (-4) and before every ordinary reader."""
+    from account.consent_gate import gate
+    app.add_handler(TypeHandler(Update, gate), group=-3)
 
 
 def _single_instance_lock():
@@ -2719,6 +2794,7 @@ def main():
     app = builder.build()
     install_flood_gate(app)
     install_early_handlers(app)
+    install_consent_gate(app)
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("menu", cmd_menu))
     app.add_handler(CommandHandler("help", cmd_help))

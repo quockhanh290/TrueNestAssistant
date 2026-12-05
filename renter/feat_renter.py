@@ -12,6 +12,7 @@ from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHand
                           CommandHandler, MessageHandler, TypeHandler, filters)
 
 from db import get_listing, renter, vntime, softreq
+from db import settings as db_settings
 from listings import listing_codes
 from renter import broker_review
 from ai import demand_ai
@@ -1898,7 +1899,8 @@ async def on_callback(update, context):
 FLOOD_LIMIT = 20
 from core.flood_gate import FloodCounter, FloodGate  # noqa: E402
 # Module-level so the count survives build_application being called again; every message counts (M11).
-_flood = FloodCounter(FLOOD_LIMIT, lambda: vntime.now().timestamp())  # ui-timer
+_flood = FloodCounter(FLOOD_LIMIT, lambda: vntime.now().timestamp(),  # ui-timer
+                      limit_fn=lambda: db_settings.get("FLOOD_LIMIT"))
 
 
 async def flood_guard(update, context):

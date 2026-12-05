@@ -172,8 +172,14 @@ def confirm_prepared_share_page(token, broker_id, path=None):
                 " AND sent_confirmed_at IS NULL",
                 (_now(), token, broker_id),
             )
-            conn.commit()
             changed = cur.rowcount > 0
+            if changed:                      # SHAREFRESH: a confirmed send, counted once
+                try:
+                    from .listings import record_listings_shared
+                    record_listings_shared(conn, broker_id, json.loads(row["listing_ids"] or "[]"), _now())
+                except (TypeError, ValueError, sqlite3.OperationalError):
+                    pass
+            conn.commit()
         try:
             listing_ids = json.loads(row["listing_ids"] or "[]")
         except (TypeError, ValueError):
@@ -861,21 +867,23 @@ CALL_QUIET_HOURS = (22, 6)
 
 def call_button_at(confirmed_at):
     """Add one contact-hour, counting only 06:00-22:00 Vietnam time."""
+    from . import settings
+    quiet_from, quiet_to = int(settings.get("CALL_QUIET_START")), int(settings.get("CALL_QUIET_END"))
     current = _dt.datetime.fromtimestamp(float(confirmed_at), vntime.VN_TZ)
     remaining = CALL_BUTTON_AFTER_SECONDS
     while remaining:
-        if current.hour < 6:
-            current = current.replace(hour=6, minute=0, second=0, microsecond=0)
-        elif current.hour >= 22:
-            current = (current + _dt.timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
-        end = current.replace(hour=22, minute=0, second=0, microsecond=0)
+        if current.hour < quiet_to:
+            current = current.replace(hour=quiet_to, minute=0, second=0, microsecond=0)
+        elif current.hour >= quiet_from:
+            current = (current + _dt.timedelta(days=1)).replace(hour=quiet_to, minute=0, second=0, microsecond=0)
+        end = current.replace(hour=quiet_from, minute=0, second=0, microsecond=0)
         usable = max(0, (end - current).total_seconds())
         if remaining <= usable:
             current += _dt.timedelta(seconds=remaining)
             remaining = 0
         else:
             remaining -= usable
-            current = (current + _dt.timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
+            current = (current + _dt.timedelta(days=1)).replace(hour=quiet_to, minute=0, second=0, microsecond=0)
     return current.timestamp()
 
 

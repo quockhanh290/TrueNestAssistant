@@ -954,6 +954,10 @@ _clock = time.monotonic
 
 
 BRIDGE_NTYPES = ("bridge_forward", "bridge_answer")
+# CONSENTGATE (04/12): consent rows have their own lane in bot._outbox_send_job (db.consent.pending_notifications);
+# this sender must never read them, or a row due after a retry would be dropped here as an unknown kind.
+CONSENT_NTYPES = ("consent_ok", "consent_grace")
+OWN_LANE_NTYPES = BRIDGE_NTYPES + CONSENT_NTYPES
 # BRIDGELANE (27/11): one lane per broker. Rows of one broker run strictly one after
 # another (oldest first); different brokers run side by side, capped by
 # BRIDGE_OUTBOX_PARALLEL. Measured before: one serial lane for everyone, ~3.5 rows/s,
@@ -1122,7 +1126,7 @@ async def send_outbox_notifications(ctx):
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
     from db import outbox_block
-    for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
+    for n in db.pop_unsent_notifications(exclude_ntypes=OWN_LANE_NTYPES):
         # OUTBOXDROP: a broker who blocked the bot gets nothing until he writes again; the row is closed with its reason.
         target = (outbox_block.target_broker(n.get("payload"))
                   if n["ntype"] in outbox_block.BROKER_DM_NTYPES else None)
@@ -1232,7 +1236,12 @@ async def send_outbox_notifications(ctx):
                 # QUIETPRON: a job's one-off text held for the broker's quiet hours (db.notify.hold_text_if_quiet).
                 payload = n.get("payload") or {}
                 if payload.get("broker_id") and payload.get("text"):
-                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
+                    if isinstance(payload.get("reply_markup"), dict):
+                        markup = InlineKeyboardMarkup.de_json(payload["reply_markup"], ctx.bot)
+                        await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"],
+                                                   reply_markup=markup)
+                    else:
+                        await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
             elif n["ntype"] == "match_close":
                 # FLOWFIX-B F9/F5: one notice that fails must not cost the notices after it. A transient failure
                 # goes back as its own row (counted, backed off); a permanent one is logged and dropped.
@@ -1451,7 +1460,7 @@ async def send_outbox_notifications(ctx):
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=feat_payment.payment_instructions_text(deal),
-                        parse_mode="HTML")
+                        parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal))
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
@@ -1552,7 +1561,7 @@ async def send_outbox_notifications(ctx):
     # Continue with the next oldest page in this dispatcher tick.  In
     # particular, a page of now-dropped unknown rows must not delay a valid
     # twenty-first notification until the next poll.
-    if db.pop_unsent_notifications(limit=1, exclude_ntypes=BRIDGE_NTYPES):
+    if db.pop_unsent_notifications(limit=1, exclude_ntypes=OWN_LANE_NTYPES):
         await send_outbox_notifications(ctx)
 
 

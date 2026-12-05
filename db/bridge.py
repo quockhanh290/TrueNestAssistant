@@ -13,6 +13,7 @@ SESSION_SECONDS = 30 * 60
 RELAY_RETENTION_SECONDS = 7 * 24 * 60 * 60
 RELAY_OPEN_SECONDS = 24 * 60 * 60
 RELAY_RECENT_SECONDS = 10 * 60
+REASK_BATCH_SECONDS = 120
 CHANNELS = {"zalo", "whatsapp"}
 
 POST_KEY_RE = re.compile(r"(?:tg:[0-9a-f]{12}|pd:[0-9a-f]{16}|ph:[0-9a-f]{16})")
@@ -273,6 +274,19 @@ def open_relays(broker_id: int, channel: str, *, now=None, path=None) -> list[di
     with closing(connect(path)) as conn:
         migrate(conn)
         return _open_rows(conn, broker_id, channel, stamp)
+
+
+def reask_number_offset(broker_id: int, channel: str, tg_message_id, *, now=None, path=None) -> int:
+    """Largest choice number in the current card/re-ask display batch (D3)."""
+    stamp = time.time() if now is None else float(now)
+    top = 0
+    for row in open_relays(broker_id, channel, now=stamp, path=path):
+        if tg_message_id is not None and row.get("tg_message_id") == tg_message_id:
+            continue
+        if stamp - float(row.get("created_at") or 0) > REASK_BATCH_SECONDS:
+            continue
+        top = max(top, max((int(o.get("n") or 0) for o in row.get("options") or []), default=0))
+    return top
 
 
 def _span(row: dict):

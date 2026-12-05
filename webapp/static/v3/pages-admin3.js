@@ -10,13 +10,46 @@
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
   var esc = UI.esc, nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }), nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
-  var GROUP_ICON = { broker: 'users', renter: 'user', money: 'wallet', system: 'settings' };
-  var GROUP_SUB = {
-    broker: 'Gửi nhóm, tin đăng, nhắc việc',
-    renter: 'Giờ yên lặng, hạn yêu cầu, ưu tiên môi giới',
-    money: 'Phí, giá Premium, dùng thử, gói test',
-    system: 'Dịch AI, AI đọc bài, hạn mức AI'
+  /* ADMINMENU (Khanh 04/12): 13 nhom trong 8 muc. Khoa nao nam nhom nao do db/settings.py MENU_OF (truong "menu"); o day chi la nhan, icon va thu tu. */
+  var MENU = [
+    { sec: 'Khi có sự cố', ids: ['switch'] },
+    { sec: 'Tiền', ids: ['money', 'pay'] },
+    { sec: 'Môi giới và khách', ids: ['broker', 'renter', 'match', 'quiet'] },
+    { sec: 'Kho', ids: ['kho'] },
+    { sec: 'Cầu Zalo/WA', ids: ['bridge'] },
+    { sec: 'Giới hạn', ids: ['spam'] },
+    { sec: 'AI', ids: ['aibudget', 'aiuse'] },
+    { sec: 'Hệ thống', ids: ['system'] }
+  ];
+  var GROUP = {
+    switch: { label: 'Công tắc khẩn cấp', icon: 'zap', sub: 'Bật tắt nhanh khi có sự cố' },
+    money: { label: 'Tiền & gói', icon: 'wallet', sub: 'Giá Premium, dùng thử, phí khách TrueNest' },
+    pay: { label: 'Thanh toán & khuyến mãi', icon: 'card', sub: 'Tài khoản nhận phí, thưởng giới thiệu' },
+    broker: { label: 'Môi giới', icon: 'users', sub: 'Gửi nhóm, tin đăng mỗi giờ' },
+    renter: { label: 'Khách thuê', icon: 'user', sub: 'Tin nhắn, hạn và số lần yêu cầu' },
+    match: { label: 'Ghép khách với môi giới', icon: 'swap', sub: 'Mời môi giới, ưu tiên, đánh giá' },
+    quiet: { label: 'Giờ yên lặng', icon: 'moon', sub: 'Giờ bot không nhắn' },
+    kho: { label: 'Kho công khai', icon: 'building', sub: 'Chấm cặp, tình hình, tin cũ, số liệu' },
+    bridge: { label: 'Cầu Zalo và WhatsApp', icon: 'link', sub: 'Ghép tài khoản Zalo phụ' },
+    spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
+    aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
+    aiuse: { label: 'AI: lượt dùng', icon: 'cpuClock', sub: 'Số lượt AI tối đa mỗi ngày' },
+    system: { label: 'Nhật ký thay đổi', icon: 'book', sub: 'Ai đã đổi gì và lúc nào' },
+    tiers: { label: 'Bảng tính năng theo gói', icon: 'crown', sub: 'Mỗi tính năng cần gói Miễn phí hay Premium' }   /* khong nam tren hub: mo tu dong Bảng tính năng theo gói cua Tiền & gói */
   };
+  function menuOf(it) { return it.menu || it.group; }
+  function navRows(gid, data) {
+    if (gid === 'money') return [U3.row({ to: '/admin/tiers', icon: 'crown', label: 'Bảng tính năng theo gói', sub: 'Mỗi tính năng cần Miễn phí hay Premium' })];
+    if (gid === 'match') return [
+      U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
+      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' })];
+    if (gid === 'bridge') return [U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })];
+    if (gid === 'system') {
+      var last = ((data && data.audit) || [])[0], n = ((data && data.audit) || []).length;
+      return [U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: last ? 'Lần đổi cuối ' + auditLine(last, flat(data)).when : 'Chưa có thay đổi nào', val: n ? String(n) : '' })];
+    }
+    return [];
+  }
   var ROW_ICON = {
     BROADCAST_DAILY_LIMIT: 'share', BROADCAST_WEEKLY_LIMIT: 'share', BROADCAST_COOLDOWN_HOURS: 'timer',
     LISTING_RATE_FREE_PER_HOUR: 'doc', LISTING_RATE_PREMIUM_PER_HOUR: 'doc', SEND_MAX_LISTINGS: 'listPlus', REMIND_DAILY_CAP: 'bell',
@@ -25,7 +58,8 @@
     LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
     TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
     PILOT_MODE: 'flask', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
-    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge'
+    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge',
+    DEBTGATE_ENABLED: 'lock', DEBT_GRACE_DAYS: 'calendarClock', BRIDGE_ZALO_ENABLED: 'link', BRIDGE_WA_ENABLED: 'link'
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
@@ -94,7 +128,7 @@
   }
   function flat(data) {
     var out = {};
-    (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { out[it.key] = it; }); });
+    (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { if (!it.menu) it.menu = it.group || g.id; out[it.key] = it; }); });
     return out;
   }
   function isChanged(it) { return it.source === 'db' && it.key !== 'PILOT_MODE'; }
@@ -116,12 +150,15 @@
   function workRows(r) {
     var rv = r.review.ok ? r.review.v : null, st = r.stock.ok ? r.stock.v : null, ag = r.age.ok ? r.age.v : null;
     var groups = rv ? (rv.groups || []) : [], pairs = rv ? (rv.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0)) : 0;
+    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
+    if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
     var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';
     return U3.rows([
       U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
       U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
-      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' })
+      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub })
     ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
       : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã nhắn bạn.', 'bell') : '');
   }
@@ -131,18 +168,6 @@
       bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
       '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
   }
-  function logRows(r, items) {
-    var last = (r.settings.audit || [])[0], logSub = last ? 'Lần đổi cuối ' + auditLine(last, items).when : 'Chưa có thay đổi nào';
-    var met = r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
-    if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
-    return U3.rows([
-      U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: logSub, val: (r.settings.audit || []).length ? String(r.settings.audit.length) : '' }),
-      U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
-      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' }),
-      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub }),
-      U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })
-    ]);
-  }
   App.route('/admin', 'Quản trị', function (ctx) {
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-adm v3-adm-hub"><h1 class="v3-h1">Quản trị</h1><p class="v3-adm-sub">Chỉ Khanh thấy trang này</p><div data-adm-hub></div></div>';
     UI.load(ctx.el.querySelector('[data-adm-hub]'), function () {
@@ -151,11 +176,14 @@
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
-      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : U3.rows(data.groups.map(function (g) {
-        var n = g.items.filter(isChanged).length;
-        return U3.row({ to: '/admin/' + g.id, icon: GROUP_ICON[g.id] || 'settings', label: g.label_vi, sub: GROUP_SUB[g.id] || '', val: n ? n + ' đã đổi' : '' });
-      })) + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
-      return UI.sec('Việc cần làm') + workRows(r) + (r.age.ok ? ageBlock(r.age.v) : '') + UI.sec('Cấu hình') + cfg + UI.sec('Nhật ký') + logRows(r, items);
+      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
+        return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
+          var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
+          var waiting = id === 'kho' && r.review.ok ? (r.review.v.groups || []).length : 0;   /* so nhom cap tin cho cham: kho chi nam o nhom nay */
+          return U3.row({ to: '/admin/' + id, icon: g.icon, label: g.label, sub: g.sub, val: waiting ? waiting + ' nhóm chờ chấm' : (n ? n + ' đã đổi' : '') });
+        }));
+      }).join('') + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
+      return cfg;
     }, { what: 'trang quản trị', skeleton: skeleton(5), errorHtml: failHtml('trang quản trị') });
     return { buttons: function () { return {}; } };
   });
@@ -289,7 +317,7 @@
   /* =====================================================================================================
    * /admin/:group: mot nhom cau hinh (mau 12-group) + to sua gia tri (12b-group-sheet) + to Goi test
    * ===================================================================================================== */
-  function openEditor(it, done) {
+  function openEditor(it, items, done) {
     PF.haptic.tap();
     UI.sheet(it.label_vi, function (body, sh) {
       var pick = it.value, canReset = isChanged(it), numeric = it.type === 'int' || it.type === 'float';
@@ -331,6 +359,7 @@
         return { ok: true, value: v };
       }
       function confirmText(next) {
+        if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
         return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
@@ -382,11 +411,16 @@
   }
 
   function groupScreen(ctx) {
-    var gid = ctx.params.group, data = null, tier = null, loader;
+    var gid = ctx.params.group, data = null, tier = null, loader, kex = null;
     ctx.el.innerHTML = shell('Cấu hình', 'v3-adm-group', '<div data-adm-group></div>');
     var box = ctx.el.querySelector('[data-adm-group]');
     function loadAll() {
       var p = API.adminSettings();
+      if (gid === 'kho') {                  /* viec cua kho: so cho cham, tinh hinh, tin cu, so lieu; loi o day khong lam hong trang */
+        return Promise.all([p, soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30))]).then(function (a) {
+          kex = { review: a[1], stock: a[2], age: a[3], metrics: a[4] }; return a[0];
+        });
+      }
       if (gid !== 'money') return p;
       return p.then(function (d) {          /* goi test cua rieng admin: loi o day khong lam hong trang */
         return API.profile().then(function (pr) { tier = pr && pr.tier || 'free'; return d; }, function () { tier = null; return d; });
@@ -394,21 +428,23 @@
     }
     loader = UI.load(box, loadAll, function (d) {
       data = d;
-      var g = (d.groups || []).filter(function (x) { return x.id === gid; })[0];
+      var g = GROUP[gid], all = flat(d);
       if (!g) return stateBlock('doc', 'Không có nhóm này', 'Quay lại và chọn một nhóm cấu hình.');
-      if (ctx.setTitle) ctx.setTitle(g.label_vi);
-      if (!g.items.length) return EMPTY_SETTINGS();
-      var list = g.items.map(valRow);
+      if (ctx.setTitle) ctx.setTitle(g.label);
+      var mine = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return menuOf(x) === gid; });
+      var nav = navRows(gid, d);
+      if (!mine.length && !nav.length && !kex) return EMPTY_SETTINGS();
+      var list = mine.map(valRow).concat(nav);
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
-      if (gid === 'money' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
+      if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
-      return '<h2 class="sr-only">' + esc(g.label_vi) + '</h2>' + UI.sec(GROUP_SUB[gid] || g.label_vi) + U3.rows(list) + hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
       var b = ev.target.closest('[data-akey]'); if (!b || !data) return;
       var it = flat(data)[b.getAttribute('data-akey')]; if (!it) return;
-      openEditor(it, function () { loader.reloadQuietly().catch(function () {}); });
+      openEditor(it, flat(data), function () { loader.reloadQuietly().catch(function () {}); });
     });
     return { buttons: function () { return {}; } };
   }
@@ -417,7 +453,7 @@
   /* Tieu de la ham: router.js chi doi chu khi tieu de la ham (setTitle(data) tra ve data). */
   App.route('/admin/:group', function (data) { return data || groupTitle; }, function (ctx) {
     var kho = window.TrueNestV3Kho && window.TrueNestV3Kho['/admin/' + ctx.params.group];
-    groupTitle = KHO_TITLE[ctx.params.group] || 'Cấu hình';
+    groupTitle = KHO_TITLE[ctx.params.group] || (GROUP[ctx.params.group] && GROUP[ctx.params.group].label) || 'Cấu hình';
     if (kho) return kho(ctx);
     return groupScreen(ctx);
   });

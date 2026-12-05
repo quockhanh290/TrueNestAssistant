@@ -354,7 +354,7 @@ async def sweep_stale_listings(ctx):
             continue
         stale = []
         for r in rows:
-            ts = db.confirmed_ts(r)
+            ts = db.fresh_ts(r)
             age_d = (now - ts) / 86400
             if age_d > 14:
                 p = r.get("parsed") or {}

@@ -23,8 +23,18 @@ from db.core import connect
 
 log = logging.getLogger(__name__)
 
-REMIND_AFTER_DAYS = 2
+REMIND_AFTER_DAYS = 2          # defaults; the live values are the settings KHO_REMIND_DAYS / KHO_HIDE_DAYS
 HIDE_AFTER_DAYS = 3
+
+
+def _remind_days():
+    from . import settings
+    return int(settings.get("KHO_REMIND_DAYS"))
+
+
+def _hide_days():
+    from . import settings
+    return int(settings.get("KHO_HIDE_DAYS"))
 CONFLICT_WINDOW_DAYS = 7
 DAY = 86400.0
 _EPS = 1.0                      # a day boundary computed from float timestamps may be 1 ulp short: allow one second
@@ -101,8 +111,12 @@ def excluded_ids(conn, copies, now=None):
 def _freshness(listing):
     for key in ("confirmed_at", "created_at"):
         if listing.get(key) is not None:
-            return listing[key]
-    return 0
+            base = listing[key]
+            break
+    else:
+        return 0
+    from db import listings         # SHAREFRESH: a confirmed send of a share page extends it by <= N days
+    return listings.fresh_ts(dict(listing, confirmed_at=base))
 
 
 def _needs_refresh(listing, now):
@@ -219,9 +233,9 @@ def tick(path=None, now=None):
                     conn.execute("UPDATE kho_age_asks SET hidden_at=? WHERE listing_id=?", (now, listing_id))
                     out["hidden"] += 1
                 elif ask["reminded_at"] is None:
-                    if now - ask["asked_at"] >= REMIND_AFTER_DAYS * DAY - _EPS:
+                    if now - ask["asked_at"] >= _remind_days() * DAY - _EPS:
                         remind.setdefault(broker_id, []).append(listing_id)
-                elif now - ask["reminded_at"] >= HIDE_AFTER_DAYS * DAY - _EPS:
+                elif now - ask["reminded_at"] >= _hide_days() * DAY - _EPS:
                     conn.execute("UPDATE kho_age_asks SET hidden_at=? WHERE listing_id=?", (now, listing_id))
                     out["hidden"] += 1
         for listing_id, ask in asks.items():
@@ -294,10 +308,10 @@ def dashboard(path=None, now=None):
                 state, left = "hidden", 0
                 hidden += 1
             elif ask["reminded_at"] is not None:
-                state, left = "reminded", HIDE_AFTER_DAYS - (now - ask["reminded_at"]) / DAY
+                state, left = "reminded", _hide_days() - (now - ask["reminded_at"]) / DAY
                 will_hide += 1
             else:
-                state, left = "new", REMIND_AFTER_DAYS + HIDE_AFTER_DAYS - (now - ask["asked_at"]) / DAY
+                state, left = "new", _remind_days() + _hide_days() - (now - ask["asked_at"]) / DAY
                 waiting += 1
             listing = held[1]
             asking.append({"unit_id": listing["id"], "line": kho_review.side_text(listing),

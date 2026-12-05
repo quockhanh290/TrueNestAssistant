@@ -195,9 +195,6 @@ def tier_price_vnd(tier, path=None):
     return TIER_PRICE_VND.get(tier)
 
 
-LISTING_CAP = 300
-
-
 def get_tier(broker_id, path=None):
     """Return the normalized, expiry-aware tier without writing the row."""
     b = get_broker(broker_id, path=path)
@@ -548,7 +545,7 @@ def plan_cards():
     note = plan_note_vi()
     return [
         {"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn số tin", "Quản lý tin/khách cơ bản", "Chọn tin thủ công cho khách", "Viết bài Việt + Anh"], "note_vi": note, "transfer_info": transfer_info},
-        {"tier": "premium", "price_vnd": tier_price_vnd("premium"), "benefits_vi": ["Thông báo căn mới khớp khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Đăng yêu cầu liên môi giới", "Tạo mẫu tin nhắn riêng"], "note_vi": note, "transfer_info": transfer_info},
+        {"tier": "premium", "price_vnd": tier_price_vnd("premium"), "benefits_vi": ["Chuyển tin từ Zalo/WhatsApp về bot", "Được báo khách mới trước (vài giây)", "Thông báo căn mới khớp khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Đăng yêu cầu liên môi giới", "Tạo mẫu tin nhắn riêng"], "note_vi": note, "transfer_info": transfer_info},
     ]
 
 
