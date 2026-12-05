@@ -13,12 +13,12 @@ def test_first_block_cutoff_is_grace_plus_one_and_unchanged():
     assert "debt_grace_days(path)" in src
 
 
-def test_renter_menu_shadow_survives_flat_reset_and_uses_token():
+def test_renter_menu_has_no_shadow_and_keeps_token_border():
+    # UIFIX 05/12: /s/ pages cast no shadow; the floating language menu is separated by a token border + surface.
     import re
     from pathlib import Path
     css = (Path(__file__).resolve().parent.parent / "webapp/static/v2/renter.css").read_text(encoding="utf-8")
-    assert "box-shadow:none!important" in css  # the flat reset stays for everything else
-    m = re.search(r"\[data-renter\] \.rt-langmenu\{box-shadow:var\(--b-shadow\)!important\}", css)
-    assert m, "menu shadow override missing"
-    assert css.index("box-shadow:none!important") < m.start()  # later + higher specificity wins
-    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", m.group(0))
+    assert "box-shadow:none!important" in css
+    assert not re.search(r"\.rt-langmenu\{[^}]*box-shadow:(?!none)", css), "menu must not cast a shadow"
+    m = re.search(r"\[data-renter\] \.rt-langmenu\{[^}]*\}", css)
+    assert m and "border:1px solid var(--c-border)" in m.group(0) and "background:var(--c-surface)" in m.group(0)

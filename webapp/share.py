@@ -556,7 +556,7 @@ def _lt(lang, key, **values):
 
 
 def _feature_card(f, lang="vi"):
-    """The first home of the list as one big card: photo, price, title, three spec tiles (mau B)."""
+    """The first home of the list as one big card: photo, price, title, one row of four spec tiles (mau B, 05/12)."""
     photos = f["photos"]
     badge = f'<span class="hero__badge">{_status_chip(f, lang)}</span>'
     if photos:
@@ -572,13 +572,6 @@ def _feature_card(f, lang="vi"):
                  f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
     else:
         price = f'<span class="noprice" data-price>{_esc(share_text.text(lang, "contact_price"))}</span>'
-    items = [("bed", share_text.text(lang, "bedrooms"), f["bedrooms"]),
-             ("bath", share_text.text(lang, "bathrooms"), f["bathrooms"]),
-             ("area", share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else "")]
-    specs = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
-                    f'<span class="spec__l">{_esc(label)}</span></div>'
-                    for icon, label, value in items if value)
-    specs = f'<div class="spec-grid spec-grid--3" data-specs>{specs}</div>' if specs else ""
     title = f["title"]
     if f["area_label"] and f["area_label"] not in title:
         title += f' · {f["area_label"]}'
@@ -592,7 +585,8 @@ def _feature_card(f, lang="vi"):
     note = f'<div class="feat-b__n" data-fnote>{_esc(" · ".join(notes))}</div>' if notes else ""
     return (f'<article class="card-b feat-b" data-feature data-q="main">{hero}'
             f'<div class="pstrip">{price}</div>'
-            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{note}{specs}</div></article>')
+            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{note}</div>'
+            f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
 
 
 def _compact_card(f, lang="vi"):
