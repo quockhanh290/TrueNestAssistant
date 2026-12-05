@@ -161,10 +161,10 @@ MODES = {
         "icon": [
             "clock"
         ],
-        "title": "Thư ký Telegram Business",
+        "title": "Thư ký trong chat riêng",
         "acc": "teal",
         "steps": [
-            "Telegram Business, Chatbots, chọn bot",
+            "Cài đặt > Chat Automation, thêm bot, chọn chat",
             "Khách nhắn, im 60 giây thì có thẻ riêng",
             "Bấm Gửi câu hỏi, Gửi căn phù hợp hoặc Bỏ qua"
         ],

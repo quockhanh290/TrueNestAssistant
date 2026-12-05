@@ -16,6 +16,8 @@ import re
 import uuid
 from contextlib import closing
 
+from core import config
+
 from . import vntime
 from .core import connect
 
@@ -118,6 +120,11 @@ def _is_registered(broker_id, path=None):
     return bool(row) and row.get("status") != "virtual"
 
 
+def _is_allowed(broker_id):
+    """Read the live config so staged config changes take effect immediately."""
+    return broker_id in config.SECRETARY_TEST_IDS
+
+
 def get_connection(connection_id, path=None):
     rows = _rows("SELECT * FROM business_connections WHERE connection_id=?", (connection_id,), path)
     return rows[0] if rows else None
@@ -139,6 +146,8 @@ def register_connection(info, path=None):
         return {"result": "disabled", "chat_id": existing["user_chat_id"], "broker_id": existing["broker_id"]}
     if not _is_registered(info["user_id"], path):
         return {"result": "not_broker", "chat_id": chat_id}
+    if not _is_allowed(info["user_id"]):
+        return {"result": "not_allowed", "chat_id": chat_id, "broker_id": info["user_id"]}
     now = _now()
     rights = json.dumps(info.get("rights") or {}, sort_keys=True)
     if _opted_out(info["user_id"], path):
@@ -193,6 +202,8 @@ def turn_off(broker_id, path=None):
 def turn_on(broker_id, path=None):
     """The broker's own "Bật thư ký".  -> {"result": "enabled", "chat_id", "can_reply"} when the last connection could be
     put back, "no_connection" when the broker must add the bot in Telegram Business, "already_on" otherwise."""
+    if not _is_allowed(broker_id):
+        return {"result": "not_allowed"}
     rows = _rows("SELECT * FROM business_optout WHERE broker_id=?", (broker_id,), path)
     if not rows:
         return {"result": "already_on"}
@@ -244,6 +255,8 @@ def receive_message(info, *, edited=False, path=None):
     row = get_connection(info.get("connection_id"), path)
     if not row or not row["is_enabled"]:
         return {"action": "ignored", "why": "unknown_connection"}
+    if not _is_allowed(row["broker_id"]):
+        return {"action": "ignored", "why": "not_allowed"}
     if info.get("chat_type") != "private":
         return {"action": "ignored", "why": "not_private"}
     customer = info.get("from_id")
@@ -426,6 +439,24 @@ def set_card_message(card_id, message_id, path=None):
     _run("UPDATE business_cards SET message_id=? WHERE card_id=?", (message_id, card_id), path)
 
 
+def manage_chat(broker_id, chat_id, path=None):
+    """Choose the view for Telegram's ``/start bizChat<id>`` deep-link."""
+    if not _is_registered(broker_id, path):
+        return {"result": "not_broker"}
+    if not _is_allowed(broker_id):
+        return {"result": "not_allowed"}
+    if _opted_out(broker_id, path):
+        return {"result": "off"}
+    connections = _rows("SELECT 1 FROM business_connections WHERE broker_id=? AND is_enabled=1 LIMIT 1",
+                        (broker_id,), path)
+    if not connections:
+        return {"result": "not_connected"}
+    rows = _rows("SELECT card_id FROM business_cards WHERE broker_id=? AND chat_id=? AND created_at>=? "
+                 "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                 (broker_id, chat_id, _now() - CARD_KEEP_SECONDS), path)
+    return {"result": "card", "card": get_card(rows[0]["card_id"], path)} if rows else {"result": "empty"}
+
+
 def card_view(card, path=None):
     """What the broker's card shows: need summary, missing fields, number of own listings that fit, deadline."""
     from . import client_rules
@@ -442,6 +473,8 @@ def card_view(card, path=None):
 
 def reply_status(card, path=None, now=None):
     """ok | expired (24 h since the customer's last message) | no_rights | off (connection gone)."""
+    if not _is_allowed(card["broker_id"]):
+        return "off"
     row = get_connection(card["connection_id"], path)
     if not row or not row["is_enabled"]:
         return "off"

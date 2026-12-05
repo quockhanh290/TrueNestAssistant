@@ -89,6 +89,8 @@ def fresh_db(monkeypatch):
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
     monkeypatch.setattr(config, "WEBAPP_URL", "https://mini.example")
+    # SECRETARY2 04/12: the secretary is limited to configured test accounts.
+    monkeypatch.setattr(config, "SECRETARY_TEST_IDS", frozenset({A, B, STRANGER}), raising=False)
     yield
     gc.collect()
 
@@ -802,7 +804,7 @@ def test_E_turned_off_secretary_is_not_switched_on_by_a_new_connection_and_can_b
 def test_E_switch_on_without_any_connection_asks_to_add_the_bot_and_other_brokers_are_unaffected(feat, bot, clock):
     tap(feat, bot, "sec:off")                                       # off before any connection
     res = tap(feat, bot, "sec:on")
-    assert res.toasts[0][1] is True and "Telegram Business" in res.toasts[0][0]
+    assert res.toasts[0][1] is True and "Chat Automation" in res.toasts[0][0]
     tap(feat, bot, "sec:off")
     connect_broker(feat, bot, clock, conn_id=CONN_B, user_id=B)     # broker B never turned it off
     assert [r["broker_id"] for r in sql("SELECT broker_id FROM business_connections")] == [B]

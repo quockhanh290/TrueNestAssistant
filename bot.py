@@ -459,13 +459,43 @@ def _help_keyboard():
 
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    start_arg = (ctx.args[0] if getattr(ctx, "args", None) else "")
+    if start_arg.startswith("bizChat") and start_arg[len("bizChat"):].isdigit():
+        from broker_clients import feat_secretary
+        from db import secretary
+
+        chat_id = int(start_arg[len("bizChat"):])
+        choice = await asyncio.to_thread(secretary.manage_chat, u.id, chat_id)
+        pn = get_pronoun(u.id)
+        kind = choice["result"]
+        if kind == "not_broker":
+            await ctx.bot.send_message(u.id, feat_secretary.T_NOT_BROKER)
+        elif kind == "not_allowed":
+            await ctx.bot.send_message(u.id, feat_secretary.T_NOT_ALLOWED.format(pn=pn))
+        elif kind == "off":
+            await ctx.bot.send_message(
+                u.id, feat_secretary.T_OFF_MSG.format(pn=pn),
+                reply_markup=InlineKeyboardMarkup([[
+                    InlineKeyboardButton(feat_secretary.B_ON, callback_data="sec:on")]]))
+        elif kind == "not_connected":
+            await ctx.bot.send_message(u.id, feat_secretary.T_NOT_CONNECTED.format(pn=pn))
+        elif kind == "empty":
+            await ctx.bot.send_message(u.id, feat_secretary.T_EMPTY.format(pn=pn))
+        else:
+            card = choice["card"]
+            view = await asyncio.to_thread(secretary.card_view, card)
+            status = secretary.reply_status(card)
+            sent = await ctx.bot.send_message(
+                u.id, feat_secretary.card_text(card, view, pn, status),
+                reply_markup=feat_secretary.card_keyboard(card, view))
+            secretary.set_card_message(card["card_id"], sent.message_id)
+        return
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id)
     existing = db.get_broker(u.id)
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
     # Mini-app pending listings hand photos back to the bot through this
     # deliberately narrow start parameter.  The listing id itself is checked
     # again in feat_intake, so an observed link cannot cross broker accounts.
-    start_arg = (ctx.args[0] if getattr(ctx, "args", None) else "")
     if start_arg.startswith("photos_"):
         listing_id = start_arg[len("photos_"):]
         # Telegram start parameters cannot carry ':', while listing ids do.

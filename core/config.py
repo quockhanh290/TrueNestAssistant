@@ -67,6 +67,18 @@ def _unlimited_telegram_ids():
 
 UNLIMITED_TELEGRAM_IDS = _unlimited_telegram_ids()
 
+
+def _secretary_test_ids():
+    """Accounts allowed into the internal secretary trial."""
+    raw = os.getenv("SECRETARY_TEST_IDS")
+    if not raw:
+        return UNLIMITED_TELEGRAM_IDS
+    return frozenset(int(value) for item in raw.split(",")
+                     if (value := item.strip()).isdigit() and int(value) > 0)
+
+
+SECRETARY_TEST_IDS = _secretary_test_ids()
+
 # Payment info for premium upgrades (shown in /premium)
 PAYMENT_BANK = os.getenv("PAYMENT_BANK", "")
 PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")
