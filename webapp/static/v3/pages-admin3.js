@@ -57,7 +57,7 @@
     RENTER_NO_OFFER_INVITE_MINUTES: 'mailPlus', RENTER_REQUEST_DAYS: 'calendar', RENTER_REQUESTS_PER_WEEK: 'clipboard', RENTER_EDITS_MAX: 'pencil',
     LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
     TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
-    PILOT_MODE: 'flask', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
+    PILOT_MODE: 'flask', PAYMENT_SAFE_MODE: 'shield', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
     TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge',
     DEBTGATE_ENABLED: 'lock', DEBT_GRACE_DAYS: 'calendarClock', BRIDGE_ZALO_ENABLED: 'link', BRIDGE_WA_ENABLED: 'link'
   };
@@ -361,6 +361,8 @@
       function confirmText(next) {
         if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
+        /* PAYSAFE: hai câu chép nguyên văn db/paysafe_text.py ADMIN_CONFIRM_ON_VI / ADMIN_CONFIRM_OFF_VI (test so). */
+        if (it.key === 'PAYMENT_SAFE_MODE') return next ? 'Bật chế độ an toàn? Bot và mini app sẽ ẩn giá và chuyển khoản của gói Premium.' : 'Tắt chế độ an toàn? Bot và mini app hiện lại giá và chuyển khoản như cũ.';
         return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
       function send(call) {

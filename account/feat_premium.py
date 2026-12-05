@@ -11,6 +11,7 @@ import db
 import db.gate as gate
 import db.brokers as brokers
 from db import vntime
+from db import paysafe_text
 from core.utils import menu_button_keyboard, get_pronoun, natural_delay
 
 TIER_LABEL = {"free": "Free", "premium": "Premium 💎",
@@ -109,10 +110,10 @@ def premium_gate_text(feature, pn=None):
 
 
 def premium_gate_kb(manual_client_id=None):
-    rows = [
-        [InlineKeyboardButton("💎 Xem các gói",
-                              callback_data="premium:plans")],
-    ]
+    rows = []
+    if not gate.payment_safe_mode():    # PAYSAFE (P5): no way to the price screen while safe mode is on
+        rows.append([InlineKeyboardButton("💎 Xem các gói",
+                                          callback_data="premium:plans")])
     if manual_client_id is not None:
         rows.append([InlineKeyboardButton(
             "\U0001f4cb Sao ch\u00e9p tay",
@@ -134,8 +135,25 @@ async def send_gate(update_or_q, feature, uid, edit=False):
                          reply_markup=kb, edit=edit)
 
 
+def _safe_plans_text(uid, pn, tier):
+    """PAYSAFE (P1): status + Premium benefits + account code; no price, no way to pay."""
+    who = pn.capitalize()
+    if tier == "free":
+        status = paysafe_text.R1_FREE_VI.format(pn=who)
+    else:
+        expires = (db.get_broker(uid) or {}).get("tier_expires_at")
+        status = (paysafe_text.R1_PREMIUM_VI.format(pn=who, date=vntime.fmt(expires)) if expires
+                  else paysafe_text.R1_PREMIUM_NODATE_VI.format(pn=who))
+    premium = next(card for card in brokers.plan_cards() if card["tier"] == "premium")
+    benefits = "\n".join(f"• {_html.escape(item)}" for item in premium["benefits_vi"])
+    return (f"{status}\n\n{paysafe_text.R1_BENEFITS_HEAD_VI}\n{benefits}\n\n"
+            f"{paysafe_text.R1_CODE_VI.format(code=uid)}")
+
+
 def _plans_text(uid, pn):
     tier = gate.effective_tier(uid)
+    if gate.payment_safe_mode():
+        return _safe_plans_text(uid, pn, tier)
     lines = [f"💎 <b>NÂNG CẤP PREMIUM</b>\n"]
     cards = brokers.plan_cards()
     for card in cards:
@@ -153,7 +171,7 @@ def _plans_kb(uid):
     kb = []
     if gate.personal_trial_available(uid):
         kb.append([InlineKeyboardButton(f"🎁 Dùng thử {trial_days()} ngày", callback_data="premium:trial")])
-    if tier == "free":
+    if tier == "free" and not gate.payment_safe_mode():
         kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({tier_price_k()['premium']})",
                                         callback_data="premium:want:premium")])
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
@@ -195,6 +213,9 @@ async def premium_want_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    if gate.payment_safe_mode():    # PAYSAFE (P2): an old button answers quietly, shows no transfer
+        await q.edit_message_text(paysafe_text.R0_VI, reply_markup=menu_button_keyboard())
+        return
     tier = q.data.rsplit(":", 1)[-1]
     if tier != "premium":
         return
@@ -235,6 +256,9 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    if gate.payment_safe_mode():    # PAYSAFE (P2): no request, no admin message
+        await q.edit_message_text(paysafe_text.R0_VI, reply_markup=menu_button_keyboard())
+        return
     pn = get_pronoun(uid)
     # The chosen tier travels in the button itself (premium:paid:<tier>) so
     # it survives a bot restart; user_data is only a fallback for buttons

@@ -12,9 +12,16 @@ from .listings import get_listing
 from .ownership import owner_of
 from . import vntime
 from . import settings
+from . import paysafe_text
 
 
 PERSONAL_TRIAL_DAYS = 14
+
+
+def payment_safe_mode(path=None) -> bool:
+    """PAYSAFE (04/12): the one place that reads the switch. On = Telegram surfaces (bot, mini app) hide the
+    Premium price and every way to pay; the public web page /premium is not affected."""
+    return bool(settings.get("PAYMENT_SAFE_MODE", path))
 
 
 def is_unlimited(telegram_id):
@@ -393,6 +400,8 @@ def premium_gate_text(feature, pn, tier_labels, tier_prices):
 
     required_tier = tier_needed(feature)
     name = FEATURE_NAME_VI.get(feature, "Tính năng này")
+    if payment_safe_mode():         # PAYSAFE (P5): name the feature only, no price, no "nâng cấp"
+        return paysafe_text.R2_VI.format(name=name)
     label = tier_labels.get(required_tier, "Premium 💎")
     # Unknown legacy feature tiers fall back to the displayed paid card.
     display_tier = required_tier if required_tier in tier_prices else "premium"

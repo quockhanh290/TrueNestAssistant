@@ -74,6 +74,7 @@ import share  # noqa: E402
 import kho_public  # noqa: E402
 import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
 import landing_public  # noqa: E402
+import premium_page  # noqa: E402  (PAYSAFE: GET /premium, POST /premium/paid)
 import db  # noqa: E402
 from db import broker_contacts  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
@@ -587,6 +588,9 @@ ROUTES = [
     # BROKERKHO-SHORTLIST (04/12): homes saved on /m/<name> -> a /start m_<code> link of the renter bot
     Route("POST", "/m/{slug}/shortlist", lambda r: bpage.shortlist_post(r.p["slug"], r.body, r.client_ip), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
+    # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
+    Route("GET", "/premium", lambda r: premium_page.page(r.q.get("lang"), r.accept_language), public=True, html=True),
+    Route("POST", "/premium/paid", lambda r: premium_page.paid(r.body, r.client_ip), public=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
     # these are its mini app routes and the two public JSON routes (404 like the page when it is not open).
     Route("GET", "/api/broker-page", bpage.get_settings),
