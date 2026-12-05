@@ -254,7 +254,10 @@ def _inbox(rw, uid):
         return []
 
 
-def test_8_the_secretary_stores_no_customer_text_for_a_broker_who_must_agree(rw):
+def test_8_the_secretary_stores_no_customer_text_for_a_broker_who_must_agree(rw, monkeypatch):
+    # SECRETARY2 05/12: the secretary only runs for SECRETARY_TEST_IDS, so the two test brokers are put on that list.
+    from core import config
+    monkeypatch.setattr(config, "SECRETARY_TEST_IDS", {T, NEWB})
     new_broker(rw)
     rw.named_broker(T)
     consent().accept(T, *versions())
