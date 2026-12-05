@@ -40,5 +40,5 @@ Register-ScheduledTask -TaskName $TaskName -InputObject $task -Force | Out-Null
 
 $t = Get-ScheduledTask -TaskName $TaskName
 Write-Host ("Da dang ky {0}: user={1}, logon={2}, trigger={3}, lenh={4} {5}" -f `
-    $t.TaskName, $t.Principal.UserId, $t.Principal.LogonType, @($t.Triggers).Count,
+    $t.TaskName, $t.Principal.UserId, $t.Principal.LogonType, @($t.Triggers | Where-Object { $_ }).Count,
     $t.Actions[0].Execute, $t.Actions[0].Arguments) -ForegroundColor Green
