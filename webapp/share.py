@@ -445,6 +445,7 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-a-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-a-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-a-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></symbol>
+<symbol id="i-a-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/></symbol>
 <symbol id="i-a-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 </defs></svg>"""
 
@@ -652,16 +653,20 @@ def _block(title, rows, nested=False):
 
 
 def _spec_tiles(f, nested=False, lang="vi"):
-    items = [("bed", share_text.text(lang, "bedrooms"), f["bedrooms"]),
-             ("bath", share_text.text(lang, "bathrooms"), f["bathrooms"]),
-             ("area", share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else ""),
-             ("floor", f["floor_label"], f["floor"])]
-    tiles = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
+    # 05/12 (owner): always 2 rows x 4 cells, same order and labels as the v3 home detail; a missing fact shows "-".
+    items = [(_ic("bed"), share_text.text(lang, "bedrooms"), f["bedrooms"]),
+             (_ic("bath"), share_text.text(lang, "bathrooms"), f["bathrooms"]),
+             (_ic("area"), share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else ""),
+             (_ica("sofa"), share_text.text(lang, "furnishing"), f["furnishing"]),
+             (_ica("eye"), share_text.text(lang, "spec_view"), f["view"]),
+             (_ica("paw"), share_text.text(lang, "pets"), f["pet"]),
+             (_ica("calendar"), share_text.text(lang, "spec_move_in"), f["available"]),
+             (_ica("tag"), share_text.text(lang, "spec_deposit"), f["deposit"])]
+    tiles = "".join(f'<div class="spec">{icon}<span class="spec__v">{_esc(value or "-")}</span>'
                     f'<span class="spec__l">{_esc(label)}</span></div>'
-                    for icon, label, value in items if value)
+                    for icon, label, value in items)
     cls = "detail-specs" if nested else "card-b card-pad"
-    return (f'<section class="{cls}"><div class="spec-grid" data-specs>{tiles}</div></section>'
-            if tiles else "")
+    return f'<section class="{cls}"><div class="spec-grid" data-specs>{tiles}</div></section>'
 
 
 def _info_blocks(f, lang="vi"):
@@ -678,6 +683,7 @@ def _info_blocks(f, lang="vi"):
             ("a:map", share_text.text(lang, "area"), f["area_label"]),
             ("a:building", share_text.text(lang, "building"), building),
             ("a:home", share_text.text(lang, "type"), f["type_text"]),
+            ("a:building", f["floor_label"], f["floor"]),     # left the spec grid 05/12
             ("a:compass", share_text.text(lang, "direction"), f["direction"]),
             ("a:eye", share_text.text(lang, "view"), f["view"]),
         ], nested=True)
@@ -1695,9 +1701,10 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .zqr__img{display:block;width:100%;max-width:240px;height:auto;aspect-ratio:1/1;object-fit:contain;padding:8px;border-radius:12px;background:white}
 [data-renter] .zqr__t{margin:0;font:var(--t-card)}
 [data-renter] button.chip{font-family:inherit;cursor:pointer}
-[data-renter] .bk-card[data-bk-card="pending"]{border-left:3px solid var(--c-warn)}
-[data-renter] .bk-card[data-bk-card="confirmed"]{border-left:3px solid var(--st-open-fg)}
-[data-renter] .bk-card[data-bk-card="declined"],[data-renter] .bk-card[data-bk-card="expired"],[data-renter] .bk-card[data-bk-card="cancelled"],[data-renter] .bk-card[data-bk-card="error"]{border-left:3px solid var(--c-bad)}"""
+[data-renter] .bk-card{margin-bottom:var(--s-3)}
+[data-renter] .spec-grid .spec{min-width:0}
+[data-renter] .spec-grid .spec__v{max-width:100%;overflow-wrap:anywhere}
+[data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}"""
 
 
 def _og_meta(og):
