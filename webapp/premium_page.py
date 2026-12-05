@@ -138,12 +138,11 @@ def paid(body, client_ip):
     allowed = _rate.hit(str(client_ip or "unknown"), time.monotonic())
     raw = body.get("code") if isinstance(body, dict) else None
     code = raw.strip() if isinstance(raw, str) else ""
-    # Shape is answered before the limit so a mistyped code stays a 400 (tests/test_paysafe_web.py test_bad_code
-    # sends 6 bad codes from one IP); every call, good or bad, still counts toward the limit.
-    if not _CODE_RE.fullmatch(code):
-        return {"error": "bad_code"}, 400
+    # SMALLFIX 05/12: the attempt limit is checked first, so a wrong-shape code also costs one attempt.
     if not allowed:
         return {"error": "rate_limited"}, 429
+    if not _CODE_RE.fullmatch(code):
+        return {"error": "bad_code"}, 400
     broker_id = int(code)
     broker = db.get_broker(broker_id)
     if broker and db.brokers.premium_request_refusal(broker_id, "premium") is None:

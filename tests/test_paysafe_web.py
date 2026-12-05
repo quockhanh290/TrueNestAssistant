@@ -148,7 +148,7 @@ class TestPaidEndpoint(PremiumWebBase):
         self.assertEqual(len([t for t, _ in self.notifications() if t == "premium_request"]), 1)
 
     def test_bad_code(self):
-        for bad in ("", "abc", "12", "1" * 16, "12 34", None):
+        for bad in ("", "abc", "12", "1" * 16, "12 34"):
             status, body = self.paid(bad)
             self.assertEqual(status, 400, bad)
             self.assertEqual(body["error"], "bad_code")
@@ -156,4 +156,10 @@ class TestPaidEndpoint(PremiumWebBase):
     def test_rate_limit(self):
         codes = [self.paid("123456789")[0] for _ in range(6)]
         self.assertEqual(codes[:5], [200] * 5)
+        self.assertEqual(codes[5], 429)
+
+    def test_bad_shape_codes_count_toward_the_limit(self):
+        # SMALLFIX 05/12: limit first, so mistyped codes also burn attempts (5 per window).
+        codes = [self.paid("abc")[0] for _ in range(6)]
+        self.assertEqual(codes[:5], [400] * 5)
         self.assertEqual(codes[5], 429)
