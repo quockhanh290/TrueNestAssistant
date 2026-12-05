@@ -977,21 +977,6 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
     return refusal
 
 
-def listing_cap_refusal(broker_id, path=None):
-    """Return the shared hard-cap refusal for more than 300 active listings."""
-    if db.gate.is_unlimited(broker_id):
-        return None
-    from .brokers import LISTING_CAP
-    if db.active_listing_count(broker_id, path=path) <= LISTING_CAP:
-        return None
-    pn = broker_pronoun(broker_id, path=path)
-    return {
-        "kind": "listing_cap",
-        "text_vi": (f"{pn.capitalize()} đã có hơn {LISTING_CAP} tin đang hoạt động. "
-                    "Vui lòng liên hệ admin để được hỗ trợ nhé."),
-    }
-
-
 def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
     """One Vietnamese validation message for both listing entry points."""
     label = listing_field_label(field)

@@ -994,10 +994,6 @@ def create_listing(broker_id, data):
     if choice is None or (action != "update" and ("accept_fill" in data or "add_photos" in data)):
         raise db.FieldError("accept_fill" if "accept_fill" in data else "add_photos", "not_allowed")
     if action != "update":     # an update adds no home: no cap, no new-home rate limit
-        cap_refusal = listing_rules.listing_cap_refusal(broker_id)
-        if cap_refusal:
-            return {"error": cap_refusal["kind"],
-                    "error_vi": cap_refusal["text_vi"]}, 403
         refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
         if refusal:
             return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},

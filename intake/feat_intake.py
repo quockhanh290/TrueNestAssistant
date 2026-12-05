@@ -3228,11 +3228,6 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    cap_refusal = listing_rules.listing_cap_refusal(uid)
-    if cap_refusal:
-        await q.edit_message_text(
-            cap_refusal["text_vi"], reply_markup=menu_button_keyboard())
-        return
     refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot")
     if refusal:
         await q.edit_message_text(
@@ -5135,10 +5130,6 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
     ok, reason = photo_rules.can_save(l)
     if not ok:
         await _say(photo_rules.REASON_MESSAGES[reason], menu_button_keyboard())
-        return False
-    cap_refusal = listing_rules.listing_cap_refusal(uid)
-    if cap_refusal:
-        await _say(cap_refusal["text_vi"], menu_button_keyboard())
         return False
     p = l["parsed"]
     # duplicate suggestion before final submit — suggest only, never

@@ -46,7 +46,6 @@ from .remindlog import (
 )
 
 from .brokers import (
-    LISTING_CAP,
     TIER_ORDER,
     TIER_PRICE_VND,
     tier_price_vnd,
@@ -447,7 +446,6 @@ __all__ = [
     "apply_listing_supplement",
     "understand_reply",
     "reply_rules_certainty",
-    "LISTING_CAP",
     "TIER_ORDER",
     "TIER_PRICE_VND",
     "upgrade_credit_days",

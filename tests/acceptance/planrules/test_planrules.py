@@ -805,26 +805,19 @@ def bulk_listings(h, uid, n):
         conn.commit()
 
 
-def test_i2_guard_over_300_listings_is_stopped_for_free_and_premium(h):
-    """Over 300 active listings stops Free and paid alike. Written to hold both before BF2
-    (Enterprise gate) and after it (listing_cap_refusal), so the cap itself is guarded."""
+def test_i2_no_total_cap_over_300_listings_for_free_and_premium(h):
+    """NOCAP300 05/12 (Khanh): tran tong 300 tin da bo; 301+ tin van tao duoc, chi con gioi han theo gio."""
     from db import listing_rules
 
-    def capped(uid):
-        if hasattr(db, "requires_enterprise_tier"):
-            return bool(db.requires_enterprise_tier(uid))
-        return listing_rules.listing_cap_refusal(uid) is not None
-
     stored(h, FREE, "free")
-    stored(h, PREM, "pro")                                           # a paid account (legacy value on main)
+    stored(h, PREM, "pro")
     h.listing(uid=FREE)
     h.listing(uid=PREM)
-    assert not capped(FREE) and not capped(PREM)
     bulk_listings(h, FREE, 300)
     bulk_listings(h, PREM, 300)                                      # now 301 active listings each
     assert db.active_listing_count(FREE) == 301 == db.active_listing_count(PREM)
-    assert capped(FREE) is True
-    assert capped(PREM) is True                                      # paying Premium does not lift it
+    assert not hasattr(listing_rules, "listing_cap_refusal")
+    assert not hasattr(db, "requires_enterprise_tier")
 
 
 def test_i3_guard_free_cannot_use_other_brokers_data_through_the_new_send_door(h):

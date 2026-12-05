@@ -195,9 +195,6 @@ def tier_price_vnd(tier, path=None):
     return TIER_PRICE_VND.get(tier)
 
 
-LISTING_CAP = 300
-
-
 def get_tier(broker_id, path=None):
     """Return the normalized, expiry-aware tier without writing the row."""
     b = get_broker(broker_id, path=path)
