@@ -1137,7 +1137,7 @@ def test_f7_done_with_fee_rows_and_buttons(tmp_path):
     r = v3(tmp_path, F7_PATH, replies=with_reply(R7, "POST /api/deals", res),
            steps=[{"type": ["commission_amount", "14tr"]}, PRESS])
     t = text_of(last(r))
-    for want in ("Đã ghi hoa hồng", "Chờ trả phí sàn", "14.000.000", "4.200.000", "VCB 0123", "TN D1", "Đã thuê"):
+    for want in ("Đã ghi hoa hồng", "Chờ trả phí giới thiệu", "14.000.000", "4.200.000", "VCB 0123", "TN D1", "Đã thuê"):
         assert want in t, want
     assert n2.bottom(r["buttons"]) == ("Xem hoa hồng", "Ghi khoản khác")
 
