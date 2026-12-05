@@ -93,7 +93,6 @@ PLANS = (
         ('Danh sách căn có bộ lọc, trạng thái còn trống hoặc đã thuê, sửa nhanh', 'A home list with filters, available or rented status, quick edits'),
         ('Phát hiện căn trùng, chấm điểm tin, nhắc cập nhật tin cũ', 'Duplicate detection, listing quality score, reminders to refresh old posts'),
         ('Soạn tin tiếng Việt và tiếng Anh', 'Ready-made posts in Vietnamese and English'),
-        ('Tối đa 10 căn mới mỗi giờ, 500 ảnh mỗi ngày', 'Up to 10 new homes an hour, 500 photos a day'),
         ('Tối đa 10 tin mới mỗi giờ', 'Up to 10 new listings per hour'),
         ('#', 'Khách', 'Clients'),
         ('Quản lý nguồn nhà và khách hàng', 'Manage homes and clients'),
