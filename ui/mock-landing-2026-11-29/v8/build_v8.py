@@ -383,6 +383,51 @@ D['m1b'] = dict(D['m1b'], mini=[{'k': 'app', 'scr': 'm2-detail', 'tap': '.abar i
                                 {'k': 'app', 'scr': 'm2-sent'}])
 ROWS = lambda s: (ast.literal_eval(s['rows']) if isinstance(s['rows'], str) else s['rows']) if s.get('rows') else []
 
+# Hai muc moi (Khanh duyet 05/12): trang kho rieng /m/ (anh that tu nhanh claude/m-detail-0412, .coord/m-detail/shoot.py,
+# bo du lieu demo) va goi @bot trong chat khac (chu + anh that tu real_inline.py; khung chat do Telegram ve nen dung lai)
+for _k in ('mk-list', 'mk-detail', 'mk-saved', 'mk-sheet'):
+    for _s in ('', '-toi'):
+        _im = Image.open(V8 / 'shots_mk' / (_k + _s + '.jpg')).convert('RGB'); assert abs(_im.width / _im.height - 390 / 820) < .005, _im.size
+        _b = io.BytesIO(); _im.save(_b, 'JPEG', quality=80, optimize=True)
+        _img[_k + _s + '.jpg'] = 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()
+INL = json.loads((V8 / 'shots_inline' / 'real.json').read_text(encoding='utf-8'))
+INL_AT = '@daisy_truenest_bot'   # ten chu du an chi dinh 05/12 (khong lay tu BOT_MG)
+assert len(INL['cards']) == 3
+for _c in INL['cards']:
+    _img['inl-' + _c['thumb']] = 'data:image/jpeg;base64,' + base64.b64encode((V8 / 'shots_inline' / _c['thumb']).read_bytes()).decode()
+_inl_top = ('<div class="inl"><div class="inl-hd"><span class="inl-av">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div>'
+            '<div class="inl-body"><div class="inl-in">Hi! Do you have a 2-bedroom flat in Son Tra?</div>')
+_inl_bar = lambda t: '<div class="inl-bar">' + t + '</div></div>'
+_inl_rows = ''.join('<div class="inl-r"><i data-t="%s"></i><div><b>%s</b><span>%s</span></div></div>'
+                    % ('inl-' + c['thumb'], html.escape(c['title']), html.escape(c['desc'])) for c in INL['cards'])
+INL_TYPE = (_inl_top + '</div><div class="inl-list">' + _inl_rows + '</div>'
+            + _inl_bar('<b>' + INL_AT + '</b> ' + html.escape(INL['query'])))
+_c0 = INL['cards'][0]
+INL_SENT = (_inl_top + '<div class="inl-out"><small>via ' + INL_AT + '</small><p>' + html.escape(_c0['text']).replace('\n', '<br>')
+            + '</p></div><div class="inl-btn">' + html.escape(_c0['button']) + '</div></div>' + _inl_bar('Message'))
+for a, b in [
+    ("bar.appendChild(tabs);\n", "bar.appendChild(tabs);\n    if (sc.only) { this.bC.innerHTML = '<span aria-hidden=\"true\">\u21bb </span>' + sc.only; this.bA.hidden = true; }\n"),
+    ("this.show(RM ? sc.steps.length : 0);\n    if (RM) this.tab('chat');",
+     "this.show(RM ? sc.steps.length : (sc.only ? 1 : 0));\n    if (RM) this.tab('chat');\n    if (sc.only) this.tab('app');"),
+    ("this.bC.className = t === 'chat' ? 'on' : '';", "this.bC.className = t === 'chat' || this.sc.only ? 'on' : '';"),
+    ("LSCR['v5-picker'] = function () {",
+     "['mk-list', 'mk-detail', 'mk-saved', 'mk-sheet'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });\n"
+     "  function thumbs(s) { return s.replace(/<i data-t=\"([^\"]+)\"><\\/i>/g, function (m, n) { return '<' + 'img src=\"' + isrc(n.replace('.jpg', '')) + '\" alt=\"\">'; }); }\n"
+     "  LSCR['inl-type'] = function () { return thumbs(" + json.dumps(INL_TYPE) + "); };\n"
+     "  LSCR['inl-sent'] = function () { return " + json.dumps(INL_SENT) + "; };\n"
+     "  LSCR['v5-picker'] = function () {"),
+]:
+    assert DEMO_JS.count(a) == 1, a
+    DEMO_JS = DEMO_JS.replace(a, b)
+D['mkho'] = dict(D['m3'], only='Trang khách mở', steps=[
+    {'k': 'app', 'scr': 'mk-list', 'tab': 'Trang khách mở', 'hold': 3200, 'tap': [.03, .50, .94, .10]},
+    {'k': 'app', 'scr': 'mk-detail', 'tab': 'Trang khách mở', 'hold': 3200, 'tap': [.75, .082, .21, .048]},
+    {'k': 'app', 'scr': 'mk-saved', 'tab': 'Trang khách mở', 'hold': 2400, 'tap': [.03, .085, .23, .038]},
+    {'k': 'app', 'scr': 'mk-sheet', 'tab': 'Trang khách mở'}])
+D['inl'] = dict(D['m3'], only='Chat với khách', steps=[
+    {'k': 'app', 'scr': 'inl-type', 'tab': 'Chat với khách', 'hold': 4200, 'tap': '.inl-r'},
+    {'k': 'app', 'scr': 'inl-sent', 'tab': 'Chat với khách'}])
+
 # shots_dash: man Dashboard that (v8/real_dash.py) cho muc Thong ke (chu du an 02/12)
 IMG_DIRS = [LAND / 'assets', REPO / 'webapp' / 'static' / 'landing' / 'img', V8 / 'shots_dash']
 _size = [0]
@@ -481,8 +526,12 @@ TABS = [
      'Listing refresh reminders', 'After 14 days Daisy asks you to confirm the home is still available. After 60 days unconfirmed, it is no longer suggested when you send to clients.'),
     ('mq', 'orange', 'Quản lý danh mục nhà cho thuê', 'Quản lý tập trung toàn bộ nguồn nhà tại một nơi; lọc nhanh theo tình trạng còn trống hay đã thuê và xem ngay danh sách khách có nhu cầu tương ứng.',
      'Listings', 'All your homes in one list: filter by available or soon; tap one for price, contact and matching clients.'),
+    ('mkho', 'red', 'Trang kho căn riêng mang tên bạn', 'Gửi một đường dẫn để khách xem các căn bạn chọn hiển thị, lọc theo nhu cầu, lưu căn thích, so sánh và đặt lịch xem. Tính năng gói Premium.',
+     'Your own home list page', 'One link to the homes you choose to show: clients filter, save, compare and book a viewing. A Premium feature.'),
     ('mk', 'teal', 'Quản lý hồ sơ khách thuê', 'Quản lý chi tiết nhu cầu, ngân sách, lịch sử xem nhà và danh mục căn đã gửi cho từng khách hàng.',
      'Clients', 'Every client with needs, viewings and status; tap one for budget and the homes you sent.'),
+    ('inl', 'orange', 'Gửi căn ngay trong cuộc trò chuyện', 'Trong chat Telegram với khách, gõ tên @ của Daisy kèm vài chữ như «2pn son tra», chọn một căn của bạn và tin kèm đường dẫn được gửi ngay tại đó. Thêm «en», «ko», «zh» hoặc «ru» để gửi bằng ngôn ngữ khác.',
+     'Send a home from inside a chat', 'In a Telegram chat with a client, type Daisy\'s @name and a few words such as “2pn son tra”, pick one of your homes and it is sent right there with its page link. Add en, ko, zh or ru for another language.'),
     ('m5', 'purple', 'Kết nối mạng lưới môi giới', 'Chia sẻ nhu cầu tìm nhà với các môi giới khác mà vẫn bảo mật tuyệt đối thông tin liên hệ của khách. Xem xét và lựa chọn các đề xuất phù hợp ngay trên ứng dụng.',
      'Agent network', 'Post a need without revealing the client; agents with a match propose, you pick in the app. A Premium feature.'),
 ]
@@ -494,7 +543,7 @@ LINES = [
 MGROUP = {'m3': ('Quản lý nguồn nhà cho thuê', 'Your homes'), 'mk': ('Kết nối và chăm sóc khách hàng', 'Clients and other agents')}
 MTABS = ''.join(('<p class="mgh">%s</p>' % L(*MGROUP[k]) if k in MGROUP else '') + '<button class="mtab" type="button" role="tab" aria-selected="%s" data-k="%s" style="--a:var(--acc-%s)">%s%s</button>'
                 % ('true' if n == 0 else 'false', dm(k) and k, a, L(t, te, 'b'), L(x, xe, 'span', ' class="md"')) for n, (k, a, t, x, te, xe) in enumerate(TABS))
-assert [k for k, *_r in TABS] == ['m3', 'b4', 'mq', 'mk', 'm5'], [k for k, *_r in TABS]
+assert [k for k, *_r in TABS] == ['m3', 'b4', 'mq', 'mkho', 'mk', 'inl', 'm5'], [k for k, *_r in TABS]
 MDEMO = ''.join('<div class="dm%s" data-demo="%s"></div>' % ('' if n == 0 else ' off', k) for n, (k, *_r) in enumerate(TABS))
 MLINES = ''.join('<li style="--a:var(--acc-%s)"><h3>%s</h3>%s</li>' % (a, L(t, te), L(x, xe, 'p')) for a, t, x, te, xe in LINES)
 

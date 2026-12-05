@@ -276,3 +276,22 @@ html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc
 /* tieu de nhom trong bang goi (Khanh 04/12: liet ke du tinh nang) */
 .plan li.pg{list-style:none;margin:10px 0 0 -18px;font-weight:700;color:var(--b-ink)}
 .plan li.pg:first-child{margin-top:0}
+/* goi @bot trong chat khac (05/12): khung chat Telegram dung lai, chi dung token */
+.dm .scr .inl{position:absolute;inset:0;display:flex;flex-direction:column;font:400 calc(var(--u)*15)/calc(var(--u)*21) 'Be Vietnam Pro',system-ui,sans-serif;color:var(--b-ink);background:var(--b-bg);text-align:left}
+.dm .scr .inl-hd{display:flex;align-items:center;gap:calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*14);background:var(--b-surface)}
+.dm .scr .inl-hd div{display:grid}
+.dm .scr .inl-hd small{color:var(--b-ink-2);font-size:calc(var(--u)*13)}
+.dm .scr .inl-av{display:grid;place-items:center;width:calc(var(--u)*38);height:calc(var(--u)*38);border-radius:50%;background:var(--b-surface-2);font-weight:600}
+.dm .scr .inl-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*6);padding:calc(var(--u)*12)}
+.dm .scr .inl-in,.dm .scr .inl-out{max-width:84%;padding:calc(var(--u)*8) calc(var(--u)*12);border-radius:calc(var(--u)*16)}
+.dm .scr .inl-in{align-self:flex-start;background:var(--b-surface)}
+.dm .scr .inl-out{align-self:flex-end;background:var(--b-surface-2);overflow-wrap:anywhere}
+.dm .scr .inl-out p{margin:0}
+.dm .scr .inl-out small{color:var(--b-ink-2);font-size:calc(var(--u)*12)}
+.dm .scr .inl-btn{align-self:flex-end;width:84%;padding:calc(var(--u)*9);text-align:center;border-radius:calc(var(--u)*10);background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.dm .scr .inl-list{background:var(--b-surface)}
+.dm .scr .inl-r{display:flex;gap:calc(var(--u)*12);align-items:center;padding:calc(var(--u)*10) calc(var(--u)*14);border-top:1px solid var(--b-surface-2)}
+.dm .scr .inl-r img{position:static;width:calc(var(--u)*56);height:calc(var(--u)*56);border-radius:calc(var(--u)*8);flex:none}
+.dm .scr .inl-r div{display:grid;gap:calc(var(--u)*2)}
+.dm .scr .inl-r span{color:var(--b-ink-2);font-size:calc(var(--u)*13)}
+.dm .scr .inl-bar{padding:calc(var(--u)*14) calc(var(--u)*14) calc(var(--u)*22);background:var(--b-surface);border-top:1px solid var(--b-surface-2);overflow-wrap:anywhere}
