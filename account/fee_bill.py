@@ -125,7 +125,7 @@ def _vnd(amount):
 
 
 def overdue_caption(broker_id, deals, ai_note):
-    """C19: the ops caption of one bill that pays every overdue fee ("Bill phí từ <MG>: N khoản, T ₫. AI: ...")."""
+    """C19: the ops caption of one bill that pays every unpaid fee ("Bill phí từ <MG>: N khoản, T ₫."); no AI line."""
     broker = db.get_broker(broker_id) or {}
     name = broker.get("display_name") or broker.get("username") or f"ID {broker_id}"
     total = sum(int(deal_fee_vnd(d)) for d in deals)
@@ -137,7 +137,8 @@ def overdue_caption(broker_id, deals, ai_note):
     if len(deals) > 6:
         lines.append(f"• … và {len(deals) - 6} khoản nữa")
     return (f"💰 Bill phí từ <b>{html.escape(str(name))}</b>: {len(deals)} khoản, <b>{_vnd(total)}</b>.\n"
-            f"{html.escape(ai_note)}.\n\n" + "\n".join(lines) + "\n\n"
+            + (f"{html.escape(ai_note)}.\n" if ai_note else "")   # BILLNOAI 04/12: the server passes "" (no AI)
+            + "\n" + "\n".join(lines) + "\n\n"
             f"{broker_pronoun(admin_notify.admin_id()).capitalize()} check tài khoản giúp em nhé 👇")
 
 

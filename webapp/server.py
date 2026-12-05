@@ -1209,18 +1209,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(status, body)
 
     def _pay_bill(self, query, path):
-        """DEBTGATE: POST /api/pay/bill, one raw bill image that pays EVERY overdue fee of the broker.
+        """DEBTGATE: POST /api/pay/bill, one raw bill image that pays EVERY unpaid fee of the broker.
 
-        An AI looks at the photo first (account.bill_vision): "bill" -> ops; "not_bill" -> 422, nothing sent;
-        "unavailable" (error, quota) -> ops marked "AI chưa xem được". ?manual=1 is the broker's "đây đúng là bill,
-        gửi admin xem" after a refusal: no second AI call, ops caption says the AI thought it was not a bill."""
+        BILLNOAI (Khanh 04/12, legal Q1 "bill không qua AI"): the photo goes straight to the manual review in the ops
+        bot, no AI look. ?manual=1 (sent by older pages after an AI refusal) is accepted and treated the same."""
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
         refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
         if refusal:
             return self._json(*refusal)
-        ai_budget.set_actor(broker_id, "broker")   # the AI look at this bill counts for this broker
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type",
@@ -1266,22 +1264,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(409, no_fee)
             if _bill_waiting(debt):
                 return self._json(409, dict(_ALREADY_SENT))
-            if manual:
-                note = "AI cho là không phải bill"
-            else:
-                from account import bill_vision
-                try:
-                    verdict = bill_vision.classify_bill(raw)
-                except Exception:
-                    log.warning("bill vision raised", exc_info=True)
-                    verdict = "unavailable"
-                if verdict == "not_bill":
-                    return self._json(422, {"error": "not_bill", "can_send_anyway": True,
-                                            "error_vi": "Ảnh này không phải bill chuyển khoản. Chọn lại ảnh chụp "
-                                                        "màn hình giao dịch, có số tiền và nội dung chuyển."})
-                note = "AI: là bill" if verdict == "bill" else "AI chưa xem được"
             deals = [d for d in (db.get_deal(i) for i in debt["deal_ids"]) if d]
-            sent = fee_bill.send_overdue_bill(broker_id, deals, raw, note)
+            sent = fee_bill.send_overdue_bill(broker_id, deals, raw, "")   # BILLNOAI: no AI line
             if sent == "admin_not_configured":
                 return self._json(503, {"error": sent, "error_vi": "Chưa cấu hình admin nhận bill."})
             if sent != "sent":
