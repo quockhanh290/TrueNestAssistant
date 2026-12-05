@@ -94,8 +94,8 @@ EN = {
     # HIDEBTN 04/12: nút ẩn / hiện lại căn ở chế độ Chọn để gửi (câu Khanh duyệt; tên màn theo tên thật trong Cài đặt)
     "Ẩn khỏi trang công khai": "Hide from public pages",
     "Hiện lại trên trang công khai": "Show on public pages",
-    "Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang.":
-        "Hid {n} listings from public pages. Show them again in Settings › My listings page › Hidden homes.",
+    "Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang Môi giới cá nhân của tôi › Căn ẩn khỏi trang.":
+        "Hid {n} listings from public pages. Show them again in Settings › My personal agent page › Hidden homes.",
 
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
     "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
@@ -117,7 +117,7 @@ EN = {
     "Chưa đăng": "Not posted",
     "Chưa rõ": "Unknown",
     "Trang trước": "Back",
-    "Trang kho của tôi": "My listings page",
+    "Trang Môi giới cá nhân của tôi": "My personal agent page",
     "3PN trở lên": "3BR or more",
 
     # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---

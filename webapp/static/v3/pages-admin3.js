@@ -360,7 +360,7 @@
       }
       function confirmText(next) {
         if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
-        if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
+        if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.';
         return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
       function send(call) {

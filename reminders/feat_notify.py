@@ -143,7 +143,7 @@ async def notify_trial_expiring(ctx, broker_id, feature, remaining):
         return
     feature_names = {
         "send2client": "Gửi tin cho khách",
-        "xbroker_match": "Match liên broker",
+        "xbroker_match": "Liên môi giới",
     }
     tier = db.TRIAL_TIER.get(feature, "pro") if hasattr(db, "TRIAL_TIER") else "pro"
     try:

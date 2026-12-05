@@ -85,7 +85,7 @@ async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if value == "off":
         gate.begin_pilot_off_confirmation(uid)
         await q.edit_message_text(
-            "Tắt chế độ dùng thử? Các giao dịch đã ghi vẫn được miễn phí sàn.",
+            "Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("Xác nhận tắt", callback_data="pilotmode:off:confirm"),
                 InlineKeyboardButton("Hủy", callback_data="pilotmode:cancel"),
@@ -155,7 +155,7 @@ def _plans_kb(uid):
     if gate.personal_trial_available(uid):
         kb.append([InlineKeyboardButton(f"🎁 Dùng thử {trial_days()} ngày", callback_data="premium:trial")])
     if tier == "free":
-        kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({tier_price_k()['premium']})",
+        kb.append([InlineKeyboardButton("💎 Đăng ký Premium (" + f"{db.tier_price_vnd('premium'):,}".replace(",", ".") + " ₫)",
                                         callback_data="premium:want:premium")])
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     return InlineKeyboardMarkup(kb)

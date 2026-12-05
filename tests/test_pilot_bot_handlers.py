@@ -259,7 +259,7 @@ def test_pilot_off_confirmation_uses_real_callback_path_and_is_reusable(monkeypa
     asked = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off"))
     assert gate.pilot_mode_status()["enabled"] is True
     # feat_premium.py:pilot_mode_cb: this is the exact off-question template.
-    assert asked[-1]["text"] == "Tắt chế độ dùng thử? Các giao dịch đã ghi vẫn được miễn phí sàn."
+    assert asked[-1]["text"] == "Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu."
 
     round_before = gate.pilot_mode_status()["round_no"]
     asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:cancel"))
