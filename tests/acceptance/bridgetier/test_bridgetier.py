@@ -56,7 +56,8 @@ C3 = ("Tin {pn} vừa gửi qua {kenh} chưa được đăng: cầu Zalo/WhatsAp
 C3B = "Thêm một tin qua {kenh} chưa được đăng (cầu Zalo/WhatsApp cần gói Premium)."
 C4A = ("Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng). {Pn} có thể dùng thử Premium miễn phí 14 ngày.")
 C4B = "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng)."
-C6 = ["Chuyển tin từ Zalo/WhatsApp về bot", "Được báo khách mới trước (vài giây)"]
+# Khanh 05/12: the bridge stays on Free, so «Chuyển tin từ Zalo/WhatsApp về bot» left the Premium list; early alerts stay.
+C6 = ["Được báo khách mới trước (vài giây)"]
 PRICE = "149.000 ₫"          # spec: {price} viết kiểu «149.000 ₫»; db/settings.py PREMIUM_PRICE_VND default 149_000
 BTN_PLANS = "Xem gói Premium"     # spec "Nhãn nút"
 BTN_TRIAL = "Dùng thử 14 ngày"    # spec "Nhãn nút"; account/feat_premium.py:155 uses callback premium:trial
@@ -691,7 +692,8 @@ def test_other_kinds_keep_id_order_ahead_of_free_leads(w, monkeypatch):
 def test_premium_card_lists_the_bridge_first(w):
     from db import brokers
     prem = [c for c in brokers.plan_cards() if c["tier"] == "premium"][0]
-    assert prem["benefits_vi"][:2] == C6, prem["benefits_vi"]                  # C6 duyệt 04/12, đặt đầu danh sách
+    assert prem["benefits_vi"][:len(C6)] == C6, prem["benefits_vi"]           # C6 duyệt 04/12, sửa 05/12; đầu danh sách
+    assert not any("Zalo/WhatsApp" in b for b in prem["benefits_vi"])         # Khanh 05/12: cầu không là quyền Premium
     free = [c for c in brokers.plan_cards() if c["tier"] == "free"][0]
     assert not any("Zalo/WhatsApp" in b for b in free["benefits_vi"])
 
