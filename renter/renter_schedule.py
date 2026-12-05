@@ -979,7 +979,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
             # FEEBLOCK terms_missing: his own action. An invitation sent before the terms rule needs no agreement.
             if broker_terms.terms_block(broker_id, intent["created_at"], path=path):
                 return {"error": "terms_required", "kind": "terms",
-                        "error_vi": broker_terms.REFUSAL_TEXT_TERMS}, 403
+                        "error_vi": broker_terms.refusal_text_terms(broker_id, path=path)}, 403
             if slot_at < now + MIN_NOTICE or not conn.execute(
                     "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at=?",
                     (request_id, slot_at)).fetchone():

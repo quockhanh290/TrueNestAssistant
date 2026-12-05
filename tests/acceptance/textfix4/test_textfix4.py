@@ -32,6 +32,7 @@ from ai import ai_budget_text  # noqa: E402
 from moderation import offtopic_text  # noqa: E402
 from renter import renter_text  # noqa: E402
 from webapp import share_text  # noqa: E402
+from tx4_guard import RENTERINTAKEA_CHANGED  # noqa: E402
 
 BASE = "12ecd0a"
 LANGS = ("vi", "en", "ru", "zh", "ko")
@@ -426,6 +427,31 @@ _LATER_ROUNDS = {
     },
 }
 
+# Exact (file, (lang, key)) -> OLD text that a later Khanh-approved round replaced. A change passes only when the BASE
+# text equals the recorded one, so a different old text (or any other key) stays red.
+# SHAREFIX / VICOPY (Khanh 05/12): the /s/ page header, footer and "sent" lines (commits 905a0884, ad71c77c,
+# de613633, 7a87520d), vi and en.
+_APPROVED_OLD = {
+    ("webapp/share_text.py", ("vi", "top")): 'Thuê nhà Đà Nẵng tin cậy',
+    ("webapp/share_text.py", ("vi", "sent")): '✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.',
+    ("webapp/share_text.py", ("vi", "foot")): 'Nền tảng thuê nhà tin cậy tại Đà Nẵng',
+    ("webapp/share_text.py", ("vi", "js_sent")): '✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.',
+    ("webapp/share_text.py", ("en", "top")): 'Trusted Da Nang rentals',
+    ("webapp/share_text.py", ("en", "sent")): '✅ Sent! The agent will contact you soon.',
+    ("webapp/share_text.py", ("en", "foot")): 'Trusted rental platform in Da Nang',
+    ("webapp/share_text.py", ("en", "js_sent")): '✅ Sent! The agent will contact you soon.',
+    # VICOPY cau 84 (Khanh 05/12, PHONEGATE): the vi greeting only, same old value as tx4_guard.RENTERINTAKEA_CHANGED.
+    ("renter/renter_text.py", ("vi", "greeting")):
+        "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới bạn chọn.",
+}
+
+
+def _approved_change(rel, ident, old):
+    if _APPROVED_OLD.get((rel, ident)) == old:
+        return True
+    # RENTERINTAKE A (Khanh 03/12): the exact (key, old value) pairs tx4_guard already carries
+    return rel == "renter/renter_text.py" and (ident[1], old) in RENTERINTAKEA_CHANGED
+
 @pytest.mark.parametrize("rel", list(CURRENT))
 def test_no_other_key_or_language_changed(rel):
     allowed = {("en", key) for key in TABLE.get(rel, {})}
@@ -437,7 +463,7 @@ def test_no_other_key_or_language_changed(rel):
     for ident, old in OLD[rel].items():
         if ident not in NOW[rel]:
             missing.append(ident)
-        elif ident not in allowed and NOW[rel][ident] != old:
+        elif ident not in allowed and NOW[rel][ident] != old and not _approved_change(rel, ident, old):
             changed.append(ident)
     assert not missing, f"{rel}: keys removed vs {BASE}: {missing[:10]}"
     assert not changed, f"{rel}: changed outside the TEXTFIX4 table: {changed[:15]}"
@@ -447,7 +473,7 @@ def test_non_english_languages_untouched_for_table_keys():
     for rel, key in ROWS:
         for ident, old in OLD[rel].items():
             if ident[1] == key and ident[0] != "en" and ident not in _LATER_ROUNDS.get(rel, set()):
-                assert NOW[rel][ident] == old, (rel, ident)
+                assert NOW[rel][ident] == old or _approved_change(rel, ident, old), (rel, ident)
 
 
 # ---------- (3) whole renter-side English: no broker / proposal / stock ----------
