@@ -148,7 +148,7 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
    (không chạy cả bộ mỗi lần sửa, không chạy test trên VPS chung Radar).
 2. **Gộp vào main, push GitHub**, rồi xoá ngay worktree + nhánh tạm (không để rác).
 3. **Bot Windows** (còn chạy song song tới khi chuyển hẳn VPS): `git pull --ff-only` ở `D:\TrueNest\TrueNestAssistant`
-   rồi `.\start-all.ps1` (luật deploy sau mỗi commit, không hỏi).
+   rồi `.\run-bots.ps1` (luật deploy sau mỗi commit, không hỏi; phiên Claude không gọi thẳng `.\start-all.ps1`, xem mục «Vận hành»).
 4. **Bản thử VPS: một lệnh** `.\deploy\vps\deploy-staging.ps1` (mặc định commit mới nhất của origin/main;
    hoặc truyền hash). Lệnh tự chép code sang VPS, cài lại `deploy.sh` nếu repo đổi, deploy, rồi in 4 dịch vụ,
    health, số dòng lỗi CHỈ trong log ghi thêm sau deploy. Thoát khác 0 = có vấn đề, đọc các dòng in ra.
@@ -173,5 +173,10 @@ test trình duyệt ≤26%. Chạy cả bộ mỗi lần sửa làm mất cả b
 - Test mới mà chạy > 30 giây thì phải chia nhỏ hoặc đánh dấu để chỉ chạy đêm.
 
 ## Vận hành
-- Khởi động/restart: `.\start-all.ps1`. Script tự tắt bản cũ; luôn chỉ có 1 bot + 1 webapp.
+- Khởi động/restart từ phiên Claude: `.\run-bots.ps1`. Script gọi Scheduled Task `TrueNest-run` (đăng ký một lần bằng
+  `deploy\windows\register-run-task.ps1`), task chạy `start-all.ps1` ngoài Claude, rồi in PID, giờ khởi động, tiến
+  trình cha của các pythonw mới; thoát khác 0 = có vấn đề. Lý do: tiến trình mở thẳng từ phiên Claude nằm trong job
+  object của Claude desktop, Claude tự cập nhật là giết luôn bot (05/12/2026 01:20 Calgary mất cả 3).
+- `.\start-all.ps1` chạy tay vẫn được (người gõ trong PowerShell riêng, hoặc cứu nhanh khi `run-bots.ps1` hỏng).
+  Script tự tắt bản cũ; luôn chỉ có 1 bot + 1 renter bot + 1 webapp.
 - Không chạy thẳng `python bot.py` song song với bản đang chạy (bot có khoá, bản thứ hai sẽ tự thoát).
