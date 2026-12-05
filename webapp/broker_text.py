@@ -113,6 +113,11 @@ EN = {
     "Trang trước": "Back",
     "Trang kho của tôi": "My listings page",
     "3PN trở lên": "3BR or more",
+
+    # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---
+    "Đang gửi ảnh…": "Sending photo…",
+    "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.":
+        "Bill sent to the admin. TrueNest will check the transfer and let you know in the bot.",
 }
 
 # CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản
