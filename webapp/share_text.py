@@ -189,6 +189,13 @@ _EXTRA_FOREIGN = {
 for _lang, _values in _EXTRA_FOREIGN.items():
     TEXT[_lang].update(_values)
 
+# Short labels of the 8-cell spec grid (05/12: same labels as the broker home detail in v3).
+# Other languages reuse their existing translation of the same fact; no new foreign copy.
+for _lang in TEXT:
+    for _key, _src in (("spec_view", "view"), ("spec_move_in", "move_in"), ("spec_deposit", "deposit")):
+        TEXT[_lang][_key] = TEXT[_lang][_src]
+TEXT["vi"].update({"spec_view": "Tầm nhìn", "spec_move_in": "Trống từ", "spec_deposit": "Cọc"})
+
 _SLANG_TEXT = {
     "vi": {
         "state_electricity": "Giá nhà nước", "currency_sign": "đ",
