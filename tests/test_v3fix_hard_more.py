@@ -76,7 +76,7 @@ def test_upgrade_says_lien_ket_moi_gioi(world):
     page = open_page(world, "/profile/upgrade", mocks=[(r"/api/premium/status", 200, premium("VCB 0123"))])
     try:
         t = page_text(page)
-        assert "Liên kết môi giới" in t and "broker" not in t.lower(), t[:800]
+        assert "Liên môi giới" in t and "broker" not in t.lower(), t[:800]
     finally:
         close(page)
 
@@ -102,7 +102,7 @@ def test_deals_list_and_detail_use_giao_dich(world):
     page = open_page(world, "/deals/d1", mocks=[(r"/api/deals", 200, paid)])
     try:
         t = page_text(page)
-        assert "Giao dịch này đã trả phí sàn" in t and not re.findall(r"\bdeal\b", t, re.I), t[:800]
+        assert "Giao dịch này đã trả phí giới thiệu" in t and not re.findall(r"\bdeal\b", t, re.I), t[:800]
     finally:
         close(page)
 

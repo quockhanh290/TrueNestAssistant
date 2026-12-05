@@ -87,8 +87,8 @@ def test_deals_every_count_equals_total(world, data):
 def test_deals_fee_tile_reads_one_story(world):
     """Một ô phí sàn: còn nợ là số chính, đã nộp nằm ở dòng phụ (cùng nguồn month_summary, không đếm theo nhóm)."""
     res = deals_list(world, DEALS_OWE)
-    fee = [t for t in res["tiles"] if t["label"].startswith("Phí sàn")]
-    assert [t["label"] for t in fee] == ["Phí sàn còn nợ"], res["tiles"]
+    fee = [t for t in res["tiles"] if t["label"].startswith("Phí giới thiệu")]
+    assert [t["label"] for t in fee] == ["Phí giới thiệu còn nợ"], res["tiles"]
     assert fee[0]["value"].replace(" ", "") == "2,4tr", fee
     assert "đã nộp" in fee[0]["hint"] and "4,2tr" in fee[0]["hint"].replace(" ", ""), fee
     money = [t for t in res["tiles"] if t["label"].startswith("Hoa hồng")]
@@ -127,11 +127,11 @@ def test_deal_detail_steps_above_form_keep_save(world):
 
 
 @pytest.mark.parametrize("data,did,want,done", [
-    (DEALS, "d1", "đang ẩn", False),
-    (DEALS_OWN, "d9", "Không có phí sàn", True),
-    (DEALS_OWE, "d2", "Chưa nộp", False),
+    (DEALS, "d1", "được miễn", False),
+    (DEALS_OWN, "d9", "Không có phí giới thiệu", True),
+    (DEALS_OWE, "d2", "Chưa trả", False),
     (dict(DEALS_OWE, negotiating=[dict(OWE, can_edit=False, bill_pending=True)]), "d2", "Chờ admin duyệt", False),
-    (DEALS_OWE, "d1", "Đã nộp", True),
+    (DEALS_OWE, "d1", "Đã trả", True),
 ], ids=["hidden", "zero", "owed", "bill-pending", "paid"])
 def test_deal_detail_fee_step_text(world, data, did, want, done):
     r = detail(world, data, did)

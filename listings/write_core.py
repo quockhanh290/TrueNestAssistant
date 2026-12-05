@@ -826,7 +826,7 @@ def deal_admin_message(audit_row):
         delta = int(audit_row["fee_new"] or 0) - int(audit_row["fee_old"] or 0)
         body = (f"💵 <b>Đổi hoa hồng</b>\nBroker: {who}\nKhách: {label}\n"
                 f"{fmt_price(int(audit_row['old_value']))} → {fmt_price(int(audit_row['new_value']))}\n"
-                f"Phí sàn: {fmt_price(audit_row['fee_old'])} → {fmt_price(audit_row['fee_new'])} "
+                f"Phí giới thiệu: {fmt_price(audit_row['fee_old'])} → {fmt_price(audit_row['fee_new'])} "
                 f"({delta:+,}đ)")
     return {"text": body + f"\n{db.vntime.fmt(audit_row['at'], '%H:%M %d/%m/%Y')}",
             "parse_mode": "HTML"}

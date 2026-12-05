@@ -208,7 +208,7 @@ def P4(sim):
         now_round = gate.pilot_mode_status()["round_no"]
         check(now_round == round_bot + 1, "P4 mỗi lần bật mới là một đợt mới", f"đợt {round_bot} -> {now_round}")
         deal_text = feat_payment.payment_instructions_text({"id": "deal-sim-p4", "broker_id": free, "commission_vnd": 5_000_000})
-        check("phí sàn đang được ẩn" in deal_text and "Số tiền" not in deal_text, "P4 tin hướng dẫn deal trong đợt thử không in số phí", deal_text[:120])
+        check("phí giới thiệu được miễn" in deal_text and "Số tiền" not in deal_text, "P4 tin hướng dẫn deal trong đợt thử không in số phí", deal_text[:120])
     finish(gaps)
     return result("P4", ["bật đợt thử bằng bot"], sim, start)
 
@@ -234,9 +234,9 @@ def P5(sim):
         check(gate.pilot_mode_status()["enabled"] is False, "P5 xác nhận tắt: đợt thử tắt", repr(gate.pilot_mode_status()))
         mark = len(sim.bot.outbox)
         poll(sim); poll(sim)
-        to_free = [m for m in auto(sim, free, mark) if "Chế độ dùng thử đã kết thúc" in m["text"]]
-        to_pro = [m for m in auto(sim, pro, mark) if "Chế độ dùng thử đã kết thúc" in m["text"]]
-        check(len(to_free) == 1 and "gói Free" in to_free[0]["text"], "P5 MG Free nhận đúng 1 tin báo kết thúc, nêu gói Free", f"{[m['text'][:80] for m in to_free]}")
+        to_free = [m for m in auto(sim, free, mark) if "Giai đoạn thử nghiệm đã kết thúc" in m["text"]]
+        to_pro = [m for m in auto(sim, pro, mark) if "Giai đoạn thử nghiệm đã kết thúc" in m["text"]]
+        check(len(to_free) == 1 and "gói Miễn phí" in to_free[0]["text"], "P5 MG Free nhận đúng 1 tin báo kết thúc, nêu gói Miễn phí", f"{[m['text'][:80] for m in to_free]}")
         check(len(to_pro) == 1 and "gói Premium" in to_pro[0]["text"], "P5 MG Premium (đã dùng app) nhận đúng 1 tin, nêu gói Premium", f"{[m['text'][:80] for m in to_pro]}")
         status, after = pro_probe(sim, free, cid)
         check(status == 200 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "premium", "P5 sau khi tắt: Free vẫn gửi không giới hạn, Premium giữ nguyên", f"HTTP {status}")

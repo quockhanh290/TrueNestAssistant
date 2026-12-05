@@ -15,7 +15,7 @@ _CLIENT_WORD = "{}{}".format("b", "ạn")
 
 TEXT = {
     "vi": {
-        "top": "Thuê nhà Đà Nẵng tin cậy", "default_title": "Gợi ý nhà cho thuê",
+        "top": "Kết nối môi giới và người thuê tại Đà Nẵng", "default_title": "Gợi ý nhà cho thuê",
         "compare": "So sánh nhanh", "compare_hint": "Vuốt ngang để xem hết các căn",
         "list": "Danh sách", "tap_detail": "Chạm một căn để xem chi tiết",
         "compare_n": "So sánh {n} căn", "selected": "{n} căn chọn riêng cho " + _CLIENT_WORD,
@@ -27,11 +27,11 @@ TEXT = {
         "report_title": "Tin này có vấn đề gì?", "rented": "Đã cho thuê rồi", "price_wrong": "Giá không đúng",
         "photo_wrong": "Ảnh không đúng thực tế", "address_wrong": "Địa chỉ sai",
         "amenity_wrong": "Tiện ích không đúng thực tế", "send_report": "Gửi báo cáo", "cancel": "Hủy",
-        "sent": "✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.", "sending": "Đang gửi...",
+        "sent": "✅ Đã gửi! Môi giới sẽ xác nhận giờ xem.", "sending": "Đang gửi...",
         "bad_phone": "Số điện thoại chưa đúng.", "network": "⚠️ Lỗi mạng, thử lại sau.",
         "send_failed": "⚠️ Gửi thất bại, thử lại sau.", "report_thanks": "✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.",
         "report_failed": "⚠️ Gửi thất bại.", "choose_reason": "Vui lòng chọn lý do.",
-        "foot": "Nền tảng thuê nhà tin cậy tại Đà Nẵng", "broker": "Môi giới phụ trách",
+        "foot": "Kết nối môi giới và người thuê tại Đà Nẵng", "broker": "Môi giới phụ trách",
         "broker_you": "Môi giới của " + _CLIENT_WORD,
         "contact": "Liên hệ qua TrueNest", "call": "Gọi ngay", "back": "‹ Danh sách",
         "listing": "Căn {n}", "area": "Khu vực", "building": "Toà nhà", "type": "Loại hình",
@@ -49,7 +49,7 @@ TEXT = {
         "err_report": "Lý do không hợp lệ.", "err_listing": "Tin không hợp lệ.",
         "err_input": "Vui lòng nhập họ tên và số điện thoại đúng.",
         "js_bad_phone": "Số điện thoại chưa đúng.", "js_sending": "Đang gửi...",
-        "js_sent": "✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.", "js_network": "⚠️ Lỗi mạng, thử lại sau.",
+        "js_sent": "✅ Đã gửi! Môi giới sẽ xác nhận giờ xem.", "js_network": "⚠️ Lỗi mạng, thử lại sau.",
         "js_failed": "⚠️ Gửi thất bại, thử lại sau.", "js_choose": "Vui lòng chọn lý do.",
         "js_thanks": "✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.", "js_report_failed": "⚠️ Gửi thất bại.",
     },

@@ -96,7 +96,7 @@ def test_api_share_pending_viewing_has_share_source_and_viewing_target(two_broke
     vid = _share_pending(A)
     row = _by_id(_viewings(A)).get(vid)
     assert row and row["status"] == "pending"
-    assert row["source"] == "share" and "Trang chia sẻ" in row["source_label"]
+    assert row["source"] == "share" and "Trang giới thiệu căn" in row["source_label"]
     assert row["target"] == "/viewings/" + vid
 
 
@@ -169,7 +169,7 @@ NOWS = n5.NOW
 RENTER_ROW = {"id": "rr:abc123", "client_id": None, "client_name": "Khách An", "listing_ids": [], "listing_titles": [],
               "scheduled_at": NOWS + 2 * DAY, "status": "pending", "status_vi": "Chờ xác nhận", "notes": "",
               "source": "renter", "source_label": "Khách thuê", "target": "/pick/rr:abc123", "request_id": "rr:abc123"}
-SHARE_ROW = dict(n5.V_PEND, source="share", source_label="Trang chia sẻ", target="/viewings/v1")
+SHARE_ROW = dict(n5.V_PEND, source="share", source_label="Trang giới thiệu căn", target="/viewings/v1")
 SCHED_ROW = dict(n5.V_SCHED, source="broker", source_label="", target="/viewings/v2")
 PEND_REPLIES = {"/api/viewings": {"viewings": [RENTER_ROW, SHARE_ROW, SCHED_ROW], "awaiting_feedback": [],
                                   "pending_count": 2}}
@@ -188,7 +188,7 @@ def test_ui_pending_tab_merges_both_sources_with_labels_and_right_targets(tmp_pa
     ids = set(n5.attr_vals(html, "data-viewing"))
     assert {"rr:abc123", "v1"} <= ids and "v2" not in ids, ids
     text = n5.text_of(html) if hasattr(n5, "text_of") else html
-    assert "Khách thuê" in text and "Trang chia sẻ" in text, "mỗi dòng chờ chốt phải có nhãn nguồn"
+    assert "Khách thuê" in text and "Trang giới thiệu căn" in text, "mỗi dòng chờ chốt phải có nhãn nguồn"
     go = _go_targets(html)
     assert "/pick/rr:abc123" in go, "dòng khách thuê phải đi tới /pick/<id>, không phải /viewings/rr:..."
     assert "/viewings/v1" in go

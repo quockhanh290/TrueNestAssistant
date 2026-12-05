@@ -38,7 +38,7 @@ VN = _dt.timezone(_dt.timedelta(hours=7))   # independent reference clock
 
 def test_premium_gate_uses_displayed_pro_price_not_empty_brackets():
     text = feat_premium.premium_gate_text("broadcast")
-    assert "Premium 💎 (149k/tháng)" in text
+    assert "Premium 💎 (149.000 ₫/tháng)" in text
     assert "()" not in text
 
 

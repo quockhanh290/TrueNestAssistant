@@ -1185,7 +1185,7 @@ class Handler(BaseHTTPRequestHandler):
                                     "error_vi": "Deal này đã xác nhận nộp phí rồi."})
         if shared_refusal == "no_fee_due":
             return self._json(409, {"error": "no_fee_due",
-                                    "error_vi": "Deal này không có phí sàn phải nộp."})
+                                    "error_vi": "Giao dịch này không có phí giới thiệu phải trả."})
 
         with self.server.fee_bill_lock(deal_id):
             deal = db.get_deal(deal_id)
@@ -1197,7 +1197,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "error_vi": "Deal này đã xác nhận nộp phí rồi."})
             if shared_refusal == "no_fee_due":
                 return self._json(409, {"error": "no_fee_due",
-                                        "error_vi": "Deal này không có phí sàn phải nộp."})
+                                        "error_vi": "Giao dịch này không có phí giới thiệu phải trả."})
             if shared_refusal == "already_sent":
                 body, status = api2.get_deal_api(broker_id, deal_id)
                 body["already_sent"] = True

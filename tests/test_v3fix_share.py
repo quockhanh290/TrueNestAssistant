@@ -132,7 +132,7 @@ def test_s3_cancel_asks_then_posts(world):
         page.locator('[data-share="cancel"]').click()
         page.wait_for_timeout(500)
         asks = page.evaluate("() => window.__confirms")
-        assert asks and asks[0].startswith("Hủy trang chia sẻ"), asks
+        assert asks and asks[0].startswith("Hủy trang giới thiệu căn"), asks
         assert ("POST", "/api/share/tokA/cancel") in page._qa.posts, page._qa.posts
     finally:
         close(page)

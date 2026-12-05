@@ -549,7 +549,7 @@ async def _all_requests_overview(q, uid, pn):
     back = [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]
     if not reqs:
         await q.edit_message_text(
-            f"🤝 <b>Liên kết broker</b>\n\n"
+            f"🤝 <b>Liên môi giới</b>\n\n"
             f"{pn.capitalize()} chưa có yêu cầu nào đang mở.\n"
             f"Mở 👥 Khách hàng → chọn khách → 🏠 Gợi ý tin → "
             f"📣 Đăng tìm liên môi giới để nhờ môi giới khác tìm căn nhé.",
@@ -661,7 +661,7 @@ async def _send_picker_dm(ctx, user_id, r, scored):
     # from the row; the bot tick releases it, X10).
     await ctx.bot.send_message(
         chat_id=user_id,
-        text=(f"✅ {Pn} đã giữ slot! Em mở web app để chọn tin nhé.\n\n"
+        text=(f"✅ {Pn} đã giữ chỗ! Em mở mini app để chọn căn nhé.\n\n"
               f"Yêu cầu: [{req}]\n"
               f"⏰ Còn 60 phút để submit (tối đa 5 tin)"),
         reply_markup=kb)
@@ -796,7 +796,7 @@ def _softreq_lead_line(request, client, listings):
 # Round RX texts (X10 answer A, 18/10/2026).
 def _lead_trial_left_text(broker_id, n):
     pn = get_pronoun(broker_id)
-    return f"\n\n🎁 {pn.capitalize()} còn {n} lượt dùng thử Match liên broker."
+    return f"\n\n🎁 {pn.capitalize()} còn {n} lượt thử liên môi giới."
 
 
 def _slot_expired_holder_text(broker_id, summary):
@@ -1629,8 +1629,8 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "💡 Nhưng đừng bỏ cuộc! Có 2 cách vẫn còn cơ hội:\n"
             "• Theo dõi kênh này — nếu người reserve không có tin"
             " phù hợp, slot sẽ mở lại\n"
-            "• Dùng Match liên broker trong web app để tìm tin"
-            " từ broker khác\n\n"
+            "• Dùng Liên môi giới trong mini app để tìm căn"
+            " từ môi giới khác\n\n"
             f"Yêu cầu: {summary}",
             reply_markup=markup,
         )

@@ -127,7 +127,7 @@ def test_bot_edit_preview_has_no_fee_line_during_pilot():
         BROKER, text="12tr"))
     # feat_deals.py:_handle_edit_deal: preview "Hoa hồng: old → new".
     assert "Hoa hồng:" in messages[-1]["text"]
-    assert "Phí sàn" not in messages[-1]["text"]
+    assert "Phí giới thiệu" not in messages[-1]["text"]
 
 
 def test_bot_delete_question_has_no_fee_line_during_pilot():
@@ -137,7 +137,7 @@ def test_bot_delete_question_has_no_fee_line_during_pilot():
                                     callback=f"deal:del:{deal_id}"))
     # feat_deals.py:deal_delete_ask: "Xóa deal <client> — <listing>, hoa hồng ...?"
     assert "Xóa giao dịch" in messages[-1]["text"]
-    assert "Phí sàn" not in messages[-1]["text"]
+    assert "Phí giới thiệu" not in messages[-1]["text"]
 
 
 def test_bot_month_navigation_reads_old_deals_after_off_for_pilot_user():

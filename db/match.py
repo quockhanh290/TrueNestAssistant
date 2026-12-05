@@ -1204,7 +1204,7 @@ _REFUSAL_TEMPLATES = {
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
-    "trial_exhausted": "{Pn} đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé.",
+    "trial_exhausted": "{Pn} đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé.",
     "no_inventory": ("{Pn} chưa có tin nào phù hợp với yêu cầu này. "
                      "{Pn} gửi tin vào bot trước đã nhé! 📝"),
     "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."

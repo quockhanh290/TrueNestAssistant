@@ -87,8 +87,8 @@ def _unset_broker():
 def test_rc_gate_pilot_end_text_uses_ban_for_unset_broker():
     from account import feat_payment
     text = feat_payment.pilot_ended_text("Free", utils.get_pronoun(_unset_broker()))
-    # feat_payment.py:94 "Chế độ dùng thử đã kết thúc, {pronoun} nhé."
-    assert text.startswith("Chế độ dùng thử đã kết thúc, bạn nhé.")
+    # feat_payment.py:94 "Giai đoạn thử nghiệm đã kết thúc, {pronoun} nhé."
+    assert text.startswith("Giai đoạn thử nghiệm đã kết thúc, bạn nhé.")
 
 
 # 7. The client message (db/send_message.py:141) picks the client's address from the

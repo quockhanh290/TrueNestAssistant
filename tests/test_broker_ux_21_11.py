@@ -60,7 +60,7 @@ def test_following_count_excludes_closed_clients_and_matches_the_list_flag():
 def test_help_text_has_full_sentences_not_stub_lines():
     text = bot.HELP_TEXT
     assert "- Free:" not in text and "\n- kho tin" not in text
-    assert "tiếng Việt và tiếng Anh" in text and "Kho tin của {pn} là" in text
+    assert "tiếng Việt và tiếng Anh" in text and "Nguồn nhà của {pn} là" in text
 
 
 def test_bot_clients_command_counts_only_followed_clients_like_the_app():

@@ -88,7 +88,7 @@ def test_real_commission_handler_hides_fee_line_during_pilot():
                                     text="/commission"))
     assert messages and "Tổng hoa hồng" in messages[-1]["text"]
     # _manual_merge_pilot.md:_send_commission: pilot hides this exact label.
-    assert "Phí sàn đã trả" not in messages[-1]["text"]
+    assert "Phí giới thiệu đã trả" not in messages[-1]["text"]
 
 
 def test_recording_deal_on_bot_sends_no_fee_message_during_pilot():
@@ -162,7 +162,7 @@ def test_bot_edit_card_matches_web_without_fee_during_pilot():
                                     callback=f"deal:ed:{deal_id}"))
     from webapp.api_clients_deals import _deal_write_item
     web_item = _deal_write_item(db.get_deal(deal_id), True)
-    assert "Phí sàn" not in messages[-1]["text"]
+    assert "Phí giới thiệu" not in messages[-1]["text"]
     assert web_item["platform_fee_vnd"] is None
     # Mutation proof: the old bot card line fails the real bot-path assertion.
 

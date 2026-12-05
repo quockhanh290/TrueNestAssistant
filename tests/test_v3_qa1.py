@@ -563,9 +563,9 @@ def test_q23_lower_plan_not_accented_when_on_paid_tier(world):
     try:
         res = ev(page, r"""const acc = tok('--b-signal').border; return {acc: acc, cards: [...document.querySelectorAll('.v3-plan')].filter(vis).map(c => ({
           name: (c.querySelector('.v3-plan__n') || {}).textContent, cur: c.classList.contains('is-cur'), border: getComputedStyle(c).borderTopColor}))};""")
-        free = [c for c in res["cards"] if not c["cur"] and (c["name"] or "").strip().lower() == "free"]
-        assert free, "không thấy thẻ Free khi đang dùng gói trả phí: %s" % res
-        assert free[0]["border"] != res["acc"], "đang Premium mà thẻ Free có viền nhấn: %s" % res
+        free = [c for c in res["cards"] if not c["cur"] and (c["name"] or "").strip().lower() == "miễn phí"]
+        assert free, "không thấy thẻ Miễn phí khi đang dùng gói trả phí: %s" % res
+        assert free[0]["border"] != res["acc"], "đang Premium mà thẻ Miễn phí có viền nhấn: %s" % res
         assert sum(1 for c in res["cards"] if c["border"] == res["acc"]) <= 1, "nhiều nhất một thẻ có viền nhấn: %s" % res
     finally:
         close(page)

@@ -23,7 +23,7 @@ class TestLandingPage(HTTPCase):
         status, page = self.get()
         self.assertEqual(status, 200)
         self.assertIn("<!doctype html>", page.lower())
-        self.assertIn("Giải pháp toàn diện cho thuê bất động sản", page)
+        self.assertIn("TrueNest · Kết nối môi giới và người thuê", page)
 
     def test_bilingual_and_meta(self):
         _, vi = self.get("/gioi-thieu?lang=vi")

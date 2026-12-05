@@ -915,7 +915,7 @@ def Q35(sim):
             from broker_clients import feat_match
             mark = len(r.bot.outbox)
             r.bot.run(feat_match.process_outbox_notifications(r.bot.ctx(r.uid)))
-            ended = [t for t in r.texts(mark) if "Chế độ dùng thử đã kết thúc" in t]
+            ended = [t for t in r.texts(mark) if "Giai đoạn thử nghiệm đã kết thúc" in t]
             r.ck.hard(len(ended) == 1, f"phải gửi đúng 1 tin kết thúc đợt thử; gửi {len(ended)}")
             r.ck.hard(button_labels(r.sim, mark).count("🎁 Dùng thử 14 ngày") == 1, f"tin kết thúc thiếu nút Dùng thử 14 ngày; nút={button_labels(r.sim, mark)}")
             r.fwd_one(r.C[pool[9]] + "\nMã 9", "e3-9", "Kênh A", 80)
