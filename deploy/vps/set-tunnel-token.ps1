@@ -56,7 +56,8 @@ done
 echo "duong_ham=`$(systemctl is-active $unit) health_ten_mien=`$code"
 wa=`$(curl -s -o /dev/null -m 10 -w '%{http_code}' https://$Domain/wa-webhook || true)
 echo "wa_webhook_qua_ten_mien=`$wa (403 = da toi cau WhatsApp, dung)"
-[ "`$code" = 200 ]
+# PRODPREP 05/12: ham khac staging duoc lap truoc khi web chay -> 502 (ham noi, goc chua chay) cung la xong.
+[ "`$code" = 200 ] || { [ "$EnvName" != staging ] && [ "`$code" = 502 ]; }
 "@ -replace "`r", ''
 
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote))
@@ -66,13 +67,13 @@ $rc = $LASTEXITCODE
 $token = $null
 Write-Host ''
 if ($rc -eq 0) {
-    Write-Host "Xong: duong ham co ten dang chay, https://$Domain/api/health tra 200."
+    Write-Host "Xong: duong ham co ten dang chay, https://$Domain/api/health tra 200 (hoac 502 voi ham prod khi web@prod chua chay)."
     Write-Host 'Mini app VAN dang dung dia chi cu cho toi khi dieu phoi chay staging_domain_cutover.sh --apply.'
     Write-Host 'Bao dieu phoi dung cau: da ghi token, health 200.'
 } else {
     Write-Host "Chua xong (ma $rc). Doc cac dong in o tren:"
     Write-Host ' - health_ten_mien=530/1033: token dung nhung ham chua noi, cho 1 phut roi chay lai script.'
-    Write-Host ' - health_ten_mien=404: chua them Public Hostname staging.truenest.vn trong Zero Trust.'
+    Write-Host " - health_ten_mien=404: chua them Public Hostname $Domain trong Zero Trust."
     Write-Host ' - ma 3: chua deploy commit co unit, bao dieu phoi.'
     exit $rc
 }

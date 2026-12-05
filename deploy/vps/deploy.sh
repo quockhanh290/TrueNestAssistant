@@ -163,8 +163,12 @@ touch "$DEST/.release-ok"
 # ---- 4. danh sach don vi cua env ----
 declare -a NAMES=() UNITS=() KINDS=()
 while IFS=$'\t' read -r n k u e _h _l; do
-  # bot ops (env "ops") chay tu current/staging -> deploy staging phai khoi dong lai no (su co 01/12: chay code cu 7 ngay)
-  if [ "$k" = ops ] && [ "$e" = ops ] && [ "$ENVN" = staging ]; then :
+  # bot ops (env "ops") chay tu current/<env> -> deploy dung env do phai khoi dong lai no (su co 01/12: chay code cu 7 ngay).
+  # PRODPREP 05/12: env lay tu WorkingDirectory cua unit (cutover-prod.sh doi sang current/prod bang drop-in);
+  # khong doc duoc thi coi la staging nhu truoc.
+  if [ "$k" = ops ] && [ "$e" = ops ]; then
+    OPS_WD="$(systemctl show -p WorkingDirectory --value "$u" 2>/dev/null || true)"
+    [ "$(basename "${OPS_WD:-/staging}")" = "$ENVN" ] || continue
   else [ "$e" = "$ENVN" ] || continue; fi
   case "$k" in web|broker|renter|worker|connector|ops) ;; *) continue;; esac
   # chi dong den don vi dang chay hoac da enable (staging/renter co the tat chu y)

@@ -234,6 +234,18 @@ Radar không chậm hơn quá 10%.
 6. Caddy chỉ khi có tên miền: xem `Caddyfile.example` (prod → 18080, staging → 18081). Trước khi bật: so dải IP Cloudflare trong tệp với cloudflare.com/ips và chạy `caddy validate`.
 7. Soát bảo mật 15/11: `WEBAPP_DEV` trong env phải là 0 hoặc bỏ trống (`deploy.sh` từ chối deploy nếu khác); `ADMIN_TELEGRAM_ID` phải điền; `UNLIMITED_TELEGRAM_IDS` chỉ có Kevin; `WEBAPP_TRUSTED_PROXIES=127.0.0.1` (chỉ tin `CF-Connecting-IP` khi yêu cầu đến từ Caddy trên cùng máy).
 
+### Cắt chuyển bản thật (PRODPREP 05/12/2026)
+- Tên miền `app.truenest.vn` qua đường hầm có tên RIÊNG `truenest-tunnel-named-prod` (giống staging, không Caddy):
+  Public Hostname `app.truenest.vn` → `http://127.0.0.1:18080`; ghi token: `.\deploy\vps\set-tunnel-token.ps1 -EnvName prod -Domain app.truenest.vn`
+  (trước cắt chuyển health tên miền trả 502 là đúng: hầm nối, web prod chưa chạy).
+- Token 2 bot: `.\deploy\vps\set-bot-tokens.ps1` (hỏi ẩn, getMe chỉ in id + username, không start gì).
+- Deploy: `.\deploy\vps\deploy-prod.ps1` (gõ `prod`; mặc định commit staging đang chạy; chưa enable unit prod thì chỉ migrate + đổi `current/prod`).
+- Máy chung (bot ops, cảnh báo, sao lưu, dọn rác, `OPS_HOST_ENV`, timer prod): `cutover-prod.sh --dry-run | --apply | --rollback`
+  (chạy qua `ssh ... 'bash -s -- --dry-run' < deploy/vps/cutover-prod.sh`; ghi drop-in `/etc/systemd/system/<unit>.d/50-prodprep.conf`,
+  không sửa unit trong repo; `--apply` đòi web@prod đang chạy). `disk_guard.sh` tự theo `OPS_HOST_ENV`; `deploy.sh` khởi động lại bot ops
+  khi deploy đúng env mà `WorkingDirectory` của nó trỏ tới.
+- Cầu WhatsApp: cổng `BRIDGE_PORT=18090` cứng trong `truenest-wa@.service` cho mọi env → bật WA prod phải đổi cổng riêng trước.
+
 ## Việc Khanh phải cung cấp
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.
 - Token: `TELEGRAM_BOT_TOKEN`, `RENTER_BOT_TOKEN` (prod), 2 token mới cho staging, token bot điều hành sau này.
