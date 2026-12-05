@@ -1199,7 +1199,7 @@ _REFUSAL_TEMPLATES = {
     "debt": ("{Pn} còn công nợ chưa thanh toán 💰\n"
              "{Pn} up bill chuyển khoản vào chat riêng với em"
              " để tiếp tục nhé!"),
-    "terms": "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút).",
+    "terms": "Để nhận khách TrueNest, {pn} xem và đồng ý điều khoản (1 phút).",
     "banned": ("{Pn} đang bị hạn chế đề xuất đến {until}"
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",

@@ -32,7 +32,17 @@ CREATE TRIGGER IF NOT EXISTS broker_terms_acceptance_no_delete BEFORE DELETE ON 
 BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 """
 
-REFUSAL_TEXT_TERMS = "Để nhận khách TrueNest, anh/chị xem và đồng ý điều khoản (1 phút)."
+_REFUSAL_TERMS_TEMPLATE = "Để nhận khách TrueNest, <<pn>> xem và đồng ý điều khoản (1 phút)."
+
+
+def _pronoun(broker_id, path=None):
+    from . import brokers
+    return brokers.broker_pronoun(broker_id, path=path)
+
+
+def refusal_text_terms(broker_id=None, path=None):
+    """The terms-missing refusal sentence, in the broker's own address (Khanh 05/12)."""
+    return _address(_REFUSAL_TERMS_TEMPLATE, _pronoun(broker_id, path) if broker_id is not None else None)
 
 FEETOGGLE_TEXT = {
     "status_off_vi": "Hiện tại TrueNest chưa thu phí giới thiệu khách.",
@@ -170,40 +180,48 @@ def fee_on_text(broker_id, at, path=None):
         pn=broker_pronoun(broker_id, path=path))
 
 
-def articles(path=None, lang="vi"):
-    """The seven articles, word for word (Khanh 01/12): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
+def _address(text, pronoun=None):
+    """Swap the <<pn>> / <<Pn>> markers for the broker's chosen word (Khanh 05/12: the terms follow the pronoun column);
+    no pronoun = the shared template address, which keeps the public legal documents byte for byte as approved."""
+    from .brokers import TEMPLATE_ADDRESS   # the one place that holds the template address
+    word = pronoun or TEMPLATE_ADDRESS
+    return text.replace("<<Pn>>", word[:1].upper() + word[1:]).replace("<<pn>>", word)
+
+
+def articles(path=None, lang="vi", pronoun=None):
+    """The seven articles, word for word (Khanh 01/12; the address is the broker's own word when `pronoun` is given, else the template "anh/chị"): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
     n = numbers(path)
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
     raw = [
         ("Định nghĩa", [
             "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest.",
-            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới anh/chị.",
-            "«Giao dịch» là hợp đồng thuê mà anh/chị chốt với khách TrueNest, cho bất kỳ căn nào."]),
+            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới <<pn>>.",
+            "«Giao dịch» là hợp đồng thuê mà <<pn>> chốt với khách TrueNest, cho bất kỳ căn nào."]),
         ("Phí và cách tính", [
-            f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest "
-            f"phí bằng {rate} hoa hồng anh/chị nhận được.",
+            f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest "
+            f"phí bằng {rate} hoa hồng <<pn>> nhận được.",
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu "
             "khách từ hệ thống TrueNest."]),
         ("Ghi giao dịch trung thực", [
-            "Anh/chị ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
+            "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
         ("Thời hạn và cách thanh toán", [
-            f"Anh/chị trả phí trong {grace} ngày kể từ ngày chốt giao dịch.",
-            "Anh/chị chuyển khoản tới tài khoản TrueNest ghi trong app, rồi gửi ảnh bill ở mục «Phí cần thanh toán».",
+            f"<<Pn>> trả phí trong {grace} ngày kể từ ngày chốt giao dịch.",
+            "<<Pn>> chuyển khoản tới tài khoản TrueNest ghi trong app, rồi gửi ảnh bill ở mục «Phí cần thanh toán».",
             "Khoản phí được tính là đã trả khi TrueNest xác nhận bill."]),
         ("Khi quá hạn", [
-            f"Quá {grace} ngày chưa trả: anh/chị tạm ngừng nhận khách TrueNest mới.",
-            "Khách đã được gửi lời mời xem hoặc đã chốt lịch với anh/chị vẫn giữ nguyên.",
-            "Trả xong và được xác nhận bill: anh/chị nhận khách TrueNest lại ngay."]),
+            f"Quá {grace} ngày chưa trả: <<pn>> tạm ngừng nhận khách TrueNest mới.",
+            "Khách đã được gửi lời mời xem hoặc đã chốt lịch với <<pn>> vẫn giữ nguyên.",
+            "Trả xong và được xác nhận bill: <<pn>> nhận khách TrueNest lại ngay."]),
         ("Thay đổi điều khoản", [
             "TrueNest có thể thay đổi điều khoản này. Mỗi lần thay đổi là một phiên bản mới.",
-            "Anh/chị cần đồng ý phiên bản mới thì mới tiếp tục nhận khách TrueNest mới. "
+            "<<Pn>> cần đồng ý phiên bản mới thì mới tiếp tục nhận khách TrueNest mới. "
             "Khách đang dở luồng không bị ảnh hưởng."]),
         ("Hiệu lực", [
-            "Điều khoản có hiệu lực từ lúc anh/chị bấm «Tôi đồng ý», và áp dụng cho khách TrueNest giới thiệu từ "
+            "Điều khoản có hiệu lực từ lúc <<pn>> bấm «Tôi đồng ý», và áp dụng cho khách TrueNest giới thiệu từ "
             "thời điểm đó.",
-            "Anh/chị xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
+            "<<Pn>> xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
     ]
     if lang == "en":
         raw = [
@@ -235,7 +253,7 @@ def articles(path=None, lang="vi"):
                 'These terms take effect when you tap "I agree" and apply to clients introduced after that time.',
                 "You can review these terms at any time in Settings."]),
         ]
-    return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": text} for j, text in enumerate(clauses, 1)]}
+    return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": _address(text, pronoun)} for j, text in enumerate(clauses, 1)]}
             for i, (title, clauses) in enumerate(raw, 1)]
 
 
@@ -245,7 +263,7 @@ def terms_payload(broker_id, path=None):
     last = last_accepted(broker_id, path=path)
     return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
-            "numbers": numbers(path), "articles": articles(path),
+            "numbers": numbers(path), "articles": articles(path, pronoun=_pronoun(broker_id, path)),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
 

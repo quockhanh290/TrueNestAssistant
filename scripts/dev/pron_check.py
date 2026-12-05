@@ -30,7 +30,6 @@ EXEMPTIONS = [
     {"what": "2 bạn", "reason": "the cross-broker group address is intentional"},
     {"what": "regular expressions", "reason": "the word is regex syntax"},
     {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
-    {"what": "terms text", "reason": "only db/broker_terms.py articles() and REFUSAL_TEXT_TERMS: the shared legal text of the terms with the fixed address anh/chị (coordinator decision 01/12); the Q7 sentences in the same file are still scanned and use broker_pronoun"},
     {"what": "broker page codes", "reason": "db/broker_page.py LIST_STYLES holds the layout code anh (large photos, v3 theme code); webapp/broker_page_copy.py TABLE holds the guest-facing /m/ sentences"},
     {"what": "consent text", "reason": "account/consent_text.py TEXTS and webapp/broker_text.py CONSENT_EN: the CONSENTGATE sentences Khanh approved verbatim 04/12, fixed address anh/chị like the terms text; they reach brokers before a pronoun is chosen"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
