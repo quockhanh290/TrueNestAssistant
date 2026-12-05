@@ -480,28 +480,26 @@ class TestT4_Tiers(Frame):
             base = dict(conn.execute("SELECT * FROM tg_listings WHERE id = ?", (lid,)).fetchone())
             cols = list(base)
             sql = f"INSERT INTO tg_listings ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})"
-            conn.executemany(sql, [[{**base, "id": f"{lid}-{k}"}[c] for c in cols] for k in range(n - 1)])
+            old = {"created_at": (base.get("created_at") or 0) - 86400 * 30}   # old listings: outside the hourly window
+            conn.executemany(sql, [[{**base, **old, "id": f"{lid}-{k}"}[c] for c in cols] for k in range(n - 1)])
+            conn.execute("UPDATE tg_listings SET created_at = ? WHERE id = ?", (old["created_at"], lid))
             conn.commit()
         self.assertEqual(db.active_listing_count(uid), n)
 
     def test_q3_tier_table_has_only_the_two_plans(self):
         self.assertEqual(set(db.brokers.TIER_ORDER), {"free", "premium"})
 
-    def test_q3_cap_stays_at_300_for_free_and_premium(self):
+    def test_q3_no_total_cap_301st_listing_is_created_free_and_premium(self):
+        # NOCAP300 05/12: bo tran 300 tin; chi con gioi han theo gio (config.RATE_LIMITS_PER_HOUR).
         for tier in ("free", "premium"):
             uid = self.broker()
             db.set_tier(uid, tier)
-            self.over_cap(uid, 300)
-            self.assertIsNone(listing_rules.listing_cap_refusal(uid))
-            db.create_listing(uid, status="submitted", parsed=dict(WEB_BASE), photo_file_ids=["p2"])
-            refusal = listing_rules.listing_cap_refusal(uid)
-            self.assertTrue(refusal, tier)
-            text = refusal["text_vi"].lower()
-            self.assertIn("admin", text)
-            self.assertNotIn("nâng cấp", text)
-            self.assertNotIn("premium", text)
+            self.over_cap(uid, 301)
+            body, status = self.web_new(uid)
+            self.assertNotEqual(status, 403, (tier, body))
+            self.assertEqual(db.active_listing_count(uid), 302, (tier, body))
 
-    async def test_q3_bot_save_over_the_cap_names_admin_and_offers_no_plans(self):
+    async def test_q3_bot_save_over_300_is_not_refused(self):
         uid, lid = await self.waiting()
         row = db.get_listing(lid)
         db.update_listing(lid, parsed={**row["parsed"], **WEB_BASE})
@@ -509,28 +507,23 @@ class TestT4_Tiers(Frame):
         mark = len(self.outbox)
         await self.hand_text(uid, "đúng rồi")
         said = " ".join(self.said_since(mark)).lower()
-        self.assertIn("admin", said)
-        self.assertNotEqual(db.get_listing(lid)["status"], "submitted")
-        self.assertFalse([d for d in self.data_since(mark) if d.startswith("premium:")], said)
+        self.assertNotIn("hơn 300", said)
+        self.assertNotIn("admin", said)
+        # the save now reaches the duplicate check that follows the old cap check (feat_intake.py save path)
+        self.assertIn("giống tin", said)
 
-    async def test_q3_bot_new_post_button_over_the_cap_names_admin_and_offers_no_plans(self):
+    async def test_q3_bot_new_post_button_over_300_is_not_refused(self):
         uid = self.broker(phone="0905000001")
         self.over_cap(uid, 301)
         mark = len(self.outbox)
         await self.cb(uid, NEW_POST_BUTTON)
         said = " ".join(self.said_since(mark)).lower()
-        self.assertIn("admin", said)
-        self.assertFalse([d for d in self.data_since(mark) if d.startswith("premium:")], said)
+        self.assertNotIn("hơn 300", said)
+        self.assertNotIn("admin", said)
 
-    def test_q3_web_refuses_with_the_same_words_as_the_bot_rule(self):
-        uid = self.broker(phone="0905000001")
-        self.over_cap(uid, 301)
-        before = db.active_listing_count(uid)
-        body, status = self.web_new(uid)
-        self.assertEqual(status, 403)
-        self.assertEqual(body["error"], listing_rules.listing_cap_refusal(uid)["kind"])
-        self.assertEqual(body["error_vi"], listing_rules.listing_cap_refusal(uid)["text_vi"])
-        self.assertEqual(db.active_listing_count(uid), before)
+    def test_q3_cap_refusal_and_constant_are_gone(self):
+        self.assertFalse(hasattr(listing_rules, "listing_cap_refusal"))
+        self.assertFalse(hasattr(db, "LISTING_CAP"))
 
     def test_q3_the_word_enterprise_is_gone_from_product_code_and_living_docs(self):
         files = [p for p in _layout.root_py(ROOT, "*.py") if not p.name.startswith(("test_", "_"))]

@@ -410,10 +410,6 @@ def run_import(args):
     photos_ok = photos_bad = 0
     try:
         for n, ((rid, text), result) in enumerate(read_results, 1):
-            cap = listing_rules.listing_cap_refusal(args.broker)
-            if cap:
-                skipped[cap["kind"]] += 1
-                continue
             try:
                 saved = seed_test_db._create_listing(
                     text, result, listing_rules, write_core, content_hash_for_listing,

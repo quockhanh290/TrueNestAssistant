@@ -89,8 +89,7 @@ class NewScenarioExpectationsTest(unittest.TestCase):
             from_user=SimpleNamespace(id=123), answer=AsyncMock(),
             edit_message_text=AsyncMock())
         update = SimpleNamespace(callback_query=query)
-        with patch.object(feat_intake.listing_rules, "listing_cap_refusal", return_value=None), \
-                patch.object(feat_intake.listing_rules, "listing_rate_limit_attempt", return_value=None), \
+        with patch.object(feat_intake.listing_rules, "listing_rate_limit_attempt", return_value=None), \
                 patch.object(feat_intake, "get_pronoun", return_value="anh"), \
                 patch.object(feat_intake, "natural_delay", new=AsyncMock()):
             asyncio.run(feat_intake.on_new_listing_prompt(update, SimpleNamespace(user_data={})))
