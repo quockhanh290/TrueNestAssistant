@@ -16,8 +16,8 @@ _LINK_RE = r'<a [^>]*href="\{\{%s\}\}"[^>]*>.*?</a>'
 _META = {
     "vi": ("TrueNest · Kết nối môi giới và người thuê",
            "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản."),
-    "en": ("TrueNest · The end-to-end solution for rental agents and renters",
-           "From listing to closing the deal, for rental agents and renters in Da Nang. Daisy manages listings and matches clients, Ember brings renters the right homes."),
+    "en": ("TrueNest · Connecting agents and renters",
+           "Connecting agents and renters. Making renting and letting simpler."),
 }
 
 

@@ -193,7 +193,7 @@ REGISTRY: dict[str, Spec] = {
                                "Tổng chi phí AI mỗi ngày Việt Nam (US$). Chạm trần thì AI tắt cho mọi người tới 0:00.",
                                "US$/ngày", 0, 10_000),
     "AI_SHARE_DAILY_USD": _s("float", 1.0, "system", "Ngân sách dịch link mỗi ngày",
-                              "Trần chi phí AI dịch trang chia sẻ theo ngày Việt Nam.",
+                              "Trần chi phí AI dịch trang giới thiệu căn theo ngày Việt Nam.",
                               "US$/ngày", 0, 10_000),
     "AI_NEW_BROKER_DAILY_USD": _s("float", 1.0, "system", "Ngân sách AI tài khoản mới",
                                    "Trần chi phí chung cho nhóm môi giới mới theo ngày Việt Nam.",

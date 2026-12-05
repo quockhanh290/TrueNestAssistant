@@ -69,7 +69,7 @@ TABLE = {
            "The link may have changed or the page is hidden. Ask the agent who sent it to you."),
     "N3": ("Tìm căn qua TrueNest", "Find a home with TrueNest"),
     # F. settings
-    "C1": ("Trang kho của tôi", "My listings page"),
+    "C1": ("Trang Môi giới cá nhân của tôi", "My personal agent page"),
     "C2": ("Đổi gì cũng lưu ngay. Khách thấy bản mới khi mở lại trang.", "Changes save right away. Clients see them when they reopen the page."),
     "C3": ("{n} căn đang hiện · {k} căn ẩn", "{n} shown · {k} hidden"),
     "C4": ("Xem như khách", "View as client"),
@@ -105,15 +105,15 @@ TABLE = {
     "C29": ("Dòng mô tả", "Description"),
     "C30": ("Dòng «Đã xác minh · N căn đã cho thuê» do TrueNest tính, không sửa tay. Chỉ đếm căn chốt qua TrueNest; chưa có căn nào thì ẩn số.",
             "The \"Verified · N homes rented\" line is set by TrueNest and can't be edited. Only homes closed through TrueNest count; with none, the number is hidden."),
-    "C31": ("Đã chép link trang kho.", "Page link copied."),
+    "C31": ("Đã chép link trang Môi giới cá nhân.", "Page link copied."),
     "C32": ("Chưa lưu được. Kiểm tra mạng rồi thử lại.", "Couldn't save. Check your connection and try again."),
     "C33": ("Tên này đã có người dùng. Thử {suggest}.", "This name is taken. Try {suggest}."),
     "C34": ("Tên chỉ gồm chữ thường không dấu, số và dấu gạch ngang, dài 3–30 ký tự.", "Use 3–30 lowercase letters, numbers or hyphens."),
     "C35": ("{you} đổi tên được lần nữa sau {date}.", "You can change the name again after {date}."),
     "C36": ("Số Telegram khác số trong hồ sơ. Sửa số trong Hồ sơ rồi xác minh lại.", "Your Telegram number differs from your profile. Update it in Profile, then verify again."),
-    "C37": ("Trang kho riêng có ở gói Premium. Khách xem được mọi căn của {you} qua một link.", "Your own listings page comes with Premium. Clients see all your homes from one link."),
+    "C37": ("Trang Môi giới cá nhân có ở gói Premium. Khách xem được mọi căn của {you} qua một link.", "Your personal agent page comes with Premium. Clients see all your homes from one link."),
     "C38": ("Xem gói Premium", "See Premium"),
-    "C39": ("Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
+    "C39": ("Trang Môi giới cá nhân đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.", "Your page is hidden because Premium ended. The name {slug} is still yours."),
     # BROKERKHO-SETTINGS: tên trang = username Telegram. C40, C41 ĐÃ DUYỆT 04/12 cả vi và en (Khanh, nguyên văn).
     "C40": ("Theo username Telegram của {you}", "Your Telegram username"),
     "C41": ("{You} chưa có username Telegram nên link dùng tên tạm. Đặt username trong Telegram (Cài đặt › Tên người dùng)"
@@ -130,11 +130,11 @@ APPROVED_2 = {
     "P2": ("Chia sẻ số của tôi", "Share my number"),
     "P4": ("Đã gửi tin vào bot. Bấm nút chia sẻ số ở đó.", "Sent to the bot. Tap the share-number button there."),
     # 2. verified success
-    "P3": ("Đã xác minh số. Trang kho của {you} hiện dấu «Đã xác minh».", "Number verified. Your page now shows the \"Verified\" mark."),
+    "P3": ("Đã xác minh số. Trang Môi giới cá nhân của {you} hiện dấu «Đã xác minh».", "Number verified. Your page now shows the \"Verified\" mark."),
     # 3. title of the remaining-listings section
     "R1": ("Các căn còn lại", "More homes"),
     # 4. package name (FEATURE_NAME_VI["s_stock"])
-    "PKG": ("Trang kho căn riêng", "Your own listings page"),
+    "PKG": ("Trang Môi giới cá nhân", "Personal agent page"),
     # 5. Groups / Hidden-homes sub-screens
     "G1": ("Thêm nhóm", "Add group"),
     "G2": ("Tên nhóm", "Group name"),
@@ -145,7 +145,7 @@ APPROVED_2 = {
     "G7": ("Tên nhóm tối đa 40 ký tự.", "Group names are up to 40 characters."),
     "H1": ("Chưa có căn nào bị ẩn.", "No hidden homes."),
     "H2": ("Hiện lại", "Show again"),
-    "H3": ("Căn ẩn không hiện trên trang kho. Vẫn thấy trong Quản lý căn.", "Hidden homes don't show on the page. You still see them in Manage listings."),
+    "H3": ("Căn ẩn không hiện trên trang Môi giới cá nhân. Vẫn thấy trong Quản lý căn.", "Hidden homes don't show on the page. You still see them in Manage listings."),
     # 6. image upload error
     "U1": ("Chưa tải được ảnh. Thử ảnh khác hoặc thử lại.", "Couldn't upload the photo. Try another one or try again."),
     "U2": ("Bỏ ảnh", "Remove photo"),

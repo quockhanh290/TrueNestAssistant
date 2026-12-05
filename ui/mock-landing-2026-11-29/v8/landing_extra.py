@@ -116,7 +116,7 @@ PLANS = (
         ('Kết nối môi giới và tùy chỉnh mẫu tin nhắn', 'Agent network and custom message templates'),
         ('Mẫu tin nhắn gửi khách: mẫu có sẵn và mẫu tự soạn', 'Message templates for clients: ready-made and your own'),
         ('Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu', 'Unlimited cross-agent requests, posting and receiving'),
-        ('Trang kho căn riêng mang tên bạn', 'Your own public home list page'),
+        ('Trang Môi giới cá nhân mang tên bạn', 'Your own public personal agent page'),
         ('Tối đa 30 tin mới mỗi giờ', 'Up to 30 new homes an hour')],
         L('Thanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán; mỗi tài khoản được dùng thử một lần trong 14 ngày.', '14-day trial. Paid ahead every 30 days, no auto-renewal.', 'p', ' class="pn"'), True)
     + '<p class="fee"><b>%s</b></p>' % L('Phí giới thiệu khách', 'Client referral fee')

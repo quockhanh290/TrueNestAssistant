@@ -205,7 +205,7 @@ def _baocao_message(page=0):
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
     reports = db.list_recent_reports(REPORTS_SHOWN)
     if not reports:
-        return "📭 Chưa có báo cáo nào từ trang chia sẻ.", None
+        return "📭 Chưa có báo cáo nào từ trang giới thiệu căn.", None
     per_page = 1
     page = max(0, min(int(page or 0), max(0, (len(reports) - 1) // per_page)))
     visible = reports[page * per_page:(page + 1) * per_page]

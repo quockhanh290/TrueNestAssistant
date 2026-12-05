@@ -197,7 +197,7 @@
       '<span class="lgb">' + I('globe', 16) + code + I('down', 14) + '</span></div>';
   }
   LSCR['b1-public'] = function () {
-    return pubhd('Thuê nhà Đà Nẵng tin cậy', 'VI') +
+    return pubhd('Kết nối môi giới và người thuê tại Đà Nẵng', 'VI') +
       '<div class="pcard"><div class="hero">' + PHX('photo') + '<span class="cnt">1/7</span></div><div class="pr2"><div class="price">12 triệu<small> / tháng</small></div><span class="okp">Còn trống</span></div>' +
       '<div class="ttl">Sea Breeze Tower</div><div class="loc">An Hải, Đà Nẵng</div>' +
       '<div class="facts"><div>' + I('bed', 20) + '<b>2</b><span>Phòng ngủ</span></div><div>' + I('bath', 20) + '<b>2</b><span>Phòng tắm</span></div><div>' + I('area', 20) + '<b>65 m²</b><span>Diện tích</span></div><div>' + I('building', 20) + '<b>18</b><span>Tầng</span></div></div></div>' +

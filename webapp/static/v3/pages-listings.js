@@ -286,7 +286,7 @@
         hideBusy = false;
         ids.forEach(function (id) { if (show) delete hiddenIds[String(id)]; else hiddenIds[String(id)] = true; });
         PF.haptic.success();
-        if (!show) UI.toast(T('Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang.', { n: ids.length }));
+        if (!show) UI.toast(T('Đã ẩn {n} căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang Môi giới cá nhân của tôi › Căn ẩn khỏi trang.', { n: ids.length }));
         App.refreshChrome();
       }, function (e) {
         hideBusy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); loadHidden(); App.refreshChrome();
