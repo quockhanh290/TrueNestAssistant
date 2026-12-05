@@ -158,7 +158,7 @@ def _plans_text(uid, pn):
     cards = brokers.plan_cards()
     for card in cards:
         mark = " ✅ <i>(đang dùng)</i>" if tier == card["tier"] else ""
-        price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd']:,}".replace(",", ".") + " ₫/tháng"
+        price = "0 ₫" if not card["price_vnd"] else f"{card['price_vnd']:,}".replace(",", ".") + " ₫/tháng"
         lines.append(f"\n<b>{TIER_LABEL[card['tier']]} — {price}</b>{mark}\n" +
                      f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]) +
                      (f"\n⚠️ <i>{_html.escape(card['note_vi'])}</i>" if card.get("note_vi") and card["tier"] == "premium" else ""))
