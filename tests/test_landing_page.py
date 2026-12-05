@@ -34,7 +34,7 @@ class TestLandingPage(HTTPCase):
             self.assertIn('name="description"', page)
             self.assertIn('property="og:image"', page)
             self.assertIn("/static/landing/og.jpg", page)
-        self.assertIn("The end-to-end solution for rental agents and renters", en)
+        self.assertIn("TrueNest · Connecting agents and renters", en)
 
     def test_closing_cta_has_exactly_two_buttons_with_right_links(self):
         _, page = self.get()

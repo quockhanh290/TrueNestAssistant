@@ -92,7 +92,7 @@ def report_page(page, path=None):
     from db import share, listing_rules
     reports = share.list_recent_reports(REPORTS_SHOWN, path=path)
     if not reports:
-        return {"text": "📭 Chưa có báo cáo nào từ trang chia sẻ.", "buttons": []}
+        return {"text": "📭 Chưa có báo cáo nào từ trang giới thiệu căn.", "buttons": []}
     pages = (len(reports) - 1) // REPORTS_PER_PAGE + 1
     try:
         page = int(page)

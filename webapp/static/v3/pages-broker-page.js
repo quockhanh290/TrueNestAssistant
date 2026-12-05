@@ -12,7 +12,7 @@
 
   function isEn() { try { return TH && TH.current && TH.current().lang === 'en'; } catch (e) { return false; } }
   /* Trước khi máy chủ trả bảng câu (tiêu đề màn, màn lỗi) dùng bản en cứng này. */
-  var EN0 = { C1: 'My listings page', C23: 'Groups', C24: 'Hidden homes', K19: "Couldn't load the page. Check your connection and try again." };
+  var EN0 = { C1: 'My personal agent page', C23: 'Groups', C24: 'Hidden homes', K19: "Couldn't load the page. Check your connection and try again." };
   function cp(code, fallback, vars) {
     var pair = COPY[code], s = pair ? pair[isEn() ? 1 : 0] : ((isEn() && EN0[code]) || fallback || '');
     Object.keys(vars || {}).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k])); });
@@ -31,7 +31,7 @@
   }
   function lockedHtml(l) {
     var text = (isEn() ? l.text_en : l.text_vi) || l.text_vi || '';
-    return UI.msg('lock', cp('C1', 'Trang kho của tôi'), esc(text),
+    return UI.msg('lock', cp('C1', 'Trang Môi giới cá nhân của tôi'), esc(text),
       '<button type="button" class="tn-btn" data-go="/profile/upgrade">' + esc(cp('C38', 'Xem gói Premium')) + '</button>', 'info');
   }
 
@@ -103,11 +103,11 @@
     inp.click();
   }
 
-  App.route('/settings/kho', cp('C1', T('Trang kho của tôi')), function (ctx) {
-    ctx.el.innerHTML = U3.page(cp('C1', T('Trang kho của tôi')), '<div data-body></div>');
+  App.route('/settings/kho', cp('C1', T('Trang Môi giới cá nhân của tôi')), function (ctx) {
+    ctx.el.innerHTML = U3.page(cp('C1', T('Trang Môi giới cá nhân của tôi')), '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]'), data = null;
     var loader = UI.load(body, loadPage, function (d) { data = d; return d.locked ? lockedHtml(d.locked) : mainHtml(d); }, {
-      what: T('trang kho'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
+      what: T('trang Môi giới cá nhân'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
     });
     function save(fields, keep) {
       return API.updateBrokerPage(fields).then(function (d) { COPY = d.copy || COPY; data = d; PF.haptic.success(); if (!keep) loader.reload(true); return d; }, fail);
@@ -138,7 +138,7 @@
       PF.haptic.tap();
       var act = a.getAttribute('data-act');
       if (act === 'view') { PF.openLink(viewUrl(data)); return; }
-      if (act === 'share') { PF.copyText(viewUrl(data)).then(function () { UI.toast(cp('C31', 'Đã chép link trang kho.')); }); return; }
+      if (act === 'share') { PF.copyText(viewUrl(data)).then(function () { UI.toast(cp('C31', 'Đã chép link trang Môi giới cá nhân.')); }); return; }
       if (act === 'avatar') { upload('avatar_url'); return; }
       if (act === 'cover') { upload('cover_url'); return; }
       if (act === 'clear-avatar') { save({ avatar_url: '' }); return; }

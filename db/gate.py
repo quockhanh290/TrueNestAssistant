@@ -71,7 +71,7 @@ FEATURE_NAME_VI = {
     "refresh": "Gợi ý cập nhật tin cũ",
     "send2client": "Gửi tin cho khách",
     "broadcast": "Liên môi giới",
-    "s_stock": "Trang kho căn riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
+    "s_stock": "Trang Môi giới cá nhân",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
     "bridge": "Cầu Zalo/WhatsApp",
 }
 

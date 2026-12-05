@@ -17,7 +17,7 @@ from test_v3_addbtn import FAKE_TG
 
 SHOTS = os.environ.get("HIDEBTN_SHOTS")
 HIDE, SHOW = "Ẩn khỏi trang công khai", "Hiện lại trên trang công khai"
-TOAST = "Đã ẩn 2 căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang kho của tôi › Căn ẩn khỏi trang."
+TOAST = "Đã ẩn 2 căn khỏi trang công khai. Hiện lại ở Cài đặt › Trang Môi giới cá nhân của tôi › Căn ẩn khỏi trang."
 BAR = ".actionbar[data-chrome] .actionbar__btn"
 
 

@@ -215,7 +215,7 @@ COPY = {
     "N1": "Trang này không còn",
     "N2": "Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",
     "N3": "Tìm căn qua TrueNest",
-    "C1": "Trang kho của tôi",
+    "C1": "Trang Môi giới cá nhân của tôi",
     "C2": "Đổi gì cũng lưu ngay. Khách thấy bản mới khi mở lại trang.",
     "C25": "Cho Google tìm thấy trang",
     "C26": "Tắt thì chỉ người có link mới mở được",
@@ -225,6 +225,6 @@ COPY = {
     "C34": "Tên chỉ gồm chữ thường không dấu, số và dấu gạch ngang, dài 3–30 ký tự.",
     "C35": "{you} đổi tên được lần nữa sau {date}.",
     "C36": "Số Telegram khác số trong hồ sơ. Sửa số trong Hồ sơ rồi xác minh lại.",
-    "C37": "Trang kho riêng có ở gói Premium. Khách xem được mọi căn của {you} qua một link.",
-    "C39": "Trang kho đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.",
+    "C37": "Trang Môi giới cá nhân có ở gói Premium. Khách xem được mọi căn của {you} qua một link.",
+    "C39": "Trang Môi giới cá nhân đang ẩn vì gói Premium đã hết. Tên {slug} vẫn giữ cho {you}.",
 }

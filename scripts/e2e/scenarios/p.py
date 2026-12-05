@@ -228,7 +228,7 @@ def P5(sim):
         check(status == 200 and gate.effective_tier(free) == "premium", "P5 đang đợt thử: Free dùng như Premium", f"HTTP {status}")
         mark = len(sim.bot.outbox)
         sim.bot.run(feat_premium.pilot_mode_cb(sim.bot.callback(admin, "pilotmode:off"), sim.bot.ctx(admin)))
-        asked = [i for i in sim.bot.outbox[mark:] if "Tắt chế độ dùng thử?" in (i.get("text") or "")]
+        asked = [i for i in sim.bot.outbox[mark:] if "Kết thúc giai đoạn thử nghiệm?" in (i.get("text") or "")]
         check(len(asked) == 1 and gate.pilot_mode_status()["enabled"] is True, "P5 bấm Tắt chỉ hỏi xác nhận, chưa tắt", f"{len(asked)} câu hỏi, enabled={gate.pilot_mode_status()['enabled']}")
         sim.bot.run(feat_premium.pilot_mode_cb(sim.bot.callback(admin, "pilotmode:off:confirm"), sim.bot.ctx(admin)))
         check(gate.pilot_mode_status()["enabled"] is False, "P5 xác nhận tắt: đợt thử tắt", repr(gate.pilot_mode_status()))

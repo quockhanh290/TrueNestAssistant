@@ -1622,7 +1622,7 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         c = db.get_client(r["client_id"])
         summary = _client_req_summary(c) if c else "yêu cầu này"
         markup = (InlineKeyboardMarkup([[
-            InlineKeyboardButton("🔗 Mở match liên broker", url=group_xbroker_url),
+            InlineKeyboardButton("🔗 Mở Liên môi giới", url=group_xbroker_url),
         ]]) if group_xbroker_url else None)
         await reply(
             "Đã hết slot cho yêu cầu này rồi ạ 😔\n\n"
