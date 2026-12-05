@@ -502,7 +502,7 @@ STEPS = ''.join([
          dm('m1a')),
     step(2, 'blue', L('Đối chiếu khách hàng và nguồn nhà', 'Daisy finds matching clients'),
          L('Daisy ghi nhận nhu cầu của từng khách và đề xuất ngay các căn phù hợp khi bạn thêm khách mới. Ngược lại, khi có nguồn nhà mới, hệ thống tự động rà soát danh sách khách đang tìm để không bỏ lỡ cơ hội kết nối (thông báo tự động thuộc gói Premium).',
-           'As soon as the home is saved, Daisy checks it against your clients, says what matches, and drafts a message in the client\'s language.', 'p'),
+           'As soon as the home is saved, Daisy checks it against your clients, says what matches, and drafts a message in the client\'s language (automatic alerts are part of Premium).', 'p'),
          dm('m1b')),
     step(3, 'teal', L('Chia sẻ thông tin nhà chuyên nghiệp', 'Send the home page to the client'),
          L('Khởi tạo trang giới thiệu căn rõ ràng với đầy đủ hình ảnh, giá thuê và thông tin liên hệ của bạn. Bạn cũng có thể gọi Daisy ngay trong cuộc trò chuyện được hỗ trợ để gửi nhanh các lựa chọn phù hợp mà không cần chuyển đổi ứng dụng.',
