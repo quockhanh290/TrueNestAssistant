@@ -53,6 +53,8 @@ RENTERINTAKEA_CHANGED = {
     # vi «Không có». Only these two old values; ru/zh/ko and the other language of each key stay red if changed.
     ("edit_pets_yes", "I have pets"),
     ("edit_pets_no", "Không có thú cưng"),
+    # Câu 84 Khanh duyệt 05/12 (PHONEGATE: số điện thoại chỉ chia sẻ sau khi môi giới xác nhận giờ xem): only the vi greeting's old value.
+    ("greeting", "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới [[you]] chọn."),
 }
 
 
