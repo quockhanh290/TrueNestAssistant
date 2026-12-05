@@ -105,7 +105,7 @@ show_plan() {
   echo "     cai tren VPS: $(grep -q 'OPS_HOST_ENV' /usr/local/sbin/truenest-disk-guard 2>/dev/null && echo 'ban moi (doc OPS_HOST_ENV)' || echo 'BAN CU (cung staging): chay deploy-staging.ps1 voi commit PRODPREP truoc')"
   echo "-- $OPSENV: OPS_HOST_ENV hien='$(hostenv)' -> 'prod'"
   echo "-- bat timer: $TIMERS"
-  for u in $TIMERS; do echo "     $u: $(systemctl is-enabled "$u" 2>/dev/null || echo disabled)"; done
+  for u in $TIMERS; do echo "     $u: $(systemctl is-enabled "$u" 2>/dev/null || true)"; done
   echo "-- daemon-reload + restart truenest-ops (bot ops chay code current/prod)"
 }
 
