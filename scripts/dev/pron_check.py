@@ -38,10 +38,8 @@ RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_c
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),
-                ("broker_clients/feat_sendclient.py", "_build_client_message"),
-                ("db/broker_terms.py", "articles")}
-RENTER_MODULES = {("db/broker_terms.py", "<module:REFUSAL_TEXT_TERMS>"),
-                  ("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
+                ("broker_clients/feat_sendclient.py", "_build_client_message")}
+RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("webapp/broker_page_copy.py", "<module:TABLE>"),   # guest-facing /m/ sentences (N2 "cho bạn"); {you} rows stay scanned in APPROVED_2
                   ("db/broker_page.py", "<module:LIST_STYLES>"),
                   ("account/consent_text.py", "<module:TEXTS>"),       # CONSENTGATE approved text, fixed anh/chị (04/12)

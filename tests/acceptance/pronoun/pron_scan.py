@@ -109,6 +109,11 @@ CHOICE_SITES = {
     ("db/broker_page.py", "<module:LIST_STYLES>"),
 }
 RENTER_SITES = {
+    # SMALLFIX 05/12: guest-facing /m/ sentences ("cho bạn" = the guest, who chooses no pronoun); same reason as pron_check RENTER_MODULES
+    ("webapp/broker_page_copy.py", "<module:TABLE>"): "guest-facing /m/ page sentences",
+    # SMALLFIX 05/12: CONSENT_EN keys are the Vietnamese source sentences (approved verbatim 04/12) that look up the en text;
+    # the en values carry no address. The vi text itself is account/consent_text.py, not changed here.
+    ("webapp/broker_text.py", "<module:CONSENT_EN>"): "vi lookup keys of the approved consent sentences; en values have no address",
     # SEC9 filter keyword sets (Khanh approved 15/11): word lists the filter matches
     # against, not sentences sent to anyone; scripts/dev/pron_check.py exempts the same two
     ("db/descsrc.py", "<module:_HUMAN_NAME>"): "SEC9 filter keyword list, not a sentence",
