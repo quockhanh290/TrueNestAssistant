@@ -153,6 +153,10 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 .ft .pg-w{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
 .ft b{font-family:'Space Grotesk',sans-serif;color:var(--b-ink);font-size:17px}
 .ft a{min-height:44px;display:inline-flex;align-items:center}
+/* chan trang 3 cot (05/12) */
+.ft .ftag{flex-basis:100%;max-width:560px}
+.ft .fcol{display:grid;align-content:start;justify-items:start;align-self:start;flex:1 1 220px;min-width:0;margin-top:14px}
+.ft .fcol>span:not(.phase){min-height:44px;display:inline-flex;align-items:center}
 
 @media (min-width:900px){
   .pg-hd{padding:0 40px}.pg-w{padding:0 40px}

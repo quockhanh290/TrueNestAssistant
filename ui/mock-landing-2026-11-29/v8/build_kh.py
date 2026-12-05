@@ -203,13 +203,14 @@ BODY = (
         L('Tìm hiểu cách Ember hoạt động', 'See how Ember works'), MG_PAGE, L('Tôi là môi giới', 'I\'m an agent'))
     + '</div>' + FAN + '</div></section>'
 
-    '<section class="path" id="path"><div class="pg-w">'
+    + EXTRA.BENEFITS_KH
+    + '<section class="path" id="path"><div class="pg-w">'
     + L('Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — chuẩn xác và gọn gàng hơn cùng Ember.', 'One request, from the first message to the right home.', 'h2')
     + L('Sáu bước giúp bạn tìm căn phù hợp, so sánh lựa chọn và kiểm soát lịch xem hiệu quả.',
         'The six steps below are Ember\'s real messages and screens, in order. The Mini app button on each phone opens the matching screen.', 'p', ' class="pg-sub"')
     + '<ol>' + STEPS + '</ol></div></section>'
 
-    '<section class="stats"><div class="pg-w"><div class="stt">'
+    '<section class="stats" id="kh-feat"><div class="pg-w"><div class="stt">'
     + L('Kiểm soát trọn vẹn hành trình tìm nhà của bạn.', 'Things that give you peace of mind.', 'h2')
     + '<ul class="mlines">' + MLINES + '</ul>'
     + L('Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm, sử dụng dữ liệu minh họa (thông tin môi giới và căn nhà chỉ mang tính mô phỏng).',
@@ -222,10 +223,7 @@ BODY = (
         'For now TrueNest is for invited agents only. We will update this page when Ember is ready for renters.', 'p', ' class="soonp"')
     + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Tìm hiểu Daisy dành cho môi giới', 'See Daisy for agents'))
 
-    + '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, Việt Nam', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">%s</a><span>%s</span>' % (MG_PAGE, L('Daisy — Dành cho môi giới', 'Daisy for agents'),
-                                           L('Ember — Dành cho người thuê', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản sử dụng', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
+    + EXTRA.footer(MG_PAGE, None, '#path', '#kh-feat', MG_PAGE + '#mg-plans')
     + '</main>'
 )
 assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach

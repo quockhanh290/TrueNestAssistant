@@ -475,8 +475,8 @@ STEPS = ''.join([
 
 # viec nho: viec nao co kich ban chat that thi la nut chon + dien thoai phat demo; viec khong co kich ban chi la dong chu
 TABS = [
-    ('m3', 'blue', 'Phát hiện và cập nhật tin trùng', 'Nhận diện những căn đã có trong danh sách, chỉ rõ thay đổi về giá thuê, hình ảnh, tiện ích hoặc các điểm nổi bật để bạn cập nhật nhanh mà không cần nhập lại từ đầu. Hệ thống quản lý thông minh của TrueNest cũng tự động cập nhật trạng thái còn trống hay đã thuê của các căn trong kho dựa trên các tín hiệu thị trường liên quan.',
-     'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both. TrueNest\'s smart management system also updates whether homes in the pool are still available or already rented, based on related market signals.'),
+    ('m3', 'blue', 'Phát hiện và cập nhật tin trùng', 'Nhận diện những căn đã có trong danh sách, chỉ rõ thay đổi về giá thuê, hình ảnh, tiện ích hoặc các điểm nổi bật để bạn cập nhật nhanh mà không cần nhập lại từ đầu. TrueNest cũng nhắc bạn xác nhận lại và tạm ẩn khỏi kho những căn có dấu hiệu đã cho thuê.',
+     'Duplicate detection', 'Forward a home you already have: Daisy shows what changed; update it or keep both. TrueNest also reminds you to reconfirm and temporarily hides homes from the pool when there are signs they have been rented.'),
     ('b4', 'green', 'Nhắc xác thực tin cũ', 'Daisy nhắc bạn kiểm tra những căn đã lâu chưa cập nhật. Các tin quá hạn xác nhận sẽ tạm loại khỏi danh sách gợi ý mặc định cho khách.',
      'Listing refresh reminders', 'After 14 days Daisy asks you to confirm the home is still available. After 60 days unconfirmed, it is no longer suggested when you send to clients.'),
     ('mq', 'orange', 'Quản lý danh mục nhà cho thuê', 'Quản lý tập trung toàn bộ nguồn nhà tại một nơi; lọc nhanh theo tình trạng còn trống hay đã thuê và xem ngay danh sách khách có nhu cầu tương ứng.',
@@ -536,12 +536,13 @@ BODY = (
         BOT_MG, L('Chat với Daisy trên Telegram', 'Chat with Daisy'), L('Tôi đang tìm nhà thuê', 'I\'m looking for a rental'))
     + '</div>' + FAN + '</div></section>'
 
-    '<section class="path"><div class="pg-w">'
+    + EXTRA.CORE
+    + '<section class="path" id="mg-path"><div class="pg-w">'
     + L('Chuẩn hóa nguồn nhà, quản lý khách thuê và theo dõi giao dịch — tinh gọn và chính xác hơn cùng Daisy.', 'One home, from post to signed lease.', 'h2')
     + L('Quy trình Daisy hỗ trợ bạn trong từng tác vụ hằng ngày.', 'The five steps below are Daisy\'s real messages and screens, in order.', 'p', ' class="pg-sub"')
     + '<ol>' + STEPS + '</ol></div></section>'
 
-    '<section class="more"><div class="pg-w mw"><div class="mt">'
+    '<section class="more" id="mg-more"><div class="pg-w mw"><div class="mt">'
     + L('Hệ thống công cụ giúp vận hành công việc bài bản.', 'Daisy also helps with these.', 'h2')
     + '<div class="mtabs" role="tablist">' + MTABS + '</div></div>'
     + '<div class="vis mvis" style="--a:var(--acc-%s)">%s</div>' % (TABS[0][1], MDEMO)
@@ -575,9 +576,7 @@ BODY = (
     + '</div></section>'
 
     + EXTRA.MG_BLOCKS % {'bot': BOT_MG} +
-    '<footer class="ft"><div class="pg-w"><b>TrueNest</b><span>' + L('Đà Nẵng, Việt Nam', 'Da Nang, 2026') + '</span>'
-    '<a href="%s">%s</a><a href="%s">%s</a>' % (BOT_MG, L('Daisy — Dành cho môi giới', 'Daisy'), KH_PAGE, L('Ember — Dành cho người thuê', 'Ember (coming soon)'))
-    + '<a href="TrueNest-dieu-khoan.html">' + L('Điều khoản sử dụng', 'Terms') + '</a><a href="TrueNest-hoi-dap.html">' + L('Câu hỏi thường gặp', 'FAQ') + '</a>' + EXTRA.MAIL + '</div></footer>'
+    EXTRA.footer(BOT_MG, KH_PAGE, '#mg-path', '#mg-more', '#mg-plans')
     + '</main>'
 )
 

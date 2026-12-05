@@ -29,13 +29,14 @@ def sub1(text, old, new, n=1):
 
 mg = body_of(B.out_html)            # ban da qua buoc sua gia Coral Bay cua build_v8
 kh = body_of(K.out_html)
+kh = kh.replace('href="%s#mg-plans"' % K.MG_PAGE, 'href="#mg-plans"')
 mg = sub1(mg, 'href="%s"' % B.KH_PAGE, 'href="#nguoi-thue"', mg.count('href="%s"' % B.KH_PAGE))
 mg = sub1(mg, '<a class="brand" href="#top">', '<a class="brand" href="#moi-gioi">')
 kh = sub1(kh, 'href="%s"' % K.MG_PAGE, 'href="#moi-gioi"', kh.count('href="%s"' % K.MG_PAGE))
 kh = sub1(kh, '<a class="brand" href="#top">', '<a class="brand" href="#nguoi-thue">')
 for old, new in (('id="top"', 'id="kh-top"'), ('id="path"', 'id="kh-path"'), ('href="#path"', 'href="#kh-path"'),
                  ('id="kh"', 'id="kh-ember"'), ('id="langBtn"', 'id="langBtn2"')):
-    kh = sub1(kh, old, new)
+    kh = sub1(kh, old, new, kh.count(old) if old == 'href="#path"' else 1)
 assert B.KH_PAGE not in mg and K.MG_PAGE not in kh
 ids = re.findall(r'\bid="([^"]+)"', mg + kh)
 assert len(ids) == len(set(ids)), sorted(i for i in ids if ids.count(i) > 1)
@@ -50,8 +51,8 @@ ROUTER_CSS = ('html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],'
               'html[data-show=nguoi-thue] [data-page=moi-gioi]{display:none}')
 ROUTER_JS = ("(function(){var d=document.documentElement;"
              "function show(){var h=location.hash.slice(1),p=(h==='nguoi-thue'||h.indexOf('kh-')===0)?'nguoi-thue'"
-             ":((h==='moi-gioi'||!h)?'moi-gioi':null);if(!p)return;"
-             "if(d.getAttribute('data-show')!==p){d.setAttribute('data-show',p);if(h==='nguoi-thue'||h==='moi-gioi')scrollTo(0,0);}}"
+             ":((h==='moi-gioi'||!h||h.indexOf('mg-')===0)?'moi-gioi':null);if(!p)return;"
+             "if(d.getAttribute('data-show')!==p){d.setAttribute('data-show',p);if(h==='nguoi-thue'||h==='moi-gioi')scrollTo(0,0);var t=h.indexOf('-')>0&&h!=='nguoi-thue'&&h!=='moi-gioi'&&document.getElementById(h);if(t)t.scrollIntoView();}}"
              "addEventListener('hashchange',show);show();"
              "document.getElementById('langBtn2').onclick=function(){d.setAttribute('data-lang',d.getAttribute('data-lang')==='en'?'vi':'en');};"
              "})();")
