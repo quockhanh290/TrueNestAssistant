@@ -50,7 +50,7 @@ FEATURE_TIER = {
     "followup": "free",
     "broadcast": "premium",
     "s_stock": "premium",
-    "bridge": "premium",
+    "bridge": "free",   # BRIDGEFREE: Khanh chốt 05/12/2026 cầu thuộc gói Miễn phí; admin bật TIER_PREMIUM_BRIDGE để chỉ Premium
 }
 
 FEATURE_NAME_VI = {
