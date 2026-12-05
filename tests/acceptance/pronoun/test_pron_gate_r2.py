@@ -82,7 +82,9 @@ def test_hint_word_stays_lower_case_inside_a_sentence():
             "write": f"Bài tiếng Việt được tạo tự động mỗi khi {w} thêm căn mới.",
             "clients": f"{c} thêm khách + nhu cầu tìm nhà, em sẽ tự gợi ý căn phù hợp.",
             "viewings": f"Em sẽ nhắc trước giờ hẹn để {w} không quên.",
-            "deals": f"Em tính 20% platform tự động, {w} chỉ cần up bill.",
+            # PHONEGATE 05/12: Khanh duyệt nguyên văn câu hoa hồng mới, không còn xưng hô trong câu.
+            "deals": "Theo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí 30% trên hoa hồng"
+                     " thực nhận; giai đoạn thử nghiệm được miễn.",
             "profile": f"Điểm uy tín của {w} dựa trên chất lượng",
         }
         for key, line in want.items():
