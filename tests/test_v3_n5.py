@@ -597,7 +597,7 @@ def test_shares_open_uses_platform_link(tmp_path):
 @needs_node
 def test_shares_cancel_confirms_then_writes(tmp_path):
     r = v3(tmp_path, "/shares/tokA", replies=SHARES, steps=[{"click": '@[data-share="cancel"][data-token="tokA"]'}])
-    assert r["afters"][-1]["confirms"][0].startswith("Hủy trang chia sẻ này?")
+    assert r["afters"][-1]["confirms"][0].startswith("Hủy trang giới thiệu căn này?")
     w = writes_to(r, "POST", "/api/share/tokA/cancel")
     assert w and w[0][3]
 

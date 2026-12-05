@@ -134,7 +134,7 @@ APPROVED_2 = {
     # 3. title of the remaining-listings section
     "R1": ("Các căn còn lại", "More homes"),
     # 4. package name (FEATURE_NAME_VI["s_stock"])
-    "PKG": ("Trang kho riêng", "Your own listings page"),
+    "PKG": ("Trang kho căn riêng", "Your own listings page"),
     # 5. Groups / Hidden-homes sub-screens
     "G1": ("Thêm nhóm", "Add group"),
     "G2": ("Tên nhóm", "Group name"),

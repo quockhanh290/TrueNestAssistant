@@ -739,7 +739,7 @@ def _viewing_item(v, listings, flags=None, *, photo_token=None):
         "source": source,
         "source_label": v.get("source_label") or
                         ("Khách thuê" if source == "renter" else
-                         "Trang chia sẻ" if source == "share" else ""),
+                         "Trang giới thiệu căn" if source == "share" else ""),
         "target": v.get("target") or "/viewings/" + v["id"],
         # OUTCOMEUI: a TrueNest viewing (released renter contact) is answered per home on /viewings/:id/outcome
         "truenest": bool((flags or {}).get(v["id"])),

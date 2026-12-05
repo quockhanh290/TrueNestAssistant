@@ -29,7 +29,7 @@ GROUPS = [
              menu=(6, "Giá trị mặc định khi đăng căn")),
         _cmd("/huy", "Hủy bước bot đang chờ trả lời, ví dụ đang thêm ảnh hay đang hỏi thông tin."),
         _cmd("/skip", "Giữ nguyên ảnh khi bot đang hỏi xóa ảnh."),
-        _cmd("/shares", "Xem 5 trang chia sẻ căn gần nhất đã gửi khách."),
+        _cmd("/shares", "Xem 5 trang giới thiệu căn gần nhất đã gửi khách."),
     ]),
     ("Khách và lịch xem", [
         _cmd("/clients", "Danh sách khách, nhu cầu và trạng thái từng khách.", menu=(2, "Khách của tôi")),

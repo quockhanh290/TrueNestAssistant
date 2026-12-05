@@ -120,19 +120,19 @@ def _done_counts(tiles):
 
 def test_q8a_fee_hidden_tiles_say_hidden_no_owed_list(world):
     res = deals_page(world, DEALS_HIDDEN)
-    fee = [t for t in res["tiles"] if t["label"].startswith("Phí sàn")]
-    assert any(t["label"] == "Phí sàn còn nợ" for t in fee), "chế độ ẩn phí vẫn có ô 'Phí sàn còn nợ' ghi 'đang ẩn': %s" % res["tiles"]
-    assert all(t["value"] == "đang ẩn" for t in fee), "ô phí sàn khi ẩn phải ghi 'đang ẩn', không '0 đ': %s" % fee
-    assert not [s for s in res["secs"] if s["title"] == "Còn nợ phí sàn"], "ẩn phí thì không có danh sách 'Còn nợ phí sàn': %s" % res["secs"]
+    fee = [t for t in res["tiles"] if t["label"].startswith("Phí giới thiệu")]
+    assert any(t["label"] == "Phí giới thiệu còn nợ" for t in fee), "chế độ ẩn phí vẫn có ô 'Phí giới thiệu còn nợ' ghi 'được miễn': %s" % res["tiles"]
+    assert all(t["value"] == "được miễn" for t in fee), "ô phí sàn khi ẩn phải ghi 'được miễn', không '0 đ': %s" % fee
+    assert not [s for s in res["secs"] if s["title"] == "Còn nợ phí giới thiệu"], "ẩn phí thì không có danh sách 'Còn nợ phí giới thiệu': %s" % res["secs"]
     assert "Chờ phí" not in res["text"] and "Đã trả phí" not in res["text"], "ẩn phí thì dòng deal không mang nhãn phí"
 
 
 def test_q8b_zero_fee_no_owed_list_and_hint(world):
     """Ca ảnh qa-06: phí hiện nhưng cả 3 deal phí 0 (khách riêng) -> không ai nợ phí."""
     res = deals_page(world, DEALS_ZERO)
-    owed = [t for t in res["tiles"] if t["label"] == "Phí sàn còn nợ"]
+    owed = [t for t in res["tiles"] if t["label"] == "Phí giới thiệu còn nợ"]
     assert owed and not re.search(r"\b[1-9]\d* deal", owed[0]["hint"]), "nợ 0 đ thì dòng phụ không được ghi 'N deal' nợ: %s" % owed
-    assert not [s for s in res["secs"] if s["title"] == "Còn nợ phí sàn"], "không deal nào nợ thì không có 'Còn nợ phí sàn': %s" % res["secs"]
+    assert not [s for s in res["secs"] if s["title"] == "Còn nợ phí giới thiệu"], "không deal nào nợ thì không có 'Còn nợ phí giới thiệu': %s" % res["secs"]
     assert "Chờ phí" not in res["text"], "deal phí 0 không mang nhãn 'Chờ phí'"
     assert {"title": "Đã chốt", "n": "3"} in res["secs"], "cả 3 deal nằm dưới 'Đã chốt 3': %s" % res["secs"]
 
@@ -148,12 +148,12 @@ def test_q8c_deal_tile_done_count_matches_all_deals(world, data):
 
 
 def test_q8d_owed_list_kept_when_fee_really_owed(world):
-    """Chốt giữ: phí hiện và còn nợ > 0 thì vẫn có danh sách 'Còn nợ phí sàn' và nhãn 'Chờ phí'."""
+    """Chốt giữ: phí hiện và còn nợ > 0 thì vẫn có danh sách 'Còn nợ phí giới thiệu' và nhãn 'Chờ phí'."""
     res = deals_page(world, DEALS_OWED)
-    assert {"title": "Còn nợ phí sàn", "n": "1"} in res["secs"], res["secs"]
+    assert {"title": "Còn nợ phí giới thiệu", "n": "1"} in res["secs"], res["secs"]
     assert "Chờ phí" in res["text"]
-    owed = [t for t in res["tiles"] if t["label"] == "Phí sàn còn nợ"]
-    assert owed and owed[0]["value"] != "đang ẩn"
+    owed = [t for t in res["tiles"] if t["label"] == "Phí giới thiệu còn nợ"]
+    assert owed and owed[0]["value"] != "được miễn"
 
 
 # ==================================================================================================== Q11 /viewings/new

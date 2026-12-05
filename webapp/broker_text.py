@@ -81,8 +81,8 @@ EN = {
     "{name} chưa bật": "{name} off",
 
     # --- VIEWINGTIME 1b: nguồn khách, thêm nhu cầu, căn tương tự (cột English của bảng duyệt 03/12) ---
-    "Đặt lịch qua trang chia sẻ · {home}": "Booked via share page · {home}",
-    "Đặt lịch qua trang chia sẻ": "Booked via share page",
+    "Đặt lịch qua trang giới thiệu căn · {home}": "Booked via share page · {home}",
+    "Đặt lịch qua trang giới thiệu căn": "Booked via share page",
     "Có nhu cầu riêng": "Has own requirements",
     "Chưa có nhu cầu": "No requirements yet",
     "Thêm nhu cầu": "Add requirements",

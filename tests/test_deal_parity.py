@@ -62,7 +62,7 @@ def test_month_summary_is_bot_web_headline_and_fees():
     assert body["month_total"] == summary["total_commission_vnd"] == 72_000_000
     assert (body["fee_paid_vnd"], body["fee_owed_vnd"]) == (summary["fee_paid_vnd"], summary["fee_owed_vnd"])
     assert "72.000.000đ" in outbox[-1]["text"]
-    assert "Phí sàn đã trả:" in outbox[-1]["text"]
+    assert "Phí giới thiệu đã trả:" in outbox[-1]["text"]
 
 
 def test_month_end_vietnam_boundary_is_shared():

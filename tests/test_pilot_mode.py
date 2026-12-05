@@ -159,7 +159,7 @@ def test_fee_is_hidden_during_pilot_but_commission_is_stored():
     body, status = api.create_deal_api(FREE, {"commission_amount": 10_000_000})
     assert status == 200 and body["commission_vnd"] == 10_000_000 and body["fee"] is None
     assert feat_payment.fee_is_shown(FREE) is False
-    assert "phí sàn đang được ẩn" in feat_payment.payment_instructions_text(
+    assert "phí giới thiệu được miễn" in feat_payment.payment_instructions_text(
         {"broker_id": FREE, "commission_vnd": 10_000_000})
     assert not any(row[1] == "deal_fee_instructions" for row in _outbox())
     # Mutation proof: queueing deal_fee_instructions unconditionally makes
@@ -203,7 +203,7 @@ def test_round4_deal_waiver_survives_off_and_new_off_deal_is_chargeable(monkeypa
     gate.set_pilot_mode(ADMIN, False)
     assert not db.gate.fee_owed_for_deal(pilot_deal)
     assert db.has_unpaid_debt(FREE) is False
-    assert "miễn phí sàn" in feat_payment.payment_instructions_text(pilot_deal)
+    assert "miễn phí giới thiệu" in feat_payment.payment_instructions_text(pilot_deal)
     # DEAL30: only a deal whose renter came from TrueNest owes a fee, so the post-pilot deal needs one.
     from deal30_old_helpers import truenest_client
     monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
@@ -264,8 +264,8 @@ def test_pilot_ended_text_is_exact_and_plan_aware():
     from account import feat_payment
     text = feat_payment.pilot_ended_text("Max")
     # feat_payment.py: pilot_ended_text is the importable notification template.
-    assert text == ("Chế độ dùng thử đã kết thúc, bạn nhé. Bạn đang dùng gói Max. "
-                    "Các giao dịch bạn ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
+    assert text == ("Giai đoạn thử nghiệm đã kết thúc, bạn nhé. Bạn đang dùng gói Max. "
+                    "Các giao dịch bạn ghi nhận trong giai đoạn thử nghiệm vẫn được miễn phí giới thiệu; "
                     "em không tính phí cho các giao dịch đó.")
     assert "anh/chị" not in text and "Pro đã trở về" not in text
     # Mutation proof: replacing real_tier or the template makes the exact assert red.

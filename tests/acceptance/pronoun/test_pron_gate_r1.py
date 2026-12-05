@@ -452,7 +452,7 @@ def test_help_keeps_anh_for_english(monkeypatch, tmp_path):
         _call(h.call(bot.cmd_help, uid, text="/help"), ("cmd_help", p))
         got = h.texts_to(uid, since)
         assert got, (p, "no help")
-        if "bằng tiếng Việt và tiếng Anh;" not in got[-1] or f"Kho tin của {W(p)} là" not in got[-1]:
+        if "soạn tin tiếng Việt và tiếng Anh;" not in got[-1] or f"Nguồn nhà của {W(p)} là" not in got[-1]:
             bad.append((p, got[-1][:400]))
     h.close()
     assert not bad, bad

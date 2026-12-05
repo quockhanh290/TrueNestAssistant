@@ -481,7 +481,7 @@ def test_free_receiver_with_trial_left_gets_the_lead_with_the_count(xdb):
     asyncio.run(feat_match.notify_matching_brokers(ctx, rid))
     got = {m["chat_id"]: m["text"] for m in xdb.outbox if m["kind"] == "send"}
     assert got[B1].startswith("🎯 Có lead mới phù hợp với tin của bạn!")
-    assert got[B1].endswith("\n\n🎁 Bạn còn 2 lượt dùng thử Match liên broker.")
+    assert got[B1].endswith("\n\n🎁 Bạn còn 2 lượt thử liên môi giới.")
     assert B2 not in got                                     # no use left
     assert "lượt dùng thử" not in got[B3]                    # Pro as before
     assert matching.receiver_may_get_lead(B1) == (True, 2)

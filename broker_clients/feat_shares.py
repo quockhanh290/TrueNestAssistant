@@ -15,7 +15,7 @@ async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     pages = send_rules.share_list(uid)
     if not pages:
-        await update.message.reply_text("Chưa có trang chia sẻ nào.")
+        await update.message.reply_text("Chưa có trang giới thiệu căn nào.")
         return
     lines, buttons = [], []
     for number, item in enumerate(pages[:5], start=1):

@@ -57,14 +57,14 @@ FEATURE_NAME_VI = {
     "natural_query": "Tìm kiếm bằng ngôn ngữ tự nhiên",
     "auto_match": "Tự động gợi ý tin cho khách",
     "match_notice": "Thông báo căn mới khớp khách",
-    "fb_multilang": "Viết bài tiếng Hàn/Trung/Nga",
+    "fb_multilang": "Soạn tin tiếng Trung, Hàn, Nga",
     "viewings": "Lịch xem nhà",
     "templates": "Mẫu tin nhắn",
     "commission": "Theo dõi hoa hồng",
     "refresh": "Gợi ý cập nhật tin cũ",
     "send2client": "Gửi tin cho khách",
-    "broadcast": "Match liên broker",
-    "s_stock": "Trang kho riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
+    "broadcast": "Liên môi giới",
+    "s_stock": "Trang kho căn riêng",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
     "bridge": "Cầu Zalo/WhatsApp",
 }
 
@@ -397,7 +397,7 @@ def premium_gate_text(feature, pn, tier_labels, tier_prices):
     # Unknown legacy feature tiers fall back to the displayed paid card.
     display_tier = required_tier if required_tier in tier_prices else "premium"
     card = next((c for c in plan_cards() if c["tier"] == display_tier), None)
-    price = (f"{card['price_vnd'] // 1000}k/tháng" if card and card["price_vnd"]
+    price = (f"{card['price_vnd']:,}".replace(",", ".") + " ₫/tháng" if card and card["price_vnd"]
              else tier_prices.get(display_tier, ""))
     return (
         f"🔒 <b>{name}</b> là tính năng {label} ({price}).\n\n"

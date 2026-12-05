@@ -134,7 +134,7 @@ _EN = {
 }
 
 _VI = {
-    "greeting": "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới [[you]] chọn.",
+    "greeting": "Xin chào! TrueNest miễn phí cho người đi thuê. Số điện thoại của [[you]] chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.",
     "choose_lang": "Chọn ngôn ngữ / English / Русский / 中文 / 한국어",
     "mode_prompt": "[[You]] muốn tạo nhu cầu thuê bằng cách nào?", "ask_text": "[[You]] hãy viết đầy đủ nhu cầu thuê trong một tin nhắn. Càng chi tiết, căn gửi tới càng sát. Ví dụ: \"Căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi chó nhỏ, gần biển, yên tĩnh.\"",
     "ask_budget": "Ngân sách thuê tối đa mỗi tháng của [[you]] là bao nhiêu?", "ask_bedrooms": "[[You]] chấp nhận những lựa chọn phòng ngủ nào? Chọn rồi bấm Xong.",

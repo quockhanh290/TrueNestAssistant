@@ -193,7 +193,7 @@
         var fee = res.fee;
         /* COMMREC 29/11: khong co khoi phi vi hai ly do khac nhau. Che do dung thu (fee_state 'hidden') hay khoan khong tinh phi
          * (khach rieng / cong tac thu phi tat, fee_state 'none', cau fee_note_vi cua may chu = cau bot). Truoc day ca hai deu ghi "dung thu". */
-        var noFee = res.fee_state === 'none' ? 'Đã ghi nhận hoa hồng. ' + esc(res.fee_note_vi || '') : 'Đã ghi nhận hoa hồng. Trong chế độ dùng thử, phí sàn đang được ẩn.';
+        var noFee = res.fee_state === 'none' ? 'Đã ghi nhận hoa hồng. ' + esc(res.fee_note_vi || '') : 'Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.';
         var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot.' : noFee, fee ? '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>' : '');
         var rows = [['Hoa hồng', res.commission_vnd != null ? F.fmtNum(res.commission_vnd) + ' đ' : '']];
         if (fee) rows = rows.concat([
@@ -227,7 +227,7 @@
       ],
       load: function () {
         return API.profile().then(function (p) {
-          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
+          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang giới thiệu căn gửi khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
       /* V3FIX 27/11: ô Zalo để trống = bỏ số Zalo. Máy chủ (db/brokers.update_broker_contact) nhận lệnh xoá là chữ "xoa"
