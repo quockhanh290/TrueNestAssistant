@@ -104,6 +104,13 @@ def test_a_broker_in_grace_goes_through_as_usual(rw):
 
 def test_free_broker_past_the_transition_not_agreed_gets_the_premium_notice_not_t_bridge(rw):
     """MERGE4 (Khanh chose a, 04/12): the package check comes first, then consent."""
+    # BRIDGEFREE 05/12 (Khanh): the bridge is Free by default, so no package check runs; this test is about the case the admin
+    # switches the Premium bridge rule on (TIER_PREMIUM_BRIDGE), where the package check still comes before consent.
+    from unittest.mock import patch
+    from core import config
+    from db import settings
+    with patch.object(config, "ADMIN_TELEGRAM_ID", 999001):
+        settings.set("TIER_PREMIUM_BRIDGE", True, 999001, path=rw.path)
     new_broker(rw)
     link_zalo_then_migrate(rw, NEWB)
     rw.clock.advance(31 * 24 * HOUR)

@@ -461,6 +461,12 @@ _APPROVED_OLD = {
     ('renter/renter_text.py', ('ko', 'debrief_stop')): '여기서 끝내기',
     # RENTERINTAKE A (Khanh 03/12, commit 38cd000c): vi ask_text old value (tx4_guard writes it as [[You]]).
     ('renter/renter_text.py', ('vi', 'ask_text')): 'Bạn hãy viết đầy đủ nhu cầu thuê trong một tin nhắn.',
+    # PRODFIX viec 2 (commit ad02f906, 19/11): error_generic, Khanh duyet giu nguyen 05/12, five languages.
+    ('renter/renter_text.py', ('vi', 'error_generic')): 'Có lỗi xảy ra. Bạn vui lòng thử lại.',
+    ('renter/renter_text.py', ('en', 'error_generic')): 'Something went wrong. Please try again.',
+    ('renter/renter_text.py', ('ru', 'error_generic')): 'Произошла ошибка. Попробуйте снова.',
+    ('renter/renter_text.py', ('zh', 'error_generic')): '发生错误，请重试。',
+    ('renter/renter_text.py', ('ko', 'error_generic')): '오류가 발생했습니다. 다시 시도해 주세요.',
     # VICOPY cau 84 (Khanh 05/12, PHONEGATE): the vi greeting only, same old value as tx4_guard.RENTERINTAKEA_CHANGED.
     ("renter/renter_text.py", ("vi", "greeting")):
         "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới bạn chọn.",
