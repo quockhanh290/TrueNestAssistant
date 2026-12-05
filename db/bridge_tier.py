@@ -156,8 +156,16 @@ def _refusal_payload(broker_id, path=None):
     }
 
 
+def _rules_active(path=None):
+    """Rules run only when admin switch BRIDGE_TIER_ENABLED is on and PILOT_MODE is off."""
+    from . import settings
+    return bool(settings.get("BRIDGE_TIER_ENABLED", path)) and not bool(settings.get("PILOT_MODE", path))
+
+
 def bridge_refusal(broker_id, now=None, path=None):
     """Return the bridge-specific Premium refusal, or None while entitled/grandfathered."""
+    if not _rules_active(path):
+        return None
     now = _now() if now is None else float(now)
     migrate(path, now=now)
     from . import gate
@@ -170,6 +178,8 @@ def bridge_refusal(broker_id, now=None, path=None):
 
 def tier_status(broker_id, now=None, path=None):
     """Return the server-owned lock/grace copy used by the bridges settings page."""
+    if not _rules_active(path):
+        return {"locked": False, "grace_until": None, "text": None}
     now = _now() if now is None else float(now)
     from . import gate
     if gate.tier_allows(broker_id, "premium", path=path):
@@ -199,6 +209,8 @@ def tier_status(broker_id, now=None, path=None):
 
 def due_notices(now=None, path=None):
     """Return unmarked C1/C2 notices currently due for grace-eligible Free brokers."""
+    if not _rules_active(path):
+        return []
     now = _now() if now is None else float(now)
     migrate(path, now=now)
     deadline = _deadline(path)

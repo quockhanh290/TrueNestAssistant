@@ -231,7 +231,11 @@ class World:
 
 @pytest.fixture
 def w(monkeypatch, tmp_path):
-    return World(monkeypatch, str(tmp_path / "bridgetier.db"))
+    world = World(monkeypatch, str(tmp_path / "bridgetier.db"))
+    # BRIDGESWITCH 05/12: luật cầu Premium chỉ chạy khi admin bật BRIDGE_TIER_ENABLED (mặc định tắt).
+    from db import settings
+    settings.set("BRIDGE_TIER_ENABLED", True, ADMIN, path=world.path)
+    return world
 
 
 def refusal(uid, now=None):

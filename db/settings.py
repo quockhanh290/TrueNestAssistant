@@ -98,6 +98,9 @@ REGISTRY: dict[str, Spec] = {
     "BRIDGE_GRACE_DAYS": _s("int", 30, "money", "Ngày chuyển tiếp cầu Zalo/WhatsApp",
                              "Số ngày miễn phí cho môi giới đã nối cầu khi tính năng chuyển sang Premium.",
                              "ngày", 0, 90, money=True),
+    "BRIDGE_TIER_ENABLED": _s("bool", False, "money", "Cầu Zalo/WhatsApp chỉ cho Premium",
+                              "Bật thì môi giới Free không dùng được cầu Zalo/WhatsApp (người đang nối được chuyển tiếp BRIDGE_GRACE_DAYS ngày). Tắt thì cầu miễn phí như cũ. Không có hiệu lực khi đang bật Chế độ dùng thử.",
+                              money=True),
     # --- Môi giới ---
     "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",
                                 "Số lần một môi giới được gửi yêu cầu vào nhóm môi giới trong 24 giờ.", "lần/ngày", 0, 100,
