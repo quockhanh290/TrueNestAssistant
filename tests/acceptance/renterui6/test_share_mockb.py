@@ -86,7 +86,7 @@ def test_list_has_feature_card_and_more_homes_rows(world):
     assert listing.count("data-feature ") + listing.count("data-feature>") == 1
     assert listing.count('class="lrow"') == 3, "feature card = home 1, the other 3 are rows"
     assert re.search(r'More homes</h2>|More homes<small>', listing)
-    assert 1 <= listing.count('class="spec"') <= 3 and "spec-grid--3" in listing, "at most bedrooms, bathrooms, area"
+    assert listing.count('class="spec"') == 4 and "class=\"spec-grid spec-grid--3\"" not in listing, "one row of 4 cells: bedrooms, bathrooms, area, furnishing (05/12)"
 
 
 @pytest.mark.parametrize("lang,days,more", [

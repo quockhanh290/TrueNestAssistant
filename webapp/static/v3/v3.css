@@ -80,8 +80,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-hub{padding-top:0}
 .v3-hi{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px 0}
 .v3-hi__h{font-size:26px;line-height:32px}
-.v3-today{margin:10px 0 0;background:var(--b-surface);color:var(--b-ink);border-radius:22px;padding:12px 16px 2px;border-left:5px solid var(--b-primary)}
-.v3-today--quiet{padding:4px 12px;border-left-width:0}
+.v3-today{margin:10px 0 0;background:var(--b-surface);color:var(--b-ink);border-radius:22px;padding:12px 16px 2px}
+.v3-today--quiet{padding:4px 12px}
 .v3-today__top{display:flex;align-items:center;gap:12px;padding-bottom:10px}
 .v3-today__n{font:700 40px/40px var(--f-num);color:var(--b-link)}
 .v3-today__l{font:600 15px/20px var(--f-body)}
