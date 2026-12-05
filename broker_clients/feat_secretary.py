@@ -24,26 +24,29 @@ SWEEP_SECONDS = 15
 
 # Text for the BROKER (Vietnamese).  The customer's text is in db.secretary.CLIENT_TEXT.
 T_EXPLAIN = ("Đã bật chế độ thư ký ✅\n\n"
-             "Em sẽ đọc tin nhắn của khách trong các cuộc trò chuyện mà {pn} đã chọn trên Telegram Business, "
+             "Em sẽ đọc tin nhắn của khách trong các cuộc trò chuyện mà {pn} đã chọn ở mục Chat Automation, "
              "soạn sẵn câu hỏi và gợi ý những căn phù hợp cho {pn}.\n\n"
              "Em chỉ gửi tin nhắn cho khách khi {pn} xác nhận. "
              "Những tin nhắn chào hỏi và chuyện riêng sẽ được bỏ qua, không lưu lại.\n\n"
-             "Để tắt chế độ thư ký, bấm nút bên dưới hoặc vào Cài đặt Telegram > Telegram Business > Chatbots.")
+             "Để tắt chế độ thư ký, bấm nút bên dưới hoặc vào Cài đặt > Chat Automation.")
 T_NO_REPLY_RIGHT = ("\nLưu ý: Em chưa được cấp quyền gửi tin nhắn thay {pn}. "
                     "Em vẫn sẽ soạn sẵn nội dung để {pn} gửi cho khách.")
-T_NOT_BROKER = ("Chế độ thư ký chỉ dành cho môi giới đã đăng ký TrueNest. "
-                "Bấm /start để đăng ký, sau đó kết nối lại bot với Telegram Business.")
+T_NOT_BROKER = ("Chế độ thư ký chỉ dành cho môi giới đã đăng ký TrueNest. Bấm /start để đăng ký, "
+                "sau đó kết nối lại bot ở Cài đặt > Chat Automation.")
 T_DISABLED = "Đã tắt chế độ thư ký. Em đã xóa dữ liệu kết nối và không còn đọc tin nhắn của khách."
-T_OFF_DONE = ("Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Để sử dụng lại, bấm Bật chế độ thư ký. "
-              "Để ngắt kết nối hoàn toàn, vào Cài đặt Telegram > Telegram Business > Chatbots > Xóa bot.")
+T_OFF_DONE = ("Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Bấm Bật chế độ thư ký để dùng lại. "
+              "Muốn gỡ hẳn bot: Cài đặt > Chat Automation.")
 T_OFF_ALREADY = "Chế độ thư ký đang tắt."
 T_OFF_MSG = ("Chế độ thư ký đang tắt. Em không đọc tin nhắn của khách và đã xóa dữ liệu kết nối. "
-             "Việc kết nối lại bot trên Telegram Business sẽ không tự bật chế độ thư ký. "
+             "Việc kết nối lại bot ở Chat Automation sẽ không tự bật chế độ thư ký. "
              "Để sử dụng lại, {pn} cần bấm Bật chế độ thư ký.")
 T_OPTED_OUT = ("Chế độ thư ký của {pn} đang tắt nên em không đọc tin nhắn của khách. "
                "{pn} có thể bấm nút bên dưới để bật lại.")
 T_ON_DONE = "Đã bật chế độ thư ký ✅"
-T_ON_NO_CONN = "Để hoàn tất việc bật chế độ thư ký, {pn} cần kết nối bot với Telegram Business trong mục Chatbots."
+T_ON_NO_CONN = "Để bật xong chế độ thư ký, {pn} vào Cài đặt > Chat Automation và thêm bot này."
+T_EMPTY = "Chưa có yêu cầu thuê nào đang chờ từ khách này. Khi khách nhắn nhu cầu, em sẽ gửi thẻ cho {pn}."
+T_NOT_CONNECTED = "Bot chưa được kết nối. {pn} vào Cài đặt > Chat Automation để thêm bot."
+T_NOT_ALLOWED = "Chế độ thư ký đang thử nội bộ, em sẽ báo {pn} khi mở rộng."
 T_ON_ALREADY = "Chế độ thư ký đang bật."
 T_FAILED_COPY = "Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên."
 T_CARD_GONE = "Thẻ này không còn khả dụng."
@@ -55,7 +58,7 @@ T_COPY = ("Em chưa gửi được tin nhắn cho khách ({why}). "
           "{pn} có thể sao chép nội dung bên dưới để gửi trực tiếp nhé:\n\n{text}")
 WHY = {"expired": "đã quá 24 giờ kể từ tin nhắn cuối của khách",
        "no_rights": "em chưa được cấp quyền gửi tin nhắn thay {pn}",
-       "off": "kết nối Telegram Business đã bị tắt hoặc gỡ", "error": "Telegram không cho phép gửi tin nhắn"}
+       "off": "kết nối trong Chat Automation đã bị tắt hoặc gỡ", "error": "Telegram không cho phép gửi tin nhắn"}
 B_ASK, B_MATCH, B_SAVE, B_SKIP, B_OFF = ("Gửi câu hỏi", "Gửi căn phù hợp", "Lưu khách", "Bỏ qua",
                                          "Tắt chế độ thư ký")
 B_ON = "Bật chế độ thư ký"
@@ -71,7 +74,7 @@ def _cb(card_id, action):
 
 
 def card_text(card, view, pn, status):
-    lines = ["📨 Khách mới hỏi thuê (Telegram Business)",
+    lines = ["📨 Khách mới hỏi thuê (chế độ thư ký)",
              "Khách: " + (view["name"] or "(chưa có tên)"),
              "Nhu cầu: " + (view["summary"] or "chưa đọc được nhu cầu cụ thể"),
              ("Cần hỏi thêm: " + ", ".join(view["missing_labels"])) if view["missing_labels"]
@@ -131,6 +134,8 @@ async def _on_connection(update, ctx):
     kind = res["result"]
     if kind == "not_broker":
         await ctx.bot.send_message(res["chat_id"], T_NOT_BROKER)
+    elif kind == "not_allowed":
+        await ctx.bot.send_message(res["chat_id"], T_NOT_ALLOWED.format(pn=pn))
     elif kind == "enabled":
         text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res.get("can_reply") else "")
         await ctx.bot.send_message(res["chat_id"], text, reply_markup=InlineKeyboardMarkup(
@@ -241,7 +246,9 @@ async def sec_cb(update, ctx):
         elif data == "sec:on":
             res = await asyncio.to_thread(secretary.turn_on, q.from_user.id)
             pn = get_pronoun(q.from_user.id)
-            if res["result"] == "enabled":
+            if res["result"] == "not_allowed":
+                await q.answer(T_NOT_ALLOWED.format(pn=pn), show_alert=True)
+            elif res["result"] == "enabled":
                 await q.answer(T_ON_DONE)
                 try:
                     await q.edit_message_text(T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res["can_reply"] else ""),
