@@ -223,7 +223,7 @@ BODY = (
         'For now TrueNest is for invited agents only. We will update this page when Ember is ready for renters.', 'p', ' class="soonp"')
     + '<a class="cta inv" href="%s">%s</a></div></div></section>' % (MG_PAGE, L('Tìm hiểu Daisy dành cho môi giới', 'See Daisy for agents'))
 
-    + EXTRA.footer(MG_PAGE, None, '#path', '#kh-feat', MG_PAGE + '#mg-plans')
+    + EXTRA.footer(MG_PAGE, '#top', '#path', '#kh-feat', MG_PAGE + '#mg-plans')
     + '</main>'
 )
 assert 'truenest_sale_stagingbot' not in BODY and 't.me/' not in BODY      # chua mo cho nguoi thue: khong co nut mo bot khach

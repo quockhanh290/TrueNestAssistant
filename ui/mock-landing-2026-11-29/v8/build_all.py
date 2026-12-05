@@ -37,6 +37,7 @@ kh = sub1(kh, '<a class="brand" href="#top">', '<a class="brand" href="#nguoi-th
 for old, new in (('id="top"', 'id="kh-top"'), ('id="path"', 'id="kh-path"'), ('href="#path"', 'href="#kh-path"'),
                  ('id="kh"', 'id="kh-ember"'), ('id="langBtn"', 'id="langBtn2"')):
     kh = sub1(kh, old, new, kh.count(old) if old == 'href="#path"' else 1)
+kh = kh.replace('href="#top"', 'href="#kh-top"')
 assert B.KH_PAGE not in mg and K.MG_PAGE not in kh
 ids = re.findall(r'\bid="([^"]+)"', mg + kh)
 assert len(ids) == len(set(ids)), sorted(i for i in ids if ids.count(i) > 1)
