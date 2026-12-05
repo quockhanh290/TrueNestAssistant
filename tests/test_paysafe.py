@@ -102,7 +102,7 @@ class TestOffUnchanged(PaySafeBase):
         uid = self.broker()
         await self.cb(uid, "premium:plans")
         text = self.last_text("edit")
-        self.assertIn("149k/tháng", text)
+        self.assertIn("149.000 ₫/tháng", text)
         self.assertIn("Chuyển khoản tới", text)
         self.assertIn(BANK, text)
         self.assertIn("premium:want:premium", [d for _, d in self.buttons("edit")])
@@ -113,7 +113,7 @@ class TestOffUnchanged(PaySafeBase):
         self.assertIsNotNone(db.get_pending_premium_request(uid))
 
     async def test_gate_still_has_price_and_plans_button(self):
-        self.assertIn("149k/tháng", feat_premium.premium_gate_text("broadcast"))
+        self.assertIn("149.000 ₫/tháng", feat_premium.premium_gate_text("broadcast"))
         kb = feat_premium.premium_gate_kb()
         self.assertIn("premium:plans", [b.callback_data for row in kb.inline_keyboard for b in row])
 

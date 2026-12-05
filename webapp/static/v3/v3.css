@@ -1126,6 +1126,7 @@ details.v3-disc>summary svg{flex:none}
 .v3-lease .v3-chip[aria-pressed="true"]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
 .v3-post-ph__r{display:inline-flex;align-items:center;gap:8px}
 /* Noi Zalo / WhatsApp (/settings/bridges, Khanh 27/11): moi kenh mot the; ma noi chu mono lon de doc/chep. */
+.v3-note.v3-brg__intro{margin-bottom:12px}
 .v3-brg{margin:0 0 12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .v3-brg__h{display:flex;align-items:center;gap:10px}
 .v3-brg__n{flex:1;font:600 16px/22px var(--f-body);color:var(--b-ink)}

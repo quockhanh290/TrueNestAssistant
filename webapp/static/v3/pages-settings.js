@@ -378,7 +378,7 @@
   });
 
   App.route('/settings/bridges', 'Liên kết Zalo / WhatsApp', function (ctx) {
-    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
+    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note v3-brg__intro">' + I.link(16) + '<span>Liên kết một lần, từ đó bài chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
     var data = null, codes = {};
     function html() {
