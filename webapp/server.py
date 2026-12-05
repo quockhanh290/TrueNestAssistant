@@ -472,6 +472,17 @@ class _PhotoCache:
 
 
 
+PUBLIC_PRICING_PATH = "/api/public/pricing"
+LANDING_ORIGINS = ("https://truenest.vn", "https://www.truenest.vn")
+
+
+def _public_pricing():
+    """LANDINGPRICE: the two numbers the public landing shows; nothing else leaves here."""
+    from db import settings
+    return {"premium_price_vnd": int(settings.get("PREMIUM_PRICE_VND")),
+            "trial_days": int(settings.get("PERSONAL_TRIAL_DAYS"))}
+
+
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
@@ -589,6 +600,7 @@ ROUTES = [
     Route("POST", "/m/{slug}/shortlist", lambda r: bpage.shortlist_post(r.p["slug"], r.body, r.client_ip), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
+    Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
     Route("GET", "/premium", lambda r: premium_page.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     Route("POST", "/premium/paid", lambda r: premium_page.paid(r.body, r.client_ip), public=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
@@ -992,10 +1004,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         # Telegram WebApp origins
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods",
-                         "GET, PUT, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data, Idempotency-Key")
+        if urlparse(self.path or "").path == PUBLIC_PRICING_PATH:
+            # LANDINGPRICE: the static landing reads the price; only the landing origins get CORS, nothing else.
+            origin = (self.headers.get("Origin") or "") if self.headers else ""
+            if origin in LANDING_ORIGINS:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+            self.send_header("Vary", "Origin")
+            if status == 200:
+                self.send_header("Cache-Control", "public, max-age=300")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods",
+                             "GET, PUT, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data, Idempotency-Key")
         # M1 (review 15/11): no MIME sniffing; never send a path (/s/<token>) to
         # another site; the public share pages cannot be framed. /v2 is not
         # framed-denied: web.telegram.org shows mini apps in an iframe.
