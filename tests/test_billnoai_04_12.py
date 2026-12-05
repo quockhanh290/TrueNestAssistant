@@ -83,3 +83,38 @@ def test_no_app_code_calls_the_bill_classifier():
         if "classify_bill" in text or "bill_vision" in text:
             hits.append(rel)
     assert hits == [], hits
+
+
+# ---------------------------------------------------------------- /v3/pay page (KIỂM NGUỒN, not a browser run)
+SENDING = "Đang gửi ảnh…"
+SENT = "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot."
+
+
+def _pay_js():
+    with open(os.path.join(ROOT, "webapp", "static", "v3", "pages-pay.js"), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def test_step_three_shows_only_when_fees_are_enforced():
+    """Fee switch off (FEETOGGLE): the publish gate (listings/write_core.py) holds nothing, so step 3 "Bấm Lưu để đăng
+    tin" must read data.enforced as well as data.blocking on the line that draws it."""
+    lines = [ln for ln in _pay_js().splitlines() if "Bấm Lưu để đăng tin" in ln]
+    assert len(lines) == 1, lines
+    assert "data.blocking && data.enforced" in lines[0], lines[0].strip()[:160]
+
+
+def test_pay_page_wording_has_no_ai_step_and_no_force_button():
+    js = _pay_js()
+    for gone in ("Đây đúng là bill", "Đang kiểm tra", "có phải bill chuyển khoản", "data-force", "can_send_anyway"):
+        assert gone not in js, gone
+    assert js.count("'" + SENDING + "'") >= 3, "uploading: pill, status line and bottom button"
+    assert "'" + SENT + "'" in js
+
+
+def test_new_pay_wording_has_the_approved_english():
+    from webapp import broker_text
+    assert broker_text.EN[SENDING] == "Sending photo…"
+    assert broker_text.EN[SENT] == ("Bill sent to the admin. TrueNest will check the transfer and let you know "
+                                    "in the bot.")
+    with open(os.path.join(ROOT, "webapp", "static", "v3", "i18n-en.js"), encoding="utf-8") as fh:
+        assert fh.read() == broker_text.js_source(), "i18n-en.js not regenerated (python tools/gen_broker_i18n.py)"
