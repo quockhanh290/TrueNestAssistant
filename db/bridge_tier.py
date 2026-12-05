@@ -156,8 +156,17 @@ def _refusal_payload(broker_id, path=None):
     }
 
 
+def _rules_active(path=None):
+    """BRIDGEFREE 05/12: luật Premium của cầu chỉ chạy khi admin bật TIER_PREMIUM_BRIDGE và PILOT_MODE tắt.
+    Chưa chạy thì không migrate: 30 ngày chuyển tiếp và danh sách người đang nối chỉ tính từ lúc luật chạy."""
+    from . import gate
+    return gate.tier_needed("bridge", path) == "premium" and not gate.pilot_mode_status(path)["enabled"]
+
+
 def bridge_refusal(broker_id, now=None, path=None):
     """Return the bridge-specific Premium refusal, or None while entitled/grandfathered."""
+    if not _rules_active(path):
+        return None
     now = _now() if now is None else float(now)
     migrate(path, now=now)
     from . import gate
@@ -170,6 +179,8 @@ def bridge_refusal(broker_id, now=None, path=None):
 
 def tier_status(broker_id, now=None, path=None):
     """Return the server-owned lock/grace copy used by the bridges settings page."""
+    if not _rules_active(path):
+        return {"locked": False, "grace_until": None, "text": None}
     now = _now() if now is None else float(now)
     from . import gate
     if gate.tier_allows(broker_id, "premium", path=path):
@@ -199,6 +210,8 @@ def tier_status(broker_id, now=None, path=None):
 
 def due_notices(now=None, path=None):
     """Return unmarked C1/C2 notices currently due for grace-eligible Free brokers."""
+    if not _rules_active(path):
+        return []
     now = _now() if now is None else float(now)
     migrate(path, now=now)
     deadline = _deadline(path)

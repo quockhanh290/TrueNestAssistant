@@ -231,7 +231,11 @@ class World:
 
 @pytest.fixture
 def w(monkeypatch, tmp_path):
-    return World(monkeypatch, str(tmp_path / "bridgetier.db"))
+    world = World(monkeypatch, str(tmp_path / "bridgetier.db"))
+    # BRIDGEFREE 05/12 (Khanh): cầu thuộc gói Miễn phí; luật Premium dưới đây chỉ chạy khi admin bật TIER_PREMIUM_BRIDGE.
+    from db import settings
+    settings.set("TIER_PREMIUM_BRIDGE", True, ADMIN, path=world.path)
+    return world
 
 
 def refusal(uid, now=None):
@@ -245,7 +249,8 @@ def test_free_broker_is_refused_the_bridge_feature(w):
     r = gate.feature_refusal(F, "bridge")
     assert r is not None and r["kind"] == "tier_required" and r["feature"] == "bridge", r
     # spec 1: FEATURE_TIER["bridge"]="premium", FEATURE_NAME_VI["bridge"]="Cầu Zalo/WhatsApp" (db/gate.py:346 builds text_vi)
-    assert gate.FEATURE_TIER.get("bridge") == "premium"
+    # BRIDGEFREE 05/12: bảng mặc định là "free"; fixture w bật TIER_PREMIUM_BRIDGE nên cầu cần Premium.
+    assert gate.tier_needed("bridge") == "premium"
     assert "Cầu Zalo/WhatsApp" in r["text_vi"], r["text_vi"]
 
 
