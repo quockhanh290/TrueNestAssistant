@@ -133,7 +133,9 @@ def _beds_label(item, lang):
 
 
 def _title(item, lang):
-    return " ".join(x for x in (_type_label(item["ptype"], lang), _beds_label(item, lang)) if x) or _t("K14studio", lang)
+    # SMALLFIX: ptype studio already names the type; adding the bedroom label would print "Studio Studio".
+    beds = "" if item["ptype"] == "studio" else _beds_label(item, lang)
+    return " ".join(x for x in (_type_label(item["ptype"], lang), beds) if x) or _t("K14studio", lang)
 
 
 def _row(item, lang, slug):
