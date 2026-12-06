@@ -47,3 +47,31 @@ Bản Anh của thẻ m5 vẫn như trước: chat tiếng Việt và ảnh mini
 
 ## Không làm
 - E (bảng gói cách A): chờ điều phối báo nhánh đổi gói đã lên staging.
+
+## Đổi «kho căn» → «danh mục cho thuê» (commit d0307dd6)
+- Đổi 11 câu bản Việt; bản Anh, khoá và đường dẫn giữ nguyên. `git grep -ni "kho căn" -- landing` rỗng. Ảnh: `khocan/`.
+- Còn chữ «kho» đứng riêng ở 8 chỗ, chưa đổi, chờ Khanh quyết:
+  «tạm ẩn khỏi kho những căn…», «tạm ẩn khỏi kho công khai», «kho chỉ hiển thị một lần…» (Hỏi đáp: «Danh mục cho
+  thuê công khai là gì?», chữ «kho» giờ không còn gì phía trước để chỉ tới), «kho chỉ hiển thị tin có giá thấp nhất»,
+  «gỡ khỏi kho khi…», «Số liệu lượt xem kho công khai», và thân tiểu mục C («trang kho chung…», «Kho chỉ hiển thị…»).
+
+## Điều khoản mục 08: tiêu đề tiểu mục (commit c689638b)
+- Việt: «Kho tin cho thuê chung của TrueNest» → «Danh mục cho thuê của TrueNest». Thân bài giữ nguyên.
+- Anh hiện có: «TrueNest's shared rental listings board». Đề xuất, chờ duyệt: «TrueNest rental catalogue».
+
+## Đối chiếu góp ý 06/12 (`review-06-12/landing-gopy-khanh-06-12.md`) với truenest.vn và nguồn
+Đo bằng script lấy trang thật + bản dựng từ nguồn, dò từng câu đã duyệt (cả câu mới phải có và câu cũ phải mất).
+| Mục | Trang thật | Ghi chú |
+|---|---|---|
+| A1–A15, A18, A19 | ĐÃ LÊN | đúng nguyên văn |
+| A16 | ĐÃ LÊN | dòng «Giao diện thực tế…» có lớp chữ nhỏ |
+| A17 | ĐÃ LÊN | khối Ember «Hai trợ lý…» không còn hai câu đã bỏ. Câu «chỉ mở cho môi giới được mời» vẫn có ở đầu trang khách thuê, Hỏi đáp và Điều khoản, ngoài phạm vi A17 |
+| A20 | ĐÃ LÊN | câu hỏi «…có hiển thị số điện thoại…» không còn ở trang chủ lẫn trang Hỏi đáp |
+| B | (không làm) | «tin mới mỗi giờ» giữ nguyên |
+| C nội dung | ĐÃ LÊN | đúng nguyên văn |
+| C tiêu đề | LỆCH CHỮ (có chủ ý) | trang thật: «Kho tin cho thuê chung của TrueNest»; nguồn đã đổi theo duyệt mới (c689638b), chưa deploy |
+| D (bản Anh) | ĐÃ LÊN | có «→», không còn câu «sync needs» / «invited agents only» trong khối Ember. Nội dung dịch vẫn chờ Khanh duyệt ảnh |
+| E trang khách thuê 9 chỗ | ĐÃ LÊN 8 | bước 3: trang thật vẫn là câu cũ «…số điện thoại của bạn chỉ được chia sẻ sau khi…»; nguồn đã có câu duyệt (A7, 59e60037), chưa deploy |
+| E mẫu MG / thẻ liên MG | trên nhánh | B, C ở trên |
+| E bảng gói | CHỜ | đợi báo nhánh đổi gói lên staging |
+Không mục nào CHƯA LÊN hoặc LỆCH ngoài hai chỗ đang chờ deploy, nên không có commit sửa thêm.
