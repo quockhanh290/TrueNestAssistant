@@ -314,6 +314,11 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("in your own management system.</p>", idx)
         self.assertNotIn("để bạn kiểm tra", idx)
         self.assertNotIn("for you to check", idx)
+        # Khanh 06/12: #mg-more bỏ nhãn nhóm đầu «Quản lý nguồn nhà cho thuê» / «Your homes», giữ nhãn thứ hai
+        more = idx[idx.index('id="mg-more"'):]
+        self.assertEqual(re.findall(r'<p class="mgh"><span data-l="vi">(.*?)</span>', more),
+                         ["Kết nối và chăm sóc khách hàng"])
+        self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
