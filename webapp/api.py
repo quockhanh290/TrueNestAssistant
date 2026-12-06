@@ -2192,7 +2192,9 @@ def get_terms(broker_id):
     payload = broker_terms.terms_payload(broker_id)
     payload.update({
         "tos_version": consent.TOS_VERSION,
-        "tos_accepted": consent._accepted(broker_id, "tos", consent.TOS_VERSION),
+        # FEEVERSION 06/12: after a fee change the box must be ticked again (new rate shown), so the tos box counts
+        # as agreed only when the current fee-terms version is agreed too. consent.state is untouched: no full gate.
+        "tos_accepted": consent._accepted(broker_id, "tos", consent.TOS_VERSION) and payload["accepted"],
         "privacy_version": consent.PRIVACY_VERSION,
         "privacy_accepted": consent._accepted(broker_id, "privacy", consent.PRIVACY_VERSION),
         "consent_state": consent.state(broker_id),
@@ -2222,11 +2224,13 @@ def post_terms_accept(broker_id, body, language_code="vi"):
         checks = body.get("checks") if isinstance(body.get("checks"), dict) else {}
         if checks.get("tos") is not True or checks.get("privacy") is not True:
             return {"error": "checks_required"}, 400
-        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION:
+        fee_now = broker_terms.current_version()
+        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION                 or body.get("fee_version", fee_now) != fee_now:      # FEEVERSION: page opened before a fee change
             return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
-                    "privacy_version": consent.PRIVACY_VERSION}, 409
+                    "privacy_version": consent.PRIVACY_VERSION, "fee_version": fee_now}, 409
         first = consent.accepted_at(broker_id) is None
-        consent.accept(broker_id, body["tos_version"], body["privacy_version"])
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"],
+                       lang="en" if language_code == "en" else "vi")   # CONSENTTEXT: the text in his language
         if first and consent.enabled():
             lang = "en" if language_code == "en" else "vi"
             db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": lang})
@@ -2234,8 +2238,8 @@ def post_terms_accept(broker_id, body, language_code="vi"):
     if consent.enabled():
         return {"error": "checks_required"}, 400
     version = body.get("version")
-    if version != broker_terms.CURRENT_VERSION:
-        return {"error": "stale_version", "version": broker_terms.CURRENT_VERSION,
+    if version != broker_terms.current_version():
+        return {"error": "stale_version", "version": broker_terms.current_version(),
                 "error_vi": f"Điều khoản vừa được cập nhật, {broker_pronoun(broker_id)} mở lại để đọc bản mới."}, 409
     if not broker_terms.has_accepted(broker_id):
         broker_terms.accept(broker_id, version)

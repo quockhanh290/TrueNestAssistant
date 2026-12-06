@@ -1,4 +1,5 @@
-"""Khanh 04/12: the first consent checkbox reads the fee rate from settings (TRUENEST_FEE_RATE), wording unchanged."""
+"""Khanh 04/12: the first consent checkbox reads the fee rate from settings (TRUENEST_FEE_RATE).
+CONSENTCOPY 06/12: wording changed (fee applies only to clients dealt through TrueNest), approved verbatim by Khanh."""
 import re
 from pathlib import Path
 
@@ -7,8 +8,11 @@ from db.core import init_db
 from webapp import broker_text
 
 ROOT = Path(__file__).resolve().parent.parent
-CHK_VI = "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng."
-CHK_EN = "I accept the Terms of use, including the {rate} client introduction fee."
+CHK_TAIL_VI = (", chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi "
+               "được quản lý thông qua hệ thống TrueNest.")
+CHK_VI = "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng" + CHK_TAIL_VI
+CHK_EN = ("I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal "
+          "with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.")
 
 
 def test_checkbox_rate_follows_the_setting(tmp_path, monkeypatch):
@@ -20,7 +24,7 @@ def test_checkbox_rate_follows_the_setting(tmp_path, monkeypatch):
     settings.set("TRUENEST_FEE_RATE", 0.25, actor=1, path=db)
     assert broker_terms.numbers(db)["rate_text"] == "25%"
     vi = CHK_VI.replace("{rate}", broker_terms.numbers(db)["rate_text"])
-    assert vi == "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 25% hoa hồng."
+    assert vi == "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 25% hoa hồng" + CHK_TAIL_VI
 
 
 def test_checkbox_text_is_a_template_fed_by_the_api_rate():

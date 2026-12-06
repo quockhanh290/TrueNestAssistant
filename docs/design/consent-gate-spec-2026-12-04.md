@@ -18,11 +18,11 @@ Phạm vi: **chỉ môi giới** (bot Daisy, mini app môi giới, cầu Zalo/Wh
 
 ## 1. Khái niệm
 
-- **TOS_VERSION** `"2026-12-04"`: phiên bản Điều khoản sử dụng chung. Văn bản này **chứa** 7 điều phí, nhưng
+- **TOS_VERSION** `"2026-12-06"` (CONSENTCOPY 06/12 nâng từ `"2026-12-04"` vì câu ô tích đổi): phiên bản Điều khoản sử dụng chung. Văn bản này **chứa** 7 điều phí, nhưng
   **không** nâng `db.broker_terms.CURRENT_VERSION` (vẫn `"2026-12-01"`): nâng sẽ làm mọi môi giới đã đồng ý bản phí
   01/12 bị FEEBLOCK chặn nhận khách ngay, kể cả khi cờ tắt. Đồng ý TOS đồng thời ghi đồng ý phí `CURRENT_VERSION`
   (nếu chưa có), vì người dùng đã đọc 7 điều đó trong văn bản. Khi 7 điều phí đổi chữ thì nâng cả hai.
-- **PRIVACY_VERSION**: phiên bản Chính sách quyền riêng tư (`"2026-12-04"`), ghi riêng.
+- **PRIVACY_VERSION**: phiên bản Chính sách quyền riêng tư (`"2026-12-06"`, CONSENTCOPY 06/12 nâng từ `"2026-12-04"`), ghi riêng.
 - **RULE_MARK** `"consent_rule"`: thời điểm luật bật lần đầu, lưu một lần bằng `db.ops_act.signal_mark`, chỉ đặt khi
   cờ bật (đọc cờ khi tắt không được đặt mốc).
 - **Môi giới cũ**: `brokers.created_at < rule_since`. **Hạn ân hạn** = `rule_since + 7 ngày`.
@@ -137,6 +137,8 @@ khi `accept` lần đầu; đọc DB chưa có bảng = chưa đồng ý. `accep
 
 ## 8. Câu chữ — ĐÃ DUYỆT 04/12/2026 (Khanh «Duyệt hết» qua điều phối; không được sửa khi code)
 
+CONSENTCOPY 06/12: Khanh duyệt nguyên văn câu vi mới của T-SUM, T-CHK1, T-CHK2 (bản en là đề xuất, chờ duyệt).
+
 `{rate}` trong T-CHK1 = `numbers.rate_text` của `/api/terms` (từ settings `TRUENEST_FEE_RATE`, Khanh 04/12).
 
 | Mã | vi | en |
@@ -148,9 +150,9 @@ khi `accept` lần đầu; đọc DB chưa có bảng = chưa đồng ý. `accep
 | T-GRACE-DM | TrueNest vừa có Điều khoản sử dụng và Chính sách quyền riêng tư mới. Anh/chị đọc và đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy. | TrueNest has new Terms of use and a Privacy policy. Please read and accept them by {dd/mm} to keep using Daisy. |
 | T-THANKS | Cảm ơn anh/chị. Giờ anh/chị gửi tin cho em được rồi. | Thank you. You can send me messages now. |
 | Nút | Đọc và đồng ý | Read and accept |
-| T-SUM | Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên trang công khai. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn. | To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address never appear on public pages. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn. |
-| T-CHK1 | Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng. | I accept the Terms of use, including the {rate} client introduction fee. |
-| T-CHK2 | Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư, gồm việc chuyển dữ liệu ra nước ngoài nêu trong đó. | I agree that TrueNest processes my personal data under the Privacy policy, including the transfers abroad it describes. |
+| T-SUM | Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn. | To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address are not shown on the TrueNest rental catalogue. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn. |
+| T-CHK1 | Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest. | I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system. |
+| T-CHK2 | Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư. | I agree that TrueNest processes my personal data under the Privacy policy. |
 | T-GRACE | Anh/chị đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy. | Please accept by {dd/mm} to keep using Daisy. |
 | T-GRACE-ROW | Đồng ý điều khoản trước {dd/mm} | Accept the terms by {dd/mm} |
 | Nút đáy | Tôi đồng ý | I agree |

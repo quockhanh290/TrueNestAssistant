@@ -17,7 +17,11 @@ from contextlib import closing, contextmanager
 
 from .core import _now, connect
 
-CURRENT_VERSION = "2026-12-01"
+# FEETEXT 06/12: raised from "2026-12-01" because the article text changed (Khanh's approved table, article 6:
+# every change is a new version). Generated fee versions are "<CURRENT_VERSION>.fN"; rows of an older base no
+# longer count, so raising the base starts a fresh series.
+CURRENT_VERSION = "2026-12-06"
+LEGACY_FEE_VERSION = "2026-12-01"     # base in force before FEEVERSION: broker_consent rows with fee_version NULL
 RULE_MARK = "terms_rule"      # ops_counters mark: the moment the terms rule was switched on (see rule_since)
 
 _SCHEMA = """
@@ -31,6 +35,49 @@ BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 CREATE TRIGGER IF NOT EXISTS broker_terms_acceptance_no_delete BEFORE DELETE ON broker_terms_acceptance
 BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 """
+
+# FEEVERSION (Khanh 06/12, article 6 «Mỗi lần thay đổi là một phiên bản mới»): every real change of
+# TRUENEST_FEE_RATE / TRUENEST_FEE_WINDOW_DAYS appends one row here, in the settings transaction, pointing at the
+# settings_audit row of that change. The effective fee-terms version is the newest row, else CURRENT_VERSION.
+_FEE_VERSIONS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS fee_terms_versions (
+    version TEXT PRIMARY KEY,
+    rate REAL NOT NULL,
+    window_days INTEGER NOT NULL,
+    created_at REAL NOT NULL,
+    actor_id INTEGER NOT NULL,
+    audit_id INTEGER
+);
+"""
+FEE_KEYS = ("TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS")
+
+
+def record_fee_version(conn, rate, window_days, at, actor, audit_id):
+    """Append the next fee-terms version on the caller's (settings) transaction; the caller commits."""
+    conn.execute(_FEE_VERSIONS_SCHEMA.strip().rstrip(";"))     # one statement: executescript would commit
+    n = conn.execute("SELECT COUNT(*) FROM fee_terms_versions WHERE version LIKE ?",
+                     (CURRENT_VERSION + ".f%",)).fetchone()[0] + 1
+    version = f"{CURRENT_VERSION}.f{n}"
+    conn.execute("INSERT INTO fee_terms_versions (version, rate, window_days, created_at, actor_id, audit_id) "
+                 "VALUES (?,?,?,?,?,?)", (version, float(rate), int(window_days), float(at), actor, audit_id))
+    return version
+
+
+def current_version_row(path=None):
+    """The newest fee_terms_versions row as a dict, or None while the numbers never changed."""
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT * FROM fee_terms_versions WHERE version LIKE ? ORDER BY rowid DESC LIMIT 1",
+                               (CURRENT_VERSION + ".f%",)).fetchone()
+        except sqlite3.OperationalError:
+            return None
+    return dict(row) if row else None
+
+
+def current_version(path=None):
+    row = current_version_row(path)
+    return row["version"] if row else CURRENT_VERSION
+
 
 _REFUSAL_TERMS_TEMPLATE = "Để nhận khách TrueNest, <<pn>> xem và đồng ý điều khoản (1 phút)."
 
@@ -79,7 +126,7 @@ def accept(broker_id, version, path=None):
 
 
 def has_accepted(broker_id, version=None, path=None):
-    version = CURRENT_VERSION if version is None else version
+    version = current_version(path) if version is None else version
     with closing(connect(path)) as conn:
         try:
             return bool(conn.execute(
@@ -144,6 +191,11 @@ def terms_block(broker_id, created_at, now=None, path=None):
     False when he agreed already, or when it was made before the rule existed."""
     if has_accepted(broker_id, path=path):
         return False
+    # FEEVERSION: an invitation/lead made before the fee terms changed, to a broker who had agreed to an earlier
+    # version, is a client already in flight (article 6: «Khách đang dở luồng không bị ảnh hưởng»).
+    row = current_version_row(path)
+    if row and created_at is not None and float(created_at) < float(row["created_at"])             and last_accepted(broker_id, path=path):
+        return False
     since = rule_since(now=now, path=path)
     return created_at is None or float(created_at) >= since
 
@@ -194,13 +246,15 @@ def articles(path=None, lang="vi", pronoun=None):
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
     raw = [
         ("Định nghĩa", [
-            "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest.",
-            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới <<pn>>.",
+            "«Khách TrueNest» là khách giao dịch với <<pn>> thông qua hệ thống TrueNest, tức khách do TrueNest giới "
+            "thiệu. Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho <<pn>>.",
             "«Giao dịch» là hợp đồng thuê mà <<pn>> chốt với khách TrueNest, cho bất kỳ căn nào."]),
         ("Phí và cách tính", [
             f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest "
             f"phí bằng {rate} hoa hồng <<pn>> nhận được.",
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
+            "Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không bị tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu "
             "khách từ hệ thống TrueNest."]),
         ("Ghi giao dịch trung thực", [
@@ -226,13 +280,16 @@ def articles(path=None, lang="vi", pronoun=None):
     if lang == "en":
         raw = [
             ("Definitions", [
-                'A "TrueNest client" is a client introduced to the broker through the TrueNest system.',
-                'The "introduction date" is the first date TrueNest introduces that client to you.',
+                'A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client '
+                'TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest '
+                'clients.',
+                "The \"introduction date\" is the first date TrueNest passes the client's contact to you.",
                 'A "transaction" is a rental agreement you close with a TrueNest client for any home.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
                 f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
                 f"A transaction closed after {win} days is not charged.",
+                "Your own clients that you manage in the TrueNest system carry no fee.",
                 "The fee applies to every plan, including Free and Premium. The current Premium plan does not "
                 "include TrueNest client introductions."]),
             ("Accurate transaction records", [
@@ -261,7 +318,7 @@ def terms_payload(broker_id, path=None):
     """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
     from .deal_source import fee_charging_now, fee_started_at
     last = last_accepted(broker_id, path=path)
-    return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
+    return {"version": current_version(path), "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path, pronoun=_pronoun(broker_id, path)),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
