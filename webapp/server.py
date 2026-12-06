@@ -252,6 +252,20 @@ def broker_write_refusal(broker_id, method, pattern):
     return None
 
 
+def banned_read_refusal(broker_id, method, pattern, ops_session=False):
+    """06/12: a BANNED broker is refused on every method, GET included (muted is not: reads stay open).
+
+    Exempt: ops-bot session, admin, unlimited (owner) accounts, and GET /api/profile (the app reads it first on open).
+    """
+    if ops_session or (method == "GET" and pattern == "/api/profile"):
+        return None
+    if config.is_admin(broker_id) or db.is_unlimited(broker_id):
+        return None
+    if db.get_spam_status(broker_id).get("banned"):
+        return 403, dict(ACCOUNT_BLOCKED)
+    return None
+
+
 # ---------------------------------------------------------------- errors
 class BadRequest(Exception):
     def __init__(self, payload, status=400):
@@ -1675,7 +1689,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not renter_gate.allowed(broker_id):
                         return self._json(403, renter_gate.app_refusal())
                 if route.role == "broker":
-                    refusal = broker_write_refusal(broker_id, method, route.pattern)
+                    refusal = (banned_read_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
+                               or broker_write_refusal(broker_id, method, route.pattern))
                     if refusal:
                         return self._json(*refusal)
                     consent_stop = consent_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
