@@ -118,7 +118,19 @@ def check_og_page(site, path, built):
     return problems
 
 
+def utf8_console():
+    """ADMINFIX 06/12: Windows console cp1252 died on Vietnamese text / wrangler output (UnicodeEncodeError) unless
+    PYTHONIOENCODING=utf-8 was set. Re-open stdout/stderr as UTF-8; a character the console cannot show becomes '?'."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None):
+    utf8_console()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--target", choices=sorted(B.TARGETS), required=True)
     ap.add_argument("--bot", help="broker bot link (prod)")
