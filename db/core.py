@@ -754,6 +754,8 @@ def init_db(path=None):
         _migrate_listings_last_shared_at(conn)
         _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
+        from . import group_status          # ADMINBROKERS round 3
+        group_status.migrate(conn)
         _migrate_broker_area_code(conn)
         _migrate_area_levels(conn)
         _migrate_city(conn)

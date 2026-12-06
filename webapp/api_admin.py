@@ -320,7 +320,7 @@ def get_brokers_api(broker_id, q, signed=True):
     totals, counts = admin_brokers.summary(everyone, now)
     picked = [r for r in everyone if admin_brokers.in_filter(r, flt, now) and admin_brokers.matches(r, text)]
     return {"totals": totals, "counts_by_flag": counts,
-            "flags_ready": {code: code != "outside_group" for code in admin_brokers.FLAG_CODES},
+            "flags_ready": {code: True for code in admin_brokers.FLAG_CODES},
             "settings": admin_brokers.thresholds(), "filter": flt, "q": text, "offset": offset, "limit": limit,
             "total": len(picked), "items": picked[offset:offset + limit]}, 200
 

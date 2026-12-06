@@ -134,6 +134,11 @@ def _post(uid, outcome, error=None):
         _cache[uid] = (outcome, now)
         if outcome:
             _last_ok[uid] = now
+    try:                                   # ADMINBROKERS: Quan tri > Moi gioi shows «Ngoài nhóm» from this answer
+        from db import group_status
+        group_status.record(uid, outcome)
+    except Exception:
+        log.warning("groupgate: could not record the answer for %s", uid, exc_info=True)
     if not outcome:
         log.info("groupgate: %s is not in the test group", uid)
     return outcome
