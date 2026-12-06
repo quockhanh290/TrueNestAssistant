@@ -621,6 +621,15 @@ async def cmd_viewings(update, ctx):
     await update.message.reply_text(text, parse_mode="HTML", reply_markup=kb)
 
 
+async def send_viewings_answer(update, ctx, uid, **reply_kw):
+    """ASKVIEWINGS (06/12): a typed "hôm nay có lịch xem nào không" gets exactly the /viewings answer (same gate,
+    same list, same empty sentence, same "Xem tất cả trong app" button) as a new message."""
+    if not await _viewings_gate(update, uid, edit=False):
+        return
+    text, kb = _viewings_list(uid)
+    await ctx.bot.send_message(update.message.chat.id, text, parse_mode="HTML", reply_markup=kb, **reply_kw)
+
+
 async def cmd_viewings_cb(update, ctx):
     q = update.callback_query
     await q.answer()

@@ -154,6 +154,43 @@ def is_work_talk(text):
     return False
 
 
+def _fold(text):
+    """Lower case, Vietnamese marks removed (đ -> d): "hôm nay có lịch xem" and "hom nay co lich xem" read alike."""
+    import unicodedata
+    low = str(text or "").lower().replace("đ", "d")
+    return "".join(c for c in unicodedata.normalize("NFD", low) if unicodedata.category(c) != "Mn")
+
+
+# ASKVIEWINGS (06/12): "hôm nay có lịch xem nào không" is the broker asking for HIS viewing schedule.  Measured on
+# 6a2808a5: the accented forms got the help menu (is_work_talk via _VIEWING -> wants_help_menu), the unaccented forms
+# the off-topic redirect (plus an off-topic event).  Rules on the folded text, no AI.
+_SCHED_ASK = re.compile(
+    r"(?<![a-z])(?:lich\s+xem|lich\s+hen|hen\s+xem|lich(?=\s*(?:$|[?.!]|gi\b|nao\b|khong\b|ko\b|k\b|chua\b|"
+    r"hom\s+nay|ngay\s+mai|mai\b|nay\b|tuan\b|sang\b|chieu\b|toi\b)))"
+    r"|\bviewings?\b(?=.*\b(?:today|tomorrow|this\s+week)\b)|\b(?:today|tomorrow|this\s+week)(?:'s)?\s+viewings?\b")
+_SCHED_WHEN = re.compile(
+    r"(?<![a-z])(?:hom\s+nay|ngay\s+mai|mai|tuan|nay|sang|chieu|toi|sap\s+toi|today|tomorrow|week)(?![a-z])")
+_SCHED_Q = re.compile(r"[?？]|(?<![a-z])(?:khong|ko|k|gi|nao|chua|any|what|which)(?![a-z])")
+# Not a question about the schedule: making / changing a viewing, a how-to, one named home
+_SCHED_NOT = re.compile(
+    r"(?<![a-z])(?:dat|tao|them|huy|doi|book|cancel|reschedule|add)\s+(?:lai\s+)?(?:lich|viewing)"
+    r"|lam\s+sao|lam\s+the\s+nao|(?<![a-z])cach(?![a-z])|(?<![a-z])o\s+dau(?![a-z])|\bhow\b")
+
+
+def asks_viewing_schedule(text):
+    """The broker asks which viewings he has (today / tomorrow / this week / at all): answered with his viewing list
+    (the /viewings answer), never the help menu or the off-topic redirect.  Pure rule, no AI."""
+    raw = str(text or "")
+    if not raw.strip() or len(raw) > 160 or "\n" in raw.strip():
+        return False
+    folded = _fold(raw)
+    if not _SCHED_ASK.search(folded) or _SCHED_NOT.search(folded) or _HOME_WORD.search(raw.lower()):
+        return False
+    if is_usage_question(text) or is_trade_talk(text) or has_rental_sign(raw):
+        return False
+    return bool(_SCHED_WHEN.search(folded) or _SCHED_Q.search(folded))
+
+
 def wants_help_menu(text):
     """A how-to question (SEC4 7), or work talk (SEC5 2.2) that the intake would otherwise call generic
     not-rental (a sale ad, a job ad or a search request keeps its own answer), gets the help menu."""

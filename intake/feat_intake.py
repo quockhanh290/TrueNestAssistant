@@ -2310,6 +2310,16 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     if group_intake.is_relayed() and broker_offtopic.is_offtopic(text):
         log.info("group intake: off-topic text dropped silently uid=%s", uid)   # GROUPINTAKE: no off-topic line
         return True
+    if not group_intake.is_relayed() and broker_offtopic.asks_viewing_schedule(text):
+        # ASKVIEWINGS (06/12): a question about the broker's own viewings gets his viewing list (/viewings), not the
+        # help menu (accented) nor the off-topic redirect (unaccented).  No strike, no off-topic event, no AI.
+        from broker_clients import feat_viewings
+        await natural_delay(update)
+        await feat_viewings.send_viewings_answer(
+            update, ctx, uid,
+            **({"reply_to_message_id": target}
+               if (target := _incoming_reply_target(update, uid)) else {}))
+        return True
     if not broker_offtopic.is_offtopic(text):
         if broker_offtopic.wants_help_menu(text):
             # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
