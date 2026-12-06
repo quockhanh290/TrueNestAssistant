@@ -96,6 +96,22 @@ def get_timeline_api(broker_id, q, signed=True):
     return body, 200
 
 
+def get_listing_history_api(broker_id, listing_id, signed=True):
+    """GET /api/admin/listings/{lid}/history -> {"listing_id", "items": [...], "prices": [...]} (LISTINGHIST 06/12;
+    admin only). items: every logged change oldest first (field, old_value, new_value, changed_at, source, actor_id,
+    src_listing_id, src_broker_id); prices: the price points. 404 for a listing that does not exist."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    if not listing_id or not db.get_listing(listing_id):
+        return {"error": "not_found", "error_vi": "Không tìm thấy căn."}, 404
+    from db import listing_history
+    return {"listing_id": listing_id, "items": listing_history.listing_history(listing_id),
+            "prices": listing_history.price_history(listing_id),
+            "sources": list(listing_history.SOURCES)}, 200
+
+
 def get_timeline_pairs_api(broker_id, q, signed=True):
     """GET /api/admin/timeline/pairs?q=&limit= -> {"pairs": [...]}: the picker of the Dong thoi gian screen."""
     if not signed:

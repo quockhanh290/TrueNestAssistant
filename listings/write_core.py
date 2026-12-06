@@ -15,6 +15,7 @@ import db.client_rules as client_rules
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db import pair_events
+from db import listing_history
 from db.validate import commission_money
 from media.listing_photos import add_entry, list_entries, photo_count
 from core.utils import fmt_price
@@ -117,7 +118,8 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
             # explicit "link duplicate" choice even though missing photos
             # prevent publication; the broker asked to keep this reference.
             if duplicate_action == "link" and duplicate_of:
-                db.update_listing(listing_id, duplicate_of=duplicate_of)
+                with listing_history.change_source("dedup_merge", src_listing_id=duplicate_of):
+                    db.update_listing(listing_id, duplicate_of=duplicate_of)
                 return {"ok": True, "kind": "linked_duplicate",
                         "listing_id": listing_id, "duplicate_of": duplicate_of,
                         "missing_fields": missing, "submitted": False,
@@ -159,7 +161,8 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     if duplicate_action == "link":
         target = duplicate_of or (duplicate.get("id") if duplicate else None)
         if target:
-            db.update_listing(listing_id, duplicate_of=target)
+            with listing_history.change_source("dedup_merge", src_listing_id=target):
+                db.update_listing(listing_id, duplicate_of=target)
         return {"ok": True, "kind": "linked_duplicate", "listing_id": listing_id,
                 "duplicate_of": target, "submitted": False,
                 "enqueue_referral_check": False}

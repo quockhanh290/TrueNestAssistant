@@ -308,7 +308,8 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # "eid" (OPSLOG): an event id of the admin ops log (a12, e3...); admin-only, the handler checks _is_admin.
 # "bug" (PILOTBUG): a bug report id; /api/bugs/mine/{bug} filters by the caller (pilot_bugs.get_mine WHERE broker_id=?,
 #   404 otherwise), /api/admin/bugs/{bug} is admin-only (api_pilot checks signed + is_admin) and must reach other brokers'.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid", "bug")
+# "lid" (LISTINGHIST): any broker's listing id on /api/admin/listings/{lid}/history; admin-only, the handler checks _is_admin.
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid", "bug", "lid")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -889,6 +890,8 @@ ROUTES = [
           r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/timeline", lambda r: api_admin.get_timeline_api(
           r.broker, r.q, bool(r.auth_user))),
+    Route("GET", "/api/admin/listings/{lid}/history", lambda r: api_admin.get_listing_history_api(
+          r.broker, r.p["lid"], bool(r.auth_user))),
     Route("GET", "/api/admin/timeline/pairs", lambda r: api_admin.get_timeline_pairs_api(
           r.broker, r.q, bool(r.auth_user))),
     Route("POST", "/api/admin/timeline/nudge", lambda r: api_admin.post_timeline_nudge_api(

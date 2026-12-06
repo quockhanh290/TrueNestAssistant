@@ -11,6 +11,7 @@ from media import photos
 from .refresh import log_refresh_claim
 from . import same_home
 from . import pair_events
+from . import listing_history
 import uuid
 from media.listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
@@ -209,6 +210,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
         from geo import locations
         place = locations.infer_city(
             parsed, raw_text, default_city=broker_default_city(conn, broker_id))
+        listing_history.stamp(conn, listing_history.source_for(changed_by), actor_id=broker_id, at=now)
         conn.execute(
             "INSERT INTO tg_listings (id, broker_id, raw_text, photos, photo_file_ids, photo_urls,"
             " parsed, missing_fields, status, content_hash, created_at, updated_at,"
@@ -242,6 +244,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
                 "UPDATE brokers SET approved_count = approved_count + 1"
                 " WHERE user_id = ?", (broker_id,),
             )
+        listing_history.clear(conn)
         conn.commit()
         conn.close()
         return (listing_id, dropped) if lenient else listing_id
@@ -446,11 +449,13 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
         if public_changed:
             sets.append("public_updated_at = ?")
             vals.insert(-1, vals[-2])
+        listing_history.stamp(conn)     # LISTINGHIST: the caller's change_source, else 'unknown'
         conn.execute(
             f"UPDATE tg_listings SET {', '.join(sets)} WHERE id = ?", vals
         )
         if stored and new_parsed is not None:
             _follow_address_edit(conn, listing_id, old_parsed, new_parsed)
+        listing_history.clear(conn)
         conn.commit()
         conn.close()
     if {"parsed", "photo_hashes", "photo_phashes"} & set(fields):
@@ -516,6 +521,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
             conn.close()
             return True
         now = _now() if now is None else now
+        listing_history.stamp(conn, listing_history.source_for(changed_by), at=now)
         guard, guard_args = ("", ()) if only_if_status is None else (" AND status = ?", (only_if_status,))
         if new_status == "submitted" and old_status != "submitted":
             won = conn.execute(
@@ -545,6 +551,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
                 "UPDATE brokers SET approved_count = approved_count + 1"
                 " WHERE user_id = ?", (row["broker_id"],),
             )
+        listing_history.clear(conn)
         conn.commit()
         conn.close()
     if "rented" in (new_status, old_status):
@@ -579,10 +586,12 @@ def refresh_listing(listing_id, broker_id=None, claimed_status="available",
             conn.close()
             return False
         now = _now()
+        listing_history.stamp(conn, "broker_edit" if broker_id is not None else None, actor_id=broker_id, at=now)
         conn.execute(
             "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
             (now, now, listing_id),
         )
+        listing_history.clear(conn)
         conn.commit()
         conn.close()
         if broker_id is not None:
@@ -623,7 +632,9 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                 return False
             now = _now()
             _log_field_edit(conn, listing_id, field, row["private_note"], value, changed_by, now)
+            listing_history.stamp(conn, listing_history.source_for(changed_by), at=now)
             conn.execute("UPDATE tg_listings SET private_note = ?, updated_at = ? WHERE id = ?", (value, now, listing_id))
+            listing_history.clear(conn)
             conn.commit()
             return True
     from core import schema as master_schema
@@ -644,6 +655,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
         missing = json.loads(row["missing_fields"])
         status = row["status"]
         now = _now()
+        listing_history.stamp(conn, listing_history.source_for(changed_by), at=now)
 
         def _filled(v):
             return v is not None and v != "" and v != {}
@@ -735,6 +747,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             (json.dumps(missing, ensure_ascii=False), listing_id),
         )
 
+        listing_history.clear(conn)
         conn.commit()
         conn.close()
         if field != "description":

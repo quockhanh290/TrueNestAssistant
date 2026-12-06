@@ -14,6 +14,7 @@ from telegram.ext import ContextTypes
 
 from core import config
 import db
+from db import listing_history
 import db.matching as matching
 import db.client_rules as client_rules
 import db.listing_rules as listing_rules
@@ -2447,7 +2448,7 @@ async def _enrich_advance(q, ctx, uid, save):
             if added:
                 p["highlights"] = hls + added
                 try:
-                    db.update_listing(lid, parsed=p)
+                    listing_history.update_as_broker(lid, parsed=p)
                 except db.FieldError as exc:
                     from intake.feat_intake import bot_field_error_message
                     await q.edit_message_text(

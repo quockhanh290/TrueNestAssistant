@@ -784,6 +784,8 @@ def init_db(path=None):
         pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
         from . import pilot_bugs
         pilot_bugs.migrate(conn)    # PILOTBUG: reports, feedback, group drafts
+        from . import listing_history
+        listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -940,8 +942,11 @@ def _migrate_area_levels(conn):
         levels = locations.area_levels(parsed.get("district"))
         if levels.get("ward"):
             parsed["ward"] = levels["ward"]
+            from . import listing_history
+            listing_history.stamp(conn, "system")     # LISTINGHIST: schema migration
             conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
                          (json.dumps(parsed, ensure_ascii=False), row["id"]))
+            listing_history.clear(conn)
             listing_updates += 1
     if client_updates or listing_updates:
         log.info("area-level backfill: clients=%d listings=%d", client_updates, listing_updates)

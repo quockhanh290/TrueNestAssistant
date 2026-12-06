@@ -12,6 +12,7 @@ from telegram.ext import ContextTypes
 from geo import cities
 from core import config
 import db
+from db import listing_history
 import db.money as money
 import db.listing_rules as listing_rules
 import db.deals as deals
@@ -900,7 +901,7 @@ async def _commit_addphotos(uid, chat_id, ctx):
     raw = listing["raw_text"]
     if pend["captions"]:
         raw = (raw + "\n" + "\n".join(pend["captions"])).strip()
-    db.update_listing(pend["listing_id"], raw_text=raw)
+    listing_history.update_as_broker(pend["listing_id"], raw_text=raw)
     ctx.user_data.pop("adding_photos", None)
     try:
         await ctx.bot.send_message(
