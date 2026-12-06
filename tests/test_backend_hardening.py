@@ -65,15 +65,22 @@ def free_port():
     return port
 
 
+# Bang nhat ky van hanh (PILOTLOG), tao luoi khi ghi loi lan dau va ghi ca loi 400
+# kem ma moi gioi: khong phai du lieu nghiep vu nen khong tinh vao "DB khong doi".
+OPS_LOG_TABLES = frozenset({"pilot_errors", "bot_reply_log"})
+
+
 def snapshot(path):
-    """Every row of every table — "the DB did not change" means this is
-    equal before and after."""
+    """Every row of every business table — "the DB did not change" means this
+    is equal before and after. Ops-log tables (OPS_LOG_TABLES) are skipped."""
     c = sqlite3.connect(path)
     try:
         out = {}
         for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table'"
                               " AND name NOT LIKE 'sqlite_%' ORDER BY name"):
-            out[t] = c.execute(f'SELECT * FROM "{t}" ORDER BY rowid').fetchall()
+            if t in OPS_LOG_TABLES:
+                continue
+            out[t] =c.execute(f'SELECT * FROM "{t}" ORDER BY rowid').fetchall()
         return out
     finally:
         c.close()
