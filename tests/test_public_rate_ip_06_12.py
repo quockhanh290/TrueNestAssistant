@@ -56,3 +56,39 @@ class RealIpCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HotlinkCase(unittest.TestCase):
+    def test_referer_rules(self):
+        ok = public_rate.referer_ok
+        self.assertTrue(ok("", "staging.truenest.vn"))
+        self.assertTrue(ok(None, "x"))
+        self.assertTrue(ok("https://staging.truenest.vn/kho", "staging.truenest.vn"))
+        self.assertTrue(ok("https://app.truenest.vn/v3/", "other"))
+        self.assertTrue(ok("https://web.telegram.org/k/", "x"))
+        self.assertFalse(ok("https://evil.example.com/page", "staging.truenest.vn"))
+        self.assertFalse(ok("https://truenest.vn.evil.com/", "staging.truenest.vn"))
+        with patch.dict(os.environ, {"PUBLIC_HOTLINK": "0"}):
+            self.assertTrue(ok("https://evil.example.com/", "x"))
+        with patch.dict(os.environ, {"PUBLIC_MEDIA_REFERER_ALLOW": "partner.vn"}):
+            self.assertTrue(ok("https://www.partner.vn/", "x"))
+
+    def test_server_blocks_foreign_referer_on_media_only(self):
+        public_rate.clear()
+        srv = server.Server(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            def status(path, ref):
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
+                c.request("GET", path, headers={"Referer": ref} if ref else {})
+                r = c.getresponse().status
+                c.close()
+                return r
+            m = "/media/" + "0" * 32 + ".jpg"
+            self.assertEqual(status(m, "https://evil.example.com/"), 403)
+            self.assertEqual(status(m, None), 404)
+            self.assertEqual(status("/api/health", "https://evil.example.com/"), 200)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            public_rate.clear()

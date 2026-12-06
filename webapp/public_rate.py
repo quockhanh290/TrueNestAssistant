@@ -68,3 +68,25 @@ def allowed(kind, ip, now=None):
 def clear():
     for w in _windows.values():
         w.clear()
+
+
+# ---- hotlink guard for /media (HOTLINK 06/12)
+_OWN_SUFFIXES = ("truenest.vn", "telegram.org", "t.me")
+
+
+def referer_ok(referer, host):
+    """False only when a Referer names ANOTHER site (an <img> embedded elsewhere). An empty Referer (Telegram
+    clients, previews, address bar, privacy settings) always passes. PUBLIC_HOTLINK=0 turns the guard off;
+    PUBLIC_MEDIA_REFERER_ALLOW adds comma-separated host suffixes."""
+    if (os.environ.get("PUBLIC_HOTLINK") or "1") == "0" or not referer:
+        return True
+    from urllib.parse import urlparse
+    try:
+        ref_host = (urlparse(referer).hostname or "").lower()
+    except ValueError:
+        return True
+    if not ref_host:
+        return True
+    own = {str(host or "").split(":")[0].lower(), *_OWN_SUFFIXES,
+           *[x.strip().lower() for x in (os.environ.get("PUBLIC_MEDIA_REFERER_ALLOW") or "").split(",") if x.strip()]}
+    return any(ref_host == o or ref_host.endswith("." + o) for o in own if o)
