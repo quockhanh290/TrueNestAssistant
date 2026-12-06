@@ -75,6 +75,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
 import public_rate  # noqa: E402
+import read_meter  # noqa: E402
 import kho_public  # noqa: E402
 import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
 import landing_public  # noqa: E402
@@ -1696,6 +1697,12 @@ class Handler(BaseHTTPRequestHandler):
                     consent_stop = consent_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
                     if consent_stop:
                         return self._json(*consent_stop)
+                    if method == "GET" and str(route.pattern).startswith("/api/"):
+                        # READMETER 06/12: count the read; over the (default OFF) soft limit it is slowed, never refused
+                        ops = getattr(self, "_ops_session", False)
+                        n_reads = read_meter.note_read(broker_id)
+                        read_meter.apply_soft_limit(broker_id, n_reads,
+                                                    exempt=bool(ops or config.is_admin(broker_id) or db.is_unlimited(broker_id)))
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest
