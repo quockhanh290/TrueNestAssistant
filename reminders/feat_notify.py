@@ -21,16 +21,33 @@ log = logging.getLogger("linh")
 async def send_listing_match_notice(ctx, payload):
     """Render the domain-produced S8 notice as a Telegram message."""
     from db.listing_match_notice import new_listing_match_notice
+    from telegram.error import Forbidden
+    from db import remindlog
     broker_id = payload.get("broker_id")
-    notice = new_listing_match_notice(
-        broker_id, payload.get("listing_id"), payload.get("now_ts") or db.core._now())
+    now_ts = payload.get("now_ts") or db.core._now()
+    notice = new_listing_match_notice(broker_id, payload.get("listing_id"), now_ts)
     if not notice:
         return
     rows = [[InlineKeyboardButton(b["text"], callback_data=b["callback_data"])]
             for b in notice["buttons"]]
-    await ctx.bot.send_message(chat_id=broker_id, text=notice["text"],
-                               parse_mode="HTML",
-                               reply_markup=InlineKeyboardMarkup(rows))
+    # T13FIX 06/12: close the claimed reminder_log rows like reminders/feat_reminders.py does; before this they stayed
+    # 'claimed' and pilot_progress T13 («Nhận tin căn phù hợp với khách») never counted. Errors still propagate.
+    claims = notice.get("claims") or []
+    try:
+        await ctx.bot.send_message(chat_id=broker_id, text=notice["text"],
+                                   parse_mode="HTML",
+                                   reply_markup=InlineKeyboardMarkup(rows))
+    except Forbidden:
+        for ref_id, window_key in claims:
+            remindlog.mark_skipped("listing_match", ref_id, window_key, "skipped_blocked")
+        raise
+    except Exception as exc:
+        for ref_id, window_key in claims:
+            remindlog.mark_failed("listing_match", ref_id, window_key, str(exc), error_obj=exc, now_ts=now_ts)
+        raise
+    sent_at = db.core._now()
+    for ref_id, window_key in claims:
+        remindlog.mark_sent("listing_match", ref_id, window_key, sent_at)
 
 
 def _prefs_text(uid):

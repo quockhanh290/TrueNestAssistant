@@ -68,4 +68,7 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
         buttons.append({"text": f"👥 Xem cả {len(items)} khách",
                         "callback_data": f"lclients:{listing_id}:0"})
     buttons.append({"text": "Tắt loại này", "callback_data": "notify:off:notify_match"})
-    return {"text": "\n".join(lines), "buttons": buttons}
+    # T13FIX 06/12: the caller marks these reminder_log rows sent/failed after Telegram answers (pilot_progress T13
+    # counts status='sent'); keys = (ref_id, window_key) exactly as claimed above.
+    claims = [(listing_id, (item.get("client") or {}).get("id")) for item in items]
+    return {"text": "\n".join(lines), "buttons": buttons, "claims": claims}
