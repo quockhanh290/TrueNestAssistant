@@ -1341,6 +1341,12 @@ async def send_outbox_notifications(ctx):
                 if payload.get("broker_id"):
                     from reminders import feat_notify
                     await feat_notify.send_listing_match_notice(ctx, payload)
+            elif n["ntype"] == "client_match":
+                # PILOTBUG D (T13): client saved with area + price + bedrooms -> one M1 notice for the matches in stock.
+                payload = n.get("payload") or {}
+                if payload.get("broker_id") and payload.get("client_id"):
+                    from reminders import feat_notify
+                    await feat_notify.send_client_match_notice(ctx, payload)
             elif n["ntype"] == "dup_question_closed":
                 # FIXPACK (c2): a duplicate question answered on the mini app.
                 payload = n.get("payload") or {}
