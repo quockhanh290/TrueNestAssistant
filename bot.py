@@ -265,7 +265,7 @@ async def _outbox_send_job(ctx):
                     from account.consent_gate import terms_markup
                     from db import broker_terms
                     await ctx.bot.send_message(chat_id=broker_id, reply_markup=terms_markup(lang),
-                                               text=consent.fee_notice_text(broker_terms.numbers(), lang))
+                                               text=consent.fee_notice_text(broker_terms.numbers(), lang, broker_id=broker_id))
                 elif broker_id:
                     if consent.state(broker_id) in ("ok", "off"):      # RECONSENT: gate switched off since
                         continue

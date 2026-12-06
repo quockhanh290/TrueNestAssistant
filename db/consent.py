@@ -336,9 +336,13 @@ def fee_notice_due(payload, path=None):
     return not broker_terms.has_accepted(broker_id, version, path=path)
 
 
-def fee_notice_text(numbers, lang="vi"):
+def fee_notice_text(numbers, lang="vi", broker_id=None, path=None):
+    """T-RECONSENT-FEE with the numbers and the broker's own address (brokers.broker_pronoun: «bạn» when none chosen)."""
     from account.consent_text import TEXTS
+    from .brokers import broker_pronoun
     text = TEXTS["T-RECONSENT-FEE"]["en" if lang == "en" else "vi"]
+    word = broker_pronoun(broker_id, path=path)
+    text = text.replace("<<Pn>>", word[:1].upper() + word[1:]).replace("<<pn>>", word)
     return text.replace("{rate}", str(numbers["rate_text"])).replace("{days}", str(numbers["window_days"]))
 
 

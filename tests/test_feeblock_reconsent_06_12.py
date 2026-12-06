@@ -93,5 +93,5 @@ def test_fee_change_queues_one_message_per_broker_who_agreed_an_older_fee_versio
 def test_fee_notice_text_uses_the_numbers():
     from account.consent_text import TEXTS
     vi = consent.fee_notice_text({"rate_text": "25%", "window_days": 60}, "vi")
-    assert vi == TEXTS["T-RECONSENT-FEE"]["vi"].replace("{rate}", "25%").replace("{days}", "60")
+    assert vi == TEXTS["T-RECONSENT-FEE"]["vi"].replace("{rate}", "25%").replace("{days}", "60").replace("<<Pn>>", "Bạn")   # no broker = «bạn»
     assert "{" not in consent.fee_notice_text({"rate_text": "25%", "window_days": 60}, "en")
