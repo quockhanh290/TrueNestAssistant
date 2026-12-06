@@ -76,6 +76,22 @@ Khanh đã quyết: `/s/` giữ ảnh căn như hiện tại (ảnh 10 và 14 kh
 | 26–27 | Robot Ember: đầu tròn có ăng-ten lửa (nền mực), khối đặc mắt lửa (nền cam nhạt) | 640×640 |
 | 28 | So sánh 8 ảnh đại diện (robot hiện tại, 4 robot Daisy mới, lửa, 2 robot Ember) trong danh sách chat ở 54/28/20 px | 390×844 |
 
+## 2c. Vòng 3 (05/12, sau ý Khanh)
+Khanh đã quyết: **Daisy dùng robot hiện tại của landing** → bản chính thức là ảnh **29** (640×640, nền cam, giống 04). Logo: «Tổ + nhà nhưng quả trứng ko đẹp» → 5 phương án tổ + nhà không trứng, không chấm tròn. Ember: thêm kiểu.
+
+| Số | Ảnh | Nhận xét đo trên mẫu (ảnh 35, 41) |
+|---|---|---|
+| 30 | Logo I: nhà vẽ nét ngồi trong lòng tổ | đọc ra nhà trong tổ; ở 16 px chỗ chân nhà chạm vòng tổ hơi rối |
+| 31 | Logo J: mái là các nét tổ đan chéo, thân nhà đặc có cửa | rõ ở mọi cỡ; nhìn giống túp lều/nhà tranh |
+| 32 | Logo K: tổ ôm chân ngôi nhà đặc | khối đặc nên rõ nhất ở 16 px và ảnh tròn 20 px |
+| 33 | Logo L: nhà ghép từ nét tổ cong | dễ đọc thành cái lều hay tam giác hơn là ngôi nhà |
+| 34 | Logo M: mái nhà trên ba nét tổ xếp tầng | ở 16 px ba nét dính thành một khối |
+| 35 | So sánh A (có trứng, để đối chiếu) với I–M: 112 / 32 / 16 px, ảnh tròn 54/28/20 px, nền tối | 1200×630 |
+| 36–40 | Ember: lửa đặc đơn giản, lửa nét đôi, nhà có than hồng, robot họ Daisy có ăng-ten lửa, ngọn nến; đều nền mực + nét cam nhạt | 640×640 |
+| 41 | Danh sách chat: Daisy đã chốt ở dòng đầu, dưới là 8 kiểu Ember (05, 26, 27, 36–40); cột phải đặt Daisy và Ember cạnh nhau ở 20 px | 390×844 |
+
+Phân biệt Daisy và Ember ở 20 px chủ yếu nhờ màu nền: mọi kiểu Ember nền mực đều tách rõ khỏi Daisy nền cam. Riêng 27 (nền cam nhạt) sát màu Daisy. 39 (robot họ Daisy) ở 20 px chỉ khác Daisy ở màu nền.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.
