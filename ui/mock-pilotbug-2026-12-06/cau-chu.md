@@ -50,17 +50,19 @@ Từng việc (tên cho môi giới KHÁC tên ở màn Quản trị — cần t
 | T2 | Xác nhận hoặc sửa thẻ căn | Bấm «Đúng rồi» dưới thẻ căn bot gửi, hoặc sửa một mục của căn. | Xem căn → `/listings` |
 | T3 | Nhập một khách đang tìm căn | Thêm khách và nhu cầu: khu vực, giá, số phòng ngủ. | Thêm khách → `/clients/new` |
 | T4 | Gửi link căn cho khách | Chọn căn rồi bấm Chia sẻ để tạo link gửi khách. | Chọn căn → `/listings` |
-| T5 | Đặt một lịch xem | Ghi lịch xem cho khách, hoặc để khách tự đặt từ link. | Đặt lịch → `/viewings/new` |
-| T6 | Đăng tìm căn với môi giới khác | Gửi nhu cầu của khách để môi giới khác có căn phù hợp báo lại. | Đăng tìm → `/xbroker` |
+| T5 | Đặt một lịch xem | Ghi lịch xem cho khách. Muốn thử phía khách: mở link căn bằng trình duyệt điện thoại, không cần Telegram. | Đặt lịch → `/viewings/new` |
+| T6 | Đăng tìm căn với môi giới khác | Gửi nhu cầu của khách để môi giới khác có căn phù hợp báo lại. Cần một môi giới thử khác cùng làm. | Đăng tìm → `/xbroker` |
 | T7 | Liên kết Zalo hoặc WhatsApp | Liên kết để chuyển tiếp bài từ Zalo hoặc WhatsApp về bot. | Liên kết → `/settings/bridges` |
 | T8 | Trả lời câu hỏi của TrueNest | Bot hỏi vào ngày 1, 3 và 7. Bấm nút trả lời hoặc gõ vài chữ. | Mở bot → chat bot |
-| T9 | Mở trang môi giới cá nhân | Trang gom các căn đang cho thuê của bạn, gửi một link cho khách. | Mở trang → `/settings/kho` |
-| T10 | Ghi kết quả buổi xem hoặc giao dịch | Sau buổi xem, ghi khách thích căn nào, hoặc ghi giao dịch đã chốt. | Ghi kết quả → `/viewings` |
+| T9 | Mở trang môi giới cá nhân | Trang gom các căn đang cho thuê của bạn. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch. | Mở trang → `/settings/kho` |
+| T10 | Ghi kết quả buổi xem hoặc giao dịch | Sau buổi xem, ghi khách thích căn nào, hoặc ghi giao dịch đã chốt. Ghi «đã xem» được từ 15 phút trước giờ hẹn. | Ghi kết quả → `/viewings` |
 | T11 | Thêm bot vào nhóm Telegram của bạn | Bot đọc bài bạn đăng trong nhóm và tự lưu căn. | Thêm bot → link `t.me/<bot>?startgroup` |
 | T12 | Gửi lại một căn cũ để cập nhật | Chuyển tiếp lại bài của căn đã có (ví dụ đổi giá), bot sẽ hỏi có cập nhật không. | Mở bot → chat bot |
 | T13 | Nhận tin căn phù hợp với khách | Bot tự báo khi có căn mới phù hợp với khách bạn đã nhập. | Xem khách → `/clients` |
 | T14 | Nhận bản tin sáng và nhắc lịch xem | Bot gửi bản tin mỗi sáng và nhắc trước giờ xem. | Bật nhắc → `/profile/notifications` |
 | T15 | Cài mặc định khi đăng căn | Đặt sẵn cọc, thuê tối thiểu, thú cưng để bot khỏi hỏi lại. | Cài đặt → `/settings/defaults` |
+
+Khanh duyệt 06/12 (sau 8d2ec966): câu T5, T6, T9, T10 ở bảng trên thay bằng bản trong `cho-duyet-huong-dan.md`. T13 giữ câu cũ tới khi Khanh duyệt câu mới (tính năng báo căn sẵn có khi nhập khách, làm sau). Q13: không ghép cặp.
 
 ## 2. «Báo lỗi» (dùng lâu dài)
 
