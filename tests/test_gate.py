@@ -21,6 +21,7 @@ EXPECTED_FEATURE_TIER = {
     "commission": "free", "refresh": "free", "send2client": "free",
     "followup": "free", "broadcast": "premium", "s_stock": "premium",
     "bridge": "free",   # BRIDGEFREE: Khanh chốt 05/12/2026, cầu Zalo/WA thuộc gói Miễn phí (thay Q3 04/12)
+    "dashboard": "premium",   # TIERSPLIT: Khanh 06/12/2026, thống kê Dashboard chỉ Premium
 }
 
 

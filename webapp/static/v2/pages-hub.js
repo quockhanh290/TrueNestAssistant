@@ -111,6 +111,8 @@
     /* /api/today thuộc mọi gói; biểu đồ tuần cần Pro. Không để 403 của
        biểu đồ chặn các khối tổng quan miễn phí. */
     UI.load(body, function () { return API.today(); }, function (d) {
+      /* TIERSPLIT 06/12: thống kê Dashboard chỉ Premium (máy chủ gửi dashboard_locked = lời từ chối gói chung). */
+      if (d.dashboard_locked) return UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked });
       return dashboardToday(d) + stats(d) + overview(d) + '<div data-week-chart style="margin-top:10px"></div>';
     }, { what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(3) + UI.skCard(80)), empty: UI.emptyState('chart', 'Chưa có dữ liệu', `Dữ liệu sẽ hiện khi ${UI.address()} có căn hoặc lịch xem.`), onData: function () {
       var week = body.querySelector('[data-week-chart]'); if (!week) return;

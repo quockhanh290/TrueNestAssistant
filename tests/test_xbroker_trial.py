@@ -32,6 +32,7 @@ def _proposal(rid, listing):
     return api.submit_propose(5002, rid, [listing])
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_first_proposal_consumes_one_trial(trial_db):
     _, listing = trial_db
     rid = _request()
@@ -39,6 +40,7 @@ def test_first_proposal_consumes_one_trial(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_resubmit_does_not_consume(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -46,6 +48,7 @@ def test_resubmit_does_not_consume(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_release_and_rehold_does_not_consume_twice(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -55,6 +58,7 @@ def test_release_and_rehold_does_not_consume_twice(trial_db):
     assert trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_renter_bot_request_does_not_consume(trial_db):
     _, listing = trial_db
     ordinary = _request(); _proposal(ordinary, listing)
@@ -65,6 +69,7 @@ def test_renter_bot_request_does_not_consume(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_unlimited_tier_does_not_consume(trial_db):
     _, listing = trial_db
     free = _request(); _proposal(free, listing)
@@ -77,6 +82,7 @@ def test_unlimited_tier_does_not_consume(trial_db):
     assert trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_failed_save_refunds(trial_db, monkeypatch):
     _, listing = trial_db
     rid = _request(); calls = []
@@ -90,6 +96,7 @@ def test_failed_save_refunds(trial_db, monkeypatch):
     assert len(calls) == 1 and trial.get_trial_usage(5002, "xbroker_match") == 0
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_parallel_first_proposals_take_one_trial_each_at_most(trial_db):
     _, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)
@@ -97,6 +104,7 @@ def test_parallel_first_proposals_take_one_trial_each_at_most(trial_db):
     assert api.hold_xbroker_slot(5002, _request())[1] != 200
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_trial_count_same_on_bot_and_web(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -107,6 +115,7 @@ def test_trial_count_same_on_bot_and_web(trial_db):
     assert code == 200 and web["trial"]["remaining"] == -1
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_exhausted_blocks_hold_on_bot_and_web(trial_db):
     path, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)
@@ -122,6 +131,7 @@ def test_exhausted_blocks_hold_on_bot_and_web(trial_db):
     assert "hết 3 lượt" in msg.text.lower()
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_exhausted_rule_matches_screen_text(trial_db):
     _, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)

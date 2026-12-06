@@ -13,7 +13,9 @@ TRIAL_LIMITS = {
 
 
 TRIAL_TIER = {
-    "xbroker_match": "premium",
+    # TIERSPLIT (Khanh 06/12/2026): RECEIVING cross-broker requests is unlimited for every plan (Free included), so
+    # check_trial answers (True, -1) and nothing is consumed. POSTING stays 3 uses for life on Free (xbroker_post).
+    "xbroker_match": "free",
     "xbroker_post": "premium",
 }
 

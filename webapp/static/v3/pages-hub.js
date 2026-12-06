@@ -251,6 +251,8 @@
     }
     /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
     UI.load(body, function () { return API.today(); }, function (d) {
+      /* TIERSPLIT 06/12: thong ke Dashboard chi Premium; may chu gui loi tu choi goi chung (dashboard_locked), man hien khoi moi nang cap san co. */
+      if (d.dashboard_locked) return U3.fix(UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked }));
       if (dashEmpty(d)) return '';
       last = d;
       return dashBody(d);

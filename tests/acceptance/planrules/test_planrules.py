@@ -570,6 +570,7 @@ def test_f1_m3_premium_receives_leads_without_a_count(h, who):
     assert matching.receiver_may_get_lead(PREM) == (True, None)
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_f2_m3_free_receives_while_trial_uses_remain_and_stops_at_zero(h):
     from db import matching
     stored(h, FREE, "free")
@@ -580,6 +581,7 @@ def test_f2_m3_free_receives_while_trial_uses_remain_and_stops_at_zero(h):
     assert matching.receiver_may_get_lead(FREE) == (False, 0)
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_f3_m3_free_trial_count_is_the_same_on_web(h):
     stored(h, FREE, "free")
     code, body = h.web("GET", "/api/trial/xbroker_match", uid=FREE)

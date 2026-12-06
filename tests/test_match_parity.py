@@ -377,6 +377,7 @@ def test_lead_notification_needs_pro_requester(match_db):
     assert ctx.sent == []
 
 
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_lead_notification_free_responder_needs_trial_uses_left(match_db):
     """RX (owner 18/10): a free responder gets the lead while xbroker_match
     trial uses remain, with the count; none left, no notice.

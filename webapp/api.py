@@ -2405,8 +2405,15 @@ def get_today(broker_id, first_name=None):
     if not gate.fee_is_shown(broker_id):
         month_summary["fee_paid_vnd"] = None
         month_summary["fee_owed_vnd"] = None
-    trends = _today_trends(broker_id, start, all_listings, open_all,
-                           gate.fee_is_shown(broker_id))
+    # TIERSPLIT (Khanh 06/12): Dashboard statistics are Premium (gate feature "dashboard", admin switch
+    # TIER_PREMIUM_DASHBOARD). A Free broker still gets the home-screen data; the statistics leave the server empty
+    # and "dashboard_locked" carries the shared tier refusal, which the Dashboard screen shows as the Premium gate.
+    dash_refusal = gate.feature_refusal(broker_id, "dashboard", source="web")
+    if dash_refusal:
+        trends, month_summary = None, None
+    else:
+        trends = _today_trends(broker_id, start, all_listings, open_all,
+                               gate.fee_is_shown(broker_id))
     debt = db.overdue_fees(broker_id)
     fee_due = ({"count": debt["count"], "total_vnd": debt["total_vnd"],
                 "oldest_overdue_days": debt["oldest_overdue_days"]} if debt["count"] else None)
@@ -2415,6 +2422,7 @@ def get_today(broker_id, first_name=None):
         "first_name": (first_name or "").strip(),
         "fee_due": fee_due,      # DEBTGATE: the "Phí cần thanh toán" line of the home screen
         "trends": trends,
+        "dashboard_locked": _tier_refusal_body(dash_refusal) if dash_refusal else None,
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
         "followups": followups,
