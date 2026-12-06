@@ -156,6 +156,19 @@ Chữ ảnh giới thiệu Ember: 3 phương án tiếng Anh (640×360, kiểu 6
 - 79 B: «TrueNest Rental Assistant» / «Tell me what you need. / I'll bring the homes.» / Budget & area · Real photos · Pick a viewing time
 - 80 C: «Your home search, by chat» / «Rent in Da Nang, / one chat away» / Homes from local agents · Clear prices · Book a viewing
 
+## 2h. Vòng 8 (05/12)
+Khanh chọn chữ Ember **B** nguyên văn. Logo: «Thêm 1 vòng nữa»; chưa chọn hướng nào.
+
+**Ảnh 87: ảnh giới thiệu Ember chính thức**, chữ B, giá «12.5M ₫/month».
+Đối chiếu ba lời hứa của B với code bot khách:
+- «Budget & area» / «I'll bring the homes»: **đã xác minh**. Bot hỏi đủ ngân sách, số phòng ngủ, khu vực (thiếu bước nào thì hỏi bước đó) rồi mới tìm căn. Căn đến từ kho của môi giới, theo cùng một hàm ghép căn với khách; trong đợt thử, khu ít môi giới thì có thể không có căn nào.
+- «Real photos»: **đã xác minh có ảnh, thiếu bằng chứng là ảnh "thật"**. Hàm ghép căn loại mọi căn không có ít nhất 1 ảnh, nên căn gửi khách luôn có ảnh do môi giới đăng. Code không kiểm ảnh có đúng là ảnh chụp căn đó hay không.
+- «Pick a viewing time»: **đã xác minh**. Trong chat có nút «Viewings / Lịch xem» mở trang chọn giờ (mini app mở ngay trong Telegram). Khách chọn một hay nhiều khung giờ trong 7 ngày tới, mỗi ngày 9 khung (9–11 giờ, 13–16 giờ, 18–19 giờ), cách hiện tại ít nhất 4 giờ; môi giới xác nhận một giờ. Khách chọn giờ đề nghị, chưa phải giờ chốt ngay.
+
+Logo, 5 hướng phác mới, khác mọi thứ đã thử:
+81 dấu tích ✓ bằng cành cây có lá («True» = thật) · 82 con chim nhỏ, chủ của tổ · 83 hai mảnh ghép khớp nhau (môi giới + người thuê) · 84 con dấu tròn «TRUENEST · ĐÀ NẴNG», chữ T giữa · 85 mặt trời trên sóng biển Đà Nẵng.
+**Ảnh 86:** tổng hợp 34 phương án từ vòng 1 tới 8, thu nhỏ cạnh nhau, ghi vòng để loại dần.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

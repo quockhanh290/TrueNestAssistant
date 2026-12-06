@@ -492,6 +492,48 @@ SKETCHES = [
           '<circle cx="30" cy="35" r="1.8" fill="%s"/></svg>' % C["clay"])),
 ]
 
+# vong 8 (Khanh: «Them 1 vong nua»): 5 huong khac moi thu da thu (nha+to, bong bong chat, nha robot, nha mot net, 73-77)
+_SV = '<svg width="100" height="100" viewBox="0 0 64 64">%s</svg>'
+SKETCHES_8 = [
+    ("81-huong-dau-tich-canh-cay", "Dấu tích bằng cành cây", "«True» là đúng, là thật: dấu tích ✓ làm từ một cành cây có lá, vật liệu chim kết tổ.",
+     _box(_SV % ('<path d="M13 34 L26 47 L49 20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+                 '<path d="M47 22 C47 12 55 8 60 6 C59 14 55 21 47 22 Z" fill="#fff"/>'))),
+    ("82-huong-con-chim", "Con chim nhỏ", "Chủ nhân của tổ: một chú chim tối giản đang đậu, không có nhà. Gần gũi, dễ làm linh vật phụ.",
+     _box(_SV % ('<path d="M12 40 C12 28 24 21 35 25 C39 17 49 17 52 23 L59 25 L52 29 C52 41 42 48 30 48 L19 53 L21 46 C15 45 12 43 12 40 Z" fill="#fff"/>'
+                 '<path d="M22 42 C30 42 37 39 41 34" fill="none" stroke="%s" stroke-width="3.5" stroke-linecap="round"/>' % C["clay"]))),
+    ("83-huong-manh-ghep", "Hai mảnh ghép khớp nhau", "Môi giới và người thuê là hai mảnh ghép; TrueNest làm chúng khớp. Không có nhà, không có tổ.",
+     _box(_SV % ('<path d="M10 16 H30 V25 A5 5 0 1 1 30 35 V48 H10 Z" fill="#fff"/>'
+                 '<path d="M34 16 H54 V48 H34 V37 A5 5 0 1 0 34 23 Z" fill="#fff" opacity=".55"/>'))),
+    ("84-huong-con-dau-tron", "Con dấu tròn", "Như con dấu bảo chứng «tin thật»: chữ TRUENEST · ĐÀ NẴNG chạy quanh vòng, chữ T ở giữa.",
+     _box('<svg width="110" height="110" viewBox="0 0 64 64"><defs><path id="seal" d="M32 32 m-21 0 a21 21 0 1 1 42 0 a21 21 0 1 1 -42 0"/></defs>'
+          '<circle cx="32" cy="32" r="29" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="1.5"/>'
+          '<text font-family="JBM" font-size="7.2" letter-spacing="1.6" fill="#fff"><textPath href="#seal">TRUENEST · ĐÀ NẴNG ·</textPath></text>'
+          '<text x="32" y="38.5" text-anchor="middle" font-family="SG" font-weight="700" font-size="18" fill="#fff">T</text></svg>')),
+    ("85-huong-song-bien-mat-troi", "Sóng biển + mặt trời Đà Nẵng", "Bản địa: mặt trời mọc trên sóng biển Mỹ Khê. Nói «Đà Nẵng» trước, «nhà» để cho tên gọi lo.",
+     _box(_SV % ('<circle cx="32" cy="30" r="11" fill="#fff"/>'
+                 '<path d="M6 40 Q13 34 20 40 T34 40 T48 40 T62 40" fill="none" stroke="%s" stroke-width="9" stroke-linecap="round"/>'
+                 '<path d="M6 40 Q13 34 20 40 T34 40 T48 40 T62 40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+                 '<path d="M10 50 Q17 44 24 50 T38 50 T52 50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>' % C["clay"]))),
+]
+
+
+def overview():
+    """Moi huong da thu tu vong 1, thu nho canh nhau de loai dan."""
+    items = [(k, mark(k, 70, "#fff", C["clay"]) if k != "B" else
+              "<div style='width:70px;height:70px;border-radius:16px;background:%s;display:grid;place-items:center'>%s</div>" % (C["clay"], mark("B", 44, "#fff")), v)
+             for v, ks in (
+        ("v1", "ABC"), ("v2", "DEFGH"), ("v3", "IJKLM"), ("v4", ["Ka", "Kb", "Kc", "Kd", "Ke"]), ("v5", ["Kf", "Kg"]),
+        ("v6", ["Na", "Nb", "Nc", "Nd"])) for k in ks]
+    for v, lst in (("v7", SKETCHES), ("v8", SKETCHES_8)):
+        for f, _, _, mk in lst:
+            items.append((f[:2], "<div style='zoom:%s'>%s</div>" % (".34" if f[:2] == "73" else ".47", mk), v))
+    cells = "".join(f"""<div style='display:flex;flex-direction:column;align-items:center;gap:5px'>
+        <div style='width:84px;height:84px;display:grid;place-items:center;overflow:hidden'>{m}</div>
+        <div class='mono' style='font-size:11.5px;color:{C["ink3"]}'>{k} · {v}</div></div>""" for k, m, v in items)
+    return page(1200, 630, f"""<div style='padding:18px 26px 8px'><div class='mono' style='font-size:14px;color:{C["clay"]};letter-spacing:.08em'>MỌI HƯỚNG LOGO ĐÃ THỬ · vòng 1 → 8 · {len(items)} phương án</div></div>
+      <div style='display:grid;grid-template-columns:repeat(12,1fr);row-gap:10px;padding:4px 18px'>{cells}</div>""")
+
+
 EMBER_COPY = [  # (ten tep, ten phu, dong 1, dong 2, ba nhan) - chu MOI, chua duyet
     ("78-ember-chu-A", "Rental assistant · Da Nang", "Find a home in Da Nang", "without the endless scrolling",
      ("Matched to your needs", "Real photos", "Book viewings in chat")),
@@ -734,6 +776,10 @@ SHOTS = [
     # vong 7, 05/12: phac huong logo + 3 phuong an chu anh gioi thieu Ember
     *[(f, 600, 315, (lambda f=f, n=n, d=d, m=m: sketch(f[:2], n, d, m))) for f, n, d, m in SKETCHES],
     *[(f, 640, 360, (lambda a=a, b=b, c=c, d=d: intro_ember_copy(a, b, c, d))) for f, a, b, c, d in EMBER_COPY],
+    # vong 8, 05/12
+    *[(f, 600, 315, (lambda f=f, n=n, d=d, m=m: sketch(f[:2], n, d, m))) for f, n, d, m in SKETCHES_8],
+    ("86-tong-hop-moi-huong-da-thu", 1200, 630, overview),
+    ("87-ember-CHOT-gioi-thieu-B-640x360", 640, 360, lambda: intro_ember_copy(*EMBER_COPY[1][1:])),
 ]
 
 
