@@ -184,7 +184,8 @@ async def _post_original(ctx, broker_id, text, photos, label):
             updates.append(_message(broker_id, m, label,
                                     caption=caption if i == 0 else None,
                                     mg_id=mg_id))
-    return updates
+    # REMINDGATE2: message_id 0 = the send door did not post it (broker outside the test group); no intake update
+    return [u for u in updates if u["message"]["message_id"]]
 
 
 async def _bridge_off(ctx, broker_id, channel):

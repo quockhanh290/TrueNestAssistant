@@ -297,8 +297,10 @@ def _has_remaining_broker(request, *, path=None):
             " WHERE l.status='submitted' AND b.user_id>0 AND COALESCE(b.notify_match,1)=1"
             " AND NOT EXISTS (SELECT 1 FROM match_responses r WHERE r.request_id=?"
             "   AND r.responder_broker_id=l.broker_id)", (request["id"],)).fetchall()]
+    from . import group_status
+    excluded = group_status.renter_excluded(path)          # REMINDGATE2 door 2: outside the test group
     for broker_id in broker_ids:
-        if match._broker_refusal(broker_id, path=path):
+        if broker_id in excluded or match._broker_refusal(broker_id, path=path):
             continue
         items = match.request_matching_listings(
             request, responder_broker_id=broker_id, limit=None, path=path).get("items") or []

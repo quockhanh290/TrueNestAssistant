@@ -329,7 +329,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 new_message = await q.message.reply_text(
                     text, parse_mode="HTML", reply_markup=kb)
                 new_id = getattr(new_message, "message_id", None)
-                if ids and new_id is not None:
+                if ids and new_id:          # 0 = not sent (REMINDGATE2 send door)
                     new_key = (uid, new_id)
                     session = _new_stale_session(uid, new_id)
                     session["message_id"] = new_id

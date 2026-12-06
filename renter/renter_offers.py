@@ -489,12 +489,15 @@ def _broker_rows(row, now, photo_token=None):
             (request_id,)).fetchall()
     intents = {item["broker_id"]: dict(item) for item in intent_rows}
     contacted = {broker_id for broker_id, item in intents.items() if item["status"] != "declined"}
-    from db import broker_terms
+    from db import broker_terms, group_status
+    excluded = group_status.renter_excluded()
     for data in grouped.values():
         # FEEBLOCK (Khanh 01/12): a broker stopped by an overdue fee leaves the page, unless the renter is already
         # in his flow (an invitation pending or booked). terms_missing never hides homes from the renter.
+        # REMINDGATE2 door 2: a broker outside the test group leaves the page the same way.
         held = intents.get(data["id"])
-        if not (held and held["status"] in ("pending", "booked")) and broker_terms.is_fee_blocked(data["id"], now=now):
+        if not (held and held["status"] in ("pending", "booked")) and (
+                data["id"] in excluded or broker_terms.is_fee_blocked(data["id"], now=now)):
             continue
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []
@@ -524,6 +527,8 @@ def _kho_units(copies, pinned):
     if not by_id:
         return []
     banned = unit_pick.banned_brokers([broker_id for broker_id, _ in by_id.values()])
+    from db import group_status        # REMINDGATE2 door 2: outside the test group = not shown, like banned
+    banned = set(banned) | group_status.renter_excluded()
     groups = [set(group) for group in unit_pick.same_unit_groups(list(by_id))]
     try:
         index = public_stock.stock_index()[1]

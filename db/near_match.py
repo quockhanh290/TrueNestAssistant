@@ -92,9 +92,13 @@ def _decoded_listings(path=None, *, _conn=None):
         rows = _conn.execute(
             "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id "
             "WHERE b.user_id>0 AND COALESCE(b.notify_match,1)=1").fetchall()
+    from . import group_status
+    excluded = group_status.renter_excluded(path)          # REMINDGATE2 door 2: outside the test group
     out = []
     for raw in rows:
         row = dict(raw)
+        if row.get("broker_id") in excluded:
+            continue
         try:
             row["parsed"] = json.loads(row.get("parsed") or "{}")
         except (TypeError, ValueError):
