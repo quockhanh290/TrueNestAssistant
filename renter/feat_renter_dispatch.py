@@ -73,6 +73,8 @@ def _booking_viewing_id(payload):
 
 
 _first_block_next_scan = 0.0
+# REMINDGATE2: the marker the broker bot's send door reads (same value as core's PASS; renter/ never imports the gate)
+FEE_PASS = {"groupgate": "pass"}
 
 
 def reset_first_block_timer():
@@ -101,7 +103,8 @@ async def send_first_block_notices(ctx):
             await ctx.bot.send_message(
                 chat_id=broker_id, text=broker_terms.first_block_text(broker_id),
                 reply_markup=InlineKeyboardMarkup(
-                    [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]))
+                    [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]),
+                rate_limit_args=FEE_PASS)        # fee message: passes the broker bot's test-group send door
             broker_terms.mark_first_block_sent(broker_id)
         except Exception as exc:
             forbidden = type(exc).__name__ == "Forbidden"

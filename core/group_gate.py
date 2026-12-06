@@ -61,6 +61,8 @@ def reset_state():
         _cache.clear()
         _last_ok.clear()
         _notice_at.clear()
+        _drop_logged.clear()
+        _excluded_memo.clear()
         _ops_warned[0] = False
 
 
@@ -137,6 +139,8 @@ def _post(uid, outcome, error=None):
     try:                                   # ADMINBROKERS: Quan tri > Moi gioi shows «Ngoài nhóm» from this answer
         from db import group_status
         group_status.record(uid, outcome)
+        with _lock:
+            _excluded_memo.clear()         # door 2 reads this table
     except Exception:
         log.warning("groupgate: could not record the answer for %s", uid, exc_info=True)
     if not outcome:
@@ -205,6 +209,99 @@ async def allowed_async(uid, bot):
         else:
             return _post(uid, None, e)
     return _post(uid, outcome)
+
+
+# --- door 1: every new message the broker bot sends (REMINDGATE2, Khanh 06/12) -------------------------------------
+# tgkit.tg_rate_limit.IntakeRateLimiter (broker bot only) asks outbound_allowed() before a new message goes into a
+# private chat. A refused message is not sent and the caller gets a stand-in result (message_id 0), never an error, so
+# nothing is retried or marked «blocked the bot». Calls that must reach a broker outside the group carry
+# rate_limit_args=PASS: fee / debt messages and the gate's own refusal (no text is ever inspected).
+PASS = {"groupgate": "pass"}
+DROP_LOG_GAP = 600
+_drop_logged = {}  # uid -> last INFO line
+
+
+def mask_id(uid):
+    """Log form of a Telegram id: only the last 3 digits."""
+    return "***" + str(uid or "")[-3:]
+
+
+def is_pass(rate_limit_args):
+    return isinstance(rate_limit_args, dict) and rate_limit_args.get("groupgate") == "pass"
+
+
+async def outbound_allowed(uid, bot, endpoint="sendMessage"):
+    """True when the broker bot may put a new message into private chat `uid` (same rule and cache as the bot door).
+    Exempt accounts / switch off answer at once without a Telegram call; getChatMember itself is not a message, so
+    the limiter lets it through and nothing nests."""
+    try:
+        uid = int(uid)
+    except (TypeError, ValueError):
+        return True
+    if await allowed_async(uid, bot):
+        return True
+    now = _clock()
+    with _lock:
+        last = _drop_logged.get(uid)
+        due = last is None or now - last >= DROP_LOG_GAP
+        if due:
+            _drop_logged[uid] = now
+    if due:
+        log.info("groupgate: %s to broker %s not sent (outside the test group)", endpoint, mask_id(uid))
+    return False
+
+
+# --- door 2: selection time (REMINDGATE2) -------------------------------------------------------------------------
+# Renter matching (leads, «find more», near leads, viewing invitations, homes shown to a renter) and the
+# broker-to-broker recipients in feat_match leave out brokers outside the group when they are CHOSEN. That code is
+# sync and runs in three processes, so it never calls Telegram: it reads broker_group_status (written by _post on
+# every real answer). UNKNOWN_EXCLUDED: a broker with no «in the group» answer yet counts as outside; the broker
+# bot's refresh job asks Telegram about him within REFRESH_CAP calls per run. Switch off -> empty set.
+EXCLUDED_TTL = 15
+REFRESH_AGE = 3600
+REFRESH_CAP = 20
+UNKNOWN_EXCLUDED = True
+_excluded_memo = {}  # path -> (checked_at, frozenset)
+
+
+def excluded_ids(path=None):
+    """Broker ids not to be chosen for a renter or as a broker-to-broker recipient. No Telegram call."""
+    if not enabled():
+        return frozenset()
+    now = _clock()
+    with _lock:
+        hit = _excluded_memo.get(path)
+    if hit is not None and now - hit[0] < EXCLUDED_TTL:
+        return hit[1]
+    from db import group_status
+    try:
+        ids = group_status.not_confirmed_ids(all_brokers=group_id() is None,
+                                             unknown_out=UNKNOWN_EXCLUDED, path=path)
+    except Exception:  # noqa: BLE001 - unreadable table: keep the last answer, else nobody is left out here
+        log.warning("groupgate: excluded set unreadable", exc_info=True)
+        return hit[1] if hit is not None else frozenset()
+    result = frozenset(i for i in ids if not exempt(i))
+    with _lock:
+        _excluded_memo[path] = (now, result)
+    return result
+
+
+async def refresh_statuses(bot, cap=REFRESH_CAP, path=None):
+    """Broker bot job: ask Telegram about brokers with no answer yet or an answer older than REFRESH_AGE,
+    at most `cap` getChatMember calls per run. Returns the number of calls."""
+    if not enabled() or group_id() is None:
+        return 0
+    from db import group_status
+    calls = 0
+    for uid in group_status.refresh_due(_clock() - REFRESH_AGE, limit=cap * 3, path=path):
+        if calls >= cap:
+            break
+        if exempt(uid):
+            continue
+        clear_cache(uid)              # a real answer, so the row's time moves on
+        await allowed_async(uid, bot)
+        calls += 1
+    return calls
 
 
 # --- notices ------------------------------------------------------------------------------------------------------
@@ -279,7 +376,7 @@ async def send_refusal(bot, uid, lang="vi"):
         return False
     try:
         await bot.send_message(chat_id=uid, text=bot_refusal_text(uid, lang),
-                               reply_markup=join_markup(lang))
+                               reply_markup=join_markup(lang), rate_limit_args=PASS)
         return True
     except Exception:  # noqa: BLE001 - a broker who never started the bot cannot be messaged
         log.info("groupgate: refusal to %s not delivered", uid, exc_info=True)
@@ -327,10 +424,11 @@ async def bot_gate(update, context):
     if notice_due(user.id):
         try:
             if getattr(message.chat, "type", "private") == "private":
-                await message.reply_text(bot_refusal_text(user.id, lang), reply_markup=join_markup(lang))
+                await message.reply_text(bot_refusal_text(user.id, lang), reply_markup=join_markup(lang),
+                                         rate_limit_args=PASS)
             else:   # a post in a broker group: answer privately, never in the group
                 await context.bot.send_message(chat_id=user.id, text=bot_refusal_text(user.id, lang),
-                                               reply_markup=join_markup(lang))
+                                               reply_markup=join_markup(lang), rate_limit_args=PASS)
         except Exception:  # noqa: BLE001
             log.info("groupgate: refusal to %s not delivered", user.id, exc_info=True)
     raise ApplicationHandlerStop

@@ -325,12 +325,19 @@ def _response_listings(rp):
     return lids, scores
 
 
+def _reachable_responses(resps):
+    """REMINDGATE2 door 2: responders outside the test group are not offered as relay / connect recipients."""
+    excluded = _group_gate.excluded_ids()
+    return [rp for rp in resps or [] if rp.get("responder_broker_id") not in excluded]
+
+
 def _responses_text_kb(r, resps):
     """Summary text + relay buttons for the requesting broker.
 
     Responder identities stay anonymous ("Môi giới N") until both sides
     agree to connect via the relay.
     """
+    resps = _reachable_responses(resps)
     client_id = r.get("client_id")
     c = db.get_client(client_id) if client_id else None
     client_name = client_html((c.get("name") if c else None) or "khách")
@@ -377,7 +384,7 @@ async def _send_full_summary(ctx, r):
     delivery = renter_owner.owner_delivery(r)
     if delivery["route"] != "broker":
         return
-    resps = db.list_responses(r["id"])
+    resps = _reachable_responses(db.list_responses(r["id"]))
     if not resps:
         return
     text, kb = _responses_text_kb(r, resps)
@@ -738,12 +745,13 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
     # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a free
     # broker while xbroker_match trial uses remain, and the notice says how
     # many; no use left, no notice. One shared reader: db.lead_recipients.
+    excluded = _group_gate.excluded_ids()      # REMINDGATE2 door 2: chosen from broker_group_status, no Telegram call
     for rec in db.lead_recipients(
             request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None,
             only_broker=only_broker):
         uid = rec["broker_id"]
-        if not await _group_gate.allowed_async(uid, ctx.bot):    # GROUPGATE: never pick a broker outside the group
-            log.info("lead %s: broker %s skipped, not in the test group", request_id, uid)
+        if uid in excluded:                    # GROUPGATE: never pick a broker outside the group
+            log.info("lead %s: broker %s skipped, not in the test group", request_id, _group_gate.mask_id(uid))
             continue
         due = db.broker_quiet_until(uid, db.core._now())    # QUIETPRON: this lead waits for his quiet hours
         if due > db.core._now():
@@ -942,7 +950,7 @@ async def _send_admin_action_notice(ctx, payload):
             "📝 Ghi giao dịch", web_app=WebAppInfo(url=webapp_url("/deals/new", **params)))]])
     await ctx.bot.send_message(
         chat_id=broker_id, text=text, parse_mode=payload.get("parse_mode"),
-        reply_markup=markup)
+        reply_markup=markup, rate_limit_args=_group_gate.PASS)   # REMINDGATE2: bill / fee decisions always go
 
 
 async def _handle_bridge_outbox_row(ctx, n):
@@ -1139,12 +1147,8 @@ async def send_outbox_notifications(ctx):
                 db_notify.mark_notification_dropped(n["id"], "broker_blocked_bot")
                 log.info("outbox %s skipped: broker %s blocked the bot", n.get("id"), target)
             continue
-        # GROUPGATE (Khanh 05/12): a broker outside the test group gets no background DM; his data stays.
-        if target and not await _group_gate.allowed_async(target, ctx.bot):
-            if db_notify.claim_notification(n["id"]):
-                db_notify.mark_notification_dropped(n["id"], "broker_not_in_test_group")
-                log.info("outbox %s skipped: broker %s not in the test group", n.get("id"), target)
-            continue
+        # GROUPGATE: a broker outside the test group is handled by the one send door (tgkit.tg_rate_limit,
+        # REMINDGATE2), not per kind here; fee messages carry group_gate.PASS.
         # QUIETPRON: an unprompted DM to a broker in his own quiet hours waits (row kept, same order) until they end.
         due = db_notify.outbox_quiet_due(n["ntype"], n.get("payload"))
         if due:
@@ -1470,7 +1474,8 @@ async def send_outbox_notifications(ctx):
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=feat_payment.payment_instructions_text(deal),
-                        parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal))
+                        parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal),
+                        rate_limit_args=_group_gate.PASS)       # REMINDGATE2: fee message, passes the group gate
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
@@ -1528,7 +1533,7 @@ async def send_outbox_notifications(ctx):
                         sent = await ctx.bot.send_message(chat_id=broker_id, text=head + "\n\n" + batch_text,
                                                           parse_mode="HTML", reply_markup=batch_kb)
                         new_id = getattr(sent, "message_id", None)
-                        if new_id is not None:      # same session bookkeeping as the morning brief's first stale item
+                        if new_id:                  # 0 = not sent (REMINDGATE2); same session bookkeeping as the morning brief's first stale item
                             session = feat_stale._new_stale_session(broker_id, new_id)
                             if session is not None:
                                 session["message_id"] = new_id
@@ -1690,7 +1695,7 @@ async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     db.mark_responses_seen(r["id"])
-    resps = db.list_responses(r["id"])
+    resps = _reachable_responses(db.list_responses(r["id"]))
     c = db.get_client(r["client_id"])
     client_name = client_html((c.get("name") if c else None) or "khách")
     if not resps:
@@ -1723,6 +1728,9 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     target_id = int(target)
+    if target_id in _group_gate.excluded_ids():     # REMINDGATE2: recipient outside the test group (existing text)
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"], reply_markup=menu_button_keyboard())
+        return
     if uid == r["broker_id"]:
         # Requester side: can only message brokers that responded.
         if not db.has_responded(r["id"], target_id):
@@ -1779,6 +1787,11 @@ async def _handle_relay_message(update, ctx, rl, text):
     if not db.match.request_open(r):
         ctx.user_data.pop("relaying", None)
         await update.message.reply_text("Yêu cầu này đã đóng, em không chuyển tin được nữa.")
+        return
+    if rl.get("to_id") in _group_gate.excluded_ids():     # REMINDGATE2: recipient left the test group meanwhile
+        ctx.user_data.pop("relaying", None)
+        await update.message.reply_text(
+            f"Em chưa chuyển được tin này, {get_pronoun(uid)} thử lại sau nhé.")      # existing sentence
         return
     sender_label = rl.get("sender_label") or _relay_label(uid, r)
     fwd = (f"💬 {sender_label} (qua TrueNest) muốn trao đổi về yêu cầu"
@@ -1841,6 +1854,8 @@ async def match_connect_request(update, ctx):
     # rows always carry status and are checked by may_connect above.
     if decision != "ok" and request and "status" not in request:
         decision = "ok"
+    if decision == "ok" and responder_id in _group_gate.excluded_ids():
+        decision = "closed"          # REMINDGATE2: responder outside the test group (existing sentence)
     if decision != "ok":
         pn = get_pronoun(uid)
         await q.answer(f"Nút này không dành cho {pn}." if decision == "not_owner"
@@ -1899,7 +1914,8 @@ async def match_connect_accept(update, ctx):
         return
     uid = q.from_user.id
     request = db.get_match_request(req_id)
-    if request and not db.match.request_open(request):
+    if request and (not db.match.request_open(request)
+                    or request.get("broker_id") in _group_gate.excluded_ids()):   # REMINDGATE2: requester left
         await q.answer("Yêu cầu này đã đóng, không kết nối được nữa.", show_alert=True)
         return
     pn = get_pronoun(uid)

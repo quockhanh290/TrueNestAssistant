@@ -366,8 +366,27 @@ async def _heartbeat_job(ctx):
         log.warning("heartbeat job failed: %s", e)
 
 
+def install_outbound_group_gate(app):
+    """REMINDGATE2 door 1: the broker bot's rate limiter checks every new private message against the test group
+    (tgkit.tg_rate_limit.IntakeRateLimiter._group_gate_drop). Only this bot; the renter and ops bots have their own."""
+    limiter = getattr(app.bot, "rate_limiter", None)
+    if limiter is not None and hasattr(limiter, "gate_bot"):
+        limiter.gate_bot = app.bot
+
+
+async def _groupgate_refresh_job(ctx):
+    """REMINDGATE2 door 2: keep broker_group_status fresh for selection time (<= REFRESH_CAP getChatMember a run)."""
+    try:
+        from core import group_gate
+        await group_gate.refresh_statuses(ctx.bot)
+    except Exception as e:
+        log.warning("groupgate refresh failed: %s", e)
+
+
 def register_jobs(app):
     from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(_groupgate_refresh_job, interval=30, first=5, name="groupgate_refresh",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(_heartbeat_job, interval=30, first=1, name="bot_heartbeat")
     app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
@@ -2826,6 +2845,7 @@ def main():
     from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
+    install_outbound_group_gate(app)
     install_group_gate(app)
     install_flood_gate(app)
     install_early_handlers(app)

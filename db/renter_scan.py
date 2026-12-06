@@ -72,6 +72,9 @@ def _broker_leads_enabled(broker_id, *, path=None, conn=None):
     if conn is None:
         with closing(connect(path)) as own_conn:
             return _broker_leads_enabled(broker_id, conn=own_conn)
+    from . import group_status      # REMINDGATE2 door 2: a broker outside the test group gets no renter lead
+    if broker_id in group_status.renter_excluded(path):
+        return False
     row = conn.execute("SELECT COALESCE(notify_match,1) FROM brokers WHERE user_id=?",
                        (broker_id,)).fetchone()
     return bool(row and row[0])

@@ -472,9 +472,12 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                 grouped.setdefault(row["broker_id"], []).append(row["listing_id"])
             eligible = {}
             held_homes = 0          # RENTERTIMESACK: homes of agents who cannot take the times now
+            from db import group_status       # REMINDGATE2 door 2: outside the test group = not invited
+            excluded = group_status.renter_excluded(path)
             for broker_id, listing_ids in grouped.items():
                 cooldown = refresh.get_refresh_cooldown(broker_id, path=path)
-                locked = broker_terms.is_fee_blocked(broker_id, now=now, path=path) or (cooldown and float(cooldown) > now)
+                locked = (broker_id in excluded or broker_terms.is_fee_blocked(broker_id, now=now, path=path)
+                          or (cooldown and float(cooldown) > now))
                 if not locked:
                     eligible[broker_id] = listing_ids
                 else:
@@ -746,8 +749,10 @@ def reopen_closed_by(conn, viewing_id, now, path=None):
                     for row in group]
         for broker_id, cards in by_broker.items()
     }
+    from db import group_status        # REMINDGATE2 door 2: no reopened invitation to a broker outside the group
+    excluded = group_status.renter_excluded(path)
     for other_id, reopened in by_broker.items():
-        if not reopened:
+        if not reopened or other_id in excluded:
             continue
         state = conn.execute("SELECT status FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                              (request_id, other_id)).fetchone()

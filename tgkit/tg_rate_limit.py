@@ -58,6 +58,19 @@ MESSAGE_ENDPOINTS = frozenset({
     "copyMessages", "forwardMessage", "forwardMessages"})
 
 
+def stand_in_result(endpoint, chat_id):
+    """What Telegram would answer, with message_id 0 (no real message has id 0): callers keep working, nothing is
+    retried, and the send is never mistaken for «the broker blocked the bot» (no Forbidden is raised)."""
+    if endpoint in ("copyMessage",):
+        return {"message_id": 0}
+    if endpoint in ("copyMessages", "forwardMessages"):
+        return [{"message_id": 0}]
+    message = {"message_id": 0, "date": int(time.time()), "chat": {"id": int(chat_id), "type": "private"}}
+    if endpoint == "sendMediaGroup":
+        return [message]
+    return message
+
+
 def is_low_priority():
     """True inside the bridge's re-post of an original (intake.bridge_relay.suppress_relay)."""
     try:
@@ -81,6 +94,8 @@ class IntakeRateLimiter(AIORateLimiter):
         self.low_held = 0          # re-posts held back at least once (for logs/tests)
         self._chat_buckets = {}    # private chat id -> (FIFO lock, AsyncLimiter) (CHATPACE)
         self.chat_paced = 0        # messages that had to wait for their chat's bucket
+        self.gate_bot = None       # REMINDGATE2: set by bot.py once the broker bot exists (None = no group check)
+        self.gate_dropped = 0      # messages not sent: recipient outside the test group
 
     def _chat_bucket(self, endpoint, data):
         if endpoint not in MESSAGE_ENDPOINTS:
@@ -116,8 +131,40 @@ class IntakeRateLimiter(AIORateLimiter):
         return (self._retry_after_event.is_set()
                 and (base is None or base.has_capacity(SOFT_MIN_FREE)))
 
+    async def _group_gate_drop(self, endpoint, data, rate_limit_args):
+        """REMINDGATE2 door 1: stand-in result when a new message to a private chat must not go out, else None.
+        Only new messages to a private chat (chat_id > 0) without business_connection_id (a customer's chat in the
+        Business secretary is not a broker); edits, callback answers, getChatMember and group posts pass untouched."""
+        if self.gate_bot is None or endpoint not in MESSAGE_ENDPOINTS:
+            return None
+        data = data or {}
+        if data.get("business_connection_id"):
+            return None
+        try:
+            chat_id = int(data.get("chat_id"))
+        except (TypeError, ValueError):
+            return None
+        if chat_id <= 0:
+            return None
+        from core import group_gate
+        if group_gate.is_pass(rate_limit_args):
+            return None
+        try:
+            if await group_gate.outbound_allowed(chat_id, self.gate_bot, endpoint):
+                return None
+        except Exception:  # noqa: BLE001 - the gate never breaks a send; allowed_async has its own grace rule
+            log.warning("groupgate check failed for a send; sent anyway", exc_info=True)
+            return None
+        self.gate_dropped += 1
+        return stand_in_result(endpoint, chat_id)
+
     async def process_request(self, callback, args, kwargs, endpoint, data,
                               rate_limit_args):
+        dropped = await self._group_gate_drop(endpoint, data, rate_limit_args)
+        if dropped is not None:
+            return dropped
+        if isinstance(rate_limit_args, dict):      # our marker; AIORateLimiter takes an int (max retries) or None
+            rate_limit_args = rate_limit_args.get("max_retries")
         if endpoint in COSMETIC_ENDPOINTS:
             if not self._room_now():
                 self.dropped += 1

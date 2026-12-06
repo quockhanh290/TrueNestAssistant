@@ -72,6 +72,8 @@ def kho_cards(path=None):
     with closing(connect(path)) as conn:
         copies = public_stock.kho_copies(conn, path)
     banned = unit_pick.banned_brokers([broker_id for broker_id, _ in copies], path)
+    from db import group_status        # REMINDGATE2 door 2: a broker outside the test group is not a member either
+    banned = set(banned) | group_status.renter_excluded(path)
     groups = {}
     for broker_id, listing in copies:
         card = index.get(listing["id"])
