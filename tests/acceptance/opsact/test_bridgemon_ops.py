@@ -132,6 +132,19 @@ def codes(buttons):
 
 
 def web_apps(buttons):
+    # OPSLOG 06/12 (Khanh): with an https WEBAPP_URL every ops message starts with exactly one row «Xem chi tiết»
+    # -> /v3/admin/ops/<id> (none without https). It is checked here and left out of the list, so the remaining
+    # web_app buttons stay as strict as before.
+    from core import config
+    buttons = list(buttons or [])
+    detail = [r for r in buttons if any(isinstance(v, dict) and "/v3/admin/ops/" in v["web_app"]["url"] for _, v in r)]
+    if str(config.WEBAPP_URL).startswith("https://"):
+        assert len(detail) == 1 and buttons[0] is detail[0], buttons
+        assert len(detail[0]) == 1 and detail[0][0][0] == "Xem chi tiết", detail
+        assert re.fullmatch(r"https://staging\.example\.test/v3/admin/ops/[^/]+", detail[0][0][1]["web_app"]["url"]), detail
+        buttons = buttons[1:]
+    else:
+        assert detail == [], detail
     out = []
     for row in buttons:
         for label, value in row:

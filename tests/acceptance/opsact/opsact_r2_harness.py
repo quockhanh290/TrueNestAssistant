@@ -83,6 +83,15 @@ def coded(buttons, alert_id, env="staging", pair=None):
     .../v3/admin/timeline/<request>/<broker> (khớp `pair` nếu có) được đứng cạnh các nút callback; nó không vào
     danh sách trả về. Mọi nút khác vẫn phải là callback act:."""
     out, head, web = [], f"act:{env}:{alert_id}:", []
+    # OPSLOG 06/12 (Khanh): with an https app address every ops message starts with exactly one row
+    # «Xem chi tiết» -> /v3/admin/ops/<id>; it is checked and left out, every other button is checked as before.
+    buttons = [list(r) for r in (buttons or [])]
+    detail = [r for r in buttons if any("/v3/admin/ops/" in str(b[1]) for b in r)]
+    assert len(detail) <= 1, f"more than one «Xem chi tiết» row: {detail}"
+    if detail:
+        assert buttons[0] is detail[0] and len(detail[0]) == 1 and detail[0][0][0] == "Xem chi tiết", detail
+        assert re.fullmatch(r"\{'web_app': \{'url': 'https://[^']+/v3/admin/ops/[^/']+'\}\}", str(detail[0][0][1])), detail
+        buttons = buttons[1:]
     for label, data in flat(buttons):
         if data.startswith("{'web_app'"):
             m = re.fullmatch(r"\{'web_app': \{'url': '(https://[^']+)/v3/admin/timeline/([^/']+)/(\d+)'\}\}", data)

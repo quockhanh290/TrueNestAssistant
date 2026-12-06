@@ -3,6 +3,8 @@
 
 No test talks to Telegram: tgkit.admin_notify._post is the only HTTP point (OPSBOT 1.2) and is replaced here (R7:
 the transport, not the function under test)."""
+import re
+
 import pytest
 
 from khoreview_harness import (ADMIN, BROKER_TOKEN, BUTTON_TEXT, OPS_TOKEN, START_URL, T0, app, need,  # noqa: F401
@@ -35,8 +37,18 @@ def wire(monkeypatch, world):
     return w
 
 
+def _rows(payload):
+    """OPSLOG 06/12 (Khanh): every ops message starts with exactly one «Xem chi tiết» row -> /v3/admin/ops/<id>.
+    Checked here and removed; the rows that remain are the ones the caller asked for."""
+    rows = payload["reply_markup"]["inline_keyboard"]
+    head = rows[0]
+    assert len(head) == 1 and head[0]["text"] == "Xem chi tiết", rows
+    assert re.fullmatch(r"https://[^/]+/v3/admin/ops/[^/]+", head[0]["web_app"]["url"]), rows
+    return rows[1:]
+
+
 def _button(payload):
-    return payload["reply_markup"]["inline_keyboard"][0][0]
+    return _rows(payload)[0][0]
 
 
 def _sends(wire):
@@ -50,7 +62,7 @@ def test_send_via_ops_posts_one_web_app_button_with_the_ops_token(wire):
     token, method, payload = wire.calls[0]
     assert token == OPS_TOKEN and method == "sendMessage"                                    # spec v2 5, D15
     assert payload["chat_id"] == ADMIN and payload["text"] == "Kho: 5 nhóm"
-    assert payload["reply_markup"] == {"inline_keyboard": [[{"text": BUTTON_TEXT, "web_app": {"url": START_URL}}]]}
+    assert _rows(payload) == [[{"text": BUTTON_TEXT, "web_app": {"url": START_URL}}]]
     assert "parse_mode" not in payload                                                       # v1 8.2: plain text
 
 
@@ -58,10 +70,11 @@ def test_send_sync_takes_reply_markup_and_keeps_its_old_shape(wire):
     # spec v2 5: L1 adds reply_markup=None to send_sync; R1 = the old call sends exactly the old payload.
     from tgkit import admin_notify
     assert admin_notify.send_sync("x") is True
-    assert "reply_markup" not in wire.calls[0][2]
+    assert _rows(wire.calls[0][2]) == []                    # OPSLOG 06/12: the old call now carries only the detail row
+    assert {k: v for k, v in wire.calls[0][2].items() if k != "reply_markup"} == {"chat_id": ADMIN, "text": "x"}
     markup = {"inline_keyboard": [[{"text": "a", "url": "https://x.test"}]]}
     assert admin_notify.send_sync("y", reply_markup=markup) is True
-    assert wire.calls[1][2]["reply_markup"] == markup
+    assert _rows(wire.calls[1][2]) == markup["inline_keyboard"]
 
 
 def test_staging_label_and_broker_fallback_come_from_opsbot(wire, monkeypatch):

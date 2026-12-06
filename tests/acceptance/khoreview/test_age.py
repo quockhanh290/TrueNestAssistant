@@ -6,6 +6,7 @@ which is read at the real time, sees them as due exactly like kho_age.tick(now=.
 import asyncio
 import json
 import sqlite3
+import re
 import time
 from collections import defaultdict
 from contextlib import closing
@@ -209,8 +210,11 @@ def test_rented_vs_available_hides_the_home_and_tells_khanh_once(world, wire):
     assert token == OPS_TOKEN and payload["chat_id"] == ADMIN
     assert payload["text"] == ("Kho: một căn bị báo trái nhau (11,5tr · 2PN · 65m² · Hải Châu). 1 môi giới báo Đã "
                                "thuê, 1 môi giới báo Còn trống. Căn đã ẩn khỏi kho.")
-    assert payload["reply_markup"] == {"inline_keyboard": [[{"text": "Xem tin cũ",
-                                                             "web_app": {"url": f"{WEBAPP_URL}/v2/admin/khoage"}}]]}
+    # OPSLOG 06/12 (Khanh): every ops message starts with one «Xem chi tiết» row -> /v3/admin/ops/<id>; the old row stays as is.
+    rows = payload["reply_markup"]["inline_keyboard"]
+    assert len(rows) == 2 and len(rows[0]) == 1 and rows[0][0]["text"] == "Xem chi tiết"
+    assert re.fullmatch(re.escape(WEBAPP_URL) + r"/v3/admin/ops/[^/]+", rows[0][0]["web_app"]["url"])
+    assert rows[1] == [{"text": "Xem tin cũ", "web_app": {"url": f"{WEBAPP_URL}/v2/admin/khoage"}}]
     ka().tick(path=world.path, now=time.time() + 60)
     assert len([c for c in wire.calls if c[1] == "sendMessage"]) == 1  # once
     assert world.stock_ids() == []

@@ -2,6 +2,8 @@
 
 ACCEPTANCE FILE: written by the gate. Do not edit, skip or xfail.
 """
+import re
+
 import pytest
 
 from opsact_r2_harness import ADMIN, BROKER, HOUR, STRANGER, BeforeSQL
@@ -140,7 +142,10 @@ def test_unhide_restores_the_status_seen_exactly_once(r5):
     r5.act(aid, "hide.ok")
     back = r5.act(aid, "unhide")
     assert back["ok"] is True and back["kind"] == "undone", back
-    assert back["buttons"] == []
+    # OPSLOG 06/12 (Khanh): the only button left is the one «Xem chi tiết» row -> /v3/admin/ops/<id>
+    assert len(back["buttons"]) == 1 and len(back["buttons"][0]) == 1, back["buttons"]
+    label, value = back["buttons"][0][0]
+    assert label == "Xem chi tiết" and re.fullmatch(r"https://[^/]+(/[^/]+)*/v3/admin/ops/[^/]+", value["web_app"]["url"]), back["buttons"]
     assert r5.status(lid) == "negotiating"
     again = r5.act(aid, "unhide")
     assert again["kind"] == "already"
