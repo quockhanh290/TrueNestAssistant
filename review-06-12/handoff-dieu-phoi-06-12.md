@@ -16,7 +16,7 @@
 
 ## Cập nhật 07:10 Calgary
 - LANDING4 chốt (e90c25e3, review-06-12/handoff-landing4-06-12.md): đã lên 6d714414 (trang khách thuê 7 câu + giãn dòng tiêu đề MG). Treo: A7, B, C, E.
-- A7 bước 3 trang khách thuê: Khanh phản bác landing «chọn căn = chọn môi giới» (đúng). Câu điều phối đề xuất, CHỜ Khanh trả lời: «Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.»
+- A7 bước 3 trang khách thuê: Khanh phản bác landing «chọn căn = chọn môi giới» (đúng). Khanh DUYỆT câu: «Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.»
 - OPSLOG + agent đổi gói: đã nhắn lần 2 chốt + ghi bàn giao riêng; lúc ghi chưa commit.
 - Câu lệnh mở phiên mới: review-06-12/prompts-ban-giao-06-12.md.
 

@@ -37,7 +37,8 @@ agent ghi «Không dừng tiến trình nào không do chính bạn khởi độ
 Tiếp việc landing truenest.vn từ phiên LANDING4 06/12. Đọc review-06-12/handoff-landing4-06-12.md trên main
 (cách deploy, lệnh test, chỗ ảnh, cách chụp màn thật). Làm theo thứ tự, mỗi việc một commit, chụp 390px sáng/tối
 Việt + Anh để Khanh duyệt:
-A7. Trang khách thuê bước 3 — chờ Khanh chọn câu (điều phối hỏi), KHÔNG tự đưa câu nào lên.
+A7. Trang khách thuê bước 3 — Khanh DUYỆT nguyên văn 06/12: «Với quy trình này, thông tin liên lạc của bạn chỉ được
+   chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.» Bản Anh dịch khớp, chụp để duyệt.
 B. Màn mẫu trang môi giới cá nhân: sửa 6 lỗi theo /m/ thật (chạm dòng 8,5tr mở căn 45tr; thiếu «Căn nổi bật» nên
    19 ≠ 22; cùng căn hai địa chỉ; bản Anh dùng ảnh tiếng Việt; khung chat trống khi phát lại; nút liên hệ khác /m/).
 C. Thẻ «Kết nối mạng lưới môi giới»: làm cả 3 — ảnh màn đăng yêu cầu (chụp thật), bản Anh 3 ảnh «Đề xuất nhận
