@@ -91,8 +91,8 @@
     return '<label class="adm-brokers__search">' + ic('search', 20) + '<input type="search" data-brokers-q value="' + esc(q) + '" placeholder="Tìm theo tên hoặc số điện thoại" autocomplete="off" aria-label="Tìm môi giới"></label>';
   }
   function noteHtml(ready) {
-    return '<p class="adm-brokers__note">Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí, im hơn 7 ngày, bị báo tin sai chưa xử lý' +
-      (ready && ready.outside_group ? ', hoặc ngoài nhóm thử nghiệm' : '') + '.</p>';
+    return '<p class="adm-brokers__note">Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí quá hạn, im quá số ngày đã đặt, có tin bị báo sai chưa xử lý, bỏ lỡ khách TrueNest, sót deal, lịch xem quá giờ chưa ghi kết quả, điểm khách chấm thấp, hoặc Premium sắp hết hạn.' +
+      (ready && ready.outside_group ? ' Nhãn «Ngoài nhóm» cho biết môi giới đã rời nhóm thử nghiệm.' : '') + '</p>';
   }
 
   var SK_ROWS = '';
