@@ -318,7 +318,20 @@
   /* =====================================================================================================
    * /admin/:group: mot nhom cau hinh (mau 12-group) + to sua gia tri (12b-group-sheet) + to Goi test
    * ===================================================================================================== */
-  function openEditor(it, items, done) {
+  /* LANDING4 (Khanh 06/12): Dieu khoan in so co dinh; terms = data.terms_check {printed, money_keys, mismatch}.
+     Hai cau duyet nguyen van: canh bao lech (moi so mot dong) va hop xac nhan khi sua 4 so tien. */
+  function termsNote(it, terms) {
+    return 'Điều khoản đang ghi khác Quản trị: ' + it.label_vi + ' — Điều khoản ' + fmtVal(it, terms.printed[it.key]) +
+      ', Quản trị ' + fmtVal(it, it.value) + '. Landing và bot theo Quản trị, cần cập nhật Điều khoản.';
+  }
+  function termsAsk(it, next, terms) {
+    if (!terms || !terms.printed || (terms.money_keys || []).indexOf(it.key) < 0) return null;
+    var printed = terms.printed[it.key];
+    if (printed == null || Math.abs(Number(next) - Number(printed)) < 1e-9) return null;
+    return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? Điều khoản đang ghi ' +
+      fmtVal(it, printed) + ', landing và bot đổi ngay — cần cập nhật Điều khoản.';
+  }
+  function openEditor(it, items, done, terms) {
     PF.haptic.tap();
     UI.sheet(it.label_vi, function (body, sh) {
       var pick = it.value, canReset = isChanged(it), numeric = it.type === 'int' || it.type === 'float';
@@ -364,7 +377,7 @@
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.';
         /* PAYSAFE: hai câu chép nguyên văn db/paysafe_text.py ADMIN_CONFIRM_ON_VI / ADMIN_CONFIRM_OFF_VI (test so). */
         if (it.key === 'PAYMENT_SAFE_MODE') return next ? 'Bật chế độ an toàn? Bot và mini app sẽ ẩn giá và chuyển khoản của gói Premium.' : 'Tắt chế độ an toàn? Bot và mini app hiện lại giá và chuyển khoản như cũ.';
-        return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
+        return termsAsk(it, next, terms) || 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
       function send(call) {
         save.disabled = true; err.hidden = true;
@@ -390,7 +403,7 @@
         }
         if (ev.target.closest('[data-reset]')) {
           PF.haptic.tap();
-          run(function () { return API.resetAdminSetting(it.key); }, 'Đưa ' + it.label_vi + ' về mặc định (' + fmtVal(it, it.default) + ')? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.'));
+          run(function () { return API.resetAdminSetting(it.key); }, termsAsk(it, it.default, terms) || 'Đưa ' + it.label_vi + ' về mặc định (' + fmtVal(it, it.default) + ')? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.'));
         }
       });
     });
@@ -441,13 +454,15 @@
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
       if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
-      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
+      var tc = d.terms_check, warn = (tc && tc.mismatch || []).filter(function (k) { return all[k] && menuOf(all[k]) === gid; })
+        .map(function (k) { return hint(termsNote(all[k], tc)); }).join('');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
       var b = ev.target.closest('[data-akey]'); if (!b || !data) return;
       var it = flat(data)[b.getAttribute('data-akey')]; if (!it) return;
-      openEditor(it, flat(data), function () { loader.reloadQuietly().catch(function () {}); });
+      openEditor(it, flat(data), function () { loader.reloadQuietly().catch(function () {}); }, data.terms_check);
     });
     return { buttons: function () { return {}; } };
   }

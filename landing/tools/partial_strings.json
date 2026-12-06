@@ -1,0 +1,102 @@
+{
+ "hd.lang": {
+  "vi": "English",
+  "en": "Tiếng Việt"
+ },
+ "hd.chat_icon": {
+  "vi": "Chat với <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy",
+  "en": "Chat with <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy"
+ },
+ "hd.chat": {
+  "vi": "Chat với Daisy",
+  "en": "Chat with Daisy"
+ },
+ "hd.agents": {
+  "vi": "Cho môi giới",
+  "en": "For agents"
+ },
+ "ft.place_long": {
+  "vi": "Đà Nẵng, Việt Nam · 2026",
+  "en": "Da Nang, 2026"
+ },
+ "ft.place": {
+  "vi": "Đà Nẵng, 2026",
+  "en": "Da Nang, 2026"
+ },
+ "ft.tag_mg": {
+  "vi": "Kết nối môi giới và người thuê.",
+  "en": "Connecting agents and renters. A better journey for finding and leasing property."
+ },
+ "ft.tag_kh": {
+  "vi": "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản.",
+  "en": "Connecting agents and renters. A better journey for finding and leasing property."
+ },
+ "ft.product": {
+  "vi": "Sản phẩm",
+  "en": "Product"
+ },
+ "ft.daisy": {
+  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy — Dành cho môi giới",
+  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy"
+ },
+ "ft.ember": {
+  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember — Dành cho người thuê (sắp ra mắt)",
+  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember (coming soon)"
+ },
+ "ft.learn": {
+  "vi": "Tìm hiểu",
+  "en": "Learn"
+ },
+ "ft.how": {
+  "vi": "Cách hoạt động",
+  "en": "How it works"
+ },
+ "ft.features": {
+  "vi": "Tính năng",
+  "en": "Features"
+ },
+ "ft.plans": {
+  "vi": "Gói dịch vụ",
+  "en": "Plans"
+ },
+ "ft.support": {
+  "vi": "Hỗ trợ & pháp lý",
+  "en": "Support & legal"
+ },
+ "ft.faq": {
+  "vi": "Câu hỏi thường gặp",
+  "en": "FAQ"
+ },
+ "ft.terms_long": {
+  "vi": "Điều khoản sử dụng",
+  "en": "Terms"
+ },
+ "ft.terms": {
+  "vi": "Điều khoản",
+  "en": "Terms"
+ },
+ "ft.home": {
+  "vi": "Trang chủ",
+  "en": "Home"
+ },
+ "gg.lead": {
+  "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.",
+  "en": "TrueNest is open only to agents in the test group for now."
+ },
+ "gg.nolink": {
+  "vi": "Liên hệ TrueNest để xin vào nhóm.",
+  "en": "Contact TrueNest to join."
+ },
+ "gg.join": {
+  "vi": "Tham gia nhóm thử nghiệm",
+  "en": "Join the test group"
+ },
+ "og.title": {
+  "vi": "TrueNest · Kết nối môi giới và người thuê",
+  "en": "TrueNest · Connecting agents and renters"
+ },
+ "og.desc": {
+  "vi": "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản.",
+  "en": "Connecting agents and renters. A better journey for finding and leasing property."
+ }
+}

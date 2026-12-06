@@ -389,9 +389,17 @@ class LandingConfig(MiniAppDoor):
 
 
 class LandingStatic(unittest.TestCase):
-    WEB = ROOT / "ui" / "mock-landing-2026-11-29" / "v8" / "web"
+    """LANDING4 (06/12): gate.js is gone; the Pages Function of landing/ applies the switch at Cloudflare
+    (its rules, on/off/error/bad link: tests/test_landing4.py TestFunctionRules). Here: the printed default."""
     PAGES = ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html")
     BOT = "https://t.me/truenest_assistant_stagingbot"
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "landing"))
+        import build as landing_build
+        cls.WEB = pathlib.Path(tempfile.mkdtemp(prefix="tn_gg_")) / "dist"
+        landing_build.build(cls.WEB, "staging")
 
     def test_static_default_points_every_bot_link_to_the_bottom_block(self):
         import re
@@ -410,63 +418,9 @@ class LandingStatic(unittest.TestCase):
             for key in ("LANDING_TEXT", "LANDING_NO_LINK", "JOIN_BUTTON"):
                 for lang in ("vi", "en"):
                     self.assertIn(gt.TEXTS[key][lang], html, (name, key, lang))
-            self.assertIn('<script src="gate.js" defer></script>', html, name)
+            self.assertNotIn("gate.js", html, name)
             self.assertNotIn(str(GROUP), html)
         self.assertEqual(counts, {"index.html": 4, "TrueNest-hoi-dap.html": 3, "TrueNest-dieu-khoan.html": 2})
-
-    def test_gate_js_reads_config_and_restores_bot_when_off(self):
-        js = (self.WEB / "gate.js").read_text(encoding="utf-8")
-        self.assertIn("/api/public/config", js)
-        self.assertIn("API_BASE = 'https://staging.truenest.vn'", js)
-        self.assertIn("d.groupgate === false", js)
-        self.assertIn("data-bot", js)
-        self.assertIn("credentials: 'omit'", js)
-
-    def test_gate_js_behaviour_in_node(self):
-        """Run gate.js against a tiny fake DOM: on -> join button gets the link; off -> links open the bot."""
-        import shutil as _sh
-        import subprocess
-        node = _sh.which("node")
-        if not node:
-            self.skipTest("node not installed")
-        harness = r"""
-const fs = require('fs'); const src = fs.readFileSync(process.argv[2], 'utf8');
-function el(attrs){ return { attrs: Object.assign({}, attrs), hidden: !!attrs.hidden,
-  getAttribute(k){ return this.attrs[k]; }, setAttribute(k, v){ this.attrs[k] = v; } }; }
-async function run(answer){
-  const links = [el({href:'#mg-tham-gia','data-bot':'https://t.me/truenest_assistant_stagingbot'}), el({href:'#mg-tham-gia','data-bot':'https://t.me/truenest_assistant_stagingbot'})];
-  const join = el({href:'#mg-tham-gia', hidden:true}); const nolink = el({});
-  const block = Object.assign(el({}), { querySelector(s){ return s === '[data-gg-join]' ? join : nolink; } });
-  global.window = { fetch: true, AbortController: undefined };
-  global.document = { getElementById(){ return block; }, querySelectorAll(){ return links; } };
-  global.fetch = () => Promise.resolve(answer === 'error' ? Promise.reject(new Error('x')) : { ok: true, json: () => answer });
-  global.setTimeout = () => 0; global.clearTimeout = () => {};
-  eval(src); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
-  return { links: links.map(l => l.attrs.href), join: join.attrs.href, joinHidden: join.hidden, blockHidden: block.hidden, nolinkHidden: nolink.hidden };
-}
-(async () => {
-  const out = {};
-  out.on = await run({groupgate: true, invite_link: 'https://t.me/+abcDEF_12'});
-  out.off = await run({groupgate: false, invite_link: ''});
-  out.err = await run('error');
-  out.bad = await run({groupgate: true, invite_link: 'javascript:alert(1)'});
-  console.log(JSON.stringify(out));
-})();
-"""
-        hfile = pathlib.Path(tempfile.mkdtemp(prefix="tn_ggjs_")) / "h.js"
-        hfile.write_text(harness, encoding="utf-8")
-        res = subprocess.run([node, str(hfile), str(self.WEB / "gate.js")], capture_output=True, text=True, timeout=60)
-        self.assertEqual(res.returncode, 0, res.stderr)
-        out = json.loads(res.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["on"]["join"], "https://t.me/+abcDEF_12")
-        self.assertFalse(out["on"]["joinHidden"])
-        self.assertTrue(out["on"]["nolinkHidden"])
-        self.assertEqual(out["on"]["links"], ["#mg-tham-gia", "#mg-tham-gia"])
-        self.assertEqual(out["off"]["links"], [self.BOT, self.BOT])
-        self.assertTrue(out["off"]["blockHidden"])
-        self.assertEqual(out["err"]["links"], ["#mg-tham-gia", "#mg-tham-gia"])   # API down: static HTML stays
-        self.assertTrue(out["err"]["joinHidden"])
-        self.assertTrue(out["bad"]["joinHidden"])                                  # a bad link is never used
 
 
 class RenterUntouched(unittest.TestCase):

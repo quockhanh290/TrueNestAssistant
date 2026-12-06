@@ -65,23 +65,33 @@ class TestPublicPricing(HTTPCase):
 
 
 class TestLandingMarkers:
-    def _read(self, name):
-        return (WEB / name).read_text(encoding="utf-8")
+    """LANDING4 (06/12): price.js is gone; the Pages Function of landing/ writes the price at Cloudflare.
+    The markers it rewrites are checked here on a fresh build of landing/ (rules: tests/test_landing4.py)."""
 
-    def test_index_and_faq_have_markers_and_load_script(self):
+    @classmethod
+    def setup_class(cls):
+        import sys
+        import tempfile
+        sys.path.insert(0, str(ROOT / "landing"))
+        import build as landing_build
+        cls.dist = Path(tempfile.mkdtemp(prefix="tn_lp_")) / "dist"
+        landing_build.build(cls.dist, "staging")
+
+    def _read(self, name):
+        return (self.dist / name).read_text(encoding="utf-8")
+
+    def test_index_and_faq_have_markers_and_no_script(self):
         for name in ("index.html", "TrueNest-hoi-dap.html"):
             html = self._read(name)
-            assert 'data-price="premium"' in html, name
-            assert 'data-price="trial-days"' in html, name
-            assert '<script src="price.js" defer></script>' in html, name
+            assert 'data-n="premium_price_vnd"' in html, name
+            assert 'data-n="trial_days"' in html, name
+            assert "price.js" not in html, name
 
     def test_terms_page_stays_static(self):
         html = self._read("TrueNest-dieu-khoan.html")
-        assert "data-price" not in html and "price.js" not in html
+        assert "data-n=" not in html and "<!--n:" not in html and "price.js" not in html
 
-    def test_script_has_one_base_constant_and_timeout(self):
-        js = self._read("price.js")
-        code = "\n".join(l for l in js.splitlines() if not l.strip().startswith(("//", "/*")))
-        assert code.count("https://") == 1 and "var API_BASE = 'https://staging.truenest.vn'" in js
-        assert "TIMEOUT_MS = 3000" in js
-        assert "/api/public/pricing" in js
+    def test_function_reads_one_server_path(self):
+        js = (ROOT / "landing" / "functions" / "_middleware.js").read_text(encoding="utf-8")
+        assert "import { API_BASE } from './_env.js';" in js
+        assert "/api/public/landing" in js and "TIMEOUT_MS = 2500" in js

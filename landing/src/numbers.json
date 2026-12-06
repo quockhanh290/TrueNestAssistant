@@ -1,0 +1,16 @@
+{
+ "phase": "broker_trial",
+ "fee_waived": true,
+ "premium_price_vnd": 149000,
+ "trial_days": 14,
+ "fee_rate_pct": 30,
+ "fee_window_days": 90,
+ "debt_grace_days": 7,
+ "listing_rate_free_per_hour": 10,
+ "listing_rate_premium_per_hour": 30,
+ "photo_daily_cap": 500,
+ "send_max_listings": 5,
+ "broadcast_daily_limit": 3,
+ "broadcast_weekly_limit": 10,
+ "broadcast_cooldown_hours": 6
+}
