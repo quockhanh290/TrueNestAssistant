@@ -347,6 +347,8 @@ async def _purge_intake_events_job(ctx):
     db.purge_intake_events()
     from db import pilot_log
     pilot_log.purge()   # PILOTLOG: pilot_errors + bot_reply_log keep 30 days (never raises)
+    from db import ops_events
+    ops_events.purge()  # OPSLOG: info 30 days, warn/error/crit 90 days (never raises)
 
 
 async def _wal_checkpoint_job(ctx):

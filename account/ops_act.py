@@ -57,7 +57,22 @@ def _buttons(signal, data, alert_id, labels):
     # A module declares a web_app button as (label, {"web_app": {"url": ...}}): a dict is kept as is (no callback).
     actions = [(label, code if isinstance(code, dict) else _callback(alert_id, code))
                for label, code in labels.get(signal, lambda _d: ())(data)]
-    return [actions, [("Bỏ qua", _callback(alert_id, "dismiss"))]]
+    return _detail_rows(alert_id) + [actions, [("Bỏ qua", _callback(alert_id, "dismiss"))]]
+
+
+def _detail_rows(alert_id):
+    """OPSLOG 06/12: «Xem chi tiết» (web_app, own first row) opening this alert in the ops log; [] without https."""
+    from tgkit import admin_notify
+    url = admin_notify.detail_url("a%d" % int(alert_id))
+    return [[(admin_notify.DETAIL_LABEL, {"web_app": {"url": url}})]] if url else []
+
+
+def _event_meta(record):
+    from account import ops_log
+    data = _data(record)
+    signal = record.get("signal") or ""
+    return {"kind": signal, "ref": "alert:%d" % int(record["id"]), "source": ops_log._SIGNAL_SOURCE.get(signal, "system"),
+            "level": ops_log._SIGNAL_LEVEL.get(signal, "warn"), "broker_id": data.get("broker_id")}
 
 
 def _ask_buttons(alert_id, code):
@@ -160,7 +175,8 @@ def scan(now=None, path=None, send=None):
             try:
                 # OPSTHREAD: a recovery note (no button) of a system signal goes to Hệ thống; the rest to Cần xử lý
                 from tgkit import admin_notify, ops_topics
-                with admin_notify.topic_scope(ops_topics.topic_for_signal(record["signal"], resolved=True)):
+                with admin_notify.topic_scope(ops_topics.topic_for_signal(record["signal"], resolved=True)), \
+                        admin_notify.event_scope(**{**_event_meta(record), "level": "info"}):
                     ok = bool(send(text, []))
             except Exception:
                 ok = False
@@ -190,8 +206,10 @@ def scan(now=None, path=None, send=None):
         attempted.append(record["id"])
         try:
             data = _data(record)
-            ok = bool(send(_text(record["signal"], data, texts),
-                           _buttons(record["signal"], data, record["id"], labels)))
+            from tgkit import admin_notify
+            with admin_notify.event_scope(**_event_meta(record)):
+                ok = bool(send(_text(record["signal"], data, texts),
+                               _buttons(record["signal"], data, record["id"], labels)))
         except Exception:
             ok = False
         with closing(connect(path)) as conn:
@@ -241,6 +259,19 @@ def _finish_text(base, result, now, warning=False):
 
 
 def act(alert_id, code, actor, now=None, path=None):
+    """One button press. OPSLOG 06/12: the edited message keeps «Xem chi tiết» as its own first row."""
+    out = _act(alert_id, code, actor, now, path)
+    if out.get("kind") not in ("not_admin", "not_found"):
+        try:
+            rows = _detail_rows(alert_id)
+        except (TypeError, ValueError):
+            rows = []
+        if rows and not any(r == rows[0] for r in out.get("buttons") or []):
+            out["buttons"] = rows + list(out.get("buttons") or [])
+    return out
+
+
+def _act(alert_id, code, actor, now=None, path=None):
     now = _now(now)
     _ensure_tables(path)
     modules, texts, labels, actions = _registries()

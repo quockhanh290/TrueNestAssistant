@@ -35,6 +35,110 @@ def topic_scope(topic):
 
 def _topic(explicit, default):
     return explicit or _SCOPE.get() or default
+
+
+# ------------------------------------------------------------------ OPSLOG 06/12: every ops message lands in ops_events
+_EVENT = ContextVar("ops_event_scope", default=None)
+_KIND_SOURCE = {"bill": "money", "premium": "money", "kho_review": "kho", "bridge": "bridge", "ai_budget": "ai",
+                "ai_cost": "ai"}
+DETAIL_LABEL = "Xem chi tiết"
+
+
+@contextmanager
+def event_scope(**meta):
+    """OPSLOG: what the sends inside the block are about (level, source, kind, ref, broker_id). Keys left out are
+    guessed from the text (level) and the topic scope (kind, source)."""
+    token = _EVENT.set(meta)
+    try:
+        yield
+    finally:
+        _EVENT.reset(token)
+
+
+def _level_of(text):
+    t = str(text or "").lstrip()
+    if t.startswith(("🚨", "💥")):
+        return "crit"
+    if t.startswith(("❌", "🔴", "⛔")):
+        return "error"
+    if t.startswith("⚠"):
+        return "warn"
+    return "info"
+
+
+def detail_url(event_id):
+    """«Xem chi tiết» page of one ops log event, or "" when the app has no https address."""
+    from core import config as _config
+    base = str(getattr(_config, "WEBAPP_URL", "") or "")
+    if not base.startswith("https://") or not event_id:
+        return ""
+    return "%s/v3/admin/ops/%s" % (base.rstrip("/"), event_id)
+
+
+def detail_row(event_id):
+    url = detail_url(event_id)
+    return [{"text": DETAIL_LABEL, "web_app": {"url": url}}] if url else []
+
+
+def _has_detail(markup) -> bool:
+    return "/v3/admin/ops/" in json.dumps(_markup_value(markup) or {}, ensure_ascii=False, default=str)
+
+
+def _with_detail(markup, event_id):
+    """The detail button as its own first row of an inline keyboard (markup None or inline). Anything else: as is."""
+    row = detail_row(event_id)
+    if not row or _has_detail(markup):
+        return markup
+    value = _markup_value(markup)
+    if value is None:
+        return {"inline_keyboard": [row]}
+    if isinstance(value, dict) and isinstance(value.get("inline_keyboard"), list):
+        return {**value, "inline_keyboard": [row] + list(value["inline_keyboard"])}
+    return markup
+
+
+def _event_db():
+    """The database file to record into, or None. Never a new file: the CLI (`python -m tgkit.admin_notify`) loads its
+    --env-file after core.config read BOT_DB_PATH, so a relative default could otherwise create an empty DB in cwd."""
+    for candidate in (getattr(config, "DB_PATH", ""), os.environ.get("BOT_DB_PATH", "").strip()):
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def _event_begin(text, topic):
+    """One ops_events row (delivered still NULL) for a message about to be sent; its id, or None. Never raises."""
+    try:
+        from db import ops_events
+        path = _event_db()
+        if path is None:
+            return None
+        meta = dict(_EVENT.get() or {})
+        scope = _SCOPE.get()
+        kind = meta.get("kind") or (scope if scope in ops_topics.KIND_TOPIC else "") or ""
+        source = meta.get("source") or _KIND_SOURCE.get(kind, "system")
+        return ops_events.record(meta.get("level") or _level_of(text), source, kind, ops_events.title_of(text),
+                                 detail=text, broker_id=meta.get("broker_id"), ref=meta.get("ref") or "",
+                                 topic=ops_topics.KEYS_OR_KIND.get(topic, topic), path=path)
+    except Exception as exc:  # noqa: BLE001 - recording never stops a message
+        log.warning("admin_notify: ops event not recorded (%s)", type(exc).__name__)
+        return None
+
+
+def _event_end(event_id, ok, error=""):
+    if not event_id:
+        return
+    try:
+        from db import ops_events
+        ops_events.mark_delivered(event_id, ok, error, path=_event_db())
+    except Exception as exc:  # noqa: BLE001
+        log.warning("admin_notify: ops event not closed (%s)", type(exc).__name__)
+
+
+def _detail_ref():
+    """The event a message's button opens: the alert (ref alert:<id>) or the message's own row."""
+    ref = str((_EVENT.get() or {}).get("ref") or "")
+    return "a" + ref[6:] if ref.startswith("alert:") and ref[6:].isdigit() else None
 _KEY = re.compile(r"^[a-z0-9][a-z0-9:._@-]{0,80}$")
 
 
@@ -160,6 +264,16 @@ async def send_photo(photo, caption, *, parse_mode=None, buttons=None, topic=Non
     if buttons:
         payload["reply_markup"] = {"inline_keyboard": [
             [{"text": text, "callback_data": data} for text, data in row] for row in buttons]}
+    event_id = await asyncio.to_thread(_event_begin, caption, _topic(topic, ops_topics.CAN_XU_LY))
+    payload_markup = _with_detail(payload.get("reply_markup"), _detail_ref() or (event_id and "e%d" % event_id))
+    if payload_markup is not None:
+        payload["reply_markup"] = payload_markup
+    ok = await _send_photo_payload(ops_token, payload, photo)
+    await asyncio.to_thread(_event_end, event_id, ok, "" if ok else "TelegramError")
+    return ok
+
+
+async def _send_photo_payload(ops_token, payload, photo) -> bool:
     try:
         result = await asyncio.to_thread(_post_photo, ops_token, payload, bytes(photo))
         failure = None if result.get("ok") else result
@@ -205,17 +319,24 @@ def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None, topic=None
         return False
     if _has_callback(reply_markup):
         via = "broker"
+    # a message that goes through the broker bot (callback buttons) has no ops topic: recorded with topic NULL
+    event_id = _event_begin(text, _topic(topic, ops_topics.HE_THONG) if via == "ops" else None)
+    reply_markup = _with_detail(reply_markup, _detail_ref() or (event_id and "e%d" % event_id))
     payload = _payload(text, parse_mode, reply_markup, _topic(topic, ops_topics.HE_THONG))
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     if via == "ops" and ops_token:
         ok, error = _try_post(ops_token, payload)
         if ok:
+            _event_end(event_id, True)
             return True
         fallback, _ = _try_post(_broker_token(), payload)
         if fallback:
             log.warning("admin_notify: ops failed (%s), fell back to broker bot", error)
+        _event_end(event_id, fallback, error)
         return fallback
-    return _try_post(_broker_token(), payload)[0]
+    ok, error = _try_post(_broker_token(), payload)
+    _event_end(event_id, ok, error)
+    return ok
 
 
 def send_ops_sync(text, buttons, topic=None) -> bool:
@@ -228,12 +349,17 @@ def send_ops_sync(text, buttons, topic=None) -> bool:
          for label, data in row]
         for row in (buttons or [])
     ]}
+    event_id = _event_begin(text, _topic(topic, ops_topics.CAN_XU_LY))
+    markup = _with_detail(markup, _detail_ref() or (event_id and "e%d" % event_id))
     payload = _payload(text, reply_markup=markup, topic=_topic(topic, ops_topics.CAN_XU_LY))
     try:
         result = _send_message(token, payload)
-        return bool(result.get("ok"))
+        ok = bool(result.get("ok"))
+        _event_end(event_id, ok, "" if ok else "TelegramError")
+        return ok
     except Exception as exc:
         log.warning("admin_notify: ops action send failed (%s)", type(exc).__name__)
+        _event_end(event_id, False, type(exc).__name__)
         return False
 
 
@@ -243,7 +369,16 @@ async def send(text, *, parse_mode=None, reply_markup=None, bot=None, via="ops",
         return False
     if _has_callback(reply_markup):
         via = "broker"
-    payload = _payload(text, parse_mode, reply_markup, _topic(topic, ops_topics.HE_THONG))
+    event_id = await asyncio.to_thread(_event_begin, text, _topic(topic, ops_topics.HE_THONG) if via == "ops" else None)
+    ok = await _send_async(text, parse_mode, reply_markup, bot, via, topic, event_id)
+    await asyncio.to_thread(_event_end, event_id, ok, "" if ok else "TelegramError")
+    return ok
+
+
+async def _send_async(text, parse_mode, reply_markup, bot, via, topic, event_id) -> bool:
+    # the raw Bot API payload gets the detail button; the python-telegram-bot fallback keeps the caller's markup
+    payload = _payload(text, parse_mode, _with_detail(reply_markup, _detail_ref() or (event_id and "e%d" % event_id)),
+                       _topic(topic, ops_topics.HE_THONG))
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     error = "MissingToken"
     if via == "ops" and ops_token:
@@ -296,7 +431,10 @@ def incident(key, text) -> bool:
         return True
     except OSError:
         return False
-    if send_sync(text):
+    with event_scope(kind="incident", ref="incident:" + key,
+                     level=_level_of(text) if _level_of(text) != "info" else "warn"):
+        sent = send_sync(text)
+    if sent:
         return True
     try:
         path.unlink()
@@ -311,7 +449,9 @@ def resolve(key, text) -> bool:
     path = _marker(key)
     if not path.exists():
         return True
-    if not send_sync(text):
+    with event_scope(kind="resolve", ref="incident:" + key, level="info"):
+        sent = send_sync(text)
+    if not sent:
         return False
     try:
         path.unlink()

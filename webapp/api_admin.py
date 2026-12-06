@@ -380,3 +380,31 @@ def get_broker_chart_api(broker_id, target, signed=True):
     if not admin_brokers.exists(target):
         return {"error": "not_found"}, 404
     return admin_brokers.chart(int(target)), 200
+
+
+def get_opslog_api(broker_id, q, signed=True):
+    """GET /api/admin/ops?tab=open|all|mg|sent&level=&source=&broker=&since=&limit=&offset= (OPSLOG 06/12; admin only,
+    read only). Tokens and phone numbers are masked; no broker message text, no bill image."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from account import ops_log
+    q = q or {}
+    body, bad = ops_log.list_view(str(q.get("tab") or "open"), q)
+    if bad:
+        return {"error": "bad_field", "field": bad}, 400
+    return body, 200
+
+
+def get_opslog_detail_api(broker_id, eid, signed=True):
+    """GET /api/admin/ops/{eid} (OPSLOG 06/12): one event, its message to the admin, steps, related events."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from account import ops_log
+    ev = ops_log.detail(eid)
+    if ev is None:
+        return {"error": "not_found", "error_vi": "Sự kiện này không còn trong nhật ký."}, 404
+    return ev, 200
