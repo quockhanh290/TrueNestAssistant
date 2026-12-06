@@ -8,7 +8,7 @@ Ba nhãn dùng xuyên suốt: **[đã xác minh]** (đọc code thật hoặc t�
 
 1. **Quy mô 15–20 người làm đổi ba thứ:** theo dõi bằng tay không còn đủ; ngân sách AI «tài khoản mới» ($1/ngày dùng chung) sẽ cạn ngay giờ đầu; và Khanh phải duyệt 15–20 yêu cầu vào nhóm. Chi tiết ở mục 2 và 5.
 2. **Đã quyết (06/12):** chia đợt 5 người tối nay + 10–15 người sau ≥ 24 giờ; nâng quỹ AI «tài khoản mới» 1→5 USD/ngày và hệ thống 5→10 USD/ngày trong 2 ngày đầu; đền đáp A = Premium 3 tháng; duyệt trình tự dọn DB 8 bước ở mục 9.
-3. **Phải làm trước giờ mời (cổng bắt buộc mới):** nâng trần AI «tài khoản mới» (sau khi dọn DB), thêm một dòng đếm «vào nhóm / đã mở bot» vào bản tin sáng, đo giá một lượt AI từ bảng gọi AI của staging (mục 2.3, 5.3).
+3. **Phải làm trước giờ mời:** nâng trần AI «tài khoản mới» (sau khi dọn DB) và đo giá một lượt AI từ bảng gọi AI staging (mục 2.3). **Dòng «vào nhóm / đã mở bot» và trang Quản trị theo dõi môi giới thử (T1–T8) đã giao agent, KHÔNG chặn giờ mời** (Khanh chốt 06/12; mục 5.3).
 4. **Điều kiện 29/11 (số đếm Radar, phương án A): ĐẠT.** Code đã gộp main (`c2474e40`) **[đã xác minh]**; điều phối báo (06/12) tệp `demand_counts.json` tạo lúc 15:05 giờ VN, còn tươi (tôi không tự nhìn được tệp trên VPS; lấy theo lời điều phối). Phần «gửi lead cho môi giới từ Radar» là chuyện khác, ở mục 4.6: **chưa có và có rủi ro pháp lý**.
 5. **Lời mời Khanh tự viết.** Mục 4 giờ là «Lời mời cần nói được gì», kèm 4 phương án đền đáp có số.
 6. **Dữ liệu thử:** `pilot_reset_staging.sh` chạy MỘT lần ngay trước giờ mời; sau đó mọi dữ liệu là của môi giới thật. **Khanh quyết 06/12 (P1): đưa nguyên DB staging (sau dọn) lên prod và trỏ tên miền staging sang web prod, thay quyết định 05/12 «DB prod trống».** Mục 9 mô tả script; mục 10 là kế hoạch chuyển.
@@ -46,7 +46,7 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 **Ghi chú G6 (link /s/ — Khanh quyết 06/12: ĐÓNG LUÔN):**
 - Trên bản đang chạy (HEAD `cd4f7e11`), `/s/` **không** gọi cổng nhóm (`core/group_gate.py` phần đầu tệp; `webapp/server.py:221-223` chỉ chặn API môi giới) **[đã xác minh bằng đọc code]**: môi giới rời nhóm vẫn có link /s/ mở được. Tin báo lịch xem cho họ thì bị chặn ở cửa gửi chung (`tgkit/tg_rate_limit.py:134`): khách đặt lịch, môi giới không nhận.
 - Đối chiếu nhánh `claude/remindgate2b-0612`, commit `fb928343` (WIP, tự ghi «chưa chạy đủ test») **[đã xác minh bằng đọc diff, chưa chạy]**: `webapp/share.py` và `db/share.py` làm trang `/s/` của môi giới ngoài nhóm trả **404 «không tìm thấy»** (màn đã có) và từ chối đặt lịch (câu «Trang này đã hết hạn», 404); `webapp/broker_page.py` đóng cả trang `/m/` (trang, chi tiết, so sánh, API danh sách/khu vực, danh sách rút gọn, đặt lịch). Công tắc nhóm tắt thì không đóng gì.
-- **Khớp với «đóng luôn»?** Gần như, trừ MỘT ngoại lệ: với `/s/`, nếu khách **đã có lịch xem đang chờ hoặc đã xác nhận** trên trang đó thì trang **vẫn mở** (`page_has_active_booking`, ghi là «ngoại lệ FEEBLOCK, phương án a»). `/m/` thì đóng hoàn toàn; riêng trạng thái và huỷ lịch đã đặt vẫn gọi được. Nếu «đóng luôn» nghĩa là không ngoại lệ, phải bỏ nhánh `page_has_active_booking` hoặc giữ ngoại lệ có chủ ý: **hỏi Khanh một câu: khách đã đặt lịch thì có cho xem tiếp không?** (Khuyến nghị giữ ngoại lệ: khách đã đặt lịch mà trang biến mất thì họ không biết lịch còn hay không; nhưng môi giới ngoài nhóm không nhận tin nên lịch đó cũng không ai xử lý.)
+- **Khớp với «đóng luôn, không ngoại lệ»?** Gần như, trừ MỘT ngoại lệ (**cần bỏ**): với `/s/`, nếu khách **đã có lịch xem đang chờ hoặc đã xác nhận** trên trang đó thì trang **vẫn mở** (`page_has_active_booking`, ghi là «ngoại lệ FEEBLOCK, phương án a»). `/m/` thì đóng hoàn toàn; riêng trạng thái và huỷ lịch đã đặt vẫn gọi được. Nếu «đóng luôn» nghĩa là không ngoại lệ, phải bỏ nhánh `page_has_active_booking` hoặc giữ ngoại lệ có chủ ý: **hỏi Khanh một câu: khách đã đặt lịch thì có cho xem tiếp không?** **Khanh đã trả lời (06/12): KHÔNG ngoại lệ**, kể cả khách đã đặt lịch; nhánh WIP phải bỏ `page_has_active_booking` và test tương ứng. Hệ quả cần biết: khách đã đặt lịch qua link đó thấy «không tìm thấy», không xem được trạng thái trên trang; trạng thái và huỷ lịch qua `/m/` hiện vẫn gọi được, qua `/s/` thì đóng.
 - Còn lưu ý: danh sách «ngoài nhóm» lấy từ bảng trạng thái nhóm (làm mới 30 giây/lượt, mỗi lượt có trần số người) chứ không hỏi Telegram từng lần; môi giới chưa từng chạm bot không có dòng trong bảng nên **không bị đóng** **[đã xác minh bằng đọc code; thiếu bằng chứng về tác động khi rời nhóm giữa hai lượt làm mới]**.
 - Nhánh WIP chưa gộp main: **việc phải xong trước giờ mời nếu Khanh muốn luật này có hiệu lực ngay** (thêm vào cổng G6).
 
@@ -238,7 +238,7 @@ Chỉ đọc code và tài liệu. Radar nằm ở kho riêng (`D:\TrueNest\rada
 - **Quản trị › Môi giới** (`db/admin_brokers.py`): mỗi môi giới một dòng với các dấu «cần chú ý»: ngoài nhóm, yên lặng quá `ADMIN_QUIET_DAYS`, bỏ lỡ khách 24 giờ trong 30 ngày, lịch xem bỏ dở, đánh giá thấp, báo cáo chưa xem, nợ, sắp hết Premium; có biểu đồ theo môi giới và ngày hoạt động gần nhất trong 7 ngày.
 - **Bảng timeline cặp khách–môi giới** (`/api/admin/timeline`) để xem một ca cụ thể.
 
-### 5.3 Ba số còn thiếu — số nào BẮT BUỘC có TRƯỚC giờ mời (với 15–20 người)
+### 5.3 Ba số còn thiếu — (Khanh chốt 06/12: làm trang Quản trị theo dõi T1–T8 + dòng bản tin sáng, **không chặn giờ mời**; bảng dưới là phân tích ban đầu của tôi)
 
 Ước lượng công sức là của tôi, **chưa đo**, tính cho người đã quen code (không tính test chạy lâu).
 
@@ -330,12 +330,14 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 
 - **P1** giữ dữ liệu: **đưa nguyên DB staging (sau dọn) lên prod và trỏ tên miền staging sang web prod** (thay quyết định 05/12 «DB prod trống»).
 - **P3** lead Radar + đền đáp bổ sung: **mức an toàn** (số đếm + nhu cầu ẩn danh theo ô trong bản tin sáng + lead thật qua Ember); không hứa lead Radar trong lời mời; **không thêm D và C**; thêm câu hỏi luật sư.
-- **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn** (đối chiếu nhánh `claude/remindgate2b-0612` ở mục 1, ghi chú G6).
+- **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn, không ngoại lệ** (xem dòng P4 bên dưới và mục 1, ghi chú G6).
 
 ### Còn mở
-- **P2** gói trước giờ mời (Khanh đang xem giải thích; **chưa chốt ý nào**), còn 3 ý mở: (1) **sửa script dọn để giữ cài đặt, hay điều phối nhập tay** sau khi dọn (mục 9; đề xuất của tôi: nhập tay tối nay vì chỉ 2 dòng, sửa script sau); (2) dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ): **chưa làm, chờ Khanh** (agent đã giao bị điều phối dừng, chưa có code); đề xuất của tôi: làm trước giờ mời; (3) chuông báo yêu cầu vào nhóm: **đề xuất** không làm. Ý «mời khi chưa có nút «Không có căn hợp»» **hết là câu hỏi**: nút đã lên main `852c509e` và staging (theo điều phối báo 06/12; tôi chưa tự kiểm).
+- **P2** (Khanh chốt 06/12): (1) **sửa script dọn để TỰ GIỮ cài đặt Quản trị và chế độ thử** (điều phối đã giao agent); (2) **dựng trang Quản trị theo dõi môi giới thử, làm đủ T1–T8 và dòng «vào nhóm / đã mở bot» ở bản tin sáng, KHÔNG chặn giờ mời** (đã giao agent); (3) **chưa làm** chuông báo yêu cầu vào nhóm; nút «Không có căn hợp» đã lên main `852c509e` + staging (theo điều phối).
+- **P4 (sửa lại)**: link `/s/` của môi giới rời nhóm **đóng luôn, KHÔNG ngoại lệ, kể cả khách đã đặt lịch**. Nhánh `claude/remindgate2b-0612` (`fb928343`) hiện còn ngoại lệ `page_has_active_booking`; phải bỏ nhánh đó trước khi gộp (mục 1, ghi chú G6).
+
+### Còn mở
 - **`CONSENT_GATE_ENABLED`** chưa hỏi: đề xuất giữ tắt trong đợt thử (văn bản pháp lý còn nháp).
-- **Câu từ phân tích G6:** khách đã có lịch xem đang chờ hoặc đã xác nhận thì trang /s/ của môi giới đã rời nhóm có còn mở không (nhánh WIP `claude/remindgate2b-0612` đang giữ mở). Tôi nghiêng về giữ mở.
 
 ## 9. Dọn DB staging và bật chế độ dùng thử (`pilot_reset_staging.sh`) — điều phối chạy, tôi KHÔNG chạy
 
@@ -372,6 +374,7 @@ Bảng dưới là **danh sách đặt lại** sau khi dọn; cột «Cần đ�
 Có 80 khoá khai báo trong `db/settings.py`; mọi dòng có trong bảng chụp đều phải nhập lại (hiện: 2). Nên lưu bản chụp thành tệp (ngoài thư mục backups của script) rồi so lại sau khi nhập.
 
 ### Trình tự đề xuất (ngay trước giờ mời) — **Khanh đã duyệt 06/12**
+(Cập nhật 06/12: Khanh chốt **sửa script dọn để tự giữ cài đặt Quản trị và chế độ thử**, điều phối đã giao agent. Khi script mới xong, bước 3 và 4 dưới đây chỉ còn là **kiểm lại bằng mắt** mã nhóm, link mời, `pilot_mode`; nâng trần AI vẫn làm sau dọn. Nếu script chưa xong giờ mời, dùng trình tự nhập tay như dưới.)
 1. Cổng G1–G3 và G7–G9 đã xong **trước** (để biết cổng hoạt động), chụp bảng `settings` (2 dòng: mã nhóm `-1005734673709` và link mời), `pilot_mode`, `settings_audit`.
 2. Điều phối chạy script không tham số (xem kế hoạch), rồi `--yes`.
 3. **Nhập lại** trong Quản trị: mã nhóm, link mời; rồi **nâng trần AI** (`AI_NEW_BROKER_DAILY_USD` 5, `AI_DAILY_BUDGET_USD` 10; mục 2.3). Công tắc cổng nhóm đã bật sẵn theo mặc định, chỉ cần kiểm.
