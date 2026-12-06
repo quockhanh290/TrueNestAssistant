@@ -35,9 +35,23 @@ db.get_or_create_broker(ADMIN, "pbadmin", "Khanh")
 MOCK_JS = (HERE / "mock.js").read_text(encoding="utf-8")
 MOCK_CSS = (HERE / "mock.css").read_text(encoding="utf-8")
 
+from core import pilot_progress as pp  # noqa: E402
+import time  # noqa: E402
+_NOW = time.time()
+_DONE = {"T1": 3, "T2": 5, "T3": 2, "T4": 1, "T14": 4}
+DETAIL = {"tasks": [{"code": t.code, "label": t.label, "short": t.short or t.label, "unit": t.unit, "how": t.how,
+                     "manual": t.manual, "measured": bool(t.queries) or t.code == "T8"} for t in pp.TASKS],
+          "measured_n": 15,
+          "broker": {"broker_id": 9102, "name": "Phạm Văn Bình", "username": "", "opened_at": _NOW - 3 * 86400, "checked_at": _NOW,
+                     "done": 5, "all_done": False,
+                     "tasks": [{"code": t.code, "status": "done" if t.code in _DONE else "todo", "count": _DONE.get(t.code, 0),
+                                "first_at": _NOW - 2 * 86400 if t.code in _DONE else None} for t in pp.TASKS]},
+          "errors": [{"at": _NOW - 5400, "source": "ai", "step": "listing_ai", "kind": "overloaded_error", "detail": "status 529"}],
+          "replies": [{"at": _NOW - 240, "kind": "send", "text": "Em đã nhận báo lỗi #12 (Bot đọc tin sai). TrueNest sẽ xem và nhắn lại anh khi sửa xong."}]}
+
 INJECT = {
     "hub": """() => { var UI = window.TrueNestUI, U3 = window.TrueNestUI3, nav = document.querySelector('[data-nav]');
-        nav.insertAdjacentHTML('beforebegin', UI.sec('Dùng thử') + UI.rows([U3.navRow({ to: '/trial', icon: 'check', label: 'Việc cần thử', val: '5/14 việc' })])); }""",
+        nav.insertAdjacentHTML('beforebegin', UI.sec('Dùng thử') + UI.rows([U3.navRow({ to: '/trial', icon: 'check', label: 'Việc cần thử', val: '5/15 việc' })])); }""",
     "settings": """() => { var U3 = window.TrueNestUI3, a = document.querySelector('a[data-go="/help"]');
         a.insertAdjacentHTML('afterend', U3.row({ to: '/report', icon: 'alert', label: 'Báo lỗi', sub: 'Gửi lỗi gặp phải cho TrueNest' }));
         a.scrollIntoView({ block: 'center' }); }""",
@@ -47,6 +61,15 @@ INJECT = {
         a.insertAdjacentHTML('afterend', U3.row({ to: '/admin/bugs', icon: 'alert', label: 'Báo lỗi môi giới', val: '2 mới' }));
         document.querySelectorAll('.v3-page .msg').forEach(function (n) { n.remove(); });
         a.scrollIntoView({ block: 'center' }); }""",
+    "pilot": """() => { var UI = window.TrueNestUI, rows = window.PB_BUGS().slice(0, 1).concat([window.PB_BUGS()[3]]);
+        var sec = [].slice.call(document.querySelectorAll('.adm-brokers__sec')).filter(function (e) { return e.textContent.indexOf('Lỗi gần đây') === 0; })[0];
+        var fb = [['Ngày 3 · 10:14', 'Chỗ nào làm anh muốn bỏ?', 'Bot đọc sai, phải sửa nhiều · «giá có chữ tr bot hay đọc nhầm»'],
+                  ['Ngày 1 · 10:31', 'Anh làm được gì rồi?', 'Đăng được căn'],
+                  ['Ngày 1 · 10:30', 'Chỗ nào làm anh muốn bỏ?', 'Chưa trả lời']];
+        var fbHtml = fb.map(function (r) { return '<div class="adm-pilot__log"><span class="adm-pilot__when"><b>' + r[0].split(' · ')[1] + '</b>' + r[0].split(' · ')[0] + '</span><span class="adm-pilot__lt"><b>' + r[1] + '</b><span>' + r[2] + '</span></span></div>'; }).join('');
+        sec.insertAdjacentHTML('beforebegin', '<div class="pb-new"><div class="adm-brokers__sec">Môi giới báo lỗi · 2</div><div class="adm-brokers__card">' +
+          rows.map(function (b) { return window.PB_BUGROW(b, false); }).join('') + '</div></div>' +
+          '<div class="pb-new"><div class="adm-brokers__sec">Phản hồi · 3</div><div class="adm-brokers__card">' + fbHtml + '</div></div>'); }""",
 }
 
 # (tên ảnh, đường dẫn, người xem, chèn, cả trang)
@@ -72,6 +95,7 @@ SHOTS = [
     ("19-loi-da-bao-loi-mang", "/report/mine?m=net", BROKER, None, False),
     ("20-loi-da-bao-het-phien", "/report/mine?m=401", BROKER, None, False),
     ("21-loi-da-bao-chi-tiet", "/report/mine/9", BROKER, None, False),
+    ("21b-quan-tri-chi-tiet-mg-them-bao-loi-phan-hoi", "/admin/pilot/9102", ADMIN, "pilot", True),
     ("22-quan-tri-loi-vao", "/admin", ADMIN, "admin", False),
     ("23-quan-tri-danh-sach", "/admin/bugs", ADMIN, None, False),
     ("24-quan-tri-danh-sach-rong", "/admin/bugs?m=empty", ADMIN, None, False),
@@ -96,7 +120,8 @@ def shot(browser, name, path, who, inject, full, scheme):
         route.fulfill(response=resp, body=resp.text() + "\n" + MOCK_JS)
     ctx.route("**/static/v3/pages-admin-pilot3.js*", pilot_js)
     if who == ADMIN:   # API quản trị cần initData thật: trả rỗng để màn Quản trị vẽ khung dòng
-        ctx.route("**/api/admin/**", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))
+        ctx.route("**/api/admin/**", lambda r: r.fulfill(status=200, content_type="application/json",
+                  body=json.dumps(DETAIL, ensure_ascii=False) if "/api/admin/pilot/" in r.request.url else "{}"))
     page = ctx.new_page()
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)[:200]))
