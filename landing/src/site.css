@@ -1023,5 +1023,6 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 /* nhan ngon ngu 06/12: logo moi lam dau trang chat; "Tieng Viet" khong xuong dong o khung hep */
 @media (max-width:440px){.pg-hd .pg-tg{white-space:nowrap;font-size:12px;padding:0 5px}html[data-lang="en"] .pg-hd .pg-go .bot-i{display:none}}
 @media (max-width:370px){.pg-hd .brand{gap:6px}.pg-hd .brand .bm{width:24px;height:24px}}
-:where(html[data-pg="home"]) .stt .note.xs{font-size:.72rem}
+:where(html[data-pg="home"]) .stt .note.xs,:where(html[data-pg="home"]) .plan .pn.xs{font-size:.72rem}
+:where(html[data-pg="home"]) .plan .pn.xs{font-style:italic}
 :where(html[data-pg="home"]) .plan li.hl{list-style:none;margin-left:-18px;padding:6px 10px;border-radius:10px;background:var(--b-signal);color:var(--b-on-signal);font-weight:600}

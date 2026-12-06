@@ -1581,8 +1581,8 @@
   "en": "Get renters through the TrueNest system who match your rental listings*"
  },
  "idx.190": {
-  "vi": "* Có phí giới thiệu khách: {{n:fee_rate_pct}}% trên hoa hồng thực nhận khi khách do TrueNest giới thiệu chốt hợp đồng trong vòng {{n:fee_window_days}} ngày. Xem chi tiết bên dưới.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.{{/when}}",
-  "en": "* A client referral fee applies: {{n:fee_rate_pct}}% of the commission you actually receive when a client introduced by TrueNest signs within {{n:fee_window_days}} days. Details below.{{when:fee_waived}} During the pilot, TrueNest waives this fee.{{/when}}"
+  "vi": "* Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.",
+  "en": "* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days."
  },
  "dk.125": {
   "vi": "Kho tin cho thuê chung của TrueNest",
@@ -1591,5 +1591,9 @@
  "dk.126": {
   "vi": "TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê nằm trong danh mục quản lý của môi giới để đưa lên trang kho chung của TrueNest. Kho chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
   "en": "TrueNest has full rights to use information about the rentals in an agent's managed list to publish them on TrueNest's shared listings board. The board shows only the price, photos, details, a ward-level map and the agent's public name; phone number, Zalo, house number, street name and the original post are never shown."
+ },
+ "idx.191": {
+  "vi": "Khách từ TrueNest",
+  "en": "Renters from TrueNest"
  }
 }
