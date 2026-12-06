@@ -213,7 +213,14 @@ ACCOUNT_BLOCKED = {"error": "account_blocked",
 
 
 def consent_refusal(broker_id, method, path, ops_session=False):
-    """The one shared broker-HTTP consent rule, including raw upload routes."""
+    """The one shared broker-HTTP consent rule, including raw upload routes.
+
+    GROUPGATE (Khanh 05/12) runs first on the same five doors: a broker outside the test group gets 403
+    group_required on every broker route (the mini app shows its own screen). An ops-bot session is the admin."""
+    if not ops_session:
+        from core import group_gate
+        if not group_gate.allowed(broker_id):
+            return 403, group_gate.app_refusal()
     allowed = {("GET", "/api/terms"), ("POST", "/api/terms/accept"),
                ("GET", "/api/legal"), ("GET", "/api/profile")}
     if ops_session or (method, path) in allowed:

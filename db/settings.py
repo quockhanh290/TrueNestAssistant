@@ -209,6 +209,18 @@ REGISTRY: dict[str, Spec] = {
                                     "Trần số lần gọi AI hiểu câu trả lời ngắn cho cả hệ thống.", "lượt/ngày", 0, 100_000),
 }
 
+# GROUPGATE (Khanh 05/12): only members of one Telegram test group use the broker bot + mini app. Read only via
+# core.group_gate. On by default; on with no group id blocks every broker but the admin and the test accounts.
+from account import groupgate_text as _gg  # noqa: E402
+REGISTRY.update({
+    "GROUPGATE_ENABLED": _s("bool", True, "broker", _gg.TEXTS["SET_ENABLED_LABEL"]["vi"],
+                            _gg.TEXTS["SET_ENABLED_HELP"]["vi"]),
+    "GROUPGATE_CHAT_ID": _s("text", "", "broker", _gg.TEXTS["SET_CHAT_LABEL"]["vi"],
+                            _gg.TEXTS["SET_CHAT_HELP"]["vi"], max_len=32),
+    "GROUPGATE_INVITE_LINK": _s("text", "", "broker", _gg.TEXTS["SET_LINK_LABEL"]["vi"],
+                                _gg.TEXTS["SET_LINK_HELP"]["vi"], max_len=200),
+})
+
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
 
 # ADMINMENU (Khanh 04/12): the admin menu of the mini app has 13 groups (db/settings.py is the one place that says which
@@ -223,6 +235,7 @@ MENU_OF = {
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",
     "LISTING_RATE_FREE_PER_HOUR": "broker", "LISTING_RATE_PREMIUM_PER_HOUR": "broker", "SEND_MAX_LISTINGS": "broker",
+    "GROUPGATE_ENABLED": "broker", "GROUPGATE_CHAT_ID": "broker", "GROUPGATE_INVITE_LINK": "broker",
     "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
     "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
     "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
