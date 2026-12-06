@@ -39,9 +39,16 @@ class TestBrandFiles(unittest.TestCase):
             text = (BRAND / name).read_text(encoding="utf-8")
             self.assertIn('xmlns="http://www.w3.org/2000/svg"', text, name)
             self.assertNotIn("{fg}", text, name)
-        # ban lon: mai + 3 net to; ban co nho (<= 32 px): mai + 2 net to
-        self.assertEqual((BRAND / "truenest-mark.svg").read_text(encoding="utf-8").count("<path"), 4)
-        self.assertEqual((BRAND / "truenest-mark-small.svg").read_text(encoding="utf-8").count("<path"), 3)
+        # Khanh chot lai 06/12: ca hai ban mai + 3 net to cung hinh; ban lon mo 100/70/45 %, ban co nho (<= 32 px) mo 100/82/64 %
+        big = (BRAND / "truenest-mark.svg").read_text(encoding="utf-8")
+        small = (BRAND / "truenest-mark-small.svg").read_text(encoding="utf-8")
+        self.assertEqual(big.count("<path"), 4)
+        self.assertEqual(small.count("<path"), 4)
+        self.assertEqual(re.findall(r'opacity="([\d.]+)"', big), ["0.7", "0.45"])
+        self.assertEqual(re.findall(r'opacity="([\d.]+)"', small), ["0.82", "0.64"])
+        self.assertEqual(re.sub(r' opacity="[\d.]+"', "", big), re.sub(r' opacity="[\d.]+"', "", small))   # cung hinh
+        self.assertIn('stroke-width="5.5"', big)
+        self.assertEqual(big.count('stroke-width="4.5"'), 3)
         self.assertEqual((BRAND / "favicon.svg").read_text(encoding="utf-8"), (BRAND / "truenest-mark-small.svg").read_text(encoding="utf-8"))
 
 
@@ -62,6 +69,13 @@ class TestLandingDeployFiles(unittest.TestCase):
             self.assertEqual(len(re.findall(r'<a class="brand"[^>]*><svg class="bm"', page)), n, name)
             self.assertIn('rel="icon"', page[:page.index("</head>")], name)
             self.assertIn("gate.js", page, name)          # vá logo khong duoc lam mat cong nhom (GROUPGATE)
+
+    def test_inline_svg_favicon_href_is_not_cut_by_a_quote(self):
+        # 06/12: dau " khong ma hoa trong data URI lam dut thuoc tinh href -> trinh duyet nhan favicon hong
+        for name in ("index.html", "TrueNest-dieu-khoan.html", "TrueNest-hoi-dap.html"):
+            page = (WEB / name).read_text(encoding="utf-8")
+            href = re.search(r'<link rel="icon" type="image/svg\+xml" href="(data:[^"]*)"', page).group(1)
+            self.assertTrue(href.endswith("%3C/svg%3E"), name)
 
     def test_logo_colours_only_through_tokens(self):
         for name in ("index.html", "TrueNest-dieu-khoan.html", "TrueNest-hoi-dap.html"):

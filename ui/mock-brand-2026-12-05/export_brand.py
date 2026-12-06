@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import geo_r  # noqa: E402
 import build  # noqa: E402  (bang mau C, anh dai dien bot, ham og)
 
-BIG, SMALL = "Rc", "Rc1"          # Khanh chot 06/12 (qua dieu phoi)
+BIG, SMALL = "RcF", "RcFs"   # Khanh chot 06/12: mai 5,5, to 4,5, le bang Mf (F); <= 32 px cung hinh mo 100/82/64
 C = build.C
 OUT = REPO / "webapp" / "static" / "brand"
 FONT = REPO / "webapp" / "static" / "v2" / "fonts" / "space-grotesk-700-latin.woff2"
@@ -115,7 +115,7 @@ def main():
 
 README = """# Bo tep thuong hieu TrueNest (xuat boi ui/mock-brand-2026-12-05/export_brand.py, khong sua tay)
 
-Logo Rc (Khanh chot 06/12): ban lon tu 33 px; ban co nho (mai + 2 net day 7, net duoi mo 70 %%) tu 32 px tro xuong.
+Logo Rc (Khanh chot 06/12): ban lon tu 33 px; ban co nho cung hinh 3 net, chi doi do mo 100/82/64 %% (ban lon 100/70/45 %%), tu 32 px tro xuong. Mai 5,5, net to 4,5; le toi mep o bang Mf (canh hep 12,5 %%).
 Tep:
 %s
 """

@@ -26,11 +26,25 @@ TARGETS = {  # tep -> (so logo thanh dau, phan them sau </title>, mau logo)
 }
 
 
+MARK_RE = re.compile(r'<svg class="bm".*?</svg>', re.S)
+FAV_RE = re.compile(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,.*?%3C/svg%3E">', re.S)
+
+
+def refresh(text):
+    """Logo da va truoc do (06/12 lan dau): thay hinh logo + favicon noi tuyen bang ban hien tai, khong dung gi khac."""
+    n1 = len(MARK_RE.findall(text))
+    text = MARK_RE.sub(lambda m: BW.MARK, text)
+    text, n2 = FAV_RE.subn(lambda m: BW.FAVICON_HEAD, text)
+    assert n2 == 1, n2
+    return text, "thay logo %d + favicon %d" % (n1, n2)
+
+
 def patch(text, n_brand, head, bm):
     if 'class="bm"' in text:
+        text, st = refresh(text)
         if bm == BM_LEGAL and BM_MAIN in text:   # ban va dau (06/12) dung mau sai tren nen cam: sua
-            return text.replace(BM_MAIN, BM_LEGAL), "sua mau logo"
-        return text, "da co"
+            return text.replace(BM_MAIN, BM_LEGAL), st + ", sua mau logo"
+        return text, st
     anchors = re.findall(r'<a class="brand"[^>]*>', text)
     assert len(anchors) == n_brand, anchors
     text = re.sub(r'(<a class="brand"[^>]*>)', lambda m: m.group(1) + BW.MARK, text)

@@ -1,7 +1,7 @@
 """BRAND 06/12: logo Rc (Khanh chot) cho landing v8 - dung chung cho build_v8 (trang gop), build_legal (Hoi dap, Dieu khoan)
 va build_web (ban Cloudflare Pages).
 
-- MARK: SVG noi tuyen o thanh dau, ban co nho (mai + 2 net) vi logo cao 28 px <= 32 px. Mau di qua token (.bm trong v8.css /
+- MARK: SVG noi tuyen o thanh dau, ban co nho (3 net cung hinh, mo 100/82/64) vi logo cao 28 px <= 32 px. Mau di qua token (.bm trong v8.css /
   legal.css): nen var(--b-primary), net var(--b-on-primary), nen toi tu doi theo data-scheme. Khong ma hex.
 - FAVICON_HEAD: favicon SVG noi tuyen (chay ca ban mot tep cho Artifact).
 - WEB_HEAD: them cho ban web: favicon.ico, apple-touch-icon, og:* (chu og lay nguyen van tu webapp/landing_public.py _META 'vi').
@@ -19,14 +19,14 @@ BRAND = REPO / "webapp" / "static" / "brand"
 sys.path.insert(0, str(REPO / "ui" / "mock-brand-2026-12-05"))
 import geo_r  # noqa: E402
 
-SMALL = "Rc1"
+SMALL = "RcFs"   # Khanh chot 06/12: Rc mai 5,5 to 4,5, le bang Mf (F), <= 32 px cung hinh mo 100/82/64
 SITE = "https://truenest.vn"   # ten mien landing (Cloudflare Pages); og:image phai la URL tuyet doi
 
 MARK = ('<svg class="bm" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" focusable="false">'
         '<rect class="bm-bg" width="64" height="64" rx="16"/>' + geo_r.svg(SMALL).replace("{fg}", "currentColor") + '</svg>')
 
 _fav = (BRAND / "favicon.svg").read_text(encoding="utf-8")
-FAVICON_HEAD = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%s">' % urllib.parse.quote(_fav, safe=":/=\" ")
+FAVICON_HEAD = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%s">' % urllib.parse.quote(_fav, safe=":/= ")  # ma hoa ca dau " (06/12: de nguyen " lam dut thuoc tinh href)
 
 OG_TITLE = "TrueNest · Kết nối môi giới và người thuê"
 OG_DESC = "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản."

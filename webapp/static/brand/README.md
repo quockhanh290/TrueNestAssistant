@@ -1,6 +1,6 @@
 # Bo tep thuong hieu TrueNest (xuat boi ui/mock-brand-2026-12-05/export_brand.py, khong sua tay)
 
-Logo Rc (Khanh chot 06/12): ban lon tu 33 px; ban co nho (mai + 2 net day 7, net duoi mo 70 %) tu 32 px tro xuong.
+Logo Rc (Khanh chot 06/12): ban lon tu 33 px; ban co nho cung hinh 3 net, chi doi do mo 100/82/64 % (ban lon 100/70/45 %), tu 32 px tro xuong. Mai 5,5, net to 4,5; le toi mep o bang Mf (canh hep 12,5 %).
 Tep:
 {
  "truenest-mark.svg": "svg",
