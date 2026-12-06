@@ -67,5 +67,5 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
     if len(items) > 4:
         buttons.append({"text": f"👥 Xem cả {len(items)} khách",
                         "callback_data": f"lclients:{listing_id}:0"})
-    buttons.append({"text": "Tắt loại này", "callback_data": "notify:off:notify_match"})
+    buttons.append({"text": "Tắt thông báo này", "callback_data": "notify:off:notify_match"})
     return {"text": "\n".join(lines), "buttons": buttons}

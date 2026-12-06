@@ -134,7 +134,7 @@ def in_quiet_hours(now):
 
 
 def off_button(pref):
-    return InlineKeyboardButton("Tắt loại này", callback_data="notify:off:" + pref)
+    return InlineKeyboardButton("Tắt thông báo này", callback_data="notify:off:" + pref)
 
 
 def three_day_bucket(day):
