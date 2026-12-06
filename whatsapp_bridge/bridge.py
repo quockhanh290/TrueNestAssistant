@@ -31,7 +31,10 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# BRIDGEKEEP 06/12: realpath -> ghim vao release that (releases/<hash>), khong qua symlink current/<env>.
+# deploy.sh giu cau chay qua cac lan deploy khong doi ma cau; import trong ham luc chay phai lay tu
+# release ma cau khoi dong, khong lay tu release moi sau khi symlink doi.
+HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
@@ -50,6 +53,23 @@ from tgkit import admin_notify           # noqa: E402
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("wa_bridge2")
+
+
+def msgio_line(direction: str, kind, msg_id, now: float | None = None) -> str:
+    """BRIDGEKEEP 06/12: mot dong cho moi tin vao/ra de do khoang im lang.
+    Chi gio UTC, kenh, chieu, loai, 8 ky tu cuoi cua id tin; KHONG noi dung, KHONG so dien thoai."""
+    ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() if now is None else now))
+    mid = str(msg_id or "")
+    short = mid[-8:] if mid else "-"
+    k = re.sub(r"[^a-z_]", "", str(kind or "").lower())[:16] or "-"
+    return f"msgio {ts} ch=wa dir={direction} kind={k} id={short}"
+
+
+def _log_msgio(direction: str, kind, msg_id) -> None:
+    try:
+        log.info(msgio_line(direction, kind, msg_id))
+    except Exception:  # noqa: BLE001 - nhat ky khong duoc lam hong luong tin
+        pass
 
 GRAPH = "https://graph.facebook.com/v22.0"
 ACCESS_TOKEN = os.environ.get("WA_ACCESS_TOKEN", "")
@@ -232,13 +252,17 @@ def _graph_post(payload: dict):
                     _alert_rate()
                 return False
             _rate_recovered()
+            mid = ""
             try:
                 log.info("graph send ok kind=%s", payload.get("type"))
                 mid = json.loads(body or b"{}")["messages"][0]["id"]
                 if isinstance(mid, str) and mid:
                     return mid
+                mid = ""
             except Exception:  # noqa: BLE001 - id is optional
-                pass
+                mid = ""
+            finally:
+                _log_msgio("out", payload.get("type"), mid)
             return True
     except Exception as exc:
         err_body = b""
@@ -1064,6 +1088,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             events, buttons = _extract(event)
             log.info("webhook in events=%d buttons=%d", len(events), len(buttons))
+            for _s, ev in events:
+                _log_msgio("in", ev.kind, ev.msg_id)
+            for _s, _bid, _q, src_mid in buttons:
+                _log_msgio("in", "button", src_mid)
             for sender, ev in events:
                 try:
                     route_event(sender, ev)

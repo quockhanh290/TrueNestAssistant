@@ -36,6 +36,32 @@ Các bước lệnh tự làm:
 
 Sau bước 5 lệnh in bảng dung lượng (`truenest-disk-guard report`); có dòng CANH BAO thì báo Khanh.
 
+### Cầu Zalo/WhatsApp được giữ qua deploy (BRIDGEKEEP 06/12/2026)
+Trước 06/12 mỗi lần deploy dừng cả hai cầu 10–17 giây (7 ngày: 81 lần Zalo, 79 lần WA, gần như toàn bộ trùng deploy).
+Nay `deploy.sh`, trước khi dừng dịch vụ, so các tệp mà cầu thật sự nạp giữa release cầu **đang chạy** (lấy theo thư mục
+làm việc của tiến trình) và release mới, bằng `deploy/vps/bridge_deps.py`:
+- tập tệp: tệp khởi động + mọi module Python nó import, bắc cầu (kể cả import trong hàm, `__import__`/`import_module`
+  với chuỗi hằng); với Zalo thêm mọi `zalo_bridge/*.js` (trừ `test_*.js`), `package.json`, `package-lock.json`;
+  cả hai thêm `requirements.txt`, `db/migrate.py`, unit systemd của cầu. Thừa thì chỉ khởi động lại như trước, không nguy.
+- giống hệt → cầu **không dừng**, chạy tiếp release cũ; dòng in: `cau zalo: giu (khong doi), chay tiep release <hash>`.
+- khác → dừng/khởi động như cũ; dòng in: `cau zalo: khoi dong lai (doi: <tối đa 5 tệp> ... tong N tep)`.
+- cầu đang tắt, không xác định được release, lỗi khi so → khởi động lại (đường an toàn).
+- Ép khởi động lại: `deploy.sh <hash> <env> --restart-bridges` (hoặc `TN_BRIDGE_RESTART=1`). Từ Windows:
+  `ssh ... "sudo -u truenest /opt/truenest/bin/deploy.sh <hash> staging --restart-bridges"`.
+- Quyết định của hai cầu được in lại ngay trước `Xong.` để thấy trong mấy dòng cuối mà `deploy-staging.ps1` hiện.
+- Bước kiểm «đơn vị còn chạy release cũ thì restart» bỏ qua cầu được giữ có chủ ý. Bước dọn release không xoá release
+  mà bất kỳ tiến trình nào còn chạy trong đó (đọc `/proc/*/cwd`), nên release của cầu được giữ không bị xoá dù quá 5 bản.
+- Lùi bản (chạy lại với hash cũ) dùng cùng phép so: cầu chỉ khởi động lại nếu tệp cầu của bản cũ khác bản cầu đang chạy.
+- Cầu WA tự ghim đường dẫn import vào release thật (`realpath`), cầu Zalo vốn đã vậy (Node giải symlink của tệp chính),
+  nên import muộn trong lúc chạy không lấy nhầm mã của release mới sau khi symlink đổi.
+- Đo 06/12 trên 100 commit main gần nhất: 41 commit đổi tệp của cầu → khoảng 6/10 lần deploy cầu được giữ.
+- Cổng kiểm thật: deploy một commit không đụng tệp cầu, rồi
+  `systemctl show -p ActiveEnterTimestamp truenest-zalo@staging truenest-wa@staging` phải giống trước deploy.
+
+Hai cầu ghi một dòng cho mỗi tin vào/ra (không nội dung, không số điện thoại) để đo khoảng im lặng:
+`msgio <giờ UTC> ch=zalo|wa dir=in|out kind=<loại> id=<8 ký tự cuối id tin>` (Zalo tin vào thêm `lag=<giây>` = trễ so
+với giờ gửi). Xem: `journalctl -u truenest-zalo@staging | grep msgio`.
+
 ## Rác trên VPS không được phình (Khanh yêu cầu 15/11)
 - Phần của bot đã tự giới hạn trong code: sao lưu trước migrate 10 bản, sao lưu hằng ngày 14 bản, log 5 MB × 6 tệp, release 5 bản.
 - Rác của lượt chạy test KHÔNG tự giới hạn: chạy bộ test trên VPS thì đặt cây chép + kết quả trong `/opt/truenest/scratch` hoặc `/var/lib/truenest/scratch`, và cuối script tự xoá cây chép + `find /tmp -maxdepth 1 -user truenest -newer <mốc bắt đầu> -exec rm -rf {} +` (nhiều test ghi /tmp dù đặt TMPDIR). Kết quả cần giữ thì chép về Windows `backups/`.
