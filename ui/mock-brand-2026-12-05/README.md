@@ -114,6 +114,23 @@ Logo: Khanh «cho bạn tự quyết hướng»; điều phối chọn đi sâu 
 
 Đo trên ảnh xám 55, phóng to cột 20 px cùng nền: 51 (giọt lửa) và 53 (khối tròn đặc) tách khỏi Daisy rõ nhất; 52 tách được nhờ dáng vòm; 50 gần Daisy nhất (cũng là đầu nét có ăng-ten) và dễ nhầm ở 20 px.
 
+## 2e. Vòng 5 (05/12)
+Khanh: «Ka nhưng phần cạnh dưới làm tròn thì sao?» (điều phối hiểu là đáy tổ bo tròn) và Ember «Ko đẹp, cùng phong cách với Daisy đi» (bỏ 50–53).
+
+| Số | Ảnh | Nhận xét đo trên mẫu |
+|---|---|---|
+| 56 | Kf: Ka, đáy tổ bo tròn vừa (lòng bát) | ở 16 px gần như không khác Ka; khác thấy rõ từ 32 px |
+| 57 | Kg: Ka, đáy tổ bo nhiều (gần chữ U) | khác Ka rõ ở 32 px và ảnh tròn 28 px; ở 16 px tổ thành vệt cong dày |
+| 58 | So sánh Ka gốc, Kf, Kg: 112 / 64 / 32 / 16 px, ảnh tròn 54/28/20, nền tối | 1200×630 |
+| 59 | Logo + chữ TrueNest ngang cho Ka, Kf, Kg, nền sáng và tối | 1200×630 |
+| 60 | Ember y hệt robot Daisy, ăng-ten là ngọn lửa, nền mực nét cam nhạt | 640×640 |
+| 61 | Ember y hệt robot Daisy, đầu ăng-ten là than hồng đặc có quầng, nền mực | 640×640 |
+| 62 | Ember y hệt robot Daisy, ăng-ten lửa, nền kem nét cam (đảo màu so với Daisy) | 640×640 |
+| 63 | Danh sách chat: Daisy + 3 Ember ở 54/28/20 px, kèm cột cùng nền cam | 390×844 |
+| 64 | Ảnh 63 chuyển xám | 390×844 |
+
+Đo độ sáng nền trên ảnh xám 64 (0 = đen, 255 = trắng): Daisy 106, Ember 60 và 61 là 20, Ember 62 là 233. Ở 20 px, ba Ember đều tách khỏi Daisy nhờ độ sáng nền, kể cả khi bỏ màu. Khi đặt cùng nền cam, chi tiết ăng-ten (lửa hay than hồng) ở 20 px gần như không thấy; đó là cái giá của việc cùng phong cách: hai bot chỉ còn phân biệt bằng nền.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

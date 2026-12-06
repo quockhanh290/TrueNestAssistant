@@ -102,6 +102,15 @@ NEW_MARKS = {
            '<rect x="23" y="28" width="18" height="5" rx="2" fill="{bg}"/><rect x="29.5" y="28" width="5" height="17" rx="2" fill="{bg}"/>'
            '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
            '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    # vong 5 (Khanh: «Ka nhung phan canh duoi lam tron thi sao?»): Ka, day to bo tron. Kf = bo vua, Kg = bo nhieu
+    "Kf": ('<path d="M18 30 L32 17 L46 30 V43 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round"/>'
+           '<rect x="28" y="32" width="8" height="12" rx="2.5" fill="{bg}"/>'
+           '<path d="M9 39 C11 58 53 58 55 39" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
+           '<path d="M9 39 C11 58 53 58 55 39" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    "Kg": ('<path d="M18 30 L32 17 L46 30 V43 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round"/>'
+           '<rect x="28" y="32" width="8" height="12" rx="2.5" fill="{bg}"/>'
+           '<path d="M9 37 C8 61 56 61 55 37" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
+           '<path d="M9 37 C8 61 56 61 55 37" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
     # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
     "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
            '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
@@ -163,14 +172,14 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = ("K gốc (vòng 3)" if ref == "K" else "A (vòng 1, có trứng)") if k == ref else "Phương án " + k
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
-          <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
+          <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
           <div style='display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:10px 14px'>{circ(54)}{circ(28)}{circ(20)}</div>
           <div style='background:{C["bg_d"]};border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:flex-end'>{mark(k, 32, C["on_clay_d"], C["clay_d"])}{mark(k, 16, C["on_clay_d"], C["clay_d"])}</div></div>"""
     return page(1200, 630, f"""<div style='padding:26px 30px 0'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>{head}</div>
-      <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:6px'>Mỗi cột: icon 112 px · favicon 32 và 16 px · ảnh tròn chat 54/28/20 px · favicon nền tối.</div></div>
+      <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:6px'>Mỗi cột: icon 112 px · favicon 64, 32 và 16 px · ảnh tròn chat 54/28/20 px · favicon nền tối.</div></div>
       <div style='display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px'>{cols}</div>""")
 
 
@@ -193,7 +202,7 @@ def ember_compare():
 K_VARIANTS = ["Ka", "Kb", "Kc", "Kd", "Ke"]
 
 
-def lockups():
+def lockups(kinds=("K", "Ka", "Kb", "Kc", "Kd", "Ke")):
     def lock(k, dark):
         fg, bg, ink = (C["on_clay_d"], C["clay_d"], C["ink_d"]) if dark else ("#fff", C["clay"], C["ink"])
         return (f"<div style='display:flex;align-items:center;gap:12px'>{mark(k, 46, fg, bg)}"
@@ -201,7 +210,7 @@ def lockups():
     rows = "".join(f"""<div style='display:grid;grid-template-columns:70px 1fr 1fr;align-items:center;border-top:1px solid {C["line"]}'>
        <div class='mono' style='font-size:15px;color:{C["ink3"]};padding-left:30px'>{k}</div>
        <div style='padding:14px 30px'>{lock(k, False)}</div>
-       <div style='padding:14px 30px;background:{C["bg_d"]}'>{lock(k, True)}</div></div>""" for k in ["K"] + K_VARIANTS)
+       <div style='padding:14px 30px;background:{C["bg_d"]}'>{lock(k, True)}</div></div>""" for k in kinds)
     return page(1200, 630, f"""<div style='padding:24px 30px 14px'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>LOGO + CHỮ NGANG · đầu landing · nền sáng / nền tối</div></div>{rows}""")
 
 
@@ -235,13 +244,26 @@ EMBER_BOT = {
 }
 
 
-def ember_bot_compare():
+_BODY = '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3"/>'
+_TIP = "M12 5.2c-1.5 0-2.4-1-2.4-2.2 0-1.3 1.1-2 1.8-3.4.6 1.2 3 2 3 3.4 0 1.2-.9 2.2-2.4 2.2z"
+EMBER_DAISY = {
+    "60-ember-kieu-daisy-ang-ten-lua": ("Ember · như Daisy, ăng-ten là ngọn lửa, nền mực", _S % (_BODY + _F(_TIP))),
+    "61-ember-kieu-daisy-than-hong": ("Ember · như Daisy, đầu ăng-ten là than hồng đặc, nền mực", _S % (
+        _BODY + '<circle cx="12" cy="3.5" r="3.4" fill="currentColor" opacity=".28" stroke="none"/><circle cx="12" cy="3.5" r="1.9" fill="currentColor" stroke="none"/>')),
+    "62-ember-kieu-daisy-nen-kem": ("Ember · như Daisy, ăng-ten lửa, nền kem nét cam", _S % (_BODY + _F(_TIP))),
+}
+EMBER_DAISY_COLORS = {"60": (C["ink"], C["clay_d"]), "61": (C["ink"], C["clay_d"]), "62": (C["surface2"], C["clay"])}
+
+
+def ember_bot_compare(bots=None, note_style=False):
+    bots = bots or EMBER_BOT
     daisy = (ROBOT, C["clay"], "#ffffff")
     head = f"""<div style='display:flex;gap:12px;padding:8px 14px;align-items:center;background:{C["bg"]}'>{avatar_html_small(*daisy, 54)}
       <div style='flex:1'><b style='font:600 15px BVP'>Daisy · đã chốt</b></div>{avatar_html_small(*daisy, 28)}{avatar_html_small(*daisy, 20)}</div>"""
     rows = ""
-    for f, (lab, ic) in EMBER_BOT.items():
-        e = (ic.replace("{bg}", C["ink"]), C["ink"], C["clay_d"])
+    for f, (lab, ic) in bots.items():
+        ebg, efg = EMBER_DAISY_COLORS.get(f[:2], (C["ink"], C["clay_d"]))
+        e = (ic.replace("{bg}", ebg), ebg, efg)
         same = (ic.replace("{bg}", C["clay"]), C["clay"], "#ffffff")  # cung nen voi Daisy: chi con hinh de phan biet
         rows += f"""<div style='display:flex;gap:10px;padding:8px 14px;align-items:center;border-bottom:1px solid #eee'>{avatar_html_small(*e, 54)}
           <div style='flex:1;min-width:0'><b style='font:600 13.5px BVP'>{lab} ({f[:2]})</b>
@@ -250,7 +272,7 @@ def ember_bot_compare():
             <span class='mono' style='font-size:10.5px;color:#888'>cùng nền Daisy:</span>{avatar_html_small(*daisy, 20)}{avatar_html_small(*same, 20)}</div></div></div>"""
     return page(390, 844, f"""<div style='background:#fff;height:844px'>
      <div style='padding:46px 16px 8px;font:600 20px BVP;text-align:center;border-bottom:1px solid #eee'>Chats</div>{head}{rows}
-     <div style='margin:12px 16px 0;font-size:12px;line-height:1.45;color:#707070'>Mỗi kiểu Ember: 54 / 28 / 20 px nền mực. Sau vạch: Daisy và Ember đặt CÙNG nền cam ở 20 px, để thấy hai bot vẫn khác nhau bằng hình chứ không chỉ bằng màu.</div></div>""")
+     <div style='margin:12px 16px 0;font-size:12px;line-height:1.45;color:#707070'>Mỗi kiểu Ember: 54 / 28 / 20 px trên nền của nó. Sau vạch: Daisy và Ember đặt CÙNG nền cam ở 20 px, để thấy hai bot vẫn khác nhau bằng hình chứ không chỉ bằng màu.</div></div>""")
 
 
 def robot(key, bg):
@@ -603,6 +625,13 @@ SHOTS = [
     ("49-so-sanh-K-goc-va-bien-the", 1200, 630, lambda: logo_compare(["K"] + K_VARIANTS, "SO SÁNH K GỐC VỚI 5 BIẾN THỂ · vòng 4", "K")),
     *[(f, 640, 640, (lambda ic=ic: avatar(ic.replace("{bg}", C["ink"]), C["ink"], C["clay_d"]))) for f, (_, ic) in EMBER_BOT.items()],
     ("54-so-sanh-ember-bot-canh-daisy", 390, 844, ember_bot_compare),
+    # vong 5, 05/12: Ka day to bo tron; Ember cung phong cach robot Daisy
+    ("56-logo-Kf-Ka-day-to-bo-vua", 1200, 630, lambda: logo_sheet("Kf", "Ka · đáy tổ bo tròn vừa", "Giữ nguyên nhà của Ka; nét tổ từ hình chữ V nông đổi thành đáy tròn như lòng bát.")),
+    ("57-logo-Kg-Ka-day-to-bo-nhieu", 1200, 630, lambda: logo_sheet("Kg", "Ka · đáy tổ bo tròn nhiều", "Tổ gần thành nửa vòng tròn chữ U, ôm sâu hơn quanh chân nhà.")),
+    ("58-so-sanh-Ka-goc-va-Ka-bo-tron", 1200, 630, lambda: logo_compare(["Ka", "Kf", "Kg"], "SO SÁNH Ka GỐC ↔ Ka ĐÁY TỔ BO TRÒN · vòng 5 · cột: 112 · 64 / 32 / 16 px · ảnh tròn 54/28/20 · nền tối", "Ka")),
+    ("59-logo-Ka-bo-tron-chu-ngang", 1200, 630, lambda: lockups(("Ka", "Kf", "Kg"))),
+    *[(f, 640, 640, (lambda ic=ic, f=f: avatar(ic, *EMBER_DAISY_COLORS[f[:2]]))) for f, (_, ic) in EMBER_DAISY.items()],
+    ("63-so-sanh-ember-kieu-daisy", 390, 844, lambda: ember_bot_compare(EMBER_DAISY)),
 ]
 
 
@@ -625,6 +654,7 @@ def main():
     # kiem bang anh xam (bo mau): o 20 px hai bot van phai phan biet duoc
     from PIL import Image
     Image.open(OUT / "54-so-sanh-ember-bot-canh-daisy.png").convert("L").save(OUT / "55-so-sanh-ember-bot-ban-xam.png")
+    Image.open(OUT / "63-so-sanh-ember-kieu-daisy.png").convert("L").save(OUT / "64-so-sanh-ember-kieu-daisy-ban-xam.png")
     print("55-so-sanh-ember-bot-ban-xam (xam)")
 
 
