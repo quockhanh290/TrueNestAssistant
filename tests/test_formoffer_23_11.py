@@ -157,7 +157,7 @@ def test_f2_bot_sends_only_the_first_offer_then_the_next_after_a_tap(broker):
     assert len(inv) == 1, [s[1] for s in ctx.bot.sent]
     chat_id, text, kw = inv[0]
     assert chat_id == UID and "Cọc 2 tháng" in text
-    assert _buttons(kw) == ["ldef:set:deposit_months:2", "ldef:no:deposit_months"]
+    assert _buttons(kw) == ["ldef:set:deposit_months:2", "ldef:no:deposit_months", "ldef:stop:deposit_months"]
     assert _offered() == {"deposit_months"}
     ud = ctx.application.user_data[UID]
     assert [list(x) for x in ud.get("pending_default_offers", [])] == [["pet_policy", _pet(ld)]]
@@ -214,4 +214,4 @@ def test_f2_end_to_end_form_save_reaches_the_broker_chat(broker):
     _run_outbox(ctx)
     inv = _invites(ctx)
     assert len(inv) == 1 and inv[0][0] == UID
-    assert _buttons(inv[0][2]) == ["ldef:set:min_lease_months:6", "ldef:no:min_lease_months"]
+    assert _buttons(inv[0][2]) == ["ldef:set:min_lease_months:6", "ldef:no:min_lease_months", "ldef:stop:min_lease_months"]
