@@ -39,10 +39,13 @@ def test_channel_is_saved_on_the_booking(h, channel):
     assert row["contact_channel"] == channel
 
 
-def test_missing_channel_means_call(h):
-    bid, _vid, _t, _l = _booked(h, send_channel=False)
-    assert "contact_channel" in columns(h, "share_bookings"), "share_bookings has no contact_channel column"
-    assert q(h, "SELECT contact_channel FROM share_bookings WHERE id=?", bid)[0]["contact_channel"] == "call"
+def test_missing_channel_is_refused_and_nothing_saved(h):
+    """Thay luật cũ «thiếu kênh = Gọi»: VIEWINGTIME 1a (Khanh quyết bỏ chọn sẵn «Gọi» 03/12,
+    docs/spec/viewing-time-copy-2026-12-03.md mục 4b, commit b28d041f) bắt khách chọn kênh."""
+    status, out, _t, _l = book(h, send_channel=False)
+    assert status == 400, (status, out)
+    assert out.get("error") == "channel_required" and out.get("field") == "contact_channel", out
+    assert q(h, "SELECT id FROM share_bookings") == [] and outbox_rows(h) == []
 
 
 def test_unknown_channel_is_refused_and_nothing_saved(h):
