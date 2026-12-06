@@ -554,6 +554,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
     payload = json.dumps({
         "model": ANTHROPIC_MODEL,
         "max_tokens": 2048,
+        "thinking": {"type": "disabled"},   # 06/12: reply_ai/offtopic_ai already do; a thinking-only answer returned no text
         "system": system,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")

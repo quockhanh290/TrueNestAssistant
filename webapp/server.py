@@ -42,6 +42,9 @@ from contextlib import closing
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATIC_DIR = os.path.realpath(os.path.join(HERE, "static"))
+ROBOTS_TXT = ("User-agent: *\nDisallow: /api/\nDisallow: /media/\nDisallow: /kho/z0-\n\n"
+              "# AI use of this site's content is not permitted\nContent-Signal: ai-train=no, ai-input=no\n")
+STATIC_MIN_DIR = os.path.realpath(os.path.join(HERE, "static-min"))   # MINIFY 06/12: build output, gitignored
 
 sys.path.insert(0, HERE)
 if ROOT not in sys.path:
@@ -72,6 +75,9 @@ import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
+import public_rate  # noqa: E402
+import public_guard  # noqa: E402  (PUBLICGUARD 06/12)
+import read_meter  # noqa: E402
 import kho_public  # noqa: E402
 import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
 import landing_public  # noqa: E402
@@ -245,6 +251,20 @@ def broker_write_refusal(broker_id, method, pattern):
     if not blocked:
         return None
     if db.get_spam_status(broker_id).get("banned") or (method, pattern) in _MUTED_BLOCKED:
+        return 403, dict(ACCOUNT_BLOCKED)
+    return None
+
+
+def banned_read_refusal(broker_id, method, pattern, ops_session=False):
+    """06/12: a BANNED broker is refused on every method, GET included (muted is not: reads stay open).
+
+    Exempt: ops-bot session, admin, unlimited (owner) accounts, and GET /api/profile (the app reads it first on open).
+    """
+    if ops_session or (method == "GET" and pattern == "/api/profile"):
+        return None
+    if config.is_admin(broker_id) or db.is_unlimited(broker_id):
+        return None
+    if db.get_spam_status(broker_id).get("banned"):
         return 403, dict(ACCOUNT_BLOCKED)
     return None
 
@@ -1015,7 +1035,11 @@ def _bill_waiting(debt):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "TrueNestWebApp/0.1"
+    server_version = "TrueNest"
+    sys_version = ""      # PUBLICRATE: the Server header must not name the project or the Python version
+    def version_string(self):
+        return self.server_version   # no trailing space from the empty sys_version
+
     # H1 (review 15/11): socket timeout for every read, including headers and body.
     timeout = REQUEST_TIMEOUT
 
@@ -1061,11 +1085,22 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode()
         elif isinstance(body, str):
             body = body.encode()
+        try:
+            public_guard.note_response(self.command, urlparse(self.path or "").path, status, self._client_ip())   # L4
+        except Exception:
+            pass
+        try:
+            body = public_guard.decorate(self, status, body, ctype)   # PUBLICGUARD: hidden link in /kho and /m pages
+        except Exception:
+            pass
         self._headers_sent = True
         self._pilot_record(status, body)
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        _ck = public_guard.set_cookie_header(self, status, ctype)   # PUBLICGUARD L2
+        if _ck:
+            self.send_header("Set-Cookie", _ck)
         # Telegram WebApp origins
         if urlparse(self.path or "").path in LANDING_PUBLIC_PATHS:
             # LANDINGPRICE + GROUPGATE: the static landing reads the price and the gate switch; only the landing
@@ -1079,6 +1114,11 @@ class Handler(BaseHTTPRequestHandler):
                 # LANDING4: the landing path is read once a minute at most by the Pages Function cache
                 self.send_header("Cache-Control", "public, max-age=%d" % (
                     60 if urlparse(self.path or "").path == PUBLIC_LANDING_PATH else 300))
+        elif (_cors := public_guard.cors_for(urlparse(self.path or "").path,
+                                             (self.headers.get("Origin") if self.headers else None),
+                                             (self.headers.get("Host") if self.headers else None))) is not None:
+            for _k, _v in _cors.items():        # PUBLICGUARD L5: public kho/broker-page API, own origins only
+                self.send_header(_k, _v)
         else:
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods",
@@ -1100,6 +1140,10 @@ class Handler(BaseHTTPRequestHandler):
             # H1: the declared body was not read; its bytes must never be parsed
             # as a next keep-alive request. send_header sets close_connection.
             self.send_header("Connection", "close")
+        _own = {str(k).lower() for k in (headers or {})}
+        for name, value in public_guard.cache_headers(self, status, ctype).items():   # PUBLICCACHE 06/12
+            if name.lower() not in _own:
+                self.send_header(name, value)
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -1620,6 +1664,20 @@ class Handler(BaseHTTPRequestHandler):
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
 
+        guard = public_guard.pre(method, path, self._client_ip(), self.headers)   # PUBLICGUARD: fail-open
+        if guard:
+            return self._json(*guard)
+        rate_kind = public_rate.kind_for(method, path)
+        if rate_kind and not public_rate.allowed(rate_kind, self._client_ip()):
+            log.warning("public_rate_hit kind=%s", rate_kind)
+            public_rate.note_cap_hit(rate_kind, self._client_ip())   # SCRAPEALERT 06/12: bot ops, throttled
+            return self._json(429, {"error": "rate_limited"})
+        if path.startswith("/media/") and not public_rate.referer_ok(self.headers.get("Referer"), self.headers.get("Host")):
+            return self._json(403, {"error": "hotlink"})   # HOTLINK 06/12: an image embedded on another site
+        if method == "GET" and path == "/robots.txt":
+            # ROBOTS 06/12 (Khanh approved): keep crawlers off the API and the photos; say no to AI training/input.
+            return self._send(200, ROBOTS_TXT.encode("utf-8"), "text/plain; charset=utf-8", {"Cache-Control": "public, max-age=3600"})
+
         if method == "POST" and path == "/api/photos":
             return self._upload_photo(query)
         if method == "POST" and path == "/api/profile/contacts/zalo-qr":
@@ -1684,12 +1742,19 @@ class Handler(BaseHTTPRequestHandler):
                     if not renter_gate.allowed(broker_id):
                         return self._json(403, renter_gate.app_refusal())
                 if route.role == "broker":
-                    refusal = broker_write_refusal(broker_id, method, route.pattern)
+                    refusal = (banned_read_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
+                               or broker_write_refusal(broker_id, method, route.pattern))
                     if refusal:
                         return self._json(*refusal)
                     consent_stop = consent_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
                     if consent_stop:
                         return self._json(*consent_stop)
+                    if method == "GET" and str(route.pattern).startswith("/api/"):
+                        # READMETER 06/12: count the read; over the (default OFF) soft limit it is slowed, never refused
+                        ops = getattr(self, "_ops_session", False)
+                        n_reads = read_meter.note_read(broker_id)
+                        read_meter.apply_soft_limit(broker_id, n_reads,
+                                                    exempt=bool(ops or config.is_admin(broker_id) or db.is_unlimited(broker_id)))
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest
@@ -1813,6 +1878,12 @@ class Handler(BaseHTTPRequestHandler):
             inside = os.path.commonpath([full, STATIC_DIR]) == STATIC_DIR
         except ValueError:  # another drive, e.g. "C:/..."
             inside = False
+        if inside and full.endswith(".js") and os.environ.get("WEBAPP_MIN", "1") != "0":
+            # MINIFY 06/12: serve the build-time minified copy (tools/build/build_static.mjs) when it exists;
+            # the readable source stays in webapp/static. Same relative path, so the join/realpath check above held.
+            mini = os.path.join(STATIC_MIN_DIR, os.path.relpath(full, STATIC_DIR))
+            if os.path.isfile(mini):
+                return mini, True
         return full, inside
 
     def _v2(self, rest):

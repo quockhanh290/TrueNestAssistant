@@ -26,6 +26,10 @@
     if (status === 403 && code === 'group_required' && root.TrueNestAPI && typeof root.TrueNestAPI.onGroupRequired === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onGroupRequired(e); }, 0);
     }
+    /* 06/12 account_blocked: a banned broker. The router opens /accountblocked; no DOM here. */
+    if (status === 403 && code === 'account_blocked' && root.TrueNestAPI && typeof root.TrueNestAPI.onAccountBlocked === 'function') {
+      root.setTimeout(function () { root.TrueNestAPI.onAccountBlocked(e); }, 0);
+    }
     /* RENTERGATE: the renter side is not open to this renter yet. The router opens /me/closed with the server's text; no DOM here. */
     if (status === 403 && code === 'renter_closed' && root.TrueNestAPI && typeof root.TrueNestAPI.onRenterClosed === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onRenterClosed(e); }, 0);

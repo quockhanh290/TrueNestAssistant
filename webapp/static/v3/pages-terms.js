@@ -128,4 +128,29 @@
       return { main: { text: pick(gate, 'button'), onClick: openGroup } };
     } };
   });
+  /* 06/12 account_blocked: a banned broker lands here (api2.js 403 account_blocked). The wording is fixed by Khanh; the only
+   * variable is the form of address (UI.addressText, "bạn" until one is chosen). Not a task screen: no bottom button.
+   * States: loading (skeleton), network error / 401 (U3.failure), unlocked again (back to the hub), blocked (the card).
+   * The probe is GET /api/terms: any route but /api/profile answers 403 to a banned broker. */
+  App.route('/accountblocked', 'TrueNest', function (ctx) {
+    ctx.el.innerHTML = U3.page('TrueNest', '<div data-accountblocked></div>');
+    var box = ctx.el.querySelector('[data-accountblocked]');
+    UI.load(box, function () {
+      /* /api/profile stays open to a banned broker: read the chosen form of address before painting (no flash of "bạn"). */
+      return API.profile().then(function (p) { if (p && p.address) UI.setAddress(p.address); }, function () {}).then(function () {
+        return API.terms().then(function () { return { open: true }; }, function (e) {
+          if (e && e.code === 'account_blocked') return { blocked: true };
+          throw e;
+        });
+      });
+    }, function (r) {
+      if (r.open) { window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
+      return '<div class="tn-card v3-card v3-cg__card" role="alert"><h1 class="v3-h1">' +
+        esc(UI.addressText(T('Tài khoản của __ADDRESS__ đang bị tạm khoá.'))) + '</h1><p>' +
+        esc(UI.addressText(T('Liên hệ TrueNest qua bot nếu __ADDRESS__ cho rằng đây là nhầm lẫn.'))) + '</p></div>';
+    }, { what: 'TrueNest', skeleton: UI.skWrap(UI.skCard(120)),
+      errorHtml: function (e) { return U3.failure(e, T('Không tải được trang'), T('Kiểm tra mạng rồi thử lại.')); }
+    });
+    return { buttons: function () { return {}; } };
+  });
 })();

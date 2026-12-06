@@ -382,6 +382,11 @@
           if (!match('/groupgate')) { PF.navigateSameOrigin('/v3/groupgate'); return; }
           if (!top() || top().path !== '/groupgate') App.replace('/groupgate');
         };
+        /* 06/12: a 403 account_blocked (banned broker) on any broker call replaces the screen with /accountblocked (v3 only). */
+        root.TrueNestAPI.onAccountBlocked = function () {
+          if (!match('/accountblocked')) { PF.navigateSameOrigin('/v3/accountblocked'); return; }
+          if (!top() || top().path !== '/accountblocked') App.replace('/accountblocked');
+        };
       }
       if (renterPath && root.TrueNestAPI) {
         /* RENTERGATE: a 403 renter_closed on any /api/renter/* call replaces the screen with /me/closed (server text). */

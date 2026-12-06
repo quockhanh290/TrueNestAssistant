@@ -224,9 +224,19 @@ def test_normal_broker_writes_and_uploads(spies):
     assert spies.stored, "a normal broker's photo is stored"
 
 
-def test_banned_broker_can_still_read_own_listings(spies):
+def test_banned_broker_cannot_read_own_listings(spies):
+    """Khanh quyet 06/12: banned chan ca GET (truoc day doc van duoc)."""
     lid = spies.listing(description="")
     ban(spies, BROKER, banned=True)
+    status, data = spies.call("GET", "/api/listings", BROKER)
+    refused(status, data, "account_blocked")
+    status, data = spies.call("GET", f"/api/listing/{lid}", BROKER)
+    refused(status, data, "account_blocked")
+
+
+def test_muted_broker_can_still_read_own_listings(spies):
+    lid = spies.listing(description="")
+    ban(spies, BROKER, muted_for=3600)
     status, data = spies.call("GET", "/api/listings", BROKER)
     assert status == 200, data
     status, data = spies.call("GET", f"/api/listing/{lid}", BROKER)

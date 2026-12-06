@@ -45,11 +45,31 @@ DB_PATH = None          # None = the production database; a test points it at a 
 _rate = PersistentWindow("kho", PER_MINUTE, 60)    # SIPLIMIT: survives a restart
 
 
-def _rate_hit(ip):
-    """One visit from ``ip``; the per-minute limit is the admin setting KHO_WEB_PER_MINUTE (default 60)."""
+def _rate_hit(ip, kind="kho"):
+    """One visit from ``ip``; the per-minute limit is the admin setting KHO_WEB_PER_MINUTE (default 60).
+    OPS2 06/12: over the cap -> bot-ops alert (kind 'kho'), throttled in public_rate."""
     from db import settings
     _rate.limit = int(settings.get("KHO_WEB_PER_MINUTE"))
-    return _rate.hit(ip or "unknown", time.monotonic())
+    ok = _rate.hit(ip or "unknown", time.monotonic())
+    if not ok:
+        _cap_alert(ip, kind)
+    return ok
+
+
+def rate_hit_plain(ip, kind):
+    """The broker page /m/ shares the window but not the settings read (unchanged); same alert as _rate_hit."""
+    ok = _rate.hit(ip or "unknown", time.monotonic())
+    if not ok:
+        _cap_alert(ip, kind)
+    return ok
+
+
+def _cap_alert(ip, kind):
+    try:
+        import public_rate
+        public_rate.note_cap_hit(kind, ip)
+    except Exception:
+        logging.getLogger(__name__).warning("kho_public: cap alert failed", exc_info=True)
 _lock = threading.Lock()
 _cache = {}
 _renter_bot_missing_logged = False
@@ -125,13 +145,18 @@ def _track(kind, req, client_ip, entry=None, path=None):
         pass
 
 
+# CUTFIELDS 06/12: internal numbers the page never reads (no JS in static/ uses them); the entry keeps them for the
+# bot and the admin, only the public web JSON drops them.
+WEB_HIDDEN = ("quality", "other_prices")
+
+
 def _web_photos(entry):
     return [p for p in entry.get("photos") or () if p.get("web_url")]
 
 
 def _card(entry):
     photos = _web_photos(entry)
-    out = {k: v for k, v in entry.items() if k not in ("photos", "description")}
+    out = {k: v for k, v in entry.items() if k not in ("photos", "description") + WEB_HIDDEN}
     out["thumb"] = photos[0]["web_url"] if photos else None
     out["photo_count"] = len(photos)
     return out
@@ -226,7 +251,7 @@ def get_entry(entry_id, query, client_ip, path=None, req=None):
                                                index_fn=lambda: _index(lang, path))
     if e is None:
         return {"error": "not_found"}, 404
-    out = dict(e)
+    out = {k: v for k, v in e.items() if k not in WEB_HIDDEN}
     out["photos"] = _web_photos(e)
     out["map"] = kho_review.ward_map(e, lang)
     if moved_from:
@@ -299,7 +324,14 @@ _SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow"><title>TrueNest</title>
 {og}{favicon}{css}</head>
 <body><main id="kho" data-id="{ident}" data-lang="{lang}"></main>
+<p style="margin:0;padding:16px 16px 28px;text-align:center;font-size:12px;opacity:.7">{terms}</p>
 {js}</body></html>"""
+
+# KHOTERMS 06/12 (Khanh approved the wording)
+_TERMS = {
+    "vi": "Danh mục này chỉ để xem. Không dùng chương trình tự động để sao chép nội dung, ảnh hoặc giá. TrueNest có quyền chặn và truy cứu.",
+    "en": "For viewing only. Copying content, photos or prices with automated tools is not allowed. TrueNest may block access and take legal action.",
+}
 
 
 def page(entry_id=None, lang=None, req=None):
@@ -311,4 +343,4 @@ def page(entry_id=None, lang=None, req=None):
     import share  # BRAND 06/12: og anh landing (da chot) + favicon (cung kieu import voi broker_page)
     og = share._og_meta({"title": "TrueNest", "image": share.LANDING_OG_IMAGE})
     return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js,
-                         og=og, favicon=share.FAVICON_LINKS), 200
+                         og=og, favicon=share.FAVICON_LINKS, terms=_TERMS[_lang(lang)]), 200

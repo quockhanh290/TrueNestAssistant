@@ -38,6 +38,7 @@ async def cmd_metrics(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Chưa cấu hình admin (ADMIN_TELEGRAM_ID).")
         return
     if not config.is_admin(uid):
+        _note_nonadmin(uid)
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
 
@@ -138,6 +139,15 @@ _PEN_PREFIX = "rpt:pen:"
 _DISMISS_PREFIX = "rpt:dismiss:"
 
 
+def _note_nonadmin(uid):
+    """OPS2 06/12: count a non-admin typing an admin command (bot-ops alert from the 3rd in 10 minutes)."""
+    try:
+        from webapp import public_rate
+        public_rate.note_nonadmin_command(uid)
+    except Exception:
+        pass
+
+
 def _is_admin(uid):
     return config.is_admin(uid)
 
@@ -145,6 +155,7 @@ def _is_admin(uid):
 async def cmd_deallog(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Admin-only audit view for deal edits and deletions in the last 7 days."""
     if not _is_admin(update.effective_user.id):
+        _note_nonadmin(update.effective_user.id)
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     rows = db.audit_for_admin(time.time() - WINDOW_DAYS * 86400)
@@ -241,6 +252,7 @@ async def baocao_page_cb(update, ctx):
 async def cmd_baocao(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Admin-only /baocao — newest share-page reports."""
     if not _is_admin(update.effective_user.id):
+        _note_nonadmin(update.effective_user.id)
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     text, kb = _baocao_message()

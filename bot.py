@@ -11,6 +11,7 @@ if __name__ == "__main__":
     from db import logsetup as _logsetup
     _logsetup.setup("bot")
 
+from core.support_exempt import is_support_exempt
 from core import confirm_channel as _cc  # CHANNELQ: per-channel card/queue keys
 import asyncio
 import json
@@ -1197,7 +1198,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # 0-. anti-spam: muted or banned users are blocked entirely
     refusal = listing_rules.listing_create_gate(uid, source="bot")
-    if refusal and refusal["kind"] == "banned":
+    if refusal and refusal["kind"] == "banned" and not is_support_exempt(update, ctx):
         await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
 

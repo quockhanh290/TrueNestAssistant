@@ -21,6 +21,7 @@ from telegram.error import NetworkError, TimedOut
 from telegram.ext import ContextTypes
 
 from core import config
+from core.support_exempt import is_support_exempt
 import db
 import db.money as money
 import db.listing_rules as listing_rules
@@ -7874,7 +7875,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # A ban blocks all photo traffic; the hourly part of this gate only
     # applies when this photo will start a new listing below.
     refusal = listing_rules.listing_create_gate(uid, source="bot")
-    if refusal and refusal["kind"] == "banned":
+    if refusal and refusal["kind"] == "banned" and not is_support_exempt(update, ctx):
         if _album_early_reply_due(ctx, uid, msg.media_group_id):
             await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return

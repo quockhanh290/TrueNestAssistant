@@ -126,6 +126,10 @@ EN = {
 
     # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---
     "Đang gửi ảnh…": "Sending photo…",
+    # ACCOUNTBLOCKED 06/12: màn tài khoản bị khoá (/v3/accountblocked). Bản English: CHỜ KHANH DUYỆT SÁNG 07/12.
+    "Tài khoản của __ADDRESS__ đang bị tạm khoá.": "Your account is temporarily locked.",
+    "Liên hệ TrueNest qua bot nếu __ADDRESS__ cho rằng đây là nhầm lẫn.":
+        "Contact TrueNest via the bot if you think this is a mistake.",
 }
 
 # CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản

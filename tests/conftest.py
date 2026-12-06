@@ -27,6 +27,9 @@ os.environ["BOT_DB_PATH"] = os.path.join(_TMPDIR, "test_broker.db")
 # GROUPGATE (05/12): the test-group gate is on by default in production; the suite runs with it off (env sits below a
 # DB row, so tests/test_groupgate.py switches it on per test). Without this every broker in every test is blocked.
 os.environ.setdefault("GROUPGATE_ENABLED", "0")
+# PUBLICGUARD (06/12): production blocks an empty/scripted User-Agent on /api/kho* and /api/m/*; test clients (http.client)
+# send none, so the suite runs with the layer off. tests/test_public_guard_06_12.py switches it on per test.
+os.environ.setdefault("PUBLIC_UA_BLOCK", "0")
 
 # test_flows also establishes this exact fresh-DB harness.  Import it while
 # pytest is still loading conftest so its per-test cleanup keeps targeting the

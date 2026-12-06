@@ -407,7 +407,7 @@ def not_found_html(lang="vi"):
 def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     """-> (status, body, headers) for GET /m/<slug>. The server wraps it in text/html."""
     lang = _lang(query)
-    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+    if not kho_public.rate_hit_plain(client_ip, "m"):
         return 429, "", {"Retry-After": "60"}
     slug_raw = unquote(slug_raw or "").strip("/")
     if "/" in slug_raw:
@@ -594,7 +594,7 @@ def stock_action(slug, lid, action, body, client_ip, telegram_user_id=None):
 def shortlist_post(slug, body, client_ip):
     """BROKERKHO-SHORTLIST (04/12): POST /m/<name>/shortlist {"ids": [...]} -> {"url": t.me/<renter bot>?start=m_<code>}.
     Same gates as the page; keeps only listings on it (first 10, no repeats); no renter bot configured -> 503."""
-    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+    if not kho_public.rate_hit_plain(client_ip, "m"):
         return {"error": "rate_limited"}, 429
     ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
     verdict = bp.resolve_public(slug) if ok else "not_found"
@@ -620,7 +620,7 @@ def shortlist_post(slug, body, client_ip):
 
 def api_listings(slug, query, client_ip):
     """GET /api/m/{slug}/listings -> ({"items", "total"}, 200) or 404 like the page (spec 6)."""
-    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+    if not kho_public.rate_hit_plain(client_ip, "m"):
         return {"error": "rate_limited"}, 429
     if bp.resolve_public(slug) != "ok" or _gate_closed(bp.broker_id_for_slug(slug)):
         return {"error": "not_found"}, 404
@@ -649,7 +649,7 @@ def api_listings(slug, query, client_ip):
 
 def api_areas(slug, query, client_ip):
     """GET /api/m/{slug}/areas -> areas with counts only (never a listing's own position, M2/M3)."""
-    if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
+    if not kho_public.rate_hit_plain(client_ip, "m"):
         return {"error": "rate_limited"}, 429
     if bp.resolve_public(slug) != "ok" or _gate_closed(bp.broker_id_for_slug(slug)):
         return {"error": "not_found"}, 404
