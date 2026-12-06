@@ -204,7 +204,7 @@ def test_q18_tools_has_cross_broker_group_one_row(world):
             text: document.querySelector('.v3-page').innerText};""")
         assert res["all"].count("/xbroker") == 1, "đúng một dòng -> /xbroker: %s" % res["all"]
         assert "Yêu cầu đang tìm" in res["text"], res["text"][:300]
-        assert "Kho căn chung" not in res["text"] and not [g for g in res["all"] if g.startswith("/kho")], "không có dòng Kho căn chung"
+        assert "Kho căn chung" not in res["text"] and "Danh mục cho thuê chung" not in res["text"] and not [g for g in res["all"] if g.startswith("/kho")], "không có dòng Kho căn chung"
         for g in ("/tools/templates", "/deals"):
             assert g in res["all"], "giữ dòng cũ %s" % g
     finally:

@@ -292,7 +292,7 @@ def test_l2_loading_error_429_show_no_counts(phone):
     phone.goto(phone.base + FILTERED)
     phone.wait_for_selector(".state")
     _assert_no_counts(phone)
-    assert "Kho căn từ môi giới TrueNest" in phone.inner_text(".sub")
+    assert "Danh mục cho thuê từ môi giới TrueNest" in phone.inner_text(".sub")
     body = phone.inner_text("#kho")
     assert "Không tải được danh sách" in body
     assert "Mạng đang chậm hoặc mất kết nối. Dữ liệu căn không bị mất." in body

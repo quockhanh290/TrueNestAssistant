@@ -156,7 +156,7 @@
         : '<button type="button" class="tn-btn ' + (hasMatch ? 'tn-btn--line ' : '') + 'tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
       if (!items.length || (sendInventory && !hasMatch)) {
         var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
-        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
+        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem danh mục cho thuê còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list">' + xbHtml + goLink('/clients/' + encodeURIComponent(id) + '/edit', 'Nới tiêu chí') + goLink('/listings', 'Xem tất cả căn còn trống') + '</div>' + xbHint : (xbHtml ? '<div class="tn-list">' + xbHtml + '</div>' + xbHint : ''));
       }
       if (items.length) {

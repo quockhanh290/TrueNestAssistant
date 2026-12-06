@@ -39,7 +39,7 @@
   function xbX2(list) {
     var fit = list.filter(function (r) { return !n0(r.my_count); }), sent = list.filter(function (r) { return n0(r.my_count); });
     var h = '';
-    if (fit.length) h += UI.sec('Hợp với kho căn · ' + fit.length) + '<div class="tn-rows v3-grp">' + fit.map(xbRow).join('') + '</div>';
+    if (fit.length) h += UI.sec('Phù hợp với danh mục cho thuê · ' + fit.length) + '<div class="tn-rows v3-grp">' + fit.map(xbRow).join('') + '</div>';
     if (sent.length) h += UI.sec('Đã đề xuất · ' + sent.length) + '<div class="tn-rows v3-grp">' + sent.map(xbRow).join('') + '</div>';
     return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
   }
