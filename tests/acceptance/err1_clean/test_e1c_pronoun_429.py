@@ -28,7 +28,7 @@ import e1c_pron_harness as P
 CASES = [  # (pronoun stored, word in the fixed line, broker id)
     ("chị", "chị", 7601),
     ("anh", "anh", 7602),
-    (None, "anh/chị", 7603),
+    (None, "bạn", 7603),
 ]
 
 

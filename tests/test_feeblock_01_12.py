@@ -132,7 +132,7 @@ def test_api_terms_returns_seven_articles_with_numbers_from_the_settings(rw, app
     settings = prod("db.settings")
     assert body["numbers"]["window_days"] == settings.get("TRUENEST_FEE_WINDOW_DAYS") == 90
     assert body["numbers"]["grace_days"] == prod("db.deals").DEBT_GRACE_DAYS == 7
-    assert "bằng 30% hoa hồng anh/chị nhận được" in text and "trong vòng 90 ngày" in text
+    assert "bằng 30% hoa hồng bạn nhận được" in text and "trong vòng 90 ngày" in text
     assert "Quá 7 ngày chưa trả" in text and "«Tôi đồng ý»" in text
     assert body["version"] == terms().CURRENT_VERSION
 

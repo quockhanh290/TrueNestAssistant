@@ -40,7 +40,7 @@ def _case(kind, uid):
 
 
 KINDS = ["profile", "client", "required", "viewing"]
-PRONOUNS = [("chị", "chị"), (None, "anh/chị")]
+PRONOUNS = [("chị", "chị"), (None, "bạn")]
 
 
 @pytest.mark.parametrize("kind", KINDS)

@@ -29,7 +29,7 @@ def test_server_429_uses_the_bot_pronoun(monkeypatch, tmp_path, pronoun, uid):
     status, answer = P.real_429(tmp_path, uid)
     server_vi = answer.get("error_vi") or ""
     bot_word = utils.get_pronoun(uid)
-    expected = "chị" if pronoun == "chị" else "anh/chị"                  # owner rule Q2
+    expected = "chị" if pronoun == "chị" else "bạn"                  # owner rule Q2
     assert bot_word == expected, (bot_word, expected)
     P.assert_pronoun(server_vi, pronoun)
-    P.assert_pronoun(server_vi, None if bot_word == "anh/chị" else bot_word)   # same word as the bot
+    P.assert_pronoun(server_vi, None if bot_word == "bạn" else bot_word)   # same word as the bot

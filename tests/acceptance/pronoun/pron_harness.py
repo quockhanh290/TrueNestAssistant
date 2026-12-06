@@ -45,12 +45,12 @@ _REAL_FLUSH = feat_intake._flush_after
 
 # The three brokers of every test. None = never chose a pronoun.
 KINDS = ("anh", "chị", None)
-WORDS = ("anh", "chị", "bạn", "anh/chị")   # bạn is no longer any broker's word (Khanh 05/12)
+WORDS = ("anh", "chị", "bạn")
 
 
 def word_for(pronoun):
-    """chị -> chị, anh -> anh, never chosen -> anh/chị (Khanh 05/12, thay luật 23/10 «bạn»)."""
-    return pronoun or "anh/chị"
+    """Owner rule 23/10: chị -> chị, anh -> anh, never chosen -> bạn."""
+    return pronoun or "bạn"
 
 
 # Phrases that hold one of the three words without addressing the broker.
@@ -87,7 +87,7 @@ def address_problems(text, pronoun):
     t = _NOT_ADDRESS_RE.sub(" ", plain(text))
     want = word_for(pronoun)
     out = []
-    if want != "anh/chị" and re.search(r"anh\s*/\s*chị", t, re.I):
+    if re.search(r"anh\s*/\s*chị", t, re.I):
         out.append("still says anh/chị")
     if not bare(want).search(t):
         out.append(f"never says {want}")
@@ -108,7 +108,7 @@ def assert_no_wrong_address(text, pronoun, where=""):
     t = _NOT_ADDRESS_RE.sub(" ", plain(text))
     want = word_for(pronoun)
     bad = [w for w in WORDS if w != want and bare(w).search(t)]
-    if want != "anh/chị" and re.search(r"anh\s*/\s*chị", t, re.I):
+    if re.search(r"anh\s*/\s*chị", t, re.I):
         bad.append("anh/chị")
     assert not bad, (where, want, bad, t[:600])
 

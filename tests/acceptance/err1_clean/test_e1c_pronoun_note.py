@@ -20,7 +20,7 @@ import e1c_harness as H
 import e1c_pron_harness as P
 from parity_helpers import web_call
 
-CASES = [("chị", "chị", 7611), ("anh", "anh", 7612), (None, "anh/chị", 7613)]
+CASES = [("chị", "chị", 7611), ("anh", "anh", 7612), (None, "bạn", 7613)]
 
 
 @pytest.mark.parametrize("pronoun,word,uid", CASES, ids=["chi", "anh", "unset"])

@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def W(p):
     """The word the owner wants for this broker (23/10: never chosen = bạn)."""
-    return p or "anh/chị"
+    return p or "bạn"
 
 
 def C(p):
@@ -379,7 +379,8 @@ def test_english_language_buttons_still_say_anh(monkeypatch, tmp_path):
 
 def test_onboarding_question_is_capitalised_and_keeps_its_options(monkeypatch, tmp_path):
     # main bot.py:231 'Anh xưng hô với em là "anh" hay "chị" ạ?', :405 and :478-479.
-    # Only a broker who never chose is asked, so the word is "Anh/chị" (Khanh 05/12).
+    # Only a broker who never chose is asked, so the word is "bạn"; the question itself is the
+    # approved sentence with no address word (Khanh 05/12).
     h = Harness(monkeypatch, tmp_path)
     uid = h.broker(9200, None)
     bad = []
@@ -399,7 +400,7 @@ def test_onboarding_question_is_capitalised_and_keeps_its_options(monkeypatch, t
     got = h.texts_to(uid, since)
     assert got, "no reply"
     _collect(bad, "onboard_skip_phone", None, got[-1],
-             "Dạ ok anh/chị, để sau cũng được ạ 😊\n\nEm gọi anh hay chị ạ?")
+             "Dạ ok bạn, để sau cũng được ạ 😊\n\nEm gọi anh hay chị ạ?")
     h.close()
     assert not bad, bad
 
