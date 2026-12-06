@@ -58,7 +58,7 @@ def test_pending_viewing_uses_picked_vietnam_date_at_ten_and_keeps_notes():
     # db/share.py:181-199 booking_pending_viewing keeps client_note but drops sb ids.
     assert note == (
         "Đặt từ trang chia sẻ\n"
-        "Khách chưa chọn giờ, bạn gọi khách để chốt giờ.")
+        "Khách chưa chọn giờ, anh/chị gọi khách để chốt giờ.")
     assert "sb:kept-note" not in note
     # RED under mutation: schedule at now + 3600 instead of the picked 10:00.
 
@@ -90,7 +90,7 @@ def test_share_booking_outside_viewing_window_is_refused_without_rows():
         preferred_band="morning")  # UX-FIX2 §2: bắt chọn buổi
     assert result["ok"] is False
     assert result["pending"]["kind"] == "bad_time"
-    assert result["pending"]["text_vi"] == "Giờ hẹn xa hơn 1 năm. Bạn chọn giờ gần hơn giúp em nhé."
+    assert result["pending"]["text_vi"] == "Giờ hẹn xa hơn 1 năm. Anh/chị chọn giờ gần hơn giúp em nhé."
     assert db.list_viewings(BROKER, upcoming_only=False) == []
     assert db.list_share_bookings(broker_id=BROKER) == []
     # RED under mutation: skipping viewing_time_refusal creates a pending row.

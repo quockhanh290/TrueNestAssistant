@@ -32,7 +32,7 @@ EXEMPTIONS = [
     {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
     {"what": "broker page codes", "reason": "db/broker_page.py LIST_STYLES holds the layout code anh (large photos, v3 theme code); webapp/broker_page_copy.py TABLE holds the guest-facing /m/ sentences"},
     {"what": "consent text", "reason": "account/consent_text.py TEXTS and webapp/broker_text.py CONSENT_EN: the CONSENTGATE sentences Khanh approved verbatim 04/12, fixed address anh/chị like the terms text; they reach brokers before a pronoun is chosen"},
-    {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
+    {"what": "mini app first paint", "reason": "Khanh 05/12: chưa chọn thì anh/chị. Chữ dự phòng anh/chị chỉ nằm ở db/brokers.py (broker_pronoun) và ui2.js (var ADDRESS, tới khi /api/profile trả lời); phải bằng nhau"},
 ]
 RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
@@ -116,7 +116,7 @@ def _js(rel, src):
     for m in _JSTOK.finditer(src):
         if m.group(0).startswith(("//", "/*")): continue
         text = _decode(m.group(0)[1:-1])
-        is_first_paint = (rel == "webapp/static/v2/ui2.js" and text.strip() == "bạn" and
+        is_first_paint = (rel == "webapp/static/v2/ui2.js" and text.strip() == "anh/chị" and
                           re.search(r"\bvar\s+ADDRESS\s*=\s*$", src[:m.start()]))
         line_text = lines[src.count("\n", 0, m.start())]
         is_choice = (rel == "webapp/static/v2/pages-forms.js" and "name: 'pronoun'" in line_text and "type: 'chips'" in line_text)

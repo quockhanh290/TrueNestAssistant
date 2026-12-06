@@ -267,8 +267,8 @@ def address_literals(root=ROOT):
 
 
 # The mini app may hold one bare word: the address used before the server has
-# answered (owner 23/10: never chosen = "bạn"), in ui2.js.
-MINIAPP_DEFAULT = ("webapp/static/v2/ui2.js", "bạn")
+# answered (Khanh 05/12: chưa chọn thì anh/chị), in ui2.js.
+MINIAPP_DEFAULT = ("webapp/static/v2/ui2.js", "anh/chị")
 
 
 def second_rule_literals(root=ROOT):
