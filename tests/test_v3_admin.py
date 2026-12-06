@@ -582,13 +582,13 @@ def test_merge_back_button_is_secondary_edit_choices(tmp_path):
 def test_preview_publish_flow_and_next_pair_button(tmp_path):
     r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL, steps=[PRESS])
     b = r["buttons0"]
-    assert (b["secondary"]["text"], b["main"]["text"]) == ("Sửa lựa chọn", "Đăng lên kho"), b
-    assert r["confirms"], "Đăng lên kho phải hỏi xác nhận trước"
+    assert (b["secondary"]["text"], b["main"]["text"]) == ("Sửa lựa chọn", "Đăng lên danh mục"), b
+    assert r["confirms"], "Đăng lên danh mục phải hỏi xác nhận trước"
     w = writes_to(r, "POST", "/api/admin/khoreview/publish")
     ref = v2(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL, steps=[PRESS])
     assert [x[2] for x in w] == [x[2] for x in writes_to(ref, "POST", "/api/admin/khoreview/publish")] and len(w) == 1
     a = last(r)
-    assert "Đã đăng lên kho" in text_of(a["html"]) and "kho123" in text_of(a["html"])
+    assert "Đã đăng lên danh mục" in text_of(a["html"]) and "kho123" in text_of(a["html"])
     assert set(a["buttons"]) == {"main"} and a["buttons"]["main"]["text"] in ("Cặp tiếp theo", "Về danh sách"), a["buttons"]
 
 

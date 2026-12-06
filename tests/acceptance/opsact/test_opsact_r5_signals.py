@@ -25,7 +25,7 @@ def test_kho_pair_waiting_over_three_days_raises_one_alert_with_web_app_button(r
     parts = paragraphs(text)
     assert len(parts) == 3, text
     oldest = dt.datetime.fromtimestamp(r5.t - 3 * DAY - 2 * HOUR, VN).strftime("%d/%m")
-    assert parts[0] == f"🧩 Kho có 2 cặp tin chờ chấm quá 3 ngày, cũ nhất từ {oldest}."
+    assert parts[0] == f"🧩 Danh mục có 2 cặp tin chờ chấm quá 3 ngày, cũ nhất từ {oldest}."
     assert parts[1].startswith("Nếu bỏ mặc: ") and parts[2].startswith("Nên làm: ")
     web = [(label, data) for label, data in buttons if label == "Chấm ngay"]
     assert web == [("Chấm ngay", {"web_app": {"url": REVIEW_URL}})], buttons
