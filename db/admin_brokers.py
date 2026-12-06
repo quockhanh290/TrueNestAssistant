@@ -135,6 +135,12 @@ def rows(now=None, path=None):
         if fee and fee.get("count", 0) > 0:
             debts[bid] = fee
 
+    outside = set()                  # newest getChatMember answer = not in the group, switch on, broker not exempt
+    if settings.get("GROUPGATE_ENABLED", path=path):
+        from core import group_gate
+        from . import group_status
+        outside = {i for i in group_status.outside_ids(path) if not group_gate.exempt(i)}
+
     out = []
     for b in brokers:
         bid = b["user_id"]
@@ -153,7 +159,8 @@ def rows(now=None, path=None):
             flags.append(_flag("quiet", "Im %d ngày" % int(idle // DAY), "soon", 1))
         if reports.get(bid):
             flags.append(_flag("reports", "Báo sai ×%d" % reports[bid], "urgent", reports[bid]))
-        # outside_group: no data in the database yet (round 3); the sign stays off.
+        if bid in outside:
+            flags.append(_flag("outside_group", "Ngoài nhóm", "muted", 1))
         if missed.get(bid):
             flags.append(_flag("missed_lead", "Bỏ lỡ %d khách" % missed[bid], "urgent", missed[bid]))
         if gaps.get(bid):
@@ -288,9 +295,19 @@ def detail(broker_id, now=None, path=None):
         "reports_open": int(reports),
         "rating": {"avg": round(float(rate[1]), 2) if rate[1] is not None else None, "n": int(rate[0])},
         "deal_gaps": by.get("deal_gap", 0), "missed_leads": by.get("missed_lead", 0),
-        "stale_viewings": by.get("stale_viewing", 0), "group": "unknown"})
+        "stale_viewings": by.get("stale_viewing", 0), "group": _group_of(broker_id, by, path)})
     return {"broker": out, "flags": row["flags"],
             "links": {"timeline": "/admin/timeline/broker/%d" % broker_id, "reviews": "/admin/reviews/%d" % broker_id}}
+
+
+def _group_of(broker_id, by, path):
+    """'in' | 'out' | 'unknown' for the detail pill; unknown while the switch is off or nothing was asked."""
+    if not settings.get("GROUPGATE_ENABLED", path=path):
+        return "unknown"
+    if "outside_group" in by:
+        return "out"
+    from . import group_status
+    return "in" if group_status.status_of(broker_id, path) == "in" else "unknown"
 
 
 def exists(broker_id, path=None):
