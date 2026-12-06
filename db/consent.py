@@ -145,9 +145,111 @@ def grace_until(broker_id, path=None):
         return None
     from .brokers import get_broker
     broker = get_broker(broker_id, path=path)
-    if not broker or float(broker["created_at"]) >= since:
+    if not broker:
         return None
-    return since + GRACE_DAYS * 86400
+    out = since + GRACE_DAYS * 86400 if float(broker["created_at"]) < since else None
+    # RECONSENT 06/12: a broker who agreed to an older TOS/privacy version keeps 7 days from the moment the new
+    # version was found (detect_version_change), the notice the terms promise.
+    mark = _version_mark(path)
+    if mark is not None and _agreed_older(broker_id, path):
+        out = max(out or 0, mark + GRACE_DAYS * 86400)
+    return out
+
+
+# --- RECONSENT 06/12 (Khanh: «Khi nào có thay đổi trong điều khoản và chính sách thì bot tự gởi tin nhắn yêu cầu
+# môi giới đồng ý lại») -------------------------------------------------------------------------------------------
+
+VERSION_MARK = "consent_versions"      # ops_counters(name, day=<tos>|<privacy>, n=epoch first seen)
+
+
+def _version_pair():
+    return f"{TOS_VERSION}|{PRIVACY_VERSION}"
+
+
+def _version_mark(path=None):
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT n FROM ops_counters WHERE name=? AND day=?",
+                               (VERSION_MARK, _version_pair())).fetchone()
+        except sqlite3.OperationalError:
+            return None
+    return int(row[0]) if row else None
+
+
+def _agreed_older(broker_id, path=None):
+    """Agreed to some TOS or privacy version, but not to both current ones."""
+    if _accepted(broker_id, "tos", TOS_VERSION, path) and _accepted(broker_id, "privacy", PRIVACY_VERSION, path):
+        return False
+    with closing(connect(path)) as conn:
+        try:
+            return bool(conn.execute("SELECT 1 FROM broker_consent WHERE broker_id=? AND "
+                                     "((doc='tos' AND version<>?) OR (doc='privacy' AND version<>?)) LIMIT 1",
+                                     (broker_id, TOS_VERSION, PRIVACY_VERSION)).fetchone())
+        except sqlite3.OperationalError:
+            return False
+
+
+def detect_version_change(now=None, path=None):
+    """Once per (TOS_VERSION, PRIVACY_VERSION) pair, while the gate is on: queue one T-GRACE-DM (consent_grace row,
+    deadline = first seen + GRACE_DAYS) for every broker who agreed to an older version. Called by db.migrate and
+    at bot start; the claim row makes a restart send nothing twice. Gate off: nothing is claimed, so the notices go
+    out the first time this runs with the gate on. Returns the number of rows queued."""
+    if not enabled(path):
+        return 0
+    from . import notify, outbox_block
+    stamp = int(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
+                     "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(name,day))")
+        claimed = conn.execute("INSERT OR IGNORE INTO ops_counters(name,day,n) VALUES (?,?,?)",
+                               (VERSION_MARK, _version_pair(), stamp)).rowcount == 1
+        conn.commit()
+        if not claimed:
+            return 0
+        try:
+            brokers = [int(r[0]) for r in conn.execute("SELECT DISTINCT broker_id FROM broker_consent ORDER BY broker_id")]
+        except sqlite3.OperationalError:
+            brokers = []
+    deadline = stamp + GRACE_DAYS * 86400
+    n = 0
+    for broker_id in brokers:
+        if not _agreed_older(broker_id, path) or outbox_block.is_blocked(broker_id, path):
+            continue
+        notify.queue_notification("consent_grace", payload={"broker_id": broker_id, "deadline": deadline,
+                                                            "reason": "reconsent"}, path=path)
+        n += 1
+    return n
+
+
+def queue_fee_notices(conn, version, at):
+    """On the caller's settings transaction (FEEVERSION): one consent_fee row per broker who agreed to an older
+    fee-terms version. The row id holds the version, so the same version never queues twice."""
+    try:
+        brokers = [int(r[0]) for r in conn.execute(
+            "SELECT DISTINCT broker_id FROM broker_terms_acceptance WHERE terms_version<>? ORDER BY broker_id",
+            (version,))]
+    except sqlite3.OperationalError:
+        return 0
+    for broker_id in brokers:
+        conn.execute("INSERT OR IGNORE INTO outbox_notifications (id, ntype, request_id, payload, created_at) "
+                     "VALUES (?,?,?,?,?)", (f"consent-fee:{version}:{broker_id}", "consent_fee", str(broker_id),
+                                            json.dumps({"broker_id": broker_id, "fee_version": version}), at))
+    return len(brokers)
+
+
+def fee_notice_due(payload, path=None):
+    """Send a queued consent_fee row only while its version is still the current one and not agreed yet."""
+    from . import broker_terms, outbox_block
+    broker_id, version = (payload or {}).get("broker_id"), (payload or {}).get("fee_version")
+    if not broker_id or version != broker_terms.current_version(path) or outbox_block.is_blocked(broker_id, path):
+        return False
+    return not broker_terms.has_accepted(broker_id, version, path=path)
+
+
+def fee_notice_text(numbers, lang="vi"):
+    from account.consent_text import TEXTS
+    text = TEXTS["T-RECONSENT-FEE"]["en" if lang == "en" else "vi"]
+    return text.replace("{rate}", str(numbers["rate_text"])).replace("{days}", str(numbers["window_days"]))
 
 
 def state(broker_id, now=None, path=None):
@@ -198,7 +300,7 @@ def pending_notifications(limit=20, path=None):
     with closing(connect(path)) as conn:
         try:
             rows = conn.execute("SELECT id,ntype,payload FROM outbox_notifications WHERE sent_at IS NULL "
-                                "AND ntype IN ('consent_ok','consent_grace') AND (not_before IS NULL OR not_before<=?) "
+                                "AND ntype IN ('consent_ok','consent_grace','consent_fee') AND (not_before IS NULL OR not_before<=?) "
                                 "ORDER BY created_at LIMIT ?", (_now(), limit)).fetchall()
         except sqlite3.OperationalError:
             return []

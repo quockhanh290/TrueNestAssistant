@@ -968,7 +968,7 @@ _clock = time.monotonic
 BRIDGE_NTYPES = ("bridge_forward", "bridge_answer")
 # CONSENTGATE (04/12): consent rows have their own lane in bot._outbox_send_job (db.consent.pending_notifications);
 # this sender must never read them, or a row due after a retry would be dropped here as an unknown kind.
-CONSENT_NTYPES = ("consent_ok", "consent_grace")
+CONSENT_NTYPES = ("consent_ok", "consent_grace", "consent_fee")
 OWN_LANE_NTYPES = BRIDGE_NTYPES + CONSENT_NTYPES
 # BRIDGELANE (27/11): one lane per broker. Rows of one broker run strictly one after
 # another (oldest first); different brokers run side by side, capped by

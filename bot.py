@@ -258,8 +258,16 @@ async def _outbox_send_job(ctx):
                 lang = "en" if row["payload"].get("language_code") == "en" else "vi"
                 if broker_id and row["ntype"] == "consent_ok":
                     await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
+                elif broker_id and row["ntype"] == "consent_fee":
+                    # RECONSENT 06/12: the fee terms changed (FEEVERSION); skipped once agreed or superseded.
+                    if not consent.fee_notice_due(row["payload"]):
+                        continue
+                    from account.consent_gate import terms_markup
+                    from db import broker_terms
+                    await ctx.bot.send_message(chat_id=broker_id, reply_markup=terms_markup(lang),
+                                               text=consent.fee_notice_text(broker_terms.numbers(), lang))
                 elif broker_id:
-                    if consent.state(broker_id) == "ok":
+                    if consent.state(broker_id) in ("ok", "off"):      # RECONSENT: gate switched off since
                         continue
                     from db import vntime
                     deadline = vntime.fmt(row["payload"].get("deadline") or 0, "%d/%m")
@@ -2744,6 +2752,13 @@ async def _post_init(application):
     """Menu registration, then ALBUMRESTART: re-feed albums cut off by the last stop."""
     await feat_menu.post_init(application)
     db.purge_intake_events()
+    try:
+        from db import consent as _consent
+        queued = _consent.detect_version_change()      # RECONSENT 06/12: once per new TOS/privacy version
+        if queued:
+            log.info("reconsent: %s brokers notified of new terms versions", queued)
+    except Exception:
+        log.exception("reconsent check failed")
     try:
         moved = review_queue.migrate_legacy_strays(application.user_data)
         if moved:

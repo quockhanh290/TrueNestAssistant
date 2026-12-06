@@ -68,3 +68,12 @@ khi bị từ chối lúc nhận khách TrueNest mới (câu có sẵn «Để n
 |---|---|---|
 | T-FEECHANGE | TrueNest vừa đổi Điều khoản phí giới thiệu khách: phí {rate} hoa hồng, tính trong {days} ngày kể từ ngày giới thiệu. <<Pn>> đồng ý bản mới để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ nguyên. | TrueNest has changed the client introduction fee terms: {rate} of commission, counted for {days} days from the introduction. Please accept the new version to keep receiving new TrueNest clients. Clients already in progress are unaffected. |
 | Nút | Xem và đồng ý | Review and accept |
+
+## RECONSENT — câu bot gửi khi phiên bản đổi (code ĐANG DÙNG TẠM, chờ Khanh duyệt)
+
+| Trường hợp | Câu | Trạng thái |
+|---|---|---|
+| Nâng TOS_VERSION / PRIVACY_VERSION (Điều khoản sử dụng, Chính sách quyền riêng tư) | T-GRACE-DM, câu đã duyệt 04/12, nguyên văn: «TrueNest vừa có Điều khoản sử dụng và Chính sách quyền riêng tư mới. Anh/chị đọc và đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy.» | Dùng lại, không cần duyệt. |
+| Đổi tỉ lệ hoặc số ngày tính phí (phiên bản phí FEEVERSION) | T-RECONSENT-FEE (= câu đề xuất mục FEEVERSION ở trên, xưng «Anh/chị» cố định như các câu đồng ý khác) — vi: «TrueNest vừa đổi Điều khoản phí giới thiệu khách: phí {rate} hoa hồng, tính trong {days} ngày kể từ ngày giới thiệu. Anh/chị đồng ý bản mới để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ nguyên.» — en: «TrueNest has changed the client introduction fee terms: {rate} of commission, counted for {days} days from the introduction. Please accept the new version to keep receiving new TrueNest clients. Clients already in progress are unaffected.» | CHỜ DUYỆT; code `account/consent_text.py` đang dùng tạm đúng câu này. |
+
+Nút kèm cả hai tin: nút sẵn có của cổng (`terms_markup`, chữ «Đọc và đồng ý» / «Read and accept»).

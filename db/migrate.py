@@ -68,6 +68,8 @@ def main(path=None):
     print(f"backup: {copy or '(no DB yet)'}")
     renter.migrate(path)
     core.init_db(path)
+    from . import consent
+    print(f"reconsent queued: {consent.detect_version_change(path=path)}")   # RECONSENT 06/12
     conn = sqlite3.connect(path)
     try:
         bad = scan_types(conn)

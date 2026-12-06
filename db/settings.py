@@ -643,8 +643,11 @@ def _record_fee_version(conn, key, new, rows, actor, at, path):
     for k in broker_terms.FEE_KEYS:
         values[k] = new if k == key else _resolve(k, _spec(k), rows, path)[0]
     audit_id = conn.execute("SELECT MAX(id) FROM settings_audit WHERE key=?", (key,)).fetchone()[0]
-    return broker_terms.record_fee_version(conn, values["TRUENEST_FEE_RATE"], values["TRUENEST_FEE_WINDOW_DAYS"],
-                                           at, actor, audit_id)
+    version = broker_terms.record_fee_version(conn, values["TRUENEST_FEE_RATE"], values["TRUENEST_FEE_WINDOW_DAYS"],
+                                              at, actor, audit_id)
+    from . import consent
+    consent.queue_fee_notices(conn, version, at)       # RECONSENT 06/12: one Daisy message per older acceptor
+    return version
 
 
 def _queue_fee_on_notices(conn, at, path):
