@@ -356,6 +356,11 @@ def get_client_api(broker_id, client_id):
     return out, 200
 
 
+def _queue_client_match_notice(broker_id, client_id):
+    from db.client_match_notice import queue_client_match_notice
+    queue_client_match_notice(broker_id, client_id)
+
+
 def create_client_api(broker_id, data):
     """POST /api/clients — create a client.
 
@@ -466,6 +471,7 @@ def _create_client(broker_id, data):
     note = client_rules.paste_note_text(pasted)
     if note:
         db.add_note(cid, note, broker_id=broker_id)
+    _queue_client_match_notice(broker_id, cid)      # PILOTBUG D (T13): web -> outbox -> bot M1
     out = {"id": cid, "client": get_client_api(broker_id, cid)[0]}
     if outside_place:
         out["notice_vi"] = client_rules.area_outside_text(
@@ -548,6 +554,8 @@ def _update_client(broker_id, client_id, fields):
     if changed and not db.update_client(client_id, broker_id=broker_id, **changed):
         return {"error": "not_found"}, 404
     updated = list(changed)
+    if changed:
+        _queue_client_match_notice(broker_id, client_id)
     ask_commission = False
     if status is not None:
         result = client_rules.set_client_status(broker_id, client_id, status)

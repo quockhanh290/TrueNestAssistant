@@ -825,6 +825,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
         await send(_client_field_error_message(exc))
         return
     ctx.user_data.pop("adding_client", None)
+    db.queue_client_match_notice(uid, cid)      # PILOTBUG D (T13)
     note = client_rules.paste_note_text(addc.get("requirements") or {})
     if note:
         db.add_note(cid, note, broker_id=uid)
@@ -1030,6 +1031,7 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
             await q.message.reply_text(_client_field_error_message(exc, uid))
             return
         ctx.user_data.pop("adding_client", None)
+        db.queue_client_match_notice(uid, cid)      # PILOTBUG D (T13)
         # CLIENTREAD: contact, buildings, stay range and soft needs go to the client note (same as the web).
         note = client_rules.paste_note_text(parsed.get("requirements") or {})
         if note:
@@ -1160,6 +1162,7 @@ async def _handle_extra_req(update, ctx, er, text, *, trusted=False):
     except db.FieldError as exc:
         await msg.reply_text(_client_field_error_message(exc, uid))
         return
+    db.queue_client_match_notice(uid, cid)      # PILOTBUG D (T13)
     extra_keywords = list(hls) if hls else [text.strip()]
     ctx.user_data.pop("client_extra_req", None)
     c = db.get_client(cid, broker_id=uid)
@@ -1760,6 +1763,8 @@ async def _handle_edit_client(update, ctx, ced, text):
         except db.FieldError as exc:
             await update.message.reply_text(_client_field_error_message(exc, uid))
             return
+    if field in ("requirements", "move_in_date", "pets", "lease_months"):
+        db.queue_client_match_notice(uid, client_id)      # PILOTBUG D (T13)
     ctx.user_data.pop("editing_client", None)
     c = db.get_client(client_id, broker_id=uid)
     await update.message.reply_text(

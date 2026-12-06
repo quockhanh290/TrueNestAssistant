@@ -122,7 +122,7 @@ _BROKER_TASKS = {
     "T10": ("Ghi kết quả buổi xem hoặc giao dịch", "Sau buổi xem, ghi khách thích căn nào, hoặc ghi giao dịch đã chốt. Ghi «đã xem» được từ 15 phút trước giờ hẹn.", "Ghi kết quả", "/viewings"),
     "T11": ("Thêm bot vào nhóm Telegram của bạn", "Bot đọc bài bạn đăng trong nhóm và tự lưu căn.", "Thêm bot", "startgroup"),
     "T12": ("Gửi lại một căn cũ để cập nhật", "Chuyển tiếp lại bài của căn đã có (ví dụ đổi giá), bot sẽ hỏi có cập nhật không.", "Mở bot", "bot"),
-    "T13": ("Nhận tin căn phù hợp với khách", "Bot tự báo khi có căn mới phù hợp với khách bạn đã nhập.", "Xem khách", "/clients"),
+    "T13": ("Nhận tin căn phù hợp với khách", "Nhập khách đủ khu vực, giá, số phòng ngủ: bot báo ngay các căn phù hợp bạn đang có, và báo tiếp khi có căn mới.", "Xem khách", "/clients"),
     "T14": ("Nhận bản tin sáng và nhắc lịch xem", "Bot gửi bản tin mỗi sáng và nhắc trước giờ xem.", "Bật nhắc", "/profile/notifications"),
     "T15": ("Cài mặc định khi đăng căn", "Đặt sẵn cọc, thuê tối thiểu, thú cưng để bot khỏi hỏi lại.", "Cài đặt", "/settings/defaults"),
 }

@@ -50,6 +50,35 @@ async def send_listing_match_notice(ctx, payload):
         remindlog.mark_sent("listing_match", ref_id, window_key, sent_at)
 
 
+async def send_client_match_notice(ctx, payload):
+    """PILOTBUG D (T13): M1 «căn sẵn có hợp khách vừa nhập»; đóng reminder_log như send_listing_match_notice."""
+    from db.client_match_notice import client_match_notice
+    from telegram.error import Forbidden
+    from db import remindlog
+    broker_id = payload.get("broker_id")
+    now_ts = payload.get("now_ts") or db.core._now()
+    notice = client_match_notice(broker_id, payload.get("client_id"), now_ts)
+    if not notice:
+        return
+    rows = [[InlineKeyboardButton(notice["open_label"], web_app=WebAppInfo(url=webapp_url(notice["open_path"])))],
+            [InlineKeyboardButton(notice["off_label"], callback_data=notice["off_callback"])]]
+    claims = notice["claims"]
+    try:
+        await ctx.bot.send_message(chat_id=broker_id, text=notice["text"], parse_mode="HTML",
+                                   reply_markup=InlineKeyboardMarkup(rows))
+    except Forbidden:
+        for ref_id, window_key in claims:
+            remindlog.mark_skipped("listing_match", ref_id, window_key, "skipped_blocked")
+        raise
+    except Exception as exc:
+        for ref_id, window_key in claims:
+            remindlog.mark_failed("listing_match", ref_id, window_key, str(exc), error_obj=exc, now_ts=now_ts)
+        raise
+    sent_at = db.core._now()
+    for ref_id, window_key in claims:
+        remindlog.mark_sent("listing_match", ref_id, window_key, sent_at)
+
+
 def _prefs_text(uid):
     prefs = db.get_notify_prefs(uid)
     lines = [f"🔔 <b>Thông báo của {get_pronoun(uid)}:</b>", ""]

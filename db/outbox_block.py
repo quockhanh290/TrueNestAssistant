@@ -36,7 +36,7 @@ def _ensure(conn):
 # (premium_request, sendlink_missing_address, admin_action_notice, deal_changed) and non-sending steps
 # (referral_check, false_*_suspect, *_question_closed) must never be skipped or flag a broker.
 BROKER_DM_NTYPES = frozenset({"xbroker_notice", "xrent_confirm", "xbroker_nudge", "bridge_link_send", "broker_text", "broker_phone_invite",
-                              "listing_match", "listing_report", "listing_default_offer", "web_draft_saved",
+                              "listing_match", "client_match", "listing_report", "listing_default_offer", "web_draft_saved",
                               "trial_expiring", "velocity_warning", "deal_fee_instructions", "pilot_ended",
                               "kho_stale_remind", "booking_created"})
 

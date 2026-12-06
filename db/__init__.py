@@ -331,6 +331,7 @@ from .webreads import (listing_status_counts, client_status_counts, following_cl
 from .core import TYPED_NUMBER_COLUMNS, typed_columns
 from .listings import LISTING_STATUSES, confirmed_ts, fresh_ts
 
+from .client_match_notice import queue_client_match_notice
 from .notify import (
     NOTIFY_PREFS,
     NOTIFY_PREF_LABELS,
