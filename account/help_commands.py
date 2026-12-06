@@ -152,7 +152,7 @@ MODES = {
         "acc": "red",
         "steps": [
             "Trả lời tin khách bằng @bot trong chat",
-            "Bot so nhu cầu với kho của môi giới",
+            "Bot so nhu cầu với danh mục của môi giới",
             "Bot đăng câu trả lời, tối đa 3 căn"
         ],
         "limit": "Khách thấy câu trả lời; cần bật Guest Mode"

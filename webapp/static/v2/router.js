@@ -105,7 +105,7 @@
       var header = entry.el.querySelector('[data-page-header]');
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
-    var items = spec.tertiary ? [['tertiary', spec.tertiary]] : [];  /* KHOREVIEW2: ngoại lệ 3 nút đáy ở màn chấm cặp kho */
+    var items = spec.tertiary ? [['tertiary', spec.tertiary]] : [];  /* KHOREVIEW2: ngoại lệ 3 nút đáy ở màn chấm cặp danh mục */
     if (spec.secondary) items.push(['secondary', spec.secondary]);
     if (spec.main) items.push(['main', spec.main]);
     if (spec.mainFirst) items.reverse();

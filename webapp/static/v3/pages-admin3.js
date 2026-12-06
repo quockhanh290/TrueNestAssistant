@@ -29,7 +29,7 @@
     renter: { label: 'Khách thuê', icon: 'user', sub: 'Tin nhắn, hạn và số lần yêu cầu' },
     match: { label: 'Ghép khách với môi giới', icon: 'swap', sub: 'Mời môi giới, ưu tiên, đánh giá' },
     quiet: { label: 'Giờ yên lặng', icon: 'moon', sub: 'Giờ bot không nhắn' },
-    kho: { label: 'Kho công khai', icon: 'building', sub: 'Chấm cặp, tình hình, tin cũ, số liệu' },
+    kho: { label: 'Danh mục cho thuê công khai', icon: 'building', sub: 'Chấm cặp, tình hình, tin cũ, số liệu' },
     bridge: { label: 'Cầu Zalo và WhatsApp', icon: 'link', sub: 'Ghép tài khoản Zalo phụ' },
     spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
     aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
@@ -154,7 +154,7 @@
   function workRows(r) {
     var rv = r.review.ok ? r.review.v : null, st = r.stock.ok ? r.stock.v : null, ag = r.age.ok ? r.age.v : null;
     var groups = rv ? (rv.groups || []) : [], pairs = rv ? (rv.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0)) : 0;
-    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
+    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem danh mục tới chốt thuê';
     if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
     var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';

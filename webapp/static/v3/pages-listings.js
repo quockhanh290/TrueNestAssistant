@@ -757,7 +757,7 @@
   }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
-    var marks = options.marks || {};   /* mode 'preview' (admin kho): chấm 'bạn chọn' / 'bổ sung' của từng trường */
+    var marks = options.marks || {};   /* mode 'preview' (admin danh mục): chấm 'bạn chọn' / 'bổ sung' của từng trường */
     function mk(field) { return marks[field] === 'chosen' ? 'bạn chọn' : marks[field] === 'filled' ? 'bổ sung' : ''; }
     function mkSmall(field) { return mk(field) ? ' <small class="v3-pv-mk">' + esc(mk(field)) + '</small>' : ''; }
     var id = String(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);

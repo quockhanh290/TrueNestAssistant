@@ -189,8 +189,8 @@ def _notify_holds(path, now):
     with closing(connect(path)) as conn:
         holds = conn.execute("SELECT * FROM kho_age_holds WHERE notified_at IS NULL AND resolved_at IS NULL"
                              " ORDER BY created_at, id").fetchall()
-        todo = [(h["id"], "Kho: một căn bị báo trái nhau (%s). %d môi giới báo Đã thuê, %d môi giới báo Còn trống."
-                 " Căn đã ẩn khỏi kho." % (_hold_line(conn, h), _broker_count(conn, _ids(h["rented_ids"])),
+        todo = [(h["id"], "Danh mục: một căn bị báo trái nhau (%s). %d môi giới báo Đã thuê, %d môi giới báo Còn trống."
+                 " Căn đã ẩn khỏi danh mục." % (_hold_line(conn, h), _broker_count(conn, _ids(h["rented_ids"])),
                                            _broker_count(conn, _ids(h["available_ids"])))) for h in holds]
     sent = 0
     for hold_id, text in todo:

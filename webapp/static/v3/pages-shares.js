@@ -150,7 +150,7 @@
       if (listings) {
         h += UI.sec('Căn đã gửi · ' + listings.length) + (listings.length
           ? '<div class="v3-shd__lst">' + listings.map(function (l) { return sentRow(l, s, !!bookedIds[String(l.id)]); }).join('') + '</div>'
-          : '<div class="tn-card">' + UI.note('home', 'Các căn trong trang này đã bị xóa khỏi kho.') + '</div>');
+          : '<div class="tn-card">' + UI.note('home', 'Các căn trong trang này đã bị xóa khỏi danh mục.') + '</div>');
       } else {
         h += UI.sec('Căn đã gửi · ' + n0(s.listing_count)) + '<div class="tn-card">' + UI.note('share', 'Trang gửi ' + n0(s.listing_count) + ' căn. ' +
           (off ? 'Trang đã đóng nên khách không mở được nữa.' : 'Bấm Mở trang để xem đúng những căn khách thấy.')) + '</div>';

@@ -577,7 +577,7 @@ def joined_text(uid, title):
     from db.brokers import broker_pronoun
     pn = broker_pronoun(uid)
     name = f" “{title}”" if title else ""
-    return (f"Em đã vào nhóm{name} rồi ạ. Bài căn đăng hoặc chuyển tiếp vào nhóm, em nhập vào kho của chính "
+    return (f"Em đã vào nhóm{name} rồi ạ. Bài căn đăng hoặc chuyển tiếp vào nhóm, em nhập vào danh mục của chính "
             f"người gửi và nhắn riêng thẻ tóm tắt cho người đó; trong nhóm em không nói gì.\n"
             f"Lưu ý: em chỉ nhập tin của người đã Start bot.")
 
@@ -701,7 +701,7 @@ def one_group_advice_text(uid):
     from core.utils import get_pronoun
     pn = get_pronoun(uid)
     return (f"Dạ, {pn} vừa thêm em vào nhóm thứ hai rồi ạ. Thật ra chỉ cần thêm em vào một nhóm, hoặc đăng "
-            f"bài ở một nhóm là đủ: bài {pn} đăng ở nhóm nào em cũng nhập vào kho của {pn}. Cùng một bài mà "
+            f"bài ở một nhóm là đủ: bài {pn} đăng ở nhóm nào em cũng nhập vào danh mục của {pn}. Cùng một bài mà "
             f"{pn} đăng thêm ở nhóm khác trong 24 giờ thì em bỏ qua, không hỏi lại.\n"
             f"You have added me to a second group. One group is enough: I take your listing posts from any "
             f"group into your stock, and the same post you also publish in another group within 24 hours is "

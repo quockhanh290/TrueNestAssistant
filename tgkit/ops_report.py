@@ -234,7 +234,7 @@ def _kho_lines(now, daily=False):
     try:
         kho = ops_stats.kho_summary(now)
     except Exception:
-        return ["• Kho: không đọc được"]
+        return ["• Danh mục: không đọc được"]
     views = "chưa đủ dữ liệu" if kho["views"] is None else str(kho["views"])
     lines = [f"• Thẻ trên /kho: {kho['cards']} · tin cũ hơn {ops_stats.KHO_STALE_DAYS} ngày: {kho['stale']}",
              f"• Lượt xem /kho: {views}"]
@@ -395,7 +395,7 @@ def build_supply(now):
              f"• Căn mới: {s['new']} ({_delta(s['new'], s['prev'])})",
              f"• Theo khu: {_pairs(s['by_district'])}",
              f"• Theo môi giới: {_pairs(s['by_broker'])}",
-             f"• Kho: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
+             f"• Danh mục: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
              f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xóa {s['deleted']}",
              f"• Tin cũ hơn 30 ngày: {s['old_30d']}"]
     return "\n".join(lines)

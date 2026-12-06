@@ -17,7 +17,7 @@ _LOCKED = {"rented": "✓ Đã ghi: đã thuê", "kept": "✓ Đã ghi: chưa th
 _ALERTS = {"write_failed": "Chưa ghi được, thử lại sau ạ.",
            "not_owner": "Câu hỏi này không gửi cho tài khoản này ạ.",
            "not_found": "Câu hỏi này không còn hiệu lực ạ."}
-_GONE_TEXT = "Căn này đã được gỡ khỏi kho ạ."
+_GONE_TEXT = "Căn này đã được gỡ khỏi danh mục ạ."
 
 
 def question_markup(confirm_id):

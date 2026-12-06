@@ -97,7 +97,7 @@
     'cmp.title': 'So sánh', 'cmp.btn': 'So sánh ({n})', 'cmp.add': 'Thêm vào so sánh', 'cmp.in': 'Đã chọn so sánh',
     'cmp.max': 'Tối đa {n} căn', 'cmp.saved': 'Lưu trên trình duyệt này', 'cmp.clear': 'Bỏ chọn',
     'cmp.legend': 'Ô tô nhẹ = tốt nhất trong các căn đã chọn', 'cmp.none': 'Chọn ít nhất 2 căn để so sánh.',
-    'cmp.gone': 'Có căn đã chọn không còn trong kho.',
+    'cmp.gone': 'Có căn đã chọn không còn trong danh mục.',
     'mk.head': 'Giá so với khu', 'mk.lv.vlo': 'Rất thấp so với trung vị khu (−{pct}%)', 'mk.lv.lo': 'Thấp hơn {pct}% so với trung vị khu',
     'mk.lv.eq': 'Ngang trung vị khu (chênh không quá 5%)', 'mk.lv.hi': 'Cao hơn {pct}% so với trung vị khu',
     'mk.lv.vhi': 'Rất cao so với trung vị khu (+{pct}%)',
@@ -132,7 +132,7 @@
     'sf.4': 'Cảnh giác dấu hiệu lừa: giá rẻ bất thường, bị giục chuyển tiền gấp, chủ nhà "đang ở nước ngoài".',
     'sf.5': 'Chỉ trả tiền qua kênh truy vết được và lấy biên nhận; chỉ đưa giấy tờ cá nhân khi thật cần.',
     'foot.note': 'Trang công khai, không chỉ mục tìm kiếm.',
-    'hm.empty.t': 'Chưa có căn nào để hiện', 'hm.empty.p': 'Kho đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b': 'Tải lại'
+    'hm.empty.t': 'Chưa có căn nào để hiện', 'hm.empty.p': 'Danh mục đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b': 'Tải lại'
   };
 
   /* ko/zh/ru: first block = original sample, Object.assign blocks below complete the key set (K1, 19/11). Prices use the native unit: ko 만 / zh 万 (10,000 ₫), ru млн. */

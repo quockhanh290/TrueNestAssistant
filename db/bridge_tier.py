@@ -9,7 +9,7 @@ from .core import _now, connect
 
 
 TEXTS_VI = {
-    "C1": "Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium ({price}/tháng). {Pn} đang dùng cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào kho nữa. Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ.",
+    "C1": "Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium ({price}/tháng). {Pn} đang dùng cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào danh mục nữa. Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ.",
     "C2": "Còn 3 ngày (tới hết {ngay}) {pn} dùng cầu Zalo/WhatsApp miễn phí. Muốn tiếp tục chuyển tin từ Zalo/WhatsApp về bot, {pn} nâng Premium nhé. Chuyển tiếp trên Telegram vẫn miễn phí.",
     "C3": "Tin {pn} vừa gửi qua {kenh} chưa được đăng: cầu Zalo/WhatsApp là quyền của gói Premium. {Pn} dán hoặc chuyển tiếp tin đó vào bot trên Telegram (miễn phí), hoặc nâng Premium rồi gửi lại qua {kenh}.",
     "C3b": "Thêm một tin qua {kenh} chưa được đăng (cầu Zalo/WhatsApp cần gói Premium).",

@@ -113,7 +113,7 @@ def _parts(first, ignored, todo):
 
 
 def _text_kho_wait(d):
-    return _parts(f"🧩 Kho có {int(d.get('pairs') or 0)} cặp tin chờ chấm quá 3 ngày, "
+    return _parts(f"🧩 Danh mục có {int(d.get('pairs') or 0)} cặp tin chờ chấm quá 3 ngày, "
                   f"cũ nhất từ {vntime.fmt(d.get('oldest') or 0, '%d/%m')}.",
                   "Nếu bỏ mặc: tin trùng giữa các môi giới vẫn hiện thành nhiều thẻ trên /kho.",
                   "Nên làm: mở Quản trị chấm cùng căn hay khác căn.")

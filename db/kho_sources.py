@@ -52,12 +52,12 @@ def _current_for(listing_id, path):
     entry, _ = public_stock.resolve_entry(entries, index, listing_id, path)
     if entry is None:
         from .kho_review import KhoReviewError
-        raise KhoReviewError("not_found", "Không tìm thấy căn kho này.", 404)
+        raise KhoReviewError("not_found", "Không tìm thấy căn danh mục này.", 404)
     for built, sources, ids in _units(path):
         if built["id"] == entry["id"]:
             return {"entry_id": built["id"], **sources}, ids
     from .kho_review import KhoReviewError
-    raise KhoReviewError("not_found", "Không tìm thấy căn kho này.", 404)
+    raise KhoReviewError("not_found", "Không tìm thấy căn danh mục này.", 404)
 
 
 def current(admin_id, listing_id, path=None, now=None):
