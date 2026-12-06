@@ -1046,6 +1046,7 @@ class Handler(BaseHTTPRequestHandler):
         elif isinstance(body, str):
             body = body.encode()
         self._headers_sent = True
+        self._pilot_record(status, body)
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -1093,6 +1094,27 @@ class Handler(BaseHTTPRequestHandler):
         from db import settings
         self.server.renter_api_rate.limit = int(settings.get("RENTER_API_PER_MINUTE"))
         return self.server.renter_api_rate.hit(broker_id, time.monotonic())
+
+    def _pilot_record(self, status, body):
+        """PILOTLOG: the one answer point (_send) writes a pilot_errors row when db.pilot_log.webapp_should_record."""
+        try:
+            from db import pilot_log
+            broker = getattr(self, "_pilot_broker", None)
+            if not pilot_log.webapp_should_record(status, broker):
+                return
+            detail = getattr(self, "_pilot_detail", "") or ""
+            if not detail and isinstance(body, (bytes, bytearray)) and body[:1] == b"{":
+                try:
+                    err = json.loads(body.decode("utf-8"))
+                except ValueError:
+                    err = None
+                if isinstance(err, dict):
+                    detail = str(err.get("error") or "") + ((" · " + str(err["field"])) if err.get("field") else "")
+            pilot_log.record_error("webapp", broker_id=broker,
+                                   step="%s %s" % (self.command, urlparse(self.path or "").path),
+                                   kind=str(status), detail=detail)
+        except Exception:  # noqa: BLE001 - recording never changes the answer
+            log.debug("pilot log write failed", exc_info=True)
 
     def _json(self, status, obj, headers=None):
         self._send(status, obj, headers=headers)
@@ -1474,6 +1496,7 @@ class Handler(BaseHTTPRequestHandler):
         if DEV_MODE and query.get("demo") == "1":
             try:
                 broker_id = int(query.get("broker_id", "0")) or None
+                self._pilot_broker = broker_id
                 if broker_id:
                     db.gate.note_bot_use(broker_id)
                 return broker_id
@@ -1483,6 +1506,7 @@ class Handler(BaseHTTPRequestHandler):
         user = validate_init_data(init_data, BOT_TOKEN)
         if user:
             self._auth_user = user
+            self._pilot_broker = user["id"]   # PILOTLOG: a signed-in broker (never a renter)
             try:
                 db.gate.note_bot_use(user["id"])
             except Exception:
@@ -1497,6 +1521,7 @@ class Handler(BaseHTTPRequestHandler):
             if user and config.is_admin(user.get("id")):
                 self._auth_user = user
                 self._ops_session = True
+                self._pilot_broker = user["id"]
                 db.brokers.touch_last_seen(user["id"])
                 return user["id"]
         return None
@@ -1523,6 +1548,8 @@ class Handler(BaseHTTPRequestHandler):
         self._t0 = time.perf_counter()
         self._headers_sent = False
         self._body_read = False
+        self._pilot_broker = None    # PILOTLOG: set by _auth for a signed-in broker
+        self._pilot_detail = ""
         renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
@@ -1549,8 +1576,9 @@ class Handler(BaseHTTPRequestHandler):
             if e.suggested_value is not None:
                 body["suggested_value"] = e.suggested_value
             self._json(400, body)
-        except Exception:
+        except Exception as exc:
             log.exception("%s %s failed", method, urlparse(self.path).path)
+            self._pilot_detail = "%s: %s" % (type(exc).__name__, exc)   # PILOTLOG: kept with the 500 row
             if not self._headers_sent:
                 try:
                     self._json(500, {"error": "server_error"})

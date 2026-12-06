@@ -1,6 +1,7 @@
 /* TrueNest v3: Quan tri > Nhom thu nghiem (PILOTTRACK 06/12, chi admin, chi doc).
  *   /admin/pilot       o so lieu (trong nhom, da mo Daisy, lam du N viec) + dong kieu chat moi thanh vien (x/N viec).
- *   /admin/pilot/:id   tung viec: da lam / chua + lan dau, hoac «khong do duoc tu dong».
+ *   /admin/pilot/:id   tung viec: da lam / chua + lan dau, hoac «khong do duoc tu dong»;
+ *                      PILOTLOG 06/12: them «Loi gan day» va «Bot da tra loi» (20 dong moi nhom, db/pilot_log.py).
  * Danh sach viec do may chu tra (core/pilot_progress.py TASKS): man khong tu dat viec nao, them viec = them mot muc o may chu.
  * Moi loi goi mang qua TrueNestAPI (API.adminPilot, API.adminPilotOne). Mau chi qua token (adminbrokers3.css, lop adm-pilot).
  * Bon trang thai + 403: khung xuong, cau rong, loi mang (Thu lai, role=alert), 401, 403. Khong nut day. */
@@ -134,7 +135,41 @@
     var list = '<div class="adm-brokers__sec">Từng việc cần thử</div><div class="adm-brokers__card">' +
       (d.tasks || []).map(function (t, i) { return taskRow(t, marks[t.code] || { status: 'todo' }, i); }).join('') + '</div>';
     var note = b.opened_at ? '' : '<p class="adm-brokers__note">Thành viên này có trong nhóm nhưng bot chưa có hồ sơ của họ, nên chưa đo được việc nào.</p>';
-    return head + tiles + list + note;
+    return head + tiles + list + note + errorsHtml(d.errors) + repliesHtml(d.replies);
+  }
+
+  /* ---------------------------------------------------------------- PILOTLOG 06/12: nhat ky (may chu tra toi da 20 dong moi nhom, moi nhat truoc)
+   * errors/replies: mang (co the rong) hoac null = may chu khong doc duoc phan do. */
+  function hm(ts) { var d = vn(ts); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); }
+  function when(ts) { return '<span class="adm-pilot__when"><b>' + hm(ts) + '</b>' + dm(ts) + '</span>'; }
+  var SOURCE = { bot: 'Bot', webapp: 'Mini app', ai: 'AI đọc tin', outbox: 'Hàng gửi tin' };
+  var REPLY = { send: 'Gửi tin', edit: 'Sửa tin', send_photo: 'Gửi ảnh', send_album: 'Gửi album', edit_caption: 'Sửa chú thích',
+    send_document: 'Gửi tệp', send_video: 'Gửi video', send_location: 'Gửi vị trí', send_contact: 'Gửi liên hệ' };
+  /* Tin bot gui dang HTML cua Telegram: bo the, giai ma vai ky tu, roi moi esc. */
+  function plain(s) {
+    return String(s || '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  }
+  function logSection(title, rows, empty, bad, row) {
+    var body;
+    if (rows == null) body = '<div class="adm-pilot__empty adm-pilot__empty--bad" role="alert">' + esc(bad) + '</div>';
+    else if (!rows.length) body = '<div class="adm-pilot__empty">' + esc(empty) + '</div>';
+    else body = rows.map(row).join('');
+    return '<div class="adm-brokers__sec">' + esc(title) + (rows && rows.length ? ' · ' + num(rows.length) : '') + '</div>' +
+      '<div class="adm-brokers__card" data-log="' + esc(title) + '">' + body + '</div>';
+  }
+  function errorsHtml(rows) {
+    return logSection('Lỗi gần đây', rows, 'Chưa ghi lỗi nào của môi giới này.', 'Không đọc được nhật ký lỗi.', function (e) {
+      return '<div class="adm-pilot__log" data-err>' + when(e.at) + '<span class="adm-pilot__lt"><b>' + esc(e.step || 'Không rõ bước') + '</b>' +
+        '<span class="adm-pilot__err">' + esc((SOURCE[e.source] || e.source || '') + ' · ' + (e.kind || 'lỗi')) + '</span>' +
+        (e.detail ? '<span>' + esc(e.detail) + '</span>' : '') + '</span></div>';
+    });
+  }
+  function repliesHtml(rows) {
+    return logSection('Bot đã trả lời', rows, 'Bot chưa gửi tin nào cho môi giới này.', 'Không đọc được nhật ký tin bot gửi.', function (r) {
+      var text = plain(r.text);
+      return '<div class="adm-pilot__log" data-reply>' + when(r.at) + '<span class="adm-pilot__lt"><b>' + esc(REPLY[r.kind] || 'Gửi tin') + '</b>' +
+        (text ? '<span class="adm-pilot__said">' + esc(text) + '</span>' : '') + '</span></div>';
+    });
   }
   var SK_DETAIL = UI.skWrap('<div style="display:flex;gap:14px;align-items:center;margin:8px 4px">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<span style="flex:1">' + UI.sb('60%', 18) + UI.sb('40%', 12, 'margin-top:8px') + '</span></div><div class="adm-brokers__card" style="margin-top:12px">' + SK_ROWS + '</div>');
 

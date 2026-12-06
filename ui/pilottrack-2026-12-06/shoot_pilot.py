@@ -69,6 +69,17 @@ LIST = {"tasks": TASKS, "measured_n": N, "brokers": BROKERS,
 EMPTY = dict(LIST, brokers=[], totals={"members_known": 0, "opened": 0, "all_done": 0},
              funnel={"gate_out": 0, "terms_pending": None})
 DETAIL = {"tasks": TASKS, "measured_n": N, "broker": BROKERS[1]}
+# PILOTLOG 06/12: «Lỗi gần đây» + «Bot đã trả lời» (newest first, as db/pilot_log.py returns them)
+DETAIL["errors"] = [
+    {"at": NOW - 300, "source": "webapp", "step": "POST /api/listings", "kind": "500", "detail": "RuntimeError: database is locked"},
+    {"at": NOW - 5400, "source": "ai", "step": "listing_ai", "kind": "overloaded_error", "detail": "status 529"},
+    {"at": NOW - 86400, "source": "bot", "step": "nút dup", "kind": "BadRequest", "detail": "Message to edit not found"}]
+DETAIL["replies"] = [
+    {"at": NOW - 240, "kind": "send", "text": "Em gặp trục trặc khi xử lý thao tác này 😥 Anh thử lại giúp em, hoặc gõ /menu để quay về menu nhé."},
+    {"at": NOW - 5300, "kind": "edit", "text": "<b>Căn 2PN Hải Châu</b> · 8tr/tháng\nĐã lưu căn. Bấm «Đúng rồi» nếu thông tin đúng."},
+    {"at": NOW - 5390, "kind": "send_photo", "text": ""}]
+DETAIL_EMPTY = dict(DETAIL, errors=[], replies=[])
+DETAIL_BAD = dict(DETAIL, errors=None)
 
 srv = server.Server(("127.0.0.1", 0), server.Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -100,7 +111,7 @@ def shot(browser, path, mode, body, name, scheme):
     page.goto("%s/v3%s?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (BASE, path, BROKER),
               wait_until="domcontentloaded")
     page.wait_for_timeout(1500)
-    page.screenshot(path=str(OUT / name))
+    page.screenshot(path=str(OUT / name), full_page=name.startswith(("06-", "08-", "09-")))
     ctx.close()
     return errs
 
@@ -115,7 +126,9 @@ with sync_playwright() as pw:
                                        ("/admin/pilot", "network", None, "04-loi-mang"),
                                        ("/admin/pilot", "401", None, "05-het-phien"),
                                        ("/admin/pilot/9102", "data", DETAIL, "06-chi-tiet"),
-                                       ("/admin/pilot/9102", "network", None, "07-chi-tiet-loi-mang")):
+                                       ("/admin/pilot/9102", "network", None, "07-chi-tiet-loi-mang"),
+                                       ("/admin/pilot/9102", "data", DETAIL_EMPTY, "08-chi-tiet-nhat-ky-rong"),
+                                       ("/admin/pilot/9102", "data", DETAIL_BAD, "09-chi-tiet-nhat-ky-loi")):
             fn = "%s-%s.png" % (name, scheme)
             report[fn] = shot(b, path, mode, body, fn, scheme)
     b.close()

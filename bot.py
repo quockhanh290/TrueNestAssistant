@@ -345,6 +345,8 @@ async def _retry_photos_job(ctx):
 
 async def _purge_intake_events_job(ctx):
     db.purge_intake_events()
+    from db import pilot_log
+    pilot_log.purge()   # PILOTLOG: pilot_errors + bot_reply_log keep 30 days (never raises)
 
 
 async def _wal_checkpoint_job(ctx):
@@ -2607,6 +2609,10 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
     log.error("unhandled error while handling update %r: %r",
               getattr(update, "update_id", update), err,
               exc_info=(type(err), err, err.__traceback__) if err else None)
+    from db import pilot_log   # PILOTLOG: which broker, at which step (never raises)
+    pilot_log.record_error("bot", broker_id=pilot_log.broker_of_update(update), step=pilot_log.update_step(update),
+                           kind=type(err).__name__ if err else "unknown", detail=str(err) if err else "",
+                           update_id=getattr(update, "update_id", None))
     if update is None:
         return
     try:
@@ -2815,6 +2821,8 @@ def main():
     bridge_relay.wrap_builder_request(builder)
     from core import group_intake
     group_intake.wrap_builder_request(builder)  # GROUPINTAKE: never quote / react to a synthetic group message id
+    from tgkit import reply_log_request
+    reply_log_request.wrap_builder_request(builder)  # PILOTLOG: what Daisy sent/edited in a broker's chat
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.

@@ -1544,7 +1544,8 @@ async def send_outbox_notifications(ctx):
                           n.get("id"), n.get("ntype"))
                 drop_reason = "unknown_kind:%s" % n.get("ntype")      # FLOWFIX-B F10: marked, so never read again
                 try:
-                    outbox_block.record_unknown_kind(n.get("ntype"))     # OUTBOXDROP: one ops signal per kind per day
+                    outbox_block.record_unknown_kind(     # OUTBOXDROP: one ops signal per kind per day
+                        n.get("ntype"), broker_id=outbox_block.target_broker(n.get("payload")))   # PILOTLOG
                 except Exception as e4:
                     log.warning("outbox unknown kind not recorded: %s", e4)
         except Exception as e:
