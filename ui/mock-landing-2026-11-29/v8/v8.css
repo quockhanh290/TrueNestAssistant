@@ -264,9 +264,15 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 .pg-ht{container-type:inline-size}
 .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 8.5))}
 html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 9))}
+/* co chu theo be rong khung de tieu de nam dung 2 dong nhu br (Khanh 05/12): dong dai nhat do o 100px = 11,66 lan co chu (vi, dong 2 co icon bot) / 9,86 lan (en, dong 2);
+   chia 11,8 / 10 de chua le chu cuoi + letter-spacing. San 32px: khung hep hon (vi < 378px, en < 320px) thi giu co lon 4 dong ngat dung cum (pg-nw) o hai dong tren */
+@container (min-width:378px){.pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 11.8))}}
+@container (min-width:320px){html[data-lang="en"] .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 10))}}
 @media (min-width:900px){
   .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 8.5))}
   html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
+  @container (min-width:378px){.pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 11.8))}}
+  @container (min-width:320px){html[data-lang="en"] .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 10))}}
 }
 /* icon robot truoc ten Daisy/Ember trong thanh dau khung chat: cho biet day la bot (Khanh 04/12); mau theo chu qua mask */
 :root{--bot-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E")}
