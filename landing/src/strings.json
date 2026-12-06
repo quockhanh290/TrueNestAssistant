@@ -677,7 +677,7 @@
   "en": "When does an agent get my phone number?"
  },
  "idx.178": {
-  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember và khi bạn xin xem căn từ kho căn công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
+  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember và khi bạn xin xem căn từ danh mục cho thuê công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
   "en": "Your number is shared only when the agent confirms a viewing time. This applies when you search through <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember and when you ask to view a home from the public list. If you book on a home page an agent sent you, the number you enter is saved at once but shown to the agent only when they confirm a time; if you are already that agent's client, they see it right away."
  },
  "idx.179": {
@@ -817,7 +817,7 @@
   "en": "How does Daisy work in a group chat?"
  },
  "hd.026": {
-  "vi": "Tin đăng của mỗi thành viên trong nhóm được lưu vào kho căn của chính người đó. Daisy không trả lời trong nhóm mà chỉ nhắn riêng cho người đăng. Tin của thành viên chưa đăng ký TrueNest sẽ được bỏ qua.",
+  "vi": "Tin đăng của mỗi thành viên trong nhóm được lưu vào danh mục cho thuê của chính người đó. Daisy không trả lời trong nhóm mà chỉ nhắn riêng cho người đăng. Tin của thành viên chưa đăng ký TrueNest sẽ được bỏ qua.",
   "en": "Each member's posts go into that member's own homes. Daisy says nothing in the group and only messages the poster privately. Posts from members not on TrueNest are ignored."
  },
  "hd.027": {
@@ -893,7 +893,7 @@
   "en": "For renters"
  },
  "hd.047": {
-  "vi": "Kho căn công khai là gì?",
+  "vi": "Danh mục cho thuê công khai là gì?",
   "en": "What is the public home list?"
  },
  "hd.048": {
@@ -905,7 +905,7 @@
   "en": "When does an agent get my phone number?"
  },
  "hd.050": {
-  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua Ember và khi bạn xin xem căn từ kho căn công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
+  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua Ember và khi bạn xin xem căn từ danh mục cho thuê công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
   "en": "Your number is shared only when the agent confirms a viewing time. This applies when you search through Ember and when you ask to view a home from the public list. If you book on a home page an agent sent you, the number you enter is saved at once but shown to the agent only when they confirm a time; if you are already that agent's client, they see it right away."
  },
  "hd.051": {
@@ -1005,7 +1005,7 @@
   "en": "Usage limits"
  },
  "dk.011": {
-  "vi": "Tin đăng, trang giới thiệu căn và kho căn công khai",
+  "vi": "Tin đăng, trang giới thiệu căn và danh mục cho thuê công khai",
   "en": "Posts, home pages and the public list"
  },
  "dk.012": {
@@ -1041,7 +1041,7 @@
   "en": "<strong>Home pages for clients</strong>: web pages an agent sends to a client; no sign-in needed."
  },
  "dk.020": {
-  "vi": "<strong>Kho căn công khai</strong>: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.",
+  "vi": "<strong>Danh mục cho thuê công khai</strong>: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.",
   "en": "<strong>Public home list</strong>: a web page listing homes for rent from TrueNest agents; anyone can view it."
  },
  "dk.021": {
@@ -1205,7 +1205,7 @@
   "en": "Rented or expired homes cannot be re-listed, and old listings cannot be refreshed."
  },
  "dk.061": {
-  "vi": "Căn chỉ do môi giới đó đăng được tạm ẩn khỏi kho căn công khai.",
+  "vi": "Căn chỉ do môi giới đó đăng được tạm ẩn khỏi danh mục cho thuê công khai.",
   "en": "Homes posted only by that agent are hidden from the public list for now."
  },
  "dk.062": {
@@ -1273,15 +1273,15 @@
   "en": "Posting homes that do not exist, false information, or cheating on fees: TrueNest may close the account."
  },
  "dk.078": {
-  "vi": "Tin đăng, trang giới thiệu căn và kho căn công khai",
+  "vi": "Tin đăng, trang giới thiệu căn và danh mục cho thuê công khai",
   "en": "Posts, home pages and the public list"
  },
  "dk.079": {
-  "vi": "Kho căn công khai",
+  "vi": "Danh mục cho thuê công khai",
   "en": "Public home list"
  },
  "dk.080": {
-  "vi": "Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên kho căn công khai. Nếu một căn được nhiều môi giới đăng, kho chỉ hiển thị tin có giá thấp nhất.",
+  "vi": "Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên danh mục cho thuê công khai. Nếu một căn được nhiều môi giới đăng, kho chỉ hiển thị tin có giá thấp nhất.",
   "en": "Live homes from TrueNest agents with full details and photos go on the public list. When several agents post the same home, the list shows the lowest price."
  },
  "dk.081": {
@@ -1321,7 +1321,7 @@
   "en": "Ember speaks Vietnamese, English, Russian, Chinese and Korean."
  },
  "dk.090": {
-  "vi": "Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ kho căn công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.",
+  "vi": "Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ danh mục cho thuê công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.",
   "en": "A renter's phone number is shared with an agent only when the agent confirms a viewing time, whether the renter searches through Ember or asks to view a home from the public list. When booking on a home page an agent sent, the number is saved at once and shown to the agent when they confirm a time, or right away if the renter is already that agent's client."
  },
  "dk.091": {
