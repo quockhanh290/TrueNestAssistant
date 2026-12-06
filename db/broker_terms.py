@@ -150,10 +150,27 @@ def last_accepted(broker_id, path=None):
 def fee_overdue(broker_id, now=None, path=None):
     """The overdue-fee summary of DEBTGATE (db.deals.overdue_fees); the only place FEEBLOCK reads debt."""
     from .deal_source import fee_enforced
-    if not fee_enforced(path):
+    from .gate import pilot_mode_status
+    # FEEPAUSE 2 (Khanh 06/12/2026): trial mode on = no TrueNest client is held back for a fee, old debts included and
+    # also with the fee switch on. The debt stays on the books (DEBTGATE publish gate untouched); off = held again.
+    if not fee_enforced(path) or pilot_mode_status(path).get("enabled"):
         return {"count": 0, "total_vnd": 0, "oldest_overdue_days": 0, "deal_ids": []}
     from .deals import overdue_fees
     return overdue_fees(broker_id, now=now, path=path)
+
+
+def fee_block_since(broker_id, now=None, path=None):
+    """The moment the broker's current overdue debt began: the earliest 7-day mark (closed_at + grace + 1 whole days,
+    the first second overdue_fees counts it) among the fees overdue now. None when not stopped by a fee."""
+    debt = fee_overdue(broker_id, now=now, path=path)
+    if not debt["count"]:
+        return None
+    from .deals import debt_grace_days, unpaid_deals
+    ids = set(debt["deal_ids"])
+    marks = [float(d["closed_at"]) + (debt_grace_days(path) + 1) * 86400
+             for d in unpaid_deals(broker_id, path=path, missing_table_ok=True)
+             if d["id"] in ids and d.get("closed_at") is not None]
+    return min(marks) if marks else None
 
 
 def can_receive_truenest_clients(broker_id, now=None, path=None):
@@ -170,6 +187,23 @@ def can_receive_truenest_clients(broker_id, now=None, path=None):
 def is_fee_blocked(broker_id, now=None, path=None):
     """True when the broker is stopped by an overdue fee (renters must not be sent to him)."""
     return can_receive_truenest_clients(broker_id, now=now, path=path)[1] == "fee_overdue"
+
+
+def is_fee_blocked_for_request(broker_id, request_id, now=None, path=None):
+    """FEEPAUSE 2 (Khanh 06/12/2026): is_fee_blocked for one renter request. A renter who ticked one of the broker's
+    homes BEFORE the broker went overdue keeps him (an existing client); only renters new to him are held back."""
+    if not is_fee_blocked(broker_id, now=now, path=path):
+        return False
+    since = fee_block_since(broker_id, now=now, path=path)
+    if since is None or not request_id:
+        return True
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT 1 FROM renter_shortlist WHERE request_id=? AND broker_id=? AND created_at < ?"
+                               " LIMIT 1", (request_id, broker_id, since)).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+    return row is None
 
 
 def rule_since(now=None, path=None):
@@ -336,20 +370,20 @@ def lead_limited_text(broker_id, path=None):
     from .brokers import broker_pronoun
     pn = broker_pronoun(broker_id, path=path)
     debt = fee_overdue(broker_id, path=path)
-    return (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+    return (f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
             f"{_vnd(debt['total_vnd'])} đã quá hạn {debt['oldest_overdue_days']} ngày. "
             f"Thanh toán xong là {pn} nhận khách lại ngay.")
 
 
 def first_block_text(broker_id, path=None):
-    """Q7 sentence 2: said once when the broker is first stopped (the 7 is db.deals.DEBT_GRACE_DAYS)."""
+    """Q7 sentence 2: said once per debt period when the broker is first stopped. FEEPAUSE (Khanh 06/12/2026) approved
+    the wording word for word with "bạn"; the address follows the broker's chosen pronoun like every bot sentence
+    ("bạn" when none is chosen, so the default reads exactly as approved)."""
     from .brokers import broker_pronoun
-    from .deals import debt_grace_days
     pn = broker_pronoun(broker_id, path=path)
-    debt = fee_overdue(broker_id, path=path)
-    return (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí {_vnd(debt['total_vnd'])} "
-            f"đã quá {debt_grace_days(path)} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
-            f"Thanh toán xong là nhận lại ngay.")
+    return (f"{pn[:1].upper() + pn[1:]} đang có khoản phí giới thiệu khách chưa thanh toán. "
+            f"TrueNest tạm ngừng chuyển khách mới cho {pn} tới khi thanh toán xong. "
+            f"Tin đăng và khách hiện có vẫn dùng bình thường.")
 
 
 FIRST_BLOCK_RETRY_SECONDS = 3600   # a failed sentence-2 send is retried at most once an hour

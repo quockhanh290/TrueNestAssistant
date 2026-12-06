@@ -98,19 +98,19 @@ def test_a_fee_eight_days_old_blocks(rw, app):
     assert L not in viewing_asks(rw, rid)
 
 
-def test_ticked_inside_the_grace_then_crossed_the_mark_is_cut(rw, app):
-    """Q3 (Khanh 01/12): the renter ticks Linh's homes while her fee is 7 days 23 hours old (still allowed), Linh
-    passes the 7-day mark 2 hours later, then the renter sends her times. Not yet invited = cut: Linh's homes leave
-    the page and no viewing ask goes to her; Tuan, ticked at the same time, still gets his."""
+def test_ticked_inside_the_grace_then_crossed_the_mark_is_kept(rw, app):
+    """FEEPAUSE 2 (Khanh 06/12/2026, replaces Q3 of 01/12 "not yet invited = cut"): the renter ticks Linh's homes while
+    her fee is 7 days 23 hours old (still allowed), Linh passes the 7-day mark 2 hours later, then the renter sends her
+    times. The renter is an existing client of Linh: her homes stay on the page and the viewing ask goes to her."""
     rid, _ = _scene(rw, app)
     owe(rw, L, 7 + 23 * HOUR / DAY)
     pick_homes(app, rid, L, T)
     rw.clock.advance(2 * HOUR)
-    assert NAMES[L] not in offer_names(page_of(app, rid))
+    assert NAMES[L] in offer_names(page_of(app, rid))
     status, body = post_times(app, rid)
     assert status == 200, (status, body)
     asks = viewing_asks(rw, rid)
-    assert T in asks and L not in asks
+    assert T in asks and L in asks
 
 
 def test_a_booked_viewing_is_not_cut(rw, app):

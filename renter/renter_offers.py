@@ -493,11 +493,11 @@ def _broker_rows(row, now, photo_token=None):
     excluded = group_status.renter_excluded()
     for data in grouped.values():
         # FEEBLOCK (Khanh 01/12): a broker stopped by an overdue fee leaves the page, unless the renter is already
-        # in his flow (an invitation pending or booked). terms_missing never hides homes from the renter.
+        # in his flow (an invitation pending or booked) or, FEEPAUSE 2 (06/12), ticked his homes before the debt. terms_missing never hides homes from the renter.
         # REMINDGATE2 door 2: a broker outside the test group leaves the page the same way.
         held = intents.get(data["id"])
         if not (held and held["status"] in ("pending", "booked")) and (
-                data["id"] in excluded or broker_terms.is_fee_blocked(data["id"], now=now)):
+                data["id"] in excluded or broker_terms.is_fee_blocked_for_request(data["id"], request_id, now=now)):
             continue
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []
