@@ -679,19 +679,28 @@ def brand_row(col, sz=26, mk=C["clay"], kind="A"):
             % (mark(kind, int(sz * 1.35), "#fff", mk), sz, col))
 
 
-def og_landing(kind="A", ember=None, ember_line="Chỉ căn hợp nhu cầu, có ảnh thật"):
+OG_TEXT = {  # vi: da duyet; en: Khanh chon 2 cau Daisy/Ember 06/12 (cho duyet nguyen van), tieu de + nhan do Claude soan, cho duyet
+    "vi": dict(h1="Trợ lý cho thuê nhà<br>ở <span style='color:{clay}'>Đà Nẵng</span>", daisy_who="môi giới", ember_who="người thuê",
+               daisy="Lưu tin, gửi căn, chốt lịch xem"),
+    "en": dict(h1="Rental assistants<br>in <span style='color:{clay}'>Da Nang</span>", daisy_who="agents", ember_who="renters",
+               daisy="Save listings, send homes, book viewings"),
+}
+
+
+def og_landing(kind="A", ember=None, ember_line="Chỉ căn hợp nhu cầu, có ảnh thật", lang="vi"):
     """kind: dau logo; ember: (icon, nen, net) cua anh dai dien Ember. Mac dinh = ban mau 05/12 (anh 09)."""
+    T = OG_TEXT[lang]
     card = lambda icon, bg, fg, name, who, line: f"""<div style='display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:18px;background:{C["surface"]};border:1px solid {C["line"]}'>
       {avatar_html_small(icon, bg, fg, 64)}<div><div style='font:600 26px BVP'>{name} <span style='font-weight:400;color:{C["ink3"]};font-size:20px'>· {who}</span></div>
       <div style='font:400 18px BVP;color:{C["ink2"]};margin-top:3px;text-wrap:balance'>{line}</div></div></div>"""
     return page(1200, 630, f"""<div style='display:grid;grid-template-columns:600px 600px;height:630px'>
      <div style='padding:60px 0 56px 64px;display:flex;flex-direction:column;justify-content:space-between'>
       {brand_row(C["ink"], 30, kind=kind)}
-      <div style='font:600 54px/1.12 BVP;letter-spacing:-.02em'>Trợ lý cho thuê nhà<br>ở <span style='color:{C["clay"]}'>Đà Nẵng</span></div>
+      <div style='font:600 54px/1.12 BVP;letter-spacing:-.02em'>{T["h1"].replace("{clay}", C["clay"])}</div>
       <div class='mono' style='font-size:20px;color:{C["ink3"]}'>truenest.vn</div></div>
      <div style='padding:96px 64px 0 0;display:flex;flex-direction:column;gap:18px'>
-      {card(*AV["daisy"], "Daisy", "môi giới", "Lưu tin, gửi căn, chốt lịch xem")}
-      {card(*(ember or AV["ember"]), "Ember", "người thuê", ember_line)}
+      {card(*AV["daisy"], "Daisy", T["daisy_who"], T["daisy"])}
+      {card(*(ember or AV["ember"]), "Ember", T["ember_who"], ember_line)}
       <div style='height:150px;border-radius:18px;background:url({img("living-02.jpg")}) center/cover'></div>
      </div></div>""")
 
@@ -957,6 +966,8 @@ SHOTS = [
     ("134-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
     ("135-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê nhẹ nhàng, không hỏi từng nơi")),
     ("136-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Một yêu cầu, nhiều đề xuất")),
+    ("138-og-landing-EN-mau", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
+    ("139-og-landing-VI-kiem", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
     ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]),
                                                                       "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
     ("126-og-ember-khong-lap-lai", 1200, 630, lambda: og_ember("Không cần lặp lại yêu cầu tìm nhà với từng môi giới.",
