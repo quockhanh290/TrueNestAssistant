@@ -9,7 +9,7 @@ CARD_KEYS_OK = {"id", "price_vnd", "copies", "broker_count", "quality", "broker"
                 "deposit_months", "pet_policy", "management_fee", "electricity_price", "water_price", "balcony_direction",
                 "view", "lease_type", "pay_months", "foreigner_ok", "ev_policy", "property_subtype", "house_floors",
                 "amenities", "highlights", "electricity_unit", "water_unit"}
-FORBIDDEN = {"field_sources", "rep", "marks", "sources", "broker_id", "listing_id", "primary_phone", "phone", "info"}
+FORBIDDEN = {"quality", "other_prices", "field_sources", "rep", "marks", "sources", "broker_id", "listing_id", "primary_phone", "phone", "info"}
 
 
 def test_public_keys_are_pinned(web, db):

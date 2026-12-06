@@ -125,13 +125,18 @@ def _track(kind, req, client_ip, entry=None, path=None):
         pass
 
 
+# CUTFIELDS 06/12: internal numbers the page never reads (no JS in static/ uses them); the entry keeps them for the
+# bot and the admin, only the public web JSON drops them.
+WEB_HIDDEN = ("quality", "other_prices")
+
+
 def _web_photos(entry):
     return [p for p in entry.get("photos") or () if p.get("web_url")]
 
 
 def _card(entry):
     photos = _web_photos(entry)
-    out = {k: v for k, v in entry.items() if k not in ("photos", "description")}
+    out = {k: v for k, v in entry.items() if k not in ("photos", "description") + WEB_HIDDEN}
     out["thumb"] = photos[0]["web_url"] if photos else None
     out["photo_count"] = len(photos)
     return out
@@ -226,7 +231,7 @@ def get_entry(entry_id, query, client_ip, path=None, req=None):
                                                index_fn=lambda: _index(lang, path))
     if e is None:
         return {"error": "not_found"}, 404
-    out = dict(e)
+    out = {k: v for k, v in e.items() if k not in WEB_HIDDEN}
     out["photos"] = _web_photos(e)
     out["map"] = kho_review.ward_map(e, lang)
     if moved_from:
