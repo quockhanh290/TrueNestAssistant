@@ -674,11 +674,11 @@ def brand_row(col, sz=26, mk=C["clay"], kind="A"):
             % (mark(kind, int(sz * 1.35), "#fff", mk), sz, col))
 
 
-def og_landing(kind="A", ember=None):
+def og_landing(kind="A", ember=None, ember_line="Chỉ căn hợp nhu cầu, có ảnh thật"):
     """kind: dau logo; ember: (icon, nen, net) cua anh dai dien Ember. Mac dinh = ban mau 05/12 (anh 09)."""
     card = lambda icon, bg, fg, name, who, line: f"""<div style='display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:18px;background:{C["surface"]};border:1px solid {C["line"]}'>
       {avatar_html_small(icon, bg, fg, 64)}<div><div style='font:600 26px BVP'>{name} <span style='font-weight:400;color:{C["ink3"]};font-size:20px'>· {who}</span></div>
-      <div style='font:400 18px BVP;color:{C["ink2"]};margin-top:3px'>{line}</div></div></div>"""
+      <div style='font:400 18px BVP;color:{C["ink2"]};margin-top:3px;text-wrap:balance'>{line}</div></div></div>"""
     return page(1200, 630, f"""<div style='display:grid;grid-template-columns:600px 600px;height:630px'>
      <div style='padding:60px 0 56px 64px;display:flex;flex-direction:column;justify-content:space-between'>
       {brand_row(C["ink"], 30, kind=kind)}
@@ -686,9 +686,40 @@ def og_landing(kind="A", ember=None):
       <div class='mono' style='font-size:20px;color:{C["ink3"]}'>truenest.vn</div></div>
      <div style='padding:96px 64px 0 0;display:flex;flex-direction:column;gap:18px'>
       {card(*AV["daisy"], "Daisy", "môi giới", "Lưu tin, gửi căn, chốt lịch xem")}
-      {card(*(ember or AV["ember"]), "Ember", "người thuê", "Chỉ căn hợp nhu cầu, có ảnh thật")}
+      {card(*(ember or AV["ember"]), "Ember", "người thuê", ember_line)}
       <div style='height:150px;border-radius:18px;background:url({img("living-02.jpg")}) center/cover'></div>
      </div></div>""")
+
+
+# vong 15 (Khanh: the og cua Ember phai nhan loi ich: nhieu de xuat mot noi, khong phai nhan moi gioi lap di lap lai)
+# Cau chu lay NGUYEN VAN tu landing da duyet (web/index.html muc Ember), tru tieu de "Nhieu de xuat, mot noi." (y Khanh, cho duyet)
+EMBER_OG_ICON = None  # gan sau EMBER_DAISY
+
+
+def _offer_list():
+    rows = (("living-03.jpg", "The Monarchy · 2PN", "Sơn Trà · 68 m²", "11 triệu", "Linh Trần"),
+            ("bedroom-04.jpg", "Căn hộ 2PN Sơn Trà", "Sơn Trà · 74 m²", "12,5 triệu", "Tuấn Võ"),
+            ("kitchen-05.jpg", "Sea Breeze Tower", "An Hải · 65 m²", "12 triệu", "Nguyễn Hải Yến"))
+    r = "".join(f"""<div style='display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid {C["line"]}'>
+       <div style='width:76px;height:76px;border-radius:12px;flex:none;background:url({img(ph)}) center/cover'></div>
+       <div style='flex:1;min-width:0'><div style='font:600 20px BVP'>{t}</div><div style='font:400 16px BVP;color:{C["ink3"]};margin-top:2px'>{a}</div>
+        <div style='font:500 15px BVP;color:{C["ink2"]};margin-top:4px'>môi giới {b}</div></div>
+       <div class='num' style='font-size:22px;color:{C["clay"]};white-space:nowrap'>{pr}</div></div>""" for ph, t, a, pr, b in rows)
+    return f"""<div style='background:{C["surface"]};border:1px solid {C["line"]};border-radius:22px;padding:20px 24px 8px;box-shadow:0 10px 30px rgba(20,20,19,.08)'>
+      <div style='display:flex;justify-content:space-between;align-items:baseline;padding-bottom:12px'><b style='font:600 22px BVP'>Đề xuất dành cho bạn</b>
+       <span style='font:500 17px BVP;color:{C["ink3"]}'>5 căn · 3 môi giới</span></div>{r}</div>"""
+
+
+def og_ember(head, sub):
+    ic = EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
+    return page(1200, 630, f"""<div style='display:grid;grid-template-columns:560px 640px;height:630px;background:{C["bg"]}'>
+     <div style='padding:56px 0 52px 64px;display:flex;flex-direction:column;justify-content:space-between'>
+      <div style='display:flex;align-items:center;gap:16px'>{avatar_html_small(ic, C["surface2"], C["clay"], 64)}
+       <div><div style='font:600 28px BVP'>Ember</div><div style='font:400 19px BVP;color:{C["ink3"]}'>trợ lý cho người thuê · Đà Nẵng</div></div></div>
+      <div><div style='font:600 50px/1.12 BVP;letter-spacing:-.02em'>{head}</div>
+       <div style='font:400 22px/1.4 BVP;color:{C["ink2"]};margin-top:18px;text-wrap:balance'>{sub}</div></div>
+      {brand_row(C["ink"], 24, kind="Rc")}</div>
+     <div style='padding:64px 64px 0 8px'>{_offer_list()}</div></div>""")
 
 
 def og_share():
@@ -909,6 +940,12 @@ SHOTS = [
     ("117-Rc-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rc+Rc1", "Rc45", "Rc40"], "Rc · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
     ("118-logo-R-to-mong-chu-ngang", 1200, 630, lambda: lockups(("Ra45", "Ra40", "Rb45", "Rb40", "Rc45", "Rc40"))),
     *[(f, 640, 640, (lambda ic=ic: avatar(ic.replace("{bg}", C["surface2"]), C["surface2"], C["clay"]))) for f, (_, ic) in EMBER_EYES.items()],
+    ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1], C["surface2"], C["clay"]),
+                                                                      "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
+    ("126-og-ember-khong-lap-lai", 1200, 630, lambda: og_ember("Không cần lặp lại yêu cầu tìm nhà với từng môi giới.",
+                                                               "Ember kết nối bạn với những môi giới có nguồn nhà phù hợp, giúp bạn so sánh minh bạch và chủ động sắp xếp lịch xem.")),
+    ("127-og-ember-nhieu-de-xuat-mot-noi", 1200, 630, lambda: og_ember("Nhiều đề xuất,<br>một nơi.",
+                                                                       "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
     ("123-so-sanh-ember-lua-co-mat", 390, 844, lambda: ember_bot_compare(
         {"62-ember-chot": ("Ember đã chốt · robot ăng-ten lửa", EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]), **EMBER_EYES})),
 ]
