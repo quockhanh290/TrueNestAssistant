@@ -180,8 +180,10 @@ class BotDoor(Base):
         update, ctx = fake_update(A), fake_context("left")
         with self.assertRaises(ApplicationHandlerStop):
             asyncio.run(group_gate.bot_gate(update, ctx))
-        call = update.message.reply_text.call_args
-        text = call.args[0]
+        call = ctx.bot.send_message.call_args          # REMINDGATE2-FIX: through the bot, not Message.reply_text
+        update.message.reply_text.assert_not_called()
+        self.assertEqual(call.kwargs["chat_id"], A)
+        text = call.kwargs["text"]
         self.assertNotIn(LINK, text)                         # lượt 2: link only on the button
         self.assertEqual(text.count("\n"), 0)                # one short line
         button = call.kwargs["reply_markup"].inline_keyboard[0][0]
@@ -194,8 +196,8 @@ class BotDoor(Base):
             update, ctx = fake_update(A), fake_context("left")
             with self.assertRaises(ApplicationHandlerStop):
                 asyncio.run(group_gate.bot_gate(update, ctx))
-        call = update.message.reply_text.call_args
-        self.assertIn("Liên hệ TrueNest", call.args[0])
+        call = ctx.bot.send_message.call_args
+        self.assertIn("Liên hệ TrueNest", call.kwargs["text"])
         self.assertIsNone(call.kwargs["reply_markup"])
 
     def test_bridge_refusal_carries_button(self):
@@ -209,6 +211,7 @@ class BotDoor(Base):
         update, ctx = fake_update(A), fake_context("member")
         self.assertIsNone(asyncio.run(group_gate.bot_gate(update, ctx)))
         update.message.reply_text.assert_not_called()
+        ctx.bot.send_message.assert_not_called()
 
     def test_refusal_once_per_ten_minutes(self):
         ctx = fake_context("left")
@@ -216,13 +219,12 @@ class BotDoor(Base):
         for u in (first, second):
             with self.assertRaises(ApplicationHandlerStop):
                 asyncio.run(group_gate.bot_gate(u, ctx))
-        self.assertEqual(first.message.reply_text.call_count, 1)
-        self.assertEqual(second.message.reply_text.call_count, 0)
+        self.assertEqual(ctx.bot.send_message.call_count, 1)          # first only
         self.now[0] += group_gate.NOTICE_GAP + 1
         third = fake_update(A)
         with self.assertRaises(ApplicationHandlerStop):
             asyncio.run(group_gate.bot_gate(third, ctx))
-        self.assertEqual(third.message.reply_text.call_count, 1)
+        self.assertEqual(ctx.bot.send_message.call_count, 2)
 
     def test_group_post_refusal_goes_private(self):
         update, ctx = fake_update(A, chat_type="supergroup"), fake_context("left")
