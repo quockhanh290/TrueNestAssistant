@@ -367,6 +367,8 @@ def get_pilot_detail_api(broker_id, target, signed=True):
     if out:
         from db import pilot_log   # PILOTLOG 06/12: last 20 errors + last 20 bot replies; None = that part unreadable
         out.update(pilot_log.detail_block(target, 20))
+        from db import pilot_bugs
+        out.update(pilot_bugs.broker_blocks(target))
     return (out, 200) if out else ({"error": "not_found", "error_vi": "Môi giới này không có trong nhóm thử nghiệm."}, 404)
 
 

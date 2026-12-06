@@ -100,7 +100,7 @@ SIDE = {"T2": {"T1"}, "T10": {"T5"}}
 
 def test_table_is_t1_to_t15_and_t8_is_not_measured():
     assert [t.code for t in pp.TASKS] == ["T%d" % i for i in range(1, 16)]
-    assert [t.code for t in pp.measured_tasks()] == ["T%d" % i for i in range(1, 16) if i != 8]
+    assert [t.code for t in pp.measured_tasks()] == ["T%d" % i for i in range(1, 16)]
     assert {t.code for t in pp.TASKS if t.manual} == {"T12", "T13", "T14"}
     assert all(t.short and len(t.short.split()) <= 3 for t in pp.TASKS), [t.short for t in pp.TASKS]
     assert all(not any(c.isdigit() for c in t.short.replace("/m/", "")) for t in pp.TASKS)
@@ -149,9 +149,9 @@ def test_t8_unmeasured_and_not_in_the_count(g):
     for seed in SEED.values():
         seed(g)
     m, b, d = marks(g)
-    assert m["T8"]["status"] == "unmeasured"
-    assert d["measured_n"] == 14 and b["done"] == 14 and b["all_done"] is True
-    assert d["totals"] == {"members_known": 2, "opened": 1, "all_done": 1}
+    assert m["T8"]["status"] == "todo"
+    assert d["measured_n"] == 15 and b["done"] == 14 and b["all_done"] is False
+    assert d["totals"] == {"members_known": 2, "opened": 1, "all_done": 0}
 
 
 def test_members_only_in_group_and_never_opened_has_no_data(g):
@@ -173,7 +173,7 @@ def test_new_task_is_one_table_entry(g):
     tasks = pp.TASKS + (extra,)
     g.deal(M, closed=NOW - DAY)
     m, _, d = marks(g, tasks=tasks)
-    assert d["measured_n"] == 15 and [t["code"] for t in d["tasks"]][-1] == "T99" and m["T99"]["status"] == "done"
+    assert d["measured_n"] == 16 and [t["code"] for t in d["tasks"]][-1] == "T99" and m["T99"]["status"] == "done"
 
 
 def test_t9_page_without_any_open_is_not_done(g):
@@ -231,7 +231,7 @@ def test_report_line_with_group(g, monkeypatch):
     for seed in SEED.values():
         seed(g)
     lines = pp.report_lines(g.path, fetch=lambda chat: 7)
-    assert lines == ["• Nhóm thử nghiệm: 7 thành viên (Telegram) · 1 đã mở Daisy · 1 làm đủ 14 việc đo được",
+    assert lines == ["• Nhóm thử nghiệm: 7 thành viên (Telegram) · 1 đã mở Daisy · 0 làm đủ 15 việc đo được",
                      "• Kẹt trước khi bắt đầu: 1 ở cổng nhóm · Điều khoản: không áp dụng (cổng đồng ý đang tắt)"], lines
 
 
@@ -261,7 +261,7 @@ def test_report_line_db_error(g, monkeypatch):
 def test_report_line_gate_off(g, monkeypatch):
     _gate(monkeypatch, enabled=False)
     lines = pp.report_lines(g.path, fetch=lambda chat: pytest.fail("no Telegram call when the gate is off"))
-    assert lines[0] == "• Nhóm thử nghiệm: không đọc được số thành viên · 1 đã mở Daisy · 0 làm đủ 14 việc đo được"
+    assert lines[0] == "• Nhóm thử nghiệm: không đọc được số thành viên · 1 đã mở Daisy · 0 làm đủ 15 việc đo được"
     assert "Cổng nhóm đang tắt" in lines[2]
 
 
@@ -286,7 +286,7 @@ def test_api_permissions(app, monkeypatch, path):
     assert status == 401
     status, data, raw = app.get(path, uid=ADMIN)
     assert status == 200, raw[:300]
-    assert data["measured_n"] == 14 and len(data["tasks"]) == 15
+    assert data["measured_n"] == 15 and len(data["tasks"]) == 15
 
 
 def test_api_list_shape_and_detail_404(app, monkeypatch):

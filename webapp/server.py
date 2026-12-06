@@ -64,6 +64,7 @@ from core import config  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
+import api_pilot  # noqa: E402
 import api_templates  # noqa: E402
 import api_bridges  # noqa: E402
 import api_contacts  # noqa: E402
@@ -787,6 +788,11 @@ ROUTES = [
     Route("GET", "/api/legal", lambda r: api.get_legal(r.q.get("doc"), r.q.get("lang", "vi"))),
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),
+    Route("GET", "/api/pilot/me", lambda r: api_pilot.get_pilot_me_api(r.broker)),
+    Route("GET", "/api/bugs/meta", lambda r: api_pilot.get_bug_meta_api(r.broker)),
+    Route("POST", "/api/bugs", lambda r: api_pilot.post_bug_api(r.broker, r.body), idempotent=True),
+    Route("GET", "/api/bugs/mine", lambda r: api_pilot.get_my_bugs_api(r.broker)),
+    Route("GET", "/api/bugs/mine/{bug}", lambda r: api_pilot.get_my_bug_api(r.broker, r.p["bug"])),
     # ---- clients, viewings, deals, profile
     Route("GET", "/api/clients",
           lambda r: api2.list_clients_api(r.broker, status=r.q.get("status"), q=r.q.get("q"))),
@@ -900,6 +906,12 @@ ROUTES = [
     Route("GET", "/api/admin/pilot", lambda r: api_admin.get_pilot_api(r.broker, bool(r.auth_user))),   # PILOTTRACK
     Route("GET", "/api/admin/pilot/{bid}", lambda r: api_admin.get_pilot_detail_api(
           r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/bugs", lambda r: api_pilot.admin_list_api(
+          r.broker, bool(r.auth_user), r.q.get("status"))),
+    Route("GET", "/api/admin/bugs/{bug}", lambda r: api_pilot.admin_get_api(
+          r.broker, bool(r.auth_user), r.p["bug"])),
+    Route("PUT", "/api/admin/bugs/{bug}", lambda r: api_pilot.admin_put_api(
+          r.broker, bool(r.auth_user), r.p["bug"], r.body), idempotent=True),
     Route("GET", "/api/admin/ops", lambda r: api_admin.get_opslog_api(r.broker, r.q, bool(r.auth_user))),   # OPSLOG
     Route("GET", "/api/admin/ops/{eid}", lambda r: api_admin.get_opslog_detail_api(
           r.broker, r.p["eid"], bool(r.auth_user))),

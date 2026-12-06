@@ -778,6 +778,8 @@ def init_db(path=None):
         broker_page.migrate(conn)     # BROKER-KHO: trang /m/<tên>
         from . import pending_asks
         pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
+        from . import pilot_bugs
+        pilot_bugs.migrate(conn)    # PILOTBUG: reports, feedback, group drafts
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -1488,7 +1490,7 @@ def _migrate_match_slot_history(conn):
 
 
 NOTIFY_PREFS =("notify_match", "notify_quality", "notify_trial", "notify_booking",
-                "notify_viewing", "notify_digest", "notify_followup")
+                "notify_viewing", "notify_digest", "notify_followup", "notify_pilot")
 
 NOTIFY_PREF_LABELS = {
     "notify_match": "Khách khớp căn đang có",
@@ -1498,6 +1500,7 @@ NOTIFY_PREF_LABELS = {
     "notify_viewing": "Nhắc lịch xem",
     "notify_digest": "Bản tin sáng, trưa, tối",
     "notify_followup": "Nhắc việc tồn (khách, tin cũ)",
+    "notify_pilot": "Nhắc việc dùng thử",
 }
 
 

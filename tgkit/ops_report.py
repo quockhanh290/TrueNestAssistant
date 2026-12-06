@@ -253,6 +253,16 @@ def _pilot_lines():
         return ["• Nhóm thử nghiệm: không đọc được số nhóm"]
 
 
+def _pilot_bug_lines():
+    """O3: show open broker bugs only when at least one needs attention."""
+    try:
+        from db import pilot_bugs
+        new, doing = pilot_bugs.open_counts()
+        return [f"Báo lỗi: {new} mới · {doing} đang xử lý"] if new or doing else []
+    except Exception:  # noqa: BLE001 - an optional report line cannot break the report
+        return []
+
+
 def _tasks(now, limit=3):
     """[(text, buttons)] of the open tasks, exactly as the scan sent them (spec-5 section 5)."""
     from account import ops_act
@@ -337,7 +347,7 @@ def build_report(kind, env, registry, var, now, radar=False, tasks=None):
     kho_lines = ["🏠 Kho"] + _kho_lines(now, daily)
     blocks = [[head], ops_lines, ai_lines, biz_lines, kho_lines]
     if daily:
-        blocks.append(["🧪 Thử nghiệm"] + _pilot_lines())
+        blocks.append(["🧪 Thử nghiệm"] + _pilot_lines() + _pilot_bug_lines())
     if radar:
         blocks.append(["📡 Radar: chưa nối (chờ phiên Radar đồng ý)"])
     if daily and tasks is not None:
