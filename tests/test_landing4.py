@@ -300,7 +300,8 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("Tôi đang tìm nhà thuê →", idx)
         self.assertIn("I'm looking for a rental →", idx)
         # C: Terms section 08 gets the shared-board subsection right before data retention
-        self.assertLess(dk.index("Kho tin cho thuê chung của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))
+        self.assertLess(dk.index("Danh mục cho thuê của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))   # Khanh 06/12 đổi tiêu đề
+        self.assertNotIn("Kho tin cho thuê chung", dk)
         self.assertIn("TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê", dk)
         self.assertLess(dk.index("TrueNest's shared rental listings board"), dk.index("How long data is kept"))
         # A.12 (Khanh 06/12 sửa lại): thẻ trang môi giới cá nhân bỏ câu Premium, dòng trong gói Premium giữ nguyên
