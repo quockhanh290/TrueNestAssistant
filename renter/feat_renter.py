@@ -2032,6 +2032,8 @@ def build_application(token):
     # matches it first (CB3 contact order unchanged).
     from core import group_guard  # GROUPGUARD 29/11: the renter bot answers private chats only
     group_guard.register(app)
+    from core import renter_gate  # RENTERGATE 05/12: renters outside the trial read «sắp mở» (group -3)
+    renter_gate.install(app)
     app.add_handler(FloodGate(_flood, flood_guard), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     app.add_handler(CommandHandler("start", on_start))

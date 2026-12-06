@@ -163,6 +163,15 @@ REGISTRY: dict[str, Spec] = {
                                    "Số yêu cầu mới một khách được gửi trong 7 ngày.", "yêu cầu", 1, 20),
     "RENTER_EDITS_MAX": _s("int", 3, "renter", "Số lần sửa yêu cầu",
                            "Số lần khách được sửa một yêu cầu.", "lần", 0, 20),
+    # RENTERGATE (Khanh 05/12): who may use the renter bot + renter mini app during the broker trial. Read only via
+    # core.renter_gate. The admin and the test accounts always pass; /s/ and /m/ pages are never gated.
+    "RENTERGATE_MODE": _s("int", 1, "renter", "Khách thuê được dùng bot khách",
+                          "1 = chỉ khách đến qua link môi giới gửi; 2 = thêm thành viên nhóm Telegram khách thử "
+                          "nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/ và /m/ "
+                          "không bị chặn.", "chế độ", 1, 3),
+    "RENTERGATE_CHAT_ID": _s("text", "", "renter", "Mã nhóm khách thử nghiệm",
+                             "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
+                             max_len=32),
     "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
                                  "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
                                  legacy=("db.lead_priority", "BROKERS_PER_ROUND")),
@@ -226,6 +235,7 @@ MENU_OF = {
     "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
     "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
     "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
+    "RENTERGATE_MODE": "renter", "RENTERGATE_CHAT_ID": "renter",
     "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
     "RENTER_QUIET_START": "quiet", "RENTER_QUIET_END": "quiet",
     "OFFTOPIC_STRIKE_REPEAT": "spam", "PHOTO_DAILY_CAP": "spam", "REMIND_DAILY_CAP": "spam",

@@ -1572,6 +1572,10 @@ class Handler(BaseHTTPRequestHandler):
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
                 if route.role == "renter" and not self._renter_api_hit(broker_id):
                     return self._json(429, {"error": "rate_limited"})   # SECFIX15b M11
+                if route.role == "renter":
+                    from core import renter_gate   # RENTERGATE 05/12: renter side not open to this renter yet
+                    if not renter_gate.allowed(broker_id):
+                        return self._json(403, renter_gate.app_refusal())
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:
