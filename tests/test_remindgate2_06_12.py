@@ -195,16 +195,119 @@ class DoorOneRule(Base):
         from broker_clients import feat_match
         from renter import feat_renter_dispatch
         src = inspect.getsource(group_gate.send_refusal) + inspect.getsource(group_gate.bot_gate)
-        self.assertEqual(src.count("rate_limit_args=PASS"), 3)
-        self.assertIn("rate_limit_args=_group_gate.PASS", inspect.getsource(feat_match._send_admin_action_notice))
-        self.assertIn("rate_limit_args=_group_gate.PASS", inspect.getsource(feat_match.send_outbox_notifications))
-        self.assertIn("rate_limit_args=FEE_PASS", inspect.getsource(feat_renter_dispatch.send_first_block_notices))
+        self.assertEqual(src.count("**pass_kwargs("), 2)          # REMINDGATE2-FIX: one bot call in bot_gate
+        self.assertNotIn("message.reply_text(", inspect.getsource(group_gate.bot_gate))
+        self.assertIn("**_group_gate.pass_kwargs(ctx.bot)", inspect.getsource(feat_match._send_admin_action_notice))
+        self.assertIn("**_group_gate.pass_kwargs(ctx.bot)", inspect.getsource(feat_match.send_outbox_notifications))
+        self.assertIn("**_fee_pass(ctx.bot)", inspect.getsource(feat_renter_dispatch.send_first_block_notices))
         self.assertEqual(feat_renter_dispatch.FEE_PASS, group_gate.PASS)
 
     def test_refusal_reaches_outsider_through_the_door(self):
         bot = self.fake_bot()
         self.assertTrue(asyncio.run(group_gate.send_refusal(bot, A)))
         self.assertEqual(self.delivered, [("sendMessage", A)])
+
+
+
+class RealPTB(Base):
+    """REMINDGATE2-FIX (staging 06/12: TypeError from Message.reply_text(rate_limit_args=...)): the real PTB 22.8 ExtBot
+    with the real IntakeRateLimiter and a real Update; only the HTTP layer is faked (no network)."""
+
+    def make_bot(self, ext=True):
+        import json
+        from telegram import Bot
+        from telegram.ext import ExtBot
+        from telegram.request import BaseRequest
+        sent, members = self.delivered, self.members
+
+        class Http(BaseRequest):
+            async def initialize(self):
+                pass
+
+            async def shutdown(self):
+                pass
+
+            @property
+            def read_timeout(self):
+                return 5
+
+            async def do_request(self, url, method, request_data=None, **kw):
+                endpoint = url.rsplit("/", 1)[-1]
+                data = request_data.parameters if request_data else {}
+                if endpoint == "getMe":
+                    result = {"id": 1, "is_bot": True, "first_name": "b", "username": "b_bot"}
+                elif endpoint == "getChatMember":
+                    uid = int(data["user_id"])
+                    result = {"status": "member" if uid in members else "left",
+                              "user": {"id": uid, "is_bot": False, "first_name": "u"}}
+                else:
+                    sent.append((endpoint, int(data.get("chat_id"))))
+                    result = {"message_id": 9, "date": 1, "chat": {"id": int(data.get("chat_id")), "type": "private"},
+                              "text": str(data.get("text") or "")}
+                return 200, json.dumps({"ok": True, "result": result}).encode()
+
+        if ext:
+            bot = ExtBot("1:abc", request=Http(), get_updates_request=Http(), rate_limiter=self.limiter)
+            self.limiter.gate_bot = bot
+        else:
+            bot = Bot("1:abc", request=Http(), get_updates_request=Http())
+        return bot
+
+    def run_with(self, bot, coro_fn):
+        async def go():
+            await bot.initialize()
+            try:
+                return await coro_fn()
+            finally:
+                await bot.shutdown()
+        return asyncio.run(go())
+
+    def test_bot_gate_refusal_reaches_outsider_on_real_message(self):
+        from telegram import Update
+        from telegram.ext import ApplicationHandlerStop
+        bot = self.make_bot()
+        update = Update.de_json({"update_id": 1, "message": {
+            "message_id": 5, "date": 1, "chat": {"id": A, "type": "private"}, "text": "/start",
+            "from": {"id": A, "is_bot": False, "first_name": "a", "language_code": "vi"}}}, bot)
+
+        async def gate():
+            with self.assertRaises(ApplicationHandlerStop):
+                await group_gate.bot_gate(update, SimpleNamespace(bot=bot))
+        with patch.object(group_gate.log, "info") as info:
+            self.run_with(bot, gate)
+        self.assertEqual(self.delivered, [("sendMessage", A)])
+        self.assertFalse([c for c in info.call_args_list if "not delivered" in str(c)])
+
+    def test_send_refusal_real_extbot_and_plain_bot(self):
+        bot = self.make_bot()
+        self.assertTrue(self.run_with(bot, lambda: group_gate.send_refusal(bot, A)))
+        self.assertEqual(self.delivered, [("sendMessage", A)])
+        group_gate.reset_state()
+        plain = self.make_bot(ext=False)          # no rate limiter: no marker, no TypeError
+        self.assertEqual(group_gate.pass_kwargs(plain), {})
+        self.assertEqual(group_gate.pass_kwargs(bot), {"rate_limit_args": group_gate.PASS})
+        self.assertTrue(self.run_with(plain, lambda: group_gate.send_refusal(plain, A)))
+        self.assertEqual(len(self.delivered), 2)
+
+    def test_fee_notice_real_extbot_reaches_outsider(self):
+        from renter import feat_renter_dispatch
+        from db import broker_terms
+        bot = self.make_bot()
+        self.assertEqual(feat_renter_dispatch._fee_pass(bot), {"rate_limit_args": group_gate.PASS})
+        feat_renter_dispatch.reset_first_block_timer()
+        with patch.object(broker_terms, "first_block_due", return_value=[A]), \
+                patch.object(broker_terms, "first_block_text", return_value="x"), \
+                patch.object(broker_terms, "mark_first_block_sent") as sent, \
+                patch.object(broker_terms, "mark_first_block_failed") as failed:
+            self.run_with(bot, lambda: feat_renter_dispatch.send_first_block_notices(SimpleNamespace(bot=bot)))
+        self.assertEqual(self.delivered, [("sendMessage", A)])
+        sent.assert_called_once_with(A)
+        failed.assert_not_called()
+
+    def test_ordinary_message_to_outsider_still_dropped_on_real_extbot(self):
+        bot = self.make_bot()
+        msg = self.run_with(bot, lambda: bot.send_message(chat_id=A, text="lead"))
+        self.assertEqual((self.delivered, msg.message_id), ([], 0))
 
 
 class DoorOneRegression(Base):

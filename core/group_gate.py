@@ -144,7 +144,7 @@ def _post(uid, outcome, error=None):
     except Exception:
         log.warning("groupgate: could not record the answer for %s", uid, exc_info=True)
     if not outcome:
-        log.info("groupgate: %s is not in the test group", uid)
+        log.info("groupgate: %s is not in the test group", mask_id(uid))
     return outcome
 
 
@@ -370,16 +370,30 @@ def _lang(user):
     return "en" if getattr(user, "language_code", "vi") == "en" else "vi"
 
 
+def pass_kwargs(bot):
+    """REMINDGATE2-FIX (staging 06/12): {"rate_limit_args": PASS} only for a bot whose send_message takes it. PTB 22.8:
+    ExtBot.send_message (the app's bot, with the rate limiter) does; telegram.Bot.send_message and the Message.reply_*
+    shortcuts do not and raise TypeError. A bot without the keyword has no rate limiter, hence no send door to pass."""
+    import inspect
+    try:
+        params = inspect.signature(bot.send_message).parameters
+    except (TypeError, ValueError, AttributeError):
+        return {}
+    if "rate_limit_args" in params or any(p.kind is p.VAR_KEYWORD for p in params.values()):
+        return {"rate_limit_args": PASS}
+    return {}
+
+
 async def send_refusal(bot, uid, lang="vi"):
     """Private refusal for bridge posts and background paths; rate-limited, never raises."""
     if not notice_due(uid):
         return False
     try:
         await bot.send_message(chat_id=uid, text=bot_refusal_text(uid, lang),
-                               reply_markup=join_markup(lang), rate_limit_args=PASS)
+                               reply_markup=join_markup(lang), **pass_kwargs(bot))
         return True
     except Exception:  # noqa: BLE001 - a broker who never started the bot cannot be messaged
-        log.info("groupgate: refusal to %s not delivered", uid, exc_info=True)
+        log.info("groupgate: refusal to %s not delivered", mask_id(uid), exc_info=True)
         return False
 
 
@@ -423,14 +437,15 @@ async def bot_gate(update, context):
     message = update.message or update.edited_message
     if notice_due(user.id):
         try:
-            if getattr(message.chat, "type", "private") == "private":
-                await message.reply_text(bot_refusal_text(user.id, lang), reply_markup=join_markup(lang),
-                                         rate_limit_args=PASS)
-            else:   # a post in a broker group: answer privately, never in the group
-                await context.bot.send_message(chat_id=user.id, text=bot_refusal_text(user.id, lang),
-                                               reply_markup=join_markup(lang), rate_limit_args=PASS)
+            # REMINDGATE2-FIX: Message.reply_text takes no rate_limit_args (PTB 22.8 TypeError on staging 06/12), so the
+            # refusal goes through the bot in both cases: the private chat (same chat as before), or privately for a
+            # post in a broker group (never answered in the group).
+            private = getattr(message.chat, "type", "private") == "private"
+            await context.bot.send_message(chat_id=message.chat.id if private else user.id,
+                                           text=bot_refusal_text(user.id, lang), reply_markup=join_markup(lang),
+                                           **pass_kwargs(context.bot))
         except Exception:  # noqa: BLE001
-            log.info("groupgate: refusal to %s not delivered", user.id, exc_info=True)
+            log.info("groupgate: refusal to %s not delivered", mask_id(user.id), exc_info=True)
     raise ApplicationHandlerStop
 
 

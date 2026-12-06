@@ -77,6 +77,18 @@ _first_block_next_scan = 0.0
 FEE_PASS = {"groupgate": "pass"}
 
 
+def _fee_pass(bot):
+    """REMINDGATE2-FIX: the marker only for a bot whose send_message takes rate_limit_args (PTB 22.8 ExtBot); a plain
+    telegram.Bot raises TypeError on it and has no send door anyway."""
+    import inspect
+    try:
+        params = inspect.signature(bot.send_message).parameters
+    except (TypeError, ValueError, AttributeError):
+        return {}
+    ok = "rate_limit_args" in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
+    return {"rate_limit_args": FEE_PASS} if ok else {}
+
+
 def reset_first_block_timer():
     global _first_block_next_scan
     _first_block_next_scan = 0.0
@@ -104,7 +116,7 @@ async def send_first_block_notices(ctx):
                 chat_id=broker_id, text=broker_terms.first_block_text(broker_id),
                 reply_markup=InlineKeyboardMarkup(
                     [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]),
-                rate_limit_args=FEE_PASS)        # fee message: passes the broker bot's test-group send door
+                **_fee_pass(ctx.bot))        # fee message: passes the broker bot's test-group send door
             broker_terms.mark_first_block_sent(broker_id)
         except Exception as exc:
             forbidden = type(exc).__name__ == "Forbidden"
