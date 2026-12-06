@@ -111,6 +111,19 @@ NEW_MARKS = {
            '<rect x="28" y="32" width="8" height="12" rx="2.5" fill="{bg}"/>'
            '<path d="M9 37 C8 61 56 61 55 37" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
            '<path d="M9 37 C8 61 56 61 55 37" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    # vong 6 (Khanh: «Them 1 vong nua theo huong khac»): huong "tro ly trong chat", khong con nha + to hinh bat
+    # Na: bong bong chat, ruot la ngoi nha khoet rong
+    "Na": ('<path d="M18 11 H46 Q54 11 54 19 V37 Q54 45 46 45 H27 L17 53 V45 Q10 44 10 37 V19 Q10 11 18 11 Z" fill="{fg}"/>'
+           '<path d="M22 33 L32 23.5 L42 33 V39 H22 Z" fill="{bg}" stroke="{bg}" stroke-width="2" stroke-linejoin="round"/>'),
+    # Nb: nha-robot cung ho Daisy: nha bo goc, ang-ten tren dinh, mat la hai khe doc nhu Daisy
+    "Nb": ('<path d="M14 33 Q14 29 17.5 26.2 L28.5 17.6 Q32 15 35.5 17.6 L46.5 26.2 Q50 29 50 33 V48 Q50 53 45 53 H19 Q14 53 14 48 Z" fill="{fg}"/>'
+           '<path d="M32 15 V9" stroke="{fg}" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="7" r="3.5" fill="{fg}"/>'
+           '<rect x="23" y="35" width="5" height="9" rx="2.5" fill="{bg}"/><rect x="36" y="35" width="5" height="9" rx="2.5" fill="{bg}"/>'),
+    # Nc: to nhin tu tren xuong: hai vong cung xoay (cong rom), ngoi nha nho o giua
+    "Nc": ('<path d="M36.0 9.3 A23 23 0 0 1 54.5 36.8 M49.6 46.8 A23 23 0 0 1 16.6 49.1 M10.4 39.9 A23 23 0 0 1 24.9 10.1" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="round"/><path d="M47.0 26.5 A16 16 0 0 1 40.0 45.9 M29.2 47.8 A16 16 0 0 1 16.0 32.0 M19.7 21.7 A16 16 0 0 1 40.0 18.1" fill="none" stroke="{fg}" stroke-width="3.5" stroke-linecap="round" opacity=".7"/><path d="M25 34 L32 27.5 L39 34 V39.5 H25 Z" fill="{fg}" stroke="{fg}" stroke-width="2" stroke-linejoin="round"/>'),
+    # Nd: ngoi nha ve mot net lien, cua la chu n (Nest)
+    "Nd": ('<path d="M13 52 V30 L32 13 L51 30 V52" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
+           '<path d="M24 52 V41 Q24 33 32 33 Q40 33 40 41 V52" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round"/>'),
     # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
     "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
            '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
@@ -428,6 +441,23 @@ def intro_daisy():
        </div></div></div></div>""")
 
 
+def intro_ember_62():
+    ic = EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
+    pills = "".join(f"<div style='padding:7px 12px;border-radius:999px;border:1px solid {C['line']};background:{C['surface']};font:500 14px BVP;color:{C['ink']}'>{p}</div>"
+                    for p in ("Homes that fit", "Real photos", "Book a viewing"))
+    return page(640, 360, f"""<div style='display:grid;grid-template-columns:340px 300px;height:360px;background:{C["surface2"]};color:{C["ink"]}'>
+     <div style='padding:34px 0 30px 34px;display:flex;flex-direction:column;justify-content:space-between'>
+      <div style='display:flex;align-items:center;gap:12px'>{avatar_html_small(ic, C["surface"], C["clay"], 52)}
+       <div><div style='font:600 30px BVP;line-height:1'>Ember</div><div style='font:400 14px BVP;color:{C["ink3"]};margin-top:4px'>TrueNest Rental Assistant</div></div></div>
+      <div style='font:600 22px/1.3 BVP'>Rent in Da Nang<br><span style='color:{C["clay"]}'>only homes that fit you</span></div>
+      <div style='display:flex;flex-wrap:wrap;gap:7px'>{pills}</div></div>
+     <div style='position:relative'>
+      <div style='position:absolute;left:10px;top:40px;width:150px;height:200px;border-radius:14px;background:url({img("bedroom-04.jpg")}) center/cover;transform:rotate(-5deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
+      <div style='position:absolute;left:120px;top:70px;width:155px;height:205px;border-radius:14px;background:url({img("pool-03.jpg")}) center/cover;transform:rotate(4deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
+      <div class='num' style='position:absolute;left:132px;top:240px;padding:5px 10px;border-radius:8px;background:{C["clay"]};color:#fff;font-size:16px;transform:rotate(4deg)'>12.5M ₫/mo</div>
+     </div></div>""")
+
+
 def intro_ember():
     pills = "".join(f"<div style='padding:7px 12px;border-radius:999px;border:1px solid #46443f;font:500 14px BVP;color:{C['ink_d']}'>{p}</div>"
                     for p in ("Homes that fit", "Real photos", "Book a viewing"))
@@ -632,6 +662,15 @@ SHOTS = [
     ("59-logo-Ka-bo-tron-chu-ngang", 1200, 630, lambda: lockups(("Ka", "Kf", "Kg"))),
     *[(f, 640, 640, (lambda ic=ic, f=f: avatar(ic, *EMBER_DAISY_COLORS[f[:2]]))) for f, (_, ic) in EMBER_DAISY.items()],
     ("63-so-sanh-ember-kieu-daisy", 390, 844, lambda: ember_bot_compare(EMBER_DAISY)),
+    # vong 6, 05/12: Ember CHOT 62; logo huong moi
+    ("65-ember-CHOT-640-kieu-daisy-nen-kem", 640, 640, lambda: avatar(EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1], C["surface2"], C["clay"])),
+    ("66-ember-CHOT-gioi-thieu-640x360", 640, 360, intro_ember_62),
+    ("67-logo-Na-bong-bong-chat-mai-nha", 1200, 630, lambda: logo_sheet("Na", "Bong bóng chat có ngôi nhà bên trong", "TrueNest là trợ lý nói chuyện trong Telegram: bong bóng tin nhắn chứa ngôi nhà khoét rỗng. Không có nét tổ.")),
+    ("68-logo-Nb-nha-robot", 1200, 630, lambda: logo_sheet("Nb", "Ngôi nhà là một con robot", "Nhà bo góc có ăng-ten và hai mắt khe dọc như Daisy: cùng họ với Daisy và Ember. Cố ý là gương mặt (linh vật), khác lỗi «vô tình thành mặt» của A, C.")),
+    ("69-logo-Nc-to-nhin-tu-tren", 1200, 630, lambda: logo_sheet("Nc", "Tổ nhìn từ trên xuống, nhà ở giữa", "Hai vòng cung xoay như cọng rơm quấn, ngôi nhà nhỏ ở tâm. Ở 16 px dễ đọc thành vòng xoay đang tải.")),
+    ("70-logo-Nd-nha-mot-net-chu-n", 1200, 630, lambda: logo_sheet("Nd", "Ngôi nhà vẽ một nét, cửa là chữ n", "Khung nhà một nét liền, cửa vòm là chữ n của Nest. Nét, không khối: nhẹ hơn họ K.")),
+    ("71-so-sanh-huong-moi-canh-Ka-Kg", 1200, 630, lambda: logo_compare(["Ka", "Kg", "Na", "Nb", "Nc", "Nd"], "SO SÁNH HƯỚNG MỚI (Na–Nd) CẠNH Ka, Kg · vòng 6", "Ka")),
+    ("72-logo-huong-moi-chu-ngang", 1200, 630, lambda: lockups(("Ka", "Kg", "Na", "Nb", "Nc", "Nd"))),
 ]
 
 

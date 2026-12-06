@@ -131,6 +131,22 @@ Khanh: «Ka nhưng phần cạnh dưới làm tròn thì sao?» (điều phối 
 
 Đo độ sáng nền trên ảnh xám 64 (0 = đen, 255 = trắng): Daisy 106, Ember 60 và 61 là 20, Ember 62 là 233. Ở 20 px, ba Ember đều tách khỏi Daisy nhờ độ sáng nền, kể cả khi bỏ màu. Khi đặt cùng nền cam, chi tiết ăng-ten (lửa hay than hồng) ở 20 px gần như không thấy; đó là cái giá của việc cùng phong cách: hai bot chỉ còn phân biệt bằng nền.
 
+## 2f. Vòng 6 (05/12)
+Khanh: **Ember CHỐT 62** (robot Daisy, ăng-ten lửa, nền kem nét cam). Logo: «Thêm 1 vòng nữa theo hướng khác đi» (Ka, Kf, Kg chưa chốt). Hướng tôi chọn: TrueNest là trợ lý nói chuyện trong chat, nên logo gắn với chat và với hai robot, không còn nhà + tổ hình bát.
+
+| Số | Ảnh | Nhận xét đo trên mẫu (ảnh 71) |
+|---|---|---|
+| 65 | **Ember chính thức** 640×640 (theo 62) | — |
+| 66 | **Ảnh giới thiệu Ember** 640×360 theo 62, nền kem | chữ giữ như ảnh 08 cũ; ba nhãn «Homes that fit · Real photos · Book a viewing» chưa được duyệt nguyên văn |
+| 67 | Na: bong bóng chat chứa ngôi nhà khoét rỗng | rõ ở 16 px; nói đúng «trợ lý trong chat» |
+| 68 | Nb: ngôi nhà là con robot (ăng-ten, hai mắt khe như Daisy) | rõ ở 16 px; cố ý là gương mặt linh vật; ở cỡ lớn hơi giống tháp, tên lửa |
+| 69 | Nc: tổ nhìn từ trên xuống, nhà nhỏ ở tâm | ở 16 px thành vòng rối, dễ đọc thành biểu tượng «đang tải» |
+| 70 | Nd: ngôi nhà vẽ một nét, cửa vòm là chữ n | rõ ở mọi cỡ, nhẹ hơn họ K |
+| 71 | So sánh Na–Nd cạnh Ka, Kg: 112 / 64 / 32 / 16 px, ảnh tròn 54/28/20, nền tối | 1200×630 |
+| 72 | Logo + chữ TrueNest ngang cho Ka, Kg, Na–Nd, nền sáng và tối | 1200×630 |
+
+og của `/s/`: đọc lại code, trang đã phát `og:title` (tên căn), `og:description` (giá, khi 1 căn), `og:image` (ảnh căn đầu, đường dẫn https công khai) và `twitter:card`. Đúng ý «giữ ảnh căn» nên chưa sửa gì. Còn thiếu bằng chứng trên trang thật: chưa có link `/s/` staging để curl.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.
