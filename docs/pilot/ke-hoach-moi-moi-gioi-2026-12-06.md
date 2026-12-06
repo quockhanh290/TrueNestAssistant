@@ -333,7 +333,7 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 - **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn** (đối chiếu nhánh `claude/remindgate2b-0612` ở mục 1, ghi chú G6).
 
 ### Còn mở
-- **P2** gói trước giờ mời (điều phối đang giải thích cho Khanh; **chưa chốt**): (a) ~~mời khi chưa có nút «Không có căn hợp»~~ **hết là câu hỏi**: nút đã lên main `852c509e` và staging (ADMINBROKERS lượt 3, theo điều phối báo 06/12; tôi chưa tự kiểm); (b) làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ; điều phối đã giao việc nhưng Khanh chưa duyệt); (c) không làm chuông báo yêu cầu vào nhóm; (d) dọn DB theo 8 bước, điều phối nhập tay cài đặt, chưa sửa script tối nay.
+- **P2** gói trước giờ mời (Khanh đang xem giải thích; **chưa chốt ý nào**), còn 3 ý mở: (1) **sửa script dọn để giữ cài đặt, hay điều phối nhập tay** sau khi dọn (mục 9; đề xuất của tôi: nhập tay tối nay vì chỉ 2 dòng, sửa script sau); (2) làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ; điều phối đã giao việc nhưng Khanh chưa duyệt); (3) chuông báo yêu cầu vào nhóm (đề xuất: không làm). Ý «mời khi chưa có nút «Không có căn hợp»» **hết là câu hỏi**: nút đã lên main `852c509e` và staging (theo điều phối báo 06/12; tôi chưa tự kiểm).
 - **`CONSENT_GATE_ENABLED`** chưa hỏi: đề xuất giữ tắt trong đợt thử (văn bản pháp lý còn nháp).
 - **Câu từ phân tích G6:** khách đã có lịch xem đang chờ hoặc đã xác nhận thì trang /s/ của môi giới đã rời nhóm có còn mở không (nhánh WIP `claude/remindgate2b-0612` đang giữ mở). Tôi nghiêng về giữ mở.
 
