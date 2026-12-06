@@ -14,11 +14,17 @@
 - LANDING4 local_da7b291c: đang làm A trang khách thuê 9 chỗ (câu duyệt nguyên văn trong tin giao), B 6 lỗi mẫu trang MG cá nhân, C thẻ liên MG làm cả 3 hướng, D giãn dòng tiêu đề MG. Bàn giao: review-06-12/handoff-landing4-06-12.md.
 - Agent đổi gói (worktree agent-a319dbba9c5a62c3f, nhánh claude/tiersplit-0612): Dashboard thống kê → Premium; liên MG giữ 3/3 (Khanh rút 10/10). Đụng db/gate.py, webapp/api.py → phải qua tầng 2 trước khi gộp.
 
+## Cập nhật 07:10 Calgary
+- LANDING4 chốt (e90c25e3, review-06-12/handoff-landing4-06-12.md): đã lên 6d714414 (trang khách thuê 7 câu + giãn dòng tiêu đề MG). Treo: A7, B, C, E.
+- A7 bước 3 trang khách thuê: Khanh phản bác landing «chọn căn = chọn môi giới» (đúng). Câu điều phối đề xuất, CHỜ Khanh trả lời: «Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.»
+- OPSLOG + agent đổi gói: đã nhắn lần 2 chốt + ghi bàn giao riêng; lúc ghi chưa commit.
+- Câu lệnh mở phiên mới: review-06-12/prompts-ban-giao-06-12.md.
+
 ## Chờ Khanh
 - Liên MG gói Miễn phí: Khanh CHỐT đăng 3 lần trọn đời, nhận không giới hạn. Đã giao agent đổi gói (code) + LANDING4 việc E (bảng gói A; 3 câu liên MG/Dashboard do điều phối soạn, chờ Khanh duyệt ảnh; lên truenest.vn chỉ sau khi code đổi gói lên staging).
 - Nợ phí → tạm ngừng khách TrueNest: ĐÃ duyệt + câu bot duyệt nguyên văn (memory project-tier-split-06-12). Chưa giao code.
 - Kế hoạch mời MG: docs/pilot/ke-hoach-moi-moi-gioi-2026-12-06.md trên nhánh claude/pilot-invite-plan-834586 (CHƯA gộp main; bản chép review-06-12/ke-hoach-moi-moi-gioi-2026-12-06.md). Cổng G1–G18 mục 1; dọn DB xoá mã nhóm/link mời/pilotmode → chụp lại trước, nhập lại sau (mục 9).
-- main = 583d4fe3 (lịch xem + giữ cầu + LANDINGKH) đã đẩy, bot Windows đã chạy lại 06:47; deploy staging chạy nền (bt3c883l1) — đọc kết quả + làm cổng VPS bridgekeep.
+- main = 583d4fe3 (lịch xem + giữ cầu + LANDINGKH) đã đẩy, bot Windows đã chạy lại 06:47; staging 583d4fe3 OK (cầu khởi động lại, đúng vì đổi tệp cầu). Cổng giữ cầu: deploy bec40008 (chỉ tài liệu) in «cau zalo/wa: giu (khong doi), chay tiep release 583d4fe3», release đó không bị xoá, health 200, 0 lỗi. Chưa thử `--restart-bridges` và chưa đọc ActiveEnterTimestamp bằng systemctl.
 - Trước khi mời MG: settings row 3; pilot_reset_staging.sh --yes; trần AI 5/10 USD; /pilotmode on; kiểm cổng nhóm; Điều khoản ghi lưu nhật ký thử 30 ngày.
 
 ## Bài học hôm nay
