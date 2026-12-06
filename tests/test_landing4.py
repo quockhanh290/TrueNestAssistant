@@ -379,6 +379,35 @@ class TestLandingBuild(unittest.TestCase):
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
+    def test_stock_page_card_follows_the_real_page_06_12(self):
+        """LANDING B 06/12: thẻ mẫu trang môi giới cá nhân chụp lại từ /m/ thật (v8/real_mk.py)."""
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        img = json.loads(re.match(r"window\.TN_IMG=(\{[^}]*\});", (js / "home-1.js").read_text(encoding="utf-8")).group(1))
+        real = json.loads((ROOT / "ui/mock-landing-2026-11-29/v8/shots_mk/real.json").read_text(encoding="utf-8"))
+        names = ["list", "detail", "saved", "back", "sheet"]
+        for key, sfx, lang in (("mkho", "", "vi"), ("mkho-en", "-en", "en")):
+            sc = demos[key]
+            self.assertEqual([s["scr"] for s in sc["steps"]], ["mk-%s%s" % (n, sfx) for n in names])
+            # chạm đúng phần tử đã đo trên trang thật (dòng căn nổi bật đầu, Lưu căn, Danh sách, Căn đã lưu)
+            self.assertEqual({s["scr"][3:].replace(sfx, "", 1) if sfx else s["scr"][3:]: s["tap"] for s in sc["steps"] if "tap" in s},
+                             real["%s-light" % lang]["taps"])
+            for n in names:
+                for t in ("", "-toi"):
+                    self.assertTrue((LANDING / "static" / img["mk-%s%s%s.jpg" % (n, sfx, t)]).is_file())
+            run = real["%s-light" % lang]["run"]
+            self.assertEqual(run["groups"][0][0], "featured")                 # «Căn nổi bật» có mặt, tổng = số căn đầu trang
+            self.assertEqual(sum(g[2] for g in run["groups"]), 22)
+            price = run["row_text"].split("\n")[-1].replace("tr", "").replace("M ₫", "")
+            self.assertIn(price, run["detail_text"])                           # chạm dòng nào mở đúng căn đó
+        self.assertEqual(real["en-light"]["run"]["saved_open"], "Saved homes (1)")
+        idx = self.html["index.html"]
+        self.assertIn('<div class="dm" data-demo="mkho" data-l="vi"></div><div class="dm" data-demo="mkho-en" data-k="mkho" data-l="en"></div>', idx)
+        engine = (js / "home-4.js").read_text(encoding="utf-8")
+        self.assertIn("this.tab(this.sc.only ? 'app' : 'chat')", engine)      # phát lại không còn khung chat trống
+        self.assertIn("if (self.sc.only) self.add(S[0], false);", engine)
+        self.assertIn("(el.getAttribute('data-k') || el.getAttribute('data-demo')) === k", (js / "home-5.js").read_text(encoding="utf-8"))
+
     def test_numbers_marked_where_the_admin_sets_them(self):
         fields = {n: set(re.findall(r"<!--n:([a-z_]+)(?::en)?-->", h)) | set(re.findall(r'data-n="([a-z_]+)"', h))
                   for n, h in self.html.items()}

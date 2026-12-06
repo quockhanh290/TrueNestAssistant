@@ -21,7 +21,7 @@
       [].forEach.call(tabs, function (o) { o.setAttribute('aria-selected', o === t ? 'true' : 'false'); });
       vis.style.setProperty('--a', t.style.getPropertyValue('--a'));
       [].forEach.call(vis.querySelectorAll('.dm'), function (el) {
-        var on = el.getAttribute('data-demo') === k;
+        var on = (el.getAttribute('data-k') || el.getAttribute('data-demo')) === k;   // bản Anh: data-demo=<k>-en, data-k=<k>
         el.classList.toggle('off', !on);
         // demo da phat mot lan thi chay lai; chua phat thi bo quan sat cua demo.js tu phat khi hien
         if (on && el._d && el._d.seen) el._d.play();

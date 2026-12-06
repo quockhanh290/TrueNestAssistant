@@ -447,7 +447,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
           (i ? '' : '<span class="tgk">' + I('chk', 14) + '</span>') + '</div>';
       }).join('') + '<div class="tgsend">Gửi</div></div>';
   };
-  ['mk-list', 'mk-detail', 'mk-saved', 'mk-sheet'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
+  ['mk-list',  'mk-detail',  'mk-saved',  'mk-back',  'mk-sheet',  'mk-list-en',  'mk-detail-en',  'mk-saved-en',  'mk-back-en',  'mk-sheet-en'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
   function thumbs(s) { return s.replace(/<i data-t="([^"]+)"><\/i>/g, function (m, n) { return '<' + 'img src="' + isrc(n.replace('.jpg', '')) + '" alt="">'; }); }
   LSCR['inl-type'] = function () { return thumbs("<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div></div><div class=\"inl-list\"><div class=\"inl-r\"><i data-t=\"inl-thumb0.jpg\"></i><div><b>2PN \u00b7 Sea Breeze Tower \u00b7 16,5tr</b><span>2PN \u00b7 78m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb1.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 11,5tr</b><span>2PN \u00b7 68m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb2.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 12,5tr</b><span>2PN \u00b7 70m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div></div><div class=\"inl-bar\"><b>@daisy_truenest_bot</b> 2pn son tra en</div></div>"); };
   LSCR['inl-sent'] = function () { return "<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div><div class=\"inl-out\"><small>via @daisy_truenest_bot</small><p>Hi! I am sending you 1 property:<br>1. 2BR apartment \u2014 Sea Breeze Tower, Vo Nguyen Giap, Son Tra: VND 16.5M/month<br>\ud83d\udd17 Photos and details:<br>https://truenest.vn/s/wH13d7ltVFSi<br>Message me after you view it!</p></div><div class=\"inl-btn\">Xem c\u0103n</div></div><div class=\"inl-bar\">Message</div></div>"; };
@@ -498,7 +498,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   LSCR['v5-s-sent'] = function () { return bookForm(true); };
 
   /* SCR-END */
-  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.bA.textContent = 'Mini app'; this.tab('chat'); };
+  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.bA.textContent = 'Mini app'; this.tab(this.sc.only ? 'app' : 'chat'); };
   Demo.prototype.scroll = function (smooth) { this.msgs.scrollTo({ top: this.msgs.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); };
   Demo.prototype.add = function (s, anim) {
     var L = this.list;
@@ -571,6 +571,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
     function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function ok() { return my === self.tok; }
     self.reset();
+    if (self.sc.only) self.add(S[0], false);   /* kich ban chi co man app: hien man dau ngay, khong de khung trong */
     (async function () {
       await wait(500);
       for (var i = 0; i < S.length && ok(); i++) {
@@ -584,7 +585,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
           self.add(s, true);
           await wait(700 + Math.min(String(s.text).length * 12, 1700));
         } else if (s.k === 'tap') { await wait(350); if (!ok()) return; self.add(s, true); await wait(750); }
-        else if (s.k === 'app') { await wait(200); if (!ok()) return; self.add(s, true); self.tab('app'); if (i < S.length - 1) { await wait(s.hold || 4000); if (s.tap && ok()) { self.ring(s.tap); await wait(1000); } } }
+        else if (s.k === 'app') { if (!(self.sc.only && i === 0)) { await wait(200); if (!ok()) return; self.add(s, true); } self.tab('app'); if (i < S.length - 1) { await wait(s.hold || 4000); if (s.tap && ok()) { self.ring(s.tap); await wait(1000); } } }
       }
     })();
   };
