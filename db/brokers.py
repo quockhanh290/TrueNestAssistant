@@ -37,7 +37,7 @@ def broker_pronoun(broker_id=None, broker=None, *, path=None):
     """Return the broker-facing address chosen by the broker."""
     row = broker if broker is not None else (get_broker(broker_id, path=path) if broker_id is not None else None)
     choice = (row or {}).get("pronoun")
-    return choice if choice in {"anh", "chị"} else "bạn"
+    return choice if choice in {"anh", "chị"} else TEMPLATE_ADDRESS   # Khanh 05/12: chưa chọn thì anh/chị
 
 
 def broker_pronoun_choice(broker_id=None, broker=None, *, path=None):
@@ -51,10 +51,10 @@ def with_pronoun(text, broker_id=None, *, broker=None):
     """Swap whole-word broker addresses for the broker's pronoun."""
     import re
     p = broker_pronoun(broker_id, broker=broker)
-    text = re.sub(r"\bAnh/chị\b", p.capitalize(), text)   # decision 33: the capital form is one word
-    text = re.sub(r"\banh/chị\b", p, text)
-    text = re.sub(r"\bAnh\b", p.capitalize(), text)
-    return re.sub(r"\banh\b", p, text)
+    # One pass: the fallback "anh/chị" contains "anh", so a second pass would turn it into "anh/chị/chị".
+    # decision 33: the capital form is one word.
+    return re.sub(r"\b(Anh/chị|anh/chị|Anh|anh)\b",
+                  lambda m: p.capitalize() if m.group(1)[0] == "A" else p, text)
 
 
 def pending_viewing_no_time_note(broker_id=None, *, broker=None):
