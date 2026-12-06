@@ -360,13 +360,21 @@ def test_preview_uses_current_settings_not_the_old_saved_post(w):
 def test_preview_writes_nothing_to_the_db(w):
     make_listing(A)
     db.update_post_settings(A, {"default_lang": "en", "hashtags": True})
+
+    def get_post_settings():
+        c = http.client.HTTPConnection("127.0.0.1", w.port, timeout=15)
+        try:
+            c.request("GET", "/api/post-settings", headers={"X-Telegram-Init-Data": "tok-a"})
+            assert c.getresponse().status == 200
+        finally:
+            c.close()
+
+    # ADMINBROKERS mục 2 (đã duyệt): mọi yêu cầu MG có chữ ký ghi brokers.last_seen_at, tối đa 1 lần mỗi 5 phút
+    # (db.brokers.touch_last_seen). Gọi một GET trước khi chụp để lần ghi đó xảy ra; trong 5 phút sau không ghi nữa,
+    # nên phép so cả DB bên dưới vẫn bắt mọi lần ghi khác.
+    get_post_settings()
     before = db_dump()
-    c = http.client.HTTPConnection("127.0.0.1", w.port, timeout=15)
-    try:
-        c.request("GET", "/api/post-settings", headers={"X-Telegram-Init-Data": "tok-a"})
-        assert c.getresponse().status == 200
-    finally:
-        c.close()
+    get_post_settings()
     assert db_dump() == before, "tiền đề: một GET đọc có sẵn (/api/post-settings) không ghi DB, nên so cả DB là công bằng"
     status, body = get_preview(w)
     assert status == 200 and body.get("lang") == "en" and body.get("text"), (status, body)
