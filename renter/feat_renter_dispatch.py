@@ -304,7 +304,7 @@ async def send_tick(ctx):
                 web_app=WebAppInfo(url=webapp_url("/xbroker/" + payload["request_id"], ui="v3")))])
         if payload.get("limited") == "debt":
             from account import debt_text
-            rows.append([InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))])
+            rows.append([InlineKeyboardButton("Đã thanh toán", web_app=WebAppInfo(url=debt_text.pay_url()))])  # FEEPAUSE 2
         nofit = _nofit_button(payload)
         if nofit:
             rows.append([nofit])

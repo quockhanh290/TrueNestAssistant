@@ -476,7 +476,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
             excluded = group_status.renter_excluded(path)
             for broker_id, listing_ids in grouped.items():
                 cooldown = refresh.get_refresh_cooldown(broker_id, path=path)
-                locked = (broker_id in excluded or broker_terms.is_fee_blocked(broker_id, now=now, path=path)
+                locked = (broker_id in excluded or broker_terms.is_fee_blocked_for_request(broker_id, request_id, now=now, path=path)
                           or (cooldown and float(cooldown) > now))
                 if not locked:
                     eligible[broker_id] = listing_ids

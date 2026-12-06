@@ -226,7 +226,7 @@ def test_q7_sentence_1_names_the_amount_and_days_in_the_limited_lead(rw):
     owe(rw, L, 9)
     text = terms().lead_limited_text(L)
     pn = prod("db.brokers").broker_pronoun(L)
-    assert text == (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+    assert text == (f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
                     f"1.500.000 ₫ đã quá hạn 2 ngày. Thanh toán xong là {pn} nhận khách lại ngay."), text
     limited = prod("db.renter_scan")._limited_payload("rr:x", {"kind": "debt"}, "fp", broker_id=L, path=rw.path)
     assert limited["text"] == text and "công nợ phí sàn" not in limited["text"]
@@ -414,3 +414,77 @@ def test_feepause_paid_premium_is_paused_too(rw):
     owe(rw, L, 9)
     assert prod("db.match")._broker_refusal(L)["kind"] == "debt"
     assert len(_mine(_tick(rw))) == 1
+
+
+# --- FEEPAUSE 2 (Khanh 06/12/2026, after the first report) -------------------------------------------------------
+# 1. A renter who ticked the broker's homes BEFORE the broker went overdue keeps the broker; only new renters stop.
+# 2. Trial mode on = no lead is held for debt (old debts too, fee switch on too); the debt stays, the hold comes back
+#    when trial mode goes off.
+# 3. The per-lead message: «hợp với» -> «phù hợp với», button «Thanh toán phí» -> «Đã thanh toán» (/v3/pay).
+
+def _pilot(rw, monkeypatch, on):
+    monkeypatch.setattr(prod("db.gate").config, "is_admin", lambda actor: True)
+    assert prod("db.gate").set_pilot_mode(1, on, path=rw.path)["kind"] == "ok"
+
+
+def test_feepause2_renter_who_ticked_before_the_mark_keeps_the_broker(rw, app):
+    from feeblock_harness import NAMES, T, accept_all, offer_names, page_of, pick_homes, post_times, viewing_asks
+    accept_all(rw)
+    rid, _mr, _ids = rw.scene()
+    owe(rw, L, 7 + 23 * HOUR / 86400)
+    pick_homes(app, rid, L, T)
+    rw.clock.advance(2 * HOUR)
+    assert terms().is_fee_blocked(L), "Linh is overdue now"
+    assert NAMES[L] in offer_names(page_of(app, rid)), "ticked before the mark: still on the page"
+    status, body = post_times(app, rid)
+    assert status == 200, (status, body)
+    asks = viewing_asks(rw, rid)
+    assert L in asks and T in asks
+
+
+def test_feepause2_a_new_renter_after_the_mark_is_not_sent(rw, app):
+    from feeblock_harness import NAMES, T, accept_all, offer_names, page_of, pick_homes, post_times, viewing_asks
+    accept_all(rw)
+    rid, _mr, _ids = rw.scene()
+    owe(rw, L, 8)                      # overdue since yesterday, nothing ticked yet
+    assert NAMES[L] not in offer_names(page_of(app, rid))
+    pick_homes(app, rid, T)
+    status, _ = post_times(app, rid)
+    assert status == 200 and L not in viewing_asks(rw, rid)
+
+
+def test_feepause2_trial_mode_holds_no_lead_even_for_an_old_debt_then_off_holds_again(rw, app, monkeypatch):
+    from feeblock_harness import NAMES, accept_all, offer_names, page_of
+    accept_all(rw)
+    rid, _mr, _ids = rw.scene()
+    deal = owe(rw, L, 30)              # an old debt, fee switch on (autouse fixture)
+    _pilot(rw, monkeypatch, True)
+    assert terms().is_fee_blocked(L) is False
+    assert prod("db.match")._broker_refusal(L) is None
+    assert NAMES[L] in offer_names(page_of(app, rid))
+    first = _mine(_tick(rw))
+    assert not [m for m in first if "tạm ngừng chuyển khách mới" in m[1]], "trial mode: no pause notice"
+    assert [m for m in first if "chưa gửi được chi tiết" not in m[1] and "Có yêu cầu thuê mới" in m[1]],         "trial mode: the full lead reaches Linh"
+    assert any(d["id"] == deal for d in rw.db.unpaid_deals(L)), "the debt stays on the books"
+    _pilot(rw, monkeypatch, False)
+    assert terms().is_fee_blocked(L) is True
+    assert prod("db.match")._broker_refusal(L)["kind"] == "debt"
+    assert NAMES[L] not in offer_names(page_of(app, rid))
+    assert len([m for m in _mine(_tick(rw)) if "tạm ngừng chuyển khách mới" in m[1]]) == 1,         "trial mode off: paused again, said once"
+
+
+def test_feepause2_per_lead_message_reads_phu_hop_voi(rw):
+    rw.named_broker(L)
+    owe(rw, L, 9)
+    pn = prod("db.brokers").broker_pronoun(L)
+    assert terms().lead_limited_text(L) == (
+        f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+        f"1.500.000 ₫ đã quá hạn 2 ngày. Thanh toán xong là {pn} nhận khách lại ngay.")
+    fallback = prod("db.renter_scan")._limited_payload("rr:x", {"kind": "debt"}, "fp", path=rw.path)["text"]
+    assert "phù hợp với căn" in fallback and " hợp với căn" not in fallback.replace("phù hợp với căn", "")
+
+
+def test_feepause2_per_lead_button_is_da_thanh_toan():
+    import inspect
+    src = inspect.getsource(prod("renter.feat_renter_dispatch"))
+    assert '"Thanh toán phí"' not in src, "every debt button in the lead sender reads «Đã thanh toán»"

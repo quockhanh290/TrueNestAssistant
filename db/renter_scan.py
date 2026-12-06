@@ -122,7 +122,7 @@ def _limited_payload(request_id, refusal, fingerprint, broker_id=None, path=None
     elif refusal["kind"] == "debt":
         from .brokers import broker_pronoun
         pn = broker_pronoun(None)
-        text = (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết vì khoản phí "
+        text = (f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết vì khoản phí "
                 f"đã quá hạn. Thanh toán xong là {pn} nhận khách lại ngay.")
     else:
         text = ("Có một yêu cầu thuê mới phù hợp với một tin đang đăng.\n\n"
