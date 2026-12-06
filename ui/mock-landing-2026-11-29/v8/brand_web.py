@@ -39,7 +39,7 @@ WEB_HEAD = ('<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple
             '<meta name="twitter:card" content="summary_large_image">'
             % (html.escape(OG_DESC), SITE, html.escape(OG_TITLE), html.escape(OG_DESC), SITE))
 
-ASSETS = ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "og-landing.jpg")
+ASSETS = ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "og-landing.jpg", "og-landing-en.jpg")  # en: Pages Function cua LANDING4 tro toi
 
 
 def copy_assets(out):

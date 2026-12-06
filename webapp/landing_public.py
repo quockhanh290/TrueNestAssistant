@@ -59,7 +59,7 @@ def page(q_lang=None, accept_language=None):
             body = re.sub(_LINK_RE % key, "", body, flags=re.S)
     title, desc = _META[lang]
     base = (getattr(config, "WEBAPP_URL", "") or "").rstrip("/")
-    img = base + "/static/landing/og.jpg"
+    img = base + ("/static/landing/og-en.jpg" if lang == "en" else "/static/landing/og.jpg")  # BRAND 06/12: anh og tieng Anh rieng
     head = (
         '<!doctype html><html lang="%s" data-palette="cl" data-lang="%s"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

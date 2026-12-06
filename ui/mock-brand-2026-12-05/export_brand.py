@@ -95,18 +95,22 @@ def main():
         shoot(pg, mark_svg(BIG, *light, rx=0, scale=.82), 640, 640, OUT / "telegram-group-640.png")
         files["telegram-group-640.png"] = "640x640"
         # 5. og:image landing 1200x630 (chu da duyet giu nguyen, logo moi, Ember robot da chot)
+        # dong Ember vi: Khanh chon cau 2 (06/12); ban en: Khanh duyet nguyen van 06/12 (tieu de, nhan, Daisy ban B, Ember)
         pg.set_viewport_size({"width": 1200, "height": 630})
         src = HERE / "_og.html"
-        src.write_text(build.og_landing(BIG, (build.EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức"), encoding="utf-8")  # dong Ember: Khanh chon cau 2, 06/12
-        pg.goto(src.as_uri())
-        pg.evaluate("document.fonts.ready")
-        pg.wait_for_timeout(200)
-        raw = pg.screenshot()
+        import shutil  # /gioi-thieu, /m/, /kho doc anh og o webapp/static/landing/og.jpg (en: og-en.jpg)
+        for name, served, html in (
+                ("og-landing.jpg", "og.jpg", build.og_landing(BIG, (build.EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
+                ("og-landing-en.jpg", "og-en.jpg", build.og_landing(BIG, (build.EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en"))):
+            src.write_text(html, encoding="utf-8")
+            pg.goto(src.as_uri())
+            pg.evaluate("document.fonts.ready")
+            pg.wait_for_timeout(200)
+            raw = pg.screenshot()
+            Image.open(io.BytesIO(raw)).convert("RGB").save(OUT / name, quality=88, optimize=True)
+            files[name] = "1200x630"
+            shutil.copyfile(OUT / name, REPO / "webapp" / "static" / "landing" / served)
         src.unlink()
-        Image.open(io.BytesIO(raw)).convert("RGB").save(OUT / "og-landing.jpg", quality=88, optimize=True)
-        files["og-landing.jpg"] = "1200x630"
-        import shutil  # /gioi-thieu, /m/, /kho doc anh og o duong dan cu webapp/static/landing/og.jpg
-        shutil.copyfile(OUT / "og-landing.jpg", REPO / "webapp" / "static" / "landing" / "og.jpg")
         b.close()
     (OUT / "README.md").write_text(README % json.dumps(files, indent=1, ensure_ascii=False), encoding="utf-8")
     for k, v in files.items():

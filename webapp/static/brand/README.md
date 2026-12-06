@@ -15,5 +15,6 @@ Tep:
  "icon-192.png": "192x192",
  "icon-512.png": "512x512",
  "telegram-group-640.png": "640x640",
- "og-landing.jpg": "1200x630"
+ "og-landing.jpg": "1200x630",
+ "og-landing-en.jpg": "1200x630"
 }

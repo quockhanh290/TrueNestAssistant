@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "webapp" / "static" / "brand"
 WEB = ROOT / "ui" / "mock-landing-2026-11-29" / "v8" / "web"
 SIZES = {"apple-touch-icon.png": (180, 180), "icon-192.png": (192, 192), "icon-512.png": (512, 512),
-         "telegram-group-640.png": (640, 640), "og-landing.jpg": (1200, 630)}
+         "telegram-group-640.png": (640, 640), "og-landing.jpg": (1200, 630), "og-landing-en.jpg": (1200, 630)}
 
 
 class TestBrandFiles(unittest.TestCase):
@@ -33,6 +33,8 @@ class TestBrandFiles(unittest.TestCase):
     def test_server_og_image_is_the_new_landing_image(self):
         # /gioi-thieu, /m/, /kho doc anh og o duong dan cu; phai trung tep moi xuat
         self.assertEqual((ROOT / "webapp" / "static" / "landing" / "og.jpg").read_bytes(), (BRAND / "og-landing.jpg").read_bytes())
+        self.assertEqual((ROOT / "webapp" / "static" / "landing" / "og-en.jpg").read_bytes(), (BRAND / "og-landing-en.jpg").read_bytes())
+        self.assertNotEqual((BRAND / "og-landing.jpg").read_bytes(), (BRAND / "og-landing-en.jpg").read_bytes())
 
     def test_svgs_are_standalone_and_small_mark_has_two_nest_strokes(self):
         for name in ("truenest-mark.svg", "truenest-mark-small.svg", "favicon.svg", "truenest-lockup.svg", "truenest-lockup-dark.svg"):
@@ -60,7 +62,7 @@ class TestLandingDeployFiles(unittest.TestCase):
                     'property="og:image" content="https://truenest.vn/og-landing.jpg"', 'property="og:title"',
                     'property="og:description"', 'name="twitter:card" content="summary_large_image"'):
             self.assertIn(tag, head)
-        for name in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "og-landing.jpg"):
+        for name in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "og-landing.jpg", "og-landing-en.jpg"):
             self.assertEqual((WEB / name).read_bytes(), (BRAND / name).read_bytes(), name)
 
     def test_logo_in_every_header_and_group_gate_scripts_kept(self):
@@ -96,6 +98,13 @@ class TestServerPages(HTTPCase):
             self.assertEqual(status, 200, path)
             self.assertIn('href="/static/brand/favicon.ico"', page, path)
             self.assertIn('href="/static/brand/apple-touch-icon.png"', page, path)
+
+    def test_gioi_thieu_og_image_follows_language(self):
+        with patch("core.config.WEBAPP_URL", "https://app.example"):
+            _, vi = self._get("/gioi-thieu?lang=vi")
+            _, en = self._get("/gioi-thieu?lang=en")
+        self.assertIn('property="og:image" content="https://app.example/static/landing/og.jpg"', vi)
+        self.assertIn('property="og:image" content="https://app.example/static/landing/og-en.jpg"', en)
 
     def test_kho_og_uses_landing_image(self):
         with patch("db.send_rules.public_base_url", return_value="https://app.example"):

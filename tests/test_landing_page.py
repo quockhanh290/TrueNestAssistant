@@ -30,10 +30,12 @@ class TestLandingPage(HTTPCase):
         _, en = self.get("/gioi-thieu?lang=en")
         self.assertIn('<html lang="vi"', vi)
         self.assertIn('<html lang="en"', en)
+        # BRAND 06/12: anh og theo ngon ngu (Khanh duyet ban tieng Anh)
+        self.assertIn("/static/landing/og.jpg", vi)
+        self.assertIn("/static/landing/og-en.jpg", en)
         for page in (vi, en):
             self.assertIn('name="description"', page)
             self.assertIn('property="og:image"', page)
-            self.assertIn("/static/landing/og.jpg", page)
         self.assertIn("TrueNest · Connecting agents and renters", en)
 
     def test_closing_cta_has_exactly_two_buttons_with_right_links(self):
@@ -65,7 +67,8 @@ class TestLandingPage(HTTPCase):
         self.assertIn('href="/kho"', page)
 
     def test_static_assets_served(self):
-        for path in ("/static/landing/landing.css", "/static/landing/landing.js", "/static/landing/img/chat-b1.jpg", "/static/landing/og.jpg"):
+        for path in ("/static/landing/landing.css", "/static/landing/landing.js", "/static/landing/img/chat-b1.jpg", "/static/landing/og.jpg",
+                     "/static/landing/og-en.jpg"):
             status, _ = self.req("GET", path, auth=False)
             self.assertEqual(status, 200, path)
 
