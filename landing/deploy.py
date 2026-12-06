@@ -49,7 +49,9 @@ def visible_text(page):
     t = re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S)
     t = re.sub(r'<span data-when="fee_waived" hidden>.*?</span>', " ", t, flags=re.S)
     t = re.sub(r"<[^>]+>", " ", t)
-    return re.sub(r"\s+", " ", _html.unescape(t)).strip()
+    t = re.sub(r"\s+", " ", _html.unescape(t)).strip()
+    # truenest.vn turns on Cloudflare's email hiding: an address is served as "[email protected]" (decoded in the browser)
+    return re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|\[email protected\]", "<email>", t)
 
 
 def check_site(site, expected, tries=8, wait_s=10):
@@ -111,6 +113,7 @@ def main(argv=None):
     ap.add_argument("--target", choices=sorted(B.TARGETS), required=True)
     ap.add_argument("--bot", help="broker bot link (prod)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check-only", action="store_true", help="build locally, upload nothing, check the site")
     ap.add_argument("--site", help="check this site instead of the target's (e.g. the pages.dev address)")
     a = ap.parse_args(argv)
     target = B.TARGETS[a.target]
@@ -128,6 +131,12 @@ def main(argv=None):
     print("build xong:", dist, "| bot", ctx["bot"], "| phi mien" if ctx["numbers"].get("fee_waived") else "| thu phi")
     if a.dry_run:
         return 0
+    if a.check_only:
+        bad = check_site(a.site or target["site"], expected) + check_og(a.site or target["site"], (dist / "index.html").read_text(encoding="utf-8"))
+        for p in bad:
+            print("  LOI", p)
+        print("KET QUA:", "DAT" if not bad else "CO LOI (%d)" % len(bad))
+        return 1 if bad else 0
     cmd = ["npx", "--yes", "wrangler", "pages", "deploy", "dist", "--project-name", PROJECT, "--branch", "main",
            "--commit-dirty=true"]
     print("chay:", " ".join(cmd))
