@@ -149,3 +149,27 @@ Câu đầy đủ, để điều phối đối chiếu lần cuối:
 Câu cũ chỉ bỏ cụm «, phiên bản 2026-12-01» / «, version 2026-12-01»; phần còn lại giữ nguyên chữ. Bản Anh vì thế cũng chỉ bỏ cụm version, không viết lại.
 idx.190 và dk.039 giữ nguyên theo quyết định của Khanh.
 Landing deploy cùng đợt với bản mini app có FEEVERSION; điều phối báo lúc deploy.
+
+## Deploy landing đêm 06→07/12 (cho điều phối)
+Chạy từ bản chính `D:\TrueNest\TrueNestAssistant` **sau khi** main đã có các commit landing của nhánh này (cuối cùng là commit của mục này) và bản mini app có FEEVERSION đã lên máy chủ mà landing đọc số.
+1. Thử trước, không đẩy gì lên: `python landing/deploy.py --target staging --dry-run`.
+   - Dòng «build xong» phải in đúng bot, và «phi mien» (PILOT_MODE bật).
+2. Đẩy lên truenest.vn: `python landing/deploy.py --target staging`.
+   - Hôm nay truenest.vn đọc số từ staging.truenest.vn (README landing). Khi chuyển sang prod: `python landing/deploy.py --target prod --bot https://t.me/<bot thật>`.
+   - Lệnh tự đọc lại 3 trang trên trang thật và so chữ với bản dựng. Thoát 1 là có vấn đề, xem các dòng in ra.
+3. Kiểm sau deploy theo luật landing 05/12 (390px + máy tính, Việt + Anh, chụp ảnh, ba nhãn): `python review-06-12/landing5/kiem_sau_deploy.py review-06-12/landing5/sau-deploy-0712`
+   - 18 ảnh cả trang: 3 trang × Việt/Anh × (390 sáng, 390 tối, 1280 sáng).
+   - Đo tràn ngang, dò 8 câu phải có và 3 câu cũ phải mất của đợt 06/12. Kết quả ở `ket-qua.json`; thoát 1 nếu thiếu câu hoặc tràn.
+   - Đã chạy thử trên bản dựng cục bộ của nhánh: 18 ảnh, thiếu 0 câu, câu cũ còn 0, tràn 0.
+4. Xem tay ít nhất 2 ảnh: bảng gói Premium 390 tối (khối «Chỉ có ở Premium» nền đặc) và Điều khoản mục phí bản Anh.
+Chưa kiểm: máy iOS/Android thật.
+Cuối cùng báo ba nhãn: đã xác minh / thiếu bằng chứng / chưa kiểm.
+
+## Thẻ C bản Anh: bảng tiếng Anh liên môi giới (chờ Khanh duyệt sáng 07/12)
+- Bảng đã sửa: `review-06-12/landing5/xbroker-en-de-xuat.md`, lấy từ bảng gốc ở commit b67e29e5.
+  - Đổi «broker» → «agent» ở 18 câu cho khớp app và landing đã duyệt.
+  - «Khu» → «District» vì «Area» đã dùng cho diện tích.
+  - Danh sách từng câu đổi nằm cuối tệp.
+- Ảnh tiếng Anh của thẻ C **chưa làm được ở landing**, kể cả khi chèn bảng lúc chụp. Đã đọc code: `pages-xboard.js`, `pages-xbroker.js`, `pages-clients.js` không gọi hàm dịch `UI.t` lần nào, chữ viết thẳng trong mã.
+- Thứ tự cần: Khanh duyệt bảng → phiên app bọc chữ bằng `UI.t` + đưa bảng vào `broker_text.py` + chạy `tools/gen_broker_i18n.py` → phiên landing chụp lại bằng `ui/mock-landing-2026-11-29/v8/real_m5x.py` với `M5_LANG=en` (sáng + tối) và gắn vào thẻ C bản Anh.
+- Chữ do máy chủ trả (lý do từ chối, «Đã xem lúc…», nhãn ngày trống, nhãn độ mới) vẫn tiếng Việt cho tới khi dịch phía máy chủ.
