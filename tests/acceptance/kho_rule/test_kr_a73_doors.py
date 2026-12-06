@@ -7,6 +7,7 @@ import json
 import pytest
 
 from khorule_ask_harness import BROKER_TOKEN, T, app, named, no_ops_send, rw  # noqa: F401
+from khorule_harness import others
 from khorule_renter_harness import M, stock_ok
 from khorule_rid_harness import listed, posts
 
@@ -32,7 +33,7 @@ def test_a73_rid_one_card_on_the_kho(app, rw, k):
     assert len(body["items"]) == 1, ("one card", len(body["items"]))
     [card] = body["items"]
     assert (card["id"], card["price_vnd"]) == (ids[0], 10 * M)
-    assert card.get("other_prices", []) == [(10 + i) * M for i in range(1, k)]
+    assert others(card) == [(10 + i) * M for i in range(1, k)]
 
 
 @KS

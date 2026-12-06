@@ -6,13 +6,14 @@ import time
 
 import pytest
 
+from khorule_harness import others
 from khorule_renter_harness import (  # noqa: F401
     L, M, T, THIRD, age_ask, aged, app, hold, kho, no_ops_send, put, rw, sql, stock_ok,
 )
 
 
 def prices(card):
-    return sorted({card["price_vnd"], *card.get("other_prices", [])})
+    return sorted({card["price_vnd"], *others(card)})
 
 
 def both(app, rw, rid):

@@ -210,7 +210,7 @@ def test_a75_both_doors_show_the_same_card(app, rw, case):
         assert (body["items"], bot) == ([], [])
         return
     [item] = body["items"]
-    assert (item["id"], item["price_vnd"], item.get("other_prices", [])) == (cheap, 5 * M, [7 * M])
+    assert (item["id"], item["price_vnd"], others(item)) == (cheap, 5 * M, [7 * M])
     assert [(i["price_vnd"], i.get("other_prices", [])) for i in bot] == [(5 * M, [7 * M])]
 
 
