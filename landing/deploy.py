@@ -86,23 +86,33 @@ def og_of(page):
     return dict(re.findall(r'<meta property="(og:[a-z:]+)" content="([^"]*)"', head))
 
 
-def check_og(site, built_index):
-    """Link previews (Telegram's crawler): no lang -> the og as built (Vietnamese); ?lang=en -> each data-en value."""
-    want_vi = og_of(built_index)
+def check_og(site, dist):
+    """Link previews (Telegram's crawler), every page: no lang -> the og as built (Vietnamese); ?lang=en -> data-en."""
+    problems = []
+    for name, path in LIVE_PAGES.items():
+        problems += check_og_page(site, path, (dist / name).read_text(encoding="utf-8"))
+    return problems
+
+
+def check_og_page(site, path, built):
+    want_vi = og_of(built)
     want_en = dict(want_vi)
-    for prop, en in re.findall(r'<meta property="(og:[a-z:]+)" content="[^"]*" data-en="([^"]*)"', built_index):
+    for prop, en in re.findall(r'<meta property="(og:[a-z:]+)" content="[^"]*" data-en="([^"]*)"', built):
         want_en[prop] = _html.unescape(en)
     want_vi = {k: _html.unescape(v) for k, v in want_vi.items()}
     problems = []
     for q, want in (("", want_vi), ("?lang=en", want_en)):
         try:
-            _s, _h, body = get(site + "/" + q, agent="TelegramBot (like TwitterBot)")
+            if not want_vi:
+                problems.append("og %s: trang dung khong co the og" % path)
+                break
+            _s, _h, body = get(site + path + q, agent="TelegramBot (like TwitterBot)")
             got = {k: _html.unescape(v) for k, v in og_of(body).items()}
             if got != want:
-                problems.append("og %s: %r / mong %r" % (q or "(vi)", {k: v for k, v in got.items() if want.get(k) != v},
+                problems.append("og %s%s: %r / mong %r" % (path, q or " (vi)", {k: v for k, v in got.items() if want.get(k) != v},
                                                          {k: v for k, v in want.items() if got.get(k) != v}))
             else:
-                print("  ok og", site + "/" + q, got.get("og:image"))
+                print("  ok og", site + path + q, "|", got.get("og:title"), "|", got.get("og:image"), "|", got.get("og:locale"))
         except Exception as e:                               # noqa: BLE001
             problems.append("og %s: %s" % (q, e))
     return problems
@@ -132,7 +142,7 @@ def main(argv=None):
     if a.dry_run:
         return 0
     if a.check_only:
-        bad = check_site(a.site or target["site"], expected) + check_og(a.site or target["site"], (dist / "index.html").read_text(encoding="utf-8"))
+        bad = check_site(a.site or target["site"], expected) + check_og(a.site or target["site"], dist)
         for p in bad:
             print("  LOI", p)
         print("KET QUA:", "DAT" if not bad else "CO LOI (%d)" % len(bad))
@@ -153,7 +163,7 @@ def main(argv=None):
     for site in sites:
         print("kiem", site)
         bad += check_site(site, expected)
-        bad += check_og(site, (dist / "index.html").read_text(encoding="utf-8"))
+        bad += check_og(site, dist)
     for p in bad:
         print("  LOI", p)
     print("KET QUA:", "DAT" if not bad else "CO LOI (%d)" % len(bad))

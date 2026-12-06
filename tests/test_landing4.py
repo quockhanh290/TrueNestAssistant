@@ -212,6 +212,19 @@ class TestLandingBuild(unittest.TestCase):
         table = json.loads((LANDING / "src" / "strings.json").read_text(encoding="utf-8"))
         self.assertEqual(table["og.desc"]["en"], table["ft.tag_kh"]["en"])        # an English sentence already on the landing
 
+    def test_og_on_the_two_legal_pages(self):
+        # coordinator 06/12: link previews for FAQ + Terms; title = the page <title>, English = the page's own h1 sentence
+        for name, url, en_title in (("TrueNest-hoi-dap.html", "https://truenest.vn/TrueNest-hoi-dap", "TrueNest · Frequently asked questions"),
+                                    ("TrueNest-dieu-khoan.html", "https://truenest.vn/TrueNest-dieu-khoan", "TrueNest · Terms of use")):
+            head = self.html[name][:self.html[name].index("</head>")]
+            title = re.search(r"<title>([^<]*)</title>", head).group(1)
+            for want in ('property="og:title" content="%s" data-en="%s"' % (title, en_title),
+                         'property="og:url" content="%s" data-en="%s?lang=en"' % (url, url),
+                         'property="og:image" content="https://truenest.vn/og-landing.jpg" data-en="https://truenest.vn/og-landing-en.jpg"',
+                         'property="og:locale" content="vi_VN" data-en="en_US"'):
+                self.assertIn(want, head, name)
+            self.assertNotIn("og:description", head, name)      # no description sentence yet: not composed here
+
     def test_one_stylesheet_no_client_scripts(self):
         for name, html in self.html.items():
             self.assertEqual(html.count('<link rel="stylesheet" href="site.css">'), 1, name)
