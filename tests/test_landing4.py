@@ -269,10 +269,11 @@ class TestLandingBuild(unittest.TestCase):
         idx, hd, dk = (self.html[n] for n in ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html"))
         # 19: Free plan ends with the TrueNest-clients group, the highlighted line, then the note with admin numbers
         free = idx[idx.index('id="plan-free"'):idx.index('id="plan-pre"')]
-        self.assertIn('<li class="pg"><span data-l="vi">Khách từ TrueNest</span>', free)
-        self.assertIn('<li class="hl"><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
+        # Khanh 06/12 (lần 3): nhóm nổi bật gom thành một khối riêng (.hlbox) sau danh sách thường
+        self.assertIn('<div class="hlbox"><p class="hlt"><span data-l="vi">Khách từ TrueNest</span>', free)
+        self.assertIn('<ul><li><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
                       'mục cho thuê của bạn*</span>', free)
-        self.assertLess(free.index("Khách từ TrueNest"), free.index("</ul>"))
+        self.assertLess(free.index("</ul>"), free.index('class="hlbox"'))
         note = re.search(r'<p data-l="vi" class="pn xs">(\* Phí .*?)</p>', free).group(1)
         self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách "
                          "do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.")
@@ -311,8 +312,8 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
         self.assertNotIn("Premium", card)
         pre = idx[idx.index('id="plan-pre"'):]
-        self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index("</ul>")])
-        self.assertIn("Your own personal agent page", pre[:pre.index("</ul>")])
+        self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index('class="faq"')])   # nay nằm trong khối nổi bật
+        self.assertIn("Your own personal agent page", pre[:pre.index('class="faq"')])
         # A.8 (Khanh 06/12 sửa lại): Bước 1 bỏ «để bạn kiểm tra», bản Anh bỏ «for you to check»
         self.assertIn("trong hệ thống quản lý của riêng bạn.</p>", idx)
         self.assertIn("in your own management system.</p>", idx)
@@ -345,18 +346,20 @@ class TestLandingBuild(unittest.TestCase):
         self.assertNotIn("Details below", plans)
         # Khanh 06/12: gói Premium — «Được báo khách mới trước» xuống cuối dưới nhãn «Khách từ TrueNest», tô nổi;
         # «Trang môi giới cá nhân mang tên bạn» tô nổi tại chỗ; cùng lớp hl với dòng tô nổi gói Miễn phí
-        pre = idx[idx.index('id="plan-pre"'):]
-        pre = pre[:pre.index("</ul>")]
-        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', pre)
-        # Khanh 06/12 (lần 2): nhóm «Premium only» cuối danh sách, hai dòng tô nổi, không còn «Khách từ TrueNest» bên Premium
-        self.assertEqual(items[-4:], [("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"),
-                                      (' class="pg"', "Premium only"),
-                                      (' class="hl"', "Trang môi giới cá nhân mang tên bạn"),
-                                      (' class="hl"', "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí")])
+        pre = idx[idx.index('id="plan-pre"'):idx.index('class="faq"')]
+        main = pre[:pre.index("</ul>")]
+        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', main)
+        self.assertEqual(items[-1], ("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"))
+        self.assertNotIn('class="hl"', idx)
+        # Khanh 06/12 (lần 3): khối «Chỉ có ở Premium» / «Premium only» trong thẻ gói, hai dòng nổi bật
+        box = pre[pre.index('class="hlbox"'):]
+        box = box[:box.index("</div>")]
+        self.assertIn('<p class="hlt"><span data-l="vi">Chỉ có ở Premium</span><span data-l="en">Premium only</span></p>', box)
+        self.assertEqual(re.findall(r'<li><span data-l="vi">(.*?)</span>', box),
+                         ["Trang môi giới cá nhân mang tên bạn",
+                          "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí"])
         self.assertNotIn("Khách từ TrueNest", pre)
-        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', pre)
-        self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
-        self.assertIn('<span data-l="en">Premium only</span>', pre)
+        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', box)
         # Khanh 06/12 tối, trang khách thuê (A1–A6, A8, A9)
         kh = idx[idx.index('data-page="nguoi-thue"'):]
         for txt in ("môi giới có danh mục cho thuê phù hợp",
@@ -635,3 +638,11 @@ def test_plan_table_minimal_e_khanh_06_12():
         assert s in pre, s
     assert "Dashboard" not in re.sub(r"<[^>]+>", "", free)          # Dashboard chỉ còn ở Premium
     assert "3 lần nhận yêu cầu" not in free and "Bản tin việc trong ngày" not in free
+    # Khanh 06/12 duyệt nguyên văn 5 câu bản Anh
+    free_en = ("Viewings, reminders before each viewing, deal and commission log",
+               "Instant alert when a client books a viewing, a morning task briefing",
+               "Cross-agent requests: receive unlimited, post 3")
+    for s in free_en:
+        assert '<span data-l="en">%s</span>' % s in free, s
+    for s in ("Cross-agent requests: post 3 → unlimited", "Statistics Dashboard: revenue, commission, monthly trends"):
+        assert '<span data-l="en">%s</span>' % s in pre, s

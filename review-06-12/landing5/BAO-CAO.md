@@ -102,3 +102,14 @@ Giữ khung bảng gói hiện tại, thay đúng 5 câu đã duyệt (bản Vi�
 - Statistics Dashboard: revenue, commission, monthly trends
 
 Lỗi cũ thấy khi chụp (chưa sửa, ngoài 5 câu): tiêu đề nhóm trong gói Premium bản Việt đang là chữ Anh «Premium only». Đề xuất: «Chỉ có ở Premium».
+
+## E lần 2: khối nổi bật trong thẻ gói (Khanh duyệt 06/12)
+- Đã xác minh: bản Anh 5 câu bảng gói Khanh duyệt nguyên văn, test giữ.
+- Đã xác minh: tiêu đề nhóm gói Premium bản Việt «Chỉ có ở Premium», bản Anh giữ «Premium only».
+- Đã xác minh: các dòng nổi bật không còn tô nền từng dòng. Chúng gom thành một khối trong thẻ gói: khung màu nhấn, nền nhạt pha từ màu nhấn, nhãn nhóm dạng thẻ trên đầu, chữ dòng đậm.
+  - Gói Premium: «Chỉ có ở Premium» với 2 dòng.
+  - Gói Miễn phí: «Khách từ TrueNest» với 1 dòng.
+  - Chỉ dùng token sẵn có (`--b-signal`, `--b-on-signal`, `--b-surface`, `--b-ink`); không thêm mã màu.
+- Test landing 53 đạt. Ảnh: `e-goi-box/` (8 ảnh 390 sáng/tối Việt/Anh, 2 ảnh 1280 bản Việt sáng), 0 px tràn ngang.
+- Chưa kiểm: độ tương phản chữ trên nền nhạt chưa đo bằng script. Nhãn thẻ dùng đúng cặp màu của dòng tô nổi cũ.
+- Chưa deploy truenest.vn.
