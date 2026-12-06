@@ -265,6 +265,26 @@ Bản cỡ nhỏ (≤ 32 px), ba lựa chọn mỗi phương án (110–112). Kh
 - 113: so với Mf gốc ở 112, 64/32/16, tròn 54/28/20 và nền tối; từ 32 px trở xuống mỗi phương án dùng lựa chọn 1. 114: chữ ngang sáng/tối (logo 46 px dùng bản lớn).
 - Chưa kiểm: favicon thật trên trình duyệt; logo đổi bản theo cỡ cần xuất hai tệp ảnh (bản lớn và bản ≤ 32 px).
 
+## 2m. Vòng 13 (05/12): ba nét tổ mỏng lại
+
+Khanh: «Cho 3 nét ở dưới mỏng lại đi». Giữ nguyên hình và mái dày 5,5; ba nét tổ còn 4,5 hoặc 4 (Mf gốc: tổ 4). Số do `geo_r.py` đo; khe tính bằng px, đo ở 16 px, ngưỡng ≥ 1 px.
+
+| Bản | Nét tổ | Khe mái–tổ / tổ–tổ ở 16 px | Đạt 16 px với 3 nét? |
+|---|---|---|---|
+| Ra (vòng 12) | 5,5 | 1,21 / 1,01 / 0,77 | không |
+| Ra45 | 4,5 | 1,34 / 1,26 / 1,02 | đạt sát |
+| Ra40 | 4 | 1,40 / 1,38 / 1,14 | đạt |
+| Rb (vòng 12) | 5,5 | 1,00 / 0,49 / 0,50 | không |
+| Rb45 | 4,5 | 1,12 / 0,74 / 0,75 | không |
+| Rb40 | 4 | 1,19 / 0,87 / 0,88 | không |
+| Rc (vòng 12) | 5,5 | 1,30 / 1,05 / 1,02 | đạt sát |
+| Rc45 | 4,5 | 1,43 / 1,30 / 1,27 | đạt |
+| Rc40 | 4 | 1,49 / 1,42 / 1,40 | đạt |
+
+- Nét tổ mỏng thì khe rộng ra. Ra và Rc với tổ 4,5 hoặc 4 dùng được một bản duy nhất xuống tới 16 px, không cần bản cỡ nhỏ riêng. Rb vẫn cần bản cỡ nhỏ.
+- Nếu dùng một bản ở mọi cỡ thì nét tổ cuối (mờ 45 %) chỉ có tương phản 2,22 / 2,26 ở cỡ nhỏ. Bản mờ 100/82/64 % thì đạt 3,01 / 3,30.
+- Ảnh 115–117: mỗi phương án đặt Mf gốc, bản vòng 12 (tổ 5,5, từ 32 px trở xuống dùng bản cỡ nhỏ 1), tổ 4,5 và tổ 4 ở 112/64/32/16, tròn 54/28/20, nền tối; hai cột tổ mỏng dùng cùng một bản ở mọi cỡ. Ảnh 118: chữ ngang cả sáu bản.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

@@ -102,40 +102,47 @@ VARIANTS = {
     "Rc2": (rc, dict(n=2, w=7, p=15, H0=20, k=.2, s=.7, c=5), (1, 1)),
     "Rc3": (rc, dict(n=3, w=5.5, p=10.5, H0=20, k=.2, s=.7, c=5), (1, .82, .64)),
 }
+# vong 13 (Khanh: «Cho 3 net o duoi mong lai di»): giu nguyen hinh va mai 5,5; ba net to 4,5 hoac 4 (Mf goc: 4)
+for _k in ("Ra", "Rb", "Rc"):
+    for _wn in (4.5, 4):
+        VARIANTS["%s%d" % (_k, _wn * 10)] = VARIANTS[_k][:3] + (_wn,)
 
 
 def build(kind):
-    fn, kw, ops = VARIANTS[kind]
+    """Tra ve net, do day mai w, do day net to wn (mac dinh = w), do mo, kich thuoc khoi."""
+    fn, kw, ops, *rest = VARIANTS[kind]
     roof, arcs = fn(**kw)
     w = kw["w"]
+    wn = rest[0] if rest else w
     sts, size = center([roof] + arcs, w)
-    return sts, w, ops, size
+    return sts, w, wn, ops, size
 
 
 def svg(kind):
-    sts, w, ops, _ = build(kind)
+    sts, w, wn, ops, _ = build(kind)
     out = '<path d="%s" fill="none" stroke="{fg}" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"/>' % (svg_d(sts[0]), w)
     for st, op in zip(sts[1:], ops):
         out += '<path d="%s" fill="none" stroke="{fg}" stroke-width="%g" stroke-linecap="round"%s/>' % (
-            svg_d(st), w, "" if op == 1 else ' opacity="%g"' % op)
+            svg_d(st), wn, "" if op == 1 else ' opacity="%g"' % op)
     return out
 
 
 def report(kind):
-    sts, w, ops, (bw, bh) = build(kind)
-    gaps = [gap(a, b, w) for a, b in zip(sts, sts[1:])]
+    sts, w, wn, ops, (bw, bh) = build(kind)
+    widths = [w] + [wn] * (len(sts) - 1)
+    gaps = [gap(a, b, 0) - wa / 2 - wb / 2 for a, b, wa, wb in zip(sts, sts[1:], widths, widths[1:])]
     roof_pts = samples(sts[0])
     top = min(p[1] for p in roof_pts) - w / 2
     roof_h = max(p[1] for p in roof_pts) + w / 2 - top
-    return dict(kind=kind, w=w, ops=ops, gaps_px16=[round(g / 4, 2) for g in gaps], roof_share=round(roof_h / bh * 100),
+    return dict(kind=kind, w=w, wn=wn, ops=ops, gaps_px16=[round(g / 4, 2) for g in gaps], roof_share=round(roof_h / bh * 100),
                 box=(round(bw, 1), round(bh, 1)), min_px16=round(min(gaps) / 4, 2))
 
 
 if __name__ == "__main__" and __import__("sys").argv[1:] != ["tune"]:
     for k in VARIANTS:
         r = report(k)
-        print("%-4s net %.1f (%.2f px@16) | khe mai-to, to-to: %s px@16 (nho nhat %.2f) | mai %d %% | khoi %sx%s don vi | mo %s"
-              % (k, r["w"], r["w"] / 4, r["gaps_px16"], r["min_px16"], r["roof_share"], r["box"][0], r["box"][1], r["ops"]))
+        print("%-5s mai %.1f, to %.1f (to %.2f px@16) | khe mai-to, to-to: %s px@16 (nho nhat %.2f) | mai %d %% | khoi %sx%s don vi | mo %s"
+              % (k, r["w"], r["wn"], r["wn"] / 4, r["gaps_px16"], r["min_px16"], r["roof_share"], r["box"][0], r["box"][1], r["ops"]))
 
 
 # ---------------------------------------------------------------- do tim tham so (chay: python geo_r.py tune)

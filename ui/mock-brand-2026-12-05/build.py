@@ -218,7 +218,7 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf gốc", "Mf0": "Mf gốc"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ", "Ra+Ra1": "Ra · khối tròn", "Rb+Rb1": "Rb · cùng góc", "Rc+Rc1": "Rc · cạnh xiên chung"}.get(k, "Phương án " + k)
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf gốc", "Mf0": "Mf gốc"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ", "Ra+Ra1": "Ra · khối tròn", "Rb+Rb1": "Rb · cùng góc", "Rc+Rc1": "Rc · cạnh xiên chung", "Ra45": "Ra · tổ 4,5", "Ra40": "Ra · tổ 4", "Rb45": "Rb · tổ 4,5", "Rb40": "Rb · tổ 4", "Rc45": "Rc · tổ 4,5", "Rc40": "Rc · tổ 4"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
@@ -889,6 +889,10 @@ SHOTS = [
     ("112-Rc-ban-co-nho", 1200, 630, lambda: small_options("Rc", R_SMALL)),
     ("113-so-sanh-R-voi-Mf-goc", 1200, 630, lambda: logo_compare(["Mf", "Ra+Ra1", "Rb+Rb1", "Rc+Rc1"], "SO SÁNH Mf GỐC VỚI BA PHƯƠNG ÁN R · vòng 12 · ≤ 32 px dùng bản cỡ nhỏ 1", "Mf")),
     ("114-logo-R-chu-ngang", 1200, 630, lambda: lockups(("Mf", "Ra", "Rb", "Rc"))),
+    ("115-Ra-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Ra+Ra1", "Ra45", "Ra40"], "Ra · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
+    ("116-Rb-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rb+Rb1", "Rb45", "Rb40"], "Rb · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
+    ("117-Rc-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rc+Rc1", "Rc45", "Rc40"], "Rc · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
+    ("118-logo-R-to-mong-chu-ngang", 1200, 630, lambda: lockups(("Ra45", "Ra40", "Rb45", "Rb40", "Rc45", "Rc40"))),
 ]
 
 
