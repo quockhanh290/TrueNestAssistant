@@ -262,6 +262,17 @@ def _availability_text(parsed, status, lang):
     return share_text.text(lang, "availability_" + state)
 
 
+def public_area_label(p, lang="vi"):
+    """The public address line of a listing (ward when there is one, else the old district; never the street).
+    One function for the /m/ list row and the detail so the two always match (MFIX 06/12)."""
+    district = str(p.get("district") or "").strip()
+    levels = locations.area_levels(p.get("district"), p.get("ward"))
+    label = format_listing_address(
+        levels, ("ward", "district"), include_ward_written=False,
+        first_only=True) or district
+    return fold_place_name(label) if lang != "vi" else label
+
+
 def _facts(lst, number, lang="vi", stock=False):
     """Everything the page shows about one listing, privacy filtered.
 
@@ -298,12 +309,7 @@ def _facts(lst, number, lang="vi", stock=False):
         desc = re.sub(re.escape(street), "", desc, flags=re.IGNORECASE)
     photos = [url for entry in list_entries(lst) if (url := web_url(entry))]
     # Area: the ward when there is one, else the old district (never both).
-    levels = locations.area_levels(p.get("district"), p.get("ward"))
-    area_label = format_listing_address(
-        levels, ("ward", "district"), include_ward_written=False,
-        first_only=True) or district
-    if lang != "vi":
-        area_label = fold_place_name(area_label)
+    area_label = public_area_label(p, lang)
     price_range = money.shown_range(p)     # IN-21: the posted range, while it still matches the price
     price_num, price_unit = _price_parts(p.get("price_vnd"), lang, price_range)
     return {

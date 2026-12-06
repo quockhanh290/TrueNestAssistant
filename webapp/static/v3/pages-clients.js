@@ -75,10 +75,11 @@
   function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : (window.TrueNestUI.bed || String)(n + 'PN')); }
   function budgetText(c) {
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
-    function tr(v) { return UI.fmtPrice(v).replace('tr', ''); }
-    if (lo && hi) return tr(lo) + ' – ' + tr(hi) + ' tr';
-    if (hi) return (c.budget_approx ? 'khoảng ' : '≤ ') + tr(hi) + ' tr';
-    if (lo) return '≥ ' + tr(lo) + ' tr';
+    var en = UI.lang && UI.lang() === 'en', unit = en ? '' : ' tr';   /* tiếng Anh đã có 'M' trong số: 35M, không thêm 'tr' */
+    function tr(v) { return en ? UI.fmtPrice(v) : UI.fmtPrice(v).replace('tr', ''); }
+    if (lo && hi) return tr(lo) + ' – ' + tr(hi) + unit;
+    if (hi) return (c.budget_approx ? 'khoảng ' : '≤ ') + tr(hi) + unit;
+    if (lo) return '≥ ' + tr(lo) + unit;
     return '';
   }
   function vwStatusPill(v) {
