@@ -910,6 +910,16 @@ def _booking_by_code(token, code, path=None):
     return dict(row) if row else None
 
 
+def page_closed_by_group_gate(page, path=None):
+    """REMINDGATE2b (Khanh 06/12): the /s/ page of a broker outside the test group shows the existing «not found»
+    screen and takes no booking. No exception, not even for a renter who already booked a viewing on it.
+    Switch off -> never closed."""
+    if not page:
+        return False
+    from . import group_status
+    return page.get("broker_id") in group_status.renter_excluded(path)
+
+
 def booking_status(token, code, now=None, path=None):
     """Public, privacy-safe state for exactly one opaque booking code."""
     row = _booking_by_code(token, code, path=path)
