@@ -187,6 +187,38 @@ Ember B: Khanh «Đổi 2 chữ cho sát»; 3 cặp chữ chờ duyệt, chưa x
 2. «Every home has photos» · «Suggest your viewing times»
 3. «Photos from the agent» · «Pick times, agent confirms»
 
+## 2j. Vòng 10 (05/12)
+**Ảnh 95: ảnh giới thiệu Ember chính thức.** Chữ Khanh duyệt nguyên văn: «TrueNest Rental Assistant / Tell me what you need. — I'll bring the homes. / Budget & area · Photos of every home · Request a viewing time», giá «12.5M ₫/month».
+
+Khanh hỏi «Sao 3 đường ở dưới dính nhau vậy?». Đo bằng `measure_m.py` (khe = khoảng cách nhỏ nhất giữa hai đường tâm nét trừ nửa bề dày mỗi nét; ở favicon 16 px, 1 đơn vị = 0,25 px):
+
+| Bản | Khe nét 1–2 | Khe nét 2–3 |
+|---|---|---|
+| M gốc (34) | 0,25 px ở 16 px · 0,50 px ở 32 px | **−0,18 px**: hai nét chồng lên nhau ngay trong bản vẽ |
+| Ma (88) | 0,09 px · 0,19 px | **−0,18 px**: chồng nhau |
+| Mf, Mg (96, 97) | 1,15 px · 2,31 px | 1,07 px · 2,14 px |
+| Mh (98) | 1,03 px · 2,06 px | 1,19 px · 2,39 px |
+
+Nguyên nhân: ở M gốc, ba nét đặt quá sát và cong khác nhau, nên nét 2 và 3 chạm nhau ở hai đầu, còn nét 1 và 2 cách nhau chưa tới nửa px khi thu về 16 px; trình duyệt làm mịn thì hai nét nhoè thành một vệt. Bản mới cho ba nét cùng độ cong, cách đều 10 đơn vị, nét mảnh hơn.
+
+| Số | Bản | Ghi chú |
+|---|---|---|
+| 96 | Mf: nét tổ mờ dần xuống dưới (100 % → 70 % → 45 %) | |
+| 97 | Mg: mờ dần lên trên (45 % → 70 % → 100 %) | |
+| 98 | Mh: mỏng dần (5 → 4 → 3 đơn vị), không làm mờ | giữ đủ màu: in một màu hay favicon vẫn được |
+| 99 | So sánh M gốc, Mb, Mf, Mg, Mh: 112 / 64 / 32 / 16 px, ảnh tròn 54/28/20, nền tối | |
+| 100 | Logo + chữ TrueNest ngang, sáng và tối | |
+
+Độ tương phản của nét với nền (đo theo công thức WCAG):
+
+| Độ đậm | Nền sáng: nét trắng trên cam | Nền tối: nét mực trên cam nhạt |
+|---|---|---|
+| 100 % | 5,06 | 5,95 |
+| 70 % | 3,29 | 3,70 |
+| 45 % | **2,22** | **2,26** |
+
+Nét 45 % dưới ngưỡng 3 (ngưỡng tối thiểu cho hình đồ hoạ), và khi in một màu thì mất hẳn. Trên ảnh 99, nét 45 % ở 16 px gần như không thấy. Mh giữ tương phản 5,06 và 5,95 cho mọi nét.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

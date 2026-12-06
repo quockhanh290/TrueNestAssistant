@@ -130,6 +130,10 @@ NEW_MARKS = {
     "Mc": '<path d="M8 22 Q32 36 56 22" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 33 Q32 46 51 33" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 44 Q32 54 45 44" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
     "Md": '<path d="M23 28 L32 19.5 L41 28 V33 H23 Z" fill="{fg}" stroke="{fg}" stroke-width="3" stroke-linejoin="round"/><path d="M10 37 Q32 47 54 37" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 45 Q32 54 50 45" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 52 Q32 57.5 44 52" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
     "Me": '<path d="M17 28 L32 15 L47 28" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M10 36 Q32 46 54 36" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/><path d="M14 44 Q32 53 50 44" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/><path d="M20 51 Q32 57 44 51" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/>',
+    # vong 10 (Khanh: «Sao 3 duong o duoi dinh nhau vay? Lam mo dan dc ko?»): khe tach >= 1 px o 16 px (do bang measure_m.py)
+    "Mf": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.7"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
+    "Mg": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.45"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.7"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/>',
+    "Mh": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="3" stroke-linecap="round"/>',
     # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
     "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
            '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
@@ -794,6 +798,15 @@ SHOTS = [
     ("92-logo-Me-dau-net-vuong", 1200, 630, lambda: logo_sheet("Me", "M · đầu nét vuông", "Như M gốc nhưng đầu nét cắt vuông, đỉnh mái nhọn: cứng, kiểu chữ in hơn là nét tay.")),
     ("93-so-sanh-M-va-bien-the", 1200, 630, lambda: logo_compare(["M", "Ma", "Mb", "Mc", "Md", "Me"], "SO SÁNH M GỐC VỚI 5 BIẾN THỂ · vòng 9", "M")),
     ("94-logo-M-chu-ngang", 1200, 630, lambda: lockups(("M", "Ma", "Mb", "Mc", "Md", "Me"))),
+    # vong 10, 05/12: Ember chinh thuc chu da duyet; M mo dan
+    ("95-ember-CHOT-gioi-thieu-640x360", 640, 360, lambda: intro_ember_copy(
+        "TrueNest Rental Assistant", "Tell me what you need.", "I'll bring the homes.",
+        ("Budget & area", "Photos of every home", "Request a viewing time"))),
+    ("96-logo-Mf-mo-dan-xuong-duoi", 1200, 630, lambda: logo_sheet("Mf", "M · nét tổ mờ dần xuống dưới", "Ba nét tổ cách đều, khe ≥ 1 px ở 16 px; độ đậm 100 % → 70 % → 45 % từ trên xuống. Nét nhạt nhất tương phản 2,2 với nền.")),
+    ("97-logo-Mg-mo-dan-len-tren", 1200, 630, lambda: logo_sheet("Mg", "M · nét tổ mờ dần lên trên", "Như Mf nhưng ngược lại: nét dưới đậm nhất, nét sát mái nhạt nhất (45 %). Đáy tổ nặng, mái nổi rõ.")),
+    ("98-logo-Mh-net-mong-dan", 1200, 630, lambda: logo_sheet("Mh", "M · nét tổ mỏng dần, không làm mờ", "Mờ dần bằng độ dày (5 → 4 → 3) thay vì độ trong: mọi nét vẫn đủ màu, in một màu hay favicon vẫn giữ.")),
+    ("99-so-sanh-M-mo-dan", 1200, 630, lambda: logo_compare(["M", "Mb", "Mf", "Mg", "Mh"], "SO SÁNH M GỐC, Mb VỚI BA BẢN MỜ DẦN · vòng 10", "M")),
+    ("100-logo-M-mo-dan-chu-ngang", 1200, 630, lambda: lockups(("M", "Mb", "Mf", "Mg", "Mh"))),
 ]
 
 
