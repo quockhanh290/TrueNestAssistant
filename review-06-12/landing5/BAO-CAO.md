@@ -113,3 +113,17 @@ Lỗi cũ thấy khi chụp (chưa sửa, ngoài 5 câu): tiêu đề nhóm tron
 - Test landing 53 đạt. Ảnh: `e-goi-box/` (8 ảnh 390 sáng/tối Việt/Anh, 2 ảnh 1280 bản Việt sáng), 0 px tràn ngang.
 - Chưa kiểm: độ tương phản chữ trên nền nhạt chưa đo bằng script. Nhãn thẻ dùng đúng cặp màu của dòng tô nổi cũ.
 - Chưa deploy truenest.vn.
+
+## E lần 3: khối nổi bật phương án B (Khanh chọn 06/12)
+Ảnh ba phương án đưa Khanh chọn: `e-goi-pa/`. Phương án B thay A (3024fb34) cho cả hai gói: nền đặc màu nhấn, chữ màu chữ-trên-nút, dấu tick, nhãn nhóm nhỏ gắn ở mép trên khối. Câu chữ không đổi.
+Tương phản đo bằng script trên màu tính thật của trình duyệt (`e-goi-b/contrast_b.py`, số thô `e-goi-b/tuong-phan.json`), 4 bảng màu × sáng/tối:
+| Cặp | Sáng | Tối | Ngưỡng |
+|---|---|---|---|
+| Chữ dòng trên nền khối | 5,06 | 5,95 | 4,5 |
+| Dấu tick trên nền khối | 5,06 | 5,95 | 3 |
+| Chữ nhãn trên nền nhãn | 17,65 | 14,17 | 4,5 |
+| Nền khối so với nền thẻ | 4,84 | 4,78 | 3 |
+Bốn bảng màu cho cùng số, vì trang dùng chung một màu nhấn và một màu nền thẻ cho cả bốn bảng (đã đọc site.css).
+- Đã xác minh: test landing 54 đạt (thêm test khối B: chỉ token, đủ nhãn ở cả hai gói). Ảnh `e-goi-b/`: 8 ảnh 390 sáng/tối Việt/Anh, 2 ảnh 1280; 0 px tràn ngang.
+- Không đụng khoá Điều khoản `dk.*` (đang chờ câu phí 30% mới). Câu chú thích phí ở cuối gói Miễn phí (idx.190) cũng giữ nguyên, chờ bảng câu mới.
+- Chưa deploy truenest.vn.

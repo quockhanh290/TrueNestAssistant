@@ -646,3 +646,25 @@ def test_plan_table_minimal_e_khanh_06_12():
         assert '<span data-l="en">%s</span>' % s in free, s
     for s in ("Cross-agent requests: post 3 → unlimited", "Statistics Dashboard: revenue, commission, monthly trends"):
         assert '<span data-l="en">%s</span>' % s in pre, s
+
+
+def test_highlight_box_option_b_khanh_06_12():
+    # Khanh 06/12 chọn phương án B: khối nền đặc màu nhấn, dấu tick, nhãn nhỏ gắn mép trên; cả hai gói; chỉ token
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "landing" / "src" / "site.css").read_text(encoding="utf-8")
+    rules = {m.group(1).strip(): m.group(2) for m in re.finditer(r'\.plan (\.hlbox[^{]*|\.hlt)\{([^}]*)\}', css)}
+    box, tag = rules[".hlbox"], rules[".hlt"]
+    assert "background:var(--b-signal)" in box and "color:var(--b-on-signal)" in box
+    assert "position:absolute" in tag and "top:-" in tag and "background:var(--b-surface)" in tag
+    assert "list-style:none" in rules[".hlbox ul"]
+    assert "border:solid var(--b-on-signal)" in rules[".hlbox li::before"] and "rotate(45deg)" in rules[".hlbox li::before"]
+    for body in rules.values():
+        assert not re.search(r"#[0-9a-fA-F]{3,6}\b", body), body
+    html = (_build() / "index.html").read_text(encoding="utf-8")
+    panels = {"plan-free": html[html.index('id="plan-free"'):html.index('id="plan-pre"')],
+              "plan-pre": html[html.index('id="plan-pre"'):html.index('class="faq"')]}
+    for pid, label in (("plan-free", "Khách từ TrueNest"), ("plan-pre", "Chỉ có ở Premium")):
+        panel = panels[pid]
+        assert panel.count('class="hlbox"') == 1, pid
+        assert '<p class="hlt"><span data-l="vi">%s</span>' % label in panel, pid
