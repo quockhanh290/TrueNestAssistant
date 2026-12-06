@@ -169,6 +169,24 @@ Logo, 5 hướng phác mới, khác mọi thứ đã thử:
 81 dấu tích ✓ bằng cành cây có lá («True» = thật) · 82 con chim nhỏ, chủ của tổ · 83 hai mảnh ghép khớp nhau (môi giới + người thuê) · 84 con dấu tròn «TRUENEST · ĐÀ NẴNG», chữ T giữa · 85 mặt trời trên sóng biển Đà Nẵng.
 **Ảnh 86:** tổng hợp 34 phương án từ vòng 1 tới 8, thu nhỏ cạnh nhau, ghi vòng để loại dần.
 
+## 2i. Vòng 9 (05/12)
+Khanh: «Thử thêm các options cho hướng M» (ảnh 34, mái + tổ ba nét); bỏ các hướng khác.
+
+| Số | Biến thể | Nhận xét đo trên mẫu (ảnh 93) |
+|---|---|---|
+| 88 | Ma: nét đậm, mái rộng | ba nét tổ vẫn dính thành một khối từ 32 px trở xuống, như M gốc |
+| 89 | Mb: mái + hai nét tổ, hở rộng | rõ nhất ở 16 px và ảnh tròn 20 px; bớt cảm giác tổ đan |
+| 90 | Mc: chỉ ba nét tổ, không nhà | trừu tượng nhất; dễ đọc thành chồng bát hay ký hiệu sóng |
+| 91 | Md: ngôi nhà nhỏ đặc trên ba nét tổ mảnh | ở 16 px nhà chỉ còn một chấm |
+| 92 | Me: đầu nét cắt vuông, mái nhọn | cứng hơn; ở cỡ nhỏ giống M gốc |
+| 93 | So sánh M gốc với Ma–Me: 112 / 64 / 32 / 16 px, ảnh tròn 54/28/20, nền tối | 1200×630 |
+| 94 | Logo + chữ TrueNest ngang, sáng và tối | 1200×630 |
+
+Ember B: Khanh «Đổi 2 chữ cho sát»; 3 cặp chữ chờ duyệt, chưa xuất ảnh:
+1. «Photos of every home» · «Request a viewing time»
+2. «Every home has photos» · «Suggest your viewing times»
+3. «Photos from the agent» · «Pick times, agent confirms»
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

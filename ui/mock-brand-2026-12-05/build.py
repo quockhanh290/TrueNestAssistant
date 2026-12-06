@@ -124,6 +124,12 @@ NEW_MARKS = {
     # Nd: ngoi nha ve mot net lien, cua la chu n (Nest)
     "Nd": ('<path d="M13 52 V30 L32 13 L51 30 V52" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
            '<path d="M24 52 V41 Q24 33 32 33 Q40 33 40 41 V52" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round"/>'),
+    # vong 9 (Khanh: «Thu them cac options cho huong M»): bien the cua M (mai + to ba net)
+    "Ma": '<path d="M15 27 L32 13 L49 27" fill="none" stroke="{fg}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 35 Q32 46 54 35" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 44 Q32 54 49 44" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 52.5 Q32 58.5 43 52.5" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+    "Mb": '<path d="M16 28 L32 14 L48 28" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 38 Q32 50 55 38" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 48.5 Q32 57 47 48.5" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "Mc": '<path d="M8 22 Q32 36 56 22" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 33 Q32 46 51 33" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 44 Q32 54 45 44" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+    "Md": '<path d="M23 28 L32 19.5 L41 28 V33 H23 Z" fill="{fg}" stroke="{fg}" stroke-width="3" stroke-linejoin="round"/><path d="M10 37 Q32 47 54 37" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 45 Q32 54 50 45" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 52 Q32 57.5 44 52" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "Me": '<path d="M17 28 L32 15 L47 28" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M10 36 Q32 46 54 36" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/><path d="M14 44 Q32 53 50 44" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/><path d="M20 51 Q32 57 44 51" fill="none" stroke="{fg}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round"/>',
     # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
     "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
            '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
@@ -185,7 +191,7 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)"}.get(k, "Phương án " + k)
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
@@ -780,6 +786,14 @@ SHOTS = [
     *[(f, 600, 315, (lambda f=f, n=n, d=d, m=m: sketch(f[:2], n, d, m))) for f, n, d, m in SKETCHES_8],
     ("86-tong-hop-moi-huong-da-thu", 1200, 630, overview),
     ("87-ember-CHOT-gioi-thieu-B-640x360", 640, 360, lambda: intro_ember_copy(*EMBER_COPY[1][1:])),
+    # vong 9, 05/12: bien the M
+    ("88-logo-Ma-net-dam", 1200, 630, lambda: logo_sheet("Ma", "M · nét đậm", "Giữ ba nét tổ + mái, nét dày hơn (6–7 thay vì 5), mái rộng hơn. Đỡ dính hơn M gốc ở 16 px.")),
+    ("89-logo-Mb-hai-net-to", 1200, 630, lambda: logo_sheet("Mb", "M · mái + hai nét tổ", "Bớt một nét tổ, khoảng hở rộng ra: rõ nhất ở 16 px, nhưng bớt cảm giác tổ đan.")),
+    ("90-logo-Mc-chi-to-khong-nha", 1200, 630, lambda: logo_sheet("Mc", "M · chỉ tổ, không nhà", "Bỏ mái nhà, chỉ còn ba nét tổ hẹp dần. Trừu tượng nhất; có thể đọc thành ký hiệu sóng hay chồng bát.")),
+    ("91-logo-Md-nha-nho-dac", 1200, 630, lambda: logo_sheet("Md", "M · ngôi nhà nhỏ đặc trên tổ", "Mái nét thay bằng một ngôi nhà nhỏ đặc nằm trên ba nét tổ mảnh. Ở 16 px nhà thành một chấm.")),
+    ("92-logo-Me-dau-net-vuong", 1200, 630, lambda: logo_sheet("Me", "M · đầu nét vuông", "Như M gốc nhưng đầu nét cắt vuông, đỉnh mái nhọn: cứng, kiểu chữ in hơn là nét tay.")),
+    ("93-so-sanh-M-va-bien-the", 1200, 630, lambda: logo_compare(["M", "Ma", "Mb", "Mc", "Md", "Me"], "SO SÁNH M GỐC VỚI 5 BIẾN THỂ · vòng 9", "M")),
+    ("94-logo-M-chu-ngang", 1200, 630, lambda: lockups(("M", "Ma", "Mb", "Mc", "Md", "Me"))),
 ]
 
 
