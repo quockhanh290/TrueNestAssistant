@@ -588,3 +588,12 @@ console.log(JSON.stringify({note: termsNote(fee25, terms), ask: termsAsk(fee, 0.
         self.assertIsNone(out["back"])          # back to the Terms value: the usual confirm text
         self.assertIsNone(out["photo"])         # operating limits change freely
         self.assertIsNone(out["none"])
+
+
+def test_demo_bot_button_says_turn_off_this_notification_06_12():
+    # Khanh 06/12: nút bot «Tắt loại này» đổi thành «Tắt thông báo này» ở mọi nơi
+    from pathlib import Path
+    js = "".join((Path(__file__).resolve().parents[1] / "landing" / "src" / "js" / f).read_text(encoding="utf-8")
+                 for f in ("home-1.js", "home-2.js", "home-3.js"))
+    assert "Tắt loại này" not in js
+    assert js.count("Tắt thông báo này") >= 3
