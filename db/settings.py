@@ -329,6 +329,19 @@ REGISTRY.update({
 })
 
 
+# ADMINBROKERS (Khanh 05/12): thresholds of the «Cần chú ý» signs on Quản trị › Môi giới. Read only by
+# db.admin_brokers. Kept in its own block (after the ADMINSETTINGS block) so it never touches another feature's lines.
+REGISTRY.update({
+    "ADMIN_QUIET_DAYS": _s("int", 7, "broker", "Im bao lâu thì cần chú ý (ngày)", "", "", 1, 90),
+    "ADMIN_LEAD_REPLY_HOURS": _s("int", 24, "broker", "Hạn phản hồi khách TrueNest (giờ)", "", "", 1, 168),
+    "ADMIN_VIEWING_STALE_HOURS": _s("int", 24, "broker", "Lịch xem quá giờ chưa ghi kết quả (giờ)", "", "", 1, 168),
+    "ADMIN_REVIEW_MIN_COUNT": _s("int", 3, "broker", "Số lượt chấm tối thiểu để xét điểm thấp", "", "", 1, 50),
+    "ADMIN_PREMIUM_SOON_DAYS": _s("int", 3, "broker", "Premium sắp hết khi còn (ngày)", "", "", 1, 14),
+})
+MENU_OF.update({k: "broker" for k in ("ADMIN_QUIET_DAYS", "ADMIN_LEAD_REPLY_HOURS", "ADMIN_VIEWING_STALE_HOURS",
+                                      "ADMIN_REVIEW_MIN_COUNT", "ADMIN_PREMIUM_SOON_DAYS")})
+
+
 def register_feature_tiers(tiers, names):
     """One bool key per feature: on = only Premium may use it, off = Free may too. Called by db.gate for every feature
     of its table, so a new feature (one more line in gate.FEATURE_TIER) shows up here with no change to this module."""

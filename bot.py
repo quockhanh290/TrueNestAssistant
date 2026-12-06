@@ -104,7 +104,7 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
 log = logging.getLogger("linh")
-_last_seen_writes = {}
+_last_seen_writes = db.brokers._touch_memory    # same dict as db.brokers.touch_last_seen: tests clear it from here
 
 
 BESIDE_POST_DRAFT_MINUTES = 30      # a kept text draft younger than this still counts as "a post just sent"
@@ -184,12 +184,8 @@ async def record_last_seen(update, context):
                     log.info("broker %s wrote again: blocked-bot flag cleared", user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)
-        if now_ts - _last_seen_writes.get(user.id, 0) < 600:
-            return
-        _last_seen_writes[user.id] = now_ts
-        with db.connect() as conn:
-            conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?", (now_ts, user.id))
-            conn.commit()
+        # ADMINBROKERS: one 5-minute rule for bot, mini app and bridge (db.brokers.touch_last_seen).
+        db.brokers.touch_last_seen(user.id, now=now_ts)
     except Exception:
         log.debug("last seen marker failed", exc_info=True)
 

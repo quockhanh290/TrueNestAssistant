@@ -330,6 +330,9 @@
     adminTimelinePairs: function (q, brokerId) { var o = {}; if (q) o.q = q; if (brokerId) o.broker_id = brokerId; return request('GET', '/api/admin/timeline/pairs', q || brokerId ? o : null); },
     adminTimeline: function (requestId, brokerId) { return request('GET', '/api/admin/timeline', { request_id: requestId, broker_id: brokerId }); },
     adminTimelineNudge: function (requestId, brokerId) { return request('POST', '/api/admin/timeline/nudge', null, { request_id: requestId, broker_id: Number(brokerId) }); },
+    adminBrokers: function (params) { return request('GET', '/api/admin/brokers', params || null); },
+    adminBroker: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id)); },
+    adminBrokerChart: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id) + '/chart'); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },

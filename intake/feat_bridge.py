@@ -290,6 +290,8 @@ async def handle_bridge_forward(ctx, payload):
                     file_ids.append(sizes[-1].get("file_id"))
             file_ids = [value for value in file_ids if value]
             if file_ids:
+                from db import brokers as brokers_db
+                brokers_db.touch_last_seen(broker_id)    # ADMINBROKERS: this branch has no Update, so record_last_seen never sees it
                 # This handler is called by a repeating job, whose context has
                 # no user/chat binding.  The normal intake path needs the
                 # broker's durable application.user_data just like an Update

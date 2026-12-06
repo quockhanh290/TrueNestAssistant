@@ -293,3 +293,33 @@ def post_zalo_pair_api(broker_id, signed, token):
         return _NOT_ADMIN
     from webapp import zalo_qr
     return zalo_qr.call_bridge("POST", "/zalo/pair", token), 200
+
+
+def get_brokers_api(broker_id, q, signed=True):
+    """GET /api/admin/brokers?filter=&q=&offset=&limit= (ADMINBROKERS, spec 5.1; admin only, read only).
+    Counts only: no client name, phone or id ever leaves through this screen."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    import time as _time
+    from db import admin_brokers
+    q = q or {}
+    flt = q.get("filter") or "all"
+    if flt not in admin_brokers.FILTERS:
+        return _BAD_FIELD
+    try:
+        limit = int(q["limit"]) if q.get("limit") not in (None, "") else 50
+        offset = int(q["offset"]) if q.get("offset") not in (None, "") else 0
+    except (TypeError, ValueError):
+        return _BAD_FIELD
+    limit, offset = max(1, min(200, limit)), max(0, offset)
+    text = str(q.get("q") or "").strip()
+    now = _time.time()
+    everyone = admin_brokers.rows(now=now)
+    totals, counts = admin_brokers.summary(everyone, now)
+    picked = [r for r in everyone if admin_brokers.in_filter(r, flt, now) and admin_brokers.matches(r, text)]
+    return {"totals": totals, "counts_by_flag": counts,
+            "flags_ready": {code: code != "outside_group" for code in admin_brokers.FLAG_CODES},
+            "settings": admin_brokers.thresholds(), "filter": flt, "q": text, "offset": offset, "limit": limit,
+            "total": len(picked), "items": picked[offset:offset + limit]}, 200

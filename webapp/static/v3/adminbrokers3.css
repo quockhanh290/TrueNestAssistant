@@ -1,0 +1,66 @@
+/* TrueNest v3: Quan tri > Danh sach moi gioi (ADMINBROKERS 05/12, pages-admin-brokers3.js).
+ * Mau ui/mock-admin-brokers-2026-12-05 (Khanh duyet 05/12). Mau CHI qua bien token (tokens.css); khong ma hex.
+ * Khung hep (390px): dong kieu chat. Khung rong (>= 900px): bang 10 cot. Lop bat dau bang adm-brokers. */
+.adm-brokers{--ab-f:"Be Vietnam Pro",system-ui,sans-serif;--ab-n:"Space Grotesk","Be Vietnam Pro",sans-serif;font-family:var(--ab-f)}
+.adm-brokers__sub{margin:0 4px 12px;font:400 14px/20px var(--ab-f);color:var(--b-ink-2)}
+.adm-brokers__tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adm-brokers__tile{background:var(--b-surface);border-radius:20px;padding:12px 14px;min-width:0}
+.adm-brokers__tile-h{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--ab-f);color:var(--b-ink-2)}
+.adm-brokers__tile-h svg{color:var(--b-ink-3);flex:none}
+.adm-brokers__tile-n{display:block;margin-top:4px;font:700 28px/32px var(--ab-n);letter-spacing:-.02em;color:var(--b-ink);font-variant-numeric:tabular-nums}
+.adm-brokers__tile-s{display:block;margin-top:2px;font:400 12px/16px var(--ab-f);color:var(--b-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-brokers__tile--hot .adm-brokers__tile-n,.adm-brokers__tile--hot svg{color:var(--b-urgent)}
+
+.adm-brokers__search{display:flex;align-items:center;gap:10px;height:48px;margin-top:12px;padding:0 14px;border-radius:14px;background:var(--b-surface);border:1px solid var(--b-line);color:var(--b-ink-3)}
+.adm-brokers__search svg{flex:none}
+.adm-brokers__search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--b-ink);font:400 15px/20px var(--ab-f);-webkit-appearance:none;appearance:none}
+.adm-brokers__search input::placeholder{color:var(--b-ink-3)}
+.adm-brokers__chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.adm-brokers__chips::-webkit-scrollbar{display:none}
+.adm-brokers__chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--b-surface);border:1px solid var(--b-line);font:500 13px/18px var(--ab-f);color:var(--b-ink-2);white-space:nowrap;cursor:pointer}
+.adm-brokers__chip b{font:700 12px/16px var(--ab-n);color:var(--b-ink-3)}
+.adm-brokers__chip[aria-pressed="true"]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
+.adm-brokers__chip[aria-pressed="true"] b{color:var(--b-on-primary)}
+
+.adm-brokers__sec{margin:18px 4px 6px;font:600 13px/18px var(--ab-f);color:var(--b-ink-2)}
+.adm-brokers__card{background:var(--b-surface);border-radius:20px;overflow:hidden}
+.adm-brokers__row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--b-line);min-height:76px;color:inherit;text-decoration:none}
+.adm-brokers__row:first-child{border-top:0}
+.adm-brokers__main{flex:1;min-width:0;display:flex;align-items:center;gap:12px}.adm-brokers__text{flex:1;min-width:0}
+.adm-brokers__name{display:block;font:600 15px/20px var(--ab-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-ink)}
+.adm-brokers__line{display:block;font:400 13px/18px var(--ab-f);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-brokers__pills{display:flex;gap:6px;margin-top:3px;overflow:hidden}
+.adm-brokers__open{flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.adm-brokers__open b{font:700 20px/24px var(--ab-n);letter-spacing:-.02em;color:var(--b-ink)}
+.adm-brokers__open small{font:400 11px/14px var(--ab-f);color:var(--b-ink-3)}
+.adm-brokers__chev{flex:none;color:var(--b-ink-3)}
+.adm-brokers__pill{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font:600 11px/16px var(--ab-f);white-space:nowrap;flex:none;background:var(--st-rented-soft);color:var(--b-rented)}
+.adm-brokers__pill--urgent{background:var(--st-urgent-soft);color:var(--b-urgent)}
+.adm-brokers__pill--soon{background:var(--st-soon-soft);color:var(--b-soon)}
+.adm-brokers__pill--open{background:var(--st-open-soft);color:var(--b-open)}
+.adm-brokers__note{margin:12px 4px 0;font:400 12px/17px var(--ab-f);color:var(--b-ink-3)}
+.adm-brokers__more{height:1px}
+.adm-brokers__skel{display:flex;align-items:center;gap:12px;padding:14px;border-top:1px solid var(--b-line);min-height:76px}
+.adm-brokers__skel:first-child{border-top:0}
+
+/* cac o chi hien o khung rong */
+.adm-brokers__th,.adm-brokers__c,.adm-brokers__flags,.adm-brokers__line--tel{display:none}
+
+@media (min-width: 900px){
+  .app:has(.adm-brokers){max-width:1240px}
+  .adm-brokers{max-width:1180px;margin:0 auto}
+  .adm-brokers__tiles{grid-template-columns:repeat(4,1fr);gap:12px}
+  .adm-brokers__toolbar{display:flex;gap:12px;align-items:center;margin-top:12px}
+  .adm-brokers__toolbar .adm-brokers__search{margin-top:0;width:360px;flex:none}
+  .adm-brokers__toolbar .adm-brokers__chips{margin-top:0}
+  .adm-brokers__card{margin-top:14px}
+  .adm-brokers__row,.adm-brokers__th{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.1fr) minmax(0,.6fr) minmax(0,2.7fr) 20px;gap:12px;align-items:center;padding:10px 18px;min-height:60px}
+  .adm-brokers__th{min-height:40px;background:var(--b-surface-2);font:600 12px/16px var(--ab-f);color:var(--b-ink-2)}
+  .adm-brokers__c{display:block;font:500 13px/18px var(--ab-f);color:var(--b-ink-2);white-space:nowrap}
+  .adm-brokers__c--n{text-align:right;font:700 15px/20px var(--ab-n);color:var(--b-ink);font-variant-numeric:tabular-nums}
+  .adm-brokers__th .adm-brokers__c--n{font:600 12px/16px var(--ab-f);color:var(--b-ink-2)}
+  .adm-brokers__c--n small{font:400 12px/16px var(--ab-f);color:var(--b-ink-3)}
+  .adm-brokers__flags{display:flex;gap:6px;overflow:hidden}
+  .adm-brokers__open,.adm-brokers__pills,.adm-brokers__line--sub{display:none}
+  .adm-brokers__line--tel{display:block}
+}
