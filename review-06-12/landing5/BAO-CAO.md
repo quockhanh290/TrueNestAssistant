@@ -50,7 +50,7 @@ Bản Anh của thẻ m5 vẫn như trước: chat tiếng Việt và ảnh mini
 
 ## Đổi «kho căn» → «danh mục cho thuê» (commit d0307dd6)
 - Đổi 11 câu bản Việt; bản Anh, khoá và đường dẫn giữ nguyên. `git grep -ni "kho căn" -- landing` rỗng. Ảnh: `khocan/`.
-- Còn chữ «kho» đứng riêng ở 8 chỗ, chưa đổi, chờ Khanh quyết:
+- (Đã đổi theo duyệt 06/12, xem mục «8 chỗ kho» cuối tệp.) Còn chữ «kho» đứng riêng ở 8 chỗ:
   «tạm ẩn khỏi kho những căn…», «tạm ẩn khỏi kho công khai», «kho chỉ hiển thị một lần…» (Hỏi đáp: «Danh mục cho
   thuê công khai là gì?», chữ «kho» giờ không còn gì phía trước để chỉ tới), «kho chỉ hiển thị tin có giá thấp nhất»,
   «gỡ khỏi kho khi…», «Số liệu lượt xem kho công khai», và thân tiểu mục C («trang kho chung…», «Kho chỉ hiển thị…»).
@@ -75,3 +75,9 @@ Bản Anh của thẻ m5 vẫn như trước: chat tiếng Việt và ảnh mini
 | E mẫu MG / thẻ liên MG | trên nhánh | B, C ở trên |
 | E bảng gói | CHỜ | đợi báo nhánh đổi gói lên staging |
 Không mục nào CHƯA LÊN hoặc LỆCH ngoài hai chỗ đang chờ deploy, nên không có commit sửa thêm.
+
+## 8 chỗ «kho» → «danh mục» + tiêu đề Điều khoản bản Anh (Khanh duyệt 06/12)
+- Đã xác minh: 8 chỗ ở Hỏi đáp (3) và Điều khoản (5) đổi «kho» → «danh mục»; thân tiểu mục 08 đúng hai câu duyệt, phần còn lại nguyên văn. Bản dựng 3 trang: 0 chữ «kho» đứng riêng trong bản Việt.
+- Tiêu đề tiểu mục 08 bản Anh: «TrueNest rental catalogue».
+- Test landing 49 đạt. Ảnh 390 sáng/tối: `kho8/`.
+- Còn một chữ «Kho» trong màn mini app vẽ lại ở thẻ demo («5 căn khớp trong Kho», `landing/src/js/home-4.js`): đây là chữ của app, giữ nguyên tới khi app đổi.
