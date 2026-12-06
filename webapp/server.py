@@ -42,6 +42,7 @@ from contextlib import closing
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATIC_DIR = os.path.realpath(os.path.join(HERE, "static"))
+STATIC_MIN_DIR = os.path.realpath(os.path.join(HERE, "static-min"))   # MINIFY 06/12: build output, gitignored
 
 sys.path.insert(0, HERE)
 if ROOT not in sys.path:
@@ -1797,6 +1798,12 @@ class Handler(BaseHTTPRequestHandler):
             inside = os.path.commonpath([full, STATIC_DIR]) == STATIC_DIR
         except ValueError:  # another drive, e.g. "C:/..."
             inside = False
+        if inside and full.endswith(".js") and os.environ.get("WEBAPP_MIN", "1") != "0":
+            # MINIFY 06/12: serve the build-time minified copy (tools/build/build_static.mjs) when it exists;
+            # the readable source stays in webapp/static. Same relative path, so the join/realpath check above held.
+            mini = os.path.join(STATIC_MIN_DIR, os.path.relpath(full, STATIC_DIR))
+            if os.path.isfile(mini):
+                return mini, True
         return full, inside
 
     def _v2(self, rest):

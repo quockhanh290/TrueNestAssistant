@@ -56,3 +56,6 @@ tools/kho_label/labels.jsonl
 
 # Zalo/WhatsApp bridge -> bot photo spool (bridge_save.spool_root)
 bridge_inbox/
+
+webapp/static-min/
+tools/build/node_modules/

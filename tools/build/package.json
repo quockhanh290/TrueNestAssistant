@@ -1,0 +1,8 @@
+{
+  "name": "truenest-build",
+  "private": true,
+  "description": "Build-time only: minify the JS served to the public. Never loaded at runtime.",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
