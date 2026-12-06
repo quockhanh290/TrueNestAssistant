@@ -346,10 +346,14 @@ class TestLandingBuild(unittest.TestCase):
         pre = idx[idx.index('id="plan-pre"'):]
         pre = pre[:pre.index("</ul>")]
         items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', pre)
-        self.assertEqual(items[-2:], [(' class="pg"', "Khách từ TrueNest"), (' class="hl"', "Được báo khách mới trước (vài giây)")])
-        self.assertIn((' class="hl"', "Trang môi giới cá nhân mang tên bạn"), items)
+        # Khanh 06/12 (lần 2): nhóm «Premium only» cuối danh sách, hai dòng tô nổi, không còn «Khách từ TrueNest» bên Premium
+        self.assertEqual(items[-4:], [("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"),
+                                      (' class="pg"', "Premium only"),
+                                      (' class="hl"', "Trang môi giới cá nhân mang tên bạn"),
+                                      (' class="hl"', "Được báo khách mới trước (vài giây)")])
+        self.assertNotIn("Khách từ TrueNest", pre)
         self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
-        self.assertIn('<span data-l="en">Renters from TrueNest</span>', pre)
+        self.assertIn('<span data-l="en">Premium only</span>', pre)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
