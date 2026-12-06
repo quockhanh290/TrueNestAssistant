@@ -25,7 +25,7 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 | G1 | **Câu từ chối cho người ngoài nhóm gửi được thật** (**ĐẠT 06/12 theo điều phối**: câu từ chối tới tài khoản thử sau deploy `d276bd73`; tôi chưa tự kiểm. Phải thử lại sau khi dọn DB) | Dùng một tài khoản Telegram thứ hai KHÔNG ở trong nhóm, mở @truenest_assistant_stagingbot, bấm Bắt đầu rồi gửi một tin chữ, một ảnh, một lần bấm nút | Khanh (tài khoản phụ) + phiên đang sửa lỗi | Tài khoản phụ nhận đúng một câu «TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm ạ.» kèm nút «Tham gia nhóm thử nghiệm»; **không** có dòng lỗi `rate_limit_args` mới trong `bot.log` sau lần thử |
 | G2 | **Người trong nhóm được qua** | Tài khoản phụ xin vào nhóm, Khanh duyệt, rồi mở bot gửi tin | Khanh | Trong 1 phút sau khi được duyệt, bot trả lời bình thường (xem ghi chú dưới bảng về độ trễ) |
 | G3 | **Người rời nhóm bị chặn lại, dữ liệu còn** | Tài khoản phụ rời nhóm, đợi 11 phút, gửi tin | Khanh | Nhận lại câu từ chối; vào lại nhóm thì dùng tiếp, căn cũ còn |
-| G4 | **Nút «Không có căn hợp»** | Xem màn Danh sách môi giới và thẻ gợi ý căn có nút này chưa; bấm thử | Phiên ADMINBROKERS + Khanh duyệt chữ nút | Nút có trong build staging **và** chữ nút do Khanh duyệt nguyên văn. Hiện: chữ nút chưa duyệt, code lượt 3 chưa thấy gộp **[chưa kiểm]**. Có thể **hoãn** nếu Khanh chấp nhận đợt 1 chưa có nút này (xem câu hỏi Q3) |
+| G4 | **Nút «Không có căn hợp»** | Mở màn có nút trên staging, bấm thử | Điều phối + Khanh | Điều phối báo (06/12): đã lên main `852c509e` + staging (ADMINBROKERS lượt 3) **[tôi chưa tự kiểm]**. Còn cần chữ nút do Khanh duyệt nguyên văn (không thấy bằng chứng đã duyệt) |
 | G5 | **Landing đọc số từ Quản trị** | Mở truenest.vn bản Việt và Anh ở 390px và máy tính; đổi thử một số ở Quản trị (với số không phải tiền) và xem landing đổi; tắt máy chủ app thử xem landing hiện số in sẵn | Phiên LANDING4 + Khanh | Số trên landing khớp Quản trị; công tắc nhóm bật thì nút «Tham gia nhóm thử nghiệm» hiện ở đáy trang; không còn chữ giá cũ. Lưu ý: truenest.vn đang đọc giá từ staging, **không đổi số tiền trên staging nếu chưa hỏi Khanh** |
 | G6 | **Link /s/ của môi giới ngoài nhóm: đóng** (Khanh quyết 06/12) | Sau khi nhánh `claude/remindgate2b-0612` gộp và deploy: cho một tài khoản thử rời nhóm, đợi tới lần làm mới trạng thái nhóm (30 giây một lượt, `bot.py` job `groupgate_refresh`), mở link /s/ cũ của họ bằng trình duyệt ẩn danh; rồi cho vào lại nhóm và mở lại | Khanh/điều phối | Rời nhóm: link hiện màn «không tìm thấy», không đặt lịch được; vào lại nhóm: link mở lại. Hiện **chưa gộp** (xem ghi chú G6) |
 | G7 | **Nhóm bật «duyệt từng người»** | Telegram › nhóm › Quản lý › Link mời › link `t.me/+P6x_t1ObSwxhYTg5` › «Request admin approval» đang bật | Khanh | Công tắc bật; tài khoản phụ xin vào thì Khanh thấy yêu cầu chờ |
@@ -311,7 +311,7 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 
 1. Bản sao lưu R2 đã bật chưa (G12), DB đã dọn chưa (G14).
 2. Ảnh đại diện hai bot và nhãn Ember mới (G10).
-3. Nút «Không có căn hợp» đã gộp chưa (G4); landing 4 bước 1 đã deploy staging chưa (cd4f7e11 chỉ là commit, chưa thấy ghi deploy).
+3. Chữ nút «Không có căn hợp» đã được Khanh duyệt chưa (nút đã lên main + staging theo điều phối, G4); landing 4 bước 1 đã deploy staging chưa (cd4f7e11 chỉ là commit, chưa thấy ghi deploy).
 4. Tệp số đếm Radar thật trên VPS (code đã gộp; Khanh nói phía Radar xong; mục 2.5).
 5. Cờ `CONSENT_GATE_ENABLED` trên staging đang bật hay tắt; ba văn bản pháp lý đang ở dạng nháp.
 6. Danh sách 15–20 môi giới: Khanh có, tôi chưa thấy.
@@ -332,9 +332,8 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 - **P3** lead Radar + đền đáp bổ sung: **mức an toàn** (số đếm + nhu cầu ẩn danh theo ô trong bản tin sáng + lead thật qua Ember); không hứa lead Radar trong lời mời; **không thêm D và C**; thêm câu hỏi luật sư.
 - **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn** (đối chiếu nhánh `claude/remindgate2b-0612` ở mục 1, ghi chú G6).
 
-- **P2** gói trước giờ mời (chốt 06/12, theo đề xuất): (1) dọn DB theo 8 bước ở mục 9, điều phối nhập tay cài đặt, **chưa sửa script tối nay**; (2) làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (điều phối đã giao việc); (3) **mời khi chưa có nút «Không có căn hợp»**; (4) **không làm chuông báo yêu cầu vào nhóm**.
-
 ### Còn mở
+- **P2** gói trước giờ mời (điều phối đang giải thích cho Khanh; **chưa chốt**): (a) ~~mời khi chưa có nút «Không có căn hợp»~~ **hết là câu hỏi**: nút đã lên main `852c509e` và staging (ADMINBROKERS lượt 3, theo điều phối báo 06/12; tôi chưa tự kiểm); (b) làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ; điều phối đã giao việc nhưng Khanh chưa duyệt); (c) không làm chuông báo yêu cầu vào nhóm; (d) dọn DB theo 8 bước, điều phối nhập tay cài đặt, chưa sửa script tối nay.
 - **`CONSENT_GATE_ENABLED`** chưa hỏi: đề xuất giữ tắt trong đợt thử (văn bản pháp lý còn nháp).
 - **Câu từ phân tích G6:** khách đã có lịch xem đang chờ hoặc đã xác nhận thì trang /s/ của môi giới đã rời nhóm có còn mở không (nhánh WIP `claude/remindgate2b-0612` đang giữ mở). Tôi nghiêng về giữ mở.
 
