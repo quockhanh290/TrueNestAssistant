@@ -22,6 +22,8 @@ class GuardBase(unittest.TestCase):
     ENV = {}
 
     def setUp(self):
+        import db
+        db.init_db()
         public_rate.clear()
         public_guard.clear()
         self.env = patch.dict(os.environ, dict({"PUBLIC_UA_BLOCK": "0"}, **self.ENV))
@@ -132,6 +134,66 @@ class CookieTest(GuardBase):
             self.assertIsNone(self.req("/kho", ip="21.0.0.5")[2].getheader("Set-Cookie"))
             for _ in range(6):
                 self.assertNotEqual(self.req("/api/kho/market", ip="21.0.0.5")[0], 429)
+
+
+class DistinctTest(GuardBase):
+    ENV = {"PUBLIC_MEDIA_DISTINCT": "2", "PUBLIC_LISTING_DISTINCT": "3"}
+
+    def test_media_distinct_cap(self):
+        ip = "31.0.7.7"
+        for n in ("a.jpg", "b.jpg", "a.jpg", "a.jpg.thumb.jpg"):
+            self.assertNotEqual(self.req("/media/" + n, ip=ip)[0], 429, n)     # repeats and the thumb of a seen id are free
+        self.assertEqual(self.req("/media/c.jpg", ip=ip)[0], 429)
+        self.assertNotEqual(self.req("/media/a.jpg", ip=ip)[0], 429)           # a seen id still served
+        self.assertNotEqual(self.req("/media/c.jpg", ip="31.0.0.2")[0], 429)   # other IP
+        self.assertEqual(self.sent, ["Cảnh báo cào: IP đuôi …1077 chạm giới hạn ảnh khác nhau 1 lần trong 10 phút."])
+
+    def test_listing_distinct_cap_kho_and_m(self):
+        ip = "31.0.8.8"
+        for i in ("x1", "x2", "x3", "x1"):
+            self.assertNotEqual(self.req("/api/kho/" + i, ip=ip)[0], 429, i)
+        self.assertEqual(self.req("/api/kho/x4", ip=ip)[0], 429)
+        self.assertEqual(self.req("/m/slug/other", ip=ip)[0], 429)             # shares the listing counter per kind
+        self.assertNotEqual(self.req("/api/kho/market", ip=ip)[0], 429)       # market/event are not listings
+        self.assertEqual(self.sent, ["Cảnh báo cào: IP đuôi …1088 chạm giới hạn căn khác nhau 1 lần trong 10 phút."])
+        self.assertNotIn("31.0.8.8", self.sent[0])
+
+    def test_under_cap_and_switch_off(self):
+        for i in ("y1", "y2"):
+            self.assertNotEqual(self.req("/api/kho/" + i, ip="31.0.9.9")[0], 429)
+        with patch.dict(os.environ, {"PUBLIC_DISTINCT": "0"}):
+            for i in range(6):
+                self.assertNotEqual(self.req("/media/z%d.jpg" % i, ip="31.0.9.1")[0], 429)
+
+
+class GuessTest(GuardBase):
+    ENV = {"PUBLIC_GUESS_MAX": "5"}
+
+    def test_many_404_blocks_then_few_do_not(self):
+        ip = "41.0.1.2"
+        for i in range(4):
+            self.assertEqual(self.req("/m/nosuch%d" % i, ip=ip)[0], 404)
+        self.assertEqual(self.req("/m/nosuch9", ip=ip)[0], 404)                  # 5th reaches the limit
+        for p in ("/m/nosuch10", "/api/m/nosuch/listings", "/api/kho/zzz", "/s/nosuchtoken"):
+            self.assertEqual(self.req(p, ip=ip)[0], 429, p)
+        self.assertEqual(self.sent, ["Cảnh báo cào: IP đuôi …1012 chạm giới hạn đoán sai 5 lần trong 10 phút."])
+        self.assertEqual(self.req("/kho", ip=ip)[0], 429)
+
+    def test_two_typos_are_fine_and_block_ends(self):
+        ip = "41.0.2.2"
+        self.assertEqual(self.req("/m/typo1", ip=ip)[0], 404)
+        self.assertEqual(self.req("/m/typo2", ip=ip)[0], 404)
+        self.assertEqual(self.req("/kho", ip=ip)[0], 200)
+        public_guard.clear()
+        for i in range(5):
+            public_guard.note_response("GET", "/m/q%d" % i, 404, ip, now=100.0)
+        self.assertTrue(public_guard.is_guess_blocked(ip, now=100.0 + 599))
+        self.assertFalse(public_guard.is_guess_blocked(ip, now=100.0 + 601))
+
+    def test_switch_off(self):
+        with patch.dict(os.environ, {"PUBLIC_GUESS": "0"}):
+            for i in range(8):
+                self.assertEqual(self.req("/m/nosuch%d" % i, ip="41.0.3.3")[0], 404)
 
 
 if __name__ == "__main__":

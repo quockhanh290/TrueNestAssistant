@@ -16,6 +16,7 @@ import hmac
 import ipaddress
 import logging
 import os
+import re
 import threading
 import time
 
@@ -69,6 +70,10 @@ def clear():
         _suspects.clear()
         _trap_hits.clear()
     _tight.clear()
+    with _lock:
+        _distinct.clear()
+        _guesses.clear()
+        _blocked.clear()
 
 
 # ---- Layer 1: honeypot -------------------------------------------------------------------------------------------
@@ -139,10 +144,20 @@ def pre(method, path, ip, headers):
         if is_trap_path(path) and _on("PUBLIC_TRAP"):
             note_trap(ip)
             return 404, {"error": "not_found"}
-        if not is_scrape_surface(path) or _is_local(ip):
+        if _is_local(ip):
+            return None
+        if method == "GET" and _SHARE.fullmatch(path) and _on("PUBLIC_GUESS") and is_guess_blocked(ip):
+            return 429, {"error": "rate_limited"}
+        if not is_scrape_surface(path):
             return None
         if _on("PUBLIC_TRAP") and is_suspect(ip):
             return 429, {"error": "rate_limited"}
+        if _on("PUBLIC_GUESS") and is_guess_blocked(ip):
+            return 429, {"error": "rate_limited"}
+        if method == "GET" and _on("PUBLIC_DISTINCT"):
+            kind, ident = distinct_key(path)
+            if kind and not distinct_allow(kind, ident, ip):
+                return 429, {"error": "rate_limited"}
         if _on("PUBLIC_COOKIE_TIER") and path.startswith(("/api/kho", "/api/m/")) and not cookie_ok(headers):
             if not _tight_hit(ip):
                 log.warning("public_guard no-cookie tight limit ip=%s", _digest(ip)[:8])   # log only, no ops message
@@ -217,3 +232,112 @@ def set_cookie_header(handler, status, ctype):
             COOKIE, _cookie_value(int(time.time())), COOKIE_MAX_AGE, "; Secure" if secure else "")
     except Exception:
         return None
+
+
+# ---- Layer 3: distinct ids per IP per hour ----------------------------------------------------------------------
+DISTINCT_WINDOW = 3600.0
+_distinct = {}      # (digest, kind) -> {id: monotonic time last seen}
+_DISTINCT_LIMITS = {"ảnh khác nhau": ("PUBLIC_MEDIA_DISTINCT", 1500), "căn khác nhau": ("PUBLIC_LISTING_DISTINCT", 300)}
+_NOT_LISTING = {"market", "event"}
+
+
+def distinct_key(path):
+    """(label, id) for the paths layer 3 counts, else (None, None). Label doubles as the alert kind."""
+    if path.startswith("/media/"):
+        name = path[len("/media/"):]
+        if name.endswith(".thumb.jpg"):
+            name = name[:-len(".thumb.jpg")]
+        return ("ảnh khác nhau", name) if name else (None, None)
+    if path.startswith("/api/kho/"):
+        ident = path[len("/api/kho/"):].strip("/")
+        if ident and ident not in _NOT_LISTING and "/" not in ident and not ident.startswith(TRAP_PREFIX):
+            return "căn khác nhau", ident
+    if path.startswith("/m/"):
+        parts = [x for x in path[3:].split("/") if x]
+        if len(parts) >= 2:
+            return "căn khác nhau", parts[0] + "/" + parts[1]
+    return None, None
+
+
+def distinct_allow(kind, ident, ip, now=None):
+    """True = this id may be served (new id under the cap, or an id already seen this hour). Over the cap: bot-ops alert."""
+    try:
+        if _is_local(ip):
+            return True
+        now = time.monotonic() if now is None else now
+        env, default = _DISTINCT_LIMITS[kind]
+        limit = _int(env, default)
+        key = (_digest(ip), kind)
+        with _lock:
+            seen = _distinct.setdefault(key, {})
+            for k in [k for k, t in seen.items() if now - t >= DISTINCT_WINDOW]:
+                del seen[k]
+            if ident in seen or len(seen) < limit:
+                seen[ident] = now
+                if len(_distinct) > 20000:
+                    for k in [k for k, v in _distinct.items() if not v]:
+                        _distinct.pop(k, None)
+                return True
+        log.warning("public_guard distinct over cap kind=%s ip=%s", kind, key[0][:8])
+        _alert(kind, ip, None, now)
+        return False
+    except Exception:
+        log.warning("public_guard.distinct failed", exc_info=True)
+        return True
+
+
+# ---- Layer 4: wrong guesses (404) ---------------------------------------------------------------------------------
+GUESS_WINDOW = 600.0
+_guesses = {}       # digest -> [monotonic times]
+_blocked = {}       # digest -> monotonic until
+_SHARE = re.compile(r"/s/[^/]+")
+
+
+def _is_guess_path(method, path):
+    if method != "GET" or is_trap_path(path):
+        return False
+    if _SHARE.fullmatch(path) or path.startswith(("/m/", "/api/m/")):
+        return True
+    if path.startswith("/api/kho/"):
+        ident = path[len("/api/kho/"):].strip("/")
+        return bool(ident) and ident not in _NOT_LISTING
+    return False
+
+
+def is_guess_blocked(ip, now=None):
+    now = time.monotonic() if now is None else now
+    d = _digest(ip)
+    with _lock:
+        until = _blocked.get(d)
+        if until is None:
+            return False
+        if until <= now:
+            _blocked.pop(d, None)
+            return False
+        return True
+
+
+def note_response(method, path, status, ip, now=None):
+    """Called by Handler._send with the final status: counts 404s on guessable paths. Never raises."""
+    try:
+        if status != 404 or not _on("PUBLIC_GUESS") or _is_local(ip) or not _is_guess_path(method, path):
+            return
+        now = time.monotonic() if now is None else now
+        d = _digest(ip)
+        limit = _int("PUBLIC_GUESS_MAX", 30)
+        with _lock:
+            hits = [t for t in _guesses.get(d, ()) if now - t < GUESS_WINDOW]
+            hits.append(now)
+            if len(hits) < limit:
+                _guesses[d] = hits
+                if len(_guesses) > 20000:
+                    for k in [k for k, v in _guesses.items() if not v or now - v[-1] >= GUESS_WINDOW]:
+                        _guesses.pop(k, None)
+                return
+            _guesses.pop(d, None)
+            _blocked[d] = now + _int("PUBLIC_GUESS_BLOCK_SECONDS", 600)
+            n = len(hits)
+        log.warning("public_guard guessing ip=%s n=%d", d[:8], n)
+        _alert("đoán sai", ip, n, now)
+    except Exception:
+        log.warning("public_guard.note_response failed", exc_info=True)

@@ -1070,6 +1070,10 @@ class Handler(BaseHTTPRequestHandler):
         elif isinstance(body, str):
             body = body.encode()
         try:
+            public_guard.note_response(self.command, urlparse(self.path or "").path, status, self._client_ip())   # L4
+        except Exception:
+            pass
+        try:
             body = public_guard.decorate(self, status, body, ctype)   # PUBLICGUARD: hidden link in /kho and /m pages
         except Exception:
             pass
