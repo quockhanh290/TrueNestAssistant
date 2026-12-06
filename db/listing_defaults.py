@@ -37,6 +37,10 @@ def migrate(conn) -> None:
             offered_at REAL NOT NULL,
             PRIMARY KEY (broker_id, field)
         );
+        CREATE TABLE IF NOT EXISTS broker_listing_default_offer_optout (
+            broker_id INTEGER PRIMARY KEY,
+            opted_out_at REAL NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS broker_listing_default_onboarding (
             broker_id INTEGER PRIMARY KEY,
             outcome TEXT NOT NULL,
@@ -183,10 +187,47 @@ def _offerable(field: str, value, defaults: dict) -> bool:
     return field in FIELDS and _label(field, value) is not None and field not in defaults
 
 
+# LDEFSKIP (Khanh 06/12): "Không hỏi nữa" turns every default offer off for this broker, for good.
+# /macdinh still sets a default. Copy below is the proposal in review-06-12/ldefskip-cau-cho-duyet.md.
+COPY = {
+    "yes": {"vi": "Dùng làm mặc định", "en": "Use as default"},
+    "no": {"vi": "Không", "en": "No"},
+    "stop": {"vi": "Không hỏi nữa", "en": "Don't ask again"},
+    "said_no": {
+        "vi": "Ok, em vẫn hỏi «{field}» như cũ. Muốn đặt mặc định lúc nào cũng được bằng /macdinh.",
+        "en": "Ok, I'll keep asking about \"{field}\". You can set a default any time with /macdinh."},
+    "said_stop": {
+        "vi": "Ok, em không mời đặt mặc định nữa. Muốn đặt lúc nào cũng được bằng /macdinh.",
+        "en": "Ok, I won't offer defaults any more. You can set one any time with /macdinh."},
+}
+
+
+def copy(key: str, lang: str = "vi", **kw) -> str:
+    return COPY[key]["en" if lang == "en" else "vi"].format(**kw)
+
+
+def offers_disabled(broker_id: int) -> bool:
+    with closing(connect()) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT 1 FROM broker_listing_default_offer_optout WHERE broker_id = ?",
+            (int(broker_id),)).fetchone()
+    return row is not None
+
+
+def disable_offers(broker_id: int) -> None:
+    with closing(connect()) as conn:
+        migrate(conn)
+        conn.execute(
+            "INSERT OR IGNORE INTO broker_listing_default_offer_optout(broker_id, opted_out_at)"
+            " VALUES (?,?)", (int(broker_id), time.time()))
+        conn.commit()
+
+
 def offer_candidates(broker_id: int, pairs) -> list[list[str]]:
     """Read-only: [[field, value_norm]] in FIELDS order, one per field, that could still be offered
     (valid choice, no default, never offered). Never writes."""
-    if onboarding_outcome(broker_id) is not None:   # DEFAULTS1 L3/L4: asked once, no per-field offers
+    if onboarding_outcome(broker_id) is not None or offers_disabled(broker_id):   # DEFAULTS1 L3/L4 / LDEFSKIP
         return []
     defaults = get_defaults(broker_id)
     wanted = {}
@@ -204,7 +245,7 @@ def offer_candidates(broker_id: int, pairs) -> list[list[str]]:
 
 def offer_after_answer(broker_id: int, field: str, value) -> dict | None:
     """First answer to one of the four questions: offer it as a default, once per field."""
-    if onboarding_outcome(broker_id) is not None:   # DEFAULTS1 L3/L4: asked once, no per-field offers
+    if onboarding_outcome(broker_id) is not None or offers_disabled(broker_id):   # DEFAULTS1 L3/L4 / LDEFSKIP
         return None
     if not _offerable(field, value, get_defaults(broker_id)):
         return None
@@ -221,8 +262,9 @@ def offer_after_answer(broker_id: int, field: str, value) -> dict | None:
     return {
         "text": f"Dùng «{label}» làm mặc định cho các tin sau? Lần sau em tự điền và ghi rõ "
                 "trên thẻ, vẫn sửa được. Đổi lại bất cứ lúc nào bằng /macdinh.",
-        "options": [("Dùng làm mặc định", f"ldef:set:{field}:{value}"),
-                    ("Không", f"ldef:no:{field}")],
+        "options": [(copy("yes"), f"ldef:set:{field}:{value}"),
+                    (copy("no"), f"ldef:no:{field}"),
+                    (copy("stop"), f"ldef:stop:{field}")],
     }
 
 

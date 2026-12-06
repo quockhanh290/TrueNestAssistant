@@ -30,7 +30,7 @@ _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
 # EDITREPLY (Khanh 29/11): the answers to a typed edit after "muốn sửa gì?" (listings/edit_pick.py:
 # Lưu / Sửa lại, and Đây là khách mới / Huỷ when nothing was read) reach Zalo/WA as numbers too.
 ADDITIVE_PREFIXES = ("paste:unphoto:",)   # DUPQNUM: choices that stay open beside a later message of the same post
-BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:", "ldef:stop:",
                           # BRIDGECLIENT2 (3) (Khanh 29/11): "cập nhật hàng" after the match results;
                           # bridge_save.answer_to_bot answers "Cập nhật ngay" with a mini-app link.
                           "enrich:start", "enrich:later",

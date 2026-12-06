@@ -123,7 +123,7 @@ def test_offer_after_answer_once_per_field_and_never_when_default_exists(broker)
     o = ld.offer_after_answer(broker, "deposit_months", "1")
     assert o and "mặc định" in o["text"] and "Cọc 1 tháng" in o["text"]
     datas = [d for _, d in o["options"]]
-    assert datas == ["ldef:set:deposit_months:1", "ldef:no:deposit_months"]
+    assert datas == ["ldef:set:deposit_months:1", "ldef:no:deposit_months", "ldef:stop:deposit_months"]
     assert ld.offer_after_answer(broker, "deposit_months", "2") is None      # đã hỏi rồi
     assert ld.offer_after_answer(broker, "bedrooms", "2") is None            # ngoài 4 trường
     ld.set_default(broker, "min_lease_months", "6")

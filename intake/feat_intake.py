@@ -5126,12 +5126,13 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
 
 async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_id, pn,
                                        via_callback, reply_to_message_id=None):
-    async def _say(text, kb=None):
+    async def _say(text, kb=None, parse_mode=None):
+        extra = {"parse_mode": parse_mode} if parse_mode else {}   # LDEFSKIP: only when the text carries tags
         if via_callback:
             query = getattr(update_or_q, "callback_query", update_or_q)
-            await query.edit_message_text(text, reply_markup=kb)
+            await query.edit_message_text(text, reply_markup=kb, **extra)
         else:
-            await update_or_q.message.reply_text(text, reply_markup=kb)
+            await update_or_q.message.reply_text(text, reply_markup=kb, **extra)
 
     l = db.get_listing(listing_id)
     if not l:
@@ -5262,7 +5263,9 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
     # optional-fields hint and milestone tip in that same message; the
     # optional follow-up state above remains available for a typed answer.
     batch_kb = InlineKeyboardMarkup(batch_rows)
-    save_text = f"Đã lưu ✅ ({title})\n\nNhập tiếp căn nữa không?"
+    # LDEFSKIP: the milestone tip carries <b> tags, so this message goes out as HTML (title escaped);
+    # without parse_mode Telegram printed the tags literally. The bridge strips tags itself.
+    save_text = f"Đã lưu ✅ ({html.escape(str(title))})\n\nNhập tiếp căn nữa không?"
     if optional_missing:
         save_text += ("\n\nGợi ý bổ sung sau (không ảnh hưởng việc đã lưu): "
                       + ", ".join(optional_missing) + ".")
@@ -5278,7 +5281,7 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
     except Exception:
         log.warning("proactive listing tip failed", exc_info=True)
     with relay_as("saved") if bridge_db.active_channel(uid) else nullcontext():
-        await _say(save_text, batch_kb)
+        await _say(save_text, batch_kb, parse_mode="HTML")
     await _promote_next_confirming(ctx, chat_id, uid)
     return True
 
@@ -8783,8 +8786,8 @@ async def _send_next_default_offer(ctx, uid, reply):
 
 
 async def _send_default_offer(reply, offer):
-    markup = InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data=data)
-                                    for label, data in offer["options"]]])
+    buttons = [InlineKeyboardButton(label, callback_data=data) for label, data in offer["options"]]
+    markup = InlineKeyboardMarkup([buttons[:1], buttons[1:]] if len(buttons) > 2 else [buttons])
     await reply(offer["text"], reply_markup=markup)
 
 
@@ -8809,7 +8812,7 @@ async def cmd_macdinh(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def ldef_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """ldef:set:<field>:<value> | ldef:no:<field> | ldef:clear:<field> | ldef:pick:<field> | ldef:menu"""
+    """ldef:set:<field>:<value> | ldef:no:<field> | ldef:stop:<field> | ldef:clear:<field> | ldef:pick:<field> | ldef:menu"""
     q = update.callback_query
     uid = q.from_user.id
     parts = (q.data or "").split(":")
@@ -8832,9 +8835,17 @@ async def ldef_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await q.edit_message_text(text, reply_markup=markup)
         elif action == "no":
             await q.answer()
-            await q.edit_message_text("Ok, em vẫn hỏi như cũ. Muốn đặt mặc định lúc nào cũng được bằng /macdinh.")
+            # LDEFSKIP: name the field, so three "Không" in a row are not the same sentence.
+            field_label = listing_defaults.FIELD_LABELS.get(field, field)
+            await q.edit_message_text(listing_defaults.copy("said_no", field=field_label))
             if _no_question_open(ctx):
                 await _send_next_default_offer(ctx, uid, q.message.reply_text)
+        elif action == "stop":
+            # LDEFSKIP: "Không hỏi nữa" - no more offers, held ones included; saved per broker.
+            listing_defaults.disable_offers(uid)
+            ctx.user_data.pop("pending_default_offers", None)
+            await q.answer()
+            await q.edit_message_text(listing_defaults.copy("said_stop"))
         elif action == "pick" and field in listing_defaults.FIELDS:
             await q.answer()
             rows = [[InlineKeyboardButton(lab, callback_data=f"ldef:set:{field}:{val}")]
