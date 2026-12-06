@@ -181,6 +181,27 @@ def _is_page(handler, status, ctype):
     return path == "/kho" or (path.startswith("/kho/") and not is_trap_path(path)) or path.startswith("/m/")
 
 
+def cache_headers(handler, status, ctype):
+    """06/12 PUBLICCACHE: headers that keep a shared cache (Cloudflare, proxies) from storing a per-visitor page.
+
+    GET text/html of /kho, /kho/<id>, /m/<slug>, /m/<slug>/<listing> (any status: the page carries a per-visitor tn_v
+    cookie and a per-IP/per-moment hidden link) and of /s/<token> (language follows Accept-Language) get
+    Cache-Control: private, no-store; Vary says what the body depends on. {} for everything else (media, static,
+    /api/public/*). Never raises."""
+    try:
+        if getattr(handler, "command", "GET") != "GET" or not str(ctype).startswith("text/html"):
+            return {}
+        from urllib.parse import urlparse
+        path = urlparse(handler.path or "").path
+        if path == "/kho" or path.startswith(("/kho/", "/m/")):
+            return {"Cache-Control": "private, no-store", "Vary": "Cookie"}
+        if path.startswith("/s/"):
+            return {"Cache-Control": "private, no-store", "Vary": "Accept-Language"}
+    except Exception:
+        pass
+    return {}
+
+
 def decorate(handler, status, body, ctype):
     """Called by Handler._send before the headers: adds the hidden link to the HTML of /kho and /m/ pages.
     Returns the body (bytes). Never raises."""

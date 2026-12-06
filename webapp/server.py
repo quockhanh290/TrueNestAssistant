@@ -1124,6 +1124,10 @@ class Handler(BaseHTTPRequestHandler):
             # H1: the declared body was not read; its bytes must never be parsed
             # as a next keep-alive request. send_header sets close_connection.
             self.send_header("Connection", "close")
+        _own = {str(k).lower() for k in (headers or {})}
+        for name, value in public_guard.cache_headers(self, status, ctype).items():   # PUBLICCACHE 06/12
+            if name.lower() not in _own:
+                self.send_header(name, value)
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
