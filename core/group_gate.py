@@ -214,22 +214,23 @@ def notice_due(uid):
     return True
 
 
-def _pronouns(uid):
-    """The broker address from its one owner (db.brokers.broker_pronoun), including the unchosen fallback."""
-    from db.brokers import broker_pronoun
-    try:
-        pn = broker_pronoun(uid)
-    except Exception:  # noqa: BLE001 - unreadable DB: same fallback as a broker with no row
-        pn = broker_pronoun(None)
-    return pn, pn[:1].upper() + pn[1:]
+def bot_refusal_text(uid=None, lang="vi"):
+    """One short line (Khanh 05/12 lượt 2); the invite link is never in the text, only on join_markup()."""
+    return gt.text("BOT_REFUSE" if invite_link() else "BOT_REFUSE_NO_LINK", lang)
 
 
-def bot_refusal_text(uid, lang="vi"):
+def join_markup(lang="vi"):
+    """Inline button «Tham gia nhóm thử nghiệm» opening the invite link; None when no link is set."""
     link = invite_link()
-    pn, cap = _pronouns(uid)
-    if link:
-        return gt.text("BOT_REFUSE", lang, pn=pn, Pn=cap, link=link)
-    return gt.text("BOT_REFUSE_NO_LINK", lang, pn=pn, Pn=cap)
+    if not link:
+        return None
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    return InlineKeyboardMarkup([[InlineKeyboardButton(gt.text("JOIN_BUTTON", lang), url=link)]])
+
+
+def public_config():
+    """GROUPGATE part of /api/public/config (landing): on/off and the invite link only, never the group id."""
+    return {"groupgate": bool(enabled()), "invite_link": invite_link() if enabled() else ""}
 
 
 def app_refusal(lang="vi"):
@@ -239,7 +240,7 @@ def app_refusal(lang="vi"):
             "error_vi": gt.text("APP_REFUSE" if link else "APP_REFUSE_NO_LINK", "vi"),
             "error_en": gt.text("APP_REFUSE" if link else "APP_REFUSE_NO_LINK", "en"),
             "title_vi": gt.text("APP_TITLE", "vi"), "title_en": gt.text("APP_TITLE", "en"),
-            "button_vi": gt.text("APP_BUTTON", "vi"), "button_en": gt.text("APP_BUTTON", "en"),
+            "button_vi": gt.text("JOIN_BUTTON", "vi"), "button_en": gt.text("JOIN_BUTTON", "en"),
             "invite_link": link}
 
 
@@ -272,7 +273,7 @@ async def send_refusal(bot, uid, lang="vi"):
         return False
     try:
         await bot.send_message(chat_id=uid, text=bot_refusal_text(uid, lang),
-                               disable_web_page_preview=True)
+                               reply_markup=join_markup(lang))
         return True
     except Exception:  # noqa: BLE001 - a broker who never started the bot cannot be messaged
         log.info("groupgate: refusal to %s not delivered", uid, exc_info=True)
@@ -320,10 +321,10 @@ async def bot_gate(update, context):
     if notice_due(user.id):
         try:
             if getattr(message.chat, "type", "private") == "private":
-                await message.reply_text(bot_refusal_text(user.id, lang), disable_web_page_preview=True)
+                await message.reply_text(bot_refusal_text(user.id, lang), reply_markup=join_markup(lang))
             else:   # a post in a broker group: answer privately, never in the group
                 await context.bot.send_message(chat_id=user.id, text=bot_refusal_text(user.id, lang),
-                                               disable_web_page_preview=True)
+                                               reply_markup=join_markup(lang))
         except Exception:  # noqa: BLE001
             log.info("groupgate: refusal to %s not delivered", user.id, exc_info=True)
     raise ApplicationHandlerStop

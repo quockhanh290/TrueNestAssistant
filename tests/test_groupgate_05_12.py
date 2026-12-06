@@ -180,11 +180,30 @@ class BotDoor(Base):
         update, ctx = fake_update(A), fake_context("left")
         with self.assertRaises(ApplicationHandlerStop):
             asyncio.run(group_gate.bot_gate(update, ctx))
-        text = update.message.reply_text.call_args.args[0]
-        self.assertIn(LINK, text)
-        from db.brokers import broker_pronoun
-        self.assertIn(broker_pronoun(A), text)    # the address comes from its one owner (fallback included)
+        call = update.message.reply_text.call_args
+        text = call.args[0]
+        self.assertNotIn(LINK, text)                         # lượt 2: link only on the button
+        self.assertEqual(text.count("\n"), 0)                # one short line
+        button = call.kwargs["reply_markup"].inline_keyboard[0][0]
+        self.assertEqual(button.text, "Tham gia nhóm thử nghiệm")
+        self.assertEqual(button.url, LINK)
         self.assertEqual(self.listings(A), 0)
+
+    def test_no_link_short_text_no_button(self):
+        with patch.dict(os.environ, {"GROUPGATE_INVITE_LINK": ""}):
+            update, ctx = fake_update(A), fake_context("left")
+            with self.assertRaises(ApplicationHandlerStop):
+                asyncio.run(group_gate.bot_gate(update, ctx))
+        call = update.message.reply_text.call_args
+        self.assertIn("Liên hệ TrueNest", call.args[0])
+        self.assertIsNone(call.kwargs["reply_markup"])
+
+    def test_bridge_refusal_carries_button(self):
+        ctx = fake_context("left")
+        self.assertTrue(asyncio.run(group_gate.send_refusal(ctx.bot, A)))
+        kw = ctx.bot.send_message.call_args.kwargs
+        self.assertNotIn(LINK, kw["text"])
+        self.assertEqual(kw["reply_markup"].inline_keyboard[0][0].url, LINK)
 
     def test_member_passes_through(self):
         update, ctx = fake_update(A), fake_context("member")
@@ -349,7 +368,7 @@ class RenterUntouched(unittest.TestCase):
 
     def test_app_texts_have_no_ban(self):
         from account import groupgate_text as gt
-        for key in ("APP_REFUSE", "APP_REFUSE_NO_LINK", "APP_TITLE", "APP_BUTTON", "BOT_REFUSE",
+        for key in ("APP_REFUSE", "APP_REFUSE_NO_LINK", "APP_TITLE", "JOIN_BUTTON", "BOT_REFUSE",
                     "BOT_REFUSE_NO_LINK", "CALLBACK_REFUSE", "INLINE_BUTTON"):
             self.assertNotIn("bạn", gt.TEXTS[key]["vi"].lower(), key)
         self.assertLessEqual(len(gt.TEXTS["INLINE_BUTTON"]["vi"]), 64)
