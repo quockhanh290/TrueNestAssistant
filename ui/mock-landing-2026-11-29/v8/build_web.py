@@ -17,6 +17,7 @@ import shutil
 from PIL import Image
 
 import build_all as A
+import brand_web as BW  # favicon, apple-touch, og (BRAND 06/12)
 
 V8 = pathlib.Path(__file__).resolve().parent
 OUT = V8 / 'web'
@@ -76,13 +77,17 @@ for _p in OUT.iterdir():                 # don sach ben trong (khong xoa chinh t
     shutil.rmtree(_p) if _p.is_dir() else _p.unlink()
 
 index = page(A.out_html)
+assert index.count('</title>') == 1
+index = index.replace('</title>', '</title>' + BW.WEB_HEAD, 1)
 (OUT / 'index.html').write_text(index, encoding='utf-8')
 for name in ('TrueNest-dieu-khoan.html', 'TrueNest-hoi-dap.html'):
     t = (V8 / name).read_text(encoding='utf-8')
     n = t.count('href="TrueNest-landing-v8.html')
     assert n >= 1, name
     t = t.replace('href="TrueNest-landing-v8.html', 'href="/')
+    t = t.replace('</title>', '</title><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png">', 1)
     (OUT / name).write_text(page(t), encoding='utf-8')
+BRAND_FILES = set(BW.copy_assets(OUT))
 (OUT / '_redirects').write_text('/TrueNest-landing-v8.html / 301\n', encoding='utf-8')
 
 # kiem: khong lo khoa, moi tep duoc tham chieu deu co, khong tep thua
@@ -91,6 +96,7 @@ for bad in ('googleapis', 'signature=', 'key=', 'href="TrueNest-landing-v8', 'hr
     assert bad not in allt, bad
 refs = set(re.findall(r'(?:img|fonts)/[0-9a-f]{12}\.(?:webp|woff2)', allt))
 files = {p.relative_to(OUT).as_posix() for p in OUT.rglob('*') if p.parent != OUT}
+assert all((OUT / f).is_file() for f in BRAND_FILES) and 'og-landing.jpg' in allt and 'favicon.ico' in allt
 assert refs == files, (refs ^ files)
 total = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
 print('anh', stats['img'], 'phong', stats['font'], '| nguon', round(stats['src_bytes'] / 1e6, 2), 'MB -> tep',

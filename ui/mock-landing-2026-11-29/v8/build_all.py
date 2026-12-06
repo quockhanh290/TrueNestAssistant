@@ -61,7 +61,7 @@ assert not re.search(r'#[0-9a-fA-F]{3,8}\b', ROUTER_CSS)
 
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            '<title>TrueNest · Daisy cho môi giới · Ember cho người thuê</title><script>' + B.HEAD_JS + '</script>'
+            '<title>TrueNest · Daisy cho môi giới · Ember cho người thuê</title>' + B.BW.FAVICON_HEAD + '<script>' + B.HEAD_JS + '</script>'
             '<style>' + B.TOKENS + '\n' + B.FONTS + '\n' + B.DEMO_CSS + '\n' + B.css + '\n' + K.CSS_KH + '\n' + ROUTER_CSS
             + '</style></head><body>'
             + '<div data-page="moi-gioi">' + mg + '</div><div data-page="nguoi-thue">' + kh + '</div>'

@@ -14,7 +14,9 @@ h1,h2,h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balan
 
 /* dau trang: nam tren nen cam cua man dau */
 .pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;--b-hd-bg:var(--b-bg,var(--b-hero-bg));--b-hd-fg:var(--b-ink,var(--b-hero-fg));--b-hd-btn:var(--b-hero-bg);--b-hd-btnfg:var(--b-hero-fg);background:var(--b-hd-bg);color:var(--b-hd-fg);border-bottom:1px solid var(--b-line)}
-.brand{font:700 21px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em}
+.brand{font:700 21px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:9px}
+/* logo Rc (BRAND 06/12): nen va net di qua token, toi tu doi theo data-scheme */
+.bm{flex:none;display:block;color:var(--b-on-primary)}.bm-bg{fill:var(--b-primary)}
 .ctl{display:flex;align-items:center;gap:2px}
 .pg-tg{min-height:44px;padding:0 10px;font-size:14px;border-radius:10px;user-select:none;opacity:.85}
 .pg-tg:hover{opacity:1}

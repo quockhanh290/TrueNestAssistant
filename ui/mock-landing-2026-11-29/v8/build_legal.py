@@ -6,6 +6,7 @@ lien he...) de o [CAN KHANH], khong tu dat dieu khoan. Moi cau chu phai duoc Kha
 Khong CDN, khong API key, khong URL ky (assert o cuoi).
 Ra: TrueNest-dieu-khoan.html, TrueNest-hoi-dap.html"""
 import pathlib, re, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import brand_web as BW  # logo Rc + favicon (BRAND 06/12)
 sys.stdout.reconfigure(encoding='utf-8')
 
 V8 = pathlib.Path(__file__).resolve().parent
@@ -65,7 +66,7 @@ def page(name, title_vi, title_en, kick_vi, kick_en, lede_vi, lede_en, upd_vi, u
                "[].forEach.call(document.querySelectorAll('a[data-keep]'),function(a){a.addEventListener('click',function(){"
                "var h=a.getAttribute('href'),i=h.indexOf('#'),b=i<0?h:h.slice(0,i),t=i<0?'':h.slice(i);"
                "if(d.getAttribute('data-lang')==='en')a.href=b+'?lang=en'+t;});});})();")
-    hd = ('<header class="pg-hd"><a class="brand" href="%s" data-keep>TrueNest</a><div class="ctl">'
+    hd = ('<header class="pg-hd"><a class="brand" href="%s" data-keep>' + BW.MARK + 'TrueNest</a><div class="ctl">'
           '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
           ''
           '<a class="pg-go" href="%s">%s</a></div></header>' % (LANDING, BOT_MG, L('Chat với Daisy', 'Chat with Daisy')))
@@ -78,7 +79,7 @@ def page(name, title_vi, title_en, kick_vi, kick_en, lede_vi, lede_en, upd_vi, u
              FAQ, cur_attr('faq'), L('Câu hỏi thường gặp', 'FAQ'), BOT_MG))
     html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            '<title>TrueNest · %s</title><script>%s</script><style>%s\n%s\n%s</style></head><body>%s<main id="top">%s%s</main>%s'
+            '<title>TrueNest · %s</title>' + BW.FAVICON_HEAD + '<script>%s</script><style>%s\n%s\n%s</style></head><body>%s<main id="top">%s%s</main>%s'
             '<script>%s</script></body></html>' % (title_vi, head_js, TOKENS, FONTS, css, hd, hero, body, ft, foot_js))
     assert not re.search(r'https?://(?!t\.me/)', html.replace('http://www.w3.org/2000/svg', '')), 'link ngoai / CDN'
     assert not re.search(r'AIza[0-9A-Za-z_-]{20,}|signature=|key=', html), 'key / URL ky'

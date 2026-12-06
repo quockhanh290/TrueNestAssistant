@@ -187,7 +187,7 @@ def fan(sfx, lang):
 FAN = fan('', 'vi') + fan('-en', 'en')
 SOON = L('Sắp ra mắt', 'Coming soon', 'span', ' class="soon"')
 BODY = (
-    '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
+    '<header class="pg-hd"><a class="brand" href="#top">' + B.BW.MARK + 'TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
     ''
     '<a class="pg-go" href="%s">%s</a></div></header>' % (MG_PAGE, L('Cho môi giới', 'For agents'))
@@ -235,7 +235,7 @@ assert not re.search(r'#[0-9a-fA-F]{3,8}\b', CSS_KH)
 BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            '<title>TrueNest · Ember cho người thuê (sắp ra mắt)</title><script>' + B.HEAD_JS + '</script>'
+            '<title>TrueNest · Ember cho người thuê (sắp ra mắt)</title>' + B.BW.FAVICON_HEAD + '<script>' + B.HEAD_JS + '</script>'
             '<style>' + B.TOKENS + '\n' + B.FONTS + '\n' + B.DEMO_CSS + '\n' + B.css + '\n' + CSS_KH + '</style></head><body>' + BODY
             + '<script>' + TN_IMG_JS + '</script>'
             + '<script>' + B.TN_JOURNEY_JS + '</script>'

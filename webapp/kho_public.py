@@ -297,7 +297,7 @@ def _versioned(url):
 _SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><title>TrueNest</title>
-{css}</head>
+{og}{favicon}{css}</head>
 <body><main id="kho" data-id="{ident}" data-lang="{lang}"></main>
 {js}</body></html>"""
 
@@ -308,4 +308,7 @@ def page(entry_id=None, lang=None, req=None):
         _track("visit", req, getattr(req, "client_ip", None))
     css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))
     js = "".join('<script src="%s"></script>' % _versioned(u) for u in _ASSETS if u.endswith(".js"))
-    return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js), 200
+    import share  # BRAND 06/12: og anh landing (da chot) + favicon (cung kieu import voi broker_page)
+    og = share._og_meta({"title": "TrueNest", "image": share.LANDING_OG_IMAGE})
+    return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js,
+                         og=og, favicon=share.FAVICON_LINKS), 200

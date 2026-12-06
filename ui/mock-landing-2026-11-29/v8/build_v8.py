@@ -24,6 +24,7 @@ TOKENS = styles[0]; assert '--b-bg' in TOKENS and 'data-palette="cl"' in TOKENS
 FONTS = '\n'.join(re.findall(r'@font-face\{[^}]*\}', styles[1])); assert FONTS.count('@font-face') >= 3
 # trinh phat demo chat cua v5 (demo.js) + anh man app (TN_IMG) + chi phan CSS cua demo (bo luat trang v5 trung lop voi v8)
 import sys; sys.path.insert(0, str(V8)); from demo_css import extract
+import brand_web as BW  # logo Rc + favicon (BRAND 06/12)
 SCRIPTS = re.findall(r'<script>(.*?)</script>', src, flags=re.S)
 TN_IMG_JS = next(s for s in SCRIPTS if s.startswith('window.TN_IMG='))
 TN_JOURNEY_JS = next(s for s in SCRIPTS if s.startswith('window.TN_JOURNEY='))  # du lieu cho cac man v5-* (JD())
@@ -569,7 +570,7 @@ FAN = ('<div class="fan" aria-hidden="true">'
        + shot('kh-de-xuat.jpg', 'f3', crop=None, sb=True) + '</div>')
 
 BODY = (
-    '<header class="pg-hd"><a class="brand" href="#top">TrueNest</a><div class="ctl">'
+    '<header class="pg-hd"><a class="brand" href="#top">' + BW.MARK + 'TrueNest</a><div class="ctl">'
     '<button class="pg-tg" id="langBtn" type="button" aria-label="Language / Ngôn ngữ"><span data-l="vi">English</span><span data-l="en">Tiếng Việt</span></button>'
     ''
     '<a class="pg-go" href="%s">%s</a></div></header>' % (BOT_MG, L('Chat với Daisy', 'Chat with Daisy'))
@@ -635,7 +636,7 @@ HEAD_JS = ("(function(){var d=document.documentElement,q=new URLSearchParams(loc
 BODY = EXTRA.botify(BODY)  # icon robot truoc moi chu Daisy/Ember (Khanh 04/12)
 out_html = ('<!doctype html><html lang="vi" data-palette="cl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            '<title>TrueNest · Daisy cho môi giới cho thuê</title><script>' + HEAD_JS + '</script>'
+            '<title>TrueNest · Daisy cho môi giới cho thuê</title>' + BW.FAVICON_HEAD + '<script>' + HEAD_JS + '</script>'
             '<style>' + TOKENS + '\n' + FONTS + '\n' + DEMO_CSS + '\n' + css + '</style></head><body>' + BODY
             + '<script>' + TN_IMG_JS + '</script>'
             + '<script>' + TN_JOURNEY_JS + '</script>'
