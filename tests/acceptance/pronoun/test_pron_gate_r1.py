@@ -388,18 +388,18 @@ def test_onboarding_question_is_capitalised_and_keeps_its_options(monkeypatch, t
     got = h.texts_to(uid, since)
     assert got, "no welcome"
     _collect(bad, "_onboard2_start", None, got[-1].split("\n")[-1],
-             'Anh/chị xưng hô với em là "anh" hay "chị" ạ?')
+             'Em gọi anh hay chị ạ?')
     since = len(h.outbox)
     _call(h.call(bot._onboard_ask_pronoun_msg, uid, text="x"), "_onboard_ask_pronoun_msg")
     got = h.texts_to(uid, since)
     assert got, "no question"
-    _collect(bad, "_onboard_ask_pronoun_msg", None, got[-1], "Anh/chị muốn em gọi là anh hay chị ạ?")
+    _collect(bad, "_onboard_ask_pronoun_msg", None, got[-1], "Em gọi anh hay chị ạ?")
     since = len(h.outbox)
     _call(bot.onboard_skip_phone(_query(h, uid, "onboard:skipphone"), h.ctx(uid)), "onboard_skip_phone")
     got = h.texts_to(uid, since)
     assert got, "no reply"
     _collect(bad, "onboard_skip_phone", None, got[-1],
-             "Dạ ok anh/chị, để sau cũng được ạ 😊\n\nAnh/chị muốn em gọi là anh hay chị ạ?")
+             "Dạ ok anh/chị, để sau cũng được ạ 😊\n\nEm gọi anh hay chị ạ?")
     h.close()
     assert not bad, bad
 

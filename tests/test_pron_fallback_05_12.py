@@ -35,3 +35,11 @@ def test_miniapp_first_paint_word_equals_server_fallback():
     src = (ROOT / "webapp/static/v2/ui2.js").read_text(encoding="utf-8-sig")
     m = re.search(r"var ADDRESS = '([^']*)';", src)
     assert m and m.group(1) == brokers.broker_pronoun(broker={})
+
+
+def test_pronoun_question_is_the_approved_sentence_everywhere():
+    src = (ROOT / "bot.py").read_text(encoding="utf-8-sig")
+    assert 'PRONOUN_QUESTION = "Em gọi anh hay chị ạ?"' in src
+    assert "xưng hô với em là" not in src and "muốn em gọi là anh hay chị" not in src
+    assert src.count("PRONOUN_QUESTION") == 4        # definition + welcome + typed flow + skip-phone
+    assert 'InlineKeyboardButton("Anh"' in src and 'InlineKeyboardButton("Chị"' in src
