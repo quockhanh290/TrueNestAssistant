@@ -309,6 +309,11 @@ class TestLandingBuild(unittest.TestCase):
         pre = idx[idx.index('id="plan-pre"'):]
         self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index("</ul>")])
         self.assertIn("Your own personal agent page", pre[:pre.index("</ul>")])
+        # A.8 (Khanh 06/12 sửa lại): Bước 1 bỏ «để bạn kiểm tra», bản Anh bỏ «for you to check»
+        self.assertIn("trong hệ thống quản lý của riêng bạn.</p>", idx)
+        self.assertIn("in your own management system.</p>", idx)
+        self.assertNotIn("để bạn kiểm tra", idx)
+        self.assertNotIn("for you to check", idx)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 

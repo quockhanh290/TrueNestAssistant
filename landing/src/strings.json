@@ -63,8 +63,8 @@
   "en": "Take in and standardize rental listings"
  },
  "idx.017": {
-  "vi": "Tạo tin mới hoặc chuyển tiếp tin đăng từ Telegram, WhatsApp, Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự động trích xuất thông tin và tạo trang tin cho thuê chuyên nghiệp trong hệ thống quản lý của riêng bạn để bạn kiểm tra.",
-  "en": "Create a new listing or forward a post from Telegram, WhatsApp or Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy extracts the details automatically and builds a professional listing page in your own management system for you to check."
+  "vi": "Tạo tin mới hoặc chuyển tiếp tin đăng từ Telegram, WhatsApp, Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự động trích xuất thông tin và tạo trang tin cho thuê chuyên nghiệp trong hệ thống quản lý của riêng bạn.",
+  "en": "Create a new listing or forward a post from Telegram, WhatsApp or Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy extracts the details automatically and builds a professional listing page in your own management system."
  },
  "idx.018": {
   "vi": "Khớp yêu cầu thuê của khách với thông tin nhà cho thuê tự động",
