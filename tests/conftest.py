@@ -33,6 +33,9 @@ os.environ.setdefault("GROUPGATE_ENABLED", "0")
 # same path that config captured, regardless of collection order.
 import test_flows as _test_flows  # noqa: E402
 _TMPDIR = _test_flows._TMPDIR
+# RENTERGATE (05/12): production default is mode 1 (only renters from a broker's link); the suite runs open (mode 3).
+# tests/test_rentergate_05_12.py sets its own mode per test (env sits below a DB row).
+os.environ.setdefault("RENTERGATE_MODE", "3")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _REAL_DB = _REPO_ROOT / "broker_bot.db"
