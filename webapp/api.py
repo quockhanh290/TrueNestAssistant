@@ -1724,7 +1724,7 @@ def decline_lead(broker_id, request_id):
     (renter.feat_renter_dispatch.nofit_cb). The renter is told nothing."""
     result = db.lead_decline.decline(request_id, broker_id)
     if not result.get("ok"):
-        return {"error": "not_lead", "error_vi": "Yêu cầu này không gửi cho bạn."}, 404
+        return {"error": "not_lead", "error_vi": f"Yêu cầu này không gửi cho {broker_pronoun(broker_id)}."}, 404
     return {"ok": True, "already": bool(result.get("already")),
             "text_vi": db.lead_decline.done_text(broker_id)}, 200
 
