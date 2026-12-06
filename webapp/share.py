@@ -265,9 +265,11 @@ def _availability_text(parsed, status, lang):
 def _facts(lst, number, lang="vi", stock=False):
     """Everything the page shows about one listing, privacy filtered.
 
-    Never reads street, alley_info or any free address field: clients see the
-    building name and the district only, until they choose the broker.
-    stock=True (BROKERKHO-DETAIL 04/12, the public /m/ page): no building name either, and the map stops at the ward.
+    Never reads alley_info, house number or any free address field. Text shown: the building name and the
+    district. The map link/image may use the street NAME (level 'street', labelled «Vị trí gần đúng») when the
+    listing does not match a building (Khanh 06/12: /s/ allows street names); never the house number or alley.
+    stock=True (BROKERKHO-DETAIL 04/12, the public /m/ page and /kho): no building name either, and the map is
+    forced to the ward level (no street).
     """
     p = master_schema.normalize_parsed(lst.get("parsed") or {})
     labels = listing_labels(p, lst.get("status"), lang)
