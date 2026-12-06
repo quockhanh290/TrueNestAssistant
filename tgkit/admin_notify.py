@@ -109,7 +109,7 @@ def _event_db():
 def _event_begin(text, topic):
     """One ops_events row (delivered still NULL) for a message about to be sent; its id, or None. Never raises."""
     try:
-        from db import ops_events
+        from account import ops_record  # lazy: tgkit must not import the db layer (CLI / disk-guard run without it)
         path = _event_db()
         if path is None:
             return None
@@ -117,9 +117,9 @@ def _event_begin(text, topic):
         scope = _SCOPE.get()
         kind = meta.get("kind") or (scope if scope in ops_topics.KIND_TOPIC else "") or ""
         source = meta.get("source") or _KIND_SOURCE.get(kind, "system")
-        return ops_events.record(meta.get("level") or _level_of(text), source, kind, ops_events.title_of(text),
-                                 detail=text, broker_id=meta.get("broker_id"), ref=meta.get("ref") or "",
-                                 topic=ops_topics.KEYS_OR_KIND.get(topic, topic), path=path)
+        return ops_record.begin(meta.get("level") or _level_of(text), source, kind, text,
+                                broker_id=meta.get("broker_id"), ref=meta.get("ref") or "",
+                                topic=ops_topics.KEYS_OR_KIND.get(topic, topic), path=path)
     except Exception as exc:  # noqa: BLE001 - recording never stops a message
         log.warning("admin_notify: ops event not recorded (%s)", type(exc).__name__)
         return None
@@ -129,8 +129,8 @@ def _event_end(event_id, ok, error=""):
     if not event_id:
         return
     try:
-        from db import ops_events
-        ops_events.mark_delivered(event_id, ok, error, path=_event_db())
+        from account import ops_record
+        ops_record.end(event_id, ok, error, path=_event_db())
     except Exception as exc:  # noqa: BLE001
         log.warning("admin_notify: ops event not closed (%s)", type(exc).__name__)
 
