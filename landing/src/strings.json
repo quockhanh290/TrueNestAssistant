@@ -557,8 +557,8 @@
   "en": "Pick times to view"
  },
  "idx.147": {
-  "vi": "Chọn các khung giờ bạn rảnh. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, số điện thoại của bạn chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.",
-  "en": "On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember confirms right away how many times went to how many agents, with an “Edit free times” button if you want to change them. When the agent confirms one, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends “Your viewing is booked” with the agent's name, number and the home; tap “View schedule” to open your booking. Only now does the agent receive your number."
+  "vi": "Chọn các khung giờ bạn rảnh. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.",
+  "en": "Choose the times you are free. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember passes them to the agents and lets you know as soon as a viewing is confirmed. With this process, your contact details are shared only with the agent of the home you chose, after they confirm a viewing time with you."
  },
  "idx.148": {
   "vi": "",

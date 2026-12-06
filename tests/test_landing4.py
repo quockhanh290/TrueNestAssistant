@@ -369,6 +369,13 @@ class TestLandingBuild(unittest.TestCase):
             self.assertIn(txt, kh)
         self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
         self.assertNotIn("Real screens and messages from the test build", kh)
+        # A7 (Khanh duyệt 06/12): bước 3 — liên hệ chỉ tới môi giới của căn khách chọn, sau khi họ xác nhận giờ
+        self.assertIn("Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã "
+                      "chọn, sau khi họ xác nhận giờ xem với bạn.</p>", kh)
+        self.assertIn("your contact details are shared only with the agent of the home you chose, after they "
+                      "confirm a viewing time with you.</p>", kh)
+        self.assertNotIn("số điện thoại của bạn chỉ được chia sẻ", kh)
+        self.assertNotIn("Only now does the agent receive your number", kh)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
