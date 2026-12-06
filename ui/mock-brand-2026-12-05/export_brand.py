@@ -97,7 +97,7 @@ def main():
         # 5. og:image landing 1200x630 (chu da duyet giu nguyen, logo moi, Ember robot da chot)
         pg.set_viewport_size({"width": 1200, "height": 630})
         src = HERE / "_og.html"
-        src.write_text(build.og_landing(BIG, (build.EMBER_CHOT, C["surface2"], C["clay"])), encoding="utf-8")
+        src.write_text(build.og_landing(BIG, (build.EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức"), encoding="utf-8")  # dong Ember: Khanh chon cau 2, 06/12
         pg.goto(src.as_uri())
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(200)

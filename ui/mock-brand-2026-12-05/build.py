@@ -313,6 +313,9 @@ EMBER_EYES = {
 }
 # Khanh chot Ember moi 06/12: 121 (lua net, mat vach nhu Daisy), thay robot 62/65
 EMBER_CHOT = EMBER_EYES["121-ember-lua-net-mat-vach"][1]
+# Khanh doi lai 06/12: «Nhin lai lai thay ngon lua ko dep roi, dung chung icon robot voi Daisy di, nhung nen khac»
+# -> Ember = dung robot Daisy, nen kem (surface2) net cam; Daisy giu nen cam net trang
+EMBER_CHOT = ROBOT
 EMBER_DAISY_COLORS = {"60": (C["ink"], C["clay_d"]), "61": (C["ink"], C["clay_d"]), "62": (C["surface2"], C["clay"]),
                       **{k: (C["surface2"], C["clay"]) for k in ("119", "120", "121", "122")}}
 
@@ -948,8 +951,8 @@ SHOTS = [
         "TrueNest Rental Assistant", "Tell me what you need.", "I'll bring the homes.",
         ("Budget & area", "Photos of every home", "Request a viewing time"), EMBER_CHOT)),
     ("131-so-sanh-ember-121-canh-daisy", 390, 844, lambda: ember_bot_compare(
-        {"62-ember-cu": ("Ember cũ · robot ăng-ten lửa", EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]),
-         "121-ember-chot": ("Ember chốt · lửa nét, mắt vạch", EMBER_CHOT)})),
+        {"121-ember-cu": ("Ember trước · lửa nét, mắt vạch", EMBER_EYES["121-ember-lua-net-mat-vach"][1]),
+         "R-ember-chot": ("Ember chốt · robot Daisy, nền kem", EMBER_CHOT)})),
     ("133-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Nói một lần, nhận căn từ nhiều môi giới")),
     ("134-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
     ("135-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê nhẹ nhàng, không hỏi từng nơi")),
