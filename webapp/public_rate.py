@@ -3,6 +3,8 @@
 Wide on purpose: Telegram link previews and several clients behind one NAT must not be blocked.
 Override each limit with the env var named in LIMITS. In-process counters (a restart resets them).
 """
+import ipaddress
+import logging
 import os
 import re
 import time
@@ -33,8 +35,26 @@ def kind_for(method, path):
     return None
 
 
+_warned_local = False
+
+
+def _is_local(ip):
+    try:
+        return ipaddress.ip_address(str(ip)).is_loopback
+    except ValueError:
+        return False
+
+
 def allowed(kind, ip, now=None):
     """True = under the limit (hit counted); False = over. Limit read from the env on each call."""
+    if _is_local(ip):
+        # No visitor IP came through (a proxy that did not send CF-Connecting-IP): every visitor would share one
+        # bucket and be blocked together. Fail open, say so once.
+        global _warned_local
+        if not _warned_local:
+            _warned_local = True
+            logging.getLogger(__name__).warning("public_rate: loopback client IP, limits skipped (proxy header missing?)")
+        return True
     env, default = LIMITS[kind]
     try:
         limit = int(os.environ.get(env) or default)
