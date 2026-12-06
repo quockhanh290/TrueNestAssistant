@@ -2229,7 +2229,8 @@ def post_terms_accept(broker_id, body, language_code="vi"):
             return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
                     "privacy_version": consent.PRIVACY_VERSION, "fee_version": fee_now}, 409
         first = consent.accepted_at(broker_id) is None
-        consent.accept(broker_id, body["tos_version"], body["privacy_version"])
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"],
+                       lang="en" if language_code == "en" else "vi")   # CONSENTTEXT: the text in his language
         if first and consent.enabled():
             lang = "en" if language_code == "en" else "vi"
             db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": lang})

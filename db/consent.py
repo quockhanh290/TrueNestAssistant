@@ -26,7 +26,83 @@ BEGIN SELECT RAISE(ABORT, 'broker_consent is append only'); END;
 
 
 # FEEVERSION 06/12: the fee terms a broker saw when he tapped (rate, window, fee-terms version); NULL on older rows.
-_FEE_COLUMNS = (("fee_version", "TEXT"), ("fee_rate", "REAL"), ("fee_window_days", "INTEGER"))
+_FEE_COLUMNS = (("fee_version", "TEXT"), ("fee_rate", "REAL"), ("fee_window_days", "INTEGER"),
+                ("text_id", "INTEGER"))          # CONSENTTEXT 06/12: consent_texts.id of the text he was shown
+
+# CONSENTTEXT 06/12 (Khanh: lần nào Điều khoản hoặc Chính sách đổi mà môi giới đồng ý thì đều phải lưu lại):
+# the full text of every (doc, version, fee_version, lang) a broker agreed to, append only. fee_version is '' for
+# privacy (no fee numbers in it). A second render of the same key with another hash is an ops alert, never a rewrite.
+_TEXT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS consent_texts (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, doc TEXT NOT NULL CHECK(doc IN ('tos','privacy')), version TEXT NOT NULL,
+ fee_version TEXT NOT NULL, lang TEXT NOT NULL, sha256 TEXT NOT NULL, body TEXT NOT NULL, created_at REAL NOT NULL,
+ UNIQUE(doc, version, fee_version, lang));
+CREATE TRIGGER IF NOT EXISTS consent_texts_no_update BEFORE UPDATE ON consent_texts
+BEGIN SELECT RAISE(ABORT, 'consent_texts is append only'); END;
+CREATE TRIGGER IF NOT EXISTS consent_texts_no_delete BEFORE DELETE ON consent_texts
+BEGIN SELECT RAISE(ABORT, 'consent_texts is append only'); END;
+"""
+_PAGE = __import__("pathlib").Path(__file__).resolve().parents[1] / "webapp" / "static" / "v3" / "pages-terms.js"
+
+
+def _page_copy():
+    """The COPY sentences of the consent screen, read from the page that renders them (vi source)."""
+    import re
+    src = _PAGE.read_text(encoding="utf-8")
+    block = re.search(r"var COPY = \{(.*?)\n  \};", src, re.S).group(1)
+    return {k: v.replace("\\'", "'") for k, v in re.findall(r"(\w+): '((?:[^'\\]|\\.)*)'", block)}
+
+
+def _render_text(doc, lang, path=None):
+    """What the broker sees for one box: the summary, the checkbox sentence (rate filled in, en through the same
+    table the mini app uses) and the legal document as /terms/<doc> renders it. Canonical JSON."""
+    from account import legal_docs
+    from webapp import broker_text
+    from .broker_terms import numbers
+    copy = _page_copy()
+    def tr(vi):
+        return broker_text.EN.get(vi, vi) if lang == "en" else vi
+    box = tr(copy[doc]).replace("{rate}", numbers(path)["rate_text"]) if doc == "tos" else tr(copy[doc])
+    body = {"summary": tr(copy["sum"]), "checkbox": box, "document": legal_docs.doc(doc, lang, path=path)}
+    return json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _ops_alert(key, text):
+    try:
+        from tgkit import admin_notify
+        admin_notify.incident(key, text)
+    except Exception:          # the alert never blocks a broker's consent
+        import logging
+        logging.getLogger(__name__).exception("consent text alert failed")
+
+
+def store_texts(lang, now=None, path=None):
+    """{doc: consent_texts.id or None} for the current versions in `lang`; writes a text the first time it is used.
+    None = the stored text of this version differs from today's render (ops alert sent, stored text kept)."""
+    import hashlib
+    from .broker_terms import current_version
+    lang = "en" if lang == "en" else "vi"
+    fee_version = current_version(path)
+    stamp = float(_now() if now is None else now)
+    out = {}
+    with closing(connect(path)) as conn:
+        conn.executescript(_TEXT_SCHEMA)
+        for doc, version, fee in (("tos", TOS_VERSION, fee_version), ("privacy", PRIVACY_VERSION, "")):
+            body = _render_text(doc, lang, path)
+            digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+            conn.execute("INSERT OR IGNORE INTO consent_texts (doc,version,fee_version,lang,sha256,body,created_at) "
+                         "VALUES (?,?,?,?,?,?,?)", (doc, version, fee, lang, digest, body, stamp))
+            row = conn.execute("SELECT id, sha256 FROM consent_texts WHERE doc=? AND version=? AND fee_version=? "
+                               "AND lang=?", (doc, version, fee, lang)).fetchone()
+            if row["sha256"] == digest:
+                out[doc] = row["id"]
+            else:
+                out[doc] = None
+                _ops_alert(f"consent_text_{doc}_{lang}_{digest[:12]}",
+                           f"⚠️ Văn bản đồng ý «{doc}» bản {version} {fee} ({lang}) đã đổi nội dung mà chưa nâng phiên "
+                           f"bản. Bản đã lưu giữ nguyên, không ghi đè; cần nâng phiên bản rồi deploy lại.")
+        conn.commit()
+    return out
 
 
 def migrate(conn):
@@ -105,7 +181,7 @@ def accepted_at(broker_id, path=None):
     return row[0] if row and row[0] is not None else None
 
 
-def accept(broker_id, tos_version, privacy_version, now=None, path=None):
+def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="vi"):
     if tos_version != TOS_VERSION or privacy_version != PRIVACY_VERSION:
         raise ValueError("stale consent version")
     from .broker_terms import CURRENT_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA, current_version
@@ -117,6 +193,7 @@ def accept(broker_id, tos_version, privacy_version, now=None, path=None):
     fee_version = current_version(path)
     fee_rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
     fee_days = int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path))
+    text_ids = store_texts(lang, now=stamp, path=path)
     with closing(connect(path)) as conn:
         conn.executescript(_SCHEMA)
         conn.executescript(BROKER_TERMS_SCHEMA)
@@ -124,15 +201,15 @@ def accept(broker_id, tos_version, privacy_version, now=None, path=None):
         # One tos row per (TOS version, fee-terms version): agreeing again after a fee change adds a row that keeps
         # the new rate and window. Rows from before FEEVERSION have fee_version NULL = the base fee version.
         conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel,fee_version,fee_rate,"
-                     "fee_window_days) SELECT ?,?,?,?,'miniapp',?,?,? WHERE NOT EXISTS "
+                     "fee_window_days,text_id) SELECT ?,?,?,?,'miniapp',?,?,?,? WHERE NOT EXISTS "
                      "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='tos' AND version=? "
                      "AND COALESCE(fee_version, ?)=?)",
-                     (broker_id, "tos", TOS_VERSION, stamp, fee_version, fee_rate, fee_days,
+                     (broker_id, "tos", TOS_VERSION, stamp, fee_version, fee_rate, fee_days, text_ids["tos"],
                       broker_id, TOS_VERSION, CURRENT_VERSION, fee_version))
-        conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel) "
-                     "SELECT ?,?,?,?,'miniapp' WHERE NOT EXISTS "
+        conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel,text_id) "
+                     "SELECT ?,?,?,?,'miniapp',? WHERE NOT EXISTS "
                      "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='privacy' AND version=?)",
-                     (broker_id, "privacy", PRIVACY_VERSION, stamp, broker_id, PRIVACY_VERSION))
+                     (broker_id, "privacy", PRIVACY_VERSION, stamp, text_ids["privacy"], broker_id, PRIVACY_VERSION))
         conn.execute("INSERT INTO broker_terms_acceptance(broker_id,terms_version,accepted_at) SELECT ?,?,? "
                      "WHERE NOT EXISTS (SELECT 1 FROM broker_terms_acceptance WHERE broker_id=? AND terms_version=?)",
                      (broker_id, fee_version, stamp, broker_id, fee_version))
