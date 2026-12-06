@@ -79,6 +79,11 @@
         '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
+  function pilotBlock(d) {
+    var p = d && d.pilot;
+    if (!p || !p.on) return '';
+    return UI.sec('Dùng thử') + UI.rows([U3.navRow({ to: '/trial', icon: 'check', label: 'Việc cần thử', val: num(p.done) + '/' + num(p.total || 15) + ' việc' })]);
+  }
   /* DEBTGATE: dong "Phi can thanh toan" chi hien khi may chu tra fee_due (co khoan qua 7 ngay); chạm = /pay (1 chạm). */
   function dueRow(d) {
     var f = d && d.fee_due;
@@ -114,24 +119,25 @@
 
   App.route('/', 'TrueNest', function (ctx) {
     var el = ctx.el;
-    el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-nav></div></div>';
-    var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), nav = el.querySelector('[data-nav]');
+    el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-trial></div><div data-nav></div></div>';
+    var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), trial = el.querySelector('[data-trial]'), nav = el.querySelector('[data-nav]');
     /* STAGEFIX: trang chinh dang ky bo tai voi router de Back sau xoa/huy ve lai so dem moi. */
     function paint(quiet) {
-      if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; nav.innerHTML = sk.nav; }
+      if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = sk.nav; }
       return Promise.all([API.profile(), API.today(), API.terms().catch(function () { return null; })]).then(function (r) {
         var d = r[1];
-        if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; nav.innerHTML = ''; return; }
+        if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = ''; return; }
         var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
         greet.innerHTML = greeting(r[0] || {}, d);
         today.innerHTML = dueRow(d) + consentRow(r[2]) + todayBlock(d);
         clients.innerHTML = shown ? UI.sec('Khách cần căn · ' + total, total > 3 ? U3.secLink('/clients', 'Xem cả ' + total) : '') + clientRows(d) : '';
+        trial.innerHTML = pilotBlock(d);
         nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
         /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
         if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0], k && k.open_pairs); }, function () {});
       }, function (e) {
         if (quiet) return;
-        greet.innerHTML = ''; clients.innerHTML = '';
+        greet.innerHTML = ''; clients.innerHTML = ''; trial.innerHTML = '';
         today.innerHTML = UI.blockError(e);
         nav.innerHTML = UI.sec('Quản lý') + navRows({ counts: {} }, {});
       });
