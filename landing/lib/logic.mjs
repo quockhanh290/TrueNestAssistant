@@ -91,3 +91,16 @@ export function ogContent(lang, el) {
   const v = el['data-en'];
   return typeof v === 'string' && v ? v : null;
 }
+
+// LANDINGCACHE (Khanh 06/12): how long an isolate may keep the numbers it got from the Cache API. The age counts from
+// when the copy was FETCHED from the app server (stamped on the cached copy), not from when this isolate read it, so a
+// visitor never sees numbers older than FRESH_S in total. A copy without a readable stamp is used once, not kept.
+export const STAMP_HEADER = 'x-fetched-at';
+export function memoAt(stamp, now, freshS) {
+  const t = Number(stamp);
+  if (stamp === null || stamp === undefined || stamp === '' || !Number.isFinite(t) || t > now) return now - freshS * 1000;
+  return t;
+}
+export function memoFresh(memo, now, freshS) {
+  return !!memo && now - memo.at < freshS * 1000;
+}

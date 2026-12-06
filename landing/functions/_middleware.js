@@ -5,12 +5,12 @@
    Fresh answer kept 60 s; the last good answer kept 30 days and used while the app server cannot be reached;
    with neither, the page goes out as built (the numbers printed in it). Any error here -> the page as built. */
 import { API_BASE } from './_env.js';
-import { plan, decide, commentNumber, langOf, ogContent, SELECTORS, ATTRS } from '../lib/logic.mjs';
+import { plan, decide, commentNumber, langOf, ogContent, memoAt, memoFresh, STAMP_HEADER, SELECTORS, ATTRS } from '../lib/logic.mjs';
 
 const FRESH_S = 60;
 const KEEP_S = 30 * 86400;
 const TIMEOUT_MS = 2500;
-let memo = null;                       // {at, cfg} per isolate, in front of the Cache API
+let memo = null;                       // {at = when fetched from the app server, cfg} per isolate, in front of the Cache API
 
 async function fetchConfig() {
   const ctl = new AbortController();
@@ -29,14 +29,14 @@ async function fetchConfig() {
 
 async function getConfig(ctx) {
   const now = Date.now();
-  if (memo && now - memo.at < FRESH_S * 1000) return memo.cfg;
+  if (memoFresh(memo, now, FRESH_S)) return memo.cfg;
   const base = new URL(ctx.request.url).origin;
   const keyFresh = new Request(base + '/__landing-config/fresh');
   const keyLast = new Request(base + '/__landing-config/last');
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) {
     const hit = await cache.match(keyFresh);
-    if (hit) { const cfg = await hit.json(); memo = { at: now, cfg }; return cfg; }
+    if (hit) { const cfg = await hit.json(); memo = { at: memoAt(hit.headers.get(STAMP_HEADER), now, FRESH_S), cfg }; return cfg; }
   }
   const cfg = await fetchConfig();
   if (cfg && plan(cfg)) {
@@ -44,7 +44,7 @@ async function getConfig(ctx) {
     if (cache) {
       const body = JSON.stringify(cfg);
       ctx.waitUntil(Promise.all([
-        cache.put(keyFresh, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + FRESH_S } })),
+        cache.put(keyFresh, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + FRESH_S, [STAMP_HEADER]: String(now) } })),
         cache.put(keyLast, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + KEEP_S } })),
       ]).catch(() => {}));
     }

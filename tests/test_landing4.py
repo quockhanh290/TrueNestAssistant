@@ -369,6 +369,36 @@ console.log(JSON.stringify({
         self.assertIsNone(out["viSwap"])
         self.assertIsNone(out["empty"])
 
+    def test_cached_numbers_age_from_fetch_time(self):
+        # LANDINGCACHE (Khanh 06/12): measured 63.6-72.7 s because a Cache API copy 59 s old got a new 60 s in the
+        # isolate. The isolate's clock now starts when the copy was fetched, so the total age stays under 60 s.
+        out = _node(r"""
+import {memoAt, memoFresh} from './lib/logic.mjs';
+const now = 1000000;
+const old = {at: memoAt(String(now - 59000), now, 60), cfg: 1};
+console.log(JSON.stringify({
+  stamped: memoAt(String(now - 59000), now, 60), missing: memoAt(null, now, 60), junk: memoAt('abc', now, 60),
+  future: memoAt(String(now + 5000), now, 60), empty: memoAt('', now, 60),
+  oldNow: memoFresh(old, now, 60), oldLater: memoFresh(old, now + 1500, 60),
+  fresh: memoFresh({at: now - 10000}, now, 60), none: memoFresh(null, now, 60),
+  unstampedKept: memoFresh({at: memoAt(null, now, 60)}, now, 60)
+}));""")
+        self.assertEqual(out["stamped"], 1000000 - 59000)
+        for k in ("missing", "junk", "future", "empty"):
+            self.assertEqual(out[k], 1000000 - 60000, k)
+        self.assertTrue(out["oldNow"])
+        self.assertFalse(out["oldLater"])          # 59 s + 1.5 s > 60 s: fetch again, not another 60 s
+        self.assertTrue(out["fresh"])
+        self.assertFalse(out["none"])
+        self.assertFalse(out["unstampedKept"])     # an old copy without a stamp is used once, never kept
+
+    def test_middleware_stamps_and_reads_fetch_time(self):
+        src = (ROOT / "landing" / "functions" / "_middleware.js").read_text(encoding="utf-8")
+        self.assertIn("[STAMP_HEADER]: String(now)", src)                        # fresh copy carries its fetch time
+        self.assertIn("memoAt(hit.headers.get(STAMP_HEADER), now, FRESH_S)", src)   # a hit keeps that time
+        self.assertNotIn("memo = { at: now, cfg }; return cfg; }", src)           # the old bug: clock reset on a hit
+        self.assertIn("memoFresh(memo, now, FRESH_S)", src)
+
 
 # ------------------------------------------------------------------------- admin texts (approved 06/12) ----
 
