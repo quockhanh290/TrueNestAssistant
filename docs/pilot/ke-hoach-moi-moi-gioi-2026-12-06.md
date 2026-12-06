@@ -1,16 +1,18 @@
 # Kế hoạch đợt mời môi giới dùng thử TrueNest trên staging (soạn 06/12/2026)
 
-Viết cho Khanh. Chỉ đọc code và tài liệu có sẵn; chưa nhắn ai, chưa ghi DB, chưa deploy. Đọc ở nhánh `claude/pilot-invite-plan-834586` (HEAD `cd4f7e11`).
+Viết cho Khanh. Chỉ đọc code và tài liệu có sẵn; chưa nhắn ai, chưa ghi DB, chưa deploy. Đọc ở nhánh `claude/pilot-invite-plan-834586` (HEAD `cd4f7e11`). **Bản sửa lần 2 (06/12): đợt 1 là 15–20 môi giới; lời mời do Khanh tự viết.**
 
 Ba nhãn dùng xuyên suốt: **[đã xác minh]** (đọc code thật hoặc tài liệu có số), **[thiếu bằng chứng]** (có lý do tin nhưng chưa ai thấy tận mắt), **[chưa kiểm]** (chưa ai nhìn).
 
-## 0. Tóm tắt một trang
+## 0. Tóm tắt một trang (bản sửa 06/12 sau khi Khanh trả lời: đợt 1 = 15–20 môi giới)
 
-1. **Chưa nên gửi lời mời đầu tiên khi 3 việc sau chưa xanh:** (a) câu từ chối cho người ngoài nhóm gửi được thật (đang sửa lỗi TypeError), (b) thử thật một người trong nhóm đi hết đường từ Bắt đầu đến thẻ căn đầu tiên, (c) bot staging là quản trị viên của nhóm. Ba việc này kiểm trong vài phút, không cần ai ngoài Khanh và phiên điều phối.
-2. **Đợt 1 chỉ 2 người** (tối 06/12), đợt 2 thêm 3–5 người sau 3 ngày nếu số đo ổn. Khanh chưa có tên ai trong tài liệu nào tôi tìm được (xem mục 2): Khanh cần đưa tên.
-3. **Hành trình thật của một môi giới mới dài 9 bước, trong đó 2 bước nằm ngoài tay họ** (chờ Khanh duyệt vào nhóm; chờ tự nhận ra phải quay lại bot). Chỗ dễ rớt nhất là bước duyệt: nếu Khanh duyệt chậm, môi giới nguội.
-4. **Điều kiện cũ cần Khanh nói rõ là còn hay bỏ:** ngày 29/11 Khanh quyết «làm xong phương án A (số đếm Radar) rồi mới mời». Hôm nay Khanh muốn mời ngay. Tôi không thấy chỗ nào ghi A đã xong hay đã được bỏ điều kiện. **[chưa kiểm]**
-5. **Số đo theo dõi:** phần lớn đã có sẵn ở bản tin sáng của bot ops và màn Quản trị › Môi giới; còn thiếu 3 số quan trọng cho đợt thử (xem mục 5.3).
+1. **Quy mô 15–20 người làm đổi ba thứ:** theo dõi bằng tay không còn đủ; ngân sách AI «tài khoản mới» ($1/ngày dùng chung) sẽ cạn ngay giờ đầu; và Khanh phải duyệt 15–20 yêu cầu vào nhóm. Chi tiết ở mục 2 và 5.
+2. **Đề xuất chia đợt trong 15–20 người:** 5 người tối nay, 10–15 người sau 24 giờ (mục 2.4). Khanh quyết.
+3. **Phải làm trước giờ mời (cổng bắt buộc mới):** nâng trần AI «tài khoản mới», thêm một dòng đếm «vào nhóm / đã mở bot» vào bản tin sáng, đo giá một lượt AI từ bảng gọi AI của staging (mục 2.3, 5.3).
+4. **Điều kiện 29/11 (số đếm Radar, phương án A):** code đã gộp vào main (commit `c2474e40`) **[đã xác minh]**. Khanh nói phía Radar xong; tệp số đếm thật trên VPS tôi chưa nhìn được **[chưa kiểm]**, và nếu tệp cũ quá 3 giờ thì câu số đếm tự lặng lẽ đổi về câu điểm uy tín (mục 2.5).
+5. **Lời mời Khanh tự viết.** Mục 4 giờ là «Lời mời cần nói được gì», kèm 4 phương án đền đáp có số.
+6. **Dữ liệu thử:** `pilot_reset_staging.sh` chạy MỘT lần ngay trước giờ mời; sau đó mọi dữ liệu là của môi giới thật. Mục 9 mô tả script; mục 10 đề xuất cách giữ dữ liệu khi chuyển sang prod (DB prod mới trống, cần một đường chuyển riêng; chưa có công cụ).
+7. Hành trình môi giới vẫn 9 bước, 2 bước chờ (mục 3). Các cổng ở mục 1 vẫn áp dụng.
 
 ---
 
@@ -32,9 +34,11 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 | G10 | **Ảnh và mô tả hai bot** | Mở hồ sơ bot trên điện thoại, ở tài khoản chưa Bắt đầu | Khanh | Mô tả Daisy hiện (tên «Daisy · Trợ lý ảo TrueNest» hoặc phương án B), mô tả ngắn hiện, có ảnh đại diện. Ngày 27/11 Khanh đã `--apply` mô tả; **ảnh đại diện và nhãn Ember «Homes from many agents» (commit 06/12) chưa thấy ai xác nhận đã đặt lên bot** **[chưa kiểm]** |
 | G11 | **Bot ops báo lỗi về Khanh** | Xem tin 08:00 hôm qua đã tới chưa; gây một cảnh báo thử không hại (ví dụ lệnh của bot ops xem sức khoẻ) | Khanh + điều phối | Khanh nhận được bản tin sáng; Khanh biết lệnh xem số liệu 7 ngày (`metrics`). Chưa có báo khi **một môi giới gặp lỗi riêng** (xem mục 5.3) |
 | G12 | **Sao lưu ngoài VPS** | Đã chạy `set-r2-keys.ps1` chưa | Khanh | Có dòng `last_ok sao luu`. Tài liệu 27/11 nói chưa có bản sao lưu nào ngoài VPS; tôi không đo được hôm nay **[chưa kiểm]**. Dữ liệu thật đầu tiên của môi giới chỉ nằm một máy nếu chưa làm |
-| G13 | **Chế độ dùng thử bật** (`/pilotmode on`) | Bot staging, admin gõ lệnh | Khanh (lệnh ghi DB nên Khanh quyết) | Bot trả «đang bật». Không bật thì môi giới mới dính trần 10 căn/giờ ngay giờ đầu khi chuyển tiếp hàng loạt bài cũ (`db/listing_rules.py:897`) |
-| G14 | **Dọn dữ liệu giả trước khi mời** | Hỏi Khanh: `pilot_reset_staging.sh --yes` đã chạy chưa | Khanh duyệt, điều phối chạy | DB không còn căn và yêu cầu giả của tài khoản thử; nếu chưa dọn thì môi giới thật sẽ nhận báo «có khách hợp» từ khách giả. Đã có hạn chế là phải nối lại Zalo/WA của Kevin sau khi dọn |
+| G13 | **Chế độ dùng thử bật** (`/pilotmode on`) | Bot staging, admin gõ lệnh **sau** khi dọn DB (mục 9; reset xoá chế độ này) | Khanh duyệt, admin gõ | Bot trả «đang bật». Không bật thì môi giới mới dính trần 10 căn/giờ ngay giờ đầu (`db/listing_rules.py:897`) |
+| G14 | **Dọn dữ liệu giả trước khi mời** | Hỏi Khanh: `pilot_reset_staging.sh --yes` đã chạy chưa | Khanh duyệt, điều phối chạy | DB không còn căn và yêu cầu giả của tài khoản thử; nếu chưa dọn thì môi giới thật sẽ nhận báo «có khách hợp» từ khách giả. Đã có hạn chế là phải nối lại Zalo/WA của Kevin sau khi dọn. **Script xoá luôn cài đặt Quản trị (mã nhóm, link mời, trần AI): nhập lại, xem mục 9** |
 | G15 | **Tên miền staging sống** | `curl https://staging.truenest.vn/api/health` | Điều phối | Trả 200. Tài liệu 03/12 nói đã chuyển, link /s/ gửi từ lúc chuyển trở đi sống bền |
+| G17 | **Trần AI cho 20 người** | Đọc giá một lượt AI từ bảng gọi AI staging (chỉ đọc); nâng `AI_NEW_BROKER_DAILY_USD` | Điều phối + Khanh | Có số giá/lượt; quỹ mới × giá ≥ 20 × 30 lượt, hoặc Khanh chấp nhận cạn quỹ (mục 2.3) |
+| G18 | **Số «vào nhóm / đã mở bot»** | Thêm một dòng vào bản tin sáng | Điều phối (code ~2–3 giờ ước lượng) | Bản tin sáng có dòng đó (mục 5.3) |
 | G16 | **Điều khoản và chính sách** | Xem cờ `CONSENT_GATE_ENABLED` đang bật hay tắt trên staging | Khanh quyết | Quyết rõ bật hay tắt (Q5). Mặc định trong code là **tắt** (`db/settings.py:80`); văn bản pháp lý đang là bản nháp chưa luật sư duyệt |
 
 **Ghi chú G2 (độ trễ):** kết quả «hợp lệ» nhớ 10 phút, «bị chặn» nhớ 1 phút (`core/group_gate.py:30-31`). Nên người vừa được duyệt có thể phải đợi tối đa 1 phút mới dùng được. Nếu họ thử trong 1 phút đó họ nhận câu từ chối rồi mới qua. Đã thiết kế như vậy; chỉ cần dặn trong tin mời «nếu bot báo chưa mở, đợi 1 phút bấm lại».
@@ -43,28 +47,62 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 
 ---
 
-## 2. Chọn ai mời
+## 2. Quy mô 15–20 môi giới: chọn người, tải, chia đợt
 
-**Điều tôi tìm được:** trong `docs/pilot/`, `.coord/` và hai ghi nhớ 27/11 và 29/11 **không có tên môi giới nào**. Chỉ có nguyên tắc: «mời 2–3 môi giới quen» (27/11) và «khi mời hỏi họ đăng căn ở nhóm Zalo hay Telegram; nếu Zalo thì đường chính là cầu Zalo» (29/11). **Khanh cần đưa 2–3 tên.** Tôi không đoán.
+### 2.1 Chọn người
 
-**Tiêu chí chọn (đề xuất)**
-1. Đang đăng căn **hằng ngày**, có sẵn ≥10 bài trong tuần để chuyển tiếp; có ít nhất 1 khách đang tìm. Không có dữ liệu thì không thấy được giá trị.
-2. **Đã có Telegram và dùng thường xuyên.** Hệ thống nhắn nhắc lịch, phí, khớp liên môi giới chỉ qua Telegram (ghi nhớ 02/12). Người chỉ dùng Zalo sẽ không thấy gì.
-3. Chịu nói thẳng khi thấy khó dùng, và Khanh nhắn lại được trong ngày.
-4. Khác nhau: người đăng nhóm Zalo (thử cầu Zalo), người đăng nhóm Telegram (thử chuyển tiếp thẳng), người có khách (thử khớp khách).
-5. Không chọn môi giới có thể coi TrueNest là đối thủ hay phản ứng mạnh nếu hỏng lần đầu.
+Trong `docs/pilot/`, `.coord/` và các ghi nhớ không có tên môi giới nào; Khanh có danh sách. Tiêu chí (đề xuất):
+1. Đang đăng căn hằng ngày, có sẵn ≥ 10 bài trong tuần để chuyển tiếp; có ít nhất một khách đang tìm.
+2. Dùng Telegram thường xuyên (nhắc lịch, phí, khớp liên môi giới chỉ qua Telegram).
+3. Chịu nói thẳng khi thấy khó dùng; Khanh nhắn lại được trong ngày.
+4. Trộn: người đăng nhóm Zalo (thử cầu Zalo) và nhóm Telegram (thử chuyển tiếp thẳng); người có khách và người chỉ có kho.
+5. Hỏi mỗi người đăng ở nhóm Zalo hay Telegram và ghi lại (yêu cầu 29/11).
 
-**Số người từng đợt**
+### 2.2 Tải duyệt vào nhóm
 
-| Đợt | Khi | Số người | Điều kiện sang đợt kế |
-|---|---|---|---|
-| 1 | tối 06/12 | **2** (một người đăng nhóm Telegram, một người đăng nhóm Zalo) | Sau 72 giờ: cả 2 đã có ≥ 5 căn lưu và ≥ 1 khách; không có lỗi mất dữ liệu; câu hỏi chưa trả lời ≤ 2 |
-| 2 | ~10/12 | thêm 3–5 | Sau tuần đầu: ít nhất 1 lượt khớp khách→căn hoặc 1 trang /s/ khách mở thật |
-| 3 | sau khi chốt phí và điều khoản | mở rộng theo nhu cầu | — |
+- Link mời bật «Request admin approval»: **mỗi người = 1 lần Khanh duyệt tay**, tức 15–20 lần. Telegram cho duyệt hàng loạt ở danh sách yêu cầu chờ, nên công sức là vài phút nếu Khanh ngồi duyệt một lượt, nhưng **độ trễ** mới là vấn đề: người bấm xin lúc Khanh bận sẽ nguội. **[thiếu bằng chứng: chưa ai đo]**
+- Code: bot **có nhận** loại cập nhật `chat_join_request` (nằm trong danh sách nhận của bot, `bot.py:2913` qua `broker_clients/feat_tg_business.py:20`) nhưng **không có hàm xử lý nào** cho nó **[đã xác minh bằng tìm kiếm]**. Telegram tự báo cho quản trị viên nhóm khi có yêu cầu mới (thói quen của app); chưa ai xác nhận Khanh nhận được thông báo đó trên điện thoại **[chưa kiểm]**.
+- **Đề xuất «chuông báo về bot ops»** (có/không?): khi có yêu cầu vào nhóm, bot ops nhắn Khanh «Có yêu cầu vào nhóm: <tên> (<số> yêu cầu chờ)» kèm nút duyệt/từ chối (Bot API có `approveChatJoinRequest`, bot phải là quản trị viên có quyền mời). Ước lượng của tôi (không đo): ~0,5–1 ngày code + test; rủi ro nhỏ vì chỉ thêm một hàm xử lý. Không làm cũng chấp nhận được **nếu** Khanh chủ động mở danh sách chờ mỗi vài giờ trong 2 ngày đầu. **Khuyến nghị: không làm trước giờ mời**, nhờ thông báo gốc của Telegram; làm sau nếu thấy người chờ > 1 giờ.
+- Không nên tự duyệt: link công khai trên landing, nên duyệt tay là lớp lọc duy nhất.
 
-Lý do đợt 1 chỉ 2 người: bản staging thử lần đầu với người ngoài, cầu Zalo dùng giao thức không chính thức (nick phụ có thể bị khoá), mini app đo p95 4,55 giây ngày 27/11 (thiếu số đo hôm nay).
+### 2.3 Trần chi phí AI và tải máy cho 20 người chuyển tiếp hàng loạt
 
-**Việc cần làm cùng lúc khi mời (từ ghi nhớ 29/11):** hỏi mỗi người đăng ở nhóm Zalo hay Telegram và ghi lại. Kết quả cho biết có cần ưu tiên cầu Zalo hay việc «thêm bot vào nhóm» (hiện A-2 để sau).
+Đã đọc `ai/ai_budget.py` (hàm `_check`) và `db/settings.py:192-217`:
+
+| Trần | Giá trị mặc định | Áp cho |
+|---|---|---|
+| Ngân sách AI toàn hệ thống | **5 USD/ngày** (`AI_DAILY_BUDGET_USD`) | mọi người, kể cả khách |
+| Ngân sách «tài khoản mới» | **1 USD/ngày, DÙNG CHUNG** (`AI_NEW_BROKER_DAILY_USD`) | mọi môi giới chưa có căn hoàn chỉnh nào |
+| Số lượt AI mỗi người, tài khoản mới | **30/ngày** (`AI_NEW_BROKER_DAILY_CAP`) | từng người |
+| Số lượt AI mỗi người, đã có căn hoàn chỉnh | 100/ngày (`AI_BROKER_DAILY_CAP`) | từng người |
+| Số căn tạo mỗi giờ | gói Free 10, gói Premium 30 (`db/listing_rules.py:897`); `PILOT_MODE` bật thì mọi người tính Premium (`db/gate.py:155`) | từng người |
+
+**Điểm nghẽn:** 20 người cùng bắt đầu trong vòng vài giờ đều «mới», nên cùng rút một quỹ 1 USD. Trần 30 lượt/người cho tối đa 600 lượt toàn nhóm. Chạm trần quỹ thì bot **lặng lẽ** chuyển sang bộ đọc luật (chất lượng đọc bài giảm), môi giới không được báo. Quỹ này tự hết «mới» khi người đó có căn hoàn chỉnh đầu tiên, nhưng chính căn đầu mới cần AI.
+
+**Số tôi chưa đo được:** giá tiền của một lượt AI đọc bài. Tài liệu 27/11 chỉ ghi chi phí staging 5 ngày dưới 0,01 USD/ngày, quá ít tải để suy ra. Phép tính điều kiện (không phải số đo): nếu một lượt giá G USD thì 600 lượt cần 600×G; cạn quỹ 1 USD khi G > 0,0017. Vì vậy **trước giờ mời, điều phối đọc (chỉ đọc) bảng gọi AI của staging để lấy giá trung bình một lượt đọc bài**, rồi nhân.
+
+**Đề xuất (Khanh quyết, ghi cài đặt):** nâng `AI_NEW_BROKER_DAILY_USD` từ 1 lên khoảng 5 và `AI_DAILY_BUDGET_USD` lên khoảng 10 cho 2 ngày đầu, theo dõi chi phí ở bản tin sáng (đã có dòng «Chi phí AI hôm qua», «tài khoản chạm trần riêng»). Chi phí tối đa thêm: 10 USD/ngày × 2 ngày; đây là trần, không phải dự báo.
+
+**Tải máy:** số đo ngày 27/11 trên VPS: RAM còn 5,6 GB, đĩa còn 60 GB (22% dùng), p95 mini app 4,55 giây khi chỉ vài tài khoản thử. Chưa đo ở tải 20 người **[chưa kiểm]**. Ước lượng thô của tôi (không đo): 20 người × 10–20 căn × ~5 ảnh = 1.000–2.000 ảnh tải vào trong vài giờ; mỗi ảnh có vector (dịch vụ `embed`) và thu nhỏ. Mong đợi: chậm hơn chứ không sập, nhưng **cần một lần chạy thử tải nhỏ** (điều phối) hoặc ít nhất theo dõi `bot.log`/`webapp.log` mỗi giờ trong 3 giờ đầu. Giới hạn nhắn của bot: bộ pha tốc độ tin gửi đi của bot (`tgkit/tg_rate_limit.py`) tự dàn tin nên 20 người cùng nhận tin chậm vài giây, không bị Telegram chặn **[thiếu bằng chứng]**.
+
+### 2.4 Có chia đợt nhỏ không — đề xuất: CÓ
+
+- **Đợt 1a tối nay: 5 người** (chọn người dễ tính, trộn Zalo/Telegram). **Đợt 1b sau ≥ 24 giờ: 10–15 người còn lại.**
+- Lý do (từ code và số đo):
+  1. Lỗi lần đầu bao giờ cũng có (câu từ chối vừa gặp TypeError ngay hôm nay). 5 người gặp lỗi tốt hơn 20 người gặp lỗi.
+  2. Quỹ AI dùng chung bị chia cho ít người hơn; thấy giá thật một lượt rồi mới mở cho đông.
+  3. Khanh duyệt vào nhóm và trả lời hỗ trợ theo từng nhóm 5 người, không dồn một đêm.
+  4. Hành trình có 2 bước chờ; người đợt 1b có thời gian đọc lại lời mời đã chỉnh theo phản hồi đợt 1a.
+- Điều kiện sang 1b (đề xuất): ≥ 3/5 người lưu được ≥ 3 căn; không mất/sai dữ liệu; không còn lỗi chặn đường chính; chi phí AI ngày đầu dưới 40% trần mới đặt.
+- Ngược lại, lý do **không** chia: Khanh muốn tạo cảm giác «nhóm thử cùng lúc» để họ trao đổi với nhau. Có thể giữ cảm giác đó bằng cách cho cả 20 người vào nhóm ngay, nhưng chỉ nhắn «mở bot» cho nhóm 5 trước. Khanh quyết.
+
+### 2.5 Điều kiện 29/11 «xong số đếm Radar (phương án A) rồi mới mời»
+
+Bằng chứng tìm được:
+- **Code đã gộp vào main** (commit `c2474e40` «Gop DEMANDHOOK fcaef228: cau so nguoi tim thue sau dang ky, khoi so dem trong ban tin sang, ma khu trong link moi…», là tổ tiên của HEAD) **[đã xác minh]**. Sau đăng ký, bot hiện câu «7 ngày qua có N người đang tìm thuê…» thay câu điểm uy tín **khi có tệp số đếm hợp lệ** (`bot.py:620` `_onboard2_finish` gọi `demand_counts.onboarding_text`, `db/demand_counts.py:370`).
+- Tệp số đếm do Radar xuất ở `/var/lib/radar-export/demand_counts.json` (`db/demand_counts.py:19`), phải đúng schema 1 và **không cũ hơn 3 giờ** (`MAX_AGE_SECONDS`, dòng 20) nếu không thì bot **âm thầm** dùng câu cũ **[đã xác minh bằng đọc code]**.
+- Việc phía Radar xuất tệp mỗi giờ: Khanh nói đã xong; tôi **không** thấy bằng chứng trong repo này (việc ở phiên Radar). **[chưa kiểm]**
+- Đánh dấu: **đạt phần code**; **phần dữ liệu cần điều phối kiểm một lần trước giờ mời**: tệp có trên VPS không, `generated_at` trong 3 giờ gần nhất không. Lệnh chỉ-đọc: xem thời gian sửa tệp trên VPS.
 
 ---
 
@@ -75,7 +113,7 @@ Lý do đợt 1 chỉ 2 người: bản staging thử lần đầu với ngườ
 | Bước | Họ làm gì | Bot/Khanh làm gì | Dễ kẹt |
 |---|---|---|---|
 | 1 | Nhận tin mời, bấm link landing hoặc link nhóm | — | Link nhóm công khai nên ai cũng xin vào được; tốt nhờ bật duyệt |
-| 2 | Xin vào nhóm «TrueNest – Môi giới thử nghiệm» | Khanh nhận yêu cầu | **Khanh duyệt chậm là điểm rớt số 1.** Không có chuông riêng: bot không nghe yêu cầu vào nhóm (`chat_join_request` chỉ được liệt kê ở danh sách update của luồng Business, `broker_clients/feat_tg_business.py:20`, không thấy xử lý). **[thiếu bằng chứng: chưa xác nhận Khanh có báo yêu cầu chờ ở điện thoại]** |
+| 2 | Xin vào nhóm «TrueNest – Môi giới thử nghiệm» | Khanh nhận yêu cầu | **Khanh duyệt chậm là điểm rớt số 1**; với 15–20 người là 15–20 lần duyệt tay. Bot nhận loại cập nhật `chat_join_request` (`bot.py:2913`) nhưng **không có hàm xử lý** (mục 2.2). **[thiếu bằng chứng: chưa xác nhận Khanh có báo yêu cầu chờ ở điện thoại]** |
 | 3 | **Chờ** được duyệt | Khanh duyệt | Telegram thường tự báo người xin khi được duyệt; chưa ai thử trong nhóm này **[chưa kiểm]** |
 | 4 | Mở @truenest_assistant_stagingbot, bấm Bắt đầu (`bot.py:476` `cmd_start`) | Nếu chưa vào nhóm: câu từ chối + nút Tham gia (`core/group_gate.py:386`) | Mở bot **trước** khi được duyệt thì nhận câu từ chối, tưởng hỏng. Dặn trong tin mời: «vào nhóm xong mới mở bot» |
 | 5 | Chọn Anh hoặc Chị (`bot.py:575` `_onboard2_start`, nút `onboard2:pronoun`) | Bot giới thiệu 3 việc | — |
@@ -96,22 +134,56 @@ Lý do đợt 1 chỉ 2 người: bản staging thử lần đầu với ngườ
 
 ---
 
-## 4. Bản nháp lời mời — **CHỜ KHANH DUYỆT NGUYÊN VĂN, CHƯA DÙNG, KHÔNG GỬI AI**
+## 4. Lời mời cần nói được gì (Khanh tự viết lời mời; không còn bản nháp của tôi)
 
-Hai phương án ngắn. Cả hai nói rõ: vào nhóm trước, bản thử, miễn phí, nhắn Khanh khi vướng. Không nói nguồn Facebook; không hứa tính năng chưa có. Số điện thoại/Zalo của Khanh để trống `{…}` cho Khanh điền.
+Mọi chữ gửi môi giới do Khanh viết và duyệt. Dưới đây chỉ là danh sách ý, để lời mời không thiếu.
 
-**Phương án 1 — ngắn, kiểu nhắn riêng (Zalo hoặc Telegram)**
+### 4.1 Môi giới cần làm gì (các bước cụ thể, theo thứ tự)
+1. Bấm link xin vào nhóm «TrueNest – Môi giới thử nghiệm», **đợi Khanh duyệt** (nói rõ sẽ duyệt trong bao lâu).
+2. Vào nhóm xong mới mở @truenest_assistant_stagingbot (Daisy), bấm Bắt đầu, chọn anh/chị, gõ số điện thoại hoặc bỏ qua.
+3. Nếu bot báo «đang mở thử»: đợi 1 phút rồi gõ lại (bộ nhớ chặn 1 phút, `core/group_gate.py:31`).
+4. Làm các việc ở 4.2.
+5. Nói cho Khanh biết chỗ vướng bằng chụp màn hình (kênh nào, giờ nào Khanh trả lời).
 
-> Chào anh/chị [tên], em là Khanh. Em đang thử Daisy, trợ lý ảo trên Telegram cho môi giới cho thuê ở Đà Nẵng: chuyển tiếp bài đăng vào là có thẻ căn, gửi khách một link có ảnh và bản đồ.
-> Em mời anh/chị dùng thử, miễn phí trong giai đoạn thử. Anh/chị bấm link này xin vào nhóm thử nghiệm, em duyệt ngay: https://t.me/+P6x_t1ObSwxhYTg5
-> Vào nhóm xong, anh/chị mở @truenest_assistant_stagingbot và bấm Bắt đầu nhé. Chỗ nào vướng anh/chị chụp màn hình gửi em, em sửa trong ngày.
+### 4.2 Thử cái gì trong 3–7 ngày (danh sách việc, mỗi việc có lý do)
 
-**Phương án 2 — kể lợi ích bằng một tình huống**
+| # | Việc | Con số gợi ý | Vì sao muốn họ làm (để đo gì) |
+|---|---|---|---|
+| T1 | Chuyển tiếp bài đăng thật (cả ảnh lẫn chữ) vào bot | ≥ 5 căn trong ngày đầu, ≥ 15 căn trong tuần | đo bot đọc bài đúng bao nhiêu, bao nhiêu câu hỏi lại, giờ đầu có dính trần không |
+| T2 | Bấm «Đúng rồi» hoặc sửa thẻ căn | mỗi thẻ | đo số lần sửa = chất lượng đọc bài |
+| T3 | Nhập 1–2 khách đang tìm thật | ≥ 1 khách | để bot khớp khách→căn; không có khách thì không thấy phần giá trị lớn nhất |
+| T4 | Gửi 1 link /s/ cho khách thật qua Zalo/WhatsApp | ≥ 1 link | đo khách có mở link, ảnh và bản đồ có hiện đúng, tên miền staging có chạy ổn trên máy khách |
+| T5 | Thử một lần đặt lịch xem (tự đóng vai khách, hoặc khách thật nếu có) | 1 lịch | đo luồng lịch xem và tin nhắc |
+| T6 | Thử đăng tìm liên môi giới khi chưa có căn khớp | 1 lần nếu có khách | đo phần khớp với môi giới khác (chỉ có ý nghĩa khi nhiều người cùng thử) |
+| T7 | Nối Zalo hoặc WhatsApp (nếu họ đăng ở nhóm Zalo/WA) | tuỳ | thử cầu; nhớ số WhatsApp thử của Meta chỉ nhắn được 5 số: Khanh phải thêm số ở Meta trước |
+| T8 | Trả lời 3 câu hỏi cuối tuần (mục 5.4) | 1 lần | thu phản hồi |
 
-> Anh/chị [tên] ơi, em có công cụ thử cho môi giới: anh/chị chuyển tiếp bài đăng từ nhóm vào Telegram, bot tự lưu căn và gợi ý căn hợp khi anh/chị nhập khách đang tìm. Đang ở bản thử, miễn phí, chỉ mời vài anh/chị đầu tiên.
-> Nếu anh/chị muốn thử: xin vào nhóm tại https://t.me/+P6x_t1ObSwxhYTg5 (em duyệt tay), rồi mở @truenest_assistant_stagingbot. Em nhắn lại ngay khi anh/chị gặp khó.
+Gợi ý: nói rõ «không bắt buộc đủ, làm được cái nào hay cái đó», và cho họ thấy việc tối thiểu 10 phút (T1+T3).
 
-**Cần Khanh quyết khi duyệt:** xưng hô «anh/chị» (đã có quyết định 05/12 rút ý «anh/chị» trong bot, nhưng tin nhắn người-với-người của Khanh là chuyện khác); có gửi kèm tệp `docs/pilot/huong-dan-moi-gioi.md` không (hướng dẫn đó ghi theo bản `a585f4fe` 27/11, **chưa đối chiếu lại với HEAD**, ví dụ chưa nhắc nhóm thử nghiệm và còn tên «Linh» ở bản cũ `pilot-broker-guide-2026-10-21.md`).
+### 4.3 «Mồi» thấy ngay trong ngày đầu (có trong code, đã đọc)
+- **Không phải gõ lại:** chuyển tiếp bài đã đăng là có thẻ căn có số phòng, giá, khu (hướng dẫn 27/11 mục 2).
+- **Link khách mở có ảnh + bản đồ**, khách tự đặt lịch xem (mục 4 hướng dẫn 27/11). Việc này khác hẳn gửi ảnh qua Zalo.
+- **Câu số đếm Radar sau đăng ký:** «7 ngày qua có N người đang tìm thuê ở khu của anh/chị» **chỉ khi tệp số đếm còn mới** (mục 2.5) — là cái «mồi» duy nhất nói về khách thật; đừng hứa nếu điều phối chưa kiểm tệp.
+- **Miễn phí đầy đủ trong giai đoạn thử** (`PILOT_MODE`: mọi người tính Premium; phí 30% miễn và ghi lại, `db/gate.py:155`, `mark_deal_fee_waived`).
+- Báo ngay khi có khách tìm căn hợp kho họ — chỉ thấy sau khi có khách thật; không hứa ngày đầu.
+
+### 4.4 Đền đáp cho người thử — 4 phương án có số (Khanh quyết)
+
+Giá Premium mặc định trong code là **149.000 ₫/tháng** (`db/settings.py:108`); giá thật trên staging tôi chưa đọc **[chưa kiểm]**. «Chi phí» dưới đây là doanh thu bỏ lỡ hoặc tiền chi ra, tính cho 20 người; con số công thức, không phải dự báo.
+
+| PA | Nội dung | Chi phí ước lượng (20 người) | Code đã hỗ trợ? |
+|---|---|---|---|
+| A | **Premium miễn phí N tháng sau khi ra mắt** (đề xuất N = 3) | N × 149.000 × 20 = **8,94 triệu ₫ doanh thu bỏ lỡ** khi N = 3 | **Có một phần.** Admin cấp gói được (`db/brokers.py:241` `set_tier(..., days=)`; lệnh `/approve <id> <gói>` của admin). Cấp «từ ngày ra mắt» thì phải chạy lúc ra mắt; cấp sớm thì hết hạn sớm. Số ngày mặc định của `/approve` chưa kiểm. Có sẵn `PERSONAL_TRIAL_DAYS` = 14 ngày (khác chuyện này). Cấp hàng loạt: chưa thấy công cụ, ~0,5 ngày viết script (ước lượng) |
+| B | **Miễn phí hoa hồng 30% trong N tháng sau ra mắt** (đề xuất N = 3 hoặc 6) | 30% × hoa hồng các deal đến từ khách TrueNest của họ trong N tháng. Chưa có số deal thật nào nên **không tính được**; tối đa bằng mọi phí 30% họ phải trả | **Chưa.** Hiện chỉ có miễn phí **toàn hệ thống** trong `PILOT_MODE` (đóng dấu từng deal lúc pilot bật, `db/gate.py:234`). Miễn theo từng môi giới/nhóm cần thêm cột hoặc danh sách và sửa nơi tính phí (`fee_owed_for_deal`), ước lượng 1–2 ngày + test; chạm vào chỗ tính tiền nên cần rà kỹ. Dễ nhất: giữ `PILOT_MODE` bật tới hết thời hạn cho **mọi** người (không phân biệt người thử) |
+| C | **Quà (tiền mặt, thẻ) cho người góp ý đủ** (ví dụ 200.000 ₫/người đạt T1–T4 + trả lời 3 câu) | 200.000 × 20 = **4 triệu ₫** tối đa; thực tế = số người đạt | Không cần code; cần bảng ghi ai đạt (một tệp phản hồi, mục 5.4). Khanh tự chuyển tiền (tôi không làm). Rủi ro: «mua» phản hồi, họ nói điều Khanh muốn nghe |
+| D | **Danh hiệu «môi giới sáng lập»** (huy hiệu trong hồ sơ, ưu tiên hiển thị, tên trong trang cảm ơn) | ~0 ₫ tiền; công code | **Chưa.** Không có mã huy hiệu cho môi giới trong code (tôi đã tìm `founder`, `badge`, `sáng lập`; chỉ có huy hiệu ảnh/độ tươi của căn). Hồ sơ: ~1 ngày (ước lượng) cho cột + hiển thị |
+
+Đề xuất của tôi (ý kiến, chưa đo): **A + D** (rẻ nhất về tiền mặt, giữ họ quay lại), và **C** nhỏ cho người nộp phản hồi đủ. **B** chỉ nên hứa khi đã code và kiểm; hứa miễn phí hoa hồng bằng miệng mà phí đã tính trong deal là nguồn tranh cãi. Nhớ: Điều khoản phí 30% đang là bản nháp chưa luật sư duyệt; mọi lời hứa đền đáp cần nhất quán với điều khoản.
+
+### 4.5 Câu hỏi thu phản hồi (đề xuất, hỏi vào ngày 1, 3, 7)
+- Ngày 1: «Anh/chị làm được gì rồi? Có bước nào bot không hiểu?»
+- Ngày 3: «Cái gì làm anh/chị mất nhiều thời gian nhất?» và «Có lúc nào anh/chị định bỏ không?»
+- Ngày 7: «Anh/chị sẽ dùng tiếp không, và trả bao nhiêu cho gói này?»; «Một tính năng anh/chị muốn có nhất»; «Anh/chị giới thiệu cho ai được?» (đo sẵn sàng giới thiệu).
 
 ---
 
@@ -132,13 +204,19 @@ Hai phương án ngắn. Cả hai nói rõ: vào nhóm trước, bản thử, mi
 - **Quản trị › Môi giới** (`db/admin_brokers.py`): mỗi môi giới một dòng với các dấu «cần chú ý»: ngoài nhóm, yên lặng quá `ADMIN_QUIET_DAYS`, bỏ lỡ khách 24 giờ trong 30 ngày, lịch xem bỏ dở, đánh giá thấp, báo cáo chưa xem, nợ, sắp hết Premium; có biểu đồ theo môi giới và ngày hoạt động gần nhất trong 7 ngày.
 - **Bảng timeline cặp khách–môi giới** (`/api/admin/timeline`) để xem một ca cụ thể.
 
-### 5.3 Số CHƯA có sẵn cho mục đích «đợt thử» (đề xuất, Khanh quyết có làm không)
+### 5.3 Ba số còn thiếu — số nào BẮT BUỘC có TRƯỚC giờ mời (với 15–20 người)
 
-1. **Phễu từng môi giới:** vào nhóm → /start → lưu căn đầu → khách đầu → gửi link đầu. Hiện chỉ có «hoạt động 7 ngày» và các dấu cần chú ý; không có cột thời điểm của từng bước. Tôi chưa mở dòng chi tiết để đếm cột có sẵn **[chưa kiểm]**.
-2. **Người được duyệt vào nhóm nhưng chưa bao giờ mở bot** (rớt ở bước 4). Cần so thành viên nhóm với bảng môi giới; bảng `broker_group_status` chỉ lưu người đã từng chạm bot (`db/group_status.py`).
-3. **Số lần bị câu từ chối và chuyện câu từ chối có gửi được không.** Có log cảnh báo (`groupgate: refusal to … not delivered`) nhưng không có số đếm gom.
+Ước lượng công sức là của tôi, **chưa đo**, tính cho người đã quen code (không tính test chạy lâu).
 
-Nếu không làm 3 số này, đợt 1 (2 người) vẫn theo dõi tay được bằng cách hỏi họ và đọc Quản trị mỗi sáng.
+| # | Số | Bắt buộc trước giờ mời? | Cách làm rẻ nhất | Công sức |
+|---|---|---|---|---|
+| 1 | **Vào nhóm mà chưa mở bot** | **CÓ, dạng rẻ**: một dòng trong bản tin sáng «Nhóm: N thành viên · đã mở bot: M» | Bot ops gọi `getChatMemberCount` một lần cho nhóm (một lời gọi Bot API) và đếm môi giới đã bấm Bắt đầu; hiệu N − M − (admin, tài khoản thử) = số chưa mở bot | ~2–3 giờ |
+| 2 | **Phễu từng môi giới** (vào nhóm → /start → căn đầu → khách đầu → link đầu) | **KHÔNG bắt buộc** cho đợt 1a (5 người, Khanh nhìn tay màn Quản trị › Môi giới). **Nên có trước đợt 1b** | Màn Quản trị › Môi giới đã có số căn/khách/hoạt động từng người; thêm 4 cột thời điểm hoặc một dòng «bước hiện tại» tính từ bảng có sẵn (môi giới, căn, khách, link chia sẻ). Chưa mở dòng chi tiết để đếm cột đã có **[chưa kiểm]** | ~1 ngày |
+| 3 | **Số lần nhận câu từ chối** (và gửi được hay không) | **KHÔNG bắt buộc**; nhưng **phải có trước khi** tin vào kết quả «không ai phàn nàn» | Hiện chỉ có dòng log `groupgate: refusal to … not delivered`. Đếm theo ngày từ log (script đọc log) cho bản tin sáng, hoặc một bảng đếm nhỏ | ~2 giờ (đếm từ log) / ~0,5 ngày (bảng) |
+
+Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **chuông báo yêu cầu vào nhóm** (mục 2.2, ~0,5–1 ngày) — không bắt buộc; (b) **dòng «chạm trần AI mới»** đã có sẵn trong bản tin sáng («tài khoản chạm trần riêng: N») nên không cần làm thêm.
+
+**Kết luận:** bắt buộc trước giờ mời chỉ có mục 1 (~2–3 giờ) và việc nâng trần AI (mục 2.3, đổi cài đặt). Còn lại làm trong 24 giờ giữa đợt 1a và 1b.
 
 ### 5.4 Cách thu phản hồi
 
@@ -150,17 +228,18 @@ Nếu không làm 3 số này, đợt 1 (2 người) vẫn theo dõi tay đượ
 
 | Tình huống | Hành động |
 |---|---|
-| Mất hoặc sai dữ liệu của môi giới (căn biến mất, lẫn tài khoản) | **Dừng mời ngay**, báo hai người đang dùng, khôi phục từ bản sao lưu (cần G12 xong) |
+| Mất hoặc sai dữ liệu của môi giới (căn biến mất, lẫn tài khoản) | **Dừng mời ngay**, báo những người đang dùng, khôi phục từ bản sao lưu (cần G12 xong) |
 | Câu từ chối lại không gửi được, hoặc người trong nhóm bị chặn nhầm | Tắt công tắc nhóm (Quản trị › Môi giới) là cách lùi nhanh: tắt thì mọi người qua như trước khi có cổng (`core/group_gate.py` phần đầu). Cân nhắc kỹ vì tắt = bất kỳ ai có link bot dùng được |
-| Đường hầm/tên miền chết, link /s/ khách mở không được | Chạy `staging_tunnel_fix.sh` hoặc xem `docs/ops/staging-domain-2026-12-03.md`; báo hai người |
+| Đường hầm/tên miền chết, link /s/ khách mở không được | Chạy `staging_tunnel_fix.sh` hoặc xem `docs/ops/staging-domain-2026-12-03.md`; báo những người đang dùng |
 | Cầu Zalo bị khoá nick | Nói thẳng với người dùng Zalo, quay về chuyển tiếp thẳng vào bot |
-| 2 người cùng im 3 ngày hoặc cùng nói «khó dùng» ở bước 8 | Không mời đợt 2; sửa trước |
+| Từ 2 trong 5 người đợt 1a cùng im 3 ngày, hoặc cùng nói «khó dùng» ở bước 8 | Không mở đợt 1b; sửa trước |
 
 ---
 
 ## 6. Hỗ trợ
 
 - **Ai trả lời môi giới khi kẹt:** Khanh (người duy nhất họ quen). Đề xuất khung giờ: trả trong 2 giờ ban ngày giờ VN, trong ngày với việc không gấp. Đêm nay Khanh ở VN (giờ máy ở Calgary lệch 14 giờ; không suy giờ bằng đầu, xem đồng hồ). Điều phối đọc lỗi ở log sau khi Khanh chuyển ảnh chụp.
+- **Tải hỗ trợ với 15–20 người:** nếu mỗi người nhắn Khanh 2–4 lần trong ngày đầu (giả định của tôi, chưa đo) thì 30–80 tin/ngày, một mình Khanh khó giữ hạn «trong 2 giờ». Đề xuất: (1) dùng chính nhóm Telegram làm nơi hỏi-đáp chung (câu của một người giúp cả nhóm) và ghim câu hỏi thường gặp; (2) chia 1a/1b (mục 2.4) để tải đến theo nhịp; (3) chỉ báo lỗi riêng tư qua ảnh chụp, không qua nhóm khi có số điện thoại khách; (4) Khanh nhờ một người trực thay vào 2 ngày đầu nếu có. Khanh quyết.
 - **Câu hỏi thường gặp (soạn sẵn, chờ Khanh duyệt trước khi dùng):**
   1. *Tôi mở bot mà bot báo đang mở thử.* Chưa vào nhóm, hoặc vừa vào: đợi 1 phút rồi gõ lại.
   2. *Bot hỏi quá nhiều câu.* Gõ ngắn («13tr») hoặc bấm «Mở form bổ sung». Thiếu giá hoặc ảnh thì căn không gửi được cho khách.
@@ -181,7 +260,9 @@ Nếu không làm 3 số này, đợt 1 (2 người) vẫn theo dõi tay đượ
 3. **Câu chữ cổng nhóm chưa có dấu duyệt trong tệp:** tiêu đề `account/groupgate_text.py` vẫn ghi «NOT YET APPROVED… review-05-12/groupgate-cau-cho-duyet.md». Khanh đã duyệt dạng ngắn trong cuộc trao đổi 05/12 theo ghi nhớ, nhưng tôi không thấy văn bản duyệt cuối; **nên Khanh đọc lại 11 câu trong tệp đó** hoặc xác nhận «đã duyệt» để điều phối ghi lại.
 4. **Mới chuyển tiếp hàng loạt thì chạm trần 10 căn/giờ** nếu chưa `/pilotmode on` (`db/listing_rules.py:897`).
 5. **Trang /s/ không bị cổng nhóm chặn**; tin báo cho môi giới ngoài nhóm thì bị chặn ở cửa gửi chung (mục 1, ghi chú G6).
-6. **Không có bản tin báo yêu cầu vào nhóm**: bot không nghe `chat_join_request` (mục 3, bước 2).
+6. **Không có hàm xử lý yêu cầu vào nhóm**: bot nhận cập nhật `chat_join_request` nhưng bỏ qua (mục 2.2, 3).
+7. **`pilot_reset_staging.sh` xoá luôn cài đặt Quản trị** (mã nhóm, link mời, trần AI) vì nằm trong DB; nếu quên nhập lại, cổng chặn mọi môi giới (mục 9).
+8. **Quỹ AI «tài khoản mới» 1 USD/ngày dùng chung** cho mọi môi giới chưa có căn hoàn chỉnh: 15–20 người cùng bắt đầu sẽ cạn quỹ, bot lặng lẽ đổi sang bộ đọc luật (`ai/ai_budget.py`, mục 2.3).
 
 ### [thiếu bằng chứng]
 
@@ -190,26 +271,105 @@ Nếu không làm 3 số này, đợt 1 (2 người) vẫn theo dõi tay đượ
 3. Mini app báo màn «TrueNest đang mở thử» đúng cho tài khoản phụ ngoài nhóm (`webapp/server.py:221-223` trả 403; màn này chưa ai nhìn trên máy thật).
 4. Thời gian duyệt vào nhóm: Khanh có kịp duyệt trong vài phút không; Telegram có tự báo người xin khi được duyệt không.
 5. p95 mini app (4,55 giây ngày 27/11) hôm nay còn như vậy không.
-6. Trần AI 30 lượt/ngày cho tài khoản mới có đủ cho giờ đầu chuyển tiếp 10–20 bài không. Chi phí AI staging dưới 0,01 USD/ngày (27/11) cho thấy tiền không phải vấn đề, chỉ là trần lượt; nâng bằng `AI_NEW_BROKER_DAILY_CAP` ở Quản trị.
+6. Giá một lượt AI đọc bài: chưa đo; quyết định nâng trần quỹ «mới» phụ thuộc số này (mục 2.3). Với 20 người, quỹ 1 USD có thể cạn trong giờ đầu.
 
 ### [chưa kiểm]
 
 1. Bản sao lưu R2 đã bật chưa (G12), DB đã dọn chưa (G14).
 2. Ảnh đại diện hai bot và nhãn Ember mới (G10).
 3. Nút «Không có căn hợp» đã gộp chưa (G4); landing 4 bước 1 đã deploy staging chưa (cd4f7e11 chỉ là commit, chưa thấy ghi deploy).
-4. Điều kiện cũ «xong phương án A rồi mới mời» (ghi nhớ 29/11) còn hiệu lực hay Khanh đã bỏ.
+4. Tệp số đếm Radar thật trên VPS (code đã gộp; Khanh nói phía Radar xong; mục 2.5).
 5. Cờ `CONSENT_GATE_ENABLED` trên staging đang bật hay tắt; ba văn bản pháp lý đang ở dạng nháp.
-6. Môi giới nào đáp ứng tiêu chí mục 2: chưa có tên.
+6. Danh sách 15–20 môi giới: Khanh có, tôi chưa thấy.
 7. Hướng dẫn `huong-dan-moi-gioi.md` chưa đối chiếu lại với HEAD.
 
 ---
 
 ## 8. Câu cần Khanh quyết (gửi qua phiên điều phối)
 
-- **Q1.** Đợt 1 tối nay mời **2 người** (đề xuất) hay 3? Tên là ai, mỗi người đăng ở nhóm Zalo hay Telegram?
-- **Q2.** Điều kiện 29/11 «xong phương án A (số đếm Radar) rồi mới mời»: **bỏ** cho đợt 1, hay chờ?
-- **Q3.** Nút «Không có căn hợp»: cho phép **mời đợt 1 khi nút chưa có**, hay chờ nút? (Đề xuất: mời, vì đợt 1 chỉ 2 người, Khanh theo dõi tay.)
-- **Q4.** Link /s/ của môi giới đã rời nhóm: **giữ mở** cho khách (hiện tại) hay đóng lại?
-- **Q5.** Cổng đồng ý pháp lý (`CONSENT_GATE_ENABLED`): **giữ tắt** trong đợt 1 (văn bản chưa có luật sư) hay bật?
-- **Q6.** Chọn một trong hai bản nháp lời mời ở mục 4, hoặc sửa; và có gửi kèm hướng dẫn không (nếu có thì cần cập nhật tệp hướng dẫn trước).
-- **Q7.** Bật `/pilotmode on` và chạy `pilot_reset_staging.sh --yes` **trước giờ mời**: Khanh duyệt hai việc ghi DB này không?
+**Về quy mô 15–20 người**
+- **Q1.** Chia đợt: 5 người tối nay, 10–15 người sau ≥ 24 giờ (đề xuất) hay cả 15–20 cùng lúc? (mục 2.4)
+- **Q2.** Nâng trần AI «tài khoản mới» từ 1 USD lên ~5 USD/ngày và toàn hệ thống từ 5 lên ~10 USD/ngày trong 2 ngày đầu (trần tối đa thêm ~10 USD/ngày)? (mục 2.3)
+- **Q3.** Chuông báo yêu cầu vào nhóm về bot ops: **không làm trước giờ mời** (đề xuất, dựa thông báo gốc của Telegram) hay làm (~0,5–1 ngày)? (mục 2.2)
+- **Q4.** Làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ) **trước** giờ mời? (mục 5.3)
+- **Q5.** Điều kiện số đếm Radar: Khanh xác nhận phía Radar xuất tệp mỗi giờ đang chạy; điều phối kiểm tệp trên VPS trước giờ mời? (mục 2.5)
+
+**Về đền đáp và lời mời**
+- **Q6.** Chọn phương án đền đáp: A (Premium N tháng), B (miễn hoa hồng; cần code 1–2 ngày hoặc giữ `PILOT_MODE`), C (quà tiền nhỏ), D (danh hiệu; cần code ~1 ngày). Đề xuất A + D (+ C nhỏ). N bằng mấy tháng? (mục 4.4)
+- **Q7.** Nút «Không có căn hợp»: mời khi chưa có nút hay chờ?
+
+**Về dữ liệu và chuyển prod**
+- **Q8.** Duyệt chạy `pilot_reset_staging.sh --yes` và `/pilotmode on` ngay trước giờ mời, theo trình tự mục 9 (kể cả **nhập lại cài đặt cổng nhóm** vì script xoá chúng)?
+- **Q9.** Xét lại quyết định 05/12 «DB prod mới trống»: chuyển **nguyên DB staging sau dọn** lên prod (Cách 1, ~0,5 ngày) hay giữ DB prod rỗng (môi giới thử nhập lại, hoặc Cách 2 ~3–5 ngày)? Khanh có cam kết «giữ dữ liệu» với môi giới không? (mục 10)
+- **Q10.** Link /s/ đã gửi khách khi cắt prod: giữ staging chạy thêm (tách đôi dữ liệu) hay đổi đích tên miền staging sang web prod (một nơi dữ liệu, cần làm ~0,5 ngày)? (mục 10.3)
+
+**Còn từ bản trước**
+- **Q11.** Link /s/ của môi giới đã rời nhóm: giữ mở (hiện tại) hay đóng?
+- **Q12.** Cờ `CONSENT_GATE_ENABLED`: giữ tắt trong đợt thử (văn bản pháp lý còn nháp) hay bật?
+
+## 9. Dọn DB staging và bật chế độ dùng thử (`pilot_reset_staging.sh`) — điều phối chạy, tôi KHÔNG chạy
+
+Đã đọc nguyên script (`deploy/vps/pilot_reset_staging.sh`, viết 27/11). Chạy không tham số chỉ in kế hoạch và số đếm; thêm `--yes` mới làm thật.
+
+**Xoá gì:** **không xoá gì.** Script chuyển (mv) tệp DB (kèm `-wal`, `-shm`) và cả thư mục ảnh sang `…/backups/pre-pilot-<giờ VN>/`, rồi tạo DB mới rỗng bằng `db.migrate` và thư mục ảnh rỗng.
+**Giữ gì:** `market_cells.db` (script không chạm; ngày 27/11 tệp này chưa có trên staging), thư mục `bridge/` (phiên đăng nhập Zalo/WhatsApp, khỏi quét QR lại), tệp env, log.
+**Sao lưu:** có. Trước khi chuyển, script chụp DB bằng API sao lưu của SQLite rồi kiểm toàn vẹn (`integrity_check`); thất bại thì dừng (`set -e`). Bản cũ nằm nguyên ở thư mục backups; lệnh lùi lại in ở cuối (`mv` ngược, dừng/bật lại 6 dịch vụ).
+**Làm gì theo thứ tự:** chụp + kiểm → dừng 6 dịch vụ staging (embed, zalo, wa, renter, broker, web) → chuyển DB và ảnh → `db.migrate` → bật lại → đợi 15 giây → kiểm sức khoẻ → in số đếm sau.
+**Thời gian gián đoạn:** chưa đo; chỉ biết có `sleep 15` và các bước dừng/bật. Cả bot và web **tắt vài chục giây đến vài phút** **[chưa kiểm]**; chạy khi chưa có môi giới thật nào đang dùng.
+
+### Phát hiện quan trọng: script này xoá luôn cài đặt Quản trị của cổng nhóm
+Script viết trước GROUPGATE. Các cài đặt Quản trị (`GROUPGATE_ENABLED`, `GROUPGATE_CHAT_ID`, `GROUPGATE_INVITE_LINK`, trần AI, giá…) nằm trong bảng `settings` **bên trong DB** (`db/settings.py:526-537`). Chuyển DB đi = mất hết. Dòng nhắc cuối script chỉ nói `/pilotmode` và nối Zalo của Kevin, **không nhắc cổng nhóm**. **[đã xác minh bằng đọc code]**
+
+Sau khi reset, DB mới có công tắc cổng nhóm ở **mặc định BẬT** và **mã nhóm trống**: theo `core/group_gate.py:112-114`, mọi môi giới (trừ admin và tài khoản thử) bị chặn. Không nguy hiểm nếu chưa ai được mời, nhưng nếu quên nhập lại mã nhóm thì người được mời nhận câu từ chối dù đã vào nhóm.
+
+### Trình tự đề xuất (ngay trước giờ mời)
+1. Cổng G1–G3 và G7–G9 đã xong **trước** (để biết cổng hoạt động), ghi lại giá trị các cài đặt Quản trị (mã nhóm `-1005734673709`, link mời, trần AI nếu đã chỉnh).
+2. Điều phối chạy script không tham số (xem kế hoạch), rồi `--yes`.
+3. **Nhập lại** trong Quản trị: mã nhóm, link mời, công tắc cổng nhóm (bật), trần AI mới (mục 2.3), và mọi cài đặt đã đổi trước đó.
+4. Admin gõ `/pilotmode on` trên bot staging (mất khi reset vì nằm trong bảng `pilot_mode` của DB).
+5. Kevin nối lại `/linkzalo`, `/linkwhatsapp`; ba tài khoản thử đặt lại cài đặt cá nhân.
+6. Chạy lại cổng G1–G3 (người ngoài nhóm bị chặn, người trong nhóm qua) **sau** reset, vì DB mới.
+7. Chỉ khi 6 đạt mới gửi lời mời đầu tiên.
+8. Điều phối chụp màn hình số đếm sau (`brokers` 0 hoặc chỉ tài khoản thử, `deals` 0).
+
+Nên đổi script (hoặc làm thành checklist) để dòng nhắc cuối in thêm «nhập lại cài đặt Quản trị (mã nhóm, link mời, trần AI)». Việc sửa script do điều phối quyết; tôi không sửa.
+
+## 10. Giữ dữ liệu của môi giới thử khi chuyển sang prod
+
+Khanh hỏi: môi giới thử muốn giữ dữ liệu thì làm sao. Hiện quyết định 05/12 (ghi nhớ `project-prod-cutover-05-12`) là **DB prod mới, trống**; lúc đó staging chỉ có dữ liệu thử của tài khoản nội bộ. Sau khi chạy mục 9, DB staging sẽ chỉ chứa dữ liệu thật của môi giới, nên **quyết định cũ nên xét lại** (Khanh quyết, câu Q9).
+
+### 10.1 Cái gì khác nhau giữa staging và prod (đã đọc)
+- **Hai bot khác nhau.** Môi giới đang trò chuyện với @truenest_assistant_stagingbot; prod dùng token 2 bot đang chạy trên Windows (tên khác). Môi giới phải **mở bot mới và bấm Bắt đầu**; Telegram không cho bot nhắn trước. Lịch sử chat không chuyển được.
+- **Mã định danh môi giới** là mã người dùng Telegram, giống nhau ở mọi bot. Nếu DB prod có sẵn hàng của họ, `cmd_start` coi là người cũ và không hỏi lại xưng hô/SĐT (`bot.py:476` nhánh `existing`), trừ khi thiếu cả SĐT lẫn xưng hô.
+- **Tên miền:** mini app staging `staging.truenest.vn`, prod `app.truenest.vn`.
+- **Cổng nhóm:** bot prod (token khác) cũng phải là quản trị viên nhóm thì mới kiểm thành viên được (cổng G8 làm lại cho prod).
+- **Link /s/ đã gửi khách** là địa chỉ đầy đủ với tên miền ghi sẵn trong tin (`db/send_message.py:206-211`); khách đang cầm link `https://staging.truenest.vn/s/<mã>`. Mã nằm trong bảng `share_pages` (`db/core.py:419`, `db/share.py:113`).
+
+### 10.2 Hai cách chuyển
+
+| | Cách 1: **đưa nguyên DB staging lên prod** | Cách 2: **xuất–nhập từng bảng** (DB prod rỗng) |
+|---|---|---|
+| Cái gì sang | **Tất cả**: môi giới, căn, ảnh (kèm thư mục ảnh), khách, lịch xem, deal, `share_pages` (mã link giữ nguyên), đặt lịch của khách, đồng ý điều khoản, miễn phí deal | Chỉ phần chọn: thường là môi giới, căn + ảnh, khách, lịch, deal, `share_pages`, đồng ý điều khoản |
+| Công cụ có sẵn | Có mẫu: chụp bằng API sao lưu SQLite + kiểm toàn vẹn + `db.migrate` (mục 9 dùng đúng cách đó); sao lưu R2 có sẵn script khôi phục `restore_r2.sh` | **Không có** công cụ xuất–nhập (đã tìm `export`, `import`, `transfer` trong `db/` và `scripts/`: không có) |
+| Công sức (ước lượng của tôi) | ~0,5 ngày + 1 buổi tập dượt trên bản sao | 3–5 ngày + test; DB có ~128 bảng (đo 27/11), dễ để dòng mồ côi (vector ảnh, bản dịch, kho) |
+| Rủi ro | Mang theo cài đặt Quản trị cũ và tài khoản thử nội bộ (phải xoá/đặt lại); mang theo cả nhật ký lỗi hiếm; cần chắc prod nhận đúng schema | Quên bảng → thiếu dữ liệu âm thầm; lệch khoá ngoại; mã link /s/ lệch thì link khách chết |
+| Khi nào hợp | **Khuyến nghị** nếu cắt prod trong vài tuần và dữ liệu staging đã sạch từ mục 9 | Chỉ khi buộc DB prod rỗng (ví dụ yêu cầu pháp lý tách dữ liệu thử khỏi thật) |
+
+### 10.3 Link /s/ đã gửi khách
+Nếu dùng Cách 1, mã link giữ nguyên trong prod. Nhưng tin khách đã nhận chứa tên miền **staging**. Để link cũ còn sống sau cắt chuyển có hai đường:
+1. **Giữ `staging.truenest.vn` chạy** (nguyên dữ liệu cũ) thêm một thời gian. Link cũ vẫn mở, nhưng **đặt lịch xem mới của khách vào DB staging, không vào prod** (bị tách đôi dữ liệu).
+2. **Đổi đích đường hầm Cloudflare của `staging.truenest.vn` sang web prod** (hoặc chuyển hướng 301 `/s/*` sang `app.truenest.vn/s/*`) sau khi DB prod đã có cùng mã. Một nơi dữ liệu. Chưa thử: cần kiểm web prod có chấp nhận tên miền cũ không, và redirect có làm hỏng nút «đặt lịch» **[thiếu bằng chứng]**. Ước lượng ~0,5 ngày, thuộc việc hạ tầng/Cloudflare.
+Chuyển link kiểu khác (tin gửi lại khách) là không khả thi: bot không nhắn lại khách.
+
+### 10.4 Việc không chuyển được hoặc phải làm lại
+- Lịch sử chat bot staging; trạng thái hội thoại đang dở (thẻ chờ xác nhận, bước nhập dở).
+- Bot khách (Ember) staging: khách phải mở lại bot khách prod.
+- Liên kết Zalo/WhatsApp (cầu): phiên cầu prod khác; môi giới nối lại (cầu prod tắt ngày đầu theo ghi nhớ 05/12).
+- Vector ảnh có thể dựng lại (bảng embed) nhưng tốn thời gian máy; lô đầu có thể chậm.
+- Số WhatsApp thử của Meta chỉ 5 số: không áp cho prod nếu dùng số thật.
+
+### 10.5 Nói với môi giới ngay từ đầu — các ý cần có (Khanh quyết giữ hay không giữ trước khi nói)
+Nếu Khanh chọn **giữ**: «Căn, ảnh, khách, lịch bạn nhập trong đợt thử sẽ được chuyển sang bản chính thức. Khi chuyển, bạn mở một bot mới (em báo trước X ngày), bấm Bắt đầu, dữ liệu hiện lại. Link bạn đã gửi khách vẫn mở được.» — **chỉ nói điều này nếu đã làm được 10.2 (Cách 1) và 10.3**; lời hứa không công cụ chống lưng là nguồn mất uy tín.
+Nếu chưa chắc: «Đợt thử là bản thử, dữ liệu có thể phải nhập lại; em sẽ cố gắng giữ và báo trước.» (trung thực; không hứa).
+Dù chọn gì, nói rõ 3 điều: (1) đây là bản thử; (2) bot sẽ đổi khi ra bản chính; (3) dữ liệu được sao lưu mỗi đêm (chỉ đúng **sau khi** bật R2, cổng G12).
+Liên quan pháp lý: hiện chưa chốt luật sư; ghi nhớ 04/12: lưu 5 năm/24 tháng theo bản nháp; không hứa «xoá hết khi bạn yêu cầu» hay «giữ vĩnh viễn» trước khi có văn bản duyệt.
