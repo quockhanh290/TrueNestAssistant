@@ -81,3 +81,24 @@ Không mục nào CHƯA LÊN hoặc LỆCH ngoài hai chỗ đang chờ deploy, 
 - Tiêu đề tiểu mục 08 bản Anh: «TrueNest rental catalogue».
 - Test landing 49 đạt. Ảnh 390 sáng/tối: `kho8/`.
 - Còn một chữ «Kho» trong màn mini app vẽ lại ở thẻ demo («5 căn khớp trong Kho», `landing/src/js/home-4.js`): đây là chữ của app, giữ nguyên tới khi app đổi.
+
+## E: bảng gói, cách tối thiểu (Khanh chọn 06/12)
+Giữ khung bảng gói hiện tại, thay đúng 5 câu đã duyệt (bản Việt nguyên văn, có test giữ):
+| Gói | Câu mới | Thay cho |
+|---|---|---|
+| Miễn phí · Lịch xem và giao dịch | Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng | «Lịch xem nhà, nhắc trước giờ xem, ghi kết quả từng căn» + «Ghi giao dịch và hoa hồng, Dashboard» (dòng này bỏ) |
+| Miễn phí · Lịch xem và giao dịch | Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng | «Bản tin việc trong ngày: sáng, trưa, tối» + «Báo ngay khi khách đặt lịch xem nhà trên trang giới thiệu căn» (dòng này ở nhóm Khách, bỏ để khỏi lặp) |
+| Miễn phí · Liên môi giới | Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần | «Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu» |
+| Premium | Liên môi giới: đăng yêu cầu 3 lần → không giới hạn | «Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu» |
+| Premium | Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng | (dòng mới, ngay sau dòng liên môi giới) |
+
+Đã xác minh: test landing 53 đạt; ảnh 390 sáng/tối Việt/Anh cả hai tab (`e-goi/`, 8 ảnh), 0 px tràn ngang. Chưa deploy truenest.vn.
+
+**Bản Anh, đề xuất chờ Khanh duyệt** (đang có trong nguồn để trang Anh không trống, chưa lên):
+- Viewings, reminders before each viewing, deal and commission log
+- Instant alert when a client books a viewing, a morning task briefing
+- Cross-agent requests: receive unlimited, post 3
+- Cross-agent requests: post 3 → unlimited
+- Statistics Dashboard: revenue, commission, monthly trends
+
+Lỗi cũ thấy khi chụp (chưa sửa, ngoài 5 câu): tiêu đề nhóm trong gói Premium bản Việt đang là chữ Anh «Premium only». Đề xuất: «Chỉ có ở Premium».

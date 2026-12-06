@@ -618,3 +618,20 @@ def test_renter_demo_stock_row_follows_app_text_06_12():
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / "landing" / "src" / "js" / "home-4.js").read_text(encoding="utf-8")
     assert "'5 căn khớp trong Danh mục'" in js and "trong Kho" not in js
+
+
+def test_plan_table_minimal_e_khanh_06_12():
+    # Khanh 06/12 (cách tối thiểu): giữ khung bảng gói, thay đúng 5 câu; Dashboard thống kê sang Premium
+    import re
+    html = (_build() / "index.html").read_text(encoding="utf-8")
+    free = html[html.index('id="plan-free"'):html.index('id="plan-pre"')]
+    pre = html[html.index('id="plan-pre"'):html.index('class="faq"')]
+    for s in ("Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
+              "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
+              "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần"):
+        assert s in free, s
+    for s in ("Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
+              "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng"):
+        assert s in pre, s
+    assert "Dashboard" not in re.sub(r"<[^>]+>", "", free)          # Dashboard chỉ còn ở Premium
+    assert "3 lần nhận yêu cầu" not in free and "Bản tin việc trong ngày" not in free

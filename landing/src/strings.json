@@ -316,10 +316,6 @@
   "vi": "Trang giới thiệu căn chuyên nghiệp gửi cho khách: hiện theo ngôn ngữ của khách (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ, nút gọi và đặt lịch xem",
   "en": "A polished page to send to clients: in the client's language (Vietnamese, English, Korean, Chinese, Russian), with a comparison table, map, call and booking buttons"
  },
- "idx.083": {
-  "vi": "Báo ngay khi khách đặt lịch xem nhà trên trang giới thiệu căn",
-  "en": "An alert as soon as a client books a viewing on the share page"
- },
  "idx.084": {
   "vi": "Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc",
   "en": "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"
@@ -329,24 +325,20 @@
   "en": "Viewings and deals"
  },
  "idx.086": {
-  "vi": "Lịch xem nhà, nhắc trước giờ xem, ghi kết quả từng căn",
-  "en": "Viewing schedule, reminders before each viewing, an outcome for each home"
- },
- "idx.087": {
-  "vi": "Ghi giao dịch và hoa hồng, Dashboard",
-  "en": "Deal and commission log, Dashboard"
+  "vi": "Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
+  "en": "Viewings, reminders before each viewing, deal and commission log"
  },
  "idx.088": {
-  "vi": "Bản tin việc trong ngày: sáng, trưa, tối",
-  "en": "Daily briefings: morning, noon and evening"
+  "vi": "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
+  "en": "Instant alert when a client books a viewing, a morning task briefing"
  },
  "idx.089": {
   "vi": "Liên môi giới",
   "en": "Other agents"
  },
  "idx.090": {
-  "vi": "Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu",
-  "en": "Try cross-agent requests: post 3, receive 3"
+  "vi": "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần",
+  "en": "Cross-agent requests: receive unlimited, post 3"
  },
  "idx.091": {
   "vi": "/tháng",
@@ -377,8 +369,8 @@
   "en": "Message templates for clients: ready-made and your own"
  },
  "idx.098": {
-  "vi": "Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu",
-  "en": "Unlimited cross-agent requests, posting and receiving"
+  "vi": "Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
+  "en": "Cross-agent requests: post 3 → unlimited"
  },
  "idx.099": {
   "vi": "Trang môi giới cá nhân mang tên bạn",
@@ -1583,5 +1575,9 @@
  "idx.191": {
   "vi": "Premium only",
   "en": "Premium only"
+ },
+ "idx.192": {
+  "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
+  "en": "Statistics Dashboard: revenue, commission, monthly trends"
  }
 }
