@@ -218,5 +218,35 @@ class CorsTest(GuardBase):
             self.assertEqual(self.acao("/api/kho/market", "https://evil.example", "51.0.0.3")[0], "*")
 
 
+class UaTest(GuardBase):
+    def setUp(self):
+        super().setUp()
+        self._ua = patch.dict(os.environ, {"PUBLIC_UA_BLOCK": "1"})
+        self._ua.start()
+
+    def tearDown(self):
+        self._ua.stop()
+        super().tearDown()
+
+    def test_scripted_clients_blocked_browser_ok(self):
+        for ua in ("python-requests/2.31", "Python-urllib/3.11", "curl/8.4.0", "Go-http-client/2.0", "okhttp/4.9",
+                   "Java/17", "Apache-HttpClient/4.5", "node-fetch/1.0", "axios/1.6", "Scrapy/2.0", "Wget/1.21",
+                   "aiohttp/3.9", "python-httpx/0.27", "libwww-perl/6"):
+            s, body, _ = self.req("/api/kho/market", ip="61.0.0.1", headers={"User-Agent": ua})
+            self.assertEqual((s, b"bot_blocked" in body), (403, True), ua)
+        self.assertEqual(self.req("/api/kho/market", ip="61.0.0.2", headers={"User-Agent": ""})[0], 403)
+        self.assertEqual(self.req("/api/m/x/listings", ip="61.0.0.2", headers={"User-Agent": "curl/8"})[0], 403)
+        self.assertNotEqual(self.req("/api/kho/market", ip="61.0.0.3")[0], 403)       # a browser UA
+
+    def test_pages_and_media_not_blocked_even_empty_ua(self):
+        for p in ("/kho", "/m/nosuch", "/s/nosuchtoken", "/media/x.jpg"):
+            self.assertNotEqual(self.req(p, ip="61.0.0.4", headers={"User-Agent": ""})[0], 403, p)
+        self.assertEqual(self.req("/kho", ip="61.0.0.4", headers={"User-Agent": ""})[0], 200)
+
+    def test_switch_off(self):
+        with patch.dict(os.environ, {"PUBLIC_UA_BLOCK": "0"}):
+            self.assertNotEqual(self.req("/api/kho/market", ip="61.0.0.5", headers={"User-Agent": "curl/8"})[0], 403)
+
+
 if __name__ == "__main__":
     unittest.main()

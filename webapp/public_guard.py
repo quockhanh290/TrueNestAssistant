@@ -144,6 +144,9 @@ def pre(method, path, ip, headers):
         if is_trap_path(path) and _on("PUBLIC_TRAP"):
             note_trap(ip)
             return 404, {"error": "not_found"}
+        if path.startswith(("/api/kho", "/api/m/")) and _on("PUBLIC_UA_BLOCK") and bot_ua(headers.get("User-Agent")):
+            log.warning("public_guard bot UA blocked ip=%s", _digest(ip)[:8])    # log only, no ops message
+            return 403, {"error": "bot_blocked"}
         if _is_local(ip):
             return None
         if method == "GET" and _SHARE.fullmatch(path) and _on("PUBLIC_GUESS") and is_guess_blocked(ip):
@@ -374,3 +377,15 @@ def cors_for(path, origin, host):
         return out
     except Exception:
         return None
+
+
+# ---- Layer 6: automated User-Agent on the JSON API --------------------------------------------------------------
+BOT_UA_MARKERS = ("python-requests", "python-urllib", "aiohttp", "httpx", "scrapy", "curl/", "wget/", "go-http-client",
+                  "libwww-perl", "okhttp", "java/", "apache-httpclient", "node-fetch", "axios")
+
+
+def bot_ua(ua):
+    """True for an empty User-Agent or one naming a scripting HTTP client. Only used on /api/kho* and /api/m/*
+    (called from browser JS); never on /kho, /m/, /s/ pages (link previews) or /media."""
+    ua = str(ua or "").strip().lower()
+    return not ua or any(m in ua for m in BOT_UA_MARKERS)
