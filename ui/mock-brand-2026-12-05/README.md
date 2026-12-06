@@ -1,0 +1,75 @@
+# Bộ nhận diện khi chia sẻ link và khi mở bot — MẪU chờ Khanh duyệt (05/12/2026)
+
+Dựng lại ảnh: `python ui/mock-brand-2026-12-05/build.py` → 16 ảnh trong `png/`, đúng cỡ thật.
+Màu: bộ `cl` (kem ấm + cam đất sét) của `webapp/static/v3/tokens.css`. Phông: Be Vietnam Pro (chữ), Space Grotesk (giá, số), JetBrains Mono (nhãn nhỏ), lấy từ `webapp/static/v2/fonts/`. Ảnh căn trong mẫu là ảnh demo `data/demo/img/`, không phải căn thật.
+
+## 1. Hiện trạng (đo 05/12/2026: đọc code + curl, chỉ GET, không đăng nhập)
+
+### Link chia sẻ
+
+| Link | og:title | og:description | og:image | twitter:card | favicon | Nhãn |
+|---|---|---|---|---|---|---|
+| truenest.vn (landing, Cloudflare) | không có | không có (cả `meta description` cũng không) | không có | không có | không có: `/favicon.ico` trả về chính trang landing (200, HTML) | đã xác minh (curl) |
+| truenest.vn/TrueNest-hoi-dap | không có, chỉ `<title>` | không | không | không | không | đã xác minh (curl) |
+| truenest.vn/TrueNest-dieu-khoan | không có, chỉ `<title>` | không | không | không | không | đã xác minh (curl) |
+| `/gioi-thieu` (bản landing trong webapp) | “TrueNest · Kết nối môi giới và người thuê” | có | `/static/landing/og.jpg` 1200×630 (ảnh chụp đầu landing cũ, logo ô vuông cam) | `summary_large_image` | không | đã xác minh (curl staging) |
+| `/s/<token>` trang căn gửi khách | tên căn (1 căn) hoặc tiêu đề trang (nhiều căn) | giá (chỉ khi 1 căn) | ảnh đầu tiên của căn, nguyên ảnh, chỉ khi có địa chỉ https công khai | `summary_large_image` khi có ảnh | không | đọc code; chưa curl được trang thật vì không có token |
+| `/m/<slug>` trang môi giới | “Tên · N căn cho thuê ở …” | câu tự sinh theo khu nhiều căn nhất, hoặc câu MG tự viết | ảnh căn MG chọn → ảnh căn đầu → ảnh bìa | theo `/s/` | không | đọc code + test; trang 404 trên staging chỉ có `og:title` = “TrueNest” (curl) |
+| `/kho` kho công khai | không có | không | không | không | không; trang để `noindex` | đã xác minh (curl staging) |
+| link mở mini app `t.me/<bot>?startapp=…` | Telegram tự dựng từ hồ sơ bot: tên bot | mô tả ngắn của bot | **logo Telegram** (bot chưa có ảnh đại diện) | `summary` | — | đã xác minh (curl t.me) |
+| app.truenest.vn (prod) | — | — | — | — | — | chưa kiểm: curl từ máy này không kết nối được (mã 000) |
+
+Staging: `/favicon.ico` trả 404.
+
+### Bot (đọc trang công khai t.me, không dùng token)
+
+| Bot | Tên đang hiện | Mô tả ngắn | Ảnh đại diện | Ảnh giới thiệu |
+|---|---|---|---|---|
+| @truenest_assistant_stagingbot (MG staging) | Daisy · Trợ lý ảo TrueNest | đã đặt (“Em lo việc vặt cho môi giới…”) | **chưa có** | chưa kiểm được qua t.me (cần getMyDescription hoặc mở bot) |
+| @truenest_sale_stagingbot (khách staging) | Ember · TrueNest Rental Assistant | đã đặt (tiếng Anh) | **chưa có** | như trên |
+| @daisy_truenest_bot (MG thật) | Daisy@TrueNest | chưa đặt (Telegram hiện câu mặc định “You can contact…”) | **chưa có** | như trên |
+| @ember_truenest_bot (khách thật) | Ember@TrueNest | chưa đặt | **chưa có** | như trên |
+| bot ops | chưa biết tên: repo chỉ đọc token từ biến môi trường, không ghi tên | — | — | chưa kiểm |
+
+Cách đo “chưa có ảnh đại diện”: trang t.me của bot có ảnh thì có khối `tgme_page_photo_image` và `og:image` trỏ về cdn telesco.pe (thử với @BotFather: có). Bốn bot trên đều không có khối đó, `og:image` là logo Telegram.
+
+### Một chỗ lệch với đề bài
+Đề bài nói landing có robot trước Daisy và **ngọn lửa trước Ember**. Đo landing đang chạy và mã nguồn v8: **cả hai tên đều dùng cùng biểu tượng robot** (51 chỗ trước Daisy, 47 chỗ trước Ember), không có ngọn lửa nào. Mẫu này đề xuất ngọn lửa cho Ember; nếu Khanh duyệt thì landing cũng phải đổi robot → lửa ở 47 chỗ đó (việc của đợt dựng lại landing).
+
+## 2. Danh sách ảnh mẫu (`png/`)
+
+| Số | Ảnh | Cỡ |
+|---|---|---|
+| 01 | Logo A — mái nhà ôm tổ có trứng | 1200×630 |
+| 02 | Logo B — ngôi nhà đặc, đi tiếp từ ô vuông cam đang dùng | 1200×630 |
+| 03 | Logo C — vòng tổ + quả trứng | 1200×630 |
+| 04 | Ảnh đại diện Daisy: robot trắng trên nền cam đất sét | 640×640 |
+| 05 | Ảnh đại diện Ember: ngọn lửa cam trên nền mực | 640×640 |
+| 06 | Ảnh đại diện bot ops: khiên có dấu tích trên nền xám | 640×640 |
+| 07 | Ảnh giới thiệu Daisy (/setdescriptionpic) | 640×360 |
+| 08 | Ảnh giới thiệu Ember | 640×360 |
+| 09 | og:image landing | 1200×630 |
+| 10 | og:image trang căn `/s/` dựng từ ảnh căn + giá | 1200×630 |
+| 11 | og:image trang môi giới `/m/` | 1200×630 |
+| 12 | Ba ảnh đại diện trong danh sách chat Telegram, cỡ 54/40/28 px | 390×844 |
+| 13 | Xem trước link landing trong Telegram | 390×844 |
+| 14 | Xem trước link `/s/` trong Telegram | 390×844 |
+| 15 | Xem trước link `/m/` trong Zalo | 390×844 |
+| 16 | Chat trống với Daisy trước khi bấm Start | 390×844 |
+
+Nhận xét đo được trên chính mẫu:
+- Logo C và A ở cỡ lớn có thể đọc thành mặt người/người dưới mái; B ít nhầm nhất và gần logo đang dùng nhất.
+- Ảnh 14: ở bề rộng bong bóng chat (~290 px) chữ nhỏ trong ảnh `/s/` tổng hợp **không đọc được**, chỉ đọc được giá; Telegram đã in tên + giá thành chữ ngay trên ảnh. Vì vậy có hai lựa chọn cho `/s/`: giữ nguyên ảnh căn như bây giờ (đơn giản, không phải dựng ảnh), hoặc ảnh căn + một nhãn giá lớn.
+- Chữ trong ảnh giới thiệu, og:description landing và nhãn trong ảnh là **chữ mẫu, chưa duyệt**; tiếng Anh trong ảnh Ember lấy từ mô tả ngắn đã duyệt của Ember.
+
+## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
+Với mỗi bot (staging trước, bot thật sau):
+1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.
+2. `/setdescriptionpic` → chọn bot → gửi ảnh 07 (Daisy) hoặc 08 (Ember). Bot ops không cần.
+3. Bot thật @daisy_truenest_bot và @ember_truenest_bot đang chưa có mô tả: chạy cách đặt mô tả đã có cho staging (`deploy/vps/set_bot_profile_staging.py`, có bản thật khi Khanh cho) hoặc `/setdescription` + `/setabouttext` tay.
+4. Kiểm: mở `https://t.me/<tên bot>` trên trình duyệt, ảnh đại diện phải hiện thay logo Telegram.
+
+## 4. Sau khi duyệt sẽ code
+- Thẻ og + favicon cho landing (theo hướng dựng lại landing: Cloudflare chèn, một bảng câu Việt–Anh), Hỏi đáp, Điều khoản, `/s/`, `/m/`, `/kho`.
+- Ảnh đặt trong repo; test kiểm thẻ có mặt và ảnh đúng cỡ; mọi pytest có `--timeout=120`.
+- Không sửa tệp landing `v8/web/*.html`, `gate.js`, `price.js` khi đợt gộp cổng nhóm chưa xong.
