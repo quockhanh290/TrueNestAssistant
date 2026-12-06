@@ -236,6 +236,35 @@ Khanh: «Mf, cho mái nhà to lên ?». Hình học tìm bằng lưới (đỉnh
 - Ảnh 105: so Mf hiện tại với Mi, Mj, Mk, Ms ở 112, 64/32/16, tròn 54/28/20, nền tối. Ảnh 106: chữ ngang, nền sáng và tối.
 - Chưa kiểm: hiển thị favicon thật trên trình duyệt (ảnh là bản dựng thu nhỏ của Chromium, chưa xuất tệp .ico/.png favicon).
 
+## 2l. Vòng 12 (05/12): ba phương án R, mái và tổ một hệ hình học, nét đậm
+
+Khanh chê Mi/Mj/Mk: mái và tổ không hài hoà, nét mảnh. Hình học, phần vẽ SVG và số đo dùng chung một tệp `geo_r.py` (`python geo_r.py` in số đo; `python geo_r.py tune` chạy lại bộ dò), nên số đo không thể lệch khỏi hình như lỗi vòng 11. Mọi nét cùng độ dày, cùng đầu tròn; mái cách nét tổ trên đúng bằng bước giữa các nét tổ.
+
+- **Ra · khối tròn (107):** chân mái và đầu mọi nét tổ chạm một vòng tròn chung.
+- **Rb · cùng góc (108):** đầu mỗi nét tổ dốc đúng bằng mái (đối xứng gương), mái rộng bằng nét tổ trên.
+- **Rc · hai cạnh xiên chung (109):** chân mái và đầu ba nét tổ nằm trên hai cạnh xiên chung, mái chìa ra như mái hiên.
+
+Đã xác minh (đo bằng `geo_r.py`). Bản lớn dùng từ 33 px, nét 5,5 đơn vị (Mf gốc: mái 5, tổ 4), mờ 100/70/45 %. Khe tính bằng px, đo ở 32 px:
+
+| Bản | Mái chiếm | Khe mái–tổ / tổ–tổ ở 32 px |
+|---|---|---|
+| Ra | 36 % | 2,42 / 2,02 / 1,54 |
+| Rb | 36 % | 2,00 / 0,98 / 1,00 (sát 1 px) |
+| Rc | 36 % | 2,60 / 2,10 / 2,04 |
+
+Bản cỡ nhỏ (≤ 32 px), ba lựa chọn mỗi phương án (110–112). Khe tính bằng px, đo ở 16 px; ngưỡng là ≥ 1 px:
+
+| Lựa chọn | Ra | Rb | Rc | Nét nhạt nhất (sáng / tối) |
+|---|---|---|---|---|
+| 1 · mái + 2 nét dày 7, mờ 100/70 % | 1,78 / 1,36 | 1,75 / 1,27 | 2,07 / 1,72 | 3,29 / 3,70 |
+| 2 · mái + 2 nét dày 7, không mờ | như 1 | như 1 | như 1 | 5,06 / 5,95 |
+| 3 · 3 nét như bản lớn, mờ 100/82/64 % | 1,21 / 1,01 / **0,77** | 1,00 / **0,49 / 0,50** | 1,30 / 1,05 / 1,02 | 3,01 / 3,30 |
+
+- Lựa chọn 3 trượt ngưỡng khe ở Ra và Rb (in đậm); chỉ Rc giữ được 3 nét đậm ở 16 px.
+- Giới hạn đã đo: với khối ≤ 52 đơn vị, mái 38–50 % và tổ võng ≥ 3 đơn vị, bộ dò không tìm được bộ 3 nét dày 5,5 nào có khe ≥ 1 px ở 16 px (khe lớn nhất 3,0 đơn vị ở Rc, 1,8 ở Ra, 0,7 ở Rb). Vì vậy bản lớn và bản cỡ nhỏ phải tách riêng. Số trong bảng trên đo với khối ≤ 54, mái 35–50 %, võng ≥ 2,5.
+- 113: so với Mf gốc ở 112, 64/32/16, tròn 54/28/20 và nền tối; từ 32 px trở xuống mỗi phương án dùng lựa chọn 1. 114: chữ ngang sáng/tối (logo 46 px dùng bản lớn).
+- Chưa kiểm: favicon thật trên trình duyệt; logo đổi bản theo cỡ cần xuất hai tệp ảnh (bản lớn và bản ≤ 32 px).
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

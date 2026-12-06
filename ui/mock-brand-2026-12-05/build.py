@@ -161,6 +161,11 @@ NEW_MARKS.update({
 })
 
 
+# vong 12 (Khanh: Mi/Mj/Mk «Ko dep»: mai va to khong hai hoa, net qua manh): ba he hinh hoc R trong geo_r.py
+import geo_r  # noqa: E402
+NEW_MARKS.update({k: geo_r.svg(k) for k in geo_r.VARIANTS})
+
+
 # 05/12 vong 2 (Khanh: «Cho them cac option robot khac»): cac kieu robot, khung 24x24, {bg} = mau nen de khoet mat.
 _S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg>'
 ROBOTS = {
@@ -213,7 +218,7 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf hiện tại (mái 37 %)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ"}.get(k, "Phương án " + k)
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf gốc", "Mf0": "Mf gốc"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ", "Ra+Ra1": "Ra · khối tròn", "Rb+Rb1": "Rb · cùng góc", "Rc+Rc1": "Rc · cạnh xiên chung"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
@@ -332,6 +337,9 @@ ROBOT_AV = {  # (ten tep, nhan, icon, nen, net)
 
 def mark(kind, size, fg, bg=None):
     """Ba phuong an dau logo. kind: A (mai nha + to), B (nha ngu giac, tien hoa tu o vuong hien tai), C (vong to + trung)."""
+    if "+" in kind:  # vong 12: "Ra+Ra1" = ban lon tu 33 px tro len, ban co nho tu 32 px tro xuong
+        big, small = kind.split("+")
+        return mark(small if size <= 32 else big, size, fg, bg)
     if kind == "A":
         inner = ('<path d="M14 30 L32 15 L50 30" fill="none" stroke="%s" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
                  '<path d="M15 37 Q32 56 49 37" fill="none" stroke="%s" stroke-width="6" stroke-linecap="round"/>'
@@ -390,7 +398,7 @@ def logo_sheet(kind, title, note):
     body = f"""
 <div style='display:grid;grid-template-columns:700px 500px;height:630px'>
  <div style='padding:56px 56px;display:flex;flex-direction:column;justify-content:space-between'>
-  <div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>LOGO · PHƯƠNG ÁN {kind}</div>
+  <div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>LOGO · PHƯƠNG ÁN {kind.replace("+", " · ≤ 32 px dùng ")}</div>
   <div style='display:flex;align-items:center;gap:28px'>{big}{word(C["ink"], 84)}</div>
   <div><div style='font:600 26px BVP;margin-bottom:8px'>{title}</div><div style='font:400 19px/1.5 BVP;color:{C["ink2"]}'>{note}</div></div>
  </div>
@@ -406,6 +414,48 @@ def logo_sheet(kind, title, note):
  </div>
 </div>"""
     return page(1200, 630, body)
+
+
+# ------------------------------------------------------------------ vong 12
+R_NAME = {"Ra": "Ra · khối tròn", "Rb": "Rb · cùng góc", "Rc": "Rc · hai cạnh xiên chung"}
+
+R_NOTE = {
+    "Ra": "Mái và đầu mọi nét tổ chạm cùng một vòng tròn; mái cách tổ đúng bằng bước giữa các nét tổ. Mọi nét dày 5,5 (Mf gốc: mái 5, tổ 4). Từ 32 px trở xuống tự đổi sang bản mái + 2 nét dày 7.",
+    "Rb": "Đầu mỗi nét tổ có độ dốc bằng độ dốc mái (đối xứng gương), mái rộng bằng nét tổ trên. Mọi nét dày 5,5. Từ 32 px trở xuống đổi sang bản mái + 2 nét dày 7.",
+    "Rc": "Chân mái và đầu ba nét tổ nằm trên hai cạnh xiên chung (mái chìa ra như mái hiên). Mọi nét dày 5,5. Từ 32 px trở xuống đổi sang bản mái + 2 nét dày 7.",
+}
+R_SMALL = "Bản lớn dùng từ 33 px trở lên. Ba lựa chọn cho cỡ ≤ 32 px; khe đo ở 16 px, ngưỡng ≥ 1 px. Tương phản nét nhạt nhất, ngưỡng ≥ 3."
+
+
+def _faint(ops):
+    import measure_m as mm
+    a = min(ops)
+    return mm.ratio(mm.blend("#ffffff", C["clay"], a), C["clay"]), mm.ratio(mm.blend(C["on_clay_d"], C["clay_d"], a), C["clay_d"])
+
+
+def small_options(base, desc):
+    """Ba lua chon ban co nho cua mot phuong an R, dat canh ban lon 64 px."""
+    circ = lambda k, px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
+                          % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
+    labs = {"1": "mái + 2 nét, mờ 100/70 %", "2": "mái + 2 nét, không mờ", "3": "3 nét như bản lớn, mờ 100/82/64 %"}
+    cols = ""
+    for suf in "123":
+        k = base + suf
+        r = geo_r.report(k)
+        cl, cd = _faint(r["ops"])
+        cols += f"""<div style='display:flex;flex-direction:column;gap:14px;padding:20px 22px;border-left:1px solid {C["line"]}'>
+          <div style='font:600 18px BVP'>{k} · {labs[suf]}</div>
+          <div style='display:flex;gap:16px;align-items:flex-end'>{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}
+            <div style='background:{C["bg_d"]};border-radius:10px;padding:8px 10px;display:flex;gap:12px;align-items:flex-end'>{mark(k, 32, C["on_clay_d"], C["clay_d"])}{mark(k, 16, C["on_clay_d"], C["clay_d"])}</div></div>
+          <div style='display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:8px 12px;width:max-content'>{circ(k, 28)}{circ(k, 20)}</div>
+          <div class='mono' style='font-size:13px;line-height:1.6;color:{C["ink2"]}'>nét {r["w"]:g} đv = {r["w"] / 4:.2f} px ở 16 px<br>khe ở 16 px: {" / ".join("%.2f" % g for g in r["gaps_px16"])}{"" if r["min_px16"] >= 1 else " <b style='color:" + C["clay"] + "'>· dưới 1 px</b>"}<br>nét nhạt nhất: tương phản {cl:.2f} sáng / {cd:.2f} tối</div></div>"""
+    big = base
+    rb_ = geo_r.report(big)
+    return page(1200, 630, f"""<div style='padding:26px 30px 0'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>BẢN CỠ NHỎ (≤ 32 px) · {R_NAME[base]} · 3 lựa chọn</div>
+      <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:6px'>{desc}</div></div>
+      <div style='display:grid;grid-template-columns:240px repeat(3,minmax(0,1fr));margin-top:18px'>
+       <div style='padding:20px 22px;display:flex;flex-direction:column;gap:14px'><div style='font:600 18px BVP;color:{C["ink3"]}'>Bản lớn {base} (≥ 33 px)</div>{mark(big, 112, "#fff", C["clay"])}{mark(big, 64, "#fff", C["clay"])}
+        <div class='mono' style='font-size:13px;line-height:1.6;color:{C["ink2"]}'>nét {rb_["w"]:g} đv<br>khe ở 32 px: {" / ".join("%.2f" % (g * 2) for g in rb_["gaps_px16"])} px</div></div>{cols}</div>""")
 
 
 # ------------------------------------------------------------------ 04-06 anh dai dien bot (640x640, Telegram cat tron)
@@ -831,6 +881,14 @@ SHOTS = [
     ("104-logo-Ms-ban-co-nho", 1200, 630, lambda: logo_sheet("Ms", "Bản cỡ nhỏ (favicon ≤ 32 px): hình Mi, mờ 100/82/64 %", "Nét nhạt nhất 64 %: tương phản 3,01 (nền sáng) và 3,30 (nền tối), đạt ngưỡng 3. Bản lớn giữ 100/70/45 %.")),
     ("105-so-sanh-Mf-mai-to", 1200, 630, lambda: logo_compare(["Mf", "Mi", "Mj", "Mk", "Ms"], "SO SÁNH Mf HIỆN TẠI VỚI BA MỨC MÁI TO + BẢN CỠ NHỎ · vòng 11", "Mf")),
     ("106-logo-Mf-mai-to-chu-ngang", 1200, 630, lambda: lockups(("Mf", "Mi", "Mj", "Mk", "Ms"))),
+    ("107-logo-Ra-khoi-tron", 1200, 630, lambda: logo_sheet("Ra+Ra1", "Ra · khối tròn", R_NOTE["Ra"])),
+    ("108-logo-Rb-cung-goc", 1200, 630, lambda: logo_sheet("Rb+Rb1", "Rb · cùng góc", R_NOTE["Rb"])),
+    ("109-logo-Rc-hai-canh-xien", 1200, 630, lambda: logo_sheet("Rc+Rc1", "Rc · hai cạnh xiên chung", R_NOTE["Rc"])),
+    ("110-Ra-ban-co-nho", 1200, 630, lambda: small_options("Ra", R_SMALL)),
+    ("111-Rb-ban-co-nho", 1200, 630, lambda: small_options("Rb", R_SMALL)),
+    ("112-Rc-ban-co-nho", 1200, 630, lambda: small_options("Rc", R_SMALL)),
+    ("113-so-sanh-R-voi-Mf-goc", 1200, 630, lambda: logo_compare(["Mf", "Ra+Ra1", "Rb+Rb1", "Rc+Rc1"], "SO SÁNH Mf GỐC VỚI BA PHƯƠNG ÁN R · vòng 12 · ≤ 32 px dùng bản cỡ nhỏ 1", "Mf")),
+    ("114-logo-R-chu-ngang", 1200, 630, lambda: lockups(("Mf", "Ra", "Rb", "Rc"))),
 ]
 
 
