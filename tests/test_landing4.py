@@ -597,3 +597,24 @@ def test_demo_bot_button_says_turn_off_this_notification_06_12():
                  for f in ("home-1.js", "home-2.js", "home-3.js"))
     assert "Tắt loại này" not in js
     assert js.count("Tắt thông báo này") >= 3
+
+
+def test_khanh_approved_en_step3_and_client_view_tab_06_12():
+    # Khanh duyệt nguyên văn 06/12: bản Anh bước 3 trang khách thuê (A7) + nhãn tab bản Anh thẻ B
+    import json, re
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1] / "landing" / "src"
+    en = json.loads((src / "strings.json").read_text(encoding="utf-8"))["idx.147"]["en"]
+    assert re.sub(r"<[^>]+>", "", en) == (
+        "Choose the times you are free. Ember passes them to the agents and lets you know as soon as a viewing is "
+        "confirmed. With this process, your contact details are shared only with the agent of the home you chose, "
+        "after they confirm a viewing time with you.")
+    demos = (src / "js" / "home-3.js").read_text(encoding="utf-8")
+    assert '"only": "Client view"' in demos and demos.count('"tab": "Client view"') == 5
+
+
+def test_renter_demo_stock_row_follows_app_text_06_12():
+    # chữ app mới (renter_text edit_stock_title, nhánh khocan-rename-0612): «{n} căn khớp trong Danh mục»
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "landing" / "src" / "js" / "home-4.js").read_text(encoding="utf-8")
+    assert "'5 căn khớp trong Danh mục'" in js and "trong Kho" not in js

@@ -214,7 +214,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       '<div class="r2">0 lượt đã dùng</div>' +
       '<div class="rchips"><i>' + I('bed', 16) + '2 PN</i><i>' + I('map', 16) + 'Sơn Trà</i><i>' + I('cal', 16) + '13/11</i><i>' + I('paw', 16) + 'Tôi có thú cưng</i></div>' +
       '<div class="rdots">Còn 3 lượt sửa <u></u><u></u><u></u> · Còn 7 ngày</div></div>' +
-      '<div class="gpx">' + gr('home', '5 căn khớp trong Kho', '', { chev: 1, sub: 'Giá từ 10,5 triệu · chọn căn để xin xem' }) + '</div>' +
+      '<div class="gpx">' + gr('home', '5 căn khớp trong Danh mục', '', { chev: 1, sub: 'Giá từ 10,5 triệu · chọn căn để xin xem' }) + '</div>' +
       '<div class="rsec">Chỉnh sửa · Ngân sách (đ/tháng)</div>' +
       '<div class="rbud"><div><small>Tối thiểu</small><em></em></div><div><small>Tối đa</small><em>15.000.000</em></div></div>' +
       '<div class="rgrp"><small>Phòng ngủ</small><div class="rp"><i>Studio</i><i>1</i><i class="on">2</i><i>3</i><i>Từ 4 phòng</i></div></div>' +
