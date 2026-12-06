@@ -392,8 +392,8 @@ class DoorTwo(Base):
 
 
 class SharePages(Base):
-    """REMINDGATE2b (Khanh 06/12, choice a): /s/ and /m/ of a broker outside the group answer the existing 404
-    «Trang này đã hết hạn»; a renter already booked with him keeps his /s/ page (FEEBLOCK rule)."""
+    """REMINDGATE2b (Khanh 06/12): /s/ and /m/ of a broker outside the group answer the existing 404
+    «Trang này đã hết hạn», with no exception, not even for a renter who already booked a viewing."""
 
     def setUp(self):
         super().setUp()
@@ -440,16 +440,20 @@ class SharePages(Base):
             self.assertEqual(self.public.render_share_page(token)[1], 200)
             self.assertEqual(self.book(token, A)[1], 200)
 
-    def test_renter_already_booked_keeps_the_page(self):
+    def test_renter_already_booked_also_gets_the_404(self):
         token = self.page(A)
         with patch.dict(os.environ, {"GROUPGATE_ENABLED": "0"}):
             group_gate.reset_state()
-            self.assertEqual(self.book(token, A)[1], 200)
+            self.assertEqual(self.book(token, A)[1], 200)          # booked while the switch was off
         group_gate.reset_state()
         self.assertIn(A, group_gate.excluded_ids())
-        self.assertEqual(self.public.render_share_page(token)[1], 200)
-        self.assertNotEqual(self.page(A), token)                    # a fresh page of A, no booking: closed
-        self.assertEqual(self.public.render_share_page(self.page(A))[1], 404)
+        self.assertEqual(self.public.render_share_page(token)[1], 404)
+        body, status = self.book(token, A)
+        self.assertEqual((status, body.get("error")), (404, "invalid_token"))
+
+    def test_no_booking_exception_left_in_code(self):
+        import db.share as share_db
+        self.assertFalse(hasattr(share_db, "page_has_active_booking"))
 
     def test_m_page_views_and_book_closed_status_and_cancel_kept(self):
         from webapp import broker_page as m

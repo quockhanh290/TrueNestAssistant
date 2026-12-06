@@ -474,7 +474,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
 
 
 def _gate_closed(broker_id):
-    """REMINDGATE2b (Khanh 06/12, choice a): a broker outside the test group (group gate on) has his /m/ page closed with the
+    """REMINDGATE2b (Khanh 06/12): a broker outside the test group (group gate on) has his /m/ page closed with the
     shared 404, like his /s/ pages; switch off -> never. No booking exception here: /m/ is one public page for every
     renter; a renter who already booked keeps the status / cancel calls (only the views, «book» and shortlist close)."""
     from db import group_status
