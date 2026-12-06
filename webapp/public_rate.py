@@ -116,8 +116,9 @@ def _send(text):
     threading.Thread(target=run, daemon=True).start()
 
 
-def record_hit(kind, ip, now=None):
-    """Call when allowed() said no. Returns the text sent to bot ops, or None when throttled."""
+def record_hit(kind, ip, now=None, n=None):
+    """Call when allowed() said no. Returns the text sent to bot ops, or None when throttled.
+    n overrides the count shown (PUBLICGUARD: the guard keeps its own counters)."""
     now = time.monotonic() if now is None else now
     d = _digest(ip)
     hits = [t for t in _hits.get((d, kind), []) if now - t < HIT_WINDOW]
@@ -130,7 +131,7 @@ def record_hit(kind, ip, now=None):
         return None
     _last_alert[d] = now
     _alert_times.append(now)
-    text = alert_text(ip, kind, len(hits))
+    text = alert_text(ip, kind, n if n is not None else len(hits))
     _send(text)
     return text
 

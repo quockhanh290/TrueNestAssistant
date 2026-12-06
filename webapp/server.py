@@ -42,7 +42,7 @@ from contextlib import closing
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATIC_DIR = os.path.realpath(os.path.join(HERE, "static"))
-ROBOTS_TXT = ("User-agent: *\nDisallow: /api/\nDisallow: /media/\n\n"
+ROBOTS_TXT = ("User-agent: *\nDisallow: /api/\nDisallow: /media/\nDisallow: /kho/z0-\n\n"
               "# AI use of this site's content is not permitted\nContent-Signal: ai-train=no, ai-input=no\n")
 STATIC_MIN_DIR = os.path.realpath(os.path.join(HERE, "static-min"))   # MINIFY 06/12: build output, gitignored
 
@@ -75,6 +75,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
 import public_rate  # noqa: E402
+import public_guard  # noqa: E402  (PUBLICGUARD 06/12)
 import read_meter  # noqa: E402
 import kho_public  # noqa: E402
 import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
@@ -1068,6 +1069,10 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode()
         elif isinstance(body, str):
             body = body.encode()
+        try:
+            body = public_guard.decorate(self, status, body, ctype)   # PUBLICGUARD: hidden link in /kho and /m pages
+        except Exception:
+            pass
         self._headers_sent = True
         self._pilot_record(status, body)
         self.send_response(status)
@@ -1615,6 +1620,9 @@ class Handler(BaseHTTPRequestHandler):
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
 
+        guard = public_guard.pre(method, path, self._client_ip(), self.headers)   # PUBLICGUARD: fail-open
+        if guard:
+            return self._json(*guard)
         rate_kind = public_rate.kind_for(method, path)
         if rate_kind and not public_rate.allowed(rate_kind, self._client_ip()):
             log.warning("public_rate_hit kind=%s", rate_kind)
