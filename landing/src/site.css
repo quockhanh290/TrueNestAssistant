@@ -1026,3 +1026,4 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 :where(html[data-pg="home"]) .stt .note.xs,:where(html[data-pg="home"]) .plan .pn.xs{font-size:.72rem}
 :where(html[data-pg="home"]) .plan .pn.xs{font-style:italic}
 :where(html[data-pg="home"]) .plan li.hl{list-style:none;margin-left:-18px;padding:6px 10px;border-radius:10px;background:var(--b-signal);color:var(--b-on-signal);font-weight:600}
+:where(html[data-pg="home"]) .pg-hero h1.h1-mg{line-height:1.12}
