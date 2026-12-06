@@ -61,7 +61,7 @@ gian nhận `now_ts` để test giả đồng hồ. Chỉ Telegram (tin hệ th�
   gửi bù). Điều kiện: chế độ dùng thử bật, môi giới thuộc danh sách thành viên của pilot_progress, `notify_pilot` bật, giờ yên lặng của
   môi giới không phủ lúc gửi (phủ thì gửi khi hết giờ yên lặng nếu còn trong ngày). N1 khi còn việc (3 việc từ `nudge_pick`), N2 khi
   đủ 15. Câu hỏi đầu của ngày đi CHUNG tin (ngày 1/3: F1; ngày 7: F3); nút = nút trả lời + «📱 Mở Việc cần thử» (startapp `viecthu`)
-  + «🔕 Tắt nhắc này» (N3, tắt `notify_pilot`). Trả lời một câu → gửi câu kế ngay (1/3: F1→F2; 7: F3→F4→F5→F6) rồi F8.
+  + «🔕 Tắt thông báo này» (N3, tắt `notify_pilot`). Trả lời một câu → gửi câu kế ngay (1/3: F1→F2; 7: F3→F4→F5→F6) rồi F8.
   «✍️ Gõ câu trả lời» → F7, chờ chữ 10 phút. Lưu `pilot_feedback`.
 - Tin nhóm (mục 5): G1 sau 'fixed', G2 sau lệnh ops `/thongbao <nội dung>`; nút «Gửi vào nhóm» / «Sửa chữ» (G3, câu kế tiếp của
   Khanh thay bản nháp) / «Bỏ» (G6). Gửi bằng bot môi giới Daisy vào nhóm cổng (GROUPGATE) → G4 / G5. Không nêu tên người báo (Q11).

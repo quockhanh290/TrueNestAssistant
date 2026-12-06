@@ -136,13 +136,13 @@ Nối OPSLOG: nhánh `claude/opslog-0612-0320df` (bảng `ops_events`) CHƯA có
 
 ## 3. Nhắc riêng theo tiến độ ngày 1, 3, 7 (Khanh thêm 06/12)
 
-Luật đề xuất: ngày N = ngày lịch thứ N sau ngày môi giới mở Daisy lần đầu, tính giờ Việt Nam; gửi 10:00 giờ VN (khung ban ngày, tôn trọng giờ yên lặng sẵn có của môi giới). Chỉ khi chế độ dùng thử bật, chỉ Telegram, tối đa 1 tin dùng thử/ngày; câu hỏi phản hồi (mục 4) đi CHUNG tin đó. Đã làm đủ 15 việc: không nêu việc còn thiếu, vẫn hỏi câu phản hồi. Bấm «Tắt nhắc này»: ngừng cả tin nhắc lẫn câu hỏi. Test: giả đồng hồ (thay hàm lấy giờ), kiểm ngày 0/1/2/3/7/8, 09:59/10:00 VN, đã gửi hôm nay thì không gửi lần hai.
+Luật đề xuất: ngày N = ngày lịch thứ N sau ngày môi giới mở Daisy lần đầu, tính giờ Việt Nam; gửi 10:00 giờ VN (khung ban ngày, tôn trọng giờ yên lặng sẵn có của môi giới). Chỉ khi chế độ dùng thử bật, chỉ Telegram, tối đa 1 tin dùng thử/ngày; câu hỏi phản hồi (mục 4) đi CHUNG tin đó. Đã làm đủ 15 việc: không nêu việc còn thiếu, vẫn hỏi câu phản hồi. Bấm «Tắt thông báo này»: ngừng cả tin nhắc lẫn câu hỏi. Test: giả đồng hồ (thay hàm lấy giờ), kiểm ngày 0/1/2/3/7/8, 09:59/10:00 VN, đã gửi hôm nay thì không gửi lần hai.
 
 | # | Khi | Câu |
 |---|---|---|
-| N1 | Ngày 1/3/7, còn việc | 📋 {Xưng hô} đã làm {x}/15 việc dùng thử TrueNest. Nên thử tiếp:<br>• {việc 1}<br>• {việc 2}<br>• {việc 3}<br>(rồi câu hỏi phản hồi của ngày, mục 4) — nút «📱 Mở Việc cần thử» (startapp `viecthu`) · «🔕 Tắt nhắc này» |
-| N2 | Ngày 1/3/7, đã đủ | 🎉 {Xưng hô} đã thử đủ 15 việc. Cảm ơn {xưng hô}! (rồi câu hỏi phản hồi) — nút «🔕 Tắt nhắc này» |
-| N3 | Bấm «Tắt nhắc này» | Đã tắt tin nhắc dùng thử. Bật lại ở Cài đặt thông báo. |
+| N1 | Ngày 1/3/7, còn việc | 📋 {Xưng hô} đã làm {x}/15 việc dùng thử TrueNest. Nên thử tiếp:<br>• {việc 1}<br>• {việc 2}<br>• {việc 3}<br>(rồi câu hỏi phản hồi của ngày, mục 4) — nút «📱 Mở Việc cần thử» (startapp `viecthu`) · «🔕 Tắt thông báo này» |
+| N2 | Ngày 1/3/7, đã đủ | 🎉 {Xưng hô} đã thử đủ 15 việc. Cảm ơn {xưng hô}! (rồi câu hỏi phản hồi) — nút «🔕 Tắt thông báo này» |
+| N3 | Bấm «Tắt thông báo này» | Đã tắt tin nhắc dùng thử. Bật lại ở Cài đặt thông báo. |
 | N4 | Dòng mới ở Cài đặt thông báo | Nhắc việc dùng thử |
 
 Chọn 1–3 việc «đáng làm nhất» (Q8): thứ tự cố định theo lối đi chính, bỏ việc bot tự làm (T13, T14) và T8: T1 → T2 → T3 → T4 → T5 → T7 → T11 → T6 → T10 → T15 → T9 → T12. Tên việc dùng đúng tên ở bảng mục 1.
@@ -187,6 +187,8 @@ Tin nhóm KHÔNG nêu tên môi giới đã báo (Q11).
 | Q11 | Tin nhóm có nêu tên người báo lỗi | Không | Có, khi người đó đồng ý |
 | Q12 | Bot nào đăng vào nhóm | Bot môi giới Daisy (đã trong nhóm) | Bot ops (phải thêm vào nhóm) |
 
+Khanh 06/12: mọi nút tắt trong tin nhắc/thông báo dùng chữ «Tắt thông báo này» (thay «Tắt loại này», «Tắt nhắc này»); câu N3 giữ nguyên.
+
 ## 8. T13 — báo căn sẵn có khi nhập khách (lượt D; Khanh duyệt NGUYÊN VĂN 06/12)
 
 Luật: môi giới tạo khách hoặc sửa nhu cầu, khách đủ khu vực + giá + số phòng ngủ, danh mục cho thuê của chính họ có ≥ 1 căn phù hợp
@@ -195,7 +197,7 @@ một lần, chung nhật ký với tin «căn mới phù hợp với khách». 
 
 | # | Khi | Câu |
 |---|---|---|
-| M1 | Có căn phù hợp | 👥 Khách {tên khách} — {tóm tắt nhu cầu}. Danh mục cho thuê của {xưng hô} có {n} căn phù hợp:<br>1. {tên căn} — {giá}<br>… (tối đa 4 dòng)<br>và {n − 4} căn nữa (khi > 4) — nút «📱 Xem {n} căn phù hợp» (mở `/clients/{id}/matches`) · «Tắt loại này» |
+| M1 | Có căn phù hợp | 👥 Khách {tên khách} — {tóm tắt nhu cầu}. Danh mục cho thuê của {xưng hô} có {n} căn phù hợp:<br>1. {tên căn} — {giá}<br>… (tối đa 4 dòng)<br>và {n − 4} căn nữa (khi > 4) — nút «📱 Xem {n} căn phù hợp» (mở `/clients/{id}/matches`) · «Tắt thông báo này» |
 | T13 | Câu hướng dẫn ở màn Việc cần thử (thay câu cũ khi lượt D lên) | Nhập khách đủ khu vực, giá, số phòng ngủ: bot báo ngay các căn phù hợp {xưng hô} đang có, và báo tiếp khi có căn mới. |
 
 ## 7. Chưa chụp / chưa kiểm
