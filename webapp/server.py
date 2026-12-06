@@ -896,6 +896,9 @@ ROUTES = [
           r.broker, r.p["bid"], bool(r.auth_user))),
     Route("GET", "/api/admin/brokers/{bid}/chart", lambda r: api_admin.get_broker_chart_api(
           r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/pilot", lambda r: api_admin.get_pilot_api(r.broker, bool(r.auth_user))),   # PILOTTRACK
+    Route("GET", "/api/admin/pilot/{bid}", lambda r: api_admin.get_pilot_detail_api(
+          r.broker, r.p["bid"], bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
