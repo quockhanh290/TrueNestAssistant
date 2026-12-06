@@ -1,0 +1,25 @@
+# Bàn giao điều phối — 06/12/2026 tối (Calgary)
+
+## Trạng thái máy
+- main = 6a2808a5 (Windows + staging đã chạy bản này, deploy OK 18:22).
+- Cây gộp `C:\tmp\merge-0612b` = 341d801c: main + askviewings 8b7f02fb (bot trả lời câu hỏi lịch xem bằng danh sách /viewings) + bridgekeep 0655ec91 (deploy không khởi động lại cầu Zalo/WA khi tệp phụ thuộc không đổi) + 341d801c (sửa test_bridgefix3.js: cấp logMsgio vào sandbox; node 11/11 qua).
+  - Tầng 2 trên 29c179a6: 4 đỏ = xoa_spelling, wavps README (cũ trên main), send_clients_cancelled (chạy riêng qua: lật), bridgefix3 (đã sửa ở 341d801c).
+  - Test cầu liên quan chạy nền: tasks\b4wnr1jgb.output — CHƯA đọc kết quả.
+  - Việc kế: đọc kết quả → `git push origin merge-0612b:main` → pull + `.\run-bots.ps1` ở D:\TrueNest\TrueNestAssistant → `.\deploy\vps\deploy-staging.ps1 <hash>` chạy nền.
+  - Cổng VPS bridgekeep: deploy đầu khởi động lại cầu; deploy tiếp một commit chỉ docs → `systemctl show -p ActiveEnterTimestamp truenest-zalo@staging truenest-wa@staging` không đổi, log in «cau zalo: giu»; `--restart-bridges` thì đổi.
+- `C:\tmp\merge-0612` (cũ) vẫn còn dù agent dọn báo xong — chưa kiểm vì sao.
+
+## Phiên/agent đang chạy (đã nhắn: làm nốt, commit, ghi bàn giao, dừng)
+- OPSLOG local_d2aab98d (nhánh claude/opslog-0612-0320df): lưu tin ops + dọn 90/30 ngày + lỗi /s/ chưa commit lúc nhắn; UI theo mẫu claude/opslog-mock-0612 9afbc71f (bộ lọc 1 nút). Bàn giao: review-06-12/handoff-opslog-06-12.md trong worktree đó.
+- LANDING4 local_da7b291c: đang làm A trang khách thuê 9 chỗ (câu duyệt nguyên văn trong tin giao), B 6 lỗi mẫu trang MG cá nhân, C thẻ liên MG làm cả 3 hướng, D giãn dòng tiêu đề MG. Bàn giao: review-06-12/handoff-landing4-06-12.md.
+- Agent đổi gói (worktree agent-a319dbba9c5a62c3f, nhánh claude/tiersplit-0612): Dashboard thống kê → Premium; liên MG giữ 3/3 (Khanh rút 10/10). Đụng db/gate.py, webapp/api.py → phải qua tầng 2 trước khi gộp.
+
+## Chờ Khanh
+- Liên MG gói Miễn phí: Khanh CHỐT đăng 3 lần trọn đời, nhận không giới hạn. Đã giao agent đổi gói (code) + LANDING4 việc E (bảng gói A; 3 câu liên MG/Dashboard do điều phối soạn, chờ Khanh duyệt ảnh; lên truenest.vn chỉ sau khi code đổi gói lên staging).
+- Nợ phí → tạm ngừng khách TrueNest: ĐÃ duyệt + câu bot duyệt nguyên văn (memory project-tier-split-06-12). Chưa giao code.
+- Kế hoạch mời MG: docs/pilot/ke-hoach-moi-moi-gioi-2026-12-06.md trên nhánh claude/pilot-invite-plan-834586 (CHƯA gộp main; bản chép review-06-12/ke-hoach-moi-moi-gioi-2026-12-06.md). Cổng G1–G18 mục 1; dọn DB xoá mã nhóm/link mời/pilotmode → chụp lại trước, nhập lại sau (mục 9).
+- main = 583d4fe3 (lịch xem + giữ cầu + LANDINGKH) đã đẩy, bot Windows đã chạy lại 06:47; deploy staging chạy nền (bt3c883l1) — đọc kết quả + làm cổng VPS bridgekeep.
+- Trước khi mời MG: settings row 3; pilot_reset_staging.sh --yes; trần AI 5/10 USD; /pilotmode on; kiểm cổng nhóm; Điều khoản ghi lưu nhật ký thử 30 ngày.
+
+## Bài học hôm nay
+- Góp ý artifact Khanh chưa «gửi cho Claude» (sent_by_user:false) không hiện ở read_comments; luôn dùng read_all_comments và liệt kê ngay các luồng chưa gửi.
