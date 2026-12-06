@@ -44,20 +44,27 @@
     if (g.member_count == null) return tile('Trong nhóm', 'users', '—', 'chưa đọc được từ Telegram');
     return tile('Trong nhóm', 'users', num(g.member_count), 'theo Telegram, gồm cả quản trị và bot');
   }
-  function rowHtml(b, n) {
+  /* Dong danh sach: chu ngan nhung viec CON THIEU (khong hien ma viec). Viec khong do duoc khong nam trong « Con ». */
+  function missingText(b, meta) {
+    if (!b.opened_at) return '';
+    if (b.all_done) return 'Đã làm đủ';
+    var left = (b.tasks || []).filter(function (m) { return meta[m.code] && meta[m.code].measured && m.status !== 'done'; })
+      .map(function (m) { return meta[m.code].short || meta[m.code].label; });
+    return left.length ? 'Còn: ' + left.join(', ') : 'Đã làm đủ';
+  }
+  function rowHtml(b, n, meta) {
     var path = '/admin/pilot/' + encodeURIComponent(b.broker_id);
     var sub = b.opened_at ? 'Mở Daisy ' + dmy(b.opened_at) : 'Chưa có dữ liệu bot';
-    var codes = (b.tasks || []).filter(function (t) { return t.status === 'done'; }).map(function (t) { return t.code; });
     return '<a class="adm-pilot__row" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' +
       '<span class="adm-brokers__main">' + UI.avatar(b.name || 'MG', 44) + '<span class="adm-brokers__text">' +
       '<b class="adm-brokers__name">' + esc(b.name || 'Môi giới') + '</b>' +
       '<span class="adm-brokers__line">' + esc(sub) + '</span>' +
-      '<span class="adm-brokers__line">' + esc(codes.length ? 'Đã làm: ' + codes.join(', ') : (b.opened_at ? 'Chưa làm việc nào' : '')) + '</span></span></span>' +
+      '<span class="adm-brokers__line">' + esc(missingText(b, meta)) + '</span></span></span>' +
       '<span class="adm-pilot__score' + (b.all_done ? ' adm-pilot__score--ok' : '') + '"><b>' + num(b.done) + '/' + num(n) + '</b><small>việc</small></span>' +
       '<span class="adm-brokers__chev">' + ic('chevron', 18) + '</span></a>';
   }
   function noteHtml(d) {
-    var un = unmeasured(d.tasks).map(function (t) { return t.code + ' (' + t.label + ')'; });
+    var un = unmeasured(d.tasks).map(function (t) { return t.label; });
     return '<p class="adm-brokers__note">Danh sách gồm thành viên nhóm đã nhắn Daisy ít nhất một lần; người chưa từng nhắn bot thì không có dữ liệu. ' +
       'Ngày hiện là lần đầu mở Daisy (Telegram không cho biết ngày vào nhóm). ' +
       (un.length ? 'Không đo được tự động, không tính vào ' + num(d.measured_n) + ' việc: ' + esc(un.join(', ')) + '.' : '') + '</p>';
@@ -68,7 +75,7 @@
       ? 'Cổng nhóm thử nghiệm đang tắt: bot không hỏi Telegram ai trong nhóm, nên danh sách chỉ gồm người đã được kiểm khi cổng còn bật.'
       : 'Cổng nhóm đang bật nhưng chưa có mã nhóm: mọi môi giới đều bị chặn.') + '</div></div>';
   }
-  /* Diem ket dau vao: khong phai viec cua moi gioi, chi la ai dung o cong nhom / cong Dieu khoan truoc T1. */
+  /* Diem ket dau vao: khong phai viec cua moi gioi, chi la ai dung o cong nhom / cong Dieu khoan truoc viec dau tien. */
   function funnelHtml(f) {
     if (!f) return '';
     var terms = f.terms_pending == null ? tile('Chưa đồng ý Điều khoản', 'lock', '<span class="adm-pilot__na">Không áp dụng</span>', 'cổng đồng ý đang tắt')
@@ -83,12 +90,13 @@
       tile('Đã mở Daisy', 'messageCircle' in UI.ICON ? 'messageCircle' : 'users', num(t.opened), 'thành viên đã nhắn bot') +
       tile('Làm đủ ' + n + ' việc', 'check', num(t.all_done), 'trong ' + num(n) + ' việc đo được', t.all_done ? 'ok' : '') + '</div>' +
       funnelHtml(d.funnel);
-    var brokers = d.brokers || [];
+    var brokers = d.brokers || [], meta = {};
+    (d.tasks || []).forEach(function (x) { meta[x.code] = x; });
     if (!brokers.length) {
       return head + UI.msg('users', 'Chưa có thành viên nào mở Daisy', 'Khi một thành viên nhóm thử nghiệm nhắn bot lần đầu, họ hiện ở đây cùng số việc đã làm.') + noteHtml(d);
     }
     return head + '<div class="adm-brokers__sec">' + num(brokers.length) + ' thành viên · số việc đã làm trên ' + num(n) + '</div>' +
-      '<div class="adm-brokers__card">' + brokers.map(function (b) { return rowHtml(b, n); }).join('') + '</div>' + noteHtml(d);
+      '<div class="adm-brokers__card">' + brokers.map(function (b) { return rowHtml(b, n, meta); }).join('') + '</div>' + noteHtml(d);
   }
   var SK_ROWS = '';
   (function () { for (var i = 0; i < 5; i++) SK_ROWS += '<div class="adm-brokers__skel">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<span style="flex:1">' + UI.sb((50 + (i * 13) % 30) + '%', 14) + UI.sb((70 - (i * 9) % 25) + '%', 10, 'margin-top:8px') + '</span>' + UI.sb('36px', 22) + '</div>'; })();
@@ -102,7 +110,7 @@
   });
 
   /* ---------------------------------------------------------------- chi tiet mot thanh vien */
-  function taskRow(t, mark) {
+  function taskRow(t, mark, i) {
     var right = pill(mark.status);
     var info = t.how || '';
     if (mark.status === 'done') {
@@ -111,7 +119,7 @@
       info = t.how || 'Không có dấu vết trong dữ liệu bot';
     }
     var manual = t.manual ? '<span class="adm-pilot__manual">' + esc(t.manual) + '</span>' : '';
-    return '<div class="adm-pilot__task" data-task="' + esc(t.code) + '"><span class="adm-pilot__code">' + esc(t.code) + '</span>' +
+    return '<div class="adm-pilot__task" data-task="' + esc(t.code) + '"><span class="adm-pilot__code" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="adm-pilot__tt"><b>' + esc(t.label) + '</b><span>' + esc(info) + '</span>' + manual + '</span>' + right + '</div>';
   }
   function detailHtml(d) {
@@ -124,7 +132,7 @@
       tile('Đã làm', 'check', num(b.done) + ' <small>/ ' + num(n) + '</small>', 'việc đo được tự động', b.all_done ? 'ok' : '') +
       tile('Không đo được', 'alert', num(unmeasured(d.tasks).length), 'việc phải hỏi trực tiếp') + '</div>';
     var list = '<div class="adm-brokers__sec">Từng việc cần thử</div><div class="adm-brokers__card">' +
-      (d.tasks || []).map(function (t) { return taskRow(t, marks[t.code] || { status: 'todo' }); }).join('') + '</div>';
+      (d.tasks || []).map(function (t, i) { return taskRow(t, marks[t.code] || { status: 'todo' }, i); }).join('') + '</div>';
     var note = b.opened_at ? '' : '<p class="adm-brokers__note">Thành viên này có trong nhóm nhưng bot chưa có hồ sơ của họ, nên chưa đo được việc nào.</p>';
     return head + tiles + list + note;
   }

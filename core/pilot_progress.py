@@ -27,72 +27,79 @@ from contextlib import closing
 
 log = logging.getLogger("pilot_progress")
 
-Task = namedtuple("Task", "code label unit queries how manual", defaults=("",))
+Task = namedtuple("Task", "code label unit queries how manual short", defaults=("", ""))
+# short: <= 3 words shown to the reader (the list row says which tasks are still missing); codes stay internal.
+
+
+def _t(code, label, short, unit, queries, how, manual=""):
+    return Task(code, label, unit, queries, how, manual, short)
+
+
 # manual: the part of a measured task that only a human can tell (shown under the task, never counted).
 # Queries use ? (or ?1 when the broker id appears several times); the only parameter is the broker id.
 
 # Source of the list: docs/pilot/ke-hoach-moi-moi-gioi-2026-12-06.md section 4.2 (T1-T8).
 TASKS = (
-    Task("T1", "Chuyển tiếp bài đăng vào bot", "căn",
+    _t("T1", "Chuyển tiếp bài đăng vào bot", "chuyển bài", "căn",
          ("SELECT COUNT(*), MIN(created_at) FROM tg_listings WHERE broker_id = ?",),
          "Căn đã tạo từ bài môi giới gửi (mọi kênh)"),
-    Task("T2", "Bấm «Đúng rồi» hoặc sửa thẻ căn", "lần",
+    _t("T2", "Bấm «Đúng rồi» hoặc sửa thẻ căn", "xác nhận thẻ", "lần",
          ("SELECT COUNT(*), MIN(e.created_at) FROM tg_events e JOIN tg_listings l ON l.id = e.listing_id"
           " WHERE l.broker_id = ? AND e.changed_by NOT IN ('admin', 'system')"
           " AND ((e.old_status IN ('draft', 'pending_info') AND e.new_status = 'submitted')"
           " OR e.old_status LIKE 'edit:%')",),
          "Thẻ nháp được xác nhận lưu, hoặc một trường của căn được sửa"),
-    Task("T3", "Nhập khách đang tìm", "khách",
+    _t("T3", "Nhập khách đang tìm", "nhập khách", "khách",
          ("SELECT COUNT(*), MIN(created_at) FROM clients WHERE broker_id = ?",),
          "Khách môi giới đã nhập"),
-    Task("T4", "Gửi link /s/ cho khách", "link",
+    _t("T4", "Gửi link /s/ cho khách", "gửi link", "link",
          ("SELECT COUNT(*), MIN(created_at) FROM share_pages WHERE broker_id = ?",),
          "Link chia sẻ đã tạo (không biết gửi qua kênh nào)"),
-    Task("T5", "Thử đặt lịch xem", "lịch",
+    _t("T5", "Thử đặt lịch xem", "đặt lịch", "lịch",
          ("SELECT COUNT(*), MIN(created_at) FROM viewings WHERE broker_id = ?",
           "SELECT COUNT(*), MIN(created_at) FROM share_bookings WHERE broker_id = ?"),
          "Lịch xem môi giới ghi, hoặc khách đặt từ link /s/"),
-    Task("T6", "Đăng tìm liên môi giới", "lần",
+    _t("T6", "Đăng tìm liên môi giới", "liên môi giới", "lần",
          ("SELECT COUNT(*), MIN(created_at) FROM match_requests WHERE broker_id = ?",),
          "Yêu cầu tìm căn gửi các môi giới khác"),
-    Task("T7", "Nối Zalo hoặc WhatsApp", "kênh",
+    _t("T7", "Nối Zalo hoặc WhatsApp", "nối Zalo", "kênh",
          ("SELECT COUNT(*), MIN(linked_at) FROM zalo_links WHERE telegram_id = ?",
           "SELECT COUNT(*), MIN(linked_at) FROM wa_links WHERE telegram_id = ?"),
          "Tài khoản Zalo/WhatsApp đã nối với bot"),
-    Task("T8", "Trả lời 3 câu hỏi cuối tuần", "", (),
+    _t("T8", "Trả lời 3 câu hỏi cuối tuần", "trả lời hỏi", "", (),
          "Không đo được tự động: câu trả lời không nằm trong dữ liệu bot"),
     # T9-T15: Khanh 06/12 (review-06-12/danh-sach-tinh-nang-mg.md of the coordinator); tables checked against db/*.py.
-    Task("T9", "Trang môi giới cá nhân /m/", "trang",
+    _t("T9", "Trang môi giới cá nhân /m/", "trang /m/", "trang",
          ("SELECT COUNT(*), MIN(p.created_at) FROM broker_pages p WHERE p.broker_id = ?1 AND ("
           "EXISTS (SELECT 1 FROM broker_page_views v WHERE v.broker_id = ?1 AND v.views > 0)"
           " OR EXISTS (SELECT 1 FROM share_bookings b JOIN broker_page_share s ON s.token = b.token"
           " WHERE s.broker_id = ?1))",),
          "Có trang /m/ và trang có lượt mở hoặc lịch đặt từ /m/ (lượt mở có thể gồm chính môi giới)"),
-    Task("T10", "Ghi kết quả buổi xem hoặc ghi deal", "lần",
+    _t("T10", "Ghi kết quả buổi xem hoặc ghi deal", "ghi kết quả", "lần",
          ("SELECT COUNT(*), MIN(updated_at) FROM viewings WHERE broker_id = ? AND status = 'done'",
           "SELECT COUNT(*), MIN(at) FROM deal_outcomes WHERE broker_id = ?",
           "SELECT COUNT(*), MIN(created_at) FROM deals WHERE broker_id = ?"),
          "Lịch xem ghi xong, kết quả từng căn của lịch khách TrueNest, hoặc deal đã ghi"),
-    Task("T11", "Thêm bot vào nhóm Telegram của môi giới", "lần",
+    _t("T11", "Thêm bot vào nhóm Telegram của môi giới", "bot vào nhóm", "lần",
          ("SELECT COUNT(*), MIN(added_at) FROM group_memberships WHERE broker_id = ?",
           "SELECT COUNT(*), MIN(seen_at) FROM group_post_seen WHERE broker_id = ?"),
          "Môi giới thêm bot vào nhóm, hoặc bot đã đọc bài của họ trong nhóm"),
-    Task("T12", "Gửi lại căn cũ để cập nhật", "lần",
+    _t("T12", "Gửi lại căn cũ để cập nhật", "gửi lại căn", "lần",
          ("SELECT COUNT(*), MIN(created_at) FROM listing_duplicate_holds WHERE broker_id = ?",),
          "Bot nhận ra bài gửi lại trùng căn đã có và hỏi môi giới",
          "Môi giới chọn cập nhật hay giữ riêng: chưa tách được"),
-    Task("T13", "Nhận tin căn hợp khách", "tin",
+    _t("T13", "Nhận tin căn hợp khách", "tin căn hợp", "tin",
          ("SELECT COUNT(*), MIN(sent_at) FROM reminder_log WHERE broker_id = ? AND kind = 'listing_match'"
           " AND status = 'sent'",
           "SELECT COUNT(*), MIN(sent_at) FROM match_notifications WHERE broker_id = ?"),
          "Bot đã báo căn mới hợp khách của môi giới, hoặc yêu cầu tìm căn hợp căn của họ",
          "Môi giới có mở tin hay không: không đo được"),
-    Task("T14", "Nhận bản tin sáng và nhắc lịch xem", "tin",
+    _t("T14", "Nhận bản tin sáng và nhắc lịch xem", "bản tin sáng", "tin",
          ("SELECT COUNT(*), MIN(sent_at) FROM reminder_log WHERE broker_id = ? AND status = 'sent'"
           " AND kind IN ('morning_brief', 'digest_midday', 'digest_evening', 'viewing_pre')",),
          "Bot đã gửi bản tin sáng/trưa/tối hoặc tin nhắc trước giờ xem",
          "Nhận xét của môi giới: phản hồi tay, không đo được"),
-    Task("T15", "Cài mặc định đăng căn (/macdinh)", "mục",
+    _t("T15", "Cài mặc định đăng căn (/macdinh)", "cài mặc định", "mục",
          ("SELECT COUNT(*), MIN(updated_at) FROM broker_listing_defaults WHERE broker_id = ?",),
          "Số mục mặc định môi giới đã đặt"),
 )
@@ -174,7 +181,7 @@ def progress(path=None, tasks=None):
             })
         funnel = _funnel(conn, [b["broker_id"] for b in brokers if b["opened_at"] is not None], path)
     return {
-        "tasks": [{"code": t.code, "label": t.label, "unit": t.unit, "how": t.how, "manual": t.manual,
+        "tasks": [{"code": t.code, "label": t.label, "short": t.short or t.label, "unit": t.unit, "how": t.how, "manual": t.manual,
                    "measured": bool(t.queries)} for t in tasks],
         "measured_n": n,
         "brokers": brokers,

@@ -102,6 +102,8 @@ def test_table_is_t1_to_t15_and_t8_is_not_measured():
     assert [t.code for t in pp.TASKS] == ["T%d" % i for i in range(1, 16)]
     assert [t.code for t in pp.measured_tasks()] == ["T%d" % i for i in range(1, 16) if i != 8]
     assert {t.code for t in pp.TASKS if t.manual} == {"T12", "T13", "T14"}
+    assert all(t.short and len(t.short.split()) <= 3 for t in pp.TASKS), [t.short for t in pp.TASKS]
+    assert all(not any(c.isdigit() for c in t.short.replace("/m/", "")) for t in pp.TASKS)
 
 
 @pytest.mark.parametrize("code", sorted(SEED))

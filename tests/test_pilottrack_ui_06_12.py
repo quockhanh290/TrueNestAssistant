@@ -38,7 +38,7 @@ def v3(tmp_path, path, **kw):
     return r
 
 
-TASKS = [{"code": "T%d" % i, "label": "Việc %d" % i, "unit": "lần", "how": "cách đo %d" % i, "measured": i < 8,
+TASKS = [{"code": "T%d" % i, "label": "Việc %d" % i, "unit": "lần", "how": "cách đo %d" % i, "measured": i < 8, "short": "ngắn %d" % i,
           "manual": "phần tay %d" % i if i == 3 else ""} for i in range(1, 9)]
 
 
@@ -113,9 +113,11 @@ def test_list_data(tmp_path):
     r = v3(tmp_path, "/admin/pilot", replies=ALL)
     t = text_of(r["html"])
     for must in ("Trong nhóm", "Đã mở Daisy", "Làm đủ 7 việc", "Nguyễn Thử", "2/7", "Chưa có dữ liệu bot",
-                 "Đã làm: T1, T3", "không tính vào 7 việc", "T8 (Việc 8)", "Kẹt ở cổng nhóm",
+                 "Còn: ngắn 2, ngắn 4, ngắn 5, ngắn 6, ngắn 7", "không tính vào 7 việc: Việc 8", "Kẹt ở cổng nhóm",
                  "Chưa đồng ý Điều khoản", "Không áp dụng"):
         assert must in t, (must, t[:800])
+    assert "ngắn 8" not in t, "việc không đo được không nằm trong «Còn»"
+    assert not re.search(r"\bT\d+\b", t), "không hiện mã việc cho người đọc"
     assert "/admin/pilot/9101" in attr_vals(r["html"], "data-go")
     assert not FAB.search(r["html"]) and r["buttons"] == {}
     assert_v3_links(r["html"], "/admin/pilot")
@@ -133,6 +135,7 @@ def test_detail_each_task(tmp_path):
     t = text_of(r["html"])
     assert "Nguyễn Thử" in t and "Đã làm" in t and "Chưa" in t and "Không đo được tự động" in t, t[:800]
     assert "lần đầu" in t and "phần tay 3" in t
+    assert not re.search(r"\bT\d+\b", t), "không hiện mã việc cho người đọc"
     assert sorted(attr_vals(r["html"], "data-task")) == sorted(x["code"] for x in TASKS)
     assert r["buttons"] == {}
     assert "/api/admin/pilot/9101" in n5.get_paths(r)

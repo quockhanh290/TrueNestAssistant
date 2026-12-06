@@ -1,4 +1,4 @@
-﻿"""PILOTTRACK 06/12: 390x844 shots of /v3/admin/pilot and /v3/admin/pilot/:id (data, empty, loading, network, 401),
+"""PILOTTRACK 06/12: 390x844 shots of /v3/admin/pilot and /v3/admin/pilot/:id (data, empty, loading, network, 401),
 light + dark. Real server.py (temp DB, DEV_MODE), real Chromium, fake Telegram, /api/admin/pilot* mocked.
 Run from the worktree root: python <this> <out_dir>"""
 import json
@@ -34,7 +34,7 @@ group_gate.enabled = lambda: False
 db.init_db()
 db.get_or_create_broker(BROKER, "pilotshots", "Khanh")
 
-TASKS = [{"code": t.code, "label": t.label, "unit": t.unit, "how": t.how, "manual": t.manual,
+TASKS = [{"code": t.code, "label": t.label, "short": t.short or t.label, "unit": t.unit, "how": t.how, "manual": t.manual,
           "measured": bool(t.queries)} for t in pp.TASKS]
 N = sum(1 for t in TASKS if t["measured"])
 
