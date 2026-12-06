@@ -180,7 +180,8 @@
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
-      var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' })]);   /* ADMINBROKERS 05/12 */
+      var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' }),   /* ADMINBROKERS 05/12 */
+        U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Ai đã làm việc nào trong các việc cần thử' })]);   /* PILOTTRACK 06/12 */
       var cfg = brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;

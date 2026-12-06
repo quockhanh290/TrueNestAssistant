@@ -337,6 +337,9 @@
     adminBrokers: function (params) { return request('GET', '/api/admin/brokers', params || null); },
     adminBroker: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id)); },
     adminBrokerChart: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id) + '/chart'); },
+    /* PILOTTRACK 06/12: tien do nhom thu nghiem (chi admin, chi doc) */
+    adminPilot: function () { return request('GET', '/api/admin/pilot'); },
+    adminPilotOne: function (id) { return request('GET', '/api/admin/pilot/' + encodeURIComponent(id)); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },

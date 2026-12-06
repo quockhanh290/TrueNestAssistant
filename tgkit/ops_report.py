@@ -244,6 +244,15 @@ def _kho_lines(now, daily=False):
     return lines
 
 
+def _pilot_lines():
+    """PILOTTRACK 06/12: the same count as Quan tri > Thu nghiem (core.pilot_progress); never breaks the report."""
+    try:
+        from core import pilot_progress
+        return pilot_progress.report_lines()
+    except Exception:  # noqa: BLE001 - import or anything else: the rest of the report still goes out
+        return ["• Nhóm thử nghiệm: không đọc được số nhóm"]
+
+
 def _tasks(now, limit=3):
     """[(text, buttons)] of the open tasks, exactly as the scan sent them (spec-5 section 5)."""
     from account import ops_act
@@ -327,6 +336,8 @@ def build_report(kind, env, registry, var, now, radar=False, tasks=None):
     biz_lines = [biz_title] + _business_lines(ops_stats.business(since), ops_signals_data.fee_revenue(since))
     kho_lines = ["🏠 Kho"] + _kho_lines(now, daily)
     blocks = [[head], ops_lines, ai_lines, biz_lines, kho_lines]
+    if daily:
+        blocks.append(["🧪 Thử nghiệm"] + _pilot_lines())
     if radar:
         blocks.append(["📡 Radar: chưa nối (chờ phiên Radar đồng ý)"])
     if daily and tasks is not None:

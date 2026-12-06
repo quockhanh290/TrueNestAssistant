@@ -337,6 +337,39 @@ def get_broker_detail_api(broker_id, target, signed=True):
     return (out, 200) if out else ({"error": "not_found"}, 404)
 
 
+def get_pilot_api(broker_id, signed=True):
+    """GET /api/admin/pilot (PILOTTRACK 06/12; admin only, read only): the trial group's progress on the things to try.
+    Same count as the ops morning report (core.pilot_progress.progress)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from core import pilot_progress
+    out = pilot_progress.progress()
+    state = pilot_progress.group_state()
+    out["group"] = {"state": state,
+                    "member_count": pilot_progress.member_count() if state == "on" else None}
+    return out, 200
+
+
+def get_pilot_detail_api(broker_id, target, signed=True):
+    """GET /api/admin/pilot/{id} (PILOTTRACK 06/12): one member, task by task."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    try:
+        target = int(target)
+    except (TypeError, ValueError):
+        return {"error": "not_found"}, 404
+    from core import pilot_progress
+    out = pilot_progress.detail(target)
+    if out:
+        from db import pilot_log   # PILOTLOG 06/12: last 20 errors + last 20 bot replies; None = that part unreadable
+        out.update(pilot_log.detail_block(target, 20))
+    return (out, 200) if out else ({"error": "not_found", "error_vi": "Môi giới này không có trong nhóm thử nghiệm."}, 404)
+
+
 def get_broker_chart_api(broker_id, target, signed=True):
     """GET /api/admin/brokers/{id}/chart (ADMINBROKERS 5.3)."""
     if not signed:

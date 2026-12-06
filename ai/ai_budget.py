@@ -373,6 +373,9 @@ def reserve(module, *, actor=None):
             out = _block_notices(conn, reason, tid, role, lang, day)
             conn.commit()
             _notices(out)
+            if role == "broker":    # PILOTLOG 06/12: a broker's AI call refused by a cap (record_error never raises)
+                from db import pilot_log
+                pilot_log.record_error("ai", broker_id=tid, step=str(module), kind="blocked_" + str(reason))
             return None
         pool = "new" if _new_pool(role, tid, _exempt(tid), conn) else None
         cur = conn.execute(

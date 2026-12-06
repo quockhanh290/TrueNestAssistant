@@ -81,6 +81,19 @@ def classify(exc):
     return None, type(exc).__name__
 
 
+def _pilot_record(module, kind, detail):
+    """PILOTLOG 06/12: a failed call made for a broker (ai_budget actor role 'broker') -> one pilot_errors row.
+    Same rule as this module: status and error type only, never the provider's message. Never raises."""
+    try:
+        from ai import ai_budget
+        from db import pilot_log
+        actor = ai_budget.current_actor()
+        if actor and actor[1] == "broker":
+            pilot_log.record_error("ai", broker_id=actor[0], step=str(module), kind=str(kind), detail=detail)
+    except Exception:  # noqa: BLE001
+        log.debug("pilot log of an AI failure not written", exc_info=True)
+
+
 def failed(module, exc=None, *, status=None, kind=None, started=None, path=None):
     """Log and record one failed Anthropic call. Returns (status, kind). Never raises."""
     try:
@@ -98,6 +111,7 @@ def failed(module, exc=None, *, status=None, kind=None, started=None, path=None)
         latency = "" if started is None else " latency=%.3f" % (time.monotonic() - started)
         log.warning("ai_error module=%s status=%s kind=%s at=%s%s", module, status if status else "-", kind,
                     stamp, latency)
+        _pilot_record(module, kind, "status %s" % status if status else "")
         with _LOCK:
             _STATE["dirty"] = True
         with closing(_db(path)) as conn:

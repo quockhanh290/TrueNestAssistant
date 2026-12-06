@@ -98,8 +98,13 @@ def blocked_rows(path=None):
         return []
 
 
-def record_unknown_kind(kind, path=None):
-    """Remember that a row of an unknown kind was dropped today. True the first time for this kind and day."""
+def record_unknown_kind(kind, path=None, broker_id=None):
+    """Remember that a row of an unknown kind was dropped today. True the first time for this kind and day.
+    PILOTLOG 06/12: every drop also writes one pilot_errors row (source 'outbox', broker_id = the row's addressee
+    when the caller knows it); that write never raises."""
+    from . import pilot_log
+    pilot_log.record_error("outbox", broker_id=broker_id, step="outbox " + str(kind)[:60], kind="unknown_kind",
+                           path=path)
     now = core._now()
     day = vntime.fmt(now, "%Y-%m-%d")
     with closing(core.connect(path)) as conn:
