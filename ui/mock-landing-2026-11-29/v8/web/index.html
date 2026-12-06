@@ -883,7 +883,13 @@ html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc
   html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
   @container (min-width:378px){.pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 11.8))}}
   @container (min-width:320px){html[data-lang="en"] .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 10))}}
-}
+  /* tieu de chiem het be rong khung (Khanh 05/12): cot chu 608px chi du ~51px cho dong dai nhat cua vi (11,66em), nen o >= 900px tieu de tach ra hang tren qua ca hai cot,
+     mo ta + nut o cot trai, khoi dien thoai o cot phai ngay duoi; hai cot 1,3fr/1fr giu nhu cu nen khong ai chong nhau. Khung do co chu chuyen tu .pg-ht sang .hw */
+  .pg-ht{display:contents;container-type:normal}
+  .hw{container-type:inline-size;column-gap:24px;row-gap:0}
+  .hw h1.h1-mg{grid-column:1/-1;grid-row:1;margin-bottom:20px}
+  .hw .pg-ht>:not(h1){grid-column:1}
+  .hw>:not(.pg-ht){grid-column:2;grid-row:2/span 4}}
 /* icon robot truoc ten Daisy/Ember trong thanh dau khung chat: cho biet day la bot (Khanh 04/12); mau theo chu qua mask */
 :root{--bot-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E")}
 .dm-hd b::before{content:'';display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.18em;background:currentColor;-webkit-mask:var(--bot-mask) center/contain no-repeat;mask:var(--bot-mask) center/contain no-repeat}
