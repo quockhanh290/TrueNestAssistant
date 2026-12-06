@@ -254,16 +254,15 @@ class TestLandingBuild(unittest.TestCase):
     def test_waiver_sentences_word_for_word(self):
         # Khanh 06/12: the three sentences already on the landing, shown only while the fee is waived
         spans = {n: re.findall(r'<span data-when="fee_waived">(.*?)</span>', h) for n, h in self.html.items()}
-        # Khanh 06/12: the Free plan's * note has no waiver sentence; only the fee block below carries it
-        self.assertEqual(spans["index.html"], [" Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
-                                               " Not charged during the pilot."])
+        # Khanh 06/12: the «Phí giới thiệu khách» block is gone and the Free plan's * note has no waiver sentence
+        self.assertEqual(spans["index.html"], [])
         self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.",
                                                           " During the pilot, TrueNest does not charge this fee yet."] * 2)
         self.assertEqual(spans["TrueNest-dieu-khoan.html"], [])
 
     def test_waiver_printed_hidden_when_the_fee_is_charged(self):
         html = (_build({"fee_waived": False}) / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 2)
+        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 0)   # Hỏi đáp keeps its own
 
     def test_khanh_copy_edits_06_12(self):
         """LANDINGGOPY 06/12: Khanh's approved copy (list A, C; B not done)."""
@@ -331,7 +330,17 @@ class TestLandingBuild(unittest.TestCase):
             self.assertNotIn("Draft", html)
         self.assertIn("tin mới được giữ ở dạng nháp", dk)
         # Khanh 06/12: ghi chú * nghiêng cỡ nhỏ (lớp xs chung với ghi chú minh hoạ)
-        self.assertEqual(free.count('class="pn xs"'), 2)
+        self.assertEqual(free.count('class="pn xs"'), 4)        # * note + plan link, vi + en
+        # Khanh 06/12: no fee block under the plans; the plan link sits at the end of both boxes
+        plans = idx[idx.index('id="mg-plans"'):]
+        plans = plans[:plans.index("</section>")]
+        self.assertNotIn("Phí giới thiệu khách", plans)
+        self.assertNotIn("Client referral fee", plans)
+        self.assertNotIn('class="fee"', plans)
+        self.assertEqual(plans.count('#goi">Xem chi tiết quyền lợi và giới hạn các gói</a>'), 2)
+        self.assertIn('<p data-l="en" class="pn xs"><a href="TrueNest-dieu-khoan.html#goi">See plan benefits and limits</a></p></div>', free)
+        self.assertIn('<p data-l="en" class="pn"><a href="TrueNest-dieu-khoan.html#goi">See plan benefits and limits</a></p></div></div>', plans)
+        self.assertNotIn("Details below", plans)
         # Khanh 06/12: gói Premium — «Được báo khách mới trước» xuống cuối dưới nhãn «Khách từ TrueNest», tô nổi;
         # «Trang môi giới cá nhân mang tên bạn» tô nổi tại chỗ; cùng lớp hl với dòng tô nổi gói Miễn phí
         pre = idx[idx.index('id="plan-pre"'):]
@@ -358,7 +367,7 @@ class TestLandingBuild(unittest.TestCase):
         hd = (dist / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
         self.assertIn('<span data-n="premium_price_vnd">1.990.000 ₫</span>', idx)
         self.assertIn("Phí <!--n:fee_rate_pct-->27,5<!--/n-->%", idx)
-        self.assertIn("a <!--n:fee_rate_pct:en-->27.5<!--/n-->% fee", idx)
+        self.assertIn("* A <!--n:fee_rate_pct:en-->27.5<!--/n-->% fee", idx)        # Free plan * note
         self.assertIn('<span data-n="premium_price_vnd" data-nl="en">1,990,000 ₫</span>', hd)
         self.assertIn("<!--n:photo_daily_cap-->1.200<!--/n--> ảnh", hd)
 

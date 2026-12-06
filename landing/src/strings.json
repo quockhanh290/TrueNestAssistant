@@ -392,14 +392,6 @@
   "vi": "Thanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán; mỗi tài khoản được dùng thử một lần trong {{N:trial_days}} ngày.",
   "en": "{{N:trial_days}}-day trial. Paid ahead every 30 days, no auto-renewal."
  },
- "idx.102": {
-  "vi": "Phí giới thiệu khách",
-  "en": "Client referral fee"
- },
- "idx.103": {
-  "vi": "Phí {{n:fee_rate_pct}}% tính trên hoa hồng thực nhận (không tính trên giá thuê) khi khách do TrueNest giới thiệu chốt hợp đồng trong vòng {{n:fee_window_days}} ngày, áp dụng cho bất kỳ căn nào kể cả nguồn nhà của riêng bạn. Quy định này áp dụng cho cả hai gói và không tính đối với khách do bạn tự tìm.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.{{/when}}",
-  "en": "A client TrueNest introduced who signs within {{n:fee_window_days}} days: a {{n:fee_rate_pct}}% fee on your commission, on every plan.{{when:fee_waived}} Not charged during the pilot.{{/when}}"
- },
  "idx.104": {
   "vi": "<a href=\"TrueNest-dieu-khoan.html#goi\">Xem chi tiết quyền lợi và giới hạn các gói</a>",
   "en": "<a href=\"TrueNest-dieu-khoan.html#goi\">See plan benefits and limits</a>"
