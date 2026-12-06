@@ -5,14 +5,14 @@ Mọi ảnh nằm trong thư mục `docs/brand/bots/` của repo (nhánh brand, 
 
 ## Ảnh dùng cho từng bot
 
-| Bot | Ảnh đại diện (`/setuserpic`) | Ảnh giới thiệu (`/setdescriptionpic`) | Đường lùi (ảnh tĩnh) |
+| Bot | Ảnh đại diện (`/setuserpic`) | Ảnh giới thiệu (`/setdescriptionpic`, gửi dạng tệp) | Đường lùi (ảnh tĩnh) |
 |---|---|---|---|
-| Daisy staging · @truenest_assistant_stagingbot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (hoặc `.gif`) | `daisy-gioi-thieu-640x360.png` |
-| Daisy bản thật · @daisy_truenest_bot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (hoặc `.gif`) | `daisy-gioi-thieu-640x360.png` |
-| Ember staging · @truenest_sale_stagingbot | `ember-avatar-640.png` | `ember-gioi-thieu-slide-960x540.mp4` (hoặc `.gif`) | `ember-gioi-thieu-960x540.png` |
-| Ember bản thật · @ember_truenest_bot | `ember-avatar-640.png` | `ember-gioi-thieu-slide-960x540.mp4` (hoặc `.gif`) | `ember-gioi-thieu-960x540.png` |
+| Daisy staging · @truenest_assistant_stagingbot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `daisy-gioi-thieu-640x360.png` |
+| Daisy bản thật · @daisy_truenest_bot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `daisy-gioi-thieu-640x360.png` |
+| Ember staging · @truenest_sale_stagingbot | `ember-avatar-640.png` | `ember-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `ember-gioi-thieu-960x540.png` |
+| Ember bản thật · @ember_truenest_bot | `ember-avatar-640.png` | `ember-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `ember-gioi-thieu-960x540.png` |
 
-Lần dán đầu lên 2 bot staging (06/12/2026, 01:09 Calgary) dùng GIF 640×360: BotFather báo «Success! Description media updated», nhưng Khanh thấy ảnh mờ trên điện thoại vì Telegram phóng ảnh lên khoảng 1.100–1.200 điểm ảnh. Bản hiện tại vẽ lại ở 960×540 (tỉ lệ 1,5, không phóng to ảnh cũ). Chưa ghi nhận BotFather nhận bản 960. Bot bản thật chưa dán.
+Lần dán đầu lên 2 bot staging (06/12/2026, 01:09 Calgary) dùng GIF 640×360: BotFather báo «Success! Description media updated», nhưng Khanh thấy ảnh mờ trên điện thoại vì Telegram phóng ảnh lên khoảng 1.100–1.200 điểm ảnh. Bản hiện tại vẽ lại ở 960×540 (tỉ lệ 1,5, không phóng to ảnh cũ). Lần dán thứ hai (06/12/2026) dùng MP4 960×540 gửi dạng tệp: BotFather báo «Success! Description media updated» lúc 01:17 (Daisy) và 01:18 (Ember) giờ Calgary. Bản GIF 960×540 chưa thử, giữ làm dự phòng. Chưa kiểm: trên điện thoại ảnh đã hết mờ chưa (Khanh xem). Bot bản thật chưa dán.
 
 - Daisy: robot hiện tại trên nền cam (đã chốt). Ảnh giới thiệu là slide 3 khung, mỗi khung đứng 3 giây, lặp mãi (Khanh duyệt nguyên văn 06/12, bản 3):
   1. «Cho môi giới cho thuê Đà Nẵng», trang môi giới `/m/`.
@@ -32,7 +32,7 @@ Lần dán đầu lên 2 bot staging (06/12/2026, 01:09 Calgary) dùng GIF 640×
 1. Mở chat với **@BotFather**.
 2. Gõ `/setuserpic` → chọn bot trong danh sách → gửi ảnh đại diện ở bảng trên **dạng ảnh** (chọn ảnh từ thư viện, không gửi dạng tệp).
    BotFather trả lời «Success! Profile photo updated».
-3. Gõ `/setdescriptionpic` → chọn bot → gửi slide giới thiệu 960×540 **dạng tệp**: chép tệp trong Explorer rồi Ctrl+V vào ô chat của Telegram Desktop. Thử `.mp4` trước; BotFather không nhận thì gửi `.gif` cùng tên. Thành công thì BotFather trả lời «Success! Description media updated». Slide hiện trong khung trống khi người mới mở bot.
+3. Gõ `/setdescriptionpic` → chọn bot → gửi slide giới thiệu 960×540 **dạng tệp**: chép tệp trong Explorer rồi Ctrl+V vào ô chat của Telegram Desktop. Gửi `.mp4` (BotFather đã nhận MP4 960×540 cho cả hai bot staging ngày 06/12); `.gif` cùng tên chỉ để dự phòng. Thành công thì BotFather trả lời «Success! Description media updated». Slide hiện trong khung trống khi người mới mở bot.
    Đường lùi: gửi ảnh tĩnh `.png` ở cột cuối bảng **dạng ảnh** (chọn ảnh từ thư viện, không gửi dạng tệp).
 4. Mô tả chữ (khung trống) và mô tả ngắn (trang hồ sơ bot):
    - Câu chữ nguyên văn nằm trong `deploy/vps/set_bot_profile_staging.py` (Daisy: khối `BROKER`, Ember: khối `RENTER`, mỗi ngôn ngữ một bản). Không gõ lại từ trí nhớ: chép đúng từ tệp.
