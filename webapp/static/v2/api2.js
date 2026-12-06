@@ -159,6 +159,33 @@
     }
     return langGate;
   }
+  /* ADMINFIX 06/12: moi lan deploy, webapp tat ~5 giay (06/12 16:29:43-16:29:47 VN); cloudflared tra 502 voi than
+   * HTML cua Cloudflare, khong phai JSON cua may chu. Chi truong hop nay (502/503 khong co than JSON = may chu chua
+   * nghe, lenh chua toi) moi thu lai sau 1, 2, 3 giay (tong 6 giay), cho GET, PUT, DELETE hoac lenh co Idempotency-Key.
+   * Mat mang / 504 giu nguyen: bao loi ngay (lenh co the da toi may chu; man tu hien trang thai loi mang).
+   * Loi 502/503 co than JSON la cau tra loi that cua may chu (vd bill_send_failed): khong thu lai. */
+  var RESTART_WAITS = [1000, 2000, 3000];
+  function waitMs(ms) {
+    var st = typeof root.setTimeout === 'function' ? root.setTimeout : setTimeout;
+    return new Promise(function (resolve) { st(resolve, ms); });
+  }
+  function fetchThroughRestart(url, init) {
+    var m = init.method, keyed = !!(init.headers && init.headers['Idempotency-Key']);
+    var safe = m === 'GET' || m === 'PUT' || m === 'DELETE' || keyed;
+    var tries = 0;
+    function again() { return waitMs(RESTART_WAITS[tries++]).then(once); }
+    function once() {
+      return fetch(url, init).then(function (res) {
+        return res.text().then(function (txt) {
+          var json = false;
+          if (txt) { try { json = typeof JSON.parse(txt) === 'object'; } catch (e) { json = false; } }
+          if (safe && !json && (res.status === 502 || res.status === 503) && tries < RESTART_WAITS.length) return again();
+          return { res: res, txt: txt };
+        });
+      });
+    }
+    return once();
+  }
   function doRequest(method, path, params, body, extraHeaders) {
     var gate = langProbe(path);
     if (gate) return gate.then(function () { return doRequest(method, path, params, body, extraHeaders); });
@@ -170,8 +197,9 @@
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
     }
-    return fetch(r.url, init).then(function (res) {
-      return res.text().then(function (txt) {
+    return fetchThroughRestart(r.url, init).then(function (got) {
+      var res = got.res;
+      return Promise.resolve(got.txt).then(function (txt) {
         var data = null;
         if (txt) { try { data = JSON.parse(txt); } catch (e) { data = null; } }
         if (!res.ok) {
