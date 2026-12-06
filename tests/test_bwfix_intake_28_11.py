@@ -171,12 +171,12 @@ class TestStartTwiceDuringSignup(LinhFlowTest):
         await self._start(uid)
         ctx = self.ctx(uid)
         self.assertNotIn("onboarding", ctx.user_data, "luồng cũ bật song song")
-        self.assertEqual(sum("xưng hô với em" in t for t in self.texts()), 2)
+        self.assertEqual(sum("Em gọi anh hay chị ạ?" in t for t in self.texts()), 2)
         await self.cb(uid, "onboard2:pronoun:anh")
         await self.text(uid, "0905123456")
         joined = "\n".join(self.texts())
         self.assertIn("điểm uy tín", joined)
-        self.assertNotIn("muốn em gọi là anh hay chị", joined)
+        self.assertEqual(joined.count("Em gọi anh hay chị ạ?"), 2)   # không hỏi lại sau khi chọn
         self.assertNotIn("onboarding", ctx.user_data)
         self.assertNotIn("onboarding2", ctx.user_data)
 

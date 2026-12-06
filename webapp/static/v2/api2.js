@@ -22,6 +22,14 @@
     if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onTermsRequired(e); }, 0);
     }
+    /* GROUPGATE: the broker is not in the test group. The router opens /groupgate with the server's text; no DOM here. */
+    if (status === 403 && code === 'group_required' && root.TrueNestAPI && typeof root.TrueNestAPI.onGroupRequired === 'function') {
+      root.setTimeout(function () { root.TrueNestAPI.onGroupRequired(e); }, 0);
+    }
+    /* RENTERGATE: the renter side is not open to this renter yet. The router opens /me/closed with the server's text; no DOM here. */
+    if (status === 403 && code === 'renter_closed' && root.TrueNestAPI && typeof root.TrueNestAPI.onRenterClosed === 'function') {
+      root.setTimeout(function () { root.TrueNestAPI.onRenterClosed(e); }, 0);
+    }
     return e;
   }
 
@@ -326,6 +334,9 @@
     adminTimelinePairs: function (q, brokerId) { var o = {}; if (q) o.q = q; if (brokerId) o.broker_id = brokerId; return request('GET', '/api/admin/timeline/pairs', q || brokerId ? o : null); },
     adminTimeline: function (requestId, brokerId) { return request('GET', '/api/admin/timeline', { request_id: requestId, broker_id: brokerId }); },
     adminTimelineNudge: function (requestId, brokerId) { return request('POST', '/api/admin/timeline/nudge', null, { request_id: requestId, broker_id: Number(brokerId) }); },
+    adminBrokers: function (params) { return request('GET', '/api/admin/brokers', params || null); },
+    adminBroker: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id)); },
+    adminBrokerChart: function (id) { return request('GET', '/api/admin/brokers/' + encodeURIComponent(id) + '/chart'); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },

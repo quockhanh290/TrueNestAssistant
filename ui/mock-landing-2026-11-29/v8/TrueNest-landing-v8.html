@@ -610,7 +610,7 @@ html[data-scheme="dark"] .scr .dim{background:color-mix(in srgb,var(--b-bg) 72%,
   100%{clip-path:polygon(42% 40%,50% 0,58% 40%,55% 100%,45% 100%);transform:translate(var(--tx,0),var(--ty,0)) rotate(var(--r,60deg)) scale(var(--k,.2));opacity:0}}
 /* ===== Landing v8. Mau CHI qua token (--b-*, --acc-*), bo cl (kem + cam dat, giong app). ===== */
 *{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;color-scheme:light}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:calc(60px + 12px);color-scheme:light}
 html[data-scheme="dark"]{color-scheme:dark}
 [data-lang="en"] [data-l="vi"],[data-lang="vi"] [data-l="en"]{display:none}
 html[data-scheme="dark"] .shot .li,html:not([data-scheme="dark"]) .shot .dk{display:none}
@@ -623,12 +623,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--b-ink);outline-offs
 h1,h2,h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
 
 /* dau trang: nam tren nen cam cua man dau */
-.pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;--b-hd-bg:var(--b-bg,var(--b-hero-bg));--b-hd-fg:var(--b-ink,var(--b-hero-fg));--b-hd-btn:var(--b-hero-bg);--b-hd-btnfg:var(--b-hero-fg);background:var(--b-hd-bg);color:var(--b-hd-fg);border-bottom:1px solid var(--b-line)}
 .brand{font:700 21px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em}
 .ctl{display:flex;align-items:center;gap:2px}
 .pg-tg{min-height:44px;padding:0 10px;font-size:14px;border-radius:10px;user-select:none;opacity:.85}
 .pg-tg:hover{opacity:1}
-.pg-go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-hero-fg);color:var(--b-hero-bg);font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.pg-go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-hd-btn,var(--b-hero-fg));color:var(--b-hd-btnfg,var(--b-hero-bg));font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
 
 /* man dau */
 .pg-hero{background:var(--b-hero-bg);color:var(--b-hero-fg);overflow:hidden}
@@ -874,10 +874,22 @@ html[data-scheme="dark"] .dm .shot3.li,html:not([data-scheme="dark"]) .dm .shot3
 .pg-ht{container-type:inline-size}
 .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 8.5))}
 html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 9))}
+/* co chu theo be rong khung de tieu de nam dung 2 dong nhu br (Khanh 05/12): dong dai nhat do o 100px = 11,66 lan co chu (vi, dong 2 co icon bot) / 9,86 lan (en, dong 2);
+   chia 11,8 / 10 de chua le chu cuoi + letter-spacing. San 32px: khung hep hon (vi < 378px, en < 320px) thi giu co lon 4 dong ngat dung cum (pg-nw) o hai dong tren */
+@container (min-width:378px){.pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 11.8))}}
+@container (min-width:320px){html[data-lang="en"] .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 10))}}
 @media (min-width:900px){
   .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 8.5))}
   html[data-lang="en"] .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
-}
+  @container (min-width:378px){.pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 11.8))}}
+  @container (min-width:320px){html[data-lang="en"] .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 10))}}
+  /* tieu de chiem het be rong khung (Khanh 05/12): cot chu 608px chi du ~51px cho dong dai nhat cua vi (11,66em), nen o >= 900px tieu de tach ra hang tren qua ca hai cot,
+     mo ta + nut o cot trai, khoi dien thoai o cot phai ngay duoi; hai cot 1,3fr/1fr giu nhu cu nen khong ai chong nhau. Khung do co chu chuyen tu .pg-ht sang .hw */
+  .pg-ht{display:contents;container-type:normal}
+  .hw{container-type:inline-size;column-gap:24px;row-gap:0}
+  .hw h1.h1-mg{grid-column:1/-1;grid-row:1;margin-bottom:20px}
+  .hw .pg-ht>:not(h1){grid-column:1}
+  .hw>:not(.pg-ht){grid-column:2;grid-row:2/span 4}}
 /* icon robot truoc ten Daisy/Ember trong thanh dau khung chat: cho biet day la bot (Khanh 04/12); mau theo chu qua mask */
 :root{--bot-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E")}
 .dm-hd b::before{content:'';display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.18em;background:currentColor;-webkit-mask:var(--bot-mask) center/contain no-repeat;mask:var(--bot-mask) center/contain no-repeat}

@@ -276,4 +276,33 @@
       return { main: { text: t('profile_delete'), destructive: true, loading: deleting, onClick: remove } };
     }, destroy: function () { alive = false; } };
   });
+
+  /* ---------------- /me/closed: RENTERGATE (Khanh 05/12) ----------------
+   * Any /api/renter/* call answered 403 renter_closed lands here (api2.js -> router.js onRenterClosed). The one sentence
+   * comes from the server (renter_text.rentergate_text, Khanh approved it word for word), Vietnamese or English.
+   * Opened directly: asks the server once; allowed again -> back to /me, which has the loading/empty/error/401 states. */
+  App.route('/me/closed', '', function (ctx) {
+    var alive = true;
+    function lineOf(d) {
+      var vi = PF.userLanguage && PF.userLanguage() === 'vi';
+      return String((vi ? d.error_vi : d.error_en) || d.error_en || d.error_vi || '');
+    }
+    function paint(d) {
+      ctx.el.__tnHtml = null;
+      ctx.el.innerHTML = R.page('data-me-page data-me-state="closed" data-renter-closed',
+        R.state('closed', { title: 'TrueNest', body: lineOf(d) }), 'TrueNest');
+      App.refreshChrome();
+    }
+    var known = App.renterClosed;
+    if (known && (known.error_vi || known.error_en)) { paint(known); return { destroy: function () { alive = false; } }; }
+    ctx.el.innerHTML = R.page('data-me-page data-me-state="loading"', R.state('loading'), 'TrueNest');
+    API.renterProfile().then(function () {
+      if (alive) App.replace('/me');
+    }, function (e) {
+      if (!alive) return;
+      if (e && e.code === 'renter_closed') { App.renterClosed = e.data || {}; paint(App.renterClosed); }
+      else App.replace('/me');
+    });
+    return { destroy: function () { alive = false; } };
+  });
 })(window);

@@ -369,9 +369,14 @@ def _filter_sheet(items, lang):
                esc(_t("K32", lang)), bed_chips, esc(_t("K34", lang)), esc(_t("K35", lang))))
 
 
-def _renter_href():
+def _renter_href(slug=""):
+    """RENTERGATE 05/12: from a broker page the link carries start=mb_<slug>, so the renter bot knows the renter came
+    through a broker (the renter bot checks the slug; Telegram start params allow [A-Za-z0-9_-], up to 64)."""
     meta = kho_public._renter_bot_meta()
-    return ("https://t.me/" + meta["renter_bot"]) if meta.get("renter_bot") else "#"
+    if not meta.get("renter_bot"):
+        return "#"
+    tail = ("?start=mb_" + slug) if slug and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug) else ""
+    return "https://t.me/" + meta["renter_bot"] + tail
 
 
 def _doc(lang, palette, list_style, head, body, slug=""):
@@ -457,7 +462,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = tabs + list_panel + _map_html(areas, len(items), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
-    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href()), svg("search", 16), esc(_t("K15", lang))))
+    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet + saved_sheet + cmp_bar
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (

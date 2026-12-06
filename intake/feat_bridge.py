@@ -199,6 +199,21 @@ async def _bridge_off(ctx, broker_id, channel):
             log.warning("bridge off notice to %s failed", broker_id, exc_info=True)
 
 
+async def _group_gate_stop(ctx, broker_id, source):
+    """GROUPGATE (Khanh 05/12): a Zalo/WA post or answer from a broker outside the test group is not taken.
+    The refusal goes to his Telegram (system messages are Telegram-only), at most once per 10 minutes."""
+    from core import group_gate
+    try:
+        broker_id = int(broker_id)
+    except (TypeError, ValueError):
+        return False
+    if await group_gate.allowed_async(broker_id, ctx.bot):
+        return False
+    await group_gate.send_refusal(ctx.bot, broker_id)
+    log.info("bridge %s from %s dropped: not in the test group (GROUPGATE)", source, broker_id)
+    return True
+
+
 async def handle_bridge_forward(ctx, payload):
     """One post from a bridge -> the bot's normal forwarded-post intake."""
     broker_id = payload.get("broker_id")
@@ -206,6 +221,8 @@ async def handle_bridge_forward(ctx, payload):
     text = (payload.get("text") or "").strip()
     photos = list(payload.get("photos") or [])
     label = SOURCE_LABELS.get(source)
+    if broker_id and await _group_gate_stop(ctx, broker_id, source):
+        return
     if broker_id and label and not bridge_links.relay_enabled(source):
         return await _bridge_off(ctx, broker_id, source)     # ADMINSETTINGS: the owner switched this bridge off
     try:
@@ -273,6 +290,8 @@ async def handle_bridge_forward(ctx, payload):
                     file_ids.append(sizes[-1].get("file_id"))
             file_ids = [value for value in file_ids if value]
             if file_ids:
+                from db import brokers as brokers_db
+                brokers_db.touch_last_seen(broker_id)    # ADMINBROKERS: this branch has no Update, so record_last_seen never sees it
                 # This handler is called by a repeating job, whose context has
                 # no user/chat binding.  The normal intake path needs the
                 # broker's durable application.user_data just like an Update
@@ -474,6 +493,8 @@ async def handle_bridge_answer(ctx, payload):
     if (not broker_id or channel not in SOURCE_LABELS
             or kind not in {"callback", "text"}):
         log.info("bridge answer dropped: payload %r", payload)
+        return
+    if await _group_gate_stop(ctx, broker_id, channel):
         return
     if not bridge_links.relay_enabled(channel):
         return await _bridge_off(ctx, broker_id, channel)     # ADMINSETTINGS: the owner switched this bridge off

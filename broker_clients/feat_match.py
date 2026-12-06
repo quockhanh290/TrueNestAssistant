@@ -12,6 +12,7 @@ from telegram.ext import ContextTypes
 
 from geo import cities
 from core import config
+from core import group_gate as _group_gate
 import db
 import db.match as xmatch
 import db.matching as matching
@@ -741,6 +742,9 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
             request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None,
             only_broker=only_broker):
         uid = rec["broker_id"]
+        if not await _group_gate.allowed_async(uid, ctx.bot):    # GROUPGATE: never pick a broker outside the group
+            log.info("lead %s: broker %s skipped, not in the test group", request_id, uid)
+            continue
         due = db.broker_quiet_until(uid, db.core._now())    # QUIETPRON: this lead waits for his quiet hours
         if due > db.core._now():
             from db.notify import queue_notification as _hold_row
@@ -1134,6 +1138,12 @@ async def send_outbox_notifications(ctx):
             if db_notify.claim_notification(n["id"]):
                 db_notify.mark_notification_dropped(n["id"], "broker_blocked_bot")
                 log.info("outbox %s skipped: broker %s blocked the bot", n.get("id"), target)
+            continue
+        # GROUPGATE (Khanh 05/12): a broker outside the test group gets no background DM; his data stays.
+        if target and not await _group_gate.allowed_async(target, ctx.bot):
+            if db_notify.claim_notification(n["id"]):
+                db_notify.mark_notification_dropped(n["id"], "broker_not_in_test_group")
+                log.info("outbox %s skipped: broker %s not in the test group", n.get("id"), target)
             continue
         # QUIETPRON: an unprompted DM to a broker in his own quiet hours waits (row kept, same order) until they end.
         due = db_notify.outbox_quiet_due(n["ntype"], n.get("payload"))

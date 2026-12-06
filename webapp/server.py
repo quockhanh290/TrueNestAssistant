@@ -213,7 +213,14 @@ ACCOUNT_BLOCKED = {"error": "account_blocked",
 
 
 def consent_refusal(broker_id, method, path, ops_session=False):
-    """The one shared broker-HTTP consent rule, including raw upload routes."""
+    """The one shared broker-HTTP consent rule, including raw upload routes.
+
+    GROUPGATE (Khanh 05/12) runs first on the same five doors: a broker outside the test group gets 403
+    group_required on every broker route (the mini app shows its own screen). An ops-bot session is the admin."""
+    if not ops_session:
+        from core import group_gate
+        if not group_gate.allowed(broker_id):
+            return 403, group_gate.app_refusal()
     allowed = {("GET", "/api/terms"), ("POST", "/api/terms/accept"),
                ("GET", "/api/legal"), ("GET", "/api/profile")}
     if ops_session or (method, path) in allowed:
@@ -276,7 +283,8 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # Route parameter kinds that are not owned by the caller (checked by the
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug")
+# "bid" (ADMINBROKERS): another broker's id on /api/admin/brokers/{bid}; admin-only, the handler checks _is_admin.
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -476,6 +484,16 @@ PUBLIC_PRICING_PATH = "/api/public/pricing"
 LANDING_ORIGINS = ("https://truenest.vn", "https://www.truenest.vn")
 
 
+PUBLIC_CONFIG_PATH = "/api/public/config"
+LANDING_PUBLIC_PATHS = (PUBLIC_PRICING_PATH, PUBLIC_CONFIG_PATH)
+
+
+def _public_config():
+    """GROUPGATE (Khanh 05/12): the landing reads the switch and the invite link; never the group id."""
+    from core import group_gate
+    return group_gate.public_config()
+
+
 def _public_pricing():
     """LANDINGPRICE: the two numbers the public landing shows; nothing else leaves here."""
     from db import settings
@@ -601,6 +619,7 @@ ROUTES = [
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
+    Route("GET", PUBLIC_CONFIG_PATH, lambda r: (_public_config(), 200), public=True),
     Route("GET", "/premium", lambda r: premium_page.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     Route("POST", "/premium/paid", lambda r: premium_page.paid(r.body, r.client_ip), public=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
@@ -853,6 +872,12 @@ ROUTES = [
           r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/khometrics", lambda r: api_admin.get_khometrics_api(
           r.broker, r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers", lambda r: api_admin.get_brokers_api(
+          r.broker, r.q, bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers/{bid}", lambda r: api_admin.get_broker_detail_api(
+          r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers/{bid}/chart", lambda r: api_admin.get_broker_chart_api(
+          r.broker, r.p["bid"], bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
@@ -1004,8 +1029,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         # Telegram WebApp origins
-        if urlparse(self.path or "").path == PUBLIC_PRICING_PATH:
-            # LANDINGPRICE: the static landing reads the price; only the landing origins get CORS, nothing else.
+        if urlparse(self.path or "").path in LANDING_PUBLIC_PATHS:
+            # LANDINGPRICE + GROUPGATE: the static landing reads the price and the gate switch; only the landing
+            # origins get CORS, nothing else.
             origin = (self.headers.get("Origin") or "") if self.headers else ""
             if origin in LANDING_ORIGINS:
                 self.send_header("Access-Control-Allow-Origin", origin)
@@ -1439,6 +1465,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 logging.getLogger("webapp.auth").warning(
                     "pilot usage marker failed", exc_info=True)
+            db.brokers.touch_last_seen(user["id"])     # ADMINBROKERS: never raises (logs and returns False)
             return user["id"]
         ops_allowed = (str(pattern or "").startswith("/api/admin/")
                        or (method == "GET" and pattern == "/api/profile"))
@@ -1447,6 +1474,7 @@ class Handler(BaseHTTPRequestHandler):
             if user and config.is_admin(user.get("id")):
                 self._auth_user = user
                 self._ops_session = True
+                db.brokers.touch_last_seen(user["id"])
                 return user["id"]
         return None
 
@@ -1572,6 +1600,10 @@ class Handler(BaseHTTPRequestHandler):
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
                 if route.role == "renter" and not self._renter_api_hit(broker_id):
                     return self._json(429, {"error": "rate_limited"})   # SECFIX15b M11
+                if route.role == "renter":
+                    from core import renter_gate   # RENTERGATE 05/12: renter side not open to this renter yet
+                    if not renter_gate.allowed(broker_id):
+                        return self._json(403, renter_gate.app_refusal())
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:

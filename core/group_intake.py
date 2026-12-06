@@ -456,6 +456,17 @@ def _accept(msg, uid, now):
     return ok
 
 
+def _is_gate_group(chat_id):
+    """GROUPGATE (Khanh 05/12): the Telegram group that grants access is excluded from group intake,
+    whether or not the switch is on (its id comes from the admin setting GROUPGATE_CHAT_ID)."""
+    try:
+        from core import group_gate
+        gid = group_gate.group_id()
+    except Exception:  # noqa: BLE001 - settings unreadable: treat as no gate group
+        return False
+    return gid is not None and chat_id == gid
+
+
 async def relay(update, ctx, *, on_text, on_photo, flood=None):
     """Group message -> the sender's private intake.  True when the message went into the intake."""
     msg = getattr(update, "message", None)
@@ -464,6 +475,8 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
     chat = msg.chat
     if getattr(chat, "type", None) not in ("group", "supergroup"):
         return False
+    if _is_gate_group(chat.id):
+        return False                      # GROUPGATE: the test-group itself is never read as listings
     moved_to = getattr(msg, "migrate_to_chat_id", None)
     moved_from = getattr(msg, "migrate_from_chat_id", None)
     if moved_to or moved_from:
@@ -592,6 +605,11 @@ async def on_my_chat_member(update, ctx):
         return
     chat = change.chat
     if getattr(chat, "type", None) not in ("group", "supergroup"):
+        return
+    if _is_gate_group(chat.id):
+        # GROUPGATE: the access group is not a broker group: no «Em đã vào nhóm» line, not remembered, never left.
+        _forget_group(chat.id)
+        log.info("group intake: chat_id=%s is the GROUPGATE test group, ignored", chat.id)
         return
     old = getattr(change.old_chat_member, "status", None)
     new = getattr(change.new_chat_member, "status", None)

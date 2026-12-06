@@ -379,7 +379,8 @@ def test_english_language_buttons_still_say_anh(monkeypatch, tmp_path):
 
 def test_onboarding_question_is_capitalised_and_keeps_its_options(monkeypatch, tmp_path):
     # main bot.py:231 'Anh xưng hô với em là "anh" hay "chị" ạ?', :405 and :478-479.
-    # Only a broker who never chose is asked, so the word is "Bạn".
+    # Only a broker who never chose is asked, so the word is "bạn"; the question itself is the
+    # approved sentence with no address word (Khanh 05/12).
     h = Harness(monkeypatch, tmp_path)
     uid = h.broker(9200, None)
     bad = []
@@ -388,18 +389,18 @@ def test_onboarding_question_is_capitalised_and_keeps_its_options(monkeypatch, t
     got = h.texts_to(uid, since)
     assert got, "no welcome"
     _collect(bad, "_onboard2_start", None, got[-1].split("\n")[-1],
-             'Bạn xưng hô với em là "anh" hay "chị" ạ?')
+             'Em gọi anh hay chị ạ?')
     since = len(h.outbox)
     _call(h.call(bot._onboard_ask_pronoun_msg, uid, text="x"), "_onboard_ask_pronoun_msg")
     got = h.texts_to(uid, since)
     assert got, "no question"
-    _collect(bad, "_onboard_ask_pronoun_msg", None, got[-1], "Bạn muốn em gọi là anh hay chị ạ?")
+    _collect(bad, "_onboard_ask_pronoun_msg", None, got[-1], "Em gọi anh hay chị ạ?")
     since = len(h.outbox)
     _call(bot.onboard_skip_phone(_query(h, uid, "onboard:skipphone"), h.ctx(uid)), "onboard_skip_phone")
     got = h.texts_to(uid, since)
     assert got, "no reply"
     _collect(bad, "onboard_skip_phone", None, got[-1],
-             "Dạ ok bạn, để sau cũng được ạ 😊\n\nBạn muốn em gọi là anh hay chị ạ?")
+             "Dạ ok bạn, để sau cũng được ạ 😊\n\nEm gọi anh hay chị ạ?")
     h.close()
     assert not bad, bad
 

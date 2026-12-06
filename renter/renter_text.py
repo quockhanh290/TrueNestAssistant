@@ -3743,3 +3743,23 @@ _add_texts({
            "mhand_attached": "매물 {n}개를 목록에 추가했습니다.",
            "mhand_intro": "{broker}님의 페이지에서 매물 {n}개를 저장했습니다:\n{homes}\n\n첫 번째 매물로 요청을 채웠습니다. 확인 후 {send}을(를) 누르면 저장한 매물이 목록에 들어갑니다."},
 })
+
+
+# RENTERGATE (Khanh 05/12): the one line a renter reads when the renter side is not open to them yet (renter bot reply,
+# button alert, mini app 403). Khanh duyet nguyen van 05/12 (review-05-12/rentergate-cau-cho-duyet.md).
+# Vietnamese and English only (Khanh 05/12); ru / zh / ko read the English line.
+_RENTERGATE = {
+    "vi": _renter_vi("TrueNest đang thử nghiệm và sắp mở cho người đi thuê. Nếu môi giới đã gửi [[you]] link, "
+                     "[[you]] mở link đó nhé."),
+    "en": "TrueNest is in a trial and will open to renters soon. If an agent sent you a link, just open that link.",
+}
+
+
+# Ops bot, once per process: mode 2 chosen but the renter test group id is missing / not a negative number. CHO DUYET.
+RENTERGATE_OPS_NO_GROUP = ("Cổng khách thuê đang ở chế độ 2 nhưng mã nhóm khách thử nghiệm trống hoặc sai, nên mọi khách "
+                           "không qua link môi giới đều bị chặn. Vào Quản trị › Khách thuê để đặt mã nhóm (số âm) "
+                           "hoặc đổi chế độ.")
+
+
+def rentergate_text(lang):
+    return _RENTERGATE.get(lang, _RENTERGATE["en"])

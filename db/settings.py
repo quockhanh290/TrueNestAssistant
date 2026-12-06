@@ -163,6 +163,15 @@ REGISTRY: dict[str, Spec] = {
                                    "Số yêu cầu mới một khách được gửi trong 7 ngày.", "yêu cầu", 1, 20),
     "RENTER_EDITS_MAX": _s("int", 3, "renter", "Số lần sửa yêu cầu",
                            "Số lần khách được sửa một yêu cầu.", "lần", 0, 20),
+    # RENTERGATE (Khanh 05/12): who may use the renter bot + renter mini app during the broker trial. Read only via
+    # core.renter_gate. The admin and the test accounts always pass; /s/ and /m/ pages are never gated.
+    "RENTERGATE_MODE": _s("int", 1, "renter", "Khách thuê được dùng bot khách",
+                          "1 = chỉ khách đến qua link môi giới gửi; 2 = thêm thành viên nhóm Telegram khách thử "
+                          "nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/, /m/ "
+                          "và /kho không bị chặn.", "chế độ", 1, 3),
+    "RENTERGATE_CHAT_ID": _s("text", "", "renter", "Mã nhóm khách thử nghiệm",
+                             "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
+                             max_len=32),
     "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
                                  "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
                                  legacy=("db.lead_priority", "BROKERS_PER_ROUND")),
@@ -209,6 +218,18 @@ REGISTRY: dict[str, Spec] = {
                                     "Trần số lần gọi AI hiểu câu trả lời ngắn cho cả hệ thống.", "lượt/ngày", 0, 100_000),
 }
 
+# GROUPGATE (Khanh 05/12): only members of one Telegram test group use the broker bot + mini app. Read only via
+# core.group_gate. On by default; on with no group id blocks every broker but the admin and the test accounts.
+from account import groupgate_text as _gg  # noqa: E402
+REGISTRY.update({
+    "GROUPGATE_ENABLED": _s("bool", True, "broker", _gg.TEXTS["SET_ENABLED_LABEL"]["vi"],
+                            _gg.TEXTS["SET_ENABLED_HELP"]["vi"]),
+    "GROUPGATE_CHAT_ID": _s("text", "", "broker", _gg.TEXTS["SET_CHAT_LABEL"]["vi"],
+                            _gg.TEXTS["SET_CHAT_HELP"]["vi"], max_len=32),
+    "GROUPGATE_INVITE_LINK": _s("text", "", "broker", _gg.TEXTS["SET_LINK_LABEL"]["vi"],
+                                _gg.TEXTS["SET_LINK_HELP"]["vi"], max_len=200),
+})
+
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
 
 # ADMINMENU (Khanh 04/12): the admin menu of the mini app has 13 groups (db/settings.py is the one place that says which
@@ -223,9 +244,11 @@ MENU_OF = {
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",
     "LISTING_RATE_FREE_PER_HOUR": "broker", "LISTING_RATE_PREMIUM_PER_HOUR": "broker", "SEND_MAX_LISTINGS": "broker",
+    "GROUPGATE_ENABLED": "broker", "GROUPGATE_CHAT_ID": "broker", "GROUPGATE_INVITE_LINK": "broker",
     "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
     "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
     "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
+    "RENTERGATE_MODE": "renter", "RENTERGATE_CHAT_ID": "renter",
     "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
     "RENTER_QUIET_START": "quiet", "RENTER_QUIET_END": "quiet",
     "OFFTOPIC_STRIKE_REPEAT": "spam", "PHOTO_DAILY_CAP": "spam", "REMIND_DAILY_CAP": "spam",
@@ -314,6 +337,19 @@ REGISTRY.update({
                                     "Căn của người được mời phải còn đăng ít nhất số ngày này mới được tính.",
                                     "ngày", 3, 30, money=True, legacy=("db.referral", "REFERRAL_QUALIFY_AGE_DAYS")),
 })
+
+
+# ADMINBROKERS (Khanh 05/12): thresholds of the «Cần chú ý» signs on Quản trị › Môi giới. Read only by
+# db.admin_brokers. Kept in its own block (after the ADMINSETTINGS block) so it never touches another feature's lines.
+REGISTRY.update({
+    "ADMIN_QUIET_DAYS": _s("int", 7, "broker", "Im bao lâu thì cần chú ý (ngày)", "", "", 1, 90),
+    "ADMIN_LEAD_REPLY_HOURS": _s("int", 24, "broker", "Hạn phản hồi khách TrueNest (giờ)", "", "", 1, 168),
+    "ADMIN_VIEWING_STALE_HOURS": _s("int", 24, "broker", "Lịch xem quá giờ chưa ghi kết quả (giờ)", "", "", 1, 168),
+    "ADMIN_REVIEW_MIN_COUNT": _s("int", 3, "broker", "Số lượt chấm tối thiểu để xét điểm thấp", "", "", 1, 50),
+    "ADMIN_PREMIUM_SOON_DAYS": _s("int", 3, "broker", "Premium sắp hết khi còn (ngày)", "", "", 1, 14),
+})
+MENU_OF.update({k: "broker" for k in ("ADMIN_QUIET_DAYS", "ADMIN_LEAD_REPLY_HOURS", "ADMIN_VIEWING_STALE_HOURS",
+                                      "ADMIN_REVIEW_MIN_COUNT", "ADMIN_PREMIUM_SOON_DAYS")})
 
 
 def register_feature_tiers(tiers, names):
@@ -607,10 +643,34 @@ def _queue_fee_on_notices(conn, at, path):
                       json.dumps(payload, ensure_ascii=False), at))
 
 
+RENTERGATE_GROUP_TEXT_VI = ("Chế độ 2 cần mã nhóm khách thử nghiệm là số âm (ví dụ -100…). "
+                            "Đặt «Mã nhóm khách thử nghiệm» trước rồi chọn chế độ 2.")
+
+
+def rentergate_chat_ok(raw):
+    """RENTERGATE: a Telegram group id is a negative integer."""
+    try:
+        return int(str(raw).strip()) < 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _rentergate_check(key, clean, path):
+    """RENTERGATE (05/12): mode 2 needs a negative group id; a group id that is set must be a negative number."""
+    if key == "RENTERGATE_CHAT_ID":
+        if clean and not rentergate_chat_ok(clean):
+            raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+        if not clean and int(get("RENTERGATE_MODE", path) or 1) == 2:
+            raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+    elif key == "RENTERGATE_MODE" and clean == 2 and not rentergate_chat_ok(get("RENTERGATE_CHAT_ID", path)):
+        raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+
+
 def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the name is fixed by the DEAL30 contract
     spec = _spec(key)
     _check_admin(actor, key)
     clean = _coerce(spec, key, value)
+    _rentergate_check(key, clean, path)
     if spec.storage == "pilot_mode":
         from . import gate
         old = _pilot_enabled(path)

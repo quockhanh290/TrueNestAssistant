@@ -176,13 +176,14 @@
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
-      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
+      var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' })]);   /* ADMINBROKERS 05/12 */
+      var cfg = brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
           var waiting = id === 'kho' && r.review.ok ? (r.review.v.groups || []).length : 0;   /* so nhom cap tin cho cham: kho chi nam o nhom nay */
           return U3.row({ to: '/admin/' + id, icon: g.icon, label: g.label, sub: g.sub, val: waiting ? waiting + ' nhóm chờ chấm' : (n ? n + ' đã đổi' : '') });
         }));
-      }).join('') + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
+      }).join('') + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.'));
       return cfg;
     }, { what: 'trang quản trị', skeleton: skeleton(5), errorHtml: failHtml('trang quản trị') });
     return { buttons: function () { return {}; } };

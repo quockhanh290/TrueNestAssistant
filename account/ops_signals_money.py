@@ -137,7 +137,8 @@ def _labels_premium_due(_data):
 
 
 def _labels_fee(_data):
-    return [("Nhắc trả phí", "remind")]
+    from db import admin_brokers
+    return [("Nhắc trả phí", "remind")] + admin_brokers.view_button(_data)
 
 
 def _confirm_bill(d, actor, now, path):

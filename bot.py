@@ -83,6 +83,7 @@ from db import vntime
 from db import demand_counts
 from db import settings as db_settings
 from core import hints
+PRONOUN_QUESTION = "Em gọi anh hay chị ạ?"   # Khanh 05/12, nguyên văn; hai nút Anh / Chị giữ nguyên
 from core.utils import start_if_new, set_new_user_start
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -103,7 +104,7 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
 log = logging.getLogger("linh")
-_last_seen_writes = {}
+_last_seen_writes = db.brokers._touch_memory    # same dict as db.brokers.touch_last_seen: tests clear it from here
 
 
 BESIDE_POST_DRAFT_MINUTES = 30      # a kept text draft younger than this still counts as "a post just sent"
@@ -183,12 +184,8 @@ async def record_last_seen(update, context):
                     log.info("broker %s wrote again: blocked-bot flag cleared", user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)
-        if now_ts - _last_seen_writes.get(user.id, 0) < 600:
-            return
-        _last_seen_writes[user.id] = now_ts
-        with db.connect() as conn:
-            conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?", (now_ts, user.id))
-            conn.commit()
+        # ADMINBROKERS: one 5-minute rule for bot, mini app and bridge (db.brokers.touch_last_seen).
+        db.brokers.touch_last_seen(user.id, now=now_ts)
     except Exception:
         log.debug("last seen marker failed", exc_info=True)
 
@@ -567,7 +564,7 @@ async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "📝 Chuẩn hóa nguồn nhà (chuyển tiếp tin và ảnh cho em)\n"
         "👥 Đối chiếu khách thuê với căn, nhắc liên hệ lại\n"
         "🤝 Điều phối lịch xem và theo dõi giao dịch\n\n"
-        f"{get_pronoun(uid).capitalize()} xưng hô với em là \"{choices[0]}\" hay \"{choices[1]}\" ạ?",
+        + PRONOUN_QUESTION,   # Khanh 05/12: nguyên văn «Em gọi anh hay chị ạ?»
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),
             InlineKeyboardButton("Chị", callback_data="onboard2:pronoun:chi"),
@@ -796,7 +793,7 @@ async def _onboard_ask_pronoun_msg(update: Update,
     """Pronoun question via a normal message (from /start or typed flow)."""
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await asyncio.sleep(0.8)
-    question = (lambda p: f"{p.capitalize()} muốn em gọi là anh hay chị ạ?")(get_pronoun(update.effective_user.id))
+    question = PRONOUN_QUESTION
     ctx.user_data["pending_question"] = question
     await update.message.reply_text(
         question,
@@ -885,7 +882,7 @@ async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     ctx.user_data["onboarding"] = {"step": "pronoun"}
-    question = f"{get_pronoun(uid).capitalize()} muốn em gọi là anh hay chị ạ?"
+    question = PRONOUN_QUESTION
     ctx.user_data["pending_question"] = question
     await q.edit_message_text(
             f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n{question}",
@@ -2682,6 +2679,13 @@ def install_flood_gate(app):
     app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
 
 
+def install_group_gate(app):
+    """GROUPGATE (Khanh 05/12): group -7, before every other reader: only test-group members use the broker bot
+    (messages, commands, photos, forwards, buttons, group posts, inline @bot). Rule: core.group_gate."""
+    from core import group_gate
+    group_gate.install(app)
+
+
 def install_consent_gate(app):
     """Group -3 is immediately after CHANNELQ scope (-4) and before every ordinary reader."""
     from account.consent_gate import gate
@@ -2822,6 +2826,7 @@ def main():
     from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
+    install_group_gate(app)
     install_flood_gate(app)
     install_early_handlers(app)
     install_consent_gate(app)
