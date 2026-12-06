@@ -2,7 +2,7 @@
 Spec: .coord/_spec_offerdedup.md section K1. Guards of today's behaviour (green on main c942794) except where marked.
 
 Before this file no test fed the stock path with hashes from photos.compute_dhash on real photos (photofix2 spec, 12/11:
-"Chưa có test nào gọi stock_units / same_unit_groups trên đường kho" with real data). Decision 05/11: one real home
+"Chưa có test nào gọi stock_units / same_unit_groups trên đường danh mục" with real data). Decision 05/11: one real home
 listed by several brokers = one row at the lowest price; "Xin xem" reaches every broker who has the home.
 """
 import pytest

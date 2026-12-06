@@ -327,7 +327,7 @@
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
             var key = c.kind + ':' + c.id, on = picked === key;
             return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" data-cand="' + esc(key) + '" role="radio" aria-checked="' + on + '">' +
-              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (c.kind === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' +
+              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (c.kind === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong danh mục') + '</span></span>' +
               '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
           }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép. Chọn Tạo tin mới để giữ ảnh chờ chữ.</p>');
       } else if (kind === 'dup') {

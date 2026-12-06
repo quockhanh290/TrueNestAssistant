@@ -297,7 +297,7 @@ REGISTRY.update({
     "FLOOD_LIMIT": _s("int", 20, "system", "Tin nhắn khách mỗi phút",
                       "Quá số này trong một phút thì tin thừa của khách bị bỏ.", "tin/phút", 5, 500,
                       legacy=("renter.feat_renter", "FLOOD_LIMIT")),
-    "KHO_QUALITY_MIN": _s("int", 65, "system", "Điểm tin tối thiểu để lên kho",
+    "KHO_QUALITY_MIN": _s("int", 65, "system", "Điểm tin tối thiểu để lên danh mục",
                           "Tin phải có điểm cao hơn số này mới hiện trên danh mục cho thuê công khai.", "điểm", 30, 95,
                           legacy=("db.public_stock", "QUALITY_MIN")),
     "KHO_REMIND_DAYS": _s("int", 2, "system", "Hỏi lại tin cũ sau",

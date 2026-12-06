@@ -36,7 +36,7 @@ def test_ready_page_has_summary_kho_card_and_form(app, rw, phone):
     assert page.locator("[data-request-summary] .req-dot").count() == 3
     assert page.locator("[data-request-meter]").count() == 1
     stock = page.locator("[data-request-stock]")
-    assert stock.count() == 1 and re.search(r"\d+ căn khớp trong Kho", stock.inner_text()), stock.inner_text()
+    assert stock.count() == 1 and re.search(r"\d+ căn khớp trong Danh mục", stock.inner_text()), stock.inner_text()
     assert page.locator("[data-request-summary]").count() == 1 and page.locator(".tn-form").count() == 1
     assert re.fullmatch(r"[≤≥]? ?[\d,]+M( – [\d,]+M)?", page.inner_text(".req-price").strip()), page.inner_text(".req-price")
     spans = page.locator("[data-request-meter] > span")

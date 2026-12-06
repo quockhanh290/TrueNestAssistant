@@ -1,4 +1,4 @@
-"""KHOREVIEW v2 L1: choose fields -> preview -> "Đăng lên kho", unmerge, recently labeled, /kho detail
+"""KHOREVIEW v2 L1: choose fields -> preview -> "Đăng lên danh mục", unmerge, recently labeled, /kho detail
 (spec v2 0.2 D9, D18-D24, 7). Red on main: the preview/publish/unmerge/labeled routes and db/kho_review.py do not
 exist (a signed request gets 404); /api/kho/<id> has no description and no map."""
 import base64

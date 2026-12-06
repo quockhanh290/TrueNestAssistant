@@ -423,14 +423,14 @@
     var q = r.review.v, stock = r.stock, age = r.age;
     var groups = q.groups || [], oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var work = [];
-    work.push(UI.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: groups.length ? groups.length + ' nhóm chờ · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm', badge: groups.length ? String(groups.length) : '' }));
-    work.push(UI.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf.format(stock.v.merged_groups) + ' nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin' }));
+    work.push(UI.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: groups.length ? groups.length + ' nhóm chờ · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm', badge: groups.length ? String(groups.length) : '' }));
+    work.push(UI.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf.format(stock.v.merged_groups) + ' nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin' }));
     var held = age.ok ? (age.v.held_homes || 0) : 0;
     work.push(UI.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: age.ok ? (age.v.asking || []).length + ' đang hỏi · ' + held + ' căn báo trái nhau' : 'Tin quá ngưỡng, hỏi lại môi giới', badge: held ? String(held) : '' }));
     var html = UI.sec('Việc cần làm') + UI.rows(work);
     if (groups.length && groups.length < 5) html += sub('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).');
     if (age.ok) {
-      html += secA('Tuổi tin trên kho', '/admin/khoage', 'Xem tin cũ') + ageChart(age.v.buckets || {}, age.v.threshold_days) +
+      html += secA('Tuổi tin trên danh mục', '/admin/khoage', 'Xem tin cũ') + ageChart(age.v.buckets || {}, age.v.threshold_days) +
         '<div class="kr-kpis kr-kpis--3">' + kpi('Chờ môi giới xác nhận', nf.format(age.v.waiting || 0)) + kpi('Sẽ ẩn trong 3 ngày', nf.format(age.v.will_hide || 0), '', age.v.will_hide ? 'hot' : '') +
         kpi('Ẩn vì báo Đã thuê', nf.format(age.v.held_30d || 0)) + '</div>';
     }
@@ -439,7 +439,7 @@
   function khoHubBottom(r) {
     var met = r.metrics, subText = 'Phễu từ xem danh mục tới chốt thuê';
     if (met.ok && met.v.funnel && met.v.funnel.length >= 7) subText = met.v.days + ' ngày: ' + nf.format(met.v.funnel[0].count) + ' khách xem · ' + nf.format(met.v.funnel[6].count) + ' chốt thuê';
-    return UI.sec('Số liệu') + UI.rows([UI.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: subText })]);
+    return UI.sec('Số liệu') + UI.rows([UI.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu danh mục', sub: subText })]);
   }
   function loadKhoHub(box, bottom) {
     UI.load(box, function () {
@@ -450,7 +450,7 @@
         });
       });
     }, function (r) { bottom.innerHTML = khoHubBottom(r); return khoHubHtml(r); },
-    { what: 'việc kho', skeleton: UI.skWrap(UI.skRows(3, 'tile')), errorHtml: function () { return ''; } });
+    { what: 'việc danh mục', skeleton: UI.skWrap(UI.skRows(3, 'tile')), errorHtml: function () { return ''; } });
   }
 
   /* ---------- /admin/khoreview: danh sách nhóm chờ chấm ---------- */
@@ -498,8 +498,8 @@
       if (startAt != null && all[startAt]) big(startAt); else grid();
     });
   }
-  App.route('/admin/khoreview', 'Chấm cặp kho', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Chấm cặp kho', '<div data-kr-list></div>');
+  App.route('/admin/khoreview', 'Chấm cặp danh mục', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Chấm cặp danh mục', '<div data-kr-list></div>');
     var box = ctx.el.querySelector('[data-kr-list]'), groups = [];
     UI.load(box, function () { return API.adminKhoReview(); }, function (data) {
       groups = data.groups || [];
@@ -614,9 +614,9 @@
       App.replace(nxt ? pairPath(nxt.a, nxt.b) : '/admin/khoreview');
     }, function () { App.replace('/admin/khoreview'); });
   }
-  App.route('/admin/khoreview/:a/:b', 'Chấm cặp kho', function (ctx) {
+  App.route('/admin/khoreview/:a/:b', 'Chấm cặp danh mục', function (ctx) {
     var a = ctx.params.a, b = ctx.params.b, st = pst(a, b), data = null, busy = false;
-    ctx.el.innerHTML = UI.tnPage('Chấm cặp kho', '<div data-kr-pair></div>');
+    ctx.el.innerHTML = UI.tnPage('Chấm cặp danh mục', '<div data-kr-pair></div>');
     var box = ctx.el.querySelector('[data-kr-pair]');
     var h = UI.load(box, function () { return API.adminKhoPair(a, b, st.shown); }, function (d) { data = d; return paintPair(d, st); },
       { what: 'cặp tin', skeleton: UI.skWrap(UI.skRows(5, 'tile')), errorHtml: function (e) { data = null; App.refreshChrome(); return khoErr('cặp tin')(e); }, onData: function () { App.refreshChrome(); } });
@@ -732,7 +732,7 @@
   }
   function postedHtml(res, left) {
     return '<div class="kr-state kr-state--ok">' + ic('check', 44) + '<h3>Đã đăng lên danh mục</h3><p>Hai tin giờ hiện thành một căn trên trang danh mục cho thuê công khai.</p></div>' +
-      '<div class="kr-grp">' + krRow({ to: null, icon: 'home', l1: ['Mã tin trên kho', ''], l2: [esc(res.entry_id || '')], cls: 'kr-cr--static' }) +
+      '<div class="kr-grp">' + krRow({ to: null, icon: 'home', l1: ['Mã tin trên danh mục', ''], l2: [esc(res.entry_id || '')], cls: 'kr-cr--static' }) +
       '<a class="kr-cr" href="/kho/' + esc(res.entry_id || '') + '" target="_blank" rel="noopener"><span class="kr-th kr-th--none" aria-hidden="true">' + ic('share', 24) + '</span><span class="kr-cr__b"><span class="kr-ln kr-ln1"><span>Mở trang danh mục cho thuê công khai</span></span><span class="kr-ln kr-ln2"><span>Xem đúng như khách thấy</span></span></span><span class="kr-chev">' + UI.ICON.chevron(16) + '</span></a></div>' +
       '<p class="kr-sub">' + (left > 0 ? 'Còn ' + left + ' cặp chờ chấm.' : 'Không còn cặp nào chờ chấm.') + '</p>';
   }
@@ -757,7 +757,7 @@
     return { buttons: function () {
       if (posted) return { main: { text: left > 0 ? 'Cặp tiếp theo' : 'Về danh sách', onClick: function () { nextPair(a, b); } } };
       if (!ready) return {};
-      return { secondary: { text: 'Sửa lựa chọn', onClick: function () { App.back(); }, disabled: busy }, main: { text: 'Đăng lên kho', onClick: publish, disabled: busy, loading: busy } };
+      return { secondary: { text: 'Sửa lựa chọn', onClick: function () { App.back(); }, disabled: busy }, main: { text: 'Đăng lên danh mục', onClick: publish, disabled: busy, loading: busy } };
     } };
   });
 
@@ -814,11 +814,11 @@
       return '<span class="kr-bars__c" title="' + v + '"><i style="height:' + Math.max(4, Math.round(v / max * 100)) + '%"></i></span>';
     }).join('') + '</div><div class="kr-axis"><span>' + lab[0] + '</span><span>' + lab[1] + '</span><span>' + lab[2] + '</span></div>';
   }
-  App.route('/admin/khostock', 'Tình hình kho', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Tình hình kho', '<div data-kr-stock></div>');
+  App.route('/admin/khostock', 'Tình hình danh mục', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Tình hình danh mục', '<div data-kr-stock></div>');
     UI.load(ctx.el.querySelector('[data-kr-stock]'), function () { return API.adminKhoStock(); }, function (s) {
       var tick = s.last_tick_at ? 'Quét lần cuối ' + UI.ago(s.last_tick_at) : 'Chưa quét lần nào';
-      var out = '<div class="kr-kpis">' + kpi('Tin trên kho', nf.format(s.copies || 0), 'bản sao đang hiện') + kpi('Căn thật', nf.format(s.homes || 0), 'sau khi gộp', 'go') +
+      var out = '<div class="kr-kpis">' + kpi('Tin trên danh mục', nf.format(s.copies || 0), 'bản sao đang hiện') + kpi('Căn thật', nf.format(s.homes || 0), 'sau khi gộp', 'go') +
         kpi('Nhóm đã gộp', nf.format(s.merged_groups || 0), nf.format(s.merged_copies || 0) + ' bản sao') + kpi('Tỷ lệ gộp', pct(s.merged_copies || 0, s.copies || 0), 'trên tổng bản sao') + '</div>' +
         sub('Căn thật = ' + nf.format(s.copies || 0) + ' − ' + nf.format(s.merged_copies || 0) + ' + ' + nf.format(s.merged_groups || 0) + '. Nhóm đã gộp là nhóm danh mục có từ 2 bản sao.');
       out += UI.sec('Hàng chờ chấm') + krGrp([
@@ -828,7 +828,7 @@
       out += UI.sec('Bot ops') + krGrp([krRow({ icon: s.ops_ready ? 'check' : 'bell', l1: [s.ops_ready ? 'Bot ops đã sẵn sàng' : 'Chưa cấu hình bot ops', ''], l2: [esc(tick)], cls: 'kr-cr--static' })]);
       if (!s.ops_ready) out += sub('Thiếu OPS_BOT_TOKEN nên bot chưa nhắn bạn khi đủ 5 nhóm; vẫn chấm được ở mini app này.');
       return out;
-    }, { what: 'tình hình kho', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('tình hình kho') });
+    }, { what: 'tình hình danh mục', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('tình hình danh mục') });
     return { buttons: function () { return {}; } };
   });
 
@@ -844,7 +844,7 @@
       if (holds.length) {
         out += UI.sec('Báo trái nhau (' + holds.length + ')') + krGrp(holds.map(function (x, i) {
           var line = x.line || x.text || 'Một căn bị báo trái nhau';
-          return krRow({ btn: 'data-hold="' + i + '"', icon: 'alert', cls: 'kr-cr--rented', l1: [esc(line), ''], l2: [esc((x.rented != null ? x.rented + ' báo Đã thuê' : '') + (x.available != null ? ' · ' + x.available + ' báo Còn trống' : '')) || 'Căn đã ẩn khỏi kho'], l3: ['Chạm để hiện lại căn trên kho', ''] });
+          return krRow({ btn: 'data-hold="' + i + '"', icon: 'alert', cls: 'kr-cr--rented', l1: [esc(line), ''], l2: [esc((x.rented != null ? x.rented + ' báo Đã thuê' : '') + (x.available != null ? ' · ' + x.available + ' báo Còn trống' : '')) || 'Căn đã ẩn khỏi danh mục'], l3: ['Chạm để hiện lại căn trên danh mục', ''] });
         })) + sub('Hai môi giới báo ngược nhau trong 7 ngày nên căn bị ẩn khỏi danh mục tới khi bạn quyết.');
       }
       var asking = d.asking || [];
@@ -862,7 +862,7 @@
       PF.haptic.tap();
       PF.confirm('Hiện lại căn này trên danh mục? Bot sẽ không báo lại với cùng các câu trả lời đó.', function (yes) {
         if (!yes) return;
-        API.adminKhoHold({ id: x.id, action: 'show' }).then(function () { PF.haptic.success(); UI.toast('Đã hiện lại căn trên kho'); h.reload(); }, function (e) { PF.haptic.error(); UI.toast(UI.errorText(e)); });
+        API.adminKhoHold({ id: x.id, action: 'show' }).then(function () { PF.haptic.success(); UI.toast('Đã hiện lại căn trên danh mục'); h.reload(); }, function (e) { PF.haptic.error(); UI.toast(UI.errorText(e)); });
       });
     });
     return { buttons: function () { return {}; } };
@@ -884,9 +884,9 @@
       return '<span class="kr-bars__c" title="' + v + '"><i style="height:' + Math.max(4, Math.round(v / max * 100)) + '%"></i></span>';
     }).join('') + '</div><div class="kr-axis"><span>' + lab[0] + '</span><span>' + lab[1] + '</span><span>' + lab[2] + '</span></div>';
   }
-  App.route('/admin/khometrics', 'Số liệu kho', function (ctx) {
+  App.route('/admin/khometrics', 'Số liệu danh mục', function (ctx) {
     var days = 30;
-    ctx.el.innerHTML = UI.tnPage('Số liệu kho', '<div data-kr-mseg></div><div data-kr-met></div>');
+    ctx.el.innerHTML = UI.tnPage('Số liệu danh mục', '<div data-kr-mseg></div><div data-kr-met></div>');
     var segEl = ctx.el.querySelector('[data-kr-mseg]'), box = ctx.el.querySelector('[data-kr-met]');
     function paintSeg() { segEl.innerHTML = segBar('data-md', [['7', '7 ngày'], ['30', '30 ngày']], String(days)); }
     paintSeg();
@@ -910,7 +910,7 @@
         return krRow({ icon: 'share', cls: 'kr-cr--static', l1: [esc(r.label_vi || r.source), '<b>' + nf.format(r.visitors || 0) + '</b> khách'], l2: [nf.format(r.contact || 0) + ' bấm liên hệ · ' + pct(r.contact || 0, r.visitors || 0)] });
       }));
       return out;
-    }, { what: 'số liệu kho', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('số liệu kho'),
+    }, { what: 'số liệu danh mục', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('số liệu danh mục'),
       empty: blockMsg('chart', 'Chưa có số liệu', 'Khi khách bắt đầu xem trang danh mục, phễu và biểu đồ sẽ hiện ở đây.', false) });
     segEl.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-md]'); if (!b) return;

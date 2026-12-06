@@ -90,7 +90,7 @@ MODES = {
             "Kiểm thẻ, bấm Đúng rồi, lưu tin",
             "Trả lời tối đa 2 câu hỏi phần thiếu"
         ],
-        "limit": "Chưa bấm lưu thì căn chưa vào kho"
+        "limit": "Chưa bấm lưu thì căn chưa vào danh mục"
     },
     "group": {
         "icon": [

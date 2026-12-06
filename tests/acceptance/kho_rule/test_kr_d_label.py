@@ -86,7 +86,7 @@ def test_d_label_compares_with_the_broad_area(world, how):
     elif how == "never_asked":
         world.age(fifth, 25)
     if how not in ("never_asked", "four_photos"):            # hiding at read time and the photo bar are changes
-        assert fifth not in world.stock_ids(), "fixture: not on the kho"
+        assert fifth not in world.stock_ids(), "fixture: not on the danh mục"
     lid = world.put(A, vnd(1.2)[0])
     assert flagged(card(world, [lid])) == vnd(1.2)
 

@@ -167,7 +167,7 @@ def test_a75_the_age_job_asks_a_lone_copy_missing_a_deposit(world):
     w = world
     lid = w.put(A, 12 * M, days=15, complete=False, **NO_DEPOSIT)
     control = w.put(C, 9 * M, days=15, complete=True)
-    assert w.stock_ids() == [control], "fixture: alone it is not on the kho"
+    assert w.stock_ids() == [control], "fixture: alone it is not on the danh mục"
     from db import kho_age
     kho_age.tick(w.path, w.now)
     assert _asks(w) == {lid, control}

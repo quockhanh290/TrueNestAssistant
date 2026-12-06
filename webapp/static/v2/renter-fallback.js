@@ -53,7 +53,7 @@
      "kho_empty_body": "Danh mục TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của bạn. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",
      "kho_empty_title": "Chưa có căn nào khớp",
      "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của bạn vẫn còn nguyên.",
-     "kho_error_title": "Không tải được kho",
+     "kho_error_title": "Không tải được danh mục",
      "kho_expired_body": "Hãy đóng rồi mở lại trang này từ tin nhắn của bot.",
      "kho_expired_title": "Phiên đã hết hạn",
      "kho_loading": "Đang tìm trong danh mục TrueNest…",

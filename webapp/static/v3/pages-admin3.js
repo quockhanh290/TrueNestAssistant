@@ -159,16 +159,16 @@
     var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';
     return U3.rows([
-      U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
-      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
+      U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
+      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
       U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
-      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub })
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu danh mục', sub: metSub })
     ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
       : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã nhắn bạn.', 'bell') : '');
   }
   function ageBlock(a) {
     var vals = [a.buckets && a.buckets.le7 || 0, a.buckets && a.buckets.d8_14 || 0, a.buckets && a.buckets.d15_30 || 0, a.buckets && a.buckets.gt30 || 0];
-    return UI.sec('Tuổi tin trên kho', U3.secLink('/admin/khoage', 'Xem tin cũ')) +
+    return UI.sec('Tuổi tin trên danh mục', U3.secLink('/admin/khoage', 'Xem tin cũ')) +
       bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
       '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
   }
@@ -461,7 +461,7 @@
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
       var tc = d.terms_check, warn = (tc && tc.mismatch || []).filter(function (k) { return all[k] && menuOf(all[k]) === gid; })
         .map(function (k) { return hint(termsNote(all[k], tc)); }).join('');
-      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
@@ -472,7 +472,7 @@
     return { buttons: function () { return {}; } };
   }
   /* Duong /admin/<kho...> do pages-admin-kho3.js dang ky: neu chung nap sau thi route nhom nay thang truoc, nen chuyen sang bang cua kho. */
-  var KHO_TITLE = { khoreview: 'Chấm cặp kho', khostock: 'Tình hình kho', khoage: 'Tin cũ đang hỏi lại', khometrics: 'Số liệu kho' }, groupTitle = 'Cấu hình';
+  var KHO_TITLE = { khoreview: 'Chấm cặp danh mục', khostock: 'Tình hình danh mục', khoage: 'Tin cũ đang hỏi lại', khometrics: 'Số liệu danh mục' }, groupTitle = 'Cấu hình';
   /* Tieu de la ham: router.js chi doi chu khi tieu de la ham (setTitle(data) tra ve data). */
   App.route('/admin/:group', function (data) { return data || groupTitle; }, function (ctx) {
     var kho = window.TrueNestV3Kho && window.TrueNestV3Kho['/admin/' + ctx.params.group];
