@@ -1,0 +1,207 @@
+{
+ "slug": "demo_mg_yen",
+ "vi-light": {
+  "taps": {
+   "list": [
+    0.041,
+    0.4854,
+    0.9179,
+    0.1098
+   ],
+   "detail": [
+    0.753,
+    0.1061,
+    0.2059,
+    0.0415
+   ],
+   "saved": [
+    0.041,
+    0.1,
+    0.1937,
+    0.0537
+   ],
+   "back": [
+    0.041,
+    0.4317,
+    0.9179,
+    0.0537
+   ]
+  },
+  "run": {
+   "groups": [
+    [
+     "featured",
+     "Căn nổi bật",
+     3,
+     3
+    ],
+    [
+     "rest",
+     "Các căn còn lại",
+     19,
+     19
+    ]
+   ],
+   "head": "VI\nN\nNguyễn Hải Yến\nMôi giới · Đà Nẵng · 22 căn\nGọi\nTelegram\nZalo\nDanh sách\nBản đồ theo khu\nTất cả\n22\nSơn Trà\n8\nNgũ Hành Sơn\n7\nHải Châu\n4\nThanh Khê\n3\nChọn để so",
+   "row_text": "Căn hộ 3PN\n3PN\n2WC\n112 m²\nCòn trống\nTrần Hưng Đạo, Sơn Trà\n28tr",
+   "detail_url_after_tap": "http://127.0.0.1:51353/m/demo_mg_yen/tg:bd2d7891427d",
+   "detail_text": "T\nTrueNest\nKết nối môi giới và người thuê tại Đà Nẵng\nEN\nVI\n‹ Danh sách\nLưu căn\n1/7\n28triệu/ tháng\nCòn trống\nCăn hộ Sơn Trà\nAn Hải, Đà Nẵng\n3\nPhòng ngủ\n2\nPhòng tắm\n112 m²\nDiện tích\nĐầy đủ\nNội thất\nN\nNguyễn Hải Yến\nMôi giới của bạn\n0900000101\nTelegram\nZalo\nĐặt lịch xem\nVị trí\nKhu vực\nAn Hải\nLoại hình\nCăn hộ\nTầng\n24\nHướng ban công\nTây\nView\nSông\nĐiều kiện thuê\nNgày vào ở\nTrống ngay\nTiền cọc\n2 tháng\nThuê tối thiểu\n12 tháng\nThú cưng\nHỏi chủ nhà\nChi phí hằng tháng\nĐiện\n3.500 đ/kWh\nNước\n15.000 đ/m³\nPhí quản lý\n1.200.000 đ/tháng\nTiện ích\nHồ bơi\nGym\nThang máy\nAn ninh 24/7\nChỗ đậu xe\nĐiều hoà\nWifi mạnh\nBan công\nXông hơi/spa\nMáy giặt riêng\nMáy sấy\nĐiểm nổi bật\nView sông\nGần cầu Rồng\nPhòng gym\nChỗ đậu ô tô\nMô tả\n\nCăn 3 phòng ngủ tầng 24 nhìn trọn sông Hàn và cầu Rồng. Hai ban công, bếp mở, phòng giặt riêng. Hợp gia đình có con nhỏ, gần trường quốc tế và siêu thị.\n\nĐặt lịch xem\nGiờ Việt Nam\nHôm nay\n0",
+   "saved_open": "Căn đã lưu (1)",
+   "sheet_text": "Căn đã lưu\n×\nCăn hộ 3PN\n3PN\n2WC\n112 m²\nCòn trống\nTrần Hưng Đạo, Sơn Trà\n28tr\n\nDanh sách chỉ lưu trên máy này.\n\nMở trong Telegram",
+   "errors": []
+  }
+ },
+ "vi-dark": {
+  "taps": {
+   "list": [
+    0.041,
+    0.4854,
+    0.9179,
+    0.1098
+   ],
+   "detail": [
+    0.753,
+    0.1061,
+    0.2059,
+    0.0415
+   ],
+   "saved": [
+    0.041,
+    0.1,
+    0.1937,
+    0.0537
+   ],
+   "back": [
+    0.041,
+    0.4317,
+    0.9179,
+    0.0537
+   ]
+  },
+  "run": {
+   "groups": [
+    [
+     "featured",
+     "Căn nổi bật",
+     3,
+     3
+    ],
+    [
+     "rest",
+     "Các căn còn lại",
+     19,
+     19
+    ]
+   ],
+   "head": "VI\nN\nNguyễn Hải Yến\nMôi giới · Đà Nẵng · 22 căn\nGọi\nTelegram\nZalo\nDanh sách\nBản đồ theo khu\nTất cả\n22\nSơn Trà\n8\nNgũ Hành Sơn\n7\nHải Châu\n4\nThanh Khê\n3\nChọn để so",
+   "row_text": "Căn hộ 3PN\n3PN\n2WC\n112 m²\nCòn trống\nTrần Hưng Đạo, Sơn Trà\n28tr",
+   "detail_url_after_tap": "http://127.0.0.1:51353/m/demo_mg_yen/tg:bd2d7891427d",
+   "detail_text": "T\nTrueNest\nKết nối môi giới và người thuê tại Đà Nẵng\nEN\nVI\n‹ Danh sách\nLưu căn\n1/7\n28triệu/ tháng\nCòn trống\nCăn hộ Sơn Trà\nAn Hải, Đà Nẵng\n3\nPhòng ngủ\n2\nPhòng tắm\n112 m²\nDiện tích\nĐầy đủ\nNội thất\nN\nNguyễn Hải Yến\nMôi giới của bạn\n0900000101\nTelegram\nZalo\nĐặt lịch xem\nVị trí\nKhu vực\nAn Hải\nLoại hình\nCăn hộ\nTầng\n24\nHướng ban công\nTây\nView\nSông\nĐiều kiện thuê\nNgày vào ở\nTrống ngay\nTiền cọc\n2 tháng\nThuê tối thiểu\n12 tháng\nThú cưng\nHỏi chủ nhà\nChi phí hằng tháng\nĐiện\n3.500 đ/kWh\nNước\n15.000 đ/m³\nPhí quản lý\n1.200.000 đ/tháng\nTiện ích\nHồ bơi\nGym\nThang máy\nAn ninh 24/7\nChỗ đậu xe\nĐiều hoà\nWifi mạnh\nBan công\nXông hơi/spa\nMáy giặt riêng\nMáy sấy\nĐiểm nổi bật\nView sông\nGần cầu Rồng\nPhòng gym\nChỗ đậu ô tô\nMô tả\n\nCăn 3 phòng ngủ tầng 24 nhìn trọn sông Hàn và cầu Rồng. Hai ban công, bếp mở, phòng giặt riêng. Hợp gia đình có con nhỏ, gần trường quốc tế và siêu thị.\n\nĐặt lịch xem\nGiờ Việt Nam\nHôm nay\n0",
+   "saved_open": "Căn đã lưu (1)",
+   "sheet_text": "Căn đã lưu\n×\nCăn hộ 3PN\n3PN\n2WC\n112 m²\nCòn trống\nTrần Hưng Đạo, Sơn Trà\n28tr\n\nDanh sách chỉ lưu trên máy này.\n\nMở trong Telegram",
+   "errors": []
+  }
+ },
+ "en-light": {
+  "taps": {
+   "list": [
+    0.041,
+    0.4854,
+    0.9179,
+    0.1098
+   ],
+   "detail": [
+    0.7021,
+    0.1061,
+    0.2569,
+    0.0415
+   ],
+   "saved": [
+    0.041,
+    0.1,
+    0.1504,
+    0.0537
+   ],
+   "back": [
+    0.041,
+    0.4317,
+    0.9179,
+    0.0537
+   ]
+  },
+  "run": {
+   "groups": [
+    [
+     "featured",
+     "Featured",
+     3,
+     3
+    ],
+    [
+     "rest",
+     "More homes",
+     19,
+     19
+    ]
+   ],
+   "head": "EN\nN\nNguyễn Hải Yến\nAgent · Da Nang · 22 homes\nCall\nTelegram\nZalo\nList\nMap by area\nAll\n22\nSơn Trà\n8\nNgũ Hành Sơn\n7\nHải Châu\n4\nThanh Khê\n3\nSelect to compare\nFeat",
+   "row_text": "Apartment 3BR\n3BR\n2 bath\n112 m²\nAvailable\nTrần Hưng Đạo, Sơn Trà\n28M ₫",
+   "detail_url_after_tap": "http://127.0.0.1:51353/m/demo_mg_yen/tg:bd2d7891427d",
+   "detail_text": "T\nTrueNest\nConnecting agents and renters in Da Nang\nEN\nVI\n‹ Listings\nSave home\n1/7\n28M₫/ month\nAvailable\nApartment Son Tra\nAn Hai, Da Nang\n3\nBedrooms\n2\nBathrooms\n112 m²\nArea\nFully furnished\nFurnishing\nN\nNguyễn Hải Yến\nYour agent\n0900000101\nTelegram\nZalo\nBook a viewing\nLocation\nArea\nAn Hai\nProperty type\nApartment\nFloor\n24\nBalcony direction\nWest\nView\nRiver\nRental terms\nMove-in\nAvailable now\nDeposit\n2 months\nMinimum lease\n12 months\nPets\nAsk landlord\nMonthly costs\nElectricity\n3,500 ₫/kWh\nWater\n15,000 ₫/m³\nManagement fee\n1,200,000 ₫/month\nAmenities\nPool\nGym\nElevator\n24/7 security\nParking\nAir conditioning\nWi-Fi\nBalcony\nSpa/sauna\nPrivate washing machine\nDryer\nDescription\n\nCăn 3 phòng ngủ tầng 24 nhìn trọn sông Hàn và cầu Rồng. Hai ban công, bếp mở, phòng giặt riêng. Hợp gia đình có con nhỏ, gần trường quốc tế và siêu thị. (Automatic translation is not available.)\n\nShow more\nBook a viewing\nVietn",
+   "saved_open": "Saved homes (1)",
+   "sheet_text": "Saved homes\n×\nApartment 3BR\n3BR\n2 bath\n112 m²\nAvailable\nTrần Hưng Đạo, Sơn Trà\n28M ₫\n\nThis list is saved on this device only.\n\nOpen in Telegram",
+   "errors": []
+  }
+ },
+ "en-dark": {
+  "taps": {
+   "list": [
+    0.041,
+    0.4854,
+    0.9179,
+    0.1098
+   ],
+   "detail": [
+    0.7021,
+    0.1061,
+    0.2569,
+    0.0415
+   ],
+   "saved": [
+    0.041,
+    0.1,
+    0.1504,
+    0.0537
+   ],
+   "back": [
+    0.041,
+    0.4317,
+    0.9179,
+    0.0537
+   ]
+  },
+  "run": {
+   "groups": [
+    [
+     "featured",
+     "Featured",
+     3,
+     3
+    ],
+    [
+     "rest",
+     "More homes",
+     19,
+     19
+    ]
+   ],
+   "head": "EN\nN\nNguyễn Hải Yến\nAgent · Da Nang · 22 homes\nCall\nTelegram\nZalo\nList\nMap by area\nAll\n22\nSơn Trà\n8\nNgũ Hành Sơn\n7\nHải Châu\n4\nThanh Khê\n3\nSelect to compare\nFeat",
+   "row_text": "Apartment 3BR\n3BR\n2 bath\n112 m²\nAvailable\nTrần Hưng Đạo, Sơn Trà\n28M ₫",
+   "detail_url_after_tap": "http://127.0.0.1:51353/m/demo_mg_yen/tg:bd2d7891427d",
+   "detail_text": "T\nTrueNest\nConnecting agents and renters in Da Nang\nEN\nVI\n‹ Listings\nSave home\n1/7\n28M₫/ month\nAvailable\nApartment Son Tra\nAn Hai, Da Nang\n3\nBedrooms\n2\nBathrooms\n112 m²\nArea\nFully furnished\nFurnishing\nN\nNguyễn Hải Yến\nYour agent\n0900000101\nTelegram\nZalo\nBook a viewing\nLocation\nArea\nAn Hai\nProperty type\nApartment\nFloor\n24\nBalcony direction\nWest\nView\nRiver\nRental terms\nMove-in\nAvailable now\nDeposit\n2 months\nMinimum lease\n12 months\nPets\nAsk landlord\nMonthly costs\nElectricity\n3,500 ₫/kWh\nWater\n15,000 ₫/m³\nManagement fee\n1,200,000 ₫/month\nAmenities\nPool\nGym\nElevator\n24/7 security\nParking\nAir conditioning\nWi-Fi\nBalcony\nSpa/sauna\nPrivate washing machine\nDryer\nDescription\n\nCăn 3 phòng ngủ tầng 24 nhìn trọn sông Hàn và cầu Rồng. Hai ban công, bếp mở, phòng giặt riêng. Hợp gia đình có con nhỏ, gần trường quốc tế và siêu thị. (Automatic translation is not available.)\n\nShow more\nBook a viewing\nVietn",
+   "saved_open": "Saved homes (1)",
+   "sheet_text": "Saved homes\n×\nApartment 3BR\n3BR\n2 bath\n112 m²\nAvailable\nTrần Hưng Đạo, Sơn Trà\n28M ₫\n\nThis list is saved on this device only.\n\nOpen in Telegram",
+   "errors": []
+  }
+ }
+}

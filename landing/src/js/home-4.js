@@ -214,7 +214,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       '<div class="r2">0 lượt đã dùng</div>' +
       '<div class="rchips"><i>' + I('bed', 16) + '2 PN</i><i>' + I('map', 16) + 'Sơn Trà</i><i>' + I('cal', 16) + '13/11</i><i>' + I('paw', 16) + 'Tôi có thú cưng</i></div>' +
       '<div class="rdots">Còn 3 lượt sửa <u></u><u></u><u></u> · Còn 7 ngày</div></div>' +
-      '<div class="gpx">' + gr('home', '5 căn khớp trong Kho', '', { chev: 1, sub: 'Giá từ 10,5 triệu · chọn căn để xin xem' }) + '</div>' +
+      '<div class="gpx">' + gr('home', '5 căn khớp trong Danh mục', '', { chev: 1, sub: 'Giá từ 10,5 triệu · chọn căn để xin xem' }) + '</div>' +
       '<div class="rsec">Chỉnh sửa · Ngân sách (đ/tháng)</div>' +
       '<div class="rbud"><div><small>Tối thiểu</small><em></em></div><div><small>Tối đa</small><em>15.000.000</em></div></div>' +
       '<div class="rgrp"><small>Phòng ngủ</small><div class="rp"><i>Studio</i><i>1</i><i class="on">2</i><i>3</i><i>Từ 4 phòng</i></div></div>' +
@@ -436,7 +436,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   LSCR['m2-review'] = function () { return shot2('m2-review'); };
   LSCR['m2-sent'] = function () { return shot2('m2-sent'); };
   LSCR['m4s-list'] = function () { return shot2('m4s-list'); };    // 06/12: danh sach Lich xem (hien can se xem)
-  ["m5s-detail", "m5s-form", "m5s-done", "b4-detail", "b4-sheet", "b4-done", "m3d-pick", "m3d-done", "m5x-board", "m5x-picked", "m5x-open", "mg-listings", "mg-listings-detail", "mg-clients", "mg-clients-detail"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
+  ["m5s-detail", "m5s-form", "m5s-done", "b4-detail", "b4-sheet", "b4-done", "m3d-pick", "m3d-done", "m5x-post", "m5x-board", "m5x-picked", "m5x-open", "mg-listings", "mg-listings-detail", "mg-clients", "mg-clients-detail"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
   ["kh-request", "kh-offers", "kh-compare", "kh-home", "kh-offers-picked", "kh-schedule0", "kh-schedule1", "kh-schedule", "kh-booked", "kh-me", "kh-debrief", "kh-kept", "kh-request-en", "kh-offers-en", "kh-compare-en", "kh-home-en", "kh-offers-picked-en", "kh-schedule0-en", "kh-schedule1-en", "kh-schedule-en", "kh-booked-en", "kh-me-en", "kh-debrief-en", "kh-kept-en"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
   LSCR['m5x-ha'] = function () { return "<div class=\"dm-msgs hachat\"><div class=\"dm-in\"><div class=\"dm-g in\"><div class=\"dm-m in\">C\u0103n Villa 4PN \u00b7 Tr\u01b0\u1eddng Sa, Ng\u0169 H\u00e0nh S\u01a1n c\u1ee7a m\u00ecnh \u0111\u00e3 \u0111\u01b0\u1ee3c m\u00f4i gi\u1edbi x\u00e1c nh\u1eadn cho kh\u00e1ch. Li\u00ean h\u1ec7: Nguy\u1ec5n H\u1ea3i Y\u1ebfn \u00b7 @demo_mg_yen \u00b7 0900000101. Hoa h\u1ed3ng hai b\u00ean t\u1ef1 tho\u1ea3 thu\u1eadn \u1ea1.<span class=\"dm-t\">09:42</span></div><div class=\"dm-kb\"><div class=\"dm-kr\"><span>M\u1edf trong app</span></div></div></div></div></div>"; };
   LSCR['m2-picker'] = function () {
@@ -447,7 +447,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
           (i ? '' : '<span class="tgk">' + I('chk', 14) + '</span>') + '</div>';
       }).join('') + '<div class="tgsend">Gửi</div></div>';
   };
-  ['mk-list', 'mk-detail', 'mk-saved', 'mk-sheet'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
+  ['mk-list',  'mk-detail',  'mk-saved',  'mk-back',  'mk-sheet',  'mk-list-en',  'mk-detail-en',  'mk-saved-en',  'mk-back-en',  'mk-sheet-en'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
   function thumbs(s) { return s.replace(/<i data-t="([^"]+)"><\/i>/g, function (m, n) { return '<' + 'img src="' + isrc(n.replace('.jpg', '')) + '" alt="">'; }); }
   LSCR['inl-type'] = function () { return thumbs("<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div></div><div class=\"inl-list\"><div class=\"inl-r\"><i data-t=\"inl-thumb0.jpg\"></i><div><b>2PN \u00b7 Sea Breeze Tower \u00b7 16,5tr</b><span>2PN \u00b7 78m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb1.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 11,5tr</b><span>2PN \u00b7 68m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb2.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 12,5tr</b><span>2PN \u00b7 70m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div></div><div class=\"inl-bar\"><b>@daisy_truenest_bot</b> 2pn son tra en</div></div>"); };
   LSCR['inl-sent'] = function () { return "<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div><div class=\"inl-out\"><small>via @daisy_truenest_bot</small><p>Hi! I am sending you 1 property:<br>1. 2BR apartment \u2014 Sea Breeze Tower, Vo Nguyen Giap, Son Tra: VND 16.5M/month<br>\ud83d\udd17 Photos and details:<br>https://truenest.vn/s/wH13d7ltVFSi<br>Message me after you view it!</p></div><div class=\"inl-btn\">Xem c\u0103n</div></div><div class=\"inl-bar\">Message</div></div>"; };
@@ -498,7 +498,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   LSCR['v5-s-sent'] = function () { return bookForm(true); };
 
   /* SCR-END */
-  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.bA.textContent = 'Mini app'; this.tab('chat'); };
+  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.bA.textContent = 'Mini app'; this.tab(this.sc.only ? 'app' : 'chat'); };
   Demo.prototype.scroll = function (smooth) { this.msgs.scrollTo({ top: this.msgs.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); };
   Demo.prototype.add = function (s, anim) {
     var L = this.list;
@@ -571,6 +571,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
     function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function ok() { return my === self.tok; }
     self.reset();
+    if (self.sc.only) self.add(S[0], false);   /* kich ban chi co man app: hien man dau ngay, khong de khung trong */
     (async function () {
       await wait(500);
       for (var i = 0; i < S.length && ok(); i++) {
@@ -584,7 +585,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
           self.add(s, true);
           await wait(700 + Math.min(String(s.text).length * 12, 1700));
         } else if (s.k === 'tap') { await wait(350); if (!ok()) return; self.add(s, true); await wait(750); }
-        else if (s.k === 'app') { await wait(200); if (!ok()) return; self.add(s, true); self.tab('app'); if (i < S.length - 1) { await wait(s.hold || 4000); if (s.tap && ok()) { self.ring(s.tap); await wait(1000); } } }
+        else if (s.k === 'app') { if (!(self.sc.only && i === 0)) { await wait(200); if (!ok()) return; self.add(s, true); } self.tab('app'); if (i < S.length - 1) { await wait(s.hold || 4000); if (s.tap && ok()) { self.ring(s.tap); await wait(1000); } } }
       }
     })();
   };

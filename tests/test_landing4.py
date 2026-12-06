@@ -269,10 +269,11 @@ class TestLandingBuild(unittest.TestCase):
         idx, hd, dk = (self.html[n] for n in ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html"))
         # 19: Free plan ends with the TrueNest-clients group, the highlighted line, then the note with admin numbers
         free = idx[idx.index('id="plan-free"'):idx.index('id="plan-pre"')]
-        self.assertIn('<li class="pg"><span data-l="vi">Khách từ TrueNest</span>', free)
-        self.assertIn('<li class="hl"><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
+        # Khanh 06/12 (lần 3): nhóm nổi bật gom thành một khối riêng (.hlbox) sau danh sách thường
+        self.assertIn('<div class="hlbox"><p class="hlt"><span data-l="vi">Khách từ TrueNest</span>', free)
+        self.assertIn('<ul><li><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
                       'mục cho thuê của bạn*</span>', free)
-        self.assertLess(free.index("Khách từ TrueNest"), free.index("</ul>"))
+        self.assertLess(free.index("</ul>"), free.index('class="hlbox"'))
         note = re.search(r'<p data-l="vi" class="pn xs">(\* Phí .*?)</p>', free).group(1)
         self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách "
                          "do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.")
@@ -300,17 +301,19 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("Tôi đang tìm nhà thuê →", idx)
         self.assertIn("I'm looking for a rental →", idx)
         # C: Terms section 08 gets the shared-board subsection right before data retention
-        self.assertLess(dk.index("Kho tin cho thuê chung của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))
+        self.assertLess(dk.index("Danh mục cho thuê của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))   # Khanh 06/12 đổi tiêu đề
+        self.assertNotIn("Kho tin cho thuê chung", dk)
+        self.assertIn("để đưa lên trang danh mục cho thuê của TrueNest. Danh mục chỉ hiển thị giá, ảnh,", dk)   # Khanh 06/12
         self.assertIn("TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê", dk)
-        self.assertLess(dk.index("TrueNest's shared rental listings board"), dk.index("How long data is kept"))
+        self.assertLess(dk.index("TrueNest rental catalogue"), dk.index("How long data is kept"))
         # A.12 (Khanh 06/12 sửa lại): thẻ trang môi giới cá nhân bỏ câu Premium, dòng trong gói Premium giữ nguyên
         card = idx[idx.index('data-k="mkho"'):]
         card = card[:card.index("</button>")]
         self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
         self.assertNotIn("Premium", card)
         pre = idx[idx.index('id="plan-pre"'):]
-        self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index("</ul>")])
-        self.assertIn("Your own personal agent page", pre[:pre.index("</ul>")])
+        self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index('class="faq"')])   # nay nằm trong khối nổi bật
+        self.assertIn("Your own personal agent page", pre[:pre.index('class="faq"')])
         # A.8 (Khanh 06/12 sửa lại): Bước 1 bỏ «để bạn kiểm tra», bản Anh bỏ «for you to check»
         self.assertIn("trong hệ thống quản lý của riêng bạn.</p>", idx)
         self.assertIn("in your own management system.</p>", idx)
@@ -343,18 +346,20 @@ class TestLandingBuild(unittest.TestCase):
         self.assertNotIn("Details below", plans)
         # Khanh 06/12: gói Premium — «Được báo khách mới trước» xuống cuối dưới nhãn «Khách từ TrueNest», tô nổi;
         # «Trang môi giới cá nhân mang tên bạn» tô nổi tại chỗ; cùng lớp hl với dòng tô nổi gói Miễn phí
-        pre = idx[idx.index('id="plan-pre"'):]
-        pre = pre[:pre.index("</ul>")]
-        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', pre)
-        # Khanh 06/12 (lần 2): nhóm «Premium only» cuối danh sách, hai dòng tô nổi, không còn «Khách từ TrueNest» bên Premium
-        self.assertEqual(items[-4:], [("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"),
-                                      (' class="pg"', "Premium only"),
-                                      (' class="hl"', "Trang môi giới cá nhân mang tên bạn"),
-                                      (' class="hl"', "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí")])
+        pre = idx[idx.index('id="plan-pre"'):idx.index('class="faq"')]
+        main = pre[:pre.index("</ul>")]
+        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', main)
+        self.assertEqual(items[-1], ("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"))
+        self.assertNotIn('class="hl"', idx)
+        # Khanh 06/12 (lần 3): khối «Chỉ có ở Premium» / «Premium only» trong thẻ gói, hai dòng nổi bật
+        box = pre[pre.index('class="hlbox"'):]
+        box = box[:box.index("</div>")]
+        self.assertIn('<p class="hlt"><span data-l="vi">Chỉ có ở Premium</span><span data-l="en">Premium only</span></p>', box)
+        self.assertEqual(re.findall(r'<li><span data-l="vi">(.*?)</span>', box),
+                         ["Trang môi giới cá nhân mang tên bạn",
+                          "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí"])
         self.assertNotIn("Khách từ TrueNest", pre)
-        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', pre)
-        self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
-        self.assertIn('<span data-l="en">Premium only</span>', pre)
+        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', box)
         # Khanh 06/12 tối, trang khách thuê (A1–A6, A8, A9)
         kh = idx[idx.index('data-page="nguoi-thue"'):]
         for txt in ("môi giới có danh mục cho thuê phù hợp",
@@ -369,8 +374,59 @@ class TestLandingBuild(unittest.TestCase):
             self.assertIn(txt, kh)
         self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
         self.assertNotIn("Real screens and messages from the test build", kh)
+        # A7 (Khanh duyệt 06/12): bước 3 — liên hệ chỉ tới môi giới của căn khách chọn, sau khi họ xác nhận giờ
+        self.assertIn("Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã "
+                      "chọn, sau khi họ xác nhận giờ xem với bạn.</p>", kh)
+        self.assertIn("your contact details are shared only with the agent of the home you chose, after they "
+                      "confirm a viewing time with you.</p>", kh)
+        self.assertNotIn("số điện thoại của bạn chỉ được chia sẻ", kh)
+        self.assertNotIn("Only now does the agent receive your number", kh)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
+
+    def test_stock_page_card_follows_the_real_page_06_12(self):
+        """LANDING B 06/12: thẻ mẫu trang môi giới cá nhân chụp lại từ /m/ thật (v8/real_mk.py)."""
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        img = json.loads(re.match(r"window\.TN_IMG=(\{[^}]*\});", (js / "home-1.js").read_text(encoding="utf-8")).group(1))
+        real = json.loads((ROOT / "ui/mock-landing-2026-11-29/v8/shots_mk/real.json").read_text(encoding="utf-8"))
+        names = ["list", "detail", "saved", "back", "sheet"]
+        for key, sfx, lang in (("mkho", "", "vi"), ("mkho-en", "-en", "en")):
+            sc = demos[key]
+            self.assertEqual([s["scr"] for s in sc["steps"]], ["mk-%s%s" % (n, sfx) for n in names])
+            # chạm đúng phần tử đã đo trên trang thật (dòng căn nổi bật đầu, Lưu căn, Danh sách, Căn đã lưu)
+            self.assertEqual({s["scr"][3:].replace(sfx, "", 1) if sfx else s["scr"][3:]: s["tap"] for s in sc["steps"] if "tap" in s},
+                             real["%s-light" % lang]["taps"])
+            for n in names:
+                for t in ("", "-toi"):
+                    self.assertTrue((LANDING / "static" / img["mk-%s%s%s.jpg" % (n, sfx, t)]).is_file())
+            run = real["%s-light" % lang]["run"]
+            self.assertEqual(run["groups"][0][0], "featured")                 # «Căn nổi bật» có mặt, tổng = số căn đầu trang
+            self.assertEqual(sum(g[2] for g in run["groups"]), 22)
+            price = run["row_text"].split("\n")[-1].replace("tr", "").replace("M ₫", "")
+            self.assertIn(price, run["detail_text"])                           # chạm dòng nào mở đúng căn đó
+        self.assertEqual(real["en-light"]["run"]["saved_open"], "Saved homes (1)")
+        idx = self.html["index.html"]
+        self.assertIn('<div class="dm" data-demo="mkho" data-l="vi"></div><div class="dm" data-demo="mkho-en" data-k="mkho" data-l="en"></div>', idx)
+        engine = (js / "home-4.js").read_text(encoding="utf-8")
+        self.assertIn("this.tab(this.sc.only ? 'app' : 'chat')", engine)      # phát lại không còn khung chat trống
+        self.assertIn("if (self.sc.only) self.add(S[0], false);", engine)
+        self.assertIn("(el.getAttribute('data-k') || el.getAttribute('data-demo')) === k", (js / "home-5.js").read_text(encoding="utf-8"))
+
+    def test_xbroker_card_mini_app_opens_on_the_post_screen_06_12(self):
+        """LANDING C 06/12: «Mini app» của thẻ liên môi giới mở thẳng màn đăng yêu cầu thật (thẻ khách Lukas, v8/real_m5x.py)."""
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        img = json.loads(re.match(r"window\.TN_IMG=(\{[^}]*\});", (js / "home-1.js").read_text(encoding="utf-8")).group(1))
+        taps = json.loads((ROOT / "ui/mock-landing-2026-11-29/v8/shots_m5x/taps.json").read_text(encoding="utf-8"))
+        mini = demos["m5"]["mini"]
+        self.assertEqual([s["scr"] for s in mini], ["m5x-post", "m5x-board", "m5x-picked", "m5x-open", "m5x-ha"])
+        for s in mini[:3]:
+            self.assertEqual(s["tap"], taps[s["scr"]])             # chạm đúng nút đo trên màn thật
+        for n in ("m5x-post", "m5x-board", "m5x-picked", "m5x-open"):
+            for t in ("", "-toi"):
+                self.assertTrue((LANDING / "static" / img[n + t + ".jpg"]).is_file())
+        self.assertIn('"m5x-post", "m5x-board", "m5x-picked", "m5x-open",', (js / "home-4.js").read_text(encoding="utf-8"))
 
     def test_numbers_marked_where_the_admin_sets_them(self):
         fields = {n: set(re.findall(r"<!--n:([a-z_]+)(?::en)?-->", h)) | set(re.findall(r'data-n="([a-z_]+)"', h))
@@ -535,3 +591,111 @@ console.log(JSON.stringify({note: termsNote(fee25, terms), ask: termsAsk(fee, 0.
         self.assertIsNone(out["back"])          # back to the Terms value: the usual confirm text
         self.assertIsNone(out["photo"])         # operating limits change freely
         self.assertIsNone(out["none"])
+
+
+def test_demo_bot_button_says_turn_off_this_notification_06_12():
+    # Khanh 06/12: nút bot «Tắt loại này» đổi thành «Tắt thông báo này» ở mọi nơi
+    from pathlib import Path
+    js = "".join((Path(__file__).resolve().parents[1] / "landing" / "src" / "js" / f).read_text(encoding="utf-8")
+                 for f in ("home-1.js", "home-2.js", "home-3.js"))
+    assert "Tắt loại này" not in js
+    assert js.count("Tắt thông báo này") >= 3
+
+
+def test_khanh_approved_en_step3_and_client_view_tab_06_12():
+    # Khanh duyệt nguyên văn 06/12: bản Anh bước 3 trang khách thuê (A7) + nhãn tab bản Anh thẻ B
+    import json, re
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1] / "landing" / "src"
+    en = json.loads((src / "strings.json").read_text(encoding="utf-8"))["idx.147"]["en"]
+    assert re.sub(r"<[^>]+>", "", en) == (
+        "Choose the times you are free. Ember passes them to the agents and lets you know as soon as a viewing is "
+        "confirmed. With this process, your contact details are shared only with the agent of the home you chose, "
+        "after they confirm a viewing time with you.")
+    demos = (src / "js" / "home-3.js").read_text(encoding="utf-8")
+    assert '"only": "Client view"' in demos and demos.count('"tab": "Client view"') == 5
+
+
+def test_renter_demo_stock_row_follows_app_text_06_12():
+    # chữ app mới (renter_text edit_stock_title, nhánh khocan-rename-0612): «{n} căn khớp trong Danh mục»
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "landing" / "src" / "js" / "home-4.js").read_text(encoding="utf-8")
+    assert "'5 căn khớp trong Danh mục'" in js and "trong Kho" not in js
+
+
+def test_plan_table_minimal_e_khanh_06_12():
+    # Khanh 06/12 (cách tối thiểu): giữ khung bảng gói, thay đúng 5 câu; Dashboard thống kê sang Premium
+    import re
+    html = (_build() / "index.html").read_text(encoding="utf-8")
+    free = html[html.index('id="plan-free"'):html.index('id="plan-pre"')]
+    pre = html[html.index('id="plan-pre"'):html.index('class="faq"')]
+    for s in ("Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
+              "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
+              "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần"):
+        assert s in free, s
+    for s in ("Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
+              "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng"):
+        assert s in pre, s
+    assert "Dashboard" not in re.sub(r"<[^>]+>", "", free)          # Dashboard chỉ còn ở Premium
+    assert "3 lần nhận yêu cầu" not in free and "Bản tin việc trong ngày" not in free
+    # Khanh 06/12 duyệt nguyên văn 5 câu bản Anh
+    free_en = ("Viewings, reminders before each viewing, deal and commission log",
+               "Instant alert when a client books a viewing, a morning task briefing",
+               "Cross-agent requests: receive unlimited, post 3")
+    for s in free_en:
+        assert '<span data-l="en">%s</span>' % s in free, s
+    for s in ("Cross-agent requests: post 3 → unlimited", "Statistics Dashboard: revenue, commission, monthly trends"):
+        assert '<span data-l="en">%s</span>' % s in pre, s
+
+
+def test_highlight_box_option_b_khanh_06_12():
+    # Khanh 06/12 chọn phương án B: khối nền đặc màu nhấn, dấu tick, nhãn nhỏ gắn mép trên; cả hai gói; chỉ token
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "landing" / "src" / "site.css").read_text(encoding="utf-8")
+    rules = {m.group(1).strip(): m.group(2) for m in re.finditer(r'\.plan (\.hlbox[^{]*|\.hlt)\{([^}]*)\}', css)}
+    box, tag = rules[".hlbox"], rules[".hlt"]
+    assert "background:var(--b-signal)" in box and "color:var(--b-on-signal)" in box
+    assert "position:absolute" in tag and "top:-" in tag and "background:var(--b-surface)" in tag
+    assert "list-style:none" in rules[".hlbox ul"]
+    assert "border:solid var(--b-on-signal)" in rules[".hlbox li::before"] and "rotate(45deg)" in rules[".hlbox li::before"]
+    for body in rules.values():
+        assert not re.search(r"#[0-9a-fA-F]{3,6}\b", body), body
+    html = (_build() / "index.html").read_text(encoding="utf-8")
+    panels = {"plan-free": html[html.index('id="plan-free"'):html.index('id="plan-pre"')],
+              "plan-pre": html[html.index('id="plan-pre"'):html.index('class="faq"')]}
+    for pid, label in (("plan-free", "Khách từ TrueNest"), ("plan-pre", "Chỉ có ở Premium")):
+        panel = panels[pid]
+        assert panel.count('class="hlbox"') == 1, pid
+        assert '<p class="hlt"><span data-l="vi">%s</span>' % label in panel, pid
+
+
+def test_fee_only_for_truenest_clients_khanh_06_12():
+    # Khanh 06/12 duyệt nguyên văn (consentcopy): phí chỉ tính khách giao dịch qua hệ thống, không tính khách riêng của MG
+    import re
+    out = _build()
+    page = lambda n: re.sub(r"<!--[^>]*-->", "", (out / n).read_text(encoding="utf-8"))
+    dk, hd, idx = page("TrueNest-dieu-khoan.html"), page("TrueNest-hoi-dap.html"), page("index.html")
+    for s in ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
+              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+              "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
+              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+              "Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "
+              "ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+              "Your own clients that you manage in the TrueNest system carry no fee."):
+        assert s in dk, s
+    assert dk.index("90 ngày thì không tính phí.") < dk.index("Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.")
+    assert "khách tìm đến môi giới qua hệ thống TrueNest" not in dk and "đưa khách tới anh/chị" not in dk
+    assert ("Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn "
+            "thông qua hệ thống TrueNest.") in hd
+    assert ("Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân "
+            "bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí.") in idx
+    assert "Your own clients, even when you manage them in TrueNest, carry no fee." in idx
+
+
+def test_fee_terms_intro_has_no_fixed_version_khanh_06_12():
+    # Khanh 06/12: bỏ số phiên bản cố định ở câu dẫn điều khoản phí (phiên bản phí đổi theo FEEVERSION)
+    dk = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+    assert "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).</" in dk
+    assert "This is the fee agreement agents accept in the mini app (Settings › Terms).</" in dk
+    assert "2026-12-01" not in dk

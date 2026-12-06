@@ -1,0 +1,306 @@
+[
+ {
+  "palette": "cl",
+  "scheme": "light",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "cl",
+  "scheme": "light",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "cl",
+  "scheme": "dark",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "cl",
+  "scheme": "dark",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clm",
+  "scheme": "light",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clm",
+  "scheme": "light",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clm",
+  "scheme": "dark",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clm",
+  "scheme": "dark",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clo",
+  "scheme": "light",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clo",
+  "scheme": "light",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clo",
+  "scheme": "dark",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clo",
+  "scheme": "dark",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clb",
+  "scheme": "light",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clb",
+  "scheme": "light",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.06,
+  "dau_tick_tren_nen_khoi": 5.06,
+  "chu_nhan_tren_nen_nhan": 17.65,
+  "khoi_so_voi_the": 4.84,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(181, 80, 45)",
+   "li_fg": "rgb(255, 255, 255)",
+   "tick": "rgb(255, 255, 255)",
+   "hlt_bg": "rgb(251, 250, 246)",
+   "hlt_fg": "rgb(20, 20, 19)",
+   "hlt_border": "rgb(181, 80, 45)",
+   "card_bg": "rgb(251, 250, 246)"
+  }
+ },
+ {
+  "palette": "clb",
+  "scheme": "dark",
+  "plan": "plan-free",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-free",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ },
+ {
+  "palette": "clb",
+  "scheme": "dark",
+  "plan": "plan-pre",
+  "chu_dong_tren_nen_khoi": 5.95,
+  "dau_tick_tren_nen_khoi": 5.95,
+  "chu_nhan_tren_nen_nhan": 14.17,
+  "khoi_so_voi_the": 4.78,
+  "mau": {
+   "plan": "plan-pre",
+   "box_bg": "rgb(217, 119, 87)",
+   "li_fg": "rgb(31, 15, 8)",
+   "tick": "rgb(31, 15, 8)",
+   "hlt_bg": "rgb(40, 39, 37)",
+   "hlt_fg": "rgb(250, 249, 245)",
+   "hlt_border": "rgb(217, 119, 87)",
+   "card_bg": "rgb(40, 39, 37)"
+  }
+ }
+]

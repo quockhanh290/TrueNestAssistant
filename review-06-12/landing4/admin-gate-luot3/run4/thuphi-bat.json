@@ -1,0 +1,112 @@
+[
+{
+"s": 0.3,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 8.7,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 16.9,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 24.4,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 32.1,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 39.7,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 47.4,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 54.9,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 62.6,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 70.3,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+},
+{
+"s": 78.1,
+"api_fee_waived": true,
+"vi": false,
+"vi_src": "live",
+"en": false,
+"en_src": "live",
+"faq-vi": true,
+"faq-vi_src": "live"
+}
+]

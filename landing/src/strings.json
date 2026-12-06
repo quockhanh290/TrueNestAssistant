@@ -316,10 +316,6 @@
   "vi": "Trang giới thiệu căn chuyên nghiệp gửi cho khách: hiện theo ngôn ngữ của khách (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ, nút gọi và đặt lịch xem",
   "en": "A polished page to send to clients: in the client's language (Vietnamese, English, Korean, Chinese, Russian), with a comparison table, map, call and booking buttons"
  },
- "idx.083": {
-  "vi": "Báo ngay khi khách đặt lịch xem nhà trên trang giới thiệu căn",
-  "en": "An alert as soon as a client books a viewing on the share page"
- },
  "idx.084": {
   "vi": "Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc",
   "en": "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"
@@ -329,24 +325,20 @@
   "en": "Viewings and deals"
  },
  "idx.086": {
-  "vi": "Lịch xem nhà, nhắc trước giờ xem, ghi kết quả từng căn",
-  "en": "Viewing schedule, reminders before each viewing, an outcome for each home"
- },
- "idx.087": {
-  "vi": "Ghi giao dịch và hoa hồng, Dashboard",
-  "en": "Deal and commission log, Dashboard"
+  "vi": "Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
+  "en": "Viewings, reminders before each viewing, deal and commission log"
  },
  "idx.088": {
-  "vi": "Bản tin việc trong ngày: sáng, trưa, tối",
-  "en": "Daily briefings: morning, noon and evening"
+  "vi": "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
+  "en": "Instant alert when a client books a viewing, a morning task briefing"
  },
  "idx.089": {
   "vi": "Liên môi giới",
   "en": "Other agents"
  },
  "idx.090": {
-  "vi": "Thử liên môi giới: 3 lần đăng yêu cầu, 3 lần nhận yêu cầu",
-  "en": "Try cross-agent requests: post 3, receive 3"
+  "vi": "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần",
+  "en": "Cross-agent requests: receive unlimited, post 3"
  },
  "idx.091": {
   "vi": "/tháng",
@@ -377,8 +369,8 @@
   "en": "Message templates for clients: ready-made and your own"
  },
  "idx.098": {
-  "vi": "Liên môi giới không giới hạn: đăng yêu cầu và nhận yêu cầu",
-  "en": "Unlimited cross-agent requests, posting and receiving"
+  "vi": "Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
+  "en": "Cross-agent requests: post 3 → unlimited"
  },
  "idx.099": {
   "vi": "Trang môi giới cá nhân mang tên bạn",
@@ -413,8 +405,8 @@
   "en": "Do I pay a fee for clients I find myself?"
  },
  "idx.109": {
-  "vi": "Không. Phí giới thiệu chỉ áp dụng đối với khách do TrueNest kết nối theo đúng điều khoản.",
-  "en": "No. The fee only applies to clients who reach you through TrueNest. Clients you find yourself, who do not come through TrueNest, carry no fee on any plan. A client TrueNest introduces carries the fee whichever home they take, including yours."
+  "vi": "Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí.",
+  "en": "No. The fee only applies to clients who deal with you through the TrueNest system. Your own clients, even when you manage them in TrueNest, carry no fee."
  },
  "idx.112": {
   "vi": "Làm thế nào để gửi căn cho khách?",
@@ -557,8 +549,8 @@
   "en": "Pick times to view"
  },
  "idx.147": {
-  "vi": "Chọn các khung giờ bạn rảnh. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, số điện thoại của bạn chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.",
-  "en": "On the times screen, mark every time you are free (a whole part of the day or single hours), then tap “Send free hours”. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember confirms right away how many times went to how many agents, with an “Edit free times” button if you want to change them. When the agent confirms one, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends “Your viewing is booked” with the agent's name, number and the home; tap “View schedule” to open your booking. Only now does the agent receive your number."
+  "vi": "Chọn các khung giờ bạn rảnh. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.",
+  "en": "Choose the times you are free. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember passes them to the agents and lets you know as soon as a viewing is confirmed. With this process, your contact details are shared only with the agent of the home you chose, after they confirm a viewing time with you."
  },
  "idx.148": {
   "vi": "",
@@ -677,7 +669,7 @@
   "en": "When does an agent get my phone number?"
  },
  "idx.178": {
-  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember và khi bạn xin xem căn từ kho căn công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
+  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember và khi bạn xin xem căn từ danh mục cho thuê công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
   "en": "Your number is shared only when the agent confirms a viewing time. This applies when you search through <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember and when you ask to view a home from the public list. If you book on a home page an agent sent you, the number you enter is saved at once but shown to the agent only when they confirm a time; if you are already that agent's client, they see it right away."
  },
  "idx.179": {
@@ -817,7 +809,7 @@
   "en": "How does Daisy work in a group chat?"
  },
  "hd.026": {
-  "vi": "Tin đăng của mỗi thành viên trong nhóm được lưu vào kho căn của chính người đó. Daisy không trả lời trong nhóm mà chỉ nhắn riêng cho người đăng. Tin của thành viên chưa đăng ký TrueNest sẽ được bỏ qua.",
+  "vi": "Tin đăng của mỗi thành viên trong nhóm được lưu vào danh mục cho thuê của chính người đó. Daisy không trả lời trong nhóm mà chỉ nhắn riêng cho người đăng. Tin của thành viên chưa đăng ký TrueNest sẽ được bỏ qua.",
   "en": "Each member's posts go into that member's own homes. Daisy says nothing in the group and only messages the poster privately. Posts from members not on TrueNest are ignored."
  },
  "hd.027": {
@@ -825,7 +817,7 @@
   "en": "What happens to old listings or ones that look rented?"
  },
  "hd.028": {
-  "vi": "TrueNest cũng nhắc bạn xác nhận lại và tạm ẩn khỏi kho những căn có dấu hiệu đã cho thuê.",
+  "vi": "TrueNest cũng nhắc bạn xác nhận lại và tạm ẩn khỏi danh mục những căn có dấu hiệu đã cho thuê.",
   "en": "TrueNest also reminds you to reconfirm and temporarily hides homes from the pool when there are signs they have been rented."
  },
  "hd.029": {
@@ -877,15 +869,15 @@
   "en": "Does Premium remove the introduction fee?"
  },
  "hd.043": {
-  "vi": "Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium.",
-  "en": "No. The client introduction fee applies to every plan, including Premium."
+  "vi": "Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn thông qua hệ thống TrueNest.",
+  "en": "No. The fee applies on every plan, including Premium, but only to clients who deal with you through the TrueNest system."
  },
  "hd.044": {
   "vi": "Thanh toán phí như thế nào và nếu quá hạn thì sao?",
   "en": "How do I pay, and what if I'm late?"
  },
  "hd.045": {
-  "vi": "Bạn thanh toán trong {{n:debt_grace_days}} ngày kể từ ngày chốt giao dịch: chuyển khoản tới tài khoản ghi trong ứng dụng, rồi gửi hình ảnh chứng từ ở mục «Phí cần thanh toán». Nếu quá {{n:debt_grace_days}} ngày chưa thanh toán: bạn tạm ngừng nhận khách TrueNest mới (khách đã hẹn xem vẫn giữ nguyên); căn mới được giữ ở dạng nháp, trừ khi bạn đang dùng Premium trả phí; căn chỉ do bạn đăng tạm ẩn khỏi kho công khai; bạn chưa thể đăng lại hay làm mới tin cũ và chưa gửi được đề xuất liên môi giới. Khi chứng từ được xác nhận, bạn nhận khách TrueNest lại ngay.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.{{/when}}",
+  "vi": "Bạn thanh toán trong {{n:debt_grace_days}} ngày kể từ ngày chốt giao dịch: chuyển khoản tới tài khoản ghi trong ứng dụng, rồi gửi hình ảnh chứng từ ở mục «Phí cần thanh toán». Nếu quá {{n:debt_grace_days}} ngày chưa thanh toán: bạn tạm ngừng nhận khách TrueNest mới (khách đã hẹn xem vẫn giữ nguyên); căn mới được giữ ở dạng nháp, trừ khi bạn đang dùng Premium trả phí; căn chỉ do bạn đăng tạm ẩn khỏi danh mục cho thuê công khai; bạn chưa thể đăng lại hay làm mới tin cũ và chưa gửi được đề xuất liên môi giới. Khi chứng từ được xác nhận, bạn nhận khách TrueNest lại ngay.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.{{/when}}",
   "en": "Pay within {{n:debt_grace_days}} days of closing: transfer to the account shown in the app, then send a receipt photo under \"Fees to pay\". After {{n:debt_grace_days}} days unpaid: you stop receiving new TrueNest clients (clients already booked stay with you); new homes are kept as drafts unless you are on paid Premium; homes only you posted are hidden from the public list; you cannot re-list or refresh old listings or send cross-agent offers. Once the receipt is confirmed, new clients resume right away.{{when:fee_waived}} During the pilot, TrueNest does not charge this fee yet.{{/when}}"
  },
  "hd.046": {
@@ -893,11 +885,11 @@
   "en": "For renters"
  },
  "hd.047": {
-  "vi": "Kho căn công khai là gì?",
+  "vi": "Danh mục cho thuê công khai là gì?",
   "en": "What is the public home list?"
  },
  "hd.048": {
-  "vi": "Đây là trang web liệt kê các căn đang cho thuê của môi giới TrueNest; ai cũng xem được mà không cần đăng nhập. Nếu một căn được nhiều môi giới đăng, kho chỉ hiển thị một lần với giá thấp nhất.",
+  "vi": "Đây là trang web liệt kê các căn đang cho thuê của môi giới TrueNest; ai cũng xem được mà không cần đăng nhập. Nếu một căn được nhiều môi giới đăng, danh mục chỉ hiển thị một lần với giá thấp nhất.",
   "en": "A web page of homes for rent from TrueNest agents. Anyone can view it, no sign-in. A home posted by several agents appears once, at the lowest price."
  },
  "hd.049": {
@@ -905,7 +897,7 @@
   "en": "When does an agent get my phone number?"
  },
  "hd.050": {
-  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua Ember và khi bạn xin xem căn từ kho căn công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
+  "vi": "Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận giờ xem. Quy tắc này áp dụng khi bạn tìm nhà qua Ember và khi bạn xin xem căn từ danh mục cho thuê công khai. Nếu bạn đặt lịch trên trang giới thiệu căn mà môi giới gửi riêng cho bạn, số bạn điền được lưu ngay nhưng chỉ hiện với môi giới khi họ xác nhận giờ xem; nếu bạn đã là khách của môi giới đó, họ thấy số ngay.",
   "en": "Your number is shared only when the agent confirms a viewing time. This applies when you search through Ember and when you ask to view a home from the public list. If you book on a home page an agent sent you, the number you enter is saved at once but shown to the agent only when they confirm a time; if you are already that agent's client, they see it right away."
  },
  "hd.051": {
@@ -1005,7 +997,7 @@
   "en": "Usage limits"
  },
  "dk.011": {
-  "vi": "Tin đăng, trang giới thiệu căn và kho căn công khai",
+  "vi": "Tin đăng, trang giới thiệu căn và danh mục cho thuê công khai",
   "en": "Posts, home pages and the public list"
  },
  "dk.012": {
@@ -1041,7 +1033,7 @@
   "en": "<strong>Home pages for clients</strong>: web pages an agent sends to a client; no sign-in needed."
  },
  "dk.020": {
-  "vi": "<strong>Kho căn công khai</strong>: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.",
+  "vi": "<strong>Danh mục cho thuê công khai</strong>: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.",
   "en": "<strong>Public home list</strong>: a web page listing homes for rent from TrueNest agents; anyone can view it."
  },
  "dk.021": {
@@ -1073,8 +1065,8 @@
   "en": "<strong>Premium</strong>: <span class=\"num\"><!--terms:PREMIUM_PRICE_VND-->149,000 ₫</span>/month, one <span class=\"num\">14</span>-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span> new homes an hour."
  },
  "dk.028": {
-  "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (<!--terms:TRUENEST_FEE_RATE-->30% hoa hồng) áp dụng cho mọi gói, kể cả Premium.",
-  "en": "Premium does not waive the client introduction fee. The fee (<!--terms:TRUENEST_FEE_RATE-->30% of commission) applies to every plan, including Premium."
+  "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (<!--terms:TRUENEST_FEE_RATE-->30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+  "en": "Premium does not waive the client introduction fee. The fee (<!--terms:TRUENEST_FEE_RATE-->30% of commission) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; your own clients that you manage in the TrueNest system carry no fee."
  },
  "dk.029": {
   "vi": "Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.",
@@ -1085,20 +1077,20 @@
   "en": "Client introduction fee"
  },
  "dk.031": {
-  "vi": "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản, phiên bản 2026-12-01).",
-  "en": "This is the fee agreement agents accept in the mini app (Settings › Terms, version 2026-12-01)."
+  "vi": "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).",
+  "en": "This is the fee agreement agents accept in the mini app (Settings › Terms)."
  },
  "dk.032": {
   "vi": "<strong>1. Định nghĩa</strong>",
   "en": "<strong>1. Definitions</strong>"
  },
  "dk.033": {
-  "vi": "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest.",
-  "en": "\"TrueNest client\" means a client who reaches the agent through TrueNest."
+  "vi": "«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+  "en": "A \"TrueNest client\" is a client who deals with you through the TrueNest system, that is, a client TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients."
  },
  "dk.034": {
-  "vi": "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới anh/chị.",
-  "en": "\"Introduction date\" means the first day TrueNest brings the client to you."
+  "vi": "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
+  "en": "The \"introduction date\" is the first date TrueNest passes the client's contact to you."
  },
  "dk.035": {
   "vi": "«Giao dịch» là hợp đồng thuê mà anh/chị chốt với khách TrueNest, cho bất kỳ căn nào.",
@@ -1205,7 +1197,7 @@
   "en": "Rented or expired homes cannot be re-listed, and old listings cannot be refreshed."
  },
  "dk.061": {
-  "vi": "Căn chỉ do môi giới đó đăng được tạm ẩn khỏi kho căn công khai.",
+  "vi": "Căn chỉ do môi giới đó đăng được tạm ẩn khỏi danh mục cho thuê công khai.",
   "en": "Homes posted only by that agent are hidden from the public list for now."
  },
  "dk.062": {
@@ -1273,15 +1265,15 @@
   "en": "Posting homes that do not exist, false information, or cheating on fees: TrueNest may close the account."
  },
  "dk.078": {
-  "vi": "Tin đăng, trang giới thiệu căn và kho căn công khai",
+  "vi": "Tin đăng, trang giới thiệu căn và danh mục cho thuê công khai",
   "en": "Posts, home pages and the public list"
  },
  "dk.079": {
-  "vi": "Kho căn công khai",
+  "vi": "Danh mục cho thuê công khai",
   "en": "Public home list"
  },
  "dk.080": {
-  "vi": "Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên kho căn công khai. Nếu một căn được nhiều môi giới đăng, kho chỉ hiển thị tin có giá thấp nhất.",
+  "vi": "Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên danh mục cho thuê công khai. Nếu một căn được nhiều môi giới đăng, danh mục chỉ hiển thị tin có giá thấp nhất.",
   "en": "Live homes from TrueNest agents with full details and photos go on the public list. When several agents post the same home, the list shows the lowest price."
  },
  "dk.081": {
@@ -1293,7 +1285,7 @@
   "en": "Not shown: phone, Zalo, links, house number, street, building, private notes, the original post. Any run of 8 or more digits is removed from the text."
  },
  "dk.083": {
-  "vi": "Căn được gỡ khỏi kho khi không còn ở trạng thái đang đăng.",
+  "vi": "Căn được gỡ khỏi danh mục khi không còn ở trạng thái đang đăng.",
   "en": "A home leaves the list once it is no longer live."
  },
  "dk.084": {
@@ -1321,7 +1313,7 @@
   "en": "Ember speaks Vietnamese, English, Russian, Chinese and Korean."
  },
  "dk.090": {
-  "vi": "Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ kho căn công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.",
+  "vi": "Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ danh mục cho thuê công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.",
   "en": "A renter's phone number is shared with an agent only when the agent confirms a viewing time, whether the renter searches through Ember or asks to view a home from the public list. When booking on a home page an agent sent, the number is saved at once and shown to the agent when they confirm a time, or right away if the renter is already that agent's client."
  },
  "dk.091": {
@@ -1397,7 +1389,7 @@
   "en": "Message intake log: <span class=\"num\">7</span> days. Zalo/WhatsApp relay queue: <span class=\"num\">7</span> days."
  },
  "dk.109": {
-  "vi": "Số liệu lượt xem kho công khai: <span class=\"num\">90</span> ngày. Nhật ký trả lời: <span class=\"num\">180</span> ngày.",
+  "vi": "Số liệu lượt xem danh mục cho thuê công khai: <span class=\"num\">90</span> ngày. Nhật ký trả lời: <span class=\"num\">180</span> ngày.",
   "en": "Public list view stats: <span class=\"num\">90</span> days. Reply log: <span class=\"num\">180</span> days."
  },
  "dk.110": {
@@ -1573,15 +1565,23 @@
   "en": "* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days."
  },
  "dk.125": {
-  "vi": "Kho tin cho thuê chung của TrueNest",
-  "en": "TrueNest's shared rental listings board"
+  "vi": "Danh mục cho thuê của TrueNest",
+  "en": "TrueNest rental catalogue"
  },
  "dk.126": {
-  "vi": "TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê nằm trong danh mục quản lý của môi giới để đưa lên trang kho chung của TrueNest. Kho chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
+  "vi": "TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê nằm trong danh mục quản lý của môi giới để đưa lên trang danh mục cho thuê của TrueNest. Danh mục chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
   "en": "TrueNest has full rights to use information about the rentals in an agent's managed list to publish them on TrueNest's shared listings board. The board shows only the price, photos, details, a ward-level map and the agent's public name; phone number, Zalo, house number, street name and the original post are never shown."
  },
  "idx.191": {
-  "vi": "Premium only",
+  "vi": "Chỉ có ở Premium",
   "en": "Premium only"
+ },
+ "idx.192": {
+  "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
+  "en": "Statistics Dashboard: revenue, commission, monthly trends"
+ },
+ "dk.127": {
+  "vi": "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+  "en": "Your own clients that you manage in the TrueNest system carry no fee."
  }
 }
