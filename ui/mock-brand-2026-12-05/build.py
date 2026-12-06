@@ -219,7 +219,7 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf gốc", "Mf0": "Mf gốc"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ", "Ra+Ra1": "Ra · khối tròn", "Rb+Rb1": "Rb · cùng góc", "Rc+Rc1": "Rc · cạnh xiên chung", "Ra45": "Ra · tổ 4,5", "Ra40": "Ra · tổ 4", "Rb45": "Rb · tổ 4,5", "Rb40": "Rb · tổ 4", "Rc45": "Rc · tổ 4,5", "Rc40": "Rc · tổ 4"}.get(k, "Phương án " + k)
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf gốc", "Mf0": "Mf gốc"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ", "Ra+Ra1": "Ra · khối tròn", "Rb+Rb1": "Rb · cùng góc", "Rc+Rc1": "Rc · cạnh xiên chung", "Ra45": "Ra · tổ 4,5", "Ra40": "Ra · tổ 4", "Rb45": "Rb · tổ 4,5", "Rb40": "Rb · tổ 4", "Rc45": "Rc · tổ 4,5", "Rc40": "Rc · tổ 4", "Rc45+Rc45s": "Rc chốt · lề cũ", "RcF+RcFs": "Rc · lề Mf · F", "RcT+RcTs": "Rc · lề Mf · T"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
@@ -311,6 +311,8 @@ EMBER_EYES = {
     "122-ember-lua-net-mat-cuoi": ("Ember · lửa nét, 2 mắt + miệng cười", _S % ('<path d="%s"/>' % _FL +
         _DOTS.replace('cy="16"', 'cy="14.8"') + '<path d="M10.3 18.2q1.7 1.1 3.4 0"/>')),
 }
+# Khanh chot Ember moi 06/12: 121 (lua net, mat vach nhu Daisy), thay robot 62/65
+EMBER_CHOT = EMBER_EYES["121-ember-lua-net-mat-vach"][1]
 EMBER_DAISY_COLORS = {"60": (C["ink"], C["clay_d"]), "61": (C["ink"], C["clay_d"]), "62": (C["surface2"], C["clay"]),
                       **{k: (C["surface2"], C["clay"]) for k in ("119", "120", "121", "122")}}
 
@@ -322,7 +324,7 @@ def ember_bot_compare(bots=None, note_style=False):
       <div style='flex:1'><b style='font:600 15px BVP'>Daisy · đã chốt</b></div>{avatar_html_small(*daisy, 28)}{avatar_html_small(*daisy, 20)}</div>"""
     rows = ""
     for f, (lab, ic) in bots.items():
-        ebg, efg = EMBER_DAISY_COLORS.get(f.split("-")[0], (C["ink"], C["clay_d"]))
+        ebg, efg = EMBER_DAISY_COLORS.get(f.split("-")[0], (C["surface2"], C["clay"]))
         e = (ic.replace("{bg}", ebg), ebg, efg)
         same = (ic.replace("{bg}", C["clay"]), C["clay"], "#ffffff")  # cung nen voi Daisy: chi con hinh de phan biet
         rows += f"""<div style='display:flex;gap:10px;padding:8px 14px;align-items:center;border-bottom:1px solid #eee'>{avatar_html_small(*e, 54)}
@@ -636,8 +638,8 @@ EMBER_COPY = [  # (ten tep, ten phu, dong 1, dong 2, ba nhan) - chu MOI, chua du
 ]
 
 
-def intro_ember_copy(sub, h1, h2, pills):
-    ic = EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
+def intro_ember_copy(sub, h1, h2, pills, ic=None):
+    ic = ic or EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
     pl = "".join(f"<div style='padding:6px 11px;border-radius:999px;border:1px solid {C['line']};background:{C['surface']};font:500 13.5px BVP;color:{C['ink']}'>{p}</div>" for p in pills)
     return page(640, 360, f"""<div style='display:grid;grid-template-columns:350px 290px;height:360px;background:{C["surface2"]};color:{C["ink"]}'>
      <div style='padding:32px 0 28px 32px;display:flex;flex-direction:column;justify-content:space-between'>
@@ -711,7 +713,7 @@ def _offer_list():
 
 
 def og_ember(head, sub):
-    ic = EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
+    ic = EMBER_CHOT
     return page(1200, 630, f"""<div style='display:grid;grid-template-columns:560px 640px;height:630px;background:{C["bg"]}'>
      <div style='padding:56px 0 52px 64px;display:flex;flex-direction:column;justify-content:space-between'>
       <div style='display:flex;align-items:center;gap:16px'>{avatar_html_small(ic, C["surface2"], C["clay"], 64)}
@@ -940,7 +942,15 @@ SHOTS = [
     ("117-Rc-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rc+Rc1", "Rc45", "Rc40"], "Rc · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
     ("118-logo-R-to-mong-chu-ngang", 1200, 630, lambda: lockups(("Ra45", "Ra40", "Rb45", "Rb40", "Rc45", "Rc40"))),
     *[(f, 640, 640, (lambda ic=ic: avatar(ic.replace("{bg}", C["surface2"]), C["surface2"], C["clay"]))) for f, (_, ic) in EMBER_EYES.items()],
-    ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1], C["surface2"], C["clay"]),
+    ("128-Rc-le-Mf", 1200, 630, lambda: logo_compare(["Mf", "Rc45+Rc45s", "RcF+RcFs", "RcT+RcTs"], "Rc CHỐT (mái 5,5 · tổ 4,5) · LỀ TỚI MÉP Ô BẰNG Mf · vòng 14", "Mf")),
+    ("129-ember-CHOT-121-640", 640, 640, lambda: avatar(EMBER_CHOT, C["surface2"], C["clay"])),
+    ("130-ember-CHOT-121-gioi-thieu-640x360", 640, 360, lambda: intro_ember_copy(
+        "TrueNest Rental Assistant", "Tell me what you need.", "I'll bring the homes.",
+        ("Budget & area", "Photos of every home", "Request a viewing time"), EMBER_CHOT)),
+    ("131-so-sanh-ember-121-canh-daisy", 390, 844, lambda: ember_bot_compare(
+        {"62-ember-cu": ("Ember cũ · robot ăng-ten lửa", EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]),
+         "121-ember-chot": ("Ember chốt · lửa nét, mắt vạch", EMBER_CHOT)})),
+    ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]),
                                                                       "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
     ("126-og-ember-khong-lap-lai", 1200, 630, lambda: og_ember("Không cần lặp lại yêu cầu tìm nhà với từng môi giới.",
                                                                "Ember kết nối bạn với những môi giới có nguồn nhà phù hợp, giúp bạn so sánh minh bạch và chủ động sắp xếp lịch xem.")),
@@ -975,6 +985,8 @@ def main():
     if os.environ.get("ONLY"):
         if (OUT / "123-so-sanh-ember-lua-co-mat.png").exists():
             Image.open(OUT / "123-so-sanh-ember-lua-co-mat.png").convert("L").save(OUT / "124-so-sanh-ember-lua-co-mat-ban-xam.png")
+        if (OUT / "131-so-sanh-ember-121-canh-daisy.png").exists():
+            Image.open(OUT / "131-so-sanh-ember-121-canh-daisy.png").convert("L").save(OUT / "132-so-sanh-ember-121-ban-xam.png")
         return
     Image.open(OUT / "54-so-sanh-ember-bot-canh-daisy.png").convert("L").save(OUT / "55-so-sanh-ember-bot-ban-xam.png")
     Image.open(OUT / "63-so-sanh-ember-kieu-daisy.png").convert("L").save(OUT / "64-so-sanh-ember-kieu-daisy-ban-xam.png")

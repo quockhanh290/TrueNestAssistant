@@ -13,7 +13,7 @@ Mọi ảnh nằm trong thư mục `docs/brand/bots/` của repo (nhánh brand, 
 | Ember bản thật · @ember_truenest_bot | `ember-avatar-640.png` | `ember-gioi-thieu-640x360.png` |
 
 - Daisy: robot hiện tại trên nền cam (đã chốt). Ảnh giới thiệu: chữ «Cho môi giới cho thuê Đà Nẵng · Lưu tin vào kho · Gửi căn cho khách · Chốt lịch xem» (duyệt vòng 1).
-- Ember: robot kiểu Daisy, ăng-ten ngọn lửa, nền kem (đã chốt). Ảnh giới thiệu: chữ «TrueNest Rental Assistant · Tell me what you need. I'll bring the homes. · Budget & area · Photos of every home · Request a viewing time», giá «12.5M ₫/month» (duyệt vòng 10).
+- Ember: ngọn lửa nét, hai mắt vạch như Daisy, nền kem nét cam (Khanh chốt 06/12, mẫu 121, thay robot ăng-ten lửa). Ảnh giới thiệu: chữ «TrueNest Rental Assistant · Tell me what you need. I'll bring the homes. · Budget & area · Photos of every home · Request a viewing time», giá «12.5M ₫/month» (duyệt vòng 10).
 
 ## Các bước, làm cho từng bot (staging trước, bản thật sau)
 

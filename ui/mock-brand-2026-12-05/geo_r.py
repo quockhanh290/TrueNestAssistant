@@ -107,6 +107,15 @@ for _k in ("Ra", "Rb", "Rc"):
     for _wn in (4.5, 4):
         VARIANTS["%s%d" % (_k, _wn * 10)] = VARIANTS[_k][:3] + (_wn,)
 
+# vong 14 (Khanh chot 06/12: Rc mai 5,5 to 4,5; >= 33 px mo 100/70/45, <= 32 px cung hinh mo 100/82/64)
+VARIANTS["Rc45s"] = (rc, VARIANTS["Rc"][1], (1, .82, .64), 4.5)
+# Khanh: «Cho khoang cach tu vien ngoai toi net logo bang voi Mf». Mf (do anh 640): le trai/phai 12,5 %, tren 14,8 %, duoi 14,1 %;
+# Rc45 cao hon rong nen khong khop ca 4 le bang mot ti le: F = le nho nhat bang Mf (12,5 %), T = le tren/duoi bang Mf (14,45 %)
+SCALE = {}
+for _n, _s in (("RcF", 48 / 53.1), ("RcT", 64 * (1 - .1484 - .1406) / 53.1)):
+    VARIANTS[_n], VARIANTS[_n + "s"] = VARIANTS["Rc45"], VARIANTS["Rc45s"]
+    SCALE[_n] = SCALE[_n + "s"] = round(_s, 4)
+
 
 def build(kind):
     """Tra ve net, do day mai w, do day net to wn (mac dinh = w), do mo, kich thuoc khoi."""
@@ -124,13 +133,15 @@ def svg(kind):
     for st, op in zip(sts[1:], ops):
         out += '<path d="%s" fill="none" stroke="{fg}" stroke-width="%g" stroke-linecap="round"%s/>' % (
             svg_d(st), wn, "" if op == 1 else ' opacity="%g"' % op)
+    if kind in SCALE:  # thu ca khoi quanh tam o 64 de doi le, giu nguyen hinh va ti le net
+        out = '<g transform="translate(32 32) scale(%g) translate(-32 -32)">%s</g>' % (SCALE[kind], out)
     return out
 
 
 def report(kind):
     sts, w, wn, ops, (bw, bh) = build(kind)
     widths = [w] + [wn] * (len(sts) - 1)
-    gaps = [gap(a, b, 0) - wa / 2 - wb / 2 for a, b, wa, wb in zip(sts, sts[1:], widths, widths[1:])]
+    gaps = [(gap(a, b, 0) - wa / 2 - wb / 2) * SCALE.get(kind, 1) for a, b, wa, wb in zip(sts, sts[1:], widths, widths[1:])]
     roof_pts = samples(sts[0])
     top = min(p[1] for p in roof_pts) - w / 2
     roof_h = max(p[1] for p in roof_pts) + w / 2 - top
