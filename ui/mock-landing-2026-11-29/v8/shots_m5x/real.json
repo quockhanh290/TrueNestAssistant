@@ -5,7 +5,7 @@
    [
     {
      "text": "1. Liu Wei · 2PN Sơn Trà 10tr-14tr căn…",
-     "cb": "client:cli:793fad1b6117:0:a:a",
+     "cb": "client:cli:bcfa55c5ba35:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -13,7 +13,7 @@
    [
     {
      "text": "2. Lê Thị Thu Trang · Studio Hải Châu…",
-     "cb": "client:cli:4a6ebba38615:0:a:a",
+     "cb": "client:cli:3ac415e741f6:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -21,7 +21,7 @@
    [
     {
      "text": "3. Emma Wilson · 2PN Sơn Trà 12tr-18tr…",
-     "cb": "client:cli:db21f0dec437:0:a:a",
+     "cb": "client:cli:405a3d8144e8:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -29,7 +29,7 @@
    [
     {
      "text": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
-     "cb": "client:cli:971b87679604:0:a:a",
+     "cb": "client:cli:69d4ac7fdc4f:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -59,13 +59,13 @@
    [
     {
      "text": "🏠 Gợi ý tin",
-     "cb": "client:match:cli:971b87679604",
+     "cb": "client:match:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     },
     {
      "text": "📤 Gửi tin cho khách",
-     "cb": "send2client:start:cli:971b87679604",
+     "cb": "send2client:start:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     }
@@ -73,21 +73,21 @@
    [
     {
      "text": "📅 Đặt lịch xem",
-     "cb": "vw:c:cli:971b87679604",
+     "cb": "vw:c:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     },
     {
      "text": "✏️ Sửa trong app",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/clients/cli:971b87679604/edit",
+     "web_app": "https://truenest.vn/v3/clients/cli:69d4ac7fdc4f/edit",
      "url": null
     }
    ],
    [
     {
      "text": "➕ Thêm thao tác",
-     "cb": "client:more:cli:971b87679604",
+     "cb": "client:more:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     }
@@ -104,12 +104,12 @@
  },
  "card_tap": "🏠 Gợi ý tin",
  "match": {
-  "text": "Em tìm được <b>1</b> tin phù hợp với <b>Lukas Schneider</b> (1-1):\n\n1. 🏠 Villa 4PN · Trường Sa, Ngũ Hành Sơn, 55tr/tháng 🟢 2 ngày\n📐 320m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống ⭐\n   ✅ Khớp: hồ bơi, sân vườn, nhận khách nước ngoài, hợp thời hạn thuê\n\nAnh bấm số để gửi cho khách nhé 👇",
+  "text": "Em tìm được <b>1</b> tin phù hợp với <b>Lukas Schneider</b> (1-1):\n\n1. 🏠 Villa 4PN · Trường Sa, Ngũ Hành Sơn, 55tr/tháng 🟢 mới\n📐 320m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống ⭐\n   ✅ Khớp: hồ bơi, sân vườn, nhận khách nước ngoài, hợp thời hạn thuê\n\nAnh bấm số để gửi cho khách nhé 👇",
   "full": [
    [
     {
      "text": "Gửi 1",
-     "cb": "client:send:cli:971b87679604:tg:792c0b12600d",
+     "cb": "client:send:cli:69d4ac7fdc4f:tg:d12427dd27d0",
      "web_app": null,
      "url": null
     }
@@ -117,7 +117,7 @@
    [
     {
      "text": "📣 Đăng tìm liên môi giới",
-     "cb": "client:xpost:cli:971b87679604",
+     "cb": "client:xpost:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     }
@@ -125,7 +125,7 @@
    [
     {
      "text": "👀 Xem khách",
-     "cb": "client:cli:971b87679604:0:a:a",
+     "cb": "client:cli:69d4ac7fdc4f:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -141,13 +141,14 @@
   ]
  },
  "match_tap": "📣 Đăng tìm liên môi giới",
+ "post_screen": "TrueNest\nKhách\nS\nLukas Schneider\nĐã xem\nCó nhu cầu riêng\n0900000204\nGọi\nNgân sách / tháng\n35 – 60 tr\nPhòng ngủ\n4PN\nLoại nhà\nBiệt thự\nKhu vực\nNgũ Hành Sơn\nDọn vào\n22/12/2026\nHợp đồng\n12 tháng\nCần thêm\nHồ bơi · Sân vườn · Nhận khách nước ngoài\nNgôn ngữ\nEnglish\n\nChỉ hiện nhu cầu, không lộ tên và số điện thoại khách.\n\nĐăng tìm liên môi giới\nGhi chú\n\n4PN Ngũ Hành Sơn 35tr-60tr villa\n\nFamily of 5 with a dog, needs a private pool and garden. Kids start at the international school in January.\n\n3\nLịch xem\n3\nCăn đã gửi\n0\nCăn đã xem\nLịch xem\n3\n09:00\n08/12\nVilla 3PN · Hà Bổng, Ngũ Hành Sơn\nHẹn gặp ở sảnh toà nhà\nĐã hẹn\n11:00\n04/12\nVilla 4PN · Trường Sa, Ngũ Hành Sơn\nĐã xem\n11:00\n19/11\nVilla 5PN · Hoàng Sa, Sơn Trà\nĐã xem\nThao tác\nMẫu tin nhắn\nĐiền sẵn tên khách và căn khách xem\nSửa thông tin khách\nThêm ghi chú\nGhi nhận hoa hồng\nHủy khách\nChuyển khách sang Đã hủy, vẫn xem lại được\nĐặt lịch xem\nGửi că",
  "preview": {
   "text": "📣 Đăng tìm liên môi giới cho <b>Lukas Schneider</b>?\nEm sẽ gửi nhu cầu này tới các môi giới có căn khớp:\n💰 4PN · Ngũ Hành Sơn · 35tr-60tr · villa\nChỉ hiện nhu cầu, không lộ tên và SĐT khách.",
   "full": [
    [
     {
      "text": "📣 Đăng tìm",
-     "cb": "client:xpostok:cli:971b87679604",
+     "cb": "client:xpostok:cli:69d4ac7fdc4f",
      "web_app": null,
      "url": null
     }
@@ -155,7 +156,7 @@
    [
     {
      "text": "⬅️ Quay lại",
-     "cb": "client:cli:971b87679604:0:a:a",
+     "cb": "client:cli:69d4ac7fdc4f:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -183,7 +184,7 @@
     {
      "text": "📱 Đề xuất ngay",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/mr:53f75cdde3d0",
+     "web_app": "https://truenest.vn/v3/xbroker/mr:d49eac40b26f",
      "url": null
     }
    ],
@@ -205,7 +206,7 @@
     {
      "text": "👀 Xem đề xuất",
      "cb": null,
-     "web_app": "https://truenest.vn/v3/xbroker/board/mr:53f75cdde3d0",
+     "web_app": "https://truenest.vn/v3/xbroker/board/mr:d49eac40b26f",
      "url": null
     }
    ]
@@ -220,7 +221,7 @@
      {
       "text": "Mở trong app",
       "cb": null,
-      "web_app": "https://truenest.vn/v3/xbroker/mr:53f75cdde3d0",
+      "web_app": "https://truenest.vn/v3/xbroker/mr:d49eac40b26f",
       "url": null
      }
     ]

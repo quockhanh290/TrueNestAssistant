@@ -408,6 +408,21 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("if (self.sc.only) self.add(S[0], false);", engine)
         self.assertIn("(el.getAttribute('data-k') || el.getAttribute('data-demo')) === k", (js / "home-5.js").read_text(encoding="utf-8"))
 
+    def test_xbroker_card_mini_app_opens_on_the_post_screen_06_12(self):
+        """LANDING C 06/12: «Mini app» của thẻ liên môi giới mở thẳng màn đăng yêu cầu thật (thẻ khách Lukas, v8/real_m5x.py)."""
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        img = json.loads(re.match(r"window\.TN_IMG=(\{[^}]*\});", (js / "home-1.js").read_text(encoding="utf-8")).group(1))
+        taps = json.loads((ROOT / "ui/mock-landing-2026-11-29/v8/shots_m5x/taps.json").read_text(encoding="utf-8"))
+        mini = demos["m5"]["mini"]
+        self.assertEqual([s["scr"] for s in mini], ["m5x-post", "m5x-board", "m5x-picked", "m5x-open", "m5x-ha"])
+        for s in mini[:3]:
+            self.assertEqual(s["tap"], taps[s["scr"]])             # chạm đúng nút đo trên màn thật
+        for n in ("m5x-post", "m5x-board", "m5x-picked", "m5x-open"):
+            for t in ("", "-toi"):
+                self.assertTrue((LANDING / "static" / img[n + t + ".jpg"]).is_file())
+        self.assertIn('"m5x-post", "m5x-board", "m5x-picked", "m5x-open",', (js / "home-4.js").read_text(encoding="utf-8"))
+
     def test_numbers_marked_where_the_admin_sets_them(self):
         fields = {n: set(re.findall(r"<!--n:([a-z_]+)(?::en)?-->", h)) | set(re.findall(r'data-n="([a-z_]+)"', h))
                   for n, h in self.html.items()}
