@@ -950,6 +950,10 @@ SHOTS = [
     ("131-so-sanh-ember-121-canh-daisy", 390, 844, lambda: ember_bot_compare(
         {"62-ember-cu": ("Ember cũ · robot ăng-ten lửa", EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]),
          "121-ember-chot": ("Ember chốt · lửa nét, mắt vạch", EMBER_CHOT)})),
+    ("133-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Nói một lần, nhận căn từ nhiều môi giới")),
+    ("134-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
+    ("135-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê nhẹ nhàng, không hỏi từng nơi")),
+    ("136-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Một yêu cầu, nhiều đề xuất")),
     ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]),
                                                                       "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
     ("126-og-ember-khong-lap-lai", 1200, 630, lambda: og_ember("Không cần lặp lại yêu cầu tìm nhà với từng môi giới.",
