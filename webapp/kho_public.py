@@ -299,7 +299,14 @@ _SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow"><title>TrueNest</title>
 {og}{favicon}{css}</head>
 <body><main id="kho" data-id="{ident}" data-lang="{lang}"></main>
+<p style="margin:0;padding:16px 16px 28px;text-align:center;font-size:12px;opacity:.7">{terms}</p>
 {js}</body></html>"""
+
+# KHOTERMS 06/12 (Khanh approved the wording)
+_TERMS = {
+    "vi": "Danh mục này chỉ để xem. Không dùng chương trình tự động để sao chép nội dung, ảnh hoặc giá. TrueNest có quyền chặn và truy cứu.",
+    "en": "For viewing only. Copying content, photos or prices with automated tools is not allowed. TrueNest may block access and take legal action.",
+}
 
 
 def page(entry_id=None, lang=None, req=None):
@@ -311,4 +318,4 @@ def page(entry_id=None, lang=None, req=None):
     import share  # BRAND 06/12: og anh landing (da chot) + favicon (cung kieu import voi broker_page)
     og = share._og_meta({"title": "TrueNest", "image": share.LANDING_OG_IMAGE})
     return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js,
-                         og=og, favicon=share.FAVICON_LINKS), 200
+                         og=og, favicon=share.FAVICON_LINKS, terms=_TERMS[_lang(lang)]), 200

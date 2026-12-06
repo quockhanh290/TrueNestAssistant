@@ -42,6 +42,8 @@ from contextlib import closing
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATIC_DIR = os.path.realpath(os.path.join(HERE, "static"))
+ROBOTS_TXT = ("User-agent: *\nDisallow: /api/\nDisallow: /media/\n\n"
+              "# AI use of this site's content is not permitted\nContent-Signal: ai-train=no, ai-input=no\n")
 STATIC_MIN_DIR = os.path.realpath(os.path.join(HERE, "static-min"))   # MINIFY 06/12: build output, gitignored
 
 sys.path.insert(0, HERE)
@@ -1604,6 +1606,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(429, {"error": "rate_limited"})
         if path.startswith("/media/") and not public_rate.referer_ok(self.headers.get("Referer"), self.headers.get("Host")):
             return self._json(403, {"error": "hotlink"})   # HOTLINK 06/12: an image embedded on another site
+        if method == "GET" and path == "/robots.txt":
+            # ROBOTS 06/12 (Khanh approved): keep crawlers off the API and the photos; say no to AI training/input.
+            return self._send(200, ROBOTS_TXT.encode("utf-8"), "text/plain; charset=utf-8", {"Cache-Control": "public, max-age=3600"})
 
         if method == "POST" and path == "/api/photos":
             return self._upload_photo(query)
