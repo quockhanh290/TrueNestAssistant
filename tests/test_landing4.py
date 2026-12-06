@@ -350,8 +350,9 @@ class TestLandingBuild(unittest.TestCase):
         self.assertEqual(items[-4:], [("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"),
                                       (' class="pg"', "Premium only"),
                                       (' class="hl"', "Trang môi giới cá nhân mang tên bạn"),
-                                      (' class="hl"', "Được báo khách mới trước (vài giây)")])
+                                      (' class="hl"', "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí")])
         self.assertNotIn("Khách từ TrueNest", pre)
+        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', pre)
         self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
         self.assertIn('<span data-l="en">Premium only</span>', pre)
         # B not done: the Free plan still says «tin mới mỗi giờ»
