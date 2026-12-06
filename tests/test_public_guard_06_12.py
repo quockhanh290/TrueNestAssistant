@@ -196,5 +196,27 @@ class GuessTest(GuardBase):
                 self.assertEqual(self.req("/m/nosuch%d" % i, ip="41.0.3.3")[0], 404)
 
 
+class CorsTest(GuardBase):
+    def acao(self, path, origin, ip):
+        h = {"Origin": origin} if origin else {}
+        r = self.req(path, ip=ip, headers=h)[2]
+        return r.getheader("Access-Control-Allow-Origin"), r.getheader("Vary")
+
+    def test_origins(self):
+        self.assertEqual(self.acao("/api/kho/market", "https://evil.example", "51.0.0.1")[0], None)
+        self.assertEqual(self.acao("/api/kho/market", "https://truenest.vn", "51.0.0.1"), ("https://truenest.vn", "Origin"))
+        self.assertEqual(self.acao("/api/m/x/listings", "https://app.truenest.vn", "51.0.0.1")[0], "https://app.truenest.vn")
+        self.assertEqual(self.acao("/api/kho/market", "https://web.telegram.org", "51.0.0.1")[0], "https://web.telegram.org")
+        self.assertEqual(self.acao("/api/kho/market", "http://127.0.0.1:%d" % self.port, "51.0.0.1")[0],
+                         "http://127.0.0.1:%d" % self.port)                       # the request's own host
+        self.assertEqual(self.acao("/api/kho/market", "https://truenest.vn.evil.example", "51.0.0.1")[0], None)
+        self.assertIsNone(self.acao("/api/kho/market", None, "51.0.0.1")[0])      # same-origin: no header needed
+
+    def test_other_routes_unchanged_and_switch_off(self):
+        self.assertEqual(self.acao("/api/nosuch", "https://evil.example", "51.0.0.2")[0], "*")
+        with patch.dict(os.environ, {"PUBLIC_CORS_STRICT": "0"}):
+            self.assertEqual(self.acao("/api/kho/market", "https://evil.example", "51.0.0.3")[0], "*")
+
+
 if __name__ == "__main__":
     unittest.main()

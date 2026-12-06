@@ -1098,6 +1098,11 @@ class Handler(BaseHTTPRequestHandler):
                 # LANDING4: the landing path is read once a minute at most by the Pages Function cache
                 self.send_header("Cache-Control", "public, max-age=%d" % (
                     60 if urlparse(self.path or "").path == PUBLIC_LANDING_PATH else 300))
+        elif (_cors := public_guard.cors_for(urlparse(self.path or "").path,
+                                             (self.headers.get("Origin") if self.headers else None),
+                                             (self.headers.get("Host") if self.headers else None))) is not None:
+            for _k, _v in _cors.items():        # PUBLICGUARD L5: public kho/broker-page API, own origins only
+                self.send_header(_k, _v)
         else:
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods",

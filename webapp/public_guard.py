@@ -341,3 +341,36 @@ def note_response(method, path, status, ip, now=None):
         _alert("đoán sai", ip, n, now)
     except Exception:
         log.warning("public_guard.note_response failed", exc_info=True)
+
+
+# ---- Layer 5: CORS only for our own origins on /api/kho* and /api/m/* ----------------------------------------------
+_OWN_HOSTS = ("truenest.vn", "web.telegram.org")
+
+
+def _origin_ok(origin, host):
+    from urllib.parse import urlparse
+    u = urlparse(origin)
+    h = (u.hostname or "").lower()
+    if not h:
+        return False
+    extra = [x.strip().lower() for x in (os.environ.get("PUBLIC_CORS_ALLOW") or "").split(",") if x.strip()]
+    if any(h == o or h.endswith("." + o) for o in (*_OWN_HOSTS, *extra)):
+        return True
+    return bool(host) and (u.netloc or "").lower() == str(host).lower()      # the request's own host
+
+
+def cors_for(path, origin, host):
+    """None = leave the legacy headers (other routes, or the layer is off). Else a dict of the CORS headers to send
+    on /api/kho* and /api/m/*: the Origin reflected when it is ours (plus Vary), nothing when there is no Origin
+    (same-origin) or a foreign one. Never raises (falls back to None = legacy)."""
+    try:
+        if not _on("PUBLIC_CORS_STRICT") or not path.startswith(("/api/kho", "/api/m/")):
+            return None
+        out = {"Vary": "Origin"}
+        if origin and _origin_ok(origin, host):
+            out["Access-Control-Allow-Origin"] = origin
+            out["Access-Control-Allow-Methods"] = "GET, PUT, POST, OPTIONS"
+            out["Access-Control-Allow-Headers"] = "Content-Type, X-Telegram-Init-Data, Idempotency-Key"
+        return out
+    except Exception:
+        return None
