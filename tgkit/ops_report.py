@@ -236,8 +236,8 @@ def _kho_lines(now, daily=False):
     except Exception:
         return ["• Danh mục: không đọc được"]
     views = "chưa đủ dữ liệu" if kho["views"] is None else str(kho["views"])
-    lines = [f"• Thẻ trên /kho: {kho['cards']} · tin cũ hơn {ops_stats.KHO_STALE_DAYS} ngày: {kho['stale']}",
-             f"• Lượt xem /kho: {views}"]
+    lines = [f"• Thẻ trên danh mục công khai: {kho['cards']} · tin cũ hơn {ops_stats.KHO_STALE_DAYS} ngày: {kho['stale']}",
+             f"• Lượt xem danh mục công khai: {views}"]
     if daily:
         from account import ops_signals_data
         lines.append(f"• Câu hỏi trùng hết hạn 24 giờ: {ops_signals_data.expired_duplicate_questions(now)}")
@@ -334,7 +334,7 @@ def build_report(kind, env, registry, var, now, radar=False, tasks=None):
         biz_title, since = "💼 Kinh doanh 7 ngày", now - 7 * 86400
     from account import ops_signals_data
     biz_lines = [biz_title] + _business_lines(ops_stats.business(since), ops_signals_data.fee_revenue(since))
-    kho_lines = ["🏠 Kho"] + _kho_lines(now, daily)
+    kho_lines = ["🏠 Danh mục"] + _kho_lines(now, daily)
     blocks = [[head], ops_lines, ai_lines, biz_lines, kho_lines]
     if daily:
         blocks.append(["🧪 Thử nghiệm"] + _pilot_lines())
@@ -395,7 +395,7 @@ def build_supply(now):
              f"• Căn mới: {s['new']} ({_delta(s['new'], s['prev'])})",
              f"• Theo khu: {_pairs(s['by_district'])}",
              f"• Theo môi giới: {_pairs(s['by_broker'])}",
-             f"• Danh mục: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên /kho",
+             f"• Danh mục: {s['kho_new']} thẻ mới / {s['kho_cards']} thẻ trên danh mục công khai",
              f"• Tin hết hạn hoặc được dọn: hết hạn {s['expired']} · đã thuê {s['rented']} · đã xóa {s['deleted']}",
              f"• Tin cũ hơn 30 ngày: {s['old_30d']}"]
     return "\n".join(lines)

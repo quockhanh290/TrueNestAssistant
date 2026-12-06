@@ -201,9 +201,9 @@ def test_kho_section(rep, monkeypatch):
     rep.clock(SUN_0800)
     rep.report()
     lines = _lines(_last_text(rep))
-    i = lines.index("🏠 Kho")
-    assert lines[i + 1] == "• Thẻ trên /kho: 2 · tin cũ hơn 14 ngày: 1"
-    assert lines[i + 2] == "• Lượt xem /kho: chưa đủ dữ liệu"
+    i = lines.index("🏠 Danh mục")
+    assert lines[i + 1] == "• Thẻ trên danh mục công khai: 2 · tin cũ hơn 14 ngày: 1"
+    assert lines[i + 2] == "• Lượt xem danh mục công khai: chưa đủ dữ liệu"
 
 
 # ---------------------------------------------------------------- Radar: placeholder only, off by default (spec 4.3)
@@ -311,7 +311,7 @@ def test_weekly_has_no_restart_or_log_lines(rep):
     rep.report("--kind", "weekly")
     text = _last_text(rep)
     assert "Tự khởi động lại" not in text and "Dòng lỗi trong log" not in text
-    assert "⚙️ Vận hành" in _lines(text) and "🏠 Kho" in _lines(text)
+    assert "⚙️ Vận hành" in _lines(text) and "🏠 Danh mục" in _lines(text)
 
 
 def test_bad_or_missing_env_is_a_usage_error(rep):
