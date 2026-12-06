@@ -284,7 +284,8 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
 # "bid" (ADMINBROKERS): another broker's id on /api/admin/brokers/{bid}; admin-only, the handler checks _is_admin.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid")
+# "eid" (OPSLOG): an event id of the admin ops log (a12, e3...); admin-only, the handler checks _is_admin.
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -899,6 +900,9 @@ ROUTES = [
     Route("GET", "/api/admin/pilot", lambda r: api_admin.get_pilot_api(r.broker, bool(r.auth_user))),   # PILOTTRACK
     Route("GET", "/api/admin/pilot/{bid}", lambda r: api_admin.get_pilot_detail_api(
           r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/ops", lambda r: api_admin.get_opslog_api(r.broker, r.q, bool(r.auth_user))),   # OPSLOG
+    Route("GET", "/api/admin/ops/{eid}", lambda r: api_admin.get_opslog_detail_api(
+          r.broker, r.p["eid"], bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
@@ -1097,6 +1101,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _pilot_record(self, status, body):
         """PILOTLOG: the one answer point (_send) writes a pilot_errors row when db.pilot_log.webapp_should_record."""
+        self._renter_page_record(status)
         try:
             from db import pilot_log
             broker = getattr(self, "_pilot_broker", None)
@@ -1115,6 +1120,17 @@ class Handler(BaseHTTPRequestHandler):
                                    kind=str(status), detail=detail)
         except Exception:  # noqa: BLE001 - recording never changes the answer
             log.debug("pilot log write failed", exc_info=True)
+
+    def _renter_page_record(self, status):
+        """OPSLOG: an error answer of the public renter page /s/ goes to ops_events with no identity: the path (share
+        token cut to its first 6 characters), the method and the status; no IP, no header, no body."""
+        try:
+            from db import ops_events
+            line = ops_events.renter_page_line(self.command, urlparse(self.path or "").path, status)
+            if line:
+                ops_events.record(line[0], "renter_page", str(int(status)), line[1])
+        except Exception:  # noqa: BLE001 - recording never changes the answer
+            log.debug("renter page log write failed", exc_info=True)
 
     def _json(self, status, obj, headers=None):
         self._send(status, obj, headers=headers)
