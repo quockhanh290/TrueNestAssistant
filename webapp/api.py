@@ -1614,6 +1614,10 @@ def get_propose(broker_id, request_id):
         criteria = xmatch.public_request_criteria(req)
     else:
         criteria = xmatch.request_criteria(req)
+        if not is_owner:
+            # ANTICLONE 06/12: the slot holder gets the text only through raw_text (phones/links masked below);
+            # request_criteria also carries the unmasked requirements_raw and the owner's ids.
+            criteria = {k: v for k, v in criteria.items() if k not in ("requirements_raw", "id", "broker_id")}
     raw_text = req.get("requirements_raw") or ""
     if hold_on_submit or not (is_owner or has_slot):
         raw_text = ""
