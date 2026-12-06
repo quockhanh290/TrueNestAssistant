@@ -21,6 +21,8 @@ log = logging.getLogger(__name__)
 MODULES = ("account.ops_signals_creds", "account.ops_signals_money", "account.ops_signals_ai",
            "account.ops_signals_system", "account.ops_signals_data", "account.ops_signals_bridge",
            "account.ops_signals_gaps", "account.ops_signals_deal", "account.ops_signals_outbox")
+PILOT_SIGNALS = ("pilot_bug", "pilot_draft")
+DRAFT_HEAD = "📝 Nháp tin cho nhóm thử nghiệm:\n\n"
 _GONE = {"changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"}
 
 
@@ -50,6 +52,9 @@ def _registries():
         texts.update(getattr(module, "TEXTS", {}))
         labels.update(getattr(module, "LABELS", {}))
         actions.update(getattr(module, "ACTIONS", {}))
+    for signal in PILOT_SIGNALS:                      # PILOTBUG: handled in _pilot_act, listed so reports can print them
+        texts[signal] = lambda data: str(data.get("text") or "")
+        labels[signal] = lambda data, _s=signal: ()
     return modules, texts, labels, actions
 
 
@@ -339,6 +344,8 @@ def _act(alert_id, code, actor, now=None, path=None):
             store.log_action(conn, alert_id, row["signal"], row["target"], code, actor, now, True, "back")
             conn.commit()
         return _answer(True, "back", base, original_buttons)
+    if row["signal"] in PILOT_SIGNALS:
+        return _pilot_act(row, plain, actor, now, path)
     action = actions.get((row["signal"], plain))
     if action is None or "confirm" not in action:
         _log_only(path, alert_id, row["signal"], row["target"], code, actor, now, False, "bad_action")
@@ -465,3 +472,156 @@ def _act(alert_id, code, actor, now=None, path=None):
 def _failed(row, code, actor, now, path, base, buttons):
     _log_only(path, row["id"], row["signal"], row["target"], code, actor, now, False, "failed")
     return _answer(False, "failed", base, buttons)
+
+
+# ---------------------------------------------------------------- PILOTBUG (báo lỗi + bản nháp tin nhóm)
+def pilot_alert(signal, data, path=None):
+    """Alert row for one PILOTBUG ops message (key is stable, so a resend reuses the row). Returns its id."""
+    _ensure_tables(path)
+    ref = data.get("bug_id") if signal == "pilot_bug" else data.get("draft_id")
+    key = f"{signal}:{ref}"
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT OR IGNORE INTO ops_alerts (key, signal, target, data, created_at, status) "
+                     "VALUES (?, ?, ?, ?, ?, 'open')",
+                     (key, signal, str(ref), json.dumps(data, ensure_ascii=False), time.time()))
+        conn.commit()
+        return int(conn.execute("SELECT id FROM ops_alerts WHERE key=?", (key,)).fetchone()[0])
+
+
+def pilot_buttons(signal, data, alert_id):
+    if signal == "pilot_bug":
+        base = str(getattr(config, "WEBAPP_URL", "") or "").rstrip("/")
+        return [[("Mở báo lỗi", {"web_app": {"url": base + f"/v3/admin/bugs/{data['bug_id']}"}}),
+                 ("Đang xử lý", _callback(alert_id, "doing"))]]
+    return [[("Gửi vào nhóm", _callback(alert_id, "send")), ("Sửa chữ", _callback(alert_id, "edit")),
+             ("Bỏ", _callback(alert_id, "drop"))]]
+
+
+def pilot_ops_sender(kind, path=None):
+    """notify_ops callable for pilot_bugs.create_report ('bug_report') / update_report ('group_draft'): saves the alert
+    row, sends the ops message with OPSACT buttons."""
+    def send(payload):
+        from tgkit import admin_notify
+        if kind == "bug_report":
+            signal, data = "pilot_bug", {"bug_id": payload["bug_id"], "broker_id": payload["broker_id"],
+                                         "text": payload["text"]}
+            scope = {"kind": "bug_report", "ref": f"bug:{payload['bug_id']}", "level": "info",
+                     "broker_id": payload["broker_id"]}
+        else:
+            signal, data = "pilot_draft", {"draft_id": payload["draft_id"], "bug_id": payload.get("bug_id"),
+                                           "text": payload["text"]}
+            scope = {"kind": "group_draft", "ref": f"draft:{payload['draft_id']}", "level": "info"}
+        alert_id = pilot_alert(signal, data, path)
+        with admin_notify.event_scope(**scope):
+            return admin_notify.send_ops_sync(data["text"], pilot_buttons(signal, data, alert_id))
+    return send
+
+
+def _pilot_done(alert_id, code, actor, now, path, status="done"):
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE ops_alerts SET status=?, decided_at=?, actor_id=?, action=?, confirm_code=NULL, "
+                     "confirm_until=NULL WHERE id=?", (status, now, actor, code, alert_id))
+        conn.commit()
+
+
+def _pilot_act(row, code, actor, now, path):
+    from db import pilot_bugs
+    alert_id, signal = row["id"], row["signal"]
+    data = _data(row)
+    base = str(data.get("text") or "")
+    buttons = pilot_buttons(signal, data, alert_id)
+    log = lambda ok, result: _log_only(path, alert_id, signal, row["target"], code, actor, now, ok, result)  # noqa: E731
+    if signal == "pilot_bug":
+        if code != "doing":
+            log(False, "bad_action")
+            return _answer(False, "bad_action", base, buttons)
+        bug = pilot_bugs.admin_get(data["bug_id"], path)
+        if not bug:
+            log(False, "not_found")
+            return _answer(False, "stale", base, [])
+        pilot_bugs.update_report(bug["id"], "doing", bug.get("admin_note") or "", now_ts=now, path=path)
+        _pilot_done(alert_id, code, actor, now, path)
+        log(True, "done")
+        return _answer(True, "done", base + "\n\n" + f"Đã chuyển #{bug['id']} sang «Đang xử lý».", [])
+    draft = pilot_bugs.get_draft(data["draft_id"], path)
+    if not draft or draft["status"] != "draft":
+        log(False, "stale")
+        return _answer(False, "stale", base, [])
+    shown = DRAFT_HEAD + draft["text"]
+    if code == "drop":
+        pilot_bugs.set_draft(draft["id"], status="dropped", path=path)
+        _pilot_done(alert_id, code, actor, now, path)
+        log(True, "done")
+        return _answer(True, "done", shown + "\n\nĐã bỏ bản nháp.", [])
+    if code == "edit":
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE ops_alerts SET confirm_code='edit', confirm_until=? WHERE id=?", (now + 600, alert_id))
+            conn.commit()
+        log(True, "edit")
+        return _answer(True, "edit", shown + "\n\nGõ lại cả tin, em thay bản nháp.", buttons)
+    if code != "send":
+        log(False, "bad_action")
+        return _answer(False, "bad_action", shown, buttons)
+    from core import group_gate
+    from tgkit import admin_notify
+    try:
+        chat = group_gate.group_id()
+        if chat is None:
+            raise RuntimeError("chưa đặt nhóm thử nghiệm")
+        admin_notify._post(admin_notify._broker_token(), "sendMessage", {"chat_id": chat, "text": draft["text"]})
+    except Exception as exc:  # noqa: BLE001 - the draft stays; Khanh can press again
+        reason = str(exc).strip().rstrip(".") or type(exc).__name__
+        pilot_bugs.set_draft(draft["id"], error=reason[:300], path=path)
+        log(False, "failed")
+        return _answer(False, "failed", shown + f"\n\nKhông gửi được vào nhóm: {reason}. Bản nháp vẫn giữ.", buttons)
+    pilot_bugs.set_draft(draft["id"], status="sent", sent_at=now, error=None, path=path)
+    _pilot_done(alert_id, code, actor, now, path)
+    log(True, "sent")
+    return _answer(True, "done", shown + f"\n\nĐã gửi vào nhóm thử nghiệm lúc {vntime.fmt(now, '%H:%M')}.", [])
+
+
+def command(name, text, actor, now=None, path=None):
+    """Ops-bot commands that reach product code (PILOTBUG: /thongbao <nội dung>). Same answer shape as act()."""
+    from db import pilot_bugs
+    now = _now(now)
+    if not config.is_admin(actor):
+        return _answer(False, "not_admin", "Chỉ quản trị mới dùng được lệnh này.", [])
+    if name != "thongbao":
+        return _answer(False, "bad_action", "Lệnh không hợp lệ.", [])
+    body = str(text or "").strip()
+    if not body:
+        return _answer(False, "bad_args", "Gõ /thongbao kèm nội dung tin.", [])
+    draft_id = pilot_bugs.create_draft("thongbao", body, now_ts=now, path=path)
+    data = {"draft_id": draft_id, "bug_id": None, "text": DRAFT_HEAD + body}
+    alert_id = pilot_alert("pilot_draft", data, path)
+    return _answer(True, "draft", data["text"], pilot_buttons("pilot_draft", data, alert_id))
+
+
+def text(message, actor, now=None, path=None):
+    """Next free text of Khanh in the ops chat: replaces the draft whose «Sửa chữ» was pressed in the last 10 minutes.
+    None when no draft waits for text (the message is not ours)."""
+    from db import pilot_bugs
+    now = _now(now)
+    if not config.is_admin(actor):
+        return None
+    _ensure_tables(path)
+    with closing(connect(path)) as conn:
+        raw = conn.execute("SELECT * FROM ops_alerts WHERE signal='pilot_draft' AND status='open' "
+                           "AND confirm_code='edit' AND confirm_until>=? ORDER BY confirm_until DESC LIMIT 1",
+                           (now,)).fetchone()
+    body = str(message or "").strip()
+    if not raw or not body:
+        return None
+    row = dict(raw)
+    data = _data(row)
+    draft = pilot_bugs.get_draft(data["draft_id"], path)
+    if not draft or draft["status"] != "draft":
+        return None
+    pilot_bugs.set_draft(draft["id"], text=body, path=path)
+    data["text"] = DRAFT_HEAD + body
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE ops_alerts SET data=?, confirm_code=NULL, confirm_until=NULL WHERE id=?",
+                     (json.dumps(data, ensure_ascii=False), row["id"]))
+        conn.commit()
+    _log_only(path, row["id"], "pilot_draft", row["target"], "text", actor, now, True, "replaced")
+    return _answer(True, "draft", data["text"], pilot_buttons("pilot_draft", data, row["id"]))

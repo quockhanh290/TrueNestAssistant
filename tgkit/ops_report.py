@@ -554,6 +554,13 @@ def _parser():
     act.add_argument("id", type=lambda v: int(v) if ACT_ID_RE.fullmatch(v or "") else (_ for _ in ()).throw(argparse.ArgumentTypeError("bad alert id")))
     act.add_argument("code", type=lambda v: v if ACT_CODE_RE.fullmatch(v or "") else (_ for _ in ()).throw(argparse.ArgumentTypeError("bad action")))
     act.add_argument("--actor", required=True, type=_telegram_id_arg)
+    cmd = sub.add_parser("act-command")                      # PILOTBUG: /thongbao of the ops bot
+    cmd.add_argument("name", choices=("thongbao",))
+    cmd.add_argument("--actor", required=True, type=_telegram_id_arg)
+    cmd.add_argument("--text", default="")
+    txt = sub.add_parser("act-text")                         # PILOTBUG: Khanh's next typed text («Sửa chữ»)
+    txt.add_argument("--actor", required=True, type=_telegram_id_arg)
+    txt.add_argument("--text", default="")
     return p
 
 
@@ -602,6 +609,15 @@ def main(argv=None) -> int:
         return 2
     _load_env_files(args.env_file)
     now = _now()
+    if args.command in ("act-command", "act-text"):
+        from account import ops_act
+        from tgkit import admin_notify
+        res = (ops_act.command(args.name, args.text, args.actor, now=now) if args.command == "act-command"
+               else ops_act.text(args.text, args.actor, now=now))
+        res = res or {"ok": False, "kind": "none", "text": "", "buttons": []}
+        res["text"] = admin_notify._label(res["text"])
+        _print(json.dumps(res, ensure_ascii=False))
+        return 0
     if args.command in ("act-scan", "act"):
         from account import ops_act
         if args.command == "act-scan":

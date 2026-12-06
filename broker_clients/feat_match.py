@@ -1479,6 +1479,10 @@ async def send_outbox_notifications(ctx):
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
+            elif n["ntype"] == "pilot_bug_status":
+                # PILOTBUG B7/B8: Khanh saved «Đã sửa» / «Không phải lỗi»; the row was queued by db.pilot_bugs.update_report.
+                from account import feat_pilotbug
+                await feat_pilotbug.send_bug_status(ctx, n.get("payload") or {})
             elif n["ntype"] == "pilot_ended":
                 from account import feat_payment
                 payload = n.get("payload") or {}

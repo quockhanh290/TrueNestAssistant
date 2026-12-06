@@ -4,24 +4,8 @@ from db import pilot_bugs
 
 
 def _ops_sender(kind):
-    def send(payload):
-        from tgkit import admin_notify
-        bug_id = payload["bug_id"]
-        if kind == "bug_report":
-            base = str(getattr(config, "WEBAPP_URL", "") or "").rstrip("/")
-            target = base + f"/v3/admin/bugs/{bug_id}"
-            buttons = [[("Mở báo lỗi", {"web_app": {"url": target}}),
-                        ("Đang xử lý", f"pilotbug:doing:{bug_id}")]]
-            scope = {"kind": "bug_report", "ref": f"bug:{bug_id}", "level": "info",
-                     "broker_id": payload["broker_id"]}
-        else:
-            draft_id = payload["draft_id"]
-            buttons = [[("Gửi vào nhóm", f"pilotdraft:send:{draft_id}"),
-                        ("Sửa chữ", f"pilotdraft:edit:{draft_id}"), ("Bỏ", f"pilotdraft:drop:{draft_id}")]]
-            scope = {"kind": "group_draft", "ref": f"draft:{draft_id}", "level": "info"}
-        with admin_notify.event_scope(**scope):
-            return admin_notify.send_ops_sync(payload["text"], buttons)
-    return send
+    from account import ops_act
+    return ops_act.pilot_ops_sender(kind)
 
 
 def get_pilot_me_api(broker_id):

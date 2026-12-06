@@ -38,7 +38,15 @@ async def premium_expiry(rs, now):
             markup=markup, pref="notify_trial", now=now)
 
 
+async def pilot_nudge(rs, now):
+    from account import feat_pilotbug
+    await feat_pilotbug.nudge_run(rs, now)
+
+
 HANDLERS = [
+    # PILOTBUG 06/12: ngày 1/3/7 từ 10:00 VN. Đứng đầu để đếm «x/15 việc» trước khi bản tin của chính nhịp này
+    # được gửi (bản tin gửi rồi sẽ tính là việc T14 đã làm).
+    ("pilot_nudge", pilot_nudge),
     ("premium_expiry", premium_expiry),
     ("viewings", feat_remind_viewings.run),
     ("digests", feat_remind_digests.run),

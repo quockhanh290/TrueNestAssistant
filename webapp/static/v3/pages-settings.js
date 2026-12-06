@@ -979,7 +979,8 @@
   function helpHomeHtml(d) {
     var cats = (d && d.categories || []).filter(function (c) { return c.items && c.items.length; });
     var report = U3.row({ to: '/report', icon: 'alert', label: 'Báo lỗi', sub: 'Gõ /baoloi trong chat bot, hoặc báo ở đây' });
-    if (!cats.length) return UI.rows([report]);
+    // Empty catalogue: keep the empty state (4 states rule) and still offer «Báo lỗi».
+    if (!cats.length) return UI.rows([report]) + UI.emptyState('help', 'Chưa có hướng dẫn', 'Máy chủ chưa trả về nội dung trợ giúp.');
     var modes = d.modes || {};
     var html = cats.map(function (c) {
       var inner = c.items.map(function (it) {

@@ -806,6 +806,43 @@ async def on_act_callback(update, context):
     await _rt(q.message, clip(redact(f"{label} -> ma {rc}\n{result}")))
 
 
+async def _send_act_result(update, out):
+    """Show an {ok, kind, text, buttons} answer of `opsreport ... act-command / act-text` as a new message."""
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    data = json.loads(out)
+    if data.get("kind") == "none":
+        return None
+    rows = [[_act_button(InlineKeyboardButton, label, value) for label, value in row] for row in data["buttons"]]
+    return await _rt(update.message, clip(redact(str(data["text"]))), reply_markup=InlineKeyboardMarkup(rows) if rows else None)
+
+
+@admin_only
+async def cmd_thongbao(update, context):
+    """PILOTBUG G2: /thongbao <noi dung> -> ban nhap tin cho nhom thu nghiem (Khanh bam Gui vao nhom / Sua chu / Bo)."""
+    env = cfg().default_env
+    body = " ".join(getattr(context, "args", None) or [])[:3000]
+    audit(update, f"/thongbao {env} ({len(body)} ky tu)")
+    argv = cfg().opsreport + [env, "act-command", "thongbao", "--actor", str(update.effective_user.id), "--text=" + body]
+    rc, out = await asyncio.to_thread(run_act, argv)
+    try:
+        await _send_act_result(update, out)
+    except (ValueError, TypeError, KeyError):
+        await _rt(update.message, f"Không chạy được ({env}), mã {rc}.")
+
+
+@admin_only
+async def on_free_text(update, context):
+    """PILOTBUG G3: the next typed message after «Sua chu» replaces the draft; any other text is ignored."""
+    env = cfg().default_env
+    body = (update.message.text or "")[:3000]
+    argv = cfg().opsreport + [env, "act-text", "--actor", str(update.effective_user.id), "--text=" + body]
+    rc, out = await asyncio.to_thread(run_act, argv)
+    try:
+        await _send_act_result(update, out)
+    except (ValueError, TypeError, KeyError):
+        log.warning("act-text failed rc=%s", rc)
+
+
 @admin_only
 async def cmd_admin(update, context):
     if not cfg().admin_urls:
@@ -830,19 +867,21 @@ async def cmd_help(update, context):
 
 
 def build_app(token: str):
-    from telegram.ext import Application, CallbackQueryHandler, CommandHandler
+    from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
     app = Application.builder().token(token).build()
     for name, fn in (("status", cmd_status), ("logs", cmd_logs), ("restart", cmd_restart),
                      ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
                      ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
                      ("admin", cmd_admin), ("metrics", cmd_metrics), ("baocao", cmd_baocao), ("cau", cmd_cau),
                      ("approve", cmd_approve), ("reject", cmd_reject), ("deallog", cmd_deallog),
+                     ("thongbao", cmd_thongbao),
                      ("help", cmd_help), ("start", cmd_help)):
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_report_callback, pattern=r"^rpt:"))
     app.add_handler(CallbackQueryHandler(on_bill_callback, pattern=r"^bill:"))
     app.add_handler(CallbackQueryHandler(on_act_callback, pattern=r"^act:"))
     app.add_handler(CallbackQueryHandler(on_callback))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_free_text))
     return app
 
 

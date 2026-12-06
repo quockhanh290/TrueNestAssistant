@@ -64,6 +64,7 @@ from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics
+from account import feat_pilotbug  # PILOTBUG 06/12
 from broker_clients import feat_viewings
 from listings import feat_templates
 from listings import feat_refresh
@@ -685,6 +686,7 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     if await start_if_new(update, ctx):  # MENUGATE: chua /start thi di duong nguoi moi, khong tao dong rong
         return
+    feat_pilotbug.drop_wait(ctx)                     # PILOTBUG: another command ends the wait for a bug description
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id,
                                             keep_guided=True)
     db.get_or_create_broker(u.id, u.username, u.full_name)
@@ -1189,6 +1191,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned":
         await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+        return
+
+    # PILOTBUG: waiting for a bug description (/baoloi) or a typed feedback answer: this text is that, not a post.
+    if text_override is None and await feat_pilotbug.on_text_wait(update, ctx, text):
         return
 
     # PENDSKIP (spec 3.4): «để sau» typed while a question waits = the «⏭ Để sau» button
@@ -1898,6 +1904,9 @@ async def _stale_callback(update, ctx):
 
 async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     data = update.callback_query.data
+    if data.startswith("pb:"):                       # PILOTBUG: /baoloi + nudge feedback buttons
+        await feat_pilotbug.on_callback(update, ctx)
+        return
     if config.INTAKE_EVENTS and _is_intake_callback(data):
         q = update.callback_query
         msg = q.message
@@ -2795,6 +2804,7 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(EDITED_PRIVATE_FILTER, reject_edited_private_message), group=-2)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
+    app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=-3)  # PILOTBUG: lệnh khác huỷ chờ
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
@@ -2898,7 +2908,8 @@ def main():
     app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler, block=False))
     app.add_handler(ChosenInlineResultHandler(feat_inline.chosen_inline_result_handler))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
-    app.add_handler(CommandHandler("huy", feat_listings.cmd_cancel_addphoto))
+    app.add_handler(CommandHandler("baoloi", feat_pilotbug.cmd_baoloi))      # PILOTBUG 06/12
+    app.add_handler(CommandHandler("huy", feat_pilotbug.cmd_huy))            # huỷ báo lỗi đang chờ, không thì /huy cũ
     app.add_handler(CommandHandler("thongbao", feat_notify.cmd_thongbao))
     app.add_handler(CommandHandler("moi", feat_referral.cmd_moi))
     app.add_handler(CallbackQueryHandler(on_callback))

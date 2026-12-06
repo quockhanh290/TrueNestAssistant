@@ -7863,6 +7863,11 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     msg = update.message
     log.info("intake photo uid=%s %s", uid, describe(msg))
 
+    # PILOTBUG B6 (Q3): waiting for a /baoloi description -> this photo is not a listing photo.
+    from account import feat_pilotbug
+    if await feat_pilotbug.photo_while_waiting(update, ctx):
+        return
+
     # A ban blocks all photo traffic; the hourly part of this gate only
     # applies when this photo will start a new listing below.
     refusal = listing_rules.listing_create_gate(uid, source="bot")

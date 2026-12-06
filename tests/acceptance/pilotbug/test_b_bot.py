@@ -117,6 +117,9 @@ def h(monkeypatch, tmp_path, schema_template):
         db.init_db = real
     assert config.DB_PATH != schema_template
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN_ID)
+    # Admin APIs need a real signed initData (api_pilot refuses demo for admin, by design): sign with the ADMINBROKERS token.
+    from adminbrokers_harness import BROKER_TOKEN
+    monkeypatch.setattr(harness.server_mod, "BOT_TOKEN", BROKER_TOKEN)
     harness.ops = OpsSpy(monkeypatch)
     yield harness
     harness.close()
@@ -320,6 +323,11 @@ def test_another_command_while_waiting_drops_the_wait(h):
 def web(h, method, path, body=None, uid=OWNER):
     h._port()
     sep = "&" if "?" in path else "?"
+    if path.startswith("/api/admin/"):
+        # Signed like test_a: admin routes never accept ?demo=1; broker routes keep the demo path of the GROUPB harness.
+        from adminbrokers_harness import BROKER_TOKEN, sign_init_data
+        status, data, raw = http_call(h._srv.server_address[1], method, path, init=sign_init_data(BROKER_TOKEN, uid), body=body)
+        return status, data
     status, data, raw = http_call(h._srv.server_address[1], method, f"{path}{sep}demo=1&broker_id={uid}", body=body)
     return status, data
 

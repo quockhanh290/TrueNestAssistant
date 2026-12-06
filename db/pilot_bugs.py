@@ -323,3 +323,61 @@ def open_counts(path=None):
         rows = conn.execute("SELECT status,COUNT(*) n FROM pilot_bug_reports WHERE status IN ('new','doing') GROUP BY status").fetchall()
     got = {r["status"]: int(r["n"]) for r in rows}
     return got.get("new", 0), got.get("doing", 0)
+
+
+# ---------------------------------------------------------------- lượt B (bot): tin B7/B8, nháp tin nhóm
+def status_message(bug_id, status, path=None):
+    """B7 («fixed») / B8 («notbug») as cau-chu.md words them; the admin note is added as plain text, not in «»."""
+    from .brokers import broker_pronoun
+    row = admin_get(bug_id, path)
+    if not row or status not in ("fixed", "notbug"):
+        return None
+    pn = broker_pronoun(row["broker_id"], path=path)
+    note = (" " + row["admin_note"].strip()) if (row.get("admin_note") or "").strip() else ""
+    if status == "fixed":
+        return (f"✅ Lỗi {pn} báo #{row['id']} ({row['category_name']}, ngày {vntime.fmt(row['created_at'], '%d/%m')}) "
+                f"đã được sửa.{note} {pn.capitalize()} thử lại giúp em nhé. Vẫn còn lỗi thì gõ /baoloi.")
+    return (f"Lỗi {pn} báo #{row['id']} ({row['category_name']}): TrueNest kiểm tra thấy đây không phải lỗi hệ thống."
+            f"{note} Cần hỏi thêm thì gõ /baoloi.")
+
+
+def mark_notified(bug_id, ok, error=None, now_ts=None, path=None):
+    now_ts = float(time.time() if now_ts is None else now_ts)
+    with closing(core.connect(path)) as conn:
+        migrate(conn)
+        conn.execute("UPDATE pilot_bug_reports SET notified_at=?, notify_error=? WHERE id=?",
+                     (now_ts if ok else None, None if ok else (error or "send_failed"), int(bug_id)))
+        conn.commit()
+
+
+def create_draft(source, text, bug_id=None, now_ts=None, path=None):
+    now_ts = float(time.time() if now_ts is None else now_ts)
+    with closing(core.connect(path)) as conn:
+        migrate(conn)
+        cur = conn.execute("INSERT INTO pilot_group_drafts(source,bug_id,text,status,created_at) VALUES(?,?,?,'draft',?)",
+                           (source, bug_id, text, now_ts))
+        conn.commit()
+        return int(cur.lastrowid)
+
+
+def get_draft(draft_id, path=None):
+    with closing(core.connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute("SELECT * FROM pilot_group_drafts WHERE id=?", (int(draft_id),)).fetchone()
+    return dict(row) if row else None
+
+
+_DRAFT_FIELDS = ("status", "text", "sent_at", "error")
+
+
+def set_draft(draft_id, path=None, **fields):
+    bad = set(fields) - set(_DRAFT_FIELDS)
+    if bad:
+        raise ValueError("unknown draft fields: %s" % sorted(bad))
+    if not fields:
+        return
+    with closing(core.connect(path)) as conn:
+        migrate(conn)
+        conn.execute("UPDATE pilot_group_drafts SET " + ",".join(f"{k}=?" for k in fields) + " WHERE id=?",
+                     (*fields.values(), int(draft_id)))
+        conn.commit()
