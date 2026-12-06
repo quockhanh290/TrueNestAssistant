@@ -51,10 +51,13 @@ async def gate(update, context):
     is_start = text == "/start" or text.startswith("/start ")
     if is_start:
         await message.reply_text(TEXTS["T-START"][lang], reply_markup=terms_markup(lang))
-    elif consent.nudge_due(user.id, "tg"):
-        if getattr(message.chat, "type", "private") == "private":
-            await message.reply_text(TEXTS["T-HOLD"][lang], reply_markup=terms_markup(lang))
-        else:
-            await context.bot.send_message(chat_id=user.id, text=TEXTS["T-HOLD"][lang],
-                                           reply_markup=terms_markup(lang))
+    else:
+        kind = consent.hold_kind(user.id)
+        if kind:
+            code = "T-HOLD" if kind == "full" else "T-HOLD-SHORT"
+            if getattr(message.chat, "type", "private") == "private":
+                await message.reply_text(TEXTS[code][lang], reply_markup=terms_markup(lang))
+            else:
+                await context.bot.send_message(chat_id=user.id, text=TEXTS[code][lang],
+                                               reply_markup=terms_markup(lang))
     raise ApplicationHandlerStop

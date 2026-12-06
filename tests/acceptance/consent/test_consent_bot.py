@@ -45,7 +45,7 @@ def test_a_photo_before_agreeing_is_held_too(rw):
     assert _texts(bot, NEWB) == [spec_vi("T-HOLD")]
 
 
-def test_the_second_message_within_a_minute_is_stopped_silently(rw):
+def test_the_second_message_within_a_minute_is_stopped_silently(rw):  # CONSENTNUDGE 06/12
     new_broker(rw)
     bot = RecBot()
     assert run_gate(message_update(bot, NEWB, "tin 1"), bot) is True
@@ -54,7 +54,25 @@ def test_the_second_message_within_a_minute_is_stopped_silently(rw):
     assert _texts(bot, NEWB) == [spec_vi("T-HOLD")]
     rw.clock.advance(31)
     assert run_gate(message_update(bot, NEWB, "tin 3"), bot) is True
-    assert _texts(bot, NEWB) == [spec_vi("T-HOLD")] * 2
+    assert _texts(bot, NEWB) == [spec_vi("T-HOLD"), spec_vi("T-HOLD-SHORT")]
+    assert has_terms_button(bot.sends(NEWB)[1])
+
+
+def test_consentnudge_sequence_full_silent_short_then_full_on_a_new_day(rw):
+    """CONSENTNUDGE 06/12: first of the day T-HOLD; inside 60 s silent; later same day T-HOLD-SHORT + button;
+    new Vietnam day T-HOLD again."""
+    new_broker(rw)
+    bot = RecBot()
+    run_gate(message_update(bot, NEWB, "tin 1"), bot)
+    rw.clock.advance(5)
+    run_gate(message_update(bot, NEWB, "tin 2"), bot)
+    rw.clock.advance(56)
+    run_gate(message_update(bot, NEWB, "tin 3"), bot)
+    assert _texts(bot, NEWB) == [spec_vi("T-HOLD"), spec_vi("T-HOLD-SHORT")]
+    assert all(has_terms_button(c) for c in bot.sends(NEWB))
+    rw.clock.advance(24 * HOUR)
+    run_gate(message_update(bot, NEWB, "tin 4"), bot)
+    assert _texts(bot, NEWB)[-1] == spec_vi("T-HOLD")
 
 
 def test_start_before_agreeing_says_t_start_and_stores_no_profile(rw):
