@@ -19,6 +19,8 @@ import os
 import threading
 import time
 
+from core.rate_window import SlidingWindow
+
 log = logging.getLogger("webapp.public_guard")
 _lock = threading.Lock()
 
@@ -66,6 +68,7 @@ def clear():
     with _lock:
         _suspects.clear()
         _trap_hits.clear()
+    _tight.clear()
 
 
 # ---- Layer 1: honeypot -------------------------------------------------------------------------------------------
@@ -140,6 +143,10 @@ def pre(method, path, ip, headers):
             return None
         if _on("PUBLIC_TRAP") and is_suspect(ip):
             return 429, {"error": "rate_limited"}
+        if _on("PUBLIC_COOKIE_TIER") and path.startswith(("/api/kho", "/api/m/")) and not cookie_ok(headers):
+            if not _tight_hit(ip):
+                log.warning("public_guard no-cookie tight limit ip=%s", _digest(ip)[:8])   # log only, no ops message
+                return 429, {"error": "rate_limited"}
         return None
     except Exception:
         log.warning("public_guard.pre failed", exc_info=True)
@@ -165,3 +172,48 @@ def decorate(handler, status, body, ctype):
     except Exception:
         log.warning("public_guard.decorate failed", exc_info=True)
     return body
+
+
+# ---- Layer 2: functional cookie tn_v ---------------------------------------------------------------------------
+COOKIE = "tn_v"
+COOKIE_MAX_AGE = 12 * 3600
+_tight = SlidingWindow(20, 60.0)
+
+
+def _cookie_value(ts):
+    return "%d.%s" % (ts, _mac("tn_v:%d" % ts, 20))
+
+
+def cookie_ok(headers, now=None):
+    """True when the request carries a valid, unexpired tn_v cookie."""
+    try:
+        raw = headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == COOKIE:
+                ts_s, _, mac = v.partition(".")
+                ts = int(ts_s)
+                now = time.time() if now is None else now
+                return hmac.compare_digest(mac, _mac("tn_v:%d" % ts, 20)) and 0 <= now - ts <= COOKIE_MAX_AGE
+    except Exception:
+        return True          # fail-open
+    return False
+
+
+def _tight_hit(ip):
+    _tight.limit = _int("PUBLIC_TIGHT_PER_MIN", 20)
+    return _tight.hit(_digest(ip), time.monotonic())
+
+
+def set_cookie_header(handler, status, ctype):
+    """Value of a Set-Cookie header for /kho and /m page responses, or None. Never raises."""
+    try:
+        if not _on("PUBLIC_COOKIE_TIER") or not _is_page(handler, status, ctype):
+            return None
+        h = handler.headers
+        secure = ("https" in str(h.get("X-Forwarded-Proto") or "").lower()
+                  or "https" in str(h.get("CF-Visitor") or "").lower())
+        return "%s=%s; Path=/; Max-Age=%d; SameSite=Lax; HttpOnly%s" % (
+            COOKIE, _cookie_value(int(time.time())), COOKIE_MAX_AGE, "; Secure" if secure else "")
+    except Exception:
+        return None

@@ -98,5 +98,41 @@ class TrapTest(GuardBase):
             self.assertEqual(self.req("/kho", ip="5.5.5.5")[0], 200)
 
 
+class CookieTest(GuardBase):
+    ENV = {"PUBLIC_TIGHT_PER_MIN": "3"}
+
+    def test_page_sets_cookie_and_cookie_user_uses_normal_bucket(self):
+        s, _, r = self.req("/kho", ip="21.0.0.1")
+        ck = r.getheader("Set-Cookie")
+        self.assertTrue(ck.startswith("tn_v="), ck)
+        for want in ("SameSite=Lax", "HttpOnly", "Max-Age=43200"):
+            self.assertIn(want, ck)
+        self.assertNotIn("Secure", ck)
+        val = ck.split(";")[0]
+        for _ in range(6):
+            self.assertNotEqual(self.req("/api/kho/market", ip="21.0.0.1", headers={"Cookie": val})[0], 429)
+
+    def test_no_cookie_or_forged_cookie_gets_tight_bucket_but_is_served(self):
+        for i in range(3):
+            self.assertNotEqual(self.req("/api/kho/market", ip="21.0.0.2")[0], 429, i)
+        self.assertEqual(self.req("/api/kho/market", ip="21.0.0.2")[0], 429)
+        for i in range(3):
+            self.assertNotEqual(self.req("/api/kho/market", ip="21.0.0.3", headers={"Cookie": "tn_v=1.deadbeef"})[0], 429)
+        self.assertEqual(self.req("/api/kho/market", ip="21.0.0.3", headers={"Cookie": "tn_v=1.deadbeef"})[0], 429)
+
+    def test_secure_flag_behind_https_proxy_and_expiry(self):
+        _, _, r = self.req("/kho", ip="21.0.0.4", headers={"X-Forwarded-Proto": "https"})
+        self.assertIn("Secure", r.getheader("Set-Cookie"))
+        old = public_guard._cookie_value(1000)
+        self.assertFalse(public_guard.cookie_ok({"Cookie": "tn_v=" + old}))
+        self.assertTrue(public_guard.cookie_ok({"Cookie": "tn_v=" + public_guard._cookie_value(int(__import__("time").time()))}))
+
+    def test_switch_off(self):
+        with patch.dict(os.environ, {"PUBLIC_COOKIE_TIER": "0"}):
+            self.assertIsNone(self.req("/kho", ip="21.0.0.5")[2].getheader("Set-Cookie"))
+            for _ in range(6):
+                self.assertNotEqual(self.req("/api/kho/market", ip="21.0.0.5")[0], 429)
+
+
 if __name__ == "__main__":
     unittest.main()

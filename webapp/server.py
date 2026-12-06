@@ -1078,6 +1078,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        _ck = public_guard.set_cookie_header(self, status, ctype)   # PUBLICGUARD L2
+        if _ck:
+            self.send_header("Set-Cookie", _ck)
         # Telegram WebApp origins
         if urlparse(self.path or "").path in LANDING_PUBLIC_PATHS:
             # LANDINGPRICE + GROUPGATE: the static landing reads the price and the gate switch; only the landing
