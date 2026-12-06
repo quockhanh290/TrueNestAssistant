@@ -35,6 +35,9 @@ _norm/
 ui/**/*.png
 ui/**/*.jpg
 ui/**/*.jpeg
+# ngoai le: tep thuong hieu cua ban landing deploy (BRAND 06/12, xuat tu webapp/static/brand/)
+!ui/mock-landing-2026-11-29/v8/web/apple-touch-icon.png
+!ui/mock-landing-2026-11-29/v8/web/og-landing.jpg
 # sidecar và bản sao lưu của DB
 *.db-wal
 *.db-shm

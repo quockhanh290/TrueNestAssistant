@@ -13,6 +13,11 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 _STATIC = os.path.join(_HERE, "static")
 _LINK_RE = r'<a [^>]*href="\{\{%s\}\}"[^>]*>.*?</a>'
 
+# BRAND 06/12: cung bo favicon voi /m/ va /kho (webapp/share.py FAVICON_LINKS)
+_FAVICON = ('<link rel="icon" type="image/svg+xml" href="/static/brand/favicon.svg">'
+            '<link rel="icon" href="/static/brand/favicon.ico" sizes="48x48">'
+            '<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">')
+
 _META = {
     "vi": ("TrueNest · Kết nối môi giới và người thuê",
            "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản."),
@@ -63,7 +68,7 @@ def page(q_lang=None, accept_language=None):
         '<meta property="og:description" content="%s"><meta property="og:image" content="%s">'
         '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
         '<meta property="og:locale" content="%s">'
-        '<meta name="twitter:card" content="summary_large_image">'
+        '<meta name="twitter:card" content="summary_large_image">' + _FAVICON +
         '<link rel="stylesheet" href="%s"><link rel="stylesheet" href="%s">'
         '<script src="%s"></script><script src="%s" defer></script></head>'
     ) % (lang, lang, escape(title), escape(desc, quote=True), escape(title, quote=True), escape(desc, quote=True),

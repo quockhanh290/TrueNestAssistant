@@ -1697,6 +1697,14 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}"""
 
 
+# BRAND 06/12: favicon logo Rc (tep xuat boi ui/mock-brand-2026-12-05/export_brand.py)
+FAVICON_LINKS = ('<link rel="icon" type="image/svg+xml" href="/static/brand/favicon.svg">'
+                 '<link rel="icon" href="/static/brand/favicon.ico" sizes="48x48">'
+                 '<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">')
+# anh og cua landing (logo + Daisy + Ember), dung cho /gioi-thieu, /kho va /m/ khi trang khong co anh can
+LANDING_OG_IMAGE = "/static/landing/og.jpg"
+
+
 def _og_meta(og):
     """INLINEMODE: Open Graph tags so Telegram builds a link preview (big photo) from a /s/ link."""
     if not og:
@@ -1706,7 +1714,7 @@ def _og_meta(og):
     if og.get("description"):
         out.append(f'<meta property="og:description" content="{_esc(og["description"])}">')
     cands = list(og.get("images") or []) + ([og["image"]] if og.get("image") else [])
-    image = next((str(c) for c in cands if str(c).startswith("/media/")), "")
+    image = next((str(c) for c in cands if str(c).startswith("/media/") or str(c) == LANDING_OG_IMAGE), "")
     if image:
         from db import send_rules
         base = send_rules.public_base_url()

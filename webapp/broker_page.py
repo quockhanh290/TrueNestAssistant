@@ -297,6 +297,8 @@ def _og(page, broker, items, sections, lang):
         image = sections[0][2][0]["photos"][0]
     if not image and page["cover_url"].startswith("/media/"):
         image = page["cover_url"]
+    if not image:  # BRAND 06/12: trang chua co anh can nao -> anh landing thay vi khong co anh
+        image = share.LANDING_OG_IMAGE
     return share._og_meta({"title": title, "description": desc, "image": image})
 
 
@@ -381,13 +383,13 @@ def _renter_href(slug=""):
 
 def _doc(lang, palette, list_style, head, body, slug=""):
     return ('<!DOCTYPE html>\n<html lang="%s" data-palette="%s" data-list="%s" data-scheme="light">\n<head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">%s'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">%s%s'
             '<script>%s</script>'
             '<link rel="stylesheet" href="/static/v3/tokens.css"><link rel="stylesheet" href="/static/v2/app2.css">'
             '<link rel="stylesheet" href="/static/v3/v3.css"><link rel="stylesheet" href="/static/m/m.css"></head>\n'
             '<body data-slug="%s"><main class="tn-page v3-page">%s</main>'
             '<script src="/static/m/m-data.js"></script><script src="/static/m/m.js"></script></body></html>'
-            % (lang, esc(palette), esc(list_style), head, share.SCHEME_JS, esc(slug), body))
+            % (lang, esc(palette), esc(list_style), head, share.FAVICON_LINKS, share.SCHEME_JS, esc(slug), body))
 
 
 def not_found_html(lang="vi"):

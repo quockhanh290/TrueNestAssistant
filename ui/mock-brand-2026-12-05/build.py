@@ -5,6 +5,7 @@ Ra:    ui/mock-brand-2026-12-05/png/NN-ten.png, moi man mot anh, dung co that (6
 Mau lay tu bo cl trong webapp/static/v3/tokens.css (chep gia tri o duoi, ten bien ghi kem); phong tu luu trong
 webapp/static/v2/fonts/. Day la MAU cho Khanh duyet, chua phai code san pham.
 """
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -298,7 +299,20 @@ EMBER_DAISY = {
         _BODY + '<circle cx="12" cy="3.5" r="3.4" fill="currentColor" opacity=".28" stroke="none"/><circle cx="12" cy="3.5" r="1.9" fill="currentColor" stroke="none"/>')),
     "62-ember-kieu-daisy-nen-kem": ("Ember · như Daisy, ăng-ten lửa, nền kem nét cam", _S % (_BODY + _F(_TIP))),
 }
-EMBER_DAISY_COLORS = {"60": (C["ink"], C["clay_d"]), "61": (C["ink"], C["clay_d"]), "62": (C["surface2"], C["clay"])}
+# vong 14 (Khanh: «Logo icon ember co lam ngon lua co 2 mat dc ko?»): ngon lua tron day, khong xoan trong, de cho hai mat
+_FL = ("M12 2.5c.6 3.1 2.6 4.9 4.4 6.8 1.6 1.7 2.6 3.6 2.6 5.7a7 7 0 0 1-14 0c0-2.2 1-3.9 2.2-5.1"
+       ".3 1.4 1 2.3 2 2.7-.3-3.6.9-7.3 2.8-10.1z")
+_DOTS = '<circle cx="9.6" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="14.4" cy="16" r="1.35" fill="currentColor" stroke="none"/>'
+EMBER_EYES = {
+    "119-ember-lua-net-mat-cham": ("Ember · lửa nét, 2 mắt chấm", _S % ('<path d="%s"/>' % _FL + _DOTS)),
+    "120-ember-lua-dac-mat-khoet": ("Ember · lửa đặc, 2 mắt khoét", '<svg viewBox="0 0 24 24">' + _F(_FL) +
+        '<rect x="8.5" y="14.2" width="2.2" height="3.4" rx="1.1" fill="{bg}"/><rect x="13.3" y="14.2" width="2.2" height="3.4" rx="1.1" fill="{bg}"/></svg>'),
+    "121-ember-lua-net-mat-vach": ("Ember · lửa nét, mắt vạch như Daisy", _S % ('<path d="%s"/><path d="M9.8 15v1.4M14.2 15v1.4"/>' % _FL)),
+    "122-ember-lua-net-mat-cuoi": ("Ember · lửa nét, 2 mắt + miệng cười", _S % ('<path d="%s"/>' % _FL +
+        _DOTS.replace('cy="16"', 'cy="14.8"') + '<path d="M10.3 18.2q1.7 1.1 3.4 0"/>')),
+}
+EMBER_DAISY_COLORS = {"60": (C["ink"], C["clay_d"]), "61": (C["ink"], C["clay_d"]), "62": (C["surface2"], C["clay"]),
+                      **{k: (C["surface2"], C["clay"]) for k in ("119", "120", "121", "122")}}
 
 
 def ember_bot_compare(bots=None, note_style=False):
@@ -308,11 +322,11 @@ def ember_bot_compare(bots=None, note_style=False):
       <div style='flex:1'><b style='font:600 15px BVP'>Daisy · đã chốt</b></div>{avatar_html_small(*daisy, 28)}{avatar_html_small(*daisy, 20)}</div>"""
     rows = ""
     for f, (lab, ic) in bots.items():
-        ebg, efg = EMBER_DAISY_COLORS.get(f[:2], (C["ink"], C["clay_d"]))
+        ebg, efg = EMBER_DAISY_COLORS.get(f.split("-")[0], (C["ink"], C["clay_d"]))
         e = (ic.replace("{bg}", ebg), ebg, efg)
         same = (ic.replace("{bg}", C["clay"]), C["clay"], "#ffffff")  # cung nen voi Daisy: chi con hinh de phan biet
         rows += f"""<div style='display:flex;gap:10px;padding:8px 14px;align-items:center;border-bottom:1px solid #eee'>{avatar_html_small(*e, 54)}
-          <div style='flex:1;min-width:0'><b style='font:600 13.5px BVP'>{lab} ({f[:2]})</b>
+          <div style='flex:1;min-width:0'><b style='font:600 13.5px BVP'>{lab} ({f.split("-")[0]})</b>
            <div style='display:flex;gap:7px;align-items:center;margin-top:6px'>{avatar_html_small(*e, 28)}{avatar_html_small(*e, 20)}
             <span style='width:1px;height:20px;background:#ddd;margin:0 3px'></span>
             <span class='mono' style='font-size:10.5px;color:#888'>cùng nền Daisy:</span>{avatar_html_small(*daisy, 20)}{avatar_html_small(*same, 20)}</div></div></div>"""
@@ -655,23 +669,24 @@ def intro_ember():
 
 
 # ------------------------------------------------------------------ 09-11 og:image 1200x630
-def brand_row(col, sz=26, mk=C["clay"]):
+def brand_row(col, sz=26, mk=C["clay"], kind="A"):
     return ("<div style='display:flex;align-items:center;gap:12px'>%s<span style='font:600 %dpx BVP;letter-spacing:-.02em;color:%s'>TrueNest</span></div>"
-            % (mark("A", int(sz * 1.35), "#fff", mk), sz, col))
+            % (mark(kind, int(sz * 1.35), "#fff", mk), sz, col))
 
 
-def og_landing():
+def og_landing(kind="A", ember=None):
+    """kind: dau logo; ember: (icon, nen, net) cua anh dai dien Ember. Mac dinh = ban mau 05/12 (anh 09)."""
     card = lambda icon, bg, fg, name, who, line: f"""<div style='display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:18px;background:{C["surface"]};border:1px solid {C["line"]}'>
       {avatar_html_small(icon, bg, fg, 64)}<div><div style='font:600 26px BVP'>{name} <span style='font-weight:400;color:{C["ink3"]};font-size:20px'>· {who}</span></div>
       <div style='font:400 18px BVP;color:{C["ink2"]};margin-top:3px'>{line}</div></div></div>"""
     return page(1200, 630, f"""<div style='display:grid;grid-template-columns:600px 600px;height:630px'>
      <div style='padding:60px 0 56px 64px;display:flex;flex-direction:column;justify-content:space-between'>
-      {brand_row(C["ink"], 30)}
+      {brand_row(C["ink"], 30, kind=kind)}
       <div style='font:600 54px/1.12 BVP;letter-spacing:-.02em'>Trợ lý cho thuê nhà<br>ở <span style='color:{C["clay"]}'>Đà Nẵng</span></div>
       <div class='mono' style='font-size:20px;color:{C["ink3"]}'>truenest.vn</div></div>
      <div style='padding:96px 64px 0 0;display:flex;flex-direction:column;gap:18px'>
       {card(*AV["daisy"], "Daisy", "môi giới", "Lưu tin, gửi căn, chốt lịch xem")}
-      {card(*AV["ember"], "Ember", "người thuê", "Chỉ căn hợp nhu cầu, có ảnh thật")}
+      {card(*(ember or AV["ember"]), "Ember", "người thuê", "Chỉ căn hợp nhu cầu, có ảnh thật")}
       <div style='height:150px;border-radius:18px;background:url({img("living-02.jpg")}) center/cover'></div>
      </div></div>""")
 
@@ -893,6 +908,9 @@ SHOTS = [
     ("116-Rb-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rb+Rb1", "Rb45", "Rb40"], "Rb · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
     ("117-Rc-to-mong", 1200, 630, lambda: logo_compare(["Mf", "Rc+Rc1", "Rc45", "Rc40"], "Rc · BA NÉT TỔ MỎNG LẠI (mái giữ 5,5) · vòng 13", "Mf")),
     ("118-logo-R-to-mong-chu-ngang", 1200, 630, lambda: lockups(("Ra45", "Ra40", "Rb45", "Rb40", "Rc45", "Rc40"))),
+    *[(f, 640, 640, (lambda ic=ic: avatar(ic.replace("{bg}", C["surface2"]), C["surface2"], C["clay"]))) for f, (_, ic) in EMBER_EYES.items()],
+    ("123-so-sanh-ember-lua-co-mat", 390, 844, lambda: ember_bot_compare(
+        {"62-ember-chot": ("Ember đã chốt · robot ăng-ten lửa", EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]), **EMBER_EYES})),
 ]
 
 
@@ -900,7 +918,10 @@ def main():
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch()
+        only = os.environ.get("ONLY", "")
         for name, w, h, fn in SHOTS:
+            if only and not name.startswith(tuple(only.split(","))):
+                continue
             pg = b.new_page(viewport={"width": w, "height": h})
             src = HERE / "_tmp.html"
             src.write_text(fn(), encoding="utf-8")
@@ -914,6 +935,10 @@ def main():
     (HERE / "_tmp.html").unlink(missing_ok=True)
     # kiem bang anh xam (bo mau): o 20 px hai bot van phai phan biet duoc
     from PIL import Image
+    if os.environ.get("ONLY"):
+        if (OUT / "123-so-sanh-ember-lua-co-mat.png").exists():
+            Image.open(OUT / "123-so-sanh-ember-lua-co-mat.png").convert("L").save(OUT / "124-so-sanh-ember-lua-co-mat-ban-xam.png")
+        return
     Image.open(OUT / "54-so-sanh-ember-bot-canh-daisy.png").convert("L").save(OUT / "55-so-sanh-ember-bot-ban-xam.png")
     Image.open(OUT / "63-so-sanh-ember-kieu-daisy.png").convert("L").save(OUT / "64-so-sanh-ember-kieu-daisy-ban-xam.png")
     print("55-so-sanh-ember-bot-ban-xam (xam)")
