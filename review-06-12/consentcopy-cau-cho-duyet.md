@@ -1,0 +1,40 @@
+# CONSENTCOPY 06/12 — câu chờ Khanh duyệt (chỉ soạn, chưa sửa code)
+
+Ý cần nói rõ ở mọi nơi: phí giới thiệu khách {rate} CHỈ tính cho khách giao dịch với môi giới thông qua hệ thống
+TrueNest (khách TrueNest giới thiệu); KHÔNG tính cho khách của cá nhân môi giới mà môi giới tự quản lý trong TrueNest.
+
+## 0. Hệ thống thật sự tính phí thế nào (đã đọc code `db/deal_source.py`, `db/deals.py`)
+
+| Điểm | Code làm gì | Khớp ý trên? |
+|---|---|---|
+| Khách nào bị tính | `truenest_link()`: chỉ khi môi giới có một lần nhận số khách TrueNest (`renter_contact_intents.contact_released_at`) trong cửa sổ, và giao dịch ghi đúng khách đó (`client_id`) HOẶC căn đã báo «chốt» trên buổi xem của khách đó. Không khớp → `source="own"`, `fee_reason="own_client"`, phí 0. | Khớp: khách tự có của môi giới luôn 0 đồng. |
+| Mốc bắt đầu cửa sổ | Tính từ lúc TrueNest **chuyển số khách cho môi giới** (`contact_released_at`), không phải «ngày đầu tiên hệ thống đưa khách tới» như điều 1.2. | LỆCH CHỮ: nên nói «kể từ ngày TrueNest chuyển liên hệ của khách cho anh/chị», hoặc sửa code. Chờ Khanh chọn. |
+| Mốc kết thúc | Cửa sổ so với **lúc ghi giao dịch** trong app (`now`), không phải ngày ký hợp đồng. | Lệch nhẹ với «chốt trong vòng N ngày». Ghi giao dịch muộn sau N ngày → không tính phí. |
+| Tỉ lệ | Đọc `TRUENEST_FEE_RATE` lúc ghi giao dịch, đóng băng trên deal (`fee_rate`). | Khớp. |
+| Chế độ thử / công tắc tắt | `PILOT_MODE` bật → phí 0, chỉ ghi `fee_shadow_vnd`; `TRUENEST_FEE_ENABLED` tắt → phí 0. | Khớp với «giai đoạn thử chưa thu». |
+| Khách TrueNest chốt căn bất kỳ | Khớp theo `client_id` thì tính dù căn nào, kể cả căn của chính môi giới. | Khớp điều 1.3, cần giữ trong câu mới. |
+| Khách vốn là khách riêng của môi giới, sau đó lại đến qua TrueNest | Chưa kiểm: nếu lần nhận số qua TrueNest gắn vào client cũ thì code sẽ tính phí. | Chưa ai kiểm; cần đo trước khi hứa «khách của cá nhân tôi» không bao giờ bị tính. |
+
+## 1. Bảng câu
+
+| Nơi | Câu cũ nguyên văn | Câu mới đề xuất vi | Câu mới đề xuất en |
+|---|---|---|---|
+| (a) Mini app, Điều khoản sử dụng › điều phí 1.1 (`db/broker_terms.py` `articles`) | «Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest. | «Khách TrueNest» là khách giao dịch với <<pn>> thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. | A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients. |
+| (a) điều 1.2 | «Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới <<pn>>. | «Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho <<pn>>. (khớp code) | The "introduction date" is the first date TrueNest passes the client's contact to you. |
+| (a) điều 2.2 thêm câu mới (sau «Giao dịch chốt sau {win} ngày thì không tính phí.») | — | Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không bị tính phí. | Your own clients that you manage in the TrueNest system carry no fee. |
+| (b) truenest.vn dk.033 | «Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest. | như (a) 1.1, xưng «anh/chị» | như (a) 1.1 |
+| (b) dk.034 | «Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới anh/chị. | như (a) 1.2 | như (a) 1.2 |
+| (b) dk.037 | Mỗi giao dịch với khách TrueNest chốt trong vòng 90 ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng 30% hoa hồng anh/chị nhận được. | Giữ nguyên, thêm câu dk.038b như (a) 2.2 thêm. | Keep; add (a) 2.2 sentence. |
+| (b) dk.028 | Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (30% hoa hồng) áp dụng cho mọi gói, kể cả Premium. | Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí. | Premium does not waive the client introduction fee. The fee (30% of commission) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; your own clients that you manage in the TrueNest system carry no fee. |
+| (b) dk.031 | Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản, phiên bản 2026-12-01). | Bỏ số phiên bản cố định, hoặc đọc phiên bản hiện hành (nếu làm FEEVERSION, số phiên bản sẽ đổi khi đổi phí). | Same. |
+| (b) dk.043 / hd.043 | Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium. | Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn thông qua hệ thống TrueNest. | No. The fee applies on every plan, including Premium, but only to clients who deal with you through the TrueNest system. |
+| (b) idx.109 | Không. Phí giới thiệu chỉ áp dụng đối với khách do TrueNest kết nối theo đúng điều khoản. | Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí. | No. The fee only applies to clients who deal with you through the TrueNest system. Your own clients, even when you manage them in TrueNest, carry no fee. |
+| (c) account/consent_text.py T-START, T-HOLD, T-HOLD-SHORT, T-GRACE-DM, T-BRIDGE | Không câu nào nhắc phí (đã đọc cả 5). | Không cần sửa. | — |
+| (d) Chính sách quyền riêng tư `docs/legal/current/privacy.vi.md` dòng 139 | …số điện thoại và địa chỉ chi tiết không đưa lên trang công khai. | …số điện thoại và địa chỉ chi tiết không đưa lên danh mục cho thuê của hệ thống TrueNest. (đổi văn bản → phải nâng PRIVACY_VERSION + chạy `scripts/legal/stamp_versions.py`) | …phone numbers and detailed addresses never go on the TrueNest rental catalogue. |
+| (d) Mini app nút/thông báo ẩn căn (`webapp/static/v3/pages-listings.js`, `broker_text.py`): «Ẩn khỏi trang công khai», «Hiện lại trên trang công khai», «Đã ẩn {n} căn khỏi trang công khai. …» | (nguyên văn như cột trái) | CẦN KHANH QUYẾT: chỗ này nói trang Môi giới cá nhân `/m/` + kho, không phải danh mục chung. Đề xuất: «Ẩn khỏi danh mục cho thuê», «Hiện lại trên danh mục cho thuê», «Đã ẩn {n} căn khỏi danh mục cho thuê. …» | Hide from the rental catalogue / Show on the rental catalogue / Hid {n} listings from the rental catalogue. … |
+| (d) `db/copylink.py:45` | Chưa có địa chỉ trang công khai. | Chưa có địa chỉ danh mục cho thuê. (cần xem lỗi này hiện cho ai) | — |
+| (d) Đã xong trong CONSENTCOPY: T-SUM màn đồng ý | …không hiện trên trang công khai. | …không hiện trên danh mục cho thuê của hệ thống TrueNest. | …are not shown on the TrueNest rental catalogue. |
+
+Ghi chú: mọi đổi ở (a) là đổi chữ Điều khoản phí → theo điều 6 cần phiên bản phí mới (xem mục FEEVERSION).
+Đổi (d) privacy.vi.md cần nâng PRIVACY_VERSION, khiến mọi người đồng ý lại.
+
