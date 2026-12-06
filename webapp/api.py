@@ -31,6 +31,7 @@ import db.listing_rules as listing_rules  # noqa: E402
 from geo import location_fields  # noqa: E402
 import db.client_rules as client_rules  # noqa: E402
 import db.viewings as viewing_rules  # noqa: E402
+import db.lead_decline  # noqa: E402  (ADMINBROKERS lượt 3)
 from listings import write_core  # noqa: E402
 from media import photo_rules  # noqa: E402
 from media import photos  # noqa: E402
@@ -1706,6 +1707,9 @@ def get_propose(broker_id, request_id):
         "x2": is_x2,
         "x2_info": x2_info,
         "hold_on_submit": hold_on_submit,
+        # ADMINBROKERS lượt 3: «Không có căn hợp» only for a broker who was sent this TrueNest lead
+        "can_decline": db.lead_decline.can_decline(request_id, broker_id),
+        "declined": db.lead_decline.is_declined(request_id, broker_id),
         "priority": priority_block,
         "preselect_ids": ([item["id"] for item in scored[:db.PROPOSE_MAX_LISTINGS]
                            if priority_state["has_window"] is not True
@@ -1713,6 +1717,16 @@ def get_propose(broker_id, request_id):
                            or item["id"] in priority["qualifying_ids"]]
                           if hold_on_submit and not already_submitted else []),
     }, 200
+
+
+def decline_lead(broker_id, request_id):
+    """POST /api/propose/<request_id>/decline - «Không có căn hợp», same function as the bot button
+    (renter.feat_renter_dispatch.nofit_cb). The renter is told nothing."""
+    result = db.lead_decline.decline(request_id, broker_id)
+    if not result.get("ok"):
+        return {"error": "not_lead", "error_vi": "Yêu cầu này không gửi cho bạn."}, 404
+    return {"ok": True, "already": bool(result.get("already")),
+            "text_vi": db.lead_decline.DONE_TEXT_VI}, 200
 
 
 def release_propose_slot(broker_id, request_id):

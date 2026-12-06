@@ -841,6 +841,8 @@ details.v3-disc>summary svg{flex:none}
 .v3-adm-sub{margin:0 4px 6px;font:500 13px/18px var(--f-mono);color:var(--b-ink-2)}
 .v3-adm-hub .tn-sec,.v3-adm-group .tn-sec,.v3-adm-rev .tn-sec,.v3-adm-revone .tn-sec{margin-top:16px}
 .v3-adm-group .tn-row__val,.v3-adm-log .tn-row__val,.v3-adm-rev .tn-row__val,.v3-adm-revone .tn-row__val,.v3-adm-hub .tn-row__val{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums;color:var(--b-ink-2)}
+/* ADMINBROKERS lượt 3: giá trị chữ dài ở hàng phụ, chữ mono như cột giá trị, URL ngắt ở bất kỳ ký tự nào. */
+.tn-row[data-long-val] .tn-row__sub{font:500 13px var(--f-mono);color:var(--b-ink-2);overflow-wrap:anywhere;margin-top:2px}
 .v3-adm-help{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--b-ink-2)}
 .v3-adm-fld{display:block;margin:0 0 6px}
 .v3-adm-fld__l{display:block;margin:0 2px 6px;font-size:14px;color:var(--b-ink-2)}

@@ -205,7 +205,7 @@
   }
 
   App.route('/xbroker/:id', 'TrueNest', function (ctx) {
-    var id = ctx.params.id, releasing = false, sending = false, handle = null;
+    var id = ctx.params.id, releasing = false, declining = false, sending = false, handle = null;
     var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
     /* XBROKER2 R2B: yêu cầu liên MG hỏi "Căn còn trống?" từng căn trước MỖI lần gửi (máy chủ bắt buộc). */
     var isX2 = false, confirming = false, avail = {};
@@ -334,6 +334,9 @@
         if (ls.length > 30) h += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
         h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-sr-box>' + srHtml() + '</div><div data-confirm-box></div>';
       }
+      /* ADMINBROKERS lượt 3: cùng nút với tin «có khách mới» trong bot; máy chủ quyết ai được bấm (can_decline). */
+      if (d.declined) h += '<div class="tn-card v3-gap" role="status" data-declined>' + UI.note('check', 'Đã ghi: bạn không có căn hợp khách này. Lần này không tính là bỏ lỡ khách.') + '</div>';
+      else if (d.can_decline) h += '<button type="button" class="tn-btn tn-btn--soft tn-btn--wide v3-gap" data-decline>Không có căn hợp</button>';
       var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
       var notes = [];
       if (hard.length) notes.push('Đã ẩn các căn không khớp tiêu chí cứng: ' + hard.join(', ') + '.');
@@ -365,6 +368,15 @@
         var k = p.getAttribute('data-pick');
         if (!sel[k] && picked().length >= maxN) { PF.haptic.error(); UI.toast('Chỉ chọn tối đa ' + maxN + ' căn'); return; }
         PF.haptic.select(); sel[k] = !sel[k]; key = API.newKey(); paintSel(); return;
+      }
+      var dec = e.target.closest('[data-decline]');
+      if (dec) {
+        if (declining) return;
+        declining = true; dec.disabled = true; PF.haptic.tap();
+        API.declineLead(id).then(function (r) {
+          declining = false; PF.haptic.success(); UI.toast(r.text_vi || 'Đã ghi'); handle.reload();
+        }, function (er) { declining = false; dec.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(er)); });
+        return;
       }
       var button = e.target.closest('[data-release]');
       if (!button || releasing) return;

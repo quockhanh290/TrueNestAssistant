@@ -744,6 +744,8 @@ ROUTES = [
           lambda r: api.submit_propose(r.broker, r.p["request"],
                                        r.body.get("listing_ids"),
                                        r.body.get("availability")), idempotent=True),
+    Route("POST", "/api/propose/{request}/decline",
+          lambda r: api.decline_lead(r.broker, r.p["request"])),
     Route("POST", "/api/propose/{request}/release",
           lambda r: api.release_propose_slot(r.broker, r.p["request"])),
     Route("GET", "/api/xbroker", lambda r: api.get_xbroker_requests(r.broker)),

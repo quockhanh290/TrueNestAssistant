@@ -114,6 +114,9 @@ def rows(now=None, path=None):
         gaps = _grouped(conn, "SELECT CAST(json_extract(data, '$.broker_id') AS INTEGER), COUNT(*) FROM ops_alerts "
                               "WHERE signal = 'deal_gap' AND status = 'open' GROUP BY 1")
         lead_cut = cfg["lead_reply_hours"] * 3600
+        # lượt 3: a lead the broker answered «Không có căn hợp» (db.lead_decline) is not missed
+        declined = ("AND NOT EXISTS (SELECT 1 FROM lead_declines d WHERE d.request_id = q.request_id "
+                    "AND d.broker_id = q.broker_id) " if _has_table(conn, "lead_declines") else "")
         missed = _grouped(
             conn, "SELECT q.broker_id, COUNT(DISTINCT q.request_id) FROM send_queue q "
                   "JOIN match_requests m ON m.id = q.request_id "
@@ -122,7 +125,7 @@ def rows(now=None, path=None):
                   "AND NOT EXISTS (SELECT 1 FROM match_responses r WHERE r.request_id = q.request_id "
                   "AND r.responder_broker_id = q.broker_id AND r.created_at <= q.sent_at + ?) "
                   "AND NOT EXISTS (SELECT 1 FROM match_slot_history h WHERE h.request_id = q.request_id "
-                  "AND h.broker_id = q.broker_id AND h.held_at <= q.sent_at + ?) GROUP BY q.broker_id",
+                  "AND h.broker_id = q.broker_id AND h.held_at <= q.sent_at + ?) " + declined + "GROUP BY q.broker_id",
             (now - LEAD_WINDOW_DAYS * DAY, now - lead_cut, lead_cut, lead_cut, lead_cut))
         stale = _grouped(
             conn, "SELECT broker_id, COUNT(*) FROM viewings WHERE status IN (%s) AND scheduled_at < ? "

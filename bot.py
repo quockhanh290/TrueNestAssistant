@@ -2848,6 +2848,7 @@ def main():
     app.add_handler(CommandHandler("premium", feat_premium.cmd_premium))
     app.add_handler(CommandHandler("macdinh", feat_intake.cmd_macdinh))
     app.add_handler(CallbackQueryHandler(feat_intake.ldef_cb, pattern=r"^ldef:"))
+    app.add_handler(CallbackQueryHandler(feat_renter_dispatch.nofit_cb, pattern=r"^nofit:"))
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
     app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
     app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,

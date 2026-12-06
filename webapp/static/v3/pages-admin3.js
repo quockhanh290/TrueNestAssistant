@@ -132,8 +132,12 @@
     return out;
   }
   function isChanged(it) { return it.source === 'db' && it.key !== 'PILOT_MODE'; }
+  /* ADMINBROKERS lượt 3: giá trị chữ dài (link mời nhóm...) xuống hàng phụ dưới nhãn để nhãn nằm gọn một dòng ở 390–430px. */
+  var LONG_TEXT = 16;
   function valRow(it) {
-    return U3.row({ btn: 'data-akey="' + esc(it.key) + '"', icon: ROW_ICON[it.key] || 'settings', label: it.label_vi, val: fmtVal(it, it.value) + (isChanged(it) ? ' · đã đổi' : '') });
+    var v = fmtVal(it, it.value), tag = isChanged(it) ? ' · đã đổi' : '';
+    if (it.type === 'text' && v.length > LONG_TEXT) return U3.row({ btn: 'data-akey="' + esc(it.key) + '"', icon: ROW_ICON[it.key] || 'settings', label: it.label_vi, sub: v + tag, attrs: ' data-long-val' });
+    return U3.row({ btn: 'data-akey="' + esc(it.key) + '"', icon: ROW_ICON[it.key] || 'settings', label: it.label_vi, val: v + tag });
   }
   function whenText(at) { return UI.fmtDateTime(at) || ''; }
   function auditLine(a, items) {

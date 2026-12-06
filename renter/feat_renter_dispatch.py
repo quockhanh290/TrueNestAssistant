@@ -31,6 +31,35 @@ def _board_markup(request_id):
         "Xem yêu cầu", url=f"https://t.me/{username}?startapp=x_{tail}")]])
 
 
+def _nofit_button(payload):
+    """ADMINBROKERS lượt 3: «Không có căn hợp» under a TrueNest renter lead (send_queue kind renter_lead only)."""
+    from db import lead_decline
+    request_id = payload.get("request_id") or ""
+    if payload.get("_kind") != renter_scan.LEAD_KIND or not request_id:
+        return None
+    data = lead_decline.CALLBACK_PREFIX + request_id
+    if len(data.encode("utf-8")) > 64:
+        return None
+    return InlineKeyboardButton(lead_decline.BUTTON_TEXT_VI, callback_data=data)
+
+
+async def nofit_cb(update, ctx):
+    """nofit:<request_id> - record «không có căn» (db.lead_decline). The renter is told nothing. A second tap only
+    repeats the sentence as a toast; another broker's button answers silently."""
+    from db import lead_decline
+    query = update.callback_query
+    request_id = (query.data or "")[len(lead_decline.CALLBACK_PREFIX):]
+    result = lead_decline.decline(request_id, query.from_user.id)
+    if not result.get("ok"):
+        await query.answer()
+        return
+    if result.get("already"):
+        await query.answer(lead_decline.DONE_TEXT_VI)
+        return
+    await query.answer()
+    await ctx.bot.send_message(chat_id=query.from_user.id, text=lead_decline.DONE_TEXT_VI)
+
+
 # FLOWFIX-B F4/F5: broker-bot texts that used to be words only now carry one button to the right Mini App screen.
 # Labels are the ones already on screen: feat_viewings ("Xem lịch trong app"), feat_remind_viewings
 # (VIEWING_APP_TEXT, OUTCOME_APP_TEXT) and feat_clients ("Xem khách"). No new words.
@@ -260,6 +289,9 @@ async def send_tick(ctx):
         if payload.get("limited") == "debt":
             from account import debt_text
             rows.append([InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))])
+        nofit = _nofit_button(payload)
+        if nofit:
+            rows.append([nofit])
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))
