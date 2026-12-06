@@ -52,6 +52,9 @@ def test_web_preferences_labels_match_bot_labels(tmp_path, monkeypatch):
     got = {item["key"]: item["label"].lstrip("🎯📉🎁📅📰🔔 ")
            for item in payload["prefs"] if item["key"] != "notify_news"}
     expected_keys = {"notify_match", "notify_quality", "notify_trial", "notify_booking",
-                     "notify_viewing", "notify_digest", "notify_followup"}
+                     "notify_viewing", "notify_digest", "notify_followup",
+                     # PILOTBUG 06/12: tuỳ chọn thật của môi giới (nút «Tắt thông báo này» của tin nhắc 1/3/7 tắt nó,
+                     # bật lại ở /thongbao của bot hoặc Cài đặt → Thông báo), nhãn chung «Nhắc việc dùng thử».
+                     "notify_pilot"}
     assert set(got) == expected_keys == set(db.NOTIFY_PREFS)
     assert got == db.NOTIFY_PREF_LABELS

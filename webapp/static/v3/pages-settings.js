@@ -724,9 +724,11 @@
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ'],
     notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử liên môi giới, và khi gói Premium hết hạn'],
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối'],
-    notify_news: ['bolt', 'Tính năng mới của TrueNest']
+    notify_news: ['bolt', 'Tính năng mới của TrueNest'],
+    /* PILOTBUG: câu phụ chờ Khanh duyệt sáng 07/12 */
+    notify_pilot: ['clipboard', 'Nhắc việc nên thử ngày 1, 3, 7 khi đang dùng thử']
   };
-  var NOTIFY_GROUPS = [['Việc cần làm', ['notify_match', 'notify_booking', 'notify_viewing', 'notify_followup']], ['Khác', ['notify_quality', 'notify_trial', 'notify_digest', 'notify_news']]];
+  var NOTIFY_GROUPS = [['Việc cần làm', ['notify_match', 'notify_booking', 'notify_viewing', 'notify_followup']], ['Khác', ['notify_quality', 'notify_trial', 'notify_digest', 'notify_pilot', 'notify_news']]];
   function notifyRow(p) {
     var meta = PREF_UI[p.key] || ['alert', ''], name = UI.stripLeadingEmoji(p.label || p.key);
     return U3.row({ icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
