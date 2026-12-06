@@ -114,8 +114,9 @@ def test_terms_sentence_reads_the_same_grace_value(monkeypatch):
     assert broker_terms.numbers()["grace_days"] == 7
     put("DEBT_GRACE_DAYS", 14)
     assert broker_terms.numbers()["grace_days"] == 14
-    monkeypatch.setattr(broker_terms, "fee_overdue", lambda *a, **k: {"count": 1, "total_vnd": 500000, "oldest_overdue_days": 1})
-    assert "đã quá 14 ngày" in broker_terms.first_block_text(1)
+    # FEEPAUSE (Khanh 06/12/2026): the approved pause sentence names no number of days, so the grace value can no
+    # longer go stale in it; the terms (numbers above) stay the one place the broker reads it.
+    assert "14" not in broker_terms.first_block_text(1) and "7 ngày" not in broker_terms.first_block_text(1)
 
 
 # ------------------------------------------------------------------------------------------ 8. debt gate switch

@@ -285,14 +285,14 @@ def lead_limited_text(broker_id, path=None):
 
 
 def first_block_text(broker_id, path=None):
-    """Q7 sentence 2: said once when the broker is first stopped (the 7 is db.deals.DEBT_GRACE_DAYS)."""
+    """Q7 sentence 2: said once per debt period when the broker is first stopped. FEEPAUSE (Khanh 06/12/2026) approved
+    the wording word for word with "bạn"; the address follows the broker's chosen pronoun like every bot sentence
+    ("bạn" when none is chosen, so the default reads exactly as approved)."""
     from .brokers import broker_pronoun
-    from .deals import debt_grace_days
     pn = broker_pronoun(broker_id, path=path)
-    debt = fee_overdue(broker_id, path=path)
-    return (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí {_vnd(debt['total_vnd'])} "
-            f"đã quá {debt_grace_days(path)} ngày. Khách đang hẹn xem vẫn giữ nguyên. "
-            f"Thanh toán xong là nhận lại ngay.")
+    return (f"{pn[:1].upper() + pn[1:]} đang có khoản phí giới thiệu khách chưa thanh toán. "
+            f"TrueNest tạm ngừng chuyển khách mới cho {pn} tới khi thanh toán xong. "
+            f"Tin đăng và khách hiện có vẫn dùng bình thường.")
 
 
 FIRST_BLOCK_RETRY_SECONDS = 3600   # a failed sentence-2 send is retried at most once an hour

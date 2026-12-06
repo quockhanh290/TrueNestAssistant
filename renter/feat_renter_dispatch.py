@@ -143,8 +143,9 @@ async def send_first_block_notices(ctx):
         try:
             await ctx.bot.send_message(
                 chat_id=broker_id, text=broker_terms.first_block_text(broker_id),
+                # FEEPAUSE (Khanh 06/12): «Đã thanh toán» opens the DEBTGATE bill upload (/v3/pay), same as DEBTGATE
                 reply_markup=InlineKeyboardMarkup(
-                    [[InlineKeyboardButton("Thanh toán phí", web_app=WebAppInfo(url=debt_text.pay_url()))]]),
+                    [[InlineKeyboardButton("Đã thanh toán", web_app=WebAppInfo(url=debt_text.pay_url()))]]),
                 **_fee_pass(ctx.bot))        # fee message: passes the broker bot's test-group send door
             broker_terms.mark_first_block_sent(broker_id)
         except Exception as exc:

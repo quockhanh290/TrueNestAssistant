@@ -776,9 +776,9 @@ def _limited_run(w, setup):
 
 
 def _assert_limited(w, rid, mr, bot):
-    # FEEBLOCK Q7 sentence 2 ("Từ hôm nay ... tạm ngừng nhận khách") is sent to every newly blocked broker; it is
-    # not a lead message, so it is set aside here (tests/test_feeblock_01_12.py covers it).
-    bot.calls[:] = [c for c in bot.calls if not str(c.get("text") or "").startswith("Từ hôm nay")]
+    # FEEBLOCK Q7 sentence 2 (FEEPAUSE 06/12 wording "... tạm ngừng chuyển khách mới ...") is sent to every newly
+    # blocked broker; it is not a lead message, so it is set aside here (tests/test_feeblock_01_12.py covers it).
+    bot.calls[:] = [c for c in bot.calls if "tạm ngừng chuyển khách mới" not in str(c.get("text") or "")]
     assert bot.count_to(B3) == 0, "no matching listing, no message"
     assert bot.count_to(B1) == 1
     call = bot.to(B1)[0]

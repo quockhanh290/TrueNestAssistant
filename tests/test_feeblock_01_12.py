@@ -262,8 +262,11 @@ def test_q7_sentence_2_goes_out_from_send_tick_without_any_lead_and_only_once(rw
     mine = _mine(_tick(rw))
     assert len(mine) == 1, mine
     pn = prod("db.brokers").broker_pronoun(L)
-    assert mine[0][1] == (f"Từ hôm nay {pn} tạm ngừng nhận khách TrueNest mới vì khoản phí 1.500.000 ₫ "
-                          "đã quá 7 ngày. Khách đang hẹn xem vẫn giữ nguyên. Thanh toán xong là nhận lại ngay.")
+    # FEEPAUSE (Khanh 06/12/2026): the approved wording replaces the 01/12 one; the button is «Đã thanh toán»
+    assert mine[0][1] == (f"{pn[:1].upper() + pn[1:]} đang có khoản phí giới thiệu khách chưa thanh toán. "
+                          f"TrueNest tạm ngừng chuyển khách mới cho {pn} tới khi thanh toán xong. "
+                          "Tin đăng và khách hiện có vẫn dùng bình thường.")
+    assert [b.text for b in mine[0][2]] == ["Đã thanh toán"]
     assert mine[0][2][0].web_app.url.endswith("/v3/pay")
     assert not _mine(_tick(rw)), "the next tick (and a restart: the state is in the database) is silent"
 
@@ -301,7 +304,7 @@ def test_q7_a_new_period_after_all_overdue_fees_were_paid_says_it_again(rw):
 def test_q7_sentence_2_is_the_first_thing_the_broker_gets_from_the_tick(rw):
     rw.named_broker(L)
     owe(rw, L, 9)
-    assert _mine(_tick(rw))[0][1].startswith("Từ hôm nay")
+    assert "tạm ngừng chuyển khách mới" in _mine(_tick(rw))[0][1]
 
 
 def test_q7_forbidden_send_is_handled_for_the_debt_period_and_never_resent(rw):
@@ -378,3 +381,36 @@ def test_v2_terms_required_navigates_inside_the_webview_not_to_the_outside_brows
     probe = json.loads(out)
     assert probe["same"] is True and probe["other"] is False
     assert probe["hook_calls"] == [["assign", "https://app.test/v3/terms"]], probe       # no openLink, no window.open
+
+
+# --- FEEPAUSE (Khanh 06/12/2026): every plan, paused while owing, back after paying, nobody paused while the fee is off
+
+def test_feepause_fee_switch_off_pauses_nobody_and_says_nothing(rw, monkeypatch):
+    rw.named_broker(L)
+    owe(rw, L, 30)
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "false")
+    assert terms().is_fee_blocked(L) is False
+    assert prod("db.match")._broker_refusal(L) is None
+    assert not _mine(_tick(rw)), "fee waived: no pause notice"
+
+
+def test_feepause_owing_pauses_then_paying_reopens_and_the_notice_went_once(rw):
+    from feeblock_harness import pay
+    rw.named_broker(L)
+    deal = owe(rw, L, 9)
+    assert prod("db.match")._broker_refusal(L)["kind"] == "debt"
+    first = _mine(_tick(rw))
+    assert len(first) == 1 and [b.text for b in first[0][2]] == ["Đã thanh toán"]
+    assert not _mine(_tick(rw)) and not _mine(_tick(rw)), "the pause notice is said exactly once"
+    pay(rw, deal)
+    assert prod("db.match")._broker_refusal(L) is None
+    assert terms().is_fee_blocked(L) is False
+    assert not _mine(_tick(rw)), "paying says nothing new"
+
+
+def test_feepause_paid_premium_is_paused_too(rw):
+    from feeblock_harness import premium
+    premium(rw, L)
+    owe(rw, L, 9)
+    assert prod("db.match")._broker_refusal(L)["kind"] == "debt"
+    assert len(_mine(_tick(rw))) == 1
