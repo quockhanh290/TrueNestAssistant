@@ -125,3 +125,7 @@ Câu chữ phía khách:
 1. Ngưỡng nhãn giảm giá cho khách: giảm ≥ 3% so với mốc cao nhất 60 ngày — đồng ý hay đổi số?
 2. Khách có nên thấy «Có ảnh mới» không, hay chỉ giá?
 3. Màn Quản trị: có cần nút «Xem tin nguồn» mở thẳng thẻ kho của môi giới nguồn không (thêm 1 chạm)?
+4. **Cập nhật căn trùng (DUPUPDATE) đang ghi là «Gom căn trùng» (`dedup_merge`), không phải «Môi giới tự sửa».**
+   Đây là lúc môi giới gửi lại tin của chính căn mình, máy nhận ra trùng rồi môi giới bấm «Cập nhật». Nó vừa
+   giống (1) «gửi tin mới cho căn cũ», vừa giống (2) «cập nhật căn trùng». Hiện làm theo (2), kèm mã tin mới và
+   môi giới. Khanh xác nhận giữ như vậy hay chuyển sang «Môi giới tự sửa»? (chờ Khanh duyệt sáng)

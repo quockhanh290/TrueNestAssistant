@@ -16,6 +16,7 @@ import logging
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
+from db import listing_history
 from core.utils import get_pronoun, webapp_url
 from db import bridge as bridge_db
 from db import listing_defaults as LD
@@ -194,7 +195,7 @@ async def ldf_cb(update, ctx):
     labels = LD.finish_onboarding(uid, picks)
     parsed = dict(listing.get("parsed") or {})
     if LD.apply_defaults(uid, parsed):                       # the post's own values win (apply_defaults)
-        db.update_listing(listing_id, parsed=parsed)
+        listing_history.update_as_broker(listing_id, parsed=parsed)
     text = C2["vi"].format(list=", ".join(labels)) if labels else C2_NONE["vi"]
     await _edit(q, "defaults_c2", text, None)
     await _resume(q, ctx, uid, listing_id, chat_id)

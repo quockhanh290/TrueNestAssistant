@@ -22,6 +22,7 @@ from telegram.ext import ContextTypes
 
 from core import config
 import db
+from db import listing_history
 import db.money as money
 import db.listing_rules as listing_rules
 from db import listing_defaults
@@ -470,7 +471,7 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
             for file_id in added:
                 photos = listing_photos.add_entry(
                     photos, telegram_file_id=file_id)
-            db.update_listing(listing["id"], photos=photos)
+            listing_history.update_as_broker(listing["id"], photos=photos)
             _start_photo_store(
                 listing["id"],
                 [entry["id"] for entry in photos[-len(added):]])
@@ -868,7 +869,7 @@ async def _undo_adopted_photos(q, ctx, uid, payload):
     entries = listing_photos.list_entries(listing)
     for entry_id in ids:
         entries, _ = listing_photos.delete_entry(entries, entry_id)
-    db.update_listing(listing_id, photos=entries)
+    listing_history.update_as_broker(listing_id, photos=entries)
     await q.edit_message_text("Em đã bỏ ảnh vừa thêm rồi ạ ✓")
 
 
@@ -1768,7 +1769,7 @@ async def kept_paste_callback(update, ctx):
         for file_id in pending[:accepted]:
             photos = listing_photos.add_entry(
                 photos, telegram_file_id=file_id)
-        db.update_listing(listing["id"], photos=photos)
+        listing_history.update_as_broker(listing["id"], photos=photos)
         _start_photo_store(
             listing["id"], [entry["id"] for entry in photos[-accepted:]])
         if refused:
@@ -3149,7 +3150,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
                 entries = listing_photos.list_entries(listing)
                 for file_id in file_ids[:accepted]:
                     entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
-                db.update_listing(listing["id"], photos=entries)
+                listing_history.update_as_broker(listing["id"], photos=entries)
                 _start_photo_store(
                     listing["id"],
                     [entry["id"] for entry in entries[-accepted:]])
@@ -3468,7 +3469,7 @@ async def move_recent_photos(update, ctx, uid, text, *, forward_source=None):
         return False
     for entry in gone:
         entries, _ = listing_photos.delete_entry(entries, entry["id"])
-    db.update_listing(old["id"], photos=entries)
+    listing_history.update_as_broker(old["id"], photos=entries)
     ctx.user_data.pop("photo_moveable", None)
     old_label = paste_drafts.photo_target_label(old)
     if forward_source:   # WAFIX4: a bridge post keeps its channel
@@ -3514,13 +3515,13 @@ async def _photos_back_to_old_post(q, ctx, uid, token):
         if hit:
             for entry in hit:
                 entries, _ = listing_photos.delete_entry(entries, entry["id"])
-            db.update_listing(listing["id"], photos=entries)
+            listing_history.update_as_broker(listing["id"], photos=entries)
     entries = listing_photos.list_entries(old)
     added = []
     for file_id in photos:
         entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
         added.append(entries[-1]["id"])
-    db.update_listing(old["id"], photos=entries)
+    listing_history.update_as_broker(old["id"], photos=entries)
     _start_photo_store(old["id"], added)
     await q.edit_message_text(
         f"Em đã trả {len(photos)} ảnh về bài cũ «{paste_drafts.photo_target_label(old)}» rồi nhé ✓")
@@ -5502,7 +5503,7 @@ def _save_confirmed_district(listing_id, district):
         parsed["guessed_fields"] = guessed
     else:
         parsed.pop("guessed_fields", None)
-    db.update_listing(listing_id, parsed=parsed)
+    listing_history.update_as_broker(listing_id, parsed=parsed)
 
 
 async def _edit_area_back_to_summary(q, uid, confirming, listing):
@@ -5575,7 +5576,7 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # confirming this draft explicitly, so let it through.
     parsed = dict(l.get("parsed") or {})
     parsed.pop("guessed_fields", None)
-    db.update_listing(lid, parsed=parsed)
+    listing_history.update_as_broker(lid, parsed=parsed)
     await _finalize_after_confirm(q, ctx, uid, lid,
                                   q.message.chat_id, via_callback=True)
     after = db.get_listing(lid)
@@ -6400,7 +6401,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
             entry_ids.append(existing["id"])
             used_ids.add(existing["id"])
         if entries:
-            db.update_listing(listing_id, photos=entries)
+            listing_history.update_as_broker(listing_id, photos=entries)
     entry_ids = list(entry_ids)
     receipt_started = photo_store.has_receipt_attempt(listing_id, entry_ids)
 
@@ -6415,7 +6416,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
             if listing:
                 entries = listing_photos.set_web_url(
                     listing_photos.list_entries(listing), entry_id, key)
-                db.update_listing(lid, photos=entries)
+                listing_history.update_as_broker(lid, photos=entries)
             if getattr(photos_mod, "R2_ENABLED", False) and key.startswith("/media/"):
                 photo_store.record_retry(lid, entry_id, "r2")   # PHOTOFIX2
         db.add_photo_hash(lid, key, dhash, phash)
@@ -6777,7 +6778,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
             if error:
                 errors.append(error)
         old_raw = l.get("raw_text") or ""
-        db.update_listing(listing_id, raw_text=(old_raw + "\n" + txt).strip())
+        listing_history.update_as_broker(listing_id, raw_text=(old_raw + "\n" + txt).strip())
         fresh = db.get_listing(listing_id)
         phone_note = listing_rules.phone_change_notice(
             old_phone, (fresh.get("parsed") or {}).get("primary_phone"))
@@ -6994,7 +6995,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption, offer
                     errors.append(error)
     else:
         errors = []
-    db.update_listing(listing_id, photos=photos, raw_text=raw)
+    listing_history.update_as_broker(listing_id, photos=photos, raw_text=raw)
     _start_photo_store(listing_id, [photos[-1]["id"]])
     l = db.get_listing(listing_id)
     phone_note = listing_rules.phone_change_notice(
@@ -7145,7 +7146,7 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         note = handoff_listing.get("private_note") or ""
         if "[bot_handoff_pending]" not in note:
             if handoff_listing:
-                db.update_listing(listing_id,
+                listing_history.update_as_broker(listing_id,
                                   private_note=(note + "\n[bot_handoff_pending]").strip())
         ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": "web_required_fields",
                                       "remaining": [], "prompt_fields": []}
@@ -7714,7 +7715,7 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     raw = listing["raw_text"]
     if caption:
         raw = (raw + "\n" + caption).strip()
-    db.update_listing(listing_id, raw_text=raw)
+    listing_history.update_as_broker(listing_id, raw_text=raw)
 
     still = result.get("missing_fields", [])
     await natural_delay(update)
@@ -8722,7 +8723,7 @@ async def _handle_answer(update, ctx, awaiting, text):
     still = write_core._critical_missing({**listing, "parsed": parsed})
     retained = [m for m in listing.get("missing_fields", [])
                 if m not in listing_rules.REQUIRED_LISTING_FIELDS]
-    dropped = db.update_listing(
+    dropped = listing_history.update_as_broker(
         listing_id, parsed=parsed,
         missing_fields=list(dict.fromkeys(retained + still)), lenient=True)
     if dropped:
@@ -8731,7 +8732,7 @@ async def _handle_answer(update, ctx, awaiting, text):
                 parsed[dropped_field] = previous_parsed[dropped_field]
             else:
                 parsed.pop(dropped_field, None)
-        db.update_listing(listing_id, parsed=parsed, lenient=True)
+        listing_history.update_as_broker(listing_id, parsed=parsed, lenient=True)
         await reply(
             "\n".join(_dropped_field_messages(dropped, parsed, broker_id=uid)))
         return  # keep awaiting this answer

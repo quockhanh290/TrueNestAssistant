@@ -328,6 +328,14 @@ def _parsed_for(parsed, option, mark):
 
 
 def apply(broker_id, listing_id, choice, *, source, **_kw):
+    """LISTINGHIST: the broker's own answer to the several-home-types question (split / pick one), so every
+    write of it, copies included, is 'broker_edit' by that broker."""
+    from db import listing_history
+    with listing_history.change_source("broker_edit", actor_id=broker_id):
+        return _apply(broker_id, listing_id, choice, source=source, **_kw)
+
+
+def _apply(broker_id, listing_id, choice, *, source, **_kw):
     """Answer the question of one draft. ``choice``: "0".."n", "both", "all" or a list of index strings.
 
     Writes bedrooms + rent (+ range) on the draft, and makes one copy (same text, same photo entries and

@@ -108,6 +108,18 @@ def clear(conn):
             raise
 
 
+def update_as_broker(listing_id, **fields):
+    """db.update_listing for a write the broker made (bot: photos, text, answers): source 'broker_edit' with the
+    listing owner as actor. A source already declared by the caller (dedup_merge, ai_reparse...) is kept."""
+    import db
+    if _CTX.get() is not None:
+        return db.update_listing(listing_id, **fields)
+    row = db.get_listing(listing_id, path=fields.get("path"))
+    owner = row.get("broker_id") if isinstance(row, dict) else None
+    with change_source("broker_edit", actor_id=owner if isinstance(owner, int) else None):
+        return db.update_listing(listing_id, **fields)
+
+
 # ---------------------------------------------------------------- schema
 
 _DDL = """

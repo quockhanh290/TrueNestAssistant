@@ -936,8 +936,11 @@ def _migrate_area_levels(conn):
         levels = locations.area_levels(parsed.get("district"))
         if levels.get("ward"):
             parsed["ward"] = levels["ward"]
+            from . import listing_history
+            listing_history.stamp(conn, "system")     # LISTINGHIST: schema migration
             conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
                          (json.dumps(parsed, ensure_ascii=False), row["id"]))
+            listing_history.clear(conn)
             listing_updates += 1
     if client_updates or listing_updates:
         log.info("area-level backfill: clients=%d listings=%d", client_updates, listing_updates)

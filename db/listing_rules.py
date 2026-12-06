@@ -1757,8 +1757,11 @@ def dedupe_stored_highlights(dry_run=False):
         before = translations.public_source_content(db.get_listing(lid))
         parsed["highlights"] = new
         with closing(connect()) as conn:
+            from db import listing_history
+            listing_history.stamp(conn, "system")     # LISTINGHIST: clean-up script
             conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
                          (json.dumps(parsed, ensure_ascii=False), lid))
+            listing_history.clear(conn)
             conn.commit()
         translations.rehash_after_highlight_drop(lid, before)
     return {"checked": checked, "changed": changed, "removed": removed}

@@ -1308,7 +1308,10 @@ def mark_broker(listing_id, path=None, *, expected_text=None):
             if current.strip() != str(expected_text).strip():
                 conn.rollback()
                 return False
+        from . import listing_history     # LISTINGHIST: callers are broker saves (edit, submit, confirm text)
+        listing_history.stamp(conn, "broker_edit")
         conn.execute("UPDATE tg_listings SET description_source='broker' WHERE id=?", (listing_id,))
+        listing_history.clear(conn)
         conn.commit()
     return True
 
