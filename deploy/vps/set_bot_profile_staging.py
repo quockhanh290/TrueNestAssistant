@@ -22,7 +22,7 @@ BROKER = {
         "description": (
             '🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng.\n'
             '\n'
-            '📥 Lưu tin đăng vào danh mục cho thuê – Chuyển tiếp tin Telegram, Zalo, WhatsApp, em tự lưu.\n'
+            '📥 Lưu tin đăng vào danh mục cho thuê – Chuyển tiếp tin, em tự lưu.\n'
             '🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin.\n'
             '📅 Đặt lịch xem – Khách tự đặt, em chốt lịch.\n'
             '👥 Quản lý khách – Ghi nhu cầu, em lọc căn phù hợp.\n'
