@@ -27,3 +27,18 @@ Admin (`ADMIN_TELEGRAM_ID`) và mọi tài khoản trong `UNLIMITED_TELEGRAM_IDS
 1. Câu trên duyệt nguyên văn.
 2. Khách từ trang `/kho` (nút «Xin xem» → bot khách `k_…`, mã chỉ tới một căn kho còn sống) tính là đến qua link môi giới: cho qua ở chế độ 1 và nhớ lâu dài.
 3. Không làm màn riêng cho lỗi 403 ở mini app khách.
+
+## Lượt 2 (05/12) — câu mới CHỜ KHANH DUYỆT
+
+Câu gửi khách không đổi (bản đã duyệt ở trên). Đổi cách gửi: tối đa 1 lần mỗi 60 giây cho mọi tin, kể cả `/start`; nút bấm trong 60 giây đó chỉ tắt vòng quay, không hiện lại câu.
+
+Mini app khách: lỗi 403 `renter_closed` ở mọi màn khách mở màn «TrueNest» (`/v3/me/closed`) hiện đúng câu đã duyệt (Việt nếu ngôn ngữ app là Việt, còn lại Anh). Không có chữ mới.
+
+| Chỗ | Câu (chỉ tiếng Việt, admin/ops đọc) |
+|---|---|
+| Quản trị, giải thích `RENTERGATE_MODE` (sửa) | 1 = chỉ khách đến qua link môi giới gửi; 2 = thêm thành viên nhóm Telegram khách thử nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/, /m/ và /kho không bị chặn. |
+| Quản trị, lỗi khi lưu (chế độ 2 mà mã nhóm trống/không phải số âm, hoặc mã nhóm sai dạng) | Chế độ 2 cần mã nhóm khách thử nghiệm là số âm (ví dụ -100…). Đặt «Mã nhóm khách thử nghiệm» trước rồi chọn chế độ 2. |
+| Bot ops, một lần mỗi tiến trình khi chế độ 2 mà mã nhóm trống/sai | Cổng khách thuê đang ở chế độ 2 nhưng mã nhóm khách thử nghiệm trống hoặc sai, nên mọi khách không qua link môi giới đều bị chặn. Vào Quản trị › Khách thuê để đặt mã nhóm (số âm) hoặc đổi chế độ. |
+
+Nguồn: lỗi lưu ở `db/settings.py::RENTERGATE_GROUP_TEXT_VI`; câu ops ở `renter/renter_text.py::RENTERGATE_OPS_NO_GROUP`.
+Mục landing (Ember, /kho) đã bỏ theo đề bài sửa: landing không có link /kho và không có nút mở bot khách.

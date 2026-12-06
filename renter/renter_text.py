@@ -3755,5 +3755,11 @@ _RENTERGATE = {
 }
 
 
+# Ops bot, once per process: mode 2 chosen but the renter test group id is missing / not a negative number. CHO DUYET.
+RENTERGATE_OPS_NO_GROUP = ("Cổng khách thuê đang ở chế độ 2 nhưng mã nhóm khách thử nghiệm trống hoặc sai, nên mọi khách "
+                           "không qua link môi giới đều bị chặn. Vào Quản trị › Khách thuê để đặt mã nhóm (số âm) "
+                           "hoặc đổi chế độ.")
+
+
 def rentergate_text(lang):
     return _RENTERGATE.get(lang, _RENTERGATE["en"])

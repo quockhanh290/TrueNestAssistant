@@ -18,18 +18,16 @@ In every mode the admin (ADMIN_TELEGRAM_ID) and the owner test accounts (UNLIMIT
 The landing page and a bare t.me link are NOT broker links.
 
 The public pages /s/<token> and /m/<name> never call this module. Data is never touched.
-Mode 2 keeps the group_gate semantics (core/group_gate.py on claude/groupgate-0512, not on main yet, hence a copy):
-pass cached 10 min, refusal 1 min, Telegram error -> member confirmed within 24 h passes.
+Mode 2 uses GROUPGATE's membership rule and getChatMember call (core/group_gate.py: member_ok, NotMember, _fetch_http
+with the renter bot token) with its own cache: pass 10 min, refusal 1 min, Telegram error -> member confirmed within
+24 h passes. Mode 2 with no valid group id blocks everyone outside the other rules and tells ops once (like GROUPGATE).
+The refusal line goes out at most once per 60 s per renter, for every message including /start.
 """
-import json
 import logging
 import os
 import sqlite3
 import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from contextlib import closing
 
 log = logging.getLogger("rentergate")
@@ -40,15 +38,14 @@ POSITIVE_TTL = 600
 NEGATIVE_TTL = 60
 GRACE_SECONDS = 24 * 3600
 NOTICE_GAP = 60
-HTTP_TIMEOUT = 5
-OK_STATUSES = frozenset({"creator", "administrator", "member"})
 OPEN_REQUEST_STATUSES = ("open", "proposed", "chosen")
 
 _clock = time.time
 _lock = threading.Lock()
 _cache = {}        # uid -> (member: bool, checked_at)
 _last_ok = {}      # uid -> last time Telegram confirmed membership
-_notice_at = {}    # uid -> last refusal reply to a non-/start message
+_notice_at = {}    # uid -> last refusal reply (any message, /start included)
+_ops_warned = [False]
 
 
 def reset_state():
@@ -57,6 +54,7 @@ def reset_state():
         _cache.clear()
         _last_ok.clear()
         _notice_at.clear()
+        _ops_warned[0] = False
 
 
 # --- settings -----------------------------------------------------------------------------------------------------
@@ -173,7 +171,7 @@ def _pre(uid, start_arg=None):
         return True, False, None
     chat = group_id()
     if chat is None:
-        log.warning("rentergate: mode 2 but RENTERGATE_CHAT_ID is empty or invalid")
+        _warn_ops_no_group()
         return True, False, None
     now = _clock()
     with _lock:
@@ -201,42 +199,48 @@ def _post(uid, outcome, error=None):
     return outcome
 
 
-def _not_member_text(desc):
-    d = str(desc).lower()
-    return any(s in d for s in ("user not found", "participant_id_invalid", "member not found",
-                                "user_not_participant"))
+def _warn_ops_no_group():
+    """Mode 2 with no valid group id: renters outside the other rules are blocked; ops is told once per process."""
+    with _lock:
+        if _ops_warned[0]:
+            return
+        _ops_warned[0] = True
+    log.error("rentergate: mode 2 but RENTERGATE_CHAT_ID is empty or invalid -> renters without a broker link are blocked")
+
+    def _send():
+        try:
+            from renter import renter_text
+            from tgkit.admin_notify import send_ops_sync
+            send_ops_sync(renter_text.RENTERGATE_OPS_NO_GROUP, [])
+        except Exception:  # noqa: BLE001 - the log line above is the fallback
+            log.warning("rentergate: ops notice failed", exc_info=True)
+
+    threading.Thread(target=_send, name="rentergate-ops", daemon=True).start()
 
 
 def _fetch_http(chat, uid):
-    """Sync getChatMember with the renter bot token (the renter bot must be in the renter test group)."""
+    """Sync getChatMember with the renter bot token (the renter bot must be in the renter test group).
+    The HTTP call and its answers are GROUPGATE's: core.group_gate._fetch_http with the renter token."""
+    from core import group_gate
     token = os.environ.get("RENTER_BOT_TOKEN", "").strip()
     if not token:
         raise RuntimeError("no renter bot token")
-    url = ("https://api.telegram.org/bot%s/getChatMember?%s"
-           % (token, urllib.parse.urlencode({"chat_id": chat, "user_id": uid})))
-    try:
-        with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        try:
-            body = json.loads(e.read().decode("utf-8"))
-        except Exception:
-            raise RuntimeError("HTTP %s" % e.code) from None
-    if body.get("ok"):
-        res = body.get("result") or {}
-        return res.get("status") if res.get("status") != "restricted" or res.get("is_member") else "left"
-    if body.get("error_code") == 400 and _not_member_text(body.get("description")):
-        return "left"
-    raise RuntimeError(str(body.get("description") or "telegram error"))
+    return group_gate._fetch_http(chat, uid, token=token)
 
 
 def allowed(uid, start_arg=None, fetch=None):
-    """Sync check (webapp). fetch(chat, uid) -> status string; tests pass a fake."""
+    """Sync check (webapp). fetch(chat, uid) -> (status, is_member) or a status string; tests pass a fake.
+    Membership rule, NotMember and the not-member texts come from core.group_gate (one rule for both gates)."""
+    from core import group_gate
     decided, ok, chat = _pre(uid, start_arg)
     if decided:
         return ok
     try:
-        outcome = str((fetch or _fetch_http)(chat, uid) or "").lower() in OK_STATUSES
+        answer = (fetch or _fetch_http)(chat, uid)
+        status, is_member = answer if isinstance(answer, tuple) else (answer, None)
+        outcome = group_gate.member_ok(status, is_member)
+    except group_gate.NotMember:
+        outcome = False
     except Exception as e:  # noqa: BLE001 - network / Telegram error -> grace rule
         return _post(uid, None, e)
     return _post(uid, outcome)
@@ -244,15 +248,15 @@ def allowed(uid, start_arg=None, fetch=None):
 
 async def allowed_async(uid, bot, start_arg=None):
     """Async check for the renter bot process: bot.get_chat_member, same rule as allowed()."""
+    from core import group_gate
     decided, ok, chat = _pre(uid, start_arg)
     if decided:
         return ok
     try:
         member = await bot.get_chat_member(chat, uid)
-        status = str(getattr(member, "status", "") or "").lower()
-        outcome = status in OK_STATUSES or (status == "restricted" and bool(getattr(member, "is_member", False)))
+        outcome = group_gate.member_ok(getattr(member, "status", None), getattr(member, "is_member", None))
     except Exception as e:  # noqa: BLE001
-        if e.__class__.__name__ == "BadRequest" and _not_member_text(e):
+        if e.__class__.__name__ == "BadRequest" and group_gate._not_member_text(str(e)):
             outcome = False
         else:
             return _post(uid, None, e)
@@ -308,14 +312,17 @@ async def bot_gate(update, context):
     if await allowed_async(user.id, context.bot, start_arg=start_arg_of(text)):
         return
     line = refusal_text(lang_of(getattr(user, "language_code", None)))
+    due = notice_due(user.id)          # one refusal per NOTICE_GAP per renter, /start included (review 05/12)
     if query is not None:
         try:
-            await query.answer(line[:200], show_alert=True)
+            if due:
+                await query.answer(line[:200], show_alert=True)
+            else:
+                await query.answer()      # stop the button spinner without repeating the line
         except Exception:  # noqa: BLE001
             log.debug("rentergate: callback answer failed", exc_info=True)
         raise ApplicationHandlerStop
-    is_start = str(text or "").startswith("/start")
-    if is_start or notice_due(user.id):
+    if due:
         try:
             await message.reply_text(line)
         except Exception:  # noqa: BLE001

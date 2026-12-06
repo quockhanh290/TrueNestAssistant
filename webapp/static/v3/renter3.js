@@ -42,7 +42,7 @@
       return '<div data-state-block data-q="main" role="status" aria-busy="true"><span class="r3-sk" data-skeleton></span>' +
         '<span class="r3-sk" data-skeleton></span><span class="r3-sk r3-sk--s" data-skeleton></span></div>';
     }
-    var icon = { empty: 'home', error: 'wifi', expired: 'lock' }[kind] || 'home';
+    var icon = { empty: 'home', error: 'wifi', expired: 'lock', closed: 'lock' }[kind] || 'home';
     var attr = o.actionKind === 'retry' ? 'data-retry' : 'data-open-bot';
     return '<section class="r3-state" data-state-block data-q="main" role="status"><span class="r3-state__i">' + ic(icon, 'r3-ic--l', 32) + '</span>' +
       (o.title ? '<h2>' + esc(o.title) + '</h2>' : '') + (o.body ? '<p>' + esc(o.body) + '</p>' : '') +

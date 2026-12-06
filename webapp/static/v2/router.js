@@ -383,6 +383,14 @@
           if (!top() || top().path !== '/groupgate') App.replace('/groupgate');
         };
       }
+      if (renterPath && root.TrueNestAPI) {
+        /* RENTERGATE: a 403 renter_closed on any /api/renter/* call replaces the screen with /me/closed (server text). */
+        root.TrueNestAPI.onRenterClosed = function (e) {
+          App.renterClosed = (e && e.data) || {};
+          if (!match('/me/closed')) { PF.navigateSameOrigin('/v3/me/closed'); return; }
+          if (!top() || top().path !== '/me/closed') App.replace('/me/closed');
+        };
+      }
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.ops_session === true) {

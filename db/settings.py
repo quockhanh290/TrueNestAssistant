@@ -167,8 +167,8 @@ REGISTRY: dict[str, Spec] = {
     # core.renter_gate. The admin and the test accounts always pass; /s/ and /m/ pages are never gated.
     "RENTERGATE_MODE": _s("int", 1, "renter", "Khách thuê được dùng bot khách",
                           "1 = chỉ khách đến qua link môi giới gửi; 2 = thêm thành viên nhóm Telegram khách thử "
-                          "nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/ và /m/ "
-                          "không bị chặn.", "chế độ", 1, 3),
+                          "nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/, /m/ "
+                          "và /kho không bị chặn.", "chế độ", 1, 3),
     "RENTERGATE_CHAT_ID": _s("text", "", "renter", "Mã nhóm khách thử nghiệm",
                              "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
                              max_len=32),
@@ -643,10 +643,34 @@ def _queue_fee_on_notices(conn, at, path):
                       json.dumps(payload, ensure_ascii=False), at))
 
 
+RENTERGATE_GROUP_TEXT_VI = ("Chế độ 2 cần mã nhóm khách thử nghiệm là số âm (ví dụ -100…). "
+                            "Đặt «Mã nhóm khách thử nghiệm» trước rồi chọn chế độ 2.")
+
+
+def rentergate_chat_ok(raw):
+    """RENTERGATE: a Telegram group id is a negative integer."""
+    try:
+        return int(str(raw).strip()) < 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _rentergate_check(key, clean, path):
+    """RENTERGATE (05/12): mode 2 needs a negative group id; a group id that is set must be a negative number."""
+    if key == "RENTERGATE_CHAT_ID":
+        if clean and not rentergate_chat_ok(clean):
+            raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+        if not clean and int(get("RENTERGATE_MODE", path) or 1) == 2:
+            raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+    elif key == "RENTERGATE_MODE" and clean == 2 and not rentergate_chat_ok(get("RENTERGATE_CHAT_ID", path)):
+        raise SettingError("bad_group_id", key, RENTERGATE_GROUP_TEXT_VI)
+
+
 def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the name is fixed by the DEAL30 contract
     spec = _spec(key)
     _check_admin(actor, key)
     clean = _coerce(spec, key, value)
+    _rentergate_check(key, clean, path)
     if spec.storage == "pilot_mode":
         from . import gate
         old = _pilot_enabled(path)

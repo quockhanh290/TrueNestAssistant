@@ -302,10 +302,62 @@ class BotDoor(Base):
             self.run_gate(second)
         first.message.reply_text.assert_awaited_once()
         second.message.reply_text.assert_not_awaited()
-        third = fake_update(R, "/start")                      # /start always answers
+        third = fake_update(R, "/start")                      # lượt 2: /start too, once per 60 s
         with self.assertRaises(ApplicationHandlerStop):
             self.run_gate(third)
-        third.message.reply_text.assert_awaited_once()
+        third.message.reply_text.assert_not_awaited()
+        self.now[0] += renter_gate.NOTICE_GAP + 1
+        fourth = fake_update(R, "/start")
+        with self.assertRaises(ApplicationHandlerStop):
+            self.run_gate(fourth)
+        fourth.message.reply_text.assert_awaited_once()
+
+    def test_start_flood_answers_once_per_minute(self):
+        replies = 0
+        for _ in range(10):
+            update = fake_update(R, "/start")
+            with self.assertRaises(ApplicationHandlerStop):
+                self.run_gate(update)
+            replies += update.message.reply_text.await_count
+        self.assertEqual(replies, 1)
+
+    def test_photo_location_and_edited_message_blocked(self):
+        user = SimpleNamespace(id=R, language_code="vi", is_bot=False)
+        chat = SimpleNamespace(id=R, type="private")
+        photo = SimpleNamespace(text=None, photo=[object()], chat=chat, reply_text=AsyncMock())
+        loc = SimpleNamespace(text=None, location=object(), chat=chat, reply_text=AsyncMock())
+        edited = SimpleNamespace(text="sửa", chat=chat, reply_text=AsyncMock())
+        for kind, upd in (("photo", SimpleNamespace(effective_user=user, effective_chat=chat, message=photo,
+                                                     edited_message=None, callback_query=None)),
+                          ("location", SimpleNamespace(effective_user=user, effective_chat=chat, message=loc,
+                                                        edited_message=None, callback_query=None)),
+                          ("edited", SimpleNamespace(effective_user=user, effective_chat=chat, message=None,
+                                                      edited_message=edited, callback_query=None))):
+            with self.subTest(kind=kind), self.assertRaises(ApplicationHandlerStop):
+                self.run_gate(upd)
+        photo.reply_text.assert_awaited_once()          # the first one answers, the next two stay quiet (60 s)
+
+    def test_old_button_by_allowed_renter_passes(self):
+        self.request()
+        update = fake_update(R, callback=True)
+        self.assertIsNone(self.run_gate(update))
+        update.callback_query.answer.assert_not_awaited()   # the renter handler answers it, not the gate
+
+    def test_switch_mode_3_to_1(self):
+        with patch.dict(os.environ, {"RENTERGATE_MODE": "3"}):
+            self.assertIsNone(self.run_gate(fake_update(R, "/start")))
+        with self.assertRaises(ApplicationHandlerStop):             # back to 1: open-mode visit is not remembered
+            self.run_gate(fake_update(R, "/start"))
+
+    def test_mode_2_no_group_warns_ops_once(self):
+        with patch.dict(os.environ, {"RENTERGATE_MODE": "2", "RENTERGATE_CHAT_ID": ""}), \
+                patch("tgkit.admin_notify.send_ops_sync") as ops, \
+                patch.object(renter_gate.threading, "Thread",
+                             lambda target, **kw: SimpleNamespace(start=target)):
+            for uid in (R, R + 1, R + 2):
+                self.assertFalse(renter_gate.allowed(uid, fetch=member("member")))
+        ops.assert_called_once()
+        self.assertEqual(ops.call_args.args[0], renter_text.RENTERGATE_OPS_NO_GROUP)
 
     def test_callback_blocked_shows_alert(self):
         update = fake_update(R, callback=True)
@@ -417,6 +469,16 @@ class MiniAppDoor(Base):
             status, _body = self.get("/api/renter/profile", R)
         self.assertNotEqual(status, 403)
 
+    def test_mode_2_member_and_outsider(self):
+        from core import group_gate
+        with patch.dict(os.environ, {"RENTERGATE_MODE": "2", "RENTER_BOT_TOKEN": RENTER_TOKEN}), \
+                patch.object(group_gate, "_fetch_http", lambda chat, uid, token=None:
+                             ("member", None) if uid == R else ("left", None)):
+            status, _body = self.get("/api/renter/profile", R)
+            self.assertNotEqual(status, 403)
+            status, body = self.get("/api/renter/profile", R + 1)
+            self.assertEqual((status, body.get("error")), (403, "renter_closed"))
+
     def test_public_renter_texts_not_gated(self):
         status, _body = self.get("/api/renter/texts/vi", R)
         self.assertEqual(status, 200)
@@ -478,6 +540,70 @@ class PublicAndSettings(Base):
         for rel in ("webapp/share.py", "webapp/broker_page.py", "webapp/kho_public.py"):
             src = (ROOT / rel).read_text(encoding="utf-8")
             self.assertNotIn("renter_gate", src, rel)
+
+    def test_admin_help_lists_kho_as_never_gated(self):
+        from db import settings as s
+        self.assertIn("/kho", s.REGISTRY["RENTERGATE_MODE"].help_vi)
+
+    def test_admin_save_checks_group_id(self):
+        from db import settings as s
+        with patch.dict(os.environ, {"RENTERGATE_CHAT_ID": "", "RENTERGATE_MODE": "1"}):
+            with self.assertRaises(s.SettingError) as err:
+                s.set("RENTERGATE_MODE", 2, ADMIN)                       # mode 2 with no group id
+            self.assertEqual(err.exception.code, "bad_group_id")
+            self.assertIn("số âm", err.exception.text_vi)
+            for bad in ("abc", "12345", "-"):
+                with self.assertRaises(s.SettingError):
+                    s.set("RENTERGATE_CHAT_ID", bad, ADMIN)
+            s.set("RENTERGATE_CHAT_ID", str(GROUP), ADMIN)
+            s.set("RENTERGATE_MODE", 2, ADMIN)
+            self.assertEqual(s.get("RENTERGATE_MODE"), 2)
+            with self.assertRaises(s.SettingError):
+                s.set("RENTERGATE_CHAT_ID", "", ADMIN)                   # cannot empty it while mode 2
+            s.set("RENTERGATE_MODE", 1, ADMIN)
+            s.set("RENTERGATE_CHAT_ID", "", ADMIN)
+
+    def test_admin_api_returns_the_group_error(self):
+        from webapp import api_admin
+        with patch.dict(os.environ, {"RENTERGATE_CHAT_ID": ""}), \
+                patch.object(api_admin, "_is_admin", lambda uid: True):
+            body, status = api_admin.put_setting_api(ADMIN, {"key": "RENTERGATE_MODE", "value": 2}, True)
+        self.assertEqual((status, body["error"]), (400, "bad_group_id"))
+        self.assertIn("số âm", body["error_vi"])
+
+
+class MiniApp403Screen(unittest.TestCase):
+    """The renter mini app shows the approved line on 403 renter_closed (no DOM in api2.js; the router opens the
+    v3 screen /me/closed, which takes the text from the server body)."""
+    def src(self, rel):
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    def test_api_hook(self):
+        api = self.src("webapp/static/v2/api2.js")
+        self.assertIn("code === 'renter_closed'", api)
+        self.assertIn("onRenterClosed(e)", api)
+
+    def test_router_sends_every_renter_screen_to_closed(self):
+        router = self.src("webapp/static/v2/router.js")
+        self.assertRegex(router, r"if \(renterPath && root\.TrueNestAPI\) \{[^}]*onRenterClosed")
+        self.assertIn("App.replace('/me/closed')", router)
+
+    def test_closed_screen_uses_server_text_only(self):
+        me = self.src("webapp/static/v3/pages-r3-me.js")
+        block = me[me.index("App.route('/me/closed'"):]
+        self.assertIn("d.error_vi", block)
+        self.assertIn("d.error_en", block)
+        self.assertNotIn("TrueNest đang", block)        # no copy of the sentence in the page
+        self.assertIn("e.code === 'renter_closed'", block)
+        self.assertIn("App.replace('/me')", block)      # allowed again -> back to the hub (four states there)
+
+    def test_every_renter_page_calls_through_api2(self):
+        """All renter screens call /api/renter/* through TrueNestAPI, so the one hook covers them."""
+        import re
+        for rel in ("webapp/static/v3/pages-r3-me.js", "webapp/static/v3/pages-r3-offers.js",
+                    "webapp/static/v3/pages-r3-request.js", "webapp/static/v3/pages-r3-booked.js",
+                    "webapp/static/v3/pages-r3-debrief.js", "webapp/static/v3/pages-schedule3.js"):
+            self.assertIsNone(re.search(r"\bfetch\(", self.src(rel)), rel)
 
     def test_settings_registered_under_renter(self):
         from db import settings as s

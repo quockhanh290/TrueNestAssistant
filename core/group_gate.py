@@ -144,10 +144,11 @@ def _post(uid, outcome, error=None):
     return outcome
 
 
-def _fetch_http(chat, uid):
-    """Sync getChatMember for the webapp process: (status, is_member); NotMember; other errors raise."""
+def _fetch_http(chat, uid, token=None):
+    """Sync getChatMember for the webapp process: (status, is_member); NotMember; other errors raise.
+    token: the broker bot by default; RENTERGATE passes the renter bot token (core/renter_gate.py)."""
     from core import config
-    token = config.BOT_TOKEN
+    token = token or config.BOT_TOKEN
     if not token:
         raise RuntimeError("no bot token")
     url = ("https://api.telegram.org/bot%s/getChatMember?%s"
