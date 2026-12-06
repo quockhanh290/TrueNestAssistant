@@ -369,7 +369,7 @@ async def _heartbeat_job(ctx):
 def install_outbound_group_gate(app):
     """REMINDGATE2 door 1: the broker bot's rate limiter checks every new private message against the test group
     (tgkit.tg_rate_limit.IntakeRateLimiter._group_gate_drop). Only this bot; the renter and ops bots have their own."""
-    limiter = getattr(app.bot, "rate_limiter", None)
+    limiter = getattr(getattr(app, "bot", None), "rate_limiter", None)
     if limiter is not None and hasattr(limiter, "gate_bot"):
         limiter.gate_bot = app.bot
 
