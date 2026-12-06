@@ -376,6 +376,12 @@
           if (!match('/terms')) { PF.navigateSameOrigin('/v3/terms'); return; }       /* /v2 has no terms screen: go to the v3 one inside the webview (openLink would leave to the browser, no initData) */
           if (top() && top().path !== '/terms') { App.consentReturnPath = top().path; App.go('/terms'); }
         };
+        /* GROUPGATE: a 403 group_required on any broker call replaces the screen with /groupgate (v3 only has it). */
+        root.TrueNestAPI.onGroupRequired = function (e) {
+          App.groupGate = (e && e.data) || {};
+          if (!match('/groupgate')) { PF.navigateSameOrigin('/v3/groupgate'); return; }
+          if (!top() || top().path !== '/groupgate') App.replace('/groupgate');
+        };
       }
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {

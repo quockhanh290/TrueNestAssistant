@@ -1,0 +1,340 @@
+"""GROUPGATE (Khanh 05/12): only members of one Telegram group may use the broker bot and the broker mini app.
+
+One rule for every broker door (bot updates, bridge posts, mini app API, background DMs):
+
+- switch GROUPGATE_ENABLED off -> everyone passes (the behaviour before this gate);
+- the admin (ADMIN_TELEGRAM_ID) and the owner test accounts (UNLIMITED_TELEGRAM_IDS) always pass;
+- switch on but no group id -> every other broker is blocked, ops is told once per process;
+- otherwise Bot API getChatMember(group, user): creator / administrator / member, or restricted with
+  is_member, passes; left / kicked / user not found does not.
+- A pass is kept POSITIVE_TTL (10 min) per user, a refusal NEGATIVE_TTL (1 min, so a broker who just joined
+  is not kept out for 10 minutes). clear_cache() drops both.
+- Telegram unreachable or answering an error: a user confirmed a member within GRACE_SECONDS (24 h) passes,
+  everyone else is blocked; both are logged.
+
+Data is never touched: a broker who leaves keeps his listings, clients and deals and gets them back on rejoining.
+The renter side (renter bot, /s/, /m/) never calls this module.
+"""
+import json
+import logging
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from account import groupgate_text as gt
+
+log = logging.getLogger("groupgate")
+
+POSITIVE_TTL = 600
+NEGATIVE_TTL = 60
+GRACE_SECONDS = 24 * 3600
+NOTICE_GAP = 600
+HTTP_TIMEOUT = 5
+OK_STATUSES = frozenset({"creator", "administrator", "member"})
+
+_clock = time.time
+_lock = threading.Lock()
+_cache = {}        # uid -> (allowed: bool, checked_at)
+_last_ok = {}      # uid -> last time Telegram confirmed membership
+_notice_at = {}    # uid -> last refusal notice (bot / bridge), one per NOTICE_GAP
+_ops_warned = [False]
+
+
+class NotMember(Exception):
+    """Telegram says the user is not in the group (user not found / participant invalid)."""
+
+
+def clear_cache(uid=None):
+    """Forget cached membership answers (one user, or everyone). The 24 h grace memory stays."""
+    with _lock:
+        if uid is None:
+            _cache.clear()
+        else:
+            _cache.pop(uid, None)
+
+
+def reset_state():
+    """Tests: forget everything this module remembers."""
+    with _lock:
+        _cache.clear()
+        _last_ok.clear()
+        _notice_at.clear()
+        _ops_warned[0] = False
+
+
+# --- settings -----------------------------------------------------------------------------------------------------
+
+def enabled():
+    from db import settings as db_settings
+    return bool(db_settings.get("GROUPGATE_ENABLED"))
+
+
+def group_id():
+    """The group chat id as an int, or None when missing / not a negative number."""
+    from db import settings as db_settings
+    raw = str(db_settings.get("GROUPGATE_CHAT_ID") or "").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return None
+    return value if value < 0 else None
+
+
+def invite_link():
+    from db import settings as db_settings
+    link = str(db_settings.get("GROUPGATE_INVITE_LINK") or "").strip()
+    return link if link.startswith(("https://t.me/", "http://t.me/", "https://telegram.me/")) else ""
+
+
+def exempt(uid):
+    from core import config
+    from db import gate
+    return config.is_admin(uid) or gate.is_unlimited(uid)
+
+
+def member_ok(status, is_member=None):
+    status = str(status or "").lower()
+    if status in OK_STATUSES:
+        return True
+    return status == "restricted" and bool(is_member)
+
+
+# --- the decision -------------------------------------------------------------------------------------------------
+
+def _pre(uid):
+    """(decided, allowed, chat). decided=False means Telegram must be asked about `chat`."""
+    if not enabled() or not isinstance(uid, int) or uid <= 0 or exempt(uid):
+        return True, True, None
+    chat = group_id()
+    if chat is None:
+        _warn_ops_no_group()
+        return True, False, None
+    now = _clock()
+    with _lock:
+        hit = _cache.get(uid)
+    if hit is not None:
+        allowed, at = hit
+        if now - at < (POSITIVE_TTL if allowed else NEGATIVE_TTL):
+            return True, allowed, chat
+    return False, False, chat
+
+
+def _post(uid, outcome, error=None):
+    """outcome True / False from Telegram, None = Telegram error (grace rule)."""
+    now = _clock()
+    with _lock:
+        if outcome is None:
+            last = _last_ok.get(uid)
+            ok = last is not None and now - last < GRACE_SECONDS
+            log.warning("groupgate: getChatMember failed for %s (%s): %s", uid, error,
+                        "let through, member within 24 h" if ok else "blocked")
+            return ok
+        _cache[uid] = (outcome, now)
+        if outcome:
+            _last_ok[uid] = now
+    if not outcome:
+        log.info("groupgate: %s is not in the test group", uid)
+    return outcome
+
+
+def _fetch_http(chat, uid):
+    """Sync getChatMember for the webapp process: (status, is_member); NotMember; other errors raise."""
+    from core import config
+    token = config.BOT_TOKEN
+    if not token:
+        raise RuntimeError("no bot token")
+    url = ("https://api.telegram.org/bot%s/getChatMember?%s"
+           % (token, urllib.parse.urlencode({"chat_id": chat, "user_id": uid})))
+    try:
+        with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            body = json.loads(e.read().decode("utf-8"))
+        except Exception:
+            raise RuntimeError("HTTP %s" % e.code) from None
+    if body.get("ok"):
+        res = body.get("result") or {}
+        return res.get("status"), res.get("is_member")
+    desc = str(body.get("description") or "")
+    if body.get("error_code") == 400 and _not_member_text(desc):
+        raise NotMember(desc)
+    raise RuntimeError(desc or "telegram error")
+
+
+def _not_member_text(desc):
+    d = desc.lower()
+    return any(s in d for s in ("user not found", "participant_id_invalid", "member not found",
+                                "user_not_participant"))
+
+
+def allowed(uid, fetch=None):
+    """Sync check (webapp, scripts). fetch(chat, uid) -> (status, is_member); tests pass a fake."""
+    decided, ok, chat = _pre(uid)
+    if decided:
+        return ok
+    try:
+        status, is_member = (fetch or _fetch_http)(chat, uid)
+        outcome = member_ok(status, is_member)
+    except NotMember:
+        outcome = False
+    except Exception as e:  # noqa: BLE001 - network / Telegram error -> grace rule
+        return _post(uid, None, e)
+    return _post(uid, outcome)
+
+
+async def allowed_async(uid, bot):
+    """Async check for the bot process: bot.get_chat_member, same rule as allowed()."""
+    decided, ok, chat = _pre(uid)
+    if decided:
+        return ok
+    try:
+        member = await bot.get_chat_member(chat, uid)
+        outcome = member_ok(getattr(member, "status", None), getattr(member, "is_member", None))
+    except Exception as e:  # noqa: BLE001
+        if e.__class__.__name__ == "BadRequest" and _not_member_text(str(e)):
+            outcome = False
+        else:
+            return _post(uid, None, e)
+    return _post(uid, outcome)
+
+
+# --- notices ------------------------------------------------------------------------------------------------------
+
+def notice_due(uid):
+    """At most one refusal notice per NOTICE_GAP per user (never silent, never spam)."""
+    now = _clock()
+    with _lock:
+        last = _notice_at.get(uid)
+        if last is not None and now - last < NOTICE_GAP:
+            return False
+        _notice_at[uid] = now
+    return True
+
+
+def _pronouns(uid):
+    """The broker address from its one owner (db.brokers.broker_pronoun), including the unchosen fallback."""
+    from db.brokers import broker_pronoun
+    try:
+        pn = broker_pronoun(uid)
+    except Exception:  # noqa: BLE001 - unreadable DB: same fallback as a broker with no row
+        pn = broker_pronoun(None)
+    return pn, pn[:1].upper() + pn[1:]
+
+
+def bot_refusal_text(uid, lang="vi"):
+    link = invite_link()
+    pn, cap = _pronouns(uid)
+    if link:
+        return gt.text("BOT_REFUSE", lang, pn=pn, Pn=cap, link=link)
+    return gt.text("BOT_REFUSE_NO_LINK", lang, pn=pn, Pn=cap)
+
+
+def app_refusal(lang="vi"):
+    """The mini app 403 body: one error code, the text and the optional invite link."""
+    link = invite_link()
+    return {"error": "group_required",
+            "error_vi": gt.text("APP_REFUSE" if link else "APP_REFUSE_NO_LINK", "vi"),
+            "error_en": gt.text("APP_REFUSE" if link else "APP_REFUSE_NO_LINK", "en"),
+            "title_vi": gt.text("APP_TITLE", "vi"), "title_en": gt.text("APP_TITLE", "en"),
+            "button_vi": gt.text("APP_BUTTON", "vi"), "button_en": gt.text("APP_BUTTON", "en"),
+            "invite_link": link}
+
+
+def _warn_ops_no_group():
+    with _lock:
+        if _ops_warned[0]:
+            return
+        _ops_warned[0] = True
+    log.error("groupgate: switch on but GROUPGATE_CHAT_ID is empty or invalid -> every broker is blocked")
+
+    def _send():
+        try:
+            from tgkit.admin_notify import send_ops_sync
+            send_ops_sync(gt.text("OPS_NO_GROUP", "vi"), [])
+        except Exception:  # noqa: BLE001 - the log line above is the fallback
+            log.warning("groupgate: ops notice failed", exc_info=True)
+
+    threading.Thread(target=_send, name="groupgate-ops", daemon=True).start()
+
+
+# --- bot door -----------------------------------------------------------------------------------------------------
+
+def _lang(user):
+    return "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+
+
+async def send_refusal(bot, uid, lang="vi"):
+    """Private refusal for bridge posts and background paths; rate-limited, never raises."""
+    if not notice_due(uid):
+        return False
+    try:
+        await bot.send_message(chat_id=uid, text=bot_refusal_text(uid, lang),
+                               disable_web_page_preview=True)
+        return True
+    except Exception:  # noqa: BLE001 - a broker who never started the bot cannot be messaged
+        log.info("groupgate: refusal to %s not delivered", uid, exc_info=True)
+        return False
+
+
+async def bot_gate(update, context):
+    """TypeHandler for the broker bot (group -7, before every other handler)."""
+    from telegram.ext import ApplicationHandlerStop
+    from broker_clients import feat_guest_wire
+    guest = feat_guest_wire.read_update(update)
+    if guest is not None:   # guest mode @bot in someone else's chat: no public answer, the refusal goes private
+        if not await allowed_async(guest.caller_id, context.bot):
+            await send_refusal(context.bot, guest.caller_id)
+            raise ApplicationHandlerStop
+        return
+    gated = (update.message or update.edited_message or update.callback_query
+             or update.inline_query or update.chosen_inline_result)
+    user = update.effective_user
+    if gated is None or user is None:
+        return
+    if await allowed_async(user.id, context.bot):
+        return
+    lang = _lang(user)
+    query = update.callback_query
+    if query is not None:
+        try:
+            await query.answer(gt.text("CALLBACK_REFUSE", lang), show_alert=True)
+        except Exception:  # noqa: BLE001 - bridge callbacks are not real Telegram queries
+            pass
+        raise ApplicationHandlerStop
+    inline = update.inline_query
+    if inline is not None:
+        try:
+            from telegram import InlineQueryResultsButton
+            await inline.answer([], cache_time=0, is_personal=True,
+                                button=InlineQueryResultsButton(text=gt.text("INLINE_BUTTON", lang),
+                                                                start_parameter="groupgate"))
+        except Exception:  # noqa: BLE001
+            log.debug("groupgate inline answer failed", exc_info=True)
+        raise ApplicationHandlerStop
+    if update.chosen_inline_result is not None:
+        raise ApplicationHandlerStop
+    message = update.message or update.edited_message
+    if notice_due(user.id):
+        try:
+            if getattr(message.chat, "type", "private") == "private":
+                await message.reply_text(bot_refusal_text(user.id, lang), disable_web_page_preview=True)
+            else:   # a post in a broker group: answer privately, never in the group
+                await context.bot.send_message(chat_id=user.id, text=bot_refusal_text(user.id, lang),
+                                               disable_web_page_preview=True)
+        except Exception:  # noqa: BLE001
+            log.info("groupgate: refusal to %s not delivered", user.id, exc_info=True)
+    raise ApplicationHandlerStop
+
+
+def install(app):
+    """Group -7: before guest mode (-6), the group guard / secretary (-5), channel scope (-4), consent gate (-3).
+    A TypeHandler in -6 would shadow the guest handler (one handler per group), hence its own group."""
+    from telegram import Update
+    from telegram.ext import TypeHandler
+    app.add_handler(TypeHandler(Update, bot_gate), group=GATE_GROUP)
+
+
+GATE_GROUP = -7

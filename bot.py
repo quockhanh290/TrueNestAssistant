@@ -2682,6 +2682,13 @@ def install_flood_gate(app):
     app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
 
 
+def install_group_gate(app):
+    """GROUPGATE (Khanh 05/12): group -7, before every other reader: only test-group members use the broker bot
+    (messages, commands, photos, forwards, buttons, group posts, inline @bot). Rule: core.group_gate."""
+    from core import group_gate
+    group_gate.install(app)
+
+
 def install_consent_gate(app):
     """Group -3 is immediately after CHANNELQ scope (-4) and before every ordinary reader."""
     from account.consent_gate import gate
@@ -2822,6 +2829,7 @@ def main():
     from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
+    install_group_gate(app)
     install_flood_gate(app)
     install_early_handlers(app)
     install_consent_gate(app)

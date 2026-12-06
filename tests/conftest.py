@@ -24,6 +24,9 @@ from ui_timeout import (
 # Match tests/test_flows.py exactly: config reads this value only once.
 _TMPDIR = tempfile.mkdtemp(prefix="linh_flowtest_")
 os.environ["BOT_DB_PATH"] = os.path.join(_TMPDIR, "test_broker.db")
+# GROUPGATE (05/12): the test-group gate is on by default in production; the suite runs with it off (env sits below a
+# DB row, so tests/test_groupgate.py switches it on per test). Without this every broker in every test is blocked.
+os.environ.setdefault("GROUPGATE_ENABLED", "0")
 
 # test_flows also establishes this exact fresh-DB harness.  Import it while
 # pytest is still loading conftest so its per-test cleanup keeps targeting the
