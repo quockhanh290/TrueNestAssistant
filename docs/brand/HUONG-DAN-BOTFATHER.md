@@ -5,7 +5,7 @@ Mọi ảnh nằm trong thư mục `docs/brand/bots/` của repo (nhánh brand, 
 
 ## Ảnh dùng cho từng bot
 
-| Bot | Ảnh đại diện (`/setuserpic`) | Ảnh giới thiệu (`/setdescriptionpic`, gửi dạng tệp) | Đường lùi (ảnh tĩnh) |
+| Bot | Ảnh đại diện (`/setuserpic`, lùi: `*-avatar-robot-640.png`) | Ảnh giới thiệu (`/setdescriptionpic`, gửi dạng tệp) | Đường lùi (ảnh tĩnh) |
 |---|---|---|---|
 | Daisy staging · @truenest_assistant_stagingbot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `daisy-gioi-thieu-640x360.png` |
 | Daisy bản thật · @daisy_truenest_bot | `daisy-avatar-640.png` | `daisy-gioi-thieu-slide-960x540.mp4` (dự phòng: `.gif`) | `daisy-gioi-thieu-640x360.png` |
@@ -14,12 +14,13 @@ Mọi ảnh nằm trong thư mục `docs/brand/bots/` của repo (nhánh brand, 
 
 Lần dán đầu lên 2 bot staging (06/12/2026, 01:09 Calgary) dùng GIF 640×360: BotFather báo «Success! Description media updated», nhưng Khanh thấy ảnh mờ trên điện thoại vì Telegram phóng ảnh lên khoảng 1.100–1.200 điểm ảnh. Bản hiện tại vẽ lại ở 960×540 (tỉ lệ 1,5, không phóng to ảnh cũ). Lần dán thứ hai (06/12/2026) dùng MP4 960×540 gửi dạng tệp: BotFather báo «Success! Description media updated» lúc 01:17 (Daisy) và 01:18 (Ember) giờ Calgary. Bản GIF 960×540 chưa thử, giữ làm dự phòng. Chưa kiểm: trên điện thoại ảnh đã hết mờ chưa (Khanh xem). Bot bản thật chưa dán.
 
-- Daisy: robot hiện tại trên nền cam (đã chốt). Ảnh giới thiệu là slide 3 khung, mỗi khung đứng 3 giây, lặp mãi (Khanh duyệt nguyên văn 06/12, bản 3):
+- Ảnh đại diện (Khanh chọn 06/12, hướng S «sao AI + nửa logo»): Daisy `daisy-avatar-640.png` = sao to + 2 nét tổ, nét trắng trên nền cam; Ember `ember-avatar-640.png` = sao lồng trong mái, nét cam trên nền kem. Lý do: robot cũ không có dấu TrueNest. Daisy bớt còn 2 nét tổ để khác ảnh nhóm (đo lệch xám so với ảnh nhóm ở 48 / 20 px: 22,1 / 22,8, bản 3 nét là 19,6 / 18,4). Robot cũ giữ ở `daisy-avatar-robot-640.png` / `ember-avatar-robot-640.png` để lùi. Dựng lại: `python ui/mock-brand-2026-12-05/avatar_brand2.py` rồi `avatar_brand3.py` (ảnh 196, 200).
+- Daisy: ảnh giới thiệu là slide 3 khung, mỗi khung đứng 3 giây, lặp mãi (Khanh duyệt nguyên văn 06/12, bản 3):
   1. «Cho môi giới cho thuê Đà Nẵng», trang môi giới `/m/`.
   2. «Lưu tin vào kho · Chuyển tiếp tin, Daisy tạo thẻ căn.» Nhãn «Telegram, Zalo, WhatsApp · Tự tạo thẻ căn · Gợi ý khách hợp».
   3. «Chốt lịch xem · Khách tự đặt, Daisy chốt lịch.» Nhãn «Khách tự chọn giờ · Chốt giờ trong app · Nhắc trước buổi xem», câu «Daisy nhắc bạn, Ember nhắc khách.»
   Ảnh tĩnh cũ (duyệt vòng 1) giữ làm đường lùi.
-- Ember: cùng icon robot với Daisy, khác nền: nền kem, nét cam (Khanh chốt 06/12, thay ngọn lửa 121). Daisy giữ nền cam, nét trắng. Ảnh giới thiệu là slide 3 khung (bản 3):
+- Ember: nền kem, nét cam; Daisy nền cam, nét trắng. Ảnh giới thiệu là slide 3 khung (bản 3):
   1. «Find a rental, effortlessly · No comment spam. No repeating yourself to every agent.» Nhãn «Homes from many agents · Your number stays private · Request a viewing time».
   2. «Only homes that fit». Nhãn «Tell us once · Areas you choose · Only matching homes».
   3. «Book a viewing in the app». Nhãn «Pick several times · Agent confirms one · Reminder 30 min before».

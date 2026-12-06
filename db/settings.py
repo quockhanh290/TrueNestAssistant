@@ -351,6 +351,15 @@ REGISTRY.update({
 MENU_OF.update({k: "broker" for k in ("ADMIN_QUIET_DAYS", "ADMIN_LEAD_REPLY_HOURS", "ADMIN_VIEWING_STALE_HOURS",
                                       "ADMIN_REVIEW_MIN_COUNT", "ADMIN_PREMIUM_SOON_DAYS")})
 
+# LANDING4 (Khanh 06/12): the launch phase the public landing reads (db.landing_public). Changing it does not touch
+# GROUPGATE_ENABLED or RENTERGATE_MODE. Label and help approved word for word.
+REGISTRY.update({
+    "LAUNCH_PHASE": _s("int", 1, "broker", "Giai đoạn ra mắt",
+                       "1 = thử với môi giới; 2 = thử với khách thuê; 3 = mở cho mọi người. Landing đọc ô này; "
+                       "đổi ô không tự bật/tắt cổng nhóm môi giới hay chế độ khách thuê.", "giai đoạn", 1, 3),
+})
+MENU_OF["LAUNCH_PHASE"] = "broker"
+
 
 def register_feature_tiers(tiers, names):
     """One bool key per feature: on = only Premium may use it, off = Free may too. Called by db.gate for every feature

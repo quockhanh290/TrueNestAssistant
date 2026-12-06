@@ -1,0 +1,386 @@
+"""LANDING4 step 1 (Khanh 05-06/12/2026): one public path with every landing number, the launch phase setting, the
+admin warning when a setting differs from the fixed Terms page, the landing/ build and the Pages Function rules.
+
+Run:  python -m pytest tests/test_landing4.py --timeout=120 -q
+"""
+import _layout  # noqa: F401  reorg: topic dirs on sys.path
+import http.client
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from test_backend_hardening import HTTPCase, DBCase
+
+from core import config
+from db import landing_public, settings
+
+ROOT = Path(__file__).resolve().parents[1]
+LANDING = ROOT / "landing"
+sys.path.insert(0, str(LANDING))
+import build as LB  # noqa: E402
+
+ADMIN = 999001
+GROUP = "-1005734673709"
+LINK = "https://t.me/+examplelink"
+NODE = shutil.which("node")
+PAGES = ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html")
+BOT = "https://t.me/truenest_assistant_stagingbot"
+
+
+def _set(key, value):
+    with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
+        settings.set(key, value, ADMIN)
+
+
+def _build(numbers=None):
+    out = Path(tempfile.mkdtemp(prefix="tn_landing4_"))
+    LB.build(out / "dist", "staging", numbers)
+    return out / "dist"
+
+
+def _node(script):
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True,
+                         encoding="utf-8", timeout=60, cwd=str(LANDING))
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout.strip().splitlines()[-1])
+
+
+# ------------------------------------------------------------------------------------------- server: one path ----
+
+class TestPublicLanding(HTTPCase):
+    def get(self, path="/api/public/landing", origin="https://truenest.vn"):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        try:
+            conn.request("GET", path, headers={"Origin": origin} if origin else {})
+            r = conn.getresponse()
+            raw = r.read().decode("utf-8")
+            return r.status, {k.lower(): v for k, v in r.getheaders()}, raw
+        finally:
+            conn.close()
+
+    def test_every_number_follows_the_admin_page(self):
+        for key, value in (("PREMIUM_PRICE_VND", 199000), ("PERSONAL_TRIAL_DAYS", 7), ("TRUENEST_FEE_RATE", 0.25),
+                           ("TRUENEST_FEE_WINDOW_DAYS", 60), ("DEBT_GRACE_DAYS", 5), ("LISTING_RATE_FREE_PER_HOUR", 12),
+                           ("LISTING_RATE_PREMIUM_PER_HOUR", 40), ("PHOTO_DAILY_CAP", 300), ("SEND_MAX_LISTINGS", 4),
+                           ("BROADCAST_DAILY_LIMIT", 2), ("BROADCAST_WEEKLY_LIMIT", 8), ("BROADCAST_COOLDOWN_HOURS", 4),
+                           ("LAUNCH_PHASE", 2)):
+            _set(key, value)
+        status, _h, raw = self.get()
+        self.assertEqual(status, 200)
+        body = json.loads(raw)
+        want = {"premium_price_vnd": 199000, "trial_days": 7, "fee_rate_pct": 25.0, "fee_window_days": 60,
+                "debt_grace_days": 5, "listing_rate_free_per_hour": 12, "listing_rate_premium_per_hour": 40,
+                "photo_daily_cap": 300, "send_max_listings": 4, "broadcast_daily_limit": 2,
+                "broadcast_weekly_limit": 8, "broadcast_cooldown_hours": 4, "phase": "renter_trial"}
+        self.assertEqual({k: body[k] for k in want}, want)
+
+    def test_fee_waived_when_fee_off_or_trial_on(self):
+        self.assertTrue(json.loads(self.get()[2])["fee_waived"])            # fee off by default (registry)
+        _set("TRUENEST_FEE_ENABLED", True)
+        _set("PILOT_MODE", False)
+        self.assertFalse(json.loads(self.get()[2])["fee_waived"])
+        _set("PILOT_MODE", True)
+        self.assertTrue(json.loads(self.get()[2])["fee_waived"])
+
+    def test_only_public_fields_never_the_group_id_or_accounts(self):
+        _set("GROUPGATE_CHAT_ID", GROUP)
+        _set("GROUPGATE_INVITE_LINK", LINK)
+        _set("PAYMENT_BANK", "Vietcombank 0123456789 SECRET")
+        with patch.object(config, "BOT_USERNAME", "truenest_assistant_stagingbot"),                 patch.dict(os.environ, {"GROUPGATE_ENABLED": "1"}):
+            _s, _h, raw = self.get()
+        body = json.loads(raw)
+        self.assertEqual(set(body), set(LB.NUMBER_FIELDS) | {"phase", "fee_waived", "groupgate", "invite_link", "bot_url"})
+        self.assertEqual((body["groupgate"], body["invite_link"], body["bot_url"]), (True, LINK, BOT))
+        self.assertNotIn(GROUP[4:], raw)
+        self.assertNotIn("SECRET", raw)
+
+    def test_bad_bot_name_gives_no_link(self):
+        with patch.object(config, "BOT_USERNAME", "x y"):
+            self.assertEqual(json.loads(self.get()[2])["bot_url"], "")
+
+    def test_cors_only_for_the_landing_and_one_minute_cache(self):
+        _s, h, _raw = self.get()
+        self.assertEqual(h.get("access-control-allow-origin"), "https://truenest.vn")
+        self.assertIn("max-age=60", h.get("cache-control", ""))
+        _s, h, _raw = self.get(origin="https://evil.example")
+        self.assertNotIn("access-control-allow-origin", h)
+        _s, h, _raw = self.get("/api/public/config")           # the old path keeps its 5 minutes
+        self.assertIn("max-age=300", h.get("cache-control", ""))
+
+    def test_old_paths_still_answer(self):
+        for path in ("/api/public/config", "/api/public/pricing"):
+            self.assertEqual(self.get(path)[0], 200, path)
+
+
+# ------------------------------------------------------------------------------------ launch phase + Terms ----
+
+class TestPhaseAndTerms(DBCase):
+    def test_phase_setting_text_and_range(self):
+        spec = settings.REGISTRY["LAUNCH_PHASE"]
+        self.assertEqual(spec.label_vi, "Giai đoạn ra mắt")          # Khanh 06/12, approved word for word
+        self.assertEqual(spec.help_vi, "1 = thử với môi giới; 2 = thử với khách thuê; 3 = mở cho mọi người. Landing "
+                                       "đọc ô này; đổi ô không tự bật/tắt cổng nhóm môi giới hay chế độ khách thuê.")
+        self.assertEqual((spec.default, spec.min, spec.max, settings.MENU_OF["LAUNCH_PHASE"]), (1, 1, 3, "broker"))
+        self.assertEqual(landing_public.phase(), "broker_trial")
+        _set("LAUNCH_PHASE", 3)
+        self.assertEqual(landing_public.phase(), "open")
+        with self.assertRaises(settings.SettingError):
+            _set("LAUNCH_PHASE", 4)
+
+    def test_phase_does_not_move_the_other_switches(self):
+        before = (settings.get("GROUPGATE_ENABLED"), settings.get("RENTERGATE_MODE"))
+        _set("LAUNCH_PHASE", 3)
+        self.assertEqual((settings.get("GROUPGATE_ENABLED"), settings.get("RENTERGATE_MODE")), before)
+
+    def test_defaults_agree_with_terms(self):
+        self.assertEqual(landing_public.terms_check()["mismatch"], [])
+
+    def test_mismatch_lists_each_changed_number(self):
+        _set("PHOTO_DAILY_CAP", 300)
+        _set("TRUENEST_FEE_RATE", 0.25)
+        chk = landing_public.terms_check()
+        self.assertEqual(chk["mismatch"], ["TRUENEST_FEE_RATE", "PHOTO_DAILY_CAP"])     # TERMS_PRINTED order
+        self.assertEqual(chk["money_keys"], ["PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS",
+                                             "DEBT_GRACE_DAYS"])
+        _set("TRUENEST_FEE_RATE", 0.30)
+        self.assertEqual(landing_public.terms_check()["mismatch"], ["PHOTO_DAILY_CAP"])
+
+    def test_admin_settings_api_carries_the_check(self):
+        from webapp import api_admin
+        _set("DEBT_GRACE_DAYS", 10)
+        with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
+            body, status = api_admin.get_settings_api(ADMIN, True)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["terms_check"]["mismatch"], ["DEBT_GRACE_DAYS"])
+        self.assertEqual(body["terms_check"]["printed"]["DEBT_GRACE_DAYS"], 7)
+
+
+class TestTermsPageMatchesConstant(unittest.TestCase):
+    """landing_public.TERMS_PRINTED is what the Terms page prints (each number marked <!--terms:KEY-->)."""
+
+    def test_each_mark_equals_the_constant(self):
+        html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+        marks = re.findall(r"<!--terms:([A-Z_]+)-->([0-9.,]+)", html)
+        seen = {}
+        for key, text in marks:
+            n = int(re.sub(r"[.,]", "", text))
+            value = n / 100 if key == "TRUENEST_FEE_RATE" else n
+            self.assertAlmostEqual(value, landing_public.TERMS_PRINTED[key], msg=key)
+            seen[key] = seen.get(key, 0) + 1
+        self.assertEqual(set(seen), set(landing_public.TERMS_PRINTED))
+        self.assertTrue(all(c >= 2 for c in seen.values()), seen)            # Vietnamese and English
+
+    def test_terms_page_has_no_live_number(self):
+        html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+        self.assertNotIn("<!--n:", html)
+        self.assertNotIn("data-n=", html)
+        self.assertNotIn("data-when=", html)
+
+
+# ---------------------------------------------------------------------------------------------- the build ----
+
+class TestLandingBuild(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dist = _build()
+        cls.html = {n: (cls.dist / n).read_text(encoding="utf-8") for n in PAGES}
+
+    def test_every_sentence_of_the_table_is_used_and_nothing_is_left(self):
+        table = json.loads((LANDING / "src" / "strings.json").read_text(encoding="utf-8"))
+        used = set()
+        for f in list((LANDING / "src" / "pages").glob("*.html")) + list((LANDING / "src" / "partials").glob("*.html")):
+            used |= set(re.findall(r"\{\{(?:vi|en):([A-Za-z0-9_.-]+)\}\}", f.read_text(encoding="utf-8")))
+        self.assertEqual(used, set(table))
+        for name, html in self.html.items():
+            self.assertNotIn("{{", html, name)
+
+    def test_og_head_has_english_values_from_the_table(self):
+        head = self.html["index.html"][:self.html["index.html"].index("</head>")]
+        for want in ('property="og:image" content="https://truenest.vn/og-landing.jpg" data-en="https://truenest.vn/og-landing-en.jpg"',
+                     'property="og:locale" content="vi_VN" data-en="en_US"',
+                     'property="og:title" content="TrueNest · Kết nối môi giới và người thuê" data-en="TrueNest · Connecting agents and renters"',
+                     'property="og:description" content="Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản." '
+                     'data-en="Connecting agents and renters. A better journey for finding and leasing property."'):
+            self.assertIn(want, head)
+        table = json.loads((LANDING / "src" / "strings.json").read_text(encoding="utf-8"))
+        self.assertEqual(table["og.desc"]["en"], table["ft.tag_kh"]["en"])        # an English sentence already on the landing
+
+    def test_one_stylesheet_no_client_scripts(self):
+        for name, html in self.html.items():
+            self.assertEqual(html.count('<link rel="stylesheet" href="site.css">'), 1, name)
+            self.assertNotIn("<style", html, name)
+            for gone in ("price.js", "gate.js", "data-price", "staging.truenest.vn"):
+                self.assertNotIn(gone, html, (name, gone))
+        self.assertRegex(self.html["index.html"], r'<html lang="vi" data-palette="cl" data-pg="home">')
+        self.assertRegex(self.html["TrueNest-hoi-dap.html"], r'data-pg="legal"')
+
+    def test_shared_header_footer_and_gate_block(self):
+        from account import groupgate_text as gt
+        counts = {}
+        for name, html in self.html.items():
+            self.assertNotIn('href="%s"' % BOT, html, name)          # gate on by default: no link opens the bot
+            links = re.findall(r'<a [^>]*data-bot="([^"]+)"[^>]*>', html)
+            hrefs = re.findall(r'<a [^>]*href="([^"]+)"[^>]*data-bot=', html)
+            counts[name] = len(links)
+            self.assertTrue(all(u == BOT for u in links), name)
+            self.assertTrue(all(h == "#mg-tham-gia" for h in hrefs) and len(hrefs) == len(links), name)
+            self.assertEqual(html.count('id="mg-tham-gia"'), 1, name)
+            self.assertEqual(html.count("data-gg-join"), 1, name)
+            for key in ("LANDING_TEXT", "LANDING_NO_LINK", "JOIN_BUTTON"):
+                for lang in ("vi", "en"):
+                    self.assertIn(gt.TEXTS[key][lang], html, (name, key, lang))
+        self.assertEqual(counts, {"index.html": 4, "TrueNest-hoi-dap.html": 3, "TrueNest-dieu-khoan.html": 2})
+
+    def test_waiver_sentences_word_for_word(self):
+        # Khanh 06/12: the three sentences already on the landing, shown only while the fee is waived
+        spans = {n: re.findall(r'<span data-when="fee_waived">(.*?)</span>', h) for n, h in self.html.items()}
+        self.assertEqual(spans["index.html"], [" Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
+                                               " Not charged during the pilot."])
+        self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.",
+                                                          " During the pilot, TrueNest does not charge this fee yet."] * 2)
+        self.assertEqual(spans["TrueNest-dieu-khoan.html"], [])
+
+    def test_waiver_printed_hidden_when_the_fee_is_charged(self):
+        html = (_build({"fee_waived": False}) / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 2)
+
+    def test_numbers_marked_where_the_admin_sets_them(self):
+        fields = {n: set(re.findall(r"<!--n:([a-z_]+)(?::en)?-->", h)) | set(re.findall(r'data-n="([a-z_]+)"', h))
+                  for n, h in self.html.items()}
+        base = {"premium_price_vnd", "trial_days", "fee_rate_pct", "fee_window_days", "listing_rate_free_per_hour",
+                "listing_rate_premium_per_hour", "photo_daily_cap", "send_max_listings"}
+        self.assertEqual(fields["index.html"], base)
+        self.assertEqual(fields["TrueNest-hoi-dap.html"], base | {"debt_grace_days"})
+
+    def test_other_numbers_are_printed_in_each_language(self):
+        dist = _build({"premium_price_vnd": 1990000, "fee_rate_pct": 27.5, "photo_daily_cap": 1200})
+        idx = (dist / "index.html").read_text(encoding="utf-8")
+        hd = (dist / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
+        self.assertIn('<span data-n="premium_price_vnd">1.990.000 ₫</span>', idx)
+        self.assertIn("Phí <!--n:fee_rate_pct-->27,5<!--/n-->%", idx)
+        self.assertIn("a <!--n:fee_rate_pct:en-->27.5<!--/n-->% fee", idx)
+        self.assertIn('<span data-n="premium_price_vnd" data-nl="en">1,990,000 ₫</span>', hd)
+        self.assertIn("<!--n:photo_daily_cap-->1.200<!--/n--> ảnh", hd)
+
+    def test_function_runs_only_for_pages(self):
+        routes = json.loads((self.dist / "_routes.json").read_text(encoding="utf-8"))
+        self.assertIn("/", routes["include"])
+        self.assertIn("/TrueNest-hoi-dap", routes["include"])
+        self.assertFalse(any("img" in r or "fonts" in r or "*" in r for r in routes["include"]))
+
+    def test_function_env_takes_the_target(self):
+        env = LANDING / "functions" / "_env.js"
+        old = env.read_text(encoding="utf-8") if env.exists() else None
+        try:
+            self.assertEqual(LB.write_function_env("prod"), "https://app.truenest.vn")
+            self.assertIn('API_BASE = "https://app.truenest.vn"', env.read_text(encoding="utf-8"))
+            with self.assertRaises(LB.BuildError):
+                LB.write_function_env("staging", "javascript:alert(1)")
+        finally:
+            if old is None:
+                env.unlink()
+            else:
+                env.write_text(old, encoding="utf-8")
+
+
+# ------------------------------------------------------------------------------- Pages Function rules (node) ----
+
+@unittest.skipUnless(NODE, "node not installed")
+class TestFunctionRules(unittest.TestCase):
+    def test_python_and_js_print_numbers_alike(self):
+        cases = [("premium_price_vnd", 149000), ("premium_price_vnd", 1990000), ("fee_rate_pct", 30),
+                 ("fee_rate_pct", 27.5), ("fee_rate_pct", 12.25), ("photo_daily_cap", 500), ("photo_daily_cap", 1200),
+                 ("trial_days", 14)]
+        js = _node("import {fmtNumber} from './lib/logic.mjs'; const c=%s; console.log(JSON.stringify("
+                   "c.map(([f,v])=>[fmtNumber(f,v,'vi'),fmtNumber(f,v,'en')])));" % json.dumps(cases))
+        py = [[LB.fmt_number(f, v, "vi"), LB.fmt_number(f, v, "en")] for f, v in cases]
+        self.assertEqual(js, py)
+        self.assertEqual(py[1], ["1.990.000 ₫", "1,990,000 ₫"])
+        self.assertEqual(py[3], ["27,5", "27.5"])
+
+    def test_decisions(self):
+        out = _node(r"""
+import {plan, decide, commentNumber} from './lib/logic.mjs';
+const bot = 'https://t.me/truenest_assistant_stagingbot';
+const on = plan({groupgate: true, invite_link: 'https://t.me/+abcDEF_12', fee_waived: false, phase: 'open',
+                 premium_price_vnd: 199000, fee_rate_pct: 25, bot_url: 'https://t.me/truenest_prod_bot'});
+const off = plan({groupgate: false, invite_link: '', fee_waived: true});
+const bad = plan({groupgate: true, invite_link: 'javascript:alert(1)', premium_price_vnd: '199000',
+                  photo_daily_cap: -1, send_max_listings: 4.5, phase: 'x', fee_rate_pct: 300});
+console.log(JSON.stringify({
+  onJoin: decide(on, {'data-gg-join': ''}), onNolink: decide(on, {'data-gg-nolink': ''}),
+  onBot: decide(on, {'data-bot': bot}), onWhen: decide(on, {'data-when': 'fee_waived'}),
+  onHtml: decide(on, {tag: 'html'}), onPrice: decide(on, {'data-n': 'premium_price_vnd', 'data-nl': 'en'}),
+  onFee: commentNumber(on, 'n:fee_rate_pct'), onUnknown: commentNumber(on, 'n:trial_days'),
+  offBot: decide(off, {'data-bot': bot}), offBlock: decide(off, {'data-gg-block': ''}),
+  offJoin: decide(off, {'data-gg-join': ''}), offWhen: decide(off, {'data-when': 'fee_waived'}),
+  badJoin: decide(bad, {'data-gg-join': ''}), badNums: bad.nums, badPhase: bad.phase, badWhen: decide(bad, {'data-when': 'fee_waived'}),
+  none: plan(null), notObj: plan('x')
+}));""")
+        self.assertEqual(out["onJoin"], {"setAttr": {"href": "https://t.me/+abcDEF_12"}, "removeAttr": ["hidden"]})
+        self.assertEqual(out["onNolink"], {"setAttr": {"hidden": ""}})
+        self.assertEqual(out["onBot"], {"setAttr": {"data-bot": "https://t.me/truenest_prod_bot"}})   # gate on: href stays
+        self.assertEqual(out["onWhen"], {"remove": True})
+        self.assertEqual(out["onHtml"], {"setAttr": {"data-phase": "open"}})
+        self.assertEqual(out["onPrice"], {"text": "199,000 ₫"})
+        self.assertEqual((out["onFee"], out["onUnknown"]), ("25", None))
+        self.assertEqual(out["offBot"], {"setAttr": {"data-bot": BOT, "href": BOT}})
+        self.assertEqual(out["offBlock"], {"setAttr": {"hidden": ""}})
+        self.assertEqual(out["offJoin"], {})
+        self.assertEqual(out["offWhen"], {"removeAttr": ["hidden"]})
+        self.assertEqual(out["badJoin"], {})                     # a bad invite link is never used
+        self.assertEqual(out["badNums"], {})                     # malformed numbers keep the printed ones
+        self.assertIsNone(out["badPhase"])
+        self.assertEqual(out["badWhen"], {})                     # no fee_waived in the answer: page as built
+        self.assertIsNone(out["none"])
+        self.assertIsNone(out["notObj"])
+
+    def test_og_in_english_only_with_lang_en(self):
+        # coordinator 06/12: ?lang=en -> English og (image og-landing-en.jpg); no lang -> Vietnamese og as built
+        out = _node(r"""
+import {langOf, ogContent} from './lib/logic.mjs';
+console.log(JSON.stringify({
+  en: langOf('https://truenest.vn/?lang=en'), vi: langOf('https://truenest.vn/'), other: langOf('https://truenest.vn/?lang=fr'),
+  bad: langOf('not a url'), swap: ogContent('en', {tag: 'meta', 'data-en': 'https://truenest.vn/og-landing-en.jpg'}),
+  viSwap: ogContent('vi', {tag: 'meta', 'data-en': 'x'}), empty: ogContent('en', {tag: 'meta', 'data-en': ''})
+}));""")
+        self.assertEqual((out["en"], out["vi"], out["other"], out["bad"]), ("en", "vi", "vi", "vi"))
+        self.assertEqual(out["swap"], "https://truenest.vn/og-landing-en.jpg")
+        self.assertIsNone(out["viSwap"])
+        self.assertIsNone(out["empty"])
+
+
+# ------------------------------------------------------------------------- admin texts (approved 06/12) ----
+
+@unittest.skipUnless(NODE, "node not installed")
+class TestAdminTermsTexts(unittest.TestCase):
+    def test_warning_and_confirm_word_for_word(self):
+        src = (ROOT / "webapp" / "static" / "v3" / "pages-admin3.js").read_text(encoding="utf-8")
+        parts = [re.search(r"\n  function %s\(.*?\n  }\n" % name, src, re.S).group(0)
+                 for name in ("fmtVal", "termsNote", "termsAsk")]
+        script = ("var nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });\n" + "".join(parts) + r"""
+var terms = {printed: {TRUENEST_FEE_RATE: 0.3, PREMIUM_PRICE_VND: 149000, PHOTO_DAILY_CAP: 500},
+             money_keys: ['PREMIUM_PRICE_VND', 'TRUENEST_FEE_RATE', 'TRUENEST_FEE_WINDOW_DAYS', 'DEBT_GRACE_DAYS']};
+var fee = {key: 'TRUENEST_FEE_RATE', label_vi: 'Phí khách TrueNest', type: 'float', unit_vi: '%', scale: 100, value: 0.3};
+var fee25 = Object.assign({}, fee, {value: 0.25});
+var photo = {key: 'PHOTO_DAILY_CAP', label_vi: 'Ảnh tối đa mỗi ngày', type: 'int', unit_vi: 'ảnh/ngày', value: 500};
+console.log(JSON.stringify({note: termsNote(fee25, terms), ask: termsAsk(fee, 0.25, terms),
+  back: termsAsk(fee25, 0.3, terms), photo: termsAsk(photo, 300, terms), none: termsAsk(fee, 0.25, null)}));
+""")
+        res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = json.loads(res.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["note"], "Điều khoản đang ghi khác Quản trị: Phí khách TrueNest — Điều khoản 30%, Quản trị "
+                                      "25%. Landing và bot theo Quản trị, cần cập nhật Điều khoản.")
+        self.assertEqual(out["ask"], "Đổi Phí khách TrueNest từ 30% thành 25%? Điều khoản đang ghi 30%, landing và bot "
+                                     "đổi ngay — cần cập nhật Điều khoản.")
+        self.assertIsNone(out["back"])          # back to the Terms value: the usual confirm text
+        self.assertIsNone(out["photo"])         # operating limits change freely
+        self.assertIsNone(out["none"])

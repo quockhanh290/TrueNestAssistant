@@ -950,7 +950,7 @@ async def _send_admin_action_notice(ctx, payload):
             "📝 Ghi giao dịch", web_app=WebAppInfo(url=webapp_url("/deals/new", **params)))]])
     await ctx.bot.send_message(
         chat_id=broker_id, text=text, parse_mode=payload.get("parse_mode"),
-        reply_markup=markup, rate_limit_args=_group_gate.PASS)   # REMINDGATE2: bill / fee decisions always go
+        reply_markup=markup, **_group_gate.pass_kwargs(ctx.bot))   # REMINDGATE2: bill / fee decisions always go
 
 
 async def _handle_bridge_outbox_row(ctx, n):
@@ -1475,7 +1475,7 @@ async def send_outbox_notifications(ctx):
                         chat_id=broker_id,
                         text=feat_payment.payment_instructions_text(deal),
                         parse_mode="HTML", reply_markup=feat_payment.payment_instructions_markup(deal),
-                        rate_limit_args=_group_gate.PASS)       # REMINDGATE2: fee message, passes the group gate
+                        **_group_gate.pass_kwargs(ctx.bot))       # REMINDGATE2: fee message, passes the group gate
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)

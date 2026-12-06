@@ -485,13 +485,28 @@ LANDING_ORIGINS = ("https://truenest.vn", "https://www.truenest.vn")
 
 
 PUBLIC_CONFIG_PATH = "/api/public/config"
-LANDING_PUBLIC_PATHS = (PUBLIC_PRICING_PATH, PUBLIC_CONFIG_PATH)
+# LANDING4 (Khanh 05/12): one path with every landing number + phase + gate; read by the Pages Function of landing/.
+# The two older paths stay until no page reads them.
+PUBLIC_LANDING_PATH = "/api/public/landing"
+LANDING_PUBLIC_PATHS = (PUBLIC_PRICING_PATH, PUBLIC_CONFIG_PATH, PUBLIC_LANDING_PATH)
 
 
 def _public_config():
     """GROUPGATE (Khanh 05/12): the landing reads the switch and the invite link; never the group id."""
     from core import group_gate
     return group_gate.public_config()
+
+
+def _public_landing():
+    """LANDING4: numbers (db.landing_public) + the GROUPGATE switch and invite link + this environment's bot link.
+    Never the group id, a token or a payment account."""
+    from core import config as _config
+    from db import landing_public
+    out = landing_public.public_numbers()
+    out.update(_public_config())
+    name = (getattr(_config, "BOT_USERNAME", "") or "").strip().lstrip("@")
+    out["bot_url"] = ("https://t.me/" + name) if re.fullmatch(r"[A-Za-z0-9_]{5,64}", name) else ""
+    return out
 
 
 def _public_pricing():
@@ -620,6 +635,7 @@ ROUTES = [
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
     Route("GET", PUBLIC_CONFIG_PATH, lambda r: (_public_config(), 200), public=True),
+    Route("GET", PUBLIC_LANDING_PATH, lambda r: (_public_landing(), 200), public=True),
     Route("GET", "/premium", lambda r: premium_page.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     Route("POST", "/premium/paid", lambda r: premium_page.paid(r.body, r.client_ip), public=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
@@ -1040,7 +1056,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Vary", "Origin")
             if status == 200:
-                self.send_header("Cache-Control", "public, max-age=300")
+                # LANDING4: the landing path is read once a minute at most by the Pages Function cache
+                self.send_header("Cache-Control", "public, max-age=%d" % (
+                    60 if urlparse(self.path or "").path == PUBLIC_LANDING_PATH else 300))
         else:
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods",
