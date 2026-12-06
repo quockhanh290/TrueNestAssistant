@@ -47,8 +47,9 @@ gian nhận `now_ts` để test giả đồng hồ. Chỉ Telegram (tin hệ th�
   'notbug' → tin B8 (Q4). Gửi lỗi tới môi giới → O4 về ops. `GET /api/admin/pilot/{id}` thêm `bug_reports` + `feedback`.
 - Báo lỗi mới (cả bot và web) → O1 về bot ops (`tgkit/admin_notify.py send_ops_sync`), nút «Mở báo lỗi» mở `/v3/admin/bugs/{id}`,
   «Đang xử lý» đổi trạng thái → O2. Dòng O3 thêm vào bản tin sáng ops (`tgkit/ops_report.py`).
-- OPSLOG: nếu lúc code main đã có bảng `ops_events` (`claude/opslog-0612-0320df`) thì ghi một dòng mỗi báo lỗi mới và mỗi lần
-  đổi trạng thái; chưa có thì một hàm nối rỗng `_ops_event(...)` có chú thích.
+- OPSLOG (đã trên main từ c28944b7): mọi tin gửi bot ops bọc trong `tgkit.admin_notify.event_scope(kind=..., ref=..., level=...)`
+  để `ops_events` ghi đúng loại: O1 kind 'bug_report' ref 'bug:{id}' kèm broker_id; O2/đổi trạng thái kind 'bug_status';
+  G1/G2 kind 'group_draft'; G4/G5 kind 'group_post'. Dùng helper sẵn có, không ghi bảng trực tiếp.
 
 ## Bot (lượt B)
 
