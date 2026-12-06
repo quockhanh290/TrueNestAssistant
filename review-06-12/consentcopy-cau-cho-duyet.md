@@ -38,3 +38,33 @@ TrueNest (khách TrueNest giới thiệu); KHÔNG tính cho khách của cá nh�
 Ghi chú: mọi đổi ở (a) là đổi chữ Điều khoản phí → theo điều 6 cần phiên bản phí mới (xem mục FEEVERSION).
 Đổi (d) privacy.vi.md cần nâng PRIVACY_VERSION, khiến mọi người đồng ý lại.
 
+
+## 1b. Bổ sung: trang chủ và Hỏi đáp truenest.vn (`landing/src/strings.json`, khoá idx.* và hd.*)
+
+Đã quét mọi khoá idx.*/hd.* có `fee_rate`, `fee_window`, «30%», «phí giới thiệu». `{{n:fee_rate_pct}}`, `{{n:fee_window_days}}`
+là số landing tự đọc từ Quản trị, giữ nguyên.
+
+| Nơi | Câu cũ nguyên văn (vi / en) | Câu mới đề xuất vi | Câu mới đề xuất en |
+|---|---|---|---|
+| Trang chủ idx.190 (chú thích dấu * dưới bảng gói) | * Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày. / * A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days. | * Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận, chỉ với khách giao dịch với bạn thông qua hệ thống TrueNest (khách do TrueNest giới thiệu) và chốt trong vòng {{n:fee_window_days}} ngày. Khách của cá nhân bạn được quản lý trong TrueNest không bị tính phí. | * A {{n:fee_rate_pct}}% fee applies to your actual commission only for clients who deal with you through the TrueNest system (clients TrueNest introduces) and sign within {{n:fee_window_days}} days. Your own clients that you manage in TrueNest carry no fee. |
+| Trang chủ idx.108 (câu hỏi) | Khách tôi tự tìm có bị tính phí giới thiệu không? / Do I pay a fee for clients I find myself? | Giữ nguyên. | Keep. |
+| Trang chủ idx.109 | Không. Phí giới thiệu chỉ áp dụng đối với khách do TrueNest kết nối theo đúng điều khoản. / (en dài hơn vi, đang lệch nội dung) | xem bảng mục 1 (dòng idx.109) | xem bảng mục 1; en hiện lệch nghĩa với vi, sửa cùng lúc. |
+| Hỏi đáp hd.038 | Phí giới thiệu khách {{n:fee_rate_pct}}% được tính như thế nào? | Giữ nguyên. | Keep. |
+| Hỏi đáp hd.039 | Khi bạn chốt hợp đồng thuê với khách do TrueNest giới thiệu trong vòng {{n:fee_window_days}} ngày kể từ ngày giới thiệu, bạn trả TrueNest {{n:fee_rate_pct}}% số hoa hồng bạn nhận được. Phí tính trên hoa hồng, … kể cả căn của chính bạn. Giao dịch chốt sau {{n:fee_window_days}} ngày không tính phí.{{when:fee_waived}} … | Khi bạn chốt hợp đồng thuê với khách giao dịch với bạn thông qua hệ thống TrueNest (khách do TrueNest giới thiệu) trong vòng {{n:fee_window_days}} ngày kể từ ngày TrueNest chuyển liên hệ của khách cho bạn, bạn trả TrueNest {{n:fee_rate_pct}}% số hoa hồng bạn nhận được. (phần sau giữ nguyên) Khách của cá nhân bạn được quản lý trong TrueNest không bị tính phí. | When you close a lease with a client who deals with you through the TrueNest system (a client TrueNest introduces) within {{n:fee_window_days}} days of TrueNest passing you the client's contact, you pay TrueNest {{n:fee_rate_pct}}% of the commission you receive. (rest unchanged) Your own clients that you manage in TrueNest carry no fee. |
+| Hỏi đáp hd.040 | Tôi có phải trả phí đối với khách do mình tự tìm không? | Tôi có phải trả phí với khách của mình mà tôi quản lý trong TrueNest không? | Do I pay a fee for my own clients that I manage in TrueNest? |
+| Hỏi đáp hd.041 | Không. Phí chỉ áp dụng cho khách đến với bạn qua TrueNest. Khách bạn tự tìm và không đến qua TrueNest thì không tính phí, ở mọi gói. Riêng khách do TrueNest giới thiệu thì vẫn tính phí dù chốt căn nào, kể cả căn của bạn. | Không. Phí chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí, ở mọi gói. Riêng khách do TrueNest giới thiệu thì vẫn tính phí dù chốt căn nào, kể cả căn của bạn. | No. The fee only applies to clients who deal with you through the TrueNest system. Your own clients, even when you manage them in TrueNest, carry no fee on any plan. A client TrueNest introduces carries the fee whichever home they take, including yours. |
+| Hỏi đáp hd.042 / hd.043 | Sử dụng Premium có được miễn phí giới thiệu khách không? / Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium. | hd.043 như bảng mục 1 (dòng dk.043 / hd.043). | như mục 1. |
+
+Ghi chú: «ngày TrueNest chuyển liên hệ» là theo code hiện tại (`contact_released_at`); nếu Khanh muốn giữ «ngày giới thiệu» thì phải
+đổi code, không đổi câu.
+
+## FEEVERSION — câu đề xuất, CHƯA GỬI, chờ Khanh duyệt
+
+Code FEEVERSION không gửi tin nào. Khi Quản trị đổi tỉ lệ hoặc số ngày tính phí, môi giới đã đồng ý bản cũ chỉ biết
+khi bị từ chối lúc nhận khách TrueNest mới (câu có sẵn «Để nhận khách TrueNest, <<pn>> xem và đồng ý điều khoản
+(1 phút).»). Đề xuất một tin Daisy gửi mỗi môi giới đã đồng ý bản cũ, ngay khi đổi (kèm nút mở /v3/terms):
+
+| Mã | vi | en |
+|---|---|---|
+| T-FEECHANGE | TrueNest vừa đổi Điều khoản phí giới thiệu khách: phí {rate} hoa hồng, tính trong {days} ngày kể từ ngày giới thiệu. <<Pn>> đồng ý bản mới để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ nguyên. | TrueNest has changed the client introduction fee terms: {rate} of commission, counted for {days} days from the introduction. Please accept the new version to keep receiving new TrueNest clients. Clients already in progress are unaffected. |
+| Nút | Xem và đồng ý | Review and accept |

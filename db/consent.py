@@ -25,6 +25,22 @@ BEGIN SELECT RAISE(ABORT, 'broker_consent is append only'); END;
 """
 
 
+# FEEVERSION 06/12: the fee terms a broker saw when he tapped (rate, window, fee-terms version); NULL on older rows.
+_FEE_COLUMNS = (("fee_version", "TEXT"), ("fee_rate", "REAL"), ("fee_window_days", "INTEGER"))
+
+
+def migrate(conn):
+    """Add the FEEVERSION columns to an existing broker_consent table (db.core.init_db / db.migrate). No-op when
+    the table does not exist yet (accept() creates it with _SCHEMA, then calls this)."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(broker_consent)").fetchall()}
+    if not cols:
+        return
+    for name, ddl in _FEE_COLUMNS:
+        if name not in cols:
+            conn.execute(f"ALTER TABLE broker_consent ADD COLUMN {name} {ddl}")
+    conn.commit()
+
+
 def enabled(path=None):
     from . import settings
     return bool(settings.get("CONSENT_GATE_ENABLED", path=path))
@@ -92,25 +108,34 @@ def accepted_at(broker_id, path=None):
 def accept(broker_id, tos_version, privacy_version, now=None, path=None):
     if tos_version != TOS_VERSION or privacy_version != PRIVACY_VERSION:
         raise ValueError("stale consent version")
-    from .broker_terms import CURRENT_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA
+    from .broker_terms import CURRENT_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA, current_version
     from .brokers import get_broker
+    from . import settings
     if not get_broker(broker_id, path=path):
         raise ValueError("unknown broker")
     stamp = float(_now() if now is None else now)
+    fee_version = current_version(path)
+    fee_rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
+    fee_days = int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path))
     with closing(connect(path)) as conn:
         conn.executescript(_SCHEMA)
         conn.executescript(BROKER_TERMS_SCHEMA)
-        conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel) "
-                     "SELECT ?,?,?,?,'miniapp' WHERE NOT EXISTS "
-                     "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='tos' AND version=?)",
-                     (broker_id, "tos", TOS_VERSION, stamp, broker_id, TOS_VERSION))
+        migrate(conn)
+        # One tos row per (TOS version, fee-terms version): agreeing again after a fee change adds a row that keeps
+        # the new rate and window. Rows from before FEEVERSION have fee_version NULL = the base fee version.
+        conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel,fee_version,fee_rate,"
+                     "fee_window_days) SELECT ?,?,?,?,'miniapp',?,?,? WHERE NOT EXISTS "
+                     "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='tos' AND version=? "
+                     "AND COALESCE(fee_version, ?)=?)",
+                     (broker_id, "tos", TOS_VERSION, stamp, fee_version, fee_rate, fee_days,
+                      broker_id, TOS_VERSION, CURRENT_VERSION, fee_version))
         conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel) "
                      "SELECT ?,?,?,?,'miniapp' WHERE NOT EXISTS "
                      "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='privacy' AND version=?)",
                      (broker_id, "privacy", PRIVACY_VERSION, stamp, broker_id, PRIVACY_VERSION))
         conn.execute("INSERT INTO broker_terms_acceptance(broker_id,terms_version,accepted_at) SELECT ?,?,? "
                      "WHERE NOT EXISTS (SELECT 1 FROM broker_terms_acceptance WHERE broker_id=? AND terms_version=?)",
-                     (broker_id, CURRENT_VERSION, stamp, broker_id, CURRENT_VERSION))
+                     (broker_id, fee_version, stamp, broker_id, fee_version))
         conn.commit()
 
 

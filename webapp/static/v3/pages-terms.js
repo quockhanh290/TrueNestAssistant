@@ -43,7 +43,7 @@
     function agree() {
       if (busy || !data || !checks.tos || !checks.privacy) return;
       busy = true; PF.haptic.tap(); App.refreshChrome();
-      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version,
+      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: data.version,
         checks: { tos: true, privacy: true } }).then(function () {
         busy = false; PF.haptic.success();
         var back = App.consentReturnPath || '/'; App.consentReturnPath = '';

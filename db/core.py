@@ -717,6 +717,8 @@ def init_db(path=None):
         _migrate_album_listing_links(conn)
         from .pending_albums import _migrate_pending_album_photos
         _migrate_pending_album_photos(conn)
+        from .consent import migrate as _migrate_broker_consent
+        _migrate_broker_consent(conn)       # FEEVERSION 06/12: fee columns on broker_consent
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
         _migrate_deal_edit(conn)

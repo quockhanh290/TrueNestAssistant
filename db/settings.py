@@ -633,6 +633,20 @@ def log_change(conn, key, old, new, old_source, actor, source, at):
                  (key, _jdump(old), None if new is None else _jdump(new), old_source, actor, source, at))
 
 
+def _record_fee_version(conn, key, new, rows, actor, at, path):
+    """FEEVERSION (Khanh 06/12): a real change of the fee rate or window makes a new fee-terms version, on the same
+    transaction as the settings row and pointing at its settings_audit row (written just before by log_change)."""
+    from . import broker_terms
+    if key not in broker_terms.FEE_KEYS:
+        return None
+    values = {}
+    for k in broker_terms.FEE_KEYS:
+        values[k] = new if k == key else _resolve(k, _spec(k), rows, path)[0]
+    audit_id = conn.execute("SELECT MAX(id) FROM settings_audit WHERE key=?", (key,)).fetchone()[0]
+    return broker_terms.record_fee_version(conn, values["TRUENEST_FEE_RATE"], values["TRUENEST_FEE_WINDOW_DAYS"],
+                                           at, actor, audit_id)
+
+
 def _queue_fee_on_notices(conn, at, path):
     """Queue approved C3 notices on the caller's settings transaction."""
     from .broker_terms import fee_on_text
@@ -707,6 +721,7 @@ def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the nam
                          "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, "
                          "updated_by=excluded.updated_by", (key, _jdump(clean), now, actor))
             log_change(conn, key, old, clean, old_source, actor, source, now)
+            _record_fee_version(conn, key, clean, rows, actor, now, p)
             if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(clean):
                 _queue_fee_on_notices(conn, now, p)
             conn.commit()
@@ -736,6 +751,8 @@ def reset(key, actor, source="webapp", path=None):
             new, new_source = _resolve(key, spec, {}, p)
             now = _now()
             log_change(conn, key, old, None, old_source, actor, source, now)
+            if new != old:
+                _record_fee_version(conn, key, new, rows, actor, now, p)
             if key == "TRUENEST_FEE_ENABLED" and not bool(old) and bool(new):
                 _queue_fee_on_notices(conn, now, p)
             conn.commit()

@@ -32,6 +32,47 @@ CREATE TRIGGER IF NOT EXISTS broker_terms_acceptance_no_delete BEFORE DELETE ON 
 BEGIN SELECT RAISE(ABORT, 'broker_terms_acceptance is append only'); END;
 """
 
+# FEEVERSION (Khanh 06/12, article 6 «Mỗi lần thay đổi là một phiên bản mới»): every real change of
+# TRUENEST_FEE_RATE / TRUENEST_FEE_WINDOW_DAYS appends one row here, in the settings transaction, pointing at the
+# settings_audit row of that change. The effective fee-terms version is the newest row, else CURRENT_VERSION.
+_FEE_VERSIONS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS fee_terms_versions (
+    version TEXT PRIMARY KEY,
+    rate REAL NOT NULL,
+    window_days INTEGER NOT NULL,
+    created_at REAL NOT NULL,
+    actor_id INTEGER NOT NULL,
+    audit_id INTEGER
+);
+"""
+FEE_KEYS = ("TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS")
+
+
+def record_fee_version(conn, rate, window_days, at, actor, audit_id):
+    """Append the next fee-terms version on the caller's (settings) transaction; the caller commits."""
+    conn.execute(_FEE_VERSIONS_SCHEMA.strip().rstrip(";"))     # one statement: executescript would commit
+    n = conn.execute("SELECT COUNT(*) FROM fee_terms_versions").fetchone()[0] + 1
+    version = f"{CURRENT_VERSION}.f{n}"
+    conn.execute("INSERT INTO fee_terms_versions (version, rate, window_days, created_at, actor_id, audit_id) "
+                 "VALUES (?,?,?,?,?,?)", (version, float(rate), int(window_days), float(at), actor, audit_id))
+    return version
+
+
+def current_version_row(path=None):
+    """The newest fee_terms_versions row as a dict, or None while the numbers never changed."""
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT * FROM fee_terms_versions ORDER BY rowid DESC LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            return None
+    return dict(row) if row else None
+
+
+def current_version(path=None):
+    row = current_version_row(path)
+    return row["version"] if row else CURRENT_VERSION
+
+
 _REFUSAL_TERMS_TEMPLATE = "Để nhận khách TrueNest, <<pn>> xem và đồng ý điều khoản (1 phút)."
 
 
@@ -79,7 +120,7 @@ def accept(broker_id, version, path=None):
 
 
 def has_accepted(broker_id, version=None, path=None):
-    version = CURRENT_VERSION if version is None else version
+    version = current_version(path) if version is None else version
     with closing(connect(path)) as conn:
         try:
             return bool(conn.execute(
@@ -143,6 +184,11 @@ def terms_block(broker_id, created_at, now=None, path=None):
     """True when the broker must agree before acting on a TrueNest invitation/lead made at `created_at`.
     False when he agreed already, or when it was made before the rule existed."""
     if has_accepted(broker_id, path=path):
+        return False
+    # FEEVERSION: an invitation/lead made before the fee terms changed, to a broker who had agreed to an earlier
+    # version, is a client already in flight (article 6: «Khách đang dở luồng không bị ảnh hưởng»).
+    row = current_version_row(path)
+    if row and created_at is not None and float(created_at) < float(row["created_at"])             and last_accepted(broker_id, path=path):
         return False
     since = rule_since(now=now, path=path)
     return created_at is None or float(created_at) >= since
@@ -261,7 +307,7 @@ def terms_payload(broker_id, path=None):
     """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
     from .deal_source import fee_charging_now, fee_started_at
     last = last_accepted(broker_id, path=path)
-    return {"version": CURRENT_VERSION, "accepted": has_accepted(broker_id, path=path),
+    return {"version": current_version(path), "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path, pronoun=_pronoun(broker_id, path)),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
