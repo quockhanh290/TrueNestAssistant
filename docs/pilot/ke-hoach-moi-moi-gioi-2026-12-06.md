@@ -28,7 +28,7 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 | G6 | **Link /s/ của môi giới ngoài nhóm** | Xem mục dưới bảng. Thử: lấy một link /s/ do tài khoản thử đã gửi, cho tài khoản đó rời nhóm, mở link bằng trình duyệt ẩn danh | Khanh/điều phối | Quyết định rõ: link cũ còn mở hay không (xem Q4); khách mở link không thấy trang lỗi lạ |
 | G7 | **Nhóm bật «duyệt từng người»** | Telegram › nhóm › Quản lý › Link mời › link `t.me/+P6x_t1ObSwxhYTg5` › «Request admin approval» đang bật | Khanh | Công tắc bật; tài khoản phụ xin vào thì Khanh thấy yêu cầu chờ |
 | G8 | **Bot staging là quản trị viên nhóm** | Telegram › nhóm › Quản trị viên | Khanh | Thấy @truenest_assistant_stagingbot trong danh sách quản trị. Nếu không, kiểm thành viên có thể hỏng và code chỉ cho qua người đã xác nhận trong 24 giờ trước, **chặn mọi người còn lại** (`core/group_gate.py:32`) |
-| G9 | **Mã nhóm và link mời đã nhập đúng** | Quản trị › Môi giới (hoặc Cài đặt): «Mã nhóm thử nghiệm» là `-1005734673709`, «Link mời» đúng link trên | Điều phối đọc, Khanh xác nhận | Hai ô khớp; công tắc «Chỉ môi giới trong nhóm thử nghiệm» bật. Công tắc bật mà thiếu mã nhóm thì chặn **cả** môi giới (`core/group_gate.py:111-114`) |
+| G9 | **Mã nhóm và link mời đã nhập đúng** | Quản trị › Môi giới (hoặc Cài đặt): «Mã nhóm thử nghiệm» là `-1005734673709`, «Link mời» đúng link trên | Điều phối đọc, Khanh xác nhận | Hai ô khớp; công tắc «Chỉ môi giới trong nhóm thử nghiệm» bật. Công tắc bật mà thiếu mã nhóm thì chặn **cả** môi giới (`core/group_gate.py:112-114`) |
 | G10 | **Ảnh và mô tả hai bot** | Mở hồ sơ bot trên điện thoại, ở tài khoản chưa Bắt đầu | Khanh | Mô tả Daisy hiện (tên «Daisy · Trợ lý ảo TrueNest» hoặc phương án B), mô tả ngắn hiện, có ảnh đại diện. Ngày 27/11 Khanh đã `--apply` mô tả; **ảnh đại diện và nhãn Ember «Homes from many agents» (commit 06/12) chưa thấy ai xác nhận đã đặt lên bot** **[chưa kiểm]** |
 | G11 | **Bot ops báo lỗi về Khanh** | Xem tin 08:00 hôm qua đã tới chưa; gây một cảnh báo thử không hại (ví dụ lệnh của bot ops xem sức khoẻ) | Khanh + điều phối | Khanh nhận được bản tin sáng; Khanh biết lệnh xem số liệu 7 ngày (`metrics`). Chưa có báo khi **một môi giới gặp lỗi riêng** (xem mục 5.3) |
 | G12 | **Sao lưu ngoài VPS** | Đã chạy `set-r2-keys.ps1` chưa | Khanh | Có dòng `last_ok sao luu`. Tài liệu 27/11 nói chưa có bản sao lưu nào ngoài VPS; tôi không đo được hôm nay **[chưa kiểm]**. Dữ liệu thật đầu tiên của môi giới chỉ nằm một máy nếu chưa làm |
@@ -79,7 +79,7 @@ Lý do đợt 1 chỉ 2 người: bản staging thử lần đầu với ngườ
 | 3 | **Chờ** được duyệt | Khanh duyệt | Telegram thường tự báo người xin khi được duyệt; chưa ai thử trong nhóm này **[chưa kiểm]** |
 | 4 | Mở @truenest_assistant_stagingbot, bấm Bắt đầu (`bot.py:476` `cmd_start`) | Nếu chưa vào nhóm: câu từ chối + nút Tham gia (`core/group_gate.py:386`) | Mở bot **trước** khi được duyệt thì nhận câu từ chối, tưởng hỏng. Dặn trong tin mời: «vào nhóm xong mới mở bot» |
 | 5 | Chọn Anh hoặc Chị (`bot.py:575` `_onboard2_start`, nút `onboard2:pronoun`) | Bot giới thiệu 3 việc | — |
-| 6 | Gõ số điện thoại hoặc Bỏ qua (`bot.py:594`) | Số sai định dạng thì bot hỏi lại (`bot.py:690`) | Gõ số kiểu «0905 123 456» có thể bị từ chối **[thiếu bằng chứng]** |
+| 6 | Gõ số điện thoại hoặc Bỏ qua (`bot.py:594`) | Số sai định dạng thì bot hỏi lại (`bot.py:669`) | Gõ số kiểu «0905 123 456» có thể bị từ chối **[thiếu bằng chứng]** |
 | 7 | (nếu cờ bật) Tích 2 ô, bấm «Tôi đồng ý» | Mini app mở màn điều khoản | Nếu bật: nhắn tin/ảnh trước khi đồng ý thì **không lưu** (D3 trong spec đồng ý). Cờ mặc định **tắt** nên tôi tính là 0 bước nếu Khanh giữ tắt |
 | 8 | Chuyển tiếp bài đăng (có ảnh) vào bot | Bot đọc, gửi thẻ tóm tắt (`bot.py:620` `_onboard2_finish` mời «Gửi tin đầu tiên») | **Giờ đầu chuyển tiếp hàng loạt dính trần 10 căn/giờ** nếu chưa bật `/pilotmode`; trần AI 30 lượt/ngày cho tài khoản mới, quá thì bot im lặng đổi sang bộ đọc luật, chất lượng giảm mà không báo (`ai/ai_budget.py` theo tài liệu 27/11) |
 | 9 | Bấm «Đúng rồi, lưu tin» | Căn vào kho | Thiếu giá hoặc ảnh thì căn không bao giờ hiện cho khách; bot hỏi từng câu |
@@ -176,7 +176,7 @@ Nếu không làm 3 số này, đợt 1 (2 người) vẫn theo dõi tay đượ
 
 ### [đã xác minh bằng đọc code hoặc tài liệu có số]
 
-1. **Công tắc nhóm bật mà thiếu mã nhóm thì chặn mọi môi giới** kể cả người đúng (`core/group_gate.py:111-114`). Mã nhóm đã nhập ngày 06/12 theo ghi nhớ; cần Khanh nhìn lại một lần (G9).
+1. **Công tắc nhóm bật mà thiếu mã nhóm thì chặn mọi môi giới** kể cả người đúng (`core/group_gate.py:112-114`). Mã nhóm đã nhập ngày 06/12 theo ghi nhớ; cần Khanh nhìn lại một lần (G9).
 2. **Bot không phải quản trị viên nhóm** thì kiểm thành viên có thể báo lỗi; code chỉ cho qua người đã được xác nhận trong 24 giờ, mọi người khác bị chặn (`core/group_gate.py:32`, G8).
 3. **Câu chữ cổng nhóm chưa có dấu duyệt trong tệp:** tiêu đề `account/groupgate_text.py` vẫn ghi «NOT YET APPROVED… review-05-12/groupgate-cau-cho-duyet.md». Khanh đã duyệt dạng ngắn trong cuộc trao đổi 05/12 theo ghi nhớ, nhưng tôi không thấy văn bản duyệt cuối; **nên Khanh đọc lại 11 câu trong tệp đó** hoặc xác nhận «đã duyệt» để điều phối ghi lại.
 4. **Mới chuyển tiếp hàng loạt thì chạm trần 10 căn/giờ** nếu chưa `/pilotmode on` (`db/listing_rules.py:897`).
