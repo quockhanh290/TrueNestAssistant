@@ -395,7 +395,7 @@
     bridgeUnlink: function (channel) { return request('POST', '/api/bridges/unlink', null, { channel: channel }); },
     /** LINKQR: POST /api/bridges/send { channel } -> bot gửi nút + QR vào chat Telegram; trả mã đang dùng + link. */
     bridgeSend: function (channel) { return request('POST', '/api/bridges/send', null, { channel: channel }); },
-    startPersonalTrial: function () { return request('POST', '/api/premium/trial', null, {}); },
+    startPersonalTrial: function (key) { return request('POST', '/api/premium/trial', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },
     /** PUT /api/notify/prefs { pref, enabled } -> { ok, pref, enabled }. (Mã máy chủ đọc khoá "enabled", không phải "value" như đặc tả.) */
@@ -448,7 +448,7 @@
     /* ---------- vòng U1b: hồ sơ, gói, quản lý tin, bài đăng (đối chiếu webapp/api.py và api_clients_deals.py) ---------- */
     /** PUT /api/profile { fields: { name|display_name, phone, zalo, facebook, pronoun } } -> { ok }.
      *  Lỗi 400 { error:'bad_field', field, reason, error_vi }. Máy chủ ghi lần lượt từng trường: trường đứng trước trường lỗi đã được ghi. */
-    saveContacts: function (channels) { return request('PUT', '/api/profile/contacts', null, { channels: channels }); },
+    saveContacts: function (channels, key) { return request('PUT', '/api/profile/contacts', null, { channels: channels }, { 'Idempotency-Key': key || newKey() }); },
     uploadZaloQr: function (file) { return uploadBytes('/api/profile/contacts/zalo-qr', file); },
     deleteZaloQr: function () { return request('DELETE', '/api/profile/contacts/zalo-qr', null, null); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
