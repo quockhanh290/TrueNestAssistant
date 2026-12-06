@@ -405,8 +405,8 @@
   "en": "Do I pay a fee for clients I find myself?"
  },
  "idx.109": {
-  "vi": "Không. Phí giới thiệu chỉ áp dụng đối với khách do TrueNest kết nối theo đúng điều khoản.",
-  "en": "No. The fee only applies to clients who reach you through TrueNest. Clients you find yourself, who do not come through TrueNest, carry no fee on any plan. A client TrueNest introduces carries the fee whichever home they take, including yours."
+  "vi": "Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí.",
+  "en": "No. The fee only applies to clients who deal with you through the TrueNest system. Your own clients, even when you manage them in TrueNest, carry no fee."
  },
  "idx.112": {
   "vi": "Làm thế nào để gửi căn cho khách?",
@@ -869,8 +869,8 @@
   "en": "Does Premium remove the introduction fee?"
  },
  "hd.043": {
-  "vi": "Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium.",
-  "en": "No. The client introduction fee applies to every plan, including Premium."
+  "vi": "Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn thông qua hệ thống TrueNest.",
+  "en": "No. The fee applies on every plan, including Premium, but only to clients who deal with you through the TrueNest system."
  },
  "hd.044": {
   "vi": "Thanh toán phí như thế nào và nếu quá hạn thì sao?",
@@ -1065,8 +1065,8 @@
   "en": "<strong>Premium</strong>: <span class=\"num\"><!--terms:PREMIUM_PRICE_VND-->149,000 ₫</span>/month, one <span class=\"num\">14</span>-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span> new homes an hour."
  },
  "dk.028": {
-  "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (<!--terms:TRUENEST_FEE_RATE-->30% hoa hồng) áp dụng cho mọi gói, kể cả Premium.",
-  "en": "Premium does not waive the client introduction fee. The fee (<!--terms:TRUENEST_FEE_RATE-->30% of commission) applies to every plan, including Premium."
+  "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (<!--terms:TRUENEST_FEE_RATE-->30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+  "en": "Premium does not waive the client introduction fee. The fee (<!--terms:TRUENEST_FEE_RATE-->30% of commission) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; your own clients that you manage in the TrueNest system carry no fee."
  },
  "dk.029": {
   "vi": "Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.",
@@ -1085,12 +1085,12 @@
   "en": "<strong>1. Definitions</strong>"
  },
  "dk.033": {
-  "vi": "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest.",
-  "en": "\"TrueNest client\" means a client who reaches the agent through TrueNest."
+  "vi": "«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+  "en": "A \"TrueNest client\" is a client who deals with you through the TrueNest system, that is, a client TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients."
  },
  "dk.034": {
-  "vi": "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest đưa khách tới anh/chị.",
-  "en": "\"Introduction date\" means the first day TrueNest brings the client to you."
+  "vi": "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
+  "en": "The \"introduction date\" is the first date TrueNest passes the client's contact to you."
  },
  "dk.035": {
   "vi": "«Giao dịch» là hợp đồng thuê mà anh/chị chốt với khách TrueNest, cho bất kỳ căn nào.",
@@ -1579,5 +1579,9 @@
  "idx.192": {
   "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
   "en": "Statistics Dashboard: revenue, commission, monthly trends"
+ },
+ "dk.127": {
+  "vi": "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+  "en": "Your own clients that you manage in the TrueNest system carry no fee."
  }
 }

@@ -668,3 +668,26 @@ def test_highlight_box_option_b_khanh_06_12():
         panel = panels[pid]
         assert panel.count('class="hlbox"') == 1, pid
         assert '<p class="hlt"><span data-l="vi">%s</span>' % label in panel, pid
+
+
+def test_fee_only_for_truenest_clients_khanh_06_12():
+    # Khanh 06/12 duyệt nguyên văn (consentcopy): phí chỉ tính khách giao dịch qua hệ thống, không tính khách riêng của MG
+    import re
+    out = _build()
+    page = lambda n: re.sub(r"<!--[^>]*-->", "", (out / n).read_text(encoding="utf-8"))
+    dk, hd, idx = page("TrueNest-dieu-khoan.html"), page("TrueNest-hoi-dap.html"), page("index.html")
+    for s in ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
+              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+              "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
+              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+              "Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "
+              "ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+              "Your own clients that you manage in the TrueNest system carry no fee."):
+        assert s in dk, s
+    assert dk.index("90 ngày thì không tính phí.") < dk.index("Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.")
+    assert "khách tìm đến môi giới qua hệ thống TrueNest" not in dk and "đưa khách tới anh/chị" not in dk
+    assert ("Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn "
+            "thông qua hệ thống TrueNest.") in hd
+    assert ("Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân "
+            "bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí.") in idx
+    assert "Your own clients, even when you manage them in TrueNest, carry no fee." in idx

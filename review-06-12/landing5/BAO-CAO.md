@@ -127,3 +127,17 @@ Bốn bảng màu cho cùng số, vì trang dùng chung một màu nhấn và m�
 - Đã xác minh: test landing 54 đạt (thêm test khối B: chỉ token, đủ nhãn ở cả hai gói). Ảnh `e-goi-b/`: 8 ảnh 390 sáng/tối Việt/Anh, 2 ảnh 1280; 0 px tràn ngang.
 - Không đụng khoá Điều khoản `dk.*` (đang chờ câu phí 30% mới). Câu chú thích phí ở cuối gói Miễn phí (idx.190) cũng giữ nguyên, chờ bảng câu mới.
 - Chưa deploy truenest.vn.
+
+## Phí 30% chỉ tính khách giao dịch qua hệ thống (Khanh duyệt nguyên văn 06/12, bảng `C:\tmp\consentcopy-cau-cho-duyet.md`)
+Đã sửa đúng câu trong bảng, cả Việt lẫn Anh (bản Anh nằm sẵn trong bảng):
+- dk.033 định nghĩa «Khách TrueNest»; dk.034 «Ngày giới thiệu» (chuyển liên hệ, khớp code); dk.028 gói Premium.
+- Câu mới dk.127, đặt ngay sau «Giao dịch chốt sau 90 ngày thì không tính phí.»
+- hd.043 (bảng ghi «dk.043 / hd.043», nhưng câu cũ chỉ có ở hd.043; dk.043 là tiêu đề mục 4, không đụng).
+- idx.109 Hỏi đáp trang chủ.
+Đã xác minh: test landing 55 đạt (thêm test giữ đúng các câu, và câu cũ «tìm đến môi giới», «đưa khách tới» không còn).
+
+Không sửa, cần điều phối/Khanh:
+- **idx.190** (chú thích dưới gói Miễn phí): bảng không có dòng nào cho khoá này. Câu hiện tại: «* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.» Nghĩa đã khớp ý mới; giữ nguyên tới khi có câu duyệt.
+- **dk.031**: bảng ghi hai cách («bỏ số phiên bản cố định, hoặc đọc phiên bản hiện hành»), chưa chọn. Lưu ý: câu này nói phần dưới là «nguyên văn điều khoản phí môi giới đã đồng ý… phiên bản 2026-12-01». Nay trang đã đổi chữ, nên câu đó sai cho tới khi Điều khoản trong mini app đổi theo và có phiên bản phí mới.
+- **dk.039** (không có trong bảng): «Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu khách từ hệ thống TrueNest.» Không mâu thuẫn trực tiếp nhưng chưa nhắc ý «chỉ khách qua hệ thống».
+Chưa deploy truenest.vn.
