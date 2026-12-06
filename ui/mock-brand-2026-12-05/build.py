@@ -683,7 +683,7 @@ OG_TEXT = {  # vi: da duyet; en: Khanh chon 2 cau Daisy/Ember 06/12 (cho duyet n
     "vi": dict(h1="Trợ lý cho thuê nhà<br>ở <span style='color:{clay}'>Đà Nẵng</span>", daisy_who="môi giới", ember_who="người thuê",
                daisy="Lưu tin, gửi căn, chốt lịch xem"),
     "en": dict(h1="Rental assistants<br>in <span style='color:{clay}'>Da Nang</span>", daisy_who="agents", ember_who="renters",
-               daisy="Save listings, send homes, book viewings"),
+               daisy="Listings, clients and viewings, all in one place"),  # Khanh chon B 06/12
 }
 
 
@@ -970,6 +970,7 @@ SHOTS = [
     ("136-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Một yêu cầu, nhiều đề xuất")),
     ("138-og-landing-EN-mau", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
     # Khanh 06/12: «Phần Daisy thì ghi là manage listing, clients cỏordinate, all in one place»
+    ("143-og-landing-EN-ban-cuoi", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
     ("140-og-EN-daisy-a", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
                                                          "Manage listings, clients and coordination, all in one place")),
     ("141-og-EN-daisy-b", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
