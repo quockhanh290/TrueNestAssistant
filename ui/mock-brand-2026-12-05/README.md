@@ -92,6 +92,28 @@ Khanh đã quyết: **Daisy dùng robot hiện tại của landing** → bản c
 
 Phân biệt Daisy và Ember ở 20 px chủ yếu nhờ màu nền: mọi kiểu Ember nền mực đều tách rõ khỏi Daisy nền cam. Riêng 27 (nền cam nhạt) sát màu Daisy. 39 (robot họ Daisy) ở 20 px chỉ khác Daisy ở màu nền.
 
+## 2d. Vòng 4 (05/12)
+Logo: Khanh «cho bạn tự quyết hướng»; điều phối chọn đi sâu vào K, cùng họ với robot Daisy (khối đặc, góc bo, cam đất sét). Ember: Khanh «Phải có kiểu là bot đó» → bắt buộc là robot, khác Daisy bằng hình.
+
+| Số | Ảnh | Nhận xét đo trên mẫu |
+|---|---|---|
+| 42 | Ka: nhà đặc, cửa khoét, tổ một nét như cái bát | gọn, rõ ở 16 px |
+| 43 | Kb: tổ hai nét đan, dày mỏng khác nhau | ở 16 px nét mảnh gần như mất, chỉ còn như Ka |
+| 44 | Kc: mọi góc nhà bo tròn kiểu đầu robot Daisy | ở 32 px trở xuống gần như giống hệt Ka; khác biệt chỉ thấy ở cỡ lớn |
+| 45 | Kd: khoảng rỗng trong nhà là chữ T | thấy chữ T ở 32 px trở lên; ở 16 px như cửa sổ |
+| 46 | Ke: đơn sắc, cửa và khe là lỗ thủng thật | dùng được trên ảnh, xem 47 |
+| 47 | Ke trên 4 nền ảnh (trắng, mực, cam) | trên ảnh rối (bếp) bản mực khó đọc: đặt lên ảnh nên kèm lớp tối hoặc chọn góc ảnh trơn |
+| 48 | Logo + chữ TrueNest ngang (đầu landing), K và 5 biến thể, nền sáng và nền tối | 1200×630 |
+| 49 | So sánh K gốc với Ka–Ke: 112 / 32 / 16 px, ảnh tròn 54/28/20 px, nền tối | 1200×630 |
+| 50 | Ember bot: đầu tròn nét, mắt cười, đỉnh đầu là ngọn lửa | 640×640 |
+| 51 | Ember bot: cả đầu là giọt lửa, mắt chấm | 640×640 |
+| 52 | Ember bot: đầu vòm, mắt kính ngang, đỉnh lửa | 640×640 |
+| 53 | Ember bot: khối tròn đặc, mắt hình ngọn lửa khoét rỗng, đỉnh lửa | 640×640 |
+| 54 | Danh sách chat: Daisy đã chốt ở đầu; mỗi Ember 54/28/20 px nền mực, rồi Daisy và Ember **cùng nền cam** ở 20 px | 390×844 |
+| 55 | Ảnh 54 chuyển xám (bỏ màu) | 390×844 |
+
+Đo trên ảnh xám 55, phóng to cột 20 px cùng nền: 51 (giọt lửa) và 53 (khối tròn đặc) tách khỏi Daisy rõ nhất; 52 tách được nhờ dáng vòm; 50 gần Daisy nhất (cũng là đầu nét có ăng-ten) và dễ nhầm ở 20 px.
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

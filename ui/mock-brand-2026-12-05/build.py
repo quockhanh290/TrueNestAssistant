@@ -79,6 +79,33 @@ NEW_MARKS = {
           '<path d="M10 36 Q32 46 54 36" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round"/>'
           '<path d="M14 44 Q32 53 50 44" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round"/>'
           '<path d="M20 51 Q32 57 44 51" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round"/>'),
+    # vong 4: di sau vao K, cung "ho" voi robot Daisy (khoi dac, goc bo). Ka..Ke
+    # Ka: nha dac, cua khoet, to MOT net cong nhu cai bat
+    "Ka": ('<path d="M18 30 L32 17 L46 30 V43 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round"/>'
+           '<rect x="28" y="32" width="8" height="12" rx="2.5" fill="{bg}"/>'
+           '<path d="M9 39 Q32 64 55 39" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
+           '<path d="M9 39 Q32 64 55 39" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    # Kb: to hai net dan nhe, day mong khac nhau
+    "Kb": ('<path d="M18 30 L32 17 L46 30 V43 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round"/>'
+           '<rect x="28" y="32" width="8" height="12" rx="2.5" fill="{bg}"/>'
+           '<path d="M8 38 Q32 64 56 38" fill="none" stroke="{bg}" stroke-width="12" stroke-linecap="round"/>'
+           '<path d="M8 38 Q32 64 56 38" fill="none" stroke="{fg}" stroke-width="6.5" stroke-linecap="round"/>'
+           '<path d="M11 50 Q30 41 55 46" fill="none" stroke="{bg}" stroke-width="7" stroke-linecap="round"/>'
+           '<path d="M11 50 Q30 41 55 46" fill="none" stroke="{fg}" stroke-width="3" stroke-linecap="round"/>'),
+    # Kc: mai bo tron cung kieu dau robot Daisy
+    "Kc": ('<path d="M16 32 Q16 28 19.5 25.2 L28.5 18 Q32 15.2 35.5 18 L44.5 25.2 Q48 28 48 32 V40 Q48 44 44 44 H20 Q16 44 16 40 Z" fill="{fg}"/>'
+           '<rect x="28" y="32" width="8" height="12" rx="4" fill="{bg}"/>'
+           '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
+           '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    # Kd: khoang am trong nha la chu T
+    "Kd": ('<path d="M17 30 L32 16 L47 30 V44 H17 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round"/>'
+           '<rect x="23" y="28" width="18" height="5" rx="2" fill="{bg}"/><rect x="29.5" y="28" width="5" height="17" rx="2" fill="{bg}"/>'
+           '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{bg}" stroke-width="11" stroke-linecap="round"/>'
+           '<path d="M9 40 Q32 64 55 40" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
+    # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
+    "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
+           '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
+           '<path d="M8 44 Q32 66 56 44" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
     # H: chi chu, o nho ghi "tn"
     "H": '<text x="32" y="43" text-anchor="middle" font-family="SG" font-weight="700" font-size="34" letter-spacing="-1.5" fill="{fg}">tn</text>',
 }
@@ -131,19 +158,18 @@ EMBER_NEW = {
 }
 
 
-def logo_compare():
-    kinds = ["A", "I", "J", "K", "L", "M"]
+def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ + NHÀ · vòng 3, không có trứng", ref="A"):
     cols = ""
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = "A (vòng 1, có trứng)" if k == "A" else "Phương án " + k
+        lab = ("K gốc (vòng 3)" if ref == "K" else "A (vòng 1, có trứng)") if k == ref else "Phương án " + k
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
-          <div style='font:600 17px BVP;color:{C["ink3"] if k == "A" else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
+          <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
           <div style='display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:10px 14px'>{circ(54)}{circ(28)}{circ(20)}</div>
           <div style='background:{C["bg_d"]};border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:flex-end'>{mark(k, 32, C["on_clay_d"], C["clay_d"])}{mark(k, 16, C["on_clay_d"], C["clay_d"])}</div></div>"""
-    return page(1200, 630, f"""<div style='padding:26px 30px 0'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>SO SÁNH LOGO TỔ + NHÀ · vòng 3, không có trứng</div>
+    return page(1200, 630, f"""<div style='padding:26px 30px 0'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>{head}</div>
       <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:6px'>Mỗi cột: icon 112 px · favicon 32 và 16 px · ảnh tròn chat 54/28/20 px · favicon nền tối.</div></div>
       <div style='display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px'>{cols}</div>""")
 
@@ -161,6 +187,70 @@ def ember_compare():
     return page(390, 844, f"""<div style='background:#fff;height:844px'>
      <div style='padding:46px 16px 8px;font:600 20px BVP;text-align:center;border-bottom:1px solid #eee'>Chats</div>{rows}
      <div style='margin:10px 16px 0;font-size:12px;line-height:1.45;color:#707070'>Cột phải: Daisy đã chốt và phương án Ember đặt cạnh nhau ở 20 px (cỡ nhắc tên, thông báo).</div></div>""")
+
+
+# ------------------------------------------------------------------ vong 4
+K_VARIANTS = ["Ka", "Kb", "Kc", "Kd", "Ke"]
+
+
+def lockups():
+    def lock(k, dark):
+        fg, bg, ink = (C["on_clay_d"], C["clay_d"], C["ink_d"]) if dark else ("#fff", C["clay"], C["ink"])
+        return (f"<div style='display:flex;align-items:center;gap:12px'>{mark(k, 46, fg, bg)}"
+                f"<span style='font:600 32px BVP;letter-spacing:-.02em;color:{ink}'>TrueNest</span></div>")
+    rows = "".join(f"""<div style='display:grid;grid-template-columns:70px 1fr 1fr;align-items:center;border-top:1px solid {C["line"]}'>
+       <div class='mono' style='font-size:15px;color:{C["ink3"]};padding-left:30px'>{k}</div>
+       <div style='padding:14px 30px'>{lock(k, False)}</div>
+       <div style='padding:14px 30px;background:{C["bg_d"]}'>{lock(k, True)}</div></div>""" for k in ["K"] + K_VARIANTS)
+    return page(1200, 630, f"""<div style='padding:24px 30px 14px'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>LOGO + CHỮ NGANG · đầu landing · nền sáng / nền tối</div></div>{rows}""")
+
+
+def ke_on_photos():
+    tiles = [("living-01.jpg", "#ffffff"), ("pool-02.jpg", "#ffffff"), ("kitchen-03.jpg", C["ink"]), ("bedroom-02.jpg", C["clay"])]
+    cells = "".join(f"""<div style='border-radius:16px;background:url({img(p)}) center/cover;display:flex;align-items:flex-end;padding:20px;gap:12px'>
+        {mark("Ke", 64, col)}<span style='font:600 34px BVP;color:{col};letter-spacing:-.02em'>TrueNest</span></div>""" for p, col in tiles)
+    return page(1200, 630, f"""<div style='padding:24px 30px 0'><div class='mono' style='font-size:15px;color:{C["clay"]};letter-spacing:.08em'>PHƯƠNG ÁN Ke · ĐƠN SẮC TRÊN NỀN ẢNH</div>
+      <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:6px'>Cửa và khe giữa nhà với tổ là lỗ thủng thật (thấy ảnh xuyên qua), không vẽ bằng màu nền, nên đặt được lên ảnh căn, ảnh og.</div></div>
+      <div style='display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14px;padding:16px 30px 30px;height:540px'>{cells}</div>""")
+
+
+# Ember vong 4: BAT BUOC la robot, khac Daisy (dau vuong bo, net) bang HINH: dau tron/giot lua/vom, mat khac, dinh dau la ngon lua
+FLAME_TIP = "M12 7c-1.5 0-2.4-1-2.4-2.2 0-1.3 1.1-2 1.8-3.6.6 1.2 3 2.1 3 3.6C14.4 6 13.5 7 12 7z"
+EMBER_BOT = {
+    "50-ember-bot-dau-tron-mat-cuoi": ("Ember bot · đầu tròn, mắt cười, đỉnh lửa", _S % (
+        '<circle cx="12" cy="14.6" r="7.2"/>' + _F(FLAME_TIP) +
+        '<path d="M8.6 14.2q1.2-1.6 2.4 0M13 14.2q1.2-1.6 2.4 0"/><path d="M10 17.6q2 1.2 4 0"/>')),
+    "51-ember-bot-dau-giot-lua": ("Ember bot · đầu hình giọt lửa", _S % (
+        '<path d="M12 2.5c2.6 3 6.8 6.6 6.8 11.6a6.8 6.8 0 0 1-13.6 0C5.2 9.1 9.4 5.5 12 2.5z"/>'
+        '<circle cx="9.6" cy="14.4" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.4" cy="14.4" r="1.4" fill="currentColor" stroke="none"/>'
+        '<path d="M10.2 18q1.8 1 3.6 0"/>')),
+    "52-ember-bot-dau-vom-mat-kinh": ("Ember bot · đầu vòm, mắt kính ngang", _S % (
+        '<path d="M4.5 20.5v-6a7.5 7.5 0 0 1 15 0v6z"/>' + _F(FLAME_TIP) +
+        '<rect x="7.5" y="13" width="9" height="3.4" rx="1.7" fill="currentColor" stroke="none"/>')),
+    "53-ember-bot-khoi-tron-mat-lua": ("Ember bot · khối tròn đặc, mắt lửa", (
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="14.4" r="7.8" fill="currentColor"/>'
+        '<path d="' + FLAME_TIP + '" fill="currentColor"/>'
+        '<path d="M9.2 16.6c-1.2 0-1.9-.8-1.9-1.7 0-1.2 1.1-1.7 1.6-3.1.5 1 2.2 1.8 2.2 3.1 0 .9-.7 1.7-1.9 1.7z" fill="{bg}"/>'
+        '<path d="M14.8 16.6c-1.2 0-1.9-.8-1.9-1.7 0-1.2 1.1-1.7 1.6-3.1.5 1 2.2 1.8 2.2 3.1 0 .9-.7 1.7-1.9 1.7z" fill="{bg}"/></svg>')),
+}
+
+
+def ember_bot_compare():
+    daisy = (ROBOT, C["clay"], "#ffffff")
+    head = f"""<div style='display:flex;gap:12px;padding:8px 14px;align-items:center;background:{C["bg"]}'>{avatar_html_small(*daisy, 54)}
+      <div style='flex:1'><b style='font:600 15px BVP'>Daisy · đã chốt</b></div>{avatar_html_small(*daisy, 28)}{avatar_html_small(*daisy, 20)}</div>"""
+    rows = ""
+    for f, (lab, ic) in EMBER_BOT.items():
+        e = (ic.replace("{bg}", C["ink"]), C["ink"], C["clay_d"])
+        same = (ic.replace("{bg}", C["clay"]), C["clay"], "#ffffff")  # cung nen voi Daisy: chi con hinh de phan biet
+        rows += f"""<div style='display:flex;gap:10px;padding:8px 14px;align-items:center;border-bottom:1px solid #eee'>{avatar_html_small(*e, 54)}
+          <div style='flex:1;min-width:0'><b style='font:600 13.5px BVP'>{lab} ({f[:2]})</b>
+           <div style='display:flex;gap:7px;align-items:center;margin-top:6px'>{avatar_html_small(*e, 28)}{avatar_html_small(*e, 20)}
+            <span style='width:1px;height:20px;background:#ddd;margin:0 3px'></span>
+            <span class='mono' style='font-size:10.5px;color:#888'>cùng nền Daisy:</span>{avatar_html_small(*daisy, 20)}{avatar_html_small(*same, 20)}</div></div></div>"""
+    return page(390, 844, f"""<div style='background:#fff;height:844px'>
+     <div style='padding:46px 16px 8px;font:600 20px BVP;text-align:center;border-bottom:1px solid #eee'>Chats</div>{head}{rows}
+     <div style='margin:12px 16px 0;font-size:12px;line-height:1.45;color:#707070'>Mỗi kiểu Ember: 54 / 28 / 20 px nền mực. Sau vạch: Daisy và Ember đặt CÙNG nền cam ở 20 px, để thấy hai bot vẫn khác nhau bằng hình chứ không chỉ bằng màu.</div></div>""")
 
 
 def robot(key, bg):
@@ -502,6 +592,17 @@ SHOTS = [
     ("35-so-sanh-logo-to-nha", 1200, 630, logo_compare),
     *[(f, 640, 640, (lambda ic=ic: avatar(ic, C["ink"], C["clay_d"]))) for f, (_, ic) in EMBER_NEW.items()],
     ("41-so-sanh-ember-canh-daisy-chot", 390, 844, ember_compare),
+    # vong 4, 05/12: di sau K + Ember bat buoc la robot
+    ("42-logo-Ka-to-mot-net-bat", 1200, 630, lambda: logo_sheet("Ka", "K · tổ một nét như cái bát", "Nhà đặc, cửa khoét rỗng, một nét tổ dày bên dưới như cái bát. Gọn nhất trong họ K.")),
+    ("43-logo-Kb-to-hai-net-dan", 1200, 630, lambda: logo_sheet("Kb", "K · tổ hai nét đan, dày mỏng khác nhau", "Nét dày ôm chân nhà, nét mảnh đan chéo qua. Ở 16 px nét mảnh gần như mất.")),
+    ("44-logo-Kc-mai-bo-tron", 1200, 630, lambda: logo_sheet("Kc", "K · mái bo tròn kiểu đầu robot Daisy", "Mọi góc nhà bo tròn như đầu robot Daisy, cửa hình viên thuốc. Cùng họ với Daisy rõ nhất.")),
+    ("45-logo-Kd-khoang-am-chu-T", 1200, 630, lambda: logo_sheet("Kd", "K · khoảng rỗng trong nhà là chữ T", "Cửa khoét thành chữ T (TrueNest). Ở 32 px thấy chữ T; ở 16 px chỉ còn như cửa sổ.")),
+    ("46-logo-Ke-don-sac", 1200, 630, lambda: logo_sheet("Ke", "K · đơn sắc, đặt được trên ảnh", "Một màu, cửa là lỗ thủng thật, nhà và tổ tách bằng khoảng trống: không cần màu nền để tách nét.")),
+    ("47-logo-Ke-tren-nen-anh", 1200, 630, ke_on_photos),
+    ("48-logo-chu-ngang-dau-landing", 1200, 630, lockups),
+    ("49-so-sanh-K-goc-va-bien-the", 1200, 630, lambda: logo_compare(["K"] + K_VARIANTS, "SO SÁNH K GỐC VỚI 5 BIẾN THỂ · vòng 4", "K")),
+    *[(f, 640, 640, (lambda ic=ic: avatar(ic.replace("{bg}", C["ink"]), C["ink"], C["clay_d"]))) for f, (_, ic) in EMBER_BOT.items()],
+    ("54-so-sanh-ember-bot-canh-daisy", 390, 844, ember_bot_compare),
 ]
 
 
@@ -521,6 +622,10 @@ def main():
             print(name, w, h)
         b.close()
     (HERE / "_tmp.html").unlink(missing_ok=True)
+    # kiem bang anh xam (bo mau): o 20 px hai bot van phai phan biet duoc
+    from PIL import Image
+    Image.open(OUT / "54-so-sanh-ember-bot-canh-daisy.png").convert("L").save(OUT / "55-so-sanh-ember-bot-ban-xam.png")
+    print("55-so-sanh-ember-bot-ban-xam (xam)")
 
 
 if __name__ == "__main__":
