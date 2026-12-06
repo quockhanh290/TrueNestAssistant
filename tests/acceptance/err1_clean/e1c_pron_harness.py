@@ -50,8 +50,9 @@ def assert_pronoun(text, pronoun):
     elif pronoun == "anh":
         assert BARE_ANH.search(text) and not BARE_CHI.search(text) and "anh/chị" not in low, text
     else:
-        assert (BARE_BAN.search(text) and not BARE_ANH.search(text) and not BARE_CHI.search(text)
-                and "anh/chị" not in low), text
+        # Khanh 05/12: never chosen -> "anh/chị" (replaces "bạn" of 23/10)
+        assert ("anh/chị" in low and not BARE_BAN.search(text) and not BARE_ANH.search(text)
+                and not BARE_CHI.search(text)), text
 
 
 def kept_line(pronoun_word):

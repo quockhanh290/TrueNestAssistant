@@ -39,10 +39,11 @@ def test_public_share_and_miniapp_use_the_canonical_availability_labels(tmp_path
     html, status = share.render_share_page(token)
 
     assert status == 200
-    for listing_id, (parsed, listing_status) in zip(ids, cases):
-        expected = availability(parsed, listing_status)["label"]
+    labels = [availability(parsed, listing_status)["label"] for parsed, listing_status in cases]
+    for listing_id, expected in zip(ids, labels):
         row = db.get_listing(listing_id)
         assert api.listing_summary(row)["availability"]["label"] == expected
-        # Four listings select the public list, detail, and comparison views.
-        # This was red before the list card gained the canonical label.
-        assert html.count(expected) == 3
+        # Each listing shows its label in three places: list card, detail row, comparison cell.
+        # Two listings may share one label (tomorrow and yesterday are both "Trống ngay"),
+        # so the page holds 3 occurrences per listing carrying that label, not 3 per label.
+        assert html.count(expected) == 3 * labels.count(expected)

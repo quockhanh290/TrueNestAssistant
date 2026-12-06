@@ -1,0 +1,37 @@
+"""Khanh 05/12: a broker who has not chosen a pronoun is addressed "anh/chị", not "bạn".
+A broker who chose anh or chị keeps that word. Pure functions, no database."""
+import re
+from pathlib import Path
+
+import db.brokers as brokers
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_unchosen_broker_is_anh_chi():
+    assert brokers.broker_pronoun(broker={}) == "anh/chị"
+    assert brokers.broker_pronoun(broker={"pronoun": None}) == "anh/chị"
+    assert brokers.broker_pronoun(broker={"pronoun": ""}) == "anh/chị"
+    assert brokers.broker_pronoun(broker={"pronoun": "xyz"}) == "anh/chị"
+
+
+def test_chosen_broker_keeps_the_word():
+    assert brokers.broker_pronoun(broker={"pronoun": "chị"}) == "chị"
+    assert brokers.broker_pronoun(broker={"pronoun": "anh"}) == "anh"
+
+
+def test_choice_without_fallback_stays_empty():
+    assert brokers.broker_pronoun_choice(broker={}) == ""
+
+
+def test_with_pronoun_capital_and_lower_for_unchosen():
+    out = brokers.with_pronoun("Anh/chị xem giúp em. Của anh/chị nhé.", broker={})
+    assert out == "Anh/chị xem giúp em. Của anh/chị nhé."
+    out = brokers.with_pronoun("Anh/chị xem giúp em. Của anh/chị nhé.", broker={"pronoun": "chị"})
+    assert out == "Chị xem giúp em. Của chị nhé."
+
+
+def test_miniapp_first_paint_word_equals_server_fallback():
+    src = (ROOT / "webapp/static/v2/ui2.js").read_text(encoding="utf-8-sig")
+    m = re.search(r"var ADDRESS = '([^']*)';", src)
+    assert m and m.group(1) == brokers.broker_pronoun(broker={})

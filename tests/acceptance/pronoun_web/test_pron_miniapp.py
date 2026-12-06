@@ -4,13 +4,13 @@ Interface pinned by the spec:
 - GET /api/profile carries "address": the word from db.brokers.broker_pronoun
   ("anh", "chị" or "bạn") (built in lane PRONOUN-1).
 - ui2.js exports TrueNestUI.setAddress(word) and TrueNestUI.address(); the
-  word is "bạn" until set. Every fixed error sentence (ERROR_TEXT, the 401
+  word is "anh/chị" until set (Khanh 05/12). Every fixed error sentence (ERROR_TEXT, the 401
   line, the unknown-error line) addresses the broker with that word.
 - At app start the mini app reads GET /api/profile once and sets the word.
 - The last word is kept on the device as a UI preference (CLAUDE.md A6)
   through the platform layer: TrueNestPlatform.prefGet(key) and
   TrueNestPlatform.prefSet(key, value), key "address", synchronous. The first
-  paint uses the kept word; nothing kept means "bạn". Only the platform layer
+  paint uses the kept word; nothing kept means "anh/chị". Only the platform layer
   touches the browser storage: in this driver there is no localStorage at all,
   the only store is the one behind the platform stub.
 
@@ -142,7 +142,7 @@ def _profiles(monkeypatch, tmp_path, base):
 def test_every_fixed_error_sentence_uses_the_set_word(tmp_path):
     bad = []
     for p in KINDS:
-        out = _run(tmp_path, f"err_{word_for(p)}", set=word_for(p))
+        out = _run(tmp_path, f"err_{word_for(p).replace('/', '_')}", set=word_for(p))
         assert out["hasApi"], "TrueNestUI.setAddress / TrueNestUI.address missing"
         assert out["after"] == word_for(p), out["after"]
         for code, text in out["texts"].items():
@@ -159,7 +159,7 @@ def test_every_fixed_error_sentence_uses_the_set_word(tmp_path):
 def test_word_is_ban_before_the_profile_answers(tmp_path):
     out = _run(tmp_path, "before")
     assert out["hasApi"], "TrueNestUI.setAddress / TrueNestUI.address missing"
-    assert out["before"] == "bạn", out["before"]
+    assert out["before"] == "anh/chị", out["before"]
     assert not address_problems(out["beforeNetwork"], None), out["beforeNetwork"]
 
 
@@ -183,7 +183,7 @@ def test_app_start_learns_the_word_from_the_profile(monkeypatch, tmp_path):
 
 def test_first_paint_uses_the_kept_word(tmp_path):
     """The profile answer is held back: the word on the first paint is the one
-    kept on the device, or "bạn" when nothing is kept."""
+    kept on the device, or "anh/chị" when nothing is kept."""
     bad = []
     for kept in ("anh", "chị", None):
         store = {"address": kept} if kept else {}
@@ -222,7 +222,7 @@ def test_profile_answer_replaces_and_keeps_the_word(monkeypatch, tmp_path):
 
 def test_failed_profile_keeps_the_kept_word(tmp_path):
     """Offline or a server error at start: the kept word stays, it is not
-    reset to "bạn" and nothing else is written."""
+    reset to "anh/chị" and nothing else is written."""
     out = _run(tmp_path, "offline", broker=1, boot=True, files=ALL_FILES,
                store={"address": "chị"}, replies={"GET /api/profile": [503, "{}"]})
     assert out["hasApi"], "TrueNestUI.setAddress / TrueNestUI.address missing"
