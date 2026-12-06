@@ -3,6 +3,7 @@ from contextlib import closing
 from .core import connect, _now
 from core import config
 import json
+import time
 import uuid
 from intake.normalize import normalize_phone
 from .validate import FieldError
@@ -90,6 +91,33 @@ def get_or_create_broker(user_id, username=None, display_name=None, path=None):
         ).fetchone()
         conn.close()
         return dict(row)
+
+
+LAST_SEEN_GAP = 300          # ADMINBROKERS: a broker's last_seen_at is written at most once per 5 minutes
+_touch_memory = {}           # (db path, user id) -> time of the last attempt in this process (no write lock before 5 min)
+
+
+def touch_last_seen(broker_id, now=None, path=None):
+    """ADMINBROKERS section 2: stamp ``brokers.last_seen_at``; True when this call wrote it.
+
+    The one rule shared by the bot (any update), the mini app (signed broker request) and the bridge photo branch.
+    One UPDATE; a value written by another process within the last 5 minutes is respected. A DB error is only logged."""
+    try:
+        now = time.time() if now is None else float(now)
+        key = (path or config.DB_PATH, int(broker_id))
+        last = _touch_memory.get(key)
+        if last is not None and now - last < LAST_SEEN_GAP:
+            return False
+        _touch_memory[key] = now
+        with closing(connect(path)) as conn:
+            cur = conn.execute(
+                "UPDATE brokers SET last_seen_at = ? WHERE user_id = ? "
+                "AND (last_seen_at IS NULL OR last_seen_at <= ?)", (now, int(broker_id), now - LAST_SEEN_GAP))
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        logging.getLogger("db.brokers").warning("last_seen touch failed", exc_info=True)
+        return False
 
 
 def update_broker(user_id, path=None, **fields):

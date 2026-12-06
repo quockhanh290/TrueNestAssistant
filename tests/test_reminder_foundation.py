@@ -209,7 +209,7 @@ def test_last_seen_handler_throttles_database_writes(tmp_path, monkeypatch):
     monkeypatch.setattr(db.core.config, "DB_PATH", path)
     bot._last_seen_writes.clear()
     first = make_now(2026, 10, 18, 10, 0)
-    later = make_now(2026, 10, 18, 10, 5)
+    later = make_now(2026, 10, 18, 10, 4)      # ADMINBROKERS 05/12: the gap is 5 minutes now (was 10)
     update = SimpleNamespace(effective_user=SimpleNamespace(id=61))
     monkeypatch.setattr(bot.vntime, "now", lambda: first)
     asyncio.run(bot.record_last_seen(update, None))

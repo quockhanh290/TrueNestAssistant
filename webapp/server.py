@@ -853,6 +853,8 @@ ROUTES = [
           r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/khometrics", lambda r: api_admin.get_khometrics_api(
           r.broker, r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers", lambda r: api_admin.get_brokers_api(
+          r.broker, r.q, bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
@@ -1439,6 +1441,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 logging.getLogger("webapp.auth").warning(
                     "pilot usage marker failed", exc_info=True)
+            db.brokers.touch_last_seen(user["id"])     # ADMINBROKERS: never raises (logs and returns False)
             return user["id"]
         ops_allowed = (str(pattern or "").startswith("/api/admin/")
                        or (method == "GET" and pattern == "/api/profile"))
@@ -1447,6 +1450,7 @@ class Handler(BaseHTTPRequestHandler):
             if user and config.is_admin(user.get("id")):
                 self._auth_user = user
                 self._ops_session = True
+                db.brokers.touch_last_seen(user["id"])
                 return user["id"]
         return None
 

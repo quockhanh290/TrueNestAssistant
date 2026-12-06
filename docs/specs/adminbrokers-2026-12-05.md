@@ -177,7 +177,19 @@ Cần chỉ mục: `listing_reports(broker_id, reviewed)` (đã có), `share_pag
 - Xanh trên main (lưới chặn, phải giữ xanh): 3 × 401 khi thiếu initData, 2 × 404 id lạ, initData sai không ghi
   last_seen.
 
-## 8. Câu hỏi cần Khanh quyết
+## 8a. Khanh đã quyết 05/12 (thay mục 8 bên dưới)
+- Q1 «Bỏ lỡ khách» = 24 giờ không phản hồi; Q6 chỉ xét khách trong 30 ngày gần nhất.
+- Q2 THÊM nút «Không có căn hợp» cho môi giới (làm ở lượt 3; câu chữ nút chờ Khanh duyệt nguyên văn). Tới lúc đó lead
+  mà MG bấm «không có căn» vẫn bị tính bỏ lỡ.
+- Q3 «Đánh giá thấp» = trung bình dưới 3,0 sao, tối thiểu 3 lượt trong 90 ngày.
+- Q4 «Lịch xem bỏ dở» = quá 24 giờ sau giờ hẹn mà chưa xác nhận hoặc chưa ghi kết quả.
+- Q5 Màn chi tiết ẩn phần «Căn/Khách của môi giới».
+- Ngưỡng lưu trong cài đặt quản trị, đổi được (mục 3).
+- Ghi chú code lượt 1: ô tìm theo số điện thoại khớp ĐẦU hoặc CUỐI số (không khớp giữa số): test chấp nhận
+  `"8899"` chỉ ra MG có số kết thúc bằng 8899, không ra số 0905888999 chứa 8899 ở giữa; mục 5.1 ghi «chuỗi con» là chưa đúng.
+  Ứng viên «nợ phí» còn lọc thêm `closed_at` quá hạn ân hạn (điều kiện cần của `overdue_fees`) để 500 MG dưới 1 giây.
+
+## 8. Câu hỏi cần Khanh quyết (đã trả lời ở 8a)
 - Q1 X giờ cho «bỏ lỡ khách»: đề xuất 24 giờ (cài đặt `ADMIN_LEAD_REPLY_HOURS`).
 - Q2 MG xem lead mà không có căn hợp: hiện không ghi gì → bị tính «bỏ lỡ». Thêm nút «Không có căn hợp» (ghi một dòng
   phản hồi rỗng) hay chấp nhận?
