@@ -172,17 +172,25 @@
       bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
       '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
   }
+  /* OPSLOG 06/12 (mau 11-quan-tri): dong «Nhat ky van hanh» o nhom «Viec can lam», so su kien dang mo + gio moi nhat. */
+  function opsRow(res) {
+    var d = res && res.ok ? res.v : null, n = d ? Number(d.open_count) || 0 : 0, top = d && d.items && d.items[0];
+    var p2 = function (x) { return (x < 10 ? '0' : '') + x; }, t = top ? new Date((Number(top.at) + 7 * 3600) * 1000) : null;
+    var sub = !d ? 'Lỗi và cảnh báo của hệ thống' : n ? nf.format(n) + ' sự kiện đang mở' + (t ? ' · mới nhất ' + p2(t.getUTCHours()) + ':' + p2(t.getUTCMinutes()) : '') : 'Không có sự kiện đang mở';
+    return UI.sec('Việc cần làm') + U3.rows([U3.row({ to: '/admin/ops', icon: 'clock', label: 'Nhật ký vận hành', sub: sub, val: n ? nf.format(n) : '' })]);
+  }
   App.route('/admin', 'Quản trị', function (ctx) {
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-adm v3-adm-hub"><h1 class="v3-h1">Quản trị</h1><p class="v3-adm-sub">Chỉ Khanh thấy trang này</p><div data-adm-hub></div></div>';
     UI.load(ctx.el.querySelector('[data-adm-hub]'), function () {
-      return Promise.all([API.adminSettings(), soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30))]).then(function (a) {
-        return { settings: a[0], review: a[1], stock: a[2], age: a[3], metrics: a[4] };
+      return Promise.all([API.adminSettings(), soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30)),
+        soft(API.adminOps({ tab: 'open', limit: 1 }))]).then(function (a) {
+        return { settings: a[0], review: a[1], stock: a[2], age: a[3], metrics: a[4], ops: a[5] };
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
       var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' }),   /* ADMINBROKERS 05/12 */
         U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Ai đã làm việc nào trong các việc cần thử' })]);   /* PILOTTRACK 06/12 */
-      var cfg = brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
+      var cfg = opsRow(r.ops) + brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
           var waiting = id === 'kho' && r.review.ok ? (r.review.v.groups || []).length : 0;   /* so nhom cap tin cho cham: kho chi nam o nhom nay */
