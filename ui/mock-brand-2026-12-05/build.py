@@ -941,6 +941,8 @@ DAISY_SLIDES_3 = (
                                                     _sub_daisy("Khách tự đặt, Daisy chốt lịch."))),
 )
 _E_PILLS_1_V3 = ("Budget & area", "Your number stays private", "Request a viewing time")
+# ban 4 (Khanh duyet nguyen van 06/12): khung 1 Ember doi "Budget & area" -> "Homes from many agents"
+_E_PILLS_1_V4 = ("Homes from many agents", "Your number stays private", "Request a viewing time")
 _E_PILLS_2_V3 = ("Tell us once", "Areas you choose", "Only matching homes")
 EMBER_SLIDES_3 = (
     ("168-ember-gioi-thieu-640x360", lambda: intro_ember_copy("TrueNest Rental Assistant", "Find a rental,", "effortlessly",
@@ -1209,6 +1211,16 @@ SHOTS = [
     *[(n, 640, 360, f) for n, f in EMBER_SLIDES_2],
     *[(n, 640, 360, f) for n, f in DAISY_SLIDES_3],
     *[(n, 640, 360, f) for n, f in EMBER_SLIDES_3],
+    ("172-ember-gioi-thieu-640x360", 640, 360, lambda: intro_ember_copy("TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+                                                   _E_PILLS_1_V4, EMBER_CHOT, 30,
+                                                   "No comment spam.<br>No repeating yourself to every agent.")),
+    # 06/12: Telegram phong anh 640 len ~1.100-1.200 px that -> mo. Ve lai 960x540 bang ti le 1,5 (khong phong anh)
+    *[(n.replace("-slide-", "-slide-960-"), 640, 360, f) for n, f in
+      (("174-daisy-slide-1", DAISY_SLIDES_3[0][1]), ("175-daisy-slide-2", DAISY_SLIDES_3[1][1]), ("176-daisy-slide-3", DAISY_SLIDES_3[2][1]),
+       ("178-ember-slide-1", lambda: intro_ember_copy("TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+                                                      _E_PILLS_1_V4, EMBER_CHOT, 30,
+                                                      "No comment spam.<br>No repeating yourself to every agent.")),
+       ("179-ember-slide-2", EMBER_SLIDES_3[1][1]), ("180-ember-slide-3", EMBER_SLIDES_3[2][1]))],
     ("143-og-landing-EN-ban-cuoi", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
     ("140-og-EN-daisy-a", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
                                                          "Manage listings, clients and coordination, all in one place")),
@@ -1234,7 +1246,8 @@ def main():
         for name, w, h, fn in SHOTS:
             if only and not name.startswith(tuple(only.split(","))):
                 continue
-            pg = b.new_page(viewport={"width": w, "height": h})
+            # anh "-960-": ve o ti le 1,5 -> 960x540 diem anh that, chu va net ve lai chu khong phong to
+            pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1.5 if "-960-" in name else 1)
             src = HERE / "_tmp.html"
             src.write_text(fn(), encoding="utf-8")
             pg.goto(src.as_uri())
