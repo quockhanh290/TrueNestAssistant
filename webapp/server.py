@@ -71,6 +71,7 @@ import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
+import public_rate  # noqa: E402
 import kho_public  # noqa: E402
 import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broker-page*)
 import landing_public  # noqa: E402
@@ -999,7 +1000,11 @@ def _bill_waiting(debt):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "TrueNestWebApp/0.1"
+    server_version = "TrueNest"
+    sys_version = ""      # PUBLICRATE: the Server header must not name the project or the Python version
+    def version_string(self):
+        return self.server_version   # no trailing space from the empty sys_version
+
     # H1 (review 15/11): socket timeout for every read, including headers and body.
     timeout = REQUEST_TIMEOUT
 
@@ -1591,6 +1596,11 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
+
+        rate_kind = public_rate.kind_for(method, path)
+        if rate_kind and not public_rate.allowed(rate_kind, self._client_ip()):
+            log.warning("public_rate_hit kind=%s", rate_kind)
+            return self._json(429, {"error": "rate_limited"})
 
         if method == "POST" and path == "/api/photos":
             return self._upload_photo(query)
