@@ -134,13 +134,31 @@ NEW_MARKS = {
     "Mf": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.7"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
     "Mg": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.45"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round" opacity="0.7"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/>',
     "Mh": '<path d="M19 24 L32 12 L45 24" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 Q32 36 54 30" fill="none" stroke="{fg}" stroke-width="5" stroke-linecap="round"/><path d="M15 40 Q32 46 49 40" fill="none" stroke="{fg}" stroke-width="4" stroke-linecap="round"/><path d="M20 50 Q32 56 44 50" fill="none" stroke="{fg}" stroke-width="3" stroke-linecap="round"/>',
+}
+
+
+def _m_roof(top, base, hw, rw, y1, dy, w, sag, ops=(1, .7, .45)):
+    """Vong 11: Mf voi mai to hon. Hinh hoc do bang luoi tim, moi khe >= 1 px o 16 px (xem README 2k)."""
+    out = '<path d="M%g %g L32 %g L%g %g" fill="none" stroke="{fg}" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"/>' % (32 - hw, base, top, 32 + hw, base, rw)
+    for i, (a, b) in enumerate(((10, 54), (15, 49), (20, 44))):
+        y = y1 + i * dy
+        op = '' if ops[i] == 1 else ' opacity="%g"' % ops[i]
+        out += '<path d="M%g %g Q32 %g %g %g" fill="none" stroke="{fg}" stroke-width="%g" stroke-linecap="round"%s/>' % (a, y, y + sag, b, y, w, op)
+    return out
+
+
+NEW_MARKS.update({
+    "Mi": _m_roof(7, 28, 20, 5, 36.5, 10, 3.4, 5),
+    "Mj": _m_roof(5, 28, 22, 5, 36.5, 9.5, 3.4, 5),
+    "Mk": _m_roof(6, 31, 15, 6, 38.5, 9, 3.4, 5),
+    "Ms": _m_roof(7, 28, 20, 5, 36.5, 10, 3.4, 5, (1, .82, .64)),
     # Ke: don sac, khong dua vao mau nen: cua va khe tach la lo thung that (mask), dung tren anh
     "Ke": ('<mask id="ke-m"><rect width="64" height="64" fill="white"/><rect x="28" y="30" width="8" height="12" rx="2.5" fill="black"/></mask>'
            '<path d="M18 29 L32 16 L46 29 V41 H18 Z" fill="{fg}" stroke="{fg}" stroke-width="4" stroke-linejoin="round" mask="url(#ke-m)"/>'
            '<path d="M8 44 Q32 66 56 44" fill="none" stroke="{fg}" stroke-width="6" stroke-linecap="round"/>'),
     # H: chi chu, o nho ghi "tn"
     "H": '<text x="32" y="43" text-anchor="middle" font-family="SG" font-weight="700" font-size="34" letter-spacing="-1.5" fill="{fg}">tn</text>',
-}
+})
 
 
 # 05/12 vong 2 (Khanh: «Cho them cac option robot khac»): cac kieu robot, khung 24x24, {bg} = mau nen de khoet mat.
@@ -195,7 +213,7 @@ def logo_compare(kinds=("A", "I", "J", "K", "L", "M"), head="SO SÁNH LOGO TỔ 
     for k in kinds:
         circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center'>%s</div>"
                            % (px, px, C["clay"], mark(k, int(px * .74), "#fff")))
-        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)"}.get(k, "Phương án " + k)
+        lab = {"K": "K gốc (vòng 3)", "A": "A (vòng 1, có trứng)", "Ka": "Ka gốc (vòng 4)", "M": "M gốc (vòng 3)", "Mf": "Mf hiện tại (mái 37 %)"}[ref] if k == ref else {"Kf": "Ka bo vừa (Kf)", "Kg": "Ka bo nhiều (Kg)", "Mi": "Mi · mái 46 %", "Mj": "Mj · mái rộng 49 %", "Mk": "Mk · mái cao 54 %", "Ms": "Ms · bản cỡ nhỏ"}.get(k, "Phương án " + k)
         cols += f"""<div style='display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0;border-left:1px solid {C["line"]}'>
           <div style='font:600 17px BVP;color:{C["ink3"] if k == ref else C["ink"]}'>{lab}</div>{mark(k, 112, "#fff", C["clay"])}
           <div style='display:flex;gap:14px;align-items:flex-end'>{mark(k, 64, "#fff", C["clay"])}{mark(k, 32, "#fff", C["clay"])}{mark(k, 16, "#fff", C["clay"])}</div>
@@ -807,6 +825,12 @@ SHOTS = [
     ("98-logo-Mh-net-mong-dan", 1200, 630, lambda: logo_sheet("Mh", "M · nét tổ mỏng dần, không làm mờ", "Mờ dần bằng độ dày (5 → 4 → 3) thay vì độ trong: mọi nét vẫn đủ màu, in một màu hay favicon vẫn giữ.")),
     ("99-so-sanh-M-mo-dan", 1200, 630, lambda: logo_compare(["M", "Mb", "Mf", "Mg", "Mh"], "SO SÁNH M GỐC, Mb VỚI BA BẢN MỜ DẦN · vòng 10", "M")),
     ("100-logo-M-mo-dan-chu-ngang", 1200, 630, lambda: lockups(("M", "Mb", "Mf", "Mg", "Mh"))),
+    ("101-logo-Mi-mai-to-46", 1200, 630, lambda: logo_sheet("Mi", "Mf · mái to (46 % chiều cao khối)", "Mái rộng 40 đơn vị, cao 21; ba nét tổ dày 3,4, mờ 100/70/45 %. Khe tổ 1,37 và 1,30 px ở 16 px; khe mái–tổ 1,13 px.")),
+    ("102-logo-Mj-mai-rong-49", 1200, 630, lambda: logo_sheet("Mj", "Mf · mái rộng bằng tổ (49 %)", "Mái rộng 44 đơn vị = nét tổ trên cùng, cao 23. Khe tổ 1,24 và 1,17 px ở 16 px; khe mái–tổ 1,07 px.")),
+    ("103-logo-Mk-mai-cao-54", 1200, 630, lambda: logo_sheet("Mk", "Mf · mái rất to, dựng cao (54 %)", "Muốn mái chiếm 55 % mà khe vẫn ≥ 1 px thì mái phải hẹp lại (30 đơn vị) và dựng cao. Khe 1,12 / 1,05 px; mái–tổ 1,01 px (sát ngưỡng).")),
+    ("104-logo-Ms-ban-co-nho", 1200, 630, lambda: logo_sheet("Ms", "Bản cỡ nhỏ (favicon ≤ 32 px): hình Mi, mờ 100/82/64 %", "Nét nhạt nhất 64 %: tương phản 3,01 (nền sáng) và 3,30 (nền tối), đạt ngưỡng 3. Bản lớn giữ 100/70/45 %.")),
+    ("105-so-sanh-Mf-mai-to", 1200, 630, lambda: logo_compare(["Mf", "Mi", "Mj", "Mk", "Ms"], "SO SÁNH Mf HIỆN TẠI VỚI BA MỨC MÁI TO + BẢN CỠ NHỎ · vòng 11", "Mf")),
+    ("106-logo-Mf-mai-to-chu-ngang", 1200, 630, lambda: lockups(("Mf", "Mi", "Mj", "Mk", "Ms"))),
 ]
 
 

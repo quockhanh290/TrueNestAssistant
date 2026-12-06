@@ -219,6 +219,23 @@ Nguyên nhân: ở M gốc, ba nét đặt quá sát và cong khác nhau, nên n
 
 Nét 45 % dưới ngưỡng 3 (ngưỡng tối thiểu cho hình đồ hoạ), và khi in một màu thì mất hẳn. Trên ảnh 99, nét 45 % ở 16 px gần như không thấy. Mh giữ tương phản 5,06 và 5,95 cho mọi nét.
 
+## 2k. Vòng 11 (05/12): Mf, mái to hơn
+
+Khanh: «Mf, cho mái nhà to lên ?». Hình học tìm bằng lưới (đỉnh, chân, độ rộng mái, vị trí và độ cong ba nét tổ), chỉ giữ bộ có mọi khe ≥ 1 px ở 16 px, kể cả khe mái–nét tổ trên. Số dưới đây do `measure_m.py` đo lại trên chính hình trong `build.py` (`_m_roof`), khớp lưới tìm.
+
+| Ảnh | Bản | Mái chiếm (chiều cao khối) | Khe tổ 1–2 / 2–3 ở 16 px | Khe mái–tổ ở 16 px |
+|---|---|---|---|---|
+| 96 | Mf hiện tại (mái rộng 26 đơn vị) | 37 % | 1,15 / 1,07 | 0,84 |
+| 101 | Mi: mái rộng 40, cao 21 | 46 % | 1,37 / 1,30 | 1,13 |
+| 102 | Mj: mái rộng 44 = nét tổ trên | 49 % | 1,24 / 1,17 | 1,07 |
+| 103 | Mk: mái hẹp 30, dựng cao | 54 % | 1,12 / 1,05 | 1,01 (sát ngưỡng) |
+| 104 | Ms: hình Mi, mờ 100/82/64 % | 46 % | 1,37 / 1,30 | 1,13 |
+
+- Đánh đổi (đã xác minh trên hình): để mái to mà khe không dính, ba nét tổ mỏng lại từ 4 xuống 3,4 đơn vị (0,85 px ở 16 px) và cong ít hơn (võng 2,5 thay vì 3). Với mái rộng 36, 40, 44 đơn vị (các mức đã thử) lưới không tìm được bộ nào đạt 55 % với mọi khe ≥ 1 px; 55 % chỉ đạt khi mái hẹp và cao (Mk).
+- Tương phản nét nhạt nhất (`measure_m.py`): 45 % → 2,22 (nền sáng) / 2,26 (nền tối); 64 % → 3,01 / 3,30; 70 % → 3,29 / 3,70; 82 % → 3,96 / 4,61. Mức thấp nhất đạt 3 ở cả hai nền là 64 %, nên bản cỡ nhỏ Ms dùng 100/82/64 %; bản lớn giữ 100/70/45 %.
+- Ảnh 105: so Mf hiện tại với Mi, Mj, Mk, Ms ở 112, 64/32/16, tròn 54/28/20, nền tối. Ảnh 106: chữ ngang, nền sáng và tối.
+- Chưa kiểm: hiển thị favicon thật trên trình duyệt (ảnh là bản dựng thu nhỏ của Chromium, chưa xuất tệp .ico/.png favicon).
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.
