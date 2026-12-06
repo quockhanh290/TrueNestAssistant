@@ -110,3 +110,49 @@ Ba nhãn dùng xuyên suốt: **[ĐÃ XÁC MINH]** = đọc code hoặc đo đư
 - GET `/s/<token>` có giới hạn xem riêng không.
 - Telegram có cấp initData mới khi mở lại app không (mục C).
 - Thử moi prompt AI của bot.
+
+---
+# PHẦN 2 — Rà toàn bộ mở rộng (06/12, sau yêu cầu «rà hết + chống cả dịch ngược»)
+Nguồn: hai agent đọc code (route web; bot) + 9 lệnh GET thường vào staging. Nhãn: [XM] đã xác minh, [TB] thiếu bằng chứng, [CK] chưa kiểm.
+
+## 2.1 Route web (202 route; 28 công khai)
+| Hạng mục | Kết quả |
+|---|---|
+| Xác thực | [XM] initData HMAC + tuổi; thiếu initData → 401 trước khi đọc body. Route `/api/...` không tồn tại cũng trả 401 (không lộ danh sách route) |
+| Sở hữu (IDOR) | [XM] lớp chung `_ownership_ok` (server.py:306) kiểm listing/client/viewing/deal/share/template ở path + body → 404. Chưa thấy route đăng nhập thiếu kiểm. Điểm yếu cấu trúc: tham số ngoài danh sách (request, entry, offer, home, group, slug, bid) do từng handler tự nhớ kiểm; route mới dễ sót |
+| Danh sách [CK] | `_gate` xbroker, `send_rules(client_id)`, các hàm renter còn lại, từng route admin ↔ `_is_admin` (17 chỗ đếm, chưa đối chiếu từng cặp); `GET /api/propose/{request}` không kiểm môi giới có thuộc danh sách nhận lead, chưa biết id yêu cầu có đoán được không |
+| Rate limit | [XM] công khai có giới hạn: /kho + /m/ chung 60/phút/IP; `/premium/paid` 5/phút/IP; `/s/` POST 3/10 phút. **Không có**: `GET /s/{token}` (mỗi GET còn tăng view_count), `booking-status/cancel` (cần mã 256-bit nên khó đoán), `/media/*`, `/static/*`, route đăng nhập môi giới (chỉ renter 120/phút theo tg id; AI có trần riêng) |
+| Lấy IP | [XM] chỉ tin CF-Connecting-IP khi peer thuộc TRUSTED_PROXIES; không đọc X-Forwarded-For. [TB] chưa đọc Caddyfile/env VPS |
+| Trường thừa | [XM] `/api/kho/{id}` trả cả entry: id tin gốc của một môi giới, copies, broker_count, tên môi giới công khai, other_prices, price_counts, suspect_prices, quality (không SĐT/đường). `/s/` gắn id tin nội bộ + `prefill_name`; `maps_url` dựng từ **tên đường** khi không có tên toà nhà, mâu thuẫn luật «khách chỉ thấy toà nhà + quận» [CK hiệu ứng thật] |
+| `/premium/paid` | [XM] chỉ cần mã 5–15 chữ số (= Telegram id môi giới, đoán được) để tạo yêu cầu Premium + báo admin; chỉ gây phiền |
+| Khung nhúng | [XM] thiếu `X-Frame-Options`/CSP cho `/premium`, `/gioi-thieu` (có form POST) |
+| Tệp tĩnh | [XM] phục vụ mọi tệp dưới static (kể cả `brand/README.md`, `landing/demos.json`); chống traversal tốt. Không có khoá/token/đường dẫn máy (grep AIza, sk-, ghp_, BEGIN PRIVATE...: 0). Tên chủ dự án: v2 19 dòng/9 tệp, v3 70 dòng/29 tệp, chuỗi hiển thị «Chỉ để Khanh xem». 38 chuỗi `/api/admin/...` trong JS (máy chủ bảo vệ bằng is_admin) |
+| Hạ tầng (GET staging) | [XM] `Server: cloudflare`, không `X-Powered-By`; `/.env`, `/.git/config`, `.map` đều 404; lỗi chung `{"error":...}`, traceback chỉ ghi log; JS không có `console.*`. Origin còn `server_version="TrueNestWebApp/0.1"` (server.py:1002). [CK] IP gốc VPS có lộ sau Cloudflare không (không dò: VPS dùng chung Radar) |
+| `/media/` | [XM] 128-bit tên, công khai, cache 7 ngày, không giới hạn, không hotlink |
+| `?demo=1` | [XM] chỉ khi WEBAPP_DEV=1 và bị bỏ qua trên VPS; JS dev nhắc tới trong chú thích |
+
+## 2.2 Bot
+| Hạng mục | Kết quả |
+|---|---|
+| AI | [XM] không có AI chat tự do: mọi lời gọi (Haiku 5.5) trả JSON/phân loại; câu lạc đề là mẫu cố định. Đường moi prompt qua câu trả lời rất hẹp |
+| Prompt | [XM] nằm ở 4 tệp `data/*.txt` + `ai/offtopic_ai.py:22`, `ai/translate.py:548`, `ai/demand_ai.py:286`, `account/bill_vision.py:25`. Chỉ `translate.py:471-506` có bộ lọc rò prompt ở đầu ra. [TB] `desc_ai`/`line_ai` chưa chắc chặn trích ngoài nguồn |
+| Chống tiêm lệnh | [XM] `listing_ai.py:463-476` bọc bài trong thẻ + vô hiệu thẻ giả + `_INJECT_LINE`; `offtopic_ai` coi dòng là dữ liệu |
+| Lệnh | [XM] bot MG ~29 lệnh; admin-only: `/metrics /deallog /baocao /approve /pilotmode /testtier` kiểm `config.is_admin`. Người thường nhận «Lệnh này chỉ dành cho admin» — **lộ tên lệnh** nhưng không lộ dữ liệu. Bot khách chỉ 4 lệnh |
+| Deep-link | [XM] `bizChat`, `photos_` kiểm chủ; `m_/k_` 12 hex (48 bit), `m_` xem danh sách căn đã lưu **không hết hạn**; [TB] chưa đo giới hạn tốc độ mã `m_` |
+| Cổng | [XM] RENTERGATE (khách chỉ qua link MG mặc định) + GROUPGATE; [CK] giá trị thật trên prod |
+| Mẫu tin | [XM] ~841 khoá mẫu bot khách, ~149 hằng bot MG. [TB] chưa quét mẫu có chứa thông tin nội bộ |
+| Test | [XM] có bộ sec1–sec7, offtopic; [TB] chưa biết có ca «đọc lại system prompt» thật |
+
+## 2.3 Dịch ngược (reverse) — chặn tới đâu
+| Mục | Hiện trạng | Biện pháp | Chặn tới đâu | Cổng kiểm |
+|---|---|---|---|---|
+| JS đọc lại logic | 2 MB JS thô, không map | Bỏ chú thích, rút gọn + đổi tên | Làm chậm; tách lại bằng công cụ định dạng (mất tên có nghĩa) | Đọc bản phục vụ không còn tên/chú thích nghiệp vụ; test trình duyệt xanh |
+| Luật ghép/giá/phí ở client | [CK] chưa rà từng tệp | Rà hằng số/ngưỡng trong JS, chuyển về máy chủ | Chặn thật nếu chuyển | Grep ngưỡng; bảng tay |
+| Giao thức API | initData HMAC đúng chuẩn; replay tới 24 h | Hạ `INIT_DATA_MAX_AGE`, giả initData bị 401 (đã kiểm bằng test) | Không chặn người có tài khoản thật | Test giả initData/hết hạn |
+| Lộ bản máy chủ | Cloudflare che `Server` | Đặt `server_version` trung tính ở origin | Chỉ khi lộ IP gốc | curl nội bộ |
+| Fuzz bot suy ra luật | [CK] | Thông báo từ chối đồng nhất, giới hạn theo người | Làm chậm | Bộ 15 câu thử |
+| Lộ IP gốc VPS | [CK] | Hướng dẫn cho Khanh: firewall chỉ nhận dải Cloudflare | Chặn nếu cấu hình đúng | Khanh tự kiểm |
+
+## 2.4 Quyết định cần điều phối/Khanh (chưa làm)
+1. **Công cụ rút gọn JS**: máy có Node 20.19 nhưng **không** có esbuild/terser. Cần tải về (npm) = tải tệp ngoài, phải có duyệt; thêm Node vào VPS hoặc build trên Windows rồi chép. Phương án thay thế không cần tải: tự viết bộ gỡ chú thích bằng Python (rủi ro với regex/chuỗi mẫu) — tôi **không khuyên**.
+2. 7 mục trong bảng 2.1/2.2 ghi [CK].
