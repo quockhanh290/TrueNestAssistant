@@ -1,6 +1,6 @@
 # Kế hoạch đợt mời môi giới dùng thử TrueNest trên staging (soạn 06/12/2026)
 
-Viết cho Khanh. Chỉ đọc code và tài liệu có sẵn; chưa nhắn ai, chưa ghi DB, chưa deploy. Đọc ở nhánh `claude/pilot-invite-plan-834586` (HEAD `cd4f7e11`). **Bản sửa lần 3 (06/12 tối): đợt 1 là 15–20 môi giới, lời mời do Khanh tự viết; Khanh đã quyết Q1, Q2, Q6(A), Q8 (xem mục 8); thêm mục 4.6 về lead từ Radar.**
+Viết cho Khanh. Chỉ đọc code và tài liệu có sẵn; chưa nhắn ai, chưa ghi DB, chưa deploy. Đọc ở nhánh `claude/pilot-invite-plan-834586` (HEAD `cd4f7e11`). **Bản sửa lần 4 (06/12 tối): đợt 1 là 15–20 môi giới, lời mời do Khanh tự viết; Khanh đã quyết Q1, Q2, Q6(A), Q8, P1, P3, P4 (xem mục 8); mục 4.6 là phân tích lead Radar; mục 1 (G6) đối chiếu luật đóng /s/.**
 
 Ba nhãn dùng xuyên suốt: **[đã xác minh]** (đọc code thật hoặc tài liệu có số), **[thiếu bằng chứng]** (có lý do tin nhưng chưa ai thấy tận mắt), **[chưa kiểm]** (chưa ai nhìn).
 
@@ -11,7 +11,7 @@ Ba nhãn dùng xuyên suốt: **[đã xác minh]** (đọc code thật hoặc t�
 3. **Phải làm trước giờ mời (cổng bắt buộc mới):** nâng trần AI «tài khoản mới» (sau khi dọn DB), thêm một dòng đếm «vào nhóm / đã mở bot» vào bản tin sáng, đo giá một lượt AI từ bảng gọi AI của staging (mục 2.3, 5.3).
 4. **Điều kiện 29/11 (số đếm Radar, phương án A): ĐẠT.** Code đã gộp main (`c2474e40`) **[đã xác minh]**; điều phối báo (06/12) tệp `demand_counts.json` tạo lúc 15:05 giờ VN, còn tươi (tôi không tự nhìn được tệp trên VPS; lấy theo lời điều phối). Phần «gửi lead cho môi giới từ Radar» là chuyện khác, ở mục 4.6: **chưa có và có rủi ro pháp lý**.
 5. **Lời mời Khanh tự viết.** Mục 4 giờ là «Lời mời cần nói được gì», kèm 4 phương án đền đáp có số.
-6. **Dữ liệu thử:** `pilot_reset_staging.sh` chạy MỘT lần ngay trước giờ mời; sau đó mọi dữ liệu là của môi giới thật. Mục 9 mô tả script; mục 10 đề xuất cách giữ dữ liệu khi chuyển sang prod (DB prod mới trống, cần một đường chuyển riêng; chưa có công cụ).
+6. **Dữ liệu thử:** `pilot_reset_staging.sh` chạy MỘT lần ngay trước giờ mời; sau đó mọi dữ liệu là của môi giới thật. **Khanh quyết 06/12 (P1): đưa nguyên DB staging (sau dọn) lên prod và trỏ tên miền staging sang web prod, thay quyết định 05/12 «DB prod trống».** Mục 9 mô tả script; mục 10 là kế hoạch chuyển.
 7. Hành trình môi giới vẫn 9 bước, 2 bước chờ (mục 3). Các cổng ở mục 1 vẫn áp dụng.
 
 ---
@@ -27,7 +27,7 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 | G3 | **Người rời nhóm bị chặn lại, dữ liệu còn** | Tài khoản phụ rời nhóm, đợi 11 phút, gửi tin | Khanh | Nhận lại câu từ chối; vào lại nhóm thì dùng tiếp, căn cũ còn |
 | G4 | **Nút «Không có căn hợp»** | Xem màn Danh sách môi giới và thẻ gợi ý căn có nút này chưa; bấm thử | Phiên ADMINBROKERS + Khanh duyệt chữ nút | Nút có trong build staging **và** chữ nút do Khanh duyệt nguyên văn. Hiện: chữ nút chưa duyệt, code lượt 3 chưa thấy gộp **[chưa kiểm]**. Có thể **hoãn** nếu Khanh chấp nhận đợt 1 chưa có nút này (xem câu hỏi Q3) |
 | G5 | **Landing đọc số từ Quản trị** | Mở truenest.vn bản Việt và Anh ở 390px và máy tính; đổi thử một số ở Quản trị (với số không phải tiền) và xem landing đổi; tắt máy chủ app thử xem landing hiện số in sẵn | Phiên LANDING4 + Khanh | Số trên landing khớp Quản trị; công tắc nhóm bật thì nút «Tham gia nhóm thử nghiệm» hiện ở đáy trang; không còn chữ giá cũ. Lưu ý: truenest.vn đang đọc giá từ staging, **không đổi số tiền trên staging nếu chưa hỏi Khanh** |
-| G6 | **Link /s/ của môi giới ngoài nhóm** | Xem mục dưới bảng. Thử: lấy một link /s/ do tài khoản thử đã gửi, cho tài khoản đó rời nhóm, mở link bằng trình duyệt ẩn danh | Khanh/điều phối | Quyết định rõ: link cũ còn mở hay không (xem Q4); khách mở link không thấy trang lỗi lạ |
+| G6 | **Link /s/ của môi giới ngoài nhóm: đóng** (Khanh quyết 06/12) | Sau khi nhánh `claude/remindgate2b-0612` gộp và deploy: cho một tài khoản thử rời nhóm, đợi tới lần làm mới trạng thái nhóm (30 giây một lượt, `bot.py` job `groupgate_refresh`), mở link /s/ cũ của họ bằng trình duyệt ẩn danh; rồi cho vào lại nhóm và mở lại | Khanh/điều phối | Rời nhóm: link hiện màn «không tìm thấy», không đặt lịch được; vào lại nhóm: link mở lại. Hiện **chưa gộp** (xem ghi chú G6) |
 | G7 | **Nhóm bật «duyệt từng người»** | Telegram › nhóm › Quản lý › Link mời › link `t.me/+P6x_t1ObSwxhYTg5` › «Request admin approval» đang bật | Khanh | Công tắc bật; tài khoản phụ xin vào thì Khanh thấy yêu cầu chờ |
 | G8 | **Bot staging là quản trị viên nhóm** | Telegram › nhóm › Quản trị viên | Khanh | Thấy @truenest_assistant_stagingbot trong danh sách quản trị. Nếu không, kiểm thành viên có thể hỏng và code chỉ cho qua người đã xác nhận trong 24 giờ trước, **chặn mọi người còn lại** (`core/group_gate.py:32`) |
 | G9 | **Mã nhóm và link mời đã nhập đúng** | Quản trị › Môi giới (hoặc Cài đặt): «Mã nhóm thử nghiệm» là `-1005734673709`, «Link mời» đúng link trên | Điều phối đọc, Khanh xác nhận | Hai ô khớp; công tắc «Chỉ môi giới trong nhóm thử nghiệm» bật. Công tắc bật mà thiếu mã nhóm thì chặn **cả** môi giới (`core/group_gate.py:112-114`) |
@@ -43,7 +43,12 @@ Cột «Ai» ghi người làm; «Đạt khi» là điều kiện nhìn thấy �
 
 **Ghi chú G2 (độ trễ):** kết quả «hợp lệ» nhớ 10 phút, «bị chặn» nhớ 1 phút (`core/group_gate.py:30-31`). Nên người vừa được duyệt có thể phải đợi tối đa 1 phút mới dùng được. Nếu họ thử trong 1 phút đó họ nhận câu từ chối rồi mới qua. Đã thiết kế như vậy; chỉ cần dặn trong tin mời «nếu bot báo chưa mở, đợi 1 phút bấm lại».
 
-**Ghi chú G6 (link /s/):** trang khách `/s/` **không** gọi cổng nhóm; phía khách không bao giờ hỏi module này (`core/group_gate.py` phần đầu tệp ghi rõ, và `webapp/server.py:221-223` chỉ chặn đường API của môi giới). **[đã xác minh bằng đọc code]**. Hệ quả: môi giới rời nhóm vẫn có link /s/ cũ mở được cho khách; nhưng khách đặt lịch xem qua link đó rồi thì tin báo về môi giới sẽ bị chặn gửi (cửa gửi chung của bot kiểm nhóm, `tgkit/tg_rate_limit.py:134`). Nghĩa là khách đặt lịch, môi giới ngoài nhóm không nhận được tin. Trường hợp hiếm trong đợt 1 nhưng nên biết. **[thiếu bằng chứng: chưa chạy thật]**
+**Ghi chú G6 (link /s/ — Khanh quyết 06/12: ĐÓNG LUÔN):**
+- Trên bản đang chạy (HEAD `cd4f7e11`), `/s/` **không** gọi cổng nhóm (`core/group_gate.py` phần đầu tệp; `webapp/server.py:221-223` chỉ chặn API môi giới) **[đã xác minh bằng đọc code]**: môi giới rời nhóm vẫn có link /s/ mở được. Tin báo lịch xem cho họ thì bị chặn ở cửa gửi chung (`tgkit/tg_rate_limit.py:134`): khách đặt lịch, môi giới không nhận.
+- Đối chiếu nhánh `claude/remindgate2b-0612`, commit `fb928343` (WIP, tự ghi «chưa chạy đủ test») **[đã xác minh bằng đọc diff, chưa chạy]**: `webapp/share.py` và `db/share.py` làm trang `/s/` của môi giới ngoài nhóm trả **404 «không tìm thấy»** (màn đã có) và từ chối đặt lịch (câu «Trang này đã hết hạn», 404); `webapp/broker_page.py` đóng cả trang `/m/` (trang, chi tiết, so sánh, API danh sách/khu vực, danh sách rút gọn, đặt lịch). Công tắc nhóm tắt thì không đóng gì.
+- **Khớp với «đóng luôn»?** Gần như, trừ MỘT ngoại lệ: với `/s/`, nếu khách **đã có lịch xem đang chờ hoặc đã xác nhận** trên trang đó thì trang **vẫn mở** (`page_has_active_booking`, ghi là «ngoại lệ FEEBLOCK, phương án a»). `/m/` thì đóng hoàn toàn; riêng trạng thái và huỷ lịch đã đặt vẫn gọi được. Nếu «đóng luôn» nghĩa là không ngoại lệ, phải bỏ nhánh `page_has_active_booking` hoặc giữ ngoại lệ có chủ ý: **hỏi Khanh một câu: khách đã đặt lịch thì có cho xem tiếp không?** (Khuyến nghị giữ ngoại lệ: khách đã đặt lịch mà trang biến mất thì họ không biết lịch còn hay không; nhưng môi giới ngoài nhóm không nhận tin nên lịch đó cũng không ai xử lý.)
+- Còn lưu ý: danh sách «ngoài nhóm» lấy từ bảng trạng thái nhóm (làm mới 30 giây/lượt, mỗi lượt có trần số người) chứ không hỏi Telegram từng lần; môi giới chưa từng chạm bot không có dòng trong bảng nên **không bị đóng** **[đã xác minh bằng đọc code; thiếu bằng chứng về tác động khi rời nhóm giữa hai lượt làm mới]**.
+- Nhánh WIP chưa gộp main: **việc phải xong trước giờ mời nếu Khanh muốn luật này có hiệu lực ngay** (thêm vào cổng G6).
 
 ---
 
@@ -185,7 +190,7 @@ Giá Premium mặc định trong code là **149.000 ₫/tháng** (`db/settings.p
 - Ngày 3: «Cái gì làm anh/chị mất nhiều thời gian nhất?» và «Có lúc nào anh/chị định bỏ không?»
 - Ngày 7: «Anh/chị sẽ dùng tiếp không, và trả bao nhiêu cho gói này?»; «Một tính năng anh/chị muốn có nhất»; «Anh/chị giới thiệu cho ai được?» (đo sẵn sàng giới thiệu).
 
-### 4.6 Khanh hỏi: «Gởi lead cho họ từ Radar? Hoặc cho tham gia vào channel có leads? Forward từ Radar?»
+### 4.6 (**Khanh quyết 06/12, P3: mức an toàn; không hứa lead Radar trong lời mời; không thêm D/C**) Khanh hỏi: «Gởi lead cho họ từ Radar? Hoặc cho tham gia vào channel có leads? Forward từ Radar?»
 
 Chỉ đọc code và tài liệu. Radar nằm ở kho riêng (`D:\TrueNest\radar-src`); tôi **không** đọc code Radar, chỉ đọc bản đo của phiên nghiên cứu 29/11 (commit `28d43a36`, tài liệu `docs/research/broker-onboarding-2026-11-29.md`) và hợp đồng dữ liệu của DEMANDHOOK (`.coord/demandhook-2026-11-29/spec.md`).
 
@@ -288,7 +293,7 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 2. **Bot không phải quản trị viên nhóm** thì kiểm thành viên có thể báo lỗi; code chỉ cho qua người đã được xác nhận trong 24 giờ, mọi người khác bị chặn (`core/group_gate.py:32`, G8).
 3. **Câu chữ cổng nhóm chưa có dấu duyệt trong tệp:** tiêu đề `account/groupgate_text.py` vẫn ghi «NOT YET APPROVED… review-05-12/groupgate-cau-cho-duyet.md». Khanh đã duyệt dạng ngắn trong cuộc trao đổi 05/12 theo ghi nhớ, nhưng tôi không thấy văn bản duyệt cuối; **nên Khanh đọc lại 11 câu trong tệp đó** hoặc xác nhận «đã duyệt» để điều phối ghi lại.
 4. **Mới chuyển tiếp hàng loạt thì chạm trần 10 căn/giờ** nếu chưa `/pilotmode on` (`db/listing_rules.py:897`).
-5. **Trang /s/ không bị cổng nhóm chặn**; tin báo cho môi giới ngoài nhóm thì bị chặn ở cửa gửi chung (mục 1, ghi chú G6).
+5. **Trang /s/ chưa bị cổng nhóm chặn trên bản đang chạy**; Khanh quyết đóng luôn (06/12) nhưng nhánh `claude/remindgate2b-0612` mới là WIP chưa gộp, và còn ngoại lệ khách đã đặt lịch (mục 1, ghi chú G6).
 6. **Không có hàm xử lý yêu cầu vào nhóm**: bot nhận cập nhật `chat_join_request` nhưng bỏ qua (mục 2.2, 3).
 7. **`pilot_reset_staging.sh` xoá luôn cài đặt nằm trong DB**: đo staging 06/12 chỉ có 2 dòng (mã nhóm, link mời) + chế độ dùng thử; nếu quên nhập lại mã nhóm, cổng chặn mọi môi giới (mục 9). Nâng trần AI phải làm **sau** khi dọn.
 8. **Quỹ AI «tài khoản mới» 1 USD/ngày dùng chung** cho mọi môi giới chưa có căn hoàn chỉnh: 15–20 người cùng bắt đầu sẽ cạn quỹ, bot lặng lẽ đổi sang bộ đọc luật (`ai/ai_budget.py`, mục 2.3).
@@ -323,11 +328,14 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 - **Q6** đền đáp: A, Premium 3 tháng. Khanh hỏi thêm về lead từ Radar: mục 4.6.
 - **Q8** dọn DB: duyệt trình tự 8 bước ở mục 9.
 
-### Còn lại, gom thành 4 câu popup (điều phối hỏi tiếp)
-- **P1. Giữ dữ liệu môi giới thử** (gộp Q9 + Q10): chuyển **nguyên DB staging (sau dọn) lên prod** và đổi đích tên miền staging sang web prod để link /s/ cũ vẫn mở (đề xuất; ~0,5 + ~0,5 ngày ước lượng), hay giữ DB prod trống (môi giới nhập lại, không cam kết giữ)? (mục 10)
-- **P2. Gói «trước giờ mời»** (gộp Q3 + Q4 + Q7): (a) **mời khi chưa có nút «Không có căn hợp»**; (b) **làm dòng «vào nhóm / đã mở bot»** ở bản tin sáng (~2–3 giờ); (c) **không làm chuông báo yêu cầu vào nhóm** vì dùng thông báo gốc của Telegram. Đồng ý cả ba, hay chỉnh?
-- **P3. Đền đáp bổ sung và lead Radar** (phần còn lại của Q6 + ý mới): ngoài A, thêm D (danh hiệu «môi giới sáng lập», ~1 ngày code) và C nhỏ (quà tiền, ví dụ 200.000 ₫/người đạt)? Về lead Radar: chọn **mức an toàn** (bản tin nhu cầu ẩn danh theo ô + đưa người tìm nhà tự đăng ký vào Ember) hay chờ luật sư rồi thử gửi lead riêng cho 1–2 môi giới? (mục 4.6; không đề xuất channel chung hay forward)
-- **P4. Hai cờ nhỏ** (gộp Q11 + Q12): link /s/ của môi giới đã rời nhóm: **giữ mở** (hiện tại) hay đóng? `CONSENT_GATE_ENABLED`: **giữ tắt** trong đợt thử (văn bản pháp lý còn nháp) hay bật?
+- **P1** giữ dữ liệu: **đưa nguyên DB staging (sau dọn) lên prod và trỏ tên miền staging sang web prod** (thay quyết định 05/12 «DB prod trống»).
+- **P3** lead Radar + đền đáp bổ sung: **mức an toàn** (số đếm + nhu cầu ẩn danh theo ô trong bản tin sáng + lead thật qua Ember); không hứa lead Radar trong lời mời; **không thêm D và C**; thêm câu hỏi luật sư.
+- **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn** (đối chiếu nhánh `claude/remindgate2b-0612` ở mục 1, ghi chú G6).
+
+### Còn mở
+- **P2** (điều phối đang giải thích cho Khanh): (a) mời khi chưa có nút «Không có căn hợp»; (b) dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ); (c) không làm chuông báo yêu cầu vào nhóm.
+- **`CONSENT_GATE_ENABLED`** chưa hỏi: đề xuất giữ tắt trong đợt thử (văn bản pháp lý còn nháp).
+- **Câu mới từ phân tích G6:** khách đã có lịch xem đang chờ/đã xác nhận thì trang /s/ có còn mở không (nhánh WIP đang giữ mở).
 
 ## 9. Dọn DB staging và bật chế độ dùng thử (`pilot_reset_staging.sh`) — điều phối chạy, tôi KHÔNG chạy
 
@@ -386,7 +394,7 @@ Khanh hỏi: môi giới thử muốn giữ dữ liệu thì làm sao. Hiện qu
 - **Cổng nhóm:** bot prod (token khác) cũng phải là quản trị viên nhóm thì mới kiểm thành viên được (cổng G8 làm lại cho prod).
 - **Link /s/ đã gửi khách** là địa chỉ đầy đủ với tên miền ghi sẵn trong tin (`db/send_message.py:206-211`); khách đang cầm link `https://staging.truenest.vn/s/<mã>`. Mã nằm trong bảng `share_pages` (`db/core.py:419`, `db/share.py:113`).
 
-### 10.2 Hai cách chuyển
+### 10.2 Hai cách chuyển — **Khanh chọn Cách 1 (06/12, P1)**
 
 | | Cách 1: **đưa nguyên DB staging lên prod** | Cách 2: **xuất–nhập từng bảng** (DB prod rỗng) |
 |---|---|---|
@@ -396,11 +404,22 @@ Khanh hỏi: môi giới thử muốn giữ dữ liệu thì làm sao. Hiện qu
 | Rủi ro | Mang theo cài đặt Quản trị cũ và tài khoản thử nội bộ (phải xoá/đặt lại); mang theo cả nhật ký lỗi hiếm; cần chắc prod nhận đúng schema | Quên bảng → thiếu dữ liệu âm thầm; lệch khoá ngoại; mã link /s/ lệch thì link khách chết |
 | Khi nào hợp | **Khuyến nghị** nếu cắt prod trong vài tuần và dữ liệu staging đã sạch từ mục 9 | Chỉ khi buộc DB prod rỗng (ví dụ yêu cầu pháp lý tách dữ liệu thử khỏi thật) |
 
-### 10.3 Link /s/ đã gửi khách
+### 10.3 Link /s/ đã gửi khách — **Khanh chọn đường 2 (trỏ tên miền staging sang web prod)**
 Nếu dùng Cách 1, mã link giữ nguyên trong prod. Nhưng tin khách đã nhận chứa tên miền **staging**. Để link cũ còn sống sau cắt chuyển có hai đường:
 1. **Giữ `staging.truenest.vn` chạy** (nguyên dữ liệu cũ) thêm một thời gian. Link cũ vẫn mở, nhưng **đặt lịch xem mới của khách vào DB staging, không vào prod** (bị tách đôi dữ liệu).
 2. **Đổi đích đường hầm Cloudflare của `staging.truenest.vn` sang web prod** (hoặc chuyển hướng 301 `/s/*` sang `app.truenest.vn/s/*`) sau khi DB prod đã có cùng mã. Một nơi dữ liệu. Chưa thử: cần kiểm web prod có chấp nhận tên miền cũ không, và redirect có làm hỏng nút «đặt lịch» **[thiếu bằng chứng]**. Ước lượng ~0,5 ngày, thuộc việc hạ tầng/Cloudflare.
 Chuyển link kiểu khác (tin gửi lại khách) là không khả thi: bot không nhắn lại khách.
+
+### 10.3b Kế hoạch việc cho quyết định P1 (đề xuất thứ tự; công sức là ước lượng của tôi, chưa đo)
+1. **Ngay trước cắt:** dừng staging ghi; chụp DB bằng API sao lưu (cách mục 9) + kiểm toàn vẹn; chép **cả thư mục ảnh**. Gỡ tài khoản thử nội bộ khỏi DB chụp (Kevin, Test Abc, chủ ảo) hoặc để lại có chủ ý.
+2. **Đưa lên prod:** đặt vào đường dẫn DB prod, chạy `db.migrate` của bản prod, **không** chạy `pilot_reset_staging.sh` ở prod. ~0,5 ngày + 1 buổi tập dượt trên bản sao.
+3. **Cài đặt đi theo DB:** bảng `settings` (mã nhóm, link mời, trần AI nếu đã nâng) và `pilot_mode` sẽ nằm trong DB prod. Kiểm lại bằng mắt: mã nhóm đúng, trần AI về mức Khanh muốn cho prod (không mặc nhiên giữ 5/10 USD sau 2 ngày đầu), `PILOT_MODE` theo quyết định ngày đầu prod (ghi nhớ 05/12: bật, phí tắt).
+4. **Bot prod và nhóm:** bot prod (token khác) phải là quản trị viên nhóm thử nghiệm; kiểm lại G1–G3 trên prod trước khi báo môi giới.
+5. **Tên miền:** trỏ đích đường hầm Cloudflare của `staging.truenest.vn` sang web prod (hoặc chuyển hướng `/s/*` sang `app.truenest.vn`), ~0,5 ngày; **chưa thử**: kiểm web prod có chấp nhận tên miền cũ không (`Host`), nút «đặt lịch» và ảnh có chạy, và lưu ý bản staging sau cắt không còn nơi nào phục vụ mini app.
+6. **Môi giới:** báo trước (mục 10.5): mở bot mới, bấm Bắt đầu; dữ liệu hiện lại; link cũ vẫn mở.
+7. **Đối chiếu sau cắt:** số dòng `brokers`, `tg_listings`, `clients`, `share_pages`, số tệp ảnh trước và sau phải **bằng nhau**; thử một link /s/ cũ.
+8. **Lùi:** giữ bản chụp DB và staging nguyên vẹn thêm vài ngày; lùi = đổi lại đích tên miền và tắt bot prod.
+Rủi ro riêng của lựa chọn này: DB mang theo mọi dữ liệu thử của môi giới (kể cả dữ liệu nhập dở, ảnh lỗi); mã người dùng giống nhau nên không đụng hàng; nhưng bot prod chỉ nhắn được người đã bấm Bắt đầu ở bot prod, nên **nhắc lịch và báo khách hợp sẽ không tới môi giới chưa mở bot prod** cho tới khi họ bấm.
 
 ### 10.4 Việc không chuyển được hoặc phải làm lại
 - Lịch sử chat bot staging; trạng thái hội thoại đang dở (thẻ chờ xác nhận, bước nhập dở).
