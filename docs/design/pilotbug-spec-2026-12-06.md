@@ -78,6 +78,22 @@ gian nhận `now_ts` để test giả đồng hồ. Chỉ Telegram (tin hệ th�
   nội dung giữ nguyên); `showConfirm` không cần (không có thao tác không hoàn tác được phía môi giới). Màu chỉ token.
 - Cập nhật `docs/design/v3-page-map-2026-11-23.md` (route mới + số chạm).
 
+## Chốt thêm sau khi viết test (06/12)
+
+- Khoá JSON: `/api/bugs/meta` → `{categories: [{key, name, sub}], statuses: [{key, name}]}`; `/api/bugs/mine` → `{items: [...]}`;
+  `/api/admin/bugs` → `{items: [...], counts: {new, doing, fixed, notbug, all}}`; mỗi item có id, broker_id, broker_name (chỉ quản trị),
+  category, category_name, text, status, status_name, source, created_at, photos (số ảnh hoặc danh sách URL đã ký).
+- `/api/pilot/me`: `on` = chế độ dùng thử đang bật; không xét thành viên nhóm (cổng nhóm đã chặn người ngoài). Tin nhắc 1/3/7 vẫn chỉ
+  gửi thành viên trong danh sách của pilot_progress.
+- Q4 dùng câu B8 (cau-chu ghi nhầm «B9», đã sửa — không đổi câu nào).
+- G1 «{một dòng tóm tắt}»: dòng đầu của ghi chú quản trị (≤ 120 ký tự); ghi chú trống thì bỏ cả đoạn « — {tóm tắt}». Khanh sửa bằng «Sửa chữ».
+- «Sửa chữ» (G3): bot ops chờ tin chữ kế tiếp của Khanh trong chat ops 10 phút, thay bản nháp, gửi lại bản nháp kèm 3 nút.
+- `/thongbao <nội dung>` (G2) là lệnh của BOT OPS (khác bot môi giới, nơi `/thongbao` là cài đặt thông báo — không đụng lệnh đó).
+  Không có nội dung → bot ops trả «Gõ /thongbao kèm nội dung tin.» (câu kỹ thuật cho Khanh, không tới môi giới).
+- O2 (nút «Đang xử lý» trong O1) đi qua đường nút ops sẵn có (OPSACT); đổi trạng thái như PUT 'doing', không nhắn môi giới.
+- O3: một dòng trong bản tin sáng ops (`tgkit/ops_report.py`), chỉ khi có báo lỗi 'new' hoặc 'doing'.
+- `tests/test_pilottrack_06_12.py` đang khẳng định «T8 không đo, tổng 14»: lượt A được phép sửa đúng các assert đó theo Q2 (15).
+
 ## Lượt D (sau A/B/C, không chặn giờ mời) — T13 báo căn sẵn có khi nhập khách
 
 Theo cau-chu mục 8 (M1 + câu T13 mới). Tạo/sửa khách đủ khu vực + giá + số phòng ngủ → tính danh sách căn phù hợp bằng hàm của

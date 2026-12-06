@@ -11,7 +11,7 @@
 | Q1 | Lối vào «Việc cần thử» ở trang chính | Nhóm riêng «Dùng thử» một dòng, nằm trên nhóm Quản lý, ghi «5/15 việc» (ảnh 01) — 1 chạm | Dòng trong khối Hôm nay; hoặc chỉ trong Cài đặt (2 chạm) |
 | Q2 | Việc T8 (trước «không đo được») | Nay đo được: T8 = «Trả lời câu hỏi của TrueNest», tích khi môi giới trả lời ít nhất một câu hỏi phản hồi qua bot (mục 4). Tổng thành 15 việc đo được, khớp «N/15» trong tin nhắc | Giữ T8 không đo, tổng 14 |
 | Q3 | Đang chờ mô tả `/baoloi` mà môi giới gửi ẢNH vào chat | Không đọc ảnh đó như ảnh căn; trả câu B6, vẫn chờ mô tả. Ảnh chụp màn hình chỉ thêm được trong mini app | Ảnh gửi trong 2 phút được kèm vào báo lỗi (đụng luồng ảnh căn, rủi ro ghép nhầm) |
-| Q4 | Đổi sang «Không phải lỗi» có nhắn môi giới không | Có, câu B9, kèm ghi chú nếu Khanh gõ | Không nhắn, chỉ hiện trong «Lỗi đã báo» |
+| Q4 | Đổi sang «Không phải lỗi» có nhắn môi giới không | Có, câu B8, kèm ghi chú nếu Khanh gõ | Không nhắn, chỉ hiện trong «Lỗi đã báo» |
 | Q5 | 9 danh mục (mục 2.1) | Như bảng | Thêm/bớt/đổi tên |
 | Q6 | Môi giới có thấy khối «Gửi kèm tự động» (mã môi giới, màn, tin bot gần nhất…) | Có, để họ biết máy gửi gì (ảnh 13) | Ẩn, chỉ quản trị thấy |
 | Q7 | Chờ mô tả `/baoloi` bao lâu | 10 phút; quá hạn thì bỏ, không nhắn; tin sau đó đọc như bình thường | 30 phút |
