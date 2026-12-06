@@ -2706,11 +2706,13 @@ async def _group_intake(update, context):
         return await group_intake.relay(update, context, on_text=on_text,
                                         on_photo=feat_intake.on_photo, flood=_group_flood)
     if consent.state(uid) == "required":
-        if consent.nudge_due(uid, "tg"):
+        kind = consent.hold_kind(uid)
+        if kind:
             from account.consent_gate import terms_markup
             from account.consent_text import TEXTS
             lang = "en" if getattr(user, "language_code", "vi") == "en" else "vi"
-            await context.bot.send_message(chat_id=uid, text=TEXTS["T-HOLD"][lang],
+            code = "T-HOLD" if kind == "full" else "T-HOLD-SHORT"
+            await context.bot.send_message(chat_id=uid, text=TEXTS[code][lang],
                                            reply_markup=terms_markup(lang))
         return
     from core import group_intake

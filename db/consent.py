@@ -389,6 +389,26 @@ def nudge_due(broker_id, channel, now=None, path=None):
         return True
 
 
+def hold_kind(broker_id, now=None, path=None):
+    """Telegram hold reply for a broker who has not agreed: 'full' (T-HOLD) for the first one of the Vietnam day,
+    'short' (T-HOLD-SHORT) afterwards, None inside the 60 s throttle (shared with nudge_due 'tg')."""
+    if not nudge_due(broker_id, "tg", now=now, path=path):
+        return None
+    stamp = float(_now() if now is None else now)
+    name = f"consent_holdday:{int(broker_id)}"
+    bucket = int(datetime.fromtimestamp(stamp, timezone(timedelta(hours=7))).strftime("%Y%m%d"))
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT n FROM ops_counters WHERE name=? AND day='last'", (name,)).fetchone()
+        if row and int(row[0]) == bucket:
+            conn.rollback()
+            return "short"
+        conn.execute("INSERT INTO ops_counters(name,day,n) VALUES (?,'last',?) "
+                     "ON CONFLICT(name,day) DO UPDATE SET n=excluded.n", (name, bucket))
+        conn.commit()
+        return "full"
+
+
 def pending_notifications(limit=20, path=None):
     """Unsent consent rows for bot.py's narrow dispatcher; unknown kinds stay untouched."""
     with closing(connect(path)) as conn:
