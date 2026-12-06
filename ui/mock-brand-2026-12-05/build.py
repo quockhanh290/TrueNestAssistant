@@ -641,20 +641,63 @@ EMBER_COPY = [  # (ten tep, ten phu, dong 1, dong 2, ba nhan) - chu MOI, chua du
 ]
 
 
-def intro_ember_copy(sub, h1, h2, pills, ic=None):
+def intro_ember_copy(sub, h1, h2, pills, ic=None, h_px=22, note="", right=None, bottom=None):
     ic = ic or EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
     pl = "".join(f"<div style='padding:6px 11px;border-radius:999px;border:1px solid {C['line']};background:{C['surface']};font:500 13.5px BVP;color:{C['ink']}'>{p}</div>" for p in pills)
     return page(640, 360, f"""<div style='display:grid;grid-template-columns:350px 290px;height:360px;background:{C["surface2"]};color:{C["ink"]}'>
      <div style='padding:32px 0 28px 32px;display:flex;flex-direction:column;justify-content:space-between'>
       <div style='display:flex;align-items:center;gap:12px'>{avatar_html_small(ic, C["surface"], C["clay"], 52)}
        <div><div style='font:600 30px BVP;line-height:1'>Ember</div><div style='font:400 14px BVP;color:{C["ink3"]};margin-top:4px'>{sub}</div></div></div>
-      <div style='font:600 22px/1.3 BVP'>{h1}<br><span style='color:{C["clay"]}'>{h2}</span></div>
-      <div style='display:flex;flex-wrap:wrap;gap:6px'>{pl}</div></div>
-     <div style='position:relative'>
+      <div><div style='font:600 {h_px}px/1.2 BVP;letter-spacing:-.01em'>{h1}<br><span style='color:{C["clay"]}'>{h2}</span></div>
+       {f"<div style='font:400 15px/1.35 BVP;color:{C['ink2']};margin-top:8px'>{note}</div>" if note else ""}</div>
+      {bottom if bottom is not None else "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + pl + "</div>"}</div>
+     <div style='position:relative'>{right if right is not None else _ember_photos()}</div></div>""")
+
+
+def _ember_photos():
+    return f"""
       <div style='position:absolute;left:0;top:40px;width:150px;height:200px;border-radius:14px;background:url({img("bedroom-04.jpg")}) center/cover;transform:rotate(-5deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
       <div style='position:absolute;left:110px;top:70px;width:155px;height:205px;border-radius:14px;background:url({img("pool-03.jpg")}) center/cover;transform:rotate(4deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
       <div class='num' style='position:absolute;left:100px;top:244px;padding:5px 10px;border-radius:8px;background:{C["clay"]};color:#fff;font-size:16px;transform:rotate(4deg)'>12.5M ₫/month</div>
-     </div></div>""")
+     """
+
+
+def _ember_fit():
+    rows = (("living-03.jpg", "2-bed apartment", "Sơn Trà · 70 m²", "12.5M ₫/month"),
+            ("bedroom-04.jpg", "2-bed apartment", "An Hải · 65 m²", "11M ₫/month"),
+            ("kitchen-05.jpg", "2-bed house", "Mỹ An · 90 m²", "13M ₫/month"))
+    r = "".join(f"""<div style='display:flex;gap:10px;align-items:center;padding:8px;border-radius:14px;background:{C["surface"]};box-shadow:0 6px 18px rgba(20,20,19,.12)'>
+       <div style='width:62px;height:62px;border-radius:10px;flex:none;background:url({img(ph)}) center/cover'></div>
+       <div style='min-width:0'><div style='font:600 14.5px BVP'>{t}</div><div style='font:400 12.5px BVP;color:{C["ink3"]};margin-top:2px'>{a}</div>
+        <div class='num' style='font-size:15px;color:{C["clay"]};margin-top:3px'>{pr}</div></div></div>""" for ph, t, a, pr in rows)
+    return f"<div style='position:absolute;left:14px;right:24px;top:44px;display:flex;flex-direction:column;gap:10px'>{r}</div>"
+
+
+def _ember_book():
+    chip = lambda t, on: (f"<span style='padding:7px 0;flex:1;text-align:center;border-radius:10px;font:500 13.5px BVP;"
+                          f"{'background:' + C['clay'] + ';color:#fff' if on else 'background:' + C['surface2']}'>{t}</span>")
+    return f"""<div style='position:absolute;left:14px;right:24px;top:40px;padding:14px;border-radius:16px;background:{C["surface"]};box-shadow:0 8px 24px rgba(20,20,19,.14)'>
+      <div style='display:flex;gap:10px;align-items:center'><div style='width:46px;height:46px;border-radius:10px;background:url({img("living-03.jpg")}) center/cover'></div>
+       <div><div style='font:600 14px BVP'>2-bed apartment</div><div class='num' style='font-size:14px;color:{C["clay"]}'>12.5M ₫/month</div></div></div>
+      <div style='font:600 13px BVP;color:{C["ink3"]};margin:12px 0 6px'>Day</div>
+      <div style='display:flex;gap:6px'>{chip("Sat 13", 1)}{chip("Sun 14", 0)}{chip("Mon 15", 0)}</div>
+      <div style='font:600 13px BVP;color:{C["ink3"]};margin:10px 0 6px'>Time</div>
+      <div style='display:flex;gap:6px'>{chip("Morning", 0)}{chip("Afternoon", 1)}{chip("Evening", 0)}</div>
+      <div style='margin-top:12px;padding:9px 0;border-radius:10px;background:{C["ink"]};color:#fff;text-align:center;font:600 14px BVP'>Request a viewing</div></div>"""
+
+
+# Slide show Ember (Khanh chon 06/12). Chu khung 2, 3 lay tu mo ta Ember, CHO KHANH DUYET NGUYEN VAN; chu trong the la du lieu mau.
+_E_SUB = "TrueNest Rental Assistant"
+_E_PILLS = ("Budget & area", "Photos of every home", "Request a viewing time")
+_E_SPACE = "<div style='height:62px'></div>"
+EMBER_SLIDES = (
+    ("152-ember-slide-1", lambda: intro_ember_copy(_E_SUB, "Find a rental,", "effortlessly", _E_PILLS, EMBER_CHOT, 30,
+                                                   "No comment spam.<br>No repeating yourself to every agent.")),
+    ("153-ember-slide-2", lambda: intro_ember_copy(_E_SUB, "Only homes", "that fit", _E_PILLS, EMBER_CHOT, 30,
+                                                   "Budget, area, bedrooms:<br>Ember filters for you.", _ember_fit(), _E_SPACE)),
+    ("154-ember-slide-3", lambda: intro_ember_copy(_E_SUB, "Book a viewing", "in the app", _E_PILLS, EMBER_CHOT, 30,
+                                                   "The agent confirms the time.", _ember_book(), _E_SPACE)),
+)
 
 
 def intro_ember():
@@ -736,6 +779,186 @@ def og_ember(head, sub):
        <div style='font:400 22px/1.4 BVP;color:{C["ink2"]};margin-top:18px;text-wrap:balance'>{sub}</div></div>
       {brand_row(C["ink"], 24, kind="Rc")}</div>
      <div style='padding:64px 64px 0 8px'>{_offer_list()}</div></div>""")
+
+
+# 06/12 (Khanh duyet nguyen van chu): anh gioi thieu Daisy gioi thieu trang Moi gioi ca nhan /m/. Du lieu mau, khong moi gioi that.
+def _m_phone():
+    rows = (("living-03.jpg", "Căn hộ 1PN", "1PN · 1WC · 48 m²", "Ngũ Hành Sơn", "8,5tr", "Còn trống"),
+            ("bedroom-04.jpg", "Căn hộ 2PN", "2PN · 2WC · 70 m²", "Sơn Trà", "12tr", "Còn trống"),
+            ("pool-03.jpg", "Studio 1PN", "1PN · 1WC · 35 m²", "Mỹ An", "7tr", "Còn trống"),
+            ("kitchen-05.jpg", "Nhà 3PN", "3PN · 3WC · 120 m²", "Hải Châu", "18tr", "Sắp trống"))
+    r = "".join(f"""<div style='display:flex;gap:12px;padding:11px 0;border-top:1px solid {C["line"]}'>
+       <div style='width:88px;height:88px;border-radius:12px;flex:none;background:url({img(ph)}) center/cover'></div>
+       <div style='flex:1;min-width:0'><div style='font:600 19px BVP'>{t}</div><div style='font:400 15px BVP;color:{C["ink2"]};margin-top:3px'>{sp}</div>
+        <div style='font:400 15px BVP;color:{C["ink3"]};margin-top:3px'>{a}</div></div>
+       <div style='text-align:right'><div class='num' style='font-size:22px'>{pr}</div><div style='font:400 14px BVP;color:{C["ink3"]};margin-top:22px'>{st}</div></div></div>""" for ph, t, sp, a, pr, st in rows)
+    chips = "".join(f"<span style='padding:8px 15px;border-radius:999px;font:500 16px BVP;{sty}'>{t}</span>" for t, sty in (
+        ("Tất cả 18", f"background:{C['clay']};color:#fff"), ("Sơn Trà 6", f"border:1px solid {C['line']}"), ("Hải Châu 5", f"border:1px solid {C['line']}")))
+    btn = lambda t, main: f"<div style='flex:1;padding:11px 0;border-radius:12px;text-align:center;font:600 17px BVP;{'background:' + C['clay'] + ';color:#fff' if main else 'background:#f1dfd6;color:' + C['clay']}'>{t}</div>"
+    return f"""<div style='width:390px;background:{C["bg"]};color:{C["ink"]};padding:22px 20px 0'>
+      <div style='display:flex;gap:14px;align-items:center'><div style='width:74px;height:74px;border-radius:50%;background:#dbe6f3;color:#2f5f9e;display:grid;place-items:center;font:600 32px BVP'>M</div>
+       <div><div style='font:600 25px BVP'>Trần Minh Anh</div><div style='font:400 16px BVP;color:{C["ink3"]};margin-top:4px'>Môi giới · Đà Nẵng · 18 căn</div></div></div>
+      <div style='display:flex;gap:9px;margin-top:16px'>{btn("Gọi", 1)}{btn("Telegram", 0)}{btn("Zalo", 0)}</div>
+      <div style='margin-top:14px;padding:12px 16px;border-radius:14px;background:{C["surface"]};font:400 17px BVP;color:{C["ink3"]}'>Tìm theo tên, khu vực…</div>
+      <div style='display:flex;gap:8px;margin-top:12px'>{chips}</div>
+      <div style='margin-top:12px;background:{C["surface"]};border-radius:16px;padding:2px 14px'>{r}</div></div>"""
+
+
+def intro_daisy_slide(h1, h2, bottom, screen, sub=""):
+    """Khung anh gioi thieu Daisy (slide show 06/12): ben trai co dinh robot + dong nho; tieu de, dong duoi, man dien thoai doi theo khung."""
+    return page(640, 360, f"""<div style='display:grid;grid-template-columns:372px 268px;height:360px;background:{C["clay"]};color:#fff;overflow:hidden'>
+     <div style='padding:28px 0 26px 30px;display:flex;flex-direction:column;justify-content:space-between'>
+      <div style='display:flex;align-items:center;gap:12px'>{avatar_html_small(ROBOT, "#fff", C["clay"], 52)}
+       <div><div style='font:600 28px BVP;line-height:1'>Daisy <span style='font-weight:400;font-size:16px;opacity:.9'>· Trợ lý ảo TrueNest</span></div>
+        <div style='font:400 14px BVP;opacity:.9;margin-top:5px'>Cho môi giới cho thuê Đà Nẵng</div></div></div>
+      <div><div style='font:600 31px/1.15 BVP;letter-spacing:-.01em'>{h1}{"<br><span style='color:#ffd9c8'>" + h2 + "</span>" if h2 else ""}</div>{sub}</div>
+      {bottom}</div>
+     <div style='position:relative'>
+      <div style='position:absolute;left:30px;top:26px;width:212px;height:420px;border-radius:30px;background:#141413;padding:7px;box-shadow:0 12px 34px rgba(20,20,19,.35)'>
+       <div style='width:198px;height:406px;border-radius:24px;overflow:hidden;background:{C["bg"]}'>
+        <div style='transform:scale(.5077);transform-origin:0 0'>{screen}</div></div></div></div></div>""")
+
+
+def _pills_daisy(items):
+    return "<div style='display:flex;flex-wrap:wrap;gap:7px'>" + "".join(
+        f"<div style='padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.18);font:500 14px BVP'>{p}</div>" for p in items) + "</div>"
+
+
+def _sub_daisy(text):
+    return f"<div style='font:400 18px/1.4 BVP;opacity:.95;max-width:320px;margin-top:10px'>{text}</div>"
+
+
+def intro_daisy_m():
+    return intro_daisy_slide("Trang Môi giới cá nhân", "mang tên bạn",
+                             _pills_daisy(("Một link gửi khách", "Khách lọc, so sánh", "Khách tự đặt lịch xem")), _m_phone())
+
+
+def _tg_chat(body):
+    """Man chat Telegram gian luoc (390 px) voi Daisy: thanh dau + noi dung."""
+    return f"""<div style='width:390px;height:800px;background:#e9e4d6;color:{C["ink"]}'>
+      <div style='display:flex;gap:12px;align-items:center;padding:20px 18px 14px;background:{C["surface"]};border-bottom:1px solid {C["line"]}'>
+       {avatar_html_small(ROBOT, C["clay"], "#fff", 46)}<div><div style='font:600 20px BVP'>Daisy</div><div style='font:400 15px BVP;color:{C["ink3"]}'>bot</div></div></div>
+      <div style='padding:16px 14px;display:flex;flex-direction:column;gap:12px'>{body}</div></div>"""
+
+
+def _bubble(html, me=False):
+    return (f"<div style='align-self:{'flex-end' if me else 'flex-start'};max-width:84%;padding:12px 14px;border-radius:18px;"
+            f"background:{'#e1f3c8' if me else C['surface']};font:400 17px/1.4 BVP;box-shadow:0 1px 1px rgba(0,0,0,.08)'>{html}</div>")
+
+
+def _screen_saved(real=False):
+    fwd = _bubble(f"<div style='font:500 14px BVP;color:#2f7bbf'>Chuyển tiếp từ Zalo</div>Cho thuê căn hộ 2PN Sơn Trà, 70m2, full nội thất, 12tr/tháng, ở ngay", me=True)
+    card = f"""<div style='font:600 17px BVP;color:#2e7d32'>Đã lưu vào kho</div>
+      <div style='margin-top:10px;border-radius:14px;overflow:hidden;background:{C["bg"]}'>
+       <div style='height:150px;background:url({img("living-01.jpg")}) center/cover'></div>
+       <div style='padding:10px 12px'><div class='num' style='font-size:24px;color:{C["clay"]}'>12tr<span style='font:500 15px BVP;color:{C["ink3"]}'>/tháng</span></div>
+        <div style='font:600 18px BVP;margin-top:2px'>Căn hộ 2PN · 70 m²</div><div style='font:400 16px BVP;color:{C["ink2"]};margin-top:2px'>Sơn Trà · Full nội thất · Còn trống</div></div></div>
+      <div style='display:flex;gap:8px;margin-top:10px'><div style='flex:1;text-align:center;padding:9px 0;border-radius:10px;background:{C["surface2"]};font:500 15px BVP'>Xem căn</div>
+       <div style='flex:1;text-align:center;padding:9px 0;border-radius:10px;background:{C["surface2"]};font:500 15px BVP'>Gửi khách</div></div>"""
+    if real:  # theo code: Daisy tao the tom tat, moi gioi bam "Dung roi, luu tin" (core/utils.py:1005)
+        card = card.replace("Đã lưu vào kho", "Daisy đã đọc tin, kiểm lại rồi lưu nhé")
+        card = card[:card.index("<div style='display:flex;gap:8px;margin-top:10px'>")] + (
+            f"<div style='margin-top:10px;text-align:center;padding:10px 0;border-radius:10px;background:{C['surface2']};font:500 15px BVP'>✅ Đúng rồi, lưu tin</div>")
+        card = card.replace("color:#2e7d32", "color:" + C["ink"])
+    return _tg_chat(fwd + _bubble(card))
+
+
+def _screen_viewing(real=False):
+    ask = _bubble("<b>Khách đặt lịch xem</b><br>Chị Lan muốn xem Căn hộ 2PN Sơn Trà.<br>Giờ khách rảnh: Thứ Bảy 9:00, 14:00")
+    ok = f"""<div style='font:600 17px BVP;color:#2e7d32'>Đã chốt lịch xem</div>
+      <div style='margin-top:10px;display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:{C["bg"]}'>
+       <div style='width:64px;height:64px;border-radius:12px;flex:none;background:url({img("living-01.jpg")}) center/cover'></div>
+       <div><div style='font:600 17px BVP'>Căn hộ 2PN · Sơn Trà</div><div class='num' style='font-size:19px;color:{C["clay"]};margin-top:3px'>Thứ Bảy 14:00</div>
+        <div style='font:400 15px BVP;color:{C["ink2"]};margin-top:2px'>Khách: Chị Lan</div></div></div>
+      <div style='font:400 15px BVP;color:{C["ink3"]};margin-top:8px'>Daisy sẽ nhắc bạn và khách trước buổi xem.</div>"""
+    if real:  # theo code: tin co nut "Xin xem" mo trang lich, moi gioi chon 1 gio; Daisy nhac moi gioi, Ember nhac khach
+        ask = _bubble("<b>Khách đặt lịch xem</b><br>Chị Lan muốn xem Căn hộ 2PN Sơn Trà.<br>Giờ khách rảnh: Thứ Bảy 9:00, 14:00"
+                      f"<div style='margin-top:10px;text-align:center;padding:9px 0;border-radius:10px;background:{C['surface2']};font:500 15px BVP'>Xin xem</div>")
+        ok = ok.replace("Daisy sẽ nhắc bạn và khách trước buổi xem.",
+                        real if isinstance(real, str) else "Daisy nhắc bạn, Ember nhắc khách trước buổi xem.")
+        return _tg_chat(ask + _bubble(ok))
+    return _tg_chat(ask + _bubble("Chọn 14:00", me=True) + _bubble(ok))
+
+
+# Slide show Daisy ban 2 (Khanh 06/12): khung 2, 3 cung co hang nhan nhu khung 1. Nhan doi chieu code (xem bao cao), cho duyet.
+# doi chieu code 06/12: "Gui khach tu the can" SAI (sau khi luu chi co Nhap tiep/Xong; nut "Khach hop voi can nay" o chi tiet can)
+# "Chot mot cham" SAI mot phan (mo app, chon 1 gio, xac nhan) -> de xuat cau thay, cho Khanh duyet
+DAISY_PILLS_2 = ("Telegram, Zalo, WhatsApp", "Tự tạo thẻ căn", "Gợi ý khách hợp căn")
+DAISY_PILLS_3 = ("Khách tự chọn giờ", "Chốt giờ trong app", "Nhắc trước buổi xem")
+DAISY_SUB_2 = "Chuyển tiếp tin Telegram, Zalo, WhatsApp, Daisy tạo thẻ căn, bạn bấm lưu."
+DAISY_SLIDES_2 = (
+    ("156-daisy-slide-1", lambda: intro_daisy_m()),
+    ("157-daisy-slide-2", lambda: intro_daisy_slide("Lưu tin vào kho", "", _pills_daisy(DAISY_PILLS_2), _screen_saved(True),
+                                                    _sub_daisy(DAISY_SUB_2))),
+    ("158-daisy-slide-3", lambda: intro_daisy_slide("Chốt lịch xem", "", _pills_daisy(DAISY_PILLS_3), _screen_viewing(True),
+                                                    _sub_daisy("Khách tự đặt, Daisy chốt lịch."))),
+)
+
+
+# Slide show Ember ban 2: nhan ca 3 khung (de xuat, doi chieu code 06/12, cho duyet); khung 3 gio cu the nhu code (viewing_bands)
+_E_PILLS_2 = ("Budget & bedrooms", "Areas you choose", "Only matching homes")
+_E_PILLS_3 = ("Pick several times", "Agent confirms one", "Reminder 30 min before")
+
+
+def _ember_book_hours():
+    chip = lambda t, on: (f"<span style='padding:7px 0;flex:1;text-align:center;border-radius:10px;font:500 13.5px BVP;"
+                          f"{'background:' + C['clay'] + ';color:#fff' if on else 'background:' + C['surface2']}'>{t}</span>")
+    return f"""<div style='position:absolute;left:14px;right:24px;top:36px;padding:14px;border-radius:16px;background:{C["surface"]};box-shadow:0 8px 24px rgba(20,20,19,.14)'>
+      <div style='display:flex;gap:10px;align-items:center'><div style='width:46px;height:46px;border-radius:10px;background:url({img("living-03.jpg")}) center/cover'></div>
+       <div><div style='font:600 14px BVP'>2-bed apartment</div><div class='num' style='font-size:14px;color:{C["clay"]}'>12.5M ₫/month</div></div></div>
+      <div style='font:600 13px BVP;color:{C["ink3"]};margin:12px 0 6px'>Sat 13</div>
+      <div style='display:flex;gap:6px'>{chip("9:00", 1)}{chip("10:00", 0)}{chip("14:00", 1)}</div>
+      <div style='display:flex;gap:6px;margin-top:6px'>{chip("15:00", 0)}{chip("18:00", 1)}{chip("19:00", 0)}</div>
+      <div style='margin-top:12px;padding:9px 0;border-radius:10px;background:{C["ink"]};color:#fff;text-align:center;font:600 14px BVP'>Request a viewing</div></div>"""
+
+
+def _pills_ember(items):
+    return "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + "".join(
+        f"<div style='padding:6px 11px;border-radius:999px;border:1px solid {C['line']};background:{C['surface']};font:500 13.5px BVP;color:{C['ink']}'>{p}</div>"
+        for p in items) + "</div>"
+
+
+EMBER_SLIDES_2 = (
+    ("160-ember-slide-1", lambda: intro_ember_copy("TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+                                                   ("Budget & area", "Photos of every home", "Request a viewing time"), EMBER_CHOT, 30,
+                                                   "No comment spam.<br>No repeating yourself to every agent.")),
+    ("161-ember-slide-2", lambda: intro_ember_copy("TrueNest Rental Assistant", "Only homes", "that fit", (), EMBER_CHOT, 30,
+                                                   "Budget, area, bedrooms:<br>Ember filters for you.", _ember_fit(), _pills_ember(_E_PILLS_2))),
+    ("162-ember-slide-3", lambda: intro_ember_copy("TrueNest Rental Assistant", "Book a viewing", "in the app", (), EMBER_CHOT, 30,
+                                                   "The agent confirms the time.", _ember_book_hours(), _pills_ember(_E_PILLS_3))),
+)
+
+
+# Ban 3 (Khanh duyet nguyen van 06/12) - ban de dan vao BotFather
+DAISY_PILLS_2_V3 = ("Telegram, Zalo, WhatsApp", "Tự tạo thẻ căn", "Gợi ý khách hợp")
+DAISY_SUB_2_V3 = "Chuyển tiếp tin, Daisy tạo thẻ căn."
+DAISY_SLIDES_3 = (
+    ("164-daisy-slide-1", lambda: intro_daisy_m()),
+    ("165-daisy-slide-2", lambda: intro_daisy_slide("Lưu tin vào kho", "", _pills_daisy(DAISY_PILLS_2_V3), _screen_saved(True),
+                                                    _sub_daisy(DAISY_SUB_2_V3))),
+    ("166-daisy-slide-3", lambda: intro_daisy_slide("Chốt lịch xem", "", _pills_daisy(DAISY_PILLS_3),
+                                                    _screen_viewing("Daisy nhắc bạn, Ember nhắc khách."),
+                                                    _sub_daisy("Khách tự đặt, Daisy chốt lịch."))),
+)
+_E_PILLS_1_V3 = ("Budget & area", "Your number stays private", "Request a viewing time")
+_E_PILLS_2_V3 = ("Tell us once", "Areas you choose", "Only matching homes")
+EMBER_SLIDES_3 = (
+    ("168-ember-gioi-thieu-640x360", lambda: intro_ember_copy("TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+                                                   _E_PILLS_1_V3, EMBER_CHOT, 30,
+                                                   "No comment spam.<br>No repeating yourself to every agent.")),
+    ("169-ember-slide-2", lambda: intro_ember_copy("TrueNest Rental Assistant", "Only homes", "that fit", (), EMBER_CHOT, 30,
+                                                   "Budget, area, bedrooms:<br>Ember filters for you.", _ember_fit(), _pills_ember(_E_PILLS_2_V3))),
+    ("170-ember-slide-3", lambda: intro_ember_copy("TrueNest Rental Assistant", "Book a viewing", "in the app", (), EMBER_CHOT, 30,
+                                                   "The agent confirms the time.", _ember_book_hours(), _pills_ember(_E_PILLS_3))),
+)
+
+
+# Slide show (Khanh chon 06/12). Chu khung 2, 3 lay tu mo ta bot, CHO KHANH DUYET NGUYEN VAN.
+DAISY_SLIDES = (
+    ("147-daisy-slide-1", lambda: intro_daisy_m()),
+    ("148-daisy-slide-2", lambda: intro_daisy_slide("Lưu tin vào kho", "", "<div style='height:66px'></div>", _screen_saved(), _sub_daisy("Chuyển tiếp tin Telegram, Zalo, WhatsApp, Daisy tự lưu."))),
+    ("149-daisy-slide-3", lambda: intro_daisy_slide("Chốt lịch xem", "", "<div style='height:66px'></div>", _screen_viewing(), _sub_daisy("Khách tự đặt, Daisy chốt lịch."))),
+)
 
 
 def og_share():
@@ -970,6 +1193,22 @@ SHOTS = [
     ("136-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Một yêu cầu, nhiều đề xuất")),
     ("138-og-landing-EN-mau", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
     # Khanh 06/12: «Phần Daisy thì ghi là manage listing, clients cỏordinate, all in one place»
+    # Khanh chon 06/12: tieu de anh gioi thieu Ember = «Find a rental, effortlessly» (thay 2 dong cu), chu to hon cho de doc tren dien thoai
+    ("144-ember-gioi-thieu-find-a-rental", 640, 360, lambda: intro_ember_copy(
+        "TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+        ("Budget & area", "Photos of every home", "Request a viewing time"), EMBER_CHOT, 34)),
+    # Khanh duyet nguyen van 06/12 (ban A): them dong noi kho cua nguoi thue
+    ("146-ember-gioi-thieu-them-noi-kho", 640, 360, lambda: intro_ember_copy(
+        "TrueNest Rental Assistant", "Find a rental,", "effortlessly",
+        ("Budget & area", "Photos of every home", "Request a viewing time"), EMBER_CHOT, 30,
+        "No comment spam.<br>No repeating yourself to every agent.")),
+    ("145-daisy-gioi-thieu-trang-moi-gioi", 640, 360, intro_daisy_m),
+    *[(n, 640, 360, f) for n, f in DAISY_SLIDES],
+    *[(n, 640, 360, f) for n, f in EMBER_SLIDES],
+    *[(n, 640, 360, f) for n, f in DAISY_SLIDES_2],
+    *[(n, 640, 360, f) for n, f in EMBER_SLIDES_2],
+    *[(n, 640, 360, f) for n, f in DAISY_SLIDES_3],
+    *[(n, 640, 360, f) for n, f in EMBER_SLIDES_3],
     ("143-og-landing-EN-ban-cuoi", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
     ("140-og-EN-daisy-a", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
                                                          "Manage listings, clients and coordination, all in one place")),
