@@ -9,8 +9,8 @@ from datetime import datetime, timezone, timedelta
 from core import config
 from .core import _now, connect
 
-TOS_VERSION = "2026-12-04"
-PRIVACY_VERSION = "2026-12-04"
+TOS_VERSION = "2026-12-06"
+PRIVACY_VERSION = "2026-12-06"
 RULE_MARK = "consent_rule"
 GRACE_DAYS = 7
 

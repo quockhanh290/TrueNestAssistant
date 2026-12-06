@@ -27,10 +27,10 @@ def _consent_rows(rw, uid):
 
 
 def test_constants_are_the_spec_versions_and_the_fee_version_is_not_raised():
-    """Spec 1: TOS/PRIVACY 2026-12-04, mark name consent_rule, 7 days; db.broker_terms.CURRENT_VERSION stays
+    """Spec 1: TOS/PRIVACY 2026-12-06 (CONSENTCOPY 06/12 raised them from 2026-12-04: checkbox wording changed), mark name consent_rule, 7 days; db.broker_terms.CURRENT_VERSION stays
     2026-12-01 (raising it would stop every broker who agreed to the 01/12 fee terms, even with the flag off)."""
     mod = consent()
-    assert (mod.TOS_VERSION, mod.PRIVACY_VERSION) == ("2026-12-04", "2026-12-04")
+    assert (mod.TOS_VERSION, mod.PRIVACY_VERSION) == ("2026-12-06", "2026-12-06")
     assert mod.RULE_MARK == "consent_rule" and mod.GRACE_DAYS == 7
     assert prod("db.broker_terms").CURRENT_VERSION == "2026-12-01"
 
