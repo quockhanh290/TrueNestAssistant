@@ -2421,6 +2421,7 @@ def get_today(broker_id, first_name=None):
     debt = db.overdue_fees(broker_id)
     fee_due = ({"count": debt["count"], "total_vnd": debt["total_vnd"],
                 "oldest_overdue_days": debt["oldest_overdue_days"]} if debt["count"] else None)
+    from core import pilot_progress
     return {
         "registered": True,
         "first_name": (first_name or "").strip(),
@@ -2438,4 +2439,5 @@ def get_today(broker_id, first_name=None):
         "listed_count": listed_count,
         "counts": counts,
         "month_summary": month_summary,
+        "pilot": pilot_progress.broker_summary(broker_id),
     }, 200

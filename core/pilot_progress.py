@@ -27,7 +27,10 @@ from contextlib import closing
 
 log = logging.getLogger("pilot_progress")
 
-Task = namedtuple("Task", "code label unit queries how manual short", defaults=("", ""))
+Task = namedtuple(
+    "Task", "code label unit queries how manual short broker_label broker_how action_label action",
+    defaults=("", "", "", "", "", ""),
+)
 # short: <= 3 words shown to the reader (the list row says which tasks are still missing); codes stay internal.
 
 
@@ -66,8 +69,9 @@ TASKS = (
          ("SELECT COUNT(*), MIN(linked_at) FROM zalo_links WHERE telegram_id = ?",
           "SELECT COUNT(*), MIN(linked_at) FROM wa_links WHERE telegram_id = ?"),
          "Tài khoản Zalo/WhatsApp đã nối với bot"),
-    _t("T8", "Trả lời 3 câu hỏi cuối tuần", "trả lời hỏi", "", (),
-         "Không đo được tự động: câu trả lời không nằm trong dữ liệu bot"),
+    _t("T8", "Trả lời phản hồi", "trả lời hỏi", "câu",
+         ("SELECT COUNT(*), MIN(answered_at) FROM pilot_feedback WHERE broker_id = ? AND answered_at IS NOT NULL",),
+         "Câu hỏi dùng thử đã được môi giới trả lời"),
     # T9-T15: Khanh 06/12 (review-06-12/danh-sach-tinh-nang-mg.md of the coordinator); tables checked against db/*.py.
     _t("T9", "Trang môi giới cá nhân /m/", "trang /m/", "trang",
          ("SELECT COUNT(*), MIN(p.created_at) FROM broker_pages p WHERE p.broker_id = ?1 AND ("
@@ -103,6 +107,35 @@ TASKS = (
          ("SELECT COUNT(*), MIN(updated_at) FROM broker_listing_defaults WHERE broker_id = ?",),
          "Số mục mặc định môi giới đã đặt"),
 )
+
+# Broker-facing strings are owner-approved verbatim in cau-chu.md section 1.
+_BROKER_TASKS = {
+    "T1": ("Chuyển tiếp bài đăng vào bot", "Chuyển tiếp một bài cho thuê từ Zalo hoặc Telegram vào chat bot.", "Mở bot", "bot"),
+    "T2": ("Xác nhận hoặc sửa thẻ căn", "Bấm «Đúng rồi» dưới thẻ căn bot gửi, hoặc sửa một mục của căn.", "Xem căn", "/listings"),
+    "T3": ("Nhập một khách đang tìm căn", "Thêm khách và nhu cầu: khu vực, giá, số phòng ngủ.", "Thêm khách", "/clients/new"),
+    "T4": ("Gửi link căn cho khách", "Chọn căn rồi bấm Chia sẻ để tạo link gửi khách.", "Chọn căn", "/listings"),
+    "T5": ("Đặt một lịch xem", "Ghi lịch xem cho khách. Muốn thử phía khách: mở link căn bằng trình duyệt điện thoại, không cần Telegram.", "Đặt lịch", "/viewings/new"),
+    "T6": ("Đăng tìm căn với môi giới khác", "Gửi nhu cầu của khách để môi giới khác có căn phù hợp báo lại. Cần một môi giới thử khác cùng làm.", "Đăng tìm", "/xbroker"),
+    "T7": ("Liên kết Zalo hoặc WhatsApp", "Liên kết để chuyển tiếp bài từ Zalo hoặc WhatsApp về bot.", "Liên kết", "/settings/bridges"),
+    "T8": ("Trả lời câu hỏi của TrueNest", "Bot hỏi vào ngày 1, 3 và 7. Bấm nút trả lời hoặc gõ vài chữ.", "Mở bot", "bot"),
+    "T9": ("Mở trang môi giới cá nhân", "Trang gom các căn đang cho thuê của bạn. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch.", "Mở trang", "/settings/kho"),
+    "T10": ("Ghi kết quả buổi xem hoặc giao dịch", "Sau buổi xem, ghi khách thích căn nào, hoặc ghi giao dịch đã chốt. Ghi «đã xem» được từ 15 phút trước giờ hẹn.", "Ghi kết quả", "/viewings"),
+    "T11": ("Thêm bot vào nhóm Telegram của bạn", "Bot đọc bài bạn đăng trong nhóm và tự lưu căn.", "Thêm bot", "startgroup"),
+    "T12": ("Gửi lại một căn cũ để cập nhật", "Chuyển tiếp lại bài của căn đã có (ví dụ đổi giá), bot sẽ hỏi có cập nhật không.", "Mở bot", "bot"),
+    "T13": ("Nhận tin căn phù hợp với khách", "Bot tự báo khi có căn mới phù hợp với khách bạn đã nhập.", "Xem khách", "/clients"),
+    "T14": ("Nhận bản tin sáng và nhắc lịch xem", "Bot gửi bản tin mỗi sáng và nhắc trước giờ xem.", "Bật nhắc", "/profile/notifications"),
+    "T15": ("Cài mặc định khi đăng căn", "Đặt sẵn cọc, thuê tối thiểu, thú cưng để bot khỏi hỏi lại.", "Cài đặt", "/settings/defaults"),
+}
+TASKS = tuple(t._replace(broker_label=_BROKER_TASKS[t.code][0], broker_how=_BROKER_TASKS[t.code][1],
+                         action_label=_BROKER_TASKS[t.code][2], action=_BROKER_TASKS[t.code][3]) for t in TASKS)
+
+NUDGE_ORDER = ("T1", "T2", "T3", "T4", "T5", "T7", "T11", "T6", "T10", "T15", "T9", "T12")
+
+
+def nudge_pick(marks):
+    """At most three unfinished broker tasks, in owner-approved Q8 order."""
+    states = {m.get("code"): m.get("status") for m in (marks or []) if isinstance(m, dict)}
+    return [code for code in NUDGE_ORDER if states.get(code) != "done"][:3]
 
 UNMEASURED_VI = "không đo được tự động"
 
@@ -224,13 +257,53 @@ def _funnel(conn, opened_ids, path=None):
     return {"gate_out": int(gate_out), "terms_pending": pending}
 
 
-def detail(broker_id, path=None, tasks=None):
-    """progress() restricted to one member, or None when he is not a known member."""
+def detail(broker_id, path=None, tasks=None, require_member=True):
+    """Progress for one broker; by default retain the admin view's member restriction."""
     data = progress(path, tasks)
     one = [b for b in data["brokers"] if b["broker_id"] == int(broker_id)]
+    if not one and not require_member:
+        selected = TASKS if tasks is None else tasks
+        with closing(_connect(path)) as conn:
+            row = conn.execute("SELECT user_id,display_name,name,username,created_at FROM brokers WHERE user_id=?",
+                               (int(broker_id),)).fetchone()
+            if not row:
+                return None
+            marks = [dict(_measure(conn, task, int(broker_id)), code=task.code) for task in selected]
+        n = len(measured_tasks(selected))
+        done = sum(1 for mark in marks if mark["status"] == "done")
+        one = [{"broker_id": int(broker_id), "name": row["display_name"] or row["name"] or "",
+                "username": row["username"] or "", "opened_at": row["created_at"], "checked_at": time.time(),
+                "done": done, "all_done": n > 0 and done == n, "tasks": marks}]
     if not one:
         return None
     return {"tasks": data["tasks"], "measured_n": data["measured_n"], "broker": one[0]}
+
+
+def broker_view(broker_id, path=None):
+    """The filtered, broker-facing progress envelope shared by HTTP surfaces."""
+    from db import gate
+    if not gate.pilot_mode_status(path).get("enabled"):
+        return {"on": False}
+    data = detail(broker_id, path=path, require_member=False)
+    if not data:
+        return {"on": True, "checked_at": time.time(), "done": 0,
+                "total": len(measured_tasks()), "tasks": []}
+    marks = {m["code"]: m for m in data["broker"]["tasks"]}
+    tasks = []
+    for task in TASKS:
+        mark = marks[task.code]
+        tasks.append({"code": task.code, "label": task.broker_label, "how": task.broker_how,
+                      "action_label": task.action_label, "action": task.action,
+                      "status": mark["status"], "count": mark["count"], "unit": task.unit,
+                      "first_at": mark["first_at"]})
+    return {"on": True, "checked_at": data["broker"]["checked_at"],
+            "done": data["broker"]["done"], "total": data["measured_n"], "tasks": tasks}
+
+
+def broker_summary(broker_id, path=None):
+    """Small Q1 counter for the home hub, counted by the same source as broker_view()."""
+    view = broker_view(broker_id, path=path)
+    return {key: view[key] for key in ("on", "done", "total") if key in view}
 
 
 # ------------------------------------------------------------------ Telegram member count (optional)

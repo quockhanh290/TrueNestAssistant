@@ -7,7 +7,7 @@
  * Bon trang thai + 403: khung xuong, cau rong, loi mang (Thu lai, role=alert), 401, 403. Khong nut day. */
 (function () {
   'use strict';
-  var App = window.TrueNestApp, API = window.TrueNestAPI, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
+  var App = window.TrueNestApp, API = window.TrueNestAPI, UI = window.TrueNestUI, U3 = window.TrueNestUI3, PilotRows3 = window.PilotRows3;
   var esc = UI.esc, nf = new Intl.NumberFormat('vi-VN');
 
   function ic(name, size) { return UI.ICON[name] ? UI.ICON[name](size || 16) : ''; }
@@ -26,6 +26,7 @@
     };
   }
   function tile(label, icon, value, sub, mod) {
+    if (PilotRows3) return PilotRows3.tile(label, icon, value, sub, mod);
     return '<div class="adm-brokers__tile' + (mod ? ' adm-brokers__tile--' + mod : '') + '"><span class="adm-brokers__tile-h">' + ic(icon, 16) + '<span>' + esc(label) + '</span></span>' +
       '<span class="adm-brokers__tile-n">' + value + '</span><span class="adm-brokers__tile-s">' + esc(sub) + '</span></div>';
   }
@@ -33,6 +34,7 @@
 
   var PILL = { done: ['open', 'Đã làm'], todo: ['', 'Chưa'], unmeasured: ['soon', 'Không đo được tự động'], error: ['urgent', 'Không đọc được'], nodata: ['', 'Chưa có dữ liệu'] };
   function pill(status) {
+    if (PilotRows3) return PilotRows3.pill(status);
     var p = PILL[status] || PILL.todo;
     return '<span class="adm-brokers__pill' + (p[0] ? ' adm-brokers__pill--' + p[0] : '') + '">' + esc(p[1]) + '</span>';
   }
@@ -112,16 +114,12 @@
 
   /* ---------------------------------------------------------------- chi tiet mot thanh vien */
   function taskRow(t, mark, i) {
-    var right = pill(mark.status);
+    if (PilotRows3) return PilotRows3.taskRow(t, mark, i, null);
     var info = t.how || '';
-    if (mark.status === 'done') {
-      info = num(mark.count) + (t.unit ? ' ' + t.unit : '') + (mark.first_at ? ' · lần đầu ' + dmy(mark.first_at) : '');
-    } else if (mark.status === 'unmeasured') {
-      info = t.how || 'Không có dấu vết trong dữ liệu bot';
-    }
+    if (mark.status === 'done') info = num(mark.count) + (t.unit ? ' ' + t.unit : '') + (mark.first_at ? ' · lần đầu ' + dmy(mark.first_at) : '');
+    else if (mark.status === 'unmeasured') info = t.how || 'Không có dấu vết trong dữ liệu bot';
     var manual = t.manual ? '<span class="adm-pilot__manual">' + esc(t.manual) + '</span>' : '';
-    return '<div class="adm-pilot__task" data-task="' + esc(t.code) + '"><span class="adm-pilot__code" aria-hidden="true">' + (i + 1) + '</span>' +
-      '<span class="adm-pilot__tt"><b>' + esc(t.label) + '</b><span>' + esc(info) + '</span>' + manual + '</span>' + right + '</div>';
+    return '<div class="adm-pilot__task" data-task="' + esc(t.code) + '"><span class="adm-pilot__code" aria-hidden="true">' + (i + 1) + '</span><span class="adm-pilot__tt"><b>' + esc(t.label) + '</b><span>' + esc(info) + '</span>' + manual + '</span>' + pill(mark.status) + '</div>';
   }
   function detailHtml(d) {
     var b = d.broker || {}, n = d.measured_n || 0, marks = {};
@@ -135,7 +133,7 @@
     var list = '<div class="adm-brokers__sec">Từng việc cần thử</div><div class="adm-brokers__card">' +
       (d.tasks || []).map(function (t, i) { return taskRow(t, marks[t.code] || { status: 'todo' }, i); }).join('') + '</div>';
     var note = b.opened_at ? '' : '<p class="adm-brokers__note">Thành viên này có trong nhóm nhưng bot chưa có hồ sơ của họ, nên chưa đo được việc nào.</p>';
-    return head + tiles + list + note + errorsHtml(d.errors) + repliesHtml(d.replies);
+    return head + tiles + list + note + bugsHtml(d.bug_reports) + feedbackHtml(d.feedback) + errorsHtml(d.errors) + repliesHtml(d.replies);
   }
 
   /* ---------------------------------------------------------------- PILOTLOG 06/12: nhat ky (may chu tra toi da 20 dong moi nhom, moi nhat truoc)
@@ -171,7 +169,21 @@
         (text ? '<span class="adm-pilot__said">' + esc(text) + '</span>' : '') + '</span></div>';
     });
   }
-  var SK_DETAIL = UI.skWrap('<div style="display:flex;gap:14px;align-items:center;margin:8px 4px">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<span style="flex:1">' + UI.sb('60%', 18) + UI.sb('40%', 12, 'margin-top:8px') + '</span></div><div class="adm-brokers__card" style="margin-top:12px">' + SK_ROWS + '</div>');
+  function bugsHtml(rows) {
+    return logSection('Môi giới báo lỗi', rows || [], 'Môi giới này chưa báo lỗi nào.', 'Không đọc được báo lỗi.', function (b) {
+      var path = '/admin/bugs/' + encodeURIComponent(b.id);
+      return '<a class="adm-pilot__log pb-bug" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + when(b.created_at) +
+        '<span class="adm-pilot__lt"><b>#' + esc(b.id) + ' · ' + esc(b.category_name || b.category || '') + '</b><span class="adm-pilot__said">' + esc(b.text || '') + '</span></span>' +
+        '<span class="adm-brokers__pill">' + esc(b.status_name || b.status || '') + '</span></a>';
+    });
+  }
+  function feedbackHtml(rows) {
+    return logSection('Phản hồi', rows || [], 'Chưa hỏi câu nào.', 'Không đọc được phản hồi.', function (f) {
+      return '<div class="adm-pilot__log">' + when(f.asked_at || f.answered_at) + '<span class="adm-pilot__lt"><b>Ngày ' + esc(f.day || '') + ' · ' + esc(f.question || '') + '</b>' +
+        '<span class="adm-pilot__said">' + esc(f.text || f.choice || 'Chưa trả lời') + '</span></span></div>';
+    });
+  }
+  var SK_DETAIL = UI.skWrap('<div style="display:flex;gap:14px;align-items:center;margin:8px 4px">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<span style="flex:1">' + UI.sb('60%', 18) + UI.sb('40%', 12, 'margin-top:8px') + '</span></div>') + (PilotRows3 ? PilotRows3.skeleton : UI.skWrap('<div class="adm-brokers__card">' + SK_ROWS + '</div>'));
 
   App.route('/admin/pilot/:id', function (data) { return data || 'Thành viên thử nghiệm'; }, function (ctx) {
     ctx.el.innerHTML = shell('<div data-p-one></div>');
