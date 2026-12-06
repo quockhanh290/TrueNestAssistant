@@ -332,10 +332,11 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 - **P3** lead Radar + đền đáp bổ sung: **mức an toàn** (số đếm + nhu cầu ẩn danh theo ô trong bản tin sáng + lead thật qua Ember); không hứa lead Radar trong lời mời; **không thêm D và C**; thêm câu hỏi luật sư.
 - **P4** link /s/ của môi giới đã rời nhóm: **đóng luôn** (đối chiếu nhánh `claude/remindgate2b-0612` ở mục 1, ghi chú G6).
 
+- **P2** gói trước giờ mời (chốt 06/12, theo đề xuất): (1) dọn DB theo 8 bước ở mục 9, điều phối nhập tay cài đặt, **chưa sửa script tối nay**; (2) làm dòng «vào nhóm / đã mở bot» ở bản tin sáng (điều phối đã giao việc); (3) **mời khi chưa có nút «Không có căn hợp»**; (4) **không làm chuông báo yêu cầu vào nhóm**.
+
 ### Còn mở
-- **P2** (điều phối đang giải thích cho Khanh): (a) mời khi chưa có nút «Không có căn hợp»; (b) dòng «vào nhóm / đã mở bot» ở bản tin sáng (~2–3 giờ); (c) không làm chuông báo yêu cầu vào nhóm.
 - **`CONSENT_GATE_ENABLED`** chưa hỏi: đề xuất giữ tắt trong đợt thử (văn bản pháp lý còn nháp).
-- **Câu mới từ phân tích G6:** khách đã có lịch xem đang chờ/đã xác nhận thì trang /s/ có còn mở không (nhánh WIP đang giữ mở).
+- **Câu từ phân tích G6:** khách đã có lịch xem đang chờ hoặc đã xác nhận thì trang /s/ của môi giới đã rời nhóm có còn mở không (nhánh WIP `claude/remindgate2b-0612` đang giữ mở). Tôi nghiêng về giữ mở.
 
 ## 9. Dọn DB staging và bật chế độ dùng thử (`pilot_reset_staging.sh`) — điều phối chạy, tôi KHÔNG chạy
 
