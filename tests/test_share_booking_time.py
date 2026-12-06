@@ -90,7 +90,8 @@ def test_share_booking_outside_viewing_window_is_refused_without_rows():
         preferred_band="morning")  # UX-FIX2 §2: bắt chọn buổi
     assert result["ok"] is False
     assert result["pending"]["kind"] == "bad_time"
-    assert result["pending"]["text_vi"] == "Giờ hẹn xa hơn 1 năm. Anh/chị chọn giờ gần hơn giúp em nhé."
+    # Khanh 05/12: the broker-addressed sentence must not travel to the guest's booking result.
+    assert "text_vi" not in result["pending"]
     assert db.list_viewings(BROKER, upcoming_only=False) == []
     assert db.list_share_bookings(broker_id=BROKER) == []
     # RED under mutation: skipping viewing_time_refusal creates a pending row.
@@ -155,3 +156,24 @@ def test_bot_client_filter_equals_web_list_statuses_without_legacy_viewing():
     assert bot_codes == web_codes
     assert snapshot(("clients",)) == before
     # RED under mutation: restoring ('viewing', 'Đang xem') to CLIENT_STATUS_FILTERS.
+
+
+def test_far_date_refusal_reaches_guest_in_guest_words_and_broker_keeps_broker_word():
+    """Khanh 05/12: /s/ guest never gets the broker-addressed sentence; the broker side keeps the broker's word."""
+    from listings import write_core
+    db.get_or_create_broker(BROKER, "pronbroker", "Pron Broker")
+    db.update_broker(BROKER, pronoun="chị") if hasattr(db, "update_broker") else None
+    lid = db.create_listing(BROKER, status="submitted", parsed={"district": "Sơn Trà"})
+    far = (vntime.today() + dt.timedelta(days=366)).isoformat()
+    page = {"broker_id": BROKER, "client_id": None, "listing_ids": [lid]}
+    result = share_db.create_share_booking_with_pending(
+        page, "unused", "Lan", "0905123456", listing_id=lid, preferred_date=far, preferred_band="morning")
+    from webapp import share as share_web
+    guest = share_web._share_booking_error(result["pending"], share_db.page_client_pronoun(page))
+    assert guest.startswith("Ngày hẹn quá xa rồi ạ."), guest
+    assert "Giờ hẹn xa hơn 1 năm" not in guest and "text_vi" not in result["pending"]
+    import time
+    broker_side = write_core.viewing_time_refusal(time.time() + 400 * 86400, broker_id=BROKER)
+    assert broker_side["text_vi"].startswith("Giờ hẹn xa hơn 1 năm."), broker_side
+    if (db.get_broker(BROKER) or {}).get("pronoun") == "chị":
+        assert "Chị chọn giờ gần hơn" in broker_side["text_vi"]
