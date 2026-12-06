@@ -47,7 +47,12 @@ def _web_proposal(monkeypatch, slot_row):
 def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
     """A broker holding a slot sees the full criteria the bot matches with."""
     expected, got = _web_proposal(monkeypatch, {"id": "resp:web-r2", "listing_ids": "[]", "created_at": 1})
+    # ANTICLONE 06/12: the slot holder keeps every matching criterion; only the identities (client id, owner broker id)
+    # are withheld (no screen reads them; the ranking still uses the full criteria, asserted in _web_proposal).
+    expected = {key: value for key, value in expected.items() if key not in ("id", "broker_id")}
+    assert expected, "the matching criteria are still there"
     assert {key: got.get(key) for key in expected} == expected
+    assert "id" not in got and "broker_id" not in got, got
 
 
 def test_web_proposal_without_slot_shows_only_public_criteria(monkeypatch):

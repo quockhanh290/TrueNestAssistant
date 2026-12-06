@@ -55,8 +55,18 @@ def exposes(value, number):
 
 
 def others(entry):
-    """The other price levels of a card (spec 4.1: the key is absent when there is none)."""
-    return entry.get("other_prices", [])
+    """The other price levels of a card (spec 4.1: the key is absent when there is none).
+
+    CUTFIELDS 06/12: the public web JSON no longer carries other_prices (no page reads it, anti-scrape), so a card that
+    came from /api/kho is looked up by id in the same stock the API is built from; a card with the key (the bot door,
+    public_stock) is read as is."""
+    if "other_prices" in entry:
+        return entry["other_prices"]
+    if entry.get("id") is None:
+        return []
+    import kho_public
+    full = next((e for e in kho_public._stock("vi") if e["id"] == entry["id"]), None)
+    return (full or {}).get("other_prices", [])
 
 
 class RuleWorld(World):

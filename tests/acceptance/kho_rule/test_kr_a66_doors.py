@@ -5,7 +5,7 @@ from khorule_min_harness import (  # noqa: F401
     BROKER_TOKEN, OWN, QUOTE, T, app, bridged, named, no_ops_send, rw, twins,
 )
 from khorule_renter_harness import stock_ok
-from khorule_harness import walk
+from khorule_harness import others, walk
 
 card = pytest.mark.parametrize("build", [twins, bridged], ids=["two_photos", "through_another_broker"])
 
@@ -21,7 +21,7 @@ def built(rw, build):
 
 def one(items):
     assert len(items) == 1, [i["price_vnd"] for i in items]
-    assert (items[0]["price_vnd"], items[0].get("other_prices")) == (QUOTE, [OWN]), "one card, every price"
+    assert (items[0]["price_vnd"], others(items[0])) == (QUOTE, [OWN]), "one card, every price"
 
 
 @card

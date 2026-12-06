@@ -4,6 +4,7 @@ import re
 import pytest
 
 from khorule_ask_harness import STOCK, app, homes, named, no_ops_send, post_times, rw, sql  # noqa: F401
+from khorule_harness import others
 from khorule_renter_harness import H, L, M, RENTER_TG, T, offered, put, responses, stock_ok
 from khorule_rid_harness import real_area, real_home
 
@@ -42,7 +43,7 @@ def build(rw, prices, medians):
 
 def check_card(card, prices, main, flags, road):
     assert card["price_vnd"] == vnd(main), road
-    assert sorted([card["price_vnd"], *card.get("other_prices", [])]) == sorted(map(vnd, prices)), road
+    assert sorted([card["price_vnd"], *others(card)]) == sorted(map(vnd, prices)), road
     assert card.get("suspect_prices", []) == sorted(map(vnd, flags)), road + ": the label"
 
 
