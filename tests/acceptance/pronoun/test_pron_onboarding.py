@@ -66,7 +66,8 @@ def test_old_broker_without_choice_is_asked_with_ban(monkeypatch, tmp_path):
         seen = h.texts_to(uid, since)
         ask = [t for t in seen if "hay chị" in t]
         assert ask, [plain(t)[:80] for t in seen]
-        _check(bad, "pronoun question", None, ask[-1])
+        if plain(ask[-1]) != "Em gọi anh hay chị ạ?":   # Khanh 05/12: nguyên văn, không có chữ xưng hô
+            bad.append(("pronoun question", plain(ask[-1])))
     run(go())
     h.close()
     assert not bad, bad

@@ -83,6 +83,7 @@ from db import vntime
 from db import demand_counts
 from db import settings as db_settings
 from core import hints
+PRONOUN_QUESTION = "Em gọi anh hay chị ạ?"   # Khanh 05/12, nguyên văn; hai nút Anh / Chị giữ nguyên
 from core.utils import start_if_new, set_new_user_start
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -567,7 +568,7 @@ async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "📝 Chuẩn hóa nguồn nhà (chuyển tiếp tin và ảnh cho em)\n"
         "👥 Đối chiếu khách thuê với căn, nhắc liên hệ lại\n"
         "🤝 Điều phối lịch xem và theo dõi giao dịch\n\n"
-        f"{get_pronoun(uid).capitalize()} xưng hô với em là \"{choices[0]}\" hay \"{choices[1]}\" ạ?",
+        + PRONOUN_QUESTION,   # Khanh 05/12: nguyên văn «Em gọi anh hay chị ạ?»
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),
             InlineKeyboardButton("Chị", callback_data="onboard2:pronoun:chi"),
@@ -796,7 +797,7 @@ async def _onboard_ask_pronoun_msg(update: Update,
     """Pronoun question via a normal message (from /start or typed flow)."""
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await asyncio.sleep(0.8)
-    question = (lambda p: f"{p.capitalize()} muốn em gọi là anh hay chị ạ?")(get_pronoun(update.effective_user.id))
+    question = PRONOUN_QUESTION
     ctx.user_data["pending_question"] = question
     await update.message.reply_text(
         question,
@@ -885,7 +886,7 @@ async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     ctx.user_data["onboarding"] = {"step": "pronoun"}
-    question = f"{get_pronoun(uid).capitalize()} muốn em gọi là anh hay chị ạ?"
+    question = PRONOUN_QUESTION
     ctx.user_data["pending_question"] = question
     await q.edit_message_text(
             f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n{question}",

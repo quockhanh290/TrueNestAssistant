@@ -516,7 +516,9 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         return {"ok": False, "kind": "band_required", "viewing_id": None}
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
-        return {**refusal, "viewing_id": None}
+        # Khanh 05/12: the guest never reads the broker-addressed sentence; /s/ words it
+        # itself (webapp.share._share_booking_error, client pronoun).
+        return {**{k: v for k, v in refusal.items() if k != "text_vi"}, "viewing_id": None}
     client_id, contact_open, client_cancelled = _resolve_booking_client(
         page, name, phone, path=path, telegram_user_id=telegram_user_id)
     if not client_id:
