@@ -855,6 +855,10 @@ ROUTES = [
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/brokers", lambda r: api_admin.get_brokers_api(
           r.broker, r.q, bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers/{bid}", lambda r: api_admin.get_broker_detail_api(
+          r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/brokers/{bid}/chart", lambda r: api_admin.get_broker_chart_api(
+          r.broker, r.p["bid"], bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),

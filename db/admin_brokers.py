@@ -237,3 +237,93 @@ def in_filter(row, flt, now):
     if flt == "premium":
         return row["tier"] == "premium"
     return True
+
+
+def view_button(data):
+    """Lượt 2: the one «Xem môi giới» web_app button of a bot ops message about a broker ([] without an https app address)."""
+    from core import config
+    base = str(getattr(config, "WEBAPP_URL", "") or "")
+    try:
+        bid = int((data or {}).get("broker_id"))
+    except (TypeError, ValueError):
+        return []
+    if not base.startswith("https://"):
+        return []
+    return [("Xem môi giới", {"web_app": {"url": detail_url(base, bid)}})]
+
+
+def detail(broker_id, now=None, path=None):
+    """One broker for the detail screen (spec 5.2), or None. Flags equal the list's flags."""
+    now = time.time() if now is None else float(now)
+    try:
+        broker_id = int(broker_id)
+    except (TypeError, ValueError):
+        return None
+    row = next((r for r in rows(now=now, path=path) if r["broker_id"] == broker_id), None)
+    if row is None:
+        return None
+    deals_mod = importlib.import_module("db.deals")
+    fee = deals_mod.overdue_fees(broker_id, now=now, path=path) or {}
+    with closing(connect(path)) as conn:
+        new30 = _grouped(conn, "SELECT broker_id, COUNT(*) FROM tg_listings WHERE broker_id = ? AND status != 'draft' "
+                               "AND created_at >= ? GROUP BY broker_id", (broker_id, now - 30 * DAY)).get(broker_id, 0)
+        reports = _grouped(conn, "SELECT broker_id, COUNT(*) FROM listing_reports WHERE broker_id = ? AND reviewed = 0 "
+                                 "GROUP BY broker_id", (broker_id,)).get(broker_id, 0)
+        rate = _grouped(conn, "SELECT broker_id, COUNT(*), AVG(stars) FROM renter_broker_review WHERE broker_id = ? "
+                              "AND stars IS NOT NULL AND created_at >= ? GROUP BY broker_id",
+                        (broker_id, now - REVIEW_WINDOW_DAYS * DAY)).get(broker_id, (0, None))
+        chans = []
+        try:
+            chans = [r[0] for r in conn.execute("SELECT DISTINCT channel FROM bridge_sessions WHERE broker_id = ?",
+                                                (broker_id,)).fetchall()]
+        except sqlite3.OperationalError:
+            pass
+    by = {f["code"]: f["n"] for f in row["flags"]}
+    out = dict(row)
+    out.update({
+        "listings_new_30d": int(new30),
+        "channels": ["telegram"] + [c for c in ("zalo", "whatsapp") if c in chans],
+        "debt": {"count": int(fee.get("count", 0)), "total_vnd": int(fee.get("total_vnd", 0)),
+                 "oldest_overdue_days": int(fee.get("oldest_overdue_days", 0))},
+        "reports_open": int(reports),
+        "rating": {"avg": round(float(rate[1]), 2) if rate[1] is not None else None, "n": int(rate[0])},
+        "deal_gaps": by.get("deal_gap", 0), "missed_leads": by.get("missed_lead", 0),
+        "stale_viewings": by.get("stale_viewing", 0), "group": "unknown"})
+    return {"broker": out, "flags": row["flags"],
+            "links": {"timeline": "/admin/timeline/broker/%d" % broker_id, "reviews": "/admin/reviews/%d" % broker_id}}
+
+
+def exists(broker_id, path=None):
+    try:
+        bid = int(broker_id)
+    except (TypeError, ValueError):
+        return False
+    with closing(connect(path)) as conn:
+        return conn.execute("SELECT 1 FROM brokers WHERE user_id = ?", (bid,)).fetchone() is not None
+
+
+def chart(broker_id, now=None, path=None):
+    """30 Vietnam-time days, oldest first, three series of integers (spec 5.3)."""
+    import datetime
+    from . import vntime
+    now = time.time() if now is None else float(now)
+    today = vntime.from_ts(now).date()
+    dates = [today - datetime.timedelta(days=29 - i) for i in range(30)]
+    start = vntime.to_ts(datetime.datetime.combine(dates[0], datetime.time()))
+    index = {d: i for i, d in enumerate(dates)}
+    series = {"new_listings": [0] * 30, "sends": [0] * 30, "viewings_booked": [0] * 30}
+    queries = (("new_listings", "SELECT created_at FROM tg_listings WHERE broker_id = ? AND status != 'draft' AND created_at >= ?"),
+               ("sends", "SELECT sent_confirmed_at FROM share_pages WHERE broker_id = ? AND cancelled_at IS NULL "
+                         "AND sent_confirmed_at >= ?"),
+               ("viewings_booked", "SELECT created_at FROM viewings WHERE broker_id = ? AND status != 'cancelled' "
+                                   "AND created_at >= ?"))
+    with closing(connect(path)) as conn:
+        for key, sql in queries:
+            try:
+                for (ts,) in conn.execute(sql, (int(broker_id), start)).fetchall():
+                    i = index.get(vntime.from_ts(ts).date())
+                    if i is not None:
+                        series[key][i] += 1
+            except sqlite3.OperationalError:
+                pass
+    return {"days": 30, "dates": [d.isoformat() for d in dates], "series": series}

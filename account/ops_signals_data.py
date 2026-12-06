@@ -148,7 +148,7 @@ def _labels_report_fake(d):
 LABELS = {
     "kho_wait": _labels_kho_wait,
     "photo_fail": lambda d: [("Xem log", "logs"), ("Khởi động lại bot", "restart")],
-    "report_wait": lambda d: [("Ẩn căn", "hide")],
+    "report_wait": lambda d: [("Ẩn căn", "hide")] + __import__("db.admin_brokers", fromlist=["x"]).view_button(d),
     "report_fake": _labels_report_fake,
 }
 

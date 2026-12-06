@@ -323,3 +323,26 @@ def get_brokers_api(broker_id, q, signed=True):
             "flags_ready": {code: code != "outside_group" for code in admin_brokers.FLAG_CODES},
             "settings": admin_brokers.thresholds(), "filter": flt, "q": text, "offset": offset, "limit": limit,
             "total": len(picked), "items": picked[offset:offset + limit]}, 200
+
+
+def get_broker_detail_api(broker_id, target, signed=True):
+    """GET /api/admin/brokers/{id} (ADMINBROKERS 5.2; admin only, counts only)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from db import admin_brokers
+    out = admin_brokers.detail(target)
+    return (out, 200) if out else ({"error": "not_found"}, 404)
+
+
+def get_broker_chart_api(broker_id, target, signed=True):
+    """GET /api/admin/brokers/{id}/chart (ADMINBROKERS 5.3)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from db import admin_brokers
+    if not admin_brokers.exists(target):
+        return {"error": "not_found"}, 404
+    return admin_brokers.chart(int(target)), 200
