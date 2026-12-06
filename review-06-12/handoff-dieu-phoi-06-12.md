@@ -29,3 +29,8 @@
 
 ## Bài học hôm nay
 - Góp ý artifact Khanh chưa «gửi cho Claude» (sent_by_user:false) không hiện ở read_comments; luôn dùng read_all_comments và liệt kê ngay các luồng chưa gửi.
+
+## Chốt 07:20 Calgary
+- OPSLOG dừng: claude/opslog-0612-0320df fdeadf9b (máy chủ: ops_events, dọn 30/90 ngày, lỗi /s/, API admin) + a78c4475 (màn /v3/admin/ops + bàn giao review-06-12/handoff-opslog-06-12.md). Chưa gộp main.
+- Đổi gói: claude/tiersplit-0612 365fe132 (Dashboard thống kê chỉ Premium, công tắc TIER_PREMIUM_DASHBOARD; liên MG Free nhận không giới hạn, đăng 3 lần trọn đời). Chưa gộp, cần tầng 2. Tệp bàn giao riêng chưa có lúc ghi.
+- LANDING4 dừng (e90c25e3).
