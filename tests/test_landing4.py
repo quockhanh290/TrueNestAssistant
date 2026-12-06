@@ -301,6 +301,14 @@ class TestLandingBuild(unittest.TestCase):
         self.assertLess(dk.index("Kho tin cho thuê chung của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))
         self.assertIn("TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê", dk)
         self.assertLess(dk.index("TrueNest's shared rental listings board"), dk.index("How long data is kept"))
+        # A.12 (Khanh 06/12 sửa lại): thẻ trang môi giới cá nhân bỏ câu Premium, dòng trong gói Premium giữ nguyên
+        card = idx[idx.index('data-k="mkho"'):]
+        card = card[:card.index("</button>")]
+        self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
+        self.assertNotIn("Premium", card)
+        pre = idx[idx.index('id="plan-pre"'):]
+        self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index("</ul>")])
+        self.assertIn("Your own personal agent page", pre[:pre.index("</ul>")])
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
