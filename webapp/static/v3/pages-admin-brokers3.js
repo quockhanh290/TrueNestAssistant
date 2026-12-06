@@ -20,9 +20,9 @@
   function shell(inner) { return '<div class="tn-page v3-page v3-adm adm-brokers">' + inner + '</div>'; }
 
   /* 403 = khong phai admin (khong Thu lai), 401 = het phien (khong Thu lai), con lai = loi mang (Thu lai + role=alert). */
-  function failHtml(e) {
+  function failHtml(e, what) {
     if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
-    return U3.loadError('danh sách')(e);
+    return U3.loadError(typeof what === 'string' ? what : 'danh sách')(e);
   }
 
   function ago(ts) {
@@ -183,4 +183,86 @@
     }
     return { buttons: function () { return {}; } };
   });
-})();
+
+  /* =====================================================================================================
+   * /admin/brokers/:id: chi tiet mot moi gioi (luot 2). Hai khoi tai rieng: so lieu (API.adminBroker) va bieu do
+   * (API.adminBrokerChart); bieu do loi thi chi mat khoi bieu do. «Can/Khach cua moi gioi» chua co man nen khong hien.
+   * ===================================================================================================== */
+  var CHANNEL = { telegram: 'Telegram', zalo: 'Zalo', whatsapp: 'WhatsApp' };
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function vnDate(ts) { var d = new Date((Number(ts) + 7 * 3600) * 1000); return { d: p2(d.getUTCDate()), m: p2(d.getUTCMonth() + 1), y: d.getUTCFullYear() }; }
+  function dmy(ts) { var v = vnDate(ts); return v.d + '/' + v.m + '/' + v.y; }
+  function dmOf(iso) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[2]) + '/' + Number(m[1]) : ''; }
+  function dtile(label, icon, value, sub, mod) {
+    return '<div class="adm-brokers__tile' + (mod ? ' adm-brokers__tile--' + mod : '') + '"><span class="adm-brokers__tile-h">' + ic(icon, 16) + '<span>' + esc(label) + '</span></span>' +
+      '<span class="adm-brokers__tile-n">' + value + '</span><span class="adm-brokers__tile-s">' + esc(sub) + '</span></div>';
+  }
+  function money(vnd) { return String(Math.round(Number(vnd || 0) / 1e5) / 10).replace('.', ','); }
+  function nav(path, icon, label, sub, val) {
+    return '<a class="adm-brokers__nav" href="' + U3.href(path) + '" data-go="' + esc(path) + '"><span class="adm-brokers__nav-i">' + ic(icon, 20) + '</span><span class="adm-brokers__nav-t"><b>' + esc(label) + '</b><span>' + esc(sub) + '</span></span>' +
+      (val ? '<span class="adm-brokers__nav-v">' + esc(val) + '</span>' : '') + '<span class="adm-brokers__chev">' + ic('chevron', 18) + '</span></a>';
+  }
+  function detailHtml(data) {
+    var b = data.broker, flags = data.flags || [], warn = flags.filter(function (f) { return f.tone !== 'muted'; });
+    var days = Math.max(0, Math.floor((Date.now() / 1000 - Number(b.joined_at || 0)) / 86400));
+    var tierText = b.tier === 'premium' ? 'Premium' + (b.tier_expires_at ? ' đến ' + vnDate(b.tier_expires_at).d + '/' + vnDate(b.tier_expires_at).m : '') : (TIER[b.tier] || TIER.free);
+    var tierCls = b.tier === 'premium' ? 'open' : b.tier === 'trial' ? 'soon' : 'muted';
+    var pills = '<span class="adm-brokers__pill adm-brokers__pill--lg adm-brokers__pill--' + tierCls + '">' + esc(tierText) + '</span>';
+    if (b.group === 'in' || b.group === 'out') {
+      pills += '<span class="adm-brokers__pill adm-brokers__pill--lg adm-brokers__pill--' + (b.group === 'in' ? 'open' : 'muted') + '">' + (b.group === 'in' ? 'Trong nhóm thử nghiệm' : 'Ngoài nhóm thử nghiệm') + '</span>';
+    }
+    var head = '<div class="adm-brokers__hd adm-brokers__o1">' + UI.avatar(b.name || 'MG', 56) + '<span><b>' + esc(b.name || 'Môi giới') + '</b>' +
+      (b.username ? '<span>@' + esc(b.username) + '</span>' : '') + '<span>Tham gia ' + esc(dmy(b.joined_at)) + ' · ' + days + ' ngày</span></span></div>' +
+      '<div class="adm-brokers__pillrow adm-brokers__o2">' + pills + '</div>';
+    var alert = warn.length ? '<div class="adm-brokers__alert adm-brokers__o3">' + ic('alert', 20) + '<div><b>Cần chú ý:</b> ' + warn.map(function (f) { return esc(f.label_vi); }).join(' · ') + '</div></div>' : '';
+    var chans = (b.channels || ['telegram']).map(function (c) { return CHANNEL[c] || c; }).join(' · ');
+    var kv = '<div class="adm-brokers__card adm-brokers__o4">' +
+      '<div class="adm-brokers__kv">' + ic('phone', 18) + '<span>Điện thoại</span><b>' + esc(b.phone || '—') + '</b></div>' +
+      '<div class="adm-brokers__kv">' + ic('messageCircle', 18) + '<span>Kênh dùng</span><b>' + esc(chans) + '</b></div>' +
+      '<div class="adm-brokers__kv">' + ic('clock', 18) + '<span>Hoạt động cuối</span><b>' + esc(ago(b.last_active_at)) + '</b></div></div>';
+    var debt = b.debt || {}, rate = b.rating || {};
+    var tiles = '<div class="adm-brokers__o5"><div class="adm-brokers__sec">Số liệu</div><div class="adm-brokers__tiles adm-brokers__tiles--d">' +
+      dtile('Căn đang đăng', 'home', num(b.listings_open), 'trên tổng ' + num(b.listings_total) + ' căn') +
+      dtile('Căn mới 7 ngày', 'plus', num(b.listings_new_7d), num(b.listings_new_30d) + ' căn trong 30 ngày') +
+      dtile('Gửi khách', 'send', num(b.sends_30d), 'lần gửi trong 30 ngày') +
+      dtile('Khách', 'user', num(b.clients), 'đang theo dõi') +
+      dtile('Lịch xem', 'calendar', num(b.viewings_booked_30d) + ' <small>đặt</small>', num(b.viewings_done_30d) + ' đã xem · 30 ngày') +
+      dtile('Deal đã chốt', 'check', num(b.deals), 'từ khi tham gia', b.deals ? 'ok' : '') +
+      dtile('Nợ phí', 'circleDollar', debt.total_vnd ? money(debt.total_vnd) + ' <small>tr</small>' : '0', debt.total_vnd ? 'chưa thanh toán' : 'không nợ', debt.total_vnd ? 'hot' : '') +
+      dtile('Bị báo tin sai', 'flag' in UI.ICON ? 'flag' : 'alert', num(b.reports_open), b.reports_open ? 'chưa xử lý' : 'không có', b.reports_open ? 'hot' : '') + '</div></div>';
+    var links = data.links || {};
+    var navs = '<div class="adm-brokers__o7"><div class="adm-brokers__sec">Xem tiếp</div><div class="adm-brokers__card">' +
+      nav(links.timeline || '/admin/timeline/broker/' + b.broker_id, 'clock', 'Dòng thời gian', 'Các cặp khách và môi giới này', '') +
+      nav(links.reviews || '/admin/reviews/' + b.broker_id, 'star' in UI.ICON ? 'star' : 'users', 'Đánh giá', rate.n ? num(rate.n) + ' lượt khách chấm' : 'Chưa có lượt chấm nào',
+        rate.avg != null ? String(Number(rate.avg).toFixed(1)).replace('.', ',') + ' ★' : '—') + '</div></div>';
+    return '<div class="adm-brokers__cols"><div class="adm-brokers__l">' + head + alert + kv + navs + '</div><div class="adm-brokers__r">' + tiles +
+      '<div class="adm-brokers__o6" data-b-charts></div></div></div>';
+  }
+  var CHARTS = [['new_listings', 'Căn mới', '--acc-blue', 'Căn mới 30 ngày'], ['sends', 'Gửi khách', '--acc-orange', 'Gửi khách 30 ngày'], ['viewings_booked', 'Lịch xem đặt', '--acc-green', 'Lịch xem 30 ngày']];
+  function chartsHtml(c) {
+    var dates = c.dates || [], first = dmOf(dates[0]), mid = dmOf(dates[Math.floor(dates.length / 2)]), last = dmOf(dates[dates.length - 1]);
+    return '<div class="adm-brokers__sec">30 ngày gần nhất (' + esc(first) + ' – ' + esc(last) + ')</div><div class="adm-brokers__charts">' + CHARTS.map(function (k) {
+      var arr = (c.series && c.series[k[0]]) || [], max = Math.max.apply(null, arr.concat([1])), total = arr.reduce(function (x, y) { return x + y; }, 0);
+      return '<div class="adm-brokers__card adm-brokers__chart"><div class="adm-brokers__chart-h"><span>' + esc(k[1]) + '</span><b>' + num(total) + '</b></div>' +
+        '<div class="adm-brokers__bars" role="img" aria-label="' + esc(k[3]) + '">' + arr.map(function (v, i) {
+          return '<i data-bar class="' + (v === 0 ? 'z ' : '') + (i >= arr.length - 7 ? 'w' : '') + '" style="--c:var(' + k[2] + ');height:' + Math.max(4, Math.round(v / max * 100)) + '%"></i>';
+        }).join('') + '</div><div class="adm-brokers__axis"><span>' + esc(first) + '</span><span>' + esc(mid) + '</span><span>' + esc(last) + '</span></div></div>';
+    }).join('') + '</div><p class="adm-brokers__note">Cột đậm: 7 ngày gần nhất.</p>';
+  }
+  var SK_DETAIL = UI.skWrap('<div style="display:flex;gap:14px;align-items:center;margin:8px 4px">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<span style="flex:1">' + UI.sb('60%', 18) + UI.sb('40%', 12, 'margin-top:8px') + '</span></div><div class="adm-brokers__tiles" style="margin-top:12px">' + [0, 1, 2, 3].map(function () { return '<div class="adm-brokers__tile">' + UI.sb('60%', 12) + UI.sb('40%', 28, 'margin-top:8px') + '</div>'; }).join('') + '</div>');
+  App.route('/admin/brokers/:id', function (data) { return data || 'Môi giới'; }, function (ctx) {
+    ctx.el.innerHTML = shell('<div data-b-one></div>');
+    var id = ctx.params.id;
+    UI.load(ctx.el.querySelector('[data-b-one]'), function () { return API.adminBroker(id); }, function (data) {
+      if (ctx.setTitle && data.broker && data.broker.name) ctx.setTitle(data.broker.name);
+      return '<h1 class="sr-only">' + esc((data.broker && data.broker.name) || 'Môi giới') + '</h1>' + detailHtml(data);
+    }, {
+      what: 'môi giới', skeleton: SK_DETAIL, errorHtml: function (e) { return failHtml(e, 'môi giới'); },
+      onData: function () {
+        var box = ctx.el.querySelector('[data-b-charts]');
+        if (!box) return;
+        UI.load(box, function () { return API.adminBrokerChart(id); }, chartsHtml, { what: 'biểu đồ', skeleton: UI.skWrap('<div class="adm-brokers__card" style="height:96px"></div>'), errorHtml: function () { return ''; } });
+      }
+    });
+    return { buttons: function () { return {}; } };
+  });})();

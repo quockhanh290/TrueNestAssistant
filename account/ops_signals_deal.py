@@ -239,7 +239,8 @@ def _labels(data):
     url = timeline_url(data)
     if url:
         out.append(("Xem dòng thời gian", {"web_app": {"url": url}}))
-    return out
+    from db import admin_brokers
+    return out + admin_brokers.view_button(data)
 
 
 def _payload(d, text):

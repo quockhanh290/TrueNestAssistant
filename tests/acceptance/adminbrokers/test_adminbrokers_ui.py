@@ -172,7 +172,8 @@ def test_list_rows_flags_and_links(tmp_path):
     assert "Premium còn 2 ngày" in t
     gos = attr_vals(r["html"], "data-go")
     for bid in (9001, 9002, 9003):
-        assert "/v3/admin/brokers/%d" % bid in gos, gos
+        # Điều phối 05/12: data-go giữ đường dẫn không tiền tố; href mới là /v3/... (assert_v3_links bắt href == "/v3" + data-go).
+        assert "/admin/brokers/%d" % bid in gos, gos
     assert "/api/admin/brokers" in n5.get_paths(r)
 
 
@@ -207,7 +208,8 @@ def test_detail_content(tmp_path):
     assert len(attr_vals(r["html"], "data-bar")) == 90, "3 biểu đồ × 30 cột data-bar"
     assert r["html"].count('role="img"') >= 3
     gos = attr_vals(r["html"], "data-go")
-    assert "/v3/admin/timeline/broker/9002" in gos and "/v3/admin/reviews/9002" in gos, gos
+    # Cùng lý do với test danh sách: data-go không có tiền tố /v3 (href có).
+    assert "/admin/timeline/broker/9002" in gos and "/admin/reviews/9002" in gos, gos
     assert {"/api/admin/brokers/9002", "/api/admin/brokers/9002/chart"} <= n5.get_paths(r)
     assert "Căn của môi giới" not in t and "Khách của môi giới" not in t, "chưa có màn (Q5): không hiện"
 
