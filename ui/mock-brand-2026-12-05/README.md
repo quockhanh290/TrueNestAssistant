@@ -147,6 +147,15 @@ Khanh: **Ember CHỐT 62** (robot Daisy, ăng-ten lửa, nền kem nét cam). Lo
 
 og của `/s/`: đọc lại code, trang đã phát `og:title` (tên căn), `og:description` (giá, khi 1 căn), `og:image` (ảnh căn đầu, đường dẫn https công khai) và `twitter:card`. Đúng ý «giữ ảnh căn» nên chưa sửa gì. Còn thiếu bằng chứng trên trang thật: chưa có link `/s/` staging để curl.
 
+## 2g. Vòng 7 (05/12): phác hướng logo + chữ ảnh giới thiệu Ember
+Khanh: logo Na–Nd «Vẫn ko vừa ý» → chưa vẽ chi tiết, chỉ phác 5 hướng (600×315) để chọn hướng trước:
+73 chỉ chữ (wordmark) · 74 đầu robot là logo · 75 chữ ghép T + N · 76 tổ trừu tượng ba vòng đan, không nhà · 77 cánh cửa mở có vệt sáng.
+
+Chữ ảnh giới thiệu Ember: 3 phương án tiếng Anh (640×360, kiểu 62, giá mẫu «12.5M ₫/month» theo SLANG2). **Câu mới, chưa duyệt**, chưa đối chiếu từng lời hứa với cơ chế trong code của bot khách.
+- 78 A: «Rental assistant · Da Nang» / «Find a home in Da Nang / without the endless scrolling» / Matched to your needs · Real photos · Book viewings in chat
+- 79 B: «TrueNest Rental Assistant» / «Tell me what you need. / I'll bring the homes.» / Budget & area · Real photos · Pick a viewing time
+- 80 C: «Your home search, by chat» / «Rent in Da Nang, / one chat away» / Homes from local agents · Clear prices · Book a viewing
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

@@ -458,6 +458,66 @@ def intro_ember_62():
      </div></div>""")
 
 
+# ------------------------------------------------------------------ vong 7: phac huong logo (chua ve chi tiet) + chu anh gioi thieu Ember
+def sketch(num, name, desc, mk):
+    return page(600, 315, f"""<div style='display:grid;grid-template-columns:230px 370px;height:315px'>
+     <div style='display:grid;place-items:center;background:{C["surface"]};border-right:1px solid {C["line"]}'>{mk}</div>
+     <div style='padding:26px 28px;display:flex;flex-direction:column;justify-content:space-between'>
+      <div class='mono' style='font-size:13px;color:{C["clay"]};letter-spacing:.08em'>HƯỚNG {num} · PHÁC</div>
+      <div><div style='font:600 24px/1.2 BVP;margin-bottom:8px'>{name}</div><div style='font:400 15.5px/1.5 BVP;color:{C["ink2"]}'>{desc}</div></div>
+      <div style='font:600 22px BVP;letter-spacing:-.02em'>TrueNest</div></div></div>""")
+
+
+def _box(inner, size=150, bg=None):
+    return ("<div style='width:%dpx;height:%dpx;border-radius:%dpx;background:%s;display:grid;place-items:center;color:#fff'>%s</div>"
+            % (size, size, size // 4, bg or C["clay"], inner))
+
+
+SKETCHES = [
+    ("73-huong-chi-chu", "Chỉ chữ (wordmark)", "Không hình. Chữ TrueNest vẽ riêng, một chi tiết nhỏ (mái trên chữ N). Ô tab dùng chữ T.",
+     f"""<div style='text-align:center'><div style='position:relative;font:600 46px BVP;letter-spacing:-.03em'>True<span style='position:relative'>N<svg style='position:absolute;left:-2px;top:-14px' width='34' height='14' viewBox='0 0 34 14'><path d='M2 12 L17 2 L32 12' fill='none' stroke='{C["clay"]}' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg></span>est</div>
+       <div style='font:600 40px BVP;letter-spacing:-.03em;margin-top:14px'>truenest<span style='color:{C["clay"]}'>.</span></div></div>"""),
+    ("74-huong-robot-la-logo", "Robot là logo", "Đầu robot (cùng dáng Daisy, Ember) chính là logo TrueNest; Daisy, Ember là hai màu của cùng một gương mặt.",
+     _box("<div class='ic' style='width:96px;height:96px'>%s</div>" % ROBOT)),
+    ("75-huong-chu-ghep-TN", "Chữ ghép T + N", "Hai chữ T và N dùng chung một nét dọc, trong ô bo góc. Thuần chữ, không nhà, không tổ.",
+     _box('<svg width="96" height="96" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">'
+          '<path d="M8 15 H34 M21 15 V50 M21 17 L49 49 V15"/></svg>')),
+    ("76-huong-to-truu-tuong", "Tổ trừu tượng, không nhà", "Ba vòng đan móc vào nhau như sợi rơm kết tổ: gợi «kết nối» môi giới và người thuê. Không có ngôi nhà.",
+     _box('<svg width="100" height="100" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4.5">'
+          '<circle cx="32" cy="23" r="13"/><circle cx="23" cy="39" r="13"/><circle cx="41" cy="39" r="13"/></svg>')),
+    ("77-huong-cua-mo", "Cánh cửa mở", "Khung cửa với cánh cửa hé và vệt sáng dưới sàn: lúc dọn vào nhà mới. Có nhà nhưng không vẽ mái.",
+     _box('<svg width="100" height="100" viewBox="0 0 64 64">'
+          '<path d="M18 52 V12 H46 V52" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
+          '<path d="M18 12 L34 17 V56 L18 52 Z" fill="#fff"/><path d="M46 52 L58 58 H38 L34 56" fill="#fff" opacity=".45"/>'
+          '<circle cx="30" cy="35" r="1.8" fill="%s"/></svg>' % C["clay"])),
+]
+
+EMBER_COPY = [  # (ten tep, ten phu, dong 1, dong 2, ba nhan) - chu MOI, chua duyet
+    ("78-ember-chu-A", "Rental assistant · Da Nang", "Find a home in Da Nang", "without the endless scrolling",
+     ("Matched to your needs", "Real photos", "Book viewings in chat")),
+    ("79-ember-chu-B", "TrueNest Rental Assistant", "Tell me what you need.", "I'll bring the homes.",
+     ("Budget & area", "Real photos", "Pick a viewing time")),
+    ("80-ember-chu-C", "Your home search, by chat", "Rent in Da Nang,", "one chat away",
+     ("Homes from local agents", "Clear prices", "Book a viewing")),
+]
+
+
+def intro_ember_copy(sub, h1, h2, pills):
+    ic = EMBER_DAISY["62-ember-kieu-daisy-nen-kem"][1]
+    pl = "".join(f"<div style='padding:6px 11px;border-radius:999px;border:1px solid {C['line']};background:{C['surface']};font:500 13.5px BVP;color:{C['ink']}'>{p}</div>" for p in pills)
+    return page(640, 360, f"""<div style='display:grid;grid-template-columns:350px 290px;height:360px;background:{C["surface2"]};color:{C["ink"]}'>
+     <div style='padding:32px 0 28px 32px;display:flex;flex-direction:column;justify-content:space-between'>
+      <div style='display:flex;align-items:center;gap:12px'>{avatar_html_small(ic, C["surface"], C["clay"], 52)}
+       <div><div style='font:600 30px BVP;line-height:1'>Ember</div><div style='font:400 14px BVP;color:{C["ink3"]};margin-top:4px'>{sub}</div></div></div>
+      <div style='font:600 22px/1.3 BVP'>{h1}<br><span style='color:{C["clay"]}'>{h2}</span></div>
+      <div style='display:flex;flex-wrap:wrap;gap:6px'>{pl}</div></div>
+     <div style='position:relative'>
+      <div style='position:absolute;left:0;top:40px;width:150px;height:200px;border-radius:14px;background:url({img("bedroom-04.jpg")}) center/cover;transform:rotate(-5deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
+      <div style='position:absolute;left:110px;top:70px;width:155px;height:205px;border-radius:14px;background:url({img("pool-03.jpg")}) center/cover;transform:rotate(4deg);box-shadow:0 10px 30px rgba(20,20,19,.25)'></div>
+      <div class='num' style='position:absolute;left:100px;top:244px;padding:5px 10px;border-radius:8px;background:{C["clay"]};color:#fff;font-size:16px;transform:rotate(4deg)'>12.5M ₫/month</div>
+     </div></div>""")
+
+
 def intro_ember():
     pills = "".join(f"<div style='padding:7px 12px;border-radius:999px;border:1px solid #46443f;font:500 14px BVP;color:{C['ink_d']}'>{p}</div>"
                     for p in ("Homes that fit", "Real photos", "Book a viewing"))
@@ -671,6 +731,9 @@ SHOTS = [
     ("70-logo-Nd-nha-mot-net-chu-n", 1200, 630, lambda: logo_sheet("Nd", "Ngôi nhà vẽ một nét, cửa là chữ n", "Khung nhà một nét liền, cửa vòm là chữ n của Nest. Nét, không khối: nhẹ hơn họ K.")),
     ("71-so-sanh-huong-moi-canh-Ka-Kg", 1200, 630, lambda: logo_compare(["Ka", "Kg", "Na", "Nb", "Nc", "Nd"], "SO SÁNH HƯỚNG MỚI (Na–Nd) CẠNH Ka, Kg · vòng 6", "Ka")),
     ("72-logo-huong-moi-chu-ngang", 1200, 630, lambda: lockups(("Ka", "Kg", "Na", "Nb", "Nc", "Nd"))),
+    # vong 7, 05/12: phac huong logo + 3 phuong an chu anh gioi thieu Ember
+    *[(f, 600, 315, (lambda f=f, n=n, d=d, m=m: sketch(f[:2], n, d, m))) for f, n, d, m in SKETCHES],
+    *[(f, 640, 360, (lambda a=a, b=b, c=c, d=d: intro_ember_copy(a, b, c, d))) for f, a, b, c, d in EMBER_COPY],
 ]
 
 
