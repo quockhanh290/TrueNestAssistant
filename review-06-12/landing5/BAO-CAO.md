@@ -141,3 +141,11 @@ Không sửa, cần điều phối/Khanh:
 - **dk.031**: bảng ghi hai cách («bỏ số phiên bản cố định, hoặc đọc phiên bản hiện hành»), chưa chọn. Lưu ý: câu này nói phần dưới là «nguyên văn điều khoản phí môi giới đã đồng ý… phiên bản 2026-12-01». Nay trang đã đổi chữ, nên câu đó sai cho tới khi Điều khoản trong mini app đổi theo và có phiên bản phí mới.
 - **dk.039** (không có trong bảng): «Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu khách từ hệ thống TrueNest.» Không mâu thuẫn trực tiếp nhưng chưa nhắc ý «chỉ khách qua hệ thống».
 Chưa deploy truenest.vn.
+
+## Câu dẫn điều khoản phí (dk.031): bỏ số phiên bản (Khanh duyệt 06/12)
+Câu đầy đủ, để điều phối đối chiếu lần cuối:
+- Việt: «Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).»
+- Anh: «This is the fee agreement agents accept in the mini app (Settings › Terms).»
+Câu cũ chỉ bỏ cụm «, phiên bản 2026-12-01» / «, version 2026-12-01»; phần còn lại giữ nguyên chữ. Bản Anh vì thế cũng chỉ bỏ cụm version, không viết lại.
+idx.190 và dk.039 giữ nguyên theo quyết định của Khanh.
+Landing deploy cùng đợt với bản mini app có FEEVERSION; điều phối báo lúc deploy.

@@ -691,3 +691,11 @@ def test_fee_only_for_truenest_clients_khanh_06_12():
     assert ("Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest. Khách của cá nhân "
             "bạn, kể cả khi bạn quản lý họ trong TrueNest, không bị tính phí.") in idx
     assert "Your own clients, even when you manage them in TrueNest, carry no fee." in idx
+
+
+def test_fee_terms_intro_has_no_fixed_version_khanh_06_12():
+    # Khanh 06/12: bỏ số phiên bản cố định ở câu dẫn điều khoản phí (phiên bản phí đổi theo FEEVERSION)
+    dk = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+    assert "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).</" in dk
+    assert "This is the fee agreement agents accept in the mini app (Settings › Terms).</" in dk
+    assert "2026-12-01" not in dk
