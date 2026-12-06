@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "webapp"))      # webapp.broker_page imports broker_page_copy
 
 import test_flows  # noqa: E402,F401  (sets BOT_DB_PATH, imports bot)
 
@@ -388,6 +389,90 @@ class DoorTwo(Base):
     def test_renter_package_still_never_names_the_gate(self):
         for f in [ROOT / "renter_bot.py", *sorted((ROOT / "renter").rglob("*.py"))]:
             self.assertNotIn("group_gate", f.read_text(encoding="utf-8"), f)
+
+
+class SharePages(Base):
+    """REMINDGATE2b (Khanh 06/12, choice a): /s/ and /m/ of a broker outside the group answer the existing 404
+    «Trang này đã hết hạn»; a renter already booked with him keeps his /s/ page (FEEBLOCK rule)."""
+
+    def setUp(self):
+        super().setUp()
+        from db import group_status
+        from webapp import share as public_share
+        self.public = public_share
+        self.add_brokers(A, B)
+        group_status.record(B, True)
+        self.lid = {uid: db.create_listing(uid, status="submitted", parsed={"district": "Sơn Trà", "bedrooms": 2,
+                                                                            "price_vnd": 12_000_000})
+                    for uid in (A, B)}
+        self.n = 0
+
+    def page(self, uid):
+        return db.create_share_page(uid, [self.lid[uid]])
+
+    def book(self, token, uid):
+        import datetime as dt
+        from db import vntime
+        self.n += 1
+        day = (vntime.today() + dt.timedelta(days=2)).isoformat()
+        return self.public.handle_booking(token, {
+            "listing_id": self.lid[uid], "name": "Lan", "phone": "0905123456", "note": "", "preferred_date": day,
+            "band": "morning", "contact_channel": "call"}, client_ip="rg2b-%d" % self.n)
+
+    def test_outsider_page_and_booking_api_are_the_existing_404(self):
+        token = self.page(A)
+        html, status = self.public.render_share_page(token)
+        self.assertEqual(status, 404)
+        self.assertIn("hết hạn", html)
+        body, status = self.book(token, A)
+        self.assertEqual((status, body.get("error")), (404, "invalid_token"))
+
+    def test_member_page_and_booking_unchanged(self):
+        token = self.page(B)
+        self.assertEqual(self.public.render_share_page(token)[1], 200)
+        body, status = self.book(token, B)
+        self.assertEqual(status, 200, body)
+
+    def test_switch_off_closes_nothing(self):
+        token = self.page(A)
+        with patch.dict(os.environ, {"GROUPGATE_ENABLED": "0"}):
+            group_gate.reset_state()
+            self.assertEqual(self.public.render_share_page(token)[1], 200)
+            self.assertEqual(self.book(token, A)[1], 200)
+
+    def test_renter_already_booked_keeps_the_page(self):
+        token = self.page(A)
+        with patch.dict(os.environ, {"GROUPGATE_ENABLED": "0"}):
+            group_gate.reset_state()
+            self.assertEqual(self.book(token, A)[1], 200)
+        group_gate.reset_state()
+        self.assertIn(A, group_gate.excluded_ids())
+        self.assertEqual(self.public.render_share_page(token)[1], 200)
+        self.assertNotEqual(self.page(A), token)                    # a fresh page of A, no booking: closed
+        self.assertEqual(self.public.render_share_page(self.page(A))[1], 404)
+
+    def test_m_page_views_and_book_closed_status_and_cancel_kept(self):
+        from webapp import broker_page as m
+        owner = [A]
+        with patch.object(m.bp, "resolve_public", return_value="ok"), \
+                patch.object(m.bp, "broker_id_for_slug", side_effect=lambda s: owner[0]), \
+                patch.object(m.bp, "listing_on_page", return_value=True), \
+                patch.object(m.bp, "stock_share_token", return_value="tok"), \
+                patch.object(m.share, "handle_booking", return_value=({"ok": True}, 200)) as booking, \
+                patch.object(m.share, "handle_booking_status", return_value=({"ok": True}, 200)), \
+                patch.object(m.kho_public._rate, "hit", return_value=True):
+            self.assertEqual(m.page_for("anh-a", "", {}, "rg2b")[0], 404)
+            self.assertEqual(m.api_listings("anh-a", {}, "rg2b")[1], 404)
+            self.assertEqual(m.api_areas("anh-a", {}, "rg2b")[1], 404)
+            self.assertEqual(m.detail_for("anh-a/%s" % self.lid[A], "", {}, "rg2b")[0], 404)
+            self.assertEqual(m.compare_for("anh-a", "", {"ids": "x,y"}, "rg2b")[0], 404)
+            self.assertEqual(m.stock_action("anh-a", self.lid[A], "book", {}, "rg2b")[1], 404)
+            self.assertEqual(m.shortlist_post("anh-a", {"ids": [self.lid[A]]}, "rg2b")[1], 404)
+            self.assertEqual(m.stock_action("anh-a", self.lid[A], "booking-status", {}, "rg2b")[1], 200)
+            booking.assert_not_called()
+            owner[0] = B
+            self.assertEqual(m.stock_action("anh-b", self.lid[B], "book", {}, "rg2b")[1], 200)
+            booking.assert_called_once()
 
 
 if __name__ == "__main__":

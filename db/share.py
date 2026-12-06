@@ -910,6 +910,29 @@ def _booking_by_code(token, code, path=None):
     return dict(row) if row else None
 
 
+def page_has_active_booking(token, now=None, path=None):
+    """REMINDGATE2b: a booking on this page that is still pending or confirmed (the renter is in this broker's
+    flow, the FEEBLOCK exception)."""
+    now = _now() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT b.*,v.status AS viewing_status,v.scheduled_at,v.notes AS viewing_notes"
+            " FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id WHERE b.token=?", (token,)).fetchall()
+    return any(_booking_state(dict(r), now) in ("pending", "confirmed") for r in rows)
+
+
+def page_closed_by_group_gate(page, path=None, now=None):
+    """REMINDGATE2b (Khanh 06/12, option a): the /s/ page of a broker outside the test group shows the existing
+    «not found» screen and takes no booking, unless the renter already holds a pending/confirmed booking on it.
+    Switch off -> never closed."""
+    if not page:
+        return False
+    from . import group_status
+    if page.get("broker_id") not in group_status.renter_excluded(path):
+        return False
+    return not page_has_active_booking(page.get("token"), now=now, path=path)
+
+
 def booking_status(token, code, now=None, path=None):
     """Public, privacy-safe state for exactly one opaque booking code."""
     row = _booking_by_code(token, code, path=path)

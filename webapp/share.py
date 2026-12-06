@@ -1469,6 +1469,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             # cancelled by the broker or past its 30-day TTL: same screen, both 410 (Q12)
             return _error_page("expired", _state_language(old, requested_lang, accept_language)), 410
         return _error_page("not_found", _state_language(None, requested_lang, accept_language)), 404
+    if share_db.page_closed_by_group_gate(page):     # REMINDGATE2b: broker outside the test group, existing screen
+        return _error_page("not_found", _state_language(None, requested_lang, accept_language)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
     from db import broker_contacts
@@ -1775,7 +1777,7 @@ def canonical_phone_check(value):
 def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
-    if not page:
+    if not page or share_db.page_closed_by_group_gate(page):     # REMINDGATE2b: same answer, no new words
         return {"error": "invalid_token",
                 "error_vi": "Trang này đã hết hạn."}, 404
     name_value = data.get("name")

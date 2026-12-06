@@ -417,6 +417,8 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     if isinstance(verdict, tuple):
         return 301, "", {"Location": "/m/" + verdict[1] + (("?" + raw_query) if raw_query else "")}
     broker_id = bp.broker_id_for_slug(slug_raw)
+    if _gate_closed(broker_id):
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
     page = bp.get_page(broker_id)
     broker = db.get_broker(broker_id) or {}
     items = _load_listings(broker_id)
@@ -471,6 +473,14 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
 
+def _gate_closed(broker_id):
+    """REMINDGATE2b (Khanh 06/12, choice a): a broker outside the test group (group gate on) has his /m/ page closed with the
+    shared 404, like his /s/ pages; switch off -> never. No booking exception here: /m/ is one public page for every
+    renter; a renter who already booked keeps the status / cancel calls (only the views, «book» and shortlist close)."""
+    from db import group_status
+    return bool(broker_id) and broker_id in group_status.renter_excluded()
+
+
 def detail_for(path, raw_query, query, client_ip, user_agent=None):
     """BROKERKHO-DETAIL (04/12/2026): GET /m/<name>/<listing id> = the /s/ listing detail of one home on the page.
 
@@ -489,7 +499,7 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     if isinstance(verdict, tuple):
         return 301, "", {"Location": "/m/%s/%s" % (verdict[1], quote(lid, safe=":")) + (("?" + raw_query) if raw_query else "")}
     broker_id = bp.broker_id_for_slug(slug)
-    if not bp.listing_on_page(broker_id, lid):
+    if _gate_closed(broker_id) or not bp.listing_on_page(broker_id, lid):
         return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
     row = db.get_listing(lid)
     if not row:
@@ -525,6 +535,8 @@ def compare_for(slug, raw_query, query, client_ip):
     if isinstance(verdict, tuple):
         return 301, "", {"Location": "/m/%s/%s" % (verdict[1], COMPARE_PATH) + (("?" + raw_query) if raw_query else "")}
     broker_id = bp.broker_id_for_slug(slug)
+    if _gate_closed(broker_id):
+        return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
     ids = []
     for lid in str(query.get("ids") or "").split(","):
         lid = lid.strip()
@@ -560,7 +572,8 @@ def stock_action(slug, lid, action, body, client_ip, telegram_user_id=None):
     if verdict == "not_found":
         return {"error": "not_found"}, 404
     broker_id = bp.broker_id_for_slug(verdict[1] if isinstance(verdict, tuple) else slug)
-    if not broker_id or not bp.listing_on_page(broker_id, lid):
+    if not broker_id or not bp.listing_on_page(broker_id, lid) or (
+            action not in ("booking-status", "booking-cancel") and _gate_closed(broker_id)):
         return {"error": "not_found"}, 404
     body = dict(body or {}) if isinstance(body, dict) else {}
     if action in ("book", "report"):
@@ -588,7 +601,7 @@ def shortlist_post(slug, body, client_ip):
         return {"error": "not_found"}, 404
     broker_id = bp.broker_id_for_slug(verdict[1] if isinstance(verdict, tuple) else slug)
     raw = (body or {}).get("ids") if isinstance(body, dict) else None
-    if not broker_id or not isinstance(raw, list):
+    if not broker_id or _gate_closed(broker_id) or not isinstance(raw, list):
         return {"error": "not_found"}, 404
     ids = []
     for lid in raw[:50]:
@@ -608,7 +621,7 @@ def api_listings(slug, query, client_ip):
     """GET /api/m/{slug}/listings -> ({"items", "total"}, 200) or 404 like the page (spec 6)."""
     if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
         return {"error": "rate_limited"}, 429
-    if bp.resolve_public(slug) != "ok":
+    if bp.resolve_public(slug) != "ok" or _gate_closed(bp.broker_id_for_slug(slug)):
         return {"error": "not_found"}, 404
     broker_id = bp.broker_id_for_slug(slug)
     lang = _lang(query)
@@ -637,7 +650,7 @@ def api_areas(slug, query, client_ip):
     """GET /api/m/{slug}/areas -> areas with counts only (never a listing's own position, M2/M3)."""
     if not kho_public._rate.hit(client_ip or "unknown", time.monotonic()):
         return {"error": "rate_limited"}, 429
-    if bp.resolve_public(slug) != "ok":
+    if bp.resolve_public(slug) != "ok" or _gate_closed(bp.broker_id_for_slug(slug)):
         return {"error": "not_found"}, 404
     items = _load_listings(bp.broker_id_for_slug(slug))
     return {"areas": [{"name": n, "count": c} for n, c in _areas(items)], "map_url": None}, 200
