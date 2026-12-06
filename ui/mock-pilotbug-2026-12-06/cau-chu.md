@@ -62,7 +62,7 @@ Từng việc (tên cho môi giới KHÁC tên ở màn Quản trị — cần t
 | T14 | Nhận bản tin sáng và nhắc lịch xem | Bot gửi bản tin mỗi sáng và nhắc trước giờ xem. | Bật nhắc → `/profile/notifications` |
 | T15 | Cài mặc định khi đăng căn | Đặt sẵn cọc, thuê tối thiểu, thú cưng để bot khỏi hỏi lại. | Cài đặt → `/settings/defaults` |
 
-Khanh duyệt 06/12 (sau 8d2ec966): câu T5, T6, T9, T10 ở bảng trên thay bằng bản trong `cho-duyet-huong-dan.md`. T13 giữ câu cũ tới khi Khanh duyệt câu mới (tính năng báo căn sẵn có khi nhập khách, làm sau). Q13: không ghép cặp.
+Khanh duyệt 06/12 (sau 8d2ec966): câu T5, T6, T9, T10 ở bảng trên thay bằng bản trong `cho-duyet-huong-dan.md`. T13 giữ câu cũ tới khi lượt D (báo căn sẵn có khi nhập khách, mục 8) lên; lượt D đổi sang câu mới ở mục 8. Q13: không ghép cặp.
 
 ## 2. «Báo lỗi» (dùng lâu dài)
 
@@ -186,6 +186,17 @@ Tin nhóm KHÔNG nêu tên môi giới đã báo (Q11).
 | Q10 | Câu hỏi ngày 7 về giá (F4) | Hỏi bằng 4 mức tiền + gõ tự do | Bỏ câu giá, để cuộc gọi 10 phút ngày 7 |
 | Q11 | Tin nhóm có nêu tên người báo lỗi | Không | Có, khi người đó đồng ý |
 | Q12 | Bot nào đăng vào nhóm | Bot môi giới Daisy (đã trong nhóm) | Bot ops (phải thêm vào nhóm) |
+
+## 8. T13 — báo căn sẵn có khi nhập khách (lượt D; Khanh duyệt NGUYÊN VĂN 06/12)
+
+Luật: môi giới tạo khách hoặc sửa nhu cầu, khách đủ khu vực + giá + số phòng ngủ, danh mục cho thuê của chính họ có ≥ 1 căn phù hợp
+(`db/matching.py`, cùng danh sách màn `/clients/:id/matches`) → bot nhắn ngay; không có căn → không nhắn thêm. Mỗi cặp khách–căn
+một lần, chung nhật ký với tin «căn mới phù hợp với khách». Theo cờ `notify_match`. Gửi được thì tính T13. Chỉ Telegram.
+
+| # | Khi | Câu |
+|---|---|---|
+| M1 | Có căn phù hợp | 👥 Khách {tên khách} — {tóm tắt nhu cầu}. Danh mục cho thuê của {xưng hô} có {n} căn phù hợp:<br>1. {tên căn} — {giá}<br>… (tối đa 4 dòng)<br>và {n − 4} căn nữa (khi > 4) — nút «📱 Xem {n} căn phù hợp» (mở `/clients/{id}/matches`) · «Tắt loại này» |
+| T13 | Câu hướng dẫn ở màn Việc cần thử (thay câu cũ khi lượt D lên) | Nhập khách đủ khu vực, giá, số phòng ngủ: bot báo ngay các căn phù hợp {xưng hô} đang có, và báo tiếp khi có căn mới. |
 
 ## 7. Chưa chụp / chưa kiểm
 - Bàn phím mở trên ô mô tả (nút đáy ẩn khi ô focus theo luật 30/10) — không giả lập được trên Chromium, kiểm trên máy thật khi code.

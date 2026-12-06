@@ -78,6 +78,12 @@ gian nhận `now_ts` để test giả đồng hồ. Chỉ Telegram (tin hệ th�
   nội dung giữ nguyên); `showConfirm` không cần (không có thao tác không hoàn tác được phía môi giới). Màu chỉ token.
 - Cập nhật `docs/design/v3-page-map-2026-11-23.md` (route mới + số chạm).
 
+## Lượt D (sau A/B/C, không chặn giờ mời) — T13 báo căn sẵn có khi nhập khách
+
+Theo cau-chu mục 8 (M1 + câu T13 mới). Tạo/sửa khách đủ khu vực + giá + số phòng ngủ → tính danh sách căn phù hợp bằng hàm của
+`/clients/:id/matches`, claim `reminder_log` kind 'listing_match' (ref_id = listing_id, window_key = client_id — CÙNG khoá với tin căn
+mới để một cặp chỉ báo một lần), gửi M1, mark_sent/mark_failed như T13FIX (c314f54d). Đường tạo/sửa khách cả bot lẫn web.
+
 ## Test
 
 Test chấp nhận ở `tests/acceptance/pilotbug/` viết TRƯỚC code (người viết test không viết code). Mỗi tệp chạy < 30 giây.
