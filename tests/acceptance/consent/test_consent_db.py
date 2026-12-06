@@ -32,7 +32,8 @@ def test_constants_are_the_spec_versions_and_the_fee_version_is_not_raised():
     mod = consent()
     assert (mod.TOS_VERSION, mod.PRIVACY_VERSION) == ("2026-12-06", "2026-12-06")
     assert mod.RULE_MARK == "consent_rule" and mod.GRACE_DAYS == 7
-    assert prod("db.broker_terms").CURRENT_VERSION == "2026-12-01"
+    # FEETEXT 06/12: raised on purpose with the approved fee text (article 6: a changed text is a new version).
+    assert prod("db.broker_terms").CURRENT_VERSION == "2026-12-06"
 
 
 def test_flag_off_state_is_off_and_no_mark_is_set(rw):

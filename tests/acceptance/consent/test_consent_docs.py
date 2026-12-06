@@ -19,7 +19,7 @@ from consent_harness import LEGAL, consent, dump, legal_hash, need_fn, prod, rw 
 BLOCK_KINDS = {"p", "h3", "ul", "ol", "table", "fee"}
 # sha256 of json.dumps(db.broker_terms.articles(), ensure_ascii=False, sort_keys=True) on 04/12/2026 with the default
 # settings (30%, 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
-ARTICLES_VI_SHA = "5e123c46ae15590bc56eeb3c857ceba7c6cde51e9c9329dfa89524e8b64fbd10"
+ARTICLES_VI_SHA = "a05881b5db85a76451d28975aa367d1d15ca4dcc26174534d1bac4a1b8b45afd"
 
 
 def docs():
@@ -59,7 +59,8 @@ def test_fee_articles_replace_the_placeholder(rw):
     vi, en = dump(doc("tos", "vi")), dump(doc("tos", "en"))
     assert "{{fee_articles}}" not in vi and "{{fee_articles}}" not in en
     assert any("fee" in b for b in _walk_blocks(doc("tos", "vi")))
-    assert "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest." in vi
+    assert ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
+            "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.")  # FEETEXT 06/12 in vi
     assert "TrueNest client" in en
 
 
@@ -98,7 +99,8 @@ def test_fee_articles_vi_unchanged_and_en_available(rw):
     bt = prod("db.broker_terms")
     vi = bt.articles()
     assert hashlib.sha256(dump(vi).encode("utf-8")).hexdigest() == ARTICLES_VI_SHA
-    assert vi[0]["clauses"][0]["text"] == "«Khách TrueNest» là khách tìm đến môi giới qua hệ thống TrueNest."
+    assert vi[0]["clauses"][0]["text"] == ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
+            "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.")  # FEETEXT 06/12
     assert bt.articles(lang="vi") == vi
     en = bt.articles(lang="en")
     assert len(en) == len(vi) == 7

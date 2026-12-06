@@ -184,7 +184,7 @@ def accepted_at(broker_id, path=None):
 def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="vi"):
     if tos_version != TOS_VERSION or privacy_version != PRIVACY_VERSION:
         raise ValueError("stale consent version")
-    from .broker_terms import CURRENT_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA, current_version
+    from .broker_terms import LEGACY_FEE_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA, current_version
     from .brokers import get_broker
     from . import settings
     if not get_broker(broker_id, path=path):
@@ -205,7 +205,7 @@ def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="v
                      "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='tos' AND version=? "
                      "AND COALESCE(fee_version, ?)=?)",
                      (broker_id, "tos", TOS_VERSION, stamp, fee_version, fee_rate, fee_days, text_ids["tos"],
-                      broker_id, TOS_VERSION, CURRENT_VERSION, fee_version))
+                      broker_id, TOS_VERSION, LEGACY_FEE_VERSION, fee_version))
         conn.execute("INSERT INTO broker_consent(broker_id,doc,version,accepted_at,channel,text_id) "
                      "SELECT ?,?,?,?,'miniapp',? WHERE NOT EXISTS "
                      "(SELECT 1 FROM broker_consent WHERE broker_id=? AND doc='privacy' AND version=?)",
@@ -271,10 +271,11 @@ def detect_version_change(now=None, path=None):
     deadline = first seen + GRACE_DAYS) for every broker who agreed to an older version. Called by db.migrate and
     at bot start; the claim row makes a restart send nothing twice. Gate off: nothing is claimed, so the notices go
     out the first time this runs with the gate on. Returns the number of rows queued."""
+    stamp = int(_now() if now is None else now)
+    _queue_fee_version_notices(stamp, path)        # FEETEXT: a base fee version raised in code, gate on or off
     if not enabled(path):
         return 0
     from . import notify, outbox_block
-    stamp = int(_now() if now is None else now)
     with closing(connect(path)) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS ops_counters (name TEXT NOT NULL, day TEXT NOT NULL, "
                      "n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(name,day))")
@@ -296,6 +297,18 @@ def detect_version_change(now=None, path=None):
                                                             "reason": "reconsent"}, path=path)
         n += 1
     return n
+
+
+def _queue_fee_version_notices(at, path=None):
+    """The fee-terms version in force (a code raise of broker_terms.CURRENT_VERSION included) gets its notices once:
+    queue_fee_notices keys every row by version + broker, so a restart adds nothing."""
+    from .broker_terms import current_version
+    with closing(connect(path)) as conn:
+        try:
+            queue_fee_notices(conn, current_version(path), at)
+            conn.commit()
+        except sqlite3.OperationalError:
+            conn.rollback()
 
 
 def queue_fee_notices(conn, version, at):
