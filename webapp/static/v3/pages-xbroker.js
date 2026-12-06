@@ -335,7 +335,7 @@
         h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-sr-box>' + srHtml() + '</div><div data-confirm-box></div>';
       }
       /* ADMINBROKERS lượt 3: cùng nút với tin «có khách mới» trong bot; máy chủ quyết ai được bấm (can_decline). */
-      if (d.declined) h += '<div class="tn-card v3-gap" role="status" data-declined>' + UI.note('check', 'Đã ghi: bạn không có căn hợp khách này. Lần này không tính là bỏ lỡ khách.') + '</div>';
+      if (d.declined) h += '<div class="tn-card v3-gap" role="status" data-declined>' + UI.note('check', 'Đã ghi: ' + UI.address() + ' không có căn hợp khách này. Lần này không tính là bỏ lỡ khách.') + '</div>';
       else if (d.can_decline) h += '<button type="button" class="tn-btn tn-btn--soft tn-btn--wide v3-gap" data-decline>Không có căn hợp</button>';
       var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
       var notes = [];

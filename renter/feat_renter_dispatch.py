@@ -54,10 +54,10 @@ async def nofit_cb(update, ctx):
         await query.answer()
         return
     if result.get("already"):
-        await query.answer(lead_decline.DONE_TEXT_VI)
+        await query.answer(lead_decline.done_text(query.from_user.id))
         return
     await query.answer()
-    await ctx.bot.send_message(chat_id=query.from_user.id, text=lead_decline.DONE_TEXT_VI)
+    await ctx.bot.send_message(chat_id=query.from_user.id, text=lead_decline.done_text(query.from_user.id))
 
 
 # FLOWFIX-B F4/F5: broker-bot texts that used to be words only now carry one button to the right Mini App screen.

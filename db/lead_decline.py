@@ -6,13 +6,19 @@ change of the request). ``db.admin_brokers`` leaves a declined lead out of «B�
 
 Shared by the broker bot (renter/feat_renter_dispatch.nofit_cb) and the mini app (POST /api/propose/<id>/decline).
 """
+import sqlite3
 from contextlib import closing
 
 from .core import connect, _now
 
 BUTTON_TEXT_VI = "Không có căn hợp"
-# Khanh duyệt nguyên văn 06/12/2026.
-DONE_TEXT_VI = "Đã ghi: bạn không có căn hợp khách này. Lần này không tính là bỏ lỡ khách."
+# Khanh duyệt nguyên văn 06/12/2026 (môi giới chưa chọn xưng hô đọc «bạn», luật 05/12; anh/chị theo lựa chọn).
+DONE_TEXT_VI = "Đã ghi: {pn} không có căn hợp khách này. Lần này không tính là bỏ lỡ khách."
+
+
+def done_text(broker_id, path=None):
+    from .brokers import broker_pronoun
+    return DONE_TEXT_VI.format(pn=broker_pronoun(broker_id, path=path))
 CALLBACK_PREFIX = "nofit:"
 
 _SCHEMA = ("CREATE TABLE IF NOT EXISTS lead_declines ("
@@ -25,9 +31,12 @@ def ensure_table(conn):
 
 
 def _lead_sent(conn, request_id, broker_id):
-    return conn.execute(
-        "SELECT 1 FROM send_queue WHERE kind = 'renter_lead' AND status = 'sent' "
-        "AND request_id = ? AND broker_id = ? LIMIT 1", (request_id, int(broker_id))).fetchone() is not None
+    try:
+        return conn.execute(
+            "SELECT 1 FROM send_queue WHERE kind = 'renter_lead' AND status = 'sent' "
+            "AND request_id = ? AND broker_id = ? LIMIT 1", (request_id, int(broker_id))).fetchone() is not None
+    except sqlite3.OperationalError:          # no outbox table (old or test database): nothing was sent
+        return False
 
 
 def can_decline(request_id, broker_id, path=None):
@@ -39,10 +48,14 @@ def can_decline(request_id, broker_id, path=None):
 
 
 def is_declined(request_id, broker_id, path=None):
+    if not request_id or broker_id is None:
+        return False
     with closing(connect(path)) as conn:
-        ensure_table(conn)
-        return conn.execute("SELECT 1 FROM lead_declines WHERE request_id = ? AND broker_id = ?",
-                            (str(request_id), int(broker_id))).fetchone() is not None
+        try:
+            return conn.execute("SELECT 1 FROM lead_declines WHERE request_id = ? AND broker_id = ?",
+                                (str(request_id), int(broker_id))).fetchone() is not None
+        except sqlite3.OperationalError:      # table made on the first tap
+            return False
 
 
 def decline(request_id, broker_id, *, now=None, path=None):

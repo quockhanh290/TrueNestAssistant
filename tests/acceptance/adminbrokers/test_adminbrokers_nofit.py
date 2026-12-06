@@ -181,3 +181,11 @@ def test_can_decline_and_is_declined(world):
     assert not lead_decline.is_declined(mid, B)
     tap(B, mid)
     assert lead_decline.is_declined(mid, B)
+
+
+def test_reply_uses_chosen_pronoun(world):
+    world.broker(B, "Anh Chọn")
+    world.sql("UPDATE brokers SET pronoun='anh' WHERE user_id=?", (B,))
+    mid = world.lead(B, NOW - 3 * DAY)
+    q, ctx = tap(B, mid)
+    assert ctx.bot.sent == [(B, DONE.replace("bạn", "anh"))]

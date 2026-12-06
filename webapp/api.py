@@ -1726,7 +1726,7 @@ def decline_lead(broker_id, request_id):
     if not result.get("ok"):
         return {"error": "not_lead", "error_vi": "Yêu cầu này không gửi cho bạn."}, 404
     return {"ok": True, "already": bool(result.get("already")),
-            "text_vi": db.lead_decline.DONE_TEXT_VI}, 200
+            "text_vi": db.lead_decline.done_text(broker_id)}, 200
 
 
 def release_propose_slot(broker_id, request_id):
