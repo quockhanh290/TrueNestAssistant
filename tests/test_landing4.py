@@ -319,6 +319,14 @@ class TestLandingBuild(unittest.TestCase):
         self.assertEqual(re.findall(r'<p class="mgh"><span data-l="vi">(.*?)</span>', more),
                          ["Kết nối và chăm sóc khách hàng"])
         self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
+        # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
+        for html in (dk, hd):
+            self.assertIn("Cập nhật · 06/12/2026", html)
+            self.assertIn("Updated · 6 Dec 2026", html)
+        for html in (idx, hd, dk):
+            self.assertNotIn("Bản nháp", html)
+            self.assertNotIn("Draft", html)
+        self.assertIn("tin mới được giữ ở dạng nháp", dk)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
