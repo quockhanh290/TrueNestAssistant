@@ -350,10 +350,25 @@ class TestLandingBuild(unittest.TestCase):
         self.assertEqual(items[-4:], [("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"),
                                       (' class="pg"', "Premium only"),
                                       (' class="hl"', "Trang môi giới cá nhân mang tên bạn"),
-                                      (' class="hl"', "Được báo khách mới trước (vài giây)")])
+                                      (' class="hl"', "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí")])
         self.assertNotIn("Khách từ TrueNest", pre)
+        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', pre)
         self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
         self.assertIn('<span data-l="en">Premium only</span>', pre)
+        # Khanh 06/12 tối, trang khách thuê (A1–A6, A8, A9)
+        kh = idx[idx.index('data-page="nguoi-thue"'):]
+        for txt in ("môi giới có danh mục cho thuê phù hợp",
+                    "Trải nghiệm tìm nhà dễ dàng, không phải bắt đầu lại từ đầu.",
+                    "An effortless home search, without starting over.",
+                    "Mô tả tiêu chí tìm nhà bằng ngôn ngữ của bạn.",
+                    "in your own language.",
+                    "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — nhẹ nhàng và suôn sẻ hơn cùng",
+                    "Sáu bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
+                    "môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất,",
+                    "những thông tin quan trọng cần kiểm tra trước khi đặt cọc."):
+            self.assertIn(txt, kh)
+        self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
+        self.assertNotIn("Real screens and messages from the test build", kh)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 

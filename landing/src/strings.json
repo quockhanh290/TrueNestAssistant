@@ -357,8 +357,8 @@
   "en": "Everything in Free, plus:"
  },
  "idx.093": {
-  "vi": "Được báo khách mới trước (vài giây)",
-  "en": "Get new renter alerts first (a few seconds earlier)"
+  "vi": "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí",
+  "en": "Priority over Free for renters from TrueNest"
  },
  "idx.094": {
   "vi": "Cảnh báo ngay khi có nguồn nhà mới phù hợp",
@@ -461,8 +461,8 @@
   "en": "<span class=\"pg-nw\">Say it once.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Ember <span class=\"pg-nw\">finds the home.</span>"
  },
  "idx.123": {
-  "vi": "Không cần lặp lại yêu cầu tìm nhà với từng môi giới. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember kết nối bạn với những môi giới có nguồn nhà phù hợp, giúp bạn so sánh minh bạch và chủ động sắp xếp lịch xem.",
-  "en": "No need to repeat yourself to every agent. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember connects you with agents who have matching homes, helps you compare options and arranges viewings."
+  "vi": "Không cần lặp lại yêu cầu tìm nhà với từng môi giới. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember kết nối bạn với những môi giới có danh mục cho thuê phù hợp, giúp bạn so sánh minh bạch và chủ động sắp xếp lịch xem.",
+  "en": "No need to repeat your search to every agent. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember connects you with agents whose rental listings match, helps you compare clearly and arrange viewings on your terms."
  },
  "idx.124": {
   "vi": "Hiện tại, TrueNest chỉ mở cho môi giới được mời tham gia; <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chưa mở cho người đi thuê.",
@@ -481,16 +481,16 @@
   "en": "<figure class=\"shot f1\"><div class=\"sb\" aria-hidden=\"true\"><b>9:41</b><span><svg viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\"/></svg><svg viewBox=\"0 0 16 12\"><path d=\"M8 2.2a9.6 9.6 0 0 1 6.6 2.6l1.4-1.5A11.7 11.7 0 0 0 8 .1 11.7 11.7 0 0 0 0 3.3l1.4 1.5A9.6 9.6 0 0 1 8 2.2Zm0 3.6a6 6 0 0 1 4.1 1.6l1.4-1.5A8 8 0 0 0 8 3.7a8 8 0 0 0-5.5 2.2l1.4 1.5A6 6 0 0 1 8 5.8Zm0 3.6c.6 0 1.2.2 1.6.6L8 11.8 6.4 10c.4-.4 1-.6 1.6-.6Z\"/></svg><svg viewBox=\"0 0 27 12\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"11\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" opacity=\".4\"/><rect x=\"2\" y=\"2\" width=\"20\" height=\"8\" rx=\"1.8\"/><path d=\"M25 4v4a2 2 0 0 0 0-4Z\" opacity=\".4\"/></svg></span></div><img loading=\"lazy\" decoding=\"async\" class=\"li\" src=\"img/b7f128f31e06.webp\" alt=\"\"><img loading=\"lazy\" decoding=\"async\" class=\"dk\" src=\"img/1c8c41cd4793.webp\" alt=\"\"></figure><figure class=\"shot f2\"><div class=\"sb\" aria-hidden=\"true\"><b>9:41</b><span><svg viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\"/></svg><svg viewBox=\"0 0 16 12\"><path d=\"M8 2.2a9.6 9.6 0 0 1 6.6 2.6l1.4-1.5A11.7 11.7 0 0 0 8 .1 11.7 11.7 0 0 0 0 3.3l1.4 1.5A9.6 9.6 0 0 1 8 2.2Zm0 3.6a6 6 0 0 1 4.1 1.6l1.4-1.5A8 8 0 0 0 8 3.7a8 8 0 0 0-5.5 2.2l1.4 1.5A6 6 0 0 1 8 5.8Zm0 3.6c.6 0 1.2.2 1.6.6L8 11.8 6.4 10c.4-.4 1-.6 1.6-.6Z\"/></svg><svg viewBox=\"0 0 27 12\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"11\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" opacity=\".4\"/><rect x=\"2\" y=\"2\" width=\"20\" height=\"8\" rx=\"1.8\"/><path d=\"M25 4v4a2 2 0 0 0 0-4Z\" opacity=\".4\"/></svg></span></div><img loading=\"lazy\" decoding=\"async\" class=\"li\" src=\"img/545cf4827b74.webp\" alt=\"\"><img loading=\"lazy\" decoding=\"async\" class=\"dk\" src=\"img/0372d1b23fa2.webp\" alt=\"\"></figure><figure class=\"shot f3\"><div class=\"sb\" aria-hidden=\"true\"><b>9:41</b><span><svg viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\"/></svg><svg viewBox=\"0 0 16 12\"><path d=\"M8 2.2a9.6 9.6 0 0 1 6.6 2.6l1.4-1.5A11.7 11.7 0 0 0 8 .1 11.7 11.7 0 0 0 0 3.3l1.4 1.5A9.6 9.6 0 0 1 8 2.2Zm0 3.6a6 6 0 0 1 4.1 1.6l1.4-1.5A8 8 0 0 0 8 3.7a8 8 0 0 0-5.5 2.2l1.4 1.5A6 6 0 0 1 8 5.8Zm0 3.6c.6 0 1.2.2 1.6.6L8 11.8 6.4 10c.4-.4 1-.6 1.6-.6Z\"/></svg><svg viewBox=\"0 0 27 12\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"11\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" opacity=\".4\"/><rect x=\"2\" y=\"2\" width=\"20\" height=\"8\" rx=\"1.8\"/><path d=\"M25 4v4a2 2 0 0 0 0-4Z\" opacity=\".4\"/></svg></span></div><img loading=\"lazy\" decoding=\"async\" class=\"li\" src=\"img/4540a12440c9.webp\" alt=\"\"><img loading=\"lazy\" decoding=\"async\" class=\"dk\" src=\"img/d89cc60b2429.webp\" alt=\"\"></figure>"
  },
  "idx.128": {
-  "vi": "Trải nghiệm tìm nhà mạch lạc, không phải bắt đầu lại từ đầu.",
-  "en": "A seamless home search, without starting over."
+  "vi": "Trải nghiệm tìm nhà dễ dàng, không phải bắt đầu lại từ đầu.",
+  "en": "An effortless home search, without starting over."
  },
  "idx.129": {
   "vi": "Chia sẻ một lần",
   "en": "Share once"
  },
  "idx.130": {
-  "vi": "Mô tả tiêu chí tìm nhà bằng ngôn ngữ bạn quen dùng.",
-  "en": "Describe what you are looking for in the language you are used to."
+  "vi": "Mô tả tiêu chí tìm nhà bằng ngôn ngữ của bạn.",
+  "en": "Describe what you are looking for in your own language."
  },
  "idx.131": {
   "vi": "So sánh trực quan",
@@ -509,12 +509,12 @@
   "en": "Pick the times that suit you and follow every viewing."
  },
  "idx.135": {
-  "vi": "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — chuẩn xác và gọn gàng hơn cùng <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember.",
-  "en": "One request, from the first message to the right home."
+  "vi": "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — nhẹ nhàng và suôn sẻ hơn cùng <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember.",
+  "en": "From your search criteria to a booked viewing — easier and smoother with <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember."
  },
  "idx.136": {
-  "vi": "Sáu bước giúp bạn tìm căn phù hợp, so sánh lựa chọn và kiểm soát lịch xem hiệu quả.",
-  "en": "The six steps below are <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember's real messages and screens, in order. The Mini app button on each phone opens the matching screen."
+  "vi": "Sáu bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
+  "en": "Six steps to find the right home, compare your options and manage your viewings with ease."
  },
  "idx.137": {
   "vi": "Giai đoạn 1 · Thiết lập nhu cầu",
@@ -541,8 +541,8 @@
   "en": "Get offers that match"
  },
  "idx.143": {
-  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển yêu cầu đến những môi giới có nguồn nhà khớp tiêu chí mà vẫn bảo mật số điện thoại của bạn. Khi có đề xuất, bạn có thể xem hình ảnh, so sánh thông tin và chọn những căn muốn đi xem.",
-  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends your need, without your contact details, to agents with matching homes and tells you when offers arrive; in the app you see the list, compare price, size, deposit and pets side by side, open a home and tap “Choose this home”. Back on the list, tap “Book viewings” to pick times. Both sides' phone numbers stay hidden at this point."
+  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển yêu cầu đến những môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất, bạn có thể xem hình ảnh, so sánh thông tin và chọn những căn muốn đi xem.",
+  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends your request to agents whose rental listings match your criteria, while keeping your contact details private. When offers arrive, you can view photos, compare details and choose the homes you want to see."
  },
  "idx.144": {
   "vi": "",
@@ -569,8 +569,8 @@
   "en": "Reminders and getting ready"
  },
  "idx.150": {
-  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động nhắc lịch, đồng thời gợi ý các câu hỏi cần trao đổi và những hạng mục quan trọng cần kiểm tra trước khi đặt cọc.",
-  "en": "At 20:00 the evening before, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends tomorrow's viewings with 7 questions worth asking on the spot. 30 minutes before, 4 things to keep your deposit safe."
+  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động nhắc lịch, đồng thời gợi ý các câu hỏi cần trao đổi và những thông tin quan trọng cần kiểm tra trước khi đặt cọc.",
+  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reminds you of each viewing and suggests questions to ask and key details to check before you pay a deposit."
  },
  "idx.151": {
   "vi": "",
@@ -627,10 +627,6 @@
  "idx.164": {
   "vi": "Giữ lại các căn đã chọn, lịch sử các buổi xem và ghi chú cá nhân ngay cả khi yêu cầu tìm nhà đã kết thúc.",
   "en": "Liked homes kept after a request ends; a history of past viewings and your notes."
- },
- "idx.165": {
-  "vi": "Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm, sử dụng dữ liệu minh họa (thông tin môi giới và căn nhà chỉ mang tính mô phỏng).",
-  "en": "Real screens and messages from the test build, sample data (agents and homes are not real)."
  },
  "idx.166": {
   "vi": "Khi nào thông tin liên hệ của bạn được chia sẻ?",
