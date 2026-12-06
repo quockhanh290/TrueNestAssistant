@@ -75,10 +75,11 @@
   function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : n + 'PN'); }
   function budgetText(c) {
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
-    function tr(v) { return UI.fmtPrice(v).replace('tr', ''); }
-    if (lo && hi) return { v: tr(lo) + ' – ' + tr(hi), u: 'tr' };
-    if (hi) return { v: (c.budget_approx ? 'khoảng ' : '≤ ') + tr(hi), u: 'tr' };
-    if (lo) return { v: '≥ ' + tr(lo), u: 'tr' };
+    var en = UI.lang && UI.lang() === 'en', unit = en ? '' : 'tr';
+    function tr(v) { return en ? UI.fmtPrice(v) : UI.fmtPrice(v).replace('tr', ''); }
+    if (lo && hi) return { v: tr(lo) + ' – ' + tr(hi), u: unit };
+    if (hi) return { v: (c.budget_approx ? 'khoảng ' : '≤ ') + tr(hi), u: unit };
+    if (lo) return { v: '≥ ' + tr(lo), u: unit };
     return null;
   }
   function clientSkeleton() {
@@ -106,7 +107,7 @@
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
       var lang = c.language ? ({vi:'Tiếng Việt',en:'English',ko:'한국어',zh:'中文',ru:'Русский'}[c.language] || c.language) : '';
       var needs = [
-        ['wallet', 'Ngân sách / tháng', bud ? bud.v + ' ' + bud.u : ''],
+        ['wallet', 'Ngân sách / tháng', bud ? (bud.v + ' ' + bud.u).trim() : ''],
         ['bed', 'Phòng ngủ', c.bedroom_label || bedLabel(c.bedrooms)],
         ['building', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
         ['pin', 'Khu vực', dist],

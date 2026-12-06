@@ -117,7 +117,7 @@ def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
             "baths": parsed.get("bathrooms") if isinstance(parsed.get("bathrooms"), (int, float)) else None,
             "m2": parsed.get("area_m2") if isinstance(parsed.get("area_m2"), (int, float)) else None,
             "street": _clean_street(parsed.get("street")), "soon": bool(avail) and avail > today,
-            "photos": _photo_urls(r["photos"]),
+            "photos": _photo_urls(r["photos"]), "parsed": parsed,
         })
     return out
 
@@ -150,21 +150,22 @@ def _row(item, lang, slug):
         spec.append('<span class="v3-sp">%s%s</span>' % (svg("bath", 13), esc(_t("K14bath", lang, n=int(item["baths"])))))
     if item["m2"]:
         spec.append('<span class="v3-sp">%s%s</span>' % (svg("area", 13), esc(_t("K14m2", lang, n=("%g" % item["m2"])))))
-    where = ", ".join(x for x in (item["street"], item["area"]) if x)
-    spec_text = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", item["area"]) if x)
+    where = share.public_area_label(item.get("parsed") or {}, lang) or item["area"]   # same line as the detail (MFIX)
+    suffix = "?lang=en" if lang == "en" else ""
+    spec_text = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", where) if x)
     photo = item["photos"][0] if item["photos"] else ""
     ph = ('<span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">%s</span>%s<i class="v3-dot v3-dot--%s"></i></span>'
           % (svg("camera", 22), ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", dot))
     price = _price_text(item["price"], lang)
     search = " ".join((title, item["area"], item["street"])).lower()
     beds = "0" if item["ptype"] == "studio" or item["beds"] == 0 else ("%d" % item["beds"] if item["beds"] else "")
-    return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s">%s'
+    return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
             '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span></span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
         esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
-        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), ph, esc(title), "".join(spec), esc(spec_text), esc(label),
+        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), esc(label),
         ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "", esc(price))
 
 
