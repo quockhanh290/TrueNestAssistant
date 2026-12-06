@@ -1603,7 +1603,7 @@ class Handler(BaseHTTPRequestHandler):
         rate_kind = public_rate.kind_for(method, path)
         if rate_kind and not public_rate.allowed(rate_kind, self._client_ip()):
             log.warning("public_rate_hit kind=%s", rate_kind)
-            public_rate.record_hit(rate_kind, self._client_ip())   # SCRAPEALERT 06/12: bot ops, throttled
+            public_rate.note_cap_hit(rate_kind, self._client_ip())   # SCRAPEALERT 06/12: bot ops, throttled
             return self._json(429, {"error": "rate_limited"})
         if path.startswith("/media/") and not public_rate.referer_ok(self.headers.get("Referer"), self.headers.get("Host")):
             return self._json(403, {"error": "hotlink"})   # HOTLINK 06/12: an image embedded on another site

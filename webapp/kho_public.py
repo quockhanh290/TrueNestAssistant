@@ -45,11 +45,31 @@ DB_PATH = None          # None = the production database; a test points it at a 
 _rate = PersistentWindow("kho", PER_MINUTE, 60)    # SIPLIMIT: survives a restart
 
 
-def _rate_hit(ip):
-    """One visit from ``ip``; the per-minute limit is the admin setting KHO_WEB_PER_MINUTE (default 60)."""
+def _rate_hit(ip, kind="kho"):
+    """One visit from ``ip``; the per-minute limit is the admin setting KHO_WEB_PER_MINUTE (default 60).
+    OPS2 06/12: over the cap -> bot-ops alert (kind 'kho'), throttled in public_rate."""
     from db import settings
     _rate.limit = int(settings.get("KHO_WEB_PER_MINUTE"))
-    return _rate.hit(ip or "unknown", time.monotonic())
+    ok = _rate.hit(ip or "unknown", time.monotonic())
+    if not ok:
+        _cap_alert(ip, kind)
+    return ok
+
+
+def rate_hit_plain(ip, kind):
+    """The broker page /m/ shares the window but not the settings read (unchanged); same alert as _rate_hit."""
+    ok = _rate.hit(ip or "unknown", time.monotonic())
+    if not ok:
+        _cap_alert(ip, kind)
+    return ok
+
+
+def _cap_alert(ip, kind):
+    try:
+        import public_rate
+        public_rate.note_cap_hit(kind, ip)
+    except Exception:
+        logging.getLogger(__name__).warning("kho_public: cap alert failed", exc_info=True)
 _lock = threading.Lock()
 _cache = {}
 _renter_bot_missing_logged = False

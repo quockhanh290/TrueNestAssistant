@@ -153,6 +153,14 @@ def has_pass(uid, path=None):
 
 # --- the decision -------------------------------------------------------------------------------------------------
 
+def _note_bad_code(uid):
+    try:
+        from webapp import public_rate
+        public_rate.note_bad_link_code(uid)
+    except Exception:
+        log.warning("rentergate: bad-code count failed", exc_info=True)
+
+
 def _pre(uid, start_arg=None):
     """(decided, allowed, chat). decided=False means Telegram must be asked about `chat` (mode 2 only)."""
     if not isinstance(uid, int) or isinstance(uid, bool) or uid <= 0:
@@ -164,6 +172,8 @@ def _pre(uid, start_arg=None):
         except sqlite3.Error:
             log.warning("rentergate: pass for %s not recorded", uid, exc_info=True)
         return True, True, None
+    if start_arg and str(start_arg).startswith(("m_", "k_", "mb_")):
+        _note_bad_code(uid)   # OPS2 06/12: a deep-link code that names nothing
     current = mode()
     if current == MODE_OPEN or exempt(uid) or has_pass(uid):
         return True, True, None

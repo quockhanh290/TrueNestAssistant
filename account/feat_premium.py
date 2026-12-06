@@ -59,15 +59,27 @@ def _pilot_keyboard():
     ]])
 
 
+def _note_nonadmin(uid):
+    """OPS2 06/12: count a non-admin typing an admin command (bot-ops alert from the 3rd in 10 minutes)."""
+    try:
+        from webapp import public_rate
+        public_rate.note_nonadmin_command(uid)
+    except Exception:
+        pass
+
+
 async def cmd_pilot_mode(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Admin-only /pilotmode [on|off], backed by the shared DB switch."""
     uid = update.effective_user.id
     args = getattr(ctx, "args", None) or []
     if args and args[0].lower() in ("on", "off"):
         result = gate.set_pilot_mode(uid, args[0].lower() == "on")
+        if result.get("kind") == "not_admin":
+            _note_nonadmin(uid)
         await update.message.reply_text(result.get("text_vi") or _pilot_text(result["enabled"]))
         return
     if not gate.is_admin(uid):
+        _note_nonadmin(uid)
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     await update.message.reply_text(
@@ -305,6 +317,7 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Admin activates Premium for 30 days."""
     uid = update.effective_user.id
     if not config.is_admin(uid):
+        _note_nonadmin(uid)
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     args = (ctx.args or [])
@@ -349,11 +362,14 @@ async def cmd_test_tier(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     args = getattr(ctx, "args", None) or []
     if args:
         result = brokers.set_test_tier(uid, args[0].lower())
+        if result.get("kind") == "not_admin":
+            _note_nonadmin(uid)
         await update.message.reply_text(
             result["text_vi"] if result["kind"] != "ok" else _test_tier_text(result))
         return
     if not config.is_admin(uid):
         result = brokers.set_test_tier(uid, "free")
+        _note_nonadmin(uid)
         await update.message.reply_text(result["text_vi"])
         return
     current = gate.effective_tier(uid)

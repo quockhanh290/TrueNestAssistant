@@ -135,6 +135,62 @@ def record_hit(kind, ip, now=None):
     return text
 
 
+# ---- OPS2 06/12: probing by account (admin commands, wrong deep-link codes). Same bot-ops channel and caps; the
+# account id is hashed with the kind, only its last 4 digits are in the text.
+PROBE_ADMIN_MIN = 3          # a non-admin typing admin commands: report from the 3rd time in 10 minutes
+PROBE_CODE_MIN = 10          # wrong m_/k_/mb_ codes: from the 10th in 10 minutes
+_PROBE_TEXT = {
+    "admin": "Cảnh báo dò lệnh: tài khoản …{tail} gõ lệnh quản trị {n} lần trong 10 phút (không phải admin).",
+    "code": "Cảnh báo dò mã: …{tail} đoán sai mã liên kết {n} lần trong 10 phút.",
+}
+
+
+def id_tail(uid):
+    digits = "".join(c for c in str(uid) if c.isdigit())
+    return digits[-4:] if digits else "????"
+
+
+def record_probe(kind, uid, threshold, now=None):
+    """Count one event of `kind` for this account; from `threshold` events in 10 minutes send one bot-ops message
+    (max one per account+kind per hour, 20 per hour overall). Returns the text sent, or None. Never raises."""
+    try:
+        now = time.monotonic() if now is None else now
+        d = _digest("%s:%s" % (kind, uid))
+        hits = [t for t in _hits.get((d, kind), []) if now - t < HIT_WINDOW]
+        hits.append(now)
+        _hits[(d, kind)] = hits
+        if len(hits) < threshold or now - _last_alert.get(d, -1e18) < ALERT_PER_IP:
+            return None
+        _alert_times[:] = [t for t in _alert_times if now - t < 3600.0]
+        if len(_alert_times) >= ALERT_GLOBAL_MAX:
+            return None
+        _last_alert[d] = now
+        _alert_times.append(now)
+        text = _PROBE_TEXT[kind].format(tail=id_tail(uid), n=len(hits))
+        _send(text)
+        return text
+    except Exception:
+        logging.getLogger(__name__).warning("public_rate: probe count failed", exc_info=True)
+        return None
+
+
+def note_nonadmin_command(uid):
+    return record_probe("admin", uid, PROBE_ADMIN_MIN)
+
+
+def note_bad_link_code(uid):
+    return record_probe("code", uid, PROBE_CODE_MIN)
+
+
+def note_cap_hit(kind, ip):
+    """record_hit that can never break the 429 it sits next to."""
+    try:
+        return record_hit(kind, ip)
+    except Exception:
+        logging.getLogger(__name__).warning("public_rate: cap alert failed", exc_info=True)
+        return None
+
+
 # ---- hotlink guard for /media (HOTLINK 06/12)
 _OWN_SUFFIXES = ("truenest.vn", "telegram.org", "t.me")
 
