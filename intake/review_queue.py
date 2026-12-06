@@ -18,6 +18,7 @@ import db
 import db.listing_dupupdate as dupupdate
 import db.listing_rules as listing_rules
 import db.paste_drafts as paste_drafts
+from db import listing_history
 from media import listing_photos
 from intake import bundle70
 from intake import parser as listing_parser
@@ -660,7 +661,8 @@ def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
         status="draft", content_hash=chash, lenient=True,
         source_channel=channel_of_source(forward_source))
     if duplicate_of:
-        db.update_listing(listing_id, duplicate_of=duplicate_of)
+        with listing_history.change_source("dedup_merge", actor_id=uid, src_listing_id=duplicate_of):
+            db.update_listing(listing_id, duplicate_of=duplicate_of)
     if paste_draft_id:
         db.finish_kept(uid, paste_draft_id)
     return {"ok": True, "listing_id": listing_id, "dropped": dropped,
@@ -1108,7 +1110,9 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
         new = db.get_listing(draft_id)
         if (new and new.get("broker_id") == broker_id and new.get("status") != "deleted"
                 and not db.discard_unsubmitted_draft(draft_id, broker_id)):
-            db.update_listing(draft_id, status="deleted", duplicate_of=old_id)
+            with listing_history.change_source("dedup_merge", actor_id=broker_id, src_listing_id=old_id,
+                                               src_broker_id=broker_id):
+                db.update_listing(draft_id, status="deleted", duplicate_of=old_id)
             dupupdate.close_holds_for_gone_listing(draft_id)
     if still_available:
         status_result = {"ok": True, "kind": "refreshed"}

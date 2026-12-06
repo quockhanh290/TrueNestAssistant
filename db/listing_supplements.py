@@ -127,7 +127,15 @@ def resolve_supplement_conflict(broker_id, token, *, change, source="bot"):
             "value": value, "result": result}
 
 
-def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
+def apply_listing_supplement(broker_id, listing_id, text, *, source="bot", **kw):
+    """LISTINGHIST: the broker's own supplement text is 'broker_edit' (its machine-read amenities stay
+    'ai_reparse' inside apply_reread_amenities)."""
+    from . import listing_history
+    with listing_history.change_source("broker_edit", actor_id=broker_id):
+        return _apply_listing_supplement(broker_id, listing_id, text, source=source, **kw)
+
+
+def _apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
                              allow_explicit_correction=True,
                              force_correction=False, candidates=None):
     """Apply missing values and return non-explicit conflicts without overwriting."""

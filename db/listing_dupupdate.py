@@ -488,7 +488,16 @@ def nothing_new(change, fill, photos_new):
     return not change and not fill and not photos_new
 
 
-def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
+def update_listing_from_duplicate(broker_id, old_id, **kw):
+    """LISTINGHIST: every write of a duplicate update (fields, photos, text, reopen, the new copy
+    marked deleted) is history source 'dedup_merge', with the new post and its broker as the source."""
+    from . import listing_history
+    with listing_history.change_source("dedup_merge", actor_id=broker_id,
+                                       src_listing_id=kw.get("source_listing_id"), src_broker_id=broker_id):
+        return _update_listing_from_duplicate(broker_id, old_id, **kw)
+
+
+def _update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                                   photos=(), photo_hashes=None, source,
                                   source_listing_id=None, paste_draft_id=None,
                                   publish=True, accept_fields=None, accept_fill=None,

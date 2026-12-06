@@ -1456,7 +1456,9 @@ def apply_reread_amenities(listing_id, new_auto):
         else:
             parsed.pop(key, None)
     if changed:
-        db.update_listing(listing_id, parsed=parsed)
+        from db import listing_history
+        with listing_history.change_source("ai_reparse"):     # LISTINGHIST: machine read of the text
+            db.update_listing(listing_id, parsed=parsed)
     return changed
 
 

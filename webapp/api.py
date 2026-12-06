@@ -745,6 +745,12 @@ def _queue_default_offer(broker_id, changed_pairs):
 
 def update_listing(broker_id, listing_id, fields, expected=None, duplicate_action="ask"):
     """PUT /api/listing/<id>  — fields: {name: value}"""
+    from db import listing_history
+    with listing_history.change_source("broker_edit", actor_id=broker_id):     # LISTINGHIST
+        return _update_listing(broker_id, listing_id, fields, expected, duplicate_action)
+
+
+def _update_listing(broker_id, listing_id, fields, expected=None, duplicate_action="ask"):
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
     if duplicate_action not in ("ask", "new"):

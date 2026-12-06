@@ -778,6 +778,8 @@ def init_db(path=None):
         broker_page.migrate(conn)     # BROKER-KHO: trang /m/<tên>
         from . import pending_asks
         pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
+        from . import listing_history
+        listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
