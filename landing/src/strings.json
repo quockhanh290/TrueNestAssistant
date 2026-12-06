@@ -63,8 +63,8 @@
   "en": "Take in and standardize rental listings"
  },
  "idx.017": {
-  "vi": "Tạo tin mới hoặc chuyển tiếp tin đăng từ Telegram, WhatsApp, Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự động trích xuất thông tin và tạo trang tin cho thuê chuyên nghiệp trong hệ thống quản lý của riêng bạn để bạn kiểm tra.",
-  "en": "Create a new listing or forward a post from Telegram, WhatsApp or Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy extracts the details automatically and builds a professional listing page in your own management system for you to check."
+  "vi": "Tạo tin mới hoặc chuyển tiếp tin đăng từ Telegram, WhatsApp, Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự động trích xuất thông tin và tạo trang tin cho thuê chuyên nghiệp trong hệ thống quản lý của riêng bạn.",
+  "en": "Create a new listing or forward a post from Telegram, WhatsApp or Zalo. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy extracts the details automatically and builds a professional listing page in your own management system."
  },
  "idx.018": {
   "vi": "Khớp yêu cầu thuê của khách với thông tin nhà cho thuê tự động",
@@ -101,10 +101,6 @@
  "idx.026": {
   "vi": "Hệ thống công cụ giúp vận hành công việc bài bản.",
   "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy also helps with these."
- },
- "idx.027": {
-  "vi": "Quản lý nguồn nhà cho thuê",
-  "en": "Your homes"
  },
  "idx.028": {
   "vi": "Phát hiện và cập nhật tin cho thuê trùng lặp",
@@ -395,14 +391,6 @@
  "idx.101": {
   "vi": "Thanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán; mỗi tài khoản được dùng thử một lần trong {{N:trial_days}} ngày.",
   "en": "{{N:trial_days}}-day trial. Paid ahead every 30 days, no auto-renewal."
- },
- "idx.102": {
-  "vi": "Phí giới thiệu khách",
-  "en": "Client referral fee"
- },
- "idx.103": {
-  "vi": "Phí {{n:fee_rate_pct}}% tính trên hoa hồng thực nhận (không tính trên giá thuê) khi khách do TrueNest giới thiệu chốt hợp đồng trong vòng {{n:fee_window_days}} ngày, áp dụng cho bất kỳ căn nào kể cả nguồn nhà của riêng bạn. Quy định này áp dụng cho cả hai gói và không tính đối với khách do bạn tự tìm.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.{{/when}}",
-  "en": "A client TrueNest introduced who signs within {{n:fee_window_days}} days: a {{n:fee_rate_pct}}% fee on your commission, on every plan.{{when:fee_waived}} Not charged during the pilot.{{/when}}"
  },
  "idx.104": {
   "vi": "<a href=\"TrueNest-dieu-khoan.html#goi\">Xem chi tiết quyền lợi và giới hạn các gói</a>",
@@ -745,8 +733,8 @@
   "en": "Short answers about Daisy, Ember, fees and data. The full details are in the Terms."
  },
  "hd.004": {
-  "vi": "Bản nháp · 03/12/2026",
-  "en": "Draft · 3 Dec 2026"
+  "vi": "Cập nhật · 06/12/2026",
+  "en": "Updated · 6 Dec 2026"
  },
  "hd.005": {
   "vi": "Chủ đề",
@@ -993,8 +981,8 @@
   "en": "Short, and written from how Daisy and Ember actually work. The numbers on this page are the settings the system currently applies."
  },
  "dk.004": {
-  "vi": "Bản nháp · 03/12/2026",
-  "en": "Draft · 3 Dec 2026"
+  "vi": "Cập nhật · 06/12/2026",
+  "en": "Updated · 6 Dec 2026"
  },
  "dk.005": {
   "vi": "Mục lục",
@@ -1585,8 +1573,8 @@
   "en": "Get renters through the TrueNest system who match your rental listings*"
  },
  "idx.190": {
-  "vi": "* Có phí giới thiệu khách: {{n:fee_rate_pct}}% trên hoa hồng thực nhận khi khách do TrueNest giới thiệu chốt hợp đồng trong vòng {{n:fee_window_days}} ngày. Xem chi tiết bên dưới.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.{{/when}}",
-  "en": "* A client referral fee applies: {{n:fee_rate_pct}}% of the commission you actually receive when a client introduced by TrueNest signs within {{n:fee_window_days}} days. Details below.{{when:fee_waived}} During the pilot, TrueNest waives this fee.{{/when}}"
+  "vi": "* Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.",
+  "en": "* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days."
  },
  "dk.125": {
   "vi": "Kho tin cho thuê chung của TrueNest",
@@ -1595,5 +1583,9 @@
  "dk.126": {
   "vi": "TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê nằm trong danh mục quản lý của môi giới để đưa lên trang kho chung của TrueNest. Kho chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
   "en": "TrueNest has full rights to use information about the rentals in an agent's managed list to publish them on TrueNest's shared listings board. The board shows only the price, photos, details, a ward-level map and the agent's public name; phone number, Zalo, house number, street name and the original post are never shown."
+ },
+ "idx.191": {
+  "vi": "Khách từ TrueNest",
+  "en": "Renters from TrueNest"
  }
 }

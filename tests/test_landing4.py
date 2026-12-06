@@ -254,18 +254,15 @@ class TestLandingBuild(unittest.TestCase):
     def test_waiver_sentences_word_for_word(self):
         # Khanh 06/12: the three sentences already on the landing, shown only while the fee is waived
         spans = {n: re.findall(r'<span data-when="fee_waived">(.*?)</span>', h) for n, h in self.html.items()}
-        # LANDINGGOPY 06/12: the Free plan's note repeats the waiver (vi + en) ahead of the fee block
-        self.assertEqual(spans["index.html"], [" Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
-                                               " During the pilot, TrueNest waives this fee.",
-                                               " Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
-                                               " Not charged during the pilot."])
+        # Khanh 06/12: the «Phí giới thiệu khách» block is gone and the Free plan's * note has no waiver sentence
+        self.assertEqual(spans["index.html"], [])
         self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.",
                                                           " During the pilot, TrueNest does not charge this fee yet."] * 2)
         self.assertEqual(spans["TrueNest-dieu-khoan.html"], [])
 
     def test_waiver_printed_hidden_when_the_fee_is_charged(self):
         html = (_build({"fee_waived": False}) / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 4)
+        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 0)   # Hỏi đáp keeps its own
 
     def test_khanh_copy_edits_06_12(self):
         """LANDINGGOPY 06/12: Khanh's approved copy (list A, C; B not done)."""
@@ -276,10 +273,15 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn('<li class="hl"><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
                       'mục cho thuê của bạn*</span>', free)
         self.assertLess(free.index("Khách từ TrueNest"), free.index("</ul>"))
-        note = re.search(r'<p data-l="vi" class="pn">\* Có phí giới thiệu khách: (.*?)</p>', free).group(1)
+        note = re.search(r'<p data-l="vi" class="pn xs">(\* Phí .*?)</p>', free).group(1)
+        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách "
+                         "do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.")
         self.assertIn("<!--n:fee_rate_pct-->", note)
         self.assertIn("<!--n:fee_window_days-->", note)
-        self.assertIn("Xem chi tiết bên dưới.", note)
+        note_en = re.search(r'<p data-l="en" class="pn xs">(\* A .*?)</p>', free).group(1)
+        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note_en), "* A 30% fee applies to your actual commission for "
+                         "clients TrueNest introduced who sign within 90 days.")
+        self.assertNotIn("data-when", free)
         self.assertIn("Miễn phí trọn đời. Premium khi cần nhiều hơn.", idx)
         # 17: Ember keeps «Sắp ra mắt» but loses the sync sentence and the invited-only paragraph, both languages
         ember = idx[idx.index('id="kh"'):]
@@ -309,6 +311,45 @@ class TestLandingBuild(unittest.TestCase):
         pre = idx[idx.index('id="plan-pre"'):]
         self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index("</ul>")])
         self.assertIn("Your own personal agent page", pre[:pre.index("</ul>")])
+        # A.8 (Khanh 06/12 sửa lại): Bước 1 bỏ «để bạn kiểm tra», bản Anh bỏ «for you to check»
+        self.assertIn("trong hệ thống quản lý của riêng bạn.</p>", idx)
+        self.assertIn("in your own management system.</p>", idx)
+        self.assertNotIn("để bạn kiểm tra", idx)
+        self.assertNotIn("for you to check", idx)
+        # Khanh 06/12: #mg-more bỏ nhãn nhóm đầu «Quản lý nguồn nhà cho thuê» / «Your homes», giữ nhãn thứ hai
+        more = idx[idx.index('id="mg-more"'):]
+        self.assertEqual(re.findall(r'<p class="mgh"><span data-l="vi">(.*?)</span>', more),
+                         ["Kết nối và chăm sóc khách hàng"])
+        self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
+        # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
+        for html in (dk, hd):
+            self.assertIn("Cập nhật · 06/12/2026", html)
+            self.assertIn("Updated · 6 Dec 2026", html)
+        for html in (idx, hd, dk):
+            self.assertNotIn("Bản nháp", html)
+            self.assertNotIn("Draft", html)
+        self.assertIn("tin mới được giữ ở dạng nháp", dk)
+        # Khanh 06/12: ghi chú * nghiêng cỡ nhỏ (lớp xs chung với ghi chú minh hoạ)
+        self.assertEqual(free.count('class="pn xs"'), 4)        # * note + plan link, vi + en
+        # Khanh 06/12: no fee block under the plans; the plan link sits at the end of both boxes
+        plans = idx[idx.index('id="mg-plans"'):]
+        plans = plans[:plans.index("</section>")]
+        self.assertNotIn("Phí giới thiệu khách", plans)
+        self.assertNotIn("Client referral fee", plans)
+        self.assertNotIn('class="fee"', plans)
+        self.assertEqual(plans.count('#goi">Xem chi tiết quyền lợi và giới hạn các gói</a>'), 2)
+        self.assertIn('<p data-l="en" class="pn xs"><a href="TrueNest-dieu-khoan.html#goi">See plan benefits and limits</a></p></div>', free)
+        self.assertIn('<p data-l="en" class="pn"><a href="TrueNest-dieu-khoan.html#goi">See plan benefits and limits</a></p></div></div>', plans)
+        self.assertNotIn("Details below", plans)
+        # Khanh 06/12: gói Premium — «Được báo khách mới trước» xuống cuối dưới nhãn «Khách từ TrueNest», tô nổi;
+        # «Trang môi giới cá nhân mang tên bạn» tô nổi tại chỗ; cùng lớp hl với dòng tô nổi gói Miễn phí
+        pre = idx[idx.index('id="plan-pre"'):]
+        pre = pre[:pre.index("</ul>")]
+        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', pre)
+        self.assertEqual(items[-2:], [(' class="pg"', "Khách từ TrueNest"), (' class="hl"', "Được báo khách mới trước (vài giây)")])
+        self.assertIn((' class="hl"', "Trang môi giới cá nhân mang tên bạn"), items)
+        self.assertEqual(sum(1 for c, _ in items if c == ' class="hl"'), 2)
+        self.assertIn('<span data-l="en">Renters from TrueNest</span>', pre)
         # B not done: the Free plan still says «tin mới mỗi giờ»
         self.assertIn("tin mới mỗi giờ", free)
 
@@ -326,7 +367,7 @@ class TestLandingBuild(unittest.TestCase):
         hd = (dist / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
         self.assertIn('<span data-n="premium_price_vnd">1.990.000 ₫</span>', idx)
         self.assertIn("Phí <!--n:fee_rate_pct-->27,5<!--/n-->%", idx)
-        self.assertIn("a <!--n:fee_rate_pct:en-->27.5<!--/n-->% fee", idx)
+        self.assertIn("* A <!--n:fee_rate_pct:en-->27.5<!--/n-->% fee", idx)        # Free plan * note
         self.assertIn('<span data-n="premium_price_vnd" data-nl="en">1,990,000 ₫</span>', hd)
         self.assertIn("<!--n:photo_daily_cap-->1.200<!--/n--> ảnh", hd)
 
