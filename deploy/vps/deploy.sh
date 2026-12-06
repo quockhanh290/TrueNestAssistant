@@ -6,14 +6,23 @@
 #   3. kiem khoi (compileall + import cac module chinh) TRUOC khi doi symlink
 #   4. dung dich vu cua env (bot tat em) -> db.migrate (tu sao luu) -> doi symlink nguyen tu -> start
 #   5. cho health toi da 60 s; hong thi quay symlink ve ban truoc, start lai, exit 1
-#   6. giu 5 release gan nhat (khong xoa ban dang duoc env nao tro toi)
+#   6. giu 5 release gan nhat (khong xoa ban dang duoc env nao tro toi, hay dang co tien trinh chay trong do)
+# BRIDGEKEEP 06/12: cau Zalo/WhatsApp (truenest-zalo@/truenest-wa@) KHONG dung/start neu cac tep cau nap
+#   (deploy/vps/bridge_deps.py) giong het giua release cau dang chay va release moi: cau chay tiep release cu.
+#   Ep khoi dong lai: tham so thu 3 --restart-bridges hoac TN_BRIDGE_RESTART=1.
 # Con tro moi truong: /opt/truenest/app/current/<env> -> ../../releases/<hash>
 # Bien dung cho kiem thu: TN_ROOT TN_ETC TN_VAR TN_SKIP_FETCH=1 TN_SKIP_DEPS=1 TN_HEALTH_WAIT TN_KEEP
 # KHONG BAO GIO in noi dung tep env (chi doc ra BOT_DB_PATH).
 set -euo pipefail
 
 REF="${1:-}"; ENVN="${2:-}"
-[ -n "$REF" ] && [ -n "$ENVN" ] || { echo "dung: deploy.sh <hash|main> <env>" >&2; exit 2; }
+# BRIDGEKEEP 06/12: tham so thu 3 --restart-bridges (hoac TN_BRIDGE_RESTART=1) = ep khoi dong lai cau Zalo/WA
+case "${3:-}" in
+  "") ;;
+  --restart-bridges) TN_BRIDGE_RESTART=1 ;;
+  *) echo "dung: deploy.sh <hash|main> <env> [--restart-bridges]" >&2; exit 2 ;;
+esac
+[ -n "$REF" ] && [ -n "$ENVN" ] || { echo "dung: deploy.sh <hash|main> <env> [--restart-bridges]" >&2; exit 2; }
 [[ "$ENVN" =~ ^[a-z][a-z0-9]{0,20}$ ]] || { echo "ten env khong hop le: $ENVN" >&2; exit 2; }
 [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,100}$ ]] || { echo "ref khong hop le" >&2; exit 2; }
 
@@ -189,19 +198,60 @@ PREV=""
 if [ -L "$CUR/$ENVN" ]; then PREV="$(readlink "$CUR/$ENVN")"; fi
 echo "ban truoc: ${PREV:-(chua co)}"
 
+# ---- 4b. BRIDGEKEEP: cau Zalo/WA chi khoi dong lai khi ma cau doi ----
+REL_REAL="$(readlink -f "$REL")"
+declare -A KEEPU=()      # unit cau duoc giu -> thu muc release no dang chay
+BRIDGE_SUMMARY=""
+bridge_of() { case "$1" in truenest-zalo@*) echo zalo ;; truenest-wa@*) echo wa ;; *) echo "" ;; esac; }
+unit_release() { # in <REL that>/<hash> ma MainPID cua unit dang chay (theo cwd); rong neu khong xac dinh
+  local pid cwd r
+  pid="$(systemctl show -p MainPID --value "$1" 2>/dev/null || echo 0)"
+  [ -n "$pid" ] && [ "$pid" != 0 ] || return 0
+  cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+  case "$cwd" in "$REL_REAL"/*) ;; *) return 0 ;; esac
+  case "$cwd" in *" (deleted)") return 0 ;; esac
+  r="${cwd#"$REL_REAL"/}"; r="${r%%/*}"
+  echo "$REL_REAL/$r"
+}
+bridge_note() { echo "$1"; BRIDGE_SUMMARY="$BRIDGE_SUMMARY$1"$'\n'; }
+kept() { [ -n "${KEEPU[$1]:-}" ]; }
+step "Cau Zalo/WhatsApp: giu hay khoi dong lai"
+for i in "${!UNITS[@]}"; do
+  b="$(bridge_of "${UNITS[$i]}")"; [ -n "$b" ] || continue
+  if [ "${TN_BRIDGE_RESTART:-0}" = 1 ]; then bridge_note "cau $b: khoi dong lai (ep --restart-bridges)"; continue; fi
+  if ! systemctl is-active --quiet "${UNITS[$i]}" 2>/dev/null; then bridge_note "cau $b: khoi dong lai (dang khong chay)"; continue; fi
+  rr="$(unit_release "${UNITS[$i]}")"
+  if [ -z "$rr" ] || [ ! -d "$rr" ]; then bridge_note "cau $b: khoi dong lai (khong xac dinh duoc release dang chay)"; continue; fi
+  if ! ch="$("$PY" "$DEST/deploy/vps/bridge_deps.py" changed "$rr" "$DEST" "$b")"; then
+    bridge_note "cau $b: khoi dong lai (loi khi so sanh tep)"; continue
+  fi
+  if [ -z "$ch" ]; then
+    KEEPU["${UNITS[$i]}"]="$rr"
+    bridge_note "cau $b: giu (khong doi), chay tiep release $(basename "$rr")"
+  else
+    n="$(printf '%s\n' "$ch" | wc -l | tr -d ' ')"
+    first="$(printf '%s\n' "$ch" | head -n 5 | tr '\n' ' ' || true)"
+    bridge_note "cau $b: khoi dong lai (doi: ${first% }$([ "$n" -gt 5 ] && echo " ... tong $n tep" || true))"
+  fi
+done
+
 flip() { # flip <muc tieu tuong doi> : doi symlink nguyen tu
   ln -sfn "$1" "$CUR/.$ENVN.new"
   mv -T "$CUR/.$ENVN.new" "$CUR/$ENVN"
 }
 stop_all() {
   local i
-  for ((i = ${#NAMES[@]} - 1; i >= 0; i--)); do "$OPSCTL" stop "${NAMES[$i]}" || true; done
+  for ((i = ${#NAMES[@]} - 1; i >= 0; i--)); do
+    kept "${UNITS[$i]}" && continue   # cau giu nguyen: khong dung
+    "$OPSCTL" stop "${NAMES[$i]}" || true
+  done
 }
 start_all() {
   local i rc=0
-  # web truoc, roi bot, worker sau cung
+  # web truoc, roi bot, worker sau cung; cau duoc giu thi khong dung toi
   for i in "${!NAMES[@]}"; do [ "${KINDS[$i]}" = web ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }; done
   for i in "${!NAMES[@]}"; do
+    kept "${UNITS[$i]}" && continue
     [ "${KINDS[$i]}" != web ] && [ "${KINDS[$i]}" != worker ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }
   done
   for i in "${!NAMES[@]}"; do
@@ -245,6 +295,8 @@ unit_in_release() { # unit_in_release <unit> -> 0 dung/khong kiem duoc, 1 lech
 verify_release() {
   local i bad=0
   for i in "${!UNITS[@]}"; do
+    # BRIDGEKEEP: cau duoc giu co y chay release cu (tep cau giong het) -> khong restart
+    if kept "${UNITS[$i]}"; then echo "${NAMES[$i]}: giu o release $(basename "${KEEPU[${UNITS[$i]}]}") (co y)"; continue; fi
     unit_in_release "${UNITS[$i]}" && continue
     echo "restart ${NAMES[$i]} vi dang chay release cu" >&2
     "$OPSCTL" restart "${NAMES[$i]}" || true
@@ -291,6 +343,14 @@ fi
 # ---- 6. don dep ----
 step "Giu $KEEP release gan nhat"
 IN_USE="$(for l in "$CUR"/*; do [ -L "$l" ] && basename "$(readlink -f "$l")"; done || true)"
+# BRIDGEKEEP: release ma tien trinh nao do con chay trong (cwd), vd cau Zalo/WA duoc giu, cung khong xoa
+RUNNING_REL="$(for p in /proc/[0-9]*; do
+  c="$(readlink "$p/cwd" 2>/dev/null || true)"
+  case "$c" in "$REL_REAL"/*) r="${c#"$REL_REAL"/}"; r="${r%%/*}"
+    case "$r" in *" (deleted)") ;; *) echo "$r" ;; esac ;; esac
+done | sort -u || true)"
+KEPT_REL="$(for u in "${!KEEPU[@]}"; do basename "${KEEPU[$u]}"; done || true)"
+IN_USE="$(printf '%s\n%s\n%s\n' "$IN_USE" "$RUNNING_REL" "$KEPT_REL" | grep -v '^$' | sort -u || true)"
 mapfile -t OLD < <(cd "$REL" && ls -1dt -- */ 2>/dev/null | sed 's#/$##' | grep -E '^[0-9a-f]{12}$' | tail -n +"$((KEEP + 1))" || true)
 for d in "${OLD[@]}"; do
   if grep -qx -- "$d" <<<"$IN_USE"; then echo "giu $d (dang duoc tro toi)"; continue; fi
@@ -307,5 +367,7 @@ STALE="$(for p in /proc/[0-9]*; do
 done || true)"
 if [ -n "$STALE" ]; then echo "CANH BAO: tien trinh chay tu release da xoa:" >&2; echo "$STALE" >&2
 else echo "tien trinh chay tu release da xoa: khong co"; fi
+# in lai quyet dinh cau o cuoi: deploy-staging.ps1/deploy-prod.ps1 chi hien vai dong cuoi
+[ -z "$BRIDGE_SUMMARY" ] || printf '%s' "$BRIDGE_SUMMARY"
 RESULT=ok
 echo "Xong."

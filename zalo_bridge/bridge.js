@@ -30,6 +30,7 @@ const { loginWithQr } = require("./qrlogin.js");
 const { backoffMs, loginSaved, watchListener } = require("./session.js");
 const { createStatus } = require("./status.js");
 const groupProbe = require("./groupprobe.js");
+const { logMsgio } = require("./msgio.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -121,6 +122,9 @@ function normalize(api, core, msg) {
   // ZALOGROUP probe (off by default): one structure-only log line per group message, then stop.
   if (msg.type === ThreadType.Group && groupProbe.enabled()) { groupProbe.logGroupProbe(msg); return; }
   if (msg.isSelf) return;
+  logMsgio("in", msg.type === ThreadType.Group ? "group"
+    : (typeof (msg.data && msg.data.content) === "string" ? "text" : String((msg.data && msg.data.msgType) || "media")),
+  msg.data && msg.data.msgId, console.log, msg.data && msg.data.ts);
   if (msg.type === ThreadType.Group) {           // SILENCE3: never answer in the group; tell the sender privately
     const gsender = String((msg.data && msg.data.uidFrom) || "");
     if (gsender) Promise.resolve(core.handleGroupMessage(gsender)).catch(() => {});
@@ -185,7 +189,9 @@ function startListening(api) {
       const payload = { msg: text };
       if (quote) payload.quote = quote;
       if (styles) payload.styles = styles;
-      return await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
+      const res = await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
+      logMsgio("out", "text", res && res.message ? res.message.msgId : "");
+      return res;
     },
     download: async (url) => {
       try {

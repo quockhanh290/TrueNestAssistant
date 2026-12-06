@@ -22,7 +22,7 @@ def test_ops_unit_restarted_on_staging_deploy():
 
 
 def test_stale_cwd_report_after_prune_is_warning_only():
-    i = SRC.index("(deleted)")
+    i = SRC.rindex("(deleted)")  # BRIDGEKEEP 06/12: "(deleted)" nay con xuat hien o buoc chon cau / IN_USE
     tail = SRC[i:]
     assert "CANH BAO" in tail and "exit 1" not in tail.split("Xong.")[0]
     assert tail.index("RESULT=ok") > 0
