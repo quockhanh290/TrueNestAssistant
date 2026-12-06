@@ -62,6 +62,20 @@ Nhận xét đo được trên chính mẫu:
 - Ảnh 14: ở bề rộng bong bóng chat (~290 px) chữ nhỏ trong ảnh `/s/` tổng hợp **không đọc được**, chỉ đọc được giá; Telegram đã in tên + giá thành chữ ngay trên ảnh. Vì vậy có hai lựa chọn cho `/s/`: giữ nguyên ảnh căn như bây giờ (đơn giản, không phải dựng ảnh), hoặc ảnh căn + một nhãn giá lớn.
 - Chữ trong ảnh giới thiệu, og:description landing và nhãn trong ảnh là **chữ mẫu, chưa duyệt**; tiếng Anh trong ảnh Ember lấy từ mô tả ngắn đã duyệt của Ember.
 
+## 2b. Vòng 2 (05/12, sau ý Khanh)
+Khanh đã quyết: `/s/` giữ ảnh căn như hiện tại (ảnh 10 và 14 không dùng nữa); chữ trong ảnh 07 và 09 đã duyệt nguyên văn; `/kho` dùng lại og của landing; ảnh ops tạm giữ. Khanh muốn xem thêm logo và thêm kiểu robot. Mỗi ảnh logo (cả A/B/C dựng lại) giờ có thêm cỡ 16 px, 32 px và ảnh tròn trong danh sách chat.
+
+| Số | Ảnh | Nhận xét đo trên mẫu |
+|---|---|---|
+| 17 | Logo D: chữ T, giữa thanh ngang nhô thành mái | rõ ở 16 px; vẫn có thể đọc thành mũi tên lên |
+| 18 | Logo E: chìa khoá, đầu chìa là ngôi nhà | ở 16 px mất răng chìa khoá |
+| 19 | Logo F: khung cửa sổ vòm | ở 16 px còn thấy khung và chữ thập |
+| 20 | Logo G: dấu ghim vị trí có ngôi nhà | dễ hiểu nhất; giống nhiều app bản đồ, bất động sản |
+| 21 | Logo H: chỉ dùng chữ, ô nhỏ ghi “tn” | ở 16 px chữ tn sát mức đọc được |
+| 22–25 | Robot Daisy: đầu tròn, mắt màn hình, khối đặc, nét đơn giản | 640×640 |
+| 26–27 | Robot Ember: đầu tròn có ăng-ten lửa (nền mực), khối đặc mắt lửa (nền cam nhạt) | 640×640 |
+| 28 | So sánh 8 ảnh đại diện (robot hiện tại, 4 robot Daisy mới, lửa, 2 robot Ember) trong danh sách chat ở 54/28/20 px | 390×844 |
+
 ## 3. Bước Khanh tự làm trong BotFather (sau khi duyệt, không làm bằng API)
 Với mỗi bot (staging trước, bot thật sau):
 1. `/setuserpic` → chọn bot → gửi ảnh 04 (Daisy), 05 (Ember) hoặc 06 (ops) **dạng ảnh**, không dạng tệp.

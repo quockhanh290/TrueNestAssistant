@@ -39,6 +39,67 @@ SHIELD = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
           '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>')
 
 
+# 05/12 vong 2 (Khanh: «Them option di»): 5 phuong an moi, khac han A/B/C. Ve trong o 64x64, {fg} = mau net, {bg} = mau nen.
+NEW_MARKS = {
+    # D: chu T, thanh ngang la mai nha
+    "D": ('<path d="M10 24 H22 L32 14 L42 24 H54" fill="none" stroke="{fg}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+          '<path d="M32 26 V52" stroke="{fg}" stroke-width="7" stroke-linecap="round"/>'),
+    # E: chia khoa, dau chia la ngoi nha
+    "E": ('<path d="M9 30 L19 21 L29 30 V43 H9 Z" fill="none" stroke="{fg}" stroke-width="5" stroke-linejoin="round"/>'
+          '<path d="M29 36 H55 M47 36 V44 M54 36 V42" stroke="{fg}" stroke-width="5" stroke-linecap="round"/>'
+          '<circle cx="19" cy="34" r="3" fill="{fg}"/>'),
+    # F: khung cua so vom, bon o kinh
+    "F": ('<path d="M16 52 V30 A16 16 0 0 1 48 30 V52 Z" fill="none" stroke="{fg}" stroke-width="5" stroke-linejoin="round"/>'
+          '<path d="M32 15 V52 M16 34 H48" stroke="{fg}" stroke-width="4.5"/>'),
+    # G: ghim vi tri, ruot la ngoi nha
+    "G": ('<path d="M32 58 C32 58 51 40 51 26 A19 19 0 0 0 13 26 C13 40 32 58 32 58 Z" fill="{fg}"/>'
+          '<path d="M23 28 L32 20 L41 28 V37 H23 Z" fill="{bg}"/>'),
+    # H: chi chu, o nho ghi "tn"
+    "H": '<text x="32" y="43" text-anchor="middle" font-family="SG" font-weight="700" font-size="34" letter-spacing="-1.5" fill="{fg}">tn</text>',
+}
+
+
+# 05/12 vong 2 (Khanh: «Cho them cac option robot khac»): cac kieu robot, khung 24x24, {bg} = mau nen de khoet mat.
+_S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg>'
+ROBOTS = {
+    "dau-tron": _S % ('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6V3.6"/><circle cx="12" cy="2.6" r="1.1" fill="currentColor"/>'
+                      '<circle cx="9.3" cy="12.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.7" cy="12.8" r="1.3" fill="currentColor" stroke="none"/>'
+                      '<path d="M9.6 16.4 Q12 18.2 14.4 16.4"/>'),
+    "man-hinh": _S % ('<rect x="2.5" y="6.5" width="19" height="13" rx="3.5"/><rect x="5.5" y="9.5" width="13" height="7" rx="2" fill="currentColor" stroke="none"/>'
+                      '<path d="M8 6.5 6 3.5M16 6.5l2-3"/><path d="M9.5 12v2M14.5 12v2" stroke="{bg}" stroke-width="2.2"/>'),
+    "khoi": ('<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="4.5" fill="currentColor"/>'
+             '<rect x="10.8" y="3" width="2.4" height="4.5" rx="1" fill="currentColor"/><circle cx="12" cy="2.8" r="1.8" fill="currentColor"/>'
+             '<rect x="6.5" y="11" width="3.6" height="4.6" rx="1.8" fill="{bg}"/><rect x="13.9" y="11" width="3.6" height="4.6" rx="1.8" fill="{bg}"/>'
+             '<rect x="1" y="12" width="2.4" height="5" rx="1.2" fill="currentColor"/><rect x="20.6" y="12" width="2.4" height="5" rx="1.2" fill="currentColor"/></svg>'),
+    "net-don": _S % ('<rect x="4" y="8" width="16" height="11" rx="5.5"/><path d="M12 8V4.5"/>'
+                     '<circle cx="9" cy="13.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1.4" fill="currentColor" stroke="none"/>'),
+    # Ember: robot dau tron, dau ang-ten la ngon lua nho
+    "ember-ang-ten-lua": _S % ('<circle cx="12" cy="14.5" r="7"/><path d="M12 7.5V5.8"/>'
+                               '<path d="M12 5.6c-1.5 0-2.3-1-2.3-2.1 0-1.2 1-1.8 1.6-3 .5 1 2.9 1.8 2.9 3 0 1.1-.8 2.1-2.2 2.1z" fill="currentColor" stroke="none"/>'
+                               '<circle cx="9.5" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r="1.3" fill="currentColor" stroke="none"/>'
+                               '<path d="M9.8 17.3 Q12 18.9 14.2 17.3"/>'),
+    # Ember: robot khoi, mat la hai ngon lua nho
+    "ember-khoi-mat-lua": ('<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="5" fill="currentColor"/>'
+                           '<rect x="10.8" y="2.5" width="2.4" height="4" rx="1" fill="currentColor"/>'
+                           '<path d="M8.6 16.4c-1.4 0-2.2-.9-2.2-2 0-1.4 1.3-2 1.9-3.6.6 1.1 2.5 2.1 2.5 3.6 0 1.1-.8 2-2.2 2z" fill="{bg}"/>'
+                           '<path d="M15.4 16.4c-1.4 0-2.2-.9-2.2-2 0-1.4 1.3-2 1.9-3.6.6 1.1 2.5 2.1 2.5 3.6 0 1.1-.8 2-2.2 2z" fill="{bg}"/></svg>'),
+}
+
+
+def robot(key, bg):
+    return ROBOTS[key].replace("{bg}", bg)
+
+
+ROBOT_AV = {  # (ten tep, nhan, icon, nen, net)
+    "d2": ("22-daisy-robot-2-dau-tron", "Daisy · đầu tròn", robot("dau-tron", C["clay"]), C["clay"], "#ffffff"),
+    "d3": ("23-daisy-robot-3-man-hinh", "Daisy · mắt màn hình", robot("man-hinh", C["clay"]), C["clay"], "#ffffff"),
+    "d4": ("24-daisy-robot-4-khoi", "Daisy · khối đặc", robot("khoi", C["clay"]), C["clay"], "#ffffff"),
+    "d5": ("25-daisy-robot-5-net-don", "Daisy · nét đơn giản", robot("net-don", C["clay"]), C["clay"], "#ffffff"),
+    "e2": ("26-ember-robot-ang-ten-lua", "Ember · robot ăng-ten lửa", robot("ember-ang-ten-lua", C["ink"]), C["ink"], C["clay_d"]),
+    "e3": ("27-ember-robot-khoi-mat-lua", "Ember · robot khối, mắt lửa", robot("ember-khoi-mat-lua", C["clay_d"]), C["clay_d"], C["on_clay_d"]),
+}
+
+
 def mark(kind, size, fg, bg=None):
     """Ba phuong an dau logo. kind: A (mai nha + to), B (nha ngu giac, tien hoa tu o vuong hien tai), C (vong to + trung)."""
     if kind == "A":
@@ -49,6 +110,9 @@ def mark(kind, size, fg, bg=None):
     elif kind == "B":
         inner = '<path d="M32 8 L56 26 L56 54 Q56 58 52 58 L12 58 Q8 58 8 54 L8 26 Z" fill="%s"/>' % fg
         box = ""
+    elif kind in NEW_MARKS:
+        inner = NEW_MARKS[kind].replace("{fg}", fg).replace("{bg}", bg or C["clay"])
+        box = '<rect width="64" height="64" rx="16" fill="%s"/>' % bg if bg else ""
     else:
         inner = ('<path d="M10 34 A22 22 0 0 0 54 34" fill="none" stroke="%s" stroke-width="6" stroke-linecap="round"/>'
                  '<path d="M17 34 A15 15 0 0 0 47 34" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round" opacity=".55"/>'
@@ -85,6 +149,14 @@ def logo_sheet(kind, title, note):
     sizes = "".join("<div style='display:flex;flex-direction:column;align-items:center;gap:8px'>%s<span class='mono' style='font-size:13px;color:%s'>%dpx</span></div>"
                     % (fav(s, "l"), C["ink3"], s) for s in (64, 32, 16))
     sizes_d = "".join(fav(s, "d") for s in (64, 32, 16))
+    circ = lambda px: ("<div style='width:%dpx;height:%dpx;border-radius:50%%;background:%s;display:grid;place-items:center;flex:none'>%s</div>"
+                       % (px, px, C["clay"], mark(kind, int(px * (.6 if kind == "B" else .74)), "#fff")))
+    circles = "".join(f"<div style='display:flex;align-items:center;gap:10px'>{circ(px)}<div><b style='font:600 15px BVP'>TrueNest</b>"
+                      f"<div class='mono' style='font-size:12px;color:{C['ink3']}'>{px}px tròn</div></div></div>" for px in (54, 28))
+    if kind == "H":
+        word = lambda col, sz: ("<span style='font:600 %dpx BVP;letter-spacing:-.02em;color:%s'>True<span style='color:%s'>Nest</span></span>"
+                                % (sz, col, C["clay"] if col == C["ink"] else C["clay_d"]))
+        big = ""
     body = f"""
 <div style='display:grid;grid-template-columns:700px 500px;height:630px'>
  <div style='padding:56px 56px;display:flex;flex-direction:column;justify-content:space-between'>
@@ -92,13 +164,14 @@ def logo_sheet(kind, title, note):
   <div style='display:flex;align-items:center;gap:28px'>{big}{word(C["ink"], 84)}</div>
   <div><div style='font:600 26px BVP;margin-bottom:8px'>{title}</div><div style='font:400 19px/1.5 BVP;color:{C["ink2"]}'>{note}</div></div>
  </div>
- <div style='background:{C["surface"]};border-left:1px solid {C["line"]};padding:48px 40px;display:flex;flex-direction:column;gap:30px'>
-  <div><div class='mono' style='font-size:13px;color:{C["ink3"]};margin-bottom:14px'>BIỂU TƯỢNG TAB (favicon) · nền sáng</div>
-   <div style='display:flex;gap:30px;align-items:flex-end'>{sizes}</div></div>
-  <div style='background:{C["bg_d"]};border-radius:14px;padding:18px 20px'><div class='mono' style='font-size:13px;color:{C["ink2_d"]};margin-bottom:12px'>nền tối</div>
-   <div style='display:flex;gap:30px;align-items:flex-end'>{sizes_d}</div></div>
-  <div><div class='mono' style='font-size:13px;color:{C["ink3"]};margin-bottom:14px'>ICON ỨNG DỤNG / thanh đầu landing</div>
-   <div style='display:flex;gap:22px;align-items:center'>{app_l}{app_d}
+ <div style='background:{C["surface"]};border-left:1px solid {C["line"]};padding:30px 36px;display:flex;flex-direction:column;gap:20px'>
+  <div><div class='mono' style='font-size:13px;color:{C["ink3"]};margin-bottom:10px'>BIỂU TƯỢNG TAB (favicon) · sáng / tối</div>
+   <div style='display:flex;gap:16px;align-items:center'><div style='display:flex;gap:22px;align-items:flex-end'>{sizes}</div>
+    <div style='background:{C["bg_d"]};border-radius:12px;padding:12px 14px;display:flex;gap:16px;align-items:flex-end'>{sizes_d}</div></div></div>
+  <div><div class='mono' style='font-size:13px;color:{C["ink3"]};margin-bottom:10px'>ẢNH TRÒN TRONG DANH SÁCH CHAT</div>
+   <div style='display:flex;gap:28px;align-items:center;background:#fff;border-radius:12px;padding:12px 14px'>{circles}</div></div>
+  <div><div class='mono' style='font-size:13px;color:{C["ink3"]};margin-bottom:10px'>ICON ỨNG DỤNG / thanh đầu landing</div>
+   <div style='display:flex;gap:18px;align-items:center;zoom:.8'>{app_l}{app_d}
     <div style='display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid {C["line"]};border-radius:12px;background:{C["bg"]}'>{fav(28, "l") if kind != "B" else mark("B", 22, C["clay"])}{word(C["ink"], 22)}</div></div></div>
  </div>
 </div>"""
@@ -303,6 +376,20 @@ def preview_bot_empty():
      <div style='background:#fff;padding:14px 14px 32px;text-align:center;font:600 16px BVP;color:#3a8fd9;border-top:1px solid #ddd'>START</div></div>""")
 
 
+def robot_compare():
+    opts = [("Daisy · robot hiện tại (landing)", (ROBOT, C["clay"], "#ffffff"))] + \
+           [(lab, (ic, bg, fg)) for k, (_, lab, ic, bg, fg) in ROBOT_AV.items() if k.startswith("d")] + \
+           [("Ember · ngọn lửa (05)", AV["ember"])] + \
+           [(lab, (ic, bg, fg)) for k, (_, lab, ic, bg, fg) in ROBOT_AV.items() if k.startswith("e")]
+    rows = "".join(f"""<div style='display:flex;gap:12px;padding:7px 14px;align-items:center'>{avatar_html_small(*a, 54)}
+      <div style='flex:1;min-width:0;border-bottom:1px solid #e6e6e6;padding-bottom:9px;display:flex;justify-content:space-between;align-items:center'>
+       <b style='font:600 15.5px BVP'>{lab}</b><div style='display:flex;gap:8px;align-items:center'>{avatar_html_small(*a, 28)}{avatar_html_small(*a, 20)}</div></div></div>"""
+                   for lab, a in opts)
+    return page(390, 844, f"""<div style='background:#fff;height:844px'>
+     <div style='padding:50px 16px 8px;font:600 20px BVP;text-align:center;border-bottom:1px solid #eee'>Chats</div>{rows}
+     <div style='margin:12px 16px 0;font-size:12px;line-height:1.45;color:#707070'>Mỗi dòng: cỡ 54 px (danh sách chat), 28 px và 20 px (nhắc tên, thông báo). Mô phỏng nền Telegram sáng.</div></div>""")
+
+
 SHOTS = [
     ("01-logo-A-mai-va-to", 1200, 630, lambda: logo_sheet("A", "Mái nhà + tổ", "Mái nhà ôm một cái tổ có trứng: nhà thật, an toàn. Ô vuông bo góc cam đất sét, nét trắng. Đọc được ở 16px.")),
     ("02-logo-B-nha-ngu-giac", 1200, 630, lambda: logo_sheet("B", "Ngôi nhà đặc", "Đi tiếp từ ô vuông cam đang dùng trên landing: ô vuông thành ngôi nhà. Ít thay đổi nhất, nét đặc nên rõ nhất ở cỡ nhỏ.")),
@@ -320,6 +407,14 @@ SHOTS = [
     ("14-xem-truoc-telegram-trang-can", 390, 844, preview_tg_share),
     ("15-xem-truoc-zalo-trang-mg", 390, 844, preview_zalo),
     ("16-chat-trong-daisy-truoc-start", 390, 844, preview_bot_empty),
+    # vong 2, 05/12
+    ("17-logo-D-chu-T-mai-nha", 1200, 630, lambda: logo_sheet("D", "Chữ T, thanh ngang là mái nhà", "Chữ cái đầu của TrueNest, giữa thanh ngang nhô thành mái. Rõ ở 16px, nhưng vẫn có thể đọc thành mũi tên lên.")),
+    ("18-logo-E-chia-khoa-nha", 1200, 630, lambda: logo_sheet("E", "Chìa khoá có đầu là ngôi nhà", "Giao chìa khoá = cho thuê xong. Hình dài ngang nên ở 16px chi tiết răng chìa khoá mất.")),
+    ("19-logo-F-khung-cua-so", 1200, 630, lambda: logo_sheet("F", "Khung cửa sổ vòm", "Nhìn từ trong căn ra: nhà để ở, không phải để bán. Ở 16px còn thấy được khung và chữ thập.")),
+    ("20-logo-G-ghim-nha", 1200, 630, lambda: logo_sheet("G", "Dấu ghim vị trí có ngôi nhà", "Căn ở đúng chỗ, đúng khu Đà Nẵng. Dễ hiểu nhất nhưng giống nhiều app bản đồ, bất động sản.")),
+    ("21-logo-H-chi-chu", 1200, 630, lambda: logo_sheet("H", "Chỉ dùng chữ", "Không có hình: tên TrueNest, chữ Nest màu cam. Ô nhỏ (tab, ảnh tròn) dùng chữ tn.")),
+    *[(f, 640, 640, (lambda ic=ic, bg=bg, fg=fg: avatar(ic, bg, fg))) for f, _, ic, bg, fg in ROBOT_AV.values()],
+    ("28-so-sanh-robot-trong-danh-sach-chat", 390, 844, robot_compare),
 ]
 
 
