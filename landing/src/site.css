@@ -881,12 +881,14 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
 html[data-lang="en"]:where([data-pg="home"]) .pg-hero h1.h1-mg{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 9))}
 /* co chu theo be rong khung de tieu de nam dung 2 dong nhu br (Khanh 05/12): dong dai nhat do o 100px = 11,66 lan co chu (vi, dong 2 co icon bot) / 9,86 lan (en, dong 2);
    chia 11,8 / 10 de chua le chu cuoi + letter-spacing. San 32px: khung hep hon (vi < 378px, en < 320px) thi giu co lon 4 dong ngat dung cum (pg-nw) o hai dong tren */
-@container (min-width:378px){:where(html[data-pg="home"]) .pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 11.8))}}
+/* hero 06/12 (Khanh): 430px vi ~40px, 3-4 dong; 2 dong chi khi khung >= 472px */
+@container (min-width:378px) and (max-width:471.98px){:where(html[data-pg="home"]) .pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 9.6))}}
+@container (min-width:472px){:where(html[data-pg="home"]) .pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 11.8))}}
 @container (min-width:320px){html[data-lang="en"]:where([data-pg="home"]) .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(44px,8.6vw,96px),calc(100cqi / 10))}}
 @media (min-width:900px){
   :where(html[data-pg="home"]) .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 8.5))}
   html[data-lang="en"]:where([data-pg="home"]) .pg-hero h1.h1-mg{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 9))}
-  @container (min-width:378px){:where(html[data-pg="home"]) .pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 11.8))}}
+  @container (min-width:472px){:where(html[data-pg="home"]) .pg-hero h1.h1-mg[data-l="vi"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 11.8))}}
   @container (min-width:320px){html[data-lang="en"]:where([data-pg="home"]) .pg-hero h1.h1-mg[data-l="en"]{font-size:min(clamp(56px,5.9vw,84px),calc(100cqi / 10))}}
   /* tieu de chiem het be rong khung (Khanh 05/12): cot chu 608px chi du ~51px cho dong dai nhat cua vi (11,66em), nen o >= 900px tieu de tach ra hang tren qua ca hai cot,
      mo ta + nut o cot trai, khoi dien thoai o cot phai ngay duoi; hai cot 1,3fr/1fr giu nhu cu nen khong ai chong nhau. Khung do co chu chuyen tu .pg-ht sang .hw */
@@ -1018,3 +1020,6 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 
 /* ---- test-group block (all pages) ---- */
 .gg-join{padding:40px 0;text-align:center}.gg-join .cta{margin-top:14px}.gg-join [hidden]{display:none!important}
+/* nhan ngon ngu 06/12: logo moi lam dau trang chat; "Tieng Viet" khong xuong dong o khung hep */
+@media (max-width:440px){.pg-hd .pg-tg{white-space:nowrap;font-size:12px;padding:0 5px}html[data-lang="en"] .pg-hd .pg-go .bot-i{display:none}}
+@media (max-width:370px){.pg-hd .brand{gap:6px}.pg-hd .brand .bm{width:24px;height:24px}}
