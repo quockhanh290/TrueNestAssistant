@@ -46,6 +46,16 @@ TEXTS = {
         "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm.",
         "en": "TrueNest is open only to agents in the test group for now. Contact TrueNest to join.",
     },
+    # Landing (ui/mock-landing-2026-11-29/v8/web, block #mg-tham-gia at the bottom of 3 pages): the static HTML
+    # repeats these words (tests/test_groupgate_05_12.py keeps them equal); the button is JOIN_BUTTON.
+    "LANDING_TEXT": {
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.",
+        "en": "TrueNest is open only to agents in the test group for now.",
+    },
+    "LANDING_NO_LINK": {
+        "vi": "Liên hệ TrueNest để xin vào nhóm.",
+        "en": "Contact TrueNest to join.",
+    },
     # Ops bot, once per process: the switch is on but no group id was entered, so every broker is blocked.
     "OPS_NO_GROUP": {
         "vi": "GROUPGATE: công tắc «Chỉ môi giới trong nhóm thử nghiệm» đang bật nhưng chưa nhập mã nhóm, "

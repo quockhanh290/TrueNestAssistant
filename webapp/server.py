@@ -483,6 +483,16 @@ PUBLIC_PRICING_PATH = "/api/public/pricing"
 LANDING_ORIGINS = ("https://truenest.vn", "https://www.truenest.vn")
 
 
+PUBLIC_CONFIG_PATH = "/api/public/config"
+LANDING_PUBLIC_PATHS = (PUBLIC_PRICING_PATH, PUBLIC_CONFIG_PATH)
+
+
+def _public_config():
+    """GROUPGATE (Khanh 05/12): the landing reads the switch and the invite link; never the group id."""
+    from core import group_gate
+    return group_gate.public_config()
+
+
 def _public_pricing():
     """LANDINGPRICE: the two numbers the public landing shows; nothing else leaves here."""
     from db import settings
@@ -608,6 +618,7 @@ ROUTES = [
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
+    Route("GET", PUBLIC_CONFIG_PATH, lambda r: (_public_config(), 200), public=True),
     Route("GET", "/premium", lambda r: premium_page.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     Route("POST", "/premium/paid", lambda r: premium_page.paid(r.body, r.client_ip), public=True),
     # BROKER-KHO (03/12/2026): the broker's own page /m/<name> is served before the route loop (_broker_page);
@@ -1011,8 +1022,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         # Telegram WebApp origins
-        if urlparse(self.path or "").path == PUBLIC_PRICING_PATH:
-            # LANDINGPRICE: the static landing reads the price; only the landing origins get CORS, nothing else.
+        if urlparse(self.path or "").path in LANDING_PUBLIC_PATHS:
+            # LANDINGPRICE + GROUPGATE: the static landing reads the price and the gate switch; only the landing
+            # origins get CORS, nothing else.
             origin = (self.headers.get("Origin") or "") if self.headers else ""
             if origin in LANDING_ORIGINS:
                 self.send_header("Access-Control-Allow-Origin", origin)
