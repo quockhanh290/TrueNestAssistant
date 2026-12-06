@@ -147,7 +147,7 @@ Mọi chữ gửi môi giới do Khanh viết và duyệt. Dưới đây chỉ l
 1. Bấm link xin vào nhóm «TrueNest – Môi giới thử nghiệm», **đợi Khanh duyệt** (nói rõ sẽ duyệt trong bao lâu).
 2. Vào nhóm xong mới mở @truenest_assistant_stagingbot (Daisy), bấm Bắt đầu, chọn anh/chị, gõ số điện thoại hoặc bỏ qua.
 3. Nếu bot báo «đang mở thử»: đợi 1 phút rồi gõ lại (bộ nhớ chặn 1 phút, `core/group_gate.py:31`).
-4. Làm các việc ở 4.2 (nên bắt đầu bằng `/macdinh`, T15). Nhớ nói trong lời mời: giai đoạn thử mọi tính năng mở sẵn miễn phí; phần thưởng Premium 3 tháng tính **sau khi ra mắt**, không phải ngay bây giờ (mục 4.4).
+4. Làm các việc ở 4.2 (nên bắt đầu bằng `/macdinh`, T15). Nhớ nói trong lời mời: giai đoạn thử mọi tính năng mở sẵn miễn phí; **Premium 3 tháng tính từ ngày tắt chế độ thử** (Khanh chốt 06/12), không phải ngay bây giờ (mục 4.4).
 5. Nói cho Khanh biết chỗ vướng bằng chụp màn hình (kênh nào, giờ nào Khanh trả lời).
 
 ### 4.2 Thử cái gì trong 3–7 ngày (danh sách việc, mỗi việc có lý do)
@@ -185,7 +185,7 @@ Gợi ý: nói rõ «không bắt buộc đủ, làm được cái nào hay cái
 
 ### 4.4 Đền đáp cho người thử — 4 phương án có số (**Khanh chọn A = Premium 3 tháng, 06/12**; D, C: Khanh quyết không thêm)
 
-> **Quan trọng khi viết lời mời:** trong chế độ dùng thử, **mọi môi giới đã có quyền Premium** (`db/gate.py:155`). Nên «Premium 3 tháng» **chỉ có giá trị SAU khi tắt chế độ thử** (khi đó người thử giữ Premium, người không thử về Free). Lời mời **không được** nói như thể Premium là thứ họ nhận ngay hôm nay; nói đúng: «hôm nay mọi tính năng mở miễn phí trong giai đoạn thử; khi bản chính thức ra mắt, anh/chị được tặng Premium 3 tháng». Cần chốt: Premium 3 tháng tính từ **ngày tắt chế độ thử** hay từ ngày khác, và cấp hàng loạt bằng cách nào (mục dưới, chưa có công cụ).
+> **Quan trọng khi viết lời mời:** trong chế độ dùng thử, **mọi môi giới đã có quyền Premium** (`db/gate.py:155`). Nên «Premium 3 tháng» **chỉ có giá trị SAU khi tắt chế độ thử** (khi đó người thử giữ Premium, người không thử về Free). Lời mời **không được** nói như thể Premium là thứ họ nhận ngay hôm nay; nói đúng: «hôm nay mọi tính năng mở miễn phí trong giai đoạn thử; Premium 3 tháng tính từ ngày kết thúc giai đoạn thử». **Khanh chốt 06/12: Premium 3 tháng tính TỪ NGÀY TẮT CHẾ ĐỘ THỬ.** Còn thiếu: công cụ cấp hàng loạt (chưa có; mục 7).
 
 Giá Premium mặc định trong code là **149.000 ₫/tháng** (`db/settings.py:108`); giá thật trên staging tôi chưa đọc **[chưa kiểm]**. «Chi phí» dưới đây là doanh thu bỏ lỡ hoặc tiền chi ra, tính cho 20 người; con số công thức, không phải dự báo.
 
@@ -321,6 +321,7 @@ Thêm hai mục đề nghị cho 15–20 người (ngoài 3 mục trên): (a) **
 6. Giá một lượt AI đọc bài: chưa đo; quyết định nâng trần quỹ «mới» phụ thuộc số này (mục 2.3). Với 20 người, quỹ 1 USD có thể cạn trong giờ đầu.
 
 ### [chưa kiểm]
+0. **Công cụ cấp Premium hàng loạt cho người thử: CHƯA CÓ, phải có TRƯỚC ngày tắt chế độ thử** (Khanh chốt 06/12: Premium 3 tháng tính từ ngày tắt). Hiện chỉ có cấp từng người (`db/brokers.py:241` `set_tier`, lệnh `/approve`); số ngày mặc định của `/approve` chưa kiểm. Ước lượng ~0,5 ngày viết script (không đo) + một lần chạy thử trên bản sao. Nếu không kịp, người thử rớt về Free đúng ngày tắt (giới hạn 10 căn/giờ trở lại).
 
 1. Bản sao lưu R2 đã bật chưa (G12), DB đã dọn chưa (G14).
 2. Ảnh đại diện hai bot và nhãn Ember mới (G10).
