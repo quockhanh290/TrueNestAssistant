@@ -10,7 +10,7 @@ from contextlib import closing
 from khoreview_harness import A, ADMIN, DAY, app, need, world  # noqa: F401
 
 UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148"
-FUNNEL = [("view", "Xem kho"), ("detail", "Xem chi tiết căn"), ("contact", "Bấm liên hệ"),
+FUNNEL = [("view", "Xem danh mục"), ("detail", "Xem chi tiết căn"), ("contact", "Bấm liên hệ"),
           ("request", "Tạo yêu cầu"), ("accepted", "Môi giới nhận"), ("viewing", "Đặt lịch xem"),
           ("deal", "Chốt thuê")]
 ENTRY = {"id": "kx", "district": "Hải Châu", "price_vnd": 12_000_000}

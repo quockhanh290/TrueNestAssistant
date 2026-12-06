@@ -310,7 +310,7 @@
     ,banned: `__ADDRESS__ đang bị hạn chế gửi đề xuất, __ADDRESS__ thử lại sau nhé.`
     ,debt: `__ADDRESS__ còn phí sàn chưa thanh toán, __ADDRESS__ xử lý công nợ trước rồi thử lại nhé.`
     ,own: `Đây là yêu cầu của __ADDRESS__, __ADDRESS__ chọn yêu cầu của khách khác nhé.`
-    ,no_inventory: `__ADDRESS__ chưa có tin đăng phù hợp với yêu cầu này, __ADDRESS__ kiểm tra lại kho căn nhé.`
+    ,no_inventory: `__ADDRESS__ chưa có tin đăng phù hợp với yêu cầu này, __ADDRESS__ kiểm tra lại danh mục cho thuê nhé.`
     // webapp/api.py:476 and validation rules used by webapp/api.py
     ,not_an_id: `Mã chưa đúng, __ADDRESS__ kiểm tra lại giúp em nhé.`
     ,legacy_status: `Trạng thái cũ không còn được hỗ trợ, __ADDRESS__ tải lại rồi thử lại nhé.`

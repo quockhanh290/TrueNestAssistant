@@ -204,9 +204,9 @@
     return { buttons: function () { if (!loaded) return {}; return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };
   });
 
-  App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
+  App.route('/clients/:id/matches', 'Căn phù hợp với khách', function (ctx) {
     var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
-    ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
+    ctx.el.innerHTML = UI.tnPage('Căn phù hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
     function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
@@ -265,7 +265,7 @@
           ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="/v2/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '" data-go="/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
           : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
         var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
-        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
+        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem danh mục cho thuê còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list">' + xbHtml + '<a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' + xbHint : (xbHtml ? '<div class="tn-list">' + xbHtml + '</div>' + xbHint : ''));
       }
       if (items.length) {

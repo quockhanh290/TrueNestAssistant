@@ -170,7 +170,7 @@ AGE = {"/api/admin/khoage": {"buckets": {"le7": 40, "d8_14": 20, "d15_30": 9, "g
                              "asking": [{"line": "1PN Mỹ Khê · 9tr", "unit_id": "u1", "state": "reminded", "hide_in_days": 2, "age_days": 15},
                                         {"line": "Studio An Thượng · 7tr", "unit_id": "u2", "state": "new", "hide_in_days": 10, "age_days": 11}]}}
 AGE_EMPTY = {"/api/admin/khoage": dict(AGE["/api/admin/khoage"], holds=[], asking=[], held_homes=0, waiting=0, will_hide=0)}
-METRICS = {"/api/admin/khometrics": {"days": 30, "funnel": [{"label_vi": "Khách xem kho", "count": 400, "rate_prev": None},
+METRICS = {"/api/admin/khometrics": {"days": 30, "funnel": [{"label_vi": "Khách xem danh mục", "count": 400, "rate_prev": None},
                                                             {"label_vi": "Mở chi tiết", "count": 220, "rate_prev": 55},
                                                             {"label_vi": "Xin liên hệ", "count": 60, "rate_prev": 27},
                                                             {"label_vi": "Đặt lịch", "count": 30, "rate_prev": 50},
@@ -275,11 +275,11 @@ CASES = [
     ("/admin/reviews", ADMIN_ALL, ["Đánh giá môi giới"], "/api/admin/reviews"),
     ("/admin/reviews/b1", ADMIN_ALL, ["Môi giới A"], "/api/admin/reviews/b1"),
     ("/admin/broker", ADMIN_ALL, ["Môi giới"], "/api/admin/settings"),
-    ("/admin/khoreview", ADMIN_ALL, ["Chấm cặp kho"], "/api/admin/khoreview"),
+    ("/admin/khoreview", ADMIN_ALL, ["Chấm cặp danh mục"], "/api/admin/khoreview"),
     ("/admin/khoreview/labeled", ADMIN_ALL, ["Đã chấm"], "/api/admin/khoreview/labeled"),
-    ("/admin/khostock", ADMIN_ALL, ["Tình hình kho"], "/api/admin/khostock"),
+    ("/admin/khostock", ADMIN_ALL, ["Tình hình danh mục"], "/api/admin/khostock"),
     ("/admin/khoage", ADMIN_ALL, ["Tin cũ đang hỏi lại"], "/api/admin/khoage"),
-    ("/admin/khometrics", ADMIN_ALL, ["Số liệu kho"], "/api/admin/khometrics"),
+    ("/admin/khometrics", ADMIN_ALL, ["Số liệu danh mục"], "/api/admin/khometrics"),
     ("/admin/khoreview/a1/b1", ADMIN_ALL, ["Tin A", "Tin B"], "/api/admin/khoreview/pair"),
     ("/admin/khoreview/a1/b1/merge", ADMIN_ALL, ["Chưa ghi"], "/api/admin/khoreview/pair"),
     ("/admin/khoreview/a1/b1/preview", ADMIN_ALL, ["Xem trước"], "/api/admin/khoreview/pair"),
@@ -582,13 +582,13 @@ def test_merge_back_button_is_secondary_edit_choices(tmp_path):
 def test_preview_publish_flow_and_next_pair_button(tmp_path):
     r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL, steps=[PRESS])
     b = r["buttons0"]
-    assert (b["secondary"]["text"], b["main"]["text"]) == ("Sửa lựa chọn", "Đăng lên kho"), b
-    assert r["confirms"], "Đăng lên kho phải hỏi xác nhận trước"
+    assert (b["secondary"]["text"], b["main"]["text"]) == ("Sửa lựa chọn", "Đăng lên danh mục"), b
+    assert r["confirms"], "Đăng lên danh mục phải hỏi xác nhận trước"
     w = writes_to(r, "POST", "/api/admin/khoreview/publish")
     ref = v2(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL, steps=[PRESS])
     assert [x[2] for x in w] == [x[2] for x in writes_to(ref, "POST", "/api/admin/khoreview/publish")] and len(w) == 1
     a = last(r)
-    assert "Đã đăng lên kho" in text_of(a["html"]) and "kho123" in text_of(a["html"])
+    assert "Đã đăng lên danh mục" in text_of(a["html"]) and "kho123" in text_of(a["html"])
     assert set(a["buttons"]) == {"main"} and a["buttons"]["main"]["text"] in ("Cặp tiếp theo", "Về danh sách"), a["buttons"]
 
 
@@ -627,9 +627,9 @@ def test_kho_group_note_when_fewer_than_five_groups(tmp_path):
 def test_kho_group_failure_does_not_break_settings_part(tmp_path):
     r = v3(tmp_path, "/admin/kho", replies=with_reply(ADMIN_ALL, "/api/admin/khostock", {"__network": True}))
     t = text_of(r["html"])
-    assert "Chấm cặp kho" in t and "Số liệu kho" in t and not r.get("clickErrors")
+    assert "Chấm cặp danh mục" in t and "Số liệu danh mục" in t and not r.get("clickErrors")
     hub = text_of(v3(tmp_path, "/admin", replies=ADMIN_ALL)["html"])
-    assert "Chấm cặp kho" not in hub and "Tình hình kho" not in hub and hub.count("Hệ thống") == 1
+    assert "Chấm cặp danh mục" not in hub and "Tình hình danh mục" not in hub and hub.count("Hệ thống") == 1
 
 
 @needs_node
@@ -944,7 +944,7 @@ def hub(tmp_path, **kw):
 def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}}, KHOREVIEW))
     html = r["html"]
-    assert "Chấm cặp kho" in text_of(html), "trang chính thiếu dòng Chấm cặp kho khi is_admin"
+    assert "Chấm cặp danh mục" in text_of(html), "trang chính thiếu dòng Chấm cặp kho khi is_admin"
     assert "/admin/khoreview" in attr_vals(html, "data-go"), "dòng phải đi thẳng /admin/khoreview (2 chạm)"
     assert "/api/admin/khoreview" in get_paths(r), "số cặp lấy từ GET /api/admin/khoreview (open_pairs)"
     assert "4" in text_of(html), "phải hiện số cặp chờ chấm (open_pairs=4)"
@@ -959,7 +959,7 @@ def test_hub_admin_row_survives_count_failure(tmp_path):
 
 def test_hub_no_admin_row_for_non_admin(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Môi giới", "tier": "free"}}, KHOREVIEW))
-    assert "Chấm cặp kho" not in text_of(r["html"])
+    assert "Chấm cặp danh mục" not in text_of(r["html"])
     assert not [p for p in get_paths(r) if p.startswith("/api/admin")], "môi giới thường không được gọi API admin từ trang chính"
 
 

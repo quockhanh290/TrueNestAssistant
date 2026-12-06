@@ -421,11 +421,11 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         uid = self.broker(phone="0905123456", tier="pro")
         listing = self.listing(uid, status="submitted")
         await self.cb(uid, f"detail:{listing['id']}:0:s:a")
-        self.assertIn(("👥 Khách hợp với căn này", f"lclients:{listing['id']}"),
+        self.assertIn(("👥 Khách phù hợp với căn này", f"lclients:{listing['id']}"),
                       self.buttons())
         q = await self.cb(uid, f"lclients:{listing['id']}")
         self.assertTrue(q.answered)
-        self.assertIn("hợp với căn này", self.last_text("edit"))
+        self.assertIn("phù hợp với căn này", self.last_text("edit"))
 
     async def test_free_broker_still_sees_clients_button_and_gets_pro_refusal(self):
         """Owner 18/10: the button stays on the free plan; tapping it shows
@@ -435,11 +435,11 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         self.assertTrue(db.gate.requires_tier(uid, "auto_match"))
         listing = self.listing(uid, status="submitted")
         await self.cb(uid, f"detail:{listing['id']}:0:s:a")
-        self.assertIn(("👥 Khách hợp với căn này", f"lclients:{listing['id']}"),
+        self.assertIn(("👥 Khách phù hợp với căn này", f"lclients:{listing['id']}"),
                       self.buttons())
         q = await self.cb(uid, f"lclients:{listing['id']}")
         self.assertTrue(q.answered)
-        self.assertIn("hợp với căn này", self.last_text("edit"))
+        self.assertIn("phù hợp với căn này", self.last_text("edit"))
 
     def test_non_numeric_price_suggestion_never_raises(self):
         """Mutation red: remove bot_field_error_message's float ValueError guard."""

@@ -9,14 +9,14 @@ from .core import _now, connect
 
 
 TEXTS_VI = {
-    "C1": "Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium ({price}/tháng). {Pn} đang dùng cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào kho nữa. Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ.",
+    "C1": "Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium ({price}/tháng). {Pn} đang dùng cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào danh mục nữa. Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ.",
     "C2": "Còn 3 ngày (tới hết {ngay}) {pn} dùng cầu Zalo/WhatsApp miễn phí. Muốn tiếp tục chuyển tin từ Zalo/WhatsApp về bot, {pn} nâng Premium nhé. Chuyển tiếp trên Telegram vẫn miễn phí.",
     "C3": "Tin {pn} vừa gửi qua {kenh} chưa được đăng: cầu Zalo/WhatsApp là quyền của gói Premium. {Pn} dán hoặc chuyển tiếp tin đó vào bot trên Telegram (miễn phí), hoặc nâng Premium rồi gửi lại qua {kenh}.",
     "C3b": "Thêm một tin qua {kenh} chưa được đăng (cầu Zalo/WhatsApp cần gói Premium).",
     "C4a": "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng). {Pn} có thể dùng thử Premium miễn phí 14 ngày.",
     "C4b": "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng).",
     # Khanh 05/12: the Zalo/WhatsApp bridge is not listed as a Premium benefit any more; only early alerts stay.
-    "C6": "Được báo khách mới trước (vài giây)",
+    "C6": "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí",
     "grace": "Miễn phí tới hết {ngay}",
     "plans_button": "Xem gói Premium",
     "trial_button": "Dùng thử 14 ngày",
@@ -29,7 +29,7 @@ TEXTS_EN = {
     "C3b": "Another post via {kenh} was not published (the Zalo/WhatsApp bridge needs Premium).",
     "C4a": "Linking Zalo/WhatsApp is a Premium feature ({price}/month). You can try Premium free for 14 days.",
     "C4b": "Linking Zalo/WhatsApp is a Premium feature ({price}/month).",
-    "C6": "Get new renter alerts first (a few seconds earlier)",
+    "C6": "Priority over Free for renters from TrueNest",
     "grace": "Free until the end of {ngay}",
     "plans_button": "See Premium plans",
     "trial_button": "Try free for 14 days",

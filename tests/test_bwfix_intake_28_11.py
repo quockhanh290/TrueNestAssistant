@@ -249,7 +249,7 @@ class TestWebSavedMessage(LinhFlowTest):
         self.assertIn("16", sent[0]["text"])
         labels = [b.text for row in sent[0]["markup"].inline_keyboard for b in row]
         self.assertIn("👀 Xem căn", labels)
-        self.assertIn("👥 Khách hợp với căn này", labels)
+        self.assertIn("👥 Khách phù hợp với căn này", labels)
 
 
 def test_whatsapp_buttons_say_tap_not_type_number():

@@ -40,7 +40,7 @@ LINK_LABELS = {
     "ru": ("🔗 Смотреть фото и детали: ", "🔗 Смотреть фото и детали: ", "📊 Сравнить варианты ({count}): "),
 }
 TEMPLATES = {
-    "greet": {"vi": "Chào {client}! Em có {count} căn hợp với nhu cầu của {pronoun} đây ạ:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} ưng căn nào để em sắp xếp đi xem ạ? 😊",
+    "greet": {"vi": "Chào {client}! Em có {count} căn phù hợp với nhu cầu của {pronoun} đây ạ:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} ưng căn nào để em sắp xếp đi xem ạ? 😊",
               "en": "Hi {client}! I found {count} {property_word} matching your needs:\n\n{listings}\n{link}\n{compare_link}\nWhich one would you like to view? 😊",
               "ko": "안녕하세요 {client}님! 요청하신 조건에 맞는 매물 {count}개를 찾았습니다:\n\n{listings}\n{link}\n{compare_link}\n어떤 매물을 보시겠어요? 😊",
               "zh": "您好{client}！我找到了{count}套符合您需求的房源：\n\n{listings}\n{link}\n{compare_link}\n您想看哪一套呢？😊",

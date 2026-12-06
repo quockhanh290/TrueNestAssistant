@@ -1,0 +1,122 @@
+# KHOCAN2: câu cũ -> câu mới (đã đổi «kho» thành «danh mục» trơn) để Khanh rà
+
+Mỗi dòng: tệp | cũ | mới. Chưa đổi thêm gì. Chỗ nào «danh mục» phải là «danh mục cho thuê» (của một môi giới / trang công khai) thì Khanh đánh dấu.
+
+| Tệp | Câu cũ | Câu mới |
+|---|---|---|
+| account/help_commands.py | "limit": "Chưa bấm lưu thì căn chưa vào kho" | "limit": "Chưa bấm lưu thì căn chưa vào danh mục" |
+| account/help_commands.py | "Bot so nhu cầu với kho của môi giới", | "Bot so nhu cầu với danh mục của môi giới", |
+| core/group_intake.py |  hoặc chuyển tiếp vào nhóm, em nhập vào kho của chính " |  hoặc chuyển tiếp vào nhóm, em nhập vào danh mục của chính " |
+| core/group_intake.py | i {pn} đăng ở nhóm nào em cũng nhập vào kho của {pn}. Cùng một bài mà " | i {pn} đăng ở nhóm nào em cũng nhập vào danh mục của {pn}. Cùng một bài mà " |
+| db/broker_contacts.py | lo (png/jpg/webp, tối đa 2 MB) lưu bằng kho ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn / | lo (png/jpg/webp, tối đa 2 MB) lưu bằng danh mục ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn /media |
+| db/broker_contacts.py | alo; khách đến qua TrueNest (bot khách, kho chung) chỉ thấy số và Zalo sau khi chốt giờ xem. Trang / | alo; khách đến qua TrueNest (bot khách, danh mục chung) chỉ thấy số và Zalo sau khi chốt giờ xem. Trang /s/ |
+| db/broker_contacts.py | i share_contact_visible(); bot khách và kho vẫn tự che số trong renter/ như cũ. | i share_contact_visible(); bot khách và danh mục vẫn tự che số trong renter/ như cũ. |
+| db/kho_review.py | lines = ["Kho: %d nhóm tin cần chấm cùng căn hay khác căn (%d cặp)." % | lines = ["Danh mục: %d nhóm tin cần chấm cùng căn hay khác căn (%d cặp)." % (len |
+| db/kho_review.py | "Một trong hai tin không còn trên trang kho.", 409) | "Một trong hai tin không còn trên trang danh mục.", 409) |
+| db/kho_review.py | ùng căn phải qua Xem trước rồi Đăng lên kho.", 400) | ùng căn phải qua Xem trước rồi Đăng lên danh mục.", 400) |
+| db/settings.py | TES": _s("int", 120, "renter", "Mời xem kho khi chưa có căn", | TES": _s("int", 120, "renter", "Mời xem danh mục khi chưa có căn", |
+| db/settings.py | o lâu chưa có căn thì bot mời khách xem kho.", "phút", 10, 10080), | o lâu chưa có căn thì bot mời khách xem danh mục.", "phút", 10, 10080), |
+| db/settings.py | B_PER_MINUTE": _s("int", 60, "system", "Kho web: yêu cầu mỗi phút", | B_PER_MINUTE": _s("int", 60, "system", "Danh mục web: yêu cầu mỗi phút", |
+| db/settings.py | "Số lần một địa chỉ IP được xem kho công khai trong một phút.", "lần/phút", 10, 1000, | "Số lần một địa chỉ IP được xem danh mục cho thuê công khai trong một phút.", "lần/phút", 10, 1000, |
+| db/settings.py | 5, "system", "Điểm tin tối thiểu để lên kho", | 5, "system", "Điểm tin tối thiểu để lên danh mục", |
+| db/settings.py | ải có điểm cao hơn số này mới hiện trên kho công khai.", "điểm", 30, 95, | ải có điểm cao hơn số này mới hiện trên danh mục cho thuê công khai.", "điểm", 30, 95, |
+| db/settings.py | ngày từ lúc nhắc tới lúc tin bị ẩn khỏi kho nếu môi giới không trả lời.", "ngày", 1, 14, | ngày từ lúc nhắc tới lúc tin bị ẩn khỏi danh mục nếu môi giới không trả lời.", "ngày", 1, 14, |
+| intake/feat_intake.py | Thiếu gì em hỏi thêm, đủ rồi em lưu vào kho luôn 📥\n\n" | Thiếu gì em hỏi thêm, đủ rồi em lưu vào danh mục luôn 📥\n\n" |
+| renter/renter_text.py | "kho_page_title": "Kho TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]", | "kho_page_title": "Danh mục TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]", |
+| renter/renter_text.py | ng tin", "kho_loading": "Đang tìm trong kho TrueNest…", | ng tin", "kho_loading": "Đang tìm trong danh mục TrueNest…", |
+| renter/renter_text.py | "kho_empty_body": "Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng  | "kho_empty_body": "Danh mục TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ c |
+| renter/renter_text.py | "kho_error_title": "Không tải được kho", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của | "kho_error_title": "Không tải được danh mục", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[yo |
+| renter/renter_text.py | ủa khu {x}%", "btn_kho": "Xem căn trong kho", | ủa khu {x}%", "btn_kho": "Xem căn trong danh mục", |
+| renter/renter_text.py | ck": "Chưa có môi giới nào gửi đề xuất. Kho TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].", | ck": "Chưa có môi giới nào gửi đề xuất. Danh mục TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].", |
+| renter/renter_text.py | "hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ", | "hub_row_kho": "Danh mục TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ", |
+| renter/renter_text.py | "hub_today_kho_sub": "Xem trong kho TrueNest", "hub_count_homes": "{n} căn", | "hub_today_kho_sub": "Xem trong danh mục TrueNest", "hub_count_homes": "{n} căn", |
+| renter/renter_text.py | "edit_stock_title": "{n} căn khớp trong Kho", | "edit_stock_title": "{n} căn khớp trong Danh mục", |
+| webapp/static/kho/kho-i18n.js | .gone': 'Có căn đã chọn không còn trong kho.', | .gone': 'Có căn đã chọn không còn trong danh mục.', |
+| webapp/static/kho/kho-i18n.js | hưa có căn nào để hiện', 'hm.empty.p': 'Kho đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b | hưa có căn nào để hiện', 'hm.empty.p': 'Danh mục đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b': 'T |
+| webapp/static/v2/pages-admin.js | review', icon: 'grid', label: 'Chấm cặp kho', sub: groups.length ? groups.length + ' nhóm chờ · cũ n | review', icon: 'grid', label: 'Chấm cặp danh mục', sub: groups.length ? groups.length + ' nhóm chờ · cũ nhất ' |
+| webapp/static/v2/pages-admin.js | stock', icon: 'home', label: 'Tình hình kho', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · '  | stock', icon: 'home', label: 'Tình hình danh mục', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf. |
+| webapp/static/v2/pages-admin.js | html += secA('Tuổi tin trên kho', '/admin/khoage', 'Xem tin cũ') + ageChart(age.v.bucket | html += secA('Tuổi tin trên danh mục', '/admin/khoage', 'Xem tin cũ') + ageChart(age.v.buckets //  |
+| webapp/static/v2/pages-admin.js | met = r.metrics, subText = 'Phễu từ xem kho tới chốt thuê'; | met = r.metrics, subText = 'Phễu từ xem danh mục tới chốt thuê'; |
+| webapp/static/v2/pages-admin.js | etrics', icon: 'chart', label: 'Số liệu kho', sub: subText })]); | etrics', icon: 'chart', label: 'Số liệu danh mục', sub: subText })]); |
+| webapp/static/v2/pages-admin.js | { what: 'việc kho', skeleton: UI.skWrap(UI.skRows(3, 'tile')), errorHtml:  | { what: 'việc danh mục', skeleton: UI.skWrap(UI.skRows(3, 'tile')), errorHtml: funct |
+| webapp/static/v2/pages-admin.js | App.route('/admin/khoreview', 'Chấm cặp kho', function (ctx) { | App.route('/admin/khoreview', 'Chấm cặp danh mục', function (ctx) { |
+| webapp/static/v2/pages-admin.js | ctx.el.innerHTML = UI.tnPage('Chấm cặp kho', '<div data-kr-list></div>'); | ctx.el.innerHTML = UI.tnPage('Chấm cặp danh mục', '<div data-kr-list></div>'); |
+| webapp/static/v2/pages-admin.js | span class="kr-kho__t"><b>Tin hiện trên kho: ' + sideName(shownSide) + '</b><small>' + esc(data.show | span class="kr-kho__t"><b>Tin hiện trên danh mục: ' + sideName(shownSide) + '</b><small>' + esc(data.shown_rea |
+| webapp/static/v2/pages-admin.js |  SĐT và liên hệ luôn theo tin hiện trên kho, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi  |  SĐT và liên hệ luôn theo tin hiện trên danh mục, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi xem t |
+| webapp/static/v2/pages-admin.js | ute('/admin/khoreview/:a/:b', 'Chấm cặp kho', function (ctx) { | ute('/admin/khoreview/:a/:b', 'Chấm cặp danh mục', function (ctx) { |
+| webapp/static/v2/pages-admin.js | ctx.el.innerHTML = UI.tnPage('Chấm cặp kho', '<div data-kr-pair></div>'); | ctx.el.innerHTML = UI.tnPage('Chấm cặp danh mục', '<div data-kr-pair></div>'); |
+| webapp/static/v2/pages-admin.js | 0) + '<span><b>Chưa ghi, chưa đăng.</b> Kho vẫn hiện hai tin riêng. Kiểm các trường đã chọn rồi xem  | 0) + '<span><b>Chưa ghi, chưa đăng.</b> Danh mục vẫn hiện hai tin riêng. Kiểm các trường đã chọn rồi xem trước |
+| webapp/static/v2/pages-admin.js | class="kr-sub">Không có trường nào đổi: kho dùng nguyên tin hiện (' + sideName(shownSide) + ').</p>' | class="kr-sub">Không có trường nào đổi: danh mục dùng nguyên tin hiện (' + sideName(shownSide) + ').</p>'; |
+| webapp/static/v2/pages-admin.js |  và ngày trống chỉ lấy từ tin hiện trên kho. Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi |  và ngày trống chỉ lấy từ tin hiện trên danh mục. Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi trườ |
+| webapp/static/v2/pages-admin.js | / 2) + ' bản sao gộp thành một tin trên kho</div></div></div>' + | / 2) + ' bản sao gộp thành một tin trên danh mục</div></div></div>' + |
+| webapp/static/v2/pages-admin.js | ther)) // ph.length) + ' ảnh). Đăng lên kho ghi nhãn Cùng căn và gộp hai tin; gỡ lại được ở Đã chấm  | ther)) // ph.length) + ' ảnh). Đăng lên danh mục ghi nhãn Cùng căn và gộp hai tin; gỡ lại được ở Đã chấm gần đ |
+| webapp/static/v2/pages-admin.js | >' + ic('check', 44) + '<h3>Đã đăng lên kho</h3><p>Hai tin giờ hiện thành một căn trên trang kho côn | >' + ic('check', 44) + '<h3>Đã đăng lên danh mục</h3><p>Hai tin giờ hiện thành một căn trên trang danh mục cho |
+| webapp/static/v2/pages-admin.js | : null, icon: 'home', l1: ['Mã tin trên kho', ''], l2: [esc(res.entry_id // '')], cls: 'kr-cr--stati | : null, icon: 'home', l1: ['Mã tin trên danh mục', ''], l2: [esc(res.entry_id // '')], cls: 'kr-cr--static' }) |
+| webapp/static/v2/pages-admin.js | pan class="kr-ln kr-ln1"><span>Mở trang kho công khai</span></span><span class="kr-ln kr-ln2"><span> | pan class="kr-ln kr-ln1"><span>Mở trang danh mục cho thuê công khai</span></span><span class="kr-ln kr-ln2"><s |
+| webapp/static/v2/pages-admin.js | PF.confirm('Đăng lên kho? Hai tin sẽ hiện thành một căn trên trang kho công khai. | PF.confirm('Đăng lên danh mục? Hai tin sẽ hiện thành một căn trên trang danh mục cho thuê c |
+| webapp/static/v2/pages-admin.js | sabled: busy }, main: { text: 'Đăng lên kho', onClick: publish, disabled: busy, loading: busy } }; | sabled: busy }, main: { text: 'Đăng lên danh mục', onClick: publish, disabled: busy, loading: busy } }; |
+| webapp/static/v2/pages-admin.js | ộp? Hai tin tách lại thành hai căn trên kho và cặp quay về hàng chờ chấm.', function (yes) { | ộp? Hai tin tách lại thành hai căn trên danh mục và cặp quay về hàng chờ chấm.', function (yes) { |
+| webapp/static/v2/pages-admin.js | " role="img" aria-label="Số tin mới vào kho theo ngày">' + arr.map(function (v) { | " role="img" aria-label="Số tin mới vào danh mục theo ngày">' + arr.map(function (v) { |
+| webapp/static/v2/pages-admin.js | App.route('/admin/khostock', 'Tình hình kho', function (ctx) { | App.route('/admin/khostock', 'Tình hình danh mục', function (ctx) { |
+| webapp/static/v2/pages-admin.js | ctx.el.innerHTML = UI.tnPage('Tình hình kho', '<div data-kr-stock></div>'); | ctx.el.innerHTML = UI.tnPage('Tình hình danh mục', '<div data-kr-stock></div>'); |
+| webapp/static/v2/pages-admin.js | '<div class="kr-kpis">' + kpi('Tin trên kho', nf.format(s.copies // 0), 'bản sao đang hiện') + kpi(' | '<div class="kr-kpis">' + kpi('Tin trên danh mục', nf.format(s.copies // 0), 'bản sao đang hiện') + kpi('Căn t |
+| webapp/static/v2/pages-admin.js | d_groups // 0) + '. Nhóm đã gộp là nhóm kho có từ 2 bản sao.'); | d_groups // 0) + '. Nhóm đã gộp là nhóm danh mục có từ 2 bản sao.'); |
+| webapp/static/v2/pages-admin.js |  []).length) out += UI.sec('Tin mới vào kho (14 ngày)') + '<div class="kr-chart">' + dayBars(s.new_1 |  []).length) out += UI.sec('Tin mới vào danh mục (14 ngày)') + '<div class="kr-chart">' + dayBars(s.new_14d) + |
+| webapp/static/v2/pages-admin.js | }, { what: 'tình hình kho', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml:  | }, { what: 'tình hình danh mục', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoEr |
+| webapp/static/v2/pages-admin.js | áo Còn trống' : '')) // 'Căn đã ẩn khỏi kho'], l3: ['Chạm để hiện lại căn trên kho', ''] }); | áo Còn trống' : '')) // 'Căn đã ẩn khỏi danh mục'], l3: ['Chạm để hiện lại căn trên danh mục', ''] }); |
+| webapp/static/v2/pages-admin.js | ợc nhau trong 7 ngày nên căn bị ẩn khỏi kho tới khi bạn quyết.'); | ợc nhau trong 7 ngày nên căn bị ẩn khỏi danh mục tới khi bạn quyết.'); |
+| webapp/static/v2/pages-admin.js | có tin nào đang hỏi lại', 'Mọi tin trên kho đều còn mới.', false); | có tin nào đang hỏi lại', 'Mọi tin trên danh mục đều còn mới.', false); |
+| webapp/static/v2/pages-admin.js | PF.confirm('Hiện lại căn này trên kho? Bot sẽ không báo lại với cùng các câu trả lời đó.', fun | PF.confirm('Hiện lại căn này trên danh mục? Bot sẽ không báo lại với cùng các câu trả lời đó.', function |
+| webapp/static/v2/pages-admin.js | ccess(); UI.toast('Đã hiện lại căn trên kho'); h.reload(); }, function (e) { PF.haptic.error(); UI.t | ccess(); UI.toast('Đã hiện lại căn trên danh mục'); h.reload(); }, function (e) { PF.haptic.error(); UI.toast( |
+| webapp/static/v2/pages-admin.js | App.route('/admin/khometrics', 'Số liệu kho', function (ctx) { | App.route('/admin/khometrics', 'Số liệu danh mục', function (ctx) { |
+| webapp/static/v2/pages-admin.js | ctx.el.innerHTML = UI.tnPage('Số liệu kho', '<div data-kr-mseg></div><div data-kr-met></div>'); | ctx.el.innerHTML = UI.tnPage('Số liệu danh mục', '<div data-kr-mseg></div><div data-kr-met></div>'); |
+| webapp/static/v2/pages-admin.js | var out = UI.sec('Phễu: từ xem kho tới chốt thuê') + '<div class="kr-chart">' + funnelHtml( | var out = UI.sec('Phễu: từ xem danh mục tới chốt thuê') + '<div class="kr-chart">' + funnelHtml(f) +  |
+| webapp/static/v2/pages-admin.js | }, { what: 'số liệu kho', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml:  | }, { what: 'số liệu danh mục', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoEr |
+| webapp/static/v2/pages-admin.js |  số liệu', 'Khi khách bắt đầu xem trang kho, phễu và biểu đồ sẽ hiện ở đây.', false) }); |  số liệu', 'Khi khách bắt đầu xem trang danh mục, phễu và biểu đồ sẽ hiện ở đây.', false) }); |
+| webapp/static/v2/pages-canxem.js | hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' + | hold' ? 'Bài đang chờ ảnh' : 'Căn trong danh mục') + '</span></span>' + |
+| webapp/static/v2/renter-fallback.js | "kho_empty_body": "Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng  | "kho_empty_body": "Danh mục TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ c |
+| webapp/static/v2/renter-fallback.js | "kho_error_title": "Không tải được kho", | "kho_error_title": "Không tải được danh mục", |
+| webapp/static/v2/renter-fallback.js | "kho_loading": "Đang tìm trong kho TrueNest…", | "kho_loading": "Đang tìm trong danh mục TrueNest…", |
+| webapp/static/v3/pages-admin-kho3.js | ctx.el.innerHTML = shell('Chấm cặp kho', 'v3-adm-list', '<div data-kr-list></div>'); | ctx.el.innerHTML = shell('Chấm cặp danh mục', 'v3-adm-list', '<div data-kr-list></div>'); |
+| webapp/static/v3/pages-admin-kho3.js | App.route('/admin/khoreview', 'Chấm cặp kho', KHO['/admin/khoreview']); | App.route('/admin/khoreview', 'Chấm cặp danh mục', KHO['/admin/khoreview']); |
+| webapp/static/v3/pages-admin-kho3.js | ộp? Hai tin tách lại thành hai căn trên kho và cặp quay về hàng chờ chấm.', function (yes) { | ộp? Hai tin tách lại thành hai căn trên danh mục và cặp quay về hàng chờ chấm.', function (yes) { |
+| webapp/static/v3/pages-admin-kho3.js | ctx.el.innerHTML = shell('Tình hình kho', 'v3-adm-stock', '<div data-kr-stock></div>'); | ctx.el.innerHTML = shell('Tình hình danh mục', 'v3-adm-stock', '<div data-kr-stock></div>'); |
+| webapp/static/v3/pages-admin-kho3.js | div class="v3-tiles">' + tile('Tin trên kho', nf.format(s.copies // 0), 'bản sao đang hiện') + tile( | div class="v3-tiles">' + tile('Tin trên danh mục', nf.format(s.copies // 0), 'bản sao đang hiện') + tile('Căn  |
+| webapp/static/v3/pages-admin-kho3.js | d_groups // 0) + '. Nhóm đã gộp là nhóm kho có từ 2 bản sao.'); | d_groups // 0) + '. Nhóm đã gộp là nhóm danh mục có từ 2 bản sao.'); |
+| webapp/static/v3/pages-admin-kho3.js | review', icon: 'grid', label: 'Chấm cặp kho', sub: s.open_pairs ? nf.format(s.open_pairs) + ' cặp ch | review', icon: 'grid', label: 'Chấm cặp danh mục', sub: s.open_pairs ? nf.format(s.open_pairs) + ' cặp chờ chấ |
+| webapp/static/v3/pages-admin-kho3.js | out += UI.sec('Tin mới vào kho (14 ngày)') + bars(s.new_14d, lbls, s.new_14d.length - 1 | out += UI.sec('Tin mới vào danh mục (14 ngày)') + bars(s.new_14d, lbls, s.new_14d.length - 1, nul |
+| webapp/static/v3/pages-admin-kho3.js | }, { what: 'tình hình kho', skeleton: skeleton(4), errorHtml: failHtml('tình hình  | }, { what: 'tình hình danh mục', skeleton: skeleton(4), errorHtml: failHtml('tình hình danh  |
+| webapp/static/v3/pages-admin-kho3.js | App.route('/admin/khostock', 'Tình hình kho', KHO['/admin/khostock']); | App.route('/admin/khostock', 'Tình hình danh mục', KHO['/admin/khostock']); |
+| webapp/static/v3/pages-admin-kho3.js |  nhau', sub: (counts // 'Căn đã ẩn khỏi kho'), val: 'hiện lại ›' }).replace('aria-hidden="true">', ' |  nhau', sub: (counts // 'Căn đã ẩn khỏi danh mục'), val: 'hiện lại ›' }).replace('aria-hidden="true">', 'aria- |
+| webapp/static/v3/pages-admin-kho3.js | ợc nhau trong 7 ngày nên căn bị ẩn khỏi kho tới khi bạn quyết.'); | ợc nhau trong 7 ngày nên căn bị ẩn khỏi danh mục tới khi bạn quyết.'); |
+| webapp/static/v3/pages-admin-kho3.js | có tin nào đang hỏi lại', 'Mọi tin trên kho đều còn mới.'); | có tin nào đang hỏi lại', 'Mọi tin trên danh mục đều còn mới.'); |
+| webapp/static/v3/pages-admin-kho3.js | PF.confirm('Hiện lại căn này trên kho? Bot sẽ không báo lại với cùng các câu trả lời đó.', fun | PF.confirm('Hiện lại căn này trên danh mục? Bot sẽ không báo lại với cùng các câu trả lời đó.', function |
+| webapp/static/v3/pages-admin-kho3.js | ccess(); UI.toast('Đã hiện lại căn trên kho'); h.reload(); }, function (e) { PF.haptic.error(); UI.t | ccess(); UI.toast('Đã hiện lại căn trên danh mục'); h.reload(); }, function (e) { PF.haptic.error(); UI.toast( |
+| webapp/static/v3/pages-admin-kho3.js | ctx.el.innerHTML = shell('Số liệu kho', 'v3-adm-metrics', '<div data-kr-mseg></div><div data-k | ctx.el.innerHTML = shell('Số liệu danh mục', 'v3-adm-metrics', '<div data-kr-mseg></div><div data-kr-met |
+| webapp/static/v3/pages-admin-kho3.js | var out = UI.sec('Phễu: từ xem kho tới chốt thuê') + funnelHtml(f) + hint('Mỗi bước đếm khá | var out = UI.sec('Phễu: từ xem danh mục tới chốt thuê') + funnelHtml(f) + hint('Mỗi bước đếm khách (h |
+| webapp/static/v3/pages-admin-kho3.js | }, { what: 'số liệu kho', skeleton: skeleton(4), errorHtml: failHtml('số liệu kh | }, { what: 'số liệu danh mục', skeleton: skeleton(4), errorHtml: failHtml('số liệu danh mụ |
+| webapp/static/v3/pages-admin-kho3.js |  số liệu', 'Khi khách bắt đầu xem trang kho, phễu và biểu đồ sẽ hiện ở đây.') }); |  số liệu', 'Khi khách bắt đầu xem trang danh mục, phễu và biểu đồ sẽ hiện ở đây.') }); |
+| webapp/static/v3/pages-admin-kho3.js | App.route('/admin/khometrics', 'Số liệu kho', KHO['/admin/khometrics']); | App.route('/admin/khometrics', 'Số liệu danh mục', KHO['/admin/khometrics']); |
+| webapp/static/v3/pages-admin-kho3.js | lass="v3-adm-shown"><span>Tin hiện trên kho: <b>' + sideName(shownSide) + '</b>' + (data.shown_reaso | lass="v3-adm-shown"><span>Tin hiện trên danh mục: <b>' + sideName(shownSide) + '</b>' + (data.shown_reason_vi  |
+| webapp/static/v3/pages-admin-kho3.js |  SĐT và liên hệ luôn theo tin hiện trên kho, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi  |  SĐT và liên hệ luôn theo tin hiện trên danh mục, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi xem t |
+| webapp/static/v3/pages-admin-kho3.js | ctx.el.innerHTML = shell('Chấm cặp kho', 'v3-adm-pair', '<div data-kr-pair></div>'); | ctx.el.innerHTML = shell('Chấm cặp danh mục', 'v3-adm-pair', '<div data-kr-pair></div>'); |
+| webapp/static/v3/pages-admin-kho3.js | ute('/admin/khoreview/:a/:b', 'Chấm cặp kho', KHO['/admin/khoreview/:a/:b']); | ute('/admin/khoreview/:a/:b', 'Chấm cặp danh mục', KHO['/admin/khoreview/:a/:b']); |
+| webapp/static/v3/pages-admin-kho3.js | 8) + '<span><b>Chưa ghi, chưa đăng.</b> Kho vẫn hiện hai tin riêng. Tin gốc của hai môi giới không b | 8) + '<span><b>Chưa ghi, chưa đăng.</b> Danh mục vẫn hiện hai tin riêng. Tin gốc của hai môi giới không bị sửa |
+| webapp/static/v3/pages-admin-kho3.js |  html += hint('Không có trường nào đổi: kho dùng nguyên tin hiện (' + sideName(shownSide) + ').'); |  html += hint('Không có trường nào đổi: danh mục dùng nguyên tin hiện (' + sideName(shownSide) + ').'); |
+| webapp/static/v3/pages-admin-kho3.js |  và ngày trống chỉ lấy từ tin hiện trên kho. Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi |  và ngày trống chỉ lấy từ tin hiện trên danh mục. Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi trườ |
+| webapp/static/v3/pages-admin-kho3.js | / 2) + ' bản sao gộp thành một tin trên kho' + (ph.length ? '' : ' · Tin này chưa có ảnh công khai') | / 2) + ' bản sao gộp thành một tin trên danh mục' + (ph.length ? '' : ' · Tin này chưa có ảnh công khai') + '. |
+| webapp/static/v3/pages-admin-kho3.js | hint('Dựng đúng như trang kho khách thấy sau khi đăng (' + nPh + ' ảnh). Chấm nhỏ chỉ  | hint('Dựng đúng như trang danh mục khách thấy sau khi đăng (' + nPh + ' ảnh). Chấm nhỏ chỉ admin |
+| webapp/static/v3/pages-admin-kho3.js | >' + ic('check', 44) + '<h3>Đã đăng lên kho</h3><p>Hai tin giờ hiện thành một căn trên trang kho côn | >' + ic('check', 44) + '<h3>Đã đăng lên danh mục</h3><p>Hai tin giờ hiện thành một căn trên trang danh mục cho |
+| webapp/static/v3/pages-admin-kho3.js | row({ icon: 'home', label: 'Mã tin trên kho', val: res.entry_id // '' }) + '</div>' + | row({ icon: 'home', label: 'Mã tin trên danh mục', val: res.entry_id // '' }) + '</div>' + |
+| webapp/static/v3/pages-admin-kho3.js | PF.confirm('Đăng lên kho? Hai tin sẽ hiện thành một căn trên trang kho công khai. | PF.confirm('Đăng lên danh mục? Hai tin sẽ hiện thành một căn trên trang danh mục cho thuê c |
+| webapp/static/v3/pages-admin-kho3.js | sabled: busy }, main: { text: 'Đăng lên kho', onClick: publish, disabled: busy, loading: busy } }; | sabled: busy }, main: { text: 'Đăng lên danh mục', onClick: publish, disabled: busy, loading: busy } }; |
+| webapp/static/v3/pages-admin3.js | kho: { label: 'Kho công khai', icon: 'building', sub: 'Chấm cặp, tình hình, | kho: { label: 'Danh mục cho thuê công khai', icon: 'building', sub: 'Chấm cặp, tình h |
+| webapp/static/v3/pages-admin3.js | metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê'; | metrics.v : null, metSub = 'Phễu từ xem danh mục tới chốt thuê'; |
+| webapp/static/v3/pages-admin3.js | review', icon: 'grid', label: 'Chấm cặp kho', sub: subReview, val: groups.length ? groups.length + ' | review', icon: 'grid', label: 'Chấm cặp danh mục', sub: subReview, val: groups.length ? groups.length + ' nhóm |
+| webapp/static/v3/pages-admin3.js | stock', icon: 'home', label: 'Tình hình kho', sub: st ? nf.format(st.merged_copies // 0) + ' tin nằm | stock', icon: 'home', label: 'Tình hình danh mục', sub: st ? nf.format(st.merged_copies // 0) + ' tin nằm tron |
+| webapp/static/v3/pages-admin3.js | etrics', icon: 'chart', label: 'Số liệu kho', sub: metSub }) | etrics', icon: 'chart', label: 'Số liệu danh mục', sub: metSub }) |
+| webapp/static/v3/pages-admin3.js | return UI.sec('Tuổi tin trên kho', U3.secLink('/admin/khoage', 'Xem tin cũ')) + | return UI.sec('Tuổi tin trên danh mục', U3.secLink('/admin/khoage', 'Xem tin cũ')) + |
+| webapp/static/v3/pages-admin3.js | U3.rows(list) + (kex ? UI.sec('Việc của kho') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) :  | U3.rows(list) + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : |
+| webapp/static/v3/pages-admin3.js | var KHO_TITLE = { khoreview: 'Chấm cặp kho', khostock: 'Tình hình kho', khoage: 'Tin cũ đang hỏi lạ | var KHO_TITLE = { khoreview: 'Chấm cặp danh mục', khostock: 'Tình hình danh mục', khoage: 'Tin cũ đang hỏi lạ |
+| webapp/static/v3/pages-hub.js | review', icon: 'grid', label: 'Chấm cặp kho', val: khoPairs != null && num(khoPairs) > 0 ? String(nu | review', icon: 'grid', label: 'Chấm cặp danh mục', val: khoPairs != null && num(khoPairs) > 0 ? String(num(kho |
+| webapp/static/v3/pages-hub.js | count) // num(c.listings), hint: 'trong kho' }) + | count) // num(c.listings), hint: 'trong danh mục' }) + |

@@ -351,7 +351,7 @@ def morning_block(counts, broker_id, pronoun):
                          % (stats["matched"], pronoun, name, stats["top_people"]))
         gap = missing_group(window, listings, districts)
         if gap:
-            lines.append("%s người tìm %s %s mà kho %s chưa có"
+            lines.append("%s người tìm %s %s mà danh mục %s chưa có"
                          % (gap["people"], gap["kind"], gap["band"], pronoun))
     elif people:
         lines.append("Hôm qua %s người đang tìm thuê %s — chuyển tiếp 1 bài là sáng mai có số người hợp căn"

@@ -757,7 +757,7 @@
   }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
-    var marks = options.marks || {};   /* mode 'preview' (admin kho): chấm 'bạn chọn' / 'bổ sung' của từng trường */
+    var marks = options.marks || {};   /* mode 'preview' (admin danh mục): chấm 'bạn chọn' / 'bổ sung' của từng trường */
     function mk(field) { return marks[field] === 'chosen' ? 'bạn chọn' : marks[field] === 'filled' ? 'bổ sung' : ''; }
     function mkSmall(field) { return mk(field) ? ' <small class="v3-pv-mk">' + esc(mk(field)) + '</small>' : ''; }
     var id = String(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);
@@ -786,7 +786,7 @@
       h += whoCard + factsHtml + '<div class="tn-grp tn-detail-contact">' + postRow + '</div>'; factsDone = true;
       var firstMissing = missing[0], lack = firstMissing ? '<span class="tn-lack" data-edit-field="' + esc(firstMissing.field) + '">' + I.alert(14) + 'Thiếu ' + missing.length + ' mục</span>' : '';
       var langs = { vi:'Tiếng Việt', en:'English', ko:'한국어', zh:'中文', ru:'Русский' };
-      h += '<div class="tn-grp tn-detail-work"><a class="tn-r" href="' + U3.href('/listings/' + id + '/clients') + '" data-go="/listings/' + id + '/clients">' + I.users(22) + '<span class="tn-r__t"><b>Khách hợp với căn này</b><small data-match-names></small></span><span class="tn-r__v" data-match-count>…</span>' + I.chevron(16) + '</a>' +
+      h += '<div class="tn-grp tn-detail-work"><a class="tn-r" href="' + U3.href('/listings/' + id + '/clients') + '" data-go="/listings/' + id + '/clients">' + I.users(22) + '<span class="tn-r__t"><b>Khách phù hợp với căn này</b><small data-match-names></small></span><span class="tn-r__v" data-match-count>…</span>' + I.chevron(16) + '</a>' +
         '<a class="tn-r" href="' + U3.href('/listings/' + id + '/edit') + '" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>Sửa thông tin</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">Thêm ảnh qua bot</a>' : '') +
         '<a class="tn-r" href="' + U3.href('/listings/' + id + '/post') + '" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a>' +

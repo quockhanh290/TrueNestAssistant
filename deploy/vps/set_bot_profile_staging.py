@@ -22,17 +22,17 @@ BROKER = {
         "description": (
             '🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng.\n'
             '\n'
-            '📥 Lưu tin đăng vào kho – Chuyển tiếp tin Telegram, Zalo, WhatsApp, em tự lưu.\n'
+            '📥 Lưu tin đăng vào danh mục cho thuê – Chuyển tiếp tin, em tự lưu.\n'
             '🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin.\n'
             '📅 Đặt lịch xem – Khách tự đặt, em chốt lịch.\n'
-            '👥 Quản lý khách – Ghi nhu cầu, em lọc căn hợp.\n'
-            '🤝 Kết nối môi giới – Kho chưa có căn, em tìm môi giới có căn.\n'
+            '👥 Quản lý khách – Ghi nhu cầu, em lọc căn phù hợp.\n'
+            '🤝 Kết nối môi giới – Danh mục chưa có căn, em tìm môi giới có căn.\n'
             '🔒 Bảo mật – Liên hệ khách mở khi chốt lịch.\n'
             '📱 Gọn trong Mini App.\n'
             '\n'
             '✨ Bớt việc thủ công, thêm thời gian chốt khách.\n'
             '⚠️ Bản thử, chưa nhận tin Facebook.'),
-        "short_description": 'Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn hợp, chốt lịch xem.',
+        "short_description": 'Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn phù hợp, chốt lịch xem.',
     },
 }
 RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua co co che trong code: docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md muc 6, 11.
@@ -66,7 +66,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ Xem và cập nhật nhu cầu trong mini app.\n'
             '\n'
             'Miễn phí cho người thuê.'),
-        "short_description": 'Thuê nhà Đà Nẵng không cần lục bình luận: chỉ căn hợp nhu cầu, có ảnh, hẹn xem ngay trong app.',
+        "short_description": 'Thuê nhà Đà Nẵng không cần lục bình luận: chỉ căn phù hợp nhu cầu, có ảnh, hẹn xem ngay trong app.',
     },
     'ko': {
         "name": 'Ember · TrueNest 임대 도우미',

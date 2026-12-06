@@ -47,7 +47,7 @@ def _cap(p):
 
 
 FIRST = {
-    "greet": "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:",
+    "greet": "Chào Lan! Em có 2 căn phù hợp với nhu cầu của anh/chị đây ạ:",
     "short": "Chào Lan, em gửi anh/chị 2 căn nhé:",
     "viewing": "Chào Lan! Em gửi lại anh/chị 2 căn mình đã trao đổi:",
 }

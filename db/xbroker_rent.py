@@ -196,7 +196,7 @@ def answer(confirm_id, owner_id, yes, path=None):
     state = _listing_state(row["listing_id"], path)
     if state == "gone":
         if _close(confirm_id, path=path):
-            _tell(row["reporter_id"], "Căn mà MG chủ căn được hỏi đã được gỡ khỏi kho ạ.", path)
+            _tell(row["reporter_id"], "Căn mà MG chủ căn được hỏi đã được gỡ khỏi danh mục ạ.", path)
         return {"ok": False, "kind": "gone"}
     name = _public_name(row["listing_id"], path)
     if not yes:
@@ -214,7 +214,7 @@ def answer(confirm_id, owner_id, yes, path=None):
         if not result.get("ok"):
             if result.get("kind") == "not_found":     # deleted between the check and the write
                 if _close(confirm_id, path=path):
-                    _tell(row["reporter_id"], "Căn mà MG chủ căn được hỏi đã được gỡ khỏi kho ạ.", path)
+                    _tell(row["reporter_id"], "Căn mà MG chủ căn được hỏi đã được gỡ khỏi danh mục ạ.", path)
                 return {"ok": False, "kind": "gone"}
             return {"ok": False, "kind": "write_failed", "result": result.get("kind")}
     if not _close(confirm_id, "yes", path=path):      # the row is marked yes only after the listing really moved

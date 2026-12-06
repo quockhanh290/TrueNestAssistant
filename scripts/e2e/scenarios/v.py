@@ -220,7 +220,7 @@ def V4(sim):
             c.hard("Khách: SIM-KHACH-V4" in m["text"] and "Thời gian: 10:00, 26/10/2026" in m["text"] and "Căn xem:" in m["text"]
                    and "SIM-TOA-A" in m["text"], f"nội dung nhắc: {m['text']!r}")
             lb = labels(m)
-            c.hard("📅 Xem lịch" in lb and "Tắt loại này" in lb, f"nút nhắc: {lb}")
+            c.hard("📅 Xem lịch" in lb and "Tắt thông báo này" in lb, f"nút nhắc: {lb}")
         again = [m for m in tick(sim, e) if "nữa là lịch xem nhà" in m["text"]]
         goto(sim, 2026, 10, 26, 9, 5)
         again += [m for m in tick(sim, e) if "nữa là lịch xem nhà" in m["text"]]
@@ -266,7 +266,7 @@ def V5(sim):
             # feat_remind_viewings._feedback_text, so the broker cannot tell which client.
             c.missing("SIM-KHACH-V5" in m["text"], f"tin hỏi kết quả không nêu tên khách (4653277 đổi tên khách thành 'khách'): {m['text']!r}")
             lb = labels(m)
-            c.hard({"✅ Đã xem", "🚫 Khách không đến", "❌ Hủy lịch", "Tắt loại này"} <= set(lb), f"nút feedback: {lb}")
+            c.hard({"✅ Đã xem", "🚫 Khách không đến", "❌ Hủy lịch", "Tắt thông báo này"} <= set(lb), f"nút feedback: {lb}")
             taps0 = len(sim.bot.taps)
             btn = next(b for row in m["markup"].inline_keyboard for b in row if (b.callback_data or "").startswith("vw:liked:"))
             sim.bot.tap(uid, btn.callback_data)

@@ -1,7 +1,7 @@
 """REDESIGN B4 acceptance (Opus, 07/11/2026) — the listing row the owner chose after the iPhone run
 ("list view dày quá"): mock UI/mock-density-2026-11-07/list-b4.html, shots b4-light.png / b4-dark.png.
 
-Row (UI.listingRow, every list that uses it: Quản lý căn, its Chọn để gửi mode, Căn hợp với khách):
+Row (UI.listingRow, every list that uses it: Quản lý căn, its Chọn để gửi mode, Căn phù hợp với khách):
   photo  square 92 px (±2), as tall as the four text lines
   line 1 title ............................. price
   line 2 PN · WC · m² (three slots, never clipped) ... ⚠ N   (the 'Thiếu N' warning, short form)

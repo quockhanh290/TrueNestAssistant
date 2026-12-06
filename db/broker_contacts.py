@@ -10,12 +10,12 @@ Bấm Lưu một lần là cả ba công tắc được ghi rõ.
 Ngoại lệ (30/11, chủ dự án): Telegram mặc định BẬT khi môi giới có username Telegram, kể cả khi chưa bấm Lưu; môi giới tắt trong màn.
 
 Zalo nhận số điện thoại HOẶC link https://zalo.me/... (30/11). Số vẫn ở cột brokers.zalo; link nằm trong JSON (zalo.link).
-Ảnh mã QR Zalo (png/jpg/webp, tối đa 2 MB) lưu bằng kho ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn /media/<uuid>
+Ảnh mã QR Zalo (png/jpg/webp, tối đa 2 MB) lưu bằng danh mục ảnh sẵn có (media.photos.store_photo_bytes), đường dẫn /media/<uuid>
 nằm trong JSON (zalo.qr). Tải ảnh lên không tính là «đã lưu»: chỉ khi một kênh có công tắc «show» mới coi là đã bấm Lưu.
 
 Luật nguồn khách (24/11; Khanh chốt lại 05/12, PHONEGATE): khách của chính MG (MG tự thêm, hoặc đến qua link/trang của MG)
-thấy ngay tên, số và Zalo; khách đến qua TrueNest (bot khách, kho chung) chỉ thấy số và Zalo sau khi chốt giờ xem. Trang /s/
-hỏi share_contact_visible(); bot khách và kho vẫn tự che số trong renter/ như cũ.
+thấy ngay tên, số và Zalo; khách đến qua TrueNest (bot khách, danh mục chung) chỉ thấy số và Zalo sau khi chốt giờ xem. Trang /s/
+hỏi share_contact_visible(); bot khách và danh mục vẫn tự che số trong renter/ như cũ.
 """
 import json
 import re

@@ -9,7 +9,7 @@ Measured on main dce9b81 (rule R8):
     looks for the broker's clients that fit the new listing;
   - the rule that answers "which of my clients fit this listing" exists:
     db.matching.listing_clients (db/matching.py:527), used by the bot screen
-    "khách hợp với căn này" (feat_clients.py:2008-2064, send buttons
+    "khách phù hợp với căn này" (feat_clients.py:2008-2064, send buttons
     client:send:<client>:<listing> at feat_clients.py:2053-2055) and by
     GET /api/listing/<id>/clients (webapp/api.py:381);
   - probe on main: bot save (paste, cfm:hl_done, cfm:save) and the web

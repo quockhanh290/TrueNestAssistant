@@ -42,7 +42,7 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
     from .listing_rules import listing_display_name
     name = html.escape(listing_display_name(parsed))
     pn = broker_pronoun(broker_id)
-    lines = [f"🏠 Căn vừa đăng {name} hợp với {len(items)} khách của {pn}:"]
+    lines = [f"🏠 Căn vừa đăng {name} phù hợp với {len(items)} khách của {pn}:"]
     for index, item in enumerate(items[:4], 1):
         client = item.get("client") or {}
         lines.append(f"{index}. {html.escape(str(client.get('name') or 'Khách'))} — "
@@ -67,7 +67,7 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
     if len(items) > 4:
         buttons.append({"text": f"👥 Xem cả {len(items)} khách",
                         "callback_data": f"lclients:{listing_id}:0"})
-    buttons.append({"text": "Tắt loại này", "callback_data": "notify:off:notify_match"})
+    buttons.append({"text": "Tắt thông báo này", "callback_data": "notify:off:notify_match"})
     # T13FIX 06/12: the caller marks these reminder_log rows sent/failed after Telegram answers (pilot_progress T13
     # counts status='sent'); keys = (ref_id, window_key) exactly as claimed above.
     claims = [(listing_id, (item.get("client") or {}).get("id")) for item in items]

@@ -3,7 +3,7 @@
 Owner ruling 24/10 for round 7:
   (a) delete the dead code: shareListing in pages-listings.js (no caller left since the card
       "Chia sẻ" button starts the multi-pick) and the part after return; in send() of the
-      "Căn hợp với khách" page in pages-more.js;
+      "Căn phù hợp với khách" page in pages-more.js;
   (b) the review screen send and the no-client send open the tier prompt (UI.isTier /
       UI.tierPrompt: "Cần gói Pro" / "Xem các gói") on a 402 tier_required, as main's send
       paths did (main: pages-listings.js shareListing sheet, pages-more.js showSendErr card);

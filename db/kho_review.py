@@ -619,7 +619,7 @@ def digest_due(path=None, now=None):
         if len(found) < GROUP_BATCH and now - oldest < MAX_WAIT_SECONDS:
             return None
         listings = _load(conn, {i for g, _ in found[:5] for i in g["listing_ids"][:3]})
-    lines = ["Kho: %d nhóm tin cần chấm cùng căn hay khác căn (%d cặp)." % (len(found), sum(len(r) for _, r in found)),
+    lines = ["Danh mục: %d nhóm tin cần chấm cùng căn hay khác căn (%d cặp)." % (len(found), sum(len(r) for _, r in found)),
              "Nhóm cũ nhất chờ từ %s." % vntime.fmt(oldest, "%d/%m"), ""]
     for index, (group, rows) in enumerate(found[:5], 1):
         sides = " ↔ ".join(side_text(listings[i]) for i in group["listing_ids"][:3] if i in listings)
@@ -1018,7 +1018,7 @@ def _unit_for(conn, path, prep):
     copies = public_stock.kho_copies(conn, path)
     by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
     if lo not in by_id or hi not in by_id:
-        raise KhoReviewError("not_in_kho", "Một trong hai tin không còn trên trang kho.", 409)
+        raise KhoReviewError("not_in_kho", "Một trong hai tin không còn trên trang danh mục.", 409)
     from geo import market
     with market.cells_scope():      # OFFERSPEED: one read of the market for every home
         units = unit_pick.lowest_price_units(copies, path=path, human_labels=True)
@@ -1142,7 +1142,7 @@ def set_label(admin_id, a_id, b_id, label, path=None, now=None):
     _admin(admin_id)
     now = _now(now)
     if label == "same":
-        raise KhoReviewError("use_publish", "Cùng căn phải qua Xem trước rồi Đăng lên kho.", 400)
+        raise KhoReviewError("use_publish", "Cùng căn phải qua Xem trước rồi Đăng lên danh mục.", 400)
     if label not in ("different", "skip"):
         raise _bad("Nhãn phải là different hoặc skip.")
     with closing(connect(path)) as conn:

@@ -17,7 +17,7 @@ Measured on main dce9b81 (rule R8):
     utils.get_pronoun(broker) as pronoun; db/send_rules.py:171 (preview) too.
   - templates_core.py:90 fills an unnamed {client_name} with "anh/chị".
   - Probe on main: broker "anh", client "Chị Lan": bot and web both compose
-    "Chào Chị Lan! Em có 1 căn hợp với nhu cầu của anh đây ạ:" ... "Anh ưng căn
+    "Chào Chị Lan! Em có 1 căn phù hợp với nhu cầu của anh đây ạ:" ... "Anh ưng căn
     nào để em sắp xếp đi xem ạ? 😊" (db/send_message.py:24 greet template).
 """
 import pytest
@@ -25,7 +25,7 @@ import pytest
 import db
 from cg_harness import XF, OWNER, Harness, bot_send_message, ensure_gender_column, make_client
 
-GREET_FIRST = "Chào {name}! Em có 1 căn hợp với nhu cầu của {word} đây ạ:"
+GREET_FIRST = "Chào {name}! Em có 1 căn phù hợp với nhu cầu của {word} đây ạ:"
 # ONEHOME (owner 21/11): these cases send exactly one listing, so the approved one-listing closing line.
 GREET_LAST = "{Word} thấy ưng thì em sắp xếp đi xem nhé ạ? 😊"
 

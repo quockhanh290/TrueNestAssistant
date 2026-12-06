@@ -27,7 +27,7 @@ def _prices(path):
 def test_hidden_listing_leaves_kho_and_returns_when_shown(db):
     add(db, "a1", A, hashes=_home("x"), price_vnd=12_000_000)
     add(db, "a2", A, hashes=_home("y"), price_vnd=9_000_000)
-    assert _prices(db) == [9_000_000, 12_000_000], "fixture: both cards on the kho"
+    assert _prices(db) == [9_000_000, 12_000_000], "fixture: both cards on the danh mục"
     bp.set_hidden(A, "a2", True, path=db)
     assert _prices(db) == [12_000_000]
     assert "a2" not in bp.shown_listing_ids(A, db) and "a1" in bp.shown_listing_ids(A, db)      # /m/ hides it too

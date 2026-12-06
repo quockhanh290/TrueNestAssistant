@@ -92,8 +92,8 @@ SR_H1_JS = """(t) => [...document.querySelectorAll('h1')].some(e => e.textConten
 
 
 @pytest.mark.parametrize("path,ready,title", [
-    ("/clients/{c1}/matches", ".v3-ml[data-id]", "Căn hợp với khách"),
-    ("/listings/{l1}/clients", 'a.v3-cl[data-go^="/clients/"]', "Khách hợp với căn"),
+    ("/clients/{c1}/matches", ".v3-ml[data-id]", "Căn phù hợp với khách"),
+    ("/listings/{l1}/clients", 'a.v3-cl[data-go^="/clients/"]', "Khách phù hợp với căn"),
 ])
 def test_l2_one_visible_title(world, path, ready, title):
     page, ctx = open_page(world, path, ready)

@@ -333,7 +333,7 @@
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
             var ck = c.target_kind || c.kind, ci = c.target_id || c.id, key = ck + ':' + ci, on = picked === key;
             return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" data-cand="' + esc(key) + '" role="radio" aria-checked="' + on + '">' +
-              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (ck === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' +
+              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (ck === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong danh mục') + '</span></span>' +
                 '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span><span class="sr-only">Chọn bài này</span></button>';
           }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép.</p>') +
           '<button type="button" class="tn-row cx-cand' + (picked === 'new_post:' ? ' is-on' : '') + '" data-new-post role="radio" aria-checked="' + (picked === 'new_post:') + '"><span class="tn-row__lb">Bài mới chỉ có ảnh<span class="tn-row__sub">Chờ bổ sung chữ mô tả</span></span><span class="cx-radio' + (picked === 'new_post:' ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';

@@ -91,7 +91,7 @@ MODES = {
             "Kiểm thẻ, bấm Đúng rồi, lưu tin",
             "Trả lời tối đa 2 câu hỏi phần thiếu"
         ],
-        "limit": "Chưa bấm lưu thì căn chưa vào kho"
+        "limit": "Chưa bấm lưu thì căn chưa vào danh mục"
     },
     "group": {
         "icon": [
@@ -153,7 +153,7 @@ MODES = {
         "acc": "red",
         "steps": [
             "Trả lời tin khách bằng @bot trong chat",
-            "Bot so nhu cầu với kho của môi giới",
+            "Bot so nhu cầu với danh mục của môi giới",
             "Bot đăng câu trả lời, tối đa 3 căn"
         ],
         "limit": "Khách thấy câu trả lời; cần bật Guest Mode"

@@ -340,7 +340,7 @@ def T4(sim):
     set_clock(sim, 8, 20)
     add_viewing(sim, uid, 9, 30, 0, k1, lid, "Khách Thử 01")
     sim.bot.tap(uid, "notify:off:notify_viewing")
-    check(db.get_notify_prefs(uid)["notify_viewing"] is False, "T4 nút 'Tắt loại này' tắt notify_viewing", repr(db.get_notify_prefs(uid)))
+    check(db.get_notify_prefs(uid)["notify_viewing"] is False, "T4 nút 'Tắt thông báo này' tắt notify_viewing", repr(db.get_notify_prefs(uid)))
     off = run_ticks(sim, uid, minutes(10, (8, 30), (11, 40)))
     seen = [(t, m["kind"]) for t, m in off if m["kind"] in ["pre", "feedback"]]
     check(seen == [], "T4 notify_viewing tắt: 0 nhắc trước giờ, 0 hỏi kết quả", f"{seen}")

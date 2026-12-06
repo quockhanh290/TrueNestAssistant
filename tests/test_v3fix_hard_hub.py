@@ -207,7 +207,7 @@ def test_hub_admin_fits_one_screen_with_full_data(world):
     try:
         r = page.evaluate(HUB_MEASURE)
         texts = " | ".join(x["t"] for x in r["rows"])
-        assert "Chấm cặp kho" in texts, texts
+        assert "Chấm cặp danh mục" in texts, texts
         assert r["today"] == 3 and r["clients"] == 3, "dữ liệu chưa đầy: %s" % r
         assert r["h"] <= 844, "trang chính admin cao %dpx > 844 (dòng cuối: %s)" % (r["h"], r["rows"][-1])
         heights = page.evaluate("() => [...document.querySelectorAll('[data-nav] a, .v3-trow, .v3-cr')].map(a => a.getBoundingClientRect().height)")

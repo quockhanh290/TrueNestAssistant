@@ -101,7 +101,7 @@
   function navRows(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
     /* Khanh quyet 23/11: dong Cham cap kho cho admin, di thang /admin/khoreview (2 cham); loi lay so thi chi an so. */
-    var adminRow = p && p.is_admin ? [U3.navRow({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', val: khoPairs != null && num(khoPairs) > 0 ? String(num(khoPairs)) : '' })] : [];
+    var adminRow = p && p.is_admin ? [U3.navRow({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', val: khoPairs != null && num(khoPairs) > 0 ? String(num(khoPairs)) : '' })] : [];
     return UI.rows(adminRow.concat([
       U3.navRow({ to: '/viewings', icon: 'calendar', label: 'Lịch xem', val: num(c.viewings_pending) > 0 ? num(c.viewings_pending) + ' chờ chốt' : '' }),
       U3.navRow({ to: '/dashboard', icon: 'chart', label: 'Dashboard' }),
@@ -218,7 +218,7 @@
     var c = d.counts || {}, fu = d.followups || [], ms = d.month_summary || {}, tr = d.trends && d.trends[cur];
     if (!tr) {   /* may chu cu chua co trends: giu so ton nhu truoc */
       return '<div class="v3-tiles">' +
-        U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong kho' }) +
+        U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong danh mục' }) +
         U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(d.open_clients_total), hint: fu.length ? fu.length + ' cần theo dõi' : 'đang chờ căn' }) +
         U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(c.viewings_upcoming), hint: 'sắp tới' }) +
         U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';

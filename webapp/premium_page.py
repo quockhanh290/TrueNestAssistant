@@ -44,7 +44,7 @@ TEXTS = {
     "per_month": "/ month",
     "benefits_head": "Premium includes",
     "benefits": ["Everything in the Free plan",
-                 "Get new renter alerts first (a few seconds earlier)",
+                 "Priority over Free for renters from TrueNest",
                  "Instant alerts when a new home matches a client",
                  "Search in plain language",
                  "Chinese, Korean and Russian supported too",

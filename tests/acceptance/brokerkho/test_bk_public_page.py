@@ -68,7 +68,7 @@ def test_no_street_number_no_post_phone_no_raw_post(app):
     app.world.add("L1", P)
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    assert POST_PHONE not in raw, "số trong bài đăng không lên trang kho"
+    assert POST_PHONE not in raw, "số trong bài đăng không lên trang danh mục"
     for secret in ("12 Bạch Đằng", "Secret Tower", "Cho thuê 12"):
         assert secret not in raw, f"{secret!r}: không ghi số nhà, tên toà, bài gốc (M3, spec 7.1)"
     assert PHONES[P] in raw.replace(" ", "") or "tel:" in raw, "nút Gọi (K5) dùng số hồ sơ của MG"

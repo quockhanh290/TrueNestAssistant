@@ -197,7 +197,7 @@ def test_expired_duplicate_questions_counted_in_the_morning_report(r5, sent, tmp
     r5.scan()
     assert r5.alerts() == []
     assert report(r5, tmp_path) == 0
-    assert "• Câu hỏi trùng hết hạn 24 giờ: 2" in block(sent.reports[0], "🏠 Kho")
+    assert "• Câu hỏi trùng hết hạn 24 giờ: 2" in block(sent.reports[0], "🏠 Danh mục")
 
 
 def seed_deals(w):

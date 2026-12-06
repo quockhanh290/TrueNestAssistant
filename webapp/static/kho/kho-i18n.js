@@ -97,7 +97,7 @@
     'cmp.title': 'So sánh', 'cmp.btn': 'So sánh ({n})', 'cmp.add': 'Thêm vào so sánh', 'cmp.in': 'Đã chọn so sánh',
     'cmp.max': 'Tối đa {n} căn', 'cmp.saved': 'Lưu trên trình duyệt này', 'cmp.clear': 'Bỏ chọn',
     'cmp.legend': 'Ô tô nhẹ = tốt nhất trong các căn đã chọn', 'cmp.none': 'Chọn ít nhất 2 căn để so sánh.',
-    'cmp.gone': 'Có căn đã chọn không còn trong kho.',
+    'cmp.gone': 'Có căn đã chọn không còn trong danh mục.',
     'mk.head': 'Giá so với khu', 'mk.lv.vlo': 'Rất thấp so với trung vị khu (−{pct}%)', 'mk.lv.lo': 'Thấp hơn {pct}% so với trung vị khu',
     'mk.lv.eq': 'Ngang trung vị khu (chênh không quá 5%)', 'mk.lv.hi': 'Cao hơn {pct}% so với trung vị khu',
     'mk.lv.vhi': 'Rất cao so với trung vị khu (+{pct}%)',
@@ -132,7 +132,7 @@
     'sf.4': 'Cảnh giác dấu hiệu lừa: giá rẻ bất thường, bị giục chuyển tiền gấp, chủ nhà "đang ở nước ngoài".',
     'sf.5': 'Chỉ trả tiền qua kênh truy vết được và lấy biên nhận; chỉ đưa giấy tờ cá nhân khi thật cần.',
     'foot.note': 'Trang công khai, không chỉ mục tìm kiếm.',
-    'hm.empty.t': 'Chưa có căn nào để hiện', 'hm.empty.p': 'Kho đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b': 'Tải lại'
+    'hm.empty.t': 'Chưa có căn nào để hiện', 'hm.empty.p': 'Danh mục đang được cập nhật. Vui lòng quay lại sau.', 'hm.empty.b': 'Tải lại'
   };
 
   /* ko/zh/ru: first block = original sample, Object.assign blocks below complete the key set (K1, 19/11). Prices use the native unit: ko 만 / zh 万 (10,000 ₫), ru млн. */
@@ -378,7 +378,7 @@
 
   /* KHO-M24 list states (24/11/2026). */
   Object.assign(S.en, { 'sub.plain': 'Listings from TrueNest brokers', 'notify.b': 'Ask the bot to notify me', 'rl.hint': 'Try again in about 1 minute' });
-  Object.assign(S.vi, { 'sub.plain': 'Kho căn từ môi giới TrueNest', 'notify.b': 'Nhờ bot báo khi có căn', 'rl.hint': 'Thử lại được sau khoảng 1 phút' });
+  Object.assign(S.vi, { 'sub.plain': 'Danh mục cho thuê từ môi giới TrueNest', 'notify.b': 'Nhờ bot báo khi có căn', 'rl.hint': 'Thử lại được sau khoảng 1 phút' });
   Object.assign(S.ko, { 'sub.plain': 'TrueNest 중개인 매물', 'notify.b': '새 매물이 생기면 봇 알림 받기', 'rl.hint': '약 1분 후 다시 시도해 주세요' });
   Object.assign(S.zh, { 'sub.plain': 'TrueNest 经纪人房源', 'notify.b': '有房源时让机器人通知我', 'rl.hint': '约 1 分钟后可重试' });
   Object.assign(S.ru, { 'sub.plain': 'Объекты от брокеров TrueNest', 'notify.b': 'Попросить бота сообщить о вариантах', 'rl.hint': 'Попробуйте снова примерно через 1 минуту' });

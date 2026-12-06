@@ -30,7 +30,7 @@
       return UI.row({ to: item.target || '/dashboard', time: time, icon: time ? '' : (icons[item.kind] || 'calendar'), label: item.label || '', sub: item.sub || '' });
     });
     if (!rows.length) return !Number((d.counts || {}).listings) /* listings/new */
-      ? UI.emptyState('building', 'Hôm nay chưa có việc cần xử lý.', 'Thêm căn đầu tiên để bắt đầu quản lý kho.', '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn đầu tiên</a>')
+      ? UI.emptyState('building', 'Hôm nay chưa có việc cần xử lý.', 'Thêm căn đầu tiên để bắt đầu quản lý danh mục.', '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn đầu tiên</a>')
       : '<div class="tn-rows">' + UI.note('calendar', 'Hôm nay chưa có việc cần xử lý.') + '</div>';
     return UI.rows(rows);
   }

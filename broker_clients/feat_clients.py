@@ -1955,7 +1955,7 @@ def _match_hidden_lines_kb(uid, client_id, result, pn=None):
     stale = result.get("hidden_stale_count") or 0
     if drafts:
         lines.append(
-            f"🛠 Có <b>{drafts}</b> căn nháp/chờ bổ sung hợp với khách nhưng "
+            f"🛠 Có <b>{drafts}</b> căn nháp/chờ bổ sung phù hợp với khách nhưng "
             "chưa gửi được. Hoàn thiện để gửi khách nhé.")
         from intake import feat_intake
         if feat_intake._unsaved_drafts(uid):
@@ -2496,9 +2496,9 @@ def _listing_clients_content(uid, listing_id, page=0):
         return "Căn này không còn trống nên em không tìm khách cho căn này.", \
             InlineKeyboardMarkup([back])
     if not result["items"]:
-        return f"Chưa có khách nào của {pn} hợp với căn này.", \
+        return f"Chưa có khách nào của {pn} phù hợp với căn này.", \
             InlineKeyboardMarkup([back])
-    lines = [f"👥 <b>{result['total']}</b> khách hợp với căn này:"]
+    lines = [f"👥 <b>{result['total']}</b> khách phù hợp với căn này:"]
     kb = []
     per_page = 3
     page = max(0, int(page or 0))

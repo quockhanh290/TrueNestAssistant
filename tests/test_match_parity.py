@@ -459,7 +459,7 @@ def test_bot_listing_clients_screen_lists_send_buttons(match_db):
     lid = _listing(12_000_000)
     fit = _client()
     text, kb = feat_clients._listing_clients_content(BROKER, lid)
-    assert "<b>1</b> khách hợp với căn này" in text
+    assert "<b>1</b> khách phù hợp với căn này" in text
     cbs = [b.callback_data for row in kb.inline_keyboard for b in row]
     assert f"client:send:{fit['id']}:{lid}" in cbs
 

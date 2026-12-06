@@ -42,7 +42,7 @@ def ids(data):
 def test_q_empty_is_the_same_as_no_q(web, db):
     seed(db)
     base = q(web, "limit=50", "10.0.0.1")
-    assert base["total"] == 24, "guard: the fixture really fills the kho"
+    assert base["total"] == 24, "guard: the fixture really fills the danh mục"
     for empty in ("q=", "q=%20%20", "q=" + quote("   ")):
         assert ids(q(web, "limit=50&" + empty, "10.0.0.1")) == ids(base)
 

@@ -4883,7 +4883,7 @@ def web_saved_message(broker_id, listing_id):
     rows = _listing_open_keyboard(listing_id).inline_keyboard
     rows = [list(r) for r in rows]
     if listing.get("status") in ("submitted", "uncertain"):
-        rows.append([InlineKeyboardButton("👥 Khách hợp với căn này",
+        rows.append([InlineKeyboardButton("👥 Khách phù hợp với căn này",
                                           callback_data=f"lclients:{listing_id}")])
     return text, InlineKeyboardMarkup(rows)
 
@@ -9160,7 +9160,7 @@ async def guided_mode_free(update, ctx):
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây nhé 📋\n\n"
         "Em sẽ tự bóc tách: giá, diện tích, địa chỉ, tiện ích, mô tả...\n"
-        "Thiếu gì em hỏi thêm, đủ rồi em lưu vào kho luôn 📥\n\n"
+        "Thiếu gì em hỏi thêm, đủ rồi em lưu vào danh mục luôn 📥\n\n"
         "💡 <b>Càng nhiều thông tin chính xác, điểm tin càng cao</b> — "
         "tin điểm cao được ưu tiên cho khách thấy trước!",
         parse_mode="HTML")

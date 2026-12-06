@@ -132,7 +132,7 @@ def outside_the_kho(w, broker, price, how, names=()):
 @pytest.mark.parametrize("how", BROAD)
 def test_i_decision_17_the_market_counts_what_the_kho_does_not_show(world, how):
     outside_the_kho(world, A, 11 * M, how)
-    assert world.stock() == [], "fixture: not on the kho"
+    assert world.stock() == [], "fixture: not on the danh mục"
     assert cells(world) == [("Hải Châu", 1, 11 * M)]
     got = insight(world)
     assert (got["count"], got["median"]) == (1, 11 * M)
