@@ -33,3 +33,20 @@ Số thô: `run3/`. API trước khi đo: `api-truoc.json`; sau khi đo: `api-sa
 
 ## Không đụng
 Cổng nhóm, mã nhóm, link mời, PILOT_MODE, ô thu phí, prod. Chỉ đổi một ô: Giá Premium. Chỉ nhắn cho bot Daisy staging (3 lần `/premium`).
+
+## Lượt 3b: thử thu phí sau khi dọn DB (06/12, 16:44–16:47 UTC = 23:44–23:47 giờ VN)
+Điều phối báo DB staging đã dọn xong 23:38 VN, chưa môi giới nào đồng ý Điều khoản, nên tin «bật thu phí» không tới ai (số đếm của điều phối; phiên này không tự đếm bảng `broker_terms_acceptance`).
+Trước khi đo, Quản trị ghi: thu phí tắt (mặc định của code), PILOT_MODE bật (lưu trong DB), giá Premium 149.000 (lưu trong DB).
+Đổi bằng API Quản trị (`PUT /api/admin/settings`, đúng lệnh nút «Lưu»/«Về mặc định» gọi). Trang mở ở tab riêng bằng phiên Telegram của Khanh, vì trong Telegram Web ô sửa của mini app nằm khuất dưới đáy khung và không bấm tới được.
+
+| Bước | Giờ (UTC) | Kết quả | Nhãn |
+|---|---|---|---|
+| Bật thu phí | 16:44:45 | API trả changed false→true | đã xác minh |
+| Landing trong 80 s sau khi bật (11 lần đọc, mỗi 5 s, `run4/thuphi-bat.json`) | 16:44:45–16:46:05 | API `fee_waived` luôn true. Hỏi đáp (Việt + Anh) luôn còn câu «Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.» Đúng theo code: PILOT_MODE bật thì miễn phí, bất kể ô thu phí. | đã xác minh |
+| Trang chủ | — | Trang chủ hiện **không in câu miễn phí nào** (0 chỗ `data-when="fee_waived"` cả trước lẫn sau khi bật). Câu này chỉ còn ở Hỏi đáp. | đã xác minh |
+| Tắt thu phí lại | 16:47:15 | Dùng «Về mặc định» nên ô trở về giá trị code (false), đúng như trước khi đo | đã xác minh |
+| Giá Premium «Về mặc định» | 16:47:24 | Thành công, **không 502**; ô giờ là 149.000 theo mặc định code, hết nhãn «đã đổi» | đã xác minh |
+| API sau cùng | 16:47 | Khớp `goc-api.json` 17/17 | đã xác minh |
+
+Chưa ai kiểm: câu miễn phí khi PILOT_MODE **tắt** và thu phí bật. Muốn đo phải tắt PILOT_MODE, ngoài phạm vi được phép.
+Sự cố trong lúc thao tác: bấm theo toạ độ bị lệch nên mở nhầm ô «Khoá môi giới nợ phí» (đóng, không lưu) và mở nhầm chat nhóm «TrueNest – Môi giới thử nghiệm» (chỉ hiện lên, không đọc, không gửi gì). Sau đó tôi chỉ bấm theo phần tử trên trang.
