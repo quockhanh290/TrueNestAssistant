@@ -13,12 +13,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--b-ink);outline-offs
 h1,h2,h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
 
 /* dau trang: nam tren nen cam cua man dau */
-.pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;background:var(--b-hero-bg);color:var(--b-hero-fg)}
+.pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;--b-hd-bg:var(--b-bg,var(--b-hero-bg));--b-hd-fg:var(--b-ink,var(--b-hero-fg));--b-hd-btn:var(--b-hero-bg);--b-hd-btnfg:var(--b-hero-fg);background:var(--b-hd-bg);color:var(--b-hd-fg)}
 .brand{font:700 21px/1 'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:-.02em}
 .ctl{display:flex;align-items:center;gap:2px}
 .pg-tg{min-height:44px;padding:0 10px;font-size:14px;border-radius:10px;user-select:none;opacity:.85}
 .pg-tg:hover{opacity:1}
-.pg-go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-hero-fg);color:var(--b-hero-bg);font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.pg-go{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:6px;border-radius:999px;background:var(--b-hd-btn,var(--b-hero-fg));color:var(--b-hd-btnfg,var(--b-hero-bg));font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
 
 /* man dau */
 .pg-hero{background:var(--b-hero-bg);color:var(--b-hero-fg);overflow:hidden}
