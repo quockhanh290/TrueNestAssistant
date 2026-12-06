@@ -35,7 +35,7 @@ function loadNormalize(logs) {
   const b = src.indexOf("function startListening");
   assert.ok(a >= 0 && b > a, "bridge.js phải giữ khối normalize giữa hai mốc (xem đầu tệp test)");
   const sandbox = {
-    ThreadType: { User: 0, Group: 1 }, require,
+    ThreadType: { User: 0, Group: 1 }, require, logMsgio: require(path.join(__dirname, "msgio.js")).logMsgio, // BRIDGEKEEP: normalize() now logs via msgio.js; the slice does not include the top-level require
     console: { log: (...x) => logs.push(x.map(String).join(" ")), error: () => {}, warn: () => {} },
   };
   vm.createContext(sandbox);
