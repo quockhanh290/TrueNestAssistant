@@ -99,4 +99,33 @@
   }
   legalPage('tos', '/terms/tos', 'Điều khoản sử dụng');
   legalPage('privacy', '/terms/privacy', 'Chính sách quyền riêng tư');
+
+  /* GROUPGATE (Khanh 05/12): a broker outside the Telegram test group lands here (api2.js 403 group_required).
+   * Every sentence comes from the server (account/groupgate_text.py), so the wording lives in one place.
+   * States: loading (skeleton), network error / 401 (U3.failure), member again (back to the hub), refused (text + link). */
+  App.route('/groupgate', 'TrueNest', function (ctx) {
+    var gate = null, en = !!(PF.userLanguage && PF.userLanguage() === 'en');
+    ctx.el.innerHTML = U3.page('TrueNest', '<div data-groupgate></div>');
+    var box = ctx.el.querySelector('[data-groupgate]');
+    function pick(d, key) { return (en && d[key + '_en']) || d[key + '_vi'] || ''; }
+    function openGroup() { if (gate && gate.invite_link) { PF.haptic.tap(); PF.openTelegramLink(gate.invite_link); } }
+    UI.load(box, function () {
+      return API.profile().then(function () { return { member: true }; }, function (e) {
+        if (e && e.code === 'group_required') return { gate: e.data || App.groupGate || {} };
+        throw e;
+      });
+    }, function (r) {
+      if (r.member) { gate = null; window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
+      gate = r.gate;
+      return '<div class="tn-card v3-card v3-cg__card"><h1 class="v3-h1">' + esc(pick(gate, 'title')) + '</h1><p>' +
+        esc(pick(gate, 'error')) + '</p></div>';
+    }, { what: 'TrueNest', skeleton: UI.skWrap(UI.skCard(120)),
+      errorHtml: function (e) { return U3.failure(e, T('Không tải được trang'), T('Kiểm tra mạng rồi thử lại.')); },
+      onData: function () { App.refreshChrome(); }, onError: function () { gate = null; App.refreshChrome(); }
+    });
+    return { buttons: function () {
+      if (!gate || !gate.invite_link) return {};
+      return { main: { text: pick(gate, 'button'), onClick: openGroup } };
+    } };
+  });
 })();

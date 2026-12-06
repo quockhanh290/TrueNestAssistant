@@ -76,6 +76,12 @@ class ReminderSender:
             self.planned.append({"kind": kind, "broker_id": broker_id, "keys": keys,
                                  "text": text, "buttons": buttons})
             return "planned"
+        # GROUPGATE (Khanh 05/12): no reminder for a broker outside the test group; logged as a skip, data stays.
+        from core import group_gate
+        if not await group_gate.allowed_async(broker_id, self.bot):
+            for ref_id, window_key in keys:
+                remindlog.record_skip(kind, ref_id, window_key, broker_id, "skipped_groupgate", now_ts)
+            return "skipped_groupgate"
         if pref and not db.get_notify_prefs(broker_id)[pref]:
             for ref_id, window_key in keys:
                 remindlog.record_skip(kind, ref_id, window_key, broker_id,

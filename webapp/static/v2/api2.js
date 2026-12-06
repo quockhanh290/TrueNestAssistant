@@ -22,6 +22,10 @@
     if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onTermsRequired(e); }, 0);
     }
+    /* GROUPGATE: the broker is not in the test group. The router opens /groupgate with the server's text; no DOM here. */
+    if (status === 403 && code === 'group_required' && root.TrueNestAPI && typeof root.TrueNestAPI.onGroupRequired === 'function') {
+      root.setTimeout(function () { root.TrueNestAPI.onGroupRequired(e); }, 0);
+    }
     return e;
   }
 
