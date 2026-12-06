@@ -205,7 +205,7 @@ def test_note_is_kept_without_internal_code_and_outbox_has_broker_fields(monkeyp
     # db/viewings.py:146-152 sanitizes legacy shared notes on broker reads.
     assert row["notes"] == (
         "\u0110\u1eb7t t\u1eeb trang chia s\u1ebb\ns\u00e1ng th\u1ee9 6, chi\u1ec1u 3h\n"
-        "Kh\u00e1ch ch\u01b0a ch\u1ecdn gi\u1edd, anh/ch\u1ecb g\u1ecdi kh\u00e1ch \u0111\u1ec3 ch\u1ed1t gi\u1edd.")
+        "Kh\u00e1ch ch\u01b0a ch\u1ecdn gi\u1edd, b\u1ea1n g\u1ecdi kh\u00e1ch \u0111\u1ec3 ch\u1ed1t gi\u1edd.")
     assert "sb:" not in row["notes"]
     payload = queued[0][2]
     # webapp/share.py:1037-1045 defines the broker outbox payload.

@@ -36,7 +36,7 @@ def test_domain_function_gives_the_owners_word(monkeypatch, tmp_path):
     got = {p: (fn(uid), fn(uid, broker=db.get_broker(uid))) for p, uid in ids.items()}
     want = {p: (word_for(p), word_for(p)) for p in KINDS}
     assert got == want, got
-    assert fn(8999) == "anh/chị", fn(8999)          # unknown broker
+    assert fn(8999) == "bạn", fn(8999)          # unknown broker
     h.close()
 
 

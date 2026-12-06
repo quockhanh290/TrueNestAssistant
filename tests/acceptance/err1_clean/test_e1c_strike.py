@@ -108,7 +108,7 @@ def test_line_shows_the_strike_level(monkeypatch, tmp_path, channel, level):
         limit = P.fill_hour_limit(uid)
         text = _press(SITES[channel], uid)
     assert str(limit) in text, text
-    P.assert_strike_line(text, "anh/chị", level)
+    P.assert_strike_line(text, "bạn", level)
     P.assert_pronoun(text, None)
     assert P.strikes(uid) == level, (P.strikes(uid), level)
 
@@ -126,7 +126,7 @@ def test_bot_text_equals_web_text(monkeypatch, tmp_path, pronoun, level, site):
     _before, _limit, web_text = _web_429_banner(tmp_path, web_uid)
     P.fill_hour_limit(bot_uid)
     bot_text = _press(SITES[site], bot_uid)
-    word = "chị" if pronoun == "chị" else "anh/chị"
+    word = "chị" if pronoun == "chị" else "bạn"
     P.assert_strike_line(web_text, word, level)
     # the banner may carry its own title before the message (forms.js); the
     # message itself, sentence and line, is the bot text word for word

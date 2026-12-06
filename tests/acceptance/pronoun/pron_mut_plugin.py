@@ -50,7 +50,7 @@ def _mutate(monkeypatch):
     elif MUT == "utils_own_rule":
         from core import utils
         monkeypatch.setattr(utils, "get_pronoun",
-                            lambda uid, broker=None: ((broker if broker is not None else db.get_broker(uid)) or {}).get("pronoun") or "anh/chị")
+                            lambda uid, broker=None: ((broker if broker is not None else db.get_broker(uid)) or {}).get("pronoun") or "bạn")
     elif MUT == "profile_no_address":
         import webapp.api_clients_deals as acd
         orig = acd.get_profile_api
@@ -100,7 +100,7 @@ def _mutate(monkeypatch):
 
         def bp(broker_id=None, broker=None):
             row = broker if broker is not None else (db.get_broker(broker_id) if broker_id else None)
-            return orig(broker_id, broker) or "anh/chị"
+            return orig(broker_id, broker) or ("bạn" if row else "anh/chị")
         for mod in (brokers, db):
             monkeypatch.setattr(mod, "broker_pronoun", bp, raising=False)
     elif MUT in ("gate_no_renter_site", "gate_c9_reports_old", "gate_reason_empty", "gate_no_c9"):
@@ -149,7 +149,7 @@ def _mutate(monkeypatch):
         import pron_scan
         edits = {
             "column_read_back": [("bot.py", "pn = db.brokers.broker_pronoun(uid)",
-                                  'pn = (db.get_broker(uid) or {}).get("pronoun") or "anh/chị"')],
+                                  'pn = (db.get_broker(uid) or {}).get("pronoun") or "bạn"')],
             "literal_back": [("intake/feat_intake.py", "⟨P⟩ trả lời tin nhắn trên giúp em trước nhé",
                               "Anh trả lời tin nhắn trên giúp em trước nhé")],
             "second_rule_back": [("core/hints.py", "pronoun=db.brokers.P_MARK", 'pronoun="anh"')],

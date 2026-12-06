@@ -203,7 +203,7 @@
   /* Mọi lỗi đi từ api2.js qua giao diện đều phải qua bảng này. error_vi hợp lệ
    * của máy chủ được ưu tiên để bot và web hiển thị cùng một lời từ chối; mã
    * thô hoặc HTTP nnn luôn rơi về câu cố định bên dưới. */
-  var ADDRESS = 'anh/chị';
+  var ADDRESS = 'bạn';
   function setAddress(word) { ADDRESS = String(word); }
   function address() { return ADDRESS; }
 

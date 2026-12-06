@@ -27,7 +27,7 @@ import e1c_pron_harness as P
 from intake import feat_intake
 from listings import feat_write
 
-CASES = [("chị", "chị", 7651), ("anh", "anh", 7652), (None, "anh/chị", 7653)]
+CASES = [("chị", "chị", 7651), ("anh", "anh", 7652), (None, "bạn", 7653)]
 SITES = {"new_listing_button": feat_intake.on_new_listing_prompt,
          "write_new_button": feat_write.on_write_new}
 

@@ -43,7 +43,7 @@ _REAL_HINT_TO_CHAT = utils.maybe_send_hint_to_chat
 
 
 def W(p):
-    return p or "anh/chị"
+    return p or "bạn"
 
 
 def C(p):
