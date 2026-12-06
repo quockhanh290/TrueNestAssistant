@@ -50,9 +50,11 @@ def world(tmp_path_factory):
     config.DB_PATH, server.DEV_MODE = old_path, old_dev
 
 
-def _open(world, url, profile, blocked=True):
+def _open(world, url, profile, blocked=True, lang=None):
     ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
                                     device_scale_factor=1)
+    if lang:
+        ctx.add_init_script("try { localStorage.setItem('tn3.lang', '%s'); } catch (e) {}" % lang)
     ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG))
 
     def api(route):
@@ -107,5 +109,16 @@ def test_unblocked_account_leaves_the_screen(world):
     ctx, page, errs = _open(world, "/v3/accountblocked", {"name": "Kevin", "address": ""}, blocked=False)
     try:
         page.wait_for_function("() => !location.pathname.endsWith('/accountblocked')", timeout=10000)
+    finally:
+        ctx.close()
+
+
+def test_english_mode_shows_the_english_sentence(world):
+    """CHO KHANH DUYET SANG: tn3.lang=en -> English (no pronoun); the vi test above keeps the approved sentence."""
+    ctx, page, errs = _open(world, "/v3/accountblocked", {"name": "Kevin", "address": "anh"}, lang="en")
+    try:
+        text = _text(page)
+        assert text == "Your account is temporarily locked. Contact TrueNest via the bot if you think this is a mistake.", text
+        assert not errs, errs
     finally:
         ctx.close()

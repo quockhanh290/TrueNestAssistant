@@ -146,8 +146,8 @@
     }, function (r) {
       if (r.open) { window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
       return '<div class="tn-card v3-card v3-cg__card" role="alert"><h1 class="v3-h1">' +
-        esc(UI.addressText('Tài khoản của __ADDRESS__ đang bị tạm khoá.')) + '</h1><p>' +
-        esc(UI.addressText('Liên hệ TrueNest qua bot nếu __ADDRESS__ cho rằng đây là nhầm lẫn.')) + '</p></div>';
+        esc(UI.addressText(T('Tài khoản của __ADDRESS__ đang bị tạm khoá.'))) + '</h1><p>' +
+        esc(UI.addressText(T('Liên hệ TrueNest qua bot nếu __ADDRESS__ cho rằng đây là nhầm lẫn.'))) + '</p></div>';
     }, { what: 'TrueNest', skeleton: UI.skWrap(UI.skCard(120)),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được trang'), T('Kiểm tra mạng rồi thử lại.')); }
     });
