@@ -147,7 +147,7 @@ Mọi chữ gửi môi giới do Khanh viết và duyệt. Dưới đây chỉ l
 1. Bấm link xin vào nhóm «TrueNest – Môi giới thử nghiệm», **đợi Khanh duyệt** (nói rõ sẽ duyệt trong bao lâu).
 2. Vào nhóm xong mới mở @truenest_assistant_stagingbot (Daisy), bấm Bắt đầu, chọn anh/chị, gõ số điện thoại hoặc bỏ qua.
 3. Nếu bot báo «đang mở thử»: đợi 1 phút rồi gõ lại (bộ nhớ chặn 1 phút, `core/group_gate.py:31`).
-4. Làm các việc ở 4.2.
+4. Làm các việc ở 4.2 (nên bắt đầu bằng `/macdinh`, T15). Nhớ nói trong lời mời: giai đoạn thử mọi tính năng mở sẵn miễn phí; phần thưởng Premium 3 tháng tính **sau khi ra mắt**, không phải ngay bây giờ (mục 4.4).
 5. Nói cho Khanh biết chỗ vướng bằng chụp màn hình (kênh nào, giờ nào Khanh trả lời).
 
 ### 4.2 Thử cái gì trong 3–7 ngày (danh sách việc, mỗi việc có lý do)
@@ -162,8 +162,19 @@ Mọi chữ gửi môi giới do Khanh viết và duyệt. Dưới đây chỉ l
 | T6 | Thử đăng tìm liên môi giới khi chưa có căn khớp | 1 lần nếu có khách | đo phần khớp với môi giới khác (chỉ có ý nghĩa khi nhiều người cùng thử) |
 | T7 | Nối Zalo hoặc WhatsApp (nếu họ đăng ở nhóm Zalo/WA) | tuỳ | thử cầu; nhớ số WhatsApp thử của Meta chỉ nhắn được 5 số: Khanh phải thêm số ở Meta trước |
 | T8 | Trả lời 3 câu hỏi cuối tuần (mục 5.4) | 1 lần | thu phản hồi |
+| T9 | Mở trang môi giới cá nhân `/m/` và gửi link cho một khách | 1 lần | đo trang có đúng kho của họ, khách mở được, ảnh và bản đồ hiện đúng |
+| T10 | Ghi kết quả một buổi xem và ghi một deal (thật hoặc thử) | 1 buổi xem, 1 deal | đo luồng cuối phễu (lịch xem → kết quả → deal); phí đang miễn trong chế độ thử, `db/gate.py:234` |
+| T11 | Thêm bot vào nhóm Telegram của họ (nơi họ đăng căn) | 1 nhóm | đo bot trong nhóm: tin của ai vào kho người đó, chỉ nhắn riêng (ghi nhớ 29/11) |
+| T12 | Chuyển tiếp lại một căn đã lưu để cập nhật | 1 căn | đo luật «không tạo bản trùng», báo «đã có căn N» |
+| T13 | Xem khớp hai chiều: nhập căn mới hợp khách đang chờ; nhập khách mới hợp căn trong kho | 1 mỗi chiều | đo báo ngay có khách/căn hợp; đo tỷ lệ khớp sai |
+| T14 | Đọc bản tin sáng và tin nhắc lịch, cho nhận xét (có hữu ích, có phiền không) | đọc 2–3 sáng | đo bản tin và nhắc lịch (chống phiền: 1 tin/ngày, có nút tắt) |
+| T15 | **Làm trước T1:** cài mặc định đăng căn bằng `/macdinh` (cọc, thuê tối thiểu, thú cưng, ngày trống) | 1 lần, ~1 phút | bot tự điền khi tin thiếu nên giảm câu hỏi lại khi chuyển tiếp hàng loạt (`account/help_commands.py:28`; ghi nhớ 29/11: có 4 mặc định ở 1/20 bài, trung vị 1) |
 
-Gợi ý: nói rõ «không bắt buộc đủ, làm được cái nào hay cái đó», và cho họ thấy việc tối thiểu 10 phút (T1+T3).
+Gợi ý: nói rõ «không bắt buộc đủ, làm được cái nào hay cái đó», và cho họ thấy việc tối thiểu 10 phút (T15 + T1 + T3). **Khanh chốt 06/12 thêm T9–T15** (nguồn: `review-06-12\danh-sach-tinh-nang-mg.md`, 70 tính năng, trong cây của điều phối; tôi chưa đọc tệp đó, chỉ ghi theo tin điều phối).
+
+**Mục theo dõi thêm (không phải việc của môi giới):** đo **điểm kẹt đầu vào** ở hai chỗ: cổng nhóm (bao nhiêu người xin vào nhưng chưa mở bot, bao nhiêu nhận câu từ chối) và đồng ý Điều khoản (nếu cờ bật: bao nhiêu người dừng ở màn đồng ý). Đối chiếu 5.3.
+
+**Điều kiện nền ảnh hưởng mọi việc thử:** chế độ dùng thử bật nghĩa là **mọi môi giới có quyền như Premium** (`db/gate.py:155`, đã xác minh). Vì vậy `/m/`, mẫu tin nhắn, bài đăng nhiều thứ tiếng… **mở sẵn cho môi giới thử**; họ không cần Premium để thử T1–T15.
 
 ### 4.3 «Mồi» thấy ngay trong ngày đầu (có trong code, đã đọc)
 - **Không phải gõ lại:** chuyển tiếp bài đã đăng là có thẻ căn có số phòng, giá, khu (hướng dẫn 27/11 mục 2).
@@ -172,7 +183,9 @@ Gợi ý: nói rõ «không bắt buộc đủ, làm được cái nào hay cái
 - **Miễn phí đầy đủ trong giai đoạn thử** (`PILOT_MODE`: mọi người tính Premium; phí 30% miễn và ghi lại, `db/gate.py:155`, `mark_deal_fee_waived`).
 - Báo ngay khi có khách tìm căn hợp kho họ — chỉ thấy sau khi có khách thật; không hứa ngày đầu.
 
-### 4.4 Đền đáp cho người thử — 4 phương án có số (**Khanh chọn A = Premium 3 tháng, 06/12**; D, C, B còn mở)
+### 4.4 Đền đáp cho người thử — 4 phương án có số (**Khanh chọn A = Premium 3 tháng, 06/12**; D, C: Khanh quyết không thêm)
+
+> **Quan trọng khi viết lời mời:** trong chế độ dùng thử, **mọi môi giới đã có quyền Premium** (`db/gate.py:155`). Nên «Premium 3 tháng» **chỉ có giá trị SAU khi tắt chế độ thử** (khi đó người thử giữ Premium, người không thử về Free). Lời mời **không được** nói như thể Premium là thứ họ nhận ngay hôm nay; nói đúng: «hôm nay mọi tính năng mở miễn phí trong giai đoạn thử; khi bản chính thức ra mắt, anh/chị được tặng Premium 3 tháng». Cần chốt: Premium 3 tháng tính từ **ngày tắt chế độ thử** hay từ ngày khác, và cấp hàng loạt bằng cách nào (mục dưới, chưa có công cụ).
 
 Giá Premium mặc định trong code là **149.000 ₫/tháng** (`db/settings.py:108`); giá thật trên staging tôi chưa đọc **[chưa kiểm]**. «Chi phí» dưới đây là doanh thu bỏ lỡ hoặc tiền chi ra, tính cho 20 người; con số công thức, không phải dự báo.
 
