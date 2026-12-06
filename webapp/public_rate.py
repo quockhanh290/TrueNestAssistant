@@ -68,6 +68,71 @@ def allowed(kind, ip, now=None):
 def clear():
     for w in _windows.values():
         w.clear()
+    _hits.clear()
+    _last_alert.clear()
+    _alert_times.clear()
+
+
+# ---- SCRAPEALERT 06/12: tell bot ops when an IP keeps hitting the cap. RAM only; the full IP is never stored
+# or logged (counters key on a hash, the message carries only the last 4 characters).
+HIT_WINDOW = 600.0          # n = cap hits of this IP+kind in the last 10 minutes
+ALERT_PER_IP = 3600.0       # one message per IP per hour (all kinds together)
+ALERT_GLOBAL_MAX = 20       # and at most 20 messages per hour overall
+_hits = {}                  # (digest, kind) -> [monotonic times]
+_last_alert = {}            # digest -> monotonic time of last message
+_alert_times = []           # monotonic times of messages sent in the last hour
+
+
+def _digest(ip):
+    import hashlib
+    return hashlib.sha256(str(ip or "unknown").encode()).hexdigest()[:16]
+
+
+def ip_tail(ip):
+    """4 last characters: IPv4 = last 4 digits without dots, IPv6 = last 4 hex digits."""
+    try:
+        addr = ipaddress.ip_address(str(ip))
+    except ValueError:
+        return "????"
+    if addr.version == 4:
+        return str(addr).replace(".", "")[-4:]
+    return addr.exploded.replace(":", "")[-4:]
+
+
+def alert_text(ip, kind, n):
+    return f"Cảnh báo cào: IP đuôi …{ip_tail(ip)} chạm giới hạn {kind} {n} lần trong 10 phút."
+
+
+def _send(text):
+    """Bot ops (Telegram only, like every ops message), off the request thread."""
+    import threading
+
+    def run():
+        try:
+            from tgkit import admin_notify
+            admin_notify.send_sync(text, via="ops", topic="public_health")
+        except Exception:
+            logging.getLogger(__name__).warning("public_rate: ops alert failed")
+    threading.Thread(target=run, daemon=True).start()
+
+
+def record_hit(kind, ip, now=None):
+    """Call when allowed() said no. Returns the text sent to bot ops, or None when throttled."""
+    now = time.monotonic() if now is None else now
+    d = _digest(ip)
+    hits = [t for t in _hits.get((d, kind), []) if now - t < HIT_WINDOW]
+    hits.append(now)
+    _hits[(d, kind)] = hits
+    if now - _last_alert.get(d, -1e18) < ALERT_PER_IP:
+        return None
+    _alert_times[:] = [t for t in _alert_times if now - t < 3600.0]
+    if len(_alert_times) >= ALERT_GLOBAL_MAX:
+        return None
+    _last_alert[d] = now
+    _alert_times.append(now)
+    text = alert_text(ip, kind, len(hits))
+    _send(text)
+    return text
 
 
 # ---- hotlink guard for /media (HOTLINK 06/12)
