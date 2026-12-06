@@ -3,54 +3,48 @@
 NOT YET APPROVED: the wording waits for Khanh (review-05-12/groupgate-cau-cho-duyet.md).
 Address rules: the bot calls itself «em»; the broker address comes only from db.brokers.broker_pronoun (its owner, with the unchosen fallback);
 the mini app sentences carry no address word at all.
-Placeholders: {pn} / {Pn} = the broker's pronoun (lower / capitalised), {link} = the group invite link.
+No sentence carries an address word or the link itself (the link is always a button).
 """
 
 TEXTS = {
-    # Bot, private chat: a message / command / photo / forwarded post from a broker outside the test group.
+    # Bot, private chat (message / command / photo / forward), Zalo/WA post (answered on Telegram), broker-group
+    # post (answered privately). One short line; the invite link rides on the JOIN_BUTTON inline button.
     "BOT_REFUSE": {
-        "vi": "Dạ, TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm nên em chưa nhận tin của {pn} được ạ. "
-              "{Pn} xin vào nhóm tại: {link}\nVào nhóm xong {pn} nhắn lại em là dùng được ạ.",
-        "en": "TrueNest is open only to agents in the test group for now, so I can't take your messages yet. "
-              "Please ask to join the group here: {link}\nOnce you are in, message me again.",
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm ạ.",
+        "en": "TrueNest is open only to agents in the test group for now.",
     },
-    # Same, when the admin has not entered an invite link.
+    # Same, when the admin has not entered an invite link (no button then).
     "BOT_REFUSE_NO_LINK": {
-        "vi": "Dạ, TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm nên em chưa nhận tin của {pn} được ạ. "
-              "{Pn} liên hệ TrueNest để xin vào nhóm nhé.",
-        "en": "TrueNest is open only to agents in the test group for now, so I can't take your messages yet. "
-              "Please contact TrueNest to join the group.",
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm ạ.",
+        "en": "TrueNest is open only to agents in the test group for now. Contact TrueNest to join.",
+    },
+    # The one button (bot inline button, mini app bottom button, landing bottom block): opens the invite link.
+    "JOIN_BUTTON": {
+        "vi": "Tham gia nhóm thử nghiệm",
+        "en": "Join the test group",
     },
     # Bot: a pressed button (Telegram shows it as a short pop-up, at most 200 characters).
     "CALLBACK_REFUSE": {
-        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Xin vào nhóm rồi thử lại ạ.",
-        "en": "TrueNest is open only to agents in the test group. Join the group, then try again.",
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.",
+        "en": "TrueNest is open only to agents in the test group.",
     },
     # Inline mode @bot: the button above the (empty) result list, at most 64 characters.
     "INLINE_BUTTON": {
         "vi": "Chỉ môi giới trong nhóm thử nghiệm dùng được",
         "en": "Only agents in the test group can use this",
     },
-    # Mini app screen (no «bạn»): body + button.
+    # Mini app screen /groupgate: title + one line; the bottom button is JOIN_BUTTON.
     "APP_TITLE": {
         "vi": "TrueNest đang mở thử",
         "en": "TrueNest is in a closed test",
     },
     "APP_REFUSE": {
-        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Xin vào nhóm, "
-              "vào xong mở lại app là dùng được.",
-        "en": "TrueNest is open only to agents in the test group for now. Ask to join the group, "
-              "then open the app again.",
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.",
+        "en": "TrueNest is open only to agents in the test group for now.",
     },
     "APP_REFUSE_NO_LINK": {
-        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm, "
-              "vào xong mở lại app là dùng được.",
-        "en": "TrueNest is open only to agents in the test group for now. Contact TrueNest to join the group, "
-              "then open the app again.",
-    },
-    "APP_BUTTON": {
-        "vi": "Xin vào nhóm thử nghiệm",
-        "en": "Ask to join the test group",
+        "vi": "TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm.",
+        "en": "TrueNest is open only to agents in the test group for now. Contact TrueNest to join.",
     },
     # Ops bot, once per process: the switch is on but no group id was entered, so every broker is blocked.
     "OPS_NO_GROUP": {
