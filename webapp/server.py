@@ -286,7 +286,9 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # ownership matrix test fails.
 # "bid" (ADMINBROKERS): another broker's id on /api/admin/brokers/{bid}; admin-only, the handler checks _is_admin.
 # "eid" (OPSLOG): an event id of the admin ops log (a12, e3...); admin-only, the handler checks _is_admin.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid")
+# "bug" (PILOTBUG): a bug report id; /api/bugs/mine/{bug} filters by the caller (pilot_bugs.get_mine WHERE broker_id=?,
+#   404 otherwise), /api/admin/bugs/{bug} is admin-only (api_pilot checks signed + is_admin) and must reach other brokers'.
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid", "bug")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
