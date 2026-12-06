@@ -518,7 +518,7 @@ def sync_requirement_change(request_id, now=None, path=None):
                                  (now, now, request_id, r["responder_broker_id"]))
                     conn.commit()
         else:
-            holder_text = "Khách vừa đổi nhu cầu; hiện không còn căn hợp với nhu cầu mới."
+            holder_text = "Khách vừa đổi nhu cầu; hiện không còn căn phù hợp với nhu cầu mới."
             if renter_request:
                 holder_text += f" Nhu cầu mới: {live_summary}"
         should_strike = bool(stopped_ids and (renter_request or not items))

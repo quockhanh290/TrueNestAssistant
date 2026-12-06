@@ -42,7 +42,7 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
     from .listing_rules import listing_display_name
     name = html.escape(listing_display_name(parsed))
     pn = broker_pronoun(broker_id)
-    lines = [f"🏠 Căn vừa đăng {name} hợp với {len(items)} khách của {pn}:"]
+    lines = [f"🏠 Căn vừa đăng {name} phù hợp với {len(items)} khách của {pn}:"]
     for index, item in enumerate(items[:4], 1):
         client = item.get("client") or {}
         lines.append(f"{index}. {html.escape(str(client.get('name') or 'Khách'))} — "

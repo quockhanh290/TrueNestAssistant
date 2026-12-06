@@ -106,10 +106,10 @@
   }
 
   /* ---------------------------------------------------------------- /clients/:id/matches */
-  App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
+  App.route('/clients/:id/matches', 'Căn phù hợp với khách', function (ctx) {
     var likeId = String((ctx.query || {}).like || '');   // VIEWINGTIME 1b: khách chưa có nhu cầu -> căn tương tự căn khách đã đặt
     var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
-    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="v3-h1">Căn hợp với khách</h1><div data-senderr></div><div data-body></div></div>';
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="v3-h1">Căn phù hợp với khách</h1><div data-senderr></div><div data-body></div></div>';
     var body = ctx.el.querySelector('[data-body]');
 
     function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
@@ -239,9 +239,9 @@
   });
 
   /* ---------------------------------------------------------------- /listings/:id/clients */
-  App.route('/listings/:id/clients', 'Khách hợp với căn', function (ctx) {
+  App.route('/listings/:id/clients', 'Khách phù hợp với căn', function (ctx) {
     var id = ctx.params.id;
-    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="v3-h1">Khách hợp với căn</h1><div data-body></div></div>';
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="v3-h1">Khách phù hợp với căn</h1><div data-body></div></div>';
     UI.load(ctx.el.querySelector('[data-body]'), function () { return API.listingClients(id); }, function (d) {
       var items = d.items || [];
       var l = d.listing || null, head = '';
@@ -252,7 +252,7 @@
       }
       if (!items.length) return head + UI.emptyState('users', 'Chưa có khách phù hợp', 'Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách hơn.',
         goLink('/listings/' + encodeURIComponent(id) + '/edit', 'Sửa căn'));
-      return head + UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') +
+      return head + UI.sec('Khách phù hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') +
         '<div class="tn-rows v3-grp">' + items.map(function (c) {
           var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note, c.floor_note].filter(Boolean);
           var score = c.match_score != null ? '<span class="v3-bd">Hợp ' + esc(c.match_score) + '</span>' : '';

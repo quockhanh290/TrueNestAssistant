@@ -7,7 +7,7 @@ answered by a number or carries a link that opens the right mini-app screen.
 (3) "Cập nhật hàng" after match results: "1️⃣ Cập nhật ngay" answers with the Quản lý căn link,
     "2️⃣ Để sau" taps enrich:later.
 (4) "Em chưa ghép câu này…": "1️⃣ Đúng, là nội dung sửa" (paste:fix) / "2️⃣ Không phải" (paste:nofix).
-(5) match results of a saved client carry the "Căn hợp với khách" link (cm_<hex>).
+(5) match results of a saved client carry the "Căn phù hợp với khách" link (cm_<hex>).
 """
 import json
 import shutil
@@ -75,7 +75,7 @@ def test_saved_client_has_edit_later_and_edit_link(broker_path, channel):  # noq
     assert saved["text"].index(link) < saved["text"].index("Gõ số để chọn")
     # (5) the match step that follows names the client's "Căn hợp với khách" screen
     after = [r for r in res["relay"] if r["id"] > saved["id"]]
-    assert any(f"🏠 Căn hợp với khách: https://t.me/{BOT}?startapp=cm_{hexid}"
+    assert any(f"🏠 Căn phù hợp với khách: https://t.me/{BOT}?startapp=cm_{hexid}"
                in (r.get("text") or "").splitlines() for r in after), \
         [(r.get("text") or "")[:80] for r in after]
     for r in res["relay"]:
@@ -101,7 +101,7 @@ def test_links_and_labels_from_match_results(monkeypatch):
     assert [(o["label"], o["data"]) for o in options] == [
         ("Cập nhật ngay", "enrich:start"), ("Để sau", "enrich:later")]
     links = bridge_relay.relay_links(data)
-    assert links == [f"🏠 Căn hợp với khách: https://t.me/{BOT}?startapp=cm_00aa11bb22cc"]
+    assert links == [f"🏠 Căn phù hợp với khách: https://t.me/{BOT}?startapp=cm_00aa11bb22cc"]
     out, styles = bridge_relay.build_bridge_text(text, options, links=links)
     assert out.splitlines() == ["Em tìm được 1 tin phù hợp", "", links[0], "Gõ số để chọn:",
                                 "1️⃣ Cập nhật ngay", "2️⃣ Để sau"]

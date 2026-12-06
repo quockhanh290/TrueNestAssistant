@@ -144,7 +144,7 @@ class ListingDetailLayout(unittest.TestCase):
 
     def test_detail_source_has_approved_sections_and_no_old_actions(self):
         source = PAGES.read_text(encoding="utf-8")
-        for text in ("Khách hợp với căn này", "Tiện ích", "Điểm nổi bật",
+        for text in ("Khách phù hợp với căn này", "Tiện ích", "Điểm nổi bật",
                      "Thông tin thêm", "Chi phí hằng tháng", "Khách đặt xem qua link",
                      "Ghi chú riêng", "Điểm AI", "data-act=\"status\""):
             self.assertIn(text, source)

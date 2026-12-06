@@ -39,7 +39,7 @@ class TestFreeListingDetail(unittest.TestCase):
     def test_free_detail_shows_matching_clients_like_pro(self):
         result = detail_load("free")
         self.assertEqual(result["detailClients"], 1)
-        self.assertIn("Khách hợp với căn này", result["html"])
+        self.assertIn("Khách phù hợp với căn này", result["html"])
         self.assertIn('data-go="/listings/tg:free403/clients"', result["html"])
 
     def test_pro_detail_keeps_clients_request_and_shows_matching_list(self):

@@ -65,7 +65,7 @@ def test_missing_detail_rows_navigate_and_ui_tip_helper_stays_available():
     # real navigation rows are unchanged
     assert "tn-row__chev" in got["navTo"]
     assert "tn-row__chev" in got["navBtn"]
-    assert "tn-row__chev" in got["detail"]          # the 'Khách hợp với căn này' row still has its arrow
+    assert "tn-row__chev" in got["detail"]          # the 'Khách phù hợp với căn này' row still has its arrow
     # webapp/static/v2/ui2.js:504 keeps the shared tooltip-only row helper for spec tiles/other callers.
     assert "tn-row__chev" not in got["tip"] and "tn-row--tip" in got["tip"]
 

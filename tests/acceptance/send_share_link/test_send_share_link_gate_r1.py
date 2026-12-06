@@ -27,7 +27,7 @@ A = 81901
 
 GOLDEN = {
     "vi": [
-        "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:",
+        "Chào Lan! Em có 2 căn phù hợp với nhu cầu của anh/chị đây ạ:",
         # B7AUD1 (owner 29/10): one price text, decimal comma.
         "1. 🏠 2PN GTOA0, Sơn Trà, 9,5tr/tháng",
         # FURN-SEND (owner 23/10, gate G2): the client message uses the post

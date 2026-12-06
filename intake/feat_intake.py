@@ -4883,7 +4883,7 @@ def web_saved_message(broker_id, listing_id):
     rows = _listing_open_keyboard(listing_id).inline_keyboard
     rows = [list(r) for r in rows]
     if listing.get("status") in ("submitted", "uncertain"):
-        rows.append([InlineKeyboardButton("👥 Khách hợp với căn này",
+        rows.append([InlineKeyboardButton("👥 Khách phù hợp với căn này",
                                           callback_data=f"lclients:{listing_id}")])
     return text, InlineKeyboardMarkup(rows)
 

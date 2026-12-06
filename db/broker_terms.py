@@ -279,7 +279,7 @@ def lead_limited_text(broker_id, path=None):
     from .brokers import broker_pronoun
     pn = broker_pronoun(broker_id, path=path)
     debt = fee_overdue(broker_id, path=path)
-    return (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+    return (f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
             f"{_vnd(debt['total_vnd'])} đã quá hạn {debt['oldest_overdue_days']} ngày. "
             f"Thanh toán xong là {pn} nhận khách lại ngay.")
 

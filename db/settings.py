@@ -116,7 +116,7 @@ REGISTRY: dict[str, Spec] = {
                              "ngày", 0, 90, money=True),
     # LEADFIRST (Khanh 05/12): quyền Premium «Được báo khách mới trước (vài giây)».
     "LEAD_PRIORITY_DELAY_SECONDS": _s("int", 5, "money", "Premium được báo khách mới trước",
-                                      "Khi một khách mới hợp với nhiều môi giới và có môi giới Premium, môi giới "
+                                      "Khi một khách mới phù hợp với nhiều môi giới và có môi giới Premium, môi giới "
                                       "Miễn phí nhận tin sau số giây này (0 = tắt).", "giây", 0, 60, money=True),
     # --- Môi giới ---
     "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",

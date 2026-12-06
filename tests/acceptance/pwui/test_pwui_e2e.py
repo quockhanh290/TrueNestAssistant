@@ -7,7 +7,7 @@ pytest (tests/conftest.py isolates the DB before config loads). No product code 
 (a) BANDHOUR: pending booking with a part of the day -> "Xác nhận" opens the sheet "Chọn giờ xem" with
     exactly the hours the broker may still confirm; a tap posts {"time": "HH:MM"} and the row becomes
     "Đã hẹn"; a refusal from the server is shown in Vietnamese.
-(b) OLDDEFAULT: "Căn hợp với khách" and "Quản lý căn" in select mode hide old listings by default,
+(b) OLDDEFAULT: "Căn phù hợp với khách" and "Quản lý căn" in select mode hide old listings by default,
     the switch "Hiện cả căn cũ" shows N, shows the old ones with their badge, keeps ticks, all-old
     shows the all_stale hint.
 (c) the bottom button of the select modes exists only with >= 1 tick and hides while an input is

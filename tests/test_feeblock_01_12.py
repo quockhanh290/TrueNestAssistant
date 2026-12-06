@@ -226,7 +226,7 @@ def test_q7_sentence_1_names_the_amount_and_days_in_the_limited_lead(rw):
     owe(rw, L, 9)
     text = terms().lead_limited_text(L)
     pn = prod("db.brokers").broker_pronoun(L)
-    assert text == (f"Có khách TrueNest mới hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
+    assert text == (f"Có khách TrueNest mới phù hợp với căn của {pn}, nhưng em chưa gửi được chi tiết: khoản phí "
                     f"1.500.000 ₫ đã quá hạn 2 ngày. Thanh toán xong là {pn} nhận khách lại ngay."), text
     limited = prod("db.renter_scan")._limited_payload("rr:x", {"kind": "debt"}, "fp", broker_id=L, path=rw.path)
     assert limited["text"] == text and "công nợ phí sàn" not in limited["text"]

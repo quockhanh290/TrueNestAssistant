@@ -34,13 +34,13 @@ def _unset_broker():
 def test_rc_gate2_client_message_unset_broker_says_anh_chi():
     from db.send_message import build_client_message
     msg = build_client_message({"name": "Lan"}, [], utils.get_pronoun(_unset_broker()), "vi")
-    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn hợp với nhu cầu của anh/chị đây ạ:"
+    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn phù hợp với nhu cầu của anh/chị đây ạ:"
 
 
 def test_rc_gate2_bot_alias_unset_broker_says_anh_chi():
     from broker_clients import feat_sendclient
     msg = feat_sendclient._build_client_message({"name": "Lan"}, [], utils.get_pronoun(_unset_broker()), "vi")
-    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn hợp với nhu cầu của anh/chị đây ạ:"
+    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn phù hợp với nhu cầu của anh/chị đây ạ:"
 
 
 @pytest.mark.parametrize("pn", ["anh", "chị"])
@@ -48,7 +48,7 @@ def test_rc_gate2_client_message_chosen_pronoun_keeps_main_behaviour(pn):
     # Guard: a broker who chose anh or chị keeps today's behaviour on main.
     from db.send_message import build_client_message
     msg = build_client_message({"name": "Lan"}, [], pn, "vi")
-    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn hợp với nhu cầu của anh/chị đây ạ:"
+    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn phù hợp với nhu cầu của anh/chị đây ạ:"
 
 
 # 2. G4 corpus, round 1 item 2 not finished. parser.parse_deposit_lease still whitelists

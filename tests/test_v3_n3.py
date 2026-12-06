@@ -26,12 +26,12 @@ HỢP ĐỒNG (đặc tả không ghi tên; người code theo đúng). H1, H2 c
       <svg>. Ghi chú là khối riêng `data-client-note` (chứa req_summary + notes), không nằm trong lưới và
       không chứa ô data-need. Số điện thoại là `data-call="<số>"` (UI.bindCalls -> PF.openTel). Có data-go
       '/clients/<id>/edit'. Nút đáy: chữ nút chính giống v2 ("Gửi căn" / "Mở lại khách" khi đã hủy), ≤2 nút.
-  K4. Căn hợp với khách: mỗi căn có phần tử `data-pick="<id>"` (bấm = chọn/bỏ chọn, như v2) và
+  K4. Căn phù hợp với khách: mỗi căn có phần tử `data-pick="<id>"` (bấm = chọn/bỏ chọn, như v2) và
       <a data-go="/listings/<id>"> cùng một khối dòng; khối dòng chứa điểm khớp (số match_score làm tròn).
       Bật "Hiện cả căn cũ" là phần tử data-stale="1" (như UI.staleToggle v2); gọi lại GET /api/send/listings
       với include_stale=1; lựa chọn giữ nguyên. Nút đáy chỉ có khi đã chọn ≥1, ≤2 nút, chữ nút chính chứa
       số đã chọn; bấm -> App.go('/send/review', {ids, client}). Số đã chọn theo từng bước GIỐNG v2.
-  K5. Khách hợp với căn: dòng theo K1 kèm số match_score; như v2: không chọn, không nút đáy.
+  K5. Khách phù hợp với căn: dòng theo K1 kèm số match_score; như v2: không chọn, không nút đáy.
   K6. Chọn khách để gửi: mỗi khách là phần tử data-client="<id>" với aria-disabled="true" khi selectable=false
       (như v2); bấm khách mở -> App.go('/send/review', {ids: <ids từ query>, client: id}); bấm khách đã hủy
       không đi đâu; có data-client-none (Gửi không chọn khách); không ids -> "Chưa chọn căn nào" + lối /listings,
@@ -648,7 +648,7 @@ def test_hub_client_row_opens_v3_matches(tmp_path):
     assert rows and rows[0].tag == "a", "dòng Khách cần căn phải mở /clients/c1/matches"
     after = r["afters"][0]
     assert "/clients/c1/matches" in after["pushes"], after["pushes"]
-    assert "v3-page" in after["html"] and gets(after, "/api/send/listings"), "màn Căn hợp với khách v3 không dựng sau 1 chạm"
+    assert "v3-page" in after["html"] and gets(after, "/api/send/listings"), "màn Căn phù hợp với khách v3 không dựng sau 1 chạm"
 
 
 # ==========================================================================

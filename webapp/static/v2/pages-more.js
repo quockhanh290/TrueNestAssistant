@@ -204,9 +204,9 @@
     return { buttons: function () { if (!loaded) return {}; return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };
   });
 
-  App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
+  App.route('/clients/:id/matches', 'Căn phù hợp với khách', function (ctx) {
     var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
-    ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
+    ctx.el.innerHTML = UI.tnPage('Căn phù hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
     function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }

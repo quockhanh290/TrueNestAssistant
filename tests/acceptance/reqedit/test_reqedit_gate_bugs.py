@@ -275,7 +275,7 @@ def test_broker_to_broker_sixty_minute_message_is_word_for_word_the_one_on_main(
 
 def test_broker_to_broker_no_fit_message_is_word_for_word_the_one_on_main(rw):
     text, _struck = _broker_flow(rw, 5_000_000)
-    assert text == "Khách vừa đổi nhu cầu; hiện không còn căn hợp với nhu cầu mới.", text
+    assert text == "Khách vừa đổi nhu cầu; hiện không còn căn phù hợp với nhu cầu mới.", text
 
 
 # R4 R25: on main a broker-to-broker owner keeps seeing a proposal while any of the holder's listings still fits

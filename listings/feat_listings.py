@@ -505,7 +505,7 @@ def _detail_content(l, page, filt):
         callback_data=f"edit:{l['id']}:{page}:{filt}")])
     if l["status"] in ("submitted", "uncertain"):
         kb.append([InlineKeyboardButton(
-            "👥 Khách hợp với căn này",
+            "👥 Khách phù hợp với căn này",
             callback_data=f"lclients:{l['id']}")])
     kb.append([InlineKeyboardButton(
         "📅 Đặt lịch xem",

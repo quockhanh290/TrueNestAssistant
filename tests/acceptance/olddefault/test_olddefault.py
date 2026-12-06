@@ -2,7 +2,7 @@
 
 Owner decision 10/11/2026: an old listing (matching.freshness()["stale"]: more than
 matching.STALE_AFTER_DAYS = 60 days since the last confirmation) is HIDDEN BY DEFAULT in every place
-that picks or suggests listings: Căn hợp với khách (pages-more.js), Chọn để gửi in Quản lý căn
+that picks or suggests listings: Căn phù hợp với khách (pages-more.js), Chọn để gửi in Quản lý căn
 (pages-listings.js), the bot send picker (feat_sendclient.py), bot "Gợi ý tin" (feat_clients.py) and
 GET /api/client/{id}/matches. The switch "Hiện cả căn cũ (N)" shows them.
 

@@ -84,7 +84,7 @@ _LINK_MATCH_DATA = re.compile(r"^client:(?:send|xpost):" + _CID + r"(?::|$)")
 _LINK_LISTING_EDIT_URL = re.compile(r"/listings/tg:([0-9a-f]{12})/edit$")
 LINK_LISTING_EDIT_TEXT = "✏️ Sửa căn: {url}"   # BRIDGETEXT B / 6a (Khanh 03/12), startapp le_<12hex>
 LINK_EDIT_TEXT = "✏️ Sửa thông tin khách ngay: {url}"
-LINK_MATCH_TEXT = "🏠 Căn hợp với khách: {url}"
+LINK_MATCH_TEXT = "🏠 Căn phù hợp với khách: {url}"
 # DEBTGATE: the C1 "Đã thanh toán" web-app button becomes a mini-app link to /v3/pay (startapp "pay") on Zalo/WA.
 LINK_PAY_TEXT = "Đã thanh toán: {url}"
 BRIDGE_JOIN_SURE_S = 600
