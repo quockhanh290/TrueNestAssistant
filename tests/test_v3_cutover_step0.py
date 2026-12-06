@@ -80,6 +80,14 @@ def _conflict(w):
         conn.commit()
 
 
+def _urls_after_detail(kworld):
+    """OPSLOG 06/12 (Khanh): every ops message starts with exactly one «Xem chi tiết» button -> /v3/admin/ops/<id>.
+    Checked and removed here; the link that follows the v2/v3 switch must be the only other one."""
+    urls = kworld.wire.urls()
+    assert re.fullmatch(re.escape(KH.WEBAPP_URL) + r"/v3/admin/ops/[^/]+", urls[0]), urls
+    return urls[1:]
+
+
 @pytest.mark.parametrize("ui", ["v2", "v3"])
 def test_a_kho_age_hold_message_link_follows_switch(kworld, monkeypatch, ui):
     from core import config
@@ -87,7 +95,7 @@ def test_a_kho_age_hold_message_link_follows_switch(kworld, monkeypatch, ui):
     monkeypatch.setattr(config, "WEBAPP_UI", ui)
     _conflict(kworld)
     kho_age.tick(path=kworld.path, now=time.time())
-    assert kworld.wire.urls() == [f"{KH.WEBAPP_URL}/{ui}/admin/khoage"]
+    assert _urls_after_detail(kworld) == [f"{KH.WEBAPP_URL}/{ui}/admin/khoage"]
 
 
 def test_a_kho_review_digest_link_follows_switch_read_at_call_time(kworld, monkeypatch):
@@ -106,7 +114,7 @@ def test_a_kho_review_digest_link_follows_switch_read_at_call_time(kworld, monke
     # Tin gửi thật qua bot ops cũng mang đúng link.
     monkeypatch.setattr(config, "WEBAPP_UI", "v3")
     assert kho_review.run_digest(kho_review.send_via_ops, path=kworld.path, now=KH.T0 + 60) is True
-    assert kworld.wire.urls() == [f"{KH.WEBAPP_URL}/v3/admin/khoreview"]
+    assert _urls_after_detail(kworld) == [f"{KH.WEBAPP_URL}/v3/admin/khoreview"]
 
 
 def test_a_ops_signal_kho_wait_link_follows_switch_read_at_call_time(kworld, monkeypatch):

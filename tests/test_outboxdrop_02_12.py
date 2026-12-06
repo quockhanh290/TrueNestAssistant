@@ -73,7 +73,9 @@ def test_unknown_kind_raises_one_ops_signal_and_a_repeat_the_same_day_none(env):
     assert len(sent) == 1
     text, buttons = sent[0]
     assert "zzz_new_kind" in text and "Nên làm" in text
-    assert ("Xem log" in [label for label, _ in buttons[0]]), "every ops notice carries a task button"
+    # OPSLOG 06/12: the first row is the «Xem chi tiết» row; the task button must still be there
+    assert ("Xem log" in [label for row in buttons for label, _ in row]), "every ops notice carries a task button"
+    assert [label for label, _ in buttons[0]] == ["Xem chi tiết"] and len(buttons) >= 2
     env.clock["t"] += 3600
     env.db.queue_notification("zzz_new_kind", None, {"broker_id": BROKER})
     _tick(Bot())

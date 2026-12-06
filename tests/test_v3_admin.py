@@ -636,7 +636,9 @@ def test_kho_group_failure_does_not_break_settings_part(tmp_path):
 def test_get_calls_subset_of_v2(tmp_path):
     for path, rep, _m, _a in ALL_CASES:
         a, b = v3(tmp_path, path, replies=rep), v2(tmp_path, path, replies=rep)
-        assert get_paths(a) <= get_paths(b), (path, get_paths(a) - get_paths(b))
+        # OPSLOG 06/12: the v3-only «Nhật ký vận hành» row on the hub reads /api/admin/ops (no v2 page exists);
+        # it is the one intended exception, any other extra call still fails.
+        assert get_paths(a) - {"/api/admin/ops"} <= get_paths(b), (path, get_paths(a) - get_paths(b))
 
 
 def test_group_screen_writes_only_through_existing_api_functions():

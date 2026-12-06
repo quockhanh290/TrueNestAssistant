@@ -465,7 +465,9 @@ class TestOwnershipMatrix(HTTPCase):
               # BROKER-KHO: a group id of /api/broker-page/groups/{group} (handler-owned; see the test below)
               "group": "999999", "slug": "khong-co-trang",
               # ADMINBROKERS: a broker id of /api/admin/brokers/{bid} (admin-only, handler checks _is_admin)
-              "bid": "999999"}
+              "bid": "999999",
+              # OPSLOG 06/12: an ops event id of /api/admin/ops/{eid} (admin-only, handler checks _is_admin; unknown id = 404)
+              "eid": "e999999"}
     # Request access is handler-owned: creator, slot holder and a broker with
     # no slot are covered in test_propose_access's HTTP matrix; an unknown id
     # uses SAMPLE above.  Keep it declared here so new request routes cannot
