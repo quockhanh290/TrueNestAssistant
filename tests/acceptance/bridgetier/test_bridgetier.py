@@ -47,7 +47,7 @@ PZ = 9_480_108     # paid Premium who also had a Zalo link at activation
 
 # Spec "Câu chữ nguyên văn" (C1–C6 và C3b ĐÃ DUYỆT 04/12/2026): asserted verbatim after filling placeholders.
 C1 = ("Từ hôm nay, chuyển tin từ Zalo/WhatsApp về bot là quyền của gói Premium ({price}/tháng). {Pn} đang dùng "
-      "cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào kho nữa. "
+      "cầu nên vẫn dùng miễn phí tới hết ngày {ngay}. Sau ngày đó, tin gửi qua Zalo/WhatsApp sẽ không vào danh mục nữa. "
       "Chuyển tiếp hoặc dán tin trên Telegram vẫn miễn phí như cũ.")
 C2 = ("Còn 3 ngày (tới hết {ngay}) {pn} dùng cầu Zalo/WhatsApp miễn phí. Muốn tiếp tục chuyển tin từ Zalo/WhatsApp "
       "về bot, {pn} nâng Premium nhé. Chuyển tiếp trên Telegram vẫn miễn phí.")
@@ -57,7 +57,7 @@ C3B = "Thêm một tin qua {kenh} chưa được đăng (cầu Zalo/WhatsApp c�
 C4A = ("Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng). {Pn} có thể dùng thử Premium miễn phí 14 ngày.")
 C4B = "Nối Zalo/WhatsApp là quyền của gói Premium ({price}/tháng)."
 # Khanh 05/12: the bridge stays on Free, so «Chuyển tin từ Zalo/WhatsApp về bot» left the Premium list; early alerts stay.
-C6 = ["Được báo khách mới trước (vài giây)"]
+C6 = ["Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí"]
 PRICE = "149.000 ₫"          # spec: {price} viết kiểu «149.000 ₫»; db/settings.py PREMIUM_PRICE_VND default 149_000
 BTN_PLANS = "Xem gói Premium"     # spec "Nhãn nút"
 BTN_TRIAL = "Dùng thử 14 ngày"    # spec "Nhãn nút"; account/feat_premium.py:155 uses callback premium:trial
