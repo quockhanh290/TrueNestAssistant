@@ -102,7 +102,7 @@ def test_business_window_is_the_since_argument(dbp):
 
 def test_report_page_empty(dbp):
     out = _stats().report_page(0, path=dbp)
-    assert out == {"text": "📭 Chưa có báo cáo nào từ trang chia sẻ.", "buttons": []}
+    assert out == {"text": "📭 Chưa có báo cáo nào từ trang giới thiệu căn.", "buttons": []}  # VICOPY đợt 2 dòng 31, Khanh duyệt 05/12
 
 
 def test_report_page_shows_an_unreviewed_report_with_pen_and_dismiss(dbp):
