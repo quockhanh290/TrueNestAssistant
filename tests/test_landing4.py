@@ -254,7 +254,10 @@ class TestLandingBuild(unittest.TestCase):
     def test_waiver_sentences_word_for_word(self):
         # Khanh 06/12: the three sentences already on the landing, shown only while the fee is waived
         spans = {n: re.findall(r'<span data-when="fee_waived">(.*?)</span>', h) for n, h in self.html.items()}
+        # LANDINGGOPY 06/12: the Free plan's note repeats the waiver (vi + en) ahead of the fee block
         self.assertEqual(spans["index.html"], [" Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
+                                               " During the pilot, TrueNest waives this fee.",
+                                               " Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.",
                                                " Not charged during the pilot."])
         self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.",
                                                           " During the pilot, TrueNest does not charge this fee yet."] * 2)
@@ -262,7 +265,44 @@ class TestLandingBuild(unittest.TestCase):
 
     def test_waiver_printed_hidden_when_the_fee_is_charged(self):
         html = (_build({"fee_waived": False}) / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 2)
+        self.assertEqual(html.count('<span data-when="fee_waived" hidden>'), 4)
+
+    def test_khanh_copy_edits_06_12(self):
+        """LANDINGGOPY 06/12: Khanh's approved copy (list A, C; B not done)."""
+        idx, hd, dk = (self.html[n] for n in ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html"))
+        # 19: Free plan ends with the TrueNest-clients group, the highlighted line, then the note with admin numbers
+        free = idx[idx.index('id="plan-free"'):idx.index('id="plan-pre"')]
+        self.assertIn('<li class="pg"><span data-l="vi">Khách từ TrueNest</span>', free)
+        self.assertIn('<li class="hl"><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
+                      'mục cho thuê của bạn*</span>', free)
+        self.assertLess(free.index("Khách từ TrueNest"), free.index("</ul>"))
+        note = re.search(r'<p data-l="vi" class="pn">\* Có phí giới thiệu khách: (.*?)</p>', free).group(1)
+        self.assertIn("<!--n:fee_rate_pct-->", note)
+        self.assertIn("<!--n:fee_window_days-->", note)
+        self.assertIn("Xem chi tiết bên dưới.", note)
+        self.assertIn("Miễn phí trọn đời. Premium khi cần nhiều hơn.", idx)
+        # 17: Ember keeps «Sắp ra mắt» but loses the sync sentence and the invited-only paragraph, both languages
+        ember = idx[idx.index('id="kh"'):]
+        ember = ember[:ember.index("</section>")]
+        self.assertIn('class="soon"', ember)
+        for gone in ("đồng bộ nhu cầu", "sync needs", 'class="soonp"', "chỉ mở cho môi giới được mời", "invited agents only"):
+            self.assertNotIn(gone, ember)
+        # 20: the phone-number question is gone from both FAQs
+        for html in (idx, hd):
+            self.assertNotIn("hiển thị số điện thoại của tôi", html)
+            self.assertNotIn("show my phone number", html)
+        # 16: only the app-screen note is smaller
+        self.assertEqual(idx.count('class="note xs"'), 2)
+        self.assertIn('class="note xs">Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.', idx)
+        # 2: the renter button gets an arrow in both languages
+        self.assertIn("Tôi đang tìm nhà thuê →", idx)
+        self.assertIn("I'm looking for a rental →", idx)
+        # C: Terms section 08 gets the shared-board subsection right before data retention
+        self.assertLess(dk.index("Kho tin cho thuê chung của TrueNest"), dk.index("Thời hạn lưu trữ dữ liệu"))
+        self.assertIn("TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê", dk)
+        self.assertLess(dk.index("TrueNest's shared rental listings board"), dk.index("How long data is kept"))
+        # B not done: the Free plan still says «tin mới mỗi giờ»
+        self.assertIn("tin mới mỗi giờ", free)
 
     def test_numbers_marked_where_the_admin_sets_them(self):
         fields = {n: set(re.findall(r"<!--n:([a-z_]+)(?::en)?-->", h)) | set(re.findall(r'data-n="([a-z_]+)"', h))
