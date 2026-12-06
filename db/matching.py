@@ -915,6 +915,8 @@ def receiver_may_get_lead(broker_id, request=None):
     allowed, remaining = check_trial(broker_id, "xbroker_match")
     if not allowed or remaining == 0:
         return False, 0
+    if remaining == -1:      # TIERSPLIT 06/12: receiving is unlimited on Free too, so no "còn N lượt" line
+        return True, None
     return True, remaining
 
 

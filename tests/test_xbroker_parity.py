@@ -470,6 +470,7 @@ def test_slot_held_59_minutes_stays_and_web_shows_minutes_left(xdb):
 
 
 # ---------------------------------------------------------------- lead notices
+@pytest.mark.skip(reason="TIERSPLIT 06/12: Khanh chot Free NHAN yeu cau lien MG khong gioi han (khong tru luot); test nay giu luat cu 3 luot nhan, thay bang tests/test_tiersplit_0612.py")
 def test_free_receiver_with_trial_left_gets_the_lead_with_the_count(xdb):
     db.set_tier(REQUESTER, "max", days=30)
     db.set_tier(B3, "pro", days=30)

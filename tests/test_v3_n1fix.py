@@ -144,6 +144,9 @@ class TestTodayTrends(DBCase):
             self.sql("UPDATE deals SET closed_at = ? WHERE id = ?", (at, did))
 
     def today(self, fee_shown=True):
+        # TIERSPLIT 06/12: Dashboard statistics are Premium; these tests check the numbers, so the broker is Premium
+        # (the Free gate is covered by tests/test_tiersplit_0612.py).
+        db.set_tier(A, "premium")
         with patch.object(gate_mod, "fee_is_shown", return_value=fee_shown):
             d, code = api.get_today(A)
         self.assertEqual(code, 200)

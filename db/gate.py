@@ -58,6 +58,10 @@ FEATURE_TIER = {
     "broadcast": "premium",
     "s_stock": "premium",
     "bridge": "free",   # BRIDGEFREE: Khanh chốt 05/12/2026 cầu thuộc gói Miễn phí; admin bật TIER_PREMIUM_BRIDGE để chỉ Premium
+    # TIERSPLIT (Khanh 06/12/2026): Dashboard statistics (trend tiles, charts, totals) are Premium; the deal log and
+    # commission ("commission") stay Free because they are how deals (and the referral fee) are found.
+    # Admin turns TIER_PREMIUM_DASHBOARD off to open it to Free again.
+    "dashboard": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -73,6 +77,7 @@ FEATURE_NAME_VI = {
     "broadcast": "Liên môi giới",
     "s_stock": "Trang Môi giới cá nhân",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
     "bridge": "Cầu Zalo/WhatsApp",
+    "dashboard": "Thống kê Dashboard",
 }
 
 
