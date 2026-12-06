@@ -34,3 +34,4 @@
 - OPSLOG dừng: claude/opslog-0612-0320df fdeadf9b (máy chủ: ops_events, dọn 30/90 ngày, lỗi /s/, API admin) + a78c4475 (màn /v3/admin/ops + bàn giao review-06-12/handoff-opslog-06-12.md). Chưa gộp main.
 - Đổi gói: claude/tiersplit-0612 365fe132 (Dashboard thống kê chỉ Premium, công tắc TIER_PREMIUM_DASHBOARD; liên MG Free nhận không giới hạn, đăng 3 lần trọn đời). Chưa gộp, cần tầng 2. Tệp bàn giao riêng chưa có lúc ghi.
 - LANDING4 dừng (e90c25e3).
+- Đổi gói đã báo (bàn giao trong nhánh: review-06-12/handoff-tiersplit-06-12.md). Còn mở cho Khanh: /matchstats + số ở màn Hồ sơ có tính là thống kê Premium không; câu thẻ gói trong app (db/brokers.py) «Được báo khách mới trước (vài giây)» nên đổi theo landing; câu landing/Hỏi đáp/Điều khoản theo gói mới (agent liệt kê). 2 test acceptance/redesign/test_redesign_r2b2.py đỏ, chưa đối chứng main.
