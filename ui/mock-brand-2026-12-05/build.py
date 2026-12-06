@@ -687,9 +687,11 @@ OG_TEXT = {  # vi: da duyet; en: Khanh chon 2 cau Daisy/Ember 06/12 (cho duyet n
 }
 
 
-def og_landing(kind="A", ember=None, ember_line="Chỉ căn hợp nhu cầu, có ảnh thật", lang="vi"):
+def og_landing(kind="A", ember=None, ember_line="Chỉ căn hợp nhu cầu, có ảnh thật", lang="vi", daisy_line=None):
     """kind: dau logo; ember: (icon, nen, net) cua anh dai dien Ember. Mac dinh = ban mau 05/12 (anh 09)."""
-    T = OG_TEXT[lang]
+    T = dict(OG_TEXT[lang])
+    if daisy_line:
+        T["daisy"] = daisy_line
     card = lambda icon, bg, fg, name, who, line: f"""<div style='display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:18px;background:{C["surface"]};border:1px solid {C["line"]}'>
       {avatar_html_small(icon, bg, fg, 64)}<div><div style='font:600 26px BVP'>{name} <span style='font-weight:400;color:{C["ink3"]};font-size:20px'>· {who}</span></div>
       <div style='font:400 18px BVP;color:{C["ink2"]};margin-top:3px;text-wrap:balance'>{line}</div></div></div>"""
@@ -967,6 +969,11 @@ SHOTS = [
     ("135-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê nhẹ nhàng, không hỏi từng nơi")),
     ("136-og-landing-ember-cau-ngan", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]), "Một yêu cầu, nhiều đề xuất")),
     ("138-og-landing-EN-mau", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en")),
+    # Khanh 06/12: «Phần Daisy thì ghi là manage listing, clients cỏordinate, all in one place»
+    ("140-og-EN-daisy-a", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
+                                                         "Manage listings, clients and coordination, all in one place")),
+    ("141-og-EN-daisy-b", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Find a rental, effortlessly", "en",
+                                                         "Listings, clients and viewings, all in one place")),
     ("139-og-landing-VI-kiem", 1200, 630, lambda: og_landing("RcF", (EMBER_CHOT, C["surface2"], C["clay"]), "Tìm nhà thuê không tốn sức")),
     ("125-og-landing-dong-ember-moi", 1200, 630, lambda: og_landing("Rc", (EMBER_CHOT, C["surface2"], C["clay"]),
                                                                       "Không cần lặp lại yêu cầu tìm nhà với từng môi giới.")),
