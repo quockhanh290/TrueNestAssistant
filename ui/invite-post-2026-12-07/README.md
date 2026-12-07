@@ -35,7 +35,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 | v6 | `v6-da-ngon-ngu.png` | idx.045 + idx.012 | `post-vi` (Bài đăng) + trang khách nhận (EN) |
 | v7 | `v7-lien-moi-gioi.png` | idx.041 + idx.042 | `xb-board` + `xb-open` (Đề xuất nhận được) |
 | v8 | `v8-trang-khach-nhan.png` (thêm 07/12) | idx.020 + idx.021 | `v5-s-list` + `v5-s-book` (trang /s/ khách nhận, tiếng Anh) |
-| v9 | `v9-gui-trong-chat.png` (thêm 07/12) | idx.039 + idx.040 | `inl-type` + `inl-sent` (gõ @Daisy trong chat với khách), cắt dải trống giữa màn bằng `tools/compact_chat.py` |
+| v9 | `v9-gui-trong-chat.png` (thêm 07/12) | idx.039 + idx.040 | `inl-type` + `inl-sent` (gõ @Daisy trong chat với khách), điện thoại nguyên chiều cao, thu nhỏ cho vừa khung (07/12 Khanh chê bản cắt dải trống «cụt lủn»; `tools/compact_chat.py` không dùng nữa) |
 | v10 | `v10-daisy-trong-nhom.png` (thêm 07/12) | idx.047 + idx.048 | landing KHÔNG có màn mẫu → dựng bằng `tools/capture_group.py`: nhóm «Môi giới cho thuê Đà Nẵng» (tên, thành viên, tin của «Trần Minh Quân» là minh hoạ) + tin riêng Daisy. Dòng «Từ nhóm “…”» đúng code (`core/group_intake.listing_origin_line`, `intake/feat_intake._confirm_summary`); thân thẻ chép từ màn mẫu b1 của landing, số đổi 0900000101 |
 | v11 | `v11-trang-moi-gioi.png` (thêm 07/12) | idx.034 + idx.035 | `mk-list` + `mk-detail` (trang môi giới cá nhân) |
 | v12 | `v12-tham-gia.png` (trước 07/12 là v8) | idx.117, U1–U3, idx.071, N2, gg.join, M1 | — |
