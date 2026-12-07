@@ -3,7 +3,7 @@
 #   disk_guard.sh clean   : don rac tu sinh (chay moi dem bang truenest-disk-guard.timer, root)
 #   disk_guard.sh report  : in dung luong tung vung + CANH BAO neu vuot nguong (deploy-staging.ps1 goi sau moi deploy)
 # Phan cua bot da tu gioi han trong code: sao luu truoc migrate 10 ban (db/migrate.py KEEP_BACKUPS),
-# sao luu hang ngay 14 ban (scripts/backup_db.py), log 5 MB x 6 tep (db/logsetup.py), release 5 ban (deploy.sh).
+# sao luu hang ngay 14 ban (scripts/backup_db.py), sao luu 6 gio 14 ban gzip (backup_local.py, backups/periodic), log 5 MB x 6 tep (db/logsetup.py), release 5 ban (deploy.sh).
 # Cai KHONG tu gioi han = rac cua cac luot chay test + cache uv -> don o day.
 # Chi dong vao duong dan TrueNest va tep cua user truenest trong /tmp. KHONG dong radar-*, /root, /etc.
 set -u

@@ -1,0 +1,13 @@
+# Moi 6 gio, gio Viet Nam: 00:15, 06:15, 12:15, 18:15 (tranh 03:00 job sao luu hang ngay cua bot).
+# install.sh tu enable cho env co /etc/truenest/<env>.env va DB (BACKUP 07/12).
+[Unit]
+Description=TrueNest sao luu cuc bo moi 6 gio (%i)
+
+[Timer]
+OnCalendar=*-*-* 00/6:15:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=120
+Persistent=true
+Unit=truenest-backup-local@%i.service
+
+[Install]
+WantedBy=timers.target
