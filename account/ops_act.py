@@ -24,6 +24,7 @@ MODULES = ("account.ops_signals_creds", "account.ops_signals_money", "account.op
            "account.ops_signals_gaps", "account.ops_signals_deal", "account.ops_signals_outbox")
 PILOT_SIGNALS = ("pilot_bug", "pilot_draft")
 SUPPORT_SIGNAL = "support"                            # HOTRO 07/12: một tin O1/O4 = một dòng ops_alerts
+_APART = PILOT_SIGNALS + (SUPPORT_SIGNAL,)           # gửi bởi pilot_ops_sender / support_ops_sender, không qua scan
 DRAFT_HEAD = "📝 Nháp tin cho nhóm thử nghiệm:\n\n"
 _GONE = {"changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"}
 
@@ -194,9 +195,11 @@ def scan(now=None, path=None, send=None):
         with closing(connect(path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             excluded = "" if not attempted else " AND id NOT IN (%s)" % ",".join("?" for _ in attempted)
+            # TGFIX 07/12: dòng của PILOTBUG/HOTRO do sender riêng gửi (kèm nút riêng) lúc tạo; quét không gửi lại lần hai
             row = conn.execute(
-                "SELECT * FROM ops_alerts WHERE status='open' AND notified_at IS NULL "
-                + excluded + " ORDER BY COALESCE(tried_at,0), created_at, id LIMIT 1", attempted).fetchone()
+                "SELECT * FROM ops_alerts WHERE status='open' AND notified_at IS NULL AND signal NOT IN (%s) "
+                % ",".join("?" for _ in _APART) + excluded + " ORDER BY COALESCE(tried_at,0), created_at, id LIMIT 1",
+                list(_APART) + attempted).fetchone()
             if not row:
                 conn.commit()
                 break

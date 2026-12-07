@@ -5,6 +5,7 @@ Tep `ops_topics.json` cung thu muc voi tin bao (OPS_ALERT_DIR) giu ten -> messag
 
     python -m tgkit.ops_topics --env-file /etc/truenest/ops.env ensure   tao chu de con thieu, in thread_id
     python -m tgkit.ops_topics --env-file /etc/truenest/ops.env show     doc tep, khong goi mang
+    python -m tgkit.ops_topics ensure-missing   chi tao chu de con thieu khi da bat (bot ops goi luc khoi dong, TGFIX 07/12)
 
 Quy tac: CHUA co tep (hoac OPS_TOPICS=0) -> thread_id() tra None -> moi tin gui nhu cu, khong tham so
 message_thread_id. Duong gui KHONG goi mang de tim thread; chi `ensure` (CLI) va `recreate` (khi Telegram bao
@@ -200,6 +201,30 @@ def ensure(token, chat_id) -> dict:
     return load()
 
 
+def ensure_missing(token, chat_id) -> list:
+    """TGFIX 07/12: when topics are already ON, make only the topics missing from the file (a key added to KEYS after the
+    first `ensure`, e.g. ho_tro). No getMe: a failed check must never switch every topic off (ensure() writes
+    enabled False). Topics off / OPS_TOPICS=0 / no file -> nothing. Returns the keys made."""
+    data = load()
+    if _off() or data.get("enabled") is not True or not token or not chat_id:
+        return []
+    have = data.get("topics") or {}
+    made = {}
+    for key in KEYS:
+        if not isinstance(have.get(key), int):
+            new = create(token, chat_id, key)
+            if new:
+                made[key] = new
+    if made:
+        fresh = load()                                    # re-read: a send may have recreated a topic meanwhile
+        topics = dict(fresh.get("topics") or {})
+        topics.update({k: v for k, v in made.items() if not isinstance(topics.get(k), int)})
+        fresh["topics"] = topics
+        fresh.setdefault("enabled", True)
+        _save(fresh)
+    return sorted(made)
+
+
 def env_lines(state=None) -> list:
     """Lines for the Radar side: the thread ids of He thong and Sweep (no token)."""
     topics = (state if state is not None else load()).get("topics") or {}
@@ -209,13 +234,17 @@ def env_lines(state=None) -> list:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="ops_topics")
     parser.add_argument("--env-file", action="append", default=[])
-    parser.add_argument("command", choices=("ensure", "show"))
+    parser.add_argument("command", choices=("ensure", "ensure-missing", "show"))
     args = parser.parse_args(argv)
     from tgkit import admin_notify
     for path in args.env_file:
         admin_notify._load_env(path)
     if args.command == "show":
         state = load()
+    elif args.command == "ensure-missing":
+        made = ensure_missing(os.environ.get("OPS_BOT_TOKEN", "").strip(), admin_notify.admin_id())
+        print("Đã tạo chủ đề: " + ", ".join(NAMES[k] for k in made) if made else "Không thiếu chủ đề nào (hoặc chưa bật chủ đề).")
+        return 0
     else:
         token = os.environ.get("OPS_BOT_TOKEN", "").strip()
         chat_id = admin_notify.admin_id()
