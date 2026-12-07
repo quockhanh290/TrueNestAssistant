@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="vi" data-palette="cl" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3 · Căn tài trợ</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="sponsor.css">
+</head>
+<body>
+<div class="phone" id="ph"></div>
+<script>
+/* Mau tinh CAN TAI TRO. ?theme=light|dark&screen=<ten>[&y=<px cuon>]. Du lieu GIA, tai khoan ngan hang la MAU. */
+(function () {
+  var q = location.search;
+  var theme = (/theme=(\w+)/.exec(q) || [])[1] || 'light';
+  var screen = (/screen=(\w+)/.exec(q) || [])[1] || 'pick';
+  var scrollY = +((/y=(\d+)/.exec(q) || [])[1] || 0);
+  document.documentElement.setAttribute('data-scheme', theme);
+
+  function svg(d, s) { return '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    photo: function (s) { return svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>', s || 22); },
+    chev: svg('<path d="M9 6l6 6-6 6"/>', 18),
+    copy: svg('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>', 14),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 18),
+    alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>', 20),
+    warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 14),
+    wifi: svg('<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.5-2.8M19 12.5a10 10 0 00-3-2M2 8.8a15 15 0 015-3M22 8.8A15 15 0 0011 5"/><path d="M12 20h.01"/>', 30),
+    lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 30),
+    done: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>', 30),
+    stack: svg('<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>', 30),
+    refresh: svg('<path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.6 9A7.5 7.5 0 0118.4 8L20 10M18.4 15A7.5 7.5 0 015.6 16L4 14"/>', 16),
+    app: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>', 16),
+    back: svg('<path d="M15 6l-6 6 6 6"/>', 22),
+    tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 14),
+    coin: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a1.7 1.7 0 010 3.4h-2.6a1.7 1.7 0 000 3.4H14.5"/>', 22),
+    user: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0115 0"/>', 22),
+    wallet: svg('<path d="M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M4 7l11-3v3M16 13.5h.01"/>', 22),
+    star: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/>', 18),
+    spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>', 18),
+    bed: svg('<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/>', 20),
+    area: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h5M9 4v5"/>', 20),
+    pin: svg('<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', 20),
+    lock2: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 22),
+    shield: svg('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/>', 22),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>', 22),
+    doc: svg('<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>', 22)
+  };
+
+  Object.keys(IC).forEach(function (k) {
+    var v = IC[k], f;
+    if (typeof v === 'string') { f = function (s) { return s ? v.replace(/width="\d+" height="\d+"/, 'width="' + s + '" height="' + s + '"') : v; }; f.toString = function () { return v; }; }
+    else { f = function (s) { return v(s); }; f.toString = function () { return v(); }; }
+    IC[k] = f;
+  });
+  /* ---- khung chung ---- */
+  function head(t) { return '<div class="tg-head">' + t + '</div>'; }
+  function bar(btns) { return '<div class="bar">' + btns + '</div>'; }
+  function btn(t, o) { o = o || {}; return '<button class="btn' + (o.soft ? ' btn--soft' : '') + '"' + (o.off ? ' disabled' : '') + '>' + t + '</button>'; }
+  function scroll(inner, nobar, y) { return '<div class="scroll' + (nobar ? ' no-bar' : '') + '"><div class="inner"' + (y ? ' style="transform:translateY(-' + y + 'px)"' : '') + '>' + inner + '</div></div>'; }
+  function center(t, ic, h, p, extra) { return head(t) + '<div class="scroll no-bar"><div class="center"><div class="big">' + ic + '</div><h2>' + h + '</h2><p>' + p + '</p>' + (extra || '') + '</div></div>'; }
+  function hint(t) { return '<div class="hint">' + IC.info + '<span>' + t + '</span></div>'; }
+  function grp(rows, st) { return '<div class="grp"' + (st ? ' style="' + st + '"' : '') + '>' + rows + '</div>'; }
+  function grph(t) { return '<div class="grph">' + t + '</div>'; }
+  function nav(ic, l, v, sub) { return '<div class="nav"><span class="ic">' + ic + '</span><span class="l">' + l + (sub ? '<small style="display:block;font:400 12px/16px var(--f-body);color:var(--b-ink-2)">' + sub + '</small>' : '') + '</span>' + (v ? '<span class="v">' + v + '</span>' : '') + '<span class="c">' + IC.chev + '</span></div>'; }
+  function tag() { return '<span class="tag">Tài trợ</span>'; }
+  function dialog(msg, ok, cancel) { return '<div class="scrim"><div class="dlg"><p>' + msg + '</p><div class="dlg__b">' + btn(ok) + btn(cancel, { soft: 1 }) + '</div></div></div>'; }
+
+  /* ---- chat ---- */
+  function chatHead(name, letter) { return '<div class="tg-head">' + IC.back + '<div class="av2">' + letter + '</div><div><span>' + name + '</span><small>bot</small></div></div>'; }
+  function chat(items, name, letter) { return chatHead(name || 'Daisy', letter || 'D') + '<div class="msgs">' + items + '</div>'; }
+  function me(t) { return '<div class="bub me">' + t + '<span class="tm">09:41</span></div>'; }
+  function bot(t, ikb) { return '<div class="bub bot">' + t + '<span class="tm">09:41</span></div>' + (ikb || ''); }
+  function ikb(rows) { return '<div class="ikb">' + rows.map(function (r) { return '<div class="r">' + r.map(function (b) { return '<button>' + b + '</button>'; }).join('') + '</div>'; }).join('') + '</div>'; }
+
+  /* ---- phia MG: man chon can ---- */
+  var CTX = '<div class="ctx"><div class="ctx__i">' + IC.user(20) + '</div><div style="min-width:0"><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b><span>Vào ở từ 01/01 · thuê 12 tháng</span></div></div>';
+  function lr(o) {
+    var rd = o.dim ? '<span class="rd off"></span>' : '<span class="rd' + (o.sel ? ' on' : '') + '">' + (o.sel ? IC.tick : '') + '</span>';
+    return '<div class="lr' + (o.dim ? ' lr--dim' : '') + '">' + (o.nord ? '' : rd) + '<div class="ph">' + IC.photo(22) + '</div><div class="lr__b"><b>' + o.t + '</b><span class="a">' + o.a + '</span><span class="a">' + o.s + '</span>' +
+      (o.miss ? '<span class="miss">' + IC.warn + '<span style="white-space:normal;color:var(--b-urgent);font:400 12px/16px var(--f-body)">' + o.miss + '</span></span>' : '') + '</div><div class="lr__r"><span class="pr">' + o.p + '</span>' + (o.r || '') + '</div></div>';
+  }
+  var L1 = { t: 'Căn 2PN · Mỹ An', a: 'Mỹ An, Ngũ Hành Sơn', s: '2PN · 68 m² · full nội thất', p: '12tr' };
+  var L2 = { t: 'Căn 2PN · An Thượng', a: 'An Thượng 4, Ngũ Hành Sơn', s: '2PN · 60 m² · đủ đồ cơ bản', p: '11,5tr' };
+  var L3 = { t: 'Căn 2PN · Sơn Trà', a: 'Phạm Văn Đồng, Sơn Trà', s: '2PN · 72 m² · full nội thất', p: '12tr' };
+  var L4 = { t: 'Căn 1PN · Hải Châu', a: 'Bạch Đằng, Hải Châu', s: '1PN · … m² · nội thất cơ bản', p: '10tr', dim: 1, miss: 'Căn này còn thiếu diện tích nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.' };
+  var L5 = { t: 'Studio · Mân Thái', a: 'Mân Thái, Sơn Trà', s: 'Studio · 35 m² · đủ đồ', p: '9tr', dim: 1, miss: 'Căn này còn thiếu ảnh nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.' };
+  function pickBody(sel, withBar) {
+    var l1 = L1, l2 = L2, l3 = L3; l1.sel = sel === 1; l2.sel = sel === 2;
+    return head('Gửi căn tài trợ') + scroll(CTX + '<div class="bal"><span>Số dư khả dụng</span><b>7 credit</b></div><div class="lst">' + lr(l1) + lr(l2) + lr(l3) + lr(L4) + lr(L5) + '</div>', !withBar) + (withBar ? bar(btn('Gửi căn tài trợ')) : '');
+  }
+  function ldSk() { return head('Gửi căn tài trợ') + '<div class="scroll no-bar"><div class="sk" style="height:56px;border-radius:20px;margin-top:8px"></div><div class="sk" style="height:18px;width:40%;margin:14px 4px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:2px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div></div>'; }
+
+  /* ---- phia MG: man nap ---- */
+  function tier(p, n, on, best) { return '<div class="tier' + (on ? ' on' : '') + '"><span class="rd">' + (on ? IC.tick : '') + '</span><b>' + p + ' ₫</b><span>' + n + ' căn</span></div>'; }
+  var BANK = grph('Chuyển khoản tới') + '<div class="card bank" style="margin-top:4px">' +
+    '<div class="bk"><span class="bk__l">Ngân hàng</span><span class="bk__v">Ngân hàng MẪU</span></div>' +
+    '<div class="bk"><span class="bk__l">Số tài khoản</span><span class="bk__v n">0000 0000 0000</span><span class="cp">' + IC.copy + 'Chép</span></div>' +
+    '<div class="bk"><span class="bk__l">Chủ tài khoản</span><span class="bk__v">CÔNG TY MẪU</span></div>' +
+    '<div class="bk"><span class="bk__l">Nội dung</span><span class="bk__v n">TN 0901</span><span class="cp">' + IC.copy + 'Chép</span></div>' +
+    '<div class="sample">Thông tin mẫu, chưa phải tài khoản thật.</div></div>';
+  var UP = '<div class="up"><div class="up__i">' + IC.photo(24) + '</div><div><b>Chọn ảnh chuyển khoản</b><span>Chỉ 1 ảnh chụp màn hình giao dịch.</span></div></div>';
+  var SC9 = 'Nạp credit tài trợ: 1 credit = gửi 1 căn tài trợ = 5.000 ₫. Credit không hết hạn.';
+  function topup(withBar) {
+    return head('Nạp credit tài trợ') + scroll('<p class="sub" style="margin-top:10px">' + SC9 + '</p><div class="lst">' + tier('50.000', 10, 1) + tier('100.000', 20) + tier('200.000', 40) + '</div>' + BANK + UP, !withBar) + (withBar ? bar(btn('Gửi ảnh chuyển khoản')) : '');
+  }
+
+  var S = {};
+  S.chatfull = function () {
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Gửi căn tài trợ (5.000 ₫)']])));
+  };
+  S.pick = function () { return pickBody(1, true); };
+  S.picknone = function () { return pickBody(0, false); };
+  S.confirm = function () { return pickBody(1, true) + dialog('Gửi căn này cho khách dưới dạng căn tài trợ? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.', 'Gửi', 'Hủy'); };
+  S.sentok = function () {
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Em đã gửi căn tài trợ cho khách.</b></p><p>Căn 2PN · Mỹ An. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.</p>'));
+  };
+  S.nocredit = function () {
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Gửi căn tài trợ (5.000 ₫)']])) +
+      bot('<p>Anh/chị đã hết credit tài trợ. Nạp thêm để gửi căn này.</p>', ikb([[IC.coin(16) + 'Nạp credit']])));
+  };
+  S.profile = function () {
+    return head('Hồ sơ') + scroll('<div class="who card" style="margin-top:8px"><div class="av">NA</div><div class="who__b"><b>Nguyễn Văn An</b><span>Môi giới · Đà Nẵng</span></div><span class="pill">Free</span></div>' +
+      grph('Tài khoản') + grp(nav(IC.user, 'Thông tin liên hệ', '') + nav(IC.doc, 'Gói dịch vụ', 'Free') + nav(IC.wallet, 'Phí cần thanh toán', '')) +
+      grph('Căn tài trợ') + grp(nav(IC.coin, 'Credit tài trợ: 7', '')), true);
+  };
+  S.topup = function () { return topup(true); };
+  S.topupdark = function () { return topup(true); };
+  S.topupsent = function () {
+    return head('Nạp credit tài trợ') + scroll('<h1 class="h1">Đã gửi ảnh chuyển khoản, chờ duyệt</h1><p class="sub"><span class="pill pill--soon">Chờ duyệt</span></p>' +
+      '<ol class="steps"><li class="ok"><span class="n">1</span><div><b>Đã gửi ảnh chuyển khoản</b><span>50.000 ₫ = 10 credit</span></div></li>' +
+      '<li class="on"><span class="n">2</span><div><b>Chờ bên em duyệt</b><span>Duyệt xong em nhắn anh/chị ngay trong bot.</span></div></li>' +
+      '<li><span class="n">3</span><div><b>Credit được cộng</b><span>Số dư hiện ở Hồ sơ, dòng Credit tài trợ.</span></div></li></ol>' +
+      hint('Trong lúc chờ duyệt, anh/chị vẫn gửi căn tài trợ bằng số dư hiện có.'), false) + bar(btn('Về trang chính'));
+  };
+  S.chatadded = function () { return chat(bot('<p>Đã cộng 10 credit tài trợ. Số dư: 17.</p>')); };
+  S.chatspent = function () { return chat(bot('<p>Khách đã mở xem căn tài trợ Căn 2PN · Mỹ An, em đã trừ 1 credit. Số dư: 6.</p>')); };
+  S.chatnotopen = function () { return chat(bot('<p>Khách chưa mở căn tài trợ Studio · Mân Thái sau 7 ngày nên em không trừ credit. Số dư: 7.</p>')); };
+  S.chatops = function () {
+    return chat('<div class="dayc">Hôm nay</div><div class="bub bot"><div class="photo"><i class="h"></i><i></i><i class="s"></i><i></i><i class="s"></i></div><p>💳 Yêu cầu nạp credit: Nguyễn Văn An · 50.000 ₫ = 10 credit.</p><span class="tm">09:41</span></div>' + ikb([['Duyệt', 'Từ chối']]), 'TrueNest Ops', 'O');
+  };
+  /* 4 trang thai man chon (13) va man nap (14) */
+  S.pickloading = ldSk;
+  S.pickempty = function () { return head('Gửi căn tài trợ') + '<div class="scroll"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa có căn nào gửi được</h2><p>Các căn của anh/chị còn thiếu thông tin nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.</p></div></div>' + bar(btn('Sửa căn')); };
+  S.pickerror = function () { return center('Gửi căn tài trợ', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
+  S.picksession = function () { return center('Gửi căn tài trợ', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
+  S.toploading = function () { return head('Nạp credit tài trợ') + '<div class="scroll no-bar"><div class="sk" style="height:40px;width:90%;margin:10px 4px 12px"></div><div class="sk" style="height:172px;border-radius:20px"></div><div class="sk" style="height:180px;border-radius:20px;margin-top:14px"></div><div class="sk" style="height:76px;border-radius:20px;margin-top:12px"></div></div>'; };
+  S.topempty = function () { return head('Nạp credit tài trợ') + '<div class="scroll no-bar"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa mở nạp credit</h2><p>Hiện TrueNest chưa mở gửi căn tài trợ ạ.</p><button class="btn btn--soft" style="margin-top:8px">Về trang chính</button></div></div>'; };
+  S.toperror = function () { return center('Nạp credit tài trợ', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
+  S.topsession = function () { return center('Nạp credit tài trợ', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
+
+  /* ---- phia khach ---- */
+  var SR3 = 'Căn tài trợ do môi giới trả phí để giới thiệu, luôn có nhãn «Tài trợ», nằm ở mục riêng, vẫn hợp nhu cầu của bạn. Bạn bỏ chọn được bất cứ lúc nào.';
+  function draftCard(on) {
+    return chat('<div class="dayc">Hôm nay</div>' + me('Mình cần thuê 2PN ở Mỹ An hoặc Sơn Trà, 10–12 triệu, vào ở từ 01/01') +
+      bot('<p><b>Em ghi nhu cầu của bạn như sau, bạn kiểm tra giúp em nhé:</b></p><div class="draft"><b>Thuê 2PN · Mỹ An, Sơn Trà</b>10–12 triệu/tháng · vào ở từ 01/01 · thuê 12 tháng<span class="sr3">' + SR3 + '</span></div>',
+        ikb([[(on ? '☑' : '☐') + ' Nhận thêm căn tài trợ'], ['Xác nhận', 'Sửa']])), 'Ember', 'E');
+  }
+  S.draftoff = function () { return draftCard(false); };
+  S.drafton = function () { return draftCard(true); };
+
+  var NORM = [
+    ['Căn 2PN · Mỹ An', 'Mỹ An, Ngũ Hành Sơn', '2PN · 68 m² · full nội thất', '12tr', 'Còn trống'],
+    ['Căn 2PN · An Thượng', 'An Thượng 4, Ngũ Hành Sơn', '2PN · 60 m² · đủ đồ cơ bản', '11,5tr', 'Còn trống'],
+    ['Căn 2PN · Sơn Trà', 'Phạm Văn Đồng, Sơn Trà', '2PN · 72 m² · full nội thất', '12tr', 'Còn trống'],
+    ['Căn 2PN · Mân Thái', 'Mân Thái, Sơn Trà', '2PN · 65 m² · đủ đồ', '10,5tr', 'Còn trống'],
+    ['Căn 2PN · Phước Mỹ', 'Phước Mỹ, Sơn Trà', '2PN · 62 m² · full nội thất', '11tr', 'Còn trống'],
+    ['Căn 2PN · Mỹ Khê', 'Mỹ Khê, Sơn Trà', '2PN · 70 m² · full nội thất', '12tr', 'Sắp trống'],
+    ['Căn 2PN · Nại Hiên Đông', 'Nại Hiên Đông, Sơn Trà', '2PN · 58 m² · đủ đồ cơ bản', '10tr', 'Còn trống'],
+    ['Căn 2PN · Mỹ An', 'Lê Văn Thứ, Ngũ Hành Sơn', '2PN · 66 m² · full nội thất', '11,8tr', 'Còn trống'],
+    ['Căn 2PN · An Hải', 'An Hải Bắc, Sơn Trà', '2PN · 64 m² · đủ đồ', '10,8tr', 'Còn trống'],
+    ['Căn 2PN · An Thượng', 'An Thượng 2, Ngũ Hành Sơn', '2PN · 69 m² · full nội thất', '12tr', 'Còn trống']
+  ];
+  var SPON = [
+    ['Căn 2PN · Mỹ Khê', 'Hồ Nghinh, Sơn Trà', '2PN · 74 m² · full nội thất', '12tr', 'Còn trống'],
+    ['Căn 2PN · An Thượng', 'An Thượng 5, Ngũ Hành Sơn', '2PN · 63 m² · đủ đồ', '11tr', 'Còn trống'],
+    ['Căn 2PN · Sơn Trà', 'Yên Thế, Sơn Trà', '2PN · 67 m² · full nội thất', '11,5tr', 'Còn trống']
+  ];
+  function rr(o, spon) {
+    return '<div class="lr"><div class="ph">' + IC.photo(22) + '</div><div class="lr__b"><b>' + o[0] + '</b><span class="a">' + o[1] + '</span><span class="a">' + o[2] + '</span></div><div class="lr__r"><span class="pr">' + o[3] + '</span>' +
+      (spon ? tag() : '') + '<span class="pill ' + (o[4] === 'Sắp trống' ? 'pill--soon' : 'pill--rent') + '" style="font-size:11px;padding:1px 7px">' + o[4] + '</span></div></div>';
+  }
+  function offers() {
+    return head('Căn hợp với bạn') + scroll('<p class="sub" style="margin-top:10px">10 căn hợp với nhu cầu của bạn</p><div class="lst">' + NORM.map(function (o) { return rr(o); }).join('') + '</div>' +
+      '<div class="sech">' + IC.spark(18) + 'Căn tài trợ</div><div class="lst">' + SPON.map(function (o) { return rr(o, 1); }).join('') + '</div>', true, scrollY || 345);
+  }
+  S.offers = offers;
+  S.offersdark = offers;
+  S.detail = function () {
+    return head('Căn 2PN · Mỹ Khê') + scroll('<div class="hero2"><div class="hero2__img">' + IC.photo(44) + '<div class="hero2__tags"><span class="pill pill--rent">Còn trống</span>' + tag() + '</div></div>' +
+      '<div class="hero2__b"><div class="pr">12.000.000 ₫<small> /tháng</small></div><b>Căn 2PN · Mỹ Khê</b><span>Hồ Nghinh, Sơn Trà, Đà Nẵng</span></div></div>' +
+      '<div class="specs"><div class="spec">' + IC.bed + '<b>2</b><span>Phòng ngủ</span></div><div class="spec">' + IC.area + '<b>74 m²</b><span>Diện tích</span></div><div class="spec">' + IC.pin + '<b>0,4 km</b><span>Tới biển</span></div></div>' +
+      '<div class="who2"><div class="av">LM</div><div class="who__b"><b>Lê Minh</b><span>Môi giới đăng căn</span></div></div>', false) + bar(btn('Đặt lịch xem'));
+  };
+  S.form = function () {
+    return head('Nhu cầu của bạn') + scroll('<div class="grph">Thông tin cơ bản</div>' + grp(
+      '<div class="row2"><span class="l">Khu vực<small>Mỹ An, Sơn Trà</small></span><span class="c">' + IC.chev + '</span></div>' +
+      '<div class="row2"><span class="l">Ngân sách<small>10–12 triệu/tháng</small></span><span class="c">' + IC.chev + '</span></div>' +
+      '<div class="row2"><span class="l">Ngày vào ở<small>01/01</small></span><span class="c">' + IC.chev + '</span></div>' +
+      '<div class="row2"><span class="l">Thời hạn thuê<small>12 tháng</small></span><span class="c">' + IC.chev + '</span></div>' +
+      '<div class="row2"><span class="l">Nội thất<small>Đủ đồ trở lên</small></span><span class="c">' + IC.chev + '</span></div>') +
+      grph('Căn tài trợ') + grp('<div class="row2 row2--top"><span class="cb on">' + IC.tick + '</span><span class="l">Nhận thêm căn tài trợ<small>' + SR3 + '</small><span class="lnk">Căn tài trợ là gì?</span></span></div>'), true) + bar(btn('Lưu thay đổi'));
+  };
+  S.privacy = function () {
+    return head('Riêng tư & hồ sơ') + scroll(grph('Quyền riêng tư') + grp(
+      '<div class="row2 row2--top"><span class="l">Nhận căn tài trợ<small>' + SR3 + '</small></span><span class="sw on"></span></div>') +
+      grph('Dữ liệu của bạn') + grp('<div class="row2"><span class="l">Tải dữ liệu của tôi</span><span class="c">' + IC.chev + '</span></div><div class="row2"><span class="l">Xoá yêu cầu và hồ sơ</span><span class="c">' + IC.chev + '</span></div>'), true);
+  };
+  /* ---- quan tri ---- */
+  S.admin = function () {
+    return head('Tiền & gói') + scroll(grph('Thanh toán') + grp(
+      '<div class="row2"><span class="l">Chế độ an toàn thanh toán</span><span class="sw"></span></div>') +
+      grph('Căn tài trợ') + grp(
+      '<div class="row2 row2--top"><span class="l">Căn tài trợ<small>Bật thì môi giới gửi được căn tài trợ cho khách đã đồng ý nhận; tắt thì ẩn mục tài trợ và không trừ credit của căn chưa được mở.</small></span><span class="sw on"></span></div>' +
+      '<div class="row2"><span class="l">Giá căn tài trợ</span><span class="v">5.000 ₫</span><span class="c">' + IC.chev + '</span></div>' +
+      '<div class="row2"><span class="l">Nạp tối thiểu</span><span class="v">50.000 ₫</span><span class="c">' + IC.chev + '</span></div>'), true);
+  };
+
+  var el = document.getElementById('ph');
+  var chatScreens = { chatfull: 1, sentok: 1, nocredit: 1, chatadded: 1, chatspent: 1, chatnotopen: 1, chatops: 1, draftoff: 1, drafton: 1 };
+  if (chatScreens[screen]) el.className = 'phone chat';
+  el.innerHTML = (S[screen] || S.pick)();
+})();
+</script>
+</body>
+</html>
