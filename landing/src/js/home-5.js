@@ -16,10 +16,16 @@
   document.getElementById('langBtn').onclick = function () { d.setAttribute('data-lang', d.getAttribute('data-lang') === 'en' ? 'vi' : 'en'); };
 
   var vis = document.querySelector('.mvis'), tabs = document.querySelectorAll('.mtab');
-  function pick(t, scroll) {
-      var k = t.getAttribute('data-k');
+  // nhe: doi the chon + mau khung ngay (dung trong luc vuot); nang: bat/tat demo, chay lai
+  function mark(t) {
       [].forEach.call(tabs, function (o) { o.setAttribute('aria-selected', o === t ? 'true' : 'false'); });
       vis.style.setProperty('--a', t.style.getPropertyValue('--a'));
+  }
+  var shown;   // the ma demo dang hien
+  function pick(t, scroll) {
+      var k = t.getAttribute('data-k');
+      shown = t;
+      mark(t);
       [].forEach.call(vis.querySelectorAll('.dm'), function (el) {
         var on = (el.getAttribute('data-k') || el.getAttribute('data-demo')) === k;   // bản Anh: data-demo=<k>-en, data-k=<k>
         el.classList.toggle('off', !on);
@@ -34,17 +40,27 @@
   }
   [].forEach.call(tabs, function (t) { t.onclick = function () { pick(t, true); }; });
   // vuot ngang (Khanh 04/12, kho hep): the dung o mep trai sau khi vuot thi duoc chon, dien thoai doi theo, khong cuon trang
-  var strip = document.querySelector('.mtabs'), wait;
+  var strip = document.querySelector('.mtabs'), wait, raf = 0;
+  // moi khung hinh: the gan mep trai -> doi the + mau khung ngay; phan nang (demo) cho het vuot 100 ms
+  function nearest() {
+    if (strip.scrollWidth <= strip.clientWidth) return null;
+    var x = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).scrollPaddingLeft || 0), best, bd = 1e9;
+    // vuot het cuoi thi chon the cuoi
+    if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4) return tabs[tabs.length - 1];
+    [].forEach.call(tabs, function (b) { var dd = Math.abs(b.getBoundingClientRect().left - x); if (dd < bd) { bd = dd; best = b; } });
+    return best;
+  }
   if (strip) strip.addEventListener('scroll', function () {
+    if (!raf) raf = requestAnimationFrame(function () {
+      raf = 0;
+      var best = nearest();
+      if (best && best.getAttribute('aria-selected') !== 'true') mark(best);
+    });
     clearTimeout(wait);
     wait = setTimeout(function () {
-      if (strip.scrollWidth <= strip.clientWidth) return;
-      var x = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).scrollPaddingLeft || 0), best, bd = 1e9;
-      // vuot het cuoi thi chon the cuoi
-      if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4) best = tabs[tabs.length - 1];
-      else [].forEach.call(tabs, function (b) { var dd = Math.abs(b.getBoundingClientRect().left - x); if (dd < bd) { bd = dd; best = b; } });
-      if (best && best.getAttribute('aria-selected') !== 'true') pick(best, false);
-    }, 120);
+      var best = nearest();
+      if (best && best !== shown) pick(best, false);
+    }, 100);
   }, { passive: true });
 })();
 // gia/goi dang tab (04/12): chon tab -> hien dung goi

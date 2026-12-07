@@ -703,7 +703,7 @@ html[data-scheme="dark"]:where([data-pg="home"]) .shot .li,html:not([data-scheme
 :where(html[data-pg="home"]) .mtab b{font:700 18px/1.25 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em}
 :where(html[data-pg="home"]) .mtab .md{color:var(--b-ink-2);font-size:15px;line-height:1.45}
 :where(html[data-pg="home"]) .mtab[aria-selected="true"]{background:color-mix(in srgb,var(--a) 14%,var(--b-surface))}
-:where(html[data-pg="home"]) .mvis{transition:background .3s}
+:where(html[data-pg="home"]) .mvis{transition:background .12s}
 :where(html[data-pg="home"]) .dm.off{display:none!important}
 /* nut goi trong man demo: '.scr .num span' (to xam nhan "So trong tin") manh hon '.scr .call' nen bieu tuong bi xam tren nen cam;
    app that: vong mau chinh + bieu tuong mau chu-tren-nut (v3.css .tn-call--q) */
