@@ -27,7 +27,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 
 | # | Tệp | Câu (nguồn) | Màn app |
 |---|-----|-------------|---------|
-| v1 | `v1-bia.png` | idx.001 + gg.lead | 3 màn mini app: Căn hộ, chi tiết căn, Khách |
+| v1 | `v1-bia.png` | idx.001 + idx.002 + gg.lead | 3 màn mini app: Căn hộ, chi tiết căn, Khách |
 | v2 | `v2-dang-can.png` | idx.016 + idx.075 | `mg-listings` + `mg-listings-detail` |
 | v3 | `v3-khop-khach.png` | idx.009 + idx.010 | `v5-match-sel` (Căn hợp với khách) + `v5-review` (Xem lại trước khi gửi) |
 | v4 | `v4-ho-so-khach.png` | idx.037 + idx.038 | `mg-clients` + `mg-clients-detail` |
@@ -74,7 +74,7 @@ Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 
 | U2 | Miễn phí Premium 3 tháng khi TrueNest chính thức hoạt động. | Ảnh 6, caption |
 | U3 | Danh hiệu «Môi giới sáng lập»: được ưu tiên nhận yêu cầu của khách từ TrueNest trước cả gói Premium, trong 3 tháng. | Ảnh 6, caption |
 
-N1, N2: **chờ duyệt nguyên văn** (06/12, theo ý Khanh «Mini app của TrueNest, không phải của Daisy»). Caption đổi hd.017 thành N2. M1–M3: **Khanh duyệt nguyên văn 06/12** (popup). M4 Khanh bỏ. U1–U3: **Khanh duyệt nguyên văn 06/12**, viết theo ý Khanh («miễn phí premium 3 tháng khi bắt đầu hoạt động; danh hiệu môi giới sáng lập ưu tiên nhận yêu cầu khách từ TrueNest so với gói premium trong 3 tháng»).
+N1, N2: **Khanh duyệt nguyên văn 06/12** (, theo ý Khanh «Mini app của TrueNest, không phải của Daisy»). Caption đổi hd.017 thành N2. M1–M3: **Khanh duyệt nguyên văn 06/12** (popup). M4 Khanh bỏ. U1–U3: **Khanh duyệt nguyên văn 06/12**, viết theo ý Khanh («miễn phí premium 3 tháng khi bắt đầu hoạt động; danh hiệu môi giới sáng lập ưu tiên nhận yêu cầu khách từ TrueNest so với gói premium trong 3 tháng»).
 
 **Chưa có code cho U2, U3** (kiểm 06/12): không có khái niệm «môi giới sáng lập» trong code; `db/lead_priority.py` chỉ có Premium đi trước Miễn phí (LEAD_PRIORITY_DELAY_SECONDS); không có lệnh cấp Premium 3 tháng. Đây là lời hứa cần một việc code riêng trước khi TrueNest chính thức hoạt động.
 
@@ -112,3 +112,8 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 
 ## Lưu ý: PNG không nằm trong git
 `.gitignore` dòng 35 (`ui/**/*.png`) bỏ mọi PNG trong `ui/`, nên `png/` và `screens/*.png` không được commit (không ép `-f`). Dựng lại bằng 3 lệnh ở trên. Bản đã gửi Khanh được chép ra thư mục ghi chú chung của phiên điều phối: `side-session-notes/local_0ac9c9bf-…/invite-post-2026-12-07/`.
+
+## Sửa 06/12 theo góp ý Khanh
+- Mọi chữ Daisy trong ảnh có icon robot đứng trước, giống landing (`.bot-i`, mask chép từ `landing/src/site.css`).
+- Bìa vuông (1b, v1) thêm câu giới thiệu idx.002 để người xem biết Daisy là ai.
+- Ảnh màn: `tools/clear_corners.py` làm trong suốt nền kem ở 4 góc ngoài khung điện thoại (trên nền cam của bìa bị lộ).

@@ -56,10 +56,11 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 .fan img:nth-child(1){left:120px;top:110px;transform:rotate(-8deg)}
 .fan img:nth-child(2){left:370px;top:0;z-index:2}
 .fan img:nth-child(3){left:620px;top:110px;transform:rotate(8deg)}
-.sq h1{font-size:72px;padding-top:40px}
+.sq h1{font-size:70px;padding-top:36px}
+.sq .lead{font-size:26px;padding-top:20px}
 .sq .lead{font-size:28px;padding-top:22px}
 .sq .pill{margin-top:28px}
-.sq .fan{bottom:auto;top:430px;height:700px}
+.sq .fan{bottom:auto;top:560px;height:700px}
 .sq .fan img{width:330px}
 .sq .fan img:nth-child(1){left:130px;top:90px}.sq .fan img:nth-child(2){left:375px;top:0}.sq .fan img:nth-child(3){left:620px;top:90px}
 
@@ -90,7 +91,7 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 .qc .brand{color:var(--b-hero-fg)}.qc .brand img{border-radius:12px;box-shadow:0 0 0 3px var(--b-hero-fg)}
 .qc h1{font-weight:600;font-size:70px;line-height:1.1;letter-spacing:-.025em;padding:36px 64px 0}
 .qc .pill{margin:28px 64px 0;font-size:25px}
-.qfan{position:absolute;left:0;right:0;top:420px;height:700px}
+.qfan{position:absolute;left:0;right:0;top:540px;height:700px}
 .qfan img{position:absolute;width:330px;border-radius:0;filter:drop-shadow(0 26px 40px rgba(20,20,19,.35))}
 .qfan img:nth-child(1){left:120px;top:90px;transform:rotate(-8deg)}
 .qfan img:nth-child(2){left:375px;top:0;z-index:2}
@@ -103,6 +104,10 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 .q .row{padding:20px 28px;font-size:24px;border-radius:22px}
 .q .btn{margin:26px 64px 0;padding:26px;font-size:32px;border-radius:22px}
 .q .how{padding:18px 64px 0;font-size:24px}.q .how b{font-size:28px}
+
+/* Icon robot trước chữ Daisy — chép từ landing/src/site.css (.bot-i, --bot-mask) */
+.bot-i{display:inline-block;width:.92em;height:.92em;margin-right:.2em;vertical-align:-.1em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E") center/contain no-repeat;font-style:normal}
+.qc .lead{font-size:26px;line-height:1.5;padding:20px 64px 0}
 </style>
 </head>
 <body>
@@ -110,8 +115,8 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <!-- 1. Bìa 1080×1350 -->
 <section class="s cover" id="s1">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div></div>
-  <h1>Bạn tập trung chốt khách.<br>Vận hành để Daisy lo.</h1>
-  <p class="lead">Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch.</p>
+  <h1>Bạn tập trung chốt khách.<br>Vận hành để <i class="bot-i" aria-hidden="true"></i>Daisy lo.</h1>
+  <p class="lead"><i class="bot-i" aria-hidden="true"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch.</p>
   <div class="pill"><i></i>TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.</div>
   <div class="fan"><img src="screens/hero-3d83a363361d.webp" alt=""><img src="screens/hero-12f61202a6b1.webp" alt=""><img src="screens/hero-7eaf13c127ab.webp" alt=""></div>
 </section>
@@ -119,7 +124,8 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <!-- 1b. Bìa vuông 1080×1080 -->
 <section class="s cover sq" id="s1sq">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div></div>
-  <h1>Bạn tập trung chốt khách.<br>Vận hành để Daisy lo.</h1>
+  <h1>Bạn tập trung chốt khách.<br>Vận hành để <i class="bot-i" aria-hidden="true"></i>Daisy lo.</h1>
+  <p class="lead"><i class="bot-i" aria-hidden="true"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch.</p>
   <div class="pill"><i></i>TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.</div>
   <div class="fan"><img src="screens/hero-3d83a363361d.webp" alt=""><img src="screens/hero-12f61202a6b1.webp" alt=""><img src="screens/hero-7eaf13c127ab.webp" alt=""></div>
 </section>
@@ -128,7 +134,7 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <section class="s" id="s2">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div><div class="num">01 / 04</div></div>
   <h2>Tiếp nhận và chuẩn hóa tin cho thuê</h2>
-  <p class="body">Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.</p>
+  <p class="body">Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. <i class="bot-i" aria-hidden="true"></i>Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.</p>
   <div class="phones">
     <div class="ph"><span class="tag p">Bot Telegram</span><img src="screens/1-bot-dang-can.png" alt=""></div>
     <div class="ph"><span class="tag">Mini app TrueNest</span><img src="screens/1-app-tin-can-dau.png" alt=""></div>
@@ -140,7 +146,7 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <section class="s" id="s3">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div><div class="num">02 / 04</div></div>
   <h2>Khớp yêu cầu tự động</h2>
-  <p class="body">Daisy ghi nhận yêu cầu của từng khách và đề xuất ngay các tin cho thuê phù hợp khi bạn thêm khách mới. Khi có tin cho thuê mới, hệ thống tự động rà soát danh sách khách đang tìm.</p>
+  <p class="body"><i class="bot-i" aria-hidden="true"></i>Daisy ghi nhận yêu cầu của từng khách và đề xuất ngay các tin cho thuê phù hợp khi bạn thêm khách mới. Khi có tin cho thuê mới, hệ thống tự động rà soát danh sách khách đang tìm.</p>
   <div class="phones">
     <div class="ph"><span class="tag">Mini app TrueNest</span><img src="screens/2-app-chon-khach.png" alt=""></div>
     <div class="ph"><span class="tag p">Bot Telegram</span><img src="screens/2-bot-khop-khach.png" alt=""></div>
@@ -164,7 +170,7 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <section class="s" id="s5">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div><div class="num">04 / 04</div></div>
   <h2>Quản lý và xác nhận lịch xem</h2>
-  <p class="body">Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên.</p>
+  <p class="body">Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class="bot-i" aria-hidden="true"></i>Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên.</p>
   <div class="phones">
     <div class="ph"><span class="tag p">Bot Telegram</span><img src="screens/4-bot-lich-xem.png" alt=""></div>
     <div class="ph"><span class="tag">Mini app TrueNest</span><img src="screens/4-app-lich-xem.png" alt=""></div>
@@ -194,14 +200,15 @@ h2{font-weight:600;font-size:58px;line-height:1.14;letter-spacing:-.02em;padding
 <!-- ===== BỘ VUÔNG 1080×1080 ===== -->
 <section class="s q qc" id="q1">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div></div>
-  <h1>Bạn tập trung chốt khách.<br>Vận hành để Daisy lo.</h1>
+  <h1>Bạn tập trung chốt khách.<br>Vận hành để <i class="bot-i" aria-hidden="true"></i>Daisy lo.</h1>
+  <p class="lead"><i class="bot-i" aria-hidden="true"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch.</p>
   <div class="pill"><i></i>TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.</div>
   <div class="qfan"><img src="screens/mg-listings.png" alt=""><img src="screens/mg-listings-detail.png" alt=""><img src="screens/mg-clients.png" alt=""></div>
 </section>
 <section class="s q" id="q2">
   <div class="top"><div class="brand"><img src="logo.svg" alt="">TrueNest</div><div class="num">01 / 06</div></div>
   <h2>Tiếp nhận và chuẩn hóa tin cho thuê</h2>
-  <p class="body">Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.</p>
+  <p class="body">Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. <i class="bot-i" aria-hidden="true"></i>Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.</p>
   <div class="phones"><div class="ph"><span class="tag p">Mini app TrueNest</span><img src="screens/mg-listings.png" alt=""></div><div class="ph"><span class="tag">Mini app TrueNest</span><img src="screens/mg-listings-detail.png" alt=""></div></div>
   <div class="fade"><span>Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.</span><b>truenest.vn</b></div>
 </section>
