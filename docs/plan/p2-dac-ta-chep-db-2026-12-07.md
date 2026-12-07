@@ -68,3 +68,13 @@ Báo cáo cuối in tiếng Việt, không in giá trị bí mật hay nội dun
 - Đột biến: bỏ xoá file_id → đỏ; xoá outbox thay vì đánh dấu → đỏ; xoá reminder_log → đỏ; bỏ kiểm dịch vụ đang chạy → đỏ.
 - Diễn tập trên VPS: `--dry-run` rồi `--into /var/lib/truenest/scratch/promote-test` với DB staging thật (chỉ đọc nguồn),
   Khanh duyệt lệnh trước; xoá thư mục thử sau khi đọc báo cáo.
+
+## 5. Kết quả (07/12/2026)
+- Code: `2b7a026d` (Codex). Test chấp nhận 38/38 xanh (tôi chạy lại); đột biến 3/3 đỏ (xoá reminder_log, bỏ xoá file_id — đỏ dạng lỗi fixture, bỏ kiểm dịch vụ).
+- **Diễn tập trên VPS 07/12 15:34 giờ VN** (Khanh duyệt; `--into` thư mục scratch, DB staging thật, mã staging `f9699da5`): thoát 0, **3 giây**;
+  167/167 bảng; số dòng khớp nguồn trừ `bot_user_state` 1→0 và `rate_hits` 33→0 (đúng luật); 9 ảnh bỏ file_id, 0 ảnh chỉ có file_id;
+  outbox chờ 0, pending_asks mở 0; ảnh 18/18 tệp; integrity ok; `/var/lib/truenest/prod/` không bị đụng. Đã xoá thư mục thử + tệp tạm.
+  Kiểm chéo bằng script riêng (không dùng báo cáo của script): khớp.
+- **Lỗi phụ phát hiện khi diễn tập:** bước chụp nguồn dùng `backup_database()` nên tạo tệp `broker_bot.daily-<giờ>.db` trong `staging/backups`
+  và tỉa theo giữ-14 → mỗi lần chạy đẩy mất 1 bản «daily» cũ nhất (07/12 đã mất 1 bản; R2 vẫn giữ 30 bản đêm). Lỗi do đặc tả bắt dùng hàm này.
+  Sửa: chụp bằng sqlite backup API vào thư mục làm việc của script, không đụng `staging/backups` — lượt Codex nhỏ, trước diễn tập T−3.
