@@ -361,8 +361,8 @@
   "en": "Message templates for clients: ready-made and your own"
  },
  "idx.098": {
-  "vi": "Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
-  "en": "Cross-agent requests: post 3 → unlimited"
+  "vi": "Liên môi giới: đăng yêu cầu không giới hạn",
+  "en": "Cross-agent requests: post unlimited"
  },
  "idx.099": {
   "vi": "Trang môi giới cá nhân mang tên bạn",

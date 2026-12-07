@@ -635,7 +635,7 @@ def test_plan_table_minimal_e_khanh_06_12():
               "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
               "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần"):
         assert s in free, s
-    for s in ("Liên môi giới: đăng yêu cầu 3 lần → không giới hạn",
+    for s in ("Liên môi giới: đăng yêu cầu không giới hạn",
               "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng"):
         assert s in pre, s
     assert "Dashboard" not in re.sub(r"<[^>]+>", "", free)          # Dashboard chỉ còn ở Premium
@@ -646,7 +646,7 @@ def test_plan_table_minimal_e_khanh_06_12():
                "Cross-agent requests: receive unlimited, post 3")
     for s in free_en:
         assert '<span data-l="en">%s</span>' % s in free, s
-    for s in ("Cross-agent requests: post 3 → unlimited", "Statistics Dashboard: revenue, commission, monthly trends"):
+    for s in ("Cross-agent requests: post unlimited", "Statistics Dashboard: revenue, commission, monthly trends"):
         assert '<span data-l="en">%s</span>' % s in pre, s
 
 
