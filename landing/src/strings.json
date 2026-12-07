@@ -4,8 +4,8 @@
   "en": "<span class=\"pg-nw\">You close the deals.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy does <span class=\"pg-nw\">the rest.</span>"
  },
  "idx.002": {
-  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch.",
-  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. It organizes your listings, matches renters' needs, manages viewings and tracks deals."
+  "vi": "TrueNest là hệ thống quản lý dành cho môi giới cho thuê nhà tại Đà Nẵng, gồm mini app TrueNest và bot <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy trên Telegram.",
+  "en": "TrueNest is a management system for rental agents in Da Nang, made of the TrueNest mini app and the <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy bot on Telegram."
  },
  "idx.003": {
   "en": "<b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app."
@@ -390,7 +390,7 @@
  },
  "idx.107": {
   "vi": "Không. Bạn chỉ cần tài khoản Telegram để sử dụng <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy.",
-  "en": "Just Telegram. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy's mini app opens inside Telegram; nothing else to install."
+  "en": "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install."
  },
  "idx.108": {
   "vi": "Khách tôi tự tìm có bị tính phí giới thiệu không?",
@@ -765,8 +765,8 @@
   "en": "What do I need to install?"
  },
  "hd.017": {
-  "vi": "Bạn chỉ cần Telegram. Mini app của Daisy mở ngay trong Telegram, không cần cài thêm ứng dụng nào.",
-  "en": "Just Telegram. Daisy's mini app opens inside Telegram; nothing else to install."
+  "vi": "Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào.",
+  "en": "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install."
  },
  "hd.018": {
   "vi": "Ứng dụng có tiếng Anh không?",
