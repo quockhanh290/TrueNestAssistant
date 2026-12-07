@@ -980,7 +980,7 @@
   }
   function helpHomeHtml(d) {
     var cats = (d && d.categories || []).filter(function (c) { return c.items && c.items.length; });
-    var report = U3.row({ to: '/support', icon: 'alert', label: 'Hỗ trợ', sub: 'Gõ /hotro trong chat bot, hoặc gửi ở đây' });   /* HOTRO A2 */
+    var report = U3.row({ to: '/support', icon: 'alert', label: T('Hỗ trợ'), sub: T('Gõ /hotro trong chat bot, hoặc gửi ở đây') });   /* HOTRO A2 */
     // Empty catalogue: keep the empty state (4 states rule) and still offer «Hỗ trợ».
     if (!cats.length) return UI.rows([report]) + UI.emptyState('help', 'Chưa có hướng dẫn', 'Máy chủ chưa trả về nội dung hướng dẫn.');
     var modes = d.modes || {};

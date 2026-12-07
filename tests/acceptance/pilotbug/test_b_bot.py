@@ -214,7 +214,7 @@ SUPPORT_CATS = ["Đăng căn và ảnh", "Khách và căn phù hợp", "Lịch x
                 "Tìm căn với môi giới khác", "Gói, phí và thanh toán", "Tài khoản bị khoá",
                 "Bot Daisy trả lời sai hoặc im lặng", "Cầu Zalo / WhatsApp", "Mini app hiển thị sai",
                 "Câu hỏi hoặc góp ý khác"]
-S5 = "Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì anh gõ /hotro lại nhé."
+S5 = "Yêu cầu hỗ trợ chưa gửi nên em đã hủy. Cần thì anh gõ /hotro lại nhé."
 
 
 class Clock:
@@ -248,7 +248,7 @@ def test_baoloi_asks_with_nine_categories_app_button_and_cancel(h):
     out = command(h, "baoloi")
     msg = to_user(out)[-1]
     assert msg["text"] == "Anh cần hỗ trợ về việc gì? Chọn một mục bên dưới."
-    assert labels(msg) == SUPPORT_CATS + ["📱 Mở trong app", "Huỷ"], "11 mục Hỗ trợ + mở app + huỷ"
+    assert labels(msg) == SUPPORT_CATS + ["📱 Mở trong app", "Hủy"], "11 mục Hỗ trợ + mở app + hủy"
     rows = getattr(msg["markup"], "inline_keyboard", [])
     cat_rows = [r for r in rows if all((b.text in SUPPORT_CATS) for b in r)]
     assert all(len(r) <= 2 for r in cat_rows) and len(cat_rows) == 6, "11 mục, 2 nút/hàng"
@@ -293,10 +293,10 @@ def test_bot_report_is_told_to_ops_from_chat_bot(h):
 
 def test_huy_or_cancel_button_cancels_the_report(h):
     start_report(h)
-    assert "Đã huỷ yêu cầu hỗ trợ." in texts(command(h, "huy"))
+    assert "Đã hủy yêu cầu hỗ trợ." in texts(command(h, "huy"))
     h.text(OWNER, "Câu này không phải mô tả lỗi")
     out = command(h, "baoloi")
-    assert "Đã huỷ yêu cầu hỗ trợ." in texts(tap(h, out, "Huỷ"))
+    assert "Đã hủy yêu cầu hỗ trợ." in texts(tap(h, out, "Hủy"))
     h.text(OWNER, "Câu này cũng không phải mô tả lỗi")
     assert tickets(h) == []
 

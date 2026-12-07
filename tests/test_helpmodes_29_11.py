@@ -93,8 +93,8 @@ def test_help_home_four_states(tmp_path, mode):
 def test_help_home_empty_reply_says_so(tmp_path):
     r = render(tmp_path, "/help", replies={"/api/help": {"groups": [], "categories": [], "modes": {}}})
     assert "Chưa có hướng dẫn" in scan(r["html"]).alltext
-    # PILOTBUG: the empty help page still offers «Báo lỗi».
-    assert "Báo lỗi" in scan(r["html"]).alltext
+    # PILOTBUG: the empty help page still offers «Báo lỗi» -> HOTRO 07/12: Báo lỗi gộp vào «Hỗ trợ» (/hotro).
+    assert "Hỗ trợ" in scan(r["html"]).alltext and "/hotro" in scan(r["html"]).alltext
 
 
 @needs_node

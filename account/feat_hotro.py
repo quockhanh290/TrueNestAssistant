@@ -29,9 +29,9 @@ def _now():
 def _pn(uid):
     from db.brokers import broker_pronoun
     try:
-        return broker_pronoun(uid) or "bạn"
-    except Exception:  # noqa: BLE001 - an unreadable row: the fallback address
-        return "bạn"
+        return broker_pronoun(uid)
+    except Exception:  # noqa: BLE001 - an unreadable row: the fallback address (db.brokers owns it)
+        return broker_pronoun(broker={})
 
 
 def _app_button(label, path):
@@ -87,7 +87,7 @@ async def _expire_job(ctx):
         return
     st = ud.get(STATE)
     if not st or st.get("token") != data.get("token"):
-        return                                       # đã gửi, đã huỷ, hoặc đã chờ lại: lần hẹn này cũ
+        return                                       # đã gửi, đã hủy, hoặc đã chờ lại: lần hẹn này cũ
     ud.pop(STATE, None)
     ud.pop(SUPPORT_FLAG, None)
     await _say(ctx, uid, support.text("S5", _pn(uid)))
@@ -104,7 +104,7 @@ async def expire_if_due(update, ctx):
 
 
 async def drop_wait_on_command(update, ctx):
-    """Lệnh khác (ngoài /hotro, /baoloi, /huy) huỷ chờ yêu cầu; lệnh vẫn chạy bình thường."""
+    """Lệnh khác (ngoài /hotro, /baoloi, /huy) hủy chờ yêu cầu; lệnh vẫn chạy bình thường."""
     text = (getattr(update.message, "text", "") or "").split()
     name = text[0].split("@")[0].lower() if text else ""
     if name in ("/hotro", "/baoloi", "/huy"):
@@ -166,7 +166,7 @@ async def cmd_hotro(update, ctx):
 
 
 async def cmd_huy(update, ctx):
-    """True = /huy đã dùng để huỷ yêu cầu đang chờ (S6)."""
+    """True = /huy đã dùng để hủy yêu cầu đang chờ (S6)."""
     if ctx.user_data.get(STATE):
         drop_wait(ctx)
         await _say(ctx, update.effective_user.id, support.text("S6"))

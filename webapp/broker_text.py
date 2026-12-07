@@ -135,6 +135,10 @@ EN = {
     "Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi yêu cầu hỗ trợ để TrueNest xem lại.":
         "If you think this is a mistake, tap Send a support request so TrueNest can review it.",
     "Gửi yêu cầu hỗ trợ": "Send a support request",
+    # HOTRO A1: dòng Hỗ trợ ở Cài đặt (bản Anh chờ Khanh duyệt).
+    "Hỗ trợ": "Support",
+    "Hỏi, khiếu nại hoặc báo lỗi cho TrueNest": "Ask a question, make a complaint or report a bug to TrueNest",
+    "Gõ /hotro trong chat bot, hoặc gửi ở đây": "Type /hotro in the bot chat, or send it here",
 }
 
 # CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản
