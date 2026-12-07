@@ -923,17 +923,12 @@
       if (copy) {
         if (copyBusy) return;
         copyBusy = true; PF.haptic.tap();
-        API.listingLink(id).then(function (r) {
-          return PF.copyText(r.url).then(function (ok) {
-            copyBusy = false;
-            if (ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
-            PF.haptic.error();
-            UI.sheet('Link của căn', function (box) {
-              box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + esc(r.url) + '</textarea><p class="tn-hint">Nhấn giữ để sao chép</p>';
-              var input = box.querySelector('[data-copy-link-url]');
-              input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
-            });
-          });
+        /* COPYLINK2 07/12: lệnh chép mở NGAY trong lúc chạm (PF.copyLater), link đến sau; chép trong .then của API thì iOS từ chối. */
+        PF.copyLater(API.listingLink(id).then(function (r) { return r.url; })).then(function (c) {
+          copyBusy = false;
+          if (c.ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
+          PF.haptic.error();
+          U3.copySheet('Link của căn', c.text);
         }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
         return;
       }

@@ -318,5 +318,15 @@
     });
   }
 
-  window.TrueNestUI3 = { softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /** COPYLINK2 07/12: thiết bị không cho chép -> ô chỉ đọc chứa nguyên chữ để môi giới nhấn giữ chép tay (khuôn sheet «Link của căn» COPYLINK). */
+  function copySheet(title, text) {
+    var UI = window.TrueNestUI;
+    return UI.sheet(title, function (box) {
+      box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + UI.esc(text) + '</textarea><p class="tn-hint">Nhấn giữ để sao chép</p>';
+      var input = box.querySelector('[data-copy-link-url]');
+      input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
+    });
+  }
+
+  window.TrueNestUI3 = { copySheet: copySheet, softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

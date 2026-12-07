@@ -338,6 +338,26 @@
       else legacy();
     });
   }
+  /** COPYLINK2 07/12: chép chữ CHỈ CÓ SAU một lời gọi máy chủ (vd link /s/). PHẢI gọi đồng bộ ngay trong hàm xử lý chạm.
+   * WebKit (iOS) chỉ cho ghi bộ nhớ tạm khi lệnh ghi bắt đầu trong lúc chạm; chép trong .then(...) của lời gọi mạng thì
+   * writeText lẫn execCommand đều bị từ chối. Nên: mở navigator.clipboard.write([ClipboardItem(promise)]) ngay lúc chạm
+   * (trình duyệt chờ promise rồi mới ghi), hỏng thì lùi về copyText sau khi có chữ (Chromium còn 5 giây sau chạm).
+   * source: Promise<string> (hoặc chuỗi). Trả Promise<{ ok, text }>; source lỗi thì Promise bị từ chối với chính lỗi đó. */
+  function copyLater(source) {
+    var textP = Promise.resolve(source).then(function (t) { return String(t == null ? '' : t); });
+    var nav = root.navigator, CI = root.ClipboardItem, wrote = null;
+    if (nav && nav.clipboard && nav.clipboard.write && CI && root.Blob) {
+      try {
+        var blobP = textP.then(function (t) { return new root.Blob([t], { type: 'text/plain' }); });
+        blobP.catch(function () { /* lỗi nguồn trả qua textP */ });
+        wrote = nav.clipboard.write([new CI({ 'text/plain': blobP })]).then(function () { return true; }, function () { return false; });
+      } catch (e) { wrote = null; }
+    }
+    return textP.then(function (t) {
+      return Promise.resolve(wrote).then(function (ok) { return ok ? true : copyText(t); })
+        .then(function (ok) { return { ok: !!ok, text: t }; });
+    });
+  }
   /** Mở liên kết t.me (vd deep link bot ?start=photos_<mã căn>). Trong Telegram: openTelegramLink (Bot API 6.1) rồi openLink; ngoài Telegram: tab mới. */
   function openTelegramLink(url) {
     var t = tg(); if (!url) return false;
@@ -418,6 +438,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

@@ -255,6 +255,9 @@
       if (token) p.session_token = token;
       var prepared = !copy && PF.canSharePrepared && PF.canSharePrepared();
       var call = prepared ? API.prepareShare(p, key) : API.createShare(p, key);
+      /* COPYLINK2 07/12: không có hộp chọn chat thì chép link; lệnh chép mở ngay lúc chạm (iOS từ chối chép trong .then của API). */
+      var copied = !copy && !prepared && !PF.canShareText() ? PF.copyLater(call.then(function (r) { return r.url || r.message || message; })) : null;
+      if (copied) copied.catch(function () { /* lỗi API báo qua failed */ });
       function sent(r, did) {
         busy = false; key = API.newKey();
         var result = body.querySelector('[data-result]');
@@ -279,7 +282,8 @@
         }
         busy = false; key = API.newKey();
         if (copy) PF.copyText(message);
-        else if (!PF.openTelegramShare(r.url || '', message)) { PF.copyText(r.url || message); UI.toast('Đã sao chép liên kết'); }
+        else if (copied) copied.then(function (c) { if (c.ok) UI.toast('Đã sao chép liên kết'); else U3.copySheet('Link của căn', c.text); }, function () {});
+        else PF.openTelegramShare(r.url || '', message);
         if (r.notice) UI.toast(r.notice);
         sent(r, copy ? 'copy' : 'send');
       }
