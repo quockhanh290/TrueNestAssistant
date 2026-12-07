@@ -25,7 +25,7 @@ Hai quyết định Khanh chốt trong phiên này (popup 07/12):
 | Tên miền | `staging.truenest.vn` → 200 | `app.truenest.vn` → **không trả lời** (curl mã 000); chưa có tệp token hầm prod trong `/etc/truenest/` | đã xác minh |
 | Bot Telegram prod | `@truenest_assistant_stagingbot`, `@truenest_sale_stagingbot` | dùng lại token 2 bot Windows (quyết 05/12). **Bot Windows vẫn đang chạy** (bot.py, renter_bot.py, server.py, khởi động 06/12 23:01 giờ Calgary); task `TrueNest-run` = Ready | đã xác minh |
 | Sao lưu ngoài máy (R2) | **KHÔNG có**: thiếu `r2.env` và `backup.key`; timer `truenest-backup` + `truenest-restore-test` tắt | như staging | đã xác minh |
-| Sao lưu trong máy | 79 tệp trong `staging/backups` (127 MB): bản trước migrate mỗi lần deploy (gần nhất 07/12 13:05), `pre-pilot-20261206-233757`; bản «daily» gần nhất thấy được là 28/11 | — | đã xác minh (đếm tệp); vì sao «daily» dừng từ 28/11: chưa kiểm |
+| Sao lưu trong máy | 79 tệp trong `staging/backups` (127 MB): bản trước migrate mỗi lần deploy (giữ 10, gần nhất 07/12 13:05), `pre-pilot-20261206-233757`, bản «daily» do bot tự chạy 03:00 giờ VN mỗi ngày (giữ 14, gần nhất `daily-20261207-030000`). Cùng nằm trên một đĩa VPS | — | đã xác minh (sửa 07/12: bản đầu ghi nhầm «daily dừng từ 28/11» do đọc lệnh `ls -t` lẫn tệp `-shm`) |
 | Giám sát / bot ops | `truenest-ops` chạy từ `current/staging`; timer `ops-act`, `ops-report`, `alert-check`, `khoreview` `@staging` bật; `OPS_HOST_ENV=staging` | timer `@prod` chưa có; `cutover-prod.sh` (đã có trong repo) chuyển 5 chỗ + bật timer prod | đã xác minh |
 | Nhật ký pilot | `pilot_errors`: 3 dòng, cả 3 `NetworkError` từ bot lúc 08:13 VN 07/12; `bot_reply_log`: 34 câu, 2 MG | — | đã xác minh |
 | Chi phí AI | `ai_calls`: 1 lời gọi, 0,001 USD (DB vừa dọn 06/12, chưa có số thật); trần đặt 5 USD MG mới / 10 USD hệ thống mỗi ngày | chưa có DB | đã xác minh; chi phí/ngày khi có MG thật: **chưa kiểm** |
@@ -68,7 +68,6 @@ Ai làm: **Codex** (code theo đặc tả) · **Agent** (Sonnet đo/kiểm, Opus
 | Câu `dk.017` của Điều khoản | Khanh duyệt nguyên văn | Khanh |
 | Chặn IP gốc VPS ngoài dải Cloudflare | `curl --resolve app.truenest.vn:443:103.82.26.218` từ ngoài trả lỗi; Radar không đổi | Khanh tay (đã nhận) |
 | Swap 2 GB | `free -m` có Swap | Khanh duyệt lệnh ghi VPS |
-| Vì sao bản sao «daily» dừng từ 28/11 | Đọc unit/timer sinh `broker_bot.daily-*` | Agent |
 
 ### 2c. Để sau prod
 Căn tài trợ trả credit (nhánh `claude/sponsored-credit-research-195b01`, hơn main 10 commit; sau OFFERBAL + cổng đồng ý khách, sau công tắc PAYSAFE và pháp nhân); cầu WA prod (cổng 18090 cứng cho mọi env — bật prod sẽ đụng staging); KHOREVIEW `@prod`; dịch bot MG sang tiếng Anh; nhãn hiệu (đăng ký nhãn «TrueNest» — việc pháp lý, không chặn kỹ thuật).
