@@ -1,0 +1,372 @@
+"""WIDE-SHELL 07/12/2026 — test chap nhan khung man lon mini app moi gioi v3.
+Dac ta: docs/design/v3-wide-shell-spec-2026-12-07.md (Opus viet, Codex KHONG sua tep nay).
+Moi so do: rail, chia o list/detail, nut chinh o dau o detail, BackButton, <= 2 cham, trang moi tu vao khung,
+khach khong co khung, 390 khong co khung, TGFIX so ca chuoi truy van."""
+import _layout  # reorg: topic dirs on sys.path
+import sys
+import threading
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from playwright.sync_api import sync_playwright
+
+pytestmark = pytest.mark.timeout(120)
+
+# BackButton gia ghi lai trang thai show/hide vao window.__back de test doc.
+FAKE_TG = """(function(){var n=function(){};var b=function(){return {show:n,hide:n,onClick:n,offClick:n,setText:n,setParams:n,enable:n,disable:n}};
+window.__back=null;window.__backCb=null;
+var BB={show:function(){window.__back=true},hide:function(){window.__back=false},onClick:function(f){window.__backCb=f},offClick:function(){window.__backCb=null}};
+window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'tdesktop',colorScheme:'light',themeParams:{},
+isVersionAtLeast:function(v){return parseFloat(v)<=8.0},ready:n,expand:n,close:n,requestFullscreen:n,setHeaderColor:n,setBackgroundColor:n,setBottomBarColor:n,
+enableClosingConfirmation:n,disableClosingConfirmation:n,disableVerticalSwipes:n,enableVerticalSwipes:n,onEvent:n,offEvent:n,
+BackButton:BB,MainButton:b(),SecondaryButton:b(),SettingsButton:b(),HapticFeedback:{impactOccurred:n,notificationOccurred:n,selectionChanged:n},
+CloudStorage:{getItem:function(k,cb){cb&&cb(null,'')},setItem:function(k,v,cb){cb&&cb(null,true)},getItems:function(k,cb){cb&&cb(null,{})}},
+safeAreaInset:{top:0,bottom:0,left:0,right:0},contentSafeAreaInset:{top:0,bottom:0,left:0,right:0},viewportHeight:900,viewportStableHeight:900,openLink:n,openTelegramLink:n,showConfirm:n,showAlert:n,isExpanded:true}}})();"""
+
+RAIL_ROOTS = ["/viewings", "/dashboard", "/listings", "/clients", "/profile", "/settings"]
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "webapp"))
+    from core import config
+    import db
+    import server
+
+    old_path, old_dev = config.DB_PATH, server.DEV_MODE
+    config.DB_PATH = str(tmp_path_factory.mktemp("wideshell") / "wideshell.db")
+    server.DEV_MODE = True
+    db.init_db()
+    bid = 790711
+    db.get_or_create_broker(bid, "wideshell", "WIDE SHELL")
+    db.update_broker(bid, name="Moi gioi rong", phone="0901234567", status="active")
+    ids = []
+    for i, (name, price) in enumerate([("Can WIDE A", 12_000_000), ("Can WIDE B", 9_000_000), ("Can WIDE C", 15_000_000)]):
+        ids.append(db.create_listing(bid, raw_text="WIDE %d" % i, status="submitted",
+                                     parsed={"building_name": name, "price_vnd": price, "district": "Sơn Trà"}))
+    srv = server.Server(("127.0.0.1", 0), server.Handler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    yield SimpleNamespace(base="http://127.0.0.1:%d" % srv.server_address[1], bid=bid, ids=ids)
+    srv.shutdown(); srv.server_close(); thread.join(timeout=2)
+    config.DB_PATH, server.DEV_MODE = old_path, old_dev
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        yield b
+        b.close()
+
+
+def _open(browser, world, path, width, height=900, query=""):
+    ctx = browser.new_context(viewport={"width": width, "height": height})
+    ctx.route("**/telegram-web-app.js", lambda r, *_: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG))
+    page = ctx.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append("PE " + str(e)[:200]))
+    page.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errs.append(m.text[:200]))
+    page.goto("%s/v3%s?demo=1&broker_id=%d%s#tgWebAppData=x&tgWebAppVersion=8.0" % (world.base, path, world.bid, query),
+              wait_until="networkidle")
+    page.wait_for_timeout(500)
+    return page, errs
+
+
+def _pane(page, name):
+    """View dang hien o o `name` (list/detail/main), hoac None."""
+    return page.evaluate("""(n)=>{var v=[...document.querySelectorAll('#app>section.view[data-pane="'+n+'"]')].filter(e=>!e.hidden&&e.offsetParent!==null);
+      return v.length?{path:v[0].getAttribute('data-path'),x:v[0].getBoundingClientRect().left,w:v[0].getBoundingClientRect().width,count:v.length}:null}""", name)
+
+
+def _rail(page):
+    return page.evaluate("""()=>{var r=document.querySelector('#app>aside.dk-rail');if(!r||r.offsetParent===null)return null;
+      var b=r.getBoundingClientRect();return {w:b.width,x:b.left,
+      items:[...r.querySelectorAll('a.dk-rail__item[data-go]')].map(a=>({to:a.getAttribute('data-go'),cur:a.getAttribute('aria-current'),
+        label:(a.querySelector('.dk-rail__label')||{}).offsetParent?true:false}))}}""")
+
+
+def _first_row(page):
+    return page.locator('section.view[data-pane="list"] a.v3-lr').first
+
+
+# ---- 1. khung bat/tat theo kho ----
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_rail_present_with_all_sections(browser, world, width):
+    page, errs = _open(browser, world, "/listings", width)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") == "wide"
+    rail = _rail(page)
+    assert rail and rail["x"] == 0
+    tos = [i["to"] for i in rail["items"]]
+    for r in RAIL_ROOTS:
+        assert r in tos, (r, tos)
+    cur = [i["to"] for i in rail["items"] if i["cur"] == "page"]
+    assert cur == ["/listings"]
+    assert errs == []
+    page.context.close()
+
+
+def test_rail_collapses_to_icons_at_1024_and_expands_at_1440(browser, world):
+    page, _ = _open(browser, world, "/listings", 1024)
+    narrow = _rail(page)
+    assert narrow["w"] <= 80 and not any(i["label"] for i in narrow["items"])
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.wait_for_timeout(300)
+    wide = _rail(page)
+    assert wide["w"] >= 200 and all(i["label"] for i in wide["items"])
+    page.context.close()
+
+
+@pytest.mark.parametrize("width", [390, 899])
+def test_no_shell_below_900(browser, world, width):
+    page, _ = _open(browser, world, "/listings", width)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")
+    assert _rail(page) is None
+    assert page.locator("[data-pane]").count() == 0
+    page.context.close()
+
+
+def test_resize_across_900_keeps_views_and_toggles_shell(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    _first_row(page).click()
+    page.wait_for_timeout(500)
+    n_views = page.locator("#app>section.view").count()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")
+    assert _rail(page) is None
+    assert page.locator("#app>section.view").count() == n_views   # khong dung lai view
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.wait_for_timeout(300)
+    assert _pane(page, "detail")["path"].startswith("/listings/")
+    page.context.close()
+
+
+# ---- 2. chia o list | detail ----
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_list_alone_shows_empty_detail_placeholder(browser, world, width):
+    page, _ = _open(browser, world, "/listings", width)
+    lst = _pane(page, "list")
+    assert lst and lst["path"] == "/listings"
+    empty = page.locator('#app>.dk-empty[data-pane="detail"]')
+    assert empty.is_visible()
+    assert "Chọn một mục" in empty.inner_text()
+    assert _pane(page, "detail") is None
+    page.context.close()
+
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_row_click_opens_detail_right_and_keeps_list(browser, world, width):
+    page, errs = _open(browser, world, "/listings", width)
+    _first_row(page).click()
+    page.wait_for_selector('section.view[data-pane="detail"]', timeout=4000)
+    page.wait_for_timeout(400)
+    lst, det, rail = _pane(page, "list"), _pane(page, "detail"), _rail(page)
+    assert lst["path"] == "/listings" and det["path"].startswith("/listings/")
+    assert rail["w"] <= lst["x"] + 1 < det["x"]            # rail | list | detail tu trai sang phai
+    assert lst["count"] == 1 and det["count"] == 1
+    assert not page.locator('#app>.dk-empty[data-pane="detail"]').is_visible()
+    assert errs == []
+    page.context.close()
+
+
+def test_clicking_other_row_replaces_detail_not_stacks(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    rows = page.locator('section.view[data-pane="list"] a.v3-lr')
+    rows.nth(0).click(); page.wait_for_timeout(500)
+    first = _pane(page, "detail")["path"]
+    rows.nth(1).click(); page.wait_for_timeout(500)
+    second = _pane(page, "detail")["path"]
+    assert first != second
+    # Back tu chi tiet thu hai ve thang danh sach (khong qua chi tiet thu nhat)
+    page.evaluate("window.__backCb && window.__backCb()")
+    page.wait_for_timeout(500)
+    assert _pane(page, "detail") is None and _pane(page, "list")["path"] == "/listings"
+    page.context.close()
+
+
+def test_same_row_twice_is_noop(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    _first_row(page).click(); page.wait_for_timeout(500)
+    before = page.locator("#app>section.view").count()
+    _first_row(page).click(); page.wait_for_timeout(500)
+    assert page.locator("#app>section.view").count() == before
+    page.context.close()
+
+
+def test_subpage_of_detail_keeps_section_list(browser, world):
+    """/listings/:id/edit: o list van la /listings, o detail la form."""
+    page, _ = _open(browser, world, "/listings", 1440)
+    _first_row(page).click(); page.wait_for_timeout(500)
+    page.locator('section.view[data-pane="detail"] [data-go$="/edit"]').first.click()
+    page.wait_for_timeout(700)
+    assert _pane(page, "list")["path"] == "/listings"
+    assert _pane(page, "detail")["path"].endswith("/edit")
+    page.context.close()
+
+
+def test_page_without_child_route_fills_main(browser, world):
+    page, _ = _open(browser, world, "/dashboard", 1440)
+    main = _pane(page, "main")
+    assert main and main["path"] == "/dashboard"
+    assert _pane(page, "list") is None and not page.locator("#app>.dk-empty").is_visible()
+    page.context.close()
+
+
+# ---- 3. nut hanh dong chinh o dau o detail ----
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_action_buttons_sit_in_detail_header(browser, world, width):
+    page, _ = _open(browser, world, "/listings", width)
+    _first_row(page).click()
+    page.wait_for_selector('section.view[data-pane="detail"] .actionbar', timeout=4000)
+    info = page.evaluate("""()=>{var v=document.querySelector('section.view[data-pane="detail"]');var bar=v.querySelector('.actionbar');
+      var hdr=bar.closest('.tn-page-header');var bb=bar.getBoundingClientRect(),vb=v.getBoundingClientRect();
+      return {inHeader:!!hdr,pos:getComputedStyle(bar).position,top:bb.top-vb.top,inside:bb.left>=vb.left-1&&bb.right<=vb.right+1,
+        padBottom:v.classList.contains('view--has-actionbar'),labels:[...bar.querySelectorAll('button')].map(b=>b.textContent.trim())}}""")
+    assert info["inHeader"] and info["pos"] != "fixed"
+    assert info["top"] < 140 and info["inside"]
+    assert not info["padBottom"]
+    assert any("Gửi khách" in t for t in info["labels"]), info["labels"]
+    # o list khong bao gio co nut
+    assert page.locator('section.view[data-pane="list"] .actionbar').count() == 0
+    page.context.close()
+
+
+def test_action_bar_stays_at_bottom_on_phone(browser, world):
+    page, _ = _open(browser, world, "/listings/%s" % world.ids[0], 390, 844)
+    page.wait_for_selector(".actionbar", timeout=4000)
+    pos = page.evaluate("getComputedStyle(document.querySelector('.actionbar')).position")
+    assert pos == "fixed"
+    page.context.close()
+
+
+# ---- 4. BackButton ----
+
+def test_back_hidden_at_rail_root_shown_on_detail(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    assert page.evaluate("window.__back") is False
+    _first_row(page).click(); page.wait_for_timeout(500)
+    assert page.evaluate("window.__back") is True
+    page.evaluate("window.__backCb && window.__backCb()")
+    page.wait_for_timeout(500)
+    assert page.evaluate("window.__back") is False
+    assert page.locator('#app>.dk-empty[data-pane="detail"]').is_visible()
+    page.context.close()
+
+
+def test_no_crumb_fallback_when_wide(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    _first_row(page).click(); page.wait_for_timeout(500)
+    assert page.locator('section.view[data-pane="detail"] .crumb').count() == 0
+    page.context.close()
+
+
+# ---- 5. menu trai dieu huong ----
+
+def test_rail_click_resets_stack(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    _first_row(page).click(); page.wait_for_timeout(500)
+    page.locator('aside.dk-rail a.dk-rail__item[data-go="/clients"]').click()
+    page.wait_for_timeout(700)
+    assert page.locator("#app>section.view").count() == 1
+    assert _pane(page, "list")["path"] == "/clients"
+    cur = [i["to"] for i in _rail(page)["items"] if i["cur"] == "page"]
+    assert cur == ["/clients"]
+    assert page.evaluate("window.__back") is False
+    page.context.close()
+
+
+def test_hub_hides_nav_block_when_wide(browser, world):
+    page, _ = _open(browser, world, "/", 1440)
+    assert _rail(page) is not None
+    nav = page.locator("section.view [data-nav]")
+    assert nav.count() == 0 or not nav.first.is_visible()
+    page.context.close()
+
+
+# ---- 6. <= 2 cham tu trang chinh ----
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_two_taps_to_listing_detail_with_send_action(browser, world, width):
+    page, _ = _open(browser, world, "/", width)
+    page.locator('aside.dk-rail a.dk-rail__item[data-go="/listings"]').click()   # cham 1
+    page.wait_for_selector('section.view[data-pane="list"] a.v3-lr', timeout=4000)
+    _first_row(page).click()                                                    # cham 2
+    page.wait_for_selector('section.view[data-pane="detail"] .actionbar button', timeout=4000)
+    assert "Gửi khách" in page.locator('section.view[data-pane="detail"] .actionbar').inner_text()
+    page.context.close()
+
+
+def test_one_tap_to_dashboard(browser, world):
+    page, _ = _open(browser, world, "/", 1440)
+    page.locator('aside.dk-rail a.dk-rail__item[data-go="/dashboard"]').click()
+    page.wait_for_timeout(700)
+    assert _pane(page, "main")["path"] == "/dashboard"
+    page.context.close()
+
+
+# ---- 7. trang moi tu vao khung (khong sua tung trang) ----
+
+def test_new_route_enters_shell_without_page_changes(browser, world):
+    page, errs = _open(browser, world, "/listings", 1440)
+    page.evaluate("""()=>{var A=window.TrueNestApp;
+      A.route('/zzwide','ZZ',function(ctx){ctx.el.insertAdjacentHTML('beforeend','<a class="v3-lr" data-go="/zzwide/7" href="#">zz row</a>');return {}});
+      A.route('/zzwide/:id','ZZ chi tiet',function(ctx){ctx.el.insertAdjacentHTML('beforeend','<p class="zz-det">det '+ctx.params.id+'</p>');
+        return {buttons:function(){return {main:{text:'Lam ZZ',onClick:function(){}}}}}});
+      A.go('/zzwide')}""")
+    page.wait_for_timeout(500)
+    assert _pane(page, "list")["path"] == "/zzwide"
+    assert page.locator('#app>.dk-empty[data-pane="detail"]').is_visible()
+    page.locator('section.view[data-pane="list"] a.v3-lr').click()
+    page.wait_for_timeout(500)
+    assert _pane(page, "detail")["path"] == "/zzwide/7"
+    assert "Lam ZZ" in page.locator('section.view[data-pane="detail"] .tn-page-header .actionbar').inner_text()
+    assert errs == []
+    page.context.close()
+
+
+# ---- 8. pham vi: khach / cong / admin khong co khung ----
+
+@pytest.mark.parametrize("path", ["/me", "/terms", "/admin"])
+def test_no_shell_on_renter_gate_admin(browser, world, path):
+    page, _ = _open(browser, world, path, 1440)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")
+    assert _rail(page) is None
+    page.context.close()
+
+
+# ---- 9. TGFIX 33a394dc: cung path khac query van mo; cung path cung query thi khong ----
+
+def test_tgfix_query_string_still_compared(browser, world):
+    page, _ = _open(browser, world, "/listings", 1440)
+    page.evaluate("window.TrueNestApp.go('/listings?status=rented')")
+    page.wait_for_timeout(500)
+    n1 = page.locator("#app>section.view").count()
+    page.evaluate("window.TrueNestApp.go('/listings?status=rented')")
+    page.wait_for_timeout(500)
+    assert page.locator("#app>section.view").count() == n1
+    assert "status=rented" in page.url
+    page.context.close()
+
+
+# ---- 10. khong mau hex / khong doc nen tang ngoai lop boc trong tep moi ----
+
+def test_new_files_obey_grep_gates():
+    root = Path(__file__).resolve().parents[1] / "webapp" / "static" / "v3"
+    import re
+    for name in ("shell3.js", "shell3.css"):
+        src = (root / name).read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{3,6}\b", src), name
+        assert "window.Telegram" not in src and "location." not in src and "fetch(" not in src and "matchMedia" not in src, name
+    css = (root / "shell3.css").read_text(encoding="utf-8")
+    rules = [r.strip() for r in re.split(r"}", re.sub(r"/\*.*?\*/", "", css, flags=re.S)) if "{" in r]
+    for r in rules:
+        sel = r.split("{")[-2 if r.count("{") > 1 else 0].strip()
+        if sel.startswith("@") or not sel:
+            continue
+        for part in sel.split(","):
+            assert 'html[data-shell="wide"]' in part, part

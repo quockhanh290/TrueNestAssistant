@@ -195,12 +195,14 @@ def main():
     ap.add_argument("--css", default="", help="tệp CSS mẫu thay cho wide3.css + wide-share.css (chụp phương án)")
     ap.add_argument("--mock", default="", help="mẫu ghép: các tệp khung .html (ô {{tên-màn|bộ chọn}} lấy khối thật của màn đó)")
     ap.add_argument("--mock-css", default="", help="CSS khung màn lớn cho --mock")
+    ap.add_argument("--full", action="store_true", help="chụp cả trang (ảnh gốc để so 390 giữa hai bản code)")
     ap.add_argument("--probe", action="store_true", help="ghi khung DOM rút gọn thay vì chụp")
+    ap.add_argument("--base-commit", default="", help="so cặp với máy chủ thứ hai chạy code của commit này (cổng +1); ngụ ý --pair --full")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    work = out / "_work"
+    work = (out / "_work").resolve()
     work.mkdir(exist_ok=True)
     dbp = work / "demo.db"
     sys.path.insert(0, str(ROOT / "scripts" / "dev"))
@@ -217,6 +219,16 @@ def main():
     srv = subprocess.Popen([sys.executable, str(ROOT / "webapp" / "server.py")], cwd=str(ROOT), env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     report = []
+    base_srv = None
+    if a.base_commit:
+        a.pair = True
+        tree = work / "base_tree"
+        if not (tree / "webapp" / "server.py").exists():
+            tree.mkdir(exist_ok=True)
+            arc = subprocess.run(["git", "archive", a.base_commit, "--", ".", ":!ui", ":!UI", ":!docs", ":!tests", ":!stitch_ui", ":!.coord"],
+                                 cwd=str(ROOT), capture_output=True, check=True).stdout
+            import io, tarfile
+            tarfile.open(fileobj=io.BytesIO(arc)).extractall(str(tree))
     try:
         if not wait_port(a.port):
             raise SystemExit("webapp không lên ở cổng %d" % a.port)
@@ -224,6 +236,17 @@ def main():
         if srv.poll() is not None:     # cổng đã có tiến trình khác giữ: máy chủ của mình chết, không chụp nhầm máy chủ khác
             raise SystemExit("webapp của bộ chụp đã thoát (cổng %d bận?), xem %s" % (a.port, work / "logs"))
         base = "http://127.0.0.1:%d" % a.port
+        old_base = "http://127.0.0.1:%d" % (a.port + 1)
+        if a.base_commit:   # khởi động SAU máy chủ chính: hai tiến trình cùng mở DB lúc khởi tạo thì một bên chết
+            benv = dict(env, WEBAPP_PORT=str(a.port + 1), TRUENEST_LOG_DIR=str(work / "logs-base"))
+            blog = open(work / "base-server.log", "w", encoding="utf-8")
+            base_srv = subprocess.Popen([sys.executable, str(work / "base_tree" / "webapp" / "server.py")], cwd=str(work / "base_tree"),
+                                        env=benv, stdout=blog, stderr=subprocess.STDOUT)
+            if not wait_port(a.port + 1):
+                raise SystemExit("webapp commit gốc không lên ở cổng %d, xem %s" % (a.port + 1, work / "base-server.log"))
+            time.sleep(1.5)
+        if base_srv is not None and base_srv.poll() is not None:
+            raise SystemExit("webapp commit gốc đã thoát, xem %s" % (work / "logs-base"))
         todo = [s for s in screens(res["ids"], res["shares"], str(dbp)) if not a.only or s[0].startswith(tuple(a.only.split(",")))]
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
@@ -235,7 +258,8 @@ def main():
                                           is_mobile=mobile, has_touch=mobile, color_scheme=scheme)
                 tg = FAKE_TG.replace("%SCHEME%", scheme).replace("%H%", str(h)).replace("%PLAT%", "android" if mobile else "tdesktop")
                 ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=tg))
-                if variant.startswith("block"):
+                host = old_base if (a.base_commit and variant.startswith("block")) else base
+                if variant.startswith("block") and not a.base_commit:
                     for pat in ("**/static/v3/wide3.css*", "**/static/m/wide-m.css*", "**/static/v3/wide-share.css*"):
                         ctx.route(pat, lambda r: r.fulfill(status=200, content_type="text/css", body=""))
                 if a.css:
@@ -252,9 +276,9 @@ def main():
                 page.on("response", lambda r: bad.append("%s %s" % (r.status, r.url.split("?")[0])) if r.status >= 400 else None)
                 sep = "&" if "?" in path else "?"
                 if path.startswith("="):
-                    page.goto(base + path[1:], wait_until="load")
+                    page.goto(host + path[1:], wait_until="load")
                 else:
-                    page.goto("%s/v3%s%sdemo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (base, path, sep, BROKER),
+                    page.goto("%s/v3%s%sdemo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (host, path, sep, BROKER),
                               wait_until="load")
                 page.wait_for_timeout(1800)
                 # tắt hoạt ảnh (xương tải nhấp nháy, chuyển cảnh) để hai lần chụp so được
@@ -287,7 +311,7 @@ def main():
                                 row["noise"] = diff_count(fb, fn2)
                             row["errors"], row["http"] = e1 + e2, sorted(set(b1 + b2))
                         else:
-                            fr, e2, b2 = shoot(name, path, layout, w, scheme, "real", False)
+                            fr, e2, b2 = shoot(name, path, layout, w, scheme, "real", a.full)
                             row["errors"], row["http"] = e2, sorted(set(b2))
                         report.append(row)
                         print(json.dumps(row, ensure_ascii=False), flush=True)
@@ -295,6 +319,9 @@ def main():
     finally:
         srv.terminate()
         srv.wait(timeout=10)
+        if base_srv is not None:
+            base_srv.terminate()
+            base_srv.wait(timeout=10)
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     if a.pair:
         changed = [r for r in report if r.get("diff")]

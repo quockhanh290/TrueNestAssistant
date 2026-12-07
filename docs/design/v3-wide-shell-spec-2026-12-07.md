@@ -1,0 +1,126 @@
+# Đặc tả WIDE-SHELL lượt 1 — mini app môi giới v3 ở màn lớn (07/12/2026)
+
+Nguồn quyết định:
+- Khanh 07/12: bản chỉ-CSS bị loại («như mobile phóng to»); Telegram máy tính mở mini app TO; Khanh DUYỆT hướng
+  mẫu `ui/wide-2026-12-07/mock-that/anh/01–06` (khung mẫu `mock-that/shell.css`, `m1–m3*.html`).
+- Điều phối 07/12: lượt 1 CHỈ phía môi giới; không sửa `pages-r3-*`, `renter3.*`, `pages-schedule3.js`;
+  giữ hành vi router TGFIX 33a394dc (so cả chuỗi truy vấn); khung phải tự nhận trang mới (phiên «Căn tài trợ»
+  đang thêm màn nạp credit, số dư ở Hồ sơ, mục Quản trị).
+- CLAUDE.md: luật A (token màu, vùng an toàn, BackButton, nút đáy tự vẽ, ≤ 2 chạm, bốn trạng thái), B8 (bốn tầng),
+  B16 (router không đọc `window.Telegram`/`location` ngoài lớp bọc nền tảng).
+
+## 0. Bất biến (vi phạm = trượt cả lượt)
+- **Khổ < 900px không đổi một điểm ảnh** so với commit gốc 0e0bb488 (44 màn môi giới × sáng/tối, 390×844, cả trang).
+- **Màn khách không đổi ở mọi khổ**: đường khách (`RENTER_PATHS` index.html:166, `/me`, `/offers`… ) không có khung màn lớn.
+- Không màu ngoài `tokens.css`; không mã hex trong tệp giao diện; `window.Telegram`/`location`/`matchMedia` chỉ trong `v2/platform.js`.
+- Không thêm thanh tab dưới hay nút nổi.
+
+## 1. Khi nào bật «màn lớn»
+- Lớp nền tảng thêm `PF.isWide()` = `matchMedia('(min-width: 900px)').matches` và `PF.onWideChange(cb)` (nghe sự kiện `change`).
+  Đây là chỗ DUY NHẤT đọc khổ màn. Không dùng `PF.isDesktop()` (Telegram máy tính trả true cả khi cửa sổ hẹp).
+- Router bật khung khi: `PF.isWide()` VÀ không ở chế độ khách (đường không khớp `RENTER_PAGES` router.js:16 / `renterMode`)
+  VÀ không ở nhóm đường «cổng» không có menu: `/welcome`, `/terms`, `/groupgate`, `/accountblocked`, `/trial`, mọi `/admin*`,
+  chế độ ops. Ở các đường đó giữ nguyên bố cục hiện tại.
+- Khi khung bật: `<html data-shell="wide">`; tắt: bỏ thuộc tính. Đổi khổ khi đang chạy (xoay iPad, kéo cửa sổ) thì bật/tắt
+  ngay, KHÔNG dựng lại các `.view` (giữ cuộn, giữ dữ liệu đã nhập).
+
+## 2. Cấu trúc DOM khi khung bật
+```
+main#app.app
+  aside.dk-rail            ← vẽ bởi v3/shell3.js (tệp MỚI, chỉ môi giới, nằm trong BROKER_ONLY)
+  section.view [data-pane="list"]    ← mục ngăn xếp làm «danh sách» (xem §3), có thể không có
+  section.view [data-pane="detail"]  ← mục trên cùng
+  div.dk-empty [data-pane="detail"]  ← chỗ trống khi danh sách đứng một mình (§3.3)
+```
+- `.view` vẫn do router tạo như cũ (router.js:58-70); router chỉ gắn thêm `data-pane` và quyết định ẩn/hiện.
+- `#app` ở khung rộng là lưới: `rail | list | detail` (1440: 240px · 400px · phần còn lại) hoặc `rail | main` khi không có
+  danh sách. 900–1199px: rail 72px chỉ còn biểu tượng (ẩn chữ, ẩn khối Hôm nay), danh sách 388px.
+- Mỗi `.view` cuộn riêng (`overflow:auto`, cao bằng `viewportStableHeight`), đầu trang `tn-page-header` dính trên cùng của ô.
+
+## 3. Luật chia ô (CHUNG cho mọi trang, không khai từng trang)
+### 3.1 Trang «gốc mục»
+Một mục ngăn xếp là **gốc mục** khi route khớp của nó KHÔNG có tham số `:xxx` (ví dụ `/listings`, `/clients`,
+`/viewings`, `/deals`, `/shares`, `/canxem`, `/xbroker`, `/support`, `/tools/templates`, `/profile`, `/settings`…).
+### 3.2 Chọn ô
+Gọi T là mục trên cùng. Tìm L = mục SÂU NHẤT bên dưới T trong ngăn xếp sao cho L là gốc mục và `T.path` bắt đầu bằng
+`L.path + '/'`.
+- Có L → L hiện ở ô `list`, T ở ô `detail`, mọi mục khác ẩn (`hidden` như hiện nay).
+- Không có L → T chiếm cả vùng chính (`data-pane="main"`), mọi mục khác ẩn.
+Ví dụ: `/listings` → `/listings/12` (chia ô); `/listings/12` → `/listings/12/edit` (ô list vẫn `/listings`, ô detail là form);
+`/clients/5` → `/clients/5/matches` (list `/clients`); `/dashboard` (main); `/profile/credit` (trang mới của phiên tài trợ):
+nếu vào từ `/profile` thì chia ô list `/profile` | detail `/profile/credit` mà không cần sửa trang nào.
+### 3.3 Danh sách đứng một mình
+T là gốc mục và route của T có một route con dạng `T.path + '/:xxx'` (ví dụ `/listings` có `/listings/:id`) → T ở ô `list`,
+ô `detail` hiện `.dk-empty`: biểu tượng + câu «Chọn một mục trong danh sách để xem chi tiết.» Gốc mục không có route con
+`/:xxx` (ví dụ `/dashboard`, `/settings`) → chiếm cả vùng chính.
+### 3.4 Điều hướng từ ô danh sách
+Khi `App.go(p)` được gọi do bấm trong ô `list` (sự kiện xuất phát trong `.view[data-pane=list]`) và đang có ô `detail`:
+bỏ (drop) mọi mục phía trên L rồi mở p; lịch sử dùng `PF.replace` cho mục detail cũ (Back từ chi tiết mới về thẳng danh sách,
+không qua chi tiết trước). Bấm lại đúng dòng đang mở: không làm gì (giữ luật `queryKey` của TGFIX: cùng path + cùng
+chuỗi truy vấn = không mở lại).
+### 3.5 Menu trái
+- Bấm mục menu = vào gốc mục đó với ngăn xếp mới: drop toàn bộ, mount gốc, `PF.replace` (không chồng lịch sử).
+- Mục đang ở (gốc mục của ô list hoặc main) tô nền `var(--c-accent-soft)`, chữ đậm 600.
+
+## 4. Menu trái (`v3/shell3.js`)
+- Danh sách mục lấy từ MỘT nguồn chung: tách `navRows` của `pages-hub.js:101-113` thành hàm dữ liệu
+  `TrueNestV3Nav.items(today, profile)` trả mảng `{to, icon, label, val, admin?}`; hub và rail cùng dùng
+  (hub điện thoại giữ y nguyên hiển thị). **Trang mới muốn có mục menu chỉ thêm một phần tử vào mảng này.**
+- Tên phần tử (test dựa vào): mỗi mục là `a.dk-rail__item[data-go="<to>"]` (vẫn đi qua bộ bắt `[data-go]` chung của router,
+  router.js:451-478), chữ trong `.dk-rail__label`, mục đang ở có `aria-current="page"`. Khối menu của hub bọc trong
+  phần tử có thuộc tính `data-nav`.
+- Rail gồm: thương hiệu (ô chữ T + «TrueNest» + tên môi giới), các mục menu (biểu tượng + chữ + giá trị phải),
+  khối Hôm nay ở đáy (dùng lại `todayBlock`, tối đa 3 dòng, dòng một hàng cắt `…`).
+- Dữ liệu: `API.today()` + `API.profile()` như hub; làm mới khi `UI.reloadStale` chạy; lỗi mạng thì rail vẫn hiện mục menu
+  (không số), không chặn trang.
+- Trang `/` khi khung bật: hub vẫn vẽ ở vùng chính nhưng ẩn khối `[data-nav]` (đã ở rail).
+
+## 5. Nút hành động chính
+- Router vẫn lấy `buttons()` như cũ (router.js:178-185). Khi khung bật, `paintFallback` gắn `.actionbar[data-chrome]` vào
+  CUỐI `tn-page-header` của view trên cùng (không gắn cuối view), CSS đặt `position:static`, các nút rộng theo chữ, cao 40px,
+  thứ tự trái→phải: phụ, chính. View không thêm `view--has-actionbar` padding đáy.
+- Ở khổ < 900 giữ nguyên thanh đáy (bất biến §0). Luật ẩn khi bàn phím mở (router.js:149-171) chỉ áp dụng khổ < 900.
+- Ô `list` không bao giờ có nút (nút của trang danh sách — ví dụ chế độ chọn «Tiếp (n)» — chỉ hiện khi danh sách là T).
+
+## 6. BackButton và quay lại
+- Khi khung bật, BackButton Telegram ẩn khi T là gốc mục và ngăn xếp chỉ còn mục đó (menu trái thay vai trò quay lại);
+  ngược lại hiện như cũ. Back từ ô detail = đóng chi tiết (về danh sách + `.dk-empty`).
+- Vuốt cạnh trái (router.js:249-331) tắt khi khung bật.
+- `paintFallback` không vẽ `.crumb` «Trang trước» khi khung bật (rail + Back đủ).
+
+## 7. CSS
+- Tệp MỚI `v3/shell3.css`, nạp sau `wide3.css` trong `v3/index.html`. Mọi luật bắt đầu bằng `html[data-shell="wide"]`
+  (nên không thể chạm khổ < 900 hay màn khách). Chỉ dùng biến token.
+- `wide3.css`: XOÁ toàn bộ phần mini app môi giới (mọi luật không thuộc khối `.r3`), GIỮ khối khách `.r3` (lượt 2 sẽ thay).
+  `wide-m.css`, `wide-share.css` và 2 dòng `<link>` của `/m/` `/s/` giữ nguyên.
+- Chi tiết căn ở ô detail: ảnh trái / giá + chủ nhà + liên hệ + việc phải như mẫu 01 (`mock-that/shell.css`
+  mục «Chi tiết căn ở khổ rộng»); 900–1199 một cột. Chi tiết khách: hai cột cân như mẫu 02. Dashboard: 4 ô một hàng,
+  phần sau 2 cột như mẫu 03.
+
+## 8. Tệp được sửa (Codex chỉ sửa các tệp này)
+- `webapp/static/v2/platform.js` (isWide/onWideChange), `webapp/static/v2/router.js` (pane, §3, §5, §6),
+  `webapp/static/v2/app2.css` CHỈ nếu bắt buộc (ưu tiên shell3.css),
+- `webapp/static/v3/index.html` (nạp shell3.js + shell3.css, thêm shell3.js vào BROKER_ONLY),
+- MỚI `webapp/static/v3/shell3.js`, `webapp/static/v3/shell3.css`,
+- `webapp/static/v3/pages-hub.js` (tách `TrueNestV3Nav.items`), `webapp/static/v3/wide3.css` (xoá phần môi giới),
+- `docs/design/v3-page-map-2026-11-23.md` (thêm mục «Màn lớn» + đếm chạm).
+Không sửa: `pages-r3-*`, `renter3.*`, `pages-schedule3.js`, mọi tệp `v2/pages-*`, `share.py`, `broker_page.py`, `static/m/*`,
+mọi test có sẵn, `tests/test_wide_shell_07_12.py` (test chấp nhận do Opus viết).
+
+## 9. Chạm (≤ 2 từ trang chính, màn lớn)
+- Gọi chủ nhà: menu Quản lý căn (1) → dòng căn (2) → nút gọi ở ô detail.
+- Gửi căn cho khách: Quản lý căn (1) → dòng (2) → «Gửi khách» ở đầu ô detail.
+- Xem khách + đặt lịch: Quản lý khách (1) → dòng khách (2) → «Đặt lịch xem».
+- Dashboard: 1 chạm. Lịch xem: 1 chạm.
+
+## 10. Bốn trạng thái
+Rail và `.dk-empty` có: đang tải (khung xương rail), rỗng (`.dk-empty`), lỗi mạng (rail vẫn hiện mục, không số),
+hết phiên 401 (giữ màn 401 hiện có của trang, rail ẩn). Trang trong ô giữ bốn trạng thái của chính nó.
+
+## 11. Cổng kiểm (test chấp nhận: `tests/test_wide_shell_07_12.py`, ảnh: `ui/wide-2026-12-07/shoot.py`)
+1. 390 so pixel từng cặp với máy chủ chạy commit gốc 0e0bb488 (chụp liền nhau, cả trang): 0 khác ở 88 ảnh.
+   Lệnh: `python ui/wide-2026-12-07/shoot.py --out .coord/wide-0712/pix390 --widths 390 --schemes light,dark --only 0,1,2,3,4 --base-commit 0e0bb488 --port 8096`
+   (dòng cuối phải là «khác pixel: 0»). Đã thử đột biến: thêm 1px vào `.v3-lr` thì bộ so báo khác.
+2. Test trình duyệt 1024/1440 (danh sách tên test trong tệp test).
+3. Tầng nhanh, `tests/test_v3_*`, `tests --ignore=tests/acceptance -n 4` xanh; cổng grep CLAUDE.md sạch.
+4. Ảnh 1024 + 1440 sáng/tối các màn chính + bốn trạng thái → Khanh duyệt.
