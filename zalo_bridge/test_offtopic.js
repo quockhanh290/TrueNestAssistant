@@ -5,8 +5,8 @@ const { createCore } = require(path.join(__dirname, "core.js"));
 const { TEXTS, DEFAULT_PRONOUN } = require(path.join(__dirname, "offtopic.js"));
 // FIX3 (28/11): one plain line under the sentence opens the mini app's Help page.
 const HELP_URL = "https://t.me/truenest_fix3_bot?startapp=help";
-const VI_ANSWER = TEXTS.vi + "\nTrợ giúp: " + HELP_URL;
-const EN_ANSWER = TEXTS.en + "\nHelp: " + HELP_URL;
+const VI_ANSWER = TEXTS.vi + "\nHướng dẫn: " + HELP_URL;
+const EN_ANSWER = TEXTS.en + "\nGuide: " + HELP_URL;
 
 const Z = "zalo-user-77";
 const results = [];
@@ -41,7 +41,7 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   check("short chat gets the Vietnamese sentence quoting the message",
     sent.length === 1 && sent[0].text === VI_ANSWER && sent[0].q === quote, JSON.stringify(sent));
   check("FIX3: help link is the last plain line, no number to type, no question",
-    sent[0].text.split("\n").pop() === "Trợ giúp: " + HELP_URL && !sent[0].text.includes("Gõ số")
+    sent[0].text.split("\n").pop() === "Hướng dẫn: " + HELP_URL && !sent[0].text.includes("Gõ số")
     && !sent[0].text.replace(HELP_URL, "").includes("?") && !sent[0].text.includes("<b>")
     && !sent[0].text.includes("*"), sent[0].text);
   check("sentence names the rental scope", sent[0].text.includes("công việc thuê nhà"));

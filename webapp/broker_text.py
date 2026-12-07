@@ -72,7 +72,7 @@ EN = {
     "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.": "I agree that TrueNest processes my personal data under the Privacy policy.",
     "Đồng ý điều khoản trước {date}": "Accept the terms by {date}",
     "Tôi đồng ý": "I agree",
-    "Trợ giúp": "Help",
+    "Hướng dẫn": "Guide",   # 07/12 Khanh: «Trợ giúp» đổi tên «Hướng dẫn», bản Anh «Guide»
     "Quản trị": "Admin",
     "Hiển thị: Gọi · {list}": "Showing: Call · {list}",
     "Chỉ hiển thị nút Gọi": "Only the Call button is shown",

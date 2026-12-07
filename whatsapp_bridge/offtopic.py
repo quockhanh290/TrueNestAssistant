@@ -29,10 +29,10 @@ def language_of(text: str) -> str:
         return "vi"
 
 
-# FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Help page
+# FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Guide page («Hướng dẫn», renamed from «Trợ giúp» 07/12)
 # (https://t.me/<bot>?startapp=help, router.js "help" -> /help). No number, no question.
 HELP_START = "help"
-_HELP_LABEL = {"vi": "Trợ giúp", "en": "Help", "ru": "Помощь", "zh": "帮助", "ko": "도움말"}
+_HELP_LABEL = {"vi": "Hướng dẫn", "en": "Guide", "ru": "Помощь", "zh": "帮助", "ko": "도움말"}
 
 
 def help_url():

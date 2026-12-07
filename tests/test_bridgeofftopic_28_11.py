@@ -33,8 +33,8 @@ EN_SENTENCE = ("I only handle messages about rental work 🏠 Please forward a l
 # FIX3 (28/11): one plain line under the sentence opens the mini app's Help page.
 BOT = "truenest_fix3_bot"
 HELP_URL = f"https://t.me/{BOT}?startapp=help"
-VI_ANSWER = VI_SENTENCE + "\nTrợ giúp: " + HELP_URL
-EN_ANSWER = EN_SENTENCE + "\nHelp: " + HELP_URL
+VI_ANSWER = VI_SENTENCE + "\nHướng dẫn: " + HELP_URL
+EN_ANSWER = EN_SENTENCE + "\nGuide: " + HELP_URL
 
 
 @pytest.fixture
@@ -108,7 +108,7 @@ def test_fix3_offtopic_answer_has_help_link_once_per_ten_minutes(wa, monkeypatch
     bridge.route_event(PHONE, _event(bridge, "hôm nay trời đẹp quá", "wamid.f1"))
     assert len(sent) == 1
     text = sent[0][1]
-    assert text.startswith(VI_SENTENCE) and text.splitlines()[-1] == "Trợ giúp: " + HELP_URL
+    assert text.startswith(VI_SENTENCE) and text.splitlines()[-1] == "Hướng dẫn: " + HELP_URL
     assert "Gõ số" not in text and "?" not in text.replace(HELP_URL, "")
     assert "<b>" not in text and "*" not in text
     clock[0] += 300

@@ -3,7 +3,7 @@
 Two readers, one source (bot = mini app):
   - account.feat_menu.MENU_COMMANDS -> the Telegram command menu and the "Lệnh:" line of /help
     (the rows with a `menu` label, in `menu` rank order);
-  - GET /api/help -> the mini app's Trợ giúp page (/help), every group below.
+  - GET /api/help -> the mini app's Hướng dẫn page (/help), every group below.
 
 Admin and test commands (/approve /testtier /pilotmode /metrics /deallog /baocao) are left out on
 purpose; /start still works but is not a command people look up.

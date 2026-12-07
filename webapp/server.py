@@ -977,7 +977,7 @@ ROUTES = [
     Route("POST", "/api/bridges/code", lambda r: api_bridges.post_code_api(r.broker, r.body)),
     Route("POST", "/api/bridges/send", lambda r: api_bridges.post_send_api(r.broker, r.body)),
     Route("POST", "/api/bridges/unlink", lambda r: api_bridges.post_unlink_api(r.broker, r.body)),
-    # Trợ giúp (HELPPAGE 28/11): every broker-bot command, from the table behind the bot menu.
+    # Hướng dẫn (HELPPAGE 28/11, tên cũ «Trợ giúp»): every broker-bot command, from the table behind the bot menu.
     Route("GET", "/api/help", lambda r: (help_commands.help_payload(), 200)),
 ]
 
