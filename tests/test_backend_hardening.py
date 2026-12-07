@@ -471,6 +471,9 @@ class TestOwnershipMatrix(HTTPCase):
               # PILOTBUG 06/12: a bug report id of /api/bugs/mine/{bug} (handler filters by caller, unknown = 404)
               # and /api/admin/bugs/{bug} (admin-only, handler checks signed + is_admin)
               "bug": "999999",
+              # HOTRO 07/12: a support ticket id of /api/support/{ticket} (handler filters by caller, unknown = 404)
+              # and /api/admin/support/{ticket} (admin-only, handler checks signed + is_admin)
+              "ticket": "999999",
               # LISTINGHIST: admin-only listing history; an unknown id answers 403/404.
               "lid": "tg:none"}
     # Request access is handler-owned: creator, slot holder and a broker with

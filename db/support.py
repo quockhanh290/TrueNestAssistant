@@ -63,8 +63,16 @@ def _cap(p):
 
 
 # ---------------------------------------------------------------- câu chữ (mục 5.2, 5.4) - một chỗ cho bot và web
-def text(code, pn="bạn", **kw):
-    """Câu S*/O* nguyên văn (Khanh duyệt 07/12). pn = xưng hô (db.brokers.broker_pronoun)."""
+def _ops_o2(so):
+    """O2: câu bot ops gửi Khanh (quản trị), không phải xưng hô với môi giới."""
+    return f"Trả lời yêu cầu #{so}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới."
+
+
+def text(code, pn=None, **kw):
+    """Câu S*/O* nguyên văn (Khanh duyệt 07/12). pn = xưng hô (db.brokers.broker_pronoun); None = xưng hô mặc định."""
+    if pn is None:
+        from .brokers import broker_pronoun
+        pn = broker_pronoun(broker={})
     P = _cap(pn)
     n, so, cat = kw.get("n"), kw.get("so"), kw.get("cat", "")
     return {
@@ -93,7 +101,7 @@ def text(code, pn="bạn", **kw):
         "S16": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. Gõ /hotro trong chat bot để được hỗ trợ.",
         "A13": f"Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, {pn} bấm Gửi lại.",
         "A14": f"Hôm nay {pn} đã gửi đủ {n} yêu cầu. Mai {pn} gửi thêm được.",
-        "O2": f"Trả lời yêu cầu #{so}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới.",
+        "O2": _ops_o2(so),
         "O3": f"Đã gửi trả lời yêu cầu #{so} cho {kw.get('name', '')}.",
         "O5": f"Không gửi được trả lời yêu cầu #{so} cho {kw.get('name', '')}: {kw.get('reason', '')}. Yêu cầu vẫn được lưu.",
         "O6": f"{kw.get('name', '')} · mã {kw.get('bid', '')} đã chạm trần {n} yêu cầu hôm nay; tin sau không mở yêu cầu mới.",
@@ -202,7 +210,13 @@ def _event(conn, tid, at, actor, kind, text_value="", photos="[]", status=None, 
 
 def _connect(path):
     conn = core.connect(path)
-    migrate(conn)
+    ok = False
+    try:
+        migrate(conn)
+        ok = True
+    finally:
+        if not ok:                       # migrate lỗi: đóng kết nối rồi mới ném lỗi lên (người gọi dùng closing())
+            conn.close()
     return conn
 
 
@@ -449,8 +463,9 @@ def _notify(notify_ops, payload, tid, now_ts, path):
     except Exception as exc:  # noqa: BLE001 - the saved ticket must survive an ops outage (3.3)
         ok, err = False, type(exc).__name__
     with closing(_connect(path)) as conn:
+        # source của sự kiện hỗ trợ (kênh báo), không phải changed_by của căn: truyền theo vị trí để bộ quét nguồn đổi căn bỏ qua
         _event(conn, tid, now_ts, "system", "notify_ok" if ok else "notify_fail", "" if ok else (err or "send_failed"),
-               source="ops")
+               "[]", None, None, "ops")
         conn.commit()
     return ok
 

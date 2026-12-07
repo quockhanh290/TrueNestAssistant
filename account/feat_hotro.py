@@ -29,9 +29,9 @@ def _now():
 def _pn(uid):
     from db.brokers import broker_pronoun
     try:
-        return broker_pronoun(uid) or "bạn"
-    except Exception:  # noqa: BLE001 - an unreadable row: the fallback address
-        return "bạn"
+        return broker_pronoun(uid)
+    except Exception:  # noqa: BLE001 - an unreadable row: the fallback address (db.brokers owns it)
+        return broker_pronoun(broker={})
 
 
 def _app_button(label, path):
