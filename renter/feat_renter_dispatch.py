@@ -162,6 +162,26 @@ async def send_tick(ctx):
     await send_first_block_notices(ctx)
 
     async def sender(chat_id, payload):
+        if payload.get("_kind") == "askq_question":
+            from renter import renter_askq
+            qid = payload.get("qid") or ""
+            text = renter_askq.broker_message(qid)
+            if not text:
+                return
+            rows = [[
+                InlineKeyboardButton("✍️ Trả lời", callback_data="askq:reply:" + qid),
+                InlineKeyboardButton("📅 Mời khách chọn giờ xem", callback_data="askq:invite:" + qid),
+            ]]
+            sent = await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                              reply_markup=InlineKeyboardMarkup(rows))
+            renter_askq.mark_delivered(qid, int(getattr(sent, "message_id", 0) or 0), _now())
+            return
+        if payload.get("_kind") == "askq_nudge":
+            await ctx.bot.send_message(
+                chat_id=chat_id,
+                text=("⏰ Khách vẫn đang chờ anh/chị trả lời câu hỏi về căn %s: «%s»" %
+                      (payload.get("title") or "—", str(payload.get("question") or "")[:120])))
+            return
         if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
             # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)
             from reminders import feat_notify
@@ -327,6 +347,17 @@ async def _post_board(ctx, row, channel_id):
 
 
 async def dispatch_tick(ctx):
+    from renter import renter_askq
+    askq_result = renter_askq.dispatch(_now())
+    if askq_result.get("ops"):
+        from tgkit import admin_notify
+        token = getattr(ctx.bot, "token", None)
+        if not isinstance(token, str) or not token:
+            from webapp import server as web_server
+            token = web_server.BOT_TOKEN
+        for text in askq_result["ops"]:
+            if not admin_notify.send_sync(text, bot_token=token):
+                await admin_notify.send(text, bot=ctx.bot)
     renter.queue_viewing_nudges(_now())
     try:        # FLOWFIX-A F3: a viewing invitation unanswered for 48 hours ends
         from renter import renter_schedule

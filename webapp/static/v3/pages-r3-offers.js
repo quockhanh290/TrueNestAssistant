@@ -333,6 +333,7 @@
 
   App.route('/offers/:id/home/:key', '', function (ctx) {
     var alive = true, texts = savedTexts(), detail = null, ready = false;
+    var askDraft = '', askSending = false, askError = '', askFlash = '', quickOpen = null, pollTimer = null, flashTimer = null;
     var carried = pending[ctx.params.id] || (pending[ctx.params.id] = {});
     function text(key) { return texts[key] || FALLBACK_TEXTS[key] || ''; }
     function state(kind) {
@@ -346,6 +347,78 @@
       return '<div class="r3-spec" data-spec>' + ic(icon) + '<b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
     }
     function kv(label, value) { return plain(value) ? '<div class="r3-kv"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>' : ''; }
+    function askqText(a, key) { return a && a.texts && a.texts[key] || text(key); }
+    function askqItems(a) {
+      return (a.items || []).map(function (item) {
+        var answer = item.answer ? '<div class="askq__a"><small>' + esc(askqText(a, 'C19')) + '</small><div>' + esc(item.answer) + '</div>' +
+          (item.translation_label ? '<em class="askq__tag">' + esc(item.translation_label) + '</em>' : '') +
+          (item.answer_original && item.answer_original !== item.answer ? '<details><summary>' + esc(askqText(a, 'C17')) + '</summary><div>' + esc(item.answer_original) + '</div></details>' : '') + '</div>' : '';
+        return '<div class="askq__q" data-askq-item><div class="askq__qt">' + esc(item.question || '') + '</div>' +
+          (item.status_text ? '<span class="askq__st">' + esc(item.status_text) + '</span>' : '') + answer + '</div>';
+      }).join('');
+    }
+    function askqHtml(a) {
+      if (!a) return '';
+      var disabled = !a.on || askSending || Number(a.pending || 0) >= 3;
+      var quick = (a.quick || []).map(function (q) {
+        return '<button type="button" class="r3-chip' + (quickOpen === q.preset ? ' r3-chip--on' : '') + '" data-askq-quick="' + esc(q.preset) + '"' + (disabled ? ' disabled' : '') + '>' + esc(askqText(a, q.preset)) + '</button>';
+      }).join('');
+      var found = (a.quick || []).filter(function (q) { return q.preset === quickOpen && q.answer; })[0];
+      var instant = found ? '<div class="askq__answer" data-quick-answer><small>' + esc(askqText(a, 'C10')) + '</small><b>' + esc(found.answer) + '</b><button type="button" data-askq-anyway="' + esc(found.preset) + '">' + esc(askqText(a, 'C11')) + '</button></div>' : '';
+      var note = Number(a.pending || 0) >= 3 ? askqText(a, 'C08') : askFlash;
+      return '<div class="r3-sech"><span>' + esc(askqText(a, 'C01')) + '</span></div><div class="r3-card askq" data-askq>' +
+        '<p class="askq__intro">' + esc(askqText(a, 'C02')) + '</p>' + askqItems(a) +
+        '<div class="askq__chips">' + quick + '</div>' + instant + '<hr class="askq__sep">' +
+        '<textarea data-askq-text maxlength="300" placeholder="' + esc(askqText(a, 'C03')) + '"' + (disabled ? ' disabled' : '') + (askError ? ' class="is-err"' : '') + '>' + esc(askDraft) + '</textarea>' +
+        (askError ? '<span class="askq__err" role="alert">' + esc(askError) + '</span>' : '') +
+        '<button type="button" class="r3-btn r3-btn--soft r3-btn--wide" data-askq-send' + (disabled || !askDraft.trim() ? ' disabled' : '') + '>' + esc(askSending ? '…' : askqText(a, 'C04')) + '</button>' +
+        (note ? '<span class="askq__note">' + esc(note) + '</span>' : '') + '</div>';
+    }
+    function schedulePoll() {
+      if (pollTimer) root.clearTimeout(pollTimer);
+      if (!alive || !detail || !detail.home.askq || !detail.home.askq.pending) return;
+      pollTimer = root.setTimeout(function () {
+        API.renterAskList(ctx.params.id, ctx.params.key).then(function (result) {
+          if (!alive || !detail || !detail.home.askq) return;
+          detail.home.askq.items = result.items || [];
+          detail.home.askq.pending = result.pending || 0;
+          paint(detail);
+        }, function (error) { if (error && error.status === 401) state('expired'); else schedulePoll(); });
+      }, 30000);
+    }
+    function sendAsk(preset, value) {
+      if (askSending || !detail || !detail.home.askq) return;
+      askSending = true; askError = ''; haptic('tap'); paint(detail);
+      API.renterAsk(ctx.params.id, ctx.params.key, { preset: preset || null, text: value == null ? null : value }).then(function (result) {
+        if (!alive) return;
+        askSending = false; askDraft = ''; quickOpen = null; askFlash = result.text || askqText(detail.home.askq, 'C05');
+        detail.home.askq.items = [result.item].concat((detail.home.askq.items || []).filter(function (x) { return x.id !== result.item.id; }));
+        detail.home.askq.pending = (detail.home.askq.items || []).filter(function (x) { return x.status === 'queued' || x.status === 'sent_to_broker'; }).length;
+        haptic('success'); paint(detail);
+        if (flashTimer) root.clearTimeout(flashTimer);
+        flashTimer = root.setTimeout(function () { askFlash = ''; if (alive && detail) paint(detail); }, 3500);
+      }, function (error) {
+        if (!alive) return;
+        askSending = false; haptic('error');
+        if (error && error.status === 401) { state('expired'); return; }
+        var code = error && error.data && error.data.error;
+        askError = error && error.data && error.data.text || askqText(detail.home.askq,
+          code === 'contact_blocked' ? 'C07' : code === 'too_many_pending' ? 'C08' : code === 'daily_cap' ? 'C09' : 'C20');
+        paint(detail);
+      });
+    }
+    function bindAskq() {
+      var a = detail && detail.home.askq, input = ctx.el.querySelector('[data-askq-text]');
+      if (!a) return;
+      if (input) input.addEventListener('input', function () { askDraft = input.value; askError = ''; var send = ctx.el.querySelector('[data-askq-send]'); if (send) send.disabled = !askDraft.trim(); });
+      ctx.el.querySelectorAll('[data-askq-quick]').forEach(function (button) { button.addEventListener('click', function () {
+        var preset = button.getAttribute('data-askq-quick'), item = (a.quick || []).filter(function (q) { return q.preset === preset; })[0];
+        haptic('select'); if (item && item.answer) { quickOpen = preset; paint(detail); } else sendAsk(preset, null);
+      }); });
+      var anyway = ctx.el.querySelector('[data-askq-anyway]'); if (anyway) anyway.addEventListener('click', function () { sendAsk(anyway.getAttribute('data-askq-anyway'), null); });
+      var send = ctx.el.querySelector('[data-askq-send]'); if (send) send.addEventListener('click', function () { sendAsk(null, askDraft); });
+      schedulePoll();
+    }
     function paint(result) {
       var home = result.home; texts = result.texts || texts;
       detail = result; ready = true;
@@ -370,6 +443,7 @@
         (specs ? '<div class="r3-specs" data-specs>' + specs + '</div>' : '') +
         '<div class="r3-card r3-mt12" data-contact><div class="r3-req">' + R.avatar(home.broker_name) + '<span class="r3-req__b"><span class="r3-req__t">' +
         esc(home.broker_name || '') + '</span><span class="r3-req__s">' + esc(home.contact_note || '') + '</span></span>' + ic('lock', 'r3-row__ic') + '</div></div>' +
+        askqHtml(home.askq) +
         (rows ? '<div class="r3-grp r3-mt12">' + rows + '</div>' : '') +
         ((home.amenities || []).length ? R.sech(text('offer_row_amenities')) + '<div class="r3-chips">' + home.amenities.map(function (label) {
           return '<span class="r3-chip r3-chip--sm" data-chip>' + esc(label) + '</span>'; }).join('') + '</div>' : '');
@@ -380,6 +454,7 @@
         count.textContent = Math.min(i, photos.length) + '/' + photos.length;
       });
       App.refreshChrome();
+      bindAskq();
       var main = root.document.querySelector('.actionbar[data-chrome] .actionbar__btn--main');
       if (main) main.setAttribute('aria-pressed', home.in_shortlist || carried[home.key] ? 'true' : 'false');
     }
@@ -402,6 +477,6 @@
         if (offerLists[ctx.params.id]) { offerLists[ctx.params.id].choose(home.key); App.back(); }
         else App.replace('/offers/' + ctx.params.id);
       } } };
-    }, destroy: function () { alive = false; } };
+    }, destroy: function () { alive = false; if (pollTimer) root.clearTimeout(pollTimer); if (flashTimer) root.clearTimeout(flashTimer); } };
   });
 })(window);

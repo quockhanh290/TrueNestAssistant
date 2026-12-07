@@ -311,7 +311,7 @@ def _try_post(token, payload):
         return False, type(exc).__name__
 
 
-def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None, topic=None) -> bool:
+def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None, topic=None, bot_token=None) -> bool:
     """topic: where the message goes in the ops chat (default: Hệ thống). A message with a callback button still goes
     through the broker bot (its callbacks are answered there), which has no topics, so no thread id is sent."""
     if not admin_id():
@@ -329,12 +329,12 @@ def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None, topic=None
         if ok:
             _event_end(event_id, True)
             return True
-        fallback, _ = _try_post(_broker_token(), payload)
+        fallback, _ = _try_post(bot_token or _broker_token(), payload)
         if fallback:
             log.warning("admin_notify: ops failed (%s), fell back to broker bot", error)
         _event_end(event_id, fallback, error)
         return fallback
-    ok, error = _try_post(_broker_token(), payload)
+    ok, error = _try_post(bot_token or _broker_token(), payload)
     _event_end(event_id, ok, error)
     return ok
 

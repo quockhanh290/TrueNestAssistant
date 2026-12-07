@@ -101,6 +101,13 @@ def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
     kind = row["kind"]
+    if kind == "notice:askq_answer":
+        from renter import renter_askq
+        content = renter_askq.notice_content(payload.get("qid"))
+        if not content:
+            return "", None
+        body, label, path = content
+        return body, _button(label, path)
     if kind in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
         content = renter_notify.prep_content(
             request["id"], lang, kind, payload, now=_now())
@@ -307,8 +314,14 @@ async def _renter_tick(ctx):
             retry = getattr(exc, "retry_after", 0)
             retry = retry.total_seconds() if hasattr(retry, "total_seconds") else float(retry or 0)
             renter_notify.mark_failed(row["id"], now, name, retry, error=exc)
+            if row["kind"] == "notice:askq_answer" and name == "Forbidden":
+                from renter import renter_askq
+                renter_askq.mark_renter_delivery(json.loads(row["payload"] or "{}").get("qid"), "blocked")
         else:
             renter_notify.mark_sent(row["id"], now)
+            if row["kind"] == "notice:askq_answer":
+                from renter import renter_askq
+                renter_askq.mark_renter_delivery(json.loads(row["payload"] or "{}").get("qid"), "sent")
 
 
 def renter_tick(ctx):
