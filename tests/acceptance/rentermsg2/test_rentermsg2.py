@@ -83,7 +83,9 @@ def test_saved_message_says_next_step_and_mini_app_and_has_no_offers_button_yet(
     rid = rw.request(lang=lang, bridge=False)
     body, markup = feat._saved_view(rid, lang)
     assert text.get("saved", lang) in body and "✅" in body
-    assert text.get("saved_next", lang) in body and "Ember" in body
+    # RENTERCOPY 07/12 (A12): vi/en say the wait, the days and the last day ({until}); ru/zh/ko keep the 02/12 line
+    assert text.get("saved_next", lang).split("—")[0] in body
+    assert "Ember" in body or lang in text.COPY0707_LANGS
     assert text.get("saved_edit_hint", lang) in body
     assert "\n🏠 " in body, body
     assert rid.split(":", 1)[-1] in body, "the request code stays"
@@ -98,11 +100,13 @@ def test_saved_message_vi_words_and_request_line(rw):
     feat = prod("renter.feat_renter")
     rid = rw.request(lang="vi", bridge=False)
     body, _ = feat._saved_view(rid, "vi")
-    assert body.startswith("Đã lưu nhu cầu thuê của bạn ✅\n🏠 ")
+    assert body.startswith("Đã gửi nhu cầu thuê của bạn ✅\n🏠 ")      # RENTERCOPY 07/12 A13
     line = body.split("\n")[1]
     assert "tối đa" in line and "triệu" in line, line
-    assert "Ember sẽ gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn bạn ngay." in body
-    assert "trong mini app: bấm <b>Xem / sửa nhu cầu</b> bên dưới." in body
+    assert ("Mình đã gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn bạn tại đây; nếu sau 2 giờ "
+            "chưa có, mình sẽ báo lại và gợi ý các căn đang có sẵn. Nhu cầu này có hiệu lực 7 ngày, tới ") in body
+    # RENTERCOPY 07/12 (A14): the edit limit and the "before you send free times" lock are said
+    assert "trong mini app (tối đa 3 lần, trước khi bạn gửi giờ rảnh): bấm <b>Xem / sửa nhu cầu</b> bên dưới." in body
 
 
 def test_saved_message_shows_compare_offers_once_the_request_has_offers(rw):

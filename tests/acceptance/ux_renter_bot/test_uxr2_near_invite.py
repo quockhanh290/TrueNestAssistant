@@ -15,7 +15,7 @@ from uxr2_harness import (  # noqa: F401
     walk, web_urls_of)
 from uxr_harness import datas, labels, rows  # noqa: E402
 
-NEAR_SENT = "No more agents have a home that matches every criterion."
+NEAR_SENT = "All agents with exact matches have replied."   # RENTERCOPY 07/12 B13
 OPEN_SENT = ("Your request is still open; we'll tell you as soon as a new home comes in. "
              "For more homes, widen your criteria.")
 LANGS = ("en", "vi", "ru", "zh", "ko")

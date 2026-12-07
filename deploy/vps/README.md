@@ -10,6 +10,7 @@ Thiết kế: `.coord/vps/structure-and-scale-2026-11-13.md` (mục 3, 4, 5). B�
 | `truenest.slice`, `truenest-prod.slice`, `truenest-staging.slice` | trần RAM: tổng 3300 MB, prod 2000, staging 1000 |
 | `truenest-backup.service/.timer`, `backup_r2.sh`, `restore_r2.sh`, `r2_tool.py`, `r2_lib.sh` | sao lưu R2 lúc 03:30 giờ VN (xem mục "Sao lưu R2" dưới) |
 | `truenest-restore-test.service/.timer` | thử khôi phục từ R2, ngày 1 hàng tháng 05:00 giờ VN (khung, tự bỏ qua tới khi có khoá) |
+| `truenest-backup-local@.service/.timer`, `backup_local.py` | sao lưu cục bộ mỗi 6 giờ + R2 nếu có khoá (xem mục "Sao lưu 6 giờ" dưới); `install.sh` tự enable |
 | `r2.env.example` | khung `/etc/truenest/r2.env` (khoá R2 riêng cho sao lưu) |
 | `deploy.sh <hash\|main> <env>` | triển khai, kiểm khói, tự quay lại nếu health hỏng |
 | `disk_guard.sh` + `truenest-disk-guard.service/.timer` | chống rác phình: 04:15 giờ VN mỗi đêm xoá scratch > 3 ngày, tệp của truenest trong /tmp > 24 giờ, `uv cache prune`; `report` in dung lượng + cảnh báo (scratch > 2 GB, tổng TrueNest > 6 GB, đĩa trống < 15 GB), chạy sau mỗi deploy. Cài ở `/usr/local/sbin/truenest-disk-guard` (root chạy nên không đặt trong /opt/truenest/bin mà truenest ghi được) |
@@ -328,6 +329,19 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 - Thử không cần khoá R2: `backup_r2.sh prod --dry-run`; `backup_r2.sh prod --target /thư/mục/thử`; đặt `TN_VAR`, `TN_ETC` để chạy trong sandbox.
 - Dấu cho bot điều hành: `/var/lib/truenest/<env>/logs/backup_r2.last_ok` (dòng 1 = ngày giờ VN, dòng 2 = khoá bản vừa gửi); nhật ký `backup_r2.log`. Khôi phục: `restore_r2.sh <env> [--latest|--date YYYYMMDD] [--into DIR]` → giải vào thư mục tạm, kiểm integrity + số hàng từng bảng, KHÔNG ghi đè DB đang chạy, ghi `restore_r2.last_ok`. Gói ảnh giải tay bằng cùng khoá (restore_r2.sh chưa tự giải ảnh).
 
+## Sao lưu 6 giờ (BACKUP 07/12/2026, Khanh duyệt «Bật sao lưu ngay + R2»)
+
+- `truenest-backup-local@<env>.timer`: 00:15, 06:15, 12:15, 18:15 giờ VN, chạy `backup_local.py` của release đang chạy bằng user truenest. DB: API backup của SQLite (nhất quán khi bot đang ghi) → integrity_check + số hàng từng bảng khớp nguồn → gzip → `<env>/backups/periodic/broker_bot.periodic-*.db.gz`, giải nén kiểm lại, giữ 14 bản (3,5 ngày). Ảnh: gương tăng dần vào `<env>/backups/photos` (chung với job 03:00 của bot, không nhân đôi, không xoá). `bridge/` không bao giờ vào bản sao lưu.
+- Song song vẫn còn job 03:00 trong bot (`broker_bot.daily-*.db`, giữ 14 ngày). Hai lớp này đều nằm CÙNG ổ đĩa VPS; chỉ R2 mới là bản ngoài máy.
+- R2: có cả `/etc/truenest/r2.env` và `/etc/truenest/backup.key` thì mỗi lượt gọi thêm `backup_r2.sh <env> --own-snapshot` (mã hoá, giữ 30 bản trên R2, ảnh tăng dần); thiếu thì ghi «chua cau hinh R2» và bỏ qua. Mã thoát 3 = cục bộ xong, R2 hỏng.
+- `install.sh` (deploy-staging.ps1 tự chạy khi unit đổi) tự `enable --now` timer cho env có `<env>.env` + DB — ngoại lệ duy nhất của luật «install.sh không enable».
+- Nhật ký: `<env>/logs/backup_local.log`, dấu `backup_local.last_ok`. Chạy tay: `systemctl start truenest-backup-local@staging`. Khôi phục tay: `gzip -dc <tệp>.db.gz > /chỗ/tạm/r.db` rồi `PRAGMA integrity_check` (không ghi đè DB đang chạy khi chưa dừng dịch vụ).
+
+### Bật R2 — việc của Khanh (một lần)
+1. Cloudflare → R2: tạo bucket riêng cho sao lưu (ví dụ `truenest-backup`, khác bucket ảnh). Manage R2 API Tokens → Create API token, quyền **Object Read & Write**, phạm vi **chỉ bucket đó** (không Admin, không bucket ảnh). Ghi lại Access Key ID (32 ký tự hex) và Secret Access Key (64 ký tự hex); Account ID đã có trong staging.env.
+2. Trên Windows, ở gốc repo: `.\deployps\set-r2-keys.ps1` → nhập tên bucket, Enter cho Account ID, dán hai khoá (không hiện chữ). Lệnh ghi `/etc/truenest/r2.env` (4 biến `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, quyền 640 root:truenest), tạo `backup.key` và chép một bản về `Documents	ruenest-backup-staging.key` — cất bản này vào trình quản lý mật khẩu (mất khoá = không giải mã được bản R2). Lệnh cũng bật timer R2 03:30 sẵn có; chạy trùng với lượt 6 giờ là vô hại, chỉ làm 30 bản trên R2 phủ ít ngày hơn.
+3. Kiểm: `ssh … 'systemctl start truenest-backup-local@staging; tail -3 /var/lib/truenest/staging/logs/backup_local.log; cat /var/lib/truenest/staging/logs/backup_r2.last_ok'` → dòng «R2: backup_r2.sh ma=0», last_ok có ngày hôm nay. Thử giải mã: `sudo -u truenest /opt/truenest/bin/restore_r2.sh staging --latest` → integrity ok + số hàng.
+
 ## Báo cáo sáng + /metrics /baocao trên bot ops (OPSBOT2a)
 - `truenest-ops-report@<env>.timer` chạy 08:00 giờ VN (ghi múi giờ trong unit) mỗi ngày; thứ Hai VN gửi thêm tổng tuần. Chống gửi lặp bằng dấu `report-daily-<env>-<ngày VN>` trong `OPS_ALERT_DIR`. Bật: `systemctl enable --now truenest-ops-report@staging.timer` (bản thử bật ngay, tin gắn `[Bản thử]`; prod bật lúc cắt chuyển).
 - `/opt/truenest/bin/opsreport <env> metrics|reports|report-action` là lệnh bot ops gọi cho `/metrics [env]`, `/baocao [env]` và nút `rpt:`; `install.sh` chép cùng `opsctl`. `OPS_DEFAULT_ENV` (ops.env) là env mặc định khi không gõ env.
@@ -359,6 +373,7 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 Sáu chủ đề: Cần xử lý, Hệ thống, Báo cáo, Cung, Cầu, Sweep (mẫu `ui/mock-opsthread-2026-11-29/`). Chưa bật thì mọi tin gửi như cũ.
 1. BotFather > bot ops > Bot Settings > bật **Threaded mode**.
 2. Trên VPS, một lần: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.ops_topics --env-file /etc/truenest/ops.env ensure`. Lệnh kiểm `getMe.has_topics_enabled`, tạo chủ đề còn thiếu, ghi `ops_topics.json` trong `OPS_ALERT_DIR`, in `OPS_TOPIC_HE_THONG=<id>` và `OPS_TOPIC_SWEEP=<id>` (không in token) cho phiên Radar đặt env. Chạy lại an toàn (không tạo trùng); `show` chỉ đọc tệp.
+   Chủ đề thêm sau (ví dụ «Hỗ trợ» 07/12): bot ops tự chạy `ensure-missing` mỗi lần khởi động (deploy env của bot ops khởi động lại nó), chỉ tạo chủ đề còn thiếu khi chủ đề đã bật, không gọi getMe (TGFIX 07/12).
 3. Tắt khẩn cấp: `OPS_TOPICS=0` trong ops.env (hoặc xoá `ops_topics.json`). Chủ đề bị xoá tay: lần gửi kế tiếp gặp "thread not found" tự tạo lại đúng 1 lần.
 4. Tin có nút callback của bot môi giới vẫn đi bot môi giới (chat đó không có chủ đề), không kèm thread id.
 

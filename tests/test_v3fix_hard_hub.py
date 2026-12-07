@@ -179,21 +179,99 @@ def test_dashboard_deltas_are_status_pills(world, scheme):
         close(page)
 
 
-def test_dashboard_week_chart_title_not_repeated_and_has_range(world):
-    page = _dash(world)
+def _fee_trends(s7, s30, sday=None):
+    base = {"listings": {"value": 24, "delta": 5, "series": SER}, "clients": {"value": 9, "delta": 0, "series": SER},
+            "viewings": {"value": 3, "delta": -2, "series": SER}}
+    mk = lambda ser: dict(base, fee={"value": sum(ser), "delta": 0, "series": ser})
+    return {"today": mk(sday or s7), "7d": mk(s7), "30d": mk(s30)}
+
+
+FEE_JS = """() => { const h = document.querySelector('[data-fee-section]');
+    const bars = [...document.querySelectorAll('[data-fee-chart] .tn-bar')].map(b => +b.getAttribute('height'));
+    const vals = [...document.querySelectorAll('[data-fee-chart] .tn-axv')].map(t => t.textContent.trim());
+    const rng = document.querySelector('[data-fee-range]');
+    return {text: h ? h.textContent : '', bars, vals, range: rng ? rng.textContent.trim() : null,
+            res: performance.getEntriesByType('resource').map(r => r.name).filter(n => n.indexOf('/api/viewings') >= 0).length,
+            chartPay: document.querySelector('[data-week-chart]') ? 1 : 0}; }"""
+
+
+def _fee_page(world, trends, scheme="light"):
+    return open_page(world, "/dashboard", scheme=scheme, wait="[data-fee-section] .tn-sec, [data-fee-section] .tn-card", settle=900,
+                     mocks=[(r"/api/today(\?|$)", today_full(3, trends))])
+
+
+def test_dashboard_fee_chart_title_range_and_no_viewings_call(world):
+    """DASHFEE 07/12: tiêu đề «Hoa hồng ghi nhận» + dòng khoảng ngày; không còn biểu đồ Buổi xem / lời gọi API.viewings."""
+    page = _fee_page(world, _fee_trends([0, 2_000_000, 0, 5_500_000, 0, 0, 1_000_000], [1_000_000] * 7))
     try:
-        page.wait_for_selector("[data-week-chart] .tn-chart", timeout=8000)
-        r = page.evaluate("""() => { const w = document.querySelector('[data-week-chart]');
-            const heads = [...w.querySelectorAll('.tn-sec, .tn-sec *, .tn-chart__hd b, h2, h3')].map(e => e.textContent.trim());
-            const rng = w.querySelector('[data-week-range]');
-            return {heads, text: w.textContent, range: rng ? rng.textContent.trim() : null}; }""")
-        n = len(re.findall(r"Lịch xem 7 ngày", r["text"]))
-        assert n == 1, "tiêu đề 'Lịch xem 7 ngày' lặp %d lần: %s" % (n, r["heads"])
-        assert r["range"] and re.search(r"\d{2}/\d{2}\s*–\s*\d{2}/\d{2}", r["range"]), "thiếu dòng khoảng ngày: %s" % r
+        r = page.evaluate(FEE_JS)
+        assert "Hoa hồng ghi nhận" in r["text"], r
+        assert "Buổi xem theo ngày" not in r["text"] and "Lịch xem 7 ngày" not in r["text"], r
+        assert r["range"] and re.search(r"\d{2}/\d{2}\s*–\s*\d{2}/\d{2}", r["range"]), r
+        assert len(r["bars"]) == 7 and r["chartPay"] == 0, r
+        assert r["res"] == 0, "Dashboard còn gọi /api/viewings: %s" % r
     finally:
         close(page)
 
 
+def test_dashboard_fee_chart_follows_tab_and_empty_sentence(world):
+    """Đổi tab vẽ lại theo series; cả 7 cột = 0 thì chỉ có câu rỗng đã duyệt, không có cột."""
+    page = _fee_page(world, _fee_trends([0, 0, 0, 0, 0, 0, 0], [3_000_000, 0, 0, 0, 0, 0, 9_000_000], sday=[0, 0, 0, 0, 0, 0, 4_000_000]))
+    try:
+        r = page.evaluate(FEE_JS)
+        assert "Chưa ghi deal nào trong khoảng này." in r["text"] and r["bars"] == [], r
+        r7 = r["range"]
+        page.click('[data-range="30d"]')
+        page.wait_for_timeout(300)
+        r = page.evaluate(FEE_JS)
+        assert len(r["bars"]) == 7 and "Chưa ghi deal" not in r["text"], r
+        assert r["vals"] == ["3tr", "9tr"], r   # chỉ cột > 0 có nhãn tiền
+        assert r["bars"][6] > r["bars"][0] > 2, r  # 9tr cao hơn 3tr
+        assert r["range"] != r7, "khoảng ngày 30 ngày phải khác 7 ngày: %s vs %s" % (r["range"], r7)
+        page.click('[data-range="today"]')
+        page.wait_for_timeout(300)
+        r = page.evaluate(FEE_JS)
+        assert r["vals"] == ["4tr"], r
+        assert r["res"] == 0, r
+    finally:
+        close(page)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_dashboard_fee_bars_use_green_token(world, scheme):
+    page = _fee_page(world, _fee_trends([0, 1_000_000, 0, 0, 0, 0, 2_000_000], [1] * 7), scheme)
+    try:
+        r = page.evaluate("""() => { const d = document.createElement('i'); d.style.color = 'var(--acc-green)'; document.body.appendChild(d);
+            const g = getComputedStyle(d).color; d.remove(); const b = document.querySelector('[data-fee-chart] .tn-bar.is-cur');
+            return {g, fill: b ? getComputedStyle(b).fill : null}; }""")
+        assert r["fill"] == r["g"], r
+        out = ROOT / "ui" / "shots-dashfee-2026-12-07"
+        out.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(out / ("7ngay-co-du-lieu-%s.png" % scheme)), full_page=True)
+        page.evaluate("document.querySelector('[data-range=\"30d\"]').click()")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(out / ("30ngay-%s.png" % scheme)), full_page=True)
+    finally:
+        close(page)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_dashboard_fee_empty_screenshot(world, scheme):
+    page = _fee_page(world, _fee_trends([0] * 7, [0] * 7), scheme)
+    try:
+        out = ROOT / "ui" / "shots-dashfee-2026-12-07"
+        out.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(out / ("7ngay-toan-0-%s.png" % scheme)), full_page=True)
+        assert "Chưa ghi deal nào trong khoảng này." in page.evaluate("document.querySelector('[data-fee-section]').textContent")
+    finally:
+        close(page)
+
+
+def test_dashboard_fee_js_has_no_hex_and_no_viewings_api():
+    src = (ROOT / "webapp" / "static" / "v3" / "pages-hub.js").read_text(encoding="utf-8")
+    dash = src[src.index("App.route('/dashboard'"):]
+    assert "API.viewings" not in dash and "weekBars" not in dash
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", dash)
 
 
 # ----------------------------------------------------------------------------- 1b. tài khoản admin: thêm dòng Chấm cặp kho vẫn vừa một màn

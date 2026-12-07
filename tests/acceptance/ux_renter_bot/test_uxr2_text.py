@@ -179,13 +179,16 @@ def test_vietnamese_debrief_lines_have_no_raw_address_placeholder():
 
 # ---------------------------------------------------------------- 4.5 stale names /my
 
-def test_stale_en_is_the_approved_sentence():
-    assert _table("en")["stale"] == "This button is no longer active. Type /my to see your requests.", \
+def test_stale_en_is_the_approved_sentence():     # RENTERCOPY 07/12 (Khanh duyệt cả bảng 07/12): C5 sends to /start
+    assert _table("en")["stale"] == "This button is out of date. Tap /start and I'll take you to your current request.", \
         _table("en")["stale"]
 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_stale_names_the_my_command_in_every_language(lang):
+    if lang in ("vi", "en"):        # RENTERCOPY 07/12 C5: vi/en name /start; ru/zh/ko keep /my until translated
+        assert "/start" in _table(lang)["stale"], _table(lang)["stale"]
+        return
     assert "/my" in _table(lang)["stale"], f"[{lang}] stale must name /my: {_table(lang)['stale']!r}"
 
 
@@ -193,7 +196,7 @@ def test_stale_toast_on_a_dead_button_names_my(world):
     renter = Renter(world, UID, "en")
     q = renter.show("old", None)
     renter.tap(q, "rb:bud:deadtoken:15")
-    assert any("/my" in t for t in renter.toasts()), f"the stale toast must name /my: {renter.toasts()}"
+    assert any("/start" in t for t in renter.toasts()), f"the stale toast must name /start (RENTERCOPY C5): {renter.toasts()}"
 
 
 def test_guard_my_is_a_real_command_of_the_renter_bot():          # GUARD

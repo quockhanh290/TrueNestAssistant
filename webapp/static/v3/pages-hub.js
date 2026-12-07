@@ -238,24 +238,31 @@
   App.route('/dashboard', 'Dashboard', function (ctx) {
     ctx.el.innerHTML = U3.page('Dashboard', '<div data-body></div>', 'v3-dash');
     var body = ctx.el.querySelector('[data-body]');
-    /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
-    var cur = '7d', last = null, weekHtml = '';
-    /* V3FIX 27/11: the bieu do da co tieu de 'Lich xem 7 ngay toi' (UI.weekBars), nen dau khoi goi ten khac + dong phu khoang ngay
-       (hom nay -> 6 ngay sau, gio Viet Nam, cung cach weekBars dem; khong goi API moi). */
-    function weekHead() {
-      var now = Date.now() / 1000;
-      return UI.sec('Buổi xem theo ngày', '<span class="v3-mono" data-week-range>' + esc(UI.fmtDate(now) + ' – ' + UI.fmtDate(now + 6 * 86400)) + '</span>');
+    var cur = '7d', last = null;
+    /* DASHFEE 07/12 (Khanh duyet): bieu do = hoa hong ghi nhan, 7 cot cua d.trends[cur].fee.series, doi theo tab.
+       Khoang ngay tung cot tinh nhu buckets() trong _today_trends (webapp/api.py): ngay VN, cot cuoi ket thuc het hom nay;
+       today/7d = 7 ngay moi cot 1 ngay; 30d = 7 nhom cuts=(i*30)//7. Khong goi API moi. */
+    function feeFirstDays(cur) {   /* epoch giay (trong ngay VN) cua ngay dau tung cot */
+      var n = cur === '30d' ? 30 : 7, now = Date.now() / 1000, out = [], i;
+      for (i = 0; i < 7; i++) out.push(now - ((cur === '30d' ? n - Math.floor(i * 30 / 7) : 7 - i) - 1) * 86400);
+      return out;
     }
-    function weekLoad() {
-      var week = body.querySelector('[data-week-chart]'); if (!week) return;
-      if (weekHtml) { week.innerHTML = weekHtml; return; }
-      UI.load(week, function () { return API.viewings(); }, function (v) { weekHtml = weekHead() + UI.weekBars(v.viewings || v); return weekHtml; },
-        { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
+    function feeChart(d) {
+      var tr = d.trends && d.trends[cur], fee = tr && tr.fee, ser = fee && fee.series;
+      if (!ser || !ser.length) return '';
+      var cols = feeFirstDays(cur), now = Date.now() / 1000, total = 0, first = cols[0];
+      var head = UI.sec('Hoa hồng ghi nhận', '<span class="v3-mono" data-fee-range>' + esc(UI.fmtDate(first) + ' – ' + UI.fmtDate(now)) + '</span>');
+      ser.forEach(function (v) { total += num(v); });
+      if (!total) return head + '<div class="tn-card tn-chart">' + UI.note('chart', 'Chưa ghi deal nào trong khoảng này.') + '</div>';
+      var data = ser.map(function (v, i) {
+        return { label: UI.fmtDate(cols[i]), value: num(v), text: num(v) > 0 ? UI.fmtMoney(num(v)) : '', cur: i === ser.length - 1 };
+      });
+      return head + '<div class="tn-card tn-chart v3-feebars" data-fee-chart>' + UI.bars(data, 'Hoa hồng ghi nhận theo cột, tổng ' + UI.fmtMoney(total)) + '</div>';
     }
     function dashBody(d) {
-      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashStatus(d) + dashToday(d) + '<div data-week-chart></div>';
+      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashStatus(d) + dashToday(d) + '<div data-fee-section>' + feeChart(d) + '</div>';
     }
-    /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
+    /* /api/today thuoc moi goi. */
     UI.load(body, function () { return API.today(); }, function (d) {
       /* TIERSPLIT 06/12: thong ke Dashboard chi Premium; may chu gui loi tu choi goi chung (dashboard_locked), man hien khoi moi nang cap san co. */
       if (d.dashboard_locked) return U3.fix(UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked }));
@@ -266,8 +273,7 @@
       what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(2) + UI.skCard(80)),
       errorHtml: function (e) { return U3.failure(e, 'Không tải được dashboard'); },
       empty: UI.emptyState('chart', 'Chưa có số liệu', 'Số liệu sẽ hiện khi ' + UI.address() + ' có căn hoặc lịch xem.',
-        '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>'),
-      onData: weekLoad
+        '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>')
     });
     /* Doi tab: ve lai ca bon o + sparkline tu du lieu da co, khong goi mang them. */
     ctx.el.addEventListener('click', function (e) {
@@ -275,7 +281,6 @@
       PF.haptic.select();
       cur = tab.getAttribute('data-range');
       body.innerHTML = dashBody(last);
-      weekLoad();
     });
     return { buttons: function () { return {}; } };
   });

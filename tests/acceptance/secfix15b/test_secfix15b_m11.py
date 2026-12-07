@@ -82,7 +82,8 @@ def test_renter_bot_drops_messages_past_20_a_minute_and_warns_once(env):
 
 def test_too_fast_text_exists_in_every_renter_language():
     from renter import renter_text
-    assert renter_text.get("too_fast", "en") == "You're sending messages too fast — please wait a minute."
+    # RENTERCOPY 07/12 (C9, Khanh duyệt): the approved English line
+    assert renter_text.get("too_fast", "en") == "I'm getting a lot of messages at once. Please wait about a minute, then send again."
     seen = {renter_text.get("too_fast", lang) for lang in ("en", "vi", "ru", "zh", "ko")}
     assert len(seen) == 5, "co ngon ngu dung lai cau tieng Anh"
 

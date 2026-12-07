@@ -937,6 +937,20 @@ def setup_logging(tn_var: str) -> None:
     logging.getLogger("telegram").setLevel(logging.WARNING)
 
 
+def ensure_topics(run=subprocess.run) -> int | None:
+    """TGFIX 07/12: chu de moi them vao tgkit.ops_topics.KEYS (vd «Hỗ trợ») chi duoc tao khi ai do chay `ensure` bang
+    tay, nen tin cua no roi vao dong chung. Luc khoi dong (deploy.sh khoi dong lai bot nay) goi `ensure-missing` trong
+    release dang chay (cwd = WorkingDirectory): chi tao chu de con thieu khi chu de DA bat. Loi gi cung chi ghi log."""
+    try:
+        done = run([sys.executable, "-m", "tgkit.ops_topics", "ensure-missing"], cwd=os.getcwd(),
+                   capture_output=True, text=True, timeout=60)
+        log.info("ops_topics ensure-missing: rc=%s %s", done.returncode, (done.stdout or "").strip()[:200])
+        return done.returncode
+    except Exception as exc:  # noqa: BLE001 - never blocks the bot start
+        log.warning("ops_topics ensure-missing failed (%s)", type(exc).__name__)
+        return None
+
+
 def main() -> int:
     global CFG
     try:
@@ -950,6 +964,7 @@ def main() -> int:
         return 2
     setup_logging(CFG.tn_var)
     log.info("khoi dong bot dieu hanh, admin=%s", CFG.admin_id)
+    ensure_topics()
     build_app(token).run_polling(allowed_updates=["message", "callback_query"])
     return 0
 

@@ -301,6 +301,10 @@ def confirm_card(renter, text=FULL_EN):
     """A typed request that reaches the confirm card; returns the bubble carrying rb:ok."""
     renter.say(text)
     bubble = renter.newest_with("rb:ok:")
+    asked = renter.newest_with("rb:mi:")
+    if bubble is None and asked is not None:    # RENTERCOPY 07/12: the typed road asks the move-in date; "not sure"
+        renter.tap(asked, "rb:mi:%s:unsure" % draft_of(renter.uid)["token"])
+        bubble = renter.newest_with("rb:ok:")
     assert bubble is not None, "harness: a fully readable request reaches the confirm card"
     return bubble
 
