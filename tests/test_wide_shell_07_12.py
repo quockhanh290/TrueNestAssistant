@@ -441,3 +441,106 @@ def test_new_files_obey_grep_gates():
             continue
         for part in sel.split(","):
             assert 'html[data-shell="wide"]' in part, part
+
+
+# ---- 11. §13 (Khanh duyet anh 07/12): 5 cho lech sau vong anh r4 ----
+
+def test_dashboard_uses_wide_column_at_1440(browser, world):
+    """§13.1: Dashboard 1440 rong toi 1120px, khong dung o ~824px."""
+    page, _ = _open(browser, world, "/dashboard", 1440)
+    page.wait_for_timeout(1200)
+    w = page.evaluate("""()=>{var v=[...document.querySelectorAll('#app>section.view[data-pane]')].filter(e=>!e.hidden).pop();
+      var kids=[...v.children].filter(e=>!e.classList.contains('tn-page-header'));
+      return Math.max(...kids.map(e=>e.getBoundingClientRect().width))}""")
+    assert 1000 <= w <= 1121, w
+    page.context.close()
+
+
+def test_listing_detail_two_columns_follow_pane_width(browser, world):
+    """§13.2: hai cot chi tiet can tinh theo be rong o chi tiet, khong theo cua so.
+    Kieu luoi o 1440 lam o chi tiet hep (~640px) -> mot cot: khoi gia nam duoi anh."""
+    page, _ = _open(browser, world, "/listings", 1440, init="localStorage.setItem('tn3.list','luoi');")
+    page.wait_for_selector('section.view[data-pane="detail"] .tn-dh', timeout=5000)
+    page.wait_for_timeout(600)
+    r = page.evaluate("""()=>{var d=document.querySelector('section.view[data-pane="detail"]:not([hidden])');
+      var h=d.querySelector('.tn-hero').getBoundingClientRect(), p=d.querySelector('.tn-dh').getBoundingClientRect();
+      return {heroBottom:h.bottom, priceTop:p.top, paneW:d.getBoundingClientRect().width}}""")
+    assert r["paneW"] < 760, r
+    assert r["priceTop"] >= r["heroBottom"] - 1, r
+    page.context.close()
+    # kieu chat o 1440 (o chi tiet rong) van giu hai cot
+    page, _ = _open(browser, world, "/listings", 1440)
+    page.wait_for_selector('section.view[data-pane="detail"] .tn-dh', timeout=5000)
+    page.wait_for_timeout(600)
+    r = page.evaluate("""()=>{var d=document.querySelector('section.view[data-pane="detail"]:not([hidden])');
+      var h=d.querySelector('.tn-hero').getBoundingClientRect(), p=d.querySelector('.tn-dh').getBoundingClientRect();
+      return {heroRight:h.right, priceLeft:p.left}}""")
+    assert r["priceLeft"] >= r["heroRight"] - 1, r
+    page.context.close()
+
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_open_row_is_marked_current(browser, world, width):
+    """§13.3: dong dang mo o o chi tiet duoc danh dau aria-current va to nen khac dong thuong."""
+    page, _ = _open(browser, world, "/listings", width)
+    page.wait_for_selector('section.view[data-pane="detail"]', timeout=5000)
+    page.wait_for_timeout(500)
+    r = page.evaluate("""()=>{var det=document.querySelector('section.view[data-pane="detail"]:not([hidden])').getAttribute('data-path');
+      var rows=[...document.querySelectorAll('section.view[data-pane="list"]:not([hidden]) [data-go]')].filter(a=>a.getAttribute('data-go').split('?')[0]===det);
+      var cur=[...document.querySelectorAll('section.view[data-pane="list"]:not([hidden]) [data-go][aria-current]')];
+      var other=[...document.querySelectorAll('section.view[data-pane="list"]:not([hidden]) a.v3-lr')].find(a=>a.getAttribute('data-go')!==det);
+      return {n:rows.length, cur:cur.map(a=>a.getAttribute('data-go')), det:det,
+        bgCur: rows.length?getComputedStyle(rows[0]).backgroundColor:'', bgOther: other?getComputedStyle(other).backgroundColor:''}}""")
+    assert r["n"] >= 1 and r["cur"] == [r["det"]], r
+    assert r["bgCur"] != r["bgOther"], r
+    # bam dong khac -> dau chuyen sang dong moi
+    page.locator('section.view[data-pane="list"] a.v3-lr').nth(1).click()
+    page.wait_for_timeout(600)
+    cur = page.evaluate("""()=>[...document.querySelectorAll('section.view[data-pane="list"]:not([hidden]) [data-go][aria-current]')].map(a=>a.getAttribute('data-go'))""")
+    det = _pane(page, "detail")["path"]
+    assert cur == [det], (cur, det)
+    page.context.close()
+
+
+@pytest.mark.parametrize("path,label", [("/listings", "Quản lý căn"), ("/clients", "Quản lý khách")])
+def test_list_pane_title_matches_rail_label(browser, world, path, label):
+    """§13.4: dau o danh sach ghi dung ten muc tren menu trai."""
+    page, _ = _open(browser, world, path, 1440)
+    page.wait_for_timeout(800)
+    t = page.locator('section.view[data-pane="list"]:not([hidden]) .tn-page-header').inner_text().split("\n")[0].strip()
+    assert t == label, t
+    page.context.close()
+
+
+@pytest.mark.parametrize("path", ["/dashboard", "/settings", "/viewings"])
+def test_page_title_not_repeated_below_pane_header(browser, world, path):
+    """§13.4: ten man khong lap lai lan hai (h1 lon) ngay duoi dau o."""
+    page, _ = _open(browser, world, path, 1440)
+    page.wait_for_timeout(1500)
+    r = page.evaluate("""()=>{var out=[];document.querySelectorAll('#app>section.view[data-pane]:not([hidden])').forEach(v=>{
+      var hd=v.querySelector('.tn-page-header'); if(!hd) return; var t=hd.innerText.split('\\n')[0].trim();
+      var dup=[...v.querySelectorAll('h1,h2')].filter(h=>!hd.contains(h)&&h.offsetParent!==null&&h.innerText.trim()===t);
+      if(dup.length) out.push(t)}); return out}""")
+    assert r == [], r
+    page.context.close()
+
+
+def test_marked_head_actions_move_into_detail_header_when_wide(browser, world):
+    """§13.5: khoi [data-head-actions] cua trang chi tiet nam trong dau o khi khung wide; 390 giu nguyen trong than."""
+    script = """()=>{var A=window.TrueNestApp;
+      A.route('/zzhead','ZZ',function(ctx){ctx.el.insertAdjacentHTML('beforeend','<a class="v3-lr" data-go="/zzhead/3" href="#">zz</a>');return {}});
+      A.route('/zzhead/:id','ZZ chi tiet',function(ctx){ctx.el.insertAdjacentHTML('beforeend','<div class="zz-body"><p>det</p><div data-head-actions><button type="button" class="zz-act">Doi gio</button></div></div>');return {}});
+      A.go('/zzhead/3')}"""
+    page, errs = _open(browser, world, "/listings", 1440)
+    page.evaluate(script)
+    page.wait_for_timeout(800)
+    inside = page.evaluate("""()=>{var b=document.querySelector('section.view[data-path="/zzhead/3"]:not([hidden]) .zz-act');
+      return !!b && !!b.closest('.tn-page-header')}""")
+    assert inside
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(600)
+    back = page.evaluate("""()=>{var b=document.querySelector('section.view[data-path="/zzhead/3"] .zz-act');
+      return !!b && !b.closest('.tn-page-header') && !!b.closest('.zz-body')}""")
+    assert back
+    assert errs == []
+    page.context.close()

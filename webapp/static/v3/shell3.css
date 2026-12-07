@@ -39,9 +39,16 @@ html[data-shell="wide"] section.view[data-pane]>.tn-page-header .actionbar__btn{
 html[data-shell="wide"] section.view[data-pane].view--has-actionbar{padding-bottom:0}
 html[data-shell="wide"] section.view[data-pane="list"]>.tn-page-header .actionbar{display:none}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-hub [data-nav]{display:none}
-html[data-shell="wide"] section.view[data-pane="main"]>:not(.tn-page-header):not(:has(.v3-dash)),html[data-shell="wide"] section.view[data-pane="detail"]>:not(.tn-page-header):not(.v3-detail){max-width:880px;margin-left:24px;margin-right:0}
+html[data-shell="wide"] section.view[data-pane="main"]>:not(.tn-page-header):not(.v3-dash):not(:has(.v3-dash)),html[data-shell="wide"] section.view[data-pane="detail"]>:not(.tn-page-header):not(.v3-detail){max-width:880px;margin-left:24px;margin-right:0}
 html[data-shell="wide"] section.view[data-pane="detail"]>.v3-detail{max-width:1000px;margin-left:24px;margin-right:0}
 html[data-shell="wide"] section.view[data-pane="main"] .tn-btn--wide,html[data-shell="wide"] section.view[data-pane="detail"] .tn-btn--wide,html[data-shell="wide"] section.view[data-pane="main"] .kh-act .tn-btn,html[data-shell="wide"] section.view[data-pane="main"] .v3-brg__acts .tn-btn{max-width:360px}
+html[data-shell="wide"] section.view[data-pane="detail"]{container-type:inline-size;container-name:wdetail}
+html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail{display:block}
+html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero{margin-bottom:12px}
+html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero .tn-hero,html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero img{aspect-ratio:auto;height:260px;width:100%;object-fit:cover}
+html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-facts{margin-top:12px}
+html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div{columns:1}
+@container wdetail (min-width:760px){
 html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:24px;align-items:start}
 html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>*{grid-column:1/-1}
 html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero{grid-column:1;grid-row:1/4;margin:0}
@@ -55,6 +62,10 @@ html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div{columns:2;co
 html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>*{break-inside:avoid}
 html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>.tn-sec{break-after:avoid}
 html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>:first-child{margin-top:0}
+}
+html[data-shell="wide"] [data-dup-title]{display:none}
+html[data-shell="wide"] section.view[data-pane="list"] [data-go][aria-current="true"]{background:var(--c-accent-soft)}
+html[data-shell="wide"] section.view[data-pane="detail"] .tn-page-header [data-head-actions]{display:flex;flex:none;gap:8px;margin:0;padding:0}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash{max-width:1120px;margin:0 auto;padding:20px 28px 32px}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash>div{columns:2;column-gap:24px}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash>div>*{break-inside:avoid}
@@ -68,9 +79,6 @@ html[data-shell="wide"][data-list="luoi"] #app.app:has(>section.view[data-pane="
 html[data-shell="wide"][data-list="luoi"] section.view[data-pane="list"] .v3-lst{grid-template-columns:minmax(0,1fr)}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash .v3-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash .v3-tile{overflow-wrap:anywhere}
-html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero .tn-hero,html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero img{aspect-ratio:auto;height:260px}
-html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-facts{margin-top:12px}
-html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div{columns:1}
 html[data-shell="wide"] #app.app{grid-template-columns:72px minmax(0,1fr)}
 html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:72px 388px minmax(0,1fr)}
 html[data-shell="wide"] .dk-brand{justify-content:center;padding:2px 0 18px}
@@ -79,6 +87,4 @@ html[data-shell="wide"] .dk-rail__label{display:none}
 html[data-shell="wide"] .dk-rail__val{display:none}
 html[data-shell="wide"] .dk-today{display:none}
 html[data-shell="wide"] a.dk-rail__item{justify-content:center;padding:8px 0}
-html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail{display:block}
-html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail>.tn-detail__hero{margin-bottom:12px}
 }

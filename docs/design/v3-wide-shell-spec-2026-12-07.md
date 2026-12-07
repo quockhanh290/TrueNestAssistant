@@ -153,3 +153,23 @@ cuộn); ô phải trống «Chọn một mục» như điện thoại lọt gi�
 7. **Dashboard 900–1199**: 4 ô số liệu về lưới 2×2 (nhãn không xuống quá 2 dòng).
 8. **Trang chính 1440 không kẹt khung xương**: rail và hub gọi `API.today()`/`API.profile()` dùng chung một lời gọi
    (không gọi đôi); test chờ tối đa 5 giây phải hết `[aria-label="Đang tải"]` trong ô main.
+
+## 13. Bổ sung sau vòng ảnh r4 (Khanh: «Sửa đi», 07/12)
+
+1. **Dashboard ở ≥1200** dùng cột rộng tới 1120px. Luật 880px của §12.4 không áp cho Dashboard. Ở 900–1199 giữ lưới 2×2.
+2. **Hai cột chi tiết căn tính theo bề rộng ô chi tiết**, không theo cửa sổ: dùng container query trên ô chi tiết.
+   - Ô từ 760px trở lên: hai cột như §7.
+   - Ô hẹp hơn: một cột, ảnh cao 260px, khối giá nằm dưới ảnh.
+   - Ví dụ: kiểu `luoi` ở 1440 làm ô chi tiết còn khoảng 640px, nên chi tiết chuyển sang một cột.
+3. **Dòng đang mở được đánh dấu.**
+   - Trong ô danh sách, dòng `[data-go]` có đường dẫn (bỏ query) trùng `data-path` của ô chi tiết mang `aria-current="true"`, nền là token chọn (cùng màu nền mục đang chọn của rail).
+   - Chỉ một dòng được đánh dấu. Đổi chi tiết thì dấu chuyển theo, đóng chi tiết thì bỏ dấu.
+   - Khung tự làm việc này, trang không phải sửa.
+4. **Tiêu đề không lặp.**
+   - Đầu ô danh sách của một gốc mục ghi đúng nhãn của mục đó trên rail («Quản lý căn», «Quản lý khách»…).
+   - Đầu ô chi tiết ghi «Chi tiết» + tên mục viết thường chữ đầu, ví dụ «Chi tiết căn», «Chi tiết khách»; nếu route có tiêu đề riêng khác «TrueNest» thì dùng tiêu đề đó.
+   - Khi khung wide bật, `h1`/`h2` trong view có chữ trùng đầu ô thì bị ẩn (chỉ CSS/thuộc tính dưới `html[data-shell="wide"]`; 390px không đổi).
+5. **Nút của trang đi lên đầu ô.**
+   - Trang chi tiết nào có cụm nút hành động trong thân thì gắn thuộc tính `data-head-actions` cho khối đó.
+   - Khi khung wide bật, khung chuyển khối đó vào `.tn-page-header` của view. Thu nhỏ dưới 900px thì trả khối về đúng chỗ cũ trong thân.
+   - Lượt này áp cho chi tiết buổi xem (`pages-viewings.js`, khối `.v3-vw__act`). Thuộc tính không đổi gì ở 390px.

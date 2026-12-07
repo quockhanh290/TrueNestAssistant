@@ -44,7 +44,78 @@
       host.appendChild(empty);
     }
   }
+  /* §13.3-§13.5: dau dong dang mo, an h1/h2 trung dau o, dua nut cua trang len dau o. Chi chay khi khung wide bat. */
+  var ticks = 0, timer = null;
+  function panes() {
+    return Array.prototype.slice.call(doc.querySelectorAll('#app>section.view[data-pane]')).filter(function (v) { return !v.hidden; });
+  }
+  function textOf(node) { return String(node && node.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function markCurrent(list, detail) {
+    var want = detail ? String(detail.getAttribute('data-path') || '').split('?')[0] : '', done = false;
+    Array.prototype.slice.call(list.querySelectorAll('[data-go]')).forEach(function (row) {
+      var ok = !done && want && String(row.getAttribute('data-go') || '').split('?')[0] === want;
+      if (ok) { done = true; if (row.getAttribute('aria-current') !== 'true') row.setAttribute('aria-current', 'true'); }
+      else if (row.hasAttribute('aria-current')) row.removeAttribute('aria-current');
+    });
+  }
+  function hideDupTitles(view) {
+    var head = view.querySelector('.tn-page-header'), title = head ? textOf(head.querySelector('[data-page-title]')) : '';
+    Array.prototype.slice.call(view.querySelectorAll('h1,h2')).forEach(function (h) {
+      if (head && head.contains(h)) return;
+      if (title && textOf(h) === title) h.setAttribute('data-dup-title', '');
+      else if (h.hasAttribute('data-dup-title')) h.removeAttribute('data-dup-title');
+    });
+  }
+  function liftActions(view) {
+    var head = view.querySelector('.tn-page-header');
+    if (!head) return;
+    Array.prototype.slice.call(view.querySelectorAll('[data-head-actions]')).forEach(function (block) {
+      if (head.contains(block)) return;
+      Array.prototype.slice.call(head.querySelectorAll('[data-head-actions]')).forEach(function (old) {
+        if (old._tnHome && old._tnHome.parentNode) old._tnHome.parentNode.removeChild(old._tnHome);
+        old.parentNode.removeChild(old);
+      });
+      var home = doc.createComment('head-actions');
+      block.parentNode.insertBefore(home, block);
+      block._tnHome = home;
+      var bar = head.querySelector('.actionbar');
+      head.insertBefore(block, bar || null);
+    });
+  }
+  function restoreActions() {
+    Array.prototype.slice.call(doc.querySelectorAll('.tn-page-header [data-head-actions]')).forEach(function (block) {
+      var home = block._tnHome;
+      if (home && home.parentNode) { home.parentNode.insertBefore(block, home); home.parentNode.removeChild(home); }
+      block._tnHome = null;
+    });
+  }
+  function decorate() {
+    if (!state.enabled) return;
+    var vs = panes(), list = null, detail = null;
+    vs.forEach(function (v) {
+      var kind = v.getAttribute('data-pane');
+      if (kind === 'list') list = v; else if (kind === 'detail') detail = v;
+      hideDupTitles(v);
+      if (kind === 'detail') liftActions(v);
+    });
+    if (list) markCurrent(list, detail);
+  }
+  function stopTicks() { if (timer) { root.clearInterval(timer); timer = null; } }
+  function schedule() {
+    ticks = 0;
+    decorate();
+    if (timer || !state.enabled) return;
+    timer = root.setInterval(function () {
+      ticks += 1;
+      decorate();
+      if (ticks >= 48 || !state.enabled) stopTicks();
+    }, 250);
+  }
+  doc.addEventListener('click', function () { if (state.enabled) schedule(); });
+
   function remove() {
+    stopTicks();
+    restoreActions();
     if (rail && rail.parentNode) rail.parentNode.removeChild(rail);
     if (empty && empty.parentNode) empty.parentNode.removeChild(empty);
     rail = null; empty = null;
@@ -66,6 +137,7 @@
     ensure();
     empty.hidden = !state.empty;
     paintRail();
+    schedule();
   }
 
   /* §12.8: rail va trang chinh dung chung MOT loi goi dang bay (today/profile); chi khi khung wide dang bat. */

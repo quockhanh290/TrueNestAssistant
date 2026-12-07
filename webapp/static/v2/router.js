@@ -89,20 +89,34 @@
     return entry;
   }
 
+  function navLabel(path) {
+    var nav = root.TrueNestV3Nav, items = nav && nav.items ? nav.items({ counts: {} }, {}) : [];
+    for (var i = 0; i < items.length; i++) if (items[i].to === path) return items[i].label;
+    return '';
+  }
   function titleFor(entry, data) {
     var title = entry.title;
     if (typeof title === 'function') title = title(data);
     /* RENTERLANG 03/12: route khong tieu de (man khach thue, /pick) hien thanh nay toi khi trang tu ve; ten thuong hieu
      * khong phu thuoc ngon ngu, thay "Trang" tieng Viet ma khach en/ru/zh/ko tung thay khi lenh lay chu con cho. */
     title = String(title || 'TrueNest');
-    /* WIDE 07/12 §12.5: o chi tiet khong ghi ten app; lay ten muc cua danh sach cha. */
+    /* WIDE 07/12 §12.5 + §13.4: o danh sach ghi dung nhan rail; o chi tiet khong ghi ten app. */
+    if (shellOn() && isRootEntry(entry) && hasDynamicChild(entry.path)) {
+      var label = navLabel(entry.path);
+      if (label) title = label;
+    }
     if (title === 'TrueNest' && shellOn() && hasKeys(entry)) {
       var parent = rootBelow(entry);
-      if (parent && parent !== entry) title = 'Chi tiết · ' + titleFor(parent, null);
+      if (parent && parent !== entry) {
+        var base = navLabel(parent.path) || titleFor(parent, null);
+        base = String(base).replace(/^Quản lý\s+/, '');
+        title = 'Chi tiết ' + base.charAt(0).toLowerCase() + base.slice(1);
+      }
     }
     return title;
   }
   function setTitle(entry, data) {
+    entry.titleData = data;
     var title = titleFor(entry, data), node = entry.el.querySelector('[data-page-title]');
     if (node) node.textContent = title;
   }
@@ -321,7 +335,9 @@
     });
     if (enabled) stack.forEach(function (s) {
       var node = s.el.querySelector && s.el.querySelector('[data-page-title]');
-      if (node && node.textContent === 'TrueNest' && !s.el.hidden) node.textContent = titleFor(s, null);
+      if (!node || s.el.hidden) return;
+      var next = titleFor(s, s.titleData);
+      if (node.textContent !== next) node.textContent = next;
     });
     if (root.TrueNestWideShell) root.TrueNestWideShell.sync({ enabled: enabled, empty: empty, active: list ? list.path : e.path });
     if (enabled && empty && top() === list && stack.length === 1) scheduleAutoOpen(list);
