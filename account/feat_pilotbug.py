@@ -86,14 +86,14 @@ def _fb_state(ctx):
 
 
 def drop_wait(ctx):
-    """Lệnh khác chạy thì huỷ mọi chờ của PILOTBUG (báo lỗi + chữ trả lời)."""
+    """Lệnh khác chạy thì hủy mọi chờ của PILOTBUG (báo lỗi + chữ trả lời)."""
     had = bool(ctx.user_data.pop(STATE_BUG, None))
     had = bool(ctx.user_data.pop(STATE_FB, None)) or had
     return had
 
 
 async def drop_wait_on_command(update, ctx):
-    """Đăng ký ở bot.py (nhóm riêng): gõ lệnh nào ngoài /baoloi, /huy cũng huỷ chờ; lệnh vẫn chạy bình thường."""
+    """Đăng ký ở bot.py (nhóm riêng): gõ lệnh nào ngoài /baoloi, /huy cũng hủy chờ; lệnh vẫn chạy bình thường."""
     text = (getattr(update.message, "text", "") or "").split()
     name = text[0].split("@")[0].lower() if text else ""
     if name in ("/baoloi", "/hotro", "/huy"):
@@ -110,20 +110,20 @@ async def cmd_baoloi(update, ctx):
     for i in range(0, len(names), 2):
         rows.append([InlineKeyboardButton(name, callback_data="pb:c:" + key) for key, name in names[i:i + 2]])
     rows.append([_app_button(APP_REPORT_BUTTON, "/report")])
-    rows.append([InlineKeyboardButton("Huỷ", callback_data="pb:x")])
+    rows.append([InlineKeyboardButton("Hủy", callback_data="pb:x")])
     await update.message.reply_text(
         f"{_cap(p)} gặp lỗi gì? Chọn một mục bên dưới. Cần gửi kèm ảnh chụp màn hình thì bấm «{APP_REPORT_BUTTON}».",
         reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def cmd_huy(update, ctx):
-    """/huy: đang chờ phiếu hỗ trợ thì S6 (HOTRO); đang chờ chữ trả lời phản hồi thì huỷ (B5); không thì đường cũ."""
+    """/huy: đang chờ phiếu hỗ trợ thì S6 (HOTRO); đang chờ chữ trả lời phản hồi thì hủy (B5); không thì đường cũ."""
     from account import feat_hotro
     if await feat_hotro.cmd_huy(update, ctx):
         return
     if _state(ctx) or _fb_state(ctx):
         drop_wait(ctx)
-        await update.message.reply_text("Đã huỷ báo lỗi.")
+        await update.message.reply_text("Đã hủy báo lỗi.")
         return
     from listings import feat_listings
     await feat_listings.cmd_cancel_addphoto(update, ctx)
@@ -187,7 +187,7 @@ async def on_callback(update, ctx):
     kind = parts[1] if len(parts) > 1 else ""
     if kind == "x":
         drop_wait(ctx)
-        await ctx.bot.send_message(chat_id=uid, text="Đã huỷ báo lỗi.")
+        await ctx.bot.send_message(chat_id=uid, text="Đã hủy báo lỗi.")
     elif kind == "c" and len(parts) == 3 and parts[2] in pilot_bugs.CAT_NAME:
         drop_wait(ctx)
         ctx.user_data[STATE_BUG] = {"cat": parts[2], "until": _now() + WAIT_SECONDS}

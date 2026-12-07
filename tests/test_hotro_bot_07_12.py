@@ -150,7 +150,7 @@ def test_hotro_asks_eleven_categories_then_saves_s4_and_o1(h):
     out = command(h, "hotro")
     assert texts(out) == ["Anh cần hỗ trợ về việc gì? Chọn một mục bên dưới."]
     flat = [x for row in labels(out) for x in row]
-    assert flat == CATS + ["📱 Mở trong app", "Huỷ"]
+    assert flat == CATS + ["📱 Mở trong app", "Hủy"]
     s2 = tap(h, out, "Đăng căn và ảnh")
     assert texts(s2) == ["Mục: Đăng căn và ảnh. Anh gõ một tin kể việc cần hỗ trợ, gửi kèm tối đa 3 ảnh nếu có. Gõ /huy để bỏ."]
     s4 = h.text(OWNER, "Gửi bài căn 2PN Hải Châu, bot đọc giá 8 triệu thành 80 triệu")
@@ -223,14 +223,14 @@ def test_photo_with_caption_opens_the_ticket(h):
 # ---------------------------------------------------------------- ý 7: không im lặng
 def test_cancel_expiry_and_db_error_each_answer_once(h, monkeypatch):
     out = command(h, "hotro")
-    assert texts(tap(h, out, "Huỷ")) == ["Đã huỷ yêu cầu hỗ trợ."]
+    assert texts(tap(h, out, "Hủy")) == ["Đã hủy yêu cầu hỗ trợ."]
     tap(h, command(h, "hotro"), "Lịch xem và nhắc")
-    assert texts(command(h, "huy")) == ["Đã huỷ yêu cầu hỗ trợ."]
+    assert texts(command(h, "huy")) == ["Đã hủy yêu cầu hỗ trợ."]
     # hết 10 phút: tin kế tiếp nhận S5 một lần rồi đọc bình thường, không thành yêu cầu
     tap(h, command(h, "hotro"), "Lịch xem và nhắc")
     h.ctx(OWNER).user_data["hotro"]["until"] = 0
     out = h.text(OWNER, "Câu này đến sau 10 phút")
-    assert texts(out)[0] == "Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì anh gõ /hotro lại nhé."
+    assert texts(out)[0] == "Yêu cầu hỗ trợ chưa gửi nên em đã hủy. Cần thì anh gõ /hotro lại nhé."
     assert texts(out).count(texts(out)[0]) == 1 and not tickets(h)
     # lỗi ghi DB: S12, chờ vẫn giữ, gửi lại thì thành yêu cầu
     tap(h, command(h, "hotro"), "Câu hỏi hoặc góp ý khác")

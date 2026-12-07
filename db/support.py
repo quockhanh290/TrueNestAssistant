@@ -84,8 +84,8 @@ def text(code, pn=None, **kw):
                 f"ảnh nếu có. TrueNest sẽ xem và trả lời qua bot. Gõ /huy để bỏ."),
         "S3": f"Em đã nhận {n} ảnh. {P} gõ thêm một tin mô tả để em gửi yêu cầu.",
         "S4": f"Em đã gửi yêu cầu #{so} ({cat}) cho TrueNest. Có trả lời em sẽ nhắn {pn} ngay tại đây.",
-        "S5": f"Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì {pn} gõ /hotro lại nhé.",
-        "S6": "Đã huỷ yêu cầu hỗ trợ.",
+        "S5": f"Yêu cầu hỗ trợ chưa gửi nên em đã hủy. Cần thì {pn} gõ /hotro lại nhé.",
+        "S6": "Đã hủy yêu cầu hỗ trợ.",
         "S7": f"💬 TrueNest trả lời yêu cầu #{so} ({cat}):\n«{kw.get('reply', '')}»",
         "S8": f"{P} gõ một tin hỏi thêm về yêu cầu #{so}, em gửi tiếp cho TrueNest.",
         "S8b": f"Em đã gửi thêm vào yêu cầu #{so}.",
@@ -113,7 +113,7 @@ def text(code, pn=None, **kw):
 
 # Nút (bot + ops)
 BTN_OPEN_APP = "📱 Mở trong app"
-BTN_CANCEL = "Huỷ"
+BTN_CANCEL = "Hủy"
 BTN_SEE = "📱 Xem yêu cầu"
 BTN_MORE = "💬 Hỏi thêm"
 BTN_DONE = "✅ Đã xong"
