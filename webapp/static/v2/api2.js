@@ -323,11 +323,13 @@
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
     pay: function () { return request('GET', '/api/pay'); },
+    credit: function () { return request('GET', '/api/credit'); },
     /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */
     terms: function () { return request('GET', '/api/terms'); },
     legal: function (kind, lang) { return request('GET', '/api/legal', { doc: kind, lang: lang || 'vi' }); },
     acceptTerms: function (body) { return request('POST', '/api/terms/accept', null, body); },
     payBill: function (file, manual) { return uploadBytes('/api/pay/bill' + (manual ? '?manual=1' : ''), file); },
+    creditTopup: function (amount, file) { return uploadBytes('/api/credit/topup?amount=' + encodeURIComponent(amount), file); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },
     /** GET /api/shares[?client_id=] -> { shares: [{token,title,client_id,client_name,listing_count,view_count,booking_count,created_at,expires_at,cancelled,expired}] } (404 khi khách không phải của mình) */

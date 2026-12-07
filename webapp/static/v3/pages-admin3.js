@@ -58,6 +58,7 @@
     LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
     TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
     PILOT_MODE: 'flask', PAYMENT_SAFE_MODE: 'shield', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
+    SPONSOR_ENABLED: 'wallet', SPONSOR_PRICE_VND: 'circleDollar', SPONSOR_MIN_TOPUP_VND: 'wallet',
     TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge',
     DEBTGATE_ENABLED: 'lock', DEBT_GRACE_DAYS: 'calendarClock', BRIDGE_ZALO_ENABLED: 'link', BRIDGE_WA_ENABLED: 'link'
   };
@@ -392,6 +393,7 @@
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.';
         /* PAYSAFE: hai câu chép nguyên văn db/paysafe_text.py ADMIN_CONFIRM_ON_VI / ADMIN_CONFIRM_OFF_VI (test so). */
         if (it.key === 'PAYMENT_SAFE_MODE') return next ? 'Bật chế độ an toàn? Bot và mini app sẽ ẩn giá và chuyển khoản của gói Premium.' : 'Tắt chế độ an toàn? Bot và mini app hiện lại giá và chuyển khoản như cũ.';
+        if (it.key === 'SPONSOR_ENABLED') return next ? 'Bật căn tài trợ? Môi giới sẽ nạp được credit quảng cáo.' : 'Tắt căn tài trợ? Màn nạp credit sẽ ẩn; số dư của môi giới giữ nguyên.';
         return termsAsk(it, next, terms) || 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
       }
       function send(call) {
@@ -465,13 +467,18 @@
       var mine = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return menuOf(x) === gid; });
       var nav = navRows(gid, d);
       if (!mine.length && !nav.length && !kex) return EMPTY_SETTINGS();
-      var list = mine.map(valRow).concat(nav);
+      var sponsor = mine.filter(function (it) { return it.key === 'SPONSOR_ENABLED' || it.key === 'SPONSOR_PRICE_VND' || it.key === 'SPONSOR_MIN_TOPUP_VND'; });
+      var ordinary = mine.filter(function (it) { return sponsor.indexOf(it) < 0; });
+      var list = ordinary.map(valRow).concat(nav);
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
       if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
       var tc = d.terms_check, warn = (tc && tc.mismatch || []).filter(function (k) { return all[k] && menuOf(all[k]) === gid; })
         .map(function (k) { return hint(termsNote(all[k], tc)); }).join('');
-      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + UI.sec(g.sub) + U3.rows(list) + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
+      var groups = gid === 'money'
+        ? UI.sec('Thanh toán') + U3.rows(list) + (sponsor.length ? UI.sec('Căn tài trợ') + U3.rows(sponsor.map(valRow)) : '')
+        : UI.sec(g.sub) + U3.rows(list);
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + groups + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }

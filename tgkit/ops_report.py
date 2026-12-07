@@ -548,6 +548,14 @@ def _parser():
         bill = sub.add_parser(name)
         bill.add_argument("deal", type=_deal_id_arg)
         bill.add_argument("token", nargs="?", type=_bill_token_arg)
+    grant = sub.add_parser("credit-grant")
+    grant.add_argument("id", type=_telegram_id_arg)
+    grant.add_argument("credits", type=int)
+    grant.add_argument("note", nargs="?", default=None)
+    adjust = sub.add_parser("credit-adjust")
+    adjust.add_argument("id", type=_telegram_id_arg)
+    adjust.add_argument("credits", type=int)
+    adjust.add_argument("note")
     sub.add_parser("deallog")
     sub.add_parser("act-scan")
     act = sub.add_parser("act")
@@ -575,7 +583,8 @@ def _print(text):
     print(text)
 
 
-_BILLING_COMMANDS = ("premium-list", "premium-approve", "premium-reject", "bill-confirm", "bill-reject", "deallog")
+_BILLING_COMMANDS = ("premium-list", "premium-approve", "premium-reject", "bill-confirm", "bill-reject", "deallog",
+                     "credit-grant", "credit-adjust")
 
 
 def _billing_command(args, now):
@@ -588,6 +597,24 @@ def _billing_command(args, now):
         return 0
     if cmd == "deallog":
         _print(admin_billing.deallog_text(now))
+        return 0
+    if cmd in ("credit-grant", "credit-adjust"):
+        import db
+        from account import sponsor_text
+        try:
+            if cmd == "credit-grant":
+                db.sponsor_credit.grant(args.id, args.credits, actor="ops", note=args.note)
+                total = db.sponsor_credit.available(args.id)
+                db.queue_notification("admin_action_notice", payload={
+                    "broker_id": args.id,
+                    "text": sponsor_text.SC11.format(n=args.credits, tong=total),
+                })
+            else:
+                db.sponsor_credit.adjust(args.id, args.credits, actor="ops", note=args.note)
+        except ValueError as exc:
+            _print(json.dumps({"ok": False, "kind": str(exc), "text": str(exc)}, ensure_ascii=False))
+            return 0
+        _print(json.dumps({"ok": True, "kind": cmd, "text": "ok"}, ensure_ascii=False))
         return 0
     if cmd == "premium-approve":
         res = admin_billing.approve_premium(args.id, args.tier)

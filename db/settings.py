@@ -105,6 +105,13 @@ REGISTRY: dict[str, Spec] = {
     # db.gate.payment_safe_mode(). Fallback: env PAYMENT_SAFE_MODE=1 + restart.
     "PAYMENT_SAFE_MODE": _s("bool", False, "money", paysafe_text.ADMIN_LABEL_VI, paysafe_text.ADMIN_HELP_VI,
                             money=True),
+    "SPONSOR_ENABLED": _s("bool", False, "money", "Căn tài trợ",
+                           "Bật thì môi giới gửi được căn tài trợ cho khách đã đồng ý nhận; tắt thì ẩn mục tài trợ và không trừ credit "
+                           "của căn chưa được mở.", money=True),
+    "SPONSOR_PRICE_VND": _s("int", 5_000, "money", "Giá căn tài trợ", "", "₫", 1_000, 1_000_000,
+                             money=True),
+    "SPONSOR_MIN_TOPUP_VND": _s("int", 50_000, "money", "Nạp tối thiểu", "", "₫", 10_000, 10_000_000,
+                                 money=True),
     "PREMIUM_PRICE_VND": _s("int", 149_000, "money", "Giá Premium",
                             "Giá một tháng Premium.",
                             "₫/tháng", 10_000, 5_000_000, money=True),
@@ -239,7 +246,8 @@ MENU_OF = {
     "TRUENEST_FEE_ENABLED": "switch", "TRANSLATION_ENABLED": "switch", "LISTING_AI": "switch",
     "REPLY_AI": "switch", "DESC_AI": "switch",
     "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money", "PAYMENT_SAFE_MODE": "money",
-    "LEAD_PRIORITY_DELAY_SECONDS": "money",
+    "LEAD_PRIORITY_DELAY_SECONDS": "money", "SPONSOR_ENABLED": "money", "SPONSOR_PRICE_VND": "money",
+    "SPONSOR_MIN_TOPUP_VND": "money",
     "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",

@@ -24,6 +24,30 @@ def payment_safe_mode(path=None) -> bool:
     return bool(settings.get("PAYMENT_SAFE_MODE", path))
 
 
+def sponsor_enabled(path=None) -> bool:
+    """The single reader for the sponsored-listing feature switch."""
+    return bool(settings.get("SPONSOR_ENABLED", path))
+
+
+def sponsor_price_vnd(path=None) -> int:
+    return int(settings.get("SPONSOR_PRICE_VND", path))
+
+
+def sponsor_min_topup_vnd(path=None) -> int:
+    return int(settings.get("SPONSOR_MIN_TOPUP_VND", path))
+
+
+def sponsor_topup_open(path=None) -> bool:
+    return sponsor_enabled(path) and not payment_safe_mode(path)
+
+
+def sponsor_topup_options(path=None):
+    price = sponsor_price_vnd(path)
+    minimum = sponsor_min_topup_vnd(path)
+    return [{"amount_vnd": amount, "credits": amount // price}
+            for amount in (minimum, minimum * 2, minimum * 4)]
+
+
 def is_unlimited(telegram_id):
     """Read the live configured owner-account set on every call."""
     if not isinstance(telegram_id, int) or isinstance(telegram_id, bool) or telegram_id <= 0:

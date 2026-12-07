@@ -2194,6 +2194,28 @@ def _pay_transfer_info(broker_id):
             "holder": holder, "note": f"{prefix} {digits[-4:]}".strip(), "bank_text": legacy}
 
 
+def get_credit_api(broker_id):
+    """GET /api/credit — balance and, only while open, top-up details."""
+    enabled = gate.sponsor_enabled()
+    topup_open = gate.sponsor_topup_open()
+    pending = db.sponsor_credit.pending_topup(broker_id)
+    body = {
+        "available": db.sponsor_credit.available(broker_id),
+        "total": db.sponsor_credit.total(broker_id),
+        "held": db.sponsor_credit.held_count(broker_id),
+        "enabled": enabled,
+        "topup_open": topup_open,
+        "closed_reason": None if topup_open else ("paysafe" if enabled else "off"),
+        "pending": ({"amount_vnd": pending["amount_vnd"], "credits": pending["credits"],
+                     "sent_at": pending["sent_at"]} if pending else None),
+        "pn": broker_pronoun(broker_id),
+    }
+    if topup_open:
+        body.update({"price_vnd": gate.sponsor_price_vnd(), "options": gate.sponsor_topup_options(),
+                     "transfer": _pay_transfer_info(broker_id)})
+    return body, 200
+
+
 def get_terms(broker_id):
     """GET /api/terms (FEEBLOCK): the terms text with the numbers read from settings, and whether this broker agreed."""
     from db import broker_terms, consent

@@ -1,0 +1,10 @@
+/* SPONSOR1 07/12: man nap credit quang cao (/v3/credit). Dong moc tien theo .tier cua mau ui/mock-sponsor-2026-12-07/sponsor.css; mau chi qua token. */
+[data-credit] .v3-pay__fee{width:100%;min-height:56px;gap:12px;padding:12px 14px;margin:0;border:0;border-top:1px solid var(--b-line);border-radius:0;background:transparent;color:var(--b-ink);text-align:left;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;user-select:none}
+[data-credit] .v3-pay__fee:first-child{border-top:0}
+[data-credit] .v3-pay__fee[aria-checked="true"]{background:color-mix(in srgb,var(--b-primary) 8%,var(--b-surface))}
+[data-credit] .v3-credit__radio{order:-1;flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--b-line);display:grid;place-items:center;color:var(--b-on-primary)}
+[data-credit] .v3-credit__radio svg{width:14px;height:14px}
+[data-credit] .v3-pay__fee[aria-checked="true"] .v3-credit__radio{background:var(--b-primary);border-color:var(--b-primary)}
+[data-credit] .v3-pay__fee b{flex:1;font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums}
+[data-credit] .v3-credit__homes{flex:none;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+[data-credit] .v3-credit__home{margin-top:16px}

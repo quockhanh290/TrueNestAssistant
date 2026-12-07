@@ -836,11 +836,25 @@
       UI.meter(need ? ok / need * 100 : 0, 'Tiến độ giới thiệu') +
       (r.link ? '<button type="button" class="tn-btn tn-btn--soft tn-ref__btn" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button>' : '') + '</div>';
   }
+  function sponsorCreditHtml(profile, credit) {
+    var item = profile && profile.sponsor_credit;
+    if (!item || !item.show) return '';
+    var open = credit && (credit.topup_open || credit.pending);
+    var row = { icon: 'circleDollar', label: 'Credit quảng cáo: ' + num(item.available) };
+    if (open) row.to = '/credit'; else row.plain = true;
+    return UI.sec('Quảng cáo căn') + UI.rows([U3.row(row)]);
+  }
   App.route('/profile', 'Hồ sơ', function (ctx) {
-    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="sr-only">Hồ sơ</h1><div data-b="me"></div><div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Tài khoản') + '<div data-b="acct"></div></div>';
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="sr-only">Hồ sơ</h1><div data-b="me"></div><div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Tài khoản') + '<div data-b="acct"></div><div data-b="credit"></div></div>';
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
     var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   /* hai khối cùng lỗi cùng kiểu: chỉ hiện lỗi một lần */
-    UI.load(q('me'), function () { return API.profile(); }, profileHtml, link.a({
+    UI.load(q('me'), function () { return API.profile(); }, function (p) {
+      q('credit').innerHTML = sponsorCreditHtml(p, null);
+      if (p.sponsor_credit && p.sponsor_credit.show) {
+        API.credit().then(function (credit) { q('credit').innerHTML = sponsorCreditHtml(p, credit); }, function () {});
+      }
+      return profileHtml(p);
+    }, link.a({
       what: 'hồ sơ', skeleton: UI.skWrap('<div class="v3-id">' + UI.sb('64px', 64, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div>' + gap(UI.skTiles(2)))
     }));
     var refLoad = UI.load(q('ref'), function () { return API.referral(); }, referralHtml,

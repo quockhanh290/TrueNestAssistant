@@ -786,6 +786,8 @@ def init_db(path=None):
         pilot_bugs.migrate(conn)    # PILOTBUG: reports, feedback, group drafts
         from . import support
         support.migrate(conn)       # HOTRO 07/12: phiếu hỗ trợ (sau pilot_bugs: chép Báo lỗi sang phiếu)
+        from . import sponsor_credit
+        sponsor_credit.migrate(conn)
         from . import listing_history
         listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
         # last: needs every column above to exist
