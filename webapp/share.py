@@ -335,6 +335,7 @@ def _facts(lst, number, lang="vi", stock=False):
         "type_text": (_TYPE_LABEL.get(ptype, "") if lang == "vi"
                       else listing_label("property_type", ptype, lang)),
         "available": _availability_text(p, lst.get("status"), lang),
+        "avail_state": availability(p, lst.get("status"))["state"],     # SREDESIGN: «dated» = free from a future day
         "deposit": _months_text(p.get("deposit_months"), lang),
         "min_lease": _months_text(p.get("min_lease_months"), lang),
         "pet": labels["pet_policy"],
@@ -537,12 +538,18 @@ def _status_attr(f):
 
 
 def _status_chip(f, lang="vi"):
+    """Status chip. «Còn trống» = primary fill; a home free from a future day shows the same chip with that date
+    (the existing «availability_dated» words, e.g. «Từ 15/12»); rented / unknown keep their old colours."""
     state = _status_attr(f)
     label = {"rented": share_text.text(lang, "rented_status"),
              "uncertain": share_text.text(lang, "uncertain"),
              "open": share_text.text(lang, "available")}[state]
     cls = {"rented": "chip--rented", "uncertain": "chip--attn", "open": "chip--open"}[state]
-    return f'<span class="chip {cls}" data-status="{state}">{_esc(label)}</span>'
+    extra = ""
+    if state == "open" and f.get("avail_state") == "dated" and f.get("available"):
+        label = f["available"]
+        extra = ' data-avail="dated"'
+    return f'<span class="chip {cls}" data-status="{state}"{extra}>{_esc(label)}</span>'
 
 
 def _status_pill(f, lang="vi"):
@@ -565,10 +572,15 @@ def _img(src, full, alt, w, h, lazy=True, priority=False):
     return f'<img {attrs} {_IMG_FALLBACK}>'
 
 
-# Words only the B-look list page needs, in the five page languages (vi, en, ko, zh, ru).
+# Words only the redesigned (SREDESIGN 07/12) pages need, in the five page languages (vi, en, ko, zh, ru).
+# vi texts of contact/call/msg/days are the approved mock words; en/ko/zh/ru are proposals awaiting approval.
 _LIST_TEXT = {
     "days_left": ("còn {n} ngày", "{n} days left", "{n}일 남음", "还剩 {n} 天", "осталось дней: {n}"),
+    "days_left_l": ("ngày còn lại", "days left", "일 남음", "剩余天数", "дн. осталось"),
     "more_homes": ("Thêm căn khác", "More homes", "다른 집", "更多房源", "Другие варианты"),
+    "contact_btn": ("Liên hệ", "Contact", "문의", "联系", "Связаться"),
+    "call_sheet": ("Gọi", "Call", "전화", "拨打", "Позвонить"),
+    "msg_sheet": ("Nhắn {ch}", "Message on {ch}", "{ch}로 메시지", "通过 {ch} 联系", "Написать в {ch}"),
 }
 _LANG_INDEX = {"vi": 0, "en": 1, "ko": 2, "zh": 3, "ru": 4}
 
@@ -577,77 +589,59 @@ def _lt(lang, key, **values):
     return _LIST_TEXT[key][_LANG_INDEX.get(lang, 0)].format(**values)
 
 
-def _feature_card(f, lang="vi"):
-    """The first home of the list as one big card: photo, price, title, one row of four spec tiles (mau B, 05/12)."""
-    photos = f["photos"]
-    badge = f'<span class="hero__badge">{_status_chip(f, lang)}</span>'
-    if photos:
-        hero = (f'<a class="hero hero--card" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
-                f'{_img(f["photo_thumbs"][0], photos[0], "", 480, 320, priority=True)}'
-                f'{badge}<span class="cnt hero__count">1/{len(photos)}</span></a>')
+def _price_parts3(f, lang):
+    """(number, unit, per) of the rent for the redesigned price: the «VND» mark is drawn by the caller. en/ko/zh glue the
+    unit to the number ('15.5M'); vi/ru keep it apart ('15,5' + 'triệu'); the currency sign is dropped for «VND»."""
+    if lang in share_text.GLUED_RENT:
+        number, _cur = share_text.detail_rent_parts(f["price_num"], f["price_unit"], lang)
+        unit = ""
     else:
-        hero = (f'<a class="hero hero--card" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
-                f'<div class="gal-ph">{_ic("home")}</div>{badge}</a>')
-    if f["price_num"]:
-        price = (f'<span class="price" data-price>'
-                 f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}'
-                 f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
-    else:
-        price = f'<span class="noprice" data-price>{_esc(share_text.text(lang, "contact_price"))}</span>'
-    title = f["title"]
-    if f["area_label"] and f["area_label"] not in title:
-        title += f' · {f["area_label"]}'
-    notes = []
-    if f["available"]:
-        notes.append(f["available"])
-    if f["rented"]:
-        notes.append(share_text.text(lang, "rented_note"))
-    elif f.get("distinguishing_line"):
-        notes.append(f["distinguishing_line"])
-    note = f'<div class="feat-b__n" data-fnote>{_esc(" · ".join(notes))}</div>' if notes else ""
-    return (f'<article class="card-b feat-b" data-feature data-q="main">{hero}'
-            f'<div class="pstrip">{price}</div>'
-            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{note}</div>'
-            f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
+        number = f["price_num"]
+        unit = str(f["price_unit"] or "").replace(share_text.text(lang, "currency_sign"), "").strip()
+    return number, unit, share_text.text(lang, "unit_month")
 
 
-def _compact_card(f, lang="vi"):
-    """One chat-style list row: photo left, three text lines, price + status on the right."""
+def _price_big(f, lang):
+    """Detail price: «VND» small then the number, the unit and «/ tháng» one line below."""
+    if not f["price_num"]:
+        return f'<span class="noprice" data-price>{_esc(share_text.text(lang, "contact_price"))}</span>'
+    number, unit, per = _price_parts3(f, lang)
+    return (f'<span class="price" data-price><span class="pn"><i class="cur">VND</i>{_esc(number)}</span>'
+            f'<small>{_esc((unit + " " + per).strip())}</small></span>')
+
+
+def _price_row(f, lang):
+    """List-row price: «VND» small, number + unit on one line, «/ tháng» small after it."""
+    if not f["price_num"]:
+        return f'<span class="noprice" data-price>{_esc(share_text.text(lang, "contact_price"))}</span>'
+    number, unit, per = _price_parts3(f, lang)
+    return (f'<span class="price price--m" data-price><i class="cur">VND</i>{_esc((number + " " + unit).strip())}'
+            f'<small>{_esc(per)}</small></span>')
+
+
+def _row_card(f, lang="vi"):
+    """One home of the many-homes page: surface row, photo left, price, name, one line of facts with icons (v3 .v3-sp),
+    status chip. No availability line (the chip carries «Từ dd/mm»)."""
     photos = f["photos"]
-    if photos:
-        thumb = _img(f["photo_thumbs"][0], photos[0], "", 144, 144)
-    else:
-        thumb = _ic("home")
-    meta_bits = []
+    thumb = _img(f["photo_thumbs"][0], photos[0], "", 208, 208) if photos else _ic("home")
+    bits = []
     if f["bedrooms"]:
-        meta_bits.append(f["bedrooms"] if f.get("studio")
-                         else f'{f["bedrooms"]} {share_text.text(lang, "bedroom_short")}')
+        bed = f["bedrooms"] if f.get("studio") else f'{f["bedrooms"]} {share_text.text(lang, "bedroom_short")}'
+        bits.append(f'<span class="v3-sp">{_ic("bed")}{_esc(bed)}</span>')
     if f["area"]:
-        meta_bits.append(f'{f["area"]} m²')
+        bits.append(f'<span class="v3-sp">{_ic("area")}{_esc(f["area"])} m²</span>')
     if f["area_label"]:
-        meta_bits.append(f["area_label"])
-    if f["available"]:
-        meta_bits.append(f["available"])
-    meta = " · ".join(meta_bits)
-    if f["price_num"]:
-        price = (f'<span class="price price--m" data-price>'
-                 f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}</span>')
-    else:
-        price = (f'<span class="noprice" data-price>'
-                 f'{_esc(share_text.text(lang, "contact_price"))}</span>')
-    line3 = ""
-    if f["rented"]:
-        line3 = share_text.text(lang, "rented_note")
-    elif f.get("distinguishing_line"):
-        line3 = f["distinguishing_line"]
+        bits.append(f'<span class="v3-sp">{_ic("pin")}{_esc(f["area_label"])}</span>')
+    line3 = (share_text.text(lang, "rented_note") if f["rented"] else f.get("distinguishing_line") or "")
+    extra = f'<span class="s2-lrow__d">{_esc(line3)}</span>' if line3 else ""      # R2: duplicate homes tell themselves apart
     rented_attr = ' data-rented="1"' if f["rented"] else ''
     return (
-        f'<a class="lrow"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        f'<a class="lrow s2-lrow"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="lrow__img">{thumb}</span>'
-        f'<span class="lrow__body"><span class="lrow__l1">{_esc(f["title"])}</span>'
-        f'<span class="lrow__l2">{_esc(meta)}</span>'
-        f'<span class="lrow__l3">{_esc(line3)}</span></span>'
-        f'<span class="lrow__side">{price}{_status_chip(f, lang)}</span></a>')
+        f'<span class="s2-lrow__bd">{_price_row(f, lang)}'
+        f'<span class="s2-lrow__n">{_esc(f["title"])}</span>'
+        f'<span class="s2-lrow__l">{"".join(bits)}</span>{extra}'
+        f'{_status_chip(f, lang)}</span></a>')
 
 
 def _tiles(rows):
@@ -669,15 +663,15 @@ def _block(title, rows, nested=False):
 
 def _spec_tiles(f, nested=False, lang="vi"):
     # 05/12 (owner): always one row of 4 cells (bedrooms, bathrooms, area, furnishing); a missing fact shows "-".
+    # SREDESIGN 07/12: one surface block, thin vertical rules between the 4 columns, icons in the button colour.
     items = [(_ic("bed"), share_text.text(lang, "bedrooms"), f["bedrooms"]),
              (_ic("bath"), share_text.text(lang, "bathrooms"), f["bathrooms"]),
              (_ic("area"), share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else ""),
              (_ica("sofa"), share_text.text(lang, "furnishing"), f["furnishing"])]
-    tiles = "".join(f'<div class="spec">{icon}<span class="spec__v">{_esc(value or "-")}</span>'
+    tiles = "".join(f'<div class="spec">{"" if value else "<i data-miss></i>"}{icon}<span class="spec__v">{_esc(value or "-")}</span>'
                     f'<span class="spec__l">{_esc(label)}</span></div>'
                     for icon, label, value in items)
-    cls = "detail-specs" if nested else "card-b card-pad"
-    return f'<section class="{cls}"><div class="spec-grid" data-specs>{tiles}</div></section>'
+    return f'<section class="s2-specs"><div class="spec-grid" data-specs>{tiles}</div></section>'
 
 
 def _info_blocks(f, lang="vi"):
@@ -736,56 +730,93 @@ def _chips(title, items, icon, per_item=None, nested=False):
             f'<ul class="chips chips-{icon}">{chips}</ul></section>')
 
 
-def _broker_card(broker, lang="vi", line_key="broker_you", book_lid=None):
-    """Broker card: avatar, name, full number, tel: and Zalo links (same rule on list and detail)."""
+def _contact_methods(broker, lang):
+    """Every way the page shows to reach the broker: [{'ch','href','icon','text','sub','qr'}]. Phone first (tel: link, when a
+    number is shown), then Telegram, Zalo, WhatsApp. PHONEGATE (visible=False) hands over an empty list."""
     bname, bphone, bzalo, *rest = broker
     extras = rest[0] if rest else []           # CONTACTSET: WhatsApp / Telegram the broker chose to show (db.broker_contacts)
-    initial = (bname.strip()[:1] or "T").upper()
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
-    call = ""
-    if phone_digits:
-        call = (f'<a class="broker-b__call" data-contact="phone" data-action="call" href="tel:{_esc(phone_digits)}" '
-                f'aria-label="{_esc(bphone)}">{_ic("phone")}</a>')
-    # Three fixed chips (Telegram, Zalo, WhatsApp): present channels are links, missing ones stay as dimmed placeholders.
-    tone = {"zalo": ("chip--blue", "chat"), "whatsapp": ("chip--green", "wa"), "telegram": ("chip--teal", "send")}
     names = {"telegram": "Telegram", "zalo": share_text.text(lang, "r_zalo"), "whatsapp": "WhatsApp"}
-    chips = {}
+    icons = {"zalo": "chat", "whatsapp": "wa", "telegram": "send"}
+    found = {}
     if zalo_digits:
-        chips["zalo"] = (f'<a class="chip chip--blue" data-contact="zalo" href="https://zalo.me/{zalo_digits}">'
-                         f'{_ic("chat")}{_esc(names["zalo"])}</a>')
-    qr_dialog = ""
+        found["zalo"] = {"href": f"https://zalo.me/{zalo_digits}", "qr": ""}
     for item in extras:
-        cls, icon = tone[item["channel"]]
-        if item["channel"] == "zalo" and item.get("qr"):
-            # CONTACTSET 30/11: the broker uploaded a Zalo QR, so the Zalo chip opens a frame with the code (and the link).
-            chips["zalo"] = (f'<button type="button" class="chip {cls}" data-contact="zalo" data-zalo-qr>'
-                             f'{_ic(icon)}{_esc(item["label"])}</button>')
-            qr_dialog = (f'<div class="zqr" data-zqr hidden role="dialog" aria-modal="true" aria-label="{_esc(share_text.text(lang, "r_zalo_qr"))}">'
-                         f'<div class="zqr__box"><img src="{_esc(item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
-                         f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
-                         f'<a class="chip chip--blue" data-contact="zalo" href="{_esc(item["href"])}" rel="noopener">'
-                         f'{_ic(icon)}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
-                         f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
-            continue
-        chips[item["channel"]] = (f'<a class="chip {cls}" data-contact="{item["channel"]}" href="{_esc(item["href"])}" '
-                                  f'rel="noopener">{_ic(icon)}{_esc(item["label"])}</a>')
-    has_any = bool(call or chips)
-    # 01/12: a channel the broker does not have is simply absent (no dimmed placeholder); order stays Telegram, Zalo, WhatsApp.
-    cells = [chips[ch] for ch in ("telegram", "zalo", "whatsapp") if ch in chips]
-    book = ""
-    if book_lid:
-        # 02/12: the primary action sits on its own full-width row under the channel chips (a 4-chip row overflowed at 390px).
-        # Jump button to the booking form of this listing (not pinned); bkVis hides it together with the form.
-        book = (f'<button type="button" class="chip chip--book broker-b__book" data-book-jump="{_esc(book_lid)}">'
-                f'{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button>')
-    sub = share_text.text(lang, line_key) if has_any else share_text.text(lang, "contact")
-    phone_line = f'<div class="broker-b__phone">{_esc(bphone)}</div>' if phone_digits else ""
-    row = f'<div class="broker-b__links">{"".join(cells)}</div>' if cells else ""
-    row += book
-    return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
-            f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
-            f'<div class="meta">{_esc(sub)}</div>{phone_line}</div>{call}{row}{qr_dialog}</section>')
+        found[item["channel"]] = {"href": item["href"], "qr": item.get("qr") or "",
+                                  "label": item.get("label")}
+    out = []
+    if phone_digits:
+        out.append({"ch": "phone", "href": f"tel:{phone_digits}", "icon": "phone",
+                    "text": _lt(lang, "call_sheet"), "sub": bphone, "qr": ""})
+    # 01/12: a channel the broker does not have is simply absent; order stays Telegram, Zalo, WhatsApp.
+    for ch in ("telegram", "zalo", "whatsapp"):
+        if ch in found:
+            out.append({"ch": ch, "href": found[ch]["href"], "icon": icons[ch],
+                        "text": _lt(lang, "msg_sheet", ch=names[ch]), "sub": "", "qr": found[ch]["qr"]})
+    return out
+
+
+def _broker_card(broker, lang="vi", line_key=None, book_lid=None):
+    """Broker block of the detail (SREDESIGN 07/12): one surface row: avatar, name, number (when shown), round button.
+    More than one way to reach him: one round «Liên hệ» button that opens a bottom sheet listing each way (icon row + ›);
+    exactly one: that way's own round button opens it at once; none (PHONEGATE): name only. Every tap that opens a way
+    carries data-contact so the page script logs it (POST /s/<token>/contact -> handle_contact_click)."""
+    bname = broker[0]
+    initial = (bname.strip()[:1] or "T").upper()
+    methods = _contact_methods(broker, lang)
+    phone = next((m for m in methods if m["ch"] == "phone"), None)
+    phone_line = f'<div class="broker-b__phone">{_esc(phone["sub"])}</div>' if phone else ""
+    qr_dialog = ""
+    qr_item = next((m for m in methods if m["ch"] == "zalo" and m["qr"]), None)
+    if qr_item:
+        # CONTACTSET 30/11: the broker uploaded a Zalo QR, so the Zalo way opens a frame with the code (and the link).
+        qr_dialog = (f'<div class="zqr" data-zqr hidden role="dialog" aria-modal="true" aria-label="{_esc(share_text.text(lang, "r_zalo_qr"))}">'
+                     f'<div class="zqr__box"><img src="{_esc(qr_item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
+                     f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
+                     f'<a class="chip chip--blue" data-contact="zalo" href="{_esc(qr_item["href"])}" rel="noopener">'
+                     f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
+                     f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
+
+    def way(m, cls, inner, label):
+        if m["qr"]:
+            return (f'<button type="button" class="{cls}" data-contact="{m["ch"]}" data-zalo-qr '
+                    f'aria-label="{_esc(label)}">{inner}</button>')
+        extra = ' data-action="call"' if m["ch"] == "phone" else ' rel="noopener"'
+        return (f'<a class="{cls}" data-contact="{m["ch"]}"{extra} href="{_esc(m["href"])}" '
+                f'aria-label="{_esc(label)}">{inner}</a>')
+
+    action = sheet = ""
+    if len(methods) == 1:
+        m = methods[0]
+        action = way(m, "s2-rb", _ic(m["icon"]), m["text"] + (" " + m["sub"] if m["sub"] else ""))
+    elif len(methods) > 1:
+        title = f'{_lt(lang, "contact_btn")} {bname}'
+        action = (f'<button type="button" class="s2-rb" data-sheet-open aria-haspopup="dialog" '
+                  f'aria-label="{_esc(_lt(lang, "contact_btn"))}">{_ic("chat")}</button>')
+        rows = "".join(
+            way(m, "s2-sheet__r",
+                f'{_ic(m["icon"])}<span class="s2-sheet__g">{_esc(m["text"])}'
+                f'{("<small>" + _esc(m["sub"]) + "</small>") if m["sub"] else ""}</span>{_ic("chevron")}', m["text"])
+            for m in methods)
+        sheet = (f'<div class="s2-ovl" data-sheet-close hidden></div>'
+                 f'<div class="s2-sheet" data-sheet role="dialog" aria-modal="true" aria-label="{_esc(title)}" hidden>'
+                 f'<div class="s2-sheet__grab" data-sheet-grab></div>'
+                 f'<div class="s2-sheet__t">{_esc(title)}</div>{rows}</div>')
+    return (f'<section class="s2-broker" data-broker-card><span class="avatar">{_esc(initial)}</span>'
+            f'<div class="broker-b__t"><b>{_esc(bname)}</b>{phone_line}</div>{action}{sheet}{qr_dialog}</section>')
+
+
+def _picked_block(broker, lang, days):
+    """Many-homes page: surface block with the broker's avatar, name, the «picked these homes for you» line and, when the
+    link expires, a count box (days left, big number + small word). days=None (no expiry): no count box."""
+    bname = broker[0]
+    initial = (bname.strip()[:1] or "T").upper()
+    count = (f'<span class="s2-mb__cnt" data-expires><span class="n">{days}</span>'
+             f'<small>{_esc(_lt(lang, "days_left_l"))}</small></span>' if days is not None else "")
+    return (f'<section class="s2-mb"><span class="avatar">{_esc(initial)}</span>'
+            f'<span class="s2-mb__t"><b>{_esc(bname)}</b>{_esc(share_text.text(lang, "r_broker_picked"))}</span>'
+            f'{count}</section>')
 
 
 def _day_label(day, lang):
@@ -907,17 +938,28 @@ def _report_form(f, lang="vi", nested=False):
 
 
 def _gallery(f, total, lang="vi"):
+    """Big photo (4:3, 24px corners) with the status chip on its top-left and, over its bottom edge, a strip of small photos
+    (the one in view: full brightness + thin white ring; the rest dimmed). A single photo: no strip."""
     photos = f["photos"]
+    chip = f'<span class="s2-ph__chip">{_status_chip(f, lang)}</span>'
     if not photos:
-        return f'<div class="hero hero--card" data-gallery><div class="gal-ph">{_ic("home")}</div></div>'
+        return f'<div class="s2-ph" data-gallery><div class="gal-ph">{_ic("home")}</div>{chip}</div>'
     imgs = []
     for i, u in enumerate(photos, 1):
         first_only = i == 1 and total == 1
         alt = share_text.text(lang, "image", i=i, title=f["title"])
-        imgs.append(_img(f["photo_thumbs"][i - 1], u, alt, 480, 320,
+        imgs.append(_img(f["photo_thumbs"][i - 1], u, alt, 480, 360,
                          lazy=not first_only, priority=first_only))
-    return (f'<div class="hero hero--card" data-gallery><div class="gal">{"".join(imgs)}</div>'
-            f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
+    strip = ""
+    if len(photos) > 1:
+        word = share_text.text(lang, "r_gallery")
+        def thumb(i):
+            cur = ' aria-current="true"' if i == 1 else ""
+            return (f'<button type="button" class="gal-t" data-i="{i - 1}" aria-label="{_esc(word)} {i}/{len(photos)}"{cur}>'
+                    f'<img src="{_esc(f["photo_thumbs"][i - 1])}" alt="" width="56" height="40" loading="lazy"></button>')
+        thumbs = "".join(thumb(i) for i in range(1, len(photos) + 1))
+        strip = f'<div class="gal-strip" role="group" aria-label="{_esc(word)}">{thumbs}</div>'
+    return f'<div class="s2-ph" data-gallery><div class="gal">{"".join(imgs)}</div>{chip}{strip}</div>'
 
 
 def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
@@ -929,20 +971,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         warning = (f'<div class="avail-warn">'
                    f'{_esc(share_text.text(lang, "uncertain_warning"))}</div>')
 
-    if f["price_num"]:
-        if lang in share_text.GLUED_RENT:
-            rent_cluster, currency = share_text.detail_rent_parts(
-                f["price_num"], f["price_unit"], lang)
-            money_html = (f'<span class="num">'
-                          f'{_esc(rent_cluster)}</span>'
-                          f'<span class="u">{_esc(currency)}</span>')
-        else:
-            money_html = (f'<span class="num">{_esc(f["price_num"])}</span>'
-                          f'<span class="u">{_esc(f["price_unit"])}</span>')
-        price = (f'<span class="price">{money_html}'
-                 f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
-    else:
-        price = f'<span class="noprice">{_esc(share_text.text(lang, "contact_price"))}</span>'
+    price = _price_big(f, lang)
 
     loc = (f'<div class="meta">{_esc(f["area_label"])}, '
            f'{_esc(share_text.text(lang, "city"))}</div>'
@@ -967,10 +996,10 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         notes += f'<p class="meta" data-pet-note>{_esc(f["pet_note"])}</p>'
     if f.get("fit_note"):
         notes += f'<p class="meta" data-fit-note>{_esc(f["fit_note"])}</p>'
-    head = (f'<article class="card-b" data-card>{gallery}'
-            f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
-            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}{notes}</div>'
-            f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
+    head = (f'<article class="s2-d" data-card>{gallery}'
+            f'<div class="s2-row" data-q="main"><div class="s2-nm"><h1 class="title">{_esc(f["title"])}</h1>{loc}</div>'
+            f'<div class="s2-pr">{price}</div></div>'
+            f'{warning}{notes}{_spec_tiles(f, nested=True, lang=lang)}</article>')
     if f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
@@ -980,11 +1009,13 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         tail = (f'<section class="card-b detail-actions">'
                 f'{_booking_form(f, lang, nested=True, client_pronoun=client_pronoun)}'
                 f'{_report_form(f, lang, nested=True)}</section>')
-        bar = ""       # 01/12: no bottom bar; booking form below is the main action, call icon sits in the broker box
+        # SREDESIGN 07/12: the pinned bar carries the one main action; bkVis hides it with the form while a booking exists.
+        bar = (f'<div class="actionbar actionbar--solo" data-actionbar><button type="button" class="btn" data-action="book" '
+               f'data-book-jump="{_esc(f["id"])}">{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button></div>')
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
-      {_broker_card(broker, lang, book_lid=None if f["rented"] else f["id"])}
+      {_broker_card(broker, lang)}
       {map_block}
       {_info_blocks(f, lang)}
       {tail}
@@ -1115,7 +1146,29 @@ if(box&&(t.closest('[data-zqr-close]')||t===box)){box.hidden=true;}
 document.addEventListener('keydown',function(e){
 if(e.key!=='Escape') return;
 var all=document.querySelectorAll('[data-zqr]'); for(var i=0;i<all.length;i++){all[i].hidden=true;}
+closeSheets();
 });
+/* SREDESIGN 07/12: the contact bottom sheet (broker has more than one way): opens on the round button, closes on the dimmed
+   backdrop, on Escape, on a swipe down, or when a way is chosen. */
+function closeSheets(){
+var a=document.querySelectorAll('[data-sheet],[data-sheet-close]'); for(var i=0;i<a.length;i++){a[i].hidden=true;}
+}
+document.addEventListener('click',function(e){
+var t=e.target; if(!t||!t.closest) return;
+var op=t.closest('[data-sheet-open]');
+if(op){var card=op.closest('[data-broker-card]'); if(card){var x=card.querySelectorAll('[data-sheet],[data-sheet-close]'); for(var i=0;i<x.length;i++){x[i].hidden=false;}} return;}
+if(t.closest('[data-sheet-close]')){closeSheets(); return;}
+if(t.closest('[data-sheet] [data-contact]')){setTimeout(closeSheets,150);}
+});
+(function(){
+var y0=null;
+document.addEventListener('touchstart',function(e){var s=e.target.closest&&e.target.closest('[data-sheet]'); y0=s&&e.touches.length===1?e.touches[0].clientY:null;},{passive:true});
+document.addEventListener('touchend',function(e){
+if(y0===null) return;
+var dy=(e.changedTouches[0]||{}).clientY-y0; y0=null;
+if(dy>48){closeSheets();}
+},{passive:true});
+})();
 var bookStore={
   key:'tn_bk_'+shareToken,
   read:function(){try{return JSON.parse(localStorage.getItem(this.key)||'[]');}catch(e){return [];}},
@@ -1415,11 +1468,28 @@ function submitReport(form){
   window.addEventListener('popstate',show);
   document.addEventListener('visibilitychange',function(){if(!document.hidden){refreshBookings(true);}});
   refreshBookings(false);
+  /* SREDESIGN: the strip of small photos follows the big photo and moves it back (tap a small photo, swipe the big one). */
   document.querySelectorAll('.gal').forEach(function(g){
-    var c=g.parentElement.querySelector('.cnt');
+    var strip=g.parentElement.querySelector('.gal-strip');
+    if(!strip){return;}
+    var ts=strip.querySelectorAll('.gal-t');
+    function mark(i){
+      for(var k=0;k<ts.length;k++){if(k===i){ts[k].setAttribute('aria-current','true');}else{ts[k].removeAttribute('aria-current');}}
+      var t=ts[i];
+      if(t&&strip.scrollTo){strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2,behavior:'smooth'});}
+    }
+    var last=0;
     g.addEventListener('scroll',function(){
-      c.textContent=(Math.round(g.scrollLeft/g.clientWidth)+1)+'/'+g.children.length;
+      var i=Math.round(g.scrollLeft/(g.clientWidth||1));
+      if(i!==last&&i>=0&&i<ts.length){last=i;mark(i);}
     },{passive:true});
+    strip.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('.gal-t');
+      if(!b){return;}
+      var i=parseInt(b.getAttribute('data-i'),10)||0;
+      last=i;mark(i);
+      if(g.scrollTo){g.scrollTo({left:i*g.clientWidth,behavior:'smooth'});}else{g.scrollLeft=i*g.clientWidth;}
+    });
   });
   show();
 })();
@@ -1446,6 +1516,16 @@ def _state_language(page, requested_lang, accept_language):
     if stored in LANGS:
         return stored
     return _browser_language(accept_language) or "vi"
+
+
+def _top(lang, nav="", sub=True):
+    """Page head (SREDESIGN 07/12): Rc logo 36px (light / dark file), «TrueNest», the one-line tagline (may wrap, never touches
+    the language button) and the language control on the right."""
+    logo = ('<img class="s2-logo s2-logo--l" src="/static/brand/truenest-mark-small.svg" alt="" width="36" height="36">'
+            '<img class="s2-logo s2-logo--d" src="/static/brand/truenest-mark-small-dark.svg" alt="" width="36" height="36">')
+    small = f'<small>{_esc(share_text.text(lang, "top"))}</small>' if sub else ""
+    return (f'<header class="rt-top s2-top"><div class="rt-brand s2-brand">{logo}'
+            f'<span class="rt-bt s2-bt"><b>{_WORDMARK}</b>{small}</span></div>{nav}</header>')
 
 
 def _contact_tuple(broker, lang, visible=True):
@@ -1676,10 +1756,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                      else share_text.text(lang, "language_aria"))
     cur = (f'<summary class="rt-langcur" aria-label="{_esc(language_aria)}">{_ic("globe")}'
            f'<span>{lang.upper()}</span><svg class="ic rt-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>')
-    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
-           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
-           f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
-           f'<div class="rt-langmenu">{switches}</div></details></nav></header>')
+    top = _top(lang, f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
+                     f'<div class="rt-langmenu">{switches}</div></details></nav>')
     pronoun = share_db.page_client_pronoun(page)
     has_bar = False
     if n == 1:
@@ -1694,22 +1772,13 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
         heading = (selected if default_title
                    else title)
-        sub = "" if default_title else f'<p class="hd-b__sub">{_esc(selected)}</p>'
-        days = max(1, -(-int((page.get("expires_at") or 0) - time.time()) // 86400))
-        soon = (f'<span class="chip chip--soon" data-expires>{_ic("clock")}'
-                f'<span>{_esc(_lt(lang, "days_left", n=days))}</span></span>'
-                if page.get("expires_at") else "")
-        langnav = (f'<nav class="langsw" aria-label="{_esc(language_aria)}">{_ic("globe")}{switches}</nav>')
-        rest = facts[1:]
-        more = (f'<div class="sec"><h2 class="sec__h">{_esc(_lt(lang, "more_homes"))}'
-                f'<small>{len(rest)}</small></h2></div>'
-                f'<div class="card-b card-b--list list">{"".join(_compact_card(f, lang) for f in rest)}</div>'
-                if rest else "")
+        sub = "" if default_title else f'<p class="s2-mh__sub">{_esc(selected)}</p>'
+        days = (max(1, -(-int((page.get("expires_at") or 0) - time.time()) // 86400))
+                if page.get("expires_at") else None)
         views.append(
-            f'<div class="view" id="v-list"><header class="hd-b"><div class="hd-b__row">{langnav}{soon}</div>'
-            f'<h1>{_esc(heading)}</h1>{sub}</header>'
-            f'{_broker_card(contact, lang, "r_broker_picked")}'
-            f'{_feature_card(facts[0], lang)}{more}'
+            f'<div class="view" id="v-list">{top}<div class="s2-mh"><h1>{_esc(heading)}</h1>{sub}</div>'
+            f'{_picked_block(contact, lang, days)}'
+            f'<div class="s2-rows">{"".join(_row_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
             f' {_esc(share_text.compare_n(lang, n))}</button></div>')
         back = _esc(share_text.text(lang, "back"))
@@ -1765,9 +1834,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
          f'aria-label="{_esc(NATIVE[code])}" title="{_esc(NATIVE[code])}">{code.upper()}</a>')
         for code in ("en", "vi") if code in NATIVE)
     language_aria = "Language" if lang == "vi" else share_text.text(lang, "language_aria")
-    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
-           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
-           f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
+    top = _top(lang, f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav>')
     save_btn = save_js = ""
     if save:
         # BROKERKHO-SHORTLIST (04/12): «Lưu căn» keeps the home in the visitor's saved list of /m/<name> (on this device)
@@ -1801,9 +1868,7 @@ def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self
          f'aria-label="{_esc(NATIVE[code])}" title="{_esc(NATIVE[code])}">{code.upper()}</a>')
         for code in ("en", "vi") if code in NATIVE)
     language_aria = "Language" if lang == "vi" else share_text.text(lang, "language_aria")
-    top = (f'<header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span>'
-           f'<span class="rt-bt">{_WORDMARK}<small>{_esc(share_text.text(lang, "top"))}</small></span></div>'
-           f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav></header>')
+    top = _top(lang, f'<nav class="langsw" aria-label="{_esc(language_aria)}">{switches}</nav>')
     back = f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a></div>'
     title = share_text.compare_n(lang, len(facts))
     body = f"""{_SPRITE}
@@ -1901,6 +1966,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="{_esc(palette)}"><head><meta charset="utf-8">
 {robots}{_og_meta(og)}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+{FAVICON_LINKS}
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>
 <link rel="stylesheet" href="/static/v3/tokens.css">
@@ -1923,7 +1989,7 @@ def _error_page(kind, lang="vi"):
     heading = share_text.text(lang, head_key)
     sub = share_text.text(lang, body_key)
     return _page(heading, f"""{_SPRITE}
-    <div class="rt-app"><header class="rt-top"><div class="rt-brand"><span class="rt-mark" aria-hidden="true">T</span><span class="rt-bt">{_WORDMARK}</span></div></header>
+    <div class="rt-app">{_top(lang, sub=False)}
       <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
         <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
       <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)

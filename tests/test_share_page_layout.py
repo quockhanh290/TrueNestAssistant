@@ -97,7 +97,9 @@ class SharePageLayoutCase(unittest.TestCase):
         self.assertNotIn("Danh sách", page_text)
         view = H.frame(html, "v-can-1")
         self.assertGreaterEqual(len(re.findall(r"<img\b", view)), 2)  # gallery
-        self.assertIn("1/2", H.text_of(view))  # photo counter
+        # SREDESIGN 07/12: no «1/N» counter any more; the strip of small photos (one button per photo) replaces it
+        self.assertIn('aria-label="Ảnh 1/2"', view)
+        self.assertNotIn("1/2", H.text_of(view))
         self.assertTrue(H.shows(view, "15,5", "triệu"))  # price as words
         self.assertIn("Đặt lịch xem", page_text)
         self.assertIn("Báo tin sai", page_text)
@@ -173,15 +175,18 @@ class SharePageLayoutCase(unittest.TestCase):
 
     # --- contact bar -----------------------------------------------------
 
-    def test_broker_box_has_zalo_and_call_icon_only_when_broker_has_them_and_no_bottom_bar(self):
-        """01/12: bo thanh day; icon goi nam trong box moi gioi, chi co khi MG co so."""
-        call = r'<a class="broker-b__call"[^>]*href="tel:0905123456"'
+    def test_broker_box_has_zalo_and_call_only_when_broker_has_them_and_one_booking_bar(self):
+        """SREDESIGN 07/12 (replaces 01/12 «no bottom bar»): the call way sits in the broker block (round button or its sheet),
+        only when the broker has a number; the pinned bar holds the booking button alone."""
+        call = r'<a class="[^"]*" data-contact="phone" data-action="call" href="tel:0905123456"'
         _, html = self.page([self.listing("Azura")])
         self.assertIn("Trần Hoàng Nam", H.text_of(html))
         self.assertIn('href="https://zalo.me/0905123456"', html)
         self.assertRegex(html, call)
-        self.assertNotRegex(html, r'<(?:div|nav|footer)[^>]*data-actionbar')
-        self.assertNotIn('class="actionbar"', html)
+        bar = re.search(r'<div class="actionbar[^"]*" data-actionbar>(.*?)</div>', html, re.S)
+        self.assertTrue(bar)
+        self.assertIn("data-book-jump", bar.group(1))
+        self.assertNotIn("data-contact", bar.group(1))
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])
@@ -192,7 +197,7 @@ class SharePageLayoutCase(unittest.TestCase):
         _, html = self.page([self.listing("Azura")])
         self.assertIn("https://zalo.me/0905123456", html)
         self.assertNotIn('href="tel:', html)
-        self.assertNotIn("broker-b__call", html)
+        self.assertNotIn('data-contact="phone"', html)
 
     def test_contact_bar_respects_the_bottom_safe_area(self):
         _, html = self.page([self.listing("Azura")])
