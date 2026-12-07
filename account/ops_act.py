@@ -512,8 +512,10 @@ def pilot_ops_sender(kind, path=None):
                                            "text": payload["text"]}
             scope = {"kind": "group_draft", "ref": f"draft:{payload['draft_id']}", "level": "info"}
         alert_id = pilot_alert(signal, data, path)
-        with admin_notify.event_scope(**scope):
-            return admin_notify.send_ops_sync(data["text"], pilot_buttons(signal, data, alert_id))
+        from tgkit import ops_topics
+        with admin_notify.event_scope(**scope):      # HOTRO 07/12: tin Báo lỗi về chủ đề «Hỗ trợ»
+            return admin_notify.send_ops_sync(data["text"], pilot_buttons(signal, data, alert_id),
+                                              topic=ops_topics.HO_TRO)
     return send
 
 

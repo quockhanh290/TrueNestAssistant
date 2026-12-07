@@ -25,12 +25,13 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 CAN_XU_LY, HE_THONG, BAO_CAO, CUNG, CAU, SWEEP = "can_xu_ly", "he_thong", "bao_cao", "cung", "cau", "sweep"
-KEYS = (CAN_XU_LY, HE_THONG, BAO_CAO, CUNG, CAU, SWEEP)
+HO_TRO = "ho_tro"          # HOTRO 07/12 (Khanh): phiếu hỗ trợ + tin Báo lỗi về một chủ đề riêng
+KEYS = (CAN_XU_LY, HE_THONG, BAO_CAO, CUNG, CAU, SWEEP, HO_TRO)
 NAMES = {CAN_XU_LY: "Cần xử lý", HE_THONG: "Hệ thống", BAO_CAO: "Báo cáo",
-         CUNG: "Cung", CAU: "Cầu", SWEEP: "Sweep"}
+         CUNG: "Cung", CAU: "Cầu", SWEEP: "Sweep", HO_TRO: "Hỗ trợ"}
 # mau duyet 29/11: dong dau cua Sweep va Cung/Cau chi la nhan; icon mau cua chu de (createForumTopic.icon_color)
 ICON_COLORS = {CAN_XU_LY: 0xFB6F5F, HE_THONG: 0x6FB9F0, BAO_CAO: 0xCB86DB,
-               CUNG: 0x8EEE98, CAU: 0xFFD67E, SWEEP: 0xFF93B2}
+               CUNG: 0x8EEE98, CAU: 0xFFD67E, SWEEP: 0xFF93B2, HO_TRO: 0x6FB9F0}
 
 # Bang loai tin -> chu de (mot noi duy nhat). Tin co nut callback cua ops_act deu la "can_xu_ly".
 KIND_TOPIC = {
@@ -40,6 +41,8 @@ KIND_TOPIC = {
     "ai_budget": HE_THONG, "tunnel": HE_THONG,
     "report_daily": BAO_CAO, "report_weekly": BAO_CAO, "ai_cost": BAO_CAO,
     "supply": CUNG, "demand": CAU, "sweep": SWEEP,
+    # HOTRO 07/12: phiếu hỗ trợ (O1-O9) và tin Báo lỗi PILOTBUG (báo lỗi mới, nháp tin nhóm, không nhắn được) về «Hỗ trợ»
+    "support": HO_TRO, "bug_report": HO_TRO, "group_draft": HO_TRO,
 }
 # ops_act: tin khoi phuc (khong nut) cua cac tin hieu he thong di vao He thong, con lai Can xu ly
 SYSTEM_SIGNALS = frozenset({

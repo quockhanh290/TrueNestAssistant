@@ -298,8 +298,10 @@ def _tell_ops_undelivered(bug_id, broker_id, reason):
     row = db.get_broker(broker_id) or {}
     name = row.get("display_name") or row.get("name") or (("@" + row["username"]) if row.get("username") else "") \
         or f"Môi giới {str(broker_id)[-3:]}"
+    from tgkit import ops_topics
     with admin_notify.event_scope(kind="bug_report", ref=f"bug:{bug_id}", level="warn", broker_id=broker_id):
-        admin_notify.send_ops_sync(f"Không nhắn được {name} về báo lỗi #{bug_id}: {reason}.", [])
+        admin_notify.send_ops_sync(f"Không nhắn được {name} về báo lỗi #{bug_id}: {reason}.", [],
+                                   topic=ops_topics.HO_TRO)    # HOTRO 07/12: chủ đề «Hỗ trợ»
 
 
 # ------------------------------------------------------------------ nhắc ngày 1/3/7 (N1-N3)
