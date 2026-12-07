@@ -8,22 +8,14 @@
 }
 
 @media (min-width:900px){
-  /* Hai cột: danh sách căn gửi khách và chi tiết một căn. Màn khác (so sánh...) giữ cột 600px. */
-  [data-renter] .rt-app:has(>main>.view:not([hidden]):is(#v-list,[id^="v-can-"])){--app-max:1040px}
-
-  /* Danh sách: tiêu đề | môi giới; căn nổi bật bên trái, «Căn khác» + danh sách bên phải. */
-  [data-renter] #v-list:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
-  [data-renter] #v-list>*{grid-column:1/-1}
-  [data-renter] #v-list>.hd-b{grid-column:1;grid-row:1;align-self:center}
-  [data-renter] #v-list>.broker-b{grid-column:2;grid-row:1}
-  [data-renter] #v-list>.feat-b{grid-column:1;grid-row:2/span 4}
-  [data-renter] #v-list>.sec{grid-column:2;grid-row:2;margin-top:0}
-  [data-renter] #v-list>.list{grid-column:2;grid-row:3}
-  [data-renter] #v-list>.cmpbtn{grid-column:2;grid-row:4}
+  /* Chi tiết một căn: hai cột. Danh sách nhiều căn và màn so sánh giữ một cột 600px (nút so sánh cùng cột với danh sách). */
+  [data-renter] .rt-app:has(>main>.view:not([hidden])[id^="v-can-"]){--app-max:1040px}
 
   /* Chi tiết: thẻ ảnh + giá bên trái, môi giới + thông tin bên phải, cân hai cột. */
   [data-renter] .view:not([hidden])>section.detail{columns:2;column-gap:24px;column-fill:balance}
   [data-renter] .view:not([hidden])>section.detail>*{break-inside:avoid}
   [data-renter] .view:not([hidden])>section.detail>:first-child{margin-top:0}
+
+  /* Form đặt lịch đã hiện ở cột phải thì thanh đáy «Đặt lịch xem» trùng chức năng: ẩn. */
+  [data-renter] .view:not([hidden]):has(section[id^="book-"]:not([hidden])) [data-actionbar]{display:none}
 }

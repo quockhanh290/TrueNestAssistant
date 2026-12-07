@@ -155,6 +155,59 @@ class SRedesignCase(unittest.TestCase):
         self.assertIn("/static/brand/favicon.svg", html)
         self.assertIn("Kết nối môi giới và người thuê tại Đà Nẵng", html)
 
+    # ---- SWIDE 07/12: wide (>= 900px) layout of the new page ---------------------------------------------------
+    def _wide_page(self, pw, ids, width=1024, height=800):
+        token, html = self._page(ids)
+        url = "http://wide.test/s/" + token
+        static = os.path.join(ROOT, "webapp", "static")
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": width, "height": height})
+
+        def route(r):
+            u = r.request.url
+            if u == url:
+                return r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+            if u.startswith("http://wide.test/static/"):
+                f = os.path.join(static, u.split("/static/", 1)[1].split("?")[0])
+                if os.path.isfile(f):
+                    return r.fulfill(path=f)
+            return r.abort()
+        page.route("**/*", route)
+        page.goto(url)
+        return browser, page
+
+    def test_wide_many_homes_compare_button_shares_the_list_column(self):
+        from playwright.sync_api import sync_playwright
+        self._broker()
+        other = self._listing("Sang", 18_000_000, bedrooms=3)
+        with sync_playwright() as pw:
+            browser, page = self._wide_page(pw, [self.lid, other])
+            try:
+                box = lambda sel: page.locator(sel).first.bounding_box()
+                rows, btn = box(".s2-rows"), box(".cmpbtn")
+                self.assertLessEqual(rows["width"], 720)
+                self.assertAlmostEqual(btn["x"], rows["x"], delta=24)
+                self.assertLessEqual(btn["x"] + btn["width"], rows["x"] + rows["width"] + 24)
+            finally:
+                browser.close()
+
+    def test_wide_detail_hides_the_bottom_bar_while_the_booking_form_shows(self):
+        from playwright.sync_api import sync_playwright
+        self._broker()
+        with sync_playwright() as pw:
+            browser, page = self._wide_page(pw, [self.lid])
+            try:
+                self.assertTrue(page.locator('section[id^="book-"]').first.is_visible())
+                self.assertFalse(page.locator("[data-actionbar]").first.is_visible())
+            finally:
+                browser.close()
+            browser, page = self._wide_page(pw, [self.lid], width=390, height=844)
+            try:
+                self.assertTrue(page.locator("[data-actionbar]").first.is_visible())   # phone keeps the bar
+            finally:
+                browser.close()
+
+
     # ---- no hex outside tokens.css ---------------------------------------------------------------------------
     def test_no_hex_colour_in_the_page_files(self):
         hexre = re.compile(r"#[0-9a-fA-F]{3,8}\b")
