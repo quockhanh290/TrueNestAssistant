@@ -78,6 +78,9 @@ def one(phone, path, selector, dark, size, block, fn, after=None):
         status=200, content_type="image/jpeg", body=IMGS[zlib.crc32(route.request.url.encode()) % len(IMGS)].read_bytes()))
     if block:
         p.page.route("**/static/v3/wide3.css*", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
+    elif os.environ.get("WIDE_CSS"):            # chụp phương án mẫu: thay wide3.css bằng tệp CSS mẫu
+        css = pathlib.Path(os.environ["WIDE_CSS"]).read_text(encoding="utf-8")
+        p.page.route("**/static/v3/wide3.css*", lambda r: r.fulfill(status=200, content_type="text/css", body=css))
     if dark:
         p.page.add_init_script("window.Telegram.WebApp.colorScheme = 'dark';")
     p.page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -205,3 +208,52 @@ def test_wide_sched(app, rw, phone):
     _photos(rw)
     cap(phone, "94", "chon-gio", "/schedule/" + s.rid, "[data-schedule-page]")
     _save()
+
+
+def _grab(phone, path, wait, sels):
+    p = phone(hook=photo_hook)
+    p.page.set_viewport_size({"width": 420, "height": 900})
+    p.page.goto(p.base + "/v3" + path, wait_until="domcontentloaded", timeout=45000)
+    p.wait(wait, timeout=15000)
+    p.page.wait_for_timeout(900)
+    return {s: p.page.evaluate("s => { const e = document.querySelector(s); return e ? e.outerHTML : '<!--thiếu ' + s + '-->'; }", s)
+            for s in sels}
+
+
+def test_mock_r3(app, rw, phone):
+    """Mẫu màn lớn phía khách (WIDE_MOCK=1): khối thật vẽ ở 420 rồi ghép vào khung mock-that/k*.html + shell-khach.css."""
+    import re
+    if os.environ.get("WIDE_MOCK") != "1":
+        pytest.skip("chỉ chạy khi WIDE_MOCK=1")
+    OUT.mkdir(parents=True, exist_ok=True)
+    mdir = pathlib.Path(__file__).resolve().parent / "mock-that"
+    s = booked_two(app, rw)
+    rid = s.rid
+    _photos(rw)
+    off = "/offers/" + rid
+    g = {}
+    g.update({"me:" + k: v for k, v in _grab(phone, "/me", "[data-me-state=ready]", ["[data-today]", ".r3-req", "[data-me-nav]"]).items()})
+    g.update({"off:" + k: v for k, v in _grab(phone, off, "[data-offers-state=ready]", ["main.r3"]).items()})
+    probe = phone(hook=photo_hook)
+    probe.page.goto(probe.base + "/v3" + off, wait_until="domcontentloaded", timeout=45000)
+    probe.wait("[data-offer-card]", timeout=15000)
+    key = probe.page.get_attribute("[data-offer-card]", "data-offer-card")
+    g.update({"home:" + k: v for k, v in _grab(phone, off + "/home/" + key, "[data-home-page][data-offers-state=ready]",
+                                               ["main.r3", ".actionbar"]).items()})
+    g.update({"booked:" + k: v for k, v in _grab(phone, "/booked/" + rid, "[data-booked-state=ready]", ["main.r3", ".actionbar"]).items()})
+    css = (mdir / "shell.css").read_text(encoding="utf-8") + chr(10) + (mdir / "shell-khach.css").read_text(encoding="utf-8")
+    for tpl in sorted(mdir.glob("k*.html")):
+        html = re.sub(r"\{\{([^}]+)\}\}", lambda m: g.get(m.group(1), "<!--thiếu %s-->" % m.group(1)), tpl.read_text(encoding="utf-8"))
+        for dark in SCHEMES:
+            for size in SIZES:
+                p = phone(hook=photo_hook)
+                if dark:
+                    p.page.add_init_script("window.Telegram.WebApp.colorScheme = 'dark';")
+                p.page.set_viewport_size({"width": size[0], "height": size[1]})
+                p.page.goto(p.base + "/v3/me", wait_until="domcontentloaded", timeout=45000)
+                p.wait("[data-me-state=ready]", timeout=15000)
+                p.page.evaluate("([b, c]) => { document.body.innerHTML = b; const s = document.createElement('style'); s.textContent = c; document.head.appendChild(s); }", [html, css])
+                p.page.add_style_tag(content=NO_ANIM)
+                p.page.wait_for_timeout(1200)
+                p.page.screenshot(path=str(OUT / ("%s-%d-%s.png" % (tpl.stem, size[0], "toi" if dark else "sang"))))
+                print(json.dumps({"mock": tpl.stem, "w": size[0], "dark": dark}), flush=True)

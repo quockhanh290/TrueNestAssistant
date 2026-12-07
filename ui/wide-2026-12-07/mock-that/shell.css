@@ -1,0 +1,86 @@
+/* MẪU màn lớn (07/12) — khung máy tính/iPad cho mini app môi giới. Chỉ để chụp mẫu duyệt, chưa phải code.
+   Ý: một cửa sổ làm việc như Telegram máy tính: menu cố định bên trái (có lịch Hôm nay ở đáy),
+   cột danh sách ở giữa (giữ đúng dòng của điện thoại vì vừa khổ 400px), chi tiết bên phải
+   dàn lại cho khổ rộng; nút hành động chính lên đầu cột chi tiết thay vì thanh đáy.
+   Màu chỉ qua biến có sẵn của bộ cl. */
+html,body{height:100%;margin:0;background:var(--b-bg);overflow:hidden}
+.dk{display:grid;grid-template-columns:240px 400px minmax(0,1fr);height:100vh}
+.dk--dash{grid-template-columns:240px minmax(0,1fr)}
+
+/* Menu trái */
+.dk-rail{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:14px 10px 12px;background:var(--b-surface);border-right:1px solid var(--b-line)}
+.dk-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
+.dk-mark{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--b-primary);color:var(--b-on-primary);font:700 18px/1 var(--f-num)}
+.dk-brand__t{display:flex;flex-direction:column;min-width:0}
+.dk-brand__t b{font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.dk-brand__t small{font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-nav .tn-rows{background:none;border-radius:0;box-shadow:none;margin:0}
+.dk-nav .tn-row{min-height:42px;padding:8px 10px;border-radius:10px;background:none}
+.dk-nav .tn-row::before{display:none}
+.dk-nav .tn-row__chev{display:none}
+.dk--dash .dk-nav .tn-row[data-go="/dashboard"],
+.dk--can .dk-nav .tn-row[data-go="/listings"],
+.dk--khach .dk-nav .tn-row[data-go="/clients"]{background:var(--c-accent-soft)}
+.dk-today{margin-top:auto;padding-top:16px}
+.dk-today>*{margin:0}
+.dk-today .v3-today{padding:12px 12px 4px;border-radius:14px;background:var(--b-bg)}
+.dk-today .v3-today__top{display:flex;align-items:baseline;gap:8px;padding:0 0 6px}
+.dk-today .v3-today__n{font-size:22px;line-height:26px}
+.dk-today .v3-today__l{font:600 13px/18px var(--f-body)}
+.dk-today .v3-trow{display:block;min-height:0;padding:8px 0;border-top:1px solid var(--b-line)}
+.dk-today .v3-trow>:not(.v3-trow__b){display:none}
+.dk-today .v3-trow__b{display:block;min-width:0}
+.dk-today .v3-trow__b>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-today .v3-trow__b b{font:500 13px/18px var(--f-body)}
+
+/* Cột danh sách + cột chi tiết */
+.dk-list{min-height:0;overflow:auto;border-right:1px solid var(--b-line)}
+.dk-detail,.dk-main{min-height:0;overflow:auto}
+.dk-ph{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 16px;background:var(--b-bg);border-bottom:1px solid var(--b-line)}
+.dk-ph h1{margin:0;font:600 20px/26px var(--f-body);color:var(--b-ink)}
+.dk-ph .actionbar{position:static;transform:none;width:auto;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;gap:8px}
+.dk-ph .actionbar .btn,.dk-ph .actionbar button{flex:none;width:auto;height:40px;min-height:40px;padding:0 18px}
+.dk .tn-page{padding-top:12px}
+.dk-list .v3-clients>.tn-sec:first-of-type{display:none}
+.dk--can .v3-lst>.v3-lr:nth-child(3),
+.dk--khach .v3-grp>.v3-cl:nth-child(2){background:var(--c-accent-soft)}
+
+/* Chi tiết căn ở khổ rộng: ảnh lớn trái, giá + người + liên hệ + việc phải; phần sau trải hai cột cân */
+.dk-detail .v3-detail{max-width:1000px}
+.dk-detail .tn-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+.dk-detail .tn-detail>*{grid-column:1/-1}
+.dk-detail .tn-detail>.tn-detail__hero{grid-column:1;grid-row:1/6;margin:0}
+.dk-detail .tn-detail>.tn-dh{grid-column:2;grid-row:1;margin-top:0}
+.dk-detail .tn-detail>.v3-who{grid-column:2;grid-row:2}
+.dk-detail .tn-detail>.tn-detail-contact{grid-column:2;grid-row:3}
+.dk-detail .tn-detail>.tn-detail-work{grid-column:2;grid-row:4}
+.dk-detail .tn-detail>.tn-facts{margin-top:16px}
+
+/* Chi tiết khách: thẻ khách trái, phần còn lại phải */
+.dk-detail .v3-cd{max-width:1000px}
+.dk-detail .v3-cd>div{columns:2;column-gap:24px}
+.dk-detail .v3-cd>div>*{break-inside:avoid}
+.dk-detail .v3-cd>div>.tn-sec{break-after:avoid}
+.dk-detail .v3-cd>div>:first-child{margin-top:0}
+
+/* Dashboard rộng */
+.dk-main .v3-dash{max-width:1120px;margin:0 auto;padding:20px 28px 32px}
+.dk-main .v3-dash>div{columns:2;column-gap:24px}
+.dk-main .v3-dash>div>*{break-inside:avoid}
+.dk-main .v3-dash>div>.tn-sec{break-after:avoid}
+.dk-main .v3-dash>div>.v3-seg,.dk-main .v3-dash>div>div:has(.v3-tiles){column-span:all}
+.dk-main .v3-dash .v3-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dk-main .v3-dash>div>div:has(.v3-tiles){margin-bottom:8px}
+
+/* iPad ngang / cửa sổ hẹp: menu thu thành cột biểu tượng */
+@media (max-width:1199px){
+  .dk{grid-template-columns:72px 388px minmax(0,1fr)}
+  .dk--dash{grid-template-columns:72px minmax(0,1fr)}
+  .dk-brand{justify-content:center;padding:2px 0 18px}
+  .dk-brand__t,.dk-nav .tn-row__lb,.dk-nav .tn-row__val,.dk-today{display:none}
+  .dk-nav .tn-row{justify-content:center;padding:8px 0}
+  .dk-nav .tn-row__icon{margin:0}
+  .dk-detail .tn-detail{display:block}
+  .dk-detail .tn-detail>.tn-detail__hero{margin-bottom:12px}
+  .dk-detail .v3-cd>div{columns:1}
+}

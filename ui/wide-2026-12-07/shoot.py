@@ -121,6 +121,57 @@ def screens(ids, shares, dbp):
     ]
 
 
+def _ctx(browser, w, h, scheme):
+    ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, color_scheme=scheme)
+    tg = FAKE_TG.replace("%SCHEME%", scheme).replace("%H%", str(h)).replace("%PLAT%", "tdesktop")
+    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=tg))
+    for pat in ("**/static/v3/wide3.css*", "**/static/m/wide-m.css*", "**/static/v3/wide-share.css*"):
+        ctx.route(pat, lambda r: r.fulfill(status=200, content_type="text/css", body=""))
+    ctx.add_init_script("localStorage.setItem('tn3.palette','cl');")
+    return ctx
+
+
+def _open(page, base, path):
+    sep = "&" if "?" in path else "?"
+    page.goto("%s/v3%s%sdemo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (base, path, sep, BROKER), wait_until="load")
+    page.wait_for_timeout(1800)
+
+
+def run_mock(a, browser, base, scr, out):
+    """Mẫu màn lớn: lấy khối HTML thật (vẽ ở khổ 420 như trong app) rồi ghép vào khung .html mới + CSS khung.
+    Ô trong khung: {{07-chi-tiet-can}} = cả .view của màn; {{01-trang-chinh|[data-nav] .tn-rows}} = phần tử khớp bộ chọn."""
+    import re
+    paths = {n: p for n, p, _ in scr}
+    css = Path(a.mock_css).read_text(encoding="utf-8") if a.mock_css else ""
+    for scheme in a.schemes.split(","):
+        grabbed = {}
+        for tpl in a.mock.split(","):
+            html = Path(tpl).read_text(encoding="utf-8")
+            for key in set(re.findall(r"\{\{([^}]+)\}\}", html)):
+                if key in grabbed:
+                    continue
+                name, _, sel = key.partition("|")
+                ctx = _ctx(browser, 420, 900, scheme)
+                pg = ctx.new_page()
+                _open(pg, base, paths[name])
+                grabbed[key] = pg.evaluate("s => { const e = document.querySelector(s); return e ? e.outerHTML : '<!--thiếu ' + s + '-->'; }",
+                                           sel or ".view main, .view .tn-page, .view")
+                ctx.close()
+            for w in [int(x) for x in a.widths.split(",")]:
+                h = HEIGHTS.get(w, 900)
+                ctx = _ctx(browser, w, h, scheme)
+                pg = ctx.new_page()
+                _open(pg, base, "/")
+                body = re.sub(r"\{\{([^}]+)\}\}", lambda m: grabbed[m.group(1)], html)
+                pg.evaluate("([b, c]) => { document.body.innerHTML = b; const s = document.createElement('style'); s.textContent = c; document.head.appendChild(s); }", [body, css])
+                pg.add_style_tag(content="*,*::before,*::after{animation:none!important;transition:none!important}")
+                pg.wait_for_timeout(1200)
+                fn = out / ("%s-%d-%s.png" % (Path(tpl).stem, w, "sang" if scheme == "light" else "toi"))
+                pg.screenshot(path=str(fn))
+                ctx.close()
+                print(json.dumps({"mock": Path(tpl).stem, "w": w, "scheme": scheme}, ensure_ascii=False), flush=True)
+
+
 def diff_count(a, b):
     ia, ib = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
     if ia.size != ib.size:
@@ -141,6 +192,9 @@ def main():
     ap.add_argument("--pair", action="store_true")
     ap.add_argument("--noise", action="store_true")
     ap.add_argument("--port", type=int, default=8097)
+    ap.add_argument("--css", default="", help="tệp CSS mẫu thay cho wide3.css + wide-share.css (chụp phương án)")
+    ap.add_argument("--mock", default="", help="mẫu ghép: các tệp khung .html (ô {{tên-màn|bộ chọn}} lấy khối thật của màn đó)")
+    ap.add_argument("--mock-css", default="", help="CSS khung màn lớn cho --mock")
     ap.add_argument("--probe", action="store_true", help="ghi khung DOM rút gọn thay vì chụp")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -184,6 +238,10 @@ def main():
                 if variant.startswith("block"):
                     for pat in ("**/static/v3/wide3.css*", "**/static/m/wide-m.css*", "**/static/v3/wide-share.css*"):
                         ctx.route(pat, lambda r: r.fulfill(status=200, content_type="text/css", body=""))
+                if a.css:
+                    body_css = Path(a.css).read_text(encoding="utf-8")
+                    for pat in ("**/static/v3/wide3.css*", "**/static/v3/wide-share.css*"):
+                        ctx.route(pat, lambda r, *_: r.fulfill(status=200, content_type="text/css", body=body_css))
                 init = "localStorage.setItem('tn3.palette','cl');"
                 if layout:
                     init += "localStorage.setItem('tn3.list','%s');" % layout
@@ -213,6 +271,9 @@ def main():
                 ctx.close()
                 return fn, errs, bad
 
+            if a.mock:
+                run_mock(a, browser, base, screens(res["ids"], res["shares"], str(dbp)), out)
+                todo = []
             for w in [int(x) for x in a.widths.split(",")]:
                 for scheme in a.schemes.split(","):
                     for name, path, layout in todo:

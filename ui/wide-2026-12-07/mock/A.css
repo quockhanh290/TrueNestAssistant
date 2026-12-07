@@ -1,0 +1,17 @@
+/* MẪU A «Một cột lớn» — chỉ để chụp mẫu, chưa phải code. Thay wide3.css + wide-share.css khi chụp.
+   Ý: trên iPad/máy tính giữ nguyên thứ tự đọc của điện thoại, một cột giữa ~760px, chữ và khoảng cách to hơn 10%.
+   Không chia cột, không lưới: mọi màn giống điện thoại phóng to, hai bên là nền. */
+@media (min-width:640px){
+  .app:has(.r3[data-r3]){max-width:720px}
+  .view:has(>.r3[data-r3]) .actionbar{width:min(100%,720px)}
+  [data-renter] .rt-app{--app-max:640px}
+}
+@media (min-width:900px){
+  .app:has(.r3[data-r3]){max-width:760px}
+  .view:has(>.r3[data-r3]) .actionbar{width:min(100%,760px)}
+  .view>.r3[data-r3]{zoom:1.1}
+  .view>main.r3[data-home-page]>.r3-hero{margin:0;border-radius:var(--r-card);height:380px}
+
+  [data-renter] .rt-app{--app-max:760px}
+  [data-renter] .rt-app>main{zoom:1.1}
+}
