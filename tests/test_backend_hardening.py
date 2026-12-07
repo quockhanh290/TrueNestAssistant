@@ -596,8 +596,7 @@ class TestOwnershipMatrix(HTTPCase):
             path = self._path(r, ids[A])
             # ghi het dem dang cho trong RAM (cac lan doc cua A luc dung world) truoc khi chup,
             # de dong cua A chi doi neu chinh request cua B bi tinh cho A
-            from webapp import read_meter
-            read_meter.flush()
+            server.read_meter.flush()   # dung module server dang dung (server.py: import read_meter)
             before = snapshot(self.path)
             others_before = read_count_rows(self.path, B)
             status, body = self.req(r.method, path, {}, broker=B)
