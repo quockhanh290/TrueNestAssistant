@@ -25,7 +25,11 @@ import xml.etree.ElementTree as ET
 
 APP_DIR = os.environ.get("TN_APP_DIR", "/opt/truenest/app/current")
 SAFE_KEY = re.compile(r"^[A-Za-z0-9._/-]+$")
-DB_KEY_RE = re.compile(r"^(?P<env>[a-z0-9-]+)/db/truenest-(?P=env)-(?P<d>\d{8})-(?P<t>\d{6})\.tar\.zst\.enc$")
+DB_KEY_RE = re.compile(
+    r"^(?P<env>[a-z0-9-]+)/(?P<kind>db|db-hourly)/"
+    r"truenest-(?P=env)-(?P<d>\d{8})-(?P<t>\d{6})\.tar\.zst\.enc$"
+)
+HOST_KEY_RE = re.compile(r"^host/etc-truenest-(?P<d>\d{8})-(?P<t>\d{6})\.tar\.zst\.enc$")
 
 
 # ---------------------------------------------------------------- SigV4
@@ -339,21 +343,30 @@ def cmd_list(a):
 
 
 def cmd_pick(a):
-    """Chon khoa ban DB: --date YYYYMMDD hoac moi nhat."""
-    keys = [k for k, _ in open_store(a).list(a.env + "/db/") if DB_KEY_RE.match(k)]
+    """Chon khoa ban DB: --date YYYYMMDD hoac moi nhat trong db va db-hourly."""
+    st = open_store(a)
+    keys = []
+    # --date la giao dien cu cho ban dem; chi --latest (khong date) mo rong sang ban gio.
+    for kind in (("db",) if a.date else ("db", "db-hourly")):
+        keys.extend(k for k, _ in st.list("%s/%s/" % (a.env, kind)) if DB_KEY_RE.match(k))
     if a.date:
         keys = [k for k in keys if DB_KEY_RE.match(k).group("d") == a.date]
     if not keys:
         print("khong co ban sao luu phu hop", file=sys.stderr)
         return 1
-    print(sorted(keys)[-1])
+    print(max(keys, key=lambda k: (DB_KEY_RE.match(k).group("d"),
+                                   DB_KEY_RE.match(k).group("t"), k)))
     return 0
 
 
 def cmd_prune(a):
-    """Giu --keep ban DB moi nhat (theo ten co ngay), xoa ban cu. Chi dong khop dung mau ten."""
+    """Giu --keep ban moi nhat cua dung loai; khong cham tien to khac."""
     st = open_store(a)
-    keys = sorted(k for k, _ in st.list(a.env + "/db/") if DB_KEY_RE.match(k))
+    if a.kind == "host":
+        prefix, pattern = "host/", HOST_KEY_RE
+    else:
+        prefix, pattern = "%s/%s/" % (a.env, a.kind), DB_KEY_RE
+    keys = sorted(k for k, _ in st.list(prefix) if pattern.match(k))
     old = keys[:-a.keep] if a.keep > 0 and len(keys) > a.keep else []
     for k in old:
         if not a.dry_run:
@@ -403,6 +416,7 @@ def main(argv=None):
     s = sub.add_parser("prune")
     s.add_argument("--env", required=True)
     s.add_argument("--keep", type=int, default=30)
+    s.add_argument("--kind", choices=("db", "db-hourly", "host"), default="db")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(f=cmd_prune)
     a = p.parse_args(argv)

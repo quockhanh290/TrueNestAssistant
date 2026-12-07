@@ -1,0 +1,11 @@
+# Moi gio phut 17 gio Viet Nam, tru gio 03 da co luot dem.
+[Unit]
+Description=TrueNest hourly database backup
+
+[Timer]
+OnCalendar=*-*-* 00..02,04..23:17:00 Asia/Ho_Chi_Minh
+Persistent=true
+Unit=truenest-backup-hourly.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,29 @@
+# Sao luu DB prod moi gio; khong gui unit-ok de tranh tin rac.
+[Unit]
+Description=TrueNest hourly database backup to R2 (prod)
+OnFailure=truenest-alert@%n.service
+ConditionFileNotEmpty=/opt/truenest/bin/backup_r2.sh
+ConditionPathExists=/etc/truenest/prod.env
+ConditionPathExists=/etc/truenest/r2.env
+ConditionPathExists=/etc/truenest/backup.key
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+Slice=truenest.slice
+EnvironmentFile=/etc/truenest/prod.env
+EnvironmentFile=-/etc/truenest/ops.env
+Environment=TRUENEST_ENV=prod
+ExecStart=/bin/bash /opt/truenest/bin/backup_r2.sh prod --hourly
+Environment=OPS_ALERT_DIR=/var/lib/truenest/ops/alerts
+TimeoutStartSec=1800
+MemoryMax=300M
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/prod /var/lib/truenest/ops

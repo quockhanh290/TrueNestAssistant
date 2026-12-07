@@ -715,3 +715,19 @@ def test_landfix_premium_card_matches_landing_and_detail_is_real_shot_07_12():
         assert "LSCR['m1-detail'] = function () { return shot2('mg-listings-detail'); }" in js
         assert "Khách hợp với căn này" not in js
 
+
+def test_truenest_owns_miniapp_copy_khanh_07_12():
+    # Khanh 07/12: mini app la cua TrueNest, Daisy chi la tro ly AI (idx.002, hd.017 duyet nguyen van)
+    out = _build()
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    hd = (out / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
+    bot = '<i class="bot-i" aria-hidden="true"></i>'
+    assert (bot + "Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với "
+            "TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn "
+            "mỗi ngày.</") in idx
+    assert (bot + "Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a "
+            "smart rental portfolio management system, Daisy makes your work more professional every day.</") in idx
+    assert "Sắp xếp tin đăng, khớp nhu cầu khách thuê" not in idx
+    assert "Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào." in hd
+    assert "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install." in hd
+    assert "Mini app của Daisy" not in hd
