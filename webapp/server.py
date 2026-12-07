@@ -806,8 +806,7 @@ ROUTES = [
           lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
     Route("GET", "/api/pay", lambda r: api.get_pay(r.broker)),
     Route("GET", "/api/terms", lambda r: api.get_terms(r.broker)),
-    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(
-        r.broker, r.body, language_code=r.auth_user.get("language_code", "vi"))),
+    Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(r.broker, r.body)),
     Route("GET", "/api/legal", lambda r: api.get_legal(r.q.get("doc"), r.q.get("lang", "vi"))),
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),

@@ -6,7 +6,7 @@ from db import consent
 
 
 def _lang(update):
-    return "en" if getattr(update.effective_user, "language_code", "vi") == "en" else "vi"
+    return "vi"   # TERMSLANG 07/07: the broker bot speaks Vietnamese only; Telegram's language_code is not used
 
 
 def terms_markup(lang="vi"):

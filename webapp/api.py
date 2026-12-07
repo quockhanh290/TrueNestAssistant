@@ -2222,7 +2222,7 @@ def get_legal(kind, lang):
         return {"error": "bad_document", "error_vi": "Văn bản pháp lý không hợp lệ."}, 400
 
 
-def post_terms_accept(broker_id, body, language_code="vi"):
+def post_terms_accept(broker_id, body):
     """POST /api/terms/accept {version}: append one acceptance row. The version must be the current one (a page
     opened before a new version cannot agree to the old text). Already agreed: nothing is added."""
     from db import broker_terms, consent
@@ -2239,11 +2239,12 @@ def post_terms_accept(broker_id, body, language_code="vi"):
             return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
                     "privacy_version": consent.PRIVACY_VERSION, "fee_version": fee_now}, 409
         first = consent.accepted_at(broker_id) is None
-        consent.accept(broker_id, body["tos_version"], body["privacy_version"],
-                       lang="en" if language_code == "en" else "vi")   # CONSENTTEXT: the text in his language
+        # TERMSLANG 07/07: the text he read = the mini app UI language sent in the body (vi/en, else vi);
+        # Telegram's language_code is never used for brokers. The thank-you message is the bot's, so Vietnamese.
+        lang = "en" if body.get("lang") == "en" else "vi"
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"], lang=lang)
         if first and consent.enabled():
-            lang = "en" if language_code == "en" else "vi"
-            db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": lang})
+            db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": "vi"})
         return {"ok": True, "consent_state": "ok" if consent.enabled() else "off"}, 200
     if consent.enabled():
         return {"error": "checks_required"}, 400
