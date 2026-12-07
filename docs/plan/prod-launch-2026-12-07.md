@@ -59,6 +59,7 @@ Ai làm: **Codex** (code theo đặc tả) · **Agent** (Sonnet đo/kiểm, Opus
 | P10 | Lỗi nhỏ đã biết: phiếu báo lỗi ghi version «unknown», form «Mã môi giới —», dòng phí lệch thẻ | Mỗi lỗi 1 test đỏ→xanh + ảnh 390px | Codex |
 | P11 | Tầng test | Tầng nhanh 57 tệp xanh + `pytest tests --ignore=tests/acceptance -n 4` xanh trên commit cắt; bộ đêm gần nhất không có đỏ mới so với bộ trước | Máy (bộ đêm) · Agent đọc tóm tắt |
 | P12 | Phục hồi khi VPS chết, phương án A (Khanh chọn 07/12): sao lưu `/etc/truenest` mã hoá lên R2, DB mỗi giờ, `RESTORE.md` + `rebuild_host.sh`, diễn tập 1 lần trên VPS thuê theo giờ | Diễn tập ra số phút thật; `restore_r2` đạt trên máy mới; xem `vps-down-recovery-2026-12-07.md` | Codex · Khanh duyệt thuê VPS thử |
+| P13 | Thư mục ops bị sandbox che trên prod (điều phối báo 07/12): TGFIX 2b (main `aa4a8792`) cho unit web/bot/renter/wa `TemporaryFileSystem=/var/lib/truenest:ro` + `BindReadOnlyPaths` thư mục alerts + `OPS_TOPICS_FILE` — đã sửa cho staging; `prod.env` có `OPS_ALERT_DIR` [đã xác minh có khoá], prod chưa kiểm tiến trình có thấy/ghi được thư mục đó không | Sau khi dựng mỗi dịch vụ prod: `nsenter -t $(systemctl show -p MainPID --value <unit>) -m ls -la <OPS_ALERT_DIR>` thấy thư mục; ghi được tệp đánh dấu (không có lỗi ghi trong log 10 phút đầu); sửa drop-in/env nếu thiếu | Agent đo lúc diễn tập T−3 · Codex sửa nếu cần |
 
 ### 2b. Nên xong (không chặn cắt, chặn «mở rộng»)
 
@@ -158,6 +159,7 @@ Lùi về Windows không còn là đường chính: DB Windows là dữ liệu t
 3. **Link cũ chết** — mọi `/s/` khách đã nhận trỏ `staging.truenest.vn`. Giảm: P5.
 4. **RAM không swap** — thêm prod (~0,8 GB) còn ~4,7 GB khả dụng; Radar dùng chung; một tiến trình phình là OOM giết bừa (có thể trúng Radar). Giảm: swap + giới hạn trong slice `truenest-prod`.
 5. **Lời hứa ưu đãi chưa có code** (P7) và **pháp nhân chưa có** — không chặn ngày cắt nếu giữ PILOT_MODE, nhưng chặn ngày thu tiền.
-6. **Ngưỡng thoát pilot đặt trên 0 ngày dữ liệu thật** — có thể quá chặt hoặc quá lỏng; chỉ cho xem lại một lần sau đợt 1, ghi lý do.
+6. **Tệp đánh dấu ops của web/bot prod ghi lỗi âm thầm** — sandbox systemd che `/var/lib/truenest/ops`; staging đã sửa (TGFIX 2b), prod chưa đo. Giảm: P13.
+7. **Ngưỡng thoát pilot đặt trên 0 ngày dữ liệu thật** — có thể quá chặt hoặc quá lỏng; chỉ cho xem lại một lần sau đợt 1, ghi lý do.
 
 Chưa ai kiểm trong tài liệu này: hành vi BotFather khi một token đổi máy chủ (getUpdates bên cũ phải dừng hẳn); độ trễ app.truenest.vn qua hầm (staging chưa đo p95 từ VN sau 03/12); cổng 8080 và các tiến trình Radar khi prod chạy thật.
