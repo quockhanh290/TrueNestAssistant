@@ -250,6 +250,12 @@ Radar không chậm hơn quá 10%.
 - `/etc/truenest/`: env, registry, khoá sao lưu. Không để tệp nào khác.
 - Đã dọn 13/11: `testrun-13-11` chuyển từ `releases/` sang `scratch/`; xoá 3 thư mục rỗng `staging/one*`.
 
+## Promote DB staging sang prod
+
+Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ kiểm tra; dùng `--into DIR` để tạo
+`DIR/broker_bot.db` và `DIR/photos/` cho diễn tập; chỉ dùng `--apply` khi năm dịch vụ được kiểm tra đều đã dừng
+(thêm `--overwrite` nếu chủ động lưu DB prod cũ thành bản `before-promote`).
+
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
 2. Tạo `/etc/truenest/prod.env` từ `env.example` (`sed s/ENVNAME/prod/g`), điền token, `chown root:truenest`, `chmod 640`. Staging: cổng web 18081, khóa 47841/47842.
