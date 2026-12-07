@@ -63,7 +63,7 @@
   }
   /** Thay {ten} trong chu may chu. */
   function fill(text, slots) {
-    return String(text || '').replace(/\{([^}]+)\}/g, function (_, k) { return slots && slots[k] != null ? String(slots[k]) : ''; });
+    var s = String(text || ''), h = slots && typeof slots.home === 'string' ? slots.home : ''; if (/^căn(\s|$)/i.test(h)) { slots = Object.assign({}, slots, { home: h }); s = s.replace(/Căn \{home\}/g, h.charAt(0).toUpperCase() + h.slice(1)).replace(/căn \{home\}/g, h.charAt(0).toLowerCase() + h.slice(1)); } return s.replace(/\{([^}]+)\}/g, function (_, k) { return slots && slots[k] != null ? String(slots[k]) : ''; });
   }
 
   root.TrueNestR3 = { esc: esc, ic: ic, chev: CHEV, avatar: avatar, accent: accent, initial: initial, navRow: navRow,
