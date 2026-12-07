@@ -34,7 +34,7 @@ main#app.app
 ```
 - `.view` vẫn do router tạo như cũ (router.js:58-70); router chỉ gắn thêm `data-pane` và quyết định ẩn/hiện.
 - `#app` ở khung rộng là lưới: `rail | list | detail` (1440: 240px · 400px · phần còn lại) hoặc `rail | main` khi không có
-  danh sách. 900–1199px: rail 72px chỉ còn biểu tượng (ẩn chữ, ẩn khối Hôm nay), danh sách 388px.
+  danh sách. 900–1199px: rail 88px, biểu tượng có chữ nhỏ bên dưới (ẩn khối Hôm nay), danh sách 372px (đổi ở §14).
 - Mỗi `.view` cuộn riêng (`overflow:auto`, cao bằng `viewportStableHeight`), đầu trang `tn-page-header` dính trên cùng của ô.
 
 ## 3. Luật chia ô (CHUNG cho mọi trang, không khai từng trang)
@@ -173,3 +173,16 @@ cuộn); ô phải trống «Chọn một mục» như điện thoại lọt gi�
    - Trang chi tiết nào có cụm nút hành động trong thân thì gắn thuộc tính `data-head-actions` cho khối đó.
    - Khi khung wide bật, khung chuyển khối đó vào `.tn-page-header` của view. Thu nhỏ dưới 900px thì trả khối về đúng chỗ cũ trong thân.
    - Lượt này áp cho chi tiết buổi xem (`pages-viewings.js`, khối `.v3-vw__act`). Thuộc tính không đổi gì ở 390px.
+
+## 14. Sửa sau khi Khanh thử máy thật (07/12, main 5bf6a0ac)
+Khanh báo: «cắt 2 nút menu của telegram. Thanh navigation bar ko có chữ đọc ko biết là gì. Dàn trang bị dồn bên trái».
+1. **Vùng an toàn trên**: `#app` ở khung rộng chừa `--safe-top` (= thanh trạng thái + hàng nút gốc Close/⋯ của Telegram,
+   luật A.2) và `--safe-left/right`; rail và các ô cao 100% phần còn lại, không tự lấy chiều cao khung nhìn.
+   Ngoài chế độ toàn màn hình các biến này bằng 0 nên Telegram máy tính dạng cửa sổ không đổi.
+2. **Rail 900–1199px có chữ**: rộng 88px, mỗi mục là biểu tượng + nhãn 11px bên dưới (cho xuống 2 dòng, ví dụ «Quản lý
+   khách»); danh sách 372px. ≥1200px giữ rail 240px như cũ.
+3. **Không dồn trái**: nội dung ô một cột (Cài đặt, Hồ sơ…) tối đa 880px **căn giữa** ô; chi tiết tối đa 1000px căn giữa;
+   tiêu đề đầu ô chính thẳng mép trái nội dung (Dashboard thẳng mép khối 1120px).
+Test: `test_shell_clears_telegram_top_buttons`, `test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440`,
+`test_single_pane_content_centered_at_1440` (cả ba đỏ trên 5bf6a0ac, xanh sau sửa).
+

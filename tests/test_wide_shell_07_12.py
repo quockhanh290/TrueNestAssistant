@@ -116,10 +116,11 @@ def test_rail_present_with_all_sections(browser, world, width):
     page.context.close()
 
 
-def test_rail_collapses_to_icons_at_1024_and_expands_at_1440(browser, world):
+def test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440(browser, world):
+    """§14.2 (Khanh 07/12 tren may that): rail hep 900-1199 van co chu duoi bieu tuong."""
     page, _ = _open(browser, world, "/listings", 1024)
     narrow = _rail(page)
-    assert narrow["w"] <= 80 and not any(i["label"] for i in narrow["items"])
+    assert narrow["w"] <= 100 and all(i["label"] for i in narrow["items"]), narrow
     page.set_viewport_size({"width": 1440, "height": 900})
     page.wait_for_timeout(300)
     wide = _rail(page)
@@ -543,4 +544,38 @@ def test_marked_head_actions_move_into_detail_header_when_wide(browser, world):
       return !!b && !b.closest('.tn-page-header') && !!b.closest('.zz-body')}""")
     assert back
     assert errs == []
+    page.context.close()
+
+
+# ---- §14: loi Khanh bao tren may that 07/12 ----
+
+_INSETS = ("document.documentElement.style.setProperty('--tg-safe-area-inset-top','24px');"
+           "document.documentElement.style.setProperty('--tg-content-safe-area-inset-top','46px');")
+
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_shell_clears_telegram_top_buttons(browser, world, width):
+    """§14.1: rail va dau cac o nam duoi vung an toan tren (nut Dong / ... cua Telegram)."""
+    page, _ = _open(browser, world, "/listings", width)
+    page.evaluate(_INSETS)
+    page.wait_for_timeout(300)
+    tops = page.evaluate("""()=>[...document.querySelectorAll('#app>aside.dk-rail,#app>section.view[data-pane]')]
+      .filter(e=>!e.hidden&&e.offsetParent!==null).map(e=>e.getBoundingClientRect().top)""")
+    assert len(tops) >= 3 and min(tops) >= 70, tops
+    bottom = page.evaluate("document.querySelector('#app>section.view[data-pane=\"list\"]').getBoundingClientRect().bottom")
+    assert bottom <= page.viewport_size["height"] + 1, bottom
+    page.context.close()
+
+
+def test_single_pane_content_centered_at_1440(browser, world):
+    """§14.3: noi dung mot o can giua, khong don trai; tieu de thang mep noi dung."""
+    page, _ = _open(browser, world, "/settings", 1440)
+    page.wait_for_timeout(800)
+    m = page.evaluate("""()=>{var v=[...document.querySelectorAll('#app>section.view[data-pane="main"]')].filter(e=>!e.hidden)[0];
+      var pb=v.getBoundingClientRect();var k=[...v.children].filter(e=>!e.classList.contains('tn-page-header'))
+        .map(e=>e.getBoundingClientRect()).filter(r=>r.width>0).sort((a,b)=>b.width-a.width)[0];
+      var t=v.querySelector('.tn-page-header .tn-page-header__title').getBoundingClientRect();
+      return {l:k.left-pb.left,r:pb.right-k.right,kl:k.left,tl:t.left}}""")
+    assert abs(m["l"] - m["r"]) <= 20 and m["l"] > 100, m
+    assert abs(m["tl"] - m["kl"]) <= 24, m
     page.context.close()
