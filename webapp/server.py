@@ -68,6 +68,7 @@ import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
 import api_pilot  # noqa: E402
+import api_support  # noqa: E402
 import api_templates  # noqa: E402
 import api_bridges  # noqa: E402
 import api_contacts  # noqa: E402
@@ -214,9 +215,15 @@ INIT_DATA_FUTURE_SKEW = 60  # SEC1 4.1: a client clock may run this many seconds
 _MUTED_BLOCKED = {("POST", "/api/listings"), ("POST", "/api/listings/parse"), ("POST", "/api/photos")}
 
 
-ACCOUNT_BLOCKED = {"error": "account_blocked",
+ACCOUNT_BLOCKED = {"error": "account_blocked",           # HOTRO 07/12: S16 nguyên văn
                    "error_vi": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. "
-                               "Liên hệ admin để được hỗ trợ."}
+                               "Gõ /hotro trong chat bot để được hỗ trợ."}
+
+
+def is_support_route(path):
+    """HOTRO Q2/Q4: /api/support* (phiếu của chính người gọi) mở cho người bị khoá và người ngoài nhóm thử;
+    trần + quyền sở hữu kiểm trong db.support. /api/admin/support* không thuộc nhóm này."""
+    return isinstance(path, str) and (path == "/api/support" or path.startswith("/api/support/"))
 
 
 def consent_refusal(broker_id, method, path, ops_session=False):
@@ -224,6 +231,8 @@ def consent_refusal(broker_id, method, path, ops_session=False):
 
     GROUPGATE (Khanh 05/12) runs first on the same five doors: a broker outside the test group gets 403
     group_required on every broker route (the mini app shows its own screen). An ops-bot session is the admin."""
+    if is_support_route(path):
+        return None
     if not ops_session:
         from core import group_gate
         if not group_gate.allowed(broker_id):
@@ -247,6 +256,8 @@ def broker_write_refusal(broker_id, method, pattern):
     if not db.is_unlimited(broker_id) and not db.get_broker(broker_id):
         return 403, {"error": "not_registered",
                      "error_vi": "Tài khoản chưa đăng ký. Mở bot TrueNest và bấm /start trước nhé."}
+    if is_support_route(pattern):
+        return None
     blocked, _msg = db.is_muted_or_banned(broker_id)
     if not blocked:
         return None
@@ -260,7 +271,7 @@ def banned_read_refusal(broker_id, method, pattern, ops_session=False):
 
     Exempt: ops-bot session, admin, unlimited (owner) accounts, and GET /api/profile (the app reads it first on open).
     """
-    if ops_session or (method == "GET" and pattern == "/api/profile"):
+    if ops_session or (method == "GET" and pattern == "/api/profile") or is_support_route(pattern):
         return None
     if config.is_admin(broker_id) or db.is_unlimited(broker_id):
         return None
@@ -309,7 +320,9 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # "bug" (PILOTBUG): a bug report id; /api/bugs/mine/{bug} filters by the caller (pilot_bugs.get_mine WHERE broker_id=?,
 #   404 otherwise), /api/admin/bugs/{bug} is admin-only (api_pilot checks signed + is_admin) and must reach other brokers'.
 # "lid" (LISTINGHIST): any broker's listing id on /api/admin/listings/{lid}/history; admin-only, the handler checks _is_admin.
-UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid", "bug", "lid")
+# "ticket" (HOTRO): a support ticket id; /api/support/{ticket} filters by the caller (support.get_mine/add_message WHERE
+#   broker_id=?, 404 otherwise), /api/admin/support/{ticket} is admin-only (api_support checks signed + is_admin).
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer", "home", "group", "slug", "bid", "eid", "bug", "lid", "ticket")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -812,6 +825,12 @@ ROUTES = [
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"))),
     Route("GET", "/api/pilot/me", lambda r: api_pilot.get_pilot_me_api(r.broker)),
+    Route("GET", "/api/support/meta", lambda r: api_support.get_meta_api(r.broker)),          # HOTRO 07/12
+    Route("GET", "/api/support", lambda r: api_support.list_mine_api(r.broker)),
+    Route("POST", "/api/support", lambda r: api_support.post_ticket_api(r.broker, r.body), idempotent=True),
+    Route("GET", "/api/support/{ticket}", lambda r: api_support.get_mine_api(r.broker, r.p["ticket"])),
+    Route("POST", "/api/support/{ticket}/messages", lambda r: api_support.post_message_api(
+          r.broker, r.p["ticket"], r.body), idempotent=True),
     Route("GET", "/api/bugs/meta", lambda r: api_pilot.get_bug_meta_api(r.broker)),
     Route("POST", "/api/bugs", lambda r: api_pilot.post_bug_api(r.broker, r.body), idempotent=True),
     Route("GET", "/api/bugs/mine", lambda r: api_pilot.get_my_bugs_api(r.broker)),
@@ -931,6 +950,12 @@ ROUTES = [
     Route("GET", "/api/admin/pilot", lambda r: api_admin.get_pilot_api(r.broker, bool(r.auth_user))),   # PILOTTRACK
     Route("GET", "/api/admin/pilot/{bid}", lambda r: api_admin.get_pilot_detail_api(
           r.broker, r.p["bid"], bool(r.auth_user))),
+    Route("GET", "/api/admin/support", lambda r: api_support.admin_list_api(                   # HOTRO 07/12
+          r.broker, bool(r.auth_user), r.q.get("status"))),
+    Route("GET", "/api/admin/support/{ticket}", lambda r: api_support.admin_get_api(
+          r.broker, bool(r.auth_user), r.p["ticket"])),
+    Route("POST", "/api/admin/support/{ticket}", lambda r: api_support.admin_post_api(
+          r.broker, bool(r.auth_user), r.p["ticket"], r.body), idempotent=True),
     Route("GET", "/api/admin/bugs", lambda r: api_pilot.admin_list_api(
           r.broker, bool(r.auth_user), r.q.get("status"))),
     Route("GET", "/api/admin/bugs/{bug}", lambda r: api_pilot.admin_get_api(
@@ -1249,7 +1274,9 @@ class Handler(BaseHTTPRequestHandler):
         broker_id = self._auth(query)
         if not broker_id:
             return self._unauthorized()
-        refusal = consent_refusal(broker_id, "POST", "/api/photos", getattr(self, "_ops_session", False))
+        # HOTRO Q4: ảnh của phiếu hỗ trợ (?purpose=support) theo luật /api/support*: người bị khoá / ngoài nhóm gửi được.
+        door = "/api/support/photos" if (query or {}).get("purpose") in ("support", ["support"]) else "/api/photos"
+        refusal = consent_refusal(broker_id, "POST", door, getattr(self, "_ops_session", False))
         if refusal:
             return self._json(*refusal)
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
@@ -1265,7 +1292,7 @@ class Handler(BaseHTTPRequestHandler):
         # and, importantly, rejects an 11 MB request without consuming it.
         if length > photos.MAX_PHOTO_BYTES:
             raise BadRequest({"error": "too_large"}, status=413)
-        refusal = broker_write_refusal(broker_id, "POST", "/api/photos")
+        refusal = broker_write_refusal(broker_id, "POST", door)
         if refusal:
             return self._json(*refusal)
         if not photo_budget.take(broker_id, "web"):
