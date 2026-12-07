@@ -274,11 +274,23 @@
     }
     ctx.el.innerHTML = U3.page('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
+    var NATIVE = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' }, LANG_KEY = 'tn3.sendLang';
+    function savedLang() { var v = PF.prefGet(LANG_KEY); return NATIVE[v] ? v : 'vi'; }
+    var noneLang = savedLang();
+    function langChips() {
+      return Object.keys(NATIVE).map(function (x) {
+        return '<button type="button" class="tn-chip' + (x === noneLang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === noneLang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
+      }).join('');
+    }
+    function paintLangs() { var row = box.querySelector('[data-none-langs]'); if (row) row.innerHTML = langChips(); }
+    PF.prefLoad([LANG_KEY], function () { noneLang = savedLang(); paintLangs(); });
     UI.load(box, function () { return API.sendClients(ids); }, function (d) {
       var byId = {}; (d.listings || []).forEach(function (l) { byId[String(l.id)] = l; });
       var chosen = ids.map(function (id) { return byId[String(id)]; }).filter(Boolean);
       var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(U3.listingHead(l) || l.title || l.id); }).join(' · ') + '</span></div>' : '';
-      var none = '<div class="tn-rows">' + U3.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
+      /* COPYLINK2 07/12 (Khanh): chọn ngôn ngữ trang trước khi tạo link gửi không chọn khách; cùng hàng chip của /send/review, nhớ lựa chọn cuối. */
+      var none = UI.sec('Ngôn ngữ') + '<div class="v3-snd-chips" data-none-langs>' + langChips() + '</div>' +
+        '<div class="tn-rows v3-gap">' + U3.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
       if (!(d.clients || []).length) return listingHead + none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
         goLink('/clients/new', I.userPlus(16) + 'Thêm khách'));
       function clientRow(c) {
@@ -299,18 +311,35 @@
         App.go('/send/review', { ids: ids.join(','), client: row.getAttribute('data-client') });
         return;
       }
+      var lg = e.target.closest('[data-lang]');
+      if (lg && box.contains(lg)) {
+        var l = lg.getAttribute('data-lang');
+        if (NATIVE[l] && l !== noneLang && !noneBusy) { PF.haptic.select(); noneLang = l; noneKey = API.newKey(); PF.prefSet(LANG_KEY, l); paintLangs(); }
+        return;
+      }
       if (!e.target.closest('[data-client-none]') || noneBusy) return;
       noneBusy = true; PF.haptic.tap();
-      API.createShare({ listing_ids: ids, lang: 'vi', template: 'greet' }, noneKey).then(function (r) {
-        noneBusy = false;
-        var text = r.message || '';
-        if (!PF.openTelegramShare('', text)) { PF.copyText(text); UI.toast('Đã sao chép tin nhắn'); }
-        PF.haptic.success();
-      }, function (er) {
+      var req = API.createShare({ listing_ids: ids, lang: noneLang, template: 'greet' }, noneKey);
+      function fail(er) {
         noneBusy = false; noneKey = API.newKey();
         if (UI.isTier(er)) { tierSheet(er); return; }
         UI.toast(UI.errorText(er));
-      });
+      }
+      /* COPYLINK2 07/12: không có hộp chọn chat thì chép. Lệnh chép phải mở NGAY trong lúc chạm (PF.copyLater): chép trong .then
+       * của POST /api/share thì iOS từ chối. Toast «đã sao chép» chỉ khi chép thật; không chép được thì hiện ô chứa tin để chép tay. */
+      if (!PF.canShareText()) {
+        PF.copyLater(req.then(function (r) { return r.message || ''; })).then(function (c) {
+          noneBusy = false;
+          if (c.ok) { PF.haptic.success(); UI.toast('Đã sao chép tin nhắn'); return; }
+          PF.haptic.error(); U3.copySheet('Lời nhắn', c.text);
+        }, fail);
+        return;
+      }
+      req.then(function (r) {
+        noneBusy = false;
+        PF.openTelegramShare('', r.message || '');
+        PF.haptic.success();
+      }, fail);
     });
     return { buttons: function () { return {}; } };
   });
