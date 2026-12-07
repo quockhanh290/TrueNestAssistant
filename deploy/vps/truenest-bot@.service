@@ -56,6 +56,10 @@ ReadWritePaths=/var/lib/truenest/%i
 InaccessiblePaths=/etc/truenest
 TemporaryFileSystem=/var/lib/truenest:ro
 BindPaths=/var/lib/truenest/%i
+# TGFIX 07/12: tin ops (Ho tro, Bao loi...) can doc chu de cua bot ops; thu muc canh bao bi TemporaryFileSystem
+# che nen tin roi vao dong chung. Chi doc (khong ghi marker vao day), tep do bot ops / ops_topics ghi.
+BindReadOnlyPaths=-/var/lib/truenest/ops/alerts
+Environment=OPS_TOPICS_FILE=/var/lib/truenest/ops/alerts/ops_topics.json
 
 [Install]
 WantedBy=multi-user.target
