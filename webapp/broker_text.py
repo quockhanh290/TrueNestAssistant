@@ -58,6 +58,9 @@ EN = {
     "Căn mới nhất, hiện theo kiểu đang chọn.": "Your newest listing, shown in the selected layout.",
     "Thiết lập": "Preferences",
     "Cài đặt thông báo": "Notification settings",
+    "Báo lỗi": "Report a bug",   # PILOTBUG 06/12, Khanh duyet ban en
+    "Gửi lỗi gặp phải cho TrueNest": "Send the problem you hit to TrueNest",
+    "Nhắc việc nên thử ngày 1, 3, 7 khi đang dùng thử": "Reminders of things to try on days 1, 3 and 7 of your trial",
     "Bài đăng hiện gì": "What your posts show",
     "Mặc định khi đăng căn": "Listing defaults",
     "Cọc, thuê tối thiểu, thú cưng, ngày trống": "Deposit, minimum lease, pets, available date",

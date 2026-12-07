@@ -62,7 +62,7 @@
         U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
         U3.row({ to: '/settings/kho', icon: 'globe', label: T('Trang Môi giới cá nhân của tôi') }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: T('Liên kết Zalo / WhatsApp'), sub: p && p.bridges ? bridgeSummary(p.bridges) : T('Liên kết để chuyển tiếp bài về bot') }),
-        U3.row({ to: '/report', icon: 'alert', label: 'Báo lỗi', sub: 'Gửi lỗi gặp phải cho TrueNest' }),
+        U3.row({ to: '/report', icon: 'alert', label: T('Báo lỗi'), sub: T('Gửi lỗi gặp phải cho TrueNest') }),
         U3.row({ to: '/terms', icon: 'doc', label: T('Điều khoản và quyền riêng tư'), sub: T('Xem lại điều khoản') }),
         U3.row({ to: '/help', icon: 'help', label: T('Trợ giúp') })
       ]);
