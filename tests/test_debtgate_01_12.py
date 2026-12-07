@@ -846,14 +846,44 @@ def test_expired_premium_is_blocked_like_free(core_db):
     res = core_submit(me)
     assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res
 
-def test_pilot_mode_does_not_exempt_a_free_broker(core_db):
-    """Pilot mode makes everyone 'premium' in effective_tier; the debt gate reads the paid tier only."""
+def test_pilot_mode_on_lets_a_free_broker_owing_a_fee_publish_and_feepause_is_untouched(core_db, monkeypatch):
+    """Khanh 07/12/2026: trial mode on = a Free broker owing a fee may publish; FEEPAUSE untouched: it already
+    holds no lead in trial mode (FEEPAUSE 2, 06/12) and pauses again the moment trial mode is off."""
+    from db import broker_terms, gate
+    me = core_db
+    monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN, raising=False)
+    monkeypatch.setenv("ADMIN_TELEGRAM_ID", str(ADMIN))
+    assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("submitted") is True and res.get("kind") != "debt_overdue", res
+    assert broker_terms.is_fee_blocked(me) is False      # unchanged FEEPAUSE 2 rule: trial on = no pause
+    gate.set_pilot_mode(ADMIN, False)
+    assert broker_terms.is_fee_blocked(me) is True
+
+
+def test_pilot_mode_off_still_blocks_a_free_broker_owing_a_fee(core_db, monkeypatch):
     from db import gate
     me = core_db
-    gate.set_pilot_mode(ADMIN, True)
+    monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN, raising=False)
+    monkeypatch.setenv("ADMIN_TELEGRAM_ID", str(ADMIN))
+    assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
+    assert gate.set_pilot_mode(ADMIN, False)["kind"] == "ok"
     two_overdue(me)
     res = core_submit(me)
     assert res.get("kind") == "debt_overdue" and not res.get("submitted"), res
+
+
+def test_pilot_mode_on_does_not_change_a_paid_premium_broker(core_db, monkeypatch):
+    from db import gate
+    me = core_db
+    monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN, raising=False)
+    monkeypatch.setenv("ADMIN_TELEGRAM_ID", str(ADMIN))
+    db.set_tier(me, "premium", days=30)
+    assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
+    two_overdue(me)
+    res = core_submit(me)
+    assert res.get("submitted") is True, res
 
 
 def test_trial_broker_is_blocked(core_db):

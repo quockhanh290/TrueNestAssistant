@@ -1083,10 +1083,19 @@ def _paid_premium(broker_id, path=None):
     return gate.TIER_ORDER.get(gate.real_tier(broker_id, path=path), 0) >= gate.TIER_ORDER["premium"]
 
 
+def pilot_exempts_debt(path=None):
+    """Khanh 07/12/2026: while the trial (PILOT_MODE) is on, a broker owing a fee may still publish. Only the publish
+    gate reads this; the TrueNest-client pause (FEEPAUSE) does not."""
+    from db import gate
+    return bool(gate.pilot_mode_status(path)["enabled"])
+
+
 def debt_refusal(broker_id, path=None):
     """The publish-gate refusal for a broker with an overdue fee, or None (same shape as submit_listing's)."""
     from db.deal_source import fee_enforced
     if not fee_enforced(path):
+        return None
+    if pilot_exempts_debt(path):
         return None
     if _paid_premium(broker_id, path=path):
         return None

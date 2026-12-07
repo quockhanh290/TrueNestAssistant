@@ -81,8 +81,9 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     # closed keeps taking drafts, but cannot publish; the listing stays a draft and the caller says why.
     # Khanh 01/12: an active Premium plan is exempt (the /v3/pay screen and the hub line still show).
     from db.deal_source import fee_enforced
-    from db.listing_rules import _paid_premium
-    if fee_enforced() and not check_missing_only and not _paid_premium(broker_id):
+    from db.listing_rules import _paid_premium, pilot_exempts_debt
+    if (fee_enforced() and not check_missing_only and not _paid_premium(broker_id)
+            and not pilot_exempts_debt()):
         debt = db.overdue_fees(broker_id)
         if debt["count"]:
             try:
