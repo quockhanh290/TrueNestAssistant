@@ -815,7 +815,6 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
 :where(html[data-pg="home"]) .ft{padding:40px 0 32px}
 /* khung dien thoai ngoai cac buoc (viec nho, Dashboard, Ember) nho hon tren dien thoai: ~540px cao thay 692px */
 @media (max-width:899px){:where(html[data-pg="home"]) .more .dm-phone,:where(html[data-pg="home"]) .stats .dm-phone,:where(html[data-pg="home"]) .ember .dm-phone{width:min(84vw,252px,calc((var(--vh0,100svh) - 150px) * .462))}}
-:where(html[data-pg="home"]) .mgh{margin-top:6px;font-size:13px;font-weight:600;color:var(--b-ink-3)}
 :where(html[data-pg="home"]) .phase{font-size:13.5px;font-weight:600;color:var(--b-ink-3)}
 /* gia/goi dang tab */
 :where(html[data-pg="home"]) .plans,:where(html[data-pg="home"]) .faq{padding:48px 0 32px}
@@ -859,10 +858,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
   :where(html[data-pg="home"]) .mtabs,:where(html[data-pg="home"]) .more .mlines,:where(html[data-pg="home"]) .stats .mlines{display:flex;flex-wrap:nowrap;gap:44px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
   :where(html[data-pg="home"]) .stt .mlines{align-self:stretch;width:calc(100% + 44px)}
   :where(html[data-pg="home"]) .mtabs::-webkit-scrollbar,:where(html[data-pg="home"]) .mlines::-webkit-scrollbar{display:none}
-  :where(html[data-pg="home"]) .mtabs{padding-top:26px}
   :where(html[data-pg="home"]) .mtab,:where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
   :where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{background:var(--b-surface);border-radius:18px;padding:14px 18px}
-  :where(html[data-pg="home"]) .mgh{flex:0 0 0;width:0;margin:-26px -44px 0 0;white-space:nowrap;align-self:flex-start;overflow:visible}
 }
 /* cham chi vi tri cho dai vuot (Khanh 04/12: the rong het khung, khong cat nua) */
 :where(html[data-pg="home"]) .sdots{display:none}

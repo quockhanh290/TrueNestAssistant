@@ -321,8 +321,7 @@ class TestLandingBuild(unittest.TestCase):
         self.assertNotIn("for you to check", idx)
         # Khanh 06/12: #mg-more bỏ nhãn nhóm đầu «Quản lý nguồn nhà cho thuê» / «Your homes», giữ nhãn thứ hai
         more = idx[idx.index('id="mg-more"'):]
-        self.assertEqual(re.findall(r'<p class="mgh"><span data-l="vi">(.*?)</span>', more),
-                         ["Kết nối và chăm sóc khách hàng"])
+        self.assertEqual(re.findall(r'<p class="mgh">', more), [])  # Khanh 07/12: bỏ cả nhãn nhóm thứ hai
         self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
         # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
         for html in (dk, hd):
