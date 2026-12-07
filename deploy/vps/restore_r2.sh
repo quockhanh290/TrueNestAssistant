@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# restore_r2.sh <env> [--latest | --date YYYYMMDD] [--into DIR] [--target DIR] [--keep-files]
+# restore_r2.sh <env> [--latest | --date YYYYMMDD | --photos | --secrets] [--into DIR] [--target DIR] [--keep-files]
 # Tai ban sao luu, giai ma, giai nen vao thu muc TAM (mac dinh), chay verify (integrity + so hang moi bang
 # khop manifest luc sao luu). KHONG bao gio ghi de DB dang chay. Dung lam "thu khoi phuc hang thang".
 # --into DIR   : giai vao DIR (phai rong/chua co; tu choi thu muc chua DB song); giu lai tep.
@@ -13,11 +13,13 @@ set +x
 ENVN="${1:-}"
 [ -n "$ENVN" ] || { echo "dung: restore_r2.sh <env> [--latest|--date YYYYMMDD] [--into DIR] [--target DIR]" >&2; exit 2; }
 shift; valid_env "$ENVN"
-DATE=""; INTO=""; TARGET=""; KEEPF=0
+DATE=""; INTO=""; TARGET=""; KEEPF=0; MODE="db"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --latest) DATE="" ;;
+    --latest) DATE=""; MODE="db" ;;
     --date) DATE="${2:?}"; [[ "$DATE" =~ ^[0-9]{8}$ ]] || die "--date phai la YYYYMMDD"; shift ;;
+    --photos) MODE="photos" ;;
+    --secrets) MODE="secrets" ;;
     --into) INTO="${2:?}"; shift ;;
     --target) TARGET="${2:?}"; shift ;;
     --keep-files) KEEPF=1 ;;
@@ -37,6 +39,9 @@ tool() { "$PY" "$R2_TOOL" "${TOOL_T[@]}" "$@"; }
 check_key
 if [ -z "$TARGET" ]; then load_r2_env "${TN_R2_ENV:-$TN_ETC/r2.env}"; fi
 
+if [ "$MODE" = secrets ] && [ "$ENVN" != host ]; then die "--secrets chi dung voi host"; fi
+if [ "$MODE" != db ] && [ -z "$INTO" ]; then die "--photos/--secrets bat buoc co --into DIR"; fi
+
 LIVE="${BOT_DB_PATH:-$VAR/broker_bot.db}"
 BASE="$VAR/backups"
 { [ -d "$BASE" ] && [ -w "$BASE" ]; } || BASE=""
@@ -55,6 +60,35 @@ else
   OUT="$(mk .restore)"
 fi
 WORK="$(mk .restoretmp)"
+
+if [ "$MODE" = secrets ]; then chmod 700 "$OUT"; fi
+
+if [ "$MODE" = photos ]; then
+  mapfile -t KEYS < <(tool list --prefix "$ENVN/photos/" | cut -f1 | sort)
+  [ "${#KEYS[@]}" -gt 0 ] || die "khong tim thay goi anh cho $ENVN"
+  i=0
+  for KEY in "${KEYS[@]}"; do
+    i=$((i + 1))
+    tool get --key "$KEY" --file "$WORK/photos-$i.enc" || die "tai goi anh"
+    dec "$WORK/photos-$i.enc" "$WORK/photos-$i.tar.zst" || die "giai ma goi anh"
+    zstd -dq "$WORK/photos-$i.tar.zst" -o "$WORK/photos-$i.tar" || die "giai nen goi anh"
+    tar -C "$OUT" -xf "$WORK/photos-$i.tar" || die "giai tar goi anh"
+  done
+  log INFO "restore_r2 photos env=$ENVN goi=$i vao=$OUT"
+  exit 0
+fi
+
+if [ "$MODE" = secrets ]; then
+  KEY="$(tool list --prefix host/ | cut -f1 | grep -E '^host/etc-truenest-[0-9]{8}-[0-9]{6}\.tar\.zst\.enc$' | sort | tail -n 1)"
+  [ -n "$KEY" ] || die "khong tim thay ban bi mat"
+  tool get --key "$KEY" --file "$WORK/secrets.enc" || die "tai bi mat"
+  dec "$WORK/secrets.enc" "$WORK/secrets.tar.zst" || die "giai ma bi mat"
+  zstd -dq "$WORK/secrets.tar.zst" -o "$WORK/secrets.tar" || die "giai nen bi mat"
+  tar -C "$OUT" -xf "$WORK/secrets.tar" || die "giai tar bi mat"
+  chmod 700 "$OUT"
+  log INFO "restore_r2 secrets vao=$OUT"
+  exit 0
+fi
 
 KEY="$(tool pick --env "$ENVN" ${DATE:+--date "$DATE"})" || die "khong tim thay ban sao luu ${DATE:-moi nhat} cho $ENVN"
 log INFO "restore_r2 env=$ENVN ban=$KEY vao=$OUT"
