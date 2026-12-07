@@ -411,3 +411,39 @@ thì báo lại — mục này viết theo cách đọc thứ nhất.)
 | SC12 | Khách chưa mở căn tài trợ {tên căn} sau 7 ngày nên em không trừ credit. Số dư: {n}. |
 | SC13 | Hiện TrueNest chưa mở gửi căn tài trợ ạ. (khi MG chạm nút cũ lúc công tắc tắt) |
 | SA1 | Quản trị: «Căn tài trợ» — «Bật thì môi giới gửi được căn tài trợ cho khách đã đồng ý nhận; tắt thì ẩn mục tài trợ và không trừ credit của căn chưa được mở.» |
+
+---
+
+## 11. Bổ sung 07/12: ô tích cho khách chọn nhận căn tài trợ (Khanh yêu cầu)
+
+Thay câu hỏi Có/Không (SR2/SR3) bằng **ô tích**, **mặc định trống** (chính sách mục 6: im lặng không phải đồng ý; đặc
+tả consent 1.5: mặc định Không). Lưu vào `renter_consent` doc=`sponsored` (thêm dòng mới mỗi lần đổi, dòng mới nhất
+thắng), cùng phiên bản + kênh + ngôn ngữ làm bằng chứng. Chỉ hiện khi công tắc `SPONSOR_ENABLED` bật (10.3).
+
+### 11.1 Ô tích đặt ở đâu (đo)
+| Chỗ | Code hiện có | Ô tích |
+|---|---|---|
+| **Thẻ nháp yêu cầu trong bot** (khách xác nhận nhu cầu) | yêu cầu chỉ được tạo ở `renter/renter_rules.py:submit_draft` (`:349-361` → `renter.create_request`), gọi từ nút xác nhận thẻ nháp `renter/feat_renter.py:1869,1882` [XM] | Telegram không có ô tích: thêm **một nút bật/tắt** trên thẻ nháp «☐ Nhận thêm căn tài trợ» ↔ «☑ Nhận thêm căn tài trợ», mặc định ☐, bấm đổi trạng thái tại chỗ (sửa tin), không tạo yêu cầu. Giá trị đi theo nháp và được ghi lúc khách bấm xác nhận |
+| **Form sửa nhu cầu trong mini app** `/request/:id` | `webapp/static/v3/pages-r3-request.js:19`, form chung `TrueNestForms` [XM] | ô tích thật (`<input type="checkbox">`) cuối form, cạnh dòng giải thích ngắn + link «Căn tài trợ là gì?» |
+| **Riêng tư & hồ sơ** `/me/privacy` | `webapp/static/v3/pages-r3-me.js:142` [XM] | công tắc tắt/bật bất cứ lúc nào (đặc tả consent 1.5) |
+
+- Một lựa chọn **cho mỗi khách**, không theo từng yêu cầu (đơn giản, khớp «tắt bất cứ lúc nào»); ô tích ở thẻ nháp và
+  form chỉ là chỗ đổi nhanh cùng một giá trị. *Phương án khác: theo từng yêu cầu — chưa hỏi Khanh.*
+- Bỏ tích / tắt: căn tài trợ khách chưa mở rời trang, chỗ giữ nhả, không trừ MG (10.2).
+- Khách đã tích từ trước khi Quản trị tắt công tắc: giữ nguyên lựa chọn, bật lại thì có hiệu lực ngay.
+- Bot và mini app đọc/ghi cùng một hàm (`db/renter_consent.py`), test bot = web.
+
+### 11.2 Câu chữ (CHỜ DUYỆT, thay SR2/SR3; dịch en/ru/zh/ko sau)
+| Mã | Chỗ | vi |
+|---|---|---|
+| SR2 (thay) | nút trên thẻ nháp / nhãn ô tích | Nhận thêm căn tài trợ |
+| SR3 (thay) | dòng giải thích dưới ô tích (mini app) / dòng trên thẻ nháp | Căn tài trợ do môi giới trả phí để giới thiệu, luôn có nhãn «Tài trợ», nằm ở mục riêng, vẫn hợp nhu cầu của bạn. Bạn bỏ chọn được bất cứ lúc nào. |
+| SR5 | công tắc ở Riêng tư & hồ sơ | Nhận căn tài trợ |
+
+### 11.3 Test chấp nhận thêm
+- Thẻ nháp mới: nút ở trạng thái ☐; xác nhận không bấm → `renter_consent` sponsored = 0 (hoặc không có dòng), MG không thấy SC1.
+- Bấm nút 2 lần rồi xác nhận → giá trị cuối đúng, có đúng các dòng ứng với lần đổi đã lưu.
+- Mini app: ô tích phản ánh giá trị bot ghi, đổi ở mini app thì bot đọc thấy (bot = web).
+- Công tắc Quản trị tắt → nút/ô tích/công tắc không hiện, giá trị cũ không bị xoá.
+- Ảnh 390px: thẻ nháp có nút, form có ô tích, Riêng tư & hồ sơ có công tắc (cổng giao diện CLAUDE.md).
+- Ước công: P3 giữ ~1 lượt (thay câu hỏi bằng nút/ô tích, cùng cỡ việc).
