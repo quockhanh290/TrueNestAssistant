@@ -8,7 +8,7 @@ Nhãn: **[XM]** đã xác minh (đọc code / đếm / đọc nguồn) · **[TBC
 ## 0. Trả lời ngắn
 
 > **Khanh đã quyết 07/12 (popup, mục 9) — các chỗ dưới đây ghi «đề xuất» mà khác mục 9 thì mục 9 thắng:** bán
-> chuyển khoản trong bot ngay; 1 credit = 1 căn gửi = **2.000 ₫**; không hết hạn; trừ lúc gửi, hoàn nếu khách
+> chuyển khoản trong bot ngay; 1 credit = 1 căn gửi = **5.000 ₫** (đổi từ 2.000 ₫, mục 12); không hết hạn; trừ lúc gửi, hoàn nếu khách
 > chưa thấy; căn tài trợ chốt vẫn tính 30%; **không** bắt buộc chi phí hằng tháng; tối đa **3 căn tài trợ mỗi
 > yêu cầu, trong một mục riêng** «Căn tài trợ» (không trộn vào 10 căn).
 >
@@ -296,8 +296,8 @@ Test chấp nhận (Opus viết, Codex không tự viết):
 
 | Mã | Ở đâu | vi |
 |---|---|---|
-| SC1 | nút dưới câu «đã đủ» cho MG | Gửi căn tài trợ (2.000 ₫) |
-| SC2 | xác nhận trước khi trừ | Gửi căn này cho khách dưới dạng căn tài trợ? Trừ 1 credit (2.000 ₫), còn {n} credit. |
+| SC1 | nút dưới câu «đã đủ» cho MG | Gửi căn tài trợ ({giá} ₫) |
+| SC2 | xác nhận trước khi trừ | Gửi căn này cho khách dưới dạng căn tài trợ? Trừ 1 credit ({giá} ₫), còn {n} credit. |
 | SC3 | hết chỗ tài trợ | Yêu cầu này đã đủ căn tài trợ rồi ạ. Credit của {đại từ} vẫn giữ nguyên. |
 | SC4 | căn khách đã có | Khách đã có căn này trong danh sách nên không cần gửi tài trợ. Credit vẫn giữ nguyên. |
 | SC5 | căn thiếu thông tin | Căn này còn thiếu {trường} nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay. |
@@ -324,7 +324,7 @@ en/ru/zh/ko của SR1–SR3 dịch sau khi duyệt bản vi.
 | Trường bắt buộc | bắt buộc cả điện + nước | **Không bắt buộc chi phí tháng** → điều kiện = mục 3.3 điều 1–5 (~27% căn DB thử đạt) |
 | Lúc trừ / hoàn | trừ lúc gửi, hoàn nếu khách chưa thấy | **Như đề xuất** |
 | Phí 30% với căn tài trợ chốt | vẫn tính | **Vẫn tính 30%** |
-| Giá | 20.000 ₫/credit | **Tính theo căn, 1 căn 2.000 ₫** |
+| Giá | 20.000 ₫/credit | **Tính theo căn, 1 căn 2.000 ₫** → sau đổi **5.000 ₫** (mục 12) |
 | Hạn dùng | không hết hạn | **Không hết hạn** |
 | Trần + vị trí | 2 căn, trong 10 căn, không vào 3 vị trí đầu | **3 căn, một mục riêng cho căn tài trợ** |
 
@@ -447,3 +447,16 @@ thắng), cùng phiên bản + kênh + ngôn ngữ làm bằng chứng. Chỉ hi
 - Công tắc Quản trị tắt → nút/ô tích/công tắc không hiện, giá trị cũ không bị xoá.
 - Ảnh 390px: thẻ nháp có nút, form có ô tích, Riêng tư & hồ sơ có công tắc (cổng giao diện CLAUDE.md).
 - Ước công: P3 giữ ~1 lượt (thay câu hỏi bằng nút/ô tích, cùng cỡ việc).
+
+---
+
+## 12. Bổ sung 07/12: giá 5.000 ₫/căn, mỗi MG 1 căn tài trợ cho mỗi khách (Khanh chốt)
+
+- **Giá: 1 credit = 1 căn tài trợ = 5.000 ₫** (cài đặt `SPONSOR_PRICE_VND` = 5000; câu chữ đọc giá từ cài đặt, không
+  ghi cứng). Lý do của Khanh: căn tài trợ đến tay **một khách thật đang chờ** đúng loại căn đó, nên không so được với giá
+  đẩy tin của Nhà Tốt/Muaban (2.000–3.000 ₫/ngày, hiện cho người xem chung, không đúng khách thật).
+- **Mỗi MG gửi tối đa 1 căn tài trợ cho mỗi yêu cầu của khách** (đã chốt; trước là đề xuất). Trần 3 căn mỗi yêu cầu giữ
+  nguyên → tối đa 3 MG khác nhau.
+- Đối chiếu số: ví dụ 100 yêu cầu/tháng × 3 chỗ đều được gửi và mở = 1.500.000 ₫/tháng (minh hoạ, số yêu cầu và tỉ lệ
+  mở [TBC]). Vì chỉ trừ khi khách mở căn (mục 10), doanh thu thật = số lần mở × 5.000 ₫.
+- Mức nạp tối thiểu đề xuất đổi theo: **50.000 ₫ = 10 căn** (mốc 50k / 100k / 200k) — vẫn chưa hỏi Khanh.
