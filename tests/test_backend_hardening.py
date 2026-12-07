@@ -67,7 +67,19 @@ def free_port():
 
 # Bang nhat ky van hanh (PILOTLOG), tao luoi khi ghi loi lan dau va ghi ca loi 400
 # kem ma moi gioi: khong phai du lieu nghiep vu nen khong tinh vao "DB khong doi".
-OPS_LOG_TABLES = frozenset({"pilot_errors", "bot_reply_log"})
+# read_counts (READMETER 0edb1ab2): bo dem luot GET moi tai khoan moi gio, ghi chu y
+# ca khi GET tra 404; chi chua (broker_id, gio, so) - ma tran so huu kiem rieng rang
+# chi dong cua nguoi goi (B) duoc doi, dong cua A khong doi.
+OPS_LOG_TABLES = frozenset({"pilot_errors", "bot_reply_log", "read_counts"})
+
+
+def read_count_rows(path, broker_id):
+    c = sqlite3.connect(path)
+    try:
+        return c.execute("SELECT * FROM read_counts WHERE broker_id != ? ORDER BY rowid",
+                         (broker_id,)).fetchall()
+    finally:
+        c.close()
 
 
 def snapshot(path):
@@ -583,10 +595,13 @@ class TestOwnershipMatrix(HTTPCase):
             # mixed: owned parameters with A's ids
             path = self._path(r, ids[A])
             before = snapshot(self.path)
+            others_before = read_count_rows(self.path, B)
             status, body = self.req(r.method, path, {}, broker=B)
             self.assertEqual(status, 404, f"{r.method} {r.pattern}: {body}")
             self.assertEqual(snapshot(self.path), before,
                              f"{r.method} {r.pattern} changed the DB")
+            self.assertEqual(read_count_rows(self.path, B), others_before,
+                             f"{r.method} {r.pattern} counted B's read on another account")
             checked += 1
         self.assertEqual(checked, len(routes))
 
