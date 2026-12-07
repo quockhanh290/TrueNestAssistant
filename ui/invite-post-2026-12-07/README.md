@@ -23,6 +23,21 @@ python ui/invite-post-2026-12-07/tools/capture_screens.py <THƯ_MỤC_NHÁP>/ind
 python ui/invite-post-2026-12-07/tools/render.py
 ```
 
+## Bộ vuông 1080×1080 cho Facebook (`png/vuong/`, Khanh yêu cầu 06/12: ưu tiên màn mini app TrueNest)
+
+| # | Tệp | Câu (nguồn) | Màn app |
+|---|-----|-------------|---------|
+| v1 | `v1-bia.png` | idx.001 + gg.lead | 3 màn mini app: Căn hộ, chi tiết căn, Khách |
+| v2 | `v2-dang-can.png` | idx.016 + idx.075 | `mg-listings` + `mg-listings-detail` |
+| v3 | `v3-khop-khach.png` | idx.009 + idx.010 | `v5-match-sel` (Căn hợp với khách) + `v5-review` (Xem lại trước khi gửi) |
+| v4 | `v4-ho-so-khach.png` | idx.037 + idx.038 | `mg-clients` + `mg-clients-detail` |
+| v5 | `v5-lich-xem.png` | idx.022 + idx.014 | `vw-list` (Lịch xem) + `vw-outcome` (Kết quả buổi xem) |
+| v6 | `v6-da-ngon-ngu.png` | idx.045 + idx.012 | `post-vi` (Bài đăng) + trang khách nhận (EN) |
+| v7 | `v7-lien-moi-gioi.png` | idx.041 + idx.042 | `xb-board` + `xb-open` (Đề xuất nhận được) |
+| v8 | `v8-tham-gia.png` | idx.117, U1–U3, idx.071, N2, gg.join, M1 | — |
+
+Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 thật; các màn `mg-*` là ảnh chụp app thật, dữ liệu minh hoạ), chụp bằng `tools/capture_gallery.py`. Bỏ màn `b1-detail` vì có số 0901234567 trông như số thật. Mọi chân ảnh 2–7: idx.057 + truenest.vn.
+
 ## Câu dùng trong ảnh và nguồn duyệt
 
 | Ảnh | Câu | Nguồn |
@@ -41,7 +56,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 | 2–5 | Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa. | idx.057 (có trong strings.json main; kiểm truenest.vn 06/12 KHÔNG thấy câu này trên trang, chưa rõ vì sao) |
 | 6 | Tinh gọn vận hành. Tập trung chốt giao dịch. | idx.117 |
 | 6 | Miễn phí trọn đời. Premium khi cần nhiều hơn. | idx.071 |
-| 6 | Bạn chỉ cần Telegram. Mini app của Daisy mở ngay trong Telegram, không cần cài thêm ứng dụng nào. | hd.017 |
+| 6 | (đã thay bằng N2) | hd.017 |
 | 6 | Tham gia nhóm thử nghiệm | gg.join |
 | 6 | Hiện dành cho môi giới được mời tham gia thử nghiệm. | idx.120 |
 | 2–5 | Nhãn «Bot Telegram», «Mini app», «Trang khách nhận» | nhãn tab mock landing (`landing/src/js/home-1/3/4.js`) |
@@ -50,6 +65,8 @@ python ui/invite-post-2026-12-07/tools/render.py
 
 | Mã | Câu (vi) | Chỗ dùng |
 |----|----------|----------|
+| N1 | Nhãn «Mini app TrueNest» (thay «Mini app» trên mọi điện thoại) | ảnh 2, 3, 5 và bộ vuông |
+| N2 | Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào. | ảnh 6, v8 (thay hd.017 «Mini app của Daisy…» theo ý Khanh 06/12) |
 | M1 | Mở truenest.vn và bấm «Tham gia nhóm thử nghiệm». | Ảnh 6, dưới nút |
 | M2 | Mời anh chị môi giới cho thuê nhà ở Đà Nẵng dùng thử TrueNest, đợt đầu tiên. | Caption, dòng đầu |
 | M3 | Cách tham gia: mở truenest.vn và bấm «Tham gia nhóm thử nghiệm», hoặc vào thẳng nhóm: https://t.me/+P6x_t1ObSwxhYTg5 | Caption, cuối |
@@ -57,7 +74,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 | U2 | Miễn phí Premium 3 tháng khi TrueNest chính thức hoạt động. | Ảnh 6, caption |
 | U3 | Danh hiệu «Môi giới sáng lập»: được ưu tiên nhận yêu cầu của khách từ TrueNest trước cả gói Premium, trong 3 tháng. | Ảnh 6, caption |
 
-M1–M3: **Khanh duyệt nguyên văn 06/12** (popup). M4 Khanh bỏ. U1–U3: **Khanh duyệt nguyên văn 06/12**, viết theo ý Khanh («miễn phí premium 3 tháng khi bắt đầu hoạt động; danh hiệu môi giới sáng lập ưu tiên nhận yêu cầu khách từ TrueNest so với gói premium trong 3 tháng»).
+N1, N2: **chờ duyệt nguyên văn** (06/12, theo ý Khanh «Mini app của TrueNest, không phải của Daisy»). Caption đổi hd.017 thành N2. M1–M3: **Khanh duyệt nguyên văn 06/12** (popup). M4 Khanh bỏ. U1–U3: **Khanh duyệt nguyên văn 06/12**, viết theo ý Khanh («miễn phí premium 3 tháng khi bắt đầu hoạt động; danh hiệu môi giới sáng lập ưu tiên nhận yêu cầu khách từ TrueNest so với gói premium trong 3 tháng»).
 
 **Chưa có code cho U2, U3** (kiểm 06/12): không có khái niệm «môi giới sáng lập» trong code; `db/lead_priority.py` chỉ có Premium đi trước Miễn phí (LEAD_PRIORITY_DELAY_SECONDS); không có lệnh cấp Premium 3 tháng. Đây là lời hứa cần một việc code riêng trước khi TrueNest chính thức hoạt động.
 
@@ -77,7 +94,7 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 > • Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng *(câu đang hiện trên truenest.vn 06/12 ở bảng gói Miễn phí; strings.json của nhánh này còn câu cũ idx.086)*
 >
 > Miễn phí trọn đời. Premium khi cần nhiều hơn. *(idx.071)*
-> Bạn chỉ cần Telegram. Mini app của Daisy mở ngay trong Telegram, không cần cài thêm ứng dụng nào. *(hd.017)*
+> **[N2]** Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào.
 >
 > **[U1]** Ưu đãi cho môi giới thử nghiệm đợt đầu:
 > 1. **[U2]** Miễn phí Premium 3 tháng khi TrueNest chính thức hoạt động.
