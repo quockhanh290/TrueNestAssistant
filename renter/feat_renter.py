@@ -1036,7 +1036,12 @@ async def on_start(update, context):
     pending = _pending_draft(renter.get_draft(uid, now.timestamp()))
     if pending:
         return await _reply(update, *_draft_pending_view(update, pending))   # PRODFIX 19/11 viec 7 (K6)
-    lang = rules.language_from_code(getattr(update.effective_user, "language_code", None))
+    # TGFIX 07/12: a language the renter picked (button on the greeting -> empty draft; or a request) is kept across
+    # /start; Telegram's language_code only decides for someone who never picked one.
+    old = renter.get_draft(uid, now.timestamp())
+    kept = old.get("language") if old and old.get("step") != "lang" else None
+    lang = ((kept if kept in rules.LANGS else None) or rules.known_language(uid)
+            or rules.language_from_code(getattr(update.effective_user, "language_code", None)))
     step = "mode" if lang else "lang"
     current = _save(uid, _token(), step, {}, "", lang or "en", now)
     if step == "mode":
@@ -1809,6 +1814,9 @@ async def _dispatch_callback(update, context):
             update.effective_message.text = draft["original_text"]
             return await _consume_text(update, draft["original_text"], renter.get_draft(uid, now.timestamp()), forced_lang=value)
         current = _save(uid, token, "mode", parsed, draft["original_text"], value, now)
+        # TGFIX 07/12: the language buttons sit under the greeting (A1, which ends with the mode question); picking a
+        # language redraws that greeting in the new language instead of the bare mode_prompt, which dropped the intro.
+        return await _edit(query, text.get("greeting", value), _mode_markup(current["token"], value))
     elif action == "mode" and value in ("text", "ask"):
         await query.answer()
         current = _save(uid, token, "text" if value == "text" else "budget", parsed,
