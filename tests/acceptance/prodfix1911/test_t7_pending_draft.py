@@ -47,7 +47,10 @@ def test_continue_shows_the_step_where_it_stopped(env):
     out = env.cmd(uid, "my")
     go = data_with(out, "rb:df:")
     step = env.tap(uid, go)
-    assert renter_text.get("ask_budget", "vi") in step[-1]["text"], step
+    # TGFIX 07/12: bước ngân sách của tin gõ dùng câu mới 07/12 (understood_prefix + ask_budget_missing, Khanh duyệt)
+    assert renter_text.get("ask_budget_missing", "vi") in step[-1]["text"], step
+    assert step[-1]["text"].startswith(renter_text.get("understood_prefix", "vi", fields="").split("{")[0].rstrip(". ")), step
+    assert datas(step, "rb:bud:"), step                                  # nút ngân sách của đúng bước
     assert env.draft(uid)["step"] == "budget"
 
 
