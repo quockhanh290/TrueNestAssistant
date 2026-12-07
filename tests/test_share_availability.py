@@ -43,7 +43,9 @@ def test_public_share_and_miniapp_use_the_canonical_availability_labels(tmp_path
     for listing_id, expected in zip(ids, labels):
         row = db.get_listing(listing_id)
         assert api.listing_summary(row)["availability"]["label"] == expected
-        # Each listing shows its label in three places: list card, detail row, comparison cell.
-        # Two listings may share one label (tomorrow and yesterday are both "Trống ngay"),
-        # so the page holds 3 occurrences per listing carrying that label, not 3 per label.
-        assert html.count(expected) == 3 * labels.count(expected)
+        # SREDESIGN 07/12: the list row no longer has an availability line; a future date rides on the status chip instead.
+        # A dated label («Từ dd/mm») therefore shows in four places: list chip, detail chip, detail row, comparison cell;
+        # every other label in two: detail row and comparison cell. Two listings may share one label (tomorrow and
+        # yesterday are both "Trống ngay"), so the count is per listing carrying that label, not per label.
+        places = 4 if expected.startswith("Từ ") else 2
+        assert html.count(expected) == places * labels.count(expected)

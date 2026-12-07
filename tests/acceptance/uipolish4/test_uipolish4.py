@@ -185,7 +185,8 @@ def test_langbar_lists_all_languages_one_current(env, browser, lang):
         box = page.evaluate(LANG_BOX, NAMES)
         assert box and not box.get("missing"), box
         links = box["links"]
-        assert [l["text"] for l in sorted(links, key=lambda l: l["x"])] == ORDER_B, f"order or set of languages is wrong: {box}"
+        # SREDESIGN 07/12: the five languages are the menu of one language button (a column), so read them top to bottom
+        assert [l["text"] for l in sorted(links, key=lambda l: (round(l["top"]), l["x"]))] == ORDER_B, f"order or set of languages is wrong: {box}"
         current = [l for l in links if l["current"] in IS_CURRENT]
         assert len(current) == 1, box
         assert current[0]["text"] == share_text.NATIVE[lang]
@@ -276,7 +277,8 @@ def test_meta_keeps_availability_info(env, browser):
     _, html = render(two_listings(), "vi")
     ctx, page = open_page(browser, html)
     try:
-        txt = page.evaluate(FIRST_SUB)
+        # SREDESIGN 07/12: the availability word rides on the row's status chip (the sub line keeps rooms, area, district)
+        txt = page.evaluate("() => document.querySelector('#v-list a.lrow').textContent")
         assert "72" in txt and "Sơn Trà" in txt
         assert re.search(r"2\s*PN", txt)
         assert re.search(r"(?i)tr[oố]ng", txt)
@@ -385,9 +387,14 @@ def test_card_still_shows_first_photo(env, browser):
 
 
 def test_detail_gallery_counter_kept(env):
-    """Guard: the swipe counter 1/N inside the detail gallery is for the client and stays."""
+    """SREDESIGN 07/12 (Khanh): the «1/N» counter is gone; one small photo per image (aria-label «Ảnh i/N») replaces it,
+    the one in view is marked aria-current."""
     _, html = render([listing("Azura", photos=3)], "vi")
-    assert "1/3" in H.frame_text(html, "v-can-1")
+    view = H.frame(html, "v-can-1")
+    assert "1/3" not in H.frame_text(html, "v-can-1")
+    assert len(re.findall(r'<button type="button" class="gal-t"', view)) == 3
+    strip = re.search(r'<div class="gal-strip".*?</div>', view, re.S).group(0)
+    assert strip.count('aria-current="true"') == 1 and 'aria-label="Ảnh 3/3"' in strip
 
 
 # ---------------------------------------------------------------- owner answers (30/10): Q1 A, Q2 A, Q3 A
@@ -404,7 +411,7 @@ def test_meta_wraps_to_at_most_two_lines_without_ellipsis(env, browser, lang):
         r = meta_rows(page)[0]
         assert not (r["ellipsis"] or r["clamp"] or r["clipped"] or r["nowrapOver"]), r
         assert 1 <= r["lines"] <= 2, r
-        assert "2027" in r["text"] or "15" in r["text"], r   # the availability date is still there
+        assert "15/01/2027" in html   # SREDESIGN 07/12: the availability date is still there, on the row's status chip
     finally:
         ctx.close()
 
@@ -442,11 +449,12 @@ def test_rented_keeps_contact_hint_transparent_and_card_dimmed(env, browser, sch
 
 @pytest.mark.parametrize("lang", ["vi", "en", "zh"])
 def test_langbar_current_is_bold_underlined_and_tappable(env, browser, lang):
-    """Q2 A: five chips in one row below the TrueNest header line; the current one bold + underlined and
-    the only one that is; every chip at least 32 px high; all on a single row."""
+    """Q2 A, SREDESIGN 07/12: the five languages are the menu of the language button in the page head (open it to
+    see them); the current one is the only one marked; every entry is a tap target."""
     _, html = render(two_listings(), lang)
     ctx, page = open_page(browser, html)
     try:
+        page.click("#v-list summary")
         box = page.evaluate(LANG_BOX, NAMES)
         # MOCKB 15/11: the B list page has no separate TrueNest header line; the chips sit in the page header row, above the h1.
         head_bottom = page.evaluate("() => document.querySelector('#v-list h1').getBoundingClientRect().top")
@@ -462,7 +470,8 @@ def test_langbar_current_is_bold_underlined_and_tappable(env, browser, lang):
         styled = [l["text"] for l in links if l["weight"] >= 600 and l["bg"] not in others_bg]
         assert styled == [cur[0]["text"]], f"only the current language may be marked: {styled}"
         assert min(l["h"] for l in links) >= 26, box
-        assert max(l["top"] for l in links) - min(l["top"] for l in links) <= 3, f"the five chips are not on one row: {box}"
-        assert box["top"] + 20 <= head_bottom, f"the bar must sit above the page title: {box['top']} vs {head_bottom}"
+        assert max(l["right"] for l in links) <= 390, f"the menu runs past the right edge: {box}"
+        btn_top = page.evaluate("() => document.querySelector('#v-list summary').getBoundingClientRect().top")
+        assert btn_top + 20 <= head_bottom, f"the language button must sit above the page title: {btn_top} vs {head_bottom}"
     finally:
         ctx.close()

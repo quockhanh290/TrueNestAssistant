@@ -49,7 +49,8 @@ def _imgs(html):
 
 def test_first_photo_is_the_thumbnail_on_a_single_home_page(world):
     html = _page(world, 1)
-    first = [t for t in _imgs(html) if 'class="map"' not in t][0]
+    # SREDESIGN 07/12: the Rc logo <img> opens the page now; the first HOME photo is the first one that carries data-full
+    first = [t for t in _imgs(html) if "data-full=" in t][0]
     src = re.search(r' src="([^"]+)"', first).group(1)
     full = re.search(r'data-full="([^"]+)"', first).group(1)
     assert src.endswith(".thumb.jpg"), first
@@ -64,37 +65,39 @@ def test_every_img_has_width_and_height(world):
 
 
 def test_list_page_feature_photo_is_a_thumbnail(world):
+    # SREDESIGN 07/12: no feature card any more; the first row of the many-homes page carries the first photo
     html = _page(world, 3)
-    feature = html[html.index("data-feature"):]
-    first = _imgs(feature)[0]
+    rows = html[html.index('class="s2-rows"'):]
+    first = _imgs(rows)[0]
     assert re.search(r' src="[^"]+\.thumb\.jpg"', first), first
 
 
 def test_list_header_is_the_b_look(world):
+    # SREDESIGN 07/12: logo head (every view), heading, broker block with the days-left box, one row per home
     html = _page(world, 3)
-    nav = re.search(r'<nav class="langsw".*?</nav>', html, re.S).group(0)
+    nav = re.search(r'<div class="rt-langmenu">.*?</div>', html, re.S).group(0)     # the dropdown list of the five chips
     assert re.findall(r">(EN|VI|RU|ZH|KO)<", nav) == ["EN", "VI", "RU", "ZH", "KO"]
     assert "data-expires" in html and "days left" in html
     assert "<h1>3 homes selected for you</h1>" in html
-    assert "rt-brand" not in html.split('id="v-can-1"')[0], "no brand block above the list"
-    assert "data-broker-card" in html.split('id="v-can-1"')[0]
+    listing = html.split('id="v-can-1"')[0]
+    assert "s2-logo" in listing and "TrueNest" in listing, "logo head above the list"
+    assert 'class="s2-mb"' in listing and "data-broker-card" not in listing, "picked-by block; contact ways live on the detail"
 
 
-def test_list_has_feature_card_and_more_homes_rows(world):
+def test_list_has_one_row_per_home_and_no_feature_card(world):
     html = _page(world, 4)
     listing = html.split('id="v-can-1"')[0]
-    assert listing.count("data-feature ") + listing.count("data-feature>") == 1
-    assert listing.count('class="lrow"') == 3, "feature card = home 1, the other 3 are rows"
-    assert re.search(r'More homes</h2>|More homes<small>', listing)
-    assert listing.count('class="spec"') == 4 and "class=\"spec-grid spec-grid--3\"" not in listing, "one row of 4 cells: bedrooms, bathrooms, area, furnishing (05/12)"
+    assert "data-feature" not in listing and "More homes" not in listing
+    assert listing.count('class="lrow s2-lrow"') == 4, "SREDESIGN 07/12: every home is one equal surface row"
+    assert 'class="spec"' not in listing, "the spec bar lives on the detail; rows carry one icon line"
 
 
-@pytest.mark.parametrize("lang,days,more", [
-    ("vi", "còn 30 ngày", "Thêm căn khác"), ("en", "30 days left", "More homes"),
-    ("ko", "30일 남음", "다른 집"), ("zh", "还剩 30 天", "更多房源"), ("ru", "осталось дней: 30", "Другие варианты")])
-def test_new_words_exist_in_five_languages(world, lang, days, more):
+@pytest.mark.parametrize("lang,days", [
+    ("vi", "ngày còn lại"), ("en", "days left"), ("ko", "일 남음"), ("zh", "剩余天数"), ("ru", "дн. осталось")])
+def test_new_words_exist_in_five_languages(world, lang, days):
+    # vi + en approved 07/12; ko / zh / ru are proposals awaiting approval
     html = _page(world, 3, lang=lang)
-    assert days in html and more in html
+    assert days in html
     assert "{n}" not in html
 
 

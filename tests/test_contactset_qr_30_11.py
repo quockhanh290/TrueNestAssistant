@@ -247,7 +247,7 @@ def _share(channels=None, qr=False):
 
 
 def _card(html):
-    m = re.search(r'<section class="card-b broker-b" data-broker-card>.*?</section>', html, re.S)
+    m = re.search(r'<section class="s2-broker" data-broker-card>.*?</section>', html, re.S)   # SREDESIGN 07/12
     assert m, "không có thẻ môi giới"
     return m.group(0)
 
@@ -265,7 +265,7 @@ def test_share_with_a_zalo_link_and_no_qr_uses_that_link(conn_db):
 def test_share_with_qr_zalo_chip_opens_a_frame_with_the_code_text_and_link(conn_db):
     html = _share({"zalo": {"value": "https://zalo.me/g/abc123", "show": True}}, qr=True)
     card = _card(html)
-    assert re.search(r'<button type="button" class="chip chip--blue" data-contact="zalo" data-zalo-qr>', card)
+    assert re.search(r'<button type="button" class="s2-sheet__r" data-contact="zalo" data-zalo-qr aria-label="[^"]*">', card)
     frame = re.search(r'<div class="zqr" data-zqr hidden.*?</div></div>', card, re.S).group(0)
     assert "Quét mã để nhắn Zalo" in frame
     assert 'href="https://zalo.me/g/abc123"' in frame
