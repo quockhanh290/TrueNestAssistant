@@ -1,0 +1,810 @@
+[
+ {
+  "shot": "01-trang-chinh",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "02-dashboard",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "03-quan-ly-can-chat",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "04-quan-ly-can-dense",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "05-quan-ly-can-luoi",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "06-quan-ly-can-anh",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "07-chi-tiet-can",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "08-chi-tiet-biet-thu",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "09-sua-can",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "10-them-can",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "11-bai-dang",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "12-khach-hop-voi-can",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "13-can-xem",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "14-quan-ly-khach",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "15-chi-tiet-khach",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "16-can-hop-voi-khach",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "17-sua-khach",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "18-them-khach",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "19-lich-xem",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "20-chi-tiet-buoi-xem",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "21-dat-lich-xem",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "22-giao-dich",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "23-chi-tiet-giao-dich",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "24-ghi-giao-dich",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "25-can-da-gui",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "26-chi-tiet-trang-gui",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "27-bai-dang-san",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "28-mau-tin-nhan",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "29-yeu-cau-dang-tim",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "30-ho-so",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "31-sua-ho-so",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "32-nang-cap",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "33-cai-dat",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "34-cai-dat-thong-bao",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "35-cai-dat-dang-bai",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "36-lien-ket-zalo-wa",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "37-mac-dinh-dang-can",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "38-thong-tin-lien-lac",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "39-kho",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "40-huong-dan",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "41-tat-ca-lenh",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "42-ho-tro",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "43-gui-ho-tro",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "44-thanh-toan",
+  "w": 390,
+  "scheme": "light",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "01-trang-chinh",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "02-dashboard",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "03-quan-ly-can-chat",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "04-quan-ly-can-dense",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "05-quan-ly-can-luoi",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "06-quan-ly-can-anh",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "07-chi-tiet-can",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "08-chi-tiet-biet-thu",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "09-sua-can",
+  "w": 390,
+  "scheme": "dark",
+  "diff": {
+   "pixels": 6424,
+   "bbox": [
+    38,
+    1034,
+    297,
+    3484
+   ]
+  },
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "10-them-can",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "11-bai-dang",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "12-khach-hop-voi-can",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "13-can-xem",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "14-quan-ly-khach",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "15-chi-tiet-khach",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "16-can-hop-voi-khach",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "17-sua-khach",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "18-them-khach",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "19-lich-xem",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "20-chi-tiet-buoi-xem",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "21-dat-lich-xem",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "22-giao-dich",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "23-chi-tiet-giao-dich",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "24-ghi-giao-dich",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "25-can-da-gui",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "26-chi-tiet-trang-gui",
+  "w": 390,
+  "scheme": "dark",
+  "diff": {
+   "pixels": 14,
+   "bbox": [
+    26,
+    282,
+    238,
+    634
+   ]
+  },
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "27-bai-dang-san",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "28-mau-tin-nhan",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "29-yeu-cau-dang-tim",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "30-ho-so",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "31-sua-ho-so",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "32-nang-cap",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "33-cai-dat",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "34-cai-dat-thong-bao",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "35-cai-dat-dang-bai",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "36-lien-ket-zalo-wa",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "37-mac-dinh-dang-can",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "38-thong-tin-lien-lac",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "39-kho",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "40-huong-dan",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "41-tat-ca-lenh",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "42-ho-tro",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "43-gui-ho-tro",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ },
+ {
+  "shot": "44-thanh-toan",
+  "w": 390,
+  "scheme": "dark",
+  "diff": 0,
+  "noise": 0,
+  "errors": [],
+  "http": []
+ }
+]
