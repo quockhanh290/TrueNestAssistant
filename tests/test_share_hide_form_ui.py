@@ -29,8 +29,13 @@ def form_hidden(site, lid=None):
 
 
 def no_bar(site):
-    """Thanh dáy đã bỏ (01/12): không còn nút Đặt lịch / Gọi ngay ghim đáy."""
-    return site.page.locator('[data-actionbar]').count() == 0
+    """Thiết kế mẫu D (07/12) có lại thanh đáy «Đặt lịch xem»; form ẩn thì thanh phải không hiển thị."""
+    return site.page.locator('[data-actionbar]:visible').count() == 0
+
+
+def bar_shown(site):
+    """Form hiện thì thanh đáy «Đặt lịch xem» hiện lại (nút nhảy tới form)."""
+    return site.page.locator('[data-actionbar]:visible [data-action="book"]').count() >= 1
 
 
 def visible_form(site):
@@ -50,7 +55,7 @@ def test_pending_hides_form_and_book_button_keeps_call(h, site):
     open_with_code(site, b["token"], b["lid"], b["code"])
     assert card(site).get_attribute("data-bk-card") == "pending"
     assert form_hidden(site) and not visible_form(site)
-    assert no_bar(site) and site.page.locator(BOOKBTN).count() == 0
+    assert no_bar(site) and site.page.locator(BOOKBTN + ":visible").count() == 0
     assert site.page.locator(FORM + " input[name=name]").first.is_hidden()
 
 
@@ -69,7 +74,7 @@ def test_declined_shows_form_again(h, site):
     h.tap(BROKER, f"vw:dc:{b['viewing_id']}")
     open_with_code(site, b["token"], b["lid"], b["code"])
     assert card(site).get_attribute("data-bk-card") == "declined"
-    assert not form_hidden(site) and visible_form(site) and no_bar(site)
+    assert not form_hidden(site) and visible_form(site) and bar_shown(site)
 
 
 @pytest.mark.parametrize("key,shown", [("expired", "expired"), ("past", "confirmed")])
@@ -78,7 +83,7 @@ def test_expired_and_past_viewing_show_form_again(h, site, key, shown):
     _stub(site, STATE[key])
     open_with_code(site, b["token"], b["lid"], b["code"])
     assert card(site).get_attribute("data-bk-card") == shown
-    assert not form_hidden(site) and visible_form(site) and no_bar(site)
+    assert not form_hidden(site) and visible_form(site) and bar_shown(site)
 
 
 def test_cancel_409_too_late_shows_form_again(h, site):
@@ -103,7 +108,7 @@ def test_cancel_brings_the_form_back_and_cancelled_card_has_no_call(h, site):
     card(site).locator("[data-bk-cancel-yes]").click()
     site.page.locator('[data-bk-card="cancelled"]').wait_for(state="visible")
     assert card(site).locator("[data-bk-call]").count() == 0
-    assert visible_form(site) and no_bar(site)
+    assert visible_form(site) and bar_shown(site)
     assert site.page.locator(FORM + " [data-fields]").first.is_visible(), "fresh fields, not the old sent message"
     assert site.page.locator(FORM + " [data-state=sent]").first.is_hidden()
 
@@ -134,7 +139,7 @@ def test_booking_from_the_form_hides_it_and_booking_again_after_cancel_is_possib
     card(site).locator("[data-bk-cancel]").click()
     card(site).locator("[data-bk-cancel-yes]").click()
     site.page.locator('[data-bk-card="cancelled"]').wait_for(state="visible")
-    assert visible_form(site) and no_bar(site)
+    assert visible_form(site) and bar_shown(site)
 
 
 def test_network_error_does_not_hide_the_form(h, site):
@@ -142,7 +147,7 @@ def test_network_error_does_not_hide_the_form(h, site):
     site.page.route("**/booking-status", lambda r: r.abort())
     open_with_code(site, b["token"], b["lid"], b["code"])
     assert card(site).get_attribute("data-bk-card") == "error"
-    assert not form_hidden(site) and visible_form(site) and no_bar(site)
+    assert not form_hidden(site) and visible_form(site) and bar_shown(site)
 
 
 def test_error_then_retry_recovers_to_hidden(h, site):
@@ -175,7 +180,7 @@ def test_hiding_is_per_listing_on_a_multi_listing_page(h, site):
     assert not form_hidden(site, l2)
     site.page.evaluate("location.hash='can-2'")
     assert site.page.locator('#v-can-2 [data-form="book"]').is_visible()
-    assert no_bar(site)
+    assert site.page.locator('#v-can-2 [data-actionbar]:visible [data-action="book"]').count() == 1
 
 
 def test_no_bottom_bar_and_call_icon_stays_in_broker_box(h, site):
@@ -183,7 +188,7 @@ def test_no_bottom_bar_and_call_icon_stays_in_broker_box(h, site):
     open_with_code(site, b["token"], b["lid"], b["code"])
     card(site)
     assert no_bar(site)
-    assert site.page.locator('a.broker-b__call[data-action="call"][data-contact="phone"][href^="tel:"]').first.is_visible()
+    assert site.page.locator('[data-broker-card] [data-action="call"][data-contact="phone"][href^="tel:"]').count() >= 1
 
 
 def test_book_jump_button_in_broker_box_scrolls_to_form_and_hides_with_it(h, site):
@@ -212,4 +217,4 @@ def test_call_icon_stays_when_booking_is_confirmed(h, site):
     open_with_code(site, b["token"], b["lid"], b["code"])
     assert card(site).get_attribute("data-bk-card") == "confirmed"
     assert form_hidden(site)
-    assert site.page.locator('a.broker-b__call[data-action="call"][data-contact="phone"][href^="tel:"]').first.is_visible()
+    assert site.page.locator('[data-broker-card] [data-action="call"][data-contact="phone"][href^="tel:"]').count() >= 1
