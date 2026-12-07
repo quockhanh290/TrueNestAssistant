@@ -460,3 +460,18 @@ thắng), cùng phiên bản + kênh + ngôn ngữ làm bằng chứng. Chỉ hi
 - Đối chiếu số: ví dụ 100 yêu cầu/tháng × 3 chỗ đều được gửi và mở = 1.500.000 ₫/tháng (minh hoạ, số yêu cầu và tỉ lệ
   mở [TBC]). Vì chỉ trừ khi khách mở căn (mục 10), doanh thu thật = số lần mở × 5.000 ₫.
 - Mức nạp tối thiểu đề xuất đổi theo: **50.000 ₫ = 10 căn** (mốc 50k / 100k / 200k) — vẫn chưa hỏi Khanh.
+
+---
+
+## 13. Chốt 07/12: ô tích theo khách, hỏi ngay lúc nhập nhu cầu (Khanh)
+
+- **Một lựa chọn cho mỗi khách** (không theo từng yêu cầu) — Khanh duyệt theo đề xuất mục 11.1.
+- **Hỏi ngay lúc nhập nhu cầu:** nút ô tích «☐/☑ Nhận thêm căn tài trợ» nằm trên **thẻ nháp nhu cầu** trong bot — thẻ
+  khách thấy ngay sau khi gửi nhu cầu, trước khi bấm xác nhận (`renter_rules.submit_draft`). Hiện trên **mọi** thẻ
+  nháp, không chỉ lần đầu, để khách luôn thấy và đổi được:
+  - lần đầu: trống (☐);
+  - các lần sau: điền sẵn lựa chọn hiện tại của khách (đọc dòng mới nhất `renter_consent` sponsored).
+  Bấm xác nhận thẻ nháp mà nút khác giá trị cũ → ghi một dòng mới; giống thì không ghi.
+- Ô tích trong form mini app và công tắc ở Riêng tư & hồ sơ vẫn giữ (đổi cùng một giá trị).
+- Công tắc Quản trị tắt → thẻ nháp không có nút này.
+- Test thêm: thẻ nháp thứ hai của khách đã tích → nút hiện ☑; xác nhận không đổi → không thêm dòng.
