@@ -73,11 +73,12 @@ def move_in_choice(choice, now):
 
 
 def next_draft_step(parsed, original_text=""):
-    """Choose the next question without sending written requests through the optional date step."""
+    """Choose the next question. RENTERCOPY 07/12 (Khanh): the move-in date is asked in the typed road too, unless the
+    text already gave it; "not sure" stores None, so it is asked once. ``original_text`` is kept for the callers."""
     missing = missing_steps(parsed)
     if missing:
         return missing[0]
-    if not original_text and "move_in" not in (parsed or {}) and not (parsed or {}).get(KHO_HOME_KEY):
+    if "move_in" not in (parsed or {}) and not (parsed or {}).get(KHO_HOME_KEY):
         return "move_in"
     return "kho_when" if (parsed or {}).get(KHO_HOME_KEY) else "confirm"
 
@@ -344,6 +345,21 @@ def start_gate(tg_id, now):
     if renter.count_recent_requests(tg_id, _ts(now)) >= settings.get("RENTER_REQUESTS_PER_WEEK"):
         return "limit_7d"
     return "ok"
+
+
+def limit_7d_until(tg_id, now):
+    """RENTERCOPY 07/12 (C1): the day (dd/mm, Vietnam time) a new request fits the weekly cap again: the request that
+    has to leave the 7-day window (db.renter.count_recent_requests) plus 7 days."""
+    stamp = _ts(now)
+    cap = int(settings.get("RENTER_REQUESTS_PER_WEEK"))
+    with closing(renter.connect()) as conn:
+        rows = [row[0] for row in conn.execute(
+            "SELECT created_at FROM renter_requests WHERE renter_telegram_id=? AND created_at>=? ORDER BY created_at",
+            (tg_id, stamp - 7 * 86400))]
+    if not rows or len(rows) < cap:
+        return "—"
+    free_at = float(rows[len(rows) - cap]) + 7 * 86400
+    return dt.datetime.fromtimestamp(free_at, ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m")
 
 
 def submit_draft(tg_id, token, name, now):

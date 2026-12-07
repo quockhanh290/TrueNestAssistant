@@ -7,7 +7,7 @@ import sqlite3
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
-from db import renter
+from db import renter, viewing_bands
 from renter import renter_offers
 from renter import broker_review
 from renter import renter_kept
@@ -90,6 +90,9 @@ def _new_offer_count(conn, request_id, now):
     return _new_offer_numbers(conn, request_id, now)["new"]
 
 
+BROKER_SILENT_S = 86400     # an agent that has not answered a viewing request for a day: "agent silent" notice
+PREP_SOON_S = 1800          # the "your viewing is soon" reminder goes this long before the viewing
+SLOT_LEAD_S = viewing_bands.MIN_NOTICE_S   # a free time closer than this cannot be confirmed (one rule with /s/)
 BUSY_BEFORE_S = 1800        # RENTERFIX1 K1: a confirmed viewing keeps "agent silent" quiet from 30 min before ...
 BUSY_AFTER_S = 5400         # ... until 90 minutes after its start (the viewing itself plus the walk back)
 
@@ -184,7 +187,7 @@ def plan(now, path=None):
             for intent in booked:
                 if float(intent["slot_at"]) > now + 3600:
                     evening_days.setdefault(renter_prep.viewing_day(intent["slot_at"]), []).append(intent)
-                if float(intent["slot_at"]) - 1800 <= now < float(intent["slot_at"]):
+                if float(intent["slot_at"]) - PREP_SOON_S <= now < float(intent["slot_at"]):
                     payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
                                "slot_at": intent["slot_at"]}
                     made += _add_or_refresh_prep_soon(conn, request, payload, now)
@@ -281,7 +284,7 @@ def plan(now, path=None):
             pending = conn.execute("SELECT broker_id,notified_at,reopen_count FROM renter_contact_intents"
                                    " WHERE request_id=? AND status='pending'", (request["id"],)).fetchall()
             available = conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=? LIMIT 1",
-                                     (request["id"], now + 14400)).fetchone() if pending else True
+                                     (request["id"], now + SLOT_LEAD_S)).fetchone() if pending else True
             if pending and not available and _deal_closed(conn, request["id"]):
                 continue                          # COMMREC 29/11: the request already closed a deal
             if pending and not available and _slots_all_passed(conn, request["id"], now) and _already_viewed(
@@ -304,7 +307,7 @@ def plan(now, path=None):
             for intent in pending:
                 if _in_viewing_window(conn, request["id"], now):
                     break       # RENTERFIX1 K1: not while the renter is on the way to / at a confirmed viewing
-                if intent["notified_at"] and now >= intent["notified_at"] + 86400:
+                if intent["notified_at"] and now >= intent["notified_at"] + BROKER_SILENT_S:
                     ref = (str(intent["broker_id"]) if not intent["reopen_count"]
                            else f"{intent['broker_id']}:{intent['reopen_count']}")
                     made += _add(conn, request, "notice:broker_silent", ref,
@@ -374,7 +377,7 @@ def _still_due(conn, row, request, now):
         if _deal_closed(conn, row["request_id"]):
             return False                          # COMMREC 29/11: queued before the deal, dropped after it
         if conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=?",
-                        (row["request_id"], now + 14400)).fetchone():
+                        (row["request_id"], now + SLOT_LEAD_S)).fetchone():
             return False
         if _slots_all_passed(conn, row["request_id"], now):
             if _already_viewed(conn, row["request_id"], now):

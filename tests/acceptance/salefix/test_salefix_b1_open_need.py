@@ -37,6 +37,8 @@ def test_a_new_text_with_an_open_need_explains_and_offers_close(env, lang, first
     out = env.say(uid, second, code=lang)
     assert out, "the bot said nothing"
     body = "\n".join(e["text"] or "" for e in out)
-    assert key_text(lang) in body, f"no explanation that the open need must be closed first: {body[:300]!r}"
+    # Copy 07/12 (approved table): the line now quotes the open need's summary, so check both halves around it.
+    head, tail = key_text(lang).split("—", 1)
+    assert head in body and tail in body, f"no explanation that the open need must be closed first: {body[:300]!r}"
     assert data_with(out, "rb:close:" + rid), "no Close request button on the reply"
     assert len(env.reqs(uid)) == 1 and env.draft(uid) is None, "a new need or draft was created"

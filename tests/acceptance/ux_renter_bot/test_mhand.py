@@ -34,8 +34,9 @@ def _shortlist(rw):
 
 
 def _make_request(rw, renter):
-    renter.say("Looking for a 2 bedroom apartment in Son Tra under 15 million VND per month")
-    renter.tap(renter.newest_with("rb:ok:"), next(d for d in datas(renter.newest_with("rb:ok:")) if d.startswith("rb:ok:")))
+    from uxr_harness import confirm_card     # RENTERCOPY 07/12: the typed road asks the move-in date first
+    bubble = confirm_card(renter, "Looking for a 2 bedroom apartment in Son Tra under 15 million VND per month")
+    renter.tap(bubble, next(d for d in datas(bubble) if d.startswith("rb:ok:")))
     rids = open_requests(rw)
     assert rids, "harness: a typed request is posted"
     return rids[0]

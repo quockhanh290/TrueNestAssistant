@@ -165,12 +165,12 @@ def test_other_notices_still_wait_for_seven(app, rw):
     for _ in range(3):              # one priority tier per tick
         rw.tick(bot)
     texts = rw.told(bot, acks=True)
-    assert not any(t.startswith("Lịch xem đã được chốt") for t in texts), texts
+    assert not any(("đã xác nhận lịch xem" in t.split("\n")[0]) for t in texts), texts
     rw.at(1, 7, 1)
     for _ in range(4):
         rw.tick(bot)
     texts = rw.told(bot, acks=True)
-    assert any(t.startswith("Lịch xem đã được chốt") for t in texts), "fixture: the booking does go out at 07:00"
+    assert any(("đã xác nhận lịch xem" in t.split("\n")[0]) for t in texts), "fixture: the booking does go out at 07:00"
 
 
 def test_a_decline_in_the_same_tick_goes_out_together_with_the_receipt(app, rw):

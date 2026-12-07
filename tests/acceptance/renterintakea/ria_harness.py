@@ -31,10 +31,13 @@ KEYS = softreq.KEYS
 STORE_KEY = "softreq_keys"            # spec A1: the parsed_fields key holding the renter's SOFTREQ wishes
 
 # ---- wording Khanh approved 03/12 (ui/mock-v3-renter-request-2026-12-03/README.md, report section "Phuong an A") ----
-ASK_TEXT_VI_TAIL = ('hãy viết đầy đủ nhu cầu thuê trong một tin nhắn. Càng chi tiết, căn gửi tới càng sát. Ví dụ: '
+# RENTERCOPY 07/12 (A4, Khanh duyệt): any of five languages, and the bot asks for what is missing; same example.
+ASK_TEXT_VI_TAIL = ('viết nhu cầu thuê trong một tin, bằng tiếng Việt, English, Русский, 中文 hay 한국어 đều được. '
+                    'Càng chi tiết, căn gửi tới càng sát; thiếu gì mình sẽ hỏi thêm. Ví dụ: '
                     '"Căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi '
                     'chó nhỏ, gần biển, yên tĩnh."')
-ASK_TEXT_EN = ('Write your full rental request in one message. The more detail, the closer the homes we send. For '
+ASK_TEXT_EN = ('Write your rental request in one message, in any of Vietnamese, English, Russian, Chinese or Korean. '
+               "The more detail, the closer the homes; if something is missing I'll ask. For "
                'example: "2-bedroom apartment in Son Tra, up to 15 million, fully furnished, move in early January, '
                '12-month lease, I have a small dog, near the beach, quiet."')
 EXAMPLE_VI = ("Căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi chó "

@@ -119,6 +119,11 @@ def _summary_text(values, lang):
 
 def _extras_line(parsed, lang):
     """CARD2 (20/11): the soft wishes the reader saved (lease length, amenities, pets) show on the confirm card too."""
+    parts = _extras_parts(parsed, lang)
+    return text.get("summary_extra", lang, extras=", ".join(parts)) if parts else ""
+
+
+def _extras_parts(parsed, lang):
     data = parsed or {}
     parts = []
     months = data.get("lease_months")
@@ -149,7 +154,34 @@ def _extras_line(parsed, lang):
     wish_labels = {"vi": softreq.LABEL_VI, "en": softreq.LABEL_EN,
                    "ru": softreq.LABEL_RU, "zh": softreq.LABEL_ZH, "ko": softreq.LABEL_KO}[lang]
     parts += [wish_labels[key] for key in softreq.renter_keys(data, "")]
-    return text.get("summary_extra", lang, extras=", ".join(parts)) if parts else ""
+    return parts
+
+
+def _need_parts(parsed, lang):
+    """RENTERCOPY 07/12 (A9): "2 phòng ngủ · Sơn Trà · tối đa 15 triệu/tháng · vào ở 13/11"; a field not given is left out."""
+    data = parsed or {}
+    choices = data.get("accepted_bedrooms") or ([] if data.get("bedrooms") is None else [data.get("bedrooms")])
+    beds = [str(item) for item in choices if item not in (0, "studio")]
+    parts = []
+    if beds:
+        parts.append(text.get("summary_beds", lang, beds=", ".join(beds)))
+    if any(item in (0, "studio") for item in choices):
+        parts.insert(0, text.get("btn_studio", lang))
+    values = _fields(data, lang)
+    if values["area"] not in ("", "—"):
+        parts.append(values["area"])
+    budget = data.get("max_price")
+    if isinstance(budget, (int, float)) and not isinstance(budget, bool) and budget > 0:
+        parts.append(text.get("summary_max_month", lang, price=text.money(budget / 1_000_000, lang)))
+    if data.get("move_in"):
+        parts.append(text.get("need_move_in", lang, date=_short_date(data.get("move_in"))))
+    return parts
+
+
+def _understood_line(parsed, lang):
+    """RENTERCOPY 07/12 (A5): what the bot read from a typed request, said back before it asks for what is missing."""
+    parts = _need_parts(parsed, lang) + _extras_parts(parsed, lang)
+    return text.get("understood_prefix", lang, fields=" · ".join(parts)) if parts else ""
 
 
 def _short_date(value):
@@ -179,6 +211,13 @@ def _kho_pair_lines(parsed, lang):
 def _step_view(draft, notice=""):
     lang, token, step = draft["language"], draft["token"], draft["step"]
     prefix = (notice + "\n\n") if notice else ""
+    understood = ""
+    if (step in ("budget", "bedrooms", "area", "move_in") and draft.get("original_text")
+            and lang in text.COPY0707_LANGS):
+        # RENTERCOPY 07/12 (A5): a typed request hears back what was read before the question about what is missing
+        understood = _understood_line(draft.get("parsed_fields"), lang)
+    if understood:
+        prefix += understood + "\n"
     if step == "lang":
         return prefix + text.get("choose_lang", lang), InlineKeyboardMarkup(_language_rows(token))
     if step == "mode":
@@ -194,7 +233,8 @@ def _step_view(draft, notice=""):
         for index in range(0, len(options), 3):
             rows.append([InlineKeyboardButton(text.money(n, lang, short=True), callback_data=f"rb:bud:{token}:{n}")
                          for n in options[index:index + 3]])
-        return prefix + text.get("ask_budget", lang), InlineKeyboardMarkup(rows)
+        ask = "ask_budget_missing" if understood else "ask_budget"
+        return prefix + text.get(ask, lang), InlineKeyboardMarkup(rows)
     if step == "bedrooms":
         rows = [[_button("btn_studio", lang, f"rb:bed:{token}:studio")]
                 + [InlineKeyboardButton(str(n), callback_data=f"rb:bed:{token}:{n}") for n in (1, 2)],
@@ -259,13 +299,18 @@ def _step_view(draft, notice=""):
     values = _fields(draft["parsed_fields"], lang)
     note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
     extras = _extras_line(draft["parsed_fields"], lang)
-    body = (_summary_text(values, lang) + (("\n" + extras) if extras else "") + "\n"
+    post_kind = "kho_a1_btn_send" if draft["parsed_fields"].get("kho_attach") else "btn_post"
+    if lang in text.COPY0707_LANGS:      # RENTERCOPY 07/12 (A9): "Mình đã hiểu nhu cầu của bạn như sau: ..."
+        head = text.get("summary_v2", lang, need=" · ".join(_need_parts(draft["parsed_fields"], lang)) or "—",
+                        send=text.get(post_kind, lang))
+    else:
+        head = _summary_text(values, lang)
+    body = (head + (("\n" + extras) if extras else "") + "\n"
             + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
     if draft["parsed_fields"].get(rules.KHO_HOME_KEY):
         body += "\n" + text.get("kho_a1_confirm_times", lang, times=_kho_pair_lines(draft["parsed_fields"], lang))
         body += "\n" + text.get("kho_a1_confirm_contact", lang,
                                   contact=draft["parsed_fields"].get("kho_contact", ""))
-    post_kind = "kho_a1_btn_send" if draft["parsed_fields"].get("kho_attach") else "btn_post"
     rows = [[_button(post_kind, lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
              _button("btn_cancel", lang, f"rb:no:{token}")]]
@@ -317,6 +362,19 @@ def _app_doors(request, lang):
     return rows
 
 
+def _limit_slots(kind, uid, now):
+    return {"date": rules.limit_7d_until(uid, now)} if kind == "limit_7d" else {}
+
+
+def _until(request):
+    """The request's last day, dd/mm in Vietnam time (RENTERCOPY 07/12, A12)."""
+    stamp = (request or {}).get("expires_at")
+    if not stamp:
+        return "—"
+    from zoneinfo import ZoneInfo
+    return dt.datetime.fromtimestamp(float(stamp), ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m")
+
+
 def _saved_view(request_id, lang):
     """RENTERMSG2 (Khanh 02/12): saved + the request in one line + area price + what happens next + Edit is the mini app."""
     from db.core import _now
@@ -325,7 +383,7 @@ def _saved_view(request_id, lang):
     need = renter_stock.need_line(request, lang) if request else ""
     body = (text.get("saved", lang) + ("\n🏠 " + html.escape(need, quote=False) if need else "")
             + "\n" + market_cells.card_line(request.get("parsed_fields"), lang)
-            + "\n\n" + text.get("saved_next", lang) + "\n" + text.get("saved_edit_hint", lang)
+            + "\n\n" + text.get("saved_next", lang, until=_until(request)) + "\n" + text.get("saved_edit_hint", lang)
             + "\n\n" + text.get("request_code", lang, code=request_id.split(":", 1)[-1]))
     rows = [[InlineKeyboardButton(text.get("btn_view_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))]]
@@ -742,13 +800,15 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
             return await _reply(update, text.get("cannot_answer", lang),
                                 InlineKeyboardMarkup(_app_doors(request, lang)))
-        body = text.get("open_need_first", lang)
+        from renter import renter_stock
+        body = text.get("open_need_first", lang, summary=renter_stock.need_line(request, lang) or "—")
         markup = InlineKeyboardMarkup([[_button("btn_close", lang, "rb:close:" + request["id"])]]
                                       + _app_doors(request, lang))
         return await _reply(update, body, markup)
     if gate == "limit_7d":
         renter.delete_draft(uid)
-        return await _reply(update, text.get("limit_7d", _lang(update, draft=draft)))
+        return await _reply(update, text.get("limit_7d", _lang(update, draft=draft),
+                                             date=rules.limit_7d_until(uid, now)))
     lang = forced_lang or rules.detect_language(raw) or _lang(update, draft=draft)
     # PRODFIX 19/11 viec 3 (RB-05): a draft still on the "lang" step carries the placeholder "en" saved by /start,
     # not a language the renter chose; it never counts as known, so junk text asks the language like /start does.
@@ -822,7 +882,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         step = "budget"
         notice = offtopic_text.get("budget_check", lang) + (("\n\n" + notice) if notice else "")
     elif not read_something:
-        step = pending if pending in rules.STEPS else "mode"
+        step = pending if pending in rules.STEPS + ("move_in",) else "mode"
         if step == "mode":
             # RENTERFIX1 K5: junk text. First time: one line that says what this bot does, plus the menu.
             # Again: the fixed off-topic sentence (same rule as every other off-topic text), no menu.
@@ -1864,12 +1924,13 @@ async def _dispatch_callback(update, context):
                 old = parsed.get("kho_close_old")
                 if old:     # UX bot khach dot 1 (1.1): the old request closes only when the new draft is confirmed
                     if rules.weekly_limit_reached(uid, now):   # gate 24/11: never close the old one for nothing
-                        return await _edit(query, text.get("limit_7d", lang, **_fields(parsed, lang)))
+                        return await _edit(query, text.get("limit_7d", lang, date=rules.limit_7d_until(uid, now), **_fields(parsed, lang)))
                     rules.close_request_for(uid, old, now=now)
                 result = rules.submit_draft(uid, token, "", now)
                 if not result["ok"]:
                     kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
-                    return await _edit(query, text.get(kind, lang, **_fields(parsed, lang)))
+                    return await _edit(query, text.get(kind, lang, **_fields(parsed, lang),
+                                                   **_limit_slots(kind, uid, now)))
                 rid = result["request_id"]
             from renter import renter_kho_ask
             sent = renter_kho_ask.send_from_kho(
@@ -1882,7 +1943,8 @@ async def _dispatch_callback(update, context):
         result = rules.submit_draft(uid, token, "", now)
         if not result["ok"]:
             kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
-            return await _edit(query, text.get(kind, lang, **_fields(parsed, lang)))
+            return await _edit(query, text.get(kind, lang, **_fields(parsed, lang),
+                                                   **_limit_slots(kind, uid, now)))
         rid = result["request_id"]
         if parsed.get("kho_mhand"):       # BROKERKHO-SHORTLIST: homes saved on /m/<name> join the new request's list
             from renter import renter_mhand
