@@ -594,6 +594,10 @@ class TestOwnershipMatrix(HTTPCase):
         for r in routes:
             # mixed: owned parameters with A's ids
             path = self._path(r, ids[A])
+            # ghi het dem dang cho trong RAM (cac lan doc cua A luc dung world) truoc khi chup,
+            # de dong cua A chi doi neu chinh request cua B bi tinh cho A
+            from webapp import read_meter
+            read_meter.flush()
             before = snapshot(self.path)
             others_before = read_count_rows(self.path, B)
             status, body = self.req(r.method, path, {}, broker=B)
