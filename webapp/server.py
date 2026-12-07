@@ -556,6 +556,9 @@ def _public_pricing():
 
 ROUTES = [
     # ---- public
+    Route("GET", "/legal/{doc}",
+          lambda r: __import__("webapp.legal_public", fromlist=["render"]).render(r.p["doc"], r.q.get("lang")),
+          public=True, html=True),
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
     Route("GET", "/api/bot-status", lambda r: (bot_health.status("broker"), 200), public=True),
     Route("GET", "/api/renter/bot-status",
@@ -1853,6 +1856,10 @@ class Handler(BaseHTTPRequestHandler):
                     from core import renter_gate   # RENTERGATE 05/12: renter side not open to this renter yet
                     if not renter_gate.allowed(broker_id):
                         return self._json(403, renter_gate.app_refusal())
+                    from core import renter_consent_gate
+                    consent_exempt = route.pattern in ("/api/renter/language", "/api/renter/profile/delete")
+                    if method in ("POST", "PUT") and not consent_exempt and not renter_consent_gate.write_allowed(broker_id):
+                        return self._json(403, renter_consent_gate.app_refusal())
                 if route.role == "broker":
                     refusal = (banned_read_refusal(broker_id, method, route.pattern, getattr(self, "_ops_session", False))
                                or broker_write_refusal(broker_id, method, route.pattern))

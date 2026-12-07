@@ -22,7 +22,7 @@ _BOOKING_DISPLAY_DATE = viewings._share_date_text(_BOOKING_DATE)
 def _body(date=_BOOKING_DATE, note="s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h", listing_id="lid-1"):
     return {"name": "Lan", "phone": "0905123456", "listing_id": listing_id,
             "preferred_date": date, "note": note,
-            "band": "morning", "contact_channel": "call"}  # UX-FIX2 §2: bắt chọn buổi (ngày + buổi hợp lệ)
+            "band": "morning", "contact_channel": "call", "consent": True}  # UX-FIX2 §2: bắt chọn buổi (ngày + buổi hợp lệ)
 
 
 @pytest.fixture(autouse=True)

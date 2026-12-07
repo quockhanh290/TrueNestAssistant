@@ -34,6 +34,10 @@
     if (status === 403 && code === 'renter_closed' && root.TrueNestAPI && typeof root.TrueNestAPI.onRenterClosed === 'function') {
       root.setTimeout(function () { root.TrueNestAPI.onRenterClosed(e); }, 0);
     }
+    /* RENTERCONSENT: renter-specific consent must never open the broker terms screen. */
+    if (status === 403 && code === 'renter_consent_required' && root.TrueNestAPI && typeof root.TrueNestAPI.onRenterConsentRequired === 'function') {
+      root.setTimeout(function () { root.TrueNestAPI.onRenterConsentRequired(e); }, 0);
+    }
     return e;
   }
 

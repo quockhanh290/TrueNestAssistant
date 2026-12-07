@@ -884,6 +884,8 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}"{name_value} required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           {phone_note}
+          <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{t("consent_label")} <a href="/legal/privacy?lang={lang}" target="_blank" rel="noopener">{t("consent_link")}</a></span></label>
+          <small class="field-error" data-error="consent"></small>
           <div class="sec__h sec__h--gap"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
               f'<button type="button" class="chip" data-channel="{ch}"'
@@ -1327,8 +1329,10 @@ function submitBooking(form){
   out.className='form-msg';out.textContent='';
   if(!(fd.get('name')||'').trim()){form.querySelector('[data-error="name"]').textContent=msg('name');return;}
   if(phone.replace(/[^0-9]/g,'').length<8){form.querySelector('[data-error="phone"]').textContent=msg('phone');return;}
+  var consent=form.querySelector('input[name="consent"]');
+  if(!consent||!consent.checked){form.querySelector('[data-error="consent"]').textContent=msg('consent_required');return;}
   var ch=form.querySelector('[data-channel][aria-checked="true"]');
-  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'',lang:document.documentElement.lang};
+  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'',lang:document.documentElement.lang,consent:true};
   var band=form.querySelector('[data-band][aria-pressed="true"]');
   var lack=false;
   if(!band){var be=form.querySelector('[data-error="band"]');if(be){be.textContent=msg('band');}lack=true;}
@@ -1553,6 +1557,7 @@ _JS_MESSAGES = (
     ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
     ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
     ("band", "r_err_band_required"), ("channel_required", "err_channel_required"),
+    ("consent_required", "consent_required"),
     ("cancel", "r_bk_cancel"),
     ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late"),
     ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net"))
@@ -2026,6 +2031,8 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
             return {"error": "rate_limited",
                     "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
         return payload, 400
+    if data.get("consent") is not True:
+        return invalid({"error": "consent_required", "field": "consent"})
     if not name:
         return invalid({"error": "invalid_name", "field": "name",
                         "error_vi": "Vui lòng nhập họ tên."})
@@ -2074,6 +2081,8 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         preferred_date=preferred_date, note=note,
         preferred_band=band, preferred_from=preferred_from, contact_channel=channel,
         telegram_user_id=telegram_user_id,
+        consent_version=__import__("db.consent", fromlist=["PRIVACY_VERSION"]).PRIVACY_VERSION,
+        consent_at=time.time(), consent_lang=data.get("lang") if data.get("lang") in share_text.LANGS else "vi",
     )
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True, "booking_id": created["booking_id"],

@@ -1431,6 +1431,12 @@ def _migrate_share_pages(conn):
     if "renter_telegram_id" not in booking_cols:
         # FLOWFIX-C 29/11: the renter-bot user who opened /s/ inside the bot's mini app (signed initData), if any
         conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_telegram_id INTEGER")
+    if "consent_version" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN consent_version TEXT")
+    if "consent_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN consent_at REAL")
+    if "consent_lang" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN consent_lang TEXT")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sharebookings_code_hash"
                  " ON share_bookings(booking_code_hash) WHERE booking_code_hash IS NOT NULL")
 

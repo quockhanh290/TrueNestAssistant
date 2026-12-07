@@ -239,7 +239,7 @@ class SharePageLayoutCase(unittest.TestCase):
 
         # UX-FIX2 §2: bắt chọn buổi (thêm ngày + buổi hợp lệ để test vẫn kiểm đúng chuyện căn trên trang).
         when = {"preferred_date": (vntime.today() + dt.timedelta(days=2)).isoformat(),
-                "band": "morning", "contact_channel": "call"}
+                "band": "morning", "contact_channel": "call", "consent": True}
         body, status = share.handle_booking(token, {
             "listing_id": on_page, "name": "Lan", "phone": "0901234567", **when})
         self.assertEqual(status, 200)

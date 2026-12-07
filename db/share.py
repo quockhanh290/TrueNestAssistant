@@ -338,7 +338,8 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None, booking_id=None,
                          preferred_band=None, preferred_from=None,
                          contact_channel=None, viewing_id=None,
-                         release_contact=False, return_code=False, renter_telegram_id=None):
+                         release_contact=False, return_code=False, renter_telegram_id=None,
+                         consent_version=None, consent_at=None, consent_lang=None):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -354,14 +355,15 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
             " name, phone, preferred_date, note, status, created_at,"
             " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at, booking_code_hash,"
-            " renter_telegram_id)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?)",
+            " renter_telegram_id, consent_version, consent_at, consent_lang)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (bid, token, broker_id, listing_id, name or "", phone or "",
              preferred_date or "", note or "", created_at,
              preferred_band or None, preferred_from or None,
              contact_channel, viewing_id or None,
              created_at if release_contact else None, _booking_code_hash(code),
-             int(renter_telegram_id) if renter_telegram_id else None),
+             int(renter_telegram_id) if renter_telegram_id else None,
+             consent_version, consent_at, consent_lang),
         )
         conn.commit()
         result = {"booking_id": bid, "booking_code": code, "duplicate": False}
@@ -609,7 +611,8 @@ def _release_booking_db_lock(lock_key, owner, path=None):
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       preferred_date="", note="", path=None,
                                       preferred_band=None, preferred_from=None,
-                                      contact_channel=None, telegram_user_id=None):
+                                      contact_channel=None, telegram_user_id=None,
+                                      consent_version=None, consent_at=None, consent_lang=None):
     """Persist a public booking and its pending viewing as one operation.
 
     The open-booking check and create step run under a SQLite-backed lock per
@@ -621,7 +624,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         try:
             return _create_share_booking_with_pending(
                 page, token, name, phone, listing_id, preferred_date, note, path,
-                preferred_band, preferred_from, contact_channel, telegram_user_id)
+                preferred_band, preferred_from, contact_channel, telegram_user_id,
+                consent_version, consent_at, consent_lang)
         finally:
             _release_booking_db_lock(*db_lock, path=path)
 
@@ -629,7 +633,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
 def _create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                        preferred_date="", note="", path=None,
                                        preferred_band=None, preferred_from=None,
-                                       contact_channel=None, telegram_user_id=None):
+                                       contact_channel=None, telegram_user_id=None,
+                                       consent_version=None, consent_at=None, consent_lang=None):
     booking_id = "sb:" + secrets.token_hex(24)
     # Same person tapping twice within 60 s keeps the old answer (duplicate:true); only then block.
     with closing(connect(path)) as conn:
@@ -657,7 +662,8 @@ def _create_share_booking_with_pending(page, token, name, phone, listing_id=None
             preferred_from=preferred_from, contact_channel=contact_channel,
             viewing_id=pending.get("viewing_id"),
             release_contact=bool(pending.get("contact_open")), return_code=True,
-            renter_telegram_id=telegram_user_id)
+            renter_telegram_id=telegram_user_id, consent_version=consent_version,
+            consent_at=consent_at, consent_lang=consent_lang)
     except Exception:
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
