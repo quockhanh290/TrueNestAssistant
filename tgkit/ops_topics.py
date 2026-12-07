@@ -61,6 +61,12 @@ def topic_for_signal(signal, resolved=False) -> str:
 # ------------------------------------------------------------------ tep trang thai
 
 def _path() -> Path:
+    """TGFIX 07/12: OPS_TOPICS_FILE first. web/bot/renter run in a sandbox where /var/lib/truenest/ops is hidden and
+    OPS_ALERT_DIR is not set (their markers stay in their own env dir), so their unit binds the alert dir read-only
+    and points here; otherwise every message they send had no topic (fell into the main chat)."""
+    explicit = os.environ.get("OPS_TOPICS_FILE", "").strip()
+    if explicit:
+        return Path(explicit)
     from tgkit import admin_notify
     return admin_notify._alert_dir() / "ops_topics.json"
 

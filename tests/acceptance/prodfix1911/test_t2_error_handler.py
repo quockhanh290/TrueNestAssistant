@@ -20,8 +20,11 @@ def _ctx(env, err):
 
 def test_error_text_exists_in_five_languages():
     from renter import renter_text
-    assert renter_text.get("error_generic", "en") == "Sorry, something went wrong. Please try again."
-    assert len({renter_text.get("error_generic", lang) for lang in ("en", "vi", "ru", "zh", "ko")}) == 5
+    # TGFIX 07/12: câu en đổi theo đợt câu chữ bot khách 07/12 (Khanh duyệt); không ghim nguyên văn, chỉ giữ ý gốc:
+    # câu lỗi có đủ 5 tiếng, không rỗng, không lấy nhầm tên khoá, mỗi tiếng một câu.
+    texts = {lang: renter_text.get("error_generic", lang) for lang in ("en", "vi", "ru", "zh", "ko")}
+    assert all(t and t.strip() and t != "error_generic" for t in texts.values()), texts
+    assert len(set(texts.values())) == 5
 
 
 def test_error_in_private_chat_apologises_in_renter_language_and_logs(env, caplog):
