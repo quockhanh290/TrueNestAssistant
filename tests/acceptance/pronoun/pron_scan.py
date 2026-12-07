@@ -119,6 +119,9 @@ RENTER_SITES = {
     ("db/descsrc.py", "<module:_HUMAN_NAME>"): "SEC9 filter keyword list, not a sentence",
     ("db/descsrc.py", "<module:_SEG_LEX>"): "SEC9 filter keyword list, not a sentence",
     ("broker_clients/feat_sendclient.py", "_build_client_message"): "message the broker sends to the renter",
+    # PILOTBUG G1 (cau-chu.md, Khanh duyet nguyen van 06/12): nhap tin dang vao CA nhom thu nghiem,
+    # «anh chị» goi moi thanh vien nhu «2 bạn»; scripts/dev/pron_check.py GROUP_FUNCS mien cung cho nay
+    ("db/pilot_bugs.py", "_draft_text"): "pilot group post, addresses every member of the group",
     # the same composer after SENDLINK (6e4173b) moved it to db/send_message; when
     # the broker never chose, the renter is addressed "anh/chị" (owner, REQSPECS
     # gate 23/10): renter text, out of PRONOUN scope

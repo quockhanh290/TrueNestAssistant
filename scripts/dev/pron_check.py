@@ -32,6 +32,7 @@ EXEMPTIONS = [
     {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
     {"what": "broker page codes", "reason": "db/broker_page.py LIST_STYLES holds the layout code anh (large photos, v3 theme code); webapp/broker_page_copy.py TABLE holds the guest-facing /m/ sentences"},
     {"what": "consent text", "reason": "account/consent_text.py TEXTS and webapp/broker_text.py CONSENT_EN: the CONSENTGATE sentences Khanh approved verbatim 04/12, fixed address anh/chị like the terms text; they reach brokers before a pronoun is chosen"},
+    {"what": "pilot group drafts", "reason": "db/pilot_bugs.py _draft_text: a draft posted to the whole pilot test group, so «anh chị» addresses every member, like «2 bạn»"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
 RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
@@ -49,6 +50,7 @@ RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
 CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),
                 ("bot.py", "onboard2_pronoun_cb"), ("bot.py", "onboard_pronoun_cb"),
                 ("bot.py", "_handle_onboarding")}
+GROUP_FUNCS = {("db/pilot_bugs.py", "_draft_text")}
 FILTER_LEX = {("db/descsrc.py", "<module:_HUMAN_NAME>"), ("db/descsrc.py", "<module:_SEG_LEX>")}
 DEFAULT_FUNCS = {("account/feat_premium.py", "premium_gate_text")}
 HELD_BACK = {"intake/parser.py", "broker_clients/client_request.py", "core/config.py", "broker_clients/feat_clients.py",
@@ -76,7 +78,7 @@ def _mask(text):
 
 def _skip(rel, fn, text, bare=False):
     if rel in RENTER_FILES or (rel, fn) in RENTER_FUNCS or (rel, fn) in RENTER_MODULES: return True
-    if (rel, fn) in FILTER_LEX: return True
+    if (rel, fn) in FILTER_LEX or (rel, fn) in GROUP_FUNCS: return True
     if (rel, fn) in DEFAULT_FUNCS and text.strip().lower() == "bạn": return True
     if bare and (rel == OWNER or (rel, fn) in CHOICE_FUNCS): return True
     return REGEX.search(text) is not None or not WORD.search(_mask(text))

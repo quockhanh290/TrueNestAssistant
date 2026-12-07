@@ -313,7 +313,7 @@ def _nudge_text(p, broker, total, first_question):
         head = f"🎉 {_cap(p)} đã thử đủ {total} việc. Cảm ơn {p}!"
     else:
         picks = pp.nudge_pick(broker["tasks"])
-        label = {t.code: t.broker_label for t in pp.TASKS}
+        label = {t.code: pp.broker_text(t.broker_label, p) for t in pp.TASKS}
         if not picks:
             picks = [m["code"] for m in broker["tasks"] if m.get("status") != "done"][:3]
         lines = "\n".join("• " + label[c] for c in picks if c in label)

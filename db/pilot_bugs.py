@@ -157,7 +157,9 @@ def create_report(broker_id, category, text, *, source="webapp", screen=None, ph
         n = conn.execute("SELECT COUNT(*) FROM pilot_bug_reports WHERE broker_id=? AND created_at>=? AND created_at<?",
                          (int(broker_id), start, end)).fetchone()[0]
         if n >= 20:
-            raise PilotBugError("daily_limit", "Bạn đã gửi đủ 20 báo lỗi trong hôm nay.", 429)
+            from . import brokers as _brokers
+            you = _brokers.broker_pronoun(int(broker_id), path=path).capitalize()
+            raise PilotBugError("daily_limit", f"{you} đã gửi đủ 20 báo lỗi trong hôm nay.", 429)
         last_bot, actions = _attachments(conn, int(broker_id), screen, now_ts)
         cur = conn.execute(
             "INSERT INTO pilot_bug_reports (broker_id,category,text,photos,source,screen,last_bot_msg,recent_actions,"

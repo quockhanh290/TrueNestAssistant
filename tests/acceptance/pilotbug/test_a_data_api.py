@@ -162,9 +162,11 @@ def test_each_task_carries_the_broker_wording_of_cau_chu():
     for code in TASKS:
         task = by_code[code]
         label, how, action_label, action = TASKS[code]
-        assert getattr(task, "broker_label", None) == label, code
+        # MERGE0607: cau luu voi {you}, dien theo xung ho moi gioi; chua chon = «bạn» ra dung cau duyet
+        fill = pp().broker_text
+        assert fill(getattr(task, "broker_label", None), "bạn") == label, code
         if how is not None:
-            assert task.broker_how == how, code
+            assert fill(task.broker_how, "bạn") == how, code
         else:
             assert task.broker_how, "T13 phải có câu hướng dẫn (giữ câu cũ tới lượt D)"
         assert task.action_label == action_label, code

@@ -118,16 +118,23 @@ _BROKER_TASKS = {
     "T6": ("Đăng tìm căn với môi giới khác", "Gửi nhu cầu của khách để môi giới khác có căn phù hợp báo lại. Cần một môi giới thử khác cùng làm.", "Đăng tìm", "/xbroker"),
     "T7": ("Liên kết Zalo hoặc WhatsApp", "Liên kết để chuyển tiếp bài từ Zalo hoặc WhatsApp về bot.", "Liên kết", "/settings/bridges"),
     "T8": ("Trả lời câu hỏi của TrueNest", "Bot hỏi vào ngày 1, 3 và 7. Bấm nút trả lời hoặc gõ vài chữ.", "Mở bot", "bot"),
-    "T9": ("Mở trang môi giới cá nhân", "Trang gom các căn đang cho thuê của bạn. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch.", "Mở trang", "/settings/kho"),
+    "T9": ("Mở trang môi giới cá nhân", "Trang gom các căn đang cho thuê của {you}. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch.", "Mở trang", "/settings/kho"),
     "T10": ("Ghi kết quả buổi xem hoặc giao dịch", "Sau buổi xem, ghi khách thích căn nào, hoặc ghi giao dịch đã chốt. Ghi «đã xem» được từ 15 phút trước giờ hẹn.", "Ghi kết quả", "/viewings"),
-    "T11": ("Thêm bot vào nhóm Telegram của bạn", "Bot đọc bài bạn đăng trong nhóm và tự lưu căn.", "Thêm bot", "startgroup"),
+    "T11": ("Thêm bot vào nhóm Telegram của {you}", "Bot đọc bài {you} đăng trong nhóm và tự lưu căn.", "Thêm bot", "startgroup"),
     "T12": ("Gửi lại một căn cũ để cập nhật", "Chuyển tiếp lại bài của căn đã có (ví dụ đổi giá), bot sẽ hỏi có cập nhật không.", "Mở bot", "bot"),
-    "T13": ("Nhận tin căn phù hợp với khách", "Nhập khách đủ khu vực, giá, số phòng ngủ: bot báo ngay các căn phù hợp bạn đang có, và báo tiếp khi có căn mới.", "Xem khách", "/clients"),
+    "T13": ("Nhận tin căn phù hợp với khách", "Nhập khách đủ khu vực, giá, số phòng ngủ: bot báo ngay các căn phù hợp {you} đang có, và báo tiếp khi có căn mới.", "Xem khách", "/clients"),
     "T14": ("Nhận bản tin sáng và nhắc lịch xem", "Bot gửi bản tin mỗi sáng và nhắc trước giờ xem.", "Bật nhắc", "/profile/notifications"),
     "T15": ("Cài mặc định khi đăng căn", "Đặt sẵn cọc, thuê tối thiểu, thú cưng để bot khỏi hỏi lại.", "Cài đặt", "/settings/defaults"),
 }
 TASKS = tuple(t._replace(broker_label=_BROKER_TASKS[t.code][0], broker_how=_BROKER_TASKS[t.code][1],
                          action_label=_BROKER_TASKS[t.code][2], action=_BROKER_TASKS[t.code][3]) for t in TASKS)
+
+
+
+def broker_text(text, pronoun):
+    """Fill the {you} placeholder of an approved broker sentence with the broker's own word (db.brokers.broker_pronoun)."""
+    return str(text or "").replace("{You}", str(pronoun).capitalize()).replace("{you}", str(pronoun))
+
 
 NUDGE_ORDER = ("T1", "T2", "T3", "T4", "T5", "T7", "T11", "T6", "T10", "T15", "T9", "T12")
 
@@ -289,10 +296,12 @@ def broker_view(broker_id, path=None):
         return {"on": True, "checked_at": time.time(), "done": 0,
                 "total": len(measured_tasks()), "tasks": []}
     marks = {m["code"]: m for m in data["broker"]["tasks"]}
+    from db import brokers as _brokers
+    pn = _brokers.broker_pronoun(broker_id, path=path)
     tasks = []
     for task in TASKS:
         mark = marks[task.code]
-        tasks.append({"code": task.code, "label": task.broker_label, "how": task.broker_how,
+        tasks.append({"code": task.code, "label": broker_text(task.broker_label, pn), "how": broker_text(task.broker_how, pn),
                       "action_label": task.action_label, "action": task.action,
                       "status": mark["status"], "count": mark["count"], "unit": task.unit,
                       "first_at": mark["first_at"]})
