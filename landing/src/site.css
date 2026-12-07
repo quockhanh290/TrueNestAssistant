@@ -625,7 +625,7 @@ html[data-scheme="dark"]:where([data-pg="home"]) .shot .li,html:not([data-scheme
 :where(html[data-pg="home"]) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :where(html[data-pg="home"]) a:focus-visible,:where(html[data-pg="home"]) button:focus-visible{outline:3px solid var(--b-ink);outline-offset:3px;border-radius:8px}
 :where(html[data-pg="home"]) .pg-w{max-width:1180px;margin:0 auto;padding:0 22px}
-:where(html[data-pg="home"]) h1,:where(html[data-pg="home"]) h2,:where(html[data-pg="home"]) h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
+:where(html[data-pg="home"]) h1,:where(html[data-pg="home"]) h2,:where(html[data-pg="home"]) h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:pretty}
 
 /* dau trang: nam tren nen cam cua man dau */
 :where(html[data-pg="home"]) .pg-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 22px;--b-hd-bg:var(--b-bg,var(--b-hero-bg));--b-hd-fg:var(--b-ink,var(--b-hero-fg));--b-hd-btn:var(--b-hero-bg);--b-hd-btnfg:var(--b-hero-fg);background:var(--b-hd-bg);color:var(--b-hd-fg);border-bottom:1px solid var(--b-line)}
@@ -701,7 +701,7 @@ html[data-scheme="dark"]:where([data-pg="home"]) .shot .li,html:not([data-scheme
 :where(html[data-pg="home"]) .mtabs{display:grid;gap:10px;margin-top:28px}
 :where(html[data-pg="home"]) .mtab{display:grid;gap:3px;text-align:left;min-height:44px;padding:14px 18px;border-radius:18px;background:var(--b-surface);user-select:none;transition:background .2s}
 :where(html[data-pg="home"]) .mtab b{font:700 18px/1.25 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em}
-:where(html[data-pg="home"]) .pbd{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 9px;border-radius:999px;font:600 12px/16px 'Be Vietnam Pro',sans-serif;font-style:normal;letter-spacing:0;white-space:nowrap;background:color-mix(in srgb,var(--acc-orange) 14%,var(--b-surface));color:var(--acc-orange)}
+:where(html[data-pg="home"]) .pbd{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 9px;border-radius:999px;font:600 12px/16px 'Be Vietnam Pro',sans-serif;font-style:normal;letter-spacing:0;white-space:nowrap;background:var(--acc-orange);color:var(--b-bg)}
 :where(html[data-pg="home"]) .pfv{margin-top:10px;font-size:14px;color:var(--b-ink-2)}
 :where(html[data-pg="home"]) .mtab .md{color:var(--b-ink-2);font-size:15px;line-height:1.45}
 :where(html[data-pg="home"]) .mtab[aria-selected="true"]{background:color-mix(in srgb,var(--a) 14%,var(--b-surface))}
@@ -937,7 +937,7 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 :where(html[data-pg="legal"]) body{background:var(--b-bg);color:var(--b-ink);font:400 17px/1.6 'Be Vietnam Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 :where(html[data-pg="legal"]) a{color:inherit}
 :where(html[data-pg="legal"]) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-:where(html[data-pg="legal"]) h1,:where(html[data-pg="legal"]) h2,:where(html[data-pg="legal"]) h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:balance}
+:where(html[data-pg="legal"]) h1,:where(html[data-pg="legal"]) h2,:where(html[data-pg="legal"]) h3{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;text-wrap:pretty}
 :where(html[data-pg="legal"]) .pg-w{max-width:1180px;margin:0 auto;padding:0 22px}
 
 /* dau trang: giong landing */
