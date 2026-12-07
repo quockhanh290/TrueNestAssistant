@@ -477,3 +477,28 @@ thắng), cùng phiên bản + kênh + ngôn ngữ làm bằng chứng. Chỉ hi
 - Test thêm: thẻ nháp thứ hai của khách đã tích → nút hiện ☑; xác nhận không đổi → không thêm dòng.
 
 - **Nạp tối thiểu: 50.000 ₫ = 10 căn** — Khanh duyệt 07/12 (mốc 50k / 100k / 200k vẫn là đề xuất; cài đặt `SPONSOR_MIN_TOPUP_VND` = 50000).
+
+---
+
+## 14. Chốt 07/12: phía môi giới gọi là «quảng cáo», phía khách giữ «Tài trợ» (Khanh duyệt đề xuất)
+
+Lý do: MG quen «quảng cáo/đẩy tin» khi trả tiền; nhưng nút nhắm đúng **một** khách nên phải nói «cho khách này», tránh
+MG tưởng 5.000 ₫ mua lượt hiện rộng. Khách vẫn thấy nhãn «Tài trợ». Điều khoản ghi «căn tài trợ (quảng cáo của môi
+giới)». Thêm câu cho luật sư: gọi là «quảng cáo» có kéo nghĩa vụ Luật Quảng cáo với BĐS không [CK]. Quản trị giữ tên
+«Căn tài trợ».
+
+Câu phía MG thay bảng mục 8/10 (CHỜ DUYỆT nguyên văn; ảnh mẫu `ui/mock-sponsor-2026-12-07/` đã đổi theo):
+| Mã | vi |
+|---|---|
+| SC1 | Quảng cáo căn cho khách này ({giá} ₫) |
+| (tiêu đề màn chọn) | Quảng cáo căn cho khách · nút đáy «Quảng cáo căn này» |
+| SC2 | Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}. |
+| SC5 | Căn này còn thiếu {trường} nên chưa quảng cáo được. Bổ sung xong là gửi được ngay. |
+| SC6 | Khách đã mở xem căn quảng cáo {tên căn}, em đã trừ 1 credit. Số dư: {n}. |
+| SC7 | {Đại từ} đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này. |
+| SC8 | Credit quảng cáo: {n} (nhóm «Quảng cáo căn» ở Hồ sơ) |
+| SC9 | Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = {giá} ₫. Credit không hết hạn. |
+| SC11 | Đã cộng {n} credit quảng cáo. Số dư: {tổng}. |
+| SC12 | Khách chưa mở căn quảng cáo {tên căn} sau 7 ngày nên em không trừ credit. Số dư: {n}. |
+| SC13 | Hiện TrueNest chưa mở quảng cáo căn ạ. |
+| ảnh 04 (mới) | Em đã gửi căn quảng cáo cho khách. {tên căn}. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}. |

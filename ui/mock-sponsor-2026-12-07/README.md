@@ -49,3 +49,6 @@
 - Chưa mở trên Telegram thật; chưa chụp có bàn phím mở. Màn 07 vừa khít 844px (ô tải ảnh sát nút đáy ~100px trống), khi chọn ảnh xong (bản xem trước) sẽ cần cuộn, chưa chụp.
 - Ảnh 18: mục tài trợ nằm CUỐI trang sau 10 căn (theo SR4 «mục riêng»); chưa quyết có link neo ở đầu trang hay không.
 - Ký hiệu «₫» trong số Space Grotesk rơi về phông dự phòng (nhìn hơi khác phông số); các mock cũ có cùng hiện tượng.
+
+## Đổi 07/12 (Khanh duyệt)
+Phía môi giới (ảnh 01–15) đổi chữ «tài trợ» thành «quảng cáo» theo đặc tả mục 14; phía khách (16–22) giữ «Tài trợ»; Quản trị (23) giữ «Căn tài trợ».

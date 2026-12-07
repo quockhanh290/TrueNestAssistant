@@ -86,13 +86,13 @@
   var L1 = { t: 'Căn 2PN · Mỹ An', a: 'Mỹ An, Ngũ Hành Sơn', s: '2PN · 68 m² · full nội thất', p: '12tr' };
   var L2 = { t: 'Căn 2PN · An Thượng', a: 'An Thượng 4, Ngũ Hành Sơn', s: '2PN · 60 m² · đủ đồ cơ bản', p: '11,5tr' };
   var L3 = { t: 'Căn 2PN · Sơn Trà', a: 'Phạm Văn Đồng, Sơn Trà', s: '2PN · 72 m² · full nội thất', p: '12tr' };
-  var L4 = { t: 'Căn 1PN · Hải Châu', a: 'Bạch Đằng, Hải Châu', s: '1PN · … m² · nội thất cơ bản', p: '10tr', dim: 1, miss: 'Căn này còn thiếu diện tích nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.' };
-  var L5 = { t: 'Studio · Mân Thái', a: 'Mân Thái, Sơn Trà', s: 'Studio · 35 m² · đủ đồ', p: '9tr', dim: 1, miss: 'Căn này còn thiếu ảnh nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.' };
+  var L4 = { t: 'Căn 1PN · Hải Châu', a: 'Bạch Đằng, Hải Châu', s: '1PN · … m² · nội thất cơ bản', p: '10tr', dim: 1, miss: 'Căn này còn thiếu diện tích nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.' };
+  var L5 = { t: 'Studio · Mân Thái', a: 'Mân Thái, Sơn Trà', s: 'Studio · 35 m² · đủ đồ', p: '9tr', dim: 1, miss: 'Căn này còn thiếu ảnh nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.' };
   function pickBody(sel, withBar) {
     var l1 = L1, l2 = L2, l3 = L3; l1.sel = sel === 1; l2.sel = sel === 2;
-    return head('Gửi căn tài trợ') + scroll(CTX + '<div class="bal"><span>Số dư khả dụng</span><b>7 credit</b></div><div class="lst">' + lr(l1) + lr(l2) + lr(l3) + lr(L4) + lr(L5) + '</div>', !withBar) + (withBar ? bar(btn('Gửi căn tài trợ')) : '');
+    return head('Quảng cáo căn cho khách') + scroll(CTX + '<div class="bal"><span>Số dư khả dụng</span><b>7 credit</b></div><div class="lst">' + lr(l1) + lr(l2) + lr(l3) + lr(L4) + lr(L5) + '</div>', !withBar) + (withBar ? bar(btn('Quảng cáo căn này')) : '');
   }
-  function ldSk() { return head('Gửi căn tài trợ') + '<div class="scroll no-bar"><div class="sk" style="height:56px;border-radius:20px;margin-top:8px"></div><div class="sk" style="height:18px;width:40%;margin:14px 4px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:2px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div></div>'; }
+  function ldSk() { return head('Quảng cáo căn cho khách') + '<div class="scroll no-bar"><div class="sk" style="height:56px;border-radius:20px;margin-top:8px"></div><div class="sk" style="height:18px;width:40%;margin:14px 4px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:2px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div><div class="sk" style="height:76px;border-radius:0;margin-top:8px"></div></div>'; }
 
   /* ---- phia MG: man nap ---- */
   function tier(p, n, on, best) { return '<div class="tier' + (on ? ' on' : '') + '"><span class="rd">' + (on ? IC.tick : '') + '</span><b>' + p + ' ₫</b><span>' + n + ' căn</span></div>'; }
@@ -103,54 +103,54 @@
     '<div class="bk"><span class="bk__l">Nội dung</span><span class="bk__v n">TN 0901</span><span class="cp">' + IC.copy + 'Chép</span></div>' +
     '<div class="sample">Thông tin mẫu, chưa phải tài khoản thật.</div></div>';
   var UP = '<div class="up"><div class="up__i">' + IC.photo(24) + '</div><div><b>Chọn ảnh chuyển khoản</b><span>Chỉ 1 ảnh chụp màn hình giao dịch.</span></div></div>';
-  var SC9 = 'Nạp credit tài trợ: 1 credit = gửi 1 căn tài trợ = 5.000 ₫. Credit không hết hạn.';
+  var SC9 = 'Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = 5.000 ₫. Credit không hết hạn.';
   function topup(withBar) {
-    return head('Nạp credit tài trợ') + scroll('<p class="sub" style="margin-top:10px">' + SC9 + '</p><div class="lst">' + tier('50.000', 10, 1) + tier('100.000', 20) + tier('200.000', 40) + '</div>' + BANK + UP, !withBar) + (withBar ? bar(btn('Gửi ảnh chuyển khoản')) : '');
+    return head('Nạp credit quảng cáo') + scroll('<p class="sub" style="margin-top:10px">' + SC9 + '</p><div class="lst">' + tier('50.000', 10, 1) + tier('100.000', 20) + tier('200.000', 40) + '</div>' + BANK + UP, !withBar) + (withBar ? bar(btn('Gửi ảnh chuyển khoản')) : '');
   }
 
   var S = {};
   S.chatfull = function () {
-    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Gửi căn tài trợ (5.000 ₫)']])));
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Quảng cáo căn cho khách này (5.000 ₫)']])));
   };
   S.pick = function () { return pickBody(1, true); };
   S.picknone = function () { return pickBody(0, false); };
-  S.confirm = function () { return pickBody(1, true) + dialog('Gửi căn này cho khách dưới dạng căn tài trợ? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.', 'Gửi', 'Hủy'); };
+  S.confirm = function () { return pickBody(1, true) + dialog('Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.', 'Gửi', 'Hủy'); };
   S.sentok = function () {
-    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Em đã gửi căn tài trợ cho khách.</b></p><p>Căn 2PN · Mỹ An. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.</p>'));
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Em đã gửi căn quảng cáo cho khách.</b></p><p>Căn 2PN · Mỹ An. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn 6.</p>'));
   };
   S.nocredit = function () {
-    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Gửi căn tài trợ (5.000 ₫)']])) +
-      bot('<p>Anh/chị đã hết credit tài trợ. Nạp thêm để gửi căn này.</p>', ikb([[IC.coin(16) + 'Nạp credit']])));
+    return chat('<div class="dayc">Hôm nay</div>' + bot('<p><b>Khách cần 2PN · Mỹ An, Sơn Trà · 10–12tr</b></p><p>Yêu cầu này đã có đủ môi giới trả lời rồi ạ.</p>', ikb([['Quảng cáo căn cho khách này (5.000 ₫)']])) +
+      bot('<p>Anh/chị đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.</p>', ikb([[IC.coin(16) + 'Nạp credit']])));
   };
   S.profile = function () {
     return head('Hồ sơ') + scroll('<div class="who card" style="margin-top:8px"><div class="av">NA</div><div class="who__b"><b>Nguyễn Văn An</b><span>Môi giới · Đà Nẵng</span></div><span class="pill">Free</span></div>' +
       grph('Tài khoản') + grp(nav(IC.user, 'Thông tin liên hệ', '') + nav(IC.doc, 'Gói dịch vụ', 'Free') + nav(IC.wallet, 'Phí cần thanh toán', '')) +
-      grph('Căn tài trợ') + grp(nav(IC.coin, 'Credit tài trợ: 7', '')), true);
+      grph('Quảng cáo căn') + grp(nav(IC.coin, 'Credit quảng cáo: 7', '')), true);
   };
   S.topup = function () { return topup(true); };
   S.topupdark = function () { return topup(true); };
   S.topupsent = function () {
-    return head('Nạp credit tài trợ') + scroll('<h1 class="h1">Đã gửi ảnh chuyển khoản, chờ duyệt</h1><p class="sub"><span class="pill pill--soon">Chờ duyệt</span></p>' +
+    return head('Nạp credit quảng cáo') + scroll('<h1 class="h1">Đã gửi ảnh chuyển khoản, chờ duyệt</h1><p class="sub"><span class="pill pill--soon">Chờ duyệt</span></p>' +
       '<ol class="steps"><li class="ok"><span class="n">1</span><div><b>Đã gửi ảnh chuyển khoản</b><span>50.000 ₫ = 10 credit</span></div></li>' +
       '<li class="on"><span class="n">2</span><div><b>Chờ bên em duyệt</b><span>Duyệt xong em nhắn anh/chị ngay trong bot.</span></div></li>' +
-      '<li><span class="n">3</span><div><b>Credit được cộng</b><span>Số dư hiện ở Hồ sơ, dòng Credit tài trợ.</span></div></li></ol>' +
-      hint('Trong lúc chờ duyệt, anh/chị vẫn gửi căn tài trợ bằng số dư hiện có.'), false) + bar(btn('Về trang chính'));
+      '<li><span class="n">3</span><div><b>Credit được cộng</b><span>Số dư hiện ở Hồ sơ, dòng Credit quảng cáo.</span></div></li></ol>' +
+      hint('Trong lúc chờ duyệt, anh/chị vẫn quảng cáo căn bằng số dư hiện có.'), false) + bar(btn('Về trang chính'));
   };
-  S.chatadded = function () { return chat(bot('<p>Đã cộng 10 credit tài trợ. Số dư: 17.</p>')); };
-  S.chatspent = function () { return chat(bot('<p>Khách đã mở xem căn tài trợ Căn 2PN · Mỹ An, em đã trừ 1 credit. Số dư: 6.</p>')); };
-  S.chatnotopen = function () { return chat(bot('<p>Khách chưa mở căn tài trợ Studio · Mân Thái sau 7 ngày nên em không trừ credit. Số dư: 7.</p>')); };
+  S.chatadded = function () { return chat(bot('<p>Đã cộng 10 credit quảng cáo. Số dư: 17.</p>')); };
+  S.chatspent = function () { return chat(bot('<p>Khách đã mở xem căn quảng cáo Căn 2PN · Mỹ An, em đã trừ 1 credit. Số dư: 6.</p>')); };
+  S.chatnotopen = function () { return chat(bot('<p>Khách chưa mở căn quảng cáo Studio · Mân Thái sau 7 ngày nên em không trừ credit. Số dư: 7.</p>')); };
   S.chatops = function () {
     return chat('<div class="dayc">Hôm nay</div><div class="bub bot"><div class="photo"><i class="h"></i><i></i><i class="s"></i><i></i><i class="s"></i></div><p>💳 Yêu cầu nạp credit: Nguyễn Văn An · 50.000 ₫ = 10 credit.</p><span class="tm">09:41</span></div>' + ikb([['Duyệt', 'Từ chối']]), 'TrueNest Ops', 'O');
   };
   /* 4 trang thai man chon (13) va man nap (14) */
   S.pickloading = ldSk;
-  S.pickempty = function () { return head('Gửi căn tài trợ') + '<div class="scroll"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa có căn nào gửi được</h2><p>Các căn của anh/chị còn thiếu thông tin nên chưa gửi tài trợ được. Bổ sung xong là gửi được ngay.</p></div></div>' + bar(btn('Sửa căn')); };
-  S.pickerror = function () { return center('Gửi căn tài trợ', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
-  S.picksession = function () { return center('Gửi căn tài trợ', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
-  S.toploading = function () { return head('Nạp credit tài trợ') + '<div class="scroll no-bar"><div class="sk" style="height:40px;width:90%;margin:10px 4px 12px"></div><div class="sk" style="height:172px;border-radius:20px"></div><div class="sk" style="height:180px;border-radius:20px;margin-top:14px"></div><div class="sk" style="height:76px;border-radius:20px;margin-top:12px"></div></div>'; };
-  S.topempty = function () { return head('Nạp credit tài trợ') + '<div class="scroll no-bar"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa mở nạp credit</h2><p>Hiện TrueNest chưa mở gửi căn tài trợ ạ.</p><button class="btn btn--soft" style="margin-top:8px">Về trang chính</button></div></div>'; };
-  S.toperror = function () { return center('Nạp credit tài trợ', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
-  S.topsession = function () { return center('Nạp credit tài trợ', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
+  S.pickempty = function () { return head('Quảng cáo căn cho khách') + '<div class="scroll"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa có căn nào gửi được</h2><p>Các căn của anh/chị còn thiếu thông tin nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.</p></div></div>' + bar(btn('Sửa căn')); };
+  S.pickerror = function () { return center('Quảng cáo căn cho khách', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
+  S.picksession = function () { return center('Quảng cáo căn cho khách', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
+  S.toploading = function () { return head('Nạp credit quảng cáo') + '<div class="scroll no-bar"><div class="sk" style="height:40px;width:90%;margin:10px 4px 12px"></div><div class="sk" style="height:172px;border-radius:20px"></div><div class="sk" style="height:180px;border-radius:20px;margin-top:14px"></div><div class="sk" style="height:76px;border-radius:20px;margin-top:12px"></div></div>'; };
+  S.topempty = function () { return head('Nạp credit quảng cáo') + '<div class="scroll no-bar"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa mở nạp credit</h2><p>Hiện TrueNest chưa mở quảng cáo căn ạ.</p><button class="btn btn--soft" style="margin-top:8px">Về trang chính</button></div></div>'; };
+  S.toperror = function () { return center('Nạp credit quảng cáo', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
+  S.topsession = function () { return center('Nạp credit quảng cáo', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
 
   /* ---- phia khach ---- */
   var SR3 = 'Căn tài trợ do môi giới trả phí để giới thiệu, luôn có nhãn «Tài trợ», nằm ở mục riêng, vẫn hợp nhu cầu của bạn. Bạn bỏ chọn được bất cứ lúc nào.';
