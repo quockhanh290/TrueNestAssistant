@@ -300,3 +300,29 @@ def test_into_does_not_copy_bridge_inbox_logs_or_backups(rehearsal):
     assert leaked == [], leaked
     assert not (rehearsal["into"] / "bridge").exists()
     assert not (rehearsal["into"] / "bridge_inbox").exists()
+
+
+# ---- khong dung vung sao luu cua nguon (loi phat hien khi dien tap VPS 07/12) -------------------------------------
+# Dien tap 07/12 15:34: buoc chup nguon dung backup_database() nen tao broker_bot.daily-<gio>.db trong staging/backups
+# va tia theo giu-14 -> moi lan chay day mat 1 ban daily cu nhat. Luat moi: script chi ghi vao thu muc lam viec rieng,
+# staging/backups giu nguyen tung byte (ke ca khi da co du 14 ban daily).
+
+def _seed_daily_backups(var, n=14):
+    b = var / "staging" / "backups"
+    b.mkdir(parents=True, exist_ok=True)
+    for i in range(n):
+        (b / f"broker_bot.daily-202611{10 + i:02d}-030000.db").write_bytes(b"daily-%d" % i)
+
+
+@pytest.mark.parametrize("flags", [["--dry-run"], ["--into", "@INTO@"]], ids=["dry_run", "into"])
+def test_source_backups_folder_is_byte_identical_after_run(tmp_path, template_db, flags):
+    var, tools = make_sandbox(tmp_path, template_db)
+    _seed_daily_backups(var)
+    into = var / "scratch" / "promote-test"
+    args = [_fwd(into) if a == "@INTO@" else a for a in flags]
+    before = tree(var / "staging" / "backups", skip_staging_backups=False)
+    assert len([k for k in before if "daily-" in k]) == 14
+    r = run(var, tools, args, active=SERVICES)
+    assert r.returncode == 0, r.out
+    after = tree(var / "staging" / "backups", skip_staging_backups=False)
+    assert after == before, "script khong duoc tao/xoa/tia tep trong staging/backups (mat ban daily)"
