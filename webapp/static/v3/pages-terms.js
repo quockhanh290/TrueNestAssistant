@@ -43,7 +43,7 @@
     function agree() {
       if (busy || !data || !checks.tos || !checks.privacy) return;
       busy = true; PF.haptic.tap(); App.refreshChrome();
-      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: data.version,
+      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: data.version, lang: UI.lang && UI.lang() === 'en' ? 'en' : 'vi',
         checks: { tos: true, privacy: true } }).then(function () {
         busy = false; PF.haptic.success();
         var back = App.consentReturnPath || '/'; App.consentReturnPath = '';
@@ -89,7 +89,7 @@
     App.route(route, T(fallbackTitle), function (ctx) {
       ctx.el.innerHTML = U3.page(T(fallbackTitle), '<div data-legal></div>');
       var box = ctx.el.querySelector('[data-legal]');
-      UI.load(box, function () { return API.legal(kind, PF.userLanguage && PF.userLanguage() === 'en' ? 'en' : 'vi'); }, function (d) {
+      UI.load(box, function () { return API.legal(kind, UI.lang && UI.lang() === 'en' ? 'en' : 'vi'); }, function (d) {
         return '<article class="tn-card v3-card"><h1 class="v3-h1">' + esc(d.title) + '</h1>' + (d.sections || []).map(function (s) {
           return '<section><h2>' + esc(s.h) + '</h2>' + (s.blocks || []).map(renderBlock).join('') + '</section>'; }).join('') + '</article>';
       }, { what: T('văn bản pháp lý'), skeleton: UI.skWrap(UI.skCard(500)),
@@ -104,7 +104,7 @@
    * Every sentence comes from the server (account/groupgate_text.py), so the wording lives in one place.
    * States: loading (skeleton), network error / 401 (U3.failure), member again (back to the hub), refused (text + link). */
   App.route('/groupgate', 'TrueNest', function (ctx) {
-    var gate = null, en = !!(PF.userLanguage && PF.userLanguage() === 'en');
+    var gate = null, en = !!(UI.lang && UI.lang() === 'en');
     ctx.el.innerHTML = U3.page('TrueNest', '<div data-groupgate></div>');
     var box = ctx.el.querySelector('[data-groupgate]');
     function pick(d, key) { return (en && d[key + '_en']) || d[key + '_vi'] || ''; }

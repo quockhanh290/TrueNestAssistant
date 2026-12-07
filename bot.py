@@ -257,7 +257,7 @@ async def _outbox_send_job(ctx):
                 continue
             try:
                 broker_id = row["payload"].get("broker_id")
-                lang = "en" if row["payload"].get("language_code") == "en" else "vi"
+                lang = "vi"   # TERMSLANG: broker bot is Vietnamese only (payload language_code ignored)
                 if broker_id and row["ntype"] == "consent_ok":
                     await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
                 elif broker_id and row["ntype"] == "consent_fee":
@@ -2711,7 +2711,7 @@ async def _group_intake(update, context):
         if kind:
             from account.consent_gate import terms_markup
             from account.consent_text import TEXTS
-            lang = "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+            lang = "vi"   # TERMSLANG: broker bot is Vietnamese only
             code = "T-HOLD" if kind == "full" else "T-HOLD-SHORT"
             await context.bot.send_message(chat_id=uid, text=TEXTS[code][lang],
                                            reply_markup=terms_markup(lang))

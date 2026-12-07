@@ -276,7 +276,7 @@ def test_9_t_thanks_is_sent_in_the_language_of_the_broker(rw, app, monkeypatch):
     bot = RecBot()
     run_outbox_job(monkeypatch, bot)
     vi, en = spec_sentences()["T-THANKS"]
-    assert [c["text"] for c in bot.sends(NEWB)] == [en]
+    assert [c["text"] for c in bot.sends(NEWB)] == [vi]   # TERMSLANG 07/07: the broker bot is Vietnamese only
 
 
 # 10 ---------------------------------------------------------------------------------------------------------------
