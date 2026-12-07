@@ -503,3 +503,8 @@ Câu phía MG thay bảng mục 8/10 (CHỜ DUYỆT nguyên văn; ảnh mẫu `u
 | SC12 | Khách chưa mở căn quảng cáo {tên căn} sau 7 ngày nên em không trừ credit. Số dư: {n}. |
 | SC13 | Hiện TrueNest chưa mở quảng cáo căn ạ. |
 | ảnh 04 (mới) | Em đã gửi căn quảng cáo cho khách. {tên căn}. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}. |
+
+---
+
+## 15. Khanh DUYỆT 07/12: bộ mẫu `ui/mock-sponsor-2026-12-07/` (30 ảnh, bản af4a3503) và câu chữ mục 8 (phía khách SR1, SR4), 11.2, 12, 13, 14 + SC5 ngắn — nguyên văn; «Ok làm đi».
+- Chưa có trên main (đo origin/main e3955e4b): OFFERBAL (không có `OFFER_PAGE_SIZE`/`AUTO_MORE_MINUTES`) và cổng đồng ý khách (không có `db/renter_consent.py`) [XM]. Phần P3 (ô tích khách) và P5 (mục riêng trang khách) phụ thuộc hai việc này.
