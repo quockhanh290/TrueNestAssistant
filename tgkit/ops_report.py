@@ -254,11 +254,11 @@ def _pilot_lines():
 
 
 def _pilot_bug_lines():
-    """O3: show open broker bugs only when at least one needs attention."""
+    """HOTRO O7 (thay dòng Báo lỗi PILOTBUG O3: báo lỗi đã gộp vào phiếu hỗ trợ): chỉ hiện khi có việc."""
     try:
-        from db import pilot_bugs
-        new, doing = pilot_bugs.open_counts()
-        return [f"Báo lỗi: {new} mới · {doing} đang xử lý"] if new or doing else []
+        from db import support
+        new, doing, failed = support.ops_counts()
+        return [support.text("O7", n=new, m=doing, k=failed)] if new or doing or failed else []
     except Exception:  # noqa: BLE001 - an optional report line cannot break the report
         return []
 
@@ -561,6 +561,9 @@ def _parser():
     txt = sub.add_parser("act-text")                         # PILOTBUG: Khanh's next typed text («Sửa chữ»)
     txt.add_argument("--actor", required=True, type=_telegram_id_arg)
     txt.add_argument("--text", default="")
+    sr = sub.add_parser("support-reply")                     # HOTRO 07/12: Khanh trả lời tin O2; chữ qua stdin
+    sr.add_argument("ticket", type=lambda v: int(v) if ACT_ID_RE.fullmatch(v or "") else (_ for _ in ()).throw(argparse.ArgumentTypeError("bad ticket")))
+    sr.add_argument("--actor", required=True, type=_telegram_id_arg)
     return p
 
 
@@ -609,6 +612,18 @@ def main(argv=None) -> int:
         return 2
     _load_env_files(args.env_file)
     now = _now()
+    if args.command == "support-reply":
+        from account import ops_act
+        from tgkit import admin_notify
+        try:
+            sys.stdin.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+        body = sys.stdin.read()[:4000]
+        res = ops_act.support_reply(args.ticket, body, args.actor, now=now)
+        res["text"] = admin_notify._label(res["text"])
+        _print(json.dumps(res, ensure_ascii=False))
+        return 0
     if args.command in ("act-command", "act-text"):
         from account import ops_act
         from tgkit import admin_notify

@@ -29,10 +29,10 @@ function languageOf(text) {
   return "vi";
 }
 
-/* FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Help page
+/* FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Guide page («Hướng dẫn», renamed from «Trợ giúp» 07/12)
  * (https://t.me/<bot>?startapp=help, router.js "help" -> /help). No number, no question. */
 const HELP_START = "help";
-const HELP_LABEL = { vi: "Trợ giúp", en: "Help", ru: "Помощь", zh: "帮助", ko: "도움말" };
+const HELP_LABEL = { vi: "Hướng dẫn", en: "Guide", ru: "Помощь", zh: "帮助", ko: "도움말" };
 
 function helpLine(lang, helpUrl) {
   return helpUrl ? `${HELP_LABEL[lang] || HELP_LABEL.vi}: ${helpUrl}` : "";

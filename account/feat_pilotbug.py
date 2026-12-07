@@ -96,7 +96,7 @@ async def drop_wait_on_command(update, ctx):
     """Đăng ký ở bot.py (nhóm riêng): gõ lệnh nào ngoài /baoloi, /huy cũng huỷ chờ; lệnh vẫn chạy bình thường."""
     text = (getattr(update.message, "text", "") or "").split()
     name = text[0].split("@")[0].lower() if text else ""
-    if name in ("/baoloi", "/huy"):
+    if name in ("/baoloi", "/hotro", "/huy"):
         return
     drop_wait(ctx)
 
@@ -117,7 +117,10 @@ async def cmd_baoloi(update, ctx):
 
 
 async def cmd_huy(update, ctx):
-    """/huy: đang chờ mô tả báo lỗi (hoặc chữ trả lời) thì huỷ (B5); không thì đường cũ."""
+    """/huy: đang chờ phiếu hỗ trợ thì S6 (HOTRO); đang chờ chữ trả lời phản hồi thì huỷ (B5); không thì đường cũ."""
+    from account import feat_hotro
+    if await feat_hotro.cmd_huy(update, ctx):
+        return
     if _state(ctx) or _fb_state(ctx):
         drop_wait(ctx)
         await update.message.reply_text("Đã huỷ báo lỗi.")
@@ -298,8 +301,10 @@ def _tell_ops_undelivered(bug_id, broker_id, reason):
     row = db.get_broker(broker_id) or {}
     name = row.get("display_name") or row.get("name") or (("@" + row["username"]) if row.get("username") else "") \
         or f"Môi giới {str(broker_id)[-3:]}"
+    from tgkit import ops_topics
     with admin_notify.event_scope(kind="bug_report", ref=f"bug:{bug_id}", level="warn", broker_id=broker_id):
-        admin_notify.send_ops_sync(f"Không nhắn được {name} về báo lỗi #{bug_id}: {reason}.", [])
+        admin_notify.send_ops_sync(f"Không nhắn được {name} về báo lỗi #{bug_id}: {reason}.", [],
+                                   topic=ops_topics.HO_TRO)    # HOTRO 07/12: chủ đề «Hỗ trợ»
 
 
 # ------------------------------------------------------------------ nhắc ngày 1/3/7 (N1-N3)

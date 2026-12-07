@@ -24,7 +24,7 @@ from mf_harness import OWNER, Harness
 
 # Khanh 10/11 item 1: exactly these six, this order. Khanh 27/11 (popup, PILOTPREP): nine, adds linkzalo,
 # linkwhatsapp, macdinh after viewings and puts thongbao before premium.
-MENU = ["menu", "clients", "viewings", "linkzalo", "linkwhatsapp", "macdinh", "thongbao", "premium", "help", "baoloi"]
+MENU = ["menu", "clients", "viewings", "linkzalo", "linkwhatsapp", "macdinh", "thongbao", "premium", "help", "hotro"]  # HOTRO 07/12: /baoloi là tên khác, không trong menu
 
 # Every CommandHandler bot.main() registers on main ca4141a (bot.py:2012-2038), counted by reading the file.
 HANDLERS_ON_MAIN = {

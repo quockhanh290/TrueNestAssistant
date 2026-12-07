@@ -483,18 +483,33 @@ def _morning_report(monkeypatch):
     monkeypatch.setattr(ops_report, "_business_lines", lambda *a, **k: [])
     monkeypatch.setattr(ops_report, "_kho_lines", lambda *a, **k: [])
     text, _ = ops_report.build_report("daily", "staging", None, ".", time.time())
-    return [line for line in text.splitlines() if "Báo lỗi:" in line]
+    return [line for line in text.splitlines() if "Báo lỗi:" in line or "Hỗ trợ:" in line]
+
+
+def post_ticket(app, uid=B, category="dang_can", text="Bot đọc giá 8 triệu thành 80 triệu"):
+    """HOTRO 07/12: báo lỗi gộp vào yêu cầu hỗ trợ; dòng O3 của bản tin sáng thành dòng «Hỗ trợ:» (O7)."""
+    status, data, raw = call(app, "POST", "/api/support", uid=uid,
+                             body={"category": category, "text": text, "screen": "/support/new", "photos": []})
+    assert status == 201, raw[:300]
+    return data["id"]
+
+
+def admin_status(app, tid, status, outcome=None):
+    code, data, raw = call(app, "POST", f"/api/admin/support/{tid}", uid=ADMIN, body={"status": status, "outcome": outcome})
+    assert code == 200, raw[:300]
+    return data
 
 
 def test_o3_line_counts_new_and_doing(pb, monkeypatch):
-    ids = [post_bug(pb, text=f"Lỗi số {i} xảy ra")[1]["id"] for i in range(4)]
-    call(pb, "PUT", f"/api/admin/bugs/{ids[0]}", uid=ADMIN, body={"status": "doing", "note": ""})
-    call(pb, "PUT", f"/api/admin/bugs/{ids[1]}", uid=ADMIN, body={"status": "fixed", "note": ""})
+    ids = [post_ticket(pb, text=f"Lỗi số {i} xảy ra") for i in range(4)]
+    admin_status(pb, ids[0], "doing")
+    admin_status(pb, ids[1], "closed", "fixed")
     lines = _morning_report(monkeypatch)
-    assert len(lines) == 1 and lines[0].endswith("Báo lỗi: 2 mới · 1 đang xử lý"), lines
+    assert len(lines) == 1 and lines[0].endswith("Hỗ trợ: 2 mới · 1 đang xử lý · 0 chưa báo được"), lines
+    assert not any("Báo lỗi:" in line for line in lines), "dòng Báo lỗi cũ đã gộp vào Hỗ trợ"
 
 
 def test_o3_line_absent_without_open_bugs(pb, monkeypatch):
-    bid = post_bug(pb)[1]["id"]
-    call(pb, "PUT", f"/api/admin/bugs/{bid}", uid=ADMIN, body={"status": "notbug", "note": ""})
+    tid = post_ticket(pb)
+    admin_status(pb, tid, "closed", "notbug")
     assert _morning_report(monkeypatch) == []

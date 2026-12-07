@@ -21,7 +21,7 @@ from tgkit import admin_notify, ops_report, ops_topics
 ADMIN = 555
 OPS_TOKEN = "111111:OPSOPSOPSOPSOPSOPSOPSOPSOPSOPSOPSOPS"
 BROKER_TOKEN = "222222:BRKBRKBRKBRKBRKBRKBRKBRKBRKBRKBRKBRK"
-THREADS = {"can_xu_ly": 101, "he_thong": 102, "bao_cao": 103, "cung": 104, "cau": 105, "sweep": 106}
+THREADS = {"can_xu_ly": 101, "he_thong": 102, "bao_cao": 103, "cung": 104, "cau": 105, "sweep": 106, "ho_tro": 107}
 NOT_FOUND = {"ok": False, "description": "Bad Request: message thread not found"}
 
 
@@ -93,8 +93,8 @@ def test_kind_table_routes_each_message_kind(chat):
                 "incident": 102, "recovery": 102, "bot_health": 102, "public_health": 102, "disk": 102,
                 "backup": 102, "restore": 102, "bridge": 102, "ssh": 102, "ai_budget": 102, "tunnel": 102,
                 "report_daily": 103, "report_weekly": 103, "ai_cost": 103, "supply": 104, "demand": 105,
-                "sweep": 106}
-    assert len(expected) == 21 and set(expected) == set(ops_topics.KIND_TOPIC)    # bang khong co loai thua/thieu
+                "sweep": 106, "support": 107, "bug_report": 107, "group_draft": 107}   # HOTRO 07/12
+    assert len(expected) == 24 and set(expected) == set(ops_topics.KIND_TOPIC)    # bang khong co loai thua/thieu
     for kind, thread in expected.items():
         assert ops_topics.thread_id(kind) == thread, kind
     assert ops_topics.thread_id("khong_co_loai_nay") is None
@@ -196,11 +196,11 @@ def test_ensure_requires_threaded_mode(chat):
     assert ops_topics.thread_id("he_thong") is None
 
 
-def test_ensure_creates_six_named_topics_and_cli_prints_thread_ids_without_token(chat, capsys):
+def test_ensure_creates_seven_named_topics_and_cli_prints_thread_ids_without_token(chat, capsys):
     assert ops_topics.main(["ensure"]) == 0
     out = capsys.readouterr().out
     created = [a[2]["name"] for a in chat.api if a[1] == "createForumTopic"]
-    assert created == ["Cần xử lý", "Hệ thống", "Báo cáo", "Cung", "Cầu", "Sweep"]
+    assert created == ["Cần xử lý", "Hệ thống", "Báo cáo", "Cung", "Cầu", "Sweep", "Hỗ trợ"]   # HOTRO 07/12: + «Hỗ trợ»
     topics = ops_topics.load()["topics"]
     assert f"OPS_TOPIC_HE_THONG={topics['he_thong']}" in out and f"OPS_TOPIC_SWEEP={topics['sweep']}" in out
     assert OPS_TOKEN not in out and "OPSOPS" not in out

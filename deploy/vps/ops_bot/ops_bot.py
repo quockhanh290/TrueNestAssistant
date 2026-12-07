@@ -178,13 +178,14 @@ def run_cmd(argv: list, timeout: float | None = None) -> tuple[int, str]:
     return p.returncode, clean(out)
 
 
-def run_act(argv: list, timeout: float | None = None) -> tuple[int, str]:
-    """Run an OPSACT command and preserve stdout for JSON decoding."""
+def run_act(argv: list, timeout: float | None = None, stdin_text: str | None = None) -> tuple[int, str]:
+    """Run an OPSACT command and preserve stdout for JSON decoding. stdin_text (HOTRO support-reply): the free text
+    goes through stdin, never on the command line."""
     assert isinstance(argv, list) and all(isinstance(a, str) for a in argv)
     t = cfg().timeout if timeout is None else timeout
+    feed = {"input": stdin_text, "encoding": "utf-8"} if stdin_text is not None else {"stdin": subprocess.DEVNULL}
     try:
-        p = subprocess.run(argv, capture_output=True, text=True, timeout=t,
-                           stdin=subprocess.DEVNULL, errors="replace")
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=t, errors="replace", **feed)
     except subprocess.TimeoutExpired:
         return 124, ""
     except OSError:
@@ -792,6 +793,10 @@ async def on_act_callback(update, context):
         await q.answer()
     else:
         await q.answer(alerts.get(data["kind"], alerts["failed"]), show_alert=True)
+    if data["ok"] and data["kind"] == "force_reply":
+        # HOTRO O2: a NEW message Khanh answers by replying to it; the O1 message keeps its text and buttons.
+        from telegram import ForceReply
+        return await _rt(q.message, clip(redact(str(data["text"]))), reply_markup=ForceReply(selective=True))
     try:
         await q.edit_message_text(text=clip(redact(str(data["text"]))), parse_mode=None, reply_markup=markup)
     except BadRequest as exc:
@@ -828,6 +833,34 @@ async def cmd_thongbao(update, context):
         await _send_act_result(update, out)
     except (ValueError, TypeError, KeyError):
         await _rt(update.message, f"Không chạy được ({env}), mã {rc}.")
+
+
+SUPPORT_O2_RE = re.compile(r"^Trả lời yêu cầu #(\d+):")
+
+
+async def on_support_reply(update, context):
+    """HOTRO 2.3: a reply to an O2 message is the answer to that ticket (opsreport support-reply, text via stdin).
+    A non-admin reply is ignored and audited. Any other text falls through to on_free_text."""
+    msg = update.message
+    parent = getattr(msg, "reply_to_message", None)
+    match = SUPPORT_O2_RE.match(getattr(parent, "text", None) or "") if parent is not None else None
+    if not match:
+        if is_admin(update):
+            return await on_free_text(update, context)
+        return None
+    if not is_admin(update):
+        audit(update, f"support-reply bo qua (khong phai admin) phieu {match.group(1)}")
+        return None
+    env = cfg().default_env
+    body = (msg.text or "")[:4000]
+    audit(update, f"support-reply {env} phieu {match.group(1)} ({len(body)} ky tu)")
+    argv = cfg().opsreport + [env, "support-reply", match.group(1), "--actor", str(update.effective_user.id)]
+    rc, out = await asyncio.to_thread(run_act, argv, None, body)
+    try:
+        await _send_act_result(update, out)
+    except (ValueError, TypeError, KeyError):
+        log.warning("support-reply failed rc=%s", rc)
+        await _rt(msg, f"Không chạy được ({env}), mã {rc}.")
 
 
 @admin_only
@@ -881,6 +914,7 @@ def build_app(token: str):
     app.add_handler(CallbackQueryHandler(on_bill_callback, pattern=r"^bill:"))
     app.add_handler(CallbackQueryHandler(on_act_callback, pattern=r"^act:"))
     app.add_handler(CallbackQueryHandler(on_callback))
+    app.add_handler(MessageHandler(filters.REPLY & filters.TEXT & ~filters.COMMAND, on_support_reply))   # HOTRO O2
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_free_text))
     return app
 

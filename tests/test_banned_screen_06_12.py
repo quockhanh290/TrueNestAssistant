@@ -22,7 +22,7 @@ from test_v3fix_post import FAKE_TG  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 BROKER = 790882
 BLOCKED = {"error": "account_blocked", "error_vi": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được."}
-SENTENCE = ("Tài khoản của {x} đang bị tạm khoá. Liên hệ TrueNest qua bot nếu {x} cho rằng đây là nhầm lẫn.")
+SENTENCE = ("Tài khoản của {x} đang bị tạm khoá. Nếu {x} cho rằng đây là nhầm lẫn, bấm Gửi yêu cầu hỗ trợ để TrueNest xem lại. Gửi yêu cầu hỗ trợ")  # HOTRO S15 + nút
 
 
 @pytest.fixture(scope="module")
@@ -100,7 +100,7 @@ def test_chosen_address_is_used(world):
     ctx, page, errs = _open(world, "/v3/accountblocked", {"name": "Kevin", "address": "anh"})
     try:
         text = _text(page)
-        assert "Tài khoản của anh đang bị tạm khoá." in text and "nếu anh cho rằng" in text, text
+        assert "Tài khoản của anh đang bị tạm khoá." in text and "Nếu anh cho rằng" in text, text  # HOTRO S15
     finally:
         ctx.close()
 
@@ -118,7 +118,8 @@ def test_english_mode_shows_the_english_sentence(world):
     ctx, page, errs = _open(world, "/v3/accountblocked", {"name": "Kevin", "address": "anh"}, lang="en")
     try:
         text = _text(page)
-        assert text == "Your account is temporarily locked. Contact TrueNest via the bot if you think this is a mistake.", text
+        assert text == ("Your account is temporarily locked. If you think this is a mistake, tap Send a support request so "
+                        "TrueNest can review it. Send a support request"), text   # HOTRO S15 en, Khanh duyệt 07/12
         assert not errs, errs
     finally:
         ctx.close()

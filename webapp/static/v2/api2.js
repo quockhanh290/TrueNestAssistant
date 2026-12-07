@@ -381,6 +381,16 @@
     adminBugs: function (status) { return request('GET', '/api/admin/bugs', status ? { status: status } : null); },
     adminBug: function (id) { return request('GET', '/api/admin/bugs/' + encodeURIComponent(id)); },
     updateAdminBug: function (id, body, key) { return request('PUT', '/api/admin/bugs/' + encodeURIComponent(id), null, body, { 'Idempotency-Key': key || newKey() }); },
+    /* HOTRO 07/12: phiếu hỗ trợ. Mọi POST gửi Idempotency-Key (form sinh một mã khi mở, Gửi lại dùng cùng mã). */
+    supportMeta: function () { return request('GET', '/api/support/meta'); },
+    mySupport: function () { return request('GET', '/api/support'); },
+    mySupportTicket: function (id) { return request('GET', '/api/support/' + seg(id)); },
+    createSupport: function (body, key) { return request('POST', '/api/support', null, body, { 'Idempotency-Key': key || newKey() }); },
+    addSupportMessage: function (id, body, key) { return request('POST', '/api/support/' + seg(id) + '/messages', null, body, { 'Idempotency-Key': key || newKey() }); },
+    uploadSupportPhoto: function (file) { return uploadBytes('/api/photos?purpose=support', file); },
+    adminSupport: function (status) { return request('GET', '/api/admin/support', status ? { status: status } : null); },
+    adminSupportTicket: function (id) { return request('GET', '/api/admin/support/' + seg(id)); },
+    updateAdminSupport: function (id, body, key) { return request('POST', '/api/admin/support/' + seg(id), null, body, { 'Idempotency-Key': key || newKey() }); },
     /* OPSLOG 06/12: nhat ky van hanh (chi admin, chi doc); params: tab, level, source, broker, since, result, limit */
     adminOps: function (params) { return request('GET', '/api/admin/ops', params || null); },
     adminOpsOne: function (id) { return request('GET', '/api/admin/ops/' + encodeURIComponent(id)); },

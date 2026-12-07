@@ -414,6 +414,9 @@ async def bot_gate(update, context):
         return
     if await allowed_async(user.id, context.bot):
         return
+    from core.support_exempt import is_support_exempt
+    if is_support_exempt(update, context):
+        return          # HOTRO 07/12 (Q2): người ngoài nhóm thử vẫn mở phiếu hỗ trợ (trần 2/ngày ở db.support)
     lang = _lang(user)
     query = update.callback_query
     if query is not None:

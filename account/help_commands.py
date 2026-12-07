@@ -3,7 +3,7 @@
 Two readers, one source (bot = mini app):
   - account.feat_menu.MENU_COMMANDS -> the Telegram command menu and the "Lệnh:" line of /help
     (the rows with a `menu` label, in `menu` rank order);
-  - GET /api/help -> the mini app's Trợ giúp page (/help), every group below.
+  - GET /api/help -> the mini app's Hướng dẫn page (/help), every group below.
 
 Admin and test commands (/approve /testtier /pilotmode /metrics /deallog /baocao) are left out on
 purpose; /start still works but is not a command people look up.
@@ -68,7 +68,9 @@ GROUPS = [
         _cmd("/premium", "Xem gói đang dùng và nâng cấp.", menu=(8, "Gói và nâng cấp")),
         _cmd("/moi", "Lấy link mời môi giới khác và xem tiến độ mời."),
         _cmd("/help", "Hướng dẫn trong bot, kèm nút mở trang này.", menu=(9, "Hướng dẫn")),
-        _cmd("/baoloi", "Báo lỗi cho TrueNest", menu=(10, "Báo lỗi cho TrueNest")),
+        _cmd("/hotro", "Gửi câu hỏi, khiếu nại hoặc báo lỗi. TrueNest trả lời qua bot và trong mục Hỗ trợ của app.",
+             menu=(10, "Hỏi hoặc báo lỗi cho TrueNest")),          # HOTRO L1/L2; /baoloi là tên khác, không trong menu
+        _cmd("/baoloi", "Tên khác của /hotro."),
     ]),
 ]
 

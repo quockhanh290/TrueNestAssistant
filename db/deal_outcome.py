@@ -316,7 +316,8 @@ def rented_by_candidates(broker_id, listing_id, path=None):
                 " JOIN renter_shortlist s ON s.request_id = i.request_id AND s.broker_id = i.broker_id"
                 " LEFT JOIN renter_requests r ON r.id = i.request_id"
                 " WHERE i.broker_id = ? AND s.listing_id = ? AND i.contact_released_at IS NOT NULL"
-                " AND i.contact_released_at >= ? ORDER BY i.contact_released_at DESC LIMIT ?",
+                " AND " + deal_source.FIRST_RELEASE_SQL + " >= ?"      # FEEWINDOW 07/12: first introduction
+                " ORDER BY i.contact_released_at DESC LIMIT ?",
                 (broker_id, listing_id, since, MAX_CANDIDATES)).fetchall()
     except sqlite3.OperationalError:
         return []

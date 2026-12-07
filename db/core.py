@@ -784,6 +784,8 @@ def init_db(path=None):
         pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
         from . import pilot_bugs
         pilot_bugs.migrate(conn)    # PILOTBUG: reports, feedback, group drafts
+        from . import support
+        support.migrate(conn)       # HOTRO 07/12: phiếu hỗ trợ (sau pilot_bugs: chép Báo lỗi sang phiếu)
         from . import listing_history
         listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
         # last: needs every column above to exist

@@ -406,6 +406,7 @@ async def settle_question(q, ctx, field=None):
 
 
 _BRIDGE_CANCEL = re.compile(r"\s*/huy\s*", re.IGNORECASE)   # CHANNELQ
+_BRIDGE_SUPPORT = re.compile(r"\s*/(hotro|baoloi)\s*", re.IGNORECASE)   # HOTRO 3.4: cầu trả S13, không mở phiếu
 _NOT_AN_ANSWER = ("bdone:", "noop:", "choice_lock:")
 
 
@@ -516,7 +517,12 @@ async def handle_bridge_answer(ctx, payload):
             "message_id": message_id, "date": now,
             "chat": {"id": broker_id, "type": "private"},
             "from": _user(broker_id), "text": payload.get("text") or ""}}
-        if _BRIDGE_CANCEL.fullmatch(raw["message"]["text"]):
+        support_cmd = _BRIDGE_SUPPORT.fullmatch(raw["message"]["text"])
+        if support_cmd:
+            name = "/" + support_cmd.group(1).lower()
+            raw["message"]["text"] = name
+            raw["message"]["entities"] = [{"type": "bot_command", "offset": 0, "length": len(name)}]
+        elif _BRIDGE_CANCEL.fullmatch(raw["message"]["text"]):
             # CHANNELQ (Khanh 27/11 "lệnh vào từ kênh nào thì hủy kênh đó"): "/huy" typed on
             # Zalo / WhatsApp is the /huy command (same handler, same words), run in that
             # channel only. Without the entity it was read as a card correction.

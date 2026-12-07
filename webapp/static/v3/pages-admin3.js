@@ -191,7 +191,7 @@
       var bugCounts = window.TrueNestPilotBugCounts || {}, newBugs = Number(bugCounts.new) || 0;
       var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' }),   /* ADMINBROKERS 05/12 */
         U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Ai đã làm việc nào trong các việc cần thử' }),
-        U3.row({ to: '/admin/bugs', icon: 'alert', label: 'Báo lỗi môi giới', val: newBugs ? newBugs + ' mới' : '' })]);   /* PILOTBUG 06/12 */
+        U3.row({ to: '/admin/support', icon: 'alert', label: 'Yêu cầu hỗ trợ môi giới', val: newBugs ? newBugs + ' mới' : '' })]);   /* PILOTBUG 06/12 -> HOTRO 07/12 */
       var cfg = opsRow(r.ops) + brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;

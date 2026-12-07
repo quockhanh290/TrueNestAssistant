@@ -4,7 +4,10 @@ Every bot-side ban gate asks is_support_exempt(update, ctx) first; True = let th
 Never raises: anything unreadable counts as "not exempt" (a ban is never lifted by a malformed update).
 """
 
+import time
+
 SUPPORT_COMMAND = "/hotro"
+SUPPORT_COMMANDS = ("/hotro", "/baoloi")        # HOTRO 07/12: /baoloi là tên khác của /hotro
 SUPPORT_CALLBACK_PREFIX = "hotro:"
 SUPPORT_FLAG = "hotro_active"
 
@@ -14,7 +17,7 @@ def _is_command(text):
     if not parts:
         return False
     head = parts[0].lower()
-    return head == SUPPORT_COMMAND or head.startswith(SUPPORT_COMMAND + "@")
+    return any(head == c or head.startswith(c + "@") for c in SUPPORT_COMMANDS)
 
 
 def is_support_exempt(update, ctx=None) -> bool:
@@ -28,8 +31,11 @@ def is_support_exempt(update, ctx=None) -> bool:
         if isinstance(data, str) and data.startswith(SUPPORT_CALLBACK_PREFIX):
             return True
         user_data = getattr(ctx, "user_data", None) if ctx is not None else None
-        if user_data is not None and user_data.get(SUPPORT_FLAG):
+        flag = user_data.get(SUPPORT_FLAG) if user_data is not None else None
+        if flag is True:
             return True
+        if isinstance(flag, (int, float)) and not isinstance(flag, bool) and flag > time.time():
+            return True                         # HOTRO: the flag holds the wait's end; an expired wait is no door
     except Exception:
         return False
     return False

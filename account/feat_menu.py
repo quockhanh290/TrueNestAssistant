@@ -15,7 +15,7 @@ log = logging.getLogger("linh")
 
 # The one list behind the Telegram command menu and the "Lệnh:" line of /help. /start is not listed
 # (it still works); admin, test and flow commands stay out. Built from account.help_commands, the same
-# table the mini app's Trợ giúp page reads (bot = web, HELPPAGE 28/11).
+# table the mini app's Hướng dẫn page reads (bot = web, HELPPAGE 28/11).
 MENU_COMMANDS = help_commands.menu_commands()
 
 

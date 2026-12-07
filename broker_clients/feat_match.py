@@ -1485,6 +1485,12 @@ async def send_outbox_notifications(ctx):
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
+            elif n["ntype"] in ("support_reply", "support_closed"):
+                # HOTRO 2.4/2.5: S7 (+ Hỏi thêm / Đã xong / Xem phiếu) or S10/B7/B8; queued by db.support.
+                from account import feat_hotro
+                send = (feat_hotro.send_support_reply if n["ntype"] == "support_reply"
+                        else feat_hotro.send_support_closed)
+                await send(ctx, n.get("payload") or {})
             elif n["ntype"] == "pilot_bug_status":
                 # PILOTBUG B7/B8: Khanh saved «Đã sửa» / «Không phải lỗi»; the row was queued by db.pilot_bugs.update_report.
                 from account import feat_pilotbug
