@@ -11,6 +11,9 @@ Nhãn: **[XM]** đã xác minh (đọc code / đếm / đọc nguồn) · **[TBC
 > chuyển khoản trong bot ngay; 1 credit = 1 căn gửi = **2.000 ₫**; không hết hạn; trừ lúc gửi, hoàn nếu khách
 > chưa thấy; căn tài trợ chốt vẫn tính 30%; **không** bắt buộc chi phí hằng tháng; tối đa **3 căn tài trợ mỗi
 > yêu cầu, trong một mục riêng** «Căn tài trợ» (không trộn vào 10 căn).
+>
+> **Khanh bổ sung 07/12 (mục 10) — thay luật trừ/hoàn:** có công tắc bật/tắt căn tài trợ trong Quản trị; credit chỉ bị
+> **trừ khi ghi được là khách đã mở căn** (lúc gửi chỉ giữ chỗ 1 credit).
 
 1. **Ba điều cần biết trước khi làm** (thách thức chính đề bài):
    - **Telegram coi credit đẩy tin là hàng số.** Apple 3.1.3(g) ghi đích danh: mua quảng cáo hiện trong chính app
@@ -342,3 +345,69 @@ en/ru/zh/ko của SR1–SR3 dịch sau khi duyệt bản vi.
 - **Bill nạp credit không qua AI** (Q1 04/12), chỉ tới admin qua bot ops; dùng lại màn tải 1 ảnh của `/v3/pay` với loại
   «nạp credit». Khanh duyệt → dòng `topup` trong sổ cái.
 - Ước công thêm P8 (nạp trong bot) ~1–2 lượt; tổng ~9–10 lượt, vẫn **sau** OFFERBAL + cổng đồng ý khách.
+
+---
+
+## 10. Bổ sung 07/12: công tắc Quản trị + trừ khi khách mở căn
+
+Lời Khanh: «Bật tắt chế độ gởi căn tài trợ trong trang quản trị, trừ khi track được là khách đã mở căn». Đọc là hai
+ý: (1) công tắc bật/tắt; (2) **trừ credit khi** ghi được khách đã mở căn. (Nếu ý Khanh là «trừ khi» = «ngoại trừ khi»
+thì báo lại — mục này viết theo cách đọc thứ nhất.)
+
+### 10.1 Ghi được «khách đã mở căn» không? — được, nhưng hiện chưa ghi
+- **Chưa có code ghi lượt khách xem từng căn** [XM]: grep `viewed_at/seen_at/opened_at/home_view` trong `db renter
+  webapp` chỉ ra cột của phía MG (`match_requests.responses_seen_at`, `brokers.last_seen_at`).
+- **Có một cửa máy chủ đúng nghĩa «mở căn»** [XM]: màn chi tiết căn `/offers/:id/home/:key`
+  (`webapp/static/v3/pages-r3-offers.js:334`) tải dữ liệu qua `GET /api/renter/offers/{request}/home/{offer}`
+  (`webapp/server.py:601` → `webapp/api_renter.py:157 get_offer_home`), đã kiểm người gọi là chủ yêu cầu
+  (`renter_rules.owned_request(tg_id, …)`, xác thực bằng `initData`). Grep `/home/` trong `webapp/static/v3` chỉ có
+  chỗ mở trang này, không thấy tải trước [XM theo grep].
+- **Định nghĩa đề xuất:** «khách đã mở căn» = lần đầu chủ yêu cầu gọi API chi tiết của **chính căn tài trợ đó**. Thấy
+  dòng trong mục «Căn tài trợ» mà không chạm vào thì **không tính**. Gọi lại nhiều lần chỉ tính một (khoá duy nhất
+  `(request_id, offer_key)`). Admin/tài khoản khác mở → 404 như hiện nay, không tính.
+- Ngoài lề: khách bỏ qua căn từ danh sách mà chưa mở → không trừ.
+
+### 10.2 Luật trừ mới (thay mục 2.3 «trừ lúc gửi»)
+1. **Lúc MG gửi:** số dư khả dụng phải ≥ 1 → tạo một **chỗ giữ** (bảng `sponsor_holds(request_id, broker_id, listing_id,
+   offer_key, held_at, status CHECK(status IN ('held','spent','released')), settled_at)`, UNIQUE `(request_id,
+   broker_id)`). Số dư khả dụng = tổng sổ cái − số chỗ đang `held`. Không ghi sổ cái lúc này.
+2. **Khách mở căn lần đầu** (10.1): trong một giao dịch, chỗ giữ `held → spent` và ghi đúng một dòng `spend` vào sổ
+   cái (`ref` = id chỗ giữ, UNIQUE). Việc ghi không được làm hỏng trang khách: lỗi ghi thì vẫn trả căn, ghi lại lần
+   sau.
+3. **Nhả chỗ giữ (không trừ)** — job trong `renter_tick`: yêu cầu đóng / hết hạn / khách đã chọn; khách tắt nhận tài
+   trợ; căn bị gỡ vì cổng (MG khoá, nợ quá hạn, rời nhóm thử, căn đã thuê); **7 ngày không mở**; Quản trị tắt công
+   tắc (10.3). Sổ cái không đổi, chỉ chỗ giữ chuyển `released`.
+4. Bỏ dòng `refund` của mục 4.2 cho đường thường (chỉ còn `adjust` của admin).
+- **Đổi so với lý do 14/11** («không tính tiền thì MG mua bừa»): MG vẫn phải có số dư mới gửi được, và mỗi yêu cầu
+  chỉ 3 chỗ, mỗi MG 1 chỗ, căn phải qua cổng đầy đủ → gửi bừa vẫn bị chặn bởi trần, chỉ không bị phạt tiền. Ai gửi căn
+  khách không mở thì giữ một credit trong 7 ngày (đề xuất).
+- Khách thấy nhãn «Tài trợ» trước khi mở nên số lần mở là tín hiệu quan tâm thật; đây cũng là số báo cho MG.
+
+### 10.3 Công tắc trong Quản trị
+- Cài đặt mới `SPONSOR_ENABLED` (bool, **mặc định TẮT**), nhóm «Tiền & gói» cạnh `PAYMENT_SAFE_MODE`
+  (`db/settings.py:106`); đọc ở **một** hàm `db/gate.py sponsor_enabled()`; `showConfirm` khi đổi, như công tắc an toàn
+  thanh toán.
+- **Tắt:** MG không thấy nút SC1; API gửi tài trợ trả 403; khách **không được hỏi** câu SR2 lúc tạo yêu cầu (câu trả
+  lời cũ giữ nguyên trong `renter_consent`); mục «Căn tài trợ» ẩn khỏi trang khách; mọi chỗ giữ `held` nhả ngay
+  (không trừ); màn nạp credit ẩn; số dư MG giữ nguyên, Hồ sơ vẫn hiện số dư.
+- **Bật lại:** căn đã gửi trước đó **không** hiện lại (chỗ giữ đã nhả); MG gửi mới bình thường.
+- Công tắc PAYSAFE bật mà `SPONSOR_ENABLED` bật: vẫn gửi được bằng số dư sẵn có, chỉ ẩn màn nạp và giá.
+
+### 10.4 Đổi ở các mục khác
+- Ước công: P6 đổi từ «job hoàn» thành «ghi lượt mở + trừ + job nhả» (~1 lượt, như cũ); P7 thêm công tắc (+0,5).
+  Tổng vẫn ~9–10 lượt.
+- Test chấp nhận thay số 7 và thêm:
+  - chủ yêu cầu mở căn tài trợ → 1 `spend`, chỗ giữ `spent`; mở lần hai → vẫn 1;
+  - người khác gọi API → 404, không trừ; khách chỉ tải trang danh sách → không trừ;
+  - 7 ngày không mở / yêu cầu đóng → `released`, sổ cái không đổi; job chạy hai lần → không đổi thêm;
+  - số dư khả dụng 1, MG có 1 chỗ đang giữ → gửi thêm bị từ chối (SC7);
+  - công tắc tắt → SC1 ẩn, API 403, mục tài trợ ẩn, câu SR2 không hỏi, chỗ giữ nhả.
+- Câu chữ đổi (CHỜ DUYỆT):
+
+| Mã | vi |
+|---|---|
+| SC2 (thay) | Gửi căn này cho khách dưới dạng căn tài trợ? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}. |
+| SC6 (thay) | Khách đã mở xem căn tài trợ {tên căn}, em đã trừ 1 credit. Số dư: {n}. |
+| SC12 | Khách chưa mở căn tài trợ {tên căn} sau 7 ngày nên em không trừ credit. Số dư: {n}. |
+| SC13 | Hiện TrueNest chưa mở gửi căn tài trợ ạ. (khi MG chạm nút cũ lúc công tắc tắt) |
+| SA1 | Quản trị: «Căn tài trợ» — «Bật thì môi giới gửi được căn tài trợ cho khách đã đồng ý nhận; tắt thì ẩn mục tài trợ và không trừ credit của căn chưa được mở.» |
