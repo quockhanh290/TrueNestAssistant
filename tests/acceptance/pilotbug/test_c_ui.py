@@ -17,7 +17,8 @@ INDEX = V3 / "index.html"
 API2 = STATIC / "v2" / "api2.js"
 PAGE_MAP = ROOT / "docs" / "design" / "v3-page-map-2026-11-23.md"
 
-ROUTES = ["/trial", "/report", "/report/new", "/report/mine", "/report/mine/:id", "/admin/bugs", "/admin/bugs/:id"]
+ROUTES = ["/trial", "/report", "/report/new", "/report/mine", "/report/mine/:id", "/admin/bugs", "/admin/bugs/:id",
+          "/support", "/support/new", "/support/:id", "/admin/support", "/admin/support/:id"]   # /report*, /admin/bugs*: chuyển hướng (HOTRO)
 HEX = re.compile(r"(?<![\w&])#[0-9a-fA-F]{3,8}\b")
 FORBIDDEN = ("fetch(", "window.Telegram", "location.search")
 
@@ -29,23 +30,19 @@ COPY = [
     "Bạn không cần đánh dấu: làm xong là máy tự tích. Đã làm mà chưa được tích?",
     "Đợt dùng thử đã kết thúc", "Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường.", "Về trang chính",
     "Không tải được việc cần thử",
-    # 2.2 Báo lỗi (môi giới)
-    "Gửi lỗi gặp phải cho TrueNest", "Gõ /baoloi trong chat bot, hoặc báo ở đây",
-    "Chọn loại lỗi. Bước sau ghi chuyện xảy ra và thêm ảnh chụp nếu có.", "Lỗi bạn đã báo", "Loại lỗi",
-    "Chuyện gì xảy ra?", "Ví dụ: gửi bài căn 2PN Hải Châu, bot đọc giá 8 triệu thành 80 triệu",
-    "Ghi bạn đang làm gì và chỗ nào sai.", "Ảnh chụp màn hình (không bắt buộc, tối đa 3)", "Thêm ảnh",
-    "Gửi kèm tự động", "Mã môi giới", "Màn đang mở", "Tin bot gần nhất", "Thao tác gần nhất",
-    "thao tác trong 30 phút qua", "Phiên bản", "Gửi báo lỗi", "Gửi lại",
-    "Chưa gửi được báo lỗi vì mất kết nối. Nội dung vẫn giữ nguyên, bạn bấm Gửi lại.", "Đã gửi báo lỗi #",
-    "TrueNest sẽ xem và nhắn lại qua bot khi sửa xong.", "Xem lỗi đã báo", "Lỗi đã báo", "Bạn chưa báo lỗi nào",
-    "Gặp lỗi thì gõ /baoloi trong chat bot, hoặc bấm Báo lỗi ở Trợ giúp.", "từ chat bot", "từ mini app",
-    "TrueNest trả lời", "Vẫn còn lỗi? Báo lại", "Không tải được lỗi đã báo",
-    # 2.5 Quản trị
-    "Báo lỗi môi giới", "Tất cả", "Không có báo lỗi mới",
-    "Môi giới gửi báo lỗi bằng /baoloi hoặc từ mini app; bot ops nhắn bạn ngay khi có.",
+    # 2.2 Báo lỗi (môi giới) -> HOTRO 07/12: gộp vào Yêu cầu hỗ trợ (hotro-dac-ta.md mục 5, «phiếu» đổi thành «yêu cầu»)
+    "Yêu cầu hỗ trợ của tôi", "Tạo yêu cầu mới", " chưa gửi yêu cầu nào",
+    "Cần hỏi hay gặp lỗi thì bấm Tạo yêu cầu mới, hoặc gõ /hotro trong chat bot.", "Không tải được yêu cầu hỗ trợ",
+    "Tạo yêu cầu hỗ trợ", "Gửi kèm tự động", "Mã môi giới", "Màn đang mở", "Gửi yêu cầu", "Gửi lại",
+    " đã gửi đủ ", " yêu cầu. Mai ", "Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, ",
+    "Đã gửi yêu cầu #", "TrueNest sẽ trả lời qua bot và tại đây.", "Xem yêu cầu", "Hỏi thêm", "Yêu cầu #",
+    "Yêu cầu đã đóng. ", "Cần hỏi tiếp thì tạo yêu cầu mới ›",
+    # 2.5 Quản trị (Hỗ trợ) + màn môi giới của đợt thử (admin-pilot3)
+    "Yêu cầu hỗ trợ môi giới", "Không có yêu cầu nào ở mục này",
+    "Môi giới gửi yêu cầu bằng /hotro hoặc từ mini app; bot ops nhắn anh ngay khi có.", "Trạng thái",
+    "Câu trả lời gửi môi giới", "Đóng yêu cầu #",
     "Môi giới báo lỗi", "Môi giới này chưa báo lỗi nào.", "Phản hồi", "Chưa trả lời", "Chưa hỏi câu nào.",
-    "Xem môi giới", "Máy tự kèm", "Ghi chú gửi môi giới (không bắt buộc)",
-    "Lưu «Đã sửa» hoặc «Không phải lỗi» thì bot nhắn môi giới, kèm ghi chú nếu có.", "Lưu trạng thái",
+    "Xem môi giới",
 ]
 
 
@@ -119,7 +116,6 @@ def test_api_calls_go_through_api2():
         assert path in text, f"api2.js chưa có {path}"
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: màn Báo lỗi (/report*, /admin/bugs*) gộp vào Phiếu hỗ trợ (pages-support.js), câu chữ theo hotro-dac-ta.md mục 5; kiểm ở tests/test_hotro_web_07_12.py + ảnh ui/hotro-code-2026-12-07")
 @pytest.mark.parametrize("phrase", COPY)
 def test_mini_app_copy_is_verbatim(phrase):
     text = _unescape("\n".join(v3_js().values()))
@@ -150,8 +146,7 @@ def test_trial_and_admin_pilot_share_one_row_builder():
         f"{name} phải được nạp trước {users}"
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: màn Báo lỗi (/report*, /admin/bugs*) gộp vào Phiếu hỗ trợ (pages-support.js), câu chữ theo hotro-dac-ta.md mục 5; kiểm ở tests/test_hotro_web_07_12.py + ảnh ui/hotro-code-2026-12-07")
 def test_page_map_lists_the_new_routes():
     text = _read(PAGE_MAP)
-    for route in ("/trial", "/report", "/report/mine", "/admin/bugs"):
+    for route in ("/trial", "/support", "/support/:id", "/admin/support"):          # HOTRO 07/12: Báo lỗi gộp vào Hỗ trợ
         assert route in text, f"bản đồ trang chưa có {route}"

@@ -1,6 +1,6 @@
-"""HOTRO 07/12: chụp 390x844 các màn Phiếu hỗ trợ của CODE THẬT (sáng + tối, bốn trạng thái), đặt cạnh mẫu
+"""HOTRO 07/12: chụp 390x844 các màn Yêu cầu hỗ trợ của CODE THẬT (sáng + tối, bốn trạng thái), đặt cạnh mẫu
 ui/mock-hotro-2026-12-07/png. server.py thật (DB tạm, DEV_MODE, demo=1), Chromium thật, Telegram giả.
-Dữ liệu: phiếu tạo bằng db.support thật. Trạng thái đang tải / lỗi mạng / 401 = chặn đúng lời gọi API của màn.
+Dữ liệu: yêu cầu tạo bằng db.support thật. Trạng thái đang tải / lỗi mạng / 401 = chặn đúng lời gọi API của màn.
 API quản trị không nhận demo (đúng thiết kế) nên trả bằng chính db.support.admin_list/admin_get trong tiến trình.
 Chạy từ gốc worktree: python ui/hotro-code-2026-12-07/shoot.py ui/hotro-code-2026-12-07 [tiền tố lọc]"""
 import json

@@ -147,8 +147,8 @@
       if (r.open) { window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
       return '<div class="tn-card v3-card v3-cg__card" role="alert"><h1 class="v3-h1">' +
         esc(UI.addressText(T('Tài khoản của __ADDRESS__ đang bị tạm khoá.'))) + '</h1><p>' +
-        esc(UI.addressText(T('Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi phiếu hỗ trợ để TrueNest xem lại.'))) + '</p>' +
-        '<a class="tn-btn" href="' + U3.href('/support/new?cat=khoa') + '" data-go="/support/new?cat=khoa">' + esc(T('Gửi phiếu hỗ trợ')) + '</a></div>';   /* HOTRO S15 */
+        esc(UI.addressText(T('Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi yêu cầu hỗ trợ để TrueNest xem lại.'))) + '</p>' +
+        '<a class="tn-btn" href="' + U3.href('/support/new?cat=khoa') + '" data-go="/support/new?cat=khoa">' + esc(T('Gửi yêu cầu hỗ trợ')) + '</a></div>';   /* HOTRO S15 */
     }, { what: 'TrueNest', skeleton: UI.skWrap(UI.skCard(120)),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được trang'), T('Kiểm tra mạng rồi thử lại.')); }
     });

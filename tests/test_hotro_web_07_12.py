@@ -51,7 +51,7 @@ def test_banned_broker_opens_a_ticket_but_not_a_listing(app):
     assert err["error_vi"] == "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. Gõ /hotro trong chat bot để được hỗ trợ."
     st, _ = call(app, "GET", "/api/listings", BANNED)
     assert st == 403                                            # chỉ /api/support* được miễn
-    st, two = call(app, "POST", "/api/support", BANNED, {"category": "khoa", "text": "Phiếu thứ hai khi còn mở"})
+    st, two = call(app, "POST", "/api/support", BANNED, {"category": "khoa", "text": "Yêu cầu thứ hai khi còn mở"})
     assert st == 429 and two["error"] == "open_limit"
 
 
@@ -59,7 +59,7 @@ def test_other_brokers_ticket_is_404_and_admin_route_refuses_brokers(app):
     t = support.create_ticket(app.other, "khac", "Câu hỏi của môi giới khác")
     st, _ = call(app, "GET", f"/api/support/{t['id']}", BANNED)
     assert st == 404
-    st, _ = call(app, "POST", f"/api/support/{t['id']}/messages", BANNED, {"text": "Chen vào phiếu người khác"})
+    st, _ = call(app, "POST", f"/api/support/{t['id']}/messages", BANNED, {"text": "Chen vào yêu cầu người khác"})
     assert st == 404
     st, _ = call(app, "GET", "/api/admin/support", app.other)
     assert st == 403
@@ -74,7 +74,7 @@ def test_bot_ticket_shows_in_the_app_and_app_ticket_says_from_app(app):
     st, mine = call(app, "GET", "/api/support", app.other)
     got = {t["id"]: t["source"] for t in mine["items"]}
     assert got == {bot_t["id"]: "bot", web_t["id"]: "webapp"}
-    o1 = app.ops.wait(lambda m: m["text"].startswith(f"🆘 Phiếu #{web_t['id']} · Mini app hiển thị sai"))
+    o1 = app.ops.wait(lambda m: m["text"].startswith(f"🆘 Yêu cầu #{web_t['id']} · Mini app hiển thị sai"))
     assert o1 and "\nTừ: app, màn /dashboard\n" in o1[0]["text"] and o1[0]["topic"] == "ho_tro"
     st, adm = call(app, "GET", "/api/admin/support?status=all", ADMIN)
     assert st == 200 and adm["counts"]["all"] == 2

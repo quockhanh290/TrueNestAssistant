@@ -1,10 +1,10 @@
-"""HOTRO 07/12: phiếu hỗ trợ của môi giới (câu hỏi, khiếu nại, báo lỗi) - bảng chỉ thêm dòng + luật, không Telegram, không HTTP.
+"""HOTRO 07/12: yêu cầu hỗ trợ của môi giới (câu hỏi, khiếu nại, báo lỗi) - bảng chỉ thêm dòng + luật, không Telegram, không HTTP.
 
 Đặc tả: review-06-12/hotro-dac-ta.md (mục 2, 3, 5) + quyết định Khanh 07/12 (gộp «Báo lỗi» PILOTBUG, trần 10/2/1).
-- support_tickets: đầu phiếu, chỉ INSERT. support_events: mọi việc xảy ra với phiếu, chỉ INSERT.
+- support_tickets: đầu yêu cầu, chỉ INSERT. support_events: mọi việc xảy ra với yêu cầu, chỉ INSERT.
 - Trạng thái hiện tại = sự kiện kind='status' mới nhất (không cột nào bị UPDATE). Trigger chặn UPDATE/DELETE cả hai bảng.
-- Báo lỗi PILOTBUG (pilot_bug_reports) được chép sang phiếu một lần (legacy_bug_id UNIQUE), mỗi lần migrate.
-- Nội dung phiếu không qua AI. Ngày tính theo giờ Việt Nam (db.vntime).
+- Báo lỗi PILOTBUG (pilot_bug_reports) được chép sang yêu cầu một lần (legacy_bug_id UNIQUE), mỗi lần migrate.
+- Nội dung yêu cầu không qua AI. Ngày tính theo giờ Việt Nam (db.vntime).
 Câu chữ S*/O* = mục 5 của đặc tả, Khanh duyệt nguyên văn 07/12.
 """
 import datetime as dt
@@ -30,13 +30,13 @@ CATEGORIES = (
     ("khac", "Câu hỏi hoặc góp ý khác", "Không thuộc các mục trên"),
 )
 CAT_NAME = {k: n for k, n, _ in CATEGORIES}
-# Danh mục «lỗi»: đóng phiếu thì hỏi kết quả Đã sửa / Không phải lỗi (mục 2.5, O8). Gói, khoá, câu hỏi khác thì không.
+# Danh mục «lỗi»: đóng yêu cầu thì hỏi kết quả Đã sửa / Không phải lỗi (mục 2.5, O8). Gói, khoá, câu hỏi khác thì không.
 BUG_CATEGORIES = frozenset({"dang_can", "khach", "lich", "gui_can", "lien_mg", "bot", "cau", "app"})
-# PILOTBUG -> phiếu: danh mục báo lỗi cũ sang danh mục mới gần nhất.
+# PILOTBUG -> yêu cầu: danh mục báo lỗi cũ sang danh mục mới gần nhất.
 LEGACY_CATEGORY = {"bot_read": "dang_can", "photo": "dang_can", "match": "khach", "viewing": "lich", "app": "app",
                    "silent": "bot", "bridge": "cau", "pay": "goi", "other": "khac"}
 
-# A5: nhãn trạng thái. Khoá hiển thị = outcome (fixed/notbug) khi phiếu đóng có kết quả, không thì status.
+# A5: nhãn trạng thái. Khoá hiển thị = outcome (fixed/notbug) khi yêu cầu đóng có kết quả, không thì status.
 STATUSES = ("new", "doing", "replied", "closed")
 STATUS_NAME = {"new": "Mới", "doing": "Đang xử lý", "replied": "Đã trả lời", "closed": "Đã đóng",
                "fixed": "Đã sửa", "notbug": "Không phải lỗi"}
@@ -45,7 +45,7 @@ OUTCOMES = ("fixed", "notbug")
 # 3.1 trần (ngày giờ VN, chung bot + mini app)
 LIMITS_NORMAL = {"per_day": 10, "open": None, "followups": 10}
 LIMITS_BANNED = {"per_day": 2, "open": 1, "followups": 3}
-LIMITS_OUTSIDE = {"per_day": 2, "open": None, "followups": 10}       # Khanh 07/12: ngoài nhóm thử 2 phiếu/ngày
+LIMITS_OUTSIDE = {"per_day": 2, "open": None, "followups": 10}       # Khanh 07/12: ngoài nhóm thử 2 yêu cầu/ngày
 MAX_PHOTOS = 3
 TEXT_MIN, TEXT_MAX = 5, 2000
 AUTO_CLOSE_DAYS = 7
@@ -74,43 +74,43 @@ def text(code, pn="bạn", **kw):
         "S2": f"Mục: {cat}. {P} gõ một tin kể việc cần hỗ trợ, gửi kèm tối đa 3 ảnh nếu có. Gõ /huy để bỏ.",
         "S2b": (f"Tài khoản của {pn} đang bị khoá. {P} gõ một tin nói lý do {pn} cho rằng đây là nhầm lẫn, gửi kèm "
                 f"ảnh nếu có. TrueNest sẽ xem và trả lời qua bot. Gõ /huy để bỏ."),
-        "S3": f"Em đã nhận {n} ảnh. {P} gõ thêm một tin mô tả để em gửi phiếu.",
-        "S4": f"Em đã gửi phiếu #{so} ({cat}) cho TrueNest. Có trả lời em sẽ nhắn {pn} ngay tại đây.",
-        "S5": f"Phiếu hỗ trợ chưa gửi nên em đã huỷ. Cần thì {pn} gõ /hotro lại nhé.",
-        "S6": "Đã huỷ phiếu hỗ trợ.",
-        "S7": f"💬 TrueNest trả lời phiếu #{so} ({cat}):\n«{kw.get('reply', '')}»",
-        "S8": f"{P} gõ một tin hỏi thêm về phiếu #{so}, em gửi tiếp cho TrueNest.",
-        "S8b": f"Em đã gửi thêm vào phiếu #{so}.",
-        "S9": f"Đã đóng phiếu #{so}. Cảm ơn {pn}!",
-        "S10": f"Phiếu #{so} ({cat}) đã đóng. Cần hỏi tiếp thì {pn} gõ /hotro.",
-        "S11": (f"Hôm nay {pn} đã gửi {n} phiếu, đủ mức trong ngày. TrueNest vẫn đang xem các phiếu đã gửi; "
+        "S3": f"Em đã nhận {n} ảnh. {P} gõ thêm một tin mô tả để em gửi yêu cầu.",
+        "S4": f"Em đã gửi yêu cầu #{so} ({cat}) cho TrueNest. Có trả lời em sẽ nhắn {pn} ngay tại đây.",
+        "S5": f"Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì {pn} gõ /hotro lại nhé.",
+        "S6": "Đã huỷ yêu cầu hỗ trợ.",
+        "S7": f"💬 TrueNest trả lời yêu cầu #{so} ({cat}):\n«{kw.get('reply', '')}»",
+        "S8": f"{P} gõ một tin hỏi thêm về yêu cầu #{so}, em gửi tiếp cho TrueNest.",
+        "S8b": f"Em đã gửi thêm vào yêu cầu #{so}.",
+        "S9": f"Đã đóng yêu cầu #{so}. Cảm ơn {pn}!",
+        "S10": f"Yêu cầu #{so} ({cat}) đã đóng. Cần hỏi tiếp thì {pn} gõ /hotro.",
+        "S11": (f"Hôm nay {pn} đã gửi {n} yêu cầu, đủ mức trong ngày. TrueNest vẫn đang xem các yêu cầu đã gửi; "
                 f"mai {pn} gửi thêm được."),
-        "S11b": f"{P} đã có phiếu #{so} đang chờ TrueNest trả lời. Có trả lời em sẽ nhắn {pn} ngay.",
-        "S12": f"Em chưa lưu được phiếu, {pn} gửi lại tin vừa rồi giúp em nhé.",
+        "S11b": f"{P} đã có yêu cầu #{so} đang chờ TrueNest trả lời. Có trả lời em sẽ nhắn {pn} ngay.",
+        "S12": f"Em chưa lưu được yêu cầu, {pn} gửi lại tin vừa rồi giúp em nhé.",
         "S13": f"Hỗ trợ chỉ mở trong Telegram: {pn} gõ /hotro trong chat với bot TrueNest.",
         "S14": (f"🚫 Tài khoản của {pn} đã bị khoá do vi phạm nhiều lần. Nếu {pn} cho rằng đây là nhầm lẫn, "
-                f"gõ /hotro để gửi phiếu cho TrueNest."),
+                f"gõ /hotro để gửi yêu cầu cho TrueNest."),
         "S16": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. Gõ /hotro trong chat bot để được hỗ trợ.",
-        "A13": f"Chưa gửi được phiếu vì mất kết nối. Nội dung vẫn giữ nguyên, {pn} bấm Gửi lại.",
-        "A14": f"Hôm nay {pn} đã gửi đủ {n} phiếu. Mai {pn} gửi thêm được.",
-        "O2": f"Trả lời phiếu #{so}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới.",
-        "O3": f"Đã gửi trả lời phiếu #{so} cho {kw.get('name', '')}.",
-        "O5": f"Không gửi được trả lời phiếu #{so} cho {kw.get('name', '')}: {kw.get('reason', '')}. Phiếu vẫn lưu.",
-        "O6": f"{kw.get('name', '')} · mã {kw.get('bid', '')} đã chạm trần {n} phiếu hôm nay; tin sau không mở phiếu.",
+        "A13": f"Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, {pn} bấm Gửi lại.",
+        "A14": f"Hôm nay {pn} đã gửi đủ {n} yêu cầu. Mai {pn} gửi thêm được.",
+        "O2": f"Trả lời yêu cầu #{so}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới.",
+        "O3": f"Đã gửi trả lời yêu cầu #{so} cho {kw.get('name', '')}.",
+        "O5": f"Không gửi được trả lời yêu cầu #{so} cho {kw.get('name', '')}: {kw.get('reason', '')}. Yêu cầu vẫn được lưu.",
+        "O6": f"{kw.get('name', '')} · mã {kw.get('bid', '')} đã chạm trần {n} yêu cầu hôm nay; tin sau không mở yêu cầu mới.",
         "O7": f"Hỗ trợ: {n} mới · {kw.get('m', 0)} đang xử lý · {kw.get('k', 0)} chưa báo được",
-        "O8": f"Đóng phiếu #{so} với kết quả:",
-        "O9": f"Đã chuyển phiếu #{so} sang «{kw.get('status', '')}».",
+        "O8": f"Đóng yêu cầu #{so} với kết quả:",
+        "O9": f"Đã chuyển yêu cầu #{so} sang «{kw.get('status', '')}».",
     }[code]
 
 
 # Nút (bot + ops)
 BTN_OPEN_APP = "📱 Mở trong app"
 BTN_CANCEL = "Huỷ"
-BTN_SEE = "📱 Xem phiếu"
+BTN_SEE = "📱 Xem yêu cầu"
 BTN_MORE = "💬 Hỏi thêm"
 BTN_DONE = "✅ Đã xong"
 BTN_SUPPORT = "Hỗ trợ"
-OPS_REPLY, OPS_DOING, OPS_CLOSE, OPS_OPEN = "✍️ Trả lời", "Đang xử lý", "Đóng phiếu", "📱 Mở phiếu"
+OPS_REPLY, OPS_DOING, OPS_CLOSE, OPS_OPEN = "✍️ Trả lời", "Đang xử lý", "Đóng yêu cầu", "📱 Mở yêu cầu"
 OPS_FIXED, OPS_NOTBUG, OPS_CLOSEONLY = "Đã sửa", "Không phải lỗi", "Chỉ đóng"
 
 
@@ -157,7 +157,7 @@ def migrate(conn):
 
 
 def _copy_legacy(conn):
-    """PILOTBUG -> phiếu (Khanh 07/12: Hỗ trợ nuốt Báo lỗi, chuyển dữ liệu). Mỗi báo lỗi chưa chép thành một phiếu:
+    """PILOTBUG -> yêu cầu (Khanh 07/12: Hỗ trợ nuốt Báo lỗi, chuyển dữ liệu). Mỗi báo lỗi chưa chép thành một yêu cầu:
     sự kiện open (chữ + ảnh), status (mới/đang xử lý, hoặc đóng kèm kết quả), ghi chú quản trị thành câu trả lời."""
     try:
         rows = conn.execute("SELECT p.* FROM pilot_bug_reports p WHERE NOT EXISTS "
@@ -366,7 +366,7 @@ def admin_get(ticket_id, path=None):
 
 
 def open_ticket(broker_id, path=None):
-    """Phiếu chưa đóng mới nhất của môi giới (luật «1 phiếu mở» của tài khoản bị khoá), hoặc None."""
+    """Yêu cầu chưa đóng mới nhất của môi giới (luật «1 yêu cầu mở» của tài khoản bị khoá), hoặc None."""
     with closing(_connect(path)) as conn:
         conn.commit()
         for r in conn.execute("SELECT id FROM support_tickets WHERE broker_id=? ORDER BY id DESC",
@@ -386,7 +386,7 @@ def count_today(broker_id, now_ts=None, path=None):
 
 
 def check_can_open(broker_id, now_ts=None, path=None):
-    """None, or SupportError daily_limit (S11/A14, n = trần) / open_limit (S11b, so = phiếu đang mở)."""
+    """None, or SupportError daily_limit (S11/A14, n = trần) / open_limit (S11b, so = yêu cầu đang mở)."""
     lim = limits_for(broker_id, path)
     if lim["open"]:
         tid = open_ticket(broker_id, path)
@@ -433,12 +433,12 @@ def _attachments(conn, broker_id, screen, now_ts):
 def o1_text(head, body, photo_count, name):
     ban = " · 🚫 tài khoản bị khoá" if head["was_banned"] else ""
     origin = "chat bot, màn —" if head["source"] == "bot" else f"app, màn {head.get('screen') or '—'}"
-    return (f"🆘 Phiếu #{head['id']} · {CAT_NAME.get(head['category'], head['category'])}{ban}\n"
+    return (f"🆘 Yêu cầu #{head['id']} · {CAT_NAME.get(head['category'], head['category'])}{ban}\n"
             f"{name} · mã {head['broker_id']}\nTừ: {origin}\n«{body[:300]}»\n{photo_count} ảnh")
 
 
 def o4_text(tid, name, body):
-    return f"💬 Phiếu #{tid} có tin mới từ {name}:\n«{body[:300]}»"
+    return f"💬 Yêu cầu #{tid} có tin mới từ {name}:\n«{body[:300]}»"
 
 
 def _notify(notify_ops, payload, tid, now_ts, path):
@@ -457,11 +457,11 @@ def _notify(notify_ops, payload, tid, now_ts, path):
 
 def create_ticket(broker_id, category, text_value, *, source="webapp", screen=None, photos=None, now_ts=None,
                   path=None, notify_ops=None, notify_cap=None):
-    """Mở phiếu. Tài khoản bị khoá: danh mục luôn «khoa», was_banned=1. Quá trần: SupportError (không dòng mới, không
+    """Mở yêu cầu. Tài khoản bị khoá: danh mục luôn «khoa», was_banned=1. Quá trần: SupportError (không dòng mới, không
     O1); notify_cap(payload O6) tối đa 1 lần/ngày. Trả {"id", "category", "category_name"}."""
     now_ts = _now(now_ts)
     if source not in ("bot", "webapp"):
-        raise SupportError("bad_source", "Nguồn phiếu không hợp lệ.")
+        raise SupportError("bad_source", "Nguồn yêu cầu không hợp lệ.")
     banned = is_banned(broker_id, path)
     if banned:
         category = "khoa"
@@ -504,7 +504,7 @@ def create_ticket(broker_id, category, text_value, *, source="webapp", screen=No
 
 def add_message(broker_id, ticket_id, text_value, *, source="webapp", photos=None, now_ts=None, path=None,
                 notify_ops=None):
-    """«Hỏi thêm»: thêm vào cùng phiếu, trạng thái về «Mới», ops nhận O4. Phiếu đã đóng không nhận tin."""
+    """«Hỏi thêm»: thêm vào cùng yêu cầu, trạng thái về «Mới», ops nhận O4. Yêu cầu đã đóng không nhận tin."""
     now_ts = _now(now_ts)
     body = _clean_text(text_value)
     photos = _clean_photos(photos)
@@ -515,10 +515,10 @@ def add_message(broker_id, ticket_id, text_value, *, source="webapp", photos=Non
                            (int(ticket_id), int(broker_id))).fetchone()
         if not row:
             conn.commit()
-            raise SupportError("not_found", "Không thấy phiếu này.", 404)
+            raise SupportError("not_found", "Không thấy yêu cầu này.", 404)
         if _status_of(conn, row["id"])[0] == "closed":
             conn.commit()
-            raise SupportError("closed", "Phiếu đã đóng.", 409, so=row["id"])
+            raise SupportError("closed", "Yêu cầu đã đóng.", 409, so=row["id"])
         n = conn.execute("SELECT COUNT(*) FROM support_events WHERE ticket_id=? AND kind='message' AND at>=? AND at<?",
                          (row["id"], start, end)).fetchone()[0]
         if n >= lim["followups"]:
@@ -543,10 +543,10 @@ def reply(ticket_id, text_value, *, actor_id=None, now_ts=None, path=None):
         row = conn.execute("SELECT * FROM support_tickets WHERE id=?", (int(ticket_id),)).fetchone()
         if not row:
             conn.commit()
-            raise SupportError("not_found", "Không thấy phiếu này.", 404)
+            raise SupportError("not_found", "Không thấy yêu cầu này.", 404)
         if _status_of(conn, row["id"])[0] == "closed":
             conn.commit()
-            raise SupportError("closed", "Phiếu đã đóng.", 409, so=row["id"])
+            raise SupportError("closed", "Yêu cầu đã đóng.", 409, so=row["id"])
         eid = _event(conn, row["id"], now_ts, "admin", "reply", body)
         _event(conn, row["id"], now_ts, "admin", "status", status="replied")
         conn.commit()
@@ -567,7 +567,7 @@ def set_status(ticket_id, status, outcome=None, *, actor="admin", broker_id=None
         row = conn.execute("SELECT * FROM support_tickets WHERE id=?", (int(ticket_id),)).fetchone()
         if not row or (broker_id is not None and int(row["broker_id"]) != int(broker_id)):
             conn.commit()
-            raise SupportError("not_found", "Không thấy phiếu này.", 404)
+            raise SupportError("not_found", "Không thấy yêu cầu này.", 404)
         cur_status, cur_outcome = _status_of(conn, row["id"])
         if cur_status == "closed" or (cur_status == status and cur_outcome == outcome):
             conn.commit()
@@ -590,7 +590,7 @@ def mark_notified(ticket_id, ok, detail="", now_ts=None, path=None):
 
 
 def auto_close(now_ts=None, path=None):
-    """Mục 2.5: phiếu «Đã trả lời» 7 ngày không có tin mới thì tự đóng (sự kiện system), không nhắn ai."""
+    """Mục 2.5: yêu cầu «Đã trả lời» 7 ngày không có tin mới thì tự đóng (sự kiện system), không nhắn ai."""
     now_ts = _now(now_ts)
     cut = now_ts - AUTO_CLOSE_DAYS * 86400
     closed = []
@@ -608,7 +608,7 @@ def auto_close(now_ts=None, path=None):
 
 
 def reply_text_for_broker(ticket_id, event_id, path=None):
-    """(broker_id, S7) cho một dòng outbox support_reply, hoặc None khi phiếu/sự kiện không còn."""
+    """(broker_id, S7) cho một dòng outbox support_reply, hoặc None khi yêu cầu/sự kiện không còn."""
     from .brokers import broker_pronoun
     t = get(ticket_id, path)
     if not t:
@@ -638,7 +638,7 @@ def closed_text_for_broker(ticket_id, path=None):
 
 
 def group_draft_text(ticket):
-    """G1 (PILOTBUG, giữ nguyên câu): nháp tin nhóm thử khi Khanh đóng phiếu lỗi «Đã sửa»; tóm tắt = câu trả lời cuối."""
+    """G1 (PILOTBUG, giữ nguyên câu): nháp tin nhóm thử khi Khanh đóng yêu cầu lỗi «Đã sửa»; tóm tắt = câu trả lời cuối."""
     from .pilot_bugs import _summary
     last = next((e["text"] for e in reversed(ticket.get("events") or []) if e["kind"] == "reply"), "")
     summary = _summary(last)
@@ -648,7 +648,7 @@ def group_draft_text(ticket):
 
 
 def ops_counts(path=None):
-    """O7: (mới, đang xử lý, chưa báo được). «Chưa báo được» = phiếu chưa đóng có lần báo ops cuối cùng bị lỗi."""
+    """O7: (mới, đang xử lý, chưa báo được). «Chưa báo được» = yêu cầu chưa đóng có lần báo ops cuối cùng bị lỗi."""
     new = doing = failed = 0
     with closing(_connect(path)) as conn:
         conn.commit()

@@ -196,9 +196,25 @@ def bugs(h):
         pytest.fail(f"chưa có bảng pilot_bug_reports: {exc}")
 
 
-def start_report(h, category_label="Ảnh"):
+def tickets(h):
+    """HOTRO 07/12: /baoloi là tên khác của /hotro; mô tả lỗi thành yêu cầu hỗ trợ (support_tickets + sự kiện open)."""
+    try:
+        return sql(h, "SELECT t.*, e.text AS body, e.photos AS photos FROM support_tickets t "
+                      "JOIN support_events e ON e.ticket_id=t.id AND e.kind='open' ORDER BY t.id")
+    except sqlite3.OperationalError as exc:
+        pytest.fail(f"chưa có bảng support_tickets: {exc}")
+
+
+def start_report(h, category_label="Đăng căn và ảnh"):
     out = command(h, "baoloi")
     return tap(h, out, category_label)
+
+
+SUPPORT_CATS = ["Đăng căn và ảnh", "Khách và căn phù hợp", "Lịch xem và nhắc", "Gửi căn cho khách",
+                "Tìm căn với môi giới khác", "Gói, phí và thanh toán", "Tài khoản bị khoá",
+                "Bot Daisy trả lời sai hoặc im lặng", "Cầu Zalo / WhatsApp", "Mini app hiển thị sai",
+                "Câu hỏi hoặc góp ý khác"]
+S5 = "Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì anh gõ /hotro lại nhé."
 
 
 class Clock:
@@ -217,76 +233,74 @@ def ddmm(ts):
     return dt.datetime.fromtimestamp(ts, VN).strftime("%d/%m")
 
 
-# ---------------------------------------------------------------- B1
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
+# ---------------------------------------------------------------- B1 (HOTRO 07/12: /baoloi là tên khác của /hotro)
 def test_baoloi_is_in_the_menu_and_help_page():
     from account import help_commands
-    assert ("baoloi", "Báo lỗi cho TrueNest") in [(c.lstrip("/"), d) for c, d in help_commands.menu_commands()]
+    menu = [(c.lstrip("/"), d) for c, d in help_commands.menu_commands()]
+    assert ("hotro", "Hỏi hoặc báo lỗi cho TrueNest") in menu, "menu mang /hotro (L1)"
+    assert "baoloi" not in [c for c, _ in menu], "/baoloi chỉ là tên khác, không chiếm chỗ trong menu"
     rows = [c for _, group in help_commands.GROUPS for c in group if c["cmd"] == "/baoloi"]
-    assert len(rows) == 1 and rows[0]["text"] == "Báo lỗi cho TrueNest"
+    assert len(rows) == 1 and rows[0]["text"] == "Tên khác của /hotro.", "trang Hướng dẫn vẫn nêu /baoloi"
 
 
-# ---------------------------------------------------------------- B2..B6
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
+# ---------------------------------------------------------------- B2..B6 trên luồng Hỗ trợ
 def test_baoloi_asks_with_nine_categories_app_button_and_cancel(h):
     out = command(h, "baoloi")
     msg = to_user(out)[-1]
-    assert msg["text"] == (f"Anh gặp lỗi gì? Chọn một mục bên dưới. Cần gửi kèm ảnh chụp màn hình thì bấm "
-                           f"«📱 Báo lỗi trong app».")
-    names = [n for _, n, _ in CATEGORIES]
-    assert labels(msg) == names + ["📱 Báo lỗi trong app", "Huỷ"]
+    assert msg["text"] == "Anh cần hỗ trợ về việc gì? Chọn một mục bên dưới."
+    assert labels(msg) == SUPPORT_CATS + ["📱 Mở trong app", "Huỷ"], "11 mục Hỗ trợ + mở app + huỷ"
     rows = getattr(msg["markup"], "inline_keyboard", [])
-    cat_rows = [r for r in rows if all((b.text in names) for b in r)]
-    assert all(len(r) <= 2 for r in cat_rows) and len(cat_rows) == 5, "9 danh mục, 2 nút/hàng"
-    _, app_btn = with_button(out, "📱 Báo lỗi trong app")
-    assert "baoloi" in link_of(app_btn) or "/report" in link_of(app_btn)
+    cat_rows = [r for r in rows if all((b.text in SUPPORT_CATS) for b in r)]
+    assert all(len(r) <= 2 for r in cat_rows) and len(cat_rows) == 6, "11 mục, 2 nút/hàng"
+    _, app_btn = with_button(out, "📱 Mở trong app")
+    assert "/support/new" in link_of(app_btn)
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_choosing_a_category_asks_for_the_description(h):
-    out = start_report(h, "Ảnh")
-    assert "Mục: Ảnh. Anh gõ một tin mô tả chuyện xảy ra: đang làm gì, chỗ nào sai. Gõ /huy để bỏ." in texts(out)
+    out = start_report(h, "Đăng căn và ảnh")
+    assert ("Mục: Đăng căn và ảnh. Anh gõ một tin kể việc cần hỗ trợ, gửi kèm tối đa 3 ảnh nếu có. "
+            "Gõ /huy để bỏ.") in texts(out), texts(out)
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_description_is_saved_as_a_bot_report_and_acknowledged(h):
-    start_report(h, "Ảnh")
+    start_report(h, "Đăng căn và ảnh")
     out = h.text(OWNER, "Gửi album 5 ảnh mà bot chỉ lưu 3 ảnh")
-    rows = bugs(h)
+    rows = tickets(h)
     assert len(rows) == 1
     r = rows[0]
-    assert (r["broker_id"], r["category"], r["source"], r["status"]) == (OWNER, "photo", "bot", "new")
-    assert r["text"] == "Gửi album 5 ảnh mà bot chỉ lưu 3 ảnh" and not r["screen"]
-    b4 = f"Em đã nhận báo lỗi #{r['id']} (Ảnh). TrueNest sẽ xem và nhắn lại anh khi sửa xong."
-    assert b4 in texts(out), texts(out)
-    _, btn = with_button(out, "📱 Xem lỗi đã báo")
-    assert link_of(btn)
+    assert (r["broker_id"], r["category"], r["source"], r["was_banned"]) == (OWNER, "dang_can", "bot", 0)
+    assert r["body"] == "Gửi album 5 ảnh mà bot chỉ lưu 3 ảnh" and not r["screen"]
+    st = [e["status"] for e in sql(h, "SELECT status FROM support_events WHERE ticket_id=? AND kind='status'", (r["id"],))]
+    assert st in ([], ["new"]), f"yêu cầu mới, không phải {st}"
+    s4 = f"Em đã gửi yêu cầu #{r['id']} (Đăng căn và ảnh) cho TrueNest. Có trả lời em sẽ nhắn anh ngay tại đây."
+    assert s4 in texts(out), texts(out)
+    _, btn = with_button(out, "📱 Xem yêu cầu")
+    assert f"/support/{r['id']}" in link_of(btn)
     assert sql(h, "SELECT COUNT(*) AS n FROM tg_listings")[0]["n"] == 0, "mô tả lỗi không được thành căn"
+    assert bugs(h) == [], "luồng bot không còn ghi bảng báo lỗi cũ"
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_bot_report_is_told_to_ops_from_chat_bot(h):
-    start_report(h, "Bot đọc tin sai")
+    start_report(h, "Bot Daisy trả lời sai hoặc im lặng")
     h.text(OWNER, "Bot đọc giá 8 triệu thành 80 triệu")
-    bid = bugs(h)[0]["id"]
-    msgs = h.ops.wait(lambda m: m["text"].startswith(f"🐞 Báo lỗi mới #{bid} "))
+    tid = tickets(h)[0]["id"]
+    msgs = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Yêu cầu #{tid} "))
     assert len(msgs) == 1
-    assert msgs[0]["text"].startswith(f"🐞 Báo lỗi mới #{bid} · Bot đọc tin sai\n{NAME} · mã {OWNER}\nTừ: chat bot\n"
-                                      f"«Bot đọc giá 8 triệu thành 80 triệu»"), msgs[0]["text"]
+    assert msgs[0]["text"].startswith(f"🆘 Yêu cầu #{tid} · Bot Daisy trả lời sai hoặc im lặng\n{NAME} · mã {OWNER}\n"
+                                      f"Từ: chat bot, màn —\n«Bot đọc giá 8 triệu thành 80 triệu»"), msgs[0]["text"]
+    assert msgs[0]["topic"] == "ho_tro", "tin ops về chủ đề Hỗ trợ"
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_huy_or_cancel_button_cancels_the_report(h):
     start_report(h)
-    assert "Đã huỷ báo lỗi." in texts(command(h, "huy"))
+    assert "Đã huỷ yêu cầu hỗ trợ." in texts(command(h, "huy"))
     h.text(OWNER, "Câu này không phải mô tả lỗi")
     out = command(h, "baoloi")
-    assert "Đã huỷ báo lỗi." in texts(tap(h, out, "Huỷ"))
+    assert "Đã huỷ yêu cầu hỗ trợ." in texts(tap(h, out, "Huỷ"))
     h.text(OWNER, "Câu này cũng không phải mô tả lỗi")
-    assert bugs(h) == []
+    assert tickets(h) == []
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_photo_while_waiting_gets_b6_and_never_reaches_listing_intake(h, monkeypatch):
     from intake import feat_intake
     reached = []
@@ -296,36 +310,37 @@ def test_photo_while_waiting_gets_b6_and_never_reaches_listing_intake(h, monkeyp
     monkeypatch.setattr(feat_intake, "drop_stale_confirming", spy)
     start_report(h)
     out = photo(h)
-    assert ("Em chưa kèm ảnh này vào báo lỗi. Anh gõ mô tả trước; cần ảnh chụp màn hình thì bấm "
-            "«📱 Báo lỗi trong app».") in texts(out), texts(out)
+    assert texts(out) == ["Em đã nhận 1 ảnh. Anh gõ thêm một tin mô tả để em gửi yêu cầu."], texts(out)
     assert reached == [], "ảnh khi đang chờ mô tả không được vào luồng đọc căn (Q3)"
     h.text(OWNER, "Ảnh căn bị ghép nhầm sang căn khác")
-    assert [r["text"] for r in bugs(h)] == ["Ảnh căn bị ghép nhầm sang căn khác"], "vẫn chờ mô tả sau B6"
+    rows = tickets(h)
+    assert [r["body"] for r in rows] == ["Ảnh căn bị ghép nhầm sang căn khác"], "vẫn chờ mô tả sau ảnh"
+    assert json.loads(rows[0]["photos"]) and len(json.loads(rows[0]["photos"])) == 1, "ảnh đi vào yêu cầu"
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_waiting_for_the_description_lasts_ten_minutes(h, monkeypatch):
     t0 = dt.datetime(2026, 12, 6, 14, 0, tzinfo=VN)
     clock = Clock(monkeypatch, t0)
     start_report(h)
     clock.set(t0 + dt.timedelta(minutes=9, seconds=59))
     h.text(OWNER, "Bot trả lời rất chậm hôm nay")
-    assert len(bugs(h)) == 1, "9:59 vẫn trong hạn chờ"
+    assert len(tickets(h)) == 1, "9:59 vẫn trong hạn chờ"
     t1 = t0 + dt.timedelta(hours=1)
     clock.set(t1)
     start_report(h)
     clock.set(t1 + dt.timedelta(minutes=10, seconds=1))
     out = h.text(OWNER, "Câu này tới sau hạn chờ")
-    assert len(bugs(h)) == 1, "quá 10 phút thì tin sau không phải mô tả (Q7)"
-    assert not any("báo lỗi" in t.lower() for t in texts(out)), "hết hạn thì bỏ, không nhắn (Q7)"
+    assert len(tickets(h)) == 1, "quá 10 phút thì tin sau không phải mô tả (Q7)"
+    assert texts(out).count(S5) == 1, "hết hạn thì báo S5 đúng một lần, không im lặng"
+    out = h.text(OWNER, "Câu sau nữa")
+    assert S5 not in texts(out) and len(tickets(h)) == 1
 
 
-@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_another_command_while_waiting_drops_the_wait(h):
     start_report(h)
     command(h, "menu")
     h.text(OWNER, "Câu này đọc như bình thường")
-    assert bugs(h) == []
+    assert tickets(h) == []
 
 
 # ---------------------------------------------------------------- B7 / B8 / O4 (web → bot outbox)

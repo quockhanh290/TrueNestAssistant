@@ -157,12 +157,12 @@ def test_hotro_asks_eleven_categories_then_saves_s4_and_o1(h):
     t = tickets(h)
     assert len(t) == 1 and (t[0]["category"], t[0]["source"], t[0]["was_banned"]) == ("dang_can", "bot", 0)
     assert len(sql(h, "SELECT * FROM support_events WHERE kind='open'")) == 1
-    assert texts(s4) == [f"Em đã gửi phiếu #{t[0]['id']} (Đăng căn và ảnh) cho TrueNest. Có trả lời em sẽ nhắn anh ngay tại đây."]
-    assert labels(s4) == [["📱 Xem phiếu"]]
-    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Phiếu #{t[0]['id']} · Đăng căn và ảnh"))
+    assert texts(s4) == [f"Em đã gửi yêu cầu #{t[0]['id']} (Đăng căn và ảnh) cho TrueNest. Có trả lời em sẽ nhắn anh ngay tại đây."]
+    assert labels(s4) == [["📱 Xem yêu cầu"]]
+    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Yêu cầu #{t[0]['id']} · Đăng căn và ảnh"))
     assert len(o1) == 1 and o1[0]["topic"] == "ho_tro"
-    assert OpsSpy.labels(o1[0]) == ["✍️ Trả lời", "Đang xử lý", "Đóng phiếu", "📱 Mở phiếu"]
-    assert not sql(h, "SELECT * FROM tg_listings"), "nội dung phiếu không được thành căn"
+    assert OpsSpy.labels(o1[0]) == ["✍️ Trả lời", "Đang xử lý", "Đóng yêu cầu", "📱 Mở yêu cầu"]
+    assert not sql(h, "SELECT * FROM tg_listings"), "nội dung yêu cầu không được thành căn"
 
 
 def test_baoloi_is_the_same_flow_and_not_in_menu(h):
@@ -183,9 +183,9 @@ def test_banned_gets_s2b_ticket_khoa_and_other_text_gets_s14(h):
     h.text(OWNER, "Em không vi phạm gì, nhờ xem lại giúp em")
     t = tickets(h)
     assert len(t) == 1 and (t[0]["category"], t[0]["was_banned"]) == ("khoa", 1)
-    out = h.text(OWNER, "Căn 2PN Hải Châu giá 8 triệu")                     # ngoài luồng phiếu: vẫn bị chặn
+    out = h.text(OWNER, "Căn 2PN Hải Châu giá 8 triệu")                     # ngoài luồng yêu cầu: vẫn bị chặn
     assert texts(out) == ["🚫 Tài khoản của anh đã bị khoá do vi phạm nhiều lần. Nếu anh cho rằng đây là nhầm lẫn, "
-                          "gõ /hotro để gửi phiếu cho TrueNest."]
+                          "gõ /hotro để gửi yêu cầu cho TrueNest."]
     assert labels(out) == [["Hỗ trợ"]]
     assert len(tickets(h)) == 1
 
@@ -205,7 +205,7 @@ def test_banned_photo_while_waiting_goes_into_the_ticket_not_intake(h, monkeypat
     ban(h)
     command(h, "hotro")
     out = photo(h)
-    assert texts(out) == ["Em đã nhận 1 ảnh. Anh gõ thêm một tin mô tả để em gửi phiếu."]
+    assert texts(out) == ["Em đã nhận 1 ảnh. Anh gõ thêm một tin mô tả để em gửi yêu cầu."]
     h.text(OWNER, "Đây là ảnh màn hình báo khoá")
     ev = sql(h, "SELECT photos FROM support_events WHERE kind='open'")
     assert len(ev) == 1 and ev[0]["photos"].count("hs-shot-1") == 1
@@ -217,28 +217,28 @@ def test_photo_with_caption_opens_the_ticket(h):
     out = photo(h, caption="Màn Dashboard ghi 0 căn")
     t = tickets(h)
     assert len(t) == 1 and t[0]["category"] == "app"
-    assert texts(out)[0].startswith(f"Em đã gửi phiếu #{t[0]['id']} (Mini app hiển thị sai)")
+    assert texts(out)[0].startswith(f"Em đã gửi yêu cầu #{t[0]['id']} (Mini app hiển thị sai)")
 
 
 # ---------------------------------------------------------------- ý 7: không im lặng
 def test_cancel_expiry_and_db_error_each_answer_once(h, monkeypatch):
     out = command(h, "hotro")
-    assert texts(tap(h, out, "Huỷ")) == ["Đã huỷ phiếu hỗ trợ."]
+    assert texts(tap(h, out, "Huỷ")) == ["Đã huỷ yêu cầu hỗ trợ."]
     tap(h, command(h, "hotro"), "Lịch xem và nhắc")
-    assert texts(command(h, "huy")) == ["Đã huỷ phiếu hỗ trợ."]
-    # hết 10 phút: tin kế tiếp nhận S5 một lần rồi đọc bình thường, không thành phiếu
+    assert texts(command(h, "huy")) == ["Đã huỷ yêu cầu hỗ trợ."]
+    # hết 10 phút: tin kế tiếp nhận S5 một lần rồi đọc bình thường, không thành yêu cầu
     tap(h, command(h, "hotro"), "Lịch xem và nhắc")
     h.ctx(OWNER).user_data["hotro"]["until"] = 0
     out = h.text(OWNER, "Câu này đến sau 10 phút")
-    assert texts(out)[0] == "Phiếu hỗ trợ chưa gửi nên em đã huỷ. Cần thì anh gõ /hotro lại nhé."
+    assert texts(out)[0] == "Yêu cầu hỗ trợ chưa gửi nên em đã huỷ. Cần thì anh gõ /hotro lại nhé."
     assert texts(out).count(texts(out)[0]) == 1 and not tickets(h)
-    # lỗi ghi DB: S12, chờ vẫn giữ, gửi lại thì thành phiếu
+    # lỗi ghi DB: S12, chờ vẫn giữ, gửi lại thì thành yêu cầu
     tap(h, command(h, "hotro"), "Câu hỏi hoặc góp ý khác")
     real = support.create_ticket
     monkeypatch.setattr(support, "create_ticket", lambda *a, **k: (_ for _ in ()).throw(sqlite3.OperationalError("locked")))
-    assert texts(h.text(OWNER, "Cho em hỏi về gói Premium")) == ["Em chưa lưu được phiếu, anh gửi lại tin vừa rồi giúp em nhé."]
+    assert texts(h.text(OWNER, "Cho em hỏi về gói Premium")) == ["Em chưa lưu được yêu cầu, anh gửi lại tin vừa rồi giúp em nhé."]
     monkeypatch.setattr(support, "create_ticket", real)
-    assert texts(h.text(OWNER, "Cho em hỏi về gói Premium"))[0].startswith("Em đã gửi phiếu #")
+    assert texts(h.text(OWNER, "Cho em hỏi về gói Premium"))[0].startswith("Em đã gửi yêu cầu #")
 
 
 # ---------------------------------------------------------------- ý 4, 5
@@ -246,15 +246,15 @@ def test_daily_cap_s11_and_banned_open_ticket_s11b(h):
     for i in range(10):
         support.create_ticket(OWNER, "khac", f"Câu hỏi thứ {i} hôm nay")
     out = command(h, "hotro")
-    assert texts(out) == ["Hôm nay anh đã gửi 10 phiếu, đủ mức trong ngày. TrueNest vẫn đang xem các phiếu đã gửi; "
+    assert texts(out) == ["Hôm nay anh đã gửi 10 yêu cầu, đủ mức trong ngày. TrueNest vẫn đang xem các yêu cầu đã gửi; "
                           "mai anh gửi thêm được."]
-    o6 = h.ops.wait(lambda m: "đã chạm trần 10 phiếu" in m["text"])
+    o6 = h.ops.wait(lambda m: "đã chạm trần 10 yêu cầu" in m["text"])
     command(h, "hotro")
     assert len(o6) == 1 and len(h.ops.wait(lambda m: "đã chạm trần" in m["text"], 0.2)) == 1
     ban(h, OTHER)
     first = support.create_ticket(OTHER, "khoa", "Xin mở lại tài khoản")
     assert texts(command(h, "hotro", OTHER), OTHER) == [
-        f"Chị đã có phiếu #{first['id']} đang chờ TrueNest trả lời. Có trả lời em sẽ nhắn chị ngay."]
+        f"Chị đã có yêu cầu #{first['id']} đang chờ TrueNest trả lời. Có trả lời em sẽ nhắn chị ngay."]
 
 
 # ---------------------------------------------------------------- ý 8, 9 + R11
@@ -269,41 +269,41 @@ def test_ops_reply_reaches_the_broker_and_more_done_buttons(h):
     from account import ops_act
     open_ticket(h)
     tid = tickets(h)[0]["id"]
-    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Phiếu #{tid}"))[0]
+    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Yêu cầu #{tid}"))[0]
     res = _ops_act(h, o1, "✍️ Trả lời")
     assert (res["ok"], res["kind"]) == (True, "force_reply")
-    assert res["text"] == f"Trả lời phiếu #{tid}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới."
+    assert res["text"] == f"Trả lời yêu cầu #{tid}: anh gõ câu trả lời bằng cách trả lời tin này. Em gửi nguyên văn cho môi giới."
     assert ops_act.SUPPORT_REPLY_RE.match(res["text"]).group(1) == str(tid)
     assert ops_act.support_reply(tid, "Lời của người lạ", OTHER)["kind"] == "not_admin"
     done = ops_act.support_reply(tid, "Em đã sửa giá căn này thành 8 triệu.", ADMIN_ID)
-    assert done["text"] == f"Đã gửi trả lời phiếu #{tid} cho User {OWNER}."
+    assert done["text"] == f"Đã gửi trả lời yêu cầu #{tid} cho User {OWNER}."
     assert len(h.outbox_rows("support_reply")) == 1
     out = h.flush_outbox()
-    assert texts(out) == [f"💬 TrueNest trả lời phiếu #{tid} (Đăng căn và ảnh):\n«Em đã sửa giá căn này thành 8 triệu.»"]
-    assert labels(out) == [["💬 Hỏi thêm", "✅ Đã xong", "📱 Xem phiếu"]]
+    assert texts(out) == [f"💬 TrueNest trả lời yêu cầu #{tid} (Đăng căn và ảnh):\n«Em đã sửa giá căn này thành 8 triệu.»"]
+    assert labels(out) == [["💬 Hỏi thêm", "✅ Đã xong", "📱 Xem yêu cầu"]]
     more = tap(h, out, "💬 Hỏi thêm")
-    assert texts(more) == [f"Anh gõ một tin hỏi thêm về phiếu #{tid}, em gửi tiếp cho TrueNest."]
-    assert texts(h.text(OWNER, "Link gửi khách vẫn giá cũ")) == [f"Em đã gửi thêm vào phiếu #{tid}."]
+    assert texts(more) == [f"Anh gõ một tin hỏi thêm về yêu cầu #{tid}, em gửi tiếp cho TrueNest."]
+    assert texts(h.text(OWNER, "Link gửi khách vẫn giá cũ")) == [f"Em đã gửi thêm vào yêu cầu #{tid}."]
     assert support.get(tid)["status"] == "new" and len(tickets(h)) == 1
-    assert h.ops.wait(lambda m: m["text"].startswith(f"💬 Phiếu #{tid} có tin mới từ User {OWNER}:"))
-    assert texts(tap(h, out, "✅ Đã xong")) == [f"Đã đóng phiếu #{tid}. Cảm ơn anh!"]
-    assert texts(tap(h, out, "✅ Đã xong")) == [f"Đã đóng phiếu #{tid}. Cảm ơn anh!"]        # chạm hai lần: một sự kiện
+    assert h.ops.wait(lambda m: m["text"].startswith(f"💬 Yêu cầu #{tid} có tin mới từ User {OWNER}:"))
+    assert texts(tap(h, out, "✅ Đã xong")) == [f"Đã đóng yêu cầu #{tid}. Cảm ơn anh!"]
+    assert texts(tap(h, out, "✅ Đã xong")) == [f"Đã đóng yêu cầu #{tid}. Cảm ơn anh!"]        # chạm hai lần: một sự kiện
     assert len(sql(h, "SELECT * FROM support_events WHERE kind='status' AND status='closed'")) == 1
-    assert texts(tap(h, out, "💬 Hỏi thêm")) == [f"Phiếu #{tid} (Đăng căn và ảnh) đã đóng. Cần hỏi tiếp thì anh gõ /hotro."]
-    assert texts(h.tap(OTHER, f"hotro:done:{tid}"), OTHER) == ["Không thấy phiếu này."]    # nút của người khác
+    assert texts(tap(h, out, "💬 Hỏi thêm")) == [f"Yêu cầu #{tid} (Đăng căn và ảnh) đã đóng. Cần hỏi tiếp thì anh gõ /hotro."]
+    assert texts(h.tap(OTHER, f"hotro:done:{tid}"), OTHER) == ["Không thấy yêu cầu này."]    # nút của người khác
 
 
 def test_ops_close_bug_asks_outcome_and_sends_b7(h):
     open_ticket(h)
     tid = tickets(h)[0]["id"]
-    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Phiếu #{tid}"))[0]
-    ask = _ops_act(h, o1, "Đóng phiếu")
-    assert ask["text"].endswith(f"Đóng phiếu #{tid} với kết quả:")
+    o1 = h.ops.wait(lambda m: m["text"].startswith(f"🆘 Yêu cầu #{tid}"))[0]
+    ask = _ops_act(h, o1, "Đóng yêu cầu")
+    assert ask["text"].endswith(f"Đóng yêu cầu #{tid} với kết quả:")
     assert [[b[0] for b in row] for row in ask["buttons"]] == [["Đã sửa", "Không phải lỗi"], ["Chỉ đóng"]]
     from account import ops_act
     code = ask["buttons"][0][0][1].split(":")
     res = ops_act.act(int(code[2]), code[3], ADMIN_ID)
-    assert res["text"].endswith(f"Đã chuyển phiếu #{tid} sang «Đã sửa».")
+    assert res["text"].endswith(f"Đã chuyển yêu cầu #{tid} sang «Đã sửa».")
     again = ops_act.act(int(code[2]), code[3], ADMIN_ID)                       # bấm lại nút cũ
     assert not again["ok"]
     out = h.flush_outbox()

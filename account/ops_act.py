@@ -586,9 +586,9 @@ def _pilot_act(row, code, actor, now, path):
     return _answer(True, "done", shown + f"\n\nĐã gửi vào nhóm thử nghiệm lúc {vntime.fmt(now, '%H:%M')}.", [])
 
 
-# ---------------------------------------------------------------- HOTRO 07/12 (phiếu hỗ trợ: O1-O9)
+# ---------------------------------------------------------------- HOTRO 07/12 (yêu cầu hỗ trợ: O1-O9)
 def support_alert(data, tag, path=None):
-    """Dòng ops_alerts cho một tin O1/O4 (khoá support:<phiếu>:<tag>, gửi lại thì dùng lại dòng). Trả id."""
+    """Dòng ops_alerts cho một tin O1/O4 (khoá support:<yêu cầu>:<tag>, gửi lại thì dùng lại dòng). Trả id."""
     _ensure_tables(path)
     key = f"{SUPPORT_SIGNAL}:{int(data['ticket_id'])}:{tag}"
     with closing(connect(path)) as conn:
@@ -681,7 +681,7 @@ def _support_act(row, code, actor, now, path):
     return _answer(True, "done", base + "\n\n" + support.text("O9", so=so, status=out["status_name"]), [])
 
 
-SUPPORT_REPLY_RE = re.compile(r"^Trả lời phiếu #(\d+):")
+SUPPORT_REPLY_RE = re.compile(r"^Trả lời yêu cầu #(\d+):")
 
 
 def support_reply(ticket_id, message, actor, now=None, path=None):
@@ -698,7 +698,7 @@ def support_reply(ticket_id, message, actor, now=None, path=None):
                else (exc.error_vi or "Chưa gửi được."))
         return _answer(False, exc.code, msg, [])
     except (TypeError, ValueError):
-        return _answer(False, "bad_args", "Số phiếu không hợp lệ.", [])
+        return _answer(False, "bad_args", "Số yêu cầu không hợp lệ.", [])
     return _answer(True, "done", support.text("O3", so=t["id"], name=t["broker_name"]), [])
 
 

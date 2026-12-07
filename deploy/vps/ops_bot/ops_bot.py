@@ -835,7 +835,7 @@ async def cmd_thongbao(update, context):
         await _rt(update.message, f"Không chạy được ({env}), mã {rc}.")
 
 
-SUPPORT_O2_RE = re.compile(r"^Trả lời phiếu #(\d+):")
+SUPPORT_O2_RE = re.compile(r"^Trả lời yêu cầu #(\d+):")
 
 
 async def on_support_reply(update, context):

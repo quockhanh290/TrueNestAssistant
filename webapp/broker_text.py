@@ -128,10 +128,10 @@ EN = {
     "Đang gửi ảnh…": "Sending photo…",
     # ACCOUNTBLOCKED 06/12: màn tài khoản bị khoá (/v3/accountblocked). Bản English: CHỜ KHANH DUYỆT SÁNG 07/12.
     "Tài khoản của __ADDRESS__ đang bị tạm khoá.": "Your account is temporarily locked.",
-    # HOTRO 07/12: S15 (vi + en Khanh duyệt nguyên văn 07/12) + nút «Gửi phiếu hỗ trợ» mở /support/new.
-    "Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi phiếu hỗ trợ để TrueNest xem lại.":
-        "If you think this is a mistake, tap Send a support ticket so TrueNest can review it.",
-    "Gửi phiếu hỗ trợ": "Send a support ticket",
+    # HOTRO 07/12: S15 (vi + en Khanh duyệt nguyên văn 07/12) + nút «Gửi yêu cầu hỗ trợ» mở /support/new.
+    "Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi yêu cầu hỗ trợ để TrueNest xem lại.":
+        "If you think this is a mistake, tap Send a support request so TrueNest can review it.",
+    "Gửi yêu cầu hỗ trợ": "Send a support request",
 }
 
 # CONSENTGATE 04/12: câu xin đồng ý đã duyệt nguyên văn, xưng hô cố định anh/chị như văn bản điều khoản

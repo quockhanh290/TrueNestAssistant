@@ -1,9 +1,9 @@
-"""HOTRO 07/12: /hotro (và tên khác /baoloi) trong bot môi giới - phiếu hỗ trợ (đặc tả review-06-12/hotro-dac-ta.md 2.1, 2.4).
+"""HOTRO 07/12: /hotro (và tên khác /baoloi) trong bot môi giới - yêu cầu hỗ trợ (đặc tả review-06-12/hotro-dac-ta.md 2.1, 2.4).
 
 - S1 chọn mục -> S2 chờ 10 phút một tin chữ (≥ 5 ký tự) hoặc ảnh (tối đa 3, album tính một lần gửi) -> S4 + O1.
-- Tài khoản bị khoá: bỏ bước chọn, S2b, phiếu danh mục «khoa». Trần mục 3.1 trong db.support.
-- Trả lời của TrueNest tới qua outbox support_reply (S7 + «Hỏi thêm» / «Đã xong» / «Xem phiếu»); đóng do quản trị: support_closed.
-- Cầu Zalo/WA: chỉ trả S13, không mở phiếu. Mọi bước có đúng một câu trả lời (luật không im lặng).
+- Tài khoản bị khoá: bỏ bước chọn, S2b, yêu cầu danh mục «khoa». Trần mục 3.1 trong db.support.
+- Trả lời của TrueNest tới qua outbox support_reply (S7 + «Hỏi thêm» / «Đã xong» / «Xem yêu cầu»); đóng do quản trị: support_closed.
+- Cầu Zalo/WA: chỉ trả S13, không mở yêu cầu. Mọi bước có đúng một câu trả lời (luật không im lặng).
 Mọi tin gửi qua ctx.bot.send_message + group_gate.pass_kwargs: người ngoài nhóm thử vẫn dùng được hỗ trợ (Khanh 07/12)."""
 import asyncio
 import logging
@@ -104,7 +104,7 @@ async def expire_if_due(update, ctx):
 
 
 async def drop_wait_on_command(update, ctx):
-    """Lệnh khác (ngoài /hotro, /baoloi, /huy) huỷ chờ phiếu; lệnh vẫn chạy bình thường."""
+    """Lệnh khác (ngoài /hotro, /baoloi, /huy) huỷ chờ yêu cầu; lệnh vẫn chạy bình thường."""
     text = (getattr(update.message, "text", "") or "").split()
     name = text[0].split("@")[0].lower() if text else ""
     if name in ("/hotro", "/baoloi", "/huy"):
@@ -159,14 +159,14 @@ async def start_flow(ctx, uid):
 async def cmd_hotro(update, ctx):
     uid = update.effective_user.id
     if confirm_channel.current() in confirm_channel.BRIDGE_CHANNELS:
-        # Mục 3.4: hỗ trợ chỉ mở trong Telegram; trả đúng kênh cầu đã gõ, không mở phiếu.
+        # Mục 3.4: hỗ trợ chỉ mở trong Telegram; trả đúng kênh cầu đã gõ, không mở yêu cầu.
         await update.message.reply_text(support.text("S13", _pn(uid)))
         return
     await start_flow(ctx, uid)
 
 
 async def cmd_huy(update, ctx):
-    """True = /huy đã dùng để huỷ phiếu đang chờ (S6)."""
+    """True = /huy đã dùng để huỷ yêu cầu đang chờ (S6)."""
     if ctx.user_data.get(STATE):
         drop_wait(ctx)
         await _say(ctx, update.effective_user.id, support.text("S6"))
@@ -174,7 +174,7 @@ async def cmd_huy(update, ctx):
     return False
 
 
-# ------------------------------------------------------------------ nội dung phiếu
+# ------------------------------------------------------------------ nội dung yêu cầu
 async def _submit(ctx, uid, st, body):
     from account import ops_act
     pn = _pn(uid)
@@ -209,7 +209,7 @@ async def _submit(ctx, uid, st, body):
 
 
 async def on_text_wait(update, ctx, text):
-    """Gọi đầu on_text (trước cổng chặn tài khoản bị khoá). True = tin chữ này thuộc phiếu hỗ trợ."""
+    """Gọi đầu on_text (trước cổng chặn tài khoản bị khoá). True = tin chữ này thuộc yêu cầu hỗ trợ."""
     if await expire_if_due(update, ctx):
         return False
     st = _state(ctx)
@@ -260,7 +260,7 @@ async def _album_job(ctx):
 
 
 async def photo_while_waiting(update, ctx):
-    """Đang chờ nội dung phiếu: ảnh vào phiếu, không vào luồng đăng căn, không gọi AI. True = đã xử lý ở đây."""
+    """Đang chờ nội dung yêu cầu: ảnh vào yêu cầu, không vào luồng đăng căn, không gọi AI. True = đã xử lý ở đây."""
     if await expire_if_due(update, ctx):
         return False
     st = _state(ctx)
@@ -313,7 +313,7 @@ async def on_callback(update, ctx):
         tid = int(parts[2])
         t = await asyncio.to_thread(support.get_mine, uid, tid)
         if not t:
-            return await _say(ctx, uid, "Không thấy phiếu này.")
+            return await _say(ctx, uid, "Không thấy yêu cầu này.")
         if t["status"] == "closed":
             drop_wait(ctx)
             if kind == "done":

@@ -39,7 +39,7 @@ def get_mine_api(broker_id, ticket_id):
         out = support.get_mine(broker_id, int(ticket_id))
     except (TypeError, ValueError):
         out = None
-    return (out, 200) if out else ({"error": "not_found", "error_vi": "Không thấy phiếu này."}, 404)
+    return (out, 200) if out else ({"error": "not_found", "error_vi": "Không thấy yêu cầu này."}, 404)
 
 
 def post_ticket_api(broker_id, body):
@@ -61,7 +61,7 @@ def post_message_api(broker_id, ticket_id, body):
     except support.SupportError as exc:
         return _err(exc)
     except (TypeError, ValueError):
-        return {"error": "not_found", "error_vi": "Không thấy phiếu này."}, 404
+        return {"error": "not_found", "error_vi": "Không thấy yêu cầu này."}, 404
     return support.get_mine(broker_id, out["id"]), 200
 
 
@@ -91,7 +91,7 @@ def admin_get_api(broker_id, signed, ticket_id):
         out = support.admin_get(int(ticket_id))
     except (TypeError, ValueError):
         out = None
-    return (out, 200) if out else ({"error": "not_found", "error_vi": "Không thấy phiếu này."}, 404)
+    return (out, 200) if out else ({"error": "not_found", "error_vi": "Không thấy yêu cầu này."}, 404)
 
 
 def admin_post_api(broker_id, signed, ticket_id, body):
@@ -110,4 +110,4 @@ def admin_post_api(broker_id, signed, ticket_id, body):
     except support.SupportError as exc:
         return _err(exc)
     except (TypeError, ValueError):
-        return {"error": "not_found", "error_vi": "Không thấy phiếu này."}, 404
+        return {"error": "not_found", "error_vi": "Không thấy yêu cầu này."}, 404

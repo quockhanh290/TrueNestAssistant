@@ -81,7 +81,7 @@ def test_eleventh_ticket_refused_until_vn_midnight_and_o6_once(world):
                                   notify_ops=lambda p: pytest.fail("không O1 khi quá trần"))
         assert exc.value.code == "daily_limit" and exc.value.extra["n"] == 10
     assert len(raw(world, "SELECT * FROM support_tickets")) == 10
-    assert len(cap) == 1 and cap[0]["text"] == f"Môi giới {B1} · mã {B1} đã chạm trần 10 phiếu hôm nay; tin sau không mở phiếu."
+    assert len(cap) == 1 and cap[0]["text"] == f"Môi giới {B1} · mã {B1} đã chạm trần 10 yêu cầu hôm nay; tin sau không mở yêu cầu mới."
     # 23:59 VN vẫn chặn; 00:00 VN hôm sau mở lại (máy Calgary cách VN 14 giờ: không dùng ngày của máy)
     with pytest.raises(support.SupportError):
         support.create_ticket(B1, "khac", "Vẫn hôm nay giờ VN", now_ts=ts(2026, 12, 7, 23, 59))
@@ -94,13 +94,13 @@ def test_banned_two_per_day_and_one_open(world):
     head = raw(world, "SELECT * FROM support_tickets WHERE id=?", (t["id"],))[0]
     assert (head["category"], head["was_banned"]) == ("khoa", 1)       # bị khoá: luôn danh mục «khoa»
     with pytest.raises(support.SupportError) as exc:
-        support.create_ticket(B1, "khoa", "Phiếu thứ hai khi phiếu đầu còn mở", now_ts=ts(2026, 12, 7, 10))
+        support.create_ticket(B1, "khoa", "Yêu cầu thứ hai khi yêu cầu đầu còn mở", now_ts=ts(2026, 12, 7, 10))
     assert exc.value.code == "open_limit" and exc.value.extra["so"] == t["id"]
     support.set_status(t["id"], "closed", now_ts=ts(2026, 12, 7, 11))
-    t2 = support.create_ticket(B1, "khoa", "Phiếu thứ hai sau khi đóng", now_ts=ts(2026, 12, 7, 12))
+    t2 = support.create_ticket(B1, "khoa", "Yêu cầu thứ hai sau khi đóng", now_ts=ts(2026, 12, 7, 12))
     support.set_status(t2["id"], "closed", now_ts=ts(2026, 12, 7, 13))
     with pytest.raises(support.SupportError) as exc:
-        support.create_ticket(B1, "khoa", "Phiếu thứ ba trong ngày", now_ts=ts(2026, 12, 7, 14))
+        support.create_ticket(B1, "khoa", "Yêu cầu thứ ba trong ngày", now_ts=ts(2026, 12, 7, 14))
     assert exc.value.code == "daily_limit" and exc.value.extra["n"] == 2
 
 
@@ -120,9 +120,9 @@ def test_followup_reopens_and_closed_ticket_takes_no_message(world):
     support.reply(t["id"], "Em sửa rồi ạ", now_ts=ts(2026, 12, 7, 10))
     support.add_message(B1, t["id"], "Link gửi khách vẫn giá cũ", now_ts=ts(2026, 12, 7, 11), notify_ops=o4.append)
     assert support.get(t["id"])["status"] == "new"
-    assert o4 and o4[0]["text"] == f"💬 Phiếu #{t['id']} có tin mới từ Môi giới {B1}:\n«Link gửi khách vẫn giá cũ»"
+    assert o4 and o4[0]["text"] == f"💬 Yêu cầu #{t['id']} có tin mới từ Môi giới {B1}:\n«Link gửi khách vẫn giá cũ»"
     with pytest.raises(support.SupportError) as exc:
-        support.add_message(B2, t["id"], "Phiếu của người khác", now_ts=ts(2026, 12, 7, 12))
+        support.add_message(B2, t["id"], "Yêu cầu của người khác", now_ts=ts(2026, 12, 7, 12))
     assert exc.value.status == 404
     support.set_status(t["id"], "closed", actor="broker", broker_id=B1, now_ts=ts(2026, 12, 7, 12))
     with pytest.raises(support.SupportError) as exc:
@@ -134,7 +134,7 @@ def test_followup_reopens_and_closed_ticket_takes_no_message(world):
 def test_auto_close_after_seven_days_replied_without_message(world):
     t = support.create_ticket(B1, "khac", "Hỏi cách gia hạn gói", now_ts=ts(2026, 12, 1, 9))
     support.reply(t["id"], "Anh vào Cài đặt › Gói ạ", now_ts=ts(2026, 12, 1, 10))
-    other = support.create_ticket(B2, "khac", "Phiếu chưa trả lời", now_ts=ts(2026, 12, 1, 9))
+    other = support.create_ticket(B2, "khac", "Yêu cầu chưa trả lời", now_ts=ts(2026, 12, 1, 9))
     assert support.auto_close(now_ts=ts(2026, 12, 8, 9, 59)) == []
     assert support.auto_close(now_ts=ts(2026, 12, 8, 10, 1)) == [t["id"]]
     assert support.get(t["id"])["status"] == "closed" and support.get(other["id"])["status"] == "new"
@@ -162,11 +162,11 @@ def test_o1_wording_and_photo_count(world):
     ban(world, B1)
     t = support.create_ticket(B1, "khoa", "Em không vi phạm gì", photos=["/media/a.jpg"], now_ts=ts(2026, 12, 7, 9),
                               notify_ops=seen.append, source="bot")
-    assert seen[0]["text"] == (f"🆘 Phiếu #{t['id']} · Tài khoản bị khoá · 🚫 tài khoản bị khoá\nMôi giới {B1} · mã {B1}\n"
+    assert seen[0]["text"] == (f"🆘 Yêu cầu #{t['id']} · Tài khoản bị khoá · 🚫 tài khoản bị khoá\nMôi giới {B1} · mã {B1}\n"
                                "Từ: chat bot, màn —\n«Em không vi phạm gì»\n1 ảnh")
 
 
-# ---------------------------------------------------------------- dữ liệu Báo lỗi PILOTBUG chuyển sang phiếu
+# ---------------------------------------------------------------- dữ liệu Báo lỗi PILOTBUG chuyển sang yêu cầu
 def test_legacy_bug_reports_become_tickets_once(world):
     from db import pilot_bugs
     r = pilot_bugs.create_report(B1, "photo", "Gửi 5 ảnh mà bot lưu 3", source="bot", now_ts=ts(2026, 12, 6, 9))
