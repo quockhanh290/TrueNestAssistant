@@ -310,7 +310,8 @@ class TestLandingBuild(unittest.TestCase):
         card = idx[idx.index('data-k="mkho"'):]
         card = card[:card.index("</button>")]
         self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
-        self.assertNotIn("Premium", card)
+        self.assertNotIn("Premium.", card)   # câu Premium cũ vẫn bỏ; Khanh 07/12: thêm huy hiệu «Premium» nhỏ ở tiêu đề thẻ
+        self.assertEqual(card.count('<i class="pbd">Premium</i>'), 2)
         pre = idx[idx.index('id="plan-pre"'):]
         self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index('class="faq"')])   # nay nằm trong khối nổi bật
         self.assertIn("Your own personal agent page", pre[:pre.index('class="faq"')])

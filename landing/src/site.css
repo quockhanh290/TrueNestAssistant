@@ -701,6 +701,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .shot .li,html:not([data-scheme
 :where(html[data-pg="home"]) .mtabs{display:grid;gap:10px;margin-top:28px}
 :where(html[data-pg="home"]) .mtab{display:grid;gap:3px;text-align:left;min-height:44px;padding:14px 18px;border-radius:18px;background:var(--b-surface);user-select:none;transition:background .2s}
 :where(html[data-pg="home"]) .mtab b{font:700 18px/1.25 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em}
+:where(html[data-pg="home"]) .pbd{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 9px;border-radius:999px;font:600 12px/16px 'Be Vietnam Pro',sans-serif;font-style:normal;letter-spacing:0;white-space:nowrap;background:color-mix(in srgb,var(--acc-orange) 14%,var(--b-surface));color:var(--acc-orange)}
+:where(html[data-pg="home"]) .pfv{margin-top:10px;font-size:14px;color:var(--b-ink-2)}
 :where(html[data-pg="home"]) .mtab .md{color:var(--b-ink-2);font-size:15px;line-height:1.45}
 :where(html[data-pg="home"]) .mtab[aria-selected="true"]{background:color-mix(in srgb,var(--a) 14%,var(--b-surface))}
 :where(html[data-pg="home"]) .mvis{transition:background .12s}
