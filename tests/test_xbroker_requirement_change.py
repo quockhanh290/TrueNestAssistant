@@ -183,7 +183,7 @@ def test_holder_without_fit_is_told_not_blamed(change_db, monkeypatch):
     db.update_client(cid, path=path, bedrooms=4)
     ctx = _Ctx()
     _run_tick(ctx, monkeypatch)
-    assert any(kwargs.get("chat_id") == 2002 and "không còn căn hợp" in kwargs.get("text", "").lower()
+    assert any(kwargs.get("chat_id") == 2002 and "không còn căn phù hợp" in kwargs.get("text", "").lower()
                for _, kwargs in ctx.bot.sent), "N3 phải gửi đúng holder 2002"
 
 
@@ -194,7 +194,7 @@ def test_unfit_proposals_hidden_for_owner_struck_for_proposer(change_db, monkeyp
     db.update_client(cid, path=path, bedrooms=4)
     ctx = _Ctx()
     _run_tick(ctx, monkeypatch)
-    assert any(kwargs.get("chat_id") == 2002 and "không còn căn hợp" in kwargs.get("text", "").lower()
+    assert any(kwargs.get("chat_id") == 2002 and "không còn căn phù hợp" in kwargs.get("text", "").lower()
                for _, kwargs in ctx.bot.sent), "N3 phải gửi đúng proposer 2002"
     summary, _ = feat_match._responses_text_kb(
         get_match_request(rid), db.match.list_responses(rid))
