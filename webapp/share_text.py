@@ -445,6 +445,16 @@ for _key, _values in _R_TEXT.items():
     for _lang, _value in zip(LANGS, _values):
         TEXT[_lang][_key] = _value
 
+_CONSENT_TEXT = {
+    "vi": ("Tôi đồng ý để TrueNest lưu họ tên, số điện thoại và ghi chú này để môi giới hẹn giờ xem căn, theo Chính sách quyền riêng tư.", "Vui lòng tích ô đồng ý để gửi yêu cầu.", "Chính sách quyền riêng tư"),
+    "en": ("I agree that TrueNest keeps this name, phone number and note so the agent can arrange the viewing, as described in the Privacy policy.", "Please tick the consent box to send the request.", "Privacy policy"),
+    "ru": ("Я согласен(-на), чтобы TrueNest сохранил это имя, номер телефона и заметку, чтобы риелтор назначил просмотр, согласно Политике конфиденциальности.", "Отметьте согласие, чтобы отправить запрос.", "Политика конфиденциальности (на английском)"),
+    "zh": ("我同意 TrueNest 按照隐私政策保存此姓名、电话号码和备注，以便经纪人安排看房。", "请勾选同意框后再发送请求。", "隐私政策（英文）"),
+    "ko": ("중개인이 방문 일정을 잡을 수 있도록 TrueNest가 이 이름, 전화번호, 메모를 개인정보 처리방침에 따라 저장하는 데 동의합니다.", "요청을 보내려면 동의란에 체크해 주세요.", "개인정보 처리방침(영문)"),
+}
+for _lang, _words in _CONSENT_TEXT.items():
+    TEXT[_lang].update(dict(zip(("consent_label", "consent_required", "consent_link"), _words)))
+
 # RUIFIX7 C2: the pet-owner note and the fixed words of the "Matches: ..." line on the public page.  vi and en
 # come from db.matching (PET_SMALL_ONLY_NOTE, PET_SMALL_ONLY_NOTE_EN, _FIT_NOTE_LABELS); these are the other three.
 _FIT_TEXT = {

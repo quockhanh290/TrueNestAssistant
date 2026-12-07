@@ -153,6 +153,7 @@ def plan(now, path=None):
     now = float(now)
     renter.migrate(path)
     from db import renter_ended
+    from db import renter_consent
     renter_ended.settle(now, path=path)          # S5/S12 follow-up of any request that ended by another path
     made = 0
     with closing(connect(path)) as conn:
@@ -160,6 +161,8 @@ def plan(now, path=None):
         rows = conn.execute("SELECT * FROM renter_requests").fetchall()
         for raw in rows:
             request = dict(raw)
+            if renter_consent.enabled(path) and not renter_consent.has_current(request["renter_telegram_id"], path):
+                continue
             status = request["status"]
             if status in ("closed", "expired"):
                 asked = conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind=?",

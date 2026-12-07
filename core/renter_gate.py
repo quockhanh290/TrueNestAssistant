@@ -33,7 +33,7 @@ from contextlib import closing
 log = logging.getLogger("rentergate")
 
 MODE_BROKER_LINK, MODE_GROUP, MODE_OPEN = 1, 2, 3
-GATE_GROUP = -3          # renter bot: after the group guard (-5), before the flood gate (-2) and every handler
+GATE_GROUP = -4          # renter bot: after the group guard (-5), before renter consent (-3)
 POSITIVE_TTL = 600
 NEGATIVE_TTL = 60
 GRACE_SECONDS = 24 * 3600

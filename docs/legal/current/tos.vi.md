@@ -3,7 +3,7 @@
 ## 1. Phạm vi áp dụng
 TrueNest cung cấp các dịch vụ dưới đây. Điều khoản sử dụng này áp dụng cho mọi người dùng các dịch vụ đó.
 - **Daisy**: trợ lý AI trên Telegram và mini app dành cho môi giới cho thuê tại Đà Nẵng. Sau khi liên kết tài khoản, môi giới cũng có thể gửi tin cho Daisy qua Zalo hoặc WhatsApp.
-- **Ember**: trợ lý AI trên Telegram dành cho người thuê nhà. Ember hiện chưa mở cho người thuê.
+- **Ember**: trợ lý AI trên Telegram dành cho người thuê nhà. Ember đang mở cho người thuê được môi giới mời.
 - **Trang giới thiệu căn**: trang web môi giới gửi cho khách, xem được mà không cần đăng nhập.
 - **Kho căn công khai**: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.
 
@@ -12,7 +12,7 @@ Bên cung cấp dịch vụ: **TrueNest**. Email liên hệ: hotro@truenest.vn.
 Chính sách quyền riêng tư là một phần của điều khoản này.
 
 ## 2. Điều kiện sử dụng
-Trong giai đoạn hiện tại, TrueNest chỉ mở cho môi giới được mời. Môi giới cần có tài khoản Telegram để sử dụng Daisy. Ember chưa mở cho người thuê.
+Trong giai đoạn hiện tại, TrueNest chỉ mở cho môi giới được mời. Môi giới cần có tài khoản Telegram để sử dụng Daisy. Ember đang mở cho người thuê được môi giới mời.
 
 Người dùng phải từ đủ 18 tuổi trở lên. Môi giới tự chịu trách nhiệm tuân thủ các quy định về hành nghề môi giới. Khi dùng TrueNest cho công việc kinh doanh, bạn xác nhận mình có quyền thay mặt cho cá nhân hoặc tổ chức đó.
 

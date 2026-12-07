@@ -139,6 +139,7 @@ class SharePageHTTPCase(unittest.TestCase):
             "band": "morning",  # UX-FIX2 §2: bắt chọn buổi
             "contact_channel": "call",
             "note": "Buoi sang",
+            "consent": True,
         })
         self.assertEqual(status, 200)
         self.assertEqual(len(db.list_share_bookings(token=self.token)), 1)
@@ -164,7 +165,7 @@ class SharePageHTTPCase(unittest.TestCase):
     def test_preferred_date_keeps_iso_date_and_drops_other_input(self):
         endpoint = f"/s/{self.token}/book"
         common = {"listing_id": self.listing_id, "name": "Lan",
-                  "phone": "0901234567", "contact_channel": "call"}
+                  "phone": "0901234567", "contact_channel": "call", "consent": True}
         preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
         # UX-FIX2 §2: bắt chọn buổi (ngày hợp lệ + buổi được giữ; ngày rác bị bỏ nên thiếu cặp ngày+buổi -> 400, không ghi).
         status, _ = self.request("POST", endpoint, {

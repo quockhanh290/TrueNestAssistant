@@ -3,7 +3,7 @@
 ## 1. Scope
 TrueNest is made of the services below. These terms apply to everyone who uses them.
 - **Daisy**: a Telegram assistant and mini app for rental agents in Da Nang. Agents can also message Daisy through Zalo or WhatsApp after linking their account.
-- **Ember**: an AI assistant on Telegram for renters. Ember is not yet open to renters.
+- **Ember**: an AI assistant on Telegram for renters. Ember is open to renters invited by an agent.
 - **Home pages for clients**: web pages an agent sends to a client; no sign-in needed.
 - **Public home list**: a web page listing homes for rent from TrueNest agents; anyone can view it.
 
@@ -12,7 +12,7 @@ Service provider: **TrueNest**. Contact email: hotro@truenest.vn.
 The Privacy policy is part of these terms.
 
 ## 2. Eligibility
-For now TrueNest is open to invited agents only. Agents need a Telegram account to use Daisy. Ember is not yet open to renters.
+For now TrueNest is open to invited agents only. Agents need a Telegram account to use Daisy. Ember is open to renters invited by an agent.
 
 Users must be 18 or older. Agents are responsible for following the rules that apply to working as an agent. If you use TrueNest for a business, you confirm you are allowed to act for that person or company.
 

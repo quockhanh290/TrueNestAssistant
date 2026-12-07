@@ -93,7 +93,7 @@ khả năng vẫn phải nộp].
 
 ## 6. Căn cứ xử lý và sự đồng ý của bạn
 - Chúng tôi xử lý dữ liệu khi bạn đồng ý. Bạn đồng ý bằng cách bấm nút «Tôi đồng ý» trong bot
-  hoặc mini app; im lặng hay tiếp tục nhắn tin không được coi là đồng ý.
+  hoặc mini app, hoặc tích ô đồng ý trên trang đặt lịch xem; im lặng hay tiếp tục nhắn tin không được coi là đồng ý.
 - Một số xử lý cần để thực hiện thoả thuận với bạn (ví dụ ghi giao dịch và tính phí) hoặc để
   thực hiện nghĩa vụ theo pháp luật (ví dụ lưu chứng từ thanh toán).
 - Bạn đồng ý riêng cho từng mục đích có lựa chọn: nhận tin giới thiệu tính năng; nhận căn tài

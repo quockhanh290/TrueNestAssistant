@@ -87,7 +87,7 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 
 ## 6. Legal basis and your consent
 - We process data with your consent. You consent by tapping "I agree" in the bot or mini
-  app; silence or simply continuing to chat does not count as consent.
+  app, or ticking the consent box on the viewing booking page; silence or simply continuing to chat does not count as consent.
 - Some processing is needed to carry out our agreement with you (for example logging deals
   and calculating fees) or to meet legal duties (for example keeping payment records).
 - Optional purposes need their own consent: feature news; sponsored homes (renters). You can
