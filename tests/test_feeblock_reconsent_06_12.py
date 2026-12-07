@@ -95,3 +95,19 @@ def test_fee_notice_text_uses_the_numbers():
     vi = consent.fee_notice_text({"rate_text": "25%", "window_days": 60}, "vi")
     assert vi == TEXTS["T-RECONSENT-FEE"]["vi"].replace("{rate}", "25%").replace("{days}", "60").replace("<<Pn>>", "Bạn")   # no broker = «bạn»
     assert "{" not in consent.fee_notice_text({"rate_text": "25%", "window_days": 60}, "en")
+
+
+def test_fee_notice_carries_the_numbers_of_the_noticed_version_not_a_stale_cache(db):
+    """FEENOTICE 07/12: another process holds the settings cache (CACHE_SECONDS) with the old rate when the rate
+    changes; the notice must still say the new version's rate."""
+    _old_consent(db, A)
+    broker_terms.accept(A, broker_terms.CURRENT_VERSION, path=db)
+    assert broker_terms.numbers(path=db)["rate_text"] == "30%"      # this process now caches 0.3
+    cached = dict(settings._cache)
+    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings._cache.update(cached)                                    # the "bot process" never saw the write
+    assert broker_terms.numbers(path=db)["rate_text"] == "30%"      # proves the stale cache is real
+    payload = _rows(db, "consent_fee")[0]
+    nums = broker_terms.numbers_for_version(payload["fee_version"], path=db)
+    assert nums["rate_text"] == "25%"
+    assert "25%" in consent.fee_notice_text(nums, "vi", broker_id=A, path=db)

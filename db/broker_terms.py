@@ -246,6 +246,26 @@ def numbers(path=None):
             "grace_days": debt_grace_days(path)}
 
 
+def numbers_for_version(version, path=None):
+    """FEENOTICE 07/12: the numbers of one fee-terms VERSION, read from its fee_terms_versions row (written on the
+    settings transaction), never through the per-process settings cache (which can still hold the old rate for
+    CACHE_SECONDS after another process changed it). No row (the code's base version): settings read after dropping
+    the cache entry."""
+    from . import settings
+    from .deals import debt_grace_days
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT rate, window_days FROM fee_terms_versions WHERE version=?",
+                               (version,)).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+    if row is None:
+        settings._invalidate(path)
+        return numbers(path)
+    pct_text = f"{float(row[0]) * 100:g}".replace(".", ",") + "%"
+    return {"rate_text": pct_text, "window_days": int(row[1]), "grace_days": debt_grace_days(path)}
+
+
 def plan_note_vi(path=None):
     """The sentence every plan card carries (Khanh 01/12): Premium does not include TrueNest clients."""
     from .deal_source import fee_charging_now
