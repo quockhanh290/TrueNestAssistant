@@ -251,6 +251,12 @@ Radar không chậm hơn quá 10%.
 - `/etc/truenest/`: env, registry, khoá sao lưu. Không để tệp nào khác.
 - Đã dọn 13/11: `testrun-13-11` chuyển từ `releases/` sang `scratch/`; xoá 3 thư mục rỗng `staging/one*`.
 
+## Promote DB staging sang prod
+
+Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ kiểm tra; dùng `--into DIR` để tạo
+`DIR/broker_bot.db` và `DIR/photos/` cho diễn tập; chỉ dùng `--apply` khi năm dịch vụ được kiểm tra đều đã dừng
+(thêm `--overwrite` nếu chủ động lưu DB prod cũ thành bản `before-promote`).
+
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
 2. Tạo `/etc/truenest/prod.env` từ `env.example` (`sed s/ENVNAME/prod/g`), điền token, `chown root:truenest`, `chmod 640`. Staging: cổng web 18081, khóa 47841/47842.
@@ -323,6 +329,7 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 `.\start-all.ps1`.
 
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
+- Quy trình dựng lại máy và khôi phục từng loại dữ liệu: [RESTORE.md](RESTORE.md).
 - `backup_r2.sh <env>`: lấy bản sao lưu đã verify (gọi `scripts.backup_db` của bot; thiếu mã bot thì tự sao lưu bằng API backup của SQLite + integrity_check + đếm hàng) cho `broker_bot.db` và `market_cells.db` → tar.zst → mã hoá `openssl aes-256-cbc -pbkdf2` bằng `/etc/truenest/backup.key` → `<env>/db/truenest-<env>-YYYYMMDD-HHMMSS.tar.zst.enc` lên R2; giữ 30 bản mới nhất theo tên. Ảnh gửi tăng dần thành các gói `<env>/photos/photos-*.tar.zst.enc` (tệp trạng thái `<thư mục DB>/backups/.r2_photos_sent`), không xoá gói ảnh cũ. Chỉ lấy hai DB và `photos/`; thư mục `bridge/` (phiên Zalo/WhatsApp) không bao giờ nằm trong danh sách.
 - Chọn công cụ: VPS không có aws/rclone/sqlite3/age, có Python 3.14, openssl, zstd, gpg → S3 SigV4 viết bằng thư viện chuẩn (`r2_tool.py`, kiểm bằng vector thử của AWS: `python3 r2_tool.py selftest`), không cài thêm gì.
 - Trước khi bật: tạo `/etc/truenest/r2.env` từ `r2.env.example` (640 root:truenest, khoá R2 RIÊNG chỉ quyền bucket sao lưu), `openssl rand -base64 48 > /etc/truenest/backup.key` (chủ truenest, 600) và CẤT MỘT BẢN khoá ra ngoài VPS (mất khoá = không giải mã được); rồi `systemctl enable --now truenest-backup.timer truenest-restore-test.timer`. Thiếu một trong ba tệp thì unit tự bỏ qua.
