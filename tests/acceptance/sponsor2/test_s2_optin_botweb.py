@@ -165,9 +165,9 @@ def test_full_notice_button_still_shows_with_zero_credit(rw):
     assert _button_mg(rw, mr) is not None
 
 
-@pytest.mark.parametrize("state", ["off", "renter_off", "already_sent", "cap_full"])
+@pytest.mark.parametrize("state", ["off", "renter_off", "natural_open", "already_sent", "cap_full"])
 def test_bot_button_and_mini_app_agree(rw, app, state):
-    rid, mr, ids, lid = rw.ready(opt_in=(state != "renter_off"))
+    rid, mr, ids, lid = rw.ready(opt_in=(state != "renter_off"), full=(state != "natural_open"))
     if state == "already_sent":
         assert rw.send(B1, mr, lid).get("ok") is True
     if state == "cap_full":

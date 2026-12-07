@@ -100,9 +100,9 @@ def test_one_sponsored_home_per_broker_per_request(rw):
     res = rw.send(B1, mr, other)
     assert res.get("ok") is False and res.get("reason") == "already_sent", res
     assert len(rw.holds(B1)) == 1
-    rid2 = rw.request({"areas": SON_TRA, "district": "Sơn Trà"}, tg=OTHER_TG)
+    rid2, mr2 = rw.full_request(OTHER_TG)
     rw.opt_in(OTHER_TG, True)
-    assert rw.send(B1, rw.mr_of(rid2), other).get("ok") is True, "the limit is per request, not per broker"
+    assert rw.send(B1, mr2, other).get("ok") is True, "the limit is per request, not per broker"
 
 
 def test_listing_the_renter_already_has_cannot_be_sponsored(rw):
@@ -122,6 +122,27 @@ def test_listing_failing_the_round_1_gate_cannot_be_sponsored(rw):
     res = rw.send(B1, mr, thin)
     assert res.get("ok") is False and res.get("reason") == "not_eligible", res
     assert rw.holds() == []
+
+
+# ---- chỉ khi yêu cầu đã đủ chỗ tự nhiên (Khanh 07/12, H9) --------------------------------------------------
+
+def test_free_natural_slot_refuses_with_natural_open_and_keeps_the_credit(rw):
+    rid, mr, ids, lid = rw.ready(full=False)
+    assert not rw.is_full(mr)
+    res = rw.send(B1, mr, lid)
+    assert res.get("ok") is False and res.get("reason") == "natural_open", res
+    assert rw.holds() == [] and [r["kind"] for r in rw.ledger(B1)] == ["grant"]
+    assert rw.credit.available(B1) == 3
+    assert sponsored_block(rw.offers(rid)) is None
+
+
+def test_once_the_round_fills_the_same_broker_may_send(rw):
+    rid, mr, ids, lid = rw.ready(full=False)
+    assert rw.send(B1, mr, lid).get("reason") == "natural_open"
+    rw.ids_f = rw.home(rw.FILLER, 11_800_000, building_name="Pearl", area_m2=67)
+    rw.offer(rw.FILLER, mr, [rw.ids_f])
+    assert rw.is_full(mr)
+    assert rw.send(B1, mr, lid).get("ok") is True, "natural_open is not sticky; it is not 'already_sent'"
 
 
 # ---- công tắc Quản trị -------------------------------------------------------------------------------------------

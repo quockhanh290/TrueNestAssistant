@@ -1,7 +1,7 @@
 """SPONSOR2 — câu chữ nguyên văn (Khanh duyệt 07/12: research mục 11.2, 14, 15; memory dòng cuối «DUYỆT nguyên văn câu
 nháp đợt 2») + cổng nguồn CLAUDE.md (không hex ngoài tokens.css, không fetch( ngoài api.js, bốn trạng thái màn chọn).
-Hai câu CHƯA CÓ («Căn tài trợ là gì?» trả lời gì; báo khi căn bị gỡ/khách tắt lúc đang giữ chỗ) KHÔNG ghim ở đây —
-nháp ở README mục «Câu chờ duyệt».
+Hai câu «Căn tài trợ là gì?» và tin nhả chỗ cho MG: Khanh DUYỆT nguyên văn bản vi 07/12 (popup qua điều phối) →
+ghim vi; bản en vẫn nháp (README).
 
 ACCEPTANCE FILE: Opus viết trước code. Codex không sửa, đổi tên, skip hay xfail; chỉ sửa mã sản phẩm.
 """
@@ -27,6 +27,10 @@ MG_TEXTS = {
     "SC12": ("Khách chưa mở căn quảng cáo {ten_can} sau 7 ngày nên em không trừ credit. Số dư: {n}.",
              {"ten_can": "2PN · Mỹ An", "n": 7},
              "Khách chưa mở căn quảng cáo 2PN · Mỹ An sau 7 ngày nên em không trừ credit. Số dư: 7."),
+    "RELEASED": ("Căn quảng cáo {ten_can} không còn hiện cho khách ({ly_do}) nên em không trừ credit. "
+                 "Số dư khả dụng: {n}.", {"ten_can": "2PN · Mỹ An", "ly_do": "căn đã gỡ", "n": 7},
+                 "Căn quảng cáo 2PN · Mỹ An không còn hiện cho khách (căn đã gỡ) nên em không trừ credit. "
+                 "Số dư khả dụng: 7."),
     "SENT": ("Em đã gửi căn quảng cáo cho khách. {ten_can}. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. "
              "Số dư khả dụng còn {n}.", {"ten_can": "Căn 2PN · Mỹ An", "n": 6},
              "Em đã gửi căn quảng cáo cho khách. Căn 2PN · Mỹ An. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. "
@@ -48,7 +52,13 @@ RENTER_VI = {
     "sponsored_note": ("Căn tài trợ do môi giới trả phí để giới thiệu, luôn có nhãn «Tài trợ», nằm ở mục riêng, "
                        "vẫn hợp nhu cầu của bạn. Bạn bỏ chọn được bất cứ lúc nào."),   # SR3 (thay, 11.2)
     "sponsored_privacy": "Nhận căn tài trợ",              # SR5
+    "sponsored_what": ("Căn tài trợ là căn môi giới trả phí để giới thiệu tới bạn. Căn vẫn phải hợp nhu cầu bạn đã "
+                       "gửi và đủ thông tin như các căn khác, luôn có nhãn «Tài trợ» và nằm ở mục riêng dưới các căn "
+                       "đề xuất, tối đa 3 căn. Căn tài trợ không thay hay đẩy xuống các căn đề xuất thường. Bạn bỏ "
+                       "chọn được bất cứ lúc nào ở Riêng tư & hồ sơ."),   # «Căn tài trợ là gì?» (duyệt 07/12)
 }
+RELEASED_REASONS = {"removed": "căn đã gỡ", "renter_off": "khách đã tắt nhận căn tài trợ",
+                    "closed": "yêu cầu đã đóng"}
 
 
 @pytest.mark.parametrize("name", sorted(MG_TEXTS))
@@ -62,6 +72,15 @@ def test_broker_template_is_verbatim(name):
 @pytest.mark.parametrize("name", sorted(MG_PLAIN))
 def test_broker_plain_text_is_verbatim(name):
     assert need("account.sponsor_text", name) == MG_PLAIN[name]
+
+
+def test_release_reasons_are_verbatim():
+    assert need("account.sponsor_text", "RELEASED_REASONS") == RELEASED_REASONS
+
+
+def test_what_is_it_link_and_answer_are_in_the_renter_pages():
+    src = read("webapp", "static", "v3", "pages-r3-request.js") + read("webapp", "static", "v3", "pages-r3-me.js")
+    assert "sponsored_what" in src, "the «Căn tài trợ là gì?» link shows renter_text sponsored_what (from the API)"
 
 
 def test_sc13_is_the_same_sentence_as_round_1_closed_body():

@@ -27,6 +27,7 @@ Nguồn (mục số lớn thắng mục số nhỏ):
 | renter_page :: `section_is_separate…untouched`, `label_follows_the_renter_language` | 9 (mục riêng), 2.2.4 (không tính vào trần tự nhiên), SR1/SR4, ảnh 05–06 |
 | renter_page :: `at_most_three…`, `one_sponsored_home_per_broker…` | 9, 12 |
 | renter_page :: `listing_the_renter_already_has…`, `listing_failing_the_round_1_gate…` | 2.2.5, 3.3 / `sponsor_rules.listing_gaps` đợt 1 |
+| renter_page :: `free_natural_slot…natural_open…`, `once_the_round_fills…`; optin_botweb :: `agree[natural_open]` | Khanh 07/12 (H9) |
 | renter_page :: `switch_off_hides…`, `switch_defaults_to_off` | 10.3, SA1 |
 | optin_botweb :: 6 ca thẻ nháp + bảng `renter_consent` | 11.1, 11.3, 13; đặc tả RENTERCONSENT 1.4 (chỉ thêm dòng) |
 | optin_botweb :: 3 ca mini app (`/api/renter/profile`, `/request/:id`, `/api/renter/sponsored`) | 11.1, 11.3 (bot = web), 10.3 |
@@ -43,8 +44,8 @@ Nguồn (mục số lớn thắng mục số nhỏ):
     (giữ lựa chọn); chỉ route HTTP từ chối khi tắt. Bảng `renter_consent` theo đặc tả RENTERCONSENT 1.4 (trigger cấm
     UPDATE); nếu nhánh consent chưa gộp thì đợt này tạo bảng idempotent cùng lược đồ.
   - `send(mr_id, broker_id, listing_id, now=None)` → `{"ok": True, "hold_id", "offer_key"}` hoặc
-    `{"ok": False, "reason": R}`, R ∈ `off | renter_off | cap_full | already_sent | no_credit | duplicate |
-    not_eligible | not_found`. Thứ tự kiểm: off → renter_off → already_sent → cap_full → duplicate/not_eligible →
+    `{"ok": False, "reason": R}`, R ∈ `off | renter_off | natural_open | cap_full | already_sent | no_credit | duplicate |
+    not_eligible | not_found`. Thứ tự kiểm: off → renter_off → natural_open (H9) → already_sent → cap_full → duplicate/not_eligible →
     no_credit. Từ chối thì không ghi gì.
   - `release_due(now=None)` — job (gọi trong `renter_tick`): nhả mọi chỗ `held` khi đủ 7 ngày (≥ 7×86400 s từ
     `held_at`) / yêu cầu đóng-hết hạn / khách tắt / căn không còn ở trạng thái còn trống / công tắc tắt. Chạy lại
@@ -73,12 +74,18 @@ Nguồn (mục số lớn thắng mục số nhỏ):
   `{"error": R}`, căn không phải của MG → 403/404. Trang `webapp/static/v3/pages-sponsor.js`, route
   `/sponsor/:mr`, `API.sponsorPick/sponsorSend` trong `api2.js`.
 - **H8 Câu chữ**: MG ở `account/sponsor_text.py` (SC1, SC2, SC5B, SC6, SC7, SC12, SC13 = CLOSED_BODY, SENT,
-  PICK_SCREEN_TITLE, PICK_SEND_BTN, BALANCE_LABEL, TOPUP_BTN, EDIT_BTN; chỗ trống `{gia}`, `{n}`, `{ten_can}`,
-  `{Pn}`); khách ở `renter/renter_text.py` (`sponsored_label|title|optin|note|privacy`; chỉ vi ghim nguyên văn,
+  PICK_SCREEN_TITLE, PICK_SEND_BTN, BALANCE_LABEL, TOPUP_BTN, EDIT_BTN, RELEASED + RELEASED_REASONS `{removed, renter_off, closed}`; chỗ trống `{gia}`, `{n}`, `{ten_can}`,
+  `{Pn}`); khách ở `renter/renter_text.py` (`sponsored_label|title|optin|note|privacy|what`; chỉ vi ghim nguyên văn,
   en/ru/zh/ko phải có nhưng chưa duyệt).
-- **H9 Không bắt «yêu cầu đã đủ» mới được gửi**: nút SC1 chỉ đặt trong tin «đã đủ» (vị trí giao diện), nhưng hàm
-  `send` không từ chối MG còn chỗ tự nhiên. Lý do: nguồn không nói, và chặn thêm không bảo vệ khách. Điều phối hỏi
-  Khanh nếu muốn chặt.
+- **H9 CHỈ gửi khi yêu cầu đã đủ chỗ tự nhiên (Khanh quyết 07/12, popup — thay cách hiểu cũ «không bắt»):**
+  vòng hiện tại đã đủ trần (`lead_priority.held_count(mr, include_renter_asked=False) >= round_state(mr)["cap"]`,
+  cùng điều kiện khiến `hold_slot`/`propose_refusal` trả `full`). Còn chỗ miễn phí → `send` trả
+  `{"ok": False, "reason": "natural_open"}`, không giữ credit, không ghi gì; `full_notice_button` = `None`;
+  `GET /api/sponsor/pick/<mr>` → `state = "natural_open"`; `POST /api/sponsor/send/<mr>` → 409 `natural_open`.
+  `natural_open` không dính: vòng đầy sau đó thì cùng MG gửi được. Thứ tự kiểm (H1) thành: off → renter_off →
+  natural_open → already_sent → cap_full → duplicate/not_eligible → no_credit. Harness: `rw.scene()` mặc định thêm MG
+  tự nhiên thứ năm (B6) để vòng đầy; `scene(full=False)` / `ready(full=False)` để thử còn chỗ; `rw.full_request(tg)`
+  cho yêu cầu thứ hai đã đầy.
 
 ## Mâu thuẫn nguồn (đã chốt theo mục số lớn / memory)
 - Mục 2.2.2–2.2.3 (2 căn, chen từ vị trí 4) ↔ mục 9 + memory: **3 căn, mục riêng** — test theo mục 9.
@@ -93,7 +100,9 @@ Nguồn (mục số lớn thắng mục số nhỏ):
 - Tin bot cho MG khi trừ (SC6) / khi nhả 7 ngày (SC12) và tin «đã gửi» (SENT): chỉ ghim câu, CHƯA ghim việc gửi tin
   (nguồn không nói gửi lúc nào, có gộp không) — đợt code tự đề xuất, điều phối duyệt.
 
-## Câu chờ duyệt (NHÁP — không ghim trong test, điều phối đưa Khanh duyệt)
+## Câu chờ duyệt → Khanh DUYỆT nguyên văn bản vi 07/12 (qua điều phối); test ghim vi, bản en vẫn nháp
+- Câu 1 ghim ở `renter_text` kind `sponsored_what` (vi); trang khách hiện qua link «Căn tài trợ là gì?».
+- Câu 2 ghim ở `account/sponsor_text.RELEASED` + `RELEASED_REASONS` (vi). Lúc gửi tin (gộp hay từng lần) chưa ghim.
 1. Màn «Căn tài trợ là gì?» (link dưới ô tích form + công tắc Riêng tư):
    - vi: «Căn tài trợ là căn môi giới trả phí để giới thiệu tới bạn. Căn vẫn phải hợp nhu cầu bạn đã gửi và đủ thông
      tin như các căn khác, luôn có nhãn «Tài trợ» và nằm ở mục riêng dưới các căn đề xuất, tối đa 3 căn. Căn tài trợ

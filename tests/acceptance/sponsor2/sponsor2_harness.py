@@ -121,13 +121,41 @@ class SWorld(CWorld):
         rules = prod("db.sponsor_rules")
         return rules.listing_gaps(self.db.get_listing(lid), now=self.clock.t)
 
+    # ---- natural round: FULL by default (Khanh 07/12, H9) ---------------------------------------------
+    FILLER = B6
+
+    def scene(self, tg=RENTER_TG, lang="vi", full=True):
+        """Sample D (4 natural brokers) + with full=True a fifth natural broker (B6) so the round reaches its cap of
+        5 (LEAD_BROKERS_PER_ROUND) — the only state in which a sponsored home may be sent (H9)."""
+        rid, mr, ids = super().scene(tg=tg, lang=lang)
+        self._last_ids = ids
+        if full:
+            ids["f"] = self.home(self.FILLER, 11_800_000, building_name="Pearl", area_m2=67, pet_policy="allowed",
+                                 available_from=vn_date(self, 3), furnishing="full", bathrooms=2)
+            self.offer(self.FILLER, mr, [ids["f"]])
+        return rid, mr, ids
+
+    def full_request(self, tg, lang="vi"):
+        """A second renter request whose natural round is full: the same five natural brokers send."""
+        rid = self.request({"areas": SON_TRA, "district": "Sơn Trà"}, tg=tg, lang=lang)
+        mr = self.mr_of(rid)
+        ids = self._last_ids
+        for uid, key in ((H, "e"), (M, "b"), (T, "c"), (L, "a"), (self.FILLER, "f")):
+            self.offer(uid, mr, [ids[key]])
+        return rid, mr
+
+    def is_full(self, mr):
+        lp = prod("db.lead_priority")
+        state = lp.round_state(mr, self.clock.t)
+        return lp.held_count(mr, include_renter_asked=False) >= state["cap"]
+
     # ---- one ready scene ------------------------------------------------------------------------------
-    def ready(self, opt_in=True, switch=True, credits=3, sponsor=B1):
+    def ready(self, opt_in=True, switch=True, credits=3, sponsor=B1, full=True):
         """Sample D (10 natural homes not needed: 5 natural homes, 4 brokers) + one more broker with an eligible
         listing and credits. Returns rid, mr, ids, sponsor listing id."""
         if switch:
             self.switch(True)
-        rid, mr, ids = self.scene()
+        rid, mr, ids = self.scene(full=full)
         if opt_in:
             self.opt_in(RENTER_TG, True)
         lid = self.good_home(sponsor)

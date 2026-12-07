@@ -40,9 +40,9 @@ def test_available_zero_refuses_with_no_credit_even_when_total_is_one(rw):
     """10.4: số dư khả dụng 1, MG có 1 chỗ đang giữ → gửi thêm bị từ chối (SC7)."""
     rid, mr, ids, lid, _ = _sent(rw, credits=1)
     assert rw.credit.available(B1) == 0
-    rid2 = rw.request({"areas": SON_TRA, "district": "Sơn Trà"}, tg=OTHER_TG)
+    rid2, mr2 = rw.full_request(OTHER_TG)
     rw.opt_in(OTHER_TG, True)
-    res = rw.send(B1, rw.mr_of(rid2), lid)
+    res = rw.send(B1, mr2, lid)
     assert res == {"ok": False, "reason": "no_credit"} or (res.get("ok") is False and res.get("reason") == "no_credit")
     assert len(rw.holds(B1)) == 1 and [r["kind"] for r in rw.ledger(B1)] == ["grant"]
 
