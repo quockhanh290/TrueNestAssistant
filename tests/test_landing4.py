@@ -613,8 +613,8 @@ def test_khanh_approved_en_step3_and_client_view_tab_06_12():
         "confirmed. With this process, your contact details are shared only with the agent of the home you chose, "
         "after they confirm a viewing time with you.")
     demos = (src / "js" / "home-3.js").read_text(encoding="utf-8")
-    # Khanh 07/12: tên tab en đổi «Client view» -> «Personal agent page» (khớp tên trong app, broker_page_copy.py PKG)
-    assert '"only": "Personal agent page"' in demos and demos.count('"tab": "Personal agent page"') == 5
+    # Khanh 07/12: tên tab en «Client view» -> «Personal agent page» -> «My personal agent page» (khớp i18n-en.js)
+    assert '"only": "My personal agent page"' in demos and demos.count('"tab": "My personal agent page"') == 5
     assert "Client view" not in demos
 
 

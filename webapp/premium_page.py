@@ -47,7 +47,7 @@ TEXTS = {
                  "Priority over Free for renters from TrueNest",
                  "Instant alerts when a new home matches a client",
                  "Search in plain language",
-                 "Chinese, Korean and Russian supported too",
+                 "Compose client messages in Chinese, Korean and Russian too",
                  "Unlimited cross-agent requests",
                  "Message templates: ready-made and your own",
                  "Statistics Dashboard: revenue, commission, monthly trends",
