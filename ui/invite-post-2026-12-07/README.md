@@ -120,4 +120,4 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 - Bìa vuông (1b, v1) thêm câu giới thiệu idx.002 để người xem biết Daisy là ai.
 - Ảnh màn: `tools/clear_corners.py` làm trong suốt nền kem ở 4 góc ngoài khung điện thoại (trên nền cam của bìa bị lộ).
 
-- 06/12 (2): Khanh «Mini app là của TrueNest, Daisy chỉ là bot của TrueNest» → câu bìa đổi sang N3, nhãn «Bot Daisy» (N4), ảnh 3 dọc đổi sang idx.010. N3, N4 chờ duyệt.
+- 06/12 (2): Khanh «Mini app là của TrueNest, Daisy chỉ là bot của TrueNest» → câu bìa đổi sang N3, nhãn «Bot Daisy» (N4), ảnh 3 dọc đổi sang idx.010. Khanh duyệt N3, N4 nguyên văn 06/12; giữ tiêu đề bìa idx.001.
