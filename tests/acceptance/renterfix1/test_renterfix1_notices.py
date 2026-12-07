@@ -104,4 +104,4 @@ def test_k4_first_booking_message_has_no_old_time(app, rw):
     bot = rw.tick()
     texts = rw.told(bot)
     assert len(texts) == 1
-    assert prod("renter.renter_text").get("notice_booked", "en", details="x").split("x")[0].strip() in texts[0]
+    assert "confirmed your viewing" in texts[0].split("\n")[0]      # RENTERCOPY 07/12 B3: the new booked message

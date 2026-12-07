@@ -1,5 +1,6 @@
 """Transport and final eligibility checks for renter notices."""
 import datetime as dt
+import html
 import json
 from zoneinfo import ZoneInfo
 
@@ -13,6 +14,10 @@ from renter import renter_text
 from core.utils import webapp_url
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
+# Notices sent as HTML: their copy carries <b>button names</b> (RENTERCOPY 07/12); every slot is escaped by renter_text.get.
+HTML_KINDS = frozenset((renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals", "notice:times_sent",
+                        "notice:booked", "notice:viewing_changed", "notice:declined", "notice:broker_silent",
+                        "notice:round_full", "notice:expired"))
 def _at(value, lang="vi"):
     return renter_text.stamp_text(dt.datetime.fromtimestamp(float(value or 0), VN), lang)
 
@@ -27,9 +32,9 @@ def _new_request_markup(lang):
         renter_text.get("btn_new_request", lang), callback_data="rb:new:go")]])
 
 
-def _round_full_buttons(request_id, lang):
+def _round_full_buttons(request_id, lang, more="—"):
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
+        [InlineKeyboardButton(renter_text.get("btn_request_more_n", lang, more=more),
                               callback_data="rb:more:" + request_id)],
         [InlineKeyboardButton(renter_text.get("btn_offers", lang),
                               web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))],
@@ -73,7 +78,23 @@ def _cancelled_home_key(request_id, viewing_id):
 def _price_tail(lang, broker, payload, request_id=None):
     name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "") if broker else ""
     extra = renter_text.booked_price_lines(lang, name, dict(payload, request_id=request_id))
-    return ("\n" + "\n".join(extra)) if extra else ""
+    return ("\n" + "\n".join(html.escape(line, quote=False) for line in extra)) if extra else ""
+
+
+def _booked_body(lang, broker, titles, payload):
+    """RENTERCOPY 07/12 (B3): who confirmed, then time / homes / phone on their own lines, then the reminders and where
+    to say "can't make it". A line with nothing to show is left out."""
+    name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "") if broker else ""
+    lines = [renter_text.get("notice_booked_head", lang, broker=name) if name
+             else renter_text.get("notice_booked_head_noname", lang),
+             "🕒 " + html.escape(_at(payload.get("slot_at"), lang), quote=False)]
+    homes = ", ".join(x for x in titles if x)
+    if homes:
+        lines.append("🏠 " + html.escape(homes, quote=False))
+    if broker and broker["phone"]:
+        lines.append("📞 " + html.escape(str(broker["phone"]), quote=False))
+    lines.append(renter_text.get("notice_booked_tail", lang, btn=renter_text.get("prep_view_schedule", lang)))
+    return "\n".join(lines)
 
 
 def _content(row, request):
@@ -89,7 +110,7 @@ def _content(row, request):
         from renter.feat_renter import keep_ask_content
         body, markup = keep_ask_content(request["id"], lang)
         if payload.get("expired"):
-            body = renter_text.get("notice_expired", lang) + "\n\n" + body
+            body = renter_text.get("notice_expired_short", lang) + "\n\n" + body
         return body, markup
     if kind == "notice:debrief_ask":
         from renter.feat_renter import debrief_ask_content
@@ -179,8 +200,13 @@ def _content(row, request):
         return body, _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:round_full":
-        return (renter_text.get("notice_round_full", lang),
-                _round_full_buttons(request["id"], lang))
+        # RENTERCOPY 07/12 (B11): how many agents answered (this round's cap) and how many one more round opens
+        from db import lead_priority
+        ids = json.loads(request["match_request_ids"] or "[]") if "match_request_ids" in request.keys() else []
+        cap = lead_priority.round_state(ids[0], _now())["cap"] if ids else "—"
+        more = lead_priority.brokers_per_round()
+        return (renter_text.get("notice_round_full", lang, n=cap, more=more),
+                _round_full_buttons(request["id"], lang, more))
     if kind == "notice:no_offer":
         # KHO 05/11: one message; with matching homes in the stock it carries the area price line and the stock button.
         from renter import renter_stock
@@ -215,7 +241,8 @@ def _content(row, request):
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:declined":
         # RENTERFIX5 T4: say what to do next; the agent stays unnamed (privacy rule of the declined notice)
-        return (renter_text.get("notice_declined", lang) + "\n\n" + renter_text.get("notice_declined_next", lang),
+        gap = " " if lang in renter_text.COPY0707_LANGS else "\n\n"     # RENTERCOPY 07/12 (B6): one paragraph
+        return (renter_text.get("notice_declined", lang) + gap + renter_text.get("notice_declined_next", lang),
                 _button(renter_text.get("btn_offers", lang), "/offers/" + request["id"]))
     if kind == "notice:broker_silent":
         return renter_text.get(kind.replace(":", "_"), lang), _button(
@@ -239,13 +266,14 @@ def _content(row, request):
                 details.append(broker["phone"])
         details.extend(x for x in titles if x)
         if previous:     # RENTERFIX1 K4: a re-confirmed viewing says it replaces the old time
-            return renter_text.get("notice_booked_changed", lang, details=" · ".join(details),
+            return renter_text.get("notice_booked_changed", lang, details=" · ".join(details), at=details[0],
                                    old=_at(previous, lang)) + _price_tail(lang, broker, payload, request["id"]), _button(
                 renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
-        body = renter_text.get("notice_booked", lang, details=" · ".join(details))
-        name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "") if broker else ""
-        extra = renter_text.booked_price_lines(lang, name, dict(payload, request_id=request["id"]))       # KHO-RULE 39, 57
-        return (body + ("\n" + "\n".join(extra) if extra else "")), _button(
+        if lang in renter_text.COPY0707_LANGS:
+            body = _booked_body(lang, broker, titles, payload)
+        else:
+            body = renter_text.get("notice_booked", lang, details=" · ".join(details))
+        return body + _price_tail(lang, broker, payload, request["id"]), _button(       # KHO-RULE 39, 57
             renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
     if kind == "notice:viewing_changed":
         cancelled = bool(payload.get("cancelled"))
@@ -271,7 +299,7 @@ async def _renter_tick(ctx):
         try:
             text, markup = _content(row, request)
             kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}
-            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals", "notice:times_sent"):
+            if row["kind"] in HTML_KINDS:
                 kwargs["parse_mode"] = "HTML"
             await ctx.bot.send_message(**kwargs)
         except Exception as exc:

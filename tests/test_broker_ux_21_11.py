@@ -107,4 +107,4 @@ def test_renter_confirm_card_drops_blank_move_in_in_every_language(monkeypatch, 
         assert "—" not in body, (lang, body)
     body, _ = feat_renter._step_view({"language": "en", "token": "t", "step": "confirm",
                                       "parsed_fields": dict(parsed, move_in="2026-12-01")})
-    assert "move-in 01/12" in body
+    assert "move in 01/12" in body          # RENTERCOPY 07/12 A9: the "Here's what I understood" card

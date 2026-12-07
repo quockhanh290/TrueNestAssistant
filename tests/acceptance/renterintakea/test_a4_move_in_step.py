@@ -9,6 +9,12 @@ import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ria_harness import (ASK_MOVE_IN, MOVE_IN_BUTTONS, VN, buttons, datas, env, first_of_month, prod,  # noqa: E402,F401
                          vn_today)
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _real_move_in_step(env):
+    env.auto_move_in = False        # RENTERCOPY 07/12: this file looks at the date step itself
 
 
 def _to_area_done(env, uid, lang):
@@ -37,18 +43,17 @@ def test_a4_button_path_asks_move_in_after_area(env):
         labels = [t for t, d in buttons(out) if d and d.startswith("rb:mi:")]
         assert labels == MOVE_IN_BUTTONS[lang], (lang, labels)
         assert env.draft(uid)["step"] == "move_in", env.draft(uid)
-    # Guard in the same test (it is green on main by itself): the written path keeps its 4 turns.
-    # The written path keeps its 4 turns: a full text without a date goes straight to the confirm card.
+    # RENTERCOPY 07/12 (Khanh): the written road asks the move-in date too when the text gave none.
     out = env.say(881420, "Cần thuê căn 2 phòng ngủ ở Sơn Trà, giá dưới 15 triệu", "vi")
-    assert env.draft(881420)["step"] == "confirm" and not _move_in_buttons(out), out
-    # ...and a text missing only the area goes area -> confirm, never move_in
+    assert env.draft(881420)["step"] == "move_in" and _move_in_buttons(out), out
+    # ...and a text missing the area goes area -> move_in
     out = env.say(881421, "Cần thuê căn 2 phòng ngủ giá dưới 15 triệu", "vi")
     area_done = [d for d in datas(out) if d.startswith("rb:area:") and d.endswith(":done")]
     pick = [d for d in datas(out) if d.startswith("rb:area:") and d.endswith(":sontra")]
     assert pick and area_done, out
     env.tap(881421, pick[0], "vi")
     env.tap(881421, area_done[0], "vi")
-    assert env.draft(881421)["step"] == "confirm", env.draft(881421)
+    assert env.draft(881421)["step"] == "move_in", env.draft(881421)
 
 
 def test_a4_each_choice_sets_the_vietnam_date(env):

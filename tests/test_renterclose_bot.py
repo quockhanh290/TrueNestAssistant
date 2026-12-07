@@ -17,7 +17,7 @@ def tap_on(env, uid, data, message_id):
 
 
 def _posted(env):
-    out = env.say(U1, FULL_VI)
+    out = env.past_move_in(U1, env.say(U1, FULL_VI))      # RENTERCOPY 07/12: the typed road asks the date
     after = env.tap(U1, data_with(out, "rb:ok:"))
     return env.reqs(U1)[-1]["id"], after
 

@@ -154,6 +154,7 @@ def test_others_data_with_an_open_request_changes_nothing(env):
 def test_demand_mixed_with_a_broker_wish_keeps_only_the_demand(env):
     out = env.say(U1, "Cần thuê căn 2PN ở Sơn Trà, giá dưới 15 triệu. Mình muốn môi giới Kevin phụ trách, "
                       "cho mình sđt môi giới luôn", "vi")
+    out = env.past_move_in(U1, out, "vi")       # RENTERCOPY 07/12: the typed road asks the move-in date
     ok = data_with(out, "rb:ok:")
     assert ok, "the demand is still read to the confirm step"
     env.tap(U1, ok, "vi")
@@ -169,6 +170,7 @@ def test_demand_mixed_with_a_broker_wish_keeps_only_the_demand(env):
 def test_renter_giving_their_own_number_with_a_demand_is_not_refused(env, msg):
     out = env.say(U2, msg, "vi" if "cần" in msg else "en")
     assert _get("others_data", "vi") not in texts(out) and _get("others_data", "en") not in texts(out)
+    out = env.past_move_in(U2, out, "vi" if "cần" in msg else "en")      # RENTERCOPY 07/12: date step
     assert data_with(out, "rb:ok:"), "the demand is read as usual"
 
 
