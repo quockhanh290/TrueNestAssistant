@@ -900,6 +900,7 @@ ROUTES = [
           lambda r: api2.cancel_deal_api(r.broker, r.p["deal"]), idempotent=True),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(
         r.broker, first_name=r.auth_user.get("first_name"))),
+    Route("GET", "/api/credit", lambda r: api.get_credit_api(r.broker)),
     Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
           r.broker, r.body.get("tier"))),
     Route("GET", "/api/admin/reviews", lambda r: api_admin.get_reviews_api(
@@ -1488,6 +1489,76 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "state": "pending", "count": debt["count"],
                                     "total_vnd": debt["total_vnd"]})
 
+    def _credit_topup(self, query, path):
+        """POST one raw transfer image for manual sponsored-credit review; never sends it to AI."""
+        broker_id = self._auth(query)
+        if not broker_id:
+            return self._unauthorized()
+        if not db.gate.sponsor_topup_open():
+            return self._json(403, {"error": "sponsor_closed"})
+        try:
+            amount = int(query.get("amount", ""))
+        except (TypeError, ValueError):
+            amount = -1
+        options = db.gate.sponsor_topup_options()
+        option = next((row for row in options if row["amount_vnd"] == amount), None)
+        if not option:
+            return self._json(400, {"error": "bad_amount"})
+        if db.sponsor_credit.pending_topup(broker_id):
+            return self._json(409, {"error": "topup_pending"})
+        refusal = consent_refusal(broker_id, "POST", path, getattr(self, "_ops_session", False))
+        if refusal:
+            return self._json(*refusal)
+        ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
+        if ctype not in ("image/jpeg", "image/png", "image/webp"):
+            raise BadRequest({"error": "unsupported_media_type",
+                              "error_vi": "Chỉ nhận ảnh bill (JPG, PNG, WEBP)."}, status=415)
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length",
+                              "error_vi": "Kích thước ảnh bill không hợp lệ."}) from None
+        if length < 1:
+            raise BadRequest({"error": "empty_photo", "error_vi": "Ảnh bill đang trống."})
+        if length > photos.MAX_PHOTO_BYTES:
+            raise BadRequest({"error": "too_large", "error_vi": "Ảnh quá lớn (tối đa 10 MB)."}, status=413)
+        refusal = broker_write_refusal(broker_id, "POST", path)
+        if refusal:
+            return self._json(*refusal)
+        raw = self.rfile.read(length)
+        self._body_read = True
+        if len(raw) != length:
+            raise BadRequest({"error": "incomplete_body", "error_vi": "Ảnh bill tải lên chưa đủ."})
+        try:
+            from io import BytesIO
+            from PIL import Image
+            with Image.open(BytesIO(raw)) as image:
+                image.verify()
+        except Exception:
+            raise BadRequest({"error": "invalid_image",
+                              "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
+        from account import admin_billing, sponsor_topup
+        with self.server.fee_bill_lock("credit:%s" % broker_id):
+            if db.sponsor_credit.pending_topup(broker_id):
+                return self._json(409, {"error": "topup_pending"})
+            sent_at = admin_billing.bill_sent_now()
+            topup_id = db.sponsor_credit.create_topup(
+                broker_id, amount, option["credits"], db.gate.sponsor_price_vnd(), sent_at)
+            if topup_id is None:
+                return self._json(409, {"error": "topup_pending"})
+            topup = db.sponsor_credit.get_topup(topup_id)
+            sent = sponsor_topup.send_topup_bill(broker_id, topup, raw)
+            if sent != "sent":
+                db.sponsor_credit.decide_topup(
+                    topup_id, "reject", expected_sent_at=sent_at, actor="send_failed")
+                status = 503 if sent == "admin_not_configured" else 502
+                if status == 503:
+                    return self._json(503, {"error": sent, "error_vi": "Chưa cấu hình admin nhận bill."})
+                return self._json(502, {"error": "bill_send_failed",
+                                        "error_vi": "Chưa gửi được bill cho admin. Thử lại sau ít phút."})
+            return self._json(200, {"ok": True, "state": "pending", "amount_vnd": amount,
+                                    "credits": option["credits"]})
+
     def _renter_tgphoto(self, value):
         """Serve one signed, still-authorized renter offer photo. SECFIX15b M11: the bytes come from a small
         in-memory cache once fetched (the token and the offer are still checked on every request), and at most
@@ -1715,6 +1786,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._upload_zalo_qr(query)
         if method == "POST" and path == "/api/pay/bill":
             return self._pay_bill(query, path)
+        if method == "POST" and path == "/api/credit/topup":
+            return self._credit_topup(query, path)
         if method == "POST":
             match = re.fullmatch(r"/api/deal/([^/]+)/fee-bill", path)
             if match:

@@ -23,6 +23,14 @@ DAY = 86400
 ADMIN = 99021
 
 
+def _photos(n):
+    from media.listing_photos import add_entry
+    entries = []
+    for i in range(n):
+        entries = add_entry(entries, telegram_file_id="f%d" % i)
+    return entries
+
+
 def full_listing(now, **parsed_extra):
     parsed = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456", "bedrooms": 2,
               "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
@@ -31,7 +39,7 @@ def full_listing(now, **parsed_extra):
     parsed.update(parsed_extra)
     parsed = {k: v for k, v in parsed.items() if v is not None}
     return {"id": 1, "status": "active", "parsed": parsed,
-            "photos": [{"telegram_file_id": "f%d" % i} for i in range(3)],
+            "photos": _photos(3),
             "confirmed_at": now - 2 * DAY, "updated_at": now - 2 * DAY}
 
 
@@ -58,7 +66,7 @@ def test_monthly_costs_are_not_required(rules):
 def test_two_photos_and_no_area(rules):
     now = time.time()
     lst = full_listing(now, area_m2=None)
-    lst["photos"] = lst["photos"][:2]
+    lst["photos"] = _photos(2)
     g = rules.listing_gaps(lst, now=now)
     assert g["ok"] is False
     assert g["missing"] == ["photos", "area_m2"]

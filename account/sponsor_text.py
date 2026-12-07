@@ -1,0 +1,18 @@
+"""Approved broker-facing text for sponsored-listing credit."""
+
+TOPUP_INTRO = "Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = {gia} ₫. Credit không hết hạn."
+TOPUP_TITLE = "Nạp credit quảng cáo"
+TRANSFER_HEAD = "Chuyển khoản tới"
+PICK_TITLE = "Chọn ảnh chuyển khoản"
+PICK_SUB = "Chỉ 1 ảnh chụp màn hình giao dịch."
+SEND_BTN = "Gửi ảnh chuyển khoản"
+WAIT_TITLE = "Đã gửi ảnh chuyển khoản, chờ duyệt"
+CLOSED_TITLE = "Chưa mở nạp credit"
+CLOSED_BODY = "Hiện TrueNest chưa mở quảng cáo căn ạ."
+SC10 = "💳 Yêu cầu nạp credit: {mg} · {so_tien} ₫ = {n} credit."
+SC11 = "Đã cộng {n} credit quảng cáo. Số dư: {tong}."
+
+TOPUP_REJECTED = "{Pn} kiểm tra lại giúp em nhé, em chưa thấy tiền nạp credit về 😅 {Pn} gửi lại ảnh chuyển khoản giúp em 📸"
+ADMIN_CONFIRM_ON = "Bật căn tài trợ? Môi giới sẽ nạp được credit quảng cáo."
+ADMIN_CONFIRM_OFF = "Tắt căn tài trợ? Màn nạp credit sẽ ẩn; số dư của môi giới giữ nguyên."
+PAYSAFE_BODY = ""

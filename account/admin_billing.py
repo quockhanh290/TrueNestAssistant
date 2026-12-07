@@ -52,6 +52,12 @@ def bill_token(sent_at):
 
 def decide_bill(action, deal_id, token=None, path=None):
     """Decide only the bill send identified by *token*."""
+    if str(deal_id).startswith("credit:"):
+        raw_id = str(deal_id)[7:]
+        if not raw_id.isdigit():
+            return _result(False, "not_found", "Yêu cầu nạp này không còn nữa.")
+        from account import sponsor_topup
+        return sponsor_topup.decide(action, int(raw_id), token, path=path)
     if str(deal_id).startswith("many:"):
         group = db.get_bill_group(deal_id, path=path)
         if not group:

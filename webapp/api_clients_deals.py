@@ -1206,7 +1206,7 @@ def get_profile_api(broker_id, first_name=None):
         stats["deals_this_month"] = int(db.deals.month_summary(broker_id)["count"])
     except Exception:
         stats["deals_this_month"] = 0
-    return {
+    profile = {
         "name": (b.get("name") or "").strip() or db.brokers.broker_display_name(b) or b.get("username") or "",
         "first_name": (first_name or "").strip(),
         "phone": b.get("phone") or "",
@@ -1231,7 +1231,12 @@ def get_profile_api(broker_id, first_name=None):
         "bridges": bridge_links.link_status(broker_id),
         # CONTACTSET 29/11: Cài đặt › Thông tin liên lạc (Telegram / Zalo / WhatsApp + công tắc hiện trên /s/).
         "contacts": broker_contacts.view(b),
-    }, 200
+    }
+    profile["sponsor_credit"] = {
+        "available": db.sponsor_credit.available(broker_id),
+        "show": db.gate.sponsor_enabled() or db.sponsor_credit.has_history(broker_id),
+    }
+    return profile, 200
 
 
 def set_test_tier_api(broker_id, tier):

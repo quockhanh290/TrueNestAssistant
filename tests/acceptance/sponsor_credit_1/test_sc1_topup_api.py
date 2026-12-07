@@ -293,3 +293,12 @@ def test_profile_carries_the_credit_line(ww):
     _set("SPONSOR_ENABLED", True)
     status, body = call(ww, "GET", "/api/profile")
     assert body["sponsor_credit"] == {"available": 7, "show": True}
+
+
+def test_db_package_exposes_sponsor_credit_in_a_fresh_process():
+    """Regression (07/12 shots): the live server answered 500 because db.sponsor_credit was only reachable after a
+    test imported the submodule. A fresh interpreter must see it through `import db` alone."""
+    import subprocess
+    code = "import db, webapp.api, webapp.api_clients_deals; print(callable(db.sponsor_credit.available))"
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and r.stdout.strip().endswith("True"), r.stderr[-600:]

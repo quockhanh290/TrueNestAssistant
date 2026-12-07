@@ -151,6 +151,7 @@ from . import settings
 from . import reply_log
 from . import pilot_bugs
 from . import support
+from . import sponsor_credit  # SPONSOR1: callers use db.sponsor_credit without importing the submodule
 
 from .clients import (
     CLIENT_STATUSES,

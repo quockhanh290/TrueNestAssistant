@@ -38,7 +38,7 @@ Tên hằng/chỗ trống dùng trong test: `TOPUP_INTRO` ({gia}), `SC10` ({mg},
   tài trợ và không trừ credit của căn chưa được mở.»; «Giá căn tài trợ»; «Nạp tối thiểu»; tiêu đề nhóm con «Căn tài trợ».
 - SC5 ngắn: «Thiếu {trường}» (UI/bot thêm «⚠ » phía trước); nhiều trường nối «, »; ảnh ghi «ảnh (cần 3)».
 
-**CHỜ KHANH DUYỆT (đề xuất, đặt trong `sponsor_text.py`, đánh dấu `# CHO DUYET`; đổi chữ không đổi test hành vi):**
+**Khanh DUYỆT 07/12 (popup, cả ba câu đề xuất dưới đây, nguyên văn; trước đó đánh dấu `# CHO DUYET` trong `sponsor_text.py`):**
 - `TOPUP_REJECTED` (tin MG khi Từ chối): «{Pn} kiểm tra lại giúp em nhé, em chưa thấy tiền nạp credit về 😅 {Pn} gửi lại
   ảnh chuyển khoản giúp em 📸» + nút «Nạp credit» mở `/v3/credit`.
 - `ADMIN_CONFIRM_ON` «Bật căn tài trợ? Môi giới sẽ nạp được credit quảng cáo.» · `ADMIN_CONFIRM_OFF` «Tắt căn tài trợ?
