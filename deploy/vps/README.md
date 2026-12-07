@@ -359,6 +359,7 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 Sáu chủ đề: Cần xử lý, Hệ thống, Báo cáo, Cung, Cầu, Sweep (mẫu `ui/mock-opsthread-2026-11-29/`). Chưa bật thì mọi tin gửi như cũ.
 1. BotFather > bot ops > Bot Settings > bật **Threaded mode**.
 2. Trên VPS, một lần: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.ops_topics --env-file /etc/truenest/ops.env ensure`. Lệnh kiểm `getMe.has_topics_enabled`, tạo chủ đề còn thiếu, ghi `ops_topics.json` trong `OPS_ALERT_DIR`, in `OPS_TOPIC_HE_THONG=<id>` và `OPS_TOPIC_SWEEP=<id>` (không in token) cho phiên Radar đặt env. Chạy lại an toàn (không tạo trùng); `show` chỉ đọc tệp.
+   Chủ đề thêm sau (ví dụ «Hỗ trợ» 07/12): bot ops tự chạy `ensure-missing` mỗi lần khởi động (deploy env của bot ops khởi động lại nó), chỉ tạo chủ đề còn thiếu khi chủ đề đã bật, không gọi getMe (TGFIX 07/12).
 3. Tắt khẩn cấp: `OPS_TOPICS=0` trong ops.env (hoặc xoá `ops_topics.json`). Chủ đề bị xoá tay: lần gửi kế tiếp gặp "thread not found" tự tạo lại đúng 1 lần.
 4. Tin có nút callback của bot môi giới vẫn đi bot môi giới (chat đó không có chủ đề), không kèm thread id.
 
