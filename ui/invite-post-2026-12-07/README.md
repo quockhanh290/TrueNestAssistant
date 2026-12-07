@@ -27,7 +27,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 
 | # | Tệp | Câu (nguồn) | Màn app |
 |---|-----|-------------|---------|
-| v1 | `v1-bia.png` | idx.001 + idx.002 + gg.lead | 3 màn mini app: Căn hộ, chi tiết căn, Khách |
+| v1 | `v1-bia.png` | idx.001 + N3 + gg.lead | 3 màn mini app: Căn hộ, chi tiết căn, Khách |
 | v2 | `v2-dang-can.png` | idx.016 + idx.075 | `mg-listings` + `mg-listings-detail` |
 | v3 | `v3-khop-khach.png` | idx.009 + idx.010 | `v5-match-sel` (Căn hợp với khách) + `v5-review` (Xem lại trước khi gửi) |
 | v4 | `v4-ho-so-khach.png` | idx.037 + idx.038 | `mg-clients` + `mg-clients-detail` |
@@ -48,7 +48,7 @@ Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 
 | 2 | Tiếp nhận và chuẩn hóa tin cho thuê | idx.016 |
 | 2 | Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn. | idx.075 |
 | 3 | Khớp yêu cầu tự động | idx.009 |
-| 3 | Daisy ghi nhận yêu cầu của từng khách… danh sách khách đang tìm. | idx.019 |
+| 3 | Khớp tiêu chí của khách thuê với danh sách nhà bạn đang quản lý theo thời gian thực. | idx.010 (thay idx.019 06/12 vì màn là mini app) |
 | 4 | Tạo trang chia sẻ thông tin cho thuê chuyên nghiệp | idx.020 |
 | 4 | Trang giới thiệu căn chuyên nghiệp gửi cho khách: … nút gọi và đặt lịch xem | idx.082 |
 | 5 | Quản lý và xác nhận lịch xem | idx.022 |
@@ -66,6 +66,8 @@ Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 
 | Mã | Câu (vi) | Chỗ dùng |
 |----|----------|----------|
 | N1 | Nhãn «Mini app TrueNest» (thay «Mini app» trên mọi điện thoại) | ảnh 2, 3, 5 và bộ vuông |
+| N3 | TrueNest là hệ thống quản lý dành cho môi giới cho thuê nhà tại Đà Nẵng, gồm mini app TrueNest và bot Daisy trên Telegram. | 3 bìa (thay idx.002), caption — Khanh 06/12: «Mini app là của TrueNest, Daisy chỉ là bot của TrueNest» |
+| N4 | Nhãn «Bot Daisy» (thay «Bot Telegram») | ảnh 2, 3, 5 bộ dọc |
 | N2 | Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào. | ảnh 6, v8 (thay hd.017 «Mini app của Daisy…» theo ý Khanh 06/12) |
 | M1 | Mở truenest.vn và bấm «Tham gia nhóm thử nghiệm». | Ảnh 6, dưới nút |
 | M2 | Mời anh chị môi giới cho thuê nhà ở Đà Nẵng dùng thử TrueNest, đợt đầu tiên. | Caption, dòng đầu |
@@ -86,7 +88,7 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 >
 > Bạn tập trung chốt khách. Vận hành để Daisy lo. *(idx.001)*
 >
-> Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Sắp xếp tin đăng, khớp nhu cầu khách thuê, quản lý lịch xem và theo dõi giao dịch. *(idx.002)*
+> **[N3]** TrueNest là hệ thống quản lý dành cho môi giới cho thuê nhà tại Đà Nẵng, gồm mini app TrueNest và bot Daisy trên Telegram.
 >
 > • Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn. *(idx.075)*
 > • Lưu thông tin khách thuê, tiêu chí tìm nhà và gợi ý căn hợp với từng khách *(idx.081)*
@@ -117,3 +119,5 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 - Mọi chữ Daisy trong ảnh có icon robot đứng trước, giống landing (`.bot-i`, mask chép từ `landing/src/site.css`).
 - Bìa vuông (1b, v1) thêm câu giới thiệu idx.002 để người xem biết Daisy là ai.
 - Ảnh màn: `tools/clear_corners.py` làm trong suốt nền kem ở 4 góc ngoài khung điện thoại (trên nền cam của bìa bị lộ).
+
+- 06/12 (2): Khanh «Mini app là của TrueNest, Daisy chỉ là bot của TrueNest» → câu bìa đổi sang N3, nhãn «Bot Daisy» (N4), ảnh 3 dọc đổi sang idx.010. N3, N4 chờ duyệt.
