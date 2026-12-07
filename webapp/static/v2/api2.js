@@ -619,6 +619,8 @@
     renterUnskip: function (id, key) { return request('POST', '/api/renter/offers/' + seg(id) + '/unskip', null, { key: key }); },
     renterRequestMore: function (id) { return request('POST', '/api/renter/offers/' + seg(id) + '/more', null, {}); },
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
+    renterAsk: function (id, key, body) { return request('POST', '/api/renter/offers/' + seg(id) + '/home/' + seg(key) + '/ask', null, body || {}); },
+    renterAskList: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key) + '/ask'); },
     /** KHO 05/11: GET /api/renter/stock/<rid> -> {lang, texts, read_only, request, items}; POST .../ask {keys} -> {ok, count, next}. */
     renterStock: function (id) { return request('GET', '/api/renter/stock/' + seg(id)); },
     renterStockAsk: function (id, keys, seenPrices) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys, seen_prices: seenPrices || {} }); },

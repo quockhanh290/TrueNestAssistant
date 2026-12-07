@@ -274,6 +274,37 @@ def migrate(path=None):
             PRIMARY KEY(request_id, page)
         );
 
+        CREATE TABLE IF NOT EXISTS renter_questions (
+            id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            renter_telegram_id INTEGER NOT NULL,
+            broker_id INTEGER NOT NULL,
+            listing_id TEXT NOT NULL,
+            home_key TEXT NOT NULL,
+            lang TEXT NOT NULL,
+            preset TEXT,
+            question_src TEXT NOT NULL,
+            question_vi TEXT,
+            answer_vi TEXT,
+            answer_tr TEXT,
+            status TEXT NOT NULL DEFAULT 'queued'
+                CHECK(status IN ('queued','sent_to_broker','answered','expired','broker_unreachable','cancelled')),
+            broker_msg_id INTEGER,
+            prompt_msg_id INTEGER,
+            renter_delivery TEXT,
+            created_at REAL NOT NULL,
+            delivered_at REAL,
+            answered_at REAL,
+            reminded_at REAL,
+            ops_at REAL
+        );
+        CREATE INDEX IF NOT EXISTS idx_rq_request_status ON renter_questions(request_id, status);
+        CREATE INDEX IF NOT EXISTS idx_rq_home ON renter_questions(request_id, listing_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_rq_due ON renter_questions(status, delivered_at)
+            WHERE status IN ('queued','sent_to_broker');
+        CREATE INDEX IF NOT EXISTS idx_rq_broker_msg ON renter_questions(broker_id, broker_msg_id);
+        CREATE INDEX IF NOT EXISTS idx_rq_broker_prompt ON renter_questions(broker_id, prompt_msg_id);
+
         CREATE TABLE IF NOT EXISTS send_queue (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             kind TEXT NOT NULL,

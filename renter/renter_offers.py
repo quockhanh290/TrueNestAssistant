@@ -903,7 +903,12 @@ def home_page(row, key, now, photo_token=None):
                 "selectable": not home["gone"] and reason is None,
                 "in_shortlist": listing["id"] in shortlisted and not home["gone"],
             })
-            return {"home": detail, "texts": _page_texts(lang, home["cheaper_by_vnd"] is not None)}
+            from renter import renter_askq
+            detail["askq"] = renter_askq.block(row, key, detail, now)
+            texts = _page_texts(lang, home["cheaper_by_vnd"] is not None)
+            if detail["askq"]:
+                texts.update(detail["askq"].get("texts") or {})
+            return {"home": detail, "texts": texts}
     return None
 
 

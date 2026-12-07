@@ -13,6 +13,7 @@ from renter import renter_kept
 from renter import renter_profile
 from renter import renter_stock
 from renter import renter_hub
+from renter import renter_askq
 from geo.market_cells import market_for_request
 from db.core import _now
 
@@ -159,6 +160,21 @@ def get_offer_home(tg_id, request_id, offer, now=None, photo_token=None):
     row = renter_rules.owned_request(tg_id, request_id)
     result = renter_offers.home_page(row, offer, now, photo_token) if row else None
     return (result, 200) if result else ({"error": "not_found"}, 404)
+
+
+def post_offer_ask(tg_id, request_id, offer, body, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    return renter_askq.ask(row, offer, body, now) if row else ({"error": "not_found"}, 404)
+
+
+def get_offer_ask(tg_id, request_id, offer, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    if not row:
+        return {"error": "not_found"}, 404
+    result = renter_askq.list_items(row, offer, now)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 
 def post_shortlist(tg_id, request_id, body, now=None):
