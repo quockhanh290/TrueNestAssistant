@@ -34,7 +34,13 @@ python ui/invite-post-2026-12-07/tools/render.py
 | v5 | `v5-lich-xem.png` | idx.022 + idx.014 | `vw-list` (Lịch xem) + `vw-outcome` (Kết quả buổi xem) |
 | v6 | `v6-da-ngon-ngu.png` | idx.045 + idx.012 | `post-vi` (Bài đăng) + trang khách nhận (EN) |
 | v7 | `v7-lien-moi-gioi.png` | idx.041 + idx.042 | `xb-board` + `xb-open` (Đề xuất nhận được) |
-| v8 | `v8-tham-gia.png` | idx.117, U1–U3, idx.071, N2, gg.join, M1 | — |
+| v8 | `v8-trang-khach-nhan.png` (thêm 07/12) | idx.020 + idx.021 | `v5-s-list` + `v5-s-book` (trang /s/ khách nhận, tiếng Anh) |
+| v9 | `v9-gui-trong-chat.png` (thêm 07/12) | idx.039 + idx.040 | `inl-type` + `inl-sent` (gõ @Daisy trong chat với khách), cắt dải trống giữa màn bằng `tools/compact_chat.py` |
+| v10 | `v10-daisy-trong-nhom.png` (thêm 07/12) | idx.047 + idx.048 | landing KHÔNG có màn mẫu → dựng bằng `tools/capture_group.py`: nhóm «Môi giới cho thuê Đà Nẵng» (tên, thành viên, tin của «Trần Minh Quân» là minh hoạ) + tin riêng Daisy. Dòng «Từ nhóm “…”» đúng code (`core/group_intake.listing_origin_line`, `intake/feat_intake._confirm_summary`); thân thẻ chép từ màn mẫu b1 của landing, số đổi 0900000101 |
+| v11 | `v11-trang-moi-gioi.png` (thêm 07/12) | idx.034 + idx.035 | `mk-list` + `mk-detail` (trang môi giới cá nhân) |
+| v12 | `v12-tham-gia.png` (trước 07/12 là v8) | idx.117, U1–U3, idx.071, N2, gg.join, M1 | — |
+
+07/12 Khanh hỏi «còn thiếu tính năng nào chưa có ảnh», chọn thêm 4 (trang khách nhận, gửi trong chat, Daisy trong nhóm, trang môi giới cá nhân). Số trang đổi «/ 06» → «/ 10». Câu đều là câu landing, không có câu mới. **Chưa duyệt 4 ảnh mới.** Chưa làm: Dashboard (Premium), tin trùng, nhắc tin cũ, chất lượng tin, chia sẻ có kiểm soát.
 
 Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 thật; các màn `mg-*` là ảnh chụp app thật, dữ liệu minh hoạ), chụp bằng `tools/capture_gallery.py`. Bỏ màn `b1-detail` vì có số 0901234567 trông như số thật. Mọi chân ảnh 2–7: idx.057 + truenest.vn.
 
