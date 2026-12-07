@@ -4,8 +4,8 @@
   "en": "<span class=\"pg-nw\">You close the deals.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy does <span class=\"pg-nw\">the rest.</span>"
  },
  "idx.002": {
-  "vi": "TrueNest là hệ thống quản lý dành cho môi giới cho thuê nhà tại Đà Nẵng, gồm mini app TrueNest và bot <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy trên Telegram.",
-  "en": "TrueNest is a management system for rental agents in Da Nang, made of the TrueNest mini app and the <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy bot on Telegram."
+  "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
+  "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a smart rental portfolio management system, Daisy makes your work more professional every day."
  },
  "idx.003": {
   "en": "<b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app."
