@@ -631,7 +631,7 @@ def _contrast(script_dir):
 def test_contrast_script_on_mock_palettes_has_zero_failures():
     outp = _contrast(CONTRAST.parent)
     assert "TONG SO CAP TRUOT: 0" in outp, outp[-2000:]
-    for name in ("Claude kem cam", "Claude kem muc", "Claude olive", "Claude xanh danh mục"):
+    for name in ("Claude kem cam", "Claude kem muc", "Claude olive", "Claude xanh kho"):
         assert outp.count(name) >= 2, name + " thiếu dòng sáng/tối trong kết quả"
 
 
@@ -639,14 +639,14 @@ def test_contrast_on_v3_tokens_has_zero_failures(tmp_path):
     """Chạy đúng contrast.py trên tokens.css của v3 (data-scheme đổi sang data-theme cho bộ đọc, chỉ 4 bộ Claude)."""
     src = CONTRAST.read_text(encoding="utf-8")
     src, n = re.subn(r"^PALS = \{.*\}$", "PALS = {'cl': 'Claude kem cam', 'clm': 'Claude kem muc', "
-                     "'clo': 'Claude olive', 'clb': 'Claude xanh danh mục'}", src, count=1, flags=re.M)
+                     "'clo': 'Claude olive', 'clb': 'Claude xanh kho'}", src, count=1, flags=re.M)
     assert n == 1
     (tmp_path / "contrast.py").write_text(src, encoding="utf-8")
     css = (V3 / "tokens.css").read_text(encoding="utf-8").replace("data-scheme", "data-theme")
     (tmp_path / "tokens-palettes.css").write_text(css, encoding="utf-8")
     outp = _contrast(tmp_path)
     assert "TONG SO CAP TRUOT: 0" in outp, outp[-3000:]
-    for name in ("Claude kem cam", "Claude kem muc", "Claude olive", "Claude xanh danh mục"):
+    for name in ("Claude kem cam", "Claude kem muc", "Claude olive", "Claude xanh kho"):
         assert re.search(name + r"\s+light", outp) and re.search(name + r"\s+dark", outp), name
 
 
