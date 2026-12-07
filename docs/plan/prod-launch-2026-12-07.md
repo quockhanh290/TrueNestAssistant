@@ -58,6 +58,7 @@ Ai làm: **Codex** (code theo đặc tả) · **Agent** (Sonnet đo/kiểm, Opus
 | P9 | Bill chuyển khoản không qua AI (quyết Q1 04/12) | `account/bill_vision.py` **vẫn gọi Anthropic** (đã xác minh dòng 22, 62). Đổi: ảnh bill chỉ tới admin qua bot ops; test: không có lời gọi `api.anthropic.com` trên đường bill | Codex. Bắt buộc trước khi **thu tiền thật** |
 | P10 | Lỗi nhỏ đã biết: phiếu báo lỗi ghi version «unknown», form «Mã môi giới —», dòng phí lệch thẻ | Mỗi lỗi 1 test đỏ→xanh + ảnh 390px | Codex |
 | P11 | Tầng test | Tầng nhanh 57 tệp xanh + `pytest tests --ignore=tests/acceptance -n 4` xanh trên commit cắt; bộ đêm gần nhất không có đỏ mới so với bộ trước | Máy (bộ đêm) · Agent đọc tóm tắt |
+| P12 | Phục hồi khi VPS chết, phương án A (Khanh chọn 07/12): sao lưu `/etc/truenest` mã hoá lên R2, DB mỗi giờ, `RESTORE.md` + `rebuild_host.sh`, diễn tập 1 lần trên VPS thuê theo giờ | Diễn tập ra số phút thật; `restore_r2` đạt trên máy mới; xem `vps-down-recovery-2026-12-07.md` | Codex · Khanh duyệt thuê VPS thử |
 
 ### 2b. Nên xong (không chặn cắt, chặn «mở rộng»)
 
