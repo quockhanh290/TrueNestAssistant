@@ -250,6 +250,39 @@ def _circle(img, cx, cy, r, color):
     _pill(img, (cx - r, cy - r, cx + r, cy + r), color)
 
 
+def _mark(img, x, y, size):
+    """TrueNest Rc mark (webapp/static/brand/truenest-mark-small.svg, viewBox 64): clay rounded square + white roof
+    and two-and-a-half waves, drawn at SS supersampling with round caps."""
+    n = size * SS
+    k = n / 64.0
+    layer = Image.new("RGB", (n, n), C.PRIMARY)
+    mask = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, n - 1, n - 1), radius=round(16 * k), fill=255)
+
+    def tf(px, py):
+        return ((32 + (px - 32) * 0.904) * k, (32 + (py - 32) * 0.904) * k)
+
+    def stroke(pts, width, alpha):
+        top = Image.new("L", (n, n), 0)
+        d = ImageDraw.Draw(top)
+        pts = [tf(*q) for q in pts]
+        w = width * 0.904 * k
+        d.line(pts, fill=alpha, width=round(w), joint="curve")
+        for qx, qy in (pts[0], pts[-1]):
+            d.ellipse((qx - w / 2, qy - w / 2, qx + w / 2, qy + w / 2), fill=alpha)
+        layer.paste(Image.new("RGB", (n, n), (255, 255, 255)), (0, 0), top)
+
+    def wave(x0, y0, cx, cy, x1, y1):
+        return [((1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1)
+                for t in [i / 24 for i in range(25)]]
+
+    stroke([(12, 22), (32, 8), (52, 22)], 5.5, 255)
+    stroke(wave(14.1, 32.5, 32, 37.5, 49.9, 32.5), 4.5, 255)
+    stroke(wave(16.2, 43, 32, 48, 47.8, 43), 4.5, 209)
+    stroke(wave(18.3, 53.5, 32, 58.5, 45.7, 53.5), 4.5, 163)
+    img.paste(layer.resize((size, size), Image.LANCZOS), (x, y), mask.resize((size, size), Image.LANCZOS))
+
+
 # ---------------------------------------------------------------- photos
 def load_photo(url):
     """PIL image of a listing photo: a local /media/ file, or our own R2 public URL. Raises on anything else."""
@@ -328,8 +361,7 @@ def render(spec, photo_loader=load_photo):
     # brand pill (.o1 .top): left 40 top 36, padding 10 22 10 10, mark 46 round, gap 14, 600 30px
     bw = text_width("TrueNest", "body600", 30)
     _pill(img, (40, 36, 40 + 10 + 46 + 14 + bw + 22, 36 + 66), C.SURFACE)
-    _circle(img, 40 + 10 + 23, 36 + 33, 23, C.PRIMARY)
-    draw.text((40 + 10 + 23, 36 + 33), "T", font=_font(FAMILIES["num700"][0], 26), fill=C.ON_PRIMARY, anchor="mm")
+    _mark(img, 40 + 10, 36 + 10, 46)
     draw_text(draw, 40 + 10 + 46 + 14, _baseline(36 + 33 - 15, "body600", 30, 30), "TrueNest", "body600", 30, C.INK)
 
     # status chip (.o1 .chip): right 40 top 40, padding 12 24, 600 28px
