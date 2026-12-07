@@ -46,7 +46,7 @@ if [[ ! -s "$src_db" ]]; then
   exit 1
 fi
 
-# Refuse before backup_database() writes its allowed snapshot under staging/backups.
+# Refuse before creating the private snapshot in this script's temporary workspace.
 if [[ "$mode" == "apply" ]]; then
   services=("truenest-bot@$dst" "truenest-web@$dst" "truenest-renter@$dst"
             "truenest-bot@$src" "truenest-renter@$src")
@@ -68,10 +68,50 @@ work_dir="$tmp_root/result"
 mkdir -p "$work_dir/photos"
 work_db="$work_dir/broker_bot.db"
 
-backup_db="$({ cd "$TN_APP"; "$TN_PY" -c \
-  'import sys; from scripts.backup_db import backup_database; print(backup_database(sys.argv[1])[0])' \
-  "$src_db"; })"
-cp -p "$backup_db" "$work_db"
+"$TN_PY" - "$src_db" "$work_db" <<'PY'
+import sqlite3
+import sys
+from pathlib import Path
+
+
+def table_row_counts(conn):
+    names = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+    ).fetchall()
+    return {
+        name: conn.execute(
+            'SELECT COUNT(*) FROM "' + name.replace('"', '""') + '"'
+        ).fetchone()[0]
+        for (name,) in names
+    }
+
+
+source_path, snapshot_path = sys.argv[1:]
+source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+source = sqlite3.connect(source_uri, uri=True)
+try:
+    # Keep the expected counts and SQLite backup on one committed snapshot.
+    source.execute("BEGIN")
+    expected_counts = table_row_counts(source)
+    snapshot = sqlite3.connect(snapshot_path)
+    try:
+        source.backup(snapshot)
+    finally:
+        snapshot.close()
+finally:
+    source.close()
+
+with sqlite3.connect(snapshot_path) as snapshot:
+    integrity = snapshot.execute("PRAGMA integrity_check").fetchone()[0]
+    if integrity != "ok":
+        raise SystemExit("source snapshot integrity_check failed: " + str(integrity))
+    actual_counts = table_row_counts(snapshot)
+if actual_counts != expected_counts:
+    raise SystemExit(
+        "source snapshot table row counts differ: expected %r, got %r"
+        % (expected_counts, actual_counts)
+    )
+PY
 if [[ -d "$src_dir/photos" ]]; then
   rsync -a "$src_dir/photos/" "$work_dir/photos/"
 fi
