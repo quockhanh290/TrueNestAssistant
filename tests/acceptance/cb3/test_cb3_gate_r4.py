@@ -95,6 +95,8 @@ def words(key, lang):
 
 
 def says(text, key, lang):
+    if key == "notice_booked" and lang in rt().COPY0707_LANGS:
+        key = "notice_booked_tail"      # RENTERCOPY 07/12 (B3): vi/en build the booked message from head/lines/tail
     return all(part in text for part in words(key, lang))
 
 
@@ -1089,7 +1091,8 @@ def test_booking_the_same_broker_again_goes_the_whole_way(app, rw):
     live = [v for v in rw.viewings(L) if v["status"] == "scheduled"]
     assert len(live) == 1 and live[0]["id"] == rw.intent(s.rid, L)["viewing_id"]
     told = rw.told(ticks(rw, rw.bot()))
-    assert len(told) == 1 and "14:00" in told[0] and NAMES[L] in told[0], told
+    # RENTERCOPY 07/12 (B4, Khanh duyệt): "Giờ xem đã đổi sang {at} (thay cho {old})" names the time, not the agent
+    assert len(told) == 1 and "14:00" in told[0] and "09:00" in told[0], told
 
 
 def test_booking_again_on_a_telegram_contact_makes_no_second_client(app, rw):

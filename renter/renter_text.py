@@ -1429,8 +1429,13 @@ def get(kind, lang, **slots):
     if kind not in KINDS:
         raise KeyError(kind)
     template = _TEXT.get(lang, _EN)[kind]
+    if lang == "vi" and kind in _NO_DOUBLE_CAN_KINDS:
+        template = _home_no_double_can(template, slots.get("home"))
+        home = str(slots.get("home") or "")
+        slots = dict(slots, home_up=home[:1].upper() + home[1:], home_low=home[:1].lower() + home[1:])
     safe = {name: html.escape(str(value)) for name, value in slots.items()}
     defaults = {name: "—" for name in SLOTS_EXAMPLE}
+    defaults.update(setting_slots(template, lang))      # RENTERCOPY 07/12: numbers from the live settings
     defaults.update(safe)
     return template.format_map(defaults)
 
@@ -3763,3 +3768,256 @@ RENTERGATE_OPS_NO_GROUP = ("Cổng khách thuê đang ở chế độ 2 nhưng m
 
 def rentergate_text(lang):
     return _RENTERGATE.get(lang, _RENTERGATE["en"])
+
+
+# RENTERCOPY 07/12 (Khanh duyệt cả bảng 07/12/2026, review-06-12/review-renter-copy-2026-12-07.md): the renter bot's
+# Vietnamese and English lines, word for word from the «Đề xuất» columns. ru / zh / ko keep their old lines until a
+# reviewed translation exists (new keys read the English line there; the bot only uses the new layouts in vi / en).
+# Numbers (edits, days, hours) are slots filled from the live settings / constants by get(), never written in the copy.
+COPY0707_LANGS = ("vi", "en")
+_COPY0707 = {
+    "vi": {
+        "greeting": "Xin chào, mình là Ember của TrueNest 👋 Mình giúp [[you]] tìm nhà thuê ở Đà Nẵng, miễn phí: "
+                    "[[you]] nói nhu cầu, mình gửi tới các môi giới có căn khớp, rồi [[you]] chọn căn và giờ xem. "
+                    "Số điện thoại của [[you]] chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.\n\n"
+                    "[[You]] muốn nói nhu cầu theo cách nào?",
+        "choose_lang": "[[You]] dùng ngôn ngữ nào? / Which language do you prefer?",
+        "btn_mode_text": "Viết một tin (nhanh nhất)", "btn_mode_ask": "Mình hỏi, [[you]] chọn",
+        "ask_text": "[[You]] viết nhu cầu thuê trong một tin, bằng tiếng Việt, English, Русский, 中文 hay 한국어 đều được. "
+                    "Càng chi tiết, căn gửi tới càng sát; thiếu gì mình sẽ hỏi thêm. Ví dụ: \"Căn hộ 2PN ở Sơn Trà, "
+                    "tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi chó nhỏ, gần biển, yên tĩnh.\"",
+        "understood_prefix": "Mình đã hiểu: {fields}.",
+        "ask_budget_missing": "Còn thiếu ngân sách: [[you]] thuê tối đa bao nhiêu mỗi tháng? Bấm số gần nhất hoặc gõ số "
+                              "(ví dụ 12 triệu).",
+        "ask_bedrooms": "[[You]] cần mấy phòng ngủ? Chọn một hoặc nhiều, rồi bấm Xong.",
+        "ask_area": "Mình đang tìm nhà ở Đà Nẵng. [[You]] muốn ở khu vực nào? Chọn một hoặc nhiều khu vực rồi bấm Xong.",
+        "ask_move_in": "[[You]] muốn vào ở khi nào? (để mình ưu tiên căn trống đúng lúc)",
+        "summary_v2": "Mình đã hiểu nhu cầu của [[you]] như sau:\n🏠 {need}\nĐúng chưa? Bấm <b>{send}</b> để mình gửi tới "
+                      "các môi giới có căn khớp.",
+        "summary_beds": "{beds} phòng ngủ", "summary_max_month": "tối đa {price}/tháng",
+        "edit_note_miniapp": "Gửi rồi [[you]] vẫn sửa được (tối đa {edits_max} lần) trong mini app, cho tới khi [[you]] "
+                             "gửi giờ rảnh cho môi giới.",
+        "btn_post": "Gửi nhu cầu", "btn_edit": "Viết lại", "btn_cancel": "Hủy",
+        "saved_next": "Mình đã gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn [[you]] tại đây; "
+                      "nếu sau {no_offer_wait} chưa có, mình sẽ báo lại và gợi ý các căn đang có sẵn. Nhu cầu này có "
+                      "hiệu lực {request_days} ngày, tới {until}.",
+        "saved": "Đã gửi nhu cầu thuê của [[you]] ✅",
+        "saved_edit_hint": "[[You]] có thể xem và sửa nhu cầu trong mini app (tối đa {edits_max} lần, trước khi [[you]] "
+                           "gửi giờ rảnh): bấm <b>Xem / sửa nhu cầu</b> bên dưới.",
+        "request_code": "Mã nhu cầu (đọc cho hỗ trợ khi cần): <code>{code}</code>",
+        "khostart_intro": "[[You]] đang xem: {home}. Mình đã điền sẵn nhu cầu từ căn này. [[You]] kiểm tra rồi bấm {send}, "
+                          "hoặc sửa lại.",
+        "mhand_intro": "[[You]] đã lưu {n} căn từ trang của {broker}:\n{homes}\n\nMình đã điền sẵn nhu cầu từ căn đầu "
+                       "tiên. [[You]] kiểm tra rồi bấm {send}; các căn đã lưu sẽ vào danh sách của [[you]].",
+        "kho_a1_sent": "Đã gửi cho {n} môi giới. Môi giới chốt giờ xong là mình nhắn [[you]] ngay.",
+        "kho_a1_no_broker": "Mình đã lưu yêu cầu, nhưng hiện chưa môi giới nào của căn này nhận lịch xem. Mình sẽ tìm căn "
+                            "khác cho [[you]] và nhắn khi có.",
+        "notice_proposals": "Chào [[you]] 👋 Có {n} căn mới hợp nhu cầu của [[you]]. Bấm <b>So sánh đề xuất</b> để xem.",
+        "notice_booked_head": "Môi giới {broker} đã xác nhận lịch xem 🎉",
+        "notice_booked_head_noname": "Môi giới đã xác nhận lịch xem 🎉",
+        "notice_booked_tail": "Mình sẽ nhắc [[you]] tối hôm trước và {soon_wait} trước giờ xem. Không đi được? Bấm "
+                              "<b>{btn}</b> để báo lại.",
+        "notice_booked_changed": "Giờ xem đã đổi sang {at} (thay cho {old}). Mình sẽ nhắc theo giờ mới.",
+        "notice_viewing_cancelled": "Lịch xem lúc {at} đã bị hủy. [[You]] bấm <b>Đặt lịch khác</b> để chọn giờ mới, "
+                                    "mình sẽ gửi lại cho môi giới.",
+        "notice_declined": "Rất tiếc, một môi giới không nhận được lịch xem này. Các căn khác của [[you]] vẫn giữ nguyên.",
+        "notice_declined_next": "[[You]] mở <b>So sánh đề xuất</b> để chọn căn hoặc giờ khác nhé.",
+        "notice_broker_silent": "Một môi giới chưa trả lời yêu cầu xem nhà của [[you]] sau {silent_hours} giờ. Mình vẫn "
+                                "chờ thêm; tới {expire_hours} giờ mà chưa có tin thì yêu cầu này hết hạn. [[You]] có thể "
+                                "gửi giờ rảnh cho môi giới khác ngay trong <b>So sánh đề xuất</b>.",
+        "notice_broker_silent_many": "{n} môi giới chưa trả lời yêu cầu xem nhà của [[you]] sau {silent_hours} giờ. Mình "
+                                     "vẫn chờ thêm; tới {expire_hours} giờ mà chưa có tin thì các yêu cầu này hết hạn. "
+                                     "[[You]] có thể gửi giờ rảnh cho môi giới khác ngay trong <b>So sánh đề xuất</b>.",
+        "notice_invite_expired": "Rất tiếc, môi giới chưa phản hồi trong {expire_hours} giờ nên yêu cầu xem này đã hết "
+                                 "hạn. [[You]] chọn môi giới hoặc căn khác nhé.",
+        "notice_slots_gone": "Các giờ rảnh [[you]] gửi đã quá sát (môi giới cần ít nhất {lead_hours} tiếng để xác nhận) "
+                             "nên chưa dùng được. [[You]] chọn giúp mình giờ mới nhé.",
+        "notice_nudge": "[[You]] có căn đề xuất từ hôm qua mà chưa lưu căn nào. Ưng căn nào [[you]] bấm lưu rồi chọn giờ "
+                        "rảnh; chưa ưng thì sửa nhu cầu để mình tìm sát hơn.",
+        "notice_round_full": "Đã có đủ {n} môi giới trả lời nhu cầu của [[you]] (mình giới hạn để không làm phiền). Muốn "
+                             "thêm lựa chọn, bấm <b>Mở thêm {more} môi giới</b>.",
+        "btn_request_more_n": "Mở thêm {more} môi giới",
+        "notice_no_offer_stock": "Chưa có môi giới nào gửi đề xuất, nhưng nhu cầu của [[you]] vẫn đang mở. Trong lúc chờ, "
+                                 "TrueNest đã có sẵn các căn khớp.",
+        "notice_no_offer_stock_ask": "[[You]] xem thử nhé?",
+        "near_invite_prompt": "Các môi giới có căn khớp hoàn toàn đều đã trả lời. Còn {n} môi giới có căn gần hợp: cao "
+                              "hơn ngân sách tối đa {pct}%, hoặc ở quận sát khu [[you]] chọn. Mình mời họ nhé?",
+        "notice_expired": "Yêu cầu thuê nhà của [[you]] đã hết hạn sau {request_days} ngày. [[You]] vẫn đang tìm nhà? "
+                          "Bấm <b>Tạo yêu cầu mới</b>, mình tìm tiếp ngay.",
+        "notice_expired_short": "Yêu cầu thuê nhà của [[you]] đã hết hạn.",
+        "followup_progress_ask": "Căn {home}: [[you]] đang ở bước nào rồi?",
+        "deal_check_ask": "Căn {home} [[you]] đã xem, giờ tới đâu rồi?",
+        "limit_7d": "[[You]] đã tạo đủ {week_limit} nhu cầu trong 7 ngày gần đây nên chưa tạo thêm được. [[You]] có thể "
+                    "sửa nhu cầu đang mở trong mini app, hoặc quay lại sau {date}.",
+        "not_text": "Mình chưa đọc được ảnh, tệp hay tin nhắn thoại. [[You]] gõ nhu cầu thành chữ giúp mình nhé, ví dụ "
+                    "\"2PN Sơn Trà, tối đa 15 triệu\".",
+        "open_need_first": "[[You]] đang có một nhu cầu mở ({summary}). Muốn tìm căn khác, [[you]] đóng nhu cầu này "
+                           "trước, hoặc sửa nó trong mini app.",
+        "cannot_answer": "Mình chưa trả lời được câu này. Mình giúp được: ghi nhu cầu thuê, cho [[you]] xem căn được đề "
+                         "xuất và đặt lịch xem với môi giới. Bấm <b>Mở yêu cầu</b> bên dưới để xem nhu cầu của [[you]].",
+        "stale": "Nút này đã cũ. [[You]] bấm /start để mình đưa [[you]] về nhu cầu hiện tại.",
+        "draft_expired": "Bản nháp đã hết hạn nên mình xoá rồi. [[You]] bấm /start để viết lại, chỉ mất vài giây.",
+        "unread_request": "Mình chưa đọc ra nhu cầu trong tin này. [[You]] thử viết lại theo mẫu \"2PN Sơn Trà, tối đa 15 "
+                          "triệu\", hoặc bấm một mục bên dưới.",
+        "too_fast": "Mình nhận được nhiều tin liền nhau. [[You]] chờ khoảng một phút rồi gửi tiếp nhé.",
+        "error_generic": "Xin lỗi, mình gặp lỗi. [[You]] thử bấm lại một lần nữa; nếu vẫn lỗi, [[you]] gõ /start để bắt "
+                         "đầu lại.",
+        "debrief_note_or_request_ask": "Tin này giống một yêu cầu thuê mới. [[You]] muốn lưu làm ghi chú hay tạo yêu cầu mới?",
+    },
+    "en": {
+        "greeting": "Hi, I'm Ember from TrueNest 👋 I help you find a rental in Da Nang, free of charge: you tell me what "
+                    "you need, I send it to agents with matching homes, then you pick homes and viewing times. Your "
+                    "phone number is shared only after an agent confirms a viewing time.\n\n"
+                    "How would you like to tell me what you need?",
+        "choose_lang": "Which language do you prefer?",
+        "btn_mode_text": "Write one message (fastest)", "btn_mode_ask": "I ask, you tap",
+        "ask_text": "Write your rental request in one message, in any of Vietnamese, English, Russian, Chinese or Korean. "
+                    "The more detail, the closer the homes; if something is missing I'll ask. For example: \"2-bedroom "
+                    "apartment in Son Tra, up to 15 million, fully furnished, move in early January, 12-month lease, I "
+                    "have a small dog, near the beach, quiet.\"",
+        "understood_prefix": "I got: {fields}.",
+        "ask_budget_missing": "One thing missing, your budget: what's your maximum rent per month? Tap the closest number "
+                              "or type it (e.g. 12 million).",
+        "ask_bedrooms": "How many bedrooms do you need? Pick one or more, then tap Done.",
+        "ask_area": "I search homes in Da Nang. Which areas work for you? Pick one or more, then tap Done.",
+        "ask_move_in": "When would you like to move in? (so I can prioritise homes free by then)",
+        "summary_v2": "Here's what I understood:\n🏠 {need}\nIs that right? Tap <b>{send}</b> and I'll send it to agents "
+                      "with matching homes.",
+        "summary_beds": "{beds} bedrooms", "summary_max_month": "up to {price}/month",
+        "edit_note_miniapp": "You can still edit it after sending (up to {edits_max} times) in the mini app, until you "
+                             "send your free times to an agent.",
+        "btn_post": "Send request", "btn_edit": "Rewrite", "btn_cancel": "Cancel",
+        "saved_next": "I've sent this request to agents with matching homes. When a home comes in I'll message you here; "
+                      "if nothing arrives within {no_offer_wait}, I'll tell you and suggest homes available now. This "
+                      "request stays active for {request_days} days, until {until}.",
+        "saved": "Your rental request is sent ✅",
+        "saved_edit_hint": "You can view and edit your request in the mini app (up to {edits_max} edits, before you send "
+                           "your free times): tap <b>View / edit request</b> below.",
+        "request_code": "Request code (quote it if you contact support): <code>{code}</code>",
+        "khostart_intro": "You are looking at: {home}. I've pre-filled your request from this home. Check it and tap "
+                          "{send}, or edit it.",
+        "mhand_intro": "You saved {n} home(s) from {broker}'s page:\n{homes}\n\nI've pre-filled your request from the "
+                       "first home. Check it and tap {send}; the saved homes then go into your list.",
+        "kho_a1_sent": "Sent to {n} agent(s). As soon as an agent confirms a time, I'll message you.",
+        "kho_a1_no_broker": "I've saved your request, but no agent of this home can take viewings right now. I'll look "
+                            "for other homes for you and message you when I find some.",
+        "notice_proposals": "Hi 👋 {n} new homes match your request. Tap <b>Compare offers</b> to see them.",
+        "notice_booked_head": "{broker} confirmed your viewing 🎉",
+        "notice_booked_head_noname": "The agent confirmed your viewing 🎉",
+        "notice_booked_tail": "I'll remind you the evening before and {soon_wait} before. Can't make it? Tap "
+                              "<b>{btn}</b> to let them know.",
+        "notice_booked_changed": "Your viewing moved to {at} (was {old}). I'll remind you for the new time.",
+        "notice_viewing_cancelled": "Your viewing at {at} was cancelled. Tap <b>Book another time</b> to pick a new one "
+                                    "and I'll send it to the agent.",
+        "notice_declined": "Sorry, one agent couldn't take this viewing. Your other homes are unchanged.",
+        "notice_declined_next": "Open <b>Compare offers</b> to pick another home or time.",
+        "notice_broker_silent": "An agent hasn't replied to your viewing request after {silent_hours} hours. I'll keep "
+                                "waiting; at {expire_hours} hours it expires. You can send your times to another agent "
+                                "now in <b>Compare offers</b>.",
+        "notice_broker_silent_many": "{n} agents haven't replied to your viewing request after {silent_hours} hours. I'll "
+                                     "keep waiting; at {expire_hours} hours these requests expire. You can send your "
+                                     "times to another agent now in <b>Compare offers</b>.",
+        "notice_invite_expired": "Sorry, the agent didn't reply within {expire_hours} hours so this viewing request "
+                                 "expired. Please pick another agent or home.",
+        "notice_slots_gone": "The free times you sent are too soon (agents need at least {lead_hours} hours to confirm). "
+                             "Please pick new ones.",
+        "notice_nudge": "You have homes waiting since yesterday and haven't saved any. Save the ones you like and pick "
+                        "free times; if none fit, edit your request and I'll search closer.",
+        "notice_round_full": "{n} agents have replied to your request (I cap it to keep things manageable). Want more "
+                             "options? Tap <b>Open {more} more agents</b>.",
+        "btn_request_more_n": "Open {more} more agents",
+        "notice_no_offer_stock": "No agent has sent an offer yet, but your request is still open. Meanwhile TrueNest "
+                                 "already has matching homes.",
+        "notice_no_offer_stock_ask": "Want a look?",
+        "near_invite_prompt": "All agents with exact matches have replied. {n} more have close matches: up to {pct}% over "
+                              "budget, or in a neighbouring district. Shall I invite them?",
+        "notice_expired": "Your rental request expired after {request_days} days. Still looking? Tap <b>Create a new "
+                          "request</b> and I'll keep searching.",
+        "notice_expired_short": "Your rental request has expired.",
+        "followup_progress_ask": "{home}: where are you with this one?",
+        "limit_7d": "You've created {week_limit} requests in the last 7 days, the maximum for now. You can edit your open "
+                    "request in the mini app, or come back after {date}.",
+        "not_text": "I can't read photos, files or voice messages yet. Please type what you need, e.g. \"2BR Son Tra, up "
+                    "to 15 million\".",
+        "open_need_first": "You already have an open request ({summary}). To search for something else, close it first, "
+                           "or edit it in the mini app.",
+        "cannot_answer": "I can't answer that yet. I can: take your rental request, show you proposed homes and book "
+                         "viewings with agents. Tap <b>Open request</b> below to see yours.",
+        "stale": "This button is out of date. Tap /start and I'll take you to your current request.",
+        "draft_expired": "This draft expired and was cleared. Tap /start to write it again, it only takes a moment.",
+        "unread_request": "I couldn't pick out a request in that message. Try the form \"2BR Son Tra, up to 15 million\", "
+                          "or tap an option below.",
+        "too_fast": "I'm getting a lot of messages at once. Please wait about a minute, then send again.",
+        "error_generic": "Sorry, something went wrong. Try once more; if it keeps failing, type /start to begin again.",
+    },
+}
+# Keys the copy round created; ru / zh / ko have no reviewed line yet: the old line where one existed, else English.
+_COPY0707_NEW = ("understood_prefix", "ask_budget_missing", "summary_v2", "summary_beds", "summary_max_month",
+                 "notice_booked_head", "notice_booked_head_noname", "notice_booked_tail", "btn_request_more_n",
+                 "notice_expired_short")
+KINDS = KINDS + _COPY0707_NEW
+for _code, _table in (("ru", _RU), ("zh", _ZH), ("ko", _KO)):
+    _table["notice_expired_short"] = _table["notice_expired"]
+    _table["btn_request_more_n"] = _table["btn_request_more"]
+    for _key in _COPY0707_NEW:
+        _table.setdefault(_key, _COPY0707["en"][_key])
+_EN.update(_COPY0707["en"])
+_VI.update({key: _renter_vi(value) for key, value in _COPY0707["vi"].items()})
+# B15 / D1: the price-changed question names the home once («Giá {home}», never «Giá căn Căn hộ ...»).
+_PRICE_CHANGED["vi"] = ("Giá {home} vừa đổi từ {old} sang {new}. Bạn có còn muốn xem căn này không?", "Vẫn xem",
+                        "Bỏ căn này", "Đã gửi yêu cầu xem.", "Đã bỏ qua căn này.")
+_PRICE_CHANGED["en"] = ("The price of {home} changed from {old} to {new}. Do you still want to view it?", "Still view",
+                        "Skip this home", "Viewing request sent.", "Skipped this home.")
+# RU / ZH / KO keys whose vi/en line changed in this round and still need a reviewed translation (for the landing demo
+# and the translation round): every key above except the ones new in this round.
+COPY0707_CHANGED_KEYS = tuple(sorted(set(_COPY0707["vi"]) | set(_COPY0707["en"])))
+SLOTS_EXAMPLE.update({"fields": "2PN · Sơn Trà", "need": "2 phòng ngủ · Sơn Trà", "send": "Gửi nhu cầu",
+                      "until": "13/12", "btn": "Xem lịch", "phone": "0901234567", "beds": "2"})
+
+_NO_DOUBLE_CAN_KINDS = frozenset(("followup_progress_ask", "deal_check_ask"))
+
+# Numbers in the copy come from the live settings and constants, filled at send time.
+_SETTING_SLOTS = ("edits_max", "request_days", "week_limit", "no_offer_wait", "silent_hours", "expire_hours",
+                  "lead_hours", "soon_wait")
+
+
+def _wait_words(minutes, lang):
+    """A wait in the renter's language: whole hours as hours, anything else as minutes."""
+    minutes = int(minutes)
+    hours, rest = divmod(minutes, 60)
+    if lang == "vi":
+        return f"{hours} giờ" if hours and not rest else f"{minutes} phút"
+    if hours and not rest:
+        return f"{hours} hour" if hours == 1 else f"{hours} hours"
+    return f"{minutes} minute" if minutes == 1 else f"{minutes} minutes"
+
+
+def setting_slots(template, lang):
+    """The setting-backed slots a template asks for (RENTERCOPY 07/12): one source with the code that acts on them."""
+    names = [name for name in _SETTING_SLOTS if "{" + name + "}" in template]
+    if not names:
+        return {}
+    from db import settings
+    out = {}
+    for name in names:
+        if name == "edits_max":
+            out[name] = int(settings.get("RENTER_EDITS_MAX"))
+        elif name == "request_days":
+            out[name] = int(settings.get("RENTER_REQUEST_DAYS"))
+        elif name == "week_limit":
+            out[name] = int(settings.get("RENTER_REQUESTS_PER_WEEK"))
+        elif name == "no_offer_wait":
+            out[name] = _wait_words(settings.get("RENTER_NO_OFFER_INVITE_MINUTES"), lang)
+        elif name == "silent_hours":
+            from renter import renter_notify
+            out[name] = renter_notify.BROKER_SILENT_S // 3600
+        elif name == "expire_hours":
+            from renter import renter_schedule
+            out[name] = renter_schedule.INVITE_TTL_S // 3600
+        elif name == "lead_hours":
+            from db import viewing_bands
+            out[name] = viewing_bands.MIN_NOTICE_S // 3600
+        elif name == "soon_wait":
+            from renter import renter_notify
+            out[name] = _wait_words(renter_notify.PREP_SOON_S // 60, lang)
+    return out

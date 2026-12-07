@@ -3,7 +3,7 @@
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
   var CHOICES = [['deposited', 'check', 'green', 'answer_deposited_signed'], ['negotiating', 'messageCircle', 'orange', 'deal_check_negotiating'],
     ['not_renting', 'close', 'red', 'deal_check_not_renting']];
-  function fill(value, slots) { return String(value || '').replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
+  function fill(value, slots) { var s = String(value || ''), h = slots && typeof slots.home === 'string' ? slots.home : ''; if (/^căn(\s|$)/i.test(h)) { slots = Object.assign({}, slots, { home: h }); s = s.replace(/Căn \{home\}/g, h.charAt(0).toUpperCase() + h.slice(1)).replace(/căn \{home\}/g, h.charAt(0).toLowerCase() + h.slice(1)); } return s.replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
 
   /* DEAL30: the neutral "how is it going with {home}?" question, one tap. The answer goes through the bot's own function. */
   App.route('/deal/:id/:home', '', function (ctx) {

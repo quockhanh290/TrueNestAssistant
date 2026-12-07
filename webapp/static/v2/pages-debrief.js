@@ -4,7 +4,7 @@
   var TEXT_STORE = 'truenest-debrief-texts-';
   function savedTexts(requestId) { try { return JSON.parse(root.sessionStorage.getItem(TEXT_STORE + requestId) || '{}') || {}; } catch (_) { return {}; } }
   function rememberTexts(requestId, value) { try { root.sessionStorage.setItem(TEXT_STORE + requestId, JSON.stringify(value || {})); } catch (_) {} }
-  function fill(value, slots) { return String(value || '').replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
+  function fill(value, slots) { var s = String(value || ''), h = slots && typeof slots.home === 'string' ? slots.home : ''; if (/^căn(\s|$)/i.test(h)) { slots = Object.assign({}, slots, { home: h }); s = s.replace(/Căn \{home\}/g, h.charAt(0).toUpperCase() + h.slice(1)).replace(/căn \{home\}/g, h.charAt(0).toLowerCase() + h.slice(1)); } return s.replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
 
   App.route('/debrief/:id', '', function (ctx) {
     var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false, skipped = {};
@@ -191,7 +191,7 @@
       var key = active.home.key, trail = answered[key] || {};
       var before = step === 't3' ? (trail.t2 || trail.t1) : step === 't2' ? trail.t1 : null;
       var first = before ? answerChip('', before[0], before[1], before[2]) : verdictChip(active.home.verdict || draft && draft.verdict);
-      var mark = '', head = UI.esc(fill(data.texts[def.ask] || '', { home: mark })).replace(mark, '<span class="debrief-q__home">' + UI.esc(active.home.title) + '</span>');
+      var mark = '', head = UI.esc(fill(/^căn(\s|$)/i.test(String(active.home.title)) ? String(data.texts[def.ask] || '').replace(/[Cc]ăn \{home\}/g, '{home}') : data.texts[def.ask] || '', { home: mark })).replace(mark, '<span class="debrief-q__home">' + UI.esc(active.home.title) + '</span>');
       shell('ready', topHtml(active) + '<div data-followup="' + step + '"><h1 class="debrief-q">' + head + '</h1>' +
         ctxRow(first) + '<div class="' + (def.grid ? 'debrief-grid' : 'debrief-reasons') + '">' + rows + '</div></div>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-answer]'), function (button) {

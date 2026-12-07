@@ -1344,3 +1344,8 @@ details.v3-disc>summary svg{flex:none}
 .kh-field:focus{border-color:var(--b-primary)}
 textarea.kh-field{min-height:76px;resize:vertical}
 .kh-note{margin:8px 4px 4px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+/* DASHFEE 07/12: cot hoa hong ghi nhan = mau nhan xanh la (cung o "Hoa hong da chot"); qua token, khong ma hex. */
+.v3-feebars .tn-bar{fill:color-mix(in srgb,var(--acc-green) 45%,var(--b-surface))}
+.v3-feebars .tn-bar.is-cur{fill:var(--acc-green)}
+.v3-feebars .tn-axv,.v3-feebars .tn-axl{font-variant-numeric:tabular-nums}
+.v3-feebars .tn-axv{font-family:var(--f-num,var(--f-body))}

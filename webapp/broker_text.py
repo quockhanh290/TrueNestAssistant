@@ -35,6 +35,9 @@ EN = {
         "Check your connection and try again. Your choices are not lost.",
     "Ngôn ngữ · Language": "Language",
     "Bộ màu": "Color theme",
+    # DASHFEE 07/12: Khanh duyet nguyen van 07/12
+    "Hoa hồng ghi nhận": "Commission recorded",
+    "Chưa ghi deal nào trong khoảng này.": "No deals recorded in this range.",
     "Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.":
         "Light or dark still follows Telegram. Renters always see the default theme.",
     "Kem cam": "Cream & clay",

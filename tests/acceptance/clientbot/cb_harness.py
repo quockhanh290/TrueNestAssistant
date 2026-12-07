@@ -329,9 +329,16 @@ class Env:
         asyncio.run(getattr(feat, fn_name)(update, ctx))
         return self.out[start:]
 
+    # RENTERCOPY 07/12 (Khanh): a typed request without a date is now asked the move-in date. The older scenarios
+    # here are about other things, so say() answers "not sure" for them; tests of the date step set this False.
+    auto_move_in = True
+
     def say(self, uid, text, code="vi", chat="private", fn="on_text"):
         user, ch = FakeUser(uid, code), FakeChat(uid, chat)
-        return self._run(fn, FakeUpdate(user, ch, message=FakeMessage(self, ch, user, text=text)))
+        out = self._run(fn, FakeUpdate(user, ch, message=FakeMessage(self, ch, user, text=text)))
+        if self.auto_move_in and fn == "on_text":
+            out = self.past_move_in(uid, out, code)
+        return out
 
     def cmd(self, uid, name, code="vi"):
         user, ch = FakeUser(uid, code), FakeChat(uid)
@@ -352,6 +359,17 @@ class Env:
         before = len(self.answers)
         out = self._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(self, data, user, msg)))
         self.last_answers = self.answers[before:]
+        if self.auto_move_in and not str(data).startswith("rb:mi:"):
+            answers = self.last_answers
+            out = self.past_move_in(uid, out, code)       # RENTERCOPY 07/12: see auto_move_in
+            self.last_answers = answers
+        return out
+
+    def past_move_in(self, uid, out, code="vi"):
+        """RENTERCOPY 07/12 (Khanh): a typed request without a date is asked the move-in date; answer "not sure"."""
+        unsure = [d for _l, d in all_buttons(out) if d and d.startswith("rb:mi:") and d.endswith(":unsure")]
+        if unsure and not data_with(out, "rb:ok:"):
+            return list(out) + list(self.tap(uid, unsure[0], code))    # keep the replies before the date question
         return out
 
     # ---- shared scenarios ----

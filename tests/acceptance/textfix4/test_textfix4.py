@@ -347,6 +347,14 @@ def _render_with_one(text):
     return text.format(**{n: "1" for n in names})
 
 
+def _skip_renter_copy_0707(rel, key):
+    """RENTERCOPY 07/12: Khanh approved new vi/en lines for these keys (review-renter-copy-2026-12-07.md, "Duyệt cả
+    bảng"); their hour/day numbers are slots filled from the settings (never 1), so the TEXTFIX4 wording no longer
+    applies to them."""
+    if rel == "renter/renter_text.py" and key in renter_text.COPY0707_CHANGED_KEYS:
+        pytest.skip("superseded by RENTERCOPY 07/12 (Khanh approved copy)")
+
+
 # ---------- table self-checks (guard the spec itself) ----------
 
 def test_table_rows_exist_on_main_and_keep_slots():
@@ -371,6 +379,7 @@ def test_recommended_wording_meets_its_own_meaning_checks():
 
 @pytest.mark.parametrize("rel,key", ROWS, ids=[f"{r}:{k}" for r, k in ROWS])
 def test_en_rewritten(rel, key):
+    _skip_renter_copy_0707(rel, key)
     new = NOW[rel].get(("en", key))
     old = OLD[rel][("en", key)]
     assert new is not None, f"{rel}:{key} English missing"
@@ -388,6 +397,7 @@ def test_en_rewritten(rel, key):
                          ids=[f"{r}:{k}" for r, k in ROWS if k != "schedule_broker_many"])
 def test_count_of_one_reads_singular(rel, key):
     """With every slot = 1 the English never reads "1 homes", "1 edits", "1 days", "1 agents"."""
+    _skip_renter_copy_0707(rel, key)
     rendered = _render_with_one(NOW[rel][("en", key)])
     assert not COUNT_PLURAL.search(rendered), f"{rel}:{key} renders {rendered!r}"
 
@@ -486,6 +496,8 @@ def test_no_other_key_or_language_changed(rel):
         # LANGMIX2 (Khanh 16/11): the three Vietnamese words changed on purpose (Luu / Da luu / So dien thoai).
         allowed |= {("vi", "offer_shortlist"), ("vi", "offer_shortlisted"), ("vi", "channel_phone")}
     allowed |= _LATER_ROUNDS.get(rel, set())
+    if rel == "renter/renter_text.py":      # RENTERCOPY 07/12 (Khanh duyệt cả bảng): vi + en only
+        allowed |= {(lg, k) for lg in ("vi", "en") for k in renter_text.COPY0707_CHANGED_KEYS}
     changed, missing = [], []
     for ident, old in OLD[rel].items():
         if ident not in NOW[rel]:
