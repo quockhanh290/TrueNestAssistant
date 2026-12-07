@@ -19,15 +19,28 @@ def window_seconds(path=None):
     return max(1, days) * 86400
 
 
+# FEEWINDOW 07/12 (Khanh): the window counts from the FIRST introduction of the renter-broker pair (Điều khoản: «Ngày
+# giới thiệu là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách»). A renter who comes back with a new request
+# to the same broker is a re-introduction: it does not move the window. SQL expression on an intent `i` joined to its
+# request `r`: the earliest release of any intent of the same renter (renter_telegram_id) with the same broker.
+FIRST_RELEASE_SQL = (
+    "COALESCE((SELECT MIN(i2.contact_released_at) FROM renter_contact_intents i2"
+    " JOIN renter_requests r2 ON r2.id = i2.request_id"
+    " WHERE i2.broker_id = i.broker_id AND r2.renter_telegram_id = r.renter_telegram_id"
+    " AND i2.contact_released_at IS NOT NULL), i.contact_released_at)")
+
+
 def released_intents(broker_id, path=None, now=None):
-    """The broker's released TrueNest contacts inside the attribution window, newest first."""
+    """The broker's released TrueNest contacts whose FIRST introduction (FIRST_RELEASE_SQL) is inside the attribution
+    window, newest first. first_released_at = that first introduction."""
     since = (now if now is not None else _now()) - window_seconds(path)
     try:
         with closing(connect(path)) as conn:
             rows = conn.execute(
-                "SELECT i.request_id, i.viewing_id, i.client_id, i.contact_released_at, r.name AS renter_name"
+                "SELECT i.request_id, i.viewing_id, i.client_id, i.contact_released_at, r.name AS renter_name,"
+                " " + FIRST_RELEASE_SQL + " AS first_released_at"
                 " FROM renter_contact_intents i LEFT JOIN renter_requests r ON r.id = i.request_id"
-                " WHERE i.broker_id = ? AND i.contact_released_at IS NOT NULL AND i.contact_released_at >= ?"
+                " WHERE i.broker_id = ? AND i.contact_released_at IS NOT NULL AND " + FIRST_RELEASE_SQL + " >= ?"
                 " ORDER BY i.contact_released_at DESC", (broker_id, since)).fetchall()
             return [dict(r) for r in rows]
     except sqlite3.OperationalError:
