@@ -294,9 +294,9 @@ class TestLandingBuild(unittest.TestCase):
         for html in (idx, hd):
             self.assertNotIn("hiển thị số điện thoại của tôi", html)
             self.assertNotIn("show my phone number", html)
-        # 16: only the app-screen note is smaller
-        self.assertEqual(idx.count('class="note xs"'), 2)
-        self.assertIn('class="note xs">Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.', idx)
+        # Khanh 07/12: bỏ câu «Giao diện thực tế... dữ liệu minh họa» (idx.057)
+        self.assertEqual(idx.count('class="note xs"'), 0)
+        self.assertNotIn("dữ liệu minh họa", idx)
         # 2: the renter button gets an arrow in both languages
         self.assertIn("Tôi đang tìm nhà thuê →", idx)
         self.assertIn("I'm looking for a rental →", idx)
