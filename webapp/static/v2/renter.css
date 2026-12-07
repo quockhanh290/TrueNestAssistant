@@ -160,6 +160,8 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .field textarea{height:auto;padding:12px 14px;resize:none}
 [data-renter] .field input::placeholder,[data-renter] .field textarea::placeholder{color:var(--c-placeholder)}
 [data-renter] .field-error{display:block;min-height:0;font:var(--t-quiet);color:var(--c-bad)}
+[data-renter] [data-phone-note]{margin-top:6px}
+[data-renter] .sec__h--gap{margin-top:var(--s-4)}
 [data-renter] .form-msg{margin-top:var(--s-2);font:var(--t-quiet);color:var(--c-muted)}
 [data-renter] .form-msg.err{color:var(--c-bad)}
 [data-renter] .sent,[data-renter] .errbox{padding:20px 8px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}

@@ -853,7 +853,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}"{name_value} required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           {phone_note}
-          <div class="sec__h" style="margin-top:8px"><span>{t("r_contact_via")}</span></div>
+          <div class="sec__h sec__h--gap"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
               f'<button type="button" class="chip" data-channel="{ch}"'
               f' role="radio" aria-checked="false">{t("r_ch_" + ch)}</button>'
