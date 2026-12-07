@@ -1,6 +1,7 @@
 """Telegram presentation layer for ASKQ broker replies."""
 from telegram import ForceReply
 
+from db.brokers import broker_pronoun
 from renter import renter_askq
 
 
@@ -27,9 +28,10 @@ async def callback(update, ctx):
             await ctx.bot.send_message(chat_id=broker_id, text="Câu hỏi này đã được trả lời rồi.")
             return
         short = str(row["question_src"] or "")[:60]
+        pronoun = broker_pronoun(broker_id).capitalize()
         sent = await ctx.bot.send_message(
             chat_id=broker_id,
-            text=f"Anh/chị gõ câu trả lời cho câu hỏi «{short}» rồi gửi.",
+            text=f"{pronoun} gõ câu trả lời cho câu hỏi «{short}» rồi gửi.",
             reply_markup=ForceReply(selective=True))
         renter_askq.mark_prompt(qid, broker_id, int(getattr(sent, "message_id", 0) or 0))
         return
@@ -55,9 +57,10 @@ async def on_text(update, ctx, text):
         await update.message.reply_text("Câu hỏi này đã được trả lời rồi.")
         return True
     if result.get("error") in ("contact_blocked", "bad_field"):
+        pronoun = broker_pronoun(int(update.effective_user.id)).capitalize()
         sent = await update.message.reply_text(
             "Câu trả lời có số điện thoại, tài khoản hoặc đường link nên chưa gửi cho khách. "
-            "Anh/chị bỏ phần đó rồi gửi lại nhé.",
+            f"{pronoun} bỏ phần đó rồi gửi lại nhé.",
             reply_markup=ForceReply(selective=True))
         renter_askq.mark_prompt(row["id"], int(update.effective_user.id),
                                 int(getattr(sent, "message_id", 0) or 0))
@@ -66,6 +69,7 @@ async def on_text(update, ctx, text):
         return False
     await update.message.reply_text("✅ Đã chuyển câu trả lời cho khách.")
     if result.get("booked"):
+        pronoun = broker_pronoun(int(update.effective_user.id))
         await update.message.reply_text(
-            "Khách vừa chốt giờ xem với anh/chị; câu trả lời vẫn được chuyển.")
+            f"Khách vừa chốt giờ xem với {pronoun}; câu trả lời vẫn được chuyển.")
     return True

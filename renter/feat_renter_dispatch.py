@@ -177,10 +177,11 @@ async def send_tick(ctx):
             renter_askq.mark_delivered(qid, int(getattr(sent, "message_id", 0) or 0), _now())
             return
         if payload.get("_kind") == "askq_nudge":
+            pronoun = brokers.broker_pronoun(chat_id)
             await ctx.bot.send_message(
                 chat_id=chat_id,
-                text=("⏰ Khách vẫn đang chờ anh/chị trả lời câu hỏi về căn %s: «%s»" %
-                      (payload.get("title") or "—", str(payload.get("question") or "")[:120])))
+                text=("⏰ Khách vẫn đang chờ %s trả lời câu hỏi về căn %s: «%s»" %
+                      (pronoun, payload.get("title") or "—", str(payload.get("question") or "")[:120])))
             return
         if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
             # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)

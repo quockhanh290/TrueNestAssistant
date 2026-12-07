@@ -1,5 +1,6 @@
 """ASKQ domain rules shared by the renter web app and Daisy."""
 import json
+import sqlite3
 import uuid
 from contextlib import closing
 
@@ -17,24 +18,24 @@ EXPIRE_SECONDS = 48 * 3600
 
 C = {
     "C01": {"vi": "Hỏi thêm về căn", "en": "Ask about this home"},
-    "C02": {"vi": "Chọn câu hỏi hoặc tự gõ. Câu nào tin đăng đã có, bạn thấy câu trả lời ngay.", "en": "Pick a question or type your own. If the listing already has the answer, you'll see it right away."},
-    "C03": {"vi": "Gõ câu hỏi của bạn (tối đa 300 ký tự)", "en": "Type your question (up to 300 characters)"},
+    "C02": {"vi": "Chọn câu hỏi hoặc tự gõ. Câu nào tin đăng đã có, {you} thấy câu trả lời ngay.", "en": "Pick a question or type your own. If the listing already has the answer, you'll see it right away."},
+    "C03": {"vi": "Gõ câu hỏi của {you} (tối đa 300 ký tự)", "en": "Type your question (up to 300 characters)"},
     "C04": {"vi": "Gửi câu hỏi", "en": "Send question"},
-    "C05": {"vi": "Đã gửi. Môi giới trả lời thì câu trả lời hiện ở đây và gửi cho bạn qua tin nhắn này.", "en": "Sent. The agent's answer will appear here and in this chat."},
+    "C05": {"vi": "Đã gửi. Môi giới trả lời thì câu trả lời hiện ở đây và gửi cho {you} qua tin nhắn này.", "en": "Sent. The agent's answer will appear here and in this chat."},
     "C06": {"vi": "Môi giới đang ngoài giờ nhận tin, sẽ nhận câu hỏi lúc {t}.", "en": "The agent is off for now and will get your question at {t}."},
-    "C07": {"vi": "Câu hỏi có số điện thoại, tài khoản hoặc đường link nên chưa gửi được. Bạn bỏ phần đó rồi gửi lại nhé.", "en": "Your question contains a phone number, account or link, so it wasn't sent. Please remove it and try again."},
-    "C08": {"vi": "Bạn đang có 3 câu chờ trả lời. Chờ môi giới trả lời rồi hỏi tiếp nhé.", "en": "You have 3 questions waiting. Please wait for an answer before asking more."},
-    "C09": {"vi": "Hôm nay bạn đã hỏi đủ 10 câu. Mai bạn hỏi tiếp được.", "en": "You've asked 10 questions today. You can ask more tomorrow."},
+    "C07": {"vi": "Câu hỏi có số điện thoại, tài khoản hoặc đường link nên chưa gửi được. {You} bỏ phần đó rồi gửi lại nhé.", "en": "Your question contains a phone number, account or link, so it wasn't sent. Please remove it and try again."},
+    "C08": {"vi": "{You} đang có 3 câu chờ trả lời. Chờ môi giới trả lời rồi hỏi tiếp nhé.", "en": "You have 3 questions waiting. Please wait for an answer before asking more."},
+    "C09": {"vi": "Hôm nay {you} đã hỏi đủ 10 câu. Mai {you} hỏi tiếp được.", "en": "You've asked 10 questions today. You can ask more tomorrow."},
     "C10": {"vi": "Theo tin đăng:", "en": "From the listing:"},
     "C11": {"vi": "Vẫn hỏi môi giới", "en": "Ask the agent anyway"},
-    "C12": {"vi": "Môi giới chưa trả lời. Bạn có thể chọn căn này và đặt giờ xem để hỏi trực tiếp.", "en": "No answer yet. You can pick this home and book a viewing to ask in person."},
+    "C12": {"vi": "Môi giới chưa trả lời. {You} có thể chọn căn này và đặt giờ xem để hỏi trực tiếp.", "en": "No answer yet. You can pick this home and book a viewing to ask in person."},
     "C13": {"vi": "Hiện chưa liên lạc được với môi giới này. TrueNest đã được báo và sẽ xử lý.", "en": "We can't reach this agent right now. TrueNest has been notified."},
-    "C15": {"vi": "Số điện thoại và Zalo của môi giới sẽ mở khi bạn chốt giờ xem.", "en": "The agent's phone and Zalo open once your viewing is booked."},
+    "C15": {"vi": "Số điện thoại và Zalo của môi giới sẽ mở khi {you} chốt giờ xem.", "en": "The agent's phone and Zalo open once your viewing is booked."},
     "C16": {"vi": "Chưa dịch được, đây là nguyên văn của môi giới.", "en": "We couldn't translate this yet; here is the agent's original reply."},
     "C17": {"vi": "Xem nguyên văn", "en": "Show original"},
     "C18": {"vi": "Đang chờ trả lời", "en": "Waiting for answer"},
     "C19": {"vi": "Môi giới trả lời:", "en": "Agent's answer:"},
-    "C20": {"vi": "Chưa gửi được, bạn thử lại sau ít phút nhé.", "en": "Couldn't send. Please try again in a few minutes."},
+    "C20": {"vi": "Chưa gửi được, {you} thử lại sau ít phút nhé.", "en": "Couldn't send. Please try again in a few minutes."},
     "C21": {"vi": "Câu hỏi đã quá 48 giờ chưa có trả lời.", "en": "No answer after 48 hours."},
     "AUTO": {"vi": "Đã dịch tự động", "en": "Auto-translated"},
 }
@@ -46,7 +47,7 @@ Q = {
     "Q5": {"vi": "Nuôi thú cưng được không?", "en": "Are pets allowed?"},
     "Q6": {"vi": "Khi nào vào ở được?", "en": "When can I move in?"},
 }
-M07 = "Câu này môi giới sẽ trả lời trực tiếp khi bạn xem nhà. Bạn chọn căn này và đặt giờ xem nhé."
+M07 = "Câu này môi giới sẽ trả lời trực tiếp khi {you} xem nhà. {You} chọn căn này và đặt giờ xem nhé."
 
 
 def _ts(now):
@@ -59,7 +60,8 @@ def _lang(row):
 
 
 def _text(code, lang, **values):
-    return C[code].get(lang, C[code]["vi"]).format(**values)
+    return C[code].get(lang, C[code]["vi"]).format(
+        you=renter_text.renter_address(), You=renter_text.renter_address(capital=True), **values)
 
 
 def _target(row, key, now):
@@ -331,9 +333,14 @@ def question_for_reply(broker_id, message_id):
     if not message_id:
         return None
     with closing(connect()) as conn:
-        row = conn.execute(
-            "SELECT * FROM renter_questions WHERE broker_id=? AND (broker_msg_id=? OR prompt_msg_id=?)"
-            " ORDER BY created_at DESC LIMIT 1", (broker_id, message_id, message_id)).fetchone()
+        try:
+            row = conn.execute(
+                "SELECT * FROM renter_questions WHERE broker_id=? AND (broker_msg_id=? OR prompt_msg_id=?)"
+                " ORDER BY created_at DESC LIMIT 1", (broker_id, message_id, message_id)).fetchone()
+        except sqlite3.OperationalError as exc:
+            if "no such table: renter_questions" not in str(exc).lower():
+                raise
+            return None
     return dict(row) if row else None
 
 
@@ -366,7 +373,8 @@ def save_answer(qid, broker_id, answer, now=None):
 
 
 def invite(qid, broker_id, now=None):
-    result = save_answer(qid, broker_id, M07, now)
+    result = save_answer(qid, broker_id, M07.format(
+        you=renter_text.renter_address(), You=renter_text.renter_address(capital=True)), now)
     return result
 
 
@@ -388,7 +396,8 @@ def notice_content(qid):
             body += "\n" + _text("C16", lang)
         label = "View home"
     else:
-        body = f"Môi giới đã trả lời câu hỏi của bạn về căn {home}:\n«{row['question_src']}»\n→ {answer}"
+        body = (f"Môi giới đã trả lời câu hỏi của {renter_text.renter_address()} về căn {home}:\n"
+                f"«{row['question_src']}»\n→ {answer}")
         label = "Xem căn"
     return body, label, f"/offers/{row['request_id']}/home/{row['home_key']}"
 

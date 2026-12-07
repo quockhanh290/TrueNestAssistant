@@ -603,10 +603,12 @@ ROUTES = [
               r.broker, r.p["request"], r.p["offer"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/offers/{request}/home/{offer}/ask",
           lambda r: api_renter.post_offer_ask(
-              r.broker, r.p["request"], r.p["offer"], r.body), role="renter"),
+              r.broker, r.p["request"], r.p["offer"], r.body), role="renter",
+          handler_owned_params=("request",)),
     Route("GET", "/api/renter/offers/{request}/home/{offer}/ask",
           lambda r: api_renter.get_offer_ask(
-              r.broker, r.p["request"], r.p["offer"]), role="renter"),
+              r.broker, r.p["request"], r.p["offer"]), role="renter",
+          handler_owned_params=("request",)),
     Route("GET", "/api/renter/stock/{request}",
           lambda r: api_renter.get_stock(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/stock/{request}/ask",

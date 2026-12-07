@@ -3,6 +3,12 @@ import html
 from decimal import Decimal, InvalidOperation
 from core.ru_plural import ru_form
 
+
+def renter_address(*, capital=False):
+    """Vietnamese address used by customer-visible renter copy."""
+    return "Bạn" if capital else "bạn"
+
+
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
     "summary summary_extra summary_lease saved already_open open_need_first cannot_answer limit_7d my_request none_open request_code "
