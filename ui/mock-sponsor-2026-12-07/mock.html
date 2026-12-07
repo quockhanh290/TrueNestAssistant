@@ -81,13 +81,13 @@
   function lr(o) {
     var rd = o.dim ? '<span class="rd off"></span>' : '<span class="rd' + (o.sel ? ' on' : '') + '">' + (o.sel ? IC.tick : '') + '</span>';
     return '<div class="lr' + (o.dim ? ' lr--dim' : '') + '">' + (o.nord ? '' : rd) + '<div class="ph">' + IC.photo(22) + '</div><div class="lr__b"><b>' + o.t + '</b><span class="a">' + o.a + '</span><span class="a">' + o.s + '</span>' +
-      (o.miss ? '<span class="miss">' + IC.warn + '<span style="white-space:normal;color:var(--b-urgent);font:400 12px/16px var(--f-body)">' + o.miss + '</span></span>' : '') + '</div><div class="lr__r"><span class="pr">' + o.p + '</span>' + (o.r || '') + '</div></div>';
+      (o.miss ? '<span class="miss" style="display:inline-flex;align-items:center;gap:4px">' + IC.warn + '<span style="white-space:nowrap;color:var(--b-urgent);font:400 12px/16px var(--f-body)">' + o.miss + '</span></span>' : '') + '</div><div class="lr__r"><span class="pr">' + o.p + '</span>' + (o.r || '') + '</div></div>';
   }
   var L1 = { t: 'Căn 2PN · Mỹ An', a: 'Mỹ An, Ngũ Hành Sơn', s: '2PN · 68 m² · full nội thất', p: '12tr' };
   var L2 = { t: 'Căn 2PN · An Thượng', a: 'An Thượng 4, Ngũ Hành Sơn', s: '2PN · 60 m² · đủ đồ cơ bản', p: '11,5tr' };
   var L3 = { t: 'Căn 2PN · Sơn Trà', a: 'Phạm Văn Đồng, Sơn Trà', s: '2PN · 72 m² · full nội thất', p: '12tr' };
-  var L4 = { t: 'Căn 1PN · Hải Châu', a: 'Bạch Đằng, Hải Châu', s: '1PN · … m² · nội thất cơ bản', p: '10tr', dim: 1, miss: 'Căn này còn thiếu diện tích nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.' };
-  var L5 = { t: 'Studio · Mân Thái', a: 'Mân Thái, Sơn Trà', s: 'Studio · 35 m² · đủ đồ', p: '9tr', dim: 1, miss: 'Căn này còn thiếu ảnh nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.' };
+  var L4 = { t: 'Căn 1PN · Hải Châu', a: 'Bạch Đằng, Hải Châu', s: '1PN · … m² · nội thất cơ bản', p: '10tr', dim: 1, miss: 'Thiếu diện tích' };
+  var L5 = { t: 'Studio · Mân Thái', a: 'Mân Thái, Sơn Trà', s: 'Studio · 35 m² · đủ đồ', p: '9tr', dim: 1, miss: 'Thiếu ảnh (cần 3)' };
   function pickBody(sel, withBar) {
     var l1 = L1, l2 = L2, l3 = L3; l1.sel = sel === 1; l2.sel = sel === 2;
     return head('Quảng cáo căn cho khách') + scroll(CTX + '<div class="bal"><span>Số dư khả dụng</span><b>7 credit</b></div><div class="lst">' + lr(l1) + lr(l2) + lr(l3) + lr(L4) + lr(L5) + '</div>', !withBar) + (withBar ? bar(btn('Quảng cáo căn này')) : '');
@@ -144,7 +144,7 @@
   };
   /* 4 trang thai man chon (13) va man nap (14) */
   S.pickloading = ldSk;
-  S.pickempty = function () { return head('Quảng cáo căn cho khách') + '<div class="scroll"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa có căn nào gửi được</h2><p>Các căn của anh/chị còn thiếu thông tin nên chưa quảng cáo được. Bổ sung xong là gửi được ngay.</p></div></div>' + bar(btn('Sửa căn')); };
+  S.pickempty = function () { return head('Quảng cáo căn cho khách') + '<div class="scroll"><div class="center"><div class="big">' + IC.stack + '</div><h2>Chưa có căn nào gửi được</h2><p>Các căn còn thiếu thông tin. Bổ sung là quảng cáo được.</p></div></div>' + bar(btn('Sửa căn')); };
   S.pickerror = function () { return center('Quảng cáo căn cho khách', IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button class="btn" style="margin-top:8px">' + IC.refresh + 'Thử lại</button>'); };
   S.picksession = function () { return center('Quảng cáo căn cho khách', IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.'); };
   S.toploading = function () { return head('Nạp credit quảng cáo') + '<div class="scroll no-bar"><div class="sk" style="height:40px;width:90%;margin:10px 4px 12px"></div><div class="sk" style="height:172px;border-radius:20px"></div><div class="sk" style="height:180px;border-radius:20px;margin-top:14px"></div><div class="sk" style="height:76px;border-radius:20px;margin-top:12px"></div></div>'; };

@@ -493,7 +493,8 @@ Câu phía MG thay bảng mục 8/10 (CHỜ DUYỆT nguyên văn; ảnh mẫu `u
 | SC1 | Quảng cáo căn cho khách này ({giá} ₫) |
 | (tiêu đề màn chọn) | Quảng cáo căn cho khách · nút đáy «Quảng cáo căn này» |
 | SC2 | Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}. |
-| SC5 | Căn này còn thiếu {trường} nên chưa quảng cáo được. Bổ sung xong là gửi được ngay. |
+| SC5 | ⚠ Thiếu {trường} (một dòng dưới căn mờ; nhiều trường thì «Thiếu ảnh, diện tích»; ảnh ghi «Thiếu ảnh (cần 3)») — Khanh 07/12: câu cũ dài dòng |
+| SC5b | (màn rỗng) Các căn còn thiếu thông tin. Bổ sung là quảng cáo được. |
 | SC6 | Khách đã mở xem căn quảng cáo {tên căn}, em đã trừ 1 credit. Số dư: {n}. |
 | SC7 | {Đại từ} đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này. |
 | SC8 | Credit quảng cáo: {n} (nhóm «Quảng cáo căn» ở Hồ sơ) |
