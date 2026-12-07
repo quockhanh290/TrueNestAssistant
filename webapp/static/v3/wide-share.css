@@ -1,0 +1,29 @@
+/* WIDE 07/12 — trang gửi khách /s/<token> và chi tiết căn trang môi giới /m/<slug>/<id> (cùng khung share.py)
+   trên iPad / máy tính. Mọi luật nằm trong @media min-width: khổ điện thoại (< 640px) giữ nguyên từng pixel.
+   Không thêm màu: chỉ dùng biến có sẵn. Màn đổi bằng .view[hidden] nên luật bám vào .view:not([hidden]). */
+
+@media (min-width:640px){
+  /* iPad dọc: cột rộng hơn khung điện thoại một chút, vẫn một cột. */
+  [data-renter] .rt-app{--app-max:600px}
+}
+
+@media (min-width:900px){
+  /* Hai cột: danh sách căn gửi khách và chi tiết một căn. Màn khác (so sánh...) giữ cột 600px. */
+  [data-renter] .rt-app:has(>main>.view:not([hidden]):is(#v-list,[id^="v-can-"])){--app-max:1040px}
+
+  /* Danh sách: tiêu đề | môi giới; căn nổi bật bên trái, «Căn khác» + danh sách bên phải. */
+  [data-renter] #v-list:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+  [data-renter] #v-list>*{grid-column:1/-1}
+  [data-renter] #v-list>.hd-b{grid-column:1;grid-row:1;align-self:center}
+  [data-renter] #v-list>.broker-b{grid-column:2;grid-row:1}
+  [data-renter] #v-list>.feat-b{grid-column:1;grid-row:2/span 4}
+  [data-renter] #v-list>.sec{grid-column:2;grid-row:2;margin-top:0}
+  [data-renter] #v-list>.list{grid-column:2;grid-row:3}
+  [data-renter] #v-list>.cmpbtn{grid-column:2;grid-row:4}
+
+  /* Chi tiết: thẻ ảnh + giá bên trái, môi giới + thông tin bên phải, cân hai cột. */
+  [data-renter] .view:not([hidden])>section.detail{columns:2;column-gap:24px;column-fill:balance}
+  [data-renter] .view:not([hidden])>section.detail>*{break-inside:avoid}
+  [data-renter] .view:not([hidden])>section.detail>:first-child{margin-top:0}
+}

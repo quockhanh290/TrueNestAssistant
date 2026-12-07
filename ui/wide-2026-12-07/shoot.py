@@ -63,8 +63,8 @@ def screens(ids, shares, dbp):
     deal = one("SELECT id FROM deals WHERE broker_id=%d ORDER BY id LIMIT 1" % BROKER)
     tok = one("SELECT token FROM share_pages WHERE broker_id=%d LIMIT 1" % BROKER)
     slug = one("SELECT slug FROM broker_pages WHERE broker_id=%d" % BROKER)
-    tok_vi = one("SELECT token FROM share_pages WHERE broker_id=%d AND lang='vi' AND expires_at>strftime('%%s','now') LIMIT 1" % BROKER)
-    tok_en = one("SELECT token FROM share_pages WHERE broker_id=%d AND lang='en' AND expires_at>strftime('%%s','now') LIMIT 1" % BROKER)
+    tok_vi = one("SELECT token FROM share_pages WHERE broker_id=%d AND lang='vi' AND cancelled_at IS NULL AND expires_at>strftime('%%s','now') ORDER BY length(listing_ids) DESC LIMIT 1" % BROKER)
+    tok_en = one("SELECT token FROM share_pages WHERE broker_id=%d AND lang='en' AND cancelled_at IS NULL AND expires_at>strftime('%%s','now') ORDER BY length(listing_ids) DESC LIMIT 1" % BROKER)
     c.close()
     L, K = ids["L01"], ids["K01"]
     return [  # (tên, đường dẫn, kiểu danh sách)
@@ -117,6 +117,7 @@ def screens(ids, shares, dbp):
         ("51-trang-moi-gioi-chi-tiet-can", "=/m/%s/%s" % (slug, L), None),
         ("52-trang-gui-khach-vi", "=/s/%s" % tok_vi, None),
         ("53-trang-gui-khach-en", "=/s/%s" % tok_en, None),
+        ("54-trang-gui-khach-chi-tiet", "=/s/%s#can-1" % tok_en, None),
     ]
 
 

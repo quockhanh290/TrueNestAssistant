@@ -112,3 +112,54 @@
   .v3-clients .v3-grp:has(>.v3-cl+.v3-cl)>.v3-cl:not(:nth-child(3n+1)){box-shadow:inset 1px 0 0 var(--b-line)}
   .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) .tn-list:has(>.tn-card:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ── Màn KHÁCH THUÊ trong mini app (main.r3[data-r3], pages-r3-*.js) ──────────────────────────────
+   Cùng luật: chỉ trong @media min-width, khổ điện thoại không đổi. Trang ngắn/form giữ một cột ≤ 640px;
+   trang nhiều khối chia 2 cột cân; danh sách căn (Đề xuất, Kho) thành lưới, mỗi ô ≥ khổ điện thoại. */
+@media (min-width:640px){
+  .app:has(.r3[data-r3]){max-width:640px}
+  .view:has(>.r3[data-r3]) .actionbar{width:min(100%,640px);border:1px solid var(--b-line);border-bottom:0;border-radius:18px 18px 0 0}
+}
+
+@media (min-width:900px){
+  .app:has(.r3[data-r3]){max-width:1040px}
+  .view>.r3[data-r3]{max-width:640px;margin-left:auto;margin-right:auto}
+
+  /* Trang nhiều khối (Trang chính, Lịch đã đặt, Ai có số, Căn đã ưng, Hồ sơ, Hỏi sau xem...): 2 cột cân. */
+  .view>main.r3[data-me-page],
+  .view>main.r3:not([data-offers-page]):not([data-home-page]):not([data-kho-page]):has(>.r3-sech){max-width:none;columns:2;column-gap:28px;column-fill:balance}
+  .view>main.r3[data-me-page]>*,
+  .view>main.r3:not([data-offers-page]):not([data-home-page]):not([data-kho-page]):has(>.r3-sech)>*{break-inside:avoid}
+  .view>main.r3[data-me-page]>.r3-hi{column-span:all}
+  .view>main.r3[data-me-page]>.r3-sech,
+  .view>main.r3:has(>.r3-sech)>.r3-sech{break-after:avoid}
+  .view>main.r3[data-me-page]>.r3-today{margin-top:0}
+  .view>main.r3:not([data-offers-page]):not([data-home-page]):not([data-kho-page]):has(>.r3-sech)>:first-child{margin-top:0}
+
+  /* Chi tiết căn: ảnh + giá + thông số bên trái, liên hệ + bảng thông tin bên phải; nút đáy dưới cột phải. */
+  .view>main.r3[data-home-page]{max-width:none;columns:2;column-gap:28px;column-fill:balance}
+  .view>main.r3[data-home-page]>*{break-inside:avoid}
+  .view>main.r3[data-home-page]>.r3-hero{margin:0;border-radius:var(--r-card)}
+  .view:has(>main.r3[data-home-page]) .actionbar{width:420px;left:auto;transform:none;right:max(var(--gutter),calc((100% - 1040px)/2 + var(--gutter)))}
+
+  /* Đề xuất (danh sách, không phải màn so sánh): thẻ căn thành lưới 2 cột. */
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"]){max-width:none}
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]>*{margin:0}
+
+  /* Kho căn khớp: dòng căn thành lưới 2 cột, kẻ dọc giữa hai cột như danh sách môi giới. */
+  .view>main.r3[data-kho-page]{max-width:none}
+  .view>main.r3[data-kho-page] .r3-grp--img{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2)::before{display:none}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
+}
+
+@media (min-width:1200px){
+  .app:has(.r3[data-r3][data-offers-page]:not([data-offers-view="compare"])),
+  .app:has(.r3[data-r3][data-kho-page]){max-width:1240px}
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .view>main.r3[data-kho-page] .r3-grp--img{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(3)::before{display:none}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2n){box-shadow:none}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:not(:nth-child(3n+1)){box-shadow:inset 1px 0 0 var(--b-line)}
+}
