@@ -98,19 +98,21 @@
     var label = UI.T ? UI.T('Đồng ý điều khoản trước {date}', { date: date }) : 'Đồng ý điều khoản trước ' + date;
     return '<a class="v3-trow" href="' + U3.href('/terms') + '" data-go="/terms"><span class="v3-trow__b"><b>' + esc(label) + '</b></span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
   }
-  function navRows(d, p, khoPairs) {
+  function navItems(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
     /* Khanh quyet 23/11: dong Cham cap kho cho admin, di thang /admin/khoreview (2 cham); loi lay so thi chi an so. */
-    var adminRow = p && p.is_admin ? [U3.navRow({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', val: khoPairs != null && num(khoPairs) > 0 ? String(num(khoPairs)) : '' })] : [];
-    return UI.rows(adminRow.concat([
-      U3.navRow({ to: '/viewings', icon: 'calendar', label: 'Lịch xem', val: num(c.viewings_pending) > 0 ? num(c.viewings_pending) + ' chờ chốt' : '' }),
-      U3.navRow({ to: '/dashboard', icon: 'chart', label: 'Dashboard' }),
-      U3.navRow({ to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) }),
-      U3.navRow({ to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) }),
-      U3.navRow({ to: '/profile', icon: 'user', label: 'Hồ sơ', val: p && p.tier ? (TIER[p.tier] || p.tier) : '' }),
-      U3.navRow({ to: '/settings', icon: 'settingsHub', label: 'Cài đặt' })
-    ]));
+    var adminRow = p && p.is_admin ? [{ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', val: khoPairs != null && num(khoPairs) > 0 ? String(num(khoPairs)) : '', admin: true }] : [];
+    return adminRow.concat([
+      { to: '/viewings', icon: 'calendar', label: 'Lịch xem', val: num(c.viewings_pending) > 0 ? num(c.viewings_pending) + ' chờ chốt' : '' },
+      { to: '/dashboard', icon: 'chart', label: 'Dashboard' },
+      { to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) },
+      { to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) },
+      { to: '/profile', icon: 'user', label: 'Hồ sơ', val: p && p.tier ? (TIER[p.tier] || p.tier) : '' },
+      { to: '/settings', icon: 'settingsHub', label: 'Cài đặt' }
+    ]);
   }
+  function navRows(d, p, khoPairs) { return UI.rows(navItems(d, p, khoPairs).map(U3.navRow)); }
+  window.TrueNestV3Nav = { items: navItems, todayBlock: todayBlock };
   function welcomeCard(d) {
     /* router.js xu ly data-open-bot: PF.openBotLink(...). */
     return '<div class="tn-card tn-empty v3-welcome" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p>' +

@@ -1906,7 +1906,8 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
 <link rel="stylesheet" href="/static/v3/tokens.css">
 <link rel="stylesheet" href="/static/v3/share3.css">
 <link rel="stylesheet" href="/static/v2/renter.css">
-<link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style></head>
+<link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style>
+<link rel="stylesheet" href="/static/v3/wide-share.css"></head>
 <body>{body}<script src="/static/shared/day-picker.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}</script></body></html>"""
 

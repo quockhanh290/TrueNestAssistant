@@ -383,6 +383,13 @@
     if (inTelegram()) return !!DESKTOP_PLATFORMS[String(t.platform || '').toLowerCase()];
     return !!(root.matchMedia && root.matchMedia('(min-width: 900px) and (pointer: fine)').matches);
   }
+  var wideQuery = root.matchMedia ? root.matchMedia('(min-width: 900px)') : null;
+  function isWide() { return !!(wideQuery && wideQuery.matches); }
+  function onWideChange(cb) {
+    if (!wideQuery || typeof cb !== 'function') return;
+    if (wideQuery.addEventListener) wideQuery.addEventListener('change', cb);
+    else if (wideQuery.addListener) wideQuery.addListener(cb);
+  }
   function openLink(p) {
     var u = absUrl(p), t = tg();
     if (inTelegram() && t.openLink) { safe(function () { t.openLink(u); }); return; }
@@ -438,6 +445,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

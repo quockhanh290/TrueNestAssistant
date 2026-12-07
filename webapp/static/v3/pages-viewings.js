@@ -101,7 +101,7 @@
   function outcomeDone(v, kind) { return v.truenest === true && v.outcome_open === false && v.outcome_happened !== false && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
   function outcomePath(v) { return '/viewings/' + encodeURIComponent(v.id) + '/outcome'; }
   function actionsHtml(v, kind) {
-    if (outcomeOpen(v, kind)) return '<div class="v3-vw__act">' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
+    if (outcomeOpen(v, kind)) return '<div class="v3-vw__act" data-head-actions>' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
     if (outcomeDone(v, kind)) return '';
     var acts = [], id = esc(v.id);
     function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
@@ -115,9 +115,9 @@
       /* VIEWFUTURE: máy chủ chỉ nhận kết quả từ 15 phút trước giờ hẹn; chưa tới thì ẩn Đã xem và ghi một dòng nhỏ. */
       var early = Number(v.scheduled_at) - Date.now() / 1000 > 900;
       acts = (early ? [] : [b('done', 'tn-btn--soft', 'check', 'Đã xem')]).concat([b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')]);
-      if (early) return '<div class="v3-vw__act">' + acts.join('') + '</div><div class="v3-vw__hint">Sau giờ hẹn mới ghi kết quả</div>';
+      if (early) return '<div class="v3-vw__act" data-head-actions>' + acts.join('') + '</div><div class="v3-vw__hint">Sau giờ hẹn mới ghi kết quả</div>';
     }
-    return acts.length ? '<div class="v3-vw__act">' + acts.join('') + '</div>' : '';
+    return acts.length ? '<div class="v3-vw__act" data-head-actions>' + acts.join('') + '</div>' : '';
   }
   function whenText(v, kind) {
     if (v.scheduled_at == null) return '';

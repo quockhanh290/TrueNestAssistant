@@ -387,7 +387,8 @@ def _doc(lang, palette, list_style, head, body, slug=""):
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">%s%s'
             '<script>%s</script>'
             '<link rel="stylesheet" href="/static/v3/tokens.css"><link rel="stylesheet" href="/static/v2/app2.css">'
-            '<link rel="stylesheet" href="/static/v3/v3.css"><link rel="stylesheet" href="/static/m/m.css"></head>\n'
+            '<link rel="stylesheet" href="/static/v3/v3.css"><link rel="stylesheet" href="/static/m/m.css">'
+            '<link rel="stylesheet" href="/static/m/wide-m.css"></head>\n'
             '<body data-slug="%s"><main class="tn-page v3-page">%s</main>'
             '<script src="/static/m/m-data.js"></script><script src="/static/m/m.js"></script></body></html>'
             % (lang, esc(palette), esc(list_style), head, share.FAVICON_LINKS, share.SCHEME_JS, esc(slug), body))

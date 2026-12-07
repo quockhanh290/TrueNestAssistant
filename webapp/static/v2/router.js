@@ -36,6 +36,26 @@
 
   function top() { return stack[stack.length - 1]; }
 
+  function isRootEntry(entry) { return !!(entry && entry.route && entry.route.c && entry.route.c.keys.length === 0); }
+  function hasKeys(entry) { return !!(entry && entry.route && entry.route.c && entry.route.c.keys.length > 0); }
+  function rootBelow(entry) {
+    var found = null;
+    stack.forEach(function (candidate) {
+      if (candidate !== entry && isRootEntry(candidate) && entry.path.indexOf(candidate.path + '/') === 0) found = candidate;
+    });
+    return found;
+  }
+  function hasDynamicChild(path) {
+    return routes.some(function (route) {
+      return route.c.keys.length === 1 && route.pattern.indexOf(path + '/:') === 0 && route.pattern.slice(path.length + 2).indexOf('/') < 0;
+    });
+  }
+  function shellAllowed(path) {
+    return !!(PF.isWide && PF.isWide() && !opsMode && !isRenterPath(path) && path.indexOf('/admin') !== 0 &&
+      ['/welcome', '/terms', '/groupgate', '/accountblocked', '/trial'].indexOf(path) < 0);
+  }
+  function shellOn() { return !!(doc.documentElement && doc.documentElement.getAttribute('data-shell') === 'wide'); }
+
   function splitPathQuery(raw) {
     raw = String(raw || '/');
     var at = raw.indexOf('?'), path = at < 0 ? raw : raw.slice(0, at), query = {};
@@ -61,7 +81,7 @@
     el.className = 'view';
     el.setAttribute('data-path', path);
     host.appendChild(el);
-    var entry = { path: path, query: query || {}, el: el, page: null, scrollY: 0, title: m.route.title || '' };
+    var entry = { path: path, query: query || {}, el: el, page: null, scrollY: 0, title: m.route.title || '', route: m.route };
     entry.page = m.route.factory({ el: el, path: path, params: m.params,
                                    query: query || PF.query(), App: App,
                                    setTitle: function (data) { setTitle(entry, data); } }) || {};
@@ -69,14 +89,34 @@
     return entry;
   }
 
+  function navLabel(path) {
+    var nav = root.TrueNestV3Nav, items = nav && nav.items ? nav.items({ counts: {} }, {}) : [];
+    for (var i = 0; i < items.length; i++) if (items[i].to === path) return items[i].label;
+    return '';
+  }
   function titleFor(entry, data) {
     var title = entry.title;
     if (typeof title === 'function') title = title(data);
     /* RENTERLANG 03/12: route khong tieu de (man khach thue, /pick) hien thanh nay toi khi trang tu ve; ten thuong hieu
      * khong phu thuoc ngon ngu, thay "Trang" tieng Viet ma khach en/ru/zh/ko tung thay khi lenh lay chu con cho. */
-    return String(title || 'TrueNest');
+    title = String(title || 'TrueNest');
+    /* WIDE 07/12 §12.5 + §13.4: o danh sach ghi dung nhan rail; o chi tiet khong ghi ten app. */
+    if (shellOn() && isRootEntry(entry) && hasDynamicChild(entry.path)) {
+      var label = navLabel(entry.path);
+      if (label) title = label;
+    }
+    if (title === 'TrueNest' && shellOn() && hasKeys(entry)) {
+      var parent = rootBelow(entry);
+      if (parent && parent !== entry) {
+        var base = navLabel(parent.path) || titleFor(parent, null);
+        base = String(base).replace(/^Quản lý\s+/, '');
+        title = 'Chi tiết ' + base.charAt(0).toLowerCase() + base.slice(1);
+      }
+    }
+    return title;
   }
   function setTitle(entry, data) {
+    entry.titleData = data;
     var title = titleFor(entry, data), node = entry.el.querySelector('[data-page-title]');
     if (node) node.textContent = title;
   }
@@ -103,7 +143,7 @@
     else delete entry.el.style.actionbarH;
     var isHub = isHubPath(entry.path);
     var needBack = (!isHub || stack.length > 1) && !(entry.page && entry.page.noBack);
-    if (needBack && !PF.hasNativeBack()) {
+    if (needBack && !PF.hasNativeBack() && !shellOn()) {
       var crumb = doc.createElement('button');
       crumb.type = 'button'; crumb.className = 'crumb'; crumb.setAttribute('data-chrome', '');
       crumb.innerHTML = root.TrueNestUI.ICON.back(16) + '<span>' + root.TrueNestUI.esc((root.TrueNestUI.T || String)('Trang trước')) + '</span>';
@@ -131,8 +171,9 @@
         b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
         bar.appendChild(b);
       });
-      entry.el.appendChild(bar);
-      entry.el.className += ' view--has-actionbar';
+      var wideHeader = shellOn() && entry.el.querySelector('.tn-page-header');
+      (wideHeader || entry.el).appendChild(bar);
+      if (!shellOn()) entry.el.className += ' view--has-actionbar';
       /* offsetHeight includes the actual safe-area padding: content always
          leaves exactly this much space, including on iPhone. */
       measureActionbar(entry);
@@ -149,6 +190,7 @@
   function syncActionbarFocus(entry) {
     entry = entry || top(); if (!entry) return;
     var bar = entry.el.querySelector('.actionbar[data-chrome]'); if (!bar) return;
+    if (shellOn()) { bar.hidden = false; toggleClass(entry.el, 'view--has-actionbar', false); return; }
     var active = doc.activeElement;
     var visibleHeight = root.visualViewport ? root.visualViewport.height : root.innerHeight;
     tallestViewport = Math.max(tallestViewport || 0, visibleHeight || 0);
@@ -178,7 +220,8 @@
   function chrome() {
     var e = top(); if (!e) return;
     var hub = (opsMode && e.path === '/admin' && stack.length === 1) || (isHubPath(e.path) && stack.length === 1);
-    PF.setBack(hub || (e.page && e.page.noBack) ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
+    var wideRoot = wideBackHidden(e);
+    PF.setBack(hub || wideRoot || (e.page && e.page.noBack) ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
     PF.setButtons(spec);
     paintFallback(e, spec);
@@ -200,11 +243,104 @@
   function show() {
     restoreSwipePreview();
     var e = top();
-    stack.forEach(function (s) { s.el.hidden = s !== e; });
+    syncShell(e);
     chrome();
-    root.scrollTo(0, e.scrollY || 0);
+    if (!shellOn()) root.scrollTo(0, e.scrollY || 0);
     root.TrueNestUI.reloadStale(e.el);
     if (e.page && e.page.onShow) e.page.onShow();
+  }
+
+  /* §12.3: an BackButton o goc muc va o chi tiet con truc tiep ngay tren danh sach; hien khi sau hon. */
+  function wideBackHidden(e) {
+    if (!shellOn()) return false;
+    if (stack.length === 1 && isRootEntry(e)) return true;
+    var list = rootBelow(e), at = stack.indexOf(e);
+    return !!(list && hasKeys(e) && at === stack.indexOf(list) + 1 && e.path.slice(list.path.length + 1).indexOf('/') < 0);
+  }
+  /* §12.1: duong dan con co tham so ma ngan xep chua co goc muc -> goc muc la tien to tinh dai nhat cua mau route. */
+  function parentRoutePath(entry) {
+    if (!hasKeys(entry) || !entry.route.pattern) return null;
+    var segs = entry.route.pattern.split('/'), out = [];
+    for (var i = 1; i < segs.length; i++) { if (segs[i].charAt(0) === ':') break; out.push(segs[i]); }
+    var p = '/' + out.join('/');
+    if (p === '/' || p === entry.path) return null;
+    var m = match(p);
+    return m && m.route.pattern === p && m.route.c.keys.length === 0 ? p : null;
+  }
+  /* §12.2: danh sach dung mot minh -> mo dong [data-go] dau tien tro toi route con L.path/:xxx bang replace. */
+  function firstChildTarget(list) {
+    var nodes = list.el.querySelectorAll('[data-go]');
+    for (var i = 0; i < nodes.length; i++) {
+      var raw = nodes[i].getAttribute('data-go'), path = splitPathQuery(raw).path, m = match(path);
+      if (!m || !m.route.pattern || m.route.c.keys.length !== 1) continue;
+      if (m.route.pattern.indexOf(list.path + '/:') !== 0 || m.route.pattern.slice(list.path.length + 2).indexOf('/') >= 0) continue;
+      if (path.slice(list.path.length + 1) === 'new') continue;
+      return raw;
+    }
+    return null;
+  }
+  function scheduleAutoOpen(list) {
+    /* do dinh ky 100 ms, tran 20 s (v2 khong dung bo quan sat DOM, xem test_miniapp_cleanup) */
+    if (list.autoTried) return;
+    list.autoTried = true;
+    var tick = 0, timer = 0, done = false;
+    function stop() { done = true; root.clearInterval(tick); root.clearTimeout(timer); }
+    function attempt() {
+      if (done) return;
+      if (top() !== list || stack.length !== 1 || !shellOn()) { stop(); return; }
+      var target = firstChildTarget(list);
+      if (!target) return;
+      stop();
+      App.openChildReplace(target);
+    }
+    tick = root.setInterval(attempt, 100);
+    timer = root.setTimeout(stop, 20000);
+    root.setTimeout(attempt, 0);
+  }
+
+  function syncShell(e) {
+    var enabled = shellAllowed(e.path), wasEnabled = shellOn(), list = enabled ? rootBelow(e) : null, empty = false;
+    /* Old v2 callers and phone/renter routes have no shell work at all.  Apart
+       from visibility, do not touch their DOM unless a live wide shell is
+       being removed after a resize or route change. */
+    if (!enabled && !wasEnabled) {
+      stack.forEach(function (s) { s.el.hidden = s !== e; });
+      return;
+    }
+    if (!enabled && wasEnabled && stack.some(function (s) { return s.auto; })) {
+      /* thu nho ve dien thoai: bo danh sach cha tu dung de Back dien thoai quay ve nhu cu */
+      stack.filter(function (s) { return s.auto && s !== e; }).forEach(function (s) { stack.splice(stack.indexOf(s), 1); drop(s); });
+      PF.replace(e.path, { i: stack.length - 1 });
+    }
+    if (enabled && !list && !isRootEntry(e)) {
+      var parentPath = parentRoutePath(e);
+      if (parentPath) {
+        var parent = mount(parentPath, {});
+        parent.auto = true; parent.autoTried = true;
+        stack.splice(stack.length - 1, 0, parent);
+        PF.replace(e.path, { i: stack.length - 1 });
+        if (Object.keys(e.query || {}).length && PF.replaceQuery) PF.replaceQuery(e.path, e.query, { i: stack.length - 1 });
+        list = parent;
+      }
+    }
+    if (enabled && !list && isRootEntry(e) && hasDynamicChild(e.path)) { list = e; empty = true; }
+    if (enabled) doc.documentElement.setAttribute('data-shell', 'wide');
+    else doc.documentElement.removeAttribute('data-shell');
+    stack.forEach(function (s) {
+      s.el.removeAttribute('data-pane');
+      if (!enabled) { s.el.hidden = s !== e; return; }
+      if (s === list) { s.el.setAttribute('data-pane', 'list'); s.el.hidden = false; }
+      else if (s === e && s !== list) { s.el.setAttribute('data-pane', list ? 'detail' : 'main'); s.el.hidden = false; }
+      else s.el.hidden = true;
+    });
+    if (enabled) stack.forEach(function (s) {
+      var node = s.el.querySelector && s.el.querySelector('[data-page-title]');
+      if (!node || s.el.hidden) return;
+      var next = titleFor(s, s.titleData);
+      if (node.textContent !== next) node.textContent = next;
+    });
+    if (root.TrueNestWideShell) root.TrueNestWideShell.sync({ enabled: enabled, empty: empty, active: list ? list.path : e.path });
+    if (enabled && empty && top() === list && stack.length === 1) scheduleAutoOpen(list);
   }
 
   function leave() {
@@ -224,6 +360,11 @@
   }
 
   function goBack() {
+    if (stack.length === 2 && stack[0].auto && shellOn()) {
+      leave(); drop(stack.pop());
+      PF.replace(top().path, { i: 0 });
+      show(); return;
+    }
     if (stack.length > 1) {
       if (swapNow) { leave(); drop(stack.pop()); show(); }
       PF.historyBack(); return;
@@ -274,7 +415,7 @@
       toggleClass(previous.el, 'view--swipe-preview', true);
       previous.el.hidden = false;
     }
-    function blocked(target) { return !top() || isHubPath(top().path) || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
+    function blocked(target) { return shellOn() || !top() || isHubPath(top().path) || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
     host.addEventListener('touchstart', function (ev) {
       var t = ev.touches && ev.touches[0];
       if (!t || t.clientX > 24 || blocked(ev.target)) return;
@@ -331,7 +472,7 @@
   }
 
   var App = root.TrueNestApp = {
-    route: function (pattern, title, factory) { routes.push({ c: compile(pattern), title: title, factory: factory }); },
+    route: function (pattern, title, factory) { routes.push({ pattern: pattern, c: compile(pattern), title: title, factory: factory }); },
     notFound: function (factory) { routes.notFound = { factory: factory }; },
 
     /** Đi tới trang con (thêm vào ngăn xếp). */
@@ -340,10 +481,43 @@
       if (opsMode && path.indexOf('/admin') !== 0) return;
       /* TGFIX 07/12: cùng đường dẫn nhưng khác ?query là màn khác (/support/new -> /support/new?cat=khac); trước chỉ so path nên bấm không đi đâu */
       if (top() && top().path === path && queryKey(top().query) === queryKey(query)) return;
+      /* WIDE §3: di toi mot goc muc KHAC muc hien tai thi reset ngan xep nhu bam rail */
+      if (shellOn() && top() && shellAllowed(path)) {
+        var m0 = match(path), cur0 = top(), sec = rootBelow(cur0) || (isRootEntry(cur0) ? cur0 : null);
+        if (m0 && m0.route.c.keys.length === 0 && hasDynamicChild(path) && (!sec || sec.path !== path)) return App.openRoot(path);
+      }
       leave();
       PF.push(path, { i: stack.length });
       if (query && Object.keys(query).length && PF.replaceQuery) PF.replaceQuery(path, query, { i: stack.length });
       stack.push(mount(path, query));
+      show();
+    },
+    openRoot: function (path) {
+      var parsed = splitPathQuery(path); path = parsed.path;
+      if (top() && top().path === path && stack.length === 1) return;
+      leave();
+      while (stack.length) drop(stack.pop());
+      PF.replace(path, { i: 0 });
+      stack.push(mount(path, parsed.query));
+      show();
+    },
+    openChildReplace: function (path) {
+      var parsed = splitPathQuery(path);
+      leave();
+      PF.replace(parsed.path, { i: stack.length });
+      if (Object.keys(parsed.query).length && PF.replaceQuery) PF.replaceQuery(parsed.path, parsed.query, { i: stack.length });
+      stack.push(mount(parsed.path, parsed.query));
+      show();
+    },
+    goFromList: function (path) {
+      var parsed = splitPathQuery(path), current = top(), list = current && rootBelow(current);
+      if (!list || current === list) return App.go(path);
+      if (current.path === parsed.path && queryKey(current.query) === queryKey(parsed.query)) return;
+      leave();
+      while (top() !== list) drop(stack.pop());
+      PF.replace(parsed.path, { i: stack.length });
+      if (Object.keys(parsed.query).length && PF.replaceQuery) PF.replaceQuery(parsed.path, parsed.query, { i: stack.length });
+      stack.push(mount(parsed.path, parsed.query));
       show();
     },
     /** Quay lại trang vừa đứng; nếu đang ở trang mở thẳng (ngăn xếp 1 trang) thì về trang chính. */
@@ -408,7 +582,7 @@
           if (profile && profile.ops_session === true) {
             opsMode = true;
             PF.setSettings(null);
-            chrome();
+            show();
           }
           if (profile && profile.address) {
             root.TrueNestUI.setAddress(profile.address);
@@ -417,6 +591,7 @@
         }).catch(function () {});
       }
       installEdgeSwipe();
+      if (PF.onWideChange) PF.onWideChange(function () { if (top()) show(); });
       if (!Object.keys(query).length && PF.query) query = PF.query() || query;
       if (path === '/') {
         var mapped = fromStartParam(PF.startParam());
@@ -474,7 +649,9 @@
         if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
         ev.preventDefault();
         PF.haptic.select();
-        App.go(a.getAttribute('data-go'));
+        if (a.closest && a.closest('.dk-rail')) App.openRoot(a.getAttribute('data-go'));
+        else if (shellOn() && a.closest && a.closest('.view[data-pane="list"]')) App.goFromList(a.getAttribute('data-go'));
+        else App.go(a.getAttribute('data-go'));
       });
     }
   };

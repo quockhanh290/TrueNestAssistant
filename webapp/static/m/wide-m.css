@@ -1,0 +1,25 @@
+/* WIDE 07/12 — trang môi giới công khai /m/<slug> trên iPad / máy tính.
+   Mọi luật nằm trong @media min-width: khổ điện thoại (< 640px) giữ nguyên từng pixel.
+   Không thêm màu: đường kẻ dùng var(--b-line) có sẵn. */
+
+@media (min-width:640px){
+  body[data-slug]>main.v3-page{max-width:760px;margin-left:auto;margin-right:auto}
+}
+
+@media (min-width:900px){
+  /* Danh sách căn thành lưới 2 cột; mỗi ô vẫn rộng hơn khung điện thoại nên đủ chữ. */
+  body[data-slug]>main.v3-page{max-width:1240px}
+  body[data-slug] .m-group .v3-lst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-slug] .m-group .v3-lst>.v3-lr:nth-child(2)::before{display:none}
+  body[data-slug] .m-group .v3-lst>.v3-lr:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
+  /* Danh sách khu (tab Bản đồ): 2 cột. */
+  body[data-slug] .m-panel[data-map] .tn-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-slug] .m-panel[data-map] .tn-row:nth-child(2)::before{display:none}
+}
+
+@media (min-width:1200px){
+  body[data-slug] .m-group .v3-lst{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-slug] .m-group .v3-lst>.v3-lr:nth-child(3)::before{display:none}
+  body[data-slug] .m-group .v3-lst>.v3-lr:nth-child(2n){box-shadow:none}
+  body[data-slug] .m-group .v3-lst>.v3-lr:not(:nth-child(3n+1)){box-shadow:inset 1px 0 0 var(--b-line)}
+}

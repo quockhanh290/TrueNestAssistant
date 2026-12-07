@@ -1,0 +1,345 @@
+{
+ "ghi_chu": "So pixel 390x844 truoc/sau (chan tep rong = code truoc luot nay). r13 toi: 3 diem anh lech 1 muc mau trong anh thu nho cua can = nhieu giai ma anh.",
+ "khach_r3": [
+  {
+   "shot": "r01-trang-chinh",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r01-trang-chinh",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r02-ngon-ngu",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r02-ngon-ngu",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r03-rieng-tu",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r03-rieng-tu",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r04-ho-so",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r04-ho-so",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r06-de-xuat",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r06-de-xuat",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r06c-so-sanh",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r06c-so-sanh",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r07-chi-tiet-can",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r07-chi-tiet-can",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r09-lich-da-dat",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r09-lich-da-dat",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r10-ai-co-so",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r10-ai-co-so",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r05-nhu-cau-sua",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r05-nhu-cau-sua",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r13-kho-can-khop",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r13-kho-can-khop",
+   "w": 390,
+   "scheme": "toi",
+   "diff": {
+    "pixels": 1,
+    "bbox": [
+     27,
+     282,
+     98,
+     284
+    ]
+   },
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r11-hoi-sau-xem",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r11-hoi-sau-xem",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r15-can-cua-ban",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r15-can-cua-ban",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r14-lich-su",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r14-lich-su",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r12-can-da-ung",
+   "w": 390,
+   "scheme": "sang",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  },
+  {
+   "shot": "r12-can-da-ung",
+   "w": 390,
+   "scheme": "toi",
+   "diff": 0,
+   "note": [],
+   "errors": []
+  }
+ ],
+ "trang_m_s": [
+  {
+   "shot": "50-trang-moi-gioi",
+   "w": 390,
+   "scheme": "light",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "51-trang-moi-gioi-chi-tiet-can",
+   "w": 390,
+   "scheme": "light",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "52-trang-gui-khach-vi",
+   "w": 390,
+   "scheme": "light",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "53-trang-gui-khach-en",
+   "w": 390,
+   "scheme": "light",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "54-trang-gui-khach-chi-tiet",
+   "w": 390,
+   "scheme": "light",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "50-trang-moi-gioi",
+   "w": 390,
+   "scheme": "dark",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "51-trang-moi-gioi-chi-tiet-can",
+   "w": 390,
+   "scheme": "dark",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "52-trang-gui-khach-vi",
+   "w": 390,
+   "scheme": "dark",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "53-trang-gui-khach-en",
+   "w": 390,
+   "scheme": "dark",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  },
+  {
+   "shot": "54-trang-gui-khach-chi-tiet",
+   "w": 390,
+   "scheme": "dark",
+   "diff": 0,
+   "noise": 0,
+   "errors": [],
+   "http": []
+  }
+ ]
+}

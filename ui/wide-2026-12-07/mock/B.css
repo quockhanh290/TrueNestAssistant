@@ -1,0 +1,61 @@
+/* MẪU B «Hai vùng xếp tay» — chỉ để chụp mẫu, chưa phải code. Thay wide3.css + wide-share.css khi chụp.
+   Ý: mỗi màn có vị trí cố định cho từng khối (không để trình duyệt tự chia):
+   - Trang chính: trái = Hôm nay + Yêu cầu, phải = menu.
+   - Chi tiết căn: trái = ảnh lớn; phải = giá, tên, thông số, liên hệ, bảng thông tin, nút dưới cột phải.
+   - Danh sách căn: lưới 2 cột, mỗi thẻ rộng hơn khung điện thoại.
+   - Màn ngắn (Riêng tư, Ngôn ngữ...): một cột giữa 640px.
+   Chữ và khoảng cách to hơn 10% như mẫu A, để so khác biệt bố cục. */
+@media (min-width:640px){
+  .app:has(.r3[data-r3]){max-width:720px}
+  .view:has(>.r3[data-r3]) .actionbar{width:min(100%,720px)}
+  [data-renter] .rt-app{--app-max:640px}
+}
+@media (min-width:900px){
+  .app:has(.r3[data-r3]){max-width:1000px}
+  .view>.r3[data-r3]{zoom:1.1;max-width:640px;margin-left:auto;margin-right:auto}
+  .view:has(>.r3[data-r3]) .actionbar{width:min(100%,640px)}
+
+  /* Trang chính */
+  .view>main.r3[data-me-page]{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+  .view>main.r3[data-me-page]>.r3-hi{grid-column:1/-1;grid-row:1}
+  .view>main.r3[data-me-page]>.r3-today{grid-column:1;grid-row:2}
+  .view>main.r3[data-me-page]>.r3-sech{grid-column:1;grid-row:3}
+  .view>main.r3[data-me-page]>.r3-req{grid-column:1;grid-row:4}
+  .view>main.r3[data-me-page]>[data-me-nav]{grid-column:2;grid-row:2/-1;margin-top:12px}
+
+  /* Chi tiết căn */
+  .view>main.r3[data-home-page]{max-width:none;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+  .view>main.r3[data-home-page]>*{grid-column:2}
+  .view>main.r3[data-home-page]>.r3-hero{grid-column:1;grid-row:1/-1;margin:12px 0 0;border-radius:var(--r-card);height:400px}
+  .view>main.r3[data-home-page]>section[data-q]{margin-top:12px}
+  .view:has(>main.r3[data-home-page]) .actionbar{width:400px;left:auto;transform:none;border-top:0;
+    right:max(0px,calc((100% - 1000px)/2))}
+
+  /* Danh sách căn: Đề xuất + Kho */
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"]),
+  .view>main.r3[data-kho-page]{max-width:none}
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]>*{margin:0}
+  .view>main.r3[data-kho-page] .r3-grp--img{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2)::before{display:none}
+  .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
+
+  /* Trang gửi khách /s/: danh sách và chi tiết xếp tay */
+  [data-renter] .rt-app:has(>main>.view:not([hidden]):is(#v-list,[id^="v-can-"])){--app-max:1040px}
+  [data-renter] .rt-app>main{zoom:1.05}
+  [data-renter] #v-list:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+  [data-renter] #v-list>*{grid-column:1/-1}
+  [data-renter] #v-list>.hd-b{grid-column:1;grid-row:1;align-self:center}
+  [data-renter] #v-list>.broker-b{grid-column:2;grid-row:1}
+  [data-renter] #v-list>.feat-b{grid-column:1;grid-row:2/-1}
+  [data-renter] #v-list>.sec{grid-column:2;grid-row:2;margin-top:0}
+  [data-renter] #v-list>.list{grid-column:2;grid-row:3}
+  [data-renter] #v-list>.cmpbtn{grid-column:2;grid-row:4}
+  [data-renter] .view:not([hidden])>section.detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:24px;align-items:start}
+  [data-renter] .view:not([hidden])>section.detail>*{grid-column:2;margin-top:0;margin-bottom:12px}
+  [data-renter] .view:not([hidden])>section.detail>:first-child{grid-column:1;grid-row:1/-1}
+}

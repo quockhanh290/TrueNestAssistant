@@ -1,0 +1,39 @@
+/* MẪU màn lớn phía KHÁCH (07/12) — dùng chung shell.css của môi giới, thêm phần riêng dưới đây.
+   Menu trái: yêu cầu đang tìm (thẻ), 3 mục Đề xuất / Lịch xem / Riêng tư, lịch hôm nay ở đáy. */
+.dk--two{grid-template-columns:240px minmax(0,1fr)}
+.dk-rail.r3{padding:14px 10px 12px}
+.dk-req .r3-req{margin:0 0 12px;background:var(--b-bg)}
+.dk-nav .r3-grp{background:none;border-radius:0;margin:0}
+.dk-nav .r3-row{border-radius:10px;min-height:44px;padding:8px 10px}
+.dk-nav .r3-row::before,.dk-nav .r3-row+.r3-row::before{display:none}
+.dk-nav .r3-row .r3-row__s{display:none}
+.dk-nav .r3-row svg:last-child{display:none}
+.dk--k-off .dk-nav .r3-row:nth-child(1),
+.dk--k-lich .dk-nav .r3-row:nth-child(2){background:var(--c-accent-soft)}
+.dk-today .r3-today{margin:0;background:var(--b-bg)}
+.dk-today .r3-trow{gap:8px}
+.dk-list .r3,.dk-detail .r3,.dk-main .r3{padding-top:12px}
+.dk--k-off section[data-view]>div:first-child .r3-oc{background:var(--c-accent-soft)}
+/* Chi tiết căn khách: ảnh trái, giá/tên/thông số/liên hệ/bảng phải */
+.dk-detail main.r3[data-home-page]{max-width:1000px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+.dk-detail main.r3[data-home-page]>*{grid-column:2}
+.dk-detail main.r3[data-home-page]>.r3-hero{grid-column:1;grid-row:1/-1;margin:0;height:380px;border-radius:var(--r-card)}
+.dk-detail main.r3[data-home-page]>section[data-q]{margin-top:0}
+/* Lịch đã đặt: hai cột cân */
+.dk-main main.r3[data-booked-page]{max-width:1080px;margin:0 auto;padding:16px 28px 32px;columns:2;column-gap:28px}
+.dk-main main.r3[data-booked-page]>*{break-inside:avoid}
+.dk-main main.r3[data-booked-page]>.r3-sech{break-after:avoid}
+.dk-main main.r3[data-booked-page]>:first-child{margin-top:0}
+@media (max-width:1199px){
+  .dk--two{grid-template-columns:72px minmax(0,1fr)}
+  .dk-req{display:none}
+  .dk-nav .r3-row{justify-content:center;padding:8px 0}
+  .dk-nav .r3-row>:not(svg:first-child){display:none}
+  .dk-detail main.r3[data-home-page]{display:block}
+  .dk-detail main.r3[data-home-page]>.r3-hero{height:300px;margin-bottom:12px}
+}
+.dk-today .r3-trow{flex-wrap:nowrap;align-items:center}
+.dk-today .r3-trow>*{min-width:0}
+.dk-today .r3-trow *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-today .r3-trow>span:first-child,.dk-today .r3-trow>b:first-child{flex:none;overflow:visible}
