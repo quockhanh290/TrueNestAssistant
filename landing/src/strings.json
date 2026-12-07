@@ -35,7 +35,7 @@
   "en": "Automatic request matching"
  },
  "idx.010": {
-  "vi": "Khớp tiêu chí của khách thuê với danh sách nhà bạn đang quản lý theo thời gian thực.",
+  "vi": "Khớp tiêu chí của khách thuê với danh mục nhà bạn đang quản lý theo thời gian thực.",
   "en": "Match renter criteria against the homes you manage, in real time."
  },
  "idx.011": {
@@ -241,8 +241,8 @@
   "en": "Controlled sharing, protected contact details."
  },
  "idx.066": {
-  "vi": "Danh sách nhà cho thuê công khai",
-  "en": "Public rental list"
+  "vi": "Danh mục nhà cho thuê công khai",
+  "en": "Public rental catalog"
  },
  "idx.067": {
   "vi": "Hiển thị giá thuê, hình ảnh, thông tin căn nhà và vị trí ở cấp độ phường; ẩn hoàn toàn số điện thoại, Zalo và địa chỉ chi tiết. Bạn chọn căn nào được hiển thị và có thể thay đổi bất cứ lúc nào ngay trong ứng dụng.",
@@ -617,8 +617,8 @@
   "en": "When is your contact information shared?"
  },
  "idx.167": {
-  "vi": "Qua danh sách nhà cho thuê công khai",
-  "en": "Through the public rental list"
+  "vi": "Qua danh mục nhà cho thuê công khai",
+  "en": "Through the public rental catalog"
  },
  "idx.168": {
   "vi": "Số điện thoại của bạn chỉ được chia sẻ với môi giới sau khi họ xác nhận giờ xem.",
