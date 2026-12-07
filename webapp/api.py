@@ -1370,6 +1370,11 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
         out["compare_url"] = links["compare_url"]
     if result.get("notice"):
         out["notice"] = result["notice"]
+    try:      # OGIMG 07/12: draw the link-preview card now, in the background (never blocks or fails the link)
+        from webapp import share as _share
+        _share.prerender_og(result.get("token"))
+    except Exception:
+        pass
     return out, 200
 
 

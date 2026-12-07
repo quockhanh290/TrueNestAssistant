@@ -273,6 +273,21 @@ def public_area_label(p, lang="vi"):
     return fold_place_name(label) if lang != "vi" else label
 
 
+def _public_title(p, lang="vi", stock=False):
+    """Title of a listing on the public pages: the building name, else «<type> <district>», else the generic text.
+    p is the normalized parsed dict (shared by _facts and the link preview, OGIMG 07/12)."""
+    ptype = str(p.get("property_type") or "").lower().strip()
+    district = str(p.get("district") or "").strip()
+    building = "" if stock else str(p.get("building_name") or "").strip()
+    type_label = (_TYPE_LABEL.get(ptype, "Căn hộ") if lang == "vi"
+                  else listing_label("property_type", ptype, lang))
+    if lang != "vi":
+        district = fold_place_name(district)
+        building = fold_place_name(building)
+    return building or (f"{type_label} {district}".strip() if district
+                        else share_text.text(lang, "home_rental"))
+
+
 def _facts(lst, number, lang="vi", stock=False):
     """Everything the page shows about one listing, privacy filtered.
 
@@ -301,8 +316,7 @@ def _facts(lst, number, lang="vi", stock=False):
     if lang != "vi":
         district = fold_place_name(district)
         building = fold_place_name(building)
-    title = building or (f"{type_label} {district}".strip() if district
-                         else share_text.text(lang, "home_rental"))
+    title = _public_title(p, lang, stock)
     floor = _int_text(p.get("floor_number")) or _int_text(p.get("house_floors"))
     direction = str(p.get("balcony_direction") or "").strip()
     desc = str(p.get("description") or "").strip()
@@ -1464,6 +1478,148 @@ _JS_MESSAGES = (
     ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net"))
 
 
+def _page_rows(page):
+    """Listings a /s/ page shows, in order. Deleted/withdrawn ones stay hidden; rented ones remain visible so the
+    page can offer the tenant another home."""
+    rows = []
+    for lid in page.get("listing_ids") or []:
+        row = db.get_listing(lid)
+        if row and row.get("status") in ("submitted", "uncertain", "rented"):
+            rows.append(row)
+    return rows
+
+
+# ---- OGIMG 07/12: link preview (og tags + 1200x630 card, mock C:/tmp/sdesign-0707/mock/og/, phuong an 1) ----
+OG_RENDER_WAIT = 1.0       # seconds a page load may wait for a missing card; past it the old photo is used
+OG_LANGS = ("vi", "en")    # the preview speaks vi or en; other page languages fall back to en
+
+
+def _og_lang(lang):
+    return lang if lang in OG_LANGS else "en"
+
+
+def _og_status(row, lang):
+    state = ("rented" if row.get("status") == "rented" else
+             "uncertain" if row.get("status") == "uncertain" else "open")
+    key = {"rented": "rented_status", "uncertain": "uncertain", "open": "available"}[state]
+    return state, share_text.text(lang, key)
+
+
+def _og_card(row, lang):
+    """What the preview needs from one listing, in the preview language (no new text: page labels only)."""
+    p = master_schema.normalize_parsed(row.get("parsed") or {})
+    ptype = str(p.get("property_type") or "").lower().strip()
+    studio = ptype == "studio"
+    price_range = money.shown_range(p)
+    num, unit = _price_parts(p.get("price_vnd"), lang, price_range)
+    try:
+        price_vnd = float(p.get("price_vnd") or 0)
+    except (TypeError, ValueError):
+        price_vnd = 0
+    return {
+        "title": _public_title(p, lang),
+        "area_label": public_area_label(p, lang),
+        "price_num": num, "price_unit": unit, "price_vnd": price_vnd,
+        "price_text": _price_text(p.get("price_vnd"), lang, price_range),
+        "studio": studio,
+        "studio_label": ("Studio" if lang == "vi" else listing_label("property_type", "studio", lang)),
+        "bedrooms": "" if studio else _int_text(p.get("bedrooms")) if p.get("bedrooms") not in (None, "") else "",
+        "bathrooms": _int_text(p.get("bathrooms")) if p.get("bathrooms") not in (None, "") else "",
+        "area": _num_text(p.get("area_m2")),
+        "status": _og_status(row, lang),
+        "photos": [url for entry in list_entries(row) if (url := web_url(entry))],
+    }
+
+
+def _og_one(card, lang):
+    """(title, description, image spec) of a one-listing link."""
+    t = lambda key: share_text.text(lang, key)
+    bed_short = card["studio_label"] if card["studio"] else (
+        f'{card["bedrooms"]} {t("bedroom_short")}' if card["bedrooms"] else "")
+    area = f'{card["area"]} m²' if card["area"] else ""
+    desc = " · ".join(x for x in (bed_short, area, card["area_label"], card["status"][1]) if x)
+    name = card["title"]
+    if card["area_label"] and card["area_label"].lower() not in name.lower():
+        name = f'{name} · {card["area_label"]}'
+    if card["studio"]:
+        bed = card["studio_label"]
+    elif card["bedrooms"]:
+        # vi: «2 Phòng ngủ» like the mock; en: «2 BR» (the page's short label, «Bedrooms» would read «1 Bedrooms»)
+        bed = f'{card["bedrooms"]} {t("bedrooms") if lang == "vi" else t("bedroom_short")}'
+    else:
+        bed = ""
+    bath = (f'{card["bathrooms"]} {t("bathrooms")}' if lang == "vi" else card["bathrooms"]) if card["bathrooms"] else ""
+    spec = {"lang": lang, "kind": "one", "photos": card["photos"][:1],
+            "price_big": card["price_num"],
+            "price_small": f'{card["price_unit"]} {t("unit_month")}' if card["price_num"] else "",
+            "name": name, "specs": [["bed", bed], ["area", area], ["bath", bath]],
+            "status": list(card["status"])}
+    return f'{card["title"]} · {card["price_text"]}', desc, spec
+
+
+def _og_many(cards, lang, broker_name, pronoun):
+    """(title, description, image spec) of a link with several listings."""
+    n = len(cards)
+    title = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
+    prices = sorted(c["price_vnd"] for c in cards if c["price_vnd"] > 0)
+    big = unit = ""
+    if prices:
+        lo, unit = share_text.money(prices[0], lang, "rent")
+        hi, unit_hi = share_text.money(prices[-1], lang, "rent")
+        big = lo if lo == hi or unit != unit_hi else f"{lo} – {hi}"
+    price_text = (f'{share_text.rent_cluster(big, unit, lang)} {share_text.text(lang, "unit_month")}' if big else "")
+    areas = list(dict.fromkeys(c["area_label"] for c in cards if c["area_label"]))[:3]
+    desc = " · ".join(x for x in [broker_name, price_text, *areas] if x)
+    slots = 3 if n <= 3 else 4
+    firsts = [c["photos"][0] for c in cards if c["photos"]]
+    rest = [u for c in cards for u in c["photos"][1:]]
+    pics = list(dict.fromkeys(firsts + rest))[:slots]
+    spec = {"lang": lang, "kind": "many", "photos": pics, "price_big": big,
+            "price_small": f'{unit} {share_text.text(lang, "unit_month")}' if big else "",
+            "name": title, "specs": [["home", " · ".join(areas)]] if n <= 3 and areas else [],
+            "status": None}
+    return title, desc, spec
+
+
+def _og_tags(token, page, lang, broker_name, pronoun, wait=OG_RENDER_WAIT, rows=None):
+    """og fields for a /s/ page: site name, title, description and, when the card exists or is drawn within *wait*
+    seconds, its /media/og/ URL. wait=0 only starts the drawing (link creation)."""
+    from webapp import og_image
+    lang = _og_lang(lang)
+    cards = [_og_card(r, lang) for r in (rows if rows is not None else _page_rows(page))]
+    if not cards:
+        return {}
+    if len(cards) == 1:
+        title, desc, spec = _og_one(cards[0], lang)
+    else:
+        title, desc, spec = _og_many(cards, lang, broker_name, pronoun)
+    out = {"site_name": "TrueNest", "title": title, "description": desc or None}
+    rendered = og_image.ensure(token, spec, wait=wait)
+    if rendered:
+        out["rendered"] = rendered
+    return out
+
+
+def prerender_og(token):
+    """Start drawing the preview card of a new link in the background (OGIMG 07/12). Never raises.
+    Off under pytest unless OG_PRERENDER is set (OG_PRERENDER=sync draws in this thread, for tests)."""
+    mode = os.environ.get("OG_PRERENDER") or ("off" if os.environ.get("PYTEST_CURRENT_TEST") else "thread")
+    if mode in ("0", "off"):
+        return None
+    try:
+        page = db.get_share_page(token, bump_view=False)
+        if not page:
+            return None
+        broker = db.get_broker(page["broker_id"]) or {}
+        lang = share_db.page_language(page, None) or "vi"
+        out = _og_tags(token, page, lang, _contact_tuple(broker, lang, visible=False)[0],
+                       share_db.page_client_pronoun(page), wait=None if mode == "sync" else 0)
+        return out.get("rendered")
+    except Exception:
+        log.warning("og prerender failed", exc_info=True)
+        return None
+
+
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
@@ -1487,14 +1643,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
-    for lid in page["listing_ids"] or []:
-        row = db.get_listing(lid)
-        if not row:
-            continue
-        # Deleted/withdrawn listings stay hidden; rented listings remain visible
-        # so the page can offer the tenant another home.
-        if row.get("status") not in ("submitted", "uncertain", "rented"):
-            continue
+    rows = _page_rows(page)
+    for row in rows:
         from ai import translate
         with translate.public_visitor(client_ip, token=token):    # SECFIX15b M7: /s/ ledger + per-IP limit
             localized = translate.listing_for_public_render(row, lang)
@@ -1585,6 +1735,10 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     og = {"title": facts[0]["title"] if n == 1 else title,
           "description": facts[0].get("price_text") if n == 1 else None,
           "images": list(facts[0].get("photos") or [])}
+    try:      # OGIMG 07/12: preview text + drawn image; any error keeps the old tags above
+        og.update(_og_tags(token, page, lang, contact[0], pronoun, wait=OG_RENDER_WAIT, rows=rows))
+    except Exception:
+        log.warning("og tags failed", exc_info=True)
     return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
@@ -1719,11 +1873,15 @@ def _og_meta(og):
     """INLINEMODE: Open Graph tags so Telegram builds a link preview (big photo) from a /s/ link."""
     if not og:
         return ""
-    out = ['<meta property="og:type" content="website">',
-           f'<meta property="og:title" content="{_esc(og.get("title") or "")}">']
+    out = ['<meta property="og:type" content="website">']
+    if og.get("site_name"):
+        out.append(f'<meta property="og:site_name" content="{_esc(og["site_name"])}">')
+    out.append(f'<meta property="og:title" content="{_esc(og.get("title") or "")}">')
     if og.get("description"):
         out.append(f'<meta property="og:description" content="{_esc(og["description"])}">')
-    cands = list(og.get("images") or []) + ([og["image"]] if og.get("image") else [])
+    # OGIMG 07/12: the drawn card (/media/og/...) first; the listing photo stays the fallback
+    cands = ([og["rendered"]] if og.get("rendered") else []) + list(og.get("images") or []) + (
+        [og["image"]] if og.get("image") else [])
     image = next((str(c) for c in cands if str(c).startswith("/media/") or str(c) == LANDING_OG_IMAGE), "")
     if image:
         from db import send_rules
@@ -1731,6 +1889,9 @@ def _og_meta(og):
         image = base + image if base else ""
     if image.startswith("https://"):
         out.append(f'<meta property="og:image" content="{_esc(image)}">')
+        if og.get("rendered") and image.endswith(og["rendered"]):
+            out.append('<meta property="og:image:width" content="1200">')
+            out.append('<meta property="og:image:height" content="630">')
         out.append('<meta name="twitter:card" content="summary_large_image">')
     return "\n".join(out) + "\n"
 

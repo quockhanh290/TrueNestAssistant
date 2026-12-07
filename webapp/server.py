@@ -2094,6 +2094,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _media(self, name):
         """Serve a generated local photo without allowing path traversal."""
+        if name.startswith("og/"):      # OGIMG 07/12: the drawn link-preview card of a /s/ page
+            from webapp import og_image
+            full = og_image.serve_path(name)
+            if not full:
+                return self._json(404, {"error": "not_found"})
+            with open(full, "rb") as f:
+                return self._send(200, f.read(), "image/jpeg", {"Cache-Control": "public, max-age=604800"})
         source_name = (name[:-len(".thumb.jpg")]
                        if name.endswith(".thumb.jpg") else name)
         if not photos.is_safe_local_photo_name(source_name):
