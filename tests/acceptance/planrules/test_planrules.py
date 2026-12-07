@@ -265,7 +265,8 @@ def test_a5_plan_cards_are_free_and_premium_at_149k(h):
     assert [p["tier"] for p in plans] == ["free", "premium"], plans
     assert plans[1]["price_vnd"] == 149000
     assert plans[0]["price_vnd"] == 0
-    assert "thống kê" not in " ".join(plans[1]["benefits_vi"]).lower(), plans[1]     # coordinator: stats line dropped
+    # LANDFIX 07/12 (Khanh: sua app theo cau landing): Dashboard la Premium nen the Premium co dong thong ke, nguyen van idx.192
+    assert "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng" in plans[1]["benefits_vi"], plans[1]
     from db import gate
     assert "analytics" not in gate.FEATURE_TIER
 

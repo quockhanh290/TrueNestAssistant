@@ -50,6 +50,7 @@ TEXTS = {
                  "Chinese, Korean and Russian supported too",
                  "Unlimited cross-agent requests",
                  "Message templates: ready-made and your own",
+                 "Statistics Dashboard: revenue, commission, monthly trends",
                  "A personal agent page under the agent's name",
                  "Up to {n} new listings per hour"],
     "note": "Premium does not include client referrals from TrueNest.",

@@ -701,3 +701,17 @@ def test_fee_terms_intro_has_no_fixed_version_khanh_06_12():
     assert "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).</" in dk
     assert "This is the fee agreement agents accept in the mini app (Settings › Terms).</" in dk
     assert "2026-12-01" not in dk
+
+
+def test_landfix_premium_card_matches_landing_and_detail_is_real_shot_07_12():
+    # Khanh 07/12: the Premium trong app co dong Dashboard nhu landing; m1-detail/m2-detail la anh chup that
+    from db import brokers
+    prem = [c for c in brokers.plan_cards() if c["tier"] == "premium"][0]
+    assert "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng" in prem["benefits_vi"]
+    free = [c for c in brokers.plan_cards() if c["tier"] == "free"][0]
+    assert not any("Dashboard" in b for b in free["benefits_vi"])
+    js = (ROOT / "landing" / "src" / "js" / "home-4.js").read_text(encoding="utf-8") if "ROOT" in globals() else ""
+    if js:
+        assert "LSCR['m1-detail'] = function () { return shot2('mg-listings-detail'); }" in js
+        assert "Khách hợp với căn này" not in js
+
