@@ -475,3 +475,5 @@ thắng), cùng phiên bản + kênh + ngôn ngữ làm bằng chứng. Chỉ hi
 - Ô tích trong form mini app và công tắc ở Riêng tư & hồ sơ vẫn giữ (đổi cùng một giá trị).
 - Công tắc Quản trị tắt → thẻ nháp không có nút này.
 - Test thêm: thẻ nháp thứ hai của khách đã tích → nút hiện ☑; xác nhận không đổi → không thêm dòng.
+
+- **Nạp tối thiểu: 50.000 ₫ = 10 căn** — Khanh duyệt 07/12 (mốc 50k / 100k / 200k vẫn là đề xuất; cài đặt `SPONSOR_MIN_TOPUP_VND` = 50000).
