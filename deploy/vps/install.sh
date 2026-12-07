@@ -2,6 +2,8 @@
 # install.sh [--dry-run] [--force-registry]
 # Chep unit/slice/bin/registry vao dung cho. Chay BANG TAY bang root, KHONG tu chay.
 # Khong enable, khong start gi; chi daemon-reload. Khong dung toi radar-* hay Caddy.
+# NGOAI LE duy nhat (BACKUP 07/12, Khanh duyet "Bat sao luu ngay"): enable truenest-backup-local@<env>.timer cho env
+# da co <env>.env + DB, de sao luu 6 gio tu bat sau moi deploy ma khong ai phai nho bat tay.
 # Co san tren VPS (khong lam lai): user truenest, /opt/truenest/{app,releases,bin,python,venv}, /etc/truenest, /var/lib/truenest/{prod,staging}.
 set -euo pipefail
 
@@ -84,6 +86,15 @@ run install -o root -g root -m 0440 "$TMP" "$SUDOERS"
 
 echo "== 6. daemon-reload"
 run systemctl daemon-reload
+
+echo "== 7. sao luu cuc bo 6 gio (ngoai le enable, BACKUP 07/12)"
+for e in prod staging; do
+  if [ -f "$TN_ETC/$e.env" ] && [ -f "$TN_VAR/$e/broker_bot.db" ]; then
+    run systemctl enable --now "truenest-backup-local@$e.timer"
+  else
+    echo "   $e: chua co $e.env hoac DB -> khong bat truenest-backup-local@$e.timer"
+  fi
+done
 
 cat <<'MSG'
 

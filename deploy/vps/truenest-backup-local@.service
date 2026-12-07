@@ -1,0 +1,29 @@
+# Sao luu cuc bo moi 6 gio cho <env> (BACKUP 07/12): backup_local.py trong release dang chay.
+# DB: API backup SQLite (nhat quan khi bot dang ghi) -> kiem integrity + so hang -> gzip, giu 14 ban o
+# <var>/<env>/backups/periodic/; anh: guong tang dan vao backups/photos (dung chung guong cua job 03:00 cua bot);
+# R2: chi khi co /etc/truenest/r2.env + backup.key (goi backup_r2.sh --own-snapshot), khong co thi bo qua.
+# Khong nap <env>.env (khong can token). Thu muc bridge/ khong bao gio nam trong ban sao luu.
+[Unit]
+Description=TrueNest sao luu cuc bo moi 6 gio (%i)
+OnFailure=truenest-alert@%n.service
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/var/lib/truenest/%i/broker_bot.db
+ConditionPathExists=/opt/truenest/app/current/%i/deploy/vps/backup_local.py
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+Slice=truenest.slice
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/truenest/venv/bin/python -I /opt/truenest/app/current/%i/deploy/vps/backup_local.py --env %i
+TimeoutStartSec=1800
+MemoryMax=300M
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/%i
