@@ -92,3 +92,6 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 - **Miễn phí giới thiệu 30% trong giai đoạn thử:** câu duyệt «Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.» chỉ hiện khi tắt thu phí hoặc PILOT_MODE bật. Kiểm truenest.vn 06/12: câu này KHÔNG hiện, trang đang ghi «Phí 30% áp dụng…». Nên ảnh và caption không nhắc phí.
 - **Dashboard:** đã chuyển sang Premium (06/12), nên không đưa màn Dashboard vào bộ ảnh.
 - **Liên môi giới:** quyền lợi Free vừa đổi (landing thật: «nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần»), không đưa vào ảnh để khỏi lệch khi đổi tiếp.
+
+## Lưu ý: PNG không nằm trong git
+`.gitignore` dòng 35 (`ui/**/*.png`) bỏ mọi PNG trong `ui/`, nên `png/` và `screens/*.png` không được commit (không ép `-f`). Dựng lại bằng 3 lệnh ở trên. Bản đã gửi Khanh được chép ra thư mục ghi chú chung của phiên điều phối: `side-session-notes/local_0ac9c9bf-…/invite-post-2026-12-07/`.
