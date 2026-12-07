@@ -49,13 +49,19 @@
     return { path: path || '/', query: query };
   }
 
+  /** Khoá so sánh query của một màn: bỏ khoá chạy thử (demo, broker_id) và giá trị rỗng, xếp theo tên. */
+  function queryKey(q) {
+    return Object.keys(q || {}).filter(function (k) { return k !== 'demo' && k !== 'broker_id' && q[k] !== '' && q[k] != null; })
+      .sort().map(function (k) { return k + '=' + q[k]; }).join('&');
+  }
+
   function mount(path, query) {
     var m = match(path) || { route: routes.notFound, params: {} };
     var el = doc.createElement('section');
     el.className = 'view';
     el.setAttribute('data-path', path);
     host.appendChild(el);
-    var entry = { path: path, el: el, page: null, scrollY: 0, title: m.route.title || '' };
+    var entry = { path: path, query: query || {}, el: el, page: null, scrollY: 0, title: m.route.title || '' };
     entry.page = m.route.factory({ el: el, path: path, params: m.params,
                                    query: query || PF.query(), App: App,
                                    setTitle: function (data) { setTitle(entry, data); } }) || {};
@@ -332,7 +338,8 @@
     go: function (path, query) {
       var parsed = splitPathQuery(path); path = parsed.path; query = query || parsed.query;
       if (opsMode && path.indexOf('/admin') !== 0) return;
-      if (top() && top().path === path) return;
+      /* TGFIX 07/12: cùng đường dẫn nhưng khác ?query là màn khác (/support/new -> /support/new?cat=khac); trước chỉ so path nên bấm không đi đâu */
+      if (top() && top().path === path && queryKey(top().query) === queryKey(query)) return;
       leave();
       PF.push(path, { i: stack.length });
       if (query && Object.keys(query).length && PF.replaceQuery) PF.replaceQuery(path, query, { i: stack.length });
