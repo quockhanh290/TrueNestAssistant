@@ -93,8 +93,11 @@ chuỗi truy vấn = không mở lại).
   (nên không thể chạm khổ < 900 hay màn khách). Chỉ dùng biến token.
 - `wide3.css`: XOÁ toàn bộ phần mini app môi giới (mọi luật không thuộc khối `.r3`), GIỮ khối khách `.r3` (lượt 2 sẽ thay).
   `wide-m.css`, `wide-share.css` và 2 dòng `<link>` của `/m/` `/s/` giữ nguyên.
-- Chi tiết căn ở ô detail: ảnh trái / giá + chủ nhà + liên hệ + việc phải như mẫu 01 (`mock-that/shell.css`
-  mục «Chi tiết căn ở khổ rộng»); 900–1199 một cột. Chi tiết khách: hai cột cân như mẫu 02. Dashboard: 4 ô một hàng,
+- Chi tiết căn ở ô detail (Khanh sửa 07/12, mẫu `ui/wide-2026-12-07/mock-that/anh-r2/m1-quan-ly-can-1440-sang.png` + `-1024-sang.png`,
+  CSS `mock-that/shell.css` mục «Chi tiết căn ở khổ rộng»): ≥ 1200 lưới 2 cột 1,15fr | 1fr; cột trái = ảnh tỉ lệ 4:3
+  (hàng 1–3) + lưới thông số `.tn-facts` NGAY DƯỚI ảnh (hàng 4–5); cột phải = giá `.tn-dh` (1), chủ nhà `.v3-who` (2),
+  liên hệ `.tn-detail-contact` (3), việc `.tn-detail-work` (4–5); phần sau (Hoạt động, Tiện ích…) trải cả hai cột.
+  900–1199 một cột, ảnh cao cố định 260px (object-fit cover) để giá + chủ nhà + thông số lên khung đầu. Chi tiết khách: hai cột cân như mẫu 02. Dashboard: 4 ô một hàng,
   phần sau 2 cột như mẫu 03.
 
 ## 8. Tệp được sửa (Codex chỉ sửa các tệp này)
@@ -124,3 +127,29 @@ hết phiên 401 (giữ màn 401 hiện có của trang, rail ẩn). Trang trong
 2. Test trình duyệt 1024/1440 (danh sách tên test trong tệp test).
 3. Tầng nhanh, `tests/test_v3_*`, `tests --ignore=tests/acceptance -n 4` xanh; cổng grep CLAUDE.md sạch.
 4. Ảnh 1024 + 1440 sáng/tối các màn chính + bốn trạng thái → Khanh duyệt.
+
+## 12. Bổ sung 07/12 tối (rà 88 ảnh 1440/1024 + Khanh quyết) — THAY các chỗ mâu thuẫn ở §3, §6, §10
+Ảnh rà: `.coord/wide-0712/audit/`. Lỗi thấy: mở thẳng chi tiết thì chiếm cả vùng chính (ảnh căn 1170×820, giá dưới nếp
+cuộn); ô phải trống «Chọn một mục» như điện thoại lọt giữa khung to; form/cài đặt trải 1170px; tiêu đề ô chi tiết ghi
+«TrueNest»; lưới/thẻ ảnh chật trong ô danh sách 400px; trang chính/lịch xem 1440 còn khung xương lúc chụp.
+1. **Tự dựng danh sách cha** (thay §3.2 «Không có L»): T có tham số và tồn tại route gốc mục P = tiền tố dài nhất của
+   `T.path` không có tham số (ví dụ `/listings` cho `/listings/12`, `/clients` cho `/clients/5/edit`) mà ngăn xếp chưa có
+   → router mount P BÊN DƯỚI T (không thêm lịch sử, không đổi URL) rồi chia ô như §3.2. Áp cho mở thẳng URL/startapp
+   và mọi đường vào. Chỉ khi không có P mới chiếm cả vùng chính.
+2. **Tự mở dòng đầu** (Khanh chọn 07/12, thay §3.3 `.dk-empty`): danh sách đứng một mình ở khung rộng → sau khi trang
+   danh sách vẽ xong, router mở phần tử `[data-go]` ĐẦU TIÊN trong ô list có đích khớp route con `L.path + '/:xxx'`,
+   bằng replace (URL đổi sang chi tiết, không thêm lịch sử). Danh sách rỗng (không có phần tử như thế) → `.dk-empty`
+   như cũ. Không tự mở lại khi người dùng vừa đóng chi tiết bằng Back (§12.3 khiến việc này không xảy ra) và không bao
+   giờ tự mở ở khổ < 900.
+3. **BackButton khung rộng** (thay §6): ẩn khi ngăn xếp chỉ còn L + một chi tiết con trực tiếp `L.path/:xxx` (trạng thái
+   mặc định), hoặc chỉ còn gốc mục; hiện khi sâu hơn (ví dụ `/listings/12/edit`), Back về mục ngay dưới.
+4. **Độ rộng nội dung**: ô `main` và ô `detail` giới hạn nội dung `max-width: 880px` (căn trái theo lề ô 24px);
+   ngoại lệ chi tiết căn (§7) và Dashboard 1120px. Form, cài đặt, hồ sơ, lệnh, hỗ trợ đều theo 880px. Nút trong nội dung
+   (ví dụ «Lấy mã liên kết», «Xem như khách») không trải quá 360px.
+5. **Tiêu đề ô**: `tn-page-header` của ô detail/main hiện tiêu đề route của chính view đó (như điện thoại), không phải
+   tên app.
+6. **Ô danh sách rộng hơn cho lưới/thẻ ảnh**: khi kiểu danh sách là `luoi` hoặc `anh`, ô list rộng 560px ở ≥ 1200
+   (900–1199 giữ 388px và `luoi` về 1 cột). Kiểu `chat`/`dense` giữ 400/388px.
+7. **Dashboard 900–1199**: 4 ô số liệu về lưới 2×2 (nhãn không xuống quá 2 dòng).
+8. **Trang chính 1440 không kẹt khung xương**: rail và hub gọi `API.today()`/`API.profile()` dùng chung một lời gọi
+   (không gọi đôi); test chờ tối đa 5 giây phải hết `[aria-label="Đang tải"]` trong ô main.

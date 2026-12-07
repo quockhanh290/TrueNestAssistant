@@ -1,121 +1,5 @@
-/* TrueNest v3 WIDE 07/12: mini app môi giới tự co giãn theo thiết bị (iPad, máy tính).
-   Mọi luật nằm trong @media (min-width:640px) trở lên: điện thoại (≤ 639px) KHÔNG nhận dòng nào của tệp này,
-   ảnh 390px phải giống hệt trước (cổng kiểm ui/wide-2026-12-07/shoot.py --pair).
-   Phạm vi: màn môi giới (.v3-page). Không đụng màn khách thuê (không dùng .v3-page), Quản trị (.v3-adm có bố cục
-   rộng riêng, ví dụ adminbrokers3.css), màn đặc biệt (bản đồ, lịch, form dài: lượt 2).
-   Màu chỉ qua token (var(--b-*)); không mã hex. Nút đáy và sheet giữ khổ --app-max (420px) cho gọn.
-   Bậc: ≥640 (iPad dọc) khung 760; ≥900 (iPad ngang, máy tính) khung 1240, trang chi tiết hai cột;
-   ≥1200 danh sách căn thêm một cột. */
-
-@media (min-width:640px){
-  /* ---- Khung: chỉ nở khi đang ở màn môi giới v3 ---- */
-  .app:has(.v3-page:not(.v3-adm)){max-width:760px}
-
-  /* ---- Nút đáy: giữ khổ 420 ở giữa, viền + bo góc trên để thành một khối gọn ---- */
-  .view:has(.v3-page:not(.v3-adm)) .actionbar,.v3-bottombar{border:1px solid var(--b-line);border-bottom:0;border-radius:18px 18px 0 0}
-
-  /* kiểu lưới: 3 cột, ảnh theo tỉ lệ thay vì cao cố định */
-  :root[data-list="luoi"] .v3-llist .v3-lst{grid-template-columns:repeat(3,minmax(0,1fr))}
-  :root[data-list="luoi"] .v3-llist .v3-lr__ph{height:auto;aspect-ratio:4/3}
-  /* kiểu ảnh lớn: 2 cột */
-  :root[data-list="anh"] .v3-llist .v3-lst{grid-template-columns:repeat(2,minmax(0,1fr))}
-  :root[data-list="anh"] .v3-llist .v3-lr__ph{height:auto;aspect-ratio:3/2}
-
-  /* ---- Dashboard + ô số liệu: 4 ô một hàng ---- */
-  .v3-dash .v3-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .v3-dash .v3-tile{min-height:0}
-}
-
-@media (min-width:900px){
-  .app:has(.v3-page:not(.v3-adm)){max-width:1240px}
-  /* Màn thường (cài đặt, hồ sơ, form, công cụ): một cột đọc được 760px ở giữa, không kéo dài hết màn */
-  .v3-page:not(.v3-adm){max-width:760px;margin-left:auto;margin-right:auto}
-  /* Màn rộng: danh sách căn, khách, Dashboard, trang chi tiết, trang chính */
-  .v3-page.v3-llist,.v3-page.v3-clients,.v3-page.v3-detail:has(.tn-detail,.v3-idc){max-width:none}
-  .v3-page.v3-dash{max-width:1040px}
-  .v3-page.v3-hub{max-width:none}
-
-  /* ---- Danh sách căn: kiểu chat/dense thành hai cột trong cùng một khối (dưới 900px giữ một cột: hai cột ở 768px làm cắt chữ thông số) ---- */
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst>.v3-lr:nth-child(2)::before{display:none}
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst>.v3-lr:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
-
-  /* ---- Quản lý khách: danh sách khách hai cột ---- */
-  .v3-clients .v3-grp:has(>.v3-cl+.v3-cl){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .v3-clients .v3-grp>.v3-cl:nth-child(2)::before{display:none}
-  .v3-clients .v3-grp:has(>.v3-cl+.v3-cl)>.v3-cl:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
-
-
-  /* ---- Trang chính: ba cột Hôm nay · Khách cần căn · Quản lý (cao gần bằng nhau, không cột nào trống) ---- */
-  /* 900–1199px: Hôm nay | Khách cần căn, dòng Quản lý nằm ngang bên dưới (ba cột ở khổ này hẹp hơn điện thoại, cắt chữ) */
-  .v3-page.v3-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
-  .v3-hub>*{grid-column:1/-1}
-  .v3-hub>[data-today]{grid-column:1;grid-row:2}
-  .v3-hub>[data-clients]{grid-column:2;grid-row:2}
-  .v3-hub>[data-nav]{grid-column:1/-1;grid-row:3}
-  .v3-hub>[data-nav] .tn-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .v3-hub>[data-nav] .tn-rows>.tn-row:nth-child(-n+3)::before{display:none}
-  .v3-page.v3-hub>[data-clients],.v3-page.v3-hub>[data-nav]{margin-top:10px}
-  .v3-hub .v3-today{margin-top:10px}
-
-  /* ---- Chi tiết căn, chi tiết khách, Dashboard: hai cột tự cân (Khanh 07/12: không để một bên trống).
-     Nội dung chảy từ trên xuống ở cột trái rồi sang cột phải; khối không bị cắt đôi, tiêu đề nhóm đi liền khối của nó. ---- */
-  .v3-detail .tn-detail,.v3-cd>div:has(>.v3-idc),.v3-dash>div:has(.v3-tiles){columns:2;column-gap:28px;column-fill:balance}
-  .v3-detail .tn-detail>*,.v3-cd>div:has(>.v3-idc)>*,.v3-dash>div:has(.v3-tiles)>*{break-inside:avoid}
-  .v3-detail .tn-detail>.tn-sec,.v3-cd>div:has(>.v3-idc)>.tn-sec,.v3-dash>div:has(.v3-tiles)>.tn-sec,
-  .v3-detail .tn-detail>.tn-subhead{break-after:avoid}
-  .v3-detail .tn-detail>:first-child,.v3-cd>div:has(>.v3-idc)>:first-child{margin-top:0}
-  /* Dashboard: thanh chọn kỳ và 4 ô số liệu chạy ngang hết, phần dưới chia hai cột */
-  .v3-dash>div:has(.v3-tiles)>.v3-seg,.v3-dash>div:has(.v3-tiles)>:has(>.v3-tiles){column-span:all}
-  .v3-dash>div:has(.v3-tiles)>:has(>.v3-tiles){margin-bottom:12px}
-
-  /* ---- Màn danh sách nhóm (Cài đặt, Hồ sơ, Lịch xem, Giao dịch, Mẫu tin nhắn, Căn đã gửi, Bài đăng sẵn, Hướng dẫn...):
-     Khanh 07/12 "list không phủ hết trang thì chuyển sang grid": từ 900px dùng hết khung, các nhóm xếp lưới hai cột tự cân.
-     Không áp cho form nhập liệu (.v3-form/.tn-form: lượt 2) và các màn đã có bố cục rộng riêng ở trên. ---- */
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):has(>div>.tn-sec~.tn-sec){max-width:none}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail)>div:has(>.tn-sec~.tn-sec){columns:2;column-gap:28px;column-fill:balance}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail)>div:has(>.tn-sec~.tn-sec)>*{break-inside:avoid}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail)>div:has(>.tn-sec~.tn-sec)>.tn-sec{break-after:avoid}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail)>div:has(>.tn-sec~.tn-sec)>:is(.v3-seg,.v3-tiles,.v3-count){column-span:all}
-  /* Màn chỉ có một danh sách dài (Căn đã gửi, Bài đăng sẵn...): dùng hết khung; dòng (≥ 4 dòng) chia lưới hai cột trong
-     cùng khối, thẻ rời (≥ 4 thẻ) xếp lưới hai cột, ba cột từ 1200px. */
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)):has(:is(.tn-rows,.tn-list,.tn-card,div)>:is(.v3-cl,.v3-shrow):nth-child(4)),
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)):has(.tn-list>.tn-card:nth-child(4)){max-width:none}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) :is(.tn-rows,.tn-list,.tn-card,div):has(>:is(.v3-cl,.v3-shrow):nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) :is(.tn-rows,.v3-grp):has(>:is(.v3-cl,.v3-shrow):nth-child(4))>:nth-child(2)::before{display:none}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) :is(.tn-rows,.v3-grp):has(>:is(.v3-cl,.v3-shrow):nth-child(4))>:nth-child(2n){box-shadow:inset 1px 0 0 var(--b-line)}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) .tn-list:has(>.tn-card:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-
-  /* ---- Nút đáy trên màn rộng ----
-     Màn một cột (form, cài đặt): rộng đúng bằng cột nội dung 760px.
-     Màn hai cột (chi tiết căn, chi tiết khách): 420px ghim góc phải dưới, dưới cột phải, không đè giữa hai cột. */
-  .view:has(.v3-page:not(.v3-adm)) .actionbar{width:min(100%,760px)}
-  .view:has(.v3-detail .tn-detail,.v3-cd .v3-idc) .actionbar{width:420px;left:auto;transform:none;right:max(var(--gutter),calc((100% - 1240px)/2 + var(--gutter)))}
-}
-
-@media (min-width:1200px){
-  /* Danh sách căn kiểu chat/dense: 3 cột; đường kẻ đầu cột và giữa cột tính lại theo 3 */
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst{grid-template-columns:repeat(3,minmax(0,1fr))}
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst>.v3-lr:nth-child(3)::before{display:none}
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst>.v3-lr:nth-child(2n){box-shadow:none}
-  :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-llist .v3-lst>.v3-lr:not(:nth-child(3n+1)){box-shadow:inset 1px 0 0 var(--b-line)}
-  :root[data-list="luoi"] .v3-llist .v3-lst{grid-template-columns:repeat(4,minmax(0,1fr))}
-  :root[data-list="anh"] .v3-llist .v3-lst{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .v3-page.v3-hub{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .v3-hub>[data-nav]{grid-column:3;grid-row:2}
-  .v3-hub>[data-nav] .tn-rows{display:block}
-  .v3-hub>[data-nav] .tn-rows>.tn-row:nth-child(-n+3)::before{display:block}
-  .v3-hub>[data-nav] .tn-rows>.tn-row:first-child::before{display:none}
-  .v3-clients .v3-grp:has(>.v3-cl+.v3-cl){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .v3-clients .v3-grp>.v3-cl:nth-child(3)::before{display:none}
-  .v3-clients .v3-grp:has(>.v3-cl+.v3-cl)>.v3-cl:nth-child(2n){box-shadow:none}
-  .v3-clients .v3-grp:has(>.v3-cl+.v3-cl)>.v3-cl:not(:nth-child(3n+1)){box-shadow:inset 1px 0 0 var(--b-line)}
-  .v3-page:not(.v3-adm):not(.v3-form):not(.tn-form):not(.v3-llist):not(.v3-clients):not(.v3-dash):not(.v3-hub):not(.v3-detail):not(:has(>div>.tn-sec~.tn-sec)) .tn-list:has(>.tn-card:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-
-/* ── Màn KHÁCH THUÊ trong mini app (main.r3[data-r3], pages-r3-*.js) ──────────────────────────────
-   Cùng luật: chỉ trong @media min-width, khổ điện thoại không đổi. Trang ngắn/form giữ một cột ≤ 640px;
-   trang nhiều khối chia 2 cột cân; danh sách căn (Đề xuất, Kho) thành lưới, mỗi ô ≥ khổ điện thoại. */
+/* Màn KHÁCH THUÊ trong mini app (main.r3[data-r3], pages-r3-*.js).
+   Khối khách được giữ nguyên trong lượt wide-shell môi giới. */
 @media (min-width:640px){
   .app:has(.r3[data-r3]){max-width:640px}
   .view:has(>.r3[data-r3]) .actionbar{width:min(100%,640px);border:1px solid var(--b-line);border-bottom:0;border-radius:18px 18px 0 0}
@@ -124,8 +8,6 @@
 @media (min-width:900px){
   .app:has(.r3[data-r3]){max-width:1040px}
   .view>.r3[data-r3]{max-width:640px;margin-left:auto;margin-right:auto}
-
-  /* Trang nhiều khối (Trang chính, Lịch đã đặt, Ai có số, Căn đã ưng, Hồ sơ, Hỏi sau xem...): 2 cột cân. */
   .view>main.r3[data-me-page],
   .view>main.r3:not([data-offers-page]):not([data-home-page]):not([data-kho-page]):has(>.r3-sech){max-width:none;columns:2;column-gap:28px;column-fill:balance}
   .view>main.r3[data-me-page]>*,
@@ -135,19 +17,13 @@
   .view>main.r3:has(>.r3-sech)>.r3-sech{break-after:avoid}
   .view>main.r3[data-me-page]>.r3-today{margin-top:0}
   .view>main.r3:not([data-offers-page]):not([data-home-page]):not([data-kho-page]):has(>.r3-sech)>:first-child{margin-top:0}
-
-  /* Chi tiết căn: ảnh + giá + thông số bên trái, liên hệ + bảng thông tin bên phải; nút đáy dưới cột phải. */
   .view>main.r3[data-home-page]{max-width:none;columns:2;column-gap:28px;column-fill:balance}
   .view>main.r3[data-home-page]>*{break-inside:avoid}
   .view>main.r3[data-home-page]>.r3-hero{margin:0;border-radius:var(--r-card)}
   .view:has(>main.r3[data-home-page]) .actionbar{width:420px;left:auto;transform:none;right:max(var(--gutter),calc((100% - 1040px)/2 + var(--gutter)))}
-
-  /* Đề xuất (danh sách, không phải màn so sánh): thẻ căn thành lưới 2 cột. */
   .view>main.r3[data-offers-page]:not([data-offers-view="compare"]){max-width:none}
   .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
   .view>main.r3[data-offers-page]:not([data-offers-view="compare"])>section[data-view]>*{margin:0}
-
-  /* Kho căn khớp: dòng căn thành lưới 2 cột, kẻ dọc giữa hai cột như danh sách môi giới. */
   .view>main.r3[data-kho-page]{max-width:none}
   .view>main.r3[data-kho-page] .r3-grp--img{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .view>main.r3[data-kho-page] .r3-grp--img>.r3-lr:nth-child(2)::before{display:none}

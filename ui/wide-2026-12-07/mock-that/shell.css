@@ -47,14 +47,16 @@ html,body{height:100%;margin:0;background:var(--b-bg);overflow:hidden}
 
 /* Chi tiết căn ở khổ rộng: ảnh lớn trái, giá + người + liên hệ + việc phải; phần sau trải hai cột cân */
 .dk-detail .v3-detail{max-width:1000px}
-.dk-detail .tn-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+.dk-detail .tn-detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:24px;align-items:start}
 .dk-detail .tn-detail>*{grid-column:1/-1}
-.dk-detail .tn-detail>.tn-detail__hero{grid-column:1;grid-row:1/6;margin:0}
+/* cột trái: ảnh (tỉ lệ 4:3) + lưới thông số ngay dưới; cột phải: giá, chủ nhà, liên hệ, việc */
+.dk-detail .tn-detail>.tn-detail__hero{grid-column:1;grid-row:1/4;margin:0;align-self:stretch}
+.dk-detail .tn-detail>.tn-detail__hero img,.dk-detail .tn-detail>.tn-detail__hero .tn-hero{aspect-ratio:4/3;height:auto;width:100%;object-fit:cover}
+.dk-detail .tn-detail>.tn-facts{grid-column:1;grid-row:4/6;margin-top:16px}
 .dk-detail .tn-detail>.tn-dh{grid-column:2;grid-row:1;margin-top:0}
 .dk-detail .tn-detail>.v3-who{grid-column:2;grid-row:2}
 .dk-detail .tn-detail>.tn-detail-contact{grid-column:2;grid-row:3}
-.dk-detail .tn-detail>.tn-detail-work{grid-column:2;grid-row:4}
-.dk-detail .tn-detail>.tn-facts{margin-top:16px}
+.dk-detail .tn-detail>.tn-detail-work{grid-column:2;grid-row:4/6;margin-top:16px}
 
 /* Chi tiết khách: thẻ khách trái, phần còn lại phải */
 .dk-detail .v3-cd{max-width:1000px}
@@ -82,5 +84,6 @@ html,body{height:100%;margin:0;background:var(--b-bg);overflow:hidden}
   .dk-nav .tn-row__icon{margin:0}
   .dk-detail .tn-detail{display:block}
   .dk-detail .tn-detail>.tn-detail__hero{margin-bottom:12px}
+  .dk-detail .tn-detail>.tn-detail__hero img,.dk-detail .tn-detail>.tn-detail__hero .tn-hero{aspect-ratio:auto;height:260px}
   .dk-detail .v3-cd>div{columns:1}
 }
