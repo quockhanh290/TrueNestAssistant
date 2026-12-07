@@ -23,7 +23,7 @@ python ui/invite-post-2026-12-07/tools/capture_screens.py <THƯ_MỤC_NHÁP>/ind
 python ui/invite-post-2026-12-07/tools/render.py
 ```
 
-## Bộ vuông 1080×1080 cho Facebook (`png/vuong/`, Khanh yêu cầu 06/12: ưu tiên màn mini app TrueNest)
+## Bộ vuông 1080×1080 cho Facebook (`png/vuong/`, Khanh yêu cầu 06/12: ưu tiên màn mini app TrueNest) — KHANH ĐÃ DUYỆT CẢ 8 ẢNH 06/12
 
 | # | Tệp | Câu (nguồn) | Màn app |
 |---|-----|-------------|---------|
