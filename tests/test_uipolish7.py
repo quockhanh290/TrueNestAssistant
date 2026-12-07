@@ -269,7 +269,7 @@ def test_donut_texts_stay_inside_the_ring_hole(h, mini, s):
          return [t.textContent, far / k]; });
       return { inner: r - sw / 2, worst, text: svg.textContent }; }""")
     assert d is not None, "no ring drawn (setup)"
-    assert "7/7" in d["text"], d
+    assert "8/8" in d["text"], d   # 8 muc tu 51060bb4 (PILOTBUG: notify_pilot, Khanh duyet)
     over = [(t, round(f, 1)) for t, f in d["worst"] if f > d["inner"] - 1]
     assert not over, f"text reaches the ring (inner radius {d['inner']}): {over}"
 
@@ -280,7 +280,7 @@ def test_notification_names_are_plain_words(h, mini):
     m.settle(900)
     txt = m.page.inner_text(VIEW)
     labels = m.page.evaluate("""() => [...document.querySelectorAll('.view:not([hidden]) .switch')].map(s => s.getAttribute('aria-label'))""")
-    assert len(labels) == 7 and len(set(labels)) == 7, labels
+    assert len(labels) == 8 and len(set(labels)) == 8, labels   # + notify_pilot (51060bb4)
     assert "Lead phù hợp" not in txt and "Lượt dùng thử" not in txt, f"jargon still on screen: {labels}"
 
 
