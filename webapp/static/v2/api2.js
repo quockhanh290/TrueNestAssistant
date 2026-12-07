@@ -375,12 +375,12 @@
     /* PILOTBUG 06/12: tien do cua chinh moi gioi, bao loi va quan tri bao loi. */
     pilotMe: function () { return request('GET', '/api/pilot/me'); },
     bugMeta: function () { return request('GET', '/api/bugs/meta'); },
-    createBug: function (body) { return request('POST', '/api/bugs', null, body); },
+    createBug: function (body, key) { return request('POST', '/api/bugs', null, body, { 'Idempotency-Key': key || newKey() }); },
     myBugs: function () { return request('GET', '/api/bugs/mine'); },
     myBug: function (id) { return request('GET', '/api/bugs/mine/' + encodeURIComponent(id)); },
     adminBugs: function (status) { return request('GET', '/api/admin/bugs', status ? { status: status } : null); },
     adminBug: function (id) { return request('GET', '/api/admin/bugs/' + encodeURIComponent(id)); },
-    updateAdminBug: function (id, body) { return request('PUT', '/api/admin/bugs/' + encodeURIComponent(id), null, body); },
+    updateAdminBug: function (id, body, key) { return request('PUT', '/api/admin/bugs/' + encodeURIComponent(id), null, body, { 'Idempotency-Key': key || newKey() }); },
     /* OPSLOG 06/12: nhat ky van hanh (chi admin, chi doc); params: tab, level, source, broker, since, result, limit */
     adminOps: function (params) { return request('GET', '/api/admin/ops', params || null); },
     adminOpsOne: function (id) { return request('GET', '/api/admin/ops/' + encodeURIComponent(id)); },
