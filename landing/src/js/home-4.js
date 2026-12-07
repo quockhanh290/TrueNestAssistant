@@ -278,32 +278,6 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       '<div class="abar"><i class="soft">Hẹn xem</i><i>Gửi khách</i></div>';
   }
   LSCR['ct-c'] = ctc;
-  LSCR['m1-detail'] = function () {
-    var f = [['bed', '2', 'Phòng ngủ'], ['bath', '2', 'Phòng tắm'], ['area', '68 m²', 'Diện tích'], ['sofa', 'Full', 'Nội thất'],
-             ['eye', 'Biển', 'Tầm nhìn'], ['building', '12', 'Tầng'], ['clock', '6 tháng', 'Thuê tối thiểu'], ['tag', '1 tháng', 'Cọc']];
-    return '<div class="hd">TrueNest</div><div class="tall" style="--n:1322;top:calc(var(--u) * 44);transition-duration:11s">' +
-      '<div class="hero">' + PHX('scr-ph2') + '<span class="st">Còn trống</span><span class="cnt">1/5</span></div>' +
-      '<div class="price">11,5tr<small>/tháng</small></div><div class="ttl">Coral Bay Suites</div>' +
-      '<div class="facts">' + f.map(function (x) { return '<div>' + I(x[0], 20) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>' +
-      '<div class="num"><div><span>Số trong tin</span><b>0900000101</b></div><span class="call">' + I('phone', 18) + '</span></div>' +
-      '<div class="gpx">' + gr('users', 'Khách phù hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei · Emma Wilson' }) +
-        gr('edit', 'Sửa thông tin', '', { chev: 1 }) + gr('file', 'Bài đăng', '', { chev: 1 }) +
-        gr('link', 'Sao chép link', '', { sub: 'Dán vào Zalo, WhatsApp' }) + '</div>' +
-      '<div class="gpx mapx"><a class="mm" href="https://www.google.com/maps/search/?api=1&amp;query=%C4%90%C6%B0%E1%BB%9Dng%20Ho%C3%A0ng%20Sa%2C%20S%C6%A1n%20Tr%C3%A0%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng" target="_blank" rel="noopener noreferrer">' +
-        '<img loading="lazy" decoding="async" class="li" src="img/a65380137844.webp" alt="Vị trí gần đúng"><img loading="lazy" decoding="async" class="dk" src="img/9384407f04f8.webp" alt="">' +
-        '<span class="chip">' + I('pin', 14) + 'Vị trí gần đúng · Hoàng Sa</span></a>' + gr('pin', 'Mở Google Maps', '', { chev: 1 }) + '</div>' +
-      '<div class="h3">Điểm nổi bật</div><div class="chips2"><i>View biển</i><i>Gần biển</i></div>' +
-      '<div class="h3">Thông tin thêm</div><div class="h4">Vị trí</div><div class="gpx kv">' +
-      gr('pin', 'Địa chỉ', 'Hoàng Sa') + gr('map', 'Khu vực', 'Mân Thái, Sơn Trà') + gr('building', 'Tòa nhà', 'Coral Bay Suites') +
-      gr('door', 'Căn số', '1204') + gr('home', 'Loại nhà', 'Căn hộ') + gr('eye', 'Tầm nhìn', 'Biển') + gr('stairs', 'Tầng', '12') + '</div>' +
-      '<div class="h4">Điều kiện thuê</div><div class="gpx kv">' + gr('cash', 'Giá thuê', '11,5tr/tháng', { chev: 1 }) +
-      gr('clock', 'Thuê tối thiểu', '6 tháng') + gr('lock', 'Tiền cọc', '1 tháng') + '</div>' +
-      '<div class="h4">Chi phí hằng tháng</div><div class="gpx kv">' + gr('bolt', 'Điện', '+ Chưa có') + gr('drop', 'Nước', '+ Chưa có') +
-      gr('receipt', 'Phí quản lý', '+ Chưa có') + '</div>' +
-      '<div class="h3">Mô tả</div><div class="desc">Cho thuê căn hộ Coral Bay Suites 1204, đường Hoàng Sa, Sơn Trà. 2PN 2WC, 68m2, tầng 12, full nội thất, view biển, gần biển.</div>' +
-      '<div style="height:90px"></div></div>' +
-      '<div class="abar"><i class="soft">Hẹn xem</i><i>Gửi khách</i></div>';
-  };
   LSCR['q-sheet'] = function () {
     var q = [['Ảnh (nên có 3 ảnh)', 'Nên có 3 ảnh', '+7'], ['Giá điện', 'Bổ sung thông tin này', '+1'], ['Giá nước', 'Bổ sung thông tin này', '+1'],
       ['Mô tả chi tiết', 'Viết mô tả trên 50 ký tự', '+2'], ['Tiện ích', 'Chỉ tiện ích trong danh sách được 0,5 điểm (tối đa 10 tiện ích)', '+5'],
@@ -430,7 +404,8 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       '<div class="abar"><i class="sec2">Quay lại chọn</i><i>Gửi cho ' + v.client + '</i></div>';
   };
   function shot2(n) { return '<img loading="lazy" decoding="async" class="shot2 li" src="' + isrc(n) + '" alt=""><img loading="lazy" decoding="async" class="shot2 dk" src="' + isrc(n + '-toi') + '" alt="">'; }
-  LSCR['m2-detail'] = function () { return LSCR['m1-detail']().replace('class="tall"', 'class="tall still"'); };
+  LSCR['m1-detail'] = function () { return shot2('mg-listings-detail'); };    // 07/12 LANDFIX: anh chup that (het ve tay)
+  LSCR['m2-detail'] = function () { return shot2('mg-listings-detail'); };
   LSCR['m2-clients'] = function () { return shot2('m2-clients'); };
   LSCR['m3-share'] = function () { return '<div class="tall" style="--n:1544;transition-duration:16s;transition-delay:.8s">' + shot2('m3-share').replace(/shot2/g, 'shot3') + '</div>'; };
   LSCR['m2-review'] = function () { return shot2('m2-review'); };
