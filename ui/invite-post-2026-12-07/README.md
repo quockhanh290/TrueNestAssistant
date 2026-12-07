@@ -1,6 +1,6 @@
 # Bộ ảnh bài mời môi giới dùng thử TrueNest — đợt 1 (07/12/2026)
 
-Khanh tự đăng trong nhóm môi giới Facebook/Zalo. **Trạng thái: CHỜ KHANH DUYỆT** (ảnh + câu mới + caption).
+Khanh tự đăng trong nhóm môi giới Facebook/Zalo. **Trạng thái: KHANH ĐÃ DUYỆT 06/12/2026** (popup): cả bộ 7 ảnh, câu M1–M3 và U1–U3 nguyên văn; M4 bỏ.
 
 ## Danh sách ảnh (`png/`)
 
@@ -12,7 +12,7 @@ Khanh tự đăng trong nhóm môi giới Facebook/Zalo. **Trạng thái: CHỜ 
 | 3 | `03-khop-khach.png` | 1080×1350 | Khớp yêu cầu khách tự động | mini app «Chọn khách» + bot soạn tin gửi khách |
 | 4 | `04-trang-gui-khach.png` | 1080×1350 | Trang giới thiệu căn gửi khách | trang khách nhận: đầu trang + phần đặt lịch |
 | 5 | `05-lich-xem.png` | 1080×1350 | Quản lý, xác nhận lịch xem | bot báo khách đặt lịch + mini app Lịch xem |
-| 6 | `06-tham-gia.png` | 1080×1350 | Kêu gọi tham gia nhóm thử nghiệm | — |
+| 6 | `06-tham-gia.png` | 1080×1350 | Ưu đãi đợt đầu + kêu gọi tham gia nhóm thử nghiệm | — |
 
 Ảnh màn app: chụp từ các mock trên landing truenest.vn (đang chạy thật, dữ liệu minh hoạ: Coral Bay Suites, Emma Wilson, số 0900000101/0900000201…), ở trạng thái cuối của hoạt ảnh. Không dùng dữ liệu môi giới hay khách thật. Màu: bộ `cl` sáng chép từ `landing/src/site.css`. Phông: Be Vietnam Pro + Space Grotesk tự lưu trong `fonts/` (OFL, chép từ `webapp/static/v2/fonts/`), không CDN.
 
@@ -46,16 +46,22 @@ python ui/invite-post-2026-12-07/tools/render.py
 | 6 | Hiện dành cho môi giới được mời tham gia thử nghiệm. | idx.120 |
 | 2–5 | Nhãn «Bot Telegram», «Mini app», «Trang khách nhận» | nhãn tab mock landing (`landing/src/js/home-1/3/4.js`) |
 
-## Câu mới chờ Khanh duyệt nguyên văn
+## Câu mới (đã duyệt nguyên văn 06/12)
 
 | Mã | Câu (vi) | Chỗ dùng |
 |----|----------|----------|
 | M1 | Mở truenest.vn và bấm «Tham gia nhóm thử nghiệm». | Ảnh 6, dưới nút |
 | M2 | Mời anh chị môi giới cho thuê nhà ở Đà Nẵng dùng thử TrueNest, đợt đầu tiên. | Caption, dòng đầu |
 | M3 | Cách tham gia: mở truenest.vn và bấm «Tham gia nhóm thử nghiệm», hoặc vào thẳng nhóm: https://t.me/+P6x_t1ObSwxhYTg5 | Caption, cuối |
-| M4 | Mỗi yêu cầu vào nhóm được duyệt tay, anh chị chờ một chút nhé. | Caption, cuối (tuỳ chọn) |
+| U1 | Ưu đãi cho môi giới thử nghiệm đợt đầu | Ảnh 6 (tiêu đề khối ưu đãi), caption |
+| U2 | Miễn phí Premium 3 tháng khi TrueNest chính thức hoạt động. | Ảnh 6, caption |
+| U3 | Danh hiệu «Môi giới sáng lập»: được ưu tiên nhận yêu cầu của khách từ TrueNest trước cả gói Premium, trong 3 tháng. | Ảnh 6, caption |
 
-## Bản nháp caption (chờ duyệt)
+M1–M3: **Khanh duyệt nguyên văn 06/12** (popup). M4 Khanh bỏ. U1–U3: **Khanh duyệt nguyên văn 06/12**, viết theo ý Khanh («miễn phí premium 3 tháng khi bắt đầu hoạt động; danh hiệu môi giới sáng lập ưu tiên nhận yêu cầu khách từ TrueNest so với gói premium trong 3 tháng»).
+
+**Chưa có code cho U2, U3** (kiểm 06/12): không có khái niệm «môi giới sáng lập» trong code; `db/lead_priority.py` chỉ có Premium đi trước Miễn phí (LEAD_PRIORITY_DELAY_SECONDS); không có lệnh cấp Premium 3 tháng. Đây là lời hứa cần một việc code riêng trước khi TrueNest chính thức hoạt động.
+
+## Caption (đã duyệt)
 
 Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ngoặc, khi đăng thì bỏ ngoặc).
 
@@ -73,13 +79,16 @@ Câu nào không có mã M là câu đã duyệt trên landing (nguồn trong ng
 > Miễn phí trọn đời. Premium khi cần nhiều hơn. *(idx.071)*
 > Bạn chỉ cần Telegram. Mini app của Daisy mở ngay trong Telegram, không cần cài thêm ứng dụng nào. *(hd.017)*
 >
+> **[U1]** Ưu đãi cho môi giới thử nghiệm đợt đầu:
+> 1. **[U2]** Miễn phí Premium 3 tháng khi TrueNest chính thức hoạt động.
+> 2. **[U3]** Danh hiệu «Môi giới sáng lập»: được ưu tiên nhận yêu cầu của khách từ TrueNest trước cả gói Premium, trong 3 tháng.
+>
 > TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. *(gg.lead)*
 > **[M3]** Cách tham gia: mở truenest.vn và bấm «Tham gia nhóm thử nghiệm», hoặc vào thẳng nhóm: https://t.me/+P6x_t1ObSwxhYTg5
-> **[M4 — tuỳ chọn]** Mỗi yêu cầu vào nhóm được duyệt tay, anh chị chờ một chút nhé.
 
 ## Cố ý KHÔNG đưa vào (thiếu bằng chứng — Khanh tự quyết, nếu thêm thì viết câu và duyệt)
 
-- **Premium 3 tháng cho môi giới thử:** memory 06/12 ghi Khanh chốt «đền đáp Premium 3 tháng», nhưng chưa thấy câu duyệt nào và chưa thấy code cấp 3 tháng. Code có PILOT_MODE: khi bật thì mọi môi giới dùng như Premium (db/gate.py) — đó là «trong lúc thử», không phải «3 tháng».
+- ~~**Premium 3 tháng cho môi giới thử:**~~ (06/12 Khanh quyết THÊM, xem U1–U3) memory 06/12 ghi Khanh chốt «đền đáp Premium 3 tháng», nhưng chưa thấy câu duyệt nào và chưa thấy code cấp 3 tháng. Code có PILOT_MODE: khi bật thì mọi môi giới dùng như Premium (db/gate.py) — đó là «trong lúc thử», không phải «3 tháng».
 - **Miễn phí giới thiệu 30% trong giai đoạn thử:** câu duyệt «Trong giai đoạn thử nghiệm, TrueNest miễn khoản phí này.» chỉ hiện khi tắt thu phí hoặc PILOT_MODE bật. Kiểm truenest.vn 06/12: câu này KHÔNG hiện, trang đang ghi «Phí 30% áp dụng…». Nên ảnh và caption không nhắc phí.
 - **Dashboard:** đã chuyển sang Premium (06/12), nên không đưa màn Dashboard vào bộ ảnh.
 - **Liên môi giới:** quyền lợi Free vừa đổi (landing thật: «nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần»), không đưa vào ảnh để khỏi lệch khi đổi tiếp.
