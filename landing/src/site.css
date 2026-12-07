@@ -701,9 +701,11 @@ html[data-scheme="dark"]:where([data-pg="home"]) .shot .li,html:not([data-scheme
 :where(html[data-pg="home"]) .mtabs{display:grid;gap:10px;margin-top:28px}
 :where(html[data-pg="home"]) .mtab{display:grid;gap:3px;text-align:left;min-height:44px;padding:14px 18px;border-radius:18px;background:var(--b-surface);user-select:none;transition:background .2s}
 :where(html[data-pg="home"]) .mtab b{font:700 18px/1.25 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.01em}
+:where(html[data-pg="home"]) .pbd{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 9px;border-radius:999px;font:600 12px/16px 'Be Vietnam Pro',sans-serif;font-style:normal;letter-spacing:0;white-space:nowrap;background:color-mix(in srgb,var(--acc-orange) 14%,var(--b-surface));color:var(--acc-orange)}
+:where(html[data-pg="home"]) .pfv{margin-top:10px;font-size:14px;color:var(--b-ink-2)}
 :where(html[data-pg="home"]) .mtab .md{color:var(--b-ink-2);font-size:15px;line-height:1.45}
 :where(html[data-pg="home"]) .mtab[aria-selected="true"]{background:color-mix(in srgb,var(--a) 14%,var(--b-surface))}
-:where(html[data-pg="home"]) .mvis{transition:background .3s}
+:where(html[data-pg="home"]) .mvis{transition:background .12s}
 :where(html[data-pg="home"]) .dm.off{display:none!important}
 /* nut goi trong man demo: '.scr .num span' (to xam nhan "So trong tin") manh hon '.scr .call' nen bieu tuong bi xam tren nen cam;
    app that: vong mau chinh + bieu tuong mau chu-tren-nut (v3.css .tn-call--q) */
@@ -815,10 +817,9 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
 :where(html[data-pg="home"]) .ft{padding:40px 0 32px}
 /* khung dien thoai ngoai cac buoc (viec nho, Dashboard, Ember) nho hon tren dien thoai: ~540px cao thay 692px */
 @media (max-width:899px){:where(html[data-pg="home"]) .more .dm-phone,:where(html[data-pg="home"]) .stats .dm-phone,:where(html[data-pg="home"]) .ember .dm-phone{width:min(84vw,252px,calc((var(--vh0,100svh) - 150px) * .462))}}
-:where(html[data-pg="home"]) .mgh{margin-top:6px;font-size:13px;font-weight:600;color:var(--b-ink-3)}
 :where(html[data-pg="home"]) .phase{font-size:13.5px;font-weight:600;color:var(--b-ink-3)}
 /* gia/goi dang tab */
-:where(html[data-pg="home"]) .plans,:where(html[data-pg="home"]) .faq{padding:48px 0 32px}
+:where(html[data-pg="home"]) .plans,:where(html[data-pg="home"]) .faq{padding:48px 0}
 :where(html[data-pg="home"]) .plans h2,:where(html[data-pg="home"]) .faq h2,:where(html[data-pg="home"]) .endcta h2{font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em;max-width:860px}
 :where(html[data-pg="home"]) .ptabs{display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--b-surface-2)}
 :where(html[data-pg="home"]) .ptab{min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;color:var(--b-ink-2);user-select:none}
@@ -850,7 +851,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
   :where(html[data-pg="home"]) .stats{padding:48px 0 64px}
   :where(html[data-pg="home"]) .ew{padding-top:64px}
   :where(html[data-pg="home"]) .ember .et{padding-bottom:64px}
-  :where(html[data-pg="home"]) .plans,:where(html[data-pg="home"]) .faq{padding:64px 0 40px}
+  :where(html[data-pg="home"]) .plans,:where(html[data-pg="home"]) .faq{padding:64px 0}
+  :where(html[data-pg="home"]) #kh-ember .et{padding-bottom:16px}   /* ember khong dien thoai: .ew da co 48px day, 16+48 = 64 nhu cac khoi khac */
   :where(html[data-pg="home"]) .endcta{padding:64px 0}
 }
 /* vuot ngang the viec nho tren kho hep (Khanh 04/12): the tinh nang, 3 dong duoi dien thoai, cac dong Tong quan. May tinh giu nguyen. */
@@ -859,10 +861,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
   :where(html[data-pg="home"]) .mtabs,:where(html[data-pg="home"]) .more .mlines,:where(html[data-pg="home"]) .stats .mlines{display:flex;flex-wrap:nowrap;gap:44px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
   :where(html[data-pg="home"]) .stt .mlines{align-self:stretch;width:calc(100% + 44px)}
   :where(html[data-pg="home"]) .mtabs::-webkit-scrollbar,:where(html[data-pg="home"]) .mlines::-webkit-scrollbar{display:none}
-  :where(html[data-pg="home"]) .mtabs{padding-top:26px}
   :where(html[data-pg="home"]) .mtab,:where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
   :where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{background:var(--b-surface);border-radius:18px;padding:14px 18px}
-  :where(html[data-pg="home"]) .mgh{flex:0 0 0;width:0;margin:-26px -44px 0 0;white-space:nowrap;align-self:flex-start;overflow:visible}
 }
 /* cham chi vi tri cho dai vuot (Khanh 04/12: the rong het khung, khong cat nua) */
 :where(html[data-pg="home"]) .sdots{display:none}

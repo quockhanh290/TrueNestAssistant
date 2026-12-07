@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   }
   function detailRest() {
     var am = [['pool', 'Hồ bơi'], ['gym', 'Gym'], ['lift', 'Thang máy'], ['shield', 'An ninh 24/7'], ['car', 'Chỗ đậu xe'], ['snow', 'Điều hoà'], ['wifi', 'Wifi mạnh'], ['balc', 'Ban công'], ['wash', 'Máy giặt riêng']];
-    return '<div class="gpx">' + gr('users', 'Khách hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei hợp 100 · Emma Wilso…' }) + gr('edit', 'Sửa thông tin', '', { chev: 1 }) + gr('file', 'Bài đăng', '', { chev: 1 }) + gr('link', 'Sao chép link', '', { sub: 'Dán vào Zalo, WhatsApp' }) + '</div>' +
+    return '<div class="gpx">' + gr('users', 'Khách phù hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei hợp 100 · Emma Wilso…' }) + gr('edit', 'Sửa thông tin', '', { chev: 1 }) + gr('file', 'Bài đăng', '', { chev: 1 }) + gr('link', 'Sao chép link', '', { sub: 'Dán vào Zalo, WhatsApp' }) + '</div>' +
       '<div class="h3">Tiện ích</div><div class="chips2">' + am.map(function (a) { return '<i>' + I(a[0], 16) + a[1] + '</i>'; }).join('') + '</div>' +
       '<div class="h3">Điểm nổi bật</div><div class="chips2"><i>View biển</i></div>' +
       '<div class="h3">Thông tin thêm</div><div class="h4">Vị trí</div><div class="gpx kv">' +
@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   };
   /* /v3/listings/:id (dau trang) */
   LSCR['b1-detail'] = function () {
-    return '<div class="hd">TrueNest</div>' + detailTop() + '<div class="gpx">' + gr('users', 'Khách hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei hợp 100 · Emma Wilso…' }) + '</div>' +
+    return '<div class="hd">TrueNest</div>' + detailTop() + '<div class="gpx">' + gr('users', 'Khách phù hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei hợp 100 · Emma Wilso…' }) + '</div>' +
       '<div class="abar"><i class="soft">Hẹn xem</i><i>Gửi khách</i></div>';
   };
   /* cuon xuong het trang: .tall chay translateY(-n) ; n = 502 (do tu anh chup) */
@@ -286,7 +286,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       '<div class="price">11,5tr<small>/tháng</small></div><div class="ttl">Coral Bay Suites</div>' +
       '<div class="facts">' + f.map(function (x) { return '<div>' + I(x[0], 20) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>' +
       '<div class="num"><div><span>Số trong tin</span><b>0900000101</b></div><span class="call">' + I('phone', 18) + '</span></div>' +
-      '<div class="gpx">' + gr('users', 'Khách hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei · Emma Wilson' }) +
+      '<div class="gpx">' + gr('users', 'Khách phù hợp với căn này', '2 khách', { chev: 1, sub: 'Liu Wei · Emma Wilson' }) +
         gr('edit', 'Sửa thông tin', '', { chev: 1 }) + gr('file', 'Bài đăng', '', { chev: 1 }) +
         gr('link', 'Sao chép link', '', { sub: 'Dán vào Zalo, WhatsApp' }) + '</div>' +
       '<div class="gpx mapx"><a class="mm" href="https://www.google.com/maps/search/?api=1&amp;query=%C4%90%C6%B0%E1%BB%9Dng%20Ho%C3%A0ng%20Sa%2C%20S%C6%A1n%20Tr%C3%A0%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng" target="_blank" rel="noopener noreferrer">' +

@@ -35,7 +35,7 @@
   "en": "Automatic request matching"
  },
  "idx.010": {
-  "vi": "Khớp tiêu chí của khách thuê với danh sách nhà bạn đang quản lý theo thời gian thực.",
+  "vi": "Khớp tiêu chí của khách thuê với danh mục nhà bạn đang quản lý theo thời gian thực.",
   "en": "Match renter criteria against the homes you manage, in real time."
  },
  "idx.011": {
@@ -134,10 +134,6 @@
   "vi": "Một trang cá nhân của riêng bạn, bao gồm các tin cho thuê bạn chọn hiển thị, để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.",
   "en": "A personal page of your own with the listings you choose to show, where clients search on their own and book viewings directly with you."
  },
- "idx.036": {
-  "vi": "Kết nối và chăm sóc khách hàng",
-  "en": "Clients and other agents"
- },
  "idx.037": {
   "vi": "Quản lý hồ sơ khách thuê",
   "en": "Clients"
@@ -218,10 +214,6 @@
   "vi": "Lịch hẹn trong ngày và số lịch xem mỗi ngày trong 7 ngày tới.",
   "en": "Today's viewings and how many are booked each day for the next 7 days."
  },
- "idx.057": {
-  "vi": "Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.",
-  "en": "Actual app screen with sample data."
- },
  "idx.058": {
   "vi": "Sắp ra mắt",
   "en": "Coming soon"
@@ -249,8 +241,8 @@
   "en": "Controlled sharing, protected contact details."
  },
  "idx.066": {
-  "vi": "Danh sách nhà cho thuê công khai",
-  "en": "Public rental list"
+  "vi": "Danh mục nhà cho thuê công khai",
+  "en": "Public rental catalog"
  },
  "idx.067": {
   "vi": "Hiển thị giá thuê, hình ảnh, thông tin căn nhà và vị trí ở cấp độ phường; ẩn hoàn toàn số điện thoại, Zalo và địa chỉ chi tiết. Bạn chọn căn nào được hiển thị và có thể thay đổi bất cứ lúc nào ngay trong ứng dụng.",
@@ -625,8 +617,8 @@
   "en": "When is your contact information shared?"
  },
  "idx.167": {
-  "vi": "Qua danh sách nhà cho thuê công khai",
-  "en": "Through the public rental list"
+  "vi": "Qua danh mục nhà cho thuê công khai",
+  "en": "Through the public rental catalog"
  },
  "idx.168": {
   "vi": "Số điện thoại của bạn chỉ được chia sẻ với môi giới sau khi họ xác nhận giờ xem.",
@@ -1579,6 +1571,10 @@
  "idx.192": {
   "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
   "en": "Statistics Dashboard: revenue, commission, monthly trends"
+ },
+ "idx.193": {
+  "vi": "Gói Miễn phí: gợi ý căn phù hợp cho từng khách ngay trong app. Gói Premium: Daisy báo ngay khi có căn mới phù hợp với khách của bạn.",
+  "en": "Free: matching homes are suggested for each client in the app. Premium: Daisy alerts you the moment a new home fits one of your clients."
  },
  "dk.127": {
   "vi": "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",

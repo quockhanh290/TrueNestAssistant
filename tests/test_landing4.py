@@ -294,9 +294,9 @@ class TestLandingBuild(unittest.TestCase):
         for html in (idx, hd):
             self.assertNotIn("hiển thị số điện thoại của tôi", html)
             self.assertNotIn("show my phone number", html)
-        # 16: only the app-screen note is smaller
-        self.assertEqual(idx.count('class="note xs"'), 2)
-        self.assertIn('class="note xs">Giao diện thực tế của ứng dụng sử dụng dữ liệu minh họa.', idx)
+        # Khanh 07/12: bỏ câu «Giao diện thực tế... dữ liệu minh họa» (idx.057)
+        self.assertEqual(idx.count('class="note xs"'), 0)
+        self.assertNotIn("dữ liệu minh họa", idx)
         # 2: the renter button gets an arrow in both languages
         self.assertIn("Tôi đang tìm nhà thuê →", idx)
         self.assertIn("I'm looking for a rental →", idx)
@@ -310,7 +310,8 @@ class TestLandingBuild(unittest.TestCase):
         card = idx[idx.index('data-k="mkho"'):]
         card = card[:card.index("</button>")]
         self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
-        self.assertNotIn("Premium", card)
+        self.assertNotIn("Premium.", card)   # câu Premium cũ vẫn bỏ; Khanh 07/12: thêm huy hiệu «Premium» nhỏ ở tiêu đề thẻ
+        self.assertEqual(card.count('<i class="pbd">Premium</i>'), 2)
         pre = idx[idx.index('id="plan-pre"'):]
         self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index('class="faq"')])   # nay nằm trong khối nổi bật
         self.assertIn("Your own personal agent page", pre[:pre.index('class="faq"')])
@@ -321,8 +322,7 @@ class TestLandingBuild(unittest.TestCase):
         self.assertNotIn("for you to check", idx)
         # Khanh 06/12: #mg-more bỏ nhãn nhóm đầu «Quản lý nguồn nhà cho thuê» / «Your homes», giữ nhãn thứ hai
         more = idx[idx.index('id="mg-more"'):]
-        self.assertEqual(re.findall(r'<p class="mgh"><span data-l="vi">(.*?)</span>', more),
-                         ["Kết nối và chăm sóc khách hàng"])
+        self.assertEqual(re.findall(r'<p class="mgh">', more), [])  # Khanh 07/12: bỏ cả nhãn nhóm thứ hai
         self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
         # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
         for html in (dk, hd):
@@ -613,7 +613,9 @@ def test_khanh_approved_en_step3_and_client_view_tab_06_12():
         "confirmed. With this process, your contact details are shared only with the agent of the home you chose, "
         "after they confirm a viewing time with you.")
     demos = (src / "js" / "home-3.js").read_text(encoding="utf-8")
-    assert '"only": "Client view"' in demos and demos.count('"tab": "Client view"') == 5
+    # Khanh 07/12: tên tab en đổi «Client view» -> «Personal agent page» (khớp tên trong app, broker_page_copy.py PKG)
+    assert '"only": "Personal agent page"' in demos and demos.count('"tab": "Personal agent page"') == 5
+    assert "Client view" not in demos
 
 
 def test_renter_demo_stock_row_follows_app_text_06_12():
