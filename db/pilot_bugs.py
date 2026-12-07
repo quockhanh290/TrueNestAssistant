@@ -80,6 +80,7 @@ def migrate(conn):
 
 
 _VERSION = None
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # thư mục release (chứa .release-commit trên VPS)
 
 
 def app_version():
@@ -87,9 +88,16 @@ def app_version():
     if _VERSION:
         return _VERSION
     _VERSION = (os.environ.get("APP_VERSION") or os.environ.get("GIT_COMMIT") or "").strip()
+    root = _ROOT
+    if not _VERSION:
+        # TGFIX 07/12: bản VPS giải nén bằng git archive (không có .git); deploy.sh ghi hash đầy đủ vào .release-commit
+        try:
+            with open(os.path.join(root, ".release-commit"), encoding="utf-8") as fh:
+                _VERSION = fh.read().strip()[:8]
+        except OSError:
+            _VERSION = ""
     if not _VERSION:
         try:
-            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             _VERSION = subprocess.check_output(
                 ["git", "rev-parse", "--short", "HEAD"], cwd=root, text=True,
                 stderr=subprocess.DEVNULL, timeout=2).strip()
