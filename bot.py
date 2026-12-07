@@ -66,6 +66,7 @@ from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics
 from account import feat_pilotbug  # PILOTBUG 06/12
+from account import feat_hotro  # HOTRO 07/12: phiếu hỗ trợ
 from broker_clients import feat_viewings
 from listings import feat_templates
 from listings import feat_refresh
@@ -408,6 +409,8 @@ def register_jobs(app):
                                 name="wal_checkpoint")
     from broker_clients import feat_secretary  # SECRETARY 29/11: cards for quiet customers, every 15 s
     feat_secretary.register_job(app)
+    app.job_queue.run_repeating(feat_hotro.auto_close_job, interval=3600, first=120,
+                                name="hotro_auto_close")              # HOTRO 2.5: «Đã trả lời» 7 ngày -> đóng
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
                                 name="outbox_housekeeping",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
@@ -696,6 +699,7 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if await start_if_new(update, ctx):  # MENUGATE: chua /start thi di duong nguoi moi, khong tao dong rong
         return
     feat_pilotbug.drop_wait(ctx)                     # PILOTBUG: another command ends the wait for a bug description
+    feat_hotro.drop_wait(ctx)                        # HOTRO: and the wait for a support ticket
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id,
                                             keep_guided=True)
     db.get_or_create_broker(u.id, u.username, u.full_name)
@@ -1197,9 +1201,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await feat_intake._disarm_web_photo_target(ctx, uid)
 
     # 0-. anti-spam: muted or banned users are blocked entirely
+    # HOTRO: waiting for a support ticket's text (also for a banned account: its one open door).
+    if text_override is None and await feat_hotro.on_text_wait(update, ctx, text):
+        return
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned" and not is_support_exempt(update, ctx):
-        await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+        await update.message.reply_text(refusal["text_vi"], reply_markup=feat_hotro.ban_markup())   # S14 + «Hỗ trợ»
         return
 
     # PILOTBUG: waiting for a bug description (/baoloi) or a typed feedback answer: this text is that, not a post.
@@ -1913,6 +1920,9 @@ async def _stale_callback(update, ctx):
 
 async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     data = update.callback_query.data
+    if data.startswith("hotro:"):                    # HOTRO 07/12: phiếu hỗ trợ
+        await feat_hotro.on_callback(update, ctx)
+        return
     if data.startswith("pb:"):                       # PILOTBUG: /baoloi + nudge feedback buttons
         await feat_pilotbug.on_callback(update, ctx)
         return
@@ -2823,6 +2833,7 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=-3)  # PILOTBUG: lệnh khác huỷ chờ
+    app.add_handler(MessageHandler(filters.COMMAND, feat_hotro.drop_wait_on_command), group=-4)     # HOTRO: lệnh khác huỷ chờ phiếu
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
@@ -2926,7 +2937,8 @@ def main():
     app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler, block=False))
     app.add_handler(ChosenInlineResultHandler(feat_inline.chosen_inline_result_handler))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
-    app.add_handler(CommandHandler("baoloi", feat_pilotbug.cmd_baoloi))      # PILOTBUG 06/12
+    app.add_handler(CommandHandler("hotro", feat_hotro.cmd_hotro))           # HOTRO 07/12
+    app.add_handler(CommandHandler("baoloi", feat_hotro.cmd_hotro))          # HOTRO: /baoloi là tên khác của /hotro
     app.add_handler(CommandHandler("huy", feat_pilotbug.cmd_huy))            # huỷ báo lỗi đang chờ, không thì /huy cũ
     app.add_handler(CommandHandler("thongbao", feat_notify.cmd_thongbao))
     app.add_handler(CommandHandler("moi", feat_referral.cmd_moi))

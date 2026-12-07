@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import logging
 import os
 import sqlite3
@@ -22,6 +23,7 @@ MODULES = ("account.ops_signals_creds", "account.ops_signals_money", "account.op
            "account.ops_signals_system", "account.ops_signals_data", "account.ops_signals_bridge",
            "account.ops_signals_gaps", "account.ops_signals_deal", "account.ops_signals_outbox")
 PILOT_SIGNALS = ("pilot_bug", "pilot_draft")
+SUPPORT_SIGNAL = "support"                            # HOTRO 07/12: một tin O1/O4 = một dòng ops_alerts
 DRAFT_HEAD = "📝 Nháp tin cho nhóm thử nghiệm:\n\n"
 _GONE = {"changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"}
 
@@ -52,7 +54,7 @@ def _registries():
         texts.update(getattr(module, "TEXTS", {}))
         labels.update(getattr(module, "LABELS", {}))
         actions.update(getattr(module, "ACTIONS", {}))
-    for signal in PILOT_SIGNALS:                      # PILOTBUG: handled in _pilot_act, listed so reports can print them
+    for signal in PILOT_SIGNALS + (SUPPORT_SIGNAL,):   # PILOTBUG/HOTRO: handled apart, listed so reports can print them
         texts[signal] = lambda data: str(data.get("text") or "")
         labels[signal] = lambda data, _s=signal: ()
     return modules, texts, labels, actions
@@ -346,6 +348,8 @@ def _act(alert_id, code, actor, now=None, path=None):
         return _answer(True, "back", base, original_buttons)
     if row["signal"] in PILOT_SIGNALS:
         return _pilot_act(row, plain, actor, now, path)
+    if row["signal"] == SUPPORT_SIGNAL:
+        return _support_act(row, plain, actor, now, path)
     action = actions.get((row["signal"], plain))
     if action is None or "confirm" not in action:
         _log_only(path, alert_id, row["signal"], row["target"], code, actor, now, False, "bad_action")
@@ -580,6 +584,122 @@ def _pilot_act(row, code, actor, now, path):
     _pilot_done(alert_id, code, actor, now, path)
     log(True, "sent")
     return _answer(True, "done", shown + f"\n\nĐã gửi vào nhóm thử nghiệm lúc {vntime.fmt(now, '%H:%M')}.", [])
+
+
+# ---------------------------------------------------------------- HOTRO 07/12 (phiếu hỗ trợ: O1-O9)
+def support_alert(data, tag, path=None):
+    """Dòng ops_alerts cho một tin O1/O4 (khoá support:<phiếu>:<tag>, gửi lại thì dùng lại dòng). Trả id."""
+    _ensure_tables(path)
+    key = f"{SUPPORT_SIGNAL}:{int(data['ticket_id'])}:{tag}"
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT OR IGNORE INTO ops_alerts (key, signal, target, data, created_at, status) "
+                     "VALUES (?, ?, ?, ?, ?, 'open')",
+                     (key, SUPPORT_SIGNAL, str(int(data["ticket_id"])), json.dumps(data, ensure_ascii=False),
+                      time.time()))
+        conn.commit()
+        return int(conn.execute("SELECT id FROM ops_alerts WHERE key=?", (key,)).fetchone()[0])
+
+
+def support_buttons(data, alert_id):
+    from db import support
+    base = str(getattr(config, "WEBAPP_URL", "") or "").rstrip("/")
+    return [[(support.OPS_REPLY, _callback(alert_id, "ht.reply")), (support.OPS_DOING, _callback(alert_id, "ht.doing"))],
+            [(support.OPS_CLOSE, _callback(alert_id, "ht.close")),
+             (support.OPS_OPEN, {"web_app": {"url": base + f"/v3/admin/support/{int(data['ticket_id'])}"}})]]
+
+
+def support_ops_sender(path=None):
+    """notify_ops cho db.support.create_ticket / add_message: lưu dòng alert, gửi O1/O4 kèm nút vào chủ đề «Hỗ trợ»."""
+    def send(payload):
+        from tgkit import admin_notify, ops_topics
+        data = {"ticket_id": int(payload["ticket_id"]), "broker_id": int(payload["broker_id"]),
+                "text": payload["text"]}
+        alert_id = support_alert(data, f"{payload.get('kind', 'open')}:{time.time():.6f}", path)
+        with admin_notify.event_scope(kind="support", ref=f"support:{data['ticket_id']}", level="info",
+                                      broker_id=data["broker_id"]):
+            return admin_notify.send_ops_sync(data["text"], support_buttons(data, alert_id), topic=ops_topics.HO_TRO)
+    return send
+
+
+def support_notice_sender(kind="support"):
+    """Tin ops không nút (O5 không nhắn được môi giới, O6 chạm trần) vào chủ đề «Hỗ trợ»."""
+    def send(payload):
+        from tgkit import admin_notify, ops_topics
+        with admin_notify.event_scope(kind=kind, ref=f"broker:{payload.get('broker_id')}", level="warn",
+                                      broker_id=payload.get("broker_id")):
+            return admin_notify.send_ops_sync(payload["text"], [], topic=ops_topics.HO_TRO)
+    return send
+
+
+def _support_act(row, code, actor, now, path):
+    from db import support
+    alert_id = row["id"]
+    data = _data(row)
+    base = str(data.get("text") or "")
+    buttons = support_buttons(data, alert_id) if data.get("ticket_id") else []
+    log = lambda ok, result: _log_only(path, alert_id, SUPPORT_SIGNAL, row["target"], code, actor, now, ok, result)  # noqa: E731
+    ticket = support.admin_get(data.get("ticket_id"), path) if data.get("ticket_id") else None
+    if not ticket:
+        log(False, "not_found")
+        return _answer(False, "stale", base, [])
+    so = ticket["id"]
+    if ticket["status"] == "closed":
+        _pilot_done(alert_id, code, actor, now, path)
+        log(False, "already")
+        return _answer(False, "already", base + "\n\n" + support.text("O9", so=so, status=ticket["status_name"]), [])
+    if code == "ht.reply":
+        # O2 đi thành tin MỚI dạng ForceReply (ops_bot), tin O1 giữ nguyên; Khanh trả lời (reply) tin O2.
+        log(True, "force_reply")
+        return _answer(True, "force_reply", support.text("O2", so=so), [])
+    if code == "ht.doing":
+        _t, changed = support.set_status(so, "doing", now_ts=now, path=path)
+        log(True, "done" if changed else "already")
+        return _answer(True, "done", base + "\n\n" + support.text("O9", so=so, status=support.STATUS_NAME["doing"]),
+                       buttons)
+    if code == "ht.close" and ticket["category"] in support.BUG_CATEGORIES:
+        log(True, "ask_outcome")
+        return _answer(True, "confirm", base + "\n\n" + support.text("O8", so=so),
+                       [[(support.OPS_FIXED, _callback(alert_id, "ht.fixed")),
+                         (support.OPS_NOTBUG, _callback(alert_id, "ht.notbug"))],
+                        [(support.OPS_CLOSEONLY, _callback(alert_id, "ht.closeonly"))]])
+    outcome = {"ht.close": None, "ht.closeonly": None, "ht.fixed": "fixed", "ht.notbug": "notbug"}
+    if code not in outcome:
+        log(False, "bad_action")
+        return _answer(False, "bad_action", base, buttons)
+    out, changed = support.set_status(so, "closed", outcome[code], now_ts=now, path=path)
+    _pilot_done(alert_id, code, actor, now, path)
+    log(True, "done" if changed else "already")
+    if changed and outcome[code] == "fixed":                       # G1 vẫn sinh khi đóng «Đã sửa» (mục 2.4)
+        try:
+            from db import pilot_bugs
+            body = support.group_draft_text(out)
+            draft_id = pilot_bugs.create_draft("support", body, now_ts=now, path=path)
+            ddata = {"draft_id": draft_id, "bug_id": None, "text": DRAFT_HEAD + body}
+            pilot_ops_sender("group_draft", path)(ddata)
+        except Exception:  # noqa: BLE001 - the ticket is closed; a lost draft never undoes it
+            pass
+    return _answer(True, "done", base + "\n\n" + support.text("O9", so=so, status=out["status_name"]), [])
+
+
+SUPPORT_REPLY_RE = re.compile(r"^Trả lời phiếu #(\d+):")
+
+
+def support_reply(ticket_id, message, actor, now=None, path=None):
+    """O2 -> O3: Khanh trả lời (reply) tin O2 trong bot ops; ops_bot gọi `opsreport <env> support-reply <số>`, chữ qua
+    stdin. Ghi sự kiện reply + outbox support_reply (Daisy gửi S7 nguyên văn). Cùng dạng {ok, kind, text, buttons}."""
+    from db import support
+    now = _now(now)
+    if not config.is_admin(actor):
+        return _answer(False, "not_admin", "Chỉ quản trị mới dùng được việc này.", [])
+    try:
+        t = support.reply(int(ticket_id), str(message or ""), actor_id=actor, now_ts=now, path=path)
+    except support.SupportError as exc:
+        msg = (support.text("O9", so=ticket_id, status=support.STATUS_NAME["closed"]) if exc.code == "closed"
+               else (exc.error_vi or "Chưa gửi được."))
+        return _answer(False, exc.code, msg, [])
+    except (TypeError, ValueError):
+        return _answer(False, "bad_args", "Số phiếu không hợp lệ.", [])
+    return _answer(True, "done", support.text("O3", so=t["id"], name=t["broker_name"]), [])
 
 
 def command(name, text, actor, now=None, path=None):

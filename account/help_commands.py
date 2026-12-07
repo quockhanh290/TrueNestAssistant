@@ -68,7 +68,9 @@ GROUPS = [
         _cmd("/premium", "Xem gói đang dùng và nâng cấp.", menu=(8, "Gói và nâng cấp")),
         _cmd("/moi", "Lấy link mời môi giới khác và xem tiến độ mời."),
         _cmd("/help", "Hướng dẫn trong bot, kèm nút mở trang này.", menu=(9, "Hướng dẫn")),
-        _cmd("/baoloi", "Báo lỗi cho TrueNest", menu=(10, "Báo lỗi cho TrueNest")),
+        _cmd("/hotro", "Gửi câu hỏi, khiếu nại hoặc báo lỗi. TrueNest trả lời qua bot và trong mục Hỗ trợ của app.",
+             menu=(10, "Hỏi hoặc báo lỗi cho TrueNest")),          # HOTRO L1/L2; /baoloi là tên khác, không trong menu
+        _cmd("/baoloi", "Tên khác của /hotro."),
     ]),
 ]
 

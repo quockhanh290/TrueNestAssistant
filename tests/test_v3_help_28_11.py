@@ -24,7 +24,7 @@ APPROVED_MENU = [  # Khanh duyệt 27/11 (PILOTPREP): 9 lệnh, đúng thứ t�
     ("menu", "Mở menu chính"), ("clients", "Khách của tôi"), ("viewings", "Lịch xem nhà"),
     ("linkzalo", "Liên kết Zalo"), ("linkwhatsapp", "Liên kết WhatsApp"),
     ("macdinh", "Giá trị mặc định khi đăng căn"), ("thongbao", "Cài đặt thông báo"),
-    ("premium", "Gói và nâng cấp"), ("help", "Hướng dẫn"), ("baoloi", "Báo lỗi cho TrueNest"),
+    ("premium", "Gói và nâng cấp"), ("help", "Hướng dẫn"), ("hotro", "Hỏi hoặc báo lỗi cho TrueNest"),  # HOTRO 07/12 (L1)
 ]
 
 

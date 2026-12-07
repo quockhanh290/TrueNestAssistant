@@ -44,8 +44,8 @@ def is_muted_or_banned(broker_id, path=None):
     from .brokers import broker_pronoun
     pn = broker_pronoun(broker_id)
     if st["banned"]:
-        return True, (f"🚫 Tài khoản của {pn} đã bị khóa do vi phạm nhiều lần.\n"
-                      f"{pn.capitalize()} liên hệ admin để được hỗ trợ nhé.")
+        from .support import text as support_text
+        return True, support_text("S14", pn)        # HOTRO 07/12: câu chặn chỉ tới /hotro
     now = _now()
     if st["muted_until"] and st["muted_until"] > now:
         from .vntime import fmt as _vn_fmt

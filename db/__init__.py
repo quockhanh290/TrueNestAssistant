@@ -150,6 +150,7 @@ from . import reply_ai_budget
 from . import settings
 from . import reply_log
 from . import pilot_bugs
+from . import support
 
 from .clients import (
     CLIENT_STATUSES,

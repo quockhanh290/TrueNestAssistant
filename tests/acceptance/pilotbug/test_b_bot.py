@@ -218,6 +218,7 @@ def ddmm(ts):
 
 
 # ---------------------------------------------------------------- B1
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_baoloi_is_in_the_menu_and_help_page():
     from account import help_commands
     assert ("baoloi", "Báo lỗi cho TrueNest") in [(c.lstrip("/"), d) for c, d in help_commands.menu_commands()]
@@ -226,6 +227,7 @@ def test_baoloi_is_in_the_menu_and_help_page():
 
 
 # ---------------------------------------------------------------- B2..B6
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_baoloi_asks_with_nine_categories_app_button_and_cancel(h):
     out = command(h, "baoloi")
     msg = to_user(out)[-1]
@@ -240,11 +242,13 @@ def test_baoloi_asks_with_nine_categories_app_button_and_cancel(h):
     assert "baoloi" in link_of(app_btn) or "/report" in link_of(app_btn)
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_choosing_a_category_asks_for_the_description(h):
     out = start_report(h, "Ảnh")
     assert "Mục: Ảnh. Anh gõ một tin mô tả chuyện xảy ra: đang làm gì, chỗ nào sai. Gõ /huy để bỏ." in texts(out)
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_description_is_saved_as_a_bot_report_and_acknowledged(h):
     start_report(h, "Ảnh")
     out = h.text(OWNER, "Gửi album 5 ảnh mà bot chỉ lưu 3 ảnh")
@@ -260,6 +264,7 @@ def test_description_is_saved_as_a_bot_report_and_acknowledged(h):
     assert sql(h, "SELECT COUNT(*) AS n FROM tg_listings")[0]["n"] == 0, "mô tả lỗi không được thành căn"
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_bot_report_is_told_to_ops_from_chat_bot(h):
     start_report(h, "Bot đọc tin sai")
     h.text(OWNER, "Bot đọc giá 8 triệu thành 80 triệu")
@@ -270,6 +275,7 @@ def test_bot_report_is_told_to_ops_from_chat_bot(h):
                                       f"«Bot đọc giá 8 triệu thành 80 triệu»"), msgs[0]["text"]
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_huy_or_cancel_button_cancels_the_report(h):
     start_report(h)
     assert "Đã huỷ báo lỗi." in texts(command(h, "huy"))
@@ -280,6 +286,7 @@ def test_huy_or_cancel_button_cancels_the_report(h):
     assert bugs(h) == []
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_photo_while_waiting_gets_b6_and_never_reaches_listing_intake(h, monkeypatch):
     from intake import feat_intake
     reached = []
@@ -296,6 +303,7 @@ def test_photo_while_waiting_gets_b6_and_never_reaches_listing_intake(h, monkeyp
     assert [r["text"] for r in bugs(h)] == ["Ảnh căn bị ghép nhầm sang căn khác"], "vẫn chờ mô tả sau B6"
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_waiting_for_the_description_lasts_ten_minutes(h, monkeypatch):
     t0 = dt.datetime(2026, 12, 6, 14, 0, tzinfo=VN)
     clock = Clock(monkeypatch, t0)
@@ -312,6 +320,7 @@ def test_waiting_for_the_description_lasts_ten_minutes(h, monkeypatch):
     assert not any("báo lỗi" in t.lower() for t in texts(out)), "hết hạn thì bỏ, không nhắn (Q7)"
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_another_command_while_waiting_drops_the_wait(h):
     start_report(h)
     command(h, "menu")

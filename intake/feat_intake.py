@@ -7868,6 +7868,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     msg = update.message
     log.info("intake photo uid=%s %s", uid, describe(msg))
 
+    # HOTRO: waiting for a support ticket -> the photo goes into the ticket (banned accounts too), never a listing.
+    from account import feat_hotro
+    if await feat_hotro.photo_while_waiting(update, ctx):
+        return
     # PILOTBUG B6 (Q3): waiting for a /baoloi description -> this photo is not a listing photo.
     from account import feat_pilotbug
     if await feat_pilotbug.photo_while_waiting(update, ctx):

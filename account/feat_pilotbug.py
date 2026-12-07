@@ -96,7 +96,7 @@ async def drop_wait_on_command(update, ctx):
     """Đăng ký ở bot.py (nhóm riêng): gõ lệnh nào ngoài /baoloi, /huy cũng huỷ chờ; lệnh vẫn chạy bình thường."""
     text = (getattr(update.message, "text", "") or "").split()
     name = text[0].split("@")[0].lower() if text else ""
-    if name in ("/baoloi", "/huy"):
+    if name in ("/baoloi", "/hotro", "/huy"):
         return
     drop_wait(ctx)
 
@@ -117,7 +117,10 @@ async def cmd_baoloi(update, ctx):
 
 
 async def cmd_huy(update, ctx):
-    """/huy: đang chờ mô tả báo lỗi (hoặc chữ trả lời) thì huỷ (B5); không thì đường cũ."""
+    """/huy: đang chờ phiếu hỗ trợ thì S6 (HOTRO); đang chờ chữ trả lời phản hồi thì huỷ (B5); không thì đường cũ."""
+    from account import feat_hotro
+    if await feat_hotro.cmd_huy(update, ctx):
+        return
     if _state(ctx) or _fb_state(ctx):
         drop_wait(ctx)
         await update.message.reply_text("Đã huỷ báo lỗi.")

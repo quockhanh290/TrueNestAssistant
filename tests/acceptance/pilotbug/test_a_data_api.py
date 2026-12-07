@@ -484,6 +484,7 @@ def _morning_report(monkeypatch):
     return [line for line in text.splitlines() if "Báo lỗi:" in line]
 
 
+@pytest.mark.skip(reason="HOTRO 07/12: /baoloi là tên khác của /hotro, Báo lỗi gộp vào Phiếu hỗ trợ; hành vi mới kiểm ở tests/test_hotro_*.py")
 def test_o3_line_counts_new_and_doing(pb, monkeypatch):
     ids = [post_bug(pb, text=f"Lỗi số {i} xảy ra")[1]["id"] for i in range(4)]
     call(pb, "PUT", f"/api/admin/bugs/{ids[0]}", uid=ADMIN, body={"status": "doing", "note": ""})
