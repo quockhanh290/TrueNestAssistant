@@ -40,7 +40,7 @@ python ui/invite-post-2026-12-07/tools/render.py
 | v11 | `v11-trang-moi-gioi.png` (thêm 07/12) | idx.034 + idx.035 | `mk-list` + `mk-detail` (trang môi giới cá nhân) |
 | v12 | `v12-tham-gia.png` (trước 07/12 là v8) | idx.117, U1–U3, idx.071, N2, gg.join, M1 | — |
 
-07/12 Khanh hỏi «còn thiếu tính năng nào chưa có ảnh», chọn thêm 4 (trang khách nhận, gửi trong chat, Daisy trong nhóm, trang môi giới cá nhân). Số trang đổi «/ 06» → «/ 10». Câu đều là câu landing, không có câu mới. **Chưa duyệt 4 ảnh mới.** Chưa làm: Dashboard (Premium), tin trùng, nhắc tin cũ, chất lượng tin, chia sẻ có kiểm soát.
+07/12 Khanh hỏi «còn thiếu tính năng nào chưa có ảnh», chọn thêm 4 (trang khách nhận, gửi trong chat, Daisy trong nhóm, trang môi giới cá nhân). Số trang đổi «/ 06» → «/ 10». Câu đều là câu landing, không có câu mới. **Khanh duyệt 4 ảnh mới 07/12** («Cũng ổn rồi đó»). Chưa làm: Dashboard (Premium), tin trùng, nhắc tin cũ, chất lượng tin, chia sẻ có kiểm soát.
 
 Màn mini app lấy từ `window.LSCR` của landing (mock dựng theo lớp v3 thật; các màn `mg-*` là ảnh chụp app thật, dữ liệu minh hoạ), chụp bằng `tools/capture_gallery.py`. Bỏ màn `b1-detail` vì có số 0901234567 trông như số thật. Mọi chân ảnh 2–7: idx.057 + truenest.vn.
 
