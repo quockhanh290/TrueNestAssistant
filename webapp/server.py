@@ -588,6 +588,7 @@ ROUTES = [
     Route("GET", "/api/renter/history/{request}",
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/near/map", lambda r: api_renter.get_near_map(r.broker, r.q.get("lang")), role="renter"),
+    Route("GET", "/api/renter/near/mapmode", lambda r: api_renter.get_near_mapmode(), role="renter"),
     Route("GET", "/api/renter/near/tap", lambda r: api_renter.get_near_tap(r.q.get("x"), r.q.get("y")), role="renter"),
     Route("GET", "/api/renter/near/search", lambda r: api_renter.get_near_search(r.q.get("q")), role="renter"),
     Route("POST", "/api/renter/near", lambda r: api_renter.post_near(r.broker, r.body), role="renter"),

@@ -399,3 +399,133 @@ def test_the_criteria_built_after_an_edit_keep_the_pin(coords):
     criteria = rules._criteria_from_fields("rr:t1", dict(_row()["parsed_fields"], near=pin))
     assert near.client_near(criteria) == pin
     assert near.client_near(rules._criteria_from_fields("rr:t1", _row()["parsed_fields"])) is None
+
+
+# ------------------------------------------------------------------ turn 2 (08/12): the draggable Google map, with a quota and a static fallback
+def _quota(tmp_path, monkeypatch, key="K-test", limit=None):
+    from core import config
+    from db import core, renter
+    path = str(tmp_path / "quota.db")
+    monkeypatch.setattr(config, "DB_PATH", path)
+    core.init_db(path)
+    renter.migrate(path)
+    if key is None:
+        monkeypatch.delenv("GOOGLE_MAPS_JS_KEY", raising=False)
+    else:
+        monkeypatch.setenv("GOOGLE_MAPS_JS_KEY", key)
+    if limit is None:
+        monkeypatch.delenv("NEAR_MAP_MONTHLY_LIMIT", raising=False)
+    else:
+        monkeypatch.setenv("NEAR_MAP_MONTHLY_LIMIT", str(limit))
+    return path, prod("renter.near_quota")
+
+
+def _ts(year, month, day, hour, minute=0, zone="America/Los_Angeles"):
+    import datetime
+    import zoneinfo
+    return datetime.datetime(year, month, day, hour, minute, tzinfo=zoneinfo.ZoneInfo(zone)).timestamp()
+
+
+def _seed(path, quota, ts, loads):
+    from contextlib import closing
+    with closing(prod("db.renter").connect(path)) as conn:
+        conn.execute(quota._DDL)
+        conn.execute("INSERT OR REPLACE INTO near_map_loads(month, loads, updated_at) VALUES (?,?,?)", (quota.month_key(ts), loads, ts))
+        conn.commit()
+
+
+@pytest.mark.timeout(30)
+def test_quota_counts_each_load_and_switches_at_9000(tmp_path, monkeypatch):
+    path, quota = _quota(tmp_path, monkeypatch)
+    ts = _ts(2026, 12, 8, 10)
+    assert quota.limit() == 9000
+    assert quota.mode(ts, path) == {"mode": "dynamic", "key": "K-test"} and quota.used(ts, path) == 1
+    _seed(path, quota, ts, 8998)
+    assert quota.mode(ts, path)["mode"] == "dynamic" and quota.used(ts, path) == 8999       # the 8,999th load
+    assert quota.mode(ts, path)["mode"] == "dynamic" and quota.used(ts, path) == 9000       # the 9,000th is still allowed
+    assert quota.mode(ts, path) == {"mode": "static"} and quota.used(ts, path) == 9000      # the 9,001st is not, and is not counted
+    assert quota.mode(ts, path) == {"mode": "static"}
+
+
+@pytest.mark.timeout(30)
+def test_quota_boundary_8999_dynamic_9000_static(tmp_path, monkeypatch):
+    path, quota = _quota(tmp_path, monkeypatch)
+    ts = _ts(2026, 12, 8, 10)
+    _seed(path, quota, ts, 8999)
+    assert quota.mode(ts, path)["mode"] == "dynamic"
+    _seed(path, quota, ts, 9000)
+    assert quota.mode(ts, path)["mode"] == "static"
+
+
+@pytest.mark.timeout(30)
+def test_quota_month_resets_on_the_pacific_first(tmp_path, monkeypatch):
+    path, quota = _quota(tmp_path, monkeypatch)
+    last = _ts(2026, 12, 31, 23, 59)                      # Pacific 31/12 23:59 = 1/1 07:59 UTC = 1/1 14:59 Vietnam
+    first = _ts(2027, 1, 1, 0, 0)                         # Pacific 1/1 00:00
+    assert quota.month_key(last) == "2026-12" and quota.month_key(first) == "2027-01"
+    _seed(path, quota, last, 9000)
+    assert quota.mode(last, path)["mode"] == "static"
+    assert quota.mode(first, path)["mode"] == "dynamic"    # a new month counts from zero
+    assert quota.used(first, path) == 1 and quota.used(last, path) == 9000
+    # the Vietnam calendar says January, the Pacific calendar still December: the Pacific one rules
+    vn = _ts(2027, 1, 1, 10, 0, "Asia/Ho_Chi_Minh")        # = Pacific 31/12 19:00
+    assert quota.month_key(vn) == "2026-12"
+
+
+@pytest.mark.timeout(30)
+def test_missing_key_is_always_static_and_counts_nothing(tmp_path, monkeypatch):
+    path, quota = _quota(tmp_path, monkeypatch, key=None)
+    ts = _ts(2026, 12, 8, 10)
+    assert quota.mode(ts, path) == {"mode": "static"} and quota.used(ts, path) == 0
+    monkeypatch.setenv("GOOGLE_MAPS_JS_KEY", "   ")
+    assert quota.mode(ts, path) == {"mode": "static"}
+
+
+@pytest.mark.timeout(30)
+def test_limit_is_changeable_and_the_endpoint_answers(tmp_path, monkeypatch):
+    path, quota = _quota(tmp_path, monkeypatch, limit=2)
+    api = prod("webapp.api_renter")
+    ts = _ts(2026, 12, 8, 10)
+    assert api.get_near_mapmode(ts)[0]["mode"] == "dynamic"
+    assert api.get_near_mapmode(ts)[0]["mode"] == "dynamic"
+    body, status = api.get_near_mapmode(ts)
+    assert status == 200 and body == {"mode": "static"}
+    monkeypatch.setenv("NEAR_MAP_MONTHLY_LIMIT", "abc")
+    assert quota.limit() == 9000
+
+
+def _gmap(scenario):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    done = subprocess.run([node, str(HERE / "rentmap_gmap_harness.js"), scenario], capture_output=True, text=True,
+                          timeout=25, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@pytest.mark.timeout(60)
+def test_gmap_loader_ok_error_timeout_and_auth_failure():
+    ok = _gmap("ok")
+    assert ok["results"] == [True] and ok["scripts"] == 1
+    assert ok["src"].startswith("https://maps.googleapis.com/maps/api/js?key=KEY&") and "callback=__tnGmapReady" in ok["src"]
+    assert _gmap("twice")["scripts"] == 1                                     # one script for two askers
+    assert _gmap("error")["results"] == [False]                              # script did not load -> static image
+    late = _gmap("timeout")
+    assert late["results"] == [False] and late["later"] is False             # over the time limit -> static image
+    auth = _gmap("auth")
+    assert auth["authCalls"] == 1 and auth["later"] is False                 # gm_authFailure -> the page is told, and stays static
+
+
+@pytest.mark.timeout(60)
+def test_page_uses_the_static_image_when_the_server_says_static_or_the_loader_is_missing():
+    # no renterNearMapMode in the fake API: the block goes straight to the static frame (already covered by the harness)
+    assert 'data-near-gmap-slot' not in _run_harness("0", "1", "1")["html"]
+    src = (HERE.parent / "webapp" / "static" / "v3" / "pages-r3-request.js").read_text(encoding="utf-8")
+    gm = (HERE.parent / "webapp" / "static" / "v3" / "gmap-near.js").read_text(encoding="utf-8")
+    assert "mode !== 'dynamic'" in src and "useStatic" in src
+    assert "window.Telegram" not in gm and "fetch(" not in gm                  # platform layer / api layer stay the only owners
+    import re
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", gm)                         # colours only through tokens

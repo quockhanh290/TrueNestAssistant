@@ -393,3 +393,12 @@ def post_near(tg_id, body, now=None):
     from geo import near as near_geo
     x, y = near_geo.frame_from_point(result["near"]["lat"], result["near"]["lon"])
     return {**{key: result[key] for key in ("near", "sentence", "areas")}, "frame": {"x": x, "y": y}}, 200
+
+
+def get_near_mapmode(now=None):
+    """RENTMAP 08/12: {"mode": "dynamic", "key"} (the draggable Google map) while this month's loads are under the
+    limit, else {"mode": "static"}. Each call counts one load; the page calls it only when it wants the dynamic map."""
+    from renter import near_quota
+    now = _now() if now is None else now
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    return near_quota.mode(stamp), 200
