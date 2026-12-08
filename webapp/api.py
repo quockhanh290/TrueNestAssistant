@@ -290,12 +290,25 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                  limit=50, offset=0, min_price=None, max_price=None,
                  min_score=None, district=None, furnishing=None,
                  pet_friendly=None, min_area=None, property_type=None,
-                 ids=None, client_id=None, photo_token=None):
+                 ids=None, client_id=None, photo_token=None,
+                 filter=None):
     """GET /api/listings — filters map to schema FILTER_GROUPS.
 
     ids: optional list of listing IDs to return (broker ownership checked).
     Used by batch deep links (?view=batch&ids=...).
     """
+    # MISSINGLIST 08/12: filter=missing -> exactly the rows the Today line counts (today.incomplete_listings_for).
+    if filter == "missing":
+        pairs = today.incomplete_listings_for(broker_id)
+        items = []
+        for row, missing in pairs[offset:offset + limit]:
+            item = listing_summary(row, photo_token=photo_token, viewer_id=broker_id)
+            item["missing"] = [{"field": m["field"], "label": m["label"]} for m in missing]
+            items.append(item)
+        return {"items": items, "total": len(pairs), "limit": limit,
+                "offset": offset, "filter": "missing",
+                "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
+
     # Batch/deep-link mode: return exactly these IDs (ownership-checked).
     if ids:
         ordered_ids = list(ids)

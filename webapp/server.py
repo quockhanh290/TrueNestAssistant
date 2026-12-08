@@ -456,7 +456,8 @@ def _get_listings(r):
         pet_friendly=(pf == "true" if pf else None),
         min_area=_f("min_area"),
         property_type=q.get("property_type"),
-        ids=ids, client_id=q.get("client_id"), photo_token=BOT_TOKEN)
+        ids=ids, client_id=q.get("client_id"), photo_token=BOT_TOKEN,
+        filter=("missing" if q.get("filter") == "missing" else None))
 
 
 def _limit(query, default):
