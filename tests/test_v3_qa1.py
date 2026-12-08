@@ -319,7 +319,7 @@ def test_c7_share_detail_three_buttons_and_open_link(world):
         page.locator('[data-share="open"]').click()
         page.wait_for_timeout(200)
         links = page.evaluate("() => window.__links")
-        assert links and links[-1].endswith("/s/tokA"), links
+        assert links and links[-1].endswith("/s/tokA?own=1"), links   # H7: lượt MG tự mở không tính
     finally:
         close(page)
 
