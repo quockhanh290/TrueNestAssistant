@@ -417,7 +417,7 @@ class SharePages(Base):
         day = (vntime.today() + dt.timedelta(days=2)).isoformat()
         return self.public.handle_booking(token, {
             "listing_id": self.lid[uid], "name": "Lan", "phone": "0905123456", "note": "", "preferred_date": day,
-            "band": "morning", "contact_channel": "call"}, client_ip="rg2b-%d" % self.n)
+            "band": "morning", "contact_channel": "call", "consent": True}, client_ip="rg2b-%d" % self.n)
 
     def test_outsider_page_and_booking_api_are_the_existing_404(self):
         token = self.page(A)

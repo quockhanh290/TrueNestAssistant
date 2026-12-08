@@ -61,7 +61,7 @@ def _submit(phone, lang="vi"):
     share._rate_hits.clear()
     share._invalid_rate_hits.clear()
     body = {"listing_id": lid, "name": "Khach Thu", "phone": phone, "note": "",
-            "preferred_date": DAY, "band": "afternoon", "lang": lang, "contact_channel": "call"}
+            "preferred_date": DAY, "band": "afternoon", "lang": lang, "contact_channel": "call", "consent": True}
     out, status = share.handle_booking(token, body, "198.51.100.7")
     return status, out
 

@@ -77,6 +77,8 @@ def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
 
 
 REGISTRY: dict[str, Spec] = {
+    "RENTER_CONSENT_ENABLED": _s("bool", False, "renter", "Cổng đồng ý người thuê",
+                                  "Bật thì người thuê phải đồng ý trước khi gửi dữ liệu."),
     "CONSENT_GATE_ENABLED": _s("bool", False, "system", "Cổng đồng ý pháp lý",
                                 "Bật thì môi giới phải đồng ý Điều khoản và Chính sách quyền riêng tư."),
     "SHARE_FRESH_MAX_DAYS": _s("int", 7, "broker", "Gia hạn tin khi gửi khách",

@@ -44,6 +44,7 @@ def submit_capture(site, day, band):
     site.page.fill(FORM + ' [name="name"]', "Khach Cal")
     site.page.fill(FORM + ' [name="phone"]', PHONE)
     site.page.click(FORM + ' [data-channel="call"]')  # VIEWINGTIME 1a: khach phai chon kenh
+    site.page.check(FORM + ' input[name="consent"]')  # RCONSENT C14: khach phai tich o dong y
     with site.page.expect_request(lambda r: r.url.endswith("/book") and r.method == "POST") as info:
         site.page.click(FORM + ' button[type="submit"]')
     return json.loads(info.value.post_data)

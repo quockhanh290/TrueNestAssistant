@@ -301,8 +301,18 @@ def _content(row, request):
 
 async def _renter_tick(ctx):
     now = _now()
+    from db import renter_consent
+    if renter_consent.enabled():
+        from core.renter_consent_gate import markup as consent_markup
+        from renter import renter_consent_text
+        for old in renter_consent.claim_rc8_candidates(now=now):
+            lang = old["language"] if old["language"] in ("vi", "en", "ru", "zh", "ko") else "en"
+            await ctx.bot.send_message(chat_id=old["renter_telegram_id"], text=renter_consent_text.get("RC8", lang),
+                                       reply_markup=consent_markup(lang))
     for item in renter_notify.outbox_batch(now):
         row, request = item["row"], item["request"]
+        if renter_consent.enabled() and not renter_consent.has_current(row["renter_telegram_id"]):
+            continue
         try:
             text, markup = _content(row, request)
             kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}

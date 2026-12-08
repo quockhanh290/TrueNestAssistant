@@ -30,7 +30,7 @@ def _book(h, **extra):
     share._rate_hits.clear()
     day = (dt.date.today() + dt.timedelta(days=3)).isoformat()
     body = {"listing_id": h.lid, "name": "Khách Kênh", "phone": "0911222333", "lang": "vi",
-            "preferred_date": day, "band": "afternoon", **extra}
+            "preferred_date": day, "band": "afternoon", "consent": True, **extra}
     return h.web("POST", f"/s/{h.token}/book", body)
 
 

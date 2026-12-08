@@ -147,6 +147,6 @@ def test_http_busy_reply_is_a_plain_failure_not_a_500(h, monkeypatch):
     token, page = _page(lid)
     _insert_lock(h, _lock_key(page, lid), age=0)
     body = {"listing_id": lid, "name": "Khach Thu", "phone": "0938471256", "preferred_date": DAY1,
-            "band": "morning", "contact_channel": "zalo", "lang": "vi"}
+            "band": "morning", "contact_channel": "zalo", "lang": "vi", "consent": True}
     payload, status = share_web._handle_booking_raw(token, body)
     assert status == 400 and payload.get("error") == "booking_failed", (status, payload)

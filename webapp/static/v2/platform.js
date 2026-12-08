@@ -383,7 +383,8 @@
     if (inTelegram()) return !!DESKTOP_PLATFORMS[String(t.platform || '').toLowerCase()];
     return !!(root.matchMedia && root.matchMedia('(min-width: 900px) and (pointer: fine)').matches);
   }
-  var wideQuery = root.matchMedia ? root.matchMedia('(min-width: 900px)') : null;
+  /* khung man lon moi gioi tu 744px (iPad doc, Khanh duyet 07/12); 744-899 menu o thanh day */
+  var wideQuery = root.matchMedia ? root.matchMedia('(min-width: 744px)') : null;
   function isWide() { return !!(wideQuery && wideQuery.matches); }
   function onWideChange(cb) {
     if (!wideQuery || typeof cb !== 'function') return;

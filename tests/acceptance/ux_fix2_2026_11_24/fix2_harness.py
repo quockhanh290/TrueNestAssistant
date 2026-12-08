@@ -42,7 +42,7 @@ def vn_ts(y, m, d, hour, minute=0):
 def post_book(token, lid, *, date=DAY, band=BAND, name="Khach Thu", phone=PHONE, lang="vi", drop=()):
     """POST /s/<token>/book like the page does; keys in `drop` are left out of the body."""
     body = {"listing_id": lid, "name": name, "phone": phone, "note": "", "contact_channel": "zalo",
-            "preferred_date": date, "band": band, "lang": lang}
+            "preferred_date": date, "band": band, "lang": lang, "consent": True}
     for k in drop:
         body.pop(k, None)
     with Web() as w:

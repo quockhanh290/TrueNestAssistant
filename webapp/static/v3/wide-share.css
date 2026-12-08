@@ -15,7 +15,4 @@
   [data-renter] .view:not([hidden])>section.detail{columns:2;column-gap:24px;column-fill:balance}
   [data-renter] .view:not([hidden])>section.detail>*{break-inside:avoid}
   [data-renter] .view:not([hidden])>section.detail>:first-child{margin-top:0}
-
-  /* Form đặt lịch đã hiện ở cột phải thì thanh đáy «Đặt lịch xem» trùng chức năng: ẩn. */
-  [data-renter] .view:not([hidden]):has(section[id^="book-"]:not([hidden])) [data-actionbar]{display:none}
 }

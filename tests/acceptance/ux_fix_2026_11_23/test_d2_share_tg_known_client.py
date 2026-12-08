@@ -77,7 +77,7 @@ def _book(init=None, name="Chị Lan", phone=PHONE):
     lid = listing("D2 Toa A")
     token = share_page([lid])                     # link chung, không gắn khách
     body = {"listing_id": lid, "name": name, "phone": phone, "note": "", "preferred_date": DAY,
-            "band": BAND, "lang": "vi", "contact_channel": "zalo"}
+            "band": BAND, "lang": "vi", "contact_channel": "zalo", "consent": True}
     srv = server.Server(("127.0.0.1", 0), server.Handler)
     import threading
     threading.Thread(target=srv.serve_forever, daemon=True).start()

@@ -98,6 +98,8 @@ def page(tg_id, first_name=None, now=None, path=None):
 def delete(tg_id, now=None, path=None):
     """Erase renter-owned data while retaining anonymised broker evidence and fee links."""
     renter.migrate(path)
+    from db import renter_consent
+    renter_consent.delete(tg_id, path)
     stamp = _stamp(_now() if now is None else now)
     with closing(connect(path)) as conn:
         rows = conn.execute("SELECT id,status FROM renter_requests WHERE renter_telegram_id=?"
