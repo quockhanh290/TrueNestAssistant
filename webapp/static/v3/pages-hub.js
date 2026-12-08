@@ -139,30 +139,45 @@
       '<button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
   }
 
+  /* RANUT 08/12 #8: mo lai trang chinh nhu man MOI (Ve trang chinh, rail man rong) ve ngay tu du lieu <= 30 s; chua co
+   * lenh ghi tu luc lay thi khong hoi lai may chu, co ghi thi ve cu roi lam moi nen (giong Back sau ghi). */
+  var HUB_KEEP_MS = 30000, hubMemo = null;
+  function writeVer() { return API.writeVersion ? API.writeVersion() : 0; }
   App.route('/', 'TrueNest', function (ctx) {
     var el = ctx.el;
     el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-trial></div><div data-nav></div></div>';
     var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), trial = el.querySelector('[data-trial]'), nav = el.querySelector('[data-nav]');
     /* STAGEFIX: trang chinh dang ky bo tai voi router de Back sau xoa/huy ve lai so dem moi. */
     function paint(quiet) {
+      var memo = hubMemo;
+      if (!quiet && memo && Date.now() - memo.t < HUB_KEEP_MS) {
+        draw(memo.r);
+        if (memo.v === writeVer()) return Promise.resolve();
+        quiet = true;
+      }
       if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = sk.nav; }
+      var ver = writeVer();
       return Promise.all([API.profile(), API.today(), API.terms().catch(function () { return null; })]).then(function (r) {
-        var d = r[1];
-        if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = ''; return; }
-        var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
-        greet.innerHTML = greeting(r[0] || {}, d);
-        today.innerHTML = dueRow(d) + consentRow(r[2]) + todayBlock(d);
-        clients.innerHTML = shown ? UI.sec(T('Khách cần căn · {n}', { n: total }), total > 3 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + clientRows(d) : '';
-        trial.innerHTML = pilotBlock(d);
-        nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0]);
-        /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
-        if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0], k && k.open_pairs); }, function () {});
+        hubMemo = { t: Date.now(), v: ver, r: r };
+        draw(r);
       }, function (e) {
         if (quiet) return;
         greet.innerHTML = ''; clients.innerHTML = ''; trial.innerHTML = '';
         today.innerHTML = UI.blockError(e);
         nav.innerHTML = UI.sec(T('Quản lý')) + navRows({ counts: {} }, {});
       });
+    }
+    function draw(r) {
+      var d = r[1];
+      if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = ''; return; }
+      var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
+      greet.innerHTML = greeting(r[0] || {}, d);
+      today.innerHTML = dueRow(d) + consentRow(r[2]) + todayBlock(d);
+      clients.innerHTML = shown ? UI.sec(T('Khách cần căn · {n}', { n: total }), total > 3 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + clientRows(d) : '';
+      trial.innerHTML = pilotBlock(d);
+      nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0]);
+      /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
+      if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0], k && k.open_pairs); }, function () {});
     }
     UI.watch(today, paint).reload(false);
     return { buttons: function () { return {}; } };

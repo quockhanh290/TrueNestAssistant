@@ -256,3 +256,12 @@ Không có câu mới tới MG/khách trong bước 3–5.
 - Tầng nhanh: 1.186 đạt, 5 bỏ qua. Tầng 2 (`-n 4`): 8.706 đạt, 5 đỏ — cả 5 thuộc danh sách đỏ cho phép (display_xoa_spelling,
   lanefair_28_11, bridgelane_27_11 test_c, rentnotify quiet_hours, wavps_23_11 w4). Lần chạy tầng 2 đầu bị cắt vì vượt trần 40 phút
   (một worker sập), chạy lại đủ 34 phút 50 giây.
+
+### Bước 3b — giữ dữ liệu trang chính (#8, pages-hub.js; điều phối mở tệp 08/12 sau broker-en nhóm 2)
+- Đọc code: Back về trang chính vốn không hỏi lại (trang cũ còn trong ngăn xếp; chỉ làm mới nền khi đã có lệnh ghi). Chỗ hở là mở
+  trang chính như **màn mới**: nút «Về trang chính» (credit, pay, sponsor, báo lỗi) và rail màn rộng (`openRoot` dựng lại trang).
+  Trước: khung tải + 3 API (profile, today, terms) mỗi lần. [ĐXM máy, trễ giả 150 ms: 80 ms sau khi mở còn khung tải, hỏi lại profile + today]
+- Sau: dữ liệu lần lấy gần nhất giữ 30 s trong bộ nhớ trang. Mở lại trong 30 s: vẽ ngay (80 ms đã có dòng, không khung tải); chưa có
+  lệnh ghi thì 0 API; có lệnh ghi thì vẽ cũ rồi hỏi lại today đúng 1 lần (giống Back sau ghi). Quá 30 s hoặc mở app lại: như cũ. [ĐXM máy]
+- db/today.py không sửa: get_today đã đo 64 ms sau bản dùng lại kết nối; không có số nào cho thấy cần đụng.
+- Test: 2 test mới trong tests/test_boot_speed_08_12.py, code cũ đỏ cả 2 (khung tải + profile/today hỏi lại).

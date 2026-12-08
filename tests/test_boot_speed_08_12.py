@@ -84,3 +84,49 @@ def test_same_tick_gets_share_one_request_and_a_later_get_asks_again(browser, wo
         assert out["shared"] == 1 and out["later"] == 2 and out["same"], out
     finally:
         ctx.close()
+
+
+_REOPEN_HUB = """async () => {
+    window.TrueNestApp.go('/');
+    await new Promise(r => setTimeout(r, 80));
+    const views = document.querySelectorAll('section.view');
+    const hub = views[views.length - 1];
+    return {fresh: views.length, nav: !!hub.querySelector('[data-nav] a'), skel: !!hub.querySelector('.tn-skb')};
+}"""
+
+
+def test_hub_opened_again_as_a_new_screen_paints_from_memory(browser, world):  # noqa: F811
+    """RANUT 08/12 #8: «Về trang chính» / rail mở trang chính MỚI (App.go('/')). Trước: khung tải + 3 API mỗi lần.
+    Sau: vẽ ngay từ dữ liệu ≤ 30 s, chưa có lệnh ghi thì không hỏi lại máy chủ."""
+    ctx, page, log, errs = _boot(browser, world, 150)  # API slower than the 80 ms look -> old code shows skeleton
+    try:
+        page.wait_for_selector("[data-nav] a", timeout=30000)
+        page.click("text=Quản lý căn")
+        page.wait_for_timeout(2000)
+        n = len(log)
+        out = page.evaluate(_REOPEN_HUB)
+        page.wait_for_timeout(1500)
+        assert out["nav"] and not out["skel"], out
+        again = [u for _, m, u in log[n:] if u in ("api/today", "api/profile")]
+        assert not again, again
+        assert not errs, errs
+    finally:
+        ctx.close()
+
+
+def test_hub_opened_again_after_a_write_paints_then_asks_once(browser, world):  # noqa: F811
+    ctx, page, log, errs = _boot(browser, world, 150)  # API slower than the 80 ms look -> old code shows skeleton
+    try:
+        page.wait_for_selector("[data-nav] a", timeout=30000)
+        page.click("text=Quản lý căn")
+        page.wait_for_timeout(2000)
+        page.evaluate("async () => { const A = window.TrueNestAPI, v = A.writeVersion(); const k = (await A.notifyPrefs()).prefs[0]; await A.setNotifyPref(k.key, k.enabled); if (A.writeVersion() === v) throw new Error('no write'); }")
+        n = len(log)
+        out = page.evaluate(_REOPEN_HUB)
+        page.wait_for_timeout(1500)
+        assert out["nav"] and not out["skel"], out
+        again = [u for _, m, u in log[n:] if u == "api/today"]
+        assert len(again) == 1, again
+        assert not errs, errs
+    finally:
+        ctx.close()
