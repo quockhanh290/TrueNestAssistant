@@ -74,8 +74,9 @@
     return null;
   }
   function isAdminListRoot(entry) { return !!(entry && adminListRoot(entry.path) === entry.path); }
-  function shellAllowed(path) {
-    return !!(PF.isWide && PF.isWide() && !opsMode && !isRenterPath(path) &&
+  function shellAllowed(path, soon) {
+    var wide = (PF.isWide && PF.isWide()) || (soon && PF.willGoWide && PF.willGoWide());
+    return !!(wide && !opsMode && !isRenterPath(path) &&
       ['/welcome', '/terms', '/groupgate', '/accountblocked', '/trial'].indexOf(path) < 0);
   }
   function shellOn() { return !!(doc.documentElement && doc.documentElement.getAttribute('data-shell') === 'wide'); }
@@ -345,12 +346,25 @@
     root.setTimeout(attempt, 0);
   }
 
+  function mountParent(e) {
+    var parentPath = parentRoutePath(e);
+    if (!parentPath) return null;
+    var parent = mount(parentPath, {});
+    parent.auto = true; parent.autoTried = true;
+    stack.splice(stack.length - 1, 0, parent);
+    PF.replace(e.path, { i: stack.length - 1 });
+    if (Object.keys(e.query || {}).length && PF.replaceQuery) PF.replaceQuery(e.path, e.query, { i: stack.length - 1 });
+    return parent;
+  }
   function syncShell(e) {
     var enabled = shellAllowed(e.path), wasEnabled = shellOn(), list = enabled ? rootBelow(e) : null, empty = false;
     /* Old v2 callers and phone/renter routes have no shell work at all.  Apart
        from visibility, do not touch their DOM unless a live wide shell is
        being removed after a resize or route change. */
     if (!enabled && !wasEnabled) {
+      /* RANUT 08/12: mở thẳng trang chi tiết lúc khung Telegram còn nhỏ nhưng sắp phóng toàn màn hình: dựng sẵn danh
+         sách cha (ẩn) để nó nạp ngay; khi khung rộng ra, list = rootBelow(e) dùng lại nó, không chờ thêm. */
+      if (stack.length === 1 && stack[0] === e && !isRootEntry(e) && shellAllowed(e.path, true)) mountParent(e);
       stack.forEach(function (s) { s.el.hidden = s !== e; });
       return;
     }
@@ -359,17 +373,7 @@
       stack.filter(function (s) { return s.auto && s !== e; }).forEach(function (s) { stack.splice(stack.indexOf(s), 1); drop(s); });
       PF.replace(e.path, { i: stack.length - 1 });
     }
-    if (enabled && !list && !isRootEntry(e)) {
-      var parentPath = parentRoutePath(e);
-      if (parentPath) {
-        var parent = mount(parentPath, {});
-        parent.auto = true; parent.autoTried = true;
-        stack.splice(stack.length - 1, 0, parent);
-        PF.replace(e.path, { i: stack.length - 1 });
-        if (Object.keys(e.query || {}).length && PF.replaceQuery) PF.replaceQuery(e.path, e.query, { i: stack.length - 1 });
-        list = parent;
-      }
-    }
+    if (enabled && !list && !isRootEntry(e)) list = mountParent(e) || list;
     if (enabled && !list && (isAdminPath(e.path) ? isAdminListRoot(e) : (isRootEntry(e) && hasDynamicChild(e.path)))) { list = e; empty = true; }
     if (enabled) doc.documentElement.setAttribute('data-shell', 'wide');
     else doc.documentElement.removeAttribute('data-shell');

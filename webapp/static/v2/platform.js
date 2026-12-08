@@ -386,6 +386,15 @@
   /* khung man lon moi gioi tu 744px (iPad doc, Khanh duyet 07/12); 744-899 menu o thanh day */
   var wideQuery = root.matchMedia ? root.matchMedia('(min-width: 744px)') : null;
   function isWide() { return !!(wideQuery && wideQuery.matches); }
+  /* RANUT 08/12: Telegram máy tính/web mở mini app ở khung nhỏ rồi mới phóng toàn màn hình (requestFullscreen lúc khởi
+     động, >= 8.0), nên khung lúc tải còn < 744px. Mở thẳng một trang chi tiết thì danh sách trái chỉ được dựng khi media
+     query đổi (staging 08/12: /api/support gọi sau /api/support/4 3,7 s). Màn hình máy đủ rộng thì coi như sắp rộng. */
+  function willGoWide() {
+    if (isWide()) return true;
+    var t = tg(), s = root.screen;
+    if (!inTelegram() || !DESKTOP_PLATFORMS[String(t.platform || '').toLowerCase()] || !since('8.0')) return false;
+    return !!(s && s.width >= 744);
+  }
   function onWideChange(cb) {
     if (!wideQuery || typeof cb !== 'function') return;
     if (wideQuery.addEventListener) wideQuery.addEventListener('change', cb);
@@ -446,6 +455,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);
