@@ -358,7 +358,7 @@ def test_edit_page_texts_format_in_every_language():
         page = rules.edit_page(dict(_row(), language=lang), _now())
         assert page["texts"]["near_use_location"] and "[[km]]" in page["texts"]["near_pinned"]
     vi = rules.edit_page(_row(), _now())["texts"]
-    assert vi["near_use_location"] == "Dùng vị trí hiện tại" and vi["near_clear"] == "Xoá điểm"     # the mock's words
+    assert vi["near_use_location"] == "Dùng vị trí hiện tại" and vi["near_clear"] == "Xóa điểm"     # the mock's words
 
 
 def _run_harness(can_locate, has_api, map_ok, value=None):

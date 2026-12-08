@@ -4222,7 +4222,7 @@ for _lang in ("ru", "zh", "ko"):
     _TEXT[_lang].update(_RENTMAP[_lang])
 
 
-# RENTMAP 08/12: the app's area field = pin on a fixed map + radius. "Dùng vị trí hiện tại" and "Xoá điểm" are the
+# RENTMAP 08/12: the app's area field = pin on a fixed map + radius. "Dùng vị trí hiện tại" and "Xóa điểm" are the
 # mock's words (ui/mock-rentmap-2026-12-08, 04/07); all the others are DRAFTS waiting for Khanh (ru/zh/ko too).
 # [[km]] is replaced by the page with the radius ("2 km"); no braces so the shared formatter leaves it alone.
 _RENTMAP_APP = {
@@ -4249,7 +4249,7 @@ _RENTMAP_APP = {
         "near_loc_denied": "Chưa lấy được vị trí. [[You]] chạm lên bản đồ để ghim điểm nhé.",
         "near_radius_label": "Bán kính",
         "near_pinned": "Tìm căn trong [[km]] quanh điểm đã ghim.",
-        "near_clear": "Xoá điểm",
+        "near_clear": "Xóa điểm",
         "near_other_ph": "km (0,5 đến 10)",
         "near_map_missing": "Chưa tải được bản đồ. [[You]] tìm một địa điểm để ghim nhé.",
         "near_search_none": "Không thấy địa điểm này.",
