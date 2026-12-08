@@ -43,7 +43,8 @@ def test_first_open_on_a_slow_network_requests_every_script_early(browser, world
     try:
         js = [t for t, m, u in log if u.endswith(".js") and not u.endswith("telegram-web-app.js")]
         assert len(js) > 60, len(js)
-        assert max(js) < 1.5, "last script requested at %.2f s" % max(js)
+        # 2.5 s: old serial loading was 2.92 s here; 1.5 s flaked at 2.11 s on a loaded machine (coordinator 09/12)
+        assert max(js) < 2.5, "last script requested at %.2f s" % max(js)
         assert not errs, errs
     finally:
         ctx.close()
