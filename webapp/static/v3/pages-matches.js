@@ -320,8 +320,11 @@
       if (!e.target.closest('[data-client-none]') || noneBusy) return;
       noneBusy = true; PF.haptic.tap();
       var req = API.createShare({ listing_ids: ids, lang: noneLang, template: 'greet' }, noneKey);
+      /* SENDNOCLIENT 07/12: bộ chặn bấm đúp của v2 (pages-more.js, pha capture) gắn data-send-busy lên nút và nuốt mọi lần bấm sau;
+       * chỉ handler v2 gỡ cờ. Trang v3 phải tự gỡ khi xong, nếu không nút chết sau lần bấm đầu (Khanh 07/12: «bấm mấy lần ko chạy»). */
+      function release() { var nb = box.querySelector('[data-client-none]'); if (nb) nb.removeAttribute('data-send-busy'); }
       function fail(er) {
-        noneBusy = false; noneKey = API.newKey();
+        release(); noneBusy = false; noneKey = API.newKey();
         if (UI.isTier(er)) { tierSheet(er); return; }
         UI.toast(UI.errorText(er));
       }
@@ -329,16 +332,22 @@
        * của POST /api/share thì iOS từ chối. Toast «đã sao chép» chỉ khi chép thật; không chép được thì hiện ô chứa tin để chép tay. */
       if (!PF.canShareText()) {
         PF.copyLater(req.then(function (r) { return r.message || ''; })).then(function (c) {
-          noneBusy = false;
+          release(); noneBusy = false;
           if (c.ok) { PF.haptic.success(); UI.toast('Đã sao chép tin nhắn'); return; }
           PF.haptic.error(); U3.copySheet('Lời nhắn', c.text);
         }, fail);
         return;
       }
       req.then(function (r) {
-        noneBusy = false;
-        PF.openTelegramShare('', r.message || '');
-        PF.haptic.success();
+        release(); noneBusy = false;
+        /* SENDNOCLIENT 07/12: url rỗng thành ' ' trong t.me/share/url nên Telegram iOS bỏ qua cả lệnh, bấm không thấy gì.
+         * Đưa link trang vào tham số url (như /send/review) và báo rõ cho môi giới; không mở được hộp chọn chat thì chép tin. */
+        var opened = r.url && PF.openTelegramShare(r.url, r.message || '');
+        if (opened) { PF.haptic.success(); UI.toast('Chọn cuộc trò chuyện để gửi'); return; }
+        PF.copyLater(r.message || '').then(function (c) {
+          if (c.ok) { PF.haptic.success(); UI.toast('Đã sao chép tin nhắn'); return; }
+          PF.haptic.error(); U3.copySheet('Lời nhắn', c.text);
+        });
       }, fail);
     });
     return { buttons: function () { return {}; } };
