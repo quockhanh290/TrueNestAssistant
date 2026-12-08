@@ -227,7 +227,7 @@
       h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', '+ Thêm mẫu'))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
       h += UI.sec('Mẫu của ' + UI.address(), '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += '<div class="tn-rows v3-grp">' + mine.map(listRow).join('') + '</div>';
-      else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>') + '</div>';
+      else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + '</div>';   /* DUPBTN 07/12: nút + Thêm mẫu ở đầu nhóm đầu đã đủ, bỏ nút trùng trong khối rỗng. */
       if (mine.length && !full) h += '<p class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</p>';
       if (full) h += '<p class="tn-hint v3-gap">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.</p>';
       return h;
