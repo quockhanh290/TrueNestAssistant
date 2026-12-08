@@ -38,6 +38,9 @@ SHADOWS_JS = """() => {
   for (const el of document.querySelectorAll('*')) {
     for (const pseudo of [null, '::before', '::after']) {
       const v = getComputedStyle(el, pseudo).boxShadow;
+      // SREDESIGN fbe29e86 (07/12, mau D): the photo strip marks the photo in view with a thin ring drawn as a
+      // 0-offset 0-blur spread ("0 0 0 2px"); a ring casts nothing, so it is not a shadow.
+      if (v && /^\S+(?:\([^)]*\))?\s+0px 0px 0px [\d.]+px$/.test(v.trim())) continue;
       if (v && v !== 'none') out.push((pseudo ? name(el) + pseudo : name(el)) + ' -> ' + v.slice(0, 80));
     }
   }
@@ -107,6 +110,8 @@ SPECS_JS = """() => {
       return {text: t.innerText.replace(/\\s+/g, ' ').trim(), svg: t.querySelectorAll('svg').length, top: r.top,
               bg: clear(cs.backgroundColor) ? '' : cs.backgroundColor, shadow: cs.boxShadow,
               border: ['Top', 'Right', 'Bottom', 'Left'].map(s => parseFloat(cs['border' + s + 'Width']) || 0)
+                        .reduce((a, b) => Math.max(a, b), 0),
+              frame: ['Top', 'Right', 'Bottom'].map(s => parseFloat(cs['border' + s + 'Width']) || 0)
                         .reduce((a, b) => Math.max(a, b), 0)}; }),
   };
 }"""
@@ -171,7 +176,7 @@ def test_p7_share_pages_have_no_shadow(app, rw, phone, kind, scheme):
         selector = "[data-gallery]"
     elif kind == "list":
         token, _ = _share(rw, 2)
-        selector = "[data-broker-card]"
+        selector = "[data-go^='can-']"      # SREDESIGN fbe29e86: the many-homes page (mau C) has no broker card"
     else:
         token, _ = _share(rw, 1)
         prod("db.share").cancel_share_page(token, L)
@@ -251,15 +256,20 @@ def test_p7_share_detail_has_at_most_four_flat_cards_in_the_owner_order(app, rw,
     names = [c["name"] for c in cards]
     has_map = any(c["map"] for c in cards)
     assert len(cards) <= (5 if has_map else 4), ("P7.2: at most 4 cards (5 with the public map)", len(cards), names)
+    # SREDESIGN fbe29e86 (07/12, mau D): photo, title and price sit on the page itself (no card around them), the 4-cell
+    # spec bar is the first surface, the broker box comes right after it.
     head = _index(cards, "gallery")
-    assert head == 0 and cards[0]["price"], ("P7.2 (a): photo + price + title open the page", names)
+    first = p.page.evaluate("() => [...document.querySelectorAll('[data-gallery], [data-q=\"main\"]')]"
+                            ".map(e => e.getBoundingClientRect().bottom)")
+    assert head is None and len(first) >= 2 and max(first) <= cards[0]["top"] + 1, (
+        "P7.2 (a): photo + price + title open the page", names, first)
     broker = _index(cards, "broker")
     assert broker is not None and broker <= 1, ("P7.2 (a): the broker card sits right under the price", names)
     assert cards[broker]["tel"] and BROKER_PHONE in re.sub(r"\D", "", cards[broker]["text"]), "full number"
     book = _index(cards, "book")
     assert book == len(cards) - 1, ("P7.2 (c): booking is the last card", names)
     assert cards[book]["report"], ("P7.2 (c): booking and 'report wrong info' share one card", names)
-    rest = [c for i, c in enumerate(cards) if i not in (head, broker, book) and not c["map"]]
+    rest = [c for i, c in enumerate(cards) if i not in (head, broker, book) and not c["map"] and not c["specs"]]
     assert len(rest) <= 1, ("P7.2 (b): every detail sits in one card", [c["name"] for c in rest])
     for c in cards:
         assert c["bg"] != got["pageBg"], ("P7.1: a flat card has a surface of its own on the page colour", c["name"])
@@ -301,7 +311,8 @@ def test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_
     assert max(t["top"] for t in tiles) - min(t["top"] for t in tiles) <= 2, ("P7.3: one row", texts)
     for t in tiles:
         assert t["svg"] == 1, ("each cell keeps its icon", t)
-        assert t["bg"] == "" and t["shadow"] == "none" and t["border"] == 0, ("P7.3: no frame/fill/shadow", t)
+        # SREDESIGN fbe29e86 (mau D): the bar is one surface, cells split by a 1px line on their left - no frame per cell.
+        assert t["bg"] == "" and t["shadow"] == "none" and t["frame"] == 0 and t["border"] <= 1, ("P7.3: no frame/fill/shadow", t)
 
 
 @XFAIL
@@ -316,7 +327,8 @@ def test_p7_share_furnishing_and_other_facts_stay_in_the_details_card(app, rw, p
     assert furnishing in grid, ("05/12: furnishing is a cell of the 4-cell spec grid", furnishing, grid)
     cards = _detail_cards(p)["cards"]
     head, broker, book = _index(cards, "gallery"), _index(cards, "broker"), _index(cards, "book")
-    details = [c for i, c in enumerate(cards) if i not in (head, broker, book) and not c["map"]]
+    details = [c for i, c in enumerate(cards) if i not in (head, broker, book) and not c["map"]
+               and not c["specs"]]                     # SREDESIGN fbe29e86: the spec bar is its own surface
     assert details, ("P7.2 (b): a details card", [c["name"] for c in cards])
     text = " ".join(c["text"] for c in details)
     assert furnishing not in text, ("05/12: furnishing is not repeated in the details", furnishing)
@@ -342,7 +354,9 @@ def test_p7_guard_share_price_and_broker_number_in_the_first_frame(app, rw, phon
     assert 0 < price <= min(limit, FIRST_FRAME), ("price in the first frame, above the bar", price, limit)
     tel = p.page.locator("[data-broker-card] a[href^='tel:']")
     assert tel.count() >= 1, "control: the broker card has the tel: link"
-    number = tel.first.evaluate("el => el.getBoundingClientRect().bottom")
+    # SREDESIGN fbe29e86 (mau D): a broker with more than one way shows the written number in the box and the tel: link
+    # inside the «Liên hệ» sheet, so the number on screen is the written line.
+    number = p.page.locator("[data-broker-card] .broker-b__phone").first.evaluate("el => el.getBoundingClientRect().bottom")
     assert 0 < number <= min(limit, FIRST_FRAME), ("broker number in the first frame, above the bar", number, limit)
     assert BROKER_PHONE in re.sub(r"\D", "", p.text("[data-broker-card]")), "the full number is written"
 

@@ -232,7 +232,10 @@ def test_q5_price_strip_is_main_question_and_spec_grid(h):
     with_icon = [c for c in items if c.find(lambda n: n.tag == "svg") is not None and c.text()]
     assert len(with_icon) >= 4, len(with_icon)
     gallery = det.find(by_attr("data-gallery"))
-    assert gallery is not None and len(gallery.find_all(lambda n: n.tag == "img")) == 3
+    # SREDESIGN fbe29e86 (07/12, mau D): big 4:3 photos + a strip of small photos (alt="", inside .gal-strip buttons);
+    # the 3 photos are the big ones, the strip repeats them as thumbnails.
+    big = [n for n in gallery.find_all(lambda n: n.tag == "img") if n.get("alt")] if gallery is not None else []
+    assert gallery is not None and len(big) == 3, len(big)
 
 
 # ---------------------------------------------------------------- Q6 booking grid
