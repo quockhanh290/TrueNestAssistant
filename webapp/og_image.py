@@ -251,22 +251,22 @@ def _circle(img, cx, cy, r, color):
 
 
 def _mark(img, x, y, size):
-    """TrueNest Rc mark (webapp/static/brand/truenest-mark-small.svg, viewBox 64): clay rounded square + white roof
+    """TrueNest Rc mark (webapp/static/brand/truenest-mark-small.svg, viewBox 64): clay circle + white roof
     and two-and-a-half waves, drawn at SS supersampling with round caps."""
     n = size * SS
     k = n / 64.0
     layer = Image.new("RGB", (n, n), C.PRIMARY)
     mask = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, n - 1, n - 1), radius=round(16 * k), fill=255)
+    ImageDraw.Draw(mask).ellipse((0, 0, n - 1, n - 1), fill=255)
 
     def tf(px, py):
-        return ((32 + (px - 32) * 0.904) * k, (32 + (py - 32) * 0.904) * k)
+        return ((32 + (px - 32) * 0.82) * k, (32 + (py - 32) * 0.82) * k)
 
     def stroke(pts, width, alpha):
         top = Image.new("L", (n, n), 0)
         d = ImageDraw.Draw(top)
         pts = [tf(*q) for q in pts]
-        w = width * 0.904 * k
+        w = width * 0.82 * k
         d.line(pts, fill=alpha, width=round(w), joint="curve")
         for qx, qy in (pts[0], pts[-1]):
             d.ellipse((qx - w / 2, qy - w / 2, qx + w / 2, qy + w / 2), fill=alpha)
