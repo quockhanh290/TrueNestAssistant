@@ -10,13 +10,13 @@ Nguồn quyết định:
   B16 (router không đọc `window.Telegram`/`location` ngoài lớp bọc nền tảng).
 
 ## 0. Bất biến (vi phạm = trượt cả lượt)
-- **Khổ < 900px không đổi một điểm ảnh** so với commit gốc 0e0bb488 (44 màn môi giới × sáng/tối, 390×844, cả trang).
+- **Khổ < 900px (từ §15: < 744px) không đổi một điểm ảnh** so với commit gốc 0e0bb488 (44 màn môi giới × sáng/tối, 390×844, cả trang).
 - **Màn khách không đổi ở mọi khổ**: đường khách (`RENTER_PATHS` index.html:166, `/me`, `/offers`… ) không có khung màn lớn.
 - Không màu ngoài `tokens.css`; không mã hex trong tệp giao diện; `window.Telegram`/`location`/`matchMedia` chỉ trong `v2/platform.js`.
 - Không thêm thanh tab dưới hay nút nổi.
 
 ## 1. Khi nào bật «màn lớn»
-- Lớp nền tảng thêm `PF.isWide()` = `matchMedia('(min-width: 900px)').matches` và `PF.onWideChange(cb)` (nghe sự kiện `change`).
+- Lớp nền tảng thêm `PF.isWide()` = `matchMedia('(min-width: 744px)').matches` (900px tới §15) và `PF.onWideChange(cb)` (nghe sự kiện `change`).
   Đây là chỗ DUY NHẤT đọc khổ màn. Không dùng `PF.isDesktop()` (Telegram máy tính trả true cả khi cửa sổ hẹp).
 - Router bật khung khi: `PF.isWide()` VÀ không ở chế độ khách (đường không khớp `RENTER_PAGES` router.js:16 / `renterMode`)
   VÀ không ở nhóm đường «cổng» không có menu: `/welcome`, `/terms`, `/groupgate`, `/accountblocked`, `/trial`, mọi `/admin*`,
@@ -34,7 +34,7 @@ main#app.app
 ```
 - `.view` vẫn do router tạo như cũ (router.js:58-70); router chỉ gắn thêm `data-pane` và quyết định ẩn/hiện.
 - `#app` ở khung rộng là lưới: `rail | list | detail` (1440: 240px · 400px · phần còn lại) hoặc `rail | main` khi không có
-  danh sách. 900–1199px: rail 72px chỉ còn biểu tượng (ẩn chữ, ẩn khối Hôm nay), danh sách 388px.
+  danh sách. 900–1199px: rail 88px, biểu tượng có chữ nhỏ bên dưới (ẩn khối Hôm nay), danh sách 372px (đổi ở §14).
 - Mỗi `.view` cuộn riêng (`overflow:auto`, cao bằng `viewportStableHeight`), đầu trang `tn-page-header` dính trên cùng của ô.
 
 ## 3. Luật chia ô (CHUNG cho mọi trang, không khai từng trang)
@@ -171,5 +171,29 @@ cuộn); ô phải trống «Chọn một mục» như điện thoại lọt gi�
    - Khi khung wide bật, `h1`/`h2` trong view có chữ trùng đầu ô thì bị ẩn (chỉ CSS/thuộc tính dưới `html[data-shell="wide"]`; 390px không đổi).
 5. **Nút của trang đi lên đầu ô.**
    - Trang chi tiết nào có cụm nút hành động trong thân thì gắn thuộc tính `data-head-actions` cho khối đó.
-   - Khi khung wide bật, khung chuyển khối đó vào `.tn-page-header` của view. Thu nhỏ dưới 900px thì trả khối về đúng chỗ cũ trong thân.
+   - Khi khung wide bật, khung chuyển khối đó vào `.tn-page-header` của view. Thu nhỏ dưới ngưỡng khung (744px, §15) thì trả khối về đúng chỗ cũ trong thân.
    - Lượt này áp cho chi tiết buổi xem (`pages-viewings.js`, khối `.v3-vw__act`). Thuộc tính không đổi gì ở 390px.
+
+## 14. Sửa sau khi Khanh thử máy thật (07/12, main 5bf6a0ac)
+Khanh báo: «cắt 2 nút menu của telegram. Thanh navigation bar ko có chữ đọc ko biết là gì. Dàn trang bị dồn bên trái».
+1. **Vùng an toàn trên**: `#app` ở khung rộng chừa `--safe-top` (= thanh trạng thái + hàng nút gốc Close/⋯ của Telegram,
+   luật A.2) và `--safe-left/right`; rail và các ô cao 100% phần còn lại, không tự lấy chiều cao khung nhìn.
+   Ngoài chế độ toàn màn hình các biến này bằng 0 nên Telegram máy tính dạng cửa sổ không đổi.
+2. **Rail 900–1199px có chữ**: rộng 88px, mỗi mục là biểu tượng + nhãn 11px bên dưới (cho xuống 2 dòng, ví dụ «Quản lý
+   khách»); danh sách 372px. ≥1200px giữ rail 240px như cũ.
+3. **Không dồn trái**: nội dung ô một cột (Cài đặt, Hồ sơ…) tối đa 880px **căn giữa** ô; chi tiết tối đa 1000px căn giữa;
+   tiêu đề đầu ô chính thẳng mép trái nội dung (Dashboard thẳng mép khối 1120px).
+Test: `test_shell_clears_telegram_top_buttons`, `test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440`,
+`test_single_pane_content_centered_at_1440` (cả ba đỏ trên 5bf6a0ac, xanh sau sửa).
+
+## 15. iPad dọc 744–899px: menu ở thanh đáy (Khanh duyệt 07/12, mẫu `wide-fix-1207/mau-ipad-doc-thanh-duoi`)
+- Ngưỡng khung màn lớn hạ từ 900px xuống **744px** (`platform.js` `isWide`). Dưới 744 giữ nguyên giao diện điện thoại;
+  390px không đổi từng điểm ảnh.
+- 744–899px: rail chuyển thành **thanh đáy** rộng hết khung, 6 mục biểu tượng + nhãn chữ, chừa `--safe-bottom`.
+  Đây là ngoại lệ của luật A.3 «không thanh tab dưới», chỉ cho khổ iPad dọc trong khung màn lớn.
+- Phía trên thanh: danh sách **340px** + chi tiết phần còn lại (hoặc một ô chính).
+- Nút hành động chính nằm ở đầu ô như khổ ngang, không chồng thanh đáy. Ô nhập đang focus thì thanh đáy ẩn.
+- ≥900px giữ như §12–§14 (rail trái; 900–1199 rail 88px có chữ).
+Test: `test_portrait_ipad_has_bottom_menu_and_list_detail[744,820]`, `test_portrait_bottom_menu_hides_while_typing`,
+`test_portrait_rail_back_to_side_at_1024`, `test_no_shell_below_744[390,743]`.
+

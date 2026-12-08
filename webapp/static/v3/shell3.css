@@ -1,5 +1,5 @@
 html[data-shell="wide"],html[data-shell="wide"] body{height:100%;overflow:hidden;background:var(--c-bg)}
-html[data-shell="wide"] #app.app{display:grid;grid-template-columns:240px minmax(0,1fr);width:100%;max-width:none;height:var(--tg-viewport-stable-height,100dvh);margin:0;padding:0;overflow:hidden}
+html[data-shell="wide"] #app.app{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);box-sizing:border-box;width:100%;max-width:none;height:var(--tg-viewport-stable-height,100dvh);margin:0;padding:var(--safe-top,0px) var(--safe-right,0px) 0 var(--safe-left,0px);overflow:hidden;background:var(--c-bg)}
 html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:240px 400px minmax(0,1fr)}
 html[data-shell="wide"] #app>.dk-rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:14px 10px 12px;background:var(--c-surface);border-right:1px solid var(--c-border)}
 html[data-shell="wide"] .dk-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
@@ -24,7 +24,7 @@ html[data-shell="wide"] .dk-today .v3-trow>:not(.v3-trow__b){display:none}
 html[data-shell="wide"] .dk-today .v3-trow__b{display:block;min-width:0}
 html[data-shell="wide"] .dk-today .v3-trow__b>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-shell="wide"] .dk-today .v3-trow__b b{font:500 13px/18px var(--f-body)}
-html[data-shell="wide"] #app>section.view[data-pane]{min-width:0;min-height:0;height:var(--tg-viewport-stable-height,100dvh);overflow:auto;background:var(--c-bg)}
+html[data-shell="wide"] #app>section.view[data-pane]{min-width:0;min-height:0;height:100%;overflow:auto;background:var(--c-bg)}
 html[data-shell="wide"] #app>section.view[data-pane="list"]{grid-column:2;grid-row:1;border-right:1px solid var(--c-border)}
 html[data-shell="wide"] #app>section.view[data-pane="detail"]{grid-column:3;grid-row:1}
 html[data-shell="wide"] #app>section.view[data-pane="main"]{grid-column:2;grid-row:1}
@@ -39,8 +39,8 @@ html[data-shell="wide"] section.view[data-pane]>.tn-page-header .actionbar__btn{
 html[data-shell="wide"] section.view[data-pane].view--has-actionbar{padding-bottom:0}
 html[data-shell="wide"] section.view[data-pane="list"]>.tn-page-header .actionbar{display:none}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-hub [data-nav]{display:none}
-html[data-shell="wide"] section.view[data-pane="main"]>:not(.tn-page-header):not(.v3-dash):not(:has(.v3-dash)),html[data-shell="wide"] section.view[data-pane="detail"]>:not(.tn-page-header):not(.v3-detail){max-width:880px;margin-left:24px;margin-right:0}
-html[data-shell="wide"] section.view[data-pane="detail"]>.v3-detail{max-width:1000px;margin-left:24px;margin-right:0}
+html[data-shell="wide"] section.view[data-pane="main"]>:not(.tn-page-header):not(.v3-dash):not(:has(.v3-dash)),html[data-shell="wide"] section.view[data-pane="detail"]>:not(.tn-page-header):not(.v3-detail){max-width:880px;margin-left:auto;margin-right:auto}
+html[data-shell="wide"] section.view[data-pane="detail"]>.v3-detail{max-width:1000px;margin-left:auto;margin-right:auto}
 html[data-shell="wide"] section.view[data-pane="main"] .tn-btn--wide,html[data-shell="wide"] section.view[data-pane="detail"] .tn-btn--wide,html[data-shell="wide"] section.view[data-pane="main"] .kh-act .tn-btn,html[data-shell="wide"] section.view[data-pane="main"] .v3-brg__acts .tn-btn{max-width:360px}
 html[data-shell="wide"] section.view[data-pane="detail"]{container-type:inline-size;container-name:wdetail}
 html[data-shell="wide"] section.view[data-pane="detail"] .tn-detail{display:block}
@@ -63,6 +63,8 @@ html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>*{break-insi
 html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>.tn-sec{break-after:avoid}
 html[data-shell="wide"] section.view[data-pane="detail"] .v3-cd>div>:first-child{margin-top:0}
 }
+html[data-shell="wide"] section.view[data-pane="main"]>.tn-page-header{padding-left:max(16px,calc((100% - 880px)/2 + 16px));padding-right:max(16px,calc((100% - 880px)/2 + 16px))}
+html[data-shell="wide"] section.view[data-pane="main"]:has(>.v3-dash)>.tn-page-header{padding-left:max(16px,calc((100% - 1120px)/2 + 28px));padding-right:max(16px,calc((100% - 1120px)/2 + 28px))}
 html[data-shell="wide"] [data-dup-title]{display:none}
 html[data-shell="wide"] section.view[data-pane="list"] [data-go][aria-current="true"]{background:var(--c-accent-soft)}
 html[data-shell="wide"] section.view[data-pane="detail"] .tn-page-header [data-head-actions]{display:flex;flex:none;gap:8px;margin:0;padding:0}
@@ -79,12 +81,25 @@ html[data-shell="wide"][data-list="luoi"] #app.app:has(>section.view[data-pane="
 html[data-shell="wide"][data-list="luoi"] section.view[data-pane="list"] .v3-lst{grid-template-columns:minmax(0,1fr)}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash .v3-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-dash .v3-tile{overflow-wrap:anywhere}
-html[data-shell="wide"] #app.app{grid-template-columns:72px minmax(0,1fr)}
-html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:72px 388px minmax(0,1fr)}
+html[data-shell="wide"] #app.app{grid-template-columns:88px minmax(0,1fr)}
+html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:88px 372px minmax(0,1fr)}
 html[data-shell="wide"] .dk-brand{justify-content:center;padding:2px 0 18px}
 html[data-shell="wide"] .dk-brand__t{display:none}
-html[data-shell="wide"] .dk-rail__label{display:none}
+html[data-shell="wide"] #app>.dk-rail{padding:14px 6px 12px}
+html[data-shell="wide"] .dk-rail__label{overflow:visible;white-space:normal;text-align:center;font:500 11px/14px var(--f-body)}
 html[data-shell="wide"] .dk-rail__val{display:none}
 html[data-shell="wide"] .dk-today{display:none}
-html[data-shell="wide"] a.dk-rail__item{justify-content:center;padding:8px 0}
+html[data-shell="wide"] a.dk-rail__item{flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:8px 2px}
+}
+@media (max-width:899px){
+html[data-shell="wide"] #app.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:340px minmax(0,1fr)}
+html[data-shell="wide"] #app>section.view[data-pane="list"],html[data-shell="wide"] #app>section.view[data-pane="main"]{grid-column:1}
+html[data-shell="wide"] #app>section.view[data-pane="detail"],html[data-shell="wide"] #app>.dk-empty{grid-column:2}
+html[data-shell="wide"] #app>.dk-rail{grid-row:2;grid-column:1/-1;flex-direction:row;overflow:visible;padding:4px 8px calc(4px + var(--safe-bottom,0px));border-right:0;border-top:1px solid var(--c-border)}
+html[data-shell="wide"] .dk-brand{display:none}
+html[data-shell="wide"] .dk-nav{flex-direction:row;width:100%;gap:4px}
+html[data-shell="wide"] a.dk-rail__item{flex:1 1 0;min-width:0;min-height:52px;padding:4px 2px;gap:2px}
+html[data-shell="wide"] .dk-rail__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-shell="wide"] #app.app:has(section.view input:focus)>.dk-rail,html[data-shell="wide"] #app.app:has(section.view textarea:focus)>.dk-rail,html[data-shell="wide"] #app.app:has(section.view select:focus)>.dk-rail{display:none}
 }

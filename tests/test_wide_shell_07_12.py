@@ -116,10 +116,11 @@ def test_rail_present_with_all_sections(browser, world, width):
     page.context.close()
 
 
-def test_rail_collapses_to_icons_at_1024_and_expands_at_1440(browser, world):
+def test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440(browser, world):
+    """§14.2 (Khanh 07/12 tren may that): rail hep 900-1199 van co chu duoi bieu tuong."""
     page, _ = _open(browser, world, "/listings", 1024)
     narrow = _rail(page)
-    assert narrow["w"] <= 80 and not any(i["label"] for i in narrow["items"])
+    assert narrow["w"] <= 100 and all(i["label"] for i in narrow["items"]), narrow
     page.set_viewport_size({"width": 1440, "height": 900})
     page.wait_for_timeout(300)
     wide = _rail(page)
@@ -127,8 +128,8 @@ def test_rail_collapses_to_icons_at_1024_and_expands_at_1440(browser, world):
     page.context.close()
 
 
-@pytest.mark.parametrize("width", [390, 899])
-def test_no_shell_below_900(browser, world, width):
+@pytest.mark.parametrize("width", [390, 743])
+def test_no_shell_below_744(browser, world, width):
     page, _ = _open(browser, world, "/listings", width)
     assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")
     assert _rail(page) is None
@@ -543,4 +544,79 @@ def test_marked_head_actions_move_into_detail_header_when_wide(browser, world):
       return !!b && !b.closest('.tn-page-header') && !!b.closest('.zz-body')}""")
     assert back
     assert errs == []
+    page.context.close()
+
+
+# ---- §14: loi Khanh bao tren may that 07/12 ----
+
+_INSETS = ("document.documentElement.style.setProperty('--tg-safe-area-inset-top','24px');"
+           "document.documentElement.style.setProperty('--tg-content-safe-area-inset-top','46px');")
+
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_shell_clears_telegram_top_buttons(browser, world, width):
+    """§14.1: rail va dau cac o nam duoi vung an toan tren (nut Dong / ... cua Telegram)."""
+    page, _ = _open(browser, world, "/listings", width)
+    page.evaluate(_INSETS)
+    page.wait_for_timeout(300)
+    tops = page.evaluate("""()=>[...document.querySelectorAll('#app>aside.dk-rail,#app>section.view[data-pane]')]
+      .filter(e=>!e.hidden&&e.offsetParent!==null).map(e=>e.getBoundingClientRect().top)""")
+    assert len(tops) >= 3 and min(tops) >= 70, tops
+    bottom = page.evaluate("document.querySelector('#app>section.view[data-pane=\"list\"]').getBoundingClientRect().bottom")
+    assert bottom <= page.viewport_size["height"] + 1, bottom
+    page.context.close()
+
+
+def test_single_pane_content_centered_at_1440(browser, world):
+    """§14.3: noi dung mot o can giua, khong don trai; tieu de thang mep noi dung."""
+    page, _ = _open(browser, world, "/settings", 1440)
+    page.wait_for_timeout(800)
+    m = page.evaluate("""()=>{var v=[...document.querySelectorAll('#app>section.view[data-pane="main"]')].filter(e=>!e.hidden)[0];
+      var pb=v.getBoundingClientRect();var k=[...v.children].filter(e=>!e.classList.contains('tn-page-header'))
+        .map(e=>e.getBoundingClientRect()).filter(r=>r.width>0).sort((a,b)=>b.width-a.width)[0];
+      var t=v.querySelector('.tn-page-header .tn-page-header__title').getBoundingClientRect();
+      return {l:k.left-pb.left,r:pb.right-k.right,kl:k.left,tl:t.left}}""")
+    assert abs(m["l"] - m["r"]) <= 20 and m["l"] > 100, m
+    assert abs(m["tl"] - m["kl"]) <= 24, m
+    page.context.close()
+
+
+# ---- §15: iPad doc 744-899, menu o thanh day (Khanh duyet 07/12) ----
+
+@pytest.mark.parametrize("width,height", [(744, 1133), (820, 1180)])
+def test_portrait_ipad_has_bottom_menu_and_list_detail(browser, world, width, height):
+    page, errs = _open(browser, world, "/listings", width, height=height)
+    page.evaluate("document.documentElement.style.setProperty('--tg-safe-area-inset-bottom','20px')")
+    page.wait_for_timeout(300)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") == "wide"
+    rail = _rail(page)
+    assert rail and rail["x"] == 0 and rail["w"] >= width - 1, rail
+    assert all(i["label"] for i in rail["items"]), rail
+    box = page.evaluate("""()=>{var r=document.querySelector('#app>aside.dk-rail').getBoundingClientRect();
+      var a=document.querySelector('#app').getBoundingClientRect();
+      var it=document.querySelector('#app>aside.dk-rail a.dk-rail__item').getBoundingClientRect();return {top:r.top,bottom:r.bottom,itemBottom:it.bottom,app:a.bottom}}""")
+    # thanh day ghim day khung app (cao theo viewportStableHeight), khong theo cua so
+    assert abs(box["bottom"] - box["app"]) <= 1 and box["app"] <= height + 1 and box["top"] > box["app"] - 120, box
+    assert box["itemBottom"] <= box["app"] - 20, box      # chua vung an toan duoi
+    assert 338 <= _pane(page, "list")["w"] <= 342
+    det = _pane(page, "detail")
+    assert det and det["x"] >= 339 and det["path"].startswith("/listings/")
+    assert errs == []
+    page.context.close()
+
+
+def test_portrait_bottom_menu_hides_while_typing(browser, world):
+    page, _ = _open(browser, world, "/clients/new", 820, height=1180)
+    page.wait_for_timeout(500)
+    assert _rail(page) is not None
+    page.locator("section.view:not([hidden]) input").first.focus()
+    page.wait_for_timeout(200)
+    assert _rail(page) is None
+    page.context.close()
+
+
+def test_portrait_rail_back_to_side_at_1024(browser, world):
+    page, _ = _open(browser, world, "/listings", 1024, height=1366)
+    rail = _rail(page)
+    assert rail and rail["w"] <= 100 and page.evaluate("document.querySelector('#app>aside.dk-rail').getBoundingClientRect().height") > 1000
     page.context.close()
