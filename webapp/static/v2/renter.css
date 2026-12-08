@@ -472,6 +472,8 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .s2-mb__cnt .n{display:block;font:700 28px/30px var(--f-num);color:var(--c-text);font-variant-numeric:tabular-nums}
 [data-renter] .s2-mb__cnt small{font:400 11px/14px var(--f-body);color:var(--c-muted)}
 [data-renter] .s2-rows{margin:0}
+[data-renter] .s2-earlier{margin-top:24px}
+[data-renter] .s2-earlier .s2-mh h2{font:600 18px/24px var(--f-body);color:var(--c-text);overflow-wrap:anywhere}
 [data-renter] .s2-lrow{display:flex;gap:12px;margin:10px 12px 0;padding:10px;border-radius:16px;background:var(--c-surface);border:0;width:auto;align-items:stretch;text-decoration:none}
 [data-renter] .s2-lrow:first-child{margin-top:12px}
 [data-renter] .s2-lrow .lrow__img{width:104px;height:104px;border-radius:12px;grid-column:auto;grid-row:auto}
