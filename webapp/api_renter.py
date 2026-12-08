@@ -49,6 +49,11 @@ def get_request(tg_id, request_id, now=None, photo_token=None):
     page = renter_rules.edit_page(row, now)
     lang = page["lang"]
     sponsored, sponsored_texts = sponsored_state(tg_id, lang)
+    pin = (page["request"]["fields"] or {}).get("near")
+    if pin:      # RENTMAP 08/12: where the saved pin sits in the fixed map frame
+        from geo import near as near_geo
+        x, y = near_geo.frame_from_point(pin["lat"], pin["lon"])
+        page["near_frame"] = {"x": x, "y": y}
     return {**page, "sponsored": sponsored, "sponsored_texts": sponsored_texts,
             "summary": renter_request_view.summary(page["request"]["fields"], page["request"], lang),
             "stock": renter_request_view.stock_card(row, now, photo_token, lang),
@@ -340,3 +345,51 @@ def post_confirm(broker_id, request_id, body, now=None):
 
 def post_decline(broker_id, request_id, now=None):
     return renter_schedule.decline(broker_id, request_id, _now() if now is None else now)
+
+
+def get_near_map(tg_id, lang=None):
+    """RENTMAP 08/12: the fixed signed map frame for pinning a point; map=None when the map keys are absent."""
+    from geo import map_google, near
+    lang = lang if lang in ("vi", "en", "ru", "zh", "ko") else (renter_rules.known_language(tg_id) or "vi")
+    return {"map": map_google.fixed_map(lang=lang),
+            "radius": {"min": near.RADIUS_MIN_KM, "max": near.RADIUS_MAX_KM, "step": near.RADIUS_STEP_KM,
+                       "quick": list(near.QUICK_RADII_KM)}}, 200
+
+
+def get_near_tap(x, y):
+    """A tap at (x%, y%) of the fixed frame -> the rounded point."""
+    from geo import near
+    try:
+        x, y = float(x), float(y)
+    except (TypeError, ValueError):
+        return {"error": "bad_field"}, 400
+    if not (0 <= x <= 100 and 0 <= y <= 100):
+        return {"error": "bad_field"}, 400
+    lat, lon = near.point_from_frame(x, y)
+    return {"lat": lat, "lon": lon}, 200
+
+
+def get_near_search(q):
+    from geo import near
+    places = near.search_places(q or "")
+    for place in places:
+        place["x"], place["y"] = near.frame_from_point(place["lat"], place["lon"])
+    return {"places": places}, 200
+
+
+def post_near(tg_id, body, now=None):
+    """RENTMAP 08/12: POST /api/renter/near {lat, lon, radius_km} -> {near, sentence, areas}. Reads, saves nothing;
+    the page then sends the request edit with near (+ areas) like any other field."""
+    now = _now() if now is None else now
+    if not isinstance(body, dict):
+        return {"error": "bad_field"}, 400
+    lang = renter_rules.known_language(tg_id) or "vi"
+    result = renter_rules.read_pin(tg_id, body.get("lat"), body.get("lon"), body.get("radius_km"), now, lang)
+    if not result["ok"]:
+        kind = "edit_err_out_of_range" if result["reason"] == "out_of_range" else "near_outside"
+        text = (renter_text.get("edit_err_out_of_range", lang, field="near") if kind == "edit_err_out_of_range"
+                else renter_text.get("near_outside", lang))
+        return {"error": "bad_field", "reason": result["reason"], "text": text}, 400
+    from geo import near as near_geo
+    x, y = near_geo.frame_from_point(result["near"]["lat"], result["near"]["lon"])
+    return {**{key: result[key] for key in ("near", "sentence", "areas")}, "frame": {"x": x, "y": y}}, 200

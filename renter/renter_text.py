@@ -4162,3 +4162,150 @@ _EN.update(_OFFERBAL["en"])
 _VI.update(_OFFERBAL["vi"])
 for _lang in ("ru", "zh", "ko"):
     _TEXT[_lang].update(_OFFERBAL[_lang])
+
+# RENTMAP 08/12: the renter sends a Telegram location (or pins a point in the app) and a radius. Khanh approved the
+# mock ui/mock-rentmap-2026-12-08 and the scope (pin + radius only, no district tags). The hint line is the mock's
+# Vietnamese sentence with the parts that no longer apply removed; every other string here is a DRAFT (vi/en written
+# by the coder, ru/zh/ko drafted from them) and waits for Khanh's approval.
+_RENTMAP = {
+    "en": {
+        "ask_area_loc_hint": "You can also send a location: tap 📎 → Location. I will look for homes around that point.",
+        "near_ask_radius": "How far around this point should I look? Tap 1, 2 or 3 km, or type a number of km (0.5 to 10).",
+        "near_radius_error": "The radius must be between 0.5 and 10 km, in steps of 0.5 (for example 1 or 2.5). Please type it again.",
+        "near_btn_km": "{km} km",
+        "near_btn_other": "Other",
+        "near_area_label": "near your pin · {km} km",
+        "near_no_pending": "Send a location first (tap 📎 → Location), then choose the radius.",
+    },
+    "vi": {
+        "ask_area_loc_hint": "[[You]] cũng có thể gửi vị trí: bấm 📎 → Vị trí. Mình sẽ tìm nhà quanh điểm đó.",
+        "near_ask_radius": "[[You]] muốn mình tìm trong bán kính bao nhiêu km quanh điểm này? Bấm 1, 2 hoặc 3 km, hoặc gõ số km (từ 0,5 đến 10).",
+        "near_radius_error": "Bán kính chỉ từ 0,5 đến 10 km, mỗi bước 0,5 (ví dụ 1 hoặc 2,5). [[You]] gõ lại giúp mình nhé.",
+        "near_btn_km": "{km} km",
+        "near_btn_other": "Khác",
+        "near_area_label": "gần điểm đã ghim · {km} km",
+        "near_no_pending": "[[You]] gửi vị trí trước nhé (bấm 📎 → Vị trí), rồi chọn bán kính.",
+    },
+    "ru": {
+        "ask_area_loc_hint": "Можно также отправить геопозицию: нажмите 📎 → Геопозиция. Я поищу жильё вокруг этой точки.",
+        "near_ask_radius": "В каком радиусе от этой точки искать? Нажмите 1, 2 или 3 км либо введите число км (от 0,5 до 10).",
+        "near_radius_error": "Радиус должен быть от 0,5 до 10 км с шагом 0,5 (например, 1 или 2,5). Введите ещё раз.",
+        "near_btn_km": "{km} км",
+        "near_btn_other": "Другое",
+        "near_area_label": "рядом с вашей точкой · {km} км",
+        "near_no_pending": "Сначала отправьте геопозицию (📎 → Геопозиция), затем выберите радиус.",
+    },
+    "zh": {
+        "ask_area_loc_hint": "您也可以发送位置：点击 📎 → 位置。我会在该点周围找房。",
+        "near_ask_radius": "要在这个点周围多少公里内找房？点击 1、2 或 3 公里，或输入公里数（0.5 到 10）。",
+        "near_radius_error": "半径需在 0.5 到 10 公里之间，每档 0.5（例如 1 或 2.5）。请重新输入。",
+        "near_btn_km": "{km} 公里",
+        "near_btn_other": "其他",
+        "near_area_label": "靠近您标记的点 · {km} 公里",
+        "near_no_pending": "请先发送位置（📎 → 位置），再选择半径。",
+    },
+    "ko": {
+        "ask_area_loc_hint": "위치를 보내셔도 됩니다. 📎 → 위치를 누르세요. 그 지점 주변에서 집을 찾아 드릴게요.",
+        "near_ask_radius": "이 지점 주변 몇 km까지 찾을까요? 1, 2, 3km를 누르거나 km 숫자를 입력해 주세요(0.5~10).",
+        "near_radius_error": "반경은 0.5~10km, 0.5 단위로 입력해 주세요(예: 1 또는 2.5). 다시 입력해 주세요.",
+        "near_btn_km": "{km}km",
+        "near_btn_other": "기타",
+        "near_area_label": "표시한 지점 근처 · {km}km",
+        "near_no_pending": "먼저 위치를 보내 주세요(📎 → 위치). 그다음 반경을 고르세요.",
+    },
+}
+RENTMAP_KINDS = tuple(_RENTMAP["en"])
+KINDS = KINDS + RENTMAP_KINDS
+_EN.update(_RENTMAP["en"])
+_VI.update({kind: _renter_vi(value) for kind, value in _RENTMAP["vi"].items()})
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update(_RENTMAP[_lang])
+
+
+# RENTMAP 08/12: the app's area field = pin on a fixed map + radius. "Dùng vị trí hiện tại" and "Xoá điểm" are the
+# mock's words (ui/mock-rentmap-2026-12-08, 04/07); all the others are DRAFTS waiting for Khanh (ru/zh/ko too).
+# [[km]] is replaced by the page with the radius ("2 km"); no braces so the shared formatter leaves it alone.
+_RENTMAP_APP = {
+    "en": {
+        "near_hint": "Tap the map to pin a point, or search for a place.",
+        "near_search_ph": "Search a place (street, building, ward)",
+        "near_use_location": "Use my current location",
+        "near_locating": "Getting your location...",
+        "near_loc_denied": "Could not get your location. Tap the map to pin a point.",
+        "near_radius_label": "Radius",
+        "near_pinned": "Looking for homes within [[km]] of the pinned point.",
+        "near_clear": "Remove point",
+        "near_other_ph": "km (0.5 to 10)",
+        "near_map_missing": "The map did not load. Search for a place to pin.",
+        "near_search_none": "No place found.",
+        "near_outside": "This point is outside Da Nang. Please pick another.",
+        "near_unpinned": "No point pinned yet. Pin a point to choose the radius.",
+    },
+    "vi": {
+        "near_hint": "[[You]] chạm lên bản đồ để ghim điểm, hoặc tìm một địa điểm.",
+        "near_search_ph": "Tìm địa điểm (đường, toà nhà, phường)",
+        "near_use_location": "Dùng vị trí hiện tại",
+        "near_locating": "Đang lấy vị trí...",
+        "near_loc_denied": "Chưa lấy được vị trí. [[You]] chạm lên bản đồ để ghim điểm nhé.",
+        "near_radius_label": "Bán kính",
+        "near_pinned": "Tìm căn trong [[km]] quanh điểm đã ghim.",
+        "near_clear": "Xoá điểm",
+        "near_other_ph": "km (0,5 đến 10)",
+        "near_map_missing": "Chưa tải được bản đồ. [[You]] tìm một địa điểm để ghim nhé.",
+        "near_search_none": "Không thấy địa điểm này.",
+        "near_outside": "Điểm này nằm ngoài Đà Nẵng. [[You]] chọn điểm khác nhé.",
+        "near_unpinned": "Chưa ghim điểm nào. Ghim một điểm rồi chọn bán kính.",
+    },
+    "ru": {
+        "near_hint": "Нажмите на карту, чтобы отметить точку, или найдите место.",
+        "near_search_ph": "Найти место (улица, здание, район)",
+        "near_use_location": "Использовать моё местоположение",
+        "near_locating": "Определяем местоположение...",
+        "near_loc_denied": "Не удалось получить местоположение. Нажмите на карту, чтобы отметить точку.",
+        "near_radius_label": "Радиус",
+        "near_pinned": "Ищем жильё в радиусе [[km]] от отмеченной точки.",
+        "near_clear": "Убрать точку",
+        "near_other_ph": "км (от 0,5 до 10)",
+        "near_map_missing": "Карта не загрузилась. Найдите место, чтобы отметить его.",
+        "near_search_none": "Место не найдено.",
+        "near_outside": "Эта точка за пределами Дананга. Выберите другую.",
+        "near_unpinned": "Точка ещё не отмечена. Отметьте точку, затем выберите радиус.",
+    },
+    "zh": {
+        "near_hint": "点击地图标记一个点，或搜索一个地点。",
+        "near_search_ph": "搜索地点（街道、楼宇、坊）",
+        "near_use_location": "使用我当前的位置",
+        "near_locating": "正在获取位置...",
+        "near_loc_denied": "无法获取位置。请点击地图标记一个点。",
+        "near_radius_label": "半径",
+        "near_pinned": "在已标记点周围 [[km]] 内找房。",
+        "near_clear": "删除标记",
+        "near_other_ph": "公里（0.5 到 10）",
+        "near_map_missing": "地图未能加载。请搜索一个地点来标记。",
+        "near_search_none": "未找到该地点。",
+        "near_outside": "该点不在岘港。请选择其他点。",
+        "near_unpinned": "尚未标记点。请先标记一个点，再选择半径。",
+    },
+    "ko": {
+        "near_hint": "지도를 눌러 지점을 표시하거나 장소를 검색하세요.",
+        "near_search_ph": "장소 검색(거리, 건물, 동)",
+        "near_use_location": "현재 위치 사용",
+        "near_locating": "위치를 가져오는 중...",
+        "near_loc_denied": "위치를 가져오지 못했어요. 지도를 눌러 지점을 표시해 주세요.",
+        "near_radius_label": "반경",
+        "near_pinned": "표시한 지점 주변 [[km]] 이내에서 찾습니다.",
+        "near_clear": "지점 삭제",
+        "near_other_ph": "km(0.5~10)",
+        "near_map_missing": "지도를 불러오지 못했어요. 장소를 검색해 표시해 주세요.",
+        "near_search_none": "장소를 찾지 못했어요.",
+        "near_outside": "이 지점은 다낭 밖입니다. 다른 지점을 선택해 주세요.",
+        "near_unpinned": "아직 표시한 지점이 없어요. 지점을 표시한 뒤 반경을 고르세요.",
+    },
+}
+RENTMAP_APP_KINDS = tuple(_RENTMAP_APP["en"])
+KINDS = KINDS + RENTMAP_APP_KINDS
+EDIT_KINDS = EDIT_KINDS + RENTMAP_APP_KINDS + ("near_btn_other", "near_radius_error")
+_EN.update(_RENTMAP_APP["en"])
+_VI.update({kind: _renter_vi(value) for kind, value in _RENTMAP_APP["vi"].items()})
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update(_RENTMAP_APP[_lang])

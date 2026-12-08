@@ -19,6 +19,7 @@ import unicodedata
 from functools import cmp_to_key
 
 from geo import locations
+from geo import near as near_geo
 from geo.cities import DEFAULT_CITY
 
 from . import gate
@@ -282,6 +283,17 @@ def _compare_rank_items(left, right):
     return (left_key > right_key) - (left_key < right_key)
 
 
+client_near = near_geo.client_near
+
+
+def _near_state(listing, client):
+    """RENTMAP 08/12: "in" / "approx" / "out" for a client with a pin and a listing with coordinates, else None."""
+    near = client_near(client)
+    if not near:
+        return None
+    return near_geo.listing_fit(listing.get("parsed") or {}, near)["state"]
+
+
 def _area_matches_any(listing, areas):
     parsed = listing.get("parsed") or {}
     for area in areas:
@@ -382,11 +394,15 @@ def _passes_hard(listing, client):
     if not has_bedroom_choices and bedrooms is not None and listing_bedrooms != bedrooms:
         return False
     accepted_areas = client.get("accepted_areas") or []
-    if accepted_areas:
-        if not _area_matches_any(listing, accepted_areas):
-            return False
-    elif not locations.areas_match(parsed, client):
+    near_state = _near_state(listing, client)    # RENTMAP 08/12: a pin + radius judges homes that have coordinates
+    if near_state == "out":
         return False
+    if near_state is None:                       # no pin, or a home without coordinates: the district rule as before
+        if accepted_areas:
+            if not _area_matches_any(listing, accepted_areas):
+                return False
+        elif not locations.areas_match(parsed, client):
+            return False
     if any(_excluded_area_matches(listing, area)
            for area in (client.get("excluded_areas") or [])):
         return False
@@ -635,7 +651,15 @@ def raw_score(listing, client, *, now=None):
     accepted_areas = client.get("accepted_areas") or []
     district = (client.get("district") or "").strip()
     ward = (client.get("ward") or "").strip()
-    if accepted_areas:
+    near_state = _near_state(listing, client)
+    if near_state in ("in", "approx"):
+        value += 20 if near_state == "in" else 15
+    elif near_state is None and client_near(client):
+        # a home with no coordinates stays in, ranked after the ones the pin can measure
+        value += 10 if (not accepted_areas and not district and not ward) or (
+            accepted_areas and _area_matches_any(listing, accepted_areas)) or (
+            not accepted_areas and locations.areas_match(listing.get("parsed") or {}, client)) else 0
+    elif accepted_areas:
         if _area_matches_any(listing, accepted_areas):
             value += 20
     elif not district and not ward:

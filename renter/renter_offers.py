@@ -68,9 +68,14 @@ def fit_criteria(listing, fields, today):
 
     selected = wanted.get("areas") or ([] if not wanted.get("district") else [wanted.get("district")])
     excluded = wanted.get("excluded_areas") or []
-    if selected or excluded:
+    if selected or excluded or matching.client_near(wanted):
         area_listing = {"parsed": parsed, "status": (listing or {}).get("status")}
-        if not parsed.get("district") and not parsed.get("ward"):
+        near_state = matching._near_state(area_listing, wanted)   # RENTMAP 08/12: a pin + radius measures homes with coordinates
+        if near_state in ("in", "approx"):
+            value = 1 if near_state == "in" else 0.5
+        elif near_state == "out":
+            value = 0
+        elif not parsed.get("district") and not parsed.get("ward"):
             value = 0.5
         elif any(matching._excluded_area_matches(area_listing, area) for area in excluded):
             value = 0
