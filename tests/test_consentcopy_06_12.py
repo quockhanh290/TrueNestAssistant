@@ -52,7 +52,9 @@ def test_old_wording_is_gone():
 
 def test_versions_raised_and_old_consent_no_longer_counts(tmp_path, monkeypatch):
     from core import config
-    assert (consent.TOS_VERSION, consent.PRIVACY_VERSION) == ("2026-12-06", "2026-12-06")
+    # RCONSENT 07/12 raised both again to 2026-12-07 (docs/legal/current/VERSIONS.json); the rule pinned here is
+    # "raised past the 2026-12-04 consent, at least to the 06/12 wording", not the exact date.
+    assert consent.TOS_VERSION >= "2026-12-06" and consent.PRIVACY_VERSION >= "2026-12-06"
     monkeypatch.setattr(config, "is_admin", lambda uid: uid == 1)
     db = str(tmp_path / "t.db")
     init_db(db)
@@ -69,5 +71,5 @@ def test_versions_raised_and_old_consent_no_longer_counts(tmp_path, monkeypatch)
         conn.close()
     assert consent.state(4242, path=db) != "ok"
     assert consent.accepted_at(4242, path=db) is None
-    consent.accept(4242, "2026-12-06", "2026-12-06", path=db)
+    consent.accept(4242, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=db)
     assert consent.state(4242, path=db) == "ok"
