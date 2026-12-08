@@ -719,7 +719,7 @@ ROUTES = [
           lambda r: api.get_listing(r.broker, r.p["listing"],
                                     photo_token=BOT_TOKEN)),
     Route("POST", "/api/listing/{listing}/link",
-          lambda r: api.listing_link(r.broker, r.p["listing"]),
+          lambda r: api.listing_link(r.broker, r.p["listing"], r.body),
           idempotent=True),
     Route("GET", "/api/listing/{listing}/clients",
            lambda r: api.get_listing_clients(r.broker, r.p["listing"],

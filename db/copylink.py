@@ -26,7 +26,7 @@ def _status_refusal(status):
     return _refusal("not_sendable", text)
 
 
-def listing_link(broker_id, listing_id, *, path=None):
+def listing_link(broker_id, listing_id, *, path=None, lang=None):
     """Return or create the reusable no-client public page for one listing."""
     listing = gate.usable_listing(broker_id, listing_id, path=path)
     if not listing:
@@ -44,10 +44,16 @@ def listing_link(broker_id, listing_id, *, path=None):
     if not base:
         return _refusal("no_public_url", "Chưa có địa chỉ trang công khai.")
 
+    # COPYLANG 07/12: ngôn ngữ trang do môi giới chọn (không hợp lệ -> vi); không truyền thì giữ luật cũ: dùng lại trang sẵn có, tạo mới bằng vi.
+    from .send_message import LANGS
+    wanted = lang if lang in LANGS else None
+    if lang is not None and wanted is None:
+        wanted = "vi"
     min_expiry = _now() + MIN_REUSE_DAYS * 86400
     reusable = next((page for page in share.list_share_pages(broker_id, path=path)
                      if not page.get("client_id")
                      and page.get("listing_ids") == [listing_id]
+                     and (wanted is None or (page.get("lang") or "vi") == wanted)
                      and not page.get("cancelled_at")
                      and (page.get("expires_at") or 0) >= min_expiry), None)
     if reusable:
@@ -56,8 +62,8 @@ def listing_link(broker_id, listing_id, *, path=None):
         reused = True
     else:
         token = share.create_share_page(broker_id, [listing_id], client_id=None,
-                                        lang="vi", path=path)
-        lang = "vi"
+                                        lang=wanted or "vi", path=path)
+        lang = wanted or "vi"
         reused = False
     url = send_rules.share_links(base, token, 1)["url"]
     return {"ok": True, "token": token, "url": url,

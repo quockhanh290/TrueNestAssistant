@@ -574,10 +574,11 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     return result, 200
 
 
-def listing_link(broker_id, listing_id):
+def listing_link(broker_id, listing_id, body=None):
     """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
     from db import copylink
-    result = copylink.listing_link(broker_id, listing_id)
+    lang = body.get("lang") if isinstance(body, dict) else None
+    result = copylink.listing_link(broker_id, listing_id, lang=lang)
     if not result.get("ok"):
         refusal = result["refusal"]
         status = {"not_found": 404, "no_public_url": 503}.get(
