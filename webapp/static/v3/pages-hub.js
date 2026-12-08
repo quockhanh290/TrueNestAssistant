@@ -287,7 +287,7 @@
     var head = '<div data-funnel>' + UI.sec(fc('title'));
     if (!num(f.opens) && !num(f.contact_taps) && !num(f.bookings) && !hot.length && !cl.length) {
       return head + '<div class="tn-card v3-card">' + UI.note('eye', fc('empty')) +
-        '<a class="tn-btn" href="' + U3.href('/send/clients') + '" data-go="/send/clients">' + esc(fc('emptyBtn')) + '</a></div></div>';
+        '<a class="tn-btn tn-btn--wide" href="' + U3.href('/send/clients') + '" data-go="/send/clients">' + esc(fc('emptyBtn')) + '</a></div></div>';
     }
     var vs = RANGES.filter(function (r) { return r[0] === cur; })[0][2];
     var tiles = deltaTile({ icon: 'eye', acc: 'blue', label: fc('opens'), value: num(f.opens) }, num(f.opens) - num(p.opens), vs) +

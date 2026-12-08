@@ -1349,3 +1349,5 @@ textarea.kh-field{min-height:76px;resize:vertical}
 .v3-feebars .tn-bar.is-cur{fill:var(--acc-green)}
 .v3-feebars .tn-axv,.v3-feebars .tn-axl{font-variant-numeric:tabular-nums}
 .v3-feebars .tn-axv{font-family:var(--f-num,var(--f-body))}
+/* H7 07/12: khoi pheu 3 o, o thu ba (Dat lich xem) rong ca hang nhu mau 01. */
+[data-h7-funnel] > :nth-child(3){grid-column:1 / -1}
