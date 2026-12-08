@@ -118,3 +118,44 @@ def test_d_both_drop_wait_functions_really_run_on_a_command(rw):
         asyncio.run(_dispatch(app, message_update(bot, 77000300, "/menu"), make_ctx(bot)))
     assert pb.call_count == 1 and hr.call_count == 1
     menu.assert_called_once()
+
+
+# ---- item 2: after agreeing, the pronoun question follows -------------------------------------------------------
+
+def _outbox_tick(monkeypatch, bot):
+    import types
+    import bot as bot_module
+
+    async def _noop(ctx):
+        return None
+    monkeypatch.setattr(bot_module.feat_match, "send_outbox_notifications", _noop)
+    asyncio.run(bot_module._outbox_send_job(types.SimpleNamespace(bot=bot)))
+
+
+def test_e_consent_ok_with_empty_pronoun_sends_thanks_then_the_existing_pronoun_question(rw, monkeypatch):
+    from account.consent_text import TEXTS
+    from consent_harness import new_broker
+    from db import notify
+    import bot as bot_module
+    new_broker(rw)
+    notify.queue_notification("consent_ok", payload={"broker_id": NEWB, "language_code": "vi"})
+    bot = RecBot()
+    _outbox_tick(monkeypatch, bot)
+    sends = bot.sends(NEWB)
+    assert [c["text"] for c in sends] == [TEXTS["T-THANKS"]["vi"], bot_module._onboard2_greeting(NEWB)[0]]
+    assert "Em gọi anh hay chị ạ?" in sends[1]["text"]
+    data = [b.callback_data for row in sends[1]["markup"].inline_keyboard for b in row]
+    assert data == ["onboard2:pronoun:anh", "onboard2:pronoun:chi"]
+
+
+def test_f_consent_ok_with_a_pronoun_already_chosen_keeps_the_old_behaviour(rw, monkeypatch):
+    from account.consent_text import TEXTS
+    from consent_harness import new_broker
+    from db import notify
+    import db as dbm
+    new_broker(rw)
+    dbm.update_broker(NEWB, pronoun="chị")
+    notify.queue_notification("consent_ok", payload={"broker_id": NEWB, "language_code": "vi"})
+    bot = RecBot()
+    _outbox_tick(monkeypatch, bot)
+    assert [c["text"] for c in bot.sends(NEWB)] == [TEXTS["T-THANKS"]["vi"]]

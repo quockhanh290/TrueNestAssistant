@@ -55,7 +55,9 @@ def test_c_accept_with_lang_en_stores_en_and_thanks_in_vietnamese(rw, app, monke
     bot = RecBot()
     run_outbox_job(monkeypatch, bot)
     from account.consent_text import TEXTS
-    assert [c["text"] for c in bot.sends(NEWB)] == [TEXTS["T-THANKS"]["vi"]]
+    import bot as bot_module
+    # CONSENTFIX 08/12 (Khanh: «Hỏi Anh/Chị luôn»): no pronoun chosen yet, so the welcome + pronoun question follows.
+    assert [c["text"] for c in bot.sends(NEWB)] == [TEXTS["T-THANKS"]["vi"], bot_module._onboard2_greeting(NEWB)[0]]
 
 
 def test_c2_accept_without_lang_or_bad_lang_stores_vi_even_for_english_telegram(rw, app):
