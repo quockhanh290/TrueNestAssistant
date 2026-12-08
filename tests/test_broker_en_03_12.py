@@ -29,7 +29,7 @@ VN_PRICE = re.compile(r"\d(?:,\d+)?tr\b|\d\s?PN\b")   # gia "28tr", so phong ngu
 VISIBLE_ATTRS =("aria-label", "placeholder", "title", "alt")
 
 # Man trong pham vi (Khanh duyet 03/12: man landing truoc). Them dan theo nhom.
-SCREENS = ["/settings", "/", "/dashboard"]   # nhom 2 (/ va /dashboard) them 08/12; docs/design/broker-en-plan-2026-12-03.md
+SCREENS = ["/settings", "/", "/dashboard", "/listings", "/listings/1", "/listings/2", "/listings/3", "/dupupdate/tok1"]   # nhom 2 (/ va /dashboard) them 08/12; docs/design/broker-en-plan-2026-12-03.md
 MODES = ["delay", "network", "401", "data"]
 
 # Du lieu gia khong dau.
@@ -81,6 +81,59 @@ ASCII_REPLIES = {
     "/api/listings": {"listings": [LISTING], "items": [LISTING], "total": 1},
 }
 
+# --- Nhom 3 (08/12): Quan ly can, chi tiet can, tin trung. Nhan do may chu gui van la chu Viet (the that); chu nguoi dung go thi khong dau. ---
+L_FULL = dict(LISTING, id=11, title="Nhà 3PN · Hoa Xuan", bedroom_label="3PN", bathrooms=2, area_m2=80, age_days=12,
+              availability={"state": "dated", "label": "Từ 25/12", "ok": True, "date": "2026-12-25"},
+              amenities=["Hồ bơi", "Wifi mạnh", "Chỗ đậu xe"], possible_duplicate={"label_vi": "Có thể trùng căn Nhà 3PN · Hoa Xuan", "old_id": 9,
+              "old_title": "Nhà 3PN · Hoa Xuan", "action": "compare"}, street="Duong Lon", ward="Hoa Xuan")
+L_SOON = dict(LISTING, id=12, title="Căn hộ · My An", bedroom_label="1PN", bathrooms=1, area_m2=40, age_days=0, soon=True, status="rented",
+              availability={"state": "now", "label": "Trống ngay", "ok": True}, price_vnd=0, land_area_m2=100, floor_area_m2=60)
+L_NOTITLE = dict(LISTING, id=13, title="", bedroom_label="", price_vnd=None, ward="", district="", status="uncertain", photos=[], attn=True)
+L_MISSING = dict(LISTING, id=14, title="Căn chưa đủ thông tin", status="draft", draft_label="Bổ sung")
+LISTINGS_ALL = [LISTING, L_FULL, L_SOON, L_NOTITLE, L_MISSING]
+_QR = [{"field": "price_vnd", "label": "Giá thuê", "max": 10, "earned": 0}, {"field": "area_m2", "label": "Diện tích", "max": 5, "earned": 0},
+       {"field": "floor_number", "label": "Tầng", "max": 1, "earned": 0}]
+DETAIL = dict(L_FULL, id=1, price="13M", quality_score=72, quality_rows=_QR, bedrooms=3, property_type="house",
+              labels={"furnishing": "Đầy đủ", "pet_policy": "Cho nuôi", "property_type": "Nhà", "electricity_unit": "đ/kWh", "water_unit": "Theo khối"},
+              view_labels=["Biển", "Sông"], deposit_months=1, min_lease_months=6, balcony_direction="southwest", landlord_name="Binh Nguyen",
+              landlord_phone="0900000001", phone="0900000002", phone_is_own=True, phone_own_label_vi="Số của anh", electricity_price=3500,
+              water_price=15000, management_fee=200000, description="Mo ta ngan", description_view={"kind": "post", "text": "Bai dang", "confirmed": True},
+              private_note="Ghi chu rieng", highlights=["Gan bien"], amenities_auto=["Hồ bơi"], house_floors=3, alley_label="Hẻm ô tô",
+              market={"price": 13000000, "median": 12000000, "p25": 11000000, "p75": 14000000, "min": 9000000, "max": 18000000, "count": 8,
+                      "vs_median_pct": 8.3, "label_vi": "cao hơn 8% so với trung vị căn cùng quận, số PN, loại nhà", "source_label_vi": "so với căn trên TrueNest"},
+              activity={"sent_count": 3, "page_views": 10, "viewing_count": 1}, photo_count=2, post_langs=["vi", "en"],
+              map_hint={"kind": "add_street", "field": "street", "points": 3, "text": "Thêm tên đường để có vị trí gần đúng và hoàn thiện mục này (3 điểm)."},
+              missing_required=[], photos=[{"web_url": "https://example.test/a.jpg", "thumbnail": "https://example.test/a.jpg"}, {"web_url": "https://example.test/b.jpg"}])
+DETAIL_SPARSE = dict(L_MISSING, id=2, quality_score=40, quality_rows=_QR, bedrooms=1, property_type="apartment", labels={}, view_labels=[], photo_count=0, photos=[{"web_url": "https://example.test/c.jpg"}],
+                     photos_deep_link="https://t.me/x", missing_required=[{"field": "price_vnd", "label": "Giá thuê"}, {"field": "area_m2", "label": "Diện tích"}],
+                     availability={"state": "unknown", "label": "Chưa rõ ngày trống", "ok": False}, market={"vs_median_pct": -12, "count": 1,
+                     "label_vi": "thấp hơn 12% so với trung vị căn cùng quận, số PN, loại nhà"},
+                     map_hint={"kind": "confirm_area", "text": "Vui lòng xác nhận khu vực để hiển thị vị trí gần đúng."}, description_view={"kind": "description", "text": "Mo ta", "confirmed": False})
+DETAIL_UNAVAIL = dict(DETAIL, id=3, status="rented", availability={"state": "unavailable", "label": "Không còn trống", "ok": False}, price=None, price_vnd=None,
+                      possible_duplicate=None, market={"vs_median_pct": 0, "label_vi": "ngang trung vị căn cùng quận, số PN, loại nhà", "count": 2},
+                      pet_policy="small_only", labels={"furnishing": "Cơ bản", "pet_policy": "Chỉ thú nhỏ", "property_type": "Biệt thự"}, property_type="villa",
+                      land_area_m2=100, floor_area_m2=60, map_hint=None, amenities_auto=[], deposit_months=3, min_lease_months=1)
+_DUP_OLD = {"kind": "listing", "id": 9, "title": "Nhà 3PN · Hoa Xuan", "status_label": "Nháp", "date_label": "25/12", "photo_count": 1, "thumbs": [],
+            "preview": {"change": [{"field": "price_vnd", "label": "Giá thuê", "old": 12000000, "new": 13000000},
+                                   {"field": "furnishing", "label": "Nội thất", "old": "basic", "new": "none"},
+                                   {"field": "deposit_months", "label": "Tiền cọc", "old": 1, "new": 2},
+                                   {"field": "pet_policy", "label": "Chính sách thú cưng", "old": "allowed", "new": "ask"}],
+                        "fill": [{"field": "available_from", "label": "Ngày trống", "value": "2026-12-25"}, {"field": "electricity_unit", "label": "Đơn vị giá điện", "value": "per_kwh"}],
+                        "photos_new": 1, "photos_dup": 2}}
+ASCII_REPLIES.update({
+    "/api/listings": {"items": LISTINGS_ALL, "total": 5, "status_counts": {"submitted": 2, "rented": 1, "draft": 1},
+                      "status_group_counts": {"active": 2, "rented": 1}, "chip_counts": {"soon": 1, "attn": 1}},
+    "/api/listing/1": DETAIL, "/api/listing/2": DETAIL_SPARSE, "/api/listing/3": DETAIL_UNAVAIL,
+    "/api/listing/1/clients": {"count": 2, "items": [{"name": "Mai Tran", "match_score": 80}, {"name": "", "match_score": None}]},
+    "/api/listing/2/clients": {"count": 1, "items": [{"name": "Mai Tran", "match_score": 80}]},
+    "/api/listing/3/clients": {"count": 0, "items": []},
+    "/api/share-bookings": {"items": [{"listing_id": 1, "name": "Binh", "phone": "0900", "preferred_date": "2026-12-25", "created_at": 1796000000, "note": ""},
+                                      {"listing_id": 1, "name": "", "phone": "", "created_at": 1796000000}]},
+    "/api/send/listings": {"items": [{"id": 11}], "max_listings": 5, "stale_count": 2},
+    "/api/broker-page": {"hidden_ids": []},
+    "/api/canxem/dup/tok1": {"olds": [_DUP_OLD], "new": {"thumbs": []}},
+})
+
 
 class _Text(HTMLParser):
     def __init__(self):
@@ -103,8 +156,13 @@ def visible(html):
     return p.parts
 
 
+def _plain(t):
+    """Don vi tien «đ» giu nguyen o tieng Anh (bang duyet: 3,500đ/kWh, đ/person/month); ten ngon ngu viet bang chinh no."""
+    return re.sub(r"(?<=\d)đ|đ(?=/)", "", t).replace("Tiếng Việt", "")
+
+
 def vietnamese_left(html):
-    return sorted({t for t in visible(html) if VI.search(t) and t not in NATIVE})
+    return sorted({t for t in visible(html) if VI.search(_plain(t)) and t not in NATIVE})
 
 
 @pytest.fixture
@@ -120,7 +178,7 @@ def en_table(tmp_path):
 def scripts(table):
     base = n1._v2(*n1.V2_BASE)
     i = [Path(x).name for x in base].index("ui2.js")
-    return base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts()
+    return base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() + [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js")]
 
 
 def render(tmp_path, path, mode, table, prefs=None, clicks=None):
@@ -138,7 +196,7 @@ def test_generated_js_matches_python_table():
 def test_every_english_text_keeps_the_same_placeholders():
     assert broker_text.EN, "bang EN rong"
     bad = [k for k, v in broker_text.EN.items()
-           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v)]
+           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", ""))]
     assert not bad, bad[:10]
 
 
@@ -353,3 +411,44 @@ def test_mutation_missing_group2_entry_shows_vietnamese(tmp_path, en_table, monk
     monkeypatch.delitem(broker_text.EN, key)
     res = render(tmp_path, "/", "data", en_table())
     assert any("Phí cần thanh toán" in t for t in vietnamese_left(res["html"]))
+
+
+# --------------------------------------------------------------------------
+# Nhom 3 (08/12): Quan ly can, chi tiet can, tin trung
+# --------------------------------------------------------------------------
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_listings_group3_content_is_translated_and_singular_forms(tmp_path, en_table):
+    t = _text(render(tmp_path, "/listings", "data", en_table())["html"])
+    for want in ("Listings", "5 listings", "12d", "today", "3 beds", "2 baths", "1 bath", "Land 100 · Floor 60 m²",
+                 "Possible duplicate of House 3 beds · Hoa Xuan", "Apartment · My An", "Listing missing info", "No price", "Filter: Pets allowed"):
+        assert want in t, "%r khong co trong: %s" % (want, t[:1500])
+    d = _text(render(tmp_path, "/listings/1", "data", en_table())["html"])
+    for want in ("From 25 Dec", "1 month", "3 floors", "~" if False else "8% above the median", "Sent 3× · 10 page views", "Your number",
+                 "wants to view 25 Dec", "Allowed", "Add the street name to show an approximate location and complete this item (3 points)."):
+        assert want in d, "%r khong co trong: %s" % (want, d[:1500])
+    u = _text(render(tmp_path, "/dupupdate/tok1", "data", en_table())["html"])
+    for want in ("+1 NEW PHOTO", "2 duplicate photos skipped", "Different · 4/4", "Will be added · 3/3", "Old post from 25 Dec · 1 photo", "2 months", "Per kWh"):
+        assert want in u, "%r khong co trong: %s" % (want, u[:1500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_listings_vietnamese_unchanged_by_group3(tmp_path, en_table):
+    t = _text(render(tmp_path, "/listings", "data", en_table(), prefs={})["html"])
+    for want in ("5 căn", "12 ngày", "hôm nay", "3PN", "2WC", "1WC", "Đất 100 · Sàn 60 m²", "Có thể trùng căn Nhà 3PN · Hoa Xuan", "Từ 25/12"):
+        assert want in t, "%r khong co trong: %s" % (want, t[:1500])
+    d = _text(render(tmp_path, "/listings/1", "data", en_table(), prefs={})["html"])
+    for want in ("Từ 25/12", "1 tháng", "3 tầng", "Số của anh", "muốn xem 2026-12-25"):
+        assert want in d, "%r khong co trong: %s" % (want, d[:1500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_mutation_missing_group3_entry_shows_vietnamese(tmp_path, en_table, monkeypatch):
+    """Pha thu nhom 3: bo mot cau nhom 3 khoi bang -> Quan ly can phai lo chu Viet."""
+    key = "Có thể trùng căn {name}"
+    assert key in broker_text.EN
+    monkeypatch.delitem(broker_text.EN, key)
+    res = render(tmp_path, "/listings", "data", en_table())
+    assert any("Có thể trùng căn" in t for t in vietnamese_left(res["html"]))

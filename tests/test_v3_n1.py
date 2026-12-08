@@ -396,7 +396,7 @@ def _v3_gate_violations(name, source):
         bad.append("mã #hex")
     if "window.Telegram" in source:
         bad.append("window.Telegram")
-    if _uses_browser_location(source):
+    if name != "i18n-en.js" and _uses_browser_location(source):   # bang chu hien thi (vd. "approximate location"), khong phai ma
         bad.append("location")
     if re.search(r"\bfetch\s*\(", source):
         bad.append("fetch(")

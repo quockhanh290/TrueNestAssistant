@@ -258,9 +258,9 @@ def test_availability_labels_are_human_dates_and_follow_status_rules():
     assert availability({}, "submitted", today=today) == {
         "state": "now", "label": "Trống ngay", "ok": True}
     assert availability({"available_from": "2026-11-15"}, today=today) == {
-        "state": "dated", "label": "Từ 15/11", "ok": True}
+        "state": "dated", "label": "Từ 15/11", "ok": True, "date": "2026-11-15"}
     assert availability({"available_from": "2099-11-15"}, today=today) == {
-        "state": "dated", "label": "Từ 15/11/2099", "ok": True}
+        "state": "dated", "label": "Từ 15/11/2099", "ok": True, "date": "2099-11-15"}
     assert availability({"available_from": "2026-10-18"}, today=today) == {
         "state": "now", "label": "Trống ngay", "ok": True}
     for status in ("rented", "deposited", "expired", "deleted"):

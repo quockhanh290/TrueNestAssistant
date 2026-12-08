@@ -575,7 +575,7 @@ def availability(parsed, status=None, today=None):
             suffix = available_on.strftime("%d/%m")
             if available_on.year != reference.year:
                 suffix += available_on.strftime("/%Y")
-            return {"state": "dated", "label": "Từ " + suffix, "ok": True}
+            return {"state": "dated", "label": "Từ " + suffix, "ok": True, "date": available_on.isoformat()}
     if status in ("active", "available", "submitted"):
         return state("now", True)
     return {"state": "unknown", "label": labels.get("uncertain", {}).get("vi", ""),

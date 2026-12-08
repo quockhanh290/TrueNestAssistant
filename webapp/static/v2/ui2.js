@@ -33,6 +33,39 @@
     return fill(typeof en === 'string' ? en : vi, slots);
   }
   function lang() { return LANG; }
+  /** Dang so it/nhieu (BROKER-EN nhom 3): TN('{n} căn', 1) -> "1 listing" khi bang co khoa '{n} căn|one'; tieng Viet khong doi. */
+  function TN(vi, n, slots) {
+    var s2 = Object.assign({ n: n }, slots || {});
+    if (LANG === 'en' && Number(n) === 1) {
+      var one = root.TrueNestI18nEN[vi + '|one'];
+      if (typeof one === 'string') return fill(one, s2);
+    }
+    return T(vi, s2);
+  }
+  var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** 'YYYY-MM-DD...' -> "25/12/2026" (vi, nhu cu) | "25 Dec" / "25 Dec 2026" (en; them nam khi khac nam hien tai theo gio VN). */
+  function isoDay(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+    if (!m) return v ? String(v) : '';
+    if (LANG !== 'en') return m[3] + '/' + m[2] + '/' + m[1];
+    var nowYear = vn(Date.now() / 1000).getUTCFullYear();
+    return String(+m[3]) + ' ' + MONTHS_EN[+m[2] - 1] + (+m[1] !== nowYear ? ' ' + m[1] : '');
+  }
+  /** Nhan ngay trong cua mot can (availability do may chu gui: label co dinh hoac "Từ 25/12" kem date ISO). */
+  function availText(av) {
+    if (!av || !av.label) return '';
+    if (av.state === 'dated' && av.date && LANG === 'en') return T('Từ {date}', { date: isoDay(av.date) });
+    return T(av.label);
+  }
+  /** Tieu de can do may chu ghep san ("Nhà 3PN · Mỹ An"): tien to loai nha doi sang tieng Anh, PN -> beds. */
+  function titleText(s) {
+    s = cleanLabel(s);
+    if (LANG !== 'en' || !s) return s;
+    if (T(s) !== s) return T(s);
+    return s.replace(/^(Căn hộ|Nhà|Phòng|Mặt bằng)(?=$|\s+\d|\s·)/, function (w) { return T(w); });
+  }
+  /** So phong tam: "2WC" (vi) | "2 baths" / "1 bath" (en). */
+  function bath(n) { return LANG === 'en' ? TN('{n}WC', n) : n + 'WC'; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -57,6 +90,12 @@
     if (!isFinite(n) || n === 0) return '0 ₫';   /* 0tr trong Space Grotesk đọc như chữ O */
     if (n > 0 && n < 1e6) return Math.round(n / 1e3) + 'k';
     return millions(n);
+  }
+  /** epoch giay -> "25 Dec" (en) | "25/12" (vi, = fmtDate). */
+  function dayShort(sec) {
+    if (LANG !== 'en') return fmtDate(sec);
+    var n = Number(sec); if (!isFinite(n) || n <= 0) return '';
+    var d = vn(n); return d.getUTCDate() + ' ' + MONTHS_EN[d.getUTCMonth()];
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* Lịch xem tính theo giờ Việt Nam (UTC+7) dù máy người xem ở múi giờ nào. */
@@ -337,12 +376,17 @@
     }
     return text;
   }
+  var STATUS_TPL = { missing_info: 'Tin còn thiếu thông tin bắt buộc, __ADDRESS__ bổ sung giúp em nhé.',
+    debt_overdue: 'Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.' };
   function errorText(e) {
     e = e || {};
     if (e.status === 401) return sessionExpiredText(e);
     if (e.code === 'timeout' || e.timeout || e.status === 408 || e.status === 504) return addressText(ERROR_TEXT.timeout);
     if (e.status === 0 || e.code === 'network') return addressText(ERROR_TEXT.network);
     var d = e.data || {};
+    /* BROKER-EN: cau may chu da ghep dai tu (khong tra bang duoc): dung khuon co dinh theo ma loi. */
+    var tpl = LANG === 'en' ? STATUS_TPL[d.error] : '';
+    if (tpl) return addressText(tpl);
     var serverText = d.error_vi;
     if (typeof serverText === 'string' && serverText.trim() &&
         !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&
@@ -501,9 +545,9 @@
   };
   function notFoundState(list) {
     var kind = NOT_FOUND_KINDS[list] || NOT_FOUND_KINDS.hub;
-    return msg('search', 'Không tìm thấy ' + kind.title,
-      esc('Mục này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.'),
-      '<a class="tn-btn tn-btn--soft" href="/v2' + kind.href + '" data-go="' + kind.href + '">' + esc(kind.label) + '</a>', 'alert');
+    return msg('search', T('Không tìm thấy ' + kind.title),
+      esc(T('Mục này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.')),
+      '<a class="tn-btn tn-btn--soft" href="/v2' + kind.href + '" data-go="' + kind.href + '">' + esc(T(kind.label)) + '</a>', 'alert');
   }
   function errorState(e, what, notFound) {
     if (e && e.status === 401) {
@@ -660,7 +704,7 @@
     var empty = !first && !photos;
     return '<div class="' + cls + ' tn-s-' + st.key + (empty ? ' tn-ph--empty' : '') + '" style="' + accPair(l.id) + '">' + (empty ? '<span class="tn-ph__empty">' + ICON.camera(28) + '</span>' : illus(l.id)) +
       (first ? '<img src="' + esc(thumb) + '" data-full="' + esc(first) + '" alt="" loading="lazy" onerror="if(this.dataset.full&&!this.dataset.fullUsed){this.dataset.fullUsed=\'1\';this.src=this.dataset.full}else{this.remove()}">' : '') +
-      (score ? '<span class="tn-ph__qs tn-s-' + qualityKey + '" aria-label="Điểm chất lượng tin ' + score + '"><i></i>' + score + '</span>' : '') +
+      (score ? '<span class="tn-ph__qs tn-s-' + qualityKey + '" aria-label="' + esc(T('Điểm chất lượng tin {n}', { n: score })) + '"><i></i>' + score + '</span>' : '') +
       (photos ? '<span class="tn-ph__pc">' + ICON.camera(11) + photos + '</span>' : '') +
       (noBadge ? '' : '<button type="button" class="tn-ph__stat" data-act="status" aria-label="Đổi trạng thái: ' + esc(st.label) + '">' + ICON[st.key === 'urgent' ? 'alert' : 'check'](12) + '<span>' + esc(st.label) + '</span></button>') + '</div>';
   }
@@ -670,9 +714,9 @@
     if (!photos.length) return listingPhoto(l, cls + ' tn-gallery--empty', st, noBadge);
     var many = photos.length > 1;
     var imgs = photos.map(function (url, i) {
-      return '<img src="' + esc(url) + '" alt="Ảnh ' + (i + 1) + '"' + (i ? ' loading="lazy"' : '') + ' onerror="this.remove()">';
+      return '<img src="' + esc(url) + '" alt="' + esc(T('Ảnh {n}', { n: i + 1 })) + '"' + (i ? ' loading="lazy"' : '') + ' onerror="this.remove()">';
     }).join('');
-    return '<div class="' + cls + ' tn-gallery tn-s-' + st.key + (many ? '' : ' tn-gallery--single') + '" style="' + accPair(l.id) + '" data-gallery aria-label="Ảnh căn, ' + photos.length + ' ảnh">' +
+    return '<div class="' + cls + ' tn-gallery tn-s-' + st.key + (many ? '' : ' tn-gallery--single') + '" style="' + accPair(l.id) + '" data-gallery aria-label="' + esc(TN('Ảnh căn, {n} ảnh', photos.length)) + '">' +
       '<div class="tn-gallery__track">' + imgs + '</div>' +
       (many ? '<span class="tn-gallery__count" aria-live="polite">1/' + photos.length + '</span>' : '') +
       (noBadge ? '' : '<span class="tn-ph__stat">' + esc(st.label) + '</span>') + '</div>';
@@ -692,7 +736,7 @@
     var br = cleanLabel(l.bedroom_label);
     var area = cleanLabel(l.ward) || cleanLabel(l.district);
     var price = fmtPrice(l.price_vnd);
-    return cleanLabel(l.title) || [br, area, price].filter(Boolean).join(' · ') || 'Căn chưa có tiêu đề';
+    return titleText(l.title) || [br, area, price].filter(Boolean).join(' · ') || T('Căn chưa có tiêu đề');
   }
   /** Đưa trạng thái máy chủ về bốn nhóm của mẫu 3. Trả { key, label, quiet, days (số ngày chưa xác nhận) }.
    *  "Sắp trống" của mẫu 3 chưa có trạng thái tương ứng trong API (xem báo cáo): chưa dùng. */
@@ -801,10 +845,10 @@
     var bedroom = cleanLabel(l.bedroom_label);
     /* 21/11: ô thông số trống thì ẩn hẳn (không in "?"), như dòng danh sách chat; chỉ ô có số mới hiện. */
     if (bedroom) specs.push('<span class="tn-sp">' + ICON.bed(14) + esc(bedroom) + '</span>');
-    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(l.bathrooms) + 'WC</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(bath(l.bathrooms)) + '</span>');
     if (l.area_m2 != null && l.area_m2 !== '') specs.push('<span class="tn-sp">' + ICON.area(14) + esc(l.area_m2) + ' m²</span>');
     var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
-    var statusLabel = l.photo_badge || (st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label);
+    var statusLabel = l.photo_badge || (st.key === 'open' && l.availability && l.availability.label ? availText(l.availability) : st.label);
     var status = opts.noStatus ? '' : '<span class="tn-st' + (l.photo_badge ? ' tn-st--photo' : statusClass) + '">' + esc(statusLabel) + '</span>';
     var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ') || 'Chưa có địa chỉ';
     var missing = cardMissing(l);
@@ -834,12 +878,12 @@
   function staleToggle(on, staleCount) {
     var n = Number(staleCount) || 0;
     return '<div class="tn-grp tn-stale-tg"><button type="button" class="tn-row tn-row--plain" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" data-stale="' + (on ? '0' : '1') + '">' +
-      '<span class="tn-row__lb">Hiện cả căn cũ<span class="tn-row__sub">' + (n ? n + ' căn quá 60 ngày chưa xác nhận' : 'Căn quá 60 ngày chưa xác nhận') + '</span></span>' +
+      '<span class="tn-row__lb">' + esc(T('Hiện cả căn cũ')) + '<span class="tn-row__sub">' + esc(n ? TN('{n} căn quá 60 ngày chưa xác nhận', n) : T('Căn quá 60 ngày chưa xác nhận')) + '</span></span>' +
       '<span class="tn-chk tn-chk--sq" aria-hidden="true">' + ICON.check(14) + '</span></button></div>';
   }
   /* Nhãn căn cũ trong dòng chọn căn: màu bộ trạng thái (attn), không màu mới. */
   function staleBadge(l) {
-    return l && l.stale ? '<span class="tn-st tn-st--stale">Cũ · ' + esc(String(l.age_days != null ? l.age_days : '')) + ' ngày</span>' : '';
+    return l && l.stale ? '<span class="tn-st tn-st--stale">' + esc(T('Cũ · {n} ngày', { n: l.age_days != null ? l.age_days : '' })) + '</span>' : '';
   }
 
   function rowSkeleton(n) {
@@ -1018,7 +1062,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
-    T: T, lang: lang, bed: bed,
+    T: T, TN: TN, dayShort: dayShort, lang: lang, bed: bed, bath: bath, isoDay: isoDay, availText: availText, titleText: titleText,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

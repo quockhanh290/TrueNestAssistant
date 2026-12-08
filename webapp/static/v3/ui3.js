@@ -270,8 +270,8 @@
   function staleToggle(on, staleCount) {
     var n = Number(staleCount) || 0;
     return '<div class="tn-grp tn-stale-tg"><div class="tn-row tn-row--plain v3-stale" data-stale="' + (on ? '0' : '1') + '">' +
-      '<span class="tn-row__lb">Hiện cả căn cũ<span class="tn-row__sub">' + (n ? n + ' căn quá 60 ngày chưa xác nhận' : 'Căn quá 60 ngày chưa xác nhận') + '</span></span>' +
-      '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
+      '<span class="tn-row__lb">' + esc(UI.T('Hiện cả căn cũ')) + '<span class="tn-row__sub">' + esc(n ? UI.TN('{n} căn quá 60 ngày chưa xác nhận', n) : UI.T('Căn quá 60 ngày chưa xác nhận')) + '</span></span>' +
+      '<button type="button" class="switch" role="switch" aria-label="' + esc(UI.T('Hiện cả căn cũ')) + '" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
   }
 
   /* BWFIX3 (Khanh 28/11, phương án B): dòng đầu của một căn ở danh sách căn / Căn hợp / chia sẻ / đầu chi tiết =
@@ -322,7 +322,7 @@
   function copySheet(title, text) {
     var UI = window.TrueNestUI;
     return UI.sheet(title, function (box) {
-      box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + UI.esc(text) + '</textarea><p class="tn-hint">Nhấn giữ để sao chép</p>';
+      box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + UI.esc(text) + '</textarea><p class="tn-hint">' + UI.esc(UI.T('Nhấn giữ để sao chép')) + '</p>';
       var input = box.querySelector('[data-copy-link-url]');
       input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
     });
