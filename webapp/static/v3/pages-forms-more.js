@@ -20,7 +20,7 @@
   function clientSection() {
     return { title: 'Khách', fields: [
       { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
-      { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Tên khách', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ' + UI.address() + ' có tạo không.' }
+      { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Tên khách' }
     ] };
   }
   function needClient(v) {
