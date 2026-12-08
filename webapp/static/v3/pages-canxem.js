@@ -134,6 +134,7 @@
     watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page v3-page" data-canxem-list><h1 class="v3-h1">Cần xem</h1><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
+    var cancelling = false;
     /* 17/11: quick action per group - cancel every item of that reason after one confirm. */
     body.addEventListener('click', function (ev) {
       var btn = ev.target.closest && ev.target.closest('[data-cx-cancelgroup]');
@@ -141,12 +142,17 @@
       var grp = btn.getAttribute('data-cx-cancelgroup');
       var rows = body.querySelectorAll('[data-cx-row][data-group="' + grp + '"]');
       var ids = [].map.call(rows, function (r) { return [r.getAttribute('data-kind'), (r.getAttribute('data-go') || '').split('/').pop()]; });
-      if (!ids.length) return;
+      if (!ids.length || cancelling) return;
+      PF.haptic.tap();
       PF.confirm('Hủy ' + ids.length + ' mục "' + GROUP[grp].name + '"? Không hoàn tác được.', function (ok) {
-        if (!ok) return;
+        if (!ok || cancelling) return;
+        cancelling = true; btn.disabled = true;
         Promise.all(ids.map(function (pair) { return API.canxemAct(pair[0], decodeURIComponent(pair[1]), 'cancel', {}).then(function () { return 1; }, function () { return 0; }); }))
           .then(function (r) {
-            UI.toast('Đã hủy ' + r.reduce(function (a, b) { return a + b; }, 0) + ' mục ạ.');
+            cancelling = false;
+            var done = r.reduce(function (a, b) { return a + b; }, 0), failed = r.length - done;
+            if (failed) { PF.haptic.error(); UI.toast('Đã hủy ' + done + ' mục, ' + failed + ' mục chưa hủy được, thử lại giúp em ạ.'); }
+            else { PF.haptic.success(); UI.toast('Đã hủy ' + done + ' mục ạ.'); }
             App.replace('/canxem');
           });
       });
@@ -275,7 +281,7 @@
       App.back();
     }
     function fail(e) {
-      busy = false; App.refreshChrome();
+      busy = false; App.refreshChrome(); PF.haptic.error();
       if (e && e.status === 401) { UI.toast('Phiên đã hết, mở lại app giúp em nhé.'); return; }
       if (e && (e.status === 404 || e.status === 409)) { UI.toast(errText(e)); App.back(); return; }
       UI.toast(errText(e));

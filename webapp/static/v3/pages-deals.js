@@ -171,11 +171,15 @@
     function showStatusQuestion(client) {
       deal = null;
       box.innerHTML = '<div class="tn-card"><b>Đã xóa giao dịch ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button type="button" class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button type="button" class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button type="button" class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
+      var asking = false;
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-status]'); if (!b) return;
+        if (asking) { UI.toast('Đang lưu…'); return; }
         PF.haptic.tap(); var status = b.getAttribute('data-status');
         if (status === 'keep') { App.replace('/deals'); return; }
-        API.updateClient(client.id, { status: status }).then(function () { PF.haptic.success(); App.replace('/deals'); }, showError);
+        asking = true; b.disabled = true;
+        API.updateClient(client.id, { status: status }).then(function () { asking = false; PF.haptic.success(); App.replace('/deals'); },
+          function (err) { asking = false; b.disabled = false; showError(err); });
       });
       App.refreshChrome();
     }

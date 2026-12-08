@@ -314,7 +314,7 @@
     function create() {
       if (busy) return;
       busy = true; PF.haptic.tap(); App.refreshChrome();
-      API.adminZaloPair().then(function () { PF.haptic.success(); }, function () { PF.haptic.error(); })
+      API.adminZaloPair().then(function () { PF.haptic.success(); }, function (e) { PF.haptic.error(); UI.toast('Chưa tạo được mã QR. ' + UI.errorText(e)); })
         .then(function () { busy = false; return h.reloadQuietly().catch(function () {}); })
         .then(function () { busy = false; App.refreshChrome(); });
     }

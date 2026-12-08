@@ -68,12 +68,12 @@
       sending = true; App.refreshChrome();
       var agreed = {}, ids = [];
       (data.homes || []).forEach(function (home) { if (home.listing_id) ids.push(home.listing_id); if (home.listing_id && home.agree_price_vnd) agreed[home.listing_id] = home.agree_price_vnd; });
-      API.confirmRenterViewing(ctx.params.id, picked, agreed, ids).then(function (result) { sending = false; contact = result; paint(); }, function (error) {
-        sending = false;
+      API.confirmRenterViewing(ctx.params.id, picked, agreed, ids).then(function (result) { sending = false; PF.haptic.success(); contact = result; paint(); }, function (error) {
+        sending = false; PF.haptic.error();
         if (error.status === 409) { picked = null; load(); } else pickError('pick_error_confirm');
       });
     }
-    function decline() { PF.confirm(t('pick_decline_confirm'), function (ok) { if (ok) API.declineRenterViewing(ctx.params.id).then(load, function () { pickError('pick_error_decline'); }); }); }
+    function decline() { PF.confirm(t('pick_decline_confirm'), function (ok) { if (ok) API.declineRenterViewing(ctx.params.id).then(function () { PF.haptic.success(); load(); }, function () { PF.haptic.error(); pickError('pick_error_decline'); }); }); }
     ctx.el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-slot]');
       if (!b || b.disabled || !data) return;

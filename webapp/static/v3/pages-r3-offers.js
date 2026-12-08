@@ -272,20 +272,26 @@
       keepCarried(ctx.params.id);
       paint();
     }
-    function reloadOffers() { API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } }); }
+    function failToast(error) {
+      if (!alive) return;
+      if (error && error.status === 401) { state('expired'); return; }
+      haptic('error'); UI.toast(text('offer_error_network'));
+    }
+    function reloadOffers() { API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } }, failToast); }
     function skipHome(key) {
       haptic('tap');
       API.renterSkip(ctx.params.id, key).then(function () {
         if (!alive) return; lastSkipped = key; selected[key] = false; delete carried[key]; reloadOffers();
       }, function (error) {
-        if (error.status === 401) { state('expired'); return; }
-        if (error.status === 409 && error.data && error.data.error === 'home_booked') UI.toast(text('offer_home_booked'));
+        if (error.status === 409 && error.data && error.data.error === 'home_booked') { haptic('error'); UI.toast(text('offer_home_booked')); return; }
+        failToast(error);
       });
     }
     function unskipHome(key) {
+      haptic('tap');
       API.renterUnskip(ctx.params.id, key).then(function () {
         if (!alive) return; if (lastSkipped === key) lastSkipped = null; reloadOffers();
-      });
+      }, failToast);
     }
     function openHome(key) { App.go('/offers/' + ctx.params.id + '/home/' + key); }
     function confirmContact() {
@@ -332,9 +338,9 @@
       on('[data-offers-more]', function () { limit = (limit || pageSize()) + pageSize(); haptic('select'); paint(); });
       on('[data-request-more]', function (b) {
         if (sending) return;
-        sending = true; b.disabled = true;
-        API.renterRequestMore(ctx.params.id).then(function () { if (alive) { sending = false; load(); } },
-          function () { if (alive) { sending = false; b.disabled = false; } });
+        sending = true; b.disabled = true; haptic('tap');
+        API.renterRequestMore(ctx.params.id).then(function () { if (alive) { sending = false; haptic('success'); load(); } },
+          function (error) { if (alive) { sending = false; b.disabled = false; failToast(error); } });
       });
     }
     function load() {

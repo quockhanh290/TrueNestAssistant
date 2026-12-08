@@ -388,9 +388,11 @@
         API.releasePropose(id).then(function (r) {
           releasing = false;
           if (r.released) { PF.haptic.success(); UI.toast('Đã nhả chỗ đã giữ'); }
+          else { PF.haptic.error(); UI.toast('Chỗ này không nhả được nữa'); }
           handle.reload();
         }, function (er) {
           releasing = false;
+          button.disabled = false;
           PF.haptic.error();
           UI.toast(UI.errorText(er));
         });

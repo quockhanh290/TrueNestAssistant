@@ -150,17 +150,17 @@
     }
     function useAsDescription() {
       if (busy) return;
+      busy = true; PF.haptic.tap(); App.refreshChrome();   /* cờ đặt trước khi tải xem trước: chặn bấm đúp mở hai hộp hỏi */
       API.previewPostDescription(id).then(function (r) {
         var preview = Array.from(r.description || '').slice(0, 200).join('');   /* chi de hien thi; ban xem truoc cua may chu moi la chuan */
         PF.confirm('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?\n\n' + preview, function (yes) {
-          if (!yes) return;
-          busy = true; App.refreshChrome();
+          if (!yes) { busy = false; App.refreshChrome(); return; }
           API.usePostAsDescription(id).then(function (res) {
             var sync = res.post_sync || {};
             busy = false; regenNotice = sync.notice_vi || ''; regenNoticeAction = (sync.kept || []).length > 0; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
           }, function (e) { busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); handle.reload(); });
         });
-      }, function (e) { PF.haptic.error(); UI.toast(UI.errorText(e)); });
+      }, function (e) { busy = false; App.refreshChrome(); PF.haptic.error(); UI.toast(UI.errorText(e)); });
     }
     body.addEventListener('click', function (e) {
       if (e.target.closest('[data-regen]')) regenerate();

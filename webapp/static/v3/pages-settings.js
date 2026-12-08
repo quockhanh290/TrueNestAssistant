@@ -322,12 +322,16 @@
       if (QR_TYPES.indexOf(f.type) < 0) { PF.haptic.error(); qrErr(QR_BAD_TYPE); return; }
       if (f.size > QR_MAX) { PF.haptic.error(); qrErr(QR_BAD_SIZE); return; }
       qrErr('');
+      var btn = body.querySelector('[data-ct-qr-pick]'), label = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Đang tải ảnh…'; }
+      PF.haptic.tap();
       API.uploadZaloQr(f).then(function (r) {
         if (!alive) return;
         var z = r && r.contacts && r.contacts.channels && r.contacts.channels.zalo;
         qrPaint((z && z.qr) || ''); PF.haptic.success(); UI.toast('Đã lưu mã QR ✓');
       }, function (er) {
         if (!alive) return; PF.haptic.error();
+        if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; }
         qrErr((er && er.data && er.data.error_vi) || UI.errorText(er));
       });
     });

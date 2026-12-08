@@ -95,7 +95,7 @@
       var choice = ev.target.closest('[data-choice]');
       if (choice) { selected = Number(choice.getAttribute('data-choice')); PF.haptic.select(); repaint(); return; }
       var cp = ev.target.closest('[data-copy]');
-      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function () { UI.toast('Đã chép'); }, function () {}); return; }
+      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã chép'); } else { PF.haptic.error(); UI.toast('Không chép được, anh/chị giữ lâu vào số để chép tay nhé.'); } }); return; }
       if (ev.target.closest('[data-home]')) { PF.haptic.tap(); App.go('/'); return; }
       if (ev.target.closest('[data-pick]')) pick();
     });

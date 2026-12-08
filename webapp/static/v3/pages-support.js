@@ -246,7 +246,8 @@
       var b = e.target.closest('[data-set-status]'); if (!b || b.disabled) return;
       var s = b.getAttribute('data-set-status');
       if (s === 'closed') {
-        PF.confirm('Đóng yêu cầu #' + data.id + '?').then(function (ok) { if (ok) post({ status: 'closed', outcome: null }); });
+        PF.haptic.tap();
+        PF.confirm('Đóng yêu cầu #' + data.id + '?', function (ok) { if (ok) post({ status: 'closed', outcome: null }); });
         return;
       }
       PF.haptic.select(); post({ status: s });

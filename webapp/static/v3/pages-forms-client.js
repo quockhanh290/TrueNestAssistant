@@ -44,11 +44,15 @@
       if (!any) { setState('empty', 'Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.'); return; }
       formApi.refresh(); setState('done', 'Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách.');
     }
+    var reading = false;
     button.addEventListener('click', function () {
+      if (reading) return;   /* nút đang tắt + câu «Đang đọc…» đã hiện */
       var text = box.value.trim();
-      if (!text) { setState('empty', 'Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.'); return; }
+      if (!text) { PF.haptic.error(); setState('empty', 'Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.'); return; }
+      reading = true; PF.haptic.tap();
       meta.text = text; setState('loading', 'Đang đọc…');
-      API.parseClient(text).then(fill).catch(function (e) {
+      API.parseClient(text).then(function (res) { reading = false; PF.haptic.success(); fill(res); }).catch(function (e) {
+        reading = false; PF.haptic.error();
         if (!(e && e.status === 401)) setState('error', UI.errorText(e) + ' Bấm Đọc tin để thử lại.');
         if (e && e.status === 401) formApi.setSessionError(e);
       });

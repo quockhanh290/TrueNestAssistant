@@ -104,9 +104,9 @@
       if (!file || busy) return;
       busy = true; mode = 'checking'; PF.haptic.tap(); repaint();
       API.payBill(file).then(function () {
-        busy = false; mode = 'sent'; dropPreview(); repaint();
+        busy = false; mode = 'sent'; PF.haptic.success(); dropPreview(); repaint();
       }, function (e) {
-        busy = false; mode = 'error';
+        busy = false; mode = 'error'; PF.haptic.error();
         /* BILLNOAI 04/12: may chu khong con tra 422 not_bill, khong con nut gui tay */
         if (e && e.status === 409) { mode = 'form'; handle.reload(); return; }
         errText = (e && e.message) || 'Chưa gửi được bill, thử lại giúp em.';
@@ -123,7 +123,7 @@
     });
     box.addEventListener('click', function (ev) {
       var cp = ev.target.closest('[data-copy]');
-      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function () { UI.toast('Đã chép'); }, function () {}); return; }
+      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã chép'); } else { PF.haptic.error(); UI.toast('Không chép được, anh/chị giữ lâu vào số để chép tay nhé.'); } }); return; }
       if (ev.target.closest('[data-pick]')) { pick(); return; }
     });
 

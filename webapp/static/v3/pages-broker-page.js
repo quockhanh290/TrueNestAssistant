@@ -109,8 +109,13 @@
     var loader = UI.load(body, loadPage, function (d) { data = d; return d.locked ? lockedHtml(d.locked) : mainHtml(d); }, {
       what: T('trang Môi giới cá nhân'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
     });
+    var busy = false;   /* chặn bấm đúp: một lượt lưu / tải ảnh / xác minh tại một thời điểm */
+    function waiting() { if (busy) { UI.toast(T('Đang lưu…')); return true; } return false; }
     function save(fields, keep) {
-      return API.updateBrokerPage(fields).then(function (d) { COPY = d.copy || COPY; data = d; PF.haptic.success(); if (!keep) loader.reload(true); return d; }, fail);
+      if (waiting()) return Promise.resolve(null);
+      busy = true;
+      return API.updateBrokerPage(fields).then(function (d) { busy = false; COPY = d.copy || COPY; data = d; PF.haptic.success(); if (!keep) loader.reload(true); return d; },
+        function (e) { busy = false; fail(e); });
     }
     /* Form mở ngay dưới nhóm có dòng vừa bấm; mở form này thì đóng form kia. */
     function form(html, og) {
@@ -123,7 +128,9 @@
     }
     function upload(field) {
       pickFile('image/*', function (file) {
-        API.uploadPhoto(file).then(function (r) { var o = {}; o[field] = r.url; return save(o); }, function () { PF.haptic.error(); UI.toast(cp('U1')); });
+        if (waiting()) return;
+        busy = true; UI.toast(T('Đang tải ảnh lên…'));
+        API.uploadPhoto(file).then(function (r) { busy = false; var o = {}; o[field] = r.url; return save(o); }, function () { busy = false; PF.haptic.error(); UI.toast(cp('U1')); });
       });
     }
     body.addEventListener('click', function (e) {
@@ -138,14 +145,21 @@
       PF.haptic.tap();
       var act = a.getAttribute('data-act');
       if (act === 'view') { PF.openLink(viewUrl(data)); return; }
-      if (act === 'share') { PF.copyText(viewUrl(data)).then(function () { UI.toast(cp('C31', 'Đã chép link trang Môi giới cá nhân.')); }); return; }
+      if (act === 'share') {
+        PF.copyText(viewUrl(data)).then(function (ok) {
+          if (ok) { PF.haptic.success(); UI.toast(cp('C31', 'Đã chép link trang Môi giới cá nhân.')); }
+          else { PF.haptic.error(); UI.toast(isEn() ? 'Could not copy. Open the page and copy the link by hand.' : 'Không chép được, mở trang rồi chép tay link giúp em nhé.'); }
+        });
+        return;
+      }
       if (act === 'avatar') { upload('avatar_url'); return; }
       if (act === 'cover') { upload('cover_url'); return; }
       if (act === 'clear-avatar') { save({ avatar_url: '' }); return; }
       if (act === 'clear-cover') { save({ cover_url: '' }); return; }
       if (act === 'verify') {
-        if (data.verified) return;
-        API.verifyPhone().then(function () { UI.toast(cp('P4')); }, fail);
+        if (data.verified || waiting()) return;
+        busy = true;
+        API.verifyPhone().then(function () { busy = false; PF.haptic.success(); UI.toast(cp('P4')); }, function (e) { busy = false; fail(e); });
         return;
       }
       if (act === 'ogdesc') {
@@ -176,7 +190,7 @@
   }
   App.route('/settings/kho/groups', cp('C23', T('Nhóm căn')), function (ctx) {
     ctx.el.innerHTML = U3.page(cp('C23', T('Nhóm căn')), '<div data-body></div>');
-    var body = ctx.el.querySelector('[data-body]'), data = null;
+    var body = ctx.el.querySelector('[data-body]'), data = null, creating = false;
     var loader = UI.load(body, loadPage, function (d) { data = d; return d.locked ? lockedHtml(d.locked) : groupsHtml(d); }, {
       what: T('nhóm căn'), skeleton: UI.skWrap(UI.skRows(3, 'tile')), errorHtml: failure
     });
@@ -187,7 +201,10 @@
         body.querySelector('[data-form]').innerHTML = '<div class="kh-form"><input class="kh-field" data-title type="text" maxlength="40" placeholder="' + esc(cp('G2')) + '">' +
           '<p class="tn-fnote">' + esc(cp('G7')) + '</p><button type="button" class="tn-btn" data-act="add-save">' + esc(T('Lưu')) + '</button></div>';
       } else if (a.getAttribute('data-act') === 'add-save') {
-        API.createPageGroup(body.querySelector('[data-title]').value).then(function (g) { PF.haptic.success(); App.go('/settings/kho/groups/' + g.id); }, fail);
+        if (creating) { UI.toast(T('Đang lưu…')); return; }
+        creating = true; a.disabled = true;
+        API.createPageGroup(body.querySelector('[data-title]').value).then(function (g) { creating = false; PF.haptic.success(); App.go('/settings/kho/groups/' + g.id); },
+          function (e) { creating = false; a.disabled = false; fail(e); });
       }
     });
     return { buttons: function () { return {}; } };
