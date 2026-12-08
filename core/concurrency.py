@@ -9,6 +9,8 @@ cards 9.3-10.1 s (the rest is the 5 s collect window + AI). All intake state
 one asyncio.Lock per person keeps each person's messages in arrival order.
 """
 import asyncio
+import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from telegram.ext import BaseUpdateProcessor
@@ -19,6 +21,20 @@ MAX_CONCURRENT_UPDATES = 32
 # AI call holding a thread ~3 s, queued in 5 waves (paste cards p95 15-17 s).
 # These threads mostly wait on the network, so a larger pool costs little CPU.
 IO_THREADS = 64
+
+# RANUT 08/12 buoc 5: one line per button press, like the web app's access log ("bot.callback <kind> <total>ms
+# wait=<ms>"): total = from the update reaching this processor to its handlers finishing (answer + edits/sends),
+# wait = the part spent behind the same person's earlier updates or the 32-slot cap. <kind> is the callback data
+# before its first ':' (no ids, no text).
+cb_log = logging.getLogger("bot.callback")
+
+
+def callback_kind(update):
+    query = getattr(update, "callback_query", None)
+    if query is None:
+        return None
+    data = getattr(query, "data", None) or ""
+    return (data.split(":", 1)[0][:24] or "-") if isinstance(data, str) else "-"
 
 
 def update_key(update):
@@ -63,11 +79,19 @@ class PerUserUpdateProcessor(BaseUpdateProcessor):
         key = update_key(update)
         lock = self._locks.setdefault(key, asyncio.Lock())
         self._waiting[key] = self._waiting.get(key, 0) + 1
+        kind = callback_kind(update)
+        t0 = time.perf_counter()
+        t_run = None
         try:
             async with lock:
                 async with self._semaphore:
+                    t_run = time.perf_counter()
                     await coroutine
         finally:
+            if kind is not None:
+                end = time.perf_counter()
+                cb_log.info("bot.callback %s %dms wait=%dms", kind, (end - t0) * 1000,
+                            ((t_run or end) - t0) * 1000)
             left = self._waiting[key] - 1
             if left:
                 self._waiting[key] = left

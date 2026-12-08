@@ -195,3 +195,64 @@ Tệp đo (scratchpad phiên): `stat.py` (phân vị log), `prof2.py`/`prof3.py`
 **Chưa làm:** nhả bước chờ (`release_pending_steps`) — rủi ro cao, để lượt riêng. Thời gian phản hồi bot không đo được (không có log thời gian).
 
 **Câu chữ mới cần Khanh duyệt:** «Em chưa xử lý được nút vừa bấm, {bạn} bấm lại giúp em nhé.»; câu mời hỏi khách thất bại (INVITE_FAILED_TEXT); «Căn này chưa gửi được: cần đang đăng, có giá và có ảnh.»; «Mục này đã được xử lý rồi ạ.» dùng lại cho nút cầu cũ.
+
+---
+
+## Cập nhật 08/12 tối — đo lại staging, bước 3–5
+
+Nhãn: **[ĐXM]** đã xác minh · **[TBC]** thiếu bằng chứng · **[CK]** chưa ai kiểm.
+
+### Bước 0 — đo lại staging từ log truy cập (chỉ đọc log, không ghi DB)
+Cửa sổ theo bản deploy (giờ máy chủ = giờ VN):
+
+| API | Trước sửa (đầu log → 08/12 15:43) | Bản a19c (15:43 → 21:19: dùng lại kết nối + nhớ khoá tên đường) |
+|---|---|---|
+| GET /api/today | p50 2.080 ms · p95 6.928 ms (n=169) | p50 202 ms · p95 688 ms (n=28) |
+| GET /api/listing/:id | p50 1.271 ms · p95 2.607 ms (n=78) | p50 191 ms · p95 409 ms (n=29) |
+| GET /api/listings | p50 421 ms · p95 2.040 ms (n=93) | p50 155 ms · p95 1.407 ms (n=8) |
+| POST /api/share/prepare | — | 18.781 ms (n=1, trước bản giữ kết nối Telegram) |
+
+[ĐXM] cho số trong bảng. [TBC]: n của cửa sổ a19c nhỏ (8–29); bản 82de (từ 21:19) mới có 1 mẫu; share/prepare sau bản giữ kết nối
+Telegram chưa có mẫu nào. Số cũ trong báo cáo (today p50 3,1 s / p95 8,7 s) đo trên 24 giờ khác cửa sổ, cùng chiều.
+
+### Bước 3 — mở app: tải JS song song, gộp GET trùng (commit ea30a048)
+- Trước: ~31 tệp dùng chung tải nối tiếp. Đo máy (Chromium, trễ mạng giả 150 ms): tệp JS cuối được hỏi lúc 2,92 s, API đầu 3,11 s.
+  Sau: mọi tệp dùng chung được hỏi trước 0,28 s, tệp chỉ của môi giới 1,08 s. [ĐXM máy]
+- Mở app gọi GET /api/profile 2 lần → 1 lần (gộp GET cùng khoá đang chờ; GET sau một lệnh ghi vẫn hỏi lại). [ĐXM máy]
+- Quay lại trang chính không gọi lại /api/today: đã đúng từ trước, nay có test ghim. [ĐXM máy]
+- Staging trước sửa (Calgary, trình duyệt sạch, không đăng nhập): JS xong 4,62 s lần đầu, 2,67 s lần sau. Sau sửa: [CK] — đo khi điều phối deploy.
+  Staging qua HTTP/2 nên mức lợi dự kiến lớn hơn máy (HTTP/1.1, 6 kết nối) — đây là ước lượng, chưa đo.
+- Test: tests/test_boot_speed_08_12.py (3 test, code cũ đỏ cả 3).
+
+### Bước 4 — GET không ghi DB (commit 0966b643)
+- Đo (máy, bắt mọi câu ghi trong lúc phục vụ GET, mở 12 màn môi giới): GET /api/today chạy quét hết hạn 2 lần mỗi lần gọi
+  (UPDATE renter_requests … lấy khoá ghi SQLite kể cả khi không đổi dòng nào). Các GET khác chỉ có CREATE … IF NOT EXISTS và
+  một dòng đếm lượt đọc (/api/profile, bộ chống cào — cố ý, giữ). [ĐXM máy]
+- Khoá ghi: bot giữ khoá 400 ms → quét trong GET chờ 437 ms; đọc thường 11 ms; CREATE … IF NOT EXISTS 9–11 ms (không chờ). [ĐXM máy]
+- GET /api/today khi bot giữ khoá 1,5 s: trước 1.560 ms → sau < 1.000 ms (test). Đây nhiều khả năng là phần đuôi p95 trên staging
+  (bot ghi liên tục) — [TBC] tới khi có số staging sau deploy.
+- Sửa: GET của webapp không chạy quét; bot vẫn quét mỗi 30 s (job outbox_housekeeping), và hàm request_open() đã coi yêu cầu quá
+  7 ngày là đóng. Hệ quả: danh sách yêu cầu của chính MG có thể thấy trạng thái «mở» tối đa ~30 s sau hạn 7 ngày.
+- DDL: không sửa — đo ~2 ms/lần, không chờ khoá; lợi nhỏ, rủi ro bỏ tạo bảng trên DB mới (test tạo lại DB cùng đường dẫn).
+- Test: tests/test_get_nowrite_08_12.py (3 test, code cũ đỏ cả 3).
+
+### Bước 5 — log ms cho nút bấm bot (commit 55a741e9)
+- Mỗi lần bấm nút (bot môi giới + bot khách) ghi `bot.callback <loại> <tổng>ms wait=<ms>`; loại = phần trước dấu «:» của
+  callback data, không id, không chữ. Tổng = từ lúc update tới bộ xử lý tới lúc handler xong; wait = phần chờ sau update
+  trước của cùng người / trần 32 ô. Ghi cả khi handler lỗi. Test: tests/test_bot_callback_ms_08_12.py (2 test, code cũ đỏ).
+- p50/p95 bot: [CK] — có sau khi deploy, đọc từ log như /api/today.
+
+### Nhả bước chờ (release_pending_steps) — dừng, không sửa
+- Đọc code: hàm chỉ gửi tin khi vừa xoá một bước nháp mà MG còn tin nháp chưa lưu, hoặc có thông báo giữ bài dán; đường thường
+  chỉ xoá trạng thái trong bộ nhớ (không gửi gì) → không làm chậm nút. [ĐXM đọc code]
+- Hai cách sửa đều có giá: (a) trả lời nút trước rồi mới xoá bước — các handler sau đó (menu:, cms:, … 15 tiền tố) có cái trả lời
+  nút kèm chữ, lần trả lời thứ hai sẽ lỗi; (b) gửi thông báo nháp ở nền — tin «Còn N tin nháp» có thể tới SAU menu, đổi thứ tự MG thấy.
+- Tần suất nhánh gửi tin: [TBC]. Đề xuất: sau deploy đọc `bot.callback menu …` p95; chỉ sửa nếu số cho thấy chậm.
+
+### Câu chữ mới
+Không có câu mới tới MG/khách trong bước 3–5.
+
+### Test (bước 3–5, máy Windows)
+- Tầng nhanh: 1.186 đạt, 5 bỏ qua. Tầng 2 (`-n 4`): 8.706 đạt, 5 đỏ — cả 5 thuộc danh sách đỏ cho phép (display_xoa_spelling,
+  lanefair_28_11, bridgelane_27_11 test_c, rentnotify quiet_hours, wavps_23_11 w4). Lần chạy tầng 2 đầu bị cắt vì vượt trần 40 phút
+  (một worker sập), chạy lại đủ 34 phút 50 giây.

@@ -37,7 +37,7 @@ import os
 import re
 import sys
 import time
-from contextlib import closing
+from contextlib import closing, nullcontext
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -85,6 +85,7 @@ import landing_public  # noqa: E402
 import premium_page  # noqa: E402  (PAYSAFE: GET /premium, POST /premium/paid)
 import db  # noqa: E402
 import db.core as _db_core  # noqa: E402
+import db.match as _db_match  # noqa: E402
 from db import broker_contacts  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 from media import photos  # noqa: E402
@@ -1748,7 +1749,9 @@ class Handler(BaseHTTPRequestHandler):
             # RANUT 07/12: one request reuses this thread's SQLite connections (the bot's pool since 10/11). Measured on
             # the staging VPS: a fresh connection re-reads the whole schema, GET /api/today opened ~100 of them
             # (1,496 ms); reused, the same call took 64 ms. The block closes them again when the request ends.
-            with _db_core.reuse_connections():
+            # RANUT 08/12 buoc 4: a GET does not run the expiry sweep (it waited on the bot's write lock); the bot's
+            # 30 s housekeeping job does it.
+            with _db_core.reuse_connections(), (_db_match.no_sweep() if method == "GET" else nullcontext()):
                 self._handle(method)
         except BadRequest as e:
             self._json(e.status, e.payload)

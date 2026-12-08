@@ -191,6 +191,21 @@
     });
   }
 
+  /* RANUT 08/12: tệp dùng chung (mọi màn đều cần) tải song song ngay từ đầu, chạy vẫn đúng thứ tự (executeSource lấy
+   * từ preload). Trước: ~31 tệp tải nối tiếp; trễ mạng 150 ms thì JS xong lúc 2,9 s. Tệp chỉ của môi giới vẫn preload
+   * sau chooseSet (khách thuê không tải). */
+  function preloadShared() {
+    sources.forEach(function (source) {
+      if (BROKER_ONLY.indexOf(baseName(source)) >= 0) return;
+      var link = document.createElement('link');
+      link.rel = 'preload'; link.as = 'script'; link.href = source;
+      link.onload = function () { link.dataset.loadState = 'loaded'; };
+      link.onerror = function () { link.dataset.loadState = 'failed'; };
+      document.head.appendChild(link);
+    });
+  }
+  preloadShared();
+
   function showLoadError() {
     app.innerHTML = '<section role="alert" data-load-error><p>Không tải được TrueNest. Vui lòng kiểm tra mạng rồi thử lại.</p>' +
       '<button type="button" data-load-retry>Thử lại</button></section>';
