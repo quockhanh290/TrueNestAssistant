@@ -50,7 +50,7 @@ def booked_client(h, phone="0911222333"):
     share._rate_hits.clear()
     status, res = h.web("POST", f"/s/{h.token}/book", {
         "listing_id": h.lid, "name": "Khách Đặt", "phone": phone, "lang": "vi",
-        "preferred_date": "2026-12-05", "band": "evening", "contact_channel": "zalo"})
+        "preferred_date": "2026-12-05", "band": "evening", "contact_channel": "zalo", "consent": True})
     assert status == 200 and res.get("ok"), (status, res)
     cid = db.get_viewing(res["viewing_id"])["client_id"]
     assert cid

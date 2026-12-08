@@ -214,9 +214,8 @@ def test_every_contact_link_carries_a_log_hook_and_the_page_posts_it(conn_db):
     _, html = _share(conn_db, {"telegram": {"value": "kevin_do", "show": True}, "zalo": {"show": True}, "whatsapp": {"value": "", "show": False}})
     assert "closest('[data-contact]')" in html and "sharePath+'/contact'" in html
     assert 'data-contact="phone" data-action="call"' in html     # icon Gọi trong box môi giới được ghi
-    # SREDESIGN 07/12 (replaces the 01/12 «no bottom bar»): the pinned bar carries Đặt lịch xem only; the call stays in the broker block.
-    bar = re.search(r'<div class="actionbar[^"]*" data-actionbar>(.*?)</div>', html, re.S)
-    assert bar and "data-book-jump" in bar.group(1) and "data-contact" not in bar.group(1)
+    # SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): no pinned bar at all; the call stays in the broker block.
+    assert not re.search(r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar", html)
 
 
 # ------------------------------------------------------------------------------------------------ nhật ký bấm nút
@@ -390,14 +389,13 @@ def test_actionbar_regex_catches_a_planted_bar():
     assert not re.search(pat, '<section data-broker-card>')
 
 
-def test_only_present_channels_render_and_book_jump_button_is_in_the_box(conn_db):
+def test_only_present_channels_render_and_no_book_jump_button(conn_db):
     _, html = _share(conn_db, {"telegram": {"value": "", "show": False}, "zalo": {"show": False}, "whatsapp": {"value": "84905123456", "show": True}})
     card = _card(html)
     assert 'data-contact="whatsapp"' in card and 'data-contact="telegram"' not in card and 'data-contact="zalo"' not in card
     assert "chip--off" not in card
-    # SREDESIGN 07/12: the broker block is one row (channels live in the sheet / the round button); Đặt lịch xem is the pinned bar.
-    bar = re.search(r'<div class="actionbar[^"]*" data-actionbar><button type="button" class="btn" data-action="book" data-book-jump="([^"]+)">.*?Đặt lịch xem</button></div>', html, re.S)
-    assert bar, "thanh đáy có nút Đặt lịch xem"
-    assert "data-book-jump" not in card, "nút Đặt lịch xem không còn nằm trong box môi giới"
-    assert re.search(r'<form data-form="book" data-listing="%s"' % bar.group(1), html), "nút trỏ đúng form của căn"
+    # SREDESIGN 07/12: the broker block is one row (channels live in the sheet / the round button).
+    # SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): no pinned bar, no jump button; the in-page form is the only booking way.
+    assert "data-actionbar" not in html and "data-book-jump" not in html, "không còn thanh đáy / nút Đặt lịch xem"
+    assert re.search(r'<form data-form="book" data-listing="[^"]+"', html), "form đặt lịch trong trang"
     assert "wa.me" in card

@@ -279,7 +279,8 @@ def test_q6_band_labels_come_from_client_text_map(h):
 
 def _post(w, token, lid, n, **extra):
     # VIEWINGTIME 1a (Khanh quyết 03/12): /s/ bắt chọn kênh; gửi sẵn «call» để test chỉ đo luật ngày + buổi.
-    body = {"listing_id": lid, "name": "Lan", "phone": f"09{n:08d}", "lang": "vi", "contact_channel": "call"}
+    body = {"listing_id": lid, "name": "Lan", "phone": f"09{n:08d}", "lang": "vi", "contact_channel": "call",
+            "consent": True}  # RCONSENT C13: /s/ chi nhan consent JSON true
     body.update(extra)
     return w.call("POST", f"/s/{token}/book", body)
 

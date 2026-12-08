@@ -64,7 +64,7 @@ def book(h, *, channel="zalo", phone=PHONE, name="Khach Thu", note="", lid=None,
     lid = lid or listing("UXFIX Toa A")
     token = token or share_page([lid])
     body = {"listing_id": lid, "name": name, "phone": phone, "note": note,
-            "preferred_date": DAY, "band": BAND, "lang": "vi"}
+            "preferred_date": DAY, "band": BAND, "lang": "vi", "consent": True}
     if send_channel:
         body["contact_channel"] = channel
     with Web() as w:

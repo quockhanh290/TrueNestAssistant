@@ -83,7 +83,7 @@ class PhoneGateCase(unittest.TestCase):
         for leak in LEAKS:
             self.assertNotIn(leak, html, leak)
         self.assertIn("Trần Hoàng Nam", html)              # the name stays; only the ways to reach the broker go
-        self.assertIn("data-book-jump", html)              # booking button stands in for the number
+        self.assertIn('<form data-form="book"', html)       # SNOBAR 07/12: the in-page booking form stands in for the number
 
     # (a) the broker's own clients see the number at once
     def test_own_manual_client_sees_phone(self):

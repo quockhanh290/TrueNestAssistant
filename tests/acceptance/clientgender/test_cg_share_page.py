@@ -64,7 +64,7 @@ def _day(delta):
 
 def _book(h, token, **over):
     """A booking that passes every field check (name, phone, channel, day + band) unless overridden."""
-    body = {"name": "Lan", "phone": "0905777888", "contact_channel": "call",
+    body = {"name": "Lan", "phone": "0905777888", "contact_channel": "call", "consent": True,
             "preferred_date": _day(1), "band": "afternoon"}
     body.update(over)
     s, out = h.web("POST", f"/s/{token}/book", body)
