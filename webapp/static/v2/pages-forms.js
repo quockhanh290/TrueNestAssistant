@@ -183,7 +183,7 @@
 
   /* ---------- sheet thêm ghi chú (dùng ở form sửa khách và chi tiết khách) ---------- */
   /** Nhãn trạng thái khách dùng chung (form khách và chi tiết khách). */
-  F.clientPill = function (c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_PILL[c.status] || 'rented'); };
+  F.clientPill = function (c) { var t = c.status_vi || c.status || 'Khách'; return UI.pill(UI.T ? UI.T(t) : t, CLIENT_PILL[c.status] || 'rented'); };
   /** Lỗi khi lưu ghi chú -> câu tiếng Việt: ưu tiên error_vi của máy chủ; 400 không kèm câu thì dùng câu dự phòng. */
   function noteError(e) {
     if (e && e.data && e.data.error_vi && e.data.error_vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(e.data.error_vi.trim())) return UI.errorText(e);

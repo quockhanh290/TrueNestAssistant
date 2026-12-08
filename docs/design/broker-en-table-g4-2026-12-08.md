@@ -1,5 +1,7 @@
 # Bảng đối chiếu tiếng Anh nhóm 4: Quản lý khách, chi tiết khách, căn hợp với khách, gửi căn, Cần xem (08/12/2026)
 
+**Khanh đã chọn 08/12/2026:** C1 «To review» · C2 «Post to agent network» (sửa dòng 45/47/48 và câu cũ «post to other agents») · C3 «Greeting / Short / Viewing reminder» · C4 «Keep old, discard new» / «Discard old, keep new» · C5 «~35M». Kèm: 3 beds/1 bed/3+ beds, 2 baths/1 bath (thay mọi `{n}WC`), 12d, today, 3 months/1 month, «25 Dec», Open requests, Listings/Clients, Match; 4 câu thêm: «Listing quality score {n}», «Missing: rent, photos», «May duplicate another listing», «Yes, the client».
+
 Số câu mới cần duyệt: **314** (Quản lý khách 25 · Chi tiết khách 48 · Căn hợp với khách 30 · Khách hợp với căn 6 · Chọn khách để gửi 11 · Xem lại trước khi gửi, đã gửi 33 · Cần xem 37 · Chi tiết mục Cần xem 91 · Bài đăng của căn 33) · thêm **11** dòng «không dịch» (dữ liệu hoặc chữ khách thấy). Mỗi khoá chỉ đếm một lần; câu lặp giữa các màn ghi «khoá lặp» hoặc bỏ.
 Số câu đã có trong `webapp/broker_text.py` hoặc bảng g2/g3 và dùng lại ở các màn này: **51** (không liệt kê lại, trừ vài dòng ghi chú): trạng thái căn/khách, «Hủy», «Cập nhật căn cũ», nhãn trường, «Bỏ chọn hết»...
 
@@ -66,10 +68,10 @@ Tệp: `webapp/static/v3/pages-clients.js` dòng 71-245; nhãn máy chủ từ `
 | 42 | Thẻ nhu cầu, giá trị ngày dọn vào | (chưa rõ) | (not set) | máy chủ | move_in_text; máy chủ còn ra «dd/mm/yyyy» → «25 Dec 2026» (cần ngày thô, C8 nhóm 3) |
 | 43 | Dòng điện thoại | Gọi | Call | app | nút; cũng aria |
 | 44 | Dòng điện thoại khi thiếu | Chưa có số điện thoại | No phone number | app |  |
-| 45 | Khối liên môi giới, nút khi đã đăng | Đang tìm liên môi giới · Xem đề xuất | Searching with other agents · View offers | app | xem C2 |
+| 45 | Khối liên môi giới, nút khi đã đăng | Đang tìm liên môi giới · Xem đề xuất | Agent network search · View offers | app | xem C2 |
 | 46 | Khối liên môi giới, câu | Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách. | Shows requirements only. Your client's name and phone stay hidden. | app | lặp ở Căn hợp với khách |
-| 47 | Khối liên môi giới, nút | Đăng tìm liên môi giới | Post to other agents | app | xem C2; lặp ở Căn hợp với khách |
-| 48 | Khối liên môi giới, thông báo | Đã đăng tìm liên môi giới | Posted to other agents | app | toast |
+| 47 | Khối liên môi giới, nút | Đăng tìm liên môi giới | Post to agent network | app | xem C2; lặp ở Căn hợp với khách |
+| 48 | Khối liên môi giới, thông báo | Đã đăng tìm liên môi giới | Posted to agent network | app | toast |
 | 49 | Khối liên môi giới, thông báo khi chưa ai hợp | Hiện chưa có môi giới nào có căn phù hợp. Yêu cầu vẫn được giữ mở, em sẽ báo khi có môi giới đề xuất căn. | No agent has a matching listing yet. Your request stays open and TrueNest will tell you when an agent offers one. | máy chủ | NO_RECIPIENTS_TEXT_VI («em» → TrueNest, không đại từ); toast đưa qua errorText/T |
 | 50 | Banner khách đã hủy | Khách này đã hủy | This client is cancelled | app | lặp ở Căn hợp với khách |
 | 51 | Banner khách đã hủy, câu | Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn. | Tap Reopen client first, then you can book viewings, record commission or send listings. | app |  |
@@ -407,7 +409,7 @@ Mỗi mục có hai hoặc ba cách dịch hợp lý. Đề xuất của ngườ
 - C: «Held by the bot» → «View in Held by the bot». Mô tả đúng nguồn gốc nhưng dài, và có mục (câu hỏi chờ trả lời) không phải «giữ».
 
 **C2. Chữ «liên môi giới»** (nút «Đăng tìm liên môi giới», «Đang tìm liên môi giới · Xem đề xuất», dòng «Yêu cầu đang tìm»). Câu đã duyệt trước đó dùng «post to other agents». Nhóm 6 (Liên môi giới) sẽ dịch cả màn, nên chọn một chữ cho cả hai.
-- A (đề xuất): «Post to other agents» / «Searching with other agents · View offers» / «Active searches» (khớp câu đã có trong EN).
+- A (đề xuất): «Post to other agents» / «Agent network search · View offers» / «Active searches» (nay thay bằng C2: «agent network»).
 - B: «Post to agent network» / «Agent network search · View offers» (gọn, có cảm giác là một mạng lưới).
 - C: «Ask other agents» / «Asked other agents · View offers» (đời thường nhất, nhưng không nói rõ là đăng yêu cầu).
 
@@ -434,3 +436,51 @@ Mỗi mục có hai hoặc ba cách dịch hợp lý. Đề xuất của ngườ
 - Tin nhắn khách nhận (`d.text` ở `/send/review`, tiêu đề «Căn cho {name}», «Gợi ý nhà cho thuê») là chữ khách thấy, theo ngôn ngữ khách chọn ở hàng «Ngôn ngữ», không theo ngôn ngữ app: không dịch.
 - Nhóm tiêu đề và nhãn nhóm Cần xem vừa nằm ở app (`GROUP`, `KIND`) vừa ở máy chủ (`review_queue`, mặc dù app lấy nhãn từ chính bảng của mình khi vẽ): cả hai chỗ cần cùng một câu Anh; bảng trên đếm một khoá một lần.
 - Phần so sánh tin trùng và màn «Cập nhật căn cũ» của `pages-canxem.js` (dòng 449-563) đã có trong bảng nhóm 3 (mục Tin trùng), bảng này chỉ thêm chữ còn thiếu của hai màn Cần xem.
+
+## Bổ sung lúc code (Khanh duyệt cả 34 câu, 08/12)
+
+Ghi chú: `__ADDRESS__` là chỗ xưng hô (anh/chị/bạn); bản tiếng Anh bỏ đi. `¦one` = dạng số ít, chỉ hiện khi số là 1.
+
+### A. Câu mới chưa có trong bảng (14 câu)
+
+| Tiếng Việt | English |
+|---|---|
+| danh sách căn hợp | matching listings |
+| Đặt lịch xem¦button | Book a viewing |
+| Đã gửi {n} lần | Sent {n}× |
+| {n} lượt xem trang | {n} page views |
+| {n} lịch hẹn | {n} viewings |
+| view {label} | {label} view |
+| nhận khách nước ngoài | foreigners welcome |
+| cho xe điện | EV allowed |
+| hợp thời hạn thuê | fits lease length |
+| Khách này đã hủy. __ADDRESS__ mở lại khách trước rồi mới đặt lịch, ghi giao dịch hay gửi căn nhé. | This client is cancelled. Reopen them before booking a viewing, recording a deal or sending listings. |
+| __ADDRESS__ dùng nút Hủy khách để xác nhận nhé. | Use the Cancel client button to confirm. |
+| __ADDRESS__ đang có {max} bài chờ ảnh rồi nên em chưa giữ thêm được bài này: {new}. Em bỏ bài cũ nhất ({old}) để giữ bài mới nhé? | You already have {max} posts waiting for photos, so TrueNest can't hold this one yet: {new}. Drop your oldest post ({old}) to keep the new one? |
+| SĐT | phone |
+| thời hạn thuê | lease term |
+
+### B. Dạng số ít của câu số nhiều đã duyệt (20 câu)
+
+| Tiếng Việt | English |
+|---|---|
+| {n} lượt xem trang¦one | {n} page view |
+| {n} lịch hẹn¦one | {n} viewing |
+| {n} loại căn¦one | {n} listing type |
+| thiếu {n} mục¦one | {n} item missing |
+| {n} căn cho 1 khách¦one | {n} listing for 1 client |
+| {n} căn sẽ gửi¦one | {n} listing to send |
+| Đã gửi {n} căn cho {name}¦one | Sent {n} listing to {name} |
+| {n} mục bot đang giữ¦one | {n} item held by the bot |
+| {n} căn chưa hoàn tất (nháp hoặc chờ bổ sung) bị ẩn.¦one | {n} incomplete listing (draft or waiting for info) is hidden. |
+| {n} căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.¦one | {n} listing older than 60 days without confirmation is hidden. |
+| {n} căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.¦one | {n} listing priced well below the client's minimum budget is hidden. |
+| Đã hủy {n} mục ạ.¦one | Cancelled {n} item. |
+| Đã hủy {n} mục, {m} mục chưa hủy được, thử lại giúp em ạ.¦one | Cancelled {n} item. {m} couldn't be cancelled. Please try again. |
+| Hủy {n} mục "{group}"? Không hoàn tác được.¦one | Cancel {n} item in "{group}"? This can't be undone. |
+| {n} ảnh đang chờ cùng bài này.¦one | {n} photo waiting with this post. |
+| {n} ảnh đang chờ chữ mô tả¦one | {n} photo waiting for a description |
+| Còn thiếu {n} mục trước khi lưu.¦one | {n} item still missing before saving. |
+| Có {n} mục khác nhau, em để __ADDRESS__ chọn Đổi hay Giữ.¦one | {n} item differs. You choose Change or Keep. |
+| {n} ảnh · {date}¦one | {n} photo · {date} |
+| {n} ảnh · đăng {date}¦one | {n} photo · posted {date} |

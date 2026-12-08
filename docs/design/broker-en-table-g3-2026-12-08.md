@@ -1,5 +1,7 @@
 # Bảng đối chiếu tiếng Anh nhóm 3: Quản lý căn, chi tiết căn, xác nhận còn trống, tin trùng (08/12/2026)
 
+**Khanh duyệt 08/12: C1 A (khoá «Quản lý căn» → Listings), C2 A («12d», «today», «Old · 12d»), C3 «2 baths»/«1 bath» và «3 beds»/«1 bed» ở mọi chỗ (bỏ WC/BR), C4 «3 months»/«1 month», C5 B (ngày «25 Dec»/«25 Dec 2026», máy chủ gửi thêm ngày ISO), C6 A (To review), C7 A (Allowed), C8 A (app dựng lại câu bằng khuôn T(); máy chủ giữ chữ Việt, thêm trường khuôn/args). Giá «khoảng» → «~35M».**
+
 Số câu mới cần duyệt: **366** (Quản lý căn 84 · Chi tiết căn 174 · Hộp trạng thái/xác nhận còn trống 34 · Tin trùng 74). Một khoá chỉ đếm một lần, dòng lặp ghi «khoá lặp».
 Số câu đã có trong `webapp/broker_text.py` và dùng lại ở các màn này: **23** (trạng thái căn Còn trống/Đã thuê/Đang đăng/Đã cọc/Đang thương lượng/Chưa xác nhận/Bổ sung/Chưa đăng/Chưa rõ/Cần kiểm tra lại/Đã ký HĐ/Hết hạn, «3PN trở lên», hai nút ẩn/hiện trang công khai, câu «Đã ẩn {n} căn…», khung đang tải/lỗi/hết phiên, Cài đặt). Không liệt kê lại bên dưới.
 
@@ -13,7 +15,7 @@ Tệp: `webapp/static/v3/pages-listings.js` dòng 157-634, cộng `ui2.js`/`ui3.
 
 | # | Chỗ hiện | Tiếng Việt | English | Nguồn | Ghi chú |
 |---|---|---|---|---|---|
-| 1 | Tiêu đề màn (route) | Căn hộ | Listings | app | XUNG ĐỘT khoá: «Căn hộ» cũng là loại nhà (Apartment). Xem mục chọn C1 |
+| 1 | Tiêu đề màn (route) | Quản lý căn | Listings | app | Khanh duyet 08/12 (C1): khoa doi thanh «Quản lý căn»; «Căn hộ» loai nha = Apartment |
 | 2 | Ô tìm kiếm (đọc cho người khiếm thị) | Tìm theo tên hoặc khu vực | Search by name or area | app |  |
 | 3 | Ô tìm kiếm, chữ mờ | Tìm theo tên, khu vực… | Search by name or area… | app |  |
 | 4 | Nút bộ lọc đầu trang (aria) | Bộ lọc | Filters | app | cũng là tiêu đề hộp lọc |
@@ -58,16 +60,16 @@ Tệp: `webapp/static/v3/pages-listings.js` dòng 157-634, cộng `ui2.js`/`ui3.
 | 43 | Hộp lọc: nút dưới cùng | Áp dụng | Apply | app |  |
 | 44 | Dòng căn: giá khi chưa có giá | Chưa có giá | No price | app |  |
 | 45 | Dòng căn: tuổi tin, cột phải | hôm nay | today | app |  |
-| 46 | Dòng căn: tuổi tin, cột phải | {n} ngày | {n}d | app | xem mục chọn C2 |
+| 46 | Dòng căn: tuổi tin, cột phải | {n} ngày | {n}d | app | C2 duyet |
 | 47 | Dòng căn villa ghi cả hai diện tích | Đất {land} · Sàn {floor} m² | Land {land} · Floor {floor} m² | app | code đang ghép chuỗi |
-| 48 | Dòng căn: số phòng tắm | {n}WC | {n}WC | app | xem mục chọn C3 (bản đề xuất giữ nguyên, hoặc {n}BA) |
+| 48 | Dòng căn: số phòng tắm | {n}WC | {n} baths | app | C3: «2 baths»/«1 bath» o moi cho, bo WC |
 | 49 | Dòng căn: tên khi căn chưa có tiêu đề (ui2.js) | Căn chưa có tiêu đề | Untitled listing | dùng chung |  |
-| 50 | Nhãn «cũ» trong chế độ chọn gửi (ui2.js) | Cũ · {n} ngày | Old · {n}d | dùng chung | code đang ghép chuỗi; khớp C2 |
+| 50 | Nhãn «cũ» trong chế độ chọn gửi (ui2.js) | Cũ · {n} ngày | Old · {n}d | dùng chung | C2 duyet |
 | 51 | Chế độ chọn: mỗi dòng (aria) | Chọn {title} | Select {title} | app |  |
 | 52 | Dòng căn, nhãn tình trạng khi chưa trả giờ trống | Sắp trống | Available soon | app | trùng chip; khoá lặp với mục 1 |
 | 53 | Dòng căn, nhãn tình trạng | Cần chú ý | Needs attention | app | trùng chip; khoá lặp với mục 1 |
 | 54 | Dòng căn có nhắc trùng | Có thể trùng căn {name} | Possible duplicate of {name} | app | máy chủ gửi sẵn câu ghép tên căn: xem mục C-cơ chế |
-| 55 | Dòng căn có nhắc trùng: nút | Xem ở Cần xem | View in To review | app | tên màn «Cần xem» phải khớp nhóm 4; xem C6 |
+| 55 | Dòng căn có nhắc trùng: nút | Xem ở Cần xem | View in To review | app | C6 duyet |
 | 56 | Dòng căn có nhắc trùng: nút | So sánh | Compare | app |  |
 | 57 | Chế độ chọn: thanh đầu danh sách | Đã chọn | Selected | app | sau chữ là «{n}/{max}» do code chèn |
 | 58 | Chế độ chọn: nút trên thanh | Hủy | Cancel | app |  |
@@ -91,7 +93,7 @@ Tệp: `webapp/static/v3/pages-listings.js` dòng 157-634, cộng `ui2.js`/`ui3.
 | 76 | Dòng căn: nhãn giờ trống do máy chủ gửi | Trống ngay | Available now | máy chủ | catalog availability; không có bản en trong data |
 | 77 | Dòng căn: nhãn giờ trống do máy chủ gửi | Chưa rõ ngày trống | Date not set | máy chủ | catalog availability |
 | 78 | Dòng căn / chi tiết: nhãn giờ trống do máy chủ gửi | Không còn trống | Not available | máy chủ | catalog availability |
-| 79 | Dòng căn / chi tiết: trống từ ngày (ghép ngày) | Từ {dd/mm} | From {dd/mm} | máy chủ | máy chủ ghép sẵn «Từ 25/12» hoặc «Từ 25/12/2027»: không khớp nguyên văn |
+| 79 | Dòng căn / chi tiết: trống từ ngày (ghép ngày) | Từ {dd/mm} | From {date} | máy chủ | C5: «From 25 Dec»; may chu gui them ngay ISO |
 | 80 | Tên căn (dòng 1 khi không có tên tòa/đường) | Căn hộ | Apartment | máy chủ | tiền tố do máy chủ ghép trong tên «Căn hộ · Mỹ An»; cùng khoá với C1; khoá lặp với mục 1 |
 | 81 | Tên căn: tiền tố loại nhà | Nhà | House | máy chủ | ghép sẵn «Nhà 3BR · đường, quận»: cần thay tiền tố ở app |
 | 82 | Tên căn: tiền tố loại nhà | Phòng | Room | máy chủ | ghép sẵn |
@@ -136,7 +138,7 @@ Tệp: `pages-listings.js` dòng 636-1088 (chi tiết, sửa giá, thẻ chủ n
 | 114 | Ô số liệu 6 | Thú cưng | Pets | app |  |
 | 115 | Ô số liệu 7 | Trống từ | Available from | app |  |
 | 116 | Ô số liệu 8 | Cọc | Deposit | app |  |
-| 117 | Ô số liệu: tiền cọc | {n} tháng | {n} months | app | xem mục chọn C4 |
+| 117 | Ô số liệu: tiền cọc | {n} tháng | {n} months | app | C4: «1 month» so it |
 | 118 | Ô thú cưng: giá trị | Có | Yes | app |  |
 | 119 | Ô thú cưng: giá trị | Không | No | app |  |
 | 120 | Chạm ô thiếu, bong bóng gợi ý | Thêm {label} để tăng điểm chất lượng tin (+{points} điểm) | Add {label} to raise the listing quality score (+{points} points) | app | {label} là nhãn cột, cũng phải qua T; số ít: +1 point |
@@ -199,7 +201,7 @@ Tệp: `pages-listings.js` dòng 636-1088 (chi tiết, sửa giá, thẻ chủ n
 | 177 | Hàng Điều kiện thuê | Giá thuê | Rent | app | cũng là tiêu đề hộp sửa giá |
 | 178 | Hàng Điều kiện thuê | Có thể vào ở từ | Move-in from | app |  |
 | 179 | Hàng Điều kiện thuê | Thuê tối thiểu | Minimum lease | app |  |
-| 180 | Hàng Điều kiện thuê: giá trị | {n} tháng | {n} months | app | xem C4; khoá lặp với mục 2 |
+| 180 | Hàng Điều kiện thuê: giá trị | {n} tháng | {n} months | app | C4 |
 | 181 | Hàng Điều kiện thuê | Tiền cọc | Security deposit | app |  |
 | 182 | Hàng Chi phí | Điện | Electricity | app |  |
 | 183 | Hàng Chi phí | Nước | Water | app |  |
@@ -249,7 +251,7 @@ Tệp: `pages-listings.js` dòng 636-1088 (chi tiết, sửa giá, thẻ chủ n
 | 227 | Giá trị nội thất (ô Nội thất) | Đầy đủ | Full | máy chủ | bảng ngắn FURNISHING_SHORT_VI |
 | 228 | Giá trị nội thất | Cơ bản | Basic | máy chủ |  |
 | 229 | Giá trị nội thất | Trống | Unfurnished | máy chủ |  |
-| 230 | Giá trị thú cưng (hàng Nuôi thú cưng) | Cho nuôi | Allowed | máy chủ | catalog en là «Pets allowed»; hàng nhãn «Pets allowed: Pets allowed» thừa nên đề xuất «Allowed»; xem C7 |
+| 230 | Giá trị thú cưng (hàng Nuôi thú cưng) | Cho nuôi | Allowed | máy chủ | C7 duyet |
 | 231 | Giá trị thú cưng | Không nuôi | Not allowed | máy chủ |  |
 | 232 | Giá trị thú cưng | Chỉ thú nhỏ | Small pets only | máy chủ |  |
 | 233 | Giá trị thú cưng | Hỏi chủ nhà | Ask landlord | máy chủ |  |

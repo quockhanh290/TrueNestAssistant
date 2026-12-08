@@ -7,17 +7,19 @@
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
   var esc = UI.esc, I = UI.ICON;
+  var T = UI.T || function (vi, s) { return s ? String(vi).replace(/\{(\w+)\}/g, function (m, k) { return k in s ? s[k] : m; }) : vi; };
+  var TN = UI.TN || function (vi, n, s) { return T(vi, Object.assign({ n: n }, s || {})); }, TK = UI.TK || function (vi) { return vi; }, SV = UI.sv || function (x) { return x; }, reqT = UI.reqText || String;
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
 
   function shell(title, cls, inner, sub) { return '<div class="tn-page v3-page ' + cls + '"><h1 class="' + (sub === undefined ? 'sr-only' : 'v3-h1') + '">' + esc(title) + '</h1>' + (sub === undefined ? '' : '<p class="v3-post-sub" data-sub>' + esc(sub) + '</p>') + inner + '</div>'; }
   function copyOut(text, okMsg) {
-    var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast('Không sao chép được, nhấn giữ chữ để chép'); } else { PF.haptic.success(); UI.toast(okMsg); } };
+    var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast(T('Không sao chép được, nhấn giữ chữ để chép')); } else { PF.haptic.success(); UI.toast(okMsg); } };
     var p = PF.copyText(text);
     if (p && typeof p.then === 'function') p.then(done, function () { done(false); }); else done(true);
   }
-  function titleOf(l) { return String(l.title_plain || l.title || '').trim() || [l.bedroom_label, l.district].filter(Boolean).join(' ') || 'Căn chưa có tiêu đề'; }
+  function titleOf(l) { return String(l.title_plain || l.title || '').trim() || [l.bedroom_label, l.district].filter(Boolean).join(' ') || T('Căn chưa có tiêu đề'); }
   function tierSheet(e) {
-    UI.sheet('Cần nâng cấp gói', function (box, sh) {
+    UI.sheet(T('Cần nâng cấp gói'), function (box, sh) {
       box.innerHTML = UI.tierPrompt(e);
       box.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); });
     });
@@ -32,14 +34,14 @@
   /* V3FIX 27/11 (mau T6): kenh dang chi la lua chon giao dien (may chu chua co API kenh): doi nhan Xem truoc va cach Chia se.
    * Nhom Telegram -> hop chon chat t.me/share/url (PF.openTelegramShare); Facebook / Zalo -> sao chep roi nhac dan vao app. */
   var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['telegram', 'Nhóm Telegram']];
-  App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
+  App.route('/listings/:id/post', function () { return T('Bài đăng'); }, function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
     var channel = 'facebook', photos = null, postFailed = false;
-    ctx.el.innerHTML = shell('Bài đăng', 'v3-post',
-      '<section class="v3-post-cfg v3-post-photos" data-photos hidden><h2 class="v3-post-ct" data-photos-title>Ảnh kèm bài</h2><div class="v3-post-strip" data-photo-strip></div></section>' +
-      '<section class="v3-post-cfg" data-cfg hidden><h2 class="v3-post-ct">Đăng ở đâu</h2>' +
-      '<div class="v3-post-lb">Kênh</div><div class="v3-post-chs" data-channels role="group" aria-label="Kênh"></div>' +
-      '<div class="v3-post-lb">Ngôn ngữ</div><div class="v3-seg v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div></section><div data-body class="v3-post-body"></div>', '');
+    ctx.el.innerHTML = shell(T('Bài đăng'), 'v3-post',
+      '<section class="v3-post-cfg v3-post-photos" data-photos hidden><h2 class="v3-post-ct" data-photos-title>' + esc(T('Ảnh kèm bài ({n})', { n: 0 })) + '</h2><div class="v3-post-strip" data-photo-strip></div></section>' +
+      '<section class="v3-post-cfg" data-cfg hidden><h2 class="v3-post-ct">' + esc(T('Đăng ở đâu')) + '</h2>' +
+      '<div class="v3-post-lb">' + esc(T('Kênh')) + '</div><div class="v3-post-chs" data-channels role="group" aria-label="' + esc(T('Kênh')) + '"></div>' +
+      '<div class="v3-post-lb">' + esc(T('Ngôn ngữ')) + '</div><div class="v3-seg v3-post-langs" data-langs role="tablist" aria-label="' + esc(T('Ngôn ngữ')) + '"></div></section><div data-body class="v3-post-body"></div>', '');
     var subEl = ctx.el.querySelector('[data-sub]'), cfgEl = ctx.el.querySelector('[data-cfg]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     var photosEl = ctx.el.querySelector('[data-photos]'), chEl = ctx.el.querySelector('[data-channels]');
     var phTitleEl = ctx.el.querySelector('[data-photos-title]'), phStripEl = ctx.el.querySelector('[data-photo-strip]');
@@ -49,21 +51,21 @@
       paintPhotos();
     }, function () { subEl.hidden = true; photos = null; paintPhotos(); /* tieu de phu + anh, bo qua loi */ });
 
-    function channelName() { var f = CHANNELS.filter(function (c) { return c[0] === channel; })[0]; return f ? f[1] : channel; }
+    function channelName() { var f = CHANNELS.filter(function (c) { return c[0] === channel; })[0]; return f ? T(f[1]) : channel; }
     /* Anh kem bai: anh cua can (GET /api/listing/<id>), anh dau la anh bia. Chi hien thi: may chu chua co API chon anh cho bai. */
     function paintPhotos() {
       if (!photosEl) return;
       if (photos === null || postFailed) { photosEl.hidden = true; return; }
-      if (phTitleEl) phTitleEl.textContent = 'Ảnh kèm bài (' + photos.length + ')';
+      if (phTitleEl) phTitleEl.textContent = T('Ảnh kèm bài ({n})', { n: photos.length });
       if (phStripEl) phStripEl.innerHTML = photos.length ? photos.map(function (p, i) {
-        return '<span class="v3-post-pt" data-photo><img src="' + esc(p.thumbnail || p.web_url) + '" alt="" loading="lazy">' + (i === 0 ? '<b class="v3-post-cover">Ảnh bìa</b>' : '') + '</span>';
-      }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>Căn chưa có ảnh. Bài sẽ đăng không kèm ảnh.</span></p>';
+        return '<span class="v3-post-pt" data-photo><img src="' + esc(p.thumbnail || p.web_url) + '" alt="" loading="lazy">' + (i === 0 ? '<b class="v3-post-cover">' + esc(T('Ảnh bìa')) + '</b>' : '') + '</span>';
+      }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>' + esc(T('Căn chưa có ảnh. Bài sẽ đăng không kèm ảnh.')) + '</span></p>';
       photosEl.hidden = false;
     }
     function paintChannels() {
       chEl.innerHTML = CHANNELS.map(function (c) {
         var on = c[0] === channel;
-        return '<button type="button" class="v3-chip' + (on ? ' is-on' : '') + '" data-channel="' + c[0] + '" aria-pressed="' + on + '">' + esc(c[1]) + '</button>';
+        return '<button type="button" class="v3-chip' + (on ? ' is-on' : '') + '" data-channel="' + c[0] + '" aria-pressed="' + on + '">' + esc(T(c[1])) + '</button>';
       }).join('');
     }
     paintChannels();
@@ -77,13 +79,13 @@
       if (!text) return;
       PF.haptic.tap();
       if (channel === 'telegram' && PF.canShareText && PF.canShareText() && PF.openTelegramShare('', text)) return;
-      copyOut(text, 'Đã sao chép, mở ' + channelName() + ' rồi dán bài');
+      copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
     }
 
     function paintLangs() {
       langEl.innerHTML = LANGS.map(function (l) {
         var has = langs.indexOf(l[0]) >= 0;
-        return '<button type="button" role="tab" class="v3-post-lg' + (has ? '' : ' is-empty') + '" data-lang="' + l[0] + '" aria-selected="' + (l[0] === lang) + '" aria-pressed="' + (l[0] === lang) + '">' + esc(l[1]) + (has ? '' : '<small>chưa có</small>') + '</button>';
+        return '<button type="button" role="tab" class="v3-post-lg' + (has ? '' : ' is-empty') + '" data-lang="' + l[0] + '" aria-selected="' + (l[0] === lang) + '" aria-pressed="' + (l[0] === lang) + '">' + esc(l[1]) + (has ? '' : '<small>' + esc(T('chưa có')) + '</small>') + '</button>';
       }).join('');
       cfgEl.hidden = false;
     }
@@ -104,17 +106,17 @@
       paintLangs();
       if (!text) {
         /* Loi tu choi cua may chu (goi Free voi ngon ngu tra phi, thieu thong tin...) hien nguyen van ngay trong khoi nay. */
-        return genErr ? (UI.isTier(genErr) ? UI.tierPrompt(genErr) : UI.msg('alert', 'Chưa tạo được bài ' + langName(), esc(UI.errorText(genErr)), '', 'alert'))
-          : UI.emptyState('doc', 'Chưa có bài ' + langName(), 'Bấm Tạo bài đăng để em viết bài từ thông tin căn.');
+        return genErr ? (UI.isTier(genErr) ? UI.tierPrompt(genErr) : UI.msg('alert', T('Chưa tạo được bài {lang}', { lang: langName() }), esc(UI.errorText(genErr)), '', 'alert'))
+          : UI.emptyState('doc', T('Chưa có bài {lang}', { lang: langName() }), T('Bấm Tạo bài đăng để em viết bài từ thông tin căn.'));
       }
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
-      var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>';
-      var banner = (regenNotice ? warn(esc(regenNotice) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>Thông tin căn đã đổi</b>' + regenBtn) : '');
-      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span class="v3-post-ph__r"><span data-prev-channel>' + esc(channelName()) + '</span><button type="button" class="v3-snd-edit" data-edit-post>' + I.pencil(14) + 'Sửa bài</button></span></div>' +
+      var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>' + esc(T('Tạo lại bài')) + '</button>';
+      var banner = (regenNotice ? warn(esc(SV(regenNotice)) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>' + esc(T('Thông tin căn đã đổi')) + '</b>' + regenBtn) : '');
+      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>' + esc(T('Xem trước')) + '</span><span class="v3-post-ph__r"><span data-prev-channel>' + esc(channelName()) + '</span><button type="button" class="v3-snd-edit" data-edit-post>' + I.pencil(14) + esc(T('Sửa bài')) + '</button></span></div>' +
         '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
-        '<p class="v3-post-meta"><span>Ký tự <b class="tn-num">' + chars + '</b></span><span>Dòng <b class="tn-num">' + lines + '</b></span><span>Ngôn ngữ <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
-        (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></p>' : '') +
-        '<p class="v3-post-fn">' + I.doc(16) + '<span>Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.</span></p>';
+        '<p class="v3-post-meta"><span>' + esc(T('Ký tự')) + ' <b class="tn-num">' + chars + '</b></span><span>' + esc(T('Dòng')) + ' <b class="tn-num">' + lines + '</b></span><span>' + esc(T('Ngôn ngữ')) + ' <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
+        (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>' + esc(T('Dùng làm mô tả căn')) + '</button></p>' : '') +
+        '<p class="v3-post-fn">' + I.doc(16) + '<span>' + esc(T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.')) + '</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
       onData: function () { postFailed = false; paintPhotos(); App.refreshChrome(); },
       onError: function () { text = ''; loadedPost = false; postFailed = true; langEl.innerHTML = ''; cfgEl.hidden = true; paintPhotos(); App.refreshChrome(); } });
@@ -124,7 +126,7 @@
       if (busy || !loadedPost || text) return;
       busy = true; genErr = null; App.refreshChrome();
       API.generatePost(id, lang, genKey).then(function () {
-        busy = false; genKey = API.newKey(); PF.haptic.success(); UI.toast('Đã tạo bài ' + langName());
+        busy = false; genKey = API.newKey(); PF.haptic.success(); UI.toast(T('Đã tạo bài {lang}', { lang: langName() }));
         handle.reload();
       }, function (e) {
         busy = false; PF.haptic.error();
@@ -142,7 +144,7 @@
         }, function (e) {
           busy = false; PF.haptic.error();
           if (e.status === 409) {
-            PF.confirm((e.data && e.data.error_vi) || 'Bài đăng đã được sửa tay. Tạo lại?', function (yes) { if (yes) send(true); });
+            PF.confirm(SV((e.data && e.data.error_vi) || T('Bài đăng đã được sửa tay. Tạo lại?')), function (yes) { if (yes) send(true); });
           } else { regenNotice = UI.errorText(e); handle.reload(); }
         });
       }
@@ -153,11 +155,11 @@
       busy = true; PF.haptic.tap(); App.refreshChrome();   /* cờ đặt trước khi tải xem trước: chặn bấm đúp mở hai hộp hỏi */
       API.previewPostDescription(id).then(function (r) {
         var preview = Array.from(r.description || '').slice(0, 200).join('');   /* chi de hien thi; ban xem truoc cua may chu moi la chuan */
-        PF.confirm('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?\n\n' + preview, function (yes) {
+        PF.confirm(T('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?') + '\n\n' + preview, function (yes) {
           if (!yes) { busy = false; App.refreshChrome(); return; }
           API.usePostAsDescription(id).then(function (res) {
             var sync = res.post_sync || {};
-            busy = false; regenNotice = sync.notice_vi || ''; regenNoticeAction = (sync.kept || []).length > 0; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
+            busy = false; regenNotice = sync.notice_vi || ''; regenNoticeAction = (sync.kept || []).length > 0; PF.haptic.success(); UI.toast(T('Đã thay mô tả căn')); handle.reload();
           }, function (e) { busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); handle.reload(); });
         });
       }, function (e) { busy = false; App.refreshChrome(); PF.haptic.error(); UI.toast(UI.errorText(e)); });
@@ -170,16 +172,16 @@
     /* Sua bai: PUT /api/post/<id> { lang, text }. Bai trong / ngon ngu tra phi bi tu choi: hien loi cua may chu trong to. */
     function editPost() {
       PF.haptic.tap();
-      UI.sheet('Sửa bài ' + langName(), function (box, sh) {
-        box.innerHTML = '<label class="v3-post-fld" for="v3-post-text"><span>Nội dung bài</span><textarea id="v3-post-text" class="v3-post-ta" rows="10"></textarea></label>' +
-          '<p class="v3-post-err" role="alert" data-err hidden></p><div class="v3-post-act"><button type="button" class="tn-btn tn-btn--soft" data-cancel>Hủy</button><button type="button" class="tn-btn" data-ok>Lưu bài</button></div>';
+      UI.sheet(T('Sửa bài {lang}', { lang: langName() }), function (box, sh) {
+        box.innerHTML = '<label class="v3-post-fld" for="v3-post-text"><span>' + esc(T('Nội dung bài')) + '</span><textarea id="v3-post-text" class="v3-post-ta" rows="10"></textarea></label>' +
+          '<p class="v3-post-err" role="alert" data-err hidden></p><div class="v3-post-act"><button type="button" class="tn-btn tn-btn--soft" data-cancel>' + esc(T('Hủy')) + '</button><button type="button" class="tn-btn" data-ok>' + esc(T('Lưu bài')) + '</button></div>';
         var ta = box.querySelector('#v3-post-text'), err = box.querySelector('[data-err]'), ok = box.querySelector('[data-ok]');
         ta.value = text;
         box.querySelector('[data-cancel]').addEventListener('click', sh.close);
         ok.addEventListener('click', function () {
           ok.disabled = true; err.hidden = true; PF.haptic.tap();
           API.savePost(id, lang, ta.value).then(function (r) {
-            PF.haptic.success(); regenNotice = r.notice_vi || ''; regenNoticeAction = (r.kept || []).length > 0; sh.close(); UI.toast('Đã lưu bài'); handle.reload();
+            PF.haptic.success(); regenNotice = r.notice_vi || ''; regenNoticeAction = (r.kept || []).length > 0; sh.close(); UI.toast(T('Đã lưu bài')); handle.reload();
           }, function (e) {
             ok.disabled = false; PF.haptic.error();
             err.textContent = UI.errorText(e); err.hidden = false;
@@ -190,9 +192,9 @@
     return {
       buttons: function () {
         if (!loadedPost) return {};
-        if (!text) return { main: { text: 'Tạo bài đăng', onClick: generate, disabled: busy, loading: busy } };
+        if (!text) return { main: { text: T('Tạo bài đăng'), onClick: generate, disabled: busy, loading: busy } };
         /* Mau T6 (bo mau duyet 23/11): nut day = Sao chep bai dang + Chia se; Sua bai nam o dau khung Xem truoc. */
-        return { main: { text: 'Sao chép bài đăng', onClick: function () { copyOut(text, 'Đã sao chép'); } }, secondary: { text: 'Chia sẻ', onClick: share } };
+        return { main: { text: T('Sao chép bài đăng'), onClick: function () { copyOut(text, T('Đã sao chép')); } }, secondary: { text: T('Chia sẻ'), onClick: share } };
       }
     };
   });
@@ -201,15 +203,15 @@
    * /send/review
    * ===================================================================================================== */
   var NATIVE = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' };
-  App.route('/send/review', 'Xem lại', function (ctx) {
+  App.route('/send/review', function () { return T('Xem lại'); }, function (ctx) {
     var q = ctx.query || {}, ids = String(q.ids || '').split(',').filter(Boolean), cid = q.client || '';
     var clientName = '', lang = null, template = 'greet', busy = false, token = null, message = '', edited = false, loaded = false, key = API.newKey(), handle = null;
     if (!ids.length) {
-      ctx.el.innerHTML = shell('Xem lại', 'v3-send-review', UI.emptyState('building', 'Chưa chọn căn nào', 'Chọn căn trước khi gửi cho khách.',
-        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">Mở danh sách căn</a>'));
+      ctx.el.innerHTML = shell(T('Xem lại'), 'v3-send-review', UI.emptyState('building', T('Chưa chọn căn nào'), T('Chọn căn trước khi gửi cho khách.'),
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">' + esc(T('Mở danh sách căn')) + '</a>'));
       return { buttons: function () { return {}; } };
     }
-    ctx.el.innerHTML = shell('Xem lại trước khi gửi', 'v3-send-review', '<div data-review-body></div>', ids.length + ' căn cho 1 khách');
+    ctx.el.innerHTML = shell(T('Xem lại trước khi gửi'), 'v3-send-review', '<div data-review-body></div>', TN('{n} căn cho 1 khách', ids.length));
     var body = ctx.el.querySelector('[data-review-body]');
     var skeleton = UI.skWrap('<div class="v3-snd-list">' + UI.sb('70%', 16) + UI.sb('55%', 16, 'margin-top:10px') + '</div>' + UI.sb('45%', 32, 'margin:14px 0;border-radius:16px') + UI.sb('100%', 160, 'border-radius:14px'));
 
@@ -220,24 +222,24 @@
       var textLimit = Number(d.text_limit) || 1000, rows = {}, cl = d.client || null;
       clientName = cl && cl.name ? String(cl.name) : '';
       (d.listings || []).forEach(function (row) { rows[String(row.id)] = row; });
-      var toHtml = cl ? UI.sec('Gửi cho') + '<div class="v3-snd-to" data-client-card><span class="v3-snd-av" aria-hidden="true">' + esc(Array.from(clientName)[0] || '?') + '</span><span class="v3-snd-tt"><b>' + esc(clientName || 'Khách') + '</b>' + (cl.summary ? '<span>' + esc(cl.summary) + '</span>' : '') + '</span></div>' : '';
-      return toHtml + UI.sec(ids.length + ' căn sẽ gửi') + '<div class="v3-snd-list">' + ids.map(function (rid) {
+      var toHtml = cl ? UI.sec(T('Gửi cho')) + '<div class="v3-snd-to" data-client-card><span class="v3-snd-av" aria-hidden="true">' + esc(Array.from(clientName)[0] || '?') + '</span><span class="v3-snd-tt"><b>' + esc(clientName || T('Khách')) + '</b>' + (cl.summary ? '<span>' + esc(SV(reqT(cl.summary))) + '</span>' : '') + '</span></div>' : '';
+      return toHtml + UI.sec(TN('{n} căn sẽ gửi', ids.length)) + '<div class="v3-snd-list">' + ids.map(function (rid) {
         var row = rows[String(rid)] || {}, price = row.price ? UI.fmtPrice(row.price) : '', age = row.age_days, stale = Number(age) >= 14;
         return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span class="v3-snd-ic">' + (row.photo ? '<img class="v3-snd-img" src="' + esc(row.photo) + '" alt="" loading="lazy">' : I.building(20)) + '</span><span class="v3-snd-nm">' + esc(row.title || rid) + '</span>' +
-          (price || typeof age === 'number' ? '<span class="v3-snd-pr">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + (typeof age === 'number' ? '<small' + (stale ? ' class="is-old"' : '') + '>' + (age > 0 ? age + ' ngày' : 'Hôm nay') + '</small>' : '') + '</span>' : '') +
-          (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">Bỏ</button>' : '') + '</div>';
+          (price || typeof age === 'number' ? '<span class="v3-snd-pr">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + (typeof age === 'number' ? '<small' + (stale ? ' class="is-old"' : '') + '>' + (age > 0 ? T('{n} ngày', { n: age }) : TK('Hôm nay', 'hôm nay')) + '</small>' : '') + '</span>' : '') +
+          (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">' + esc(T('Bỏ')) + '</button>' : '') + '</div>';
       }).join('') + '</div>' +
         ids.map(function (rid) { var r = rows[String(rid)] || {}; return U3.softreqBlock(rid, r.title || '', (d.softreq || {})[String(rid)]); }).join('') +
-        UI.sec('Mẫu tin') + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
-          return '<button type="button" class="tn-chip' + (x.key === template ? ' is-on' : '') + '" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(x.label) + '</button>';
+        UI.sec(T('Mẫu tin')) + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
+          return '<button type="button" class="tn-chip' + (x.key === template ? ' is-on' : '') + '" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(T(x.label)) + '</button>';
         }).join('') + '</div>' +
-        UI.sec('Ngôn ngữ') + '<div class="v3-snd-chips">' + Object.keys(NATIVE).map(function (x) {
+        UI.sec(T('Ngôn ngữ')) + '<div class="v3-snd-chips">' + Object.keys(NATIVE).map(function (x) {
           return '<button type="button" class="tn-chip' + (x === lang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
         }).join('') + '</div>' +
-        '<section class="v3-snd-msg"><div class="v3-post-ph"><span>Lời nhắn</span><span class="v3-snd-acts"><button type="button" class="v3-snd-edit" data-copy>Sao chép</button><button type="button" class="v3-snd-edit" data-edit-msg>' + I.pencil(14) + 'Sửa</button></span></div>' +
-        '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
+        '<section class="v3-snd-msg"><div class="v3-post-ph"><span>' + esc(T('Lời nhắn')) + '</span><span class="v3-snd-acts"><button type="button" class="v3-snd-edit" data-copy>' + esc(T('Sao chép')) + '</button><button type="button" class="v3-snd-edit" data-edit-msg>' + I.pencil(14) + esc(T('Sửa')) + '</button></span></div>' +
+        '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">' + esc(T('Nội dung')) + '</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
         '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p></section>' +
-        (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '') +
+        (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(SV(d.reminder)) + '</span></p>' : '') +
         '<p class="v3-post-fn">' + I.lock(16) + '<span>' + UI.addressText('Khách của __ADDRESS__ thấy ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.') + '</span></p>' +
         '<p class="v3-snd-res" data-result role="status"></p>';
     }
@@ -245,7 +247,7 @@
     function reload() { return handle.reloadQuietly().catch(function () {}); }
     function change(fn) {
       if (!edited) { fn(); return; }
-      PF.confirm('Bỏ nội dung đã sửa?', function (ok) { if (ok) { edited = false; fn(); } });
+      PF.confirm(T('Bỏ nội dung đã sửa?'), function (ok) { if (ok) { edited = false; fn(); } });
     }
     function submit(copy) {
       if (busy) return;
@@ -253,7 +255,7 @@
       /* RANUT 08/12: không bao giờ im lặng -- lời gọi Telegram có lúc mất vài giây, nói rõ đang làm gì. */
       var status = body.querySelector('[data-result]');
       function say(t) { if (status) status.textContent = t; }
-      if (!copy) say('Đang chuẩn bị tin để gửi…');
+      if (!copy) say(T('Đang chuẩn bị tin để gửi…'));
       var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value;
       var p = { listing_ids: ids, lang: lang, template: template, text: message }; if (cid) p.client_id = cid;
       if (token) p.session_token = token;
@@ -265,7 +267,7 @@
       function sent(r, did) {
         busy = false; key = API.newKey();
         var result = body.querySelector('[data-result]');
-        if (result) result.textContent = did === 'copy' ? 'Đã sao chép tin nhắn' : 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách');
+        if (result) result.textContent = did === 'copy' ? T('Đã sao chép tin nhắn') : TN('Đã gửi {n} căn cho {name}', ids.length, { name: r.client_name || TK('khách', 'khách|the') });
         PF.haptic.success(); App.refreshChrome();
       }
       function failed(e) {
@@ -278,24 +280,24 @@
       function done(r) {
         token = r.token || token; message = r.message || message; say('');
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
-          if (!ok) { busy = false; key = API.newKey(); UI.toast('Chưa gửi'); App.refreshChrome(); return; }
+          if (!ok) { busy = false; key = API.newKey(); UI.toast(T('Chưa gửi')); App.refreshChrome(); return; }
           API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);
         })) {
-          UI.toast('Chọn cuộc trò chuyện để gửi');
+          UI.toast(T('Chọn cuộc trò chuyện để gửi'));
           return;
         }
         busy = false; key = API.newKey();
         if (copy) PF.copyText(message);
-        else if (copied) copied.then(function (c) { if (c.ok) UI.toast('Đã sao chép liên kết'); else U3.copySheet('Link của căn', c.text); }, function () {});
+        else if (copied) copied.then(function (c) { if (c.ok) UI.toast(T('Đã sao chép liên kết')); else U3.copySheet(T('Link của căn'), c.text); }, function () {});
         else PF.openTelegramShare(r.url || '', message);
-        if (r.notice) UI.toast(r.notice);
+        if (r.notice) UI.toast(SV(r.notice));
         sent(r, copy ? 'copy' : 'send');
       }
       call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
     }
     U3.bindSoftreq(body);   // SOFTREQ: câu trả lời lưu ngay, không chặn nút gửi
     body.addEventListener('click', function (e) {
-      if (e.target.closest('[data-copy]')) { var tc = body.querySelector('textarea[data-message]'); copyOut(tc ? tc.value : message, 'Đã sao chép tin nhắn'); return; }
+      if (e.target.closest('[data-copy]')) { var tc = body.querySelector('textarea[data-message]'); copyOut(tc ? tc.value : message, T('Đã sao chép tin nhắn')); return; }
       if (e.target.closest('[data-edit-msg]')) { var ta0 = body.querySelector('textarea[data-message]'); if (ta0) ta0.focus(); return; }
       var rem = e.target.closest('[data-remove]');
       if (rem) { if (ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); reload(); } return; }
@@ -314,8 +316,8 @@
     return {
       buttons: function () {
         if (!loaded) return {};
-        return { main: { text: 'Gửi cho ' + (clientName || 'khách'), disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } },
-          secondary: { text: 'Quay lại chọn', disabled: busy, onClick: function () { App.back(); } } };
+        return { main: { text: clientName ? T('Gửi cho {name}', { name: clientName }) : T('Gửi cho khách'), disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } },
+          secondary: { text: T('Quay lại chọn'), disabled: busy, onClick: function () { App.back(); } } };
       }
     };
   });

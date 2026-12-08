@@ -250,7 +250,7 @@
 
   /* N3: dong khach dung chung (danh sach khach, khach hop voi can, chon khach de gui). Co o.to thi la the <a> chạm cả dòng; khong thi la nut (man chon khach). */
   function clientRow(o) {
-    var inner = UI.avatar(o.name || 'Khách', 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || 'Khách') + '</span></span>' +
+    var inner = UI.avatar(o.name || UI.T('Khách'), 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || UI.T('Khách')) + '</span></span>' +
       (o.l2 ? '<span class="v3-cl__l2">' + esc(o.l2) + '</span>' : '') + (o.l3 ? '<span class="v3-cl__l3">' + o.l3 + '</span>' : '') + '</span>' +
       (o.side ? '<span class="v3-cl__side">' + o.side + '</span>' : '');
     if (o.to) return '<a class="v3-cl" href="' + href(o.to) + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
@@ -270,8 +270,8 @@
   function staleToggle(on, staleCount) {
     var n = Number(staleCount) || 0;
     return '<div class="tn-grp tn-stale-tg"><div class="tn-row tn-row--plain v3-stale" data-stale="' + (on ? '0' : '1') + '">' +
-      '<span class="tn-row__lb">Hiện cả căn cũ<span class="tn-row__sub">' + (n ? n + ' căn quá 60 ngày chưa xác nhận' : 'Căn quá 60 ngày chưa xác nhận') + '</span></span>' +
-      '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
+      '<span class="tn-row__lb">' + esc(UI.T('Hiện cả căn cũ')) + '<span class="tn-row__sub">' + esc(n ? UI.TN('{n} căn quá 60 ngày chưa xác nhận', n) : UI.T('Căn quá 60 ngày chưa xác nhận')) + '</span></span>' +
+      '<button type="button" class="switch" role="switch" aria-label="' + esc(UI.T('Hiện cả căn cũ')) + '" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
   }
 
   /* BWFIX3 (Khanh 28/11, phương án B): dòng đầu của một căn ở danh sách căn / Căn hợp / chia sẻ / đầu chi tiết =
@@ -288,11 +288,11 @@
   function softreqBlock(listingId, name, b) {
     if (!b || !b.keys || !b.keys.length) return '';
     var ch = b.choices || {};
-    return '<div class="v3-sr" data-softreq="' + esc(listingId) + '" role="group" aria-label="' + esc(b.title) + '">' +
-      '<div class="v3-sr__h"><b>' + esc(b.title) + '</b>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div><p class="v3-sr__s">' + esc(b.sub) + '</p>' +
+    return '<div class="v3-sr" data-softreq="' + esc(listingId) + '" role="group" aria-label="' + esc(UI.sv(b.title)) + '">' +
+      '<div class="v3-sr__h"><b>' + esc(UI.sv(b.title)) + '</b>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div><p class="v3-sr__s">' + esc(UI.sv(b.sub)) + '</p>' +
       b.keys.map(function (k) {
-        return '<div class="v3-sr__r" data-sr-key="' + esc(k.key) + '"><span class="v3-sr__l">' + esc(k.label) + '</span><span class="v3-sr__c">' +
-          ['y', 'n', 'u'].map(function (a) { return '<button type="button" class="tn-chip' + (k.answer === a ? ' is-on' : '') + '" data-sr-ans="' + a + '" aria-pressed="' + (k.answer === a ? 'true' : 'false') + '">' + esc(ch[a] || a) + '</button>'; }).join('') + '</span></div>';
+        return '<div class="v3-sr__r" data-sr-key="' + esc(k.key) + '"><span class="v3-sr__l">' + esc(UI.T(k.label)) + '</span><span class="v3-sr__c">' +
+          ['y', 'n', 'u'].map(function (a) { return '<button type="button" class="tn-chip' + (k.answer === a ? ' is-on' : '') + '" data-sr-ans="' + a + '" aria-pressed="' + (k.answer === a ? 'true' : 'false') + '">' + esc(UI.T(ch[a] || a)) + '</button>'; }).join('') + '</span></div>';
       }).join('') + '</div>';
   }
   /* Chạm một đáp án = lưu ngay qua API (POST /api/listing/<id>/softreq). Lỗi thì trả nút về như cũ. onSet(listingId, key, answer) cho trang cập nhật bản sao trong bộ nhớ. */
@@ -322,7 +322,7 @@
   function copySheet(title, text) {
     var UI = window.TrueNestUI;
     return UI.sheet(title, function (box) {
-      box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + UI.esc(text) + '</textarea><p class="tn-hint">Nhấn giữ để sao chép</p>';
+      box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + UI.esc(text) + '</textarea><p class="tn-hint">' + UI.esc(UI.T('Nhấn giữ để sao chép')) + '</p>';
       var input = box.querySelector('[data-copy-link-url]');
       input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
     });
