@@ -3,7 +3,8 @@ html[data-shell="wide"] #app.app{display:grid;grid-template-columns:240px minmax
 html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:240px 400px minmax(0,1fr)}
 html[data-shell="wide"] #app>.dk-rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:14px 10px 12px;background:var(--c-surface);border-right:1px solid var(--c-border)}
 html[data-shell="wide"] .dk-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
-html[data-shell="wide"] .dk-mark{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--c-primary);color:var(--c-on-primary);font:700 18px/1 var(--f-num)}
+html[data-shell="wide"] .dk-mark{flex:none;display:block;width:36px;height:36px;color:var(--c-on-primary)}
+html[data-shell="wide"] .dk-mark .bm-bg{fill:var(--c-primary)}
 html[data-shell="wide"] .dk-brand__t{display:flex;flex-direction:column;min-width:0}
 html[data-shell="wide"] .dk-brand__t b{font:600 15px/20px var(--f-body);color:var(--c-text)}
 html[data-shell="wide"] .dk-brand__t small{font:400 12px/16px var(--f-body);color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

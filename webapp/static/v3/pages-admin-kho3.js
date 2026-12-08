@@ -178,7 +178,7 @@
     var body = '<span class="v3-adm-l1"><b>Nhóm ' + (i + 1) + ' · ' + n + ' tin</b><span class="v3-mono' + (waitLate(g.first_seen) ? ' is-late' : '') + '">chờ ' + esc(waitText(g.first_seen)) + '</span></span>' +
       '<span class="v3-adm-l2"><span>' + groupLine2(g) + '</span>' + (g.notified ? '' : '<span class="v3-bd">mới</span>') + '</span>' +
       '<span class="v3-adm-l3">' + esc(first ? first.reason_vi || '' : '') + '</span>';
-    var main = first ? '<button type="button" class="v3-adm-gr__b" data-pair="' + esc(first.a) + '|' + esc(first.b) + '">' + body + '</button>' : '<div class="v3-adm-gr__b">' + body + '</div>';
+    var main = first ? '<button type="button" class="v3-adm-gr__b" data-pair="' + esc(first.a) + '|' + esc(first.b) + '" data-pairs="' + esc((g.pairs || []).map(function (p) { return p.a + '|' + p.b; }).join(',')) + '">' + body + '</button>' : '<div class="v3-adm-gr__b">' + body + '</div>';
     return '<div class="v3-adm-gr">' + thumbs + main + '</div>';
   }
   KHO['/admin/khoreview'] = function (ctx) {
@@ -186,6 +186,7 @@
     var box = ctx.el.querySelector('[data-kr-list]'), groups = [];
     UI.load(box, function () { return API.adminKhoReview(); }, function (data) {
       groups = data.groups || [];
+      KR.groups = groups; if (KR.onGroups) KR.onGroups();   /* ADMINWIDE: dai «Nhom n/N» o man cham cap */
       if (!groups.length) return '';
       var pairs = data.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0);
       return '<div class="v3-adm-cnt"><b>' + groups.length + ' nhóm · ' + pairs + ' cặp chờ chấm</b>' + dataLink('/admin/khoreview/labeled', 'đã chấm ' + (data.labeled || 0)) + '</div>' +
@@ -197,7 +198,7 @@
       var g = ev.target.closest('[data-gal]');
       if (g) { PF.haptic.tap(); openGallery(groups[Number(g.getAttribute('data-gal'))]); return; }
       var p = ev.target.closest('[data-pair]');
-      if (p) { PF.haptic.tap(); var ab = p.getAttribute('data-pair').split('|'); App.go(pairPath(ab[0], ab[1])); }
+      if (p) { PF.haptic.tap(); var ab = p.getAttribute('data-pair').split('|'); (App.goFromList || App.go)(pairPath(ab[0], ab[1])); }
     });
     return { buttons: function () { return {}; } };
   };
@@ -383,13 +384,16 @@
   function priceHtml(v) { var t = fval('price_vnd', v); return t ? esc(t) + '<small>₫</small>' : '—'; }
   function pcol(data, s) {
     var h = data[s], pics = h.photos || [], total = h.photo_count || pics.length;
-    var ph = pics.length ? pics.slice(0, 2).map(function (u, i) {
-      return '<button type="button" data-pg="' + s + ':' + i + '" aria-label="Xem ảnh ' + (i + 1) + ' của ' + sideName(s) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+    var shown = pics.slice(0, 3), common = /chung\s*\d+\s*ảnh/i.test(data.reason_vi || '');
+    var ph = pics.length ? shown.map(function (u, i) {
+      return '<button type="button" data-pg="' + s + ':' + i + '" aria-label="Xem ảnh ' + (i + 1) + ' của ' + sideName(s) + '"><img src="' + esc(u) + '" alt="" loading="lazy">' +
+        (i === 0 && common ? '<u class="v3-adm-pc__tag">Ảnh chung</u>' : '') + '<i class="v3-adm-pc__n">' + (i + 1) + '/' + total + '</i>' +
+        (i === 2 && total > 3 ? '<u class="v3-adm-pc__more">+' + (total - 3) + '</u>' : '') + '</button>';
     }).join('') + '<em>1/' + total + '</em>' : '<span class="v3-adm-pc__none">' + ic('image', 26) + '<small>Chưa có ảnh</small></span>';
     var bed = rowOf(data, 'bedrooms')[s], area = rowOf(data, 'area_m2')[s], dist = rowOf(data, 'district')[s], bld = rowOf(data, 'building_name')[s], st = rowOf(data, 'street')[s];
     var l1 = [bed != null ? bed + 'PN' : '', area != null ? fval('area_m2', area) : '', dist || ''].filter(Boolean).join(' · ');
     var l2 = [bld, st].filter(Boolean).join(' · ');
-    return '<div class="v3-adm-pc"><div class="v3-adm-pc__ph">' + ph + '</div><b class="v3-adm-pc__t">' + sideName(s) + ' · ' + total + ' ảnh</b>' +
+    return '<div class="v3-adm-pc"><div class="v3-adm-pc__ph" data-n="' + Math.min(pics.length, 3) + '">' + ph + '</div><b class="v3-adm-pc__t">' + sideName(s) + ' · ' + total + ' ảnh</b>' +
       '<span class="v3-num v3-adm-pc__p">' + priceHtml(rowOf(data, 'price_vnd')[s]) + '</span>' +
       '<span class="v3-adm-pc__s">' + esc(l1 || '—') + '</span><span class="v3-adm-pc__s">' + esc(l2 || '—') + '</span>' +
       '<span class="v3-adm-pc__s">' + esc(h.broker_name || '') + ' · đăng ' + esc(h.posted_dm || '') + '</span>' +
@@ -412,6 +416,11 @@
     var cls = row.state === 'diff' ? 'diff' : row.state === 'same' ? 'same' : 'one', eff = effSide(row, st);
     return '<div class="v3-adm-cr v3-adm-cr--' + cls + '"><span class="v3-adm-cl">' + esc(row.label_vi) + '</span>' + cellHtml(row, 'a', eff) + cellHtml(row, 'b', eff) + pickHtml(row, eff) + '</div>';
   }
+  function colHead(data, s) {
+    var h = data[s];
+    return '<span>' + sideName(s) + '<small class="v3-adm-ch">' + esc(h.broker_name || '') + ' · đăng ' + esc(h.posted_dm || '') + '</small>' +
+      (h.age_days != null ? '<small class="v3-adm-ch' + (h.age_days >= 14 ? ' is-late' : '') + '">' + h.age_days + ' ngày chưa xác nhận</small>' : '') + '</span>';
+  }
   function cmpTable(data, st) {
     var rows = data.rows.filter(function (r) { return r.state !== 'both_empty' && (!st.onlyDiff || r.state !== 'same'); }), out = '';
     GROUP_ORDER.forEach(function (g) {
@@ -423,10 +432,18 @@
     });
     return out || '<p class="v3-adm-cap">Hai tin khớp hết các trường so sánh.</p>';
   }
+  /* ADMINWIDE 07/12 (Khanh chon cho iPad doc): dai «Nhom n/N ‹ ›» thay cot nhom o khung < 1200px; o >= 1200px an bang CSS. */
+  function stripHtml(a, b) {
+    var gs = KR.groups || [], idx = -1;
+    gs.forEach(function (g, i) { if (idx < 0 && (g.pairs || []).some(function (p) { return p.a === a && p.b === b; })) idx = i; });
+    if (idx < 0) return '';
+    function nb(i, cls, label) { return '<button type="button" class="' + cls + '" data-qs-go="' + i + '" aria-label="' + label + '"' + (i < 0 || i >= gs.length ? ' disabled' : '') + '>' + ic('chevron', 16) + '</button>'; }
+    return '<b>Nhóm ' + (idx + 1) + '/' + gs.length + '</b><span>' + groupLine2(gs[idx]) + ' · ' + (gs[idx].pairs || []).length + ' cặp</span>' + nb(idx - 1, 'is-prev', 'Nhóm trước') + nb(idx + 1, '', 'Nhóm sau');
+  }
   function paintPair(data, st) {
     var picked = pickedCount(data, st), shownSide = sideOfId(data, data.shown), flipTo = shownSide === 'a' ? 'b' : 'a';
     var counts = data.counts || {}, nPh = (data.a.photos || []).length + (data.b.photos || []).length;
-    return '<div class="v3-adm-step"><b>Cặp ' + data.pair.position + '/' + data.pair.total + ' · nhóm</b><span>Chạm ảnh để xem lớn</span></div>' +
+    return '<div class="v3-adm-qs" data-qs>' + stripHtml(data.a.id, data.b.id) + '</div><div class="v3-adm-step"><b>Cặp ' + data.pair.position + '/' + data.pair.total + ' · nhóm</b><span>Chạm ảnh để xem lớn</span></div>' +
       '<div class="v3-adm-pcs">' + pcol(data, 'a') + pcol(data, 'b') + '</div>' +
       (data.reason_vi ? '<div class="v3-adm-why">' + ic('help', 18) + '<span><b>Máy nghi vì</b> ' + esc(data.reason_vi) + '</span></div>' : '') +
       '<div class="v3-adm-shown"><span>Tin hiện trên danh mục: <b>' + sideName(shownSide) + '</b>' + (data.shown_reason_vi ? '<small>' + esc(data.shown_reason_vi) + '</small>' : '') + '</span>' +
@@ -435,7 +452,7 @@
       '<div class="v3-adm-bar2"><span>Chỉ hiện dòng lệch</span><button type="button" class="switch" role="switch" data-dif aria-label="Chỉ hiện dòng lệch" aria-checked="' + (st.onlyDiff ? 'true' : 'false') + '"><i></i></button></div>' +
       '<p class="v3-adm-lgd"><span class="is-d">Lệch (' + (counts.diff || 0) + ')</span><span class="is-g">Một bên trống (' + (counts.one_empty || 0) + ')</span><span>' + ic('lock', 13) + ' Luôn theo tin hiện</span></p>' +
       (picked ? '<div class="v3-adm-sum"><span>Bạn đã chọn <b>' + picked + '</b> trường khác tin hiện</span><button type="button" class="v3-adm-pill" data-reset>Đặt lại theo tin hiện</button></div>' : '') +
-      '<div class="v3-adm-cmp"><div class="v3-adm-cmp__cols"><span></span><span>Tin A</span><span>Tin B</span><span></span></div>' + cmpTable(data, st) + '</div>' +
+      '<div class="v3-adm-cmp"><div class="v3-adm-cmp__cols"><span></span>' + colHead(data, 'a') + colHead(data, 'b') + '<span></span></div>' + cmpTable(data, st) + '</div>' +
       hint('Giá, ngày trống, SĐT và liên hệ luôn theo tin hiện trên danh mục, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi xem trước tin gộp; chưa ghi hay đăng gì.');
   }
   function choicesBody(data, st) {
@@ -458,6 +475,7 @@
       { what: 'cặp tin', skeleton: UI.skWrap('<div class="v3-adm-pcs">' + UI.sb('100%', 230, 'border-radius:18px') + UI.sb('100%', 230, 'border-radius:18px') + '</div><div class="v3-adm-gap">' + UI.sb('100%', 56, 'border-radius:14px') + '</div>'),
         errorHtml: function (e) { data = null; App.refreshChrome(); return failHtml('cặp tin')(e); }, onData: function () { App.refreshChrome(); } });
     function repaint() { box.innerHTML = paintPair(data, st); }
+    KR.onGroups = function () { var q = box.querySelector('[data-qs]'); if (q && data) q.innerHTML = stripHtml(data.a.id, data.b.id); };
     function fail(e) { busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); App.refreshChrome(); }
     function doLabel(label) {
       busy = true; App.refreshChrome();
@@ -475,6 +493,11 @@
         var r = rowOf(data, t[0]);
         if (t[1] === r.default) delete st.choices[t[0]]; else st.choices[t[0]] = t[1];
         repaint(); return;
+      }
+      if ((el = ev.target.closest('[data-qs-go]'))) {
+        var gi = Number(el.getAttribute('data-qs-go')), grp = (KR.groups || [])[gi], fp = grp && (grp.pairs || [])[0];
+        if (fp) { PF.haptic.select(); (App.goFromList || App.go)(pairPath(fp.a, fp.b)); }
+        return;
       }
       if (ev.target.closest('[data-dif]')) { st.onlyDiff = !st.onlyDiff; PF.haptic.select(); repaint(); return; }
       if (ev.target.closest('[data-reset]')) { PF.haptic.tap(); st.choices = {}; repaint(); return; }

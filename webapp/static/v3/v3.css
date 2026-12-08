@@ -1365,3 +1365,5 @@ textarea.kh-field{min-height:76px;resize:vertical}
 
 /* H7 07/12: khoi pheu 3 o, o thu ba (Dat lich xem) rong ca hang nhu mau 01. */
 [data-h7-funnel] > :nth-child(3){grid-column:1 / -1}
+/* ADMINWIDE 07/12: nhãn/đếm ảnh và dòng phụ cột bảng chỉ hiện ở khung rộng (wide3.css); 390 giữ nguyên. */
+.v3-adm-pc__ph>button:nth-of-type(3),.v3-adm-pc__tag,.v3-adm-pc__n,.v3-adm-pc__more,.v3-adm-ch{display:none}

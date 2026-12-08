@@ -40,6 +40,12 @@
   function hasKeys(entry) { return !!(entry && entry.route && entry.route.c && entry.route.c.keys.length > 0); }
   function rootBelow(entry) {
     var found = null;
+    if (isAdminPath(entry.path)) {
+      var aroot = adminListRoot(entry.path);
+      if (!aroot || aroot === entry.path) return null;
+      stack.forEach(function (candidate) { if (candidate !== entry && candidate.path === aroot) found = candidate; });
+      return found;
+    }
     stack.forEach(function (candidate) {
       if (candidate !== entry && isRootEntry(candidate) && entry.path.indexOf(candidate.path + '/') === 0) found = candidate;
     });
@@ -50,8 +56,23 @@
       return route.c.keys.length === 1 && route.pattern.indexOf(path + '/:') === 0 && route.pattern.slice(path.length + 2).indexOf('/') < 0;
     });
   }
+  /* ADMINWIDE 07/12: Quan tri vao khung man lon voi menu cap hai (shell3.js). Danh sach/chi tiet chi o 5 man khai bao duoi day;
+     moi trang /admin/:group khac la mot o chinh. Nhom «goc» la duong /admin/x (toi da 2 doan), bam menu thi reset ngan xep. */
+  var ADMIN_LISTS = [
+    { root: '/admin/brokers', child: /^\/admin\/brokers\/[^/]+$/ },
+    { root: '/admin/pilot', child: /^\/admin\/pilot\/[^/]+$/ },
+    { root: '/admin/ops', child: /^\/admin\/ops\/[^/]+$/ },
+    { root: '/admin/timeline', child: /^\/admin\/timeline\/(?!broker\/)[^/]+\/[^/]+$/ },
+    { root: '/admin/khoreview', child: /^\/admin\/khoreview\/[^/]+\/[^/]+(\/merge|\/preview)?$/ }
+  ];
+  function isAdminPath(path) { return path === '/admin' || String(path).indexOf('/admin/') === 0; }
+  function adminListRoot(path) {
+    for (var i = 0; i < ADMIN_LISTS.length; i++) if (path === ADMIN_LISTS[i].root || ADMIN_LISTS[i].child.test(path)) return ADMIN_LISTS[i].root;
+    return null;
+  }
+  function isAdminListRoot(entry) { return !!(entry && adminListRoot(entry.path) === entry.path); }
   function shellAllowed(path) {
-    return !!(PF.isWide && PF.isWide() && !opsMode && !isRenterPath(path) && path.indexOf('/admin') !== 0 &&
+    return !!(PF.isWide && PF.isWide() && !opsMode && !isRenterPath(path) &&
       ['/welcome', '/terms', '/groupgate', '/accountblocked', '/trial'].indexOf(path) < 0);
   }
   function shellOn() { return !!(doc.documentElement && doc.documentElement.getAttribute('data-shell') === 'wide'); }
@@ -101,7 +122,11 @@
      * khong phu thuoc ngon ngu, thay "Trang" tieng Viet ma khach en/ru/zh/ko tung thay khi lenh lay chu con cho. */
     title = String(title || 'TrueNest');
     /* WIDE 07/12 §12.5 + §13.4: o danh sach ghi dung nhan rail; o chi tiet khong ghi ten app. */
-    if (shellOn() && isRootEntry(entry) && hasDynamicChild(entry.path)) {
+    if (shellOn() && isAdminPath(entry.path) && isAdminListRoot(entry) && root.TrueNestWideShell && root.TrueNestWideShell.adminLabel) {
+      var alabel = root.TrueNestWideShell.adminLabel(entry.path);
+      if (alabel) title = alabel;
+    }
+    if (shellOn() && !isAdminPath(entry.path) && isRootEntry(entry) && hasDynamicChild(entry.path)) {
       var label = navLabel(entry.path);
       if (label) title = label;
     }
@@ -171,7 +196,7 @@
         b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
         bar.appendChild(b);
       });
-      var wideHeader = shellOn() && entry.el.querySelector('.tn-page-header');
+      var wideHeader = shellOn() && !entry.el.querySelector('.v3-adm-pair') && entry.el.querySelector('.tn-page-header');   /* ADMINWIDE: 3 nut cham cap ghim day o chi tiet */
       (wideHeader || entry.el).appendChild(bar);
       if (!shellOn()) entry.el.className += ' view--has-actionbar';
       /* offsetHeight includes the actual safe-area padding: content always
@@ -253,12 +278,21 @@
   /* §12.3: an BackButton o goc muc va o chi tiet con truc tiep ngay tren danh sach; hien khi sau hon. */
   function wideBackHidden(e) {
     if (!shellOn()) return false;
+    if (isAdminPath(e.path)) {
+      if (stack.length === 1) return true;   /* menu cap hai thay vai tro quay lai */
+      var alist = rootBelow(e);
+      return !!(alist && stack.indexOf(e) === stack.indexOf(alist) + 1 && adminListRoot(e.path) !== null);
+    }
     if (stack.length === 1 && isRootEntry(e)) return true;
     var list = rootBelow(e), at = stack.indexOf(e);
     return !!(list && hasKeys(e) && at === stack.indexOf(list) + 1 && e.path.slice(list.path.length + 1).indexOf('/') < 0);
   }
   /* §12.1: duong dan con co tham so ma ngan xep chua co goc muc -> goc muc la tien to tinh dai nhat cua mau route. */
   function parentRoutePath(entry) {
+    if (isAdminPath(entry.path)) {
+      var aroot = adminListRoot(entry.path);
+      return aroot && aroot !== entry.path ? aroot : null;
+    }
     if (!hasKeys(entry) || !entry.route.pattern) return null;
     var segs = entry.route.pattern.split('/'), out = [];
     for (var i = 1; i < segs.length; i++) { if (segs[i].charAt(0) === ':') break; out.push(segs[i]); }
@@ -269,6 +303,16 @@
   }
   /* §12.2: danh sach dung mot minh -> mo dong [data-go] dau tien tro toi route con L.path/:xxx bang replace. */
   function firstChildTarget(list) {
+    if (isAdminPath(list.path)) {
+      var anodes = list.el.querySelectorAll('[data-go],[data-pair]');
+      for (var k = 0; k < anodes.length; k++) {
+        var pair = anodes[k].getAttribute('data-pair'), ab = pair ? pair.split('|') : null;
+        var araw = ab ? '/admin/khoreview/' + encodeURIComponent(ab[0]) + '/' + encodeURIComponent(ab[1]) : anodes[k].getAttribute('data-go');
+        var apath = splitPathQuery(araw).path;
+        if (adminListRoot(apath) === list.path && apath !== list.path && !/\/(merge|preview)$/.test(apath)) return araw;
+      }
+      return null;
+    }
     var nodes = list.el.querySelectorAll('[data-go]');
     for (var i = 0; i < nodes.length; i++) {
       var raw = nodes[i].getAttribute('data-go'), path = splitPathQuery(raw).path, m = match(path);
@@ -323,7 +367,7 @@
         list = parent;
       }
     }
-    if (enabled && !list && isRootEntry(e) && hasDynamicChild(e.path)) { list = e; empty = true; }
+    if (enabled && !list && (isAdminPath(e.path) ? isAdminListRoot(e) : (isRootEntry(e) && hasDynamicChild(e.path)))) { list = e; empty = true; }
     if (enabled) doc.documentElement.setAttribute('data-shell', 'wide');
     else doc.documentElement.removeAttribute('data-shell');
     stack.forEach(function (s) {
@@ -339,7 +383,7 @@
       var next = titleFor(s, s.titleData);
       if (node.textContent !== next) node.textContent = next;
     });
-    if (root.TrueNestWideShell) root.TrueNestWideShell.sync({ enabled: enabled, empty: empty, active: list ? list.path : e.path });
+    if (root.TrueNestWideShell) root.TrueNestWideShell.sync({ enabled: enabled, empty: empty, active: list ? list.path : e.path, admin: enabled && isAdminPath(e.path) });
     if (enabled && empty && top() === list && stack.length === 1) scheduleAutoOpen(list);
   }
 
@@ -484,7 +528,8 @@
       /* WIDE §3: di toi mot goc muc KHAC muc hien tai thi reset ngan xep nhu bam rail */
       if (shellOn() && top() && shellAllowed(path)) {
         var m0 = match(path), cur0 = top(), sec = rootBelow(cur0) || (isRootEntry(cur0) ? cur0 : null);
-        if (m0 && m0.route.c.keys.length === 0 && hasDynamicChild(path) && (!sec || sec.path !== path)) return App.openRoot(path);
+        if (m0 && m0.route.c.keys.length === 0 && hasDynamicChild(path) && (!sec || sec.path !== path) && !isAdminPath(path)) return App.openRoot(path);
+        if (isAdminPath(path) && isAdminPath(cur0.path) && /^\/admin(\/[^/]+)?$/.test(path) && cur0.path !== path) return App.openRoot(path);
       }
       leave();
       PF.push(path, { i: stack.length });
