@@ -460,7 +460,7 @@ def join_welcome(uid, bot=None):
     from core import config
     from db.brokers import broker_pronoun
     pn = broker_pronoun(uid)
-    text = gt.TEXTS["JOIN_WELCOME"]["vi"].replace("{Bạn}", pn.capitalize()).replace("{bạn}", pn)
+    text = gt.TEXTS["JOIN_WELCOME"]["vi"].replace("{Pn}", pn.capitalize()).replace("{pn}", pn)
     username = (getattr(config, "BOT_USERNAME", "") or getattr(bot, "username", "") or "").strip().lstrip("@").strip()
     if not username:
         return text, None
@@ -491,7 +491,7 @@ async def on_member_update(update, context):
     clear_cache(uid)
     try:
         from db import group_status
-        group_status.record(uid, True, source="chat_member")
+        group_status.record(uid, True)
     except Exception:  # noqa: BLE001 - the greeting matters more than the admin-page status
         log.warning("groupgate: status of %s not recorded", mask_id(uid), exc_info=True)
     try:

@@ -57,9 +57,9 @@ TEXTS = {
         "en": "Contact TrueNest to join.",
     },
     # Khanh duyệt 08/12 (nguyên văn, chỉ tiếng Việt): private message when a broker joins the test group.
-    # {Bạn} = the broker's address, capitalised ({bạn} lower case; «bạn» when no pronoun is chosen). One button.
+    # {Pn} = the broker's address capitalised, {pn} lower case («bạn» when no pronoun is chosen); Khanh's {Bạn}/{bạn}. One button.
     "JOIN_WELCOME": {
-        "vi": "TrueNest đã mở cho {bạn} rồi ạ. {Bạn} bấm «Bắt đầu» để em hướng dẫn đăng căn đầu tiên nhé.",
+        "vi": "TrueNest đã mở cho {pn} rồi ạ. {Pn} bấm «Bắt đầu» để em hướng dẫn đăng căn đầu tiên nhé.",
     },
     "JOIN_START_BUTTON": {"vi": "Bắt đầu"},
     # Ops bot, once per process: the switch is on but no group id was entered, so every broker is blocked.

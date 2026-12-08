@@ -48,7 +48,7 @@ RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("webapp/broker_text.py", "<module:CONSENT_EN>"),     # list-style code "anh" = large photo layout, not an address
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}
-CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),
+CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"), ("bot.py", "_onboard2_greeting"),
                 ("bot.py", "onboard2_pronoun_cb"), ("bot.py", "onboard_pronoun_cb"),
                 ("bot.py", "_handle_onboarding")}
 GROUP_FUNCS = {("db/pilot_bugs.py", "_draft_text")}

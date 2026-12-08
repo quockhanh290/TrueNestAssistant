@@ -42,7 +42,8 @@ def test_a_type_handler_group_has_no_dead_handler_behind_it():
     app = _real_app()
     for group, handlers in sorted(app.handlers.items()):
         for i, h in enumerate(handlers):
-            if isinstance(h, TypeHandler) and h.type is Update:
+            # exact class: GuestHandler (a subclass) overrides check_update and matches guest updates only
+            if type(h) is TypeHandler and h.type is Update:
                 names = [getattr(x.callback, "__name__", str(x)) for x in handlers]
                 assert i == 0 and len(handlers) == 1, (group, names)
 
