@@ -149,7 +149,10 @@ def test_ask_gives_every_broker_with_the_home_a_proposal_and_a_shortlist_row(app
     assert sorted((r["broker_id"], r["listing_id"]) for r in rw.shortlist(rid)) == sorted([(L, a), (T, b)])
     assert str(answer.get("next", "")).endswith("/offers/" + rid), answer
     offers = app.call("GET", OFFERS + rid, uid=RENTER_TG)[1]
-    homes = [d for d in walk_dicts(offers) if "key" in d and "price_vnd" in d]
+    # OFFERBAL 07/12 (spec 2.2.2): each home now carries `copies` (other brokers' copies, same key/price_vnd shape);
+    # those are not homes of their own, so drop them before counting
+    copy_ids = {id(c) for d in walk_dicts(offers) for c in (d.get("copies") or []) if isinstance(c, dict)}
+    homes = [d for d in walk_dicts(offers) if "key" in d and "price_vnd" in d and id(d) not in copy_ids]
     # OFFERDEDUP (Khanh 12/11): the offers page shows one real home once, the cheapest ticked copy (both stay shortlisted above)
     assert len(homes) == 1 and homes[0]["in_shortlist"] and homes[0]["price_vnd"] == 10_500_000, homes
     status, sent = post_times(app, rid)                       # the existing CB3 step works on top of it
