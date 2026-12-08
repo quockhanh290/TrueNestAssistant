@@ -174,3 +174,24 @@ Không có lớp tự answer chung; 234/256 hàm answer trước việc gửi/AI
 - Thời gian bot bấm → trả lời: không có log để đo.
 
 Tệp đo (scratchpad phiên): `stat.py` (phân vị log), `prof2.py`/`prof3.py` (đo hàm có/không dùng lại kết nối).
+
+---
+
+## Cập nhật 08/12 — đính chính và trạng thái sửa
+
+**Đính chính:** câu «mini app nạp 74 tệp tuần tự mất 1,6 giây» **rút lại**. Con số đó đo khi khung trình duyệt bị ẩn (trình duyệt hãm trang chạy nền). Đo lại với khung hiện: lần gọi API đầu tiên sau 229–429 ms (bộ nhớ đệm ấm). Không sửa bộ nạp.
+
+**Đã sửa trên nhánh claude/distracted-rubin-4771aa** (chưa push, chưa deploy, số staging sau sửa chưa đo):
+
+| Việc | Trước | Sau (đo trên bản sao DB, máy Windows) | Commit |
+|---|---|---|---|
+| Webapp mở lại kết nối SQLite mỗi truy vấn (đọc lại 264 trigger) | >10 lần mở kết nối/request | ≤3 lần/request | 9ac1dca9 |
+| Chi tiết căn tính lại khoá tên đường mỗi lần mở | 174 ms | 47 ms | c36905a2 |
+| Nút mini app v3 chết / im lặng / bấm đúp (14 trang) | lỗi không báo, bấm đúp gửi 2 lần | có thông báo + rung, khoá khi đang chờ | 98c95543 |
+| Nhóm G: chọn 3 căn ở khổ rộng chỉ gửi 1 | trang chia sẻ có 1 căn | gửi đủ căn đã chọn; dòng không gửi được báo lý do | 5411a489 |
+| Viết bài FB chờ giả | chờ ngẫu nhiên + 2 lần chờ 1 s | báo «đang viết» ngay, không chờ giả | 7fe2f1d6 |
+| Nút inline bot không trả lời / im lặng khi lỗi | vòng quay tới khi hết hạn | trả lời ngay; lỗi thì nhắn MG | 67ed185f |
+
+**Chưa làm:** nhả bước chờ (`release_pending_steps`) — rủi ro cao, để lượt riêng. Thời gian phản hồi bot không đo được (không có log thời gian).
+
+**Câu chữ mới cần Khanh duyệt:** «Em chưa xử lý được nút vừa bấm, {bạn} bấm lại giúp em nhé.»; câu mời hỏi khách thất bại (INVITE_FAILED_TEXT); «Căn này chưa gửi được: cần đang đăng, có giá và có ảnh.»; «Mục này đã được xử lý rồi ạ.» dùng lại cho nút cầu cũ.
