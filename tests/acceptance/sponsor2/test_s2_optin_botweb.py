@@ -193,7 +193,7 @@ def test_bot_button_and_mini_app_agree(rw, app, state):
 
 def test_pick_screen_lists_eligible_and_greyed_listings_with_the_short_gap_text(rw, app):
     rid, mr, ids, lid = rw.ready(credits=7)
-    thin = rw.home(B1, 11_000_000)
+    thin = rw.good_home(B1, 11_000_000)      # a full listing, then only the area is removed
     rw.set_parsed(thin, area_m2=None)
     status, pick = app.call("GET", "/api/sponsor/pick/%s" % mr, uid=B1, token=BROKER_TOKEN)
     assert status == 200 and pick.get("state") == "ok", pick

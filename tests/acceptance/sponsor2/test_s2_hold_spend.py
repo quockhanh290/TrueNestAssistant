@@ -104,11 +104,11 @@ def test_a_failed_ledger_write_never_breaks_the_renter_page_and_is_retried(rw, m
 
     def boom(*a, **k):
         raise sqlite3.OperationalError("database is locked")
-    monkeypatch.setattr(credit, "spend", boom)
-    body, code = rw.open_home(rid, key)
-    assert code == 200, body
-    assert rw.holds(B1)[0]["status"] == "held"
-    monkeypatch.undo()
+    with monkeypatch.context() as m:      # undo only this patch, not the harness's DB_PATH/clock patches
+        m.setattr(credit, "spend", boom)
+        body, code = rw.open_home(rid, key)
+        assert code == 200, body
+        assert rw.holds(B1)[0]["status"] == "held"
     assert rw.open_home(rid, key)[1] == 200
     assert rw.holds(B1)[0]["status"] == "spent"
     assert len([r for r in rw.ledger(B1) if r["kind"] == "spend"]) == 1
