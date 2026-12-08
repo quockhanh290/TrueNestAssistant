@@ -816,7 +816,7 @@
     if (!a) return '';
     var sent = Number(a.sent_count) || 0, views = Number(a.page_views) || 0, vw = Number(a.viewing_count) || 0;
     if (!sent && !views && !vw) return '';
-    return '<div class="tn-card tn-activity">' + esc(T('Đã gửi {sent} lần · {views} lượt xem trang · {vw} lịch hẹn', { sent: sent, views: views, vw: vw })) + '</div>';
+    return '<div class="tn-card tn-activity">' + esc([T('Đã gửi {n} lần', { n: sent }), TN('{n} lượt xem trang', views), TN('{n} lịch hẹn', vw)].join(' · ')) + '</div>';
   }
   function detailPetLabel(d) {
     var policy = String(d.pet_policy || '').toLowerCase();

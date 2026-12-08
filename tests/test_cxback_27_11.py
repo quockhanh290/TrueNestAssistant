@@ -101,7 +101,8 @@ def _gap(values):
     node = shutil.which("node")
     if not node:
         pytest.skip("không có node")
-    js = _fn(CANXEM3.read_text(encoding="utf-8"), "gapText") + \
+    stub = "function T(s, o) { return s.replace(/\\{(\\w+)\\}/g, (m, k) => o[k]); }\n"
+    js = stub + _fn(CANXEM3.read_text(encoding="utf-8"), "gapText") + \
         "\nconsole.log(JSON.stringify(" + json.dumps(values) + ".map(gapText)));"
     out = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
     return dict(zip(values, json.loads(out.stdout)))
@@ -120,5 +121,5 @@ def test_gap_text_reads_in_minutes_and_hours():
 def test_stray_hint_no_longer_prints_raw_seconds():
     src = CANXEM3.read_text(encoding="utf-8")
     assert not re.search(r"gap_s\s*\+\s*'\s*giây", src), "còn chỗ nối gap_s với chữ 'giây'"
-    assert re.search(r"'Bài gần nhất cách '\s*\+\s*gapText\(\s*d\.no_suggest_reason\.nearest_gap_s\s*\)", src)
-    assert re.search(r"'Bot gợi ý sẵn · sau bài '\s*\+\s*gapText\(\s*d\.suggest\.gap_s\s*\)", src)
+    assert re.search(r"T\(\s*'Bài gần nhất cách \{gap\}\.'\s*,\s*\{\s*gap:\s*gapText\(\s*d\.no_suggest_reason\.nearest_gap_s\s*\)", src)
+    assert re.search(r"T\(\s*'Bot gợi ý sẵn · sau bài \{gap\}'\s*,\s*\{\s*gap:\s*gapText\(\s*d\.suggest\.gap_s\s*\)", src)

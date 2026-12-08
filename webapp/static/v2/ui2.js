@@ -67,6 +67,67 @@
   /** So phong tam: "2WC" (vi) | "2 baths" / "1 bath" (en). */
   function bath(n) { return LANG === 'en' ? TN('{n}WC', n) : n + 'WC'; }
 
+  /** TK('Khách', 'Quản lý khách'): tieng Viet hien chu dau, tieng Anh tra theo khoa thu hai (khi mot chu Viet can hai ban dich). */
+  function TK(vi, key, slots) {
+    var en = LANG === 'en' ? root.TrueNestI18nEN[key] : null;
+    return fill(typeof en === 'string' ? en : vi, slots);
+  }
+  function lcFirst(s) { s = String(s); return s.charAt(0).toLowerCase() + s.slice(1); }
+  function ucFirst(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** "1,5tr" -> "1.5M" (tieng Anh); "500k" giu nguyen. */
+  function moneyEn(s) { return String(s).replace(/(\d+(?:[.,]\d+)?)\s?tr\b/g, function (m, n) { return n.replace(',', '.') + 'M'; }); }
+  /** Tom tat nhu cau khach may chu ghep san ("2PN hoặc 3PN Hai Chau khoảng 12,5tr"): en doi PN, tr, hoặc, khoảng; vi giu nguyen. */
+  function reqText(text) {
+    var s = String(text == null ? '' : text);
+    if (LANG !== 'en') return s;
+    s = bed(s).replace(/(\d+(?:[.,]\d+)?)tr-(\d+(?:[.,]\d+)?)tr\b/g, function (m, a, b) { return a.replace(',', '.') + '–' + b.replace(',', '.') + 'M'; });
+    return moneyEn(s).replace(/\bhoặc\b/g, 'or').replace(/\bkhoảng\s+/g, '~');
+  }
+  function fitPart(p) {
+    if (typeof root.TrueNestI18nEN[p] === 'string') return T(p);
+    var v = /^view (.+)$/.exec(p);
+    if (v) return T('view {label}', { label: lcFirst(T(ucFirst(v[1]))) });
+    return lcFirst(T(ucFirst(p)));
+  }
+  function dmEn(d, m) { return String(+d) + ' ' + MONTHS_EN[+m - 1]; }
+  /* Cau may chu ghep san dai tu/so/ngay/ten: nhan dang bang mau roi dung khuon T() (BROKER-EN nhom 4). Moi dong: [mau, khoa, ham lay tham so, ten tham so dem so it/nhieu]. */
+  var SV_RULES = [
+    [/^Vượt ngân sách khoảng (.+)$/, 'Vượt ngân sách khoảng {amount}', function (m) { return { amount: moneyEn(m[1]) }; }],
+    [/^đã gửi ngày (\d{2})\/(\d{2})$/, 'đã gửi ngày {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
+    [/^đăng (\d{2})\/(\d{2})$/, 'đăng {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
+    [/^Khớp: (.+)$/, 'Khớp: {items}', function (m) { return { items: m[1].split(', ').map(fitPart).join(', ') }; }],
+    [/^Từ tầng (\d+) trở lên$/, 'Từ tầng {n} trở lên', function (m) { return { n: m[1] }; }],
+    [/^Khách cần thêm: (.+) — trả lời khi gửi căn\.$/, 'Khách cần thêm: {labels} — trả lời khi gửi căn.', function (m) { return { labels: m[1].split(', ').map(function (x) { return T(x); }).join(', ') }; }],
+    [/^Mỗi lần chỉ gửi tối đa (\d+) căn nhé\.$/, 'Mỗi lần chỉ gửi tối đa {max} căn nhé.', function (m) { return { max: m[1] }; }],
+    [/^Khách này đã hủy\. \S+ mở lại khách trước rồi mới đặt lịch, ghi giao dịch hay gửi căn nhé\.$/, 'Khách này đã hủy. __ADDRESS__ mở lại khách trước rồi mới đặt lịch, ghi giao dịch hay gửi căn nhé.', function () { return {}; }],
+    [/^\S+ dùng nút Hủy khách để xác nhận nhé\.$/, '__ADDRESS__ dùng nút Hủy khách để xác nhận nhé.', function () { return {}; }],
+    [/^giống (.+)$/, 'giống {label}', function (m) { return { label: titleText(m[1]) }; }],
+    [/^bỏ (.+)\?$/, 'bỏ {old}?', function (m) { return { old: titleText(m[1]) }; }],
+    [/^Ảnh cho (.+)\?$/, 'Ảnh cho {label}?', function (m) { return { label: titleText(m[1]) }; }],
+    [/^(\d+) loại căn$/, '{n} loại căn', function (m) { return { n: m[1] }; }, 'n'],
+    [/^thiếu (\d+) mục$/, 'thiếu {n} mục', function (m) { return { n: m[1] }; }, 'n'],
+    [/^còn hỏi: (.+)$/, 'còn hỏi: {fields}', function (m) { return { fields: m[1].split(', ').map(function (x) { var dots = /…$/.test(x); x = x.replace(/…$/, ''); return (x ? T(x) : '') + (dots ? '…' : ''); }).join(', ') }; }],
+    [/^Để sau lúc (\d{1,2}:\d{2})$/, 'Để sau lúc {hhmm}', function (m) { return { hhmm: m[1] }; }],
+    [/^(\d+) ảnh$/, '{n} ảnh', function (m) { return { n: m[1] }; }, 'n'],
+    [/^\S+ đang có (\d+) bài chờ ảnh rồi nên em chưa giữ thêm được bài này: ([\s\S]+?)\.\s*Em bỏ bài cũ nhất \(([\s\S]+)\) để giữ bài mới nhé\?$/,
+      '__ADDRESS__ đang có {max} bài chờ ảnh rồi nên em chưa giữ thêm được bài này: {new}. Em bỏ bài cũ nhất ({old}) để giữ bài mới nhé?',
+      function (m) { return { max: m[1], new: titleText(m[2]), old: titleText(m[3]) }; }],
+    [/^Đang có (\d+) bài chờ ảnh rồi ạ\. Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé\.$/, 'Đang có {max} bài chờ ảnh rồi ạ. Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé.', function (m) { return { max: m[1] }; }],
+    [/^Tin này em thấy (.+), nên chưa nhận được ạ\.$/, 'Tin này em thấy {reason}, nên chưa nhận được ạ.', function (m) { return { reason: T(m[1]) }; }]
+  ];
+  /** Dich cau do may chu ghep san (gia tri, ngay, dai tu): bang chinh xac truoc, roi mau SV_RULES; khong khop thi giu nguyen. */
+  function sv(s) {
+    s = s == null ? '' : String(s);
+    if (LANG !== 'en' || !s) return s;
+    var hit = root.TrueNestI18nEN[s];
+    if (typeof hit === 'string') return hit;
+    for (var i = 0; i < SV_RULES.length; i++) {
+      var r = SV_RULES[i], m = r[0].exec(s);
+      if (m) { var args = r[2](m); return r[3] ? TN(r[1], args[r[3]], args) : T(r[1], args); }
+    }
+    return s;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -390,7 +451,7 @@
     var serverText = d.error_vi;
     if (typeof serverText === 'string' && serverText.trim() &&
         !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&
-        !/^HTTP\s+\d+\b/i.test(serverText.trim())) { serverText = T(serverText); return serverText; }   /* BROKER-EN: dich cau may chu; giu 'return serverText;' cho pha thu cua test_v2_errors */
+        !/^HTTP\s+\d+\b/i.test(serverText.trim())) { serverText = sv(serverText); return serverText; }   /* BROKER-EN: dich cau may chu; giu 'return serverText;' cho pha thu cua test_v2_errors */
     if (e.status === 413) return addressText(ERROR_TEXT.too_large);
     if (e.status === 415) return addressText(ERROR_TEXT.unsupported_media_type);
     if (e.status === 500 || e.status === 502 || e.status === 503) return addressText(ERROR_TEXT.server_error);
@@ -1062,7 +1123,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
-    T: T, TN: TN, dayShort: dayShort, lang: lang, bed: bed, bath: bath, isoDay: isoDay, availText: availText, titleText: titleText,
+    T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, isoDay: isoDay, availText: availText, titleText: titleText,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

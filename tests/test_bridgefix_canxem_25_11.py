@@ -151,7 +151,7 @@ def test_static_rules_pages_canxem():
     assert not re.findall(r"#[0-9a-fA-F]{3,6}\b", src), "màu chỉ qua token"
     assert "fetch(" not in src and "window.Telegram" not in src
     assert "Chọn bài này" in src, "F11: bảng chọn bài có nút 'Chọn bài này'"
-    assert len(re.findall(r"text:\s*'Ghép vào bài'", src)) == 1, "F11: đúng một nút đáy 'Ghép vào bài'"
+    assert len(re.findall(r"text:\s*(?:T\(\s*)?'Ghép vào bài'", src)) == 1, "F11: đúng một nút đáy 'Ghép vào bài'"
 
 
 # ------------------------------------------------------------------ v3 bộ chạy node
