@@ -730,7 +730,17 @@ def _viewing_item(v, listings, flags=None, *, photo_token=None):
         v.get("broker_id"), v.get("listing_ids") or [], photo_token=photo_token)
     booking = db.share.booking_for_viewing(v.get("id"))
     released = db.share.released_contact_for_viewing(v.get("id"))
+    # BOOKALL 08/12: the answer for each home of the visit (pending / ok) and whether it waited > 2 awake hours
+    from db import viewing_listings
+    states = viewing_listings.states_map(v["id"]) if v.get("id") else {}
+    for home in homes:
+        home["state"] = states.get(home.get("id")) or "pending"
+    late = (v.get("status") == "pending" or "pending" in states.values()) and viewing_listings.is_late(
+        v.get("created_at") or 0)
     return {
+        "listing_states": {lid: states.get(lid) or "pending" for lid in v.get("listing_ids") or []},
+        "late": bool(late),
+        "confirmed_at": v.get("confirmed_at"),
         "preferred_band": band,
         "band_hours": _band_hours(v) if band and v.get("status") == "pending" else [],
         "id": v["id"],
@@ -834,13 +844,32 @@ def confirm_viewing_api(broker_id, viewing_id, data=None):
     Body {} (booking without a part of the day) or {"time": "HH:MM"} (the hour the broker picks
     inside the booked part of the day)."""
     data = data or {}
-    unknown = set(data) - {"time"}
+    unknown = set(data) - {"time", "listings"}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    ok_ids = data.get("listings")        # BOOKALL 08/12: homes whose owner agreed (None = all)
+    if ok_ids is not None and not isinstance(ok_ids, list):
+        raise db.FieldError("listings", "bad_type")
     return _viewing_write_response(
         broker_id, write_core.confirm_viewing(
-            broker_id, viewing_id, source="web", hour=data.get("time")))
+            broker_id, viewing_id, source="web", hour=data.get("time"), ok_listing_ids=ok_ids))
+
+
+def answer_viewing_listing_api(broker_id, viewing_id, listing_id, data=None):
+    """POST /api/viewing/<id>/listing/<listing>/answer {ok: true|false} — BOOKALL 08/12: answer ONE home of a visit
+    (a home the guest added to a fixed visit). false = it cannot be seen; the last home gone closes the visit."""
+    data = data or {}
+    if set(data) - {"ok"} or not isinstance(data.get("ok"), bool):
+        raise db.FieldError("ok", "required")
+    result = write_core.answer_viewing_listing(broker_id, viewing_id, listing_id, data["ok"], source="web")
+    if not result.get("ok"):
+        if result.get("kind") == "listing_not_in_viewing":
+            return {"error": result["kind"], "error_vi": result["text_vi"]}, 404
+        return _viewing_refusal_response(result)
+    if data["ok"]:
+        db.share.mark_share_confirmed(viewing_id, listing_id=listing_id)
+    return _viewing_write_response(broker_id, result)
 
 
 def reschedule_viewing_api(broker_id, viewing_id, data):

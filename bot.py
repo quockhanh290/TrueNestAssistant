@@ -2144,7 +2144,10 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_xrent.xrent_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
-        if act in ("cf", "cfh", "rs", "dc"):
+        if act in ("lok", "lno"):      # BOOKALL 08/12: answer one home of a visit
+            await feat_viewings.vw_listing_action(update.callback_query, ctx,
+                                                  update.callback_query.from_user.id, act, payload)
+        elif act in ("cf", "cfh", "rs", "dc"):
             await feat_viewings._vw_card_action(update.callback_query, ctx,
                                                 update.callback_query.from_user.id, act, payload)
         elif act == "ok":

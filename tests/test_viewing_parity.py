@@ -131,19 +131,19 @@ def test_past_and_far_times_are_refused_on_bot_and_web_without_a_row():
     assert got == (past, 400, "in_the_past", past, far, 400, "too_far", True)
 
 
-# --------------------------------------------- plan test 2: four listings
-def test_four_listings_are_refused_on_bot_and_web():
+# --------------------------------------------- plan test 2: too many listings (cap 5, BOOKALL 08/12)
+def test_six_listings_are_refused_on_bot_and_web():
     cid = client()
-    lids = [listing() for _ in range(4)]
+    lids = [listing() for _ in range(6)]
     before = viewing_rows()
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids)
     status, body = web_call("POST", "/api/viewings", {
         "client_id": cid, "listing_ids": lids, "scheduled_at": time.time() + 86400}, A)
-    too_many = "Mỗi lịch xem tối đa 3 căn thôi ạ. Bạn bỏ bớt căn giúp em nhé."
+    too_many = "Mỗi lịch xem tối đa 5 căn thôi ạ. Bạn bỏ bớt căn giúp em nhé."
     assert outbox[-1]["text"] == too_many
     assert (status, body["field"], body["error_vi"]) == (400, "listing_ids", too_many)
     assert viewing_rows() == before
-    # three is fine on both
+    # BOOKALL 08/12: cap is 5; three is fine on both
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids[:3])
     assert "Đã đặt lịch xem" in outbox[-1]["text"]
     assert "3 căn" in outbox[-1]["text"]

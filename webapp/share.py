@@ -2101,8 +2101,20 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         return invalid({"error": "invalid_channel", "field": "contact_channel",
                         "error_vi": "Vui lòng chọn cách liên lạc."})
     listing_id = data.get("listing_id")
+    # BOOKALL 08/12: listing_ids = several homes in ONE booking (one viewing); listing_id (one home) keeps working.
+    wanted = data.get("listing_ids")
+    if isinstance(wanted, list):
+        on_link = _link_listing_ids(page)
+        listing_ids = [x for x in dict.fromkeys(wanted) if isinstance(x, str) and x in on_link]
+        if not listing_ids and wanted:
+            return invalid({"error": "booking_failed", "error_vi": _share_booking_error({"kind": "not_found"},
+                                                                                       share_db.page_client_pronoun(page))})
+    else:
+        listing_ids = []
     if listing_id and listing_id not in _link_listing_ids(page):      # SENTALL 08/12: earlier homes count
         listing_id = None
+    if listing_ids:
+        listing_id = listing_ids[0]
     preferred_date = data.get("preferred_date") or ""
     if not isinstance(preferred_date, str):
         preferred_date = ""
@@ -2114,8 +2126,8 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         error_vi = (share_text.TEXT["vi"]["r_err_band_required"] if code == "band_required"
                     else _BAND_ERROR_VI[code])
         return invalid({"error": code, "field": "band", "error_vi": error_vi})
-    if listing_id:
-        listing = db.get_listing(listing_id)
+    for each_id in (listing_ids or ([listing_id] if listing_id else [])):
+        listing = db.get_listing(each_id)
         allowed_statuses = listing_rules.AVAILABLE_LISTING_STATUSES + (
             "negotiating", "deposited")
         if not listing or listing.get("status") not in allowed_statuses:
@@ -2129,7 +2141,7 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         note = ""
     note = note[:300]
     created = share_db.create_share_booking_with_pending(
-        page, token, name, phone, listing_id=listing_id,
+        page, token, name, phone, listing_id=listing_id, listing_ids=listing_ids or None,
         preferred_date=preferred_date, note=note,
         preferred_band=band, preferred_from=preferred_from, contact_channel=channel,
         telegram_user_id=telegram_user_id,
@@ -2148,6 +2160,7 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
                 "error_vi": _share_booking_error(created.get("pending"), share_db.page_client_pronoun(page))}, 400
     bid, pending = created["booking_id"], created["pending"]
     listing = db.get_listing(listing_id) if listing_id else None
+    added_ids = created.get("added_listing_ids") or ([listing_id] if listing_id else [])
     listing_label = deals_db.deal_listing_label(page["broker_id"],
                                                  {"listing_id": listing_id}) if listing_id else ""
     # Queue real-time push to broker via bot (Khanh 2026-10-16)
@@ -2163,11 +2176,15 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
               "client_id": page.get("client_id"),
               "client_cancelled": bool(pending.get("client_cancelled")),
               "listing_status": listing.get("status") if listing else "",
+              "listing_ids": added_ids, "added_listing_ids": added_ids,
+              "merged": bool(created.get("merged")),
              "viewing_id": pending["viewing_id"]})
     except Exception:
         pass
     return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"],
-            "booking_code": created["booking_code"]}, 200
+            "booking_code": created["booking_code"], "merged": bool(created.get("merged")),
+            "bookings": created.get("bookings") or [
+                {"booking_id": bid, "booking_code": created["booking_code"], "listing_id": listing_id}]}, 200
 
 
 def _handle_report_raw(token, data, client_ip=None):

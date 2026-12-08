@@ -21,7 +21,7 @@ KINDS = ("home_picked", "home_unpicked", "broker_chosen", "times_sent", "times_u
          "invite_reminded", "invite_expired", "invite_closed", "viewing_confirmed", "contact_opened",
          "viewing_declined", "viewing_rescheduled", "viewing_cancelled", "viewing_closed", "home_rated",
          "broker_rated", "followup_answered", "deal_check_answered", "deal_created", "deal_cancelled",
-         "listing_status_changed", "home_outcome")
+         "listing_status_changed", "home_outcome", "confirmed_late")
 ACTORS = ("renter", "broker", "admin", "system")
 ACTOR_VI = {"renter": "Khách", "broker": "Môi giới", "admin": "Quản trị", "system": "Hệ thống"}
 
@@ -50,6 +50,7 @@ SPEC = {
     "deal_cancelled": ("Môi giới hủy deal", ("deal_id",)),
     "listing_status_changed": ("Căn đổi trạng thái", ("from", "to")),
     "home_outcome": ("Môi giới báo kết quả căn", ("outcome",)),
+    "confirmed_late": ("Môi giới xác nhận trễ", ("awake_minutes",)),     # BOOKALL 08/12: > 2 giờ thức sau khi khách đặt
 }
 assert tuple(SPEC) == KINDS
 
@@ -198,6 +199,23 @@ def on_viewing_changed(conn, intent, viewing_id, scheduled_at, cancelled, cancel
         record(conn, request_id=intent["request_id"], broker_id=intent["broker_id"], kind="viewing_rescheduled",
                actor="broker", viewing_id=viewing_id,
                detail={"from_slot_at": intent["slot_at"], "to_slot_at": scheduled_at}, now=now)
+
+
+@_safe
+def on_confirmed_late(viewing_id, booked_at, confirmed_at, path=None):
+    """BOOKALL: the broker confirmed a TrueNest-renter viewing more than 2 awake hours after the guest booked.
+    Only the timeline hears it (no ops message); nothing is written when it was on time or no renter pair owns it."""
+    from . import viewing_listings
+    awake = viewing_listings.awake_seconds(booked_at, confirmed_at)
+    if awake <= viewing_listings.LATE_AFTER_SECONDS:
+        return
+    with closing(connect(path)) as conn:
+        pair = pair_of_viewing(conn, viewing_id)
+        if pair:
+            record(conn, request_id=pair[0], broker_id=pair[1], kind="confirmed_late", actor="system",
+                   viewing_id=viewing_id, detail={"awake_minutes": int(awake // 60)}, now=confirmed_at,
+                   dedup_key="live:confirmed_late:" + str(viewing_id))
+        conn.commit()
 
 
 @_safe

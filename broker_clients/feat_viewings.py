@@ -761,6 +761,27 @@ async def vw_delete(update, ctx):
                                   reply_markup=menu_button_keyboard())
 
 
+async def vw_listing_action(q, ctx, uid, op, payload):
+    """BOOKALL 08/12 (mẫu B02): the broker answers ONE home added to a fixed visit.
+    callback vw:lok:<viewing id>:<listing id> (xem được cùng buổi) / vw:lno:... (không xem được)."""
+    await q.answer()
+    head = payload.split(":", 2)
+    vid, lid = ":".join(head[:2]), (head[2] if len(head) > 2 else "")
+    result = write_core.answer_viewing_listing(uid, vid, lid, op == "lok", source="bot")
+    if not result.get("ok"):
+        await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
+                                  reply_markup=menu_button_keyboard())
+        return
+    homes = viewing_rules.viewing_homes(uid, [lid])
+    title = homes[0]["title"] if homes else "Căn này"
+    if op == "lok":
+        text = f"✅ {title}: xem được cùng buổi."
+    else:
+        text = f"🚫 {title}: không xem được, em đã báo trong buổi." + (
+            "\nBuổi xem không còn căn nào nên đã đóng." if result.get("viewing_closed") else "")
+    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
+
+
 async def _vw_card_action(q, ctx, uid, op, vid, *, answered=False):
     if not answered:     # NUTBOT 08/12: vw:cf/cfh/dc/rs from bot.py never answered -> spinner until timeout
         await q.answer()

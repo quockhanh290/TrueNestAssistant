@@ -343,10 +343,24 @@ def get_brokers_api(broker_id, q, signed=True):
     everyone = admin_brokers.rows(now=now)
     totals, counts = admin_brokers.summary(everyone, now)
     picked = [r for r in everyone if admin_brokers.in_filter(r, flt, now) and admin_brokers.matches(r, text)]
+    page = picked[offset:offset + limit]
+    _add_late(page, now)
     return {"totals": totals, "counts_by_flag": counts,
             "flags_ready": {code: True for code in admin_brokers.FLAG_CODES},
             "settings": admin_brokers.thresholds(), "filter": flt, "q": text, "offset": offset, "limit": limit,
-            "total": len(picked), "items": picked[offset:offset + limit]}, 200
+            "total": len(picked), "items": page}, 200
+
+
+def _add_late(items, now):
+    """BOOKALL 08/12 (mẫu B08): per broker the visits confirmed more than 2 awake hours after the guest booked, last 30
+    days, split «Khách riêng» (share, a /s/ booking) and «Khách TrueNest» (renter bot). item["late"] =
+    {share_late, share_total, renter_late, renter_total, share_hot, renter_hot}; hot = late rate >= 30%.
+    Counts only; no name or number."""
+    from db import viewing_listings
+    ids = [i.get("broker_id") for i in items if i.get("broker_id") is not None]
+    counts = viewing_listings.late_counts(ids, now=now) if ids else {}
+    for item in items:
+        item["late"] = viewing_listings.late_summary(counts.get(item.get("broker_id")))
 
 
 def get_broker_detail_api(broker_id, target, signed=True):
@@ -357,6 +371,11 @@ def get_broker_detail_api(broker_id, target, signed=True):
         return _NOT_ADMIN
     from db import admin_brokers
     out = admin_brokers.detail(target)
+    if out:
+        import time as _time
+        from db import viewing_listings
+        out["late"] = viewing_listings.late_summary(
+            viewing_listings.late_counts([target], now=_time.time()).get(target))
     return (out, 200) if out else ({"error": "not_found"}, 404)
 
 

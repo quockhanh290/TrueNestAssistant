@@ -7,7 +7,7 @@ import logging
 import html
 import sqlite3
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram import CopyTextButton, InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
 import db
@@ -238,11 +238,161 @@ async def notify_velocity_warning(ctx, broker_id, count, window_min):
         log.warning("velocity warning notify failed: %s", e)
 
 
+def _home_line(i, home):
+    title = html.escape(str(home.get("title") or ""))
+    price = html.escape(str(home.get("price") or ""))
+    return f" {i}. {title}" + (f" · {price}" if price else "")
+
+
+def _same_request_ids(booking_id, viewing_id):
+    """Homes of the viewing booked in the same /s/ request as this booking (the queue row only carries the first
+    booking's id): bookings of that viewing made within 5 seconds of it."""
+    first = db.share.get_share_booking(booking_id) if booking_id else None
+    if not first:
+        return []
+    return [b["listing_id"] for b in sorted(db.share.list_share_bookings(token=first["token"]),
+                                            key=lambda r: r["created_at"])
+            if b.get("viewing_id") == viewing_id and b.get("listing_id")
+            and abs(float(b["created_at"]) - float(first["created_at"])) <= 5]
+
+
+def _multi_booking_message(broker_id, booking, payload, lines, nudge):
+    """BOOKALL 08/12 (mẫu B01, B02a/b, B03): the broker message for a visit of several homes, or a home added to a
+    visit. Returns (text, rows or None) or None when this booking is a plain single-home one (old message).
+    rows None = keep the caller's keyboard (no mini app link to open the confirm sheet)."""
+    from db import viewing_listings, vntime
+    from db.brokers import broker_pronoun
+    from db.viewings import _share_date_text, viewing_homes
+    vid = booking.get("viewing_id")
+    viewing = db.get_viewing(vid) if vid else None
+    if not viewing:
+        return None
+    live_ids = [x for x in (viewing.get("listing_ids") or []) if x]
+    states = viewing_listings.states_map(vid)
+    fixed = viewing.get("status") == "scheduled"
+    merged = bool(booking.get("merged")) or fixed      # a booking message about a fixed visit is always an added home
+    if fixed and (merged or nudge):
+        mode = "added"
+    elif len(live_ids) >= 2:
+        mode = "multi"
+    else:
+        return None
+    you = broker_pronoun(broker_id)
+    homes = {h["id"]: h for h in viewing_homes(broker_id, live_ids)}
+    number = {lid: i for i, lid in enumerate(live_ids, 1)}
+    who = html.escape(str(payload.get("name") or "")) + " · Trang giới thiệu căn"
+    phone_line = next((x for x in lines if x.startswith("📱")), "")
+    wanted_line = next((x for x in lines if x.startswith("📅 Muốn xem")), "")
+    detail_url = viewing_detail_url(vid) or webapp_url("/viewings", tab="pending")
+    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=detail_url))]
+    if mode == "multi":
+        listed = [lid for lid in live_ids if lid in homes]
+        if nudge:
+            head = [f"⏰ Khách đặt lịch xem 2 giờ trước, {you} chưa trả lời", "", f"👤 {who}", wanted_line,
+                    f"🏠 {len(listed)} căn:"]
+            tail = [f"Khách đã thấy nút liên hệ trực tiếp với {you} trên trang giới thiệu và có thể nhắn {you} "
+                    "bất cứ lúc nào."]
+        else:
+            head = [f"📅 <b>Khách vừa đặt lịch xem {len(listed)} căn!</b>", "", f"👤 {who}", phone_line,
+                    wanted_line, f"🏠 {len(listed)} căn khách muốn xem (chờ {you} hỏi chủ nhà):"]
+            tail = ["👉 Bấm «Chốt giờ và căn» để chọn giờ và căn chủ nhà đồng ý."]
+        body = [_home_line(number[lid], homes[lid]) for lid in listed]
+        text = "\n".join(head + body + tail)
+        rows = None
+        if viewing_detail_url(vid):
+            sheet_url = viewing_detail_url(vid) + ("&" if "?" in viewing_detail_url(vid) else "?") + "sheet=confirm"
+            rows = [[InlineKeyboardButton("🕙 Chốt giờ và căn (mở app)", web_app=WebAppInfo(url=sheet_url))],
+                    [InlineKeyboardButton("🚫 Từ chối cả buổi", callback_data=f"vw:dc:{vid}"), detail_row[0]]]
+        return text, rows
+    # mode "added": homes that joined a visit already fixed
+    waiting = [lid for lid in live_ids if states.get(lid) == "pending"]
+    new_ids = [x for x in (booking.get("added_listing_ids") or []) if x in states] or [
+        x for x in _same_request_ids(booking.get("booking_id"), vid) if x in waiting] or waiting
+    new_ids = [lid for lid in new_ids if lid in homes]
+    hidden = bool(payload.get("phone_hidden"))
+    when = _share_date_text(booking.get("preferred_date") or "")
+    if viewing.get("scheduled_at"):
+        at = vntime.from_ts(viewing["scheduled_at"])
+        when = _share_date_text(at.date().isoformat()) + f" lúc {at:%H:%M}"
+    if nudge:
+        head = [f"⏰ Khách đặt lịch xem 2 giờ trước, {you} chưa trả lời", "", f"👤 {who}", f"📅 Buổi {when}",
+                f"🏠 {len(new_ids)} căn:"]
+    else:
+        head = [f"➕ <b>Khách thêm {len(new_ids)} căn vào buổi đã hẹn</b>", "", f"👤 {who}",
+                ("📱 Số khách đang ẩn, mọi trao đổi qua bot và trang giới thiệu" if hidden else phone_line),
+                f"📅 Buổi {when}: giờ hẹn các căn cũ giữ nguyên", "🆕 Căn mới (<b>Chờ xác nhận</b>):"]
+    body = [_home_line(number[lid], homes[lid]) for lid in new_ids]
+    tail = [f"{you.capitalize()} hỏi chủ nhà căn này rồi chọn bên dưới" +
+            (". Xác nhận căn đầu tiên thì số khách sẽ mở cho " + you + "." if hidden else ", hoặc nhắn khách trước.")]
+    text = "\n".join(head + body + tail)
+    rows = []
+    if len(new_ids) == 1:
+        lid = new_ids[0]
+        rows.append([InlineKeyboardButton("✅ Xem được cùng buổi", callback_data=f"vw:lok:{vid}:{lid}"),
+                     InlineKeyboardButton("🚫 Không xem được", callback_data=f"vw:lno:{vid}:{lid}")])
+    else:
+        for lid in new_ids:
+            rows.append([InlineKeyboardButton(f"✅ Căn {number[lid]} xem được", callback_data=f"vw:lok:{vid}:{lid}"),
+                         InlineKeyboardButton(f"🚫 Căn {number[lid]} không", callback_data=f"vw:lno:{vid}:{lid}")])
+    if not hidden:
+        contact = db.share.released_contact_for_viewing(vid)
+        pair = []
+        if contact and contact.get("link"):
+            from db.share import CONTACT_CHANNEL_LABEL
+            pair.append(InlineKeyboardButton("💬 Nhắn " + CONTACT_CHANNEL_LABEL.get(contact["contact_channel"], "Gọi"),
+                                             url=contact["link"]))
+        if contact and contact.get("phone"):
+            pair.append(InlineKeyboardButton("📞 Gọi khách", copy_text=CopyTextButton(str(contact["phone"]))))
+        if pair:
+            rows.append(pair)
+    reschedule = InlineKeyboardButton("🕙 Đổi giờ cả buổi", callback_data=f"vw:rs:{vid}")
+    if hidden:
+        rows += [[reschedule], detail_row]           # B02a
+    else:
+        rows.append([reschedule, detail_row[0]])     # B02b
+    return text, rows
+
+
+def build_dropped_message(broker_id, payload):
+    """BOOKALL 08/12 (mẫu B07): the guest dropped ONE home of a visit. (text, rows), or None when the broker turned
+    booking notices off or the visit is gone. The visit stays; only when every home is dropped the old cancel notice
+    is sent instead (share_booking_cancelled)."""
+    if not db.get_notify_prefs(broker_id).get("notify_booking", True):
+        return None
+    from db import vntime
+    from db.brokers import broker_pronoun
+    from db.viewings import _share_date_text, viewing_homes
+    vid = payload.get("viewing_id")
+    viewing = db.get_viewing(vid) if vid else None
+    if not viewing or viewing.get("status") not in ("pending", "scheduled"):
+        return None
+    you = broker_pronoun(broker_id)
+    name = html.escape(str((db.share.get_share_booking(payload.get("booking_id")) or {}).get("name")
+                           or viewing.get("client_name") or ""))
+    gone = viewing_homes(broker_id, [payload.get("listing_id")])
+    left_ids = [x for x in (viewing.get("listing_ids") or []) if x]
+    homes = {h["id"]: h for h in viewing_homes(broker_id, left_ids)}
+    at = vntime.from_ts(viewing["scheduled_at"])
+    day = _share_date_text(at.date().isoformat())
+    fixed = viewing.get("status") == "scheduled"
+    lines = [f"➖ Khách bỏ 1 căn khỏi buổi xem", "", f"👤 {name} · Trang giới thiệu căn"]
+    if gone:
+        lines.append("🗑 Đã bỏ: " + _home_line(0, gone[0]).split(". ", 1)[1])
+    lines.append(f"📅 Buổi {day}" + (f" lúc {at:%H:%M}" if fixed else "") + f" còn {len(left_ids)} căn:")
+    lines += [_home_line(i, homes[lid]) for i, lid in enumerate(left_ids, 1) if lid in homes]
+    if fixed:
+        lines.append(f"Buổi xem vẫn giữ nguyên, {you} không cần làm gì thêm.")
+    url = viewing_detail_url(vid) or webapp_url("/viewings", tab="pending")
+    return "\n".join(lines), [[InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=url))]]
+
+
 def build_booking_message(broker_id, booking, nudge=False):
     """(text, keyboard rows) of the /s/ booking message, or None when the broker turned booking notices off.
 
     The number comes from the database now (hidden until the broker confirms, UX-FIX Q1-B); `nudge` adds the
     6-hour reminder line (Q5) in front of the same lines and keyboard."""
+    if booking.get("dropped"):         # BOOKALL 08/12: the guest dropped one home of a visit (B07)
+        return build_dropped_message(broker_id, booking)
     prefs = db.get_notify_prefs(broker_id)
     if not prefs.get("notify_booking", True):
         return None
@@ -267,8 +417,15 @@ def build_booking_message(broker_id, booking, nudge=False):
     lines = format_share_booking_lines(payload)
     if nudge:
         from db.brokers import broker_pronoun
-        lines = [f"⏰ Khách đặt lịch xem 6 giờ trước, {broker_pronoun(broker_id)} chưa trả lời", ""] + lines[2:]
-    text = "\n".join(lines)
+        lines = [f"⏰ Khách đặt lịch xem 2 giờ trước, {broker_pronoun(broker_id)} chưa trả lời", ""] + lines[2:]
+    multi = None
+    try:
+        multi = _multi_booking_message(broker_id, booking, payload, format_share_booking_lines(payload), nudge)
+    except Exception as e:
+        log.warning("booking notify multi layout failed: %s", e)
+    if multi and multi[1] is not None:
+        return multi
+    text = multi[0] if multi else "\n".join(lines)
     vid = booking.get("viewing_id", "")
     # APPLINK2 (Khanh 29/11): v3 opens this very viewing; v2 has no /viewings/:id and keeps the pending tab.
     detail_url = viewing_detail_url(vid) or webapp_url("/viewings", tab="pending")

@@ -369,6 +369,11 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
              json.dumps(ids, ensure_ascii=False), scheduled_at or now, status, notes,
              now, now),
         )
+        try:        # BOOKALL: one row per home, state follows the visit
+            from . import viewing_listings
+            viewing_listings.insert_rows(conn, viewing_id, ids, viewing_listings.state_for_status(status), now=now)
+        except sqlite3.OperationalError:
+            pass
         return viewing_id
     if connection is None:
         with closing(connect(path)) as conn:
@@ -471,7 +476,12 @@ def update_viewing(viewing_id, path=None, **fields):
         )
         conn.commit()
         conn.close()
-        return cur.rowcount > 0
+        changed = cur.rowcount > 0
+    if changed and "listing_ids" in fields:        # BOOKALL: viewing_listings follows the list
+        from . import viewing_listings
+        status = (get_viewing(viewing_id, path=path) or {}).get("status")
+        viewing_listings.sync_listing_ids(viewing_id, json.loads(fields["listing_ids"]), status, path=path)
+    return changed
 
 
 def is_no_show(viewing):
@@ -482,6 +492,10 @@ def is_no_show(viewing):
 def delete_viewing(viewing_id, path=None):
     with closing(connect(path)) as conn:
         cur = conn.execute("DELETE FROM viewings WHERE id = ?", (viewing_id,))
+        try:
+            conn.execute("DELETE FROM viewing_listings WHERE viewing_id = ?", (viewing_id,))
+        except sqlite3.OperationalError:
+            pass
         conn.commit()
         conn.close()
         return cur.rowcount > 0
