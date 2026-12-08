@@ -329,6 +329,15 @@ async def send_tick(ctx):
         nofit = _nofit_button(payload)
         if nofit:
             rows.append([nofit])
+        if payload.get("limited") == "full":
+            try:       # SPONSOR2 H1: built when sent, so it follows the switch, the renter's tick box and the 3-home cap
+                from db import sponsor_offers
+                promo = sponsor_offers.full_notice_button(payload["request_id"], chat_id)
+            except Exception as exc:       # the "full" notice itself must always go out
+                log.debug("sponsor button skipped: %s", exc)
+                promo = None
+            if promo:
+                rows.append([InlineKeyboardButton(promo["text"], web_app=WebAppInfo(url=webapp_url(promo["path"], ui="v3")))])
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))

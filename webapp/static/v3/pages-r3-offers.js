@@ -58,7 +58,8 @@
     }
     function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
     function chosenKeys() { return Object.keys(selected).filter(function (key) { return selected[key]; }); }
-    function homeBy(key) { return (data && data.homes || []).filter(function (h) { return h.key === key; })[0]; }
+    function sponsoredHomes() { return data && data.sponsored && data.sponsored.homes || []; }           /* SPONSOR2: muc rieng, khong nam trong data.homes */
+    function homeBy(key) { return (data && data.homes || []).concat(sponsoredHomes()).filter(function (h) { return h.key === key; })[0]; }
     function activeHomes() { return (data && data.homes || []).filter(function (home) { return !home.skipped; }); }
     function skippedHomes() { return (data && data.homes || []).filter(function (home) { return home.skipped; }); }
     function schedulableKeys() { return chosenKeys().filter(function (key) { var home = homeBy(key); return home && home.schedule_allowed !== false; }); }
@@ -85,7 +86,7 @@
       if (!home.selectable) return '';
       var on = !!selected[home.key];
       return '<div class="r3-oc__acts" data-offer-actions>' +
-        '<button type="button" class="r3-ob" data-skip-home="' + esc(home.key) + '">' + ic('close') + esc(text('offer_skip')) + '</button>' +
+        (home.sponsored ? '' : '<button type="button" class="r3-ob" data-skip-home="' + esc(home.key) + '">' + ic('close') + esc(text('offer_skip')) + '</button>') +
         '<button type="button" class="r3-ob' + (on ? ' r3-ob--on' : '') + '" data-select-home="' + esc(home.key) + '" aria-pressed="' + on + '">' +
         ic(on ? 'check' : 'heart') + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</button></div>';
     }
@@ -99,6 +100,7 @@
         '<span class="r3-lr__l2">' + ic('bed') + '<span>' + esc([plain(home.rooms_text), plain(home.area_text)].filter(Boolean).join(' · ')) + '</span></span>' +
         '<span class="r3-lr__l3"><span>' + esc(home.area_label || '') + '</span> · <span data-home-broker>' + esc(home.broker_name || '') + '</span></span></span>' +
         '<span class="r3-lr__side"><span class="r3-lr__pr" data-price>' + esc(home.price_text) + '</span>' +
+        (home.sponsored ? '<span class="v3-sponsor-tag" data-sponsor-label>' + esc(home.sponsored_label || '') + '</span>' : '') +
         '<span class="r3-fit"><b>' + esc(home.fit_text) + '</b></span></span>' + notes(home) + '</button>' + acts(home) + '</article>';
     }
     function chipMatch(key, home) {
@@ -127,6 +129,13 @@
       return '<header class="r3-ohead" data-offers-head><h1 class="r3-h1 r3-h1--s">' + esc(text('offer_head_title') || text('offer_pill_homes')) + '</h1>' +
         '<p>' + esc(sub) + '</p></header>';
     }
+    /* SPONSOR2 (mau 05): muc rieng duoi cac can de xuat, toi da 3 can, moi can mang nhan «Tai tro» cam dac. */
+    function sponsoredSection() {
+      var block = data.sponsored;
+      if (!block || !(block.homes || []).length) return '';
+      return '<section data-sponsored-section><h2 class="v3-sponsor-head">' + ic('heart', '', 20) + esc(block.title) + '</h2>' +
+        block.homes.map(function (home) { return '<div>' + homeCard(home, false, 0) + '</div>'; }).join('') + '</section>';
+    }
     function listView() {
       var skipped = skippedHomes(), seen = {}, shown = chipHomes(activeHomes());
       var none = chip !== 'all' && !shown.length ? '<section class="r3-state r3-state--inline" data-chip-none role="status"><h2>' + esc(text('offer_chip_none')) +
@@ -142,7 +151,7 @@
         var marker = seen[home.broker_key] ? '' : ' data-broker="' + esc(home.broker_key) + '"';
         seen[home.broker_key] = true;
         return '<div' + marker + '>' + homeCard(home, i === 0, i + 1) + '</div>';
-      }).join('') + hidden + '</section>';
+      }).join('') + hidden + sponsoredSection() + '</section>';
     }
 
     /* ---- So sanh (ve lai 28/11): o tom tat re nhat / khop nhat + bang cot ngang, hang thang nhau giua cac can ---- */
@@ -299,7 +308,7 @@
       API.renterOffers(ctx.params.id, filters).then(function (result) {
         if (!alive) return;
         data = result; selected = {};
-        (data.homes || []).forEach(function (home) { if (home.in_shortlist || carried[home.key]) selected[home.key] = true; });
+        (data.homes || []).concat(sponsoredHomes()).forEach(function (home) { if (home.in_shortlist || carried[home.key]) selected[home.key] = true; });
         paint();
       }, function (error) {
         if (!alive) return;
@@ -428,6 +437,7 @@
       }).join('') + '</div>' : '<div class="r3-hero__empty" data-photo-empty>' + ic('image', '', 32) + '<span>' + esc(text('offer_no_photo')) + '</span></div>';
       var badge = home.gone && home.status_text ? '<b class="r3-hero__st r3-st r3-st--rented" data-home-status>' + esc(home.status_text) + '</b>' :
         (plain(home.available_text) ? '<span class="r3-hero__st r3-st r3-st--open">' + esc(home.available_text) + '</span>' : '');
+      if (home.sponsored) badge = '<span class="v3-sponsor-hero">' + badge + '<span class="v3-sponsor-tag" data-sponsor-label>' + esc(home.sponsored_label || text('sponsored_label')) + '</span></span>';
       var beds = String(home.rooms_text || '').match(/\d+(?:[.,]\d+)?/);
       var specs = spec(text('offer_row_bedrooms'), beds ? beds[0] : home.rooms_text, 'bed') + spec(text('offer_row_bathrooms'), home.baths_text, 'bath') +
         spec(text('offer_row_size'), home.area_text, 'ruler') + spec(text('offer_row_floor'), home.floor_text, 'stairs');

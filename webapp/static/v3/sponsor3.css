@@ -1,0 +1,35 @@
+/* SPONSOR2 07/12: nhan «Tai tro» (cam dac) + man chon can quang cao cua moi gioi. Mau chi qua token (khong ma hex). */
+.v3-sponsor-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 10px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font:600 12px/16px var(--f-body);white-space:nowrap}
+.v3-sponsor-head{display:flex;align-items:center;gap:8px;margin:24px 4px 8px;font:600 20px/26px var(--f-body);color:var(--b-ink)}
+.v3-sponsor-head svg{flex:none;color:var(--b-primary)}
+.v3-sponsor-what{display:inline-block;margin:0 4px 8px;padding:0;border:0;background:transparent;color:var(--b-link);font:500 14px/20px var(--f-body);text-decoration:underline;cursor:pointer}
+.v3-sponsor-what-body{margin:0 4px 12px;padding:12px 14px;border-radius:14px;background:var(--b-surface);color:var(--b-ink-2);font:400 14px/20px var(--f-body)}
+.v3-sponsor-box{display:flex;align-items:flex-start;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;background:var(--b-surface);color:var(--b-ink)}
+.v3-sponsor-box input[type=checkbox]{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--b-primary)}
+.v3-sponsor-box b{display:block;font:600 16px/22px var(--f-body)}
+.v3-sponsor-box span{display:block;margin-top:2px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+[data-sponsor] .v3-sp__sk{display:flex;flex-direction:column;gap:12px;padding-top:8px}
+[data-sponsor] .v3-sp__sk i{display:block;border-radius:16px;background:var(--b-surface-2)}
+[data-sponsor] .v3-sp__req{display:flex;align-items:center;gap:12px;margin:8px 0 12px;padding:14px;border-radius:20px;background:var(--b-surface);color:var(--b-ink)}
+[data-sponsor] .v3-sp__req b{font:600 16px/22px var(--f-body)}
+[data-sponsor] .v3-sp__ava{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-primary)}
+[data-sponsor] .v3-sp__bal{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px;color:var(--b-ink-2);font:500 14px/20px var(--f-body)}
+[data-sponsor] .v3-sp__bal b{color:var(--b-ink);font:700 16px/22px var(--f-num);font-variant-numeric:tabular-nums}
+[data-sponsor] .v3-sp__warn{display:flex;gap:8px;margin:0 4px 12px;color:var(--b-link);font:400 14px/20px var(--f-body)}
+[data-sponsor] .v3-sp__warn svg{flex:none;margin-top:1px}
+[data-sponsor] .v3-sp__list{border-radius:20px;background:var(--b-surface);overflow:hidden}
+[data-sponsor] .v3-sp__row{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:76px;padding:12px 14px;margin:0;border:0;border-top:1px solid var(--b-line);border-radius:0;background:transparent;color:var(--b-ink);text-align:left;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;user-select:none}
+[data-sponsor] .v3-sp__row:first-child{border-top:0}
+[data-sponsor] .v3-sp__row.is-off{opacity:.62;cursor:default}
+[data-sponsor] .v3-sp__radio{order:-2;flex:none;width:22px;height:22px;margin-top:24px;border-radius:50%;border:1.5px solid var(--b-line);display:grid;place-items:center;color:var(--b-on-primary)}
+[data-sponsor] .v3-sp__row.is-off .v3-sp__radio{border-style:dashed}
+[data-sponsor] .v3-sp__row[aria-checked="true"] .v3-sp__radio{background:var(--b-primary);border-color:var(--b-primary)}
+[data-sponsor] .v3-sp__thumb{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--b-photo-bg);color:var(--b-ink-3)}
+[data-sponsor] .v3-sp__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+[data-sponsor] .v3-sp__body b{font:600 16px/22px var(--f-body)}
+[data-sponsor] .v3-sp__body span{font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+[data-sponsor] .v3-sp__gap{display:flex;align-items:center;gap:6px;color:var(--b-urgent)!important}
+[data-sponsor] .v3-sp__price{flex:none;font:700 16px/22px var(--f-num);font-variant-numeric:tabular-nums}
+.r3 .v3-sponsor-hero{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px}
+.r3 .v3-sponsor-hero .r3-hero__st{position:static}
+.r3 .r3-lr__side .v3-sponsor-tag{margin-top:4px;align-self:flex-end}

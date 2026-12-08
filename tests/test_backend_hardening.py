@@ -578,7 +578,9 @@ class TestOwnershipMatrix(HTTPCase):
             # B3: owner checked in the handler (renter_debrief.clear_note -> _owned), stranger -> 404
             "/api/renter/debrief/{request}/clear-note",
             "/api/renter/schedule/{request}/cancel", "/api/renter-viewing/{request}",
-            "/api/renter-viewing/{request}/confirm", "/api/renter-viewing/{request}/decline"})
+            "/api/renter-viewing/{request}/confirm", "/api/renter-viewing/{request}/decline",
+            # SPONSOR2: owner checked in db.sponsor_offers (request must belong to the calling broker), stranger -> 404
+            "/api/sponsor/pick/{request}", "/api/sponsor/send/{request}"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,
                          ("creator", "slot_holder", "other_no_slot", "unknown"))
 

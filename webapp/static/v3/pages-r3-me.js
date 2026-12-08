@@ -152,6 +152,15 @@
         esc(home.title) + '</span><span class="r3-lr__l3">' + esc(home.area_label || '') + '</span></span><span class="r3-lr__side"><span class="r3-lr__pr" data-price>' +
         esc(home.price_text) + '</span></span></div>';
     }
+    /* SPONSOR2 (mau 04): cong tac «Nhan can tai tro» + link «Can tai tro la gi?»; chi hien khi Quan tri bat. */
+    function sponsoredSwitch(data) {
+      var sp = data.sponsored, st = data.sponsored_texts;
+      if (!sp || !sp.show || !st) return '';
+      return '<div class="r3-mt12" data-privacy-sponsored><label class="v3-sponsor-box"><input type="checkbox" role="switch" data-sponsored-switch' + (sp.on ? ' checked' : '') + '>' +
+        '<span><b>' + esc(st.sponsored_privacy) + '</b><span>' + esc(st.sponsored_note) + '</span></span></label>' +
+        '<button type="button" class="v3-sponsor-what" data-sponsored-what aria-expanded="false">' + esc(st.sponsored_what_link) + '</button>' +
+        '<p class="v3-sponsor-what-body" data-sponsored-what-body hidden>' + esc(st.sponsored_what) + '</p></div>';
+    }
     function privacyState(kind) {
       var t = texts || {};
       var body = kind === 'loading' ? R.state('loading') :
@@ -182,12 +191,13 @@
           (p.kept.ask ? '<div class="r3-chips r3-mt12 keep-choices"><button type="button" class="r3-btn r3-btn--soft" data-keep-choice="drop">' + esc(t.keep_no || '') +
             '</button><button type="button" class="r3-btn" data-keep-choice="keep">' + esc(t.keep_yes || '') + '</button></div>' : '') + '</section>' : '';
         var html = (t.privacy_head_sub ? '<p class="r3-lede r3-mt8">' + esc(t.privacy_head_sub) + '</p>' : '') + kept +
-          R.sech(t.privacy_group_private) + '<div class="r3-grp" data-privacy-private' + (kept ? '' : ' data-q="main"') + '>' + rows + mine + '</div>' +
+          R.sech(t.privacy_group_private) + '<div class="r3-grp" data-privacy-private' + (kept ? '' : ' data-q="main"') + '>' + rows + mine + '</div>' + sponsoredSwitch(data) +
           '<div class="r3-grp r3-mt12">' + r('never', t.privacy_never, t.privacy_never_sub, null, false, true) + '</div>' +
           (p && p.note ? '<p class="r3-note" data-privacy-note><span>' + esc(p.note) + '</span></p>' : '');
         if (kept) html = html.replace('<section data-privacy-kept>', '<section data-privacy-kept data-q="main">');
         ctx.el.innerHTML = R.page('data-privacy-page data-privacy-state="ready"', html, t.privacy_head || t.privacy_title);
         goRows(ctx.el);
+        R.bindSponsored(ctx.el, function () { root.TrueNestUI.toast(t.hub_error_body || ''); });
         ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () {
           if (saving) return; saving = true; button.disabled = true; PF.haptic.tap();
           API.saveRenterKept(data.request.id, button.getAttribute('data-keep-choice')).then(function () {

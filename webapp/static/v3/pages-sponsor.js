@@ -1,0 +1,120 @@
+/* TrueNest v3 - SPONSOR2 (07/12): môi giới chọn MỘT căn để quảng cáo cho một khách đang chờ (/v3/sponsor/:mr).
+ * Mẫu duyệt: ảnh 07, 07b, 08, 10b, 11a-d. Luật (đủ chỗ tự nhiên, ô tích của khách, 3 căn, 1 căn/MG, số dư) ở máy chủ;
+ * trang chỉ vẽ bốn trạng thái và gọi API.sponsorPick / API.sponsorSend. Hỏi lại trước khi giữ credit bằng showConfirm (PF.confirm).
+ * Nút đáy: «Quảng cáo căn này» khi đã chọn, «Nạp credit» khi hết số dư. Màu chỉ qua token (sponsor3.css). */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp;
+  var PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
+
+  var WORDS = {
+    balance: 'Số dư khả dụng',
+    send: 'Quảng cáo căn này',
+    topup: 'Nạp credit',
+    edit: 'Sửa căn',
+    empty: 'Các căn còn thiếu thông tin. Bổ sung là quảng cáo được.',
+    closedTitle: 'Chưa mở nạp credit',
+    closedBody: 'Hiện TrueNest chưa mở quảng cáo căn ạ.'
+  };
+  /* Lý do máy chủ từ chối, bằng chữ của màn (không có câu duyệt riêng: nói đúng việc đang xảy ra). */
+  var STATES = {
+    renter_off: 'Khách này không nhận căn quảng cáo.',
+    natural_open: 'Yêu cầu này còn chỗ cho các căn thường, nên chưa quảng cáo được.',
+    already_sent: 'Anh/chị đã quảng cáo một căn cho khách này rồi.',
+    cap_full: 'Khách này đã đủ 3 căn quảng cáo.',
+    not_found: 'Yêu cầu này không còn nữa.'
+  };
+
+  function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    tick: svg('<path d="M7 12.5l3 3 7-7"/>', 14),
+    photo: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>', 22),
+    user: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>', 22),
+    warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 14),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 18),
+    lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 30),
+    wifi: svg('<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.5-2.8M19 12.5a10 10 0 00-3-2M2 8.8a15 15 0 015-3M22 8.8A15 15 0 0011 5"/><path d="M12 20h.01"/>', 30)
+  };
+  function cap(text) { text = String(text || ''); return text.charAt(0).toUpperCase() + text.slice(1); }
+  function price(v) { return UI.fmtPrice ? (UI.fmtPrice(v) || '—') : '—'; }
+  function skeleton() {
+    return '<div class="v3-sp__sk" role="status" aria-label="Đang tải"><i style="height:64px"></i><i style="height:24px;width:50%"></i><i style="height:110px"></i><i style="height:110px"></i><i style="height:110px"></i></div>';
+  }
+  function center(ic, title, text, extra, role) {
+    return '<div class="v3-pay__center"' + (role ? ' role="' + role + '"' : '') + '><div class="v3-pay__big">' + ic + '</div><h2>' + esc(title) + '</h2>' +
+      (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</div>';
+  }
+  function errorHtml(e) {
+    if (e && e.status === 401) return center(IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.', '', 'alert');
+    if (e && e.status === 403) return center(IC.lock, WORDS.closedTitle, WORDS.closedBody, '<button type="button" class="tn-btn tn-btn--soft" data-home>Về trang chính</button>', 'status');
+    if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, 'căn quảng cáo'));
+    return center(IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button type="button" class="tn-btn v3-pay__retry" data-retry>Thử lại</button>', 'alert');
+  }
+
+  App.route('/sponsor/:mr', 'Quảng cáo căn cho khách', function (ctx) {
+    var data = null, picked = null, busy = false, handle;
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-sp" data-sponsor><div data-sponsor-box></div></div>';
+    var box = ctx.el.querySelector('[data-sponsor-box]');
+
+    function repaint() { box.innerHTML = view(); App.refreshChrome(); }
+    function row(item) {
+      var on = picked === item.id, off = !item.ok;
+      return '<button type="button" class="v3-sp__row' + (off ? ' is-off' : '') + '" data-listing="' + esc(item.id) + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="v3-sp__radio" aria-hidden="true">' + (on ? IC.tick : '') + '</span>' +
+        '<span class="v3-sp__thumb" aria-hidden="true">' + IC.photo + '</span>' +
+        '<span class="v3-sp__body"><b>' + esc(item.title || '') + '</b><span>' + esc(item.place_text || '') + '</span><span>' + esc(item.meta_text || '') + '</span>' +
+        (off ? '<span class="v3-sp__gap">' + IC.warn + esc(item.missing_text || '') + '</span>' : '') + '</span>' +
+        '<span class="v3-sp__price">' + esc(price(item.price_vnd)) + '</span></button>';
+    }
+    function view() {
+      var state = data.state, rows = data.listings || [];
+      if (state !== 'ok' && state !== 'no_credit') return center(IC.info, 'Chưa quảng cáo được', STATES[state] || '', '', 'status');
+      var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><b>' + esc(data.summary) + '</b></div>' : '';
+      var bal = '<div class="v3-sp__bal"><span>' + WORDS.balance + '</span><b>' + esc(String(data.available)) + ' credit</b></div>';
+      var warn = state === 'no_credit' ? '<p class="v3-sp__warn" role="status">' + IC.info + '<span>' + esc(cap(data.pn || 'anh/chị') + ' đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.') + '</span></p>' : '';
+      if (!rows.length) return head + bal + warn + '<div class="v3-pay__center" role="status"><h2>' + esc(WORDS.empty) + '</h2><button type="button" class="tn-btn tn-btn--soft" data-edit>' + WORDS.edit + '</button></div>';
+      return head + bal + warn + '<div class="v3-sp__list" role="radiogroup">' + rows.map(row).join('') + '</div>';
+    }
+    function send() {
+      if (!picked || busy) return;
+      var left = Math.max(0, Number(data.available) - 1);
+      PF.haptic.tap();
+      PF.confirm('Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn ' + left + '.', function (ok) {
+        if (!ok) return;
+        busy = true; App.refreshChrome();
+        API.sponsorSend(ctx.params.mr, picked).then(function (r) {
+          busy = false; PF.haptic.success();
+          UI.toast('Em đã gửi căn quảng cáo cho khách. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn ' + r.available + '.');
+          App.back ? App.back() : App.go('/');
+        }, function (e) {
+          busy = false; PF.haptic.error();
+          UI.toast((e && e.message) || 'Chưa gửi được, thử lại giúp em.');
+          handle.reload();
+        });
+      });
+    }
+    box.addEventListener('click', function (ev) {
+      var item = ev.target.closest('[data-listing]');
+      if (item) {
+        if (item.getAttribute('aria-disabled') === 'true') return;
+        picked = item.getAttribute('data-listing'); PF.haptic.select(); repaint(); return;
+      }
+      if (ev.target.closest('[data-home]')) { PF.haptic.tap(); App.go('/'); return; }
+      if (ev.target.closest('[data-edit]')) { PF.haptic.tap(); App.go('/listings'); }
+    });
+    handle = UI.load(box, function () { return API.sponsorPick(ctx.params.mr); }, function (d) {
+      data = d;
+      if (picked && !(d.listings || []).some(function (x) { return x.id === picked && x.ok; })) picked = null;
+      return view();
+    }, { what: 'căn quảng cáo', skeleton: skeleton(), errorHtml: errorHtml,
+      onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); } });
+    return {
+      buttons: function () {
+        if (!data) return {};
+        if (data.state === 'no_credit') return { main: { text: WORDS.topup, onClick: function () { App.go('/credit'); } } };
+        if (data.state !== 'ok' || !(data.listings || []).some(function (x) { return x.ok; })) return {};
+        return picked ? { main: { text: WORDS.send, onClick: send, loading: busy, disabled: busy } } : {};
+      }
+    };
+  });
+})();

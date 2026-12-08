@@ -60,6 +60,15 @@
       if (!data.summary) return '<p class="r3-lede">' + esc(text('edit_sub')) + '</p>';
       return summaryCard(false) + stockRow() + R.sech(text('edit_edit_head') || text('edit_budget_head'));
     }
+    /* SPONSOR2 (mau 03): o tich cuoi form «Nhan them can tai tro» + link «Can tai tro la gi?»; chi hien khi Quan tri bat. */
+    function sponsoredBlock() {
+      var sp = data && data.sponsored, st = data && data.sponsored_texts;
+      if (!sp || !sp.show || !st) return '';
+      return '<div class="r3-mt12" data-request-sponsored><label class="v3-sponsor-box"><input type="checkbox" data-sponsored-switch' + (sp.on ? ' checked' : '') + '>' +
+        '<span><b>' + esc(st.sponsored_optin) + '</b><span>' + esc(st.sponsored_note) + '</span></span></label>' +
+        '<button type="button" class="v3-sponsor-what" data-sponsored-what aria-expanded="false">' + esc(st.sponsored_what_link) + '</button>' +
+        '<p class="v3-sponsor-what-body" data-sponsored-what-body hidden>' + esc(st.sponsored_what) + '</p></div>';
+    }
     /* RENTERCLOSE (Khanh 29/11): khach tu dong yeu cau cua minh; hoi lai bang showConfirm, loi hien ngay duoi nut. */
     var closing = false;
     function closeBlock() {
@@ -153,6 +162,8 @@
         form.classList.add('r3'); form.setAttribute('data-r3', ''); form.setAttribute('data-request-state', 'form');
         if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title_page') || text('edit_title')));
       }
+      if (form && !ctx.el.querySelector('[data-request-sponsored]')) form.insertAdjacentHTML('beforeend', sponsoredBlock());
+      R.bindSponsored(ctx.el);
       if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('beforeend', closeBlock());   /* trong .r3 de an CSS v3 */
       /* Mau 03/12 (Khanh duyet): dong phu nhom Mong muon them nam ngay duoi tieu de, tren chip. */
       var wantsRow = ctx.el.querySelector('[data-row="softreq_keys"]'), wantsSub = wantsRow && wantsRow.querySelector('[data-hint="softreq_keys"]');

@@ -1,4 +1,5 @@
 """Transport and final eligibility checks for renter notices."""
+import logging
 import datetime as dt
 import html
 import json
@@ -301,6 +302,11 @@ def _content(row, request):
 
 async def _renter_tick(ctx):
     now = _now()
+    try:       # SPONSOR2: release the credit holds that are due (7 days, request closed, tick box off, home gone, switch off)
+        from db import sponsor_offers
+        sponsor_offers.release_due(now=now)
+    except Exception as exc:       # a failed release is retried by the next tick and must not stop the renter outbox
+        logging.getLogger(__name__).warning("sponsor release_due failed: %r", exc)
     from db import renter_consent
     if renter_consent.enabled():
         from core.renter_consent_gate import markup as consent_markup
