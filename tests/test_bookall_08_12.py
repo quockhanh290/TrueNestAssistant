@@ -351,6 +351,20 @@ class ConfirmClock(BookAllBase):
         summary = vl.late_summary(counts)
         self.assertTrue(summary["share_hot"] and summary["renter_hot"])       # 50% and 67% are >= 30%
 
+    def test_admin_detail_api_takes_a_string_id_from_the_path(self):
+        from webapp import api_admin
+        with closing(db.connect()) as conn:
+            now = vn(self.day, 18)
+            conn.execute("INSERT INTO viewings (id,broker_id,client_name,listing_id,scheduled_at,status,created_at,confirmed_at,updated_at)"
+                         " VALUES (?,?,?,?,?,?,?,?,?)", ("vw:s9", BROKER, "n", "x", now, "scheduled", vn(self.day, 10), vn(self.day, 14), now))
+            conn.execute("INSERT INTO share_bookings (id,token,broker_id,name,phone,status,created_at,viewing_id)"
+                         " VALUES (?,?,?,?,?,?,?,?)", ("sb:s9", "tok", BROKER, "n", "p", "new", 1.0, "vw:s9"))
+            conn.commit()
+        with patch.object(api_admin, "_is_admin", return_value=True),                 patch("db.viewing_listings._now", return_value=now):
+            out, code = api_admin.get_broker_detail_api(1, str(BROKER), True)
+        self.assertEqual(code, 200)
+        self.assertEqual(out["late"]["share_total"], 1)        # was always 0: str key vs int key
+
 
 class BrokerMessages(BookAllBase):
     """The texts are the ones of the approved mock (ui/mock-bookall-2026-12-08/v2/broker B01, B02, B03, B07)."""

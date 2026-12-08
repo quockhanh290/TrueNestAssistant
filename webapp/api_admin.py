@@ -374,8 +374,9 @@ def get_broker_detail_api(broker_id, target, signed=True):
     if out:
         import time as _time
         from db import viewing_listings
+        bid = int(out.get("broker_id") or target)      # the path gives a str; late_counts keys are ints
         out["late"] = viewing_listings.late_summary(
-            viewing_listings.late_counts([target], now=_time.time()).get(target))
+            viewing_listings.late_counts([bid], now=_time.time()).get(bid))
     return (out, 200) if out else ({"error": "not_found"}, 404)
 
 
