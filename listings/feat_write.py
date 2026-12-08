@@ -2,7 +2,6 @@
 import asyncio
 import html
 import logging
-import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
@@ -913,16 +912,14 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
+    # RANUT 08/12 (Khanh: «Bỏ chờ giả»): the old 4-6 s of fake typing after the post was ready is gone; the "writing"
+    # line now goes out BEFORE the real work, so the broker sees it while the post is actually being written.
+    await q.message.reply_text("Để em viết nhé... ✍️")
+    await send_soft_signal("typing", q.message.chat)
     post = await asyncio.to_thread(generate_post, l, lang)
     await maybe_send_hint(q.message)
-    # feel like Daisy is actually sitting down and writing it
-    await q.message.reply_text("Để em viết nhé... ✍️")
-    for _ in range(2):
-        await send_soft_signal("typing", q.message.chat)
-        await asyncio.sleep(random.uniform(1.5, 2.5))
     # send the post itself as a plain message (easy to copy)
     await q.message.reply_text(post)
-    await asyncio.sleep(1)
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("🔄 Viết lại",
                               callback_data=f"writelang:{listing_id}:{lang}")],
@@ -950,7 +947,6 @@ async def _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
         [InlineKeyboardButton("🇷🇺 Nga", callback_data=f"writelang:{listing_id}:ru"),
          InlineKeyboardButton("🌐 Tất cả", callback_data=f"writelang:{listing_id}:all")],
     ])
-    await asyncio.sleep(1)
     if l:
         await ctx.bot.send_message(
             chat_id,

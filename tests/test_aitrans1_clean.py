@@ -82,7 +82,7 @@ def test_bot_write_button_translates_without_blocking_event_loop(tmp_path, monke
         return FakeResponse(_ai("AI English text"))
 
     monkeypatch.setattr(translate.urllib.request, "urlopen", slow_ai)
-    monkeypatch.setattr(feat_write.random, "uniform", lambda a, b: 0.0)
+    # RANUT 08/12: the fake typing wait (random.uniform sleeps) was removed from writelang; nothing to stub.
     stamps = []
 
     async def ticker():
