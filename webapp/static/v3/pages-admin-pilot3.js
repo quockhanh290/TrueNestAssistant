@@ -133,7 +133,10 @@
     var list = '<div class="adm-brokers__sec">Từng việc cần thử</div><div class="adm-brokers__card">' +
       (d.tasks || []).map(function (t, i) { return taskRow(t, marks[t.code] || { status: 'todo' }, i); }).join('') + '</div>';
     var note = b.opened_at ? '' : '<p class="adm-brokers__note">Thành viên này có trong nhóm nhưng bot chưa có hồ sơ của họ, nên chưa đo được việc nào.</p>';
-    return head + tiles + list + note + bugsHtml(d.bug_reports) + feedbackHtml(d.feedback) + errorsHtml(d.errors) + repliesHtml(d.replies);
+    var logs = bugsHtml(d.bug_reports) + feedbackHtml(d.feedback) + errorsHtml(d.errors) + repliesHtml(d.replies);
+    /* ADMINWIDE 07/12: khung rộng chia hai cột theo mẫu 10 — trái: từng việc; phải: nhật ký. Khung hẹp giữ thứ tự cũ. */
+    if (document.documentElement.getAttribute('data-shell') === 'wide') return head + tiles + '<div class="adm-pilot__col">' + list + note + '</div><div class="adm-pilot__col">' + logs + '</div>';
+    return head + tiles + list + note + logs;
   }
 
   /* ---------------------------------------------------------------- PILOTLOG 06/12: nhat ky (may chu tra toi da 20 dong moi nhom, moi nhat truoc)

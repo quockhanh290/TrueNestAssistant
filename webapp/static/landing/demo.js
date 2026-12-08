@@ -193,7 +193,7 @@
   P.globe = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';
   P.down = '<path d="m6 9 6 6 6-6"/>';
   function pubhd(tag, code) {
-    return '<div class="pubhd"><div class="brd"><span class="mk">T</span><div><b class="bn">TrueNest</b><span class="tg">' + tag + '</span></div></div>' +
+    return '<div class="pubhd"><div class="brd"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="bm-bg" width="64" height="64" rx="16"/><g transform="translate(32 32) scale(0.904) translate(-32 -32)"><path d="M12.00 22.00 L32.00 8.00 L52.00 22.00" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.10 32.50 Q32.00 37.50 49.90 32.50" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M16.20 43.00 Q32.00 48.00 47.80 43.00" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity="0.82"/><path d="M18.30 53.50 Q32.00 58.50 45.70 53.50" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity="0.64"/></g></svg><div><b class="bn">TrueNest</b><span class="tg">' + tag + '</span></div></div>' +
       '<span class="lgb">' + I('globe', 16) + code + I('down', 14) + '</span></div>';
   }
   LSCR['b1-public'] = function () {

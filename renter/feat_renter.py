@@ -314,6 +314,10 @@ def _step_view(draft, notice=""):
     rows = [[_button(post_kind, lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
              _button("btn_cancel", lang, f"rb:no:{token}")]]
+    tg_id = draft.get("renter_telegram_id")
+    sponsored = rules.draft_sponsored_button(tg_id, lang, vntime.now()) if tg_id else None    # SPONSOR2 H5
+    if sponsored:
+        rows.insert(0, [InlineKeyboardButton(sponsored["text"], callback_data=sponsored["callback_data"])])
     return prefix + body, InlineKeyboardMarkup(rows)
 
 
@@ -645,7 +649,7 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
-_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:")
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:", "rb:sp:")
 # PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
 # cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
 _DRAFT_BUBBLE = {}
@@ -1803,7 +1807,7 @@ async def _dispatch_callback(update, context):
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
                 "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "ok": ("confirm",),
-                "edit": ("confirm",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"),
+                "edit": ("confirm",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"), "sp": ("confirm",),
                 "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
     if action not in expected or draft["step"] not in expected[action] or token != draft["token"]:
@@ -1867,6 +1871,12 @@ async def _dispatch_callback(update, context):
         # UX bot khach dot 1 (1.3): the old fields stay until the renter sends new text (it is merged on top)
         await query.answer()
         current = _save(uid, token, "text", parsed, draft["original_text"], lang, now)
+    elif action == "sp":
+        # SPONSOR2 H5: the tick box on the draft card; only the draft changes, the choice is written when the request is sent
+        if not rules.toggle_draft_sponsored(uid, token, now).get("ok"):
+            return await _stale(query, lang)
+        await query.answer()
+        current = renter.get_draft(uid, now.timestamp())
     elif action == "back":
         await query.answer()
         missing = rules.missing_steps(parsed) if parsed else None

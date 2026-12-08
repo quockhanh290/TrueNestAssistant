@@ -66,6 +66,25 @@
     var s = String(text || ''), h = slots && typeof slots.home === 'string' ? slots.home : ''; if (/^căn(\s|$)/i.test(h)) { slots = Object.assign({}, slots, { home: h }); s = s.replace(/Căn \{home\}/g, h.charAt(0).toUpperCase() + h.slice(1)).replace(/căn \{home\}/g, h.charAt(0).toLowerCase() + h.slice(1)); } return s.replace(/\{([^}]+)\}/g, function (_, k) { return slots && slots[k] != null ? String(slots[k]) : ''; });
   }
 
-  root.TrueNestR3 = { esc: esc, ic: ic, chev: CHEV, avatar: avatar, accent: accent, initial: initial, navRow: navRow,
+  /* SPONSOR2: tick box / switch «Nhan can tai tro» (form /request/:id va /me/privacy). Hai trang tu ve o chon; ham nay gan
+   * su kien: doi o chon thi ghi ngay qua API (cung dong renter_consent voi bot), loi thi tra o ve gia tri cu. Dung chung mot noi. */
+  function bindSponsored(el, onError) {
+    var input = el.querySelector('[data-sponsored-switch]');
+    if (!input || input.hasAttribute('data-bound')) return;
+    input.setAttribute('data-bound', '');
+    input.addEventListener('change', function () {
+      var want = !!input.checked;
+      input.disabled = true; root.TrueNestPlatform.haptic.select();
+      root.TrueNestAPI.renterSponsored(want).then(function (result) {
+        input.disabled = false; input.checked = !!(result && result.on);
+      }, function (error) {
+        input.disabled = false; input.checked = !want; root.TrueNestPlatform.haptic.error();
+        if (onError) onError(error);
+      });
+    });
+    var link = el.querySelector('[data-sponsored-what]'), body = el.querySelector('[data-sponsored-what-body]');
+    if (link && body) link.addEventListener('click', function () { body.hidden = !body.hidden; link.setAttribute('aria-expanded', String(!body.hidden)); });
+  }
+  root.TrueNestR3 = { bindSponsored: bindSponsored, esc: esc, ic: ic, chev: CHEV, avatar: avatar, accent: accent, initial: initial, navRow: navRow,
     state: state, bindState: bindState, page: page, sech: sech, fill: fill };
 })(window);

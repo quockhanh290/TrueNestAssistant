@@ -225,10 +225,7 @@
       if (!d.group) return UI.msg('alert', cp('C23'), esc(cp('K18')), '', 'info');
       group = d.group; picked = {}; (group.listing_ids || []).forEach(function (x) { picked[x] = true; });
       return '<div class="kh-form"><input class="kh-field" data-title type="text" maxlength="40" value="' + esc(group.title) + '" aria-label="' + esc(cp('G3')) + '"></div>' +
-        UI.rows(d.items.map(function (l) {
-          return '<label class="tn-row tn-row--plain"><span class="tn-row__lb">' + esc(UI.listingTitle(l)) + '<span class="tn-row__sub">' + esc(UI.areaLabel(l)) + '</span></span>' +
-            '<input type="checkbox" data-pick="' + esc(l.id) + '"' + (picked[l.id] ? ' checked' : '') + '></label>';
-        })) + '<div class="kh-nofit"><button type="button" class="tn-btn tn-btn--soft" data-act="delete">' + esc(cp('G4')) + '</button></div>';
+        '<div class="v3-lst">' + d.items.map(function (l) { return window.TrueNestV3Rows.pick(l, !!picked[l.id], false); }).join('') + '</div>' + '<div class="kh-nofit"><button type="button" class="tn-btn tn-btn--soft" data-act="delete">' + esc(cp('G4')) + '</button></div>';
     }, { what: T('nhóm căn'), skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: failure,
          /* nút đáy «Lưu thay đổi» vẽ theo group: tải xong phải vẽ lại (BROKERKHO-GROUPS 04/12) */
          onData: function () { App.refreshChrome(); }, onError: function () { group = null; App.refreshChrome(); } });
@@ -240,7 +237,14 @@
         PF.haptic.success(); App.back();
       }, function (e) { saving = false; App.refreshChrome(); fail(e); });
     }
-    body.addEventListener('change', function (e) { var p = e.target.closest('[data-pick]'); if (p) picked[p.getAttribute('data-pick')] = p.checked; });
+    /* LISTPICK 07/12: nhóm căn chọn bằng đúng dòng căn của Quản lý căn (ảnh, giá, trạng thái); chạm dòng = bật/tắt. */
+    body.addEventListener('click', function (e) {
+      var p = e.target.closest('.v3-lr--pick[data-pick]'); if (!p) return;
+      var id = p.getAttribute('data-pick'), on = !picked[id]; picked[id] = on; PF.haptic.select();
+      p.classList.toggle('is-on', on); p.setAttribute('aria-checked', String(on)); p.setAttribute('aria-pressed', String(on));
+      var ck = p.querySelector('.v3-ck'); if (ck) ck.innerHTML = on ? UI.ICON.check(14) : '';
+    });
+    body.addEventListener('keydown', function (e) { var p = e.target.closest && e.target.closest('.v3-lr--pick[data-pick]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.click(); } });
     body.addEventListener('click', function (e) {
       if (!e.target.closest('[data-act="delete"]') || !group) return;
       PF.haptic.tap();

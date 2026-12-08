@@ -99,12 +99,12 @@
           API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
             if (my !== seq) return;
             var items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; });
-            var h = st.listing_id ? U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' }) : '';
-            h += items.map(function (l) {
-              var sub = [UI.fmtPrice(l.price_vnd) ? UI.fmtPrice(l.price_vnd) + '/tháng' : '', l.district || ''].filter(Boolean).join(' · ');
-              return U3.row({ btn: 'data-pl="' + esc(l.id) + '"', icon: 'building', label: UI.listingTitle(l), sub: sub, pill: l.id === st.listing_id ? UI.pill('Đang chọn', 'soon') : '' });
-            }).join('');
-            res.innerHTML = items.length || h ? UI.rows([h]) : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            var h = st.listing_id ? UI.rows([U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' })]) : '';
+            /* LISTPICK 07/12: dòng căn của Quản lý căn (ảnh, 3 hàng chữ, giá, trạng thái); chạm một dòng = chọn căn đó. */
+            h += items.length ? '<div class="v3-lst">' + items.map(function (l) {
+              return window.TrueNestV3Rows.pick(l, l.id === st.listing_id, false).replace(' data-pick="', ' data-pl="');
+            }).join('') + '</div>' : '';
+            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
           }, function (e) {
             if (my !== seq) return;
             res.innerHTML = U3.fix(UI.errorState(e, 'danh sách căn'));
@@ -227,7 +227,7 @@
       h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', '+ Thêm mẫu'))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
       h += UI.sec('Mẫu của ' + UI.address(), '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += '<div class="tn-rows v3-grp">' + mine.map(listRow).join('') + '</div>';
-      else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>') + '</div>';
+      else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + '</div>';   /* DUPBTN 07/12: nút + Thêm mẫu ở đầu nhóm đầu đã đủ, bỏ nút trùng trong khối rỗng. */
       if (mine.length && !full) h += '<p class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</p>';
       if (full) h += '<p class="tn-hint v3-gap">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.</p>';
       return h;

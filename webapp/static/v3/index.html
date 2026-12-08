@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="/static/v3/outcome3.css">
 <link rel="stylesheet" href="/static/v3/pay3.css">
 <link rel="stylesheet" href="/static/v3/credit3.css">
+<link rel="stylesheet" href="/static/v3/sponsor3.css">
 <link rel="stylesheet" href="/static/v3/terms3.css">
 <link rel="stylesheet" href="/static/v3/adminbrokers3.css">
 <link rel="stylesheet" href="/static/v3/adminops3.css">
@@ -78,6 +79,7 @@
 <link rel="preload" as="script" href="/static/v3/pages-post3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v3/pages-pay.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v3/pages-credit.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-sponsor.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v3/pages-terms.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 </head>
 <body>
@@ -95,6 +97,7 @@
 <script type="application/x-truenest-script" src="/static/v3/shell3.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/forms.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/forms3.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/listpick.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-client.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-more.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-tools.js"></script>
@@ -119,6 +122,7 @@
 <script type="application/x-truenest-script" src="/static/v3/pages-post3.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-pay.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-credit.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-sponsor.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-terms.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-listing.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-hub.js"></script>
@@ -167,7 +171,7 @@
   /* Man khach thue (bot sale) chi can mot phan ma; tep cua moi gioi chi tai khi mo man moi gioi.
    * Quyet dinh sau khi platform.js chay (vi tri trang chi lay qua lop boc nen tang). Tep preload cua
    * nhom moi gioi duoc them bang JS luc do, nen khach thue khong tai chung. */
-  var BROKER_ONLY = ['i18n-en', 'pages-forms', 'forms3', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'shell3', 'pages-listings', 'pages-lists', 'pages-more', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-viewing-outcome', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick', 'pages-admin-brokers3', 'pilot-rows3', 'pages-admin-pilot3', 'pages-pilotbug3', 'pages-support', 'pages-admin-ops3', 'pages-admin3', 'pages-admin-timeline3', 'pages-admin-kho3', 'pages-dupupdate', 'pages-xboard', 'pages-post3', 'pages-pay', 'pages-credit', 'pages-terms'];
+  var BROKER_ONLY = ['i18n-en', 'pages-forms', 'forms3', 'listpick', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'shell3', 'pages-listings', 'pages-lists', 'pages-more', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-viewing-outcome', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick', 'pages-admin-brokers3', 'pilot-rows3', 'pages-admin-pilot3', 'pages-pilotbug3', 'pages-support', 'pages-admin-ops3', 'pages-admin3', 'pages-admin-timeline3', 'pages-admin-kho3', 'pages-dupupdate', 'pages-xboard', 'pages-post3', 'pages-pay', 'pages-credit', 'pages-sponsor', 'pages-terms'];
   var RENTER_PATHS = /^\/(me|offers|schedule|booked|history|kept|contacts|debrief|request|kho|deal)(\/|$)/;
   var skip = {}, renterMode = false;
   function baseName(source) { return source.split('?')[0].split('/').pop().replace(/\.js$/, ''); }

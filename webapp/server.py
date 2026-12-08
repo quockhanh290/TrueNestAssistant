@@ -583,6 +583,7 @@ ROUTES = [
         r.broker, first_name=r.auth_user.get("first_name")), role="renter"),
     Route("POST", "/api/renter/profile/delete",
           lambda r: api_renter.post_profile_delete(r.broker), role="renter"),
+    Route("POST", "/api/renter/sponsored", lambda r: api_renter.post_sponsored(r.broker, r.body), role="renter"),
     Route("GET", "/api/renter/history/{request}",
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
@@ -719,7 +720,7 @@ ROUTES = [
           lambda r: api.get_listing(r.broker, r.p["listing"],
                                     photo_token=BOT_TOKEN)),
     Route("POST", "/api/listing/{listing}/link",
-          lambda r: api.listing_link(r.broker, r.p["listing"]),
+          lambda r: api.listing_link(r.broker, r.p["listing"], r.body),
           idempotent=True),
     Route("GET", "/api/listing/{listing}/clients",
            lambda r: api.get_listing_clients(r.broker, r.p["listing"],
@@ -914,6 +915,9 @@ ROUTES = [
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(
         r.broker, first_name=r.auth_user.get("first_name"))),
     Route("GET", "/api/credit", lambda r: api.get_credit_api(r.broker)),
+    Route("GET", "/api/sponsor/pick/{request}", lambda r: api.get_sponsor_pick(r.broker, r.p["request"])),
+    Route("POST", "/api/sponsor/send/{request}",
+          lambda r: api.post_sponsor_send(r.broker, r.p["request"], r.body)),
     Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
           r.broker, r.body.get("tier"))),
     Route("GET", "/api/admin/reviews", lambda r: api_admin.get_reviews_api(

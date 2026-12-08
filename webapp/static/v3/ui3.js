@@ -328,5 +328,15 @@
     });
   }
 
-  window.TrueNestUI3 = { copySheet: copySheet, softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /** COPYLANG 07/12: hàng chọn ngôn ngữ trang khách dùng chung (Gửi không chọn khách, Sao chép link căn); nhớ lựa chọn cuối ở khoá tn3.sendLang. */
+  var SEND_LANGS = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' }, SEND_LANG_KEY = 'tn3.sendLang';
+  function savedSendLang() { var v = window.TrueNestPlatform.prefGet(SEND_LANG_KEY); return SEND_LANGS[v] ? v : 'vi'; }
+  function langChips(selected) {
+    var esc = window.TrueNestUI.esc;
+    return Object.keys(SEND_LANGS).map(function (x) {
+      return '<button type="button" class="tn-chip' + (x === selected ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === selected ? 'true' : 'false') + '">' + esc(SEND_LANGS[x]) + '</button>';
+    }).join('');
+  }
+
+  window.TrueNestUI3 = { sendLangs: SEND_LANGS, sendLangKey: SEND_LANG_KEY, savedSendLang: savedSendLang, langChips: langChips, copySheet: copySheet, softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

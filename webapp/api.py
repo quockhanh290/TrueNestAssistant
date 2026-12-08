@@ -574,10 +574,11 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     return result, 200
 
 
-def listing_link(broker_id, listing_id):
+def listing_link(broker_id, listing_id, body=None):
     """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
     from db import copylink
-    result = copylink.listing_link(broker_id, listing_id)
+    lang = body.get("lang") if isinstance(body, dict) else None
+    result = copylink.listing_link(broker_id, listing_id, lang=lang)
     if not result.get("ok"):
         refusal = result["refusal"]
         status = {"not_found": 404, "no_public_url": 503}.get(
@@ -2219,6 +2220,34 @@ def get_credit_api(broker_id):
         body.update({"price_vnd": gate.sponsor_price_vnd(), "options": gate.sponsor_topup_options(),
                      "transfer": _pay_transfer_info(broker_id)})
     return body, 200
+
+
+def get_sponsor_pick(broker_id, request_id):
+    """SPONSOR2 H7: GET /api/sponsor/pick/<mr> - the broker's homes for the pick screen, or the reason there is none."""
+    from db import sponsor_offers
+    if not gate.sponsor_enabled():
+        return {"error": "sponsor_closed"}, 403
+    state = sponsor_offers.pick_state(str(request_id), broker_id)
+    if state["state"] == "not_found":
+        return {"error": "not_found"}, 404
+    return {**state, "pn": broker_pronoun(broker_id), "price_vnd": gate.sponsor_price_vnd()}, 200
+
+
+def post_sponsor_send(broker_id, request_id, body):
+    """SPONSOR2 H7: POST /api/sponsor/send/<mr> {listing_id} - hold one credit for one home (the shared send())."""
+    from db import sponsor_offers
+    listing_id = body.get("listing_id") if isinstance(body, dict) else None
+    if not isinstance(listing_id, str) or not listing_id.strip():          # listing ids are strings like "tg:abc123"
+        return {"error": "bad_request"}, 400
+    result = sponsor_offers.send(str(request_id), broker_id, listing_id.strip())
+    if result.get("ok"):
+        return {"ok": True, "available": db.sponsor_credit.available(broker_id)}, 200
+    reason = result.get("reason")
+    if reason == "off":
+        return {"error": "sponsor_closed"}, 403
+    if reason == "not_found":
+        return {"error": "not_found"}, 404
+    return {"error": reason}, 409
 
 
 def get_terms(broker_id):

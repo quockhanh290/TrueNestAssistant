@@ -301,7 +301,7 @@
     sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
-    listingLink: function (id, key) { return request('POST', '/api/listing/' + encodeURIComponent(id).replace(/%3A/gi, ':') + '/link', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    listingLink: function (id, key, lang) { return request('POST', '/api/listing/' + encodeURIComponent(id).replace(/%3A/gi, ':') + '/link', null, lang ? { lang: lang } : {}, { 'Idempotency-Key': key || newKey() }); },
     /** One cached code table for every listing form and display surface. */
     listingCodes: function () {
       if (listingCodesCache) return Promise.resolve(listingCodesCache);
@@ -328,6 +328,11 @@
     today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
+    /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */
+    sponsorPick: function (mr) { return request('GET', '/api/sponsor/pick/' + seg(mr)); },
+    sponsorSend: function (mr, listingId) { return request('POST', '/api/sponsor/send/' + seg(mr), null, { listing_id: listingId }); },
+    /** SPONSOR2: POST /api/renter/sponsored {on} -> { ok, on } (the renter's tick box, same row as the bot) */
+    renterSponsored: function (on) { return request('POST', '/api/renter/sponsored', null, { on: !!on }); },
     /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */
     terms: function () { return request('GET', '/api/terms'); },
     legal: function (kind, lang) { return request('GET', '/api/legal', { doc: kind, lang: lang || 'vi' }); },

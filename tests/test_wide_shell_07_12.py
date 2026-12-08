@@ -403,7 +403,8 @@ def test_new_route_enters_shell_without_page_changes(browser, world):
 
 # ---- 8. pham vi: khach / cong / admin khong co khung ----
 
-@pytest.mark.parametrize("path", ["/me", "/terms", "/admin"])
+# ADMINWIDE 07/12 (Khanh duyet bo mau 17 anh): /admin* CO khung man lon rieng (menu cap hai); do tests/test_adminwide_07_12.py kiem. Ban goc co them "/admin".
+@pytest.mark.parametrize("path", ["/me", "/terms"])
 def test_no_shell_on_renter_gate_admin(browser, world, path):
     page, _ = _open(browser, world, path, 1440)
     assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")

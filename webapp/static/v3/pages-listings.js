@@ -490,8 +490,11 @@
     }
     function render() {
       renderChips();
+      addBtn.hidden = selectMode;
       if (!view().length) {
         var filtered = anyFilter();
+        /* DUPBTN 07/12: kho trống không bộ lọc -> khối rỗng đã có nút Thêm căn, ẩn nút + ở đầu trang. */
+        if (!filtered && !selectMode) addBtn.hidden = true;
         listEl.__tnHtml = null;
         listEl.innerHTML = filtered
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
@@ -549,7 +552,7 @@
         if (my !== seq) return;
         loading = false;
         if (quiet) { UI.toast(UI.errorText(e)); throw e; }
-        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
+        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); addBtn.hidden = selectMode; throw e;
       });
     }
     function loadMore() {
@@ -942,14 +945,28 @@
       var copy = e.target.closest('[data-copy-link]');
       if (copy) {
         if (copyBusy) return;
-        copyBusy = true; PF.haptic.tap();
-        /* COPYLINK2 07/12: lệnh chép mở NGAY trong lúc chạm (PF.copyLater), link đến sau; chép trong .then của API thì iOS từ chối. */
-        PF.copyLater(API.listingLink(id).then(function (r) { return r.url; })).then(function (c) {
-          copyBusy = false;
-          if (c.ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
-          PF.haptic.error();
-          U3.copySheet('Link của căn', c.text);
-        }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+        /* COPYLANG 07/12 (Khanh): hỏi ngôn ngữ trang trước khi chép link chưa gắn khách. Chạm vào chip ngôn ngữ chính là cử chỉ
+         * gọi PF.copyLater (iOS chỉ cho ghi bộ nhớ tạm khi lệnh mở trong lúc chạm); mặc định tô sẵn ngôn ngữ dùng lần trước. */
+        PF.haptic.tap();
+        var pick = U3.savedSendLang();
+        UI.sheet('Ngôn ngữ', function (box, sh) {
+          function paint() { box.innerHTML = '<div class="v3-snd-chips" data-copy-langs>' + U3.langChips(pick) + '</div>'; }
+          paint();
+          PF.prefLoad([U3.sendLangKey], function () { pick = U3.savedSendLang(); paint(); });
+          box.addEventListener('click', function (ev) {
+            var lg = ev.target.closest('[data-lang]');
+            if (!lg || copyBusy || !U3.sendLangs[lg.getAttribute('data-lang')]) return;
+            var lang = lg.getAttribute('data-lang');
+            copyBusy = true; PF.haptic.select(); PF.prefSet(U3.sendLangKey, lang);
+            PF.copyLater(API.listingLink(id, null, lang).then(function (r) { return r.url; })).then(function (c) {
+              copyBusy = false;
+              if (c.ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
+              PF.haptic.error();
+              U3.copySheet('Link của căn', c.text);
+            }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+            if (sh && sh.close) sh.close();
+          });
+        });
         return;
       }
       if (e.target.closest('[data-price-edit]') && listing) { PF.haptic.tap(); priceSheet(listing, function () { handle.reload(); }); return; }
@@ -1071,6 +1088,6 @@
   });
   window.TrueNestV3Detail = { render: renderDetail };
   /* VIEWINGTIME 1a: màn chi tiết buổi xem dùng lại đúng ruột dòng căn của Quản lý căn. */
-  window.TrueNestV3Rows = { inner: function (l, extra) { return rowInner(l, UI.listingStatus(l), extra); } };
+  window.TrueNestV3Rows = { inner: function (l, extra) { return rowInner(l, UI.listingStatus(l), extra); }, pick: pickRow, skeleton: rowSkeleton };
 })();
 

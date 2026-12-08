@@ -526,6 +526,7 @@
     function paintChosen() {
       el.querySelectorAll('[data-chosen]').forEach(function (box) {
         var name = box.getAttribute('data-chosen'), f = fields[name], ids = values[name] || [];
+        if (cfg.listingPicker) { cfg.listingPicker.paintChosen(box, { name: name, field: f, ids: ids, objs: listingObjs, labels: labels, repaint: paintChosen }); var nb0 = el.querySelector('[data-none="' + name + '"]'); if (nb0) nb0.setAttribute('aria-pressed', String(!ids.length)); return; }
         box.innerHTML = ids.length ? ids.map(function (id) {
           return UI.chip(labels[id] || 'Căn đã chọn', { on: true, x: true, attrs: 'data-unpick="' + esc(id) + '" data-field="' + name + '" aria-label="Bỏ ' + esc(labels[id] || 'căn') + '"' });
         }).join('') : '<span class="tn-hint">' + esc(f.emptyText || 'Chưa chọn căn nào') + '</span>';
@@ -534,8 +535,15 @@
       });
     }
     function listingLabel(l) { return UI.listingTitle(l); }
+    var listingObjs = {};   // id căn -> bản ghi căn (bộ chọn v3 vẽ dòng có ảnh)
     function pickSheet(name) {
       var f = fields[name], draft = (values[name] || []).slice();
+      if (cfg.listingPicker) {   // LISTPICK 07/12: v3 thay chip + sheet bằng màn chọn dùng dòng căn của Quản lý căn
+        cfg.listingPicker.open({ title: f.multi ? 'Chọn căn xem' : 'Chọn căn', multi: !!f.multi, ids: draft, objs: listingObjs, clientId: f.clientField && values[f.clientField],
+          rankClientId: f.rankByClient ? values[f.rankByClient] : (cfg.rankByClient && name === 'listing_id' ? values[cfg.rankByClient] : ''),
+          onDone: function (ids) { ids.forEach(function (id) { if (listingObjs[id]) labels[id] = listingLabel(listingObjs[id]); }); values[name] = ids; clearOne(name); paintChosen(); updateDirty(); } });
+        return;
+      }
       UI.sheet(f.multi ? 'Chọn căn xem' : 'Chọn căn', function (body, sh) {
         body.innerHTML = '<label class="tn-search">' + I.search(18) + '<input type="search" placeholder="Tìm theo tên, khu vực…" aria-label="Tìm căn" autocomplete="off" data-q></label>' +
           '<div class="tn-picklist" data-list aria-live="polite"></div>' +

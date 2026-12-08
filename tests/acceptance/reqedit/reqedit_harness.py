@@ -82,6 +82,23 @@ class Http:
         self.srv = server_module.Server(("127.0.0.1", 0), server_module.Handler)
         self.srv.daemon_threads = True
         self.port = self.srv.server_address[1]
+        # C2FLAKY: remember every request thread still running, so close() can wait for them. A handler left over
+        # from this test (a slow /api/renter/tgphoto download, getFile retried 3 times) must not wake up in the NEXT
+        # test and read its half-built database ("no such table: brokers").
+        self._busy = set()
+        self._busy_lock = threading.Lock()
+        run_one = self.srv.process_request_thread
+
+        def tracked(request, client_address):
+            me = threading.current_thread()
+            with self._busy_lock:
+                self._busy.add(me)
+            try:
+                run_one(request, client_address)
+            finally:
+                with self._busy_lock:
+                    self._busy.discard(me)
+        self.srv.process_request_thread = tracked
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
         self.thread.start()
 
@@ -106,9 +123,15 @@ class Http:
         finally:
             conn.close()
 
-    def close(self):
+    def close(self, wait=60.0):
         self.srv.shutdown()
         self.srv.server_close()
+        end = time.time() + wait
+        while time.time() < end:
+            with self._busy_lock:
+                if not self._busy:
+                    break
+            time.sleep(0.05)
 
 
 class RWorld(_BWorld):

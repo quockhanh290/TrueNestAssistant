@@ -339,7 +339,8 @@
       return view();
     }, {
       what: 'lịch xem', skeleton: skeleton(), errorHtml: U3.loadError('lịch xem'),
-      onData: function () { showHead(true); }, onError: function () { showHead(false); },
+      /* DUPBTN 07/12: rỗng (model null) -> khối rỗng đã có nút Đặt lịch xem, ẩn nút đầu trang. */
+      onData: function () { showHead(!!model); }, onError: function () { showHead(false); },
       empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch xem cho khách, hoặc đặt từ thẻ căn.',
         goLink('/viewings/new', I.plus(16) + 'Đặt lịch xem') + ' ' + goLink('/listings', 'Gửi căn cho khách', 'tn-btn tn-btn--quiet'))
     });

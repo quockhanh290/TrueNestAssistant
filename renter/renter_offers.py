@@ -741,6 +741,55 @@ def _best(homes, field, reverse=False):
     return [key for key, value in values if value == best]
 
 
+def _sponsored_homes(row, now, photo_token=None):
+    """SPONSOR2: the renter's sponsored homes (held or spent), public dicts in hold order. Empty when the switch is
+    off or the renter has not ticked the box. Never part of _broker_rows: they do not count toward the natural list."""
+    from db import sponsor_offers
+    holds = sponsor_offers.visible_holds(row)
+    if not holds:
+        return []
+    fields = row.get("parsed_fields") or {}
+    lang, today = _language(row), _today(now)
+    out = []
+    for hold in holds:
+        listing = get_listing(hold["listing_id"])
+        broker = renter.offer_broker(hold["broker_id"])
+        if not listing or not broker or broker["banned"] or listing.get("status") not in LIVE_STATUSES:
+            continue
+        parsed = schema.normalize_parsed(listing.get("parsed") or {})
+        if parsed.get("price_vnd") is None:
+            continue
+        listing = dict(listing, parsed=parsed)
+        broker_key = _opaque_code(row["id"], "broker", hold["broker_id"])
+        public = _public_home(listing, fields, row["id"], broker_key, lang, today, False,
+                              row.get("renter_telegram_id"), photo_token, now)
+        name = public_broker_name(broker["display_name"] or broker["name"] or "", lang)
+        public.update({
+            "sponsored": True, "broker_name": name, "area_key": _area_key(parsed.get("district")),
+            "skipped": False, "selectable": True, "schedule_allowed": True, "in_shortlist": False,
+            "viewing_state": None, "viewing_at": None, "near": None,
+            "sponsored_label": renter_text.get("sponsored_label", lang)})
+        out.append({"hold": hold, "listing": listing, "broker_id": hold["broker_id"], "public": public})
+    return out
+
+
+def _sponsored_brokers(row, now, photo_token=None):
+    """The sponsored homes shaped like broker blocks, for the detail screen only (never for the list or the counts)."""
+    return [{"id": item["broker_id"], "name": item["public"]["broker_name"], "banned": False,
+             "homes": [{"public": item["public"], "listing": item["listing"], "gone": False, "hidden_copy": False,
+                        "hold": item["hold"]}]}
+            for item in _sponsored_homes(row, now, photo_token)]
+
+
+def sponsored_block(row, now, photo_token=None):
+    homes = _sponsored_homes(row, now, photo_token)
+    if not homes:
+        return None
+    lang = _language(row)
+    return {"title": renter_text.get("sponsored_title", lang), "label": renter_text.get("sponsored_label", lang),
+            "homes": [home["public"] for home in homes]}
+
+
 def offers_page(row, now, photo_token=None, area=None, price_max=None):
     brokers, lang = _broker_rows(row, now, photo_token)
     from db import near_match
@@ -852,6 +901,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
                  "fit": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "fit", True),
                  "area": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "area_m2", True)},
         "texts": _page_texts(lang, with_cheaper),
+        "sponsored": sponsored_block(row, now, photo_token),
     }
 
 
@@ -915,6 +965,7 @@ def unskip_home(row, key, now):
 def home_page(row, key, now, photo_token=None):
     brokers, lang = _broker_rows(row, now, photo_token)
     _add_price_positions(row, brokers, lang)
+    brokers = brokers + _sponsored_brokers(row, now, photo_token)       # SPONSOR2: opened by its owner = spent once
     reason, _reason_text, _days = _read_only(row, now, lang)
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
@@ -955,6 +1006,11 @@ def home_page(row, key, now, photo_token=None):
             texts = _page_texts(lang, home["cheaper_by_vnd"] is not None)
             if detail["askq"]:
                 texts.update(detail["askq"].get("texts") or {})
+            if source.get("hold"):
+                from db import sponsor_offers
+                sponsor_offers.open_home(source["hold"])
+                texts["sponsored_label"] = renter_text.get("sponsored_label", lang)
+                return {"home": detail, "texts": texts, "sponsored": True}
             return {"home": detail, "texts": texts}
     return None
 
@@ -976,6 +1032,9 @@ def save_shortlist(row, keys, now):
     for broker, home in list(homes.values()):
         for other in home.get("unit_others") or ():
             homes.setdefault(other[1]["public"]["key"], other)
+    for sponsor in _sponsored_brokers(row, now):          # SPONSOR2: a sponsored home can be ticked like any other
+        for home in sponsor["homes"]:
+            homes.setdefault(home["public"]["key"], (sponsor, home))
     if any(key not in homes or homes[key][0]["banned"] for key in keys):
         return {"error": "not_found"}, 404
     if any(homes[key][1]["gone"] for key in keys):

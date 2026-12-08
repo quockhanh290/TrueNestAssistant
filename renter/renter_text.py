@@ -1106,6 +1106,82 @@ KINDS = KINDS + ("near_invite_prompt", "btn_near_invite", "near_invite_done",
 for _lang, _translations in _NEAR_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
+# SPONSOR2 (07/12/2026): sponsored homes. Vietnamese is approved verbatim by Khanh (07/12); en/ru/zh/ko are DRAFTS.
+SPONSORED_KINDS = ("sponsored_label", "sponsored_title", "sponsored_optin", "sponsored_note", "sponsored_privacy",
+                   "sponsored_what", "sponsored_what_link", "sponsored_privacy_group")
+_SPONSORED_TEXT = {
+    "vi": {
+        "sponsored_privacy_group": "Quyền riêng tư",
+        "sponsored_what_link": "Căn tài trợ là gì?",
+        "sponsored_label": "Tài trợ",
+        "sponsored_title": "Căn tài trợ",
+        "sponsored_optin": "Nhận thêm căn tài trợ",
+        "sponsored_note": ("Căn tài trợ do môi giới trả phí để giới thiệu, luôn có nhãn «Tài trợ», nằm ở mục riêng, "
+                           "vẫn hợp nhu cầu của bạn. Bạn bỏ chọn được bất cứ lúc nào."),
+        "sponsored_privacy": "Nhận căn tài trợ",
+        "sponsored_what": ("Căn tài trợ là căn môi giới trả phí để giới thiệu tới bạn. Căn vẫn phải hợp nhu cầu bạn đã "
+                           "gửi và đủ thông tin như các căn khác, luôn có nhãn «Tài trợ» và nằm ở mục riêng dưới các căn "
+                           "đề xuất, tối đa 3 căn. Căn tài trợ không thay hay đẩy xuống các căn đề xuất thường. Bạn bỏ "
+                           "chọn được bất cứ lúc nào ở Riêng tư & hồ sơ."),
+    },
+    "en": {
+        "sponsored_privacy_group": "Privacy",
+        "sponsored_what_link": "What are sponsored homes?",
+        "sponsored_label": "Sponsored",
+        "sponsored_title": "Sponsored homes",
+        "sponsored_optin": "Get extra sponsored homes",
+        "sponsored_note": ("Sponsored homes are shown by agents who pay for it. They always carry the «Sponsored» label, "
+                           "sit in their own section and still match your request. You can untick this any time."),
+        "sponsored_privacy": "Get sponsored homes",
+        "sponsored_what": ("Sponsored homes are homes a broker pays to show you. They still have to match the request "
+                           "you sent and be as complete as any other home. They always carry the «Sponsored» label and "
+                           "sit in their own section below your suggestions, at most 3. They never replace or push down "
+                           "your regular suggestions. You can turn them off any time in Privacy & profile."),
+    },
+    "ru": {
+        "sponsored_privacy_group": "Конфиденциальность",
+        "sponsored_what_link": "Что такое рекламные объекты?",
+        "sponsored_label": "Реклама",
+        "sponsored_title": "Рекламные объекты",
+        "sponsored_optin": "Получать рекламные объекты",
+        "sponsored_note": ("Рекламные объекты показывают риелторы, которые платят за показ. Они всегда с пометкой "
+                           "«Реклама», в отдельном разделе и подходят под ваш запрос. Отключить можно в любой момент."),
+        "sponsored_privacy": "Получать рекламные объекты",
+        "sponsored_what": ("Рекламные объекты — это объекты, за показ которых платит риелтор. Они подходят под ваш "
+                           "запрос, описаны так же полно, как остальные, всегда с пометкой «Реклама», в отдельном разделе "
+                           "под основными предложениями, не более 3. Они не заменяют обычные предложения. Отключить "
+                           "можно в любой момент в разделе «Конфиденциальность и профиль»."),
+    },
+    "zh": {
+        "sponsored_privacy_group": "隐私权限",
+        "sponsored_what_link": "什么是赞助房源？",
+        "sponsored_label": "赞助",
+        "sponsored_title": "赞助房源",
+        "sponsored_optin": "接收更多赞助房源",
+        "sponsored_note": "赞助房源由经纪人付费展示，始终带有“赞助”标签，单独成栏，且仍符合您的需求。您可随时取消勾选。",
+        "sponsored_privacy": "接收赞助房源",
+        "sponsored_what": ("赞助房源是经纪人付费向您展示的房源。它们仍须符合您提交的需求，信息与其他房源一样完整，"
+                           "始终带有“赞助”标签，位于推荐房源下方的单独栏目，最多 3 套，不会替换或挤下普通推荐。"
+                           "您可随时在“隐私与资料”中关闭。"),
+    },
+    "ko": {
+        "sponsored_privacy_group": "개인정보 권한",
+        "sponsored_what_link": "광고 매물이란?",
+        "sponsored_label": "광고",
+        "sponsored_title": "광고 매물",
+        "sponsored_optin": "광고 매물도 받기",
+        "sponsored_note": ("광고 매물은 중개인이 비용을 내고 소개하는 매물입니다. 항상 «광고» 표시가 붙고 별도 섹션에 "
+                           "나오며 요청 조건에 맞습니다. 언제든 해제할 수 있습니다."),
+        "sponsored_privacy": "광고 매물 받기",
+        "sponsored_what": ("광고 매물은 중개인이 비용을 내고 소개하는 매물입니다. 보내신 조건에 맞고 다른 매물처럼 정보가 "
+                           "충분해야 하며, 항상 «광고» 표시가 붙어 추천 매물 아래 별도 섹션에 최대 3개까지 나옵니다. "
+                           "일반 추천 매물을 대체하거나 밀어내지 않습니다. 언제든 «개인정보 및 프로필»에서 끌 수 있습니다."),
+    },
+}
+KINDS = KINDS + SPONSORED_KINDS
+for _lang, _translations in _SPONSORED_TEXT.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
 PUBLIC_MINIAPP_TEXT_KINDS = (
     "edit_loading", "edit_error_network", "edit_session_expired",
     "edit_empty", "edit_retry", "edit_title",
@@ -4031,8 +4107,8 @@ def setting_slots(template, lang):
 
 # OFFERBAL (Khanh 07/12): ten homes at a time, one home with several agents, TrueNest invites more agents by itself.
 # OB1-OB5 + «Giá thấp nhất» approved word for word in review-06-12/offer-balance-dac-ta-07-12.md section 9; the
-# three «nobody left / invited» lines approved word for word 07/12 (vi + en). Append-only. ru / zh / ko are NOT
-# translated yet: they read the English line until a reviewed translation lands (OFFERBAL_UNTRANSLATED_KEYS).
+# three «nobody left / invited» lines approved word for word 07/12 (vi + en). Append-only. ru / zh / ko approved
+# word for word 07/12 (review-06-12/offerbal-dich-ru-zh-ko-07-12.md).
 _OFFERBAL = {
     "en": {"offer_more_n": "Show {n} more homes", "offer_other_agents": "+{n} more agents · from {price}",
            "offer_agents_title": "Agents offering this home", "offer_lowest_price": "Lowest price",
@@ -4052,12 +4128,37 @@ _OFFERBAL = {
            "request_more_invited": "Đã mời thêm môi giới cho bạn. TrueNest sẽ báo khi có căn mới.",
            "request_more_nobody": "Hiện chưa còn môi giới nào khác để mời. TrueNest vẫn theo dõi và sẽ báo khi có căn"
                                   " mới."},
+    "ru": {"offer_more_n": "Показать ещё объекты: {n}", "offer_other_agents": "Ещё риелторов: {n} · от {price}",
+           "offer_agents_title": "Риелторы с этим объектом", "offer_lowest_price": "Самая низкая цена",
+           "offer_pick_agent": "Выбрать этого риелтора",
+           "notice_auto_more": "Подходящих объектов пока недостаточно, поэтому TrueNest пригласил ещё риелторов для Вас.",
+           "notice_auto_none": "Сейчас нет других риелторов с объектами, подходящими под Ваш запрос. TrueNest сообщит,"
+                               " как только появится новый объект.",
+           "request_more_invited": "Мы пригласили для Вас ещё риелторов. TrueNest сообщит, когда появятся новые объекты.",
+           "request_more_nobody": "Сейчас больше нет риелторов, которых можно пригласить. TrueNest продолжает следить и"
+                                  " сообщит, когда появится новый объект."},
+    "zh": {"offer_more_n": "再显示 {n} 套", "offer_other_agents": "另有 {n} 位经纪人 · {price} 起",
+           "offer_agents_title": "提供该房源的经纪人", "offer_lowest_price": "最低价",
+           "offer_pick_agent": "选择这位经纪人",
+           "notice_auto_more": "目前匹配的房源还不够，TrueNest 已为您邀请更多经纪人。",
+           "notice_auto_none": "目前没有其他经纪人有符合您需求的房源。有新房源时 TrueNest 会立即通知您。",
+           "request_more_invited": "已为您邀请更多经纪人。有新房源时 TrueNest 会通知您。",
+           "request_more_nobody": "目前没有其他可邀请的经纪人。TrueNest 会持续关注，有新房源时通知您。"},
+    "ko": {"offer_more_n": "{n}개 더 보기", "offer_other_agents": "중개인 {n}명 더 · {price}부터",
+           "offer_agents_title": "이 매물을 보유한 중개인", "offer_lowest_price": "최저가",
+           "offer_pick_agent": "이 중개인 선택",
+           "notice_auto_more": "맞는 매물이 아직 부족해서 TrueNest가 중개인을 더 초대했어요.",
+           "notice_auto_none": "지금은 요청하신 조건에 맞는 매물을 가진 다른 중개인이 없어요. 새 매물이 들어오면 TrueNest가 바로"
+                               " 알려 드릴게요.",
+           "request_more_invited": "중개인을 더 초대했어요. 새 매물이 들어오면 TrueNest가 알려 드릴게요.",
+           "request_more_nobody": "지금은 초대할 다른 중개인이 없어요. TrueNest가 계속 지켜보다가 새 매물이 들어오면 알려"
+                                  " 드릴게요."},
 }
 OFFERBAL_KINDS = tuple(_OFFERBAL["en"])
-OFFERBAL_UNTRANSLATED_KEYS = OFFERBAL_KINDS          # ru / zh / ko: English fallback, translation to be approved
+OFFERBAL_UNTRANSLATED_KEYS = ()          # ru / zh / ko approved word for word by Khanh 07/12
 OFFER_KINDS = OFFER_KINDS + OFFERBAL_KINDS
 KINDS = KINDS + OFFERBAL_KINDS
 _EN.update(_OFFERBAL["en"])
 _VI.update(_OFFERBAL["vi"])
 for _lang in ("ru", "zh", "ko"):
-    _TEXT[_lang].update({_key: _value for _key, _value in _OFFERBAL["en"].items() if _key not in _TEXT[_lang]})
+    _TEXT[_lang].update(_OFFERBAL[_lang])
