@@ -77,11 +77,11 @@ def test_telegram_error_description_is_logged_without_token(monkeypatch, caplog)
     error_body = json.dumps({"ok": False, "error_code": 400,
                              "description": "Bad Request: WEBDOCUMENT_URL_INVALID"}).encode()
 
-    def fake_urlopen(request, timeout=None):
-        raise urllib.error.HTTPError(request.full_url, 400, "Bad Request", {},
+    def fake_post(path, data):     # RANUT 08/12: kept connection (_tg_post) replaced urlopen
+        raise urllib.error.HTTPError("https://api.telegram.org/bot…", 400, "Bad Request", {},
                                      io.BytesIO(error_body))
 
-    monkeypatch.setattr(api._urlrequest, "urlopen", fake_urlopen)
+    monkeypatch.setattr(api, "_tg_post", fake_post)
     with caplog.at_level(logging.WARNING):
         result, error = api._telegram_api("savePreparedInlineMessage", {"user_id": 1})
     assert (result, error) == (None, "telegram_failed")
@@ -101,7 +101,7 @@ def test_telegram_ok_false_body_is_logged(monkeypatch, caplog):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(api._urlrequest, "urlopen", lambda request, timeout=None: Resp(
+    monkeypatch.setattr(api, "_tg_post", lambda path, data: (200,
         json.dumps({"ok": False, "description": "Bad Request: something"}).encode()))
     with caplog.at_level(logging.WARNING):
         assert api._telegram_api("savePreparedInlineMessage", {}) == (None, "telegram_failed")

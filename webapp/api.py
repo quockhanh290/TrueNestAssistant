@@ -1325,6 +1325,7 @@ def send_clients(broker_id, listing_ids=None):
 
 def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet", photo_token=None):
     import db.send_rules as send_rules
+    warm_telegram()   # RANUT 08/12: «Gửi» on this screen then reuses a ready Bot API connection
     result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template,
                                     photo_token=photo_token)
     if not result.get("ok"):
@@ -1382,18 +1383,101 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
 _tg_log = __import__("logging").getLogger("webapp.telegram")
 
 
+# RANUT 08/12: keep-alive connections to the Bot API. urllib opened a new TCP+TLS connection on
+# every call; from the VPS a handshake now and then stalls for 5-20 s (packet loss), and that stall
+# sat inside «Gửi cho khách» (POST /api/share/prepare 18.8 s on 08/12). A connection kept from an
+# earlier call -- or opened in the background while the send-review screen loads -- skips it.
+import http.client as _httpclient  # noqa: E402
+_TG_HOST = "api.telegram.org"
+_TG_TIMEOUT = 10
+_TG_IDLE_MAX = 4
+_TG_IDLE_TTL = 110.0      # seconds an idle connection is trusted (Telegram keeps it >= 240 s, measured 08/12)
+_tg_idle = []             # [(HTTPSConnection, monotonic time it went idle)]
+_tg_idle_lock = threading.Lock()
+_TG_STALE = (_httpclient.RemoteDisconnected, _httpclient.CannotSendRequest,
+             _httpclient.BadStatusLine, BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+
+
+def _tg_take():
+    """(connection, reused): an idle kept connection if one is fresh enough, else a new one."""
+    now = time.monotonic()
+    with _tg_idle_lock:
+        while _tg_idle:
+            conn, idle_since = _tg_idle.pop()
+            if now - idle_since < _TG_IDLE_TTL:
+                return conn, True
+            conn.close()
+    return _httpclient.HTTPSConnection(_TG_HOST, timeout=_TG_TIMEOUT), False
+
+
+def _tg_give(conn):
+    with _tg_idle_lock:
+        if len(_tg_idle) < _TG_IDLE_MAX:
+            _tg_idle.append((conn, time.monotonic()))
+            return
+    conn.close()
+
+
+def _tg_post(path, data):
+    """POST to the Bot API on a kept connection. (status, body bytes); a 4xx/5xx raises HTTPError
+    like urlopen did. A kept connection Telegram already closed is retried once on a new one."""
+    for attempt in (0, 1):
+        conn, reused = _tg_take()
+        try:
+            conn.request("POST", path, body=data, headers={"Content-Type": "application/json"})
+            response = conn.getresponse()
+            body = response.read()
+        except _TG_STALE:
+            conn.close()
+            if reused and attempt == 0:
+                continue
+            raise
+        except BaseException:
+            conn.close()
+            raise
+        if response.will_close:
+            conn.close()
+        else:
+            _tg_give(conn)
+        if response.status >= 400:
+            raise _urlerror.HTTPError("https://" + _TG_HOST + "/bot…", response.status,
+                                      response.reason, response.headers, __import__("io").BytesIO(body))
+        return response.status, body
+
+
+def warm_telegram():
+    """Open one Bot API connection in the background when none is kept (the send-review screen
+    calls this, so the tap on «Gửi» does not pay the handshake). Never raises, never blocks."""
+    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("TG_WARM_IN_TESTS"):
+        return None
+    if not (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or getattr(config, "BOT_TOKEN", "")):
+        return None
+    with _tg_idle_lock:
+        if any(time.monotonic() - at < _TG_IDLE_TTL for _, at in _tg_idle):
+            return None
+
+    def run():
+        conn = _httpclient.HTTPSConnection(_TG_HOST, timeout=_TG_TIMEOUT)
+        try:
+            conn.connect()
+        except OSError:
+            conn.close()
+            return
+        _tg_give(conn)
+    thread = threading.Thread(target=run, name="tg-warm", daemon=True)
+    thread.start()
+    return thread
+
+
 def _telegram_api(method, payload):
     """Call one Bot API method without exposing the bot token to the client."""
     token = (os.environ.get("TELEGRAM_BOT_TOKEN") or
              os.environ.get("BOT_TOKEN") or getattr(config, "BOT_TOKEN", ""))
     if not token:
         return None, "missing_token"
-    url = f"https://api.telegram.org/bot{token}/{method}"
-    request = _urlrequest.Request(url, data=_json.dumps(payload).encode("utf-8"),
-                                  headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with _urlrequest.urlopen(request, timeout=10) as response:
-            body = _json.loads(response.read().decode("utf-8"))
+        _status, raw = _tg_post(f"/bot{token}/{method}", _json.dumps(payload).encode("utf-8"))
+        body = _json.loads(raw.decode("utf-8"))
     except _urlerror.HTTPError as exc:
         # Telegram answers 4xx with a JSON description; log it (never the URL, it holds the token).
         try:
@@ -1403,7 +1487,7 @@ def _telegram_api(method, payload):
         _tg_log.warning("Telegram %s failed: HTTP %s %s", method, exc.code,
                         description or "(no description)")
         return None, "telegram_failed"
-    except (_urlerror.URLError, TimeoutError, ValueError, OSError) as exc:
+    except (_urlerror.URLError, TimeoutError, ValueError, OSError, _httpclient.HTTPException) as exc:
         _tg_log.warning("Telegram %s failed: %s", method, type(exc).__name__)
         return None, "telegram_failed"
     if not body.get("ok"):
