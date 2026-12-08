@@ -322,7 +322,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root[data-list="luoi"] .v3-lr__b,:root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__b,:root[data-list="anh"] .v3-lr__side{padding:0 10px}
 :root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__side{flex-direction:row;justify-content:space-between;align-items:baseline;width:100%}
 :root[data-list="anh"] .v3-lr__pr{font-size:20px;line-height:26px}
-:root[data-list="luoi"] .v3-lr--pick .v3-ck,:root[data-list="anh"] .v3-lr--pick .v3-ck{position:absolute;left:8px;top:8px;background:var(--b-surface)}
+/* RANUT 08/12 (iPhone Khanh): o chon nam duoi anh (z-index auto, anh ve sau) va trung goc chau cham trang thai -> khong thay,
+   cham vao khong biet can nao da chon. O chon len tren anh, goc phai; the da chon co vien primary (lop ::after tren anh; outline bi anh che). */
+:root[data-list="luoi"] .v3-lr--pick .v3-ck,:root[data-list="anh"] .v3-lr--pick .v3-ck{position:absolute;right:8px;top:8px;z-index:2;background:var(--b-surface);box-shadow:var(--b-shadow)}
+:root[data-list="luoi"] .v3-lr--pick.is-on .v3-ck,:root[data-list="anh"] .v3-lr--pick.is-on .v3-ck{background:var(--b-primary);border-color:var(--b-primary)}
+:root[data-list="luoi"] .v3-lr--pick.is-on::after,:root[data-list="anh"] .v3-lr--pick.is-on::after{content:"";position:absolute;inset:0;border:2px solid var(--b-primary);border-radius:inherit;pointer-events:none;z-index:3}
 
 /* Chi tiet can */
 .v3-detail{padding-bottom:24px}
