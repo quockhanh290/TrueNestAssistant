@@ -160,3 +160,31 @@ def _count_signed_url():
         ops_act.bump_counter("maps_url")
     except Exception:
         pass
+
+
+def fixed_map(*, lang="vi"):
+    """RENTMAP 08/12: the one fixed Static Maps frame the renter pins on (same centre/zoom for everyone, so the
+    page converts a tap into a point itself). Signed URLs (light, dark); None when the keys are absent."""
+    from geo import near
+    key = os.environ.get("GOOGLE_MAPS_KEY", "").strip()
+    secret = os.environ.get("GOOGLE_MAPS_SIGNING_SECRET", "").strip()
+    if not key or not secret:
+        return None
+    try:
+        signing_key = base64.urlsafe_b64decode(secret + "=" * (-len(secret) % 4))
+    except (ValueError, TypeError):
+        return None
+
+    def build(dark):
+        params = [("center", "%.5f,%.5f" % near.MAP_CENTER), ("zoom", str(near.MAP_ZOOM)), ("size", "640x640"),
+                  ("scale", "2"), ("region", "VN"), ("language", "zh-CN" if lang == "zh" else lang), ("key", key)]
+        params.extend(("style", st) for st in _ICON_STYLES)
+        if dark:
+            params.extend(("style", st) for st in _DARK_STYLES)
+        query = urllib.parse.urlencode(params)
+        sig = base64.urlsafe_b64encode(hmac.new(signing_key, ("/maps/api/staticmap?" + query).encode("utf-8"),
+                                                 hashlib.sha1).digest()).decode("ascii")
+        _count_signed_url()
+        return _BASE_URL + "?" + query + "&signature=" + sig
+    return {"url": build(False), "url_dark": build(True), "center": list(near.MAP_CENTER), "zoom": near.MAP_ZOOM,
+            "m_per_pct": near.metres_per_frame_pct()}

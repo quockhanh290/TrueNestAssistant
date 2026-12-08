@@ -17,6 +17,7 @@ from listings import listing_codes
 from renter import broker_review
 from ai import demand_ai
 from geo import market_cells
+from geo import near as near_geo
 from moderation import offtopic
 from moderation import offtopic_text
 from renter import renter_rules as rules
@@ -98,6 +99,10 @@ def _fields(parsed, lang):
     # UXFIX 21/11: a district reads as the screen language writes it (marks-free outside Vietnamese), like the listing titles
     area = ", ".join(rules.place_label(name, lang) for name in names) or (
         rules.place_label(data.get("district"), lang) if data.get("district") else "—")
+    if isinstance(data.get("near"), dict):     # RENTMAP 08/12: a pin + radius reads as an area on the draft card
+        km = near_geo._km_label(float(data["near"].get("radius_m") or 0))
+        pin = text.get("near_area_label", lang, km=km)
+        area = pin if area == "—" else area + ", " + pin
     budget = data.get("max_price")
     budget = text.money(budget / 1_000_000, lang) if isinstance(budget, (int, float)) else text.money(None, lang)
     return {"budget": budget, "bedrooms": bedrooms, "area": area,
@@ -250,7 +255,8 @@ def _step_view(draft, notice=""):
                                      callback_data=f"rb:area:{token}:{key}")]
                 for key, label in entries]
         rows.append([_button("btn_done", lang, f"rb:area:{token}:done")])
-        return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
+        # RENTMAP 08/12: the question also tells the renter a location can be sent instead of picking a district
+        return prefix + text.get("ask_area", lang) + "\n\n" + text.get("ask_area_loc_hint", lang), InlineKeyboardMarkup(rows)
     if step == "move_in":
         choices = ("this", "next", "later", "unsure")
         rows = [[_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[:2]],
@@ -649,7 +655,7 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
-_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:", "rb:sp:")
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:nr:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:", "rb:sp:")
 # PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
 # cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
 _DRAFT_BUBBLE = {}
@@ -772,6 +778,14 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         parsed["kho_contact"] = cleaned
         current = _save(uid, draft["token"], "confirm", parsed, draft["original_text"], lang, now)
         return await _reply(update, *_step_view(current))
+    if draft and draft.get("step") == "area" and (draft.get("parsed_fields") or {}).get("near_pending"):
+        lang = draft["language"]        # RENTMAP 08/12: a number typed after a pin is its radius (0.5-10 km)
+        try:
+            km = near_geo.parse_radius_km(raw)
+        except ValueError:
+            return await _reply(update, text.get("near_radius_error", lang), _radius_markup(draft["token"], lang))
+        if km is not None:
+            return await _apply_near(update, draft, km)
     # SEC2 R3: typed phone numbers never reach the reader, the AI or storage; one notice a day.
     typed_raw = raw
     raw, phone_removed, bare_run = offtopic.strip_phones(raw)
@@ -1182,7 +1196,45 @@ async def on_text(update, context):
 async def on_media(update, context):
     if not _private(update):
         return
+    location = getattr(update.effective_message, "location", None)
+    if location is not None:
+        draft = renter.get_draft(update.effective_user.id, vntime.now().timestamp())  # ui-timer
+        if draft and draft.get("step") == "area":
+            return await _on_location(update, draft, location)
     return await _reply(update, text.get("not_text", _lang(update)))
+
+
+def _radius_markup(token, lang):
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(text.get("near_btn_km", lang, km=str(km)), callback_data=f"rb:nr:{token}:{km}")
+        for km in near_geo.QUICK_RADII_KM]])
+
+
+async def _on_location(update, draft, location):
+    """RENTMAP 08/12: a Telegram location at the area step is always a pin; ask the radius. Only the point rounded
+    to ~110 m is kept (draft, then request); the exact coordinates are never stored."""
+    uid, now, lang = update.effective_user.id, vntime.now(), draft["language"]  # ui-timer
+    lat, lon = getattr(location, "latitude", None), getattr(location, "longitude", None)
+    if not near_geo.valid_point(lat, lon) or not near_geo.in_service_area(lat, lon):
+        return await _reply(update, *_step_view(draft))      # outside Da Nang: the area question again
+    parsed = dict(draft["parsed_fields"])
+    rlat, rlon = near_geo.round_point(lat, lon)
+    parsed["near_pending"] = {"lat": rlat, "lon": rlon}
+    current = _save(uid, draft["token"], "area", parsed, draft["original_text"], lang, now)
+    return await _reply(update, text.get("near_ask_radius", lang), _radius_markup(current["token"], lang))
+
+
+async def _apply_near(update, draft, km):
+    """The radius is known: keep the rounded pin + radius for matching, and hand one sentence about it to the same
+    reader that reads a typed need (it fills the districts as it always does)."""
+    uid, now, lang = update.effective_user.id, vntime.now(), draft["language"]  # ui-timer
+    parsed = dict(draft["parsed_fields"])
+    pending = parsed.pop("near_pending")
+    parsed["near"] = near_geo.make_near(pending["lat"], pending["lon"], km)
+    current = _save(uid, draft["token"], "area", parsed, draft["original_text"], lang, now)
+    sentence = near_geo.describe(parsed["near"], lang if lang in ("vi", "en") else "en")
+    raw = ((draft.get("original_text") or "") + "\n" + sentence).strip()
+    return await _consume_text(update, raw, current, forced_lang=lang)
 
 
 async def on_contact(update, context):
@@ -1807,7 +1859,7 @@ async def _dispatch_callback(update, context):
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
                 "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "ok": ("confirm",),
-                "edit": ("confirm",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"), "sp": ("confirm",),
+                "edit": ("confirm",), "nr": ("area",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"), "sp": ("confirm",),
                 "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
     if action not in expected or draft["step"] not in expected[action] or token != draft["token"]:
@@ -1858,6 +1910,15 @@ async def _dispatch_callback(update, context):
                 return await _stale(query, lang)
             await query.answer()
             current = _save(uid, token, draft["step"], changed, draft["original_text"], lang, now)
+    elif action == "nr":
+        try:
+            km = near_geo.parse_radius_km(value)
+        except ValueError:
+            km = None
+        if km is None or not parsed.get("near_pending"):
+            return await _stale(query, lang)
+        await query.answer()
+        return await _apply_near(update, draft, km)
     elif action == "mi":
         try:
             move_in = rules.move_in_choice(value, now)

@@ -11,6 +11,7 @@ from broker_clients.client_request import parse_client_request
 from db import client_rules, gate, matching, renter, request_fields, settings, softreq
 from ai import demand_ai
 from geo import locations
+from geo import near as near_geo
 from core import schema
 from intake.normalize import normalize_phone
 
@@ -255,7 +256,7 @@ def missing_steps(parsed):
         missing.append("budget")
     if data.get("bedrooms") is None and not data.get("accepted_bedrooms"):
         missing.append("bedrooms")
-    if not data.get("district") and not data.get("areas"):
+    if not data.get("district") and not data.get("areas") and not data.get("near"):   # RENTMAP 08/12: a pin is an area
         missing.append("area")
     return missing
 
@@ -472,7 +473,7 @@ def draft_fields_from_home(entry):
 
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
                          "property_type", "move_in", "lease_months", "furnishing", "softreq_keys", "pets",
-                         "excluded_areas"))
+                         "excluded_areas", "near"))        # RENTMAP 08/12: near = pin + radius (rounded point)
 REQUIREMENT_FIELDS = EDIT_FIELDS
 
 
@@ -520,7 +521,7 @@ def edit_view(row):
             "softreq_keys": softreq.renter_keys(fields, (row or {}).get("original_text")),
             "pets": ("allowed" if fields.get("pets") == "allowed" else
                      "none" if fields.get("pets") in ("none", "not_allowed") else None),
-            "excluded_areas": excluded}
+            "excluded_areas": excluded, "near": near_geo.client_near(fields)}
 
 
 def _is_building_area(item):
@@ -683,6 +684,20 @@ def validate_edit(changes, current_fields, now):
                 errors.append(_edit_error(key, "bad_value", lang))
             else:
                 patch[key] = value
+        elif key == "near":
+            if value is None:
+                patch[key] = None
+                continue
+            try:
+                km = float(value["radius_m"]) / 1000
+                near_geo.parse_radius_km(str(km))
+                if not near_geo.valid_point(value["lat"], value["lon"]) or not near_geo.in_service_area(
+                        value["lat"], value["lon"]):
+                    raise ValueError("bad_value")
+            except (KeyError, TypeError, ValueError):
+                errors.append(_edit_error(key, "out_of_range", lang))
+                continue
+            patch[key] = near_geo.make_near(value["lat"], value["lon"], km)      # rounded again on the server
         elif key == "excluded_areas":
             if not isinstance(value, list):
                 errors.append(_edit_error(key, "bad_value", lang))
@@ -794,6 +809,36 @@ def edit_page(row, now):
     }
 
 
+def read_pin(tg_id, lat, lon, radius_km, now, lang="vi"):
+    """RENTMAP 08/12: a pinned point + radius from the app. Returns {"ok", "near", "sentence", "areas"} or
+    {"ok": False, "reason"}. The point is rounded here (~110 m); the sentence goes to the same reader as a typed need
+    (AI when a key is set, the rule reader otherwise), which names the districts, as in the bot."""
+    try:
+        km = near_geo.parse_radius_km(str(radius_km))
+        if km is None or not near_geo.valid_point(lat, lon):
+            raise ValueError("bad_value")
+    except (TypeError, ValueError):
+        return {"ok": False, "reason": "out_of_range"}
+    if not near_geo.in_service_area(lat, lon):
+        return {"ok": False, "reason": "outside"}
+    pin = near_geo.make_near(lat, lon, km)
+    sentence = near_geo.describe(pin, lang if lang in ("vi", "en") else "en")
+    import os
+    parsed = None
+    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        from ai import ai_budget
+        with ai_budget.acting_as(tg_id, "renter", lang=lang):
+            parsed = (demand_ai.read_demand_ex(sentence, now) or {}).get("parsed")
+    if not parsed:
+        parsed = read_request(sentence, now)["parsed"]
+    named = []
+    for item in (parsed or {}).get("areas") or []:
+        name = item.get("district") if isinstance(item, dict) else item
+        if name in AREA_KEYS.values() and name not in named:
+            named.append(name)
+    return {"ok": True, "near": pin, "sentence": sentence, "areas": named}
+
+
 def owned_request(tg_id, request_id):
     row = renter.get_request(request_id)
     return row if row and row.get("renter_telegram_id") == tg_id else None
@@ -836,6 +881,8 @@ def _criteria_from_fields(request_id, fields):
         "want_lease_type": fields.get("want_lease_type") or None,
         "needs_foreigner_ok": bool(fields.get("needs_foreigner_ok")),
         "needs_ev": bool(fields.get("needs_ev")),
+        # RENTMAP 08/12: the pin travels in requirements_raw like the stored virtual client (matching reads it there).
+        "requirements_raw": json.dumps({"near": view["near"]}) if view.get("near") else None,
     }
     # REQFIELDS: the listing-field wants read from the request take part in the preview too.
     client.update({key: fields.get(key) for key in request_fields.REQUEST_KEYS})
@@ -967,7 +1014,7 @@ def edit_request(tg_id, request_id, changes, now):
         if ids:
             if requirement_changed:
                 column = {"min_price": "budget_min", "max_price": "budget_max",
-                          "areas": "accepted_areas", "move_in": "move_in_date",
+                          "areas": "accepted_areas", "move_in": "move_in_date", "near": "requirements_raw",
                           "furnishing": "requirements_raw", "softreq_keys": "requirements_raw"}
                 match.mark_requirement_changed(
                     client_id, {column.get(k, k) for k in changed}, renter_batch=True,

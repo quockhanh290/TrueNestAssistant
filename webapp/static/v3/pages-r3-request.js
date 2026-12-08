@@ -16,6 +16,164 @@
     return '<span class="r3-dots" aria-hidden="true">' + out + '</span>';
   }
 
+  /* ---------- RENTMAP 08/12: o Khu vuc = ghim mot diem tren anh ban do tinh + ban kinh (mau ui/mock-rentmap-2026-12-08 06/07).
+   * Khong con chip quan. Diem chi giu lam tron ~110 m (may chu lam tron lai). May chu doi ghim + ban kinh thanh mot cau
+   * cho cung bo doc AI nhu doc nhu cau go, tra ve cac quan de dien o "areas" (an) ben duoi.
+   * API: API.renterNearMap / renterNearTap / renterNearSearch / renterNearRead; nen tang: PF.canLocate / PF.getLocation
+   * (LocationManager chi khi isVersionAtLeast('8.0'), may cu thi PF.canLocate() = false va nut bi an). Chua co thi o nay tu an. ---------- */
+  var NEAR_CSS = '.r3-near{display:block;margin:4px 0 12px}.r3-near__h{font:600 15px/20px var(--f-body);margin:0 0 4px}' +
+    '.r3-near__p{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:0 0 8px}' +
+    '.r3-near__q{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-body)}' +
+    '.r3-near__res{list-style:none;margin:4px 0 0;padding:0}.r3-near__res button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:400 14px/20px var(--f-body)}' +
+    '.r3-near__map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--b-line);aspect-ratio:1/1;background:var(--b-surface-2);margin:8px 0;touch-action:manipulation}' +
+    '.r3-near__map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}' +
+    '.r3-near__map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+    '.r3-near__gm{position:absolute;inset:0}' +
+    '.r3-near__pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--b-btn);border:2px solid var(--b-btn-ink);box-shadow:0 1px 4px var(--b-line)}' +
+    '.r3-near__row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}' +
+    '.r3-near__chip,.r3-near__loc{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/20px var(--f-body);user-select:none}' +
+    '.r3-near__chip[aria-pressed="true"]{background:var(--b-btn);color:var(--b-btn-ink);border-color:var(--b-btn)}.r3-near__chip:disabled{opacity:.5}' +
+    '.r3-near__oth{width:96px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-num)}' +
+    '.r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near__msg--bad{color:var(--b-danger)}' +
+    '.r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
+  var KM = { ru: 'км', zh: '公里' };
+  function kmLabel(n, lang) { return String(n).replace('.', lang === 'vi' || lang === 'ru' ? ',' : '.') + ' ' + (KM[lang] || 'km'); }
+  function parseKm(raw) {
+    var t = String(raw == null ? '' : raw).trim().toLowerCase().replace(/\s*(km|公里|км)$/, '').replace(',', '.');
+    if (!/^\d{1,2}(\.\d{1,2})?$/.test(t)) return null;
+    var n = Number(t);
+    return n >= 0.5 && n <= 10 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-9 ? n : null;
+  }
+  function createNear(host, o) {
+    var t = o.t, lang = o.lang, state = { map: 'loading', pin: null, km: o.km || 2, other: false, msg: '', bad: false, results: [] }, alive = true, seq = 0;
+    if (!root.document.getElementById('r3-near-css')) {
+      var st = root.document.createElement('style'); st.id = 'r3-near-css'; st.textContent = NEAR_CSS; root.document.head.appendChild(st);
+    }
+    var canMap = typeof API.renterNearMap === 'function' && typeof API.renterNearRead === 'function';
+    var canLocate = !!(PF.canLocate && PF.canLocate() && PF.getLocation);
+    if (o.value) state.pin = { x: o.value.x, y: o.value.y, near: o.value, lat: o.value.lat, lon: o.value.lon };
+    function say(msg, bad) { state.msg = msg; state.bad = !!bad; paint(); }
+    function fail(error, key) {
+      if (error && error.status === 401) { if (o.onSession) o.onSession(error); return; }
+      say((error && error.data && error.data.text) || t(key || 'edit_error_network'), true);
+    }
+    function paint() {
+      if (!alive) return;
+      var m = state.map, chips = [1, 2, 3].map(function (n) {
+        return '<button type="button" class="r3-near__chip" data-km="' + n + '" aria-pressed="' + (!state.other && state.km === n) + '"' + (state.pin ? '' : ' disabled') + '>' + esc(kmLabel(n, lang)) + '</button>';
+      }).join('') + '<button type="button" class="r3-near__chip" data-other aria-pressed="' + state.other + '"' + (state.pin ? '' : ' disabled') + '>' + esc(t('near_btn_other')) + '</button>';
+      var mapHtml = m === 'loading' ? '<div class="r3-sk" data-near-state="loading"></div>' :
+        (m && m.dynamic ? '<div class="r3-near__map" data-near-gmap-slot></div>' : m && m.url ? '<div class="r3-near__map" data-near-map><img alt="" src="' + esc(m.url) + '">' +
+          (state.pin ? '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="' + state.pin.x + '" cy="' + state.pin.y + '" r="' + (state.km * 1000 / m.m_per_pct) + '" fill="var(--b-btn)" fill-opacity=".14" stroke="var(--b-btn)" stroke-width=".6"/></svg><i class="r3-near__pin" style="left:' + state.pin.x + '%;top:' + state.pin.y + '%"></i>' : '') + '</div>' :
+          '<p class="r3-near__msg r3-near__msg--bad" data-near-state="map-missing">' + esc(t('near_map_missing')) + '</p>');
+      var list = state.results.length ? '<ul class="r3-near__res">' + state.results.map(function (p, i) { return '<li><button type="button" data-place="' + i + '">' + esc(p.name) + '</button></li>'; }).join('') + '</ul>' : '';
+      host.innerHTML = '<div class="r3-near" data-r3-near><div class="r3-near__h">' + esc(t('edit_field_areas')) + '</div><p class="r3-near__p">' + esc(t('near_hint')) + '</p>' +
+        '<input class="r3-near__q" type="search" data-near-q autocomplete="off" placeholder="' + esc(t('near_search_ph')) + '">' + list + mapHtml +
+        (canLocate ? '<div class="r3-near__row"><button type="button" class="r3-near__loc" data-near-loc>' + esc(t('near_use_location')) + '</button></div>' : '') +
+        '<div class="r3-near__h">' + esc(t('near_radius_label')) + '</div><div class="r3-near__row">' + chips +
+        (state.other ? '<input class="r3-near__oth" data-near-oth type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(t('near_other_ph')) + '">' : '') + '</div>' +
+        '<p class="r3-near__msg' + (state.bad ? ' r3-near__msg--bad' : '') + '" role="status" data-near-msg>' + esc(state.msg || (state.pin ? '' : t('near_unpinned'))) + '</p>' +
+        (state.pin ? '<button type="button" class="r3-near__x" data-near-clear>' + esc(t('near_clear')) + '</button>' : '') + '</div>';
+      attachGm();
+    }
+    /* Ban do dong (Google, keo-phong): phan tu giu nguyen qua cac lan ve lai, chi duoc chuyen vao o giu cho. */
+    var gm = null, gmEl = null, gmKey = '';
+    function attachGm() {
+      if (!gm) return;
+      var slot = host.querySelector ? host.querySelector('[data-near-gmap-slot]') : null;
+      if (slot && gmEl) slot.appendChild(gmEl);
+      var p = state.pin, key = p && p.lat != null ? [p.lat, p.lon, state.km].join('|') : '';
+      if (key === gmKey) return;
+      gmKey = key;
+      if (key) gm.setPin(p.lat, p.lon, state.km * 1000, true); else gm.clear();
+    }
+    function useStatic() {
+      if (gm) { gm.destroy(); gm = null; gmEl = null; gmKey = ''; }
+      state.map = 'loading'; paint();
+      if (!canMap) { state.map = null; paint(); return; }
+      API.renterNearMap(lang).then(function (res) { if (!alive) return; state.map = res && res.map || null; paint(); },
+        function (error) { if (!alive) return; state.map = null; if (error && error.status === 401 && o.onSession) o.onSession(error); else paint(); });
+    }
+    function useDynamic() {
+      if (typeof API.renterNearMapMode !== 'function') { useStatic(); return; }
+      API.renterNearMapMode().then(function (m) {
+        if (!alive) return;
+        if (!m || m.mode !== 'dynamic' || !m.key) { useStatic(); return; }
+        var G = root.TrueNestGmapNear;
+        function go() {
+          if (!alive) return;
+          if (!root.TrueNestGmapNear) { useStatic(); return; }
+          root.TrueNestGmapNear.load(m.key, function (ok) {
+            if (!alive) return;
+            if (!ok) { useStatic(); return; }
+            root.TrueNestGmapNear.onAuthFailure(function () { if (alive && gm) useStatic(); });
+            gmEl = root.document.createElement('div'); gmEl.className = 'r3-near__gm';
+            state.map = { dynamic: true }; paint();
+            gm = root.TrueNestGmapNear.create(gmEl, { center: m.center || [16.04435, 108.20265], zoom: 13,
+              onPick: function (lat, lon) { read({ lat: lat, lon: lon }); } });
+            attachGm();
+          });
+        }
+        if (G) go();
+        else {
+          var s = root.document.createElement('script'); s.src = '/static/v3/gmap-near.js'; s.onload = go; s.onerror = useStatic;
+          root.document.head.appendChild(s);
+        }
+      }, function (error) { if (alive && error && error.status === 401 && o.onSession) o.onSession(error); else if (alive) useStatic(); });
+    }
+    function read(point) {
+      var mine = ++seq;
+      say(t('edit_loading') || '', false);
+      API.renterNearRead({ lat: point.lat, lon: point.lon, radius_km: state.km }).then(function (res) {
+        if (!alive || mine !== seq) return;
+        state.pin = { x: res.frame.x, y: res.frame.y, near: res.near, lat: res.near.lat, lon: res.near.lon };
+        state.msg = t('near_pinned').replace('[[km]]', kmLabel(state.km, lang)); state.bad = false; state.results = [];
+        if (PF.haptic && PF.haptic.success) PF.haptic.success();
+        o.onPick(res.near, res.areas || [], res.frame); paint();
+      }, function (error) { if (alive && mine === seq) fail(error, 'near_outside'); });
+    }
+    function radius(km) { state.km = km; if (state.pin && state.pin.lat != null) read(state.pin); else paint(); }
+    host.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-km],[data-other],[data-near-loc],[data-near-clear],[data-place],[data-near-map]') : null;
+      if (!el) return;
+      if (el.hasAttribute('data-km')) { state.other = false; if (PF.haptic && PF.haptic.select) PF.haptic.select(); radius(Number(el.getAttribute('data-km'))); }
+      else if (el.hasAttribute('data-other')) { state.other = true; paint(); var i = host.querySelector('[data-near-oth]'); if (i) i.focus(); }
+      else if (el.hasAttribute('data-near-clear')) { seq += 1; state.pin = null; state.msg = ''; paint(); o.onClear(); }
+      else if (el.hasAttribute('data-place')) { var p = state.results[Number(el.getAttribute('data-place'))]; if (p) read({ lat: p.lat, lon: p.lon }); }
+      else if (el.hasAttribute('data-near-loc')) {
+        say(t('near_locating'), false);
+        PF.getLocation(function (error, point) { if (!alive) return; if (error || !point) say(t('near_loc_denied'), true); else read(point); });
+      } else if (el.hasAttribute('data-near-map')) {
+        var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+        API.renterNearTap(x, y).then(function (pt) { if (alive) read(pt); }, function (error) { if (alive) fail(error); });
+      }
+    });
+    host.addEventListener('change', function (e) {
+      if (!e.target.hasAttribute || !e.target.hasAttribute('data-near-oth')) return;
+      var km = parseKm(e.target.value);
+      if (km == null) { say(t('near_radius_error'), true); return; }
+      radius(km);
+    });
+    var timer = null;
+    host.addEventListener('input', function (e) {
+      if (!e.target.hasAttribute || !e.target.hasAttribute('data-near-q') || typeof API.renterNearSearch !== 'function') return;
+      var q = e.target.value; root.clearTimeout(timer);
+      timer = root.setTimeout(function () {
+        API.renterNearSearch(q).then(function (res) {
+          if (!alive) return;
+          state.results = (res && res.places) || []; var keep = q; paint();
+          var box = host.querySelector('[data-near-q]'); if (box) { box.value = keep; box.focus(); }
+          if (!state.results.length && q.length > 1) say(t('near_search_none'), false);
+        }, function (error) { if (alive) fail(error); });
+      }, 250);
+    });
+    paint();
+    useDynamic();
+    return { destroy: function () { alive = false; root.clearTimeout(timer); if (gm) { gm.destroy(); gm = null; } } };
+  }
+
+  root.TrueNestR3Near = { create: createNear, parseKm: parseKm };   /* thu tu tu cua tests/test_rentmap_08_12.py (node) */
+
   App.route('/request/:id', '', function (ctx) {
     var data = null, formPage = null, alive = true, publicTexts = {}, storedTexts = {}, leaseOriginal = null, leaseInitial = null;
     try { storedTexts = JSON.parse(root.sessionStorage.getItem('request-texts-' + ctx.params.id) || '{}'); }
@@ -139,6 +297,30 @@
       if (value == null) return null;
       return Number(value) < 6 ? 3 : Number(value) < 12 ? 6 : 12;
     }
+    function nearValue(raw) {
+      if (!raw) return null;
+      try { return typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (ignore) { return null; }
+    }
+    var nearCur = null, nearView = null;
+    /* Mau 06/07: o Khu vuc = ghim + ban kinh; hang chip quan va o luu diem bi an, gia tri di qua formPage.set. */
+    function dressNear() {
+      ['areas', 'near'].forEach(function (name) { var row = ctx.el.querySelector('[data-row="' + name + '"]'); if (row) row.hidden = true; });
+      var anchor = ctx.el.querySelector('[data-row="near"]');
+      if (!anchor || anchor.parentNode.querySelector('[data-near-host]')) return;
+      var host = root.document.createElement('div'); host.setAttribute('data-near-host', '');
+      anchor.insertAdjacentElement('beforebegin', host);
+      if (nearView) nearView.destroy();
+      nearView = createNear(host, {
+        t: text, lang: data.lang || 'vi', value: nearCur, km: nearCur ? nearCur.radius_m / 1000 : 2,
+        onPick: function (near, areas, frame) {
+          nearCur = Object.assign({}, near, frame || {});
+          formPage.set('near', JSON.stringify(near));
+          if (areas && areas.length) formPage.set('areas', areas);
+        },
+        onClear: function () { nearCur = null; formPage.set('near', ''); },
+        onSession: function (error) { formPage.setSessionError(error); }
+      });
+    }
     function normalize(values) {
       function money(value) {
         if (value === '' || value == null) return null;
@@ -152,7 +334,8 @@
         lease_months: Number(values.lease_months) === leaseInitial ? leaseOriginal :
           (values.lease_months == null ? null : Number(values.lease_months)),
         furnishing: values.furnishing || null, softreq_keys: values.softreq_keys || [],
-        pets: values.pets == null ? null : values.pets, excluded_areas: values.excluded_areas || []
+        pets: values.pets == null ? null : values.pets, excluded_areas: values.excluded_areas || [],
+        near: nearValue(values.near)
       };
     }
     /* Forms ve vao ctx.el; gan lop r3 + thanh tieu de v3 sau moi lan ve khung. */
@@ -171,7 +354,7 @@
         wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
         wantsSub.style.margin = '0 0 8px';
       }
-      dressBudget(); dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+      dressNear(); dressBudget(); dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
     }
     /* Mau 05a: mot dong nhan "Ngan sach (d/thang)" + "Da doi" cho ca hai o; chu phu Tu/Den nam trong o truoc so. */
     function dressBudget() {
@@ -241,8 +424,10 @@
         min_price: request.fields.min_price == null ? '' : Forms.moneyFormat(request.fields.min_price),
         max_price: request.fields.max_price == null ? '' : Forms.moneyFormat(request.fields.max_price),
         property_type: request.fields.property_type || '',
-        lease_months: leaseInitial
+        lease_months: leaseInitial,
+        near: request.fields.near ? JSON.stringify(request.fields.near) : ''
       });
+      nearCur = request.fields.near ? Object.assign({}, request.fields.near, data.near_frame || {}) : null;
       formPage = Forms.create(ctx, {
         renter: true, header: headerHtml, changedText: t.edit_changed, title: t.edit_title,
         sub: t.edit_days_left + ' · ' + t.edit_edits_left, mainText: t.btn_edit_save,
@@ -257,6 +442,7 @@
           { name: 'max_price', label: t.edit_max_short, type: 'money' },
           { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel) },
           { name: 'areas', label: t.edit_field_areas, type: 'chips', multi: true, options: pairs(options.areas, function (v) { return v; }) },
+          { name: 'near', label: '', type: 'text' },
           { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },
           { name: 'lease_months', label: t.edit_field_lease, type: 'chips', options: pairs(options.lease_months, function (v) { return t['edit_lease_' + v]; }) },
           { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },

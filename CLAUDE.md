@@ -117,6 +117,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
     mono nhỏ** (woff2 + giấy phép OFL trong `v2/fonts/`), ảnh tự lưu, không nạp Google Fonts hay
     CDN nào ngoài `telegram-web-app.js`. Ngoại lệ: ảnh bản đồ Google Maps Static từ
     maps.googleapis.com (chủ dự án quyết 08/11/2026) — URL ký ở máy chủ, không tải về lưu.
+    Và Google Maps JavaScript API cho ô ghim của khách thuê (chủ dự án quyết 08/12/2026), đếm lượt ở máy chủ,
+    quá 9.000/tháng thì rơi về ảnh tĩnh.
 16. **Mỗi trang có đường dẫn URL** (`/v2/...`) và, nếu mở trực tiếp được, một mã `startapp`
     ngắn chỉ gồm chữ thường, số, gạch dưới. Router không đọc `window.Telegram`/`location` ngoài
     lớp bọc nền tảng. `start_param` chỉ để chọn màn mở; quyền kiểm ở máy chủ.
