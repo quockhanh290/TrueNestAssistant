@@ -2619,6 +2619,9 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
 
+BRIDGEJOIN_STALE_TEXT = "Mục này đã được xử lý rồi ạ."
+
+
 async def bridge_join_callback(update, ctx):
     """Resolve the durable F10 yes/no suggestion from Telegram or a bridge tap."""
     q = update.callback_query
@@ -2626,13 +2629,16 @@ async def bridge_join_callback(update, ctx):
     if data.startswith("editval:bridgejoin:"):
         data = data[len("editval:"):]
     parts = data.split(":", 2)
+    # NUTBOT 08/12: no branch answered the query -> spinner until Telegram gave up; answer once per path
     if len(parts) != 3 or parts[1] not in ("yes", "no", "pick"):
+        await q.answer(BRIDGEJOIN_STALE_TEXT)
         return
     answer, hold_id = parts[1], parts[2]
     pick_idx = None
     if answer == "pick":    # BRIDGETEXT C1: "editval:bridgejoin:pick:<hold>:<n>" names one of the waiting posts
         hold_id, _, raw_idx = hold_id.rpartition(":")
         if not raw_idx.isdigit():
+            await q.answer(BRIDGEJOIN_STALE_TEXT)
             return
         pick_idx = int(raw_idx)
     uid = q.from_user.id
@@ -2640,9 +2646,11 @@ async def bridge_join_callback(update, ctx):
     if pick_idx is not None:
         targets = choice.get("targets") or []
         if pick_idx >= len(targets):
+            await q.answer(BRIDGEJOIN_STALE_TEXT)
             return
         choice = {**choice, "target": targets[pick_idx]}
         answer = "yes"
+    await q.answer()        # before the photo merge (reads the post + photos)
     target = choice.get("target") or {}
     hold = paste_drafts.get_photo_hold(uid, hold_id)
     if not hold:

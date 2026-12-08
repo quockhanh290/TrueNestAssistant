@@ -730,7 +730,7 @@ async def vw_delete(update, ctx):
     _, payload = _parse_vw_cb(q.data)
     op, _, rest = payload.partition(":")
     if op in _CARD_ACTIONS and rest:
-        await _vw_card_action(q, ctx, uid, op, rest)
+        await _vw_card_action(q, ctx, uid, op, rest, answered=True)
         return
     confirmed = op == "ok" and bool(rest)
     vid = rest if confirmed else payload
@@ -761,7 +761,9 @@ async def vw_delete(update, ctx):
                                   reply_markup=menu_button_keyboard())
 
 
-async def _vw_card_action(q, ctx, uid, op, vid):
+async def _vw_card_action(q, ctx, uid, op, vid, *, answered=False):
+    if not answered:     # NUTBOT 08/12: vw:cf/cfh/dc/rs from bot.py never answered -> spinner until timeout
+        await q.answer()
     if op in ("cf", "cfh"):
         hour = None
         if op == "cfh":

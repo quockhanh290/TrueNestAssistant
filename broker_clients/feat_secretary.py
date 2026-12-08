@@ -53,6 +53,7 @@ T_CARD_GONE = "Thẻ này không còn khả dụng."
 T_ALREADY_SENT = "Đã gửi rồi."
 T_SENT = "Đã gửi cho khách ✓"
 T_SKIPPED = "Đã bỏ qua."
+T_TAP_FAILED = "Em chưa xử lý được nút vừa bấm, {pn} bấm lại giúp em nhé."
 T_SAVED = "Đã lưu khách ✓"
 T_COPY = ("Em chưa gửi được tin nhắn cho khách ({why}). "
           "{pn} có thể sao chép nội dung bên dưới để gửi trực tiếp nhé:\n\n{text}")
@@ -222,15 +223,15 @@ async def _send_kind(q, ctx, card, kind):
     if not secretary.claim(card["card_id"], card["broker_id"], kind):   # one tap, one send (atomic)
         await q.answer(T_ALREADY_SENT)
         return
+    # NUTBOT 08/12: stop the spinner before the network send; the refreshed button
+    # ("✓ Đã gửi … HH:MM" or "Chưa gửi được") is the visible result.
+    await q.answer()
     try:
         await tg_business.send_text(ctx.bot, card["connection_id"], card["chat_id"], made["text"])
     except TelegramError:
         log.warning("secretary: Telegram refused a business send for card %s", card["card_id"])
         secretary.mark_failed(card["card_id"], kind)    # the lock stays; the button says it was not sent
-        await q.answer()
         await _tell_copy(ctx, card, "error", made["text"])
-    else:
-        await q.answer(T_SENT)
     await _refresh(q, card["card_id"])
 
 
@@ -288,6 +289,10 @@ async def sec_cb(update, ctx):
             await q.answer(T_CARD_GONE)
     except TelegramError:
         log.exception("secretary: callback failed")
+        try:    # NUTBOT 08/12: never silent -- tell the broker the tap did not go through
+            await ctx.bot.send_message(q.from_user.id, T_TAP_FAILED.format(pn=get_pronoun(q.from_user.id)))
+        except TelegramError:
+            log.warning("secretary: could not tell the broker about the failed tap")
     raise ApplicationHandlerStop
 
 

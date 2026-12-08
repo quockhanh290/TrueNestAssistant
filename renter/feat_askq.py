@@ -1,8 +1,13 @@
 """Telegram presentation layer for ASKQ broker replies."""
+import asyncio
+
 from telegram import ForceReply
 
 from db.brokers import broker_pronoun
 from renter import renter_askq
+
+
+INVITE_FAILED_TEXT = "Câu hỏi này đã đóng hoặc không còn nữa nên em chưa gửi cho khách."
 
 
 def _qid(data, action):
@@ -38,11 +43,14 @@ async def callback(update, ctx):
     if data.startswith("askq:invite:"):
         qid = _qid(data, "invite")
         await query.answer()
-        result = renter_askq.invite(qid, broker_id)
+        # NUTBOT 08/12: save_answer may call the AI translator synchronously -- keep it off the event loop
+        result = await asyncio.to_thread(renter_askq.invite, qid, broker_id)
         if result.get("error") == "answered":
             await ctx.bot.send_message(chat_id=broker_id, text="Câu hỏi này đã được trả lời rồi.")
         elif result.get("ok"):
             await ctx.bot.send_message(chat_id=broker_id, text="✅ Đã chuyển câu trả lời cho khách.")
+        else:            # never silent: closed / not found / anything else
+            await ctx.bot.send_message(chat_id=broker_id, text=INVITE_FAILED_TEXT)
 
 
 async def on_text(update, ctx, text):
@@ -52,7 +60,7 @@ async def on_text(update, ctx, text):
         int(update.effective_user.id), getattr(reply, "message_id", None))
     if not row:
         return False
-    result = renter_askq.save_answer(row["id"], int(update.effective_user.id), text)
+    result = await asyncio.to_thread(renter_askq.save_answer, row["id"], int(update.effective_user.id), text)
     if result.get("error") == "answered":
         await update.message.reply_text("Câu hỏi này đã được trả lời rồi.")
         return True

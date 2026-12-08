@@ -1851,6 +1851,7 @@ async def _maybe_show_hint(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         ])
         # remember which hint is pending so hint:skip can mark it seen
         ctx.user_data["pending_hint_key"] = hint_key
+        await q.answer()     # NUTBOT 08/12: the hint branch only edited; stop the spinner
         await q.edit_message_text(text, reply_markup=kb, parse_mode="HTML")
         return True
     await handler_coro()
@@ -2164,6 +2165,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 await feat_viewings.vw_lpick_done(update, ctx)
             elif sub == "back":
                 await feat_viewings.vw_lpick_back(update, ctx)
+            else:        # NUTBOT 08/12: unknown/old code must not leave the button spinning
+                await _stale_callback(update, ctx)
         elif act == "fb":
             await feat_viewings.vw_feedback_start(update, ctx)
         elif act == "seen":
@@ -2182,6 +2185,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.callback_query.answer()
             await update.callback_query.edit_message_text(
                 text, parse_mode="HTML", reply_markup=markup)
+        else:            # NUTBOT 08/12
+            await _stale_callback(update, ctx)
     elif data.startswith("tpl:"):
         act, _ = feat_templates._parse_tpl_cb(data)
         if act == "list":
@@ -2192,6 +2197,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_templates.tpl_new(update, ctx)
         elif act == "del":
             await feat_templates.tpl_delete(update, ctx)
+        else:            # NUTBOT 08/12
+            await _stale_callback(update, ctx)
     elif data.startswith("rpt:unpen:"):
         # admin /baocao "Gỡ phạt" (admin check inside)
         await feat_metrics.baocao_unpen_cb(update, ctx)
@@ -2251,6 +2258,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_client_status_after_delete(update, ctx)
         elif rest.startswith("ro:"):
             await feat_deals.deal_reopen_cb(update, ctx)
+        else:            # NUTBOT 08/12
+            await _stale_callback(update, ctx)
     elif data.startswith("cms:"):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":

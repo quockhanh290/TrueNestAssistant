@@ -412,7 +412,7 @@ def test_tap_sends_with_the_connection_id_and_the_second_tap_does_not_send_again
     card = make_card(feat, bot, clock, NEED_NO_BUDGET)
     data = cb_of(bot.to(A)[1], "Gửi câu hỏi")
     first = tap(feat, bot, data)
-    assert first.toasts == [("Đã gửi cho khách ✓", False)]
+    # NUTBOT 08/12: the tap is answered before the send (no toast); the button below is the result
     assert [(c["chat_id"], c["business_connection_id"]) for c in bot.business()] == [(CUST1, CONN)]
     second = tap(feat, bot, data)
     assert len(bot.business()) == 1 and second.toasts == [("Đã gửi rồi.", False)]

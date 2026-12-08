@@ -64,6 +64,9 @@ class _HintQuery:
     async def edit_message_text(self, text, **_kwargs):
         self.texts.append(text)
 
+    async def answer(self, *_a, **_k):   # NUTBOT 08/12: hints answer the tap first
+        return True
+
 
 class _HintUpdate:
     def __init__(self, user_id):

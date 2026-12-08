@@ -1229,9 +1229,11 @@ async def _stale(query, lang):
             pass
 
 
-async def _debrief_refused(query, lang, body):
+async def _debrief_refused(query, lang, body, answered=False):
     """RB-32b: a debrief write was refused. A closed request says so (and drops the old buttons); anything else is stale."""
     if isinstance(body, dict) and body.get("error") == "closed":
+        if not answered:
+            await query.answer()     # NUTBOT 08/12: the closed branch only edited -> spinner until timeout
         return await _edit(query, text.get("already_closed", lang), None)
     return await _stale(query, lang)
 
@@ -1647,7 +1649,7 @@ async def _dispatch_callback(update, context):
                 return await _edit(query, *_debrief_reasons(rid, home_key, lang))
             _body, status = renter_debrief.record(uid, rid, home_key, verdict, now=now.timestamp())
             if status != 200:
-                return await _debrief_refused(query, lang, _body)
+                return await _debrief_refused(query, lang, _body, answered=True)
             if verdict == "may_close":
                 content = followup_content(uid, rid, home_key, lang, "progress", source=renter_followup.WEB_SOURCES["progress"], debrief=True)
                 return await _edit(query, *(content or (text.get("debrief_thanks", lang), None)))
