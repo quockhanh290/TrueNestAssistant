@@ -19,8 +19,8 @@ Nguồn quyết định:
 - Lớp nền tảng thêm `PF.isWide()` = `matchMedia('(min-width: 744px)').matches` (900px tới §15) và `PF.onWideChange(cb)` (nghe sự kiện `change`).
   Đây là chỗ DUY NHẤT đọc khổ màn. Không dùng `PF.isDesktop()` (Telegram máy tính trả true cả khi cửa sổ hẹp).
 - Router bật khung khi: `PF.isWide()` VÀ không ở chế độ khách (đường không khớp `RENTER_PAGES` router.js:16 / `renterMode`)
-  VÀ không ở nhóm đường «cổng» không có menu: `/welcome`, `/terms`, `/groupgate`, `/accountblocked`, `/trial`, mọi `/admin*`,
-  chế độ ops. Ở các đường đó giữ nguyên bố cục hiện tại.
+  VÀ không ở nhóm đường «cổng» không có menu: `/welcome`, `/terms`, `/groupgate`, `/accountblocked`, `/trial`,
+  chế độ ops. (ADMINWIDE 07/12: `/admin*` ĐÃ vào khung, với menu cấp hai riêng, xem `v3-page-map-2026-11-23.md` mục «Quản trị ở màn lớn».) Ở các đường đó giữ nguyên bố cục hiện tại.
 - Khi khung bật: `<html data-shell="wide">`; tắt: bỏ thuộc tính. Đổi khổ khi đang chạy (xoay iPad, kéo cửa sổ) thì bật/tắt
   ngay, KHÔNG dựng lại các `.view` (giữ cuộn, giữ dữ liệu đã nhập).
 
