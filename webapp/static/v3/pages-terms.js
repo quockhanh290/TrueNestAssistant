@@ -27,6 +27,8 @@
 
   App.route('/terms', T('Điều khoản và quyền riêng tư'), function (ctx) {
     var data = null, checks = { tos: false, privacy: false }, busy = false, handle;
+    /* TERMSYNC: agreed to the version in force, a newer one waits for its day: the broker may agree to it early */
+    function early() { return !!(data && data.tos_accepted && data.privacy_accepted && data.pending && !data.pending.accepted); }
     ctx.el.innerHTML = U3.page(T('Điều khoản và quyền riêng tư'), '<div data-consent></div>');
     var box = ctx.el.querySelector('[data-consent]');
     function view(d) {
@@ -45,6 +47,7 @@
       if (d.tos_accepted && d.privacy_accepted) {
         h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc('Anh/chị đã đồng ý ngày ' + dateText(d.consent_accepted_at) +
           ' (bản ' + d.tos_version + ').') + '</p><p>' + esc('Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn') + '</p></div>';
+        if (early()) h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.pending.numbers && d.pending.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       } else {
         h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.numbers && d.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       }
@@ -54,7 +57,7 @@
     function agree() {
       if (busy || !data || !checks.tos || !checks.privacy) return;
       busy = true; PF.haptic.tap(); App.refreshChrome();
-      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: data.version, lang: UI.lang && UI.lang() === 'en' ? 'en' : 'vi',
+      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: early() ? data.pending.version : data.version, lang: UI.lang && UI.lang() === 'en' ? 'en' : 'vi',
         checks: { tos: true, privacy: true } }).then(function () {
         busy = false; PF.haptic.success();
         var back = App.consentReturnPath || '/'; App.consentReturnPath = '';
@@ -74,7 +77,7 @@
       if (!key) return; checks[key] = !!e.target.checked; PF.haptic.select(); App.refreshChrome();
     });
     return { buttons: function () {
-      if (!data || (data.tos_accepted && data.privacy_accepted)) return {};
+      if (!data || (data.tos_accepted && data.privacy_accepted && !early())) return {};
       return { main: { text: T(COPY.agree), onClick: agree, loading: busy,
         disabled: busy || !checks.tos || !checks.privacy } };
     } };

@@ -27,14 +27,14 @@ def _flush_paragraph(lines, blocks):
         lines.clear()
 
 
-def _blocks(lines, lang, path=None):
+def _blocks(lines, lang, path=None, nums=None):
     out, para = [], []
     i = 0
     while i < len(lines):
         line = lines[i]
         if line == "{{fee_articles}}":
             _flush_paragraph(para, out)
-            out.append({"fee": broker_terms.articles(path=path, lang=lang)})
+            out.append({"fee": broker_terms.articles(path=path, lang=lang, nums=nums)})
             i += 1
         elif line.startswith("### "):
             _flush_paragraph(para, out)
@@ -83,23 +83,23 @@ def _blocks(lines, lang, path=None):
     return out
 
 
-def _fill_numbers(text, lang, path=None):
+def _fill_numbers(text, lang, path=None, nums=None):
     """TERMSYNC 08/12: the Terms file holds {{premium_price}} and {{fee_rate}} (its hash is taken over this template);
     the numbers in force are written in when the page is drawn."""
     if "{{premium_price}}" not in text and "{{fee_rate}}" not in text:
         return text
-    n = broker_terms.numbers(path)
+    n = nums or broker_terms.numbers(path)
     price = n["premium_text"].replace(".", ",") if lang == "en" else n["premium_text"]
     rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
     return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate)
 
 
-def doc(kind, lang="vi", path=None):
+def doc(kind, lang="vi", path=None, nums=None):
     if kind not in {"tos", "privacy"}:
         raise ValueError("unknown legal document")
     lang = lang if lang in {"vi", "en"} else "vi"
     text = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-    text = _fill_numbers(text, lang, path)
+    text = _fill_numbers(text, lang, path, nums)
     lines = text.splitlines()
     title = lines[0][2:].strip()
     sections = []
@@ -107,12 +107,12 @@ def doc(kind, lang="vi", path=None):
     for line in lines[1:]:
         if line.startswith("## "):
             if current is not None:
-                sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path)})
+                sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path, nums)})
             current = [line[3:].strip(), []]
         elif current is not None:
             current[1].append(line)
     if current is not None:
-        sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path)})
+        sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path, nums)})
     return {"kind": kind, "version": TOS_VERSION if kind == "tos" else PRIVACY_VERSION,
             "title": title, "sections": sections}
 

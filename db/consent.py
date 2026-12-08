@@ -53,7 +53,7 @@ def _page_copy():
     return {k: v.replace("\\'", "'") for k, v in re.findall(r"(\w+): '((?:[^'\\]|\\.)*)'", block)}
 
 
-def _render_text(doc, lang, path=None):
+def _render_text(doc, lang, path=None, nums=None):
     """What the broker sees for one box: the summary, the checkbox sentence (rate filled in, en through the same
     table the mini app uses) and the legal document as /terms/<doc> renders it. Canonical JSON."""
     from account import legal_docs
@@ -62,8 +62,8 @@ def _render_text(doc, lang, path=None):
     copy = _page_copy()
     def tr(vi):
         return broker_text.EN.get(vi, vi) if lang == "en" else vi
-    box = tr(copy[doc]).replace("{rate}", numbers(path)["rate_text"]) if doc == "tos" else tr(copy[doc])
-    body = {"summary": tr(copy["sum"]), "checkbox": box, "document": legal_docs.doc(doc, lang, path=path)}
+    box = tr(copy[doc]).replace("{rate}", (nums or numbers(path))["rate_text"]) if doc == "tos" else tr(copy[doc])
+    body = {"summary": tr(copy["sum"]), "checkbox": box, "document": legal_docs.doc(doc, lang, path=path, nums=nums)}
     return json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
@@ -76,19 +76,20 @@ def _ops_alert(key, text):
         logging.getLogger(__name__).exception("consent text alert failed")
 
 
-def store_texts(lang, now=None, path=None):
+def store_texts(lang, now=None, path=None, fee_version=None, nums=None):
     """{doc: consent_texts.id or None} for the current versions in `lang`; writes a text the first time it is used.
     None = the stored text of this version differs from today's render (ops alert sent, stored text kept)."""
     import hashlib
     from .broker_terms import current_version
     lang = "en" if lang == "en" else "vi"
-    fee_version = current_version(path)
+    fee_version = fee_version or current_version(path)
     stamp = float(_now() if now is None else now)
     out = {}
     with closing(connect(path)) as conn:
         conn.executescript(_TEXT_SCHEMA)
         for doc, version, fee in (("tos", TOS_VERSION, fee_version), ("privacy", PRIVACY_VERSION, "")):
-            body = _render_text(doc, lang, path)
+            body = (_render_text(doc, lang, path, nums) if (nums is not None and doc == "tos")
+                    else _render_text(doc, lang, path))
             digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
             conn.execute("INSERT OR IGNORE INTO consent_texts (doc,version,fee_version,lang,sha256,body,created_at) "
                          "VALUES (?,?,?,?,?,?,?)", (doc, version, fee, lang, digest, body, stamp))
@@ -181,7 +182,7 @@ def accepted_at(broker_id, path=None):
     return row[0] if row and row[0] is not None else None
 
 
-def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="vi"):
+def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="vi", fee_version=None):
     if tos_version != TOS_VERSION or privacy_version != PRIVACY_VERSION:
         raise ValueError("stale consent version")
     from .broker_terms import LEGACY_FEE_VERSION, _SCHEMA as BROKER_TERMS_SCHEMA, current_version
@@ -190,10 +191,20 @@ def accept(broker_id, tos_version, privacy_version, now=None, path=None, lang="v
     if not get_broker(broker_id, path=path):
         raise ValueError("unknown broker")
     stamp = float(_now() if now is None else now)
-    fee_version = current_version(path)
     fee_rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
     fee_days = int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path))
-    text_ids = store_texts(lang, now=stamp, path=path)
+    nums = None
+    if fee_version and fee_version != current_version(path):
+        # TERMSYNC early agreement: only the version waiting for its effective day, with ITS numbers
+        from . import broker_terms, terms_sync
+        pend = terms_sync.pending(path)
+        if not pend or pend["version"] != fee_version:
+            raise ValueError("stale consent version")
+        nums = broker_terms.numbers_for_values(pend["values"], path)
+        fee_rate, fee_days = float(pend["values"]["TRUENEST_FEE_RATE"]), int(pend["values"]["TRUENEST_FEE_WINDOW_DAYS"])
+    else:
+        fee_version = current_version(path)
+    text_ids = store_texts(lang, now=stamp, path=path, fee_version=fee_version, nums=nums)
     with closing(connect(path)) as conn:
         conn.executescript(_SCHEMA)
         conn.executescript(BROKER_TERMS_SCHEMA)

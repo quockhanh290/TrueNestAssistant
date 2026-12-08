@@ -213,3 +213,53 @@ def test_broker_consent_stays_append_only(db):
             conn.execute("UPDATE broker_consent SET version='x'")
         with pytest.raises(sqlite3.DatabaseError):
             conn.execute("DELETE FROM broker_consent")
+
+
+# --- early agreement (Khanh 08/12): during the 7 days a broker may agree to the waiting version ------------------------
+
+def test_early_agreement_records_the_waiting_version_with_its_numbers(db):
+    path, clock = db
+    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    _go(path, clock, T0 + DAY)
+    payload = broker_terms.terms_payload(AGREED, path=path)
+    assert payload["pending"]["accepted"] is False and payload["pending"]["numbers"]["rate_text"] == "25%"
+    with pytest.raises(ValueError):                                   # only the waiting version may be agreed early
+        consent.accept(AGREED, consent.TOS_VERSION, consent.PRIVACY_VERSION, fee_version="2026-12-06.f99", path=path)
+    consent.accept(AGREED, consent.TOS_VERSION, consent.PRIVACY_VERSION, fee_version=res["version"], path=path)
+    assert broker_terms.has_accepted(AGREED, res["version"], path=path)
+    assert broker_terms.terms_payload(AGREED, path=path)["pending"]["accepted"] is True
+    with connect(path) as conn:
+        row = conn.execute("SELECT fee_version, fee_rate, text_id FROM broker_consent WHERE broker_id=? AND doc='tos' "
+                           "ORDER BY rowid DESC LIMIT 1", (AGREED,)).fetchone()
+        body = conn.execute("SELECT body FROM consent_texts WHERE id=?", (row["text_id"],)).fetchone()[0]
+        with pytest.raises(sqlite3.DatabaseError):
+            conn.execute("UPDATE broker_consent SET fee_rate=0")
+    assert (row["fee_version"], row["fee_rate"]) == (res["version"], 0.25)
+    assert "25%" in body and "30% hoa hồng" not in body               # the text he read carries the waiting numbers
+    assert broker_terms.current_version(path) != res["version"]       # still before the day: the old numbers apply
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.30
+    # the notice is no longer due, and on the day he is not held back
+    assert not consent.fee_notice_due(_notices(path)[0][1], path=path)
+    _go(path, clock, T0 + 7 * DAY)
+    assert broker_terms.current_version(path) == res["version"]
+    assert broker_terms.can_receive_truenest_clients(AGREED, path=path) == (True, None)
+    assert len(_notices(path)) == 1                                   # nothing sent again
+
+
+def test_early_agreement_through_the_api(db):
+    path, clock = db
+    import core.config as cfg
+    from webapp import api
+    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    saved = cfg.DB_PATH
+    cfg.DB_PATH = path
+    try:
+        body = {"tos_version": consent.TOS_VERSION, "privacy_version": consent.PRIVACY_VERSION,
+                "checks": {"tos": True, "privacy": True}, "fee_version": res["version"]}
+        out, status = api.post_terms_accept(AGREED, dict(body))
+        assert status == 200, out
+        assert broker_terms.has_accepted(AGREED, res["version"], path=path)
+        out, status = api.post_terms_accept(AGREED, dict(body, fee_version="2026-12-06.f99"))
+        assert status == 409
+    finally:
+        cfg.DB_PATH = saved

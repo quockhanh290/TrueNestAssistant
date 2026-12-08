@@ -275,6 +275,14 @@ def numbers(path=None):
             "premium_text": f"{price:,}".replace(",", ".") + " ₫"}
 
 
+def numbers_for_values(values, path=None):
+    """TERMSYNC early agreement: the numbers of a waiting version (its four values) in the shape numbers() returns."""
+    price = int(values["PREMIUM_PRICE_VND"])
+    return {"rate_text": f"{float(values['TRUENEST_FEE_RATE']) * 100:g}".replace(".", ",") + "%",
+            "window_days": int(values["TRUENEST_FEE_WINDOW_DAYS"]), "grace_days": int(values["DEBT_GRACE_DAYS"]),
+            "premium_price_vnd": price, "premium_text": f"{price:,}".replace(",", ".") + " ₫"}
+
+
 def numbers_for_version(version, path=None):
     """FEENOTICE 07/12: the numbers of one fee-terms VERSION, read from its fee_terms_versions row (written on the
     settings transaction), never through the per-process settings cache (which can still hold the old rate for
@@ -337,9 +345,9 @@ def _address(text, pronoun=None):
     return text.replace("<<Pn>>", word[:1].upper() + word[1:]).replace("<<pn>>", word)
 
 
-def articles(path=None, lang="vi", pronoun=None):
+def articles(path=None, lang="vi", pronoun=None, nums=None):
     """The seven articles, word for word (Khanh 01/12; the address is the broker's own word when `pronoun` is given, else the template "anh/chị"): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
-    n = numbers(path)
+    n = nums or numbers(path)
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
     raw = [
         ("Định nghĩa", [
@@ -425,7 +433,9 @@ def terms_payload(broker_id, path=None):
             "effective_at": version_effective_at(row),     # TERMSYNC: «Áp dụng từ ngày dd/mm/yyyy»
             "pending": ({"version": pend["version"], "effective_at": pend["effective_at"],
                          "changes_vi": terms_sync.changes_text(pend["changes"]),
-                         "changes_en": terms_sync.changes_text(pend["changes"], "en")} if pend else None),
+                         "changes_en": terms_sync.changes_text(pend["changes"], "en"),
+                         "accepted": has_accepted(broker_id, pend["version"], path=path),
+                         "numbers": numbers_for_values(pend["values"], path)} if pend else None),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
 

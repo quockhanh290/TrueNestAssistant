@@ -2304,14 +2304,17 @@ def post_terms_accept(broker_id, body):
         if checks.get("tos") is not True or checks.get("privacy") is not True:
             return {"error": "checks_required"}, 400
         fee_now = broker_terms.current_version()
-        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION                 or body.get("fee_version", fee_now) != fee_now:      # FEEVERSION: page opened before a fee change
+        from db import terms_sync
+        pend = terms_sync.pending()
+        early = pend["version"] if pend and body.get("fee_version") == pend["version"] else None   # TERMSYNC: agree early
+        if body.get("tos_version") != consent.TOS_VERSION or body.get("privacy_version") != consent.PRIVACY_VERSION                 or (body.get("fee_version", fee_now) != fee_now and not early):      # FEEVERSION: page opened before a fee change
             return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
                     "privacy_version": consent.PRIVACY_VERSION, "fee_version": fee_now}, 409
         first = consent.accepted_at(broker_id) is None
         # TERMSLANG 07/07: the text he read = the mini app UI language sent in the body (vi/en, else vi);
         # Telegram's language_code is never used for brokers. The thank-you message is the bot's, so Vietnamese.
         lang = "en" if body.get("lang") == "en" else "vi"
-        consent.accept(broker_id, body["tos_version"], body["privacy_version"], lang=lang)
+        consent.accept(broker_id, body["tos_version"], body["privacy_version"], lang=lang, fee_version=early)
         if first and consent.enabled():
             db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": "vi"})
         return {"ok": True, "consent_state": "ok" if consent.enabled() else "off"}, 200
