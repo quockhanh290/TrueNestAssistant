@@ -35,7 +35,8 @@ def _nofit_button(payload):
     """ADMINBROKERS lượt 3: «Không có căn hợp» under a TrueNest renter lead (send_queue kind renter_lead only)."""
     from db import lead_decline
     request_id = payload.get("request_id") or ""
-    if payload.get("_kind") != renter_scan.LEAD_KIND or not request_id:
+    # OFFERBAL 07/12: the one reminder of a lead (db.lead_more.REMIND_KIND) keeps the same button.
+    if payload.get("_kind") not in (renter_scan.LEAD_KIND, "renter_lead_remind") or not request_id:
         return None
     data = lead_decline.CALLBACK_PREFIX + request_id
     if len(data.encode("utf-8")) > 64:

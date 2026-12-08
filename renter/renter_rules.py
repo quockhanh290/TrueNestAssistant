@@ -939,13 +939,19 @@ def edit_request(tg_id, request_id, changes, now):
 
 
 def request_more(tg_id, request_id, now):
-    """Open the next five-broker round when the owner's current round is full."""
-    from db import lead_priority
+    """Open the next five-broker round when the owner's current round is full.
+
+    OFFERBAL (Khanh 07/12, section 9): the tap also runs the other two steps of the automatic rule at once (one
+    reminder to the agents told who did not answer, one invitation to the close agents, db.lead_more) and restarts
+    the 2-hour clock of that rule (renter_notice_log more:tap)."""
+    from db import lead_more, lead_priority
     stamp = _ts(now)
     eligible = lead_priority.can_request_more(tg_id, request_id, stamp)
     if not eligible.get("ok"):
         return {"ok": False, "reason": eligible.get("reason", "not_allowed")}
     match_request_id = eligible["match_request_id"]
+    row = renter.get_request(request_id)
+    plan = lead_more.plan_more(match_request_id, row or {}, stamp) if row else None
     with closing(renter.connect()) as conn:
         conn.execute("BEGIN IMMEDIATE")
         current = conn.execute(
@@ -960,9 +966,14 @@ def request_more(tg_id, request_id, now):
             conn.rollback()
             return {"ok": False, "reason": "not_full"}
         next_round = current_round + 1
-        conn.execute(
-            "INSERT INTO lead_rounds(match_request_id,round,opened_at) VALUES (?,?,?)",
-            (match_request_id, next_round, stamp))
+        done = (lead_more.apply_more(conn, dict(plan, full=True, next_round=next_round), match_request_id, stamp,
+                                     force_round=True)
+                if plan and plan["round"] == current_round else {"round": None})
+        if done.get("round") is None:
+            conn.execute(
+                "INSERT OR IGNORE INTO lead_rounds(match_request_id,round,opened_at) VALUES (?,?,?)",
+                (match_request_id, next_round, stamp))
+        lead_more.log(conn, request_id, lead_more.TAP_KIND, repr(stamp), stamp)
         conn.commit()
     state = lead_priority.round_state(match_request_id, stamp)
     return {"ok": True, "round": next_round, "cap": state["cap"]}

@@ -288,10 +288,18 @@ def held_count(match_request_id, *, path=None, conn=None, include_renter_asked=T
         conn, match_request_id, include_renter_asked=include_renter_asked)
 
 
-def _has_remaining_broker(request, *, path=None):
-    """Whether a non-sender can receive and act on another matching lead."""
+def _has_remaining_broker(request, *, path=None, skip_declined=False):
+    """Whether a non-sender can receive and act on another matching lead.
+
+    skip_declined (OFFERBAL 07/12, the automatic run): an agent who pressed «Không có căn hợp» is not left."""
     from . import match
     with closing(connect(path)) as conn:
+        declined = set()
+        if skip_declined:
+            from . import lead_decline
+            lead_decline.ensure_table(conn)
+            declined = {row[0] for row in conn.execute(
+                "SELECT broker_id FROM lead_declines WHERE request_id=?", (request["id"],))}
         broker_ids = [row[0] for row in conn.execute(
             "SELECT DISTINCT l.broker_id FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
             " WHERE l.status='submitted' AND b.user_id>0 AND COALESCE(b.notify_match,1)=1"
@@ -300,7 +308,7 @@ def _has_remaining_broker(request, *, path=None):
     from . import group_status
     excluded = group_status.renter_excluded(path)          # REMINDGATE2 door 2: outside the test group
     for broker_id in broker_ids:
-        if broker_id in excluded or match._broker_refusal(broker_id, path=path):
+        if broker_id in excluded or broker_id in declined or match._broker_refusal(broker_id, path=path):
             continue
         items = match.request_matching_listings(
             request, responder_broker_id=broker_id, limit=None, path=path).get("items") or []

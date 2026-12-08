@@ -164,6 +164,14 @@ REGISTRY: dict[str, Spec] = {
                                     "Khoảng cách tối thiểu giữa hai tin báo căn cho một khách.", "phút", 10, 1440),
     "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 120, "renter", "Mời xem danh mục khi chưa có căn",
                                          "Sau bao lâu chưa có căn thì bot mời khách xem danh mục.", "phút", 10, 10080),
+    # OFFERBAL (Khanh 07/12): TrueNest finds more agents by itself when a renter still has few homes.
+    "AUTO_MORE_MINUTES": _s("int", 120, "renter", "Tự mời thêm môi giới sau",
+                            "Sau bao lâu kể từ tin đầu tới môi giới (hoặc lần khách bấm Yêu cầu thêm) mà khách còn ít căn"
+                            " thì TrueNest tự mời thêm môi giới.", "phút", 30, 1440),
+    "AUTO_MORE_MIN_HOMES": _s("int", 5, "renter", "Đủ căn thì không mời thêm",
+                              "Khách có ít hơn số căn này thì TrueNest tự mời thêm môi giới.", "căn", 1, 50),
+    "AUTO_MORE_MAX_ROUNDS": _s("int", 3, "renter", "Số lần tự mời thêm tối đa",
+                               "Số lần TrueNest tự mời thêm môi giới cho một yêu cầu.", "lần", 0, 10),
     "RENTER_REQUEST_DAYS": _s("int", 7, "renter", "Hạn một yêu cầu",
                               "Số ngày một yêu cầu của khách còn hiệu lực.", "ngày", 1, 60),
     "RENTER_REQUESTS_PER_WEEK": _s("int", 3, "renter", "Yêu cầu mỗi tuần",

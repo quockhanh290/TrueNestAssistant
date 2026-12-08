@@ -6,12 +6,20 @@ from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
-from db.core import _now
+from db import core as _core
+
 from renter import renter_notify
 from renter import renter_kept
 from renter import renter_prep
 from renter import renter_text
 from core.utils import webapp_url
+
+
+def _now():
+    """The shared clock read at call time (OFFERBAL 07/12): a name bound at import kept the clock of whatever patched
+    db.core._now first, so a later fake clock (tests) or a reload was not seen. Patching this name still works."""
+    return _core._now()
+
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 # Notices sent as HTML: their copy carries <b>button names</b> (RENTERCOPY 07/12); every slot is escaped by renter_text.get.
@@ -206,6 +214,11 @@ def _content(row, request):
             body = renter_text.notice_proposals_text(payload.get("count", 0), lang)
         return body, _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind in ("notice:auto_more", "notice:auto_none"):
+        # OFFERBAL (Khanh 07/12): OB5 after TrueNest invited more agents by itself; or, nobody left, the truth (approved
+        # 07/12). Same words as the box above the offers list (bot = mini app), the offers button of mock 08.
+        return (renter_text.get("notice_auto_more" if kind == "notice:auto_more" else "notice_auto_none", lang),
+                _button(renter_text.get("btn_offers", lang), "/offers/" + request["id"]))
     if kind == "notice:round_full":
         # RENTERCOPY 07/12 (B11): how many agents answered (this round's cap) and how many one more round opens
         from db import lead_priority

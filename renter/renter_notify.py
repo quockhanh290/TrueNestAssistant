@@ -313,6 +313,59 @@ def plan(now, path=None):
                     made += _add(conn, request, "notice:broker_silent", ref,
                                  {"broker_id": intent["broker_id"]}, now)
         conn.commit()
+    made += plan_auto_more(now, path)
+    return made
+
+
+def plan_auto_more(now, path=None):
+    """OFFERBAL (Khanh 07/12, section 9): two hours on with fewer than AUTO_MORE_MIN_HOMES homes, find more agents
+    (db.lead_more: remind, invite the close ones, next round when full) and tell the renter once per run (OB5); a run
+    that finds nobody tells the renter the truth once. Each step is checked again under BEGIN IMMEDIATE, so two
+    planners at once make one run. Returns the number of renter messages queued."""
+    from db import lead_more
+    from renter import renter_offers
+    now = float(now)
+    made = 0
+    with closing(connect(path)) as conn:
+        rows = [dict(row) for row in conn.execute(
+            "SELECT * FROM renter_requests WHERE status IN ('open','proposed') AND expires_at>?", (now,))]
+        candidates = []
+        for request in rows:
+            request["match_request_ids"] = json.loads(request.get("match_request_ids") or "[]")
+            match_request_id = lead_more.due(conn, request, now, path=path)
+            if match_request_id:
+                candidates.append((request, match_request_id))
+    for request, match_request_id in candidates:
+        full = renter.get_request(request["id"], path=path)
+        if not full:
+            continue
+        # «căn đang có» = the number the renter sees on the offers page and in the bot (mục 9, near homes count)
+        if renter_offers.offer_stats(full, now)["count"] >= lead_more.min_homes(path):
+            continue
+        plan = lead_more.plan_more(match_request_id, full, now, path=path)
+        if plan is None:
+            continue
+        with closing(connect(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if lead_more.due(conn, full, now, path=path) != match_request_id:
+                conn.rollback()                    # another planner ran it meanwhile
+                continue
+            done = lead_more.apply_more(conn, plan, match_request_id, now)
+            if done.get("stale"):
+                conn.rollback()
+                continue
+            if done["did"]:
+                number = lead_more.runs(conn, request["id"]) + 1
+                made += _add(conn, request, lead_more.MORE_KIND, number, {"run": number, "round": done["round"]},
+                             now, next_try_at=quiet_until(now, path))
+            elif conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:no_offer'",
+                              (request["id"],)).fetchone() or not _add(
+                    conn, request, lead_more.NONE_KIND, "1", {}, now, next_try_at=quiet_until(now, path)):
+                # the 2 hour «no offer yet» message already told the renter nobody has a home; never a second one
+                lead_more.log(conn, request["id"], lead_more.IDLE_KIND, repr(now), now)
+            else:
+                made += 1
+            conn.commit()
     return made
 
 

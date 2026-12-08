@@ -1689,7 +1689,9 @@ async def _dispatch_callback(update, context):
         row = _owned(renter.get_request(rest), uid)
         lang = _lang(update, request=row)
         result = rules.request_more(uid, rest, now)
-        await query.answer(text.get("request_more_done" if result.get("ok")
+        # OFFERBAL (Khanh 07/12): the tap invites more agents now; nobody left to invite is said as it is.
+        await query.answer(text.get("request_more_invited" if result.get("ok")
+                                    else "request_more_nobody" if result.get("reason") == "no_broker"
                                     else "request_more_unavailable", lang))
         return True if result.get("ok") else None      # UX bot khach dot 1 (2.2): one round per message
     if action == "mo":

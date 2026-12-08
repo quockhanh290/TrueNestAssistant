@@ -18,6 +18,24 @@
   function rememberTexts(value) {
     try { root.sessionStorage.setItem(TEXT_STORE, JSON.stringify(value || {})); } catch (_) {}
   }
+  /* Can da chon (ca ban cua MG khac, OB4) giu qua lan tai lai trang trong phien (sessionStorage, trang thai tam cua man,
+     khong phai du lieu nghiep vu): mo thang chi tiet roi ve danh sach co the nap lai ca trang. */
+  var PICK_STORE = 'truenest-offer-picks';
+  function carriedFor(id) {
+    if (!pending[id]) {
+      var all = {};
+      try { all = JSON.parse(root.sessionStorage.getItem(PICK_STORE) || '{}') || {}; } catch (_) {}
+      pending[id] = all[id] || {};
+    }
+    return pending[id];
+  }
+  function keepCarried(id) {
+    try {
+      var all = JSON.parse(root.sessionStorage.getItem(PICK_STORE) || '{}') || {};
+      all[id] = pending[id] || {};
+      root.sessionStorage.setItem(PICK_STORE, JSON.stringify(all));
+    } catch (_) {}
+  }
   function plain(value) { return value && value !== '—' ? value : ''; }
   function haptic(kind) { if (PF && PF.haptic && PF.haptic[kind]) PF.haptic[kind](); }
   /* KHO S6: gon tren the, day du o chi tiet. */
@@ -44,9 +62,12 @@
 
   App.route('/offers/:id', '', function (ctx) {
     var data = null, publicTexts = savedTexts(), selected = {}, view = 'list', alive = true;
-    var carried = pending[ctx.params.id] || (pending[ctx.params.id] = {});
+    var carried = carriedFor(ctx.params.id);
     var sending = false, saveError = null, screenState = 'loading', lastSkipped = null, showSkipped = false;
     var filters = { area: null, price_max: null }, chip = 'all';
+    /* OFFERBAL (Khanh 07/12): muoi can mot lan (page_size cua may chu), nut OB1 mo them; so da mo chi giu trong man nay.
+       picked[homeKey] = ban cua MG khac khach da chon o chi tiet (OB4); gui lich xem bang khoa cua ban do. */
+    var limit = 0, picked = {};
 
     function text(key) { return data && data.texts && data.texts[key] || publicTexts[key] || FALLBACK_TEXTS[key] || ''; }
     function viewingAt(ts) {
@@ -58,6 +79,10 @@
     }
     function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
     function chosenKeys() { return Object.keys(selected).filter(function (key) { return selected[key]; }); }
+    function pageSize() { return Math.max(1, Number(data && data.page_size) || 10); }
+    function visibleHomes() { return chipHomes(activeHomes()).slice(0, limit || pageSize()); }
+    function sendKeys() { return chosenKeys().map(function (key) { return picked[key] ? picked[key].key : key; }); }
+    function shownCopy(home) { var p = picked[home.key]; return p ? { price_text: p.price_text, broker_name: p.broker_name } : home; }
     function homeBy(key) { return (data && data.homes || []).filter(function (h) { return h.key === key; })[0]; }
     function activeHomes() { return (data && data.homes || []).filter(function (home) { return !home.skipped; }); }
     function skippedHomes() { return (data && data.homes || []).filter(function (home) { return home.skipped; }); }
@@ -89,6 +114,14 @@
         '<button type="button" class="r3-ob' + (on ? ' r3-ob--on' : '') + '" data-select-home="' + esc(home.key) + '" aria-pressed="' + on + '">' +
         ic(on ? 'check' : 'heart') + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</button></div>';
     }
+    /* OB2: hang phu «+N moi gioi khac · tu X» (X = gia thap nhat cua cac MG khac, may chu xep san), khong nut trong dong. */
+    function otherAgents(home) {
+      var copies = home.copies || [];
+      if (!copies.length || home.gone) return '';
+      var line = fill(text('offer_other_agents'), { n: copies.length, price: copies[0].price_text }), cut = line.indexOf(' · ');
+      return '<span class="r3-oc__agents" data-other-agents>' + ic('users', '', 15) + '<span>' +
+        (cut > 0 ? '<b>' + esc(line.slice(0, cut)) + '</b>' + esc(line.slice(cut)) : esc(line)) + '</span></span>';
+    }
     function homeCard(home, main, rank) {
       var k = esc(home.key);
       return '<article class="r3-oc' + (home.gone ? ' r3-oc--gone' : '') + '" data-offer-card="' + k + '"' + (main ? ' data-q="main"' : '') + (home.gone ? ' data-gone' : '') + '>' +
@@ -97,9 +130,9 @@
         '<button type="button" class="r3-oc__open" data-home="' + k + '"' + (home.gone ? ' data-gone' : '') + '>' +
         '<span class="r3-oc__txt"><span class="r3-lr__l1">' + esc(home.title) + '</span>' +
         '<span class="r3-lr__l2">' + ic('bed') + '<span>' + esc([plain(home.rooms_text), plain(home.area_text)].filter(Boolean).join(' · ')) + '</span></span>' +
-        '<span class="r3-lr__l3"><span>' + esc(home.area_label || '') + '</span> · <span data-home-broker>' + esc(home.broker_name || '') + '</span></span></span>' +
-        '<span class="r3-lr__side"><span class="r3-lr__pr" data-price>' + esc(home.price_text) + '</span>' +
-        '<span class="r3-fit"><b>' + esc(home.fit_text) + '</b></span></span>' + notes(home) + '</button>' + acts(home) + '</article>';
+        '<span class="r3-lr__l3"><span>' + esc(home.area_label || '') + '</span> · <span data-home-broker>' + esc(shownCopy(home).broker_name || '') + '</span></span></span>' +
+        '<span class="r3-lr__side"><span class="r3-lr__pr" data-price>' + esc(shownCopy(home).price_text) + '</span>' +
+        '<span class="r3-fit"><b>' + esc(home.fit_text) + '</b></span></span>' + otherAgents(home) + notes(home) + '</button>' + acts(home) + '</article>';
     }
     function chipMatch(key, home) {
       if (key === 'sea' || key === 'pets') return (home.tags || []).indexOf(key) >= 0;
@@ -138,11 +171,14 @@
             '<span class="r3-row__s">' + esc(home.price_text) + '</span></span><button type="button" class="r3-ob r3-ob--sm" data-unskip-home="' +
             esc(home.key) + '">' + esc(text('offer_unskip')) + '</button></div>';
         }).join('') : '') + '</div>' : '';
-      return '<section data-view="list">' + none + shown.map(function (home, i) {
+      var visible = shown.slice(0, limit || pageSize()), rest = shown.length - visible.length;
+      var more = rest > 0 ? '<button type="button" class="r3-btn r3-btn--soft r3-btn--wide r3-mt12" data-offers-more>' +
+        esc(fill(text('offer_more_n'), { n: Math.min(pageSize(), rest) })) + '</button>' : '';
+      return '<section data-view="list">' + none + visible.map(function (home, i) {
         var marker = seen[home.broker_key] ? '' : ' data-broker="' + esc(home.broker_key) + '"';
         seen[home.broker_key] = true;
         return '<div' + marker + '>' + homeCard(home, i === 0, i + 1) + '</div>';
-      }).join('') + hidden + '</section>';
+      }).join('') + more + hidden + '</section>';
     }
 
     /* ---- So sanh (ve lai 28/11): o tom tat re nhat / khop nhat + bang cot ngang, hang thang nhau giua cac can ---- */
@@ -180,12 +216,12 @@
         (kind === 'price' && home.broker_name ? '<em data-glance-broker>' + esc(home.broker_name) + '</em>' : '') + '</span></div>';
     }
     function compareView() {
-      if (data.summary.shown < 2) {
+      if (visibleHomes().length < 2) {
         return '<section data-view="compare"><div class="r3-state" data-compare-empty data-q="main" role="status"><span class="r3-state__i">' + ic('grid', 'r3-ic--l', 32) +
           '</span><h2>' + esc(text('offer_compare_empty_title')) + '</h2><p>' + esc(text('offer_compare_empty_body')) + '</p>' +
           '<button type="button" class="r3-btn r3-btn--soft" data-compare-back>' + esc(text('offer_compare_back')) + '</button></div></section>';
       }
-      var cheap = homeBy((data.best.price || [])[0]), fit = homeBy((data.best.fit || [])[0]), homes = activeHomes();
+      var cheap = homeBy((data.best.price || [])[0]), fit = homeBy((data.best.fit || [])[0]), homes = visibleHomes();
       var labels = '<div class="r3-cmp__labels" aria-hidden="true"><div class="r3-cmp__lh"></div>' + cmpRows().map(function (r) {
         return '<div class="r3-cmp__l">' + ic(r[2], '', 16) + '<span>' + esc(text(r[1])) + '</span></div>';
       }).join('') + '</div>';
@@ -202,12 +238,17 @@
         esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' + (view === 'compare') + '">' +
         esc(text('offer_view_compare')) + '</button></div>';
     }
+    /* OB5 (mau 07) sau khi TrueNest tu moi them MG; het nguoi de moi (mau 09) thi noi that. Cung cau voi tin bot. */
+    function autoBanner() {
+      var req = data.request || {}, key = req.auto_none ? 'notice_auto_none' : req.auto_more ? 'notice_auto_more' : '';
+      return key && text(key) ? '<div class="r3-banner r3-mt12" data-auto-more role="status">' + ic('users', '', 18) + '<span>' + esc(text(key)) + '</span></div>' : '';
+    }
     function paint() {
       if (!data.brokers.length) { state('empty'); return; }
       var oldScroll = ctx.el.querySelector('[data-compare-scroll]'), scrollLeft = oldScroll ? oldScroll.scrollLeft : 0;
       screenState = 'ready';
       var html = (data.request.read_only ? '<div class="r3-banner" data-read-only>' + ic('lock', '', 18) + '<span>' + esc(data.request.reason_text) + '</span></div>' : '') +
-        (view === 'list' ? listHead() + toolbar() : listHead() + viewSwitch()) +
+        (view === 'list' ? listHead() + toolbar() : listHead() + viewSwitch()) + autoBanner() +
         '<div class="r3-banner" data-intent-saved hidden></div>' +
         (saveError ? '<div class="r3-banner r3-banner--err" role="alert">' + ic('alert', '', 18) + '<span data-save-error-text>' + esc(saveError.text) + '</span>' +
           (saveError.retry ? '<button type="button" class="r3-ob r3-ob--sm" data-retry>' + esc(text('offer_retry')) + '</button>' : '') + '</div>' : '') +
@@ -227,7 +268,8 @@
       if (!item || !item.selectable) return;
       saveError = null; haptic('select');
       selected[key] = !selected[key];
-      if (selected[key]) carried[key] = true; else delete carried[key];
+      if (selected[key]) carried[key] = true; else { delete carried[key]; if (picked[key]) { delete carried[picked[key].key]; delete picked[key]; } }
+      keepCarried(ctx.params.id);
       paint();
     }
     function reloadOffers() { API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } }); }
@@ -247,7 +289,7 @@
     }
     function openHome(key) { App.go('/offers/' + ctx.params.id + '/home/' + key); }
     function confirmContact() {
-      var keys = chosenKeys();
+      var keys = sendKeys();
       if (!keys.length || sending) return;
       saveError = null; sending = true; App.refreshChrome();
       API.renterShortlist(ctx.params.id, keys).then(function () {
@@ -287,6 +329,7 @@
       on('[data-home]', function (b) { openHome(b.getAttribute('data-home')); });
       on('[data-chip]', function (b) { var key = b.getAttribute('data-chip'); chip = key === chip ? 'all' : key; haptic('select'); paint(); });
       on('[data-retry]', confirmContact);
+      on('[data-offers-more]', function () { limit = (limit || pageSize()) + pageSize(); haptic('select'); paint(); });
       on('[data-request-more]', function (b) {
         if (sending) return;
         sending = true; b.disabled = true;
@@ -298,8 +341,11 @@
       state('loading');
       API.renterOffers(ctx.params.id, filters).then(function (result) {
         if (!alive) return;
-        data = result; selected = {};
-        (data.homes || []).forEach(function (home) { if (home.in_shortlist || carried[home.key]) selected[home.key] = true; });
+        data = result; selected = {}; picked = {};
+        (data.homes || []).forEach(function (home) {
+          if (home.in_shortlist || carried[home.key]) selected[home.key] = true;
+          (home.copies || []).forEach(function (copy) { if (carried[copy.key]) { selected[home.key] = true; picked[home.key] = copy; } });
+        });
         paint();
       }, function (error) {
         if (!alive) return;
@@ -314,15 +360,20 @@
       if (!result.fallback) rememberTexts(publicTexts);
       load();
     }, load);
-    var listHandle = offerLists[ctx.params.id] = { choose: function (key) { selected[key] = true; carried[key] = true; if (data) paint(); } };
+    var listHandle = offerLists[ctx.params.id] = { choose: function (key, copy) {
+      selected[key] = true; carried[key] = true;
+      if (copy) { picked[key] = copy; carried[copy.key] = true; } else if (picked[key]) { delete carried[picked[key].key]; delete picked[key]; }
+      keepCarried(ctx.params.id);
+      if (data) paint();
+    } };
     return {
       buttons: function () {
         if (screenState !== 'ready' || !data || data.request.read_only) return {};
         var count = schedulableKeys().length, spec = {};
-        var compareNeedsHomes = view === 'compare' && data.summary.shown < 2;
-        /* Toi da hai nut (luat A3): So sanh (phu) + Chon gio xem (chinh). */
-        if (view === 'list' && data.summary.shown >= 2) {
-          spec.secondary = { text: text('offer_view_compare') + ' ' + data.summary.shown, onClick: function () { view = 'compare'; haptic('select'); paint(); } };
+        var showing = visibleHomes().length, compareNeedsHomes = view === 'compare' && showing < 2;
+        /* Toi da hai nut (luat A3): So sanh (phu, dem so can dang hien - OFFERBAL 2.1.3) + Chon gio xem (chinh). */
+        if (view === 'list' && showing >= 2) {
+          spec.secondary = { text: text('offer_view_compare') + ' ' + showing, onClick: function () { view = 'compare'; haptic('select'); paint(); } };
         }
         if (count && !compareNeedsHomes) spec.main = { text: fill(text('btn_schedule_n'), { n: count }), loading: sending, onClick: confirmContact };
         return spec;
@@ -332,9 +383,9 @@
   });
 
   App.route('/offers/:id/home/:key', '', function (ctx) {
-    var alive = true, texts = savedTexts(), detail = null, ready = false;
+    var alive = true, texts = savedTexts(), detail = null, ready = false, tapped = null;
     var askDraft = '', askSending = false, askError = '', askFlash = '', quickOpen = null, pollTimer = null, flashTimer = null;
-    var carried = pending[ctx.params.id] || (pending[ctx.params.id] = {});
+    var carried = carriedFor(ctx.params.id);
     function text(key) { return texts[key] || FALLBACK_TEXTS[key] || ''; }
     function state(kind) {
       ready = false; detail = null;
@@ -345,6 +396,37 @@
     function spec(label, value, icon) {
       if (!plain(value)) return '';
       return '<div class="r3-spec" data-spec>' + ic(icon) + '<b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+    }
+    /* OB3/OB4 (mau 04-06): moi MG co can nay, mot dong mot MG kieu radio; «Gia thap nhat» chi khi re hon han moi MG khac (B2). */
+    function agentRows(home) {
+      return [{ key: home.key, broker_name: home.broker_name, price_vnd: home.price_vnd, price_text: home.price_text }].concat(home.copies || []);
+    }
+    function checkedRow(home) {
+      var rows = agentRows(home), want = tapped || home.key;
+      return rows.filter(function (row) { return row.key === want; })[0] || rows[0];
+    }
+    function agentsHtml(home) {
+      var rows = agentRows(home), cur = checkedRow(home).key;
+      var prices = rows.map(function (row) { return row.price_vnd; }).filter(function (v) { return v != null; });
+      var low = prices.length ? Math.min.apply(null, prices) : null;
+      var lowest = prices.filter(function (v) { return v === low; }).length === 1 ? low : null;
+      return '<section class="r3-agents" data-agents>' + R.sech(text('offer_agents_title')) + '<div class="r3-grp" role="radiogroup">' +
+        rows.map(function (row) {
+          var on = row.key === cur;
+          return '<button type="button" class="r3-row r3-agent" role="radio" aria-checked="' + on + '" data-agent="' + esc(row.key) + '">' +
+            R.avatar(row.broker_name) + '<span class="r3-row__b"><span class="r3-row__t">' + esc(row.broker_name || '') + '</span>' +
+            (lowest != null && row.price_vnd === lowest ? '<span class="r3-st r3-st--open" data-lowest-price>' + esc(text('offer_lowest_price')) + '</span>' : '') +
+            '</span><span class="r3-row__v"><span class="r3-agent__pr">' + esc(row.price_text) + '</span><span class="r3-tick' + (on ? ' r3-tick--on' : '') + '">' +
+            (on ? ic('check', '', 16) : '') + '</span></span></button>';
+        }).join('') + '</div><p class="r3-agents__note">' + esc(home.contact_note || '') + '</p></section>';
+    }
+    function pickAgent() {
+      var home = detail.home, row = checkedRow(home), list = offerLists[ctx.params.id];
+      delete carried[home.key];
+      (home.copies || []).forEach(function (copy) { delete carried[copy.key]; });
+      carried[row.key] = true; keepCarried(ctx.params.id); haptic('select');
+      var copy = row.key === home.key ? null : row;
+      if (list) { list.choose(home.key, copy); App.back(); } else App.replace('/offers/' + ctx.params.id);
     }
     function kv(label, value) { return plain(value) ? '<div class="r3-kv"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>' : ''; }
     function askqText(a, key) { return a && a.texts && a.texts[key] || text(key); }
@@ -436,13 +518,15 @@
         kv(text('offer_row_available'), home.available_text) + kv(text('offer_row_fit'), plain(home.fit_text) ? home.fit_text + (home.fit_reason_text ? ' · ' + home.fit_reason_text : '') : '') +
         kv(text('offer_row_fee'), home.fee_text) + kv(text('offer_row_electric'), home.electric_text) + kv(text('offer_row_water'), home.water_text);
       var html = '<div class="r3-hero" data-gallery>' + gallery + badge + '<span class="r3-hero__n" data-gallery-n>' + (photos.length ? '1/' + photos.length : '0/0') + '</span></div>' +
-        '<section data-q="main"><div class="r3-pricebar"><div class="r3-price" data-price>' + esc(home.price_text) + '</div>' +
+        '<section data-q="main"><div class="r3-pricebar"><div class="r3-price" data-price>' + esc(checkedRow(home).price_text) + '</div>' +
         (plain(home.fit_text) ? '<span class="r3-fit r3-fit--l"><b>' + esc(home.fit_text) + '</b></span>' : '') + '</div>' +
         positionLine(home, true) + (home.cheaper_text ? '<div class="r3-pos" data-cheaper>' + esc(home.cheaper_text) + '</div>' : '') +
         '<h1 class="r3-title">' + esc(home.title) + '</h1>' + (home.area_label ? '<div class="r3-addr">' + ic('map') + esc(home.area_label) + '</div>' : '') + '</section>' +
+        ((home.copies || []).length ? agentsHtml(home) : '') +
         (specs ? '<div class="r3-specs" data-specs>' + specs + '</div>' : '') +
+        ((home.copies || []).length ? '' :
         '<div class="r3-card r3-mt12" data-contact><div class="r3-req">' + R.avatar(home.broker_name) + '<span class="r3-req__b"><span class="r3-req__t">' +
-        esc(home.broker_name || '') + '</span><span class="r3-req__s">' + esc(home.contact_note || '') + '</span></span>' + ic('lock', 'r3-row__ic') + '</div></div>' +
+        esc(home.broker_name || '') + '</span><span class="r3-req__s">' + esc(home.contact_note || '') + '</span></span>' + ic('lock', 'r3-row__ic') + '</div></div>') +
         askqHtml(home.askq) +
         (rows ? '<div class="r3-grp r3-mt12">' + rows + '</div>' : '') +
         ((home.amenities || []).length ? R.sech(text('offer_row_amenities')) + '<div class="r3-chips">' + home.amenities.map(function (label) {
@@ -453,6 +537,9 @@
         var i = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1)) + 1;
         count.textContent = Math.min(i, photos.length) + '/' + photos.length;
       });
+      ctx.el.querySelectorAll('[data-agent]').forEach(function (b) { b.addEventListener('click', function () {
+        tapped = b.getAttribute('data-agent'); haptic('select'); paint(detail);
+      }); });
       App.refreshChrome();
       bindAskq();
       var main = root.document.querySelector('.actionbar[data-chrome] .actionbar__btn--main');
@@ -471,12 +558,11 @@
     }, loadDetail);
     return { buttons: function () {
       if (!ready || !detail || !detail.home.selectable) return {};
-      var home = detail.home, chosen = !!(home.in_shortlist || carried[home.key]);
-      return { main: { text: text(chosen ? 'offer_shortlisted' : 'offer_pick_home'), onClick: function () {
-        carried[home.key] = true; haptic('select');
-        if (offerLists[ctx.params.id]) { offerLists[ctx.params.id].choose(home.key); App.back(); }
-        else App.replace('/offers/' + ctx.params.id);
-      } } };
+      var home = detail.home, row = checkedRow(home), chosen = !!(home.in_shortlist || carried[home.key]) && row.key === home.key;
+      var spec = { main: { text: text(chosen ? 'offer_shortlisted' : 'offer_pick_home'), onClick: pickAgent } };
+      /* OB4 (mau 05): nut day phu canh «Chon can nay» khi khach cham MG khac ban dang hien. */
+      if (row.key !== home.key) spec.secondary = { text: text('offer_pick_agent'), onClick: pickAgent };
+      return spec;
     }, destroy: function () { alive = false; if (pollTimer) root.clearTimeout(pollTimer); if (flashTimer) root.clearTimeout(flashTimer); } };
   });
 })(window);
