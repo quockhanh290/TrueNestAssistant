@@ -92,16 +92,24 @@
       list.push(UI.row({ btn: 'data-do="status" data-s="deleted"', icon: 'close', danger: true, label: 'Xóa tin', sub: 'Tin biến khỏi danh sách' }));
       body.innerHTML = '<p class="form-error" role="alert" data-err hidden></p>' + UI.rows(list);
       var err = body.querySelector('[data-err]');
-      function fail(e) { busy = false; PF.haptic.error(); err.textContent = mutateError(e); err.hidden = false; }
-      function ok(msg) { busy = false; PF.haptic.success(); sh.close(); UI.toast(msg); if (onDone) onDone(); }
-      function run(act, s) {
-        if (busy) return; busy = true; err.hidden = true;
+      var pending = [], rbKey = API.newKey();   /* rbKey: một khoá cho cả lượt trả lời "khách nào thuê" */
+      function hold(els) { pending = els; els.forEach(function (x) { x.disabled = true; x.setAttribute('aria-busy', 'true'); }); }
+      function unhold() { pending.forEach(function (x) { x.disabled = false; x.removeAttribute('aria-busy'); }); pending = []; }
+      function waiting() { if (busy) { UI.toast('Đang xử lý…'); return true; } return false; }
+      function fail(e) {
+        busy = false; unhold(); PF.haptic.error();
+        if (!err.isConnected) { UI.toast(mutateError(e)); return; }   /* sau câu hỏi «Đã thuê» ô lỗi cũ đã bị thay */
+        err.textContent = mutateError(e); err.hidden = false;
+      }
+      function ok(msg) { busy = false; pending = []; PF.haptic.success(); sh.close(); UI.toast(msg); if (onDone) onDone(); }
+      function run(act, s, b) {
+        if (waiting()) return; busy = true; err.hidden = true; if (b) hold([b]);
         if (act === 'refresh') {
           API.refreshListing(l.id, 'available').then(function (r) { ok(r && r.warning_vi && r.velocity_flagged ? r.warning_vi : 'Đã xác nhận còn trống'); }, fail);
         } else {
           API.setListingStatus(l.id, s).then(function (r) {
             if (r && (r.offer_deal || (r.ask_renter || []).length || (r.open_viewings || []).length)) {
-              busy = false; PF.haptic.success();
+              busy = false; pending = []; PF.haptic.success();
               body.innerHTML = rentedFollowup(r);   // FLOWFIX-D F16: cùng câu hỏi với bot (lịch xem còn mở, khách TrueNest thuê, ghi deal)
               if (onDone) onDone();
               return;
@@ -118,24 +126,30 @@
         }
         var vw = ev.target.closest('[data-vw-cancel]');
         if (vw) {
+          if (waiting()) return;
           PF.haptic.tap();
           PF.confirm('Hủy lịch xem này? Lịch sẽ chuyển sang Đã hủy.', function (yes) {
-            if (!yes) return;
-            API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch xem'); }, fail);
+            if (!yes || waiting()) return;
+            busy = true; err.hidden = true; hold([vw]);
+            API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { busy = false; pending = []; PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch xem'); }, fail);
           });
           return;
         }
         var rb = ev.target.closest('[data-rb]');
         if (rb) {
+          if (waiting()) return;
           PF.haptic.tap();
-          API.answerRentedBy(l.id, rb.getAttribute('data-rb') || null).then(function () { PF.haptic.success(); rb.closest('.tn-card').remove(); UI.toast('Đã ghi nhận'); }, fail);
+          var card = rb.closest('.tn-card');
+          busy = true; err.hidden = true; hold([].slice.call(card.querySelectorAll('[data-rb]')));
+          API.answerRentedBy(l.id, rb.getAttribute('data-rb') || null, rbKey).then(function () { busy = false; pending = []; PF.haptic.success(); card.remove(); UI.toast('Đã ghi nhận'); }, fail);
           return;
         }
         var b = ev.target.closest('[data-do]'); if (!b) return;
+        if (waiting()) return;
         PF.haptic.tap();
         var act = b.getAttribute('data-do'), s = b.getAttribute('data-s');
-        if (s === 'deleted') PF.confirm('Xóa tin này? Tin sẽ biến khỏi danh sách.', function (yes) { if (yes) run(act, s); });
-        else run(act, s);
+        if (s === 'deleted') PF.confirm('Xóa tin này? Tin sẽ biến khỏi danh sách.', function (yes) { if (yes) run(act, s, b); });
+        else run(act, s, b);
       });
     });
   }
@@ -295,6 +309,9 @@
     function enterSelect(ids) {
       if (sendLoad === 'error') loadSendable();
       loadHidden();
+      /* RANUT 08/12: màn rộng tự mở chi tiết căn đầu bên phải; nút đáy là của trang trên cùng nên «Tiếp (n)» bị nút
+       * «Gửi khách» của căn đó che, môi giới gửi 1 căn thay vì các căn đã chọn. Vào chế độ chọn thì đóng khung chi tiết. */
+      if (App.showListOnly) App.showListOnly('/listings');
       selectMode = true; selected = ids || []; selectStart.hidden = true; addBtn.hidden = true; lnav.hidden = true; render(); App.refreshChrome();
     }
     function leaveSelect() {
@@ -557,7 +574,10 @@
       if (count) count.textContent = selected.length;
     }
     function togglePick(id, row) {
-      if (!row || row.getAttribute('aria-disabled') === 'true') return;
+      if (!row) return;
+      if (row.getAttribute('aria-disabled') === 'true') {   /* RANUT 08/12: trước đây chạm căn không gửi được thì im lặng */
+        PF.haptic.error(); UI.toast('Căn này chưa gửi được: cần đang đăng, có giá và có ảnh.'); return;
+      }
       var scrollY = window.pageYOffset || 0;
       var pos = selected.indexOf(id);
       if (pos >= 0) selected.splice(pos, 1);

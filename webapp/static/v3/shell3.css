@@ -38,6 +38,8 @@ html[data-shell="wide"] section.view[data-pane]>.tn-page-header .actionbar{posit
 html[data-shell="wide"] section.view[data-pane]>.tn-page-header .actionbar__btn{flex:none;width:auto;height:40px;min-height:40px;padding:0 18px}
 html[data-shell="wide"] section.view[data-pane].view--has-actionbar{padding-bottom:0}
 html[data-shell="wide"] section.view[data-pane="list"]>.tn-page-header .actionbar{display:none}
+/* RANUT 08/12: che do Chon de gui (Quan ly can) dung nut day «Tiep (n)» cua chinh danh sach; truoc day bi an o man rong nen moi gioi chi thay «Gui khach» cua can dang mo va gui 1 can. */
+html[data-shell="wide"] section.view[data-pane="list"]:has(.v3-selhead)>.tn-page-header .actionbar{display:flex}
 html[data-shell="wide"] section.view[data-pane="main"] .v3-hub [data-nav]{display:none}
 html[data-shell="wide"] section.view[data-pane="main"]>:not(.tn-page-header):not(.v3-dash):not(:has(.v3-dash)),html[data-shell="wide"] section.view[data-pane="detail"]>:not(.tn-page-header):not(.v3-detail){max-width:880px;margin-left:auto;margin-right:auto}
 html[data-shell="wide"] section.view[data-pane="detail"]>.v3-detail{max-width:1000px;margin-left:auto;margin-right:auto}

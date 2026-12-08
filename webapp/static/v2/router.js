@@ -520,6 +520,19 @@
       stack.push(mount(parsed.path, parsed.query));
       show();
     },
+    /** Màn rộng: đóng khung chi tiết đang mở cạnh danh sách `path` để danh sách thành trang trên cùng (nút đáy của nó
+     *  hiện). RANUT 08/12: chế độ Chọn để gửi ở Quản lý căn bị nút «Gửi khách» của căn tự mở che, gửi 1 căn thay vì 3.
+     *  Trả true khi đã đóng; không có khung chi tiết (điện thoại, danh sách đang trên cùng) thì không làm gì. */
+    showListOnly: function (path) {
+      var cur = top(), list = cur && rootBelow(cur);
+      if (!cur || !list || cur === list || list.path !== path) return false;
+      leave();
+      while (top() !== list) drop(stack.pop());
+      PF.replace(list.path, { i: stack.length - 1 });
+      if (Object.keys(list.query || {}).length && PF.replaceQuery) PF.replaceQuery(list.path, list.query, { i: stack.length - 1 });
+      show();
+      return true;
+    },
     /** Quay lại trang vừa đứng; nếu đang ở trang mở thẳng (ngăn xếp 1 trang) thì về trang chính. */
     back: function () {
       var cur = top();
