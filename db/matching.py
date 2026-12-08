@@ -83,7 +83,7 @@ def client_criteria(client):
         "accepted_areas", "excluded_areas", "budget_approx", "pets",
         "status", "city", "move_in_date", "lease_months", "want_amenities",
         "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev",
-        "requirements_raw") + request_fields.REQUEST_KEYS}
+        "requirements_raw", "near") + request_fields.REQUEST_KEYS}
 
 
 def same_city(listing, client):
