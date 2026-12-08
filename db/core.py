@@ -735,6 +735,8 @@ def init_db(path=None):
         _migrate_web_photo_hashes(conn)
         _migrate_trial_usage(conn)
         _migrate_share_pages(conn)
+        from . import viewing_listings
+        viewing_listings.migrate(conn)      # BOOKALL 08/12: per-home state inside a viewing + viewings.confirmed_at
         _migrate_outbox(conn)
         from . import bridge, group_notice
         bridge.migrate(conn)

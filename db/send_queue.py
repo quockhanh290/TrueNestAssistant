@@ -105,7 +105,9 @@ async def send_due(send, *, now=None, path=None):
         if not fresh or fresh["status"] != "queued":
             continue
         row = dict(fresh)
-        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "renter_proposal_closed", "share_booking_nudge",
+        # BOOKALL 08/12: share_booking_nudge answers a /s/ guest's booking to the BROKER; the renter-bot quiet hours
+        # never applied to it (it only has the broker's own, below). share_booking_expired keeps its old rule.
+        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "renter_proposal_closed",
                            "share_booking_expired"):
             from renter import renter_notify
             due = renter_notify.quiet_until(now)

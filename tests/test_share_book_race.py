@@ -39,13 +39,13 @@ def _force_interleave(monkeypatch):
     monkeypatch.setattr(share_db, "open_booking_for", wrapped)
 
 
-def _run_two(token, lid, days=(DAY1, DAY2)):
+def _run_two(token, lid, days=(DAY1, DAY2), phone="0938471256"):
     page = db.get_share_page(token, bump_view=False)
     out = [None, None]
 
     def go(i):
         out[i] = share_db.create_share_booking_with_pending(
-            page, token, "Khach Thu", "0938471256", listing_id=lid, preferred_date=days[i],
+            page, token, "Khach Thu", phone, listing_id=lid, preferred_date=days[i],
             preferred_band="morning", contact_channel="zalo")
     ts = [threading.Thread(target=go, args=(i,)) for i in range(2)]
     [t.start() for t in ts]
@@ -70,7 +70,8 @@ def test_two_threads_forced_interleave_make_exactly_one_booking(h, monkeypatch):
 def test_twenty_rounds_unforced_always_one_booking(h):
     for i in range(20):
         lid = listing(f"RACE Toa {i}")
-        out = _run_two(share_page([lid]), lid)
+        # BOOKALL 08/12: the same guest/day/band now merges into one visit, so each round is its own guest
+        out = _run_two(share_page([lid]), lid, phone="09384712%02d" % i)
         ok = [o for o in out if o and o.get("ok") and not o.get("duplicate")]
         assert len(ok) == 1, (i, out)
         assert len(q(h, "SELECT id FROM share_bookings WHERE listing_id=?", lid)) == 1, i

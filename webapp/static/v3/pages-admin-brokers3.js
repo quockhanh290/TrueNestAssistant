@@ -12,7 +12,7 @@
   var FILTERS = [['all', 'Tất cả', 'all'], ['active', 'Đang hoạt động', 'active_7d'], ['attention', 'Cần chú ý', 'attention'], ['premium', 'Premium', 'premium']];
   var TIER = { premium: 'Premium', trial: 'Dùng thử', free: 'Miễn phí' };
   var TONE = { urgent: 'urgent', soon: 'soon', muted: 'muted' };
-  var HEAD = ['Môi giới', 'Gói', 'Hoạt động cuối', 'Đăng / tổng', 'Mới 7 ngày', 'Gửi khách', 'Khách', 'Lịch đặt / xem', 'Deal', 'Cảnh báo'];
+  var HEAD = ['Môi giới', 'Gói', 'Hoạt động cuối', 'Đăng / tổng', 'Mới 7 ngày', 'Gửi khách', 'Khách', 'Lịch đặt / xem', 'Trễ · khách riêng', 'Trễ · khách TrueNest', 'Deal', 'Cảnh báo'];   /* BOOKALL 08/12 (B08): xác nhận trễ = sau 2 giờ thức, 30 ngày */
 
   function ic(name, size) { return UI.ICON[name] ? UI.ICON[name](size || 16) : ''; }
   function num(v) { return nf.format(Number(v) || 0); }
@@ -46,6 +46,13 @@
     return b.tier === 'trial' ? '<span class="adm-brokers__pill adm-brokers__pill--soon">' + esc(t) + '</span>' : esc(t);
   }
 
+  /* BOOKALL 08/12 (B08): x / y = x buổi xác nhận trễ (hơn 2 giờ thức sau khi khách đặt) trên y buổi đã xác nhận trong 30 ngày;
+   * đỏ khi tỉ lệ trễ >= 30% (máy chủ báo share_hot / renter_hot). Không có buổi nào: gạch ngang. */
+  function lateCell(late, key) {
+    var n = late ? Number(late[key + '_total']) || 0 : 0;
+    if (!n) return '<span class="adm-brokers__c adm-brokers__c--n">—</span>';
+    return '<span class="adm-brokers__c adm-brokers__c--n' + (late[key + '_hot'] ? ' adm-brokers__c--hot' : '') + '">' + num(late[key + '_late']) + ' <small>/ ' + num(n) + '</small></span>';
+  }
   function rowHtml(b) {
     var path = '/admin/brokers/' + encodeURIComponent(b.broker_id);
     return '<a class="adm-brokers__row" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' +
@@ -63,13 +70,14 @@
       '<span class="adm-brokers__c adm-brokers__c--n">' + num(b.sends_30d) + '</span>' +
       '<span class="adm-brokers__c adm-brokers__c--n">' + num(b.clients) + '</span>' +
       '<span class="adm-brokers__c adm-brokers__c--n">' + num(b.viewings_booked_30d) + ' <small>/ ' + num(b.viewings_done_30d) + '</small></span>' +
+      lateCell(b.late, 'share') + lateCell(b.late, 'renter') +
       '<span class="adm-brokers__c adm-brokers__c--n">' + num(b.deals) + '</span>' +
       (b.flags && b.flags.length ? pillsOf(b.flags, 'adm-brokers__flags') : '<span class="adm-brokers__flags adm-brokers__c">—</span>') +
       '<span class="adm-brokers__chev">' + ic('chevron', 18) + '</span></a>';
   }
   function headRow() {
     return '<div class="adm-brokers__th" aria-hidden="true">' + HEAD.map(function (h, i) {
-      return '<span class="adm-brokers__c' + (i >= 3 && i <= 8 ? ' adm-brokers__c--n' : '') + '">' + esc(h) + '</span>';
+      return '<span class="adm-brokers__c' + (i >= 3 && i <= 10 ? ' adm-brokers__c--n' : '') + '">' + esc(h) + '</span>';
     }).join('') + '<span></span></div>';
   }
   function tile(label, icon, value, sub, hot) {
@@ -194,6 +202,11 @@
   function vnDate(ts) { var d = new Date((Number(ts) + 7 * 3600) * 1000); return { d: p2(d.getUTCDate()), m: p2(d.getUTCMonth() + 1), y: d.getUTCFullYear() }; }
   function dmy(ts) { var v = vnDate(ts); return v.d + '/' + v.m + '/' + v.y; }
   function dmOf(iso) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[2]) + '/' + Number(m[1]) : ''; }
+  function lateTile(late) {
+    if (!late || (!late.share_total && !late.renter_total)) return dtile('Xác nhận trễ', 'clock', '—', 'chưa có buổi nào trong 30 ngày');
+    return dtile('Xác nhận trễ', 'clock', num(late.share_late) + ' <small>/ ' + num(late.share_total) + ' khách riêng</small>',
+      num(late.renter_late) + ' / ' + num(late.renter_total) + ' khách TrueNest · 30 ngày', late.share_hot || late.renter_hot ? 'hot' : '');
+  }
   function dtile(label, icon, value, sub, mod) {
     return '<div class="adm-brokers__tile' + (mod ? ' adm-brokers__tile--' + mod : '') + '"><span class="adm-brokers__tile-h">' + ic(icon, 16) + '<span>' + esc(label) + '</span></span>' +
       '<span class="adm-brokers__tile-n">' + value + '</span><span class="adm-brokers__tile-s">' + esc(sub) + '</span></div>';
@@ -228,6 +241,7 @@
       dtile('Gửi khách', 'send', num(b.sends_30d), 'lần gửi trong 30 ngày') +
       dtile('Khách', 'user', num(b.clients), 'đang theo dõi') +
       dtile('Lịch xem', 'calendar', num(b.viewings_booked_30d) + ' <small>đặt</small>', num(b.viewings_done_30d) + ' đã xem · 30 ngày') +
+      lateTile(data.late) +
       dtile('Deal đã chốt', 'check', num(b.deals), 'từ khi tham gia', b.deals ? 'ok' : '') +
       dtile('Nợ phí', 'circleDollar', debt.total_vnd ? money(debt.total_vnd) + ' <small>tr</small>' : '0', debt.total_vnd ? 'chưa thanh toán' : 'không nợ', debt.total_vnd ? 'hot' : '') +
       dtile('Bị báo tin sai', 'flag' in UI.ICON ? 'flag' : 'alert', num(b.reports_open), b.reports_open ? 'chưa xử lý' : 'không có', b.reports_open ? 'hot' : '') + '</div></div>';

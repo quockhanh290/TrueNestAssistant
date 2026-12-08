@@ -212,10 +212,10 @@ def attach_photos(broker_id, listing_id, file_ids, *, source):
 
 # ------------------------------------------------------------------ viewings
 # One set of viewing rules for the bot and the mini app (RV).  Bot limits
-# for every limit: at most 3 listings, a listing is optional, the time is at
+# for every limit: at most 5 listings (BOOKALL 08/12; was 3), a listing is optional, the time is at
 # most 5 minutes in the past and at most one year ahead.  No viewing row is
 # ever deleted: cancel, done, no-show and decline close it.
-VIEWING_MAX_LISTINGS = 3
+VIEWING_MAX_LISTINGS = 5      # BOOKALL 08/12: was 3
 VIEWING_PAST_GRACE_S = 300
 VIEWING_MAX_AHEAD_S = 365 * 86400
 VIEWING_OVERLAP_WINDOW_S = 3600
@@ -235,7 +235,7 @@ def _viewing_address_texts(broker_id):
         "required": f"Lịch xem cần có ngày giờ. {Pn} chọn giờ giúp em nhé.",
         "in_the_past": f"Giờ hẹn đã qua rồi ạ. {Pn} chọn giờ khác giúp em nhé.",
         "too_far": f"Giờ hẹn xa hơn 1 năm. {Pn} chọn giờ gần hơn giúp em nhé.",
-        "too_many": f"Mỗi lịch xem tối đa 3 căn thôi ạ. {Pn} bỏ bớt căn giúp em nhé.",
+        "too_many": f"Mỗi lịch xem tối đa 5 căn thôi ạ. {Pn} bỏ bớt căn giúp em nhé.",
         "listing_gone": ("Có căn trong lịch không còn dùng được (đã xóa hoặc không phải "
                          f"của {pn}). {Pn} chọn lại căn giúp em nhé."),
         "client_match": "Em tìm thấy hồ sơ khách “{name}”. "
@@ -456,6 +456,8 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
         fields["feedback"] = feedback
     db.update_viewing(viewing_id, **fields)
     if outcome == "cancelled":
+        from db import viewing_listings
+        viewing_listings.close_pending(viewing_id)           # BOOKALL: homes still waiting become "no"
         renter_change = _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
                                                 cancelled_by=origin, notify=origin != "renter",
                                                 reopen=reopen) or {}
@@ -590,12 +592,21 @@ def _band_hour_refusal(viewing, hour, now=None):
     return None, viewing_bands.hour_ts(day, int(text[:2]))
 
 
-def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
+def _pair_late_event(viewing_id, viewing):
+    """BOOKALL: first confirmation after 2 awake hours -> one timeline row for a TrueNest-renter pair."""
+    import time as _time
+    pair_events.on_confirmed_late(viewing_id, viewing.get("created_at") or _time.time(), _time.time())
+
+
+def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=None):
     """Broker accepts a pending (end-client) booking: it becomes scheduled,
     counts for overlap and gets reminders from now on.
 
     A booking that names a part of the day (preferred_band) needs the broker's hour inside
-    that band ("HH:00"); without a band the stored time is kept (hour ignored)."""
+    that band ("HH:00"); without a band the stored time is kept (hour ignored).
+
+    BOOKALL 08/12: ok_listing_ids (optional) are the homes whose owner agreed; every other home of the
+    visit becomes "no".  None keeps every home.  Naming no home at all is refused (decline the visit)."""
     v = _owned_viewing(broker_id, viewing_id)
     if not v:
         return _viewing_refusal("not_found")
@@ -613,9 +624,18 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
             return refusal
     if refusal := viewing_time_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
+    if ok_listing_ids is not None:
+        live = [x for x in (v.get("listing_ids") or []) if x in set(ok_listing_ids)]
+        if v.get("listing_ids") and not live:
+            return {"ok": False, "kind": "no_listing_ok", "viewing_id": viewing_id,
+                    "text_vi": "Chọn ít nhất một căn chủ nhà đồng ý, hoặc từ chối cả buổi."}
     import db.viewings as viewing_rules
+    from db import viewing_listings
     db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time,
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
+    viewing_listings.apply_choice(viewing_id, ok_listing_ids)   # BOOKALL: per-home answer (None = all ok)
+    viewing_listings.mark_confirmed(viewing_id)
+    _pair_late_event(viewing_id, v)
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
     db.share.mark_share_confirmed(viewing_id)
     from db import share_guest
@@ -646,8 +666,14 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
     if refusal := viewing_move_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
+    was_pending = v.get("status") == "pending"
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled",
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C
+    if was_pending:           # BOOKALL: the broker picked one time for the whole visit = every home waiting is ok
+        from db import viewing_listings
+        viewing_listings.apply_choice(viewing_id, None)
+        viewing_listings.mark_confirmed(viewing_id)
+        _pair_late_event(viewing_id, v)
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
     db.share.mark_share_confirmed(viewing_id)
     from db import share_guest
@@ -674,6 +700,37 @@ def decline_viewing(broker_id, viewing_id, *, source):
         from db import share_guest
         share_guest.enqueue(viewing_id, "declined")          # FLOWFIX-C: the /s/ renter hears it in the bot
     return result
+
+
+def answer_viewing_listing(broker_id, viewing_id, listing_id, ok, *, source):
+    """BOOKALL 08/12: the broker answers ONE home of an open visit (a home the guest added later, or a row of the
+    confirm sheet): ok=True -> state ok, ok=False -> the home leaves the visit (state no).  The visit and the
+    other homes stay as they are.  When no live home is left the visit is closed like a decline."""
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    if v.get("status") not in ("pending", "scheduled"):
+        return _viewing_refusal("viewing_closed", status=v.get("status"))
+    from db import viewing_listings
+    current = viewing_listings.states_map(viewing_id)
+    if listing_id not in current:
+        return {"ok": False, "kind": "listing_not_in_viewing", "viewing_id": viewing_id,
+                "text_vi": "Căn này không còn trong buổi xem."}
+    if ok:
+        viewing_listings.set_state(viewing_id, listing_id, "ok")
+        return {"ok": True, "kind": "listing_ok", "changed": True, "viewing_id": viewing_id,
+                "listing_id": listing_id, "listing_state": "ok", "viewing_status": v.get("status")}
+    left = viewing_listings.drop_listing(viewing_id, listing_id, "no")
+    closed = False
+    if left == 0:
+        result = close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
+        closed = bool(result.get("ok"))
+        if closed:
+            from db import share_guest
+            share_guest.enqueue(viewing_id, "declined")
+    return {"ok": True, "kind": "listing_no", "changed": True, "viewing_id": viewing_id,
+            "listing_id": listing_id, "listing_state": "no", "viewing_closed": closed,
+            "viewing_status": "cancelled" if closed else v.get("status")}
 
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,

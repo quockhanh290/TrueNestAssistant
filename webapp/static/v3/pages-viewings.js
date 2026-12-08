@@ -5,7 +5,7 @@
  * Lối Đặt lịch là nút "+" ở đầu trang. Dữ liệu chỉ qua TrueNestAPI; liên kết qua TrueNestUI3.href. */
 (function () {
   'use strict';
-  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
+  var UI = window.TrueNestUI, T = UI.T || function (x) { return x; }, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
   var titleOf = UI.listingTitle;
 
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
@@ -18,6 +18,7 @@
   }
   function vwTitleLine(v) {
     var homes = v.homes || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), nl = (v.listing_ids || []).length;
+    if (nl > 1 && (homes[0] || titles[0])) return [nl + ' ' + T('căn') + ' · ' + (homes[0] ? homes[0].title : titles[0]) + ' +' + (nl - 1), clean(v.notes)].filter(Boolean).join(' · ');   /* BOOKALL: B04 */
     var first = homes[0], home = first ? first.title + (first.price ? ' · ' + first.price : '') + (homes.length > 1 ? ' +' + (homes.length - 1) : '') : (titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''));
     return [home, clean(v.notes)].filter(Boolean).join(' · ');
   }
@@ -38,14 +39,31 @@
   function homeGone(title) {
     return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || 'Căn đã xoá') + '</span></span><span class="v3-lr__l3"><span class="v3-where">Căn không còn để mở</span></span></span></div>';
   }
+  /* BOOKALL 08/12 (B06): buổi nhiều căn, mỗi căn một nhãn trạng thái riêng (Xem được / Chờ xác nhận / Không xem được);
+   * căn chờ trong buổi đã hẹn có hai nút trả lời ngay trong dòng. Buổi một căn giữ nguyên như cũ (không nhãn). */
+  var HOME_PILL = { ok: ['Xem được', 'open', 'check'], pending: ['Chờ xác nhận', 'urgent', 'clock'], no: ['Không xem được', 'rented', ''] };
+  function homeState(v, id) { return (v.listing_states || {})[id] || (v.status === 'pending' ? 'pending' : 'ok'); }
+  function stateSummary(v) {
+    var ids = v.listing_ids || [], n = { ok: 0, pending: 0, no: 0 };
+    ids.forEach(function (id) { n[homeState(v, id)]++; });
+    return ids.length + ' ' + T('căn') + ' · ' + n.ok + ' ' + T('xem được') + ' · ' + n.pending + ' ' + T('chờ') + (n.no ? ' · ' + n.no + ' ' + T('không xem được') : '');
+  }
+  function homeAnswer(v, id) {
+    if (!(v.listing_ids || []).length || (v.listing_ids || []).length < 2 && v.status === 'pending') return '';
+    var st = homeState(v, id), p = HOME_PILL[st] || HOME_PILL.ok;
+    var btns = st === 'pending' && v.status === 'scheduled'
+      ? '<div class="v3-vw__act"><button type="button" class="tn-btn tn-btn--soft v3-vw__btn" data-vw="lok" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Xem được') + '</button>' +
+        '<button type="button" class="tn-btn tn-btn--danger v3-vw__btn" data-vw="lno" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Không xem được') + '</button></div>' : '';
+    return '<div class="v3-vwhome-state" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px">' + UI.pill(T(p[0]), p[1], p[2]) + btns + '</div>';
+  }
   function homesList(v, homes) {
     var ids = v.listing_ids || [], titles = v.listing_titles || [], byId = {}, rows = [];
     homes.forEach(function (h) { byId[String(h.id)] = h; });
     if (!homes.length && !ids.length) return '<b>Chưa gắn căn</b>';
     (ids.length ? ids : homes.map(function (h) { return h.id; })).forEach(function (id, i) {
-      rows.push(byId[String(id)] ? homeRow(byId[String(id)]) : homeGone(titles[i] ? titleOf({ title: titles[i] }) : ''));
+      rows.push((byId[String(id)] ? homeRow(byId[String(id)]) : homeGone(titles[i] ? titleOf({ title: titles[i] }) : '')) + homeAnswer(v, id));
     });
-    return '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
+    return (ids.length > 1 ? '<p class="v3-vw__sub" style="margin:6px 0">' + esc(stateSummary(v)) + '</p>' : '') + '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
   }
   /* Tải đủ căn để có phòng ngủ / WC / m² và giá số; lỗi thì giữ dòng đã có. */
   function upgradeHomes(box, homes) {
@@ -104,9 +122,10 @@
     if (outcomeOpen(v, kind)) return '<div class="v3-vw__act" data-head-actions>' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
     if (outcomeDone(v, kind)) return '';
     var acts = [], id = esc(v.id);
+    var multi = (v.listing_ids || []).length > 1;
     function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
     if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
-    if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', 'check', 'Xác nhận'));
+    if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', multi ? 'clock' : 'check', multi ? T('Chốt giờ và căn') : 'Xác nhận'));
     else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
     else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
     else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')].concat(v.status === 'done' && v.client_id ? [b('deal', 'tn-btn--primary', 'wallet', 'Ghi deal')] : []);
@@ -203,6 +222,42 @@
         });
       });
     }
+    /* BOOKALL 08/12 (B05): «Chốt giờ và căn» — một giờ cho cả buổi + mỗi căn một ô «Chủ nhà đồng ý» (mặc định tích hết);
+     * bỏ tích căn nào thì căn đó thành «Không xem được». Gửi giờ + danh sách căn đã tích lên một lệnh xác nhận. */
+    function chotSheet(v) {
+      UI.sheet(T('Chốt giờ và căn'), function (body, sh) {
+        var hrs = v.band_hours || [], ids = v.listing_ids || [], titles = (v.homes || []), pick = hrs[0] || '', ticks = {};
+        ids.forEach(function (id) { ticks[id] = true; });
+        function homeTitle(id, i) { var h = (v.homes || []).filter(function (x) { return String(x.id) === String(id); })[0]; return h ? h.title + (h.price ? ' · ' + h.price : '') : ((v.listing_titles || [])[i] || T('Căn đã xem')); }
+        function draw() {
+          var n = ids.filter(function (id) { return ticks[id]; }).length;
+          body.innerHTML = '<p class="tn-hint">' + esc((v.client_name || 'Khách') + ' · khách chọn buổi ' + ({ morning: 'sáng', afternoon: 'chiều', evening: 'tối' }[v.preferred_band] || '') + ' ' + UI.fmtDay(UI.dayKey(Number(v.scheduled_at))) + ' (giờ Việt Nam)') + '</p>' +
+            (hrs.length ? '<div class="sheet__actions v3-wrap">' + hrs.map(function (t) { return '<button type="button" class="btn ' + (t === pick ? 'btn--primary' : '') + '" data-hour="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
+            ids.map(function (id, i) {
+              return '<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--b-line);color:var(--b-ink)"><input type="checkbox" data-tick="' + esc(id) + '"' + (ticks[id] ? ' checked' : '') + '>' +
+                '<span style="flex:1">' + esc(homeTitle(id, i)) + '</span><small style="color:var(--b-ink-3)">' + T('Chủ nhà đồng ý') + '</small></label>';
+            }).join('') +
+            '<p class="tn-hint">' + T('Mặc định tích cả ba. Bỏ tích căn nào thì căn đó thành «Không xem được» (khách thấy trên trang). Một giờ cho các căn đã tích.') + '</p>' +
+            '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-other>' + T('Giờ khác') + '</button><button type="button" class="btn btn--primary" data-ok' + (n ? '' : ' disabled') + '>' + T('Xác nhận buổi') + ' · ' + n + ' ' + T('căn') + '</button></div>';
+        }
+        draw();
+        body.addEventListener('change', function (e) { var c = e.target.closest('[data-tick]'); if (c) { ticks[c.getAttribute('data-tick')] = c.checked; draw(); } });
+        body.addEventListener('click', function (e) {
+          var hb = e.target.closest('[data-hour]'); if (hb) { pick = hb.getAttribute('data-hour'); draw(); return; }
+          if (e.target.closest('[data-other]')) { sh.close(); rescheduleSheet(v); return; }
+          if (!e.target.closest('[data-ok]')) return;
+          var chosen = ids.filter(function (id) { return ticks[id]; });
+          if (!chosen.length) return;
+          if (hrs.length && !pick) { var er = body.querySelector('[data-err]'); er.textContent = T('Chọn một giờ trong buổi.'); er.hidden = false; return; }
+          sh.close();
+          run(v, 'confirm', function (k) { return API.confirmViewingListings ? API.confirmViewingListings(v.id, k, pick, chosen) : API.confirmViewing(v.id, k, pick); }, T('Đã xác nhận lịch xem'));
+        });
+      });
+    }
+    function answerHome(v, lid, ok) {
+      if (!API.answerViewingListing) { UI.toast(T('Chưa dùng được, hãy cập nhật ứng dụng.')); return; }
+      run(v, ok ? 'lok' : 'lno', function (k) { return API.answerViewingListing(v.id, lid, ok, k); }, ok ? T('Đã ghi: xem được cùng buổi') : T('Đã ghi: không xem được'));
+    }
     function rescheduleSheet(v) {
       UI.sheet('Đổi giờ xem', function (body, sh) {
         var today = UI.dayKey(Date.now() / 1000), dk = UI.dayKey(Number(v.scheduled_at)); if (dk < today) dk = today;
@@ -235,7 +290,9 @@
       var v = env.find(bt.getAttribute('data-id')); if (!v) return true;
       var act = bt.getAttribute('data-vw');
       PF.haptic.tap();
-      if (act === 'confirm') { if (v.preferred_band && (v.band_hours || []).length) hourSheet(v); else run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem'); }
+      if (act === 'lok' || act === 'lno') answerHome(v, bt.getAttribute('data-lid'), act === 'lok');
+      else if (act === 'confirm' && (v.listing_ids || []).length > 1) chotSheet(v);
+      else if (act === 'confirm') { if (v.preferred_band && (v.band_hours || []).length) hourSheet(v); else run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem'); }
       else if (act === 'resched') rescheduleSheet(v);
       else if (act === 'done') feedbackSheet(v);
       else if (act === 'decline') PF.confirm('Từ chối lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để ' + UI.address() + ' xem lại.', function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
@@ -364,7 +421,7 @@
     var vid = ctx.params.id;
     ctx.el.innerHTML = U3.page('Buổi xem', '<div data-notice></div><div data-detail></div>', 'v3-vwdetail');
     var box = ctx.el.querySelector('[data-detail]'), notice = ctx.el.querySelector('[data-notice]');
-    var cur = null, sheetMain = null, handle;
+    var cur = null, sheetMain = null, handle, openedSheet = false;
     var acts = makeActions(ctx, {
       find: function (id) { return cur && String(cur.id) === String(id) ? cur : null; },
       reload: function () { handle.reload(); },
@@ -401,6 +458,10 @@
       (data.viewings || []).concat(data.awaiting_feedback || []).forEach(function (x) { if (!v && String(x.id) === String(vid)) v = x; });
       cur = v;
       if (v) setTimeout(function () { upgradeHomes(box, v.homes || []); }, 0);
+      /* BOOKALL: nút «Chốt giờ và căn» của tin bot mở thẳng sheet (?sheet=confirm), chỉ khi buổi còn chờ và có từ 2 căn. */
+      if (v && String((ctx.query || {}).sheet || '') === 'confirm' && v.status === 'pending' && (v.listing_ids || []).length > 1 && !openedSheet) {
+        openedSheet = true; setTimeout(function () { var b = box.querySelector('[data-vw="confirm"]'); if (b) b.click(); }, 0);
+      }
       return v ? detail(v, kindOf(v, awaiting, nowSec)) : '';
     }, {
       what: 'buổi xem', skeleton: UI.skWrap(UI.sb('100%', 160, 'border-radius:16px;margin-top:12px')), errorHtml: U3.loadError('buổi xem'),
