@@ -522,8 +522,8 @@
   /** Khối mời nâng cấp: câu của máy chủ (error_vi) nguyên văn, kèm nút sang Nâng cấp gói. */
   function tierPrompt(e) {
     var d = (e && e.data) || {}, need = TIER_NAME[d.required_tier] || '';
-    return msg('lock', need ? 'Cần gói ' + need : 'Cần nâng cấp gói', esc(errorText(e)),
-      '<a class="tn-btn" href="/v2/profile/upgrade" data-go="/profile/upgrade">' + ICON.tag(16) + 'Xem các gói</a>', 'alert');
+    return msg('lock', need ? T('Cần gói {plan}', { plan: need }) : T('Cần nâng cấp gói'), esc(errorText(e)),
+      '<a class="tn-btn" href="/v2/profile/upgrade" data-go="/profile/upgrade">' + ICON.tag(16) + esc(T('Xem các gói')) + '</a>', 'alert');
   }
 
   /* ===================================================================================================
@@ -680,8 +680,8 @@
 
   /* ---------- trạng thái và tiêu đề của căn ---------- */
   function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : bed(String(s)); }
-  /* BROKER-EN: so phong ngu viet tat "3PN" (phong ngu) -> "3BR" o tieng Anh; nhan may chu gui di qua cleanLabel. */
-  function bed(s) { s = String(s == null ? '' : s); return LANG === 'en' ? s.replace(/(\d)\s?PN\b/g, '$1BR') : s; }
+  /* BROKER-EN: so phong ngu viet tat "3PN" (phong ngu) -> "3 beds" / "1 bed" o tieng Anh (Khanh 08/12); nhan may chu gui di qua cleanLabel. */
+  function bed(s) { s = String(s == null ? '' : s); return LANG === 'en' ? s.replace(/(\d)\s?PN\b/g, function (m, n) { return n + (n === '1' ? ' bed' : ' beds'); }) : s; }
   /** Bỏ đúng cụm emoji đầu nhãn do API thêm để trình bày, còn chữ máy chủ gửi giữ nguyên. */
   function stripLeadingEmoji(s) {
     var label = cleanLabel(s);
@@ -875,7 +875,7 @@
   function note(iconName, text, retry) { return noteHtml(iconName, esc(text), retry); }
   /** Như note nhưng nhận HTML tin cậy (đã tự thoát phần chữ động): chỉ dùng cho khối có liên kết, ví dụ lỗi gói. */
   function noteHtml(iconName, html, retry) {
-    return '<div class="tn-note">' + ICON[iconName](18) + '<span>' + html + '</span>' + (retry ? '<button type="button" data-retry>Thử lại</button>' : '') + '</div>';
+    return '<div class="tn-note">' + ICON[iconName](18) + '<span>' + html + '</span>' + (retry ? '<button type="button" data-retry>' + esc(T('Thử lại')) + '</button>' : '') + '</div>';
   }
   /** Khung chờ của màn debrief và deal: một khối thẻ ảnh và hai hàng (RUIFIX7 E5). */
   function debriefSkeleton() {
@@ -885,7 +885,7 @@
   /** Khối lỗi gọn trong thẻ: 401 -> hướng dẫn mở lại từ bot (không có Thử lại); 404 -> chưa có dữ liệu; còn lại -> Thử lại. */
   function blockError(e) {
     if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', sessionExpiredText(e)) + '</div>';
-    if (isTier(e)) return '<div class="tn-card" role="alert">' + noteHtml('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+    if (isTier(e)) return '<div class="tn-card" role="alert">' + noteHtml('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">' + esc(T('Xem các gói')) + ' ›</a>') + '</div>';
     if (e && e.status === 404) return '<div class="tn-card">' + note('alert', 'Chưa có dữ liệu') + '</div>';
     return '<div class="tn-card" role="alert">' + note('alert', errorText(e), true) + '</div>';
   }

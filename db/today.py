@@ -247,11 +247,15 @@ def today_items(broker_id, now=None):
         who = broker_pronoun(broker_id)
         head.append({"kind": "canxem", "label": f"{held} tin chờ {who} xem",
                      "sub": f"Bot đang giữ, {who} chọn cách xử lý",
+                     "label_tpl": "{n} tin chờ __ADDRESS__ xem",
+                     "sub_tpl": "Bot đang giữ, __ADDRESS__ chọn cách xử lý", "args": {"n": held},
                      "target": "/canxem", "count": held})
     if pending:
         who = broker_pronoun(broker_id)
         head.append({"kind": "pending_viewings", "label": f"{pending} yêu cầu chờ chốt",
                      "sub": f"Khách đã gửi giờ xem, chờ {who} xác nhận",
+                     "label_tpl": "{n} yêu cầu chờ chốt",
+                     "sub_tpl": "Khách đã gửi giờ xem, chờ __ADDRESS__ xác nhận", "args": {"n": pending},
                      "target": "/viewings?tab=pending", "count": pending})
     tail = [xb] if xb else []
     return head + _today_slots(
@@ -281,7 +285,10 @@ def _xbroker_item(broker_id):
     if not n:
         return None
     return {"kind": "xbroker", "label": f"{n} yêu cầu đang tìm căn",
-            "sub": "Phù hợp với căn trong danh mục cho thuê", "target": "/xbroker", "count": n}
+            "sub": "Phù hợp với căn trong danh mục cho thuê",
+            "label_tpl": "{n} yêu cầu đang tìm căn",
+            "sub_tpl": "Phù hợp với căn trong danh mục cho thuê", "args": {"n": n},
+            "target": "/xbroker", "count": n}
 
 
 def _held_count(broker_id):
@@ -329,21 +336,31 @@ def _today_slots(broker_id, now_vn, now_ts, slots):
         if viewing["state"] == "past":
             sub = " · ".join(part for part in
                              (sub, viewing_rules.status_label("past")) if part)
-        items.append({
+        item = {
             "kind": "viewing", "label": name or "Buổi xem", "sub": sub,
             "state": viewing["state"],
+            # EN: the part before the status label, so the app can translate the label alone.
+            "sub_base": " · ".join(part for part in
+                                   (vntime.fmt(viewing["scheduled_at"], "%H:%M"), listing_title)
+                                   if part),
             "target": (f"/clients/{client_id}" if client_id
                        else "/viewings"),
-        })
+        }
+        if not name:
+            item["label_tpl"] = "Buổi xem"
+        items.append(item)
     if stale:
         items.append({"kind": "stale", "label": "Tin cần làm mới",
                       "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
+                      "label_tpl": "Tin cần làm mới", "sub_tpl": "{n} căn quá {days} ngày",
+                      "args": {"n": len(stale), "days": REFRESH_AFTER_DAYS},
                       "target": "/listings"})
     if incomplete and len(items) < slots:
         row, missing = incomplete[0]
         items.append({"kind": "missing_info",
                       "label": f"{len(incomplete)} căn thiếu thông tin",
                       "sub": "",
+                      "label_tpl": "{n} căn thiếu thông tin", "args": {"n": len(incomplete)},
                       "target": (f"/listings/{row['id']}/edit?field={missing[0]['field']}"
                                  if len(incomplete) == 1 else MISSING_LIST_TARGET),
                       "listing_id": row["id"], "field": missing[0]["field"]})
@@ -355,9 +372,17 @@ def _today_slots(broker_id, now_vn, now_ts, slots):
         client = followups[0]
         contact_at = client.get("last_contact_at") or client.get("created_at") or now_ts
         summary = _client_summary(client)
-        items.append({
+        days = int(max(0, now_ts - contact_at) // 86400)
+        item = {
             "kind": "followup", "label": client.get("name") or "Khách cần theo dõi",
-            "sub": summary or f"{int(max(0, now_ts - contact_at) // 86400)} ngày chưa cập nhật",
+            "sub": summary or f"{days} ngày chưa cập nhật",
             "target": f"/clients/{client['id']}",
-        })
+        }
+        if not client.get("name"):
+            item["label_tpl"] = "Khách cần theo dõi"
+        if not summary:
+            item["sub_tpl"], item["args"] = "{n} ngày chưa cập nhật", {"n": days}
+        elif summary == NO_SHOW_TEXT:
+            item["sub_tpl"] = NO_SHOW_TEXT
+        items.append(item)
     return items
