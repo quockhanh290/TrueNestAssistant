@@ -367,7 +367,8 @@ def _warn_ops_no_group():
 # --- bot door -----------------------------------------------------------------------------------------------------
 
 def _lang(user):
-    return "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+    """The broker bot speaks Vietnamese only (Khanh 08/12, same rule as TERMSLANG): Telegram's language_code is not used."""
+    return "vi"
 
 
 def pass_kwargs(bot):
