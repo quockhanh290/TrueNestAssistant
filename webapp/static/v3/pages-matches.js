@@ -274,14 +274,10 @@
     }
     ctx.el.innerHTML = U3.page('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
-    var NATIVE = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' }, LANG_KEY = 'tn3.sendLang';
-    function savedLang() { var v = PF.prefGet(LANG_KEY); return NATIVE[v] ? v : 'vi'; }
+    var NATIVE = U3.sendLangs, LANG_KEY = U3.sendLangKey;
+    function savedLang() { return U3.savedSendLang(); }
     var noneLang = savedLang();
-    function langChips() {
-      return Object.keys(NATIVE).map(function (x) {
-        return '<button type="button" class="tn-chip' + (x === noneLang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === noneLang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
-      }).join('');
-    }
+    function langChips() { return U3.langChips(noneLang); }
     function paintLangs() { var row = box.querySelector('[data-none-langs]'); if (row) row.innerHTML = langChips(); }
     PF.prefLoad([LANG_KEY], function () { noneLang = savedLang(); paintLangs(); });
     UI.load(box, function () { return API.sendClients(ids); }, function (d) {

@@ -140,6 +140,7 @@ def test_listing_copy_link_lands_in_clipboard_under_webkit_gesture_rule(world):
     try:
         page.wait_for_selector("[data-copy-link]", timeout=8000)
         page.click("[data-copy-link]")
+        page.click('.sheet [data-lang="vi"]')   # COPYLANG 07/12: chạm chip ngôn ngữ = cử chỉ chép
         s = _state(page)
         assert not errs, errs
         assert s["clip"] == URL, s
@@ -155,6 +156,7 @@ def test_listing_copy_link_refused_shows_link_sheet_and_no_success_toast(world):
     try:
         page.wait_for_selector("[data-copy-link]", timeout=8000)
         page.click("[data-copy-link]")
+        page.click('.sheet [data-lang="vi"]')   # COPYLANG 07/12: chạm chip ngôn ngữ = cử chỉ chép
         s = _state(page)
         assert not errs, errs
         assert s["clip"] is None, s
