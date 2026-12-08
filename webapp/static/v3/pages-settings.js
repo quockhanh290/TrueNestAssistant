@@ -44,7 +44,8 @@
     var img = ph ? '<img src="' + esc(ph.thumbnail || ph.web_url) + '" alt="" loading="lazy">' : UI.tile('building', 'blue', 48, 24);
     var specs = [UI.cleanLabel(l.bedroom_label), l.area_m2 ? num(l.area_m2) + ' m²' : '', UI.areaLabel(l)].filter(Boolean).join(' · ');
     var price = UI.fmtPrice(l.price_vnd);
-    return '<div class="v3-prev" aria-label="' + esc(T('Xem thử kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i></span>' +
+    return '<div class="v3-prev" aria-label="' + esc(T('Xem thử kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i>' +
+      '<b class="v3-phtag v3-phtag--' + previewDot(l, st) + '" aria-hidden="true">' + esc(l.soon === true ? 'Sắp trống' : l.attn === true ? 'Cần chú ý' : st.label) + '</b></span>' +
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
       '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất, hiện theo kiểu đang chọn.')) + '</p>';
   }

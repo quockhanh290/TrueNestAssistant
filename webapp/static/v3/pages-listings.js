@@ -179,7 +179,7 @@
     var src = photo.thumbnail || photo.web_url || '';
     return '<span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + UI.ICON.camera(22) + '</span>' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
-      '<i class="v3-dot v3-dot--' + rs.dot + '"></i></span>';
+      '<i class="v3-dot v3-dot--' + rs.dot + '"></i><b class="v3-phtag v3-phtag--' + rs.dot + '">' + esc(rs.label) + '</b></span>';
   }
   /* PARSEVILLA (Khanh 28/11): villa ghi cả hai số thì "Đất X · Sàn Y m²" (một chữ m² để dòng 390px không cắt),
      chỉ một số thì như cũ. Ô số liệu chi tiết hẹp hơn: nhãn "Đất · Sàn", giá trị "X · Y m²" (bothAreas). */

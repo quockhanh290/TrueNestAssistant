@@ -287,6 +287,15 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-3);white-space:nowrap}
 .v3-age.is-late{color:var(--b-urgent)}
 .v3-dot--soon{background:var(--b-soon)}.v3-dot--rented{background:var(--b-rented)}.v3-dot--attn{background:var(--b-urgent)}
+/* RANUT 08/12 (Khanh): o kieu luoi/anh cham trang thai sat goc anh, khong chu, khong hieu nghia -> bo cham, thay nhan chu
+   (nhan trang thai san co cua can) cach goc trai tren 8px; mau = cap "chu trang thai / nhan nhat" da do o contrast.py.
+   Goc phai tren de cho o chon (Chon de gui). Kieu chat/dense giu cham. */
+.v3-phtag{display:none}
+:root[data-list="luoi"] .v3-lr__ph .v3-dot,:root[data-list="anh"] .v3-lr__ph .v3-dot,:root[data-list="luoi"] .v3-prow__img .v3-dot,:root[data-list="anh"] .v3-prow__img .v3-dot{display:none}
+:root[data-list="luoi"] .v3-phtag,:root[data-list="anh"] .v3-phtag{display:block;position:absolute;left:8px;top:8px;z-index:2;max-width:calc(100% - 56px);padding:2px 8px;border-radius:999px;font:600 11px/16px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--st-open-soft);color:var(--b-open)}
+:root[data-list="luoi"] .v3-phtag--soon,:root[data-list="anh"] .v3-phtag--soon{background:var(--st-soon-soft);color:var(--b-soon)}
+:root[data-list="luoi"] .v3-phtag--rented,:root[data-list="anh"] .v3-phtag--rented{background:var(--st-rented-soft);color:var(--b-rented)}
+:root[data-list="luoi"] .v3-phtag--attn,:root[data-list="anh"] .v3-phtag--attn{background:var(--st-urgent-soft);color:var(--b-urgent)}
 .v3-lr.is-rented .v3-lr__ph img{filter:grayscale(1);opacity:.75}
 .v3-lr.is-rented .v3-lr__t{color:var(--b-ink-2)}
 .v3-lr--pick{cursor:pointer}
