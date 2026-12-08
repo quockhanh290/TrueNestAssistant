@@ -4,8 +4,10 @@ One place decides what leaves the server for the landing: numbers and the launch
 token or a payment account. The Cloudflare Pages Function of landing/ reads this through GET /api/public/landing and
 writes the numbers into the page before it reaches the visitor.
 
-The Terms page (landing/src/pages/TrueNest-dieu-khoan.html) stays fixed. TERMS_PRINTED is what it prints;
-tests/test_landing4.py checks the two agree, and the admin page warns when a setting differs from it.
+TERMSYNC 08/12 (Khanh): the Terms page no longer prints fixed money numbers. The Pages Function writes the four
+(Premium price, fee rate, fee period, payment deadline) from the numbers in force, like every other landing number;
+a new value waits 7 days (db.terms_sync) and the page shows it as a «Thay đổi từ dd/mm» block meanwhile.
+TERMS_PRINTED stays only as the numbers printed at build time (landing/src/numbers.json).
 """
 from db import settings
 
@@ -67,14 +69,18 @@ def public_numbers(path=None):
            "fee_rate_pct": round(float(settings.get("TRUENEST_FEE_RATE", path)) * 100, 2)}
     for field, key in _INT_FIELDS:
         out[field] = int(settings.get(key, path))
+    out.update(terms_texts(path))
     return out
 
 
-def _same(a, b):
-    return abs(float(a) - float(b)) < 1e-9
-
-
-def terms_check(path=None):
-    """For the admin page: the Terms values, and the keys whose setting differs from them (in TERMS_PRINTED order)."""
-    mismatch = [key for key, printed in TERMS_PRINTED.items() if not _same(settings.get(key, path), printed)]
-    return {"printed": dict(TERMS_PRINTED), "money_keys": list(TERMS_MONEY_KEYS), "mismatch": mismatch}
+def terms_texts(path=None):
+    """TERMSYNC 08/12: the date the Terms in force apply from, and the waiting change (empty strings when none), as
+    ready-made text for the landing's Terms page. The numbers themselves are the settings in force (public_numbers)."""
+    from . import broker_terms, terms_sync, vntime
+    at = terms_sync.now()
+    row = broker_terms.current_version_row(path, at)
+    pend = terms_sync.pending(path, at)
+    return {"terms_effective_date": vntime.fmt(broker_terms.version_effective_at(row)),
+            "terms_pending_date": vntime.fmt(pend["effective_at"], "%d/%m") if pend else "",
+            "terms_pending_changes": terms_sync.changes_text(pend["changes"]) if pend else "",
+            "terms_pending_changes_en": terms_sync.changes_text(pend["changes"], "en") if pend else ""}

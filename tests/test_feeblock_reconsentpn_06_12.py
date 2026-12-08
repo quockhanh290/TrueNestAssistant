@@ -4,7 +4,7 @@ The file name holds "feeblock" so tests/conftest.py does not stub broker_terms.h
 import pytest
 
 from core import config
-from db import consent
+from db import broker_terms, consent
 from db.brokers import get_or_create_broker
 from db.core import connect, init_db
 
@@ -22,11 +22,12 @@ def db(tmp_path, monkeypatch):
 
 
 def test_fee_notice_follows_the_pronoun(db):
-    nums = {"rate_text": "25%", "window_days": 60}
+    with connect(db) as conn:
+        nums = broker_terms.record_fee_version(conn, 0.25, 60, 1.0, 1, None)
+        conn.commit()
     vi = consent.fee_notice_text(nums, "vi", broker_id=A, path=db)
-    assert "Bạn đồng ý bản mới" in vi and "Anh/chị" not in vi and "<<" not in vi
+    assert "Bạn bấm «Đọc và đồng ý»" in vi and "Anh/chị" not in vi and "<<" not in vi
     with connect(db) as conn:
         conn.execute("UPDATE brokers SET pronoun='anh' WHERE user_id=?", (B,))
         conn.commit()
-    assert "Anh đồng ý bản mới" in consent.fee_notice_text(nums, "vi", broker_id=B, path=db)
-    assert "<<" not in consent.fee_notice_text(nums, "en", broker_id=B, path=db)
+    assert "Anh bấm «Đọc và đồng ý»" in consent.fee_notice_text(nums, "vi", broker_id=B, path=db)

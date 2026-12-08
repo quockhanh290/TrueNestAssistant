@@ -52,7 +52,7 @@ def test_base_fee_version_raised_and_old_base_rows_do_not_count(db):
     assert broker_terms.CURRENT_VERSION == "2026-12-06"
     with connect(db) as conn:
         conn.execute(broker_terms._FEE_VERSIONS_SCHEMA.strip().rstrip(";"))
-        conn.execute("INSERT INTO fee_terms_versions VALUES ('2026-12-01.f1', 0.25, 90, 1.0, 1, NULL)")
+        conn.execute("INSERT INTO fee_terms_versions (version, rate, window_days, created_at, actor_id, audit_id) VALUES ('2026-12-01.f1', 0.25, 90, 1.0, 1, NULL)")
         conn.commit()
     assert broker_terms.current_version(db) == "2026-12-06"
     settings.set("TRUENEST_FEE_RATE", 0.2, actor=ADMIN, path=db)

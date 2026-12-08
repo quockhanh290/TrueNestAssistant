@@ -138,7 +138,7 @@ def main(out):
                 _st, _hh, body = get(api + "/api/admin/settings", {"X-Telegram-Init-Data": init_data()})
                 d = json.loads(body)
                 res["terms_check"] = d.get("terms_check")
-                if "TRUENEST_FEE_RATE" in (d.get("terms_check") or {}).get("mismatch", []):
+                if (d.get("terms_check") or {}).get("pending"):      # TERMSYNC 08/12: a save waits 7 days
                     res["saved"] = True
                     break
                 page.wait_for_timeout(500)

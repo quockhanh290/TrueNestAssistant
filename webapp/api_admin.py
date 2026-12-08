@@ -26,9 +26,9 @@ def get_settings_api(broker_id, signed=True):
     groups = [{"id": gid, "label_vi": label, "items": [i for i in items if i["group"] == gid]}
               for gid, label in settings.GROUPS]
     from db.deal_source import pilot_fee_shadow   # COMMREC 29/11: admin-only trial-mode fee stats
-    from db.landing_public import terms_check     # LANDING4: settings that differ from the fixed Terms page
+    from db import terms_sync                     # TERMSYNC 08/12: the four Terms numbers wait 7 days before they apply
     return {"groups": groups, "audit": settings.history(20), "cache_seconds": settings.CACHE_SECONDS,
-            "pilot_fee_shadow": pilot_fee_shadow(), "terms_check": terms_check()}, 200
+            "pilot_fee_shadow": pilot_fee_shadow(), "terms_check": terms_sync.admin_state()}, 200
 
 
 def _days(value):
@@ -167,6 +167,13 @@ def put_setting_api(broker_id, body, signed=True):
         return {"error": "bad_request", "error_vi": settings._TEXT_VI["bad_request"]}, 400
     key = body["key"]
     try:
+        from db import terms_sync
+        if key in terms_sync.KEYS and (body.get("reset") is True or "value" in body):
+            # TERMSYNC 08/12: a Terms number is saved as a pending version, effective 7 days later
+            res = terms_sync.schedule({key: None if body.get("reset") is True else body["value"]}, broker_id,
+                                      source="webapp")
+            return {"key": key, "old": res["old"][key], "new": res["values"][key], "changed": res["changed"],
+                    "pending": res.get("pending", False), "effective_at": res.get("effective_at")}, 200
         if body.get("reset") is True:
             res = settings.reset(key, broker_id, source="webapp")
         elif "value" in body:

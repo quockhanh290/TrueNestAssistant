@@ -96,7 +96,7 @@ class TestPublicLanding(HTTPCase):
         with patch.object(config, "BOT_USERNAME", "truenest_assistant_stagingbot"),                 patch.dict(os.environ, {"GROUPGATE_ENABLED": "1"}):
             _s, _h, raw = self.get()
         body = json.loads(raw)
-        self.assertEqual(set(body), set(LB.NUMBER_FIELDS) | {"phase", "fee_waived", "groupgate", "invite_link", "bot_url"})
+        self.assertEqual(set(body), set(LB.NUMBER_FIELDS) | set(LB.TEXT_FIELDS) | {"phase", "fee_waived", "groupgate", "invite_link", "bot_url", "terms_pending_changes_en"})
         self.assertEqual((body["groupgate"], body["invite_link"], body["bot_url"]), (True, LINK, BOT))
         self.assertNotIn(GROUP[4:], raw)
         self.assertNotIn("SECRET", raw)
@@ -139,31 +139,25 @@ class TestPhaseAndTerms(DBCase):
         _set("LAUNCH_PHASE", 3)
         self.assertEqual((settings.get("GROUPGATE_ENABLED"), settings.get("RENTERGATE_MODE")), before)
 
-    def test_defaults_agree_with_terms(self):
-        self.assertEqual(landing_public.terms_check()["mismatch"], [])
+    def test_defaults_agree_with_the_numbers_printed_at_build(self):
+        # TERMSYNC 08/12: the Terms page prints no fixed number; TERMS_PRINTED is what a build without the server prints
+        for key, printed in landing_public.TERMS_PRINTED.items():
+            self.assertAlmostEqual(float(settings.get(key)), float(printed), msg=key)
 
-    def test_mismatch_lists_each_changed_number(self):
-        _set("PHOTO_DAILY_CAP", 300)
-        _set("TRUENEST_FEE_RATE", 0.25)
-        chk = landing_public.terms_check()
-        self.assertEqual(chk["mismatch"], ["TRUENEST_FEE_RATE", "PHOTO_DAILY_CAP"])     # TERMS_PRINTED order
-        self.assertEqual(chk["money_keys"], ["PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS",
-                                             "DEBT_GRACE_DAYS"])
-        _set("TRUENEST_FEE_RATE", 0.30)
-        self.assertEqual(landing_public.terms_check()["mismatch"], ["PHOTO_DAILY_CAP"])
-
-    def test_admin_settings_api_carries_the_check(self):
+    def test_admin_settings_api_carries_the_pending_state(self):
         from webapp import api_admin
-        _set("DEBT_GRACE_DAYS", 10)
         with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
             body, status = api_admin.get_settings_api(ADMIN, True)
         self.assertEqual(status, 200)
-        self.assertEqual(body["terms_check"]["mismatch"], ["DEBT_GRACE_DAYS"])
-        self.assertEqual(body["terms_check"]["printed"]["DEBT_GRACE_DAYS"], 7)
+        tc = body["terms_check"]
+        self.assertEqual((tc["delay_days"], tc["pending"], tc["money_keys"]),
+                         (7, None, ["PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS"]))
 
 
 class TestTermsPageMatchesConstant(unittest.TestCase):
-    """landing_public.TERMS_PRINTED is what the Terms page prints (each number marked <!--terms:KEY-->)."""
+    """TERMSYNC 08/12: the four money numbers of the Terms page are live (<!--n:field-->) and print the build defaults;
+    the other limits keep their <!--terms:KEY--> mark and equal landing_public.TERMS_PRINTED."""
+    MONEY = {"PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS"}
 
     def test_each_mark_equals_the_constant(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
@@ -171,17 +165,20 @@ class TestTermsPageMatchesConstant(unittest.TestCase):
         seen = {}
         for key, text in marks:
             n = int(re.sub(r"[.,]", "", text))
-            value = n / 100 if key == "TRUENEST_FEE_RATE" else n
-            self.assertAlmostEqual(value, landing_public.TERMS_PRINTED[key], msg=key)
+            self.assertAlmostEqual(n, landing_public.TERMS_PRINTED[key], msg=key)
             seen[key] = seen.get(key, 0) + 1
-        self.assertEqual(set(seen), set(landing_public.TERMS_PRINTED))
+        self.assertEqual(set(seen), set(landing_public.TERMS_PRINTED) - self.MONEY)
         self.assertTrue(all(c >= 2 for c in seen.values()), seen)            # Vietnamese and English
 
-    def test_terms_page_has_no_live_number(self):
+    def test_money_numbers_are_live_and_print_the_defaults(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
-        self.assertNotIn("<!--n:", html)
-        self.assertNotIn("data-n=", html)
-        self.assertNotIn("data-when=", html)
+        for field, printed in (("premium_price_vnd", "149.000 ₫"), ("fee_rate_pct", "30"), ("fee_window_days", "90"),
+                               ("debt_grace_days", "7")):
+            self.assertIn("<!--n:%s-->%s<!--/n-->" % (field, printed), html, field)
+        self.assertIn("<!--n:premium_price_vnd:en-->149,000 ₫<!--/n-->", html)
+        self.assertIn("Áp dụng từ ngày <!--n:terms_effective_date-->06/12/2026<!--/n-->", html)
+        self.assertIn("Applies from <!--n:terms_effective_date:en-->06/12/2026<!--/n-->", html)
+        self.assertEqual(html.count("data-terms-pending hidden"), 2)         # the «Thay đổi từ» block, shown only when one waits
 
 
 # ---------------------------------------------------------------------------------------------- the build ----
@@ -325,9 +322,9 @@ class TestLandingBuild(unittest.TestCase):
         self.assertEqual(re.findall(r'<p class="mgh">', more), [])  # Khanh 07/12: bỏ cả nhãn nhóm thứ hai
         self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
         # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
-        for html in (dk, hd):
-            self.assertIn("Cập nhật · 06/12/2026", html)
-            self.assertIn("Updated · 6 Dec 2026", html)
+        self.assertIn("Cập nhật · 06/12/2026", hd)
+        self.assertIn("Updated · 6 Dec 2026", hd)
+        self.assertIn("Áp dụng từ ngày <!--n:terms_effective_date-->06/12/2026<!--/n-->", dk)     # TERMSYNC 08/12
         for html in (idx, hd, dk):
             self.assertNotIn("Bản nháp", html)
             self.assertNotIn("Draft", html)
@@ -568,27 +565,28 @@ console.log(JSON.stringify({
 
 @unittest.skipUnless(NODE, "node not installed")
 class TestAdminTermsTexts(unittest.TestCase):
-    def test_warning_and_confirm_word_for_word(self):
+    def test_confirm_and_pending_note_word_for_word(self):
         src = (ROOT / "webapp" / "static" / "v3" / "pages-admin3.js").read_text(encoding="utf-8")
         parts = [re.search(r"\n  function %s\(.*?\n  }\n" % name, src, re.S).group(0)
-                 for name in ("fmtVal", "termsNote", "termsAsk")]
+                 for name in ("fmtVal", "termsPendingNote", "termsAsk")]
         script = ("var nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });\n" + "".join(parts) + r"""
-var terms = {printed: {TRUENEST_FEE_RATE: 0.3, PREMIUM_PRICE_VND: 149000, PHOTO_DAILY_CAP: 500},
-             money_keys: ['PREMIUM_PRICE_VND', 'TRUENEST_FEE_RATE', 'TRUENEST_FEE_WINDOW_DAYS', 'DEBT_GRACE_DAYS']};
+var terms = {money_keys: ['PREMIUM_PRICE_VND', 'TRUENEST_FEE_RATE', 'TRUENEST_FEE_WINDOW_DAYS', 'DEBT_GRACE_DAYS'],
+             delay_days: 7, next_effective_text: '15/12', pending: null};
+var waiting = Object.assign({}, terms, {pending: {effective_text: '14/12', changes_text: 'phí giới thiệu khách 30% → 25% hoa hồng'}});
 var fee = {key: 'TRUENEST_FEE_RATE', label_vi: 'Phí khách TrueNest', type: 'float', unit_vi: '%', scale: 100, value: 0.3};
-var fee25 = Object.assign({}, fee, {value: 0.25});
 var photo = {key: 'PHOTO_DAILY_CAP', label_vi: 'Ảnh tối đa mỗi ngày', type: 'int', unit_vi: 'ảnh/ngày', value: 500};
-console.log(JSON.stringify({note: termsNote(fee25, terms), ask: termsAsk(fee, 0.25, terms),
-  back: termsAsk(fee25, 0.3, terms), photo: termsAsk(photo, 300, terms), none: termsAsk(fee, 0.25, null)}));
+console.log(JSON.stringify({ask: termsAsk(fee, 0.25, terms), keep: termsAsk(fee, 0.3, waiting), photo: termsAsk(photo, 300, terms),
+  none: termsAsk(fee, 0.25, null), note: termsPendingNote(waiting), nonote: termsPendingNote(terms)}));
 """)
         res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(res.returncode, 0, res.stderr)
         out = json.loads(res.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["note"], "Điều khoản đang ghi khác Quản trị: Phí khách TrueNest — Điều khoản 30%, Quản trị "
-                                      "25%. Landing và bot theo Quản trị, cần cập nhật Điều khoản.")
-        self.assertEqual(out["ask"], "Đổi Phí khách TrueNest từ 30% thành 25%? Điều khoản đang ghi 30%, landing và bot "
-                                     "đổi ngay — cần cập nhật Điều khoản.")
-        self.assertIsNone(out["back"])          # back to the Terms value: the usual confirm text
+        self.assertEqual(out["ask"], "Đổi Phí khách TrueNest từ 30% thành 25%? Số mới áp dụng từ 15/12 (sau 7 ngày) và "
+                                     "môi giới được báo để đồng ý lại.")
+        self.assertEqual(out["keep"], "Giữ Phí khách TrueNest ở 30%? Thay đổi đang chờ cho mục này sẽ bị hủy.")
+        self.assertEqual(out["note"], "Thay đổi từ 14/12: phí giới thiệu khách 30% → 25% hoa hồng. Chưa áp dụng: Điều "
+                                      "khoản, landing, bot và cách tính phí vẫn theo số cũ tới ngày đó.")
+        self.assertEqual(out["nonote"], "")
         self.assertIsNone(out["photo"])         # operating limits change freely
         self.assertIsNone(out["none"])
 
@@ -731,3 +729,36 @@ def test_truenest_owns_miniapp_copy_khanh_07_12():
     assert "Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào." in hd
     assert "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install." in hd
     assert "Mini app của Daisy" not in hd
+
+
+# ------------------------------------------------------------------------------------------ TERMSYNC 08/12 ----
+
+def test_termsync_terms_page_prints_server_numbers_and_the_waiting_change_08_12():
+    numbers = {"premium_price_vnd": 199000, "fee_rate_pct": 25, "fee_window_days": 60, "debt_grace_days": 10,
+               "terms_effective_date": "14/12/2026", "terms_pending_date": "21/12",
+               "terms_pending_changes": "phí giới thiệu khách 25% → 20% hoa hồng",
+               "terms_pending_changes_en": "client introduction fee 25% → 20% of commission"}
+    html = (_build(numbers) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+    assert "<!--n:premium_price_vnd-->199.000 ₫<!--/n-->" in html and "<!--n:premium_price_vnd:en-->199,000 ₫<!--/n-->" in html
+    assert "<!--n:fee_rate_pct-->25<!--/n-->% hoa hồng" in html and "<!--n:fee_window_days-->60<!--/n--> ngày" in html
+    assert "Áp dụng từ ngày <!--n:terms_effective_date-->14/12/2026<!--/n-->" in html
+    assert ("Thay đổi từ <!--n:terms_pending_date-->21/12<!--/n-->: <!--n:terms_pending_changes-->"
+            "phí giới thiệu khách 25% → 20% hoa hồng<!--/n-->") in html
+    assert "<!--n:terms_pending_changes:en-->client introduction fee 25% → 20% of commission<!--/n-->" in html
+
+
+@unittest.skipUnless(NODE, "node not installed")
+def test_termsync_function_rules_08_12():
+    out = _node("""
+import { plan, decide, commentNumber } from './lib/logic.mjs';
+const cfg = { premium_price_vnd: 299000, fee_rate_pct: 30, fee_window_days: 90, debt_grace_days: 7,
+  terms_effective_date: '14/12/2026', terms_pending_date: '21/12', terms_pending_changes: 'a → b', terms_pending_changes_en: 'c → d' };
+const p = plan(cfg), q = plan(Object.assign({}, cfg, { terms_pending_date: '', terms_pending_changes: '' }));
+console.log(JSON.stringify({
+  price: commentNumber(p, 'n:premium_price_vnd'), eff: commentNumber(p, 'n:terms_effective_date'),
+  chVi: commentNumber(p, 'n:terms_pending_changes'), chEn: commentNumber(p, 'n:terms_pending_changes:en'),
+  show: decide(p, { tag: 'p', 'data-terms-pending': '' }).removeAttr, keep: decide(q, { tag: 'p', 'data-terms-pending': '' }).removeAttr,
+  missing: commentNumber(plan({ premium_price_vnd: 1 }), 'n:terms_effective_date') }));
+""")
+    assert out == {"price": "299.000 ₫", "eff": "14/12/2026", "chVi": "a → b", "chEn": "c → d",
+                   "show": ["hidden"], "missing": None}

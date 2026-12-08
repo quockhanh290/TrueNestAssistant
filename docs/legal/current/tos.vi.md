@@ -24,9 +24,9 @@ Người dùng phải từ đủ 18 tuổi trở lên. Môi giới tự chịu t
 
 ## 4. Gói dịch vụ cho môi giới
 - **Miễn phí**: 0 ₫. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục 6); quản lý căn và khách; chọn căn gửi khách; soạn bài đăng tiếng Việt và tiếng Anh.
-- **Premium**: 149.000 ₫/tháng, dùng thử 14 ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ.
+- **Premium**: {{premium_price}}/tháng, dùng thử 14 ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ.
 
-Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách (30% hoa hồng) áp dụng cho mọi gói, kể cả Premium.
+Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{fee_rate}} hoa hồng) áp dụng cho mọi gói, kể cả Premium.
 
 Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.
 

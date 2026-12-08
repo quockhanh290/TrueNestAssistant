@@ -24,9 +24,9 @@ Users must be 18 or older. Agents are responsible for following the rules that a
 
 ## 4. Plans for agents
 - **Free**: 0 ₫. No cap on the total number of posts (rate limits in section 6); manage homes and clients; pick homes to send to clients; posts in Vietnamese and English.
-- **Premium**: 149,000 ₫/month, one 14-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new homes an hour.
+- **Premium**: {{premium_price}}/month, one 14-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new homes an hour.
 
-Premium does not waive the client introduction fee. The fee (30% of commission) applies to every plan, including Premium.
+Premium does not waive the client introduction fee. The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
 
 Premium is paid ahead for 30 days at a time and does not renew by itself. When it ends, the account goes back to Free. Months already paid are not refunded.
 

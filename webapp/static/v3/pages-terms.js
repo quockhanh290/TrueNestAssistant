@@ -10,9 +10,13 @@
     tos: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
     privacy: 'Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.',
     grace: 'Anh/chị đồng ý trước ngày {date} để tiếp tục dùng Daisy.',
-    agree: 'Tôi đồng ý'
+    agree: 'Tôi đồng ý',
+    eff: 'Áp dụng từ ngày {date}',
+    pend: 'Thay đổi từ {date}: {changes}.'
   };
 
+  /* TERMSYNC: Vietnam-time date text, dd/mm/yyyy (or dd/mm). */
+  function vnDate(ts, short) { var p = new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10).split('-').reverse(); return (short ? p.slice(0, 2) : p).join('/'); }
   function dateText(ts) { return ts ? (UI.fmtDate ? UI.fmtDate(ts) : UI.fmtDateTime(ts)) : '' ; }
   function checkRow(name, text, checked, vars) {
     return '<label class="tn-card v3-card v3-cg__chk"><input type="checkbox" data-check="' + name + '"' + (checked ? ' checked' : '') + '> <span>' + esc(T(text, vars)) + '</span></label>';
@@ -23,6 +27,8 @@
 
   App.route('/terms', T('Điều khoản và quyền riêng tư'), function (ctx) {
     var data = null, checks = { tos: false, privacy: false }, busy = false, handle;
+    /* TERMSYNC: agreed to the version in force, a newer one waits for its day: the broker may agree to it early */
+    function early() { return !!(data && data.tos_accepted && data.privacy_accepted && data.pending && !data.pending.accepted); }
     ctx.el.innerHTML = U3.page(T('Điều khoản và quyền riêng tư'), '<div data-consent></div>');
     var box = ctx.el.querySelector('[data-consent]');
     function view(d) {
@@ -30,10 +36,18 @@
       if (d.consent_state === 'grace') h += UI.note('clock', T(COPY.grace, { date: dateText(d.grace_until) }));
       h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc(T(COPY.sum)) + '</p></div>';
       h += '<p class="v3-sub">' + esc(d.fee_status && d.fee_status.charging ? UI.T('Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.', { date: new Date((Number(d.fee_status.since) + 7 * 3600) * 1000).toISOString().slice(0, 10).split('-').reverse().join('/') }) : UI.T('Hiện tại TrueNest chưa thu phí giới thiệu khách.')) + '</p>';
+      h += '<p class="v3-sub" data-effective>' + esc(T(COPY.eff, { date: vnDate(d.effective_at) })) + '</p>';
+      if (d.pending) {      /* TERMSYNC 08/12: a saved change waits 7 days; the page keeps the numbers in force and lists the new ones */
+        var en = !!(UI.lang && UI.lang() === 'en');
+        h += '<div class="tn-card v3-card v3-cg__card" data-pending><p>' + esc(T(COPY.pend, {
+          date: vnDate(d.pending.effective_at, true),
+          changes: en ? d.pending.changes_en : d.pending.changes_vi })) + '</p></div>';
+      }
       h += UI.rows([linkRow('/terms/tos', 'Điều khoản sử dụng'), linkRow('/terms/privacy', 'Chính sách quyền riêng tư')]);
       if (d.tos_accepted && d.privacy_accepted) {
         h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc('Anh/chị đã đồng ý ngày ' + dateText(d.consent_accepted_at) +
           ' (bản ' + d.tos_version + ').') + '</p><p>' + esc('Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn') + '</p></div>';
+        if (early()) h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.pending.numbers && d.pending.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       } else {
         h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.numbers && d.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       }
@@ -43,7 +57,7 @@
     function agree() {
       if (busy || !data || !checks.tos || !checks.privacy) return;
       busy = true; PF.haptic.tap(); App.refreshChrome();
-      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: data.version, lang: UI.lang && UI.lang() === 'en' ? 'en' : 'vi',
+      API.acceptTerms({ tos_version: data.tos_version, privacy_version: data.privacy_version, fee_version: early() ? data.pending.version : data.version, lang: UI.lang && UI.lang() === 'en' ? 'en' : 'vi',
         checks: { tos: true, privacy: true } }).then(function () {
         busy = false; PF.haptic.success();
         var back = App.consentReturnPath || '/'; App.consentReturnPath = '';
@@ -63,7 +77,7 @@
       if (!key) return; checks[key] = !!e.target.checked; PF.haptic.select(); App.refreshChrome();
     });
     return { buttons: function () {
-      if (!data || (data.tos_accepted && data.privacy_accepted)) return {};
+      if (!data || (data.tos_accepted && data.privacy_accepted && !early())) return {};
       return { main: { text: T(COPY.agree), onClick: agree, loading: busy,
         disabled: busy || !checks.tos || !checks.privacy } };
     } };
