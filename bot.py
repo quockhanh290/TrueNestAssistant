@@ -2827,6 +2827,10 @@ async def _post_init(application):
         log.exception("restoring photo question timers failed")
 
 
+DROP_WAIT_PILOTBUG_GROUP = 10   # CONSENTFIX 08/12: PILOTBUG «lệnh khác huỷ chờ»
+DROP_WAIT_HOTRO_GROUP = 11      # CONSENTFIX 08/12: HOTRO «lệnh khác huỷ chờ phiếu»
+
+
 def install_early_handlers(app):
     """Last-seen stamp (group -1, matches every update) and the web-photo disarm on commands.
 
@@ -2847,8 +2851,12 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(EDITED_PRIVATE_FILTER, reject_edited_private_message), group=-2)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
-    app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=-3)  # PILOTBUG: lệnh khác huỷ chờ
-    app.add_handler(MessageHandler(filters.COMMAND, feat_hotro.drop_wait_on_command), group=-4)     # HOTRO: lệnh khác huỷ chờ phiếu
+    # CONSENTFIX 08/12: these two only clear a wait state (they never stop anything), and each needs a group of its own.
+    # They sat in -3 and -4 beside TypeHandler(Update) gates (the consent gate and the channel scope): PTB runs only the
+    # first matching handler of a group, so PILOTBUG's COMMAND handler shadowed the consent gate for every command
+    # (/start slipped past it) and HOTRO's never ran. Groups 10 and 11 are used by nothing else; every gate has run by then.
+    app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=DROP_WAIT_PILOTBUG_GROUP)
+    app.add_handler(MessageHandler(filters.COMMAND, feat_hotro.drop_wait_on_command), group=DROP_WAIT_HOTRO_GROUP)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
