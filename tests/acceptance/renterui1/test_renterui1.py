@@ -167,8 +167,10 @@ def test_q3_list_broker_card_and_chat_rows(h):
            listing("Hilton", price=15_000_000.0, status="rented")]
     _, _, root = _get(share_page(ids))
     lst = view(root, "v-list")
-    card = lst.find(by_attr("data-broker-card"))
-    assert card is not None and BROKER_NAME in card.text()
+    # Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11 (SREDESIGN fbe29e86): the list opens with the «picked for you» block (avatar + name), no broker card.
+    assert lst.find(by_attr("data-broker-card")) is None, "Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11"
+    picked = lst.find(lambda n: "s2-mb" in n.get("class", "").split())
+    assert picked is not None and BROKER_NAME in picked.text()
     rows = lst.find_all(lambda n: n.tag == "a" and re.fullmatch(r"can-\d+", n.get("data-go", "")))
     assert [r.get("data-go") for r in rows] == ["can-1", "can-2", "can-3"]
     for row in rows:
@@ -490,13 +492,19 @@ def test_q14_tokens_light_palette_twice_identical(h):
 
 # ---------------------------------------------------------------- Q15 list broker card
 def test_q15_list_broker_card_full_phone_and_zalo(h):
-    """Q15 (owner 08/11): the broker card on top of the list shows the full number, tel: and Zalo, like the detail."""
+    """Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11. Q15 (owner 08/11) put the full number, tel: and Zalo on a broker card on top of the list; mau C
+    (SREDESIGN fbe29e86) keeps only avatar + name there. The number, tel: and Zalo stay in each home's broker box."""
     _, html, root = _get(share_page([listing("Azura"), listing("Monarchy")]))
-    card = view(root, "v-list").find(by_attr("data-broker-card"))
-    assert card is not None, "no broker card on the list"
-    assert BROKER_PHONE in digits(card.text())
-    hrefs = [n.get("href", "") for n in card.walk() if n.tag == "a"]
-    assert f"tel:{BROKER_PHONE}" in hrefs and f"https://zalo.me/{ZALO}" in hrefs
+    lst = view(root, "v-list")
+    assert lst.find(by_attr("data-broker-card")) is None, "Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11"
+    lst_hrefs = [n.get("href", "") for n in lst.walk() if n.tag == "a"]
+    assert not [x for x in lst_hrefs if x.startswith("tel:") or "zalo.me" in x], lst_hrefs
+    for vid in ("v-can-1", "v-can-2"):
+        card = view(root, vid).find(by_attr("data-broker-card"))
+        assert card is not None, vid
+        assert BROKER_PHONE in digits(card.text()), vid
+        hrefs = [n.get("href", "") for n in card.walk() if n.tag == "a"]
+        assert f"tel:{BROKER_PHONE}" in hrefs and f"https://zalo.me/{ZALO}" in hrefs, (vid, hrefs)
 
 
 # ---------------------------------------------------------------- Q9 mock-only data stays out (G12 V2, V13)
@@ -505,7 +513,8 @@ def test_q9_no_mock_only_data_one_broker_card_per_view(h):
     _, html, root = _get(share_page(ids))
     for vid in ("v-list", "v-can-1", "v-can-2"):
         node = view(root, vid)
-        assert len(node.find_all(by_attr("data-broker-card"))) == 1, vid
+        # Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11: the list has no broker card, each home keeps exactly one.
+        assert len(node.find_all(by_attr("data-broker-card"))) == (0 if vid == "v-list" else 1), vid
         text = node.text()
         # MOCKB 15/11: mau B has a days-left chip on the list; it is real (computed from the page's expiry,
         # data-expires), not the mock's invented "14 days". Only a chip without that mark counts as mock data.
@@ -528,9 +537,11 @@ def test_q9_no_zalo_means_no_zalo_link_and_list_card_unmasked(h):
     db.update_broker(BROKER, zalo="")
     _, html, root = _get(share_page([listing("Azura"), listing("Monarchy")]))
     assert "zalo.me" not in html
-    card = view(root, "v-list").find(by_attr("data-broker-card"))
-    assert card is not None and BROKER_PHONE in digits(card.text())
-    assert "•" not in card.text() and not re.search(r"\d{2}xx|x{3}", card.text())
+    # Khanh 08/12: mẫu C bỏ thẻ số MG, thay Q15 08/11: the unmasked number is checked on each home's broker box (the list has none).
+    for vid in ("v-can-1", "v-can-2"):
+        card = view(root, vid).find(by_attr("data-broker-card"))
+        assert card is not None and BROKER_PHONE in digits(card.text()), vid
+        assert "•" not in card.text() and not re.search(r"\d{2}xx|x{3}", card.text()), vid
 
 
 # ---------------------------------------------------------------- Q2 / Must not happen 9 (G12 V3)
