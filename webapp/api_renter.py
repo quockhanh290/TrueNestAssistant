@@ -3,6 +3,7 @@ import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 
 from renter import renter_request_view
+from renter import renter_text
 from renter import renter_rules
 from renter import renter_offers
 from renter import renter_schedule
@@ -18,6 +19,28 @@ from geo.market_cells import market_for_request
 from db.core import _now
 
 
+def sponsored_state(tg_id, lang):
+    """SPONSOR2 H6: the tick box for the form and the privacy page: {show, on}, plus its words in the screen language."""
+    from db import sponsor_offers
+    return ({"show": sponsor_offers.enabled(), "on": sponsor_offers.opted_in(tg_id)},
+            {kind: renter_text.get(kind, lang) for kind in
+             ("sponsored_optin", "sponsored_note", "sponsored_privacy", "sponsored_what", "sponsored_what_link",
+             "sponsored_label", "sponsored_title", "sponsored_privacy_group")})
+
+
+def post_sponsored(tg_id, body, now=None):
+    """SPONSOR2 H6: POST /api/renter/sponsored {on}; the same row the bot writes, channel renter_app."""
+    from db import sponsor_offers
+    on = body.get("on") if isinstance(body, dict) else None
+    if not isinstance(on, bool):
+        return {"error": "bad_field", "reason": "invalid"}, 400
+    if not sponsor_offers.enabled():
+        return {"error": "sponsor_closed"}, 403
+    lang = renter_rules.known_language(tg_id) or "vi"
+    sponsor_offers.set_opt_in(tg_id, on, "renter_app", lang, _now() if now is None else now)
+    return {"ok": True, "on": sponsor_offers.opted_in(tg_id)}, 200
+
+
 def get_request(tg_id, request_id, now=None, photo_token=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
@@ -25,7 +48,8 @@ def get_request(tg_id, request_id, now=None, photo_token=None):
         return {"error": "not_found"}, 404
     page = renter_rules.edit_page(row, now)
     lang = page["lang"]
-    return {**page,
+    sponsored, sponsored_texts = sponsored_state(tg_id, lang)
+    return {**page, "sponsored": sponsored, "sponsored_texts": sponsored_texts,
             "summary": renter_request_view.summary(page["request"]["fields"], page["request"], lang),
             "stock": renter_request_view.stock_card(row, now, photo_token, lang),
             "market": market_for_request(row.get("parsed_fields"))}, 200
@@ -94,7 +118,10 @@ def get_me(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
     result = renter_hub.hub_state(tg_id, _now() if now is None else now,
                                   request_id=request_id, first_name=first_name,
                                   photo_token=photo_token)
-    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+    if result is None:
+        return {"error": "not_found"}, 404
+    sponsored, sponsored_texts = sponsored_state(tg_id, result.get("lang") or "vi")      # SPONSOR2: /me/privacy switch
+    return dict(result, sponsored=sponsored, sponsored_texts=sponsored_texts), 200
 
 
 def get_language(tg_id):
@@ -111,7 +138,9 @@ def post_language(tg_id, body):
 
 
 def get_profile(tg_id, first_name=None, now=None):
-    return renter_profile.page(tg_id, first_name, _now() if now is None else now), 200
+    page = renter_profile.page(tg_id, first_name, _now() if now is None else now)
+    sponsored, sponsored_texts = sponsored_state(tg_id, page.get("lang") or "vi")
+    return dict(page, sponsored=sponsored, sponsored_texts=sponsored_texts), 200
 
 
 def post_profile_delete(tg_id, now=None):

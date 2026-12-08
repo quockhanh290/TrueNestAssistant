@@ -328,6 +328,11 @@
     today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
+    /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */
+    sponsorPick: function (mr) { return request('GET', '/api/sponsor/pick/' + seg(mr)); },
+    sponsorSend: function (mr, listingId) { return request('POST', '/api/sponsor/send/' + seg(mr), null, { listing_id: listingId }); },
+    /** SPONSOR2: POST /api/renter/sponsored {on} -> { ok, on } (the renter's tick box, same row as the bot) */
+    renterSponsored: function (on) { return request('POST', '/api/renter/sponsored', null, { on: !!on }); },
     /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */
     terms: function () { return request('GET', '/api/terms'); },
     legal: function (kind, lang) { return request('GET', '/api/legal', { doc: kind, lang: lang || 'vi' }); },

@@ -384,6 +384,7 @@ def submit_draft(tg_id, token, name, now):
     renter.queue_message(tg_id, "renter_request_created",
                          {"request_id": rid, "language": draft.get("language", "en")},
                          request_id=rid)
+    _save_draft_sponsored(tg_id, draft, stamp)
     if kho_home:
         try:
             from renter import renter_stock
@@ -397,6 +398,52 @@ def submit_draft(tg_id, token, name, now):
 
 
 KHO_HOME_KEY = "kho_home"
+# SPONSOR2 (07/12): the draft's own value of the "sponsored homes" box. A "kho_" key never reaches the request (submit_draft).
+SPONSORED_DRAFT_KEY = "kho_sponsored"
+
+
+def _draft_sponsored_value(tg_id, draft):
+    """The box on the draft card: the draft's own value, else the renter's current choice (13: pre-filled)."""
+    from db import sponsor_offers
+    own = (draft or {}).get("parsed_fields", {}).get(SPONSORED_DRAFT_KEY)
+    return sponsor_offers.opted_in(tg_id) if own is None else bool(own)
+
+
+def draft_sponsored_button(tg_id, lang, now=None):
+    """SPONSOR2 H5: the checkbox button under every draft card; None while the admin switch is off."""
+    from db import sponsor_offers
+    from renter import renter_text
+    if not sponsor_offers.enabled():
+        return None
+    draft = renter.get_draft(tg_id, _ts(now) if now is not None else None)
+    on = _draft_sponsored_value(tg_id, draft)
+    label = ("☑ " if on else "☐ ") + renter_text.get("sponsored_optin", lang)
+    return {"text": label, "callback_data": "rb:sp:%s" % ((draft or {}).get("token") or "0")}
+
+
+def toggle_draft_sponsored(tg_id, token, now=None):
+    """Flip the box on the draft only; nothing is written to renter_consent until the request is sent."""
+    from db import sponsor_offers
+    stamp = _ts(now)
+    draft = renter.get_draft(tg_id, stamp)
+    if not draft or draft.get("token") != token or not sponsor_offers.enabled():
+        return {"ok": False, "reason": "stale"}
+    on = not _draft_sponsored_value(tg_id, draft)
+    fields = dict(draft["parsed_fields"], **{SPONSORED_DRAFT_KEY: on})
+    renter.save_draft(tg_id, draft["token"], draft["step"], fields, draft.get("original_text", ""),
+                      language=draft.get("language", "en"), now=stamp)
+    return {"ok": True, "on": on}
+
+
+def _save_draft_sponsored(tg_id, draft, stamp):
+    """Sending the request writes the box once, only when the draft carries a value that differs from the choice."""
+    from db import sponsor_offers
+    own = draft.get("parsed_fields", {}).get(SPONSORED_DRAFT_KEY)
+    if own is not None and sponsor_offers.enabled():
+        try:
+            sponsor_offers.set_opt_in(tg_id, bool(own), "renter_bot", draft.get("language", "vi"), stamp)
+        except Exception:      # the request is made; a failed consent write must not undo it
+            pass
 
 
 def draft_fields_from_home(entry):
