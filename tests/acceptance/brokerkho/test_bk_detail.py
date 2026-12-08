@@ -107,7 +107,8 @@ def test_detail_has_the_share_booking_and_report_forms_posting_to_the_stock_path
     status, _d, raw, _h = _detail(app, slug, "L1")
     assert status == 200
     assert '<form data-form="book"' in raw and '<form data-form="report"' in raw
-    assert 'data-book-jump="L1"' in raw, "nút Đặt lịch xem trong thẻ MG nhảy tới form"
+    # SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): không còn nút nhảy/thanh đáy; form trong trang là lối đặt lịch duy nhất.
+    assert "data-book-jump" not in raw and "data-actionbar" not in raw
     assert f'data-path="/m/{slug}/L1"' in raw, "form gửi về /m/<tên>/<mã căn>/book, không lộ token /s/"
     assert 'data-token=""' not in raw and "/s/" not in raw.split("<script", 1)[0]
 

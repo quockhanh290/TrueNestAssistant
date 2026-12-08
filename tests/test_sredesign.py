@@ -191,21 +191,33 @@ class SRedesignCase(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_wide_detail_hides_the_bottom_bar_while_the_booking_form_shows(self):
+    def test_no_bottom_bar_at_390_or_1024_the_form_is_the_only_booking_way(self):
+        """SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): no pinned «Đặt lịch xem» bar at any width."""
         from playwright.sync_api import sync_playwright
         self._broker()
         with sync_playwright() as pw:
-            browser, page = self._wide_page(pw, [self.lid])
-            try:
-                self.assertTrue(page.locator('section[id^="book-"]').first.is_visible())
-                self.assertFalse(page.locator("[data-actionbar]").first.is_visible())
-            finally:
-                browser.close()
-            browser, page = self._wide_page(pw, [self.lid], width=390, height=844)
-            try:
-                self.assertTrue(page.locator("[data-actionbar]").first.is_visible())   # phone keeps the bar
-            finally:
-                browser.close()
+            for w, hgt in ((1024, 800), (390, 844)):
+                browser, page = self._wide_page(pw, [self.lid], width=w, height=hgt)
+                try:
+                    self.assertEqual(page.locator('[data-form="book"]').count(), 1, w)
+                    page.locator('[data-form="book"] [type="submit"]').first.scroll_into_view_if_needed()
+                    self.assertTrue(page.locator('section[id^="book-"]').first.is_visible(), w)
+                    self.assertEqual(page.locator("[data-actionbar]").count(), 0, w)
+                    self.assertEqual(page.locator("[data-book-jump]").count(), 0, w)
+                    self.assertEqual(page.locator('.actionbar, [data-action="book"]').count(), 0, w)
+                finally:
+                    browser.close()
+
+    def test_one_and_many_home_pages_ship_no_bottom_bar(self):
+        """SNOBAR 07/12 lock: neither the one-home nor the many-home /s/ markup carries [data-actionbar]."""
+        self._broker()
+        other = self._listing("Sang", 18_000_000, bedrooms=3)
+        for ids in ([self.lid], [self.lid, other]):
+            _, html = self._page(ids)
+            self.assertIn('<form data-form="book"', html)
+            self.assertNotRegex(html, r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar")
+            self.assertNotIn("data-book-jump", html)
+            self.assertNotIn("has-bar", html)
 
 
     # ---- no hex outside tokens.css ---------------------------------------------------------------------------

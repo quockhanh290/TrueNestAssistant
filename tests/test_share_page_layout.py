@@ -175,18 +175,17 @@ class SharePageLayoutCase(unittest.TestCase):
 
     # --- contact bar -----------------------------------------------------
 
-    def test_broker_box_has_zalo_and_call_only_when_broker_has_them_and_one_booking_bar(self):
-        """SREDESIGN 07/12 (replaces 01/12 «no bottom bar»): the call way sits in the broker block (round button or its sheet),
-        only when the broker has a number; the pinned bar holds the booking button alone."""
+    def test_broker_box_has_zalo_and_call_only_when_broker_has_them_and_no_bottom_bar(self):
+        """SREDESIGN 07/12: the call way sits in the broker block (round button or its sheet), only when the broker has a
+        number. SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): no pinned bar; the in-page form is the only booking way."""
         call = r'<a class="[^"]*" data-contact="phone" data-action="call" href="tel:0905123456"'
         _, html = self.page([self.listing("Azura")])
         self.assertIn("Trần Hoàng Nam", H.text_of(html))
         self.assertIn('href="https://zalo.me/0905123456"', html)
         self.assertRegex(html, call)
-        bar = re.search(r'<div class="actionbar[^"]*" data-actionbar>(.*?)</div>', html, re.S)
-        self.assertTrue(bar)
-        self.assertIn("data-book-jump", bar.group(1))
-        self.assertNotIn("data-contact", bar.group(1))
+        self.assertNotIn("data-actionbar", html)
+        self.assertNotIn("data-book-jump", html)
+        self.assertIn('<form data-form="book"', html)
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])

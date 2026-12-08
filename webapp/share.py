@@ -891,7 +891,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
               for ch in share_db.CONTACT_CHANNELS)}</div>
           <small class="field-error" data-error="contact_channel"></small>
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
-          <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{t("consent_label")} <a href="/legal/privacy?lang={lang}" target="_blank" rel="noopener">{t("consent_link")}</a></span></label>
+          <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{_consent_words(lang)}</span></label>
           <small class="field-error" data-error="consent"></small>
           <button type="submit" class="btn btn--block">{t("send")}</button>
           <div class="form-msg" role="status"></div>
@@ -1006,14 +1006,12 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
                 f'{_report_form(f, lang, nested=True)}</section>')
-        bar = ""
     else:
         tail = (f'<section class="card-b detail-actions">'
                 f'{_booking_form(f, lang, nested=True, client_pronoun=client_pronoun)}'
                 f'{_report_form(f, lang, nested=True)}</section>')
-        # SREDESIGN 07/12: the pinned bar carries the one main action; bkVis hides it with the form while a booking exists.
-        bar = (f'<div class="actionbar actionbar--solo" data-actionbar><button type="button" class="btn" data-action="book" '
-               f'data-book-jump="{_esc(f["id"])}">{_ic("clock")}{_esc(share_text.text(lang, "book"))}</button></div>')
+        # SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): no pinned bar; the in-page form's
+        # «Gửi yêu cầu» is the only way to book.
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
@@ -1021,8 +1019,17 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
       {map_block}
       {_info_blocks(f, lang)}
       {tail}
-    </section>
-    {bar}"""
+    </section>"""
+
+
+def _consent_words(lang):
+    """Consent sentence with the policy name inside it as the link (Khanh 07/12: no repeated policy link after it)."""
+    label, phrase = share_text.text(lang, "consent_label"), share_text.text(lang, "consent_link")
+    link = f'<a href="/legal/privacy?lang={_esc(lang)}" target="_blank" rel="noopener">{_esc(phrase)}</a>'
+    if phrase and phrase in label:
+        before, after = label.split(phrase, 1)
+        return f"{_esc(before)}{link}{_esc(after)}"
+    return f"{_esc(label)} {link}"
 
 
 def _rented_card(f, broker, lang="vi"):
@@ -1191,8 +1198,8 @@ function bkHost(l){
   }
   return null;
 }
-/* Hide the booking form and the bottom Book button of one listing while a pending/confirmed booking exists. */
-function bkVis(l,hide,hideCall){
+/* Hide the booking form of one listing while a pending/confirmed booking exists. */
+function bkVis(l,hide){
   var forms=document.querySelectorAll('[data-form="book"]');
   for(var i=0;i<forms.length;i++){
     var form=forms[i];
@@ -1200,17 +1207,7 @@ function bkVis(l,hide,hideCall){
     var sec=form.closest('section');
     if(!sec){continue;}
     var was=sec.hidden;sec.hidden=hide;
-    document.querySelectorAll('[data-book-jump]').forEach(function(j){if(j.dataset.bookJump===l){j.hidden=hide;}});
     if(was&&!hide){setState(form,'fields');}
-    var view=sec.closest('.view'),bar=view&&view.querySelector('[data-actionbar]');
-    if(bar){
-      var bb=bar.querySelector('[data-action="book"]');
-      if(bb){bb.hidden=hide;}
-      var bc=bar.querySelector('[data-action="call"]');
-      if(bc){bc.hidden=!!hideCall;}
-      bar.classList.toggle('actionbar--solo',hide||!!hideCall);
-      bar.hidden=hide&&(!bc||bc.hidden);
-    }
   }
 }
 function bkForget(x){
@@ -1226,8 +1223,7 @@ function bkCallHref(){
 function bkDraw(x,mode,r){
   var host=bkHost(x.l);if(!host){return;}
   host.textContent='';host.hidden=false;
-  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)),
-    mode==='ok'&&r.state==='cancelled');
+  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)));
   var card=bkEl('section','card-b card-pad bk-card');
   card.setAttribute('data-bk-card',mode==='ok'?r.state:mode);
   card.setAttribute('role','status');
@@ -1410,13 +1406,6 @@ function submitReport(form){
         var st=history.state;
         if(st&&st.tn&&st.from==='v-list'){history.back();}else{go('');}
       }else{go(h);}
-      return;
-    }
-    var jump=t.closest('[data-book-jump]');
-    if(jump){
-      var jf=[].slice.call(document.querySelectorAll('[data-form="book"]')).filter(function(x){return x.dataset.listing===jump.dataset.bookJump;})[0];
-      var js=jf&&jf.closest('section');
-      if(js&&!js.hidden){js.scrollIntoView({behavior:'smooth',block:'start'});}
       return;
     }
     var day=t.closest('[data-day]:not([data-band])');
@@ -1764,13 +1753,11 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     top = _top(lang, f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
                      f'<div class="rt-langmenu">{switches}</div></details></nav>')
     pronoun = share_db.page_client_pronoun(page)
-    has_bar = False
     if n == 1:
         if facts[0]["rented"]:
             # A rented single-link page is a status card, not a booking form.
             views.append(f'<div class="view" id="v-can-1">{top}{_rented_card(facts[0], contact, lang)}</div>')
         else:
-            has_bar = True
             views.append(f'<div class="view" id="v-can-1">{top}'
                          f'{_detail(facts[0], 1, lang, contact, pronoun)}</div>')
     else:
@@ -1788,7 +1775,6 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             f' {_esc(share_text.compare_n(lang, n))}</button></div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
-            has_bar = has_bar or not f["rented"]
             views.append(
                 f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
@@ -1802,7 +1788,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
-    <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
+    <div class="rt-app" data-token="{_esc(token)}" {msgs}>
       <main>{"".join(views)}</main>
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
@@ -1850,7 +1836,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
-    <div class="rt-app has-bar" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock {msgs}>
+    <div class="rt-app" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock {msgs}>
       <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact)}</div></main>
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>{save_js}"""
@@ -1908,7 +1894,6 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
-[data-renter] .actionbar--solo .btn{flex:1}
 [data-renter] .backbar .m-save{display:inline-flex;align-items:center;padding:0 14px;min-height:34px;height:auto;border:1px solid var(--c-border);border-radius:999px;background:var(--c-surface)}
 [data-renter] .backbar .m-save[aria-pressed="true"]{border-color:var(--c-accent-text)}
 [data-renter] .cmp thead th small{display:block;margin-top:2px;font:var(--t-quiet);color:var(--c-muted)}

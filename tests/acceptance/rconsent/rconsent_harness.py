@@ -116,8 +116,9 @@ RC10 = {"vi": "Tôi đồng ý để TrueNest lưu họ tên, số điện tho�
 RC11 = {"vi": "Vui lòng tích ô đồng ý để gửi yêu cầu.", "en": "Please tick the consent box to send the request.",
         "ru": "Отметьте согласие, чтобы отправить запрос.", "zh": "请勾选同意框后再发送请求。",
         "ko": "요청을 보내려면 동의란에 체크해 주세요."}
-RC12 = {"vi": "Chính sách quyền riêng tư", "en": "Privacy policy", "ru": "Политика конфиденциальности (на английском)",
-        "zh": "隐私政策（英文）", "ko": "개인정보 처리방침(영문)"}
+# Khanh 07/12: RC12 is the policy name as it stands inside RC10; that phrase is the link, no repeated link after it.
+RC12 = {"vi": "Chính sách quyền riêng tư", "en": "Privacy policy", "ru": "Политике конфиденциальности",
+        "zh": "隐私政策", "ko": "개인정보 처리방침"}
 BOT_TABLE = {"RC2": RC2, "RC3": RC3, "RC4": RC4, "RC5": RC5, "RC6": RC6, "RC8": RC8, "RC9": RC9}
 
 

@@ -74,10 +74,14 @@ def test_form_has_an_empty_consent_box_with_the_approved_words(monkeypatch, tmp_
     for a in boxes:
         assert a.get("type") == "checkbox"
         assert "checked" not in a, "the box must start empty"
-    text = plain(page)
+    text = plain(re.sub(r'<a href="/legal/privacy[^"]*"[^>]*>|</a>', "", page))  # Khanh 07/12: the link sits inside the sentence
     assert RC10[lang] in text
     links = [(a, t) for a, t in tags.anchors if "/legal/privacy" in (a.get("href") or "")]
     assert any(t == RC12[lang] for _a, t in links), links
+    # Khanh 07/12: the policy name inside the sentence is the only policy link of the form (no repeated name after it).
+    assert RC12[lang] in RC10[lang]
+    assert len(links) == 1, links
+    assert plain(page).count(RC12[lang]) == 1, "the policy name appears once"
     assert RC11[lang] in html_unescaped(page), "the untick error sentence must reach the page script"
     assert 'data-error="consent"' in page
 
