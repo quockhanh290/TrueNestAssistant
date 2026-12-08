@@ -518,6 +518,14 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
             bp.count_view(broker_id, lid)
         except Exception:      # a counter never breaks the page
             pass
+        # H7 07/12: the same open is one open of the broker's funnel (source 'm'); the funnel total reads only this,
+        # not broker_page_views, so one open is never counted twice.
+        try:
+            from db import funnel
+            funnel.record_open("m/%s/%s" % (slug, lid), broker_id, listing_id=lid, source="m",
+                               visitor_key=funnel.visitor_key(client_ip, user_agent))
+        except Exception:
+            pass
     return 200, html, ({} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
 

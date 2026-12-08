@@ -61,7 +61,8 @@ def test_every_literal_source_reaching_the_rules_is_known():
             # FINAL345: db.xbroker_rent's source= labels a cross-broker rent report (XRENTCONFIRM), it never reaches
             # listing_rules / write_core as changed_by, so a static scan must not count it as a rules source.
             func = call.func
-            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "xbroker_rent":
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id in ("xbroker_rent", "funnel"):
+                # H7 07/12: funnel.record_open(source="s"|"m") names the public page an open came from, not a changed_by.
                 continue
             for node in call.keywords:
                 if node.arg == "source" and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):

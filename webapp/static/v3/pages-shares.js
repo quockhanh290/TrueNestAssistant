@@ -101,7 +101,7 @@
       var b = e.target.closest('[data-share]'); if (!b) return;
       PF.haptic.tap();
       var tok = b.getAttribute('data-token'), act = b.getAttribute('data-share');
-      if (act === 'open') PF.openLink('/s/' + tok);
+      if (act === 'open') PF.openLink('/s/' + tok + '?own=1');   /* H7: luot MG tu mo khong tinh vao pheu */
       else if (act === 'cancel') cancelShare(tok, b);
       else copyLink(PF.absUrl('/s/' + tok));
     });

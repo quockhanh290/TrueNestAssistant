@@ -591,7 +591,7 @@ def test_shares_buttons_only_on_live_pages(tmp_path):
 @needs_node
 def test_shares_open_uses_platform_link(tmp_path):
     r = v3(tmp_path, "/shares/tokA", replies=SHARES, steps=[{"click": '@[data-share="open"][data-token="tokA"]'}])
-    assert r["afters"][-1]["links"] == ["/s/tokA"]
+    assert r["afters"][-1]["links"] == ["/s/tokA?own=1"]   # H7: own opens are not counted
 
 
 @needs_node

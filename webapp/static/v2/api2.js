@@ -325,7 +325,7 @@
 
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
-    today: function () { return request('GET', '/api/today'); },
+    today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
     /** CONSENTGATE: terms state, versioned legal documents, and explicit two-checkbox acceptance. */

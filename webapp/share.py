@@ -1141,7 +1141,8 @@ function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:
 /* CONTACTSET: a tap on a contact button (call, Zalo, WhatsApp, Telegram) leaves one row in the broker's contact log; the link still opens at once. */
 document.addEventListener('click',function(e){
 var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a||!sharePath) return;
-var raw=JSON.stringify({channel:a.getAttribute('data-contact')});
+var v=a.closest('.view')||document.querySelector('.view:not([hidden])'), f=v&&v.querySelector('[data-listing]');
+var raw=JSON.stringify({channel:a.getAttribute('data-contact'),listing_id:(f&&f.getAttribute('data-listing'))||''});
 try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/contact',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
 },true);
 /* CONTACTSET 30/11: the Zalo chip opens the QR frame; the frame closes on the button, a tap outside, or Escape. */
@@ -1694,8 +1695,12 @@ def prerender_og(token):
         return None
 
 
-def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
-    """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
+def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False):
+    """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi.
+
+    H7 07/12: a served page is one open of the broker's funnel (db.funnel), except a link-preview bot / crawler
+    (db.kho_metrics.BOT_UA, or no User-Agent) and the broker's own open from the mini app (?own=1). The old counter
+    share_pages.view_count keeps counting every served page."""
     page = db.get_share_page(token, bump_view=True)
     lang = share_db.page_language(page, requested_lang) if page else "vi"
     from db.send_message import LANGS
@@ -1799,7 +1804,24 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         og.update(_og_tags(token, page, lang, contact[0], pronoun, wait=OG_RENDER_WAIT, rows=rows))
     except Exception:
         log.warning("og tags failed", exc_info=True)
+    _count_open(dict(page, token=token), client_ip, user_agent, own)
     return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
+
+
+def _count_open(page, client_ip, user_agent, own):
+    """H7: one open of /s/<token> into db.funnel; a one-home link counts for that home, a several-home link only for the
+    link (spec 2.2). Never raises."""
+    try:
+        from db import funnel, kho_metrics
+        if own or kho_metrics.is_crawler(user_agent):
+            return False
+        ids = [str(x) for x in (page.get("listing_ids") or [])]
+        key = funnel.visitor_key(client_ip, user_agent)
+        return funnel.record_open(page["token"], page["broker_id"], listing_id=ids[0] if len(ids) == 1 else None,
+                                  source="s", visitor_key=key)
+    except Exception:
+        log.warning("funnel open not counted", exc_info=True)
+        return False
 
 
 
@@ -2196,8 +2218,15 @@ def handle_contact_click(token, data, client_ip=None):
         return {"error": "invalid_channel"}, 400
     if _rate_limited("contact", token, client_ip):
         return {"error": "rate_limited"}, 429
+    # H7 07/12: the home open on the page when the renter tapped. Only a home of this link is kept (anything else is
+    # dropped silently, never an error); a one-home link names its home by itself.
+    on_link = [str(x) for x in (page.get("listing_ids") or [])]
+    listing_id = (data or {}).get("listing_id") if isinstance(data, dict) else None
+    listing_id = str(listing_id) if listing_id not in (None, "") and str(listing_id) in on_link else None
+    if listing_id is None and len(on_link) == 1:
+        listing_id = on_link[0]
     from db import broker_contacts
-    broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"))
+    broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"), listing_id=listing_id)
     return {"ok": True}, 200
 
 

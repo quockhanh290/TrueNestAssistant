@@ -84,6 +84,15 @@ class TestReadRoutes(HTTPCase):
                                 listing_id=ids[A]["listing"],
                                 preferred_date="2026-10-18", note="Buổi chiều")
         # PENDVIEW 23/11: /api/today reads the renter tables, migrated at real startup.
+        # H7 07/12: the funnel tables (and share_contact_clicks.listing_id) are created by the first open/click; a
+        # fresh test DB has none yet, so create them here (before renter._ensure: DDL bumps the schema cookie its mark keeps) as a migrated server would.
+        import sqlite3
+        from contextlib import closing
+        from db import funnel
+        with closing(sqlite3.connect(self.path)) as conn:
+            funnel.migrate(conn)
+            funnel._ensure_clicks(conn)
+            conn.commit()
         from db import renter
         renter._ensure(self.path)
         before = snapshot(self.path)

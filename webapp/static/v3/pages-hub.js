@@ -237,6 +237,67 @@
     var any = num(c.listings) || num(c.clients) || num(c.viewings_upcoming) || (d.viewings || []).length || Object.keys(st).some(function (k) { return num(st[k]); });
     return !any;
   }
+  /* H7 07/12: khoi «Khach xem can» (dac ta review-06-12/h7-pheu-mg-dac-ta-07-12.md muc 5.1 + 8.1 + 8.2; mau ui/mock-h7-funnel-2026-12-07/block.html).
+   * So lay tu d.funnel[cur] / d.funnel_prev[cur] cua /api/today (khong goi mang them); doi tab ve lai tu du lieu da co.
+   * MOI chu cua khoi nam trong FUNNEL_COPY (cau 8.2 con la nhap: doi chu chi sua bang nay); __ADDRESS__ = xung ho MG. */
+  var FUNNEL_COPY = {
+    title: 'Khách xem căn của __ADDRESS__',
+    opens: 'Lượt mở link',
+    taps: 'Bấm liên hệ',
+    bookings: 'Đặt lịch xem',
+    tapsSub: '{call} gọi · {zalo} Zalo',
+    hotHead: 'Xem nhiều, chưa ai đặt lịch',
+    hotL2: '{n} lượt mở · 0 lịch hẹn · 7 ngày',
+    hotUnit: 'lượt mở',
+    hintPrice: 'Giá cao hơn thị trường ~{x}%',
+    hintPhotos: 'Mới có {n} ảnh',
+    hintSend: 'Khách mở nhưng chưa hẹn',
+    empty: 'Chưa có khách mở link nào trong khoảng này. Gửi căn cho khách để bắt đầu thấy số.',
+    emptyBtn: 'Gửi căn cho khách',
+    clientsHead: 'Khách của __ADDRESS__ đã mở link',                     /* 8.2 nhap */
+    clientL2: 'Mở {n} lần · bấm liên hệ {m} lần',                         /* 8.2 nhap */
+    note: 'Tên chỉ hiện với khách __ADDRESS__ tự thêm và gửi link. Lượt khác chỉ đếm số, không biết ai xem. Không tính lượt __ADDRESS__ mở từ mini app.'   /* 8.2 nhap, thay cau 5.1 */
+  };
+  function fc(key, slots) { return UI.addressText(UI.T(FUNNEL_COPY[key], slots)); }
+  function funnelHint(h) {
+    h = h || {};
+    if (h.kind === 'price') return fc('hintPrice', { x: num(h.pct) });
+    if (h.kind === 'photos') return fc('hintPhotos', { n: num(h.count) });
+    return fc('hintSend');
+  }
+  function funnelHotRow(r) {
+    var id = String(r.listing_id), to = '/listings/' + encodeURIComponent(id), n = num(r.opens);
+    var ph = '<span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + UI.ICON.building(22) + '</span>' +
+      (r.photo ? '<img src="' + esc(r.photo) + '" alt="" loading="lazy">' : '') + '</span>';
+    return '<a class="v3-lr" data-h7-row href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + ph +
+      '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(r.title || id) + '</span></span>' +
+      '<span class="v3-lr__l2">' + esc(fc('hotL2', { n: n })) + '</span>' +
+      '<span class="v3-lr__l3"><span class="tn-pill tn-s-soon">' + esc(funnelHint(r.hint)) + '</span></span></span>' +
+      '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">' + esc(n) + '</span><span class="v3-age v3-num">' + esc(fc('hotUnit')) + '</span></span></a>';
+  }
+  function funnelClientRow(c) {
+    var to = '/clients/' + encodeURIComponent(String(c.client_id));
+    return U3.clientRow({ to: to, name: c.name, l2: fc('clientL2', { n: num(c.opens), m: num(c.taps) }),
+      side: c.last_open_at ? '<span class="v3-age v3-num">' + esc(UI.fmtDate(num(c.last_open_at))) + '</span>' : '' });
+  }
+  function dashFunnel(d, cur) {
+    var f = d.funnel && d.funnel[cur];
+    if (!f) return '';
+    var p = (d.funnel_prev && d.funnel_prev[cur]) || {}, ch = f.by_channel || {}, hot = f.hot_listings || [], cl = f.clients || [];
+    var head = '<div data-funnel>' + UI.sec(fc('title'));
+    if (!num(f.opens) && !num(f.contact_taps) && !num(f.bookings) && !hot.length && !cl.length) {
+      return head + '<div class="tn-card v3-card">' + UI.note('eye', fc('empty')) +
+        '<a class="tn-btn tn-btn--wide" href="' + U3.href('/send/clients') + '" data-go="/send/clients">' + esc(fc('emptyBtn')) + '</a></div></div>';
+    }
+    var vs = RANGES.filter(function (r) { return r[0] === cur; })[0][2];
+    var tiles = deltaTile({ icon: 'eye', acc: 'blue', label: fc('opens'), value: num(f.opens) }, num(f.opens) - num(p.opens), vs) +
+      U3.tile({ icon: 'phone', acc: 'green', label: fc('taps'), value: num(f.contact_taps), hint: fc('tapsSub', { call: num(ch.phone), zalo: num(ch.zalo) }) }) +
+      deltaTile({ icon: 'calendar', acc: 'purple', label: fc('bookings'), value: num(f.bookings) }, num(f.bookings) - num(p.bookings), vs);
+    var out = head + '<div class="v3-tiles" data-h7-funnel>' + tiles + '</div>';
+    if (hot.length) out += UI.sec(fc('hotHead')) + '<div class="tn-rows">' + hot.slice(0, 3).map(funnelHotRow).join('') + '</div>';   // display-only
+    if (cl.length) out += UI.sec(fc('clientsHead')) + '<div class="tn-rows">' + cl.slice(0, 3).map(funnelClientRow).join('') + '</div>';   // display-only
+    return out + '<p class="v3-foot">' + esc(fc('note')) + '</p></div>';
+  }
   App.route('/dashboard', 'Dashboard', function (ctx) {
     ctx.el.innerHTML = U3.page('Dashboard', '<div data-body></div>', 'v3-dash');
     var body = ctx.el.querySelector('[data-body]');
@@ -262,10 +323,10 @@
       return head + '<div class="tn-card tn-chart v3-feebars" data-fee-chart>' + UI.bars(data, 'Hoa hồng ghi nhận theo cột, tổng ' + UI.fmtMoney(total)) + '</div>';
     }
     function dashBody(d) {
-      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashStatus(d) + dashToday(d) + '<div data-fee-section>' + feeChart(d) + '</div>';
+      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashFunnel(d, cur) + dashStatus(d) + dashToday(d) + '<div data-fee-section>' + feeChart(d) + '</div>';
     }
     /* /api/today thuoc moi goi. */
-    UI.load(body, function () { return API.today(); }, function (d) {
+    UI.load(body, function () { return API.today('dashboard'); }, function (d) {   /* H7: seen=dashboard dem mot lan MG xem phieu */
       /* TIERSPLIT 06/12: thong ke Dashboard chi Premium; may chu gui loi tu choi goi chung (dashboard_locked), man hien khoi moi nang cap san co. */
       if (d.dashboard_locked) return U3.fix(UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked }));
       if (dashEmpty(d)) return '';

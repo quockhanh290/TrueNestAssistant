@@ -130,6 +130,26 @@ EN = {
     "Trang Môi giới cá nhân của tôi": "My personal agent page",
     "3PN trở lên": "3BR or more",
 
+    # --- H7 07/12: khối «Khách xem căn» của Dashboard. Mục 5.1 Khanh duyệt nguyên văn; ba câu cuối là NHÁP mục 8.2. ---
+    "Khách xem căn của __ADDRESS__": "How clients see your listings",
+    "Lượt mở link": "Link opens",
+    "Bấm liên hệ": "Contact taps",
+    "Đặt lịch xem": "Viewing requests",
+    "{call} gọi · {zalo} Zalo": "{call} call · {zalo} Zalo",
+    "Xem nhiều, chưa ai đặt lịch": "Viewed a lot, no booking yet",
+    "{n} lượt mở · 0 lịch hẹn · 7 ngày": "{n} opens · 0 bookings · 7 days",
+    "lượt mở": "opens",
+    "Giá cao hơn thị trường ~{x}%": "Priced ~{x}% above market",
+    "Mới có {n} ảnh": "Only {n} photos",
+    "Khách mở nhưng chưa hẹn": "Opened, not booked yet",
+    "Chưa có khách mở link nào trong khoảng này. Gửi căn cho khách để bắt đầu thấy số.":
+        "No client opened your links in this period. Send a listing to start seeing numbers.",
+    "Gửi căn cho khách": "Send a listing",
+    "Khách của __ADDRESS__ đã mở link": "Your clients who opened links",
+    "Mở {n} lần · bấm liên hệ {m} lần": "Opened {n}× · {m} contact taps",
+    "Tên chỉ hiện với khách __ADDRESS__ tự thêm và gửi link. Lượt khác chỉ đếm số, không biết ai xem. Không tính lượt __ADDRESS__ mở từ mini app.":
+        "Names show only for clients you added and sent a link to. Other opens are counts only. Your own opens from the mini app are not counted.",
+
     # --- Thanh toán phí (/v3/pay), BILLNOAI 04/12: Khanh duyệt nguyên văn ---
     "Đang gửi ảnh…": "Sending photo…",
     # ACCOUNTBLOCKED 06/12: màn tài khoản bị khoá (/v3/accountblocked). Bản English: CHỜ KHANH DUYỆT SÁNG 07/12.

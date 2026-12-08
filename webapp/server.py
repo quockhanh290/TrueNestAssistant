@@ -658,7 +658,8 @@ ROUTES = [
     Route("POST", "/api/renter-viewing/{request}/decline",
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
-        r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language),
+        r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language,
+        user_agent=r.user_agent, own=r.q.get("own") == "1"),      # H7: preview bots and the broker's own open are not opens
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(
@@ -833,7 +834,7 @@ ROUTES = [
     Route("POST", "/api/terms/accept", lambda r: api.post_terms_accept(r.broker, r.body)),
     Route("GET", "/api/legal", lambda r: api.get_legal(r.q.get("doc"), r.q.get("lang", "vi"))),
     Route("GET", "/api/today", lambda r: api.get_today(
-        r.broker, first_name=r.auth_user.get("first_name"))),
+        r.broker, first_name=r.auth_user.get("first_name"), seen=r.q.get("seen"))),      # H7: ?seen=dashboard|brief
     Route("GET", "/api/pilot/me", lambda r: api_pilot.get_pilot_me_api(r.broker)),
     Route("GET", "/api/support/meta", lambda r: api_support.get_meta_api(r.broker)),          # HOTRO 07/12
     Route("GET", "/api/support", lambda r: api_support.list_mine_api(r.broker)),

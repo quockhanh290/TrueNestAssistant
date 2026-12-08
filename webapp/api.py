@@ -2332,7 +2332,7 @@ def _last_bill_rejected(broker_id, owed_ids):
     return bool(members & set(owed_ids))
 
 
-def get_today(broker_id, first_name=None):
+def get_today(broker_id, first_name=None, seen=None):
     """GET /api/today — the mini app's home screen in one call.
 
     "date" and the viewings window follow the Vietnam day (db.vntime), not
@@ -2353,6 +2353,10 @@ def get_today(broker_id, first_name=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import api_clients_deals as api2
 
+    # H7 07/12: the Dashboard (seen=dashboard) and the brief's «Xem phễu» (seen=brief) count one look at the funnel.
+    if seen in ("dashboard", "brief"):
+        from db import funnel as _funnel
+        _funnel.log_seen(broker_id, seen)
     now_vn = vntime.now()
     day = _dt.datetime(now_vn.year, now_vn.month, now_vn.day)
     start = vntime.to_ts(day)
@@ -2451,11 +2455,18 @@ def get_today(broker_id, first_name=None):
     # TIER_PREMIUM_DASHBOARD). A Free broker still gets the home-screen data; the statistics leave the server empty
     # and "dashboard_locked" carries the shared tier refusal, which the Dashboard screen shows as the Premium gate.
     dash_refusal = gate.feature_refusal(broker_id, "dashboard", source="web")
+    funnel_cur = funnel_prev = None
     if dash_refusal:
         trends, month_summary = None, None
     else:
         trends = _today_trends(broker_id, start, all_listings, open_all,
                                gate.fee_is_shown(broker_id))
+        # H7 07/12: «Khách xem căn» rides on this call (no new request); same ranges as the tiles, Premium only.
+        try:
+            from db import funnel as _funnel
+            funnel_cur, funnel_prev = _funnel.dashboard_blocks(broker_id, start)
+        except Exception:
+            __import__("logging").getLogger(__name__).exception("funnel block failed")
     debt = db.overdue_fees(broker_id)
     fee_due = ({"count": debt["count"], "total_vnd": debt["total_vnd"],
                 "oldest_overdue_days": debt["oldest_overdue_days"]} if debt["count"] else None)
@@ -2465,6 +2476,8 @@ def get_today(broker_id, first_name=None):
         "first_name": (first_name or "").strip(),
         "fee_due": fee_due,      # DEBTGATE: the "Phí cần thanh toán" line of the home screen
         "trends": trends,
+        "funnel": funnel_cur,
+        "funnel_prev": funnel_prev,
         "dashboard_locked": _tier_refusal_body(dash_refusal) if dash_refusal else None,
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,

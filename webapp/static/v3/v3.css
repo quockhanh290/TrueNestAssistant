@@ -1362,3 +1362,6 @@ textarea.kh-field{min-height:76px;resize:vertical}
 .v3-lst--chosen .v3-lr--pick.is-on{background:none}
 .v3-lst--chosen .v3-lr--pick .v3-ck,.v3-lst--chosen .v3-lr--pick.is-on .v3-ck{width:18px;height:18px;margin-right:6px;border:0;background:none;color:var(--b-ink-3)}
 .v3-lst--chosen .v3-lr{padding-left:0;padding-right:0}
+
+/* H7 07/12: khoi pheu 3 o, o thu ba (Dat lich xem) rong ca hang nhu mau 01. */
+[data-h7-funnel] > :nth-child(3){grid-column:1 / -1}
