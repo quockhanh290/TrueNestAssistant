@@ -154,18 +154,20 @@ def test_harness_detector_catches_known_leaks():
 
 # ---------------------------------------------------------------- vi control: unchanged words
 VI_KEEP = {   # measured on main a7eb968 (vi page, same seed); SLANG must not change these words
+    # SREDESIGN fbe29e86 (07/12, mau D): the facts line "2 PN · 70 m² · Sơn Trà · Trống ngay" became icon pieces + a
+    # status chip, and the price reads "12,5 triệu" + "triệu / tháng" (unit and month in one small line) - same words.
     "multi": ["Ảnh 1 của Azura Gold", "Đông Nam", "Tây Bắc", "Biển", "Thành phố", "Hồ bơi", "Thang máy",
               "Chỗ đậu xe", "Wifi mạnh", "Máy giặt riêng", "Gym", "Cơ bản", "Đầy đủ", "Cho nuôi",
               "Không nuôi", "Giá hợp lý", "Giá cao", "Giá rất tốt",
               "— thấp hơn 5% so với trung vị căn cùng quận, số PN, loại nhà", "— cao hơn 11% so với trung vị căn cùng quận, số PN, loại nhà",
               "Trung vị của 10 căn cùng quận, số PN, loại nhà · TrueNest phân tích", "3.500 đ/kWh", "15.000 đ/m³",
-              "500.000 đ/tháng", "2 tháng", "12,5 triệu", "triệu", "/ tháng", "Căn 1/4", "So sánh 4 căn",
+              "500.000 đ/tháng", "2 tháng", "12,5 triệu", "triệu / tháng", "Căn 1/4", "So sánh 4 căn",
               "4 căn chọn riêng cho bạn", "⚠️ Chưa xác nhận còn trống.", "Sơn Trà, Đà Nẵng",
-              "2 PN · 70 m² · Sơn Trà · Trống ngay", "Studio · 70 m² · Sơn Trà · Từ 20/12", "Giá thuê",
+              "2 PN", "70 m²", "Sơn Trà", "Trống ngay", "Studio", "Từ 20/12", "Giá thuê",
               "Căn hộ sáng, gần biển.", "Gần biển", "Nội thất mới", "Kết nối môi giới và người thuê tại Đà Nẵng",
               "Họ tên của bạn *"],
     "types": ["Nhà phố", "Phòng trọ", "Villa", "Giá nhà nước", "20 triệu", "3 triệu", "So sánh 3 căn",
-              "Hải Châu, Đà Nẵng", "1 PN · 70 m² · Hải Châu · Trống ngay"],
+              "Hải Châu, Đà Nẵng", "1 PN", "70 m²", "Hải Châu", "Trống ngay"],
     "client": ["Căn cho Lan", "2 căn chọn riêng cho bạn"],   # MOCKB 15/11: mau B bo dong phu "Chạm một căn để xem chi tiết"; "2 căn chọn riêng cho bạn" giữ
     "rented": ["Đã cho thuê", "Đã cho thuê — Môi giới có thể giới thiệu căn khác phù hợp cho bạn."],
 }

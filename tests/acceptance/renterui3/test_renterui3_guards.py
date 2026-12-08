@@ -119,6 +119,16 @@ def test_renter_text_only_gains_lines_since_renterui2():
         "return with_pronoun(BROKER_VIEWING_TEXT[kind].format(**slots), broker_id)",
         '"hub_today_debrief_sub": "为每套房留下简短备注", "hub_today_keep": "保留这些房源？",',
         '"hub_today_debrief_sub": "각 매물에 짧은 메모를 남겨 주세요", "hub_today_keep": "이 매물을 보관할까요?",',
+        # - KHOCAN2 ea4fb264 + a468437e (06/12, Khanh rà bảng review-06-12/khocan2-cau-chu.md): «kho» -> «danh mục» in the
+        #   renter's words; keys unchanged, only the word in the value.
+        '"kho_page_title": "Kho TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]",',
+        '"kho_incomplete_heading": "Tin chưa đầy đủ thông tin", "kho_loading": "Đang tìm trong kho TrueNest…",',
+        '"kho_empty_body": "Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",',
+        '"kho_error_title": "Không tải được kho", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",',
+        '"price_above": "Cao hơn giá phổ biến của khu {x}%", "btn_kho": "Xem căn trong kho",',
+        '"notice_no_offer_stock": "Chưa có môi giới nào gửi đề xuất. Kho TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].",',
+        '"hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",',
+        '"hub_today_kho_sub": "Xem trong kho TrueNest", "hub_count_homes": "{n} căn",',
     )
     removed = [line for line in removed if line.strip() not in approved_since_renterui3]
     assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])

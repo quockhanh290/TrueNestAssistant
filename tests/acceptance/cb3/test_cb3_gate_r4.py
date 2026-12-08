@@ -312,6 +312,11 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
     # RENTERTIMESACK (Khanh 02/12): notice:times_sent has its own scenes in all five languages in
     # tests/acceptance/rentertimesack (its words come from renter_text.notice_times_sent_text, not one KINDS key).
     found -= {"times_sent"}
+    # OFFERBAL e88a0812 (Khanh 07/12, section 9; ru/zh/ko 18258c8f): notice:auto_more / notice:auto_none have their own
+    # scenes in tests/acceptance/offerbal (OB5 and «nobody left to invite»).
+    found -= {"auto_more", "auto_none"}
+    # ASKQ cd017bc6 (Khanh 07/12, 42 approved codes): notice:askq_answer has its own scenes in tests/acceptance/askq.
+    found -= {"askq_answer"}
     assert found and found - set(KEYS) == set()
 
 

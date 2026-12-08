@@ -36,6 +36,11 @@ def world(h):
     return T.build_world(h)
 
 
+def _unmarked(page):
+    """Compact page text without the rent currency marks («VND» of the mau D price, «₫» of the compare table)."""
+    return page.replace("VND", "").replace("₫", "")
+
+
 def _vi_count(world, piece):
     n = T.compact(T.page(world, "multi", "vi")).count(piece)
     assert n > 0, f"vi page lost {piece!r} - harness or vi rendering changed"
@@ -55,18 +60,24 @@ RENT = {
 }
 # Old forms that must be gone (main today: "12,5 million", "12,5 백만", "12,5 百万", "12,5 млн").
 OLD = {
-    "en": ("12,5", "9,5", "million", "VND"),
+    "en": ("12,5", "9,5", "million"),       # "VND" dropped: SREDESIGN fbe29e86 draws the «VND» mark on purpose
     "ko": ("12,5", "9,5", "백만"),
     "zh": ("12,5", "9,5", "百万", "1,250万", "6,000万"),
-    "ru": ("12.5", "9.5", "млн/"),          # main: "12,5 млн / месяц" - no ₫ after млн
+    "ru": ("12.5", "9.5"),   # "млн/" dropped: SREDESIGN fbe29e86 writes «VND» 12,5 «млн / месяц» (mark before the number)
 }
 
 
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_rent_written_the_local_way_everywhere(world, lang):
-    page = T.compact(T.page(world, "multi", lang))
+    # SREDESIGN fbe29e86 (07/12, mau D): list row and detail draw the rent as a small «VND» mark + number + unit, the
+    # compare table keeps "12.5M ₫". The local number form is what SLANG2 locks, so the currency mark is taken out of
+    # the count on both sides (vi detail reads "VND" between "12,5" and "triệu" in the compact text).
+    page = _unmarked(T.compact(T.page(world, "multi", lang)))
+    vi = _unmarked(T.compact(T.page(world, "multi", "vi")))
     for key, piece in RENT[lang].items():
-        want = _vi_count(world, VI_RENT[key])
+        piece = piece.replace("₫", "")
+        want = vi.count(VI_RENT[key])
+        assert want > 0, f"vi page lost {VI_RENT[key]!r} - harness or vi rendering changed"
         assert page.count(piece) == want, (
             f"{lang} listing {key}: {piece!r} shown {page.count(piece)}x, vi shows its price {want}x")
 
@@ -102,7 +113,8 @@ def test_fees_use_local_grouping_and_dong_sign(world, lang):
         want = _vi_count(world, vi_piece)
         assert page.count(piece) == want, (
             f"{lang}: fee {piece!r} shown {page.count(piece)}x, vi shows {vi_piece!r} {want}x")
-    assert "3.500" not in page and "VND" not in page
+    # SREDESIGN fbe29e86: «VND» is now the rent mark; fees must still never be written with it.
+    assert "3.500" not in page and not re.search(r"VND/(?:kWh|m³)", page)
 
 
 # ---------------------------------------------------------------- vi unchanged (control)
@@ -187,11 +199,12 @@ def odd_page(h):
 
 @pytest.mark.parametrize("lang", ("ko", "zh"))
 def test_odd_price_rounds_half_up_q3(odd_page, lang):
-    vi = T.compact(T.get(odd_page, "vi")[1])
+    vi = _unmarked(T.compact(T.get(odd_page, "vi")[1]))      # SREDESIGN fbe29e86: «VND» mark taken out (see rent test)
     want = len(re.findall(r"12,3[45]triệu", vi))
     assert want > 0, "vi lost the 12,345,000 price - harness changed"
-    page = T.compact(T.get(odd_page, lang)[1])
-    assert page.count(ODD[lang]) == want, f"{lang}: {ODD[lang]!r} x{page.count(ODD[lang])}, vi x{want}"
+    page = _unmarked(T.compact(T.get(odd_page, lang)[1]))
+    odd = ODD[lang].replace("₫", "")
+    assert page.count(odd) == want, f"{lang}: {odd!r} x{page.count(odd)}, vi x{want}"
     assert HALF_EVEN[lang] not in page, "half-even rounding"
 
 

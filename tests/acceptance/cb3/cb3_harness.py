@@ -93,6 +93,12 @@ class Cb3World(CWorld):
         super().__init__(mp, path)
         self.clock.t = T0
         mp.setattr(time, "time", self.clock.ts)
+        # OFFERBAL e88a0812 (Khanh 07/12, section 9): two hours on with fewer than AUTO_MORE_MIN_HOMES homes the planner
+        # invites more agents and tells the renter (OB5 «notice:auto_more» / «notice:auto_none», log «auto:idle»). CB3
+        # scenes count the CB3 messages only; that rule has its own scenes in tests/acceptance/offerbal, so it is off here
+        # (same effect as the admin setting AUTO_MORE_MAX_ROUNDS = 0).
+        from db import lead_more
+        mp.setattr(lead_more, "max_runs", lambda path=None: 0)
         self.bind()
 
     def bind(self):
