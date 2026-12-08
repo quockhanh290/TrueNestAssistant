@@ -196,7 +196,11 @@ def test_viewings_add_button_hidden_on_error_and_expired(world, status):
 def test_viewings_add_button_shown_when_loaded(world, data):
     page = open_page(world, "/viewings", mocks=[(r"/api/viewings", 200, data)])
     try:
-        assert head_visible(page), "tải được (rỗng hoặc có lịch) thì có nút + Đặt lịch"
+        if data["viewings"]:
+            assert head_visible(page), "có lịch thì có nút + Đặt lịch ở đầu trang"
+        else:   # DUPBTN 07/12: rỗng thì chỉ khối rỗng giữ nút, nút đầu trang ẩn (tránh hai nút cùng việc)
+            assert not head_visible(page), "rỗng thì nút đầu trang ẩn"
+            assert ev(page, "return [...document.querySelectorAll('a[data-go=\"/viewings/new\"]')].some(vis);"), "khối rỗng còn nút Đặt lịch"
     finally:
         close(page)
 
