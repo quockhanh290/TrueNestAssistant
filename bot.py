@@ -262,6 +262,7 @@ async def _outbox_send_job(ctx):
                 lang = "vi"   # TERMSLANG: broker bot is Vietnamese only (payload language_code ignored)
                 if broker_id and row["ntype"] == "consent_ok":
                     await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
+                    await _onboard2_after_consent(ctx.bot, broker_id)   # CONSENTFIX 08/12: pronoun still empty → ask now
                 elif broker_id and row["ntype"] == "consent_fee":
                     # RECONSENT 06/12: the fee terms changed (FEEVERSION); skipped once agreed or superseded.
                     if not consent.fee_notice_due(row["payload"]):
@@ -594,20 +595,36 @@ set_new_user_start(cmd_start)  # MENUGATE: /menu /clients /contacts /phone của
 async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Step 1: welcome + pronoun choice. Only for brand-new brokers."""
     await natural_delay(update)
-    uid = update.effective_user.id
-    choices = ("anh", "chị")
-    await update.message.reply_text(
+    text, markup = _onboard2_greeting(update.effective_user.id)
+    await update.message.reply_text(text, reply_markup=markup)
+
+
+def _onboard2_greeting(uid):
+    """The welcome + pronoun question and its two buttons: one place for /start and for the consent follow-up."""
+    text = (
         f"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý AI cho môi giới cho thuê tại Đà Nẵng.\n\n"
         f"Em giúp {get_pronoun(uid)}:\n"
         "📝 Chuẩn hóa nguồn nhà (chuyển tiếp tin và ảnh cho em)\n"
         "👥 Đối chiếu khách thuê với căn, nhắc liên hệ lại\n"
         "🤝 Điều phối lịch xem và theo dõi giao dịch\n\n"
-        + PRONOUN_QUESTION,   # Khanh 05/12: nguyên văn «Em gọi anh hay chị ạ?»
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),
-            InlineKeyboardButton("Chị", callback_data="onboard2:pronoun:chi"),
-        ]]),
+        + PRONOUN_QUESTION   # Khanh 05/12: nguyên văn «Em gọi anh hay chị ạ?»
     )
+    markup = InlineKeyboardMarkup([[
+        InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),
+        InlineKeyboardButton("Chị", callback_data="onboard2:pronoun:chi"),
+    ]])
+    return text, markup
+
+
+async def _onboard2_after_consent(bot, uid):
+    """CONSENTFIX 08/12 (Khanh: «Hỏi Anh/Chị luôn»): right after a broker agrees to the terms and has not chosen a
+    pronoun yet, the existing welcome + pronoun question follows the thank-you. A broker who chose already: nothing."""
+    from db.brokers import broker_pronoun_choice
+    if broker_pronoun_choice(uid):
+        return False
+    text, markup = _onboard2_greeting(uid)
+    await bot.send_message(chat_id=uid, text=text, reply_markup=markup)
+    return True
 
 
 async def onboard2_pronoun_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -2827,6 +2844,10 @@ async def _post_init(application):
         log.exception("restoring photo question timers failed")
 
 
+DROP_WAIT_PILOTBUG_GROUP = 10   # CONSENTFIX 08/12: PILOTBUG «lệnh khác huỷ chờ»
+DROP_WAIT_HOTRO_GROUP = 11      # CONSENTFIX 08/12: HOTRO «lệnh khác huỷ chờ phiếu»
+
+
 def install_early_handlers(app):
     """Last-seen stamp (group -1, matches every update) and the web-photo disarm on commands.
 
@@ -2847,8 +2868,12 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(EDITED_PRIVATE_FILTER, reject_edited_private_message), group=-2)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
-    app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=-3)  # PILOTBUG: lệnh khác huỷ chờ
-    app.add_handler(MessageHandler(filters.COMMAND, feat_hotro.drop_wait_on_command), group=-4)     # HOTRO: lệnh khác huỷ chờ phiếu
+    # CONSENTFIX 08/12: these two only clear a wait state (they never stop anything), and each needs a group of its own.
+    # They sat in -3 and -4 beside TypeHandler(Update) gates (the consent gate and the channel scope): PTB runs only the
+    # first matching handler of a group, so PILOTBUG's COMMAND handler shadowed the consent gate for every command
+    # (/start slipped past it) and HOTRO's never ran. Groups 10 and 11 are used by nothing else; every gate has run by then.
+    app.add_handler(MessageHandler(filters.COMMAND, feat_pilotbug.drop_wait_on_command), group=DROP_WAIT_PILOTBUG_GROUP)
+    app.add_handler(MessageHandler(filters.COMMAND, feat_hotro.drop_wait_on_command), group=DROP_WAIT_HOTRO_GROUP)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 

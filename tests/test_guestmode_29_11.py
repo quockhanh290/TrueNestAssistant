@@ -270,4 +270,5 @@ def test_polling_asks_for_guest_message_and_keeps_the_old_defaults():
     allowed = {str(t.value if hasattr(t, "value") else t) for t in tg_guest.ALLOWED_UPDATES}
     assert {"message", "edited_message", "callback_query", "inline_query", "chosen_inline_result",
             "my_chat_member", "guest_message"} <= allowed
-    assert not allowed & {"chat_member", "message_reaction", "message_reaction_count"}   # Telegram's default left them out
+    assert "chat_member" in allowed                                       # GROUPJOIN 08/12: asked for on purpose
+    assert not allowed & {"message_reaction", "message_reaction_count"}   # Telegram's default left them out

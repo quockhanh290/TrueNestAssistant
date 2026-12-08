@@ -13,9 +13,10 @@ from telegram.constants import UpdateType
 from telegram.ext import TypeHandler
 
 GUEST_UPDATE = "guest_message"
-# Telegram's own default (what run_polling() asked for before) is every type except these three; keep that
-# exactly and add guest_message, which is not part of the default.
-_NOT_DEFAULT = {UpdateType.CHAT_MEMBER, UpdateType.MESSAGE_REACTION, UpdateType.MESSAGE_REACTION_COUNT}
+# Telegram's own default (what run_polling() asked for before) is every type except these; keep that and add
+# guest_message, which is not part of the default. GROUPJOIN 08/12: chat_member is asked for on purpose (the greeting
+# when a broker joins the test group, core.group_gate.on_member_update); the two reaction types stay out.
+_NOT_DEFAULT = {UpdateType.MESSAGE_REACTION, UpdateType.MESSAGE_REACTION_COUNT}
 ALLOWED_UPDATES = [t for t in Update.ALL_TYPES if t not in _NOT_DEFAULT and t != UpdateType.GUEST_MESSAGE] + [GUEST_UPDATE]
 
 

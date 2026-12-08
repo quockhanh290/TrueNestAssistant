@@ -367,7 +367,8 @@ def _warn_ops_no_group():
 # --- bot door -----------------------------------------------------------------------------------------------------
 
 def _lang(user):
-    return "en" if getattr(user, "language_code", "vi") == "en" else "vi"
+    """The broker bot speaks Vietnamese only (Khanh 08/12, same rule as TERMSLANG): Telegram's language_code is not used."""
+    return "vi"
 
 
 def pass_kwargs(bot):
@@ -452,12 +453,65 @@ async def bot_gate(update, context):
     raise ApplicationHandlerStop
 
 
+def join_welcome(uid, bot=None):
+    """GROUPJOIN (Khanh duyệt 08/12): (text, markup) of the private greeting. The address comes from the broker's own
+    pronoun choice («bạn» when none). The button opens t.me/<bot>?start=moi: Telegram sends «/start moi» in the chat,
+    which is exactly what /start does, consent gate included. No bot username known: the sentence goes without button."""
+    from core import config
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(uid)
+    text = gt.TEXTS["JOIN_WELCOME"]["vi"].replace("{Pn}", pn.capitalize()).replace("{pn}", pn)
+    username = (getattr(config, "BOT_USERNAME", "") or getattr(bot, "username", "") or "").strip().lstrip("@").strip()
+    if not username:
+        return text, None
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    button = InlineKeyboardButton(gt.TEXTS["JOIN_START_BUTTON"]["vi"], url=f"https://t.me/{username}?start=moi")
+    return text, InlineKeyboardMarkup([[button]])
+
+
+async def on_member_update(update, context):
+    """GROUPJOIN (Khanh 08/12): a chat_member update of THE test group in which someone goes from outside to inside.
+    Forget the cached «blocked» answer, record «in the group», and send ONE private greeting. Admins / test accounts,
+    other groups, leaving, and bots are ignored; a send error (the broker never opened the bot) is only logged."""
+    change = getattr(update, "chat_member", None)
+    chat = group_id()
+    if change is None or chat is None or getattr(getattr(change, "chat", None), "id", None) != chat:
+        return
+    old, new = getattr(change, "old_chat_member", None), getattr(change, "new_chat_member", None)
+    user = getattr(new, "user", None)
+    uid = getattr(user, "id", None)
+    if old is None or new is None or not isinstance(uid, int) or uid <= 0 or getattr(user, "is_bot", False):
+        return
+    if member_ok(getattr(old, "status", None), getattr(old, "is_member", None)):
+        return
+    if not member_ok(getattr(new, "status", None), getattr(new, "is_member", None)):
+        return
+    if exempt(uid):
+        return
+    clear_cache(uid)
+    try:
+        from db import group_status
+        group_status.record(uid, True)
+    except Exception:  # noqa: BLE001 - the greeting matters more than the admin-page status
+        log.warning("groupgate: status of %s not recorded", mask_id(uid), exc_info=True)
+    try:
+        text, markup = join_welcome(uid, context.bot)
+        await context.bot.send_message(chat_id=uid, text=text, reply_markup=markup, **pass_kwargs(context.bot))
+    except Exception:  # noqa: BLE001 - a broker who never opened the bot cannot be messaged (Forbidden)
+        log.info("groupgate: welcome to %s not delivered", mask_id(uid), exc_info=True)
+
+
 def install(app):
     """Group -7: before guest mode (-6), the group guard / secretary (-5), channel scope (-4), consent gate (-3).
     A TypeHandler in -6 would shadow the guest handler (one handler per group), hence its own group."""
     from telegram import Update
-    from telegram.ext import TypeHandler
+    from telegram.ext import ChatMemberHandler, TypeHandler
     app.add_handler(TypeHandler(Update, bot_gate), group=GATE_GROUP)
+    # GROUPJOIN 08/12: someone joining the test group. It must run before the consent gate (-3), which stops every
+    # update whose sender has not agreed yet (a joiner has not). Group -6 holds only guest mode, which matches guest
+    # updates alone, and a ChatMemberHandler matches chat_member alone, so neither shadows the other.
+    app.add_handler(ChatMemberHandler(on_member_update, ChatMemberHandler.CHAT_MEMBER), group=MEMBER_GROUP)
 
 
 GATE_GROUP = -7
+MEMBER_GROUP = -6
