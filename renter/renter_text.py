@@ -4031,8 +4031,8 @@ def setting_slots(template, lang):
 
 # OFFERBAL (Khanh 07/12): ten homes at a time, one home with several agents, TrueNest invites more agents by itself.
 # OB1-OB5 + «Giá thấp nhất» approved word for word in review-06-12/offer-balance-dac-ta-07-12.md section 9; the
-# three «nobody left / invited» lines approved word for word 07/12 (vi + en). Append-only. ru / zh / ko are NOT
-# translated yet: they read the English line until a reviewed translation lands (OFFERBAL_UNTRANSLATED_KEYS).
+# three «nobody left / invited» lines approved word for word 07/12 (vi + en). Append-only. ru / zh / ko approved
+# word for word 07/12 (review-06-12/offerbal-dich-ru-zh-ko-07-12.md).
 _OFFERBAL = {
     "en": {"offer_more_n": "Show {n} more homes", "offer_other_agents": "+{n} more agents · from {price}",
            "offer_agents_title": "Agents offering this home", "offer_lowest_price": "Lowest price",
@@ -4052,12 +4052,37 @@ _OFFERBAL = {
            "request_more_invited": "Đã mời thêm môi giới cho bạn. TrueNest sẽ báo khi có căn mới.",
            "request_more_nobody": "Hiện chưa còn môi giới nào khác để mời. TrueNest vẫn theo dõi và sẽ báo khi có căn"
                                   " mới."},
+    "ru": {"offer_more_n": "Показать ещё объекты: {n}", "offer_other_agents": "Ещё риелторов: {n} · от {price}",
+           "offer_agents_title": "Риелторы с этим объектом", "offer_lowest_price": "Самая низкая цена",
+           "offer_pick_agent": "Выбрать этого риелтора",
+           "notice_auto_more": "Подходящих объектов пока недостаточно, поэтому TrueNest пригласил ещё риелторов для Вас.",
+           "notice_auto_none": "Сейчас нет других риелторов с объектами, подходящими под Ваш запрос. TrueNest сообщит,"
+                               " как только появится новый объект.",
+           "request_more_invited": "Мы пригласили для Вас ещё риелторов. TrueNest сообщит, когда появятся новые объекты.",
+           "request_more_nobody": "Сейчас больше нет риелторов, которых можно пригласить. TrueNest продолжает следить и"
+                                  " сообщит, когда появится новый объект."},
+    "zh": {"offer_more_n": "再显示 {n} 套", "offer_other_agents": "另有 {n} 位经纪人 · {price} 起",
+           "offer_agents_title": "提供该房源的经纪人", "offer_lowest_price": "最低价",
+           "offer_pick_agent": "选择这位经纪人",
+           "notice_auto_more": "目前匹配的房源还不够，TrueNest 已为您邀请更多经纪人。",
+           "notice_auto_none": "目前没有其他经纪人有符合您需求的房源。有新房源时 TrueNest 会立即通知您。",
+           "request_more_invited": "已为您邀请更多经纪人。有新房源时 TrueNest 会通知您。",
+           "request_more_nobody": "目前没有其他可邀请的经纪人。TrueNest 会持续关注，有新房源时通知您。"},
+    "ko": {"offer_more_n": "{n}개 더 보기", "offer_other_agents": "중개인 {n}명 더 · {price}부터",
+           "offer_agents_title": "이 매물을 보유한 중개인", "offer_lowest_price": "최저가",
+           "offer_pick_agent": "이 중개인 선택",
+           "notice_auto_more": "맞는 매물이 아직 부족해서 TrueNest가 중개인을 더 초대했어요.",
+           "notice_auto_none": "지금은 요청하신 조건에 맞는 매물을 가진 다른 중개인이 없어요. 새 매물이 들어오면 TrueNest가 바로"
+                               " 알려 드릴게요.",
+           "request_more_invited": "중개인을 더 초대했어요. 새 매물이 들어오면 TrueNest가 알려 드릴게요.",
+           "request_more_nobody": "지금은 초대할 다른 중개인이 없어요. TrueNest가 계속 지켜보다가 새 매물이 들어오면 알려"
+                                  " 드릴게요."},
 }
 OFFERBAL_KINDS = tuple(_OFFERBAL["en"])
-OFFERBAL_UNTRANSLATED_KEYS = OFFERBAL_KINDS          # ru / zh / ko: English fallback, translation to be approved
+OFFERBAL_UNTRANSLATED_KEYS = ()          # ru / zh / ko approved word for word by Khanh 07/12
 OFFER_KINDS = OFFER_KINDS + OFFERBAL_KINDS
 KINDS = KINDS + OFFERBAL_KINDS
 _EN.update(_OFFERBAL["en"])
 _VI.update(_OFFERBAL["vi"])
 for _lang in ("ru", "zh", "ko"):
-    _TEXT[_lang].update({_key: _value for _key, _value in _OFFERBAL["en"].items() if _key not in _TEXT[_lang]})
+    _TEXT[_lang].update(_OFFERBAL[_lang])
