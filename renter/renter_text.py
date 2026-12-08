@@ -4027,3 +4027,37 @@ def setting_slots(template, lang):
             from renter import renter_notify
             out[name] = _wait_words(renter_notify.PREP_SOON_S // 60, lang)
     return out
+
+
+# OFFERBAL (Khanh 07/12): ten homes at a time, one home with several agents, TrueNest invites more agents by itself.
+# OB1-OB5 + «Giá thấp nhất» approved word for word in review-06-12/offer-balance-dac-ta-07-12.md section 9; the
+# three «nobody left / invited» lines approved word for word 07/12 (vi + en). Append-only. ru / zh / ko are NOT
+# translated yet: they read the English line until a reviewed translation lands (OFFERBAL_UNTRANSLATED_KEYS).
+_OFFERBAL = {
+    "en": {"offer_more_n": "Show {n} more homes", "offer_other_agents": "+{n} more agents · from {price}",
+           "offer_agents_title": "Agents offering this home", "offer_lowest_price": "Lowest price",
+           "offer_pick_agent": "Choose this agent",
+           "notice_auto_more": "Not enough matching homes yet, so TrueNest has invited more agents for you.",
+           "notice_auto_none": "There are no more agents with homes matching your request right now. TrueNest will tell"
+                               " you as soon as a new home comes in.",
+           "request_more_invited": "We've invited more agents for you. TrueNest will let you know when new homes arrive.",
+           "request_more_nobody": "There are no other agents to invite right now. TrueNest keeps watching and will tell"
+                                  " you when a new home comes in."},
+    "vi": {"offer_more_n": "Xem thêm {n} căn", "offer_other_agents": "+{n} môi giới khác · từ {price}",
+           "offer_agents_title": "Môi giới có căn này", "offer_lowest_price": "Giá thấp nhất",
+           "offer_pick_agent": "Chọn môi giới này",
+           "notice_auto_more": "Chưa đủ căn hợp, TrueNest đã mời thêm môi giới cho bạn.",
+           "notice_auto_none": "Hiện chưa có thêm môi giới nào có căn hợp yêu cầu của bạn. TrueNest sẽ báo ngay khi có"
+                               " căn mới.",
+           "request_more_invited": "Đã mời thêm môi giới cho bạn. TrueNest sẽ báo khi có căn mới.",
+           "request_more_nobody": "Hiện chưa còn môi giới nào khác để mời. TrueNest vẫn theo dõi và sẽ báo khi có căn"
+                                  " mới."},
+}
+OFFERBAL_KINDS = tuple(_OFFERBAL["en"])
+OFFERBAL_UNTRANSLATED_KEYS = OFFERBAL_KINDS          # ru / zh / ko: English fallback, translation to be approved
+OFFER_KINDS = OFFER_KINDS + OFFERBAL_KINDS
+KINDS = KINDS + OFFERBAL_KINDS
+_EN.update(_OFFERBAL["en"])
+_VI.update(_OFFERBAL["vi"])
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update({_key: _value for _key, _value in _OFFERBAL["en"].items() if _key not in _TEXT[_lang]})

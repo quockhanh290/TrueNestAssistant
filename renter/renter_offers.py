@@ -26,6 +26,8 @@ COLORS = ("blue", "orange", "purple", "red", "green", "teal")
 FIT_ORDER = ("price", "bedrooms", "area", "property_type", "move_in", "pets",
              "amenity", "view", "foreigner_ok", "ev", "lease")
 RENTER_PHOTO_TTL = 3600
+# OFFERBAL 07/12 (Khanh decision 1): the renter sees ten homes at a time; the server still returns every home.
+OFFER_PAGE_SIZE = 10
 
 
 def _fields(source):
@@ -513,13 +515,35 @@ def _broker_rows(row, now, photo_token=None):
         result.append({**data, "key": broker_key, "name": name, "homes": homes, "live": live,
                        "contacted": data["id"] in contacted,
                        "intent": intents.get(data["id"])})
-    _mark_units(request_id, result)
+    _mark_units(request_id, result, fields)
     return result, lang
 
 
-def _kho_units(copies, pinned):
+def _kho_units(copies, pinned, prefer_main=True, cells=None):
     """Rule I: the grouping of /kho (the admin's labels, a middle home the renter was not offered still bridges two
-    that were: the kho card holds all three); the shown copy keeps the OFFERDEDUP order (live, pinned, lowest)."""
+    that were: the kho card holds all three); the shown copy keeps the OFFERDEDUP order (live, pinned, lowest).
+
+    prefer_main=False (OFFERBAL 07/12, the offers page): the kho card's main copy (decision 54/68) no longer overrides
+    the shown copy; it is the lowest live price that is not suspect (unit_pick.offer_order), or the renter's pick.
+    Every unit also carries "others": the other agents' live copies (unit_pick.other_copies)."""
+    from geo import market
+    with market.cells_scope():      # OFFERSPEED: one read of the market for the kho and every price check
+        return _kho_units_in_scope(copies, pinned, prefer_main, cells)
+
+
+def _area_median(cells):
+    """The S6 area price of a home (geo.market_cells, the number the renter sees beside each price), or None."""
+    from geo import market_cells
+
+    def median_of(listing):
+        parsed = listing.get("parsed") or {}
+        cell = market_cells.cell_for_home(cells, parsed.get("district"), parsed.get("bedrooms"),
+                                          parsed.get("property_type"))
+        return cell["median"] if cell else None
+    return median_of
+
+
+def _kho_units_in_scope(copies, pinned, prefer_main, cells=None):
     from db import public_stock, unit_pick
     by_id = {}
     for broker_id, listing in copies:
@@ -545,17 +569,26 @@ def _kho_units(copies, pinned):
     units = []
     for item in merged:
         members = [by_id[i] for i in item["ids"] if i in by_id and by_id[i][0] not in banned]
-        if members:
-            rep = unit_pick.copy_order(members, pinned)[0]
-            ticked = [m[1]["id"] in pinned for m in members]
-            if all(ticked) or not any(ticked):   # a card asked whole, or never pinned: its main copy (decision 54)
-                main = [m for m in members if m[1]["id"] in item["cards"]]
-                rep = main[0] if main else rep
-            units.append({"copies": members, "rep": rep})
+        if not members:
+            continue
+        if not prefer_main:
+            suspect = ()
+            if len(members) > 1:     # Q3: suspect against the TrueNest market (54/68) or the area price (S6)
+                suspect = set(unit_pick.price_info(members)["suspect_prices"])
+                suspect |= set(unit_pick.suspect_against(members, _area_median(cells or [])))
+            rep = unit_pick.offer_order(members, pinned, suspect)[0]
+            units.append({"copies": members, "rep": rep, "others": unit_pick.other_copies(rep, members)})
+            continue
+        rep = unit_pick.copy_order(members, pinned)[0]
+        ticked = [m[1]["id"] in pinned for m in members]
+        if all(ticked) or not any(ticked):   # a card asked whole, or never pinned: its main copy (decision 54)
+            main = [m for m in members if m[1]["id"] in item["cards"]]
+            rep = main[0] if main else rep
+        units.append({"copies": members, "rep": rep})
     return units
 
 
-def _mark_units(request_id, brokers):
+def _mark_units(request_id, brokers, fields=None):
     """OFFERDEDUP: one real home proposed by several brokers is one unit (db.unit_pick.lowest_price_units, the rule of
     the stock page). Every home gets hidden_copy (not the shown copy), rep (the (broker, home) shown for its unit, or
     None when only locked brokers hold it), unit_skipped (any copy of the unit was skipped, D3), unit_pairs (every
@@ -569,10 +602,14 @@ def _mark_units(request_id, brokers):
     for broker in brokers:
         for home in broker["homes"]:
             where[home["listing"]["id"]] = (broker, home)
-    units = _kho_units([(broker["id"], home["listing"]) for broker, home in where.values()], pinned)
+    from geo import market_cells
+    cells = market_cells.area_cells(fields or {}) if len(where) > 1 else []     # same read as _add_price_positions
+    units = _kho_units([(broker["id"], home["listing"]) for broker, home in where.values()], pinned,
+                       prefer_main=False, cells=cells)
     for _broker, home in where.values():
-        home.update(hidden_copy=True, rep=None, unit_skipped=False, unit_pairs=set(),
+        home.update(hidden_copy=True, rep=None, unit_skipped=False, unit_pairs=set(), unit_others=[],
                     unit_joined_at=float(home.get("joined_at") or home.get("proposal_created_at") or 0))
+        home["public"]["copies"] = []
     for unit in units:
         members = [where[listing["id"]] for _, listing in unit["copies"]]
         rep_broker, rep_home = where[unit["rep"][1]["id"]]
@@ -582,6 +619,15 @@ def _mark_units(request_id, brokers):
         for _broker, home in members:
             home.update(hidden_copy=home is not rep_home, rep=(rep_broker, rep_home), unit_skipped=skipped,
                         unit_pairs=pairs, unit_joined_at=joined)
+        # OFFERBAL 2.2.2: the shown copy lists the other agents' live copies (key, agent, price), lowest first.
+        rep_home["unit_others"] = [where[listing["id"]] for _, listing in unit.get("others") or ()]
+        rep_home["public"]["copies"] = [_public_copy(broker, home) for broker, home in rep_home["unit_others"]]
+
+
+def _public_copy(broker, home):
+    public = home["public"]
+    return {"key": public["key"], "broker_key": broker["key"], "broker_name": broker["name"],
+            "price_vnd": public["price_vnd"], "price_text": public["price_text"]}
 
 
 def _add_price_positions(row, brokers, lang):
@@ -782,7 +828,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
     shown_homes = filter_homes(homes, area, price_max)
     shown_count = sum(1 for home in shown_homes if not home["gone"] and not home["skipped"])
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
-    from db import lead_priority
+    from db import lead_more, lead_priority
     request_more_result = lead_priority.can_request_more(
         row["renter_telegram_id"], row["id"], now)
     can_request_more = request_more_result.get("ok", False)
@@ -794,7 +840,8 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
         "request": {"id": row["id"], "language": lang, "status": row.get("status"),
                     "read_only": reason is not None, "reason": reason, "reason_text": reason_text,
                     "days_left": days, "can_request_more": bool(can_request_more),
-                    "can_invite_near": bool(can_invite_near)},
+                    "can_invite_near": bool(can_invite_near), **lead_more.page_flags(row["id"])},
+        "page_size": OFFER_PAGE_SIZE,
         "summary": {"brokers": len(public_brokers), "homes": len(live_homes),
                     "skipped": sum(1 for home in live_homes if home["skipped"]), "shown": shown_count,
                     "contacted": sum(1 for broker in public_brokers if broker["contacted"])},
@@ -924,10 +971,18 @@ def save_shortlist(row, keys, now):
     brokers, _ = _broker_rows(row, now)
     homes = {home["public"]["key"]: (broker, home)
              for broker in brokers for home in broker["homes"] if not home["hidden_copy"]}
+    # OFFERBAL 2.2.5: choosing an agent = ticking his copy, so the key of another agent's live copy of a shown home
+    # (its "copies") is accepted too; ticked, that copy becomes the shown copy (unit_pick.offer_order).
+    for broker, home in list(homes.values()):
+        for other in home.get("unit_others") or ():
+            homes.setdefault(other[1]["public"]["key"], other)
     if any(key not in homes or homes[key][0]["banned"] for key in keys):
         return {"error": "not_found"}, 404
     if any(homes[key][1]["gone"] for key in keys):
         return {"error": "home_unavailable"}, 409
+    units = [frozenset(homes[key][1].get("unit_pairs") or ()) or key for key in keys]
+    if len(set(units)) < len(units):           # one home, one agent: two copies of one home in one save
+        return {"error": "one_agent_per_home"}, 400
     chosen = [(homes[key][0]["id"], homes[key][1]["listing"]["id"]) for key in keys]
     counts = {}
     for broker_id, _ in chosen:

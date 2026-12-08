@@ -55,6 +55,52 @@ def copy_order(copies, pinned=()):
     return sorted(copies, key=order)
 
 
+def offer_order(copies, pinned=(), suspect_prices=()):
+    """OFFERBAL 07/12 (Khanh decision 2 + Q3): the shown-copy order of the renter's offers page. copy_order with one
+    step more: a copy whose price is suspect (decision 54/68, price_info) is never the shown copy while a copy at a
+    sound price is live. Order: live, pinned (the renter's pick wins), sound price, lowest price, smallest str(id)."""
+    pinned, suspect = set(pinned or ()), set(suspect_prices or ())
+
+    def order(pair):
+        listing = pair[1]
+        price = _price(listing)
+        return (0 if listing.get("status") in LIVE_STATUSES else 1,
+                0 if listing["id"] in pinned else 1,
+                1 if price in suspect else 0,
+                1 if price is None else 0, price or 0, str(listing["id"]))
+
+    return sorted(copies, key=order)
+
+
+def suspect_against(copies, median_of):
+    """OFFERBAL Q3: the prices of one home that are suspect against an area price: under a third or over three times
+    median_of(listing) (None = unknown, never suspect). Same level rule as price_info: a price is suspect only when
+    every copy at that price is flagged."""
+    levels = {}
+    for _broker_id, listing in copies:
+        price = _price(listing)
+        if price is None:
+            continue
+        median = median_of(listing)
+        median = Fraction(str(median)) if median else None
+        levels.setdefault(price, []).append(bool(median and (Fraction(price) > 3 * median
+                                                             or 3 * Fraction(price) < median)))
+    return sorted(price for price, flags in levels.items() if all(flags))
+
+
+def other_copies(rep, copies):
+    """OFFERBAL 2.2.2: the copies of one home shown as «other agents» of its shown copy ``rep``: live only, never the
+    shown copy's own broker (B5: two posts of one broker are not two agents), one copy per broker (his lowest), price
+    ascending (equal prices in offer_order). copies = [(broker_id, listing)] already without locked brokers."""
+    best = {}
+    for pair in copy_order(copies):
+        broker_id, listing = pair
+        if broker_id == rep[0] or listing.get("status") not in LIVE_STATUSES or _price(listing) is None:
+            continue
+        best.setdefault(broker_id, pair)
+    return sorted(best.values(), key=lambda pair: (_price(pair[1]), str(pair[1]["id"])))
+
+
 def _quality_order(pair):
     from . import listing_rules
     listing = pair[1]

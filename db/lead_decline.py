@@ -47,6 +47,15 @@ def can_decline(request_id, broker_id, path=None):
         return _lead_sent(conn, str(request_id), broker_id)
 
 
+def declined_on(conn, request_id, broker_id):
+    """is_declined on an open connection (OFFERBAL 07/12: a new round does not send the lead again to him)."""
+    try:
+        return conn.execute("SELECT 1 FROM lead_declines WHERE request_id = ? AND broker_id = ?",
+                            (str(request_id), int(broker_id))).fetchone() is not None
+    except sqlite3.OperationalError:          # table made on the first tap
+        return False
+
+
 def is_declined(request_id, broker_id, path=None):
     if not request_id or broker_id is None:
         return False

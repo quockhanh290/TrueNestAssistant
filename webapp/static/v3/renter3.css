@@ -374,3 +374,15 @@
 .r3 .tn-fr.is-changed .r3-pfx{border-color:var(--b-primary)}
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"],.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{min-width:0}
 .r3 .r3-pfx > span{flex:none}
+/* OFFERBAL 07/12 (mau C:/tmp/offerbal-mock-0707): OB2 hang phu tren dong can, khoi «Moi gioi co can nay» (OB3), OB1. */
+.r3 .r3-oc__agents{grid-column:1 / span 2;display:flex;align-items:center;gap:6px;min-width:0;font:500 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r3 .r3-oc__agents .r3-ic{width:15px;height:15px;color:var(--b-ink-3);flex:none}
+.r3 .r3-oc__agents b{font-weight:600;color:var(--b-ink)}
+.r3 .r3-agents .r3-row{min-height:64px;width:100%;text-align:left;cursor:pointer}
+.r3 .r3-agents .r3-row + .r3-row::before{left:70px}
+.r3 .r3-agents .r3-row__v{gap:12px}
+.r3 .r3-agents .r3-st{margin-top:2px;align-self:flex-start}
+.r3 .r3-agent__pr{font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink);white-space:nowrap}
+.r3 .r3-agents .r3-tick{background:transparent}
+.r3 .r3-agents .r3-tick--on{background:var(--b-primary)}
+.r3 .r3-agents__note{margin:8px 6px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}

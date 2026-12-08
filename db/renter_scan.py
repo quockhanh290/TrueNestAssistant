@@ -204,7 +204,10 @@ def _enqueue_current_lead(request_id, broker_id, items, refusal, expected_update
                 old_round = int(json.loads(existing["payload"] or "{}").get("round") or 1)
             except (TypeError, ValueError):
                 old_round = 1
-        if existing and old_round < int(payload["round"]):
+        from . import lead_decline
+        if existing and old_round < int(payload["round"]) and lead_decline.declined_on(conn, request_id, broker_id):
+            cur = None          # OFFERBAL 07/12: he said «Không có căn hợp»; a new round does not send it again
+        elif existing and old_round < int(payload["round"]):
             cur = conn.execute(
                 "UPDATE send_queue SET payload=?,status='queued',attempts=0,next_try_at=?,"
                 " sent_at=NULL,attempted_at=NULL WHERE id=?",
