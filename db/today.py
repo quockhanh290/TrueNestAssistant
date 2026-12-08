@@ -156,6 +156,10 @@ def stale_listing_count(broker_id, *, now=None, path=None):
     return len(listings_to_refresh(broker_id, limit=None, now=now, path=path))
 
 
+# MISSINGLIST 08/12: from two listings up, the Today line opens the filtered list instead of the first row.
+MISSING_LIST_TARGET = "/listings?filter=missing"
+
+
 def incomplete_listings_for(broker_id):
     rows = list_broker_listings(broker_id, limit=100000,
                                 statuses=PUBLISHED_LISTING_STATUSES)
@@ -340,7 +344,8 @@ def _today_slots(broker_id, now_vn, now_ts, slots):
         items.append({"kind": "missing_info",
                       "label": f"{len(incomplete)} căn thiếu thông tin",
                       "sub": "",
-                      "target": f"/listings/{row['id']}/edit?field={missing[0]['field']}",
+                      "target": (f"/listings/{row['id']}/edit?field={missing[0]['field']}"
+                                 if len(incomplete) == 1 else MISSING_LIST_TARGET),
                       "listing_id": row["id"], "field": missing[0]["field"]})
     if len(items) >= slots:
         return items

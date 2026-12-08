@@ -232,10 +232,18 @@
       '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (extra && extra.left3 !== undefined ? '' : amenityLine(l)) + '</span>' +
       '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' + age + '</span>';
   }
+  /* MISSINGLIST 08/12: nhãn «Thiếu: giá thuê, ảnh» (máy chủ trả item.missing = [{field,label}]); chạm dòng mở ô thiếu đầu tiên. */
+  function missingText(l) {
+    var m = Array.isArray(l.missing) ? l.missing : [];
+    if (!m.length) return '';
+    return 'Thiếu: ' + m.map(function (x) { var t = String(x.label || x.field || ''); return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ');
+  }
   function listRow(l, extra) {
     var st = UI.listingStatus(l), id = String(l.id);
-    var left3 = l.possible_duplicate ? dupChip(l.possible_duplicate) : undefined;
-    return '<a class="v3-lr' + (st.quiet ? ' is-rented' : '') + '" data-id="' + esc(id) + '" href="' + U3.href('/listings/' + id) + '" data-go="/listings/' + esc(id) + '">' +
+    var mt = missingText(l);
+    var left3 = mt ? '<span class="v3-st3 v3-late v3-miss">' + esc(mt) + '</span>' : l.possible_duplicate ? dupChip(l.possible_duplicate) : undefined;
+    var to = mt ? '/listings/' + id + '/edit?field=' + encodeURIComponent(l.missing[0].field) : '/listings/' + id;
+    return '<a class="v3-lr' + (st.quiet ? ' is-rented' : '') + '" data-id="' + esc(id) + '" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' +
       rowInner(l, st, { left3: left3 }) + '</a>';
   }
   function pickRow(l, on, bad, left3) {
@@ -257,7 +265,7 @@
   App.route('/listings', 'Căn hộ', function (ctx) {
     var el = ctx.el;
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
-    var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, flag: '', ids: batchIds.join(','), batchCount: batchIds.length };
+    var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, flag: '', filter: String((ctx.query || {}).filter || '') === 'missing' ? 'missing' : '', ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
     var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = false, staleIds = {}, staleCount = 0, sendEmptyTitle = '';
     /* Trạng thái tập gửi được: 'loading' | 'ready' | 'error' (sendErr giữ lỗi để hiện khối lỗi / hết phiên 401). */
@@ -353,7 +361,7 @@
       }
       return c;
     }
-    function anyFilter() { return !!state.ids || !!state.status || !!state.flag || state.pet || activeChips().length > 0 || !!state.q.trim(); }
+    function anyFilter() { return !!state.filter || !!state.ids || !!state.status || !!state.flag || state.pet || activeChips().length > 0 || !!state.q.trim(); }
     var groupCounts = null, statusCounts = null, chipCounts = null;
     /* "Tất cả" = tổng status_counts (mỗi căn đúng một trạng thái). KHÔNG cộng status_group_counts: các nhóm chồng nhau (inactive chứa rented). */
     function allCount() {
@@ -365,6 +373,11 @@
     function view() { return state.flag ? items.filter(function (l) { return l[state.flag] === true; }) : items; }
     function renderChips() {
       var h = '';
+      if (state.filter) {
+        chipsEl.innerHTML = chip('Thiếu thông tin', { on: true, x: true, attrs: 'id="missing-clear" aria-label="Bỏ lọc Thiếu thông tin"' });
+        badgeEl.hidden = true;
+        return;
+      }
       if (state.ids) {
         h += chip('Đang xem ' + state.batchCount + ' căn được gửi', { on: true }) +
           chip('Bỏ lọc', { attrs: 'id="ids-clear" aria-label="Bỏ lọc danh sách căn được gửi"' });
@@ -410,6 +423,12 @@
       var b = e.target.closest('.v3-chip'); if (!b) return;
       var refetch = true;
       PF.haptic.select();
+      if (b.id === 'missing-clear') {
+        state.filter = '';
+        PF.clearQuery('filter');
+        renderChips(); reload();
+        return;
+      }
       if (b.id === 'ids-clear') {
         state.ids = ''; state.batchCount = 0;
         PF.clearQuery('ids');
@@ -482,7 +501,7 @@
       return {
         q: state.q.trim(), status: state.status, bedrooms: state.bedrooms, district: state.district,
         min_price: state.minPrice ? Number(state.minPrice) * 1e6 : '', max_price: state.maxPrice ? Number(state.maxPrice) * 1e6 : '',
-        pet_friendly: state.pet ? 'true' : '', ids: state.ids, limit: PAGE, offset: offset || 0
+        pet_friendly: state.pet ? 'true' : '', ids: state.ids, filter: state.filter, limit: PAGE, offset: offset || 0
       };
     }
     function selHead() {
