@@ -25,7 +25,7 @@ def sponsored_state(tg_id, lang):
     return ({"show": sponsor_offers.enabled(), "on": sponsor_offers.opted_in(tg_id)},
             {kind: renter_text.get(kind, lang) for kind in
              ("sponsored_optin", "sponsored_note", "sponsored_privacy", "sponsored_what", "sponsored_what_link",
-             "sponsored_label", "sponsored_title")})
+             "sponsored_label", "sponsored_title", "sponsored_privacy_group")})
 
 
 def post_sponsored(tg_id, body, now=None):

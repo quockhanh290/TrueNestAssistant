@@ -1108,9 +1108,10 @@ for _lang, _translations in _NEAR_TRANSLATIONS.items():
 
 # SPONSOR2 (07/12/2026): sponsored homes. Vietnamese is approved verbatim by Khanh (07/12); en/ru/zh/ko are DRAFTS.
 SPONSORED_KINDS = ("sponsored_label", "sponsored_title", "sponsored_optin", "sponsored_note", "sponsored_privacy",
-                   "sponsored_what", "sponsored_what_link")
+                   "sponsored_what", "sponsored_what_link", "sponsored_privacy_group")
 _SPONSORED_TEXT = {
     "vi": {
+        "sponsored_privacy_group": "Quyền riêng tư",
         "sponsored_what_link": "Căn tài trợ là gì?",
         "sponsored_label": "Tài trợ",
         "sponsored_title": "Căn tài trợ",
@@ -1124,6 +1125,7 @@ _SPONSORED_TEXT = {
                            "chọn được bất cứ lúc nào ở Riêng tư & hồ sơ."),
     },
     "en": {
+        "sponsored_privacy_group": "Privacy",
         "sponsored_what_link": "What are sponsored homes?",
         "sponsored_label": "Sponsored",
         "sponsored_title": "Sponsored homes",
@@ -1137,6 +1139,7 @@ _SPONSORED_TEXT = {
                            "your regular suggestions. You can turn them off any time in Privacy & profile."),
     },
     "ru": {
+        "sponsored_privacy_group": "Конфиденциальность",
         "sponsored_what_link": "Что такое рекламные объекты?",
         "sponsored_label": "Реклама",
         "sponsored_title": "Рекламные объекты",
@@ -1150,6 +1153,7 @@ _SPONSORED_TEXT = {
                            "можно в любой момент в разделе «Конфиденциальность и профиль»."),
     },
     "zh": {
+        "sponsored_privacy_group": "隐私权限",
         "sponsored_what_link": "什么是赞助房源？",
         "sponsored_label": "赞助",
         "sponsored_title": "赞助房源",
@@ -1161,6 +1165,7 @@ _SPONSORED_TEXT = {
                            "您可随时在“隐私与资料”中关闭。"),
     },
     "ko": {
+        "sponsored_privacy_group": "개인정보 권한",
         "sponsored_what_link": "광고 매물이란?",
         "sponsored_label": "광고",
         "sponsored_title": "광고 매물",

@@ -1,7 +1,7 @@
 /* SPONSOR2 07/12: nhan «Tai tro» (cam dac) + man chon can quang cao cua moi gioi. Mau chi qua token (khong ma hex). */
 .v3-sponsor-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 10px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font:600 12px/16px var(--f-body);white-space:nowrap}
 .v3-sponsor-head{display:flex;align-items:center;gap:8px;margin:24px 4px 8px;font:600 17px/22px var(--f-body);color:var(--b-ink)}
-.v3-sponsor-head svg{flex:none;color:var(--b-primary)}
+.v3-sponsor-head svg{flex:none;color:var(--acc-purple)}
 .r3 .v3-sponsor-what,.v3-sponsor-what{display:inline-block;margin:4px 4px 8px;padding:0;border:0;background:transparent;color:var(--b-link);font:500 14px/20px var(--f-body);text-decoration:none;cursor:pointer}
 .v3-sponsor-grp{margin:18px 6px 8px;font:600 14px/20px var(--f-body);color:var(--b-ink-2)}
 .v3-sponsor-what-body{margin:0 4px 12px;padding:12px 14px;border-radius:14px;background:var(--b-surface);color:var(--b-ink-2);font:400 14px/20px var(--f-body)}
