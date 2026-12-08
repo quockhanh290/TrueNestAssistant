@@ -473,8 +473,11 @@
     }
     function render() {
       renderChips();
+      addBtn.hidden = selectMode;
       if (!view().length) {
         var filtered = anyFilter();
+        /* DUPBTN 07/12: kho trống không bộ lọc -> khối rỗng đã có nút Thêm căn, ẩn nút + ở đầu trang. */
+        if (!filtered && !selectMode) addBtn.hidden = true;
         listEl.__tnHtml = null;
         listEl.innerHTML = filtered
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
@@ -532,7 +535,7 @@
         if (my !== seq) return;
         loading = false;
         if (quiet) { UI.toast(UI.errorText(e)); throw e; }
-        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
+        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); addBtn.hidden = selectMode; throw e;
       });
     }
     function loadMore() {
