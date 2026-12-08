@@ -133,6 +133,7 @@ def test_booking_from_the_form_hides_it_and_booking_again_after_cancel_is_possib
     form.locator("[data-day]:not([data-band]):not([disabled])").first.click()
     form.locator("[data-band]:visible:not([disabled])").first.click()
     form.locator('[data-channel="call"]').click()  # VIEWINGTIME 1a: khach phai chon kenh
+    form.locator('input[name="consent"]').check()  # RCONSENT C14: khach phai tich o dong y
     form.locator('button[type="submit"]').click()
     site.page.locator('[data-bk-card="pending"]').wait_for(state="visible")
     assert form_hidden(site) and no_bar(site)

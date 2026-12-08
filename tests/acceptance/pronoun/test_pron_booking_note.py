@@ -48,7 +48,7 @@ def test_no_time_booking_note_uses_page_owners_word(fresh):
         status, body = web_call("POST", f"/s/{token}/book", {
             "listing_id": lid, "name": "Lan", "phone": f"09051234{i:02d}",
             "preferred_date": day, "band": "evening",
-            "contact_channel": "call"}, uid)  # /s/ bookings now need a contact channel (channel_required)
+            "contact_channel": "call", "consent": True}, uid)  # /s/ bookings now need a contact channel (channel_required)
         assert status == 200 and body.get("viewing_id"), (p, status, body)
         note = db.get_viewing(body["viewing_id"])["notes"]
         assert "chưa chọn giờ" in note, (p, note)

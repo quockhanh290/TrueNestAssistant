@@ -72,7 +72,7 @@ def book(h, date, band=None, phone="0911222333", name="Khách Buổi"):
     share._rate_hits.clear()
     # VIEWINGTIME 1a (Khanh quyết 03/12): /s/ bắt chọn kênh, không còn mặc định «Gọi».
     body = {"listing_id": h.lid, "name": name, "phone": phone, "lang": "vi", "preferred_date": date,
-            "contact_channel": "call"}
+            "contact_channel": "call", "consent": True}
     if band:
         body["band"] = band
     status, res = h.web("POST", f"/s/{h.token}/book", body)
@@ -153,7 +153,7 @@ def test_date_only_booking_is_refused_band_required(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     status, res = h.web("POST", f"/s/{h.token}/book", {
         "listing_id": h.lid, "name": "Khách Buổi", "phone": "0911222333", "lang": "vi",
-        "preferred_date": "2026-11-12", "contact_channel": "call"})  # kênh đủ để chỉ thiếu buổi
+        "preferred_date": "2026-11-12", "contact_channel": "call", "consent": True})  # kênh đủ để chỉ thiếu buổi
     assert status == 400 and res.get("error") == "band_required", (status, res)
     assert db.list_viewings(OWNER, upcoming_only=False) == []
 

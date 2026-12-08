@@ -41,7 +41,7 @@ def _book_in_bot(h, tg=TG, lid=None, token=None):
     lid = lid or listing("FLOWFIXC Toa A")
     token = token or share_page([lid])
     body = {"listing_id": lid, "name": "Khach Thu", "phone": PHONE, "note": "", "contact_channel": "zalo",
-            "preferred_date": DAY, "band": BAND, "lang": "en"}
+            "preferred_date": DAY, "band": BAND, "lang": "en", "consent": True}
     _IP[0] += 1          # the page's rate limiter is per process and per address
     ip = f"10.9.{_IP[0] // 250}.{_IP[0] % 250 + 1}"
     payload, status = _in_thread(lambda: share.handle_booking(token, body, ip, telegram_user_id=tg))

@@ -179,7 +179,7 @@ def test_control_vietnamese_link_is_unchanged(h):
 # ---------------------------------------------------------------- replies
 def _past_booking(lang=None):
     body = {"listing_id": None, "name": "John Smith", "phone": "0905123999",
-            "preferred_date": "2026-01-02", "note": ""}
+            "preferred_date": "2026-01-02", "note": "", "consent": True}
     if lang:
         body["lang"] = lang
     return body
@@ -197,7 +197,7 @@ def test_booking_reply_on_an_english_page_is_english(h):
 
 def test_bad_input_reply_on_an_english_page_is_english(h):
     token = _share(h, "en")
-    s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "", "phone": "1", "lang": "en"})
+    s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "", "phone": "1", "lang": "en", "consent": True})
     assert s == 400, reply
     assert reply.get("message") and vietnamese_words(reply["message"]) == [], reply
     assert reply.get("error_vi"), reply                      # kept for old pages
@@ -205,7 +205,7 @@ def test_bad_input_reply_on_an_english_page_is_english(h):
 
 def test_control_bad_input_reply_without_lang_stays_vietnamese(h):
     token = _share(h, "en")
-    s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "", "phone": "1"})
+    s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "", "phone": "1", "consent": True})
     assert s == 400 and vietnamese_words(reply["error_vi"]), reply
 
 
@@ -217,7 +217,7 @@ def test_control_broker_notice_of_an_english_booking_stays_vietnamese(h):
     s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "John Smith",
                                                    "phone": "0905123999", "preferred_date": day,
                                                    "contact_channel": "call", "band": "morning",  # UX-FIX2 §2: bắt chọn buổi
-                                                   "lang": "en"})
+                                                   "lang": "en", "consent": True})
     assert s == 200, reply
     cursor = len(h.outbox)
     h.flush_outbox()

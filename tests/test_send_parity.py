@@ -35,7 +35,10 @@ def _reset_db_file():
 
 
 @pytest.fixture(autouse=True)
-def fresh_db():
+def fresh_db(monkeypatch):
+    # Tests below set config.WEBAPP_URL directly; monkeypatch puts the old value back afterwards so the
+    # address does not leak into later tests in the same worker (e.g. /s/ og:image turning absolute).
+    monkeypatch.setattr(config, "WEBAPP_URL", config.WEBAPP_URL)
     if os.path.exists(config.DB_PATH):
         _reset_db_file()
     db.init_db()
@@ -168,7 +171,7 @@ def test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_dedu
     # UX-FIX2 §2: bắt chọn buổi (ngày cố định đã qua nên không còn dùng được; ngày +2 và buổi sáng hợp lệ).
     payload = {"name": "Lan", "phone": "0905000000", "listing_id": lid,
                "preferred_date": (db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
-               "band": "morning", "contact_channel": "call"}  # VIEWINGTIME 1a: bắt chọn kênh
+               "band": "morning", "contact_channel": "call", "consent": True}  # VIEWINGTIME 1a: bắt chọn kênh
     result, status = public_share.handle_booking(token, payload, client_ip="rs-booking")
     assert status == 200 and result["ok"]
     viewings = db.client_viewings(cid)

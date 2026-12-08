@@ -884,8 +884,6 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}"{name_value} required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           {phone_note}
-          <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{t("consent_label")} <a href="/legal/privacy?lang={lang}" target="_blank" rel="noopener">{t("consent_link")}</a></span></label>
-          <small class="field-error" data-error="consent"></small>
           <div class="sec__h sec__h--gap"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
               f'<button type="button" class="chip" data-channel="{ch}"'
@@ -893,6 +891,8 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
               for ch in share_db.CONTACT_CHANNELS)}</div>
           <small class="field-error" data-error="contact_channel"></small>
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
+          <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{t("consent_label")} <a href="/legal/privacy?lang={lang}" target="_blank" rel="noopener">{t("consent_link")}</a></span></label>
+          <small class="field-error" data-error="consent"></small>
           <button type="submit" class="btn btn--block">{t("send")}</button>
           <div class="form-msg" role="status"></div>
         </div>
@@ -1329,14 +1329,14 @@ function submitBooking(form){
   out.className='form-msg';out.textContent='';
   if(!(fd.get('name')||'').trim()){form.querySelector('[data-error="name"]').textContent=msg('name');return;}
   if(phone.replace(/[^0-9]/g,'').length<8){form.querySelector('[data-error="phone"]').textContent=msg('phone');return;}
-  var consent=form.querySelector('input[name="consent"]');
-  if(!consent||!consent.checked){form.querySelector('[data-error="consent"]').textContent=msg('consent_required');return;}
   var ch=form.querySelector('[data-channel][aria-checked="true"]');
   var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'',lang:document.documentElement.lang,consent:true};
   var band=form.querySelector('[data-band][aria-pressed="true"]');
   var lack=false;
   if(!band){var be=form.querySelector('[data-error="band"]');if(be){be.textContent=msg('band');}lack=true;}
   if(!ch){form.querySelector('[data-error="contact_channel"]').textContent=msg('channel_required');lack=true;}
+  var consent=form.querySelector('input[name="consent"]');
+  if(!consent||!consent.checked){form.querySelector('[data-error="consent"]').textContent=msg('consent_required');lack=true;}
   if(lack){return;}
   if(band){body.preferred_date=band.dataset.day;body.band=band.dataset.band;}
   out.textContent=msg('sending');

@@ -51,7 +51,7 @@ def book(h, date="2026-12-05", band="evening", channel="zalo", listing_id=None, 
     import share
     share._rate_hits.clear()
     body = {"listing_id": listing_id or h.lid, "name": "Khách Giờ", "phone": PHONE, "lang": "vi",
-            "preferred_date": date, "band": band, "contact_channel": channel}
+            "preferred_date": date, "band": band, "contact_channel": channel, "consent": True}
     status, res = h.web("POST", f"/s/{token or h.token}/book", body)
     assert status == 200 and isinstance(res, dict) and res.get("ok"), (status, res)
     return res["viewing_id"]

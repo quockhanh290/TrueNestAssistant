@@ -90,7 +90,7 @@ def test_r7_past_date_uses_same_public_reason(monkeypatch, tmp_path):
     past = (db.vntime.today() - dt.timedelta(days=1)).isoformat()
     body, status = share.handle_booking(token, {
         "name": "Lan", "phone": "0901234567", "listing_id": lid,
-        "preferred_date": past, "band": "morning", "contact_channel": "call",  # VIEWINGTIME 1a: test kiểm lý do ngày, không kiểm kênh
+        "preferred_date": past, "band": "morning", "contact_channel": "call", "consent": True,  # VIEWINGTIME 1a: test kiểm lý do ngày, không kiểm kênh
     })
     # UX-FIX2 §2: bắt chọn buổi (ngày đã qua nay là band_out_of_range, cùng một câu công khai cho cả error_vi và message).
     assert status == 400

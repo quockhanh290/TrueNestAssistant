@@ -94,7 +94,7 @@ def test_detail_view_is_logged_as_stock_page_not_as_a_sent_page(app):
 def _book_body(**over):
     import datetime
     from db import vntime
-    body = {"listing_id": "L1", "name": "Lan", "phone": "0901111111", "band": "morning", "contact_channel": "call",
+    body = {"listing_id": "L1", "name": "Lan", "phone": "0901111111", "band": "morning", "contact_channel": "call", "consent": True,
             "preferred_date": (vntime.today() + datetime.timedelta(days=2)).isoformat()}
     body.update(over)
     return body
