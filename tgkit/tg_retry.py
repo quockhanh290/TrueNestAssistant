@@ -30,6 +30,16 @@ READ_TIMEOUT = 10.0
 WRITE_TIMEOUT = 10.0
 POOL_TIMEOUT = 3.0
 POOL_SIZE = 256  # same as PTB's builder default
+# RANUT 08/12: httpx drops an idle connection after 5 s by default, so a reply sent after a pause opened
+# a new TCP+TLS connection to Telegram -- and from the VPS a handshake now and then stalls 5-20 s
+# (08/12: renter /me answered after >20 s, "retry 1/3" on TimedOut in the same minute). Telegram keeps
+# an idle connection at least 240 s (measured 08/12 from the VPS), so keep ours 110 s.
+KEEPALIVE_EXPIRY = 110.0
+
+
+def _keepalive_kwargs():
+    import httpx
+    return {"limits": httpx.Limits(max_connections=POOL_SIZE, keepalive_expiry=KEEPALIVE_EXPIRY)}
 
 _sleep = asyncio.sleep  # tests replace it
 _bot_kind = None
@@ -132,4 +142,5 @@ def make_request():
         bot_health.start_tracking(_bot_kind)
     return RetryingHTTPXRequest(bot_kind=_bot_kind, connection_pool_size=POOL_SIZE,
                                 read_timeout=READ_TIMEOUT, write_timeout=WRITE_TIMEOUT,
-                                connect_timeout=CONNECT_TIMEOUT, pool_timeout=POOL_TIMEOUT)
+                                connect_timeout=CONNECT_TIMEOUT, pool_timeout=POOL_TIMEOUT,
+                                httpx_kwargs=_keepalive_kwargs())
