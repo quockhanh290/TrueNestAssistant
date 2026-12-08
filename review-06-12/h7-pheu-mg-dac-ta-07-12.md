@@ -171,3 +171,34 @@ Bản tin chỉ tiếng Việt như hiện nay (tin bot sang tiếng Anh là vi�
 2. Ngưỡng "xem nhiều": 5 lượt mở / 7 ngày được không?
 3. Giữ quy tắc "chỉ tổng theo MG và theo căn, không theo từng khách" tới khi luật sư trả lời?
 4. Có đo cổng "≥30% MG xem ≥2 lần/tuần" theo lượt mở Dashboard + bấm nút trong bản tin không?
+
+---
+
+## 8. Quyết định của Khanh (07/12, qua điều phối, nguyên văn lựa chọn)
+
+1. Bản tin: «Free + Premium».
+2. Ngưỡng: «≥5 lượt mở/7 ngày».
+3. Pháp lý: «Chỉ hiện nếu khách đó là khách của môi giới thôi».
+4. «Duyệt, giao code». Đo cổng bằng lượt mở Dashboard + lượt bấm nút trong bản tin. Dòng căn phải bấm được.
+
+### 8.1 Chi tiết theo khách (từ ý 3)
+
+- Một lượt mở / bấm được gắn **tên khách** khi và chỉ khi: link /s/ có gắn khách (`share_pages.client_id`),
+  khách đó nằm trong danh sách khách của **chính** MG tạo link (`clients.broker_id` = MG của link),
+  và khách **không** do TrueNest chuyển tới (`clients.source` khác `renter_bot`).
+- Mọi lượt khác (trang /m/, link không gắn khách, khách TrueNest chuyển tới, kho, liên MG) chỉ cộng vào tổng.
+- Dashboard thêm nhóm «Khách của bạn đã mở link» dưới danh sách căn: tối đa 3 dòng khách theo lần mở
+  gần nhất trong khoảng đang chọn; dòng = avatar chữ cái + tên + «Mở n lần · bấm liên hệ m lần» + cột phải
+  thời gian lần mở cuối; chạm dòng mở chi tiết khách (trang chính → Dashboard → dòng = 2 chạm).
+- Dòng căn «xem nhiều, chưa ai đặt lịch» chạm mở chi tiết căn (2 chạm).
+- Bản tin sáng giữ chỉ tổng (không nêu tên khách trong tin đẩy) tới khi Khanh nói khác.
+
+### 8.2 Câu mới / câu đổi chữ — NHÁP, chờ duyệt nguyên văn trước khi gộp
+
+| Chỗ | Tiếng Việt | English |
+|---|---|---|
+| Tiêu đề nhóm khách | Khách của {bạn} đã mở link | Your clients who opened links |
+| Dòng khách, hàng 2 | Mở {n} lần · bấm liên hệ {m} lần | Opened {n}× · {m} contact taps |
+| Chú thích cuối khối (THAY câu cũ) | Tên chỉ hiện với khách {bạn} tự thêm và gửi link. Lượt khác chỉ đếm số, không biết ai xem. Không tính lượt {bạn} mở từ mini app. | Names show only for clients you added and sent a link to. Other opens are counts only. Your own opens from the mini app are not counted. |
+
+Code dùng các câu này qua một chỗ duy nhất để đổi chữ không đụng logic.
