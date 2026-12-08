@@ -40,6 +40,9 @@
   function hasKeys(entry) { return !!(entry && entry.route && entry.route.c && entry.route.c.keys.length > 0); }
   function rootBelow(entry) {
     var found = null;
+    /* WIDE-REFRESH 08/12: dòng của danh sách trỏ sang route ngoài tiền tố (Lịch xem › Chờ chốt: yêu cầu khách thuê mở
+       /pick/:id) vẫn là chi tiết của danh sách đã mở nó; trước đây danh sách trái biến mất, /pick chiếm cả khung. */
+    if (entry.listParent && entry.listParent !== entry && stack.indexOf(entry.listParent) >= 0) return entry.listParent;
     if (isAdminPath(entry.path)) {
       var aroot = adminListRoot(entry.path);
       if (!aroot || aroot === entry.path) return null;
@@ -387,6 +390,24 @@
     if (enabled && empty && top() === list && stack.length === 1) scheduleAutoOpen(list);
   }
 
+  /* WIDE-REFRESH 08/12 (lỗi 2): show() chỉ nạp lại trang TRÊN CÙNG khi dữ liệu đã đổi (reloadStale). Ở điện thoại danh
+     sách được show() lại khi quay về nên luôn mới; ở màn rộng danh sách nằm ở ô trái cạnh chi tiết, không bao giờ là
+     trang trên cùng, nên sửa giá / xác nhận lịch ở chi tiết xong danh sách vẫn hiện số cũ. api2.js báo mỗi lệnh ghi
+     thành công qua TrueNestAPI.onWrite; ở đây gom lại một nhịp (để trang ghi xong tự điều hướng trước) rồi nạp lại
+     yên lặng (giữ nội dung, không khung đang tải) mọi trang đang hiện mà không phải trang trên cùng. */
+  var listRefreshTimer = 0;
+  function refreshVisibleLists() {
+    if (listRefreshTimer) return;
+    listRefreshTimer = root.setTimeout(function () {
+      listRefreshTimer = 0;
+      if (!shellOn()) return;
+      var cur = top();
+      stack.forEach(function (s) {
+        if (s !== cur && !s.el.hidden && s.el.getAttribute('data-pane') === 'list') root.TrueNestUI.reloadStale(s.el);
+      });
+    }, 0);
+  }
+
   function leave() {
     var e = top(); if (!e) return;
     e.scrollY = root.pageYOffset || 0;
@@ -562,7 +583,9 @@
       while (top() !== list) drop(stack.pop());
       PF.replace(parsed.path, { i: stack.length });
       if (Object.keys(parsed.query).length && PF.replaceQuery) PF.replaceQuery(parsed.path, parsed.query, { i: stack.length });
-      stack.push(mount(parsed.path, parsed.query));
+      var child = mount(parsed.path, parsed.query);
+      child.listParent = list;
+      stack.push(child);
       show();
     },
     /** Màn rộng: đóng khung chi tiết đang mở cạnh danh sách `path` để danh sách thành trang trên cùng (nút đáy của nó
@@ -609,6 +632,7 @@
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
       var renterPath = isRenterPath(path);
+      if (root.TrueNestAPI) root.TrueNestAPI.onWrite = refreshVisibleLists;
       if (!renterPath && root.TrueNestAPI) {
         /* FEEBLOCK: a 403 terms_required from send/hold/confirm opens the terms screen; after agreeing the broker goes back. */
         root.TrueNestAPI.onTermsRequired = function () {
