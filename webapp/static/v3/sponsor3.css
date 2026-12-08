@@ -1,8 +1,9 @@
 /* SPONSOR2 07/12: nhan «Tai tro» (cam dac) + man chon can quang cao cua moi gioi. Mau chi qua token (khong ma hex). */
 .v3-sponsor-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 10px;border-radius:999px;background:var(--b-primary);color:var(--b-on-primary);font:600 12px/16px var(--f-body);white-space:nowrap}
-.v3-sponsor-head{display:flex;align-items:center;gap:8px;margin:24px 4px 8px;font:600 20px/26px var(--f-body);color:var(--b-ink)}
+.v3-sponsor-head{display:flex;align-items:center;gap:8px;margin:24px 4px 8px;font:600 17px/22px var(--f-body);color:var(--b-ink)}
 .v3-sponsor-head svg{flex:none;color:var(--b-primary)}
-.v3-sponsor-what{display:inline-block;margin:0 4px 8px;padding:0;border:0;background:transparent;color:var(--b-link);font:500 14px/20px var(--f-body);text-decoration:underline;cursor:pointer}
+.r3 .v3-sponsor-what,.v3-sponsor-what{display:inline-block;margin:4px 4px 8px;padding:0;border:0;background:transparent;color:var(--b-link);font:500 14px/20px var(--f-body);text-decoration:none;cursor:pointer}
+.v3-sponsor-grp{margin:18px 6px 8px;font:600 14px/20px var(--f-body);color:var(--b-ink-2)}
 .v3-sponsor-what-body{margin:0 4px 12px;padding:12px 14px;border-radius:14px;background:var(--b-surface);color:var(--b-ink-2);font:400 14px/20px var(--f-body)}
 .v3-sponsor-box{display:flex;align-items:flex-start;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;background:var(--b-surface);color:var(--b-ink)}
 .v3-sponsor-box input[type=checkbox]{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--b-primary)}
@@ -11,7 +12,9 @@
 [data-sponsor] .v3-sp__sk{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 [data-sponsor] .v3-sp__sk i{display:block;border-radius:16px;background:var(--b-surface-2)}
 [data-sponsor] .v3-sp__req{display:flex;align-items:center;gap:12px;margin:8px 0 12px;padding:14px;border-radius:20px;background:var(--b-surface);color:var(--b-ink)}
-[data-sponsor] .v3-sp__req b{font:600 16px/22px var(--f-body)}
+[data-sponsor] .v3-sp__reqt{display:flex;flex-direction:column;min-width:0}
+[data-sponsor] .v3-sp__req b{font:600 15px/20px var(--f-body)}
+[data-sponsor] .v3-sp__reqt span{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 [data-sponsor] .v3-sp__ava{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-primary)}
 [data-sponsor] .v3-sp__bal{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px;color:var(--b-ink-2);font:500 14px/20px var(--f-body)}
 [data-sponsor] .v3-sp__bal b{color:var(--b-ink);font:700 16px/22px var(--f-num);font-variant-numeric:tabular-nums}
@@ -33,3 +36,11 @@
 .r3 .v3-sponsor-hero{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px}
 .r3 .v3-sponsor-hero .r3-hero__st{position:static}
 .r3 .r3-lr__side .v3-sponsor-tag{margin-top:4px;align-self:flex-end}
+.v3-sponsor-box--sw{align-items:center;justify-content:space-between}
+.v3-sponsor-box--sw > span{flex:1;min-width:0;margin:0}
+.v3-sponsor-sw{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:46px!important;height:28px!important;margin:0!important;border-radius:14px;background:var(--b-line);cursor:pointer;transition:background .15s}
+.v3-sponsor-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--b-surface);box-shadow:var(--b-shadow);transition:left .15s}
+.v3-sponsor-sw:checked{background:var(--b-open)}
+.v3-sponsor-sw:checked::after{left:21px}
+.r3 .v3-sponsor-row .r3-lr__side{gap:4px}
+.view:has([data-sponsor]) .actionbar{border-top:1px solid var(--b-line)}

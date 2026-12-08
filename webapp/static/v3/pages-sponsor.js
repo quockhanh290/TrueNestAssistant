@@ -69,7 +69,7 @@
     function view() {
       var state = data.state, rows = data.listings || [];
       if (state !== 'ok' && state !== 'no_credit') return center(IC.info, 'Chưa quảng cáo được', STATES[state] || '', '', 'status');
-      var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><b>' + esc(data.summary) + '</b></div>' : '';
+      var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><span class="v3-sp__reqt"><b>' + esc('Khách cần ' + data.summary) + '</b>' + (data.since_text ? '<span>' + esc(data.since_text) + '</span>' : '') + '</span></div>' : '';
       var bal = '<div class="v3-sp__bal"><span>' + WORDS.balance + '</span><b>' + esc(String(data.available)) + ' credit</b></div>';
       var warn = state === 'no_credit' ? '<p class="v3-sp__warn" role="status">' + IC.info + '<span>' + esc(cap(data.pn || 'anh/chị') + ' đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.') + '</span></p>' : '';
       if (!rows.length) return head + bal + warn + '<div class="v3-pay__center" role="status"><h2>' + esc(WORDS.empty) + '</h2><button type="button" class="tn-btn tn-btn--soft" data-edit>' + WORDS.edit + '</button></div>';

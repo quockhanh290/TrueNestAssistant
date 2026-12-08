@@ -7,6 +7,7 @@ Rules live here (R24); the bot, the HTTP routes and renter_tick only call these 
 """
 from __future__ import annotations
 
+import datetime
 import json
 import sqlite3
 from contextlib import closing
@@ -173,7 +174,7 @@ def pick_state(mr_id, broker_id, now=None, path=None):
                 continue
             parsed = listing.get("parsed") or {}
             rows.append({"id": listing["id"], "ok": info["state"] == "ok",
-                         "missing_text": sponsor_rules.missing_text_vi(info["missing"]) if info["state"] != "ok" else "",
+                         "missing_text": sponsor_rules.missing_text_vi(info["missing"][:1]) if info["state"] != "ok" else "",
                          "title": _title(parsed), "price_vnd": parsed.get("price_vnd"),
                          "place_text": ", ".join(str(v) for v in (parsed.get("ward"), parsed.get("district")) if v),
                          "meta_text": _meta(parsed)})
@@ -182,7 +183,24 @@ def pick_state(mr_id, broker_id, now=None, path=None):
     rows.sort(key=lambda row: not row["ok"])           # sendable homes first, the greyed ones (with their gap) below
     request, _rr = renter_request_of(mr_id, path)
     return {"state": state, "available": available, "listings": rows,
-            "summary": (request or {}).get("requirements_summary") or ""}
+            "summary": (request or {}).get("requirements_summary") or "", "since_text": _since_text(_rr)}
+
+
+def _since_text(rr):
+    """'Vào ở từ 01/01 · thuê 12 tháng' from the renter's own request; only the parts the request has."""
+    from account import sponsor_text
+    fields = (rr or {}).get("parsed_fields") or {}
+    parts = []
+    move_in = fields.get("move_in") or fields.get("move_in_date")
+    try:
+        day = datetime.date.fromisoformat(str(move_in)[:10])
+        parts.append(sponsor_text.PICK_MOVE_IN.format(ngay=day.strftime("%d/%m")))
+    except (TypeError, ValueError):
+        pass
+    months = fields.get("lease_months")
+    if isinstance(months, int) and not isinstance(months, bool) and months > 0:
+        parts.append(sponsor_text.PICK_LEASE.format(n=months))
+    return " · ".join(parts)
 
 
 def _title(parsed):

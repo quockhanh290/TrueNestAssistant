@@ -64,7 +64,7 @@
     function sponsoredBlock() {
       var sp = data && data.sponsored, st = data && data.sponsored_texts;
       if (!sp || !sp.show || !st) return '';
-      return '<div class="r3-mt12" data-request-sponsored><label class="v3-sponsor-box"><input type="checkbox" data-sponsored-switch' + (sp.on ? ' checked' : '') + '>' +
+      return '<div class="r3-mt12" data-request-sponsored><h3 class="v3-sponsor-grp">' + esc(st.sponsored_title || '') + '</h3><label class="v3-sponsor-box"><input type="checkbox" data-sponsored-switch' + (sp.on ? ' checked' : '') + '>' +
         '<span><b>' + esc(st.sponsored_optin) + '</b><span>' + esc(st.sponsored_note) + '</span></span></label>' +
         '<button type="button" class="v3-sponsor-what" data-sponsored-what aria-expanded="false">' + esc(st.sponsored_what_link) + '</button>' +
         '<p class="v3-sponsor-what-body" data-sponsored-what-body hidden>' + esc(st.sponsored_what) + '</p></div>';

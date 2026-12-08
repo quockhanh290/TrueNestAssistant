@@ -31,6 +31,10 @@ RELEASED = ("Căn quảng cáo {ten_can} không còn hiện cho khách ({ly_do})
             "Số dư khả dụng: {n}.")
 RELEASED_REASONS = {"removed": "căn đã gỡ", "renter_off": "khách đã tắt nhận căn tài trợ",
                     "closed": "yêu cầu đã đóng"}
+# SPONSOR2 (mau 07/10b, Khanh duyet 07/12): dong ngu canh dau man chon.
+PICK_ASK_PREFIX = "Khách cần "
+PICK_MOVE_IN = "Vào ở từ {ngay}"
+PICK_LEASE = "thuê {n} tháng"
 PICK_SCREEN_TITLE = "Quảng cáo căn cho khách"
 PICK_SEND_BTN = "Quảng cáo căn này"
 BALANCE_LABEL = "Số dư khả dụng"

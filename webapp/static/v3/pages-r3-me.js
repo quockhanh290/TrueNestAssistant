@@ -156,8 +156,8 @@
     function sponsoredSwitch(data) {
       var sp = data.sponsored, st = data.sponsored_texts;
       if (!sp || !sp.show || !st) return '';
-      return '<div class="r3-mt12" data-privacy-sponsored><label class="v3-sponsor-box"><input type="checkbox" role="switch" data-sponsored-switch' + (sp.on ? ' checked' : '') + '>' +
-        '<span><b>' + esc(st.sponsored_privacy) + '</b><span>' + esc(st.sponsored_note) + '</span></span></label>' +
+      return '<div class="r3-mt12" data-privacy-sponsored><label class="v3-sponsor-box v3-sponsor-box--sw"><span><b>' + esc(st.sponsored_privacy) + '</b><span>' + esc(st.sponsored_note) + '</span></span>' +
+        '<input type="checkbox" role="switch" class="v3-sponsor-sw" data-sponsored-switch' + (sp.on ? ' checked' : '') + '></label>' +
         '<button type="button" class="v3-sponsor-what" data-sponsored-what aria-expanded="false">' + esc(st.sponsored_what_link) + '</button>' +
         '<p class="v3-sponsor-what-body" data-sponsored-what-body hidden>' + esc(st.sponsored_what) + '</p></div>';
     }

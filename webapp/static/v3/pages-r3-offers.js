@@ -130,11 +130,22 @@
         '<p>' + esc(sub) + '</p></header>';
     }
     /* SPONSOR2 (mau 05): muc rieng duoi cac can de xuat, toi da 3 can, moi can mang nhan «Tai tro» cam dac. */
+    function sponsoredRow(home) {
+      var k = esc(home.key);
+      return '<button type="button" class="r3-lr v3-sponsor-row" data-offer-card="' + k + '" data-home="' + k + '">' +
+        '<span class="r3-lr__ph">' + photo(home, 'r3-oc__img', text('offer_no_photo')) + '</span>' +
+        '<span class="r3-lr__b"><span class="r3-lr__l1">' + esc(home.title) + '</span>' +
+        '<span class="r3-lr__l2"><span>' + esc([plain(home.rooms_text), plain(home.area_text)].filter(Boolean).join(' · ')) + '</span></span>' +
+        '<span class="r3-lr__l3"><span>' + esc(home.area_label || '') + '</span> · <span data-home-broker>' + esc(home.broker_name || '') + '</span></span></span>' +
+        '<span class="r3-lr__side"><span class="r3-lr__pr" data-price>' + esc(home.price_text) + '</span>' +
+        '<span class="v3-sponsor-tag" data-sponsor-label>' + esc(home.sponsored_label || '') + '</span>' +
+        (plain(home.available_text) ? '<span class="r3-st r3-st--open">' + esc(home.available_text) + '</span>' : '') + '</span></button>';
+    }
     function sponsoredSection() {
       var block = data.sponsored;
       if (!block || !(block.homes || []).length) return '';
-      return '<section data-sponsored-section><h2 class="v3-sponsor-head">' + ic('heart', '', 20) + esc(block.title) + '</h2>' +
-        block.homes.map(function (home) { return '<div>' + homeCard(home, false, 0) + '</div>'; }).join('') + '</section>';
+      return '<section data-sponsored-section><h2 class="v3-sponsor-head">' + ic('spark', '', 20) + esc(block.title) + '</h2>' +
+        '<div class="r3-grp">' + block.homes.map(sponsoredRow).join('') + '</div></section>';
     }
     function listView() {
       var skipped = skippedHomes(), seen = {}, shown = chipHomes(activeHomes());
