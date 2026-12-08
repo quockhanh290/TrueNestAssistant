@@ -250,6 +250,28 @@ def list_share_pages(broker_id, path=None):
         conn.close()
 
 
+def earlier_listing_ids(page, path=None):
+    """SENTALL 08/12: homes this broker sent the SAME client through OTHER /s/ links, newest link first, no repeats and
+    none that is already on `page`. Links still counted: expired ones (their homes stay reachable here). Not counted:
+    cancelled by the broker, and prepared links the broker never confirmed sending. A page with no client gives []."""
+    if not page or not page.get("client_id"):
+        return []
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT listing_ids FROM share_pages WHERE broker_id = ? AND client_id = ? AND token != ?"
+            " AND cancelled_at IS NULL AND (prepared_at IS NULL OR sent_confirmed_at IS NOT NULL)"
+            " ORDER BY created_at DESC, rowid DESC",
+            (page["broker_id"], page["client_id"], page["token"])).fetchall()
+    seen = {str(x) for x in page.get("listing_ids") or []}
+    out = []
+    for r in rows:
+        for lid in json.loads(r["listing_ids"] or "[]"):
+            if str(lid) not in seen:
+                seen.add(str(lid))
+                out.append(str(lid))
+    return out
+
+
 def get_share_page_any(token, path=None):
     """Return a link even when expired/cancelled (internal status only)."""
     with closing(connect(path)) as conn:

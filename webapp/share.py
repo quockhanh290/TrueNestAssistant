@@ -1376,7 +1376,7 @@ function submitReport(form){
     if(single){return views[0].id;}
     if(h==='so-sanh'&&document.getElementById('v-so-sanh')){return 'v-so-sanh';}
     if(/^can-\\d+$/.test(h)&&document.getElementById('v-'+h)){return 'v-'+h;}
-    return 'v-list';
+    return document.getElementById('v-list')?'v-list':views[0].id;
   }
   function fitDesc(){
     document.querySelectorAll('.desc').forEach(function(p){
@@ -1564,6 +1564,28 @@ def _page_rows(page):
     return rows
 
 
+EARLIER_MAX = 20     # SENTALL 08/12: most homes the "sent earlier" section draws (newest first)
+
+
+def _earlier_rows(page):
+    """SENTALL 08/12: homes this broker sent the same client through OTHER links that a renter may still see: same
+    visibility as _page_rows minus rented (a rented or deposited, hidden, deleted or withdrawn home is left out), and
+    only this broker's own. Newest link first, at most EARLIER_MAX. A link with no client has none."""
+    rows = []
+    for lid in share_db.earlier_listing_ids(page):
+        row = db.get_listing(lid)
+        if row and row.get("broker_id") == page["broker_id"] and row.get("status") in ("submitted", "uncertain"):
+            rows.append(row)
+            if len(rows) >= EARLIER_MAX:
+                break
+    return rows
+
+
+def _link_listing_ids(page):
+    """Homes a page may book, report and count taps for: its own plus (client link) the earlier ones it shows."""
+    return [str(x) for x in (page.get("listing_ids") or [])] + share_db.earlier_listing_ids(page)
+
+
 # ---- OGIMG 07/12: link preview (og tags + 1200x630 card, mock C:/tmp/sdesign-0707/mock/og/, phuong an 1) ----
 OG_RENDER_WAIT = 1.0       # seconds a page load may wait for a missing card; past it the old photo is used
 OG_LANGS = ("vi", "en")    # the preview speaks vi or en; other page languages fall back to en
@@ -1733,6 +1755,15 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         facts[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
     if not facts:
         return _error_page("empty", lang), 410
+    earlier = []     # SENTALL 08/12: facts of homes sent before through other links of this client
+    for row in _earlier_rows(page):
+        from ai import translate
+        with translate.public_visitor(client_ip, token=token):
+            localized = translate.listing_for_public_render(row, lang)
+        earlier.append(_facts(localized, len(facts) + len(earlier) + 1, lang))
+        earlier[-1].update(_client_notes(row, client, lang))
+        earlier[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
+    _add_distinguishing_lines(earlier, lang)
 
     default_title = not page["title"] or page["title"] == _DEFAULT_TITLE
     title = (share_text.text(lang, "default_title") if default_title else page["title"])
@@ -1758,13 +1789,19 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     top = _top(lang, f'<nav class="langsw rt-langdd" aria-label="{_esc(language_aria)}"><details>{cur}'
                      f'<div class="rt-langmenu">{switches}</div></details></nav>')
     pronoun = share_db.page_client_pronoun(page)
+    earlier_block = ""
+    if earlier:
+        earlier_block = (f'<section class="s2-earlier"><div class="s2-mh"><h2>'
+                         f'{_esc(share_text.text(lang, "earlier_sent"))}</h2></div>'
+                         f'<div class="s2-rows">{"".join(_row_card(f, lang) for f in earlier)}</div></section>')
     if n == 1:
         if facts[0]["rented"]:
             # A rented single-link page is a status card, not a booking form.
-            views.append(f'<div class="view" id="v-can-1">{top}{_rented_card(facts[0], contact, lang)}</div>')
+            views.append(f'<div class="view" id="v-can-1">{top}{_rented_card(facts[0], contact, lang)}'
+                         f'{earlier_block}</div>')
         else:
             views.append(f'<div class="view" id="v-can-1">{top}'
-                         f'{_detail(facts[0], 1, lang, contact, pronoun)}</div>')
+                         f'{_detail(facts[0], 1, lang, contact, pronoun)}{earlier_block}</div>')
     else:
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
         heading = (selected if default_title
@@ -1777,7 +1814,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             f'{_picked_block(contact, lang, days)}'
             f'<div class="s2-rows">{"".join(_row_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
-            f' {_esc(share_text.compare_n(lang, n))}</button></div>')
+            f' {_esc(share_text.compare_n(lang, n))}</button>{earlier_block}</div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             views.append(
@@ -1789,6 +1826,14 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             f'<div class="view" id="v-so-sanh" hidden>{top}'
             f'<div class="backbar"><button type="button" data-go="list">{back}</button></div>'
             f'{_compare_table(facts, lang)}</div>')
+    if earlier:
+        back = _esc(share_text.text(lang, "back"))
+        for f in earlier:      # same detail as a home of this link; back returns to the page's first view
+            views.append(
+                f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
+                f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
+                f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}</span></div>'
+                f'{_detail(f, n + len(earlier), lang, contact, pronoun)}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     body = f"""{_SPRITE}
@@ -2056,7 +2101,7 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
         return invalid({"error": "invalid_channel", "field": "contact_channel",
                         "error_vi": "Vui lòng chọn cách liên lạc."})
     listing_id = data.get("listing_id")
-    if listing_id and listing_id not in (page["listing_ids"] or []):
+    if listing_id and listing_id not in _link_listing_ids(page):      # SENTALL 08/12: earlier homes count
         listing_id = None
     preferred_date = data.get("preferred_date") or ""
     if not isinstance(preferred_date, str):
@@ -2141,7 +2186,7 @@ def _handle_report_raw(token, data, client_ip=None):
                 "error_vi": "Trang này đã hết hạn."}, 404
     listing_id = (data.get("listing_id") or "").strip()
     reason = (data.get("reason") or "").strip()
-    if not listing_id or listing_id not in (page["listing_ids"] or []):
+    if not listing_id or listing_id not in _link_listing_ids(page):
         return {"error": "invalid_listing",
                 "error_vi": "Tin không hợp lệ."}, 400
     rid = db.create_listing_report(token, listing_id, page["broker_id"],
@@ -2220,11 +2265,12 @@ def handle_contact_click(token, data, client_ip=None):
         return {"error": "rate_limited"}, 429
     # H7 07/12: the home open on the page when the renter tapped. Only a home of this link is kept (anything else is
     # dropped silently, never an error); a one-home link names its home by itself.
-    on_link = [str(x) for x in (page.get("listing_ids") or [])]
+    on_link = _link_listing_ids(page)
+    own_ids = [str(x) for x in (page.get("listing_ids") or [])]
     listing_id = (data or {}).get("listing_id") if isinstance(data, dict) else None
     listing_id = str(listing_id) if listing_id not in (None, "") and str(listing_id) in on_link else None
-    if listing_id is None and len(on_link) == 1:
-        listing_id = on_link[0]
+    if listing_id is None and len(own_ids) == 1:
+        listing_id = own_ids[0]
     from db import broker_contacts
     broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"), listing_id=listing_id)
     return {"ok": True}, 200

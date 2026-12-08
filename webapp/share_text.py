@@ -261,6 +261,16 @@ for _lang, _word in {
 }.items():
     TEXT[_lang]["fee_month_word"] = _word
 
+# SENTALL 08/12: heading of the "homes the agent sent this client before" section of a client's /s/ page.
+for _lang, _sentence in {
+    "vi": "Căn đã gửi trước đó",
+    "en": "Homes sent earlier",
+    "ru": "Ранее отправленные объекты",
+    "zh": "之前发送的房源",
+    "ko": "이전에 보낸 매물",
+}.items():
+    TEXT[_lang]["earlier_sent"] = _sentence
+
 # Chinese and Russian sentences do not interpolate Vietnamese renter pronouns.
 TEXT["zh"]["selected"] = "精选的 {n} 套房源"
 TEXT["ru"]["selected"] = "Выбрано объектов: {n}"
