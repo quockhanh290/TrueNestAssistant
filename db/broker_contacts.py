@@ -251,16 +251,27 @@ def _ensure_clicks(conn):
                  " id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, broker_id INTEGER NOT NULL,"
                  " client_id TEXT, channel TEXT NOT NULL, clicked_at REAL NOT NULL)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_share_contact_clicks_broker ON share_contact_clicks(broker_id, clicked_at)")
+    # H7 07/12: the home the renter had open when he tapped (empty when unknown). Idempotent migration.
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(share_contact_clicks)").fetchall()}
+    if "listing_id" not in cols:
+        try:
+            conn.execute("ALTER TABLE share_contact_clicks ADD COLUMN listing_id TEXT")
+        except sqlite3.OperationalError as exc:      # another connection added it first
+            if "duplicate column" not in str(exc).lower():
+                raise
 
 
-def log_click(token, broker_id, channel, client_id=None, path=None):
-    """One row per tap on a contact button of /s/<token>. The link target is not logged (it is a public number or handle)."""
+def log_click(token, broker_id, channel, client_id=None, path=None, listing_id=None):
+    """One row per tap on a contact button of /s/<token>. The link target is not logged (it is a public number or handle).
+    listing_id (H7): the home open on the page, already checked against the link by the caller."""
     if channel not in CLICK_CHANNELS:
         raise FieldError("channel", "invalid_choice")
     with closing(connect(path)) as conn:
         _ensure_clicks(conn)
-        conn.execute("INSERT INTO share_contact_clicks (token, broker_id, client_id, channel, clicked_at) VALUES (?, ?, ?, ?, ?)",
-                     (str(token)[:64], broker_id, None if client_id is None else str(client_id), channel, _now()))
+        conn.execute("INSERT INTO share_contact_clicks (token, broker_id, client_id, channel, clicked_at, listing_id)"
+                     " VALUES (?, ?, ?, ?, ?, ?)",
+                     (str(token)[:64], broker_id, None if client_id is None else str(client_id), channel, _now(),
+                      None if listing_id is None else str(listing_id)[:80]))
         conn.commit()
 
 

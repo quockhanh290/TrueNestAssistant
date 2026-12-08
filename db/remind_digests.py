@@ -91,7 +91,8 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         checklist_lines=(), checklist_buttons=(),
                         stale_count=0, notify_followup=True,
                         notify_digest=True, show_stale=True, stale_names=(),
-                        stale_listing_ids=(), demand_lines=(), demand_buttons=()):
+                        stale_listing_ids=(), demand_lines=(), demand_buttons=(),
+                        funnel_lines=(), funnel_buttons=()):
     """Pure morning text/button assembly with one actionable stale fact.
 
     ``today_lines`` is already rendered text from the shared Today rows. The
@@ -113,6 +114,9 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
         ]
     if today_lines:
         visible.append(("📌 Hôm nay", list(today_lines)))
+    if funnel_lines:
+        # H7 07/12: «Khách xem căn hôm qua» right after 📌 Hôm nay (spec 5.2); computed beforehand, only joined here.
+        visible.append((FUNNEL_BRIEF["head"], list(funnel_lines)))
     visible.extend((heading, list(values)) for heading, values in sections
                    if heading != "🏠 Tin cũ")
     if checklist_lines:
@@ -148,7 +152,7 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     specs.extend(_button_spec(button) for button in checklist_buttons)
     # The block's own buttons and "Tắt bản tin sáng" have a reserved place: old buttons are cut to fit
     # around them, they are never pushed out (DEMANDHOOK review).
-    demand_specs = [dict(spec) for spec in demand_buttons]
+    demand_specs = [dict(spec) for spec in funnel_buttons] + [dict(spec) for spec in demand_buttons]
     digest_off = ([{"text": "Tắt bản tin sáng", "callback_data": "notify:off:notify_digest"}]
                   if notify_digest else [])
     followup_off = ([{"text": "Tắt nhắc follow-up", "callback_data": "notify:off:notify_followup"}]
@@ -157,6 +161,55 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     kept = (specs + followup_off)[:room]
     cut = min(len(specs), len(kept))
     return text, kept[:cut] + demand_specs + kept[cut:] + digest_off
+
+
+# H7 07/12: the morning brief block «Khách xem căn hôm qua» (spec 5.2, approved verbatim). Every word of the block
+# lives in this one table so a rewording never touches the logic below.
+FUNNEL_BRIEF = {
+    "head": "👀 Khách xem căn hôm qua",
+    "totals": "• {opens} lượt mở link · {taps} lượt bấm liên hệ · {bookings} lịch hẹn",
+    "hot": "• Xem nhiều, chưa ai đặt lịch: {title} ({opens} lượt mở / 7 ngày) — {hint}",
+    "hint_price": "Giá cao hơn thị trường ~{pct}%",
+    "hint_photos": "Mới có {count} ảnh",
+    "hint_send": "Khách mở nhưng chưa hẹn",
+    "btn_funnel": "Xem phễu",
+    "btn_price": "Sửa giá",
+    "btn_photos": "Thêm ảnh",
+    "btn_send": "Gửi cho khách hợp",
+    "untitled": "Căn {id}",
+}
+
+
+def funnel_brief_block(totals, hot_rows):
+    """(lines, buttons) of the funnel block, or ([], []) when yesterday had no open (spec 3: no line just to say 0).
+
+    totals = db.funnel.broker_funnel of yesterday (only opens / contact_taps / bookings are read: no client name ever
+    reaches a pushed message, Khanh 8.1); hot_rows = db.funnel.hot_listings(limit=1). Lines are HTML-escaped."""
+    from html import escape
+    if not totals or int(totals.get("opens") or 0) < 1:
+        return [], []
+    t = FUNNEL_BRIEF
+    lines = [t["totals"].format(opens=int(totals.get("opens") or 0), taps=int(totals.get("contact_taps") or 0),
+                                bookings=int(totals.get("bookings") or 0))]
+    buttons = [{"text": t["btn_funnel"], "web_app": "/dashboard?seen=brief"}]
+    row = (list(hot_rows or []) or [None])[0]
+    if row:
+        lid = str(row["listing_id"])
+        hint = row.get("hint") or {"kind": "send"}
+        kind = hint.get("kind")
+        if kind == "price":
+            text = t["hint_price"].format(pct=int(hint.get("pct") or 0))
+            button = {"text": t["btn_price"], "web_app": "/listings/%s/edit?field=price_vnd" % lid}
+        elif kind == "photos":
+            text = t["hint_photos"].format(count=int(hint.get("count") or 0))
+            button = {"text": t["btn_photos"], "web_app": "/listings/%s/edit?field=photos" % lid}
+        else:
+            text = t["hint_send"]
+            button = {"text": t["btn_send"], "web_app": "/listings/%s/clients" % lid}
+        title = str(row.get("title") or "").strip() or t["untitled"].format(id=lid)
+        lines.append(t["hot"].format(title=escape(title), opens=int(row.get("opens") or 0), hint=escape(text)))
+        buttons.append(button)
+    return lines, buttons
 
 
 def _rows(conn, sql, values):

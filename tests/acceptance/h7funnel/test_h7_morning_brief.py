@@ -144,4 +144,8 @@ def test_brief_never_names_the_client(world, monkeypatch):
     click(world, "tMine", P, "phone", YDAY + 600, client_id="CMINE")
     text, _buttons = _one(world, P)
     assert HEAD in text
-    assert "Chị Mai Riêng" not in text and "Mai Riêng" not in text
+    # Only the funnel block is checked: the existing follow-up section of the brief names the broker's own
+    # clients by design (not part of H7).
+    block = text[text.index(HEAD):].split(chr(10) * 2)[0]
+    assert block.strip() and "lượt mở link" in block, block
+    assert "Mai Riêng" not in block, block

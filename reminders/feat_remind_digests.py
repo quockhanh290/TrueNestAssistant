@@ -143,6 +143,18 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
                 demand_buttons.append({
                     "text": "✏️ Bổ sung căn thiếu thông tin",
                     "web_app": "/listings/%s/edit?field=%s" % (listing_id, field)})
+    # H7 07/12: «Khách xem căn hôm qua» for Free and Premium (Khanh 8.1), yesterday = the Vietnam day before today.
+    funnel_lines, funnel_buttons = [], []
+    if prefs["notify_digest"]:
+        try:
+            from db import funnel
+            totals = funnel.broker_funnel(broker_id, start_ts - 86400, start_ts, now=vntime.to_ts(now), lists=False)
+            if totals["opens"]:
+                hot = funnel.hot_listings(broker_id, now=vntime.to_ts(now), limit=1)
+                funnel_lines, funnel_buttons = remind_digests.funnel_brief_block(totals, hot)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("funnel brief block failed")
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,
@@ -153,7 +165,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         show_stale=(prefs["notify_digest"] or prefs["notify_followup"]),
         stale_names=stale_names,
         stale_listing_ids=stale_listing_ids,
-        demand_lines=demand_lines, demand_buttons=demand_buttons)
+        demand_lines=demand_lines, demand_buttons=demand_buttons,
+        funnel_lines=funnel_lines, funnel_buttons=funnel_buttons)
     if not brief:
         return None
     text, button_specs = brief
@@ -167,7 +180,7 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         callback_data=item.get("callback_data"))
         for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
-    buttons = buttons[:5 + len(demand_buttons)] + [dashboard]
+    buttons = buttons[:5 + len(demand_buttons) + len(funnel_buttons)] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
     digest_keys = ["client:" + str(ref_id).split(":", 1)[1]
                    for _kind, ref_id, _window in ledger_keys if ":" in str(ref_id)]
