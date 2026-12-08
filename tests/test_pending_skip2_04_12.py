@@ -321,7 +321,9 @@ class TestP12CanxemLabel(_Base2):
         js = (ROOT / "webapp/static/v3/pages-canxem.js").read_text(encoding="utf-8")
         self.assertIn("skipped_label", js)
         # Khanh 04/12 (popup lượt 2): dòng đầu trang chỉ «{n} mục bot đang giữ», bỏ «mới nhất trên cùng»
-        self.assertIn("' mục bot đang giữ</p>'", js)
+        # BROKER-EN: chuỗi nay đi qua TN('{n} mục bot đang giữ', n); chữ Việt hiện ra vẫn «{n} mục bot đang giữ»
+        self.assertIn("{n} mục bot đang giữ'", js)
+        self.assertRegex(js, r"cx-sum\">' \+ esc\(TN\('\{n\} mục bot đang giữ'")
         self.assertNotIn("mới nhất trên cùng", js)
         css = (ROOT / "webapp/static/v3/v3.css").read_text(encoding="utf-8")
         rule = re.search(r"\.cx-later\{[^}]*\}", css)

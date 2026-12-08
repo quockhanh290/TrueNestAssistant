@@ -53,6 +53,6 @@ def test_money_joins_unit_without_a_middle_dot(rel, field, value, expected):
     text = (ROOT / rel).read_text(encoding="utf-8")
     m = re.search(r"function money\(v, unit\) \{.*?\n  \}", text, re.S)
     assert m, "không thấy hàm money trong %s" % rel
-    out = subprocess.run(["node", "-e", m.group(0) + "; process.stdout.write(money(%d, %s))" % (field, json.dumps(value))],
+    out = subprocess.run(["node", "-e", "var T = function (v) { return v; }, EN_ = false; " + m.group(0) + "; process.stdout.write(money(%d, %s))" % (field, json.dumps(value))],
                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
     assert out == expected, out
