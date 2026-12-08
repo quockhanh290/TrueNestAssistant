@@ -1,0 +1,12 @@
+"""Man Dong thoi gian rong phai noi ro vi sao trong (Khanh duyet nguyen van 08/12)."""
+from pathlib import Path
+
+JS = Path(__file__).resolve().parents[1] / "webapp/static/v3/pages-admin-timeline3.js"
+TEXT = ("Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, huỷ lịch và deal của "
+        "khách riêng của môi giới (đặt từ trang chia sẻ) không hiện ở đây.")
+
+
+def test_timeline_empty_state_says_why_it_is_empty():
+    src = JS.read_text(encoding="utf-8")
+    assert TEXT in src
+    assert "Chưa có sự kiện nào được ghi" not in src

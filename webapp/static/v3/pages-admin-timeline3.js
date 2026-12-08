@@ -114,7 +114,7 @@
     var box = ctx.el.querySelector('[data-tl-list]'), inp = ctx.el.querySelector('[data-tl-q]');
     var h = UI.load(box, function () { return API.adminTimelinePairs(q, bid); }, function (d) { return listHtml(d, q); }, {
       what: 'dòng thời gian', skeleton: SK_LIST, errorHtml: failHtml('dòng thời gian'),
-      empty: UI.msg('doc', q ? 'Không có cặp nào khớp' : 'Chưa có cặp nào cần xem', q ? 'Thử tên khách, tên môi giới hoặc mã yêu cầu khác.' : 'Chưa có sự kiện nào được ghi. Khi khách và môi giới làm việc với nhau, từng bước sẽ hiện ở đây.')
+      empty: UI.msg('doc', q ? 'Không có cặp nào khớp' : 'Chưa có cặp nào cần xem', q ? 'Thử tên khách, tên môi giới hoặc mã yêu cầu khác.' : 'Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, huỷ lịch và deal của khách riêng của môi giới (đặt từ trang chia sẻ) không hiện ở đây.')
     });
     inp.addEventListener('input', function () {
       clearTimeout(timer);
