@@ -91,3 +91,15 @@ html[data-shell="wide"] .dk-rail__val{display:none}
 html[data-shell="wide"] .dk-today{display:none}
 html[data-shell="wide"] a.dk-rail__item{flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:8px 2px}
 }
+@media (max-width:899px){
+html[data-shell="wide"] #app.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+html[data-shell="wide"] #app.app:has(>section.view[data-pane="list"]){grid-template-columns:340px minmax(0,1fr)}
+html[data-shell="wide"] #app>section.view[data-pane="list"],html[data-shell="wide"] #app>section.view[data-pane="main"]{grid-column:1}
+html[data-shell="wide"] #app>section.view[data-pane="detail"],html[data-shell="wide"] #app>.dk-empty{grid-column:2}
+html[data-shell="wide"] #app>.dk-rail{grid-row:2;grid-column:1/-1;flex-direction:row;overflow:visible;padding:4px 8px calc(4px + var(--safe-bottom,0px));border-right:0;border-top:1px solid var(--c-border)}
+html[data-shell="wide"] .dk-brand{display:none}
+html[data-shell="wide"] .dk-nav{flex-direction:row;width:100%;gap:4px}
+html[data-shell="wide"] a.dk-rail__item{flex:1 1 0;min-width:0;min-height:52px;padding:4px 2px;gap:2px}
+html[data-shell="wide"] .dk-rail__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-shell="wide"] #app.app:has(section.view input:focus)>.dk-rail,html[data-shell="wide"] #app.app:has(section.view textarea:focus)>.dk-rail,html[data-shell="wide"] #app.app:has(section.view select:focus)>.dk-rail{display:none}
+}

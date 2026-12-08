@@ -128,8 +128,8 @@ def test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440(browser, world):
     page.context.close()
 
 
-@pytest.mark.parametrize("width", [390, 899])
-def test_no_shell_below_900(browser, world, width):
+@pytest.mark.parametrize("width", [390, 743])
+def test_no_shell_below_744(browser, world, width):
     page, _ = _open(browser, world, "/listings", width)
     assert page.evaluate("document.documentElement.getAttribute('data-shell')") in (None, "")
     assert _rail(page) is None
@@ -578,4 +578,43 @@ def test_single_pane_content_centered_at_1440(browser, world):
       return {l:k.left-pb.left,r:pb.right-k.right,kl:k.left,tl:t.left}}""")
     assert abs(m["l"] - m["r"]) <= 20 and m["l"] > 100, m
     assert abs(m["tl"] - m["kl"]) <= 24, m
+    page.context.close()
+
+
+# ---- §15: iPad doc 744-899, menu o thanh day (Khanh duyet 07/12) ----
+
+@pytest.mark.parametrize("width,height", [(744, 1133), (820, 1180)])
+def test_portrait_ipad_has_bottom_menu_and_list_detail(browser, world, width, height):
+    page, errs = _open(browser, world, "/listings", width, height=height)
+    page.evaluate("document.documentElement.style.setProperty('--tg-safe-area-inset-bottom','20px')")
+    page.wait_for_timeout(300)
+    assert page.evaluate("document.documentElement.getAttribute('data-shell')") == "wide"
+    rail = _rail(page)
+    assert rail and rail["x"] == 0 and rail["w"] >= width - 1, rail
+    assert all(i["label"] for i in rail["items"]), rail
+    box = page.evaluate("""()=>{var r=document.querySelector('#app>aside.dk-rail').getBoundingClientRect();
+      var it=document.querySelector('#app>aside.dk-rail a.dk-rail__item').getBoundingClientRect();return {top:r.top,bottom:r.bottom,itemBottom:it.bottom}}""")
+    assert box["bottom"] <= height + 1 and box["top"] > height - 120, box
+    assert box["itemBottom"] <= height - 20, box          # chua vung an toan duoi
+    assert 338 <= _pane(page, "list")["w"] <= 342
+    det = _pane(page, "detail")
+    assert det and det["x"] >= 339 and det["path"].startswith("/listings/")
+    assert errs == []
+    page.context.close()
+
+
+def test_portrait_bottom_menu_hides_while_typing(browser, world):
+    page, _ = _open(browser, world, "/clients/new", 820, height=1180)
+    page.wait_for_timeout(500)
+    assert _rail(page) is not None
+    page.locator("section.view:not([hidden]) input").first.focus()
+    page.wait_for_timeout(200)
+    assert _rail(page) is None
+    page.context.close()
+
+
+def test_portrait_rail_back_to_side_at_1024(browser, world):
+    page, _ = _open(browser, world, "/listings", 1024, height=1366)
+    rail = _rail(page)
+    assert rail and rail["w"] <= 100 and page.evaluate("document.querySelector('#app>aside.dk-rail').getBoundingClientRect().height") > 1000
     page.context.close()
