@@ -104,7 +104,10 @@ def test_fee_window_days_outside_the_range_is_400_and_unchanged(app, bad):
 def test_fee_window_days_in_range_is_saved(app, good):
     status, data, _ = app.call("PUT", URL, uid=ADMIN, body={"key": "TRUENEST_FEE_WINDOW_DAYS", "value": good})
     assert status == 200, data
-    assert settings_mod().get("TRUENEST_FEE_WINDOW_DAYS", path=app.world.path) == good
+    # TERMSYNC 08/12 (Khanh): the number waits 7 days as a pending fee-terms version; the setting changes then
+    from db import terms_sync
+    assert settings_mod().get("TRUENEST_FEE_WINDOW_DAYS", path=app.world.path) == 90
+    assert terms_sync.pending(app.world.path)["values"]["TRUENEST_FEE_WINDOW_DAYS"] == good
 
 
 # ---------------------------------------------------------------- (3) premium price only for new purchases

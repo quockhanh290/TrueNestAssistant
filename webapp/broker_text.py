@@ -107,6 +107,9 @@ EN = {
     "Khách của __ADDRESS__ thấy ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.":
         "Your own clients see your name, phone number and Zalo right away. Clients who come through TrueNest see your number only after a viewing time is confirmed.",
 
+    # --- TERMSYNC 08/12: ngày áp dụng + khối thay đổi chờ hiệu lực trên trang điều khoản (CHỜ Khanh duyệt) ---
+    "Áp dụng từ ngày {date}": "Applies from {date}",
+    "Thay đổi từ {date}: {changes}.": "Changes from {date}: {changes}.",
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
     "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
         "TrueNest does not charge the client introduction fee at the moment.",

@@ -64,9 +64,10 @@
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_RATE: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_WINDOW_DAYS: 'Áp dụng cho deal ghi từ bây giờ.',
-    PREMIUM_PRICE_VND: 'Chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
+    TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
+    TRUENEST_FEE_WINDOW_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
+    PREMIUM_PRICE_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu, chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
+    DEBT_GRACE_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
   };
@@ -334,18 +335,18 @@
   /* =====================================================================================================
    * /admin/:group: mot nhom cau hinh (mau 12-group) + to sua gia tri (12b-group-sheet) + to Goi test
    * ===================================================================================================== */
-  /* LANDING4 (Khanh 06/12): Dieu khoan in so co dinh; terms = data.terms_check {printed, money_keys, mismatch}.
-     Hai cau duyet nguyen van: canh bao lech (moi so mot dong) va hop xac nhan khi sua 4 so tien. */
-  function termsNote(it, terms) {
-    return 'Điều khoản đang ghi khác Quản trị: ' + it.label_vi + ' — Điều khoản ' + fmtVal(it, terms.printed[it.key]) +
-      ', Quản trị ' + fmtVal(it, it.value) + '. Landing và bot theo Quản trị, cần cập nhật Điều khoản.';
+  /* TERMSYNC (Khanh 08/12): bon so tien cua Dieu khoan doi thi cho 7 ngay roi moi ap dung; terms = data.terms_check
+     {money_keys, delay_days, next_effective_text (dd/mm), pending: {effective_text, changes, changes_text} | null}.
+     Cau xac nhan va khoi «Thay doi tu» la cau moi, cho Khanh duyet nguyen van. */
+  function termsPendingNote(terms) {
+    if (!terms || !terms.pending) return '';
+    return 'Thay đổi từ ' + terms.pending.effective_text + ': ' + terms.pending.changes_text + '. Chưa áp dụng: Điều khoản, landing, bot và cách tính phí vẫn theo số cũ tới ngày đó.';
   }
   function termsAsk(it, next, terms) {
-    if (!terms || !terms.printed || (terms.money_keys || []).indexOf(it.key) < 0) return null;
-    var printed = terms.printed[it.key];
-    if (printed == null || Math.abs(Number(next) - Number(printed)) < 1e-9) return null;
-    return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? Điều khoản đang ghi ' +
-      fmtVal(it, printed) + ', landing và bot đổi ngay — cần cập nhật Điều khoản.';
+    if (!terms || (terms.money_keys || []).indexOf(it.key) < 0) return null;
+    if (next === it.value) return 'Giữ ' + it.label_vi + ' ở ' + fmtVal(it, next) + '? Thay đổi đang chờ cho mục này sẽ bị hủy.';
+    return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? Số mới áp dụng từ ' +
+      terms.next_effective_text + ' (sau ' + terms.delay_days + ' ngày) và môi giới được báo để đồng ý lại.';
   }
   function openEditor(it, items, done, terms) {
     PF.haptic.tap();
@@ -398,7 +399,7 @@
       }
       function send(call) {
         save.disabled = true; err.hidden = true;
-        call().then(function () { PF.haptic.success(); sh.close(); UI.toast(SAVED); done(); }, function (e) { save.disabled = false; fail(UI.errorText(e)); });
+        call().then(function () { PF.haptic.success(); sh.close(); UI.toast(terms && (terms.money_keys || []).indexOf(it.key) >= 0 ? 'Đã lưu. Số mới áp dụng từ ' + terms.next_effective_text + '.' : SAVED); done(); }, function (e) { save.disabled = false; fail(UI.errorText(e)); });
       }
       function run(call, ask) {
         if (it.money) PF.confirm(ask, function (ok) { if (ok) send(call); });
@@ -414,7 +415,7 @@
         if (ev.target.closest('[data-save]')) {
           PF.haptic.tap();
           var r = readValue(); if (!r.ok) { fail(r.text); return; }
-          if (r.value === it.value) { sh.close(); return; }
+          if (r.value === it.value && !(terms && terms.pending && (terms.money_keys || []).indexOf(it.key) >= 0)) { sh.close(); return; }
           run(function () { return API.putAdminSetting(it.key, r.value); }, confirmText(r.value));
           return;
         }
@@ -473,8 +474,8 @@
       var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
       if (gid === 'pay' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
-      var tc = d.terms_check, warn = (tc && tc.mismatch || []).filter(function (k) { return all[k] && menuOf(all[k]) === gid; })
-        .map(function (k) { return hint(termsNote(all[k], tc)); }).join('');
+      var tc = d.terms_check, hasMoney = tc && mine.some(function (it) { return (tc.money_keys || []).indexOf(it.key) >= 0; }),
+        warn = hasMoney && tc.pending ? hint(termsPendingNote(tc)) : '';
       var groups = gid === 'money'
         ? UI.sec('Thanh toán') + U3.rows(list) + (sponsor.length ? UI.sec('Căn tài trợ') + U3.rows(sponsor.map(valRow)) : '')
         : UI.sec(g.sub) + U3.rows(list);

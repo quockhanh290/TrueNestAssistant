@@ -328,22 +328,34 @@ def queue_fee_notices(conn, version, at):
 
 
 def fee_notice_due(payload, path=None):
-    """Send a queued consent_fee row only while its version is still the current one and not agreed yet."""
-    from . import broker_terms, outbox_block
+    """Send a queued consent_fee row only while its version is the one in force or the one waiting (TERMSYNC: the
+    notice goes out when the admin saves, 7 days before the effective moment) and not agreed yet. A superseded
+    pending version is no longer either, so its notices are dropped."""
+    from . import broker_terms, outbox_block, terms_sync
     broker_id, version = (payload or {}).get("broker_id"), (payload or {}).get("fee_version")
-    if not broker_id or version != broker_terms.current_version(path) or outbox_block.is_blocked(broker_id, path):
+    if not broker_id or outbox_block.is_blocked(broker_id, path):
+        return False
+    pend = terms_sync.pending(path)
+    if version != broker_terms.current_version(path) and not (pend and pend["version"] == version):
         return False
     return not broker_terms.has_accepted(broker_id, version, path=path)
 
 
-def fee_notice_text(numbers, lang="vi", broker_id=None, path=None):
-    """T-RECONSENT-FEE with the numbers and the broker's own address (brokers.broker_pronoun: «bạn» when none chosen)."""
+def fee_notice_text(version, lang="vi", broker_id=None, path=None):
+    """TERMSYNC: T-RECONSENT-FEE for one fee-terms version, in the broker's own address (brokers.broker_pronoun:
+    «bạn» when none chosen). {dd/mm} = the version's effective day, {changes} = its old -> new items."""
     from account.consent_text import TEXTS
+    from . import broker_terms, terms_sync, vntime
     from .brokers import broker_pronoun
-    text = TEXTS["T-RECONSENT-FEE"]["en" if lang == "en" else "vi"]
+    info = broker_terms.version_info(version, path=path)
+    changes = terms_sync.changes_text(info["changes"])
+    if not changes:                       # a version made by a direct settings.set: no old values kept, list the new ones
+        n = info["numbers"]
+        changes = f"phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày"
+    text = TEXTS["T-RECONSENT-FEE"]["vi"]
     word = broker_pronoun(broker_id, path=path)
     text = text.replace("<<Pn>>", word[:1].upper() + word[1:]).replace("<<pn>>", word)
-    return text.replace("{rate}", str(numbers["rate_text"])).replace("{days}", str(numbers["window_days"]))
+    return text.replace("{dd/mm}", vntime.fmt(info["effective_at"], "%d/%m")).replace("{changes}", changes)
 
 
 def state(broker_id, now=None, path=None):

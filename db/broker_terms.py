@@ -46,7 +46,14 @@ CREATE TABLE IF NOT EXISTS fee_terms_versions (
     window_days INTEGER NOT NULL,
     created_at REAL NOT NULL,
     actor_id INTEGER NOT NULL,
-    audit_id INTEGER
+    audit_id INTEGER,
+    premium_price INTEGER,
+    grace_days INTEGER,
+    effective_at REAL,
+    superseded_at REAL,
+    applied_at REAL,
+    values_json TEXT,
+    changes_json TEXT
 );
 """
 FEE_KEYS = ("TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS")
@@ -63,19 +70,39 @@ def record_fee_version(conn, rate, window_days, at, actor, audit_id):
     return version
 
 
-def current_version_row(path=None):
-    """The newest fee_terms_versions row as a dict, or None while the numbers never changed."""
+def current_version_row(path=None, at=None):
+    """The fee_terms_versions row IN FORCE at `at` (default now) as a dict, or None while the numbers never changed.
+    TERMSYNC 08/12: a row waits for its effective_at (7 days after the admin saved it) and a superseded row never
+    counts; rows without effective_at (made by a direct settings.set) are in force at once."""
+    from . import terms_sync
+    at = terms_sync.now() if at is None else float(at)
+    terms_sync.apply_due(path, at)
     with closing(connect(path)) as conn:
         try:
-            row = conn.execute("SELECT * FROM fee_terms_versions WHERE version LIKE ? ORDER BY rowid DESC LIMIT 1",
-                               (CURRENT_VERSION + ".f%",)).fetchone()
-        except sqlite3.OperationalError:
-            return None
+            row = conn.execute("SELECT * FROM fee_terms_versions WHERE version LIKE ? AND superseded_at IS NULL "
+                               "AND (effective_at IS NULL OR effective_at <= ?) ORDER BY rowid DESC LIMIT 1",
+                               (CURRENT_VERSION + ".f%", at)).fetchone()
+        except sqlite3.OperationalError:       # a database from before TERMSYNC (columns not added yet)
+            try:
+                row = conn.execute("SELECT * FROM fee_terms_versions WHERE version LIKE ? ORDER BY rowid DESC LIMIT 1",
+                                   (CURRENT_VERSION + ".f%",)).fetchone()
+            except sqlite3.OperationalError:
+                return None
     return dict(row) if row else None
 
 
-def current_version(path=None):
-    row = current_version_row(path)
+def version_effective_at(row):
+    """When a version took effect: effective_at, else created_at; the base version (no row) = its own date."""
+    if row is None:
+        from datetime import datetime, timezone, timedelta
+        y, m, d = (int(x) for x in CURRENT_VERSION.split("-")[:3])
+        return datetime(y, m, d, tzinfo=timezone(timedelta(hours=7))).timestamp()
+    eff = row.get("effective_at") if hasattr(row, "get") else None
+    return float(eff if eff is not None else row["created_at"])
+
+
+def current_version(path=None, at=None):
+    row = current_version_row(path, at)
     return row["version"] if row else CURRENT_VERSION
 
 
@@ -228,7 +255,7 @@ def terms_block(broker_id, created_at, now=None, path=None):
     # FEEVERSION: an invitation/lead made before the fee terms changed, to a broker who had agreed to an earlier
     # version, is a client already in flight (article 6: «Khách đang dở luồng không bị ảnh hưởng»).
     row = current_version_row(path)
-    if row and created_at is not None and float(created_at) < float(row["created_at"])             and last_accepted(broker_id, path=path):
+    if row and created_at is not None and float(created_at) < version_effective_at(row)             and last_accepted(broker_id, path=path):
         return False
     since = rule_since(now=now, path=path)
     return created_at is None or float(created_at) >= since
@@ -242,8 +269,10 @@ def numbers(path=None):
     rate = float(settings.get("TRUENEST_FEE_RATE", path=path))
     pct = rate * 100
     pct_text = f"{pct:g}".replace(".", ",") + "%"
+    price = int(settings.get("PREMIUM_PRICE_VND", path=path))
     return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
-            "grace_days": debt_grace_days(path)}
+            "grace_days": debt_grace_days(path), "premium_price_vnd": price,
+            "premium_text": f"{price:,}".replace(",", ".") + " ₫"}
 
 
 def numbers_for_version(version, path=None):
@@ -264,6 +293,20 @@ def numbers_for_version(version, path=None):
         return numbers(path)
     pct_text = f"{float(row[0]) * 100:g}".replace(".", ",") + "%"
     return {"rate_text": pct_text, "window_days": int(row[1]), "grace_days": debt_grace_days(path)}
+
+
+def version_info(version, path=None):
+    """TERMSYNC: {"effective_at", "changes", "numbers"} of one fee-terms version for the broker notice. A version made
+    by a direct settings.set has no old -> new pairs: `changes` is then {} and the notice lists the new numbers."""
+    from . import terms_sync
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT * FROM fee_terms_versions WHERE version=?", (version,)).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+    row = terms_sync._decode(dict(row)) if row else None
+    return {"effective_at": version_effective_at(row), "changes": (row or {}).get("changes") or {},
+            "numbers": numbers_for_version(version, path=path)}
 
 
 def plan_note_vi(path=None):
@@ -372,9 +415,17 @@ def terms_payload(broker_id, path=None):
     """GET /api/terms: the page data. No rule here beyond the numbers: the page only draws it."""
     from .deal_source import fee_charging_now, fee_started_at
     last = last_accepted(broker_id, path=path)
-    return {"version": current_version(path), "accepted": has_accepted(broker_id, path=path),
+    from . import terms_sync
+    at = terms_sync.now()
+    row = current_version_row(path, at)
+    pend = terms_sync.pending(path, at)
+    return {"version": current_version(path, at), "accepted": has_accepted(broker_id, path=path),
             "last_version": (last or {}).get("terms_version"), "accepted_at": (last or {}).get("accepted_at"),
             "numbers": numbers(path), "articles": articles(path, pronoun=_pronoun(broker_id, path)),
+            "effective_at": version_effective_at(row),     # TERMSYNC: «Áp dụng từ ngày dd/mm/yyyy»
+            "pending": ({"version": pend["version"], "effective_at": pend["effective_at"],
+                         "changes_vi": terms_sync.changes_text(pend["changes"]),
+                         "changes_en": terms_sync.changes_text(pend["changes"], "en")} if pend else None),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},
             "fee_overdue": fee_overdue(broker_id, path=path)["count"] > 0}
 

@@ -83,11 +83,23 @@ def _blocks(lines, lang, path=None):
     return out
 
 
+def _fill_numbers(text, lang, path=None):
+    """TERMSYNC 08/12: the Terms file holds {{premium_price}} and {{fee_rate}} (its hash is taken over this template);
+    the numbers in force are written in when the page is drawn."""
+    if "{{premium_price}}" not in text and "{{fee_rate}}" not in text:
+        return text
+    n = broker_terms.numbers(path)
+    price = n["premium_text"].replace(".", ",") if lang == "en" else n["premium_text"]
+    rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
+    return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate)
+
+
 def doc(kind, lang="vi", path=None):
     if kind not in {"tos", "privacy"}:
         raise ValueError("unknown legal document")
     lang = lang if lang in {"vi", "en"} else "vi"
     text = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    text = _fill_numbers(text, lang, path)
     lines = text.splitlines()
     title = lines[0][2:].strip()
     sections = []

@@ -550,6 +550,11 @@ def _ensure_tables(conn):
 
 
 def _load_rows(path):
+    try:                  # TERMSYNC 08/12: a Terms version whose 7 days have passed becomes the setting value first
+        from . import terms_sync
+        terms_sync.apply_due(path)
+    except Exception:
+        pass
     try:
         with closing(connect(path)) as conn:
             return {r[0]: r[1] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
