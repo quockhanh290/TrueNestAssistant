@@ -34,6 +34,7 @@ SCREENS = ["/settings", "/", "/dashboard", "/listings", "/listings/1", "/listing
            "/send/clients?ids=11,12", "/send/clients", "/send/review?ids=11,12&client=c1", "/send/review", "/listings/1/post", "/listings/2/post",
            "/canxem", "/canxem/cap/p1", "/canxem/hold/h1", "/canxem/hold/h2", "/canxem/photohold/ph1", "/canxem/stray/s1", "/canxem/stray/s2",
            "/canxem/dup/d1", "/canxem/draft/dr1", "/canxem/draft/dr2", "/canxem/draft/dr3"]   # nhóm 4 (Quản lý khách, căn hợp với khách, gửi căn, Cần xem, bài đăng) thêm 08/12   # nhom 2 (/ va /dashboard) them 08/12; docs/design/broker-en-plan-2026-12-03.md
+SCREENS += ["/xbroker", "/xbroker/p1", "/xbroker/p2", "/xbroker/p4", "/xbroker/board/b1", "/xbroker/board/b2", "/xbroker/board/b3"]   # nhóm 6 (Liên môi giới) thêm 08/12
 MODES = ["delay", "network", "401", "data"]
 
 # Du lieu gia khong dau.
@@ -287,7 +288,7 @@ def scripts(table):
     base = n1._v2(*n1.V2_BASE)
     i = [Path(x).name for x in base].index("ui2.js")
     return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() +
-            [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js")] +
+            [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js", "pages-xbroker.js", "pages-xboard.js")] +
             [str(n1.V2 / "pages-forms.js")])   # pages-forms v2: clientPill dung chung
 
 
@@ -651,3 +652,296 @@ def test_mutation_missing_group4_entry_shows_vietnamese(tmp_path, en_table, monk
     monkeypatch.delitem(broker_text.EN, key)
     res = render(tmp_path, "/clients", "data", en_table())
     assert any("Giao dịch" in t for t in vietnamese_left(res["html"]))
+
+
+# --------------------------------------------------------------------------
+# Nhom 6 (08/12): Lien moi gioi (/xbroker, /xbroker/:id, /xbroker/board/:id). Nhan do may chu gui van la chu Viet (the that).
+# --------------------------------------------------------------------------
+XB_MINE = {"requests": [
+    {"id": "m1", "client_name": "Mai Tran", "summary": "2PN hoặc 3PN Hai Chau khoảng 12,5tr", "request_state": "open", "days_left": 5, "proposed_total": 3},
+    {"id": "m2", "client_name": "", "summary": "", "request_state": "open", "days_left": 2, "proposed_total": 1},
+    {"id": "m3", "client_name": "Binh", "summary": "Studio <15tr", "request_state": "closed", "days_left": 0, "proposed_total": 0},
+    {"id": "m4", "client_name": "Lan", "summary": "", "request_state": "expired", "days_left": 0, "proposed_total": 2}]}
+XB_IN_ROWS = [
+    {"id": "r1", "x2": True, "bedrooms": 2, "district": "Hai Chau", "budget_max": 15000000, "urgency": "urgent", "days_left": 3, "my_count": 0,
+     "match_count": 2, "proposed_total": 4, "cap": 15},
+    {"id": "r2", "x2": True, "bedrooms": 0, "summary": "", "urgency": "normal", "days_left": 1, "my_count": 1, "seen_label": "Chưa xem", "proposed_total": 1, "cap": 15},
+    {"id": "r3", "x2": True, "bedrooms": 3, "district": "Son Tra", "urgency": "urgent", "days_left": 6, "my_count": 2, "seen_label": "Đã xem lúc 14:30 08/12", "proposed_total": 5, "cap": 15},
+    {"id": "o1", "urgency": "urgent", "summary": "2PN Hai Chau khoảng 12,5tr", "bedrooms": 2, "budget_max": 15000000, "district": "Hai Chau", "response_count": 1, "max_responders": 3},
+    {"id": "o2", "urgency": "normal", "summary": "", "bedrooms": 1, "budget_max": 9000000, "response_count": 0, "max_responders": 3, "has_slot": True, "slot_minutes_left": 12},
+    {"id": "o3", "urgency": "normal", "summary": "", "response_count": 2, "max_responders": 3, "has_slot": True, "answered": True}]
+XB_IN = {"requests": XB_IN_ROWS, "trial": {"allowed": False, "required_tier": ""}}
+_XL_BASE = dict(id=11, title_plain="Nhà 3PN · Hoa Xuan", price_vnd=28000000, bedroom_label="3PN", bathrooms=2, area_m2=80, title_hint="đăng 24/12",
+                district="Hai Chau", freshness_label="Mới", age_days=0, match_score=88.4, softreq=_SR)
+XB_LISTINGS = [_XL_BASE,
+               dict(_XL_BASE, id=12, title_plain="Căn hộ · My An", bedroom_label="1PN", bathrooms=1, price_vnd=0, freshness_label="Cần cập nhật", age_days=20, softreq=None, title_hint=""),
+               dict(_XL_BASE, id=13, title_plain="Nhà 2PN · Man Thai", bedroom_label="2PN", freshness_label="Rất cũ", age_days=45, softreq=None, match_score=60, title_hint=""),
+               dict(_XL_BASE, id=14, title_plain="Studio · An Hai", bedroom_label="Studio", bathrooms=None, freshness_label="Quá cũ", age_days=75, softreq=None, title_hint="")]
+_XREQ = {"urgency": "urgent", "open": True, "requirements": {
+    "accepted_bedrooms": [2, 3], "bedroom_choice_labels": ["2PN", "3PN"], "budget_min": 10000000, "budget_max": 15000000, "district": "Hai Chau",
+    "accepted_areas": [{"district": "Son Tra"}], "excluded_areas": [{"ward": "Hoa Hai"}], "property_type": "apartment"}}
+XB_P1 = {"request": _XREQ, "has_slot": True, "slot_minutes_left": 20, "can_release": True, "listings": XB_LISTINGS, "already_submitted": [], "preselect_ids": [11],
+         "max_listings": 3, "stale_count": 2, "failed_summary": {"bedrooms": {"failed": 1}, "budget": {"failed": 1}, "district": {"failed": 1}, "property_type": {"failed": 1},
+                                                                 "status": {"failed": 2}},
+         "priority": {"text_vi": "Trong 30 phút ưu tiên, chỉ gửi tin đạt từ 60 điểm: Nhà 3PN · Hoa Xuan, Căn hộ · My An."}, "can_decline": True}
+XB_P2 = dict(XB_P1, x2=True, x2_info={"days_left": 3, "proposed_total": 4, "cap": 15}, has_slot=False, slot_minutes_left=None, can_release=False, already_submitted=[11],
+             preselect_ids=[], max_listings=1, stale_count=1, failed_summary={"status": {"failed": 1}}, priority=None, can_decline=False,
+             request=dict(_XREQ, requirements={"budget_max": 15000000, "budget_approx": True, "bedrooms": 0}), propose_cooldown_until=4000000000)
+XB_P4 = {"request": {"urgency": "normal", "open": False, "requirements": {"budget_min": 9000000, "property_type": "villa"}}, "has_slot": False, "slot_expired": True,
+         "listings": [], "already_submitted": [], "max_listings": 3, "declined": True}
+_XB_ITEM = dict(id=21, title="Nhà 3PN · Hoa Xuan", photo="", price_vnd=28000000, score=88.4, bedroom_label="3PN", bathrooms=2, area_m2=80, district="Hai Chau",
+                street="Duong Lon", ward="Hoa Xuan", label="A", availability={"label": "Từ 25/12", "state": "dated", "date": "2026-12-25"}, shortlisted=True, confirmed=False,
+                rented=False, skipped=False, deposit_months=1, furnishing="full", pet_policy="allowed", softreq_line="Khách cần thêm: Hồ bơi — trả lời khi gửi căn.", detail={})
+XB_B1 = {"request": {"state": "open", "days_left": 5, "client_name": "Mai Tran"}, "counts": {"proposed": 4, "brokers": 2}, "can_act": True,
+         "contacts": [{"label": "A", "name": "Binh Nguyen", "phone": "0900000001", "username": "binh"}, {"label": "B", "name": "", "phone": "", "username": ""}],
+         "items": [dict(_XB_ITEM, id=20, confirmed=True, shortlisted=False, label="A"),
+                   _XB_ITEM,
+                   dict(_XB_ITEM, id=22, title="Căn hộ · My An", bedroom_label="1PN", bathrooms=1, price_vnd=19000000, score=70, label="B", pet_policy="ask", furnishing="none",
+                        availability={"label": "Trống ngay", "state": "now"}, softreq_line=None),
+                   dict(_XB_ITEM, id=23, title="Nhà 2PN · Man Thai", rented=True, shortlisted=False, price_vnd=0, price="", label="B", pet_policy="not_allowed", furnishing="partial"),
+                   dict(_XB_ITEM, id=24, title="Studio · An Hai", bedroom_label="Studio", shortlisted=False, skipped=True, label="C", softreq_line=None)]}
+XB_B2 = {"request": {"state": "expired", "days_left": 0, "client_name": ""}, "counts": {"proposed": 0, "brokers": 0}, "can_act": False, "contacts": [], "items": []}
+XB_B3 = {"request": {"state": "closed", "days_left": 0, "client_name": "Lan"}, "counts": {"proposed": 1, "brokers": 1}, "can_act": False,
+         "contacts": [], "items": [dict(_XB_ITEM, shortlisted=False)]}
+ASCII_REPLIES.update({
+    "/api/xbroker/mine": XB_MINE, "/api/xbroker": XB_IN,
+    "/api/propose/p1": XB_P1, "/api/propose/p2": XB_P2, "/api/propose/p4": XB_P4,
+    "/api/xbroker/b1/board": XB_B1, "/api/xbroker/b2/board": XB_B2, "/api/xbroker/b3/board": XB_B3,
+})
+
+
+@pytest.fixture(autouse=True)
+def _driver_buttons(monkeypatch):
+    """Nut day tu ve (setButtons) va bam '@main' / '@secondary': chi sua ban sao DRIVER trong tep nay, khong dung driver chung."""
+    old1 = "setBack: noop, setButtons: noop,"
+    old2 = "const s = pageEl(); out.html = s ? dump(s) : '';"
+    old3 = "const found = findByDataValue(out.html, v);"
+    for o in (old1, old2, old3):
+        assert n1.DRIVER.count(o) == 1, o
+    click = ("if (v === '@main' || v === '@secondary') { const b = out.buttons && out.buttons[v.slice(1)]; out.clicks.push(b ? { text: b.text } : null);"
+             " if (b && b.onClick) b.onClick(); await tick(60); const s3 = pageEl();"
+             " out.afters.push({ value: v, buttons: JSON.parse(JSON.stringify(out.buttons || {})), html: s3 ? dump(s3) : '' }); continue; }\n        ")
+    d = n1.DRIVER.replace(old1, "setBack: noop, setButtons: s => { out.buttons = s; },")
+    d = d.replace(old2, old2 + " out.btn0 = JSON.parse(JSON.stringify(out.buttons || {}));")
+    d = d.replace(old3, click + old3)
+    monkeypatch.setattr(n1, "DRIVER", d)
+
+
+def _xb_replies(**over):
+    return _replies(**over)
+
+
+G6_EXPECT = {
+    "/xbroker": ("Active searches", "Agent network requests", "Sent", "Received", "Fits your rental catalog · 1", "2 beds · Hai Chau", "Urgent · 3d left", "up to 15M",
+                 "Proposed · 2", "Not seen yet", "Sent 1 listing", "Urgent · Seen 8 Dec, 14:30", "Sent 2 listings", "· 4/15 listings proposed", "2 matched",
+                 "Sorted by posting time. Client names and phone numbers are hidden.", "Requests", "from other agents", "reply soon", "Open to replies:", "3 requests",
+                 "You've used all your free tries for answering requests. Upgrade your plan to keep answering.", "See plans", "1/3 agents replied", "Reserve",
+                 "0/3 agents replied · Reserved · 12 min left", "2/3 agents replied · Listings sent", "Home request", "2 beds or 3 beds Hai Chau ~12.5M",
+                 "3 listings proposed", "1 listing proposed", "5d left", "Closed", "Expired", "Studio <15M"),
+    "/xbroker/p1": ("Propose listings", "Urgent", "20 min left on your reservation", "Reserved", "2 beds", "3 beds", "10–15M/month", "Except Hoa Hai", "Apartment", "matches",
+                    "selected", "min reserved", "Release reservation", "Pick up to 3 listings", "4 matches", "2 baths", "1 bath", "Match 88", "Match 60", "Fresh", "Needs update",
+                    "Very old", "Too old", "20d ago", "45d ago", "today", "posted 24 Dec", "No price", "No matching listing", "Select House 3 beds · Hoa Xuan",
+                    "Hid listings that don't meet the hard criteria: bedrooms, budget, area, property type.", "2 unavailable listings are hidden.",
+                    "2 listings older than 60 days are hidden.", "Client also wants", "Pool",
+                    "In the 30-minute priority window, you can only send listings scoring 60+: House 3 beds · Hoa Xuan, Apartment · My An."),
+    "/xbroker/p2": ("Urgent", "3d left", "Paused until 2 Oct", "~15M/month", "Studio", "4/15", "proposed", "The poster sees the photos, price, specs and the address up to the street name.",
+                    "Your name and phone show only once the poster confirms this listing.", "You've sent 1 listing for this request.", "Pick up to 1 listing",
+                    "1 unavailable listing is hidden.", "1 listing older than 60 days is hidden.", "Sent"),
+    "/xbroker/p4": ("Request closed", "Reservation expired", "≥ 9M/month", "Villa", "You have no matching listings",
+                    "Add a listing that fits this request, then come back to propose it.", "Add a listing",
+                    "Noted: you have no listing that fits this client. This time it does not count as a missed client."),
+    "/xbroker/board/b1": ("Offers received", "Mai Tran", "5d left", "4 listings from 2 agents · contact open",
+                          "Phone numbers show for agents of confirmed listings; the house number stays hidden. A confirmed listing can't be withdrawn.",
+                          "1 confirmed · 2 agents", "Agent A", "Agent B", "Call Binh Nguyen", "Confirmed", "Unconfirmed", "Shortlisted", "Shortlist", "Details", "Rented",
+                          "Match 88", "From 25 Dec", "28M", "/month", "1 bed", "No price", "Close request", "Client also wants: Pool — answer when you send."),
+    "/xbroker/board/b2": ("expired", "Client", "0 listings · no agent has sent any yet", "No offers yet",
+                          "TrueNest will tell you as soon as an agent sends a listing for this request."),
+    "/xbroker/board/b3": ("Lan", "closed", "1 listing from 1 agent · contact not open",
+                          "Agent names and phone numbers show only after you confirm (the house number stays hidden). A confirmed listing can't be withdrawn.",
+                          "This request is closed and view-only.", "Offered listings · 1"),
+}
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", sorted(G6_EXPECT))
+def test_group6_english_content_is_translated(tmp_path, en_table, path):
+    res = render(tmp_path, path, "data", en_table())
+    t = _text(res["html"])
+    for want in G6_EXPECT[path]:
+        assert want in t, "%r khong co trong %s: %s" % (want, path, t[:2200])
+    assert not vietnamese_left(res["html"]), vietnamese_left(res["html"])
+    if path == "/xbroker/p1":
+        assert res["btn0"]["main"]["text"] == "Send 1 listing", res["btn0"]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group6_board_compare_and_buttons(tmp_path, en_table):
+    res = render(tmp_path, "/xbroker/board/b1", "data", en_table(), clicks=["@main"])
+    assert res["btn0"]["main"]["text"] == "Compare 2 listings" and res["btn0"]["secondary"]["text"] == "Confirm 2 listings", res["btn0"]
+    after = res["afters"][0]
+    assert after["buttons"]["main"]["text"] == "Confirm 2 listings" and after["buttons"]["secondary"]["text"] == "Back", after["buttons"]
+    t = _text(after["html"])
+    for want in ("Price", "28M/month", "Match", "Area", "Rooms", "3 beds · 2 baths", "1 bed · 1 bath", "Deposit", "1 month", "Furnishing", "Full", "Unfurnished", "Pets", "Allowed",
+                 "Ask landlord", "Availability", "From 25 Dec", "Available now", "Location", "Duong Lon, Hai Chau",
+                 "The lower price and higher match score are highlighted. The house number stays hidden. Confirming opens contact with the agents of these listings."):
+        assert want in t, "%r khong co trong man so sanh: %s" % (want, t[:1800])
+    assert not vietnamese_left(after["html"])
+    back = render(tmp_path, "/xbroker/board/b1", "data", en_table(), clicks=["@main", "@secondary"])
+    assert "Offers received" in _text(back["afters"][1]["html"]) and back["afters"][1]["buttons"]["main"]["text"] == "Compare 2 listings"
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group6_compare_empty_state_and_singular_buttons(tmp_path, en_table):
+    one = dict(XB_B1, items=[XB_B1["items"][0], XB_B1["items"][1]])   # 1 muc da shortlist -> 1 nut "Confirm 1 listing"
+    res = render_with(tmp_path, "/xbroker/board/b1", "data", en_table(), _replies(**{"/api/xbroker/b1/board": one}))
+    assert res["btn0"]["main"]["text"] == "Confirm 1 listing", res["btn0"]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group6_singular_forms(tmp_path, en_table):
+    one_prop = dict(XB_P1, listings=XB_LISTINGS[:1], already_submitted=[11], stale_count=1, failed_summary={"status": {"failed": 1}}, max_listings=1, priority=None)
+    t = _text(render_with(tmp_path, "/xbroker/p1", "data", en_table(), _replies(**{"/api/propose/p1": one_prop}))["html"])
+    for want in ("1 match", "Pick up to 1 listing", "You've sent 1 listing for this request.", "1 unavailable listing is hidden.", "1 listing older than 60 days is hidden."):
+        assert want in t, "%r khong co: %s" % (want, t[:1500])
+    assert "1 matches" not in t and "1 listings" not in t
+    tr = dict(XB_IN, trial={"allowed": True, "remaining": 1})
+    t2 = _text(render_with(tmp_path, "/xbroker", "data", en_table(), _replies(**{"/api/xbroker": tr}))["html"])
+    assert "1 free try left to answer requests." in t2 and "1 free tries" not in t2, t2[:1500]
+    tr3 = dict(XB_IN, trial={"allowed": True, "remaining": 3})
+    assert "3 free tries left to answer requests." in _text(render_with(tmp_path, "/xbroker", "data", en_table(), _replies(**{"/api/xbroker": tr3}))["html"])
+    prem = dict(XB_IN, trial={"allowed": False, "required_tier": "premium"})
+    assert "You need the Premium plan to keep answering." in _text(render_with(tmp_path, "/xbroker", "data", en_table(), _replies(**{"/api/xbroker": prem}))["html"])
+    b = dict(XB_B1, counts={"proposed": 2, "brokers": 1}, contacts=XB_B1["contacts"][:1], items=[dict(_XB_ITEM, id=30, confirmed=True), dict(_XB_ITEM, id=31, confirmed=True, label="A")])
+    t3 = _text(render_with(tmp_path, "/xbroker/board/b1", "data", en_table(), _replies(**{"/api/xbroker/b1/board": b}))["html"])
+    assert "2 listings from 1 agent · contact open" in t3 and "2 confirmed · 1 agent" in t3 and "1 agents" not in t3, t3[:1500]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group6_vietnamese_unchanged(tmp_path, en_table):
+    want = {"/xbroker": ("Yêu cầu đang tìm", "Tôi gửi", "Gửi tới tôi", "Chưa xem", "Đã xem lúc 14:30 08/12", "Gấp · Đã xem lúc 14:30 08/12", "đến 15tr", "Gấp · còn 3 ngày",
+                         "Đã gửi 1 căn", "Đã gửi 2 căn", "2 căn hợp", "· 4/15 căn đã đề xuất", "Phù hợp với danh mục cho thuê · 1", "Đã đề xuất · 2", "Yêu cầu tìm căn", "Yêu cầu",
+                         "từ môi giới khác", "cần trả lời sớm", "Còn chỗ:", "3 yêu cầu", "Giữ chỗ", "Đang giữ chỗ · còn 12 phút", "Đã gửi căn", "3 căn đề xuất", "còn 5 ngày",
+                         "Đã đóng", "Hết hạn", "2PN · Hai Chau", "Đã hết lượt thử trả lời yêu cầu. Cần gói cao hơn để trả lời tiếp.", "Xem các gói ›"),
+            "/xbroker/p1": ("Đề xuất căn", "Còn 20 phút giữ chỗ", "Đang giữ chỗ", "2PN", "3PN", "10 – 15tr/tháng", "Trừ Hoa Hai", "Căn hộ", "căn khớp", "đã chọn", "phút giữ chỗ",
+                            "Nhả chỗ đã giữ", "Chọn tối đa 3 căn", "4 căn khớp", "2WC", "1WC", "Khớp 88", "Mới", "Cần cập nhật", "Rất cũ", "Quá cũ", "20 ngày trước", "hôm nay",
+                            "Chọn Nhà 3PN · Hoa Xuan", "Chưa có giá", "Không có căn hợp",
+                            "Đã ẩn các căn không khớp tiêu chí cứng: số phòng ngủ, ngân sách, khu vực, loại nhà.", "2 căn không còn trống bị ẩn.", "2 căn quá cũ (trên 60 ngày) bị ẩn.",
+                            "Trong 30 phút ưu tiên, chỉ gửi tin đạt từ 60 điểm: Nhà 3PN · Hoa Xuan, Căn hộ · My An."),
+            "/xbroker/p2": ("Tạm khoá đến 02/10", "khoảng 15tr/tháng", "Còn 3 ngày", "Đã gửi 1 căn đề xuất cho yêu cầu này.", "Chọn tối đa 1 căn", "Đã gửi 1 căn"),
+            "/xbroker/p4": ("Yêu cầu đã đóng", "Hết giờ giữ chỗ", "≥ 9tr/tháng", "Bạn chưa có căn nào khớp", "Thêm căn mới",
+                            "Đã ghi: bạn không có căn hợp khách này. Lần này không tính là bỏ lỡ khách."),
+            "/xbroker/board/b1": ("Đề xuất nhận được", "còn 5 ngày", "4 căn từ 2 môi giới · đã mở liên hệ", "1 căn đã xác nhận · 2 môi giới", "Môi giới A", "Hợp 88", "MG A",
+                                  "Đã xác nhận", "Chưa xác nhận", "Đã shortlist", "Chi tiết", "Đã thuê", "Gọi Binh Nguyen", "Đóng yêu cầu", "Chưa có giá"),
+            "/xbroker/board/b2": ("đã hết hạn", "Khách", "0 căn · chưa có môi giới nào gửi", "Chưa ai đề xuất", "Em báo ngay khi có môi giới gửi căn cho yêu cầu này."),
+            "/xbroker/board/b3": ("đã đóng", "1 căn từ 1 môi giới · liên hệ chưa mở", "Yêu cầu đã đóng, chỉ xem được.",
+                                  "Tên và số điện thoại môi giới chỉ hiện sau khi bạn xác nhận (số nhà không hiện).")}
+    for path, items in want.items():
+        t = _text(render(tmp_path, path, "data", en_table(), prefs={})["html"])
+        for w in items:
+            assert w in t, "%r khong co (tieng Viet) trong %s: %s" % (w, path, t[:1800])
+    c = render(tmp_path, "/xbroker/board/b1", "data", en_table(), prefs={}, clicks=["@main"])
+    assert c["btn0"]["main"]["text"] == "So sánh 2 căn" and c["btn0"]["secondary"]["text"] == "Xác nhận 2 căn"
+    assert c["afters"][0]["buttons"]["main"]["text"] == "Xác nhận 2 căn" and c["afters"][0]["buttons"]["secondary"]["text"] == "Quay lại"
+    ct = _text(c["afters"][0]["html"])
+    for w in ("Giá", "Hợp", "Phòng", "Trống", "Khu", "3PN · 2WC", "1 tháng", "Từ 25/12", "Cho phép", "Giá rẻ hơn và điểm hợp cao hơn được tô nhấn."):
+        assert w in ct, "%r khong co (tieng Viet) o man so sanh: %s" % (w, ct[:1500])
+
+
+SERVER_SENTENCES = [
+    ("Chưa xem", "Not seen yet"),
+    ("Đã xem lúc 14:30 08/12", "Seen 8 Dec, 14:30"),
+    ("Không tìm thấy yêu cầu này ạ.", "We couldn't find this request."),
+    ("Yêu cầu đã đóng nên chỉ xem được thôi ạ.", "This request is closed, so it's view-only."),
+    ("Yêu cầu đã hết 7 ngày nên chỉ xem được thôi ạ.", "This request passed its 7 days, so it's view-only."),
+    ("Căn này không còn trong đề xuất (môi giới đã rút) ạ.", "This listing is no longer offered (the agent withdrew it)."),
+    ("Căn này đã chuyển sang Đã thuê nên không chọn được ạ.", "This listing is now Rented, so it can't be picked."),
+    ("Căn đã xác nhận rồi nên không bỏ qua được ạ.", "This listing is already confirmed, so it can't be skipped."),
+    ("Chưa chọn căn nào để xác nhận ạ.", "No listing picked to confirm yet."),
+    ("Yêu cầu này đã đóng rồi ạ.", "This request is already closed."),
+    ("Yêu cầu này đã hết hạn rồi ạ.", "This request has expired."),
+    ("Yêu cầu này đã có đủ môi giới trả lời rồi ạ.", "This request already has enough agents replying."),
+    ("{P} còn công nợ chưa thanh toán 💰\n{P} up bill chuyển khoản vào chat riêng với em để tiếp tục nhé!",
+     "You have an unpaid balance 💰\nSend your transfer bill in your private chat with TrueNest to continue."),
+    ("Để nhận khách TrueNest, {p} xem và đồng ý điều khoản (1 phút).", "To receive TrueNest clients, review and accept the terms (1 minute)."),
+    ("{P} đang bị hạn chế đề xuất đến 25/12/2026 do báo sai trạng thái tin 3 lần.", "You're restricted from proposing until 25 Dec after reporting listing status wrongly 3 times."),
+    ("{P} chưa giữ slot cho yêu cầu này.", "You haven't reserved this request."),
+    ("Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.", "Time's up. Your reservation has passed to the next agent."),
+    ("{P} đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé.", "You've used all 3 free agent-network tries. Upgrade to Premium to keep replying."),
+    ("Đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé.", "You've used all 3 free agent-network tries. Upgrade to Premium to keep replying."),
+    ("{P} chưa có tin nào phù hợp với yêu cầu này. {P} gửi tin vào bot trước đã nhé! 📝", "You have no listings that fit this request. Send some to the bot first! 📝"),
+    ("Các căn Nhà 3PN · Hoa Xuan, Căn hộ · My An đã quá 60 ngày chưa xác nhận còn trống. {P} xác nhận còn trống trước rồi đề xuất lại nhé.",
+     "House 3 beds · Hoa Xuan, Apartment · My An haven't been confirmed available in over 60 days. Confirm them as available first, then propose again."),
+    ("Căn đã được người đăng xác nhận thì không rút được ạ.", "A listing the poster has confirmed can't be withdrawn."),
+    ("Mỗi môi giới chỉ đề xuất tối đa 3 căn cho một yêu cầu thôi ạ.", "Each agent can propose up to 3 listings per request."),
+    ("Yêu cầu này đã đủ 15 căn đề xuất rồi ạ.", "This request already has the maximum of 15 proposed listings."),
+    ("Cần xác nhận căn còn trống trước khi gửi ạ.", "Confirm availability before sending."),
+    ("Các căn này đã chuyển sang Đã thuê nên chưa gửi được ạ.", "These listings are now Rented, so they can't be sent."),
+    ("Không có tin nào đạt tiêu chí cứng của lead.", "No listing meets this lead's hard criteria."),
+    ("Yêu cầu này không gửi cho {p}.", "This request wasn't sent to you."),
+    ("Đã ghi: {p} không có căn hợp khách này. Lần này không tính là bỏ lỡ khách.", "Noted: you have no listing that fits this client. This time it does not count as a missed client."),
+    ("Trong 30 phút ưu tiên, chỉ gửi tin đạt từ 60 điểm: Nhà 3PN · Hoa Xuan.", "In the 30-minute priority window, you can only send listings scoring 60+: House 3 beds · Hoa Xuan."),
+    ("Điểm chất lượng tốt nhất của {p} là 40; cần bổ sung: Giá thuê, Diện tích; Lead mở cho {p} lúc 14:30 nếu còn chỗ.",
+     "Your best quality score is 40. Still needed: Rent, Area. This lead opens to you at 14:30 if there is still room."),
+    ("Điểm chất lượng tốt nhất của {p} là 40; cần bổ sung: Giá thuê; Lead mở cho {p} sau 30 phút nếu còn chỗ.",
+     "Your best quality score is 40. Still needed: Rent. This lead opens to you in 30 minutes if there is still room."),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("pron", ["bạn", "anh", "chị"])
+def test_group6_server_sentences_are_translated_for_every_pronoun(tmp_path, en_table, pron):
+    """Moi cau may chu gui ve (db/xbroker*.py, match.py, lead_*.py, api.py) di qua UI.sv: day vao khung uu tien /xbroker/p1 (hien nguyen van) roi doc."""
+    bad = []
+    for vi, want in SERVER_SENTENCES:
+        sent = vi.replace("{P}", pron.capitalize()).replace("{p}", pron)
+        d = dict(XB_P1, priority={"text_vi": sent}, listings=[], already_submitted=[], failed_summary={})
+        t = _text(render_with(tmp_path, "/xbroker/p1", "data", en_table(), _replies(**{"/api/propose/p1": d}))["html"])
+        if want.replace("\n", " ") not in t.replace("\n", " "):
+            bad.append((sent, want, t[:300]))
+    assert not bad, bad[:3]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group6_server_sentences_stay_vietnamese_in_vietnamese_mode(tmp_path, en_table):
+    sent = "Điểm chất lượng tốt nhất của anh là 40; cần bổ sung: Giá thuê; Lead mở cho anh sau 30 phút nếu còn chỗ."
+    d = dict(XB_P1, priority={"text_vi": sent}, listings=[], already_submitted=[], failed_summary={})
+    t = _text(render_with(tmp_path, "/xbroker/p1", "data", en_table(), _replies(**{"/api/propose/p1": d}), prefs={})["html"])
+    assert sent in t
+
+
+def test_group6_every_literal_passed_to_translation_has_an_english_entry():
+    """Khoa nao pages-xbroker/xboard goi T/TN/TK ma khong co trong bang EN thi se lo chu Viet ngoai man hinh thu."""
+    bad = []
+    for name in ("pages-xbroker.js", "pages-xboard.js"):
+        src = (ROOT / "webapp" / "static" / "v3" / name).read_text(encoding="utf-8")
+        for m in re.finditer(r"\b(?:T|TN)\('((?:[^'\\]|\\.)*)'", src):
+            key = m.group(1).replace("\\'", "'")
+            if key not in broker_text.EN:
+                bad.append((name, key))
+        for m in re.finditer(r"\bTK\('((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'", src):
+            if m.group(2) not in broker_text.EN:
+                bad.append((name, m.group(2)))
+    assert not bad, bad
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_mutation_missing_group6_entry_shows_vietnamese(tmp_path, en_table, monkeypatch):
+    """Pha thu nhom 6: bo mot cau khoi bang -> man Lien moi gioi phai lo chu Viet."""
+    key = "Chưa gửi yêu cầu nào"
+    assert key in broker_text.EN and key not in broker_text.G4_EN
+    monkeypatch.delitem(broker_text.EN, key)
+    res = render_with(tmp_path, "/xbroker", "data", en_table(), _replies(**{"/api/xbroker/mine": {"requests": []}}))
+    assert any("Chưa gửi yêu cầu nào" in t for t in vietnamese_left(res["html"]))
+    key2 = "Phù hợp với danh mục cho thuê · {n}"
+    monkeypatch.undo()
+    monkeypatch.delitem(broker_text.EN, key2)
+    res2 = render(tmp_path, "/xbroker", "data", en_table())
+    assert any("Phù hợp với danh mục cho thuê" in t for t in vietnamese_left(res2["html"]))

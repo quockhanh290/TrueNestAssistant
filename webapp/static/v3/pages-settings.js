@@ -941,7 +941,7 @@
       if (tr.length) {
         h += UI.sec('Lượt thử của ' + UI.address()) + UI.rows(tr.map(function (f) {
           var t = st.trials[f], unl = t.remaining === -1;
-          return U3.row({ icon: 'link', label: FEATURE[f].replace(' không giới hạn', '').replace(': trả lời yêu cầu', ''),
+          return U3.row({ icon: 'link', label: T(FEATURE[f]).replace(' không giới hạn', '').replace(': trả lời yêu cầu', '').replace(': unlimited replies to requests', ''),
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }

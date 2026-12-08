@@ -113,7 +113,32 @@
       '__ADDRESS__ đang có {max} bài chờ ảnh rồi nên em chưa giữ thêm được bài này: {new}. Em bỏ bài cũ nhất ({old}) để giữ bài mới nhé?',
       function (m) { return { max: m[1], new: titleText(m[2]), old: titleText(m[3]) }; }],
     [/^Đang có (\d+) bài chờ ảnh rồi ạ\. Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé\.$/, 'Đang có {max} bài chờ ảnh rồi ạ. Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé.', function (m) { return { max: m[1] }; }],
-    [/^Tin này em thấy (.+), nên chưa nhận được ạ\.$/, 'Tin này em thấy {reason}, nên chưa nhận được ạ.', function (m) { return { reason: T(m[1]) }; }]
+    [/^Tin này em thấy (.+), nên chưa nhận được ạ\.$/, 'Tin này em thấy {reason}, nên chưa nhận được ạ.', function (m) { return { reason: T(m[1]) }; }],
+    /* BROKER-EN nhom 6 (Lien moi gioi): cau may chu ghep san dai tu/ngay/so; cau khong co bien da co trong bang chinh xac. */
+    [/^Đã xem lúc (\d{2}):(\d{2}) (\d{2})\/(\d{2})$/, 'Đã xem lúc {when}', function (m) { return { when: dmEn(m[3], m[4]) + ', ' + m[1] + ':' + m[2] }; }],
+    [/^\S+ còn công nợ chưa thanh toán 💰\n\S+ up bill chuyển khoản vào chat riêng với em để tiếp tục nhé!$/,
+      '__ADDRESS__ còn công nợ chưa thanh toán 💰\n__ADDRESS__ up bill chuyển khoản vào chat riêng với em để tiếp tục nhé!', function () { return {}; }],
+    [/^Để nhận khách TrueNest, \S+ xem và đồng ý điều khoản \(1 phút\)\.$/, 'Để nhận khách TrueNest, __ADDRESS__ xem và đồng ý điều khoản (1 phút).', function () { return {}; }],
+    [/^\S+ đang bị hạn chế đề xuất đến (\d{2})\/(\d{2})\/(\d{4}) do báo sai trạng thái tin 3 lần\.$/,
+      '__ADDRESS__ đang bị hạn chế đề xuất đến {until} do báo sai trạng thái tin 3 lần.', function (m) { return { until: isoDay(m[3] + '-' + m[2] + '-' + m[1]) }; }],
+    [/^\S+ chưa giữ slot cho yêu cầu này\.$/, '__ADDRESS__ chưa giữ slot cho yêu cầu này.', function () { return {}; }],
+    [/^\S+ đã dùng hết 3 lượt thử liên môi giới\. Nâng gói Premium để trả lời tiếp nhé\.$/, '__ADDRESS__ đã dùng hết 3 lượt thử liên môi giới. Nâng gói Premium để trả lời tiếp nhé.', function () { return {}; }],
+    [/^\S+ chưa có tin nào phù hợp với yêu cầu này\. \S+ gửi tin vào bot trước đã nhé! 📝$/, '__ADDRESS__ chưa có tin nào phù hợp với yêu cầu này. __ADDRESS__ gửi tin vào bot trước đã nhé! 📝', function () { return {}; }],
+    [/^Các căn ([\s\S]+) đã quá 60 ngày chưa xác nhận còn trống\. \S+ xác nhận còn trống trước rồi đề xuất lại nhé\.$/,
+      'Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống. __ADDRESS__ xác nhận còn trống trước rồi đề xuất lại nhé.',
+      function (m) { return { listing_titles: m[1].split(', ').map(titleText).join(', ') }; }],
+    [/^Mỗi môi giới chỉ đề xuất tối đa (\d+) căn cho một yêu cầu thôi ạ\.$/, 'Mỗi môi giới chỉ đề xuất tối đa {n} căn cho một yêu cầu thôi ạ.', function (m) { return { n: m[1] }; }],
+    [/^Yêu cầu này đã đủ (\d+) căn đề xuất rồi ạ\.$/, 'Yêu cầu này đã đủ {n} căn đề xuất rồi ạ.', function (m) { return { n: m[1] }; }],
+    [/^Yêu cầu này không gửi cho \S+\.$/, 'Yêu cầu này không gửi cho __ADDRESS__.', function () { return {}; }],
+    [/^Đã ghi: \S+ không có căn hợp khách này\. Lần này không tính là bỏ lỡ khách\.$/, 'Đã ghi: __ADDRESS__ không có căn hợp khách này. Lần này không tính là bỏ lỡ khách.', function () { return {}; }],
+    [/^Trong (\d+) phút ưu tiên, chỉ gửi tin đạt từ (\d+) điểm: ([\s\S]+)\.$/, 'Trong {m} phút ưu tiên, chỉ gửi tin đạt từ {score} điểm: {labels}.',
+      function (m) { return { m: m[1], score: m[2], labels: m[3].split(', ').map(titleText).join(', ') }; }],
+    [/^Điểm chất lượng tốt nhất của \S+ là (\d+); cần bổ sung: ([\s\S]+?); Lead mở cho \S+ lúc (\d{1,2}:\d{2}) nếu còn chỗ\.$/,
+      'Điểm chất lượng tốt nhất của __ADDRESS__ là {score}; cần bổ sung: {missing}; Lead mở cho __ADDRESS__ lúc {time} nếu còn chỗ.',
+      function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', '), time: m[3] }; }],
+    [/^Điểm chất lượng tốt nhất của \S+ là (\d+); cần bổ sung: ([\s\S]+?); Lead mở cho \S+ sau 30 phút nếu còn chỗ\.$/,
+      'Điểm chất lượng tốt nhất của __ADDRESS__ là {score}; cần bổ sung: {missing}; Lead mở cho __ADDRESS__ sau 30 phút nếu còn chỗ.',
+      function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', ') }; }]
   ];
   /** Dich cau do may chu ghep san (gia tri, ngay, dai tu): bang chinh xac truoc, roi mau SV_RULES; khong khop thi giu nguyen. */
   function sv(s) {
@@ -1031,7 +1056,7 @@
   }
   /** Nút gọi dạng icon; bindCalls bắt [data-call]. */
   function callBtn(phone, name) {
-    return phone ? '<button type="button" class="tn-ibtn" data-call="' + esc(phone) + '" aria-label="Gọi ' + esc(name || 'khách') + '">' + ICON.phone(20) + '</button>' : '';
+    return phone ? '<button type="button" class="tn-ibtn" data-call="' + esc(phone) + '" aria-label="' + esc(T('Gọi {name}', { name: name || T('khách') })) + '">' + ICON.phone(20) + '</button>' : '';
   }
   /** Ô tròn có số thứ tự (bước hướng dẫn). */
   function numTile(n, acc) { return '<span class="tn-tile" style="--acc:var(--acc-' + (acc || 'blue') + ');--sz:30px;font-weight:700" aria-hidden="true">' + esc(n) + '</span>'; }
