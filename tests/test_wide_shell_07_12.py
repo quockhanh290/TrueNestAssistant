@@ -593,9 +593,11 @@ def test_portrait_ipad_has_bottom_menu_and_list_detail(browser, world, width, he
     assert rail and rail["x"] == 0 and rail["w"] >= width - 1, rail
     assert all(i["label"] for i in rail["items"]), rail
     box = page.evaluate("""()=>{var r=document.querySelector('#app>aside.dk-rail').getBoundingClientRect();
-      var it=document.querySelector('#app>aside.dk-rail a.dk-rail__item').getBoundingClientRect();return {top:r.top,bottom:r.bottom,itemBottom:it.bottom}}""")
-    assert box["bottom"] <= height + 1 and box["top"] > height - 120, box
-    assert box["itemBottom"] <= height - 20, box          # chua vung an toan duoi
+      var a=document.querySelector('#app').getBoundingClientRect();
+      var it=document.querySelector('#app>aside.dk-rail a.dk-rail__item').getBoundingClientRect();return {top:r.top,bottom:r.bottom,itemBottom:it.bottom,app:a.bottom}}""")
+    # thanh day ghim day khung app (cao theo viewportStableHeight), khong theo cua so
+    assert abs(box["bottom"] - box["app"]) <= 1 and box["app"] <= height + 1 and box["top"] > box["app"] - 120, box
+    assert box["itemBottom"] <= box["app"] - 20, box      # chua vung an toan duoi
     assert 338 <= _pane(page, "list")["w"] <= 342
     det = _pane(page, "detail")
     assert det and det["x"] >= 339 and det["path"].startswith("/listings/")
