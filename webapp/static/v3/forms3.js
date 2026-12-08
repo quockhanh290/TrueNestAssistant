@@ -223,7 +223,7 @@
       var wrapped = Object.assign({}, api, { reset: function () { snap = null; setLine(false); api.reset(); } });
       return userDoneButtons(res, wrapped);
     };
-    var page = F.create(m, cfg2);
+    var page = F.create(m, window.TrueNestV3ListPick && cfg.listingPicker !== false ? window.TrueNestV3ListPick.attach(cfg2) : cfg2);
     fixHostHtml(m.el.querySelector('[data-body]')); fixHostHtml(m.el.querySelector('[data-banner]'));
     ['input', 'change', 'click'].forEach(function (t) { m.el.addEventListener(t, refreshDirty); });
     observer = watchLinks(m.el);

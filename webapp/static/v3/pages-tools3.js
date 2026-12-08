@@ -99,12 +99,12 @@
           API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
             if (my !== seq) return;
             var items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; });
-            var h = st.listing_id ? U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' }) : '';
-            h += items.map(function (l) {
-              var sub = [UI.fmtPrice(l.price_vnd) ? UI.fmtPrice(l.price_vnd) + '/tháng' : '', l.district || ''].filter(Boolean).join(' · ');
-              return U3.row({ btn: 'data-pl="' + esc(l.id) + '"', icon: 'building', label: UI.listingTitle(l), sub: sub, pill: l.id === st.listing_id ? UI.pill('Đang chọn', 'soon') : '' });
-            }).join('');
-            res.innerHTML = items.length || h ? UI.rows([h]) : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            var h = st.listing_id ? UI.rows([U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' })]) : '';
+            /* LISTPICK 07/12: dòng căn của Quản lý căn (ảnh, 3 hàng chữ, giá, trạng thái); chạm một dòng = chọn căn đó. */
+            h += items.length ? '<div class="v3-lst">' + items.map(function (l) {
+              return window.TrueNestV3Rows.pick(l, l.id === st.listing_id, false).replace(' data-pick="', ' data-pl="');
+            }).join('') + '</div>' : '';
+            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
           }, function (e) {
             if (my !== seq) return;
             res.innerHTML = U3.fix(UI.errorState(e, 'danh sách căn'));
