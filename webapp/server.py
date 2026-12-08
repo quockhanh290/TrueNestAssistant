@@ -84,6 +84,7 @@ import broker_page as bpage  # noqa: E402  (BROKER-KHO: /m/<name> and /api/broke
 import landing_public  # noqa: E402
 import premium_page  # noqa: E402  (PAYSAFE: GET /premium, POST /premium/paid)
 import db  # noqa: E402
+import db.core as _db_core  # noqa: E402
 from db import broker_contacts  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 from media import photos  # noqa: E402
@@ -1739,7 +1740,11 @@ class Handler(BaseHTTPRequestHandler):
         renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
-            self._handle(method)
+            # RANUT 07/12: one request reuses this thread's SQLite connections (the bot's pool since 10/11). Measured on
+            # the staging VPS: a fresh connection re-reads the whole schema, GET /api/today opened ~100 of them
+            # (1,496 ms); reused, the same call took 64 ms. The block closes them again when the request ends.
+            with _db_core.reuse_connections():
+                self._handle(method)
         except BadRequest as e:
             self._json(e.status, e.payload)
         except TimeoutError:
