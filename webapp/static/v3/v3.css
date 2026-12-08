@@ -1349,3 +1349,5 @@ textarea.kh-field{min-height:76px;resize:vertical}
 .v3-feebars .tn-bar.is-cur{fill:var(--acc-green)}
 .v3-feebars .tn-axv,.v3-feebars .tn-axl{font-variant-numeric:tabular-nums}
 .v3-feebars .tn-axv{font-family:var(--f-num,var(--f-body))}
+/* ADMINWIDE 07/12: nhãn/đếm ảnh và dòng phụ cột bảng chỉ hiện ở khung rộng (wide3.css); 390 giữ nguyên. */
+.v3-adm-pc__ph>button:nth-of-type(3),.v3-adm-pc__tag,.v3-adm-pc__n,.v3-adm-pc__more,.v3-adm-ch{display:none}

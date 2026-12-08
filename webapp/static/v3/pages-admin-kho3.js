@@ -384,13 +384,16 @@
   function priceHtml(v) { var t = fval('price_vnd', v); return t ? esc(t) + '<small>₫</small>' : '—'; }
   function pcol(data, s) {
     var h = data[s], pics = h.photos || [], total = h.photo_count || pics.length;
-    var ph = pics.length ? pics.slice(0, 2).map(function (u, i) {
-      return '<button type="button" data-pg="' + s + ':' + i + '" aria-label="Xem ảnh ' + (i + 1) + ' của ' + sideName(s) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+    var shown = pics.slice(0, 3), common = /chung\s*\d+\s*ảnh/i.test(data.reason_vi || '');
+    var ph = pics.length ? shown.map(function (u, i) {
+      return '<button type="button" data-pg="' + s + ':' + i + '" aria-label="Xem ảnh ' + (i + 1) + ' của ' + sideName(s) + '"><img src="' + esc(u) + '" alt="" loading="lazy">' +
+        (i === 0 && common ? '<u class="v3-adm-pc__tag">Ảnh chung</u>' : '') + '<i class="v3-adm-pc__n">' + (i + 1) + '/' + total + '</i>' +
+        (i === 2 && total > 3 ? '<u class="v3-adm-pc__more">+' + (total - 3) + '</u>' : '') + '</button>';
     }).join('') + '<em>1/' + total + '</em>' : '<span class="v3-adm-pc__none">' + ic('image', 26) + '<small>Chưa có ảnh</small></span>';
     var bed = rowOf(data, 'bedrooms')[s], area = rowOf(data, 'area_m2')[s], dist = rowOf(data, 'district')[s], bld = rowOf(data, 'building_name')[s], st = rowOf(data, 'street')[s];
     var l1 = [bed != null ? bed + 'PN' : '', area != null ? fval('area_m2', area) : '', dist || ''].filter(Boolean).join(' · ');
     var l2 = [bld, st].filter(Boolean).join(' · ');
-    return '<div class="v3-adm-pc"><div class="v3-adm-pc__ph">' + ph + '</div><b class="v3-adm-pc__t">' + sideName(s) + ' · ' + total + ' ảnh</b>' +
+    return '<div class="v3-adm-pc"><div class="v3-adm-pc__ph" data-n="' + Math.min(pics.length, 3) + '">' + ph + '</div><b class="v3-adm-pc__t">' + sideName(s) + ' · ' + total + ' ảnh</b>' +
       '<span class="v3-num v3-adm-pc__p">' + priceHtml(rowOf(data, 'price_vnd')[s]) + '</span>' +
       '<span class="v3-adm-pc__s">' + esc(l1 || '—') + '</span><span class="v3-adm-pc__s">' + esc(l2 || '—') + '</span>' +
       '<span class="v3-adm-pc__s">' + esc(h.broker_name || '') + ' · đăng ' + esc(h.posted_dm || '') + '</span>' +
@@ -412,6 +415,11 @@
   function crowHtml(row, st) {
     var cls = row.state === 'diff' ? 'diff' : row.state === 'same' ? 'same' : 'one', eff = effSide(row, st);
     return '<div class="v3-adm-cr v3-adm-cr--' + cls + '"><span class="v3-adm-cl">' + esc(row.label_vi) + '</span>' + cellHtml(row, 'a', eff) + cellHtml(row, 'b', eff) + pickHtml(row, eff) + '</div>';
+  }
+  function colHead(data, s) {
+    var h = data[s];
+    return '<span>' + sideName(s) + '<small class="v3-adm-ch">' + esc(h.broker_name || '') + ' · đăng ' + esc(h.posted_dm || '') + '</small>' +
+      (h.age_days != null ? '<small class="v3-adm-ch' + (h.age_days >= 14 ? ' is-late' : '') + '">' + h.age_days + ' ngày chưa xác nhận</small>' : '') + '</span>';
   }
   function cmpTable(data, st) {
     var rows = data.rows.filter(function (r) { return r.state !== 'both_empty' && (!st.onlyDiff || r.state !== 'same'); }), out = '';
@@ -444,7 +452,7 @@
       '<div class="v3-adm-bar2"><span>Chỉ hiện dòng lệch</span><button type="button" class="switch" role="switch" data-dif aria-label="Chỉ hiện dòng lệch" aria-checked="' + (st.onlyDiff ? 'true' : 'false') + '"><i></i></button></div>' +
       '<p class="v3-adm-lgd"><span class="is-d">Lệch (' + (counts.diff || 0) + ')</span><span class="is-g">Một bên trống (' + (counts.one_empty || 0) + ')</span><span>' + ic('lock', 13) + ' Luôn theo tin hiện</span></p>' +
       (picked ? '<div class="v3-adm-sum"><span>Bạn đã chọn <b>' + picked + '</b> trường khác tin hiện</span><button type="button" class="v3-adm-pill" data-reset>Đặt lại theo tin hiện</button></div>' : '') +
-      '<div class="v3-adm-cmp"><div class="v3-adm-cmp__cols"><span></span><span>Tin A</span><span>Tin B</span><span></span></div>' + cmpTable(data, st) + '</div>' +
+      '<div class="v3-adm-cmp"><div class="v3-adm-cmp__cols"><span></span>' + colHead(data, 'a') + colHead(data, 'b') + '<span></span></div>' + cmpTable(data, st) + '</div>' +
       hint('Giá, ngày trống, SĐT và liên hệ luôn theo tin hiện trên danh mục, không lấy từ tin kia. Chọn Cùng căn để xem tóm tắt rồi xem trước tin gộp; chưa ghi hay đăng gì.');
   }
   function choicesBody(data, st) {

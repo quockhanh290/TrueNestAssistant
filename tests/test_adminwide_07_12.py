@@ -355,3 +355,48 @@ def test_skeleton_visible_while_loading_wide(world):
     assert page.locator('section.view[data-pane="list"] [aria-label="Đang tải"]').count() >= 1
     assert page.locator("#app>aside.dk-rail").count() == 1 and rail(page)["curTo"] == ["/admin/brokers"]
     page.context.close()
+
+
+# ---------------------------------------------------------------- lượt 2: sửa lệch mẫu (cham cap / ops / pilot / dong MG)
+def test_pair_photo_strip_three_tiles_and_common_tag_wide(world):
+    page, _ = open_admin(world, "/admin/khoreview", 1280)
+    r = page.evaluate("""()=>{var ph=document.querySelector('.v3-adm-pc__ph');var bs=[...ph.querySelectorAll('button')].map(b=>{var r=b.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x,y:r.y}});
+      var tag=ph.querySelector('.v3-adm-pc__tag');var ch=[...document.querySelectorAll('.v3-adm-cmp__cols .v3-adm-ch')].map(e=>e.textContent.trim());
+      return {bs:bs,tag:tag&&getComputedStyle(tag).display!=='none'&&tag.textContent,ch:ch}}""")
+    assert len(r["bs"]) == 3 and r["bs"][0]["w"] > 1.7 * r["bs"][1]["w"], r      # ô lớn trái + 2 ô nhỏ
+    assert r["bs"][1]["x"] == r["bs"][2]["x"] and r["bs"][2]["y"] > r["bs"][1]["y"], r  # hai ô nhỏ xếp dọc
+    assert r["tag"] == "Ảnh chung", r
+    assert len(r["ch"]) >= 3 and any("đăng 02/11" in c for c in r["ch"]), r          # đầu cột bảng ghi môi giới + tuổi tin
+    page.context.close()
+
+
+def test_pair_photo_strip_unchanged_at_390(world):
+    page, _ = open_admin(world, "/admin/khoreview/k1a/k1b", 390, 844)
+    r = page.evaluate("""()=>{var ph=document.querySelector('.v3-adm-pc__ph');if(!ph)return null;var vis=e=>getComputedStyle(e).display!=='none';
+      return {btn:[...ph.querySelectorAll('button')].filter(vis).length,tag:[...ph.querySelectorAll('.v3-adm-pc__tag,.v3-adm-pc__n,.v3-adm-pc__more')].filter(vis).length,
+              ch:[...document.querySelectorAll('.v3-adm-ch')].filter(vis).length}}""")
+    assert r == {"btn": 2, "tag": 0, "ch": 0}, r   # 390: van 2 anh, khong nhan phu, khong dong phu o dau cot
+    page.context.close()
+
+
+@pytest.mark.parametrize("path", ["/admin/ops", "/admin/pilot"])
+def test_ops_pilot_detail_two_ordered_columns_at_1280(world, path):
+    page, _ = open_admin(world, path, 1280)
+    r = page.evaluate("""()=>{var d=document.querySelector('section.view[data-pane="detail"]');var cols=[...d.querySelectorAll('.adm-ops__col,.adm-pilot__col')];
+      return cols.map(c=>({x:c.getBoundingClientRect().x,t:[...c.querySelectorAll('.adm-ops__sech>span:first-child,.adm-brokers__sec')].map(e=>e.textContent.trim())}))}""")
+    assert len(r) == 2 and r[0]["x"] < r[1]["x"], r
+    if path == "/admin/ops":
+        assert r[0]["t"][0].startswith("Tin đã gửi") and "Diễn biến" in r[0]["t"], r
+        assert r[1]["t"][0] == "Chi tiết kỹ thuật" and "Sự kiện liên quan" in r[1]["t"], r
+    else:
+        assert r[0]["t"] == ["Từng việc cần thử"], r
+        assert any(t.startswith("Bot đã trả lời") for t in r[1]["t"]), r
+    page.context.close()
+
+
+def test_broker_row_tier_on_second_line_not_cut_at_820(world):
+    page, _ = open_admin(world, "/admin/brokers", 820, 1180)
+    r = page.evaluate("""()=>{var e=[...document.querySelectorAll('section.view[data-pane="list"] .adm-brokers__tr')].filter(x=>x.textContent.trim()==='Premium')[0];
+      var p=e.getBoundingClientRect(), l=e.closest('.adm-brokers__line');return {shown:getComputedStyle(l).display,clipped:e.scrollWidth>e.clientWidth+1,w:p.width}}""")
+    assert r["shown"] == "block" and not r["clipped"] and r["w"] > 40, r
+    page.context.close()

@@ -52,6 +52,7 @@
       '<span class="adm-brokers__main">' + UI.avatar(b.name || 'MG', 44) + '<span class="adm-brokers__text">' +
       '<b class="adm-brokers__name">' + esc(b.name || 'Môi giới') + '</b>' +
       '<span class="adm-brokers__line adm-brokers__line--sub">' + esc(ago(b.last_active_at) + ' · ' + (TIER[b.tier] || TIER.free)) + '</span>' +
+      '<span class="adm-brokers__line adm-brokers__line--wsub">' + esc(ago(b.last_active_at)) + '<span class="adm-brokers__tr">' + esc(TIER[b.tier] || TIER.free) + '</span></span>' +
       '<span class="adm-brokers__line adm-brokers__line--tel">' + esc(b.phone || '') + '</span>' +
       pillsOf(b.flags, 'adm-brokers__pills') + '</span></span>' +
       '<span class="adm-brokers__open"><b>' + num(b.listings_open) + '</b><small>đang đăng</small></span>' +

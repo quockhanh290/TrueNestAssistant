@@ -273,33 +273,38 @@
     var meta = [LEVEL[d.level] || d.level, who(d), whenLong(d.at)].join(' · ');
     var h = '<div class="adm-ops__dh ' + sevCls(d.level) + '"><span class="adm-ops__sev"></span><h1>' + esc(d.title) + '</h1></div>' +
       '<div class="adm-ops__dmeta">' + pill(d.state) + '<span class="adm-ops__src">' + esc(SOURCE[d.source] || d.source) + '</span><span class="t">' + esc(meta) + '</span></div>';
+    var pm = '', pt = '', ps = '', pr = '', pl = '';
     (d.messages || []).forEach(function (m) {
-      h += '<div class="adm-ops__sech"><span>Tin đã gửi cho Khanh</span><small>' + esc((m.topic ? 'Chủ đề ' + (TOPIC[m.topic] || m.topic) + ' · ' : '') + hm(m.at)) + '</small></div>' +
+      pm += '<div class="adm-ops__sech"><span>Tin đã gửi cho Khanh</span><small>' + esc((m.topic ? 'Chủ đề ' + (TOPIC[m.topic] || m.topic) + ' · ' : '') + hm(m.at)) + '</small></div>' +
         '<div class="adm-ops__card"><p class="adm-ops__msg">' + esc(m.text) + '</p>' +
         (m.delivered === 'fail' ? '<div class="adm-ops__mask" style="color:var(--b-urgent)">Gửi lỗi: ' + esc(m.send_error || '?') + '</div>' : '') +
         '<div class="adm-ops__mask">' + EYEOFF + '<span>Đã che: token hiện ***, số điện thoại hiện 090***.</span></div></div>';
     });
     if ((d.tech || []).length) {
-      h += '<div class="adm-ops__sech"><span>Chi tiết kỹ thuật</span></div><div class="adm-ops__card">' + d.tech.map(function (kv) {
+      pt += '<div class="adm-ops__sech"><span>Chi tiết kỹ thuật</span></div><div class="adm-ops__card">' + d.tech.map(function (kv) {
         return '<div class="adm-ops__kv"><span>' + esc(TECH[kv.k] || kv.k) + '</span><b>' + esc(kv.v) + '</b></div>';
       }).join('') + '</div>';
     }
-    h += '<div class="adm-ops__sech"><span>Diễn biến</span></div><div class="adm-ops__steps">' + stepsHtml(d) + '</div>';
+    ps += '<div class="adm-ops__sech"><span>Diễn biến</span></div><div class="adm-ops__steps">' + stepsHtml(d) + '</div>';
     var same = d.related_kind || [], near = d.related_broker || [];
-    h += '<div class="adm-ops__sech"><span>Sự kiện liên quan</span></div><div class="adm-ops__card"><div class="adm-ops__relh">Cùng loại</div>' +
+    pr += '<div class="adm-ops__sech"><span>Sự kiện liên quan</span></div><div class="adm-ops__card"><div class="adm-ops__relh">Cùng loại</div>' +
       (same.length ? same.map(function (e) { return relRow(e, false); }).join('') : '<div class="adm-ops__relnone">Không có</div>');
     if (d.broker_id) {
-      h += '<div class="adm-ops__relh adm-ops__relh--2">Cùng môi giới, ±10 phút</div>' +
+      pr += '<div class="adm-ops__relh adm-ops__relh--2">Cùng môi giới, ±10 phút</div>' +
         (near.length ? near.map(function (e) { return relRow(e, true); }).join('') : '<div class="adm-ops__relnone">Không có</div>');
     }
-    h += '</div>';
+    pr += '</div>';
     if (d.broker_id) {
       var bp = '/admin/brokers/' + encodeURIComponent(d.broker_id);
       var tp = d.request_id ? '/admin/timeline/' + encodeURIComponent(d.request_id) + '/' + encodeURIComponent(d.broker_id) : '/admin/timeline/broker/' + encodeURIComponent(d.broker_id);
-      h += '<div class="adm-ops__sech"><span>Mở thêm</span></div><div class="adm-ops__card">' +
+      pl += '<div class="adm-ops__sech"><span>Mở thêm</span></div><div class="adm-ops__card">' +
         '<a class="adm-ops__link" href="' + U3.href(bp) + '" data-go="' + esc(bp) + '"><span class="adm-ops__ic">' + ic('users', 18) + '</span><span class="adm-ops__b"><b>Xem môi giới</b><span>' + esc(who(d)) + ' · hồ sơ, gói, lần cuối dùng bot</span></span><span class="adm-ops__chev">' + ic('chevron', 18) + '</span></a>' +
         '<a class="adm-ops__link" href="' + U3.href(tp) + '" data-go="' + esc(tp) + '"><span class="adm-ops__ic">' + ic('clock', 18) + '</span><span class="adm-ops__b"><b>Dòng thời gian</b><span>Từng bước giữa môi giới này và khách</span></span><span class="adm-ops__chev">' + ic('chevron', 18) + '</span></a></div>';
     }
+    /* ADMINWIDE 07/12: khung rộng chia hai cột theo mẫu 08 — trái: tin đã gửi + diễn biến; phải: chi tiết kỹ thuật + liên quan + mở thêm. Khung hẹp giữ thứ tự cũ. */
+    if (document.documentElement.getAttribute('data-shell') === 'wide') {
+      h += '<div class="adm-ops__col">' + pm + ps + '</div><div class="adm-ops__col">' + pt + pr + pl + '</div>';
+    } else h += pm + pt + ps + pr + pl;
     return h + '<p class="adm-ops__note">Chỉ đọc. Muốn xử lý, dùng nút trên tin của bot ops.</p>';
   }
   var SK_DETAIL = UI.skWrap('<div style="margin:10px 4px">' + UI.sb('80%', 22) + UI.sb('50%', 12, 'margin-top:12px') + '</div><div class="adm-ops__card" style="margin-top:18px;padding:14px">' +
