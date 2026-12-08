@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import functools
 import unicodedata
 from urllib.parse import quote, urlencode
 
@@ -90,7 +91,14 @@ def _target(level, point):
 
 
 def _street_key(value):
-    tokens = str(value or "").strip().split()
+    return _street_key_cached(str(value or ""))
+
+
+# RANUT 07/12: the street catalog (~7,400 names) was re-keyed on every listing detail (~1 s of CPU under the profiler,
+# ~170 ms plain). Both keys are pure functions of the string, so they are remembered per string.
+@functools.lru_cache(maxsize=65536)
+def _street_key_cached(value):
+    tokens = value.strip().split()
     while tokens and any(ch.isdigit() for ch in tokens[0]):
         tokens.pop(0)
     return locations._strip_road_prefix(locations._norm(" ".join(tokens))).strip()
@@ -102,6 +110,11 @@ def _entry_keys(entry, street=False):
 
 
 def _accent_key(value):
+    return _accent_key_cached(str(value or ""))
+
+
+@functools.lru_cache(maxsize=65536)
+def _accent_key_cached(value):
     return locations.accent_key(value)
 
 
