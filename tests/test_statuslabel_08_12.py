@@ -100,3 +100,22 @@ def test_settings_preview_follows_grid_style(browser, world, sendable):  # noqa:
         assert info["dotShown"] and not info["tagShown"], info
     finally:
         page.context.close()
+
+
+LINE3 = r"""(sel) => { const l3 = document.querySelector(sel + ' .v3-lr__l3'); return l3.innerText.replace(/\s+/g, ' ').trim(); }"""
+
+
+@pytest.mark.parametrize("mode,shows_status", [("luoi", False), ("anh", False), ("chat", True), ("dense", True)])
+def test_line_under_title_drops_status_only_in_grid_styles(browser, world, sendable, mode, shows_status):  # noqa: F811
+    """Khanh 08/12: luoi/anh «Trống ngay · Sơn Trà» -> «Sơn Trà» (nhãn trên ảnh đã nói trạng thái); chat/dense giữ."""
+    page, errs = _open(browser, world, "/listings", 390)
+    try:
+        _set(page, mode, "light")
+        sel = '#listings-list .v3-lr[data-id="%s"]' % sendable[0]
+        label = page.evaluate("(s) => document.querySelector(s + ' .v3-phtag').textContent", sel)
+        text = page.evaluate(LINE3, sel)
+        assert label and (label in text) == shows_status, (mode, label, text)
+        if not shows_status:
+            assert "Sơn Trà" in text and "·" not in text, text
+    finally:
+        page.context.close()

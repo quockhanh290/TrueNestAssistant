@@ -315,7 +315,10 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root[data-list="dense"] .v3-lr__l3{min-height:16px;line-height:16px}
 :root[data-list="luoi"] .v3-lr__l4,:root[data-list="anh"] .v3-lr__l4{display:none}
 :root[data-list="luoi"] .v3-lr__l3 .v3-am,:root[data-list="anh"] .v3-lr__l3 .v3-am{display:flex}
-:root[data-list="luoi"] .v3-lr__l3 .v3-sep,:root[data-list="anh"] .v3-lr__l3 .v3-sep{display:inline}
+/* RANUT 08/12 (Khanh): luoi/anh da co nhan trang thai tren anh -> dong duoi ten bo chu trang thai va dau ·, chi con khu vuc.
+   Chip canh bao thay dong (thieu muc .v3-miss, co the trung) van hien. Chat/dense khong doi. */
+:root[data-list="luoi"] .v3-lr__l3 .v3-sep,:root[data-list="anh"] .v3-lr__l3 .v3-sep{display:none}
+:root[data-list="luoi"] .v3-lr__l3 .v3-st3:not(.v3-miss),:root[data-list="anh"] .v3-lr__l3 .v3-st3:not(.v3-miss){display:none}
 :root[data-list="luoi"] .v3-lr__l3 .v3-st3,:root[data-list="anh"] .v3-lr__l3 .v3-st3{order:0;margin-left:0}
 :root[data-list="luoi"] .v3-lr__l3 .v3-where,:root[data-list="anh"] .v3-lr__l3 .v3-where{order:0;flex:0 1 auto}
 :root[data-list="luoi"] .v3-lr__l2,:root[data-list="luoi"] .v3-lr__l3,:root[data-list="anh"] .v3-lr__l2,:root[data-list="anh"] .v3-lr__l3{min-height:16px;line-height:16px}
