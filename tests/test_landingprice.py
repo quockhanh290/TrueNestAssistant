@@ -87,9 +87,10 @@ class TestLandingMarkers:
             assert 'data-n="trial_days"' in html, name
             assert "price.js" not in html, name
 
-    def test_terms_page_stays_static(self):
+    def test_terms_page_money_numbers_are_live_not_scripted(self):
+        # TERMSYNC 08/12: the four money numbers of the Terms are written by the Function like the other landing numbers
         html = self._read("TrueNest-dieu-khoan.html")
-        assert "data-n=" not in html and "<!--n:" not in html and "price.js" not in html
+        assert "data-n=" not in html and "price.js" not in html and "<!--n:premium_price_vnd-->" in html
 
     def test_function_reads_one_server_path(self):
         js = (ROOT / "landing" / "functions" / "_middleware.js").read_text(encoding="utf-8")

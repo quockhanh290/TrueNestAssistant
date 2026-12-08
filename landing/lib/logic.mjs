@@ -4,6 +4,7 @@
 export const NUMBER_FIELDS = ['premium_price_vnd', 'trial_days', 'fee_rate_pct', 'fee_window_days', 'debt_grace_days',
   'listing_rate_free_per_hour', 'listing_rate_premium_per_hour', 'photo_daily_cap', 'send_max_listings',
   'broadcast_daily_limit', 'broadcast_weekly_limit', 'broadcast_cooldown_hours'];
+export const TEXT_FIELDS = ['terms_effective_date', 'terms_pending_date', 'terms_pending_changes'];   // TERMSYNC 08/12
 export const PHASES = ['broker_trial', 'renter_trial', 'open'];
 
 function group(digits, sep) {
@@ -35,8 +36,13 @@ export function plan(cfg) {
   for (const f of NUMBER_FIELDS) {
     if (fmtNumber(f, cfg[f], 'vi') !== null) nums[f] = cfg[f];
   }
+  const texts = {};
+  for (const f of TEXT_FIELDS.concat(['terms_pending_changes_en'])) {
+    if (typeof cfg[f] === 'string' && cfg[f].length <= 400) texts[f] = cfg[f];
+  }
   return {
     nums,
+    texts,
     feeWaived: typeof cfg.fee_waived === 'boolean' ? cfg.fee_waived : null,
     phase: PHASES.indexOf(cfg.phase) >= 0 ? cfg.phase : null,
     gate: typeof cfg.groupgate === 'boolean' ? cfg.groupgate : null,
@@ -60,6 +66,7 @@ export function decide(p, el) {
     if (bot) ch.setAttr = Object.assign(ch.setAttr || {}, { 'data-bot': bot });
     if (p.gate === false && bot) ch.setAttr = Object.assign(ch.setAttr || {}, { href: bot });
   }
+  if (el['data-terms-pending'] !== undefined && p.texts && p.texts.terms_pending_date) ch.removeAttr = (ch.removeAttr || []).concat(['hidden']);
   if (el['data-gg-block'] !== undefined && p.gate === false) ch.setAttr = Object.assign(ch.setAttr || {}, { hidden: '' });
   if (el['data-gg-join'] !== undefined && p.gate === true && p.invite) {
     ch.setAttr = Object.assign(ch.setAttr || {}, { href: p.invite });
@@ -74,12 +81,17 @@ export function decide(p, el) {
    (null: leave what is printed). */
 export function commentNumber(p, text) {
   const m = /^n:([a-z_]+)(:en)?$/.exec(text || '');
+  if (m && TEXT_FIELDS.indexOf(m[1]) >= 0) {        // TERMSYNC 08/12: a text of the Terms page
+    const key = m[2] && m[1] === 'terms_pending_changes' ? 'terms_pending_changes_en' : m[1];
+    const t = p.texts ? p.texts[key] : undefined;
+    return typeof t === 'string' ? t : null;
+  }
   if (!m || p.nums[m[1]] === undefined) return null;
   return fmtNumber(m[1], p.nums[m[1]], m[2] ? 'en' : 'vi');
 }
 
-export const SELECTORS = ['html', '[data-n]', '[data-when]', '[data-bot]', '[data-gg-block]', '[data-gg-join]', '[data-gg-nolink]'];
-export const ATTRS = ['data-n', 'data-nl', 'data-when', 'data-bot', 'data-gg-block', 'data-gg-join', 'data-gg-nolink'];
+export const SELECTORS = ['html', '[data-terms-pending]', '[data-n]', '[data-when]', '[data-bot]', '[data-gg-block]', '[data-gg-join]', '[data-gg-nolink]'];
+export const ATTRS = ['data-terms-pending', 'data-n', 'data-nl', 'data-when', 'data-bot', 'data-gg-block', 'data-gg-join', 'data-gg-nolink'];
 
 /* ?lang=en (coordinator 06/12): link previews in English. The build puts the English value of each head meta in data-en
    (sentences from the landing's own table, image og-landing-en.jpg); the Function copies it into content. */

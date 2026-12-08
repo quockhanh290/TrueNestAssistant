@@ -44,6 +44,8 @@ TARGETS = {
 NUMBER_FIELDS = ("premium_price_vnd", "trial_days", "fee_rate_pct", "fee_window_days", "debt_grace_days",
                  "listing_rate_free_per_hour", "listing_rate_premium_per_hour", "photo_daily_cap",
                  "send_max_listings", "broadcast_daily_limit", "broadcast_weekly_limit", "broadcast_cooldown_hours")
+# TERMSYNC 08/12: text fields of the Terms page (the date it applies from, the change waiting for its date)
+TEXT_FIELDS = ("terms_effective_date", "terms_pending_date", "terms_pending_changes")
 
 
 class BuildError(Exception):
@@ -63,6 +65,8 @@ def _group(digits, sep):
 
 def fmt_number(field, value, lang="vi"):
     """Text of one number. vi: 149.000 ₫ and 27,5; en: 149,000 ₫ and 27.5."""
+    if field in TEXT_FIELDS:
+        return str(value)
     if field not in NUMBER_FIELDS:
         raise BuildError("unknown number field %s" % field)
     thousands, decimal = (",", ".") if lang == "en" else (".", ",")
@@ -106,7 +110,10 @@ def render_string(text, lang, numbers):
     """A table sentence: numbers become <span data-n>, a {{when}} part becomes <span data-when>."""
     def num(m):
         form, field, l2 = m.group(1), m.group(2), m.group(3) or lang
-        text = fmt_number(field, numbers[field], l2)
+        value = numbers[field]
+        if field == "terms_pending_changes" and l2 == "en":
+            value = numbers.get("terms_pending_changes_en", value)
+        text = fmt_number(field, value, l2)
         if form == "N":
             return '<span data-n="%s"%s>%s</span>' % (field, ' data-nl="en"' if l2 == "en" else "", text)
         return "<!--n:%s%s-->%s<!--/n-->" % (field, ":en" if l2 == "en" else "", text)
@@ -147,7 +154,7 @@ def load_context(target="staging", numbers=None):
     strings = json.loads((SRC / "strings.json").read_text(encoding="utf-8"))
     nums = json.loads((SRC / "numbers.json").read_text(encoding="utf-8"))
     if numbers:
-        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in ("fee_waived", "phase")})
+        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in TEXT_FIELDS or k in ("fee_waived", "phase", "terms_pending_changes_en")})
     partials = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "partials").glob("*.html")}
     js = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "js").glob("*.js")}
     bot = TARGETS[target]["bot"] or (numbers or {}).get("bot_url") or ""
