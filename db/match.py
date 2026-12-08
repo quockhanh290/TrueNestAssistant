@@ -6,6 +6,7 @@ from . import settings
 from .listings import count_broker_listings
 from .brokers import bump_match_stats, get_broker
 import json
+import threading
 import uuid
 import time
 
@@ -686,8 +687,28 @@ BROADCAST_EXPIRE_DAYS = 7  # broadcasts auto-close after this long
 MAX_RESPONDERS = 3         # max brokers that can respond to one broadcast
 
 
+_READ_ONLY = threading.local()
+
+
+@contextmanager
+def no_sweep():
+    """RANUT 08/12 buoc 4: a web GET only reads. Inside this block expire_old_requests() does nothing.
+
+    Measured: the sweep takes SQLite's write lock (UPDATE renter_requests ... even when no row changes), so a GET
+    /api/today waited the whole time the bot held a write (bot writes 400 ms -> GET sweep 437 ms, a plain read 11 ms);
+    /api/today ran it twice per call. The bot's outbox_housekeeping job runs the same sweep every 30 s, and
+    request_open() already treats a request older than BROADCAST_EXPIRE_DAYS as closed for readers."""
+    _READ_ONLY.depth = getattr(_READ_ONLY, "depth", 0) + 1
+    try:
+        yield
+    finally:
+        _READ_ONLY.depth -= 1
+
+
 def expire_old_requests(days=BROADCAST_EXPIRE_DAYS, path=None):
-    """Auto-close stale open/matched requests. Returns count closed."""
+    """Auto-close stale open/matched requests. Returns count closed (0 inside no_sweep())."""
+    if getattr(_READ_ONLY, "depth", 0):
+        return 0
     cutoff = _now() - days * 86400
     now = _now()
     with closing(connect(path)) as conn:
