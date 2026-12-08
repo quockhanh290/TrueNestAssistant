@@ -103,7 +103,7 @@
    * phan ma con lai), nen lenh doc du lieu + chu giao dien da bay san luc trang mo. Chi dung MOT lan, toi da
    * 20 giay; khong khop url (bo loc, request khac) thi di duong thuong. Chu giao dien khong doi trong mot phien
    * nen nho theo url, man sau mo khong phai hoi lai. */
-  var preCache = {}, textsMemo = {}, prefetching = false;
+  var preCache = {}, textsMemo = {}, prefetching = false, inflight = {};
   function request(method, path, params, body, extraHeaders) {
     if (method === 'GET' && !extraHeaders) {
       var key = buildRequest(path, params).url;
@@ -118,6 +118,15 @@
         started.then(null, function () {});
         return started;
       }
+      /* RANUT 08/12: hai trang hỏi cùng một GET khi đang chờ (lúc mở app /api/profile 2 lần) -> dùng chung một lệnh.
+         Khoá kèm writeVersion: GET gửi sau một lệnh ghi không nhận kết quả cũ. */
+      var fk = key + '#' + writeVersion;
+      if (inflight[fk]) return inflight[fk];
+      var pending = doRequest(method, path, params, body, extraHeaders);
+      inflight[fk] = pending;
+      var settle = function () { if (inflight[fk] === pending) delete inflight[fk]; };
+      pending.then(settle, settle);
+      return pending;
     }
     return doRequest(method, path, params, body, extraHeaders);
   }
