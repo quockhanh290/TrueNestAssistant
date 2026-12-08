@@ -285,8 +285,19 @@
     enterToGo(ctx);
     ctx.el.addEventListener('click', function (e) {
       var tb = e.target.closest('[data-tab]');
-      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab'); list.innerHTML = view(); }
+      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab'); list.innerHTML = view(); followTab(); }
     });
+    /* WIDE-REFRESH 08/12 (lỗi 3): màn rộng, khung phải đang mở một buổi xem mà tab mới không có dòng đó -> mở ngay dòng đầu
+     * của tab mới (hoặc đóng khung khi tab rỗng); trước đây khung giữ buổi của tab cũ. Điện thoại: danh sách là trang trên
+     * cùng (App.current() === '/viewings') nên không làm gì. Form (/viewings/new) không bị đóng. */
+    function followTab() {
+      var cur = App.current();
+      if (!/^\/(viewings\/(?!new$)[^/]+(\/outcome)?|pick\/[^/]+)$/.test(cur)) return;
+      var rows = list.querySelectorAll('[data-viewing][data-go]');
+      for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute('data-go') === cur) return;
+      if (rows.length && App.goFromList) App.goFromList(rows[0].getAttribute('data-go'));
+      else if (App.showListOnly) App.showListOnly('/viewings');
+    }
 
     function sec(title, n) { return UI.sec(title, '<span class="tn-sec__n">' + n + '</span>'); }
     function none(text) { return '<div class="tn-card">' + UI.note('calendar', text) + '</div>'; }

@@ -250,6 +250,10 @@
     function submit(copy) {
       if (busy) return;
       busy = true; App.refreshChrome();
+      /* RANUT 08/12: không bao giờ im lặng -- lời gọi Telegram có lúc mất vài giây, nói rõ đang làm gì. */
+      var status = body.querySelector('[data-result]');
+      function say(t) { if (status) status.textContent = t; }
+      if (!copy) say('Đang chuẩn bị tin để gửi…');
       var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value;
       var p = { listing_ids: ids, lang: lang, template: template, text: message }; if (cid) p.client_id = cid;
       if (token) p.session_token = token;
@@ -265,14 +269,14 @@
         PF.haptic.success(); App.refreshChrome();
       }
       function failed(e) {
-        busy = false; App.refreshChrome();
+        busy = false; say(''); App.refreshChrome();
         var dropped = e && e.data && e.data.listing_ids;
         if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (x) { return dropped.indexOf(x) < 0; }); if (ids.length) reload(); else App.go('/listings'); }
         if (UI.isTier(e)) { tierSheet(e); return; }
         PF.haptic.error(); UI.toast(UI.errorText(e));
       }
       function done(r) {
-        token = r.token || token; message = r.message || message;
+        token = r.token || token; message = r.message || message; say('');
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
           if (!ok) { busy = false; key = API.newKey(); UI.toast('Chưa gửi'); App.refreshChrome(); return; }
           API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);

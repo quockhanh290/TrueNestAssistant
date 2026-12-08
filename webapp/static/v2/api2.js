@@ -89,6 +89,13 @@
   }
 
   var writeVersion = 0;
+  /* WIDE-REFRESH 08/12: sau mỗi lệnh ghi thành công báo lớp trên (router) qua API.onWrite, để danh sách đang hiện
+   * cạnh chi tiết ở màn rộng được nạp lại. Chỉ gọi hàm, không đụng DOM. */
+  function wrote() {
+    writeVersion++;
+    var api = root.TrueNestAPI;
+    if (api && typeof api.onWrite === 'function') { try { api.onWrite(writeVersion); } catch (e) { /* không làm hỏng lệnh ghi */ } }
+  }
   var listingCodesCache = null, listingCodesRequest = null;
   var areaOptionsCache = null, areaOptionsRequest = null;
 
@@ -216,7 +223,7 @@
         /* Every successful non-GET response can have changed data shown by a
          * page lower in the router stack.  Keep this state here: API is the
          * sole HTTP layer and deliberately has no knowledge of the DOM. */
-        if (method !== 'GET') writeVersion++;
+        if (method !== 'GET') wrote();
         /* LANGFIX 29/11: man gan yeu cau tra ve ngon ngu cua yeu cau; khach chua chon thi app theo no (nap vao 'tu dong', tai lai mot lan). */
         if (method === 'GET' && data && data.lang && REQ_SCOPED.test(String(path))) {
           var P2 = P();
@@ -239,7 +246,7 @@
       return res.text().then(function (txt) {
         var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
         if (!res.ok) throw ApiError(res.status, data && data.error, data && (data.error_vi || data.error), data);
-        writeVersion++; return data || {};
+        wrote(); return data || {};
       });
     }, function () { throw ApiError(0, 'network', 'Không kết nối được máy chủ'); });
   }
@@ -263,6 +270,7 @@
     authMode: authMode,
     newKey: newKey,
     writeVersion: function () { return writeVersion; },
+    onWrite: null,
     botStatus: function (renterMode) {
       return request('GET', renterMode ? '/api/renter/bot-status' : '/api/bot-status');
     },

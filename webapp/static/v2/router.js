@@ -40,6 +40,9 @@
   function hasKeys(entry) { return !!(entry && entry.route && entry.route.c && entry.route.c.keys.length > 0); }
   function rootBelow(entry) {
     var found = null;
+    /* WIDE-REFRESH 08/12: dòng của danh sách trỏ sang route ngoài tiền tố (Lịch xem › Chờ chốt: yêu cầu khách thuê mở
+       /pick/:id) vẫn là chi tiết của danh sách đã mở nó; trước đây danh sách trái biến mất, /pick chiếm cả khung. */
+    if (entry.listParent && entry.listParent !== entry && stack.indexOf(entry.listParent) >= 0) return entry.listParent;
     if (isAdminPath(entry.path)) {
       var aroot = adminListRoot(entry.path);
       if (!aroot || aroot === entry.path) return null;
@@ -71,8 +74,9 @@
     return null;
   }
   function isAdminListRoot(entry) { return !!(entry && adminListRoot(entry.path) === entry.path); }
-  function shellAllowed(path) {
-    return !!(PF.isWide && PF.isWide() && !opsMode && !isRenterPath(path) &&
+  function shellAllowed(path, soon) {
+    var wide = (PF.isWide && PF.isWide()) || (soon && PF.willGoWide && PF.willGoWide());
+    return !!(wide && !opsMode && !isRenterPath(path) &&
       ['/welcome', '/terms', '/groupgate', '/accountblocked', '/trial'].indexOf(path) < 0);
   }
   function shellOn() { return !!(doc.documentElement && doc.documentElement.getAttribute('data-shell') === 'wide'); }
@@ -342,12 +346,25 @@
     root.setTimeout(attempt, 0);
   }
 
+  function mountParent(e) {
+    var parentPath = parentRoutePath(e);
+    if (!parentPath) return null;
+    var parent = mount(parentPath, {});
+    parent.auto = true; parent.autoTried = true;
+    stack.splice(stack.length - 1, 0, parent);
+    PF.replace(e.path, { i: stack.length - 1 });
+    if (Object.keys(e.query || {}).length && PF.replaceQuery) PF.replaceQuery(e.path, e.query, { i: stack.length - 1 });
+    return parent;
+  }
   function syncShell(e) {
     var enabled = shellAllowed(e.path), wasEnabled = shellOn(), list = enabled ? rootBelow(e) : null, empty = false;
     /* Old v2 callers and phone/renter routes have no shell work at all.  Apart
        from visibility, do not touch their DOM unless a live wide shell is
        being removed after a resize or route change. */
     if (!enabled && !wasEnabled) {
+      /* RANUT 08/12: mở thẳng trang chi tiết lúc khung Telegram còn nhỏ nhưng sắp phóng toàn màn hình: dựng sẵn danh
+         sách cha (ẩn) để nó nạp ngay; khi khung rộng ra, list = rootBelow(e) dùng lại nó, không chờ thêm. */
+      if (stack.length === 1 && stack[0] === e && !isRootEntry(e) && shellAllowed(e.path, true)) mountParent(e);
       stack.forEach(function (s) { s.el.hidden = s !== e; });
       return;
     }
@@ -356,17 +373,7 @@
       stack.filter(function (s) { return s.auto && s !== e; }).forEach(function (s) { stack.splice(stack.indexOf(s), 1); drop(s); });
       PF.replace(e.path, { i: stack.length - 1 });
     }
-    if (enabled && !list && !isRootEntry(e)) {
-      var parentPath = parentRoutePath(e);
-      if (parentPath) {
-        var parent = mount(parentPath, {});
-        parent.auto = true; parent.autoTried = true;
-        stack.splice(stack.length - 1, 0, parent);
-        PF.replace(e.path, { i: stack.length - 1 });
-        if (Object.keys(e.query || {}).length && PF.replaceQuery) PF.replaceQuery(e.path, e.query, { i: stack.length - 1 });
-        list = parent;
-      }
-    }
+    if (enabled && !list && !isRootEntry(e)) list = mountParent(e) || list;
     if (enabled && !list && (isAdminPath(e.path) ? isAdminListRoot(e) : (isRootEntry(e) && hasDynamicChild(e.path)))) { list = e; empty = true; }
     if (enabled) doc.documentElement.setAttribute('data-shell', 'wide');
     else doc.documentElement.removeAttribute('data-shell');
@@ -385,6 +392,24 @@
     });
     if (root.TrueNestWideShell) root.TrueNestWideShell.sync({ enabled: enabled, empty: empty, active: list ? list.path : e.path, admin: enabled && isAdminPath(e.path) });
     if (enabled && empty && top() === list && stack.length === 1) scheduleAutoOpen(list);
+  }
+
+  /* WIDE-REFRESH 08/12 (lỗi 2): show() chỉ nạp lại trang TRÊN CÙNG khi dữ liệu đã đổi (reloadStale). Ở điện thoại danh
+     sách được show() lại khi quay về nên luôn mới; ở màn rộng danh sách nằm ở ô trái cạnh chi tiết, không bao giờ là
+     trang trên cùng, nên sửa giá / xác nhận lịch ở chi tiết xong danh sách vẫn hiện số cũ. api2.js báo mỗi lệnh ghi
+     thành công qua TrueNestAPI.onWrite; ở đây gom lại một nhịp (để trang ghi xong tự điều hướng trước) rồi nạp lại
+     yên lặng (giữ nội dung, không khung đang tải) mọi trang đang hiện mà không phải trang trên cùng. */
+  var listRefreshTimer = 0;
+  function refreshVisibleLists() {
+    if (listRefreshTimer) return;
+    listRefreshTimer = root.setTimeout(function () {
+      listRefreshTimer = 0;
+      if (!shellOn()) return;
+      var cur = top();
+      stack.forEach(function (s) {
+        if (s !== cur && !s.el.hidden && s.el.getAttribute('data-pane') === 'list') root.TrueNestUI.reloadStale(s.el);
+      });
+    }, 0);
   }
 
   function leave() {
@@ -562,7 +587,9 @@
       while (top() !== list) drop(stack.pop());
       PF.replace(parsed.path, { i: stack.length });
       if (Object.keys(parsed.query).length && PF.replaceQuery) PF.replaceQuery(parsed.path, parsed.query, { i: stack.length });
-      stack.push(mount(parsed.path, parsed.query));
+      var child = mount(parsed.path, parsed.query);
+      child.listParent = list;
+      stack.push(child);
       show();
     },
     /** Màn rộng: đóng khung chi tiết đang mở cạnh danh sách `path` để danh sách thành trang trên cùng (nút đáy của nó
@@ -609,6 +636,7 @@
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
       var renterPath = isRenterPath(path);
+      if (root.TrueNestAPI) root.TrueNestAPI.onWrite = refreshVisibleLists;
       if (!renterPath && root.TrueNestAPI) {
         /* FEEBLOCK: a 403 terms_required from send/hold/confirm opens the terms screen; after agreeing the broker goes back. */
         root.TrueNestAPI.onTermsRequired = function () {
