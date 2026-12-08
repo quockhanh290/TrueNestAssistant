@@ -1305,7 +1305,8 @@ async def send_outbox_notifications(ctx):
                             {"booking_id": payload.get("booking_id"), "viewing_id": payload.get("viewing_id"),
                              **{k: payload[k] for k in ("name", "listing_id", "preferred_date", "preferred_band",
                                                         "preferred_from", "display_date", "listing_label",
-                                                        "listing_status", "client_id", "client_cancelled")
+                                                        "listing_status", "client_id", "client_cancelled",
+                                                        "listing_ids", "added_listing_ids", "merged")
                                 if k in payload}})
                     except Exception as e2:
                         log.warning("booking hand-over to send_queue failed, will retry: %s", e2)

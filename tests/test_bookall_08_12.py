@@ -282,6 +282,32 @@ class QueueQuietHours(BookAllBase):
             asyncio.run(send_queue.send_due(fake_send, now=2000.0))
         self.assertEqual(sent, ["share_booking_nudge"])        # the renter-bot night did not hold it back
 
+    def test_expired_notice_ignores_the_renter_quiet_hours(self):
+        import asyncio
+        from db import send_queue
+        sent = []
+
+        async def fake_send(chat_id, payload):
+            sent.append(payload["_kind"])
+        send_queue.enqueue("share_booking_expired", "sb:probe2", BROKER, {"booking_id": "sb:probe2"}, now=1000.0)
+        with patch("renter.renter_notify.quiet_until", return_value=10 ** 12), \
+                patch("db.notify.broker_quiet_until", return_value=0):
+            asyncio.run(send_queue.send_due(fake_send, now=2000.0))
+        self.assertEqual(sent, ["share_booking_expired"])      # goes to the broker: only the broker's hours count
+
+    def test_expired_notice_waits_for_the_broker_quiet_hours(self):
+        import asyncio
+        from db import send_queue
+        sent = []
+
+        async def fake_send(chat_id, payload):
+            sent.append(payload["_kind"])
+        send_queue.enqueue("share_booking_expired", "sb:probe3", BROKER, {"booking_id": "sb:probe3"}, now=1000.0)
+        with patch("renter.renter_notify.quiet_until", return_value=0), \
+                patch("db.notify.broker_quiet_until", return_value=10 ** 12):
+            asyncio.run(send_queue.send_due(fake_send, now=2000.0))
+        self.assertEqual(sent, [])
+
 
 class ConfirmClock(BookAllBase):
     def test_confirmed_at_is_the_first_confirmation_only(self):

@@ -38,7 +38,7 @@
   var KIND = {
     home_picked: ['pin', ''], home_unpicked: ['close', ''], broker_chosen: ['userCheck', ''], times_sent: ['clock', ''], times_updated: ['clock', ''],
     invite_reopened: ['refresh', ''], invite_reminded: ['bell', ''], invite_expired: ['timer', 'sys'], invite_closed: ['close', ''],
-    viewing_confirmed: ['phone', ''], contact_opened: ['phone', ''], viewing_declined: ['close', ''], viewing_rescheduled: ['calendarClock', ''],
+    viewing_confirmed: ['phone', ''], confirmed_late: ['timer', 'sys'], contact_opened: ['phone', ''], viewing_declined: ['close', ''], viewing_rescheduled: ['calendarClock', ''],
     viewing_cancelled: ['close', ''], viewing_closed: ['check', ''], home_rated: ['pencil', ''], broker_rated: ['pencil', ''],
     followup_answered: ['messageCircle', ''], deal_check_answered: ['circleDollar', ''], deal_created: ['receipt', 'ok'],
     deal_cancelled: ['close', ''], listing_status_changed: ['home', 'sys']

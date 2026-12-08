@@ -311,6 +311,21 @@
     }
     return false;
   }
+  /* RENTMAP 08/12: LocationManager chỉ từ Bot API 8.0; máy cũ: canLocate() = false, giao diện ẩn nút. */
+  function canLocate() { var t = tg(); return since('8.0') && !!(t && t.LocationManager); }
+  function getLocation(cb) {
+    var done = false;
+    function finish(error, point) { if (!done) { done = true; cb(error, point); } }
+    try {
+      var lm = tg().LocationManager;
+      lm.init(function () {
+        lm.getLocation(function (loc) {
+          if (loc && typeof loc.latitude === 'number') finish(null, { lat: loc.latitude, lon: loc.longitude });
+          else finish(new Error('denied'));
+        });
+      });
+    } catch (e) { finish(e); }
+  }
   /* B14 is additive: a no-op/legacy shareMessage stub must stay on the old path. */
   function canSharePrepared() { var t = tg(); return since('8.0') && !!(t && t.shareMessage && t.shareMessage.length >= 1); }
   function sharePrepared(id, cb) {
@@ -455,6 +470,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

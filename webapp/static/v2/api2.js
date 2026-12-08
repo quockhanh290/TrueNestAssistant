@@ -598,6 +598,10 @@
     saveViewingOutcome: function (id, listingId, outcome, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { listing_id: listingId, outcome: outcome }, { 'Idempotency-Key': key || newKey() }); },
     /** OUTCOMEUI: POST /api/viewing/<id>/outcome { no_show: true } -> { ok, no_show, client_id } | 409 has_outcome | 404. Cùng các bước như nút Khách không đến của bot. */
     viewingNoShow: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { no_show: true }, { 'Idempotency-Key': key || newKey() }); },
+    /** BOOKALL 08/12: POST /api/viewing/<id>/confirm { time?, listings:[id] } — chốt giờ và các căn chủ đồng ý (căn bỏ tích thành «không xem được»). */
+    confirmViewingListings: function (id, key, time, listings) { var body = {}; if (time) body.time = time; if (listings) body.listings = listings; return request('POST', '/api/viewing/' + seg(id) + '/confirm', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** BOOKALL 08/12: POST /api/viewing/<id>/listing/<lid>/answer { ok } — trả lời MỘT căn khách thêm vào buổi đã hẹn. */
+    answerViewingListing: function (id, listingId, ok, key) { return request('POST', '/api/viewing/' + seg(id) + '/listing/' + seg(listingId) + '/answer', null, { ok: !!ok }, { 'Idempotency-Key': key || newKey() }); },
     declineViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/decline', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/posts -> { items:[{listing_id,title,price,price_vnd,district,cover,status,langs[],vi_text,confirmed_at}], total } */
     posts: function () { return request('GET', '/api/posts'); },
@@ -627,6 +631,12 @@
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
+    /** RENTMAP 08/12: bản đồ ghim vị trí khách. */
+    renterNearMap: function (lang) { return request('GET', '/api/renter/near/map', { lang: lang || undefined }); },
+    renterNearTap: function (x, y) { return request('GET', '/api/renter/near/tap', { x: x, y: y }); },
+    renterNearSearch: function (q) { return request('GET', '/api/renter/near/search', { q: q }); },
+    renterNearRead: function (body) { return request('POST', '/api/renter/near', null, body); },
+    renterNearMapMode: function () { return request('GET', '/api/renter/near/mapmode'); },
     renterClose: function (id, reason) { return request('POST', '/api/renter/request/' + seg(id) + '/close', null, reason ? { reason: reason } : {}); },
     renterMe: function (requestId) {
       return request('GET', '/api/renter/me', requestId ? { request: requestId } : null);
