@@ -43,7 +43,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = "http://127.0.0.1:%d" % srv.server_address[1]
 
 FAKE_TG = (ROOT / "tests" / "test_v3fix_post.py").read_text(encoding="utf-8").split('FAKE_TG = """', 1)[1].split('"""', 1)[0]
-SCREENS = {"tongquan": "/admin", "mg": "/admin/brokers", "kho": "/admin/khoreview", "ops": "/admin/ops", "pilot": "/admin/pilot", "thoigian": "/admin/timeline",
+SCREENS = {"ql": "/", "tongquan": "/admin", "mg": "/admin/brokers", "kho": "/admin/khoreview", "ops": "/admin/ops", "pilot": "/admin/pilot", "thoigian": "/admin/timeline",
            "tien": "/admin/money", "nhatky": "/admin/log", "gioihan": "/admin/spam", "mgchon": "/admin/brokers/9101", "khopair": "/admin/khoreview/k0a/k0b"}
 only = [x for x in a.only.split(",") if x]
 out = Path(a.out)

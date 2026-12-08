@@ -400,3 +400,13 @@ def test_broker_row_tier_on_second_line_not_cut_at_820(world):
       var p=e.getBoundingClientRect(), l=e.closest('.adm-brokers__line');return {shown:getComputedStyle(l).display,clipped:e.scrollWidth>e.clientWidth+1,w:p.width}}""")
     assert r["shown"] == "block" and not r["clipped"] and r["w"] > 40, r
     page.context.close()
+
+
+def test_rail_brand_is_real_logo_not_letter_t(world):
+    """LOGO 07/12: o chu «T» gia da duoc thay bang logo Rc (svg 36px, 4 duong ve, mau qua token)."""
+    for path in ("/admin/brokers", "/"):
+        page, _ = open_admin(world, path, 1280)
+        r = page.evaluate("""()=>{var m=document.querySelector('.dk-brand .dk-mark');if(!m)return null;var b=m.getBoundingClientRect();
+          return {tag:m.tagName.toLowerCase(),paths:m.querySelectorAll('path').length,text:m.textContent.trim(),w:Math.round(b.width),h:Math.round(b.height),fill:getComputedStyle(m.querySelector('.bm-bg')).fill}}""")
+        assert r and r["tag"] == "svg" and r["paths"] == 4 and r["text"] == "" and (r["w"], r["h"]) == (36, 36) and r["fill"].startswith("rgb"), (path, r)
+        page.context.close()
