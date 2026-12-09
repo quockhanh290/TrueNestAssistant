@@ -168,6 +168,8 @@
   /* LANGFIX2: lan dau (chua chon, chua co ngon ngu tu dong) hoi may chu ngon ngu bot truoc MOI lenh /api/renter/ khac,
    * nen khong man nao ve chu bang ngon ngu Telegram roi moi doi. Co ngon ngu khac thi nap + tai lai (lenh treo, khong ve gi). */
   var langGate = null, langDone = false;
+  /* Chu giao dien chon ngon ngu LUC GOI (sau cong ngon ngu), khong luc tao ham: neu cong dang hoi may chu thi doi. */
+  function afterLang(fn) { var gate = langProbe('/api/renter/texts'); return gate ? gate.then(fn) : fn(); }
   function langProbe(path) {
     var p = P();
     if (!p.userLanguage || !p.autoLanguage || String(path).indexOf('/api/renter/') !== 0 || path === '/api/renter/lang') return null;
@@ -175,8 +177,8 @@
     if (!langGate) {
       var asked = doRequest('GET', '/api/renter/lang', null, undefined, { 'X-App-Lang': '' }).then(function (d) {
         var lang = d && d.lang;
-        if (lang && p.adoptLanguage(lang)) { if (p.autoLanguage() === lang) return new Promise(function () {}); }   /* chi dung han khi trang that su tai lai */
-        else if (lang) p.settleLanguage(lang);
+        /* RENTSPEED 09/12: doi ngon ngu ngay tai cho (khong tai lai trang, truoc +5 s): chua lenh nao ve chu, lenh sau tinh lai theo ngon ngu moi. */
+        if (lang && !p.adoptLanguage(lang, true)) p.settleLanguage(lang);
       }, function () { /* khong hoi duoc: de lenh that tu bao loi cua no */ });
       var cap = new Promise(function (ok) { setTimeout(ok, 3000); });   /* tran thoi gian: cong khong bao gio giu lenh qua 3 giay */
       langGate = Promise.race([asked, cap]).then(function () { langDone = true; });
@@ -618,16 +620,22 @@
     /** POST /api/template/<id>/delete -> 200 { ok, deleted }. 404 = đã mất (giao diện coi như đã xoá). */
     deleteTemplate: function (id) { return request('POST', '/api/template/' + seg(id) + '/delete', null, {}); },
     renterTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return textsGet('/api/renter/texts/' + seg(lang || 'en'));
+      return afterLang(function () {
+        var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+        return textsGet('/api/renter/texts/' + seg(lang || 'en'));
+      });
     },
     renterScheduleTexts: function (forced) {   // forced: the broker pick screen is Vietnamese whatever the viewer's Telegram says
-      var platform = P(), lang = forced || (platform.userLanguage ? platform.userLanguage() : '');
-      return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));
+      return afterLang(function () {
+        var platform = P(), lang = forced || (platform.userLanguage ? platform.userLanguage() : '');
+        return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));
+      });
     },
     renterDebriefTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return textsGet('/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
+      return afterLang(function () {
+        var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+        return textsGet('/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
+      });
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
@@ -645,9 +653,11 @@
     renterProfile: function () { return request('GET', '/api/renter/profile'); },
     deleteRenterProfile: function () { return request('POST', '/api/renter/profile/delete', null, {}); },
     renterHubTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      /* Ngon ngu khach chon, khong thi Telegram; ma rong hoac ngoai 5 ngon ngu thi tieng Anh (khach chot 16/11). */
-      return textsGet('/api/renter/texts/' + seg('hub-' + (lang || 'en')));
+      return afterLang(function () {
+        var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+        /* Ngon ngu khach chon, khong thi Telegram; ma rong hoac ngoai 5 ngon ngu thi tieng Anh (khach chot 16/11). */
+        return textsGet('/api/renter/texts/' + seg('hub-' + (lang || 'en')));
+      });
     },
     renterHistory: function (id) { return request('GET', '/api/renter/history/' + seg(id)); },
     renterOffers: function (id, filters) { return request('GET', '/api/renter/offers/' + seg(id), filters || null); },
@@ -661,8 +671,10 @@
     renterStock: function (id) { return request('GET', '/api/renter/stock/' + seg(id)); },
     renterStockAsk: function (id, keys, seenPrices) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys, seen_prices: seenPrices || {} }); },
     renterKhoTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return textsGet('/api/renter/texts/' + seg('kho-' + (lang || 'en')));
+      return afterLang(function () {
+        var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+        return textsGet('/api/renter/texts/' + seg('kho-' + (lang || 'en')));
+      });
     },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id, home) { return request('GET', '/api/renter/schedule/' + seg(id), home ? { home: home } : null); },

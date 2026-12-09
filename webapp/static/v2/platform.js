@@ -156,11 +156,13 @@
     var value = normLang(code);
     if (value && !chosenLanguage() && !autoLanguage()) prefSet(LANG_AUTO, value);
   }
-  function adoptLanguage(code) {
+  /* RENTSPEED 09/12: inPlace = true thi chi ghi 'tu dong', khong tai lai (cong ngon ngu cua api2.js goi luc chua ve gi:
+   * moi lenh sau do dung ngon ngu moi). Cac duong khac (man da ve) van tai lai nhu cu. */
+  function adoptLanguage(code, inPlace) {
     var value = normLang(code);
     if (!value || chosenLanguage() || value === userLanguage()) return false;
     prefSet(LANG_AUTO, value);
-    safe(function () { root.location.reload(); });
+    if (!inPlace) safe(function () { root.location.reload(); });
     return true;
   }
   /* Doi ngon ngu: luu lua chon roi tai lai trang de moi man (ke ca man dang giu trong bo nho) doc lai chu. */
