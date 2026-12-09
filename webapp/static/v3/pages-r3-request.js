@@ -22,7 +22,7 @@
    * API: API.renterNearMap / renterNearTap / renterNearSearch / renterNearRead; nen tang: PF.canLocate / PF.getLocation
    * (LocationManager chi khi isVersionAtLeast('8.0'), may cu thi PF.canLocate() = false va nut bi an). Chua co thi o nay tu an. ---------- */
   var NEAR_CSS = '[data-near-host]{display:block;box-sizing:border-box;background:var(--b-surface);border-radius:var(--r-card,20px);padding:14px 16px;margin:12px 0 0;min-width:0}.r3-near{display:block;margin:0;min-width:0}.r3-near__h{font:500 14px/20px var(--f-body);color:var(--b-ink-2);margin:0 0 4px}.r3-near__h+.r3-near__row,.r3-near__row+.r3-near__h{margin-top:12px}' +
-    '.r3-near__p{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:0 0 8px}' +
+    '.r3-near .r3-near__p{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:0 0 8px}' +
     '.r3-near__q{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid var(--b-line);border-radius:14px;background:var(--b-bg);color:var(--b-ink);font:400 16px/22px var(--f-body)}' +
     '.r3-near__res{list-style:none;margin:4px 0 0;padding:0}.r3-near .r3-near__res button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:400 14px/20px var(--f-body)}' +
     '.r3-near__map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--b-line);aspect-ratio:1/1;background:var(--b-surface-2);margin:8px 0;touch-action:manipulation}' +
@@ -35,7 +35,7 @@
     '.r3-near .r3-near__loc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
     '.r3-near .r3-near__chip[aria-pressed="true"]{background:var(--b-btn);color:var(--b-btn-ink);border-color:var(--b-btn)}.r3-near .r3-near__chip:disabled{opacity:.5}' +
     '.r3-near__oth{width:96px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-num)}' +
-    '.r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near__msg--bad{color:var(--b-danger)}' +
+    '.r3-near .r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near .r3-near__msg--bad{color:var(--b-danger)}' +
     '.r3-near .r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
   var KM = { ru: 'км', zh: '公里' };
   var LOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>';

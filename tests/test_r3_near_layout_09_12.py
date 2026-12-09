@@ -42,11 +42,11 @@ setTimeout(function(){window.__tnGmapReady&&window.__tnGmapReady()},20);
 })();"""
 
 
-def _page_json():
+def _page_json(lang="vi"):
     sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "webapp"))
     from renter import renter_rules
     now = time.time()
-    row = {"id": RID, "language": "vi", "status": "active", "expires_at": int(now) + 7 * 86400, "created_at": int(now) - 86400,
+    row = {"id": RID, "language": lang, "status": "active", "expires_at": int(now) + 7 * 86400, "created_at": int(now) - 86400,
            "parsed_fields": {"max_price": 8000000, "accepted_bedrooms": [0],
                              "areas": [{"name": "Ngũ Hành Sơn", "district": "Ngũ Hành Sơn", "ward": None}], "district": "Ngũ Hành Sơn"},
            "edits_used": 0}
@@ -74,7 +74,7 @@ def world(tmp_path_factory):
     thread.start()
     pw = sync_playwright().start()
     browser = pw.chromium.launch(headless=True)
-    yield SimpleNamespace(base="http://127.0.0.1:%d" % srv.server_address[1], browser=browser, page=_page_json())
+    yield SimpleNamespace(base="http://127.0.0.1:%d" % srv.server_address[1], browser=browser, page=_page_json(), page_ru=_page_json("ru"))
     browser.close(); pw.stop()
     srv.shutdown(); srv.server_close(); thread.join(timeout=2)
     config.DB_PATH, server.DEV_MODE = old_path, old_dev
@@ -84,7 +84,7 @@ def world(tmp_path_factory):
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082")
 
 
-def _open(world, mode="static", scheme="light", path=None):
+def _open(world, mode="static", scheme="light", path=None, lang="vi"):
     ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
                                     device_scale_factor=1, color_scheme=scheme)
     ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
@@ -99,7 +99,7 @@ def _open(world, mode="static", scheme="light", path=None):
         p = url.split("?", 1)[0]
         body = None
         if p.endswith("/api/renter/request/" + RID) and route.request.method == "GET":
-            body = world.page
+            body = world.page_ru if lang == "ru" else world.page
         elif p.endswith("/api/renter/near/mapmode"):
             body = {"mode": "dynamic", "key": "FAKEKEY", "center": [16.04435, 108.20265]} if mode == "dynamic" else {"mode": "static"}
         elif p.endswith("/api/renter/near/map"):
@@ -215,5 +215,18 @@ def test_page_scrolls_with_one_finger_outside_and_on_the_map(world, mode):
         _swipe(ctx, page, box[0], box[1], 150)
         after = _scroll_top(page)
         assert after > before + 30, ("on map", mode, before, after)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["vi", "ru"])
+def test_hint_text_clears_the_search_box_by_8px(world, lang):
+    ctx, page = _open(world, "static", "light", lang=lang)
+    try:
+        _shot(page, "sau-hint-" + lang)
+        hint = _rect(page, ".r3-near__p")
+        q = _rect(page, "[data-near-q]")
+        assert hint["h"] >= 18 and q["y"] - (hint["y"] + hint["h"]) >= 8, (lang, hint, q)
+        assert page.evaluate("document.querySelector('.r3-near__p').scrollHeight <= document.querySelector('.r3-near__p').clientHeight + 1")
     finally:
         ctx.close()
