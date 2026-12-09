@@ -24,7 +24,7 @@ GROUP_IDS = ["broker", "renter", "money", "system"]
 
 NODE = r"""
 const fs = require('fs'), vm = require('vm');
-const cfg = JSON.parse(process.argv[1]);
+const cfg = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));  // a file: the settings JSON no longer fits the Windows command line (KHOINVITE 09/12)
 let routes = {}, out = null;
 const el = { innerHTML: '', querySelector: () => ({ addEventListener(){}, innerHTML: '' }) };
 const UI = { ICON: new Proxy({}, {get: () => () => ''}), esc: s => String(s), tnPage: () => '', sec: t => '', rows: a => a.join('|'),
@@ -45,8 +45,16 @@ setTimeout(() => console.log(JSON.stringify({html: out})), 20);
 
 def render(js_file, route, data=None, profile=None, params=None):
     cfg = {"route": route, "data": data, "profile": profile, "params": params or {}}
-    res = subprocess.run(["node", "-e", NODE, json.dumps(cfg), str(V2 / js_file)],
-                         check=True, capture_output=True, text=True, encoding="utf-8")
+    import os
+    import tempfile
+    fd, tmp = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(cfg, handle)
+        res = subprocess.run(["node", "-e", NODE, tmp, str(V2 / js_file)],
+                             check=True, capture_output=True, text=True, encoding="utf-8")
+    finally:
+        os.unlink(tmp)
     return json.loads(res.stdout.strip().splitlines()[-1])["html"] or ""
 
 

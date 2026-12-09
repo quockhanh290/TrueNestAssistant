@@ -156,16 +156,30 @@ REGISTRY: dict[str, Spec] = {
                            "Số tin nhắc việc tổng hợp tối đa gửi cho một môi giới trong một ngày.", "tin/ngày", 0, 20,
                            legacy=("db.remind_budget", "DAILY_CAP")),
     # --- Khách thuê ---
-    "RENTER_QUIET_START": _s("time", "22:00", "renter", "Giờ yên lặng bắt đầu",
+    "RENTER_QUIET_START": _s("time", "23:00", "renter", "Giờ yên lặng bắt đầu",
                              "Từ giờ này bot khách thuê không nhắn (giờ Việt Nam).", ""),
-    "RENTER_QUIET_END": _s("time", "07:00", "renter", "Giờ yên lặng kết thúc",
+    "RENTER_QUIET_END": _s("time", "06:00", "renter", "Giờ yên lặng kết thúc",
                            "Tới giờ này bot khách thuê mới nhắn lại (giờ Việt Nam).", ""),
-    "RENTER_FIRST_NOTICE_MINUTES": _s("int", 15, "renter", "Tin đầu tiên sau khi gửi yêu cầu",
-                                      "Bao lâu sau khi khách gửi yêu cầu thì bot báo căn đầu tiên.", "phút", 0, 1440),
-    "RENTER_NOTICE_GAP_MINUTES": _s("int", 180, "renter", "Khoảng cách giữa hai tin",
+    # KHOINVITE 09/12 (Khanh «Đầu gửi ngay, sau cách 30 phút»): 15 -> 1 phút, 180 -> 30 phút. Nhãn và mô tả đúng với code:
+    # đếm từ ĐỀ XUẤT ĐẦU TIÊN của môi giới (renter_notify.plan), không phải từ lúc khách gửi yêu cầu. Chữ đã duyệt 09/12.
+    "RENTER_FIRST_NOTICE_MINUTES": _s("int", 1, "renter", "Báo đề xuất đầu tiên sau",
+                                      "Bao lâu sau đề xuất đầu tiên thì bot báo khách.", "phút", 0, 1440),
+    "RENTER_NOTICE_GAP_MINUTES": _s("int", 30, "renter", "Khoảng cách giữa hai tin",
                                     "Khoảng cách tối thiểu giữa hai tin báo căn cho một khách.", "phút", 10, 1440),
-    "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 120, "renter", "Mời xem danh mục khi chưa có căn",
-                                         "Sau bao lâu chưa có căn thì bot mời khách xem danh mục.", "phút", 10, 10080),
+    # KHOINVITE (Khanh 09/12 «1 nút ẩn hiện trang kho», phạm vi «ẩn hết phía khách»). Chữ đã duyệt 09/12.
+    "RENTER_STOCK_ENABLED": _s("bool", True, "renter", "Hiện kho cho khách thuê",
+                               "Tắt thì ẩn mọi thứ phía khách: kho trong mini app khách, tin bot gợi ý kho, trang /kho công khai"
+                               " và lối vào từ nút Telegram. Phía môi giới giữ nguyên. Bật lại thì luật 30 phút / 1 ngày chạy tiếp."),
+    # KHOINVITE (Khanh 09/12): the bot suggests the TrueNest stock once per request, and the mini app shows the stock
+    # from that moment. Milestone 1 = this key (was 120 minutes, "no home yet"); milestone 2 = the two keys below.
+    "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 30, "renter", "Mốc 1: gợi ý xem kho",
+                                         "Sau bao lâu kể từ lúc khách tạo yêu cầu mà chưa đủ số đề xuất thì bot gợi ý khách xem kho"
+                                         " (và mini app mở kho cùng lúc).", "phút", 10, 10080),
+    "RENTER_STOCK_INVITE_MIN_OFFERS": _s("int", 3, "renter", "Mốc 1: số đề xuất tối thiểu",
+                                         "Từ số căn đề xuất này trở lên thì không gợi ý ở mốc 1; chờ mốc 2.", "căn", 1, 50),
+    "RENTER_STOCK_INVITE_LATE_HOURS": _s("int", 24, "renter", "Mốc 2: gợi ý xem kho khi chưa chốt lịch",
+                                         "Khách đã đủ đề xuất nhưng sau bao lâu kể từ lúc tạo yêu cầu vẫn chưa chốt được lịch xem"
+                                         " nào thì bot gợi ý xem kho.", "giờ", 1, 720),
     # OFFERBAL (Khanh 07/12): TrueNest finds more agents by itself when a renter still has few homes.
     "AUTO_MORE_MINUTES": _s("int", 120, "renter", "Tự mời thêm môi giới sau",
                             "Sau bao lâu kể từ tin đầu tới môi giới (hoặc lần khách bấm Yêu cầu thêm) mà khách còn ít căn"
@@ -271,6 +285,7 @@ MENU_OF = {
     "GROUPGATE_ENABLED": "broker", "GROUPGATE_CHAT_ID": "broker", "GROUPGATE_INVITE_LINK": "broker",
     "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
     "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
+    "RENTER_STOCK_ENABLED": "renter", "RENTER_STOCK_INVITE_MIN_OFFERS": "renter", "RENTER_STOCK_INVITE_LATE_HOURS": "renter",
     "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
     "RENTERGATE_MODE": "renter", "RENTERGATE_CHAT_ID": "renter", "SHARE_START_DAILY_CAP": "renter",
     "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
@@ -330,13 +345,13 @@ REGISTRY.update({
     "KHO_HIDE_DAYS": _s("int", 3, "system", "Ẩn tin cũ sau khi nhắc",
                         "Số ngày từ lúc nhắc tới lúc tin bị ẩn khỏi danh mục nếu môi giới không trả lời.", "ngày", 1, 14,
                         legacy=("db.kho_age", "HIDE_AFTER_DAYS")),
-    "BROKER_QUIET_START": _s("time", "22:00", "broker", "Môi giới: yên lặng ban đêm từ",
+    "BROKER_QUIET_START": _s("time", "23:00", "broker", "Môi giới: yên lặng ban đêm từ",
                              "Giờ bắt đầu của chế độ yên lặng ban đêm mà môi giới chọn.",
                              legacy=("db.core", "QUIET_NIGHT", 0)),
-    "BROKER_QUIET_END": _s("time", "07:00", "broker", "Môi giới: yên lặng ban đêm đến",
+    "BROKER_QUIET_END": _s("time", "06:00", "broker", "Môi giới: yên lặng ban đêm đến",
                            "Giờ kết thúc của chế độ yên lặng ban đêm mà môi giới chọn.",
                            legacy=("db.core", "QUIET_NIGHT", 1)),
-    "CALL_QUIET_START": _s("int", 22, "broker", "Giờ không gọi: từ",
+    "CALL_QUIET_START": _s("int", 23, "broker", "Giờ không gọi: từ",
                            "Từ giờ này nút Gọi khách bị hoãn tới sáng.", "giờ", 18, 23,
                            legacy=("db.share", "CALL_QUIET_HOURS", 0)),
     "CALL_QUIET_END": _s("int", 6, "broker", "Giờ không gọi: đến",

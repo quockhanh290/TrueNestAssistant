@@ -363,12 +363,12 @@ class TestNotifyNewsAndQuiet(DBCase):
         self.assertIs(_prefs(self.get())["notify_news"]["enabled"], False)
         self.assertIs(_prefs(self.get())["notify_match"]["enabled"], True)
 
-    def test_quiet_night_is_22_to_07(self):
+    def test_quiet_night_is_23_to_06(self):
         db.get_or_create_broker(A, "kevin", "Kevin Do")
         body, code = self.put("quiet", {"mode": "night"})
         self.assertEqual(code, 200, body)
         q = self.get()["quiet"]
-        self.assertEqual((q["mode"], q.get("start"), q.get("end")), ("night", "22:00", "07:00"))
+        self.assertEqual((q["mode"], q.get("start"), q.get("end")), ("night", "23:00", "06:00"))
 
     def test_quiet_custom_saves_both_times_and_off_returns(self):
         db.get_or_create_broker(A, "kevin", "Kevin Do")
@@ -663,7 +663,7 @@ def _time_inputs(html):
 def test_notifications_two_groups_news_switch_and_quiet_block(tmp_path):
     res = render3(tmp_path, "/profile/notifications", _notify({"mode": "off", "start": None, "end": None}))
     html, t = res["html"], text(res["html"])
-    for s in ("Việc cần làm", "Khác", "Tin từ TrueNest", "Giờ yên lặng", "Tắt", "22:00", "Tuỳ chọn"):
+    for s in ("Việc cần làm", "Khác", "Tin từ TrueNest", "Giờ yên lặng", "Tắt", "23:00", "Tuỳ chọn"):
         assert s in t, s
     assert t.index("Khác") < t.index("Tin từ TrueNest") < t.index("Giờ yên lặng")
     news = attrs_with(html, "data-key", "notify_news")

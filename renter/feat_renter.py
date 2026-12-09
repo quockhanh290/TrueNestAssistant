@@ -979,8 +979,9 @@ def _home_line(entry, lang):
 async def _start_from_home(update, context, code):
     """KHO K3b: /start k_<code> from the public /kho page. Returns False when the code does not name a live home."""
     from db import public_stock
+    from renter import renter_stock
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
-    entry = public_stock.entry_from_start_code(code)
+    entry = public_stock.entry_from_start_code(code) if renter_stock.stock_enabled() else None   # KHOINVITE switch
     active = renter.get_active_request(uid)
     lang = _lang(update, request=active)
     if entry is None:

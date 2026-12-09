@@ -235,7 +235,7 @@ def test_ask_reaches_a_poor_copy_of_a_home_on_the_kho_no_window_no_cap_of_five(a
     assert len(rw.shortlist(rid)) == 7
 
 
-# ---- the two-hour message: one button to the stock ---------------------------------------------------------------------
+# ---- the suggestion message (KHOINVITE: 30 minutes / 24 hours): one button to the stock ---------------------------------------------------------------------
 
 def test_two_hour_message_has_the_stock_button_and_no_second_message(app, rw, monkeypatch, tmp_path):
     market(monkeypatch, tmp_path, present=False)
@@ -251,17 +251,15 @@ def test_two_hour_message_has_the_stock_button_and_no_second_message(app, rw, mo
     assert rw.q("SELECT COUNT(*) c FROM renter_message_queue WHERE kind LIKE '%kho%'")[0]["c"] == 0
 
 
-def test_two_hour_message_without_a_matching_home_keeps_the_edit_button_only(app, rw, monkeypatch, tmp_path):
+def test_no_matching_home_means_no_suggestion_message(app, rw, monkeypatch, tmp_path):
+    """KHOINVITE (Khanh 09/12): the suggestion needs a home to open; the old «edit your request» variant is gone."""
     market(monkeypatch, tmp_path, present=False)
     good(rw, L, 25_000_000)                               # over budget: nothing matches
     rid = rw.request()
     rw.tick()
     rw.at(0, 10, 1)
     bot = rw.tick()
-    calls = rw.told_calls(bot)
-    assert rw.log(rid, "notice:no_offer") and len(calls) == 1
-    urls = web_urls(calls[0])
-    assert any("/request/" + rid in u for u in urls) and not any("/kho/" in u for u in urls), urls
+    assert rw.log(rid, "notice:no_offer") == [] and rw.told_calls(bot) == []
 
 
 # ---- the phone ---------------------------------------------------------------------------------------------------------

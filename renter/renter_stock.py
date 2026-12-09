@@ -232,7 +232,7 @@ def stock_page(row, now, photo_token=None):
     from geo import market_cells
     cells = market_cells.area_cells(row.get("parsed_fields") or {})
     known = _known_codes(row)
-    for unit in stock_units(row):
+    for unit in visible_units(row):      # KHOINVITE: empty page until the bot has suggested the stock
         listing = unit["rep"]
         parsed = renter_offers.schema.normalize_parsed(listing.get("parsed") or {})
         key = _key(row, unit, known)   # written before the photo url: the photo route checks this stock code
@@ -407,16 +407,61 @@ def has_stock(row):
     return bool(stock_units(row, pins=False))
 
 
-def no_offer_message(row, lang):
-    """The two-hour "no proposal yet" message: (text, button kind, page path). One message, never a new kind.
-    With matching homes: the stock sentence, the area price line when a cell has enough data, the stock button.
-    Without: the old message and the edit button (owner 05/11)."""
+def stock_enabled(path=None):
+    """RENTER_STOCK_ENABLED (Quản trị): off hides everything the renter side shows of the stock; the broker side and the
+    stock itself are untouched. The settings cache is 2 seconds."""
+    from db import settings
+    return bool(settings.get("RENTER_STOCK_ENABLED", path))
+
+
+def stock_invited(request_id, path=None):
+    """KHOINVITE (Khanh 09/12): has the bot suggested the stock for this request? The mini app shows the stock from that
+    moment, never before. Read off the notice log + queue, so there is no second place to keep in step:
+    - no 'notice:no_offer' log row: not yet (hidden);
+    - queue row sent: yes (the bot message and the stock open together);
+    - queue row failed for good WITH a delivery reason (blocked bot, Telegram error; see renter_notify.mark_failed): yes,
+      the stock opens anyway;
+    - queue row still waiting (quiet hours, retry): no;
+    - a row from before this change (payload without "stage", the old 120 minute message), or one whose queue row is
+      gone: yes.
+    Switch off (RENTER_STOCK_ENABLED): never invited, whatever the log says."""
+    if not stock_enabled(path):
+        return False
+    with closing(connect(path)) as conn:
+        if not conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:no_offer'",
+                            (request_id,)).fetchone():
+            return False
+        queued = conn.execute("SELECT sent_at,failed_at,payload FROM renter_message_queue"
+                              " WHERE request_id=? AND kind='notice:no_offer' ORDER BY created_at DESC LIMIT 1",
+                              (request_id,)).fetchone()
+    if queued is None or queued["sent_at"] is not None:
+        return True
+    if queued["failed_at"] is None:
+        return False
+    try:
+        payload = json.loads(queued["payload"] or "{}")
+    except ValueError:
+        payload = {}
+    return bool(payload.get("fail_reason")) or "stage" not in payload
+
+
+def visible_units(row):
+    """The stock the renter may see in the app: nothing until the bot has suggested it (stock_invited)."""
+    return stock_units(row) if stock_invited(row["id"]) else []
+
+
+def no_offer_message(row, lang, stage=1):
+    """The stock suggestion the bot sends once per request: (text, button kind, page path).
+    stage 1 = fewer than the minimum offers 30 minutes after the request; stage 2 = enough offers but no viewing
+    confirmed after 24 hours (both are Quản trị settings, see renter_notify._plan_stock_invite).
+    Stage 1 also carries the area price line when a cell has enough data. If the stock emptied between planning and
+    sending, the old "edit your request" message goes instead (nothing to open)."""
     if not has_stock(row):
         return renter_text.get("notice_no_offer", lang), "btn_edit_request", "/request/" + row["id"]
     from geo import market_cells
-    lines = [renter_text.get("notice_no_offer_stock", lang)]
-    line = market_cells.area_price_line(row.get("parsed_fields"), lang, kind="market_line_noffers")
-    if line:
-        lines.append(line)
-    lines.append(renter_text.get("notice_no_offer_stock_ask", lang))
+    lines = [renter_text.get("notice_kho_invite_2" if stage == 2 else "notice_kho_invite_1", lang)]
+    if stage != 2:
+        line = market_cells.area_price_line(row.get("parsed_fields"), lang, kind="market_line_noffers")
+        if line:
+            lines.append(line)
     return "\n".join(lines), "btn_kho", "/kho/" + row["id"]

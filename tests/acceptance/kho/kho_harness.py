@@ -36,7 +36,24 @@ for sub in ("cb3", "contactlog", "clientbot", "compare", "reqedit", "cb2b"):
 
 from cb3_harness import (  # noqa: E402,F401
     CONTACT, H, L, M, NAMES, OTHER_TG, PHONES, RENTER_TG, SLOTS, T, T0, BROKER_TOKEN, app, buttons, leaks, need,
-    phone, post_times, prod, rw, walk_dicts)
+    phone, post_times, prod, walk_dicts)
+
+
+@pytest.fixture
+def rw(monkeypatch, tmp_path):
+    """KHOINVITE (Khanh 09/12): the stock is hidden until the bot has suggested it. The older kho scenes test the stock
+    itself, so here every request counts as already suggested; the suggestion has its own scenes in test_kho_invite.py
+    (which uses the plain cb3 world)."""
+    from renter import renter_stock
+    monkeypatch.setattr(renter_stock, "stock_invited", lambda request_id, path=None: True)
+    return _make_world(monkeypatch, tmp_path)
+
+
+def _make_world(monkeypatch, tmp_path):
+    from cb3_harness import Cb3World
+    return Cb3World(monkeypatch, str(tmp_path / "cb3.db"))
+
+
 from cb_harness import lang_ok  # noqa: E402,F401
 from compare_harness import MAIN, expire  # noqa: E402,F401
 

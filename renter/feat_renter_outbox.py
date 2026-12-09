@@ -235,7 +235,8 @@ def _content(row, request):
         # KHO 05/11: one message; with matching homes in the stock it carries the area price line and the stock button.
         from renter import renter_stock
         from db import renter as renter_db
-        body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
+        body, label, path = renter_stock.no_offer_message(
+            renter_db.get_request(request["id"]) or request, lang, int(payload.get("stage") or 1))
         from db import near_match
         # RENTERCLOSE: the same Close request road as /me (rb:close -> ask again -> rb:closeyes)
         close_button = InlineKeyboardButton(renter_text.get("btn_close", lang), callback_data="rb:close:" + request["id"])

@@ -100,7 +100,7 @@ def summary(fields, request, lang):
 
 def stock_card(row, now, photo_token, lang):
     """The "N matching homes" link card, or None when the Kho has nothing for this request."""
-    units = renter_stock.stock_units(row)
+    units = renter_stock.visible_units(row)      # KHOINVITE (Khanh 09/12): None until the bot has suggested the stock
     if not units:
         return None
     known = renter_stock._known_codes(row)

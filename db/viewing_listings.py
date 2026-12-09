@@ -6,7 +6,7 @@ viewings.listing_ids stays the ordered list of homes still in the visit (pending
 turned down keep their row here (state no) but leave nothing else behind.
 
 Lateness (Khanh 08/12): a broker is "late" on a viewing when he confirmed it more than 2 AWAKE hours after
-the guest booked; hours inside the broker night window (settings BROKER_QUIET_START..END, 22:00-07:00) do not
+the guest booked; hours inside the broker night window (settings BROKER_QUIET_START..END, 23:00-06:00) do not
 count.  viewings.confirmed_at holds the first confirmation."""
 import datetime as _dt
 import json

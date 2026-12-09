@@ -104,6 +104,24 @@ def test_a_gone_home_is_not_used(rw):
     assert out[0]["text"] == prod("renter.renter_text").get("khostart_gone", "en")
 
 
+def test_switch_off_makes_a_live_home_code_say_gone_and_keep_the_normal_start(rw, monkeypatch):
+    """KHOINVITE (Khanh 09/12): RENTER_STOCK_ENABLED off hides the /start k_ road too; on again it works."""
+    from core import config
+    from db import settings
+    monkeypatch.setattr(config, "is_admin", lambda actor: actor == 1)
+    seed(rw)
+    settings._cache.clear()
+    settings.set("RENTER_STOCK_ENABLED", False, 1)
+    settings._cache.clear()
+    out = Env(rw, UID + 5, "en").start(CODE)
+    assert out[0]["text"] == prod("renter.renter_text").get("khostart_gone", "en")
+    assert any(d.startswith("rb:mode:") for d in datas(out)) and not requests_of(rw, UID + 5) and not pins(rw)
+    settings.set("RENTER_STOCK_ENABLED", True, 1)
+    settings._cache.clear()
+    out = Env(rw, UID + 5, "en").start(CODE)
+    assert "Hải Châu" in out[0]["text"], "switch on: the home road works again"
+
+
 def test_no_open_request_prefills_and_one_tap_makes_one_request_with_the_home_pinned(rw):
     seed(rw)
     # A1 (Khanh 23/11): the prefilled /kho draft goes through a free band + Telegram one tap before Post.

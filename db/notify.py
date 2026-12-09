@@ -6,7 +6,7 @@ import uuid
 
 
 def _quiet_night():
-    """The "night" quiet preset (settings BROKER_QUIET_START / BROKER_QUIET_END, default 22:00-07:00)."""
+    """The "night" quiet preset (settings BROKER_QUIET_START / BROKER_QUIET_END, default 23:00-06:00)."""
     from . import settings
     return settings.get("BROKER_QUIET_START"), settings.get("BROKER_QUIET_END")
 

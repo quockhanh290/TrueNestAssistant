@@ -1541,7 +1541,7 @@ def _migrate_broker_notify_prefs(conn):
 # bot's /notify menu and migration (default ON) stay unchanged.
 NOTIFY_WEB_PREFS = ("notify_news",)
 NOTIFY_WEB_LABELS = {"notify_news": "Tin từ TrueNest"}
-QUIET_NIGHT = ("22:00", "07:00")
+QUIET_NIGHT = ("23:00", "06:00")
 
 
 def _migrate_broker_notify_web(conn):

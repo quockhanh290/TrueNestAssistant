@@ -212,7 +212,8 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
         today.append({"kind": "new_offers", "path": "/offers/" + rid,
                       "title": texts["hub_today_offers"],
                       "sub": texts["hub_new_homes"].format(n=offer_stats["new"])})
-    stock = renter_stock.stock_units(request) if renter_stock.has_stock(request) else []
+    stock = (renter_stock.stock_units(request) if renter_stock.stock_invited(request["id"])      # KHOINVITE 09/12
+             and renter_stock.has_stock(request) else [])
     if not ended and stock and not offer_stats["count"]:
         today.append({"kind": "kho", "path": "/kho/" + rid,
                       "title": texts["hub_today_kho"], "sub": texts["hub_today_kho_sub"]})

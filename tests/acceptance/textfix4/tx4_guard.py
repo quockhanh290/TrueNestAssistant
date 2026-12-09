@@ -55,6 +55,24 @@ RENTERINTAKEA_CHANGED = {
     ("edit_pets_no", "Không có thú cưng"),
     # Câu 84 Khanh duyệt 05/12 (PHONEGATE: số điện thoại chỉ chia sẻ sau khi môi giới xác nhận giờ xem): only the vi greeting's old value.
     ("greeting", "Xin chào! Dịch vụ tìm nhà thuê của TrueNest miễn phí. Thông tin liên hệ chỉ gửi cho môi giới [[you]] chọn."),
+    # KHOINVITE (Khanh duyệt 09/12): «Danh mục TrueNest» thành «Căn hợp yêu cầu của bạn» (tên màn kho phía khách). Chỉ các giá trị cũ này.
+    ('btn_kho', 'Xem căn trong danh mục'),
+    ('edit_stock_title', 'Matching homes on TrueNest: {n}'),
+    ('edit_stock_title', '{n} căn khớp trong Danh mục'),
+    ('hub_row_kho', 'Danh mục TrueNest'),
+    ('hub_row_kho', 'More homes on TrueNest'),
+    ('hub_row_kho', 'TrueNest 房源库'),
+    ('hub_row_kho', 'TrueNest 매물함'),
+    ('hub_row_kho', 'Каталог TrueNest'),
+    ('hub_today_kho_sub', 'Xem trong danh mục TrueNest'),
+    ('kho_empty_body', 'Danh mục TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.'),
+    ('kho_error_title', 'Không tải được danh mục'),
+    ('kho_loading', 'Đang tìm trong danh mục TrueNest…'),
+    ('kho_page_title', 'Danh mục TrueNest'),
+    ('kho_page_title', 'More homes on TrueNest'),
+    ('kho_page_title', 'TrueNest 房源库'),
+    ('kho_page_title', 'TrueNest 매물함'),
+    ('kho_page_title', 'Каталог TrueNest'),
 }
 
 
