@@ -126,6 +126,8 @@ def doc(kind, lang="vi", path=None, nums=None):
     text = _fill_version(text, version)
     lines = text.splitlines()
     title = lines[0][2:].strip()
+    first = next((i for i, x in enumerate(lines) if x.startswith("## ")), len(lines))
+    head = " ".join(x.strip() for x in lines[1:first] if x.strip())        # LEGAL13: «Cập nhật … · Phiên bản …» under the title
     sections = []
     current = None
     for line in lines[1:]:
@@ -138,7 +140,7 @@ def doc(kind, lang="vi", path=None, nums=None):
     if current is not None:
         sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path, nums)})
     return {"kind": kind, "version": TOS_VERSION if kind == "tos" else PRIVACY_VERSION,
-            "title": title, "sections": sections}
+            "title": title, "head": head, "sections": sections}
 
 
 def open_markers():

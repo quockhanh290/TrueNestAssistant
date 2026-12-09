@@ -1,5 +1,7 @@
 # Điều khoản sử dụng TrueNest
 
+Cập nhật: {{effective_date}} · Phiên bản: {{version}}
+
 ## 1. Phạm vi áp dụng
 TrueNest cung cấp các dịch vụ dưới đây. Điều khoản sử dụng này áp dụng cho mọi người dùng các dịch vụ đó.
 - **Daisy**: trợ lý AI trên Telegram và mini app dành cho môi giới cho thuê tại Đà Nẵng. Sau khi liên kết tài khoản, môi giới cũng có thể gửi tin cho Daisy qua Zalo hoặc WhatsApp.
@@ -30,7 +32,7 @@ Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khác
 
 Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.
 
-Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, môi giới có tin đạt điểm chất lượng được gửi căn trước; luật này áp dụng như nhau cho mọi gói. Ngoại lệ: môi giới nguồn theo điều 8 được báo trước cả môi giới Premium ở vòng đầu.
+Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, chỉ môi giới có tin đạt điểm chất lượng được gửi căn cho khách; các môi giới khác gửi được sau 30 phút. Luật này áp dụng như nhau cho mọi gói. Ngoại lệ: môi giới nguồn theo điều 8 được báo trước cả môi giới Premium ở vòng đầu.
 
 ## 5. Phí giới thiệu khách hàng
 {{fee_articles}}

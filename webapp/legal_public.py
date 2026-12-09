@@ -9,6 +9,8 @@ def render(kind, lang):
     chunks = ["<!doctype html><html lang=\"", lang, "\"><meta charset=\"utf-8\">",
               "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
               "<title>", html.escape(doc["title"]), "</title><main><h1>", html.escape(doc["title"]), "</h1>"]
+    if doc.get("head"):
+        chunks.extend(("<p>", html.escape(doc["head"]), "</p>"))
     for section in doc["sections"]:
         chunks.extend(("<section><h2>", html.escape(section["h"]), "</h2>"))
         for block in section["blocks"]:

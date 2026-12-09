@@ -40,7 +40,6 @@ Chúng tôi không thu số căn cước, thông tin thẻ ngân hàng, vị tr�
 là dữ liệu cá nhân nhạy cảm. Ảnh chỉ chuyển tới người vận hành TrueNest qua Telegram để xác
 nhận khoản phí, không gửi cho AI, không lưu trong cơ sở dữ liệu của TrueNest. Bạn đồng ý riêng
 cho việc này khi gửi ảnh.
-[CHỜ CODE: ảnh bill còn gửi AI; chỉ bật khi đã bỏ (Khanh quyết Q1 04/12).]
 
 ## 3. Chúng tôi dùng dữ liệu để làm gì
 1. Đọc tin đăng của môi giới thành căn có cấu trúc, dịch bài đăng.
@@ -95,7 +94,7 @@ khả năng vẫn phải nộp].
 - Chúng tôi xử lý dữ liệu khi bạn đồng ý. Bạn đồng ý bằng cách bấm nút «Tôi đồng ý» trong bot
   hoặc mini app, hoặc tích ô đồng ý trên trang đặt lịch xem; im lặng hay tiếp tục nhắn tin không được coi là đồng ý.
 - Một số xử lý cần để thực hiện thoả thuận với bạn (ví dụ ghi giao dịch và tính phí) hoặc để
-  thực hiện nghĩa vụ theo pháp luật (ví dụ lưu chứng từ thanh toán).
+  thực hiện nghĩa vụ theo pháp luật (ví dụ lưu bản ghi giao dịch và phí).
 - Bạn đồng ý riêng cho từng mục đích có lựa chọn: nhận tin giới thiệu tính năng; nhận căn tài
   trợ (người thuê). Không đồng ý các mục này vẫn dùng được dịch vụ chính.
 

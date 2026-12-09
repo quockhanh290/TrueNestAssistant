@@ -12,3 +12,11 @@ def test_head_line_is_filled_from_the_code_version():
         filled = legal_docs._fill_version(head, PRIVACY_VERSION)
         assert filled.startswith(f"{label}: {d}/{m}/{y}") and filled.endswith(PRIVACY_VERSION)
     assert legal_docs._fill_version("không có ô", "2026-12-10") == "không có ô"
+
+
+def test_doc_returns_the_head_line_for_both_documents_and_languages():
+    from db.consent import TOS_VERSION
+    for kind, ver in (("tos", TOS_VERSION), ("privacy", PRIVACY_VERSION)):
+        y, m, d = ver.split("-")
+        assert legal_docs.doc(kind, "vi")["head"] == f"Cập nhật: {d}/{m}/{y} · Phiên bản: {ver}"
+        assert legal_docs.doc(kind, "en")["head"] == f"Updated: {d}/{m}/{y} · Version: {ver}"
