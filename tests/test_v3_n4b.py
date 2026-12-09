@@ -764,7 +764,8 @@ def test_f1_v3_stepper_empty_bounds_and_haptic(tmp_path, warm):
     a = r["afters"]
     after4 = a[4]["html"]
     _, b4 = _stepper(after4, "bedrooms")
-    assert "disabled" in b4["1"].attrs, "4 (4PN+) thì '+' tắt"
+    # BEDS4 (Khanh 09/12): form MG cho tới 10 phòng, nên ở 4 nút '+' vẫn bật (trần 10 kiểm ở test_beds4_09_12)
+    assert "disabled" not in b4["1"].attrs, "4 phòng: '+' vẫn bật (trần mới 10)"
     assert a[4]["hit"] is not None and a[3]["hit"] is not None
     _, b0 = _stepper(a[9]["html"], "bedrooms")
     assert "disabled" in b0["-1"].attrs, "0 (Studio) thì '−' tắt"
