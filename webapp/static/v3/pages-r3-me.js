@@ -168,10 +168,14 @@
     function privacyState(kind) {
       var t = texts || {};
       var body = kind === 'loading' ? R.state('loading') :
-        kind === 'empty' ? R.state('empty', { title: t.hub_empty_title, body: t.hub_empty_body }) :
+        /* RFORM5 09/12: khach chua co yeu cau van mo dung trang Rieng tu (Khanh iPhone: bam «Rieng tu & ho so» lai thay «Chua co yeu cau»
+         * giong trang chu). Khong lap lai khoi trong cua trang chu: chi nhom «Rieng tu» (Ngon ngu) + dong «Moi gioi khong bao gio thay» (chu da duyet). */
+        kind === 'empty' ? '' :
         kind === 'expired' ? R.state('expired', { title: t.hub_expired, action: t.hub_open_bot, actionKind: 'open' }) :
         R.state('error', { title: t.hub_error, body: t.hub_error_body, action: t.hub_retry, actionKind: 'retry' });
-      if (kind === 'empty') body += '<div class="r3-grp r3-mt16" data-privacy-private>' + r('language', t.privacy_language, '', '/me/language', false, false, LANGUAGE_NAMES[PF.userLanguage()]) + '</div>';
+      if (kind === 'empty') body += (t.privacy_head_sub ? '<p class="r3-lede r3-mt8">' + esc(t.privacy_head_sub) + '</p>' : '') + R.sech(t.privacy_group_private) +
+        '<div class="r3-grp" data-privacy-private data-q="main">' + r('language', t.privacy_language, '', '/me/language', false, false, LANGUAGE_NAMES[PF.userLanguage()]) + '</div>' +
+        '<div class="r3-grp r3-mt12">' + r('never', t.privacy_never, t.privacy_never_sub, null, false, true) + '</div>';
       ctx.el.innerHTML = R.page('data-privacy-page data-privacy-state="' + kind + '"', body, t.privacy_head || t.privacy_title);
       if (kind === 'empty') goRows(ctx.el);
       R.bindState(ctx.el, loadData); App.refreshChrome();

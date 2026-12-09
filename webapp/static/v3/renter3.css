@@ -408,3 +408,15 @@
 .r3 .r3-hubact{display:flex;flex-direction:column;gap:12px;margin:16px 0 0}
 .r3 .r3-hubact .r3-btn{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:0 22px}
 .r3 .r3-btn--line{background:transparent;color:var(--b-primary);border:1.5px solid var(--b-primary)}
+
+/* RFORM5 (Khanh iPhone 09/12): man Tao nhu cau.
+ * (1) luat luoi 2 cot «Toi thieu | Toi da» cua man Sua nhu cau (:has min_price) dang de len ca khoi «Them cho sat hon» (min_price nam o day) va
+ *     thu hep le o ngan sach (padding-left 6px): o Toi thieu chi rong nua khung, o Ngan sach lech le so voi cac the khac. Man Tao dung khoi thuong.
+ * (2) 6 chip ngan sach (5..30 tr) xuong 2 dong o 390px: thu khoang dem + mot hang khong xuong dong (cuon ngang neu don vi dai hon, vd ru/zh/ko).
+ * (3) the tieu de «Them cho sat hon» + than la 2 khoi nen tach roi, goc tren cua than bo tron de lai vet lom: than vuong goc tren, noi lien the tieu de. */
+.r3[data-r3].tn-form[data-create-state] .tn-fg:has([data-row="min_price"]){display:block}
+.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="min_price"],.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="max_price"]{padding:14px 16px;border-top:0}
+.r3 .tn-fr .seg[data-create-quick]{margin-bottom:10px;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.r3 .tn-fr .seg[data-create-quick]::-webkit-scrollbar{display:none}
+.r3 .tn-fr .seg[data-create-quick] button{padding:0 9px;white-space:nowrap}
+.r3 [data-create-more-body]:not([hidden]){border-top-left-radius:0;border-top-right-radius:0}
