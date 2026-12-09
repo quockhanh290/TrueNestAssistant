@@ -684,6 +684,40 @@ for _lang, _cal in _CALENDAR_TEXT.items():
     TEXT[_lang].update({f"dpk_month_{_i}": _name for _i, _name in enumerate(_cal[9], 1)})
 
 
+# SHAREENTRY (Khanh 09/12): the «Continue on Telegram» card at the end of /s/. vi and the en lines are the approved ones,
+# except tgs_agent in en (proposal "See this agent's rental listings", NOT yet approved). ko / zh / ru are drafts that
+# wait for the cross-check (soat cheo). {n} = homes on the broker's /m/ page.
+_TGS_TEXT = {
+    "vi": {"tgs_title": "Tiếp tục trên Telegram",
+           "tgs_sub": "Lưu căn bạn thích, nhận căn mới hợp nhu cầu và nhắn lại môi giới ngay trong Telegram.",
+           "tgs_agent": "Xem danh mục cho thuê của môi giới này", "tgs_agent_n": "{n} căn đang có",
+           "tgs_btn_new": "Tạo yêu cầu thuê nhà",
+           "tgs_note": "Cần có Telegram. Chưa cài? Tải Telegram rồi quay lại bấm nút này."},
+    "en": {"tgs_title": "Continue on Telegram",
+           "tgs_sub": "Save homes you like, get new matches and message your agent right in Telegram.",
+           "tgs_agent": "See this agent's rental listings", "tgs_agent_n": "{n} homes available",
+           "tgs_btn_new": "Tell us what you need",
+           "tgs_note": "Telegram required. Don't have it? Install Telegram, then come back and tap here."},
+    "ko": {"tgs_title": "텔레그램에서 계속하기",
+           "tgs_sub": "마음에 드는 집을 저장하고, 조건에 맞는 새 매물을 받고, 텔레그램에서 바로 중개인에게 메시지를 보내세요.",
+           "tgs_agent": "이 중개인의 임대 매물 보기", "tgs_agent_n": "{n}개 매물 이용 가능",
+           "tgs_btn_new": "원하는 조건 알려주기",
+           "tgs_note": "텔레그램이 필요합니다. 설치하지 않으셨나요? 텔레그램을 설치한 뒤 돌아와서 이 버튼을 눌러 주세요."},
+    "zh": {"tgs_title": "在 Telegram 上继续",
+           "tgs_sub": "收藏您喜欢的房源，获取符合需求的新房源，并直接在 Telegram 里给经纪人留言。",
+           "tgs_agent": "查看这位经纪人的出租房源", "tgs_agent_n": "现有 {n} 套房源",
+           "tgs_btn_new": "告诉我们您的需求",
+           "tgs_note": "需要安装 Telegram。还没有？请先安装 Telegram，再回来点击此按钮。"},
+    "ru": {"tgs_title": "Продолжить в Telegram",
+           "tgs_sub": "Сохраняйте понравившиеся варианты, получайте новые подходящие предложения и пишите агенту прямо в Telegram.",
+           "tgs_agent": "Смотреть объекты этого агента", "tgs_agent_n": "Доступно объектов: {n}",
+           "tgs_btn_new": "Рассказать, что вам нужно",
+           "tgs_note": "Нужен Telegram. Не установлен? Установите Telegram, затем вернитесь и нажмите эту кнопку."},
+}
+for _lang, _words in _TGS_TEXT.items():
+    TEXT[_lang].update(_words)
+
+
 WEEKDAY_SHORT = {
     "vi": ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"),
     "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),

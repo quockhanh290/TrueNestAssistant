@@ -361,6 +361,7 @@ def migrate(path=None):
             ("contact_channel", "TEXT"),
             ("phone_verified", "INTEGER NOT NULL DEFAULT 0"),
             ("availability_sent_at", "REAL"),
+            ("source_broker_id", "INTEGER"),      # SHAREENTRY 09/12: the broker whose /s/ page this renter came in from
         ):
             if name not in request_cols:
                 conn.execute(f"ALTER TABLE renter_requests ADD COLUMN {name} {definition}")
@@ -568,6 +569,10 @@ def create_request(renter_telegram_id, name, parsed_fields, original_text,
             VALUES (?,?,?,?,? ,?,'open',?,?,?)""",
             (rid, renter_telegram_id, name or '', fields, original_text or '', language or 'vi', created_at, expires_at,
              int(unlimited)))
+        from . import share_entry     # SHAREENTRY 09/12: came in through a broker's /s/ page -> that broker is the source
+        source = share_entry.source_for(renter_telegram_id, now=created_at, conn=conn)
+        if source:
+            conn.execute("UPDATE renter_requests SET source_broker_id=? WHERE id=?", (source, rid))
         _virtual_owner(conn, rid, parsed_fields, now=created_at)
         conn.commit()
     return rid

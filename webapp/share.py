@@ -2380,6 +2380,38 @@ def prerender_og(token):
         return None
 
 
+def _tg_entry_card(token, broker_id, contact, lang):
+    """SHAREENTRY 09/12: the «Continue on Telegram» card at the end of /s/ (mau A, Khanh 09/12). Order inside: the
+    broker's page row (hidden unless his /m/ page opens and has homes), «Tạo yêu cầu thuê nhà» -> the renter bot with
+    /start s_<token> (one button, no kho button: Khanh 09/12); the note only for a browser (initData empty; TGS_JS hides it
+    inside Telegram). Empty when no renter bot is configured."""
+    bot = (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")     # same variable as /kho and the landing
+    if not bot:
+        return ""
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    arrow = ('<svg class="tgs-arrow" data-tgs-arrow width="16" height="16" viewBox="0 0 24 24" fill="none" '
+             'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             '<path d="M7 17 17 7M8 7h9v9"/></svg>')
+    agent = ""
+    try:
+        from db import broker_page
+        page = broker_page.get_page(broker_id)
+        homes = broker_page.counts(broker_id)["shown"] if page else 0
+        if page and homes and broker_page.resolve_public(page["slug"]) == "ok":
+            name = str(contact[0] or "").strip()
+            initial = _esc((name[:1] or "T").upper())
+            agent = (f'<a class="tgs-ag" data-tgs-agent href="/m/{_esc(page["slug"])}"><i aria-hidden="true">{initial}</i>'
+                     f'<span><b>{t("tgs_agent")}</b><small>{t("tgs_agent_n", n=homes)}</small></span>'
+                     f'<s aria-hidden="true">&rsaquo;</s></a>')
+    except Exception:
+        log.warning("tg entry card: broker page row skipped", exc_info=True)
+    start_url = f"https://t.me/{_esc(bot)}?start=s_{_esc(token)}"
+    return (f'<section class="tgs" data-tgs><h2>{t("tgs_title")}</h2><p>{t("tgs_sub")}</p>{agent}'
+            f'<a class="tgs-b tgs-b1" data-tgs-tg href="{start_url}" target="_blank" rel="noopener">'
+            f'{t("tgs_btn_new")}{arrow}</a>'
+            f'<p class="tgs-note" data-tgs-note>{t("tgs_note")}</p></section>')
+
+
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi.
 
@@ -2510,7 +2542,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
-      <main>{"".join(views)}</main>{_late_contact(contact, lang) if multi else ""}
+      <main>{"".join(views)}</main>{_tg_entry_card(token, page["broker_id"], contact, lang)}{_late_contact(contact, lang) if multi else ""}
       {'<div class="bk2-toast" data-bk-toast role="status" hidden></div>' + _book_bar(lang) if multi else ""}
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
@@ -2653,6 +2685,20 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .spec-grid .spec{min-width:0}
 [data-renter] .spec-grid .spec__v{max-width:100%;overflow-wrap:anywhere}
 [data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}
+/* SHAREENTRY 09/12: the «Continue on Telegram» card (ui mock A, share-tg-entry-09-12); colours only via tokens */
+[data-renter] .tgs{margin:20px var(--gutter) 12px;padding:16px;border:1px solid var(--c-border);border-radius:16px;background:var(--c-surface)}
+[data-renter] .tgs h2{margin:0 0 6px;font:var(--t-h2);color:var(--c-text)}
+[data-renter] .tgs p{margin:0 0 14px;font:var(--t-meta);color:var(--c-muted)}
+[data-renter] .tgs-ag{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--c-border);border-radius:14px;background:var(--c-bg);text-decoration:none;color:var(--c-text)}
+[data-renter] .tgs-ag i{flex:0 0 40px;height:40px;border-radius:50%;background:var(--c-border);display:flex;align-items:center;justify-content:center;font:600 16px var(--f-body);font-style:normal}
+[data-renter] .tgs-ag span{flex:1;min-width:0}
+[data-renter] .tgs-ag b{display:block;font:var(--t-card);overflow-wrap:anywhere}
+[data-renter] .tgs-ag small{display:block;font:var(--t-meta);color:var(--c-muted)}
+[data-renter] .tgs-ag s{text-decoration:none;color:var(--c-muted);font-size:22px}
+[data-renter] .tgs-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border-radius:var(--r-pill);border:0;font:var(--t-card);margin-bottom:10px;text-decoration:none;box-sizing:border-box;text-align:center}
+[data-renter] .tgs-b1{background:var(--c-primary);color:var(--c-on-primary)}
+[data-renter] .tgs .tgs-note{margin:2px 0 0;font:var(--t-quiet);color:var(--c-muted);text-align:center}
+[data-renter] .tgs[data-in-tg] .tgs-note,[data-renter] .tgs[data-in-tg] .tgs-arrow{display:none}
 /* BOOKALL + SMAP 08/12: viewing list, grid, map (ui/mock-bookall-2026-12-08, ui/mock-smap-2026-12-08); colours only via tokens */
 [data-renter] .bk2-t{font:var(--t-h2);margin:0 0 4px;display:block}
 [data-renter] .bk2-sub{font:var(--t-meta);color:var(--c-muted);margin:0 0 10px}
@@ -2963,6 +3009,19 @@ def _og_meta(og):
     return "\n".join(out) + "\n"
 
 
+TGS_JS = """(function(){
+  var box=document.querySelector('[data-tgs]');if(!box){return;}
+  var webApp=null,inTg=false;
+  try{webApp=window.Telegram&&window.Telegram.WebApp;inTg=!!(webApp&&typeof webApp.initData==='string'&&webApp.initData);}catch(e){}
+  if(!inTg){return;}
+  box.setAttribute('data-in-tg','');
+  var link=box.querySelector('[data-tgs-tg]');
+  if(link&&typeof webApp.openTelegramLink==='function'&&(!webApp.isVersionAtLeast||webApp.isVersionAtLeast('6.1'))){
+    link.addEventListener('click',function(ev){ev.preventDefault();webApp.openTelegramLink(link.getAttribute('href'));});
+  }
+})();"""
+
+
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None, palette="cl", noindex=False):
     robots = '<meta name="robots" content="noindex">\n' if noindex else ""
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="{_esc(palette)}"><head><meta charset="utf-8">
@@ -2977,7 +3036,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
 <link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style>
 <link rel="stylesheet" href="/static/v3/wide-share.css"></head>
 <body>{body}<script src="/static/shared/day-picker.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BOOKALL_JS}{SASKQ_JS}</script></body></html>"""
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BOOKALL_JS}{SASKQ_JS}{TGS_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}

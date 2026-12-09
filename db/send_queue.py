@@ -84,9 +84,27 @@ async def send_due(send, *, now=None, path=None):
             " ORDER BY id LIMIT ?",
             (now, renter.PLATFORM_BROKER_ID, now - 1, fetch_limit)).fetchall()
     from . import gate
+    sources = {}
+
+    def _source_first(row):
+        """SHAREENTRY 09/12: round-1 lead to the broker whose /s/ page the renter came in from goes before Premium."""
+        if row["kind"] != "renter_lead":
+            return 1
+        rid = row["request_id"]
+        if rid not in sources:
+            from . import share_entry
+            sources[rid] = share_entry.request_source(rid, path=path)
+        if sources[rid] != row["broker_id"]:
+            return 1
+        try:
+            return 0 if int(json.loads(row["payload"] or "{}").get("round") or 1) == 1 else 1
+        except (TypeError, ValueError):
+            return 0
+
     rows = sorted(
         rows,
         key=lambda row: (
+            _source_first(row),
             1 if row["kind"] == "renter_lead"
             and not gate.tier_allows(row["broker_id"], "premium", path=path) else 0,
             row["id"],
