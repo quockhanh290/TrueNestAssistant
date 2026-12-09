@@ -104,6 +104,57 @@ TEXT = {
         "failed": "Couldn't send. Please try again in a few minutes.",
         "invite": "The agent will answer this in person at the viewing. Add this home to your viewing list and pick a time.",
     },
+    "ko": {
+        "sent": "전송되었습니다. 중개인이 답변하면 이 페이지에 답변이 표시됩니다. 이 링크로 언제든 다시 들어와 확인하실 수 있습니다.",
+        "offhours": "중개인이 지금은 메시지를 받지 않는 시간이며, {t}에 질문을 받게 됩니다.",
+        "contact": "질문에 전화번호, 계정 또는 링크가 포함되어 있어 보내지 못했습니다. 해당 부분을 지우고 다시 보내 주십시오.",
+        "pending": "답변 대기 중인 질문이 3개 있습니다. 중개인의 답변을 기다리신 후 다시 문의해 주십시오.",
+        "daily": "오늘 10개의 질문을 모두 하셨습니다. 내일 다시 문의하실 수 있습니다.",
+        "waiting": "답변 대기 중",
+        "noreply": "중개인의 답변이 아직 없습니다. 이 집을 방문 목록에 추가하고 일정을 예약하시면 직접 문의하실 수 있습니다.",
+        "unreachable": "현재 이 중개인과 연락이 닿지 않습니다. TrueNest에 알렸으며 처리하겠습니다.",
+        "expired": "질문한 지 48시간이 지났으나 답변이 없습니다.",
+        "answer_label": "중개인의 답변:",
+        "auto": "자동 번역",
+        "untranslated": "아직 번역하지 못했습니다. 중개인의 원문을 보여 드립니다.",
+        "rate": "너무 빠르게 요청하셨습니다. 잠시 후 다시 시도해 주십시오.",
+        "failed": "보내지 못했습니다. 잠시 후 다시 시도해 주십시오.",
+        "invite": "이 질문은 방문하실 때 중개인이 직접 답변해 드립니다. 이 집을 방문 목록에 추가하고 시간을 정해 주십시오.",
+    },
+    "zh": {
+        "sent": "已发送。经纪人回复后，您会在此页面看到回复内容。您可随时回到此链接查看。",
+        "offhours": "经纪人目前不在接收消息的时段，将在 {t} 收到您的问题。",
+        "contact": "您的问题包含电话号码、账号或链接，因此未能发送。请删除该部分后重新发送。",
+        "pending": "您有 3 个问题正在等待回复。请等经纪人回复后再继续提问。",
+        "daily": "您今天已提出 10 个问题。明天可以继续提问。",
+        "waiting": "等待回复",
+        "noreply": "经纪人暂未回复。您可以把这套房源加入看房清单并预约时间，当面咨询。",
+        "unreachable": "目前无法联系到这位经纪人。TrueNest 已收到通知，会进行处理。",
+        "expired": "问题提出已超过 48 小时，仍无回复。",
+        "answer_label": "经纪人的回复：",
+        "auto": "自动翻译",
+        "untranslated": "暂时无法翻译，以下为经纪人的原文。",
+        "rate": "您的操作过快，请稍后再试。",
+        "failed": "未能发送，请稍后再试。",
+        "invite": "此问题经纪人将在看房时当面回答。请把这套房源加入看房清单并选择时间。",
+    },
+    "ru": {
+        "sent": "Отправлено. Когда агент ответит, ответ появится на этой странице. Вы можете вернуться по этой ссылке в любое время.",
+        "offhours": "Сейчас агент не принимает сообщения и получит ваш вопрос в {t}.",
+        "contact": "В вашем вопросе есть номер телефона, аккаунт или ссылка, поэтому он не отправлен. Удалите эту часть и отправьте снова.",
+        "pending": "У вас 3 вопроса ждут ответа. Дождитесь ответа агента, прежде чем задавать новые.",
+        "daily": "Сегодня вы уже задали 10 вопросов. Завтра можно будет спросить снова.",
+        "waiting": "Ждёт ответа",
+        "noreply": "Агент пока не ответил. Вы можете добавить этот объект в список просмотров и записаться на просмотр, чтобы спросить лично.",
+        "unreachable": "Сейчас не удаётся связаться с этим агентом. TrueNest уведомлён и займётся этим.",
+        "expired": "Ответа на вопрос нет уже более 48 часов.",
+        "answer_label": "Ответ агента:",
+        "auto": "Автоперевод",
+        "untranslated": "Перевести пока не удалось, ниже оригинальный ответ агента.",
+        "rate": "Вы действуете слишком быстро. Повторите попытку через несколько минут.",
+        "failed": "Не удалось отправить. Повторите попытку через несколько минут.",
+        "invite": "На этот вопрос агент ответит лично во время просмотра. Добавьте этот объект в список просмотров и выберите время.",
+    },
 }
 
 
@@ -155,6 +206,8 @@ def item(row, lang, now=None):
              else "unreachable" if row["status"] == "broker_unreachable" else "waiting")
     out = {"id": row["id"], "listing_id": row["listing_id"], "preset": row["preset"], "question": row["question_src"],
            "status": state, "created_at": row["created_at"], "answered_at": row["answered_at"]}
+    # state_hint: machine flag so the page never compares sentences: answered | waiting | offhours | stale | unreachable | expired
+    out["state_hint"] = state
     if state == "waiting":
         out["status_text"] = words(lang, "waiting")
         if row["status"] == "queued":
@@ -162,8 +215,10 @@ def item(row, lang, now=None):
             due = notify.broker_quiet_until(int(row["broker_id"]), now)
             if due > now:
                 out["status_text"] = words(lang, "offhours", t=vntime.from_ts(due).strftime("%H:%M"))
+                out["state_hint"] = "offhours"
         if row["ops_at"] is not None:
             out["status_text"] = words(lang, "noreply")
+            out["state_hint"] = "stale"
     elif state == "unreachable":
         out["status_text"] = words(lang, "unreachable")
     elif state == "expired":

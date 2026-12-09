@@ -1166,7 +1166,59 @@ def _bk_texts(lang):
     return _esc(json.dumps(data, ensure_ascii=False))
 
 
-def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pick=False):
+_SQ_PRESETS = ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6")
+_SQ_JS_KEYS = tuple(k for k in share_text.TEXT["vi"] if k.startswith("sq_")) + ("sending", "network", "send_failed")
+
+
+def _sq_texts(lang):
+    """The words of the ask block for the page script, one JSON attribute on the app frame."""
+    table = share_text.TEXT.get(lang, share_text.TEXT["vi"])
+    return _esc(json.dumps({k: table.get(k, share_text.TEXT["vi"].get(k, "")) for k in _SQ_JS_KEYS}, ensure_ascii=False))
+
+
+def _sq_quick(f, lang):
+    """«From the listing» answers the page gives at once, only from the home's own data (mock 02). Q4 is not answered:
+    the data holds a fee, not whether the rent includes it. Q6 is not answered either: the move-in state changes often
+    and is already shown in the terms block, so «when can I move in» goes to the agent. Missing data -> no entry -> the question goes to the agent."""
+    t = lambda key: share_text.text(lang, key)
+    out = {}
+    if f.get("deposit"):
+        out["Q1"] = share_text.text(lang, "sq_a1", v=f["deposit"])
+    if f.get("min_lease"):
+        out["Q2"] = f'{t("min_lease")}: {f["min_lease"]}'
+    util = [f'{t(label)}: {f[field]}' for label, field in (("electricity", "electricity"), ("water", "water")) if f.get(field)]
+    if util:
+        out["Q3"] = " · ".join(util)
+    if f.get("pet"):
+        out["Q5"] = f'{t("pets")}: {f["pet"]}'
+    return out
+
+
+def _ask_block(f, lang):
+    """SASKQ 09/12 (mock 01b-07): the question block of a home's detail. The page script fills the list of the guest's
+    questions, the «from the listing» card, the counters and the states."""
+    t = lambda key: _esc(share_text.text(lang, key))
+    chips = "".join(
+        f'<button type="button" class="chip" data-preset="{p}" aria-pressed="false">{t("sq_q" + p[1])}</button>'
+        for p in _SQ_PRESETS)
+    qa = _esc(json.dumps(_sq_quick(f, lang), ensure_ascii=False))
+    return (f'<section class="card-b card-pad sq" data-ask="{_esc(f["id"])}" data-qa="{qa}">'
+            f'<h2 class="sq-t">{t("sq_t")}</h2>'
+            f'<p class="sq-ok" data-sq-ok role="status" hidden></p>'
+            f'<div data-sq-list></div>'
+            f'<p class="sq-sub">{t("sq_sub")}</p>'
+            f'<div class="sq-chips">{chips}</div>'
+            f'<div data-sq-quick></div>'
+            f'<label class="field"><textarea rows="3" maxlength="300" data-sq-text placeholder="{t("sq_ph")}" '
+            f'aria-label="{t("sq_t")}"></textarea>'
+            f'<small class="field-error" data-sq-err role="alert"></small></label>'
+            f'<p class="sq-cnt" data-sq-cnt></p>'
+            f'<p class="sq-lock" data-sq-lock role="status" hidden></p>'
+            f'<button type="button" class="btn btn--block" data-sq-send disabled aria-disabled="true">{t("sq_send")}</button>'
+            f'</section>')
+
+
+def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pick=False, ask=False):
     k = f["n"]
     gallery = _gallery(f, total, lang)
 
@@ -1227,6 +1279,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pi
       {_broker_card(broker, lang)}
       {map_block}
       {_info_blocks(f, lang)}
+      {_ask_block(f, lang) if ask and not f["rented"] else ""}
       {tail}
     </section>"""
 
@@ -2412,7 +2465,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                          f'{earlier_block}</div>')
         else:
             views.append(f'<div class="view" id="v-can-1">{top}'
-                         f'{_detail(facts[0], 1, lang, contact, pronoun)}{earlier_block}</div>')
+                         f'{_detail(facts[0], 1, lang, contact, pronoun, ask=True)}{earlier_block}</div>')
     else:
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
         heading = (selected if default_title
@@ -2435,7 +2488,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                 f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
                 f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}/{n}</span></div>'
-                f'{_detail(f, n, lang, contact, pronoun, pick=True)}</div>')
+                f'{_detail(f, n, lang, contact, pronoun, pick=True, ask=True)}</div>')
         views.append(_confirm_view(top, lang, facts[0], pronoun))
         views.append(
             f'<div class="view" id="v-so-sanh" hidden>{top}'
@@ -2451,6 +2504,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                 f'{_detail(f, n + len(earlier), lang, contact, pronoun)}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
+    msgs += f' data-sq-t="{_sq_texts(lang)}" data-lang="{_esc(lang)}"'
     if multi:
         msgs += f' data-bk-t="{_bk_texts(lang)}" data-broker="{_esc(contact[0])}"'
     body = f"""{_SPRITE}
@@ -2694,7 +2748,184 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .sm-card .t .chip{display:inline-block;margin-top:3px;font-size:12px;white-space:nowrap}
 [data-renter] .sm-card.off{opacity:.62}
 [data-renter] .sm-card.off .t b{text-decoration:line-through;font-weight:600}
-[data-renter] .sm-miss{font:var(--t-meta);color:var(--c-muted);margin:8px var(--gutter) 0}"""
+[data-renter] .sm-miss{font:var(--t-meta);color:var(--c-muted);margin:8px var(--gutter) 0}
+/* SASKQ 09/12: «Ask more about this home» (ui/mock-saskq-2026-12-08); colours only via tokens, taps >= 44 px */
+[data-renter] .sq-t{font:var(--t-h2);margin:0 0 4px}
+[data-renter] .sq-sub{font:var(--t-meta);color:var(--c-muted);margin:0 0 12px}
+[data-renter] .sq-lt{font:var(--t-card);margin:14px 0 2px}
+[data-renter] .sq-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+[data-renter] .sq-chips .chip{min-height:44px;padding:0 14px;font-size:14px;white-space:normal;text-align:left;cursor:pointer;font-family:inherit}
+[data-renter] .sq-chips .chip[aria-pressed="true"]{background:var(--c-primary);border-color:transparent;color:var(--c-on-primary)}
+[data-renter] .sq-ans{border:1px solid var(--c-border);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--c-surface)}
+[data-renter] .sq-ans .k{font:var(--t-meta);color:var(--c-muted);margin:0}
+[data-renter] .sq-ans .v{font:var(--t-card);margin:2px 0 0}
+[data-renter] .sq-ans .btn{margin-top:10px;min-height:44px}
+[data-renter] .sq-cnt{font:var(--t-meta);color:var(--c-muted);text-align:right;margin:4px 0 0}
+[data-renter] .sq-ok{border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--st-open-soft);color:var(--c-text);font:var(--t-meta)}
+[data-renter] .sq-lock{font:var(--t-meta);color:var(--c-muted);margin:0 0 8px}
+[data-renter] .sq-q{border-top:1px solid var(--c-border);padding:10px 0}
+[data-renter] .sq-q:first-of-type{border-top:0}
+[data-renter] .sq-q .row{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+[data-renter] .sq-q .q{font:var(--t-card);margin:0;overflow-wrap:anywhere}
+[data-renter] .sq-q .a{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--c-surface);border:1px solid var(--c-border)}
+[data-renter] .sq-q .a .k{font:var(--t-meta);color:var(--c-muted);margin:0}
+[data-renter] .sq-q .a .v{font:var(--t-body);margin:2px 0 0;overflow-wrap:anywhere}
+[data-renter] .sq-q .w,[data-renter] .sq-q .when{font:var(--t-meta);color:var(--c-muted);margin:2px 0 0}
+[data-renter] .sq-q .w{margin-top:6px}
+[data-renter] .sq-gap{margin-top:12px}
+[data-renter] [data-sq-send]{min-height:44px}
+[data-renter] [data-sq-send][disabled]{opacity:.5}"""
+
+# SASKQ 09/12: the guest side of «Ask more about this home». Runs on a page with [data-ask] sections (one per home of a
+# /s/ link). Asked ids live in localStorage (tn_ask_<token>; blocked storage -> in memory for the visit); each visit reads
+# them back from POST /questions. Every sentence from the server (text, status_text, answer, labels) is shown as it comes.
+SASKQ_JS = """
+(function(){
+var secs=[].slice.call(document.querySelectorAll('[data-ask]'));
+if(!secs.length||!app.getAttribute('data-sq-t')){return;}
+var ST={};try{ST=JSON.parse(app.getAttribute('data-sq-t')||'{}');}catch(e){ST={};}
+var lang=app.getAttribute('data-lang')||'vi', MAXQ=3;
+function T(k){return ST[k]||'';}
+function $(s,r){return (r||document).querySelector(s);}
+function el(t,c,x){var e=document.createElement(t);if(c){e.className=c;}if(x!==undefined&&x!==null){e.textContent=x;}return e;}
+function pad(n){return (n<10?'0':'')+n;}
+function store(){try{return window.localStorage;}catch(e){return null;}}
+var key='tn_ask_'+shareToken, mem=null, items={}, pending=0, busy=false;
+function stored(){
+  if(mem===null){
+    mem=[];
+    try{var st=store();var a=JSON.parse((st&&st.getItem(key))||'[]');if(Array.isArray(a)){mem=a.filter(function(x){return typeof x==='string';}).slice(0,50);}}catch(e){mem=[];}
+  }
+  return mem;
+}
+function remember(id){
+  var a=stored();
+  if(a.indexOf(id)<0){a.unshift(id);mem=a.slice(0,50);try{var st=store();if(st){st.setItem(key,JSON.stringify(mem));}}catch(e){}}
+}
+function postAsk(body){
+  body.lang=lang;
+  return done(fetch(sharePath+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+}
+function postQuestions(body){
+  body.lang=lang;
+  return done(fetch(sharePath+'/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+}
+function whenText(ts){
+  var off=7*3600, d=new Date((ts+off)*1000), n=new Date((Date.now()/1000+off)*1000);
+  var hm=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes()), diff=Math.floor(n.getTime()/86400000)-Math.floor(d.getTime()/86400000);
+  if(diff===0){return T('sq_today')+' '+hm;}
+  if(diff===1){return T('sq_yday')+' '+hm;}
+  return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+' '+hm;
+}
+function itemNode(it){
+  var w=el('div','sq-q'), row=el('div','row');
+  row.appendChild(el('p','q','\\u00ab'+it.question+'\\u00bb'));
+  if(it.status==='waiting'){row.appendChild(el('span','chip chip--rented',T('sq_wait')));}
+  else if(it.status==='answered'){row.appendChild(el('span','chip chip--open',T('sq_done')));}
+  w.appendChild(row);
+  w.appendChild(el('p','when',whenText(it.created_at)));
+  if(it.answer){
+    var a=el('div','a');
+    a.appendChild(el('p','k',it.answer_label||''));
+    a.appendChild(el('p','v',it.answer));
+    if(it.translation_label){a.appendChild(el('p','k',it.translation_label));}
+    if(it.translation_note){a.appendChild(el('p','k',it.translation_note));}
+    w.appendChild(a);
+  }
+  if(it.status_text&&it.state_hint!=='waiting'&&it.state_hint!=='answered'){w.appendChild(el('p','w',it.status_text));}
+  return w;
+}
+function renderList(sec){
+  var lid=sec.getAttribute('data-ask'), box=$('[data-sq-list]',sec);
+  var mine=[];
+  for(var id in items){if(items.hasOwnProperty(id)&&items[id].listing_id===lid){mine.push(items[id]);}}
+  mine.sort(function(a,b){return a.created_at-b.created_at;});
+  box.textContent='';
+  if(!mine.length){return;}
+  box.appendChild(el('h3','sq-lt',T('sq_list')));
+  mine.forEach(function(it){box.appendChild(itemNode(it));});
+  box.appendChild(el('div','sq-gap'));
+}
+function refresh(sec){
+  var st=sec._st, qa=sec._qa, ta=$('[data-sq-text]',sec), txt=ta.value, has=txt.trim().length>0;
+  $('[data-sq-cnt]',sec).textContent=has?txt.length+'/300':'';
+  [].slice.call(sec.querySelectorAll('[data-preset]')).forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-preset')===st.sel?'true':'false');});
+  var q=$('[data-sq-quick]',sec);q.textContent='';
+  var quick=st.sel&&!has&&qa[st.sel]&&!st.forced;
+  if(quick){
+    var box=el('div','sq-ans');
+    box.appendChild(el('p','k',T('sq_card')));
+    box.appendChild(el('p','v',qa[st.sel]));
+    var b=el('button','btn btn--sub btn--block',T('sq_still'));b.type='button';b.setAttribute('data-sq-still','1');
+    b.addEventListener('click',function(){st.forced=true;refresh(sec);});
+    box.appendChild(b);q.appendChild(box);
+  }
+  var locked=pending>=MAXQ, err=$('[data-sq-err]',sec).textContent;
+  var lock=$('[data-sq-lock]',sec);lock.textContent=locked&&!err?T('sq_pending'):'';lock.hidden=!(locked&&!err);
+  var can=!busy&&!locked&&(has||(st.sel&&(!qa[st.sel]||st.forced)));
+  var btn=$('[data-sq-send]',sec);
+  btn.disabled=!can;btn.setAttribute('aria-disabled',can?'false':'true');
+  btn.textContent=busy?msg('sending'):T('sq_send');
+}
+function renderAll(){secs.forEach(function(s){renderList(s);refresh(s);});}
+function poll(){
+  var ids=stored();
+  if(!ids.length){return Promise.resolve();}
+  return postQuestions({ids:ids}).then(function(r){
+    if(r.s===200&&r.j&&r.j.items){
+      r.j.items.forEach(function(it){items[it.id]=it;});
+      pending=r.j.pending||0;
+      renderAll();
+    }
+  },function(){});
+}
+function anyWaiting(){for(var id in items){if(items.hasOwnProperty(id)&&items[id].status==='waiting'){return true;}}return false;}
+function send(sec){
+  var st=sec._st, ta=$('[data-sq-text]',sec), txt=ta.value.trim(), err=$('[data-sq-err]',sec);
+  if(busy){return;}
+  var body={listing_id:sec.getAttribute('data-ask')};
+  if(txt){body.text=txt;}else if(st.sel){body.preset=st.sel;}else{return;}
+  busy=true;err.textContent='';$('[data-sq-ok]',sec).textContent='';$('[data-sq-ok]',sec).hidden=true;
+  renderAll();
+  postAsk(body).then(function(r){
+    busy=false;
+    if(r.j&&r.j.ok&&r.j.item){
+      remember(r.j.item.id);items[r.j.item.id]=r.j.item;
+      ta.value='';st.sel='';st.forced=false;
+      var ok=$('[data-sq-ok]',sec);ok.textContent=r.j.text||'';ok.hidden=!r.j.text;
+      renderAll();poll();
+    }else{
+      if(r.s===409){pending=MAXQ;}
+      err.textContent=(r.j&&r.j.text)||msg('failed');
+      renderAll();
+    }
+  },function(){busy=false;err.textContent=T('network');renderAll();});
+}
+secs.forEach(function(sec){
+  var qa={};try{qa=JSON.parse(sec.getAttribute('data-qa')||'{}');}catch(e){qa={};}
+  sec._qa=qa;sec._st={sel:'',forced:false};
+  var ta=$('[data-sq-text]',sec);
+  [].slice.call(sec.querySelectorAll('[data-preset]')).forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=b.getAttribute('data-preset');
+      sec._st.sel=sec._st.sel===p?'':p;sec._st.forced=false;ta.value='';
+      $('[data-sq-err]',sec).textContent='';$('[data-sq-ok]',sec).hidden=true;
+      refresh(sec);
+    });
+  });
+  ta.addEventListener('input',function(){
+    sec._st.sel='';sec._st.forced=false;
+    $('[data-sq-err]',sec).textContent='';$('[data-sq-ok]',sec).hidden=true;
+    refresh(sec);
+  });
+  $('[data-sq-send]',sec).addEventListener('click',function(){send(sec);});
+  refresh(sec);
+});
+poll();
+setInterval(function(){if(!document.hidden&&anyWaiting()){poll();}},45000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&anyWaiting()){poll();}});
+})();
+"""
 
 
 # BRAND 06/12: favicon logo Rc (tep xuat boi ui/mock-brand-2026-12-05/export_brand.py)
@@ -2746,7 +2977,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
 <link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style>
 <link rel="stylesheet" href="/static/v3/wide-share.css"></head>
 <body>{body}<script src="/static/shared/day-picker.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BOOKALL_JS}</script></body></html>"""
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BOOKALL_JS}{SASKQ_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}
