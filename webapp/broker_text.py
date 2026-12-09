@@ -177,6 +177,7 @@ EN = {
     "Thêm căn đầu tiên để bắt đầu quản lý nguồn nhà.": "Add your first listing to start managing your inventory.",
     "Thêm căn đầu tiên": "Add your first listing",
     "{n} tin chờ __ADDRESS__ xem": "{n} items waiting for your review",
+    "{n} tin chờ __ADDRESS__ xem|one": "{n} item waiting for your review",
     "Bot đang giữ, __ADDRESS__ chọn cách xử lý": "Held by the bot. Choose what to do.",
     "{n} yêu cầu chờ chốt": "{n} requests to confirm",
     "Khách đã gửi giờ xem, chờ __ADDRESS__ xác nhận": "Clients sent viewing times. Confirm them.",
@@ -1745,6 +1746,69 @@ EN.update({
     "Chọn {n} nghĩa là khách nhận căn từ {n} phòng ngủ trở lên.":
         "Choosing {n} means the client accepts homes with {n} or more bedrooms.",
 })
+
+
+# BROKER-EN nhom 4b (09/12/2026): form Them khach / Sua khach (v3/pages-forms-client.js).
+# Khanh duyet nguyen van 09/12: bang docs/design/broker-en-table-g4b-client-form-2026-12-09.md (32 cau, muc 1-32).
+# Cac khoa duoi dong «CHO DUYET» la cau lo them luc code (chua co trong bang duyet): ban Anh la de xuat, cho Khanh duyet.
+G4B_EN = {
+    "Sửa khách": "Edit client",
+    "Dán tin khách": "Paste client message",
+    "Dán tin của khách": "Paste the client's message",
+    "Đọc tin": "Read message",
+    "Tên gọi": "Name",
+    "Giới tính": "Gender",
+    "Nam|gender": "Male",               # «Nam» chinh la huong South: chip gioi tinh dung khoa rieng (UI.TK)
+    "Nữ|gender": "Female",
+    "Mỗi dòng một kênh.": "One channel per line.",
+    "Nhu cầu": "Requirements",
+    "Ngân sách tối thiểu": "Minimum budget",
+    "Ngân sách tối đa": "Maximum budget",
+    "Khu vực (quận)|client": "Area (district)",   # form can giu «District»
+    "Loại thuê": "Rental term",
+    "Thuê bao lâu (tháng)": "Lease length (months)",
+    "{n}PN+": "{n}+ beds",              # muc 16: «4PN+» -> «4+ beds»; hang phu 5+/6+/7+ cung khuon
+    "Tiện ích cần có": "Required amenities",
+    "View cần có": "Required view",
+    "1 mèo / không nuôi": "1 cat / no pets",
+    "Yêu cầu khác": "Other requirements",
+    "Gần biển, chỗ đậu ô tô": "Near the beach, car parking",
+    "Không nhận tòa": "Excluded buildings",
+    "Căn trong các tòa này không được gợi ý cho khách.": "Listings in these buildings won't be suggested to this client.",
+    "Mỗi dòng một tòa.": "One building per line.",
+    "Mức khẩn": "Urgency",
+    "Mức độ ưu tiên": "Priority",
+    "Bình thường": "Normal",
+    "Thấp": "Low",
+    "Trạng thái": "Status",
+    "Trạng thái khách": "Client status",
+    "Lưu khách": "Save client",
+    # --- CHO DUYET: cau lo them luc code, ban Anh de xuat ---
+    "form thêm khách": "client form",
+    "Khu đọc được: {areas}. Chọn quận ở ô Khu vực để thay.": "Areas found: {areas}. Choose a district in the Area field to replace them.",
+    "Đang đọc…": "Reading…",
+    "Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.": "No message to read yet. Paste the client's message in the box above.",
+    "Bấm Đọc tin để thử lại.": "Tap Read message to try again.",
+    "Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.": "Couldn't find an area, budget or bedroom count in this message. Fill in the fields below.",
+    "Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách.": "Filled in from the message. Check it, then tap Save client.",
+    "Đã lưu khách": "Client saved",
+    "{name} đã nằm trong danh sách khách.": "{name} is now in your clients list.",
+    "Khách mới": "New client",
+    "Xem khách": "View client",
+    "Thêm khách khác": "Add another client",
+    "Có thể trùng khách": "Possible duplicate client",
+    "Bấm vào một khách để mở khách đó.": "Tap a client to open them.",
+    "Vẫn tạo khách mới": "Create new client anyway",
+    "Chưa có ghi chú.": "No notes yet.",
+    "Đã cập nhật {n} mục của khách.": "Updated {n} items.",
+    "Đã cập nhật {n} mục của khách.|one": "Updated {n} item.",
+    "{name} vừa chuyển sang {status}.": "{name} just moved to {status}.",
+    "trạng thái đã chốt": "a closed status",
+    "{status} (cũ)": "{status} (old)",
+    "Đã hủy. Dùng Mở lại khách ở trang khách": "Cancelled. Use Reopen client on the client page",
+    "Đang nhận các khu: {areas}. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên.": "Currently accepting: {areas}. Choosing a district here replaces the whole list; leave it empty to keep it.",
+}
+EN.update(G4B_EN)
 
 
 def js_source():

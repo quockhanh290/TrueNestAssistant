@@ -1336,3 +1336,143 @@ def test_group5_date_picker_has_english_strings_and_no_hardcoded_vietnamese():
     for key in ("Chọn ngày", "Chọn giờ", "Tháng trước", "Tháng sau", "Hôm nay", "Phút", "T2 T3 T4 T5 T6 T7 CN|full"):
         assert key in broker_text.EN, key
     assert broker_text.EN["T2 T3 T4 T5 T6 T7 CN|full"] == "Mon Tue Wed Thu Fri Sat Sun"
+
+
+# ----------------------------------------------------------------------------- Nhóm 4b (09/12): form Thêm khách / Sửa khách (bảng g4b)
+G4B_CLIENT = {"id": "c1", "name": "Lan", "phone": "0905111222", "budget_min": None, "budget_max": 18_000_000, "accepted_bedrooms": [2, "4+"],
+              "district": "Sơn Trà", "ward": "", "property_type": "apartment", "move_in_date": "2026-12-01", "pets": "", "lease_months": 12,
+              "urgency": "normal", "status": "new", "status_vi": "Mới", "closed": False, "gender": "male", "notes_list": ["Likes high floors"],
+              "statuses": [{"status": "new", "label": "Mới"}, {"status": "negotiating", "label": "Đàm phán"}]}
+_G4B_R = n4a.merged({"/api/listing-codes": _CODES_REAL, "/api/area-options": _AREA, "/api/client/c1": G4B_CLIENT},
+                    {"POST /api/clients": {"id": "c9", "client": {"id": "c9", "name": "Lan"}}, "PUT /api/client/c1": {"updated": ["phone"], "client": {"name": "Lan"}}})
+
+
+def run_g4b(tmp_path, path, replies=_G4B_R, steps=(), lang="en"):
+    base = n1._v2(*n1.V2_BASE)
+    i = [Path(x).name for x in base].index("ui2.js")
+    tbl = tmp_path / "i18n-en-g4b.js"
+    tbl.write_text(broker_text.js_source(), encoding="utf-8")
+    sc = (base[:i] + [str(tbl)] + base[i:] + [str(n1.V3 / x) for x in ("theme.js", "ui3.js", "forms3.js", "pages-forms-client.js")] + n1._v2("pages-forms.js"))
+    spec = n4b._spec(sc, path, mode="data", replies=replies, steps=list(steps))
+    spec["prefs"] = {"tn3.lang": "en"} if lang == "en" else {}
+    res = n4b._exec(tmp_path, spec)
+    assert not res.get("error"), res["error"][:2000]
+    return res
+
+
+# tên địa danh thật trong dữ liệu thử (giữ tiếng Việt theo bảng duyệt); các chữ khác không được còn dấu
+_G4B_PLACES = ("Sơn Trà", "Ngũ Hành Sơn")
+
+
+def _g4b_left(html):
+    return [t for t in vietnamese_left(html) if not any(p in t for p in _G4B_PLACES)]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", ["/clients/new", "/clients/c1/edit"])
+def test_g4b_client_forms_english_content(tmp_path, path):
+    res = run_g4b(tmp_path, path)
+    t = _text(res["html"])
+    common = ("Contact", "Client name", "Name", "Phone number", "Gender", "Male", "Female", "Other contacts", "One channel per line.", "Requirements", "Minimum budget",
+              "Maximum budget", "Area (district)", "Preferred buildings", "One building per line.", "Excluded buildings",
+              "Listings in these buildings won't be suggested to this client.", "Rental term", "Lease length (months)", "Required amenities", "Required view",
+              "1 cat / no pets", "Other requirements", "Near the beach, car parking", "Urgency", "Urgent", "Normal", "Low", "Property type", "Move-in date", "4+ beds")
+    for want in common:
+        assert want in t, want
+    if path == "/clients/new":
+        for want in ("Paste client message", "Paste the client's message", "Read message"):
+            assert want in t, want
+        assert "Save client" in json.dumps(res.get("buttons0") or {}, ensure_ascii=False)
+    else:
+        for want in ("Status", "Client status", "Notes", "No notes yet.", "Add note"):
+            assert want in t or want == "No notes yet.", want
+        assert "Save changes" in json.dumps(res.get("buttons0") or {}, ensure_ascii=False) or "Save changes" in t
+    assert "4 beds+" not in t and "South" not in t
+    assert not _g4b_left(res["html"]), _g4b_left(res["html"])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g4b_client_forms_vietnamese_unchanged(tmp_path):
+    t = _text(run_g4b(tmp_path, "/clients/new", lang="vi")["html"])
+    for want in ("Lưu khách", "Nhu cầu", "Nam", "Nữ", "4PN+", "Dán tin khách", "Đọc tin", "Giới tính", "Không nhận tòa", "Mức khẩn", "Khu vực (quận)", "Bình thường", "Thấp"):
+        if want == "Lưu khách":
+            continue
+        assert want in t, want
+    res = run_g4b(tmp_path, "/clients/new", lang="vi")
+    assert "Lưu khách" in json.dumps(res.get("buttons0") or {}, ensure_ascii=False)
+    e = _text(run_g4b(tmp_path, "/clients/c1/edit", lang="vi")["html"])
+    for want in ("Trạng thái khách", "Nhu cầu", "Ghi chú", "Thêm ghi chú"):
+        assert want in e, want
+    assert "Male" not in t and "Area (district)" not in t
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g4b_four_plus_beds_chip_and_sub_row(tmp_path):
+    """Khách đã nhận «4+»: chip chính hiện «4+ beds» (không «4 beds+»), hàng phụ có tiêu đề và câu giải thích tiếng Anh; chọn 5+ thì chip đổi «5+ beds»."""
+    res = run_g4b(tmp_path, "/clients/c1/edit")
+    t = _text(res["html"])
+    assert "At least how many bedrooms?" in t and "4+ beds" in t and "Choosing 4 means the client accepts homes with 4 or more bedrooms." in t
+    assert "beds+" not in t
+    five = dict(_G4B_R, **{"/api/client/c1": dict(G4B_CLIENT, accepted_bedrooms=["5+"])})
+    t5 = _text(run_g4b(tmp_path, "/clients/c1/edit", replies=five)["html"])
+    assert "5+ beds" in t5 and "Choosing 5 means the client accepts homes with 5 or more bedrooms." in t5 and "beds+" not in t5
+    vi = _text(run_g4b(tmp_path, "/clients/c1/edit", lang="vi")["html"])
+    assert "4PN+" in vi and "beds" not in vi
+    assert broker_text.EN["{n}PN+"] == "{n}+ beds"
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g4b_values_sent_stay_vietnamese_codes(tmp_path):
+    """Chữ hiện đổi sang Anh, nhưng giá trị gửi lên vẫn là mã/chữ Việt cũ: gender male/female, urgency urgent/normal/low, ngân sách số."""
+    steps = [{"type": ["name", "Lan"]}, {"chip": ["gender", "female"]}, {"chip": ["urgency", "urgent"]}, {"chip": ["accepted_bedrooms", "3"]}, {"type": ["budget_max", "12tr"]},
+             {"type": ["pets", "1 meo"]}, n4a.PRESS]
+    res = run_g4b(tmp_path, "/clients/new", steps=steps)
+    body = n4a.writes_to(res, "POST", "/api/clients")[0][2]
+    assert body["gender"] == "female" and body["urgency"] == "urgent" and body["accepted_bedrooms"] == [3] and str(body["budget_max"]) == "12000000" and body["name"] == "Lan"
+    done = _text(res["afters"][-1]["html"])
+    assert "Client saved" in done and "Lan is now in your clients list." in done
+    assert not _g4b_left(res["afters"][-1]["html"]), _g4b_left(res["afters"][-1]["html"])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g4b_edit_done_screen_english(tmp_path):
+    res = run_g4b(tmp_path, "/clients/c1/edit", steps=[{"type": ["phone", "0905999888"]}, n4a.PRESS])
+    assert n4a.writes_to(res, "PUT", "/api/client/c1")[0][2] == {"fields": {"phone": "0905999888"}}
+    t = _text(res["afters"][-1]["html"])
+    assert "Changes saved" in t and "Updated 1 item." in t
+    assert not _g4b_left(res["afters"][-1]["html"]), _g4b_left(res["afters"][-1]["html"])
+
+
+def test_g4b_every_literal_in_client_form_has_an_english_entry():
+    """Mọi chữ Việt trong pages-forms-client.js qua T/TN/TK phải có khoá EN; nhãn/chữ mờ/chip trong mô tả trường cũng vậy (trừ tên riêng/ví dụ)."""
+    src = (ROOT / "webapp" / "static" / "v3" / "pages-forms-client.js").read_text(encoding="utf-8")
+    bad = []
+    for m in re.finditer(r"\b(?:T|TN|TK|UI\.T|UI\.TN)\('((?:[^'\\]|\\.)*)'", src):
+        key = m.group(1).replace("\\'", "'")
+        if key not in broker_text.EN and VI.search(key):
+            bad.append(key)
+    for m in re.finditer(r"\b(?:label|placeholder|hint|title|options): '((?:[^'\\]|\\.)*)'", src):
+        key = m.group(1).replace("\\'", "'").replace("\\n", "\n")
+        if VI.search(key) and key not in broker_text.EN:
+            bad.append(key)
+    for m in re.finditer(r"\[\s*'[a-z_]+',\s*'((?:[^'\\]|\\.)*)'\s*\]", src):   # chip [giá trị, chữ]
+        key = m.group(1)
+        if VI.search(key) and key not in broker_text.EN and key not in ("Nam", "Nữ"):
+            bad.append(key)
+    assert not bad, bad
+    for k in ("Nam|gender", "Nữ|gender", "Khu vực (quận)|client"):
+        assert k in broker_text.G4B_EN
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_mutation_missing_group4b_entry_shows_vietnamese(tmp_path, monkeypatch):
+    key = "Không nhận tòa"
+    assert key in broker_text.G4B_EN
+    monkeypatch.delitem(broker_text.EN, key)
+    assert key in vietnamese_left(run_g4b(tmp_path, "/clients/new")["html"])

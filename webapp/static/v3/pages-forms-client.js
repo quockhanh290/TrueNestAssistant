@@ -5,14 +5,17 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms,
     F3 = window.TrueNestForms3, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  /* BROKER-EN nhom 4b (Khanh duyet 09/12): moi chu cua form khach qua T(); hang cap module chi giu chu Viet, dich luc ve; gia tri gui len van la chu Viet. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); }, TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
+  var TK = UI.TK || function (vi, key, o) { return T(vi, o); }, SV = UI.sv || function (x) { return x; }, MONEY_EN = UI.moneyEn || function (x) { return x; };
   var CLIENT_BEDS = F3.CLIENT_BEDS, URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
   var s = F3.s, num = F3.num, money = F3.money, codeOptions = F3.codeOptions;
   /* BEDS4 (Khanh 09/12): chip 4PN+ mo hang phu 4 / 5 / 6 / 7+; cac N+ loai tru nhau. */
   var BEDS_MORE = {
     main: '4+', options: [['4+', '4'], ['5+', '5'], ['6+', '6'], ['7+', '7+']],
-    title: (UI.T || String)('Ít nhất bao nhiêu phòng?'),
-    note: function (n) { return (UI.T || String)('Chọn {n} nghĩa là khách nhận căn từ {n} phòng ngủ trở lên.', { n: n }); },
-    mainLabel: function (value) { return (UI.bed || String)(String(value).replace(/\+$/, '') + 'PN+'); }
+    title: T('Ít nhất bao nhiêu phòng?'),
+    note: function (n) { return T('Chọn {n} nghĩa là khách nhận căn từ {n} phòng ngủ trở lên.', { n: n }); },
+    mainLabel: function (value) { return T('{n}PN+', { n: String(value).replace(/\+$/, '') }); }   /* vi: «5PN+», en: «5+ beds» */
   };
 
   /* CLIENTREAD2 (Khanh 28/11): Liên hệ khác, Tòa ưu tiên, Không nhận là danh sách chữ, mỗi dòng một mục. */
@@ -23,15 +26,16 @@
   function clientPasteBox(m, formApi, meta) {
     var host = m.el.querySelector('[data-body]');
     if (!host) return;
-    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="4096" rows="4" placeholder="Dán tin của khách"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
+    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">' + esc(T('Dán tin khách')) + '</label><textarea id="client-paste-text" data-paste-text maxlength="4096" rows="4" placeholder="' + esc(T('Dán tin của khách')) + '"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>' + esc(T('Đọc tin')) + '</button><div data-paste-state="idle" hidden></div></div></div>');
     var box = host.querySelector('[data-paste-text]'), button = host.querySelector('[data-paste-read]');
     var message = host.querySelector('[data-paste-message]');
+    function acceptedLine(list) { return T('Khu đọc được: {areas}. Chọn quận ở ô Khu vực để thay.', { areas: list.join(', ') }); }
     if (!box || !button) return;
     box.value = meta.text || '';
     function setState(value, text) {
       var liveState = m.el.querySelector('[data-paste-state]'), liveMessage = m.el.querySelector('[data-paste-message]'), liveButton = m.el.querySelector('[data-paste-read]');
       if (liveState) liveState.setAttribute('data-paste-state', value);
-      if (liveMessage) liveMessage.textContent = (meta.accepted && meta.accepted.length ? 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay. ' : '') + (text || '');
+      if (liveMessage) liveMessage.textContent = (meta.accepted && meta.accepted.length ? acceptedLine(meta.accepted) + ' ' : '') + (text || '');
       if (liveButton) liveButton.disabled = value === 'loading';
     }
     function fill(res) {
@@ -47,26 +51,42 @@
       Object.keys(lists).forEach(function (k) { if (lists[k]) { meta.lists[k] = true; put(k, lists[k]); } });
       if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); put('gender', r.gender); }
       meta.accepted = r.accepted_areas || []; meta.approx = !!r.budget_approx; meta.max = r.max_price;
-      if (meta.accepted.length) message.textContent = 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay.';
-      if (!any) { setState('empty', 'Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.'); return; }
-      formApi.refresh(); setState('done', 'Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách.');
+      if (meta.accepted.length) message.textContent = acceptedLine(meta.accepted);
+      if (!any) { setState('empty', T('Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.')); return; }
+      formApi.refresh(); setState('done', T('Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách.'));
     }
     var reading = false;
     button.addEventListener('click', function () {
       if (reading) return;   /* nút đang tắt + câu «Đang đọc…» đã hiện */
       var text = box.value.trim();
-      if (!text) { PF.haptic.error(); setState('empty', 'Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.'); return; }
+      if (!text) { PF.haptic.error(); setState('empty', T('Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.')); return; }
       reading = true; PF.haptic.tap();
-      meta.text = text; setState('loading', 'Đang đọc…');
+      meta.text = text; setState('loading', T('Đang đọc…'));
       API.parseClient(text).then(function (res) { reading = false; PF.haptic.success(); fill(res); }).catch(function (e) {
         reading = false; PF.haptic.error();
-        if (!(e && e.status === 401)) setState('error', UI.errorText(e) + ' Bấm Đọc tin để thử lại.');
+        if (!(e && e.status === 401)) setState('error', UI.errorText(e) + ' ' + T('Bấm Đọc tin để thử lại.'));
         if (e && e.status === 401) formApi.setSessionError(e);
       });
     });
   }
 
   /* ---------- các nhóm trường ---------- */
+  /* BROKER-EN 4b: dich tieu de nhom, nhan, chu mo, goi y, chip luc ve. Gia tri luu (ma chip, 'male'/'female', 'urgent'...) khong doi. */
+  function trOpts(list) { return (list || []).map(function (o) { return [o[0], T(o[1])]; }); }
+  function trSections(secs) {
+    secs.forEach(function (sec) {
+      sec.title = T(sec.title);
+      sec.fields.forEach(function (f) {
+        if (f.label) f.label = f.name === 'district' ? TK(f.label, f.label + '|client') : T(f.label);
+        if (f.placeholder) f.placeholder = f.type === 'money' ? MONEY_EN(f.placeholder) : T(f.placeholder);
+        if (f.hint) f.hint = T(f.hint);
+        if (f.name === 'gender') f.options = f.options.map(function (o) { return [o[0], TK(o[1], o[1] + '|gender')]; });
+        else if (typeof f.options === 'function') { var fo = f.options; f.options = function () { return trOpts(fo.apply(this, arguments)); }; }
+        else if (Array.isArray(f.options)) f.options = trOpts(f.options);
+      });
+    });
+    return secs;
+  }
   function clientSections(edit) {
     var need = [
       { name: 'budget_min', label: 'Ngân sách tối thiểu', type: 'money', optional: true, placeholder: '10tr' },
@@ -99,7 +119,7 @@
     ];
     /* options để trống: form sửa điền từ statuses máy chủ trả theo chi tiết khách */
     if (edit) secs.push({ title: 'Trạng thái', fields: [{ name: 'status', label: 'Trạng thái khách', type: 'select', options: [], placeholder: 'Chọn…' }] });
-    return secs;
+    return trSections(secs);
   }
   var CLIENT_NUMS = { bedrooms: 1, lease_months: 1 };
   var CLIENT_WANT_LISTS = { want_amenities: 1, want_views: 1 }, CLIENT_WANT_FLAGS = { needs_foreigner_ok: 1, needs_ev: 1 };
@@ -121,7 +141,7 @@
   }
 
   /* ---------------------------------------------------------------- F4 /clients/new */
-  App.route('/clients/new', 'Thêm khách', function (ctx) {
+  App.route('/clients/new', T('Thêm khách'), function (ctx) {
     var m = F3.mount(ctx), dupApi = null, formApi = null;
     var pasteMeta = { accepted: [], approx: false, max: null };
     m.el.addEventListener('click', function (e) {
@@ -129,7 +149,7 @@
       PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
     });
     formApi = F3.create(m, {
-      polish: true, title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
+      polish: true, title: T('Thêm khách'), mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
       values: { urgency: 'normal' },
       load: function () {
         var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
@@ -155,28 +175,28 @@
       onConflict: function (e, api) {
         if (e.status !== 409 || e.code !== 'duplicate_client') return false;
         var d = e.data || {}, cs = d.candidates || [], host = m.el.querySelector('[data-banner]');
-        api.banner('warn', 'Có thể trùng khách', UI.errorText(e));
-        host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint v3-dup__t">Bấm vào một khách để mở khách đó.</p>' + U3.rows(cs.map(function (c) {
-          return U3.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: F.clientPill(c) });
-        })) : '') + '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo khách mới</button></p></div>');
+        api.banner('warn', T('Có thể trùng khách'), UI.errorText(e));
+        host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint v3-dup__t">' + esc(T('Bấm vào một khách để mở khách đó.')) + '</p>' + U3.rows(cs.map(function (c) {
+          return U3.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || T('Khách'), label: c.name || T('Khách'), sub: c.phone || T('Chưa có số điện thoại'), pill: F.clientPill(c) });
+        })) : '') + '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + esc(T('Vẫn tạo khách mới')) + '</button></p></div>');
         try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
         dupApi = api;
         return true;
       },
       renderDone: function (res) {
         var c = res.client || {};
-        return F.doneCard('check', 'green', 'Đã lưu khách', esc(c.name || 'Khách mới') + ' đã nằm trong danh sách khách.', F3.noticeBox(res.notice_vi));
+        return F.doneCard('check', 'green', T('Đã lưu khách'), esc(T('{name} đã nằm trong danh sách khách.', { name: c.name || T('Khách mới') })), F3.noticeBox(SV(res.notice_vi)));
       },
       doneButtons: function (res, api) {
-        return { main: { text: 'Xem khách', onClick: function () { App.replace('/clients/' + encodeURIComponent(res.id)); } },
-          secondary: { text: 'Thêm khách khác', onClick: function () { api.reset(); } } };
+        return { main: { text: T('Xem khách'), onClick: function () { App.replace('/clients/' + encodeURIComponent(res.id)); } },
+          secondary: { text: T('Thêm khách khác'), onClick: function () { api.reset(); } } };
       }
     });
     return formApi;
   });
 
   /* ---------------------------------------------------------------- F5 /clients/:id/edit */
-  App.route('/clients/:id/edit', 'Sửa khách', function (ctx) {
+  App.route('/clients/:id/edit', T('Sửa khách'), function (ctx) {
     var m = F3.mount(ctx), id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
     var districtField = null, formApi = null;
     secs.forEach(function (sec) { (sec.fields || []).forEach(function (f) { if (f.name === 'district') districtField = f; }); });
@@ -186,11 +206,11 @@
       F.open('/deals/new', { client_id: id, client_label: c.name || '' });
     }
     function notesHtml() {
-      return '<div class="tn-fg"><div class="v3-fg__t">Ghi chú</div><div class="tn-text v3-notes">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">Chưa có ghi chú.</p>') + '</div>' +
-        '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p></div>';
+      return '<div class="tn-fg"><div class="v3-fg__t">' + esc(T('Ghi chú')) + '</div><div class="tn-text v3-notes">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">' + esc(T('Chưa có ghi chú.')) + '</p>') + '</div>' +
+        '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + esc(T('Thêm ghi chú')) + '</button></p></div>';
     }
     formApi = F3.create(m, {
-      polish: true, title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, dirtyLine: true,
+      polish: true, title: T('Sửa khách'), mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, dirtyLine: true,
       sections: secs, footer: notesHtml,
       load: function () {
         var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
@@ -202,11 +222,11 @@
           /* Trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)". */
           /* Khách nhận nhiều khu mà chưa có một quận: ô chỉ chọn một quận nên hiện các khu đang nhận thay vì "Chọn quận…". */
           var areas = (c.accepted_areas || []).filter(Boolean);
-          if (!c.district && areas.length) { districtField.placeholder = areas.join(', '); districtField.hint = 'Đang nhận các khu: ' + areas.join(', ') + '. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên.'; }
-          statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });
+          if (!c.district && areas.length) { districtField.placeholder = areas.join(', '); districtField.hint = T('Đang nhận các khu: {areas}. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên.', { areas: areas.join(', ') }); }
+          statusField.options = (c.statuses || []).map(function (x) { return [x.status, T(x.label)]; });
           /* Đã hủy không có trong danh sách chọn: ô chỉ nhắc dùng nút Mở lại khách ở trang khách. */
-          statusField.placeholder = c.closed ? 'Đã hủy. Dùng Mở lại khách ở trang khách' : 'Chọn…';
-          if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
+          statusField.placeholder = c.closed ? T('Đã hủy. Dùng Mở lại khách ở trang khách') : T('Chọn…');
+          if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, T('{status} (cũ)', { status: T(c.status_vi || c.status) })]);
           return { values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
             requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status),
@@ -217,11 +237,11 @@
       send: function (body) { return API.updateClient(id, body.fields); },
       renderDone: function (res) {
         var n = (res.updated || []).length, c = res.client || {};
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị ' + UI.address() + ' nhập giống bản đang có.', F3.noticeBox(res.notice_vi)) +
+        return F.doneCard('check', 'green', n ? T('Đã lưu thay đổi') : T('Không có gì đổi'), n ? TN('Đã cập nhật {n} mục của khách.', n) : UI.addressText(T('Những giá trị __ADDRESS__ nhập giống bản đang có.')), F3.noticeBox(SV(res.notice_vi))) +
           /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
           (res.ask_commission ? '<div class="tn-card tn-text v3-ask" data-comm role="group" aria-label="' + esc(UI.T('Ghi nhận giao dịch')) + '"><b>' + esc(UI.T('Ghi nhận giao dịch cho khách này?')) + '</b>' +
-            '<p class="tn-hint v3-ask__t">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +
-            '<p class="v3-ask__b"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + esc(UI.T('Ghi nhận giao dịch')) + '</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
+            '<p class="tn-hint v3-ask__t">' + esc(T('{name} vừa chuyển sang {status}.', { name: c.name || T('Khách'), status: T(c.status_vi || 'trạng thái đã chốt') })) + '</p>' +
+            '<p class="v3-ask__b"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + esc(UI.T('Ghi nhận giao dịch')) + '</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>' + esc(T('Để sau')) + '</button></p></div>' : '');
       },
       afterDone: function (res, body) {
         if (!res.ask_commission) return;
@@ -238,7 +258,7 @@
         });
         if (PF.inTelegram()) PF.confirm(UI.T('Ghi nhận giao dịch cho khách này?'), function (ok) { if (box) answer(ok); });
       },
-      doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
+      doneButtons: function () { return { main: { text: T('Xong'), onClick: function () { App.back(); } } }; }
     });
     m.el.addEventListener('click', function (e) {
       if (!e.target.closest('[data-note]')) return;
