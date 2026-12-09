@@ -1,5 +1,7 @@
 # TrueNest Terms of Use
 
+Updated: {{effective_date}} · Version: {{version}}
+
 ## 1. Scope
 TrueNest is made of the services below. These terms apply to everyone who uses them.
 - **Daisy**: a Telegram assistant and mini app for rental agents in Da Nang. Agents can also message Daisy through Zalo or WhatsApp after linking their account.

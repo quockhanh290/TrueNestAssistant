@@ -23,7 +23,7 @@ VI = [
     "Phí chỉ tính khi TrueNest đã chuyển liên hệ của khách cho anh/chị và anh/chị chốt giao dịch với chính khách đó trong {{n:fee_window_days}} ngày kể từ lần đầu TrueNest chuyển liên hệ của khách này cho anh/chị. Được báo trước là môi giới nguồn không phải là chuyển liên hệ và không làm phát sinh phí. TrueNest không xét khách đó đã quen với anh/chị từ trước hay chưa.",
     "TrueNest không chia, không chuyển và không giữ hộ hoa hồng giữa các môi giới. Nếu các môi giới tự thoả thuận chia hoa hồng, đó là việc riêng của họ và không liên quan TrueNest.",
     "Khách tự chọn môi giới để xin xem căn và để giao dịch. Khách xin xem căn của môi giới nào thì yêu cầu xem đó tới môi giới ấy, không phụ thuộc môi giới nguồn.",
-    "Khách đặt lịch xem ngay trên trang giới thiệu căn của anh/chị thì chỉ anh/chị nhận lịch đó.",
+    "Khách đặt lịch xem ngay trên trang giới thiệu căn của anh/chị thì chỉ anh/chị nhận lịch đó, theo quy tắc số điện thoại ở điều 9 của điều khoản sử dụng.",
     "TrueNest không phân xử tranh chấp hoa hồng hay khách giữa các môi giới, ngoài các quy tắc trong điều này. Dữ liệu nguồn và lịch sử gửi khách TrueNest ghi lại là bản ghi của hệ thống, không phải bằng chứng về thoả thuận giữa các môi giới.",
     "Quyền được báo trước chỉ áp dụng khi anh/chị đang được nhận khách TrueNest theo điều 5 (không quá hạn phí) và đã đồng ý phiên bản điều khoản hiện hành."
 ]
@@ -123,8 +123,8 @@ def test_older_sentences_were_changed_as_approved():
     assert d["dk.033"]["en"].endswith('A client who creates a request in the TrueNest bot, including through your home '
                                       'page, becomes a TrueNest client; the fee arises only under article 8.7.')
     assert d["dk.034"]["vi"].endswith(" Xem thêm điều 8.7.") and d["dk.034"]["en"].endswith(" See also article 8.7.")
-    assert d["dk.085"]["vi"].endswith("Trang có thể kèm danh mục cho thuê của anh/chị và nút mở bot khách TrueNest; "
-                                      "điều 8 mô tả việc báo trước cho môi giới nguồn.")
+    assert d["dk.085"]["vi"].endswith("Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; "
+                                      "điều 8 của điều khoản phí (mục 5) mô tả việc báo trước cho môi giới nguồn.")
     assert d["dk.085"]["en"].endswith("The page may include your rentals list and a button that opens the TrueNest "
                                       "client bot; article 8 explains how the source is recorded.")
     own_vi = "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí."
@@ -257,8 +257,8 @@ def test_open_markers_lists_every_place_in_both_languages():
     by_file = {}
     for m in legal_docs.open_markers():
         by_file.setdefault(m["file"], []).append(m["text"])
-    assert len(by_file["tos.vi.md"]) == 1 and len(by_file["privacy.vi.md"]) == 9      # the 10 places Khanh counted
+    assert len(by_file["tos.vi.md"]) == 1 and len(by_file["privacy.vi.md"]) == 8      # was 9: LEGAL13 removed the bill-AI note (Khanh 09/12, no AI on bills)
     assert len(by_file["tos.en.md"]) == 1 and len(by_file["privacy.en.md"]) == 6
     vi = " ".join(by_file["privacy.vi.md"])
-    for part in ("CHỜ LUẬT SƯ", "CHỜ CODE", "Đo code", "LUẬT SƯ chốt số năm", "Khanh quyết Q4", "72 giờ"):
+    for part in ("CHỜ LUẬT SƯ", "Đo code", "LUẬT SƯ chốt số năm", "Khanh quyết Q4", "72 giờ"):
         assert part in vi, part

@@ -2,15 +2,15 @@
   "tos": {
     "version": "2026-12-10",
     "sha256": {
-      "vi": "75588626ec25d57d2e16f2af965f66e0fd4c1863eea4a662c2ecc9e9d8222eee",
-      "en": "e0a168a3a30919e7b1e4a77663c13fd54b09f9c7c4801ae06970d3b5a09caada"
+      "vi": "d5378b3b6c9f9d70222917653e244b037a14e63f5f56b3d2cb4d7fdc46ce8082",
+      "en": "c4f6a37751610a14cc97809acef9524b99e5da493b0aa77909ceb59b2697b2c1"
     }
   },
   "privacy": {
     "version": "2026-12-10",
     "sha256": {
-      "vi": "18efb78920fca9de1ff03a9ac4f4266321d9fe3d0d9b6e5adbbd41772463a667",
-      "en": "fe3481baa07a6d034f050d95561bab64674375e0ea0443485c7112b751ab29a7"
+      "vi": "53597a0d8e92ead294aca202088bc020cc7dcf332b462add1df8853bcd570143",
+      "en": "842ded7006e860adf52b1c42663a5dabdbbd42a6da845168e156bffed19cb4e6"
     }
   }
 }

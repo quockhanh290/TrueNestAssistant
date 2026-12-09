@@ -1081,7 +1081,7 @@
   "en": "<strong>1. Definitions</strong>"
  },
  "dk.033": {
-  "vi": "«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của anh/chị, trở thành khách của TrueNest; phí chỉ phát sinh theo điều 8.7.",
+  "vi": "«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. Khách anh/chị tự đưa vào hệ thống không phải khách TrueNest. Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của anh/chị, trở thành khách của TrueNest; phí chỉ phát sinh theo điều 8.7.",
   "en": "A \"TrueNest client\" is a client who deals with you through the TrueNest system, that is, a client TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients. A client who creates a request in the TrueNest bot, including through your home page, becomes a TrueNest client; the fee arises only under article 8.7."
  },
  "dk.034": {
@@ -1289,7 +1289,7 @@
   "en": "Home pages sent to clients"
  },
  "dk.085": {
-  "vi": "Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong <span class=\"num\">30</span> ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của anh/chị và nút mở bot khách TrueNest; điều 8 mô tả việc báo trước cho môi giới nguồn.",
+  "vi": "Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong <span class=\"num\">30</span> ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục 5) mô tả việc báo trước cho môi giới nguồn.",
   "en": "A home page an agent sends shows that agent's name, phone and Zalo so the client can reach them. The link works for <span class=\"num\">30</span> days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 explains how the source is recorded."
  },
  "dk.086": {
@@ -1433,7 +1433,7 @@
   "en": "When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures in the fee terms still apply <span class=\"num\">7</span> days after TrueNest gives notice."
  },
  "dk.121": {
-  "vi": "Gian lận phí hoặc đăng căn không có thật: TrueNest khoá tài khoản ngay.",
+  "vi": "Gian lận phí hoặc đăng căn không có thật: TrueNest có thể khoá tài khoản ngay khi phát hiện, không cần báo trước.",
   "en": "Cheating on fees or posting homes that do not exist: TrueNest closes the account at once."
  },
  "dk.122": {
@@ -1621,7 +1621,7 @@
   "en": "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's home goes to that agent, whatever the source agent is."
  },
  "dk.140": {
-  "vi": "Khách đặt lịch xem ngay trên trang giới thiệu căn của anh/chị thì chỉ anh/chị nhận lịch đó.",
+  "vi": "Khách đặt lịch xem ngay trên trang giới thiệu căn của anh/chị thì chỉ anh/chị nhận lịch đó, theo quy tắc số điện thoại ở điều 9 của điều khoản sử dụng.",
   "en": "A client who books a viewing directly on your home page books only with you."
  },
  "dk.141": {
@@ -1633,7 +1633,7 @@
   "en": "The right to be notified first applies only while you can receive TrueNest clients under article 5 (no overdue fee) and have accepted the current terms version."
  },
  "dk.143": {
-  "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5).",
+  "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục 5).",
   "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5)."
  }
 }

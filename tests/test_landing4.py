@@ -709,7 +709,7 @@ def test_fee_only_for_truenest_clients_khanh_06_12():
     page = lambda n: re.sub(r"<!--[^>]*-->", "", (out / n).read_text(encoding="utf-8"))
     dk, hd, idx = page("TrueNest-dieu-khoan.html"), page("TrueNest-hoi-dap.html"), page("index.html")
     for s in ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
-              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
+              "Khách anh/chị tự đưa vào hệ thống không phải khách TrueNest.",
               "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
               "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
               "Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "

@@ -106,6 +106,15 @@ def _fill_numbers(text, lang, path=None, nums=None):
     return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 
+def _fill_version(text, version):
+    """LEGAL13 (Khanh 09/12): the head line of the policy reads its date and version from the code (db/consent.py), never
+    typed by hand. A version is a date (yyyy-mm-dd); it is also the day the text takes effect, drawn as dd/mm/yyyy."""
+    if "{{effective_date}}" not in text and "{{version}}" not in text:
+        return text
+    y, m, d = version.split("-")
+    return text.replace("{{effective_date}}", f"{d}/{m}/{y}").replace("{{version}}", version)
+
+
 def doc(kind, lang="vi", path=None, nums=None):
     if kind not in {"tos", "privacy"}:
         raise ValueError("unknown legal document")
@@ -113,8 +122,12 @@ def doc(kind, lang="vi", path=None, nums=None):
     text = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     text = strip_internal_notes(text)         # TERMS8 lượt 4: never show an internal note to a user
     text = _fill_numbers(text, lang, path, nums)
+    version = TOS_VERSION if kind == "tos" else PRIVACY_VERSION
+    text = _fill_version(text, version)
     lines = text.splitlines()
     title = lines[0][2:].strip()
+    first = next((i for i, x in enumerate(lines) if x.startswith("## ")), len(lines))
+    head = " ".join(x.strip() for x in lines[1:first] if x.strip())        # LEGAL13: «Cập nhật … · Phiên bản …» under the title
     sections = []
     current = None
     for line in lines[1:]:
@@ -127,7 +140,7 @@ def doc(kind, lang="vi", path=None, nums=None):
     if current is not None:
         sections.append({"h": current[0], "blocks": _blocks(current[1], lang, path, nums)})
     return {"kind": kind, "version": TOS_VERSION if kind == "tos" else PRIVACY_VERSION,
-            "title": title, "sections": sections}
+            "title": title, "head": head, "sections": sections}
 
 
 def open_markers():
