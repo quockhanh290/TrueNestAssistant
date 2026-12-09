@@ -7,7 +7,7 @@ TrueNest cung cấp các dịch vụ dưới đây. Điều khoản sử dụng 
 - **Daisy**: trợ lý AI trên Telegram và mini app dành cho môi giới cho thuê tại Đà Nẵng. Sau khi liên kết tài khoản, môi giới cũng có thể gửi tin cho Daisy qua Zalo hoặc WhatsApp.
 - **Ember**: trợ lý AI trên Telegram dành cho người thuê nhà. Ember đang mở cho người thuê được môi giới mời.
 - **Trang giới thiệu căn**: trang web môi giới gửi cho khách, xem được mà không cần đăng nhập.
-- **Kho căn công khai**: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.
+- **Danh mục cho thuê công khai**: trang web công khai liệt kê các căn đang cho thuê của môi giới sử dụng TrueNest.
 
 Bên cung cấp dịch vụ: **TrueNest**. Email liên hệ: hotro@truenest.vn.
 
@@ -41,7 +41,7 @@ Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói
 Ngoài việc tạm ngừng nhận khách TrueNest mới theo điều 5 ở trên, khi có khoản phí quá hạn:
 - Môi giới vẫn gửi tin và ảnh cho Daisy được, nhưng tin mới được giữ ở dạng nháp cho tới khi chứng từ thanh toán được xác nhận. Hạn chế này không áp dụng cho môi giới đang dùng gói Premium trả phí; thời gian dùng thử không được miễn.
 - Không đăng lại căn đã cho thuê hoặc đã hết hạn, và không làm mới tin cũ.
-- Căn chỉ do môi giới đó đăng được tạm ẩn khỏi kho căn công khai.
+- Căn chỉ do môi giới đó đăng được tạm ẩn khỏi danh mục cho thuê công khai.
 - Không gửi đề xuất cho yêu cầu liên môi giới.
 - Trả lời khách, lịch xem đã hẹn và báo căn đã cho thuê vẫn dùng như thường.
 
@@ -53,7 +53,7 @@ Ngoài việc tạm ngừng nhận khách TrueNest mới theo điều 5 ở trê
 - Tối đa 500 ảnh mỗi ngày, tính theo giờ Việt Nam.
 - Tối đa 5 căn mỗi lần gửi cho một khách.
 - Gửi yêu cầu vào nhóm môi giới: tối đa 3 lần mỗi ngày, 10 lần mỗi tuần, cách nhau ít nhất 6 giờ.
-- Báo trước cho môi giới nguồn: tối đa {{source_cap}} yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục 5).
+- Báo trước cho môi giới nguồn: tối đa {{source_cap}} yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục «Phí giới thiệu khách hàng»).
 - Gửi 5 tin nhắn không liên quan đến cho thuê nhà trong vòng 60 phút được tính là một lần vi phạm.
 
 ### Xử lý vi phạm
@@ -70,29 +70,29 @@ Bạn không được:
 - Gian lận phí: không ghi hoặc ghi sai giao dịch để giảm phí.
 - Gửi tin rác, tin không liên quan tới cho thuê nhà, tin trùng lặp hoặc quá nhanh (xử lý theo mục 6).
 - Dùng số điện thoại, dữ liệu người thuê hoặc khách nhận được qua TrueNest cho mục đích khác ngoài việc cho thuê căn đó, hoặc chuyển cho người khác.
-- Thu thập dữ liệu từ kho căn công khai hay trang giới thiệu căn bằng công cụ tự động.
+- Thu thập dữ liệu từ danh mục cho thuê công khai hay trang giới thiệu căn bằng công cụ tự động.
 - Tìm cách vượt qua giới hạn, phá hoại, dò lỗi hệ thống hoặc truy cập dữ liệu của người khác.
 - Dùng TrueNest cho hoạt động trái pháp luật.
 
-## 8. Tin đăng, trang giới thiệu căn và kho căn công khai
-### Kho căn công khai
-Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên kho căn công khai. Nếu một căn được nhiều môi giới đăng, kho chỉ hiển thị tin có giá thấp nhất.
+## 8. Tin đăng, trang giới thiệu căn và danh mục cho thuê công khai
+### Danh mục cho thuê công khai
+Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ảnh, được hiển thị trên danh mục cho thuê công khai. Nếu một căn được nhiều môi giới đăng, danh mục chỉ hiển thị tin có giá thấp nhất.
 - Thông tin được hiển thị: giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới.
 - Thông tin không hiển thị: số điện thoại, Zalo, đường dẫn, số nhà, tên đường, tòa nhà, ghi chú riêng và bài đăng gốc. Mọi dãy từ 8 chữ số trở lên đều bị xóa khỏi nội dung hiển thị.
-- Căn được gỡ khỏi kho khi không còn ở trạng thái đang đăng.
+- Căn được gỡ khỏi danh mục khi không còn ở trạng thái đang đăng.
 
 ### Trang giới thiệu căn
-Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục 5) mô tả việc báo trước cho môi giới nguồn.
+Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.
 
 ### Trách nhiệm về nội dung
 Môi giới chịu trách nhiệm bảo đảm tin đăng đúng sự thật và có quyền đăng các hình ảnh trong tin. TrueNest được tóm tắt, dịch, hiển thị tin đăng trong phạm vi dịch vụ, và gỡ tin sai sự thật hoặc vi phạm điều khoản.
 
 ### Quyền sử dụng nội dung
-Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, kho căn công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó.
+Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, danh mục cho thuê công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó.
 
 ## 9. Người thuê nhà
 - Ember hỗ trợ tiếng Việt, Anh, Nga, Trung và Hàn.
-- Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ kho căn công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.
+- Số điện thoại của người thuê chỉ được chia sẻ với môi giới khi môi giới xác nhận giờ xem, dù người thuê tìm nhà qua Ember hay xin xem căn từ danh mục cho thuê công khai. Khi đặt lịch trên trang giới thiệu căn do môi giới gửi, số điện thoại được lưu ngay và hiện với môi giới khi môi giới xác nhận giờ xem, hoặc hiện ngay nếu người thuê đã là khách của môi giới đó.
 - Người thuê có thể xóa hồ sơ thuê bất cứ lúc nào bằng nút «Xóa hồ sơ của tôi».
 
 Người thuê sử dụng TrueNest miễn phí.
