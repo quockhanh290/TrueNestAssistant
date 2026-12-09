@@ -89,9 +89,15 @@ class KeyedHttp(Http):
 
 
 class Cb3World(CWorld):
-    def __init__(self, mp, path):
+    def __init__(self, mp, path, stock_open=True):
         super().__init__(mp, path)
         self.clock.t = T0
+        if stock_open:
+            # KHOINVITE (Khanh 09/12): the stock is hidden from a renter until the bot has suggested it. Scenes that test
+            # something else count every request as already suggested; the suggestion itself has its own scenes in
+            # tests/acceptance/kho/test_kho_invite.py (stock_open=False).
+            from renter import renter_stock
+            mp.setattr(renter_stock, "stock_invited", lambda request_id, path=None: True)
         mp.setattr(time, "time", self.clock.ts)
         # OFFERBAL e88a0812 (Khanh 07/12, section 9): two hours on with fewer than AUTO_MORE_MIN_HOMES homes the planner
         # invites more agents and tells the renter (OB5 «notice:auto_more» / «notice:auto_none», log «auto:idle»). CB3

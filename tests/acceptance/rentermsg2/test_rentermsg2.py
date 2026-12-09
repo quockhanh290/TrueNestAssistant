@@ -103,7 +103,7 @@ def test_saved_message_vi_words_and_request_line(rw):
     assert body.startswith("Đã gửi nhu cầu thuê của bạn ✅\n🏠 ")      # RENTERCOPY 07/12 A13
     line = body.split("\n")[1]
     assert "tối đa" in line and "triệu" in line, line
-    assert ("Mình đã gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn bạn tại đây; nếu sau 2 giờ "
+    assert ("Mình đã gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn bạn tại đây; nếu sau 30 phút "
             "chưa có, mình sẽ báo lại và gợi ý các căn đang có sẵn. Nhu cầu này có hiệu lực 7 ngày, tới ") in body
     # RENTERCOPY 07/12 (A14): the edit limit and the "before you send free times" lock are said
     assert "trong mini app (tối đa 3 lần, trước khi bạn gửi giờ rảnh): bấm <b>Xem / sửa nhu cầu</b> bên dưới." in body

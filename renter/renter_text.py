@@ -1541,12 +1541,13 @@ KHO_KINDS = tuple((
     "kho_empty_title kho_empty_body kho_btn_edit kho_btn_back kho_error_title kho_error_body kho_btn_retry "
     "kho_expired_title kho_expired_body kho_btn_reopen kho_btn_select kho_btn_ask kho_btn_ask_one "
     "kho_view_list kho_view_grid market_line market_line_noffers market_none market_beds market_studio "
-    "price_below price_about price_above btn_kho notice_no_offer_stock notice_no_offer_stock_ask"
+    "price_below price_about price_above btn_kho notice_no_offer_stock notice_no_offer_stock_ask "
+    "notice_kho_invite_1 notice_kho_invite_2"
 ).split())
 KINDS = KINDS + KHO_KINDS
 _KHO_TRANSLATIONS = {
     "en": {
-        "kho_page_title": "More homes on TrueNest", "kho_title": "Homes that match your request",
+        "kho_page_title": "Homes that fit your request", "kho_title": "Homes that match your request",
         "kho_hint": "Tick the homes you want to view. The agents who list them will get your request.",
         "kho_sort": "Homes: {n} · lowest price first, best price per home", "kho_from_price": "from {price}/month",
         "kho_incomplete_heading": "Listings with less detail", "kho_loading": "Looking through more homes on TrueNest…",
@@ -1565,16 +1566,19 @@ _KHO_TRANSLATIONS = {
         "price_above": "{x}% above the typical price in this area", "btn_kho": "Browse matching homes",
         "notice_no_offer_stock": "No agent has sent you an offer yet. More homes on TrueNest already match your request.",
         "notice_no_offer_stock_ask": "Want to browse them?",
+        # KHOINVITE 09/12 (Khanh duyệt 09/12)
+        "notice_kho_invite_1": "Not many agents have sent you offers yet. The TrueNest stock already has homes that match your request. Want to take a look?",
+        "notice_kho_invite_2": "You have offers, but no viewing is confirmed yet. The TrueNest stock has more homes that match your request. Want to take a look?",
     },
     "vi": {
-        "kho_page_title": "Danh mục TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]",
+        "kho_page_title": "Căn hợp yêu cầu của [[you]]", "kho_title": "Căn khớp yêu cầu của [[you]]",
         "kho_hint": "Tích căn muốn xem. Môi giới có căn đó sẽ nhận yêu cầu.",
         "kho_sort": "{n} căn · giá thấp trước, giá thấp nhất mỗi căn", "kho_from_price": "từ {price}/tháng",
-        "kho_incomplete_heading": "Tin chưa đầy đủ thông tin", "kho_loading": "Đang tìm trong danh mục TrueNest…",
+        "kho_incomplete_heading": "Tin chưa đầy đủ thông tin", "kho_loading": "Đang tìm căn hợp yêu cầu…",
         "kho_empty_title": "Chưa có căn nào khớp",
-        "kho_empty_body": "Danh mục TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",
+        "kho_empty_body": "TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",
         "kho_btn_edit": "Sửa yêu cầu", "kho_btn_back": "Quay lại tin nhắn",
-        "kho_error_title": "Không tải được danh mục", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",
+        "kho_error_title": "Không tải được các căn hợp yêu cầu", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",
         "kho_btn_retry": "Thử lại", "kho_expired_title": "Phiên đã hết hạn",
         "kho_expired_body": "Hãy đóng rồi mở lại trang này từ tin nhắn của bot.", "kho_btn_reopen": "Mở lại",
         "kho_btn_select": "Chọn căn để xin xem", "kho_btn_ask": "Xin xem {n} căn", "kho_btn_ask_one": "Xin xem 1 căn",
@@ -1583,12 +1587,15 @@ _KHO_TRANSLATIONS = {
         "market_line_noffers": "Giá phổ biến của khu: căn {beds} ở {area} thường {p25}–{p75}/tháng, quanh mức {median} ({n} tin, 30 ngày tới {date}).",
         "market_none": "Chưa đủ dữ liệu giá khu này.", "market_beds": "{n}PN", "market_studio": "studio",
         "price_below": "Thấp hơn giá phổ biến của khu {x}%", "price_about": "Gần bằng giá phổ biến của khu",
-        "price_above": "Cao hơn giá phổ biến của khu {x}%", "btn_kho": "Xem căn trong danh mục",
+        "price_above": "Cao hơn giá phổ biến của khu {x}%", "btn_kho": "Xem căn hợp yêu cầu",
         "notice_no_offer_stock": "Chưa có môi giới nào gửi đề xuất. Danh mục TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].",
         "notice_no_offer_stock_ask": "[[You]] muốn xem thử không?",
+        # KHOINVITE 09/12 (Khanh duyệt 09/12)
+        "notice_kho_invite_1": "Đề xuất từ môi giới cho yêu cầu của [[you]] hiện vẫn còn ít. TrueNest đã có sẵn các căn khớp yêu cầu của [[you]], [[you]] xem thử nhé?",
+        "notice_kho_invite_2": "[[You]] đã nhận được đề xuất nhưng chưa chốt được lịch xem nào. TrueNest còn các căn khớp yêu cầu của [[you]], [[you]] xem thêm nhé?",
     },
     "ru": {
-        "kho_page_title": "Каталог TrueNest", "kho_title": "Жильё по вашему запросу",
+        "kho_page_title": "Жильё по вашему запросу", "kho_title": "Жильё по вашему запросу",
         "kho_hint": "Отметьте жильё, которое хотите посмотреть. Риелторы, у которых оно есть, получат ваш запрос.",
         "kho_sort": "Вариантов: {n} · сначала дешевле, лучшая цена за каждый объект", "kho_from_price": "от {price}/мес.",
         "kho_incomplete_heading": "Объявления с неполной информацией", "kho_loading": "Ищем в каталоге TrueNest…",
@@ -1607,9 +1614,12 @@ _KHO_TRANSLATIONS = {
         "price_above": "На {x}% выше типичной цены в районе", "btn_kho": "Смотреть подходящее жильё",
         "notice_no_offer_stock": "Пока ни один риелтор не прислал предложение. В каталоге TrueNest уже есть жильё под ваш запрос.",
         "notice_no_offer_stock_ask": "Хотите посмотреть?",
+        # KHOINVITE 09/12: bản ko/zh/ru viết tạm, chờ soát chéo
+        "notice_kho_invite_1": "Предложений по вашему запросу пока мало. В каталоге TrueNest уже есть подходящие варианты. Хотите посмотреть?",
+        "notice_kho_invite_2": "Предложения у вас уже есть, но просмотр пока не назначен. В каталоге TrueNest есть ещё варианты под ваш запрос. Посмотрите?",
     },
     "zh": {
-        "kho_page_title": "TrueNest 房源库", "kho_title": "符合您需求的房源",
+        "kho_page_title": "符合您需求的房源", "kho_title": "符合您需求的房源",
         "kho_hint": "勾选想看的房源，发布这些房源的经纪人会收到您的请求。",
         "kho_sort": "{n} 套 · 价格从低到高，每套取最低价", "kho_from_price": "{price}/月起",
         "kho_incomplete_heading": "信息不完整的房源", "kho_loading": "正在 TrueNest 房源库中查找…",
@@ -1628,9 +1638,12 @@ _KHO_TRANSLATIONS = {
         "price_above": "比本区常见价格高 {x}%", "btn_kho": "查看匹配房源",
         "notice_no_offer_stock": "还没有经纪人发送推荐。TrueNest 房源库中已有符合您需求的房源。",
         "notice_no_offer_stock_ask": "要看看吗？",
+        # KHOINVITE 09/12: bản ko/zh/ru viết tạm, chờ soát chéo
+        "notice_kho_invite_1": "目前收到的推荐还不多。TrueNest 房源库中已有符合您需求的房源，要看看吗？",
+        "notice_kho_invite_2": "您已收到推荐，但还没有确定看房时间。TrueNest 房源库中还有符合您需求的房源，要再看看吗？",
     },
     "ko": {
-        "kho_page_title": "TrueNest 매물함", "kho_title": "요청에 맞는 매물",
+        "kho_page_title": "요청에 맞는 매물", "kho_title": "요청에 맞는 매물",
         "kho_hint": "보고 싶은 매물을 선택해 주세요. 해당 매물을 가진 중개인이 요청을 받습니다.",
         "kho_sort": "매물 {n}개 · 낮은 가격순, 매물별 최저가", "kho_from_price": "월 {price}부터",
         "kho_incomplete_heading": "정보가 부족한 매물", "kho_loading": "TrueNest 매물함에서 찾는 중…",
@@ -1649,6 +1662,9 @@ _KHO_TRANSLATIONS = {
         "price_above": "이 지역 일반 시세보다 {x}% 높음", "btn_kho": "맞는 매물 보기",
         "notice_no_offer_stock": "아직 제안을 보낸 중개인이 없습니다. TrueNest 매물함에 요청에 맞는 매물이 이미 있습니다.",
         "notice_no_offer_stock_ask": "둘러보시겠어요?",
+        # KHOINVITE 09/12: bản ko/zh/ru viết tạm, chờ soát chéo
+        "notice_kho_invite_1": "아직 받은 제안이 많지 않습니다. TrueNest 매물함에 요청에 맞는 매물이 이미 있습니다. 둘러보시겠어요?",
+        "notice_kho_invite_2": "제안은 받으셨지만 아직 확정된 방문 일정이 없습니다. TrueNest 매물함에 맞는 매물이 더 있습니다. 둘러보시겠어요?",
     },
 }
 for _lang, _translations in _KHO_TRANSLATIONS.items():
@@ -1680,7 +1696,7 @@ _HUB_TRANSLATIONS = {
         "btn_hub": "Home", "hub_title": "Your rental", "hub_today": "Today",
         "hub_pick_title": "Your requests", "hub_pick_count": "{n} open",
         "hub_row_offers": "Offers", "hub_row_schedule": "Viewing schedule", "hub_row_request": "My request",
-        "hub_row_kho": "More homes on TrueNest", "hub_row_privacy": "Privacy & profile",
+        "hub_row_kho": "Homes that fit your request", "hub_row_privacy": "Privacy & profile",
         "hub_row_offers_sub": "Homes agents sent you", "hub_row_schedule_sub": "Times and confirmed viewings",
         "hub_row_kho_sub": "Matching your request", "hub_row_privacy_sub": "Contacts, saved homes and history",
         "hub_today_viewing": "Upcoming viewing", "hub_today_viewing_sub": "Homes: {n} · {time}",
@@ -1713,7 +1729,7 @@ _HUB_TRANSLATIONS = {
         "btn_hub": "Trang chính", "hub_title": "Trang thuê nhà", "hub_today": "Hôm nay",
         "hub_pick_title": "Chọn yêu cầu", "hub_pick_count": "{n} đang mở",
         "hub_row_offers": "Đề xuất", "hub_row_schedule": "Lịch xem", "hub_row_request": "Yêu cầu của [[you]]",
-        "hub_row_kho": "Danh mục TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",
+        "hub_row_kho": "Căn hợp yêu cầu của [[you]]", "hub_row_privacy": "Riêng tư & hồ sơ",
         "hub_row_offers_sub": "Căn môi giới gửi cho [[you]]", "hub_row_schedule_sub": "Giờ hẹn và lịch đã chốt",
         "hub_row_kho_sub": "Thêm căn khớp yêu cầu", "hub_row_privacy_sub": "Liên hệ, căn đã giữ và lịch sử",
         "hub_today_viewing": "Sắp tới giờ xem", "hub_today_viewing_sub": "{n} căn · {time}",
@@ -1721,7 +1737,7 @@ _HUB_TRANSLATIONS = {
         "hub_today_review": "Đánh giá môi giới", "hub_today_review_sub": "Không bắt buộc, chỉ TrueNest xem",
         "hub_today_keep": "Giữ lại các căn này?", "hub_today_keep_sub": "Chọn căn muốn giữ sau khi đóng yêu cầu",
         "hub_today_offers": "Đề xuất mới", "hub_today_kho": "Có thêm căn khớp",
-        "hub_today_kho_sub": "Xem trong danh mục TrueNest", "hub_count_homes": "{n} căn",
+        "hub_today_kho_sub": "Xem các căn hợp yêu cầu", "hub_count_homes": "{n} căn",
         "hub_status_open": "Đang tìm", "hub_status_proposed": "Đang tìm", "hub_status_chosen": "Đang tìm",
         "hub_status_closed": "Đã đóng", "hub_status_expired": "Hết hạn",
         "hub_loading": "Đang tải trang chính…", "hub_empty_title": "Chưa có yêu cầu thuê nhà",
@@ -1746,7 +1762,7 @@ _HUB_TRANSLATIONS = {
         "btn_hub": "Главная", "hub_title": "Аренда жилья", "hub_today": "Сегодня",
         "hub_pick_title": "Ваши запросы", "hub_pick_count": "{n} открыто",
         "hub_row_offers": "Предложения", "hub_row_schedule": "Расписание просмотров", "hub_row_request": "Мой запрос",
-        "hub_row_kho": "Каталог TrueNest", "hub_row_privacy": "Приватность и профиль",
+        "hub_row_kho": "Жильё по вашему запросу", "hub_row_privacy": "Приватность и профиль",
         "hub_row_offers_sub": "Жильё, которое вам прислали риелторы", "hub_row_schedule_sub": "Время и подтверждённые просмотры",
         "hub_row_kho_sub": "Ещё жильё по запросу", "hub_row_privacy_sub": "Контакты, избранное и история",
         "hub_today_viewing": "Скоро просмотр", "hub_today_viewing_sub": "Объектов: {n} · {time}",
@@ -1778,7 +1794,7 @@ _HUB_TRANSLATIONS = {
     "zh": {
         "btn_hub": "主页", "hub_title": "租房主页", "hub_today": "今天", "hub_pick_title": "你的需求",
         "hub_pick_count": "{n} 个进行中", "hub_row_offers": "推荐",
-        "hub_row_schedule": "看房日程", "hub_row_request": "我的需求", "hub_row_kho": "TrueNest 房源库",
+        "hub_row_schedule": "看房日程", "hub_row_request": "我的需求", "hub_row_kho": "符合您需求的房源",
         "hub_row_privacy": "隐私与资料", "hub_row_offers_sub": "经纪人发来的房源",
         "hub_row_schedule_sub": "时间和已确认看房", "hub_row_kho_sub": "更多符合需求的房源",
         "hub_row_privacy_sub": "联系方式、收藏和历史", "hub_today_viewing": "即将看房",
@@ -1805,7 +1821,7 @@ _HUB_TRANSLATIONS = {
     "ko": {
         "btn_hub": "홈", "hub_title": "내 임대", "hub_today": "오늘", "hub_pick_title": "요청 선택",
         "hub_pick_count": "{n}개 진행 중", "hub_row_offers": "추천",
-        "hub_row_schedule": "방문 일정", "hub_row_request": "내 요청", "hub_row_kho": "TrueNest 매물함",
+        "hub_row_schedule": "방문 일정", "hub_row_request": "내 요청", "hub_row_kho": "요청에 맞는 매물",
         "hub_row_privacy": "개인정보 및 프로필", "hub_row_offers_sub": "중개인이 보낸 매물",
         "hub_row_schedule_sub": "시간 및 확정된 방문", "hub_row_kho_sub": "요청에 맞는 더 많은 매물",
         "hub_row_privacy_sub": "연락처, 저장 매물 및 기록", "hub_today_viewing": "곧 방문 예정",
@@ -2430,7 +2446,7 @@ _REQUI_TRANSLATIONS = {
     "en": {"edit_sub": "Agents are searching for homes that match this request", "edit_current": "Current request",
            "edit_used_badge": "Edits used: {used}", "edit_state_open": "Open", "edit_price_unit": "VND / month",
            "edit_unit_bedrooms": "BR", "edit_spec_move_in": "Move-in", "edit_areas_count": "{n} areas",
-           "edit_excluded_chip": "Excluding {area}", "edit_stock_title": "Matching homes on TrueNest: {n}",
+           "edit_excluded_chip": "Excluding {area}", "edit_stock_title": "Homes that fit your request: {n}",
            "edit_stock_sub": "From {price} · choose homes to ask for a viewing",
            "edit_budget_head": "Edit · Budget (₫/month)", "edit_min_short": "Minimum", "edit_max_short": "Maximum",
            "edit_changed": "Changed", "edit_limit_title": "All three edits used", "edit_locked_title": "Request locked",
@@ -2438,7 +2454,7 @@ _REQUI_TRANSLATIONS = {
     "vi": {"edit_sub": "Môi giới đang tìm căn theo nhu cầu này", "edit_current": "Nhu cầu hiện tại",
            "edit_used_badge": "{used} lượt đã dùng", "edit_state_open": "Đang mở", "edit_price_unit": "VND / tháng",
            "edit_unit_bedrooms": "PN", "edit_spec_move_in": "Dọn vào", "edit_areas_count": "{n} khu",
-           "edit_excluded_chip": "Loại trừ {area}", "edit_stock_title": "{n} căn khớp trong Danh mục",
+           "edit_excluded_chip": "Loại trừ {area}", "edit_stock_title": "{n} căn hợp yêu cầu của [[you]]",
            "edit_stock_sub": "Giá từ {price} · chọn căn để xin xem",
            "edit_budget_head": "Chỉnh sửa · Ngân sách (₫/tháng)", "edit_min_short": "Tối thiểu", "edit_max_short": "Tối đa",
            "edit_changed": "Đã đổi", "edit_limit_title": "Đã dùng đủ 3 lượt sửa", "edit_locked_title": "Nhu cầu đã khoá",

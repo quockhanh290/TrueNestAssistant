@@ -51,7 +51,7 @@ NEW_KEYS = {
     "KHO_QUALITY_MIN": (65, 30, 95),                       # db/public_stock.py:21
     "KHO_REMIND_DAYS": (2, 1, 14),                         # db/kho_age.py:26
     "KHO_HIDE_DAYS": (3, 1, 14),                           # db/kho_age.py:27
-    "CALL_QUIET_START": (22, 18, 23),                      # db/share.py:859
+    "CALL_QUIET_START": (23, 18, 23),                      # db/share.py:859
     "CALL_QUIET_END": (6, 0, 9),
     "DRAFT_REMIND_START": (7, 0, 12),                      # intake/feat_bridge.py:466
     "DRAFT_REMIND_END": (21, 13, 23),
@@ -87,9 +87,9 @@ def test_switches_default_on_and_text_notices_default_empty():
 
 
 def test_quiet_time_keys_default_to_the_old_night_pair():
-    assert (settings.get("BROKER_QUIET_START"), settings.get("BROKER_QUIET_END")) == tuple(("22:00", "07:00"))
-    put("BROKER_QUIET_START", "23:00")
-    assert notify._quiet_night() == ("23:00", "07:00")        # db/notify.py:90,133 read it for the "night" preset
+    assert (settings.get("BROKER_QUIET_START"), settings.get("BROKER_QUIET_END")) == tuple(("23:00", "06:00"))
+    put("BROKER_QUIET_START", "21:00")
+    assert notify._quiet_night() == ("21:00", "06:00")        # db/notify.py:90,133 read it for the "night" preset
 
 
 # ------------------------------------------------------------------------------------------ 1. debt grace
@@ -290,11 +290,11 @@ def _vn(h, m=0):
 
 
 def test_call_button_skips_the_quiet_hours_from_the_settings():
-    at = share.call_button_at(_vn(21, 30))                # 30 minutes before 22:00, then 06:00 + 30 minutes
+    at = share.call_button_at(_vn(22, 30))                # 30 minutes before 23:00, then 06:00 + 30 minutes
     assert dt.datetime.fromtimestamp(at, vntime.VN_TZ).strftime("%d %H:%M") == "02 06:30"
     put("CALL_QUIET_START", 20)
     put("CALL_QUIET_END", 8)
-    at = share.call_button_at(_vn(21, 30))                # already inside 20:00-08:00 -> 08:00 + 1 hour
+    at = share.call_button_at(_vn(22, 30))                # already inside 20:00-08:00 -> 08:00 + 1 hour
     assert dt.datetime.fromtimestamp(at, vntime.VN_TZ).strftime("%d %H:%M") == "02 09:00"
 
 

@@ -117,16 +117,16 @@ def test_broker_cancelling_a_confirmed_booking_is_its_own_state(h):
 
 
 # ---------------------------------------------------------------- "No contact yet? Call the broker" (Khanh 24/11 Q1)
-# The button shows 1 hour after the broker confirmed, counting only 06:00-22:00 Vietnam time.
+# The button shows 1 hour after the broker confirmed, counting only 06:00-23:00 Vietnam time.
 NIGHT_CASES = [
-    # (confirmed at, button shows at) as (day, hour, minute) in November 2026, Vietnam time
+    # (confirmed at, button shows at) as (day, hour, minute) in November 2026, Vietnam time; quiet 23:00-06:00 (Khanh 09/12)
     ((10, 10, 0), (10, 11, 0)),      # daytime: plain 1 hour
     ((10, 6, 30), (10, 7, 30)),
-    ((10, 21, 0), (10, 22, 0)),      # the whole hour fits before 22:00: shows at 22:00 sharp
-    ((10, 21, 30), (11, 6, 30)),     # 30 min before 22:00 + 30 min from 06:00
-    ((10, 21, 59), (11, 6, 59)),     # 1 min before 22:00 + 59 min from 06:00
-    ((10, 22, 0), (11, 7, 0)),       # quiet from 22:00: the hour starts at 06:00
-    ((10, 22, 30), (11, 7, 0)),
+    ((10, 22, 0), (10, 23, 0)),      # the whole hour fits before 23:00: shows at 23:00 sharp
+    ((10, 22, 30), (11, 6, 30)),     # 30 min before 23:00 + 30 min from 06:00
+    ((10, 22, 59), (11, 6, 59)),     # 1 min before 23:00 + 59 min from 06:00
+    ((10, 23, 0), (11, 7, 0)),       # quiet from 23:00: the hour starts at 06:00
+    ((10, 23, 30), (11, 7, 0)),
     ((10, 23, 59), (11, 7, 0)),
     ((11, 0, 0), (11, 7, 0)),        # after midnight: same morning
     ((11, 5, 0), (11, 7, 0)),        # 05:00-06:00 is quiet and does not count
@@ -136,9 +136,9 @@ NIGHT_CASES = [
 
 
 @pytest.mark.parametrize("confirmed,shows", NIGHT_CASES, ids=[f"{c[1]:02d}{c[2]:02d}" for c, _ in NIGHT_CASES])
-def test_call_button_time_counts_one_hour_outside_22_to_06(confirmed, shows):
+def test_call_button_time_counts_one_hour_outside_23_to_06(confirmed, shows):
     assert prod_attr("db.share", "CALL_BUTTON_AFTER_SECONDS") == 3600
-    assert tuple(prod_attr("db.share", "CALL_QUIET_HOURS")) == (22, 6)
+    assert tuple(prod_attr("db.share", "CALL_QUIET_HOURS")) == (23, 6)
     fn = prod_attr("db.share", "call_button_at")
     got = fn(vn_ts(2026, 11, *confirmed))
     want = vn_ts(2026, 11, *shows)
@@ -159,11 +159,11 @@ def test_call_button_shows_one_hour_after_a_daytime_confirm(h):
 
 
 def test_call_button_after_a_late_confirm_waits_for_the_morning(h):
-    """Confirmed 21:30: 30 minutes count before 22:00, the other 30 from 06:00 -> the button shows 06:30."""
+    """Confirmed 22:30: 30 minutes count before 23:00, the other 30 from 06:00 -> the button shows 06:30."""
     b = booked(h)
-    set_vn_clock(h, 2026, 11, 10, 21, 30)
+    set_vn_clock(h, 2026, 11, 10, 22, 30)
     h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
-    for hour, minute in ((22, 31), (23, 59)):
+    for hour, minute in ((23, 31), (23, 59)):
         set_vn_clock(h, 2026, 11, 10, hour, minute)
         assert state_of(b).get("show_call") is False, (hour, minute)
     set_vn_clock(h, 2026, 11, 11, 6, 29)

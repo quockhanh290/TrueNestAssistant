@@ -128,11 +128,11 @@ TABLE = {
         "notice_no_offer": "No new home offer is available yet.",
         "deal_check_empty_body": "This home is no longer in your request. Open your offers to see the current homes.",
         # Word rule: TrueNest stock -> More homes on TrueNest
-        "hub_row_kho": "More homes on TrueNest",
+        "hub_row_kho": "Homes that fit your request",
         # Khanh popup 11/11: drop the repeated "More homes" under the title
         "hub_row_kho_sub": "Matching your request",
         "hub_today_kho_sub": "Browse more homes on TrueNest",
-        "kho_page_title": "More homes on TrueNest",
+        "kho_page_title": "Homes that fit your request",
         "kho_loading": "Looking through more homes on TrueNest…",
         "kho_empty_body": "No home on TrueNest fits your budget, area and bedrooms yet. Raising the budget or "
                           "adding an area usually helps.",
@@ -233,10 +233,10 @@ REQUIRED = {
     "offer_empty": ["offers"],
     "notice_no_offer": ["offer"],
     "deal_check_empty_body": ["offers"],
-    "hub_row_kho": ["more homes on truenest"],
+    "hub_row_kho": ["homes that fit your request"],  # KHOINVITE 09/12 (Khanh duyệt): tên mới
     "hub_row_kho_sub": ["matching your request"],
     "hub_today_kho_sub": ["more homes on truenest"],
-    "kho_page_title": ["more homes on truenest"],
+    "kho_page_title": ["homes that fit your request"],
     "kho_loading": ["more homes on truenest"],
     "kho_empty_body": ["truenest", "budget", "area", "bedrooms"],
     "kho_error_title": ["load", "homes"],
@@ -500,6 +500,9 @@ def test_no_other_key_or_language_changed(rel):
         # LANGMIX2 (Khanh 16/11): the three Vietnamese words changed on purpose (Luu / Da luu / So dien thoai).
         allowed |= {("vi", "offer_shortlist"), ("vi", "offer_shortlisted"), ("vi", "channel_phone")}
     allowed |= _LATER_ROUNDS.get(rel, set())
+    if rel == "renter/renter_text.py":      # KHOINVITE (Khanh duyệt 09/12): tên màn kho «Căn hợp yêu cầu của bạn», bản vi
+        allowed |= {("vi", k) for k in ("kho_page_title", "kho_loading", "kho_empty_body", "kho_error_title", "btn_kho",
+                                         "hub_row_kho", "hub_today_kho_sub", "edit_stock_title")}
     if rel == "renter/renter_text.py":      # RENTERCOPY 07/12 (Khanh duyệt cả bảng): vi + en only
         allowed |= {(lg, k) for lg in ("vi", "en") for k in renter_text.COPY0707_CHANGED_KEYS}
     changed, missing = [], []
@@ -529,7 +532,10 @@ def _renter_side_en():
 
 
 def test_renter_side_english_has_no_broker_proposal_stock():
-    hits = [(rel, key, value) for rel, key, value in _renter_side_en() if FORBIDDEN.search(SLOT.sub("", value))]
+    # KHOINVITE (Khanh duyệt nguyên văn 09/12): hai tin gợi ý kho có chữ «TrueNest stock»; không đổi chữ đã duyệt.
+    keep = {"notice_kho_invite_1", "notice_kho_invite_2"}
+    hits = [(rel, key, value) for rel, key, value in _renter_side_en()
+            if key not in keep and FORBIDDEN.search(SLOT.sub("", value))]
     assert not hits, f"{len(hits)} renter-side English strings still use broker/proposal/stock: {hits[:10]}"
 
 

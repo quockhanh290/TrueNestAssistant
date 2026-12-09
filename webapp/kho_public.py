@@ -101,6 +101,29 @@ def reset():
     _rate.clear()
 
 
+def _enabled():
+    from db import settings
+    return bool(settings.get("RENTER_STOCK_ENABLED"))
+
+
+_CLOSED = {   # KHOINVITE 09/12: vi/en Khanh duyệt 09/12; ko/zh/ru viết tạm, chờ soát chéo
+    "vi": "Trang này chưa mở. Mời bạn quay lại sau.",
+    "en": "This page is not open yet. Please come back later.",
+    "ru": "Эта страница пока не открыта. Загляните позже.",
+    "zh": "此页面暂未开放，请稍后再来。",
+    "ko": "이 페이지는 아직 열리지 않았습니다. 나중에 다시 오세요.",
+}
+CLOSED_API = ({"error": "not_open", "error_vi": _CLOSED["vi"]}, 404)
+
+
+def closed_page(lang):
+    lang = _lang(lang)
+    return ('<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
+            'initial-scale=1"><meta name="robots" content="noindex"><title>TrueNest</title></head>'
+            '<body style="font-family:sans-serif;padding:40px 20px;text-align:center"><p>%s</p></body></html>'
+            % (lang, escape(_CLOSED[lang]))), 200
+
+
 def _lang(value):
     value = (value or "").strip().lower()[:2]
     return value if value in LANGS else "vi"
@@ -197,6 +220,8 @@ def _search_text(entry):
 
 def list_stock(query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho."""
+    if not _enabled():
+        return CLOSED_API
     if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     try:
@@ -242,6 +267,8 @@ def list_stock(query, client_ip, path=None, req=None):
 
 def get_entry(entry_id, query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho/<id>: the whole entry with its public photos."""
+    if not _enabled():
+        return CLOSED_API
     if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     entry_id = unquote(entry_id)
@@ -266,6 +293,8 @@ def get_entry(entry_id, query, client_ip, path=None, req=None):
 def post_event(body, client_ip, req=None, path=None):
     """(json, status) for POST /api/kho/event: the browser reports that a visitor pressed the contact button
     (navigator.sendBeacon). Only kind=contact with the id of a home that is on the kho is written; 204 either way."""
+    if not _enabled():
+        return CLOSED_API
     if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     body = body if isinstance(body, dict) else {}
@@ -282,6 +311,8 @@ def post_event(body, client_ip, req=None, path=None):
 def market_table(query, client_ip, path=None):
     """(json, status) for GET /api/kho/market: the price table by district x bedrooms x type with its n, the minimum n,
     the code labels in the asked language and the client bot name. Same rate limit as the rest; cached 5 minutes."""
+    if not _enabled():
+        return CLOSED_API
     if not _rate_hit(client_ip):
         return {"error": "rate_limited"}, 429
     lang = (query.get("lang") or "").strip().lower()[:2]
@@ -336,6 +367,8 @@ _TERMS = {
 
 def page(entry_id=None, lang=None, req=None):
     """(html, 200): the shell of /kho and /kho/<id>; static/kho/*.js draws the screens. noindex here and in the header."""
+    if not _enabled():
+        return closed_page(lang)
     if req is not None:
         _track("visit", req, getattr(req, "client_ip", None))
     css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))

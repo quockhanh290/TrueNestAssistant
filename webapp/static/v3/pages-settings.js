@@ -739,13 +739,13 @@
     return U3.row({ icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
       pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>' });
   }
-  var QUIET_MODES = [['off', 'Tắt'], ['night', '22:00-7:00'], ['custom', 'Tuỳ chọn']];
+  var QUIET_MODES = [['off', 'Tắt'], ['night', '23:00-6:00'], ['custom', 'Tuỳ chọn']];
   function quietHtml(q) {
     q = q || {}; var mode = q.mode || 'off';
     return '<div class="tn-card v3-card v3-quiet-card"><b class="v3-sub">Giờ yên lặng</b><div class="v3-quiet" role="radiogroup" aria-label="Giờ yên lặng">' + QUIET_MODES.map(function (m) {
       return '<button type="button" role="radio" aria-checked="' + (m[0] === mode) + '" data-quiet="' + m[0] + '">' + esc(m[1]) + '</button>';
     }).join('') + '</div>' + (mode === 'custom' ? '<div class="v3-quiet__t"><label>Từ<input type="time" data-quiet-time="start" value="' + esc(q.start || '22:00') + '"></label>' +
-      '<label>Đến<input type="time" data-quiet-time="end" value="' + esc(q.end || '07:00') + '"></label></div>' : '') +
+      '<label>Đến<input type="time" data-quiet-time="end" value="' + esc(q.end || '06:00') + '"></label></div>' : '') +
       '<p class="tn-fnote">Tính theo giờ Việt Nam.</p></div>';
   }
   function notifyHtml(d) {
@@ -791,7 +791,7 @@
       if (qb) {
         PF.haptic.select();
         var mode = qb.getAttribute('data-quiet');
-        saveQuiet({ mode: mode, start: mode === 'custom' ? (quiet.start || '22:00') : null, end: mode === 'custom' ? (quiet.end || '07:00') : null });
+        saveQuiet({ mode: mode, start: mode === 'custom' ? (quiet.start || '23:00') : null, end: mode === 'custom' ? (quiet.end || '06:00') : null });
         return;
       }
       var sw = e.target.closest('.switch'); if (!sw || sw.getAttribute('aria-busy') === 'true') return;

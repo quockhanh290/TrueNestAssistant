@@ -120,8 +120,8 @@ def test_default_numbers_match_the_approved_table(env):
     text = prod("renter.renter_text")
     from db import settings
     settings._cache.clear()
-    assert "nếu sau 2 giờ chưa có" in text.get("saved_next", "vi") and "hiệu lực 7 ngày" in text.get("saved_next", "vi")
-    assert "within 2 hours" in text.get("saved_next", "en")
+    assert "nếu sau 30 phút chưa có" in text.get("saved_next", "vi") and "hiệu lực 7 ngày" in text.get("saved_next", "vi")
+    assert "within 30 minutes" in text.get("saved_next", "en")
     assert "tới 48 giờ" in text.get("notice_broker_silent", "vi")
     assert "trong 48 giờ" in text.get("notice_invite_expired", "vi")
 

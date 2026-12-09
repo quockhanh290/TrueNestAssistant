@@ -108,7 +108,7 @@ def test_b8_quiet_hours_hold_ob5_until_morning_but_the_round_opens_now(db, monke
     late = vn(DAY, 23, 0)
     made, rows, rounds = _run(db, monkeypatch, late)
     assert made == 1 and rounds == 2
-    assert rows[0]["next_try_at"] == vn(DAY + dt.timedelta(days=1), 7, 0)    # RENTER_QUIET_END 07:00
+    assert rows[0]["next_try_at"] == vn(DAY + dt.timedelta(days=1), 6, 0)    # RENTER_QUIET_END 06:00
 
 
 def test_b8_daytime_ob5_goes_out_at_once(db, monkeypatch):

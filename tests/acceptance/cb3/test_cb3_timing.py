@@ -20,9 +20,9 @@ def web_urls(call):
 
 # ---- proposals -----------------------------------------------------------------------------------------------------
 
-def test_first_message_not_before_fifteen_minutes(rw):
+def test_first_message_not_before_one_minute(rw):      # RENTER_FIRST_NOTICE_MINUTES 15 -> 1 (Khanh 09/12)
     rid, mr, _ = rw.scene()
-    rw.clock.t = first_offer(rw, mr) + 899
+    rw.clock.t = first_offer(rw, mr) + 59
     rw.plan()
     assert rw.notices(rid, "notice:proposals") == []
 
@@ -76,9 +76,9 @@ def _second(rw):
     return rid, bot, sent
 
 
-def test_the_next_message_waits_three_hours(rw):
+def test_the_next_message_waits_thirty_minutes(rw):    # RENTER_NOTICE_GAP_MINUTES 180 -> 30 (Khanh 09/12)
     rid, bot, sent = _second(rw)
-    rw.clock.t = sent + 3 * HOUR - 1
+    rw.clock.t = sent + 30 * 60 - 1
     rw.tick(bot)
     assert len(rw.told(bot)) == 1
 
@@ -88,7 +88,7 @@ def test_the_next_message_at_three_hours_counts_every_home_on_show(rw):
     message (one home added by Tuan), not every home on show (2). Spec .coord/_spec_offernew2.md section 4.
     The test name is kept so the history stays traceable; the timing and ref checks are unchanged."""
     rid, bot, sent = _second(rw)
-    rw.clock.t = sent + 3 * HOUR
+    rw.clock.t = sent + 30 * 60
     rw.tick(bot)
     assert len(rw.told(bot)) == 2 and offer_homes(rw.told(bot)[1]) == [1]   # RENTERMSG2: the bold homes part
     assert [r["ref"] for r in rw.log(rid, "notice:proposals")] == ["1", "2"]
@@ -110,36 +110,17 @@ def test_a_home_after_the_list_is_closed_sends_nothing(rw):
     assert rw.told(rw.tick()) == [] and rw.notices(rid) == []
 
 
-# ---- no offer after 2 hours ------------------------------------------------------------------------------------
+# ---- no offer: KHOINVITE (Khanh 09/12) replaced the 2 hour message by the stock suggestion (30 minutes / 24 hours) -----
+# The suggestion has its own scenes in tests/acceptance/kho/test_kho_invite.py. Here: without a matching home in the
+# stock nothing is sent at all (there is nothing to open), the old "edit your request" message is gone.
 
 @pytest.mark.parametrize("bridged", [True, False], ids=["after the bridge", "before the bridge"])
-def test_no_offer_message_at_two_hours(rw, bridged):
-    """A bridged request has status 'proposed' with nobody proposing yet: D9 still applies, see the report."""
+def test_no_stock_means_no_suggestion_and_no_old_two_hour_message(rw, bridged):
     rid = rw.request(bridge=bridged)
-    rw.clock.t = T0 + 2 * HOUR - 1
-    rw.plan()
-    assert rw.notices(rid) == []
-    rw.clock.t = T0 + 2 * HOUR
-    bot = rw.tick()
-    calls = rw.told_calls(bot)
-    assert len(calls) == 1
-    urls = web_urls(calls[0])
-    assert len(urls) == 1 and "/request/" in urls[0] and rid in urls[0], urls
-    # RENTERCLOSE (Khanh 29/11): the no-offer message also carries "Close request", the same rb:close road as /me.
-    # Still no invitation to the inventory in this lane: the web button above plus that one callback, nothing else.
-    rest = [b for b in buttons(calls[0]) if not getattr(b, "web_app", None)]
-    assert [getattr(b, "callback_data", None) for b in rest] == ["rb:close:" + rid], rest
-    assert len(buttons(calls[0])) == 2, "no invitation to the inventory in this lane"
-    assert [(r["kind"], r["ref"]) for r in rw.log(rid)] == [("notice:no_offer", "1")]
-
-
-def test_no_offer_is_sent_only_once(rw):
-    rw.request()
-    rw.clock.t = T0 + 2 * HOUR
-    bot = rw.tick()
-    rw.clock.advance(hours=5)
-    rw.tick(bot)
-    assert len(rw.told(bot)) == 1
+    for t in (T0 + 30 * 60, T0 + 2 * HOUR, T0 + 30 * HOUR):
+        rw.clock.t = t
+        rw.plan()
+    assert rw.notices(rid) == [] and rw.log(rid) == []
 
 
 def test_no_message_when_an_offer_exists(rw):
@@ -157,72 +138,45 @@ def test_no_message_after_the_renter_closed(rw):
     assert rw.notices(rid) == []
 
 
-def test_only_the_agreed_kinds_exist_and_nothing_invites_to_the_inventory(rw):
-    rid = rw.request()
-    rw.clock.t = T0 + 2 * HOUR
-    bot = rw.tick()
-    assert {r["kind"] for r in rw.notices()} <= ALL_KINDS and rw.notices()
-    url = web_urls(rw.told_calls(bot)[0])[0].lower()
-    assert "kho" not in url and "inventory" not in url and "browse" not in url
-
-
 # ---- quiet hours ---------------------------------------------------------------------------------------------------
 
 def test_last_second_before_22_goes_out(rw):
-    rw.at(0, 19, 59, 59)
-    rw.request()
-    rw.at(0, 21, 59, 59)
+    rw.at(0, 20, 30)
+    rw.one_home_request(L)
+    rw.at(0, 22, 59, 59)
     assert len(rw.told(rw.tick())) == 1
 
 
 def test_22_sharp_waits_until_seven(rw):
-    rw.at(0, 20)
-    rid = rw.request()
-    rw.at(0, 22)
+    rw.at(0, 21)
+    rid, _, _ = rw.one_home_request(L)
+    rw.at(0, 23)
     bot = rw.tick()
     assert rw.told(bot) == []
     rows = rw.notices(rid)
-    assert len(rows) == 1 and rows[0]["next_try_at"] == vn_ts(1, 7), "the row keeps next_try_at = the next 07:00"
+    assert len(rows) == 1 and rows[0]["next_try_at"] == vn_ts(1, 6), "the row keeps next_try_at = the next 06:00"
 
 
-def test_0659_still_quiet_and_seven_sharp_sends_once(rw):
-    rw.at(0, 20, 30)
-    rw.request()
-    rw.at(0, 22, 30)
+def test_0559_still_quiet_and_six_sharp_sends_once(rw):
+    rw.at(0, 21, 30)
+    rw.one_home_request(L)
+    rw.at(0, 23, 30)
     bot = rw.tick()
-    rw.at(1, 6, 59, 59)
+    rw.at(1, 5, 59, 59)
     rw.tick(bot)
     assert rw.told(bot) == []
-    rw.at(1, 7)
+    rw.at(1, 6)
     rw.tick(bot)
     assert len(rw.told(bot)) == 1
 
 
-def test_the_two_hour_message_moved_past_22_is_dropped_when_an_offer_came_at_0659(rw):
-    rw.at(0, 20, 30)
-    lid = rw.home(L)
-    rid = rw.request({"areas": [{"name": "Sơn Trà", "district": "Sơn Trà", "ward": None}], "district": "Sơn Trà"})
-    rw.at(0, 22, 30)
-    bot = rw.tick()
-    assert len(rw.notices(rid, "notice:no_offer")) == 1
-    rw.at(1, 6, 59)
-    rw.offer(L, rw.mr_of(rid), [lid])
-    rw.at(1, 7)
-    rw.tick(bot)
-    assert rw.told(bot) == [], "the condition is checked again right before sending"
-    rw.at(1, 7, 14)
-    rw.tick(bot)
-    assert len(rw.told_calls(bot)) == 1 and "/offers/" in web_urls(rw.told_calls(bot)[0])[0]
-    assert all("/request/" not in c["kw"]["reply_markup"].inline_keyboard[0][0].web_app.url for c in rw.told_calls(bot))
-
-
 def test_the_first_proposal_message_also_waits_for_seven(rw):
-    rw.at(0, 21, 50)
+    rw.at(0, 22, 50)
     rid, mr, _ = rw.one_home_request(L)
-    rw.at(0, 22, 10)
+    rw.at(0, 23, 10)
     bot = rw.tick()
     assert rw.told(bot) == []
-    rw.at(1, 7)
+    rw.at(1, 6)
     rw.tick(bot)
     assert len(rw.told(bot)) == 1 and 1 in ints(rw.told(bot)[0])
 
@@ -233,7 +187,7 @@ def test_the_booked_message_to_the_renter_also_waits_for_seven(app, rw):
     assert confirm(app, s.rid, L, vn_ts(2, 9))[0] == 200
     bot = rw.tick()
     assert rw.told(bot) == []
-    rw.at(2, 7)
+    rw.at(2, 6)
     rw.tick(bot)
     assert len(rw.told(bot)) == 1
 
@@ -355,10 +309,10 @@ def test_broker_reminder_respects_quiet_hours(app, rw):
     s, at = _asked(app, rw, slots=(vn_ts(2, 9),))
     rw.clock.t = at + 12 * HOUR
     rw.dispatch()
-    rw.at(1, 6, 59)
+    rw.at(1, 5, 59)
     rw.dispatch()
     assert rw.asks(kind="renter_viewing_nudge") == []
-    rw.at(1, 7)
+    rw.at(1, 6)
     rw.dispatch()
     assert len(rw.asks(kind="renter_viewing_nudge")) == 2
 
@@ -434,8 +388,8 @@ def test_the_ask_to_a_broker_goes_out_at_night_and_is_stamped_when_made(app, rw)
 
 def test_a_message_is_due_at_the_moment_it_is_made_outside_quiet_hours():
     quiet = need("renter.renter_notify", "_quiet_until")
-    for hour, minute in ((7, 0), (7, 30), (12, 0), (21, 59)):
+    for hour, minute in ((6, 0), (7, 30), (12, 0), (22, 59)):
         t = vn_ts(0, hour, minute)
         assert quiet(t) == t, (hour, minute)
-    assert quiet(vn_ts(0, 6, 59)) == vn_ts(0, 7)
-    assert quiet(vn_ts(0, 22)) == vn_ts(1, 7)
+    assert quiet(vn_ts(0, 5, 59)) == vn_ts(0, 6)
+    assert quiet(vn_ts(0, 23)) == vn_ts(1, 6)

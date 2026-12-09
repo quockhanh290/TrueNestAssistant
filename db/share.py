@@ -925,7 +925,7 @@ EXPIRE_NOTICE_MAX_AGE = 48 * 3600
 
 def queue_share_booking_nudges(now, path=None):
     """Q5 (23/11/2026, BOOKALL 08/12): one reminder to the broker for the homes of a /s/ visit still waiting after
-    2 awake hours (the broker's night window 22:00-07:00 does not count).
+    2 awake hours (the broker's night window 23:00-06:00 does not count).
 
     Homes are grouped by viewing: ONE send_queue row "share_booking_nudge" per viewing (request_id = the first waiting
     booking), and nudged_at is stamped on every booking it covers, so a home is never reminded twice. Quiet hours are
@@ -1111,11 +1111,11 @@ STATUS_TEXT_KEYS = {"pending": "r_bk_pending", "confirmed": "r_bk_confirmed",
                     "declined": "r_bk_declined", "cancelled": "r_bk_cancelled",
                     "expired": "r_bk_expired"}
 CALL_BUTTON_AFTER_SECONDS = 3600
-CALL_QUIET_HOURS = (22, 6)
+CALL_QUIET_HOURS = (23, 6)
 
 
 def call_button_at(confirmed_at):
-    """Add one contact-hour, counting only 06:00-22:00 Vietnam time."""
+    """Add one contact-hour, counting only 06:00-23:00 Vietnam time (settings CALL_QUIET_START/END)."""
     from . import settings
     quiet_from, quiet_to = int(settings.get("CALL_QUIET_START")), int(settings.get("CALL_QUIET_END"))
     current = _dt.datetime.fromtimestamp(float(confirmed_at), vntime.VN_TZ)

@@ -34,7 +34,7 @@ def test_with_no_row_get_takes_env_then_code_default(world, monkeypatch):
     s = settings_mod()
     assert s.get("BROADCAST_DAILY_LIMIT", path=world.path) == 3
     assert s.get("TRUENEST_FEE_RATE", path=world.path) == pytest.approx(0.30)
-    assert s.get("RENTER_QUIET_START", path=world.path) == "22:00"
+    assert s.get("RENTER_QUIET_START", path=world.path) == "23:00"
     monkeypatch.setenv("BROADCAST_DAILY_LIMIT", "4")
     advance_past_cache(monkeypatch, s)
     assert s.get("BROADCAST_DAILY_LIMIT", path=world.path) == 4, ".env stays the default under the table"

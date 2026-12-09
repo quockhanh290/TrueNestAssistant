@@ -35,7 +35,7 @@ def _minutes_setting(key, path=None):
 
 _quiet_until = quiet_until
 # Kinds that go out at any hour. TIMESACKNIGHT (Khanh 03/12/2026): the "your free times were sent" receipt answers a tap
-# the renter just made in the app, so it is not held until 07:00 like the other notices.
+# the renter just made in the app, so it is not held until the end of the quiet hours like the other notices.
 QUIET_EXEMPT_KINDS = frozenset((renter_prep.SOON_KIND, "notice:times_sent", "notice:askq_answer", "notice:request_created_web"))
 
 
@@ -260,8 +260,7 @@ def plan(now, path=None):
                 marks = ",".join("?" for _ in match_ids)
                 offers = conn.execute("SELECT created_at FROM match_responses"
                                       f" WHERE request_id IN ({marks}) AND listing_ids!='[]' ORDER BY created_at", match_ids).fetchall()
-            if not offers and status in ("open", "proposed") and now >= request["created_at"] + _minutes_setting("RENTER_NO_OFFER_INVITE_MINUTES", path) * 60:
-                made += _add(conn, request, "notice:no_offer", "1", {}, now)
+            made += _plan_stock_invite(conn, request, status, now, path)
             if offers:
                 numbers = _new_offer_numbers(conn, request["id"], now)
                 count = numbers["new"]
@@ -318,6 +317,44 @@ def plan(now, path=None):
         conn.commit()
     made += plan_auto_more(now, path)
     return made
+
+
+def _plan_stock_invite(conn, request, status, now, path=None):
+    """KHOINVITE (Khanh 09/12): ONE message per request suggesting the TrueNest stock; sending it also opens the stock in
+    the mini app (renter_stock.stock_invited). Replaces the old 120 minute "no offer" message (same kind and ref "1", so
+    an old row blocks a new one and two messages can never meet).
+    Milestone 1: RENTER_NO_OFFER_INVITE_MINUTES (30) after the request, fewer than RENTER_STOCK_INVITE_MIN_OFFERS (3)
+    homes offered -> stage 1. Enough homes: not now; milestone 2: RENTER_STOCK_INVITE_LATE_HOURS (24) after the request
+    and no viewing confirmed -> stage 2. Needs at least one stock home for the request, else nothing is sent (and the
+    check repeats on the next run).
+    Counting: "offers" = renter_offers.offer_stats(...)["count"], the live homes of the renter's Offers page (the number the
+    renter reads as "N homes"); "viewing confirmed" = a renter_contact_intents row of the request with status='booked' and
+    a slot_at (the rows _in_viewing_window and _already_viewed read)."""
+    if status not in ("open", "proposed"):
+        return 0
+    if not _minutes_setting("RENTER_STOCK_ENABLED", path):
+        return 0                 # switch off: nothing is sent and nothing is marked, the milestones resume when it is on
+    if now < request["created_at"] + _minutes_setting("RENTER_NO_OFFER_INVITE_MINUTES", path) * 60:
+        return 0
+    if conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:no_offer'",
+                    (request["id"],)).fetchone():
+        return 0
+    conn.commit()        # offer_stats and the stock read through their own connections
+    row = renter.get_request(request["id"]) or request
+    homes = renter_offers.offer_stats(row, now)["count"]
+    if homes < int(_minutes_setting("RENTER_STOCK_INVITE_MIN_OFFERS", path)):
+        stage = 1
+    else:
+        if now < request["created_at"] + int(_minutes_setting("RENTER_STOCK_INVITE_LATE_HOURS", path)) * 3600:
+            return 0
+        if conn.execute("SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+                        " AND slot_at IS NOT NULL", (request["id"],)).fetchone():
+            return 0
+        stage = 2
+    from renter import renter_stock
+    if not renter_stock.has_stock(row):
+        return 0
+    return int(bool(_add(conn, request, "notice:no_offer", "1", {"stage": stage}, now)))
 
 
 def plan_auto_more(now, path=None):
@@ -380,6 +417,7 @@ NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice
 
 
 DEAL_CHECK_KIND = "notice:deal_check"      # DEAL30 D8
+STOCK_INVITE_GAP_S = 600               # KHOINVITE 09/12: proposals and the stock suggestion never in the same minute
 DEAL_CHECK_GAP_S = 3 * 3600                # DEAL30 D9: not within 3 hours after a message sent to the same renter
 REVIEW_ASK_KIND = broker_review.ASK_KIND      # B8
 ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND,
@@ -413,12 +451,6 @@ def _still_due(conn, row, request, now):
     if kind == "notice:listing_changed":            # RENTNOTIFY3: recheck home / request / Skip at send time
         from renter import renter_listing_watch
         return renter_listing_watch.notice_still_due(conn, row, request)
-    if kind == "notice:no_offer":
-        ids = json.loads(request["match_request_ids"] or "[]")
-        if ids:
-            marks = ",".join("?" for _ in ids)
-            if conn.execute("SELECT 1 FROM match_responses" f" WHERE request_id IN ({marks}) AND listing_ids!='[]'", ids).fetchone():
-                return False
     if kind == "notice:nudge" and conn.execute(
             "SELECT 1 FROM renter_shortlist WHERE request_id=?",
             (row["request_id"],)).fetchone():
@@ -577,6 +609,20 @@ def outbox_batch(now, path=None):
                     conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
                                  (float(last) + DEAL_CHECK_GAP_S, row["id"]))
                     continue
+            if row["kind"] in ("notice:no_offer", "notice:proposals"):
+                # KHOINVITE 09/12: the stock suggestion (30 minutes) and the "new homes" message (first 1 minute after the
+                # first offer, then every 30 minutes) must not land in the same minute: the one that comes second waits
+                # STOCK_INVITE_GAP_S after the other one was sent. no_offer waits after any proposals message sent
+                # to this renter in the same request; proposals wait after the no_offer message.
+                other = "notice:proposals" if row["kind"] == "notice:no_offer" else "notice:no_offer"
+                last = conn.execute("SELECT MAX(sent_at) FROM renter_message_queue WHERE request_id=? AND kind=?"
+                                    " AND sent_at IS NOT NULL", (row["request_id"], other)).fetchone()[0]
+                if any(d["row"]["request_id"] == row["request_id"] and d["row"]["kind"] == other for d in due):
+                    last = now                  # both due in this very batch: the later one in line waits
+                if last and now < float(last) + STOCK_INVITE_GAP_S:
+                    conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
+                                 (float(last) + STOCK_INVITE_GAP_S, row["id"]))
+                    continue
             request = conn.execute("SELECT * FROM renter_requests WHERE id=?",
                                    (row["request_id"],)).fetchone()
             if not request or not _still_due(conn, row, request, now):
@@ -689,6 +735,11 @@ def mark_failed(row_id, now, error_name, retry_after=0, path=None, error=None):
                     or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
                     else quiet_until(retry_at))
         failed = now if not transient and (error_name == "Forbidden" or attempts >= 5) else None
+        if failed and row["kind"] == "notice:no_offer":
+            # KHOINVITE: the stock opens in the app even when the message could not be delivered; keep why.
+            payload["fail_reason"] = error_name
+            conn.execute("UPDATE renter_message_queue SET payload=? WHERE id=?",
+                         (json.dumps(payload, ensure_ascii=False), row_id))
         conn.execute(
             "UPDATE renter_message_queue SET attempts=?,transient_attempts=?,next_try_at=?,failed_at=? WHERE id=?",
             (attempts, transient_attempts, next_try, failed, row_id))
