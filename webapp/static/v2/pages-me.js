@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
-  if (root.document && root.document.head && root.document.querySelector && !root.document.querySelector('link[href="/static/v2/renter.css"]')) {
+  if (root.document && root.document.head && root.document.querySelector && !root.document.querySelector('link[href^="/static/v2/renter.css"]')) {
     var renterStyle = root.document.createElement('link');
     renterStyle.rel = 'stylesheet'; renterStyle.href = '/static/v2/renter.css';
     root.document.head.appendChild(renterStyle);
