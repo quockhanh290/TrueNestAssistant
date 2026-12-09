@@ -46,6 +46,34 @@
     var n = Number(t);
     return n >= 0.5 && n <= 10 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-9 ? n : null;
   }
+  /* RFORM5 09/12: ban do tai cham vi chuoi noi tiep texts -> draft -> mapmode -> gmap-near.js -> Google (moi buoc doi buoc truoc, moi buoc mot vong mang).
+   * warmNear() chay ngay luc vao man (song song voi texts/draft): hoi mapmode + nap gmap-near.js cung luc; mapmode tra dynamic thi nap luon script Google
+   * (chua dung `new google.maps.Map` nen chua tinh luot tai cua Google). Giu dung luat cu: mapmode khong tra dynamic thi khong co mang nao toi Google.
+   * createNear lay lai ket qua mapmode da hoi (mot lan, trong 60 s) thay vi hoi lai, nen so luot dem o may chu khong tang them. */
+  var warm = { mode: null, at: 0 }, scriptWait = null;
+  function nearScript(done) {
+    if (root.TrueNestGmapNear) { done(true); return; }
+    if (scriptWait) { scriptWait.push(done); return; }
+    scriptWait = [done];
+    var s = root.document.createElement('script'), lazy = root.document.querySelector('meta[name="tn-lazy-gmap-near"]');
+    s.src = (lazy && lazy.content) || '/static/v3/gmap-near.js';
+    function end(ok) { var list = scriptWait; scriptWait = null; list.forEach(function (fn) { fn(ok); }); }
+    s.onload = function () { end(true); }; s.onerror = function () { end(false); };
+    root.document.head.appendChild(s);
+  }
+  function warmNear() {
+    if (typeof API.renterNearMapMode !== 'function' || (warm.mode && Date.now() - warm.at < 60000)) return;
+    warm.at = Date.now();
+    nearScript(function () { /* chi nap san, cho mapmode */ });
+    warm.mode = API.renterNearMapMode();
+    warm.mode.then(function (m) {
+      if (m && m.mode === 'dynamic' && m.key) nearScript(function (ok) { if (ok && root.TrueNestGmapNear) root.TrueNestGmapNear.load(m.key, function () { /* san sang cho createNear */ }); });
+    }, function () { /* createNear tu xu ly loi khi hoi lai */ });
+  }
+  function nearMode() {
+    var p = warm.mode; warm.mode = null;
+    return p && Date.now() - warm.at < 60000 ? p : API.renterNearMapMode();
+  }
   function createNear(host, o) {
     var t = o.t, lang = o.lang, state = { map: 'loading', pin: null, km: o.km || 2, other: false, msg: '', bad: false, results: [] }, alive = true, seq = 0;
     if (!root.document.getElementById('r3-near-css')) {
@@ -105,13 +133,12 @@
     }
     function useDynamic() {
       if (typeof API.renterNearMapMode !== 'function') { useStatic(); return; }
-      API.renterNearMapMode().then(function (m) {
+      nearMode().then(function (m) {
         if (!alive) return;
         if (!m || m.mode !== 'dynamic' || !m.key) { useStatic(); return; }
-        var G = root.TrueNestGmapNear;
-        function go() {
+        function go(ok) {
           if (!alive) return;
-          if (!root.TrueNestGmapNear) { useStatic(); return; }
+          if (!ok || !root.TrueNestGmapNear) { useStatic(); return; }
           root.TrueNestGmapNear.load(m.key, function (ok) {
             if (!alive) return;
             if (!ok) { useStatic(); return; }
@@ -123,11 +150,7 @@
             attachGm();
           });
         }
-        if (G) go();
-        else {
-          var s = root.document.createElement('script'); var lazy = root.document.querySelector('meta[name="tn-lazy-gmap-near"]'); s.src = (lazy && lazy.content) || '/static/v3/gmap-near.js'; s.onload = go; s.onerror = useStatic;
-          root.document.head.appendChild(s);
-        }
+        nearScript(go);
       }, function (error) { if (alive && error && error.status === 401 && o.onSession) o.onSession(error); else if (alive) useStatic(); });
     }
     function read(point) {
@@ -373,7 +396,7 @@
             { name: 'near', label: '', type: 'text' }] },
           { title: '', fields: [{ name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' }] },
           { title: '', fields: [
-            { name: 'min_price', label: t.edit_min_short, type: 'money' },
+            { name: 'min_price', label: t.edit_field_min_price || t.edit_min_short, type: 'money' },   /* RFORM5: «Ngan sach toi thieu» (chu da duyet) thay «Toi thieu» tran, khong ro cai gi */
             { name: 'lease_months', label: t.edit_field_lease, type: 'chips', options: pairs(options.lease_months, function (v) { return t['edit_lease_' + v]; }) },
             { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
             { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
@@ -421,11 +444,11 @@
       }
       mountForm();
     }
-    function load() {
+    function load(first) {
       if (formPage) { formPage.destroy(); formPage = null; }
       if (nearView) { nearView.destroy(); nearView = null; }
       shell('loading', R.state('loading') + '<p class="r3-lede" role="status">' + esc(text('create_loading') || text('edit_loading') || '…') + '</p>');
-      API.renterDraft().then(function (result) {
+      (first && typeof first.then === 'function' ? first : API.renterDraft()).then(function (result) {
         if (!alive) return; data = result; showData();
       }, function (error) {
         if (!alive) return;
@@ -434,9 +457,12 @@
       });
     }
     shell('loading', R.state('loading'));
+    /* RFORM5 09/12: ban nhap + ban do hoi song song voi texts (truoc: texts -> draft -> mapmode -> script -> Google, noi tiep tung vong mang). */
+    var firstDraft = API.renterDraft(); firstDraft.then(null, function () { /* load() tu xu ly loi */ });
+    warmNear();
     API.renterTexts().then(function (result) {
-      if (!alive) return; publicTexts = result && result.texts || {}; load();
-    }, function () { if (alive) load(); });
+      if (!alive) return; publicTexts = result && result.texts || {}; load(firstDraft);
+    }, function () { if (alive) load(firstDraft); });
     return {
       buttons: function () { return formPage ? formPage.buttons() : {}; },
       onShow: function () { if (formPage && formPage.onShow) formPage.onShow(); },
@@ -785,6 +811,7 @@
     }
 
     shell('edit_loading', R.state('loading'));
+    warmNear();   /* RFORM5: ban do hoi song song voi texts/request */
     API.renterTexts().then(function (result) {
       if (!alive) return;
       publicTexts = result && result.texts || {};
