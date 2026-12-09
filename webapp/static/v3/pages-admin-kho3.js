@@ -432,7 +432,7 @@
     });
     return out || '<p class="v3-adm-cap">Hai tin khớp hết các trường so sánh.</p>';
   }
-  /* ADMINWIDE 07/12 (Khanh chon cho iPad doc): dai «Nhom n/N ‹ ›» thay cot nhom o khung < 1200px; o >= 1200px an bang CSS. */
+  /* ADMINWIDE 07/12 (Khanh chon cho iPad doc): dai «Nhom n/N ‹ ›» thay cot nhom o khung < 1100px; o >= 1100px an bang CSS. */
   function stripHtml(a, b) {
     var gs = KR.groups || [], idx = -1;
     gs.forEach(function (g, i) { if (idx < 0 && (g.pairs || []).some(function (p) { return p.a === a && p.b === b; })) idx = i; });

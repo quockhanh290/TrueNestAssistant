@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
-  var esc = UI.esc;
+  var esc = UI.esc, T = UI.T || function (x) { return x; };   /* BROKER-EN: câu mới «Tìm khách hoặc môi giới» (Khanh duyệt 09/12) */
   var KHO = window.TrueNestV3Kho = window.TrueNestV3Kho || {};
 
   function ic(name, size) { return UI.ICON[name] ? UI.ICON[name](size || 18) : ''; }
@@ -111,7 +111,7 @@
   function pickPage(ctx) {
     var bid = ctx.params && ctx.params.bid ? unseg(ctx.params.bid) : '', q = '', timer = null;
     ctx.el.innerHTML = shell('<h1 class="v3-h1">Dòng thời gian</h1><p class="tl-sub">Xem từng bước của một cặp khách và môi giới. Chỉ đọc.</p>' +
-      '<label class="tl-search">' + ic('search', 20) + '<input type="search" class="tl-q" data-tl-q value="' + esc(q) + '" placeholder="Tìm khách, môi giới hoặc mã yêu cầu" autocomplete="off" aria-label="Tìm cặp"></label><div data-tl-list></div>');
+      '<label class="tl-search">' + ic('search', 20) + '<input type="search" class="tl-q" data-tl-q value="' + esc(q) + '" placeholder="' + esc(T('Tìm khách hoặc môi giới')) + '" autocomplete="off" aria-label="Tìm cặp"></label><div data-tl-list></div>');
     var box = ctx.el.querySelector('[data-tl-list]'), inp = ctx.el.querySelector('[data-tl-q]');
     var h = UI.load(box, function () { return API.adminTimelinePairs(q, bid); }, function (d) { return listHtml(d, q); }, {
       what: 'dòng thời gian', skeleton: SK_LIST, errorHtml: failHtml('dòng thời gian'),
