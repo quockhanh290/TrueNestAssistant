@@ -4,6 +4,7 @@ from contextlib import closing
 
 import db
 from account import admin_billing
+from db import deals as deals_mod
 from db import premium
 from db import vntime
 from db.brokers import broker_pronoun
@@ -85,7 +86,8 @@ def fee_overdue(now, path=None):
             order = dict(conn.execute("SELECT id, rowid FROM deals WHERE broker_id=?", (broker_id,)).fetchall())
         debts.sort(key=lambda r: (r.get("closed_at") or now, order.get(r.get("id"), 0)))
         days = int((now - debts[0]["closed_at"]) // DAY)
-        mark = 30 if days >= 30 else 7 if days >= 7 else None
+        grace = deals_mod.debt_grace_days(path)       # ADMINSETTINGS DEBT_GRACE_DAYS (was a fixed 7)
+        mark = 30 if days >= max(30, grace + 1) else grace if days >= grace else None
         if mark is None:
             continue
         oldest = debts[0]["id"]

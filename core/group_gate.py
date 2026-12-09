@@ -38,6 +38,7 @@ _clock = time.time
 _lock = threading.Lock()
 _cache = {}        # uid -> (allowed: bool, checked_at)
 _last_ok = {}      # uid -> last time Telegram confirmed membership
+_chat_seen = [None]  # the group id the two dicts above were filled for; a different id wipes them
 _notice_at = {}    # uid -> last refusal notice (bot / bridge), one per NOTICE_GAP
 _ops_warned = [False]
 
@@ -60,6 +61,7 @@ def reset_state():
     with _lock:
         _cache.clear()
         _last_ok.clear()
+        _chat_seen[0] = None
         _notice_at.clear()
         _drop_logged.clear()
         _excluded_memo.clear()
@@ -115,6 +117,11 @@ def _pre(uid):
         return True, False, None
     now = _clock()
     with _lock:
+        if _chat_seen[0] is not None and _chat_seen[0] != chat:
+            # GROUPGATE_CHAT_ID changed in Quan tri: answers (and the 24 h grace memory) belong to the old group
+            _cache.clear()
+            _last_ok.clear()
+        _chat_seen[0] = chat
         hit = _cache.get(uid)
     if hit is not None:
         allowed, at = hit
