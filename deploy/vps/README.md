@@ -41,8 +41,12 @@ Sau bước 5 lệnh in bảng dung lượng (`truenest-disk-guard report`); có
 Trước 06/12 mỗi lần deploy dừng cả hai cầu 10–17 giây (7 ngày: 81 lần Zalo, 79 lần WA, gần như toàn bộ trùng deploy).
 Nay `deploy.sh`, trước khi dừng dịch vụ, so các tệp mà cầu thật sự nạp giữa release cầu **đang chạy** (lấy theo thư mục
 làm việc của tiến trình) và release mới, bằng `deploy/vps/bridge_deps.py`:
-- tập tệp: tệp khởi động + mọi module Python nó import, bắc cầu (kể cả import trong hàm, `__import__`/`import_module`
-  với chuỗi hằng); với Zalo thêm mọi `zalo_bridge/*.js` (trừ `test_*.js`), `package.json`, `package-lock.json`;
+- tập tệp: tệp khởi động + mọi module Python nó import, bắc cầu. BRIDGEFIX 09/12: import ở mức module được theo ở mọi
+  tệp; import trong hàm (kể cả `__import__`/`import_module` chuỗi hằng) chỉ được theo ở tệp của chính cầu
+  (`whatsapp_bridge/*`, `zalo_bridge/*.py`, `bridge_save.py`, `bridge_numbers.py`). Lý do: trước đó tập = 357 tệp ~ cả bot
+  (`intake/pending_ask.py` import `feat_intake` trong hàm handler Telegram → `bot.py` → `webapp/server.py`), nên 93/90
+  lần dừng cầu trong 7 ngày (đo 09/12) vẫn xảy ra; nay còn ~103 tệp. Sửa này chỉ ở `bridge_deps.py` (chạy từ release mới),
+  không cần cài lại unit hay `deploy.sh` trên VPS; với Zalo thêm mọi `zalo_bridge/*.js` (trừ `test_*.js`), `package.json`, `package-lock.json`;
   cả hai thêm `requirements.txt`, `db/migrate.py`, unit systemd của cầu. Thừa thì chỉ khởi động lại như trước, không nguy.
 - giống hệt → cầu **không dừng**, chạy tiếp release cũ; dòng in: `cau zalo: giu (khong doi), chay tiep release <hash>`.
 - khác → dừng/khởi động như cũ; dòng in: `cau zalo: khoi dong lai (doi: <tối đa 5 tệp> ... tong N tep)`.
@@ -55,7 +59,7 @@ làm việc của tiến trình) và release mới, bằng `deploy/vps/bridge_de
 - Lùi bản (chạy lại với hash cũ) dùng cùng phép so: cầu chỉ khởi động lại nếu tệp cầu của bản cũ khác bản cầu đang chạy.
 - Cầu WA tự ghim đường dẫn import vào release thật (`realpath`), cầu Zalo vốn đã vậy (Node giải symlink của tệp chính),
   nên import muộn trong lúc chạy không lấy nhầm mã của release mới sau khi symlink đổi.
-- Đo 06/12 trên 100 commit main gần nhất: 41 commit đổi tệp của cầu → khoảng 6/10 lần deploy cầu được giữ.
+- Đo 06/12 (trước BRIDGEFIX, sai vì tính tập hẹp): 41/100 commit đổi tệp cầu. Đo 09/12 trên VPS: cả 4 lần deploy trong ngày đều khởi động lại cầu. Sau BRIDGEFIX, chạy `bridge_deps.py changed` trên 4 cặp release thật đó: 3/4 cặp được giữ (cặp còn lại đổi `db/pair_events.py`, tệp cầu nạp thật); 100 commit main: 26–30 commit đổi tập cầu (trước 58).
 - Cổng kiểm thật: deploy một commit không đụng tệp cầu, rồi
   `systemctl show -p ActiveEnterTimestamp truenest-zalo@staging truenest-wa@staging` phải giống trước deploy.
 

@@ -6,8 +6,12 @@ deploy.sh goi:  python bridge_deps.py changed <release dang chay> <release moi> 
 Them:           python bridge_deps.py files <release> <zalo|wa>   (liet ke tap tep, de kiem tay)
 
 Tap tep (thua hon thieu: thua chi lam cau khoi dong lai nhu truoc, thieu moi nguy):
-  - tep khoi dong + moi tep Python ma no import, bac cau (ca import trong ham, __import__("x"),
-    importlib.import_module("x") voi chuoi hang), tim trong thu muc cau truoc roi goc repo, lay MOI ung vien;
+  - tep khoi dong + moi tep Python ma no import, bac cau, tim trong thu muc cau truoc roi goc repo, lay MOI ung vien.
+    BRIDGEFIX 09/12: import o muc module (chay luc nap) duoc theo o MOI tep; import trong ham (ca __import__("x"),
+    importlib.import_module("x") voi chuoi hang) CHI duoc theo o tep cua chinh cau (BRIDGE_OWN) — vi cau goi ham do;
+    o tep khac (vd intake/pending_ask.py: `from intake import feat_intake` trong ham handler Telegram) cau khong goi
+    nen khong nap. Truoc do theo ca hai o moi tep -> tap 357 tep ~ ca bot (bot.py, webapp/server.py...), moi lan deploy
+    deu doi tap nay -> cau khoi dong lai 93/90 lan trong 7 ngay (do 09/12), BRIDGEKEEP khong giu duoc lan nao;
   - zalo: moi zalo_bridge/*.js tru test_*.js, package.json, package-lock.json (node_modules cai theo lock);
   - requirements.txt (venv dung chung: doi goi la doi ma cau dang chay);
   - db/migrate.py (deploy migrate DB trong luc cau duoc giu van chay; doi cach migrate thi cho cau chay ma moi);
@@ -38,15 +42,38 @@ BRIDGES = {
 }
 
 
-def _imported_names(path: str) -> list[tuple[str, int, list[str]]]:
-    """(ten module, muc tuong doi, cac ten sau 'import') cho moi lenh import trong tep."""
+# Tep cua chinh cau (tuong doi so voi goc repo): ham trong do duoc cau goi that -> import trong ham cung phai theo.
+BRIDGE_OWN_DIRS = ("whatsapp_bridge/", "zalo_bridge/")
+BRIDGE_OWN_FILES = ("bridge_save.py", "bridge_numbers.py")
+
+
+def _is_bridge_own(rel: str) -> bool:
+    return rel.startswith(BRIDGE_OWN_DIRS) or rel in BRIDGE_OWN_FILES
+
+
+_FUNC = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+
+
+def _walk(node: ast.AST, in_func: bool):
+    """(node, in_func): in_func = nam trong than ham (chi chay khi ham duoc goi)."""
+    for child in ast.iter_child_nodes(node):
+        inside = in_func or isinstance(child, _FUNC)
+        yield child, inside
+        yield from _walk(child, inside)
+
+
+def _imported_names(path: str, include_nested: bool = True) -> list[tuple[str, int, list[str]]]:
+    """(ten module, muc tuong doi, cac ten sau 'import') cho moi lenh import trong tep.
+    include_nested=False: bo import nam trong than ham (chi lay cac import chay luc nap module)."""
     try:
         with open(path, "rb") as f:
             tree = ast.parse(f.read(), filename=path)
     except (OSError, SyntaxError, ValueError):
         return []
     out = []
-    for node in ast.walk(tree):
+    for node, nested in _walk(tree, False):
+        if nested and not include_nested:
+            continue
         if isinstance(node, ast.Import):
             for a in node.names:
                 out.append((a.name, 0, []))
@@ -81,7 +108,8 @@ def py_closure(root: str, entries: list[str], bridge_dir: str) -> set[str]:
             continue
         seen.add(f)
         here = os.path.dirname(f)
-        for mod, level, names in _imported_names(f):
+        rel_f = os.path.relpath(f, root).replace(os.sep, "/")
+        for mod, level, names in _imported_names(f, include_nested=_is_bridge_own(rel_f)):
             found: list[str] = []
             if level:
                 base = here

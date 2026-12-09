@@ -258,7 +258,7 @@ def _text_session(data):
     elif state == "verify":
         first, todo = VERIFY_NOTICE, "Nên làm: xác thực trên điện thoại rồi quét QR lại."
     elif state == "kicked":
-        first, todo = f"Cầu Zalo bị ngắt (đăng nhập Zalo Web ở nơi khác?) — mã {data.get('code') or 'none'}.", "Nên làm: khởi động lại và ghép lại nếu cần."
+        first, todo = f"Cầu Zalo bị ngắt (đăng nhập Zalo Web ở nơi khác?) — mã {data.get('code') or 'none'}.", "Nên làm: khởi động lại cầu (cầu không tự nối lại để khỏi đá Zalo Web đang mở nơi khác); ghép lại nếu cần."
     else:
         first, todo = f"Cầu Zalo chưa ghép tài khoản ở {env}.", "Nên làm: quét mã để ghép tài khoản."
     return _parts(first, "Nếu bỏ mặc: tin Zalo sẽ không được chuyển tiếp.", todo)
@@ -333,6 +333,11 @@ ACTIONS = {
                           op == "restart")
     for signal in ("bridge_conn", "bridge_session", "bridge_service") for op in ("restart", "logs")
 }
+# BRIDGEFIX 09/12 (cau moi, cho Khanh duyet): Zalo chi cho MOT phien web; khoi dong lai cau nối lai phien do va da Zalo Web
+# dang mo noi khac. Hai tin Zalo (mat ket noi, mat phien/bi da) hoi lai voi cau nay truoc khi chay.
+ZALO_RESTART_TAIL = "Zalo chỉ cho một phiên web: nếu Zalo Web đang mở ở nơi khác, phiên đó sẽ bị đăng xuất. Không hoàn tác được."
+for _signal in ("bridge_conn", "bridge_session"):
+    ACTIONS[(_signal, "restart")]["confirm_tail"] = ZALO_RESTART_TAIL
 ACTIONS[("bridge_tunnel", "done")] = _action(_done, False, keep=False)
 
 
