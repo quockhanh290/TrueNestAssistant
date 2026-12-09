@@ -190,11 +190,13 @@ REGISTRY: dict[str, Spec] = {
                              "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
                              max_len=32),
     # SHAREENTRY (Khanh 09/12): new renters one broker may bring into the renter bot from his /s/ pages per rolling 24 h.
-    # The default 20 is a proposal (not yet approved); label and help are working text.
-    "SHARE_START_DAILY_CAP": _s("int", 20, "renter", "Khách mới vào bot qua trang /s/ mỗi ngày",
-                                "Mỗi môi giới, trong 24 giờ, tối đa bấy nhiêu khách mới được vào bot khách bằng nút "
-                                "«Tạo yêu cầu thuê nhà» trên trang /s/ của môi giới đó. Quá số này, khách mới thứ "
-                                "tiếp theo không được vào bằng link ấy.", "khách", 1, 500),
+    # TERMS8 (Điều 8.5): over the cap the renter still enters and creates a request; only the source is not written.
+    # The default 20 is a proposal (not yet approved); label and help are working text (chờ duyệt).
+    "SHARE_START_DAILY_CAP": _s("int", 20, "renter", "Yêu cầu được báo trước qua trang /s/ mỗi ngày",
+                                "Mỗi môi giới, trong 24 giờ, được báo trước tối đa bấy nhiêu yêu cầu mới từ khách vào "
+                                "bot qua trang /s/ của mình. Quá số này, khách vẫn vào bot và tạo yêu cầu, nhưng môi "
+                                "giới đó không được báo trước. Số này hiện trong Điều khoản (điều 8.5). Chữ chờ duyệt.",
+                                "yêu cầu", 1, 500),
     "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
                                  "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
                                  legacy=("db.lead_priority", "BROKERS_PER_ROUND")),

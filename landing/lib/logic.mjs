@@ -3,7 +3,7 @@
 
 export const NUMBER_FIELDS = ['premium_price_vnd', 'trial_days', 'fee_rate_pct', 'fee_window_days', 'debt_grace_days',
   'listing_rate_free_per_hour', 'listing_rate_premium_per_hour', 'photo_daily_cap', 'send_max_listings',
-  'broadcast_daily_limit', 'broadcast_weekly_limit', 'broadcast_cooldown_hours'];
+  'broadcast_daily_limit', 'broadcast_weekly_limit', 'broadcast_cooldown_hours', 'source_daily_cap'];
 export const TEXT_FIELDS = ['terms_effective_date', 'terms_pending_date', 'terms_pending_changes'];   // TERMSYNC 08/12
 export const PHASES = ['broker_trial', 'renter_trial', 'open'];
 

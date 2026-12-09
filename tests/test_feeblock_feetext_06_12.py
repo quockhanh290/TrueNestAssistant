@@ -16,13 +16,17 @@ ADMIN = 1
 A, B = 8101, 8102
 
 C11_VI = ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
-          "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.")
-C12_VI = "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị."
-C23_VI = "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí."
+          "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. "
+          "Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của anh/chị, trở thành khách của "
+          "TrueNest; phí chỉ phát sinh theo điều 8.7.")
+C12_VI = "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị. Xem thêm điều 8.7."
+C23_VI = "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí."
 C11_EN = ('A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client TrueNest '
-          'introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients.')
-C12_EN = 'The "introduction date" is the first date TrueNest passes the client\'s contact to you.'
-C23_EN = "Your own clients that you manage in the TrueNest system carry no fee."
+          'introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients. '
+          'A client who creates a request in the TrueNest bot, including through your home page, becomes a TrueNest '
+          'client; the fee arises only under article 8.7.')
+C12_EN = 'The "introduction date" is the first date TrueNest passes the client\'s contact to you. See also article 8.7.'
+C23_EN = "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
 
 
 @pytest.fixture
@@ -44,19 +48,19 @@ def test_articles_carry_the_approved_sentences_and_nothing_else_moved():
     assert vi[0] == C11_VI and vi[1] == C12_VI and en[0] == C11_EN and en[1] == C12_EN
     assert vi[4] == "Giao dịch chốt sau 90 ngày thì không tính phí." and vi[5] == C23_VI
     assert en[4] == "A transaction closed after 90 days is not charged." and en[5] == C23_EN
-    assert len(vi) == len(en) == 19      # 17 before + the new 2.3 in each language
-    assert _clauses("vi", "bạn")[5] == "Khách của cá nhân bạn được quản lý thông qua hệ thống TrueNest không bị tính phí."
+    assert len(vi) == len(en) == 31      # 17 before + the new 2.3 + the 12 clauses of article 8, in each language
+    assert _clauses("vi", "bạn")[5] == "Khách bạn tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho bạn không bị tính phí."
 
 
 def test_base_fee_version_raised_and_old_base_rows_do_not_count(db):
-    assert broker_terms.CURRENT_VERSION == "2026-12-06"
+    assert broker_terms.CURRENT_VERSION == "2026-12-10"
     with connect(db) as conn:
         conn.execute(broker_terms._FEE_VERSIONS_SCHEMA.strip().rstrip(";"))
         conn.execute("INSERT INTO fee_terms_versions (version, rate, window_days, created_at, actor_id, audit_id) VALUES ('2026-12-01.f1', 0.25, 90, 1.0, 1, NULL)")
         conn.commit()
-    assert broker_terms.current_version(db) == "2026-12-06"
+    assert broker_terms.current_version(db) == "2026-12-10"
     settings.set("TRUENEST_FEE_RATE", 0.2, actor=ADMIN, path=db)
-    assert broker_terms.current_version(db) == "2026-12-06.f1"
+    assert broker_terms.current_version(db) == "2026-12-10.f1"
 
 
 def test_legacy_consent_row_needs_a_new_row_after_the_text_change(db):
@@ -73,7 +77,7 @@ def test_legacy_consent_row_needs_a_new_row_after_the_text_change(db):
     with connect(db) as conn:
         rows = conn.execute("SELECT fee_version FROM broker_consent WHERE broker_id=? AND doc='tos' ORDER BY rowid",
                             (A,)).fetchall()
-    assert [r[0] for r in rows] == [None, "2026-12-06"]
+    assert [r[0] for r in rows] == [None, "2026-12-10"]
     assert broker_terms.has_accepted(A, path=db) is True
 
 
@@ -86,4 +90,4 @@ def test_startup_queues_one_fee_notice_per_old_fee_acceptor(db):
     consent.detect_version_change(path=db)
     with connect(db) as conn:
         rows = [json.loads(r[0]) for r in conn.execute("SELECT payload FROM outbox_notifications WHERE ntype='consent_fee'")]
-    assert rows == [{"broker_id": A, "fee_version": "2026-12-06"}]
+    assert rows == [{"broker_id": A, "fee_version": "2026-12-10"}]

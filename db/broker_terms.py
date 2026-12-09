@@ -20,7 +20,7 @@ from .core import _now, connect
 # FEETEXT 06/12: raised from "2026-12-01" because the article text changed (Khanh's approved table, article 6:
 # every change is a new version). Generated fee versions are "<CURRENT_VERSION>.fN"; rows of an older base no
 # longer count, so raising the base starts a fresh series.
-CURRENT_VERSION = "2026-12-06"
+CURRENT_VERSION = "2026-12-10"
 LEGACY_FEE_VERSION = "2026-12-01"     # base in force before FEEVERSION: broker_consent rows with fee_version NULL
 RULE_MARK = "terms_rule"      # ops_counters mark: the moment the terms rule was switched on (see rule_since)
 
@@ -272,7 +272,14 @@ def numbers(path=None):
     price = int(settings.get("PREMIUM_PRICE_VND", path=path))
     return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
             "grace_days": debt_grace_days(path), "premium_price_vnd": price,
-            "premium_text": f"{price:,}".replace(",", ".") + " ₫"}
+            "premium_text": f"{price:,}".replace(",", ".") + " ₫",
+            "source_daily_cap": _source_cap(path)}
+
+
+def _source_cap(path=None):
+    """TERMS8: the daily cap of «notified first» requests (Điều 8.5) = SHARE_START_DAILY_CAP, live like the other limits."""
+    from . import settings
+    return int(settings.get("SHARE_START_DAILY_CAP", path=path))
 
 
 def numbers_for_values(values, path=None):
@@ -280,7 +287,8 @@ def numbers_for_values(values, path=None):
     price = int(values["PREMIUM_PRICE_VND"])
     return {"rate_text": f"{float(values['TRUENEST_FEE_RATE']) * 100:g}".replace(".", ",") + "%",
             "window_days": int(values["TRUENEST_FEE_WINDOW_DAYS"]), "grace_days": int(values["DEBT_GRACE_DAYS"]),
-            "premium_price_vnd": price, "premium_text": f"{price:,}".replace(",", ".") + " ₫"}
+            "premium_price_vnd": price, "premium_text": f"{price:,}".replace(",", ".") + " ₫",
+            "source_daily_cap": _source_cap(path)}
 
 
 def numbers_for_version(version, path=None):
@@ -300,7 +308,8 @@ def numbers_for_version(version, path=None):
         settings._invalidate(path)
         return numbers(path)
     pct_text = f"{float(row[0]) * 100:g}".replace(".", ",") + "%"
-    return {"rate_text": pct_text, "window_days": int(row[1]), "grace_days": debt_grace_days(path)}
+    return {"rate_text": pct_text, "window_days": int(row[1]), "grace_days": debt_grace_days(path),
+            "source_daily_cap": _source_cap(path)}
 
 
 def version_info(version, path=None):
@@ -346,20 +355,24 @@ def _address(text, pronoun=None):
 
 
 def articles(path=None, lang="vi", pronoun=None, nums=None):
-    """The seven articles, word for word (Khanh 01/12; the address is the broker's own word when `pronoun` is given, else the template "anh/chị"): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
+    """The eight articles, word for word (Khanh 01/12; the address is the broker's own word when `pronoun` is given, else the template "anh/chị"): [{"n", "title", "clauses": [{"n": "1.1", "text"}]}]."""
     n = nums or numbers(path)
     rate, win, grace = n["rate_text"], n["window_days"], n["grace_days"]
+    cap = n["source_daily_cap"] if n.get("source_daily_cap") is not None else _source_cap(path)
     raw = [
         ("Định nghĩa", [
             "«Khách TrueNest» là khách giao dịch với <<pn>> thông qua hệ thống TrueNest, tức khách do TrueNest giới "
-            "thiệu. Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
-            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho <<pn>>.",
+            "thiệu. Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. "
+            "Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của <<pn>>, trở thành khách "
+            "của TrueNest; phí chỉ phát sinh theo điều 8.7.",
+            "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho <<pn>>. "
+            "Xem thêm điều 8.7.",
             "«Giao dịch» là hợp đồng thuê mà <<pn>> chốt với khách TrueNest, cho bất kỳ căn nào."]),
         ("Phí và cách tính", [
             f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest "
             f"phí bằng {rate} hoa hồng <<pn>> nhận được.",
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
-            "Khách của cá nhân <<pn>> được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+            "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu "
             "khách từ hệ thống TrueNest."]),
         ("Ghi giao dịch trung thực", [
@@ -381,20 +394,51 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             "Điều khoản có hiệu lực từ lúc <<pn>> bấm «Tôi đồng ý», và áp dụng cho khách TrueNest giới thiệu từ "
             "thời điểm đó.",
             "<<Pn>> xem lại điều khoản bất cứ lúc nào trong Cài đặt."]),
+        ("Yêu cầu của khách tạo từ trang giới thiệu căn", [
+            "Trang giới thiệu căn <<pn>> gửi có thể kèm hàng «Xem danh mục cho thuê của môi giới này» và nút "
+            "«Tạo yêu cầu thuê nhà». Nút này mở bot khách của TrueNest.",
+            "Khi khách bấm tạo yêu cầu thuê nhà trong bot, kể cả khi vào bot từ trang giới thiệu căn của <<pn>>, "
+            "khách đó trở thành khách của TrueNest, không phải khách của cá nhân <<pn>>.",
+            "Nếu khách vào bot qua trang giới thiệu căn của <<pn>> còn hạn, TrueNest ghi <<pn>> là «môi giới nguồn» "
+            "của yêu cầu ngay lúc khách tạo yêu cầu, và báo yêu cầu cho <<pn>> đầu tiên trong hệ thống, trước cả "
+            "môi giới Premium.",
+            "Báo trước chỉ là thứ tự báo, không phải độc quyền và không làm khách thành khách của <<pn>>. Các vòng "
+            "sau TrueNest vẫn gửi yêu cầu cho môi giới khác có căn hợp, như với mọi khách.",
+            f"Mỗi môi giới được báo trước tối đa {cap} yêu cầu mới mỗi ngày. Quá số này, khách vẫn tạo được yêu cầu "
+            "nhưng <<pn>> không được báo trước.",
+            "Phí giới thiệu khách (điều 2) tính trên giao dịch của môi giới chốt giao dịch đó, kể cả khi người chốt "
+            "là môi giới nguồn. Nếu môi giới khác chốt khách có nguồn là <<pn>>, <<pn>> không nhận khoản nào và không "
+            "phải trả khoản nào cho giao dịch đó. Ngược lại, môi giới khác cũng không nhận gì từ giao dịch <<pn>> chốt.",
+            f"Phí chỉ tính khi TrueNest đã chuyển liên hệ của khách cho <<pn>> và <<pn>> chốt giao dịch với chính "
+            f"khách đó trong {win} ngày kể từ lần đầu TrueNest chuyển liên hệ của khách này cho <<pn>>. Được báo "
+            "trước là môi giới nguồn không phải là chuyển liên hệ và không làm phát sinh phí. TrueNest không xét "
+            "khách đó đã quen với <<pn>> từ trước hay chưa.",
+            "TrueNest không chia, không chuyển và không giữ hộ hoa hồng giữa các môi giới. Nếu các môi giới tự thoả "
+            "thuận chia hoa hồng, đó là việc riêng của họ và không liên quan TrueNest.",
+            "Khách tự chọn môi giới để xin xem căn và để giao dịch. Khách xin xem căn của môi giới nào thì yêu cầu "
+            "xem đó tới môi giới ấy, không phụ thuộc môi giới nguồn.",
+            "Khách đặt lịch xem ngay trên trang giới thiệu căn của <<pn>> thì chỉ <<pn>> nhận lịch đó.",
+            "TrueNest không phân xử tranh chấp hoa hồng hay khách giữa các môi giới, ngoài các quy tắc trong điều "
+            "này. Dữ liệu nguồn và lịch sử gửi khách TrueNest ghi lại là bản ghi của hệ thống, không phải bằng "
+            "chứng về thoả thuận giữa các môi giới.",
+            "Quyền được báo trước chỉ áp dụng khi <<pn>> đang được nhận khách TrueNest theo điều 5 (không quá hạn "
+            "phí) và đã đồng ý phiên bản điều khoản hiện hành."]),
     ]
     if lang == "en":
         raw = [
             ("Definitions", [
                 'A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client '
                 'TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest '
-                'clients.',
-                "The \"introduction date\" is the first date TrueNest passes the client's contact to you.",
+                'clients. A client who creates a request in the TrueNest bot, including through your home page, '
+                'becomes a TrueNest client; the fee arises only under article 8.7.',
+                "The \"introduction date\" is the first date TrueNest passes the client's contact to you. "
+                "See also article 8.7.",
                 'A "transaction" is a rental agreement you close with a TrueNest client for any home.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
                 f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
                 f"A transaction closed after {win} days is not charged.",
-                "Your own clients that you manage in the TrueNest system carry no fee.",
+                "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
                 "The fee applies to every plan, including Free and Premium. The current Premium plan does not "
                 "include TrueNest client introductions."]),
             ("Accurate transaction records", [
@@ -414,6 +458,36 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             ("Effect", [
                 'These terms take effect when you tap "I agree" and apply to clients introduced after that time.',
                 "You can review these terms at any time in Settings."]),
+            ("Requests created from a home page", [
+                'The home page you send may include a row "See this agent\'s rentals" and a button "Create a rental '
+                'request". The button opens the TrueNest client bot.',
+                "When a client creates a rental request in the bot, including when they enter from your home page, "
+                "that client becomes a TrueNest client, not your own client.",
+                'If the client enters the bot through your home page while its link is valid, TrueNest records you as '
+                'the "source agent" of the request at the moment the client creates it, and notifies you of the '
+                "request first in the system, ahead of Premium agents.",
+                "Being notified first is only an order of notice. It is not exclusive and does not make the client "
+                "yours. In later rounds TrueNest still sends the request to other agents who have a matching home, as "
+                "with every client.",
+                f"Each agent is notified first for at most {cap} new requests a day. Beyond that, the client can "
+                "still create a request but you are not notified first.",
+                "The fee (article 2) is counted on the deal of the agent who closes it, including when that agent is "
+                "the source agent. If another agent closes a client whose source is you, you receive nothing and owe "
+                "nothing for that deal. Likewise no other agent receives anything from a deal you close.",
+                f"The fee applies only when TrueNest has passed the client's contact to you and you close a deal with "
+                f"that same client within {win} days of the first time TrueNest passed that client's contact to you. "
+                "Being notified first as source agent is not a contact transfer and creates no fee. TrueNest does not "
+                "check whether you already knew the client before.",
+                "TrueNest does not split, pass on or hold commission between agents. If agents agree to share "
+                "commission, that is their own arrangement and does not involve TrueNest.",
+                "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's "
+                "home goes to that agent, whatever the source agent is.",
+                "A client who books a viewing directly on your home page books only with you.",
+                "TrueNest does not arbitrate commission or client disputes between agents, beyond the rules in this "
+                "article. The source and sending history TrueNest records are the system's record, not proof of any "
+                "agreement between agents.",
+                "The right to be notified first applies only while you can receive TrueNest clients under article 5 "
+                "(no overdue fee) and have accepted the current terms version."]),
         ]
     return [{"n": i, "title": title, "clauses": [{"n": f"{i}.{j}", "text": _address(text, pronoun)} for j, text in enumerate(clauses, 1)]}
             for i, (title, clauses) in enumerate(raw, 1)]

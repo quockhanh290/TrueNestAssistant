@@ -172,7 +172,8 @@ def _pre(uid, start_arg=None):
         return True, False, None
     if start_arg and str(start_arg).startswith("s_"):
         # SHAREENTRY 09/12: the /s/ page's «Tạo yêu cầu thuê nhà» button. A live token of a broker inside the test group
-        # gives the broker-link pass (and the source); over the broker's daily cap or a bad token it is a bare /start.
+        # gives the broker-link pass (and the source); over the broker's daily cap the pass is still given but no source is
+        # written (TERMS8, Điều 8.5); a bad token is a bare /start.
         from db import share_entry
         try:
             if share_entry.grant(uid, start_arg):
