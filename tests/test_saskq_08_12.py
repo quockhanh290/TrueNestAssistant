@@ -366,5 +366,29 @@ class BotText(Base):
         self.assertFalse(asyncio.run(f.on_text(plain, None, "xin chào")))
 
 
+class InviteButton(Base):
+    def test_invite_button_callback_answers_the_guest_with_the_approved_line(self):
+        from broker_clients import feat_share_questions as f
+        token, (lid,) = self.link()
+        qid = self.ask(token, lid, preset="Q3")[0]["item"]["id"]
+        sent, answered = [], []
+
+        async def send_message(**kw):
+            sent.append(kw["text"])
+        async def answer():
+            answered.append(1)
+        query = SimpleNamespace(data="shq:invite:" + qid, from_user=SimpleNamespace(id=BROKER), answer=answer)
+        ctx = SimpleNamespace(bot=SimpleNamespace(send_message=send_message))
+        asyncio.run(f.callback(SimpleNamespace(callback_query=query), ctx))
+        self.assertEqual(sent, [f.DONE_TEXT])
+        self.assertEqual(self.row(qid)["answer_vi"], "Câu này môi giới sẽ trả lời trực tiếp khi bạn xem nhà. "
+                         "Bạn thêm căn này vào danh sách xem và đặt giờ nhé.")
+        sent.clear()
+        asyncio.run(f.callback(SimpleNamespace(callback_query=query), ctx))     # second press: already answered
+        self.assertEqual(sent, [f.ALREADY_TEXT])
+        out, _ = api.handle_questions(token, {"ids": [qid], "lang": "en"}, "1.1.1.1")
+        self.assertEqual(out["items"][0]["status"], "answered")
+
+
 if __name__ == "__main__":
     unittest.main()

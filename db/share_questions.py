@@ -85,7 +85,7 @@ TEXT = {
         "untranslated": "Chưa dịch được, đây là nguyên văn của môi giới.",
         "rate": "{You} thao tác quá nhanh, vui lòng thử lại sau ít phút.",
         "failed": "Chưa gửi được, {you} thử lại sau ít phút nhé.",
-        "invite": "Câu này môi giới sẽ trả lời trực tiếp khi {you} xem nhà. {You} chọn căn này và đặt giờ xem nhé.",
+        "invite": "Câu này môi giới sẽ trả lời trực tiếp khi {you} xem nhà. {You} thêm căn này vào danh sách xem và đặt giờ nhé.",
     },
     "en": {
         "sent": "Sent. When the agent replies, the answer will show on this page. Come back to this link any time to see it.",   # (N)
@@ -102,7 +102,7 @@ TEXT = {
         "untranslated": "We couldn't translate this yet; here is the agent's original reply.",
         "rate": "You're going too fast. Please try again in a few minutes.",                                                  # (N)
         "failed": "Couldn't send. Please try again in a few minutes.",
-        "invite": "The agent will answer this in person when you view the home. Pick this home and book a viewing time.", # (N)
+        "invite": "The agent will answer this in person at the viewing. Add this home to your viewing list and pick a time.",
     },
 }
 
