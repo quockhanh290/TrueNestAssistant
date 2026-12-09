@@ -1,0 +1,22 @@
+/* MẪU SỬA Quản trị khổ rộng 09/12 — chưa phải code. Nối vào cuối wide3.css; kèm đổi điểm ngắt 1200→1100 / 1199→1099 trong shell3.css + wide3.css. */
+
+/* (4) 15 màn cấu hình + đánh giá + nhật ký thay đổi: cột hẹp 640px, căn trái cùng lề tiêu đề (nhãn và giá trị gần nhau) */
+html[data-shell="wide"][data-admin] section.view.view[data-pane="main"]:has(>:is(.v3-adm-group,.v3-adm-revone,.v3-adm-rev,.v3-adm-log))>:not(.tn-page-header){max-width:640px;margin-left:0;margin-right:auto}
+html[data-shell="wide"][data-admin] section.view.view[data-pane="main"]:has(>:is(.v3-adm-group,.v3-adm-revone,.v3-adm-rev,.v3-adm-log))>.tn-page-header{padding-left:16px;padding-right:16px}
+
+/* (5) chữ cụt: cho xuống dòng thay vì cắt */
+html[data-shell="wide"][data-admin] .tl-pill{white-space:normal;max-width:100%;border-radius:12px;text-align:left;line-height:16px;padding:3px 8px}
+html[data-shell="wide"][data-admin] .tl-row__b{min-width:0}
+html[data-shell="wide"][data-admin] section.view[data-pane="list"] .adm-brokers__name{white-space:normal;overflow:visible;text-overflow:clip}
+html[data-shell="wide"][data-admin] section.view[data-pane="list"] .adm-brokers__line{white-space:normal;overflow:visible;text-overflow:clip}
+html[data-shell="wide"][data-admin] section.view[data-pane="list"] .adm-brokers__chips{flex-wrap:wrap;overflow:visible}
+html[data-shell="wide"][data-admin] .adm-ops__rel b{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* (6) màn trống: khối trạng thái giữa vùng nhìn, nút nằm dưới chữ (nút Tạo mã QR chuyển từ đầu trang xuống đây) */
+html[data-shell="wide"][data-admin] section.view[data-pane="main"] .tn-page:has(.msg){min-height:calc(100vh - 140px);display:flex;flex-direction:column;justify-content:center}
+html[data-shell="wide"][data-admin] section.view[data-pane="main"] .tn-page:has(.msg) .msg{margin:0 auto}
+
+/* (3) Tổng quan ở khung 1100–1279 giữ 3 cột như 1280; giá trị dài «5 nhóm chờ chấm» xuống 2 dòng nhỏ bên phải để dòng Kho không thành 6 dòng chữ */
+@media (min-width:1100px) and (max-width:1279px){
+  html[data-shell="wide"][data-admin] .v3-adm-hub .tn-row__val{white-space:normal;max-width:70px;text-align:right;line-height:15px}
+}

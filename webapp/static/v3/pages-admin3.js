@@ -295,10 +295,12 @@
       if (status === 'pairing') startPoll(); else stopPoll();
       App.refreshChrome();
     }
+    /* ADMINWIDE-FIX 09/12: ở khổ rộng nút nằm dưới chữ (CSS ẩn nút này ở khổ hẹp và ẩn nút đầu trang ở khổ rộng). */
+    function zaloAct(label) { return '<button type="button" class="tn-btn tn-btn--soft v3-adm-zalo-act" data-zalo-act>' + esc(label) + '</button>'; }
     function render(d) {
       status = d.status;
       if (status === 'paired') return stateBlock('userCheck', 'Đã kết nối', 'Cầu Zalo đang nhận tin từ tài khoản Zalo phụ.');
-      if (status === 'offline') return stateBlock('smartphone', 'Cầu Zalo chưa chạy', 'Không nối được tới dịch vụ cầu Zalo. Kiểm tra dịch vụ trên máy chủ rồi thử lại.');
+      if (status === 'offline') return stateBlock('smartphone', 'Cầu Zalo chưa chạy', 'Không nối được tới dịch vụ cầu Zalo. Kiểm tra dịch vụ trên máy chủ rồi thử lại.', zaloAct('Thử lại'));
       if (status === 'pairing') {
         if (!d.qr_png_b64) return stateBlock('scanText', 'Đang tạo mã…', 'Mã QR sẽ hiện ở đây trong vài giây.');
         return '<div class="v3-adm-qr" style="text-align:center;padding:16px 0">' +
@@ -306,7 +308,7 @@
           '<p class="v3-adm-sub">Hết hạn sau ' + nf.format(d.expires_in_s || 0) + ' giây</p></div>' +
           hint('Mở Zalo trên điện thoại tài khoản phụ › Quét mã.', 'smartphone');
       }
-      return stateBlock('smartphone', status === 'failed' ? 'Chưa ghép được' : 'Chưa kết nối', status === 'failed' ? 'Mã hết lượt hoặc đăng nhập lỗi. Bấm Tạo mã QR để thử lại.' : 'Bấm Tạo mã QR rồi quét bằng Zalo trên điện thoại tài khoản phụ.');
+      return stateBlock('smartphone', status === 'failed' ? 'Chưa ghép được' : 'Chưa kết nối', status === 'failed' ? 'Mã hết lượt hoặc đăng nhập lỗi. Bấm Tạo mã QR để thử lại.' : 'Bấm Tạo mã QR rồi quét bằng Zalo trên điện thoại tài khoản phụ.', zaloAct('Tạo mã QR'));
     }
     h = UI.load(box, function () { return API.adminZaloQr(); }, render, {
       what: 'cầu Zalo', skeleton: skeleton(2), errorHtml: failHtml('cầu Zalo'),
@@ -320,6 +322,10 @@
         .then(function () { busy = false; App.refreshChrome(); });
     }
     function retry() { PF.haptic.tap(); h.reload().catch(function () {}); }
+    box.addEventListener('click', function (ev) {
+      if (!ev.target.closest('[data-zalo-act]')) return;
+      if (status === 'offline') retry(); else create();
+    });
     return {
       buttons: function () {
         if (status === 'unpaired' || status === 'failed') return { main: { text: 'Tạo mã QR', loading: busy, onClick: create } };
