@@ -95,6 +95,8 @@
         if (asked && (!result.request || result.request.id !== asked)) { forget(); wanted = ''; }
         else if (asked && (result.requests || []).length >= 2) PF.prefSet(PICK_KEY, asked);
         data = result; paint();
+        /* RENTSPEED 09/12: man Yeu cau la hanh dong chinh tu trang chu: hoi san du lieu + chu de bam vao la co (one-shot 20 s). */
+        try { var reqRow = (data.rows || []).filter(function (r) { return r.kind === 'request'; })[0]; if (reqRow && reqRow.path && API.prefetchRenter) API.prefetchRenter(reqRow.path); } catch (e) { /* di duong thuong */ }
       }, function (error) {
         if (!alive || silent === true) return;
         if (error.status === 404 && asked) { forget(); wanted = ''; load(); return; }

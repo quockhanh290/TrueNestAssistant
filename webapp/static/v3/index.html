@@ -13,6 +13,11 @@
   Đường dẫn tuyệt đối /static/v2/... vì trang này được phục vụ ở nhiều đường dẫn sâu.
 -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- RENTSPEED 09/12: phong khung dau (chu 400/500/600 + so Space Grotesk, tap ky tu latin); URL giong het @font-face (khong ?v=). Tap vietnamese/latin-ext nap khi can. -->
+<link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-400-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-500-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-600-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/space-grotesk-700-latin.woff2" crossorigin>
 <link rel="stylesheet" href="/static/v3/tokens.css">
 <link rel="stylesheet" href="/static/v2/renter.css">
 <link rel="stylesheet" href="/static/v2/app2.css">
@@ -22,17 +27,13 @@
 <link rel="stylesheet" href="/static/v2/debrief.css">
 <link rel="stylesheet" href="/static/v2/kho.css">
 <link rel="stylesheet" href="/static/v2/me.css">
-<link rel="stylesheet" href="/static/v2/admin.css">
 <link rel="stylesheet" href="/static/shared/day-picker.css">
 <link rel="stylesheet" href="/static/v3/schedule3.css">
 <link rel="stylesheet" href="/static/v3/outcome3.css">
-<link rel="stylesheet" href="/static/v3/pay3.css">
-<link rel="stylesheet" href="/static/v3/credit3.css">
-<link rel="stylesheet" href="/static/v3/sponsor3.css">
-<link rel="stylesheet" href="/static/v3/terms3.css">
-<link rel="stylesheet" href="/static/v3/adminbrokers3.css">
-<link rel="stylesheet" href="/static/v3/adminops3.css">
-<link rel="stylesheet" href="/static/v3/pilotbug3.css">
+<!-- RENTSPEED 09/12: CSS chi cua moi gioi/quan tri nam trong template (khong tai, may chu van them ?v=); loader chen lai
+     dung cho cu (A truoc day-picker.css, B truoc v3.css) khi khong phai man khach. -->
+<template id="tn-broker-css-a"><link rel="stylesheet" href="/static/v2/admin.css"></template>
+<template id="tn-broker-css-b"><link rel="stylesheet" href="/static/v3/pay3.css"><link rel="stylesheet" href="/static/v3/credit3.css"><link rel="stylesheet" href="/static/v3/sponsor3.css"><link rel="stylesheet" href="/static/v3/terms3.css"><link rel="stylesheet" href="/static/v3/adminbrokers3.css"><link rel="stylesheet" href="/static/v3/adminops3.css"><link rel="stylesheet" href="/static/v3/pilotbug3.css"></template>
 <link rel="stylesheet" href="/static/v3/v3.css">
 <link rel="stylesheet" href="/static/v3/renter3.css">
 <link rel="stylesheet" href="/static/v3/wide3.css">
@@ -65,22 +66,6 @@
 <link rel="preload" as="script" href="/static/v2/pages-debrief.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/pages-dealcheck.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/pages-kho.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin-brokers3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pilot-rows3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin-pilot3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-pilotbug3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-support.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin-ops3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin-timeline3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-admin-kho3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-dupupdate.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-xboard.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-post3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-pay.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-credit.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-sponsor.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
-<link rel="preload" as="script" href="/static/v3/pages-terms.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 </head>
 <body>
 <main class="app" id="app"><section class="tn-form" role="status" data-load-pending>TrueNest…</section></main>
@@ -175,9 +160,24 @@
   var RENTER_PATHS = /^\/(me|offers|schedule|booked|history|kept|contacts|debrief|request|kho|deal)(\/|$)/;
   var skip = {}, renterMode = false;
   function baseName(source) { return source.split('?')[0].split('/').pop().replace(/\.js$/, ''); }
+  /* RENTSPEED 09/12: CSS cua moi gioi/quan tri chi chen khi khong phai man khach, dung cho cu trong cascade; render cho CSS xong (toi da 2,5 s). */
+  var brokerSheets = [];
+  function insertBrokerCss(id, beforeSelector) {
+    var tpl = document.getElementById(id);
+    if (!tpl || !tpl.content) return;
+    var frag = tpl.content.cloneNode(true);
+    Array.prototype.forEach.call(frag.querySelectorAll('link'), function (link) {
+      brokerSheets.push(new Promise(function (resolve) { link.onload = link.onerror = function () { resolve(); }; }));
+    });
+    document.head.insertBefore(frag, document.head.querySelector(beforeSelector));
+  }
   function chooseSet() {
     var renter = false;
     try { renter = RENTER_PATHS.test(TrueNestPlatform.path()); } catch (e) { renter = false; }
+    if (!renter) {
+      insertBrokerCss('tn-broker-css-a', 'link[href^="/static/shared/day-picker.css"]');
+      insertBrokerCss('tn-broker-css-b', 'link[href^="/static/v3/v3.css"]');
+    }
     BROKER_ONLY.forEach(function (name) {
       if (renter) { renterMode = true; skip[name] = true; return; }
       sources.forEach(function (source) {
@@ -269,6 +269,7 @@
   }
 
   if (await loadSources()) {
+    if (brokerSheets.length) await Promise.race([Promise.all(brokerSheets), wait(2500)]);
     app.innerHTML = '';
     TrueNestPlatform.init();
     TrueNestStatusBanner.start(app);
