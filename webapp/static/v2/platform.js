@@ -180,7 +180,9 @@
   /* Telegram nhận mã hex cho màu thanh đầu/nền/thanh đáy; lấy màu nền cố định của scheme hiện tại từ token. */
   function applyTheme() {
     var t = tg(), el = doc.documentElement, scheme;
-    if (inTelegram()) {
+    if (root.TrueNestEarly && root.TrueNestEarly.scheme) {
+      scheme = root.TrueNestEarly.scheme();   /* platform-early.js: cung mot ham da dat data-scheme luc man cho */
+    } else if (inTelegram()) {
       scheme = t.colorScheme === 'light' ? 'light' : 'dark';
     } else {
       scheme = (root.matchMedia && root.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';

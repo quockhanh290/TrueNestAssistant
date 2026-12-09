@@ -13,31 +13,75 @@
   Đường dẫn tuyệt đối /static/v2/... vì trang này được phục vụ ở nhiều đường dẫn sâu.
 -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- MANCHO 09/12: dat data-scheme (sang/toi) ngay tu dau, truoc CSS lon; lop boc nen tang, platform.js dung lai. -->
+<script src="/static/v2/platform-early.js"></script>
 <!-- RENTSPEED 09/12: phong khung dau (chu 400/500/600 + so Space Grotesk, tap ky tu latin); URL giong het @font-face (khong ?v=). Tap vietnamese/latin-ext nap khi can. -->
 <link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-400-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-500-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/be-vietnam-pro-600-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/static/v2/fonts/space-grotesk-700-latin.woff2" crossorigin>
 <link rel="stylesheet" href="/static/v3/tokens.css">
-<link rel="stylesheet" href="/static/v2/renter.css">
-<link rel="stylesheet" href="/static/v2/app2.css">
-<link rel="stylesheet" href="/static/v2/offers.css">
-<link rel="stylesheet" href="/static/v2/xboard.css">
-<link rel="stylesheet" href="/static/v2/schedule.css">
-<link rel="stylesheet" href="/static/v2/debrief.css">
-<link rel="stylesheet" href="/static/v2/kho.css">
-<link rel="stylesheet" href="/static/v2/me.css">
-<link rel="stylesheet" href="/static/shared/day-picker.css">
-<link rel="stylesheet" href="/static/v3/schedule3.css">
-<link rel="stylesheet" href="/static/v3/outcome3.css">
+<!-- MANCHO 09/12: man cho (logo tu ve net + 3 cham), ve duoc ngay khi co tokens.css; CSS lon tai khong chan viec ve (media=print roi doi sang all).
+     Mau chi di qua bien token; chu "TrueNest" dung @font-face rieng cung URL voi preload (khong ?v=). -->
+<style id="tn-splash-css">
+@font-face{font-family:'TN Splash';font-weight:600;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+html,body{margin:0;background:var(--b-bg)}
+.tn-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--b-bg);color:var(--b-ink);font-family:'TN Splash','Be Vietnam Pro',-apple-system,'Segoe UI',Roboto,sans-serif;opacity:0;animation:tn-sp-in .15s ease-out .25s forwards}
+.tn-splash.tn-splash-out{animation:none;opacity:0;transition:opacity .15s ease-out;pointer-events:none}
+.tn-splash-mark{display:block;transform-origin:50% 50%;animation:tn-sp-beat 1.6s ease-in-out 1.7s infinite}
+.tn-splash-mark .bg{fill:var(--b-primary)}
+.tn-splash-mark .st{fill:none;stroke:var(--b-on-primary);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tn-sp-draw .5s ease-out forwards}
+.tn-splash-mark .st1{animation-delay:.1s}.tn-splash-mark .st2{animation-delay:.45s}.tn-splash-mark .st3{animation-delay:.8s}.tn-splash-mark .st4{animation-delay:1.15s}
+.tn-splash-name{font-weight:600;font-size:22px;line-height:28px;letter-spacing:-.01em}
+.tn-splash-dots{display:flex;gap:7px;margin-top:18px}
+.tn-splash-dots i{width:7px;height:7px;border-radius:50%;background:var(--b-primary);opacity:.25;animation:tn-sp-dot 1.4s ease-in-out infinite}
+.tn-splash-dots i:nth-child(2){animation-delay:.2s}.tn-splash-dots i:nth-child(3){animation-delay:.4s}
+@keyframes tn-sp-in{to{opacity:1}}
+@keyframes tn-sp-draw{to{stroke-dashoffset:0}}
+@keyframes tn-sp-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes tn-sp-dot{0%,100%{opacity:.25}40%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){
+  .tn-splash{animation:none;opacity:1}
+  .tn-splash-mark{animation:none}
+  .tn-splash-mark .st{animation:none;stroke-dashoffset:0}
+  .tn-splash-dots i{animation:none;opacity:.6}
+}
+</style>
+<!-- MANCHO: media=print khien Chrome tai CSS o muc uu tien thap nhat (cham, man cho keo dai); preload as=style dua chung len uu tien cao, link stylesheet ben duoi dung lai ban da tai (khong chan viec ve). -->
+<link rel="preload" as="style" href="/static/v2/renter.css">
+<link rel="preload" as="style" href="/static/v2/app2.css">
+<link rel="preload" as="style" href="/static/v2/offers.css">
+<link rel="preload" as="style" href="/static/v2/xboard.css">
+<link rel="preload" as="style" href="/static/v2/schedule.css">
+<link rel="preload" as="style" href="/static/v2/debrief.css">
+<link rel="preload" as="style" href="/static/v2/kho.css">
+<link rel="preload" as="style" href="/static/v2/me.css">
+<link rel="preload" as="style" href="/static/shared/day-picker.css">
+<link rel="preload" as="style" href="/static/v3/schedule3.css">
+<link rel="preload" as="style" href="/static/v3/outcome3.css">
+<link rel="preload" as="style" href="/static/v3/v3.css">
+<link rel="preload" as="style" href="/static/v3/renter3.css">
+<link rel="preload" as="style" href="/static/v3/wide3.css">
+<link rel="preload" as="style" href="/static/v3/shell3.css">
+<link rel="stylesheet" href="/static/v2/renter.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/app2.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/offers.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/xboard.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/schedule.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/debrief.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/kho.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v2/me.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/shared/day-picker.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v3/schedule3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v3/outcome3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
 <!-- RENTSPEED 09/12: CSS chi cua moi gioi/quan tri nam trong template (khong tai, may chu van them ?v=); loader chen lai
      dung cho cu (A truoc day-picker.css, B truoc v3.css) khi khong phai man khach. -->
 <template id="tn-broker-css-a"><link rel="stylesheet" href="/static/v2/admin.css"></template>
 <template id="tn-broker-css-b"><link rel="stylesheet" href="/static/v3/pay3.css"><link rel="stylesheet" href="/static/v3/credit3.css"><link rel="stylesheet" href="/static/v3/sponsor3.css"><link rel="stylesheet" href="/static/v3/terms3.css"><link rel="stylesheet" href="/static/v3/adminbrokers3.css"><link rel="stylesheet" href="/static/v3/adminops3.css"><link rel="stylesheet" href="/static/v3/pilotbug3.css"></template>
-<link rel="stylesheet" href="/static/v3/v3.css">
-<link rel="stylesheet" href="/static/v3/renter3.css">
-<link rel="stylesheet" href="/static/v3/wide3.css">
-<link rel="stylesheet" href="/static/v3/shell3.css">
+<link rel="stylesheet" href="/static/v3/v3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v3/renter3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v3/wide3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
+<link rel="stylesheet" href="/static/v3/shell3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
 <link rel="preload" as="script" href="/static/v2/platform.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/api2.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/status-banner.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
@@ -68,7 +112,8 @@
 <link rel="preload" as="script" href="/static/v2/pages-kho.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 </head>
 <body>
-<main class="app" id="app"><section class="tn-form" role="status" data-load-pending>TrueNest…</section></main>
+<div class="tn-splash" id="tn-splash" role="status" aria-label="TrueNest…" data-load-pending><svg class="tn-splash-mark" viewBox="0 0 64 64" width="72" height="72" aria-hidden="true" focusable="false"><rect class="bg" width="64" height="64" rx="16"/><g transform="translate(32 32) scale(0.904) translate(-32 -32)"><path class="st st1" pathLength="1" d="M12 22L32 8L52 22" stroke-width="5.5"/><path class="st st2" pathLength="1" d="M14.1 32.5Q32 37.5 49.9 32.5" stroke-width="4.5"/><path class="st st3" pathLength="1" d="M16.2 43Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path class="st st4" pathLength="1" d="M18.3 53.5Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg><div class="tn-splash-name">TrueNest</div><div class="tn-splash-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<main class="app" id="app"></main>
 <script type="application/x-truenest-script" src="/static/v2/platform.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/api2.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/status-banner.js"></script>
@@ -206,7 +251,44 @@
   }
   preloadShared();
 
+  /* MANCHO 09/12: man cho nam NGOAI #app (app.innerHTML='' khong lam no mat), mo dan <= 150 ms khi trang ve xong;
+   * tai xong < 300 ms thi go ngay, khong nhay (man cho tu hien sau 250 ms). */
+  var splash = document.getElementById('tn-splash'), splashT0 = performance.now();
+  function removeSplash(fade) {
+    if (!splash) return;
+    var node = splash; splash = null;
+    if (!fade || performance.now() - splashT0 < 300) { node.remove(); return; }
+    node.classList.add('tn-splash-out');
+    window.setTimeout(function () { node.remove(); }, 170);
+  }
+  function whenPainted() {
+    var done = false;
+    function go() {
+      if (done) return; done = true;
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { removeSplash(true); }); });
+    }
+    if (app.children.length) return go();
+    var mo = new MutationObserver(function () { if (app.children.length) { mo.disconnect(); go(); } });
+    mo.observe(app, { childList: true });
+    window.setTimeout(function () { mo.disconnect(); go(); }, 3000);
+  }
+  /* CSS lon tai khong chan viec ve (media=print): doi tat ca xong roi moi go man cho (toi da 2,5 s, qua thi ep ap dung). */
+  function cssReady() {
+    var links = Array.prototype.slice.call(document.querySelectorAll('link[data-tn-defer]'));
+    var waits = links.map(function (link) {
+      return new Promise(function (resolve) {
+        if (link.hasAttribute('data-css')) return resolve();
+        link.addEventListener('load', function () { resolve(); }, { once: true });
+        link.addEventListener('error', function () { resolve(); }, { once: true });
+      });
+    });
+    return Promise.race([Promise.all(waits.concat(brokerSheets)), wait(2500)]).then(function () {
+      links.forEach(function (link) { link.media = 'all'; });
+    });
+  }
+
   function showLoadError() {
+    removeSplash(false);
     app.innerHTML = '<section role="alert" data-load-error><p>Không tải được TrueNest. Vui lòng kiểm tra mạng rồi thử lại.</p>' +
       '<button type="button" data-load-retry>Thử lại</button></section>';
     app.querySelector('[data-load-retry]').addEventListener('click', function () { window.history.go(0); });
@@ -269,11 +351,12 @@
   }
 
   if (await loadSources()) {
-    if (brokerSheets.length) await Promise.race([Promise.all(brokerSheets), wait(2500)]);
+    await cssReady();
     app.innerHTML = '';
     TrueNestPlatform.init();
     TrueNestStatusBanner.start(app);
     TrueNestApp.start(app);
+    whenPainted();
   } else {
     showLoadError();
   }
