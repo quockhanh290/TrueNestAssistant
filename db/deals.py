@@ -627,15 +627,16 @@ def payable_fees(broker_id, now=None, path=None):
     that block publishing). The publish block itself still reads overdue_fees only."""
     from .deal_source import deal_fee_vnd
     now = time.time() if now is None else now
+    grace = debt_grace_days(path)
     ids, total, oldest, overdue = [], 0, 0, 0
     for deal in unpaid_deals(broker_id, path=path, missing_table_ok=True):
         ids.append(deal["id"])
         total += int(deal_fee_vnd(deal))
         closed = deal.get("closed_at")
         days = int((now - float(closed)) // 86400) if closed is not None else 0
-        if closed is not None and days > DEBT_GRACE_DAYS:
+        if closed is not None and days > grace:
             overdue += 1
-            oldest = max(oldest, days - DEBT_GRACE_DAYS)
+            oldest = max(oldest, days - grace)
     return {"count": len(ids), "total_vnd": total, "oldest_overdue_days": oldest, "deal_ids": ids,
             "overdue_count": overdue}
 

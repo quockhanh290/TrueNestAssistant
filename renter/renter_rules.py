@@ -1048,7 +1048,7 @@ def request_more(tg_id, request_id, now):
             "SELECT COUNT(*) FROM match_responses WHERE request_id=?",
             (match_request_id,)).fetchone()[0]
         if (not gate.is_unlimited(tg_id)
-                and held < lead_priority.BROKERS_PER_ROUND * current_round):
+                and held < lead_priority.brokers_per_round() * current_round):
             conn.rollback()
             return {"ok": False, "reason": "not_full"}
         next_round = current_round + 1
