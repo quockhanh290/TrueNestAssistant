@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư TrueNest
 
-Cập nhật: [ngày đăng] · Phiên bản: 2026-12-10
+Cập nhật: {{effective_date}} · Phiên bản: {{version}}
 
 ## 1. Ai chịu trách nhiệm về dữ liệu của bạn
 Bên kiểm soát và xử lý dữ liệu cá nhân: TrueNest
@@ -125,18 +125,18 @@ Rút lại đồng ý không làm mất hiệu lực của việc xử lý đã 
 - Người thuê: nút «Xóa hồ sơ của tôi» trong Ember xóa họ tên, số điện thoại, tin nhắn gốc
   và nhu cầu; thông tin môi giới đã nhận được ẩn danh; bản ghi ẩn danh về lần đã chia sẻ
   liên hệ được giữ làm căn cứ tính phí.
-- Môi giới: gửi yêu cầu tới hotro@truenest.vn từ số điện thoại hoặc tài khoản Telegram đã
+- Môi giới: gửi yêu cầu tới hotro@truenest.vn, nêu số điện thoại hoặc tài khoản Telegram đã
   đăng ký. Trước khi thực hiện, chúng tôi nhắn xác nhận qua tài khoản Telegram đã đăng ký và
   chỉ thực hiện khi chủ tài khoản xác nhận.
-- Chúng tôi xác nhận đã nhận yêu cầu trong 2 ngày làm việc; xem hoặc sửa trong 10 ngày; rút
-  đồng ý hoặc hạn chế xử lý trong 15 ngày; xóa trong 20 ngày
+- Chúng tôi xác nhận đã nhận yêu cầu trong 2 ngày làm việc; xem hoặc sửa trong 10 ngày dương lịch; rút
+  đồng ý hoặc hạn chế xử lý trong 15 ngày dương lịch; xóa trong 20 ngày dương lịch
   [CẦN LUẬT SƯ: số ngày theo Nghị định 356/2025, đọc qua bản tóm tắt của EY, chưa đối chiếu
   chính văn], và báo lý do nếu không thực hiện được (ví dụ dữ liệu phải giữ theo
   luật).
 
 ## 9. Bảo vệ dữ liệu
 Kết nối mã hoá; kiểm chữ ký mỗi lần mở mini app; chỉ người vận hành được giao mới xem dữ
-liệu quản trị; số điện thoại và địa chỉ chi tiết không đưa lên trang công khai.
+liệu quản trị; số điện thoại của khách và người thuê, và địa chỉ chi tiết, không đưa lên trang công khai; số điện thoại của môi giới chỉ hiện trên trang giới thiệu căn do chính môi giới đó gửi.
 Khi có sự cố lộ dữ liệu, chúng tôi báo cơ quan có thẩm quyền và người bị ảnh
 hưởng theo thời hạn luật định [CẦN LUẬT SƯ: 72 giờ].
 
@@ -145,7 +145,7 @@ Dịch vụ dành cho người từ đủ 18 tuổi. Chúng tôi không cố ý 
 tuổi; nếu phát hiện, chúng tôi xóa.
 
 ## 11. Thay đổi chính sách
-Khi thay đổi, chúng tôi ghi ngày cập nhật, báo qua Daisy hoặc Ember trước 7 ngày, và xin
+Khi thay đổi, chúng tôi ghi ngày cập nhật, báo qua Daisy hoặc Ember, và xin
 đồng ý lại nếu mục đích hay bên nhận dữ liệu thay đổi.
 
 ## 12. Liên hệ

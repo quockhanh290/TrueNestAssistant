@@ -16,7 +16,7 @@ ADMIN = 1
 A, B = 8101, 8102
 
 C11_VI = ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
-          "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. "
+          "Khách anh/chị tự đưa vào hệ thống không phải khách TrueNest. "
           "Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của anh/chị, trở thành khách của "
           "TrueNest; phí chỉ phát sinh theo điều 8.7.")
 C12_VI = "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị. Xem thêm điều 8.7."

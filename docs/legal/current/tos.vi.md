@@ -30,7 +30,7 @@ Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khác
 
 Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.
 
-Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, môi giới có tin đạt điểm chất lượng được gửi căn trước; luật này áp dụng như nhau cho mọi gói.
+Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, môi giới có tin đạt điểm chất lượng được gửi căn trước; luật này áp dụng như nhau cho mọi gói. Ngoại lệ: môi giới nguồn theo điều 8 được báo trước cả môi giới Premium ở vòng đầu.
 
 ## 5. Phí giới thiệu khách hàng
 {{fee_articles}}
@@ -51,7 +51,7 @@ Ngoài việc tạm ngừng nhận khách TrueNest mới theo điều 5 ở trê
 - Tối đa 500 ảnh mỗi ngày, tính theo giờ Việt Nam.
 - Tối đa 5 căn mỗi lần gửi cho một khách.
 - Gửi yêu cầu vào nhóm môi giới: tối đa 3 lần mỗi ngày, 10 lần mỗi tuần, cách nhau ít nhất 6 giờ.
-- Báo trước cho môi giới nguồn: tối đa {{source_cap}} yêu cầu mới mỗi ngày (điều 8.5).
+- Báo trước cho môi giới nguồn: tối đa {{source_cap}} yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục 5).
 - Gửi 5 tin nhắn không liên quan đến cho thuê nhà trong vòng 60 phút được tính là một lần vi phạm.
 
 ### Xử lý vi phạm
@@ -80,7 +80,7 @@ Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ản
 - Căn được gỡ khỏi kho khi không còn ở trạng thái đang đăng.
 
 ### Trang giới thiệu căn
-Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của anh/chị và nút mở bot khách TrueNest; điều 8 mô tả việc báo trước cho môi giới nguồn.
+Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục 5) mô tả việc báo trước cho môi giới nguồn.
 
 ### Trách nhiệm về nội dung
 Môi giới chịu trách nhiệm bảo đảm tin đăng đúng sự thật và có quyền đăng các hình ảnh trong tin. TrueNest được tóm tắt, dịch, hiển thị tin đăng trong phạm vi dịch vụ, và gỡ tin sai sự thật hoặc vi phạm điều khoản.
@@ -114,11 +114,11 @@ TrueNest cố gắng giữ dịch vụ chạy liên tục nhưng không cam kế
 Các giới hạn trách nhiệm trong điều khoản này không áp dụng trong trường hợp pháp luật không cho phép giới hạn, kể cả trách nhiệm của TrueNest về bảo vệ dữ liệu cá nhân.
 
 ## 13. Khiếu nại
-Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong 2 ngày làm việc và trả lời trong 15 ngày.
+Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong 2 ngày làm việc và trả lời trong 15 ngày dương lịch.
 
 ## 14. Thay đổi điều khoản, tạm ngừng và chấm dứt tài khoản
 - Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền trong điều khoản phí vẫn áp dụng sau 7 ngày kể từ ngày TrueNest thông báo.
-- Gian lận phí hoặc đăng căn không có thật: TrueNest khoá tài khoản ngay.
+- Gian lận phí hoặc đăng căn không có thật: TrueNest có thể khoá tài khoản ngay khi phát hiện, không cần báo trước.
 - Người dùng có thể ngừng sử dụng TrueNest bất cứ lúc nào.
 - Khi tài khoản bị chấm dứt, dữ liệu được xử lý theo Chính sách quyền riêng tư; khoản phí đã phát sinh trước đó vẫn phải thanh toán.
 
