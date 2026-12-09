@@ -110,6 +110,9 @@ EN = {
     # --- TERMSYNC 08/12: ngày áp dụng + khối thay đổi chờ hiệu lực trên trang điều khoản (CHỜ Khanh duyệt) ---
     "Áp dụng từ ngày {date}": "Applies from {date}",
     "Thay đổi từ {date}: {changes}.": "Changes from {date}: {changes}.",
+    # --- Điều khoản: dòng «đã đồng ý» (Khanh duyệt 09/12) ---
+    "Anh/chị đã đồng ý ngày {date} (bản {version}).": "You agreed on {date} (version {version}).",
+    "Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn": "To withdraw consent or delete your data: hotro@truenest.vn",
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
     "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
         "TrueNest does not charge the client introduction fee at the moment.",

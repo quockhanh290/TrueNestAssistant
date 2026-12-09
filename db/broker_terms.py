@@ -427,20 +427,20 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
         raw = [
             ("Definitions", [
                 'A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client '
-                'TrueNest introduces. Your own clients that you manage in the TrueNest system are not TrueNest '
-                'clients. A client who creates a request in the TrueNest bot, including through your home page, '
+                'TrueNest introduces. Clients you add to the system yourself are not TrueNest '
+                'clients. A client who creates a request in the TrueNest bot, including through your listing page, '
                 'becomes a TrueNest client; the fee arises only under article 8.7.',
                 "The \"introduction date\" is the first date TrueNest passes the client's contact to you. "
                 "See also article 8.7.",
-                'A "transaction" is a rental agreement you close with a TrueNest client for any home.']),
+                'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
                 f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]),
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee; the fee in this article applies to Premium too."]),
             ("Accurate transaction records", [
-                "Record a transaction in the app as soon as it closes, with the correct client, home and commission.",
+                "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
             ("Payment deadline and method", [
                 f"Pay the fee within {grace} days after the transaction closes.",
@@ -449,38 +449,38 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             ("Overdue fees", [
                 f"If the fee remains unpaid after {grace} days, you temporarily stop receiving new TrueNest clients.",
                 "Clients already invited to a viewing or with a confirmed viewing are unaffected.",
-                "You can receive clients again as soon as payment is confirmed."]),
+                "Once you have paid and TrueNest confirms the receipt, you receive TrueNest clients again right away."]),
             ("Changes to these terms", [
                 "TrueNest may change these terms. Each change creates a new version.",
-                "You must accept the new version before receiving new TrueNest clients; active flows are unaffected."]),
+                "You must accept the new version to keep receiving new TrueNest clients. Clients already in progress are not affected."]),
             ("Effect", [
-                'These terms take effect when you tap "I agree" and apply to clients introduced after that time.',
+                'These terms take effect when you tap "I agree" and apply to clients TrueNest introduces from that time on.',
                 "You can review these terms at any time in Settings."]),
-            ("Requests created from a home page", [
-                'The home page you send may include a row "See this agent\'s rentals" and a button "Create a rental '
+            ("Requests created from a listing page", [
+                'The listing page you send may include a row "See this agent\'s rentals" and a button "Create a rental '
                 'request". The button opens the TrueNest client bot.',
-                "When a client creates a rental request in the bot, including when they enter from your home page, "
+                "When a client creates a rental request in the bot, including when they enter from your listing page, "
                 "that client becomes a TrueNest client, not your own client.",
-                'If the client enters the bot through your home page while its link is valid, TrueNest records you as '
+                'If the client enters the bot through your listing page while its link is valid, TrueNest records you as '
                 'the "source agent" of the request at the moment the client creates it, and notifies you of the '
                 "request first in the system, ahead of Premium agents.",
                 "Being notified first is only an order of notice. It is not exclusive and does not make the client "
-                "yours. In later rounds TrueNest still sends the request to other agents who have a matching home, as "
+                "yours. In later rounds TrueNest still sends the request to other agents who have a matching listing, as "
                 "with every client.",
                 f"Each agent is notified first for at most {cap} new requests a day. Beyond that, the client can "
                 "still create a request but you are not notified first.",
-                "The fee (article 2) is counted on the deal of the agent who closes it, including when that agent is "
-                "the source agent. If another agent closes a client whose source is you, you receive nothing and owe "
-                "nothing for that deal. Likewise no other agent receives anything from a deal you close.",
-                f"The fee applies only when TrueNest has passed the client's contact to you and you close a deal with "
+                "The client introduction fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is "
+                "the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe "
+                "nothing for that transaction. Likewise, no other agent receives anything from a transaction you close.",
+                f"The fee applies only when TrueNest has passed the client's contact to you and you close a transaction with "
                 f"that same client within {win} days of the first time TrueNest passed that client's contact to you. "
                 "Being notified first as source agent is not a contact transfer and creates no fee. TrueNest does not "
                 "check whether you already knew the client before.",
                 "TrueNest does not split, pass on or hold commission between agents. If agents agree to share "
                 "commission, that is their own arrangement and does not involve TrueNest.",
                 "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's "
-                "home goes to that agent, whatever the source agent is.",
-                "A client who books a viewing directly on your home page books only with you.",
+                "listing goes to that agent, whatever the source agent is.",
+                "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section 9 of the Terms of Use.",
                 "TrueNest does not arbitrate commission or client disputes between agents, beyond the rules in this "
                 "article. The source and sending history TrueNest records are the system's record, not proof of any "
                 "agreement between agents.",

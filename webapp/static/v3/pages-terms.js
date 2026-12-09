@@ -45,8 +45,7 @@
       }
       h += UI.rows([linkRow('/terms/tos', 'Điều khoản sử dụng'), linkRow('/terms/privacy', 'Chính sách quyền riêng tư')]);
       if (d.tos_accepted && d.privacy_accepted) {
-        h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc('Anh/chị đã đồng ý ngày ' + dateText(d.consent_accepted_at) +
-          ' (bản ' + d.tos_version + ').') + '</p><p>' + esc('Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn') + '</p></div>';
+        h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc(T('Anh/chị đã đồng ý ngày {date} (bản {version}).', { date: dateText(d.consent_accepted_at), version: d.tos_version })) + '</p><p>' + esc(T('Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn')) + '</p></div>';
         if (early()) h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.pending.numbers && d.pending.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       } else {
         h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.numbers && d.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);

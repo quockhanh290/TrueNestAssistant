@@ -7,14 +7,14 @@ Data controller and processor: TrueNest [WAITING ON LAWYER (Khanh, Q2, 4 Dec): n
 Contact for personal data: hotro@truenest.vn.
 
 This policy covers Daisy (the agent assistant on Telegram, its mini app, and messages
-agents send through Zalo or WhatsApp), Ember (the renter assistant on Telegram), home
-pages sent to clients, the public home list and truenest.vn.
+agents send through Zalo or WhatsApp), Ember (the renter assistant on Telegram), listing
+pages, the public rental catalogue and truenest.vn.
 
 ## 2. What we collect
 **Agents**
 - Name, Telegram username and account ID, phone; Zalo, WhatsApp, Facebook if you give or link them.
 - Messages and photos you send to Daisy (including through Zalo, WhatsApp and group chats with Daisy).
-- Homes you post: the original post, photos, address, price, details.
+- Listings you post: the original post, photos, address, price, details.
 - Clients you manage: name, phone, budget, area, needs.
 - Viewings, deals, commission, fee payment status and transfer receipt photos.
 - When you accepted these terms and this policy (version, time).
@@ -23,9 +23,9 @@ pages sent to clients, the public home list and truenest.vn.
 - Name, Telegram account ID, language, phone if you send it.
 - The message describing your needs and what the system reads from it (budget, area,
   move-in date, length of stay, furniture…).
-- Homes you viewed, saved or skipped; viewings you booked.
+- Listings you viewed, saved or skipped; viewings you booked.
 
-**People booking from a home page**
+**People booking through a listing page**
 - Name, phone, preferred date, note.
 
 **Technical data**
@@ -38,37 +38,36 @@ do not ask for information about health, religion or politics.
 sensitive personal data. The photo goes only to the TrueNest operator through Telegram to confirm
 the fee; it is not sent to any AI and not kept in TrueNest's database. You give separate consent
 for this when you send the photo.
-[WAITING ON CODE: receipts still go to the AI; switch on only once that is removed (Khanh, Q1, 4 Dec).]
 
 ## 3. Why we use it
 1. Turn agents' posts into structured listings, and translate posts.
-2. Find homes that fit clients' and renters' needs, send suggestions, remind about viewings.
+2. Find listings that fit clients' and renters' needs, send suggestions, remind about viewings.
 3. Connect renters with agents (under the phone-sharing rules in section 4).
 4. Log deals, calculate and reconcile the client introduction fee, check payment receipts.
 5. Support, answer questions, announce service changes.
-6. Keep the service safe: stop spam, fake homes and fee fraud.
+6. Keep the service safe: stop spam, fake listings and fee fraud.
 7. Aggregate statistics (not identifying anyone) to improve the service.
 
 We do not sell personal data. We do not use your data to send other companies' ads.
 TrueNest's own product messages are sent only if you agree, and you can turn them off any time.
 
 ## 4. Who receives your data
-- **Agents**: get a renter's needs without contact details. A renter's phone is shared only
-  when the agent confirms a viewing time; when booking on a home page the number is saved at
+- **Agents**: get a renter's needs without contact details. A renter's phone number is shared only
+  when the agent confirms a viewing time; when booking on a listing page, the number is saved at
   once and shown to the agent when they confirm a time, or right away if you are already
   that agent's client.
-- **Agents' clients**: a home page shows the sending agent's name, phone and Zalo.
-- **Public home list**: shows only price, photos, details, a ward-level map and the agent's
+- **Agents' clients**: a listing page shows the name, phone number and Zalo of the agent who sent it.
+- **Public rental catalogue**: shows only price, photos, details, a ward-level map and the agent's
   public name; no phone, Zalo, house number, street, building or private notes.
 - **Service providers that process data for us**:
   - Anthropic PBC (USA) — the Claude AI model: reads posts and rental requests, translates posts.
-  - Telegram — carries messages, photos and the mini app.
+  - Telegram (Telegram FZ-LLC / Telegram Messenger Inc.) — carries messages, photos and the mini app.
   - Zalo (VNG Corporation, Vietnam) and WhatsApp (Meta Platforms) — only if an agent links and
     uses that channel. Messages sent through Zalo pass through a Zalo account TrueNest manages
     and are then passed to Daisy.
-  - Google (Google Maps Platform) — map images for homes. Google handles data under the
+  - Google (Google Maps Platform) — map images for listings. Google handles data under the
     Google Privacy Policy: https://policies.google.com/privacy
-  - Cloudflare, Inc. — serves truenest.vn and the connection to the mini app, stores home
+  - Cloudflare, Inc. — serves truenest.vn and the connection to the mini app, stores listing
     photos (Cloudflare R2) and encrypted backups.
   - CloudFly (Vietnam) — the servers that run the service and hold the database, located in Vietnam.
 
@@ -89,8 +88,8 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 - We process data with your consent. You consent by tapping "I agree" in the bot or mini
   app, or ticking the consent box on the viewing booking page; silence or simply continuing to chat does not count as consent.
 - Some processing is needed to carry out our agreement with you (for example logging deals
-  and calculating fees) or to meet legal duties (for example keeping payment records).
-- Optional purposes need their own consent: feature news; sponsored homes (renters). You can
+  and calculating fees) or to meet legal duties (for example keeping deal and fee records).
+- Optional purposes need their own consent: feature news; sponsored listings (renters). You can
   use the main service without them.
 
 ## 7. How long we keep it
@@ -98,11 +97,11 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 |---|---|
 | Message intake log | 7 days |
 | Zalo/WhatsApp relay queue | 7 days |
-| Public list view stats | 90 days |
+| Public rental catalogue view stats | 90 days |
 | Reply log | 180 days |
-| Bookings from a home page | deleted 90 days after the link expires |
+| Bookings through a listing page | deleted 90 days after the link expires |
 | Renter profile | until the renter deletes it |
-| Agent account, homes, clients, viewings | while the account is active; deleted within 20 days of a request |
+| Agent account, listings, clients, viewings | while the account is active; deleted within 20 days of a request |
 | Deal and fee records | 5 years from the deal |
 | Accounts inactive for 24 months | we warn you through Daisy or Ember, then delete |
 | Consent records | as long as the related data |
@@ -117,15 +116,15 @@ Withdrawing consent does not undo processing done before.
 - Renters: "Delete my profile" in Ember deletes your name, phone, original message and needs;
   what agents received is anonymised; an anonymous record of each shared contact is kept
   because the fee is based on it.
-- Agents: email hotro@truenest.vn from the phone or Telegram account you registered. Before acting,
-  we ask you to confirm through your registered Telegram account and act only once you confirm.
-- We confirm receipt within 2 working days; show or correct data within 10 days; handle withdrawal
-  of consent or restriction within 15 days; delete within 20 days [NEEDS LAWYER: day counts under
-  Decree 356/2025, read from a summary, not yet checked against the text], and explain if we cannot act (for example data the law makes us keep).
+- Agents: send a request to hotro@truenest.vn, stating the phone number or Telegram account you registered. Before acting,
+  we message you for confirmation through your registered Telegram account and act only once the account holder confirms.
+- We confirm receipt within 2 working days; show or correct data within 10 calendar days; handle withdrawal
+  of consent or restriction of processing within 15 calendar days; delete within 20 calendar days [NEEDS LAWYER: day counts under
+  Decree 356/2025, read from a summary, not yet checked against the text], and explain the reason if we cannot act (for example data the law requires us to keep).
 
 ## 9. Keeping data safe
 Encrypted connections; a signature check each time the mini app opens; only assigned
-operators can see admin data; phone numbers and detailed addresses never go on public pages.
+operators can see admin data; the phone numbers of clients and renters, and detailed addresses, are not put on public pages; an agent's phone number appears only on the listing pages that agent sends.
 If a data breach happens, we notify the authority and affected people
 within the time the law sets [NEEDS LAWYER: 72 hours].
 
@@ -134,8 +133,7 @@ The service is for people 18 and over. We do not knowingly collect data from any
 18; if we find it, we delete it.
 
 ## 11. Changes
-When this policy changes we show the update date, tell you through Daisy or Ember 7 days
-ahead, and ask again for consent if the purposes or recipients change.
+When this policy changes, we show the update date, tell you through Daisy or Ember, and ask for your consent again if the purposes or recipients change.
 
 ## 12. Contact
 hotro@truenest.vn

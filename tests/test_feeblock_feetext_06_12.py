@@ -22,8 +22,8 @@ C11_VI = ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua
 C12_VI = "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị. Xem thêm điều 8.7."
 C23_VI = "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí."
 C11_EN = ('A "TrueNest client" is a client who deals with you through the TrueNest system, that is, a client TrueNest '
-          'introduces. Your own clients that you manage in the TrueNest system are not TrueNest clients. '
-          'A client who creates a request in the TrueNest bot, including through your home page, becomes a TrueNest '
+          'introduces. Clients you add to the system yourself are not TrueNest clients. '
+          'A client who creates a request in the TrueNest bot, including through your listing page, becomes a TrueNest '
           'client; the fee arises only under article 8.7.')
 C12_EN = 'The "introduction date" is the first date TrueNest passes the client\'s contact to you. See also article 8.7.'
 C23_EN = "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
