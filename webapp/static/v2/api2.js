@@ -148,6 +148,15 @@
     try {
       if (path === '/me') run(function () { API.renterHubTexts(); API.renterMe(''); });
       else if (path === '/me/profile') run(function () { API.renterHubTexts(); API.renterProfile(); });
+      else if ((m = /^\/(request|kho|debrief)\/([^/]+)$/.exec(path))) {
+        /* RENTSPEED 09/12: Yeu cau / Kho / Debrief hoi du lieu + chu ngay khi api2.js san sang (truoc: cho dung xong ma trang moi hoi). */
+        id = decodeURIComponent(m[2]);
+        run(function () {
+          if (m[1] === 'request') { API.renterTexts(); API.renterRequest(id); }
+          else if (m[1] === 'kho') { API.renterKhoTexts(); API.renterStock(id); }
+          else { API.renterDebriefTexts(); API.renterDebrief(id); }
+        });
+      }
       else if ((m = /^\/(offers|schedule|booked|contacts|kept|history)\/([^/]+)$/.exec(path))) {
         id = decodeURIComponent(m[2]);
         run(function () {
