@@ -85,7 +85,12 @@ def test_kicked_or_flapping_bridge_alerts_ops_within_three_minutes_once(b, scena
     b.at(base)
     sent, first = _replay(b, tl, every)
     assert sent == 1 and len(alerts(b, "bridge_session")) == 1
-    assert "mất phiên" in b.sink.delivered[0][0] or "bị ngắt" in b.sink.delivered[0][0]
+    text = b.sink.delivered[0][0]
+    if scenario == "flap":
+        assert "Cầu Zalo mất phiên đăng nhập (nối rồi rớt liên tục) ở staging." in text, text
+        assert "flapping" not in text
+    else:
+        assert "bị ngắt" in text, text
 
 
 def test_one_real_outage_then_stable_connection_is_not_reported_as_lost_session(b):
