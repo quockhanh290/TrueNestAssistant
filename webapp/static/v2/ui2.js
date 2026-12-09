@@ -24,12 +24,16 @@
     try { v = PF() && PF().prefGet ? PF().prefGet('tn3.lang') : null; } catch (e) { v = null; }
     return v === 'en' && root.TrueNestI18nEN ? 'en' : 'vi';
   })();
+  /* BROKER-EN: CSS rieng cho tieng Anh (cat chu co dau ... o dong danh sach hep) bam vao thuoc tinh nay; tieng Viet khong co thuoc tinh -> giu nguyen. */
+  if (LANG === 'en' && doc && doc.documentElement) doc.documentElement.setAttribute('data-lang', 'en');
   function fill(s, slots) {
     return slots ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in slots ? String(slots[k]) : m; }) : String(s);
   }
   /** T('Lưu') -> 'Save' khi dang tieng Anh; T('Chào {name}', { name: x }) dien cho trong. Thieu bang -> giu cau Viet. */
   function T(vi, slots) {
     var en = LANG === 'en' ? root.TrueNestI18nEN[vi] : null;
+    /* So it: slots.n === 1 va bang co khoa «|one» thi dung dang so it ("1 request", khong "1 requests"); khong co khoa -> nhu cu. */
+    if (LANG === 'en' && slots && Number(slots.n) === 1 && typeof root.TrueNestI18nEN[vi + '|one'] === 'string') en = root.TrueNestI18nEN[vi + '|one'];
     return fill(typeof en === 'string' ? en : vi, slots);
   }
   function lang() { return LANG; }
@@ -62,10 +66,12 @@
     s = cleanLabel(s);
     if (LANG !== 'en' || !s) return s;
     if (T(s) !== s) return T(s);
-    return s.replace(/^(Căn hộ|Nhà|Phòng|Mặt bằng)(?=$|\s+\d|\s·)/, function (w) { return T(w); });
+    return moneyEn(s.replace(/^(Căn hộ|Nhà|Phòng|Mặt bằng)(?=$|\s+\d|\s·)/, function (w) { return T(w); }));
   }
   /** So phong tam: "2WC" (vi) | "2 baths" / "1 bath" (en). */
   function bath(n) { return LANG === 'en' ? TN('{n}WC', n) : n + 'WC'; }
+  /** Dang viet tat cho dong danh sach hep: en "5 ba"; vi giu "5WC". */
+  function bathShort(n) { return LANG === 'en' ? T('{n}WC|short', { n: n }) : n + 'WC'; }
 
   /** TK('Khách', 'Quản lý khách'): tieng Viet hien chu dau, tieng Anh tra theo khoa thu hai (khi mot chu Viet can hai ban dich). */
   function TK(vi, key, slots) {
@@ -811,6 +817,7 @@
   /* ---------- trạng thái và tiêu đề của căn ---------- */
   function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : bed(String(s)); }
   /* BROKER-EN: so phong ngu viet tat "3PN" (phong ngu) -> "3 beds" / "1 bed" o tieng Anh (Khanh 08/12); nhan may chu gui di qua cleanLabel. */
+  function bedShort(s) { s = String(s == null ? '' : s); return LANG === 'en' ? s.replace(/(\d)\s?PN\b/g, function (m, n) { return T('{n}PN|short', { n: n }); }) : s; }
   function bed(s) { s = String(s == null ? '' : s); return LANG === 'en' ? s.replace(/(\d)\s?PN\b/g, function (m, n) { return n + (n === '1' ? ' bed' : ' beds'); }) : s; }
   /** Bỏ đúng cụm emoji đầu nhãn do API thêm để trình bày, còn chữ máy chủ gửi giữ nguyên. */
   function stripLeadingEmoji(s) {
@@ -1148,7 +1155,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
-    T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, isoDay: isoDay, availText: availText, titleText: titleText,
+    T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, bedShort: bedShort, bathShort: bathShort, isoDay: isoDay, availText: availText, titleText: titleText,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

@@ -26,7 +26,8 @@
   });
 
   App.notFound(function (ctx) {
-    return info(ctx, 'Không tìm thấy', 'alert', 'red', 'Không tìm thấy trang này', 'Đường dẫn không đúng hoặc trang đã đổi chỗ.',
-      '<a class="tn-btn" href="/v2/" data-go="/">Về trang chính</a>');
+    var T = UI.T || function (x) { return x; };   /* BROKER-EN: bang EN co 3 cau nay; thieu bang (khach thue) -> giu cau Viet */
+    return info(ctx, T('Không tìm thấy'), 'alert', 'red', T('Không tìm thấy trang này'), T('Đường dẫn không đúng hoặc trang đã đổi chỗ.'),
+      '<a class="tn-btn" href="/v2/" data-go="/">' + esc(T('Về trang chính')) + '</a>');
   });
 })();

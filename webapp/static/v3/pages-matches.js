@@ -86,7 +86,7 @@
     /* BWFIX3: dòng 1 của màn này là loại + PN; tên căn (tòa nếu có, không thì đường) đứng đầu hàng 3. */
     var where = type ? [street && street !== head ? street : '', UI.areaLabel(l)].filter(Boolean).join(', ') : '';
     var l3 = where ? '<span class="v3-where" data-where>' + esc(where) + '</span>' + (rowLabel ? '<span class="v3-st3">' + rowLabel + '</span>' : '') : oldLabel;
-    var bath = l.bathrooms != null && l.bathrooms !== '' ? '<span class="v3-sp">' + I.bath(13) + esc(UI.bath ? UI.bath(l.bathrooms) : l.bathrooms + 'WC') + '</span>' : '';
+    var bath = l.bathrooms != null && l.bathrooms !== '' ? '<span class="v3-sp">' + I.bath(13) + esc(UI.lang && UI.lang() === 'en' && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath ? UI.bath(l.bathrooms) : l.bathrooms + 'WC') + '</span>' : '';
     var area = l.area_m2 != null && l.area_m2 !== '' ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
     var l2 = type
       ? [head ? '<span class="v3-sp">' + I.bed(13) + esc(prefix) + '</span>' : '', bath, area].filter(Boolean).join('')

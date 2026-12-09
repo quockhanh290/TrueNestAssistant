@@ -197,12 +197,12 @@
   /* Thẻ căn có ô chọn: hàng 1 tên, hàng 2 thông số, hàng 3 khu + độ mới (+ Đã gửi); cột phải giá + điểm khớp. */
   function pickRow(l, on, sent) {
     var id = String(l.id), price = UI.fmtPrice(l.price_vnd), plain = UI.titleText(l.title_plain) || titleOf(l), score = Number(l.match_score);
-    var bits = [UI.bed(clean(l.bedroom_label)), l.bathrooms ? UI.bath(l.bathrooms) : '', l.area_m2 ? l.area_m2 + ' m²' : ''].filter(Boolean).join(' · ');
+    var bits = [UI.bedShort ? UI.bedShort(clean(l.bedroom_label)) : UI.bed(clean(l.bedroom_label)), l.bathrooms ? (UI.bathShort || UI.bath)(l.bathrooms) : '', l.area_m2 ? l.area_m2 + ' m²' : ''].filter(Boolean).join(' · ');
     var l3 = esc([UI.sv(l.title_hint), l.district].filter(Boolean).join(' · ')) + (l.freshness_label && l.freshness_label !== 'Quá cũ' ? ' ' + freshPill(l) : (l.freshness_label ? ' ' + freshPill(l) : ''));
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' +
       '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(T('Chọn {name}', { name: plain })) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>' +
       '<a class="v3-ml__go" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + photoOf(l) +
-      '<span class="v3-ml__b"><span class="v3-ml__l1">' + esc(plain) + '</span><span class="v3-ml__l2">' + esc(bits) + '</span><span class="v3-ml__l3">' + l3 + '</span></span>' +
+      '<span class="v3-ml__b"><span class="v3-ml__l1">' + esc(plain) + '</span><span class="v3-ml__l2"><span class="v3-ell">' + esc(bits) + '</span></span><span class="v3-ml__l3">' + l3 + '</span></span>' +
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' +
       (sent ? UI.pill(T('Đã gửi'), 'open', 'check') : (isFinite(score) && l.freshness_label !== 'Quá cũ' ? '<span class="v3-bd">' + esc(TK('Khớp {score}', 'Hợp {score}', { score: Math.max(0, Math.min(100, Math.round(score))) })) + '</span>' : '')) + '</span></a></div>';
   }

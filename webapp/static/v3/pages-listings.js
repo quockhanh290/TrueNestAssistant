@@ -198,16 +198,19 @@
     return l.area_m2 != null && l.area_m2 !== '' ? l.area_m2 + ' m²' : '';
   }
   /* Hàng 2 như v2: icon giường + WC + m², ô trống ẩn hẳn. */
+  /* BROKER-EN 08/12 (Khanh): dong danh sach hep -> ban Anh viet tat "5 bd · 5 ba · 400 · 120 m²", bo chu Land/Floors; man chi tiet giu "5 beds". Tieng Viet khong doi. */
+  function bedRow(l) { return EN_ ? (UI.bedShort ? UI.bedShort(cleanLabel(l.bedroom_label) ? l.bedroom_label : '') : cleanLabel(l.bedroom_label)) : cleanLabel(l.bedroom_label); }
+  function areaRow(l) { return EN_ && bothAreas(l) ? l.land_area_m2 + ' · ' + l.floor_area_m2 + ' m²' : areaText(l); }
   function specLine(l) {
-    var sp = [], bedroom = cleanLabel(l.bedroom_label);
+    var sp = [], bedroom = bedRow(l);
     if (bedroom) sp.push('<span class="v3-sp">' + UI.ICON.bed(13) + esc(bedroom) + '</span>');
-    if (l.bathrooms != null && l.bathrooms !== '') sp.push('<span class="v3-sp">' + UI.ICON.bath(13) + esc(UI.bath(l.bathrooms)) + '</span>');
-    if (areaText(l)) sp.push('<span class="v3-sp">' + UI.ICON.area(13) + esc(areaText(l)) + '</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') sp.push('<span class="v3-sp">' + UI.ICON.bath(13) + esc(EN_ && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath(l.bathrooms)) + '</span>');
+    if (areaRow(l)) sp.push('<span class="v3-sp">' + UI.ICON.area(13) + esc(areaRow(l)) + '</span>');
     return sp.join('');
   }
   /* Kiểu Dày: một dòng chữ "2PN · m² · khu" (ẩn ở các kiểu khác bằng CSS). */
   function specText(l, area) {
-    return [cleanLabel(l.bedroom_label), areaText(l), area].filter(Boolean).join(' · ');
+    return [bedRow(l), areaRow(l), area].filter(Boolean).join(' · ');
   }
   /* Tiện ích: chỉ icon nhỏ cuối hàng 3; UI.scheduleListingAmenities cắt vừa chỗ + "+N". */
   function amenityIcons(l) {
@@ -835,7 +838,7 @@
     var h = '<div class="tn-detail" data-detail-id="' + esc(d.id) + '"><div class="tn-detail__hero">' + gallery +
       (options.mode === 'broker' ? '<button type="button" class="v3-hero-st tn-s-' + st.key + '" data-act="status"><i class="v3-dot v3-dot--' + (DOT[st.key] || 'soon') + '"></i>' + esc(heroLabel) + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
-    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || T('Chưa có giá')) + '</span><small>' + esc(T('/tháng')) + '</small>' + mkSmall('price_vnd') + '</div>' +
+    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc((EN_ && d.price ? UI.moneyEn(d.price) : d.price) || UI.fmtPrice(d.price_vnd) || T('Chưa có giá')) + '</span><small>' + esc(T('/tháng')) + '</small>' + mkSmall('price_vnd') + '</div>' +
       '<h1 class="tn-dn">' + esc(U3.listingHead(d, addressLine(d)) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed',T('Phòng ngủ'), 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath',T('Phòng tắm'),'bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area', T(bothAreas(d) ? 'Đất · Sàn' : 'Diện tích'), 'area_m2', bothAreas(d) ? d.land_area_m2 + ' · ' + d.floor_area_m2 + ' m²' : areaText(d)], ['sofa',T('Nội thất'),'furnishing', tl(d.labels && d.labels.furnishing)],

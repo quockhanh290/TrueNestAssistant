@@ -531,7 +531,7 @@ def test_mutation_missing_group2_entry_shows_vietnamese(tmp_path, en_table, monk
 @pytest.mark.timeout(120)
 def test_listings_group3_content_is_translated_and_singular_forms(tmp_path, en_table):
     t = _text(render(tmp_path, "/listings", "data", en_table())["html"])
-    for want in ("Listings", "5 listings", "12d", "today", "3 beds", "2 baths", "1 bath", "Land 100 · Floor 60 m²",
+    for want in ("Listings", "5 listings", "12d", "today", "3 bd", "2 ba", "1 ba", "100 · 60 m²",
                  "Possible duplicate of House 3 beds · Hoa Xuan", "Apartment · My An", "Listing missing info", "No price", "Filter: Pets allowed"):
         assert want in t, "%r khong co trong: %s" % (want, t[:1500])
     d = _text(render(tmp_path, "/listings/1", "data", en_table())["html"])
@@ -577,7 +577,7 @@ G4_EXPECT = {
                     "2 listings", "Other contacts", "Preferred buildings", "Excluded buildings", "Message templates", "Cancel client", "Call"),
     "/clients/c2": ("~35M", "Room", "(not set)", "1 month", "Agent network search · View offers", "Add requirements", "No phone number", "No viewings with this client yet."),
     "/clients/c3": ("This client is cancelled", "Tap Reopen client first", "≥ 20M", "Studio"),
-    "/clients/c1/matches": ("10 – 15M/month", "Except Hoa Hai", "Match 88", "Pick the best 3", "All available listings (2)", "2 baths", "1 bath",
+    "/clients/c1/matches": ("10 – 15M/month", "Except Hoa Hai", "Match 88", "Pick the best 3", "All available listings (2)", "2 ba", "1 ba",
                             "About 1.5M over budget", "Matches: pool, sea view, foreigners welcome, EV allowed, fits lease length", "sent 25 Dec", "posted 24 Dec",
                             "2 incomplete listings (drafts or waiting for info) are hidden.", "1 listing older than 60 days without confirmation is hidden.",
                             "Client also wants: Pool — answer when you send.", "Low floor, client wants a high floor", "Landlord accepts small pets only",
@@ -739,7 +739,7 @@ G6_EXPECT = {
                  "0/3 agents replied · Reserved · 12 min left", "2/3 agents replied · Listings sent", "Home request", "2 beds or 3 beds Hai Chau ~12.5M",
                  "3 listings proposed", "1 listing proposed", "5d left", "Closed", "Expired", "Studio <15M"),
     "/xbroker/p1": ("Propose listings", "Urgent", "20 min left on your reservation", "Reserved", "2 beds", "3 beds", "10–15M/month", "Except Hoa Hai", "Apartment", "matches",
-                    "selected", "min reserved", "Release reservation", "Pick up to 3 listings", "4 matches", "2 baths", "1 bath", "Match 88", "Match 60", "Fresh", "Needs update",
+                    "selected", "min reserved", "Release reservation", "Pick up to 3 listings", "4 matches", "2 ba", "1 ba", "Match 88", "Match 60", "Fresh", "Needs update",
                     "Very old", "Too old", "20d ago", "45d ago", "today", "posted 24 Dec", "No price", "No matching listing", "Select House 3 beds · Hoa Xuan",
                     "Hid listings that don't meet the hard criteria: bedrooms, budget, area, property type.", "2 unavailable listings are hidden.",
                     "2 listings older than 60 days are hidden.", "Client also wants", "Pool",

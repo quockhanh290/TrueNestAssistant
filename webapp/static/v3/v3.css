@@ -1399,3 +1399,14 @@ textarea.kh-field{min-height:76px;resize:vertical}
 /* B3a: căn «Không xem được» mờ cả dòng (ảnh xám), giữ icon x-circle, vẫn bấm mở chi tiết */
 .v3-lr.is-vwno .v3-lr__ph{opacity:.45;filter:grayscale(1)}
 .v3-lr.is-vwno .v3-lr__t,.v3-lr.is-vwno .v3-lr__l2,.v3-lr.is-vwno .v3-lr__l3,.v3-lr.is-vwno .v3-lr__spec,.v3-lr.is-vwno .v3-lr__pr{opacity:.45;color:var(--b-ink-3)}
+/* BROKER-EN 08/12 (Khanh): ban Anh dai hon ban Viet -> chu o dong danh sach hep phai co dau ... khi cat (khong bao gio dut chu). Chi ap khi <html data-lang="en"> (ui2.js dat); tieng Viet khong doi. */
+:root[data-lang="en"] .v3-sp,:root[data-lang="en"] .v3-ml__l3>.tn-lack,:root[data-lang="en"] .v3-ml__l3>.tn-sent,:root[data-lang="en"] .v3-ell{display:block;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-lang="en"] .v3-sp:not(:last-child){flex:none}
+:root[data-lang="en"] .v3-sp svg,:root[data-lang="en"] .v3-ml__l3>.tn-lack svg,:root[data-lang="en"] .v3-ml__l3>.tn-sent svg{display:inline-block;vertical-align:-2px;margin-right:3px}
+:root[data-lang="en"] .v3-cl__ph{flex:none}
+:root[data-lang="en"] .v3-cl__vw{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+:root[data-lang="en"] .v3-ml__l3>.v3-where{min-width:4.5em}
+:root[data-lang="en"] .v3-ml__l3>.v3-st3{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-lang="en"] .v3-ml__l3>.v3-st3 .tn-lack,:root[data-lang="en"] .v3-ml__l3>.v3-st3 .tn-sent{display:inline}
+:root[data-lang="en"] .v3-ml__l3>.v3-st3 svg{display:inline-block;vertical-align:-2px;margin-right:3px}
+:root[data-lang="en"] .v3-detail .tn-fact b{white-space:normal;overflow:visible;text-align:center;line-height:17px;overflow-wrap:anywhere}
