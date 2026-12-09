@@ -394,7 +394,10 @@ def test_q1_a_gone_home_has_no_choose_button(app, rw, phone):
 # ---------------------------------------------------------------- Q5 renter.css scope
 
 RULES_JS = """() => {
-  const sheet = [...document.styleSheets].find(s => (s.href || '').endsWith('/renter.css'));
+  // May chu them ?v=<hash> vao href (RENTSPEED 09/12 bo ban sao khong ?v= do pages-me.js chen), nen so theo duong dan, khong theo duoi chuoi.
+  const all = [...document.styleSheets].filter(s => (s.href || '').split('?')[0].endsWith('/renter.css'));
+  if (all.length > 1) return null;
+  const sheet = all[0];
   if (!sheet) return null;
   const out = [];
   const walk = rules => { for (const r of rules) { if (r.selectorText) out.push(r.selectorText); if (r.cssRules) walk(r.cssRules); } };
@@ -423,7 +426,7 @@ def test_q5_every_renter_css_rule_is_scoped_and_matches_nothing_on_the_broker_hu
     p.open_root()
     p.wait("[data-nav]")
     selectors = p.page.evaluate(RULES_JS)
-    assert selectors is not None, "renter.css is loaded on the mini app (test_p1_index...)"
+    assert selectors is not None, "renter.css is loaded EXACTLY once on the mini app (test_p1_index...)"
     assert selectors, "renter.css has rules"
     for text in selectors:
         for part in _split_top(text):
