@@ -64,8 +64,8 @@ def _run(path, start_h, end_h):
 def test_quiet_until_helper(path):
     assert db.broker_quiet_until(BROKER, _ts(9)) == _ts(9)                       # mode off
     db.set_quiet_hours(BROKER, {"mode": "night"})
-    assert db.broker_quiet_until(BROKER, _ts(23)) == _ts(7, day=(2026, 11, 4))   # evening: ends tomorrow 07:00
-    assert db.broker_quiet_until(BROKER, _ts(3)) == _ts(7)                       # small hours: ends today 07:00
+    assert db.broker_quiet_until(BROKER, _ts(23)) == _ts(6, day=(2026, 11, 4))   # evening: ends tomorrow 06:00
+    assert db.broker_quiet_until(BROKER, _ts(3)) == _ts(6)                       # small hours: ends today 06:00
     assert db.broker_quiet_until(BROKER, _ts(12)) == _ts(12)
     db.set_quiet_hours(BROKER, {"mode": "custom", "start": "08:00", "end": "10:00"})
     assert db.broker_quiet_until(BROKER, _ts(9, 30)) == _ts(10)

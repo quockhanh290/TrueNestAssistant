@@ -19,8 +19,8 @@ from reminder_helpers import FakeBot, make_now
 from test_match_parity import BROKER as LEAD_REQUESTER, OTHER as LEAD_RECEIVER, _lead_request, match_db  # noqa: F401
 
 A, B = 8731, 8732
-NIGHT = vntime.to_ts(make_now(2026, 11, 3, 23, 0))            # 23:00 VN, inside 22:00-07:00
-MORNING = vntime.to_ts(make_now(2026, 11, 4, 7, 0))           # night mode ends
+NIGHT = vntime.to_ts(make_now(2026, 11, 3, 23, 0))            # 23:00 VN, inside 23:00-06:00
+MORNING = vntime.to_ts(make_now(2026, 11, 4, 6, 0))           # night mode ends
 
 
 @pytest.fixture
