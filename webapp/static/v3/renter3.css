@@ -402,7 +402,7 @@
 .r3 .r3-more-card span{font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
 .r3 .r3-more-card[aria-expanded=true]{border-radius:var(--r-card,20px) var(--r-card,20px) 0 0}
 .r3 [data-create-more-body][hidden]{display:none}
-[data-near-host] .r3-near__chip--x{background:var(--b-surface-2);color:var(--b-ink)}
+.r3 [data-near-host] .r3-near__chip--x{background:var(--b-surface-2);color:var(--b-ink)}
 .r3 .r3-create-need{font:600 15px/22px var(--f-body);color:var(--b-ink);margin:8px 0 0}
 .r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="min_price"] > .tn-fr__lb,.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="max_price"] > .tn-fr__lb{display:flex}
 .r3 .r3-hubact{display:flex;flex-direction:column;gap:12px;margin:16px 0 0}
