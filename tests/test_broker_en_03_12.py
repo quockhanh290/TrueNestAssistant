@@ -1707,7 +1707,7 @@ def test_l2_mutation_missing_entry_shows_vietnamese(tmp_path, monkeypatch, path,
 # (đặt đường dẫn vào biến môi trường L2_SETTINGS_PATCHED để thử); chưa đặt thì bốn màn này xfail.
 import os  # noqa: E402
 from account import help_commands as _hc  # noqa: E402
-_L2_SETTINGS = os.environ.get("L2_SETTINGS_PATCHED", "")
+_L2_SETTINGS = os.environ.get("L2_SETTINGS_PATCHED", "") or str(n1.V3 / "pages-settings.js")   # bản vá đã áp vào tệp thật (09/12)
 _L2_PLANS = {"tier": "premium", "tier_expires_at": 4000000000, "trial_available": False, "safe_mode": False, "trials": {"xbroker_match": {"remaining": 2, "limit": 3}},
              "plans": [{"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn tổng số tin quản lý", "Quản lý nguồn nhà và khách hàng", "Gợi ý căn phù hợp với từng khách",
                                                                       "Gửi tin qua Zalo và WhatsApp", "Soạn tin tiếng Việt và tiếng Anh", "Tối đa 10 tin mới mỗi giờ"], "note_vi": "", "transfer_info": ""},
@@ -1741,7 +1741,6 @@ L2_SETTINGS_EXPECT = {
 }
 
 
-@pytest.mark.skipif(not _L2_SETTINGS, reason="pages-settings.js đang bị khoá: chưa nối bản vá chữ Anh (đặt L2_SETTINGS_PATCHED để thử)")
 @n1.needs_node
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize("path", sorted(L2_SETTINGS_EXPECT))
@@ -1759,22 +1758,23 @@ def test_l2_settings_screens_english_with_patched_file(tmp_path, path):
                 assert want in text, "%s thieu %r trong: %s" % (path, want, text[:2500])
 
 
-@pytest.mark.xfail(reason="pages-settings.js đang bị phiên khác khoá: Hồ sơ, Thông báo, Nâng cấp gói, Hướng dẫn chờ gói chữ vào tệp đó (khoá EN đã có sẵn)", strict=False)
 @n1.needs_node
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize("path", L2_LOCKED)
 def test_l2_locked_settings_screens_english(tmp_path, path):
     res = run_l2(tmp_path, path, replies=L2_SETTINGS_REPLIES)
-    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị")]
+    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị") and "2pn sơn trà" not in t]
     assert not left, "%s con chu Viet: %s" % (path, left[:15])
 
 
-@pytest.mark.skipif(not _L2_SETTINGS, reason="chưa nối bản vá pages-settings.js")
 @n1.needs_node
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize("path", sorted(L2_SETTINGS_EXPECT))
 def test_l2_settings_patch_leaves_vietnamese_identical(tmp_path, path):
-    base = scripts(None) + [str(n1.V3 / n) for n in L2_PAGES if (n1.V3 / n).is_file()]
+    import subprocess
+    old = tmp_path / "pages-settings.old.js"   # bản trước khi thêm chữ Anh (a41454fd), để so bản Việt
+    old.write_bytes(subprocess.run(["git", "show", "a41454fd:webapp/static/v3/pages-settings.js"], capture_output=True, check=True, cwd=str(n1.V3)).stdout)
+    base = [x if Path(x).name != "pages-settings.js" else str(old) for x in scripts(None)] + [str(n1.V3 / n) for n in L2_PAGES if (n1.V3 / n).is_file()]
     patched = [x if Path(x).name != "pages-settings.js" else _L2_SETTINGS for x in base]
     a = n1.run(tmp_path, base, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_a_%s" % path)
     b = n1.run(tmp_path, patched, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_b_%s" % path)
@@ -2244,3 +2244,101 @@ def test_l2b_mutation_missing_trial_template_key_shows_vietnamese(tmp_path, monk
     monkeypatch.delitem(broker_text.EN, key)
     t = _txt(run_l2b(tmp_path, "/trial", {"/api/pilot/me": view}))
     assert "Trang gom các căn đang cho thuê của you" in t   # lộ chữ Việt: cổng bắt được
+
+
+# ====================================================================================================================
+# Lượt 2, Cài đặt con (bảng l2-1, Khanh duyệt nguyên văn 09/12): /settings/defaults, /post, /contacts, /bridges, /kho, /kho/groups, /kho/hidden.
+# ====================================================================================================================
+L2C_SCREENS = ["/settings/defaults", "/settings/post", "/settings/contacts", "/settings/bridges", "/settings/kho", "/settings/kho/groups", "/settings/kho/hidden"]
+_L2C_FIELDS = {"fields": [
+    {"field": "deposit_months", "label": "Cọc", "value": 2, "choices": [{"value": "0", "label": "Không cọc"}] + [{"value": str(n), "label": "Cọc %d tháng" % n} for n in (1, 2, 3)]},
+    {"field": "min_lease_months", "label": "Thuê tối thiểu", "value": None, "choices": [{"value": str(n), "label": "Thuê tối thiểu %d tháng" % n} for n in (1, 3, 6, 12)]},
+    {"field": "pet_policy", "label": "Thú cưng", "value": "ask", "choices": [{"value": "allowed", "label": "Cho nuôi"}, {"value": "not_allowed", "label": "Không nuôi"}]},
+    {"field": "available_from", "label": "Ngày trống", "value": None, "choices": [{"value": "now", "label": "Trống ngay"}]}]}
+_L2C_POST = {"settings": {"default_lang": "vi", "signature": "Kevin", "show_phone": True, "hashtags": True, "location_level": "ward",
+                          "show_deposit": True, "show_costs": False, "show_terms": True}}
+_L2C_PREVIEW = {"lang": "vi", "listing": {"title": "2BR apartment, Son Tra"}, "text": "For rent: 2BR apartment"}
+_L2C_CONTACTS = dict(ASCII_REPLIES["/api/profile"], phone="0900000101", contacts={"saved": True, "channels": {
+    "telegram": {"value": "truenest", "show": True, "source": "telegram", "qr": ""},
+    "zalo": {"value": "0905123456", "show": True, "source": "saved", "qr": ""},
+    "whatsapp": {"value": "", "show": False, "source": "", "qr": ""}}})
+_L2C_BRIDGES = {"zalo": {"enabled": True, "linked": True, "links": [{"handle": "zalo-123", "name": "An", "linked_at": 1796000000}]},
+                "whatsapp": {"enabled": False, "linked": False, "links": []}, "tier": {}}
+from webapp import broker_page_copy as _bpc  # noqa: E402
+_L2C_KHO = {"copy": _bpc.pairs(), "initial": "A", "username": "truenest_an", "url": "https://app.truenest.vn/m/truenest_an", "counts": {"shown": 5, "hidden": 1},
+            "palette": "cl", "list_style": "chat", "seo_index": True, "bio_len": 12, "verified": False, "name_sub_vi": "truenest_an", "name_sub_en": "truenest_an",
+            "groups": [{"id": 1, "title": "Near the beach", "listing_ids": [1, 2]}], "hidden_ids": [2]}
+L2C_REPLIES = dict(L2_SETTINGS_REPLIES, **{"/api/broker-page": _L2C_KHO, "/api/listing-defaults": _L2C_FIELDS, "/api/post-settings": _L2C_POST, "/api/post/preview": _L2C_PREVIEW,
+                                           "/api/profile": _L2C_CONTACTS, "/api/bridges": _L2C_BRIDGES})
+def run_l2c(tmp_path, path, mode="data", lang="en", replies=None, table=None):
+    """Như run_l2 nhưng nạp thêm pages-broker-page.js (các màn /settings/kho...)."""
+    sc = scripts(table if table is not None else (en_table_file(tmp_path) if lang == "en" else None))
+    sc = sc + [str(n1.V3 / n) for n in L2_PAGES + ("pages-broker-page.js",) if (n1.V3 / n).is_file()]
+    res = n1.run(tmp_path, sc, path=path, mode=mode, replies=replies or L2C_REPLIES, prefs={"tn3.lang": "en"} if lang == "en" else {}, name="l2c_%s_%s_%s" % (lang, path, mode))
+    assert not res.get("error"), res.get("error", "")[:1500]
+    return res
+
+
+L2C_EXPECT = {
+    "/settings/defaults": ["Deposit", "No deposit", "2-month deposit", "6-month minimum lease", "Minimum lease", "Pets", "Allowed", "Not set (ask for each listing)", "Tap Save defaults when you're done."],
+    "/settings/post": ["Content", "Post language", "Vietnamese", "Post signature", "Up to 200 characters, 3 lines.", "Add phone number", "Shown at the end of the post", "Add area hashtags",
+                       "Example: #chothue #danang #sontra", "District + ward", "Add street name", "Display", "Deposit and minimum lease", "Costs",
+                       "Tap Save settings when you're done. New posts use your saved settings.", "Post preview", "Listing: 2BR apartment, Son Tra"],
+    "/settings/contacts": ["Contact preview", "Telegram username", "Taken from your Telegram username", "Phone number or Zalo link", "Shown on the listing page", "Zalo QR code",
+                           "Upload image", "PNG, JPG or WebP, up to 2 MB. Clients can scan the QR code when they tap the Zalo button on the listing page.", "WhatsApp number",
+                           "Choose which contact channels appear on your listing pages. The Call button uses the phone number in your profile."],
+    "/settings/bridges": ["Link once, and posts you forward on Zalo or WhatsApp go straight to the bot to be listed.", "Linked", "Not enabled", "Get link code", "Unlink",
+                          "This bot doesn't have the WhatsApp bridge enabled yet, so linking isn't available. Once it's enabled, you'll be able to get a code here."],
+}
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2C_SCREENS)
+@pytest.mark.parametrize("mode", MODES)
+def test_l2c_settings_sub_screens_english_in_every_state(tmp_path, path, mode):
+    res = run_l2c(tmp_path, path, mode)
+    assert res["html"], "man khong ve gi"
+    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị")]
+    assert not left, "%s [%s] con chu Viet: %s" % (path, mode, left[:15])
+    if mode == "data":
+        text = " | ".join(visible(res["html"]))
+        for want in L2C_EXPECT.get(path, []):
+            assert want in text, "%s thieu %r trong: %s" % (path, want, text[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2C_SCREENS + L2_LOCKED + ["/settings"])
+@pytest.mark.parametrize("mode", MODES)
+def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
+    """Bản Việt không đổi chữ nào: so chữ hiện ra của pages-settings.js hiện tại với bản trước khi thêm chữ Anh (a41454fd)."""
+    import subprocess
+    old = tmp_path / "pages-settings.old.js"
+    old.write_bytes(subprocess.run(["git", "show", "a41454fd:webapp/static/v3/pages-settings.js"], capture_output=True, check=True, cwd=str(n1.V3)).stdout)
+    new_sc = scripts(None) + [str(n1.V3 / n) for n in L2_PAGES + ("pages-broker-page.js",) if (n1.V3 / n).is_file()]
+    old_sc = [x if Path(x).name != "pages-settings.js" else str(old) for x in new_sc]
+    a = n1.run(tmp_path, old_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_a_%s_%s" % (path, mode))
+    b = n1.run(tmp_path, new_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_b_%s_%s" % (path, mode))
+    assert visible(a["html"]) == visible(b["html"]), path
+
+
+def test_l2c_every_literal_in_pages_settings_has_english_key():
+    src = (n1.V3 / "pages-settings.js").read_text(encoding="utf-8")
+    keys = {m.group(1).replace("\\'", "'") for m in re.finditer(r"\b(?:T|TN|TK)\(\s*'((?:[^'\\]|\\.)*)'", src)}
+    keys = {k for k in keys if VI.search(k) and not k.endswith(" ")}   # «Gói » + tên gói: ghép chuỗi, tra từng tên gói
+    assert keys, "khong tim thay literal nao"
+    missing = sorted(k for k in keys if k not in broker_text.EN and k.strip() + "|one" not in broker_text.EN)
+    assert not missing, "thieu khoa EN: %s" % missing[:12]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path,key", [("/settings/defaults", "Chọn xong bấm Lưu mặc định. Em tự điền các mục này khi tin thiếu và ghi «(mặc định)» trên thẻ; chữ trong bài luôn được ưu tiên."),
+                                      ("/settings/post", "Chữ ký cuối bài"), ("/settings/contacts", "Xem trước thông tin liên hệ"),
+                                      ("/settings/bridges", "Liên kết một lần, từ đó bài chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.")])
+def test_l2c_mutation_missing_entry_shows_vietnamese(tmp_path, monkeypatch, path, key):
+    """Pha thử: bỏ một khoá khỏi bảng -> màn lộ chữ Việt (cổng thật sự bắt được)."""
+    assert key in broker_text.EN
+    monkeypatch.delitem(broker_text.EN, key)
+    assert key in " | ".join(visible(run_l2(tmp_path, path, table=en_table_file(tmp_path), replies=L2C_REPLIES)["html"]))

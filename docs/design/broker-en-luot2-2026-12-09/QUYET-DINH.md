@@ -10,3 +10,5 @@
 - l2-10 phần còn sót (167 câu): DUYỆT NGUYÊN VĂN, kèm đề xuất: bill giữ «bill», credit «transfer receipt»; Hủy trang = Cancel page; Đặt xem = Viewing booked; Chưa mở = Not opened; thanh chọn ngôn ngữ giữ «Tiếng Việt / English».
 - Thanh toán + Credit: sửa luôn bản Việt theo xưng hô MG đã chọn (__ADDRESS__/hàm xưng hô sẵn có), chữ không đổi ngoài đại từ.
 - Dùng thử: máy chủ gửi thêm mẫu chưa điền xưng hô để app dịch rồi điền (chữ Việt không đổi).
+- Cài đặt con: 79 câu lộ thêm (l2c-bo-sung-cho-duyet.md) Khanh DUYỆT CẢ.
+- Pháp lý en (l2-9-dieukhoan-v2.md, 90 đoạn): DUYỆT NGUYÊN VĂN; ĐỔI HẾT «home» → «listing»; deploy cùng lần lên phiên bản 2026-12-10. Landing bản Việt lệch (dk.105 AI bill, dk.085/143/140 số mục, 30 vs 20 ngày, Ember) → giao điều phối sửa bản Việt.
