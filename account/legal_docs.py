@@ -86,12 +86,13 @@ def _blocks(lines, lang, path=None, nums=None):
 def _fill_numbers(text, lang, path=None, nums=None):
     """TERMSYNC 08/12: the Terms file holds {{premium_price}} and {{fee_rate}} (its hash is taken over this template);
     the numbers in force are written in when the page is drawn."""
-    if "{{premium_price}}" not in text and "{{fee_rate}}" not in text:
+    if "{{premium_price}}" not in text and "{{fee_rate}}" not in text and "{{source_cap}}" not in text:
         return text
     n = nums or broker_terms.numbers(path)
     price = n["premium_text"].replace(".", ",") if lang == "en" else n["premium_text"]
     rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
-    return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate)
+    cap = str(n["source_daily_cap"]) if n.get("source_daily_cap") is not None else str(broker_terms._source_cap(path))
+    return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 
 def doc(kind, lang="vi", path=None, nums=None):

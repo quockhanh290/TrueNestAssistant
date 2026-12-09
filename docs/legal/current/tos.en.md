@@ -51,6 +51,7 @@ To keep the service steady for everyone, Daisy has these limits:
 - Up to 500 photos a day, Vietnam time.
 - Up to 5 homes each time you send to a client.
 - Requests to the agent group: up to 3 a day, 10 a week, at least 6 hours apart.
+- Notified first as source agent: up to {{source_cap}} new requests a day (article 8.5).
 - 5 messages unrelated to renting within 60 minutes count as one violation.
 
 ### Handling violations
@@ -79,7 +80,7 @@ Live homes from TrueNest agents with full details and photos go on the public li
 - A home leaves the list once it is no longer live.
 
 ### Home pages sent to clients
-A home page an agent sends shows that agent's name, phone and Zalo so the client can reach them. The link works for 30 days; the agent can cancel it at any time.
+A home page an agent sends shows that agent's name, phone and Zalo so the client can reach them. The link works for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 explains how the source is recorded.
 
 ### Responsibility for content
 Agents are responsible for posts being true and for having the right to post the photos. TrueNest may summarise, translate and show posts within the service, and remove posts that are false or break these terms.
@@ -116,7 +117,7 @@ These limits do not apply where the law does not allow them, including TrueNest'
 Send complaints to hotro@truenest.vn with your Telegram account and what happened. TrueNest confirms receipt within 2 working days and replies within 15 days.
 
 ## 14. Changes, suspension and closing
-- Changing these general terms or closing an account: TrueNest tells you through Daisy 7 days ahead and shows the update date on this page. Each change is a new version; you need to accept it to keep using Daisy. The fee terms follow article 6 in section 5.
+- When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures in the fee terms still apply 7 days after TrueNest gives notice.
 - Cheating on fees or posting homes that do not exist: TrueNest closes the account at once.
 - Users can stop using TrueNest at any time.
 - When an account is closed, its data is handled under the Privacy policy; fees that arose before still have to be paid.

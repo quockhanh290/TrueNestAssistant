@@ -164,6 +164,28 @@ def test_source_daily_cap_is_a_live_landing_number_with_the_setting_default():
     assert '"source_daily_cap"' in (ROOT / "landing" / "build.py").read_text(encoding="utf-8")
 
 
+# ---- the legal copy (docs/legal/current/tos.*.md) matches the landing, TOS_VERSION raised ------------------------
+
+def test_the_legal_terms_copy_carries_the_cap_and_the_new_sentences(db):
+    from account import legal_docs
+    from db import consent
+    assert consent.TOS_VERSION == "2026-12-10"
+    settings.set("SHARE_START_DAILY_CAP", 7, actor=ADMIN, path=db)
+    d = _strings()
+    for lang, title in (("vi", TITLE_VI), ("en", TITLE_EN)):
+        text = json.dumps(legal_docs.doc("tos", lang, path=db), ensure_ascii=False)
+        assert title in text and "{{" not in text
+        line = d["dk.143"][lang].replace('<span class="num">{{n:source_daily_cap}}</span>', "7")
+        assert line in text, lang
+        for key in ("dk.085", "dk.120"):
+            want = d[key][lang].replace('<span class="num">7</span>', "7")
+            if key == "dk.085":          # the md keeps its older first sentences; the added sentence is the approved one
+                start = "Trang có thể kèm danh mục" if lang == "vi" else "The page may include your rentals list"
+                want = want[want.index(start):]
+            assert want in text, (key, lang)
+    vi = json.dumps(legal_docs.doc("tos", "vi", path=db), ensure_ascii=False)
+    assert "thông báo qua Daisy trước 7 ngày" not in vi
+
 # ---- the version ------------------------------------------------------------------------------------------------
 
 def test_raising_current_version_sends_every_old_broker_to_terms_missing(db):

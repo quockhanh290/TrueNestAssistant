@@ -51,6 +51,7 @@ Ngoài việc tạm ngừng nhận khách TrueNest mới theo điều 5 ở trê
 - Tối đa 500 ảnh mỗi ngày, tính theo giờ Việt Nam.
 - Tối đa 5 căn mỗi lần gửi cho một khách.
 - Gửi yêu cầu vào nhóm môi giới: tối đa 3 lần mỗi ngày, 10 lần mỗi tuần, cách nhau ít nhất 6 giờ.
+- Báo trước cho môi giới nguồn: tối đa {{source_cap}} yêu cầu mới mỗi ngày (điều 8.5).
 - Gửi 5 tin nhắn không liên quan đến cho thuê nhà trong vòng 60 phút được tính là một lần vi phạm.
 
 ### Xử lý vi phạm
@@ -79,7 +80,7 @@ Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ản
 - Căn được gỡ khỏi kho khi không còn ở trạng thái đang đăng.
 
 ### Trang giới thiệu căn
-Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào.
+Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của anh/chị và nút mở bot khách TrueNest; điều 8 mô tả việc báo trước cho môi giới nguồn.
 
 ### Trách nhiệm về nội dung
 Môi giới chịu trách nhiệm bảo đảm tin đăng đúng sự thật và có quyền đăng các hình ảnh trong tin. TrueNest được tóm tắt, dịch, hiển thị tin đăng trong phạm vi dịch vụ, và gỡ tin sai sự thật hoặc vi phạm điều khoản.
@@ -116,7 +117,7 @@ Các giới hạn trách nhiệm trong điều khoản này không áp dụng tr
 Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong 2 ngày làm việc và trả lời trong 15 ngày.
 
 ## 14. Thay đổi điều khoản, tạm ngừng và chấm dứt tài khoản
-- Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy trước 7 ngày và ghi ngày cập nhật trên trang này. Mỗi lần thay đổi là một phiên bản mới; bạn cần đồng ý phiên bản mới để tiếp tục dùng Daisy. Việc thay đổi điều khoản phí thực hiện theo điều 6 tại mục 5.
+- Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền trong điều khoản phí vẫn áp dụng sau 7 ngày kể từ ngày TrueNest thông báo.
 - Gian lận phí hoặc đăng căn không có thật: TrueNest khoá tài khoản ngay.
 - Người dùng có thể ngừng sử dụng TrueNest bất cứ lúc nào.
 - Khi tài khoản bị chấm dứt, dữ liệu được xử lý theo Chính sách quyền riêng tư; khoản phí đã phát sinh trước đó vẫn phải thanh toán.
