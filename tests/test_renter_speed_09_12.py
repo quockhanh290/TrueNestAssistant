@@ -135,7 +135,7 @@ def test_renter_css_is_requested_once_the_guard_matches_the_versioned_href():
     assert 'link[href="/static/v2/renter.css"]' not in src          # khop chinh xac se truot khi may chu them ?v=
     assert "renter.css" in src
     html = _index()
-    assert len(re.findall(r'href="/static/v2/renter\.css"', html)) == 1
+    assert len(re.findall(r'rel="stylesheet" href="/static/v2/renter.css"', html)) == 1   # MANCHO: preload as=style khong tinh la yeu cau CSS thu hai
 
 
 @needs_node
