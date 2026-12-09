@@ -83,10 +83,17 @@
   /** "1,5tr" -> "1.5M" (tieng Anh); "500k" giu nguyen. */
   function moneyEn(s) { return String(s).replace(/(\d+(?:[.,]\d+)?)\s?tr\b/g, function (m, n) { return n.replace(',', '.') + 'M'; }); }
   /** Tom tat nhu cau khach may chu ghep san ("2PN hoặc 3PN Hai Chau khoảng 12,5tr"): en doi PN, tr, hoặc, khoảng; vi giu nguyen. */
+  /* Loai nha may chu ghep o cuoi tom tat ("... 12tr căn hộ"): chi doi o cuoi chuoi / truoc dau ' ·' hay ',' de khong cham ten dia danh ("Nhà Bè"). Cum dai truoc cum ngan. */
+  var REQ_TYPE_EN = { 'nhà nguyên căn': 'entire house', 'mặt bằng/văn phòng': 'commercial', 'mặt bằng': 'commercial', 'căn hộ': 'apartment', 'biệt thự': 'villa', 'nhà': 'house', 'phòng': 'room' };
+  function reqType(text) {
+    var s = String(text == null ? '' : text);
+    if (LANG !== 'en') return s;
+    return s.replace(/(^|[\s,])(nhà nguyên căn|mặt bằng\/văn phòng|mặt bằng|căn hộ|biệt thự|nhà|phòng)(?=\s*$|\s·|,)/gi, function (m, pre, w) { return pre + REQ_TYPE_EN[w.toLowerCase()]; });
+  }
   function reqText(text) {
     var s = String(text == null ? '' : text);
     if (LANG !== 'en') return s;
-    s = bed(s).replace(/(\d+(?:[.,]\d+)?)tr-(\d+(?:[.,]\d+)?)tr\b/g, function (m, a, b) { return a.replace(',', '.') + '–' + b.replace(',', '.') + 'M'; });
+    s = reqType(bed(s)).replace(/(\d+(?:[.,]\d+)?)tr-(\d+(?:[.,]\d+)?)tr\b/g, function (m, a, b) { return a.replace(',', '.') + '–' + b.replace(',', '.') + 'M'; });
     return moneyEn(s).replace(/\bhoặc\b/g, 'or').replace(/\bkhoảng\s+/g, '~');
   }
   function fitPart(p) {
@@ -1187,7 +1194,7 @@
   function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
 
   root.TrueNestUI = {
-    T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, bedShort: bedShort, bathShort: bathShort, isoDay: isoDay, availText: availText, titleText: titleText,
+    T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, reqType: reqType, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, bedShort: bedShort, bathShort: bathShort, isoDay: isoDay, availText: availText, titleText: titleText,
     enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,

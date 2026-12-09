@@ -19,7 +19,7 @@
   function reqEn(text) {
     var s = String(text == null ? '' : text);
     if (UI.lang() !== 'en') return s;
-    return UI.bed(s).replace(/(\d+(?:[.,]\d+)?)\s?tr\b/g, function (m, n) { return n.replace(',', '.') + 'M'; })
+    return UI.reqType(UI.bed(s)).replace(/(\d+(?:[.,]\d+)?)\s?tr\b/g, function (m, n) { return n.replace(',', '.') + 'M'; })
       .replace(/\bhoặc\b/g, 'or').replace(/\bkhoảng\s+/g, '~');
   }
   /* Chu may chu: vi giu truong chu cu; en co *_tpl thi ve T(tpl, args), khong thi chu cu (xu ly rieng buoi xem / khach theo doi). */

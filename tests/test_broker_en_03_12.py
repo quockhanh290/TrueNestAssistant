@@ -1476,3 +1476,36 @@ def test_mutation_missing_group4b_entry_shows_vietnamese(tmp_path, monkeypatch):
     assert key in broker_text.G4B_EN
     monkeypatch.delitem(broker_text.EN, key)
     assert key in vietnamese_left(run_g4b(tmp_path, "/clients/new")["html"])
+
+
+# --- Loai nha trong tom tat nhu cau khach (trang chinh, nhom "Open requests") ---
+def _hub_type_replies(second=False):
+    today = dict(ASCII_REPLIES["/api/today"])   # trang chinh chi hien 3 dong khach
+    texts = ["2PN Son Tra 12tr-18tr căn hộ", "3PN Nhà Bè khoảng 15tr nhà nguyên căn", "Studio Hai Chau 5tr phòng"]
+    if second:
+        texts = ["2PN Hai Chau 9tr nhà", "1PN Hai Chau 7tr mặt bằng/văn phòng", "2PN An Hai 20tr villa"]
+    today["open_clients"] = [{"id": "c%d" % i, "name": "Mai Tran", "days_since_update": i, "summary": t,
+                              "match_count": 0, "needs_callback": False} for i, t in enumerate(texts, 1)]
+    today["open_clients_total"] = len(texts)
+    return dict(ASCII_REPLIES, **{"/api/today": today})
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_hub_english_request_summary_translates_property_type(tmp_path, en_table):
+    t = _text(render_with(tmp_path, "/", "data", en_table(), _hub_type_replies())["html"])
+    for want in ("2 beds Son Tra 12M-18M apartment", "3 beds Nhà Bè ~15M entire house", "Studio Hai Chau 5M room"):
+        assert want in t, "%r khong co trong: %s" % (want, t[:2000])
+    assert "căn hộ" not in t and "nguyên căn" not in t
+    t = _text(render_with(tmp_path, "/", "data", en_table(), _hub_type_replies(True))["html"])
+    for want in ("2 beds Hai Chau 9M house", "1 bed Hai Chau 7M commercial", "2 beds An Hai 20M villa"):
+        assert want in t, "%r khong co trong: %s" % (want, t[:2000])
+    assert "văn phòng" not in t
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_hub_vietnamese_request_summary_keeps_property_type(tmp_path, en_table):
+    t = _text(render_with(tmp_path, "/", "data", en_table(), _hub_type_replies(), prefs={})["html"])
+    for want in ("2PN Son Tra 12tr-18tr căn hộ", "3PN Nhà Bè khoảng 15tr nhà nguyên căn", "Studio Hai Chau 5tr phòng"):
+        assert want in t, "%r khong co (tieng Viet): %s" % (want, t[:2000])
