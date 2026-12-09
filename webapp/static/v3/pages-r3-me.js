@@ -24,10 +24,11 @@
     function paintState(kind) {
       var t = data.texts || {};
       var body = kind === 'loading' ? R.state('loading') :
-        kind === 'empty' ? R.state('empty', { title: t.hub_empty_title, body: t.hub_empty_body, action: t.hub_open_bot, actionKind: 'open' }) :
+        kind === 'empty' ? R.state('empty', { title: t.hub_empty_title, body: t.hub_empty_body, action: t.hub_create ? '' : t.hub_open_bot, actionKind: 'open' }) :
         kind === 'error' ? R.state('error', { title: t.hub_error, body: t.hub_error_body, action: t.hub_retry, actionKind: 'retry' }) :
         R.state('expired', { title: t.hub_expired, action: t.hub_open_bot, actionKind: 'open' });
-      if (kind === 'empty' && t.hub_create) body += '<button type="button" class="r3-btn r3-btn--primary r3-mt16" data-me-create data-go="/request/new">' + esc(t.hub_create) + '</button>';
+      if (kind === 'empty' && t.hub_create) body += '<div class="r3-hubact" data-me-actions><button type="button" class="r3-btn" data-me-create data-go="/request/new">' + esc(t.hub_create) + '</button>' +
+        '<button type="button" class="r3-btn r3-btn--line" data-open-bot>' + esc(t.hub_open_bot) + '</button></div>';
       if (kind === 'empty') body += '<div class="r3-grp r3-mt16" data-me-nav>' + R.navRow({ icon: 'lock', title: t.hub_row_privacy, go: '/me/privacy', attrs: 'data-me-row="privacy"' }) + '</div>';
       ctx.el.__tnHtml = null;
       ctx.el.innerHTML = R.page('data-me-page data-me-state="' + kind + '"', body, t.hub_title);

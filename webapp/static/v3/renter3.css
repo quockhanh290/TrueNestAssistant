@@ -403,4 +403,6 @@
 [data-near-host] .r3-near__chip--x{background:var(--b-surface-2);color:var(--b-ink)}
 .r3 .r3-create-need{font:600 15px/22px var(--f-body);color:var(--b-ink);margin:8px 0 0}
 .r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="min_price"] > .tn-fr__lb,.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="max_price"] > .tn-fr__lb{display:flex}
-.r3 [data-me-create]{display:block;width:100%;margin:16px 0 0}
+.r3 .r3-hubact{display:flex;flex-direction:column;gap:12px;margin:16px 0 0}
+.r3 .r3-hubact .r3-btn{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:0 22px}
+.r3 .r3-btn--line{background:transparent;color:var(--b-primary);border:1.5px solid var(--b-primary)}
