@@ -41,6 +41,7 @@
     viewing_confirmed: ['phone', ''], confirmed_late: ['timer', 'sys'], contact_opened: ['phone', ''], viewing_declined: ['close', ''], viewing_rescheduled: ['calendarClock', ''],
     viewing_cancelled: ['close', ''], viewing_closed: ['check', ''], home_rated: ['pencil', ''], broker_rated: ['pencil', ''],
     followup_answered: ['messageCircle', ''], deal_check_answered: ['circleDollar', ''], deal_created: ['receipt', 'ok'],
+    question_asked: ['messageCircle', ''], question_answered: ['messageCircle', ''],
     deal_cancelled: ['close', ''], listing_status_changed: ['home', 'sys']
   };
   function tone(e) {

@@ -76,6 +76,7 @@ import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
+import api_share_questions  # noqa: E402  (SASKQ 08/12: POST /s/<token>/ask + /questions)
 import public_rate  # noqa: E402
 import public_guard  # noqa: E402  (PUBLICGUARD 06/12)
 import read_meter  # noqa: E402
@@ -682,6 +683,10 @@ ROUTES = [
           lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
+    Route("POST", "/s/{token}/ask",
+          lambda r: api_share_questions.handle_ask(r.p["token"], r.body, r.client_ip), public=True),
+    Route("POST", "/s/{token}/questions",
+          lambda r: api_share_questions.handle_questions(r.p["token"], r.body, r.client_ip), public=True),
     # BROKERKHO-DETAIL part 1+2 (Khanh 04/12): booking / report / contact from the /m/ detail, for the page owner.
     *[Route("POST", "/m/{slug}/{listing}/" + action,
             (lambda action: lambda r: bpage.stock_action(

@@ -65,6 +65,7 @@ from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from renter import feat_askq
+from broker_clients import feat_share_questions  # SASKQ 08/12
 from account import feat_metrics
 from account import feat_pilotbug  # PILOTBUG 06/12
 from account import feat_hotro  # HOTRO 07/12: phiếu hỗ trợ
@@ -1221,6 +1222,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # ASKQ replies are matched from persisted Telegram message ids, never memory.
     if text_override is None and await feat_askq.on_text(update, ctx, text):
+        return
+    if text_override is None and await feat_share_questions.on_text(update, ctx, text):    # SASKQ: question from a /s/ link
         return
 
     # 0-. anti-spam: muted or banned users are blocked entirely
@@ -2962,6 +2965,7 @@ def main():
     app.add_handler(CallbackQueryHandler(feat_intake.ldef_cb, pattern=r"^ldef:"))
     app.add_handler(CallbackQueryHandler(feat_renter_dispatch.nofit_cb, pattern=r"^nofit:"))
     app.add_handler(CallbackQueryHandler(feat_askq.callback, pattern=r"^askq:"))
+    app.add_handler(CallbackQueryHandler(feat_share_questions.callback, pattern=r"^shq:"))   # SASKQ 08/12
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
     app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
     app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,
