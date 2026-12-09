@@ -301,7 +301,10 @@ def broker_view(broker_id, path=None):
     tasks = []
     for task in TASKS:
         mark = marks[task.code]
+        # label_tpl / how_tpl: the same sentences before {you} is filled in, so the app can translate the template
+        # (BROKER-EN 09/12) and then fill "you"; the Vietnamese app keeps showing label / how.
         tasks.append({"code": task.code, "label": broker_text(task.broker_label, pn), "how": broker_text(task.broker_how, pn),
+                      "label_tpl": task.broker_label, "how_tpl": task.broker_how,
                       "action_label": task.action_label, "action": task.action,
                       "status": mark["status"], "count": mark["count"], "unit": task.unit,
                       "first_at": mark["first_at"]})

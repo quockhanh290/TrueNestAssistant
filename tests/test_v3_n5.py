@@ -764,7 +764,7 @@ def test_n5fix_template_block_has_inner_padding_and_plain_status():
     st = _css_rule(css, ".v3-tt__st") + _css_rule(css, ".v3-tt__st--todo")
     assert "background" not in st and "var(--b-open)" not in st
     # nhãn trạng thái không còn là viên pill xanh lá (tn-s-open) nằm trong khối tin
-    assert 'v3-tt__st">Sẵn sàng gửi' in js and "'open', 'check') + '<span class=\"tn-hint v3-mkl\">" not in js
+    assert "v3-tt__st\">' + esc(T('Sẵn sàng gửi'))" in js and "'open', 'check') + '<span class=\"tn-hint v3-mkl\">" not in js
     assert "'<div data-blanks class=\"v3-tt__bl\"></div></div>'" not in js, "ô trạng thái phải nằm ngoài khối tin"
 
 

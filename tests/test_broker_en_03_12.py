@@ -330,8 +330,9 @@ def test_generated_js_matches_python_table():
 
 def test_every_english_text_keeps_the_same_placeholders():
     assert broker_text.EN, "bang EN rong"
+    # {you} (việc cần thử, 09/12): xưng hô máy chủ điền ở bản Việt; bản Anh viết thẳng «you/your», nên chỗ {you} chỉ bắt buộc ở khoá Việt
     bad = [k for k, v in broker_text.EN.items()
-           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", "").replace("Sông Hàn", "").replace("sơn trà", ""))]   # Sông Hàn = tên riêng toà nhà (g3b #176); «2pn sơn trà» = từ khoá mẫu gõ vào bot (l2-4 mục 2)
+           if [x for x in broker_text.placeholders(k) if x != "you"] != [x for x in broker_text.placeholders(v) if x != "you"] or not v.strip() or VI.search(v.replace("đ", "").replace("Sông Hàn", "").replace("sơn trà", ""))]   # Sông Hàn = tên riêng toà nhà (g3b #176); «2pn sơn trà» = từ khoá mẫu gõ vào bot (l2-4 mục 2)
     assert not bad, bad[:10]
 
 
@@ -1572,7 +1573,7 @@ L2_VI = {  # tiếng Việt không đổi chữ nào
     "/tools/templates/new": ["Tên mẫu", "Chèn chỗ cần điền", "Tên khách", "Số phòng", "Xem trước", "Nội dung mẫu sẽ hiện ở đây."],
     "/tools/marketing": ["Đã có bài", "Chưa có bài", "Lọc bài đăng", "2 căn", "1 đã có bài tiếng Việt", "3PN · My Khe Horizon"],
     "/shares": ["Lượt xem", "1 đặt lịch từ khách", "Hết hạn", "5 lượt xem", "Khách đặt xem qua trang giới thiệu căn"],
-    "/pay": ["Không có phí quá hạn", "Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường."],
+    "/pay": ["Không có phí quá hạn", "đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường."],   # đại từ theo xưng hô đã chọn (09/12): kiểm chi tiết ở test_l2b_*
     "/credit": ["Chưa mở nạp credit", "Hiện TrueNest chưa mở quảng cáo căn ạ."],
     "/trial": ["Đợt dùng thử đã kết thúc", "Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường."],
     "/terms/tos": ["Điều khoản sử dụng"], "/terms/privacy": ["Chính sách quyền riêng tư"],
@@ -1682,8 +1683,10 @@ def test_l2_every_literal_in_the_changed_files_has_an_english_entry():
     miss = []
     for name in ("pages-support.js", "pages-tools3.js", "pages-forms-tools.js", "pages-shares.js", "pages-pay.js", "pages-credit.js", "pages-pilotbug3.js", "pages-forms-more.js"):
         src = (root / name).read_text(encoding="utf-8")
-        for m in re.finditer(r"(?<![A-Za-z_.])(?:T|TN|TK|UI\.addressText)\(\s*'((?:[^'\\\n]|\\.)*)'", src):
-            key = m.group(1).replace("\\'", "'")
+        for m in re.finditer(r"(?<![A-Za-z_.])(TK|T|TN|UI\.addressText)\(\s*'((?:[^'\
+]|\.)*)'(?:\s*,\s*'((?:[^'\
+]|\.)*)')?", src):
+            key = (m.group(3) if m.group(1) == "TK" and m.group(3) else m.group(2)).replace("\'", "'")   # TK(vi, khoá): khoá là chữ thứ hai (lượt 2 phần sót, 09/12)
             if VI.search(key) and key not in broker_text.EN and key.replace("__ADDRESS__", "") not in broker_text.EN:
                 miss.append((name, key))
     assert not miss, miss[:12]
@@ -1776,3 +1779,468 @@ def test_l2_settings_patch_leaves_vietnamese_identical(tmp_path, path):
     a = n1.run(tmp_path, base, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_a_%s" % path)
     b = n1.run(tmp_path, patched, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_b_%s" % path)
     assert " | ".join(visible(a["html"])) == " | ".join(visible(b["html"]))
+
+
+# ====================================================================================================================
+# Lượt 2, phần còn sót (bảng l2-10, Khanh duyệt nguyên văn 09/12): /pay, /credit, /trial, /shares/:token, /tools/templates/:key.
+# Xưng hô: Thanh toán và Credit bản Việt theo xưng hô môi giới đã chọn (prefs.address), chữ không đổi ngoài đại từ.
+# Trong cột «Việt», {p} = đại từ viết thường, {P} = đại từ viết hoa đầu câu.
+# ====================================================================================================================
+import datetime as _dt  # noqa: E402
+from core import pilot_progress as _pp  # noqa: E402
+
+_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def _vn(sec):
+    return _dt.datetime.fromtimestamp(sec + 7 * 3600, tz=_dt.timezone.utc)
+
+
+def _dshort(sec):
+    d = _vn(sec)
+    return "%d %s" % (d.day, _MON[d.month - 1])
+
+
+def _dtime_sh(sec):   # «30 Nov 07:53»: UI.fmtDateTime của bản Anh
+    d = _vn(sec)
+    return "%d %s %02d:%02d" % (d.day, _MON[d.month - 1], d.hour, d.minute)
+
+
+def _dtime_en(sec):
+    d = _vn(sec)
+    return "%02d:%02d %d %s" % (d.hour, d.minute, d.day, _MON[d.month - 1])
+
+
+def run_l2b(tmp_path, path, replies, lang="en", pron="anh", scripts_extra=()):
+    sc = scripts(en_table_file(tmp_path) if lang == "en" else None)
+    sc = sc + [str(n1.V3 / n) for n in L2_PAGES + ("pages-admin-pilot3.js",) + tuple(scripts_extra) if (n1.V3 / n).is_file()]
+    prefs = {"address": pron}
+    if lang == "en":
+        prefs["tn3.lang"] = "en"
+    res = n1.run(tmp_path, sc, path=path, mode="data", replies=dict(L2_REPLIES, **replies), prefs=prefs,
+                 name="l2b_%s_%s_%s" % (lang, pron or "none", re.sub(r"\W+", "_", path)))
+    assert not res.get("error"), res.get("error", "")[:1500]
+    return res
+
+
+def _txt(res):
+    return " | ".join(visible(res["html"]))
+
+
+def _no_vietnamese(res, where):
+    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị")]
+    assert not left, "%s con chu Viet: %s" % (where, left[:15])
+
+
+_T_CLOSED_1, _T_CLOSED_2 = 1795000000, 1795500000
+_BANK = {"configured": True, "bank": "Vietcombank", "account_no": "0123456789", "holder": "TRUENEST CO", "note": "TN7401"}
+_PAY_DEALS = [{"id": 1, "label": "2BR My An", "fee_vnd": 3000000, "closed_at": _T_CLOSED_1, "closed_label": "18/11", "overdue_days": 9, "bill_sent": False},
+              {"id": 2, "label": "Studio Hai Chau", "fee_vnd": 1500000, "closed_at": _T_CLOSED_2, "closed_label": "24/11", "overdue_days": 3, "bill_sent": False}]
+
+
+def _pay(state="due", deals=None, blocking=True, enforced=True, transfer=_BANK):
+    deals = deals if deals is not None else _PAY_DEALS
+    if state == "pending":
+        deals = [dict(d, bill_sent=True) for d in deals]
+    return {"/api/pay": {"state": state, "count": len(deals), "total_vnd": sum(d["fee_vnd"] for d in deals), "deals": deals, "blocking": blocking,
+                         "enforced": enforced, "oldest_overdue_days": 9, "transfer": transfer}}
+
+
+_CREDIT_OPEN = {"/api/credit": {"price_vnd": 5000, "options": [{"amount_vnd": 100000, "credits": 20}, {"amount_vnd": 5000, "credits": 1}],
+                                "transfer": _BANK, "closed_reason": None, "pending": None}}
+
+# (tên ca, đường dẫn, dữ liệu máy chủ, chữ Anh phải có, chữ Việt phải có)
+L2B_CASES = [
+    ("pay-due", "/pay", _pay(),
+     ["Total to transfer", "4.500.000 ₫", "2 fees · 1 bill photo pays all 2", "Overdue fees", "Closed " + _dshort(_T_CLOSED_1), "Closed " + _dshort(_T_CLOSED_2), "9 days overdue", "3 days overdue",
+      "Transfer to", "Bank", "Vietcombank", "Account number", "Account holder", "Content", "Copy", "Choose a photo of your transfer bill", "Only 1 screenshot of the transaction."],
+     ["Tổng cần chuyển", "2 khoản · 1 ảnh bill trả cả 2 khoản", "Các khoản quá hạn", "Chốt 18/11", "quá hạn 9 ngày", "quá hạn 3 ngày", "Chuyển khoản tới", "Ngân hàng",
+      "Số tài khoản", "Chủ tài khoản", "Nội dung", "Chép", "Chọn ảnh bill chuyển khoản", "Chỉ 1 ảnh chụp màn hình giao dịch."]),
+    ("pay-due-one-fee", "/pay", _pay(deals=[dict(_PAY_DEALS[0], overdue_days=1)]),
+     ["1 fee · 1 bill photo pays it", "1 day overdue", "Total to transfer"], ["1 khoản · 1 ảnh bill trả cả 1 khoản", "quá hạn 1 ngày"]),
+    ("pay-due-mixed", "/pay", _pay(deals=[_PAY_DEALS[0], dict(_PAY_DEALS[1], overdue_days=0)]),
+     ["Fees to pay", "Closed " + _dshort(_T_CLOSED_2)], ["Phí cần thanh toán", "Chốt 24/11"]),
+    ("pay-no-bank", "/pay", _pay(transfer={"configured": False}),
+     ["Bank transfer details aren't set up yet. Contact the admin for the account number."],
+     ["Thông tin chuyển khoản chưa cấu hình. Liên hệ admin để nhận số tài khoản."]),
+    ("pay-pending", "/pay", _pay("pending"),
+     ["Bill sent, awaiting approval", "Awaiting approval", "4.500.000 ₫ for 2 fees", "Waiting for TrueNest to approve", "You'll get a message in the bot as soon as it's approved.",
+      "Tap Save to publish your listing", "The bot shows your pending listing again. Tap Save.",
+      "While approval is pending, new listings stay as drafts and aren't published. Replying to clients and viewings work as usual."],
+     ["Đã gửi bill, chờ duyệt", "Chờ duyệt", "4.500.000 ₫ cho 2 khoản", "Chờ bên em duyệt", "Duyệt xong em nhắn {p} ngay trong bot.", "Bấm Lưu để đăng tin",
+      "Em hiện lại tin đang chờ, {p} bấm Lưu.", "Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường."]),
+    ("pay-pending-one-fee", "/pay", _pay("pending", deals=[_PAY_DEALS[0]], blocking=False, enforced=False),
+     ["3.000.000 ₫ for 1 fee", "Waiting for TrueNest to approve"], ["3.000.000 ₫ cho 1 khoản", "Duyệt xong em nhắn {p} ngay trong bot."]),
+    ("pay-rejected-blocking", "/pay", _pay("rejected"),
+     ["Bill wasn't approved", "Your listing stays as a draft. Send a different photo.", "Overdue fees", "Total to transfer"],
+     ["Bill chưa được duyệt", "Tin vẫn giữ ở nháp, {p} gửi lại ảnh khác."]),
+    ("pay-rejected-free", "/pay", _pay("rejected", blocking=False, enforced=False),
+     ["Bill wasn't approved", "Send a different photo."], ["Bill chưa được duyệt", "{P} gửi lại ảnh khác."]),
+    ("pay-none", "/pay", _pay("none", deals=[]),
+     ["No overdue fees", "Nothing is overdue by more than 7 days. Keep posting listings as usual."],
+     ["Không có phí quá hạn", "{P} đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường."]),
+    ("credit-open", "/credit", _CREDIT_OPEN,
+     ["Top up ad credit: 1 credit = advertise 1 listing to 1 waiting client = 5.000 ₫. Credits don't expire.", "Choose credit amount", "100.000 ₫", "20 listings", "1 listing",
+      "Transfer to", "Account number", "Choose a transfer receipt photo", "Only 1 screenshot of the transaction.", "Copy"],
+     ["Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = 5.000 ₫. Credit không hết hạn.", "Chọn số credit", "20 căn", "1 căn", "Chuyển khoản tới",
+      "Số tài khoản", "Chọn ảnh chuyển khoản", "Chỉ 1 ảnh chụp màn hình giao dịch.", "Chép"]),
+    ("credit-no-bank", "/credit", {"/api/credit": {"price_vnd": 5000, "options": [{"amount_vnd": 5000, "credits": 1}], "transfer": {"configured": False}}},
+     ["Bank transfer details aren't set up yet. Contact the admin for the account number."], ["Thông tin chuyển khoản chưa cấu hình."]),
+    ("credit-pending", "/credit", {"/api/credit": {"price_vnd": 5000, "options": [], "pending": {"amount_vnd": 100000, "credits": 20}}},
+     ["Transfer receipt sent, awaiting approval", "Awaiting approval", "Transfer receipt sent", "100.000 ₫ = 20 credits", "Waiting for TrueNest to approve",
+      "You'll get a message in the bot as soon as it's approved.", "Credit added", "Your balance shows in Profile, under Ad credit.",
+      "While approval is pending, you can still advertise listings with your current balance."],
+     ["Đã gửi ảnh chuyển khoản, chờ duyệt", "Chờ duyệt", "100.000 ₫ = 20 credit", "Chờ bên em duyệt", "Duyệt xong em nhắn {p} ngay trong bot.", "Credit được cộng",
+      "Số dư hiện ở Hồ sơ, dòng Credit quảng cáo.", "Trong lúc chờ duyệt, {p} vẫn quảng cáo căn bằng số dư hiện có."]),
+    ("credit-pending-one", "/credit", {"/api/credit": {"price_vnd": 5000, "options": [], "pending": {"amount_vnd": 5000, "credits": 1}}},
+     ["5.000 ₫ = 1 credit"], ["5.000 ₫ = 1 credit"]),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("case", L2B_CASES, ids=[c[0] for c in L2B_CASES])
+def test_l2b_pay_credit_english(tmp_path, case):
+    name, path, rep, want_en, _ = case
+    res = run_l2b(tmp_path, path, rep)
+    _no_vietnamese(res, name)
+    t = _txt(res)
+    for w in want_en:
+        assert w in t, "%s thieu %r trong: %s" % (name, w, t[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("pron", ["anh", "chị"])
+@pytest.mark.parametrize("case", L2B_CASES, ids=[c[0] for c in L2B_CASES])
+def test_l2b_pay_credit_vietnamese_follows_the_broker_pronoun(tmp_path, case, pron):
+    """Tiếng Việt: chữ cũ, chỉ đại từ đổi theo xưng hô đã chọn (không còn «anh/chị» cứng)."""
+    name, path, rep, _, want_vi = case
+    t = _txt(run_l2b(tmp_path, path, rep, lang="vi", pron=pron))
+    assert "anh/chị" not in t.lower(), t[:800]
+    for w in want_vi:
+        w = w.replace("{p}", pron).replace("{P}", pron.capitalize())
+        assert w in t, "%s (%s) thieu %r trong: %s" % (name, pron, w, t[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_pay_vietnamese_without_a_chosen_pronoun_says_ban(tmp_path):
+    t = _txt(run_l2b(tmp_path, "/pay", _pay("none", deals=[]), lang="vi", pron=""))
+    assert "Bạn đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường." in t and "anh/chị" not in t.lower()
+    t = _txt(run_l2b(tmp_path, "/pay", _pay("pending"), lang="vi", pron=""))
+    assert "Duyệt xong em nhắn bạn ngay trong bot." in t and "Em hiện lại tin đang chờ, bạn bấm Lưu." in t
+
+
+def test_l2b_pay_credit_have_no_hardcoded_pronoun():
+    root = ROOT / "webapp" / "static" / "v3"
+    for name in ("pages-pay.js", "pages-credit.js"):
+        src = (root / name).read_text(encoding="utf-8")
+        assert not re.search(r"anh/chị|Anh/chị", src), name
+        assert "data.pn" not in src, name
+
+
+_SERVER_PHOTO_ERRORS = [
+    "Chỉ nhận ảnh bill (JPG, PNG, WEBP).", "Kích thước ảnh bill không hợp lệ.", "Ảnh bill đang trống.", "Ảnh quá lớn (tối đa 10 MB).", "Ảnh bill tải lên chưa đủ.",
+    "Ảnh bill không đọc được, chụp lại giúp em.", "Chưa cấu hình admin nhận bill.", "Chưa gửi được bill cho admin. Thử lại sau ít phút.",
+    "Đã gửi admin xem tay 3 lần trong 1 giờ. Thử lại sau ít phút.", "Không có phí quá hạn nào cần thanh toán."]
+
+
+def test_l2b_pay_credit_server_error_sentences_have_english_keys():
+    """Câu lỗi gửi ảnh (error_vi trong server.py) hiện thẳng cho môi giới ở /pay và /credit: mỗi câu còn nguyên trong máy chủ và có khoá EN."""
+    server = (ROOT / "webapp" / "server.py").read_text(encoding="utf-8")
+    for s in _SERVER_PHOTO_ERRORS:
+        assert s in server, "may chu doi cau: " + s
+        assert s in broker_text.EN, s
+    # câu đầu + câu giải thích còn tách được ở «. » (errHead / errBody của /pay)
+    assert ". " in broker_text.EN["Đã gửi admin xem tay 3 lần trong 1 giờ. Thử lại sau ít phút."]
+    assert ". " in broker_text.EN["Chưa gửi được bill cho admin. Thử lại sau ít phút."]
+
+
+# ---------------------------------------------------------------- Việc cần thử: máy chủ gửi thêm mẫu chưa điền xưng hô
+def _broker_view(monkeypatch, pron="anh", marks=None):
+    from db import brokers as _brokers, gate
+    tasks = [{"code": t.code, "status": "todo", "count": 0, "first_at": None} for t in _pp.TASKS]
+    for m in tasks:
+        m.update((marks or {}).get(m["code"], {}))
+    monkeypatch.setattr(gate, "pilot_mode_status", lambda path=None: {"enabled": True})
+    monkeypatch.setattr(_pp, "detail", lambda *a, **k: {"measured_n": 15, "tasks": [], "broker": {
+        "checked_at": 1796000000, "done": sum(1 for m in tasks if m["status"] == "done"), "tasks": tasks}})
+    monkeypatch.setattr(_brokers, "broker_pronoun", lambda *a, **k: pron)
+    return _pp.broker_view(7401)
+
+
+_TRIAL_MARKS = {"T1": {"status": "done", "count": 3, "first_at": 1795000000}, "T3": {"status": "done", "count": 1, "first_at": 1795100000},
+                "T5": {"status": "done", "count": 2, "first_at": 1795200000}, "T6": {"status": "done", "count": 1, "first_at": 1795300000},
+                "T7": {"status": "done", "count": 2, "first_at": 1795400000}, "T8": {"status": "done", "count": 4, "first_at": 1795450000},
+                "T4": {"status": "done", "count": 5, "first_at": 1795500000}, "T14": {"status": "done", "count": 1, "first_at": 1795600000},
+                "T15": {"status": "done", "count": 6, "first_at": 1795700000}, "T2": {"status": "done", "count": 1, "first_at": 1795800000},
+                "T12": {"status": "unmeasured"}, "T9": {"status": "error"}, "T11": {"status": "nodata"}}
+
+
+def test_l2b_server_sends_the_unfilled_templates_next_to_the_filled_sentences(monkeypatch):
+    view = _broker_view(monkeypatch, "chị", _TRIAL_MARKS)
+    by = {t["code"]: t for t in view["tasks"]}
+    assert len(by) == 15
+    for code, task in by.items():
+        src = next(x for x in _pp.TASKS if x.code == code)
+        assert task["label_tpl"] == src.broker_label and task["how_tpl"] == src.broker_how, code
+        assert _pp.broker_text(task["label_tpl"], "chị") == task["label"] and _pp.broker_text(task["how_tpl"], "chị") == task["how"], code
+    assert "{you}" in by["T9"]["how_tpl"] and "chị" in by["T9"]["how"] and "{you}" not in by["T9"]["how"]
+    assert "{you}" in by["T11"]["label_tpl"] and "{you}" in by["T11"]["how_tpl"] and "{you}" in by["T13"]["how_tpl"]
+    assert by["T1"]["label_tpl"] == by["T1"]["label"] and by["T1"]["how_tpl"] == by["T1"]["how"]   # không có {you}: hai bản trùng nhau
+    assert {"code", "label", "how", "action_label", "action", "status", "count", "unit", "first_at"} <= set(by["T1"])   # trường cũ còn nguyên
+
+
+def test_l2b_every_trial_template_unit_and_button_has_an_english_entry():
+    miss = []
+    for t in _pp.TASKS:
+        for s in (t.broker_label, t.broker_how, t.action_label):
+            if s and s not in broker_text.EN:
+                miss.append(s)
+    for u in {t.unit for t in _pp.TASKS if t.unit}:
+        for k in ("{n} " + u, "{n} " + u + "|one"):
+            if k not in broker_text.EN:
+                miss.append(k)
+    assert not miss, miss
+    for t in _pp.TASKS:   # bản Anh của câu có {you} không còn «{you}» và không còn chữ Việt
+        for s in (t.broker_label, t.broker_how):
+            if "{you}" in s:
+                assert "{you}" not in broker_text.EN[s] and not VI.search(broker_text.EN[s]), s
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_trial_list_english(tmp_path, monkeypatch):
+    view = _broker_view(monkeypatch, "anh", _TRIAL_MARKS)
+    res = run_l2b(tmp_path, "/trial", {"/api/pilot/me": view})
+    _no_vietnamese(res, "/trial")
+    t = _txt(res)
+    for w in ["Done", "/ 15", "Remaining", "tasks not tried yet", "ticked automatically, updated " + _dtime_en(1796000000), "To do · 5", "Done · 10",
+              "You don't need to mark anything: tasks tick off automatically once you've done them. Done one but it isn't ticked?", "Support ›",
+              "Forward a listing post to the bot",
+              "3 listings · first on " + _dshort(1795000000), "1 client · first on " + _dshort(1795100000), "2 viewings · first on " + _dshort(1795200000),
+              "1 time · first on " + _dshort(1795300000), "2 channels · first on " + _dshort(1795400000), "4 replies · first on " + _dshort(1795450000),
+              "5 links · first on " + _dshort(1795500000), "1 message · first on " + _dshort(1795600000), "6 settings · first on " + _dshort(1795700000),
+              "Open your agent page", "A page that gathers your listings for rent. Open the link in your phone's browser and try booking a viewing.",
+              "Add the bot to your Telegram group", "The bot reads the posts you make in the group and saves the listings by itself.",
+              "Forward the post of an existing listing again (for example a price change) and the bot will ask whether to update it.",
+              "Get alerts for listings that match a client", "the bot tells you right away which of your listings match, and again when a new one comes in.",
+              "Can't be tracked automatically", "Couldn't read", "No data yet", "To do", "Open bot ›", "Add bot ›", "Open page ›", "Record result ›",
+              "Record a viewing outcome or a deal", "Set defaults for posting listings", "Resend an old listing to update it", "Answer TrueNest's questions"]:
+        assert w in t, "thieu %r trong: %s" % (w, t[:3000])
+    assert "anh" not in re.findall(r"\w+", t), "xung ho Viet lot vao ban Anh"
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_trial_list_all_done_says_thank_you(tmp_path, monkeypatch):
+    marks = {t.code: {"status": "done", "count": 1, "first_at": 1795000000} for t in _pp.TASKS}
+    t = _txt(run_l2b(tmp_path, "/trial", {"/api/pilot/me": _broker_view(monkeypatch, "anh", marks)}))
+    assert "Thank you!" in t and "To do ·" not in t and "Done · 15" in t
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("pron", ["anh", "chị"])
+def test_l2b_trial_list_vietnamese_unchanged(tmp_path, monkeypatch, pron):
+    view = _broker_view(monkeypatch, pron, _TRIAL_MARKS)
+    t = _txt(run_l2b(tmp_path, "/trial", {"/api/pilot/me": view}, lang="vi", pron=pron))
+    for w in ["Đã làm", "/ 15", "Còn lại", "việc chưa thử", "máy tự tích, cập nhật ", "Chưa làm · 5", "Đã làm · 10", "Chuyển tiếp bài đăng vào bot",
+              "3 căn · lần đầu ", "1 khách · lần đầu ", "2 lịch · lần đầu ", "1 lần · lần đầu ", "2 kênh · lần đầu ", "4 câu · lần đầu ", "5 link · lần đầu ", "1 tin · lần đầu ",
+              "6 mục · lần đầu ", "Trang gom các căn đang cho thuê của %s. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch." % pron,
+              "Thêm bot vào nhóm Telegram của %s" % pron, "Bot đọc bài %s đăng trong nhóm và tự lưu căn." % pron,
+              "bot báo ngay các căn phù hợp %s đang có, và báo tiếp khi có căn mới." % pron, "Không đo được tự động", "Không đọc được", "Chưa có dữ liệu", "Chưa",
+              "Mở bot ›", "Thêm bot ›", "Mở trang ›", "Ghi kết quả ›", "Hỗ trợ ›",
+              "Bạn không cần đánh dấu: làm xong là máy tự tích. Đã làm mà chưa được tích?"]:
+        assert w in t, "(%s) thieu %r trong: %s" % (pron, w, t[:3000])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("lang", ["en", "vi"])
+def test_l2b_admin_pilot_screen_is_never_translated(tmp_path, lang):
+    """pilot-rows3.js dùng chung với Quản trị: màn Quản trị không dịch, chữ Việt của nó không đổi."""
+    admin = {"tasks": [{"code": "T1", "label": "Chuyen tiep bai", "how": "Can da tao", "unit": "căn", "measured": True},
+                       {"code": "T2", "label": "Xac nhan the", "how": "The nhap", "unit": "lần", "measured": True},
+                       {"code": "T3", "label": "Nhap khach", "how": "Khach da nhap", "unit": "khách", "measured": True}],
+             "measured_n": 3, "broker": {"user_id": 7001, "name": "Tran An", "opened_at": 1795000000, "done": 1, "all_done": False,
+                                         "tasks": [{"code": "T1", "status": "done", "count": 3, "first_at": 1795000000}, {"code": "T2", "status": "todo"},
+                                                   {"code": "T3", "status": "error"}]}}
+    t = _txt(run_l2b(tmp_path, "/admin/pilot/7001", {"/api/admin/pilot/7001": admin}, lang=lang))
+    for w in ["Đã làm", "Chưa", "Không đọc được", "Từng việc cần thử", "Chuyen tiep bai", "3 căn · lần đầu"]:
+        assert w in t, "(%s) thieu %r trong: %s" % (lang, w, t[:2000])
+    for w in ("Done", "Couldn't read", "listings", "Remaining"):
+        assert w not in t, "(%s) man Quan tri bi dich: %r" % (lang, w)
+
+
+# ---------------------------------------------------------------- Chi tiết trang đã chia sẻ
+_SH_LIST = {"shares": [{"token": "tok1", "client_name": "Tran Minh Khoa", "listing_count": 3, "view_count": 5, "booking_count": 1, "created_at": 1796000000, "expires_at": 1796900000},
+                       {"token": "tok2", "client_name": "", "title": "", "listing_count": 1, "view_count": 0, "booking_count": 0, "expired": True, "created_at": 1795000000, "expires_at": 1795900000},
+                       {"token": "tok3", "client_name": "Le Thu", "listing_count": 3, "view_count": 1, "booking_count": 0, "created_at": 1796100000},
+                       {"token": "tok4", "client_name": "Pham Hai", "listing_count": 1, "view_count": 2, "booking_count": 0, "cancelled": True, "created_at": 1796100000},
+                       {"token": "tok5", "client_name": "Vo Lan", "listing_count": 1, "view_count": 1, "booking_count": 1, "created_at": 1796100000}]}
+_SH_LISTINGS = [{"id": 11, "building_name": "Sunrise Tower", "title": "Sunrise", "bedroom_label": "2PN", "bathrooms": 2, "area_m2": 65, "price_vnd": 12000000,
+                 "street": "Bach Dang", "district": "Hai Chau", "ward": "Thach Thang"},
+                {"id": 12, "title": "", "bedroom_label": "1PN", "bathrooms": 1, "price_vnd": 0, "district": "Son Tra"},
+                {"id": 13, "building_name": "", "title": "", "street": "", "bedroom_label": "", "bathrooms": None, "price_vnd": 0}]
+_SH_DETAIL = {"listings": _SH_LISTINGS, "bookings": [{"name": "Tran Minh Khoa", "phone": "0900000001", "listing_id": 11, "preferred_date": "12/12", "created_at": 1796050000}]}
+
+L2B_SHARE_CASES = [
+    ("full", "tok1", _SH_DETAIL,
+     ["Sent " + _dtime_sh(1796000000), "expires " + _dshort(1796900000), "page opens", "viewing booking", "listings", "Open page", "Copy", "Cancel page", "Sent listings · 3",
+      "Viewing booked", "2 beds", "2 baths", "1 bed", "No price", "Clients who booked a viewing", "wants to view 12/12", "booked " + _dshort(1796050000), "Open"],
+     ["Gửi ", "hạn ", "lần mở trang", "đặt xem", "căn", "Mở trang", "Sao chép", "Hủy trang", "Căn đã gửi · 3", "Đặt xem", "2PN", "2WC", "Chưa có giá", "Khách đặt xem", "muốn xem 12/12"]),
+    ("expired", "tok2", dict(_SH_DETAIL, listings=_SH_LISTINGS[:1], bookings=[]),
+     ["expired " + _dshort(1795900000), "Not opened", "Sent listings · 1", "Client", "Expired"], ["hết hạn ", "Chưa mở", "Căn đã gửi · 1", "Khách", "Hết hạn"]),
+    ("not-booked-and-fallback-title", "tok3", dict(_SH_DETAIL, listings=_SH_LISTINGS[1:], bookings=[]),
+     ["not booked", "Listing #13", "Sent listings · 2"], ["chưa đặt", "Căn #13", "Căn đã gửi · 2"]),
+    ("listings-removed", "tok3", {"listings": [], "bookings": []},
+     ["The listings on this page have been removed from your catalog.", "Sent listings · 0"], ["Các căn trong trang này đã bị xóa khỏi danh mục.", "Căn đã gửi · 0"]),
+    ("no-detail-open", "tok3", {}, ["This page has 3 listings.", "Tap Open page to see exactly what clients see.", "Sent listings · 3"],
+     ["Trang gửi 3 căn.", "Bấm Mở trang để xem đúng những căn khách thấy.", "Căn đã gửi · 3"]),
+    ("no-detail-cancelled-one", "tok4", {}, ["This page has 1 listing.", "The page is closed, so clients can no longer open it.", "Cancelled"],
+     ["Trang gửi 1 căn.", "Trang đã đóng nên khách không mở được nữa.", "Đã hủy"]),
+    ("singular-strip", "tok5", dict(_SH_DETAIL, listings=_SH_LISTINGS[:1]), ["page open", "viewing booking", "listing"], ["lần mở trang", "đặt xem", "căn"]),
+    ("not-found", "zzz", {}, ["Listing page not found", "This page may have been deleted or may not belong to the account you're signed in with.", "Back to Sent listings"],
+     ["Không tìm thấy trang giới thiệu căn", "Trang này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.", "Về Căn đã gửi"]),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("case", L2B_SHARE_CASES, ids=[c[0] for c in L2B_SHARE_CASES])
+def test_l2b_share_detail_states(tmp_path, case):
+    name, tok, detail, want_en, want_vi = case
+    rep = {"/api/shares": _SH_LIST, "/api/share/" + tok: detail}
+    res = run_l2b(tmp_path, "/shares/" + tok, rep)
+    _no_vietnamese(res, name)
+    t = _txt(res)
+    for w in want_en:
+        assert w in t, "%s thieu %r trong: %s" % (name, w, t[:2500])
+    tv = _txt(run_l2b(tmp_path, "/shares/" + tok, rep, lang="vi"))
+    for w in want_vi:
+        assert w in tv, "%s (vi) thieu %r trong: %s" % (name, w, tv[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_share_detail_singular_strip_is_not_plural(tmp_path):
+    rep = {"/api/shares": _SH_LIST, "/api/share/tok5": dict(_SH_DETAIL, listings=_SH_LISTINGS[:1])}
+    t = _txt(run_l2b(tmp_path, "/shares/tok5", rep))
+    assert "page opens" not in t and "viewing bookings" not in t and "listings" not in t.replace("Sent listings", "")
+
+
+# ---------------------------------------------------------------- Chi tiết một mẫu tin
+def _tpl_reply(ctx=None):
+    base = dict(_L2_TPL)
+    if ctx is not None:
+        base["context"] = dict(base["context"], **ctx)
+    return {"/api/templates": base}
+
+
+_KO = {"client": {"id": "c1", "name": "Kim Min", "language": "ko"}, "listing": None}
+L2B_TPL_CASES = [
+    ("builtin-no-client", "/tools/templates/greet", None,
+     ["Greet a new client", "Built-in", "Original text", "Customize", "Edit template", "No client selected, defaulting to Vietnamese",
+      "Ready to send", "Template details"],
+     ["Chào khách mới", "Có sẵn", "Nội dung gốc", "Tùy chỉnh", "Sửa mẫu", "Chưa chọn khách, mặc định tiếng Việt", "Sẵn sàng gửi", "Chi tiết mẫu"]),
+    ("korean-client", "/tools/templates/greet", _KO, ["Following the client's language (Korean → English)"], ["Theo ngôn ngữ của khách (tiếng Hàn → English)"]),
+    ("english-client", "/tools/templates/greet", {"client": {"id": "c1", "name": "Kim Min", "language": "en"}},
+     ["Following the client's language (English)"], ["Theo ngôn ngữ của khách (English)"]),
+    ("vietnamese-client", "/tools/templates/greet", {"client": {"id": "c1", "name": "Kim Min", "language": "vi"}},
+     ["Following the client's language (Vietnamese)"], ["Theo ngôn ngữ của khách (Tiếng Việt)"]),
+    ("chinese-russian-client", "/tools/templates/greet", {"client": {"id": "c1", "name": "Kim Min", "language": "zh"}},
+     ["Following the client's language (Chinese → English)"], ["Theo ngôn ngữ của khách (tiếng Trung → English)"]),
+    ("no-language-client", "/tools/templates/greet", {"client": {"id": "c1", "name": "Kim Min", "language": None}},
+     ["The client has no language set, defaulting to Vietnamese"], ["Khách chưa có ngôn ngữ, mặc định tiếng Việt"]),
+    ("manual-with-client-language", "/tools/templates/greet", dict(_KO, lang_requested="en", default_lang="vi"),
+     ["Chosen manually · client uses Korean", "Reset to the client's language"], ["Đã chọn tay · khách dùng tiếng Hàn", "Đặt lại theo khách"]),
+    ("manual-no-client", "/tools/templates/greet", {"lang_requested": "en", "default_lang": "vi"},
+     ["Chosen manually", "Reset to the client's language"], ["Đã chọn tay", "Đặt lại theo khách"]),
+    ("own-template", "/tools/templates/t9", None, ["Your template", "Delete template", "Edit template", "Nhac lich"], ["Mẫu của anh", "Xóa mẫu", "Sửa mẫu", "Nhac lich"]),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("case", L2B_TPL_CASES, ids=[c[0] for c in L2B_TPL_CASES])
+def test_l2b_template_detail_states(tmp_path, case):
+    name, path, ctx, want_en, want_vi = case
+    rep = _tpl_reply(ctx)
+    res = run_l2b(tmp_path, path, rep)
+    _no_vietnamese(res, name)
+    t = _txt(res) + " " + res["html"]
+    for w in want_en:
+        assert w in t, "%s thieu %r trong: %s" % (name, w, t[:2500])
+    vi = run_l2b(tmp_path, path, rep, lang="vi")
+    tv = _txt(vi) + " " + vi["html"]
+    for w in want_vi:
+        assert w in tv, "%s (vi) thieu %r trong: %s" % (name, w, tv[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_template_detail_language_bar_keeps_native_names_and_aria_is_translated(tmp_path):
+    html = run_l2b(tmp_path, "/tools/templates/greet", _tpl_reply())["html"]
+    assert "Tiếng Việt" in html and ">English<" in html
+    assert 'aria-label="Message language"' in html and 'aria-label="Filled-in message text"' in html
+    vi = run_l2b(tmp_path, "/tools/templates/greet", _tpl_reply(), lang="vi")["html"]
+    assert 'aria-label="Ngôn ngữ tin nhắn"' in vi and 'aria-label="Nội dung tin nhắn đã điền"' in vi
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2b_template_detail_has_no_hardcoded_address_and_has_keys_for_dialogs():
+    src = (ROOT / "webapp" / "static" / "v3" / "pages-tools3.js").read_text(encoding="utf-8")
+    assert "UI.address()" not in src
+    assert "UI.addressText('Đổi ngôn ngữ sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?')" in src
+    assert "UI.addressText('Điền lại sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?')" in src
+    for k, en in (("{name} (bản sao)", "{name} (copy)"), ("Xóa mẫu này? Việc này không hoàn tác được.", "Delete this template? This can't be undone."),
+                  ("Đã xóa mẫu", "Template deleted"), ("Mẫu của __ADDRESS__|one", "Your template"),
+                  ("Đổi ngôn ngữ sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?", "Changing the language will discard your edits in the box. Continue?"),
+                  ("Điền lại sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?", "Refilling will discard your edits in the box. Continue?")):
+        assert broker_text.EN[k] == en
+
+
+# ---------------------------------------------------------------- phủ khoá + pha thử
+L2B_FILES = ("pilot-rows3.js", "pages-pilotbug3.js", "pages-shares.js", "pages-tools3.js", "pages-pay.js", "pages-credit.js")
+_LIT = re.compile(r"(?<![A-Za-z_.])(?:T|TN|AT)\(\s*'((?:[^'\\\n]|\\.)*)'|UI\.(?:addressText|T|TN)\(\s*'((?:[^'\\\n]|\\.)*)'"
+                  r"|(?<![A-Za-z_.])TK\(\s*'(?:[^'\\\n]|\\.)*'\s*,\s*'((?:[^'\\\n]|\\.)*)'")   # TK(vi, khoá): khoá là chữ thứ hai
+
+
+def test_l2b_every_literal_in_the_changed_files_has_an_english_entry():
+    root = ROOT / "webapp" / "static" / "v3"
+    miss = []
+    for name in L2B_FILES:
+        src = (root / name).read_text(encoding="utf-8")
+        for m in _LIT.finditer(src):
+            key = (m.group(1) or m.group(2) or m.group(3)).replace("\\'", "'")
+            if VI.search(key) and key not in broker_text.EN:
+                miss.append((name, key))
+    assert not miss, miss[:12]
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+@pytest.mark.parametrize("path,rep,key", [
+    ("/pay", _pay(), "Tổng cần chuyển"), ("/pay", _pay("pending"), "Chờ bên em duyệt"), ("/credit", _CREDIT_OPEN, "Chọn số credit"),
+    ("/shares/tok1", {"/api/shares": _SH_LIST, "/api/share/tok1": _SH_DETAIL}, "Hủy trang"),
+    ("/tools/templates/greet", _tpl_reply(), "Nội dung gốc"),
+], ids=["pay", "pay-pending", "credit", "share-detail", "template-detail"])
+def test_l2b_mutation_missing_entry_shows_vietnamese(tmp_path, monkeypatch, path, rep, key):
+    """Pha thử: bỏ một khoá khỏi bảng thì màn lộ chữ Việt (cổng thật sự bắt được)."""
+    assert key in broker_text.EN
+    monkeypatch.delitem(broker_text.EN, key)
+    assert key in _txt(run_l2b(tmp_path, path, rep))
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_l2b_mutation_missing_trial_template_key_shows_vietnamese(tmp_path, monkeypatch):
+    key = "Trang gom các căn đang cho thuê của {you}. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch."
+    assert key in broker_text.EN
+    view = _broker_view(monkeypatch, "anh", {})
+    monkeypatch.delitem(broker_text.EN, key)
+    t = _txt(run_l2b(tmp_path, "/trial", {"/api/pilot/me": view}))
+    assert "Trang gom các căn đang cho thuê của you" in t   # lộ chữ Việt: cổng bắt được

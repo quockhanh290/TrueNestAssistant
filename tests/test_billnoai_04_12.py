@@ -108,7 +108,7 @@ def test_pay_page_wording_has_no_ai_step_and_no_force_button():
     for gone in ("Đây đúng là bill", "Đang kiểm tra", "có phải bill chuyển khoản", "data-force", "can_send_anyway"):
         assert gone not in js, gone
     assert js.count("'" + SENDING + "'") >= 3, "uploading: pill, status line and bottom button"
-    assert "'" + SENT + "'" in js
+    assert "'" + SENT.replace("anh/chị", "__ADDRESS__") + "'" in js   # BROKER-EN 09/12: đại từ theo xưng hô đã chọn, AT('…__ADDRESS__…')
 
 
 def test_new_pay_wording_has_the_approved_english():

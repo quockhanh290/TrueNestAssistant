@@ -6,8 +6,11 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
-  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): khung chung + trạng thái «Không có phí quá hạn»; các trạng thái còn lại để lượt sau. */
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): mọi trạng thái. Chữ qua T()/TN(); đại từ ghi cứng đổi sang __ADDRESS__ (UI.addressText). */
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
+  var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
+  var AT = UI.addressText || function (s) { return T(s); };
+  var EN = !!(UI.lang && UI.lang() === 'en');
 
   function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var IC = {
@@ -47,60 +50,60 @@
     function n() { return data.count; }
 
     function hero() {
-      return '<div class="v3-pay__hero"><small>Tổng cần chuyển</small><span class="v3-pay__amt">' + esc(money(data.total_vnd)) + '</span>' +
-        '<span class="v3-pay__sm">' + n() + ' khoản · 1 ảnh bill trả cả ' + n() + ' khoản</span></div>';
+      return '<div class="v3-pay__hero"><small>' + esc(T('Tổng cần chuyển')) + '</small><span class="v3-pay__amt">' + esc(money(data.total_vnd)) + '</span>' +
+        '<span class="v3-pay__sm">' + esc(TN('{n} khoản · 1 ảnh bill trả cả {n} khoản', n())) + '</span></div>';
     }
     function fees() {
       /* PRIVACYBILL 04/12 (phuong an A): man nhan ca khoan chua qua han; tieu de "Cac khoan qua han" chi khi moi khoan deu qua han,
        * con lai dung ten trang da duyet "Phi can thanh toan" (khong them cau moi). */
       var allOverdue = (data.deals || []).every(function (d) { return d.overdue_days > 0; });
-      return '<div class="v3-pay__gh">' + (allOverdue ? 'Các khoản quá hạn' : 'Phí cần thanh toán') + '</div><div class="v3-pay__card">' + (data.deals || []).map(function (d) {
-        return '<div class="v3-pay__fee"><div class="v3-pay__fb"><b>' + esc(d.label) + '</b><span>Chốt ' + esc(d.closed_label) + (d.overdue_days > 0 ? ' · <i>quá hạn ' + d.overdue_days + ' ngày</i>' : '') + '</span></div><span class="v3-pay__fa">' + esc(money(d.fee_vnd)) + '</span></div>';
+      return '<div class="v3-pay__gh">' + esc(allOverdue ? T('Các khoản quá hạn') : T('Phí cần thanh toán')) + '</div><div class="v3-pay__card">' + (data.deals || []).map(function (d) {
+        return '<div class="v3-pay__fee"><div class="v3-pay__fb"><b>' + esc(d.label) + '</b><span>' + esc(T('Chốt {date}', { date: EN && d.closed_at ? UI.dayShort(d.closed_at) : d.closed_label })) + (d.overdue_days > 0 ? ' · <i>' + esc(TN('quá hạn {n} ngày', d.overdue_days)) + '</i>' : '') + '</span></div><span class="v3-pay__fa">' + esc(money(d.fee_vnd)) + '</span></div>';
       }).join('') + '</div>';
     }
     function line(label, value, num, copy) {
       if (!value) return '';
       return '<div class="v3-pay__bk"><span class="v3-pay__bl">' + esc(label) + '</span><span class="v3-pay__bv' + (num ? ' is-num' : '') + '">' + esc(value) + '</span>' +
-        (copy ? '<button type="button" class="v3-pay__cp" data-copy="' + esc(copy) + '">' + IC.copy + 'Chép</button>' : '') + '</div>';
+        (copy ? '<button type="button" class="v3-pay__cp" data-copy="' + esc(copy) + '">' + IC.copy + esc(T('Chép')) + '</button>' : '') + '</div>';
     }
     function bank() {
       var t = data.transfer || {}, inner;
-      if (!t.configured) inner = '<div class="v3-pay__miss">Thông tin chuyển khoản chưa cấu hình. Liên hệ admin để nhận số tài khoản.</div>';
-      else inner = '<div class="v3-pay__bank">' + (t.account_no ? line('Ngân hàng', t.bank, false, '') + line('Số tài khoản', t.account_no, true, t.account_no) + line('Chủ tài khoản', t.holder, false, '') : line('Chuyển khoản', t.bank_text, false, '')) + line('Nội dung', t.note, true, t.note) + '</div>';
-      return '<div class="v3-pay__gh">Chuyển khoản tới</div><div class="v3-pay__card">' + inner + '</div>';
+      if (!t.configured) inner = '<div class="v3-pay__miss">' + esc(T('Thông tin chuyển khoản chưa cấu hình. Liên hệ admin để nhận số tài khoản.')) + '</div>';
+      else inner = '<div class="v3-pay__bank">' + (t.account_no ? line(T('Ngân hàng'), t.bank, false, '') + line(T('Số tài khoản'), t.account_no, true, t.account_no) + line(T('Chủ tài khoản'), t.holder, false, '') : line(T('Chuyển khoản'), t.bank_text, false, '')) + line(T('Nội dung'), t.note, true, t.note) + '</div>';
+      return '<div class="v3-pay__gh">' + esc(T('Chuyển khoản tới')) + '</div><div class="v3-pay__card">' + inner + '</div>';
     }
     function upload() {
-      return '<button type="button" class="v3-pay__up" data-pick><span class="v3-pay__ui">' + IC.photo + '</span><span class="v3-pay__ut"><b>Chọn ảnh bill chuyển khoản</b><span>Chỉ 1 ảnh chụp màn hình giao dịch.</span></span></button>';
+      return '<button type="button" class="v3-pay__up" data-pick><span class="v3-pay__ui">' + IC.photo + '</span><span class="v3-pay__ut"><b>' + esc(T('Chọn ảnh bill chuyển khoản')) + '</b><span>' + esc(T('Chỉ 1 ảnh chụp màn hình giao dịch.')) + '</span></span></button>';
     }
     function preview() {
-      var tail = mode === 'checking' ? '<span class="v3-pay__pill">' + esc((UI.T ? UI.T('Đang gửi ảnh…') : 'Đang gửi ảnh…')) + '</span>' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm v3-pay__swap" data-pick>Đổi ảnh</button>';
-      return '<div class="v3-pay__pv"><span class="v3-pay__img">' + (previewUrl ? '<img src="' + esc(previewUrl) + '" alt="Ảnh bill đã chọn">' : '') + '</span>' +
-        '<div class="v3-pay__pb"><b>' + esc(file.name || 'bill') + '</b><span>1 ảnh · trả cả ' + n() + ' khoản, ' + esc(money(data.total_vnd)) + '</span>' + tail + '</div></div>';
+      var tail = mode === 'checking' ? '<span class="v3-pay__pill">' + esc(T('Đang gửi ảnh…')) + '</span>' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm v3-pay__swap" data-pick>' + esc(T('Đổi ảnh')) + '</button>';
+      return '<div class="v3-pay__pv"><span class="v3-pay__img">' + (previewUrl ? '<img src="' + esc(previewUrl) + '" alt="' + esc(T('Ảnh bill đã chọn')) + '">' : '') + '</span>' +
+        '<div class="v3-pay__pb"><b>' + esc(file.name || 'bill') + '</b><span>' + esc(TN('1 ảnh · trả cả {n} khoản, {amount}', n(), { amount: money(data.total_vnd) })) + '</span>' + tail + '</div></div>';
     }
     /* May chu gui mot cau dai (error_vi); mau tach dong dam (cau dau) va phan giai thich. */
     function errHead() { var i = errText.indexOf('. '); return i > 0 ? errText.slice(0, i) : errText; }
     function errBody() { var i = errText.indexOf('. '); return i > 0 ? errText.slice(i + 2) : ''; }
     function hint(t) { return '<div class="v3-pay__hint">' + IC.info + '<span>' + esc(t) + '</span></div>'; }
     function waiting() {
-      return '<h1 class="v3-pay__h1">Đã gửi bill, chờ duyệt</h1><p class="v3-pay__sub"><span class="v3-pay__pill">Chờ duyệt</span></p>' +
-        (mode === 'sent' ? '<p class="v3-pay__sub" role="status">' + esc((UI.T ? UI.T('Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.') : 'Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo anh/chị qua bot.')) + '</p>' : '') +
-        '<ol class="v3-pay__steps"><li class="is-ok"><span class="v3-pay__n">1</span><div><b>Đã gửi bill</b><span>' + esc(money(data.total_vnd)) + ' cho ' + n() + ' khoản</span></div></li>' +
-        '<li class="is-on"><span class="v3-pay__n">2</span><div><b>Chờ bên em duyệt</b><span>Duyệt xong em nhắn anh/chị ngay trong bot.</span></div></li>' +
+      return '<h1 class="v3-pay__h1">' + esc(T('Đã gửi bill, chờ duyệt')) + '</h1><p class="v3-pay__sub"><span class="v3-pay__pill">' + esc(T('Chờ duyệt')) + '</span></p>' +
+        (mode === 'sent' ? '<p class="v3-pay__sub" role="status">' + esc(AT('Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo __ADDRESS__ qua bot.')) + '</p>' : '') +
+        '<ol class="v3-pay__steps"><li class="is-ok"><span class="v3-pay__n">1</span><div><b>' + esc(T('Đã gửi bill')) + '</b><span>' + esc(TN('{amount} cho {n} khoản', n(), { amount: money(data.total_vnd) })) + '</span></div></li>' +
+        '<li class="is-on"><span class="v3-pay__n">2</span><div><b>' + esc(T('Chờ bên em duyệt')) + '</b><span>' + esc(AT('Duyệt xong em nhắn __ADDRESS__ ngay trong bot.')) + '</span></div></li>' +
         /* Buoc 3 + loi nhac giu nhap chi khi tin that su bi giu: co khoan qua han (data.blocking) VA dang thu phi (data.enforced). */
-        ((data.blocking && data.enforced) ? '<li><span class="v3-pay__n">3</span><div><b>Bấm Lưu để đăng tin</b><span>Em hiện lại tin đang chờ, anh/chị bấm Lưu.</span></div></li></ol>' +
-        (data.enforced ? hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.') : '') : '</ol>');
+        ((data.blocking && data.enforced) ? '<li><span class="v3-pay__n">3</span><div><b>' + esc(T('Bấm Lưu để đăng tin')) + '</b><span>' + esc(AT('Em hiện lại tin đang chờ, __ADDRESS__ bấm Lưu.')) + '</span></div></li></ol>' +
+        (data.enforced ? hint(T('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.')) : '') : '</ol>');
     }
     function view() {
-      if (data.state === 'none') return center(IC.done, T('Không có phí quá hạn'), T('Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.'), '', 'status');
+      if (data.state === 'none') return center(IC.done, T('Không có phí quá hạn'), AT('__ADDRESS__ đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.'), '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
       var h = '';
       if (data.state === 'rejected' && !file) {
-        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>Bill chưa được duyệt</b>' + ((data.blocking && data.enforced) ? 'Tin vẫn giữ ở nháp, anh/chị gửi lại ảnh khác.' : 'Anh/chị gửi lại ảnh khác.') + '</div></div>' + hero() + fees() + upload();
+        return h + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>' + esc(T('Bill chưa được duyệt')) + '</b>' + esc((data.blocking && data.enforced) ? AT('Tin vẫn giữ ở nháp, __ADDRESS__ gửi lại ảnh khác.') : AT('__ADDRESS__ gửi lại ảnh khác.')) + '</div></div>' + hero() + fees() + upload();
       }
       if (!file) return h + hero() + fees() + bank() + upload();
-      if (mode === 'checking') return h + hero() + preview() + '<div class="v3-pay__chk" role="status"><span class="v3-pay__spin" aria-hidden="true"></span><span>' + esc((UI.T ? UI.T('Đang gửi ảnh…') : 'Đang gửi ảnh…')) + '</span></div>';   /* BILLNOAI 04/12: khong con buoc AI xem anh */
+      if (mode === 'checking') return h + hero() + preview() + '<div class="v3-pay__chk" role="status"><span class="v3-pay__spin" aria-hidden="true"></span><span>' + esc(T('Đang gửi ảnh…')) + '</span></div>';   /* BILLNOAI 04/12: khong con buoc AI xem anh */
       if (mode === 'error') return h + hero() + preview() + '<div class="v3-pay__err" role="alert">' + IC.alert + '<div><b>' + esc(errHead()) + '</b>' + esc(errBody()) + '</div></div>';
-      return h + hero() + fees() + preview() + hint('1 ảnh này trả cả ' + n() + ' khoản (' + money(data.total_vnd) + ').');
+      return h + hero() + fees() + preview() + hint(TN('1 ảnh này trả cả {n} khoản ({amount}).', n(), { amount: money(data.total_vnd) }));
     }
     function send() {
       if (!file || busy) return;
@@ -111,7 +114,7 @@
         busy = false; mode = 'error'; PF.haptic.error();
         /* BILLNOAI 04/12: may chu khong con tra 422 not_bill, khong con nut gui tay */
         if (e && e.status === 409) { mode = 'form'; handle.reload(); return; }
-        errText = (e && e.message) || 'Chưa gửi được bill, thử lại giúp em.';
+        errText = T((e && e.message) || 'Chưa gửi được bill, thử lại giúp em.');
         repaint();
       });
     }
@@ -125,7 +128,7 @@
     });
     box.addEventListener('click', function (ev) {
       var cp = ev.target.closest('[data-copy]');
-      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã chép'); } else { PF.haptic.error(); UI.toast('Không chép được, anh/chị giữ lâu vào số để chép tay nhé.'); } }); return; }
+      if (cp) { PF.haptic.tap(); PF.copyText(cp.getAttribute('data-copy')).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast(T('Đã chép')); } else { PF.haptic.error(); UI.toast(AT('Không chép được, __ADDRESS__ giữ lâu vào số để chép tay nhé.')); } }); return; }
       if (ev.target.closest('[data-pick]')) { pick(); return; }
     });
 
@@ -139,10 +142,10 @@
         if (!data) return {};
         var home = { main: { text: T('Về trang chính'), onClick: function () { App.go('/'); } } };
         if (!(data.state === 'due' || data.state === 'rejected') || mode === 'sent') return home;
-        if (mode === 'checking') return { main: { text: (UI.T ? UI.T('Đang gửi ảnh…') : 'Đang gửi ảnh…'), onClick: function () {}, loading: true, disabled: true } };
-        if (mode === 'error') return { main: { text: 'Chọn ảnh khác', onClick: pick } };
-        if (data.state === 'rejected' && !file) return { main: { text: 'Chọn ảnh khác', onClick: pick } };
-        return { main: { text: 'Gửi bill', onClick: function () { send(); }, disabled: !file } };
+        if (mode === 'checking') return { main: { text: T('Đang gửi ảnh…'), onClick: function () {}, loading: true, disabled: true } };
+        if (mode === 'error') return { main: { text: T('Chọn ảnh khác'), onClick: pick } };
+        if (data.state === 'rejected' && !file) return { main: { text: T('Chọn ảnh khác'), onClick: pick } };
+        return { main: { text: T('Gửi bill'), onClick: function () { send(); }, disabled: !file } };
       }
     };
   });

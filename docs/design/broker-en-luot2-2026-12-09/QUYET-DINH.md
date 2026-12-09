@@ -7,4 +7,6 @@
 - Premium (điều phối báo, Khanh quyết): câu lưu ý mới «Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium.» = "Premium does not waive the referral fee; the fee in this article applies to Premium too." Điều phối sửa db/broker_terms.py cùng đợt Điều 8. Câu «Ưu tiên nhận khách…» giữ nguyên.
 - db/broker_terms.py đang sửa (Điều 8) → bảng Điều khoản phải đối chiếu lại sau khi đợt đó gộp.
 - Điều khoản/Chính sách (09/12): bản nháp Anh 151 đoạn ở l2-9-dieukhoan.md. Khanh quyết SỬA BẢN VIỆT TRƯỚC (gỡ 9 dòng ghi chú nội bộ đang hiện cho MG, sửa mâu thuẫn, quyết phiên bản/đồng ý lại) — đã giao điều phối. Chờ điều phối báo bản Việt chốt → đối chiếu bản Anh → Khanh duyệt một lần → code (thay *.en.md, nhánh en của articles(), bọc dòng 48–49 pages-terms.js).
-- Câu lộ thêm lúc code (248): Khanh DUYỆT CẢ. Kiểu ngày: «6 Dec» như lượt 1 (không đổi sang «Dec 6»).
+- l2-10 phần còn sót (167 câu): DUYỆT NGUYÊN VĂN, kèm đề xuất: bill giữ «bill», credit «transfer receipt»; Hủy trang = Cancel page; Đặt xem = Viewing booked; Chưa mở = Not opened; thanh chọn ngôn ngữ giữ «Tiếng Việt / English».
+- Thanh toán + Credit: sửa luôn bản Việt theo xưng hô MG đã chọn (__ADDRESS__/hàm xưng hô sẵn có), chữ không đổi ngoài đại từ.
+- Dùng thử: máy chủ gửi thêm mẫu chưa điền xưng hô để app dịch rồi điền (chữ Việt không đổi).

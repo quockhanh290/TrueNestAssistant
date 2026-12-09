@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
-  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): danh sách Căn đã gửi. Chi tiết /shares/:token để lượt sau. */
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): danh sách Căn đã gửi và chi tiết /shares/:token. */
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
   var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
 
@@ -81,18 +81,18 @@
 
   /* ---------------------------------------------------------------- /shares/:token (QA1 C6): chi tiết trang chia sẻ.
    * Dữ liệu GET /api/shares (tìm theo token). Trang còn hiệu lực: ba nút trong nội dung Mở trang / Sao chép / Hủy trang (hỏi lại rồi POST /api/share/<token>/cancel). */
-  App.route('/shares/:token', 'Trang giới thiệu căn', function (ctx) {
+  App.route('/shares/:token', T('Trang giới thiệu căn'), function (ctx) {
     var tok0 = ctx.params.token;
-    ctx.el.innerHTML = U3.page('Trang giới thiệu căn', '<div data-detail></div>', 'v3-shdetail');
+    ctx.el.innerHTML = U3.page(T('Trang giới thiệu căn'), '<div data-detail></div>', 'v3-shdetail');
     var box = ctx.el.querySelector('[data-detail]'), handle, key = null, busy = false;
     function cancelShare(tok, btn) {
       if (busy) return;
-      PF.confirm('Hủy trang giới thiệu căn này? Khách mở liên kết sẽ không xem được nữa.', function (ok) {
+      PF.confirm(T('Hủy trang giới thiệu căn này? Khách mở liên kết sẽ không xem được nữa.'), function (ok) {
         if (!ok || busy) return;
         busy = true; if (btn) btn.disabled = true;
         key = key || API.newKey();
         API.cancelShare(tok, key).then(function () {
-          busy = false; key = null; PF.haptic.success(); UI.toast('Đã hủy trang giới thiệu căn'); handle.reload();
+          busy = false; key = null; PF.haptic.success(); UI.toast(T('Đã hủy trang giới thiệu căn')); handle.reload();
         }, function (e) {
           busy = false; if (btn) btn.disabled = false; PF.haptic.error();
           UI.toast(UI.errorText(e));
@@ -115,52 +115,52 @@
      * Đặt xem / Chưa mở (trang chưa ai mở) / chưa đặt, không bịa lượt xem từng căn.
      * Danh sách căn + đặt xem lấy từ GET /api/share/<token> (API.share). */
     function cleanTxt(v) { return String(v == null ? '' : v).trim(); }
-    function listingTitle(l) { return U3.listingHead(l) || cleanTxt(l.title) || 'Căn #' + l.id; }
+    function listingTitle(l) { return U3.listingHead(l) || cleanTxt(l.title) || T('Căn #{id}', { id: l.id }); }
     function photoSrc(l) {
       var ph = (Array.isArray(l.photos) ? l.photos : []).filter(function (x) { return x && (x.thumbnail || x.web_url); })[0];
       return ph ? (ph.thumbnail || ph.web_url) : (Array.isArray(l.photo_thumb_urls) && l.photo_thumb_urls[0]) || '';
     }
     function sentRow(l, s, booked) {
       var id = String(l.id), src = photoSrc(l), price = UI.fmtPrice(l.price_vnd);
-      var spec = [cleanTxt(l.bedroom_label), l.bathrooms != null && l.bathrooms !== '' ? l.bathrooms + 'WC' : '', l.area_m2 ? l.area_m2 + 'm²' : ''].filter(Boolean).join(' · ');
+      var spec = [UI.bed(cleanTxt(l.bedroom_label)), l.bathrooms != null && l.bathrooms !== '' ? UI.bath(l.bathrooms) : '', l.area_m2 ? l.area_m2 + 'm²' : ''].filter(Boolean).join(' · ');
       var where = [cleanTxt(l.street) && cleanTxt(l.street) !== listingTitle(l) ? cleanTxt(l.street) : '', UI.areaLabel(l)].filter(Boolean).join(', ');
-      var st = booked ? UI.pill('Đặt xem', 'open') : !n0(s.view_count) ? UI.pill('Chưa mở', 'soon') : '<span class="v3-shl__no">chưa đặt</span>';
+      var st = booked ? UI.pill(T('Đặt xem'), 'open') : !n0(s.view_count) ? UI.pill(T('Chưa mở'), 'soon') : '<span class="v3-shl__no">' + esc(T('chưa đặt')) + '</span>';
       /* Lớp riêng v3-shl (không dùng .v3-lr): kiểu danh sách căn (chat/dense/lưới/ảnh) chỉ áp cho danh sách căn, màn này giữ dòng chung. */
       return '<a class="v3-shl" data-share-listing="' + esc(id) + '" href="' + U3.href('/listings/' + id) + '" data-go="/listings/' + esc(id) + '">' +
         '<span class="v3-shl__ph" aria-hidden="true">' + I.camera(20) + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>' +
         '<span class="v3-shl__b"><b class="v3-shl__t">' + esc(listingTitle(l)) + '</b>' +
         '<span class="v3-shl__l2">' + esc(spec || '—') + '</span><span class="v3-shl__l3">' + esc(where || cleanTxt(l.title)) + '</span></span>' +
-        '<span class="v3-shl__side"><span class="v3-shl__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' + st + '</span></a>';
+        '<span class="v3-shl__side"><span class="v3-shl__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' + st + '</span></a>';
     }
     function bookingNote(b) {
-      return [b.listing_title && b.listing_title !== '—' ? b.listing_title : '', b.preferred_date ? 'muốn xem ' + b.preferred_date : '', b.created_at ? 'đặt ' + UI.fmtDate(b.created_at) : ''].filter(Boolean).join(' · ');
+      return [b.listing_title && b.listing_title !== '—' ? UI.titleText(b.listing_title) : '', b.preferred_date ? T('muốn xem {date}', { date: b.preferred_date }) : '', b.created_at ? T('đặt {date}', { date: UI.dayShort(b.created_at) }) : ''].filter(Boolean).join(' · ');
     }
     function detail(s, d, books) {
       var tok = esc(s.token), off = !!(s.cancelled || s.expired), label = shareStateLabel(s);
       var listings = d && Array.isArray(d.listings) ? d.listings : null, bookedIds = {};
       books.forEach(function (b) { if (b.listing_id != null) bookedIds[String(b.listing_id)] = true; });
-      var when = [s.created_at ? 'Gửi ' + UI.fmtDateTime(s.created_at) : '', s.expires_at ? (s.expired ? 'hết hạn ' : 'hạn ') + UI.fmtDate(s.expires_at) : ''].filter(Boolean).join(' · ');
+      var when = [s.created_at ? T('Gửi {when}', { when: UI.fmtDateTime(s.created_at) }) : '', s.expires_at ? T(s.expired ? 'hết hạn {date}' : 'hạn {date}', { date: UI.dayShort(s.expires_at) }) : ''].filter(Boolean).join(' · ');
       var stats = '<div class="v3-shd__stats">' +
-        '<span><b class="v3-num">' + n0(s.view_count) + '</b>lần mở trang</span>' +
-        '<span><b class="v3-num">' + n0(s.booking_count) + '</b>đặt xem</span>' +
-        '<span><b class="v3-num">' + n0(s.listing_count) + '</b>căn</span></div>';
-      var acts = off ? '' : '<div class="v3-shd__act"><button type="button" class="tn-btn" data-share="open" data-token="' + tok + '">' + I.share(16) + 'Mở trang</button>' +
-        '<button type="button" class="tn-btn tn-btn--soft" data-share="copy" data-token="' + tok + '">' + I.link(16) + 'Sao chép</button>' +
-        '<button type="button" class="tn-btn tn-btn--danger" data-share="cancel" data-token="' + tok + '">' + I.close(16) + 'Hủy trang</button></div>';
-      var h = '<article class="tn-card v3-shd v3-sh' + (off ? ' is-off' : '') + '" data-share-detail="' + tok + '"><div class="v3-vwd__top">' + UI.avatar(s.client_name || 'Khách', 44) +
-        '<div class="v3-vw__b"><b class="v3-vwd__who">' + esc(s.client_name || 'Khách') + '</b><span class="v3-vw__sub v3-num">' + esc(when || s.title || 'Trang giới thiệu căn') + '</span></div>' +
-        (off ? UI.pill(label, 'rented') : UI.pill('Đang mở', 'open')) + '</div>' + stats + acts + '</article>';
+        '<span><b class="v3-num">' + n0(s.view_count) + '</b>' + esc(TN('lần mở trang', n0(s.view_count))) + '</span>' +
+        '<span><b class="v3-num">' + n0(s.booking_count) + '</b>' + esc(TN('đặt xem', n0(s.booking_count))) + '</span>' +
+        '<span><b class="v3-num">' + n0(s.listing_count) + '</b>' + esc(TN('căn', n0(s.listing_count))) + '</span></div>';
+      var acts = off ? '' : '<div class="v3-shd__act"><button type="button" class="tn-btn" data-share="open" data-token="' + tok + '">' + I.share(16) + esc(T('Mở trang')) + '</button>' +
+        '<button type="button" class="tn-btn tn-btn--soft" data-share="copy" data-token="' + tok + '">' + I.link(16) + esc(T('Sao chép')) + '</button>' +
+        '<button type="button" class="tn-btn tn-btn--danger" data-share="cancel" data-token="' + tok + '">' + I.close(16) + esc(T('Hủy trang')) + '</button></div>';
+      var h = '<article class="tn-card v3-shd v3-sh' + (off ? ' is-off' : '') + '" data-share-detail="' + tok + '"><div class="v3-vwd__top">' + UI.avatar(s.client_name || T('Khách'), 44) +
+        '<div class="v3-vw__b"><b class="v3-vwd__who">' + esc(s.client_name || T('Khách')) + '</b><span class="v3-vw__sub v3-num">' + esc(when || s.title || T('Trang giới thiệu căn')) + '</span></div>' +
+        (off ? UI.pill(label, 'rented') : UI.pill(T('Đang mở'), 'open')) + '</div>' + stats + acts + '</article>';
       if (listings) {
-        h += UI.sec('Căn đã gửi · ' + listings.length) + (listings.length
+        h += UI.sec(T('Căn đã gửi · {n}', { n: listings.length })) + (listings.length
           ? '<div class="v3-shd__lst">' + listings.map(function (l) { return sentRow(l, s, !!bookedIds[String(l.id)]); }).join('') + '</div>'
-          : '<div class="tn-card">' + UI.note('home', 'Các căn trong trang này đã bị xóa khỏi danh mục.') + '</div>');
+          : '<div class="tn-card">' + UI.note('home', T('Các căn trong trang này đã bị xóa khỏi danh mục.')) + '</div>');
       } else {
-        h += UI.sec('Căn đã gửi · ' + n0(s.listing_count)) + '<div class="tn-card">' + UI.note('share', 'Trang gửi ' + n0(s.listing_count) + ' căn. ' +
-          (off ? 'Trang đã đóng nên khách không mở được nữa.' : 'Bấm Mở trang để xem đúng những căn khách thấy.')) + '</div>';
+        h += UI.sec(T('Căn đã gửi · {n}', { n: n0(s.listing_count) })) + '<div class="tn-card">' + UI.note('share', TN('Trang gửi {n} căn.', n0(s.listing_count)) + ' ' +
+          (off ? T('Trang đã đóng nên khách không mở được nữa.') : T('Bấm Mở trang để xem đúng những căn khách thấy.'))) + '</div>';
       }
       if (books.length) {
-        h += UI.sec('Khách đặt xem') + U3.fix(UI.rows(books.map(function (b) {
-          return UI.row({ avatar: b.name || 'Khách', label: b.name || 'Khách', sub: bookingNote(b), pill: UI.callBtn(b.phone, b.name) });
+        h += UI.sec(T('Khách đặt xem')) + U3.fix(UI.rows(books.map(function (b) {
+          return UI.row({ avatar: b.name || T('Khách'), label: b.name || T('Khách'), sub: bookingNote(b), pill: UI.callBtn(b.phone, b.name) });
         })));
       }
       return h;
@@ -179,9 +179,9 @@
       }) : [];
       return detail(s, d, books);
     }, {
-      what: 'trang giới thiệu căn', skeleton: UI.skWrap(UI.sb('100%', 150, 'border-radius:16px;margin-top:12px') + '<div class="v3-gap">' + UI.sb('100%', 180, 'border-radius:20px') + '</div>'), errorHtml: U3.loadError('trang chia sẻ'),
-      empty: UI.msg('search', 'Không tìm thấy trang giới thiệu căn', esc('Trang này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.'),
-        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/shares') + '" data-go="/shares">Về Căn đã gửi</a>', 'alert')
+      what: T('trang giới thiệu căn'), skeleton: UI.skWrap(UI.sb('100%', 150, 'border-radius:16px;margin-top:12px') + '<div class="v3-gap">' + UI.sb('100%', 180, 'border-radius:20px') + '</div>'), errorHtml: U3.loadError(T('trang chia sẻ')),
+      empty: UI.msg('search', T('Không tìm thấy trang giới thiệu căn'), esc(T('Trang này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.')),
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/shares') + '" data-go="/shares">' + esc(T('Về Căn đã gửi')) + '</a>', 'alert')
     });
     return { buttons: function () { return {}; } };
   });

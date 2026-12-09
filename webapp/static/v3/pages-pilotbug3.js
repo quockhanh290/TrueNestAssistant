@@ -3,8 +3,9 @@
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform;
   var UI = window.TrueNestUI, U3 = window.TrueNestUI3, PilotRows3 = window.PilotRows3, I = UI.ICON, esc = UI.esc;
-  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): chỉ màn «Đợt dùng thử đã kết thúc»; danh sách việc cần thử (đang trong đợt) để lượt sau. */
-  var T = UI.T || function (s) { return String(s); };
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): cả màn «Đợt dùng thử đã kết thúc» và danh sách việc cần thử. Màn Quản trị (pages-admin-pilot3.js) không dịch. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
+  var EN = !!(UI.lang && UI.lang() === 'en');
   function shell(inner, admin) { return '<div class="tn-page v3-page' + (admin ? ' v3-adm adm-brokers adm-pilot' : '') + ' pb">' + inner + '</div>'; }
   function failure(e, what) { return U3.failure(e, 'Không tải được ' + what, 'Kiểm tra kết nối mạng rồi thử lại.'); }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -15,6 +16,10 @@
   }
   function at(v, full) {
     var d = dateOf(v); if (!d) return '';
+    if (EN) {   /* «6 Dec» / «14:30 6 Dec»: giờ Việt Nam, qua UI.dayShort / UI.fmtDateTime */
+      var sec = typeof v === 'number' ? v : d.getTime() / 1000;
+      return full ? String(UI.fmtDateTime(sec)).replace(/^(.+) (\d\d:\d\d)$/, '$2 $1') : UI.dayShort(sec);
+    }
     return (full ? p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ngày ' : '') + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
   }
   function byKey(list) { var out = {}; (list || []).forEach(function (x) { out[x.key] = x; }); return out; }
@@ -31,11 +36,11 @@
     });
     var checked = d.checked_at ? at(d.checked_at, true).replace(' ngày ', ' ') : '';
     return '<div class="adm-brokers__tiles">' +
-      PilotRows3.tile('Đã làm', 'check', (Number(d.done) || done.length) + ' <small>/ ' + total + '</small>', 'máy tự tích, cập nhật ' + checked, todo.length ? '' : 'ok') +
-      PilotRows3.tile('Còn lại', 'clock', String(Math.max(0, total - (Number(d.done) || done.length))), todo.length ? 'việc chưa thử' : 'Cảm ơn bạn!') + '</div>' +
-      (todo.length ? '<div class="adm-brokers__sec">Chưa làm · ' + todo.length + '</div><div class="adm-brokers__card">' + todo.join('') + '</div>' : '') +
-      (done.length ? '<div class="adm-brokers__sec">Đã làm · ' + done.length + '</div><div class="adm-brokers__card">' + done.join('') + '</div>' : '') +
-      '<p class="pb-foot">Bạn không cần đánh dấu: làm xong là máy tự tích. Đã làm mà chưa được tích? <a href="' + U3.href('/support/new?cat=app') + '" data-go="/support/new?cat=app">Hỗ trợ ›</a></p>';
+      PilotRows3.tile(T('Đã làm'), 'check', (Number(d.done) || done.length) + ' <small>/ ' + total + '</small>', T('máy tự tích, cập nhật {when}', { when: checked }), todo.length ? '' : 'ok') +
+      PilotRows3.tile(T('Còn lại'), 'clock', String(Math.max(0, total - (Number(d.done) || done.length))), todo.length ? T('việc chưa thử') : T('Cảm ơn bạn!')) + '</div>' +
+      (todo.length ? '<div class="adm-brokers__sec">' + esc(T('Chưa làm · {n}', { n: todo.length })) + '</div><div class="adm-brokers__card">' + todo.join('') + '</div>' : '') +
+      (done.length ? '<div class="adm-brokers__sec">' + esc(T('Đã làm · {n}', { n: done.length })) + '</div><div class="adm-brokers__card">' + done.join('') + '</div>' : '') +
+      '<p class="pb-foot">' + esc(T('Bạn không cần đánh dấu: làm xong là máy tự tích. Đã làm mà chưa được tích?')) + ' <a href="' + U3.href('/support/new?cat=app') + '" data-go="/support/new?cat=app">' + esc(T('Hỗ trợ ›')) + '</a></p>';
   }
   App.route('/trial', T('Việc cần thử'), function (ctx) {
     ctx.el.innerHTML = shell('<h1 class="v3-h1">' + esc(T('Việc cần thử')) + '</h1><div data-trial></div>', true);

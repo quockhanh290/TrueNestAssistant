@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
-  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): Bài đăng sẵn + danh sách Mẫu tin nhắn. Chữ qua T()/TN(); thân mẫu có sẵn lấy bản Anh từ máy chủ (?lang=en). */
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): Bài đăng sẵn, danh sách Mẫu tin nhắn và chi tiết mẫu. Chữ qua T()/TN(); thân mẫu có sẵn ở danh sách lấy bản Anh từ máy chủ (?lang=en). */
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
   var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
   var TK = UI.TK || function (vi, key, o) { return T(vi, o); };
@@ -273,7 +273,7 @@
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
     var item = null, data = null, ta = null, edited = false, loader;
     var picked = null, switching = false;   /* lựa chọn tay: chỉ nhớ trong màn đang mở */
-    ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">Chi tiết mẫu</h1><div data-body></div></div>';
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">' + esc(T('Chi tiết mẫu')) + '</h1><div data-body></div></div>';
 
     function missing() { return U3.fix(UI.notFoundState('templates')); }
     function fit() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 72) + 'px'; }
@@ -285,25 +285,33 @@
       var box = ctx.el.querySelector('[data-blanks]'); if (!box || !ta) return;
       var b = blanksOf(ta.value);
       box.innerHTML = b.length
-        ? '<b class="v3-tt__st v3-tt__st--todo">Còn ' + b.length + ' chỗ cần điền</b><span class="v3-mkl">' + b.map(function (x) { return '<mark class="v3-mk">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
-        : '<b class="v3-tt__st">Sẵn sàng gửi</b><span class="tn-hint v3-mkl">Không còn chỗ cần điền.</span>';
+        ? '<b class="v3-tt__st v3-tt__st--todo">' + esc(TN('Còn {n} chỗ cần điền', b.length)) + '</b><span class="v3-mkl">' + b.map(function (x) { return '<mark class="v3-mk">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint">' + esc(T('Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.')) + '</div>'
+        : '<b class="v3-tt__st">' + esc(T('Sẵn sàng gửi')) + '</b><span class="tn-hint v3-mkl">' + esc(T('Không còn chỗ cần điền.')) + '</span>';
     }
-    var LNAME = { vi: 'Tiếng Việt', en: 'English', ko: 'tiếng Hàn', zh: 'tiếng Trung', ru: 'tiếng Nga' };
+    /* Tên ngôn ngữ trong ghi chú: tiếng Anh dịch (Vietnamese, Korean, Chinese, Russian); thanh chọn ngôn ngữ giữ «Tiếng Việt / English». */
+    function lname(code) {
+      if (code === 'vi') return TK('Tiếng Việt', 'Tiếng Việt|lang');
+      if (code === 'en') return TK('English', 'English|lang');
+      if (code === 'ko') return T('tiếng Hàn');
+      if (code === 'zh') return T('tiếng Trung');
+      if (code === 'ru') return T('tiếng Nga');
+      return code;
+    }
     function hasSwitch() { var l = item.langs || []; return l.indexOf('vi') >= 0 && l.indexOf('en') >= 0; }
     function langNote(d) {
       var c = d.context || {}, cl = c.client ? c.client.language : null;
       if (c.lang_requested) {
-        if (item.lang === c.default_lang) return { html: 'Đã chọn tay', manual: true };
-        return { html: 'Đã chọn tay' + (cl ? ' · khách dùng ' + esc(LNAME[cl] || cl) : '') + ' · <button type="button" data-lang-reset>Đặt lại theo khách</button>', manual: true };
+        if (item.lang === c.default_lang) return { html: esc(T('Đã chọn tay')), manual: true };
+        return { html: esc(cl ? T('Đã chọn tay · khách dùng {lang}', { lang: lname(cl) }) : T('Đã chọn tay')) + ' · <button type="button" data-lang-reset>' + esc(T('Đặt lại theo khách')) + '</button>', manual: true };
       }
-      if (!c.client) return { html: 'Chưa chọn khách, mặc định tiếng Việt' };
-      if (!cl) return { html: 'Khách chưa có ngôn ngữ, mặc định tiếng Việt' };
-      if (cl === 'vi' || cl === 'en') return { html: 'Theo ngôn ngữ của khách (' + LNAME[cl] + ')' };
-      return { html: 'Theo ngôn ngữ của khách (' + LNAME[cl] + ' → English)' };
+      if (!c.client) return { html: esc(T('Chưa chọn khách, mặc định tiếng Việt')) };
+      if (!cl) return { html: esc(T('Khách chưa có ngôn ngữ, mặc định tiếng Việt')) };
+      if (cl === 'vi' || cl === 'en') return { html: esc(T('Theo ngôn ngữ của khách ({lang})', { lang: lname(cl) })) };
+      return { html: esc(T('Theo ngôn ngữ của khách ({lang} → English)', { lang: lname(cl) })) };
     }
     function langBar() {
       if (!hasSwitch()) return '';
-      return '<div class="v3-seg tn-langbar" role="group" aria-label="Ngôn ngữ tin nhắn">' +
+      return '<div class="v3-seg tn-langbar" role="group" aria-label="' + esc(T('Ngôn ngữ tin nhắn')) + '">' +
         ['vi', 'en'].map(function (l) { return '<button type="button" data-lang="' + l + '" aria-pressed="' + (item.lang === l) + '" aria-selected="' + (item.lang === l) + '">' + (l === 'vi' ? 'Tiếng Việt' : 'English') + '</button>'; }).join('') + '</div>';
     }
     function langNoteHtml(d) {
@@ -317,23 +325,23 @@
       if (!item) return missing();
       edited = false;
       ctx.setTitle('TrueNest');
-      var h = '<div class="tn-template-head"><h1 class="v3-h1">' + esc(item.title || item.name) + '</h1>' +
-        UI.pill(item.builtin ? 'Có sẵn' : 'Mẫu của ' + UI.address(), item.builtin ? 'soon' : 'open') + '</div>';
+      var h = '<div class="tn-template-head"><h1 class="v3-h1">' + esc(item.builtin ? tplName(item) : (item.title || item.name)) + '</h1>' +
+        UI.pill(item.builtin ? T('Có sẵn') : UI.addressText(TK('Mẫu của __ADDRESS__', 'Mẫu của __ADDRESS__|one')), item.builtin ? 'soon' : 'open') + '</div>';
       h += langBar();
       h += '<div class="tn-rows v3-grp v3-gap">' + ctxRow(d.context, st) + '</div>';
       h += '<div class="tn-card v3-gap v3-tt"><div class="v3-tt__wrap">' +
         '<div data-bd aria-hidden="true" class="v3-tt__bd"></div>' +
-        '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" class="v3-tt__ta">' + esc(item.filled) + '</textarea></div></div>' +
+        '<textarea data-text aria-label="' + esc(T('Nội dung tin nhắn đã điền')) + '" spellcheck="false" class="v3-tt__ta">' + esc(item.filled) + '</textarea></div></div>' +
         '<div data-blanks class="v3-tt__bl"></div>' + langNoteHtml(d);
-      h += '<details class="v3-disc v3-gap v3-tt__src"><summary>' + UI.ICON.doc(18) + 'Nội dung gốc</summary><div class="v3-tt__srcb">' +
+      h += '<details class="v3-disc v3-gap v3-tt__src"><summary>' + UI.ICON.doc(18) + esc(T('Nội dung gốc')) + '</summary><div class="v3-tt__srcb">' +
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark class="v3-mk v3-mk--var">' + m + '</mark>'; }) + '</div></details>';
       if (item.builtin) {
-        h += UI.sec('Tùy chỉnh') + '<div class="tn-rows v3-grp"><button type="button" class="tn-row" data-template-copy>' +
-          UI.tile('pencil', 'blue', 30) + '<span class="tn-row__lb">Sửa mẫu</span><span class="tn-row__chev">›</span></button></div>';
+        h += UI.sec(T('Tùy chỉnh')) + '<div class="tn-rows v3-grp"><button type="button" class="tn-row" data-template-copy>' +
+          UI.tile('pencil', 'blue', 30) + '<span class="tn-row__lb">' + esc(T('Sửa mẫu')) + '</span><span class="tn-row__chev">›</span></button></div>';
       } else {
-        h += UI.sec('Mẫu của ' + UI.address()) + '<div class="tn-rows v3-grp">' +
-          U3.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: 'Sửa mẫu' }) +
-          '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb v3-bad">Xóa mẫu</span></button></div>';
+        h += UI.sec(UI.addressText(TK('Mẫu của __ADDRESS__', 'Mẫu của __ADDRESS__|one'))) + '<div class="tn-rows v3-grp">' +
+          U3.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: T('Sửa mẫu') }) +
+          '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb v3-bad">' + esc(T('Xóa mẫu')) + '</span></button></div>';
       }
       return h + '<div class="v3-pad"></div>';
     }
@@ -344,13 +352,13 @@
       fit(); backdrop(); blankInfo();
     }
     loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id, picked); }, render, {
-      what: 'mẫu', skeleton: U3.clientSkeleton(3, false),
+      what: T('mẫu'), skeleton: U3.clientSkeleton(3, false),
       onData: function () { bind(); App.refreshChrome(); },
       onError: function () { item = null; ta = null; App.refreshChrome(); },
       canRefresh: function () { return !edited; },
       errorHtml: function (e) {
-        if (e && e.status === 401) return U3.fix(UI.errorState(e, 'mẫu'));
-        return '<div class="tn-rows v3-grp">' + ctxRow(null, st) + '</div>' + U3.fix(UI.errorState(e, 'mẫu', 'templates'));
+        if (e && e.status === 401) return U3.fix(UI.errorState(e, T('mẫu')));
+        return '<div class="tn-rows v3-grp">' + ctxRow(null, st) + '</div>' + U3.fix(UI.errorState(e, T('mẫu'), 'templates'));
       }
     });
 
@@ -377,14 +385,14 @@
           if (e && e.status === 401) {
             item = null; ta = null;
             var bd = ctx.el.querySelector('[data-body]');
-            if (bd) bd.innerHTML = U3.fix(UI.errorState(e, 'mẫu'));
+            if (bd) bd.innerHTML = U3.fix(UI.errorState(e, T('mẫu')));
             App.refreshChrome(); return;
           }
           failToast(e);
         });
       }
       if (!edited) { go(); return; }
-      PF.confirm('Đổi ngôn ngữ sẽ bỏ phần ' + UI.address() + ' đã sửa trong ô. Tiếp tục?', function (ok) { if (ok) go(); });
+      PF.confirm(UI.addressText('Đổi ngôn ngữ sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?'), function (ok) { if (ok) go(); });
     }
     function copyNow() {
       if (!ta) return;
@@ -398,9 +406,9 @@
     function shareNow() { if (ta) { PF.haptic.tap(); PF.openTelegramShare('', ta.value); } }
     function removeNow() {
       PF.haptic.tap();
-      PF.confirm('Xóa mẫu này? Việc này không hoàn tác được.', function (ok) {
+      PF.confirm(T('Xóa mẫu này? Việc này không hoàn tác được.'), function (ok) {
         if (!ok) return;
-        function gone() { PF.haptic.success(); UI.toast('Đã xóa mẫu'); App.back(); }
+        function gone() { PF.haptic.success(); UI.toast(T('Đã xóa mẫu')); App.back(); }
         API.deleteTemplate(item.key).then(gone, function (e) {
           if (e && e.status === 404) { gone(); return; }   // đã mất ở máy khác: coi như đã xoá
           failToast(e);
@@ -410,7 +418,7 @@
     ctx.el.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-template-copy]') && item && item.builtin) {
         PF.haptic.tap();
-        F.open('/tools/templates/new', { name: (item.name || item.title || 'Mẫu') + ' (bản sao)', content: item.content || '' });
+        F.open('/tools/templates/new', { name: T('{name} (bản sao)', { name: EN && item.builtin ? tplName(item) : (item.name || item.title || 'Mẫu') }), content: item.content || '' });
         return;
       }
       if (ev.target.closest('[data-delete]')) { removeNow(); return; }
@@ -424,7 +432,7 @@
           if (sameCtx(prev, st)) return;
           if (prev.client_id !== st.client_id) picked = null;   /* lựa chọn tay gắn với khách; đổi căn thì giữ */
           if (!edited) { loader.reload(); return; }
-          PF.confirm('Điền lại sẽ bỏ phần ' + UI.address() + ' đã sửa trong ô. Tiếp tục?', function (ok) {
+          PF.confirm(UI.addressText('Điền lại sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?'), function (ok) {
             if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; picked = prevPicked; }
           });
         });
@@ -433,8 +441,8 @@
     return {
       buttons: function () {
         if (!item || !ta) return {};
-        var spec = { main: { text: 'Sao chép tin', onClick: copyNow } };
-        if (PF.canShareText()) spec.secondary = { text: 'Gửi qua Telegram', onClick: shareNow };
+        var spec = { main: { text: T('Sao chép tin'), onClick: copyNow } };
+        if (PF.canShareText()) spec.secondary = { text: T('Gửi qua Telegram'), onClick: shareNow };
         return spec;
       }
     };

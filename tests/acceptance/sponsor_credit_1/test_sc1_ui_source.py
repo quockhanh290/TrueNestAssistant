@@ -26,7 +26,7 @@ def page():
 
 def test_route_is_registered_and_loaded():
     src = page()
-    assert re.search(r"App\.route\(\s*'/credit'\s*,\s*'Nạp credit quảng cáo'", src), "route /credit with its title"
+    assert re.search(r"App\.route\(\s*'/credit'\s*,\s*(?:T\(\s*)?'Nạp credit quảng cáo'", src), "route /credit with its title"   # T(...) từ BROKER-EN lượt 2 (09/12)
     assert "/static/v3/pages-credit.js" in read("webapp", "static", "v3", "index.html")
 
 
