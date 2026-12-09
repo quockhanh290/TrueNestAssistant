@@ -620,7 +620,7 @@ def _price_row(f, lang):
             f'<small>{_esc(per)}</small></span>')
 
 
-_BM_PATH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>'
+_BM_PATH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4S3.6 15.3 3.6 9.2A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.5c0 6.1-8.4 11.2-8.4 11.2z"/></svg>'
 
 
 def _row_card(f, lang="vi", pick=False):
@@ -999,10 +999,20 @@ def _pick_block(f, lang):
         return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
                 f'<button type="button" class="btn btn--block bk2-dis" disabled aria-disabled="true">{t("bk_add")}</button>'
                 f'<p class="meta bk2-pick__n"><b>{t("bk_r_b")}</b>{t("bk_r_s")}</p></section>')
+    # Khanh 08/12: the add button is the page's one bottom button (pinned to the viewport, full width); the page leaves room
+    # for it (.detail--pick padding). The heart floats at the top-right of the content, so it is tappable at any scroll.
     return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
-            f'<button type="button" class="btn btn--block" data-bm="{lid}" aria-pressed="false">{t("bk_add")}</button>'
             f'<span class="chip bk2-pick__chip" data-pick-state hidden></span>'
-            f'<p class="meta bk2-pick__n" data-pick-note>{t("bk_d_add")}</p></section>')
+            f'<p class="meta bk2-pick__n" data-pick-note>{t("bk_d_add")}</p>'
+            f'<div class="bk2-dock"><button type="button" class="btn btn--block" data-bm="{lid}" aria-pressed="false">{t("bk_add")}</button></div>'
+            f'</section>')
+
+
+def _float_heart(f, lang):
+    """The heart pinned at the top-right of the detail content (zero-height sticky wrapper, so it takes no room)."""
+    word = _esc(share_text.text(lang, "bk_add"))
+    return (f'<div class="bk2-fl"><span class="bk2-bm bk2-bm--fl" role="button" tabindex="0" data-bm="{_esc(f["id"])}" '
+            f'aria-pressed="false" aria-label="{word}">{_BM_PATH}</span></div>')
 
 
 _VIEW_ICONS = {
@@ -1211,8 +1221,10 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pi
         # SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): no pinned bar; the in-page form's
         # «Gửi yêu cầu» is the only way to book.
     pick_block = _pick_block(f, lang) if pick else ""
+    heart = _float_heart(f, lang) if pick and not f["rented"] else ""
     return f"""
-    <section class="detail" id="detail-{k}">
+    <section class="detail{" detail--pick" if pick_block else ""}" id="detail-{k}">
+      {heart}
       {head}
       {pick_block}
       {_broker_card(broker, lang)}
@@ -1779,10 +1791,10 @@ function paint(){
     if(!btn){return;}
     var bx=b[l],on=cs.indexOf(l)>=0;
     if(bx){
-      btn.hidden=true;chip.hidden=false;note.hidden=true;
+      btn.hidden=true;btn.parentNode.hidden=true;chip.hidden=false;note.hidden=true;
       chip.textContent=stateOf(bx)==='confirmed'?T('pl_y'):T('pl_w');
     }else{
-      btn.hidden=false;chip.hidden=true;note.hidden=false;
+      btn.hidden=false;btn.parentNode.hidden=false;chip.hidden=true;note.hidden=false;
       btn.className=on?'btn btn--sub btn--block':'btn btn--block';
       btn.textContent=on?T('added'):T('add');btn.setAttribute('aria-pressed',on?'true':'false');
       note.textContent=on?T('d_in',{n:n}):T('d_add');
@@ -1913,8 +1925,8 @@ function forgetGroup(g){
   delete ask[g.k];delete gmsg[g.k];
   renderGroups();paint();
 }
-function pillRow(x,cls,txt){
-  var r=rowOf(x.l),row=bkEl('div','bk2-li');
+function pillRow(x,cls,txt,off){
+  var r=rowOf(x.l),row=bkEl('div','bk2-li'+(off?' bk2-off':''));
   var th=r&&r.getAttribute('data-thumb');
   if(th){var im=document.createElement('img');im.src=th;im.alt='';im.width=40;im.height=40;row.appendChild(im);}
   var t=bkEl('span','t');t.appendChild(bkEl('b','',r?r.getAttribute('data-title'):''));row.appendChild(t);
@@ -1961,10 +1973,10 @@ function drawGroup(g){
     var inner=bkEl('div','bk2-inner');
     live.forEach(function(o){
       var st=o.r.state;
-      inner.appendChild(pillRow(o.x,st==='confirmed'?'chip--open':(st==='declined'?'chip--rented':''),st==='confirmed'?T('pl_y'):(st==='declined'?T('pl_n'):T('pl_w'))));
+      inner.appendChild(pillRow(o.x,st==='confirmed'?'chip--open':(st==='declined'?'chip--rented':''),st==='confirmed'?T('pl_y'):(st==='declined'?T('pl_n'):T('pl_w')),st==='declined'));
     });
     card.appendChild(inner);
-    var notes=[];if(dec.length){notes.push(T('k2_n'));}if(pend.length){notes.push(T('k3_n'));}
+    var notes=[];if(pend.length){notes.push(T('k3_n'));}
     if(notes.length){card.appendChild(bkEl('p','n',notes.join(' ')));}
     var callOn=live.filter(function(o){return o.r.show_call;})[0],href=callOn?bkCallHref():'';
     if(callOn&&href){var ca=bkEl('a','btn btn--block',callOn.r.call_hint||'');ca.setAttribute('href',href);ca.setAttribute('data-bk-call','');ca.style.marginTop='10px';card.appendChild(ca);}
@@ -2617,8 +2629,16 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .lrow__img{position:relative}
 [data-renter] .bk2-bm{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);padding:0;z-index:2;cursor:pointer}
 [data-renter] .bk2-bm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-[data-renter] .bk2-bm.on{background:var(--c-primary);color:var(--c-on-primary);border-color:transparent}
+[data-renter] .bk2-bm.on{color:var(--c-primary)}
 [data-renter] .bk2-bm.on svg{fill:currentColor}
+[data-renter] .bk2-fl{position:sticky;top:calc(8px + var(--safe-top));height:0;z-index:calc(var(--z-sticky) + 1);overflow:visible}
+[data-renter] .bk2-bm--fl{position:absolute;top:0;right:var(--gutter);width:40px;height:40px}
+[data-renter] .bk2-bm--fl svg{width:22px;height:22px}
+[data-renter] .detail--pick{padding-bottom:calc(84px + var(--safe-bottom))}
+[data-renter] .bk2-dock{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:var(--app-max);padding:12px var(--gutter) calc(12px + max(var(--safe-bottom), env(safe-area-inset-bottom)));background:var(--c-bg);border-top:1px solid var(--c-border);z-index:var(--z-sticky)}
+[data-renter] .bk2-dock[hidden]{display:none}
+[data-renter] .bk2-off img{filter:grayscale(1);opacity:.55}
+[data-renter] .bk2-off .t b{font-weight:500;color:var(--c-muted)}
 [data-renter] #v-list[data-view="grid"] > .s2-rows{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:10px 0 0!important;padding:0 var(--gutter)!important;box-sizing:border-box}
 [data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow{flex-direction:column;margin:0!important;width:auto!important;min-width:0;align-self:start;padding:0;gap:0;position:relative;overflow:hidden}
 [data-renter] #v-list[data-view="grid"] > .s2-rows .lrow__img{display:block;width:100%!important;height:auto!important;max-width:none!important;aspect-ratio:1/1}
@@ -2635,7 +2655,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .sm-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 [data-renter] .sm-chip{position:absolute;left:8px;top:8px;background:var(--c-surface);color:var(--c-text);font:600 12px/16px var(--f-body);padding:3px 8px;border-radius:var(--r-pill);border:1px solid var(--c-border)}
 [data-renter] .sm-pin{position:absolute;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)));width:28px;height:28px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);display:grid;place-items:center;font:700 14px/1 var(--f-num);border:2px solid var(--c-surface);text-decoration:none}
-[data-renter] .sm-pin.saved::after{content:"\\2713";position:absolute;right:-8px;top:-10px;width:16px;height:16px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);border:1.5px solid var(--c-surface);font:700 10px/13px var(--f-num);text-align:center}
+[data-renter] .sm-pin.saved::after{content:"\\2665";position:absolute;right:-8px;top:-10px;width:16px;height:16px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);border:1.5px solid var(--c-surface);font:700 10px/13px var(--f-num);text-align:center}
 [data-renter] .sm-pin.off{background:var(--c-muted);color:var(--c-surface)}
 [data-renter] .sm-note{font:var(--t-meta);color:var(--c-muted);margin:8px var(--gutter) 0}
 [data-renter] .sm-cards{margin:8px var(--gutter) 0;display:flex;flex-direction:column;gap:6px}

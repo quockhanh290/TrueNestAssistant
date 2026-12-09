@@ -214,7 +214,8 @@ class SRedesignCase(unittest.TestCase):
         other = self._listing("Sang", 18_000_000, bedrooms=3)
         for ids in ([self.lid], [self.lid, other]):
             _, html = self._page(ids)
-            self.assertIn('<form data-form="book"', html)
+            if len(ids) == 1:
+                self.assertIn('<form data-form="book"', html)   # BOOKALL 08/12: a many-homes page has one form on the list page instead
             self.assertNotRegex(html, r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar")
             self.assertNotIn("data-book-jump", html)
             self.assertNotIn("has-bar", html)

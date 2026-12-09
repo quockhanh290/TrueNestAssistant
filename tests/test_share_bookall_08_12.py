@@ -327,10 +327,10 @@ def test_add_by_bookmark_then_one_send_makes_one_viewing(w, site, page):
     token = w.link([a, b, c])
     open_page(site, page, token)
     assert page.locator("[data-bk-sel-t]").inner_text() == "Đặt lịch xem"
-    page.locator(f'.bk2-bm[data-bm="{a}"]').click()
-    page.locator(f'.bk2-bm[data-bm="{c}"]').click()
-    assert page.locator(f'.bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
-    assert page.locator(f'.bk2-bm[data-bm="{b}"]').get_attribute("aria-pressed") == "false"
+    page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()
+    page.locator(f'#v-list .bk2-bm[data-bm="{c}"]').click()
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{b}"]').get_attribute("aria-pressed") == "false"
     assert "2 căn đã chọn" in page.locator("[data-bk-sel-t]").inner_text()
     before = len(viewing_rows())
     bodies = []
@@ -351,7 +351,7 @@ def test_add_by_bookmark_then_one_send_makes_one_viewing(w, site, page):
     card = page.locator("[data-bk-card=pending]")
     card.wait_for(state="visible")
     assert "Yêu cầu xem 2 căn" in card.inner_text() and card.locator(".chip").count() == 2
-    assert page.locator(f'.bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
     assert page.locator("[data-bk-sel-t]").inner_text() == "Đặt lịch xem"          # selection was spent
     assert page.errors == []
     # a returning renter sees the same card again (the codes live in localStorage)
@@ -364,8 +364,8 @@ def test_not_confirmed_after_two_awake_hours_shows_the_broker_contact_block(w, s
     a, b = w.home(), w.home()
     token = w.link([a, b])
     open_page(site, page, token)
-    page.locator(f'.bk2-bm[data-bm="{a}"]').click()
-    page.locator(f'.bk2-bm[data-bm="{b}"]').click()
+    page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()
+    page.locator(f'#v-list .bk2-bm[data-bm="{b}"]').click()
     page.locator("[data-bk-sel-b]").click()
     fill_and_send(page, w)
     page.locator("#v-bk[data-sent]").wait_for()
@@ -386,7 +386,7 @@ def test_confirmed_visit_shows_a_pill_for_each_home_and_the_fixed_time(w, site, 
     token = w.link([a, b, c])
     open_page(site, page, token)
     for lid in (a, b, c):
-        page.locator(f'.bk2-bm[data-bm="{lid}"]').click()
+        page.locator(f'#v-list .bk2-bm[data-bm="{lid}"]').click()
     page.locator("[data-bk-sel-b]").click()
     fill_and_send(page, w, tomorrow=True)
     page.locator("#v-bk[data-sent]").wait_for()
@@ -399,7 +399,11 @@ def test_confirmed_visit_shows_a_pill_for_each_home_and_the_fixed_time(w, site, 
     text = hero.inner_text()
     assert "Đã hẹn xem · 2 trong 3 căn xem được" in text and "10:00" in text and "Môi giới Kevin Do đã xác nhận" in text
     assert hero.locator(".chip--open").count() == 2 and hero.locator(".chip--rented").count() == 1
-    assert "Căn không xem được" in text
+    assert "Căn không xem được" not in text and "chủ nhà" not in text      # Khanh 08/12: only the state, never the reason
+    off = hero.locator(".bk2-li.bk2-off")
+    assert off.count() == 1 and "Không xem được" in off.inner_text()           # the declined home is greyed out, whole row
+    assert page.evaluate("getComputedStyle(document.querySelector('.bk2-off img')).filter") == "grayscale(1)"
+    assert hero.locator(".bk2-li:not(.bk2-off)").count() == 2
     assert page.errors == []
 
 
@@ -409,20 +413,20 @@ def test_grid_has_two_columns_and_a_pick_mark_on_every_open_home(w, site, page):
     page.locator("[data-view-set=grid]").click()
     cols = page.evaluate("getComputedStyle(document.querySelector('#v-list > .s2-rows')).gridTemplateColumns.split(' ').length")
     assert cols == 2
-    assert page.locator(".bk2-bm").count() == 3 and page.locator("#v-list > .s2-rows .bk2-bm:visible").count() == 3
-    page.locator(f'.bk2-bm[data-bm="{ids[0]}"]').click()
-    assert page.locator(f'.bk2-bm[data-bm="{ids[0]}"]').get_attribute("aria-pressed") == "true"
+    assert page.locator("#v-list .bk2-bm").count() == 3 and page.locator("#v-list > .s2-rows .bk2-bm:visible").count() == 3
+    page.locator(f'#v-list .bk2-bm[data-bm="{ids[0]}"]').click()
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{ids[0]}"]').get_attribute("aria-pressed") == "true"
     assert page.evaluate("location.hash") == ""               # the mark never opens the home
     page.reload()                                              # the mode and the pick survive a reload
     assert page.locator("#v-list").get_attribute("data-view") == "grid"
-    assert page.locator(f'.bk2-bm[data-bm="{ids[0]}"]').get_attribute("aria-pressed") == "true"
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{ids[0]}"]').get_attribute("aria-pressed") == "true"
     assert page.errors == []
 
 
 def test_map_pins_open_the_home_and_show_what_was_picked(w, site, page):
     a, b = w.home(WARD), w.home({"building_name": "Aria Grand", "district": "Sơn Trà"})
     open_page(site, page, w.link([a, b]))
-    page.locator(f'.bk2-bm[data-bm="{a}"]').click()
+    page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()
     page.locator("[data-view-set=map]").click()
     assert page.locator(".sm-pin").count() == 2
     assert page.locator(f'.sm-pin[data-pin="{a}"].saved').count() == 1 and page.locator(f'.sm-pin[data-pin="{b}"].saved').count() == 0
@@ -437,8 +441,8 @@ def test_the_page_works_when_local_storage_is_blocked(w, site, page):
     a, b = w.home(), w.home()
     page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
     open_page(site, page, w.link([a, b]))
-    page.locator(f'.bk2-bm[data-bm="{a}"]').click()             # the pick lives in memory for the visit
-    assert page.locator(f'.bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
+    page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()             # the pick lives in memory for the visit
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
     page.locator("[data-view-set=grid]").click()
     page.locator("[data-bk-sel-b]").click()
     page.locator("#v-bk").wait_for(state="visible")
@@ -450,9 +454,9 @@ def test_a_fifth_plus_one_home_is_refused_with_a_line(w, site, page):
     ids = [w.home() for _ in range(6)]
     open_page(site, page, w.link(ids))
     for lid in ids[:5]:
-        page.locator(f'.bk2-bm[data-bm="{lid}"]').click()
-    page.locator(f'.bk2-bm[data-bm="{ids[5]}"]').click()
-    assert page.locator(f'.bk2-bm[data-bm="{ids[5]}"]').get_attribute("aria-pressed") == "false"
+        page.locator(f'#v-list .bk2-bm[data-bm="{lid}"]').click()
+    page.locator(f'#v-list .bk2-bm[data-bm="{ids[5]}"]').click()
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{ids[5]}"]').get_attribute("aria-pressed") == "false"
     assert "tối đa 5 căn" in page.locator("[data-bk-toast]").inner_text()
     assert page.errors == []
 
@@ -461,4 +465,24 @@ def test_one_home_link_in_the_browser_still_shows_the_form_and_no_pick_ui(w, sit
     page.goto(f"{site.base}/s/{w.link([w.home()])}")
     page.locator('[data-form="book"]').first.wait_for(state="visible")
     assert page.locator(".bk2-bm, [data-view-set], [data-bk-select]").count() == 0
+    assert page.errors == []
+
+
+def test_heart_is_an_svg_heart_floating_in_the_detail_and_the_add_button_is_pinned_at_the_bottom(w, site, page):
+    a, b = w.home(), w.home()
+    open_page(site, page, w.link([a, b]))
+    assert "M12 20.4S3.6" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # a heart outline, not a bookmark
+    page.locator(".s2-lrow").first.click()
+    page.locator(".detail--pick").first.wait_for(state="visible")
+    heart = page.locator(".detail--pick:visible .bk2-bm--fl")
+    assert heart.is_visible()
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    box = heart.bounding_box()
+    assert 0 <= box["y"] < 120 and box["x"] + box["width"] <= 390                   # still at the top-right after scrolling
+    btn = page.locator(".detail--pick:visible .bk2-dock button")
+    bb = btn.bounding_box()
+    assert abs((bb["y"] + bb["height"]) - 844) < 40 and bb["width"] > 390 - 48        # pinned at the bottom, full width
+    heart.click()
+    assert heart.get_attribute("aria-pressed") == "true"
+    assert btn.inner_text() == "Đã thêm vào danh sách xem" or btn.get_attribute("aria-pressed") == "true"
     assert page.errors == []

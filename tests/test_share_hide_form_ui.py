@@ -179,8 +179,8 @@ def test_hiding_is_per_listing_on_a_multi_listing_page(h, site):
     # home can still be added to the viewing list.
     site.page.locator('[data-bk-card="pending"]').wait_for(state="attached")
     assert site.page.locator('[data-form="book"]').count() == 0
-    assert site.page.locator(f'.bk2-bm[data-bm="{l1}"]').get_attribute("aria-pressed") == "true"
-    assert site.page.locator(f'.bk2-bm[data-bm="{l2}"]').get_attribute("aria-pressed") == "false"
+    assert site.page.locator(f'#v-list .bk2-bm[data-bm="{l1}"]').get_attribute("aria-pressed") == "true"
+    assert site.page.locator(f'#v-list .bk2-bm[data-bm="{l2}"]').get_attribute("aria-pressed") == "false"
     site.page.evaluate("location.hash='can-1'")
     assert site.page.locator(f'#v-can-1 [data-pick-state]').is_visible()
     assert site.page.locator(f'#v-can-1 button[data-bm="{l1}"]').is_hidden()
