@@ -1057,8 +1057,8 @@
   "en": "<strong>Free</strong>: <span class=\"num\">0 ₫</span>. No cap on the total number of posts (rate limits in section 5); manage listings and clients; matching homes for each client; share pages for clients in the client's language; viewing schedule, deal and commission log; posts in Vietnamese and English; a cross-agent trial of <span class=\"num\">3</span> requests posted and <span class=\"num\">3</span> received."
  },
  "dk.027": {
-  "vi": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/tháng, dùng thử <span class=\"num\">14</span> ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên môi giới, giới hạn <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span> căn mới mỗi giờ.",
-  "en": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/month, one <span class=\"num\">14</span>-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span> new homes an hour."
+  "vi": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/tháng, dùng thử <span class=\"num\">14</span> ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên môi giới, giới hạn <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> căn mới mỗi giờ.",
+  "en": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/month, one <span class=\"num\">14</span>-day trial. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> new homes an hour."
  },
  "dk.028": {
   "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{n:fee_rate_pct}}% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
@@ -1217,20 +1217,20 @@
   "en": "To keep the service steady for everyone, Daisy has these limits:"
  },
  "dk.067": {
-  "vi": "Đăng tối đa <span class=\"num\"><!--terms:LISTING_RATE_FREE_PER_HOUR-->10</span> căn mới mỗi giờ (gói Premium: <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span>).",
-  "en": "Up to <span class=\"num\"><!--terms:LISTING_RATE_FREE_PER_HOUR-->10</span> new homes an hour (Premium: <span class=\"num\"><!--terms:LISTING_RATE_PREMIUM_PER_HOUR-->30</span>)."
+  "vi": "Đăng tối đa <span class=\"num\">{{n:listing_rate_free_per_hour}}</span> căn mới mỗi giờ (gói Premium: <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span>).",
+  "en": "Up to <span class=\"num\">{{n:listing_rate_free_per_hour}}</span> new homes an hour (Premium: <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span>)."
  },
  "dk.068": {
-  "vi": "Tối đa <span class=\"num\"><!--terms:PHOTO_DAILY_CAP-->500</span> ảnh mỗi ngày, tính theo giờ Việt Nam.",
-  "en": "Up to <span class=\"num\"><!--terms:PHOTO_DAILY_CAP-->500</span> photos a day, Vietnam time."
+  "vi": "Tối đa <span class=\"num\">{{n:photo_daily_cap}}</span> ảnh mỗi ngày, tính theo giờ Việt Nam.",
+  "en": "Up to <span class=\"num\">{{n:photo_daily_cap}}</span> photos a day, Vietnam time."
  },
  "dk.069": {
-  "vi": "Tối đa <span class=\"num\"><!--terms:SEND_MAX_LISTINGS-->5</span> căn mỗi lần gửi cho một khách.",
-  "en": "Up to <span class=\"num\"><!--terms:SEND_MAX_LISTINGS-->5</span> homes each time you send to a client."
+  "vi": "Tối đa <span class=\"num\">{{n:send_max_listings}}</span> căn mỗi lần gửi cho một khách.",
+  "en": "Up to <span class=\"num\">{{n:send_max_listings}}</span> homes each time you send to a client."
  },
  "dk.070": {
-  "vi": "Gửi yêu cầu vào nhóm môi giới: tối đa <span class=\"num\"><!--terms:BROADCAST_DAILY_LIMIT-->3</span> lần mỗi ngày, <span class=\"num\"><!--terms:BROADCAST_WEEKLY_LIMIT-->10</span> lần mỗi tuần, cách nhau ít nhất <span class=\"num\"><!--terms:BROADCAST_COOLDOWN_HOURS-->6</span> giờ.",
-  "en": "Requests to the agent group: up to <span class=\"num\"><!--terms:BROADCAST_DAILY_LIMIT-->3</span> a day, <span class=\"num\"><!--terms:BROADCAST_WEEKLY_LIMIT-->10</span> a week, at least <span class=\"num\"><!--terms:BROADCAST_COOLDOWN_HOURS-->6</span> hours apart."
+  "vi": "Gửi yêu cầu vào nhóm môi giới: tối đa <span class=\"num\">{{n:broadcast_daily_limit}}</span> lần mỗi ngày, <span class=\"num\">{{n:broadcast_weekly_limit}}</span> lần mỗi tuần, cách nhau ít nhất <span class=\"num\">{{n:broadcast_cooldown_hours}}</span> giờ.",
+  "en": "Requests to the agent group: up to <span class=\"num\">{{n:broadcast_daily_limit}}</span> a day, <span class=\"num\">{{n:broadcast_weekly_limit}}</span> a week, at least <span class=\"num\">{{n:broadcast_cooldown_hours}}</span> hours apart."
  },
  "dk.071": {
   "vi": "Gửi <span class=\"num\">5</span> tin nhắn không liên quan đến cho thuê nhà trong vòng <span class=\"num\">60</span> phút được tính là một lần vi phạm.",
