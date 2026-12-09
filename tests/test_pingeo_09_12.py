@@ -29,12 +29,14 @@ def test_read_pin_never_calls_the_ai_even_with_a_key(with_key):
 
 
 @pytest.mark.parametrize("lat,lon,km,expected", [
-    (16.0544, 108.2472, 2, ["Sơn Trà"]),                      # My Khe beach
-    (16.0678, 108.2208, 1, ["Hải Châu"]),                     # Han market
+    (16.0544, 108.2472, 2, ["Sơn Trà", "Hải Châu"]),          # My Khe beach, Hai Chau centre 3.1 km (inside 2 + 1)
+    (16.0678, 108.2208, 1, ["Hải Châu", "Sơn Trà"]),          # Han market, 1 km + 1 km buffer
+    (16.0613, 108.2270, 1, ["Hải Châu", "Sơn Trà"]),          # Dragon bridge, on the border
+    (15.8800, 108.3300, 2, []),                               # Hoi An: no district of the six
     (16.0678, 108.2208, 3, ["Hải Châu", "Sơn Trà", "Thanh Khê"]),
     (16.0030, 108.2630, 2, ["Ngũ Hành Sơn"]),                 # Marble Mountains
     (16.0700, 108.1500, 2, ["Liên Chiểu"]),                   # Hoa Khanh (Hoa Vang is not a pick-able area)
-    (16.0439, 108.1990, 1, ["Cẩm Lệ", "Thanh Khê"]),          # airport, near a border
+    (16.0439, 108.1990, 1, ["Cẩm Lệ", "Thanh Khê", "Hải Châu"]),  # airport, near a border
 ])
 def test_areas_come_from_the_geometry(with_key, lat, lon, km, expected):
     assert rules.read_pin(5, lat, lon, km, NOW, "vi")["areas"] == expected

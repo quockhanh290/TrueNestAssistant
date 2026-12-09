@@ -143,6 +143,14 @@ def describe_point(lat, lon, radius_m, catalog=None):
     return {"landmark": best[1] if best and best[0] <= 3000 else None, "wards": inside, "districts": districts}
 
 
+PIN_DISTRICT_BUFFER_M = 1000   # PINGEO 09/12 (Khanh): ward centres are 3-6 km apart, so a ward counts when its centre is within radius + 1 km
+
+
+def pin_districts(lat, lon, radius_m, catalog=None):
+    """The districts a pin reaches: wards whose centre is within radius + PIN_DISTRICT_BUFFER_M (else the nearest ward)."""
+    return describe_point(lat, lon, radius_m + PIN_DISTRICT_BUFFER_M, catalog)["districts"]
+
+
 def _km_label(radius_m):
     km = radius_m / 1000
     return str(int(km)) if km == int(km) else f"{km:.1f}"

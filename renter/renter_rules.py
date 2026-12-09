@@ -822,12 +822,13 @@ def read_pin(tg_id, lat, lon, radius_km, now, lang="vi"):
     if not near_geo.in_service_area(lat, lon):
         return {"ok": False, "reason": "outside"}
     pin = near_geo.make_near(lat, lon, km)
-    # PINGEO 09/12: the districts come from the geometry (wards whose centre is inside the radius, else the nearest
-    # ward) - no AI call. The AI only added ~1.2 s to read back the very districts this sentence already names.
+    # PINGEO 09/12: the districts come from the geometry (wards whose centre is within radius + 1 km, else the nearest
+    # ward; Khanh) - no AI call. The sentence still names the wards inside the plain radius.
     info = near_geo.describe_point(float(pin["lat"]), float(pin["lon"]), float(pin["radius_m"]))
+    districts = near_geo.pin_districts(float(pin["lat"]), float(pin["lon"]), float(pin["radius_m"]))
     sentence = near_geo.describe(pin, lang if lang in ("vi", "en") else "en", info=info)
     named = []
-    for name in info["districts"]:
+    for name in districts:
         if name in AREA_KEYS.values() and name not in named:
             named.append(name)
     return {"ok": True, "near": pin, "sentence": sentence, "areas": named}
