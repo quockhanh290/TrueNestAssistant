@@ -157,9 +157,9 @@
     });
     Array.prototype.forEach.call(body.querySelectorAll('.tn-fr__lb em'), function (em) {
       var lb = em.parentNode;
-      if (/^bắt buộc$/i.test(em.textContent.trim()) && !lb.querySelector('.v3-req')) {
+      if ((em.hasAttribute('data-req') || /^bắt buộc$/i.test(em.textContent.trim())) && !lb.querySelector('.v3-req')) {   /* BROKER-EN 3b: nhan biet bang thuoc tinh, khong so chu */
         var star = doc.createElement('span');
-        star.className = 'v3-req'; star.textContent = '*'; star.setAttribute('title', 'Bắt buộc');
+        star.className = 'v3-req'; star.textContent = '*'; star.setAttribute('title', (UI.T ? UI.T('Bắt buộc') : 'Bắt buộc'));
         lb.insertBefore(star, em);
       }
       lb.removeChild(em);
@@ -168,7 +168,7 @@
       var input = box.querySelector('input[data-money]');
       if (!input || box.querySelector('.v3-unit')) return;
       var u = doc.createElement('span');
-      u.className = 'v3-unit'; u.textContent = MONEY_UNIT_TEXT[input.name] || 'đ';
+      u.className = 'v3-unit'; u.textContent = (UI.T ? UI.T : String)(MONEY_UNIT_TEXT[input.name] || 'đ');
       box.appendChild(u);
       var wrap = doc.createElement('div');
       wrap.className = 'v3-money';
@@ -184,6 +184,19 @@
       if (yrs && !inp.getAttribute('max')) inp.setAttribute('max', U3.addYears(today(), yrs));
     });
     U3.nativeDateTime(body);
+    if (UI.lang && UI.lang() === 'en') Array.prototype.forEach.call(body.querySelectorAll('input[name="available_from"]'), enDateValue);
+  }
+  /* BROKER-EN 3b (Khanh duyet 08/12): o "Vao o tu" ban Anh hien "25 Dec 2026" thay "Thu 5, 25/12". */
+  var MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function enDateValue(input) {
+    var wrap = input.parentNode, out = wrap && wrap.querySelector ? wrap.querySelector('.v3-dtp__value') : null;
+    if (!out) return;
+    function show() {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+      if (m) out.textContent = String(+m[3]) + ' ' + MON_EN[+m[2] - 1] + ' ' + m[1];
+    }
+    show();
+    if (!wrap.hasAttribute('data-en-date')) { wrap.setAttribute('data-en-date', '1'); input.addEventListener('input', show); input.addEventListener('change', show); }
   }
 
   /** Dựng một form: cfg như TrueNestForms.create (v2) cộng
@@ -199,7 +212,7 @@
     function setLine(on) {
       if (!cfg.dirtyLine) return;
       var line = lineEl(); if (!line) return;
-      line.textContent = on ? DIRTY_LINE : '';
+      line.textContent = on ? (UI.T ? UI.T(DIRTY_LINE) : DIRTY_LINE) : '';   /* BROKER-EN 3b: hang cap module dich luc ve */
       line.hidden = !on;
     }
     function refreshDirty() {
@@ -244,7 +257,7 @@
 
   /** Hộp cảnh báo trong nội dung (dùng cho Lưu ý của máy chủ ở màn xong). */
   function noticeBox(text) {
-    return text ? '<div class="tn-banner tn-banner--warn" role="status">' + UI.ICON.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + UI.esc(text) + '</div></div>' : '';
+    return text ? '<div class="tn-banner tn-banner--warn" role="status">' + UI.ICON.alert(20) + '<div class="tn-banner__t"><b>' + UI.esc(UI.T ? UI.T('Lưu ý') : 'Lưu ý') + '</b>' + UI.esc(text) + '</div></div>' : '';
   }
   function goLink(path, label, cls) {
     return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + UI.esc(path) + '">' + label + '</a>';

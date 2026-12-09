@@ -198,9 +198,9 @@
     return l.area_m2 != null && l.area_m2 !== '' ? l.area_m2 + ' m²' : '';
   }
   /* Hàng 2 như v2: icon giường + WC + m², ô trống ẩn hẳn. */
-  /* BROKER-EN 08/12 (Khanh): dong danh sach hep -> ban Anh viet tat "5 bd · 5 ba · 400 · 120 m²", bo chu Land/Floors; man chi tiet giu "5 beds". Tieng Viet khong doi. */
+  /* BROKER-EN 08/12 (Khanh): dong danh sach hep -> ban Anh viet tat "5 bd · 5 ba · 520 m²", bo chu Land/Floors; man chi tiet giu "5 beds". Tieng Viet khong doi. */
   function bedRow(l) { return EN_ ? (UI.bedShort ? UI.bedShort(cleanLabel(l.bedroom_label) ? l.bedroom_label : '') : cleanLabel(l.bedroom_label)) : cleanLabel(l.bedroom_label); }
-  function areaRow(l) { return EN_ && bothAreas(l) ? l.land_area_m2 + ' · ' + l.floor_area_m2 + ' m²' : areaText(l); }
+  function areaRow(l) { return EN_ && bothAreas(l) ? l.floor_area_m2 + ' m²' : areaText(l); }   /* Khanh 08/12: nha co ca dat va san -> chi hien so san */
   function specLine(l) {
     var sp = [], bedroom = bedRow(l);
     if (bedroom) sp.push('<span class="v3-sp">' + UI.ICON.bed(13) + esc(bedroom) + '</span>');

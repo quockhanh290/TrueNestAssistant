@@ -14,6 +14,8 @@
 (function (root) {
   'use strict';
   var UI = root.TrueNestUI, API = root.TrueNestAPI, App = root.TrueNestApp, PF = root.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); }, TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
+  var LANG_EN = function () { return !!(UI.lang && UI.lang() === 'en'); }, SV = UI.sv || function (x) { return x; }, ADDR = UI.addressText || function (x) { return String(x).replace(/__ADDRESS__/g, UI.address ? UI.address() : 'bạn'); };   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */
 
   /* ---------- chuyển dữ liệu điền sẵn giữa các trang (vd chi tiết khách -> form đặt lịch) ---------- */
   var pending = {};
@@ -159,28 +161,28 @@
     if (m.n >= 1000) return '= ' + fmtNum(Math.round(m.n)) + ' đ';
     return 'Dưới 1.000 đ. Nếu ý là ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + ' triệu, gõ ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + 'tr.';
   }
-  function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
-  function nghin(vnd) { return fmtNum(Math.round(Number(vnd) / 1e3)) + ' nghìn'; }
+  function trieu(vnd) { var n = (Math.round(Number(vnd) / 1e5) / 10).toString(); return LANG_EN() ? n + 'M' : n.replace('.', ',') + ' triệu'; }
+  function nghin(vnd) { return fmtNum(Math.round(Number(vnd) / 1e3)) + (LANG_EN() ? 'K' : ' nghìn'); }
 
   function moneyHint(raw, fieldName) {
     if (/^\s*\d+[.,]\d{1,2}\s*$/.test(String(raw == null ? '' : raw))) return '';
     var m = moneyParse(raw);
     if (!isFinite(m.n) || m.n >= 1000) return '';
-    var unit = /(?:management_fee|electricity_price|water_price)/.test(String(fieldName || '')) ? 'nghìn' : 'triệu';
-    return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo ' + unit + '.';
+    return /(?:management_fee|electricity_price|water_price)/.test(String(fieldName || '')) ? T('Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo nghìn.') : T('Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.');
   }
 
   function dateDisplay(raw) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw || '').trim());
-    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+    if (!m) return '';
+    return LANG_EN() ? String(+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : m[3] + '/' + m[2] + '/' + m[1];
   }
   function moveInPicker(input) {
     var today = UI.dayKey(Math.floor(Date.now() / 1000));
     var max = String(Number(today.slice(0, 4)) + 2) + today.slice(4);
-    var weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    var months = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    var weekdays = T('T2 T3 T4 T5 T6 T7 CN').split(' ');
+    var months = LANG_EN() ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
     root.TrueNestDayPicker.open({ today: today, min: today, max: max, value: input.value,
-      labels: { title: 'Chọn ngày', close: 'Đóng', prev: 'Tháng trước', next: 'Tháng sau', today: 'Hôm nay', weekdays: weekdays, months: months },
+      labels: { title: T('Chọn ngày'), close: T('Đóng'), prev: T('Tháng trước'), next: T('Tháng sau'), today: T('Hôm nay'), weekdays: weekdays, months: months },
       onPick: function (day) { input.value = day; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }
     });
   }
@@ -192,17 +194,17 @@
   function serverText(it, top) {
     var vi = (it && it.error_vi) || (top && top.error_vi &&
       (top.field === (it && it.field) || !top.field) ? top.error_vi : '');
-    if (vi && vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(vi.trim())) return vi;
+    if (vi && vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(vi.trim())) return SV(vi);
     return UI.errorText({ code: (it && it.reason) || (top && top.reason) || 'bad_field' });
   }
 
   /* ---------- HTML một ô ---------- */
   function fieldHtml(f, v, st, allValues, guessedFields, texts) {
     var id = 'f-' + f.name, lb;
-    var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
+    var req = f.required ? '<em data-req>' + esc(T('bắt buộc')) + '</em>' : (f.optional ? '<em>' + esc(T('không bắt buộc')) + '</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
     var guessed = Array.isArray(guessedFields) && guessedFields.indexOf(f.name) >= 0;
-    lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + (guessed ? '<span class="tn-fr__guess">bot đoán</span>' : '') + req + '</' + tag + '>';
+    lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + (guessed ? '<span class="tn-fr__guess">' + esc(T('bot đoán')) + '</span>' : '') + req + '</' + tag + '>';
     var inner = '', options = typeof f.options === 'function' ? f.options(allValues || {}, v) : (f.options || []),
       suggestions = typeof f.suggestions === 'function' ? f.suggestions() : (f.suggestions || []);
     if (f.keep && v && f.keep(allValues || {}, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
@@ -226,12 +228,12 @@
         });
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           var shown = Object.prototype.hasOwnProperty.call(tagText, item) ? tagText[item] : item;
-          return UI.chip(shown, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(shown) + '"' });
-        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '" hidden>Thêm</button></div>' +
-          (offeredSuggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + offeredSuggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+          return UI.chip(shown, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="' + esc(T('Bỏ {item}', { item: shown })) + '"' });
+        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="' + esc(T('Thêm mục…')) + '" aria-label="' + esc(T('Thêm {label}', { label: f.label })) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '" hidden>' + esc(T('Thêm')) + '</button></div>' +
+          (offeredSuggestions.length ? '<div class="tn-fr__hint">' + esc(T('Gợi ý:')) + ' ' + offeredSuggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
-        inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + options.map(function (o) {
+        inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || T('Chọn…')) + '</option>' + options.map(function (o) {
           return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select>';
         break;
@@ -239,7 +241,7 @@
         inner = '<input id="' + id + '" name="' + f.name + '" type="text" inputmode="text" autocomplete="off" value="' + esc(v) + '"' +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + '>' +
           '<div class="tn-fr__hint tn-suggest" data-suggest-list="' + f.name + '" role="listbox"></div>' +
-          '<div class="tn-fr__hint" data-offmap="' + f.name + '"' + (v && typeof f.unlisted === 'function' && f.unlisted(v, allValues || {}) ? '' : ' hidden') + '>Chưa có trên bản đồ</div>';
+          '<div class="tn-fr__hint" data-offmap="' + f.name + '"' + (v && typeof f.unlisted === 'function' && f.unlisted(v, allValues || {}) ? '' : ' hidden') + '>' + esc(T('Chưa có trên bản đồ')) + '</div>';
         break;
       case 'textarea':
         inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.placeholder || '') + '"' + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>' + esc(v) + '</textarea>';
@@ -248,7 +250,7 @@
         inner = '<div data-picker="' + f.name + '"></div>';
         break;
       case 'listings':
-        inner = '<div class="tn-fr__chosen" data-chosen="' + f.name + '"></div><div class="tn-fr__btns"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-pick="' + f.name + '">' + I.plus(16) + (f.multi ? 'Thêm căn' : 'Chọn căn') + '</button>' +
+        inner = '<div class="tn-fr__chosen" data-chosen="' + f.name + '"></div><div class="tn-fr__btns"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-pick="' + f.name + '">' + I.plus(16) + esc(f.multi ? T('Thêm căn') : T('Chọn căn')) + '</button>' +
           (f.noneLabel ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm tn-btn--toggle" data-none="' + f.name + '" aria-pressed="' + (!(v && v.length)) + '">' + esc(f.noneLabel) + '</button>' : '') + '</div>';
         break;
       case 'note':
@@ -263,18 +265,18 @@
         var dt = f.type === 'date' || f.type === 'time';
         inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(f.type === 'money' ? moneyFormat(v) : v) + '"' +
           (f.type === 'money' ? ' pattern="[0-9.,]*" data-money' : '') +
-          (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + esc((texts && texts.edit_field_move_in) || (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ')) + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
+          (dt ? ' lang="' + (LANG_EN() ? 'en' : 'vi') + '" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + esc((texts && texts.edit_field_move_in) || T(f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ')) + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (moveIn ? ' readonly data-move-in-picker' : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
         if (f.type === 'money' && (!texts || (texts.money_unit_tr && texts.money_unit_k))) {
           inner = '<div class="tn-money-unit">' + inner +
-            '<button type="button" data-money-unit="tr">' + esc(texts ? texts.money_unit_tr : 'tr') + '</button>' +
-            '<button type="button" data-money-unit="k">' + esc(texts ? texts.money_unit_k : 'k') + '</button></div>';
+            '<button type="button" data-money-unit="tr">' + esc(texts ? texts.money_unit_tr : T('tr')) + '</button>' +
+            '<button type="button" data-money-unit="k">' + esc(texts ? texts.money_unit_k : T('k')) + '</button></div>';
         }
       }
     }
-    var hint = f.type === 'money' ? (texts ? '' : moneyHint(v, f.name)) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
-    if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>Trống ngay</button>';
+    var hint = f.type === 'money' ? (texts ? '' : moneyHint(v, f.name)) : (f.hint || (f.type === 'date' ? T('Bấm vào ô để chọn ngày (ngày/tháng/năm)') : f.type === 'time' ? T('Bấm vào ô để chọn giờ, ví dụ 14:30') : ''));
+    if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>' + esc(T('Trống ngay')) + '</button>';
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
       (f.type === 'date' ? '<div class="tn-fr__hint" data-date-display="' + f.name + '"' + (v ? '' : ' hidden') + '>' + esc(dateDisplay(v)) + '</div>' : '') +
       '<div class="tn-fr__hint" data-hint="' + f.name + '"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</div>' +
@@ -333,7 +335,7 @@
 
     /* ---------- lỗi ---------- */
     function banner(kind, title, text, extra) {
-      bannerEl.innerHTML = '<div class="tn-banner' + (kind === 'warn' ? ' tn-banner--warn' : '') + '" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(title) + '</b>' + (text ? esc(text) : '') + (extra || '') + '</div></div>';
+      bannerEl.innerHTML = '<div class="tn-banner' + (kind === 'warn' ? ' tn-banner--warn' : '') + '" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(T(title)) + '</b>' + (text ? esc(text) : '') + (extra || '') + '</div></div>';
     }
     function clearBanner() { bannerEl.innerHTML = ''; }
     function clearErrors() {
@@ -378,16 +380,16 @@
         var html;
         if (moneyReason && sug) {
           var suggestedText = it.reason === 'price_maybe_thousands' ? nghin(sug) : trieu(sug);
-          html = `<span><b>Ý ${UI.address()} là ` + esc(suggestedText) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(suggestedText) + '</button>';
+          html = '<span><b>' + esc(ADDR(T('Ý __ADDRESS__ là {amount}?', { amount: suggestedText }))) + '</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">' + esc(T('Đúng, điền {amount}', { amount: suggestedText })) + '</button>';
         } else if (cfg.reasons && cfg.reasons[name] && cfg.reasons[name][it.reason]) html = '<span>' + esc(cfg.reasons[name][it.reason]) + '</span>';
         else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
       });
       if (stray.length) banner('bad', tr('form_save_failed', 'Chưa lưu được'),
-        (typeof data.error_vi === 'string' && data.error_vi.trim()) ? data.error_vi :
+        (typeof data.error_vi === 'string' && data.error_vi.trim()) ? SV(data.error_vi) :
           (cfg.texts ? tr('form_error_generic', '') : stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.'));
-      else banner('bad', tr('form_invalid_title', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa'),
-        tr('form_invalid_help', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.'));
+      else banner('bad', tr('form_invalid_title', TN('Có {n} ô cần sửa', bad.length)),
+        tr('form_invalid_help', T('Sửa các ô màu đỏ rồi bấm {button} lại.', { button: T(cfg.mainText) })));
       focusFirst(bad);
     }
 
@@ -398,7 +400,7 @@
         var f = fields[n];
         if (!f.required || (f.serverRequired && !cfg.validateServerRequired) || f.type === 'photo_picker') return;
         var v = values[n];
-        if (f.type === 'listings' ? !v.length : !String(v == null ? '' : v).trim()) errs[n] = f.type === 'client' ? 'Chọn khách' : 'Bắt buộc nhập';
+        if (f.type === 'listings' ? !v.length : !String(v == null ? '' : v).trim()) errs[n] = f.type === 'client' ? T('Chọn khách') : T('Bắt buộc nhập');
       });
       if (cfg.validate) { var more = cfg.validate(values) || {}; Object.keys(more).forEach(function (n) { errs[n] = more[n]; }); }
       return errs;
@@ -411,7 +413,7 @@
         names.forEach(function (n) { setError(n, '<span>' + esc(errs[n]) + '</span>'); });
         PF.haptic.error();
         var labels = names.map(function (n) { return fields[n] && fields[n].label ? fields[n].label : n; });
-        banner('bad', names.length > 1 ? 'Còn ' + names.length + ' ô chưa điền' : 'Còn 1 ô chưa điền', labels.join(', ') + ' chưa điền.');
+        banner('bad', TN('Còn {n} ô chưa điền', names.length), T('{labels} chưa điền.', { labels: labels.join(', ') }));
         focusFirst(names); return;
       }
       if (cfg.requireChange && !changedNames().length) return;
@@ -429,9 +431,9 @@
       if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
       if (e.status === 0) { banner('bad', tr('form_network_title', 'Chưa lưu được'),
-        tr('form_network_text', UI.errorText(e) + ` Những gì ${UI.address()} đã nhập vẫn còn nguyên. Bấm ` + cfg.mainText + ' để thử lại.')); return; }
+        tr('form_network_text', UI.errorText(e) + ' ' + ADDR(T('Những gì __ADDRESS__ đã nhập vẫn còn nguyên.')) + ' ' + T('Bấm {button} để thử lại.', { button: T(cfg.mainText) }))); return; }
       if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e) + (e.data && e.data.line_vi ? '\n' + e.data.line_vi : '')); return; }
-      if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
+      if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">' + esc(T('Xem các gói ›')) + '</a>'); return; }
       if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Hủy khách', UI.errorText(e)); return; }
       if (e.code === 'client_cancelled') { banner('bad', 'Khách đã hủy', UI.errorText(e)); return; }
       if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e)); return; }
@@ -475,7 +477,7 @@
       missingRows.forEach(function (n) {
         var row = el.querySelector('[data-row="' + n + '"]'); if (!row) return;
         row.classList.add('is-missing');
-        if (!row.querySelector('.tn-fr__miss')) row.insertAdjacentHTML('afterbegin', '<span class="tn-fr__miss">Còn thiếu</span>');
+        if (!row.querySelector('.tn-fr__miss')) row.insertAdjacentHTML('afterbegin', '<span class="tn-fr__miss">' + esc(T('Còn thiếu')) + '</span>');
       });
     }
     function refreshField(name) {
@@ -600,16 +602,16 @@
       var f = fields[name], text = String(values[name] == null ? '' : values[name]).trim();
       var seq = suggestSeq[name] = (suggestSeq[name] || 0) + 1;
       if (text.length < 2) { suggestPaint(name, ''); return; }
-      suggestPaint(name, '<span>Đang tìm…</span>');
+      suggestPaint(name, '<span>' + esc(T('Đang tìm…')) + '</span>');
       var done = function (fn) { return function (arg) { if (alive && suggestSeq[name] === seq) fn(arg); }; };
       API.locationSuggest(f.suggestKind, text).then(done(function (r) {
         var items = (r && r.items) || [];
-        if (!items.length) { suggestPaint(name, '<span>Chưa có trên bản đồ. Vẫn lưu được chữ đã gõ.</span>'); return; }
+        if (!items.length) { suggestPaint(name, '<span>' + esc(T('Chưa có trên bản đồ. Vẫn lưu được chữ đã gõ.')) + '</span>'); return; }
         suggestPaint(name, items.map(function (it) {
           return '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-suggest-pick="' + esc(name) + '" data-value="' + esc(it.value) + '">' + esc(it.name) + '</button>';
         }).join(' '));
       }), done(function (e) {
-        suggestPaint(name, '<span>Không tải được gợi ý. Chữ đã gõ vẫn lưu được.</span>');
+        suggestPaint(name, '<span>' + esc(T('Không tải được gợi ý. Chữ đã gõ vẫn lưu được.')) + '</span>');
       }));
     }
     function suggestSoon(name) {
@@ -811,7 +813,7 @@
       set: function (name, value) { values[name] = value; clearOne(name); paintPickers(); paintChosen(); updateDirty(); },
       buttons: function () {
         if (mode === 'form' && cfg.clientField && clients.status === 'error') return {};
-        if (mode === 'form') return { main: { text: busy ? tr('btn_edit_saving', cfg.mainText) : cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
+        if (mode === 'form') return { main: { text: busy ? tr('btn_edit_saving', T(cfg.mainText)) : T(cfg.mainText), onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
         if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};
         return {};
       },
@@ -825,7 +827,7 @@
       refreshField: refreshField, setSessionError: setSessionError,
       confirmLeave: function (proceed, cancel) {
         if (!dirty || mode !== 'form') { proceed(); return; }
-        PF.confirm(tr('edit_confirm_discard', 'Bỏ những thay đổi chưa lưu?'), function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
+        PF.confirm(tr('edit_confirm_discard', T('Bỏ những thay đổi chưa lưu?')), function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
       }
     };
   }

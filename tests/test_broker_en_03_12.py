@@ -24,7 +24,7 @@ from webapp import broker_text  # noqa: E402
 VI = re.compile(r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
                 r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]")
 # Ten ngon ngu viet bang chinh no (khong dich): duoc phep co dau.
-NATIVE = {"Tiếng Việt"}
+NATIVE = {"Tiếng Việt", "e.g. The Royal Sông Hàn"}   # ten rieng toa nha trong o goi y (bang duyet g3b #176)
 VN_PRICE = re.compile(r"\d(?:,\d+)?tr\b|\d\s?PN\b")   # gia "28tr", so phong ngu "2PN" (Khanh 08/12: 2 beds)
 VISIBLE_ATTRS =("aria-label", "placeholder", "title", "alt")
 
@@ -34,6 +34,7 @@ SCREENS = ["/settings", "/", "/dashboard", "/listings", "/listings/1", "/listing
            "/send/clients?ids=11,12", "/send/clients", "/send/review?ids=11,12&client=c1", "/send/review", "/listings/1/post", "/listings/2/post",
            "/canxem", "/canxem/cap/p1", "/canxem/hold/h1", "/canxem/hold/h2", "/canxem/photohold/ph1", "/canxem/stray/s1", "/canxem/stray/s2",
            "/canxem/dup/d1", "/canxem/draft/dr1", "/canxem/draft/dr2", "/canxem/draft/dr3"]   # nhóm 4 (Quản lý khách, căn hợp với khách, gửi căn, Cần xem, bài đăng) thêm 08/12   # nhom 2 (/ va /dashboard) them 08/12; docs/design/broker-en-plan-2026-12-03.md
+SCREENS += ["/listings/5/edit", "/listings/new"]   # nhóm 3b (Sửa căn, Thêm căn) thêm 08/12
 SCREENS += ["/xbroker", "/xbroker/p1", "/xbroker/p2", "/xbroker/p4", "/xbroker/board/b1", "/xbroker/board/b2", "/xbroker/board/b3"]   # nhóm 6 (Liên môi giới) thêm 08/12
 MODES = ["delay", "network", "401", "data"]
 
@@ -287,7 +288,7 @@ def _driver_with_query(monkeypatch):
 def scripts(table):
     base = n1._v2(*n1.V2_BASE)
     i = [Path(x).name for x in base].index("ui2.js")
-    return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() +
+    return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() + [str(n1.V3 / n) for n in ("forms3.js", "pages-forms-listing.js")] +
             [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js", "pages-xbroker.js", "pages-xboard.js")] +
             [str(n1.V2 / "pages-forms.js")])   # pages-forms v2: clientPill dung chung
 
@@ -307,7 +308,7 @@ def test_generated_js_matches_python_table():
 def test_every_english_text_keeps_the_same_placeholders():
     assert broker_text.EN, "bang EN rong"
     bad = [k for k, v in broker_text.EN.items()
-           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", ""))]
+           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", "").replace("Sông Hàn", ""))]   # Sông Hàn = tên riêng toà nhà (g3b #176)
     assert not bad, bad[:10]
 
 
@@ -531,9 +532,10 @@ def test_mutation_missing_group2_entry_shows_vietnamese(tmp_path, en_table, monk
 @pytest.mark.timeout(120)
 def test_listings_group3_content_is_translated_and_singular_forms(tmp_path, en_table):
     t = _text(render(tmp_path, "/listings", "data", en_table())["html"])
-    for want in ("Listings", "5 listings", "12d", "today", "3 bd", "2 ba", "1 ba", "100 · 60 m²",
+    for want in ("Listings", "5 listings", "12d", "today", "3 bd", "2 ba", "1 ba", "60 m²",
                  "Possible duplicate of House 3 beds · Hoa Xuan", "Apartment · My An", "Listing missing info", "No price", "Filter: Pets allowed"):
         assert want in t, "%r khong co trong: %s" % (want, t[:1500])
+    assert "100 · 60" not in t, "nha co ca dat va san: ban Anh chi hien so san (Khanh 08/12)"
     d = _text(render(tmp_path, "/listings/1", "data", en_table())["html"])
     for want in ("From 25 Dec", "1 month", "3 floors", "~" if False else "8% above the median", "Sent 3× · 10 page views", "Your number",
                  "wants to view 25 Dec", "Allowed", "Add the street name to show an approximate location and complete this item (3 points)."):
@@ -945,3 +947,207 @@ def test_mutation_missing_group6_entry_shows_vietnamese(tmp_path, en_table, monk
     monkeypatch.delitem(broker_text.EN, key2)
     res2 = render(tmp_path, "/xbroker", "data", en_table())
     assert any("Phù hợp với danh mục cho thuê" in t for t in vietnamese_left(res2["html"]))
+
+
+# --------------------------------------------------------------------------
+# Nhóm 3b (08/12): form Sửa căn + Thêm căn (bảng docs/design/broker-en-table-g3b-edit-2026-12-08.md)
+# --------------------------------------------------------------------------
+import json  # noqa: E402
+import test_v3_n4a as n4a  # noqa: E402
+import test_v3_n4b as n4b  # noqa: E402
+
+_CODES_REAL = {"fields": json.loads((ROOT / "data" / "listing_codes.json").read_text(encoding="utf-8"))}   # nhãn thật của máy chủ
+_AREA = {"districts": ["Hai Chau", "Son Tra"], "wards": [{"name": "An Hai Bac", "districts": ["Son Tra"]}]}
+G3B_LD = {"id": 5, "title_plain": "2PN Hoang Sa", "price_vnd": 17500000, "property_type": "apartment", "bedrooms": 2, "bathrooms": 2, "area_m2": 70,
+          "district": "Son Tra", "ward": "", "building_name": "", "address": "Hoang Sa", "deposit_months": 2, "furnishing": "empty", "available_from": "2026-12-25",
+          "min_lease_months": 6, "pet_policy": "allowed", "phone": "0905123123", "landlord_phone": "", "description": "Mo ta dep",
+          "description_view": {"confirmed": False}, "can_rewrite_description": True, "amenity_codes": ["pool"], "highlights": [], "status": "submitted",
+          "missing_required": [{"field": "area_m2", "label": "Diện tích"}],
+          "photos": [{"id": "ph1", "web_url": "https://cdn.test/a.jpg", "thumbnail": "https://cdn.test/a_t.jpg"}]}
+ASCII_REPLIES.update({"/api/listing-codes": _CODES_REAL, "/api/area-options": _AREA, "/api/listing/5": G3B_LD})
+_G3B_R = n4a.merged({"/api/listing-codes": _CODES_REAL, "/api/area-options": _AREA, "/api/listing/L1": dict(G3B_LD, id="L1")}, n4b.PROFILE, n4b.PHOTO_OK,
+                    {"PUT /api/listing/L1": {"updated": ["price_vnd", "highlights"], "listing": {"status": "submitted", "missing_required": [{"field": "area_m2", "label": "Diện tích"}]}}})
+
+
+def run_g3b(tmp_path, path, replies, steps=(), lang="en", table=True, mode="data"):
+    """Bộ chạy form (test_v3_n4b: gõ, chip, nút đáy) với bảng English nạp trước ui2.js."""
+    base = n1._v2(*n1.V2_BASE)
+    i = [Path(x).name for x in base].index("ui2.js")
+    tbl = tmp_path / "i18n-en-g3b.js"
+    tbl.write_text(broker_text.js_source(), encoding="utf-8")
+    sc = (base[:i] + ([str(tbl)] if table else []) + base[i:] + [str(n1.V3 / x) for x in ("theme.js", "ui3.js", "forms3.js", "pages-forms-listing.js")]
+          + n1._v2("pages-forms.js"))
+    spec = n4b._spec(sc, path, mode=mode, replies=replies, steps=list(steps))
+    spec["prefs"] = {"tn3.lang": "en"} if lang == "en" else {}
+    res = n4b._exec(tmp_path, spec)
+    assert not res.get("error"), res["error"][:2000]
+    return res
+
+
+def _last(res):
+    return res["afters"][-1]["html"] if res.get("afters") else res["html"]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_edit_english_content(tmp_path):
+    res = run_g3b(tmp_path, "/listings/L1/edit", _G3B_R)
+    t = _text(res["html"])
+    for want in ("Edit listing", "Main info", "Rent (VND/month)", "required", "optional", "e.g. 14M or 14000000", "Fewer bedrooms", "More bathrooms", "Area (m²)",
+                 "Price and fees", "Security deposit (months)", "Management fee (VND/month)", "e.g. 2M or 2000000", "Electricity price (VND)", "Electricity unit",
+                 "Water price (VND)", "Water unit", "Select district…", "Select ward…", "Street / address", "House number (only you can see this)", "Unit number",
+                 "Listing details", "Unfurnished", "Select…", "Rental terms", "Available from", "25 Dec 2026", "Tap to pick a date", "Minimum lease (months)",
+                 "Foreign tenants", "Foreigners not accepted", "Electric vehicles", "EV allowed, no charging", "Amenities and highlights", "Add item…", "Suggestions:",
+                 "Near the beach", "Brand new", "Newly handed over", "Sea view", "Contact", "Number in post", "Only you can see this note.", "Listing photo 1",
+                 "Remove photo 1", "Add photos", "The first photo is the cover. Up to 20 photos.", "Rewrite from the original post", "Son Tra · 17.5M · Missing 1: Area", "Save changes", "Long term", "Villa"):
+        assert want in t, want
+    assert not vietnamese_left(res["html"]), vietnamese_left(res["html"])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_new_english_content(tmp_path):
+    res = run_g3b(tmp_path, "/listings/new", n4a.merged(_G3B_R, {"/api/profile": {"name": "Alex", "phone": "0905123123"}}))
+    t = _text(res["html"])
+    for want in ("Landlord contact", "Landlord's phone number", "Amenities", "Add at least 1 photo to enable Post listing.", "Rent (VND/month)", "Building", "Unfurnished", "Add photos"):
+        assert want in t, want
+    assert "Post listing" in json.dumps(res.get("buttons0") or res.get("buttons") or {}, ensure_ascii=False) or "Post listing" in t
+    assert not vietnamese_left(res["html"]), vietnamese_left(res["html"])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_vietnamese_unchanged_and_two_new_words(tmp_path):
+    t = _text(run_g3b(tmp_path, "/listings/L1/edit", _G3B_R, lang="vi")["html"])
+    for want in ("Số căn hộ", "Không có", "Giá và phí", "Thông tin chính", "Đầy đủ", "Cơ bản", "Vào ở từ", "Thiếu 1 mục: Diện tích", "bắt buộc",
+                 "Chỉ môi giới xem được ghi chú này.", "Gần biển", "Mới 100%", "Bấm vào ô để chọn ngày (ngày/tháng/năm)", "25/12/2026"):
+        assert want in t, want
+    assert "Số căn " not in t.replace("Số căn hộ", "") and "Hẻm / mặt tiền" not in t
+    house = dict(_G3B_R, **{"/api/listing/L1": dict(G3B_LD, id="L1", property_type="house")})
+    assert "Hẻm/mặt tiền" in _text(run_g3b(tmp_path, "/listings/L1/edit", house, lang="vi")["html"])
+    assert "Hẻm / mặt tiền" not in _text(run_g3b(tmp_path, "/listings/L1/edit", house, lang="vi")["html"])
+    assert "Alley / frontage" in _text(run_g3b(tmp_path, "/listings/L1/edit", house)["html"])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_highlight_suggestion_shows_english_but_saves_vietnamese(tmp_path):
+    """C1 (Khanh duyệt 08/12): chip hiện «Near the beach», dữ liệu ghi «Gần biển»."""
+    res = run_g3b(tmp_path, "/listings/L1/edit", _G3B_R, steps=[{"click": '@[data-tag-value="Gần biển"]'}, n4a.PRESS])
+    assert "Near the beach" in _text(res["afters"][0]["html"]), "chip chon phai hien chu Anh"
+    puts = n4b.writes_to(res, "PUT", "/api/listing/L1")
+    assert puts, res["urls"]
+    assert puts[0][2]["fields"]["highlights"] == ["Gần biển"], puts[0][2]
+    assert "Near the beach" not in json.dumps(puts[0][2], ensure_ascii=False)
+    done = _text(_last(res))
+    assert "Changes saved" in done and "Updated 2 items." in done and "Still missing 1: Area." in done, done[:400]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_done_screen_singular_and_vietnamese(tmp_path):
+    one = dict(_G3B_R, **{"PUT /api/listing/L1": {"updated": ["price_vnd"], "listing": {"status": "submitted", "missing_required": []}}})
+    steps = [{"type": ["price_vnd", "18tr"]}, n4a.PRESS]
+    en = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", one, steps=steps)))
+    assert "Updated 1 item." in en and "All required items are filled in." in en, en[:300]
+    vi = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", one, steps=steps, lang="vi")))
+    assert "Đã cập nhật 1 mục của căn." in vi and "Đã đủ các mục bắt buộc." in vi and "Đã lưu thay đổi" in vi, vi[:300]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_money_suggestion_uses_M_and_K_in_english(tmp_path):
+    def err(sug, reason):
+        return dict(_G3B_R, **{"PUT /api/listing/L1": {"__status": 400, "__body": {"error": "bad_field", "field": "price_vnd", "reason": reason, "suggested_value": sug}}})
+    steps = [{"type": ["price_vnd", "12.5"]}, n4a.PRESS]
+    t = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", err(12500000, "price_maybe_millions"), steps=steps)))
+    assert "Did you mean 12.5M?" in t and "Yes, use 12.5M" in t, t[:300]
+    t = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", err(500000, "price_maybe_thousands"), steps=steps)))
+    assert "Did you mean 500K?" in t and "Yes, use 500K" in t, t[:300]
+    vi = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", err(12500000, "price_maybe_millions"), steps=steps, lang="vi")))
+    assert "Ý bạn là 12,5 triệu?" in vi and "Đúng, điền 12,5 triệu" in vi, vi[:300]
+
+
+G3B_SERVER = [   # (câu máy chủ ghép, câu English); {p} = đại từ
+    ("Giá thuê là thông tin bắt buộc. {P} bổ sung giúp em nhé.", "Rent is required."),
+    ("Giá thuê chưa rõ: ý {p} là 8 triệu/tháng phải không? {P} nhập lại giúp em, VD: 8tr nhé.", "Is Rent right? Did you mean 8M/month? Enter it again, e.g. 8M."),
+    ("Phí quản lý chưa rõ: ý {p} là 500 nghìn/tháng phải không? {P} nhập lại giúp em, VD: 500k nhé.", "Is Management fee right? Did you mean 500K/month? Enter it again, e.g. 500K."),
+    ("Phường/xã này không thuộc quận đã chọn, {p} chọn lại giúp em nhé.", "This ward isn't in the selected district. Please pick again."),
+    ("Tiện ích phải là danh sách các mục bằng chữ. {P} nhập lại giúp em nhé.", "Amenities must be a list of text items. Please enter it again."),
+    ("Mỗi điểm nổi bật dài tối đa 40 ký tự. {P} nhập lại giúp em nhé.", "Each item in highlights can be up to 40 characters. Please enter it again."),
+    ("Điểm nổi bật có tối đa 20 mục. {P} nhập lại giúp em nhé.", "Highlights can have up to 20 items. Please enter it again."),
+    ("Chính sách thú cưng chưa hợp lệ. {P} kiểm tra và nhập lại giúp em nhé.", "Pet policy isn't valid. Please check it and enter it again."),
+    ("Cần có ít nhất 1 ảnh để lưu tin.", "At least 1 photo is needed to save a listing."),
+    ("Mỗi tin tối đa 20 ảnh.", "Up to 20 photos per listing."),
+    ("Căn đã được sửa ở nơi khác, {p} tải lại giúp em nhé.", "This listing was changed elsewhere. Please reload."),
+    ("Dữ liệu đối chiếu không hợp lệ, {p} thử lại nhé.", "The comparison data isn't valid. Please try again."),
+    ("Căn này có vẻ giống một căn đã đăng. {P} xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác.", "This listing looks like one you've already posted. Check the old one, or tap Create anyway if it's a different listing."),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("pron", ["bạn", "anh", "chị"])
+def test_g3b_server_error_sentences_are_translated_for_every_pronoun(tmp_path, pron):
+    bad = []
+    for vi, want in G3B_SERVER:
+        sent = vi.replace("{P}", pron.capitalize()).replace("{p}", pron)
+        rep = dict(_G3B_R, **{"PUT /api/listing/L1": {"__status": 400, "__body": {"error": "bad_field", "field": "price_vnd", "reason": "required", "error_vi": sent}}})
+        t = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", rep, steps=[{"type": ["price_vnd", "18tr"]}, n4a.PRESS])))
+        if want not in t:
+            bad.append((sent, want))
+    assert not bad, bad[:3]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_server_error_sentence_stays_vietnamese_in_vietnamese_mode(tmp_path):
+    sent = "Giá thuê là thông tin bắt buộc. Anh bổ sung giúp em nhé."
+    rep = dict(_G3B_R, **{"PUT /api/listing/L1": {"__status": 400, "__body": {"error": "bad_field", "field": "price_vnd", "reason": "required", "error_vi": sent}}})
+    assert sent in _text(_last(run_g3b(tmp_path, "/listings/L1/edit", rep, steps=[{"type": ["price_vnd", "18tr"]}, n4a.PRESS], lang="vi")))
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_conflict_banner_and_duplicate_ask(tmp_path):
+    conflict = dict(_G3B_R, **{"PUT /api/listing/L1": {"__status": 409, "__body": {"error": "conflict"}}})
+    t = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", conflict, steps=[{"type": ["price_vnd", "18tr"]}, n4a.PRESS])))
+    assert "This listing was changed elsewhere" in t and "Everything you entered is still here." in t and "Reload" in t, t[:300]
+    dup = dict(_G3B_R, **{"PUT /api/listing/L1": {"__status": 409, "__body": {"error": "duplicate_listing", "error_vi": G3B_SERVER[-1][0].replace("{P}", "Anh"),
+                                                                     "candidates": [{"id": "L7", "name": "2PN Hoang Sa", "price_vnd": 17500000, "district": "Son Tra", "preview": {"fields": ["price_vnd"]}}]}}})
+    t = _text(_last(run_g3b(tmp_path, "/listings/L1/edit", dup, steps=[{"type": ["price_vnd", "18tr"]}, n4a.PRESS])))
+    for want in ("Possible duplicate listing", "Tap a listing to open it.", "17.5M/month", "Create anyway", G3B_SERVER[-1][1]):
+        assert want in t, want
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_g3b_required_star_does_not_depend_on_the_word_in_english(tmp_path):
+    """Dấu * «bắt buộc» nhận bằng thuộc tính data-req, không so chữ: bản Anh vẫn có <em data-req>."""
+    html = run_g3b(tmp_path, "/listings/L1/edit", _G3B_R)["html"]
+    assert "data-req>required</em>" in html and "bắt buộc" not in html
+    src = (ROOT / "webapp" / "static" / "v3" / "forms3.js").read_text(encoding="utf-8")
+    assert "em.hasAttribute('data-req')" in src
+
+
+def test_g3b_every_literal_passed_to_translation_has_an_english_entry():
+    """Khoá nào ba tệp form gọi T/TN mà không có trong bảng EN sẽ lộ chữ Việt (trừ chữ của form giờ/khách không thuộc nhóm này)."""
+    other_forms = {"Bấm vào ô để chọn giờ, ví dụ 14:30", "Chọn căn", "Chọn giờ", "Chọn khách"}
+    bad = []
+    for rel in ("v3/pages-forms-listing.js", "v3/forms3.js", "v2/forms.js"):
+        src = (ROOT / "webapp" / "static" / rel).read_text(encoding="utf-8")
+        for m in re.finditer(r"\b(?:T|TN|UI\.T|UI\.TN)\('((?:[^'\\]|\\.)*)'", src):
+            key = m.group(1).replace("\\'", "'")
+            if key not in broker_text.EN and key not in other_forms and VI.search(key) and not key.endswith(' '):   # 'Bớt '/'Thêm ' + nhãn: ghép lúc chạy, 4 khoá đầy đủ nằm trong bảng
+                bad.append((rel, key))
+    assert not bad, bad
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+def test_mutation_missing_group3b_entry_shows_vietnamese(tmp_path, monkeypatch):
+    """Pha thử nhóm 3b: bỏ một câu khỏi bảng -> màn Sửa căn phải lộ chữ Việt."""
+    key = "Giá và phí"
+    assert key in broker_text.G3B_EN
+    monkeypatch.delitem(broker_text.EN, key)
+    assert "Giá và phí" in vietnamese_left(run_g3b(tmp_path, "/listings/L1/edit", _G3B_R)["html"])

@@ -144,7 +144,22 @@
       function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', '), time: m[3] }; }],
     [/^Điểm chất lượng tốt nhất của \S+ là (\d+); cần bổ sung: ([\s\S]+?); Lead mở cho \S+ sau 30 phút nếu còn chỗ\.$/,
       'Điểm chất lượng tốt nhất của __ADDRESS__ là {score}; cần bổ sung: {missing}; Lead mở cho __ADDRESS__ sau 30 phút nếu còn chỗ.',
-      function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', ') }; }]
+      function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', ') }; }],
+    /* BROKER-EN nhom 3b: loi luu can do may chu ghep nhan truong + dai tu (db/listing_rules.py, webapp/api.py). Nhan truong dich bang T(); "Mỗi {nhan viet thuong}" doi nguoc ve nhan viet hoa. */
+    [/^(.+) là thông tin bắt buộc\. \S+ bổ sung giúp em nhé\.$/, '{label} là thông tin bắt buộc. __ADDRESS__ bổ sung giúp em nhé.', function (m) { return { label: T(m[1]) }; }],
+    [/^(.+) chưa rõ: ý \S+ là (\S+) triệu\/tháng phải không\? \S+ nhập lại giúp em, VD: 8tr nhé\.$/,
+      '{label} chưa rõ: ý __ADDRESS__ là {amount} triệu/tháng phải không? __ADDRESS__ nhập lại giúp em, VD: 8tr nhé.', function (m) { return { label: T(m[1]), amount: m[2] }; }],
+    [/^(.+) chưa rõ: ý \S+ là (\S+) nghìn\/tháng phải không\? \S+ nhập lại giúp em, VD: 500k nhé\.$/,
+      '{label} chưa rõ: ý __ADDRESS__ là {amount} nghìn/tháng phải không? __ADDRESS__ nhập lại giúp em, VD: 500k nhé.', function (m) { return { label: T(m[1]), amount: m[2] }; }],
+    [/^Phường\/xã này không thuộc quận đã chọn, \S+ chọn lại giúp em nhé\.$/, 'Phường/xã này không thuộc quận đã chọn, __ADDRESS__ chọn lại giúp em nhé.', function () { return {}; }],
+    [/^(.+) phải là danh sách các mục bằng chữ\. \S+ nhập lại giúp em nhé\.$/, '{label} phải là danh sách các mục bằng chữ. __ADDRESS__ nhập lại giúp em nhé.', function (m) { return { label: T(m[1]) }; }],
+    [/^Mỗi (.+) dài tối đa 40 ký tự\. \S+ nhập lại giúp em nhé\.$/, 'Mỗi {label} dài tối đa 40 ký tự. __ADDRESS__ nhập lại giúp em nhé.', function (m) { return { label: lcFirst(T(ucFirst(m[1]))) }; }],
+    [/^(.+) có tối đa 20 mục\. \S+ nhập lại giúp em nhé\.$/, '{label} có tối đa 20 mục. __ADDRESS__ nhập lại giúp em nhé.', function (m) { return { label: T(m[1]) }; }],
+    [/^(.+) chưa hợp lệ\. \S+ kiểm tra và nhập lại giúp em nhé\.$/, '{label} chưa hợp lệ. __ADDRESS__ kiểm tra và nhập lại giúp em nhé.', function (m) { return { label: T(m[1]) }; }],
+    [/^Căn đã được sửa ở nơi khác, \S+ tải lại giúp em nhé\.$/, 'Căn đã được sửa ở nơi khác, __ADDRESS__ tải lại giúp em nhé.', function () { return {}; }],
+    [/^Dữ liệu đối chiếu không hợp lệ, \S+ thử lại nhé\.$/, 'Dữ liệu đối chiếu không hợp lệ, __ADDRESS__ thử lại nhé.', function () { return {}; }],
+    [/^Căn này có vẻ giống một căn đã đăng\. \S+ xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác\.$/,
+      'Căn này có vẻ giống một căn đã đăng. __ADDRESS__ xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác.', function () { return {}; }]
   ];
   /** Dich cau do may chu ghep san (gia tri, ngay, dai tu): bang chinh xac truoc, roi mau SV_RULES; khong khop thi giu nguyen. */
   function sv(s) {
