@@ -1022,7 +1022,7 @@
  },
  "dk.018": {
   "vi": "<strong>Ember</strong>: trợ lý AI trên Telegram dành cho người thuê nhà. Ember đang mở cho người thuê được môi giới mời.",
-  "en": "<strong>Ember</strong>: an AI assistant on Telegram for renters. Ember is not yet open to renters."
+  "en": "<strong>Ember</strong>: an AI assistant on Telegram for renters. Ember is open to renters invited by an agent."
  },
  "dk.019": {
   "vi": "<strong>Trang giới thiệu căn</strong>: trang web môi giới gửi cho khách, xem được mà không cần đăng nhập.",
@@ -1042,7 +1042,7 @@
  },
  "dk.023": {
   "vi": "Trong giai đoạn hiện tại, TrueNest chỉ mở cho môi giới được mời. Môi giới cần có tài khoản Telegram để sử dụng Daisy. Ember đang mở cho người thuê được môi giới mời.",
-  "en": "For now TrueNest is open to invited agents only. Agents need a Telegram account to use Daisy. Ember is not yet open to renters."
+  "en": "For now TrueNest is open to invited agents only. Agents need a Telegram account to use Daisy. Ember is open to renters invited by an agent."
  },
  "dk.024": {
   "vi": "Người dùng phải từ đủ 18 tuổi trở lên. Môi giới tự chịu trách nhiệm tuân thủ các quy định về hành nghề môi giới.",
@@ -1070,7 +1070,7 @@
  },
  "dk.144": {
   "vi": "Khi có khách mới hợp căn, TrueNest gửi thông báo cho môi giới gói Premium trước, rồi tới môi giới gói Free; hai lượt thường chỉ cách nhau vài giây. Mọi môi giới có căn hợp đều được báo, không gói nào bị chặn hay giữ lại để chờ. Riêng 30 phút đầu, chỉ môi giới có tin đạt điểm chất lượng được gửi căn cho khách; các môi giới khác gửi được sau 30 phút. Luật này áp dụng như nhau cho mọi gói. Ngoại lệ: môi giới nguồn theo điều 8 được báo trước cả môi giới Premium ở vòng đầu.",
-  "en": "When a new client matches a home, TrueNest notifies Premium agents first, then Free agents; the two rounds are usually a few seconds apart. Every agent with a matching home is notified; no plan is blocked or held back. For the first 30 minutes only, agents whose listing reaches the quality score may send the home to the client; other agents can send after 30 minutes. This rule applies equally to every plan. Exception: the source agent under article 8 is notified before Premium agents in the first round."
+  "en": "When a new client matches a listing, TrueNest notifies agents on the Premium plan first, then agents on the Free plan; the two rounds are usually only a few seconds apart. Every agent with a matching listing is notified; no plan is blocked or held back. During the first 30 minutes, only agents whose listings meet the quality score can send listings to the client; other agents can send after 30 minutes. This rule applies equally to every plan. Exception: the source agent under article 8 is notified ahead of even Premium agents in the first round."
  },
  "dk.145": {
   "vi": "Bản đầy đủ: <a href=\"https://app.truenest.vn/legal/tos?lang=vi\">Điều khoản sử dụng</a> · <a href=\"https://app.truenest.vn/legal/privacy?lang=vi\">Chính sách quyền riêng tư</a>",
@@ -1214,7 +1214,7 @@
  },
  "dk.064": {
   "vi": "<strong>Thời điểm thu phí:</strong> TrueNest chỉ thu phí này cho giao dịch ghi nhận sau khi TrueNest bắt đầu thu phí. Khi bắt đầu thu, TrueNest báo cho môi giới qua bot Telegram. Khi TrueNest tạm ngừng thu, khoản phí đã phát sinh vẫn giữ nguyên nhưng không bị nhắc và không dẫn tới hạn chế nào cho tới khi TrueNest thu lại. Mục Điều khoản phí trong mini app luôn ghi TrueNest đang thu phí hay chưa.",
-  "en": "<strong>Pilot:</strong> TrueNest does not charge this fee yet."
+  "en": "<strong>When the fee applies:</strong> TrueNest charges this fee only on deals recorded after TrueNest starts charging it. When charging starts, TrueNest tells agents through the Telegram bot. While TrueNest pauses charging, fees already owed stay owed, but there are no reminders and no restrictions until charging resumes. The Fee terms section of the mini app always shows whether TrueNest is charging the fee."
  },
  "dk.065": {
   "vi": "Giới hạn sử dụng",
@@ -1298,7 +1298,7 @@
  },
  "dk.085": {
   "vi": "Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong <span class=\"num\">30</span> ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.",
-  "en": "A home page an agent sends shows that agent's name, phone and Zalo so the client can reach them. The link works for <span class=\"num\">30</span> days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 explains how the source is recorded."
+  "en": "A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for <span class=\"num\">30</span> days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source agent is notified first."
  },
  "dk.086": {
   "vi": "Trách nhiệm về nội dung",
@@ -1354,7 +1354,7 @@
  },
  "dk.099": {
   "vi": "Lịch xem; giao dịch (hoa hồng, tình trạng thanh toán); ảnh chứng từ chuyển khoản phí (chỉ chuyển tới người vận hành TrueNest qua Telegram để xác nhận, không gửi AI, không lưu trong cơ sở dữ liệu).",
-  "en": "Viewings, deals (commission, paid), fee receipt photos."
+  "en": "Viewings; transactions (commission, payment status); photos of fee transfer receipts (passed only to the TrueNest operator through Telegram for confirmation, not sent to any AI, not kept in the database)."
  },
  "dk.100": {
   "vi": "Người thuê: họ tên, số điện thoại, tin nhắn mô tả nhu cầu và các yêu cầu hệ thống ghi nhận từ tin nhắn đó.",
@@ -1378,7 +1378,7 @@
  },
  "dk.105": {
   "vi": "Anthropic (mô hình AI Claude): để đọc bài đăng và yêu cầu thuê, dịch bài đăng.",
-  "en": "Anthropic (the Claude AI model): to read posts and rental requests, translate posts and check agents' fee receipt photos."
+  "en": "Anthropic (the Claude AI model): to read posts and rental requests, and to translate posts."
  },
  "dk.106": {
   "vi": "Google Maps: hiển thị bản đồ vị trí căn.",
@@ -1406,7 +1406,7 @@
  },
  "dk.112": {
   "vi": "Tài khoản môi giới, căn, khách, giao dịch: lưu trong thời gian tài khoản còn hoạt động và xóa trong vòng <span class=\"num\">20</span> ngày dương lịch kể từ khi có yêu cầu. Bản ghi giao dịch và phí: 5 năm kể từ ngày giao dịch.",
-  "en": "Agent accounts, listings, clients, deals: kept while the account is active; deleted within <span class=\"num\">30</span> days of your request, except deal and fee records kept as evidence."
+  "en": "Agent accounts, listings, clients, transactions: kept while the account is active and deleted within <span class=\"num\">20</span> calendar days of a request. Transaction and fee records: 5 years from the transaction date."
  },
  "dk.113": {
   "vi": "Xóa dữ liệu",
@@ -1418,7 +1418,7 @@
  },
  "dk.115": {
   "vi": "Môi giới muốn xóa tài khoản và dữ liệu có thể gửi yêu cầu tới email liên hệ tại mục «Phạm vi áp dụng»; TrueNest xử lý yêu cầu trong vòng <span class=\"num\">20</span> ngày dương lịch.",
-  "en": "Agents who want their account and data deleted: email the contact address in section 1; TrueNest handles it within <span class=\"num\">30</span> days."
+  "en": "Agents who want their account and data deleted can send a request to the contact email in section “Scope”; TrueNest handles the request within <span class=\"num\">20</span> calendar days."
  },
  "dk.116": {
   "vi": "Trách nhiệm và luật áp dụng",
@@ -1574,7 +1574,7 @@
  },
  "dk.126": {
   "vi": "Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, danh mục cho thuê công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó. Danh mục chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
-  "en": "TrueNest has full rights to use information about the rentals in an agent's managed list to publish them in the TrueNest rental catalogue. The catalogue shows only the price, photos, details, a ward-level map and the agent's public name; the phone number, Zalo, house number, street name and original post are not shown."
+  "en": "You keep ownership of your posts and photos. By sending them to Daisy you let TrueNest use, store, summarise, translate, crop and show them within the service (listing pages, the public rental catalogue, suggestions to renters), free of charge, while the listing is live on TrueNest. This ends when you remove the listing or delete your account, except copies already shared before. The catalogue shows only the price, photos, details, a ward-level map and the agent's public name; the phone number, Zalo, house number, street name and original post are not shown."
  },
  "idx.191": {
   "vi": "Chỉ có ở Premium",
@@ -1630,7 +1630,7 @@
  },
  "dk.140": {
   "vi": "Khách đặt lịch xem ngay trên trang giới thiệu căn của anh/chị thì chỉ anh/chị nhận lịch đó, theo quy tắc số điện thoại ở mục «Người thuê nhà» của điều khoản sử dụng.",
-  "en": "A client who books a viewing directly on your home page books only with you."
+  "en": "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section “Renters” of the Terms of Use."
  },
  "dk.141": {
   "vi": "TrueNest không phân xử tranh chấp hoa hồng hay khách giữa các môi giới, ngoài các quy tắc trong điều này. Dữ liệu nguồn và lịch sử gửi khách TrueNest ghi lại là bản ghi của hệ thống, không phải bằng chứng về thoả thuận giữa các môi giới.",
@@ -1642,6 +1642,6 @@
  },
  "dk.143": {
   "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục «Phí giới thiệu khách hàng»).",
-  "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5)."
+  "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5 of the fee terms, section “Client introduction fee”)."
  }
 }

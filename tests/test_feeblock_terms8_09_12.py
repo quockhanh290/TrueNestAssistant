@@ -39,7 +39,7 @@ EN = [
     "The fee applies only when TrueNest has passed the client's contact to you and you close a transaction with that same client within {{n:fee_window_days}} days of the first time TrueNest passed that client's contact to you. Being notified first as source agent is not a contact transfer and creates no fee. TrueNest does not check whether you already knew the client before.",
     "TrueNest does not split, pass on or hold commission between agents. If agents agree to share commission, that is their own arrangement and does not involve TrueNest.",
     "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's listing goes to that agent, whatever the source agent is.",
-    "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section 9 of the Terms of Use.",
+    "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section “Renters” of the Terms of Use.",
     "TrueNest does not arbitrate commission or client disputes between agents, beyond the rules in this article. The source and sending history TrueNest records are the system's record, not proof of any agreement between agents.",
     "The right to be notified first applies only while you can receive TrueNest clients under article 5 (no overdue fee) and have accepted the current terms version."
 ]
@@ -126,7 +126,8 @@ def test_older_sentences_were_changed_as_approved():
     assert d["dk.085"]["vi"].endswith("Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; "
                                       "điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.")
     assert d["dk.085"]["en"].endswith("The page may include your rentals list and a button that opens the TrueNest "
-                                      "client bot; article 8 explains how the source is recorded.")
+                                      "client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source "
+                                      "agent is notified first.")
     own_vi = "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí."
     own_en = "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
     assert d["dk.127"] == {"vi": own_vi, "en": own_en}

@@ -480,7 +480,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 "commission, that is their own arrangement and does not involve TrueNest.",
                 "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's "
                 "listing goes to that agent, whatever the source agent is.",
-                "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section 9 of the Terms of Use.",
+                "A client who books a viewing directly on your listing page books only with you, under the phone number rules in section “Renters” of the Terms of Use.",
                 "TrueNest does not arbitrate commission or client disputes between agents, beyond the rules in this "
                 "article. The source and sending history TrueNest records are the system's record, not proof of any "
                 "agreement between agents.",

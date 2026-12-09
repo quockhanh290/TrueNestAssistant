@@ -3,14 +3,14 @@
     "version": "2026-12-10",
     "sha256": {
       "vi": "a77ee87ef02211fca694e33d2ff640915af1451507a94ad724dc2611293f4d24",
-      "en": "c4f6a37751610a14cc97809acef9524b99e5da493b0aa77909ceb59b2697b2c1"
+      "en": "554ee9b86ce88b4fa181a11a65ce1dddb8f1a5c498add4172e6e7b418f930676"
     }
   },
   "privacy": {
     "version": "2026-12-10",
     "sha256": {
       "vi": "29b2cdbd342d3bbe970fe72b83235551cb6f9fd8be4259389059568952e86361",
-      "en": "842ded7006e860adf52b1c42663a5dabdbbd42a6da845168e156bffed19cb4e6"
+      "en": "463fa4543dec099cfd5fc2c68dc4cdbc9b64a7473e6823641a3debbd0b319c9f"
     }
   }
 }

@@ -25,7 +25,7 @@ Users must be 18 or older. Agents are responsible for following the rules that a
 - If someone uses your account without permission, tell hotro@truenest.vn right away.
 
 ## 4. Plans for agents
-- **Free**: 0 ₫. No cap on the total number of posts (rate limits in section 6); manage listings and clients; pick listings to send to clients; posts in Vietnamese and English.
+- **Free**: 0 ₫. No cap on the total number of posts (rate limits in section “Usage limits”); manage listings and clients; pick listings to send to clients; posts in Vietnamese and English.
 - **Premium**: {{premium_price}}/month, one 14-day trial. Adds: alerts when a new listing matches a client, search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new listings an hour.
 
 Premium does not waive the client introduction fee. The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
@@ -53,7 +53,7 @@ To keep the service steady for everyone, Daisy has these limits:
 - Up to 500 photos a day, Vietnam time.
 - Up to 5 listings each time you send to a client.
 - Requests to the agent group: up to 3 a day, 10 a week, at least 6 hours apart.
-- Notified first as source agent: up to {{source_cap}} new requests a day (article 8.5 of the fee terms, section 5).
+- Notified first as source agent: up to {{source_cap}} new requests a day (article 8.5 of the fee terms, section “Client introduction fee”).
 - 5 messages unrelated to renting within 60 minutes count as one violation.
 
 ### Handling violations
@@ -68,7 +68,7 @@ You may not:
 - Post listings that do not exist, false information, or prices or photos that are not of the listing.
 - Post photos or content you do not have the right to use.
 - Cheat on fees by not logging a deal or logging it wrongly.
-- Send spam, messages unrelated to renting, duplicates or messages too fast (handled under section 6).
+- Send spam, messages unrelated to renting, duplicates or messages too fast (handled under section “Usage limits”).
 - Use a renter's or client's phone or data you got through TrueNest for anything other than renting that listing, or pass it to others.
 - Collect data from the public rental catalogue or listing pages with automated tools.
 - Try to get around limits, break, probe the system or reach other people's data.
@@ -82,7 +82,7 @@ Live listings from TrueNest agents that have full details and photos are shown o
 - A listing leaves the catalogue once it is no longer live.
 
 ### Listing pages
-A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section 5) describes how the source agent is notified first.
+A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source agent is notified first.
 
 ### Responsibility for content
 Agents are responsible for posts being true and for having the right to post the photos. TrueNest may summarise, translate and show posts within the service, and remove posts that are false or break these terms.
