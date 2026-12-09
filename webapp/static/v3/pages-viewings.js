@@ -28,13 +28,15 @@
     var a = h ? clean(h.address_short) : [clean(l.street), UI.areaLabel(l)].filter(Boolean).join(', ');
     return '<span class="v3-where">' + esc(a) + '</span>';
   }
-  function homeRow(h, full) {
+  function homeRow(h, full, pill, cls) {
     var R = window.TrueNestV3Rows, id = String(h.id);
     if (full) { full = Object.assign({}, full); delete full.age_days; }   /* cột «N ngày» không hợp ngữ cảnh buổi xem */
     var l = full || { id: id, title: h.title, photos: h.thumb ? [{ thumbnail: h.thumb }] : [] };
     var inner = R ? R.inner(l, { left3: homeAddr(l, full ? null : h) }) : '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(h.title) + '</span></span></span>';
     if (!full && h.price) inner = inner.replace(/<span class="v3-lr__pr v3-num is-none">[^<]*<\/span>/, '<span class="v3-lr__pr v3-num">' + esc(h.price) + '</span>');
-    return '<a class="v3-lr" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
+    /* BOOKALL B06: nhãn trạng thái từng căn đặt ở dòng đầu của căn, cạnh tên và giá (dòng đầu có ở mọi kiểu danh sách). */
+    if (pill) inner = inner.replace('</span><span class="v3-lr__l2">', pill + '</span><span class="v3-lr__l2">');
+    return '<a class="v3-lr' + (cls ? ' ' + cls : '') + '" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
   }
   function homeGone(title) {
     return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || 'Căn đã xoá') + '</span></span><span class="v3-lr__l3"><span class="v3-where">Căn không còn để mở</span></span></span></div>';
@@ -48,22 +50,37 @@
     ids.forEach(function (id) { n[homeState(v, id)]++; });
     return ids.length + ' ' + T('căn') + ' · ' + n.ok + ' ' + T('xem được') + ' · ' + n.pending + ' ' + T('chờ') + (n.no ? ' · ' + n.no + ' ' + T('không xem được') : '');
   }
+  function homeHas(v) { return (v.listing_ids || []).length && !((v.listing_ids || []).length < 2 && v.status === 'pending'); }
+  /* B3a (Khanh duyệt 08/12): trạng thái căn = icon nét 18px cạnh tên (clock chờ / check-circle xem được / x-circle không xem được), không chữ. */
+  var HOME_SVG = {
+    pending: ['Chờ xác nhận', 'var(--b-soon)', '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>'],
+    ok: ['Xem được', 'var(--b-open)', '<circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.3 2.5 2.5 4.5-5"></path>'],
+    no: ['Không xem được', 'var(--b-ink-3)', '<circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path>']
+  };
+  function stateIcon(st, extra) {
+    var d = HOME_SVG[st] || HOME_SVG.ok;
+    return '<span class="v3-vwhome-ic"' + (extra || '') + ' role="img" aria-label="' + esc(T(d[0])) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="' + d[1] + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d[2] + '</svg></span>';
+  }
+  function homePill(v, id) { return homeHas(v) ? stateIcon(homeState(v, id), ' data-hstate') : ''; }
+  function stateLegend() {
+    return '<p class="v3-vwhome-legend">' + ['pending', 'ok', 'no'].map(function (k) { return stateIcon(k) + '<span>' + esc(T(HOME_SVG[k][0])) + '</span>'; }).join('') + '</p>';
+  }
+  /* Căn chờ trong buổi đã hẹn: hai nút tròn 40px ở cột phải dưới giá (đặt chồng lên góc phải dòng căn), bấm áp cho đúng căn. */
   function homeAnswer(v, id) {
-    if (!(v.listing_ids || []).length || (v.listing_ids || []).length < 2 && v.status === 'pending') return '';
-    var st = homeState(v, id), p = HOME_PILL[st] || HOME_PILL.ok;
-    var btns = st === 'pending' && v.status === 'scheduled'
-      ? '<div class="v3-vw__act"><button type="button" class="tn-btn tn-btn--soft v3-vw__btn" data-vw="lok" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Xem được') + '</button>' +
-        '<button type="button" class="tn-btn tn-btn--danger v3-vw__btn" data-vw="lno" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Không xem được') + '</button></div>' : '';
-    return '<div class="v3-vwhome-state" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px">' + UI.pill(T(p[0]), p[1], p[2]) + btns + '</div>';
+    if (!homeHas(v) || homeState(v, id) !== 'pending' || v.status !== 'scheduled') return '';
+    var chk = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.575" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+    var x = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.575" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>';
+    return '<div class="v3-vwhome-cta" data-hcta="' + esc(id) + '"><div class="v3-vwhome-cta__in"><button type="button" class="v3-vwhome-rc v3-vwhome-rc--ok" aria-label="' + esc(T('Xem được')) + '" data-vw="lok" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + chk + '</button>' +
+      '<button type="button" class="v3-vwhome-rc" aria-label="' + esc(T('Không xem được')) + '" data-vw="lno" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + x + '</button></div></div>';
   }
   function homesList(v, homes) {
     var ids = v.listing_ids || [], titles = v.listing_titles || [], byId = {}, rows = [];
     homes.forEach(function (h) { byId[String(h.id)] = h; });
     if (!homes.length && !ids.length) return '<b>Chưa gắn căn</b>';
     (ids.length ? ids : homes.map(function (h) { return h.id; })).forEach(function (id, i) {
-      rows.push((byId[String(id)] ? homeRow(byId[String(id)]) : homeGone(titles[i] ? titleOf({ title: titles[i] }) : '')) + homeAnswer(v, id));
+      rows.push((byId[String(id)] ? homeRow(byId[String(id)], null, homePill(v, id), homeHas(v) && homeState(v, id) === 'no' ? 'is-vwno' : '') : homeGone(titles[i] ? titleOf({ title: titles[i] }) : '')) + homeAnswer(v, id));
     });
-    return (ids.length > 1 ? '<p class="v3-vw__sub" style="margin:6px 0">' + esc(stateSummary(v)) + '</p>' : '') + '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
+    return (ids.length > 1 ? '<p class="v3-vw__sub" style="margin:6px 0">' + esc(stateSummary(v)) + '</p>' + stateLegend() : '') + '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
   }
   /* Tải đủ căn để có phòng ngủ / WC / m² và giá số; lỗi thì giữ dòng đã có. */
   function upgradeHomes(box, homes) {
@@ -72,7 +89,8 @@
         var el = box.isConnected && box.querySelector('[data-home="' + String(h.id).replace(/"/g, '') + '"]');
         if (!el || !l || l.status === 'deleted') return;
         var t = document.createElement('div');
-        t.innerHTML = homeRow(h, l);
+        var op = el.querySelector('[data-hstate]');
+        t.innerHTML = homeRow(h, l, op ? op.outerHTML : '', el.classList.contains('is-vwno') ? 'is-vwno' : '');
         el.replaceWith(t.firstChild);
       }, function () {});
     });
@@ -118,12 +136,24 @@
   /* Đã ghi đủ kết quả từng căn (bot hoặc app) nhưng buổi vẫn "scheduled": không còn câu hỏi, bỏ nút Đã xem / Khách không đến cũ. */
   function outcomeDone(v, kind) { return v.truenest === true && v.outcome_open === false && v.outcome_happened !== false && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
   function outcomePath(v) { return '/viewings/' + encodeURIComponent(v.id) + '/outcome'; }
+  /* BOOKALL B06: buổi nhiều căn còn đổi giờ được thì «Nhắn Zalo» nằm cuối thẻ cùng «Đổi giờ cả buổi» (không lặp ở ô Liên hệ). */
+  function zaloInActs(v, kind) {
+    return (v.listing_ids || []).length > 1 && !!v.contact_link && !!v.contact_channel && v.contact_channel !== 'call' &&
+      (kind === 'pending' || kind === 'overdue' || kind === 'scheduled') && !outcomeOpen(v, kind) && !outcomeDone(v, kind);
+  }
   function actionsHtml(v, kind) {
     if (outcomeOpen(v, kind)) return '<div class="v3-vw__act" data-head-actions>' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
     if (outcomeDone(v, kind)) return '';
     var acts = [], id = esc(v.id);
     var multi = (v.listing_ids || []).length > 1;
-    function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
+    var zalo = zaloInActs(v, kind) ? '<button type="button" class="tn-btn tn-btn--soft v3-vw__btn v3-vw__btn--soft" data-contact-link="' + esc(v.contact_link) + '">' + 'Nhắn ' + esc(channelName(v)) + '</button>' : '';
+    function withZalo(list) {
+      if (!zalo) return list.join('');
+      var i = -1; list.forEach(function (x, k) { if (i < 0 && x.indexOf('data-vw="resched"') >= 0) i = k; });
+      var c = list.slice(); c.splice(i < 0 ? c.length : i, 0, zalo); return c.join('');
+    }
+    function b(act, cls, icon, text) {
+      if (multi && act === 'resched') text = T('Đổi giờ cả buổi'); return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
     if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
     if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', multi ? 'clock' : 'check', multi ? T('Chốt giờ và căn') : 'Xác nhận'));
     else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
@@ -134,9 +164,9 @@
       /* VIEWFUTURE: máy chủ chỉ nhận kết quả từ 15 phút trước giờ hẹn; chưa tới thì ẩn Đã xem và ghi một dòng nhỏ. */
       var early = Number(v.scheduled_at) - Date.now() / 1000 > 900;
       acts = (early ? [] : [b('done', 'tn-btn--soft', 'check', 'Đã xem')]).concat([b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')]);
-      if (early) return '<div class="v3-vw__act" data-head-actions>' + acts.join('') + '</div><div class="v3-vw__hint">Sau giờ hẹn mới ghi kết quả</div>';
+      if (early) return '<div class="v3-vw__act" data-head-actions>' + withZalo(acts) + '</div><div class="v3-vw__hint">Sau giờ hẹn mới ghi kết quả</div>';
     }
-    return acts.length ? '<div class="v3-vw__act" data-head-actions>' + acts.join('') + '</div>' : '';
+    return acts.length ? '<div class="v3-vw__act" data-head-actions>' + withZalo(acts) + '</div>' : '';
   }
   function whenText(v, kind) {
     if (v.scheduled_at == null) return '';
@@ -448,7 +478,7 @@
         (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
         '<div class="v3-vwd__facts"><div><span>Giờ hẹn</span><b>' + esc(dt.t + ' · ' + dt.s) + '</b></div><div><span>Số căn</span><b>' + (v.listing_ids || []).length + '</b></div>' +
         (homes.length || (v.listing_ids || []).length ? '</div><div class="v3-vwd__facts" style="border:0;margin-top:6px;padding-top:0"><div' + wide + '><span>Căn sẽ xem</span></div></div>' + homesList(v, homes) + '<div class="v3-vwd__facts" style="border:0;margin-top:6px;padding-top:0">' : '<div' + wide + '><span>Căn sẽ xem</span><b>Chưa gắn căn</b></div>') +
-        (v.contact_channel ? '<div' + wide + '><span>Liên hệ</span><b>' + esc(channelHint(v)) + '</b>' + (v.contact_link && v.contact_channel !== 'call' ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__contact" data-contact-link="' + esc(v.contact_link) + '">Nhắn ' + esc(channelName(v)) + '</button>' : (!v.contact_link ? '<small>Số hiện sau khi ' + esc(UI.address()) + ' xác nhận giờ</small>' : '')) + '</div>' : '') +
+        (v.contact_channel ? '<div' + wide + '><span>Liên hệ</span><b>' + esc(channelHint(v)) + '</b>' + (v.contact_link && v.contact_channel !== 'call' ? (zaloInActs(v, kind) ? '' : '<button type="button" class="tn-btn tn-btn--soft v3-vwd__contact" data-contact-link="' + esc(v.contact_link) + '">Nhắn ' + esc(channelName(v)) + '</button>') : (!v.contact_link ? '<small>Số hiện sau khi ' + esc(UI.address()) + ' xác nhận giờ</small>' : '')) + '</div>' : '') +
         (clean(v.notes) ? '<div' + wide + '><span>Ghi chú</span><b>' + esc(clean(v.notes)) + '</b></div>' : '') +
         (fb ? '<div' + wide + '><span>Phản hồi</span><b>' + esc(fb) + '</b></div>' : '') + '</div>' + (v.time_notice_text && v.contact_channel ? '<button type="button" class="tn-btn tn-btn--soft v3-vwd__copy" data-copy-notice>📋 Chép tin gửi ' + esc(v.contact_channel === 'call' ? 'SMS' : channelName(v)) + '</button>' : '') + actionsHtml(v, kind) + '</article>';
     }

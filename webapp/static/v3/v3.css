@@ -1384,3 +1384,18 @@ textarea.kh-field{min-height:76px;resize:vertical}
 [data-h7-funnel] > :nth-child(3){grid-column:1 / -1}
 /* ADMINWIDE 07/12: nhãn/đếm ảnh và dòng phụ cột bảng chỉ hiện ở khung rộng (wide3.css); 390 giữ nguyên. */
 .v3-adm-pc__ph>button:nth-of-type(3),.v3-adm-pc__tag,.v3-adm-pc__n,.v3-adm-pc__more,.v3-adm-ch{display:none}
+
+/* BOOKALL B06 / B3a (Khanh duyệt 08/12): icon nét cạnh tên căn, hai nút tròn 40px ở cột phải dưới giá */
+.v3-vwhome-ic{display:inline-flex;flex:none;margin-left:6px}
+.v3-vwhome-legend{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;margin:2px 0 6px;font:400 11px/16px var(--f-body);color:var(--b-ink-3);white-space:nowrap}
+.v3-vwhome-legend .v3-vwhome-ic{margin-left:0}
+.v3-vwhome-legend>span:not(.v3-vwhome-ic){margin-right:8px}
+.v3-vwhome-cta{position:relative;height:0;z-index:2}
+.v3-vwhome-cta__in{position:absolute;right:0;bottom:12px;display:flex;gap:8px}
+.v3-vwhome-rc{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1.5px solid var(--b-line);background:transparent;color:var(--b-ink-3)}
+.v3-vwhome-rc--ok{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
+.v3-vwhome-rc:disabled{opacity:.6}
+.v3-lr:has(+ .v3-vwhome-cta) .v3-lr__l3,.v3-lr:has(+ .v3-vwhome-cta) .v3-lr__l2{padding-right:96px;box-sizing:border-box}
+/* B3a: căn «Không xem được» mờ cả dòng (ảnh xám), giữ icon x-circle, vẫn bấm mở chi tiết */
+.v3-lr.is-vwno .v3-lr__ph{opacity:.45;filter:grayscale(1)}
+.v3-lr.is-vwno .v3-lr__t,.v3-lr.is-vwno .v3-lr__l2,.v3-lr.is-vwno .v3-lr__l3,.v3-lr.is-vwno .v3-lr__spec,.v3-lr.is-vwno .v3-lr__pr{opacity:.45;color:var(--b-ink-3)}
