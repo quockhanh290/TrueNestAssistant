@@ -88,7 +88,7 @@
           API.setListingStatus(l.id, s).then(function (r) {
             if (r && r.offer_deal) {
               busy = false; PF.haptic.success();
-              body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
+              body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi nhận giao dịch cho căn này ›</button>';
               return;
             }
             ok(s === 'deleted' ? 'Đã xóa tin' : 'Đã đổi trạng thái');

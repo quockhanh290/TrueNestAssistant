@@ -5,6 +5,8 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms,
     F3 = window.TrueNestForms3, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  var T = UI.T || function (x) { return x; }, TK = UI.TK || function (x) { return x; }, SV = UI.sv || function (x) { return x; }, EN = !!(UI.lang && UI.lang() === 'en');   /* BROKER-EN nhóm 5 */
+  function numFmt(n) { return EN ? Number(n).toLocaleString('en-US') : F.fmtNum(n); }
   var s = F3.s, money = F3.money, today = F3.today, preLabels = F3.preLabels, validateRoutePrefill = F3.validateRoutePrefill;
   function pill(text, key) { return UI.pill(text, key); }
 
@@ -18,14 +20,14 @@
     api.newKey(); api.submit();
   }
   function clientSection() {
-    return { title: 'Khách', fields: [
-      { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
-      { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Tên khách' }
+    return { title: T('Khách'), fields: [
+      { name: 'client_id', label: T('Chọn khách'), type: 'client', placeholder: T('Chọn khách…') },
+      { name: 'client_name', label: T('Hoặc gõ tên khách chưa chọn ở trên'), type: 'text', optional: true, maxlength: 100, placeholder: T('Tên khách') }
     ] };
   }
   function needClient(v) {
     var errs = {};
-    if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = 'Chọn khách trong danh sách, hoặc gõ tên khách bên dưới';
+    if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = T('Chọn khách trong danh sách, hoặc gõ tên khách bên dưới');
     return errs;
   }
   function fillRoutePre(pre, q, withListingId) {
@@ -36,7 +38,7 @@
   }
 
   /* ---------------------------------------------------------------- F6 /viewings/new */
-  App.route('/viewings/new', 'Đặt lịch xem', function (ctx) {
+  App.route('/viewings/new', TK('Đặt lịch xem', 'Đặt lịch xem|button'), function (ctx) {
     var m = F3.mount(ctx), pre = F.take('/viewings/new'), clientName = '';
     fillRoutePre(pre, PF.query(), false);
     clientName = pre.client_label || '';
@@ -53,7 +55,7 @@
         if ((st === 'scheduled' || st === 'pending') && v.scheduled_at && UI.dayKey(v.scheduled_at) === day) times.push(UI.fmtDateTime(v.scheduled_at).slice(-5));
       });
       times.sort();
-      line.textContent = times.length ? 'Đã hẹn ngày này: ' + times.join(' · ') : '';
+      line.textContent = times.length ? T('Đã hẹn ngày này: {times}', { times: times.join(' · ') }) : '';
       line.hidden = !times.length;
     }
     function layoutTime(body) {
@@ -69,16 +71,16 @@
       paintBusy();
     }
     return F3.create(m, {
-      polish: true, title: 'Đặt lịch xem', mainText: 'Đặt lịch xem', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      polish: true, title: TK('Đặt lịch xem', 'Đặt lịch xem|button'), mainText: TK('Đặt lịch xem', 'Đặt lịch xem|button'), what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
       sections: [
         clientSection(),
-        { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, clientField: 'client_id', optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
-        { title: 'Thời gian (giờ Việt Nam)', fields: [
-          { name: 'date', label: 'Ngày', type: 'date', required: true, min: today },
-          { name: 'time', label: 'Giờ', type: 'time', required: true }
+        { title: T('Căn xem'), fields: [{ name: 'listing_ids', label: T('Căn (có thể chọn nhiều)'), type: 'listings', multi: true, clientField: 'client_id', optional: true, emptyText: T('Chưa chọn căn nào (không bắt buộc)') }] },
+        { title: T('Thời gian (giờ Việt Nam)'), fields: [
+          { name: 'date', label: T('Ngày'), type: 'date', required: true, min: today },
+          { name: 'time', label: T('Giờ'), type: 'time', required: true }
         ] },
-        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú cho buổi xem', type: 'textarea', optional: true, rows: 3 }] }
+        { title: T('Ghi chú'), fields: [{ name: 'notes', label: T('Ghi chú cho buổi xem'), type: 'textarea', optional: true, rows: 3 }] }
       ],
       validate: needClient,
       afterPaint: layoutTime,
@@ -115,33 +117,33 @@
       renderDone: function (res) {
         var d = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(res._when || '');
         /* Câu cảnh báo trùng giờ là của máy chủ (warning_vi), giữ nguyên văn. */
-        return F.doneCard('calendarPlus', 'purple', 'Đã đặt lịch xem', '', '') +
-          F.kv([['Khách', clientName], ['Ngày', d ? d[3] + '/' + d[2] + '/' + d[1] : ''], ['Giờ', d ? d[4] : '']]) +
-          (res.warning_vi ? '<div class="tn-banner tn-banner--warn" role="status" data-warn>' + I.alert(20) + '<div class="tn-banner__t"><b>Trùng giờ</b>' + esc(res.warning_vi) + '</div></div>' : '');
+        return F.doneCard('calendarPlus', 'purple', T('Đã đặt lịch xem'), '', '') +
+          F.kv([[T('Khách'), clientName], [T('Ngày'), d ? UI.isoDay(d[1] + '-' + d[2] + '-' + d[3]) : ''], [T('Giờ'), d ? d[4] : '']]) +
+          (res.warning_vi ? '<div class="tn-banner tn-banner--warn" role="status" data-warn>' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(T('Trùng giờ')) + '</b>' + esc(SV(res.warning_vi)) + '</div></div>' : '');
       },
       afterDone: function (res, body) {
         var box = body.querySelector('[data-warn] .tn-banner__t'); if (!box || !res.warning_vi) return;
         API.viewings().then(function (r) {
           var by = {}; (r.viewings || []).forEach(function (v) { by[v.id] = v; });
-          var lines = (res.warnings || []).map(function (w) { var v = by[w.viewing_id]; return v ? esc((v.client_name || 'Khách') + ' · ' + UI.fmtDateTime(v.scheduled_at)) : ''; }).filter(Boolean);
+          var lines = (res.warnings || []).map(function (w) { var v = by[w.viewing_id]; return v ? esc((v.client_name || T('Khách')) + ' · ' + UI.fmtDateTime(v.scheduled_at)) : ''; }).filter(Boolean);
           if (lines.length) box.innerHTML += '<br>' + lines.join('; ');
         }, function () { /* giữ câu của máy chủ */ });
       },
       doneButtons: function (res, api) {
-        return { main: { text: 'Xem lịch xem', onClick: function () { App.replace('/viewings'); } }, secondary: { text: 'Đặt lịch khác', onClick: function () { api.reset(); } } };
+        return { main: { text: T('Xem lịch xem'), onClick: function () { App.replace('/viewings'); } }, secondary: { text: T('Đặt lịch khác'), onClick: function () { api.reset(); } } };
       }
     });
   });
 
   /* ---------------------------------------------------------------- F7 /deals/new */
-  App.route('/deals/new', 'Ghi nhận hoa hồng', function (ctx) {
+  App.route('/deals/new', T('Ghi nhận giao dịch'), function (ctx) {
     var m = F3.mount(ctx), pre = F.take('/deals/new');
     fillRoutePre(pre, PF.query(), true);
     return F3.create(m, {
-      polish: true, title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      polish: true, title: T('Ghi nhận giao dịch'), mainText: T('Lưu hoa hồng'), what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id', rent_price_vnd: 'rent_price_vnd', move_in_date: 'move_in_date', lease_months: 'lease_months' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
-      reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
+      reasons: { closed_date: { too_far: T('Ngày chốt không được ở tương lai.'), bad_date: T('Ngày chốt chưa đúng.') } },
       validate: function (v) { var errs = needClient(v), le = F3.leaseError(v.lease_months); if (le) errs.lease_months = le; return errs; },
       afterPaint: function (body) { F3.leaseChips(body); },
       load: function () {
@@ -151,18 +153,18 @@
       },
       sections: [
         clientSection(),
-        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Chọn căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
-        { title: 'Số tiền', fields: [
-          { name: 'commission_amount', label: 'Hoa hồng nhận được', type: 'money', required: true, placeholder: '14tr' },
-          { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
+        { title: T('Căn đã chốt'), fields: [{ name: 'listing_id', label: T('Chọn căn đã chốt'), type: 'listings', multi: false, optional: true, noneLabel: T('Không gắn căn'), emptyText: T('Không gắn căn nào') }] },
+        { title: T('Số tiền'), fields: [
+          { name: 'commission_amount', label: T('Hoa hồng nhận được'), type: 'money', required: true, placeholder: T('14tr') },
+          { name: 'closed_date', label: T('Ngày chốt'), type: 'date', max: today }
         ] },
         /* QA3 Q15a (Khanh 23/11): dieu khoan chi de ghi, khong tinh phi tu gia chot. */
-        { title: 'Điều khoản (chỉ để ghi)', fields: [
-          { name: 'rent_price_vnd', label: 'Giá thuê mỗi tháng', type: 'money', optional: true, placeholder: '17tr' },
-          { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date', optional: true },
-          { name: 'lease_months', label: 'Thời hạn thuê (tháng)', type: 'text', optional: true, maxlength: 3, placeholder: 'Gõ số tháng khác' }
+        { title: T('Điều khoản (chỉ để ghi)'), fields: [
+          { name: 'rent_price_vnd', label: T('Giá thuê mỗi tháng'), type: 'money', optional: true, placeholder: T('17tr') },
+          { name: 'move_in_date', label: T('Ngày dọn vào'), type: 'date', optional: true },
+          { name: 'lease_months', label: T('Thời hạn thuê (tháng)'), type: 'text', optional: true, maxlength: 3, placeholder: T('Gõ số tháng khác') }
         ] },
-        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
+        { title: T('Ghi chú'), fields: [{ name: 'notes', label: T('Nội dung ghi chú'), type: 'textarea', optional: true, rows: 3 }] }
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
       build: function (v) {
@@ -184,7 +186,7 @@
           return true;
         }
         if (e.status === 409 && e.code === 'duplicate_deal') {
-          api.banner('warn', 'Khoản này đã ghi trước đó', 'Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa. ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">Xem hoa hồng ›</a>');
+          api.banner('warn', T('Khoản này đã ghi trước đó'), T('Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa.') + ' ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">' + esc(T('Xem hoa hồng ›')) + '</a>');
           return true;
         }
         return false;
@@ -193,19 +195,19 @@
         var fee = res.fee;
         /* COMMREC 29/11: khong co khoi phi vi hai ly do khac nhau. Che do dung thu (fee_state 'hidden') hay khoan khong tinh phi
          * (khach rieng / cong tac thu phi tat, fee_state 'none', cau fee_note_vi cua may chu = cau bot). Truoc day ca hai deu ghi "dung thu". */
-        var noFee = res.fee_state === 'none' ? 'Đã ghi nhận hoa hồng. ' + esc(res.fee_note_vi || '') : 'Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.';
-        var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.' : noFee, fee ? '<div>' + pill('Chờ trả phí giới thiệu', 'soon') + '</div>' : '');
-        var rows = [['Hoa hồng', res.commission_vnd != null ? F.fmtNum(res.commission_vnd) + ' đ' : '']];
+        var noFee = res.fee_state === 'none' ? esc(T('Đã ghi nhận hoa hồng.')) + ' ' + esc(SV(res.fee_note_vi || '')) : esc(T('Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.'));
+        var card = F.doneCard('wallet', 'green', T('Đã ghi hoa hồng'), fee ? T('Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.') : noFee, fee ? '<div>' + pill(T('Chờ trả phí giới thiệu'), 'soon') + '</div>' : '');
+        var rows = [[T('Hoa hồng'), res.commission_vnd != null ? T('{n} đ', { n: numFmt(res.commission_vnd) }) : '']];
         if (fee) rows = rows.concat([
-          ['Phí giới thiệu cần chuyển', fee.platform_fee_vnd != null ? F.fmtNum(fee.platform_fee_vnd) + ' đ' : ''],
-          ['Ngân hàng', fee.bank], ['MoMo', fee.momo], ['Nội dung chuyển khoản', fee.transfer_note]]);
+          [T('Phí giới thiệu cần chuyển'), fee.platform_fee_vnd != null ? T('{n} đ', { n: numFmt(fee.platform_fee_vnd) }) : ''],
+          [T('Ngân hàng'), fee.bank], ['MoMo', fee.momo], [T('Nội dung chuyển khoản'), fee.transfer_note]]);
         return card + F.kv(rows) +
-          (res.client_status === 'rented' ? '<p class="tn-hint v3-done__n">Khách đã được chuyển sang trạng thái Đã thuê.</p>' : '') +
-          (res.listing_rented ? '<p class="tn-hint v3-done__n">Đã chuyển căn sang Đã cho thuê.</p>' : '') +
-          (res.owner_asked_text ? '<p class="tn-hint v3-done__n" data-owner-asked>' + esc(res.owner_asked_text) + '</p>' : '');
+          (res.client_status === 'rented' ? '<p class="tn-hint v3-done__n">' + esc(T('Khách đã được chuyển sang trạng thái Đã thuê.')) + '</p>' : '') +
+          (res.listing_rented ? '<p class="tn-hint v3-done__n">' + esc(T('Đã chuyển căn sang Đã cho thuê.')) + '</p>' : '') +
+          (res.owner_asked_text ? '<p class="tn-hint v3-done__n" data-owner-asked>' + esc(SV(res.owner_asked_text)) + '</p>' : '');
       },
       doneButtons: function (res, api) {
-        return { main: { text: 'Xem hoa hồng', onClick: function () { App.replace('/deals'); } }, secondary: { text: 'Ghi khoản khác', onClick: function () { api.reset(); } } };
+        return { main: { text: T('Xem hoa hồng'), onClick: function () { App.replace('/deals'); } }, secondary: { text: T('Ghi khoản khác'), onClick: function () { api.reset(); } } };
       }
     });
   });

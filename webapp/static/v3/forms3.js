@@ -168,7 +168,7 @@
       var input = box.querySelector('input[data-money]');
       if (!input || box.querySelector('.v3-unit')) return;
       var u = doc.createElement('span');
-      u.className = 'v3-unit'; u.textContent = (UI.T ? UI.T : String)(MONEY_UNIT_TEXT[input.name] || 'đ');
+      u.className = 'v3-unit'; u.textContent = input.name === 'commission_amount' && UI.TK ? UI.TK('đ', 'đ|unit') : (UI.T ? UI.T : String)(MONEY_UNIT_TEXT[input.name] || 'đ');
       box.appendChild(u);
       var wrap = doc.createElement('div');
       wrap.className = 'v3-money';
@@ -267,11 +267,11 @@
    * leaseError(raw): '' khi trong hoac so nguyen 1-60; con lai tra cau loi. leaseValue(raw): so nguyen hoac null khi trong. */
   var LEASE_ERR = 'Thời hạn thuê từ 1 đến 60 tháng';
   function leaseError(raw) {
-    var t = String(raw == null ? '' : raw).trim();
+    var t = String(raw == null ? '' : raw).trim(), msg = UI.T ? UI.T(LEASE_ERR) : LEASE_ERR;
     if (!t) return '';
-    if (!/^[0-9]+$/.test(t)) return LEASE_ERR;
+    if (!/^[0-9]+$/.test(t)) return msg;
     var n = parseInt(t, 10);
-    return n >= 1 && n <= 60 ? '' : LEASE_ERR;
+    return n >= 1 && n <= 60 ? '' : msg;
   }
   function leaseValue(raw) { var t = String(raw == null ? '' : raw).trim(); return t ? parseInt(t, 10) : null; }
   /* Gan chip vao hang [data-row="lease_months"]: cham chip dien so vao o; chip bat khi o = 6/12/24. */
@@ -281,7 +281,7 @@
     input.setAttribute('inputmode', 'numeric');
     var wrap = document.createElement('div');
     wrap.className = 'v3-lease'; wrap.setAttribute('data-chips', 'lease_months');
-    wrap.innerHTML = [6, 12, 24].map(function (n) { return '<button type="button" class="v3-chip" data-v="' + n + '" aria-pressed="false">' + n + ' tháng</button>'; }).join('');
+    wrap.innerHTML = [6, 12, 24].map(function (n) { return '<button type="button" class="v3-chip" data-v="' + n + '" aria-pressed="false">' + (UI.T ? UI.T('{n} tháng', { n: n }) : n + ' tháng') + '</button>'; }).join('');
     input.parentNode.insertBefore(wrap, input);
     function sync() { var v = String(input.value || '').trim(); [].forEach.call(wrap.querySelectorAll('[data-v]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v ? 'true' : 'false'); }); }
     wrap.addEventListener('click', function (e) {

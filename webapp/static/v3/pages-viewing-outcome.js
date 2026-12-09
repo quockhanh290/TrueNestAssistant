@@ -7,6 +7,8 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, esc = UI.esc;
+  var T = UI.T || function (x) { return x; }, TK = UI.TK || function (x) { return x; };   /* BROKER-EN nhóm 5 */
+  function nm(s) { return s === 'Căn đã xem' ? TK('Căn đã xem', 'Căn đã xem|title') : UI.titleText(s); }   /* tên căn do máy chủ ghép */
 
   function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var IC = {
@@ -22,7 +24,9 @@
   };
   /* reminders/feat_remind_viewings.py OUTCOME_LABELS (bỏ emoji, dùng icon nét đơn sắc) và OUTCOME_DONE */
   var OPTS = [['closed', 'Chốt'], ['closing', 'Sắp chốt'], ['considering', 'Cân nhắc'], ['dropped', 'Loại']];
+  function optText(k, vi) { return TK(vi, vi + '|result'); }
   var DONE = { closed: 'khách đã chốt', closing: 'đang tiến tới chốt', considering: 'khách còn cân nhắc', dropped: 'khách đã loại' };
+  function doneText(k) { return DONE[k] ? TK(DONE[k], DONE[k] + '|done') : k; }
 
   function goBtn(path, label, cls) { return '<a class="tn-btn ' + (cls || 'tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
   function whenText(sec) {
@@ -34,60 +38,60 @@
     return UI.skWrap(UI.sb('60%', 30, 'margin:12px 4px 8px') + UI.sb('35%', 18, 'margin:0 4px 14px') + UI.sb('100%', 68, 'border-radius:20px') + card + card + card);
   }
 
-  App.route('/viewings/:id/outcome', 'Kết quả buổi xem', function (ctx) {
+  App.route('/viewings/:id/outcome', T('Kết quả buổi xem'), function (ctx) {
     var vid = ctx.params.id, data = null, picks = {}, mode = 'form', saved = null, busy = false, keys = {}, handle, asked = {};
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-oc" data-oc><div data-oc-box></div></div>';
     var box = ctx.el.querySelector('[data-oc-box]');
 
     function head(title, sub) { return '<h1 class="v3-h1">' + esc(title) + '</h1>' + (sub ? '<p class="v3-oc__sub">' + esc(sub) + '</p>' : ''); }
     function who(d) {
-      return '<div class="tn-card v3-oc__who">' + UI.avatar(d.client_name || 'Khách', 44) + '<div class="v3-oc__wb"><b>' + esc(d.client_name || 'Khách') + '</b><span>' + esc(whenText(d.scheduled_at)) + '</span></div>' +
-        UI.pill('Khách từ TrueNest', 'open') + '</div>';
+      return '<div class="tn-card v3-oc__who">' + UI.avatar(d.client_name || T('Khách'), 44) + '<div class="v3-oc__wb"><b>' + esc(d.client_name || T('Khách')) + '</b><span>' + esc(whenText(d.scheduled_at)) + '</span></div>' +
+        UI.pill(T('Khách từ TrueNest'), 'open') + '</div>';
     }
     function openHomes() { return (data.homes || []).filter(function (h) { return !h.outcome; }); }
     function picked() { return openHomes().filter(function (h) { return picks[h.listing_id]; }); }
     function homeCard(h, i, n, o) {
       var ph = '<span class="v3-oc__ph" aria-hidden="true">' + IC.photo + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
-      var top = '<div class="v3-oc__top">' + ph + '<div class="v3-oc__hb"><b>' + esc(h.title) + '</b>' + (h.sub ? '<span>' + esc(h.sub) + '</span>' : '') + '</div>' + (n > 1 ? '<span class="v3-oc__n">Căn ' + (i + 1) + '/' + n + '</span>' : '') + '</div>';
+      var top = '<div class="v3-oc__top">' + ph + '<div class="v3-oc__hb"><b>' + esc(nm(h.title)) + '</b>' + (h.sub ? '<span>' + esc(nm(h.sub)) + '</span>' : '') + '</div>' + (n > 1 ? '<span class="v3-oc__n">' + esc(T('Căn {i}/{n}', { i: i + 1, n: n })) + '</span>' : '') + '</div>';
       var body = '', pick = o.locked ? h.outcome : picks[h.listing_id];
       if (o.locked) {
-        body = '<div class="v3-oc__done">' + IC.check + '<span>Đã ghi: ' + esc(DONE[pick] || pick) + '</span></div>';
+        body = '<div class="v3-oc__done">' + IC.check + '<span>' + esc(T('Đã ghi: {result}', { result: doneText(pick) })) + '</span></div>';
         /* XRENTCONFIRM: căn của MG khác -> máy chủ trả owner_asked_text, đúng câu bot nói với MG */
-        if (pick === 'closed' && asked[h.listing_id]) body += '<div class="v3-oc__hint" data-owner-asked>' + IC.info + '<span>' + esc(asked[h.listing_id]) + '</span></div>';
-        if (pick === 'closed' && o.deal) body += '<div class="v3-oc__ask"><b>Ghi giao dịch luôn để TrueNest tính phí nhé?</b>' + (o.dealBtn ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-deal="' + esc(h.listing_id) + '">' + IC.wallet + 'Ghi giao dịch</button>' : '') + '</div>';
+        if (pick === 'closed' && asked[h.listing_id]) body += '<div class="v3-oc__hint" data-owner-asked>' + IC.info + '<span>' + esc(UI.sv(asked[h.listing_id])) + '</span></div>';
+        if (pick === 'closed' && o.deal) body += '<div class="v3-oc__ask"><b>' + esc(T('Ghi nhận giao dịch luôn để TrueNest tính phí nhé?')) + '</b>' + (o.dealBtn ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-deal="' + esc(h.listing_id) + '">' + IC.wallet + esc(T('Ghi nhận giao dịch')) + '</button>' : '') + '</div>';
       } else {
-        body = '<div class="v3-oc__opts" role="radiogroup" aria-label="Khách thế nào ạ?">' + OPTS.map(function (x) {
-          return '<button type="button" class="v3-oc__opt" role="radio" aria-checked="' + (pick === x[0] ? 'true' : 'false') + '" data-pick="' + x[0] + '" data-lid="' + esc(h.listing_id) + '">' + IC[x[0]] + x[1] + '</button>';
+        body = '<div class="v3-oc__opts" role="radiogroup" aria-label="' + esc(T('Khách thế nào ạ?')) + '">' + OPTS.map(function (x) {
+          return '<button type="button" class="v3-oc__opt" role="radio" aria-checked="' + (pick === x[0] ? 'true' : 'false') + '" data-pick="' + x[0] + '" data-lid="' + esc(h.listing_id) + '">' + IC[x[0]] + esc(optText(x[0], x[1])) + '</button>';
         }).join('') + '</div>';
-        if (pick === 'closed') body += '<div class="v3-oc__hint">' + IC.info + '<span>Lưu xong sẽ hỏi ghi giao dịch để TrueNest tính phí.</span></div>';
+        if (pick === 'closed') body += '<div class="v3-oc__hint">' + IC.info + '<span>' + esc(T('Lưu xong sẽ hỏi ghi nhận giao dịch để TrueNest tính phí.')) + '</span></div>';
       }
       return '<div class="tn-card v3-oc__home" data-home="' + esc(h.listing_id) + '">' + top + body + '</div>';
     }
     function form() {
       var n = (data.homes || []).length;
-      return head('Kết quả buổi xem', 'Khách thế nào ạ?') + who(data) + (data.homes || []).map(function (h, i) { return homeCard(h, i, n, { locked: !!h.outcome, deal: true }); }).join('');
+      return head(T('Kết quả buổi xem'), T('Khách thế nào ạ?')) + who(data) + (data.homes || []).map(function (h, i) { return homeCard(h, i, n, { locked: !!h.outcome, deal: true }); }).join('');
     }
     function savedView() {
       var n = (data.homes || []).length, firstClosed = null;
       (data.homes || []).forEach(function (h) { if (!firstClosed && h.outcome === 'closed') firstClosed = h; });
-      return head('Đã lưu kết quả', 'Buổi xem với ' + (data.client_name || 'khách') + ' · ' + whenText(data.scheduled_at)) +
+      return head(T('Đã lưu kết quả'), T('Buổi xem với {name} · {when}', { name: data.client_name || T('khách|the'), when: whenText(data.scheduled_at) })) +
         (data.homes || []).map(function (h, i) { return homeCard(h, i, n, { locked: true, deal: true, dealBtn: !!(data.client_id && firstClosed && h !== firstClosed) }); }).join('');
     }
     function noShowView() {
       var d = data;
-      return head('Đã ghi khách không đến', 'Buổi xem chuyển sang Đã hủy với ghi chú Khách không đến.') + who(d) +
-        (d.client_id ? '<div class="tn-card v3-oc__ask2"><b>Có muốn hẹn lại với ' + esc(d.client_name || 'khách') + ' không?</b><div class="v3-oc__col">' +
-          '<button type="button" class="tn-btn" data-rebook>' + IC.cal + 'Hẹn lại</button>' +
-          goBtn('/viewings?tab=past', 'Để sau') + '</div></div>' : '<div class="v3-oc__col">' + goBtn('/viewings?tab=past', 'Về lịch xem') + '</div>');
+      return head(T('Đã ghi khách không đến'), T('Buổi xem chuyển sang Đã hủy với ghi chú Khách không đến.')) + who(d) +
+        (d.client_id ? '<div class="tn-card v3-oc__ask2"><b>' + esc(T('Có muốn hẹn lại với {name} không?', { name: d.client_name || T('khách|the') })) + '</b><div class="v3-oc__col">' +
+          '<button type="button" class="tn-btn" data-rebook>' + IC.cal + esc(T('Hẹn lại')) + '</button>' +
+          goBtn('/viewings?tab=past', esc(T('Để sau'))) + '</div></div>' : '<div class="v3-oc__col">' + goBtn('/viewings?tab=past', esc(T('Về lịch xem'))) + '</div>');
     }
     function emptyView(d) {
       var no = d.happened === false;
-      if (d.status === 'cancelled' && !no) return UI.msg('search', 'Lịch này đã hủy', esc('Buổi xem này đã bị hủy nên không ghi kết quả được. Xem lại ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'), 'alert');
-      return UI.msg('check', no ? 'Buổi xem này đã ghi khách không đến' : 'Buổi xem này đã có kết quả',
-        esc(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Câu này đã xử lý rồi. Xem lại kết quả ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'));
+      if (d.status === 'cancelled' && !no) return UI.msg('search', T('Lịch này đã hủy'), esc(T('Buổi xem này đã bị hủy nên không ghi kết quả được. Xem lại ở Lịch xem.')), goBtn('/viewings?tab=past', esc(T('Về lịch xem'))), 'alert');
+      return UI.msg('check', T(no ? 'Buổi xem này đã ghi khách không đến' : 'Buổi xem này đã có kết quả'),
+        esc(T(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Câu này đã xử lý rồi. Xem lại kết quả ở Lịch xem.')), goBtn('/viewings?tab=past', esc(T('Về lịch xem'))));
     }
     function notFound() {
-      return UI.msg('search', 'Lịch này không còn nữa', esc('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.'), goBtn('/viewings', 'Về lịch xem'), 'alert');
+      return UI.msg('search', T('Lịch này không còn nữa'), esc(T('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.')), goBtn('/viewings', esc(T('Về lịch xem'))), 'alert');
     }
     function paint() {
       if (!data) return;
@@ -97,7 +101,7 @@
 
     function openDeal(lid) {
       var h = (data.homes || []).filter(function (x) { return x.listing_id === lid; })[0] || {};
-      var args = { client_id: data.client_id, client_label: data.client_name || 'Khách', listing_id: lid, listing_ids: [lid], listing_labels: h.title || '' };
+      var args = { client_id: data.client_id, client_label: data.client_name || T('Khách'), listing_id: lid, listing_ids: [lid], listing_labels: h.title || '' };
       F.open('/deals/new', args);
     }
 
@@ -121,7 +125,7 @@
     }
     function noShow() {
       if (busy) return;
-      PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.', function (ok) {
+      PF.confirm(T('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.'), function (ok) {
         if (!ok) return;
         busy = true; App.refreshChrome();
         keys.noshow = keys.noshow || API.newKey();
@@ -140,7 +144,7 @@
         PF.haptic.select(); picks[p.getAttribute('data-lid')] = p.getAttribute('data-pick'); paint(); return;
       }
       var d = e.target.closest('[data-deal]'); if (d) { PF.haptic.tap(); openDeal(d.getAttribute('data-deal')); return; }
-      if (e.target.closest('[data-rebook]') && data) { PF.haptic.tap(); F.open('/viewings/new', { client_id: data.client_id, client_label: data.client_name || 'Khách' }); }
+      if (e.target.closest('[data-rebook]') && data) { PF.haptic.tap(); F.open('/viewings/new', { client_id: data.client_id, client_label: data.client_name || T('Khách') }); }
     });
 
     handle = UI.load(box, function () { return API.viewingOutcome(vid); }, function (d) {
@@ -157,13 +161,13 @@
         if (!data) return {};
         if (mode === 'saved') {
           var fc = (data.homes || []).filter(function (h) { return h.outcome === 'closed'; })[0];
-          return fc && data.client_id ? { main: { text: 'Ghi giao dịch', icon: IC.wallet, onClick: function () { openDeal(fc.listing_id); } }, secondary: { text: 'Để sau', onClick: function () { App.replace('/viewings?tab=past'); } } } : {};
+          return fc && data.client_id ? { main: { text: T('Ghi nhận giao dịch'), icon: IC.wallet, onClick: function () { openDeal(fc.listing_id); } }, secondary: { text: T('Để sau'), onClick: function () { App.replace('/viewings?tab=past'); } } } : {};
         }
         if (mode !== 'form' || !data.open) return {};
         var n = picked().length, total = openHomes().length;
         return {
-          main: { text: n ? 'Lưu kết quả · ' + n + '/' + total + ' căn' : 'Lưu kết quả', onClick: save, disabled: !n, loading: busy },
-          secondary: { text: 'Khách không đến', onClick: noShow, destructive: true, disabled: busy }
+          main: { text: n ? (total === 1 ? T('Lưu kết quả · {n}/{total} căn|total1', { n: n, total: total }) : T('Lưu kết quả · {n}/{total} căn', { n: n, total: total })) : T('Lưu kết quả'), onClick: save, disabled: !n, loading: busy },
+          secondary: { text: T('Khách không đến'), onClick: noShow, destructive: true, disabled: busy }
         };
       }
     };

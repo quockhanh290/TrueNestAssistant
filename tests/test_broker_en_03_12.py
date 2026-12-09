@@ -248,6 +248,28 @@ class _Text(HTMLParser):
             self.parts.append(data.strip())
 
 
+# --- Nhóm 5 (08/12): Lịch xem, chi tiết buổi xem (cả B3a nhiều căn), Kết quả buổi xem, Đặt lịch xem, Ghi nhận giao dịch, Hoa hồng. Nhãn máy chủ vẫn là chữ Việt (thật).
+SCREENS += ["/viewings", "/viewings/7", "/viewings/8", "/viewings/9", "/viewings/7/outcome", "/viewings/9/outcome", "/viewings/new", "/deals/new", "/deals", "/deals/d1", "/deals/d2"]
+_NOW = int(__import__("time").time())
+_G5_HOMES = [{"id": i, "title": "Can %d" % i, "price": "%dtr" % (10 + i), "address_short": "Duong %d" % i} for i in (11, 12, 13, 14)]
+G5_VIEWINGS = {"viewings": [
+    {"id": 7, "status": "scheduled", "state": "scheduled", "status_label": "Đã hẹn", "scheduled_at": _NOW + 86400, "client_name": "Mark Lee",
+     "listing_ids": [11, 12, 13, 14], "listing_titles": ["Can 11", "Can 12", "Can 13", "Can 14"], "homes": _G5_HOMES,
+     "listing_states": {"11": "ok", "12": "pending", "13": "pending", "14": "no"}, "contact_channel": "zalo", "contact_link": "https://zalo.me/0900000000", "source_label": "TrueNest"},
+    {"id": 8, "status": "pending", "state": "pending", "status_label": "Chờ xác nhận", "scheduled_at": _NOW + 7200, "client_name": "Anna Pham",
+     "listing_ids": [11], "listing_titles": ["Can 11"], "homes": _G5_HOMES[:1], "preferred_band": "morning", "preferred_date": "2026-12-09", "notes": "Khach muon xem som"},
+    {"id": 9, "status": "scheduled", "state": "scheduled", "status_label": "Đã hẹn", "scheduled_at": _NOW - 90000, "client_name": "Binh Le",
+     "listing_ids": [12], "listing_titles": ["Can 12"], "homes": _G5_HOMES[1:2]},
+    {"id": 10, "status": "done", "state": "done", "status_label": "Đã xem", "scheduled_at": _NOW - 200000, "client_name": "Chi Vo", "listing_ids": [13], "listing_titles": ["Can 13"], "homes": _G5_HOMES[2:3]},
+], "awaiting_feedback": [], "pending_count": 1}
+G5_OUTCOME = {"viewing_id": 9, "client_id": "c1", "client_name": "Binh Le", "scheduled_at": _NOW - 90000, "status": "scheduled", "happened": True, "open": True,
+              "homes": [{"listing_id": 12, "title": "Can 12", "sub": "Duong 12", "photo": "", "outcome": None},
+                        {"listing_id": 13, "title": "Can 13", "sub": "Duong 13", "photo": "", "outcome": "closing"}]}
+G5_DEALS = {"month": "2026-12", "month_total": 14000000, "fee_paid_vnd": 1000000, "fee_owed_vnd": 2000000,
+            "closed": [{"id": "d1", "client_name": "Mai Tran", "closed_at": _NOW - 86400, "commission_vnd": 14000000, "paid": True, "can_edit": False, "notes": "ok", "fee": {}}],
+            "negotiating": [{"id": "d2", "client_name": "Binh", "closed_at": _NOW, "commission_vnd": 5000000, "paid": False, "can_edit": True, "notes": "", "fee": {}}]}
+ASCII_REPLIES.update({"/api/viewings": G5_VIEWINGS, "/api/viewing/9/outcome": G5_OUTCOME, "/api/viewing/7/outcome": dict(G5_OUTCOME, viewing_id=7), "/api/deals": G5_DEALS})
+
 def visible(html):
     p = _Text()
     p.feed(html or "")
@@ -290,6 +312,7 @@ def scripts(table):
     i = [Path(x).name for x in base].index("ui2.js")
     return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() + [str(n1.V3 / n) for n in ("forms3.js", "pages-forms-listing.js")] +
             [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js", "pages-xbroker.js", "pages-xboard.js")] +
+            [str(n1.V3 / n) for n in ("listpick.js", "pages-forms-more.js", "pages-viewings.js", "pages-viewing-outcome.js", "pages-deals.js") if (n1.V3 / n).is_file()] +
             [str(n1.V2 / "pages-forms.js")])   # pages-forms v2: clientPill dung chung
 
 
@@ -572,7 +595,7 @@ def test_mutation_missing_group3_entry_shows_vietnamese(tmp_path, en_table, monk
 # --------------------------------------------------------------------------
 G4_EXPECT = {
     "/clients": ("Clients", "Deals and commission", "Message templates", "Active searches", "following", "Urgent clients", "contact soon", "7 clients",
-                 "1 with a viewing", "Record commission", "Add client", "2 beds or 3 beds Hai Chau ~12.5M", "Listings sent", "Awaiting viewing time",
+                 "1 with a viewing", "Record transaction", "Add client", "2 beds or 3 beds Hai Chau ~12.5M", "Listings sent", "Awaiting viewing time",
                  "Viewing set", "Negotiating", "Contract signed", "Closed (cancelled / rented)", "Booked via share page · Sunrise Tower", "viewing "),
     "/clients/c1": ("Budget / month", "10M – 15M", "2 beds or 3 beds", "Townhouse", "25 Dec", "3 months", "Pets", "Yes",
                     "High floor · Floor 5 or higher · Foreigners welcome · Has an EV", "Post to agent network", "+1 more", "General feedback: tot",
@@ -633,7 +656,7 @@ def test_group4_singular_forms(tmp_path, en_table):
 @n1.needs_node
 @pytest.mark.timeout(120)
 def test_group4_vietnamese_unchanged(tmp_path, en_table):
-    want = {"/clients": ("Khách", "Quản lý khách", "7 khách", "1 có lịch xem", "Gấp", "Đã gửi tin", "hẹn xem", "Ghi hoa hồng", "Đã đóng (hủy / đã thuê)"),
+    want = {"/clients": ("Khách", "Quản lý khách", "7 khách", "1 có lịch xem", "Gấp", "Đã gửi tin", "hẹn xem", "Ghi nhận giao dịch", "Đã đóng (hủy / đã thuê)"),
             "/clients/c1": ("Ngân sách / tháng", "25/12/2026", "3 tháng", "Gọi", "Căn đã xem", "Đăng tìm liên môi giới", "Hủy khách"),
             "/clients/c1/matches": ("2WC", "Hợp 88", "đã gửi ngày 25/12", "Chọn 3 căn hợp nhất", "Vượt ngân sách khoảng 1,5tr", "Khớp: hồ bơi"),
             "/send/review?ids=11,12&client=c1": ("2 căn cho 1 khách", "2 căn sẽ gửi", "Hôm nay", "Mẫu chào", "Xem lại trước khi gửi"),
@@ -1151,3 +1174,165 @@ def test_mutation_missing_group3b_entry_shows_vietnamese(tmp_path, monkeypatch):
     assert key in broker_text.G3B_EN
     monkeypatch.delitem(broker_text.EN, key)
     assert "Giá và phí" in vietnamese_left(run_g3b(tmp_path, "/listings/L1/edit", _G3B_R)["html"])
+
+
+# ----------------------------------------------------------------------------- Nhóm 5 (08/12): nội dung Anh, Việt không đổi, số ít, câu máy chủ, mutation
+G5_EXTRA = {"/viewings/7/outcome": None}
+
+
+def _g5(tmp_path, en_table, path, lang="en", clicks=None, replies=None):
+    table = en_table() if lang == "en" else None
+    res = n1.run(tmp_path, scripts(table), path=path, mode="data", replies=dict(ASCII_REPLIES, **(replies or {})),
+                 prefs={"tn3.lang": "en"} if lang == "en" else {}, clicks=clicks, name="g5_%s_%s_%s" % (lang, path, len(clicks or [])))
+    return " | ".join(visible(res["html"])), res
+
+
+G5_EXPECT = {
+    "/viewings": ["Upcoming 1", "To confirm 1", "Past 2", "1 viewing", "4 listings", "Booked", "Client chose Zalo"],
+    "/viewings/7": ["Listings to view", "4 listings · 1 can view · 2 pending · 1 can't view", "Pending", "Can view", "Can't view", "Message on Zalo"],
+    "/viewings/8": ["Awaiting confirmation", "Reschedule", "Decline", "Notes"],
+    "/viewings/9": ["Viewed", "No-show", "Time"],
+    "/viewings/9/outcome": ["Viewing result", "How did it go with the client?", "Yes", "Likely", "Maybe", "No", "Listing 1/2", "Recorded: Likely"],
+    "/viewings/new": ["Book a viewing", "Choose client", "Listings (pick as many as you like)", "When (Vietnam time)", "Note for the viewing"],
+    "/deals/new": ["Record transaction", "Commission received", "Closing date", "Lease term (months)"],
+    "/deals": ["Commission, ", "2 deals in total", "Record transaction", "Referral fee owed", "Fee paid", "Fee due", "paid this month"],
+    "/deals/d1": ["Edit commission", "Deal milestones", "Lease closed", "Referral fee paid and confirmed by TrueNest"],
+    "/deals/d2": ["Deal details", "Commission received (₫)", "Delete deal", "Referral fee waived during the trial period"],
+}
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", sorted(G5_EXPECT))
+def test_group5_english_content_is_translated(tmp_path, en_table, path):
+    text, _ = _g5(tmp_path, en_table, path)
+    for want in G5_EXPECT[path]:
+        assert want in text, "%s thieu %r trong: %s" % (path, want, text[:900])
+
+
+G5_VI = {
+    "/viewings": ["Sắp tới 1", "Chờ chốt 1", "Đã xem 2", "1 buổi", "4 căn"],
+    "/viewings/7": ["Căn sẽ xem", "4 căn · 1 xem được · 2 chờ · 1 không xem được", "Nhắn Zalo"],
+    "/viewings/9/outcome": ["Kết quả buổi xem", "Chốt", "Sắp chốt", "Cân nhắc", "Loại", "Căn 1/2"],
+    "/viewings/new": ["Đặt lịch xem", "Hoặc gõ tên khách chưa chọn ở trên", "Thời gian (giờ Việt Nam)"],
+    "/deals/new": ["Ghi nhận giao dịch", "Hoa hồng nhận được", "Thời hạn thuê (tháng)"],
+    "/deals": ["Ghi nhận giao dịch", "tổng 2 giao dịch", "Hoa hồng tháng 12/2026", "Còn nợ phí giới thiệu"],
+    "/deals/d2": ["Sửa hoa hồng", "Xóa giao dịch", "Thông tin giao dịch"],
+}
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", sorted(G5_VI))
+def test_group5_vietnamese_unchanged(tmp_path, en_table, path):
+    text, _ = _g5(tmp_path, en_table, path, lang="vi")
+    for want in G5_VI[path]:
+        assert want in text, "%s [vi] thieu %r trong: %s" % (path, want, text[:900])
+    assert not re.search(r"\b(Record transaction|Viewings|Commission)\b", text)
+
+
+def test_group5_record_transaction_rename_everywhere():
+    """Khanh 08/12: moi nut/ten man «Ghi deal / Ghi giao dich / Ghi hoa hong» -> «Ghi nhan giao dich» (Record transaction)."""
+    assert broker_text.EN["Ghi nhận giao dịch"] == "Record transaction"
+    root = Path(__file__).resolve().parents[1] / "webapp" / "static"
+    bad = re.compile(r"Ghi deal|Ghi giao dịch|Ghi hoa hồng|Ghi nhận hoa hồng")
+    hits = []
+    for f in list((root / "v3").glob("*.js")) + list((root / "v2").glob("*.js")):
+        if f.name == "i18n-en.js" or f.name.startswith("pages-admin"):
+            continue
+        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if bad.search(line):
+                hits.append("%s:%d" % (f.name, i))
+    assert not hits, hits
+
+
+def test_group5_singular_forms_exist_and_differ():
+    for k in ("{n} lịch", "{n} buổi", "{n} giao dịch", "tổng {n} giao dịch", "Xác nhận buổi · {n} căn", "{n} căn · {ok} xem được · {pending} chờ",
+              "⚠️ Giờ này trùng với {n} lịch khác trong vòng 1 tiếng."):
+        assert k + "|one" in broker_text.EN and broker_text.EN[k + "|one"] != broker_text.EN[k], k
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group5_singular_viewing_count_in_list(tmp_path, en_table):
+    text, _ = _g5(tmp_path, en_table, "/viewings")
+    assert "1 viewing" in text and "1 viewings" not in text
+
+
+G5_SERVER = [
+    ("Lịch xem cần có ngày giờ. {p} chọn giờ giúp em nhé.", "A viewing needs a date and time. Please pick a time."),
+    ("Giờ hẹn đã qua rồi ạ. {p} chọn giờ khác giúp em nhé.", "That time has already passed. Please pick another."),
+    ("Mỗi lịch xem tối đa 5 căn thôi ạ. {p} bỏ bớt căn giúp em nhé.", "A viewing can include up to 5 listings. Please remove some."),
+    ("Lịch này không còn chờ xác nhận. Muốn bỏ lịch thì {p} dùng nút Hủy lịch nhé.", "This viewing is no longer awaiting confirmation. To drop it, use Cancel viewing."),
+    ("Em tìm thấy hồ sơ khách “Lan”. {p} chọn hồ sơ này để đặt lịch nhé?", "Found a client profile “Lan”. Use it to book this viewing?"),
+    ("Có căn trong lịch không còn dùng được (đã xóa hoặc không phải của {p}). {p} chọn lại căn giúp em nhé.", "A listing in this viewing is no longer available (deleted or not yours). Please choose again."),
+    ("⚠️ Giờ này trùng với 3 lịch khác trong vòng 1 tiếng.", "⚠️ This time is within 1 hour of 3 other viewings."),
+    ("⚠️ Giờ này trùng với 1 lịch khác trong vòng 1 tiếng.", "⚠️ This time is within 1 hour of 1 other viewing."),
+    ("Căn 2PN An Hải đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. {p} muốn chuyển căn này về «Còn trống» không?", "2 beds An Hải is marked “Rented” because of the deal you just deleted. Switch it back to “Available”?"),
+]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("pron", ["anh", "chị", "bạn"])
+def test_group5_server_sentences_are_translated_for_every_pronoun(tmp_path, en_table, pron):
+    """Cau may chu (listings/write_core.py, db/deals.py) di qua UI.sv: day vao nhan trang thai cua buoi xem roi doc."""
+    bad = []
+    for vi, want in G5_SERVER:
+        sent = vi.replace("{p}", pron)
+        vs = [dict(v, status_label=sent) if v["id"] == 9 else v for v in G5_VIEWINGS["viewings"]]
+        t = " | ".join(visible(render_with(tmp_path, "/viewings/9", "data", en_table(), _replies(**{"/api/viewings": dict(G5_VIEWINGS, viewings=vs)}))["html"]))
+        if want not in t:
+            bad.append((sent, want, t[:260]))
+    assert not bad, bad[:3]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group5_server_sentence_stays_vietnamese_in_vietnamese_mode(tmp_path, en_table):
+    sent = "Giờ hẹn đã qua rồi ạ. anh chọn giờ khác giúp em nhé."
+    vs = [dict(v, status_label=sent) if v["id"] == 9 else v for v in G5_VIEWINGS["viewings"]]
+    t = " | ".join(visible(render_with(tmp_path, "/viewings/9", "data", en_table(), _replies(**{"/api/viewings": dict(G5_VIEWINGS, viewings=vs)}), prefs={})["html"]))
+    assert sent in t
+
+
+def test_group5_every_literal_passed_to_translation_has_an_english_entry():
+    root = Path(__file__).resolve().parents[1] / "webapp" / "static" / "v3"
+    miss = []
+    for name in ("pages-viewings.js", "pages-viewing-outcome.js", "pages-forms-more.js", "pages-deals.js", "listpick.js"):
+        src = (root / name).read_text(encoding="utf-8")
+        for m in re.finditer(r"(?<![A-Za-z_.])(?:T|TN|TK)\(\s*'((?:[^'\\\n]|\\.)*)'", src):
+            key = m.group(1).replace("\'", "'")
+            if key in broker_text.EN or not VI.search(key):
+                continue
+            miss.append((name, key))
+    assert not miss, miss[:10]
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_mutation_missing_group5_entry_shows_vietnamese(tmp_path, en_table, monkeypatch):
+    monkeypatch.delitem(broker_text.EN, "Chưa có giao dịch trong tháng")
+    monkeypatch.delitem(broker_text.EN, "Hoa hồng {month}")
+    t = " | ".join(visible(render_with(tmp_path, "/deals", "data", en_table(), _replies())["html"]))
+    left = vietnamese_left(render_with(tmp_path, "/deals", "data", en_table(), _replies())["html"])
+    assert any("Hoa hồng" in x for x in left), left
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_group5_add_label_is_lowercase_in_english(tmp_path, en_table):
+    html = render(tmp_path, "/listings/new", "data", en_table())["html"]
+    assert "Add amenities" in html and "Add highlights" in html
+    assert "Add Amenities" not in html and "Add Highlights" not in html
+
+
+def test_group5_date_picker_has_english_strings_and_no_hardcoded_vietnamese():
+    src = (Path(__file__).resolve().parents[1] / "webapp" / "static" / "v3" / "ui3.js").read_text(encoding="utf-8")
+    for bad in ("'Chọn ngày'", "'Chọn giờ'", "'Tháng trước'", "'Hôm nay'", "'Phút'", "Không chọn được ngày đã qua"):
+        for m in re.finditer(re.escape(bad), src):
+            ctx = src[max(0, m.start() - 6):m.start()].rstrip("'")
+            assert ctx.rstrip().endswith("T(") or ctx.rstrip().endswith("TK("), "chua qua T: %s ... %s" % (bad, ctx)
+    for key in ("Chọn ngày", "Chọn giờ", "Tháng trước", "Tháng sau", "Hôm nay", "Phút", "T2 T3 T4 T5 T6 T7 CN|full"):
+        assert key in broker_text.EN, key
+    assert broker_text.EN["T2 T3 T4 T5 T6 T7 CN|full"] == "Mon Tue Wed Thu Fri Sat Sun"

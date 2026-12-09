@@ -114,18 +114,18 @@ def test_guard_kept_tool_pages_still_render_without_tools_row(tmp_path):
 def test_done_viewing_detail_has_deal_button(tmp_path):
     r = n5.v3(tmp_path, "/viewings/v4", replies=n5.VIEWINGS)
     acts = n5.vw_actions(n5.all_html(r))
-    assert "deal" in acts.get("v4", set()), "buổi xem đã xong (done) phải có nút data-vw=deal 'Ghi deal': %s" % acts
+    assert "deal" in acts.get("v4", set()), "buổi xem đã xong (done) phải có nút data-vw=deal 'Ghi nhận giao dịch': %s" % acts
     labels = [n.text for n in n5.tree(n5.all_html(r)).nodes if n.attrs.get("data-vw") == "deal"]
-    assert labels and all("Ghi deal" in t for t in labels), labels
+    assert labels and all("Ghi nhận giao dịch" in t for t in labels), labels
 
 
 @needs_node
 def test_deal_button_click_opens_commission_form(tmp_path):
     rep = n4a.merged(n5.VIEWINGS, n4a.R7)
     r = n5.v3(tmp_path, "/viewings/v4", replies=rep, steps=[{"click": '@[data-vw="deal"][data-id="v4"]'}])
-    assert r["afters"] and r["afters"][-1]["hit"], "không có nút Ghi deal để bấm"
+    assert r["afters"] and r["afters"][-1]["hit"], "không có nút Ghi nhận giao dịch để bấm"
     after = r["afters"][-1]
-    assert after["buttons"]["main"]["text"] == "Lưu hoa hồng", "bấm Ghi deal phải mở form F7 (nút đáy 'Lưu hoa hồng')"
+    assert after["buttons"]["main"]["text"] == "Lưu hoa hồng", "bấm Ghi nhận giao dịch phải mở form F7 (nút đáy 'Lưu hoa hồng')"
     # đi cùng khách của buổi xem (client_id c1 -> máy chủ nhận đúng khách khi lưu): form F7 tự chọn khách, không bắt chọn lại
     assert "Chọn khách…" not in n5.text_of(after["html"]) or "Chị Lan" in n5.text_of(after["html"]), "form phải điền sẵn khách c1"
 

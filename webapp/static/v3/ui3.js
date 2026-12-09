@@ -4,6 +4,10 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, PF = window.TrueNestPlatform, esc = UI.esc;
+  var T = UI.T || function (x, o) { return o ? String(x).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(x); }, TK = UI.TK || function (x) { return x; };   /* BROKER-EN nhóm 5: hộp chọn ngày/giờ */
+  var EN = !!(UI.lang && UI.lang() === 'en');
+  var DOW_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTH_FULL_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   function unesc(s) { return String(s).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); }
   function href(path) { return esc(PF.href(path)); }
@@ -60,7 +64,9 @@
   function daysIn(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
   function dayLabel(s) {
     var p = parseDay(s); if (!p) return '';
-    return DOW_VI[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()] + ', ' + pad2(p.d) + '/' + pad2(p.m);
+    var wd = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+    if (EN) return DOW_EN[wd] + ', ' + p.d + ' ' + MON_EN[p.m - 1];   /* «Tue, 8 Dec» */
+    return DOW_VI[wd] + ', ' + pad2(p.d) + '/' + pad2(p.m);
   }
   /* Cong n nam vao YYYY-MM-DD (29/02 ve 28/02 neu nam dich khong nhuan). Dung de truyen max cho o ngay. */
   function addYears(s, n) {
@@ -75,7 +81,7 @@
     var min = parseDay(minAttr) ? minAttr : '', max = parseDay(maxAttr) ? maxAttr : '';
     var root = doc.createElement('div'), sheet, scrim;
     root.className = 'v3-pk v3-pk--' + type; root.setAttribute('data-pk', type);
-    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', type === 'date' ? 'Chọn ngày' : 'Chọn giờ');
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', type === 'date' ? T('Chọn ngày') : T('Chọn giờ'));
     root.innerHTML = '<div class="v3-pk__scrim"></div><div class="v3-pk__sheet"></div>';
     scrim = root.firstChild; sheet = root.lastChild;
 
@@ -104,9 +110,9 @@
       if (parseDay(value) && inRange(value)) sel = value; else if (!value && inRange(todayKey)) sel = todayKey;   // o trong: chon san hom nay (nhap), huy thi khong ghi gi
       var base = sel || (min && todayKey < min ? min : (max && todayKey > max ? max : todayKey)), p0 = parseDay(base), vm = { y: p0.y, m: p0.m };
       function hint() {
-        if (min && max) return min === todayKey && max !== todayKey ? 'Không chọn được ngày đã qua.' : 'Chọn trong khoảng cho phép.';
-        if (min) return min === todayKey ? 'Không chọn được ngày đã qua.' : 'Chỉ chọn từ ' + dayLabel(min) + ' trở đi.';
-        if (max) return max === todayKey ? 'Không chọn được ngày sau hôm nay.' : 'Chỉ chọn đến ' + dayLabel(max) + '.';
+        if (min && max) return min === todayKey && max !== todayKey ? T('Không chọn được ngày đã qua.') : T('Chọn trong khoảng cho phép.');
+        if (min) return min === todayKey ? T('Không chọn được ngày đã qua.') : T('Chỉ chọn từ {day} trở đi.', { day: dayLabel(min) });
+        if (max) return max === todayKey ? T('Không chọn được ngày sau hôm nay.') : T('Chỉ chọn đến {day}.', { day: dayLabel(max) });
         return '';
       }
       function paint() {
@@ -119,19 +125,19 @@
             (iso === todayKey ? ' data-pk-today' : '') + (off ? ' disabled aria-disabled="true"' : '') + '>' + i + '</button>';
         }
         var h = hint(), canToday = inRange(todayKey);
-        sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span><button type="button" class="v3-pk__x" data-pk-close aria-label="Đóng">' + UI.ICON.close(18) + '</button></div>' +
-          '<div class="v3-pk__hd"><button type="button" class="v3-pk__nav v3-pk__nav--prev" data-pk-prev aria-label="Tháng trước"' + (min && first <= min ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button>' +
-          '<h2 class="v3-pk__ttl" data-pk-month="' + vm.y + '-' + pad2(vm.m) + '">Tháng ' + vm.m + '/' + vm.y + '</h2>' +
-          '<button type="button" class="v3-pk__nav" data-pk-next aria-label="Tháng sau"' + (max && last >= max ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button></div>' +
-          '<div class="v3-pk__dow" aria-hidden="true"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>' +
+        sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span><button type="button" class="v3-pk__x" data-pk-close aria-label="' + esc(T('Đóng')) + '">' + UI.ICON.close(18) + '</button></div>' +
+          '<div class="v3-pk__hd"><button type="button" class="v3-pk__nav v3-pk__nav--prev" data-pk-prev aria-label="' + esc(T('Tháng trước')) + '"' + (min && first <= min ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button>' +
+          '<h2 class="v3-pk__ttl" data-pk-month="' + vm.y + '-' + pad2(vm.m) + '">' + (EN ? MONTH_FULL_EN[vm.m - 1] + ' ' + vm.y : 'Tháng ' + vm.m + '/' + vm.y) + '</h2>' +
+          '<button type="button" class="v3-pk__nav" data-pk-next aria-label="' + esc(T('Tháng sau')) + '"' + (max && last >= max ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button></div>' +
+          '<div class="v3-pk__dow" aria-hidden="true">' + TK('T2 T3 T4 T5 T6 T7 CN', 'T2 T3 T4 T5 T6 T7 CN|full').split(' ').map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>' +
           '<div class="v3-pk__grid">' + cells + '</div>' + (h ? '<p class="v3-pk__hint">' + esc(h) + '</p>' : '') +
-          '<div class="v3-pk__ft">' + (canToday ? '<button type="button" class="v3-pk__btn" data-pk-today-btn>Hôm nay</button>' : '') +
-          '<button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok' + (sel ? '' : ' disabled') + '>' + esc(sel ? 'Chọn ' + dayLabel(sel) : 'Chọn ngày') + '</button></div>';
+          '<div class="v3-pk__ft">' + (canToday ? '<button type="button" class="v3-pk__btn" data-pk-today-btn>' + esc(T('Hôm nay')) + '</button>' : '') +
+          '<button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok' + (sel ? '' : ' disabled') + '>' + esc(sel ? T('Chọn {day}', { day: dayLabel(sel) }) : T('Chọn ngày')) + '</button></div>';
       }
       function pick(iso) {
         sel = iso; PF.haptic.select();
         Array.prototype.forEach.call(sheet.querySelectorAll('[data-pk-day]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pk-day') === sel ? 'true' : 'false'); });
-        var ok = okBtn(); ok.disabled = false; ok.textContent = 'Chọn ' + dayLabel(sel);
+        var ok = okBtn(); ok.disabled = false; ok.textContent = T('Chọn {day}', { day: dayLabel(sel) });
       }
       function move(delta) {
         var idx = vm.y * 12 + vm.m - 1 + delta; vm = { y: Math.floor(idx / 12), m: idx % 12 + 1 };
@@ -162,12 +168,12 @@
           return '<button type="button" class="v3-pk__it" data-pk-' + kind + '="' + v + '" aria-pressed="' + (v === cur ? 'true' : 'false') + '">' + v + '</button>';
         }).join('') + '</div>';
       }
-      sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span></div><div class="v3-pk__hd"><h2 class="v3-pk__ttl">Chọn giờ</h2><span class="v3-pk__tz">giờ Việt Nam</span></div>' +
-        '<div class="v3-pk__lbl" aria-hidden="true"><span>Giờ</span><span>Phút</span></div>' +
+      sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span></div><div class="v3-pk__hd"><h2 class="v3-pk__ttl">' + esc(T('Chọn giờ')) + '</h2><span class="v3-pk__tz">' + esc(T('giờ Việt Nam')) + '</span></div>' +
+        '<div class="v3-pk__lbl" aria-hidden="true"><span>' + esc(TK('Giờ', 'Giờ|col')) + '</span><span>' + esc(T('Phút')) + '</span></div>' +
         '<div class="v3-pk__cols"><span class="v3-pk__band" aria-hidden="true"></span>' + col('hour', hours, hh) + col('min', mins, mm) + '</div>' +
-        '<div class="v3-pk__ft"><button type="button" class="v3-pk__btn" data-pk-close>Đóng</button><button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok></button></div>';
+        '<div class="v3-pk__ft"><button type="button" class="v3-pk__btn" data-pk-close>' + esc(T('Đóng')) + '</button><button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok></button></div>';
       var cols = { hour: sheet.querySelector('[data-pk-col="hour"]'), min: sheet.querySelector('[data-pk-col="min"]') };
-      function label() { okBtn().textContent = 'Chọn ' + hh + ':' + mm; }
+      function label() { okBtn().textContent = T('Chọn {time}', { time: hh + ':' + mm }); }
       function mark(kind) {
         var cur = kind === 'hour' ? hh : mm;
         Array.prototype.forEach.call(cols[kind].children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pk-' + kind) === cur ? 'true' : 'false'); });
@@ -241,7 +247,7 @@
         if (type === 'date' && parseDay(value)) shown = dayLabel(value);
         else if (type === 'time' && (m = /^(\d{2}):(\d{2})/.exec(value))) shown = m[1] + ':' + m[2];
         var out = wrap.querySelector('.v3-dtp__value');
-        if (out) { out.textContent = shown || input.getAttribute('data-ph') || (type === 'date' ? 'Chọn ngày' : 'Chọn giờ'); out.classList.toggle('is-empty', !shown); }
+        if (out) { out.textContent = shown || input.getAttribute('data-ph') || (type === 'date' ? T('Chọn ngày') : T('Chọn giờ')); out.classList.toggle('is-empty', !shown); }
         input.classList.toggle('is-empty', !value);
       }
       update();

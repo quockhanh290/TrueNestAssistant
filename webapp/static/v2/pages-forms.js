@@ -892,9 +892,9 @@
         var notice = res.notice_vi ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(res.notice_vi) + '</div></div>' : '';
         return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`, notice) +
           /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
-          (res.ask_commission ? '<div class="tn-card tn-text" style="margin-top:12px;padding:14px" data-comm role="group" aria-label="Ghi hoa hồng"><b>Ghi hoa hồng cho khách này?</b>' +
+          (res.ask_commission ? '<div class="tn-card tn-text" style="margin-top:12px;padding:14px" data-comm role="group" aria-label="Ghi nhận giao dịch"><b>Ghi nhận giao dịch cho khách này?</b>' +
             '<p class="tn-hint" style="margin:4px 0 10px">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +
-            '<p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + 'Ghi hoa hồng</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
+            '<p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + 'Ghi nhận giao dịch</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
       },
       afterDone: function (res, body) {
         if (!res.ask_commission) return;
@@ -909,7 +909,7 @@
           if (e.target.closest('[data-comm-yes]')) { PF.haptic.tap(); answer(true); }
           else if (e.target.closest('[data-comm-no]')) { PF.haptic.select(); answer(false); }
         });
-        if (PF.inTelegram()) PF.confirm('Ghi hoa hồng cho khách này?', function (ok) { if (box) answer(ok); });
+        if (PF.inTelegram()) PF.confirm('Ghi nhận giao dịch cho khách này?', function (ok) { if (box) answer(ok); });
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });
@@ -1009,13 +1009,13 @@
   /* =================================================================================================
    * GHI NHẬN HOA HỒNG
    * ================================================================================================= */
-  App.route('/deals/new', 'Ghi nhận hoa hồng', function (ctx) {
+  App.route('/deals/new', 'Ghi nhận giao dịch', function (ctx) {
     var pre = F.take('/deals/new'), routeQ = PF.query();
     if (!pre.client_id && routeQ.client_id) pre.client_id = routeQ.client_id;
     if (!pre.client_label && routeQ.client_label) pre.client_label = routeQ.client_label;
     if (!pre.listing_id && routeQ.listing_id) pre.listing_id = routeQ.listing_id;
     return F.create(ctx, {
-      title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      title: 'Ghi nhận giao dịch', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung "xa quá, trong 1 năm tới" của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },

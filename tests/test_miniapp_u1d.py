@@ -25,12 +25,12 @@ class TestDealsButton(unittest.TestCase):
         lists = _src("pages-lists.js")
         route = _slice(lists, "App.route('/deals', 'Hoa hồng', function", 1800)
         shell = route[:route.index("var list =")]
-        self.assertNotIn("Ghi nhận hoa hồng", shell)        # not drawn before the data loads
+        self.assertNotIn("Ghi nhận giao dịch", shell)        # not drawn before the data loads
         render = route[route.index("function (data)"):]
-        self.assertIn("Ghi nhận hoa hồng</a></p>", render)
+        self.assertIn("Ghi nhận giao dịch</a></p>", render)
         # spacing from the month total card
         self.assertIn('<p style="margin:0 0 16px">', render)
-        self.assertLess(render.index("Ghi nhận hoa hồng"), render.index("tn-sum"))
+        self.assertLess(render.index("Ghi nhận giao dịch"), render.index("tn-sum"))
 
 
 class TestClientDetailOneBookAction(unittest.TestCase):

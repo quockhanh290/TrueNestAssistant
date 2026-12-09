@@ -531,4 +531,4 @@ def test_rc2_cancelled_bot_card_reopens_and_hides_write_actions():
     labels = _button_labels(outbox)
     assert "Mở lại khách" in labels
     assert not any(text in " ".join(labels)
-                   for text in ("Đặt lịch", "Ghi hoa hồng", "Gửi tin"))
+                   for text in ("Đặt lịch", "Ghi nhận giao dịch", "Gửi tin"))

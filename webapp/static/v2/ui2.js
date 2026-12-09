@@ -145,6 +145,20 @@
     [/^Điểm chất lượng tốt nhất của \S+ là (\d+); cần bổ sung: ([\s\S]+?); Lead mở cho \S+ sau 30 phút nếu còn chỗ\.$/,
       'Điểm chất lượng tốt nhất của __ADDRESS__ là {score}; cần bổ sung: {missing}; Lead mở cho __ADDRESS__ sau 30 phút nếu còn chỗ.',
       function (m) { return { score: m[1], missing: m[2].split(', ').map(function (x) { return T(x); }).join(', ') }; }],
+    /* BROKER-EN nhom 5 (Lich xem + Ghi giao dich): cau may chu ghep dai tu/so/ten (listings/write_core.py, db/deals.py). */
+    [/^⚠️ Giờ này trùng với (\d+) lịch khác trong vòng 1 tiếng\.$/, '⚠️ Giờ này trùng với {n} lịch khác trong vòng 1 tiếng.', function (m) { return { n: m[1] }; }, 'n'],
+    [/^Lịch xem cần có ngày giờ\. \S+ chọn giờ giúp em nhé\.$/, 'Lịch xem cần có ngày giờ. __ADDRESS__ chọn giờ giúp em nhé.', function () { return {}; }],
+    [/^Giờ hẹn đã qua rồi ạ\. \S+ chọn giờ khác giúp em nhé\.$/, 'Giờ hẹn đã qua rồi ạ. __ADDRESS__ chọn giờ khác giúp em nhé.', function () { return {}; }],
+    [/^Giờ hẹn xa hơn 1 năm\. \S+ chọn giờ gần hơn giúp em nhé\.$/, 'Giờ hẹn xa hơn 1 năm. __ADDRESS__ chọn giờ gần hơn giúp em nhé.', function () { return {}; }],
+    [/^Mỗi lịch xem tối đa 5 căn thôi ạ\. \S+ bỏ bớt căn giúp em nhé\.$/, 'Mỗi lịch xem tối đa 5 căn thôi ạ. __ADDRESS__ bỏ bớt căn giúp em nhé.', function () { return {}; }],
+    [/^Có căn trong lịch không còn dùng được \(đã xóa hoặc không phải của \S+\)\. \S+ chọn lại căn giúp em nhé\.$/, 'Có căn trong lịch không còn dùng được (đã xóa hoặc không phải của __ADDRESS__). __ADDRESS__ chọn lại căn giúp em nhé.', function () { return {}; }],
+    [/^Em tìm thấy hồ sơ khách “([\s\S]+)”\. \S+ chọn hồ sơ này để đặt lịch nhé\?$/, 'Em tìm thấy hồ sơ khách “{name}”. __ADDRESS__ chọn hồ sơ này để đặt lịch nhé?', function (m) { return { name: m[1] }; }],
+    [/^Em tìm thấy hồ sơ khách “([\s\S]+)”\. \S+ chọn hồ sơ này nhé\?$/, 'Em tìm thấy hồ sơ khách “{name}”. __ADDRESS__ chọn hồ sơ này nhé?', function (m) { return { name: m[1] }; }],
+    [/^Chưa có hồ sơ khách này\. \S+ tạo hồ sơ trước rồi tiếp tục đặt lịch nhé\?$/, 'Chưa có hồ sơ khách này. __ADDRESS__ tạo hồ sơ trước rồi tiếp tục đặt lịch nhé?', function () { return {}; }],
+    [/^Chưa có hồ sơ khách này\. \S+ tạo hồ sơ trước rồi tiếp tục giao dịch nhé\?$/, 'Chưa có hồ sơ khách này. __ADDRESS__ tạo hồ sơ trước rồi tiếp tục giao dịch nhé?', function () { return {}; }],
+    [/^Khi đổi lịch, giờ xem mới phải cách thời điểm hiện tại ít nhất 1 giờ\. \S+ chọn thời gian khác nhé\.$/, 'Khi đổi lịch, giờ xem mới phải cách thời điểm hiện tại ít nhất 1 giờ. __ADDRESS__ chọn thời gian khác nhé.', function () { return {}; }],
+    [/^Lịch này không còn chờ xác nhận\. Muốn bỏ lịch thì \S+ dùng nút Hủy lịch nhé\.$/, 'Lịch này không còn chờ xác nhận. Muốn bỏ lịch thì __ADDRESS__ dùng nút Hủy lịch nhé.', function () { return {}; }],
+    [/^Căn ([\s\S]+) đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa\. \S+ muốn chuyển căn này về «Còn trống» không\?$/, 'Căn {label} đang được đánh dấu «Đã thuê» theo giao dịch vừa xóa. __ADDRESS__ muốn chuyển căn này về «Còn trống» không?', function (m) { return { label: m[1] === 'căn này' ? T('căn này') : titleText(m[1]) }; }],
     /* BROKER-EN nhom 3b: loi luu can do may chu ghep nhan truong + dai tu (db/listing_rules.py, webapp/api.py). Nhan truong dich bang T(); "Mỗi {nhan viet thuong}" doi nguoc ve nhan viet hoa. */
     [/^(.+) là thông tin bắt buộc\. \S+ bổ sung giúp em nhé\.$/, '{label} là thông tin bắt buộc. __ADDRESS__ bổ sung giúp em nhé.', function (m) { return { label: T(m[1]) }; }],
     [/^(.+) chưa rõ: ý \S+ là (\S+) triệu\/tháng phải không\? \S+ nhập lại giúp em, VD: 8tr nhé\.$/,
@@ -211,6 +225,7 @@
   function fmtDateTime(sec) {
     var n = Number(sec); if (!isFinite(n) || n <= 0) return '';
     var d = vn(n);
+    if (LANG === 'en') return d.getUTCDate() + ' ' + MONTHS_EN[d.getUTCMonth()] + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());   /* BROKER-EN nhóm 5: «8 Dec 14:30» */
     return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
   }
   function fmtDate(sec) {
@@ -227,6 +242,7 @@
   function fmtDay(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m) return '';
     var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (LANG === 'en') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ', ' + (+m[3]) + ' ' + MONTHS_EN[+m[2] - 1];   /* «Tue, 8 Dec» */
     return DOW[d.getUTCDay()] + ', ' + m[3] + '/' + m[2];
   }
   /** epoch giây -> "hôm nay" / "3 ngày trước" */
@@ -1089,6 +1105,7 @@
   }
   /** epoch giây -> { t: "14:30", s: "15/11" } cho dòng có cột giờ. */
   function splitDT(sec) {
+    if (LANG === 'en') { var n = Number(sec); if (!isFinite(n) || n <= 0) return { t: '', s: '' }; var d = vn(n); return { t: pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()), s: d.getUTCDate() + ' ' + MONTHS_EN[d.getUTCMonth()] }; }
     var p = fmtDateTime(sec).split(' ');
     return { t: p[1] || '', s: p[0] || '' };
   }

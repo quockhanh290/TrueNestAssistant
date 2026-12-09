@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+  var T = UI.T || function (x) { return x; };   /* BROKER-EN nhóm 5 */
   var seqGlobal = 0;
 
   function rows() { return window.TrueNestV3Rows; }
@@ -25,14 +26,14 @@
       .replace(/aria-label="Chọn /, 'aria-label="Bỏ ');
   }
   function fallbackRow(id, label, field) {
-    return '<div class="v3-lr v3-lr--pick v3-lr--chosen is-on" role="checkbox" tabindex="0" aria-checked="true" data-unpick="' + esc(id) + '" data-field="' + esc(field) + '" aria-label="Bỏ ' + esc(label || 'căn') + '">' +
-      '<i class="v3-ck" aria-hidden="true">' + I.check(14) + '</i><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(label || 'Căn đã chọn') + '</span></span></span></div>';
+    return '<div class="v3-lr v3-lr--pick v3-lr--chosen is-on" role="checkbox" tabindex="0" aria-checked="true" data-unpick="' + esc(id) + '" data-field="' + esc(field) + '" aria-label="' + esc(T('Bỏ {label}', { label: label || T('căn') })) + '">' +
+      '<i class="v3-ck" aria-hidden="true">' + I.check(14) + '</i><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(label || T('Căn đã chọn')) + '</span></span></span></div>';
   }
 
   /* Hook của bộ form: vẽ các căn đã chọn; căn chưa có dữ liệu thì nạp từ API.listing rồi vẽ lại. */
   function paintChosen(box, o) {
     var ids = o.ids || [];
-    if (!ids.length) { box.innerHTML = '<span class="tn-hint">' + esc(o.field.emptyText || 'Chưa chọn căn nào') + '</span>'; return; }
+    if (!ids.length) { box.innerHTML = '<span class="tn-hint">' + esc(o.field.emptyText || T('Chưa chọn căn nào')) + '</span>'; return; }
     box.innerHTML = '<div class="v3-lst v3-lst--chosen">' + ids.map(function (id) {
       return o.objs[id] ? chosenHtml(o.objs[id], o.name) : fallbackRow(id, o.labels[id], o.name);
     }).join('') + '</div>';
@@ -49,18 +50,18 @@
   /* ---------- màn chọn ---------- */
   function open(o) {
     var doc = document, draft = (o.ids || []).map(String), objs = o.objs || {}, items = [], q = '', timer = null, seq = 0, closed = false;
-    var title = o.title || (o.multi ? 'Chọn căn xem' : 'Chọn căn');
+    var title = T(o.title || (o.multi ? 'Chọn căn xem' : 'Chọn căn'));
     var host = doc.createElement('div');
     host.className = 'v3-lp'; host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', title);
-    host.innerHTML = '<div class="v3-lp__head"><button type="button" class="v3-sq" data-lp-close aria-label="Đóng">' + I.close(20) + '</button><h2 class="v3-lp__t">' + esc(title) + '</h2></div>' +
-      '<div class="v3-lp__search"><label class="v3-search">' + I.search(18) + '<input type="search" aria-label="Tìm căn" placeholder="Tìm theo tên, khu vực…" autocomplete="off" enterkeyhint="search" data-lp-q></label></div>' +
+    host.innerHTML = '<div class="v3-lp__head"><button type="button" class="v3-sq" data-lp-close aria-label="' + esc(T('Đóng')) + '">' + I.close(20) + '</button><h2 class="v3-lp__t">' + esc(title) + '</h2></div>' +
+      '<div class="v3-lp__search"><label class="v3-search">' + I.search(18) + '<input type="search" aria-label="' + esc(T('Tìm căn')) + '" placeholder="' + esc(T('Tìm theo tên, khu vực…')) + '" autocomplete="off" enterkeyhint="search" data-lp-q></label></div>' +
       '<div class="v3-lp__list" data-lp-list aria-live="polite"></div>' +
       '<div class="actionbar v3-lp__bar" data-lp-bar hidden><button type="button" class="actionbar__btn actionbar__btn--main" data-lp-done></button></div>';
     doc.body.appendChild(host);
     var list = host.querySelector('[data-lp-list]'), input = host.querySelector('[data-lp-q]'), bar = host.querySelector('[data-lp-bar]'), done = host.querySelector('[data-lp-done]');
     function chrome() {
       var show = o.multi && draft.length > 0;
-      bar.hidden = !show; done.textContent = 'Xong (' + draft.length + ')';
+      bar.hidden = !show; done.textContent = T('Xong') + ' (' + draft.length + ')';
       host.classList.toggle('has-bar', show);
     }
     function close() {
@@ -79,7 +80,7 @@
       var extra = q ? [] : draft.filter(function (id) { return !seen[id] && objs[id]; }).map(function (id) { return objs[id]; });
       var all = extra.concat(items);
       if (!all.length) {
-        list.innerHTML = UI.emptyState('building', q ? 'Không có căn nào khớp' : 'Chưa có căn nào', q ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+        list.innerHTML = UI.emptyState('building', q ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q ? T('Thử đổi từ khoá.') : T('Thêm căn trước, rồi quay lại chọn.'));
         return;
       }
       list.innerHTML = '<div class="v3-lst">' + all.map(function (l) { return pickRow(l, draft.indexOf(String(l.id)) >= 0); }).join('') + '</div>';

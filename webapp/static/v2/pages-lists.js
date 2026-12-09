@@ -152,7 +152,7 @@
         UI.row({ btn: 'data-act="tpl"', icon: 'doc', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
         UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'pencil', label: 'Sửa thông tin khách' }),
         UI.row({ btn: 'data-act="note"', icon: 'doc', label: 'Thêm ghi chú' }),
-        closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', label: 'Ghi nhận hoa hồng' })
+        closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', label: 'Ghi nhận giao dịch' })
       ].filter(Boolean);
       /* Không có xoá hẳn: "Huỷ khách" chỉ đưa khách về Đã huỷ (máy chủ giữ dòng). Khách đã huỷ thì không còn dòng này. */
       if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: 'Hủy khách', sub: 'Chuyển khách sang Đã hủy, vẫn xem lại được' }));
@@ -496,9 +496,9 @@
       // Số lớn = tổng hoa hồng MỌI deal trong tháng (month_total của máy chủ, giống bot). paid = đã trả phí sàn cho TrueNest (admin duyệt biên lai).
       var label = 'Tổng hoa hồng mọi deal · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
       /* Nút chỉ hiện khi dữ liệu đã tải được (nằm trong render): gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
-      var h = '<p style="margin:0 0 16px"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận hoa hồng</a></p>' +
+      var h = '<p style="margin:0 0 16px"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận giao dịch</a></p>' +
         '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
-      if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
+      if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận giao dịch ở trên khi chốt được một căn.');
       if (showFee) h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
         UI.statTile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
@@ -508,7 +508,7 @@
       return h;
     }, {
       what: 'hoa hồng', skeleton: UI.skWrap(UI.skCard(40) + gap(UI.skTiles(2)) + gap(UI.skRows(4, 'av'))),
-      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.'),
+      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Bấm Ghi nhận giao dịch ở trên khi chốt được một căn.'),
       onData: function (data) {
         var chart = list.querySelector('[data-chart]'); if (!chart) return;
         UI.load(chart, function () { return monthSeries(data); }, function (series) {

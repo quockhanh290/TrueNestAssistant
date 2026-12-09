@@ -212,9 +212,9 @@
         var n = (res.updated || []).length, c = res.client || {};
         return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị ' + UI.address() + ' nhập giống bản đang có.', F3.noticeBox(res.notice_vi)) +
           /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
-          (res.ask_commission ? '<div class="tn-card tn-text v3-ask" data-comm role="group" aria-label="Ghi hoa hồng"><b>Ghi hoa hồng cho khách này?</b>' +
+          (res.ask_commission ? '<div class="tn-card tn-text v3-ask" data-comm role="group" aria-label="' + esc(UI.T('Ghi nhận giao dịch')) + '"><b>' + esc(UI.T('Ghi nhận giao dịch cho khách này?')) + '</b>' +
             '<p class="tn-hint v3-ask__t">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +
-            '<p class="v3-ask__b"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + 'Ghi hoa hồng</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
+            '<p class="v3-ask__b"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + esc(UI.T('Ghi nhận giao dịch')) + '</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
       },
       afterDone: function (res, body) {
         if (!res.ask_commission) return;
@@ -229,7 +229,7 @@
           if (e.target.closest('[data-comm-yes]')) { PF.haptic.tap(); answer(true); }
           else if (e.target.closest('[data-comm-no]')) { PF.haptic.select(); answer(false); }
         });
-        if (PF.inTelegram()) PF.confirm('Ghi hoa hồng cho khách này?', function (ok) { if (box) answer(ok); });
+        if (PF.inTelegram()) PF.confirm(UI.T('Ghi nhận giao dịch cho khách này?'), function (ok) { if (box) answer(ok); });
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });

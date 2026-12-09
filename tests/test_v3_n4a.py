@@ -1041,8 +1041,8 @@ def test_f5_changed_only_and_done_ask_commission(tmp_path):
     r = v3(tmp_path, "/clients/c1/edit", replies=rep, steps=[{"type": ["status", "viewing"]}, PRESS])
     assert bodies(r, "F5") == [{"fields": {"status": "viewing"}}]
     done = r["afters"][-1]
-    # Như v2 trong Telegram: lưu xong hỏi showConfirm "Ghi hoa hồng cho khách này?"; Có -> mở /deals/new kèm khách.
-    assert "Ghi hoa hồng cho khách này?" in done["confirms"]
+    # Như v2 trong Telegram: lưu xong hỏi showConfirm "Ghi nhận giao dịch cho khách này?"; Có -> mở /deals/new kèm khách.
+    assert "Ghi nhận giao dịch cho khách này?" in done["confirms"]
     assert "/deals/new" in done["pushes"], done["pushes"]
     later = v3(tmp_path, "/clients/c1/edit", replies=rep, steps=[{"type": ["status", "viewing"]}, PRESS], confirm=False)
     end = later["afters"][-1]

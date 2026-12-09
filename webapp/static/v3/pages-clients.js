@@ -63,9 +63,9 @@
         U3.tile({ icon: 'users', acc: 'blue', label: TK('Khách', 'Quản lý khách'), value: cs.length, hint: T('đang theo dõi') }) +
         U3.tile({ icon: 'alert', acc: 'red', label: T('Khách gấp'), value: urgent, hint: urgent ? T('cần liên hệ sớm') : T('không có khách gấp') }) + '</div>';
       h += '<div class="v3-count" style="flex-wrap:wrap"><span><b>' + esc(TN('{n} khách', cs.length)) + '</b>' + (booked ? ' · ' + esc(T('{n} có lịch xem', { n: booked })) : '') + '</span>' +
-        /* V3FIX 27/11: Ghi hoa hồng ngay cạnh Thêm khách -> trang chính › Quản lý khách › Ghi hoa hồng = 2 chạm (luật ≤ 2 chạm). */
+        /* V3FIX 27/11: Ghi nhận giao dịch ngay cạnh Thêm khách -> trang chính › Quản lý khách › Ghi nhận giao dịch = 2 chạm (luật ≤ 2 chạm). */
         '<span class="v3-count__acts" style="display:flex;gap:8px;flex:none;margin-left:auto;white-space:nowrap">' +
-        '<span>' + goLink('/deals/new', I.plus(16) + esc(T('Ghi hoa hồng')), 'tn-btn tn-btn--soft tn-btn--sm') + '</span>' +
+        '<span>' + goLink('/deals/new', I.plus(16) + esc(T('Ghi nhận giao dịch')), 'tn-btn tn-btn--soft tn-btn--sm') + '</span>' +
         '<span>' + goLink('/clients/new', I.plus(16) + esc(T('Thêm khách')), 'tn-btn tn-btn--soft tn-btn--sm') + '</span></span></div>';
       h += cs.length ? '<div class="tn-rows v3-grp">' + cs.map(function (c) { return clientListRow(c, nowSec); }).join('') + '</div>'
         : '<div class="tn-card">' + UI.note('users', T('Chưa có khách nào đang theo dõi.')) + '</div>';
@@ -186,7 +186,7 @@
         U3.row({ btn: 'data-act="tpl"', icon: 'doc', label: T('Mẫu tin nhắn'), sub: T('Điền sẵn tên khách và căn khách xem') }),
         U3.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'pencil', label: T('Sửa thông tin khách') }),
         U3.row({ btn: 'data-act="note"', icon: 'doc', label: T('Thêm ghi chú') }),
-        closed ? '' : U3.row({ btn: 'data-act="deal"', icon: 'wallet', label: T('Ghi nhận hoa hồng') })
+        closed ? '' : U3.row({ btn: 'data-act="deal"', icon: 'wallet', label: T('Ghi nhận giao dịch') })
       ].filter(Boolean);
       /* Không có xóa hẳn: "Hủy khách" chỉ đưa khách về Đã hủy (máy chủ giữ dòng). */
       if (!closed) acts.push(U3.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: T('Hủy khách'), sub: T('Chuyển khách sang Đã hủy, vẫn xem lại được') }));

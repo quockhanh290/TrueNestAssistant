@@ -165,8 +165,8 @@ def test_clients_has_record_commission_next_to_add_client(world):
             return new Set(tn.flatMap(n => { rg.selectNodeContents(n); return [...rg.getClientRects()].map(r => Math.round(r.top)); })).size; };
           return {t: a.innerText.trim(), ca: a.className, cb: b.className, ta: rect(a).t, tb: rect(b).t, ha: rect(a).h, hb: rect(b).h,
                   ra: rect(a).r, rb: rect(b).r, la: tl(a), lb: tl(b), lc: textLines(cnt), vis: vis(a)};""")
-        assert res, "thiếu nút Ghi hoa hồng ở màn Quản lý khách"
-        assert res["t"] == "Ghi hoa hồng" and res["ca"] == res["cb"] and res["vis"], res
+        assert res, "thiếu nút Ghi nhận giao dịch ở màn Quản lý khách"
+        assert res["t"] == "Ghi nhận giao dịch" and res["ca"] == res["cb"] and res["vis"], res
         assert abs(res["ta"] - res["tb"]) <= 2 and abs(res["ha"] - res["hb"]) <= 2 and max(res["ra"], res["rb"]) <= 390, repr(sorted(res.items()))
         assert res["la"] == res["lb"] == res["lc"] == 1, res
         assert not page.query_selector(".v3-bottombar"), "không thêm thanh đáy"

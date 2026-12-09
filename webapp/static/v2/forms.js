@@ -229,7 +229,7 @@
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           var shown = Object.prototype.hasOwnProperty.call(tagText, item) ? tagText[item] : item;
           return UI.chip(shown, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="' + esc(T('Bỏ {item}', { item: shown })) + '"' });
-        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="' + esc(T('Thêm mục…')) + '" aria-label="' + esc(T('Thêm {label}', { label: f.label })) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '" hidden>' + esc(T('Thêm')) + '</button></div>' +
+        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="' + esc(T('Thêm mục…')) + '" aria-label="' + esc(T('Thêm {label}', { label: LANG_EN() && /^[A-Z][a-z]/.test(String(f.label)) ? String(f.label).charAt(0).toLowerCase() + String(f.label).slice(1) : f.label })) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '" hidden>' + esc(T('Thêm')) + '</button></div>' +
           (offeredSuggestions.length ? '<div class="tn-fr__hint">' + esc(T('Gợi ý:')) + ' ' + offeredSuggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
@@ -519,7 +519,7 @@
           var opts = clients.items.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc((c.name || 'Khách') + (c.phone ? ' · ' + c.phone : '')) + '</option>'; }).join('');
           if (cur && !clients.items.some(function (c) { return c.id === cur; })) opts += '<option value="' + esc(cur) + '" selected>' + esc(cfg.clientLabel || 'Khách đã chọn') + '</option>';
           box.innerHTML = '<select id="f-' + name + '" name="' + name + '"><option value="">' + esc(f.placeholder || 'Chọn khách…') + '</option>' + opts + '</select>' +
-            '<div class="tn-fr__hint"><a href="/v2/clients/new" data-go="/clients/new" style="color:var(--c-accent)">+ Thêm khách mới</a></div>';
+            '<div class="tn-fr__hint"><a href="/v2/clients/new" data-go="/clients/new" style="color:var(--c-accent)">' + esc(T('+ Thêm khách mới')) + '</a></div>';
         }
       });
     }
@@ -842,7 +842,7 @@
     }).join('') + '</div>';
   }
 
-  /* ---------- Hộp "chọn hồ sơ khách" dùng chung (Ghi hoa hồng; vòng RV Đặt lịch xem dùng lại nguyên khối này) ----------
+  /* ---------- Hộp "chọn hồ sơ khách" dùng chung (Ghi nhận giao dịch; vòng RV Đặt lịch xem dùng lại nguyên khối này) ----------
    * Máy chủ trả 409 khi gõ tên khách mà chưa chọn hồ sơ:
    *   client_match            -> { error_vi, candidates[{id,name,phone,status,status_vi}] }  (có hồ sơ trùng tên)
    *   client_profile_required -> { error_vi, candidates: [] }                               (chưa có hồ sơ nào)
