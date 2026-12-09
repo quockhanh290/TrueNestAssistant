@@ -312,7 +312,7 @@ Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ m�
 Từ 27/11 12:51 khoá trên staging bị Anthropic từ chối (401), mọi lời gọi AI hỏng mà không ai biết: bot lặng lẽ đọc
 tin bằng luật. Giờ mỗi lần hỏng có một dòng `WARNING ai_error module=... status=... kind=... at=...` trong log
 (không có khoá, header hay nội dung tin), và bot ops báo:
-- khoá bị từ chối (401/403): báo ngay ở lượt quét kế (timer `truenest-ops-act@<env>` mỗi 5 phút), rồi tối đa
+- khoá bị từ chối (401/403): báo ngay ở lượt quét kế (timer `truenest-ops-act@<env>` mỗi 2 phút từ ZALOKICK 09/12), rồi tối đa
   1 lần mỗi giờ khi còn hỏng. CREDPROBE 02/12: cùng lượt quét đó, mỗi 30 phút còn thăm dò miễn phí
   `GET /v1/models?limit=1` (không ai gửi bài thì khoá chết vẫn lộ), và `getMe` cho token bot Telegram
   (`TELEGRAM_BOT_TOKEN`, `RENTER_BOT_TOKEN`) + Graph cho token WhatsApp (`WA_ACCESS_TOKEN` + `WA_PHONE_NUMBER_ID`);
@@ -367,7 +367,7 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 - Trước khi cắt prod: đếm deal `paid=0 AND bill_sent_at IS NULL` trên DB VPS (từ chối bill của deal này trả "Bill này đã xử lý rồi.").
 
 ## Nút việc cần làm trên bot ops (truenest-ops-act@)
-- Bản thử, sau khi deploy, đúng thứ tự: chạy `install.sh` (chép unit + `daemon-reload`), `systemctl restart truenest-ops`, rồi mới `systemctl enable --now truenest-ops-act@staging.timer` (bật trước thì tin có nút tới khi bot chưa biết nút `act:`). Timer quét việc tiền mỗi 5 phút và chỉ gửi qua bot ops.
+- Bản thử, sau khi deploy, đúng thứ tự: chạy `install.sh` (chép unit + `daemon-reload`), `systemctl restart truenest-ops`, rồi mới `systemctl enable --now truenest-ops-act@staging.timer` (bật trước thì tin có nút tới khi bot chưa biết nút `act:`). Timer quét việc tiền mỗi 2 phút (ZALOKICK 09/12, để báo cầu bị đá trong 3 phút) và chỉ gửi qua bot ops.
 - Khi cắt prod: bản prod đã có code này, khởi động lại `truenest-ops`, rồi mới `systemctl enable --now truenest-ops-act@prod.timer`, rồi kiểm tra timer của cả prod và staging.
 
 ### Tín hiệu bảo mật + tin cậy (OPSACT lượt 4: SSH lạ, SSH còn mật khẩu, WEBAPP_DEV, tin kẹt, web chậm/5xx, thử khôi phục, dịch vụ im)

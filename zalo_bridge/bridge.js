@@ -182,7 +182,9 @@ function normalize(api, core, msg) {
   });
 }
 
-function startListening(api) {
+let tickTimer = null;
+
+function startListening(api, onDead) {
   const sendQueue = createSendQueue({ minGapMs: 2000, perMinute: 20 });
   const core = createCore({
     send: async (zaloId, text, quote, styles) => {
@@ -219,11 +221,16 @@ function startListening(api) {
       }
     });
   }
-  setInterval(() => core.tick().catch((e) => console.error("tick:", e.message)), 1000);
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(() => core.tick().catch((e) => console.error("tick:", e.message)), 1000);
   watchListener(api, {
     log: console.log,
-    onState: (state, code) => status.set(state, { code }),
+    onState: (state, code, tag) => status.set(state, { code, tag }),
     setTimer: setTimeout,
+    now: Date.now,
+    // ZALOKICK: a kicked / lost / verify session stops the listener; the bridge then waits for a QR like a
+    // fresh start (Quản trị › Cầu Zalo POST /zalo/pair is accepted again) without restarting the service.
+    onDead: () => { if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } if (onDead) onDead(); },
   });
   console.log("Zalo bridge v2 listening (1:1 DMs only, posts handed to the Telegram bot).");
 }
@@ -259,7 +266,7 @@ async function main() {
       return;
     }
     qrState.setStatus("paired");
-    startListening(result.api);
+    startListening(result.api, () => qrState.setStatus("unpaired"));
   }
 
   const qrServer = createQrServer({
@@ -280,7 +287,7 @@ async function main() {
       if (qrState.snapshot().status === "paired") break;
       if (result.api) {
         qrState.setStatus("paired");
-        startListening(result.api);
+        startListening(result.api, () => qrState.setStatus("unpaired"));
         break;
       }
       if (result.status === "rejected") {

@@ -254,7 +254,9 @@ def _text_conn(data):
 def _text_session(data):
     state, env = data.get("state"), data.get("env") or ""
     if state == "lost":
-        first, todo = f"Cầu Zalo mất phiên đăng nhập ({data.get('tag') or 'none'}) ở {env}.", "Nên làm: quét mã mới."
+        # ZALOKICK 09/12: the bridge's internal tag "listener flapping" is shown as the sentence Khanh approved
+        shown = "nối rồi rớt liên tục" if data.get("tag") == "listener flapping" else (data.get("tag") or "none")
+        first, todo = f"Cầu Zalo mất phiên đăng nhập ({shown}) ở {env}.", "Nên làm: quét mã mới."
     elif state == "verify":
         first, todo = VERIFY_NOTICE, "Nên làm: xác thực trên điện thoại rồi quét QR lại."
     elif state == "kicked":

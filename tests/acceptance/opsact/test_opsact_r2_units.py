@@ -70,7 +70,7 @@ def test_service_has_a_time_limit():
     assert limit and limit <= 300
 
 
-def test_timer_fires_every_5_minutes():
+def test_timer_fires_every_2_minutes():
     d = directives(TIMER)
     every = d.get(("Timer", "OnUnitActiveSec"), []) + d.get(("Timer", "OnUnitInactiveSec"), [])
     cal = d.get(("Timer", "OnCalendar"), [])
@@ -78,7 +78,7 @@ def test_timer_fires_every_5_minutes():
         assert not every and len(cal) == 1
         assert re.fullmatch(r"(\*-\*-\* )?\*:0{1,2}/0?5(:00)?", cal[0]), cal
     else:
-        assert [seconds(v) for v in every] == [300], every
+        assert [seconds(v) for v in every] == [120], every
         first = d.get(("Timer", "OnBootSec")) or d.get(("Timer", "OnActiveSec")) or d.get(("Timer", "OnStartupSec"))
         assert first, "an interval timer needs a first trigger"
 

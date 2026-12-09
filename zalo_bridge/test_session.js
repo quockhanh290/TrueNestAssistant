@@ -172,6 +172,62 @@ test("BRIDGEMON M2 no 2-minute watchdog in the bridge: no interval, no ops text 
   assert.deepStrictEqual(t.ops, []);
 });
 
+// ---------------------------------------------------------------- ZALOKICK 09/12
+test("ZALOKICK disconnected 3003/3000 (zca-js retries these itself) -> 'kicked' at once, listener stopped, events ignored", () => {
+  for (const code of [3000, 3003]) {
+    const { t, api, deps } = rig();
+    let stops = 0;
+    api.listener.stop = () => { stops += 1; };
+    let dead = 0;
+    deps.onDead = () => { dead += 1; };
+    S().watchListener(api, deps);
+    api.listener.emit("connected");
+    api.listener.emit("disconnected", code, "");
+    assert.deepStrictEqual(t.states[t.states.length - 1], ["kicked", code]);
+    assert.strictEqual(stops, 1);
+    assert.strictEqual(dead, 1);
+    const n = t.states.length;
+    api.listener.emit("connected");
+    api.listener.emit("disconnected", 1006, "");
+    api.listener.emit("closed", 1006, "");
+    assert.strictEqual(t.states.length, n, "a dead watcher must not touch the state again");
+    assert.strictEqual(t.timers.length, 0);
+    assert.strictEqual(api.listener.starts.length, 1);
+  }
+});
+
+test("ZALOKICK connected then dropped more than 3 times in 30 s -> 'lost', retry stops", () => {
+  const { t, api, deps } = rig();
+  let stops = 0;
+  api.listener.stop = () => { stops += 1; };
+  S().watchListener(api, deps);
+  for (let i = 0; i < 3; i += 1) {
+    t.now += 5000;
+    api.listener.emit("connected");
+    api.listener.emit("closed", 1006, "");
+    assert.notStrictEqual(t.states[t.states.length - 1][0], "lost", `drop ${i + 1} must not trip it`);
+  }
+  t.now += 5000;
+  api.listener.emit("connected");
+  api.listener.emit("closed", 1006, "");
+  assert.deepStrictEqual(t.states[t.states.length - 1], ["lost", 1006]);
+  assert.strictEqual(stops, 1);
+  t.timers.forEach((x) => x.fn());
+  assert.strictEqual(api.listener.starts.length, 1, "no start after giving up");
+});
+
+test("ZALOKICK slow drops (one per 31 s+) and drops without a prior connect never trip the rule", () => {
+  const { t, api, deps } = rig();
+  S().watchListener(api, deps);
+  for (let i = 0; i < 10; i += 1) {
+    t.now += 31000;
+    api.listener.emit("connected");
+    api.listener.emit("disconnected", 1006, "");
+  }
+  for (let i = 0; i < 10; i += 1) api.listener.emit("closed", 1006, "");
+  assert.ok(!t.states.some((s) => s[0] === "lost" || s[0] === "kicked"), JSON.stringify(t.states));
+});
+
 test("L5 stop() exists and does not throw", () => {
   const { api, deps } = rig();
   const w = S().watchListener(api, deps);
