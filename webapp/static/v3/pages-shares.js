@@ -5,22 +5,25 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): danh sách Căn đã gửi. Chi tiết /shares/:token để lượt sau. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
+  var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
 
   function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function copyLink(v) {
     var nav = window.navigator;
-    if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(v).then(function () { PF.haptic.success(); UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(v); });
+    if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(v).then(function () { PF.haptic.success(); UI.toast(T('Đã sao chép liên kết')); }, function () { UI.toast(v); });
     else UI.toast(v);
   }
-  function shareStateLabel(s) { return s.cancelled ? 'Đã hủy' : s.expired ? 'Hết hạn' : ''; }
+  function shareStateLabel(s) { return s.cancelled ? T('Đã hủy') : s.expired ? T('Hết hạn') : ''; }
   /* QA1 C5 (mẫu 42): dòng gọn, không nút, không liên kết lồng; chạm cả dòng mở /shares/<token>. */
   function shareRow(s) {
     var tok = esc(s.token), off = !!(s.cancelled || s.expired), label = shareStateLabel(s);
     return '<article class="tn-card v3-vw v3-sh v3-shrow' + (off ? ' is-off' : '') + '" role="link" tabindex="0" data-share-row="' + tok + '" data-go="/shares/' + esc(encodeURIComponent(s.token)) + '">' +
-      '<div class="v3-vw__top">' + UI.avatar(s.client_name || 'Khách', 40) +
-      '<div class="v3-vw__b"><b class="v3-vw__who">' + esc(s.client_name || s.title || 'Trang giới thiệu căn') + '</b><span class="v3-vw__sub">' + n0(s.listing_count) + ' căn</span></div>' +
-      '<span class="v3-vwrow__r">' + (s.created_at ? '<span class="v3-mono">' + esc(UI.fmtDate(s.created_at)) + '</span>' : '') +
-      (off ? UI.pill(label, 'rented') : UI.pill(n0(s.view_count) + ' lượt xem', 'open')) + '</span></div></article>';
+      '<div class="v3-vw__top">' + UI.avatar(s.client_name || T('Khách'), 40) +
+      '<div class="v3-vw__b"><b class="v3-vw__who">' + esc(s.client_name || s.title || T('Trang giới thiệu căn')) + '</b><span class="v3-vw__sub">' + esc(TN('{n} căn', n0(s.listing_count))) + '</span></div>' +
+      '<span class="v3-vwrow__r">' + (s.created_at ? '<span class="v3-mono">' + esc(UI.dayShort(s.created_at)) + '</span>' : '') +
+      (off ? UI.pill(label, 'rented') : UI.pill(TN('{n} lượt xem', n0(s.view_count)), 'open')) + '</span></div></article>';
   }
   function enterToGo(ctx) {
     ctx.el.addEventListener('keydown', function (e) {
@@ -30,14 +33,14 @@
     });
   }
 
-  App.route('/shares', 'Căn đã gửi', function (ctx) {
-    ctx.el.innerHTML = U3.page('Căn đã gửi', '<div data-list></div><div data-bkzone>' + UI.sec('Khách đặt xem qua trang giới thiệu căn') + '<div data-bk></div></div>');
+  App.route('/shares', T('Căn đã gửi'), function (ctx) {
+    ctx.el.innerHTML = U3.page(T('Căn đã gửi'), '<div data-list></div><div data-bkzone>' + UI.sec(T('Khách đặt xem qua trang giới thiệu căn')) + '<div data-bk></div></div>');
     var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]'), handle, shares = [], filter = 'all';
     var link = UI.failLink(list, ctx.el.querySelector('[data-bkzone]'));   // cả hai khối cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
     UI.bindCalls(bk);
     var bkLoad = UI.load(bk, function () { return API.shareBookings(); }, function (data) { return U3.fix(UI.bookingRows(data.items)); }, link.b({
-      what: 'khách đặt xem', skeleton: UI.skWrap(U3.clientSkeleton(2, false)), errorHtml: UI.blockError,
-      empty: '<div class="tn-card">' + UI.note('calendar', 'Chưa có khách đặt xem. Khi khách đặt lịch từ trang giới thiệu căn, họ hiện ở đây.') + '</div>'
+      what: T('khách đặt xem'), skeleton: UI.skWrap(U3.clientSkeleton(2, false)), errorHtml: UI.blockError,
+      empty: '<div class="tn-card">' + UI.note('calendar', T('Chưa có khách đặt xem. Khi khách đặt lịch từ trang giới thiệu căn, họ hiện ở đây.')) + '</div>'
     }));
     link.onRetry(bkLoad.reload);
 
@@ -53,25 +56,25 @@
       var views = 0, books = 0, live = 0, off = 0;
       ss.forEach(function (s) { views += n0(s.view_count); books += n0(s.booking_count); if (isOff(s)) off++; else live++; });
       var h = '<div class="v3-tiles">' +
-        U3.tile({ icon: 'nodes', acc: 'teal', label: 'Trang', value: live, hint: off ? 'đang mở · ' + off + ' đã hủy hoặc hết hạn' : 'đang mở' }) +
-        U3.tile({ icon: 'eye', acc: 'blue', label: 'Lượt xem', value: views, hint: books + ' đặt lịch từ khách' }) + '</div>';
-      var tabs = [['all', 'Tất cả', ss.length], ['open', 'Đang mở', live], ['off', 'Hết hạn', off]];
-      h += '<div class="v3-seg" role="tablist" aria-label="Lọc trang giới thiệu căn">' + tabs.map(function (t) {
+        U3.tile({ icon: 'nodes', acc: 'teal', label: T('Trang'), value: live, hint: off ? T('đang mở · {n} đã hủy hoặc hết hạn', { n: off }) : T('đang mở') }) +
+        U3.tile({ icon: 'eye', acc: 'blue', label: T('Lượt xem'), value: views, hint: TN('{n} đặt lịch từ khách', books) }) + '</div>';
+      var tabs = [['all', T('Tất cả'), ss.length], ['open', T('Đang mở'), live], ['off', T('Hết hạn'), off]];
+      h += '<div class="v3-seg" role="tablist" aria-label="' + esc(T('Lọc trang giới thiệu căn')) + '">' + tabs.map(function (t) {
         return '<button type="button" role="tab" data-filter="' + t[0] + '" aria-selected="' + (filter === t[0] ? 'true' : 'false') + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div>';
       var shown = ss.filter(function (s) { return filter === 'all' || (filter === 'open' ? !isOff(s) : isOff(s)); });
-      h += '<div class="v3-count"><span><b>' + shown.length + ' trang</b></span></div>';
+      h += '<div class="v3-count"><span><b>' + TN('{n} trang', shown.length) + '</b></span></div>';
       return h + (shown.length ? '<div class="tn-list">' + shown.map(shareRow).join('') + '</div>'
-        : '<div class="tn-card">' + UI.note('nodes', 'Không có trang nào ở mục này.') + '</div>');
+        : '<div class="tn-card">' + UI.note('nodes', T('Không có trang nào ở mục này.')) + '</div>');
     }
     handle = UI.load(list, function () { return API.shares(); }, function (data) {
       shares = data.shares || [];
       if (!shares.length) return '';
       return view();
     }, link.a({
-      what: 'các trang đã chia sẻ', skeleton: UI.skWrap(UI.sb('100%', 96, 'border-radius:20px') + '<div class="v3-gap">' + UI.sb('100%', 120, 'border-radius:20px') + '</div>'), errorHtml: U3.loadError('các trang đã chia sẻ'),
-      empty: UI.emptyState('share', 'Chưa chia sẻ trang nào', 'Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.',
-        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">Mở danh sách căn</a>')
+      what: T('các trang đã chia sẻ'), skeleton: UI.skWrap(UI.sb('100%', 96, 'border-radius:20px') + '<div class="v3-gap">' + UI.sb('100%', 120, 'border-radius:20px') + '</div>'), errorHtml: U3.loadError(T('các trang đã chia sẻ')),
+      empty: UI.emptyState('share', T('Chưa chia sẻ trang nào'), T('Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.'),
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">' + esc(T('Mở danh sách căn')) + '</a>')
     }));
     return { buttons: function () { return {}; } };
   });

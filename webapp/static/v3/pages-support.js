@@ -5,11 +5,13 @@
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform;
   var UI = window.TrueNestUI, U3 = window.TrueNestUI3, PilotRows3 = window.PilotRows3, I = UI.ICON, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): chữ giao diện qua T(); chữ do máy chủ gửi (tên mục, trạng thái) dịch lúc vẽ, khoá EN = chữ Việt nguyên văn. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
   var CAT_ICON = { dang_can: 'scanText', khach: 'target', lich: 'calendarClock', gui_can: 'send', lien_mg: 'users', goi: 'wallet',
     khoa: 'lock', bot: 'messageCircle', cau: 'link', app: 'smartphone', khac: 'help' };
   var PILL = { new: 'urgent', doing: 'soon', replied: 'open', closed: 'rented', fixed: 'open', notbug: 'rented' };
   function icon(k) { return I[CAT_ICON[k]] ? CAT_ICON[k] : 'help'; }
-  function pill(t) { return UI.pill(t.status_name || t.status_key || '', PILL[t.status_key] || 'rented'); }
+  function pill(t) { return UI.pill(T(t.status_name || t.status_key || ''), PILL[t.status_key] || 'rented'); }
   function xh() { return UI.addressText('x __ADDRESS__').slice(2); }
   function Xh() { var a = xh(); return a.charAt(0).toUpperCase() + a.slice(1); }
   function shell(inner, admin) { return '<div class="tn-page v3-page' + (admin ? ' v3-adm adm-brokers adm-pilot' : '') + ' pb">' + inner + '</div>'; }
@@ -22,7 +24,7 @@
     var hm = p2(d.getHours()) + ':' + p2(d.getMinutes()), dm = p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
     return withDate ? hm + ' ' + dm : (same ? hm : dm);
   }
-  function failure(e) { return U3.failure(e, 'Không tải được yêu cầu hỗ trợ', 'Kiểm tra kết nối mạng rồi thử lại.'); }
+  function failure(e) { return U3.failure(e, T('Không tải được yêu cầu hỗ trợ'), T('Kiểm tra kết nối mạng rồi thử lại.')); }
   function skel(n) { return PilotRows3 && PilotRows3.skeleton && n === 3 ? PilotRows3.skeleton : UI.skWrap(UI.skRows(n || 5)); }
   function photosHtml(list, small) {
     list = Array.isArray(list) ? list : [];
@@ -33,57 +35,59 @@
     }).join('') + '</div>';
   }
   function source(t) { return t.source === 'bot' ? 'từ chat bot' : 'từ app'; }
-  var NEW_BTN = '<div class="pb-new-btn"><a class="tn-btn tn-btn--soft" href="' + U3.href('/support/new') + '" data-go="/support/new">Tạo yêu cầu mới</a></div>';
+  var NEW_BTN = '<div class="pb-new-btn"><a class="tn-btn tn-btn--soft" href="' + U3.href('/support/new') + '" data-go="/support/new">' + esc(T('Tạo yêu cầu mới')) + '</a></div>';
 
   /* ---------------------------------------------------------------- /support: danh sách (A3, A4, A6, A7) */
   function mineRow(t) {
-    return U3.row({ to: '/support/' + encodeURIComponent(t.id), icon: icon(t.category), label: '#' + t.id + ' · ' + (t.category_name || ''),
+    return U3.row({ to: '/support/' + encodeURIComponent(t.id), icon: icon(t.category), label: '#' + t.id + ' · ' + T(t.category_name || ''),
       sub: when(t.updated_at || t.created_at) + ' · ' + (t.text || ''), pill: pill(t) });
   }
-  App.route('/support', 'Yêu cầu hỗ trợ', function (ctx) {
-    ctx.el.innerHTML = shell('<h1 class="v3-h1">Yêu cầu hỗ trợ của tôi</h1><div data-support-list></div>');
+  App.route('/support', T('Yêu cầu hỗ trợ'), function (ctx) {
+    ctx.el.innerHTML = shell('<h1 class="v3-h1">' + esc(T('Yêu cầu hỗ trợ của tôi')) + '</h1><div data-support-list></div>');
     UI.load(ctx.el.querySelector('[data-support-list]'), function () {
       return Promise.all([API.mySupport(), API.profile().catch(function () { return {}; })]);
     }, function (r) {
       var d = r[0]; if (r[1] && r[1].address) UI.setAddress(r[1].address);
       var list = d.items || [];
-      if (!list.length) return UI.emptyState('check', Xh() + ' chưa gửi yêu cầu nào', 'Cần hỏi hay gặp lỗi thì bấm Tạo yêu cầu mới, hoặc gõ /hotro trong chat bot.', NEW_BTN);
+      if (!list.length) return UI.emptyState('check', UI.addressText('__ADDRESS__ chưa gửi yêu cầu nào'), T('Cần hỏi hay gặp lỗi thì bấm Tạo yêu cầu mới, hoặc gõ /hotro trong chat bot.'), NEW_BTN);
       return NEW_BTN + UI.rows(list.map(mineRow));
-    }, { what: 'yêu cầu hỗ trợ', skeleton: skel(6), errorHtml: failure });
+    }, { what: T('yêu cầu hỗ trợ'), skeleton: skel(6), errorHtml: failure });
     return none();
   });
 
   /* ---------------------------------------------------------------- /support/new: chọn mục (A8) + form (A9-A14) */
-  App.route('/support/new', 'Tạo yêu cầu hỗ trợ', function (ctx) {
+  App.route('/support/new', T('Tạo yêu cầu hỗ trợ'), function (ctx) {
     var category = qv(ctx, 'cat'), meta = null, profile = {}, text = '', photos = [], busy = false, error = '', key = API.newKey();
-    ctx.el.innerHTML = shell('<h1 class="v3-h1">Tạo yêu cầu hỗ trợ</h1><div data-support-form></div><input type="file" accept="image/*" multiple hidden data-files>');
+    ctx.el.innerHTML = shell('<h1 class="v3-h1">' + esc(T('Tạo yêu cầu hỗ trợ')) + '</h1><div data-support-form></div><input type="file" accept="image/*" multiple hidden data-files>');
     var box = ctx.el.querySelector('[data-support-form]'), input = ctx.el.querySelector('[data-files]');
+    function limitText(n) { return UI.addressText('Hôm nay __ADDRESS__ đã gửi đủ {n} yêu cầu. Mai __ADDRESS__ gửi thêm được.').replace('{n}', n); }
+    function lostText() { return UI.addressText('Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.'); }
     function cats() { return (meta && meta.categories) || []; }
     function chosen() { var hit = null; cats().forEach(function (c) { if (c.key === category) hit = c; }); return hit; }
     function capped() { return meta && meta.today && Number(meta.today.sent) >= Number(meta.today.limit); }
     function photoHtml() {
       return photos.map(function (p, i) { return '<span class="pb-ph">' + (p.preview ? '<img src="' + esc(p.preview) + '" alt="">' : I.image(26)) +
-        '<button type="button" class="pb-ph__x" data-rm-photo="' + i + '" aria-label="Xóa ảnh">' + I.close(12) + '</button></span>'; }).join('') +
-        (photos.length < 3 ? '<button type="button" class="pb-ph pb-ph--add" data-add-photo>' + I.camera(22) + '<span>Thêm ảnh</span></button>' : '');
+        '<button type="button" class="pb-ph__x" data-rm-photo="' + i + '" aria-label="' + esc(T('Xóa ảnh')) + '">' + I.close(12) + '</button></span>'; }).join('') +
+        (photos.length < 3 ? '<button type="button" class="pb-ph pb-ph--add" data-add-photo>' + I.camera(22) + '<span>' + esc(T('Thêm ảnh')) + '</span></button>' : '');
     }
     function render() {
       if (!meta) return;
       if (meta.banned) category = 'khoa';
       var c = chosen();
       if (!c) {
-        box.innerHTML = '<p class="pb-lead">' + esc(Xh()) + ' cần hỗ trợ về việc gì?</p>' + UI.rows(cats().map(function (x) {
-          return U3.row({ to: '/support/new?cat=' + encodeURIComponent(x.key), icon: icon(x.key), label: x.name, sub: x.sub }); }));
+        box.innerHTML = '<p class="pb-lead">' + esc(UI.addressText('__ADDRESS__ cần hỗ trợ về việc gì?')) + '</p>' + UI.rows(cats().map(function (x) {
+          return U3.row({ to: '/support/new?cat=' + encodeURIComponent(x.key), icon: icon(x.key), label: T(x.name), sub: T(x.sub) }); }));
         App.refreshChrome(); return;
       }
-      var limitMsg = capped() ? 'Hôm nay ' + xh() + ' đã gửi đủ ' + meta.today.limit + ' yêu cầu. Mai ' + xh() + ' gửi thêm được.' : '';
+      var limitMsg = capped() ? limitText(meta.today.limit) : '';
       var msg = error || limitMsg;
-      box.innerHTML = '<div class="tn-fg"><div class="tn-fr"><button type="button" class="pb-chosen pb-task"' + (meta.banned ? ' disabled' : ' data-change-cat') + '><span class="tn-row__icon">' + I[icon(c.key)](22) + '</span><b>' + esc(c.name) + '</b>' + (meta.banned ? '' : '<span class="pb-chev">' + I.chevron(16) + '</span>') + '</button></div>' +
-        '<div class="tn-fr"><label class="tn-fr__lb" for="hs-text"><span>Nội dung</span></label><textarea id="hs-text" rows="4" maxlength="2000" placeholder="Ví dụ: gửi bài căn 2PN Hải Châu, bot đọc giá 8 triệu thành 80 triệu">' + esc(text) + '</textarea>' +
-        '<p class="tn-fr__hint">Ghi ' + esc(xh()) + ' đang làm gì và cần TrueNest giúp gì.</p></div>' +
-        '<div class="tn-fr"><div class="tn-fr__lb"><span>Ảnh chụp màn hình (tối đa 3)</span></div><div class="pb-photos">' + photoHtml() + '</div></div></div>' +
-        '<div class="pb-auto"><h3>Gửi kèm tự động</h3><ul><li><b>Mã môi giới</b><span>' + esc(meta.broker_id || '—') + '</span></li>' +
-        '<li><b>Màn đang mở</b><span>' + esc(PF.path()) + '</span></li><li><b>Tin bot gần nhất</b><span>—</span></li>' +
-        '<li><b>Phiên bản</b><span>' + esc(meta.version || '—') + '</span></li></ul></div>' +
+      box.innerHTML = '<div class="tn-fg"><div class="tn-fr"><button type="button" class="pb-chosen pb-task"' + (meta.banned ? ' disabled' : ' data-change-cat') + '><span class="tn-row__icon">' + I[icon(c.key)](22) + '</span><b>' + esc(T(c.name)) + '</b>' + (meta.banned ? '' : '<span class="pb-chev">' + I.chevron(16) + '</span>') + '</button></div>' +
+        '<div class="tn-fr"><label class="tn-fr__lb" for="hs-text"><span>' + esc(T('Nội dung')) + '</span></label><textarea id="hs-text" rows="4" maxlength="2000" placeholder="' + esc(T('Ví dụ: gửi bài căn 2PN Hải Châu, bot đọc giá 8 triệu thành 80 triệu')) + '">' + esc(text) + '</textarea>' +
+        '<p class="tn-fr__hint">' + esc(UI.addressText('Ghi __ADDRESS__ đang làm gì và cần TrueNest giúp gì.')) + '</p></div>' +
+        '<div class="tn-fr"><div class="tn-fr__lb"><span>' + esc(T('Ảnh chụp màn hình (tối đa 3)')) + '</span></div><div class="pb-photos">' + photoHtml() + '</div></div></div>' +
+        '<div class="pb-auto"><h3>' + esc(T('Gửi kèm tự động')) + '</h3><ul><li><b>' + esc(T('Mã môi giới')) + '</b><span>' + esc(meta.broker_id || '—') + '</span></li>' +
+        '<li><b>' + esc(T('Màn đang mở')) + '</b><span>' + esc(PF.path()) + '</span></li><li><b>' + esc(T('Tin bot gần nhất')) + '</b><span>—</span></li>' +
+        '<li><b>' + esc(T('Phiên bản')) + '</b><span>' + esc(meta.version || '—') + '</span></li></ul></div>' +
         (msg ? '<div class="pb-err" role="alert">' + I.alert(18) + '<span>' + esc(msg) + '</span></div>' : '');
       var area = box.querySelector('#hs-text');
       area.addEventListener('input', function () { text = area.value; if (error && error.indexOf('Hôm nay') !== 0) { /* giữ câu lỗi tới lần gửi sau */ } App.refreshChrome(); });
@@ -117,30 +121,30 @@
         if (e && (e.code === 'daily_limit' || e.status === 429)) {
           var n = (e.data && e.data.n) || (meta.today && meta.today.limit) || '';
           meta.today = { sent: n, limit: n };
-          error = 'Hôm nay ' + xh() + ' đã gửi đủ ' + n + ' yêu cầu. Mai ' + xh() + ' gửi thêm được.';
+          error = limitText(n);
         } else if (e && e.status === 400 && e.message) {
           error = e.message;
         } else {
-          error = 'Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, ' + xh() + ' bấm Gửi lại.';
+          error = lostText();
         }
         render();
       });
     }
     UI.load(box, function () { return Promise.all([API.supportMeta(), API.profile().catch(function () { return {}; })]); }, function (r) {
       meta = r[0]; profile = r[1] || {}; if (profile.address) UI.setAddress(profile.address); return '';
-    }, { what: 'yêu cầu hỗ trợ', skeleton: skel(4), errorHtml: failure, onData: render });
+    }, { what: T('yêu cầu hỗ trợ'), skeleton: skel(4), errorHtml: failure, onData: render });
     return { buttons: function () {
       if (!meta || !chosen()) return {};
-      var retry = error && error.indexOf('mất kết nối') > 0;
-      return { main: { text: retry ? 'Gửi lại' : 'Gửi yêu cầu', onClick: send, disabled: busy || text.trim().length < 5 || capped(), loading: busy } };
+      var retry = !!error && error === lostText();
+      return { main: { text: retry ? T('Gửi lại') : T('Gửi yêu cầu'), onClick: send, disabled: busy || text.trim().length < 5 || capped(), loading: busy } };
     } };
   });
 
   /* ---------------------------------------------------------------- /support/sent (A15) */
-  App.route('/support/sent', 'Yêu cầu hỗ trợ', function (ctx) {
+  App.route('/support/sent', T('Yêu cầu hỗ trợ'), function (ctx) {
     var id = qv(ctx, 'id');
-    ctx.el.innerHTML = shell(UI.msg('check', 'Đã gửi yêu cầu #' + esc(id), 'TrueNest sẽ trả lời qua bot và tại đây.',
-      '<a class="tn-btn tn-btn--soft" href="' + U3.href('/support/' + encodeURIComponent(id)) + '" data-go="/support/' + esc(id) + '">Xem yêu cầu</a>'));
+    ctx.el.innerHTML = shell(UI.msg('check', T('Đã gửi yêu cầu #{n}', { n: id }), T('TrueNest sẽ trả lời qua bot và tại đây.'),
+      '<a class="tn-btn tn-btn--soft" href="' + U3.href('/support/' + encodeURIComponent(id)) + '" data-go="/support/' + esc(id) + '">' + esc(T('Xem yêu cầu')) + '</a>'));
     return none();
   });
 

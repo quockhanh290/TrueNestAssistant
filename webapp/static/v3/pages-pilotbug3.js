@@ -3,6 +3,8 @@
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform;
   var UI = window.TrueNestUI, U3 = window.TrueNestUI3, PilotRows3 = window.PilotRows3, I = UI.ICON, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): chỉ màn «Đợt dùng thử đã kết thúc»; danh sách việc cần thử (đang trong đợt) để lượt sau. */
+  var T = UI.T || function (s) { return String(s); };
   function shell(inner, admin) { return '<div class="tn-page v3-page' + (admin ? ' v3-adm adm-brokers adm-pilot' : '') + ' pb">' + inner + '</div>'; }
   function failure(e, what) { return U3.failure(e, 'Không tải được ' + what, 'Kiểm tra kết nối mạng rồi thử lại.'); }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -19,8 +21,8 @@
 
   /* ---------------------------------------------------------------- Việc cần thử */
   function trialHtml(d) {
-    if (!d.on) return UI.msg('check', 'Đợt dùng thử đã kết thúc', 'Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường.',
-      '<a class="tn-btn tn-btn--soft" href="' + U3.href('/') + '" data-go="/">Về trang chính</a>');
+    if (!d.on) return UI.msg('check', T('Đợt dùng thử đã kết thúc'), T('Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường.'),
+      '<a class="tn-btn tn-btn--soft" href="' + U3.href('/') + '" data-go="/">' + esc(T('Về trang chính')) + '</a>');
     var todo = [], done = [], total = Number(d.total) || 15;
     (d.tasks || []).forEach(function (t, i) {
       var mark = { status: t.status || 'todo', count: t.count, first_at: t.first_at };
@@ -35,10 +37,10 @@
       (done.length ? '<div class="adm-brokers__sec">Đã làm · ' + done.length + '</div><div class="adm-brokers__card">' + done.join('') + '</div>' : '') +
       '<p class="pb-foot">Bạn không cần đánh dấu: làm xong là máy tự tích. Đã làm mà chưa được tích? <a href="' + U3.href('/support/new?cat=app') + '" data-go="/support/new?cat=app">Hỗ trợ ›</a></p>';
   }
-  App.route('/trial', 'Việc cần thử', function (ctx) {
-    ctx.el.innerHTML = shell('<h1 class="v3-h1">Việc cần thử</h1><div data-trial></div>', true);
+  App.route('/trial', T('Việc cần thử'), function (ctx) {
+    ctx.el.innerHTML = shell('<h1 class="v3-h1">' + esc(T('Việc cần thử')) + '</h1><div data-trial></div>', true);
     UI.load(ctx.el.querySelector('[data-trial]'), function () { return API.pilotMe(); }, trialHtml,
-      { what: 'việc cần thử', skeleton: PilotRows3.skeleton, errorHtml: function (e) { return U3.failure(e, 'Không tải được việc cần thử', 'Kiểm tra kết nối mạng rồi thử lại.'); } });
+      { what: T('việc cần thử'), skeleton: PilotRows3.skeleton, errorHtml: function (e) { return U3.failure(e, T('Không tải được việc cần thử'), T('Kiểm tra kết nối mạng rồi thử lại.')); } });
     ctx.el.addEventListener('click', function (e) {
       var action = e.target.closest('[data-pilot-action]'); if (!action) return;
       e.preventDefault(); e.stopPropagation(); PF.haptic.tap(); PF.close();

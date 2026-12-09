@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): khung chung + trạng thái «Không có phí quá hạn»; các trạng thái còn lại để lượt sau. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
 
   function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var IC = {
@@ -22,19 +24,19 @@
   function money(v) { var n = Math.round(Number(v) || 0); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫'; }
 
   function skeleton() {
-    return '<div class="v3-pay__sk" role="status" aria-label="Đang tải"><i style="height:30px;width:60%"></i><i style="height:18px;width:85%"></i>' +
+    return '<div class="v3-pay__sk" role="status" aria-label="' + esc(T('Đang tải')) + '"><i style="height:30px;width:60%"></i><i style="height:18px;width:85%"></i>' +
       '<i style="height:96px;border-radius:20px"></i><i style="height:150px;border-radius:20px"></i><i style="height:140px;border-radius:20px"></i></div>';
   }
   function center(ic, h, p, extra, role) {
     return '<div class="v3-pay__center"' + (role ? ' role="' + role + '"' : '') + '><div class="v3-pay__big">' + ic + '</div><h2>' + esc(h) + '</h2><p>' + esc(p) + '</p>' + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.', '', 'alert');
-    if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, 'phí cần thanh toán'));
-    return center(IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + IC.refresh + 'Thử lại</button>', 'alert');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, T('phí cần thanh toán')));
+    return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + IC.refresh + esc(T('Thử lại')) + '</button>', 'alert');
   }
 
-  App.route('/pay', 'Phí cần thanh toán', function (ctx) {
+  App.route('/pay', T('Phí cần thanh toán'), function (ctx) {
     var data = null, file = null, previewUrl = '', mode = 'form', errText = '', busy = false, handle;
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-pay" data-pay><div data-pay-box></div><input type="file" accept="image/*" hidden data-pay-file></div>';
     var box = ctx.el.querySelector('[data-pay-box]'), input = ctx.el.querySelector('[data-pay-file]');
@@ -89,7 +91,7 @@
         (data.enforced ? hint('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.') : '') : '</ol>');
     }
     function view() {
-      if (data.state === 'none') return center(IC.done, 'Không có phí quá hạn', 'Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.', '', 'status');
+      if (data.state === 'none') return center(IC.done, T('Không có phí quá hạn'), T('Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.'), '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
       var h = '';
       if (data.state === 'rejected' && !file) {
@@ -128,14 +130,14 @@
     });
 
     handle = UI.load(box, function () { return API.pay(); }, function (d) { data = d; return view(); }, {
-      what: 'phí cần thanh toán', skeleton: skeleton(), errorHtml: errorHtml,
+      what: T('phí cần thanh toán'), skeleton: skeleton(), errorHtml: errorHtml,
       onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); }
     });
 
     return {
       buttons: function () {
         if (!data) return {};
-        var home = { main: { text: 'Về trang chính', onClick: function () { App.go('/'); } } };
+        var home = { main: { text: T('Về trang chính'), onClick: function () { App.go('/'); } } };
         if (!(data.state === 'due' || data.state === 'rejected') || mode === 'sent') return home;
         if (mode === 'checking') return { main: { text: (UI.T ? UI.T('Đang gửi ảnh…') : 'Đang gửi ảnh…'), onClick: function () {}, loading: true, disabled: true } };
         if (mode === 'error') return { main: { text: 'Chọn ảnh khác', onClick: pick } };

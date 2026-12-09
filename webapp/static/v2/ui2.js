@@ -105,6 +105,7 @@
   function dmEn(d, m) { return String(+d) + ' ' + MONTHS_EN[+m - 1]; }
   /* Cau may chu ghep san dai tu/so/ngay/ten: nhan dang bang mau roi dung khuon T() (BROKER-EN nhom 4). Moi dong: [mau, khoa, ham lay tham so, ten tham so dem so it/nhieu]. */
   var SV_RULES = [
+    [/^Tối đa (\d+) tin mới mỗi giờ$/, 'Tối đa {n} tin mới mỗi giờ', function (m) { return { n: m[1] }; }],   /* quyền lợi gói (db/brokers.py): số theo cấu hình máy chủ */
     [/^Vượt ngân sách khoảng (.+)$/, 'Vượt ngân sách khoảng {amount}', function (m) { return { amount: moneyEn(m[1]) }; }],
     [/^đã gửi ngày (\d{2})\/(\d{2})$/, 'đã gửi ngày {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
     [/^đăng (\d{2})\/(\d{2})$/, 'đăng {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
@@ -1122,9 +1123,9 @@
     if (!(items || []).length) return '';
     return rows(items.map(function (b) {
       var sub = [];
-      if (!opts.hideListing && b.listing_title && b.listing_title !== '—') sub.push(b.listing_title);
-      if (b.preferred_date) sub.push('muốn xem ' + b.preferred_date);
-      if (b.created_at) sub.push('đặt ' + fmtDate(b.created_at));
+      if (!opts.hideListing && b.listing_title && b.listing_title !== '—') sub.push(titleText(b.listing_title));
+      if (b.preferred_date) sub.push(T('muốn xem {date}', { date: b.preferred_date }));
+      if (b.created_at) sub.push(T('đặt {date}', { date: dayShort(b.created_at) }));
       if (b.note) sub.push(b.note);
       return row({ avatar: b.name || 'Khách', label: b.name || 'Khách', sub: sub.join(' · '), pill: callBtn(b.phone, b.name) });
     }));

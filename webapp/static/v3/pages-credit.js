@@ -4,6 +4,8 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp;
   var PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): khung chung + trạng thái «Chưa mở nạp credit»; các trạng thái còn lại để lượt sau. */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
 
   var WORDS = {
     intro: 'Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = {gia} ₫. Credit không hết hạn.',
@@ -12,8 +14,8 @@
     pickSub: 'Chỉ 1 ảnh chụp màn hình giao dịch.',
     send: 'Gửi ảnh chuyển khoản',
     wait: 'Đã gửi ảnh chuyển khoản, chờ duyệt',
-    closed: 'Chưa mở nạp credit',
-    closedBody: 'Hiện TrueNest chưa mở quảng cáo căn ạ.'
+    closed: T('Chưa mở nạp credit'),
+    closedBody: T('Hiện TrueNest chưa mở quảng cáo căn ạ.')
   };
   function money(v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
@@ -25,19 +27,19 @@
     wifi: svg('<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.5-2.8M19 12.5a10 10 0 00-3-2M2 8.8a15 15 0 015-3M22 8.8A15 15 0 0011 5"/><path d="M12 20h.01"/>', 30)
   };
   function skeleton() {
-    return '<div class="v3-pay__sk" role="status" aria-label="Đang tải"><i style="height:30px;width:70%"></i><i style="height:60px"></i><i style="height:150px"></i><i style="height:130px"></i></div>';
+    return '<div class="v3-pay__sk" role="status" aria-label="' + esc(T('Đang tải')) + '"><i style="height:30px;width:70%"></i><i style="height:60px"></i><i style="height:150px"></i><i style="height:130px"></i></div>';
   }
   function center(ic, title, text, extra, role) {
     return '<div class="v3-pay__center"' + (role ? ' role="' + role + '"' : '') + '><div class="v3-pay__big">' + ic + '</div><h2>' + esc(title) + '</h2>' +
       (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.', '', 'alert');
-    if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, 'credit quảng cáo'));
-    return center(IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button type="button" class="tn-btn v3-pay__retry" data-retry>Thử lại</button>', 'alert');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, T('credit quảng cáo')));
+    return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + esc(T('Thử lại')) + '</button>', 'alert');
   }
 
-  App.route('/credit', 'Nạp credit quảng cáo', function (ctx) {
+  App.route('/credit', T('Nạp credit quảng cáo'), function (ctx) {
     var data = null, selected = 0, file = null, busy = false, sent = null, handle;
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-pay" data-credit><div data-credit-box></div><input type="file" accept="image/jpeg,image/png,image/webp" hidden data-credit-file></div>';
     var box = ctx.el.querySelector('[data-credit-box]'), input = ctx.el.querySelector('[data-credit-file]');
@@ -75,8 +77,8 @@
     function view() {
       var pending = sent || (data && data.pending);
       if (pending) return waiting(pending);
-      if (data.closed_reason) return center(IC.lock, WORDS.closed, data.closed_reason === 'paysafe' ? '' : WORDS.closedBody, '<button type="button" class="tn-btn tn-btn--soft v3-credit__home" data-home>Về trang chính</button>', 'status');
-      return '<h1 class="sr-only">Nạp credit quảng cáo</h1><p class="v3-pay__sub">' + esc(WORDS.intro.replace('{gia}', money(data.price_vnd))) + '</p>' + choices() + transfer() + picker();
+      if (data.closed_reason) return center(IC.lock, WORDS.closed, data.closed_reason === 'paysafe' ? '' : WORDS.closedBody, '<button type="button" class="tn-btn tn-btn--soft v3-credit__home" data-home>' + esc(T('Về trang chính')) + '</button>', 'status');
+      return '<h1 class="sr-only">' + esc(T('Nạp credit quảng cáo')) + '</h1><p class="v3-pay__sub">' + esc(WORDS.intro.replace('{gia}', money(data.price_vnd))) + '</p>' + choices() + transfer() + picker();
     }
     function pick() { if (busy) return; PF.haptic.tap(); input.value = ''; input.click(); }
     function send() {
@@ -103,12 +105,12 @@
       data = d;
       if (!selected && d.options && d.options.length) selected = d.options[0].amount_vnd;
       return view();
-    }, { what: 'credit quảng cáo', skeleton: skeleton(), errorHtml: errorHtml,
+    }, { what: T('credit quảng cáo'), skeleton: skeleton(), errorHtml: errorHtml,
       onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); } });
     return {
       buttons: function () {
         if (!data) return {};
-        if (sent || data.pending) return { main: { text: 'Về trang chính', onClick: function () { App.go('/'); } } };
+        if (sent || data.pending) return { main: { text: T('Về trang chính'), onClick: function () { App.go('/'); } } };
         if (data.closed_reason) return {};
         return { main: { text: busy ? 'Đang gửi ảnh…' : WORDS.send, onClick: send, loading: busy, disabled: busy || !file } };
       }

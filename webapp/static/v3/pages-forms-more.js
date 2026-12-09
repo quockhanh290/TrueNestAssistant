@@ -5,6 +5,7 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms,
     F3 = window.TrueNestForms3, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  var TN = UI.TN || function (x, n) { return String(x).replace('{n}', n); };
   var T = UI.T || function (x) { return x; }, TK = UI.TK || function (x) { return x; }, SV = UI.sv || function (x) { return x; }, EN = !!(UI.lang && UI.lang() === 'en');   /* BROKER-EN nhóm 5 */
   function numFmt(n) { return EN ? Number(n).toLocaleString('en-US') : F.fmtNum(n); }
   var s = F3.s, money = F3.money, today = F3.today, preLabels = F3.preLabels, validateRoutePrefill = F3.validateRoutePrefill;
@@ -214,11 +215,19 @@
 
   /* ---------------------------------------------------------------- F8 /profile/edit */
   /* PUT /api/profile mỗi lần một trường: một ô sai không chặn các ô đúng; error_vi của máy chủ hiện nguyên văn cạnh ô. */
-  App.route('/profile/edit', 'Sửa hồ sơ', function (ctx) {
+  /* BROKER-EN lượt 2: nhãn, chữ mờ, gợi ý dịch lúc vẽ; giá trị gửi lên (tên trường, anh/chị) giữ nguyên. */
+  function trProfile(secs) {
+    secs.forEach(function (sec) {
+      sec.title = T(sec.title);
+      sec.fields.forEach(function (f) { if (f.label) f.label = T(f.label); if (f.hint) f.hint = T(f.hint); });
+    });
+    return secs;
+  }
+  App.route('/profile/edit', T('Sửa hồ sơ'), function (ctx) {
     var m = F3.mount(ctx);
     return F3.create(m, {
-      polish: true, title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true, dirtyLine: true,
-      sections: [
+      polish: true, title: T('Sửa hồ sơ'), mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true, dirtyLine: true,
+      sections: trProfile([
         { title: 'Tên và cách xưng hô', fields: [
           { name: 'name', label: 'Tên hiển thị', type: 'text', required: true, maxlength: 50 },
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
@@ -226,10 +235,10 @@
           { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: '0905 123 456' },
           { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Để trống ô này để bỏ số Zalo.' },
           { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'facebook.com/ten' }] }
-      ],
+      ]),
       load: function () {
         return API.profile().then(function (p) {
-          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang giới thiệu căn gửi khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
+          return { sub: T('Tên, số điện thoại và Zalo hiện trên trang giới thiệu căn gửi khách.'), values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
       /* V3FIX 27/11: ô Zalo để trống = bỏ số Zalo. Máy chủ (db/brokers.update_broker_contact) nhận lệnh xoá là chữ "xoa"
@@ -260,9 +269,9 @@
         });
       },
       renderDone: function (res) {
-        return F.doneCard('check', 'green', 'Đã lưu hồ sơ', 'Đã cập nhật ' + res.saved.length + ' mục.');
+        return F.doneCard('check', 'green', T('Đã lưu hồ sơ'), esc(TN('Đã cập nhật {n} mục.', res.saved.length)));
       },
-      doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
+      doneButtons: function () { return { main: { text: T('Xong'), onClick: function () { App.back(); } } }; }
     });
   });
 })();

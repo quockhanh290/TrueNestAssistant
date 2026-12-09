@@ -5,6 +5,13 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
+  /* BROKER-EN lượt 2 (Khanh duyệt 09/12): Bài đăng sẵn + danh sách Mẫu tin nhắn. Chữ qua T()/TN(); thân mẫu có sẵn lấy bản Anh từ máy chủ (?lang=en). */
+  var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
+  var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
+  var TK = UI.TK || function (vi, key, o) { return T(vi, o); };
+  var EN = !!(UI.lang && UI.lang() === 'en');
+  /* Tên mẫu có sẵn: khoá «tên|template» (một số tên trùng chữ với câu khác); mẫu tự đặt giữ nguyên. */
+  function tplName(it) { var t = it.title || it.name; return it.builtin ? TK(t, t + '|template') : t; }
 
   /* ---------- tiện ích ---------- */
   var BLANK_RE = /\[[^\[\]]+\]/g;
@@ -18,7 +25,7 @@
   function detailPath(key) { return '/tools/templates/' + encodeURIComponent(key); }
   function blankPill(text) {
     var n = blanksOf(text).length;
-    return n ? UI.pill('Còn ' + n + ' chỗ cần điền', 'rented') : UI.pill('Sẵn sàng gửi', 'open', 'check');
+    return n ? UI.pill(TN('Còn {n} chỗ cần điền', n), 'rented') : UI.pill(T('Sẵn sàng gửi'), 'open', 'check');
   }
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
   function goLink(path, label, cls) { return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
@@ -26,10 +33,10 @@
     if (ok) {
       PF.haptic.success();
       var n = blanksOf(text).length;
-      UI.toast(n ? 'Đã sao chép. Còn ' + n + ' chỗ cần điền.' : 'Đã sao chép');
+      UI.toast(n ? TN('Đã sao chép. Còn {n} chỗ cần điền.', n) : T('Đã sao chép'));
     } else {
       PF.haptic.error();
-      UI.toast('Không sao chép tự động được. Nhấn giữ vào chữ để sao chép.');
+      UI.toast(T('Không sao chép tự động được. Nhấn giữ vào chữ để sao chép.'));
     }
   }
   function sameCtx(a, b) { return a.client_id === b.client_id && a.listing_id === b.listing_id; }
@@ -44,54 +51,54 @@
     var cl = c && c.client, li = c && c.listing, o = { btn: 'data-ctx', chev: true };
     if (!c && (st.client_id || st.listing_id)) {
       o.icon = 'user'; o.acc = 'blue';
-      o.label = 'Điền cho: khách hoặc căn đã chọn';
-      o.sub = 'Chưa tải được. Bấm Thử lại ở dưới.';
+      o.label = T('Điền cho: khách hoặc căn đã chọn');
+      o.sub = T('Chưa tải được. Bấm Thử lại ở dưới.');
     } else if (cl) {
-      o.avatar = cl.name || 'Khách';
-      o.label = 'Điền cho: ' + (cl.name || 'Khách') + (li ? ' · ' + li.label : '');
-      o.sub = li ? (c.listing_source === 'last_viewed' ? 'Căn khách xem gần nhất' : 'Căn đã chọn') : 'Khách chưa xem căn nào. Giá, khu vực, số phòng để [ ]';
+      o.avatar = cl.name || T('Khách');
+      o.label = T('Điền cho: {name}', { name: (cl.name || T('Khách')) + (li ? ' · ' + UI.reqText(li.label) : '') });
+      o.sub = li ? (c.listing_source === 'last_viewed' ? T('Căn khách xem gần nhất') : TK('Căn đã chọn', 'Căn đã chọn|fill')) : T('Khách chưa xem căn nào. Giá, khu vực, số phòng để [ ]');
     } else if (li) {
       o.icon = 'building'; o.acc = 'orange';
-      o.label = 'Điền cho: ' + li.label;
-      o.sub = 'Chưa chọn khách. Tên khách để [ ]';
+      o.label = T('Điền cho: {name}', { name: UI.reqText(li.label) });
+      o.sub = T('Chưa chọn khách. Tên khách để [ ]');
     } else if (st.client_id) {
       o.icon = 'alert'; o.acc = 'red';
-      o.label = 'Không tìm thấy khách này';
-      o.sub = 'Chỗ cần điền sẽ để [ ]. Bấm để chọn lại.';
+      o.label = T('Không tìm thấy khách này');
+      o.sub = T('Chỗ cần điền sẽ để [ ]. Bấm để chọn lại.');
     } else {
       o.icon = 'user'; o.acc = 'blue';
-      o.label = 'Chưa chọn khách';
-      o.sub = 'Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn.';
+      o.label = T('Chưa chọn khách');
+      o.sub = T('Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn.');
     }
     return U3.row(o);
   }
 
   /* ---------- bảng chọn khách / căn (từ dưới lên) ---------- */
   function pickContext(st, done) {
-    UI.sheet('Điền cho', function (body, sh) {
+    UI.sheet(T('Điền cho'), function (body, sh) {
       var tab = 'client', seq = 0, timer = null;
       function tabs() {
         return '<div class="v3-wrap" role="tablist">' +
-          UI.chip('Khách', { on: tab === 'client', attrs: 'role="tab" aria-selected="' + (tab === 'client') + '" data-tab="client"' }) +
-          UI.chip('Căn', { on: tab === 'listing', attrs: 'role="tab" aria-selected="' + (tab === 'listing') + '" data-tab="listing"' }) + '</div>';
+          UI.chip(T('Khách'), { on: tab === 'client', attrs: 'role="tab" aria-selected="' + (tab === 'client') + '" data-tab="client"' }) +
+          UI.chip(T('Căn'), { on: tab === 'listing', attrs: 'role="tab" aria-selected="' + (tab === 'listing') + '" data-tab="listing"' }) + '</div>';
       }
       function paintClients(pane) {
         UI.load(pane, function () { return API.clients(); }, function (data) {
           var cs = data.clients || [];
           if (!cs.length) return '';
-          var h = st.client_id ? U3.row({ btn: 'data-pc=""', icon: 'close', danger: true, label: 'Không chọn khách', sub: 'Tên khách để [ ]' }) : '';
+          var h = st.client_id ? U3.row({ btn: 'data-pc=""', icon: 'close', danger: true, label: T('Không chọn khách'), sub: T('Tên khách để [ ]') }) : '';
           h += cs.map(function (c) {
-            return U3.row({ btn: 'data-pc="' + esc(c.id) + '" data-pn="' + esc(c.name || '') + '"', avatar: c.name || 'Khách', label: c.name || 'Khách', sub: clean(c.req_summary),
-              pill: c.id === st.client_id ? UI.pill('Đang chọn', 'soon') : '' });
+            return U3.row({ btn: 'data-pc="' + esc(c.id) + '" data-pn="' + esc(c.name || '') + '"', avatar: c.name || T('Khách'), label: c.name || T('Khách'), sub: UI.reqText(clean(c.req_summary)),
+              pill: c.id === st.client_id ? UI.pill(T('Đang chọn'), 'soon') : '' });
           }).join('');
           return UI.rows([h]);
         }, {
-          what: 'danh sách khách', skeleton: UI.skRows(4, 'av'), errorHtml: U3.loadError('danh sách khách'),
-          empty: UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách trước, rồi quay lại chọn.', goLink('/clients/new', I.plus(16) + 'Thêm khách', 'tn-btn'))
+          what: T('danh sách khách'), skeleton: UI.skRows(4, 'av'), errorHtml: U3.loadError(T('danh sách khách')),
+          empty: UI.emptyState('users', T('Chưa có khách nào'), T('Thêm khách trước, rồi quay lại chọn.'), goLink('/clients/new', I.plus(16) + esc(T('Thêm khách')), 'tn-btn'))
         });
       }
       function paintListings(pane) {
-        pane.innerHTML = '<label class="tn-search">' + I.search(18) + '<input type="search" placeholder="Tìm theo tên, khu vực…" aria-label="Tìm căn" autocomplete="off" data-q></label><div data-res class="v3-gap"></div>';
+        pane.innerHTML = '<label class="tn-search">' + I.search(18) + '<input type="search" placeholder="' + esc(T('Tìm theo tên, khu vực…')) + '" aria-label="' + esc(T('Tìm căn')) + '" autocomplete="off" data-q></label><div data-res class="v3-gap"></div>';
         var res = pane.querySelector('[data-res]'), q = pane.querySelector('[data-q]');
         function run() {
           var my = ++seq;
@@ -99,15 +106,15 @@
           API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
             if (my !== seq) return;
             var items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; });
-            var h = st.listing_id ? UI.rows([U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' })]) : '';
+            var h = st.listing_id ? UI.rows([U3.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: T('Không chọn căn'), sub: T('Dùng căn khách xem gần nhất') })]) : '';
             /* LISTPICK 07/12: dòng căn của Quản lý căn (ảnh, 3 hàng chữ, giá, trạng thái); chạm một dòng = chọn căn đó. */
             h += items.length ? '<div class="v3-lst">' + items.map(function (l) {
               return window.TrueNestV3Rows.pick(l, l.id === st.listing_id, false).replace(' data-pick="', ' data-pl="');
             }).join('') + '</div>' : '';
-            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q.value.trim() ? T('Thử đổi từ khoá.') : T('Thêm căn trước, rồi quay lại chọn.'));
           }, function (e) {
             if (my !== seq) return;
-            res.innerHTML = U3.fix(UI.errorState(e, 'danh sách căn'));
+            res.innerHTML = U3.fix(UI.errorState(e, T('danh sách căn')));
           });
         }
         q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 300); });
@@ -154,12 +161,12 @@
     var photo = UI.listingPhoto({ id: p.listing_id, photos: p.cover ? [{ id: 'cover', web_url: p.cover, thumbnail: p.cover }] : [], photo_count: 0 }, 'tn-ph', UI.listingStatus({ status: p.status, confirmed_at: p.confirmed_at }), true);
     var price = UI.fmtPrice(p.price_vnd) || clean(p.price);
     var tags = langs.length ? '<span class="tn-pp__langs">' + langs.map(function (l, i) { return '<span class="tn-tg' + (i === 0 ? ' tn-tg--hl' : '') + '">' + esc(LANG_TAG[l] || String(l).toUpperCase()) + '</span>'; }).join('') + '</span>'
-      : '<span class="tn-pp__langs"><span class="tn-tg tn-tg--warn">Chưa có bài</span></span>';
+      : '<span class="tn-pp__langs"><span class="tn-tg tn-tg--warn">' + esc(T('Chưa có bài')) + '</span></span>';
     var prev = p.vi_text ? '<span class="v3-pp__prev">' + esc(p.vi_text) + '</span>' : '';
-    var act = p.vi_text ? '<button type="button" class="tn-btn tn-btn--soft" data-copy="' + esc(p.listing_id) + '">' + I.link(16) + 'Sao chép bài tiếng Việt</button>' : '';   /* chưa có bài: chạm cả thẻ mở màn Bài đăng để tạo */
+    var act = p.vi_text ? '<button type="button" class="tn-btn tn-btn--soft" data-copy="' + esc(p.listing_id) + '">' + I.link(16) + esc(T('Sao chép bài tiếng Việt')) + '</button>' : '';   /* chưa có bài: chạm cả thẻ mở màn Bài đăng để tạo */
     return '<article class="tn-card tn-sh tn-pp v3-pp"><a class="tn-pk__main" href="' + U3.href(path + '/post') + '" data-go="' + esc(path) + '/post">' + photo +
-      '<span class="tn-pk__b">' + (price ? '<span class="tn-price">' + esc(price) + ' <small>/tháng</small></span>' : '<span class="tn-price tn-price--none">Chưa có giá</span>') +
-      '<span class="tn-pk__t">' + esc(clean(p.title) || 'Căn chưa có tiêu đề') + '</span>' +
+      '<span class="tn-pk__b">' + (price ? '<span class="tn-price">' + esc(price) + ' <small>' + esc(T('/tháng')) + '</small></span>' : '<span class="tn-price tn-price--none">' + esc(T('Chưa có giá')) + '</span>') +
+      '<span class="tn-pk__t">' + esc(UI.titleText(clean(p.title)) || T('Căn chưa có tiêu đề')) + '</span>' +
       (p.district ? '<span class="tn-pk__f">' + I.pin(12) + esc(p.district) + '</span>' : '') + tags + '</span></a>' + prev +
       (act ? '<div class="tn-sh__act tn-sh__act--1">' + act + '</div>' : '') + '</article>';
   }
@@ -167,18 +174,18 @@
     var one = '<div class="tn-card tn-sh tn-pp"><div class="tn-pk__main">' + UI.sb('88px', 88, 'border-radius:10px;flex:none') + '<span class="tn-pk__b">' + UI.sb('40%', 20) + UI.sb('80%', 14) + UI.sb('50%', 12) + '</span></div>' + UI.sb('100%', 36) + '</div>';
     return UI.skWrap('<div class="tn-list">' + one + one + one + '</div>');
   }
-  App.route('/tools/marketing', 'Bài đăng sẵn', function (ctx) {
+  App.route('/tools/marketing', T('Bài đăng sẵn'), function (ctx) {
     var items = [], filter = 'all', body;
-    ctx.el.innerHTML = U3.page('Bài đăng sẵn', '<div data-body></div>');
+    ctx.el.innerHTML = U3.page(T('Bài đăng sẵn'), '<div data-body></div>');
     body = ctx.el.querySelector('[data-body]');
     function view() {
       var withText = items.filter(function (p) { return p.vi_text; }).length;
-      var chips = [['all', 'Tất cả', items.length], ['has', 'Đã có bài', withText], ['none', 'Chưa có bài', items.length - withText]];
+      var chips = [['all', T('Tất cả'), items.length], ['has', T('Đã có bài'), withText], ['none', T('Chưa có bài'), items.length - withText]];
       var shown = items.filter(function (p) { return filter === 'all' || (filter === 'has' ? !!p.vi_text : !p.vi_text); });
-      return '<div class="v3-seg" role="tablist" aria-label="Lọc bài đăng">' + chips.map(function (c) {
+      return '<div class="v3-seg" role="tablist" aria-label="' + esc(T('Lọc bài đăng')) + '">' + chips.map(function (c) {
         return '<button type="button" role="tab" data-filter="' + c[0] + '" aria-selected="' + (filter === c[0] ? 'true' : 'false') + '">' + c[1] + ' ' + c[2] + '</button>';
       }).join('') + '</div>' +
-        '<div class="v3-count"><span><b>' + shown.length + ' căn</b> · ' + withText + ' đã có bài tiếng Việt</span></div>' +
+        '<div class="v3-count"><span><b>' + TN('{n} căn', shown.length) + '</b>' + esc(' · ' + T('{n} đã có bài tiếng Việt', { n: withText })) + '</span></div>' +
         '<div class="tn-list">' + shown.map(postCard).join('') + '</div>';
     }
     UI.load(body, function () { return API.posts(); }, function (d) {
@@ -186,9 +193,9 @@
       if (!items.length) return '';
       return view();
     }, {
-      what: 'bài đăng sẵn', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng sẵn'),
-      empty: UI.emptyState('image', 'Chưa có căn nào để lên bài', 'Bài đăng chỉ có cho các căn đang cho thuê của ' + UI.address() + '. Thêm căn, rồi tạo bài đăng cho căn đó.',
-        goLink('/listings', 'Mở danh sách căn', 'tn-btn'))
+      what: T('bài đăng sẵn'), skeleton: postSkeleton(), errorHtml: U3.loadError(T('bài đăng sẵn')),
+      empty: UI.emptyState('image', T('Chưa có căn nào để lên bài'), UI.addressText('Bài đăng chỉ có cho các căn đang cho thuê của __ADDRESS__. Thêm căn, rồi tạo bài đăng cho căn đó.'),
+        goLink('/listings', esc(T('Mở danh sách căn')), 'tn-btn'))
     });
     ctx.el.addEventListener('click', function (ev) {
       var fl = ev.target.closest('[data-filter]');
@@ -198,8 +205,8 @@
       if (!it || !it.vi_text) return;
       PF.haptic.tap();
       PF.copyText(it.vi_text).then(function (ok) {
-        if (ok) { PF.haptic.success(); UI.toast('Đã sao chép bài đăng'); }
-        else { PF.haptic.error(); UI.toast('Không sao chép tự động được. Mở bài đăng rồi nhấn giữ vào chữ để sao chép.'); }
+        if (ok) { PF.haptic.success(); UI.toast(T('Đã sao chép bài đăng')); }
+        else { PF.haptic.error(); UI.toast(T('Không sao chép tự động được. Mở bài đăng rồi nhấn giữ vào chữ để sao chép.')); }
       });
     });
     return { buttons: function () { return {}; } };
@@ -210,29 +217,29 @@
     // Khanh 08/11: giữ nút Sao chép trên từng dòng như một ngoại lệ đã duyệt.
     return '<div class="tn-rowx v3-tp">' +
       '<a class="tn-row" href="' + U3.href(detailPath(it.key)) + '" data-open="' + esc(it.key) + '">' + UI.tile('doc', it.builtin ? 'orange' : 'teal', 36, 20) +
-      '<span class="tn-row__lb"><b>' + esc(it.title || it.name) + '</b><span class="tn-row__sub v3-tp__prev">' + hl(it.filled) + '</span>' +
+      '<span class="tn-row__lb"><b>' + esc(tplName(it)) + '</b><span class="tn-row__sub v3-tp__prev">' + hl(it.filled) + '</span>' +
       '<span class="v3-tp__pill">' + blankPill(it.filled) + '</span></span></a>' +
-      '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm v3-tp__copy" data-copy="' + esc(it.key) + '" aria-label="Sao chép mẫu ' + esc(it.title || it.name) + '">Sao chép</button></div>';
+      '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm v3-tp__copy" data-copy="' + esc(it.key) + '" aria-label="' + esc(T('Sao chép mẫu {name}', { name: tplName(it) })) + '">' + esc(T('Sao chép')) + '</button></div>';
   }
-  App.route('/tools/templates', 'Mẫu tin nhắn', function (ctx) {
+  App.route('/tools/templates', T('Mẫu tin nhắn'), function (ctx) {
     var pre = F.take(ctx.path), q = ctx.query || {};
     var st = { client_id: pre.client_id || q.client || '', listing_id: pre.listing_id || q.listing || '' };
     var data = null, loader;
-    ctx.el.innerHTML = U3.page('Mẫu tin nhắn', '<div data-body></div>');
-    loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id); }, function (d) {
+    ctx.el.innerHTML = U3.page(T('Mẫu tin nhắn'), '<div data-body></div>');
+    loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id, EN ? 'en' : undefined); }, function (d) {
       var items = d.items || [], mine = items.filter(function (x) { return !x.builtin; }), builtin = items.filter(function (x) { return x.builtin; });
       var lim = d.limits || {}, full = lim.custom_max && lim.custom_count >= lim.custom_max;
       var h = '<div class="tn-rows v3-grp">' + ctxRow(d.context, st) + '</div>';
       /* V3FIX 27/11 (mẫu T3: nút + thấy ngay khung đầu): lối Thêm mẫu ở đầu nhóm đầu tiên, không phải cuộn qua 8 mẫu có sẵn. */
-      h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', '+ Thêm mẫu'))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
-      h += UI.sec('Mẫu của ' + UI.address(), '<span class="tn-sec__n">' + mine.length + '</span>');
+      h += UI.sec(T('Mẫu có sẵn'), '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', T('+ Thêm mẫu')))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
+      h += UI.sec(UI.addressText('Mẫu của __ADDRESS__'), '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += '<div class="tn-rows v3-grp">' + mine.map(listRow).join('') + '</div>';
       else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + '</div>';   /* DUPBTN 07/12: nút + Thêm mẫu ở đầu nhóm đầu đã đủ, bỏ nút trùng trong khối rỗng. */
-      if (mine.length && !full) h += '<p class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</p>';
-      if (full) h += '<p class="tn-hint v3-gap">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.</p>';
+      if (mine.length && !full) h += '<p class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + esc(T('Thêm mẫu')), 'tn-btn tn-btn--soft tn-btn--sm') + '</p>';
+      if (full) h += '<p class="tn-hint v3-gap">' + esc(T('Đã đủ {n} mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.', { n: lim.custom_max })) + '</p>';
       return h;
     }, {
-      what: 'danh sách mẫu', skeleton: plainSkeleton(4), errorHtml: U3.loadError('danh sách mẫu'),
+      what: T('danh sách mẫu'), skeleton: plainSkeleton(4), errorHtml: U3.loadError(T('danh sách mẫu')),
       onData: function (d) { data = d; }
     });
     ctx.el.addEventListener('click', function (ev) {

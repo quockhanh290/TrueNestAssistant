@@ -331,7 +331,7 @@ def test_generated_js_matches_python_table():
 def test_every_english_text_keeps_the_same_placeholders():
     assert broker_text.EN, "bang EN rong"
     bad = [k for k, v in broker_text.EN.items()
-           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", "").replace("Sông Hàn", ""))]   # Sông Hàn = tên riêng toà nhà (g3b #176)
+           if broker_text.placeholders(k) != broker_text.placeholders(v) or not v.strip() or VI.search(v.replace("đ", "").replace("Sông Hàn", "").replace("sơn trà", ""))]   # Sông Hàn = tên riêng toà nhà (g3b #176); «2pn sơn trà» = từ khoá mẫu gõ vào bot (l2-4 mục 2)
     assert not bad, bad[:10]
 
 
@@ -596,7 +596,7 @@ def test_mutation_missing_group3_entry_shows_vietnamese(tmp_path, en_table, monk
 G4_EXPECT = {
     "/clients": ("Clients", "Deals and commission", "Message templates", "Active searches", "following", "Urgent clients", "contact soon", "7 clients",
                  "1 with a viewing", "Record transaction", "Add client", "2 beds or 3 beds Hai Chau ~12.5M", "Listings sent", "Awaiting viewing time",
-                 "Viewing set", "Negotiating", "Contract signed", "Closed (cancelled / rented)", "Booked via share page · Sunrise Tower", "viewing "),
+                 "Viewing set", "Negotiating", "Contract signed", "Closed (cancelled / rented)", "Booked via listing page · Sunrise Tower", "viewing "),
     "/clients/c1": ("Budget / month", "10M – 15M", "2 beds or 3 beds", "Townhouse", "25 Dec", "3 months", "Pets", "Yes",
                     "High floor · Floor 5 or higher · Foreigners welcome · Has an EV", "Post to agent network", "+1 more", "General feedback: tot",
                     "2 listings", "Other contacts", "Preferred buildings", "Excluded buildings", "Message templates", "Cancel client", "Call"),
@@ -1509,3 +1509,270 @@ def test_hub_vietnamese_request_summary_keeps_property_type(tmp_path, en_table):
     t = _text(render_with(tmp_path, "/", "data", en_table(), _hub_type_replies(), prefs={})["html"])
     for want in ("2PN Son Tra 12tr-18tr căn hộ", "3PN Nhà Bè khoảng 15tr nhà nguyên căn", "Studio Hai Chau 5tr phòng"):
         assert want in t, "%r khong co (tieng Viet): %s" % (want, t[:2000])
+
+
+# ----------------------------------------------------------------------------- Lượt 2 (09/12): Hồ sơ, Hỗ trợ, Trợ giúp, Mẫu tin, Tiếp thị, Đã chia sẻ, Thanh toán...
+# Bảng duyệt nguyên văn 09/12 (l2-2..l2-8). Nhãn do máy chủ gửi (tên mục hỗ trợ, trạng thái, tên mẫu có sẵn) để tiếng Việt thật vì app dịch lúc vẽ;
+# chữ người dùng (tên, địa danh, nội dung mẫu tự đặt) viết không dấu như các nhóm trước.
+sys.path.insert(0, str(ROOT))
+from db import support as _support  # noqa: E402
+
+L2_PAGES = ("pilot-rows3.js", "pages-support.js", "pages-forms-tools.js", "pages-tools3.js", "pages-shares.js", "pages-pay.js", "pages-credit.js",
+            "pages-pilotbug3.js", "pages-terms.js")
+_L2_SUPPORT = {"items": [{"id": 5, "category": "dang_can", "category_name": "Đăng căn và ảnh", "status_key": "new", "status_name": "Mới",
+                          "text": "photo missing", "created_at": 1796000000, "updated_at": 1796000000, "source": "app"},
+                         {"id": 4, "category": "goi", "category_name": "Gói, phí và thanh toán", "status_key": "replied", "status_name": "Đã trả lời",
+                          "text": "invoice", "created_at": 1795000000, "updated_at": 1795500000, "source": "bot"}]}
+_L2_META = {"categories": [{"key": k, "name": n, "sub": s} for k, n, s in _support.CATEGORIES], "today": {"sent": 0, "limit": 10},
+            "banned": False, "broker_id": "123456", "version": "1.2.3"}
+_L2_TPL = {"items": [
+    {"key": "greet", "builtin": True, "name": "👋 Chào khách mới", "title": "Chào khách mới", "content": "Hi {client_name}!", "lang": "en", "langs": ["vi", "en"],
+     "filled": "Hi [client name]! I'm Alex, a rental agent in Da Nang.", "blanks": ["[client name]"]},
+    {"key": "negotiate", "builtin": True, "name": "🤝 Thương lượng", "title": "Thương lượng", "content": "x", "lang": "en", "langs": ["vi", "en"],
+     "filled": "The landlord's current price is 12M/month.", "blanks": []},
+    {"key": "t9", "id": "t9", "builtin": False, "name": "Nhac lich", "title": "Nhac lich", "content": "Nhac lich xem", "lang": "vi", "langs": ["vi"],
+     "filled": "Nhac lich xem nha", "blanks": []}],
+    "context": {"client": None, "listing": None, "default_lang": "vi", "lang_requested": None}, "limits": {"custom_count": 1, "custom_max": 10}}
+_L2_POSTS = {"items": [{"listing_id": 1, "title": "3PN · My Khe Horizon", "status": "submitted", "price_vnd": 12000000, "district": "Son Tra", "langs": ["vi"], "vi_text": "Bai dang"},
+                       {"listing_id": 2, "title": "Nhà 3PN · Le Quang Dao", "status": "submitted", "price_vnd": 9000000, "district": "Ngu Hanh Son", "langs": [], "vi_text": ""}]}
+_L2_SHARES = {"shares": [{"token": "tok1", "client_name": "Tran Minh Khoa", "listing_count": 3, "view_count": 5, "booking_count": 1, "created_at": 1796000000},
+                         {"token": "tok2", "client_name": "", "title": "", "listing_count": 1, "view_count": 1, "booking_count": 0, "expired": True, "created_at": 1795000000}]}
+_L2_BOOK = {"items": [{"name": "Tran Minh Khoa", "phone": "0900000001", "preferred_date": "12/12", "created_at": 1796000000, "listing_title": "2PN · Sunrise Tower"}]}
+L2_REPLIES = dict(ASCII_REPLIES, **{
+    "/api/support": _L2_SUPPORT, "/api/support/meta": _L2_META, "/api/templates": _L2_TPL, "/api/posts": _L2_POSTS,
+    "/api/shares": _L2_SHARES, "/api/share-bookings": _L2_BOOK, "/api/pay": {"state": "none", "count": 0, "deals": []},
+    "/api/credit": {"closed_reason": "closed", "options": []}, "/api/pilot/me": {"on": False},
+    "/api/legal": {"title": "Terms of use", "sections": []}})
+L2_EXPECT = {
+    "/profile/edit": ["Name and form of address", "Display name", "Form of address", "Leave this blank to remove your Zalo number.",
+                      "Your name, phone number and Zalo appear on the listing pages you send to clients.", "Contact", "Phone number"],
+    "/support": ["My support requests", "Posting listings and photos", "Plans, fees and payment", "New request", "Replied"],
+    "/support/new": ["What do you need help with?", "Posting listings and photos", "Report a bad match or a missed match", "Daisy bot gives wrong answers or stays silent",
+                     "Zalo / WhatsApp bridge", "Wrong numbers, wrong text, blank screen, button doesn't work", "Other questions or feedback", "Doesn't fit the options above"],
+    "/support/new?cat=dang_can": ["Sent automatically", "Agent ID", "Current screen", "Screenshots (up to 3)", "Say what you were doing and what you need TrueNest to help with."],
+    "/support/sent?id=5": ["Request #5 sent", "TrueNest will reply through the bot and here.", "View request"],
+    "/tools/templates": ["Ready-made templates", "Greet a new client", "Negotiate the price", "Your templates", "I'm Alex, a rental agent in Da Nang.", "1 blank to fill in",
+                         "Ready to send", "No client selected", "Blanks stay as [ ]. Tap to pick a client or a listing.", "Copy template Greet a new client", "+ Add template"],
+    "/tools/templates/new": ["Template name", "Content", "Insert a blank", "Client name", "Your name", "Rooms", "Area", "Price", "Time", "Date", "Preview",
+                             "The template text will appear here.", "Insert Client name"],
+    "/tools/marketing": ["Has a post", "No post yet", "Filter posts", "2 listings", "1 with a Vietnamese post", "3 beds · My Khe Horizon"],
+    "/shares": ["Views", "1 booking from a client", "Open", "Expired", "5 views", "Clients who booked a viewing from a listing page", "Filter listing pages"],
+    "/pay": ["No overdue fees", "Nothing is overdue by more than 7 days. Keep posting listings as usual."],
+    "/credit": ["Top-ups aren't open yet", "Listing ads aren't available yet."],
+    "/trial": ["The trial has ended", "Thanks for trying TrueNest. All features keep working as normal."],
+    "/terms/tos": ["Terms of use"], "/terms/privacy": ["Privacy policy"],
+}
+L2_VI = {  # tiếng Việt không đổi chữ nào
+    "/profile/edit": ["Tên và cách xưng hô", "Tên hiển thị", "Cách xưng hô", "Để trống ô này để bỏ số Zalo."],
+    "/support": ["Yêu cầu hỗ trợ của tôi", "Đăng căn và ảnh", "Tạo yêu cầu mới", "Đã trả lời"],
+    "/support/new": ["cần hỗ trợ về việc gì?", "Bot Daisy trả lời sai hoặc im lặng", "Không thuộc các mục trên"],
+    "/support/new?cat=dang_can": ["Gửi kèm tự động", "Mã môi giới", "Màn đang mở", "Ảnh chụp màn hình (tối đa 3)"],
+    "/support/sent?id=5": ["Đã gửi yêu cầu #5", "TrueNest sẽ trả lời qua bot và tại đây.", "Xem yêu cầu"],
+    "/tools/templates": ["Mẫu có sẵn", "Chào khách mới", "Thương lượng", "Còn 1 chỗ cần điền", "Sẵn sàng gửi", "Chưa chọn khách", "+ Thêm mẫu", "Sao chép mẫu Chào khách mới"],
+    "/tools/templates/new": ["Tên mẫu", "Chèn chỗ cần điền", "Tên khách", "Số phòng", "Xem trước", "Nội dung mẫu sẽ hiện ở đây."],
+    "/tools/marketing": ["Đã có bài", "Chưa có bài", "Lọc bài đăng", "2 căn", "1 đã có bài tiếng Việt", "3PN · My Khe Horizon"],
+    "/shares": ["Lượt xem", "1 đặt lịch từ khách", "Hết hạn", "5 lượt xem", "Khách đặt xem qua trang giới thiệu căn"],
+    "/pay": ["Không có phí quá hạn", "Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường."],
+    "/credit": ["Chưa mở nạp credit", "Hiện TrueNest chưa mở quảng cáo căn ạ."],
+    "/trial": ["Đợt dùng thử đã kết thúc", "Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường."],
+    "/terms/tos": ["Điều khoản sử dụng"], "/terms/privacy": ["Chính sách quyền riêng tư"],
+}
+L2_SCREENS = sorted(L2_EXPECT)
+L2_LOCKED = ["/profile", "/profile/notifications", "/profile/upgrade", "/help", "/help/all"]   # trong pages-settings.js (đang khoá): xem test xfail bên dưới
+
+
+def run_l2(tmp_path, path, mode="data", lang="en", replies=None, table=None, clicks=None):
+    sc = scripts(table if table is not None else (en_table_file(tmp_path) if lang == "en" else None))
+    sc = sc + [str(n1.V3 / n) for n in L2_PAGES if (n1.V3 / n).is_file()]
+    res = n1.run(tmp_path, sc, path=path, mode=mode, replies=replies or L2_REPLIES, prefs={"tn3.lang": "en"} if lang == "en" else {},
+                 clicks=clicks, name="l2_%s_%s_%s" % (lang, path, mode))
+    assert not res.get("error"), res.get("error", "")[:1500]
+    return res
+
+
+def en_table_file(tmp_path):
+    f = Path(tmp_path) / "i18n-en-l2.js"
+    f.write_text(broker_text.js_source(), encoding="utf-8")
+    return str(f)
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2_SCREENS)
+@pytest.mark.parametrize("mode", MODES)
+def test_l2_english_screen_has_no_vietnamese_in_every_state(tmp_path, path, mode):
+    res = run_l2(tmp_path, path, mode)
+    assert res["html"], "man khong ve gi"
+    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị")]   # chip xưng hô: giữ «Anh/Chị» (Khanh 09/12)
+    assert not left, "%s [%s] con chu Viet: %s" % (path, mode, left[:15])
+    assert not sorted({t for t in visible(res["html"]) if VN_PRICE.search(t)}), path
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2_SCREENS)
+def test_l2_english_content_is_translated(tmp_path, path):
+    t = " | ".join(visible(run_l2(tmp_path, path)["html"]))
+    for want in L2_EXPECT[path]:
+        assert want in t, "%s thieu %r trong: %s" % (path, want, t[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2_SCREENS)
+def test_l2_vietnamese_unchanged(tmp_path, path):
+    t = " | ".join(visible(run_l2(tmp_path, path, lang="vi")["html"]))
+    for want in L2_VI[path]:
+        assert want in t, "%s (vi) thieu %r trong: %s" % (path, want, t[:2500])
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2_support_empty_list_and_cap_message(tmp_path):
+    empty = dict(L2_REPLIES, **{"/api/support": {"items": []}})
+    t = " | ".join(visible(run_l2(tmp_path, "/support", replies=empty)["html"]))
+    assert "No requests yet" in t and "Have a question or run into a problem? Tap New request, or type /hotro in the bot chat." in t
+    capped = dict(L2_REPLIES, **{"/api/support/meta": dict(_L2_META, today={"sent": 10, "limit": 10})})
+    t = " | ".join(visible(run_l2(tmp_path, "/support/new?cat=dang_can", replies=capped)["html"]))
+    assert "You've sent 10 requests today, the daily limit. You can send more tomorrow." in t
+    vi = " | ".join(visible(run_l2(tmp_path, "/support/new?cat=dang_can", replies=capped, lang="vi")["html"]))
+    assert "Hôm nay " in vi and " đã gửi đủ 10 yêu cầu. Mai " in vi
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_l2_templates_list_asks_server_for_english_bodies_only_in_english():
+    src = (ROOT / "webapp" / "static" / "v3" / "pages-tools3.js").read_text(encoding="utf-8")
+    assert "API.templates(st.client_id, st.listing_id, EN ? 'en' : undefined)" in src
+    api = (ROOT / "webapp" / "static" / "v2" / "api2.js").read_text(encoding="utf-8")
+    assert "templates: function (clientId, listingId, lang)" in api
+    server = (ROOT / "webapp" / "server.py").read_text(encoding="utf-8")
+    assert 'r.q.get("lang")' in server and "list_templates_api" in server
+
+
+def test_l2_template_names_listing_page_and_premium_sentences_have_keys():
+    for k in ("Chào khách mới", "Báo giá", "Hẹn xem nhà", "Thương lượng", "Hỏi sau khi xem", "Chốt / giữ chỗ", "Căn đã có người thuê", "Nhắn lại khách im lặng"):
+        assert (k + "|template") in broker_text.EN, k
+    assert broker_text.EN["Thương lượng|template"] == "Negotiate the price" and broker_text.EN["Thương lượng"] == "Negotiable"
+    assert broker_text.EN["Đặt lịch qua trang giới thiệu căn"] == "Booked via listing page"
+    assert broker_text.EN["Đặt lịch qua trang giới thiệu căn · {home}"] == "Booked via listing page · {home}"
+    assert "share page" not in " ".join(v for k, v in broker_text.EN.items() if "trang giới thiệu căn" in k)
+    assert "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium." in broker_text.EN
+    assert "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest." in broker_text.EN
+
+
+def test_l2_every_server_sentence_of_help_page_support_and_plans_has_a_key():
+    """Chữ máy chủ gửi lên: danh mục hỗ trợ, quyền lợi gói, trang Hướng dẫn: khoá EN = chữ Việt nguyên văn."""
+    from account import help_commands as hc
+    miss = []
+    for k, n, s in _support.CATEGORIES:
+        miss += [x for x in (n, s) if x not in broker_text.EN]
+    miss += [v for v in _support.STATUS_NAME.values() if v not in broker_text.EN]
+    for g, cmds in hc.GROUPS:
+        for c in cmds:
+            if c["text"] not in broker_text.EN:
+                miss.append(c["text"])
+    for d in hc.MODES.values():
+        miss += [x for x in [d["title"]] + d["steps"] + [d.get("limit", "")] if x and x not in broker_text.EN and (x + "|help") not in broker_text.EN]
+    assert not miss, miss
+
+
+def test_l2_every_literal_in_the_changed_files_has_an_english_entry():
+    root = ROOT / "webapp" / "static" / "v3"
+    miss = []
+    for name in ("pages-support.js", "pages-tools3.js", "pages-forms-tools.js", "pages-shares.js", "pages-pay.js", "pages-credit.js", "pages-pilotbug3.js", "pages-forms-more.js"):
+        src = (root / name).read_text(encoding="utf-8")
+        for m in re.finditer(r"(?<![A-Za-z_.])(?:T|TN|TK|UI\.addressText)\(\s*'((?:[^'\\\n]|\\.)*)'", src):
+            key = m.group(1).replace("\\'", "'")
+            if VI.search(key) and key not in broker_text.EN and key.replace("__ADDRESS__", "") not in broker_text.EN:
+                miss.append((name, key))
+    assert not miss, miss[:12]
+
+
+@n1.needs_node
+@pytest.mark.timeout(60)
+@pytest.mark.parametrize("path,key", [("/credit", "Chưa mở nạp credit"), ("/pay", "Không có phí quá hạn"), ("/support/sent?id=5", "Xem yêu cầu"),
+                                      ("/shares", "Lọc trang giới thiệu căn"), ("/tools/templates", "Mẫu có sẵn")])
+def test_l2_mutation_missing_entry_shows_vietnamese(tmp_path, monkeypatch, path, key):
+    """Pha thử: bỏ một khoá khỏi bảng -> màn lộ chữ Việt (cổng thật sự bắt được)."""
+    assert key in broker_text.EN
+    monkeypatch.delitem(broker_text.EN, key)
+    assert key in " | ".join(visible(run_l2(tmp_path, path, table=en_table_file(tmp_path))["html"]))
+
+
+# Hồ sơ, Thông báo, Nâng cấp gói, Hướng dẫn nằm trong pages-settings.js (đang bị phiên khác khoá). Bản vá đã soạn ở ngoài kho
+# (đặt đường dẫn vào biến môi trường L2_SETTINGS_PATCHED để thử); chưa đặt thì bốn màn này xfail.
+import os  # noqa: E402
+from account import help_commands as _hc  # noqa: E402
+_L2_SETTINGS = os.environ.get("L2_SETTINGS_PATCHED", "")
+_L2_PLANS = {"tier": "premium", "tier_expires_at": 4000000000, "trial_available": False, "safe_mode": False, "trials": {"xbroker_match": {"remaining": 2, "limit": 3}},
+             "plans": [{"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn tổng số tin quản lý", "Quản lý nguồn nhà và khách hàng", "Gợi ý căn phù hợp với từng khách",
+                                                                      "Gửi tin qua Zalo và WhatsApp", "Soạn tin tiếng Việt và tiếng Anh", "Tối đa 10 tin mới mỗi giờ"], "note_vi": "", "transfer_info": ""},
+                       {"tier": "premium", "price_vnd": 199000, "benefits_vi": ["Toàn bộ tính năng gói Miễn phí", "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí",
+                                                                                 "Tìm kiếm bằng ngôn ngữ tự nhiên", "Liên môi giới không giới hạn", "Tối đa 30 tin mới mỗi giờ"],
+                        "note_vi": "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest.", "transfer_info": ""}]}
+_L2_NOTIFY = {"prefs": [{"key": k, "label": lab, "enabled": True} for k, lab in [
+    ("notify_match", "Khách khớp căn đang có"), ("notify_booking", "Khách đặt lịch"), ("notify_viewing", "Nhắc lịch xem"), ("notify_followup", "Nhắc việc tồn (khách, tin cũ)"),
+    ("notify_quality", "Chất lượng tin"), ("notify_trial", "Lượt thử và hạn gói"), ("notify_digest", "Bản tin sáng, trưa, tối"), ("notify_pilot", "Nhắc việc dùng thử"),
+    ("notify_news", "Tính năng mới của TrueNest")]], "quiet": {"mode": "off"}}
+_L2_PROFILE = dict(ASCII_REPLIES["/api/profile"], tier="premium", tier_expires_at=1796000000, phone="0900000101", score=82, completeness=95, freshness=60,
+                   stats={"active_listings": 4, "total_listings": 7, "rented_listings": 2})
+L2_SETTINGS_REPLIES = dict(L2_REPLIES, **{"/api/profile": _L2_PROFILE, "/api/premium/status": _L2_PLANS, "/api/notify/prefs": _L2_NOTIFY,
+                                          "/api/referral": {"invited": 2, "qualified": 1, "needed": 3, "link": "https://t.me/x"}, "/api/help": _hc.help_payload()})
+L2_SETTINGS_EXPECT = {
+    "/profile": ["Premium plan", "· until", "of 7 listings", "Listings rented", "closed", "Trust score", "Listing completeness (60%)", "Listing freshness (40%)",
+                 "Refer friends", "Invite friends to TrueNest", "Invited 2 · 1/3 qualified", "Account", "Edit profile", "Upgrade your plan",
+                 "Name, phone number, Zalo, Facebook, form of address", "Get more benefits for your account"],
+    "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Viewing bookings", "Viewing reminders",
+                               "Overdue reminders (clients, old listings)", "Listing quality", "Free tries and plan expiry", "Morning, noon and evening digests", "Trial reminders",
+                               "New TrueNest features", "Quiet hours", "Off", "Custom", "Times are in Vietnam time.", "Notifications are sent as messages from the bot in Telegram."],
+    "/profile/upgrade": ["Current plan: Premium · until", "Unlimited total listings to manage", "Up to 10 new listings per hour", "Up to 30 new listings per hour", "per month",
+                         "Everything in the Free plan", "Priority over Free plan agents for clients from TrueNest", "Natural-language search", "Unlimited agent network",
+                         "The Premium plan does not include client referrals from the TrueNest system.", "Payment is made in advance for 30-day periods.",
+                         "Your free tries", "Upgrade requests are approved manually by an admin after the bank transfer is received.", "Current plan"],
+    "/help": ["Add a listing: forward or paste a message", "Add the bot to a Telegram group", "Zalo and WhatsApp bridge", "Send to clients with the mini app",
+              "Book a viewing", "Keep listings fresh", "Coming soon", "All commands"],
+    "/help/all": ["Tap a command to copy it, then paste it into the chat box. The right column shows where to type it.", "Clients and viewings", "Type in Zalo / WhatsApp",
+                  "Account and more", "Pick one of your 5 newest listings to edit a posted listing.", "See the 5 most recent listing pages you've sent to clients.",
+                  "Another name for /hotro."],
+}
+
+
+@pytest.mark.skipif(not _L2_SETTINGS, reason="pages-settings.js đang bị khoá: chưa nối bản vá chữ Anh (đặt L2_SETTINGS_PATCHED để thử)")
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", sorted(L2_SETTINGS_EXPECT))
+def test_l2_settings_screens_english_with_patched_file(tmp_path, path):
+    table = en_table_file(tmp_path)
+    sc = [x if Path(x).name != "pages-settings.js" else _L2_SETTINGS for x in scripts(table)] + [str(n1.V3 / n) for n in L2_PAGES if (n1.V3 / n).is_file()]
+    for mode in MODES:
+        res = n1.run(tmp_path, sc, path=path, mode=mode, replies=L2_SETTINGS_REPLIES, prefs={"tn3.lang": "en"}, name="l2s_%s_%s" % (path, mode))
+        assert not res.get("error"), res.get("error", "")[:1500]
+        left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị") and "2pn sơn trà" not in t]   # từ khoá mẫu gõ vào bot giữ nguyên (l2-4 mục 2)
+        assert not left, "%s [%s] con chu Viet: %s" % (path, mode, left[:15])
+        if mode == "data":
+            text = " | ".join(visible(res["html"]))
+            for want in L2_SETTINGS_EXPECT[path]:
+                assert want in text, "%s thieu %r trong: %s" % (path, want, text[:2500])
+
+
+@pytest.mark.xfail(reason="pages-settings.js đang bị phiên khác khoá: Hồ sơ, Thông báo, Nâng cấp gói, Hướng dẫn chờ gói chữ vào tệp đó (khoá EN đã có sẵn)", strict=False)
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", L2_LOCKED)
+def test_l2_locked_settings_screens_english(tmp_path, path):
+    res = run_l2(tmp_path, path, replies=L2_SETTINGS_REPLIES)
+    left = [t for t in vietnamese_left(res["html"]) if t not in ("Anh", "Chị")]
+    assert not left, "%s con chu Viet: %s" % (path, left[:15])
+
+
+@pytest.mark.skipif(not _L2_SETTINGS, reason="chưa nối bản vá pages-settings.js")
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("path", sorted(L2_SETTINGS_EXPECT))
+def test_l2_settings_patch_leaves_vietnamese_identical(tmp_path, path):
+    base = scripts(None) + [str(n1.V3 / n) for n in L2_PAGES if (n1.V3 / n).is_file()]
+    patched = [x if Path(x).name != "pages-settings.js" else _L2_SETTINGS for x in base]
+    a = n1.run(tmp_path, base, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_a_%s" % path)
+    b = n1.run(tmp_path, patched, path=path, mode="data", replies=L2_SETTINGS_REPLIES, prefs={}, name="l2v_b_%s" % path)
+    assert " | ".join(visible(a["html"])) == " | ".join(visible(b["html"]))
