@@ -96,6 +96,12 @@ def create_from_app(tg_id, changes, now):
     if errors:
         return {"ok": False, "reason": "invalid", "errors": errors, "lang": lang,
                 "text": rules._edit_text("edit_invalid", lang)}
+    verdict = None
+    if patch.get("free_text"):                 # RFREE: judged once when the text is sent with the new request
+        verdict = rules.free_text_verdict(patch["free_text"], tg_id, lang)
+        if verdict.get("error"):
+            return {"ok": False, "reason": "invalid", "errors": [verdict["error"]], "lang": lang,
+                    "text": rules._edit_text("edit_invalid", lang)}
     fields = dict(base)
     for alias, key in (("budget_min", "min_price"), ("budget_max", "max_price"), ("bedroom_options", "accepted_bedrooms")):
         if key in patch:
@@ -103,6 +109,8 @@ def create_from_app(tg_id, changes, now):
     if "max_price" in patch:
         fields.pop("budget_approx", None)
     fields.update(patch)
+    if verdict is not None:
+        rules.free_text.apply(fields, patch["free_text"], verdict, chips_set=set(patch))
     if "accepted_bedrooms" in patch:
         fields["bedrooms"] = rules._bedroom_scalar(patch["accepted_bedrooms"])
     if patch.get("areas"):
