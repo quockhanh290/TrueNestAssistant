@@ -50,13 +50,25 @@ def test_rows_of_one_broker_keep_order_and_never_overlap_while_lanes_rotate(lane
 
 
 def test_lone_broker_is_not_slowed_by_rotation(lane_db, monkeypatch):
+    # Đo 09/12 trên Windows: 10 dòng tốn ~0,7 s dù không có chờ nào của làn: sleep(0,02) thật ra ~0,031 s
+    # (đồng hồ 15,6 ms) và mỗi dòng có ~41 ms SQLite (claim + is_blocked + mark_sent, mỗi cái một kết nối +
+    # commit ~8 ms) => ngưỡng tuyệt đối 0,6 s đo sai chi phí ổ đĩa. Nên so với chính đường gửi đó khi TẮT
+    # nhường lượt (đối chứng): nhường lượt không được thêm đáng kể so với đối chứng.
     fm = lane_db
-    for k in range(10):
-        _queue("bridge_forward", BROKERS[0], k + 1)
-    rec = Recorder(delay=0.02)
-    _install(fm, monkeypatch, rec)
-    t0 = time.perf_counter()
-    asyncio.run(fm.send_bridge_outbox(None))
-    took = time.perf_counter() - t0
+
+    def run(uid):
+        for k in range(10):
+            _queue("bridge_forward", uid, k + 1)
+        rec = Recorder(delay=0.02)
+        _install(fm, monkeypatch, rec)
+        t0 = time.perf_counter()
+        asyncio.run(fm.send_bridge_outbox(None))
+        return time.perf_counter() - t0, rec
+
+    with monkeypatch.context() as m:
+        m.setattr(fm, "_others_waiting", lambda key: False)
+        control, crec = run(BROKERS[1])
+    assert crec.order(BROKERS[1]) == list(range(1, 11))
+    took, rec = run(BROKERS[0])
     assert rec.order(BROKERS[0]) == list(range(1, 11))
-    assert took < 0.6, took          # 10 × 0,02 s, không thêm chờ giữa các dòng
+    assert took < control * 1.3 + 0.1, (took, control)   # không thêm chờ giữa các dòng
