@@ -54,7 +54,14 @@
     var canMap = typeof API.renterNearMap === 'function' && typeof API.renterNearRead === 'function';
     var canLocate = !!(PF.canLocate && PF.canLocate() && PF.getLocation);
     if (o.value) state.pin = { x: o.value.x, y: o.value.y, near: o.value, lat: o.value.lat, lon: o.value.lon };
-    function say(msg, bad) { state.msg = msg; state.bad = !!bad; paint(); }
+    function say(msg, bad) {
+      state.msg = msg; state.bad = !!bad;
+      /* RENTMAP-FIX2 09/12: chi doi dong thong bao tai cho; ve lai ca o (innerHTML) thi ban do Google bi go ra gan lai moi lan. */
+      var el = host.querySelector ? host.querySelector('[data-near-msg]') : null;
+      if (!el) { paint(); return; }
+      el.textContent = state.msg || (state.pin ? '' : t('near_unpinned'));
+      el.className = 'r3-near__msg' + (state.bad ? ' r3-near__msg--bad' : '');
+    }
     function fail(error, key) {
       if (error && error.status === 401) { if (o.onSession) o.onSession(error); return; }
       say((error && error.data && error.data.text) || t(key || 'edit_error_network'), true);
@@ -118,13 +125,19 @@
         }
         if (G) go();
         else {
-          var s = root.document.createElement('script'); s.src = '/static/v3/gmap-near.js'; s.onload = go; s.onerror = useStatic;
+          var s = root.document.createElement('script'); var lazy = root.document.querySelector('meta[name="tn-lazy-gmap-near"]'); s.src = (lazy && lazy.content) || '/static/v3/gmap-near.js'; s.onload = go; s.onerror = useStatic;
           root.document.head.appendChild(s);
         }
       }, function (error) { if (alive && error && error.status === 401 && o.onSession) o.onSession(error); else if (alive) useStatic(); });
     }
     function read(point) {
       var mine = ++seq;
+      /* RENTMAP-FIX2 09/12: ghim + vong hien ngay, khong cho may chu. Diem moi: chua khung lai, may chu tra diem lam tron thi
+       * attachGm ve lai + khung. Chi doi ban kinh (cung diem): khung ngay, may chu tra cung diem thi khong ve lai. */
+      if (gm) {
+        var same = !!(state.pin && state.pin.lat === point.lat && state.pin.lon === point.lon);
+        gm.setPin(point.lat, point.lon, state.km * 1000, same); gmKey = [point.lat, point.lon, state.km].join('|');
+      }
       say(t('edit_loading') || '', false);
       API.renterNearRead({ lat: point.lat, lon: point.lon, radius_km: state.km }).then(function (res) {
         if (!alive || mine !== seq) return;
@@ -132,7 +145,7 @@
         state.msg = t('near_pinned').replace('[[km]]', kmLabel(state.km, lang)); state.bad = false; state.results = [];
         if (PF.haptic && PF.haptic.success) PF.haptic.success();
         o.onPick(res.near, res.areas || [], res.frame); paint();
-      }, function (error) { if (alive && mine === seq) fail(error, 'near_outside'); });
+      }, function (error) { if (alive && mine === seq) { fail(error, 'near_outside'); gmKey = null; attachGm(); } });
     }
     function radius(km) { state.km = km; if (state.pin && state.pin.lat != null) read(state.pin); else paint(); }
     host.addEventListener('click', function (e) {
