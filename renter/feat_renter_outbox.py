@@ -26,7 +26,7 @@ VN = ZoneInfo("Asia/Ho_Chi_Minh")
 # Notices sent as HTML: their copy carries <b>button names</b> (RENTERCOPY 07/12); every slot is escaped by renter_text.get.
 HTML_KINDS = frozenset((renter_prep.EVENING_KIND, renter_prep.SOON_KIND, "notice:proposals", "notice:times_sent",
                         "notice:booked", "notice:viewing_changed", "notice:declined", "notice:broker_silent",
-                        "notice:round_full", "notice:expired"))
+                        "notice:round_full", "notice:expired", "notice:request_created_web"))
 def _at(value, lang="vi"):
     return renter_text.stamp_text(dt.datetime.fromtimestamp(float(value or 0), VN), lang)
 
@@ -110,6 +110,9 @@ def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
     kind = row["kind"]
+    if kind == "notice:request_created_web":      # RCREATE: the request made in the mini app, shown as the bot's saved card
+        from renter.feat_renter import _saved_view
+        return _saved_view(request["id"], lang)
     if kind == "notice:askq_answer":
         from renter import renter_askq
         content = renter_askq.notice_content(payload.get("qid"))

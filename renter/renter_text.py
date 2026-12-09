@@ -215,7 +215,7 @@ _ZH = {
     "ai_limit": "智能读取次数已用完，现使用标准读取。",
     "edit_note_temp": "请现在确认完整内容。以后要修改，请关闭并新建需求（七天最多三个）。", "edit_note_miniapp": "请现在确认完整内容，以后可在小程序修改。",
     "btn_post": "确认", "btn_edit": "重新填写", "btn_cancel": "取消操作", "btn_close": "关闭需求", "btn_close_yes": "确认关闭", "btn_close_no": "继续保留",
-    "btn_studio": "单间公寓", "btn_mode_text": "自己填写", "btn_mode_ask": "回答问题", "btn_done": "完成选择", "unit_million": "百万",
+    "btn_studio": "单间公寓", "btn_mode_text": "写下需求", "btn_mode_ask": "回答问题", "btn_done": "完成选择", "unit_million": "百万",
 }
 
 _KO = {
@@ -236,7 +236,7 @@ _KO = {
     "ai_limit": "스마트 읽기 한도를 모두 사용해 기본 읽기를 적용했습니다.",
     "edit_note_temp": "지금 내용을 확정해 주세요. 나중에 바꾸려면 닫고 새 요청을 만드세요(7일에 최대 3개).", "edit_note_miniapp": "지금 내용을 확정해 주세요. 나중에 미니 앱에서 수정할 수 있습니다.",
     "btn_post": "확인하기", "btn_edit": "다시 쓰기", "btn_cancel": "취소하기", "btn_close": "요청 닫기", "btn_close_yes": "네, 닫기", "btn_close_no": "아니요, 유지",
-    "btn_studio": "원룸", "btn_mode_text": "직접 작성", "btn_mode_ask": "질문에 답하기", "btn_done": "선택 완료", "unit_million": "백만",
+    "btn_studio": "원룸", "btn_mode_text": "요청 작성", "btn_mode_ask": "질문에 답하기", "btn_done": "선택 완료", "unit_million": "백만",
 }
 
 _EDIT_EN = {
@@ -275,7 +275,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Commercial space", "edit_property_house": "House",
         "edit_property_room": "Room", "edit_property_studio": "Studio",
         "edit_property_villa": "Villa", "edit_bedroom_studio": "Studio",
-        "edit_bedroom_4plus": "4 or more",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Could not save", "edit_form_error_generic": "Please try again.",
     },
     "vi": {
@@ -311,7 +311,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Mặt bằng", "edit_property_house": "Nhà",
         "edit_property_room": "Phòng", "edit_property_studio": "Căn studio",
         "edit_property_villa": "Biệt thự", "edit_bedroom_studio": "Studio",
-        "edit_bedroom_4plus": "Từ 4 phòng",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Chưa lưu được", "edit_form_error_generic": "Vui lòng thử lại.",
     },
     "ru": {
@@ -347,7 +347,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Коммерческое", "edit_property_house": "Дом",
         "edit_property_room": "Комната", "edit_property_studio": "Студия",
         "edit_property_villa": "Вилла", "edit_bedroom_studio": "Студия",
-        "edit_bedroom_4plus": "4 и более",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Не удалось сохранить", "edit_form_error_generic": "Попробуйте снова.",
     },
     "zh": {
@@ -375,7 +375,7 @@ _EDIT_TRANSLATIONS = {
         "edit_retry": "重试", "edit_property_any": "不限类型", "edit_property_apartment": "公寓",
         "edit_property_commercial": "商业用房", "edit_property_house": "住宅",
         "edit_property_room": "单间", "edit_property_studio": "开间", "edit_property_villa": "别墅",
-        "edit_bedroom_studio": "开间", "edit_bedroom_4plus": "4 间以上",
+        "edit_bedroom_studio": "开间", "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "无法保存", "edit_form_error_generic": "请重试。",
     },
     "ko": {
@@ -404,7 +404,7 @@ _EDIT_TRANSLATIONS = {
         "edit_retry": "다시 시도", "edit_property_any": "유형 무관", "edit_property_apartment": "아파트",
         "edit_property_commercial": "상가", "edit_property_house": "주택", "edit_property_room": "방",
         "edit_property_studio": "원룸", "edit_property_villa": "빌라",
-        "edit_bedroom_studio": "원룸", "edit_bedroom_4plus": "4개 이상",
+        "edit_bedroom_studio": "원룸", "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "저장하지 못했습니다", "edit_form_error_generic": "다시 시도해 주세요.",
     },
 }
@@ -3864,7 +3864,7 @@ _COPY0707 = {
                     "Số điện thoại của [[you]] chỉ được chia sẻ sau khi môi giới xác nhận giờ xem.\n\n"
                     "[[You]] muốn nói nhu cầu theo cách nào?",
         "choose_lang": "[[You]] dùng ngôn ngữ nào? / Which language do you prefer?",
-        "btn_mode_text": "Viết một tin (nhanh nhất)", "btn_mode_ask": "Mình hỏi, [[you]] chọn",
+        "btn_mode_text": "Viết yêu cầu", "btn_mode_ask": "Mình hỏi, [[you]] chọn",
         "ask_text": "[[You]] viết nhu cầu thuê trong một tin, bằng tiếng Việt, English, Русский, 中文 hay 한국어 đều được. "
                     "Càng chi tiết, căn gửi tới càng sát; thiếu gì mình sẽ hỏi thêm. Ví dụ: \"Căn hộ 2PN ở Sơn Trà, "
                     "tối đa 15 triệu, đủ nội thất, vào ở đầu tháng 1, thuê 12 tháng, có nuôi chó nhỏ, gần biển, yên tĩnh.\"",
@@ -3952,7 +3952,7 @@ _COPY0707 = {
                     "phone number is shared only after an agent confirms a viewing time.\n\n"
                     "How would you like to tell me what you need?",
         "choose_lang": "Which language do you prefer?",
-        "btn_mode_text": "Write one message (fastest)", "btn_mode_ask": "I ask, you tap",
+        "btn_mode_text": "Write your request", "btn_mode_ask": "I ask, you tap",
         "ask_text": "Write your rental request in one message, in any of Vietnamese, English, Russian, Chinese or Korean. "
                     "The more detail, the closer the homes; if something is missing I'll ask. For example: \"2-bedroom "
                     "apartment in Son Tra, up to 15 million, fully furnished, move in early January, 12-month lease, I "
@@ -4309,3 +4309,134 @@ _EN.update(_RENTMAP_APP["en"])
 _VI.update({kind: _renter_vi(value) for kind, value in _RENTMAP_APP["vi"].items()})
 for _lang in ("ru", "zh", "ko"):
     _TEXT[_lang].update(_RENTMAP_APP[_lang])
+
+
+# BEDS4 (Khanh 09/12): "4+" opens a second row "at least N bedrooms" (4 / 5 / 6 / 7+). vi + en approved word for word;
+# ru / zh / ko are DRAFTS (see side-session-notes/bedrooms-4plus-09-12/text-5lang.md) and wait for review.
+# [[n]] is replaced by the page with the picked number; the bot's {n} slot is filled by get().
+_BEDS4 = {
+    "en": {"ask_beds_more": "At least how many bedrooms?\nSelected: {n} or more", "btn_back_beds": "\u2039 Back",
+           "beds_more_title": "At least how many bedrooms?",
+           "beds_more_note": "Choosing [[n]] means homes with [[n]] or more bedrooms will show up."},
+    "vi": {"ask_beds_more": "Từ bao nhiêu phòng ngủ trở lên?\nĐang chọn: {n} phòng ngủ trở lên",
+           "btn_back_beds": "\u2039 Quay lại",
+           "beds_more_title": "Ít nhất bao nhiêu phòng?",
+           "beds_more_note": "Chọn [[n]] nghĩa là căn [[n]] phòng trở lên đều hiện cho [[you]]."},
+    "ru": {"ask_beds_more": "Сколько спален минимум?\nВыбрано: {n} или больше", "btn_back_beds": "\u2039 Назад",
+           "beds_more_title": "Сколько спален минимум?",
+           "beds_more_note": "Если выбрать [[n]], вы увидите жильё с [[n]] и более спальнями."},
+    "zh": {"ask_beds_more": "至少几间卧室？\n已选择：{n} 间或以上", "btn_back_beds": "\u2039 返回",
+           "beds_more_title": "至少几间卧室？",
+           "beds_more_note": "选择 [[n]] 表示 [[n]] 间卧室及以上的房源都会显示给您。"},
+    "ko": {"ask_beds_more": "침실이 최소 몇 개 필요하세요?\n선택: {n}개 이상", "btn_back_beds": "\u2039 뒤로",
+           "beds_more_title": "침실이 최소 몇 개 필요하세요?",
+           "beds_more_note": "[[n]]을(를) 선택하면 침실 [[n]]개 이상의 매물이 모두 표시돼요."},
+}
+BEDS4_KINDS = tuple(_BEDS4["en"])
+KINDS = KINDS + BEDS4_KINDS
+EDIT_KINDS = EDIT_KINDS + ("beds_more_title", "beds_more_note")
+_EN.update(_BEDS4["en"])
+_VI.update({kind: _renter_vi(value) for kind, value in _BEDS4["vi"].items()})
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update(_BEDS4[_lang])
+
+
+# RCREATE (Khanh 09/12, mock ui side-notes renter-create-09-12): the renter makes a request in the mini app. vi + en are the
+# approved lines word for word (create_title .. create_loading); create_send / create_open_btn / create_done_title / hub_create
+# are the mock's words (screens 02, 06, 07). ru / zh / ko are DRAFTS (side-session-notes/renter-create-09-12/text-5lang.md).
+_RCREATE = {
+    "en": {
+        "btn_create_in_app": "Create request in the mini app",
+        "hub_create": "Create a request",
+        "create_title": "New rental request",
+        "create_intro": "The first three are enough to send. The rest help agents pick closer matches; you can skip them.",
+        "create_prefilled": "I've filled in what you told the bot. Check it, then send.",
+        "create_required": "Required",
+        "create_budget_max": "Maximum budget (₫/month)",
+        "create_more_title": "More detail",
+        "create_optional": "optional",
+        "create_open_title": "You already have an open request",
+        "create_open_body": "Open it to view or edit. You can have one open request at a time.",
+        "create_loading": "Loading…",
+        "create_send": "Send request",
+        "create_open_btn": "View / edit request",
+        "create_done_title": "Your rental request is sent",
+    },
+    "vi": {
+        "btn_create_in_app": "Tạo nhu cầu trong mini app",
+        "hub_create": "Tạo nhu cầu",
+        "create_title": "Tạo nhu cầu thuê",
+        "create_intro": "Ba mục đầu là đủ để gửi. Các mục còn lại giúp môi giới chọn căn sát hơn, [[you]] có thể bỏ qua.",
+        "create_prefilled": "Mình đã điền sẵn những gì [[you]] nói trong bot. Kiểm tra lại rồi gửi.",
+        "create_required": "Bắt buộc",
+        "create_budget_max": "Ngân sách tối đa (₫/tháng)",
+        "create_more_title": "Thêm cho sát hơn",
+        "create_optional": "tuỳ chọn",
+        "create_open_title": "[[You]] đang có nhu cầu mở",
+        "create_open_body": "Mở nhu cầu đó để xem hoặc sửa. Mỗi lần chỉ có một nhu cầu mở.",
+        "create_loading": "Đang tải…",
+        "create_send": "Gửi nhu cầu",
+        "create_open_btn": "Xem / sửa nhu cầu",
+        "create_done_title": "Đã gửi nhu cầu thuê của [[you]]",
+    },
+    "ru": {
+        "btn_create_in_app": "Создать в мини-приложении",
+        "hub_create": "Создать запрос",
+        "create_title": "Новый запрос на аренду",
+        "create_intro": "Первых трёх пунктов достаточно, чтобы отправить. Остальное помогает риелторам подобрать точнее, их можно пропустить.",
+        "create_prefilled": "Мы уже заполнили то, что вы написали в боте. Проверьте и отправьте.",
+        "create_required": "Обязательно",
+        "create_budget_max": "Максимальный бюджет (₫/месяц)",
+        "create_more_title": "Уточнить",
+        "create_optional": "по желанию",
+        "create_open_title": "У вас уже есть открытый запрос",
+        "create_open_body": "Откройте его, чтобы посмотреть или изменить. Одновременно может быть один открытый запрос.",
+        "create_loading": "Загрузка…",
+        "create_send": "Отправить запрос",
+        "create_open_btn": "Смотреть / изменить запрос",
+        "create_done_title": "Ваш запрос на аренду отправлен",
+    },
+    "zh": {
+        "btn_create_in_app": "在小程序中创建需求",
+        "hub_create": "创建需求",
+        "create_title": "新建租房需求",
+        "create_intro": "填写前三项即可发送。其余项目能帮助经纪人更精准地选房，您可以跳过。",
+        "create_prefilled": "我已填入您在机器人里说过的内容。请检查后发送。",
+        "create_required": "必填",
+        "create_budget_max": "最高预算（₫/月）",
+        "create_more_title": "补充更多细节",
+        "create_optional": "选填",
+        "create_open_title": "您已有一个进行中的需求",
+        "create_open_body": "打开它即可查看或修改。同一时间只能有一个进行中的需求。",
+        "create_loading": "加载中…",
+        "create_send": "发送需求",
+        "create_open_btn": "查看 / 修改需求",
+        "create_done_title": "您的租房需求已发送",
+    },
+    "ko": {
+        "btn_create_in_app": "미니 앱에서 요청 만들기",
+        "hub_create": "요청 만들기",
+        "create_title": "새 임대 요청",
+        "create_intro": "앞의 세 항목만 채워도 보낼 수 있어요. 나머지는 중개인이 더 알맞은 매물을 고르는 데 도움이 되며, 건너뛰어도 돼요.",
+        "create_prefilled": "봇에서 말씀하신 내용을 미리 채워 두었어요. 확인한 뒤 보내 주세요.",
+        "create_required": "필수",
+        "create_budget_max": "최대 예산(₫/월)",
+        "create_more_title": "더 자세히",
+        "create_optional": "선택",
+        "create_open_title": "이미 진행 중인 요청이 있어요",
+        "create_open_body": "열어서 확인하거나 수정하세요. 진행 중인 요청은 한 번에 하나만 가능해요.",
+        "create_loading": "불러오는 중…",
+        "create_send": "요청 보내기",
+        "create_open_btn": "요청 보기 / 수정",
+        "create_done_title": "임대 요청을 보냈어요",
+    },
+}
+RCREATE_KINDS = tuple(_RCREATE["en"])
+KINDS = KINDS + RCREATE_KINDS
+EDIT_KINDS = EDIT_KINDS + tuple(k for k in RCREATE_KINDS if k not in ("btn_create_in_app", "hub_create"))
+HUB_KINDS = HUB_KINDS + ("hub_create",)
+_EN.update(_RCREATE["en"])
+_VI.update({kind: _renter_vi(value) for kind, value in _RCREATE["vi"].items()})
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update(_RCREATE[_lang])
+

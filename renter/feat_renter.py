@@ -12,6 +12,7 @@ from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHand
                           CommandHandler, MessageHandler, TypeHandler, filters)
 
 from db import get_listing, renter, vntime, softreq
+from db import client_rules
 from db import settings as db_settings
 from listings import listing_codes
 from renter import broker_review
@@ -213,7 +214,28 @@ def _kho_pair_lines(parsed, lang):
     return ", ".join(out)
 
 
+_CREATE_STEPS = ("mode", "budget", "bedrooms", "area", "move_in")
+
+
 def _step_view(draft, notice=""):
+    """RCREATE (Khanh 09/12): every question of the draft flow also carries a door to the mini app's create screen
+    (not the language / stock / writing steps)."""
+    body, markup = _step_view_base(draft, notice)
+    if draft.get("step") in _CREATE_STEPS and isinstance(markup, InlineKeyboardMarkup):
+        rows = [list(row) for row in markup.inline_keyboard]
+        rows.append([InlineKeyboardButton(text.get("btn_create_in_app", draft["language"]),
+                                          web_app=WebAppInfo(url=webapp_url("/request/new", ui="v3")))])
+        markup = InlineKeyboardMarkup(rows)
+    return body, markup
+
+
+def _beds_more_selected(parsed):
+    """The picked "N+" choice of a draft (None when there is none)."""
+    return next((v for v in (parsed or {}).get("accepted_bedrooms") or ()
+                 if client_rules.clients.bedroom_or_more(v) is not None), None)
+
+
+def _step_view_base(draft, notice=""):
     lang, token, step = draft["language"], draft["token"], draft["step"]
     prefix = (notice + "\n\n") if notice else ""
     understood = ""
@@ -240,11 +262,20 @@ def _step_view(draft, notice=""):
                          for n in options[index:index + 3]])
         ask = "ask_budget_missing" if understood else "ask_budget"
         return prefix + text.get(ask, lang), InlineKeyboardMarkup(rows)
+    if step == "bedrooms" and (draft.get("parsed_fields") or {}).get("beds_more_open"):
+        # BEDS4 (Khanh 09/12): "4+" opens "from how many bedrooms up"; one tap on 4+ / 5+ / 6+ / 7+ is the answer
+        picked = _beds_more_selected(draft.get("parsed_fields"))
+        n = picked[:-1] if picked else "4"
+        rows = [[InlineKeyboardButton(("✓ " if picked == v else "") + v, callback_data=f"rb:bed:{token}:{v}")
+                 for v in client_rules.BEDROOM_MORE_OPTIONS],
+                [_button("btn_back_beds", lang, f"rb:bed:{token}:back"), _button("btn_done", lang, f"rb:bed:{token}:done")]]
+        return prefix + text.get("ask_beds_more", lang, n=n), InlineKeyboardMarkup(rows)
     if step == "bedrooms":
+        picked = _beds_more_selected(draft.get("parsed_fields"))
         rows = [[_button("btn_studio", lang, f"rb:bed:{token}:studio")]
                 + [InlineKeyboardButton(str(n), callback_data=f"rb:bed:{token}:{n}") for n in (1, 2)],
                 [InlineKeyboardButton("3", callback_data=f"rb:bed:{token}:3"),
-                 InlineKeyboardButton("4+", callback_data=f"rb:bed:{token}:4+"),
+                 InlineKeyboardButton(("✓ " + picked) if picked else "4+", callback_data=f"rb:bed:{token}:more"),
                  _button("btn_done", lang, f"rb:bed:{token}:done")]]
         return prefix + text.get("ask_bedrooms", lang), InlineKeyboardMarkup(rows)
     if step == "area":
@@ -752,10 +783,11 @@ def _normalise_read(parsed):
     if choices:
         normal = []
         for item in choices:
-            item = "studio" if item == 0 else "4+" if isinstance(item, int) and item >= 4 else item
+            if isinstance(item, int) and not isinstance(item, bool):
+                item = client_rules.bedroom_choice_from_count(item)    # BEDS4: 6 bedrooms = "6+" (Khanh 09/12)
             if item not in normal:
                 normal.append(item)
-        result["accepted_bedrooms"] = normal
+        result["accepted_bedrooms"] = client_rules.normalize_bedroom_choices(normal)
     return result
 
 
@@ -1900,8 +1932,17 @@ async def _dispatch_callback(update, context):
                 return
             await query.answer()
             chosen_notice = "✓ " + ", ".join(_draft_selected_labels(action, parsed, lang))
+            parsed = {k: v for k, v in parsed.items() if k != "beds_more_open"}
             current = _save(uid, token, _next_draft_step(parsed, draft["original_text"]), parsed,
                             draft["original_text"], lang, now)
+        elif action == "bed" and value in ("more", "back"):
+            await query.answer()
+            changed = dict(parsed)
+            if value == "more":
+                changed["beds_more_open"] = True
+            else:
+                changed.pop("beds_more_open", None)
+            current = _save(uid, token, draft["step"], changed, draft["original_text"], lang, now)
         else:
             cast = int(value) if action == "bed" and value in ("1", "2", "3") else value
             try:

@@ -7,6 +7,13 @@
     F3 = window.TrueNestForms3, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
   var CLIENT_BEDS = F3.CLIENT_BEDS, URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
   var s = F3.s, num = F3.num, money = F3.money, codeOptions = F3.codeOptions;
+  /* BEDS4 (Khanh 09/12): chip 4PN+ mo hang phu 4 / 5 / 6 / 7+; cac N+ loai tru nhau. */
+  var BEDS_MORE = {
+    main: '4+', options: [['4+', '4'], ['5+', '5'], ['6+', '6'], ['7+', '7+']],
+    title: (UI.T || String)('Ít nhất bao nhiêu phòng?'),
+    note: function (n) { return (UI.T || String)('Chọn {n} nghĩa là khách nhận căn từ {n} phòng ngủ trở lên.', { n: n }); },
+    mainLabel: function (value) { return (UI.bed || String)(String(value).replace(/\+$/, '') + 'PN+'); }
+  };
 
   /* CLIENTREAD2 (Khanh 28/11): Liên hệ khác, Tòa ưu tiên, Không nhận là danh sách chữ, mỗi dòng một mục. */
   function lines(list) { return (list || []).filter(Boolean).join('\n'); }
@@ -64,7 +71,7 @@
     var need = [
       { name: 'budget_min', label: 'Ngân sách tối thiểu', type: 'money', optional: true, placeholder: '10tr' },
       { name: 'budget_max', label: 'Ngân sách tối đa', type: 'money', optional: true, placeholder: '15tr' },
-      { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
+      { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, bedsMore: BEDS_MORE, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'preferred_buildings', label: 'Tòa ưu tiên', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Sun Ponte\nThe Filmore', hint: 'Mỗi dòng một tòa.' },

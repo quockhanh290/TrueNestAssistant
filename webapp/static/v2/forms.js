@@ -15,7 +15,8 @@
   'use strict';
   var UI = root.TrueNestUI, API = root.TrueNestAPI, App = root.TrueNestApp, PF = root.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); }, TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
-  var LANG_EN = function () { return !!(UI.lang && UI.lang() === 'en'); }, SV = UI.sv || function (x) { return x; }, ADDR = UI.addressText || function (x) { return String(x).replace(/__ADDRESS__/g, UI.address ? UI.address() : 'bạn'); };   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */
+  var LANG_EN = function () { return !!(UI.lang && UI.lang() === 'en'); }, SV = UI.sv || function (x) { return x; }, ADDR = UI.addressText || function (x) { return String(x).replace(/__ADDRESS__/g, UI.address ? UI.address() : 'bạn'); };   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */
+   /* BROKER-EN nhom 3b: chu khung form qua T(); tieng Viet khong doi, thieu khoa -> giu chu Viet */
 
   /* ---------- chuyển dữ liệu điền sẵn giữa các trang (vd chi tiết khách -> form đặt lịch) ---------- */
   var pending = {};
@@ -198,6 +199,31 @@
     return UI.errorText({ code: (it && it.reason) || (top && top.reason) || 'bad_field' });
   }
 
+  /* BEDS4 (Khanh 09/12): chips "Studio / 1 / 2 / 3 / 4+" in ONE row; the chip "4+" opens a second row
+   * "at least N bedrooms" (4 / 5 / 6 / 7+). cfg f.bedsMore = { main: '4+', options: [[value, label]...], title, note(n), mainLabel(value) }.
+   * The N+ choices exclude each other; the other chips keep their multi-choice behaviour. */
+  function moreOf(f, v) {
+    var all = (f.bedsMore.options || []).map(function (o) { return String(o[0]); });
+    return (Array.isArray(v) ? v : []).filter(function (x) { return all.indexOf(String(x)) >= 0; })[0];
+  }
+  function bedsMoreInner(f, v, options) {
+    var cfg = f.bedsMore, picked = moreOf(f, v), list = Array.isArray(v) ? v : [];
+    var main = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + esc(f.name) + '" data-field="' + esc(f.name) + '">' + options.map(function (o) {
+      if (String(o[0]) === String(cfg.main)) {
+        var shown = picked && cfg.mainLabel ? cfg.mainLabel(picked) : o[1];
+        return '<button type="button" data-v="' + esc(o[0]) + '" data-more-main aria-expanded="' + (!!picked) + '" aria-pressed="' + (!!picked) + '">' + esc(shown) + '</button>';
+      }
+      var on = list.some(function (x) { return String(x) === String(o[0]); });
+      return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+    if (!picked) return main;
+    var n = String(picked).replace(/\+$/, '');
+    return main + '<div class="tn-more" data-more-sub="' + esc(f.name) + '"><div class="tn-more__t">' + esc(cfg.title) + '</div>' +
+      '<div class="seg" role="group" aria-label="' + esc(cfg.title) + '">' + cfg.options.map(function (o) {
+        return '<button type="button" data-more-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(picked)) + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div><p class="tn-more__n" data-more-note>' + esc(cfg.note(n)) + '</p></div>';
+  }
+
   /* ---------- HTML một ô ---------- */
   function fieldHtml(f, v, st, allValues, guessedFields, texts) {
     var id = 'f-' + f.name, lb;
@@ -210,6 +236,7 @@
     if (f.keep && v && f.keep(allValues || {}, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
     switch (f.type) {
       case 'chips':
+        if (f.bedsMore) { inner = '<div data-more-wrap="' + esc(f.name) + '">' + bedsMoreInner(f, v, options) + '</div>'; break; }
         if (f.multi && typeof f.extraOptions === 'function') options = options.concat(f.extraOptions(v, allValues) || []);
         var chipsAttr = f.uiName ? ' data-chips="' + esc(f.uiName) + '" data-field="' + esc(f.name) + '"' : ' data-chips="' + f.name + '"';
         inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '"' + chipsAttr + '>' + options.map(function (o) {
@@ -711,6 +738,23 @@
           clearOne(sName); PF.haptic.select(); updateDirty();
         }
         return;
+      }
+      var moreBtn = t.closest && t.closest('[data-more-wrap] button');
+      if (moreBtn) {
+        var wrap = moreBtn.closest('[data-more-wrap]'), mName = wrap.getAttribute('data-more-wrap'), mf = fields[mName], mSel = Array.isArray(values[mName]) ? values[mName].slice() : [];
+        var rest = mSel.filter(function (x) { return String(x) !== String(moreOf(mf, mSel)); });
+        if (moreBtn.hasAttribute('data-more-main')) mSel = moreOf(mf, mSel) ? rest : rest.concat([mf.bedsMore.main]);
+        else if (moreBtn.hasAttribute('data-more-v')) mSel = rest.concat([moreBtn.getAttribute('data-more-v')]);
+        else {
+          var mv = moreBtn.getAttribute('data-v'), mp = mSel.map(String).indexOf(String(mv));
+          if (mp >= 0) mSel.splice(mp, 1); else mSel.push(mv);
+        }
+        values[mName] = mSel;
+        var anyChip = wrap.querySelector('.seg button'), chipClass = anyChip && anyChip.classList.contains('v3-chip');
+        var optList = typeof mf.options === 'function' ? mf.options(values, mSel) : (mf.options || []);
+        wrap.innerHTML = bedsMoreInner(mf, mSel, optList);
+        if (chipClass) Array.prototype.forEach.call(wrap.querySelectorAll('.seg button'), function (b) { b.classList.add('v3-chip'); });
+        PF.haptic.select(); clearOne(mName); updateDirty(); return;
       }
       var chip = t.closest && t.closest('[data-chips] button');
       if (chip) {

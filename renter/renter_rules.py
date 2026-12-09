@@ -263,7 +263,8 @@ def missing_steps(parsed):
 
 def _bedroom_scalar(choices):
     def number(value):
-        return 0 if value == "studio" else 4 if value == "4+" else int(value)
+        return (0 if value == "studio"
+                else int(value[:-1]) if isinstance(value, str) and value.endswith("+") else int(value))
     return min((number(value) for value in choices), default=None)
 
 
@@ -276,13 +277,9 @@ def apply_answer(parsed, step, value):
         result["max_price"] = int(value * 1_000_000)
         return result
     if step == "bedrooms":
-        if value not in BEDROOM_OPTIONS:
+        if value not in client_rules.BEDROOM_VALID:
             raise ValueError("bad_answer")
-        choices = client_rules.normalize_bedroom_choices(result.get("accepted_bedrooms") or [])
-        if value in choices:
-            choices.remove(value)
-        else:
-            choices.append(value)
+        choices = client_rules.toggle_bedroom_choice(result.get("accepted_bedrooms") or [], value)
         result["accepted_bedrooms"] = choices
         result["bedrooms"] = _bedroom_scalar(choices)
         return result
@@ -319,7 +316,7 @@ def answer_typed(parsed, step, text):
         number = int(value)
         if not 0 <= number <= 10:
             return None
-        choice = "studio" if number == 0 else number if number <= 3 else "4+"
+        choice = client_rules.bedroom_choice_from_count(number)
         result = dict(parsed or {})
         result["accepted_bedrooms"] = [choice]
         result["bedrooms"] = _bedroom_scalar([choice])
@@ -457,7 +454,7 @@ def draft_fields_from_home(entry):
     if entry.get("property_type") == "studio" or beds == 0:
         value = "studio"
     elif isinstance(beds, int) and beds >= 1:
-        value = beds if beds <= 3 else "4+"
+        value = client_rules.bedroom_choice_from_count(beds)
     else:
         value = None
     if value is not None:
@@ -625,7 +622,7 @@ def validate_edit(changes, current_fields, now):
             else:
                 patch[key] = value
         elif key == "accepted_bedrooms":
-            if not isinstance(value, list) or not value or any(v not in BEDROOM_OPTIONS for v in value):
+            if not isinstance(value, list) or not value or any(v not in client_rules.BEDROOM_VALID for v in value):
                 errors.append(_edit_error(key, "bad_value", lang))
             else:
                 patch[key] = client_rules.normalize_bedroom_choices(value)
@@ -798,7 +795,7 @@ def edit_page(row, now):
         "request": {"id": row["id"], "language": language, "status": row.get("status"),
                     "days_left": days_left, "fields": display_view(row), **status,
                     "excluded_buildings": building_exclusions(row)[0]},
-        "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),
+        "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS), "bedrooms_more": list(client_rules.BEDROOM_MORE_OPTIONS),
                      "areas": list(AREA_KEYS.values()),
                      "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
                      "property_types": sorted(schema.PROPERTY_TYPES),

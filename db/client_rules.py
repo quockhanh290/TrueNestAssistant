@@ -21,6 +21,9 @@ CLIENT_PIPELINE = [
 ]
 
 BEDROOM_OPTIONS = ("studio", 1, 2, 3, "4+")
+# BEDS4 (Khanh 09/12): "4+" opens a second row "at least N bedrooms"; the N+ choices exclude each other.
+BEDROOM_MORE_OPTIONS = ("4+", "5+", "6+", "7+")
+BEDROOM_VALID = ("studio", 1, 2, 3) + BEDROOM_MORE_OPTIONS
 GENDERS = ("male", "female")
 GENDER_LABELS = {"male": "Nam", "female": "Nữ"}
 
@@ -173,7 +176,19 @@ def normalize_bedroom_choices(values):
             value = "studio"
         if value not in out:
             out.append(value)
+    more = [v for v in out if clients.bedroom_or_more(v) is not None]
+    if len(more) > 1:       # BEDS4: the N+ choices exclude each other; the lowest floor wins
+        keep = min(more, key=clients.bedroom_or_more)
+        out = [v for v in out if clients.bedroom_or_more(v) is None or v == keep]
     return out
+
+
+def bedroom_choice_from_count(number):
+    """BEDS4: a plain count from a person's words or an AI read -> a canonical choice (4 and up become N+, capped at 7+)."""
+    if number == 0 or number == "studio":
+        return "studio"
+    number = int(number)
+    return number if number <= 3 else f"{min(number, 7)}+"
 
 def bedroom_choice_fields(values, current=None):
     """Build the shared bedroom write, including the studio-type cleanup."""
@@ -191,6 +206,8 @@ def toggle_bedroom_choice(choices, value):
     if value in current:
         current.remove(value)
     else:
+        if clients.bedroom_or_more(value) is not None:
+            current = [v for v in current if clients.bedroom_or_more(v) is None]
         current.append(value)
     return current
 

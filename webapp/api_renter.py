@@ -402,3 +402,30 @@ def get_near_mapmode(now=None):
     now = _now() if now is None else now
     stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
     return near_quota.mode(stamp), 200
+
+
+def get_draft(tg_id, now=None):
+    """RCREATE: GET /api/renter/draft. The bot's draft prefills the "new request" screen; status says whether it can be sent."""
+    from renter import renter_create
+    return renter_create.draft_page(tg_id, _now() if now is None else now), 200
+
+
+def post_create(tg_id, body, now=None):
+    """RCREATE: POST /api/renter/request {fields}. Same road as the bot's confirm button (renter_create -> submit_draft)."""
+    from renter import renter_create
+    now = _now() if now is None else now
+    changes = body.get("fields") if isinstance(body, dict) else None
+    if not isinstance(changes, dict):
+        return {"error": "bad_field", "reason": "invalid"}, 400
+    result = renter_create.create_from_app(tg_id, changes, now)
+    if result["ok"]:
+        return result, 200
+    reason = result["reason"]
+    if reason in ("already_open", "limit_7d"):
+        page = renter_create.draft_page(tg_id, now)
+        return {"error": reason, "text": page.get("limit_text", ""), "open_request_id": page.get("open_request_id")}, 409
+    if reason == "invalid":
+        fields = [dict(item, reason=item["code"], error_vi=item["text"]) for item in result["errors"]]
+        return {"error": "bad_field", "reason": "invalid", "errors": result["errors"], "fields": fields,
+                "text": result["text"]}, 400
+    return {"error": "stale", "reason": reason}, 409

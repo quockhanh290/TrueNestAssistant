@@ -76,7 +76,7 @@
           (state.pin ? '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="' + state.pin.x + '" cy="' + state.pin.y + '" r="' + (state.km * 1000 / m.m_per_pct) + '" fill="var(--b-btn)" fill-opacity=".14" stroke="var(--b-btn)" stroke-width=".6"/></svg><i class="r3-near__pin" style="left:' + state.pin.x + '%;top:' + state.pin.y + '%"></i>' : '') + '</div>' :
           '<p class="r3-near__msg r3-near__msg--bad" data-near-state="map-missing">' + esc(t('near_map_missing')) + '</p>');
       var list = state.results.length ? '<ul class="r3-near__res">' + state.results.map(function (p, i) { return '<li><button type="button" data-place="' + i + '">' + esc(p.name) + '</button></li>'; }).join('') + '</ul>' : '';
-      host.innerHTML = '<div class="r3-near" data-r3-near><div class="r3-near__h">' + esc(t('edit_field_areas')) + '</div><p class="r3-near__p">' + esc(t('near_hint')) + '</p>' +
+      host.innerHTML = '<div class="r3-near" data-r3-near><div class="r3-near__h">' + esc(t('edit_field_areas')) + (o.badge ? '<span class="r3-reqb">' + esc(o.badge) + '</span>' : '') + '</div><p class="r3-near__p">' + esc(t('near_hint')) + '</p>' + (o.chips ? o.chips() : '') +
         '<input class="r3-near__q" type="search" data-near-q autocomplete="off" placeholder="' + esc(t('near_search_ph')) + '">' + list + mapHtml +
         (canLocate ? '<div class="r3-near__row"><button type="button" class="r3-near__loc" data-near-loc>' + LOC_ICON + '<span>' + esc(t('near_use_location')) + '</span>' + '</button></div>' : '') +
         '<div class="r3-near__h">' + esc(t('near_radius_label')) + '</div><div class="r3-near__row">' + chips +
@@ -149,6 +149,8 @@
     }
     function radius(km) { state.km = km; if (state.pin && state.pin.lat != null) read(state.pin); else paint(); }
     host.addEventListener('click', function (e) {
+      var xr = e.target.closest ? e.target.closest('[data-area-x]') : null;
+      if (xr && o.onChipX) { o.onChipX(xr.getAttribute('data-area-x')); return; }
       var el = e.target.closest ? e.target.closest('[data-km],[data-other],[data-near-loc],[data-near-clear],[data-place],[data-near-map]') : null;
       if (!el) return;
       if (el.hasAttribute('data-km')) { state.other = false; if (PF.haptic && PF.haptic.select) PF.haptic.select(); radius(Number(el.getAttribute('data-km'))); }
@@ -184,10 +186,265 @@
     });
     paint();
     useDynamic();
-    return { destroy: function () { alive = false; root.clearTimeout(timer); if (gm) { gm.destroy(); gm = null; } } };
+    return { repaint: paint, destroy: function () { alive = false; root.clearTimeout(timer); if (gm) { gm.destroy(); gm = null; } } };
   }
 
   root.TrueNestR3Near = { create: createNear, parseKm: parseKm };   /* thu tu tu cua tests/test_rentmap_08_12.py (node) */
+
+
+  /* ---------- RCREATE 09/12 (Khanh duyet mau renter-create-09-12): /request/new = Tao nhu cau thue trong mini app.
+   * 3 muc bat buoc (ngan sach toi da, phong ngu, khu vuc, moi muc mot the co nhan «Bat buoc»), «Them cho sat hon · tuy chon» gop
+   * phan con lai. Nhap cua bot dien san. Gui = cung duong voi nut Gui cua bot (may chu: submit_draft). Du 4 trang thai + thieu truong. ---------- */
+  App.route('/request/new', '', function (ctx) {
+    var data = null, formPage = null, alive = true, publicTexts = {}, nearCur = null, nearView = null, moreOpen = false, openId = '';
+    function text(key) { return data && data.texts && data.texts[key] || publicTexts[key] || ''; }
+    function shell(kind, body) {
+      ctx.el.innerHTML = R.page('data-create-state="' + esc(kind) + '"', body, text('create_title'));
+      R.bindState(ctx.el, load);
+      var open = ctx.el.querySelector('[data-create-open]');
+      if (open) open.addEventListener('click', function () { App.go('/request/' + open.getAttribute('data-create-open')); });
+      App.refreshChrome();
+    }
+    function sessionState() {
+      shell('expired', R.state('expired', { title: text('edit_expired_title') || text('edit_session_expired'), body: text('edit_expired_title') ? text('edit_session_expired') : '', action: text('edit_open_bot') || text('renter_reopen_bot') || text('hub_open_bot'), actionKind: 'open' }));
+    }
+    function bedroomLabel(value) { return /^\d+\+$/.test(String(value)) ? String(value) : value === 'studio' ? text('edit_bedroom_studio') : String(value); }
+    function bedsMoreCfg(t, options) {
+      var list = (options && options.bedrooms_more) || ['4+', '5+', '6+', '7+'];
+      return { main: '4+', options: list.map(function (v) { return [v, v === '7+' ? '7+' : v.replace('+', '')]; }),
+        title: t.beds_more_title || '', note: function (n) { return String(t.beds_more_note || '').replace(/\[\[n\]\]/g, n); },
+        mainLabel: function (v) { return v; } };
+    }
+    function chipsOf(options, label) { return pairs(options || [], label); }
+    function areaChips() {
+      var list = (formPage && formPage.values().areas) || [];
+      if (!list.length) return '';
+      return '<div class="r3-near__row" data-create-areas>' + list.map(function (name) {
+        return '<button type="button" class="r3-near__chip r3-near__chip--x" data-area-x="' + esc(name) + '" aria-pressed="true">' + esc(name) + ' <span aria-hidden="true">×</span></button>';
+      }).join('') + '</div>';
+    }
+    function dressNear() {
+      ['areas', 'near'].forEach(function (name) { var row = ctx.el.querySelector('[data-row="' + name + '"]'); if (row) row.hidden = true; });
+      var anchor = ctx.el.querySelector('[data-row="near"]');
+      if (!anchor || ctx.el.querySelector('[data-near-host]')) return;
+      var host = root.document.createElement('div'); host.setAttribute('data-near-host', ''); host.setAttribute('data-create-area', '');
+      var group = anchor.closest ? anchor.closest('.tn-fg') : null;
+      if (group && group.parentNode) group.insertAdjacentElement('afterend', host); else anchor.insertAdjacentElement('beforebegin', host);
+      if (nearView) nearView.destroy();
+      nearView = createNear(host, {
+        t: text, lang: data.lang || 'vi', value: nearCur, km: nearCur ? nearCur.radius_m / 1000 : 2,
+        badge: text('create_required'), chips: areaChips,
+        onChipX: function (name) {
+          var rest = ((formPage.values().areas) || []).filter(function (x) { return x !== name; });
+          formPage.set('areas', rest); if (nearView) nearView.repaint();
+        },
+        onPick: function (near, areas, frame) {
+          nearCur = Object.assign({}, near, frame || {});
+          formPage.set('near', JSON.stringify(near));
+          if (areas && areas.length) formPage.set('areas', areas);
+          if (nearView) nearView.repaint();
+        },
+        onClear: function () { nearCur = null; formPage.set('near', ''); },
+        onSession: function (error) { formPage.setSessionError(error); }
+      });
+    }
+    /* Ngan sach: hang chip nhanh 5/8/10/15/20/30 trieu phia tren o nhap; chip sang theo gia tri o nhap. */
+    function dressBudget() {
+      var row = ctx.el.querySelector('[data-row="max_price"]'), input = row && row.querySelector('input');
+      if (!input || row.querySelector('[data-create-quick]')) return;
+      var quick = (data.options && data.options.budget_quick) || [5, 8, 10, 15, 20, 30];
+      var bar = root.document.createElement('div'); bar.className = 'seg'; bar.setAttribute('data-create-quick', '');
+      bar.innerHTML = quick.map(function (n) { return '<button type="button" data-quick="' + n + '" aria-pressed="false">' + esc(String(n)) + ' ' + esc(text('edit_unit_million') || 'tr') + '</button>'; }).join('');
+      var lb = row.querySelector('.tn-fr__lb'); (lb || row).insertAdjacentElement('afterend', bar);
+      function sync() {
+        var n = Forms.moneyParse(input.value).n;
+        Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(isFinite(n) && n === Number(b.getAttribute('data-quick')) * 1000000)); });
+      }
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-quick]'); if (!b) return;
+        input.value = Forms.moneyFormat(Number(b.getAttribute('data-quick')) * 1000000);
+        input.dispatchEvent(new root.Event('input', { bubbles: true })); input.dispatchEvent(new root.Event('change', { bubbles: true }));
+        if (PF.haptic && PF.haptic.select) PF.haptic.select(); sync();
+      });
+      input.addEventListener('input', sync); input.addEventListener('change', sync); sync();
+    }
+    function badge(rowName) {
+      var lb = ctx.el.querySelector('[data-row="' + rowName + '"] .tn-fr__lb');
+      if (lb && !lb.querySelector('.r3-reqb')) lb.insertAdjacentHTML('beforeend', '<span class="r3-reqb">' + esc(text('create_required')) + '</span>');
+    }
+    function dressMoveIn() {
+      var row = ctx.el.querySelector('[data-row="move_in"]'), input = row && row.querySelector('input[name="move_in"]');
+      if (!input || row.querySelector('[data-r3-date]')) return;
+      var box = root.document.createElement('div'), label = root.document.createElement('span');
+      box.className = 'r3-dfield'; box.setAttribute('data-r3-date', ''); box.setAttribute('role', 'button'); box.tabIndex = 0;
+      box.innerHTML = ic('calendar', '', 20); box.appendChild(label);
+      function sync() {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(input.value || '').trim());
+        label.textContent = m ? m[3] + '/' + m[2] + '/' + m[1] : 'dd/mm/yyyy'; box.classList.toggle('is-empty', !m);
+      }
+      sync(); input.addEventListener('input', sync); input.addEventListener('change', sync);
+      input.insertAdjacentElement('afterend', box);
+    }
+    /* «Them cho sat hon · tuy chon»: the cuoi thu gon, bam de mo. */
+    function dressMore() {
+      var groups = ctx.el.querySelectorAll('.tn-fg'), last = groups[groups.length - 1];
+      if (!last || ctx.el.querySelector('[data-create-more]')) return;
+      var btn = root.document.createElement('button'); btn.type = 'button'; btn.className = 'r3-more-card'; btn.setAttribute('data-create-more', '');
+      btn.setAttribute('aria-expanded', String(moreOpen));
+      btn.innerHTML = '<b>' + esc(text('create_more_title')) + '</b><span>' + esc(text('create_optional')) + ' ' + (moreOpen ? '⌃' : '›') + '</span>';
+      last.hidden = !moreOpen; last.setAttribute('data-create-more-body', '');
+      btn.addEventListener('click', function () {
+        moreOpen = !moreOpen; last.hidden = !moreOpen; btn.setAttribute('aria-expanded', String(moreOpen));
+        btn.lastChild.textContent = text('create_optional') + ' ' + (moreOpen ? '⌃' : '›');
+      });
+      last.insertAdjacentElement('beforebegin', btn);
+    }
+    function dress() {
+      var form = ctx.el.querySelector('.tn-form');
+      if (form && !form.hasAttribute('data-r3')) {
+        form.classList.add('r3'); form.setAttribute('data-r3', ''); form.setAttribute('data-create-state', 'form');
+        if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('create_title')));
+      }
+      badge('max_price'); badge('accepted_bedrooms');
+      dressBudget(); dressMoveIn(); dressNear(); dressMore();
+    }
+    function money(value) {
+      if (value === '' || value == null) return null;
+      var parsed = Forms.moneyParse(value).n;
+      return isFinite(parsed) ? Math.round(parsed) : null;
+    }
+    function build(values) {
+      var out = {}, m = money(values.max_price), mn = money(values.min_price);
+      if (m != null) out.max_price = m;
+      if (mn != null) out.min_price = mn;
+      if ((values.accepted_bedrooms || []).length) out.accepted_bedrooms = values.accepted_bedrooms.map(function (v) { return /^\d+$/.test(String(v)) ? Number(v) : v; });
+      if ((values.areas || []).length) out.areas = values.areas;
+      var pin = nearValue(values.near); if (pin) out.near = pin;
+      if (values.move_in) out.move_in = values.move_in;
+      if (values.lease_months) out.lease_months = Number(values.lease_months);
+      if (values.furnishing) out.furnishing = values.furnishing;
+      if (values.pets) out.pets = values.pets;
+      if ((values.softreq_keys || []).length) out.softreq_keys = values.softreq_keys;
+      if (values.property_type) out.property_type = values.property_type;
+      return out;
+    }
+    function nearValue(raw) {
+      if (!raw) return null;
+      try { return typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (ignore) { return null; }
+    }
+    /* Thieu muc bat buoc: bao ngay o may khach (cung dang loi may chu tra), khong goi mang. */
+    function missingError(changes) {
+      var need = [];
+      if (changes.max_price == null) need.push('max_price');
+      if (!changes.accepted_bedrooms) need.push('accepted_bedrooms');
+      if (!changes.areas && !changes.near) need.push('areas');
+      if (!need.length) return null;
+      var msg = text('edit_err_required');
+      return { status: 400, code: 'bad_field', data: { error: 'bad_field', fields: need.map(function (f) { return { field: f === 'areas' ? 'near' : f, reason: 'required', error_vi: msg }; }), text: text('edit_invalid') } };
+    }
+    function areaRequiredHint(on) {
+      var msg = ctx.el.querySelector('[data-create-area] [data-near-msg]');
+      if (msg) { msg.textContent = on ? text('edit_err_required') : msg.textContent; msg.classList.toggle('r3-near__msg--bad', !!on); }
+    }
+    function mountForm() {
+      var t = data.texts, options = data.options, f = data.fields || {};
+      var initial = {
+        max_price: f.max_price == null ? '' : Forms.moneyFormat(f.max_price), min_price: f.min_price == null ? '' : Forms.moneyFormat(f.min_price),
+        accepted_bedrooms: f.accepted_bedrooms || [], areas: f.areas || [], near: f.near ? JSON.stringify(f.near) : '',
+        move_in: f.move_in || '', lease_months: f.lease_months == null ? null : (Number(f.lease_months) < 6 ? 3 : Number(f.lease_months) < 12 ? 6 : 12),
+        furnishing: f.furnishing || '', pets: f.pets == null ? null : f.pets, softreq_keys: f.softreq_keys || [], property_type: f.property_type || ''
+      };
+      nearCur = f.near ? Object.assign({}, f.near, data.near_frame || {}) : null;
+      formPage = Forms.create(ctx, {
+        renter: true, header: function () {
+          return '<p class="r3-lede" data-create-intro>' + esc(t.create_intro) + '</p>' +
+            (data.prefilled ? '<div class="r3-banner r3-mt8" role="status" data-create-prefilled>' + ic('check', '', 18) + '<span>' + esc(t.create_prefilled) + '</span></div>' : '');
+        },
+        changedText: '', title: t.create_title, sub: '', mainText: t.create_send,
+        texts: Object.assign({}, t, {
+          form_invalid_title: t.edit_invalid, form_invalid_help: '', form_save_failed: t.edit_form_save_failed, form_error_generic: t.edit_form_error_generic,
+          form_network_title: t.edit_error_network, form_network_text: t.edit_error_network
+        }),
+        values: initial, requireChange: false, showChanged: false,
+        sections: [
+          { title: '', fields: [{ name: 'max_price', label: t.create_budget_max, type: 'money' }] },
+          { title: '', fields: [{ name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel), bedsMore: bedsMoreCfg(t, options) }] },
+          { title: '', fields: [{ name: 'areas', label: t.edit_field_areas, type: 'chips', multi: true, options: pairs(options.areas, function (v) { return v; }) },
+            { name: 'near', label: '', type: 'text' }] },
+          { title: '', fields: [{ name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' }] },
+          { title: '', fields: [
+            { name: 'min_price', label: t.edit_min_short, type: 'money' },
+            { name: 'lease_months', label: t.edit_field_lease, type: 'chips', options: pairs(options.lease_months, function (v) { return t['edit_lease_' + v]; }) },
+            { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
+            { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
+            { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true, options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }), hint: t.edit_wants_sub },
+            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true }
+          ] }
+        ],
+        build: build,
+        send: function (changes) {
+          var miss = missingError(changes);
+          if (miss) { areaRequiredHint(miss.data.fields.some(function (x) { return x.field === 'near'; })); return Promise.reject(miss); }
+          return API.renterCreate(changes);
+        },
+        onConflict: function (error, api) {
+          var d = error.data || {};
+          if (error.status === 409 && (d.error === 'already_open' || d.error === 'limit_7d')) { load(); return true; }
+          if (error.status === 409) { api.banner('bad', d.text || t.edit_invalid, ''); return true; }
+          return false;
+        },
+        afterPaint: dress,
+        renderDone: function (res) {
+          return '<section class="r3-state" data-create-done role="status"><span class="r3-state__i">' + ic('check', 'r3-ic--l', 32) + '</span>' +
+            '<h2>' + esc(t.create_done_title) + '</h2>' + (res.need ? '<p class="r3-create-need">🏠 ' + esc(res.need) + '</p>' : '') +
+            '<p>' + esc(res.next_text || '') + '</p>' +
+            '<button type="button" class="r3-btn r3-btn--soft" data-create-open="' + esc(res.request_id) + '">' + esc(t.create_open_btn) + ' ›</button></section>';
+        },
+        afterDone: function (res, body) {
+          var go = body.querySelector('[data-create-open]');
+          if (go) go.addEventListener('click', function () { App.go('/request/' + res.request_id); });
+        },
+        doneButtons: function () { return { main: { text: t.edit_open_bot || t.hub_open_bot || 'Bot', onClick: function () { PF.close(); } } }; }
+      });
+      dress(); App.refreshChrome();
+    }
+    function showData() {
+      if (data.status === 'already_open') {
+        openId = data.open_request_id || '';
+        shell('open', '<section class="r3-state" data-state-block data-q="main" role="status"><span class="r3-state__i">' + ic('home', 'r3-ic--l', 32) + '</span><h2>' + esc(text('create_open_title')) +
+          '</h2><p>' + esc(text('create_open_body')) + '</p>' + (openId ? '<button type="button" class="r3-btn r3-btn--soft" data-create-open="' + esc(openId) + '">' + esc(text('create_open_btn')) + ' ›</button>' : '') + '</section>');
+        return;
+      }
+      if (data.status === 'limit_7d') {
+        shell('limit', R.state('empty', { title: text('edit_limit_title') || text('create_title'), body: data.limit_text || '', action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' }));
+        return;
+      }
+      mountForm();
+    }
+    function load() {
+      if (formPage) { formPage.destroy(); formPage = null; }
+      if (nearView) { nearView.destroy(); nearView = null; }
+      shell('loading', R.state('loading') + '<p class="r3-lede" role="status">' + esc(text('create_loading') || text('edit_loading') || '…') + '</p>');
+      API.renterDraft().then(function (result) {
+        if (!alive) return; data = result; showData();
+      }, function (error) {
+        if (!alive) return;
+        if (error && error.status === 401) sessionState();
+        else shell('error', R.state('error', { title: text('edit_error_title') || text('edit_error_network'), body: text('edit_error_title') ? text('edit_error_network') : '', action: text('edit_retry') || '↻', actionKind: 'retry' }));
+      });
+    }
+    shell('loading', R.state('loading'));
+    API.renterTexts().then(function (result) {
+      if (!alive) return; publicTexts = result && result.texts || {}; load();
+    }, function () { if (alive) load(); });
+    return {
+      buttons: function () { return formPage ? formPage.buttons() : {}; },
+      onShow: function () { if (formPage && formPage.onShow) formPage.onShow(); },
+      onHide: function () { if (formPage && formPage.onHide) formPage.onHide(); },
+      confirmLeave: function (proceed, cancel) { if (formPage && formPage.confirmLeave) formPage.confirmLeave(proceed, cancel); else proceed(); },
+      destroy: function () { alive = false; PF.setClosingConfirm(false); if (formPage) formPage.destroy(); if (nearView) nearView.destroy(); }
+    };
+  });
 
   App.route('/request/:id', '', function (ctx) {
     var data = null, formPage = null, alive = true, publicTexts = {}, storedTexts = {}, leaseOriginal = null, leaseInitial = null;
@@ -304,8 +561,15 @@
     }
     function bedroomLabel(value) {
       if (value === 'studio') return text('edit_bedroom_studio');
-      if (value === '4+') return text('edit_bedroom_4plus');
+      if (/^\d+\+$/.test(String(value))) return String(value);      /* BEDS4: 4+ .. 7+ */
       return String(value);
+    }
+    /* BEDS4 (Khanh 09/12): chip 4+ mo hang phu "It nhat bao nhieu phong?" 4 / 5 / 6 / 7+; chip chinh hien "{n}+". */
+    function bedsMoreCfg(t, options) {
+      var list = (options && options.bedrooms_more) || ['4+', '5+', '6+', '7+'];
+      return { main: '4+', options: list.map(function (v) { return [v, v === '7+' ? '7+' : v.replace('+', '')]; }),
+        title: t.beds_more_title || '', note: function (n) { return String(t.beds_more_note || '').replace(/\[\[n\]\]/g, n); },
+        mainLabel: function (v) { return v; } };
     }
     function propertyLabel(value) { return text(value ? 'edit_property_' + value : 'edit_property_any'); }
     function leaseBucket(value) {
@@ -467,7 +731,7 @@
         sections: [{ title: '', fields: [
           { name: 'min_price', label: t.edit_min_short, type: 'money' },
           { name: 'max_price', label: t.edit_max_short, type: 'money' },
-          { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel) },
+          { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel), bedsMore: bedsMoreCfg(t, options) },
           { name: 'areas', label: t.edit_field_areas, type: 'chips', multi: true, options: pairs(options.areas, function (v) { return v; }) },
           { name: 'near', label: '', type: 'text' },
           { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },

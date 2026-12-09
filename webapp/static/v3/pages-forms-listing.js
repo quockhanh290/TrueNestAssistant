@@ -8,7 +8,8 @@
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms,
     F3 = window.TrueNestForms3, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); }, TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
-  var LANG_EN = function () { return !!(UI.lang && UI.lang() === 'en'); }, SV = UI.sv || function (x) { return x; }, ADDR = UI.addressText || function (x) { return String(x).replace(/__ADDRESS__/g, UI.address ? UI.address() : 'bạn'); }, MONEY_EN = UI.moneyEn || function (x) { return x; };   /* BROKER-EN nhom 3b: moi chu cua form qua T(); hang cap module chi giu chu Viet, dich luc ve */   /* BROKER-EN nhom 3b: moi chu cua form qua T(); hang cap module chi giu chu Viet, dich luc ve */
+  var LANG_EN = function () { return !!(UI.lang && UI.lang() === 'en'); }, SV = UI.sv || function (x) { return x; }, ADDR = UI.addressText || function (x) { return String(x).replace(/__ADDRESS__/g, UI.address ? UI.address() : 'bạn'); }, MONEY_EN = UI.moneyEn || function (x) { return x; };   /* BROKER-EN nhom 3b: moi chu cua form qua T(); hang cap module chi giu chu Viet, dich luc ve */
+   /* BROKER-EN nhom 3b: moi chu cua form qua T(); hang cap module chi giu chu Viet, dich luc ve */
   var s = F3.s, num = F3.num, money = F3.money, codeOptions = F3.codeOptions, districtOpts = F3.districtOpts, wardOpts = F3.wardOpts;
 
   var FURN = [['full', 'Đầy đủ'], ['basic', 'Cơ bản'], ['empty', 'Không có']];   /* Khanh duyet 08/12: «Không» -> «Không có» (ban Anh: Unfurnished) */
@@ -16,8 +17,8 @@
   var BALCONY = [['north', 'Bắc'], ['northeast', 'Đông Bắc'], ['east', 'Đông'], ['southeast', 'Đông Nam'], ['south', 'Nam'], ['southwest', 'Tây Nam'], ['west', 'Tây'], ['northwest', 'Tây Bắc']];
   var HIGHLIGHT_SUGGESTIONS = ['View biển', 'Gần biển', 'Mới 100%', 'Mới bàn giao'];
   var MISSING = { photos: 'ảnh', price_vnd: 'giá', primary_phone: 'số điện thoại', district: 'khu vực', bedrooms: 'số phòng ngủ', bathrooms: 'số phòng tắm', property_type: 'loại nhà', furnishing: 'nội thất', available_from: 'ngày trống', min_lease_months: 'thuê tối thiểu', deposit_months: 'tiền cọc', pet_policy: 'thú cưng', area_m2: 'diện tích', building_name: 'tên toà nhà', description: 'mô tả' };
-  /* Stepper (L2): phòng ngủ 0..4 (0 = Studio, 4 = 4PN+), phòng tắm 1..4; trống cho tới khi bấm "+" (= 1). */
-  var STEPS = { bedrooms: { min: 0, max: 4, label: 'Phòng ngủ', icon: 'bed' }, bathrooms: { min: 1, max: 4, label: 'Phòng tắm', icon: 'bath' } };
+  /* Stepper (L2): phòng ngủ 0..10 (0 = Studio; BEDS4 09/12: hiện số thật, không nhãn 4+), phòng tắm 1..4; trống cho tới khi bấm "+" (= 1). */
+  var STEPS = { bedrooms: { min: 0, max: 10, label: 'Phòng ngủ', icon: 'bed' }, bathrooms: { min: 1, max: 4, label: 'Phòng tắm', icon: 'bath' } };
 
   function amenitySuggestions() { return codeOptions('amenities'); }
   /* V3FIX 27/11: "Thiếu N mục: tên, tên" — tên mục do máy chủ trả (missing_required[].label), JS không tự đặt tên. */
@@ -51,7 +52,7 @@
   /* ---------------------------------------------------------------- stepper */
   function stepperHtml(name, v) {
     var c = STEPS[name], has = v !== '' && v != null && isFinite(Number(v)), n = has ? Number(v) : null;
-    var shown = !has ? '–' : (name === 'bedrooms' && n === 0 ? 'Studio' : (name === 'bedrooms' && n >= c.max ? c.max + '+' : String(n)));
+    var shown = !has ? '–' : (name === 'bedrooms' && n === 0 ? 'Studio' : String(n));
     var minusOff = !has || n <= c.min, plusOff = has && n >= c.max;
     return '<span class="v3-stepw"><span class="v3-step" data-stepper="' + name + '"><span class="v3-step__lb">' + esc(T(c.label)) + '</span>' +
       '<span class="v3-step__ctl"><button type="button" class="v3-step__b" data-step="-1" data-step-field="' + name + '" aria-label="' + esc(T('Bớt ' + c.label.toLowerCase())) + '"' + (minusOff ? ' disabled' : '') + '>−</button>' +

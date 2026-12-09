@@ -718,4 +718,7 @@
     return FB ? FB.texts(p && p.userLanguage ? p.userLanguage() : '') : {};
   };
   root.TrueNestAPI = API;
+  /** RCREATE 09/12: man «Tao nhu cau» (/request/new). Draft = nhap cua bot de dien san; create = cung duong voi nut Gui cua bot. */
+  API.renterDraft = function () { return request('GET', '/api/renter/draft'); };
+  API.renterCreate = function (fields) { return request('POST', '/api/renter/request', null, { fields: fields }); };
 })(typeof window !== 'undefined' ? window : this);

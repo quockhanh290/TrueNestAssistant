@@ -388,3 +388,23 @@
 .r3 .r3-agents__note{margin:8px 6px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
 /* Thanh tieu de .tn-page-header da cao dung vung an toan; v2/me.css:64 cong them safe-top lan nua cho main[data-renter] => thua ~93px. Co tieu de ngay truoc thi chi chua mot khoang s-3 (09/12). */
 .r3[data-renter]:not(:first-child){padding-top:var(--s-3)}
+
+/* BEDS4 (Khanh 09/12): hang phu "It nhat bao nhieu phong?" duoi chip 4+ */
+.r3 .tn-more{margin:10px 0 0;padding:12px;border:1px dashed var(--b-line);border-radius:14px;background:var(--b-surface-2)}
+.r3 .tn-more__t{font:600 14px/20px var(--f-body);color:var(--b-ink);margin:0 0 8px}
+.r3 .tn-more__n{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:8px 0 0}
+.r3 .tn-more .seg button{background:var(--b-surface)}
+.r3 .tn-more .seg button[aria-pressed=true]{background:var(--b-primary)}
+
+/* RCREATE (Khanh 09/12): man Tao nhu cau trong mini app, nhan «Bat buoc», the «Them cho sat hon» thu gon */
+.r3 .r3-reqb{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--b-surface-2);color:var(--b-primary);font:600 12px/18px var(--f-body);vertical-align:1px}
+.r3 .r3-more-card{display:flex;align-items:center;justify-content:space-between;width:100%;margin:12px 0 0;padding:14px 16px;border:0;border-radius:var(--r-card,20px);background:var(--b-surface);color:var(--b-ink);font:500 15px/20px var(--f-body);text-align:left;cursor:pointer}
+.r3 .r3-more-card span{font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+.r3 .r3-more-card[aria-expanded=true]{border-radius:var(--r-card,20px) var(--r-card,20px) 0 0}
+.r3 [data-create-more-body][hidden]{display:none}
+[data-near-host] .r3-near__chip--x{background:var(--b-surface-2);color:var(--b-ink)}
+.r3 .r3-create-need{font:600 15px/22px var(--f-body);color:var(--b-ink);margin:8px 0 0}
+.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="min_price"] > .tn-fr__lb,.r3[data-r3].tn-form[data-create-state] .tn-fg > .tn-fr[data-row="max_price"] > .tn-fr__lb{display:flex}
+.r3 .r3-hubact{display:flex;flex-direction:column;gap:12px;margin:16px 0 0}
+.r3 .r3-hubact .r3-btn{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:0 22px}
+.r3 .r3-btn--line{background:transparent;color:var(--b-primary);border:1.5px solid var(--b-primary)}

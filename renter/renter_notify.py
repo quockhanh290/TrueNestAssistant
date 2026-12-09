@@ -36,7 +36,7 @@ def _minutes_setting(key, path=None):
 _quiet_until = quiet_until
 # Kinds that go out at any hour. TIMESACKNIGHT (Khanh 03/12/2026): the "your free times were sent" receipt answers a tap
 # the renter just made in the app, so it is not held until 07:00 like the other notices.
-QUIET_EXEMPT_KINDS = frozenset((renter_prep.SOON_KIND, "notice:times_sent", "notice:askq_answer"))
+QUIET_EXEMPT_KINDS = frozenset((renter_prep.SOON_KIND, "notice:times_sent", "notice:askq_answer", "notice:request_created_web"))
 
 
 def _add(conn, request, kind, ref, payload, now, next_try_at=None):

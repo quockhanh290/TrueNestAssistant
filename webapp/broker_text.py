@@ -1739,6 +1739,14 @@ def placeholders(text):
     return sorted(set(re.findall(r"\{(\w+)\}", text)))
 
 
+# BEDS4 (Khanh 09/12): hang phu «4PN+» trong form khach cua moi gioi (vi + en duyet).
+EN.update({
+    "Ít nhất bao nhiêu phòng?": "At least how many bedrooms?",
+    "Chọn {n} nghĩa là khách nhận căn từ {n} phòng ngủ trở lên.":
+        "Choosing {n} means the client accepts homes with {n} or more bedrooms.",
+})
+
+
 def js_source():
     """Noi dung tep webapp/static/v3/i18n-en.js sinh tu bang EN."""
     import json
