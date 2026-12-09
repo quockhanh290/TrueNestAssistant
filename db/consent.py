@@ -10,7 +10,7 @@ from core import config
 from .core import _now, connect
 
 TOS_VERSION = "2026-12-10"
-PRIVACY_VERSION = "2026-12-07"
+PRIVACY_VERSION = "2026-12-10"
 RULE_MARK = "consent_rule"
 GRACE_DAYS = 7
 

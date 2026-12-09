@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư TrueNest
 
-Cập nhật: [ngày đăng] · Phiên bản: privacy-2026-12
+Cập nhật: [ngày đăng] · Phiên bản: 2026-12-10
 
 ## 1. Ai chịu trách nhiệm về dữ liệu của bạn
 Bên kiểm soát và xử lý dữ liệu cá nhân: TrueNest

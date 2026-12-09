@@ -30,7 +30,7 @@ def test_constants_are_the_spec_versions_and_the_fee_version_is_not_raised():
     """Spec 1: TOS/PRIVACY 2026-12-06 (CONSENTCOPY 06/12 raised them from 2026-12-04: checkbox wording changed), mark name consent_rule, 7 days; db.broker_terms.CURRENT_VERSION stays
     2026-12-01 (raising it would stop every broker who agreed to the 01/12 fee terms, even with the flag off)."""
     mod = consent()
-    assert (mod.TOS_VERSION, mod.PRIVACY_VERSION) == ("2026-12-10", "2026-12-07")   # TERMS8 09/12: TOS raised with the Điều 8 copy in tos.*.md; privacy unchanged
+    assert (mod.TOS_VERSION, mod.PRIVACY_VERSION) == ("2026-12-10", "2026-12-10")   # TERMS8 09/12: both raised with the Điều 8 copy and the hidden-notes render
     assert mod.RULE_MARK == "consent_rule" and mod.GRACE_DAYS == 7
     # FEETEXT 06/12: raised on purpose with the approved fee text (article 6: a changed text is a new version).
     assert prod("db.broker_terms").CURRENT_VERSION == "2026-12-10"   # TERMS8 09/12: Điều 8, every broker agrees again
