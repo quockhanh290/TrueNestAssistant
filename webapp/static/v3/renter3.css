@@ -386,3 +386,5 @@
 .r3 .r3-agents .r3-tick{background:transparent}
 .r3 .r3-agents .r3-tick--on{background:var(--b-primary)}
 .r3 .r3-agents__note{margin:8px 6px 0;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+/* Thanh tieu de .tn-page-header da cao dung vung an toan; v2/me.css:64 cong them safe-top lan nua cho main[data-renter] => thua ~93px. Co tieu de ngay truoc thi chi chua mot khoang s-3 (09/12). */
+.r3[data-renter]:not(:first-child){padding-top:var(--s-3)}
