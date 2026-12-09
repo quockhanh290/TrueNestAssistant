@@ -21,22 +21,24 @@
    * cho cung bo doc AI nhu doc nhu cau go, tra ve cac quan de dien o "areas" (an) ben duoi.
    * API: API.renterNearMap / renterNearTap / renterNearSearch / renterNearRead; nen tang: PF.canLocate / PF.getLocation
    * (LocationManager chi khi isVersionAtLeast('8.0'), may cu thi PF.canLocate() = false va nut bi an). Chua co thi o nay tu an. ---------- */
-  var NEAR_CSS = '.r3-near{display:block;margin:4px 0 12px}.r3-near__h{font:600 15px/20px var(--f-body);margin:0 0 4px}' +
-    '.r3-near__p{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:0 0 8px}' +
-    '.r3-near__q{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-body)}' +
-    '.r3-near__res{list-style:none;margin:4px 0 0;padding:0}.r3-near__res button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:400 14px/20px var(--f-body)}' +
+  var NEAR_CSS = '[data-near-host]{display:block;box-sizing:border-box;background:var(--b-surface);border-radius:var(--r-card,20px);padding:14px 16px;margin:12px 0 0;min-width:0}.r3-near{display:block;margin:0;min-width:0}.r3-near__h{font:500 14px/20px var(--f-body);color:var(--b-ink-2);margin:0 0 4px}.r3-near__h+.r3-near__row,.r3-near__row+.r3-near__h{margin-top:12px}' +
+    '.r3-near .r3-near__p{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:0 0 8px}' +
+    '.r3-near__q{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid var(--b-line);border-radius:14px;background:var(--b-bg);color:var(--b-ink);font:400 16px/22px var(--f-body)}' +
+    '.r3-near__res{list-style:none;margin:4px 0 0;padding:0}.r3-near .r3-near__res button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:400 14px/20px var(--f-body)}' +
     '.r3-near__map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--b-line);aspect-ratio:1/1;background:var(--b-surface-2);margin:8px 0;touch-action:manipulation}' +
-    '.r3-near__map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}' +
-    '.r3-near__map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+    '.r3-near__map[data-near-map]>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}' +
+    '.r3-near__map[data-near-map]>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
     '.r3-near__gm{position:absolute;inset:0}' +
     '.r3-near__pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--b-btn);border:2px solid var(--b-btn-ink);box-shadow:0 1px 4px var(--b-line)}' +
     '.r3-near__row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}' +
-    '.r3-near__chip,.r3-near__loc{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/20px var(--f-body);user-select:none}' +
-    '.r3-near__chip[aria-pressed="true"]{background:var(--b-btn);color:var(--b-btn-ink);border-color:var(--b-btn)}.r3-near__chip:disabled{opacity:.5}' +
+    '.r3-near .r3-near__chip,.r3-near .r3-near__loc{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/20px var(--f-body);user-select:none}' +
+    '.r3-near .r3-near__loc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.r3-near .r3-near__chip[aria-pressed="true"]{background:var(--b-btn);color:var(--b-btn-ink);border-color:var(--b-btn)}.r3-near .r3-near__chip:disabled{opacity:.5}' +
     '.r3-near__oth{width:96px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-num)}' +
-    '.r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near__msg--bad{color:var(--b-danger)}' +
-    '.r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
+    '.r3-near .r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near .r3-near__msg--bad{color:var(--b-danger)}' +
+    '.r3-near .r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
   var KM = { ru: 'км', zh: '公里' };
+  var LOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>';
   function kmLabel(n, lang) { return String(n).replace('.', lang === 'vi' || lang === 'ru' ? ',' : '.') + ' ' + (KM[lang] || 'km'); }
   function parseKm(raw) {
     var t = String(raw == null ? '' : raw).trim().toLowerCase().replace(/\s*(km|公里|км)$/, '').replace(',', '.');
@@ -69,7 +71,7 @@
       var list = state.results.length ? '<ul class="r3-near__res">' + state.results.map(function (p, i) { return '<li><button type="button" data-place="' + i + '">' + esc(p.name) + '</button></li>'; }).join('') + '</ul>' : '';
       host.innerHTML = '<div class="r3-near" data-r3-near><div class="r3-near__h">' + esc(t('edit_field_areas')) + '</div><p class="r3-near__p">' + esc(t('near_hint')) + '</p>' +
         '<input class="r3-near__q" type="search" data-near-q autocomplete="off" placeholder="' + esc(t('near_search_ph')) + '">' + list + mapHtml +
-        (canLocate ? '<div class="r3-near__row"><button type="button" class="r3-near__loc" data-near-loc>' + esc(t('near_use_location')) + '</button></div>' : '') +
+        (canLocate ? '<div class="r3-near__row"><button type="button" class="r3-near__loc" data-near-loc>' + LOC_ICON + '<span>' + esc(t('near_use_location')) + '</span>' + '</button></div>' : '') +
         '<div class="r3-near__h">' + esc(t('near_radius_label')) + '</div><div class="r3-near__row">' + chips +
         (state.other ? '<input class="r3-near__oth" data-near-oth type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(t('near_other_ph')) + '">' : '') + '</div>' +
         '<p class="r3-near__msg' + (state.bad ? ' r3-near__msg--bad' : '') + '" role="status" data-near-msg>' + esc(state.msg || (state.pin ? '' : t('near_unpinned'))) + '</p>' +
@@ -306,9 +308,21 @@
     function dressNear() {
       ['areas', 'near'].forEach(function (name) { var row = ctx.el.querySelector('[data-row="' + name + '"]'); if (row) row.hidden = true; });
       var anchor = ctx.el.querySelector('[data-row="near"]');
-      if (!anchor || anchor.parentNode.querySelector('[data-near-host]')) return;
+      if (!anchor || ctx.el.querySelector('[data-near-host]')) return;
       var host = root.document.createElement('div'); host.setAttribute('data-near-host', '');
-      anchor.insertAdjacentElement('beforebegin', host);
+      /* 09/12 (Khanh thu iPhone): Khu vuc la THE RIENG rong het khung. Nhom cu la luoi 2 cot (Ngan sach Tu/Den) nen khoi nam trong
+       * do chi rong nua cot va lech le; tach nhom tai o near: cac dong sau no sang nhom moi, the Khu vuc nam giua. */
+      var group = anchor.closest ? anchor.closest('.tn-fg') : null;
+      if (group && group.parentNode) {
+        var rest = [], sib = anchor.nextElementSibling;
+        while (sib) { rest.push(sib); sib = sib.nextElementSibling; }
+        group.insertAdjacentElement('afterend', host);
+        if (rest.length) {
+          var tail = root.document.createElement('div'); tail.className = group.className; tail.style.marginTop = '12px';
+          rest.forEach(function (node) { tail.appendChild(node); });
+          host.insertAdjacentElement('afterend', tail);
+        }
+      } else anchor.insertAdjacentElement('beforebegin', host);
       if (nearView) nearView.destroy();
       nearView = createNear(host, {
         t: text, lang: data.lang || 'vi', value: nearCur, km: nearCur ? nearCur.radius_m / 1000 : 2,

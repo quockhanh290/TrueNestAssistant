@@ -48,7 +48,7 @@
   function create(el, o) {
     var g = root.google.maps, marker = null, circle = null, listeners = [];
     var map = new g.Map(el, {
-      center: { lat: o.center[0], lng: o.center[1] }, zoom: o.zoom || 13, gestureHandling: 'greedy',
+      center: { lat: o.center[0], lng: o.center[1] }, zoom: o.zoom || 13, gestureHandling: 'cooperative',
       disableDefaultUI: true, zoomControl: true, clickableIcons: false,
       styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }]
     });
