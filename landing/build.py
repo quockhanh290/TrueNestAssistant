@@ -17,6 +17,7 @@ Template language (nothing else):
                               how the text is drawn); the Pages Function rewrites what is between them
   {{N:field}} / {{N:field:en}}  the same inside <span data-n="field"> (only where the old page had such a span)
   {{when:fee_waived}}..{{/when}}  a part shown only while the referral fee is waived (Pages Function removes it)
+  {{when:legal_links}}..{{/when}} a part shown only when numbers.json "legal_links" is true (links to app.truenest.vn/legal/*; default off)
   {{js:name}}                 src/js/name.js inlined
   {{bot}}                     the broker bot link of the target (staging or prod)
 
@@ -121,9 +122,9 @@ def render_string(text, lang, numbers):
 
     def when(m):
         key = m.group(1)
-        if key != "fee_waived":
+        if key not in ("fee_waived", "legal_links"):
             raise BuildError("unknown condition %s" % key)
-        hidden = "" if numbers.get("fee_waived", True) else " hidden"
+        hidden = "" if numbers.get(key, key == "fee_waived") else " hidden"
         return '<span data-when="%s"%s>%s</span>' % (key, hidden, m.group(2))
     return _NUM.sub(num, _WHEN.sub(when, text))
 
@@ -155,7 +156,7 @@ def load_context(target="staging", numbers=None):
     strings = json.loads((SRC / "strings.json").read_text(encoding="utf-8"))
     nums = json.loads((SRC / "numbers.json").read_text(encoding="utf-8"))
     if numbers:
-        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in TEXT_FIELDS or k in ("fee_waived", "phase", "terms_pending_changes_en")})
+        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in TEXT_FIELDS or k in ("fee_waived", "legal_links", "phase", "terms_pending_changes_en")})
     partials = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "partials").glob("*.html")}
     js = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "js").glob("*.js")}
     bot = TARGETS[target]["bot"] or (numbers or {}).get("bot_url") or ""

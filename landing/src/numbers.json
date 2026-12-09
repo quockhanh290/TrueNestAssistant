@@ -1,6 +1,7 @@
 {
  "phase": "broker_trial",
  "fee_waived": true,
+ "legal_links": false,
  "premium_price_vnd": 149000,
  "trial_days": 14,
  "fee_rate_pct": 30,

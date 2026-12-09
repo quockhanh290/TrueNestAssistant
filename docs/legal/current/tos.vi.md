@@ -25,7 +25,7 @@ Người dùng phải từ đủ 18 tuổi trở lên. Môi giới tự chịu t
 - Thấy tài khoản bị dùng trái phép, hãy báo ngay tới hotro@truenest.vn.
 
 ## 4. Gói dịch vụ cho môi giới
-- **Miễn phí**: 0 ₫. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục 6); quản lý căn và khách; chọn căn gửi khách; soạn bài đăng tiếng Việt và tiếng Anh.
+- **Miễn phí**: 0 ₫. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục «Giới hạn sử dụng»); quản lý căn và khách; chọn căn gửi khách; soạn bài đăng tiếng Việt và tiếng Anh.
 - **Premium**: {{premium_price}}/tháng, dùng thử 14 ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ.
 
 Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{fee_rate}} hoa hồng) áp dụng cho mọi gói, kể cả Premium.
@@ -68,7 +68,7 @@ Bạn không được:
 - Đăng căn không có thật, tin sai sự thật, giá hoặc ảnh không đúng căn.
 - Đăng ảnh hoặc nội dung mà bạn không có quyền sử dụng.
 - Gian lận phí: không ghi hoặc ghi sai giao dịch để giảm phí.
-- Gửi tin rác, tin không liên quan tới cho thuê nhà, tin trùng lặp hoặc quá nhanh (xử lý theo mục 6).
+- Gửi tin rác, tin không liên quan tới cho thuê nhà, tin trùng lặp hoặc quá nhanh (xử lý theo mục «Giới hạn sử dụng»).
 - Dùng số điện thoại, dữ liệu người thuê hoặc khách nhận được qua TrueNest cho mục đích khác ngoài việc cho thuê căn đó, hoặc chuyển cho người khác.
 - Thu thập dữ liệu từ danh mục cho thuê công khai hay trang giới thiệu căn bằng công cụ tự động.
 - Tìm cách vượt qua giới hạn, phá hoại, dò lỗi hệ thống hoặc truy cập dữ liệu của người khác.
