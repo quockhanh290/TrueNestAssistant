@@ -182,10 +182,10 @@ def test_hiding_is_per_listing_on_a_multi_listing_page(h, site):
     assert site.page.locator(f'#v-list .bk2-bm[data-bm="{l1}"]').get_attribute("aria-pressed") == "true"
     assert site.page.locator(f'#v-list .bk2-bm[data-bm="{l2}"]').get_attribute("aria-pressed") == "false"
     site.page.evaluate("location.hash='can-1'")
-    assert site.page.locator(f'#v-can-1 [data-pick-state]').is_visible()
-    assert site.page.locator(f'#v-can-1 button[data-bm="{l1}"]').is_hidden()
+    assert site.page.locator('#v-can-1 [data-pick-state]').is_visible()
+    assert site.page.locator('[data-bar-pill]').is_disabled()              # P1: the pinned bar shows the state, no add button
     site.page.evaluate("location.hash='can-2'")
-    assert site.page.locator(f'#v-can-2 button[data-bm="{l2}"]').is_visible()
+    assert site.page.locator(f'[data-bar-pill][data-bm="{l2}"]').is_visible()
     assert no_bar(site)
 
 

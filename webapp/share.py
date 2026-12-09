@@ -632,7 +632,7 @@ def _row_card(f, lang="vi", pick=False):
     thumb = _img(f["photo_thumbs"][0], photos[0], "", 208, 208) if photos else _ic("home")
     if pick and not f["rented"]:
         word = _esc(share_text.text(lang, "bk_add"))
-        thumb += (f'<span class="bk2-bm" role="button" tabindex="0" data-bm="{_esc(f["id"])}" aria-pressed="false" '
+        thumb += (f'<span class="bk2-bm gl gl--l" role="button" tabindex="0" data-bm="{_esc(f["id"])}" aria-pressed="false" '
                   f'aria-label="{word}">{_BM_PATH}</span>')
     bits = []
     if f["bedrooms"]:
@@ -999,20 +999,26 @@ def _pick_block(f, lang):
         return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
                 f'<button type="button" class="btn btn--block bk2-dis" disabled aria-disabled="true">{t("bk_add")}</button>'
                 f'<p class="meta bk2-pick__n"><b>{t("bk_r_b")}</b>{t("bk_r_s")}</p></section>')
-    # Khanh 08/12: the add button is the page's one bottom button (pinned to the viewport, full width); the page leaves room
-    # for it (.detail--pick padding). The heart floats at the top-right of the content, so it is tappable at any scroll.
-    return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
-            f'<span class="chip bk2-pick__chip" data-pick-state hidden></span>'
-            f'<p class="meta bk2-pick__n" data-pick-note>{t("bk_d_add")}</p>'
-            f'<div class="bk2-dock"><button type="button" class="btn btn--block" data-bm="{lid}" aria-pressed="false">{t("bk_add")}</button></div>'
-            f'</section>')
+    # P1 (Khanh 08/12): the add button lives in the pinned bottom bar (_book_bar); this block only shows the state of a home
+    # that already has a request.
+    return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}" hidden>'
+            f'<span class="chip bk2-pick__chip" data-pick-state></span></section>')
 
 
-def _float_heart(f, lang):
-    """The heart pinned at the top-right of the detail content (zero-height sticky wrapper, so it takes no room)."""
+def _detail_heart(f, lang):
+    """The small glass heart on the photo's top-right corner of a home's detail."""
     word = _esc(share_text.text(lang, "bk_add"))
-    return (f'<div class="bk2-fl"><span class="bk2-bm bk2-bm--fl" role="button" tabindex="0" data-bm="{_esc(f["id"])}" '
-            f'aria-pressed="false" aria-label="{word}">{_BM_PATH}</span></div>')
+    return (f'<span class="bk2-bm gl gl--d" role="button" tabindex="0" data-bm="{_esc(f["id"])}" '
+            f'aria-pressed="false" aria-label="{word}">{_BM_PATH}</span>')
+
+
+def _book_bar(lang):
+    """P1: the one thin bar pinned to the bottom of the many-homes page (list: «Book a viewing»; detail: add / added).
+    The page script fills the texts, the numbers and the mode."""
+    word = _esc(share_text.text(lang, "bk_bar_l"))
+    return (f'<div class="fx bk2-fx" data-bk-bar hidden><div class="p1bar">'
+            f'<button type="button" class="sum" data-bar-sum><span><small>{word}</small><b data-bar-n></b></span></button>'
+            f'<button type="button" class="pill" data-bar-pill></button></div></div>')
 
 
 _VIEW_ICONS = {
@@ -1031,15 +1037,6 @@ def _view_bar(n, lang, has_map):
         f'<path d="{_VIEW_ICONS[m]}"/></svg>{_esc(share_text.text(lang, "bk_v_" + m))}</button>' for m in modes)
     return (f'<div class="bk2-bar" data-viewbar><span class="cnt">{_esc(share_text.text(lang, "bk_v_cnt", n=n))}</span>'
             f'<span class="seg" role="group">{chips}</span></div>')
-
-
-def _select_block(lang):
-    """BOOKALL 01/05: the block under the homes of the list: «Book a viewing» with the number of homes chosen and the one
-    button to the confirm step. The page script fills the numbers from the viewing list (empty by default)."""
-    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
-    return (f'<section class="card-b card-pad bk2-sel" data-bk-select><h2 class="bk2-t" data-bk-sel-t>{t("bk_e_t")}</h2>'
-            f'<p class="bk2-sub" data-bk-sel-s>{t("bk_e_s")}</p>'
-            f'<button type="button" class="btn btn--block" data-bk-sel-b>{t("bk_e_b")}</button></section>')
 
 
 def _confirm_view(top, lang, first, pronoun):
@@ -1221,10 +1218,10 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pi
         # SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): no pinned bar; the in-page form's
         # «Gửi yêu cầu» is the only way to book.
     pick_block = _pick_block(f, lang) if pick else ""
-    heart = _float_heart(f, lang) if pick and not f["rented"] else ""
+    if pick and not f["rented"]:
+        head = head.replace('<div class="s2-ph" data-gallery>', '<div class="s2-ph" data-gallery>' + _detail_heart(f, lang), 1)
     return f"""
-    <section class="detail{" detail--pick" if pick_block else ""}" id="detail-{k}">
-      {heart}
+    <section class="detail" id="detail-{k}">
       {head}
       {pick_block}
       {_broker_card(broker, lang)}
@@ -1778,7 +1775,39 @@ function dayLabelIso(iso){
   var wd=(new Date(Date.UTC(y,m-1,d)).getUTCDay()+6)%7;
   return ((BT.wd&&BT.wd[wd])||'')+' '+dm;
 }
-/* ---- paint: bookmarks, pins, cards, the block under the list, the detail buttons ---- */
+/* ---- the pinned bottom bar (P1) ---- */
+function curViewId(){
+  var el=document.querySelector('#v-list:not([hidden]),[id^="v-can-"]:not([hidden]),#v-bk:not([hidden]),#v-so-sanh:not([hidden])');
+  return el?el.id:'';
+}
+function bar(){
+  var el=$('[data-bk-bar]');if(!el){return;}
+  var id=curViewId(),cs=curSel(),n=cs.length,b=bookedMap(),any=Object.keys(b).length>0,show=false,mode='';
+  if(id==='v-list'){show=!(n===0&&any);mode='book';}
+  else if(/^v-can-/.test(id)){
+    var blk=$('[data-pick-block]',document.getElementById(id)),lid=blk&&blk.getAttribute('data-pick-block');
+    if(lid&&!isRented(lid)){show=true;mode=lid;}
+  }
+  el.hidden=!show;
+  if(!show){return;}
+  var pill=$('[data-bar-pill]',el),nn=$('[data-bar-n]',el),sum=$('[data-bar-sum]',el);
+  nn.textContent=T(n===1?'bar_n1':'bar_n',{n:n});
+  pill.removeAttribute('data-bm');pill.removeAttribute('data-bk-sel-b');pill.removeAttribute('aria-pressed');
+  pill.className='pill';pill.disabled=false;
+  if(mode==='book'){
+    pill.setAttribute('data-bk-sel-b','');pill.textContent=T('bar_book');
+    if(!n){pill.classList.add('mute');}
+    sum.removeAttribute('data-go');
+  }else{
+    var bx=b[mode],on=cs.indexOf(mode)>=0;
+    if(bx){pill.textContent=stateOf(bx)==='confirmed'?T('pl_y'):T('pl_w');pill.classList.add('done');pill.disabled=true;}
+    else{pill.setAttribute('data-bm',mode);pill.setAttribute('aria-pressed',on?'true':'false');pill.textContent=on?T('bar_done'):T('bar_add');if(on){pill.classList.add('done');}}
+    sum.setAttribute('data-go','list');
+  }
+}
+document.addEventListener('focusin',function(e){var el=$('[data-bk-bar]');if(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){el.setAttribute('data-kb','1');}});
+document.addEventListener('focusout',function(){var el=$('[data-bk-bar]');if(el){el.removeAttribute('data-kb');}});
+/* ---- paint: hearts, pins, cards, the bar ---- */
 function paint(){
   var cs=curSel(), b=bookedMap(), n=cs.length;
   $$('.bk2-bm[data-bm]').forEach(function(e){
@@ -1787,27 +1816,15 @@ function paint(){
     e.setAttribute('aria-label',is?T('added'):T('add'));
   });
   $$('[data-pick-block]').forEach(function(blk){
-    var l=blk.getAttribute('data-pick-block'),btn=$('button[data-bm]',blk),note=$('[data-pick-note]',blk),chip=$('[data-pick-state]',blk);
-    if(!btn){return;}
-    var bx=b[l],on=cs.indexOf(l)>=0;
-    if(bx){
-      btn.hidden=true;btn.parentNode.hidden=true;chip.hidden=false;note.hidden=true;
-      chip.textContent=stateOf(bx)==='confirmed'?T('pl_y'):T('pl_w');
-    }else{
-      btn.hidden=false;btn.parentNode.hidden=false;chip.hidden=true;note.hidden=false;
-      btn.className=on?'btn btn--sub btn--block':'btn btn--block';
-      btn.textContent=on?T('added'):T('add');btn.setAttribute('aria-pressed',on?'true':'false');
-      note.textContent=on?T('d_in',{n:n}):T('d_add');
-    }
+    var chip=$('[data-pick-state]',blk);
+    if(!chip){return;}
+    var bx=b[blk.getAttribute('data-pick-block')];
+    blk.hidden=!bx;
+    if(bx){chip.textContent=stateOf(bx)==='confirmed'?T('pl_y'):T('pl_w');}
   });
   $$('.sm-pin[data-pin]').forEach(function(p){var l=p.getAttribute('data-pin');p.classList.toggle('saved',cs.indexOf(l)>=0||!!b[l]);});
   $$('[data-sel-chip]').forEach(function(c){var l=c.getAttribute('data-sel-chip');c.hidden=!(cs.indexOf(l)>=0||!!b[l]);});
-  var blk=$('[data-bk-select]',list);
-  if(blk){
-    var t=$('[data-bk-sel-t]',blk),s=$('[data-bk-sel-s]',blk),bt=$('[data-bk-sel-b]',blk);
-    if(n===0){t.textContent=T('e_t');s.textContent=T('e_s');bt.textContent=T('e_b');}
-    else{t.textContent=T('s_t',{n:n});s.textContent=T('s_s',{n:n});bt.textContent=T('s_b',{n:n});}
-  }
+  bar();
 }
 function toggle(l){
   if(!rowOf(l)||isRented(l)||bookedMap()[l]){return;}
@@ -2039,7 +2056,7 @@ document.addEventListener('click',function(e){
   if(vs){e.preventDefault();setView(vs.getAttribute('data-view-set'));return;}
   if(t.closest('[data-bk-sel-b]')){
     e.preventDefault();
-    if(!curSel().length){setView('grid');var bar=$('[data-viewbar]',list);if(bar&&bar.scrollIntoView){bar.scrollIntoView({block:'start'});}return;}
+    if(!curSel().length){toast(T('pick_one'));return;}
     var a=document.createElement('a');a.setAttribute('data-go','dat-lich');document.body.appendChild(a);a.click();document.body.removeChild(a);return;
   }
   var gc=t.closest('[data-g-cancel],[data-g-cancel-yes],[data-g-cancel-no],[data-g-close],[data-g-retry]');
@@ -2411,7 +2428,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             f'{_view_bar(n, lang, bool(map_html))}{map_html}'
             f'<div class="s2-rows">{"".join(_row_card(f, lang, pick=True) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
-            f' {_esc(share_text.compare_n(lang, n))}</button>{_select_block(lang)}{earlier_block}</div>')
+            f' {_esc(share_text.compare_n(lang, n))}</button>{earlier_block}</div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             views.append(
@@ -2440,7 +2457,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
       <main>{"".join(views)}</main>{_late_contact(contact, lang) if multi else ""}
-      {'<div class="bk2-toast" data-bk-toast role="status" hidden></div>' if multi else ""}
+      {'<div class="bk2-toast" data-bk-toast role="status" hidden></div>' + _book_bar(lang) if multi else ""}
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
     og = {"title": facts[0]["title"] if n == 1 else title,
@@ -2605,9 +2622,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk2-sentbox{text-align:center;padding:8px 0}
 [data-renter] .bk2-sentbox .sent__ic{margin:0 auto 10px}
 [data-renter] .bk2-pick{margin-top:12px}
-[data-renter] .bk2-pick__n{margin-top:8px}
 [data-renter] .bk2-pick__chip{margin-bottom:4px}
-[data-renter] .bk2-sel{margin-bottom:var(--s-3)}
 [data-renter] #v-bk[data-sent] [data-bk-hide-sent],[data-renter] #v-bk[data-sent] .sec__h{display:none}
 [data-renter] .bk2-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:var(--z-sticky);max-width:90%;padding:10px 16px;border-radius:var(--r-pill);background:var(--c-text);color:var(--c-bg);font:var(--t-meta);text-align:center}
 [data-renter] .bk2-hero{background:var(--c-primary);color:var(--c-on-primary);border:0}
@@ -2627,16 +2642,26 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk2-bar .chip{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 12px}
 [data-renter] .bk2-bar .chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 [data-renter] .lrow__img{position:relative}
-[data-renter] .bk2-bm{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);padding:0;z-index:2;cursor:pointer}
-[data-renter] .bk2-bm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-[data-renter] .bk2-bm.on{color:var(--c-primary)}
+[data-renter] .bk2-bm{cursor:pointer;z-index:3}
+[data-renter] .bk2-bm svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 [data-renter] .bk2-bm.on svg{fill:currentColor}
-[data-renter] .bk2-fl{position:sticky;top:calc(8px + var(--safe-top));height:0;z-index:calc(var(--z-sticky) + 1);overflow:visible}
-[data-renter] .bk2-bm--fl{position:absolute;top:0;right:var(--gutter);width:40px;height:40px}
-[data-renter] .bk2-bm--fl svg{width:22px;height:22px}
-[data-renter] .detail--pick{padding-bottom:calc(84px + var(--safe-bottom))}
-[data-renter] .bk2-dock{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:var(--app-max);padding:12px var(--gutter) calc(12px + max(var(--safe-bottom), env(safe-area-inset-bottom)));background:var(--c-bg);border-top:1px solid var(--c-border);z-index:var(--z-sticky)}
-[data-renter] .bk2-dock[hidden]{display:none}
+[data-renter] .gl{position:absolute;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--c-on-primary) 45%,transparent);background:color-mix(in srgb,var(--c-text) 28%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--c-on-primary);padding:0}
+[data-renter] .gl.on{background:color-mix(in srgb,var(--c-primary) 82%,transparent);border-color:transparent}
+[data-renter] .gl--d{right:12px;top:12px;width:36px;height:36px}
+[data-renter] .gl--d svg{width:20px;height:20px}
+[data-renter] .gl--l{right:6px;top:6px;width:28px;height:28px}
+[data-renter] .gl--l svg{width:15px;height:15px}
+[data-renter] .rt-app[data-bk-t]{padding-bottom:calc(88px + var(--safe-bottom))}
+[data-renter] .fx{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-sticky)}
+[data-renter] .fx[hidden],[data-renter] .fx[data-kb]{display:none}
+[data-renter] .p1bar{display:flex;align-items:center;gap:12px;max-width:var(--app-max);margin:0 auto;padding:10px 16px calc(10px + max(var(--safe-bottom),env(safe-area-inset-bottom,0px)));background:var(--c-bg);border-top:1px solid var(--c-border)}
+[data-renter] .p1bar button{font-family:inherit;cursor:pointer}
+[data-renter] .p1bar .sum{white-space:nowrap;flex:1;min-width:0;display:flex;align-items:center;font:600 14px/18px var(--f-body);color:var(--c-text);border:0;background:none;padding:0;text-align:left}
+[data-renter] .p1bar .sum small{display:block;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+[data-renter] .p1bar .sum b{font:600 17px/22px var(--f-body)}
+[data-renter] .p1bar .pill{flex:0 0 auto;height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--c-primary);color:var(--c-on-primary);font:600 15px/20px var(--f-body)}
+[data-renter] .p1bar .pill.done{background:var(--c-surface);color:var(--c-primary);border:1.5px solid var(--c-primary)}
+[data-renter] .p1bar .pill.mute{opacity:.55}
 [data-renter] .bk2-off img{filter:grayscale(1);opacity:.55}
 [data-renter] .bk2-off .t b{font-weight:500;color:var(--c-muted)}
 [data-renter] #v-list[data-view="grid"] > .s2-rows{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:10px 0 0!important;padding:0 var(--gutter)!important;box-sizing:border-box}

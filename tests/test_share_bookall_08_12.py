@@ -113,28 +113,28 @@ def frame(html, view_id):
 def test_one_home_link_keeps_the_old_booking_form(w):
     html = w.html(w.link([w.home()]))
     assert 'data-form="book"' in html
-    for gone in ("data-bm=", "data-bk-multi", 'data-form="bookall"', "data-bk-select", "data-view-set"):
+    for gone in ("data-bm=", "data-bk-multi", 'data-form="bookall"', "data-bk-bar", "data-view-set"):
         assert gone not in html
 
 
 def test_many_homes_link_has_add_buttons_and_the_form_is_on_the_list_page(w):
     ids = [w.home(), w.home(), w.home()]
     html = w.html(w.link(ids))
-    assert html.count("data-pick-block=") == 3 and html.count('class="bk2-bm"') == 3
+    assert html.count("data-pick-block=") == 3 and html.count('class="bk2-bm gl gl--l"') == 3 and html.count('class="bk2-bm gl gl--d"') == 3
     assert "＋ Thêm vào danh sách xem" in html
     assert html.count('data-form="bookall"') == 1 and 'data-form="book"' not in html
     assert 'data-form="bookall"' in frame(html, "v-bk")
     for k in (1, 2, 3):
         detail = frame(html, f"v-can-{k}")
         assert "data-pick-block=" in detail and 'data-form="book' not in detail and 'data-form="report"' in detail
-    assert "data-bk-select" in frame(html, "v-list")
-    assert "Một buổi xem được tối đa 5 căn." in html
+    assert html.count("data-bk-bar") == 1 and "data-bk-select" not in html               # P1: one thin pinned bar, no block
+    assert "Thêm các căn bạn thích" not in html                                          # Khanh: the old hint line is gone
 
 
 def test_a_rented_home_cannot_be_added(w):
     a, b, c = w.home(), w.home(status="rented"), w.home()
     html = w.html(w.link([a, b, c]))
-    assert html.count('class="bk2-bm"') == 2
+    assert html.count('class="bk2-bm gl gl--l"') == 2 and html.count('class="bk2-bm gl gl--d"') == 2
     rented = frame(html, "v-can-2")
     assert "disabled" in rented and f'data-bm="{b}"' not in rented
     assert "Căn này đã cho thuê nên không thêm vào danh sách xem được." in rented
@@ -221,8 +221,10 @@ def test_spread_pins_rules():
 
 APPROVED = {   # sentences Khanh approved on the mock, verbatim (m_vi.html / m_en.html)
     "bk_add": ("＋ Thêm vào danh sách xem", "＋ Add to viewing list"),
-    "bk_e_b": ("Chọn căn để đặt lịch →", "Choose homes to book →"),
-    "bk_s_b": ("Đặt xem {n} căn đã chọn →", "Book {n} selected homes →"),
+    "bk_bar_l": ("Danh sách xem", "Viewing list"),
+    "bk_bar_add": ("Thêm vào danh sách", "Add to list"),
+    "bk_bar_done": ("Đã thêm ✓", "Added ✓"),
+    "bk_bar_book": ("Đặt lịch xem", "Book a viewing"),
     "bk_chip": ("✓ Trong danh sách xem", "✓ In viewing list"),
     "bk_c_h": ("Xác nhận đặt lịch xem", "Confirm your viewing request"),
     "bk_gone": ("Đã cho thuê, không đặt được", "Rented, cannot be booked"),
@@ -326,12 +328,14 @@ def test_add_by_bookmark_then_one_send_makes_one_viewing(w, site, page):
     a, b, c = w.home(), w.home(), w.home()
     token = w.link([a, b, c])
     open_page(site, page, token)
-    assert page.locator("[data-bk-sel-t]").inner_text() == "Đặt lịch xem"
+    assert page.locator("[data-bar-n]").inner_text() == "0 căn" and page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem"
+    page.locator("[data-bar-pill]").click()
+    assert "Chọn ít nhất một căn" in page.locator("[data-bk-toast]").inner_text()              # nothing picked: a line, no jump
     page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()
     page.locator(f'#v-list .bk2-bm[data-bm="{c}"]').click()
     assert page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
     assert page.locator(f'#v-list .bk2-bm[data-bm="{b}"]').get_attribute("aria-pressed") == "false"
-    assert "2 căn đã chọn" in page.locator("[data-bk-sel-t]").inner_text()
+    assert page.locator("[data-bar-n]").inner_text() == "2 căn"
     before = len(viewing_rows())
     bodies = []
     page.on("request", lambda r: bodies.append(r.post_data) if r.url.endswith("/book") else None)
@@ -352,7 +356,7 @@ def test_add_by_bookmark_then_one_send_makes_one_viewing(w, site, page):
     card.wait_for(state="visible")
     assert "Yêu cầu xem 2 căn" in card.inner_text() and card.locator(".chip").count() == 2
     assert page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').get_attribute("aria-pressed") == "true"
-    assert page.locator("[data-bk-sel-t]").inner_text() == "Đặt lịch xem"          # selection was spent
+    assert page.locator("[data-bk-bar]").is_hidden()          # selection was spent and a request exists: no bar
     assert page.errors == []
     # a returning renter sees the same card again (the codes live in localStorage)
     page.reload()
@@ -464,25 +468,30 @@ def test_a_fifth_plus_one_home_is_refused_with_a_line(w, site, page):
 def test_one_home_link_in_the_browser_still_shows_the_form_and_no_pick_ui(w, site, page):
     page.goto(f"{site.base}/s/{w.link([w.home()])}")
     page.locator('[data-form="book"]').first.wait_for(state="visible")
-    assert page.locator(".bk2-bm, [data-view-set], [data-bk-select]").count() == 0
+    assert page.locator(".bk2-bm, [data-view-set], [data-bk-bar]").count() == 0
     assert page.errors == []
 
 
-def test_heart_is_an_svg_heart_floating_in_the_detail_and_the_add_button_is_pinned_at_the_bottom(w, site, page):
+def test_glass_heart_on_the_photo_and_the_thin_bottom_bar_in_the_detail(w, site, page):
     a, b = w.home(), w.home()
     open_page(site, page, w.link([a, b]))
     assert "M12 20.4S3.6" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # a heart outline, not a bookmark
+    bar = page.locator("[data-bk-bar]")
+    assert bar.is_visible() and page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem"
     page.locator(".s2-lrow").first.click()
-    page.locator(".detail--pick").first.wait_for(state="visible")
-    heart = page.locator(".detail--pick:visible .bk2-bm--fl")
-    assert heart.is_visible()
+    page.locator("#v-can-1").wait_for(state="visible")
+    heart = page.locator("#v-can-1 .bk2-bm.gl--d")
+    assert heart.is_visible() and "blur" in page.evaluate("getComputedStyle(document.querySelector('#v-can-1 .gl--d')).backdropFilter")
+    assert "Thêm các căn bạn thích" not in page.locator("#v-can-1").inner_text()
+    pill = page.locator("[data-bar-pill]")
+    assert pill.inner_text() == "Thêm vào danh sách" and page.locator("[data-bar-n]").inner_text() == "0 căn"
     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    box = heart.bounding_box()
-    assert 0 <= box["y"] < 120 and box["x"] + box["width"] <= 390                   # still at the top-right after scrolling
-    btn = page.locator(".detail--pick:visible .bk2-dock button")
-    bb = btn.bounding_box()
-    assert abs((bb["y"] + bb["height"]) - 844) < 40 and bb["width"] > 390 - 48        # pinned at the bottom, full width
-    heart.click()
+    bb = bar.bounding_box()
+    assert abs((bb["y"] + bb["height"]) - 844) < 2 and bb["width"] >= 389 and bb["height"] < 100   # thin, pinned, full width
+    pill.click()
+    assert pill.inner_text() == "Đã thêm ✓" and page.locator("[data-bar-n]").inner_text() == "1 căn"
     assert heart.get_attribute("aria-pressed") == "true"
-    assert btn.inner_text() == "Đã thêm vào danh sách xem" or btn.get_attribute("aria-pressed") == "true"
+    page.locator("[data-bar-sum]").click()                                                         # «Danh sách xem» goes back
+    page.locator("#v-list").wait_for(state="visible")
+    assert page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem" and page.locator("[data-bar-n]").inner_text() == "1 căn"
     assert page.errors == []
