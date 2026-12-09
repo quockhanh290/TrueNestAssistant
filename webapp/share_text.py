@@ -586,6 +586,49 @@ for _key, _values in _BK_TEXT.items():
     for _lang, _value in zip(LANGS, _values):
         TEXT[_lang][_key] = _value
 
+# SASKQ 09/12: «Ask more about this home» on the detail of a home of /s/<token> (ui/mock-saskq-2026-12-08/). The vi lines
+# are the approved mock text; the sentences the server sends (answers, errors, status) are shown as they come. sq_pending
+# is the server's «3 waiting» line, so a reload with 3 waiting questions shows the lock without a failed request.
+# ko 합니다체, zh 您, ru Вы; deposit / minimum lease / pets / move-in use the words of _BK_TEXT and TEXT.
+_SQ_TEXT = {
+    "sq_t": ("Hỏi thêm về căn", "Ask more about this home", "이 집에 대해 더 문의하기", "咨询这套房源", "Вопрос об этом объекте"),
+    "sq_sub": ("Chọn câu hỏi hoặc tự gõ. Câu nào tin đăng đã có, bạn thấy câu trả lời ngay.",
+               "Pick a question or type your own. If the listing already answers it, you see the answer right away.",
+               "질문을 선택하시거나 직접 입력해 주십시오. 매물 정보에 이미 있는 내용은 바로 답변을 보여 드립니다.",
+               "请选择问题或自行输入。房源信息中已有的内容，您可以立即看到答案。",
+               "Выберите вопрос или напишите свой. Если ответ уже есть в объявлении, Вы увидите его сразу."),
+    "sq_q1": ("Cọc mấy tháng?", "How many months' deposit?", "보증금은 몇 개월분입니까?", "押金是几个月？", "Залог за сколько месяцев?"),
+    "sq_q2": ("Thuê tối thiểu bao lâu?", "What's the minimum lease?", "최소 임대 기간은 얼마입니까?", "最短租期是多久？",
+              "Каков минимальный срок аренды?"),
+    "sq_q3": ("Điện, nước tính thế nào?", "How are electricity and water charged?", "전기와 수도 요금은 어떻게 계산됩니까?",
+              "电费和水费如何计算？", "Как оплачиваются электричество и вода?"),
+    "sq_q4": ("Giá đã gồm phí quản lý chưa?", "Does the price include the management fee?", "월세에 관리비가 포함되어 있습니까?",
+              "租金包含管理费吗？", "Входит ли плата за управление в стоимость аренды?"),
+    "sq_q5": ("Nuôi thú cưng được không?", "Are pets allowed?", "반려동물을 키울 수 있습니까?", "可以养宠物吗？",
+              "Можно ли с домашними животными?"),
+    "sq_q6": ("Khi nào vào ở được?", "When can I move in?", "언제 입주할 수 있습니까?", "什么时候可以入住？", "Когда можно заселиться?"),
+    "sq_ph": ("Gõ câu hỏi của bạn (tối đa 300 ký tự)", "Type your question (up to 300 characters)",
+              "질문을 입력해 주십시오 (최대 300자)", "请输入您的问题（最多 300 字）", "Напишите свой вопрос (до 300 символов)"),
+    "sq_send": ("Gửi câu hỏi", "Send question", "질문 보내기", "发送问题", "Отправить вопрос"),
+    "sq_list": ("Câu hỏi của bạn", "Your questions", "문의 내역", "您的提问", "Ваши вопросы"),
+    "sq_card": ("Theo tin đăng:", "From the listing:", "매물 정보에 따르면:", "房源信息显示：", "По объявлению:"),
+    "sq_still": ("Vẫn hỏi môi giới", "Ask the agent anyway", "그래도 중개인에게 문의하기", "仍然询问经纪人",
+                 "Всё равно спросить агента"),
+    "sq_a1": ("Cọc {v}", "Deposit {v}", "보증금 {v}", "押金 {v}", "Залог {v}"),
+    "sq_wait": ("Đang chờ trả lời", "Waiting for answer", "답변 대기 중", "等待回复", "Ждёт ответа"),
+    "sq_done": ("Đã trả lời", "Answered", "답변 완료", "已回复", "Есть ответ"),
+    "sq_today": ("Hôm nay", "Today", "오늘", "今天", "Сегодня"),
+    "sq_yday": ("Hôm qua", "Yesterday", "어제", "昨天", "Вчера"),
+    "sq_pending": ("Bạn đang có 3 câu chờ trả lời. Chờ môi giới trả lời rồi hỏi tiếp nhé.",
+                   "You have 3 questions waiting. Please wait for an answer before asking more.",
+                   "답변 대기 중인 질문이 3개 있습니다. 중개인의 답변을 기다리신 후 다시 문의해 주십시오.",
+                   "您有 3 个问题正在等待回复。请等经纪人回复后再继续提问。",
+                   "У Вас 3 вопроса ждут ответа. Дождитесь ответа агента, прежде чем задавать новые."),
+}
+for _key, _values in _SQ_TEXT.items():
+    for _lang, _value in zip(LANGS, _values):
+        TEXT[_lang][_key] = _value
+
 _CONSENT_TEXT = {
     "vi": ("Tôi đồng ý để TrueNest lưu họ tên, số điện thoại và ghi chú này để môi giới hẹn giờ xem căn, theo Chính sách quyền riêng tư.", "Vui lòng tích ô đồng ý để gửi yêu cầu.", "Chính sách quyền riêng tư"),
     "en": ("I agree that TrueNest keeps this name, phone number and note so the agent can arrange the viewing, as described in the Privacy policy.", "Please tick the consent box to send the request.", "Privacy policy"),
