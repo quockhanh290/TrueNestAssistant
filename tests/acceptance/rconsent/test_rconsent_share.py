@@ -16,7 +16,7 @@ from ux_harness import BAND, DAY, PHONE, Web, listing, q, share_page, world  # n
 from rconsent_harness import LANGS, RC10, RC11, RC12, parse, plain, prod  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-FETCH_IN_SHARE_ON_MAIN = 5        # measured on origin/main 180d7e0a: `fetch(` occurrences in webapp/share.py
+FETCH_IN_SHARE_ON_MAIN = 7        # 5 on origin/main 180d7e0a; 7 since e438d270 (SASKQ UI): postAsk (/ask) and postQuestions (/questions) are two separate endpoints, not mergeable; 7 measured on bc2c4690
 
 
 def _post(h, consent=..., lang="vi"):

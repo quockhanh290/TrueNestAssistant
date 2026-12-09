@@ -327,10 +327,10 @@ def version_info(version, path=None):
 
 
 def plan_note_vi(path=None):
-    """The sentence every plan card carries (Khanh 01/12): Premium does not include TrueNest clients."""
+    """The sentence every plan card carries (Khanh 01/12): Premium does not waive the referral fee."""
     from .deal_source import fee_charging_now
     n = numbers(path)
-    note = "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest."
+    note = "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."
     if fee_charging_now(path):
         note += f" Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói."
     return note
@@ -373,8 +373,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             f"phí bằng {rate} hoa hồng <<pn>> nhận được.",
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
-            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu "
-            "khách từ hệ thống TrueNest."]),
+            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]),
         ("Ghi giao dịch trung thực", [
             "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
@@ -439,8 +438,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. The current Premium plan does not "
-                "include TrueNest client introductions."]),
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]),
             ("Accurate transaction records", [
                 "Record a transaction in the app as soon as it closes, with the correct client, home and commission.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),

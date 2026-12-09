@@ -53,7 +53,7 @@ TEXTS = {
                  "Statistics Dashboard: revenue, commission, monthly trends",
                  "A personal agent page under the agent's name",
                  "Up to {n} new listings per hour"],
-    "note": "Premium does not include client referrals from TrueNest.",
+    "note": "Premium does not waive the referral fee; the fee in this article applies to Premium too.",
     "how_head": "How to pay",
     "steps": ["Transfer {price} to the account below.",
               "Transfer note: your TrueNest account code (shown in the TrueNest bot, Plan section).",

@@ -1105,8 +1105,8 @@
   "en": "Deals closed after {{n:fee_window_days}} days carry no fee."
  },
  "dk.039": {
-  "vi": "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium hiện tại không bao gồm việc giới thiệu khách từ hệ thống TrueNest.",
-  "en": "The fee applies to every plan, Free and Premium. The current Premium plan does not include clients introduced by TrueNest."
+  "vi": "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium.",
+  "en": "The fee applies to every plan, Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."
  },
  "dk.040": {
   "vi": "<strong>3. Ghi giao dịch trung thực</strong>",

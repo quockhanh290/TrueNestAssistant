@@ -101,7 +101,7 @@ def test_every_plan_card_says_premium_does_not_include_truenest_clients(rw):
     assert {c["tier"] for c in cards} >= {"free", "premium"}
     for card in cards:
         note = (card.get("note_vi") or "").lower()
-        assert "không bao gồm" in note and "truenest" in note and "mọi gói" in note, (card["tier"], note)
+        assert "không miễn phí giới thiệu khách" in note and "truenest" in note and "mọi gói" in note, (card["tier"], note)
 
 
 def test_accept_rejects_an_unknown_broker_or_empty_version(rw):

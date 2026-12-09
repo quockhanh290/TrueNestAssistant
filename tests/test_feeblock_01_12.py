@@ -208,7 +208,7 @@ def test_the_grace_is_the_debtgate_constant(rw, monkeypatch):
 
 def test_plan_cards_note_names_the_rate_and_no_premium_inclusion(rw):
     for card in prod("db.brokers").plan_cards():
-        assert card["note_vi"] == ("Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
+        assert card["note_vi"] == ("Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium. "
                                    "Phí khách TrueNest (30% hoa hồng) áp dụng cho mọi gói.")
 
 

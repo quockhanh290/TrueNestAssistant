@@ -570,7 +570,7 @@ def plan_cards():
     if momo:
         transfer.append(f"📱 MoMo: {momo}")
     transfer_info = "\n".join(transfer) if transfer else "Chưa cài thông tin chuyển khoản"
-    from .broker_terms import plan_note_vi    # FEEBLOCK: Premium does not include TrueNest clients, on every card
+    from .broker_terms import plan_note_vi    # FEEBLOCK: Premium does not waive the referral fee, on every card
     note = plan_note_vi()
     return [
         {"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn tổng số tin quản lý", "Quản lý nguồn nhà và khách hàng", "Gợi ý căn phù hợp với từng khách", "Gửi tin qua Zalo và WhatsApp", "Soạn tin tiếng Việt và tiếng Anh", f"Tối đa {settings.get('LISTING_RATE_FREE_PER_HOUR')} tin mới mỗi giờ"], "note_vi": note, "transfer_info": transfer_info},

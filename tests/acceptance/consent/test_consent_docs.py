@@ -19,7 +19,7 @@ from consent_harness import LEGAL, consent, dump, legal_hash, need_fn, prod, rw 
 BLOCK_KINDS = {"p", "h3", "ul", "ol", "table", "fee"}
 # sha256 of json.dumps(db.broker_terms.articles(), ensure_ascii=False, sort_keys=True) on 04/12/2026 with the default
 # settings (30%, 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
-ARTICLES_VI_SHA = "af774d4caa5d3195bf32472b15c3454d2710582a7e33cbc45af0936e446deb0d"   # re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3)
+ARTICLES_VI_SHA = "8697fa6a683e9d205656084ddf327e252256b98827fbbf25387b85aef4990d53"   # re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
 
 
 def docs():
