@@ -196,3 +196,69 @@ def test_raising_current_version_sends_every_old_broker_to_terms_missing(db):
     assert broker_terms.can_receive_truenest_clients(A, path=db) == (False, "terms_missing")
     broker_terms.accept(A, broker_terms.CURRENT_VERSION, path=db)
     assert broker_terms.can_receive_truenest_clients(A, path=db) == (True, None)
+
+
+# ---- internal notes are never drawn (lượt 4) -------------------------------------------------------------------
+
+def _all_text(doc):
+    """Every string of the document joined (the JSON brackets of the structure are not text)."""
+    out = []
+
+    def walk(v):
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(doc)
+    return " ".join(out)
+
+
+@pytest.mark.parametrize("kind", ["tos", "privacy"])
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_no_internal_note_reaches_the_user(kind, lang):
+    from account import legal_docs
+    text = _all_text(legal_docs.doc(kind, lang))
+    for word in ("LUẬT SƯ", "LAWYER", "Khanh", "Đo code", "WAITING", "CHỜ", "CẦN", "NEEDS", "Q1 ", "Q2 ", "Q4 ", "CODE CHƯA"):
+        assert word not in text, (kind, lang, word)
+    assert text.replace("[ngày đăng]", "").replace("[publish date]", "").count("[") == 0   # only the date placeholder stays
+
+
+def test_the_three_shapes_leave_clean_text_and_the_table_and_list_stay_whole():
+    from account import legal_docs
+    strip = legal_docs.strip_internal_notes
+    assert strip("A.\n[CẦN LUẬT SƯ: x\ny]\n\n## B") == "A.\n\n## B"                          # a note that fills its own lines
+    assert strip("mô hình\n[CẦN LUẬT SƯ + kiểm]. TrueNest lập") == "mô hình. TrueNest lập"   # in front of a full stop
+    assert strip("hết hạn 20 ngày\n  [CẦN LUẬT SƯ: số ngày], và bảo lưu") == "hết hạn 20 ngày, và bảo lưu"
+    assert strip("| Bản ghi | 5 năm [LUẬT SƯ chốt số năm] |") == "| Bản ghi | 5 năm |"               # inside a table cell
+    assert strip("- a\n    (Đo code 04/12: x.)\n  - b") == "- a\n  - b"                         # a bracketed side note
+    privacy = legal_docs.doc("privacy", "vi")
+    rows = [b["table"] for sec in privacy["sections"] for b in sec["blocks"] if "table" in b]
+    assert any(row == ["Bản ghi giao dịch và phí", "5 năm kể từ ngày giao dịch"] for t in rows for row in t)
+
+
+def test_the_source_files_and_their_hash_keep_the_notes():
+    import hashlib
+    from account import legal_docs
+    root = legal_docs.ROOT
+    assert "CẦN LUẬT SƯ" in (root / "tos.vi.md").read_text(encoding="utf-8")
+    data = json.loads((root / "VERSIONS.json").read_text(encoding="utf-8"))
+    for kind in ("tos", "privacy"):
+        for lang in ("vi", "en"):
+            src = (root / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+            assert data[kind]["sha256"][lang] == hashlib.sha256(src.encode("utf-8")).hexdigest()
+
+
+def test_open_markers_lists_every_place_in_both_languages():
+    from account import legal_docs
+    by_file = {}
+    for m in legal_docs.open_markers():
+        by_file.setdefault(m["file"], []).append(m["text"])
+    assert len(by_file["tos.vi.md"]) == 1 and len(by_file["privacy.vi.md"]) == 9      # the 10 places Khanh counted
+    assert len(by_file["tos.en.md"]) == 1 and len(by_file["privacy.en.md"]) == 6
+    vi = " ".join(by_file["privacy.vi.md"])
+    for part in ("CHỜ LUẬT SƯ", "CHỜ CODE", "Đo code", "LUẬT SƯ chốt số năm", "Khanh quyết Q4", "72 giờ"):
+        assert part in vi, part
