@@ -75,7 +75,7 @@ def test_retry_after_waits_the_time_telegram_asked(monkeypatch, waits):
 def test_timeouts_are_longer_than_ptb_default():
     request = tg_retry.make_request()
     timeout = request._client.timeout
-    assert timeout.connect > 5 and timeout.read > 5
+    assert timeout.read > 5 and timeout.write > 5   # connect is short on purpose: TGCONNECT 08/12
 
 
 def test_startup_timeouts_retry_until_application_runs(monkeypatch, waits, caplog):

@@ -8,12 +8,15 @@ BadRequest, Forbidden, Unauthorized, ChatMigrated... are NOT retried: they are a
 BadRequest is a subclass of NetworkError in PTB, hence the exact-type check below.
 At startup, getMe is different: TimedOut / NetworkError is retried forever after
 5, 10, 20, 40, 80, then at most 120 seconds, so a Telegram outage cannot leave systemd failed.
-Timeouts: connect/read/write 10 s (PTB default 5 s) so a slow second does not count as a failure.
+Timeouts: read/write 10 s (PTB default 5 s) so a slow second does not count as a failure; connect 1.5 s
+with 2 immediate connect-only retries (TGCONNECT 08/12, see CONNECT_TIMEOUT).
 """
 from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import time
 
 from tgkit import bot_health
 
@@ -25,7 +28,20 @@ log = logging.getLogger(__name__)
 RETRY_DELAYS = (1.0, 2.0, 4.0)
 STARTUP_RETRY_DELAYS = (5.0, 10.0, 20.0, 40.0, 80.0, 120.0)
 MAX_RETRY_AFTER = 30.0
-CONNECT_TIMEOUT = 10.0
+# TGCONNECT 08/12: from the VPS ~0.2-4 % of new connections to api.telegram.org lose the SYN, and Linux resends it
+# after 1 s / 3 s / 7 s, so one call took 1.2 / 3.3 / 7.4 s. A short connect timeout plus an immediate new
+# attempt (connect stage ONLY: nothing was sent yet, so no message can go out twice) caps that at ~1.5 s.
+# Env: TG_CONNECT_TIMEOUT (seconds), TG_CONNECT_RETRIES (extra attempts); read/write timeouts are unchanged.
+def _env_num(name, default, cast):
+    try:
+        value = cast(os.environ.get(name, "").strip() or default)
+    except ValueError:
+        return default
+    return value if value >= 0 else default
+
+
+CONNECT_TIMEOUT = _env_num("TG_CONNECT_TIMEOUT", 1.5, float) or 1.5
+CONNECT_RETRIES = _env_num("TG_CONNECT_RETRIES", 2, int)
 READ_TIMEOUT = 10.0
 WRITE_TIMEOUT = 10.0
 POOL_TIMEOUT = 3.0
@@ -37,9 +53,40 @@ POOL_SIZE = 256  # same as PTB's builder default
 KEEPALIVE_EXPIRY = 110.0
 
 
-def _keepalive_kwargs():
+def _make_connect_retry_transport():
     import httpx
-    return {"limits": httpx.Limits(max_connections=POOL_SIZE, keepalive_expiry=KEEPALIVE_EXPIRY)}
+
+    class ConnectRetryTransport(httpx.AsyncHTTPTransport):
+        """Repeats a request ONLY when opening the connection failed (ConnectTimeout / ConnectError):
+        the request has not been sent then. ReadTimeout, WriteError, pool timeouts... are never repeated here."""
+
+        def __init__(self, *args, connect_retries=CONNECT_RETRIES, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._connect_retries = connect_retries
+
+        async def handle_async_request(self, request):
+            attempt = 0
+            started = time.monotonic()
+            while True:
+                try:
+                    return await super().handle_async_request(request)
+                except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
+                    if attempt >= self._connect_retries:
+                        raise
+                    attempt += 1
+                    log.warning("Bot API connect failed (%s) to %s; retry %d/%d after %d ms",
+                                type(exc).__name__, request.url.host, attempt, self._connect_retries,
+                                int((time.monotonic() - started) * 1000))
+
+    return ConnectRetryTransport
+
+
+def _keepalive_kwargs(connect_retries=None, max_connections=None):
+    import httpx
+    limits = httpx.Limits(max_connections=max_connections or POOL_SIZE, keepalive_expiry=KEEPALIVE_EXPIRY)
+    retries = CONNECT_RETRIES if connect_retries is None else connect_retries
+    transport = _make_connect_retry_transport()(limits=limits, connect_retries=retries, http1=True, http2=False)
+    return {"limits": limits, "transport": transport}
 
 _sleep = asyncio.sleep  # tests replace it
 _bot_kind = None
@@ -126,8 +173,8 @@ def make_get_updates_request():
     """Long-polling request: same defaults as PTB's own (pool 1, 5 s timeouts), but every
     successful getUpdates is a heartbeat, so an idle bot with no outgoing message stays alive."""
     return RetryingHTTPXRequest(bot_kind=_bot_kind, heartbeat_only=True, connection_pool_size=1,
-                                read_timeout=5.0, write_timeout=5.0, connect_timeout=5.0,
-                                pool_timeout=1.0)
+                                read_timeout=5.0, write_timeout=5.0, connect_timeout=CONNECT_TIMEOUT,
+                                pool_timeout=1.0, httpx_kwargs=_keepalive_kwargs(max_connections=1))
 
 
 def builder_request_unset(builder):
