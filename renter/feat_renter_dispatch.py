@@ -177,6 +177,10 @@ async def send_tick(ctx):
                                               reply_markup=InlineKeyboardMarkup(rows))
             renter_askq.mark_delivered(qid, int(getattr(sent, "message_id", 0) or 0), _now())
             return
+        if payload.get("_kind") in ("share_question", "share_question_nudge"):     # SASKQ 08/12
+            from broker_clients import feat_share_questions
+            await feat_share_questions.send(ctx, chat_id, payload)
+            return
         if payload.get("_kind") == "askq_nudge":
             pronoun = brokers.broker_pronoun(chat_id)
             await ctx.bot.send_message(
@@ -369,6 +373,11 @@ async def dispatch_tick(ctx):
         for text in askq_result["ops"]:
             if not admin_notify.send_sync(text, bot_token=token):
                 await admin_notify.send(text, bot=ctx.bot)
+    try:        # SASKQ 08/12: questions asked on /s/ links (own table, same 2h/6h/48h clock)
+        from broker_clients import feat_share_questions
+        await feat_share_questions.tick(ctx)
+    except Exception as exc:
+        log.warning("share questions tick failed: %s", exc)
     renter.queue_viewing_nudges(_now())
     try:        # FLOWFIX-A F3: a viewing invitation unanswered for 48 hours ends
         from renter import renter_schedule

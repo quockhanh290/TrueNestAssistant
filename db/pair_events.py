@@ -21,7 +21,7 @@ KINDS = ("home_picked", "home_unpicked", "broker_chosen", "times_sent", "times_u
          "invite_reminded", "invite_expired", "invite_closed", "viewing_confirmed", "contact_opened",
          "viewing_declined", "viewing_rescheduled", "viewing_cancelled", "viewing_closed", "home_rated",
          "broker_rated", "followup_answered", "deal_check_answered", "deal_created", "deal_cancelled",
-         "listing_status_changed", "home_outcome", "confirmed_late")
+         "listing_status_changed", "home_outcome", "confirmed_late", "question_asked", "question_answered")
 ACTORS = ("renter", "broker", "admin", "system")
 ACTOR_VI = {"renter": "Khách", "broker": "Môi giới", "admin": "Quản trị", "system": "Hệ thống"}
 
@@ -51,6 +51,8 @@ SPEC = {
     "listing_status_changed": ("Căn đổi trạng thái", ("from", "to")),
     "home_outcome": ("Môi giới báo kết quả căn", ("outcome",)),
     "confirmed_late": ("Môi giới xác nhận trễ", ("awake_minutes",)),     # BOOKALL 08/12: > 2 giờ thức sau khi khách đặt
+    "question_asked": ("Khách hỏi thêm về căn", ()),             # SASKQ 08/12: /s/ link of a TrueNest renter; no free text kept
+    "question_answered": ("Môi giới trả lời câu hỏi về căn", ()),
 }
 assert tuple(SPEC) == KINDS
 
