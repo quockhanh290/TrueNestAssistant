@@ -46,3 +46,36 @@ Ghi chú:
 - #16: bản tự động hiện «4 beds+»; đề xuất «4+ beds». Tiêu đề và câu giải thích của hàng phụ 4/5/6/7+ đã duyệt cùng BEDS4: «At least how many bedrooms?», «Choosing {n} means the client accepts homes with {n} or more bedrooms.»
 - #32: dòng ghép từ dữ liệu, dịch bằng khuôn có sẵn (số phòng, giá kiểu 18M).
 - Câu báo lỗi, đang lưu, đã lưu của form: lúc code sẽ lộ thêm (test báo). Câu nào chưa có ở các bảng cũ sẽ đưa Khanh duyệt bổ sung như các nhóm trước.
+
+## Bổ sung lúc code (Khanh duyệt cả 23 câu, 09/12/2026)
+
+| # | Chỗ hiện | Tiếng Việt | English đề xuất |
+|---|---|---|---|
+| 1 | Dưới ô dán tin, sau khi đọc | Khu đọc được: {areas}. Chọn quận ở ô Khu vực để thay. | Areas found: {areas}. Choose a district in the Area field to replace them. |
+| 2 | Nút Đọc tin lúc đang chạy | Đang đọc… | Reading… |
+| 3 | Bấm Đọc tin khi ô trống | Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên. | No message to read yet. Paste the client's message in the box above. |
+| 4 | Sau câu lỗi mạng | Bấm Đọc tin để thử lại. | Tap Read message to try again. |
+| 5 | Tin không đọc ra gì | Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới. | Couldn't find an area, budget or bedroom count in this message. Fill in the fields below. |
+| 6 | Đọc xong | Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách. | Filled in from the message. Check it, then tap Save client. |
+| 7 | Màn xong form thêm: tiêu đề | Đã lưu khách | Client saved |
+| 8 | Màn xong form thêm: câu | {name} đã nằm trong danh sách khách. | {name} is now in your clients list. |
+| 9 | Tên dự phòng khi chưa có tên | Khách mới | New client |
+| 10 | Nút đáy màn xong | Xem khách | View client |
+| 11 | Nút đáy màn xong | Thêm khách khác | Add another client |
+| 12 | Băng báo trùng | Có thể trùng khách | Possible duplicate client |
+| 13 | Dưới băng báo trùng | Bấm vào một khách để mở khách đó. | Tap a client to open them. |
+| 14 | Nút dưới băng báo trùng | Vẫn tạo khách mới | Create new client anyway |
+| 15 | Form sửa, ô ghi chú trống | Chưa có ghi chú. | No notes yet. |
+| 16 | Màn xong form sửa | Đã cập nhật {n} mục của khách. | Updated {n} items. (1 mục: Updated 1 item.) |
+| 17 | Lời mời ghi giao dịch khi đổi trạng thái | {name} vừa chuyển sang {status}. | {name} just moved to {status}. |
+| 18 | Dự phòng của câu 17 | trạng thái đã chốt | a closed status |
+| 19 | Trạng thái cũ trong ô chọn | {status} (cũ) | {status} (old) |
+| 20 | Khách đã hủy | Đã hủy. Dùng Mở lại khách ở trang khách | Cancelled. Use Reopen client on the client page |
+| 21 | Dưới ô Khu vực (form sửa) | Đang nhận các khu: {areas}. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên. | Currently accepting: {areas}. Choosing a district here replaces the whole list; leave it empty to keep it. |
+| 22 | Chữ ẩn trong câu lỗi/hết phiên | form thêm khách | client form |
+| 23 | Trang chính, Hôm nay (số ít) | 1 tin chờ bạn xem | 1 item waiting for your review |
+
+Ghi chú:
+- Ô chữ mờ mẫu tên riêng giữ nguyên, không dịch: «Sun Ponte / The Filmore», «Hiyori», «Telegram @ten / Zalo 0905…», «09xx xxx xxx».
+- Mục 32 của bảng chính («Sơn Trà, 2 PN, apartment, tối đa 18.000.000»): đây là tin gốc của khách trong dữ liệu mẫu, không phải chữ giao diện, nên không dịch.
+- Sheet «Thêm ghi chú» dùng chung với màn khác, để lượt sau cùng các màn ngoài 6 nhóm.
