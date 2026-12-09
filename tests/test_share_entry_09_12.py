@@ -1,7 +1,8 @@
 """SHAREENTRY (Khanh 09/12/2026): the way from /s/<token> into the renter bot.
 
 1. /start s_<token>: live token + broker not shut out by the group gate + under the broker's daily cap -> RENTERGATE pass;
-   bad / expired / shut-out / over-cap -> like a bare /start. The payload never holds a broker or listing id.
+   bad / expired / shut-out -> like a bare /start. The payload never holds a broker or listing id.
+   TERMS8 (Điều 8.5): over the broker's daily cap the renter STILL gets the pass; only the source is not written.
 2. The renter's source broker: a request made within 3 days of the last /s/ entry carries source_broker_id.
 3. First round only: the source broker gets the lead before Premium (even when he is Free), is not held behind
    Premium, and reads the source sentence; everyone else is still invited (not exclusive).
@@ -116,12 +117,16 @@ def test_daily_cap_counts_new_renters_per_broker_only(rw):
     assert share_entry.grant(1001, "s_" + t1, now=now)
     assert share_entry.grant(1002, "s_" + t1, now=now)
     assert share_entry.grant(1001, "s_" + t1, now=now + 5), "a renter already counted comes in again freely"
-    assert share_entry.grant(1003, "s_" + t1, now=now) is False, "third NEW renter of B1 within 24 h"
+    assert share_entry.grant(1003, "s_" + t1, now=now) is True, "TERMS8 8.5: the third NEW renter still gets in ..."
+    assert share_entry.source_for(1003, now=now) is None, "... but B1 is not his source (not notified first)"
+    assert share_entry.source_for(1002, now=now) == B1
     assert share_entry.grant(1003, "s_" + t2, now=now), "another broker has his own count"
-    assert share_entry.grant(1003, "s_" + t1, now=now + 25 * 3600), "a day later the window has moved on"
+    assert share_entry.source_for(1003, now=now) == B2
+    assert share_entry.grant(1004, "s_" + t1, now=now + 25 * 3600), "a day later the window has moved on"
+    assert share_entry.source_for(1004, now=now + 25 * 3600) == B1
 
 
-def test_over_cap_is_a_bare_start_at_the_gate(rw):
+def test_over_cap_still_gets_the_pass_at_the_gate_but_no_source(rw):
     from core import renter_gate
     from db import settings
     settings.set("RENTERGATE_MODE", 1, ADMIN, source="test")
@@ -130,8 +135,31 @@ def test_over_cap_is_a_bare_start_at_the_gate(rw):
     rw.lister(B1)
     token = _page(rw, B1)
     assert renter_gate.allowed(2001, "s_" + token) is True
-    assert renter_gate.allowed(2002, "s_" + token) is False
-    assert not renter_gate.has_pass(2002)
+    assert renter_gate.allowed(2002, "s_" + token) is True, "TERMS8 8.5: over the cap the renter still enters the bot"
+    assert renter_gate.has_pass(2002)
+    from db import share_entry
+    assert share_entry.source_for(2001) == B1 and share_entry.source_for(2002) is None
+
+
+def test_over_cap_request_has_an_empty_source_broker_id(rw):
+    """TERMS8 8.5 end to end: the over-cap renter creates a request and source_broker_id stays empty."""
+    from db import settings, share_entry
+    w = rw
+    _daytime(w)
+    w.lister(B2)
+    settings.set("SHARE_START_DAILY_CAP", 1, ADMIN, source="test")
+    token = _page(w, B2)
+    assert share_entry.grant(RENTER_TG + 5, "s_" + token, now=w.clock.t)
+    assert share_entry.grant(RENTER_TG, "s_" + token, now=w.clock.t) is True
+    rid = w.request(bridge=False)
+    assert w.rr(rid)["source_broker_id"] is None
+
+
+def test_setting_text_is_the_notified_first_meaning(rw):
+    from db import settings
+    spec = settings.REGISTRY["SHARE_START_DAILY_CAP"]
+    assert spec.label == "Yêu cầu được báo trước qua trang /s/ mỗi ngày"
+    assert "báo trước" in spec.help_vi and "vẫn vào bot" in spec.help_vi and "chờ duyệt" in spec.help_vi
 
 
 def test_setting_is_registered_in_the_renter_group_default_20(rw):
@@ -242,6 +270,31 @@ def test_only_the_source_broker_reads_the_source_sentence(rw):
     # the sentence is the approved meaning: seen the homes sent, wants more options, new request, first, send more
     for part in ("yêu cầu của khách TrueNest", "đến từ link", "đã xem các căn", "thêm lựa chọn", "yêu cầu mới", "đầu tiên trong toàn hệ thống", "gửi thêm căn"):
         assert part in sentence
+
+
+def _cannot_receive(broker, why):
+    from db import broker_terms
+    real = broker_terms.can_receive_truenest_clients
+    return patch.object(broker_terms, "can_receive_truenest_clients",
+                        lambda b, now=None, path=None: (False, why) if b == broker else real(b, now=now, path=path))
+
+
+@pytest.mark.parametrize("why", ["fee_overdue", "terms_missing"])
+def test_a_source_broker_without_the_right_is_not_notified_first_8_12(rw, why):
+    """TERMS8 Điều 8.12: overdue fee or terms not accepted = no «notified first»: no queue jump, no source sentence,
+    and he is held behind Premium like every Free broker."""
+    from db import send_queue, share_entry
+    with _cannot_receive(B2, why):
+        _rid, mr = _setup(rw, premium=(B1,), free=(B2, B3), source=B2)
+        assert share_entry.request_source(mr) is None
+        assert share_entry.source_eligible(B2) is False and share_entry.source_eligible(B3) is True
+        assert "đầu tiên trong toàn hệ thống" not in rw.lead_text(mr, B2)
+        bot = rw.bot()
+        rw.send_ticks(bot, n=1)
+        assert len(rw.texts_to(bot, B1)) == 1
+        assert rw.texts_to(bot, B2) == [], "no longer sent ahead of Premium"
+    # the right comes back by itself once the broker pays / agrees again
+    assert share_entry.request_source(mr) == B2
 
 
 def test_the_sentence_follows_the_brokers_pronoun_and_has_an_english_text(rw):

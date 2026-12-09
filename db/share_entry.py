@@ -8,8 +8,9 @@ What a valid ``s_<token>`` does (core.renter_gate calls grant()):
 1. the token must be a live /s/ page (not cancelled, not past its 30 days) of a broker who is not shut out by the
    test-group gate (share.page_closed_by_group_gate);
 2. it gives the renter the RENTERGATE «broker link» pass (renter_gate_pass, source 's');
-3. per broker and per rolling 24 h only SHARE_START_DAILY_CAP NEW renters (a renter not yet seen with this broker) get
-   in this way; one more gets no pass from this link (the other gate rules still apply);
+3. per broker and per rolling 24 h only SHARE_START_DAILY_CAP NEW renters (a renter not yet seen with this broker) are
+   written down as «came from broker A». TERMS8 (Điều 8.5, Khanh 09/12): the renter beyond the cap STILL gets the
+   pass (enters the bot and can create a request); only the source is not written, so A is not notified first;
 4. the renter is remembered as «came from the /s/ page of broker A» (renter_share_entries). A request that renter
    creates within SOURCE_TTL_DAYS carries source_broker_id = A (db.renter.create_request). The latest broker wins.
 
@@ -17,6 +18,10 @@ What the source does (db.renter_scan, db.send_queue): in the FIRST lead round on
 other broker, Premium included, and is not held behind Premium. It is not exclusive (everyone else is still invited,
 later rounds and the fee are unchanged), and A still has to have a home that fits (a lead goes only to brokers with a
 matching listing).
+
+TERMS8 (Điều 8.12): the right to be notified first only holds while the source broker can receive TrueNest clients
+(no overdue fee, current terms version accepted). request_source() and the lead text read it live; a broker who lost
+it is treated as no source, so the request goes through the normal rounds like any other.
 """
 import re
 import time
@@ -80,7 +85,8 @@ def daily_cap(path=None):
 
 
 def grant(renter_id, start_arg, now=None, path=None):
-    """True when this renter may come in through the /s/ page named by `start_arg` (and the source is written)."""
+    """True when this renter may come in through the /s/ page named by `start_arg`. The source is written only while the
+    broker is under his daily cap (Điều 8.5): over it the pass is still given, with no source."""
     page = live_page(start_arg, path)
     if page is None:
         return False
@@ -96,7 +102,7 @@ def grant(renter_id, start_arg, now=None, path=None):
                                  (broker_id, now - CAP_WINDOW_SECONDS)).fetchone()[0]
             if today >= daily_cap(path):
                 conn.rollback()
-                return False
+                return True        # TERMS8 8.5: still in the bot, but this broker is not the source (no entry row)
             conn.execute("INSERT INTO renter_share_entries(renter_telegram_id, broker_id, token, first_at, last_at)"
                          " VALUES (?,?,?,?,?)", (renter_id, broker_id, page["token"], now, now))
         else:
@@ -124,8 +130,19 @@ def source_for(renter_id, now=None, path=None, conn=None):
     return row[0] if row else None
 
 
+def source_eligible(broker_id, path=None):
+    """TERMS8 Điều 8.12: may this broker be notified first? Only while he can receive TrueNest clients (no overdue fee)
+    and has accepted the current terms version. Read live, so paying or agreeing again gives the right back."""
+    try:
+        from . import broker_terms
+        return bool(broker_terms.can_receive_truenest_clients(broker_id, path=path)[0])
+    except Exception:
+        return False
+
+
 def request_source(match_request_id, path=None):
-    """source_broker_id of the renter request behind a virtual-owner match request, else None."""
+    """source_broker_id of the renter request behind a virtual-owner match request, else None (also None when that
+    broker is no longer eligible to be notified first, Điều 8.12)."""
     try:
         with closing(connect(path)) as conn:
             row = conn.execute(
@@ -133,4 +150,6 @@ def request_source(match_request_id, path=None):
                 " ON m.client_id = 'renter-client:' || r.id WHERE m.id=?", (match_request_id,)).fetchone()
     except Exception:
         return None
-    return row[0] if row and row[0] else None
+    if not row or not row[0]:
+        return None
+    return row[0] if source_eligible(row[0], path) else None

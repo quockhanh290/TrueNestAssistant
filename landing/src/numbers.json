@@ -13,6 +13,7 @@
  "broadcast_daily_limit": 3,
  "broadcast_weekly_limit": 10,
  "broadcast_cooldown_hours": 6,
+ "source_daily_cap": 20,
  "terms_effective_date": "06/12/2026",
  "terms_pending_date": "",
  "terms_pending_changes": "",

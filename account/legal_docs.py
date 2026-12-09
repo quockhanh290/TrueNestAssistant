@@ -8,7 +8,18 @@ from db import broker_terms
 from db.consent import PRIVACY_VERSION, TOS_VERSION
 
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "legal" / "current"
-_MARKER = re.compile(r"\[(?:CẦN|CHỜ|NEEDS|WAITING)[^\]]*\]", re.S)
+# TERMS8 lượt 4 (Khanh 09/12): notes for the team live in the source files («[CẦN LUẬT SƯ: …]», «[CHỜ CODE: …]»,
+# «[Khanh quyết …]», «[LUẬT SƯ chốt …]», «(Đo code …)») and are never shown to a user. One pattern finds them for both
+# jobs: open_markers() lists them (the prod blocker) and strip_internal_notes() removes them from what is drawn.
+_NOTE = re.compile(r"\[(?:CẦN|CHỜ|NEEDS|WAITING|LUẬT SƯ|LAWYER|Khanh)[^\]]*\]|\((?:Đo code|Code check)[^)]*\)", re.S)
+_MARKER = _NOTE
+
+
+def strip_internal_notes(text):
+    """The text as a user may read it: every internal note removed together with the white space before it (so a note
+    on its own line, in the middle of a sentence, at the end of one, or inside a table cell leaves no gap and no lone
+    full stop). The source files keep the notes; their hash (VERSIONS.json) is taken over the source, not over this."""
+    return re.sub(r"\s*(?:%s)" % _NOTE.pattern, "", text)
 
 
 def _t(text):
@@ -86,12 +97,13 @@ def _blocks(lines, lang, path=None, nums=None):
 def _fill_numbers(text, lang, path=None, nums=None):
     """TERMSYNC 08/12: the Terms file holds {{premium_price}} and {{fee_rate}} (its hash is taken over this template);
     the numbers in force are written in when the page is drawn."""
-    if "{{premium_price}}" not in text and "{{fee_rate}}" not in text:
+    if "{{premium_price}}" not in text and "{{fee_rate}}" not in text and "{{source_cap}}" not in text:
         return text
     n = nums or broker_terms.numbers(path)
     price = n["premium_text"].replace(".", ",") if lang == "en" else n["premium_text"]
     rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
-    return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate)
+    cap = str(n["source_daily_cap"]) if n.get("source_daily_cap") is not None else str(broker_terms._source_cap(path))
+    return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 
 def doc(kind, lang="vi", path=None, nums=None):
@@ -99,6 +111,7 @@ def doc(kind, lang="vi", path=None, nums=None):
         raise ValueError("unknown legal document")
     lang = lang if lang in {"vi", "en"} else "vi"
     text = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    text = strip_internal_notes(text)         # TERMS8 lượt 4: never show an internal note to a user
     text = _fill_numbers(text, lang, path, nums)
     lines = text.splitlines()
     title = lines[0][2:].strip()

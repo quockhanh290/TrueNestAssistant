@@ -55,7 +55,7 @@ C4_ASK_ON_HEAD = "Bật thu phí khách TrueNest? Giao dịch ghi từ bây gi�
 C4_ASK_ON_TAIL = "hoa hồng, và môi giới nhận tin báo ngay."
 C4_ASK_OFF = "Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn."
 PLAN_FEE_HEAD = "Phí khách TrueNest"
-PLAN_PREMIUM = "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest."
+PLAN_PREMIUM = "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."
 
 
 def need(module, attr=None):

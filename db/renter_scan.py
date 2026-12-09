@@ -151,7 +151,8 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
             if broker_id else "")
     prefix = ""
     source = (renter_request or {}).get("source_broker_id")
-    if source and broker_id == source and not near and int(state.get("round") or 1) == 1:
+    if (source and broker_id == source and not near and int(state.get("round") or 1) == 1
+            and share_entry.source_eligible(source, path)):          # TERMS8 8.12
         # SHAREENTRY 09/12: the renter came in from this broker's /s/ page
         prefix = share_entry.source_note(broker_pronoun(broker_id)) + "\n\n"
     if near:

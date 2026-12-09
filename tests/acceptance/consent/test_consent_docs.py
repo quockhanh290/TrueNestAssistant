@@ -19,7 +19,7 @@ from consent_harness import LEGAL, consent, dump, legal_hash, need_fn, prod, rw 
 BLOCK_KINDS = {"p", "h3", "ul", "ol", "table", "fee"}
 # sha256 of json.dumps(db.broker_terms.articles(), ensure_ascii=False, sort_keys=True) on 04/12/2026 with the default
 # settings (30%, 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
-ARTICLES_VI_SHA = "a05881b5db85a76451d28975aa367d1d15ca4dcc26174534d1bac4a1b8b45afd"
+ARTICLES_VI_SHA = "8697fa6a683e9d205656084ddf327e252256b98827fbbf25387b85aef4990d53"   # re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
 
 
 def docs():
@@ -100,10 +100,10 @@ def test_fee_articles_vi_unchanged_and_en_available(rw):
     vi = bt.articles()
     assert hashlib.sha256(dump(vi).encode("utf-8")).hexdigest() == ARTICLES_VI_SHA
     assert vi[0]["clauses"][0]["text"] == ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
-            "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.")  # FEETEXT 06/12
+            "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest. Khách tạo yêu cầu trong bot của TrueNest, kể cả qua trang giới thiệu căn của anh/chị, trở thành khách của TrueNest; phí chỉ phát sinh theo điều 8.7.")  # FEETEXT 06/12 + TERMS8 09/12
     assert bt.articles(lang="vi") == vi
     en = bt.articles(lang="en")
-    assert len(en) == len(vi) == 7
+    assert len(en) == len(vi) == 8
     text = dump(en)
     assert '"TrueNest client"' in text or "TrueNest client" in text
     assert "30%" in text, "the en numbers come from settings too"

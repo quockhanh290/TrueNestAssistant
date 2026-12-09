@@ -123,11 +123,11 @@ def test_terms_missing_does_not_hide_the_broker_from_the_renter(rw, app):
 
 # --- /api/terms ------------------------------------------------------------------------------------------------
 
-def test_api_terms_returns_seven_articles_with_numbers_from_the_settings(rw, app):
+def test_api_terms_returns_eight_articles_with_numbers_from_the_settings(rw, app):
     rw.named_broker(L)
     status, body = app.call("GET", "/api/terms", uid=L, token=BROKER_TOKEN)
     assert status == 200 and body["accepted"] is False
-    assert [a["n"] for a in body["articles"]] == [1, 2, 3, 4, 5, 6, 7]
+    assert [a["n"] for a in body["articles"]] == [1, 2, 3, 4, 5, 6, 7, 8]
     text = " ".join(c["text"] for a in body["articles"] for c in a["clauses"])
     settings = prod("db.settings")
     assert body["numbers"]["window_days"] == settings.get("TRUENEST_FEE_WINDOW_DAYS") == 90
@@ -208,7 +208,7 @@ def test_the_grace_is_the_debtgate_constant(rw, monkeypatch):
 
 def test_plan_cards_note_names_the_rate_and_no_premium_inclusion(rw):
     for card in prod("db.brokers").plan_cards():
-        assert card["note_vi"] == ("Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest. "
+        assert card["note_vi"] == ("Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium. "
                                    "Phí khách TrueNest (30% hoa hồng) áp dụng cho mọi gói.")
 
 

@@ -1,6 +1,6 @@
 # TrueNest Privacy Policy
 
-Updated: [publish date] · Version: privacy-2026-12
+Updated: [publish date] · Version: 2026-12-10
 
 ## 1. Who is responsible for your data
 Data controller and processor: TrueNest [WAITING ON LAWYER (Khanh, Q2, 4 Dec): no legal entity yet; fill in name, tax number and address after the lawyer answers. Do NOT publish while this is empty.]

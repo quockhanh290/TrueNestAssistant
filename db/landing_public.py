@@ -9,7 +9,7 @@ TERMSYNC 08/12 (Khanh): the Terms page no longer prints fixed money numbers. The
 a new value waits 7 days (db.terms_sync) and the page shows it as a «Thay đổi từ dd/mm» block meanwhile.
 TERMS_PRINTED stays only as the numbers printed at build time (landing/src/numbers.json).
 
-LIMITS-LIVE 09/12 (Khanh): «Điều khoản tự theo, áp ngay» for the seven limits too (listing rate free/Premium per hour,
+LIMITS-LIVE 09/12 (Khanh): «Điều khoản tự theo, áp ngay» for the eight limits too (TERMS8 added the source-agent cap) (listing rate free/Premium per hour,
 daily photo cap, homes per send, the three broadcast limits): the Terms page, like every other landing page, prints the
 number in force (<!--n:field--> comments, rewritten by the Pages Function) the moment the admin saves it: no 7-day wait,
 no agent re-consent, nothing in db.terms_sync. Only TERMS_MONEY_KEYS (the four money numbers) keep the 7-day wait.
@@ -33,6 +33,7 @@ TERMS_PRINTED = {
     "BROADCAST_DAILY_LIMIT": 3,
     "BROADCAST_WEEKLY_LIMIT": 10,
     "BROADCAST_COOLDOWN_HOURS": 6,
+    "SHARE_START_DAILY_CAP": 20,
 }
 
 # The four money numbers: editing one in the admin page asks first when it moves away from the Terms (Khanh 05/12).
@@ -51,6 +52,7 @@ _INT_FIELDS = (
     ("broadcast_daily_limit", "BROADCAST_DAILY_LIMIT"),
     ("broadcast_weekly_limit", "BROADCAST_WEEKLY_LIMIT"),
     ("broadcast_cooldown_hours", "BROADCAST_COOLDOWN_HOURS"),
+    ("source_daily_cap", "SHARE_START_DAILY_CAP"),     # TERMS8: Điều 8.5
 )
 
 

@@ -184,7 +184,8 @@ class TestTermsPageMatchesConstant(unittest.TestCase):
     LIMITS = {"LISTING_RATE_FREE_PER_HOUR": "listing_rate_free_per_hour", "LISTING_RATE_PREMIUM_PER_HOUR": "listing_rate_premium_per_hour",
               "PHOTO_DAILY_CAP": "photo_daily_cap", "SEND_MAX_LISTINGS": "send_max_listings",
               "BROADCAST_DAILY_LIMIT": "broadcast_daily_limit", "BROADCAST_WEEKLY_LIMIT": "broadcast_weekly_limit",
-              "BROADCAST_COOLDOWN_HOURS": "broadcast_cooldown_hours"}
+              "BROADCAST_COOLDOWN_HOURS": "broadcast_cooldown_hours",
+              "SHARE_START_DAILY_CAP": "source_daily_cap"}      # TERMS8: the eighth live limit (Điều 8.5)
 
     def test_the_seven_limits_are_live_not_fixed(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
@@ -710,12 +711,12 @@ def test_fee_only_for_truenest_clients_khanh_06_12():
     for s in ("«Khách TrueNest» là khách giao dịch với anh/chị thông qua hệ thống TrueNest, tức khách do TrueNest giới thiệu. "
               "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không phải khách TrueNest.",
               "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
-              "Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
+              "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
               "Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "
-              "ở mọi gói, kể cả Premium; khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.",
-              "Your own clients that you manage in the TrueNest system carry no fee."):
+              "ở mọi gói, kể cả Premium; khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
+              "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."):
         assert s in dk, s
-    assert dk.index("90 ngày thì không tính phí.") < dk.index("Khách của cá nhân anh/chị được quản lý thông qua hệ thống TrueNest không bị tính phí.")
+    assert dk.index("90 ngày thì không tính phí.") < dk.index("Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.")
     assert "khách tìm đến môi giới qua hệ thống TrueNest" not in dk and "đưa khách tới anh/chị" not in dk
     assert ("Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn "
             "thông qua hệ thống TrueNest.") in hd
