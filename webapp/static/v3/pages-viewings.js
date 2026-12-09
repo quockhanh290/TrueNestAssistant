@@ -28,7 +28,7 @@
     var a = h ? clean(h.address_short) : [clean(l.street), UI.areaLabel(l)].filter(Boolean).join(', ');
     return '<span class="v3-where">' + esc(a) + '</span>';
   }
-  function homeRow(h, full, pill) {
+  function homeRow(h, full, pill, cls) {
     var R = window.TrueNestV3Rows, id = String(h.id);
     if (full) { full = Object.assign({}, full); delete full.age_days; }   /* cột «N ngày» không hợp ngữ cảnh buổi xem */
     var l = full || { id: id, title: h.title, photos: h.thumb ? [{ thumbnail: h.thumb }] : [] };
@@ -36,7 +36,7 @@
     if (!full && h.price) inner = inner.replace(/<span class="v3-lr__pr v3-num is-none">[^<]*<\/span>/, '<span class="v3-lr__pr v3-num">' + esc(h.price) + '</span>');
     /* BOOKALL B06: nhãn trạng thái từng căn đặt ở dòng đầu của căn, cạnh tên và giá (dòng đầu có ở mọi kiểu danh sách). */
     if (pill) inner = inner.replace('</span><span class="v3-lr__l2">', pill + '</span><span class="v3-lr__l2">');
-    return '<a class="v3-lr" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
+    return '<a class="v3-lr' + (cls ? ' ' + cls : '') + '" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
   }
   function homeGone(title) {
     return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || 'Căn đã xoá') + '</span></span><span class="v3-lr__l3"><span class="v3-where">Căn không còn để mở</span></span></span></div>';
@@ -51,25 +51,36 @@
     return ids.length + ' ' + T('căn') + ' · ' + n.ok + ' ' + T('xem được') + ' · ' + n.pending + ' ' + T('chờ') + (n.no ? ' · ' + n.no + ' ' + T('không xem được') : '');
   }
   function homeHas(v) { return (v.listing_ids || []).length && !((v.listing_ids || []).length < 2 && v.status === 'pending'); }
-  function homePill(v, id) {
-    if (!homeHas(v)) return '';
-    var p = HOME_PILL[homeState(v, id)] || HOME_PILL.ok;
-    return '<span class="v3-vwhome-pill" data-hstate>' + UI.pill(T(p[0]), p[1], p[2]) + '</span>';
+  /* B3a (Khanh duyệt 08/12): trạng thái căn = icon nét 18px cạnh tên (clock chờ / check-circle xem được / x-circle không xem được), không chữ. */
+  var HOME_SVG = {
+    pending: ['Chờ xác nhận', 'var(--b-soon)', '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>'],
+    ok: ['Xem được', 'var(--b-open)', '<circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.3 2.5 2.5 4.5-5"></path>'],
+    no: ['Không xem được', 'var(--b-ink-3)', '<circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path>']
+  };
+  function stateIcon(st, extra) {
+    var d = HOME_SVG[st] || HOME_SVG.ok;
+    return '<span class="v3-vwhome-ic"' + (extra || '') + ' role="img" aria-label="' + esc(T(d[0])) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="' + d[1] + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d[2] + '</svg></span>';
   }
-  /* Căn chờ trong buổi đã hẹn: hai nút CTA to ngay dưới dòng căn đó (cỡ nút đáy), bấm áp cho đúng căn. */
+  function homePill(v, id) { return homeHas(v) ? stateIcon(homeState(v, id), ' data-hstate') : ''; }
+  function stateLegend() {
+    return '<p class="v3-vwhome-legend">' + ['pending', 'ok', 'no'].map(function (k) { return stateIcon(k) + '<span>' + esc(T(HOME_SVG[k][0])) + '</span>'; }).join('') + '</p>';
+  }
+  /* Căn chờ trong buổi đã hẹn: hai nút tròn 40px ở cột phải dưới giá (đặt chồng lên góc phải dòng căn), bấm áp cho đúng căn. */
   function homeAnswer(v, id) {
     if (!homeHas(v) || homeState(v, id) !== 'pending' || v.status !== 'scheduled') return '';
-    return '<div class="v3-vwhome-cta" data-hcta="' + esc(id) + '"><button type="button" class="tn-btn v3-vwhome-cta__b v3-vwhome-cta__b--ok" data-vw="lok" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Xem được') + '</button>' +
-      '<button type="button" class="tn-btn v3-vwhome-cta__b v3-vwhome-cta__b--no" data-vw="lno" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + T('Không xem được') + '</button></div>';
+    var chk = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.575" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+    var x = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.575" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>';
+    return '<div class="v3-vwhome-cta" data-hcta="' + esc(id) + '"><div class="v3-vwhome-cta__in"><button type="button" class="v3-vwhome-rc v3-vwhome-rc--ok" aria-label="' + esc(T('Xem được')) + '" data-vw="lok" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + chk + '</button>' +
+      '<button type="button" class="v3-vwhome-rc" aria-label="' + esc(T('Không xem được')) + '" data-vw="lno" data-id="' + esc(v.id) + '" data-lid="' + esc(id) + '">' + x + '</button></div></div>';
   }
   function homesList(v, homes) {
     var ids = v.listing_ids || [], titles = v.listing_titles || [], byId = {}, rows = [];
     homes.forEach(function (h) { byId[String(h.id)] = h; });
     if (!homes.length && !ids.length) return '<b>Chưa gắn căn</b>';
     (ids.length ? ids : homes.map(function (h) { return h.id; })).forEach(function (id, i) {
-      rows.push((byId[String(id)] ? homeRow(byId[String(id)], null, homePill(v, id)) : homeGone(titles[i] ? titleOf({ title: titles[i] }) : '')) + homeAnswer(v, id));
+      rows.push((byId[String(id)] ? homeRow(byId[String(id)], null, homePill(v, id), homeHas(v) && homeState(v, id) === 'no' ? 'is-vwno' : '') : homeGone(titles[i] ? titleOf({ title: titles[i] }) : '')) + homeAnswer(v, id));
     });
-    return (ids.length > 1 ? '<p class="v3-vw__sub" style="margin:6px 0">' + esc(stateSummary(v)) + '</p>' : '') + '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
+    return (ids.length > 1 ? '<p class="v3-vw__sub" style="margin:6px 0">' + esc(stateSummary(v)) + '</p>' + stateLegend() : '') + '<div class="v3-lst v3-vwlst" data-homes>' + rows.join('') + '</div>';
   }
   /* Tải đủ căn để có phòng ngủ / WC / m² và giá số; lỗi thì giữ dòng đã có. */
   function upgradeHomes(box, homes) {
@@ -79,7 +90,7 @@
         if (!el || !l || l.status === 'deleted') return;
         var t = document.createElement('div');
         var op = el.querySelector('[data-hstate]');
-        t.innerHTML = homeRow(h, l, op ? op.outerHTML : '');
+        t.innerHTML = homeRow(h, l, op ? op.outerHTML : '', el.classList.contains('is-vwno') ? 'is-vwno' : '');
         el.replaceWith(t.firstChild);
       }, function () {});
     });

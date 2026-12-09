@@ -18,13 +18,13 @@ BROKER = 790413
 
 
 def _homes():
-    return [{"id": i, "title": "Can %d" % i, "price": "%dtr" % (10 + i), "address_short": "Duong %d" % i} for i in (11, 12, 13)]
+    return [{"id": i, "title": "Can %d" % i, "price": "%dtr" % (10 + i), "address_short": "Duong %d" % i} for i in (11, 12, 13, 14)]
 
 
 DATA = {"viewings": [{"id": 7, "status": "scheduled", "state": "scheduled", "status_label": "Đã hẹn",
-                      "scheduled_at": int(time.time()) + 86400, "client_name": "Mark Lee", "listing_ids": [11, 12, 13],
-                      "listing_titles": ["Can 11", "Can 12", "Can 13"], "homes": _homes(),
-                      "listing_states": {"11": "ok", "12": "pending", "13": "pending"},
+                      "scheduled_at": int(time.time()) + 86400, "client_name": "Mark Lee", "listing_ids": [11, 12, 13, 14],
+                      "listing_titles": ["Can 11", "Can 12", "Can 13", "Can 14"], "homes": _homes(),
+                      "listing_states": {"11": "ok", "12": "pending", "13": "pending", "14": "no"},
                       "contact_channel": "zalo", "contact_link": "https://zalo.me/0900000000"}],
         "awaiting_feedback": [], "pending_count": 0}
 
@@ -84,10 +84,17 @@ def test_cta_pairs_per_pending_listing(world):
         assert [p["lid"] for p in pairs] == ["12", "13"], pairs
         for p in pairs:
             assert p["n"] == 2 and p["prev"] == p["lid"], p
-            assert min(p["hs"]) >= 48 and abs(p["ws"][0] - p["ws"][1]) < 2, p
+            assert all(abs(h - 40) < 1 for h in p["hs"]) and all(abs(w - 40) < 1 for w in p["ws"]), p
         assert page.query_selector("[data-hcta='11']") is None
         assert page.locator("[data-home='11'] [data-hstate]").count() == 1
-        assert page.locator("[data-home='12'] [data-hstate]").inner_text().strip()
+        assert page.get_attribute("[data-home='11'] [data-hstate]", "role") == "img"
+        assert page.get_attribute("[data-home='12'] [data-hstate]", "aria-label") == "Chờ xác nhận"
+        assert page.get_attribute("[data-home='14'] [data-hstate]", "aria-label") == "Không xem được"
+        assert page.query_selector("[data-hcta='14']") is None
+        # can «Khong xem duoc» mo ca dong (class mo, anh xam) nhung van la lien ket mo chi tiet
+        assert "is-vwno" in page.get_attribute("[data-home='14']", "class") and page.get_attribute("[data-home='14']", "data-go")
+        assert "is-vwno" not in page.get_attribute("[data-home='12']", "class")
+        assert float(page.eval_on_selector("[data-home='14'] .v3-lr__t", "e => getComputedStyle(e).opacity")) < 0.6
         page.click("[data-hcta='13'] [data-vw='lok']")
         page.wait_for_timeout(300)
         assert posts and "/listing/13/answer" in posts[0][0] and json.loads(posts[0][1]) == {"ok": True}, posts
