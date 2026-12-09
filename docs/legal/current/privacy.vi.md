@@ -10,7 +10,7 @@ Email liên hệ về dữ liệu cá nhân: hotro@truenest.vn.
 
 Chính sách này áp dụng cho Daisy (trợ lý cho môi giới trên Telegram, mini app, và các tin
 môi giới gửi qua Zalo hoặc WhatsApp), Ember (trợ lý cho người thuê trên Telegram), trang
-giới thiệu căn, kho căn công khai và trang truenest.vn.
+giới thiệu căn, danh mục cho thuê công khai và trang truenest.vn.
 
 ## 2. Dữ liệu chúng tôi thu thập
 **Môi giới**
@@ -60,7 +60,7 @@ tắt được bất cứ lúc nào.
   ngay và hiện với môi giới khi xác nhận giờ, hoặc hiện ngay nếu bạn đã là khách của môi
   giới đó.
 - **Khách của môi giới**: trang giới thiệu căn hiện tên, số điện thoại, Zalo của môi giới đã gửi.
-- **Kho căn công khai**: chỉ hiện giá, ảnh, thông số, bản đồ mức phường và tên công khai
+- **Danh mục cho thuê công khai**: chỉ hiện giá, ảnh, thông số, bản đồ mức phường và tên công khai
   của môi giới; không hiện số điện thoại, Zalo, số nhà, tên đường, tòa nhà, ghi chú riêng.
 - **Nhà cung cấp dịch vụ xử lý dữ liệu thay chúng tôi**:
   - Anthropic PBC (Hoa Kỳ) — mô hình AI Claude: đọc tin đăng, yêu cầu thuê, dịch bài đăng.
@@ -103,7 +103,7 @@ khả năng vẫn phải nộp].
 |---|---|
 | Nhật ký nhận tin | 7 ngày |
 | Hàng đợi tin qua Zalo/WhatsApp | 7 ngày |
-| Số liệu lượt xem kho công khai | 90 ngày |
+| Số liệu lượt xem danh mục cho thuê công khai | 90 ngày |
 | Nhật ký trả lời | 180 ngày |
 | Đặt lịch qua trang giới thiệu căn | xóa 90 ngày sau khi đường dẫn hết hạn |
 | Hồ sơ người thuê | đến khi người thuê xóa |

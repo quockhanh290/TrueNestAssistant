@@ -2,14 +2,14 @@
   "tos": {
     "version": "2026-12-10",
     "sha256": {
-      "vi": "d5378b3b6c9f9d70222917653e244b037a14e63f5f56b3d2cb4d7fdc46ce8082",
+      "vi": "a8c0198d9165b4bb411ad4d6c881cee3c2bb1b6b740a76b976376cc452e85dbe",
       "en": "c4f6a37751610a14cc97809acef9524b99e5da493b0aa77909ceb59b2697b2c1"
     }
   },
   "privacy": {
     "version": "2026-12-10",
     "sha256": {
-      "vi": "53597a0d8e92ead294aca202088bc020cc7dcf332b462add1df8853bcd570143",
+      "vi": "29b2cdbd342d3bbe970fe72b83235551cb6f9fd8be4259389059568952e86361",
       "en": "842ded7006e860adf52b1c42663a5dabdbbd42a6da845168e156bffed19cb4e6"
     }
   }

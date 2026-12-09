@@ -416,7 +416,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             "thuận chia hoa hồng, đó là việc riêng của họ và không liên quan TrueNest.",
             "Khách tự chọn môi giới để xin xem căn và để giao dịch. Khách xin xem căn của môi giới nào thì yêu cầu "
             "xem đó tới môi giới ấy, không phụ thuộc môi giới nguồn.",
-            "Khách đặt lịch xem ngay trên trang giới thiệu căn của <<pn>> thì chỉ <<pn>> nhận lịch đó, theo quy tắc số điện thoại ở điều 9 của điều khoản sử dụng.",
+            "Khách đặt lịch xem ngay trên trang giới thiệu căn của <<pn>> thì chỉ <<pn>> nhận lịch đó, theo quy tắc số điện thoại ở mục «Người thuê nhà» của điều khoản sử dụng.",
             "TrueNest không phân xử tranh chấp hoa hồng hay khách giữa các môi giới, ngoài các quy tắc trong điều "
             "này. Dữ liệu nguồn và lịch sử gửi khách TrueNest ghi lại là bản ghi của hệ thống, không phải bằng "
             "chứng về thoả thuận giữa các môi giới.",
