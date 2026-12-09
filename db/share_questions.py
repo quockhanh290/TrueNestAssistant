@@ -71,21 +71,21 @@ PRESETS = {
 # (the mock is Vietnamese only); the rest are ASKQ's C-lines with "bạn" for {you}.
 TEXT = {
     "vi": {
-        "sent": "Đã gửi. Môi giới trả lời thì câu trả lời hiện ở trang này. Bạn quay lại link này bất cứ lúc nào để xem.",
+        "sent": "Đã gửi. Môi giới trả lời thì câu trả lời hiện ở trang này. {You} quay lại link này bất cứ lúc nào để xem.",
         "offhours": "Môi giới đang ngoài giờ nhận tin, sẽ nhận câu hỏi lúc {t}.",
-        "contact": "Câu hỏi có số điện thoại, tài khoản hoặc đường link nên chưa gửi được. Bạn bỏ phần đó rồi gửi lại nhé.",
-        "pending": "Bạn đang có 3 câu chờ trả lời. Chờ môi giới trả lời rồi hỏi tiếp nhé.",
-        "daily": "Hôm nay bạn đã hỏi đủ 10 câu. Mai bạn hỏi tiếp được.",
+        "contact": "Câu hỏi có số điện thoại, tài khoản hoặc đường link nên chưa gửi được. {You} bỏ phần đó rồi gửi lại nhé.",
+        "pending": "{You} đang có 3 câu chờ trả lời. Chờ môi giới trả lời rồi hỏi tiếp nhé.",
+        "daily": "Hôm nay {you} đã hỏi đủ 10 câu. Mai {you} hỏi tiếp được.",
         "waiting": "Đang chờ trả lời",
-        "noreply": "Môi giới chưa trả lời. Bạn có thể thêm căn này vào danh sách xem và đặt lịch để hỏi trực tiếp.",
+        "noreply": "Môi giới chưa trả lời. {You} có thể thêm căn này vào danh sách xem và đặt lịch để hỏi trực tiếp.",
         "unreachable": "Hiện chưa liên lạc được với môi giới này. TrueNest đã được báo và sẽ xử lý.",
         "expired": "Câu hỏi đã quá 48 giờ chưa có trả lời.",
         "answer_label": "Môi giới trả lời:",
         "auto": "Đã dịch tự động",
         "untranslated": "Chưa dịch được, đây là nguyên văn của môi giới.",
-        "rate": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
-        "failed": "Chưa gửi được, bạn thử lại sau ít phút nhé.",
-        "invite": "Câu này môi giới sẽ trả lời trực tiếp khi bạn xem nhà. Bạn chọn căn này và đặt giờ xem nhé.",
+        "rate": "{You} thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+        "failed": "Chưa gửi được, {you} thử lại sau ít phút nhé.",
+        "invite": "Câu này môi giới sẽ trả lời trực tiếp khi {you} xem nhà. {You} chọn căn này và đặt giờ xem nhé.",
     },
     "en": {
         "sent": "Sent. When the agent replies, the answer will show on this page. Come back to this link any time to see it.",   # (N)
@@ -108,8 +108,10 @@ TEXT = {
 
 
 def words(lang, key, **values):
+    """Guest-visible line. {you}/{You} = the address of renter copy (renter_text.renter_address), {t} = a clock time."""
+    from renter import renter_text
     table = TEXT.get(lang) or TEXT["en"]
-    return table[key].format(**values) if values else table[key]
+    return table[key].format(you=renter_text.renter_address(), You=renter_text.renter_address(capital=True), **values)
 
 
 def migrate(conn):
@@ -122,7 +124,13 @@ def migrate(conn):
 
 def _conn(path=None):
     conn = connect(path)
-    migrate(conn)
+    ready = False
+    try:
+        migrate(conn)
+        ready = True
+    finally:
+        if not ready:
+            conn.close()
     return conn
 
 

@@ -73,7 +73,7 @@ class CreateAndRead(Base):
         self.assertTrue(body["ok"] and body["item"]["id"].startswith("shq:"))
         self.assertEqual(body["item"]["question"], "Cọc mấy tháng?")
         self.assertEqual(body["item"]["status"], "waiting")
-        self.assertEqual(body["text"], sq.TEXT["vi"]["sent"])
+        self.assertEqual(body["text"], sq.words("vi", "sent"))
         self.assertEqual(self.ask(token, lid, text="Căn này có chỗ để xe máy trong nhà không?")[1], 200)
         out, st3 = api.handle_questions(token, {"listing_id": lid}, "1.1.1.1")
         self.assertEqual(st3, 200)
@@ -95,7 +95,7 @@ class CreateAndRead(Base):
         self.assertEqual(api.handle_ask("nosuchtoken", {"listing_id": lid, "text": "a"}, "1.1.1.1")[1], 404)
         body, st = self.ask(token, lid, text="Gọi mình số 0905 123 456 nhé")
         self.assertEqual((st, body["error"]), (400, "contact_blocked"))
-        self.assertEqual(body["text"], sq.TEXT["vi"]["contact"])
+        self.assertEqual(body["text"], sq.words("vi", "contact"))
         with closing(sq._conn()) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM share_questions").fetchone()[0], 0)
 
@@ -119,7 +119,7 @@ class Caps(Base):
         token, (lid,) = self.link()
         ids = [self.ask(token, lid, text="Q%d" % i)[0]["item"]["id"] for i in range(3)]
         body, st = self.ask(token, lid, text="Q4")
-        self.assertEqual((st, body["error"], body["text"]), (409, "too_many_pending", sq.TEXT["vi"]["pending"]))
+        self.assertEqual((st, body["error"], body["text"]), (409, "too_many_pending", sq.words("vi", "pending")))
         self.assertTrue(sq.save_answer(ids[0], BROKER, "Có")["ok"])
         self.assertEqual(self.ask(token, lid, text="Q4")[1], 200)
 
@@ -131,7 +131,7 @@ class Caps(Base):
             self.assertEqual(st, 200, body)
             sq.save_answer(body["item"]["id"], BROKER, "ok", now=T0 + i)
         body, st = sq.create(page, lid, None, "câu 11", "vi", now=T0 + 20)
-        self.assertEqual((st, body["error"], body["text"]), (429, "daily_cap", sq.TEXT["vi"]["daily"]))
+        self.assertEqual((st, body["error"], body["text"]), (429, "daily_cap", sq.words("vi", "daily")))
         self.assertEqual(sq.create(page, lid, None, "câu 11", "vi", now=T0 + 86400)[1], 200)
 
     def test_link_and_ip_rate_limits(self):
@@ -194,7 +194,7 @@ class BrokerSide(Base):
         token, (lid,) = self.link()
         qid = self.ask(token, lid, preset="Q3")[0]["item"]["id"]
         self.assertEqual(sq.invite(qid, BROKER), {"ok": True})
-        self.assertEqual(self.row(qid)["answer_vi"], sq.TEXT["vi"]["invite"])
+        self.assertEqual(self.row(qid)["answer_vi"], sq.words("vi", "invite"))
 
     def test_english_guest_gets_translated_answer_and_vietnamese_card(self):
         token, (lid,) = self.link()
@@ -238,11 +238,11 @@ class Clock(Base):
         self.assertIn("sau 6 giờ", res["ops"][0])
         self.assertEqual(sq.dispatch(T0 + 7 * 3600)["ops"], [])
         out, _ = api.handle_questions(token, {"ids": [qid]}, "1.1.1.1")
-        self.assertEqual(out["items"][0]["status_text"], sq.TEXT["vi"]["noreply"])
+        self.assertEqual(out["items"][0]["status_text"], sq.words("vi", "noreply"))
         sq.dispatch(T0 + 48 * 3600 + 1)
         self.assertEqual(self.row(qid)["status"], "expired")
         out, _ = api.handle_questions(token, {"ids": [qid]}, "1.1.1.1")
-        self.assertEqual((out["items"][0]["status"], out["items"][0]["status_text"]), ("expired", sq.TEXT["vi"]["expired"]))
+        self.assertEqual((out["items"][0]["status"], out["items"][0]["status_text"]), ("expired", sq.words("vi", "expired")))
 
     def test_answered_question_gets_no_nudge(self):
         token, qid = self.delivered()
@@ -266,7 +266,7 @@ class Clock(Base):
         body, _ = sq.create(db.get_share_page(token, bump_view=False), lid, None, "Có hồ bơi không?", "vi", now=night)
         self.assertEqual(sq.dispatch(night)["queued"], 1)
         self.assertEqual(sq.item(self.row(body["item"]["id"]), "vi", night)["status_text"],
-                         sq.TEXT["vi"]["offhours"].format(t="07:00"))
+                         sq.words("vi", "offhours", t="07:00"))
         sent = []
 
         async def fake(chat, payload):
@@ -284,7 +284,7 @@ class Clock(Base):
         self.assertEqual(self.row(qid)["status"], "broker_unreachable")
         self.assertEqual(len(res["ops"]), 1)
         out, _ = api.handle_questions(token, {"ids": [qid]}, "1.1.1.1")
-        self.assertEqual(out["items"][0]["status_text"], sq.TEXT["vi"]["unreachable"])
+        self.assertEqual(out["items"][0]["status_text"], sq.words("vi", "unreachable"))
 
 
 class Timeline(Base):
