@@ -10,6 +10,7 @@ import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import html
 import json
+import math
 import os
 import re
 import sys
@@ -619,11 +620,20 @@ def _price_row(f, lang):
             f'<small>{_esc(per)}</small></span>')
 
 
-def _row_card(f, lang="vi"):
+_BM_PATH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>'
+
+
+def _row_card(f, lang="vi", pick=False):
     """One home of the many-homes page: surface row, photo left, price, name, one line of facts with icons (v3 .v3-sp),
-    status chip. No availability line (the chip carries «Từ dd/mm»)."""
+    status chip. No availability line (the chip carries «Từ dd/mm»).
+    pick (BOOKALL 08/12): the row carries what the confirm step needs (data-*) and, unless rented, a small bookmark on the
+    photo's top-right corner that adds / removes the home to the viewing list."""
     photos = f["photos"]
     thumb = _img(f["photo_thumbs"][0], photos[0], "", 208, 208) if photos else _ic("home")
+    if pick and not f["rented"]:
+        word = _esc(share_text.text(lang, "bk_add"))
+        thumb += (f'<span class="bk2-bm" role="button" tabindex="0" data-bm="{_esc(f["id"])}" aria-pressed="false" '
+                  f'aria-label="{word}">{_BM_PATH}</span>')
     bits = []
     if f["bedrooms"]:
         bed = f["bedrooms"] if f.get("studio") else f'{f["bedrooms"]} {share_text.text(lang, "bedroom_short")}'
@@ -635,8 +645,14 @@ def _row_card(f, lang="vi"):
     line3 = (share_text.text(lang, "rented_note") if f["rented"] else f.get("distinguishing_line") or "")
     extra = f'<span class="s2-lrow__d">{_esc(line3)}</span>' if line3 else ""      # R2: duplicate homes tell themselves apart
     rented_attr = ' data-rented="1"' if f["rented"] else ''
+    pick_attrs = ""
+    if pick:
+        number, unit, _per = _price_parts3(f, lang)
+        price_s = (number + " " + unit).strip() if f["price_num"] else ""
+        pick_attrs = (f' data-lid="{_esc(f["id"])}" data-title="{_esc(f["title"])}" data-price-s="{_esc(price_s)}"'
+                      f' data-thumb="{_esc(f["photo_thumbs"][0] if photos else "")}"')
     return (
-        f'<a class="lrow s2-lrow"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        f'<a class="lrow s2-lrow"{rented_attr}{pick_attrs} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="lrow__img">{thumb}</span>'
         f'<span class="s2-lrow__bd">{_price_row(f, lang)}'
         f'<span class="s2-lrow__n">{_esc(f["title"])}</span>'
@@ -825,8 +841,10 @@ def _day_label(day, lang):
     return f"{share_text.weekday_short(lang, d.weekday())} {d.day:02d}/{d.month:02d}"
 
 
-def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
-    """Three quick days plus the shared calendar; all seven slot groups stay in the form."""
+def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn", multi=False):
+    """Three quick days plus the shared calendar; all seven slot groups stay in the form.
+    multi (BOOKALL 08/12): the one form of the many-homes page (confirm step): no single home, the homes come from the
+    viewing list the page script keeps; data-form="bookall" so the single-home submit handler leaves it alone."""
     from db import viewing_bands
     k, lid = f["n"], _esc(f["id"])
     choices = viewing_bands.band_choices()
@@ -867,12 +885,19 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
         "months": [share_text.text(lang, f"dpk_month_{i}") for i in range(1, 13)],
     }
     picker_json = _esc(json.dumps(picker_labels, ensure_ascii=False))
-    phone_note = f'<p class="meta" data-phone-note>{t("phone_note")}</p>' if t("phone_note") else ""
+    phone_key = "bk_phn" if multi else "phone_note"
+    phone_note = f'<p class="meta" data-phone-note>{t(phone_key)}</p>' if t(phone_key) else ""
     cls = "detail-segment card-pad" if nested else "card-b card-pad"
+    sec_title = t("bk_c_day") if multi else t("book")
+    form_kind, section_id = ("bookall", "book-all") if multi else ("book", f"book-{k}")
+    if multi:
+        lid = ""
+    submit_label = t("bk_submit", n=1) if multi else t("send")
+    submit_raw = f' data-label="{_esc(share_text.TEXT[lang]["bk_submit"])}"' if multi else ""
     name_value = f' value="{_esc(f["prefill_name"])}"' if f.get("prefill_name") else ""
-    return f'''<section class="{cls}" id="book-{k}">
-      <div class="sec__h"><span>{t("book")}</span><small>{t("r_vn_time")}</small></div>
-      <form data-form="book" data-listing="{lid}" data-today="{choices[0]["date"]}" data-last="{choices[-1]["date"]}"
+    return f'''<section class="{cls}" id="{section_id}">
+      <div class="sec__h"><span>{sec_title}</span><small>{t("r_vn_time")}</small></div>
+      <form data-form="{form_kind}" data-listing="{lid}" data-today="{choices[0]["date"]}" data-last="{choices[-1]["date"]}"
         data-usable-days="{','.join(usable_days)}" data-picker-labels="{picker_json}" novalidate>
         <div data-fields>
           <div class="chips">{"".join(day_chips)}<button type="button" class="chip" data-day-more
@@ -893,7 +918,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
           <label class="field field--check"><input type="checkbox" name="consent" value="1"> <span>{_consent_words(lang)}</span></label>
           <small class="field-error" data-error="consent"></small>
-          <button type="submit" class="btn btn--block">{t("send")}</button>
+          <button type="submit" class="btn btn--block"{submit_raw}>{submit_label}</button>
           <div class="form-msg" role="status"></div>
         </div>
         <div class="sent" data-state="sent" hidden>
@@ -964,7 +989,177 @@ def _gallery(f, total, lang="vi"):
     return f'<div class="s2-ph" data-gallery><div class="gal">{"".join(imgs)}</div>{chip}{strip}</div>'
 
 
-def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
+def _pick_block(f, lang):
+    """BOOKALL 08/12 (mock 02/03/04): on the detail of a many-homes link the booking form is gone; one button adds the home
+    to the viewing list (or removes it) and one line tells what comes next. A rented home cannot be added (disabled
+    button + why). The page script flips the texts (data-pick-*); a home that already has a request shows its state."""
+    lid = _esc(f["id"])
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    if f["rented"]:
+        return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
+                f'<button type="button" class="btn btn--block bk2-dis" disabled aria-disabled="true">{t("bk_add")}</button>'
+                f'<p class="meta bk2-pick__n"><b>{t("bk_r_b")}</b>{t("bk_r_s")}</p></section>')
+    return (f'<section class="card-b card-pad bk2-pick" data-pick-block="{lid}">'
+            f'<button type="button" class="btn btn--block" data-bm="{lid}" aria-pressed="false">{t("bk_add")}</button>'
+            f'<span class="chip bk2-pick__chip" data-pick-state hidden></span>'
+            f'<p class="meta bk2-pick__n" data-pick-note>{t("bk_d_add")}</p></section>')
+
+
+_VIEW_ICONS = {
+    "list": "M4 6h16M4 12h16M4 18h16",
+    "grid": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    "map": "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+}
+
+
+def _view_bar(n, lang, has_map):
+    """BOOKALL 12/13 + SMAP: «n homes» and the List / Grid / Map switch above the homes of a many-homes link."""
+    modes = ("list", "grid") + (("map",) if has_map else ())
+    chips = "".join(
+        f'<button type="button" class="chip{" chip--sel" if m == "list" else ""}" data-view-set="{m}" '
+        f'aria-pressed="{"true" if m == "list" else "false"}"><svg viewBox="0 0 24 24" aria-hidden="true">'
+        f'<path d="{_VIEW_ICONS[m]}"/></svg>{_esc(share_text.text(lang, "bk_v_" + m))}</button>' for m in modes)
+    return (f'<div class="bk2-bar" data-viewbar><span class="cnt">{_esc(share_text.text(lang, "bk_v_cnt", n=n))}</span>'
+            f'<span class="seg" role="group">{chips}</span></div>')
+
+
+def _select_block(lang):
+    """BOOKALL 01/05: the block under the homes of the list: «Book a viewing» with the number of homes chosen and the one
+    button to the confirm step. The page script fills the numbers from the viewing list (empty by default)."""
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    return (f'<section class="card-b card-pad bk2-sel" data-bk-select><h2 class="bk2-t" data-bk-sel-t>{t("bk_e_t")}</h2>'
+            f'<p class="bk2-sub" data-bk-sel-s>{t("bk_e_s")}</p>'
+            f'<button type="button" class="btn btn--block" data-bk-sel-b>{t("bk_e_b")}</button></section>')
+
+
+def _confirm_view(top, lang, first, pronoun):
+    """BOOKALL 06/06b/06c/07: the confirm step. The homes (a tick for each) come from the viewing list; one day + part of day;
+    the renter's details; one send for all ticked homes. The sent screen replaces the form in place."""
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    form = _booking_form(first, lang, nested=False, client_pronoun=pronoun, multi=True)
+    return (f'<div class="view" id="v-bk" hidden>{top}'
+            f'<div class="backbar"><button type="button" data-go="list">{_esc(share_text.text(lang, "back"))}</button><span></span></div>'
+            f'<div class="s2-mh" data-bk-hide-sent><h1>{t("bk_c_h")}</h1><p class="s2-mh__sub">{t("bk_c_sub")}</p></div>'
+            f'<section class="card-b card-pad" data-bk-hide-sent><h2 class="bk2-t" data-bk-homes-t>{t("bk_c_card", n=0)}</h2>'
+            f'<p class="bk2-sub">{t("bk_c_hint")}</p><div data-bk-homes></div></section>'
+            f'{form}</div>')
+
+
+# SMAP 08/12: pins closer than this many px (at the 366 px frame of a 390 px screen) are one group; a group is laid on a ring.
+_PIN_FRAME_W = 366.0
+_PIN_GROUP_PX = 30.0
+_PIN_RING_PX = 15.0
+
+
+def _spread_pins(spots):
+    """[(left %, top %, dx px, dy px)] for map pins at spots [(left %, top %)]. Pins less than 30 px apart (chained) form a
+    group; a group of 2+ sits on a 15 px ring around its centre, the first at the top, the rest clockwise. The % stay the
+    group centre (so a resize keeps the pins together); the ring offset is in px."""
+    count = len(spots)
+    px = [(x / 100 * _PIN_FRAME_W, y / 100 * _PIN_FRAME_W * 0.75) for x, y in spots]
+    parent = list(range(count))
+
+    def root(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+    for i in range(count):
+        for j in range(i + 1, count):
+            if math.hypot(px[i][0] - px[j][0], px[i][1] - px[j][1]) < _PIN_GROUP_PX:
+                parent[root(j)] = root(i)
+    out = [(spots[i][0], spots[i][1], 0.0, 0.0) for i in range(count)]
+    for g in {root(i) for i in range(count)}:
+        members = [i for i in range(count) if root(i) == g]
+        if len(members) < 2:
+            continue
+        cx = sum(spots[i][0] for i in members) / len(members)
+        cy = sum(spots[i][1] for i in members) / len(members)
+        for k, i in enumerate(members):
+            angle = -math.pi / 2 + 2 * math.pi * k / len(members)
+            out[i] = (round(cx, 2), round(cy, 2), round(_PIN_RING_PX * math.cos(angle), 1),
+                      round(_PIN_RING_PX * math.sin(angle), 1))
+    return out
+
+
+def _map_panel(facts, rows, lang):
+    """SMAP 08/12: the «Map» mode of a many-homes link: ONE signed Google Static image (made on the server, never an
+    interactive map), a numbered pin per home of THIS link at the approximate spot (geo.map_geo.resolve_map_target, the same
+    blurred target the detail map uses), the approximate-position note, then every home as a card (the ones with no spot
+    included, they just have no pin). Returns "" when no home has a spot or the map keys are missing (the Map switch is
+    then not offered)."""
+    try:
+        from geo import map_geo, map_google
+        catalog = map_geo.load_catalog()
+        located = []
+        for f, row in zip(facts, rows):
+            target = map_geo.resolve_map_target(row.get("parsed") or {}, catalog=catalog)
+            if target:
+                located.append((f, target))
+        built = map_google.area_map([(t["lat"], t["lon"]) for _f, t in located], lang=lang) if located else None
+    except Exception:
+        log.warning("share map failed", exc_info=True)
+        built = None
+    if not built:
+        return ""
+    pins = []
+    for (f, _t), (left, top, dx, dy) in zip(located, _spread_pins(built["spots"])):
+        off = " off" if f["rented"] else ""
+        pins.append(f'<a class="sm-pin{off}" href="#can-{f["n"]}" data-go="can-{f["n"]}" data-pin="{_esc(f["id"])}" '
+                    f'style="left:{left}%;top:{top}%;--dx:{dx}px;--dy:{dy}px" '
+                    f'aria-label="{_esc(share_text.text(lang, "listing", n=f["n"]))}: {_esc(f["title"])}">{f["n"]}</a>')
+    placed = {f["id"] for f, _t in located}
+    cards = []
+    for f in facts:
+        number, unit, _per = _price_parts3(f, lang)
+        price_s = (number + " " + unit).strip() if f["price_num"] else ""
+        small = " · ".join(x for x in (price_s, f["area_label"]) if x)
+        chip = (f'<span class="chip chip--rented">{_esc(share_text.text(lang, "rented_status"))}</span>' if f["rented"] else
+                f'<span class="chip chip--open" data-sel-chip="{_esc(f["id"])}" hidden>{_esc(share_text.text(lang, "bk_chip"))}</span>')
+        thumb = (f'<img src="{_esc(f["photo_thumbs"][0])}" alt="" width="44" height="44" loading="lazy">'
+                 if f["photos"] else f'<span class="sm-card__ph">{_ic("home")}</span>')
+        cards.append(f'<a class="sm-card{" off" if f["rented"] else ""}" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+                     f'<span class="no">{f["n"]}</span>{thumb}<span class="t"><b>{_esc(f["title"])}</b>'
+                     f'<small>{_esc(small)}</small>{chip}</span></a>')
+    missing = sum(1 for f in facts if f["id"] not in placed)
+    miss = (f'<p class="sm-miss" data-map-miss>{_esc(share_text.text(lang, "bk_m_miss1" if missing == 1 else "bk_m_miss", n=missing))}</p>'
+            if missing else "")
+    return (f'<section class="sm-panel" data-map-panel>'
+            f'<div class="sm-wrap"><div class="sm-frame" data-mapframe><picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="{_esc(built["url_dark"])}">'
+            f'<img class="sm-img" src="{_esc(built["url"])}" alt="" loading="lazy" referrerpolicy="no-referrer" '
+            f'onerror="this.remove()"></picture>'
+            f'<b class="sm-chip">{_esc(share_text.text(lang, "bk_m_chip"))}</b>{"".join(pins)}</div></div>'
+            f'<p class="sm-note">{_esc(share_text.text(lang, "bk_m_note"))}</p>'
+            f'<div class="sm-cards">{"".join(cards)}</div>{miss}</section>')
+
+
+def _late_contact(broker, lang):
+    """BOOKALL 11: the broker's own ways to reach him as buttons (Call / Zalo / Telegram ...), kept in a template the page
+    script copies into the «not confirmed yet» card. Empty when the broker's contact is hidden (PHONEGATE)."""
+    names = {"phone": "r_ch_call", "zalo": "r_ch_zalo", "telegram": "r_ch_telegram", "whatsapp": "r_ch_whatsapp"}
+    links = []
+    for i, m in enumerate(_contact_methods(broker, lang)):
+        cls = "btn" if i == 0 else "btn btn--sub"
+        links.append(f'<a class="{cls}" data-contact="{m["ch"]}" href="{_esc(m["href"])}" rel="noopener">'
+                     f'{_esc(share_text.text(lang, names[m["ch"]]))}</a>')
+    return f'<template data-late-contact>{"".join(links)}</template>' if links else ""
+
+
+_BK_JS_KEYS = tuple(k for k in share_text.TEXT["vi"] if k.startswith("bk_")) + (
+    "r_bk_cancel", "r_bk_cancel_confirm", "r_bk_cancel_too_late", "r_bk_keep", "r_bk_loading", "r_bk_net", "r_retry",
+    "r_bk_expired", "r_bk_declined", "r_bk_call_hint", "r_zalo_qr_close", "r_band_from", "rented_status")
+
+
+def _bk_texts(lang):
+    """Raw sentences for the many-homes page script (placeholders {n} {y} {name} {hour} {at} stay for the script to fill)
+    plus the short weekday names; one JSON attribute on the app frame."""
+    table = share_text.TEXT.get(lang, share_text.TEXT["vi"])
+    data = {k: table.get(k, share_text.TEXT["vi"].get(k, "")) for k in _BK_JS_KEYS}
+    data["wd"] = [share_text.weekday_short(lang, i) for i in range(7)]
+    return _esc(json.dumps(data, ensure_ascii=False))
+
+
+def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pick=False):
     k = f["n"]
     gallery = _gallery(f, total, lang)
 
@@ -1002,7 +1197,10 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
             f'<div class="s2-row" data-q="main"><div class="s2-nm"><h1 class="title">{_esc(f["title"])}</h1>{loc}</div>'
             f'<div class="s2-pr">{price}</div></div>'
             f'{warning}{notes}{_spec_tiles(f, nested=True, lang=lang)}</article>')
-    if f["rented"]:
+    if pick:
+        # many-homes link: no form here, the booking is made once on the list page (BOOKALL 08/12)
+        tail = f'<section class="card-b detail-actions">{_report_form(f, lang, nested=True)}</section>'
+    elif f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
                 f'{_report_form(f, lang, nested=True)}</section>')
@@ -1012,9 +1210,11 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
                 f'{_report_form(f, lang, nested=True)}</section>')
         # SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): no pinned bar; the in-page form's
         # «Gửi yêu cầu» is the only way to book.
+    pick_block = _pick_block(f, lang) if pick else ""
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
+      {pick_block}
       {_broker_card(broker, lang)}
       {map_block}
       {_info_blocks(f, lang)}
@@ -1179,11 +1379,17 @@ var dy=(e.changedTouches[0]||{}).clientY-y0; y0=null;
 if(dy>48){closeSheets();}
 },{passive:true});
 })();
+var bkHook=null;   /* BOOKALL: the many-homes script listens to every status answer */
 var bookStore={
   key:'tn_bk_'+shareToken,
-  read:function(){try{return JSON.parse(localStorage.getItem(this.key)||'[]');}catch(e){return [];}},
+  read:function(){try{var a=JSON.parse(localStorage.getItem(this.key)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}},
   write:function(items){try{localStorage.setItem(this.key,JSON.stringify(items.slice(0,20)));}catch(e){}},
-  add:function(l,c){var a=this.read().filter(function(x){return x.c!==c;});a.unshift({l:l,c:c,t:Date.now()});this.write(a);}
+  add:function(l,c,extra){
+    var a=this.read().filter(function(x){return x.c!==c;});
+    var e={l:l,c:c,t:Date.now()};
+    if(extra){for(var k in extra){if(extra.hasOwnProperty(k)){e[k]=extra[k];}}}
+    a.unshift(e);this.write(a);
+  }
 };
 function bkHost(l){
   var forms=document.querySelectorAll('[data-form="book"]');
@@ -1215,6 +1421,7 @@ function bkForget(x){
   bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));
   var h=bkHost(x.l);if(h){h.textContent='';h.hidden=true;}
   bkVis(x.l,false);
+  if(bkHook){bkHook(x,'gone',null);}
 }
 function bkEl(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text){e.textContent=text;}return e;}
 function bkCallHref(){
@@ -1264,10 +1471,10 @@ function bkLoad(x,quiet){
   var host=bkHost(x.l);
   if(!quiet||!host||!host.firstChild){bkDraw(x,'loading');}
   postStatus({code:x.c,lang:document.documentElement.lang}).then(function(r){
-    if(r.s===200){bkDraw(x,'ok',r.j);}
+    if(r.s===200){bkDraw(x,'ok',r.j);if(bkHook){bkHook(x,'ok',r.j);}}
     else if(r.s===404||r.s===401){bkForget(x);}
-    else{bkDraw(x,'error');}
-  },function(){bkDraw(x,'error');});
+    else{bkDraw(x,'error');if(bkHook){bkHook(x,'err',null);}}
+  },function(){bkDraw(x,'error');if(bkHook){bkHook(x,'err',null);}});
 }
 function bkCancel(x){
   postCancel({code:x.c,lang:document.documentElement.lang}).then(function(r){
@@ -1375,6 +1582,7 @@ function submitReport(form){
     var h=(hash||'').replace(/^#/,'');
     if(single){return views[0].id;}
     if(h==='so-sanh'&&document.getElementById('v-so-sanh')){return 'v-so-sanh';}
+    if(h==='dat-lich'&&document.getElementById('v-bk')){return 'v-bk';}
     if(/^can-\\d+$/.test(h)&&document.getElementById('v-'+h)){return 'v-'+h;}
     return document.getElementById('v-list')?'v-list':views[0].id;
   }
@@ -1391,6 +1599,7 @@ function submitReport(form){
     window.scrollTo(0,id===current?window.pageYOffset:(saved[id]||0));
     current=id;
     fitDesc();
+    if(window.bkShown){window.bkShown(id);}
   }
   function go(h){
     var from=current;
@@ -1486,6 +1695,378 @@ function submitReport(form){
     });
   });
   show();
+})();
+"""
+
+
+# BOOKALL + SMAP 08/12: the many-homes page script. Runs only on a page that has [data-bk-multi] (the list view of a link
+# with two or more homes). Keeps the viewing list in localStorage (tn_sel_<token>, the booking codes stay in tn_bk_<token>
+# like the single-home page), books all ticked homes in ONE request, draws the request / confirmed / not-confirmed-yet
+# cards on top of the list from /booking-status, and switches List / Grid / Map. Storage that throws (blocked) never stops
+# the page: the list then lives in memory for the visit.
+BOOKALL_JS = """
+(function(){
+var list=document.getElementById('v-list');
+if(!list||!list.hasAttribute('data-bk-multi')){return;}
+var BT={};try{BT=JSON.parse(app.getAttribute('data-bk-t')||'{}');}catch(e){BT={};}
+var MAX=5, brokerName=app.getAttribute('data-broker')||'';
+function T(k,v){var s=BT['bk_'+k];if(s===undefined){s=BT[k]||'';}if(v){for(var n in v){if(v.hasOwnProperty(n)){s=s.split('{'+n+'}').join(String(v[n]));}}}return s;}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return [].slice.call((r||document).querySelectorAll(s));}
+function store(){try{return window.localStorage;}catch(e){return null;}}
+function pad(n){return (n<10?'0':'')+n;}
+var selKey='tn_sel_'+shareToken, viewKey='tn_vw_'+shareToken, sel=null;
+function selGet(){
+  if(sel===null){
+    sel=[];
+    try{var st=store();var a=JSON.parse((st&&st.getItem(selKey))||'[]');if(Array.isArray(a)){sel=a;}}catch(e){sel=[];}
+  }
+  return sel;
+}
+function selSet(a){
+  sel=a.slice(0,MAX);
+  try{var st=store();if(st){st.setItem(selKey,JSON.stringify(sel));}}catch(e){}
+}
+function rowOf(l){var r=$$('.s2-lrow[data-lid]',list);for(var i=0;i<r.length;i++){if(r[i].getAttribute('data-lid')===l){return r[i];}}return null;}
+function isRented(l){var r=rowOf(l);return !!(r&&r.getAttribute('data-rented')==='1');}
+/* ---- booking state per code (answers of /booking-status) ---- */
+var res={}, ask={}, gmsg={}, busy={};
+function entries(){
+  var seen={},out=[];
+  bookStore.read().forEach(function(x){if(x&&x.l&&x.c&&!seen[x.l]&&rowOf(x.l)){seen[x.l]=1;out.push(x);}});
+  return out;
+}
+function stateOf(x){var r=res[x.c];return r&&r!=='err'?r.state:'';}
+function bookedMap(){
+  var o={};
+  entries().forEach(function(x){var s=stateOf(x);if(res[x.c]===undefined||res[x.c]==='err'||s==='pending'||s==='confirmed'){o[x.l]=x;}});
+  return o;
+}
+function curSel(){
+  var b=bookedMap();
+  return selGet().filter(function(l){return rowOf(l)&&!isRented(l)&&!b[l];});
+}
+var toastTimer=null;
+function toast(text){
+  var t=$('[data-bk-toast]');if(!t){return;}
+  t.textContent=text;t.hidden=false;
+  if(toastTimer){clearTimeout(toastTimer);}
+  toastTimer=setTimeout(function(){t.hidden=true;},2600);
+}
+/* ---- dates (Vietnam time, UTC+7) ---- */
+function isoOfTs(ts){var d=new Date((ts+25200)*1000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+function timeOfTs(ts){var d=new Date((ts+25200)*1000);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());}
+function dayLabelIso(iso){
+  var p=iso.split('-'),y=+p[0],m=+p[1],d=+p[2];
+  var n=new Date(Date.now()+25200000);
+  var base=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate());
+  var diff=Math.round((Date.UTC(y,m-1,d)-base)/86400000);
+  var dm=pad(d)+'/'+pad(m);
+  if(diff>=0&&diff<=2){return T('dw_'+diff)+' '+dm;}
+  var wd=(new Date(Date.UTC(y,m-1,d)).getUTCDay()+6)%7;
+  return ((BT.wd&&BT.wd[wd])||'')+' '+dm;
+}
+/* ---- paint: bookmarks, pins, cards, the block under the list, the detail buttons ---- */
+function paint(){
+  var cs=curSel(), b=bookedMap(), n=cs.length;
+  $$('.bk2-bm[data-bm]').forEach(function(e){
+    var l=e.getAttribute('data-bm'), is=cs.indexOf(l)>=0||!!b[l];
+    e.classList.toggle('on',is);e.setAttribute('aria-pressed',is?'true':'false');
+    e.setAttribute('aria-label',is?T('added'):T('add'));
+  });
+  $$('[data-pick-block]').forEach(function(blk){
+    var l=blk.getAttribute('data-pick-block'),btn=$('button[data-bm]',blk),note=$('[data-pick-note]',blk),chip=$('[data-pick-state]',blk);
+    if(!btn){return;}
+    var bx=b[l],on=cs.indexOf(l)>=0;
+    if(bx){
+      btn.hidden=true;chip.hidden=false;note.hidden=true;
+      chip.textContent=stateOf(bx)==='confirmed'?T('pl_y'):T('pl_w');
+    }else{
+      btn.hidden=false;chip.hidden=true;note.hidden=false;
+      btn.className=on?'btn btn--sub btn--block':'btn btn--block';
+      btn.textContent=on?T('added'):T('add');btn.setAttribute('aria-pressed',on?'true':'false');
+      note.textContent=on?T('d_in',{n:n}):T('d_add');
+    }
+  });
+  $$('.sm-pin[data-pin]').forEach(function(p){var l=p.getAttribute('data-pin');p.classList.toggle('saved',cs.indexOf(l)>=0||!!b[l]);});
+  $$('[data-sel-chip]').forEach(function(c){var l=c.getAttribute('data-sel-chip');c.hidden=!(cs.indexOf(l)>=0||!!b[l]);});
+  var blk=$('[data-bk-select]',list);
+  if(blk){
+    var t=$('[data-bk-sel-t]',blk),s=$('[data-bk-sel-s]',blk),bt=$('[data-bk-sel-b]',blk);
+    if(n===0){t.textContent=T('e_t');s.textContent=T('e_s');bt.textContent=T('e_b');}
+    else{t.textContent=T('s_t',{n:n});s.textContent=T('s_s',{n:n});bt.textContent=T('s_b',{n:n});}
+  }
+}
+function toggle(l){
+  if(!rowOf(l)||isRented(l)||bookedMap()[l]){return;}
+  var cs=curSel(),i=cs.indexOf(l);
+  if(i>=0){cs.splice(i,1);}
+  else{if(cs.length>=MAX){toast(T('max'));return;}cs.push(l);}
+  selSet(cs);paint();
+}
+/* ---- List / Grid / Map ---- */
+function setView(v){
+  if(v==='map'&&!$('[data-map-panel]',list)){v='list';}
+  if(v!=='grid'&&v!=='map'){v='list';}
+  list.setAttribute('data-view',v);
+  $$('[data-view-set]',list).forEach(function(b){var on=b.getAttribute('data-view-set')===v;b.classList.toggle('chip--sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  try{var st=store();if(st){st.setItem(viewKey,v);}}catch(e){}
+}
+/* ---- the confirm step ---- */
+var form=$('#v-bk form[data-form="bookall"]'), conf=document.getElementById('v-bk');
+function homeItem(l,mode){
+  var r=rowOf(l),lab=bkEl('label','bk2-li'+(mode==='gone'?' gone':''));
+  var cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('data-bk-tick',l);
+  if(mode==='gone'){cb.disabled=true;}else{cb.checked=true;}
+  lab.appendChild(cb);
+  var th=r&&r.getAttribute('data-thumb');
+  if(th){var im=document.createElement('img');im.src=th;im.alt='';im.width=48;im.height=48;lab.appendChild(im);}
+  var t=bkEl('span','t');t.appendChild(bkEl('b','',r?r.getAttribute('data-title'):''));
+  t.appendChild(bkEl('small','',r?r.getAttribute('data-price-s'):''));
+  if(mode==='gone'){t.appendChild(bkEl('span','why',T('gone')));}
+  lab.appendChild(t);return lab;
+}
+function ticked(){return $$('[data-bk-tick]',conf).filter(function(c){return c.checked&&!c.disabled;}).map(function(c){return c.getAttribute('data-bk-tick');});}
+function tickCount(){
+  var n=ticked().length;
+  var h=$('[data-bk-homes-t]',conf);if(h){h.textContent=T('c_card',{n:n});}
+  var sb=$('button[type="submit"]',form);if(sb){sb.textContent=T('submit',{n:n});}
+}
+function renderConfirm(){
+  if(!conf||!form){return;}
+  conf.removeAttribute('data-sent');setState(form,'fields');
+  var box=$('[data-bk-homes]',conf);box.textContent='';
+  curSel().forEach(function(l){box.appendChild(homeItem(l,'chk'));});
+  selGet().filter(function(l){return rowOf(l)&&isRented(l);}).forEach(function(l){box.appendChild(homeItem(l,'gone'));});
+  $$('.field-error,.form-msg',form).forEach(function(x){x.textContent='';});
+  tickCount();window.scrollTo(0,0);
+}
+function showSent(ids,sum){
+  var s=$('[data-state="sent"]',form);s.textContent='';
+  var top=bkEl('div','bk2-sentbox'),ic=bkEl('div','sent__ic');
+  ic.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+  top.appendChild(ic);top.appendChild(bkEl('h2','',T('sent_h',{n:ids.length})));top.appendChild(bkEl('p','sent__sum',sum));
+  s.appendChild(top);
+  ids.forEach(function(l){
+    var r=rowOf(l),row=bkEl('div','bk2-li'),ok=bkEl('span','ok','\\u2713');
+    row.appendChild(ok);
+    var th=r&&r.getAttribute('data-thumb');
+    if(th){var im=document.createElement('img');im.src=th;im.alt='';im.width=48;im.height=48;row.appendChild(im);}
+    var t=bkEl('span','t');t.appendChild(bkEl('b','',r?r.getAttribute('data-title'):''));row.appendChild(t);s.appendChild(row);
+  });
+  var p=bkEl('p','',T('sent_p',{n:ids.length}));p.style.marginTop='12px';s.appendChild(p);
+  s.appendChild(bkEl('p','meta',T('sent_n')));
+  var back=bkEl('button','btn btn--sub btn--block',T('sent_b'));back.type='button';back.setAttribute('data-go','list');back.style.marginTop='10px';
+  s.appendChild(back);
+  conf.setAttribute('data-sent','');setState(form,'sent');window.scrollTo(0,0);
+}
+function submitAll(f){
+  var out=$('.form-msg',f),fd=new FormData(f),ids=ticked();
+  var phone=(fd.get('phone')||'').replace(/[^0-9+]/g,'');
+  $$('.field-error',f).forEach(function(x){x.textContent='';});
+  out.className='form-msg';out.textContent='';
+  if(!ids.length){out.className='form-msg err';out.textContent=T('pick_one');return;}
+  if(!(fd.get('name')||'').trim()){$('[data-error="name"]',f).textContent=msg('name');return;}
+  if(phone.replace(/[^0-9]/g,'').length<8){$('[data-error="phone"]',f).textContent=msg('phone');return;}
+  var ch=$('[data-channel][aria-checked="true"]',f),band=$('[data-band][aria-pressed="true"]',f),lack=false;
+  if(!band){var be=$('[data-error="band"]',f);if(be){be.textContent=msg('band');}lack=true;}
+  if(!ch){$('[data-error="contact_channel"]',f).textContent=msg('channel_required');lack=true;}
+  var consent=$('input[name="consent"]',f);
+  if(!consent||!consent.checked){$('[data-error="consent"]',f).textContent=msg('consent_required');lack=true;}
+  if(lack){return;}
+  var body={listing_ids:ids,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch.dataset.channel,
+    lang:document.documentElement.lang,consent:true,preferred_date:band.dataset.day,band:band.dataset.band};
+  var sum=dayLabelIso(band.dataset.day)+' \\u00b7 '+band.dataset.label+(band.dataset.from?', '+T('r_band_from',{hour:band.dataset.from}):'');
+  out.textContent=msg('sending');
+  postBook(body).then(function(r){
+    if(r.s===200){
+      var j=r.j||{},bks=j.bookings||[];
+      if(!bks.length&&j.booking_code){bks=[{listing_id:ids[0],booking_code:j.booking_code}];}
+      bks.forEach(function(b){bookStore.add(b.listing_id,b.booking_code,{v:j.viewing_id||'',s:sum,a:Date.now()});});
+      selSet(curSel().filter(function(l){return ids.indexOf(l)<0;}));
+      bks.forEach(function(b){delete res[b.booking_code];});
+      showSent(ids,sum);refreshBookings(true);paint();renderGroups();
+    }else if(r.s>=500){setState(f,'error');}
+    else{
+      var fe=r.j&&r.j.field&&$('[data-error="'+r.j.field+'"]',f);
+      if(fe){fe.textContent=failText(r);}else{out.className='form-msg err';out.textContent=failText(r);}
+    }
+  },function(){setState(f,'error');});
+}
+/* ---- request cards on top of the list ---- */
+function groupsOf(){
+  var map={},order=[];
+  entries().forEach(function(x){
+    var k=x.v||('c'+x.c);
+    if(!map[k]){map[k]={k:k,items:[],s:x.s||'',a:x.a||0};order.push(k);}
+    map[k].items.push(x);
+  });
+  var all=$$('.s2-lrow[data-lid]',list).map(function(r){return r.getAttribute('data-lid');});
+  return order.map(function(k){
+    map[k].items.sort(function(a,b){return all.indexOf(a.l)-all.indexOf(b.l);});
+    return map[k];
+  });
+}
+function forgetGroup(g){
+  var cs={};g.items.forEach(function(x){cs[x.c]=1;delete res[x.c];});
+  bookStore.write(bookStore.read().filter(function(y){return !cs[y.c];}));
+  delete ask[g.k];delete gmsg[g.k];
+  renderGroups();paint();
+}
+function pillRow(x,cls,txt){
+  var r=rowOf(x.l),row=bkEl('div','bk2-li');
+  var th=r&&r.getAttribute('data-thumb');
+  if(th){var im=document.createElement('img');im.src=th;im.alt='';im.width=40;im.height=40;row.appendChild(im);}
+  var t=bkEl('span','t');t.appendChild(bkEl('b','',r?r.getAttribute('data-title'):''));row.appendChild(t);
+  row.appendChild(bkEl('span','chip'+(cls?' '+cls:''),txt));return row;
+}
+function btnEl(cls,text,attr){var b=bkEl('button','btn '+cls,text);b.type='button';b.setAttribute(attr,'');return b;}
+function drawGroup(g){
+  var rs=g.items.map(function(x){return {x:x,r:res[x.c]};});
+  var card=bkEl('section','card-b card-pad bk2-stat');card.setAttribute('data-bk-group',g.k);card.setAttribute('role','status');
+  function mk(kind){card.setAttribute('data-bk-card',kind);}
+  if(rs.some(function(o){return o.r===undefined;})){
+    mk('loading');card.appendChild(bkEl('p','meta',msg('loading')));return card;
+  }
+  if(rs.some(function(o){return o.r==='err';})){
+    mk('error');card.appendChild(bkEl('p','bk2-t',msg('net-title')));
+    var rb=btnEl('btn--sub btn--block',msg('retry'),'data-g-retry');rb.style.marginTop='8px';card.appendChild(rb);return card;
+  }
+  var live=rs.filter(function(o){return o.r.state!=='cancelled';});
+  if(!live.length){return null;}
+  var conf_=live.filter(function(o){return o.r.state==='confirmed';}),pend=live.filter(function(o){return o.r.state==='pending';});
+  var dec=live.filter(function(o){return o.r.state==='declined';}),n=live.length;
+  var canCancel=live.every(function(o){return o.r.can_cancel!==false;})&&!gmsg[g.k];
+  function cancelBlock(label,kept){
+    if(ask[g.k]){
+      var p=bkEl('p','meta',msg('cancel-confirm'));p.setAttribute('data-cancel-confirm','');card.appendChild(p);
+      var row=bkEl('div','bk-card__row');
+      row.appendChild(btnEl('bk-card__btn bk-card__btn--bad',msg('cancel'),'data-g-cancel-yes'));
+      row.appendChild(btnEl('btn--sub bk-card__btn',msg('keep'),'data-g-cancel-no'));card.appendChild(row);
+    }else if(gmsg[g.k]){card.appendChild(bkEl('p','meta bk-card__late',gmsg[g.k]));}
+    else if(canCancel){var b=btnEl(kept,label,'data-g-cancel');b.style.marginTop='10px';card.appendChild(b);}
+  }
+  if(!live.some(function(o){return o.r.state==='confirmed'||o.r.state==='pending';})){
+    mk(dec.length?'declined':'expired');
+    card.appendChild(bkEl('p','bk2-t',dec.length?msg_('r_bk_declined'):msg_('r_bk_expired')));
+    var cb=btnEl('btn--sub btn--block',T('r_zalo_qr_close'),'data-g-close');cb.style.marginTop='8px';card.appendChild(cb);return card;
+  }
+  if(conf_.length){
+    mk('confirmed');card.className='card-b card-pad bk2-hero';card.removeAttribute('data-bk-group');card.setAttribute('data-bk-group',g.k);
+    var ts=conf_[0].r.scheduled_at,title;
+    if(dec.length){title=T('k2_t',{y:conf_.length,n:n});}else if(pend.length){title=T('k3_t');}else{title=T('k_t',{n:n});}
+    card.appendChild(bkEl('p','k',title));
+    card.appendChild(bkEl('p','d',ts?dayLabelIso(isoOfTs(ts))+' \\u00b7 '+timeOfTs(ts):''));
+    card.appendChild(bkEl('p','m',T('k_agent',{name:brokerName})));
+    var inner=bkEl('div','bk2-inner');
+    live.forEach(function(o){
+      var st=o.r.state;
+      inner.appendChild(pillRow(o.x,st==='confirmed'?'chip--open':(st==='declined'?'chip--rented':''),st==='confirmed'?T('pl_y'):(st==='declined'?T('pl_n'):T('pl_w'))));
+    });
+    card.appendChild(inner);
+    var notes=[];if(dec.length){notes.push(T('k2_n'));}if(pend.length){notes.push(T('k3_n'));}
+    if(notes.length){card.appendChild(bkEl('p','n',notes.join(' ')));}
+    var callOn=live.filter(function(o){return o.r.show_call;})[0],href=callOn?bkCallHref():'';
+    if(callOn&&href){var ca=bkEl('a','btn btn--block',callOn.r.call_hint||'');ca.setAttribute('href',href);ca.setAttribute('data-bk-call','');ca.style.marginTop='10px';card.appendChild(ca);}
+    cancelBlock(T('k_b'),'btn--block');return card;
+  }
+  /* only pending homes: the request card, or (waiting over 2 awake hours) the contact card */
+  var late=pend.some(function(o){return o.r.late;});
+  if(late){
+    mk('late');card.className='card-b card-pad bk2-stat bk2-late bk2-short';
+    card.appendChild(bkEl('b','bk2-t',T('l_t')));
+    card.appendChild(bkEl('p','bk2-lp',T('l_p',{n:n})));
+    var tpl=$('template[data-late-contact]');
+    if(tpl&&tpl.content&&tpl.content.childNodes.length){var rw=bkEl('div','bk2-row2');rw.appendChild(tpl.content.cloneNode(true));card.appendChild(rw);}
+    card.appendChild(bkEl('p','meta bk2-ln',T('l_n')));
+    cancelBlock(T('p_b'),'btn--sub btn--block');return card;
+  }
+  mk('pending');
+  card.appendChild(bkEl('b','bk2-t',T('p_t',{n:n})));
+  var line=g.s?g.s+(g.a?' \\u00b7 '+T('sent_at',{at:timeOfTs(g.a/1000)}):''):'';
+  if(line){var lp=bkEl('p','bk2-sub',line);lp.style.margin='0 0 6px';card.appendChild(lp);}
+  live.forEach(function(o){card.appendChild(pillRow(o.x,'',T('pl_w')));});
+  var np=bkEl('p','meta',T('p_n',{n:n}));np.style.marginTop='8px';card.appendChild(np);
+  cancelBlock(T('p_b'),'btn--sub btn--block');return card;
+}
+function msg_(k){return T(k);}
+function renderGroups(){
+  var host=$('[data-bk-groups]',list);if(!host){return;}
+  host.textContent='';
+  groupsOf().forEach(function(g){var c=drawGroup(g);if(c){host.appendChild(c);}else{forgetQuiet(g);}});
+}
+function forgetQuiet(g){
+  var cs={};g.items.forEach(function(x){cs[x.c]=1;});
+  bookStore.write(bookStore.read().filter(function(y){return !cs[y.c];}));
+}
+function cancelGroup(g,btn){
+  var items=g.items.filter(function(x){var s=stateOf(x);return s==='pending'||s==='confirmed';});
+  var tooLate=false;
+  function next(i){
+    if(i>=items.length){
+      if(tooLate){gmsg[g.k]=T('r_bk_cancel_too_late');}
+      busy[g.k]=false;refreshBookings(true);renderGroups();paint();return;
+    }
+    postCancel({code:items[i].c,lang:document.documentElement.lang}).then(function(r){
+      if(r.s===409){tooLate=true;}
+      next(i+1);
+    },function(){next(i+1);});
+  }
+  busy[g.k]=true;next(0);
+}
+bkHook=function(x,kind,j){
+  if(kind==='ok'){res[x.c]=j;}else if(kind==='err'){res[x.c]='err';}else{delete res[x.c];}
+  renderGroups();paint();
+};
+/* ---- events ---- */
+document.addEventListener('click',function(e){
+  var t=e.target;if(!t||!t.closest){return;}
+  var bm=t.closest('[data-bm]');
+  if(bm){e.preventDefault();e.stopImmediatePropagation();toggle(bm.getAttribute('data-bm'));return;}
+  var vs=t.closest('[data-view-set]');
+  if(vs){e.preventDefault();setView(vs.getAttribute('data-view-set'));return;}
+  if(t.closest('[data-bk-sel-b]')){
+    e.preventDefault();
+    if(!curSel().length){setView('grid');var bar=$('[data-viewbar]',list);if(bar&&bar.scrollIntoView){bar.scrollIntoView({block:'start'});}return;}
+    var a=document.createElement('a');a.setAttribute('data-go','dat-lich');document.body.appendChild(a);a.click();document.body.removeChild(a);return;
+  }
+  var gc=t.closest('[data-g-cancel],[data-g-cancel-yes],[data-g-cancel-no],[data-g-close],[data-g-retry]');
+  if(gc){
+    var card=gc.closest('[data-bk-group]'),key=card&&card.getAttribute('data-bk-group'),g=null;
+    groupsOf().forEach(function(x){if(x.k===key){g=x;}});
+    if(!g){return;}
+    if(gc.hasAttribute('data-g-cancel')){ask[g.k]=true;renderGroups();}
+    else if(gc.hasAttribute('data-g-cancel-no')){ask[g.k]=false;renderGroups();}
+    else if(gc.hasAttribute('data-g-cancel-yes')){ask[g.k]=false;gc.disabled=true;cancelGroup(g,gc);}
+    else if(gc.hasAttribute('data-g-close')){forgetGroup(g);}
+    else{g.items.forEach(function(x){delete res[x.c];});renderGroups();refreshBookings(false);}
+  }
+},true);
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' '){return;}
+  var t=e.target;if(!t||!t.closest){return;}
+  var bm=t.closest('.bk2-bm[data-bm]');
+  if(bm){e.preventDefault();toggle(bm.getAttribute('data-bm'));}
+},true);
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-bk-tick')){tickCount();}
+});
+document.addEventListener('submit',function(e){
+  var f=e.target&&e.target.closest&&e.target.closest('form[data-form="bookall"]');
+  if(!f){return;}
+  e.preventDefault();e.stopImmediatePropagation();submitAll(f);
+},true);
+window.bkShown=function(id){
+  if(id==='v-bk'){renderConfirm();}
+  paint();
+};
+window.bkSelCount=function(){return curSel().length;};
+var savedView='list';try{var st0=store();savedView=(st0&&st0.getItem(viewKey))||'list';}catch(e){}
+setView(savedView);
+paint();renderGroups();
+if(/dat-lich/.test(location.hash)&&!curSel().length){
+  history.replaceState({},'',location.pathname+location.search);window.dispatchEvent(new Event('popstate'));
+}
 })();
 """
 
@@ -1774,6 +2355,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     n = len(facts)
     _add_distinguishing_lines(facts, lang)
     views = []
+    multi = False       # BOOKALL 08/12: a many-homes link books all its homes at once from the list page
     # Five small round chips (EN VI RU ZH KO, mau B); the native name stays as the accessible label.
     switches = "".join(
         (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'
@@ -1809,19 +2391,23 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         sub = "" if default_title else f'<p class="s2-mh__sub">{_esc(selected)}</p>'
         days = (max(1, -(-int((page.get("expires_at") or 0) - time.time()) // 86400))
                 if page.get("expires_at") else None)
+        multi = True
+        map_html = _map_panel(facts, rows, lang)
         views.append(
-            f'<div class="view" id="v-list">{top}<div class="s2-mh"><h1>{_esc(heading)}</h1>{sub}</div>'
-            f'{_picked_block(contact, lang, days)}'
-            f'<div class="s2-rows">{"".join(_row_card(f, lang) for f in facts)}</div>'
+            f'<div class="view" id="v-list" data-view="list" data-bk-multi>{top}<div class="s2-mh"><h1>{_esc(heading)}</h1>{sub}</div>'
+            f'{_picked_block(contact, lang, days)}<div data-bk-groups></div>'
+            f'{_view_bar(n, lang, bool(map_html))}{map_html}'
+            f'<div class="s2-rows">{"".join(_row_card(f, lang, pick=True) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
-            f' {_esc(share_text.compare_n(lang, n))}</button>{earlier_block}</div>')
+            f' {_esc(share_text.compare_n(lang, n))}</button>{_select_block(lang)}{earlier_block}</div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             views.append(
                 f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
                 f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}/{n}</span></div>'
-                f'{_detail(f, n, lang, contact, pronoun)}</div>')
+                f'{_detail(f, n, lang, contact, pronoun, pick=True)}</div>')
+        views.append(_confirm_view(top, lang, facts[0], pronoun))
         views.append(
             f'<div class="view" id="v-so-sanh" hidden>{top}'
             f'<div class="backbar"><button type="button" data-go="list">{back}</button></div>'
@@ -1836,10 +2422,13 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
                 f'{_detail(f, n + len(earlier), lang, contact, pronoun)}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
+    if multi:
+        msgs += f' data-bk-t="{_bk_texts(lang)}" data-broker="{_esc(contact[0])}"'
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
-      <main>{"".join(views)}</main>
+      <main>{"".join(views)}</main>{_late_contact(contact, lang) if multi else ""}
+      {'<div class="bk2-toast" data-bk-toast role="status" hidden></div>' if multi else ""}
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
     og = {"title": facts[0]["title"] if n == 1 else title,
@@ -1980,7 +2569,87 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk-card{margin-bottom:var(--s-3)}
 [data-renter] .spec-grid .spec{min-width:0}
 [data-renter] .spec-grid .spec__v{max-width:100%;overflow-wrap:anywhere}
-[data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}"""
+[data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}
+/* BOOKALL + SMAP 08/12: viewing list, grid, map (ui/mock-bookall-2026-12-08, ui/mock-smap-2026-12-08); colours only via tokens */
+[data-renter] .bk2-t{font:var(--t-h2);margin:0 0 4px;display:block}
+[data-renter] .bk2-sub{font:var(--t-meta);color:var(--c-muted);margin:0 0 10px}
+[data-renter] .bk2-li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--c-border)}
+[data-renter] .bk2-li:first-child{border-top:0}
+[data-renter] .bk2-li input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--c-primary)}
+[data-renter] .bk2-li img{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:0 0 48px}
+[data-renter] .bk2-li .t{flex:1;min-width:0;font:var(--t-card)}
+[data-renter] .bk2-li .t small{display:block;font:var(--t-meta);color:var(--c-muted)}
+[data-renter] .bk2-li .t .why{display:block;color:var(--st-rented-fg);font-weight:600}
+[data-renter] .bk2-li .ok{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c-primary);color:var(--c-on-primary);font:700 13px/1 var(--f-num)}
+[data-renter] .bk2-li.gone{opacity:.6}
+[data-renter] .bk2-li.gone .t b{text-decoration:line-through;font-weight:600}
+[data-renter] .bk2-stat{border:1px solid var(--c-border)}
+[data-renter] .bk2-late{border:2px solid var(--c-primary)}
+[data-renter] .bk2-lp{margin:4px 0 0}
+[data-renter] .bk2-ln{margin-top:10px}
+[data-renter] .bk2-row2{display:flex;gap:8px;margin-top:10px}
+[data-renter] .bk2-row2 .btn{flex:1;min-height:40px;padding:0 8px;font-size:14px;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;margin:0}
+[data-renter] .bk2-dis{opacity:.5;cursor:not-allowed}
+[data-renter] .bk2-sentbox{text-align:center;padding:8px 0}
+[data-renter] .bk2-sentbox .sent__ic{margin:0 auto 10px}
+[data-renter] .bk2-pick{margin-top:12px}
+[data-renter] .bk2-pick__n{margin-top:8px}
+[data-renter] .bk2-pick__chip{margin-bottom:4px}
+[data-renter] .bk2-sel{margin-bottom:var(--s-3)}
+[data-renter] #v-bk[data-sent] [data-bk-hide-sent],[data-renter] #v-bk[data-sent] .sec__h{display:none}
+[data-renter] .bk2-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:var(--z-sticky);max-width:90%;padding:10px 16px;border-radius:var(--r-pill);background:var(--c-text);color:var(--c-bg);font:var(--t-meta);text-align:center}
+[data-renter] .bk2-hero{background:var(--c-primary);color:var(--c-on-primary);border:0}
+[data-renter] .bk2-hero .k{font:600 13px/18px var(--f-body);opacity:.9;margin:0}
+[data-renter] .bk2-hero .d{font:700 30px/34px var(--f-num);letter-spacing:-.5px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+[data-renter] .bk2-hero .m{font:600 15px/20px var(--f-body);margin:0}
+[data-renter] .bk2-hero .n{font:400 13px/18px var(--f-body);opacity:.92;margin:8px 0 0}
+[data-renter] .bk2-hero .meta{color:var(--c-on-primary)}
+[data-renter] .bk2-inner{background:var(--c-surface);color:var(--c-text);border-radius:12px;padding:2px 10px;margin-top:10px}
+[data-renter] .bk2-inner .bk2-li img{width:40px;height:40px;flex:0 0 40px}
+[data-renter] .bk2-inner .chip{font-size:12px;white-space:nowrap}
+[data-renter] .bk2-hero .btn{background:var(--c-surface);color:var(--c-accent-text);margin-top:10px}
+[data-renter] .bk2-hero .bk-card__btn--bad{background:var(--c-bad);color:var(--c-on-primary)}
+[data-renter] .bk2-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px var(--gutter) 0}
+[data-renter] .bk2-bar .cnt{font:var(--t-meta);color:var(--c-muted)}
+[data-renter] .bk2-bar .seg{display:flex;gap:6px}
+[data-renter] .bk2-bar .chip{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 12px}
+[data-renter] .bk2-bar .chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-renter] .lrow__img{position:relative}
+[data-renter] .bk2-bm{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);padding:0;z-index:2;cursor:pointer}
+[data-renter] .bk2-bm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-renter] .bk2-bm.on{background:var(--c-primary);color:var(--c-on-primary);border-color:transparent}
+[data-renter] .bk2-bm.on svg{fill:currentColor}
+[data-renter] #v-list[data-view="grid"] > .s2-rows{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:10px 0 0!important;padding:0 var(--gutter)!important;box-sizing:border-box}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow{flex-direction:column;margin:0!important;width:auto!important;min-width:0;align-self:start;padding:0;gap:0;position:relative;overflow:hidden}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .lrow__img{display:block;width:100%!important;height:auto!important;max-width:none!important;aspect-ratio:1/1}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .lrow__img img{width:100%;height:100%;object-fit:cover;border-radius:0}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .price small{display:block}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .price{font-size:18px}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .price--m{font-size:inherit}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow__bd{padding:10px}
+[data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow__l,[data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow__d,[data-renter] #v-list[data-view="grid"] > .s2-rows .s2-lrow__bd>.chip--open{display:none}
+[data-renter] #v-list[data-view="map"] > .s2-rows,[data-renter] #v-list[data-view="map"] > .cmpbtn{display:none!important}
+[data-renter] #v-list:not([data-view="map"]) [data-map-panel]{display:none}
+[data-renter] .sm-wrap{margin:10px var(--gutter) 0}
+[data-renter] .sm-frame{position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:1px solid var(--c-border);background:var(--c-surface-quiet)}
+[data-renter] .sm-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-renter] .sm-chip{position:absolute;left:8px;top:8px;background:var(--c-surface);color:var(--c-text);font:600 12px/16px var(--f-body);padding:3px 8px;border-radius:var(--r-pill);border:1px solid var(--c-border)}
+[data-renter] .sm-pin{position:absolute;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)));width:28px;height:28px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);display:grid;place-items:center;font:700 14px/1 var(--f-num);border:2px solid var(--c-surface);text-decoration:none}
+[data-renter] .sm-pin.saved::after{content:"\\2713";position:absolute;right:-8px;top:-10px;width:16px;height:16px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);border:1.5px solid var(--c-surface);font:700 10px/13px var(--f-num);text-align:center}
+[data-renter] .sm-pin.off{background:var(--c-muted);color:var(--c-surface)}
+[data-renter] .sm-note{font:var(--t-meta);color:var(--c-muted);margin:8px var(--gutter) 0}
+[data-renter] .sm-cards{margin:8px var(--gutter) 0;display:flex;flex-direction:column;gap:6px}
+[data-renter] .sm-card{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface);color:inherit;text-decoration:none}
+[data-renter] .sm-card .no{flex:0 0 26px;height:26px;border-radius:50%;background:var(--c-primary);color:var(--c-on-primary);display:grid;place-items:center;font:700 13px/1 var(--f-num)}
+[data-renter] .sm-card.off .no{background:var(--c-muted)}
+[data-renter] .sm-card img,[data-renter] .sm-card__ph{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:0 0 44px}
+[data-renter] .sm-card .t{flex:1;min-width:0;font:var(--t-card)}
+[data-renter] .sm-card .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-renter] .sm-card .t small{display:block;font:var(--t-meta);color:var(--c-muted)}
+[data-renter] .sm-card .t .chip{display:inline-block;margin-top:3px;font-size:12px;white-space:nowrap}
+[data-renter] .sm-card.off{opacity:.62}
+[data-renter] .sm-card.off .t b{text-decoration:line-through;font-weight:600}
+[data-renter] .sm-miss{font:var(--t-meta);color:var(--c-muted);margin:8px var(--gutter) 0}"""
 
 
 # BRAND 06/12: favicon logo Rc (tep xuat boi ui/mock-brand-2026-12-05/export_brand.py)
@@ -2032,7 +2701,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
 <link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style>
 <link rel="stylesheet" href="/static/v3/wide-share.css"></head>
 <body>{body}<script src="/static/shared/day-picker.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}</script></body></html>"""
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BOOKALL_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}

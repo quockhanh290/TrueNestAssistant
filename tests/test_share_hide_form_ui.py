@@ -174,11 +174,18 @@ def test_hiding_is_per_listing_on_a_multi_listing_page(h, site):
     token = share_page([l1, l2])
     b = booked(h, lid=l1, token=token)
     open_with_code(site, token, l1, b["code"])
+    # BOOKALL 08/12: a many-homes link has no per-home form any more (the one form is on the list page); the same rule
+    # shows as: the booked home carries its request (card on the list, mark locked, state on its detail), the other
+    # home can still be added to the viewing list.
     site.page.locator('[data-bk-card="pending"]').wait_for(state="attached")
-    assert form_hidden(site, l1)
-    assert not form_hidden(site, l2)
+    assert site.page.locator('[data-form="book"]').count() == 0
+    assert site.page.locator(f'.bk2-bm[data-bm="{l1}"]').get_attribute("aria-pressed") == "true"
+    assert site.page.locator(f'.bk2-bm[data-bm="{l2}"]').get_attribute("aria-pressed") == "false"
+    site.page.evaluate("location.hash='can-1'")
+    assert site.page.locator(f'#v-can-1 [data-pick-state]').is_visible()
+    assert site.page.locator(f'#v-can-1 button[data-bm="{l1}"]').is_hidden()
     site.page.evaluate("location.hash='can-2'")
-    assert site.page.locator('#v-can-2 [data-form="book"]').is_visible()
+    assert site.page.locator(f'#v-can-2 button[data-bm="{l2}"]').is_visible()
     assert no_bar(site)
 
 
