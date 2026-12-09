@@ -431,6 +431,8 @@ _LATER_ROUNDS = {
         *((lg, "saved") for lg in ("vi", "en", "ru", "zh", "ko")),
         # BEDS4 (Khanh 09/12): the chip label "4+" in all five languages (the choice opens a sub-row 4 / 5 / 6 / 7+)
         *((lg, "edit_bedroom_4plus") for lg in ("vi", "en", "ru", "zh", "ko")),
+        # RCREATE (Khanh 09/12): the bot's mode button "Write your request" (vi + en are in COPY0707_CHANGED_KEYS)
+        ("zh", "btn_mode_text"), ("ko", "btn_mode_text"),
     },
     "webapp/share_text.py": {
         # c6d38581 (18/11) MARKETWORDS: market lines say median of the same district, bedrooms, type (5 languages)

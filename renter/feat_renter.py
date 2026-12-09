@@ -214,8 +214,19 @@ def _kho_pair_lines(parsed, lang):
     return ", ".join(out)
 
 
+_CREATE_STEPS = ("mode", "budget", "bedrooms", "area", "move_in")
+
+
 def _step_view(draft, notice=""):
-    return _step_view_base(draft, notice)
+    """RCREATE (Khanh 09/12): every question of the draft flow also carries a door to the mini app's create screen
+    (not the language / stock / writing steps)."""
+    body, markup = _step_view_base(draft, notice)
+    if draft.get("step") in _CREATE_STEPS and isinstance(markup, InlineKeyboardMarkup):
+        rows = [list(row) for row in markup.inline_keyboard]
+        rows.append([InlineKeyboardButton(text.get("btn_create_in_app", draft["language"]),
+                                          web_app=WebAppInfo(url=webapp_url("/request/new", ui="v3")))])
+        markup = InlineKeyboardMarkup(rows)
+    return body, markup
 
 
 def _beds_more_selected(parsed):

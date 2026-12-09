@@ -594,6 +594,8 @@ ROUTES = [
     Route("GET", "/api/renter/near/tap", lambda r: api_renter.get_near_tap(r.q.get("x"), r.q.get("y")), role="renter"),
     Route("GET", "/api/renter/near/search", lambda r: api_renter.get_near_search(r.q.get("q")), role="renter"),
     Route("POST", "/api/renter/near", lambda r: api_renter.post_near(r.broker, r.body), role="renter"),
+    Route("GET", "/api/renter/draft", lambda r: api_renter.get_draft(r.broker), role="renter"),
+    Route("POST", "/api/renter/request", lambda r: api_renter.post_create(r.broker, r.body), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/request/{request}/close",
