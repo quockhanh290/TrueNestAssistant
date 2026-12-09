@@ -2084,9 +2084,23 @@ class Handler(BaseHTTPRequestHandler):
         page = re.sub(
             r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/(?:v[23]|shared)/(?!fonts/)[^"\'?]+)(?P<quote>["\'])',
             version, page)
-        page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
+        page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + self._v3_lazy_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],
                           {"Cache-Control": "no-cache"})
+
+    # RENTMAP-FIX2 09/12: scripts a page loads on demand (not in index.html) get the same ?v=<digest> as the rest.
+    # Without it Cloudflare hands the iPhone the file with max-age=14400, so a fix (gestureHandling) waits up to 4 hours.
+    V3_LAZY_SCRIPTS = ("v3/gmap-near.js",)
+
+    def _v3_lazy_meta(self):
+        out = []
+        for rel in self.V3_LAZY_SCRIPTS:
+            asset, inside = self._resolve(rel)
+            if not inside or not os.path.isfile(asset):
+                continue
+            name = os.path.splitext(os.path.basename(rel))[0]
+            out.append('<meta name="tn-lazy-%s" content="/static/%s?v=%s">' % (name, rel, self._file_version(asset)[:12]))
+        return "".join(out)
 
     @staticmethod
     def _file_version(full):
