@@ -811,8 +811,8 @@ def edit_page(row, now):
 
 def read_pin(tg_id, lat, lon, radius_km, now, lang="vi"):
     """RENTMAP 08/12: a pinned point + radius from the app. Returns {"ok", "near", "sentence", "areas"} or
-    {"ok": False, "reason"}. The point is rounded here (~110 m); the sentence goes to the same reader as a typed need
-    (AI when a key is set, the rule reader otherwise), which names the districts, as in the bot."""
+    {"ok": False, "reason"}. The point is rounded here (~110 m); `areas` are the districts from the geometry (PINGEO
+    09/12, no AI). `tg_id`/`now` are kept for the callers; a typed free-text need still goes through the AI reader."""
     try:
         km = near_geo.parse_radius_km(str(radius_km))
         if km is None or not near_geo.valid_point(lat, lon):
@@ -822,18 +822,12 @@ def read_pin(tg_id, lat, lon, radius_km, now, lang="vi"):
     if not near_geo.in_service_area(lat, lon):
         return {"ok": False, "reason": "outside"}
     pin = near_geo.make_near(lat, lon, km)
-    sentence = near_geo.describe(pin, lang if lang in ("vi", "en") else "en")
-    import os
-    parsed = None
-    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
-        from ai import ai_budget
-        with ai_budget.acting_as(tg_id, "renter", lang=lang):
-            parsed = (demand_ai.read_demand_ex(sentence, now) or {}).get("parsed")
-    if not parsed:
-        parsed = read_request(sentence, now)["parsed"]
+    # PINGEO 09/12: the districts come from the geometry (wards whose centre is inside the radius, else the nearest
+    # ward) - no AI call. The AI only added ~1.2 s to read back the very districts this sentence already names.
+    info = near_geo.describe_point(float(pin["lat"]), float(pin["lon"]), float(pin["radius_m"]))
+    sentence = near_geo.describe(pin, lang if lang in ("vi", "en") else "en", info=info)
     named = []
-    for item in (parsed or {}).get("areas") or []:
-        name = item.get("district") if isinstance(item, dict) else item
+    for name in info["districts"]:
         if name in AREA_KEYS.values() and name not in named:
             named.append(name)
     return {"ok": True, "near": pin, "sentence": sentence, "areas": named}

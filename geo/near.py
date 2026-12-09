@@ -148,9 +148,11 @@ def _km_label(radius_m):
     return str(int(km)) if km == int(km) else f"{km:.1f}"
 
 
-def describe(near, lang="vi", catalog=None):
-    """The one sentence that goes to the AI reader. Vietnamese wording follows the owner's 08/12 example."""
-    info = describe_point(float(near["lat"]), float(near["lon"]), float(near["radius_m"]), catalog)
+def describe(near, lang="vi", catalog=None, info=None):
+    """The one sentence about a pin (shown to the renter). Vietnamese wording follows the owner's 08/12 example.
+    `info` is an already computed describe_point result (saves a second pass)."""
+    if info is None:
+        info = describe_point(float(near["lat"]), float(near["lon"]), float(near["radius_m"]), catalog)
     radius = _km_label(float(near["radius_m"]))
     vi = lang == "vi"
     parts = []
