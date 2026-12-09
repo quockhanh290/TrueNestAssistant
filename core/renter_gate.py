@@ -11,6 +11,9 @@ In every mode the admin (ADMIN_TELEGRAM_ID) and the owner test accounts (UNLIMIT
 "Came through a broker's link" = one of:
 - /start m_<code>: a shortlist handoff saved on a broker's page /m/<name> (row in broker_page_handoff, any age);
 - /start mb_<slug>: the «no fitting home» link of a broker page /m/<slug> (row in broker_pages);
+- /start s_<token>: the «Tạo yêu cầu thuê nhà» button of a live /s/ page (db.share_entry: token live, broker not shut
+  out by GROUPGATE, per-broker daily cap SHARE_START_DAILY_CAP; also writes the source broker of the renter's next
+  request) (Khanh 09/12);
 - /start k_<code>: «Xin xem» on the public /kho page, the code naming a live kho entry (Khanh 05/12);
 - a broker-linked record that is valid for good: renter_gate_pass (written the first time one of the two links above
   is used), an open renter request (open / proposed / chosen, not expired), a /s/ booking signed by this renter
@@ -165,6 +168,19 @@ def _pre(uid, start_arg=None):
     """(decided, allowed, chat). decided=False means Telegram must be asked about `chat` (mode 2 only)."""
     if not isinstance(uid, int) or isinstance(uid, bool) or uid <= 0:
         return True, False, None
+    if start_arg and str(start_arg).startswith("s_"):
+        # SHAREENTRY 09/12: the /s/ page's «Tạo yêu cầu thuê nhà» button. A live token of a broker inside the test group
+        # gives the broker-link pass (and the source); over the broker's daily cap or a bad token it is a bare /start.
+        from db import share_entry
+        try:
+            if share_entry.grant(uid, start_arg):
+                record_pass(uid, "s")
+                return True, True, None
+        except sqlite3.Error:
+            log.warning("rentergate: s_ entry for %s not recorded", uid, exc_info=True)
+        if share_entry.live_page(start_arg) is None:
+            _note_bad_code(uid)
+        start_arg = None
     source = broker_link_source(start_arg) if start_arg else None
     if source:
         try:

@@ -189,6 +189,12 @@ REGISTRY: dict[str, Spec] = {
     "RENTERGATE_CHAT_ID": _s("text", "", "renter", "Mã nhóm khách thử nghiệm",
                              "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
                              max_len=32),
+    # SHAREENTRY (Khanh 09/12): new renters one broker may bring into the renter bot from his /s/ pages per rolling 24 h.
+    # The default 20 is a proposal (not yet approved); label and help are working text.
+    "SHARE_START_DAILY_CAP": _s("int", 20, "renter", "Khách mới vào bot qua trang /s/ mỗi ngày",
+                                "Mỗi môi giới, trong 24 giờ, tối đa bấy nhiêu khách mới được vào bot khách bằng nút "
+                                "«Tạo yêu cầu thuê nhà» trên trang /s/ của môi giới đó. Quá số này, khách mới thứ "
+                                "tiếp theo không được vào bằng link ấy.", "khách", 1, 500),
     "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
                                  "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
                                  legacy=("db.lead_priority", "BROKERS_PER_ROUND")),
@@ -266,7 +272,7 @@ MENU_OF = {
     "RENTER_FIRST_NOTICE_MINUTES": "renter", "RENTER_NOTICE_GAP_MINUTES": "renter",
     "RENTER_NO_OFFER_INVITE_MINUTES": "renter", "RENTER_REQUEST_DAYS": "renter",
     "RENTER_REQUESTS_PER_WEEK": "renter", "RENTER_EDITS_MAX": "renter",
-    "RENTERGATE_MODE": "renter", "RENTERGATE_CHAT_ID": "renter",
+    "RENTERGATE_MODE": "renter", "RENTERGATE_CHAT_ID": "renter", "SHARE_START_DAILY_CAP": "renter",
     "LEAD_BROKERS_PER_ROUND": "match", "LEAD_PRIORITY_MIN_QUALITY": "match", "LEAD_PRIORITY_WINDOW_MINUTES": "match",
     "RENTER_QUIET_START": "quiet", "RENTER_QUIET_END": "quiet",
     "OFFTOPIC_STRIKE_REPEAT": "spam", "PHOTO_DAILY_CAP": "spam", "REMIND_DAILY_CAP": "spam",

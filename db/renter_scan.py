@@ -4,7 +4,7 @@ import json
 from contextlib import closing
 
 from .core import connect, _now
-from . import lead_priority, match, matching, notify, renter, renter_owner, send_queue
+from . import lead_priority, match, matching, notify, renter, renter_owner, send_queue, share_entry
 from renter import renter_post
 
 
@@ -142,6 +142,7 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
                   near=False):
     """One policy path for first queueing, rewrites and requeues."""
     from renter import renter_rules
+    from .brokers import broker_pronoun
     fingerprint = renter_rules.edit_fingerprint(renter_request)
     if refusal:
         return _limited_payload(request["id"], refusal, fingerprint, broker_id=broker_id, path=path)
@@ -149,8 +150,11 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
     note = (lead_priority.priority_note(broker_id, request, now, path=path, state=state)
             if broker_id else "")
     prefix = ""
+    source = (renter_request or {}).get("source_broker_id")
+    if source and broker_id == source and not near and int(state.get("round") or 1) == 1:
+        # SHAREENTRY 09/12: the renter came in from this broker's /s/ page
+        prefix = share_entry.source_note(broker_pronoun(broker_id)) + "\n\n"
     if near:
-        from .brokers import broker_pronoun
         pn = broker_pronoun(broker_id)
         prefix = (f"Khách này chưa tìm được căn khớp đủ. Căn của {pn} gần hợp — "
                   "khách đã đồng ý xem căn lệch một chút.\n\n")
@@ -271,6 +275,9 @@ def scan_request(match_request_id, *, now=None, path=None):
 def _hold_free_leads(match_request_id, broker_ids, now, *, path=None):
     """LEADFIRST: push the Free rows queued in this scan behind the Premium ones (send_due reads next_try_at)."""
     delays = lead_priority.free_lead_delays(broker_ids, now, path=path)
+    source = share_entry.request_source(match_request_id, path=path)
+    if source in delays:          # SHAREENTRY 09/12: the broker whose /s/ page the renter came from is never held back
+        delays.pop(source)
     if not delays:
         return 0
     with closing(connect(path)) as conn:
