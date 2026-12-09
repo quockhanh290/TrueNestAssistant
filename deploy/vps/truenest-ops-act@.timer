@@ -1,9 +1,9 @@
 [Unit]
-Description=Scan TrueNest ops actions every five minutes (%i)
+Description=Scan TrueNest ops actions every two minutes (%i)
 
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=5min
+OnUnitActiveSec=2min
 Unit=truenest-ops-act@%i.service
 
 [Install]

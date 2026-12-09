@@ -100,32 +100,69 @@ function backoffMs(attempt) {
   return Math.min(300000, 5000 * (2 ** n));
 }
 
+// zca-js CloseReason: 3000 DuplicateConnection, 3003 KickConnection (docs/design/zalolisten-2026-11-24.md:8).
+// ZALOKICK 09/12: zca-js lists 3003 among its own retry codes, so the kick arrives as "disconnected"
+// (the library reconnects by itself) and "closed" never fires. Both events must treat these codes as a lost session.
+const KICK_CODES = new Set([3000, 3003]);
+// Connected then dropped more than FLAP_MAX times inside FLAP_WINDOW_MS = a session Zalo keeps refusing.
+const FLAP_MAX = 3;
+const FLAP_WINDOW_MS = 30000;
+
 function watchListener(api, deps) {
   let closedCount = 0;
+  let dead = false;
+  let wasUp = false;
+  let drops = [];
+  const now = typeof deps.now === "function" ? deps.now : Date.now;
+
+  function giveUp(state, code, tag) {
+    if (dead) return;
+    dead = true;
+    try { api.listener.stop(); } catch { /* best effort: events are ignored from here on anyway */ }
+    deps.onState(state, code, tag);
+    if (typeof deps.onDead === "function") deps.onDead(state);
+  }
+
+  // true when this drop is the one that makes the flapping rule trip (a drop only counts after a "connected")
+  function flapped() {
+    if (!wasUp) return false;
+    wasUp = false;
+    const t = now();
+    drops = drops.filter((x) => t - x <= FLAP_WINDOW_MS);
+    drops.push(t);
+    return drops.length > FLAP_MAX;
+  }
 
   api.listener.on("connected", () => {
+    if (dead) return;
     deps.log("zalo listener connected");
     closedCount = 0;
+    wasUp = true;
     deps.onState("connected", null);
   });
   api.listener.on("disconnected", (code) => {
+    if (dead) return;
     deps.log(`zalo listener disconnected code=${code}`);
+    if (KICK_CODES.has(code)) { giveUp("kicked", code); return; }
+    if (flapped()) { giveUp("lost", code, "listener flapping"); return; }
     deps.onState("connecting", code);
   });
   api.listener.on("closed", (code, reason) => {
+    if (dead) return;
     deps.log(`zalo listener closed code=${code}`);
     if (needsVerification(reason)) {
-      deps.onState("verify", code);
+      giveUp("verify", code);
       return;
     }
-    if (code === 3000 || code === 3003) {
-      deps.onState("kicked", code);
+    if (KICK_CODES.has(code)) {
+      giveUp("kicked", code);
       return;
     }
+    if (flapped()) { giveUp("lost", code, "listener flapping"); return; }
     deps.onState("connecting", code);
     const delay = backoffMs(closedCount);
     closedCount += 1;
-    deps.setTimer(() => api.listener.start({ retryOnClose: true }), delay);
+    deps.setTimer(() => { if (!dead) api.listener.start({ retryOnClose: true }); }, delay);
   });
   api.listener.on("error", (err) => {
     deps.log(`zalo listener error ${errorTag(err)}`);
