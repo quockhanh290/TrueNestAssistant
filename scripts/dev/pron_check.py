@@ -34,6 +34,7 @@ EXEMPTIONS = [
     {"what": "consent text", "reason": "account/consent_text.py TEXTS and webapp/broker_text.py CONSENT_EN: the CONSENTGATE sentences Khanh approved verbatim 04/12, fixed address anh/chị like the terms text; they reach brokers before a pronoun is chosen"},
     {"what": "pilot group drafts", "reason": "db/pilot_bugs.py _draft_text: a draft posted to the whole pilot test group, so «anh chị» addresses every member, like «2 bạn»"},
     {"what": "support ops/group text", "reason": "db/support.py _ops_o2 (O2, bot ops to Khanh) and group_draft_text (G1, post to the pilot group, PILOTBUG wording kept): Khanh approved verbatim 07/12, not a broker address"},
+    {"what": "english lookup keys", "reason": "webapp/broker_text.py EN and the L2_EN/G*_EN batches: the dict key is the Vietnamese source text of the mini app (webapp/static/v3/i18n-en.js, same literal) and must match it character for character; the value is English with no address word"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
 RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
@@ -45,6 +46,7 @@ RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("webapp/broker_page_copy.py", "<module:TABLE>"),   # guest-facing /m/ sentences (N2 "cho bạn"); {you} rows stay scanned in APPROVED_2
                   ("db/broker_page.py", "<module:LIST_STYLES>"),
                   ("account/consent_text.py", "<module:TEXTS>"),       # CONSENTGATE approved text, fixed anh/chị (04/12)
+                  ("webapp/broker_text.py", "<module:EN>"), ("webapp/broker_text.py", "<module:L2_EN>"),           # keys = Vietnamese source literals of v3 JS, values English
                   ("webapp/broker_text.py", "<module:CONSENT_EN>"),     # list-style code "anh" = large photo layout, not an address
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}

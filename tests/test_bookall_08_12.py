@@ -230,12 +230,12 @@ class CancelAndAnswer(BookAllBase):
 class AwakeClock(BookAllBase):
     def test_two_awake_hours_across_the_night(self):
         day = dt.date(2026, 12, 9)
-        self.assertEqual(vl.awake_deadline(vn(day, 21, 30)), vn(day + dt.timedelta(days=1), 8, 30))
+        self.assertEqual(vl.awake_deadline(vn(day, 21, 30)), vn(day + dt.timedelta(days=1), 6, 30))
         self.assertEqual(vl.awake_deadline(vn(day, 10, 0)), vn(day, 12, 0))
-        self.assertEqual(vl.awake_deadline(vn(day, 23, 0)), vn(day + dt.timedelta(days=1), 9, 0))   # inside the night
-        self.assertEqual(vl.awake_seconds(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 8, 30)), 7200)
-        self.assertTrue(vl.is_late(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 8, 31)))
-        self.assertFalse(vl.is_late(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 8, 29)))
+        self.assertEqual(vl.awake_deadline(vn(day, 23, 0)), vn(day + dt.timedelta(days=1), 8, 0))   # inside the night
+        self.assertEqual(vl.awake_seconds(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 6, 30)), 7200)
+        self.assertTrue(vl.is_late(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 6, 31)))
+        self.assertFalse(vl.is_late(vn(day, 21, 30), vn(day + dt.timedelta(days=1), 6, 29)))
 
     def test_nudge_is_one_per_viewing_after_two_awake_hours(self):
         a, b, c = self.home(), self.home(), self.home()
