@@ -2832,8 +2832,7 @@ function itemNode(it){
     if(it.translation_note){a.appendChild(el('p','k',it.translation_note));}
     w.appendChild(a);
   }
-  var plain=(it.status_text===T('sq_wait')||it.status_text==='\\u0110ang ch\\u1edd tr\\u1ea3 l\\u1eddi'||it.status_text==='Waiting for answer');
-  if(it.status_text&&!(it.status==='waiting'&&plain)){w.appendChild(el('p','w',it.status_text));}
+  if(it.status_text&&it.state_hint!=='waiting'&&it.state_hint!=='answered'){w.appendChild(el('p','w',it.status_text));}
   return w;
 }
 function renderList(sec){

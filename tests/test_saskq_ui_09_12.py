@@ -352,3 +352,38 @@ def test_the_pinned_bar_and_the_heart_of_the_many_homes_page_are_untouched(w, si
     assert page.locator("[data-bk-bar]").count() == 1
     assert sec.locator("[data-sq-send]").bounding_box()["height"] >= 44
     assert min(bx["height"] for bx in (c.bounding_box() for c in sec.locator("[data-preset]").all())) >= 44
+
+
+# ------------------------------------------------------------------ 5 languages of the server lines + the state flag
+def test_server_lines_exist_in_all_five_languages_with_the_same_placeholders():
+    ph = lambda s: sorted(re.findall(r"\{(\w+)\}", s))
+    assert set(sq.TEXT) == {"vi", "en", "ko", "zh", "ru"}
+    for lang in ("ko", "zh", "ru"):
+        assert set(sq.TEXT[lang]) == set(sq.TEXT["vi"]), lang
+        for key, value in sq.TEXT[lang].items():
+            assert value.strip() and ph(value) == ph(sq.TEXT["en"][key]), (lang, key)
+    # the page's own words for the same states agree with the server's
+    for lang in ("en", "ko", "zh", "ru"):
+        assert share_text.TEXT[lang]["sq_pending"] == sq.words(lang, "pending"), lang
+        assert share_text.TEXT[lang]["sq_wait"] == sq.words(lang, "waiting"), lang
+    assert share_text.TEXT["vi"]["sq_wait"] == sq.words("vi", "waiting")
+
+
+def test_the_item_carries_a_state_hint(w):
+    a = w.home()
+    token = w.link([a])
+    row = share_db.get_share_page(token, bump_view=False)
+    qid = sq.create(row, a, "Q1", None, "ko")[0]["item"]["id"]
+    got = lambda: sq.list_items(token, "ko", ids=[qid])[0]
+
+    def update(sql, *args):
+        with closing(sqlite3.connect(config.DB_PATH)) as conn:
+            conn.execute(sql, args)
+            conn.commit()
+    update("UPDATE share_questions SET status='sent_to_broker' WHERE id=?", qid)
+    assert got()["state_hint"] == "waiting" and got()["status_text"] == sq.words("ko", "waiting")
+    update("UPDATE share_questions SET ops_at=1800000000 WHERE id=?", qid)
+    assert got()["state_hint"] == "stale" and got()["status_text"] == sq.words("ko", "noreply")
+    for status, hint in (("broker_unreachable", "unreachable"), ("expired", "expired"), ("answered", "answered")):
+        update("UPDATE share_questions SET status=?, answer_vi='x' WHERE id=?", status, qid)
+        assert got()["state_hint"] == hint, status
