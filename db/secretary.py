@@ -316,7 +316,7 @@ def requirements_from(parsed, area):
     options = list(parsed.get("bedroom_options") or [])
     if options:
         req["accepted_bedrooms"] = options
-        req["bedrooms"] = min(0 if v == "studio" else (4 if v == "4+" else v) for v in options)
+        req["bedrooms"] = min(0 if v == "studio" else (int(v[:-1]) if isinstance(v, str) and v.endswith("+") else v) for v in options)
     elif parsed.get("bedrooms") is not None:
         req["bedrooms"] = parsed["bedrooms"]
     if area.get("district"):

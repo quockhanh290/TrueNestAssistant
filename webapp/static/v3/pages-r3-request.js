@@ -176,6 +176,7 @@
 
   root.TrueNestR3Near = { create: createNear, parseKm: parseKm };   /* thu tu tu cua tests/test_rentmap_08_12.py (node) */
 
+
   App.route('/request/:id', '', function (ctx) {
     var data = null, formPage = null, alive = true, publicTexts = {}, storedTexts = {}, leaseOriginal = null, leaseInitial = null;
     try { storedTexts = JSON.parse(root.sessionStorage.getItem('request-texts-' + ctx.params.id) || '{}'); }
@@ -291,8 +292,15 @@
     }
     function bedroomLabel(value) {
       if (value === 'studio') return text('edit_bedroom_studio');
-      if (value === '4+') return text('edit_bedroom_4plus');
+      if (/^\d+\+$/.test(String(value))) return String(value);      /* BEDS4: 4+ .. 7+ */
       return String(value);
+    }
+    /* BEDS4 (Khanh 09/12): chip 4+ mo hang phu "It nhat bao nhieu phong?" 4 / 5 / 6 / 7+; chip chinh hien "{n}+". */
+    function bedsMoreCfg(t, options) {
+      var list = (options && options.bedrooms_more) || ['4+', '5+', '6+', '7+'];
+      return { main: '4+', options: list.map(function (v) { return [v, v === '7+' ? '7+' : v.replace('+', '')]; }),
+        title: t.beds_more_title || '', note: function (n) { return String(t.beds_more_note || '').replace(/\[\[n\]\]/g, n); },
+        mainLabel: function (v) { return v; } };
     }
     function propertyLabel(value) { return text(value ? 'edit_property_' + value : 'edit_property_any'); }
     function leaseBucket(value) {
@@ -454,7 +462,7 @@
         sections: [{ title: '', fields: [
           { name: 'min_price', label: t.edit_min_short, type: 'money' },
           { name: 'max_price', label: t.edit_max_short, type: 'money' },
-          { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel) },
+          { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true, options: pairs(options.accepted_bedrooms, bedroomLabel), bedsMore: bedsMoreCfg(t, options) },
           { name: 'areas', label: t.edit_field_areas, type: 'chips', multi: true, options: pairs(options.areas, function (v) { return v; }) },
           { name: 'near', label: '', type: 'text' },
           { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },

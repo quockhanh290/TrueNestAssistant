@@ -115,6 +115,8 @@ def test_get_returns_fields_in_the_edit_shape_options_and_the_ui_texts_in_the_re
     keys = set(seen["vi"])
     assert all(set(t) == keys for t in seen.values()), "every language must carry the same text keys"
     for k in keys:
+        if k == "edit_bedroom_4plus":     # BEDS4 (Khanh 09/12): the chip is the sign "4+" in every language
+            continue
         assert len({seen[l][k] for l in LANGS}) >= 3, f"text {k} is not translated"
 
 

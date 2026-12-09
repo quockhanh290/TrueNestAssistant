@@ -1410,3 +1410,10 @@ textarea.kh-field{min-height:76px;resize:vertical}
 :root[data-lang="en"] .v3-ml__l3>.v3-st3 .tn-lack,:root[data-lang="en"] .v3-ml__l3>.v3-st3 .tn-sent{display:inline}
 :root[data-lang="en"] .v3-ml__l3>.v3-st3 svg{display:inline-block;vertical-align:-2px;margin-right:3px}
 :root[data-lang="en"] .v3-detail .tn-fact b{white-space:normal;overflow:visible;text-align:center;line-height:17px;overflow-wrap:anywhere}
+
+/* BEDS4 (Khanh 09/12): hang phu "Ít nhất bao nhiêu phòng?" trong form khach cua moi gioi */
+.v3-pol .tn-more{margin:10px 0 0;padding:12px;border:1px dashed var(--b-line);border-radius:14px;background:var(--b-surface-2)}
+.v3-pol .tn-more__t{font:600 14px/20px var(--f-body);color:var(--b-ink);margin:0 0 8px}
+.v3-pol .tn-more__n{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:8px 0 0}
+.v3-pol .tn-more .seg button.v3-chip{background:var(--b-surface)}
+.v3-pol .tn-more .seg button.v3-chip[aria-pressed="true"]{background:var(--b-primary)}

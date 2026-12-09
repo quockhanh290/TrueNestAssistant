@@ -474,8 +474,8 @@ def sync_virtual_client(conn, request_id, parsed_fields, now=None):
     def bedroom_number(value):
         if value == "studio":
             return 0
-        if value == "4+":
-            return 4
+        if isinstance(value, str) and value.endswith("+") and value[:-1].isdigit():
+            return int(value[:-1])     # BEDS4: "4+".."7+" -> lower bound
         return value
     bedroom_value = min(bedroom_number(value) for value in options) if isinstance(options, list) and options else (
         min(bedrooms) if isinstance(bedrooms, list) and bedrooms else

@@ -429,6 +429,8 @@ _LATER_ROUNDS = {
         ("ru", "btn_schedule_n"),
         # RENTERMSG2 (Khanh approved 02/12): "request saved ✅" headline, five languages
         *((lg, "saved") for lg in ("vi", "en", "ru", "zh", "ko")),
+        # BEDS4 (Khanh 09/12): the chip label "4+" in all five languages (the choice opens a sub-row 4 / 5 / 6 / 7+)
+        *((lg, "edit_bedroom_4plus") for lg in ("vi", "en", "ru", "zh", "ko")),
     },
     "webapp/share_text.py": {
         # c6d38581 (18/11) MARKETWORDS: market lines say median of the same district, bedrooms, type (5 languages)

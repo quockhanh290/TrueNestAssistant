@@ -258,8 +258,8 @@ def _bedroom_cell(value):
         value = value.strip().lower()
         if value == "studio":
             return 0
-        if value == "4+":
-            return "4+"
+        if value.endswith("+") and value[:-1].isdigit():
+            return "4+"        # BEDS4: 4+..7+ share the price group "4+"
     try:
         number = int(value)
     except (TypeError, ValueError):

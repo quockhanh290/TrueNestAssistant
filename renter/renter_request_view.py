@@ -56,8 +56,9 @@ def _beds_text(values, lang):
     if numbers:
         span = str(numbers[0]) if len(numbers) == 1 else "%d\u2013%d" % (numbers[0], numbers[-1])
         words.append(span + " " + renter_text.get("edit_unit_bedrooms", lang))
-    if "4+" in values:
-        words.append("4+")
+    more = [str(v) for v in values if str(v).endswith("+")]      # BEDS4: "4+" .. "7+"
+    if more:
+        words.append(more[0])
     return ", ".join(words) if words else "\u2014"
 
 

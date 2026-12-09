@@ -378,6 +378,8 @@ def test_every_edit_text_kind_exists_in_all_five_languages(rw):
         values = {lang: text.get(kind, lang, n=5, min=5, left=2, used=1, days=3, field="x") for lang in LANGS}
         assert all(v and v.strip() for v in values.values()), kind
         assert not any("{" in v or "}" in v for v in values.values()), f"unfilled slot in {kind}"
+        if kind == "edit_bedroom_4plus":     # BEDS4 (Khanh 09/12): the chip is the sign "4+" in every language
+            continue
         assert len(set(values.values())) >= 3, f"{kind} is not really translated"
 
 

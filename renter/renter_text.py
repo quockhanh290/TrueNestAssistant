@@ -275,7 +275,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Commercial space", "edit_property_house": "House",
         "edit_property_room": "Room", "edit_property_studio": "Studio",
         "edit_property_villa": "Villa", "edit_bedroom_studio": "Studio",
-        "edit_bedroom_4plus": "4 or more",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Could not save", "edit_form_error_generic": "Please try again.",
     },
     "vi": {
@@ -311,7 +311,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Mặt bằng", "edit_property_house": "Nhà",
         "edit_property_room": "Phòng", "edit_property_studio": "Căn studio",
         "edit_property_villa": "Biệt thự", "edit_bedroom_studio": "Studio",
-        "edit_bedroom_4plus": "Từ 4 phòng",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Chưa lưu được", "edit_form_error_generic": "Vui lòng thử lại.",
     },
     "ru": {
@@ -347,7 +347,7 @@ _EDIT_TRANSLATIONS = {
         "edit_property_commercial": "Коммерческое", "edit_property_house": "Дом",
         "edit_property_room": "Комната", "edit_property_studio": "Студия",
         "edit_property_villa": "Вилла", "edit_bedroom_studio": "Студия",
-        "edit_bedroom_4plus": "4 и более",
+        "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "Не удалось сохранить", "edit_form_error_generic": "Попробуйте снова.",
     },
     "zh": {
@@ -375,7 +375,7 @@ _EDIT_TRANSLATIONS = {
         "edit_retry": "重试", "edit_property_any": "不限类型", "edit_property_apartment": "公寓",
         "edit_property_commercial": "商业用房", "edit_property_house": "住宅",
         "edit_property_room": "单间", "edit_property_studio": "开间", "edit_property_villa": "别墅",
-        "edit_bedroom_studio": "开间", "edit_bedroom_4plus": "4 间以上",
+        "edit_bedroom_studio": "开间", "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "无法保存", "edit_form_error_generic": "请重试。",
     },
     "ko": {
@@ -404,7 +404,7 @@ _EDIT_TRANSLATIONS = {
         "edit_retry": "다시 시도", "edit_property_any": "유형 무관", "edit_property_apartment": "아파트",
         "edit_property_commercial": "상가", "edit_property_house": "주택", "edit_property_room": "방",
         "edit_property_studio": "원룸", "edit_property_villa": "빌라",
-        "edit_bedroom_studio": "원룸", "edit_bedroom_4plus": "4개 이상",
+        "edit_bedroom_studio": "원룸", "edit_bedroom_4plus": "4+",
         "edit_form_save_failed": "저장하지 못했습니다", "edit_form_error_generic": "다시 시도해 주세요.",
     },
 }
@@ -4309,3 +4309,33 @@ _EN.update(_RENTMAP_APP["en"])
 _VI.update({kind: _renter_vi(value) for kind, value in _RENTMAP_APP["vi"].items()})
 for _lang in ("ru", "zh", "ko"):
     _TEXT[_lang].update(_RENTMAP_APP[_lang])
+
+
+# BEDS4 (Khanh 09/12): "4+" opens a second row "at least N bedrooms" (4 / 5 / 6 / 7+). vi + en approved word for word;
+# ru / zh / ko are DRAFTS (see side-session-notes/bedrooms-4plus-09-12/text-5lang.md) and wait for review.
+# [[n]] is replaced by the page with the picked number; the bot's {n} slot is filled by get().
+_BEDS4 = {
+    "en": {"ask_beds_more": "At least how many bedrooms?\nSelected: {n} or more", "btn_back_beds": "\u2039 Back",
+           "beds_more_title": "At least how many bedrooms?",
+           "beds_more_note": "Choosing [[n]] means homes with [[n]] or more bedrooms will show up."},
+    "vi": {"ask_beds_more": "Từ bao nhiêu phòng ngủ trở lên?\nĐang chọn: {n} phòng ngủ trở lên",
+           "btn_back_beds": "\u2039 Quay lại",
+           "beds_more_title": "Ít nhất bao nhiêu phòng?",
+           "beds_more_note": "Chọn [[n]] nghĩa là căn [[n]] phòng trở lên đều hiện cho [[you]]."},
+    "ru": {"ask_beds_more": "Минимум сколько спален?\nВыбрано: {n} или больше", "btn_back_beds": "\u2039 Назад",
+           "beds_more_title": "Минимум сколько спален?",
+           "beds_more_note": "Если выбрать [[n]], вы увидите жильё с [[n]] и более спальнями."},
+    "zh": {"ask_beds_more": "至少几间卧室？\n已选择：{n} 间或以上", "btn_back_beds": "\u2039 返回",
+           "beds_more_title": "至少几间卧室？",
+           "beds_more_note": "选择 [[n]] 表示 [[n]] 间卧室及以上的房源都会显示给您。"},
+    "ko": {"ask_beds_more": "침실이 최소 몇 개 필요하세요?\n선택: {n}개 이상", "btn_back_beds": "\u2039 뒤로",
+           "beds_more_title": "침실이 최소 몇 개 필요하세요?",
+           "beds_more_note": "[[n]]을(를) 선택하면 침실 [[n]]개 이상의 매물이 모두 표시돼요."},
+}
+BEDS4_KINDS = tuple(_BEDS4["en"])
+KINDS = KINDS + BEDS4_KINDS
+EDIT_KINDS = EDIT_KINDS + ("beds_more_title", "beds_more_note")
+_EN.update(_BEDS4["en"])
+_VI.update({kind: _renter_vi(value) for kind, value in _BEDS4["vi"].items()})
+for _lang in ("ru", "zh", "ko"):
+    _TEXT[_lang].update(_BEDS4[_lang])
