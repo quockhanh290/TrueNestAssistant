@@ -192,13 +192,22 @@ def take_sentences(text, prefix, table):
 # ------------------------------------------------------------------------------------ numbers (planned change) ----
 # Every place the landing shows a number the admin page sets: {{n:field}} (the Pages Function rewrites it).
 # The waiver sentences (Khanh 06/12, approved word for word): shown only while the fee is waived.
-# The Terms page stays fixed: its numbers only get a <!--terms:KEY--> mark right before them, for the admin warning test.
+# Terms page: the four money numbers keep a <!--terms:KEY--> mark (TERMSYNC); the seven limits are live ({{n:..}}).
 W = "{{when:fee_waived}}%s{{/when}}"
 NUM = "{{n:%s}}"
 SPAN = "{{N:%s}}"          # where the old page already had <span data-price>: keep an element there
 
 
+# LIMITS-LIVE 09/12 (Khanh): the seven limits of the Terms page are live numbers too, applied at once (no 7-day wait).
+LIVE_LIMITS = {"LISTING_RATE_FREE_PER_HOUR": "listing_rate_free_per_hour", "LISTING_RATE_PREMIUM_PER_HOUR": "listing_rate_premium_per_hour",
+               "PHOTO_DAILY_CAP": "photo_daily_cap", "SEND_MAX_LISTINGS": "send_max_listings",
+               "BROADCAST_DAILY_LIMIT": "broadcast_daily_limit", "BROADCAST_WEEKLY_LIMIT": "broadcast_weekly_limit",
+               "BROADCAST_COOLDOWN_HOURS": "broadcast_cooldown_hours"}
+
+
 def T(key, value):
+    if key in LIVE_LIMITS:
+        return '<span class="num">{{n:%s}}</span>' % LIVE_LIMITS[key]
     return '<span class="num"><!--terms:%s-->%s</span>' % (key, value)
 
 

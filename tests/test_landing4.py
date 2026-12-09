@@ -144,6 +144,29 @@ class TestPhaseAndTerms(DBCase):
         for key, printed in landing_public.TERMS_PRINTED.items():
             self.assertAlmostEqual(float(settings.get(key)), float(printed), msg=key)
 
+    @unittest.skipUnless(NODE, "node not installed")
+    def test_limits_apply_at_once_money_waits_7_days_09_12(self):
+        # LIMITS-LIVE 09/12: a limit saved in the admin page is the number in force for the public JSON and for the
+        # page (python build and logic.mjs print it alike); a money number still waits 7 days (terms_sync).
+        from db import terms_sync
+        _set("PHOTO_DAILY_CAP", 750)
+        with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
+            res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=self.path)
+        pub = landing_public.public_numbers()
+        self.assertEqual(pub["photo_daily_cap"], 750)                                   # at once
+        self.assertEqual(pub["fee_rate_pct"], 30)                                       # still the old fee ...
+        self.assertTrue(pub["terms_pending_date"], res)                                 # ... with a «Thay đổi từ» note
+        html = (_build({k: v for k, v in pub.items()}) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+        self.assertIn("<!--n:photo_daily_cap-->750<!--/n-->", html)
+        self.assertIn("<!--n:photo_daily_cap:en-->750<!--/n-->", html)
+        out = _node("""
+import { plan, commentNumber } from './lib/logic.mjs';
+const p = plan(%s);
+console.log(JSON.stringify([commentNumber(p, 'n:photo_daily_cap'), commentNumber(p, 'n:photo_daily_cap:en')]));
+""" % json.dumps(pub))
+        self.assertEqual(out, ["750", "750"])
+        self.assertNotIn("PHOTO_DAILY_CAP", landing_public.TERMS_MONEY_KEYS)
+
     def test_admin_settings_api_carries_the_pending_state(self):
         from webapp import api_admin
         with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
@@ -155,20 +178,28 @@ class TestPhaseAndTerms(DBCase):
 
 
 class TestTermsPageMatchesConstant(unittest.TestCase):
-    """TERMSYNC 08/12: the four money numbers of the Terms page are live (<!--n:field-->) and print the build defaults;
-    the other limits keep their <!--terms:KEY--> mark and equal landing_public.TERMS_PRINTED."""
+    """TERMSYNC 08/12 + LIMITS-LIVE 09/12: every number of the Terms page is live (<!--n:field-->) and prints the build
+    defaults (landing_public.TERMS_PRINTED); the four money numbers wait 7 days (terms_sync), the seven limits apply at once."""
     MONEY = {"PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS"}
+    LIMITS = {"LISTING_RATE_FREE_PER_HOUR": "listing_rate_free_per_hour", "LISTING_RATE_PREMIUM_PER_HOUR": "listing_rate_premium_per_hour",
+              "PHOTO_DAILY_CAP": "photo_daily_cap", "SEND_MAX_LISTINGS": "send_max_listings",
+              "BROADCAST_DAILY_LIMIT": "broadcast_daily_limit", "BROADCAST_WEEKLY_LIMIT": "broadcast_weekly_limit",
+              "BROADCAST_COOLDOWN_HOURS": "broadcast_cooldown_hours"}
 
-    def test_each_mark_equals_the_constant(self):
+    def test_the_seven_limits_are_live_not_fixed(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
-        marks = re.findall(r"<!--terms:([A-Z_]+)-->([0-9.,]+)", html)
-        seen = {}
-        for key, text in marks:
-            n = int(re.sub(r"[.,]", "", text))
-            self.assertAlmostEqual(n, landing_public.TERMS_PRINTED[key], msg=key)
-            seen[key] = seen.get(key, 0) + 1
-        self.assertEqual(set(seen), set(landing_public.TERMS_PRINTED) - self.MONEY)
-        self.assertTrue(all(c >= 2 for c in seen.values()), seen)            # Vietnamese and English
+        self.assertNotIn("<!--terms:", html)                                  # no fixed mark is left
+        self.assertEqual(set(landing_public.TERMS_PRINTED) - self.MONEY, set(self.LIMITS))
+        for key, field in self.LIMITS.items():
+            printed = landing_public.TERMS_PRINTED[key]
+            found = re.findall(r"<!--n:%s(?::en)?-->([0-9.,]+)<!--/n-->" % field, html)
+            self.assertGreaterEqual(len(found), 2, field)                    # Vietnamese and English
+            self.assertEqual({int(re.sub(r"[.,]", "", t)) for t in found}, {printed}, field)
+
+    def test_a_new_limit_reaches_the_terms_page_and_the_json_at_once(self):
+        html = (_build({"photo_daily_cap": 750}) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
+        self.assertIn("Tối đa <span class=\"num\"><!--n:photo_daily_cap-->750<!--/n--></span> ảnh mỗi ngày", html)
+        self.assertIn("Up to <span class=\"num\"><!--n:photo_daily_cap:en-->750<!--/n--></span> photos a day", html)
 
     def test_money_numbers_are_live_and_print_the_defaults(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")

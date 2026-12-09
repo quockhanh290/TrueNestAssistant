@@ -8,6 +8,11 @@ TERMSYNC 08/12 (Khanh): the Terms page no longer prints fixed money numbers. The
 (Premium price, fee rate, fee period, payment deadline) from the numbers in force, like every other landing number;
 a new value waits 7 days (db.terms_sync) and the page shows it as a «Thay đổi từ dd/mm» block meanwhile.
 TERMS_PRINTED stays only as the numbers printed at build time (landing/src/numbers.json).
+
+LIMITS-LIVE 09/12 (Khanh): «Điều khoản tự theo, áp ngay» for the seven limits too (listing rate free/Premium per hour,
+daily photo cap, homes per send, the three broadcast limits): the Terms page, like every other landing page, prints the
+number in force (<!--n:field--> comments, rewritten by the Pages Function) the moment the admin saves it: no 7-day wait,
+no agent re-consent, nothing in db.terms_sync. Only TERMS_MONEY_KEYS (the four money numbers) keep the 7-day wait.
 """
 from db import settings
 

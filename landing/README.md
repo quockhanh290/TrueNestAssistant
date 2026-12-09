@@ -9,7 +9,7 @@ Nguồn duy nhất của landing. Thư mục cũ `ui/mock-landing-2026-11-29/v8/
 | Đầu trang, chân trang, khối «Tham gia nhóm thử nghiệm» | `src/partials/*.html`, dùng chung cho 3 trang |
 | Bố cục từng trang | `src/pages/*.html` |
 | Con số (giá, phí, giới hạn) và giai đoạn | **Không sửa ở đây**: đổi trong Quản trị của mini app, landing tự đổi theo |
-| Điều khoản | `src/pages/TrueNest-dieu-khoan.html` + bảng câu. Số trong Điều khoản cố định; Quản trị cảnh báo khi lệch (`db/landing_public.py`, mục `TERMS_PRINTED`) |
+| Điều khoản | `src/pages/TrueNest-dieu-khoan.html` + bảng câu. Mọi số trong Điều khoản đọc số đang chạy (bốn số tiền chờ 7 ngày qua `db/terms_sync`; bảy hạn mức áp ngay, 09/12); `TERMS_PRINTED` trong `db/landing_public.py` chỉ là số in khi dựng không có máy chủ |
 
 ## Lệnh
 - Dựng thử: `python landing/build.py` → `landing/dist/`.
