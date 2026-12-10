@@ -2585,6 +2585,35 @@ HUBSLIM_EN = {
 EN.update(HUBSLIM_EN)
 
 
+# --- SPONSOR + PICK en 10/12: man /sponsor/:mr (Quảng cáo căn cho khách) và /pick/:id (Chốt giờ xem). Câu «moi» chờ Khanh duyệt: ui/en-sponsor-pick-2026-12-10/cau-moi.md ---
+EN.update({
+    'Số dư khả dụng': 'Available balance',
+    'Quảng cáo căn này': 'Advertise this listing',
+    'Nạp credit': 'Top up credit',
+    'Các căn còn thiếu thông tin. Bổ sung là quảng cáo được.': 'Some listings are missing details. Fill them in to advertise them.',
+    'Chưa quảng cáo được': "Can't advertise yet",
+    'Khách này không nhận căn quảng cáo.': "This client doesn't receive advertised listings.",
+    'Yêu cầu này còn chỗ cho các căn thường, nên chưa quảng cáo được.': "This request still has room for regular listings, so it can't be advertised yet.",
+    'Anh/chị đã quảng cáo một căn cho khách này rồi.': "You've already advertised a listing to this client.",
+    'Khách này đã đủ 3 căn quảng cáo.': 'This client already has 3 advertised listings.',
+    'Yêu cầu này không còn nữa.': 'This request no longer exists.',
+    'Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.': "Advertise this listing to the client? I'll hold 1 credit and only deduct it if the client opens the listing. Available balance: {n}.",
+    'Em đã gửi căn quảng cáo cho khách. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.': "I've sent your advertised listing to the client. I'm holding 1 credit and will only deduct it if the client opens the listing. Available balance: {n}.",
+    '{n} credit': '{n} credits',
+    '{n} credit|one': '{n} credit',
+    'Khách cần {summary}': 'Client needs {summary}',
+    'Vào ở từ {date}': 'Move-in from {date}',
+    'thuê {n} tháng': '{n}-month lease',
+    'Thiếu {labels}': 'Missing {labels}',
+    'ảnh (cần 3)': 'photos (need 3)',
+    '__ADDRESS__ đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.': "You're out of ad credit. Top up to advertise this listing.",
+    'Chưa gửi được, thử lại giúp em.': "Couldn't send it. Please try again.",
+    'Quảng cáo căn cho khách': 'Advertise a listing to a client',
+    'Chốt giờ xem': 'Confirm viewing time',
+    'căn quảng cáo': 'advertised listings',
+})
+
+
 def js_source():
     """Noi dung tep webapp/static/v3/i18n-en.js sinh tu bang EN."""
     import json

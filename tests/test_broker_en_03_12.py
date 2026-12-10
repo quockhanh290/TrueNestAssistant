@@ -270,6 +270,32 @@ G5_DEALS = {"month": "2026-12", "month_total": 14000000, "fee_paid_vnd": 1000000
             "negotiating": [{"id": "d2", "client_name": "Binh", "closed_at": _NOW, "commission_vnd": 5000000, "paid": False, "can_edit": True, "notes": "", "fee": {}}]}
 ASCII_REPLIES.update({"/api/viewings": G5_VIEWINGS, "/api/viewing/9/outcome": G5_OUTCOME, "/api/viewing/7/outcome": dict(G5_OUTCOME, viewing_id=7), "/api/deals": G5_DEALS})
 
+# --- Chọn căn quảng cáo (/sponsor/:mr) và Chốt giờ xem (/pick/:id), 10/12. Nhãn máy chủ vẫn là chữ Việt (thật); khách thuê trang /pick đọc chữ en từ /api/renter/schedule-texts/en. ---
+SCREENS += ["/sponsor/mr1", "/sponsor/mr2", "/sponsor/mr3", "/sponsor/mr4", "/pick/rr1", "/pick/rr2", "/pick/rr3"]
+_SP_LISTINGS = [
+    {"id": "tg:a", "ok": True, "title": "Căn hộ 2PN Hai Chau", "price_vnd": 12500000, "place_text": "Hai Chau", "meta_text": "2PN · 70 m² · Đầy đủ", "missing_text": ""},
+    {"id": "tg:b", "ok": False, "title": "Nhà 3PN My An", "price_vnd": 20000000, "place_text": "My An", "meta_text": "3PN · 90 m² · Cơ bản",
+     "missing_text": "Thiếu giá thuê, ảnh (cần 3)"},
+    {"id": "tg:c", "ok": False, "title": "Studio · Son Tra", "price_vnd": None, "place_text": "Son Tra", "meta_text": "40 m²", "missing_text": "Thiếu số phòng ngủ"},
+]
+_SP_BASE = {"available": 2, "pn": "anh", "price_vnd": 5000, "summary": "2PN hoặc 3PN Hai Chau khoảng 12,5tr",
+            "since_text": "Vào ở từ 01/01 · thuê 12 tháng"}
+_FREE = _NOW + 3 * 86400
+_PICK_DATA = {"title": "Khách muốn xem 2 căn của bạn", "status": "open",
+              "homes": [{"listing_id": "L1", "title": "Can ho 2PN Hai Chau", "price_vnd": 17500000, "price_text": "17,5tr", "meta_text": "2 PN · 70 m²"},
+                        {"listing_id": "L2", "title": "Nha 1PN My An", "price_vnd": None, "price_text": "9tr", "meta_text": "1 PN"}],
+              "slots": [{"slot_at": _FREE, "state": "free"}, {"slot_at": _FREE + 3600, "state": "free"}, {"slot_at": _FREE + 7200, "state": "taken"}]}
+ASCII_REPLIES.update({
+    "/api/sponsor/pick/mr1": dict(_SP_BASE, state="ok", listings=_SP_LISTINGS),
+    "/api/sponsor/pick/mr2": dict(_SP_BASE, state="no_credit", available=0, listings=_SP_LISTINGS),
+    "/api/sponsor/pick/mr3": dict(_SP_BASE, state="natural_open", listings=[]),
+    "/api/sponsor/pick/mr4": dict(_SP_BASE, state="ok", listings=[]),
+    "/api/renter/schedule-texts/en": {"texts": __import__("renter.renter_text", fromlist=["x"]).public_schedule_texts("en")},
+    "/api/renter-viewing/rr1": _PICK_DATA,
+    "/api/renter-viewing/rr2": dict(_PICK_DATA, status="closed"),
+    "/api/renter-viewing/rr3": dict(_PICK_DATA, slots=[{"slot_at": _FREE, "state": "taken"}]),
+})
+
 def visible(html):
     p = _Text()
     p.feed(html or "")
@@ -312,7 +338,7 @@ def scripts(table):
     i = [Path(x).name for x in base].index("ui2.js")
     return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() + [str(n1.V3 / n) for n in ("forms3.js", "pages-forms-listing.js")] +
             [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js", "pages-xbroker.js", "pages-xboard.js")] +
-            [str(n1.V3 / n) for n in ("listpick.js", "pages-forms-more.js", "pages-viewings.js", "pages-viewing-outcome.js", "pages-deals.js") if (n1.V3 / n).is_file()] +
+            [str(n1.V3 / n) for n in ("listpick.js", "pages-forms-more.js", "pages-viewings.js", "pages-viewing-outcome.js", "pages-deals.js", "pages-sponsor.js", "pages-pick.js") if (n1.V3 / n).is_file()] +
             [str(n1.V2 / "pages-forms.js")])   # pages-forms v2: clientPill dung chung
 
 
@@ -2372,3 +2398,46 @@ def test_l2c_mutation_missing_entry_shows_vietnamese(tmp_path, monkeypatch, path
     assert key in broker_text.EN
     monkeypatch.delitem(broker_text.EN, key)
     assert key in " | ".join(visible(run_l2(tmp_path, path, table=en_table_file(tmp_path), replies=L2C_REPLIES)["html"]))
+
+
+# --- /sponsor và /pick (10/12): nội dung en đúng câu duyệt; tiếng Việt giữ nguyên ---
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_sponsor_english_uses_approved_sentences(tmp_path, en_table):
+    text = " | ".join(visible(render(tmp_path, "/sponsor/mr1", "data", en_table())["html"]))
+    for want in ("Client needs 2 beds or 3 beds Hai Chau ~12.5M", "Move-in from 1 Jan", "12-month lease",
+                 "Available balance", "2 credits", "2 beds · 70 m² · Full", "Missing rent, photos (need 3)", "Missing bedrooms", "12.5M"):
+        assert want in text, (want, text)
+    out = " | ".join(visible(render(tmp_path, "/sponsor/mr2", "data", en_table())["html"]))
+    assert "You're out of ad credit. Top up to advertise this listing." in out and "0 credits" in out, out
+    assert "This request still has room for regular listings" in " | ".join(visible(render(tmp_path, "/sponsor/mr3", "data", en_table())["html"]))
+    assert "Some listings are missing details. Fill them in to advertise them." in " | ".join(visible(render(tmp_path, "/sponsor/mr4", "data", en_table())["html"]))
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_sponsor_vietnamese_unchanged(tmp_path, en_table):
+    text = " | ".join(visible(render(tmp_path, "/sponsor/mr1", "data", en_table(), prefs={})["html"]))
+    for want in ("Khách cần 2PN hoặc 3PN Hai Chau khoảng 12,5tr", "Vào ở từ 01/01 · thuê 12 tháng", "Số dư khả dụng", "2 credit", "2PN · 70 m² · Đầy đủ", "Thiếu giá thuê, ảnh (cần 3)"):
+        assert want in text, (want, text)
+    out = " | ".join(visible(render(tmp_path, "/sponsor/mr2", "data", en_table(), prefs={})["html"]))
+    assert "Anh đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này." in out, out
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_pick_english_follows_broker_language(tmp_path, en_table):
+    res = render(tmp_path, "/pick/rr1", "data", en_table())
+    text = " | ".join(visible(res["html"]))
+    for want in ("The renter wants to view 2 of your homes", "Choose one of the renter's available times.", "Homes to view", "2 beds · 70 m²", "17.5M", "Dec"):
+        assert want in text, (want, text)
+    assert "GET /api/renter/schedule-texts/en" in res["calls"] and "GET /api/renter/schedule-texts/vi" not in res["calls"]
+    assert not re.search(r"\b\d{2}/\d{2}\b", text), text      # ngày không còn dạng 10/12 (dễ nhầm tháng/ngày)
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_pick_vietnamese_still_asks_vi_texts(tmp_path, en_table):
+    res = render(tmp_path, "/pick/rr1", "data", en_table(), prefs={})
+    assert "GET /api/renter/schedule-texts/vi" in res["calls"] and "GET /api/renter/schedule-texts/en" not in res["calls"]
+    assert "Khách muốn xem 2 căn của bạn" in " | ".join(visible(res["html"]))

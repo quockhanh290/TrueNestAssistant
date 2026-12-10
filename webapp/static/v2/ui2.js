@@ -110,6 +110,9 @@
     [/^đã gửi ngày (\d{2})\/(\d{2})$/, 'đã gửi ngày {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
     [/^đăng (\d{2})\/(\d{2})$/, 'đăng {date}', function (m) { return { date: dmEn(m[1], m[2]) }; }],
     [/^Khớp: (.+)$/, 'Khớp: {items}', function (m) { return { items: m[1].split(', ').map(fitPart).join(', ') }; }],
+    /* SPONSOR en 10/12: tên các trường còn thiếu của căn quảng cáo (db/sponsor_rules.missing_text_vi) và câu hết credit (xưng hô máy chủ điền). */
+    [/^Thiếu (.+)$/, 'Thiếu {labels}', function (m) { return { labels: m[1].split(', ').map(fitPart).join(', ') }; }],
+    [/^\S+ đã hết credit quảng cáo\. Nạp thêm để quảng cáo căn này\.$/, '__ADDRESS__ đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.', function () { return {}; }],
     [/^Từ tầng (\d+) trở lên$/, 'Từ tầng {n} trở lên', function (m) { return { n: m[1] }; }],
     [/^Khách cần thêm: (.+) — trả lời khi gửi căn\.$/, 'Khách cần thêm: {labels} — trả lời khi gửi căn.', function (m) { return { labels: m[1].split(', ').map(function (x) { return T(x); }).join(', ') }; }],
     [/^Mỗi lần chỉ gửi tối đa (\d+) căn nhé\.$/, 'Mỗi lần chỉ gửi tối đa {max} căn nhé.', function (m) { return { max: m[1] }; }],

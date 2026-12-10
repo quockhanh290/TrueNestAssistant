@@ -6,6 +6,8 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp;
   var PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
+  /* BROKER-EN 10/12: chữ tiếng Việt là khoá của bảng en (webapp/broker_text.py); đang tiếng Việt hoặc thiếu bảng thì T() trả nguyên câu Việt. */
+  var T = UI.T, TN = UI.TN, SV = UI.sv, EN_ = UI.lang && UI.lang() === 'en';
 
   var WORDS = {
     balance: 'Số dư khả dụng',
@@ -38,20 +40,35 @@
   function cap(text) { text = String(text || ''); return text.charAt(0).toUpperCase() + text.slice(1); }
   function price(v) { return UI.fmtPrice ? (UI.fmtPrice(v) || '—') : '—'; }
   function skeleton() {
-    return '<div class="v3-sp__sk" role="status" aria-label="Đang tải"><i style="height:64px"></i><i style="height:24px;width:50%"></i><i style="height:110px"></i><i style="height:110px"></i><i style="height:110px"></i></div>';
+    return '<div class="v3-sp__sk" role="status" aria-label="' + esc(T('Đang tải')) + '"><i style="height:64px"></i><i style="height:24px;width:50%"></i><i style="height:110px"></i><i style="height:110px"></i><i style="height:110px"></i></div>';
   }
   function center(ic, title, text, extra, role) {
     return '<div class="v3-pay__center"' + (role ? ' role="' + role + '"' : '') + '><div class="v3-pay__big">' + ic + '</div><h2>' + esc(title) + '</h2>' +
       (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, 'Phiên đã hết hạn', 'Đóng app rồi mở lại từ Telegram để tiếp tục.', '', 'alert');
-    if (e && e.status === 403) return center(IC.lock, WORDS.closedTitle, WORDS.closedBody, '<button type="button" class="tn-btn tn-btn--soft" data-home>Về trang chính</button>', 'status');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status === 403) return center(IC.lock, T(WORDS.closedTitle), T(WORDS.closedBody), '<button type="button" class="tn-btn tn-btn--soft" data-home>' + esc(T('Về trang chính')) + '</button>', 'status');
     if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, 'căn quảng cáo'));
-    return center(IC.wifi, 'Không tải được', 'Kiểm tra kết nối mạng rồi thử lại.', '<button type="button" class="tn-btn v3-pay__retry" data-retry>Thử lại</button>', 'alert');
+    return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + esc(T('Thử lại')) + '</button>', 'alert');
   }
 
-  App.route('/sponsor/:mr', 'Quảng cáo căn cho khách', function (ctx) {
+  /* Câu máy chủ ghép sẵn (bản Việt): dòng phụ của căn, dòng khách vào ở. Tiếng Việt giữ nguyên từng byte. */
+  function metaText(text) {
+    if (!EN_) return text;
+    return String(text || '').split(' · ').map(function (part) { return UI.bed(T(part)); }).join(' · ');
+  }
+  function sinceText(text) {
+    if (!EN_) return text;
+    return String(text || '').split(' · ').map(function (part) {
+      var m = /^Vào ở từ (\d{2})\/(\d{2})$/.exec(part);
+      if (m) return T('Vào ở từ {date}', { date: UI.isoDay('2000-' + m[2] + '-' + m[1]).replace(/ 2000$/, '') });
+      m = /^thuê (\d+) tháng$/.exec(part);
+      return m ? T('thuê {n} tháng', { n: m[1] }) : part;
+    }).join(' · ');
+  }
+
+  App.route('/sponsor/:mr', T('Quảng cáo căn cho khách'), function (ctx) {
     var data = null, picked = null, busy = false, handle;
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-sp" data-sponsor><div data-sponsor-box></div></div>';
     var box = ctx.el.querySelector('[data-sponsor-box]');
@@ -62,33 +79,33 @@
       return '<button type="button" class="v3-sp__row' + (off ? ' is-off' : '') + '" data-listing="' + esc(item.id) + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' +
         '<span class="v3-sp__radio" aria-hidden="true">' + (on ? IC.tick : '') + '</span>' +
         '<span class="v3-sp__thumb" aria-hidden="true">' + IC.photo + '</span>' +
-        '<span class="v3-sp__body"><b>' + esc(item.title || '') + '</b><span>' + esc(item.place_text || '') + '</span><span>' + esc(item.meta_text || '') + '</span>' +
-        (off ? '<span class="v3-sp__gap">' + IC.warn + esc(item.missing_text || '') + '</span>' : '') + '</span>' +
+        '<span class="v3-sp__body"><b>' + esc(EN_ ? UI.titleText(item.title || '') : (item.title || '')) + '</b><span>' + esc(item.place_text || '') + '</span><span>' + esc(metaText(item.meta_text || '')) + '</span>' +
+        (off ? '<span class="v3-sp__gap">' + IC.warn + esc(SV(item.missing_text || '')) + '</span>' : '') + '</span>' +
         '<span class="v3-sp__price">' + esc(price(item.price_vnd)) + '</span></button>';
     }
     function view() {
       var state = data.state, rows = data.listings || [];
-      if (state !== 'ok' && state !== 'no_credit') return center(IC.info, 'Chưa quảng cáo được', STATES[state] || '', '', 'status');
-      var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><span class="v3-sp__reqt"><b>' + esc('Khách cần ' + data.summary) + '</b>' + (data.since_text ? '<span>' + esc(data.since_text) + '</span>' : '') + '</span></div>' : '';
-      var bal = '<div class="v3-sp__bal"><span>' + WORDS.balance + '</span><b>' + esc(String(data.available)) + ' credit</b></div>';
-      var warn = state === 'no_credit' ? '<p class="v3-sp__warn" role="status">' + IC.info + '<span>' + esc(cap(data.pn || 'anh/chị') + ' đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.') + '</span></p>' : '';
-      if (!rows.length) return head + bal + warn + '<div class="v3-pay__center" role="status"><h2>' + esc(WORDS.empty) + '</h2><button type="button" class="tn-btn tn-btn--soft" data-edit>' + WORDS.edit + '</button></div>';
+      if (state !== 'ok' && state !== 'no_credit') return center(IC.info, T('Chưa quảng cáo được'), T(STATES[state] || ''), '', 'status');
+      var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><span class="v3-sp__reqt"><b>' + esc(T('Khách cần {summary}', { summary: EN_ ? UI.reqText(data.summary) : data.summary })) + '</b>' + (data.since_text ? '<span>' + esc(sinceText(data.since_text)) + '</span>' : '') + '</span></div>' : '';
+      var bal = '<div class="v3-sp__bal"><span>' + esc(T(WORDS.balance)) + '</span><b>' + esc(TN('{n} credit', data.available)) + '</b></div>';
+      var warn = state === 'no_credit' ? '<p class="v3-sp__warn" role="status">' + IC.info + '<span>' + esc(SV(cap(data.pn || 'anh/chị') + ' đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.')) + '</span></p>' : '';
+      if (!rows.length) return head + bal + warn + '<div class="v3-pay__center" role="status"><h2>' + esc(T(WORDS.empty)) + '</h2><button type="button" class="tn-btn tn-btn--soft" data-edit>' + esc(T(WORDS.edit)) + '</button></div>';
       return head + bal + warn + '<div class="v3-sp__list" role="radiogroup">' + rows.map(row).join('') + '</div>';
     }
     function send() {
       if (!picked || busy) return;
       var left = Math.max(0, Number(data.available) - 1);
       PF.haptic.tap();
-      PF.confirm('Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn ' + left + '.', function (ok) {
+      PF.confirm(T('Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.', { n: left }), function (ok) {
         if (!ok) return;
         busy = true; App.refreshChrome();
         API.sponsorSend(ctx.params.mr, picked).then(function (r) {
           busy = false; PF.haptic.success();
-          UI.toast('Em đã gửi căn quảng cáo cho khách. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn ' + r.available + '.');
+          UI.toast(T('Em đã gửi căn quảng cáo cho khách. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.', { n: r.available }));
           App.back ? App.back() : App.go('/');
         }, function (e) {
           busy = false; PF.haptic.error();
-          UI.toast((e && e.message) || 'Chưa gửi được, thử lại giúp em.');
+          UI.toast(SV((e && e.message) || '') || T('Chưa gửi được, thử lại giúp em.'));
           handle.reload();
         });
       });
@@ -111,9 +128,9 @@
     return {
       buttons: function () {
         if (!data) return {};
-        if (data.state === 'no_credit') return { main: { text: WORDS.topup, onClick: function () { App.go('/credit'); } } };
+        if (data.state === 'no_credit') return { main: { text: T(WORDS.topup), onClick: function () { App.go('/credit'); } } };
         if (data.state !== 'ok' || !(data.listings || []).some(function (x) { return x.ok; })) return {};
-        return picked ? { main: { text: WORDS.send, onClick: send, loading: busy, disabled: busy } } : {};
+        return picked ? { main: { text: T(WORDS.send), onClick: send, loading: busy, disabled: busy } } : {};
       }
     };
   });

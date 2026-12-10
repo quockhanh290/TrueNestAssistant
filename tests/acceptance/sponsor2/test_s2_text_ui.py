@@ -120,7 +120,7 @@ def _pick_src():
 
 def test_pick_screen_is_routed_loaded_and_uses_the_approved_words():
     src = _pick_src()
-    assert re.search(r"App\.route\(\s*'/sponsor/:\w+'\s*,\s*'Quảng cáo căn cho khách'", src), "route + title"
+    assert re.search(r"App\.route\(\s*'/sponsor/:\w+'\s*,\s*(?:T\(\s*)?'Quảng cáo căn cho khách'", src), "route + title"
     assert "/static/v3/pages-sponsor.js" in read("webapp", "static", "v3", "index.html")
     T = prod("account.sponsor_text")
     for name in ("PICK_SEND_BTN", "BALANCE_LABEL", "TOPUP_BTN", "EDIT_BTN", "SC5B"):

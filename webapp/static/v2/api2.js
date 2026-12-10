@@ -644,7 +644,7 @@
         return textsGet('/api/renter/texts/' + seg(lang || 'en'));
       });
     },
-    renterScheduleTexts: function (forced) {   // forced: the broker pick screen is Vietnamese whatever the viewer's Telegram says
+    renterScheduleTexts: function (forced) {   // forced: the broker pick screen follows the broker's app language (tn3.lang: 'vi' or 'en'), whatever the viewer's Telegram says
       return afterLang(function () {
         var platform = P(), lang = forced || (platform.userLanguage ? platform.userLanguage() : '');
         return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));

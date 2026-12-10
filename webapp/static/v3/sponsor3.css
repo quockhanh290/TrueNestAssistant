@@ -44,3 +44,6 @@
 .v3-sponsor-sw:checked::after{left:21px}
 .r3 .v3-sponsor-row .r3-lr__side{gap:4px}
 .view:has([data-sponsor]) .actionbar{border-top:1px solid var(--b-line)}
+/* BROKER-EN 10/12: v3.css ep :root[data-lang="en"] .v3-sp (nhan cat chu ... o dong hep, cung ten lop) len khung man nay: nowrap + overflow hidden lam tieu de de len gia. Tra lai chu xuong dong binh thuong. */
+:root[data-lang="en"] .v3-sp[data-sponsor]{display:block;flex:none;max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
+:root[data-lang="en"] .v3-sp[data-sponsor] svg{margin-right:0;vertical-align:baseline}
