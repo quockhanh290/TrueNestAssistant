@@ -1,6 +1,6 @@
 {
  "home": {
-  "text": "Hôm nay\n• 2 yêu cầu chờ chốt — Khách đã gửi giờ xem, chờ anh xác nhận\n• Trần Minh Khoa — 09:30 · 2PN · Green Leaf Apartment\n• Emma Wilson — 11:00 · 2PN · Coral Bay Suites",
+  "text": "Hôm nay\n• 2 yêu cầu chờ chốt — Khách đã gửi giờ xem, chờ anh xác nhận\n• Emma Wilson — 11:00 · 2PN · Coral Bay Suites\n• Emma Wilson — 2PN · <18 tr · Sơn Trà",
   "full": [
    [
     {
@@ -71,7 +71,7 @@
  },
  "lmenu_tap": "Danh sách căn",
  "llist": {
-  "text": "<b>📋 Tin của anh (26):</b>\n1. 🏠 2PN · Coral Bay Suites, 11,5tr/tháng 🟢 mới\n📐 68m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n2. 🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới\n📐 112m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n3. 🏠 3PN · Mỹ Khê Horizon, 45tr/tháng 🟢 mới\n📐 160m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n4. 🏠 2PN · Sea Breeze Tower, 16,5tr/tháng 🟢 1 ngày\n📐 78m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n5. 🏠 Villa 5PN · Hoàng Sa, Sơn Trà, 75tr/tháng 🟢 1 ngày\n📐 400m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống",
+  "text": "<b>📋 Tin của anh (26):</b>\n1. 🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới\n📐 112m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n2. 🏠 3PN · Mỹ Khê Horizon, 45tr/tháng 🟢 mới\n📐 160m² | 🛋️ Full NT | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n3. 🏠 2PN · Sea Breeze Tower, 16,5tr/tháng 🟢 mới\n📐 78m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n4. 🏠 Villa 5PN · Hoàng Sa, Sơn Trà, 75tr/tháng 🟢 mới\n📐 400m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống\n━━━━━━━━━━━━\n5. 🏠 Villa 4PN · Trường Sa, Ngũ Hành Sơn, 55tr/tháng 🟢 mới\n📐 320m² | 🛋️ Full NT | 🐾 Pet OK | 👀 0 xem | ✅ đang trống",
   "full": [
    [
     {
@@ -81,7 +81,7 @@
      "url": null
     },
     {
-     "text": "Đang trống",
+     "text": "Còn trống",
      "cb": "menu:list:0:f1000",
      "web_app": null,
      "url": null
@@ -104,31 +104,31 @@
    [
     {
      "text": "1",
-     "cb": "detail:tg:f060326dd1fe:0:f0000",
+     "cb": "detail:tg:28cf27a8bb1c:0:f0000",
      "web_app": null,
      "url": null
     },
     {
      "text": "2",
-     "cb": "detail:tg:47dda9d1436b:0:f0000",
+     "cb": "detail:tg:9d44b40f0a80:0:f0000",
      "web_app": null,
      "url": null
     },
     {
      "text": "3",
-     "cb": "detail:tg:b51521198338:0:f0000",
+     "cb": "detail:tg:b2ac397fb8cd:0:f0000",
      "web_app": null,
      "url": null
     },
     {
      "text": "4",
-     "cb": "detail:tg:a5438d761f87:0:f0000",
+     "cb": "detail:tg:7fc45be77cf5:0:f0000",
      "web_app": null,
      "url": null
     },
     {
      "text": "5",
-     "cb": "detail:tg:5b6e77c20684:0:f0000",
+     "cb": "detail:tg:0123f9a44d80:0:f0000",
      "web_app": null,
      "url": null
     }
@@ -193,7 +193,7 @@
    [
     {
      "text": "1. Liu Wei · 2PN Sơn Trà 10tr-14tr căn…",
-     "cb": "client:cli:3788f8faaa93:0:a:a",
+     "cb": "client:cli:47d1203a83b6:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -201,7 +201,7 @@
    [
     {
      "text": "2. Lê Thị Thu Trang · Studio Hải Châu…",
-     "cb": "client:cli:00dce482a428:0:a:a",
+     "cb": "client:cli:1e57f89aa065:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -209,7 +209,7 @@
    [
     {
      "text": "3. Emma Wilson · 2PN Sơn Trà 12tr-18tr…",
-     "cb": "client:cli:0425a47e527c:0:a:a",
+     "cb": "client:cli:4fa4c05e195f:0:a:a",
      "web_app": null,
      "url": null
     }
@@ -217,7 +217,7 @@
    [
     {
      "text": "4. Lukas Schneider · 4PN Ngũ Hành Sơn…",
-     "cb": "client:cli:40e401503a56:0:a:a",
+     "cb": "client:cli:3ec2060ebad7:0:a:a",
      "web_app": null,
      "url": null
     }

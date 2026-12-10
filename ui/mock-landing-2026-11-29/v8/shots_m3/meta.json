@@ -1,33 +1,19 @@
 {
  "light": {
-  "h390": 2439.1,
-  "book": [
-   [
-    "Book a viewing",
-    640,
-    134,
-    false
-   ]
-  ],
+  "h390": 3630.2,
+  "book": [],
   "form": {
-   "head": 1612,
-   "box": 1598,
+   "head": 2119,
+   "box": 2105,
    "cls": "detail-segment card-pad"
   }
  },
  "dark": {
-  "h390": 2439.1,
-  "book": [
-   [
-    "Book a viewing",
-    640,
-    134,
-    false
-   ]
-  ],
+  "h390": 3630.2,
+  "book": [],
   "form": {
-   "head": 1612,
-   "box": 1598,
+   "head": 2119,
+   "box": 2105,
    "cls": "detail-segment card-pad"
   }
  }

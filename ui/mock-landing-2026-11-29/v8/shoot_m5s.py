@@ -1,3 +1,4 @@
+import os as _o0; _o0.environ['GROUPGATE_ENABLED'] = 'false'
 """Buoc 5 (duong link /s/, khach rieng cua moi gioi): chuoi man THAT sau buoi xem Emma Wilson 11:00 02/12.
 Dung lai du lieu + dong ho cua real_m4s.py (import = chay lai, seed_demo khong sua), doi dong ho toi 12:00 02/12,
 bam [Khach thich] qua handler that (vw_liked), roi trong mini app: /v3/viewings/<id> (Ghi phan hoi / Ghi deal) -> cham Ghi deal

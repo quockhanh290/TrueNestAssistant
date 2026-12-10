@@ -15,6 +15,11 @@ OUT = V8 / 'shots_dash'; OUT.mkdir(exist_ok=True)
 scheme = os.environ.get('DASH_SCHEMES', 'light')
 NOW = dt.datetime(2026, 12, 2, 10, 0, tzinfo=VN); TS = NOW.timestamp()
 R.FAKE = TS - (R._real() - R._t0)
+# LANDAUDIT 10/12: seed_demo dung datetime.now() (dong ho that), con may chu dung time.time() da gia 02/12 -> deal 'o tuong lai' -> Hoa hong 0 d.
+# Doi closed_at cua deal ve dung khoang cach so voi 'bay gio' gia (chi du lieu demo, khong dung ma app).
+import sqlite3 as _sq
+_delta = int(R._real() - TS)
+_c = _sq.connect(R.DBP); _c.execute('UPDATE deals SET closed_at = closed_at - ?', (_delta,)); _c.commit(); _c.close()
 
 srv = server.Server(('127.0.0.1', 0), server.Handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = 'http://127.0.0.1:%d' % srv.server_address[1]
