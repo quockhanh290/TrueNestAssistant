@@ -1420,20 +1420,19 @@ textarea.kh-field{min-height:76px;resize:vertical}
 
 /* ============ HUBSLIM 10/12: dai thuong hieu dat set + o viec + man Viec hom nay (mau ui/mock-hubslim-2026-12-10/). Mau CHI qua token. ============ */
 .v3-hub--band{padding-left:0;padding-right:0;padding-bottom:40px}
-section.view:has(.v3-hub--band)>.tn-page-header{background:var(--b-hero-bg);color:var(--b-hero-fg)}
+section.view:has(.v3-hub--band)>.tn-page-header{background:var(--b-bg);color:var(--b-ink)}
 section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibility:hidden}
-.hs-band{background:var(--b-hero-bg);color:var(--b-hero-fg);border-radius:0 0 22px 22px;padding:0 16px 36px}
-.hs-band--quiet{padding-bottom:16px}
+/* HUBBAND D1 (Khanh duyet 10/12): bo khoi cam; dau trang cung nen trang voi vung nut Telegram, chi o logo giu cam */
+.hs-band{background:transparent;color:var(--b-ink);padding:0 16px 12px}
 .hs-hrow{display:flex;align-items:center;gap:8px;min-height:32px}
 .hs-hrow--2{margin-top:6px}
 .hs-logo{flex:none;display:block}
 .hs-word{font:600 16px/22px var(--f-body);flex:1;letter-spacing:-.01em}
-.hs-date{font:500 13px/18px var(--f-body);color:var(--b-hero-fg);white-space:nowrap}
-.hs-greet{color:var(--b-hero-fg);font:600 22px/28px var(--f-body);letter-spacing:-.02em;flex:1;min-width:0;margin:0}
-.hs-fpill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--b-hero-line);color:var(--b-hero-fg);font:500 12px/16px var(--f-body)}
+.hs-date{font:500 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap}
+.hs-greet{color:var(--b-ink);font:600 22px/28px var(--f-body);letter-spacing:-.02em;flex:1;min-width:0;margin:0}
+.hs-fpill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--b-line);color:var(--b-ink-2);font:500 12px/16px var(--f-body)}
 .hs-fpill b{font:500 12px/16px var(--f-mono)}
 .v3-hub--band [data-today],.v3-hub--band [data-notes],.v3-hub--band [data-clients],.v3-hub--band [data-nav]{margin-left:16px;margin-right:16px}
-.v3-hub--band [data-today]:has(.hs-stats){margin-top:-24px;position:relative}
 .v3-hub--band [data-today]>.hs-quiet{margin-top:14px}
 .v3-hub--band [data-notes]:not(:empty){margin-top:12px}
 .v3-hub--band .tn-sec{margin:28px 0 12px}
@@ -1459,12 +1458,14 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .hs-all__b span{font:400 13px/18px var(--f-body);color:var(--b-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .hs-quiet{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;background:var(--b-surface);border-radius:18px;font:500 15px/22px var(--f-body);color:var(--b-ink)}
 .hs-quiet__ic{color:var(--b-open);display:inline-flex}
-.hs-lrs{padding:6px 0}
-.hs-lr{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:76px;color:var(--b-ink);position:relative}
-.hs-lr+.hs-lr::before{content:"";position:absolute;left:76px;right:0;top:0;border-top:1px solid var(--b-line)}
+.v3-hub--band .hs-lrs{display:flex;flex-direction:column;gap:8px;padding:2px 0;background:none;box-shadow:none;overflow:visible}
+/* HUBBAND E4: moi khach mot the cam nhat, dong 50px, avatar cam dac 32px */
+.hs-lr{display:flex;align-items:center;gap:10px;padding:7px 14px;min-height:50px;color:var(--b-ink);position:relative;border-radius:14px;background:color-mix(in srgb,var(--b-primary) 12%,var(--b-surface))}
+.v3-hub--band .hs-lrs .hs-lr .tn-avatar{background:var(--b-primary);color:var(--b-on-primary);font-size:14px}
+.hs-lr .v3-chev{color:var(--b-primary)}
 .hs-lr__b{flex:1;min-width:0;display:block}
-.hs-lr__b b{display:block;font:600 17px/24px var(--f-body)}
-.hs-lr__b span{display:block;font:400 14px/20px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-lr__b b{display:block;font:600 15px/20px var(--f-body)}
+.hs-lr__b span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* man Viec hom nay */
 .hs-tv{padding-bottom:40px}
 .hs-tvh{margin:6px 4px 2px!important}

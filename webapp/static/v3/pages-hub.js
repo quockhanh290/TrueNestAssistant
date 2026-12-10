@@ -183,8 +183,8 @@
   }
   /* Logo that (landing/static/favicon.svg): o vuong mau chu cua dai, ba net cong + mai mau nen dai. Mau qua token. */
   function logoSvg() {
-    return '<svg class="hs-logo" width="26" height="26" viewBox="0 0 64 64" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="var(--b-hero-fg)"/>' +
-      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-hero-bg)" stroke-linecap="round" stroke-linejoin="round">' +
+    return '<svg class="hs-logo" width="26" height="26" viewBox="0 0 64 64" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="var(--b-primary)"/>' +
+      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-on-primary)" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M12 22 L32 8 L52 22" stroke-width="5.5"/><path d="M14.1 32.5 Q32 37.5 49.9 32.5" stroke-width="4.5"/>' +
       '<path d="M16.2 43 Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path d="M18.3 53.5 Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg>';
   }
@@ -197,7 +197,7 @@
   function airyClients(d) {
     return '<div class="tn-rows hs-lrs">' + (d.open_clients || []).slice(0, 2).map(function (c) { // display-only
       var to = '/clients/' + String(c.id) + '/matches';
-      return '<a class="hs-lr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || T('Khách'), 46) + '<span class="hs-lr__b"><b>' + esc(c.name || T('Khách')) +
+      return '<a class="hs-lr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || T('Khách'), 32) + '<span class="hs-lr__b"><b>' + esc(c.name || T('Khách')) +
         '</b><span>' + esc(reqEn(c.summary || '')) + '</span></span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
