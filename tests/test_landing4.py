@@ -354,6 +354,13 @@ class TestLandingBuild(unittest.TestCase):
         more = idx[idx.index('id="mg-more"'):]
         self.assertEqual(re.findall(r'<p class="mgh">', more), [])  # Khanh 07/12: bỏ cả nhãn nhóm thứ hai
         self.assertNotIn("Quản lý nguồn nhà cho thuê", idx)
+        # LANDAUDIT 4 (Khanh 10/12): Dashboard thanh MOT muc trong nhom van hanh, khong con section rieng
+        more_end = more[:more.index("</section>")]
+        self.assertIn('data-k="dash"', more_end)
+        self.assertIn('data-demo="dash"', more_end)
+        self.assertIn("Toàn cảnh vận hành, trực quan trên một màn hình.", more_end)
+        self.assertIn("Tổng quan hiệu suất", more_end)
+        self.assertEqual(idx.count("<section class=\"stats\""), 5)  # 6 -> 5: bo section Dashboard rieng
         # Khanh 06/12: không còn chữ «Bản nháp» / «Draft» kiểu tài liệu chưa chính thức; «nháp» của tin môi giới giữ
         self.assertIn("Cập nhật · 06/12/2026", hd)
         self.assertIn("Updated · 6 Dec 2026", hd)
