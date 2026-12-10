@@ -52,6 +52,9 @@ ACTION_RESTART_FAILED = "Tự khởi động lại đường hầm ({unit}) khô
 REPLICA_DOWN_TEXT = ("⚠️ Đường hầm {env} bản {label} hỏng ({reason}) {fails} lần kiểm liền; "
                      "mini app vẫn mở được qua bản còn lại.\n{action}")
 REPLICA_UP_TEXT = "✅ Đường hầm {env} bản {label} đã nối lại, đủ hai bản."
+# TEMPORARY (TUNNELWATCH round 5): [CÂU TẠM, chờ Khanh duyệt] one notice when the outside probe is refused (HTTP 4xx).
+BLOCKED_TEXT = ("⚠️ [CÂU TẠM, chờ Khanh duyệt] Bộ canh đường hầm {env} bị chặn khi kiểm từ ngoài ({reason}); "
+                "tạm thời không biết mini app có mở được từ ngoài hay không. Không restart đường hầm vì lỗi này.")
 UP_TEXT = "✅ Đường hầm {env} đã nối lại: {base}"
 
 
@@ -91,15 +94,24 @@ def probe_ready(port, timeout=READY_TIMEOUT):
     return "" if count >= 1 else "cloudflared có 0 kết nối tới Cloudflare"
 
 
+AGENT = "TrueNest-tunnel-watch/1"
+BLOCKED = "chặn:"        # reason prefix: the probe itself was refused (HTTP 4xx), which says nothing about the tunnel
+
+
 def probe_public(url, timeout=PUBLIC_TIMEOUT):
-    """'' when the public URL answers 200, else a short Vietnamese reason."""
+    """'' when the public URL answers 200; BLOCKED+text for HTTP 4xx (probe refused, NOT a tunnel fault);
+    else a short Vietnamese reason (5xx incl. Cloudflare 530, timeout, no connection)."""
     try:
-        code = admin_notify._http_status(url, timeout)
+        code = admin_notify._http_status(url, timeout, agent=AGENT)
     except TimeoutError:
         return f"mở từ ngoài hết giờ chờ {timeout:g} giây"
     except OSError:
         return "mở từ ngoài không kết nối được"
-    return "" if code == 200 else f"mở từ ngoài trả mã HTTP {code}"
+    if code == 200:
+        return ""
+    if 400 <= code < 500:
+        return f"{BLOCKED}mở từ ngoài trả mã HTTP {code}"
+    return f"mở từ ngoài trả mã HTTP {code}"
 
 
 def restart_unit(unit):
@@ -139,6 +151,10 @@ def check(env, base_url, replicas, *, ready=probe_ready, public=probe_public, re
     reasons = {label: ready(port) for label, port, _unit in replicas}
     bad = [label for label in reasons if reasons[label]]
     pub = public(base + HEALTH_PATH) if base.startswith("https://") else ""
+    blocked = pub.startswith(BLOCKED)
+    blocked_reason = pub[len(BLOCKED):] if blocked else ""
+    if blocked:
+        pub = ""
     has_url = base.startswith("https://")
     restarted, errors, counts = [], [], {}
     for label, _port, unit in replicas:
@@ -172,9 +188,16 @@ def check(env, base_url, replicas, *, ready=probe_ready, public=probe_public, re
             result = "down"
         else:
             result = "fail"
-    else:
+    elif not blocked:
         _clear(pub_counter)
         admin_notify.resolve(key, UP_TEXT.format(env=env, base=base or env))
+    # Probe refused (4xx): unknown, not "down" -> never restart on it, keep any open incident as it is.
+    # One TEMPORARY notice per blocked streak (no recovery text: the marker is just cleared when the probe works again).
+    bkey = f"tunnel-probe-blocked-{env}"
+    if blocked:
+        admin_notify.incident(bkey, BLOCKED_TEXT.format(env=env, reason=blocked_reason))
+    else:
+        _clear(admin_notify._marker(bkey))
     for label, _port, unit in replicas:
         rkey = f"tunnel-replica-{env}-{label}"
         if reasons[label]:

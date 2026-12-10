@@ -484,10 +484,15 @@ def _unit_text(unit, recovered, env):
             f"⚠️ Dịch vụ {unit} chạy lỗi. Xem /logs trong bot ops.")
 
 
-def _http_status(url, timeout=5) -> int:
-    """HTTP status code of a GET. 4xx/5xx return their code; a timeout raises TimeoutError, anything else OSError."""
+HTTP_AGENT = "TrueNest-health/1"
+
+
+def _http_status(url, timeout=5, agent=None) -> int:
+    """HTTP status code of a GET. 4xx/5xx return their code; a timeout raises TimeoutError, anything else OSError.
+    Sends its own User-Agent: Cloudflare answers 403 to the default "Python-urllib" (measured 10/12 on staging)."""
+    request = urllib.request.Request(url, headers={"User-Agent": agent or HTTP_AGENT})
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return int(response.status)
     except urllib.error.HTTPError as exc:
         return int(exc.code)

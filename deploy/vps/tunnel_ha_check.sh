@@ -5,6 +5,11 @@
 # Trong <minutes> phut, cu 5 giay GET <URL>/api/health tu NGOAI, dem so lan khac 200. Dong thoi:
 #   (a) phut 0:30  -> SIGSTOP tien trinh ban A, giu <stop-minutes> phut, roi SIGCONT
 #   (b) sau khi A /ready tro lai -> restart ban B
+# GHI NHAN 10/12 (lan chay dau tren staging): 115 lan goi, 1 loi 502 o giay +36 (5 giay sau SIGSTOP) roi 0 loi suot 5 phut treo
+# va luc restart B -> Cloudflare can ~5-10 giay moi bo duoc ket noi cua ban bi treo. Cua so nay la dac tinh cua Cloudflare, khong
+# phai loi cua script; lop goi API cua app (api2.js) da tu thu lai 502/503 sau 1, 2, 3 giay nen nguoi dung that it thay.
+# Script TAM DUNG timer truenest-tunnel-watch@<env> trong luc chay (neu dang bat) de bo canh khong restart ban A dang bi treo
+# (lan dau no restart A -> SIGCONT bao "No such process"; do la bo canh lam, khong phai loi). Xong thi bat lai.
 # DAT = 0 lan khac 200 (exit 0). Khong dat exit 1; khong chay duoc (ban chua san sang...) exit 2.
 # Chi dung toi hai unit duong ham cua <env>: truenest-tunnel-named-<env>.service va ...-b.service.
 # Bi ngat (Ctrl-C, ssh dut, loi): trap SIGCONT ban A, bat lai ban nao khong active, dung vong goi URL.
@@ -36,11 +41,14 @@ if [ "$DRY" = 1 ]; then echo "(dry-run: khong lam gi)"; exit 0; fi
 ready() { curl -s --max-time 3 "http://127.0.0.1:$1/ready" | grep -Eq '"readyConnections":[1-9]'; }
 ready "$PA" && ready "$PB" || { echo "LOI: hai ban chua cung san sang (/ready) -> khong chay cong kiem" >&2; exit 2; }
 
+WATCH_TIMER="truenest-tunnel-watch@$ENV_NAME.timer"; WATCH_WAS_ON=0
+if systemctl is-active --quiet "$WATCH_TIMER"; then WATCH_WAS_ON=1; systemctl stop "$WATCH_TIMER"; echo "tam dung $WATCH_TIMER (se bat lai khi xong)"; fi
 STOPPED_PID=""; LOOP_PID=""; LOG="$(mktemp /tmp/truenest-ha-check.XXXXXX)"
 cleanup() {
   [ -n "$STOPPED_PID" ] && kill -CONT "$STOPPED_PID" 2>/dev/null
   [ -n "$LOOP_PID" ] && kill "$LOOP_PID" 2>/dev/null
   for u in "$UA" "$UB"; do systemctl is-active --quiet "$u" || systemctl start "$u"; done
+  [ "$WATCH_WAS_ON" = 1 ] && systemctl start "$WATCH_TIMER"
 }
 trap 'cleanup; rm -f "$LOG"; exit 130' INT TERM HUP
 trap 'cleanup; rm -f "$LOG"' EXIT
@@ -64,7 +72,8 @@ while :; do
     kill -STOP "$STOPPED_PID"; did_stop=1; echo "[$T s] SIGSTOP $UA (pid $STOPPED_PID)"
   fi
   if [ "$did_stop" = 1 ] && [ "$did_cont" = 0 ] && [ "$T" -ge "$CONT_AT" ]; then
-    kill -CONT "$STOPPED_PID"; STOPPED_PID=""; did_cont=1; echo "[$T s] SIGCONT $UA"
+    kill -CONT "$STOPPED_PID" 2>/dev/null || echo "(ghi nhan: tien trinh $STOPPED_PID da het, khong phai loi cong kiem)"
+    STOPPED_PID=""; did_cont=1; echo "[$T s] SIGCONT $UA"
   fi
   if [ "$did_cont" = 1 ] && [ "$did_restart" = 0 ] && ready "$PA"; then
     systemctl restart "$UB"; did_restart=1; echo "[$T s] restart $UB"

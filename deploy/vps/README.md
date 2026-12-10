@@ -231,7 +231,8 @@ hàng đợi `photo_embed_queue` dùng hợp đồng thuê 120 giây (`db/photo_
 **Cổng kiểm HA sau deploy (điều phối chạy, 10 phút, root):**
 `ssh -i ~/.ssh/id_ed25519_vps root@103.82.26.218 'bash -s -- --env staging' < deploy/vps/tunnel_ha_check.sh` (`--dry-run` chỉ in kế hoạch).
 Cứ 5 giây gọi `WEBAPP_URL/api/health` từ ngoài; phút 0:30 SIGSTOP bản A giữ 5 phút rồi SIGCONT, sau khi A `/ready` thì restart bản B; ĐẠT = 0 lần khác 200
-(exit 0). Chỉ đụng hai unit đường hầm của env; bị ngắt thì trap SIGCONT và bật lại unit nào không active. Cần cả hai bản `/ready` trước khi chạy (không thì exit 2).
+(exit 0). Lần chạy đầu 10/12: 115 lần gọi, 1 lần 502 ở +36 giây (5 giây sau SIGSTOP), sau đó 0 lỗi: Cloudflare cần ~5–10 giây để bỏ kết nối của bản bị treo; `api2.js` tự thử lại 502/503 sau 1, 2, 3 giây nên người dùng thật ít thấy. Script tạm dừng timer `tunnel-watch` trong lúc chạy (bộ canh đã restart A đang bị treo, nên SIGCONT báo «No such process», không phải lỗi).
+**Bộ canh và HTTP 4xx (10/12):** kiểm từ ngoài gửi User-Agent riêng `TrueNest-tunnel-watch/1` (Cloudflare trả 403 cho `Python-urllib`, gây báo «sập» nhầm). HTTP 4xx = bộ canh bị chặn, KHÔNG phải đường hầm hỏng: không restart, không báo «sập», một tin riêng mỗi đợt (CÂU TẠM, chờ Khanh duyệt). Chỉ 5xx (kể cả 530), hết giờ, không kết nối mới tính là hỏng. Chỉ đụng hai unit đường hầm của env; bị ngắt thì trap SIGCONT và bật lại unit nào không active. Cần cả hai bản `/ready` trước khi chạy (không thì exit 2).
 
 **Đường hầm mini app staging (28/11, tạm tới khi có tên miền; thay bằng mục trên từ 03/12):** `truenest-tunnel-staging.service` (cloudflared quick
 tunnel, `Restart=always`, enabled, sống qua reboot) thay unit tạm `systemd-run` cũ; `truenest-tunnel-staging-sync.service`

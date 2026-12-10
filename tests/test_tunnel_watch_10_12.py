@@ -131,8 +131,9 @@ def test_restart_failure_is_reported(world):
 
 
 class _Resp:
-    def __init__(self, body):
+    def __init__(self, body, status=200):
         self.body = body
+        self.status = status
 
     def read(self, n=-1):
         return self.body
@@ -163,7 +164,7 @@ def test_probe_ready_unreachable(monkeypatch):
 @pytest.mark.parametrize("raised,word", [(200, ""), (530, "530"), (TimeoutError("t"), "hết giờ"),
                                          (OSError("d"), "không kết nối")])
 def test_probe_public(monkeypatch, raised, word):
-    def fake(url, timeout=5):
+    def fake(url, timeout=5, agent=None):
         if isinstance(raised, BaseException):
             raise raised
         return raised
@@ -171,6 +172,47 @@ def test_probe_public(monkeypatch, raised, word):
     monkeypatch.setattr(admin_notify, "_http_status", fake)
     out = tunnel_watch.probe_public(BASE + "/api/health", 1)
     assert (out == "") if not word else (word in out)
+
+
+def test_probe_public_sends_own_user_agent_cloudflare_403_regression(monkeypatch):
+    """10/12: Cloudflare answered 403 to the default Python-urllib agent; the probe must send its own."""
+    import urllib.error
+    seen = []
+
+    def fake_urlopen(request, timeout=0):
+        agent = request.get_header("User-agent")
+        seen.append(agent)
+        if agent is None or "Python-urllib" in agent:
+            raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, None)
+        return _Resp(b"ok", status=200)
+
+    monkeypatch.setattr(admin_notify.urllib.request, "urlopen", fake_urlopen)
+    assert tunnel_watch.probe_public(BASE + "/api/health", 1) == ""
+    assert seen == [tunnel_watch.AGENT] and tunnel_watch.AGENT.startswith("TrueNest-tunnel-watch")
+    assert admin_notify._http_status(BASE, 1) == 200 and seen[-1] == admin_notify.HTTP_AGENT
+
+
+def test_4xx_means_probe_blocked_not_tunnel_down(world):
+    world["public"] = tunnel_watch.BLOCKED + "mở từ ngoài trả mã HTTP 403"
+    for _ in range(8):
+        assert world["run"]() == "ok"
+    assert world["restarts"] == []
+    assert len(world["sent"]) == 1 and "bị chặn" in world["sent"][0] and "403" in world["sent"][0]
+    world["public"] = ""
+    world["run"]()
+    world["public"] = tunnel_watch.BLOCKED + "mở từ ngoài trả mã HTTP 403"
+    world["run"]()
+    assert len(world["sent"]) == 2                      # a new blocked streak is a new notice
+
+
+def test_blocked_probe_does_not_resolve_or_start_a_down_incident(world):
+    world["public"] = "mở từ ngoài trả mã HTTP 530"
+    world["run"]()
+    world["run"]()
+    assert len(world["sent"]) == 1                      # down
+    world["public"] = tunnel_watch.BLOCKED + "mở từ ngoài trả mã HTTP 403"
+    world["run"]()
+    assert all("đã nối lại" not in m for m in world["sent"])
 
 
 def test_restart_unit_uses_exact_sudo_command(monkeypatch):
