@@ -487,9 +487,9 @@ def test_english_hub_variants_have_no_vietnamese(request, tmp_path, en_table, na
     assert not [t for t in visible(res["html"]) if VN_PRICE.search(t)]
     t = _text(res["html"])
     if name == "followups" and path == "/":
-        assert "No-show" in t and "2 beds · <15M · Hai Chau" in t and "5 days without an update" in t
+        assert "No-show" in t and "Client to follow up" in t   # HUBSLIM 10/12: o followup (ten + tom tat), khong con dong ngay
     if name == "xbroker_stale_missing" and path == "/":
-        assert "2 requests looking for a home" in t and "2 listings missing info" in t and "Viewing" in t
+        assert "Looking for a home" in t and "Missing info" in t and "Viewing" in t   # HUBSLIM 10/12: nhan o
     if path == "/" and name != "no_name":
         assert "Review catalog pairs" in t
 

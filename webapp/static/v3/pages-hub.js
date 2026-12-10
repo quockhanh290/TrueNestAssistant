@@ -142,7 +142,7 @@
     return visibleToday({ today_items: d.today_all || d.today_items || [], open_clients: d.open_clients }).sort(byKind);
   }
   function itemTarget(item, d) { return viewingTarget(item, d || {}) || item.target || '/today'; }
-  function listingOf(item) { return item.listing_title || String(itemText(item, 'sub')).replace(/^\d{2}:\d{2}( · )?/, ''); }
+  function listingOf(item) { return reqEn(item.listing_title || String(itemText(item, 'sub')).replace(/^\d{2}:\d{2}( · )?/, '')); }   /* 2PN -> 2 beds o en, nhu dong khach */
   function countOf(item) { return num(item.count || (item.args || {}).n); }
   function tileInfo(item) {
     var k = TILE[item.kind] || {}, v, lab, sub, wide;

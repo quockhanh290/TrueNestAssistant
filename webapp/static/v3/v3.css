@@ -1445,8 +1445,8 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .hs-st{background:var(--b-surface);border-radius:18px;padding:16px 14px 18px;display:flex;flex-direction:column;min-width:0;min-height:150px;box-shadow:none;color:var(--b-ink)}
 .hs-st__ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,var(--b-surface));color:var(--acc)}
 .hs-st__v{font:700 34px/38px var(--f-num);margin-top:12px;white-space:nowrap}
-.hs-st__l{font:600 14px/20px var(--f-body);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hs-st__s{font:400 12px/16px var(--f-body);color:var(--b-ink-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-st__l{font:600 14px/20px var(--f-body);margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.hs-st__s{font:400 12px/16px var(--f-body);color:var(--b-ink-2);margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .hs-st--wide{flex-direction:row;align-items:center;gap:14px;padding:18px 16px;min-height:112px}
 .hs-st--wide .hs-st__ic{width:40px;height:40px;border-radius:13px;flex:none}
 .hs-st--wide .hs-st__v{font-size:40px;line-height:44px;margin:0}
@@ -1456,7 +1456,7 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .hs-all{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:64px;padding:10px 16px;background:var(--b-surface);border-radius:18px;color:var(--b-ink)}
 .hs-all__b{flex:1;min-width:0;display:flex;flex-direction:column}
 .hs-all__b b{font:600 15px/22px var(--f-body)}
-.hs-all__b span{font:400 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-all__b span{font:400 13px/18px var(--f-body);color:var(--b-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .hs-quiet{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;background:var(--b-surface);border-radius:18px;font:500 15px/22px var(--f-body);color:var(--b-ink)}
 .hs-quiet__ic{color:var(--b-open);display:inline-flex}
 .hs-lrs{padding:6px 0}
