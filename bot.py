@@ -260,9 +260,14 @@ async def _outbox_send_job(ctx):
                 continue
             try:
                 broker_id = row["payload"].get("broker_id")
-                lang = "vi"   # TERMSLANG: broker bot is Vietnamese only (payload language_code ignored)
+                # BOTLANG (Khanh 09/12 bỏ TERMSLANG): the broker's mini app language (brokers.ui_lang, default vi);
+                # payload language_code is still ignored. A code without approved English stays Vietnamese.
+                from account.consent_gate import code_lang
+                lang = code_lang(broker_id, {"consent_ok": "T-THANKS", "consent_fee": "T-RECONSENT-FEE"}
+                                 .get(row["ntype"], "T-GRACE-DM"))
                 if broker_id and row["ntype"] == "consent_ok":
-                    await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-THANKS"][lang])
+                    from core.broker_lang import bt
+                    await ctx.bot.send_message(chat_id=broker_id, text=bt(broker_id, TEXTS["T-THANKS"]["vi"]))
                     await _onboard2_after_consent(ctx.bot, broker_id)   # CONSENTFIX 08/12: pronoun still empty → ask now
                 elif broker_id and row["ntype"] == "consent_fee":
                     # RECONSENT 06/12: the fee terms changed (FEEVERSION); skipped once agreed or superseded.
@@ -2759,8 +2764,9 @@ async def _group_intake(update, context):
         if kind:
             from account.consent_gate import terms_markup
             from account.consent_text import TEXTS
-            lang = "vi"   # TERMSLANG: broker bot is Vietnamese only
             code = "T-HOLD" if kind == "full" else "T-HOLD-SHORT"
+            from account.consent_gate import code_lang
+            lang = code_lang(uid, code)   # BOTLANG 09/12: private message -> the broker's own language
             await context.bot.send_message(chat_id=uid, text=TEXTS[code][lang],
                                            reply_markup=terms_markup(lang))
         return

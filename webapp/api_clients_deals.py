@@ -1242,6 +1242,7 @@ def get_profile_api(broker_id, first_name=None):
         "zalo": b.get("zalo") or "",
         "facebook": b.get("facebook") or "",
         "pronoun": db.brokers.broker_pronoun_choice(broker_id, broker=b),
+        "ui_lang": db.core.get_broker_ui_lang(broker_id),     # BOTLANG 09/12
         "address": db.brokers.broker_pronoun(broker_id, broker=b),
         "work_areas": db.brokers.broker_work_areas(b),
         "bio": b.get("bio") or "",
@@ -1281,12 +1282,16 @@ def set_test_tier_api(broker_id, tier):
 def update_profile_api(broker_id, fields):
     """PUT /api/profile — update display name / phone / pronoun."""
     extra = ("work_areas", "bio")
-    allowed = {"display_name", "name", "phone", "zalo", "facebook", "pronoun", *extra}
+    allowed = {"display_name", "name", "phone", "zalo", "facebook", "pronoun", "ui_lang", *extra}
     clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
     if set(clean) - allowed:
         return {"error": "bad_field", "field": sorted(set(clean) - allowed)[0]}, 400
+    # BOTLANG (Khanh 09/12): the mini app language, read by the broker bot. Only 'vi' / 'en'; checked before any write.
+    if "ui_lang" in clean and clean["ui_lang"] not in db.core.UI_LANGS:
+        return {"error": "bad_field", "field": "ui_lang", "reason": "bad_value"}, 400
+    ui_lang = clean.pop("ui_lang", None)
     try:
         for field in extra:        # check both before any write
             if field in clean:
@@ -1300,6 +1305,9 @@ def update_profile_api(broker_id, fields):
     except db.FieldError as exc:
         return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
                 "error_vi": db.brokers.contact_refusal_text(exc.field, exc.reason, broker_id)}, 400
+    if ui_lang is not None:          # after the other fields, so a refused field writes nothing
+        db.core.set_broker_ui_lang(broker_id, ui_lang)
+        return {"ok": True, "ui_lang": ui_lang}, 200
     return {"ok": True}, 200
 
 

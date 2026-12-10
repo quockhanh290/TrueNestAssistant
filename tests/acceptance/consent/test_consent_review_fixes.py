@@ -277,7 +277,8 @@ def test_9_t_thanks_is_sent_in_the_language_of_the_broker(rw, app, monkeypatch):
     run_outbox_job(monkeypatch, bot)
     vi, en = spec_sentences()["T-THANKS"]
     import bot as bot_module
-    # TERMSLANG 07/07: the broker bot is Vietnamese only. CONSENTFIX 08/12: the pronoun question follows the thanks.
+    # TERMSLANG 07/07 -> Khanh 09/12 bỏ TERMSLANG: the bot speaks brokers.ui_lang; this broker never chose English
+    # (the body sends no lang; Telegram «en» is ignored), so Vietnamese. CONSENTFIX 08/12: the pronoun question follows.
     assert [c["text"] for c in bot.sends(NEWB)] == [vi, bot_module._onboard2_greeting(NEWB)[0]]
 
 

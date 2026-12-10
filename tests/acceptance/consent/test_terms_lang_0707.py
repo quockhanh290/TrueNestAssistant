@@ -1,5 +1,7 @@
-"""TERMSLANG 07/07: the broker bot is Vietnamese only; the mini app language (tn3.lang, default vi) picks the
-legal text; Telegram's language_code is never used for brokers."""
+"""TERMSLANG 07/07: the mini app language (tn3.lang, default vi) picks the legal text; Telegram's language_code is
+never used for brokers. Khanh 09/12 bỏ TERMSLANG «bot chỉ nói tiếng Việt»: the bot now speaks brokers.ui_lang (the
+mini app language saved on the server, default vi); these tests keep the parts still true (language_code ignored,
+default vi) and test_c expects the English thank-you. New rule: tests/test_broker_botlang_09_12.py."""
 import pathlib
 import re
 import sys
@@ -46,7 +48,9 @@ def test_b_legal_pages_follow_the_mini_app_language_not_the_renter_language():
     assert "prefGet('tn3.lang')" in ui and "return v === 'en' && root.TrueNestI18nEN ? 'en' : 'vi'" in ui
 
 
-def test_c_accept_with_lang_en_stores_en_and_thanks_in_vietnamese(rw, app, monkeypatch):
+def test_c_accept_with_lang_en_stores_en_and_thanks_in_english(rw, app, monkeypatch):
+    """Khanh 09/12 bỏ TERMSLANG: was «thanks in Vietnamese»; the page language (en) is now his ui_lang, so the
+    bot's thank-you is the approved English T-THANKS."""
     new_broker(rw)
     body = dict(good_body(), lang="en")
     code, _ = app.call("POST", "/api/terms/accept", init=sign_init(NEWB, "vi"), body=body)
@@ -57,7 +61,7 @@ def test_c_accept_with_lang_en_stores_en_and_thanks_in_vietnamese(rw, app, monke
     from account.consent_text import TEXTS
     import bot as bot_module
     # CONSENTFIX 08/12 (Khanh: «Hỏi Anh/Chị luôn»): no pronoun chosen yet, so the welcome + pronoun question follows.
-    assert [c["text"] for c in bot.sends(NEWB)] == [TEXTS["T-THANKS"]["vi"], bot_module._onboard2_greeting(NEWB)[0]]
+    assert [c["text"] for c in bot.sends(NEWB)] == [TEXTS["T-THANKS"]["en"], bot_module._onboard2_greeting(NEWB)[0]]
 
 
 def test_c2_accept_without_lang_or_bad_lang_stores_vi_even_for_english_telegram(rw, app):

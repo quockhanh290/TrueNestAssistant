@@ -548,6 +548,8 @@
     uploadZaloQr: function (file) { return uploadBytes('/api/profile/contacts/zalo-qr', file); },
     deleteZaloQr: function () { return request('DELETE', '/api/profile/contacts/zalo-qr', null, null); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
+    /** BOTLANG 09/12: PUT /api/profile { fields: { ui_lang: 'vi'|'en' } } -> bot môi giới nói theo ngôn ngữ app. */
+    setUiLang: function (lang) { return request('PUT', '/api/profile', null, { fields: { ui_lang: lang } }); },
     /** BROKER-KHO: trang kho riêng /m/<tên>. GET -> cài đặt trang (402 tier_required: state locked|expired + text_vi). */
     brokerPage: function () { return request('GET', '/api/broker-page'); },
     updateBrokerPage: function (fields) { return request('PUT', '/api/broker-page', null, fields, { 'Idempotency-Key': newKey() }); },
