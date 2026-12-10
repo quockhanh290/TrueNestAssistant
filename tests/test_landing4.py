@@ -335,7 +335,7 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình.", dk)   # Khanh 09/12: nguyên đoạn quyền tin đăng của tos
         self.assertIn("trừ bản đã chia sẻ cho người khác trước đó. Danh mục chỉ hiển thị giá, ảnh,", dk)
         self.assertNotIn("TrueNest có toàn quyền sử dụng thông tin về các căn cho thuê", dk)
-        self.assertLess(dk.index("TrueNest rental catalogue"), dk.index("How long data is kept"))
+        self.assertLess(dk.index("Using your content"), dk.index("How long data is kept"))   # en theo tiêu đề tos.en (Khanh 09/12)
         # A.12 (Khanh 06/12 sửa lại): thẻ trang môi giới cá nhân bỏ câu Premium, dòng trong gói Premium giữ nguyên
         card = idx[idx.index('data-k="mkho"'):]
         card = card[:card.index("</button>")]

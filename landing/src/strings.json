@@ -1406,7 +1406,7 @@
  },
  "dk.112": {
   "vi": "Tài khoản môi giới, căn, khách, lịch xem: lưu trong thời gian tài khoản còn hoạt động và xóa trong vòng <span class=\"num\">20</span> ngày dương lịch kể từ khi có yêu cầu. Bản ghi giao dịch và phí: 5 năm kể từ ngày giao dịch.",
-  "en": "Agent accounts, listings, clients, transactions: kept while the account is active and deleted within <span class=\"num\">20</span> calendar days of a request. Transaction and fee records: 5 years from the transaction date."
+  "en": "Agent accounts, listings, clients, viewings: kept while the account is active and deleted within <span class=\"num\">20</span> calendar days of a request. Transaction and fee records: 5 years from the transaction date."
  },
  "dk.113": {
   "vi": "Xóa dữ liệu",
@@ -1570,7 +1570,7 @@
  },
  "dk.125": {
   "vi": "Quyền sử dụng nội dung",
-  "en": "TrueNest rental catalogue"
+  "en": "Using your content"
  },
  "dk.126": {
   "vi": "Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, danh mục cho thuê công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó. Danh mục chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
