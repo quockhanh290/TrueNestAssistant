@@ -2507,7 +2507,7 @@ for _lang, _translations in _CR3_TRANSLATIONS.items():
 
 # RFREE (Khanh 09/12): "Anything else?" free text. vi/en are the owner-approved sentences (verbatim); ru/zh/ko use the
 # English text until translated (keys to translate: edit_free_label edit_free_hint edit_free_note edit_free_offtopic).
-_RFREE_KINDS = ("edit_free_label edit_free_hint edit_free_note edit_free_offtopic").split()
+_RFREE_KINDS = ("edit_free_label edit_free_hint edit_free_note edit_free_offtopic edit_free_noai edit_free_partial").split()
 EDIT_KINDS = EDIT_KINDS + tuple(_RFREE_KINDS)
 KINDS = KINDS + tuple(_RFREE_KINDS)
 _RFREE_EN = {
@@ -2515,12 +2515,17 @@ _RFREE_EN = {
     "edit_free_hint": "e.g. a balcony for my plants, a landlord who allows a small dog, a sunny bedroom",
     "edit_free_note": "We pick out what matters and ask the agents of matching homes. They never see your exact words.",
     "edit_free_offtopic": "We can only use requests about the home you want. Please describe the home.",
+    # approved verbatim 10/12: shown after the save when the AI did not read the text; under the refusal when a valid part is left
+    "edit_free_noai": "Your note is saved. Today I'm using the standard reader, so I may miss some details. Please double-check the options you picked.",
+    "edit_free_partial": "Please remove the part that isn't about the home and I'll read the rest.",
 }
 _RFREE_VI = {
     "edit_free_label": "Yêu cầu khác",
     "edit_free_hint": "Ví dụ: có ban công để cây, chủ nhà cho nuôi chó nhỏ, phòng ngủ nhiều nắng",
     "edit_free_note": "Hệ thống chọn ra ý chính và hỏi môi giới của các căn hợp. Môi giới không thấy nguyên văn bạn viết.",
     "edit_free_offtopic": "Mình chỉ dùng được yêu cầu về căn nhà bạn muốn. Bạn mô tả giúp mình căn nhà nhé.",
+    "edit_free_noai": "Mình đã lưu ý của bạn. Hôm nay mình đọc bằng bộ đọc tiêu chuẩn nên có thể chưa bắt hết ý, bạn xem lại các mục đã chọn nhé.",
+    "edit_free_partial": "Bạn bỏ phần không liên quan tới căn nhà, mình sẽ đọc phần còn lại.",
 }
 for _lang, _table in (("en", _RFREE_EN), ("vi", _RFREE_VI), ("ru", _RFREE_EN), ("zh", _RFREE_EN), ("ko", _RFREE_EN)):
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)

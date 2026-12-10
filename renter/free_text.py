@@ -43,7 +43,28 @@ def rule_verdict(text):
     return "offtopic" if offtopic.classify(text) in ("offtopic", "others_data") else None
 
 
-def judge(text, tg_id, *, ai_read=None):
+# words of a home wish that the shared rent words miss (the approved hint's own examples: balcony, pet, sunny)
+_HOME_WORDS = re.compile(
+    r"ban công|balcon|sân thượng|terrace|nắng|sunny|sunlight|ánh sáng|yên tĩnh|quiet|thoáng|view|hướng|"
+    r"chó|mèo|thú cưng|dog|cat|pets?|nội thất|furnish|bếp|kitchen|máy giặt|washing|gara|parking|"
+    r"thang máy|elevator|lift|tầng|floor|giá|price|budget|ngân sách|gần|near|an ninh|security", re.I)
+_SPLIT = re.compile(r"[.!?;,\n]+")
+
+
+def has_valid_part(text):
+    """True when, after dropping every part the rules refuse, something about the home is left (a softreq wish or a
+    word of the home / place / contract).  Rules only, no AI call: the AI path says offtopic only when NOTHING in the
+    text is about the home, so a mixed text is always a rules refusal (RFREE 10/12)."""
+    for part in _SPLIT.split(text or ""):
+        part = part.strip()
+        if len(part) < 3 or rule_verdict(part):
+            continue
+        if softreq.extract_keys(part) or offtopic._RENT_WORDS.search(part) or _HOME_WORDS.search(part):
+            return True
+    return False
+
+
+def judge(text, tg_id, *, ai_read=None, lang=None):
     """{"verdict": "ok"|"offtopic", "reason", "keys": [...], "fields": {pets/furnishing}, "ai": bool}.
 
     `ai_read(text)` is the reader (default ai.free_text_ai.read); it runs as this renter so the daily cap counts."""
@@ -53,7 +74,8 @@ def judge(text, tg_id, *, ai_read=None):
         return out
     rule = rule_verdict(text)
     if rule:
-        return dict(out, verdict="offtopic", reason=rule)
+        return dict(out, verdict="offtopic", reason=rule,
+                    valid_part=(rule == "offtopic" and has_valid_part(text)))
     answer = None
     try:
         from ai import ai_budget
@@ -61,7 +83,7 @@ def judge(text, tg_id, *, ai_read=None):
         if reader is None:
             from ai import free_text_ai
             reader = free_text_ai.read
-        with ai_budget.acting_as(tg_id, "renter"):
+        with ai_budget.acting_as(tg_id, "renter", lang):
             answer = reader(text)
     except Exception:
         answer = None

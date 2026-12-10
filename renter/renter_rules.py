@@ -502,12 +502,18 @@ def free_text_verdict(text, tg_id, lang, judged=None):
     system), else the reading to store.  The refusal speaks the language of the text (vi/en), else the request's."""
     if not text:
         return {"verdict": "ok", "keys": [], "fields": {}}
-    result = judged if judged is not None else free_text.judge(text, tg_id)
+    result = judged if judged is not None else free_text.judge(text, tg_id, lang=lang)
     if result["verdict"] == "ok":
+        if not result.get("ai"):       # RFREE 10/12: no AI reading today (cap / failure): say so after the save
+            say = lang if lang in LANGS else "en"
+            return dict(result, notice=_edit_text("edit_free_noai", say))
         return result
     typed = detect_language(text)
     say = typed if typed in ("vi", "en") else (lang if lang in ("vi", "en") else "en")
-    return dict(result, error={"field": "free_text", "code": "offtopic", "text": _edit_text("edit_free_offtopic", say)})
+    message = _edit_text("edit_free_offtopic", say)
+    if result.get("valid_part"):       # a refusal of the rules with a part about the home left: tell what to do
+        message += "\n" + _edit_text("edit_free_partial", say)
+    return dict(result, error={"field": "free_text", "code": "offtopic", "text": message})
 
 
 def edit_view(row):
@@ -988,6 +994,7 @@ def edit_request(tg_id, request_id, changes, now):
     for alias in aliases:
         fields.pop(alias, None)
     fields.update(checked["fields"])
+    free_notice = (verdict or {}).get("notice")
     if verdict is not None:
         free_text.apply(fields, checked["fields"]["free_text"], verdict, chips_set=set(checked["fields"]))
     if "excluded_areas" in checked["fields"] and building_names:
@@ -1054,7 +1061,7 @@ def edit_request(tg_id, request_id, changes, now):
     final_status = edit_status(saved, now)
     return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],
             "edits_left": final_status["edits_left"], "fields": display_view(saved),
-            "text": _edit_text("edit_saved", lang)}
+            "text": _edit_text("edit_saved", lang), "free_text_notice": free_notice or ""}
 
 
 def request_more(tg_id, request_id, now):

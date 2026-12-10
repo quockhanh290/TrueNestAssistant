@@ -128,4 +128,5 @@ def create_from_app(tg_id, changes, now):
     until = rules.dt.datetime.fromtimestamp(float(request.get("expires_at") or stamp), rules.ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m")
     return {"ok": True, "request_id": rid, "lang": lang,
             "need": renter_stock.need_line(request, lang) if request else "",
-            "next_text": renter_text.get("saved_next", lang, until=until)}
+            "next_text": renter_text.get("saved_next", lang, until=until),
+            "free_text_notice": (verdict or {}).get("notice") or ""}

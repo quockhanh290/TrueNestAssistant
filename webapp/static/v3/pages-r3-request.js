@@ -437,7 +437,7 @@
         renderDone: function (res) {
           return '<section class="r3-state" data-create-done role="status"><span class="r3-state__i">' + ic('check', 'r3-ic--l', 32) + '</span>' +
             '<h2>' + esc(t.create_done_title) + '</h2>' + (res.need ? '<p class="r3-create-need">🏠 ' + esc(res.need) + '</p>' : '') +
-            '<p>' + esc(res.next_text || '') + '</p>' +
+            '<p>' + esc(res.next_text || '') + '</p>' + (res.free_text_notice ? '<p data-free-notice>' + esc(res.free_text_notice) + '</p>' : '') +
             '<button type="button" class="r3-btn r3-btn--soft" data-create-open="' + esc(res.request_id) + '">' + esc(t.create_open_btn) + ' ›</button></section>';
         },
         afterDone: function (res, body) {
@@ -798,9 +798,9 @@
           return false;
         },
         afterPaint: dress,
-        renderDone: function () {
+        renderDone: function (res) {
           return '<section class="r3-state" data-request-done role="status"><span class="r3-state__i">' + ic('check', 'r3-ic--l', 32) + '</span>' +
-            '<h2>' + esc(t.edit_saved) + '</h2></section>';
+            '<h2>' + esc(t.edit_saved) + '</h2>' + (res && res.free_text_notice ? '<p data-free-notice>' + esc(res.free_text_notice) + '</p>' : '') + '</section>';
         },
         doneButtons: function () { return {}; }
       });
