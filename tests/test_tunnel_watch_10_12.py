@@ -40,7 +40,7 @@ def test_one_replica_dead_public_ok_restarts_only_that_one_and_light_notice_once
     assert world["run"]() == "fail" and world["sent"] == [] and world["restarts"] == []
     assert world["run"]() == "degraded"
     assert world["restarts"] == [UB]
-    assert len(world["sent"]) == 1 and "bản b" in world["sent"][0] and "chờ Khanh duyệt" in world["sent"][0]
+    assert len(world["sent"]) == 1 and "bản b" in world["sent"][0] and "chờ Khanh duyệt" not in world["sent"][0]
     for _ in range(3):
         world["run"]()
     assert len(world["sent"]) == 1                      # same incident: no second message

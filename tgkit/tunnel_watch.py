@@ -48,10 +48,10 @@ DOWN_TEXT = ("🚨 Đường hầm {env} mất kết nối {fails} lần kiểm 
              "{action}")
 ACTION_RESTARTED = "Đã tự khởi động lại đường hầm ({unit})."
 ACTION_RESTART_FAILED = "Tự khởi động lại đường hầm ({unit}) không được: {error}. Cần vào VPS xem."
-# NEW light-notice texts, TEMPORARY: [CÂU TẠM, chờ Khanh duyệt] (TUNNELWATCH round 3).
-REPLICA_DOWN_TEXT = ("⚠️ [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} bản {label} hỏng ({reason}) {fails} lần kiểm liền; "
+# Light-notice texts approved verbatim by Khanh (TUNNELWATCH round 4, 10/12/2026).
+REPLICA_DOWN_TEXT = ("⚠️ Đường hầm {env} bản {label} hỏng ({reason}) {fails} lần kiểm liền; "
                      "mini app vẫn mở được qua bản còn lại.\n{action}")
-REPLICA_UP_TEXT = "✅ [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} bản {label} đã nối lại, đủ hai bản."
+REPLICA_UP_TEXT = "✅ Đường hầm {env} bản {label} đã nối lại, đủ hai bản."
 UP_TEXT = "✅ Đường hầm {env} đã nối lại: {base}"
 
 

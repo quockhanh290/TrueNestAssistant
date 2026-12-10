@@ -31,11 +31,11 @@ KEEP_DAYS = 14
 HIGH_PCT, LOW_PCT, RUNS_TO_ALERT = 80, 70, 2
 HEADER = "ts,scope,current_bytes,peak_bytes,high_events,psi_some_avg10"
 
-# [CÂU TẠM, chờ Khanh duyệt] (TUNNELWATCH round 2): placeholder wording, final text pending Khanh.
-HIGH_TEXT = ("⚠️ [CÂU TẠM, chờ Khanh duyệt] Bộ nhớ {env} đạt {pct}% ngưỡng ({cur} MB / {high} MB) {runs} lần kiểm liền.\n"
+# Texts approved verbatim by Khanh (TUNNELWATCH round 4, 10/12/2026).
+HIGH_TEXT = ("⚠️ Bộ nhớ {env} đạt {pct}% ngưỡng ({cur} MB / {high} MB) {runs} lần kiểm liền.\n"
              "Dịch vụ dùng nhiều nhất: {top}.\n"
              "Chạm ngưỡng thì hệ thống làm chậm cả nhóm {env}, đường hầm có thể ngạt và mini app không mở được.")
-OK_TEXT = "✅ [CÂU TẠM, chờ Khanh duyệt] Bộ nhớ {env} đã xuống {pct}% ngưỡng ({cur} MB / {high} MB)."
+OK_TEXT = "✅ Bộ nhớ {env} đã xuống {pct}% ngưỡng ({cur} MB / {high} MB)."
 
 
 def slice_dir(env, root=None):

@@ -214,7 +214,7 @@ trong khi các dịch vụ ~903M, `memory.events high` lên 61 triệu lần, đ
 `truenest.slice` High 3400M / Max 3700M (tổng trần con prod 2000 + staging 1400 + ops ~200 = 3600 ≤ 3700), prod giữ 1800/2000, `MemoryMin=64M`
 cho đường hầm và cho các slice cha (cgroup v2 chỉ tôn trọng MemoryMin của con nếu mọi slice cha cũng bảo vệ). `truenest-memwatch@<env>.timer`
 (5 phút, `install.sh` tự bật) ghi `/var/lib/truenest/<env>/logs/memwatch.csv` (ts, scope, current, peak, high_events, psi; giữ 14 ngày) cho slice và từng
-unit; slice ≥ 80% MemoryHigh 2 lượt liền thì 1 tin ops mỗi vụ, < 70% thì 1 tin hạ (CÂU TẠM, chờ Khanh duyệt, trong `tgkit/memwatch.py`).
+unit; slice ≥ 80% MemoryHigh 2 lượt liền thì 1 tin ops mỗi vụ, < 70% thì 1 tin hạ (câu Khanh duyệt nguyên văn 10/12, trong `tgkit/memwatch.py`).
 Sau ~48 giờ: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.memwatch --env staging summary`
 in MB/giờ từng unit; dương đều = nghi rò rỉ. RAM vật lý của VPS chưa kiểm: tổng trần chỉ là trần, không phải số dùng.
 
@@ -224,7 +224,7 @@ Cloudflare chia tải giữa hai bản nên một bản chết thì bản kia v�
 High 600M / Max 900M, không chung trần với bot/AI; mỗi unit MemoryMax 200M, MemoryMin 64M). Trần cha `truenest.slice` nâng lên High 4300M / Max 4600M
 (prod 2000 + staging 1400 + tunnel 900 + ops ~200 = 4500; RAM vật lý VPS chưa kiểm, đối chiếu `free -m` trước khi deploy).
 `tunnel_watch` kiểm TỪNG bản (`/ready`) + URL công khai: bản hỏng 2 lượt liền thì restart đúng bản đó; tin «sập» (đã duyệt) chỉ khi URL công khai hỏng 2 lượt;
-một bản hỏng mà URL vẫn tốt thì 1 tin nhẹ (CÂU TẠM, chờ Khanh duyệt) + 1 tin nối lại. `install.sh` tự cài mọi unit/slice, sinh sudoers cho cả hai bản,
+một bản hỏng mà URL vẫn tốt thì 1 tin nhẹ (câu Khanh duyệt nguyên văn 10/12) + 1 tin nối lại. `install.sh` tự cài mọi unit/slice, sinh sudoers cho cả hai bản,
 bật bản B khi bản A đã enable, và nếu bản A còn ở slice cũ thì đợi B sẵn sàng rồi restart A để chuyển nhóm (không mất dịch vụ).
 `truenest-embed@<env>`: MemoryHigh 450M / MemoryMax 550M (đo: đỉnh 363–432M, nghỉ 240M). Chạm Max thì cgroup SIGKILL, `Restart=on-failure` sau 30 giây;
 hàng đợi `photo_embed_queue` dùng hợp đồng thuê 120 giây (`db/photo_embeddings.claim`), nên bản chưa lưu được nhận lại khi hết thuê, không mất việc.
