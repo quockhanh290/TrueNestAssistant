@@ -9,7 +9,7 @@
 #   kill    SIGKILL mot ban luc 0:30 (systemd tu khoi dong lai sau RestartSec)
 #   restart systemctl restart mot ban luc 0:30 va luc 5:30
 # Trong luc do, CU MOI 1 GIAY goi tu NGOAI ca <URL>/v3/ va <URL>/api/health, dem so lan khac 200 va in phan bo header
-# X-Edge-Retry (co Worker EDGERETRY moi co header; khong co thi hien "-"). DAT = 0 lan khac 200 o moi lan (exit 0);
+# X-Edge-Retry (co Worker EDGERETRY moi co header; khong co thi hien "-"). DAT = 0 lan khac 200 o moi lan voi curl --max-time 30 (exit 0); do tre p50/p95/max + so lan cham (> 3 s, > 10 s) chi bao rieng, khong tinh truot;
 # khong dat exit 1; khong chay duoc (ban chua san sang...) exit 2.
 # Chi dung toi hai unit duong ham cua <env> (truenest-tunnel-named-<env>.service va ...-b.service) va timer
 # truenest-tunnel-watch@<env> (tam dung de bo canh khong restart ban dang bi lam kho; bat lai khi xong).
@@ -66,16 +66,19 @@ cleanup() {
 trap 'cleanup; exit 130' INT TERM HUP
 trap cleanup EXIT
 
-probe() {  # probe <label> <path>: ghi "epoch label code x-edge-retry"
-  local code retry
-  code="$(curl -s -D "$HDR" -o /dev/null --max-time 5 -w '%{http_code}' "$URL$2" || true)"
+probe() {  # probe <label> <path>: ghi "epoch label code x-edge-retry time_total curl_rc errmsg"
+  # --max-time 30 (vong 7): Worker EDGERETRY co the thu lai toi 15,5 giay; 5 giay lam curl bo cuoc truoc Worker va dem "cham" thanh "loi".
+  local out code time rc retry err
+  out="$(curl -s -D "$HDR" -o /dev/null --max-time 30 -w '%{http_code} %{time_total} %{errormsg}' "$URL$2")"; rc=$?
+  code="${out%% *}"; out="${out#* }"; time="${out%% *}"; err="${out#* }"; [ "$err" = "$out" ] && err=""
+  err="$(printf '%s' "$err" | tr ' ' '_')"
   retry="$(tr -d '\r' < "$HDR" 2>/dev/null | awk -F': ' 'tolower($1)=="x-edge-retry"{print $2}' | tail -1)"
-  echo "$(date +%s) $1 ${code:-000} ${retry:--}" >> "$LOG"
+  echo "$(date +%s) $1 ${code:-000} ${retry:--} ${time:-0} $rc ${err:--}" >> "$LOG"
   : > "$HDR"
 }
 probe_loop() { while :; do probe v3 /v3/; probe health /api/health; sleep 1; done; }
 
-total_bad=0; summary=""
+total_bad=0; total_slow3=0; total_slow10=0; summary=""
 run_one() {  # run_one <mode> <n>
   local mode="$1" n="$2" unit port
   if [ $((n % 2)) -eq 1 ]; then unit="$UA"; port="$PA"; else unit="$UB"; port="$PB"; fi
@@ -109,7 +112,14 @@ run_one() {  # run_one <mode> <n>
   local N BAD
   N="$(wc -l < "$LOG")"; BAD="$(awk '$3!=200' "$LOG" | wc -l)"
   echo "   so lan goi: $N, khac 200: $BAD; phan bo X-Edge-Retry: $(awk '{c[$4]++} END{for(k in c) printf "%s=%d ", k, c[k]}' "$LOG")"
-  awk -v s="$start" '$3!=200 {print "   loi luc +" ($1-s) "s: " $2 " ma " $3 " (x-edge-retry " $4 ")"}' "$LOG" | head -20
+  awk -v s="$start" '$3!=200 {print "   LOI luc +" ($1-s) "s: " $2 " ma " $3 " (x-edge-retry " $4 ", " $5 "s" ($3=="000" ? ", curl rc=" $6 " " $7 : "") ")"}' "$LOG" | head -20
+  # Do tre (time_total): p50/p95/max va so lan cham. Cham KHONG tinh truot, chi bao rieng.
+  local SLOW3 SLOW10
+  SLOW3="$(awk '$5>3' "$LOG" | wc -l)"; SLOW10="$(awk '$5>10' "$LOG" | wc -l)"
+  awk '{print $5}' "$LOG" | sort -n | awk '{a[NR]=$1} END{if(NR){p50=a[int((NR+1)*0.50)]; p95=a[int(NR*0.95)>0?int(NR*0.95):1]; printf "   do tre: p50=%.2fs p95=%.2fs max=%.2fs", p50, p95, a[NR]}}'
+  echo "; > 3 giay: $SLOW3, > 10 giay: $SLOW10"
+  awk -v s="$start" '$3==200 && $5>3 {print "   CHAM luc +" ($1-s) "s: " $2 " ma " $3 " (x-edge-retry " $4 ", " $5 "s)"}' "$LOG" | head -20
+  total_slow3=$((total_slow3 + SLOW3)); total_slow10=$((total_slow10 + SLOW10))
   total_bad=$((total_bad + BAD)); summary="$summary $mode#$n:$BAD/$N"
   [ "$N" -gt 0 ]
 }
@@ -118,7 +128,7 @@ rc=0
 for m in $MODES; do
   for n in $(seq 1 "$RUNS"); do run_one "$m" "$n" || rc=2; done
 done
-echo "tong khac 200:$total_bad  (moi lan:$summary)"
+echo "tong khac 200:$total_bad  (moi lan:$summary); lan cham (khong tinh truot): > 3 giay $total_slow3, > 10 giay $total_slow10"
 if [ "$rc" = 0 ] && [ "$total_bad" -eq 0 ]; then echo "DAT"; exit 0; fi
 [ "$rc" = 2 ] && { echo "KHONG CHAY DUOC DAY DU"; exit 2; }
 echo "KHONG DAT"; exit 1
