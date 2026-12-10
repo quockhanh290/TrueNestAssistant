@@ -1,0 +1,490 @@
+{
+ "note": "Cham tay 60 bai (seed 11) tren phien ban rules v1; chi giu ma bai + nhan chu de, khong co van ban",
+ "posts": {
+  "29326380190348843": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2090921818292630": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2712406109261243": {
+   "fp": [],
+   "fn": [
+    "view"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2430014624503550": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1930946021325215": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "ask_location",
+    "ask_photos",
+    "floor",
+    "near_amenities",
+    "no_mold",
+    "washer",
+    "wifi",
+    "workspace"
+   ],
+   "not_request": false
+  },
+  "1545069377538938": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2286732915287700": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1616874550192054": {
+   "fp": [
+    "ask_location"
+   ],
+   "fn": [],
+   "unverifiable": [
+    "move_in",
+    "ask_photos"
+   ],
+   "not_request": false
+  },
+  "29356291590691036": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "contract",
+    "deposit",
+    "negotiable",
+    "ask_location",
+    "ask_photos"
+   ],
+   "not_request": false
+  },
+  "1929647294788421": {
+   "fp": [],
+   "fn": [
+    "negotiable",
+    "utilities"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1638066354739540": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2437755207062825": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1196353039496281": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1908713343548483": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2302010577093267": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1920847945668356": {
+   "fp": [],
+   "fn": [
+    "lease_term"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2690098538158667": {
+   "fp": [
+    "ask_location"
+   ],
+   "fn": [],
+   "unverifiable": [
+    "floor"
+   ],
+   "not_request": false
+  },
+  "1191086936689558": {
+   "fp": [
+    "ask_location"
+   ],
+   "fn": [],
+   "unverifiable": [
+    "ask_photos",
+    "kitchen",
+    "move_in",
+    "no_mold",
+    "no_noise_construction",
+    "quiet",
+    "utilities",
+    "washer",
+    "wifi"
+   ],
+   "not_request": false
+  },
+  "2433774470794232": {
+   "fp": [],
+   "fn": [
+    "ask_price"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2441440810027598": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2722776361557551": {
+   "fp": [],
+   "fn": [
+    "area_size"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1608148701064639": {
+   "fp": [
+    "move_in"
+   ],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2437002430471436": {
+   "fp": [],
+   "fn": [
+    "lease_term"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2219926352263440": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "furnished",
+    "kitchen",
+    "near_beach",
+    "no_mold",
+    "view",
+    "washer",
+    "ask_location",
+    "ask_photos"
+   ],
+   "not_request": false
+  },
+  "1943488080032620": {
+   "fp": [],
+   "fn": [
+    "lease_term"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1639353737944135": {
+   "fp": [
+    "foreigner"
+   ],
+   "fn": [],
+   "unverifiable": [
+    "lease_term",
+    "ask_photos"
+   ],
+   "not_request": false
+  },
+  "2317231532237838": {
+   "fp": [],
+   "fn": [
+    "furnished"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2721850641650123": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "29198279816487742": {
+   "fp": [],
+   "fn": [
+    "bathroom"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2693512147817306": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2311603356133989": {
+   "fp": [
+    "family_kids"
+   ],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2267550590539266": {
+   "fp": [],
+   "fn": [
+    "ask_price"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2306036816690643": {
+   "fp": [
+    "near_amenities"
+   ],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1189321736866078": {
+   "fp": [],
+   "fn": [
+    "ask_location"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1609820987564077": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2404687323702947": {
+   "fp": [
+    "washer"
+   ],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1617016990177810": {
+   "fp": [
+    "aircon"
+   ],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1620237219855787": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "ask_photos",
+    "contract",
+    "furnished",
+    "kitchen",
+    "light",
+    "mgmt_fee",
+    "near_school",
+    "negotiable",
+    "pool_gym",
+    "utilities",
+    "wifi"
+   ],
+   "not_request": false
+  },
+  "1545904570788752": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1606624284550414": {
+   "fp": [],
+   "fn": [
+    "furnished"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2792205611236432": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2703926876775833": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2301910973769894": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2720425125126008": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "lease_term"
+   ],
+   "not_request": false
+  },
+  "2415433422628337": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2716116798890174": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1934442077603887": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": true
+  },
+  "2723091704859350": {
+   "fp": [
+    "foreigner"
+   ],
+   "fn": [],
+   "unverifiable": [
+    "ask_photos",
+    "contract"
+   ],
+   "not_request": false
+  },
+  "2293785811249077": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1211488741316044": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1485273380185205": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": true
+  },
+  "1639426044603571": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "ask_photos",
+    "ask_price",
+    "no_mold",
+    "no_noise_construction",
+    "near_amenities",
+    "parking",
+    "utilities",
+    "view",
+    "washer"
+   ],
+   "not_request": false
+  },
+  "1520765269969349": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1539521768093699": {
+   "fp": [],
+   "fn": [
+    "move_in"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2723912611443926": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [
+    "ask_photos"
+   ],
+   "not_request": false
+  },
+  "1621851426361033": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2789460801510913": {
+   "fp": [],
+   "fn": [],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "2434720144032998": {
+   "fp": [],
+   "fn": [
+    "ask_price"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1927291904985571": {
+   "fp": [],
+   "fn": [
+    "lease_term",
+    "ask_location"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  },
+  "1220909217040663": {
+   "fp": [],
+   "fn": [
+    "ask_location"
+   ],
+   "unverifiable": [],
+   "not_request": false
+  }
+ }
+}
