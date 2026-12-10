@@ -325,8 +325,14 @@ def notice_due(uid):
 
 
 def bot_refusal_text(uid=None, lang="vi"):
-    """One short line (Khanh 05/12 lượt 2); the invite link is never in the text, only on join_markup()."""
-    return gt.text("BOT_REFUSE" if invite_link() else "BOT_REFUSE_NO_LINK", lang)
+    """One short line (Khanh 05/12 lượt 2); the invite link is never in the text, only on join_markup().
+    BOTLANG 09/12: with a uid the sentence goes through core.broker_lang.bt (the broker's own language, approved
+    English from the same groupgate_text table); without one, the given lang."""
+    key = "BOT_REFUSE" if invite_link() else "BOT_REFUSE_NO_LINK"
+    if uid is not None:
+        from core.broker_lang import bt
+        return bt(uid, gt.TEXTS[key]["vi"])
+    return gt.text(key, lang)
 
 
 def join_markup(lang="vi"):
@@ -374,8 +380,12 @@ def _warn_ops_no_group():
 # --- bot door -----------------------------------------------------------------------------------------------------
 
 def _lang(user):
-    """The broker bot speaks Vietnamese only (Khanh 08/12, same rule as TERMSLANG): Telegram's language_code is not used."""
-    return "vi"
+    """BOTLANG (Khanh 09/12 bỏ TERMSLANG): the language the broker chose in the mini app (brokers.ui_lang, default vi;
+    someone who never opened the app has no row -> vi). Telegram's language_code is still not used. Every text sent
+    with it goes to ONE person: the callback alert, the personal inline button, the refusal in his private chat (a
+    post in a group is answered privately, never in the group). JOIN_WELCOME has no approved English: it stays vi."""
+    from core.broker_lang import broker_lang
+    return broker_lang(getattr(user, "id", None))
 
 
 def pass_kwargs(bot):
@@ -392,10 +402,14 @@ def pass_kwargs(bot):
     return {}
 
 
-async def send_refusal(bot, uid, lang="vi"):
-    """Private refusal for bridge posts and background paths; rate-limited, never raises."""
+async def send_refusal(bot, uid, lang=None):
+    """Private refusal for bridge posts and background paths; rate-limited, never raises.
+    BOTLANG 09/12: no lang given -> the broker's own language (a private message to him)."""
     if not notice_due(uid):
         return False
+    if lang is None:
+        from types import SimpleNamespace
+        lang = _lang(SimpleNamespace(id=uid))
     try:
         await bot.send_message(chat_id=uid, text=bot_refusal_text(uid, lang),
                                reply_markup=join_markup(lang), **pass_kwargs(bot))

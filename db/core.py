@@ -763,6 +763,7 @@ def init_db(path=None):
         from . import group_status          # ADMINBROKERS round 3
         group_status.migrate(conn)
         _migrate_broker_area_code(conn)
+        _migrate_broker_ui_lang(conn)       # BOTLANG 09/12
         _migrate_area_levels(conn)
         _migrate_city(conn)
         _migrate_broker_notify_web(conn)
@@ -1568,6 +1569,55 @@ def _migrate_broker_last_seen_at(conn):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
     if "last_seen_at" not in cols:
         conn.execute("ALTER TABLE brokers ADD COLUMN last_seen_at REAL")
+
+
+UI_LANGS = ("vi", "en")
+
+
+def _migrate_broker_ui_lang(conn):
+    """BOTLANG (Khanh 09/12): the mini app language the broker chose (Cài đặt › Ngôn ngữ); the broker bot speaks it.
+    Default 'vi'. Never filled from Telegram's language_code. Idempotent: only adds the column."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if cols and "ui_lang" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN ui_lang TEXT NOT NULL DEFAULT 'vi'")
+
+
+def normalize_ui_lang(value):
+    """'en' stays 'en'; anything else (None, '', 'fr', 1...) is 'vi'."""
+    return "en" if value == "en" else "vi"
+
+
+def get_broker_ui_lang(broker_id, path=None):
+    """'vi' | 'en' for one broker; 'vi' for an unknown broker or a bad id. Callers in the bot use
+    core.broker_lang.broker_lang (cached) rather than this."""
+    try:
+        broker_id = int(broker_id)
+    except (TypeError, ValueError):
+        return "vi"
+    with closing(connect(path)) as conn:
+        _migrate_broker_ui_lang(conn)
+        row = conn.execute("SELECT ui_lang FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
+    return normalize_ui_lang(row[0] if row else None)
+
+
+def set_broker_ui_lang(broker_id, lang, path=None):
+    """Save the broker's UI language. Only 'vi' / 'en' are accepted (ValueError otherwise). Returns True when the
+    stored value changed. Clears the bot-side cache (core.broker_lang) for this broker."""
+    if lang not in UI_LANGS:
+        raise ValueError("bad ui_lang")
+    broker_id = int(broker_id)
+    with closing(connect(path)) as conn:
+        _migrate_broker_ui_lang(conn)
+        cur = conn.execute("UPDATE brokers SET ui_lang = ? WHERE user_id = ? AND ui_lang IS NOT ?",
+                           (lang, broker_id, lang))
+        conn.commit()
+        changed = cur.rowcount > 0
+    try:
+        from core import broker_lang as _bl
+        _bl.forget(broker_id)
+    except Exception:  # noqa: BLE001 - the cache is short-lived anyway
+        log.debug("ui_lang cache clear failed", exc_info=True)
+    return changed
 
 
 def _migrate_broker_area_code(conn):
