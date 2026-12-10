@@ -4,8 +4,9 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 
-# Route staging: bat ngay. Route prod: de TAT (comment) cho toi khi cat chuyen app.truenest.vn; bo dau # khi cat chuyen roi deploy lai.
+# Bat ca staging va prod (Khanh 10/12): app.truenest.vn chua co DNS/duong ham luc cai (prod chua cat chuyen),
+# route nam san, tu co hieu luc khi ban ghi DNS proxied cua app.truenest.vn duoc tao. Cong HA chay lai tren prod sau cat chuyen.
 routes = [
   { pattern = "staging.truenest.vn/*", zone_name = "truenest.vn" },
-  # { pattern = "app.truenest.vn/*", zone_name = "truenest.vn" },
+  { pattern = "app.truenest.vn/*", zone_name = "truenest.vn" },
 ]

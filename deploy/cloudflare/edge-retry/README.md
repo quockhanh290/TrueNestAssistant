@@ -11,7 +11,7 @@ Cloudflare Worker thu lai o bien de nguoi dung khong thay loi 5-10 giay khi duon
   prefers-color-scheme, nut Thu lai + tu thu lai sau 20 giay, telegram-web-app.js ready()/expand()) ma 503 + Retry-After 15 + no-store;
   `/api/...` -> `{"error":"service_unavailable","retry":true}` 503 (retry:false cho lenh ghi khong co key). JSON that cua may chu di thang.
   CAU CHU CUA TRANG la CAU TAM cho Khanh duyet (TEXTS trong edgepage.js). Anh duyet: `ui/mock-edgepage-2026-12-10/`.
-- `wrangler.toml`: route `staging.truenest.vn/*` bat; `app.truenest.vn/*` de TAT (bo dau `#` khi cat chuyen prod roi deploy lai).
+- `wrangler.toml`: route `staging.truenest.vn/*` va `app.truenest.vn/*` deu bat (Khanh 10/12). Route prod co hieu luc khi DNS proxied cua app.truenest.vn ton tai; sau cat chuyen chay cong HA voi `--env prod`.
   Gia dinh zone la `truenest.vn`: sai thi sua `zone_name`.
 - `worker.test.mjs`: test Node (khong goi mang): `node --test worker.test.mjs`; pytest bao boc o `tests/test_edge_retry_10_12.py`.
 
