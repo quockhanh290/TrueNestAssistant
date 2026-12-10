@@ -51,6 +51,7 @@ HARNESS = r'''
 const fs = require('fs'), vm = require('vm');
 const plan = JSON.parse(process.argv[2]);
 let calls = [];
+Object.defineProperty(globalThis, 'navigator', {value: {onLine: true}, configurable: true});
 global.window = { crypto:{getRandomValues(a){return a}, randomUUID(){return 'k'}},
   TrueNestPlatform:{authParams(){return null}, initData(){return 'sig'}},
   setTimeout(fn){ fn(); } };
@@ -98,11 +99,11 @@ def test_server_json_502_is_a_real_answer_not_retried():
 
 
 def test_get_network_error_retries_twice_then_reports_but_writes_report_at_once():
-    """EDGERETRY 10/12 (thay luật cũ «lỗi mạng báo ngay»): GET thử lại 5 lần (1+2+3+4+5 = 15 s); lệnh ghi vẫn báo ngay."""
+    """EDGERETRY 10/12 (thay luật cũ «lỗi mạng báo ngay»): GET thử lại 1 lần (1 s); 502/530 thì 15 s; lệnh ghi vẫn báo ngay."""
     got = run_js("get", ["net", [200, '{"groups":[]}']])
     assert got["ok"] and got["calls"] == 2
     got = run_js("get", ["net"])
-    assert (got["ok"], got["calls"], got["status"]) == (False, 6, 0)
+    assert (got["ok"], got["calls"], got["status"]) == (False, 2, 0)      # 1 lan thu lai (1 s) roi bao loi
     got = run_js("reset", ["net", OK])
     assert (got["ok"], got["calls"], got["status"]) == (False, 1, 0)
 

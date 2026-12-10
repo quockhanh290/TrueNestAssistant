@@ -236,7 +236,7 @@ def test_state_loading_shows_skeleton_no_buttons(world):
 
 
 def test_state_network_error_has_retry_and_hides_config(world):
-    p = open_post(world, mode="error")
+    p = open_post(world, mode="error", settle=1600)   # EDGERETRY vong 8: GET loi mang thu lai 1 lan sau 1 s
     try:
         assert ev(p, "return vis(document.querySelector('[data-body] [role=alert]'));")
         assert "Thử lại" in p.inner_text("[data-body]")
