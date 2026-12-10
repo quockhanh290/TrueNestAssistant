@@ -1405,7 +1405,7 @@
   "en": "Renter profile: until the renter deletes it."
  },
  "dk.112": {
-  "vi": "Tài khoản môi giới, căn, khách, giao dịch: lưu trong thời gian tài khoản còn hoạt động và xóa trong vòng <span class=\"num\">20</span> ngày dương lịch kể từ khi có yêu cầu. Bản ghi giao dịch và phí: 5 năm kể từ ngày giao dịch.",
+  "vi": "Tài khoản môi giới, căn, khách, lịch xem: lưu trong thời gian tài khoản còn hoạt động và xóa trong vòng <span class=\"num\">20</span> ngày dương lịch kể từ khi có yêu cầu. Bản ghi giao dịch và phí: 5 năm kể từ ngày giao dịch.",
   "en": "Agent accounts, listings, clients, transactions: kept while the account is active and deleted within <span class=\"num\">20</span> calendar days of a request. Transaction and fee records: 5 years from the transaction date."
  },
  "dk.113": {
@@ -1569,7 +1569,7 @@
   "en": "* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days."
  },
  "dk.125": {
-  "vi": "Danh mục cho thuê của TrueNest",
+  "vi": "Quyền sử dụng nội dung",
   "en": "TrueNest rental catalogue"
  },
  "dk.126": {

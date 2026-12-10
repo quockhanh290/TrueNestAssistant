@@ -108,7 +108,7 @@ khả năng vẫn phải nộp].
 | Đặt lịch qua trang giới thiệu căn | xóa 90 ngày sau khi đường dẫn hết hạn |
 | Hồ sơ người thuê | đến khi người thuê xóa |
 | Tài khoản môi giới, căn, khách, lịch xem | khi tài khoản còn hoạt động; xóa trong 20 ngày kể từ khi có yêu cầu |
-| Bản ghi giao dịch và phí | 5 năm kể từ ngày giao dịch [LUẬT SƯ chốt số năm theo luật kế toán/thuế] |
+| Bản ghi giao dịch và phí | 5 năm kể từ ngày giao dịch |
 | Tài khoản không hoạt động 24 tháng | báo trước qua Daisy hoặc Ember, rồi xóa |
 | Bản ghi đồng ý | trong thời gian lưu dữ liệu liên quan |
 
