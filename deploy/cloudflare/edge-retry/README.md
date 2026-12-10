@@ -6,6 +6,11 @@ Cloudflare Worker thu lai o bien de nguoi dung khong thay loi 5-10 giay khi duon
   chi thu lai khi 530 (Cloudflare khong noi duoc duong ham: yeu cau chua toi may chu) hoac loi ket noi, HOAC co `Idempotency-Key`
   (may chu nho key 24 gio). Than duoc dem lai nguyen byte (chu ky webhook Telegram/Meta khong doi); than > 1 MB hoac chunked (anh
   tai len) khong dem, gui mot lan. Them `X-Edge-Retry: n`. Khong cache, khong doi header bao mat. WebSocket chuyen thang.
+- `edgepage.js` (EDGEPAGE): thu het 6 lan van loi (5xx Cloudflare khong co than JSON cua app, hoac loi fetch) thi tra man bao TrueNest:
+  yeu cau HTML -> trang tu chua (CSS noi tuyen, phong he thong, vi/en theo `?lang=` roi Accept-Language, mau bo `cl` sang/toi theo
+  prefers-color-scheme, nut Thu lai + tu thu lai sau 20 giay, telegram-web-app.js ready()/expand()) ma 503 + Retry-After 15 + no-store;
+  `/api/...` -> `{"error":"service_unavailable","retry":true}` 503 (retry:false cho lenh ghi khong co key). JSON that cua may chu di thang.
+  CAU CHU CUA TRANG la CAU TAM cho Khanh duyet (TEXTS trong edgepage.js). Anh duyet: `ui/mock-edgepage-2026-12-10/`.
 - `wrangler.toml`: route `staging.truenest.vn/*` bat; `app.truenest.vn/*` de TAT (bo dau `#` khi cat chuyen prod roi deploy lai).
   Gia dinh zone la `truenest.vn`: sai thi sua `zone_name`.
 - `worker.test.mjs`: test Node (khong goi mang): `node --test worker.test.mjs`; pytest bao boc o `tests/test_edge_retry_10_12.py`.

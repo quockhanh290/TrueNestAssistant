@@ -9,10 +9,15 @@
 //    hoac khong co Content-Length (anh tai len, chunked) thi KHONG dem: gui mot lan, khong thu lai (dem anh lon ton bo nho Worker).
 //  - Them header X-Edge-Retry: <so lan da thu lai> vao phan hoi de do. Khong cache gi, khong doi header bao mat cua may chu.
 //  - WebSocket / Upgrade: chuyen thang, khong thu lai.
+//  - EDGEPAGE: thu het van loi (5xx kieu Cloudflare khong co than JSON cua app, hoac loi fetch) thi tra man bao cua TrueNest thay trang loi
+//    Cloudflare: yeu cau HTML -> trang tu chua (edgepage.js) ma 503 + Retry-After; /api/... -> JSON {"error":"service_unavailable","retry":true}.
+//    Phan hoi JSON that cua may chu (vd 502 bill_send_failed) di thang, khong bi thay.
 // Logic thuan (khong goi mang) nam o handle(); Node test chay no voi fetch gia (worker.test.mjs).
 
 // 0,5+1+2+3+4+5 = 15,5 giay cho + thoi gian tung lan: phu >= 15 giay. Cong HA do Cloudflare mat 5-10 giay moi bo ket noi cua ban bi treo;
 // cua so 6,5 giay cu ngan hon do. Khanh yeu cau 0 loi (10/12), nen lay ~2 lan cua so do cho du bien an toan.
+import { pickLang, htmlResponse, jsonResponse } from "./edgepage.js";
+
 export const RETRY_DELAYS_MS = [500, 1000, 2000, 3000, 4000, 5000];
 export const MAX_BODY_BYTES = 1024 * 1024;
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
@@ -60,9 +65,9 @@ export async function handle(request, fetchFn = fetch, sleepFn = (ms) => new Pro
   if (!bufferable) {
     // Than lon/chunked: mot lan duy nhat. Loi fetch tra 502 tu Worker de nguoi dung thay trang loi that.
     try {
-      return withRetryHeader(await fetchFn(request), 0);
+      return branded(request, await fetchFn(request), 0, hasKey);
     } catch (error) {
-      return failure(0);
+      return branded(request, undefined, 0, hasKey);
     }
   }
   const make = () => new Request(request.url, {
@@ -80,7 +85,7 @@ export async function handle(request, fetchFn = fetch, sleepFn = (ms) => new Pro
     }
     const last = attempt >= delays.length;
     if (!wantsRetry(method, hasKey, outcome) || last) {
-      return response ? withRetryHeader(response, attempt) : failure(attempt);
+      return branded(request, response, attempt, hasKey);
     }
     if (response && response.body) { try { await response.body.cancel(); } catch (e) { /* bo than lan hong */ } }
     await sleepFn(delays[attempt]);
@@ -88,8 +93,28 @@ export async function handle(request, fetchFn = fetch, sleepFn = (ms) => new Pro
   }
 }
 
-function failure(n) {
-  return new Response("Edge retry: origin unreachable", { status: 502, headers: { "X-Edge-Retry": String(n), "Content-Type": "text/plain" } });
+function isJson(response) {
+  return (response.headers.get("Content-Type") || "").toLowerCase().includes("json");
+}
+
+// Quyet dinh phan hoi cuoi cung sau khi het luot thu lai.
+function branded(request, response, attempt, hasKey) {
+  const failed = !response || (isRetryableStatus(response.status) && !isJson(response));
+  if (!failed) return withRetryHeader(response, attempt);
+  const url = new URL(request.url);
+  const method = request.method.toUpperCase();
+  const accept = request.headers.get("Accept") || "";
+  if (url.pathname.startsWith("/api/")) {
+    if (response && response.body) response.body.cancel().catch(() => {});
+    return jsonResponse(attempt, SAFE_METHODS.has(method) || hasKey);
+  }
+  if (accept.toLowerCase().includes("text/html")) {
+    if (response && response.body) response.body.cancel().catch(() => {});
+    return htmlResponse(pickLang(request.url, request.headers.get("Accept-Language")), attempt);
+  }
+  // Tai nguyen khac (js, css, anh, webhook): giu nguyen ket qua goc; neu khong co ket qua thi 503 van ban ngan.
+  if (response) return withRetryHeader(response, attempt);
+  return new Response("Service unavailable", { status: 503, headers: { "Content-Type": "text/plain", "Retry-After": "15", "X-Edge-Retry": String(attempt) } });
 }
 
 export default { fetch: (request) => handle(request) };
