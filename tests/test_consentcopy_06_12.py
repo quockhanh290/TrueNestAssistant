@@ -23,9 +23,9 @@ CHK2_EN = "I agree that TrueNest processes my personal data under the Privacy po
 SUM_VI = ("Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude "
           "(Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ "
           "thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.")
-SUM_EN = ("To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I "
+SUM_EN = ("To post listings and find clients for you, I keep your name, phone, and the messages and photos you send, and I "
           "use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address are not shown on the "
-          "TrueNest rental catalogue. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.")
+          "TrueNest public rental catalogue. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.")
 PAIRS = [(CHK1_VI, CHK1_EN), (CHK2_VI, CHK2_EN), (SUM_VI, SUM_EN)]
 OLD = ["gồm phí giới thiệu khách {rate} hoa hồng.", "gồm việc chuyển dữ liệu ra nước ngoài nêu trong đó",
        "không hiện trên trang công khai", "including the transfers abroad it describes",

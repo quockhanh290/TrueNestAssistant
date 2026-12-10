@@ -102,7 +102,7 @@ TrueNest prepares and keeps a cross-border transfer impact assessment as the law
 | Bookings through a listing page | deleted 90 days after the link expires |
 | Renter profile | until the renter deletes it |
 | Agent account, listings, clients, viewings | while the account is active; deleted within 20 days of a request |
-| Deal and fee records | 5 years from the deal |
+| Transaction and fee records | 5 years from the transaction date |
 | Accounts inactive for 24 months | we warn you through Daisy or Ember, then delete |
 | Consent records | as long as the related data |
 

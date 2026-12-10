@@ -2256,7 +2256,7 @@ window.TrueNestI18nEN = {
  "Đến {hi} tr/tháng": "Up to {hi}M/month",
  "Đề xuất căn": "Propose listings",
  "Đề xuất nhận được": "Offers received",
- "Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.": "To post homes and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address are not shown on the TrueNest rental catalogue. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.",
+ "Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.": "To post listings and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Your phone and detailed address are not shown on the TrueNest public rental catalogue. You can see, correct, delete or withdraw consent any time via hotro@truenest.vn.",
  "Để nhận khách TrueNest, __ADDRESS__ xem và đồng ý điều khoản (1 phút).": "To receive TrueNest clients, review and accept the terms (1 minute).",
  "Để sau": "Later",
  "Để sau lúc {hhmm}": "Later · {hhmm}",
