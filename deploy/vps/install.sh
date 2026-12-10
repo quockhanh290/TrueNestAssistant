@@ -82,6 +82,7 @@ TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
   # TUNNELWATCH 10/12: bo canh duong ham (user truenest) chi duoc restart DUNG hai unit duong ham co ten, khong tham so khac
   for t in staging prod; do
     printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl restart truenest-tunnel-named-%s.service\n' "$t"
+    printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl restart truenest-tunnel-named-%s-b.service\n' "$t"
   done
 } >"$TMP"
 cat "$TMP"
@@ -104,6 +105,23 @@ echo "== 8. canh duong ham co ten (TUNNELWATCH 10/12, ngoai le enable thu hai)"
 for e in prod staging; do
   if [ -f "$TN_ETC/cloudflared-$e.token" ] && [ -f "$TN_ETC/$e.env" ] && systemctl is-enabled "truenest-web@$e.service" >/dev/null 2>&1; then
     run systemctl enable --now "truenest-tunnel-watch@$e.timer"
+    # vong 3: ban B song song (cung token); chi bat khi ban A da enable (set-tunnel-token.ps1 bat ban A)
+    if systemctl is-enabled "truenest-tunnel-named-$e.service" >/dev/null 2>&1; then
+      run systemctl enable --now "truenest-tunnel-named-$e-b.service"
+      # Ban A cu van nam slice cu cho toi khi restart: cho ban B san sang (/ready, toi da 60 giay) roi moi restart A -> khong mat dich vu
+      if [ "$DRY" != 1 ] && [ "$(systemctl show -p Slice --value "truenest-tunnel-named-$e.service")" != "truenest-tunnel-a.slice" ]; then
+        pb=20253; [ "$e" = prod ] && pb=20254
+        for _ in $(seq 1 30); do
+          curl -s --max-time 2 "http://127.0.0.1:$pb/ready" | grep -Eq '"readyConnections":[1-9]' && break
+          sleep 2
+        done
+        if curl -s --max-time 2 "http://127.0.0.1:$pb/ready" | grep -Eq '"readyConnections":[1-9]'; then
+          systemctl restart "truenest-tunnel-named-$e.service"
+        else
+          echo "   $e: ban B chua san sang -> KHONG restart ban A (van o slice cu), bao dieu phoi"
+        fi
+      fi
+    fi
   else
     echo "   $e: thieu token duong ham / $e.env / web@$e chua enable -> khong bat truenest-tunnel-watch@$e.timer"
   fi

@@ -18,8 +18,10 @@ ExecStart=/opt/truenest/embed-venv/bin/python -m media.embed_service
 Restart=on-failure
 RestartSec=30
 TimeoutStopSec=20
-MemoryMax=600M
-MemoryHigh=550M
+# Do (10/12): dinh 363-432M, nghi 240M. Cham Max thi cgroup SIGKILL -> Restart=on-failure sau 30 giay; hang doi photo_embed_queue
+# la hop dong thue 120 giay (db/photo_embeddings.claim), ban chua luu se duoc nhan lai khi het thue, khong mat viec.
+MemoryMax=550M
+MemoryHigh=450M
 CPUQuota=100%
 CPUWeight=20
 Nice=10

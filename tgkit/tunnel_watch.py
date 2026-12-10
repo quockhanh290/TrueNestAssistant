@@ -5,14 +5,15 @@
 Why: on 09/12 the staging cloudflared process stayed "active" for hours with zero connections (HTTP 530
 from outside). systemd saw a live process, so no OnFailure alert; the local health check only calls
 127.0.0.1; truenest-public-check@ was never enabled by any script. This check looks at the tunnel itself:
-1. http://127.0.0.1:<metrics>/ready must report readyConnections >= 1;
+Since round 3 every env runs TWO replicas of the tunnel (same token, different cgroups, metrics ports
+20251/20253 staging, 20252/20254 prod), so Cloudflare keeps serving while one replica is dead. Each run:
+1. every replica: http://127.0.0.1:<metrics>/ready must report readyConnections >= 1;
 2. WEBAPP_URL + /api/health must answer 200 from the public internet (short timeout).
-Either one failing = a bad run. Two bad runs in a row (the single-failure case stays silent):
-- restart the tunnel unit (sudo -n systemctl restart <unit>; the unit has TimeoutStopSec=10),
-  again every RESTART_EVERY further bad runs while it stays down;
-- exactly ONE ops message per incident (marker file in OPS_ALERT_DIR via admin_notify.incident);
-- first good run afterwards: exactly one "reconnected" message (admin_notify.resolve), same
-  incident/resolve pair the other ops checks use.
+A replica that is bad 2 runs in a row is restarted ALONE (again every RESTART_EVERY further bad runs).
+- "down" incident (approved text, ONE message per incident) only when the PUBLIC URL fails 2 runs in a row
+  (with no https URL: when every replica is bad); first good run afterwards -> one "reconnected" message;
+- one replica bad 2 runs while the public URL is fine -> ONE light notice per replica incident
+  (+ one recovery notice). Same incident/resolve pair the other ops checks use.
 """
 from __future__ import annotations
 
@@ -32,10 +33,12 @@ RESTART_EVERY = 5          # after the first restart, retry every 5th further ba
 READY_TIMEOUT = 3.0
 PUBLIC_TIMEOUT = 8.0
 
-# env -> (metrics port, tunnel unit). Ports match --metrics in the unit files (quick tunnel 20250).
+# env -> [(label, metrics port, systemd unit)]. Ports match --metrics in the unit files (quick tunnel 20250).
 TUNNELS = {
-    "staging": (20251, "truenest-tunnel-named-staging.service"),
-    "prod": (20252, "truenest-tunnel-named-prod.service"),
+    "staging": [("a", 20251, "truenest-tunnel-named-staging.service"),
+                ("b", 20253, "truenest-tunnel-named-staging-b.service")],
+    "prod": [("a", 20252, "truenest-tunnel-named-prod.service"),
+             ("b", 20254, "truenest-tunnel-named-prod-b.service")],
 }
 
 # Texts approved verbatim by Khanh (TUNNELWATCH round 2, 10/12/2026).
@@ -45,6 +48,10 @@ DOWN_TEXT = ("🚨 Đường hầm {env} mất kết nối {fails} lần kiểm 
              "{action}")
 ACTION_RESTARTED = "Đã tự khởi động lại đường hầm ({unit})."
 ACTION_RESTART_FAILED = "Tự khởi động lại đường hầm ({unit}) không được: {error}. Cần vào VPS xem."
+# NEW light-notice texts, TEMPORARY: [CÂU TẠM, chờ Khanh duyệt] (TUNNELWATCH round 3).
+REPLICA_DOWN_TEXT = ("⚠️ [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} bản {label} hỏng ({reason}) {fails} lần kiểm liền; "
+                     "mini app vẫn mở được qua bản còn lại.\n{action}")
+REPLICA_UP_TEXT = "✅ [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} bản {label} đã nối lại, đủ hai bản."
 UP_TEXT = "✅ Đường hầm {env} đã nối lại: {base}"
 
 
@@ -105,58 +112,94 @@ def restart_unit(unit):
     return "" if proc.returncode == 0 else (proc.stderr or proc.stdout or f"mã {proc.returncode}").strip()[:200]
 
 
-def check(env, base_url, port, unit, *, ready=probe_ready, public=probe_public, restart=restart_unit):
-    """One run; returns 'ok', 'fail' (bad, below the threshold) or 'down' (acted)."""
-    base = (base_url or "").strip().strip('"').rstrip("/")
-    reasons = []
-    why = ready(port)
-    if why:
-        reasons.append(why)
-    if base.startswith("https://"):
-        why = public(base + HEALTH_PATH)
-        if why:
-            reasons.append(why)
-    key = f"tunnel-down:{env}"
-    counter = _state(env, "fails")
-    if not reasons:
-        try:
-            counter.unlink()
-        except FileNotFoundError:
-            pass
-        admin_notify.resolve(key, UP_TEXT.format(env=env, base=base or unit))
-        return "ok"
+def _bump(path):
     try:
-        fails = int(_read(counter) or 0) + 1
+        n = int(_read(path) or 0) + 1
     except ValueError:
-        fails = 1
-    _write(counter, str(fails))
-    if fails < FAILS_TO_ACT:
-        return "fail"
-    first = fails == FAILS_TO_ACT
-    if first or (fails - FAILS_TO_ACT) % RESTART_EVERY == 0:
-        error = restart(unit)
-        action = (ACTION_RESTART_FAILED.format(unit=unit, error=error) if error
-                  else ACTION_RESTARTED.format(unit=unit))
+        n = 1
+    _write(path, str(n))
+    return n
+
+
+def _clear(path):
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _due(n):
+    """True on the 2nd bad run and every RESTART_EVERY-th after it."""
+    return n >= FAILS_TO_ACT and (n - FAILS_TO_ACT) % RESTART_EVERY == 0
+
+
+def check(env, base_url, replicas, *, ready=probe_ready, public=probe_public, restart=restart_unit):
+    """One run over all replicas [(label, port, unit)]; returns 'ok', 'fail', 'degraded' or 'down'."""
+    base = (base_url or "").strip().strip('"').rstrip("/")
+    reasons = {label: ready(port) for label, port, _unit in replicas}
+    bad = [label for label in reasons if reasons[label]]
+    pub = public(base + HEALTH_PATH) if base.startswith("https://") else ""
+    has_url = base.startswith("https://")
+    restarted, errors, counts = [], [], {}
+    for label, _port, unit in replicas:
+        counter = _state(env, f"fails-{label}")
+        if not reasons[label]:
+            _clear(counter)
+            continue
+        counts[label] = _bump(counter)
+        if _due(counts[label]):
+            error = restart(unit)
+            (errors.append((unit, error)) if error else restarted.append(unit))
+    down_reasons = [pub] if pub else []
+    if not has_url and replicas and len(bad) == len(replicas):
+        down_reasons = [reasons[label] for label in bad]
+    key = f"tunnel-down:{env}"
+    pub_counter = _state(env, "pubfails")
+    result = "ok"
+    if down_reasons:
+        n = _bump(pub_counter)
+        if n >= FAILS_TO_ACT:
+            if not bad and _due(n):                  # public fails although every replica looks ready: bounce one, alternating
+                label, _port, unit = replicas[((n - FAILS_TO_ACT) // RESTART_EVERY) % len(replicas)]
+                error = restart(unit)
+                (errors.append((unit, error)) if error else restarted.append(unit))
+            action = " ".join(
+                ([ACTION_RESTARTED.format(unit=", ".join(restarted))] if restarted else [])
+                + ([ACTION_RESTART_FAILED.format(unit=", ".join(u for u, _e in errors), error="; ".join(e for _u, e in errors))]
+                   if errors else []))
+            admin_notify.incident(key, DOWN_TEXT.format(env=env, fails=n, reason="; ".join(down_reasons),
+                                                        base=base or env, action=action).rstrip())
+            result = "down"
+        else:
+            result = "fail"
     else:
-        action = ""
-    # incident() sends only when the marker is new: the same incident never produces a second message.
-    admin_notify.incident(key, DOWN_TEXT.format(env=env, fails=fails, reason="; ".join(reasons),
-                                                base=base or unit, action=action).rstrip())
-    return "down"
+        _clear(pub_counter)
+        admin_notify.resolve(key, UP_TEXT.format(env=env, base=base or env))
+    for label, _port, unit in replicas:
+        rkey = f"tunnel-replica-{env}-{label}"
+        if reasons[label]:
+            if result != "down" and counts.get(label, 0) >= FAILS_TO_ACT:
+                action = ACTION_RESTARTED.format(unit=unit) if any(r == unit for r in restarted) else ""
+                admin_notify.incident(rkey, REPLICA_DOWN_TEXT.format(
+                    env=env, label=label, reason=reasons[label], fails=counts[label], action=action).rstrip())
+                if result == "ok":
+                    result = "degraded"
+            elif result == "ok":
+                result = "fail"
+        else:
+            admin_notify.resolve(rkey, REPLICA_UP_TEXT.format(env=env, label=label))
+    return result
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--env", default=os.environ.get("TRUENEST_ENV") or "staging")
-    p.add_argument("--port", type=int, default=0, help="cloudflared --metrics port (default per env)")
-    p.add_argument("--unit", default="", help="tunnel systemd unit (default per env)")
     args = p.parse_args(argv)
-    default_port, default_unit = TUNNELS.get(args.env, (0, ""))
-    port, unit = args.port or default_port, args.unit or default_unit
-    if not port or not unit:
+    replicas = TUNNELS.get(args.env)
+    if not replicas:
         print(f"skip: no tunnel configured for env {args.env}")
         return 0
-    print(check(args.env, os.environ.get("WEBAPP_URL", ""), port, unit))
+    print(check(args.env, os.environ.get("WEBAPP_URL", ""), replicas))
     return 0
 
 

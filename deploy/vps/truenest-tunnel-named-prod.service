@@ -7,6 +7,7 @@
 # tep /etc/truenest/cloudflared-prod.token (640 root:truenest). Khong co tep thi unit khong chay.
 # Truoc cat chuyen web@prod chua chay -> https://app.truenest.vn/api/health tra 502 (ham noi, goc chua co) la dung.
 [Unit]
+# TUNNELWATCH vong 3: ban A. Ban B = truenest-tunnel-named-prod-b.service (cung token, nhom bo nho khac, cong metrics khac).
 Description=TrueNest prod named Cloudflare tunnel (app.truenest.vn)
 After=network-online.target truenest-web@prod.service
 Wants=network-online.target
@@ -17,7 +18,7 @@ ConditionPathExists=/etc/truenest/cloudflared-prod.token
 Type=simple
 User=truenest
 Group=truenest
-Slice=truenest-prod.slice
+Slice=truenest-tunnel-a.slice
 Environment=HOME=/opt/truenest
 # --metrics cong co dinh 20252 (quick tunnel 20250, ham staging 20251)
 ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --loglevel info --metrics 127.0.0.1:20252 run --token-file /etc/truenest/cloudflared-prod.token
@@ -29,7 +30,7 @@ StandardError=journal
 RestartSec=5
 # MemoryMin: 64M khong bi day trang ra khi slice cham MemoryHigh (09/12 staging ngat vi vay); can MemoryMin o slice cha (da dat).
 MemoryMin=64M
-MemoryMax=300M
+MemoryMax=200M
 TasksMax=300
 NoNewPrivileges=yes
 PrivateTmp=yes
