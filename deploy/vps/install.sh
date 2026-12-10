@@ -79,6 +79,10 @@ TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
   TN_REGISTRY="$REG" TN_PYTHON="$PY" "$SRC/opsctl" _registry | cut -f3 | while read -r u; do
     printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl start %s, /usr/bin/systemctl stop %s\n' "$u" "$u"
   done
+  # TUNNELWATCH 10/12: bo canh duong ham (user truenest) chi duoc restart DUNG hai unit duong ham co ten, khong tham so khac
+  for t in staging prod; do
+    printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl restart truenest-tunnel-named-%s.service\n' "$t"
+  done
 } >"$TMP"
 cat "$TMP"
 if command -v visudo >/dev/null; then visudo -cf "$TMP" >/dev/null && echo "visudo: cu phap OK" || { echo "visudo: LOI cu phap" >&2; exit 1; }; fi
@@ -93,6 +97,15 @@ for e in prod staging; do
     run systemctl enable --now "truenest-backup-local@$e.timer"
   else
     echo "   $e: chua co $e.env hoac DB -> khong bat truenest-backup-local@$e.timer"
+  fi
+done
+
+echo "== 8. canh duong ham co ten (TUNNELWATCH 10/12, ngoai le enable thu hai)"
+for e in prod staging; do
+  if [ -f "$TN_ETC/cloudflared-$e.token" ] && [ -f "$TN_ETC/$e.env" ] && systemctl is-enabled "truenest-web@$e.service" >/dev/null 2>&1; then
+    run systemctl enable --now "truenest-tunnel-watch@$e.timer"
+  else
+    echo "   $e: thieu token duong ham / $e.env / web@$e chua enable -> khong bat truenest-tunnel-watch@$e.timer"
   fi
 done
 

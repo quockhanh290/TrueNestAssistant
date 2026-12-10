@@ -195,6 +195,21 @@ Callback URL Meta: `https://staging.truenest.vn/wa-webhook`, đổi TRƯỚC `--
 `docs/ops/staging-domain-2026-12-03.md`. Từ đây `staging_tunnel_fix.sh` chỉ restart đường hầm có tên + web, không đổi URL;
 `tunnel_staging_sync.sh` không bao giờ ghi đè `WEBAPP_URL` khi nó không phải `*.trycloudflare.com`.
 
+**Bộ canh đường hầm có tên (TUNNELWATCH 10/12/2026):** `truenest-tunnel-watch@<env>.timer` (mỗi 2 phút) chạy
+`python -m tgkit.tunnel_watch --env <env>`: gọi `127.0.0.1:<metrics>/ready` (staging 20251, prod 20252; cần `readyConnections` ≥ 1)
+và `WEBAPP_URL/api/health` từ ngoài. Hỏng một trong hai 2 lượt liền thì `sudo -n systemctl restart truenest-tunnel-named-<env>`
+(thêm lần nữa mỗi 5 lượt hỏng, tức 10 phút, không báo thêm) và gửi ĐÚNG MỘT tin ops mỗi vụ; lượt tốt đầu tiên sau đó gửi một tin
+«đã nối lại» (cặp `admin_notify.incident/resolve` như các canh khác). Hỏng 1 lượt rồi khỏi thì im. Hai câu tin là câu TẠM, đánh dấu
+«chờ Khanh duyệt» trong `tgkit/tunnel_watch.py`. Unit đường hầm đã có `TimeoutStopSec=10`, `--loglevel info`, log ra journal.
+Nguyên nhân sự cố 09/12 không báo: systemd thấy tiến trình còn sống (không `OnFailure`), `truenest-alert-check@` chỉ gọi 127.0.0.1,
+còn `truenest-public-check@` chưa từng được bật bởi script nào (tin ops không đo đường hầm có tên). Bộ canh mới thay `public-check`
+cho env có đường hầm có tên; đừng bật cả hai (hai tin cho cùng một vụ).
+Cài: `install.sh` (deploy-staging.ps1 tự chạy khi unit đổi, kể cả tệp `truenest-tunnel-watch@.*`) chép unit, sinh một dòng sudoers
+chỉ cho restart đúng hai unit đường hầm, và tự `enable --now` timer cho env có `cloudflared-<env>.token` + `<env>.env` + `web@<env>` đã enable
+(prod chưa cắt chuyển nên chưa bật). Bật tay: `systemctl enable --now truenest-tunnel-watch@staging.timer` (prod: `@prod`, sau khi
+`web@prod` chạy, kẻo `/api/health` 502 làm restart đường hầm vô ích). Xem: `journalctl -u truenest-tunnel-watch@staging -n 20`.
+Kiểm sau cài (CHƯA kiểm trên VPS): `sudo -u truenest sudo -n systemctl restart --help` không hỏi mật khẩu; dòng sudoers trong `/etc/sudoers.d/truenest-ops`.
+
 **Đường hầm mini app staging (28/11, tạm tới khi có tên miền; thay bằng mục trên từ 03/12):** `truenest-tunnel-staging.service` (cloudflared quick
 tunnel, `Restart=always`, enabled, sống qua reboot) thay unit tạm `systemd-run` cũ; `truenest-tunnel-staging-sync.service`
 chạy `tunnel_staging_sync.sh` (từ 03/12 `install.sh` cài vào `/usr/local/sbin/truenest-tunnel-staging-sync`, root:root,

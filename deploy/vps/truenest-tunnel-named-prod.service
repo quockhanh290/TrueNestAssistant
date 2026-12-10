@@ -20,8 +20,12 @@ Group=truenest
 Slice=truenest-prod.slice
 Environment=HOME=/opt/truenest
 # --metrics cong co dinh 20252 (quick tunnel 20250, ham staging 20251)
-ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20252 run --token-file /etc/truenest/cloudflared-prod.token
+ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --loglevel info --metrics 127.0.0.1:20252 run --token-file /etc/truenest/cloudflared-prod.token
 Restart=always
+# TUNNELWATCH 10/12: 09/12 SIGTERM ke 90 giay roi SIGKILL; 10 giay la du, khong ket nua. Log ra journal de lan sau co dau vet.
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
 RestartSec=5
 MemoryMax=300M
 TasksMax=300

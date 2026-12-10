@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch the TrueNest named tunnel every two minutes (%i)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+Unit=truenest-tunnel-watch@%i.service
+
+[Install]
+WantedBy=timers.target
