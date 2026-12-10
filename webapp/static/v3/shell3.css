@@ -5,6 +5,7 @@ html[data-shell="wide"] #app>.dk-rail{grid-column:1;grid-row:1;display:flex;flex
 html[data-shell="wide"] .dk-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
 html[data-shell="wide"] .dk-mark{flex:none;display:block;width:36px;height:36px;color:var(--c-on-primary)}
 html[data-shell="wide"] .dk-mark .bm-bg{fill:var(--c-primary)}
+html[data-shell="wide"] a.dk-brand{text-decoration:none;color:inherit;cursor:pointer}
 html[data-shell="wide"] .dk-brand__t{display:flex;flex-direction:column;min-width:0}
 html[data-shell="wide"] .dk-brand__t b{font:600 15px/20px var(--f-body);color:var(--c-text)}
 html[data-shell="wide"] .dk-brand__t small{font:400 12px/16px var(--f-body);color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

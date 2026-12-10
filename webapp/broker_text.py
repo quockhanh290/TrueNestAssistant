@@ -172,6 +172,8 @@ EN = {
     # --- Nhóm 2: trang chính và Dashboard (Khanh duyệt 08/12: C1 Mon, 8 Dec · C2 Open requests · C3 Listings/Clients · C4 bản ngắn · C5 done) ---
     "Chào {name}": "Hi {name}",
     "Xin chào": "Hello",
+    "Trang cá nhân": "My page",   # HUBCHIP 10/12: Khanh duyệt cả hai
+    "Trang chính": "Home",   # MỚI 10/12: chưa có bản en Khanh duyệt, đề xuất tạm
     "Phí cần thanh toán": "Fees to pay",
     "{n} khoản quá hạn": "{n} overdue",
     "việc cần xử lý hôm nay": "to do today",

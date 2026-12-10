@@ -190,9 +190,10 @@
   }
   function bandHtml(p, d, quiet) {
     var words = String((p && p.name) || '').trim().split(/\s+/), first = String((p && p.first_name) || (d && d.first_name) || '').trim() || words[words.length - 1] || '';
-    var pl = d && d.pilot, chip = pl && pl.on ? '<a class="hs-fpill" href="' + U3.href('/trial') + '" data-go="/trial">' + esc(T('Dùng thử')) + ' <b>' + num(pl.done) + '/' + num(pl.total || 15) + '</b></a>' : '';
-    return '<div class="hs-band' + (quiet ? ' hs-band--quiet' : '') + '"><div class="hs-hrow">' + logoSvg() + '<b class="hs-word">TrueNest</b><span class="hs-date">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>' +
-      '<div class="hs-hrow hs-hrow--2"><h1 class="hs-greet">' + (first ? esc(T('Chào {name}', { name: first })) : esc(T('Xin chào'))) + '</h1>' + chip + '</div></div>';
+    /* HUBCHIP 10/12 (Khanh duyet): bo ngay va chip «Dung thu»; ben phai logo la chip cam «Trang ca nhan» mo /settings/kho. */
+    var chip = '<a class="hs-fpill hs-mypg" href="' + U3.href('/settings/kho') + '" data-go="/settings/kho">' + UI.ICON.shop(16) + '<span>' + esc(T('Trang cá nhân')) + '</span></a>';
+    return '<div class="hs-band' + (quiet ? ' hs-band--quiet' : '') + '"><div class="hs-hrow">' + logoSvg() + '<b class="hs-word">TrueNest</b>' + chip + '</div>' +
+      '<div class="hs-hrow hs-hrow--2"><h1 class="hs-greet">' + (first ? esc(T('Chào {name}', { name: first })) : esc(T('Xin chào'))) + '</h1></div></div>';
   }
   function airyClients(d) {
     return '<div class="tn-rows hs-lrs">' + (d.open_clients || []).slice(0, 2).map(function (c) { // display-only

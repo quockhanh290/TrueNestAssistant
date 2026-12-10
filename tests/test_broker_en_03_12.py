@@ -439,7 +439,7 @@ def _text(html):
 def test_hub_english_content_is_translated_not_just_empty(tmp_path, en_table):
     t = _text(render(tmp_path, "/", "data", en_table())["html"])
     # HUBSLIM 10/12: Hom nay thanh o, Khach can can 2 khach -> chi giu cac cau con tren trang chinh
-    for want in ("Hi Alex", "Tue, 8 Dec", "See all", "Fees to pay", "2 overdue", "Trial", "3/15", "Manage", "Viewings", "Listings",
+    for want in ("Hi Alex", "My page", "See all", "Fees to pay", "2 overdue", "Manage", "Viewings", "Listings",
                  "Clients", "Profile", "Free", "2 to confirm", "Accept the terms by"):
         assert want in t, "%r khong co trong: %s" % (want, t[:1500])
 
@@ -448,7 +448,7 @@ def test_hub_english_content_is_translated_not_just_empty(tmp_path, en_table):
 @pytest.mark.timeout(120)
 def test_hub_vietnamese_unchanged_by_new_fields(tmp_path, en_table):
     t = _text(render(tmp_path, "/", "data", en_table(), prefs={})["html"])
-    for want in ("Chào Alex", "Khách cần căn", "Quản lý căn", "Quản lý khách", "Dùng thử", "3/15"):   # HUBSLIM 10/12
+    for want in ("Chào Alex", "Khách cần căn", "Quản lý căn", "Quản lý khách", "Trang cá nhân"):   # HUBSLIM + HUBCHIP 10/12
         assert want in t, "%r khong co (tieng Viet): %s" % (want, t[:1500])
 
 

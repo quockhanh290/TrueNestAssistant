@@ -63,8 +63,11 @@
   function railHtml() {
     if (state.admin) return adminRailHtml();
     var name = profile.name || profile.first_name || 'Môi giới';
-    return '<div class="dk-brand">' + LOGO + '<span class="dk-brand__t"><b>TrueNest</b><small>' + UI.esc(name) + '</small></span></div>' +
-      '<nav class="dk-nav" aria-label="Điều hướng chính">' + navItems().map(function (item) {
+    /* HUBCHIP 10/12: logo bam duoc ve trang chinh; muc «Trang chinh» chi o rail (khong dua vao navItems cua trang chinh hep). */
+    var homeLabel = UI.T ? UI.T('Trang chính') : 'Trang chính';
+    var homeItem = { to: '/', icon: 'home', label: homeLabel };
+    return '<a class="dk-brand" data-go="/" href="#" aria-label="TrueNest">' + LOGO + '<span class="dk-brand__t"><b>TrueNest</b><small>' + UI.esc(name) + '</small></span></a>' +
+      '<nav class="dk-nav" aria-label="Điều hướng chính">' + [homeItem].concat(navItems()).map(function (item) {
         return '<a class="dk-rail__item" data-go="' + UI.esc(item.to) + '" href="#"' + (item.to === state.active ? ' aria-current="page"' : '') + '>' +
           '<span class="dk-rail__icon" aria-hidden="true">' + icon(item.icon, 20) + '</span><span class="dk-rail__label">' + UI.esc(item.label) + '</span>' +
           (item.val ? '<span class="dk-rail__val">' + UI.esc(item.val) + '</span>' : '') + '</a>';

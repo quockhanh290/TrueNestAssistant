@@ -136,7 +136,8 @@ def test_hub_tiles_follow_the_number_of_kinds(tmp_path, n):
         hidden = " · ".join("%d %s" % (i + 2, PART[k]) for i, k in enumerate(KINDS[:n]) if i >= 3 and k in PART)
         assert hidden in html, hidden
     assert html.count('class="hs-lr"') == 2                                           # Khách cần căn: 2 khách
-    assert "Xem cả 5" in html and "Chào Kevin" in html and "Dùng thử" in html and "9/15" in html
+    assert "Xem cả 5" in html and "Chào Kevin" in html and "Trang cá nhân" in html and 'data-go="/settings/kho"' in html
+    assert "Dùng thử" not in html and "9/15" not in html and "hs-date" not in html   # HUBCHIP 10/12: bỏ ngày + chip Dùng thử
 
 
 def test_hub_tiles_take_the_most_urgent_three_first(tmp_path):

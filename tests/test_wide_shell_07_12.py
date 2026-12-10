@@ -116,6 +116,20 @@ def test_rail_present_with_all_sections(browser, world, width):
     page.context.close()
 
 
+def test_rail_has_home_first_and_brand_goes_home(browser, world):
+    """HUBCHIP 10/12: muc «Trang chinh» dau rail (aria-current o '/'), logo bam duoc ve '/'."""
+    page, errs = _open(browser, world, "/listings", 1024)
+    rail = _rail(page)
+    assert rail["items"][0]["to"] == "/" and rail["items"][0]["cur"] is None, rail["items"][:2]
+    assert page.evaluate("document.querySelector('#app>aside.dk-rail .dk-brand').getAttribute('data-go')") == "/"
+    page.locator('#app>aside.dk-rail .dk-brand').click()
+    page.wait_for_timeout(600)
+    cur = [i["to"] for i in _rail(page)["items"] if i["cur"] == "page"]
+    assert cur == ["/"], cur
+    assert errs == []
+    page.context.close()
+
+
 def test_rail_narrows_at_1024_keeps_labels_and_expands_at_1440(browser, world):
     """§14.2 (Khanh 07/12 tren may that): rail hep 900-1199 van co chu duoi bieu tuong."""
     page, _ = _open(browser, world, "/listings", 1024)

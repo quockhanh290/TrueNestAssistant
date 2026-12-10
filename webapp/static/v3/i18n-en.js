@@ -1425,6 +1425,8 @@ window.TrueNestI18nEN = {
  "Trang": "Pages",
  "Trang Môi giới cá nhân của tôi": "My personal agent page",
  "Trang Môi giới cá nhân mang tên môi giới": "Personal agent page under your own name",
+ "Trang chính": "Home",
+ "Trang cá nhân": "My page",
  "Trang giới thiệu căn": "Listing page",
  "Trang gom các căn đang cho thuê của {you}. Tự mở link bằng trình duyệt điện thoại và đặt thử một lịch.": "A page that gathers your listings for rent. Open the link in your phone's browser and try booking a viewing.",
  "Trang gửi {n} căn.": "This page has {n} listings.",
