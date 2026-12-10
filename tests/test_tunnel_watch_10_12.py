@@ -277,8 +277,13 @@ def test_ha_gate_script_only_touches_tunnel_units_and_restores_on_exit():
     assert "trap " in text and "kill -CONT" in text and "systemctl start" in text
     assert 'UA="truenest-tunnel-named-$ENV_NAME.service"' in text
     assert 'UB="truenest-tunnel-named-$ENV_NAME-b.service"' in text
-    assert 'systemctl restart "$UB"' in text and "systemctl restart \"$UA\"" not in text
-    assert "kill -STOP" in text and "-w '%{http_code}'" in text and "sleep 5" in text
+    # EDGERETRY: three failure kinds, only the tunnel units + the tunnel-watch timer are ever touched
+    for kind in ("kill -STOP", "kill -KILL", 'systemctl restart "$unit"'):
+        assert kind in text
+    assert 'unit="$UA"' in text and 'unit="$UB"' in text and "x-edge-retry" in text.lower()
+    assert "/v3/" in text and "/api/health" in text and "sleep 1" in text and "--mode" in text and "--runs" in text
+    touched = set(__import__("re").findall(r"systemctl (?:restart|start|stop) \"?\$\{?(\w+)", text))
+    assert touched <= {"unit", "u", "WATCH_TIMER"}
 
 
 def test_watch_unit_and_install_script_wiring():

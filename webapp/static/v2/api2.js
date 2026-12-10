@@ -207,16 +207,22 @@
   function fetchThroughRestart(url, init) {
     var m = init.method, keyed = !!(init.headers && init.headers['Idempotency-Key']);
     var safe = m === 'GET' || m === 'PUT' || m === 'DELETE' || keyed;
-    var tries = 0;
+    var tries = 0, netTries = 0;
     function again() { return waitMs(RESTART_WAITS[tries++]).then(once); }
+    /* EDGERETRY 10/12: doi ban duong ham mat 5-10 giay (Cloudflare chua bo ket noi cu). GET gap loi mang thi thu lai 2 lan
+     * sau 1, 2 giay roi moi bao loi; 530 (khong co than JSON) tinh nhu 502. Lenh ghi gap loi mang van bao ngay. */
+    var NET_WAITS = [1000, 2000];
     function once() {
       return fetch(url, init).then(function (res) {
         return res.text().then(function (txt) {
           var json = false;
           if (txt) { try { json = typeof JSON.parse(txt) === 'object'; } catch (e) { json = false; } }
-          if (safe && !json && (res.status === 502 || res.status === 503) && tries < RESTART_WAITS.length) return again();
+          if (safe && !json && (res.status === 502 || res.status === 503 || res.status === 530) && tries < RESTART_WAITS.length) return again();
           return { res: res, txt: txt };
         });
+      }, function (err) {
+        if (m === 'GET' && netTries < NET_WAITS.length) return waitMs(NET_WAITS[netTries++]).then(once);
+        throw err;
       });
     }
     return once();
