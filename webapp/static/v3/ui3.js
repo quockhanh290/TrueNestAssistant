@@ -257,7 +257,7 @@
   /* N3: dong khach dung chung (danh sach khach, khach hop voi can, chon khach de gui). Co o.to thi la the <a> chạm cả dòng; khong thi la nut (man chon khach). */
   function clientRow(o) {
     var inner = UI.avatar(o.name || UI.T('Khách'), 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || UI.T('Khách')) + '</span></span>' +
-      (o.l2 ? '<span class="v3-cl__l2">' + esc(o.l2) + '</span>' : '') + (o.l3 ? '<span class="v3-cl__l3">' + o.l3 + '</span>' : '') + '</span>' +
+      (o.l2h ? '<span class="v3-cl__l2">' + o.l2h + '</span>' : o.l2 ? '<span class="v3-cl__l2">' + esc(o.l2) + '</span>' : '') + (o.l3 ? '<span class="v3-cl__l3">' + o.l3 + '</span>' : '') + '</span>' +
       (o.side ? '<span class="v3-cl__side">' + o.side + '</span>' : '');
     if (o.to) return '<a class="v3-cl" href="' + href(o.to) + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
     return '<button type="button" class="v3-cl" ' + (o.attrs || '') + '>' + inner + '</button>';
