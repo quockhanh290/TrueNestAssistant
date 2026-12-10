@@ -1,3 +1,4 @@
+import os as _o0; _o0.environ['GROUPGATE_ENABLED'] = 'false'
 """Chup man DANH SACH buoi xem /v3/viewings (Emma Wilson, Coral Bay) cho buoc 4; dung real_m4s.py + dong ho gia như shoot_m4s.py.
 sau khi moi gioi cham 11:00 (trang thai da hen). Dung lai du lieu + dong ho cua real_m4s.py (import = chay lai, seed_demo khong sua).
 Ra: v8/shots_m4s/m4s-list{,-toi}.jpg (khung 390x820, rong 540)."""

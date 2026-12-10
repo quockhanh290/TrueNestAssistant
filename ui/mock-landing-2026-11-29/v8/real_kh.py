@@ -96,6 +96,12 @@ def photo_hook(route):
 
 def make(phone, dark):
     p = phone(hook=photo_hook)
+    # LANDAUDIT 10/12: ban do minh hoa (Google Maps JS khong co khoa o day) - route gia, khong dung khoa that
+    p.page.route('**/api/renter/near/mapmode*', lambda r: r.fulfill(status=200, content_type='application/json',
+                 body=json.dumps({'mode': 'dynamic', 'key': 'demo', 'center': [16.0544, 108.2022]})))
+    p.page.route('https://maps.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript',
+                 body=(ROOT / 'ui/mock-landhero-2026-12-10/map-stub/stub.js').read_text(encoding='utf-8')))
+    p.page.route('https://tile.local/**', lambda r: r.fulfill(status=200, content_type='image/png', body=(ROOT / 'ui/mock-landhero-2026-12-10/map-stub/tile.png').read_bytes()))
     p.page.route("https://cdn.truenest.test/**", lambda route: route.fulfill(
         status=200, content_type="image/jpeg", body=IMGS[zlib.crc32(route.request.url.encode()) % len(IMGS)].read_bytes()))
     if dark:
@@ -266,7 +272,20 @@ def test_real_kh(app, rw, phone):
     assert pl == {"count": 5, "brokers": 4}, pl          # mau: 5 can cua 4 moi gioi (Linh 2, Tuan, Mai, Hung)
     # gui that (renter_tick) de doi chieu: lam SAU khi trinh duyet dung chung da mo (tick truoc do lam treo may chu thu)
     # man mini app truoc khi dat lich: trang chinh, nhu cau, de xuat, so sanh, chi tiet can
-    shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]")
+    def _pin(p, scroll=False):
+        p.page.wait_for_selector('.r3-near__gm', timeout=15000)
+        p.page.evaluate("document.querySelector('.r3-near__gm').scrollIntoView({block:'center'})"); p.page.wait_for_timeout(400)
+        el = p.page.query_selector('.r3-near__gm'); b = el.bounding_box()
+        p.page.mouse.click(b['x'] + b['width'] * 0.5, b['y'] + b['height'] * 0.5)
+        p.page.wait_for_timeout(1500)
+        if not scroll:
+            p.page.evaluate('window.scrollTo(0,0); document.querySelectorAll("*").forEach(function(e){ if (e.scrollTop) e.scrollTop = 0; })')
+            p.page.wait_for_timeout(300)
+        if scroll:
+            p.page.evaluate("document.querySelector('.r3-near__gm').scrollIntoView({block:'center'})")
+            p.page.wait_for_timeout(500)
+    shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]", after=lambda p: _pin(p))
+    shoot(phone, "kh-map", "/request/" + rid, "[data-request-state=form]", after=lambda p: _pin(p, True))
     tick(rw, "proposals")
     off = "/offers/" + rid
     shoot(phone, "kh-offers", off, "[data-offers-state=ready]", tap=".actionbar[data-chrome] .actionbar__btn--secondary")

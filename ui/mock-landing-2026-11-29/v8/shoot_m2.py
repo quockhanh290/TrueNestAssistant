@@ -1,3 +1,4 @@
+import os as _o0; _o0.environ['GROUPGATE_ENABLED'] = 'false'
 """Chup chuoi man mini app THAT cho buoc 2 (gui can vua dang cho khach hop): chi tiet can -> Chon khach -> Xem lai.
 Cung bo demo (scripts/dev/seed_demo.py, khong sua) va cung can Coral Bay 1204 nhu real_text_two_way.py (gia 11,5tr cho khop
 anh man dau + buoc 3; anh bia L24 doi living-08 -> living-11 trong lan chay nhu shoot_ctc.py). Khung 390x820 = khung man

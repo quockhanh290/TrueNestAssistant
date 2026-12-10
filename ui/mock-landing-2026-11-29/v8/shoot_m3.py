@@ -1,3 +1,4 @@
+import os as _o0; _o0.environ['GROUPGATE_ENABLED'] = 'false'
 """Chup trang THAT khach mo tu link o buoc 3 (/s/<token>): can Coral Bay 1204 gui Emma Wilson (tieng Anh), ca trang tu tren xuong.
 Cung bo demo + cung can nhu shoot_m2.py (seed_demo khong sua; anh bia L24 doi living-11 trong lan chay; gia 11,5tr).
 Token tao bang db.share.create_share_page nhu khi moi gioi bam Da gui cho khach. Khung rong 390 = khung man demo.
