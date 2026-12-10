@@ -46,7 +46,7 @@ RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("webapp/broker_page_copy.py", "<module:TABLE>"),   # guest-facing /m/ sentences (N2 "cho bạn"); {you} rows stay scanned in APPROVED_2
                   ("db/broker_page.py", "<module:LIST_STYLES>"),
                   ("account/consent_text.py", "<module:TEXTS>"),       # CONSENTGATE approved text, fixed anh/chị (04/12)
-                  ("webapp/broker_text.py", "<module:EN>"), ("webapp/broker_text.py", "<module:L2_EN>"),           # keys = Vietnamese source literals of v3 JS, values English
+                  ("webapp/broker_text.py", "<module:EN>"), ("webapp/broker_text.py", "<module:L2_EN>"), ("webapp/broker_text.py", "<module:L2B_EN>"), ("webapp/broker_text.py", "<module:L2C_EN>"),           # keys = Vietnamese source literals of v3 JS, values English
                   ("webapp/broker_text.py", "<module:CONSENT_EN>"),     # list-style code "anh" = large photo layout, not an address
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}
