@@ -120,8 +120,9 @@ def test_budget_chips_one_line_and_more_block_is_one_piece(world, lang):
         assert info["tl"] == "0px" and info["tr"] == "0px" and info["gap"] == 0, info
         assert info["minw"] >= info["groupw"] - 40, info          # o toi thieu rong het khung (truoc: chi nua)
         assert info["label"] == {"en": "Minimum budget", "vi": "Ngân sách tối thiểu"}[lang], info
-        # «Yeu cau khac» chu tu do khong ton tai trong thiet ke khach thue: khong co o nhap van ban nao ngoai o ngan sach/ngay/tim dia diem
-        assert page.query_selector("[data-create-more-body] textarea") is None
+        # RFREE (Khanh duyet 09/12): o «Yeu cau khac» luon hien cuoi More detail; ngoai no khong co o nhap van ban nhieu dong nao khac
+        areas = page.evaluate("[...document.querySelectorAll('[data-create-more-body] textarea')].map(t=>t.closest('[data-row]').getAttribute('data-row'))")
+        assert areas == ["free_text"], areas
     finally:
         ctx.close()
 
