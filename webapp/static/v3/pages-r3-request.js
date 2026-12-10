@@ -44,13 +44,13 @@
     '.r3-near__map[data-near-map]>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}' +
     '.r3-near__map[data-near-map]>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
     '.r3-near__gm{position:absolute;inset:0}' +
-    '.r3-near__pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--b-btn);border:2px solid var(--b-btn-ink);box-shadow:0 1px 4px var(--b-line)}' +
+    '.r3-near__pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--b-primary);border:2px solid var(--b-on-primary);box-shadow:0 1px 4px var(--b-line)}' +
     '.r3-near__row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}' +
     '.r3-near .r3-near__chip,.r3-near .r3-near__loc{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 14px/20px var(--f-body);user-select:none}' +
     '.r3-near .r3-near__loc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
-    '.r3-near .r3-near__chip[aria-pressed="true"]{background:var(--b-btn);color:var(--b-btn-ink);border-color:var(--b-btn)}.r3-near .r3-near__chip:disabled{opacity:.5}' +
+    '.r3-near .r3-near__chip[aria-pressed="true"]{background:var(--b-primary);color:var(--b-on-primary);border-color:var(--b-primary)}.r3-near .r3-near__chip:disabled{opacity:.5}' +
     '.r3-near__oth{width:96px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);color:var(--b-ink);font:400 15px/20px var(--f-num)}' +
-    '.r3-near .r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near .r3-near__msg--bad{color:var(--b-danger)}' +
+    '.r3-near .r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near .r3-near__msg--bad{color:var(--b-urgent)}' +
     '.r3-near .r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
   var KM = { ru: 'км', zh: '公里' };
   var LOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>';
@@ -116,7 +116,7 @@
       }).join('') + '<button type="button" class="r3-near__chip" data-other aria-pressed="' + state.other + '"' + (state.pin ? '' : ' disabled') + '>' + esc(t('near_btn_other')) + '</button>';
       var mapHtml = m === 'loading' ? '<div class="r3-sk" data-near-state="loading"></div>' :
         (m && m.dynamic ? '<div class="r3-near__map" data-near-gmap-slot></div>' : m && m.url ? '<div class="r3-near__map" data-near-map><img alt="" src="' + esc(m.url) + '">' +
-          (state.pin ? '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="' + state.pin.x + '" cy="' + state.pin.y + '" r="' + (state.km * 1000 / m.m_per_pct) + '" fill="var(--b-btn)" fill-opacity=".14" stroke="var(--b-btn)" stroke-width=".6"/></svg><i class="r3-near__pin" style="left:' + state.pin.x + '%;top:' + state.pin.y + '%"></i>' : '') + '</div>' :
+          (state.pin ? '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="' + state.pin.x + '" cy="' + state.pin.y + '" r="' + (state.km * 1000 / m.m_per_pct) + '" fill="var(--b-primary)" fill-opacity=".14" stroke="var(--b-primary)" stroke-width=".6"/></svg><i class="r3-near__pin" style="left:' + state.pin.x + '%;top:' + state.pin.y + '%"></i>' : '') + '</div>' :
           '<p class="r3-near__msg r3-near__msg--bad" data-near-state="map-missing">' + esc(t('near_map_missing')) + '</p>');
       var list = state.results.length ? '<ul class="r3-near__res">' + state.results.map(function (p, i) { return '<li><button type="button" data-place="' + i + '">' + esc(p.name) + '</button></li>'; }).join('') + '</ul>' : '';
       host.innerHTML = '<div class="r3-near" data-r3-near><div class="r3-near__h">' + esc(t('edit_field_areas')) + (o.badge ? '<span class="r3-reqb">' + esc(o.badge) + '</span>' : '') + '</div><p class="r3-near__p">' + esc(t('near_hint')) + '</p>' + (o.chips ? o.chips() : '') +

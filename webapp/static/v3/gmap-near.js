@@ -38,10 +38,17 @@
     root.document.head.appendChild(script);
   }
 
-  function token(el, name) {
-    var value = '';
-    try { value = String(root.getComputedStyle(el).getPropertyValue(name) || '').trim(); } catch (e) { value = ''; }
-    return value || 'rgb(0,0,0)';
+  /* GMAPPIN 10/12: --b-btn / --b-btn-ink khong ton tai o tokens.css (v3 chi co --b-primary / --b-on-primary) nen ghim va vong ra mau den.
+   * token(el, ten1, ten2...) thu lan luot cac bien, lay bien dau co gia tri; het bien moi roi ve den. */
+  function token(el) {
+    var cs = null, i, value;
+    try { cs = root.getComputedStyle(el); } catch (e) { cs = null; }
+    for (i = 1; cs && i < arguments.length; i++) {
+      value = '';
+      try { value = String(cs.getPropertyValue(arguments[i]) || '').trim(); } catch (e) { value = ''; }
+      if (value) return value;
+    }
+    return 'rgb(0,0,0)';
   }
 
   /** create(el, o): o = { center:[lat,lon], zoom, onPick(lat, lon) }. Cham ban do hoac keo ghim -> onPick; setPin ve ghim + Circle. */
@@ -54,11 +61,11 @@
     });
     listeners.push(map.addListener('click', function (e) { o.onPick(e.latLng.lat(), e.latLng.lng()); }));
     function setPin(lat, lon, radiusM, fit) {
-      var at = { lat: lat, lng: lon }, fill = token(el, '--b-btn');
+      var at = { lat: lat, lng: lon }, fill = token(el, '--b-btn', '--b-primary');
       if (!marker) {
         marker = new g.Marker({
           map: map, position: at, draggable: true, clickable: true,
-          icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: fill, fillOpacity: 1, strokeColor: token(el, '--b-btn-ink'), strokeWeight: 2 }
+          icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: fill, fillOpacity: 1, strokeColor: token(el, '--b-btn-ink', '--b-on-primary'), strokeWeight: 2 }
         });
         listeners.push(marker.addListener('dragend', function (e) { o.onPick(e.latLng.lat(), e.latLng.lng()); }));
       } else marker.setPosition(at);

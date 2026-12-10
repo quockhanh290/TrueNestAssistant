@@ -529,3 +529,29 @@ def test_page_uses_the_static_image_when_the_server_says_static_or_the_loader_is
     assert "window.Telegram" not in gm and "fetch(" not in gm                  # platform layer / api layer stay the only owners
     import re
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", gm)                         # colours only through tokens
+
+
+def _pin_colors(css_vars):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    done = subprocess.run([node, str(HERE / "rentmap_pincolor_harness.js"), json.dumps(css_vars)], capture_output=True,
+                          text=True, timeout=25, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@pytest.mark.timeout(60)
+def test_gmap_pin_colour_falls_back_to_page_primary_never_black():
+    # GMAPPIN 10/12: --b-btn / --b-btn-ink are not defined by tokens.css; the pin must follow --b-primary / --b-on-primary
+    page = {"--b-primary": "#b5502d", "--b-on-primary": "#ffffff"}
+    got = _pin_colors(page)
+    assert got == {"fill": "#b5502d", "stroke": "#ffffff", "circleStroke": "#b5502d", "circleFill": "#b5502d"}
+    # when the button variables do exist they still win
+    got = _pin_colors({**page, "--b-btn": "#112233", "--b-btn-ink": "#eeeeee"})
+    assert got["fill"] == "#112233" and got["stroke"] == "#eeeeee" and got["circleFill"] == "#112233"
+    # tokens.css really defines the fallbacks in every theme block, and nothing defines --b-btn
+    css = (HERE.parent / "webapp" / "static" / "v3" / "tokens.css").read_text(encoding="utf-8")
+    assert css.count("--b-primary:") >= 8 and css.count("--b-on-primary:") >= 8 and "--b-btn:" not in css
