@@ -268,7 +268,7 @@ async def _outbox_send_job(ctx):
                 if broker_id and row["ntype"] == "consent_ok":
                     from core.broker_lang import bt
                     await ctx.bot.send_message(chat_id=broker_id, text=bt(broker_id, TEXTS["T-THANKS"]["vi"]))
-                    await _onboard2_after_consent(ctx.bot, broker_id)   # CONSENTFIX 08/12: pronoun still empty → ask now
+                    await _onboard2_after_consent(ctx.bot, broker_id, _user_data_of(ctx, broker_id))   # CONSENTFIX 08/12: pronoun still empty → ask now
                 elif broker_id and row["ntype"] == "consent_fee":
                     # RECONSENT 06/12: the fee terms changed (FEEVERSION); skipped once agreed or superseded.
                     if not consent.fee_notice_due(row["payload"]):
@@ -571,7 +571,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("⏭️ Bỏ qua", callback_data="onboard2:skip_phone")]]))
         return
-    if not broker.get("phone") and not broker_pronoun_choice(u.id, broker=broker):
+    if not broker.get("phone") and not _pronoun_done(u.id, broker):
         ctx.user_data.pop("onboarding", None)
         await _onboard2_start(update, ctx)
         return
@@ -589,7 +589,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         question, kb = feat_intake.onboarding_phone_question(pn)
         ctx.user_data["pending_question"] = question
         await update.message.reply_text(question, reply_markup=kb)
-    elif not broker_pronoun_choice(u.id, broker=broker):
+    elif not _pronoun_done(u.id, broker):
         await _onboard_ask_pronoun_msg(update, ctx)
 
 
@@ -598,15 +598,44 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 set_new_user_start(cmd_start)  # MENUGATE: /menu /clients /contacts /phone của người chưa /start chạy đường này
 
 
+def _user_data_of(ctx, uid):
+    """The broker's user_data from a job context (None when the context has none: a test double)."""
+    try:
+        return ctx.application.user_data[int(uid)]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _pronoun_done(uid, broker=None):
+    """BOTLANG dot 1 (Khanh 09/12): the pronoun step is finished when he chose one, or when his app is in English
+    (English has no anh/chi, the step does not exist). Vietnamese brokers keep the old rule."""
+    if broker_pronoun_choice(uid, broker=broker):
+        return True
+    from core.broker_lang import broker_lang
+    return broker_lang(uid) == "en"
+
+
 async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Step 1: welcome + pronoun choice. Only for brand-new brokers."""
     await natural_delay(update)
-    text, markup = _onboard2_greeting(update.effective_user.id)
+    uid = update.effective_user.id
+    text, markup = _onboard2_greeting(uid)
     await update.message.reply_text(text, reply_markup=markup)
+    from core.broker_lang import broker_lang
+    if broker_lang(uid) == "en":      # no pronoun question: the next answer is the phone number
+        ctx.user_data.pop("onboarding", None)
+        ctx.user_data["onboarding2"] = {"step": "phone"}
 
 
 def _onboard2_greeting(uid):
     """The welcome + pronoun question and its two buttons: one place for /start and for the consent follow-up."""
+    from core.broker_lang import broker_lang
+    if broker_lang(uid) == "en":
+        # Khanh 09/12: English app = no «anh hay chi» question; welcome, then straight to the phone number
+        from core.bot_text_en import en_of
+        text = (en_of("👋 Chào").rstrip() + "\n\n" + en_of("Số điện thoại của {pn}"))
+        return text, InlineKeyboardMarkup([[
+            InlineKeyboardButton("⏭️ Bỏ qua", callback_data="onboard2:skip_phone")]])
     text = (
         f"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý AI cho môi giới cho thuê tại Đà Nẵng.\n\n"
         f"Em giúp {get_pronoun(uid)}:\n"
@@ -622,14 +651,22 @@ def _onboard2_greeting(uid):
     return text, markup
 
 
-async def _onboard2_after_consent(bot, uid):
+async def _onboard2_after_consent(bot, uid, user_data=None):
     """CONSENTFIX 08/12 (Khanh: «Hỏi Anh/Chị luôn»): right after a broker agrees to the terms and has not chosen a
     pronoun yet, the existing welcome + pronoun question follows the thank-you. A broker who chose already: nothing."""
     from db.brokers import broker_pronoun_choice
-    if broker_pronoun_choice(uid):
+    from core.broker_lang import broker_lang
+    en = broker_lang(uid) == "en"
+    if en:
+        if (db.get_broker(uid) or {}).get("phone"):
+            return False                   # English broker who already gave a phone: nothing to ask
+    elif broker_pronoun_choice(uid):
         return False
     text, markup = _onboard2_greeting(uid)
     await bot.send_message(chat_id=uid, text=text, reply_markup=markup)
+    if en and user_data is not None:       # the typed phone that follows needs the step state
+        user_data.pop("onboarding", None)
+        user_data["onboarding2"] = {"step": "phone"}
     return True
 
 
@@ -854,6 +891,14 @@ def _dname_question(pn, broker):
 async def _onboard_ask_pronoun_msg(update: Update,
                                    ctx: ContextTypes.DEFAULT_TYPE):
     """Pronoun question via a normal message (from /start or typed flow)."""
+    from core.broker_lang import broker_lang
+    if broker_lang(update.effective_user.id) == "en":      # no pronoun step in English: ask the name
+        uid = update.effective_user.id
+        ctx.user_data["onboarding"] = {"step": "dname"}
+        await asyncio.sleep(0.8)
+        ctx.user_data["pending_question"] = _dname_question(get_pronoun(uid), db.get_broker(uid))
+        await update.message.reply_text(ctx.user_data["pending_question"], reply_markup=_dname_kb())
+        return
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await asyncio.sleep(0.8)
     question = PRONOUN_QUESTION
@@ -944,6 +989,13 @@ async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    from core.broker_lang import broker_lang
+    if broker_lang(uid) == "en":
+        ctx.user_data["onboarding"] = {"step": "dname"}
+        ctx.user_data["pending_question"] = _dname_question(get_pronoun(uid), db.get_broker(uid))
+        await q.edit_message_text(f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n" + ctx.user_data["pending_question"],
+                                  reply_markup=_dname_kb())
+        return
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     question = PRONOUN_QUESTION
     ctx.user_data["pending_question"] = question
@@ -2910,6 +2962,10 @@ def main():
         add_gu = getattr(builder, "get_updates_request", None)
         if add_gu:
             builder = add_gu(tg_retry.make_get_updates_request())
+    from tgkit import lang_request
+    # BOTLANG dot 1: English for a broker who chose English, at the wire. INNERMOST on purpose: the relay and the
+    # reply log above it still read the Vietnamese request, so Zalo / WhatsApp copies stay Vietnamese.
+    lang_request.wrap_builder_request(builder)
     from intake import bridge_relay
     bridge_relay.wrap_builder_request(builder)
     from core import group_intake

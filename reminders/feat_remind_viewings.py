@@ -63,6 +63,16 @@ def _client_phone_line(viewing):
 
 def _pre30_text(viewing, now):
     """The existing pre-viewing text plus the client's phone line (same layout, "còn N phút")."""
+    from core.broker_lang import broker_lang
+    if broker_lang(viewing.get("broker_id")) == "en":
+        # BOTLANG dot 1: translate first (the wire hook only knows whole approved texts), then find «Client: »
+        from core.bot_text_en import to_en
+        lines = to_en(_pre_text(viewing, now)).split("\n")
+        at = next((i for i, line in enumerate(lines) if line.startswith("Client: ")), 1)
+        phone = _client_phone_line(viewing).replace("Điện thoại: ", "Phone: ", 1)   # no approved English yet: in the report
+        if phone:
+            lines.insert(at + 1, phone.rstrip("\n"))
+        return "\n".join(lines)
     lines = _pre_text(viewing, now).split("\n")
     at = next((i for i, line in enumerate(lines) if line.startswith("Khách: ")), 1)
     # the name keeps _pre_text's rule: shown as "khách" only when a digest already named this viewing today (GROUPC T3)

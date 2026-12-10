@@ -1,0 +1,1446 @@
+[
+[
+"Em chưa đọc được tin đã sửa, {pn} gửi tin mới giúp em nhé.",
+"I can't read edited messages yet. Please send it as a new message."
+],
+[
+"📖 <b>HƯỚNG DẪN</b>\n\n1. Thêm căn mới: chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây\n2. Xem, sửa, cập nhật trạng thái căn\n3. Lưu khách và theo dõi nhu cầu\n4. Viết bài gửi khách từ căn có sẵn\n5. Đặt lịch xem và nhận nhắc việc\n6. Xem gói Premium và nâng cấp\n\nGói Miễn phí soạn tin tiếng Việt và tiếng Anh; Premium thêm tiếng Trung, Hàn và Nga.\nNguồn nhà của {pn} là mọi căn đã lưu, xem ở Quản lý căn.\n\n{cmds}\n\nChọn chủ đề bên dưới để xem hướng dẫn chi tiết.",
+"📖 <b>GUIDE</b>\n\n1. Add a listing: forward a listing post (with photos) from Telegram, Zalo or WhatsApp, or copy the text of a Facebook post and paste it here\n2. View and edit listings, update their status\n3. Save clients and track what they need\n4. Write posts for clients from your saved listings\n5. Book viewings and get reminders\n6. See the Premium plan and upgrade\n\nThe Free plan writes messages in Vietnamese and English; Premium adds Chinese, Korean and Russian.\nEvery listing you've saved is in Listings.\n\n{cmds}\n\nPick a topic below for step-by-step help."
+],
+[
+"Em hiểu chữ và ảnh ạ. Gửi chữ hoặc ảnh để em xử lý nhé.",
+"I understand text and photos. Send me text or a photo and I'll take it from there."
+],
+[
+"Tin này em nhận rồi ạ.",
+"I've already got this message."
+],
+[
+"Nút này đã cũ, {pn} bấm Menu để làm tiếp giúp em nhé.",
+"This button is out of date. Tap Menu to carry on."
+],
+[
+"Em gặp trục trặc khi xử lý thao tác này 😥 {pn} thử lại giúp em, hoặc gõ /menu để quay về menu nhé.",
+"Something went wrong while I was handling that 😥 Please try again, or type /menu to go back to the menu."
+],
+[
+"🏠 <b>Căn</b>\n\n/menu → Quản lý căn\n/edit → sửa tin đã đăng\nGửi chữ + ảnh để thêm căn mới.\nTrong chi tiết căn có thể đổi trạng thái, ảnh và ngày trống.",
+"🏠 <b>Listings</b>\n\n/menu → Listings\n/edit → edit a posted listing\nSend text + photos to add a new listing.\nIn a listing's details you can change its status, photos and available date."
+],
+[
+"👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần liên hệ lại.",
+"👥 <b>Clients</b>\n\n/clients → client list\nSave each client's needs, status and contact history.\nI'll remind you when a client needs a follow-up."
+],
+[
+"✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPremium hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
+"✍️ <b>Send to clients</b>\n\nPick a listing → Write post to create a post.\nPick a client → Send message to send them matching listings.\nPremium adds more languages and automatic suggestions."
+],
+[
+"💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở thông báo match, tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
+"💎 <b>Plans</b>\n\n/premium → see Premium\nPremium unlocks match alerts, natural-language search, multiple languages and posting requests to the agent network."
+],
+[
+"💎 {pn.capitalize()} biết không? Hồ sơ của {pn} có <b>điểm uy tín</b>.\nĐiểm càng cao → càng được ưu tiên giới thiệu <b>khách hàng thật</b> sau này.\n\nCách tăng điểm:\n✅ Điền đầy đủ thông tin tin đăng\n✅ Cập nhật tình trạng tin thường xuyên\n\nXong! {pn.capitalize()} gửi tin đầu tiên cho em nhé —\ncứ gửi text + ảnh như đăng group là được 📸",
+"💎 Did you know? Your profile has a <b>trust score</b>.\nThe higher it is → the more priority you get when we introduce <b>real clients</b> later on.\n\nHow to raise it:\n✅ Fill in every detail of your listings\n✅ Update your listings' status regularly\n\nAll set! Send me your first listing —\njust send text + photos the way you'd post in a group 📸"
+],
+[
+"📇 <b>THÔNG TIN CỦA {pn}</b>\n\n👤 Tên: {name}\n📱 SĐT: {phone}\n💬 Zalo: {zalo}{zalo_note}\n📘 Facebook: {fb}\n{_contacts_public_line(broker)}\n\nBấm vào từng mục để sửa nhé 👇",
+"📇 <b>YOUR CONTACT INFO</b>\n\n👤 Name: {name}\n📱 Phone: {phone}\n💬 Zalo: {zalo}{zalo_note}\n📘 Facebook: {fb}\n{_contacts_public_line(broker)}\n\nTap an item to edit it 👇"
+],
+[
+"Đã quá 10 phút, không thể chọn lại.",
+"It's been more than 10 minutes, so this can't be changed any more."
+],
+[
+"{pn} gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. {pn} chờ 1 phút rồi gửi lại những tin đó giúp em nhé.",
+"You're sending too fast, so I didn't get your last few messages. Please wait 1 minute, then send them again."
+],
+[
+"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý AI cho môi giới cho thuê tại Đà Nẵng.\n\nEm giúp {get_pronoun(uid)}:\n📝 Chuẩn hóa nguồn nhà (chuyển tiếp tin và ảnh cho em)\n👥 Đối chiếu khách thuê với căn, nhắc liên hệ lại\n🤝 Điều phối lịch xem và theo dõi giao dịch\n\n{PRONOUN_QUESTION}",
+"👋 Hi! I'm Daisy, TrueNest's AI assistant for rental agents in Da Nang.\n\nI can help you:\n📝 Tidy up your listings (just forward me posts and photos)\n👥 Match renters with listings and remind you to follow up\n🤝 Coordinate viewings and track transactions\n\n"
+],
+[
+"Em lưu SĐT rồi nhé ✓",
+"Got your phone number ✓"
+],
+[
+"Em gọi {pn} bằng tên Telegram nhé, hay {pn} muốn tên khác?",
+"Shall I call you by your Telegram name, or would you like a different name?"
+],
+[
+"Vậy {pn} muốn em gọi là gì ạ?",
+"So what would you like me to call you?"
+],
+[
+"SĐT hiện tại của {get_pronoun(u.id)} là {broker['phone']}. {get_pronoun(u.id).capitalize()} muốn đổi thành số nào ạ? 📱",
+"Your current phone number is {broker['phone']}. What would you like to change it to? 📱"
+],
+[
+"{get_pronoun(u.id).capitalize()} chưa có SĐT nào. {get_pronoun(u.id).capitalize()} cho em xin SĐT nhé? 📱",
+"You don't have a phone number yet. Could you send me one? 📱"
+],
+[
+"{get_pronoun(q.from_user.id).capitalize()} muốn đổi tên thành gì ạ?",
+"What would you like to change your name to?"
+],
+[
+"Số Zalo mới của {get_pronoun(q.from_user.id)} là gì ạ?\n(Gõ “xóa” để Zalo dùng lại SĐT)",
+"What's your new Zalo number?\n(Type “xoa” to use your phone number for Zalo again)"
+],
+[
+"{get_pronoun(q.from_user.id).capitalize()} gửi link Facebook hoặc tên FB giúp em nhé? 📘",
+"Please send me your Facebook link or name 📘"
+],
+[
+"SĐT mới của {get_pronoun(q.from_user.id)} là số nào ạ? 📱",
+"What's your new phone number? 📱"
+],
+[
+"Chào {pn}!\n\n{feat_menu.menu_text(u.id)}\n\nThêm căn mới: chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây.",
+"Hi!\n\n{feat_menu.menu_text(u.id)}\n\nTo add a listing: forward a listing post (with photos) from Telegram, Zalo or WhatsApp, or copy the text of a Facebook post and paste it here."
+],
+[
+"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n{question}",
+"No problem, you can add it later 😊\n\n{question}"
+],
+[
+"Đã cập nhật Facebook ✓",
+"Facebook updated ✓"
+],
+[
+"Số điện thoại của {pn} là gì ạ?\n(để khách liên hệ khi cần — {pn} có thể bỏ qua)",
+"What's your phone number?\n(so clients can reach you when needed; you can skip this)"
+],
+[
+"SĐT này chưa đúng định dạng, {get_pronoun(uid)} kiểm tra lại giúp em nhé? 📱\n(10 số, VD: 0905123456)",
+"That phone number doesn't look right. Could you check it? 📱\n(10 digits, e.g. 0905123456)"
+],
+[
+"Em lưu SĐT rồi nhé ✓ Từ giờ tin nào em cũng tự điền SĐT này cho {get_pronoun(uid)}.",
+"Got your phone number ✓ From now on I'll add it to every listing for you."
+],
+[
+"Cài đặt kênh liên hệ",
+"Contact channel settings"
+],
+[
+"{get_pronoun(uid).capitalize()} gửi ảnh giúp em nhé 📥 (hoặc gõ /huy để hủy)",
+"Please send the photos 📥 (or type /huy to cancel)"
+],
+[
+"Bước này em chỉ nhận ảnh 📸 {get_pronoun(uid).capitalize()} gửi ảnh, hoặc bấm “Không có ảnh, tiếp tục”. Nếu muốn nhập một tin khác thì gõ /huy rồi gửi lại tin đó giúp em nhé.",
+"At this step I only take photos 📸 Send photos, or tap “No photos, continue”. To enter a different listing, type /huy and then send that listing again."
+],
+[
+"📝 Chuyển tiếp bài ở đây",
+"📝 Forward a post here"
+],
+[
+"Xin lỗi {get_pronoun(chat.id)}, em trả lời muộn ạ.",
+"Sorry for the late reply."
+],
+[
+"{get_pronoun(uid).capitalize()} chọn giúp em một trong hai nút bên dưới nhé 👆",
+"Please pick one of the two buttons below 👆"
+],
+[
+"⬅️ Quay lại hướng dẫn",
+"⬅️ Back to the guide"
+],
+[
+"Chào anh/chị, em là Daisy. Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Chi tiết ở Điều khoản sử dụng và Chính sách quyền riêng tư. Anh/chị bấm nút dưới để đọc và đồng ý.",
+"Hi, I'm Daisy. To post listings and find clients for you, I keep your name, phone, and the messages and photos you send, and I use the Claude AI (Anthropic, USA) to read them. Details are in the Terms of use and the Privacy policy. Tap below to read and accept."
+],
+[
+"Anh/chị đồng ý điều khoản trước giúp em, rồi gửi lại tin này nhé. Em chưa lưu tin vừa rồi.",
+"Please accept the terms first, then send this again. I haven't kept that message."
+],
+[
+"Anh/chị đồng ý điều khoản trước giúp em nhé.",
+"Please accept the terms first."
+],
+[
+"Anh/chị mở Daisy trên Telegram để đồng ý điều khoản, rồi gửi lại tin này giúp em. Em chưa lưu tin vừa rồi.",
+"Please open Daisy on Telegram to accept the terms, then send this again. I haven't kept that message."
+],
+[
+"TrueNest vừa có Điều khoản sử dụng và Chính sách quyền riêng tư mới. Anh/chị đọc và đồng ý trước ngày {dd/mm} để tiếp tục dùng Daisy.",
+"TrueNest has new Terms of use and a Privacy policy. Please read and accept them by {dd/mm} to keep using Daisy."
+],
+[
+"Cảm ơn anh/chị. Giờ anh/chị gửi tin cho em được rồi.",
+"Thank you. You can send me messages now."
+],
+[
+"TrueNest cập nhật Điều khoản từ ngày {dd/mm}: {changes}. <<Pn>> bấm «Đọc và đồng ý» để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ điều khoản cũ.",
+"TrueNest is updating its Terms from {dd/mm}: {changes}. Tap “Read and accept” to keep getting new TrueNest clients. Clients already in progress stay on the previous terms."
+],
+[
+"Nút này không còn dùng được.",
+"This button doesn't work any more."
+],
+[
+"Không thấy yêu cầu này.",
+"I can't find this request."
+],
+[
+"• Hôm nay chưa có việc cần xử lý.",
+"• Nothing to do today."
+],
+[
+"Lệnh này chỉ dành cho admin ạ 😊",
+"This command is for admins only 😊"
+],
+[
+"Đăng được căn",
+"Posted a listing"
+],
+[
+"Bot đọc sai, phải sửa nhiều",
+"The bot misreads, I have to fix a lot"
+],
+[
+"📋 {_cap(p)} đã làm {broker['done']}/{total} việc dùng thử TrueNest. Nên thử tiếp:\n{lines}",
+"📋 You've done {broker['done']}/{total} TrueNest trial tasks. Try these next:\n{lines}"
+],
+[
+"{_cap(p)} làm được gì với bot rồi?",
+"What have you managed to do with the bot so far?"
+],
+[
+"Sau đợt thử, {p} có dùng tiếp TrueNest không?",
+"After the trial, will you keep using TrueNest?"
+],
+[
+"Gói này đáng bao nhiêu mỗi tháng với {p}?",
+"How much a month would this plan be worth to you?"
+],
+[
+"{_cap(p)} có thể giới thiệu TrueNest cho ai không?",
+"Is there anyone you could recommend TrueNest to?"
+],
+[
+"{_cap(p)} gõ câu trả lời trong một tin nhé.",
+"Please type your answer in one message."
+],
+[
+"Em cảm ơn {p}! Gặp lỗi gì cứ gõ /baoloi.",
+"Thank you! If anything goes wrong, just type /baoloi."
+],
+[
+"{_cap(p)} gặp lỗi gì? Chọn một mục bên dưới. Cần gửi kèm ảnh chụp màn hình thì bấm «{APP_REPORT_BUTTON}».",
+"What went wrong? Pick an option below. To attach a screenshot, tap “{APP_REPORT_BUTTON}”."
+],
+[
+"Em chưa kèm ảnh này vào báo lỗi. {_cap(p)} gõ mô tả trước; cần ảnh chụp màn hình thì bấm «{APP_REPORT_BUTTON}».",
+"I haven't attached this photo to the bug report. Type the description first; to add a screenshot, tap “{APP_REPORT_BUTTON}”."
+],
+[
+"Em đã nhận báo lỗi #{out['id']} ({pilot_bugs.CAT_NAME[st['cat']]}). TrueNest sẽ xem và nhắn lại {p} khi sửa xong.",
+"Got your bug report #{out['id']} ({pilot_bugs.CAT_NAME[st['cat']]}). TrueNest will look into it and message you once it's fixed."
+],
+[
+"Mục: {pilot_bugs.CAT_NAME[parts[2]]}. {_cap(p)} gõ một tin mô tả chuyện xảy ra: đang làm gì, chỗ nào sai. Gõ /huy để bỏ.",
+"Category: {pilot_bugs.CAT_NAME[parts[2]]}. Type one message describing what happened: what you were doing and what went wrong. Type /huy to cancel."
+],
+[
+"Đã tắt tin nhắc dùng thử. Bật lại ở Cài đặt thông báo.",
+"Trial reminders are off. You can turn them back on in Notification settings."
+],
+[
+"🎁 <b>Mời bạn dùng TrueNest</b>",
+"🎁 <b>Invite friends to TrueNest</b>"
+],
+[
+"Mỗi người bạn mời nhập <b>5 tin đạt chuẩn</b>",
+"Each friend you invite who adds <b>5 qualifying listings</b>"
+],
+[
+"(điểm AI ≥ 50, có ảnh, còn trống ≥ 7 ngày)",
+"(AI score ≥ 50, has photos, available for ≥ 7 days)"
+],
+[
+"<b>1 tháng Premium miễn phí!</b> 🎉",
+"<b>1 month of Premium free!</b> 🎉"
+],
+[
+"✅ {get_pronoun(uid).capitalize()} đã nhận thưởng rồi — mời thêm để tích tháng Premium!",
+"✅ You've already claimed your reward. Keep inviting to earn more Premium months!"
+],
+[
+"{get_pronoun(uid).capitalize()} chưa đăng ký. Bấm /start để bắt đầu nhé.",
+"You haven't signed up yet. Tap /start to begin."
+],
+[
+"📋 <b>Link mời của {get_pronoun(uid)}</b> (chạm giữ để copy):\n\n<code>{link}</code>\n\nGửi cho bạn bè môi giới nhé! 🎁",
+"📋 <b>Your invite link</b> (tap and hold to copy):\n\n<code>{link}</code>\n\nSend it to your agent friends! 🎁"
+],
+[
+"🎉 <b>Có bạn mới tham gia!</b>\n\n{invitee_name} vừa đăng ký qua link mời của {get_pronoun(inviter_id)}.\nKhi bạn ấy nhập đủ 5 tin đạt chuẩn, {get_pronoun(inviter_id)} được tính 1 lượt nhé!",
+"🎉 <b>A new friend has joined!</b>\n\n{invitee_name} just signed up with your invite link.\nOnce they add 5 qualifying listings, it counts as 1 invite for you!"
+],
+[
+"✅ <b>Bạn mời đã đạt chuẩn!</b>\n\nTiến độ mời bạn: {prog['qualified']}/{prog['needed']} {_progress_bar(prog['qualified'], prog['needed'])}",
+"✅ <b>Your invitee has qualified!</b>\n\nInvite progress: {prog['qualified']}/{prog['needed']} {_progress_bar(prog['qualified'], prog['needed'])}"
+],
+[
+"⚠️ <b>Lượt mời không được tính</b>\n\nHệ thống phát hiện dấu hiệu gian lận ({', '.join(fraud['reasons'])}). Lượt này không tính vào tiến độ mời bạn.",
+"⚠️ <b>This invite doesn't count</b>\n\nOur system detected signs of fraud ({', '.join(fraud['reasons'])}). This invite won't count toward your progress."
+],
+[
+"🎉 <b>Chúc mừng!</b>\n\n{get_pronoun(inviter_id).capitalize()} đã mời đủ {db.REFERRAL_REQUIRED} người đạt chuẩn!\nTặng {get_pronoun(inviter_id)} <b>1 tháng {reward_label} miễn phí</b> (đến {date_str}). 🎁",
+"🎉 <b>Congratulations!</b>\n\nYou've invited {db.REFERRAL_REQUIRED} qualifying people!\nHere's <b>1 month of {reward_label} free</b> for you (until {date_str}). 🎁"
+],
+[
+"TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm ạ.",
+"TrueNest is open only to agents in the test group for now."
+],
+[
+"TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm ạ.",
+"TrueNest is open only to agents in the test group for now. Contact TrueNest to join."
+],
+[
+"Tham gia nhóm thử nghiệm",
+"Join the test group"
+],
+[
+"TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm.",
+"TrueNest is open only to agents in the test group."
+],
+[
+"Chỉ môi giới trong nhóm thử nghiệm dùng được",
+"Only agents in the test group can use this"
+],
+[
+"TrueNest đang mở thử",
+"TrueNest is in a closed test"
+],
+[
+"TrueNest đang mở thử cho môi giới trong nhóm thử nghiệm. Liên hệ TrueNest để xin vào nhóm.",
+"TrueNest is open only to agents in the test group for now. Contact TrueNest to join."
+],
+[
+"Liên hệ TrueNest để xin vào nhóm.",
+"Contact TrueNest to join."
+],
+[
+"TrueNest đã mở cho {pn} rồi ạ. {Pn} bấm «Bắt đầu» để em hướng dẫn đăng căn đầu tiên nhé.",
+"TrueNest is now open for you. Tap “Start” and I'll walk you through posting your first listing."
+],
+[
+"Liên kết Zalo / WhatsApp",
+"Zalo / WhatsApp linking"
+],
+[
+"Gõ trong Zalo / WhatsApp",
+"Type in Zalo / WhatsApp"
+],
+[
+"Thêm căn: chuyển tiếp hoặc dán tin",
+"Add a listing: forward or paste a message"
+],
+[
+"Chưa bấm lưu thì căn chưa vào danh mục",
+"The listing isn't in your public rental catalogue until you save it"
+],
+[
+"Thêm bot vào nhóm Telegram",
+"Add the bot to a Telegram group"
+],
+[
+"Bot im trong nhóm; chỉ nhập người đã Start",
+"The bot stays silent in the group; it only picks up posts from people who have tapped Start"
+],
+[
+"Cầu Zalo và WhatsApp",
+"Zalo and WhatsApp bridge"
+],
+[
+"Mã dùng một lần, hết hạn sau 15 phút",
+"One-time code, expires after 15 minutes"
+],
+[
+"Gõ @bot trong mọi chat",
+"Type @bot in any chat"
+],
+[
+"Chỉ căn có giá và ảnh; cần bật /setinline",
+"Only listings with a price and photos; requires enabling /setinline"
+],
+[
+"Gửi cho khách bằng mini app",
+"Send to clients with the mini app"
+],
+[
+"Bot và app không tự nhắn khách",
+"The bot and the app never message clients on their own"
+],
+[
+"Gọi @bot trả lời khách",
+"Call @bot to reply to clients"
+],
+[
+"Khách thấy câu trả lời; cần bật Guest Mode",
+"Clients see the reply; requires enabling Guest Mode"
+],
+[
+"Thư ký trong chat riêng",
+"Secretary in private chats"
+],
+[
+"Chỉ trả lời trong 24 giờ sau tin cuối khách",
+"Only replies within 24 hours of the client's last message"
+],
+[
+"Lịch sắp tới xem bằng lệnh /viewings",
+"See upcoming viewings with /viewings"
+],
+[
+"Căn quá 60 ngày chưa xác nhận bị ẩn",
+"Listings left unconfirmed for over 60 days are hidden"
+],
+[
+"Mini app: quản lý căn, khách, lịch",
+"Mini app: manage listings, clients and viewings"
+],
+[
+"Mọi tin gửi khách do môi giới bấm gửi",
+"Every message to a client is sent by the agent with a tap"
+],
+[
+"Chuyển tiếp hoặc dán bài vào chat bot",
+"Forward or paste the post into the bot chat"
+],
+[
+"Kiểm thẻ, bấm Đúng rồi, lưu tin",
+"Check the card, tap Looks right, save the listing"
+],
+[
+"Trả lời tối đa 2 câu hỏi phần thiếu",
+"Answer up to 2 questions about missing details"
+],
+[
+"Thêm bot vào nhóm (người thêm đã Start)",
+"Add the bot to the group (the person adding it must have tapped Start)"
+],
+[
+"Bot nhắn riêng một dòng xác nhận",
+"The bot sends a one-line confirmation in private"
+],
+[
+"Ai đăng bài, thẻ về chat riêng người đó",
+"Whoever posts gets the card in their own private chat"
+],
+[
+"Gõ /linkzalo hoặc /linkwhatsapp",
+"Type /linkzalo or /linkwhatsapp"
+],
+[
+"Bấm Mở Zalo hoặc Mở WhatsApp, gửi mã",
+"Tap Open Zalo or Open WhatsApp, then send the code"
+],
+[
+"Chuyển tiếp bài; LUU lưu ngay, BO bỏ",
+"Forward the post; LUU saves it now, BO discards it"
+],
+[
+"Gõ @tênbot và từ khóa: 2pn sơn trà",
+"Type @botname and keywords: 2pn sơn trà"
+],
+[
+"Chọn căn; đuôi en, ko, zh, ru đổi ngôn ngữ",
+"Pick a listing; the suffix en, ko, zh or ru changes the language"
+],
+[
+"Thẻ có ảnh, tóm tắt, nút Xem căn",
+"The card has a photo, a summary and a View listing button"
+],
+[
+"Quản lý căn, mở căn, bấm Gửi khách",
+"Listings, open a listing, tap Send to client"
+],
+[
+"Hoặc mở khách, bấm Gửi căn",
+"Or open a client and tap Send listings"
+],
+[
+"Chọn căn rồi bấm Gửi N căn",
+"Select listings, then tap Send N listings"
+],
+[
+"Trả lời tin khách bằng @bot trong chat",
+"Reply to the client's message with @bot in the chat"
+],
+[
+"Bot so nhu cầu với danh mục của môi giới",
+"The bot matches their requirements against the agent's listings"
+],
+[
+"Bot đăng câu trả lời, tối đa 3 căn",
+"The bot posts a reply with up to 3 listings"
+],
+[
+"Cài đặt > Chat Automation, thêm bot, chọn chat",
+"Settings > Chat Automation, add the bot, pick the chats"
+],
+[
+"Khách nhắn, im 60 giây thì có thẻ riêng",
+"When a client messages and 60 seconds pass quietly, you get a private card"
+],
+[
+"Bấm Gửi câu hỏi, Gửi căn phù hợp hoặc Bỏ qua",
+"Tap Send question, Send matching listings or Skip"
+],
+[
+"Chọn khách, ngày và giờ",
+"Pick the client, date and time"
+],
+[
+"Lịch hôm nay hiện ở trang chính",
+"Today's schedule shows on the home page"
+],
+[
+"Căn quá 7 ngày chưa xác nhận bị nhắc",
+"You get a reminder when a listing goes 7 days without confirmation"
+],
+[
+"Nhắc hiện ở trang chính",
+"Reminders show on the home page"
+],
+[
+"Xác nhận còn trống hoặc đã thuê",
+"Confirm it's still available or rented"
+],
+[
+"Nút Menu hoặc /menu mở trang chính",
+"The Menu button or /menu opens the home page"
+],
+[
+"Quản lý căn, Quản lý khách, Hồ sơ",
+"Listings, Clients, Profile"
+],
+[
+"Cài đặt: bộ màu, kiểu danh sách, liên kết",
+"Settings: color theme, list style, links"
+],
+[
+"Chọn một trong 5 căn mới nhất để sửa tin đã đăng.",
+"Pick one of your 5 newest listings to edit a posted listing."
+],
+[
+"Đặt sẵn cọc, thuê tối thiểu, thú cưng, ngày trống; bot tự điền khi tin thiếu.",
+"Set default deposit, minimum lease, pets and available date; the bot fills them in when a listing is missing them."
+],
+[
+"Hủy bước bot đang chờ trả lời, ví dụ đang thêm ảnh hay đang hỏi thông tin.",
+"Cancel the step the bot is waiting on, for example adding photos or answering a question."
+],
+[
+"Giữ nguyên ảnh khi bot đang hỏi xóa ảnh.",
+"Keep the photos as they are when the bot asks about removing photos."
+],
+[
+"Xem 5 trang giới thiệu căn gần nhất đã gửi khách.",
+"See the 5 most recent listing pages you've sent to clients."
+],
+[
+"Danh sách khách, nhu cầu và trạng thái từng khách.",
+"Your clients, their requirements and the status of each."
+],
+[
+"Lịch xem nhà sắp tới.",
+"Upcoming viewings."
+],
+[
+"Mẫu tin nhắn gửi khách: chọn mẫu có sẵn hoặc thêm mẫu mới.",
+"Client message templates: pick a ready-made one or add your own."
+],
+[
+"Hoa hồng các giao dịch đã chốt, xem theo tháng.",
+"Commission on closed transactions, by month."
+],
+[
+"Thống kê ghép căn với nhu cầu khách.",
+"Stats on how listings match client requirements."
+],
+[
+"Lấy mã liên kết Zalo: dùng một lần, hết hạn sau 15 phút.",
+"Get a Zalo link code: single use, expires after 15 minutes."
+],
+[
+"Lấy mã liên kết WhatsApp: dùng một lần, hết hạn sau 15 phút.",
+"Get a WhatsApp link code: single use, expires after 15 minutes."
+],
+[
+"Gửi mã Zalo vừa lấy vào Zalo nhận tin của TrueNest để liên kết.",
+"Send the Zalo code you just got to TrueNest's Zalo account to link."
+],
+[
+"Gửi mã WhatsApp vừa lấy vào WhatsApp nhận tin của TrueNest để liên kết.",
+"Send the WhatsApp code you just got to TrueNest's WhatsApp account to link."
+],
+[
+"Hủy liên kết Zalo; tin chuyển tiếp trên Zalo không về bot nữa.",
+"Unlink Zalo; messages forwarded on Zalo no longer reach the bot."
+],
+[
+"Hủy liên kết WhatsApp; tin chuyển tiếp trên WhatsApp không về bot nữa.",
+"Unlink WhatsApp; messages forwarded on WhatsApp no longer reach the bot."
+],
+[
+"Gõ ngay trong Zalo hoặc WhatsApp để hủy liên kết từ phía đó.",
+"Type this in Zalo or WhatsApp to unlink from that side."
+],
+[
+"Gom xong: lưu ngay các tin vừa chuyển tiếp thành một bài, không chờ thêm.",
+"Done collecting: save the messages you just forwarded as one listing now, without waiting for more."
+],
+[
+"Bỏ các tin đang gom, không gửi sang bot.",
+"Discard the messages being collected; nothing goes to the bot."
+],
+[
+"Hủy câu bot đang hỏi và bỏ các tin đang gom.",
+"Cancel the question the bot is asking and discard the messages being collected."
+],
+[
+"Bot hỏi kèm lựa chọn đánh số: gõ số, hoặc trả lời trích đúng tin của bot.",
+"When the bot offers numbered choices: type the number, or reply by quoting the bot's message."
+],
+[
+"Mở menu chính: Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt.",
+"Open the main menu: Dashboard, Listings, Clients, Profile, Settings."
+],
+[
+"Xem và sửa tên, số điện thoại, Zalo trong hồ sơ liên hệ.",
+"View and edit the name, phone number and Zalo in your contact profile."
+],
+[
+"Đổi nhanh số điện thoại liên hệ.",
+"Quickly change your contact phone number."
+],
+[
+"Bật tắt từng loại thông báo của bot.",
+"Turn each type of bot notification on or off."
+],
+[
+"Xem gói đang dùng và nâng cấp.",
+"See your current plan and upgrade."
+],
+[
+"Lấy link mời môi giới khác và xem tiến độ mời.",
+"Get an invite link for other agents and track invite progress."
+],
+[
+"Hướng dẫn trong bot, kèm nút mở trang này.",
+"In-bot guide, with a button that opens this page."
+],
+[
+"Gửi câu hỏi, khiếu nại hoặc báo lỗi. TrueNest trả lời qua bot và trong mục Hỗ trợ của app.",
+"Send a question, complaint or bug report. TrueNest replies in the bot and in Support in the app."
+],
+[
+"Tên khác của /hotro.",
+"Another name for /hotro."
+],
+[
+"Giá trị mặc định khi đăng căn",
+"Listing defaults"
+],
+[
+"Hỏi hoặc báo lỗi cho TrueNest",
+"Ask or report a bug to TrueNest"
+],
+[
+"Nạp credit quảng cáo: 1 credit = quảng cáo 1 căn tới 1 khách đang chờ = {gia} ₫. Credit không hết hạn.",
+"Top up ad credit: 1 credit = advertise 1 listing to 1 waiting client = {gia} ₫. Credits don't expire."
+],
+[
+"Nạp credit quảng cáo",
+"Top up ad credit"
+],
+[
+"Chọn ảnh chuyển khoản",
+"Choose a transfer receipt photo"
+],
+[
+"Chỉ 1 ảnh chụp màn hình giao dịch.",
+"Only 1 screenshot of the transaction."
+],
+[
+"Gửi ảnh chuyển khoản",
+"Send transfer receipt"
+],
+[
+"Đã gửi ảnh chuyển khoản, chờ duyệt",
+"Transfer receipt sent, awaiting approval"
+],
+[
+"Hiện TrueNest chưa mở quảng cáo căn ạ.",
+"Listing ads aren't available yet."
+],
+[
+"Đã cộng {n} credit quảng cáo. Số dư: {tong}.",
+"Added {n} ad credits. Balance: {tong}."
+],
+[
+"{Pn} kiểm tra lại giúp em nhé, em chưa thấy tiền nạp credit về 😅 {Pn} gửi lại ảnh chuyển khoản giúp em 📸",
+"Could you check again? I haven't seen your credit top-up arrive yet 😅 Please send the transfer receipt again 📸"
+],
+[
+"Quảng cáo căn cho khách này ({gia} ₫)",
+"Advertise a listing to this client ({gia} ₫)"
+],
+[
+"Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.",
+"Advertise this listing to the client? I'll hold 1 credit and only deduct it if the client opens the listing. Available balance: {n}."
+],
+[
+"Các căn còn thiếu thông tin. Bổ sung là quảng cáo được.",
+"Some listings are missing details. Fill them in to advertise them."
+],
+[
+"Khách đã mở xem căn quảng cáo {ten_can}, em đã trừ 1 credit. Số dư: {n}.",
+"The client opened your advertised listing {ten_can}, so I've deducted 1 credit. Balance: {n}."
+],
+[
+"{Pn} đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.",
+"You're out of ad credit. Top up to advertise this listing."
+],
+[
+"Khách chưa mở căn quảng cáo {ten_can} sau 7 ngày nên em không trừ credit. Số dư: {n}.",
+"The client didn't open your advertised listing {ten_can} within 7 days, so I didn't deduct a credit. Balance: {n}."
+],
+[
+"Em đã gửi căn quảng cáo cho khách. {ten_can}. Em đang giữ 1 credit, chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.",
+"I've sent your advertised listing to the client. {ten_can}. I'm holding 1 credit and will only deduct it if the client opens the listing. Available balance: {n}."
+],
+[
+"Căn quảng cáo {ten_can} không còn hiện cho khách ({ly_do}) nên em không trừ credit. Số dư khả dụng: {n}.",
+"Your advertised listing {ten_can} is no longer shown to the client ({ly_do}), so I didn't deduct a credit. Available balance: {n}."
+],
+[
+"Quảng cáo căn cho khách",
+"Advertise a listing to a client"
+],
+[
+"căn đã gỡ",
+"listing removed"
+],
+[
+"{Pn} đợi em 1 xíu nhé, em đang xử lý... ⏳",
+"One moment, I'm working on it... ⏳"
+],
+[
+"Em đang làm đây, {pn} đợi xíu nhé 💪",
+"On it, just a moment 💪"
+],
+[
+"📊 <b>Hồ sơ của {pn.lower()}:</b>\nĐiểm uy tín: <b>{s['score']}/100</b>\n\n📝 Chất lượng tin: {s['completeness']}/100 ({s['complete_listings']}/{s['active_listings']} tin đầy đủ)\n🔄 Độ tươi: {s['freshness']}/100 ({s['fresh_listings']}/{s['active_listings']} tin cập nhật trong 7 ngày)\n📁 Tin đang hoạt động: {s['active_listings']}/{s['total_listings']} tin{warn}\n\n💡 Tin đầy đủ + cập nhật thường xuyên → điểm cao\n   → được ưu tiên match với khách hàng thật",
+"📊 <b>Your profile:</b>\nTrust score: <b>{s['score']}/100</b>\n\n📝 Listing quality: {s['completeness']}/100 ({s['complete_listings']}/{s['active_listings']} complete listings)\n🔄 Freshness: {s['freshness']}/100 ({s['fresh_listings']}/{s['active_listings']} listings updated in the last 7 days)\n📁 Active listings: {s['active_listings']}/{s['total_listings']}{warn}\n\n💡 Complete listings + regular updates → higher score\n   → priority matching with real clients"
+],
+[
+"Em tóm tắt lại tin này nhé:",
+"Here's a summary of this listing:"
+],
+[
+"📊 <b>Hồ sơ của {pn.lower()}:</b>\n\nĐiểm uy tín: — (chưa có tin đang hoạt động){counts}\n\n{pn} gửi tin đầu tiên để bắt đầu tích điểm nhé! 📝",
+"📊 <b>Your profile:</b>\n\nTrust score: — (no active listings yet){counts}\n\nSend your first listing to start earning points! 📝"
+],
+[
+"\n⚠️ Báo sai trạng thái: {s['false_refresh_reports']} lần (-{s['false_refresh_reports'] * 10}đ uy tín)",
+"\n⚠️ Wrong status reports: {s['false_refresh_reports']} times (-{s['false_refresh_reports'] * 10} trust points)"
+],
+[
+"🐾 Thú cưng: Cho phép",
+"🐾 Pets: Allowed"
+],
+[
+"(vd: \"view siêu đẹp\", \"chủ dễ tính\", \"khu yên tĩnh\")",
+"(e.g. \"stunning view\", \"easygoing landlord\", \"quiet area\")"
+],
+[
+"Gõ thêm hoặc bấm nút bên dưới nhé 👇",
+"Type more, or tap a button below 👇"
+],
+[
+"📝 Nhập căn cho thuê mới",
+"📝 Add a new rental listing"
+],
+[
+"✍️ Viết bài đăng từ căn đã có",
+"✍️ Write a post from a saved listing"
+],
+[
+"🐾 Thú cưng: Không cho phép",
+"🐾 Pets: Not allowed"
+],
+[
+"Em chưa bóc được thông tin gì từ tin này 😅 {pn} gửi thêm giúp em nhé? (giá, số phòng ngủ, địa chỉ...)",
+"I couldn't pick out any details from this message 😅 Could you send a bit more? (price, bedrooms, address...)"
+],
+[
+"✨ {pn.capitalize()} có muốn thêm điểm nào để thu hút khách không?",
+"✨ Want to add anything that would make it stand out to clients?"
+],
+[
+"Giá thuê bao nhiêu một tháng ạ? {pn.capitalize()} gõ giá giúp em (VD: 13tr), hoặc bấm lưu rồi bổ sung sau.",
+"What's the monthly rent? Type the price (e.g. 13M), or tap save and add it later."
+],
+[
+"Căn này ở quận nào ạ? {pn.capitalize()} gõ giúp em (VD: Sơn Trà), hoặc bấm lưu rồi bổ sung sau.",
+"Which district is this listing in? Type it (e.g. Sơn Trà), or tap save and add it later."
+],
+[
+"Đúng hết chưa {pn}? Chỗ nào chưa đúng {pn} gõ lại luôn (vd: 2PN, giá 13tr).",
+"Is everything right? If anything's off, just type the fix (e.g. 2BR, price 13M)."
+],
+[
+"phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày",
+"client introduction fee {n['rate_text']} of the commission; fee period {n['window_days']} days"
+],
+[
+"%s người hợp ít nhất một căn của %s — căn hợp nhiều nhất: %s (%s người)",
+"%s people match at least one of your listings. Top listing: %s (%s people)"
+],
+[
+"Hôm qua %s người đang tìm thuê %s — chuyển tiếp 1 bài là sáng mai có số người hợp căn",
+"Yesterday %s people were looking to rent %s. Forward 1 post and tomorrow morning you'll see how many of them match it"
+],
+[
+"Hôm qua %s người đang tìm thuê %s",
+"Yesterday %s people were looking to rent %s"
+],
+[
+"💬 {_day_part(viewing['scheduled_at'], now)} {pronoun} dẫn {client_name} đi xem:\n{_listings(viewing)}\n\nKhách phản ứng thế nào ạ?",
+"💬 {_day_part(viewing['scheduled_at'], now)} you took {client_name} to see:\n{_listings(viewing)}\n\nHow did the client react?"
+],
+[
+"⏰ {pronoun.capitalize()} ơi, {left} nữa là lịch xem nhà.\n\nKhách: {client_name}\nThời gian: {when.strftime('%H:%M, %d/%m/%Y')}\nCăn xem:\n{_listings(viewing)}",
+"⏰ Heads up: your viewing is in {left}.\n\nClient: {client_name}\nTime: {when.strftime('%H:%M, %d/%m/%Y')}\nListings:\n{_listings(viewing)}"
+],
+[
+"Ok {pn}, em lưu nháp rồi nhé. Còn thiếu chút thông tin:",
+"OK, I've saved it as a draft. A few details are still missing:"
+],
+[
+"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…",
+"Got the photos, I'm reading your listing…"
+],
+[
+"Đã nhận thời hạn/cọc ✓",
+"Got the lease term/deposit ✓"
+],
+[
+"Em nhận bài{fwd_note} của {pn} rồi 📥 Em đang đọc...",
+"Got your post{fwd_note} 📥 Reading it now..."
+],
+[
+"Dùng «{label}» làm mặc định cho các tin sau? Lần sau em tự điền và ghi rõ trên thẻ, vẫn sửa được. Đổi lại bất cứ lúc nào bằng /macdinh.",
+"Use “{label}” as the default for future listings? Next time I'll fill it in automatically and show it on the card, and you can still edit it. Change it any time with /macdinh."
+],
+[
+"📥 Tin chuyển từ {label} — em đọc như tin chuyển tiếp nhé:",
+"📥 Message forwarded from {label}. I'll read it like a forwarded post:"
+],
+[
+"Thời hạn thuê tối thiểu",
+"Minimum lease term"
+],
+[
+"Hôm nay",
+"Today"
+],
+[
+"Hôm nay chưa có việc cần xử lý.",
+"Nothing to do today."
+],
+[
+"{n} tin chờ __ADDRESS__ xem",
+"{n} items waiting for your review"
+],
+[
+"Bot đang giữ, __ADDRESS__ chọn cách xử lý",
+"Held by the bot. Choose what to do."
+],
+[
+"{n} yêu cầu chờ chốt",
+"{n} requests to confirm"
+],
+[
+"Khách đã gửi giờ xem, chờ __ADDRESS__ xác nhận",
+"Clients sent viewing times. Confirm them."
+],
+[
+"{n} yêu cầu đang tìm căn",
+"{n} requests looking for a listing"
+],
+[
+"Phù hợp với căn trong danh mục cho thuê",
+"They fit listings in your public rental catalogue"
+],
+[
+"Buổi xem",
+"Viewing"
+],
+[
+"Đã qua giờ hẹn",
+"Past the set time"
+],
+[
+"Tin cần làm mới",
+"Listings to refresh"
+],
+[
+"{n} căn quá {days} ngày",
+"{n} listings older than {days} days"
+],
+[
+"{n} căn thiếu thông tin",
+"{n} listings missing info"
+],
+[
+"Khách cần theo dõi",
+"Client to follow up"
+],
+[
+"{n} ngày chưa cập nhật",
+"{n} days without an update"
+],
+[
+"Khách không đến",
+"No-show"
+],
+[
+"{n}PN",
+"{n}BR"
+],
+[
+"<{n} tr",
+"<{n}M"
+],
+[
+"Sáng nay",
+"This morning"
+],
+[
+"Chiều nay",
+"This afternoon"
+],
+[
+"Tối nay",
+"This evening"
+],
+[
+"Hôm qua",
+"Yesterday"
+],
+[
+"Chủ nhật",
+"Sunday"
+],
+[
+"Thứ 2",
+"Monday"
+],
+[
+"Thứ 3",
+"Tuesday"
+],
+[
+"Thứ 4",
+"Wednesday"
+],
+[
+"Thứ 5",
+"Thursday"
+],
+[
+"Thứ 6",
+"Friday"
+],
+[
+"Thứ 7",
+"Saturday"
+],
+[
+"còn khoảng {hours} tiếng",
+"about {hours} hours"
+],
+[
+" {remainder} phút",
+" {remainder} minutes"
+],
+[
+"còn {minutes} phút",
+"{minutes} minutes"
+],
+[
+"khách",
+"client"
+],
+[
+"Chưa gắn căn",
+"No listing attached"
+],
+[
+"và {n} căn nữa",
+"and {n} more listings"
+],
+[
+"căn này",
+"this listing"
+],
+[
+"có tính {X}",
+"in {X}"
+],
+[
+"ở {X} hoặc {Y}",
+"in {X} or {Y}"
+],
+[
+"ở Đà Nẵng",
+"in Da Nang"
+],
+[
+"Bot đọc tin sai",
+"Bot misread a post"
+],
+[
+"Ảnh",
+"Photos"
+],
+[
+"Khớp khách sai",
+"Wrong client match"
+],
+[
+"Lịch xem và nhắc",
+"Viewings and reminders"
+],
+[
+"Mini app hiển thị sai",
+"Mini app displays something wrong"
+],
+[
+"Bot không trả lời",
+"Bot doesn't reply"
+],
+[
+"Cầu Zalo / WhatsApp",
+"Zalo / WhatsApp bridge"
+],
+[
+"Thanh toán và gói",
+"Payments and plans"
+],
+[
+"Khác",
+"Other"
+],
+[
+"Chuyển tiếp bài đăng vào bot",
+"Forward a listing post to the bot"
+],
+[
+"Xác nhận hoặc sửa thẻ căn",
+"Confirm or edit a listing card"
+],
+[
+"Nhập một khách đang tìm căn",
+"Add a client who is looking for a place"
+],
+[
+"Gửi link căn cho khách",
+"Send a listing link to a client"
+],
+[
+"Đặt một lịch xem",
+"Book a viewing"
+],
+[
+"Đăng tìm căn với môi giới khác",
+"Post a search to other agents"
+],
+[
+"Liên kết Zalo hoặc WhatsApp",
+"Link Zalo or WhatsApp"
+],
+[
+"Trả lời câu hỏi của TrueNest",
+"Answer TrueNest's questions"
+],
+[
+"Mở trang môi giới cá nhân",
+"Open your agent page"
+],
+[
+"Ghi kết quả buổi xem hoặc giao dịch",
+"Record a viewing outcome or a deal"
+],
+[
+"Thêm bot vào nhóm Telegram của {you}",
+"Add the bot to your Telegram group"
+],
+[
+"Gửi lại một căn cũ để cập nhật",
+"Resend an old listing to update it"
+],
+[
+"Nhận tin căn phù hợp với khách",
+"Get alerts for listings that match a client"
+],
+[
+"Nhận bản tin sáng và nhắc lịch xem",
+"Get the morning digest and viewing reminders"
+],
+[
+"Cài mặc định khi đăng căn",
+"Set defaults for posting listings"
+],
+[
+"Không cọc",
+"No deposit"
+],
+[
+"Cọc {n} tháng",
+"{n}-month deposit"
+],
+[
+"Thuê tối thiểu {n} tháng",
+"{n}-month minimum lease"
+],
+[
+"Cho nuôi",
+"Pets allowed"
+],
+[
+"Không nuôi",
+"No pets"
+],
+[
+"Chỉ thú nhỏ",
+"Small pets only"
+],
+[
+"Hỏi chủ nhà",
+"Pets: ask landlord"
+],
+[
+"Trống ngay",
+"Available now"
+],
+[
+" (chuyển tiếp từ {forward_source})",
+" (forwarded from {forward_source})"
+],
+[
+" (giống SĐT)",
+" (same as phone)"
+],
+[
+"Kênh liên hệ hiển thị: ",
+"Contact channels shown: "
+],
+[
+"Gọi",
+"Call"
+],
+[
+"Chưa có kênh liên hệ",
+"No contact channels yet"
+],
+[
+"→ đủ <b>{n} người</b>, {pn} được tặng",
+"→ invite <b>{n} people</b> and you get"
+],
+[
+"Tiến độ: {q}/{n} {bar}",
+"Progress: {q}/{n} {bar}"
+],
+[
+"Link của {pn}:",
+"Your link:"
+],
+[
+"📋 Lấy link mời",
+"📋 Get invite link"
+],
+[
+"☰ Trang chính",
+"☰ Home"
+],
+[
+"Để em xem nào... 🔍",
+"Let me take a look... 🔍"
+],
+[
+"Sắp xong rồi ạ! ✨",
+"Almost done! ✨"
+],
+[
+"Chỗ nào làm {p} muốn bỏ?",
+"What would make you want to quit?"
+],
+[
+"Một tính năng {p} muốn có nhất là gì?",
+"What's the one feature you want most?"
+],
+[
+"Gửi được căn cho khách",
+"Sent a listing to a client"
+],
+[
+"Chưa làm được gì",
+"Nothing yet"
+],
+[
+"Không biết bắt đầu từ đâu",
+"Didn't know where to start"
+],
+[
+"Bot trả lời chậm",
+"The bot replies slowly"
+],
+[
+"Không có chỗ nào",
+"Nothing"
+],
+[
+"Dùng tiếp",
+"I'll keep using it"
+],
+[
+"Có thể",
+"Maybe"
+],
+[
+"Không",
+"No"
+],
+[
+"Dưới 100.000 ₫",
+"Under 100,000 ₫"
+],
+[
+"100.000–200.000 ₫",
+"100,000–200,000 ₫"
+],
+[
+"200.000–500.000 ₫",
+"200,000–500,000 ₫"
+],
+[
+"Trên 500.000 ₫",
+"Over 500,000 ₫"
+],
+[
+"Có",
+"Yes"
+],
+[
+"Chưa",
+"Not yet"
+],
+[
+"Bỏ qua",
+"Skip"
+],
+[
+"✍️ Gõ câu trả lời",
+"✍️ Type an answer"
+],
+[
+"📱 Mở Việc cần thử",
+"📱 Open trial tasks"
+],
+[
+"🔕 Tắt thông báo này",
+"🔕 Turn off this alert"
+],
+[
+"🎉 {_cap(p)} đã thử đủ {total} việc. Cảm ơn {p}!",
+"🎉 You've tried all {total} tasks. Thank you!"
+],
+[
+"📱 Báo lỗi trong app",
+"📱 Report a bug in app"
+],
+[
+"Hủy",
+"Cancel"
+],
+[
+"Bắt đầu",
+"Start"
+],
+[
+"Không có ảnh, tiếp tục",
+"No photos, continue"
+],
+[
+"📤 Gửi tin cho khách",
+"📤 Send message"
+],
+[
+"khách đã tắt nhận căn tài trợ",
+"the client turned off advertised listings"
+],
+[
+"yêu cầu đã đóng",
+"the request is closed"
+],
+[
+"🏠 Căn",
+"🏠 Listings"
+],
+[
+"👥 Khách",
+"👥 Clients"
+],
+[
+"✍️ Gửi khách",
+"✍️ Send to clients"
+],
+[
+"💎 Gói",
+"💎 Plans"
+],
+[
+"📖 Tất cả lệnh",
+"📖 All commands"
+],
+[
+"Quản lý căn",
+"Listings"
+],
+[
+"Quản lý khách",
+"Clients"
+],
+[
+"Hồ sơ",
+"Profile"
+],
+[
+"Cài đặt",
+"Settings"
+],
+[
+"👤 Sửa tên",
+"👤 Edit name"
+],
+[
+"📱 Sửa SĐT",
+"📱 Edit phone"
+],
+[
+"💬 Sửa Zalo",
+"💬 Edit Zalo"
+],
+[
+"📘 Sửa Facebook",
+"📘 Edit Facebook"
+],
+[
+"Dùng tên Telegram",
+"Use my Telegram name"
+],
+[
+"Tên khác",
+"Another name"
+],
+[
+"Em gọi {pn} bằng tên Telegram ({uname}) nhé, hay {pn} muốn tên khác?",
+"Shall I call you by your Telegram name ({uname}), or would you like a different name?"
+],
+[
+"Rõ ạ! Số điện thoại của {pronoun} là gì?\n(để khách liên hệ khi cần — {pronoun} có thể bỏ qua)",
+"What's your phone number?\n(so clients can reach you — you can skip this)"
+],
+[
+"⏭️ Bỏ qua",
+"⏭️ Skip"
+],
+[
+"✅ Đã xem",
+"✅ Viewed"
+],
+[
+"👍 Khách thích",
+"👍 Client liked it"
+],
+[
+"🚫 Không đến",
+"🚫 No-show"
+],
+[
+"❌ Hủy lịch",
+"❌ Cancel viewing"
+],
+[
+"📱 Mở trong app",
+"📱 Open in app"
+],
+[
+"Tắt thông báo này",
+"Turn off this alert"
+],
+[
+"Xem lịch trong app",
+"View in app"
+],
+[
+"Dùng làm mặc định",
+"Use as default"
+],
+[
+"Không hỏi nữa",
+"Don't ask again"
+],
+[
+"%s người tìm %s %s mà danh mục %s chưa có",
+"%s people want %s %s, which you don't have yet"
+],
+[
+"Chấm cặp danh mục",
+"Review public rental catalogue pairs"
+],
+[
+"trong danh mục",
+"in your public rental catalogue"
+],
+[
+"Thử nới tiêu chí hoặc xem danh mục cho thuê còn trống.",
+"Try loosening the criteria or browse the public rental catalogue."
+],
+[
+"Căn trong danh mục",
+"Listing in your public rental catalogue"
+],
+[
+"Phù hợp với danh mục cho thuê · {n}",
+"Fits your public rental catalogue · {n}"
+],
+[
+"Các căn trong trang này đã bị xóa khỏi danh mục.",
+"The listings on this page have been removed from your public rental catalogue."
+],
+[
+"Tiến độ giới thiệu",
+"Invite progress"
+],
+[
+"Tiến độ giới thiệu {n}%",
+"Invite progress {n}%"
+],
+[
+"Giới thiệu bạn bè",
+"Invite friends"
+],
+[
+"thông tin giới thiệu",
+"invite info"
+]
+]

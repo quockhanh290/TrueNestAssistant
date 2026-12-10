@@ -1,0 +1,310 @@
+"""BOTLANG dot 1 (Khanh 09/12): English for the broker bot's private messages, from the approved tables.
+
+One engine, one place on the wire (tgkit.lang_request): every private message the broker bot sends to a broker whose
+brokers.ui_lang is 'en' goes through to_en() before it leaves. The Vietnamese text is built by the code exactly as
+before, so the Vietnamese broker sees no change at all. to_en() turns a Vietnamese sentence into its approved English
+only when the sentence (or one whole line of it, or a whole button label) matches an approved entry of
+core/bot_text_en_data.PAIRS; anything else passes through unchanged (still Vietnamese, as before this round).
+
+Matching, in this order:
+1. the exact Vietnamese string;
+2. a template: the approved Vietnamese key with its placeholders ({n}, {pn}, %s, __ADDRESS__ ...) as wildcards.
+   Address words (anh/chi/ban ...) are dropped, every other captured value is carried into the English text; a
+   captured value is itself translated when it is an approved piece (a day part, "còn khoảng 2 tiếng 5 phút", ...);
+3. paragraph by paragraph, then line by line (a "• label — sub" menu line is split at « — »).
+Messages into a shared group never come here (the wire hook only handles private chats).
+"""
+import re
+
+from core import bot_text_en_data
+
+_TOKEN = re.compile(r"\{[^{}]*\}|%[sd]|__ADDRESS__|<<\w+>>")
+_PRON = re.compile(
+    r"^(\{(pn|Pn|p|you|pronoun|_cap\(p\)|PRONOUN_QUESTION|pn\.(capitalize|lower)\(\)|pronoun\.capitalize\(\)"
+    r"|get_pronoun\([^)]*\)(\.capitalize\(\))?)\}|__ADDRESS__|<<(pn|Pn)>>)$")
+
+# Pieces the code glues into a sentence (approved in dot1b section A). Applied only to a captured value of the
+# placeholders in _PHRASE_SLOTS, never to a whole message. English text is looked up in the table by its Vietnamese
+# key, so a piece is written once (data file) and used here.
+_PIECE_RULES = (
+    (r"còn khoảng (\d+) tiếng", "còn khoảng {hours} tiếng"),
+    (r"còn (\d+) phút", "còn {minutes} phút"),
+    (r" (\d+) phút", " {remainder} phút"),
+    (r"và (\d+) căn nữa", "và {n} căn nữa"),
+    (r" \(chuyển tiếp từ (.+)\)", " (chuyển tiếp từ {forward_source})"),
+)
+_EXACT_PIECES = ("Sáng nay", "Chiều nay", "Tối nay", "Hôm qua", "Hôm nay", "Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4",
+                 "Thứ 5", "Thứ 6", "Thứ 7", "Chưa gắn căn")
+_PHRASE_SLOTS = ("{left}", "{_day_part(viewing['scheduled_at'], now)}", "{fwd_note}", "{_listings(viewing)}", "%s",
+                 "{label}", "{counts}", "{lines}")
+# default client name: the code writes «khách» when the name is empty (decision 09/12, dot1b section 7)
+_NO_NAME = {"khách": "(no name)"}
+_THE_CLIENT = {"khách": "the client"}
+
+_ONE_WORD = ("{n}", "{days}", "{hours}", "{minutes}", "{remainder}", "{total}", "{tong}", "{gia}", "{dd/mm}", "{q}")
+
+_state = {}
+
+
+def _pairs():
+    pairs = list(bot_text_en_data.PAIRS)
+    try:
+        from core import broker_lang
+        have = {vi for vi, _ in pairs}
+        pairs += [(vi, en) for vi, en in broker_lang.table().items() if vi not in have]
+    except Exception:  # noqa: BLE001 - the consent/groupgate pairs are optional here
+        pass
+    return pairs
+
+
+class _Entry:
+    __slots__ = ("vi", "en", "regex", "caps", "pcts", "en_tokens", "weight", "special")
+
+    def __init__(self, vi, en):
+        self.vi, self.en = vi, en
+        tokens = list(_TOKEN.finditer(vi))
+        parts, pos = [], 0
+        self.caps = {}            # token text -> first group index (non-pronoun)
+        self.pcts = []            # group indexes of %s that are not an address word
+        for i, m in enumerate(tokens):
+            parts.append(re.escape(vi[pos:m.start()]))
+            tok = m.group(0)
+            word = _PRON.match(tok) or tok in _ONE_WORD
+            parts.append(r"(\S+?)" if word else "(.*?)")      # an address word or a number is one word
+            if not _PRON.match(tok):
+                if tok in ("%s", "%d"):
+                    before = vi[max(0, m.start() - 9):m.start()]
+                    if not (before.endswith("của ") or before.endswith("danh mục ")):
+                        self.pcts.append(i)
+                else:
+                    self.caps.setdefault(tok, i)
+            pos = m.end()
+        parts.append(re.escape(vi[pos:]))
+        self.weight = len(_TOKEN.sub("", vi))
+        self.regex = re.compile("".join(parts), re.S) if tokens else None
+        self.en_tokens = [m for m in _TOKEN.finditer(en)]
+        self.special = _THE_CLIENT if "dẫn {client_name} đi xem" in vi else (
+            _NO_NAME if "Khách: {client_name}" in vi else None)
+
+    def render(self, m):
+        out, pos, n_pct = [], 0, 0
+        for t in self.en_tokens:
+            out.append(self.en[pos:t.start()])
+            tok = t.group(0)
+            if tok in ("%s", "%d"):
+                idx = self.pcts[n_pct] if n_pct < len(self.pcts) else None
+                n_pct += 1
+                val = m.group(idx + 1) if idx is not None else tok
+                out.append(_piece(val, "%s", None))
+            elif tok in self.caps:
+                val = m.group(self.caps[tok] + 1)
+                out.append(_piece(val, tok, self.special if tok == "{client_name}" else None))
+            else:
+                out.append(tok)            # unknown token: left as written (the test lists these)
+            pos = t.end()
+        out.append(self.en[pos:])
+        return "".join(out)
+
+
+def _load():
+    if _state:
+        return _state
+    exact, regexes, pieces = {}, [], {}
+    for vi, en in _pairs():
+        exact.setdefault(vi, en)
+        entry = _Entry(vi, en)
+        if entry.regex is not None and entry.weight >= 3:
+            regexes.append(entry)
+    regexes.sort(key=lambda e: -e.weight)
+    _state.update(exact=exact, regexes=regexes)
+    return _state
+
+
+def _piece(value, token, special):
+    """English for one captured value: its approved sentence, or a glued piece, else the value as it is."""
+    st = _load()
+    if special and value in special:
+        return special[value]
+    en = st["exact"].get(value)
+    if en is not None and value in _EXACT_PIECES + ("Chưa gắn căn", "khách", "Hôm nay"):
+        return en
+    if token in _PHRASE_SLOTS:
+        return _phrases(value)
+    return en if en is not None and token != "%s" else value
+
+
+def _glued_line(x):
+    y = _line(x)
+    if y == x and not x.startswith("• "):
+        y = _phrases(x)
+    return y
+
+
+def _phrases(value):
+    st = _load()
+    ex = st["exact"]
+    if value in ex and value not in _EXACT_PIECES:
+        return ex[value]
+    if "\n" in value or value.startswith("• "):   # a glued list (task lines, listing lines): line by line
+        return "\n".join(_glued_line(x) for x in value.split("\n"))
+    if value in ex and value in _EXACT_PIECES:
+        return ex[value]
+    out = value
+    for word in _EXACT_PIECES:
+        if word in out:
+            out = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(word), ex.get(word, word), out)
+    for rx, key in _PIECE_RULES:
+        en = ex.get(key)
+        if en is None:
+            continue
+        out = re.sub(rx, lambda m, en=en: _fill_piece(en, m), out)
+    out = _area_phrase(out, ex)
+    return out
+
+
+def _fill_piece(en, m):
+    groups = list(m.groups())
+    return _TOKEN.sub(lambda t: groups.pop(0) if groups else t.group(0), en, count=len(groups) or 1)
+
+
+def _area_phrase(text, ex):
+    for rx, key in ((r"ở (.+?) hoặc (.+)", "ở {X} hoặc {Y}"), (r"có tính (.+)", "có tính {X}")):
+        m = re.fullmatch(rx, text)
+        if m and key in ex:
+            en = ex[key]
+            for name, val in zip(("{X}", "{Y}"), m.groups()):
+                en = en.replace(name, val)
+            return en
+    if text == "ở Đà Nẵng" and "ở Đà Nẵng" in ex:
+        return ex["ở Đà Nẵng"]
+    return text
+
+
+def _whole(text):
+    st = _load()
+    en = st["exact"].get(text)
+    if en is not None:
+        return en
+    lead = text[:len(text) - len(text.lstrip())]
+    tail = text[len(text.rstrip()):]
+    core = text.strip()
+    if core and core != text:
+        en = st["exact"].get(core)
+        if en is not None:
+            return lead + en + tail
+    for entry in st["regexes"]:
+        m = entry.regex.fullmatch(text)
+        if m:
+            return entry.render(m)
+    return None
+
+
+def _dot_piece(x):
+    ex = _load()["exact"]
+    m = re.fullmatch(r"(\d+)PN", x)
+    if m and "{n}PN" in ex:
+        return ex["{n}PN"].replace("{n}", m.group(1))
+    m = re.fullmatch(r"<([\d.,]+) tr", x)
+    if m and "<{n} tr" in ex:
+        return ex["<{n} tr"].replace("{n}", m.group(1))
+    return _whole(x) or _phrases(x)
+
+
+def _part(p):
+    """One part of a menu line: a whole sentence, or the « · »-joined bits of a client / viewing summary."""
+    got = _whole(p)
+    if got is not None:
+        return got
+    if " · " in p:
+        return " · ".join(_dot_piece(x) for x in p.split(" · "))
+    return _dot_piece(p)
+
+
+def _line(line):
+    got = _whole(line)
+    if got is not None:
+        return got
+    bullet = "• "
+    if line.startswith(bullet):
+        body = line[len(bullet):]
+        got = _whole(body)
+        if got is not None:
+            return bullet + got
+        if " — " in body:
+            pieces = body.split(" — ")
+            outs = [_part(p) for p in pieces]
+            if any(o != p for o, p in zip(outs, pieces)):
+                return bullet + " — ".join(outs)
+        phr = _part(body)
+        if phr != body:
+            return bullet + phr
+    return line
+
+
+def to_en(text):
+    """The approved English of a Vietnamese bot text, or the text itself when no approved English matches."""
+    if not isinstance(text, str) or not text:
+        return text
+    got = _whole(text)
+    if got is not None:
+        return got
+    if "\n\n" in text:
+        paras = text.split("\n\n")
+        outs = [to_en(p) for p in paras]
+        if outs != paras:
+            return "\n\n".join(outs)
+    if "\n" in text:
+        lines = text.split("\n")
+        outs = [_line(line) for line in lines]
+        if outs != lines:
+            return "\n".join(outs)
+        return text
+    return _line(text)
+
+
+def button_to_en(label):
+    return to_en(label)
+
+
+def markup_to_en(markup):
+    """reply_markup as the Bot API dict (or JSON string): every button label through to_en. Returns (new, changed)."""
+    import json
+    raw = markup
+    if isinstance(markup, str):
+        try:
+            markup = json.loads(markup)
+        except ValueError:
+            return raw, False
+    if not isinstance(markup, dict):
+        return raw, False
+    changed = False
+    for key in ("inline_keyboard", "keyboard"):
+        rows = markup.get(key)
+        if not isinstance(rows, list):
+            continue
+        for ri, row in enumerate(rows):
+            if not isinstance(row, list):
+                continue
+            for ci, btn in enumerate(row):
+                if isinstance(btn, dict) and isinstance(btn.get("text"), str):
+                    new = to_en(btn["text"])
+                    if new != btn["text"]:
+                        btn["text"] = new
+                        changed = True
+                elif isinstance(btn, str):
+                    new = to_en(btn)
+                    if new != btn:
+                        row[ci] = new
+                        changed = True
+    if changed and isinstance(raw, str):
+        return json.dumps(markup, ensure_ascii=False), True
+    return markup, changed
+
+
+def en_of(vi_prefix):
+    """The approved English of the table entry whose Vietnamese key starts with vi_prefix (code that builds an English
+    message directly, e.g. the welcome of an English broker)."""
+    for vi, en in _load()["exact"].items():
+        if vi.startswith(vi_prefix):
+            return en
+    raise KeyError(vi_prefix)

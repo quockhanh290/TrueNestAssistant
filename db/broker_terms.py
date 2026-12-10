@@ -438,7 +438,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee; the fee in this article applies to Premium too."]),
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]),
             ("Accurate transaction records", [
                 "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),

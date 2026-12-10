@@ -28,7 +28,7 @@ Users must be 18 or older. Agents are responsible for following the rules that a
 - **Free**: 0 ₫. No cap on the total number of posts (rate limits in section “Usage limits”); manage listings and clients; pick listings to send to clients; posts in Vietnamese and English.
 - **Premium**: {{premium_price}}/month, one 14-day trial. Adds: alerts when a new listing matches a client, search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new listings an hour.
 
-Premium does not waive the client introduction fee. The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
+Premium does not waive the client introduction fee (“referral fee”). The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
 
 Premium is paid in advance for each 30-day period and does not renew automatically. When it ends, the account moves back to the Free plan. TrueNest does not refund a period already paid.
 
