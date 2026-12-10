@@ -466,6 +466,7 @@ def sync_virtual_client(conn, request_id, parsed_fields, now=None):
         (PLATFORM_BROKER_ID, stamp, stamp))
     client_id = VIRTUAL_CLIENT_PREFIX + request_id
     fields = dict(parsed_fields or {})
+    fields.pop("free_text", None)       # RFREE 09/12: the renter's own words never reach the broker side (clients.requirements_raw)
     budget_min = fields.get("budget_min", fields.get("min_price"))
     budget_max = fields.get("budget_max", fields.get("max_price"))
     bedrooms = fields.get("bedrooms")

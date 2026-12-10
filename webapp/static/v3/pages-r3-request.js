@@ -7,6 +7,21 @@
     Forms = root.TrueNestForms, R = root.TrueNestR3;
   var esc = R.esc, ic = R.ic, fill = R.fill;
 
+  /* RFREE (Khanh duyet 09/12, mau A): o nhieu dong luon hien o cuoi khoi More detail, sau chip Mong muon them. */
+  function freeTextField(t) {
+    return { name: 'free_text', label: t.edit_free_label, type: 'textarea', rows: 3, maxlength: 500, placeholder: t.edit_free_hint, hint: t.edit_free_note };
+  }
+  /* Bo dem 0/500 duoi o; cau ghi chu nam duoi cung (duoi loi tu choi neu co). */
+  function dressFree(el) {
+    var row = el.querySelector('[data-row="free_text"]'), area = row && row.querySelector('textarea');
+    if (!area || row.querySelector('[data-free-count]')) return;
+    var count = document.createElement('div'), hint = row.querySelector('[data-hint="free_text"]'), err = row.querySelector('[data-err="free_text"]');
+    count.className = 'r3-count'; count.setAttribute('data-free-count', '');
+    function sync() { count.textContent = area.value.length + '/500'; }
+    sync(); area.addEventListener('input', sync);
+    area.insertAdjacentElement('afterend', count);
+    if (hint && err) err.insertAdjacentElement('afterend', hint);
+  }
   function pairs(values, label) {
     return (values || []).map(function (value) { return [value, label(value)]; });
   }
@@ -329,7 +344,7 @@
         if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('create_title')));
       }
       badge('max_price'); badge('accepted_bedrooms');
-      dressBudget(); dressMoveIn(); dressNear(); dressMore();
+      dressBudget(); dressMoveIn(); dressNear(); dressMore(); dressFree(ctx.el);
     }
     function money(value) {
       if (value === '' || value == null) return null;
@@ -349,6 +364,7 @@
       if (values.pets) out.pets = values.pets;
       if ((values.softreq_keys || []).length) out.softreq_keys = values.softreq_keys;
       if (values.property_type) out.property_type = values.property_type;
+      if (String(values.free_text || '').trim()) out.free_text = String(values.free_text).trim().slice(0, 500);   /* RFREE: may chu tu do; may chu cat 500 + xet lac de */
       return out;
     }
     function nearValue(raw) {
@@ -375,7 +391,7 @@
         max_price: f.max_price == null ? '' : Forms.moneyFormat(f.max_price), min_price: f.min_price == null ? '' : Forms.moneyFormat(f.min_price),
         accepted_bedrooms: f.accepted_bedrooms || [], areas: f.areas || [], near: f.near ? JSON.stringify(f.near) : '',
         move_in: f.move_in || '', lease_months: f.lease_months == null ? null : (Number(f.lease_months) < 6 ? 3 : Number(f.lease_months) < 12 ? 6 : 12),
-        furnishing: f.furnishing || '', pets: f.pets == null ? null : f.pets, softreq_keys: f.softreq_keys || [], property_type: f.property_type || ''
+        furnishing: f.furnishing || '', pets: f.pets == null ? null : f.pets, softreq_keys: f.softreq_keys || [], property_type: f.property_type || '', free_text: f.free_text || ''
       };
       nearCur = f.near ? Object.assign({}, f.near, data.near_frame || {}) : null;
       formPage = Forms.create(ctx, {
@@ -401,7 +417,8 @@
             { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
             { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
             { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true, options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }), hint: t.edit_wants_sub },
-            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true }
+            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true },
+            freeTextField(t)
           ] }
         ],
         build: build,
@@ -420,7 +437,7 @@
         renderDone: function (res) {
           return '<section class="r3-state" data-create-done role="status"><span class="r3-state__i">' + ic('check', 'r3-ic--l', 32) + '</span>' +
             '<h2>' + esc(t.create_done_title) + '</h2>' + (res.need ? '<p class="r3-create-need">🏠 ' + esc(res.need) + '</p>' : '') +
-            '<p>' + esc(res.next_text || '') + '</p>' +
+            '<p>' + esc(res.next_text || '') + '</p>' + (res.free_text_notice ? '<p data-free-notice>' + esc(res.free_text_notice) + '</p>' : '') +
             '<button type="button" class="r3-btn r3-btn--soft" data-create-open="' + esc(res.request_id) + '">' + esc(t.create_open_btn) + ' ›</button></section>';
         },
         afterDone: function (res, body) {
@@ -652,7 +669,8 @@
           (values.lease_months == null ? null : Number(values.lease_months)),
         furnishing: values.furnishing || null, softreq_keys: values.softreq_keys || [],
         pets: values.pets == null ? null : values.pets, excluded_areas: values.excluded_areas || [],
-        near: nearValue(values.near)
+        near: nearValue(values.near),
+        free_text: String(values.free_text || '').trim().slice(0, 500)
       };
     }
     /* Forms ve vao ctx.el; gan lop r3 + thanh tieu de v3 sau moi lan ve khung. */
@@ -671,7 +689,7 @@
         wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
         wantsSub.style.margin = '0 0 8px';
       }
-      dressNear(); dressBudget(); dressMoveIn(); dressMulti(); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+      dressNear(); dressBudget(); dressMoveIn(); dressMulti(); dressFree(ctx.el); ['property_type', 'excluded_areas'].forEach(dressCollapse);
     }
     /* Mau 05a: mot dong nhan "Ngan sach (d/thang)" + "Da doi" cho ca hai o; chu phu Tu/Den nam trong o truoc so. */
     function dressBudget() {
@@ -770,7 +788,8 @@
           { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
             options: pairs(options.excluded_areas || options.areas, function (v) { return v; }),
-            hint: t.edit_excluded_buildings || '' }  /* CLIENTREAD3: tòa không nhận chỉ đọc, sửa qua bot */
+            hint: t.edit_excluded_buildings || '' },  /* CLIENTREAD3: tòa không nhận chỉ đọc, sửa qua bot */
+          freeTextField(t)
         ] }],
         build: function (values) { return normalize(values); },
         send: function (changes) { return API.renterSave(ctx.params.id, changes); },
@@ -779,9 +798,9 @@
           return false;
         },
         afterPaint: dress,
-        renderDone: function () {
+        renderDone: function (res) {
           return '<section class="r3-state" data-request-done role="status"><span class="r3-state__i">' + ic('check', 'r3-ic--l', 32) + '</span>' +
-            '<h2>' + esc(t.edit_saved) + '</h2></section>';
+            '<h2>' + esc(t.edit_saved) + '</h2>' + (res && res.free_text_notice ? '<p data-free-notice>' + esc(res.free_text_notice) + '</p>' : '') + '</section>';
         },
         doneButtons: function () { return {}; }
       });

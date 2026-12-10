@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from broker_clients.client_request import parse_client_request
 from db import client_rules, gate, matching, renter, request_fields, settings, softreq
+from renter import free_text
 from ai import demand_ai
 from geo import locations
 from geo import near as near_geo
@@ -470,7 +471,7 @@ def draft_fields_from_home(entry):
 
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
                          "property_type", "move_in", "lease_months", "furnishing", "softreq_keys", "pets",
-                         "excluded_areas", "near"))        # RENTMAP 08/12: near = pin + radius (rounded point)
+                         "excluded_areas", "near", "free_text"))        # RFREE 09/12: free_text = "Anything else?" (max 500); RENTMAP 08/12: near = pin + radius (rounded point)
 REQUIREMENT_FIELDS = EDIT_FIELDS
 
 
@@ -496,6 +497,25 @@ def _edit_error(field, code, lang):
             "text": _edit_text(kinds.get(code, "edit_err_bad_value"), lang, field=field)}
 
 
+def free_text_verdict(text, tg_id, lang, judged=None):
+    """RFREE: judge the "Anything else?" text.  {"error": {...}} when it is refused (off topic / an instruction to the
+    system), else the reading to store.  The refusal speaks the language of the text (vi/en), else the request's."""
+    if not text:
+        return {"verdict": "ok", "keys": [], "fields": {}}
+    result = judged if judged is not None else free_text.judge(text, tg_id, lang=lang)
+    if result["verdict"] == "ok":
+        if not result.get("ai"):       # RFREE 10/12: no AI reading today (cap / failure): say so after the save
+            say = lang if lang in LANGS else "en"
+            return dict(result, notice=_edit_text("edit_free_noai", say))
+        return result
+    typed = detect_language(text)
+    say = typed if typed in ("vi", "en") else (lang if lang in ("vi", "en") else "en")
+    message = _edit_text("edit_free_offtopic", say)
+    if result.get("valid_part"):       # a refusal of the rules with a part about the home left: tell what to do
+        message += "\n" + _edit_text("edit_free_partial", say)
+    return dict(result, error={"field": "free_text", "code": "offtopic", "text": message})
+
+
 def edit_view(row):
     fields = (row or {}).get("parsed_fields", row or {}) or {}
     areas = []
@@ -515,7 +535,8 @@ def edit_view(row):
             "move_in": fields.get("move_in", fields.get("move_in_date")),
             "lease_months": fields.get("lease_months"),
             "furnishing": fields.get("furnishing"),
-            "softreq_keys": softreq.renter_keys(fields, (row or {}).get("original_text")),
+            "softreq_keys": softreq.renter_keys(fields, (row or {}).get("original_text"), include_free=False),
+            "free_text": free_text.clean(fields.get("free_text")),
             "pets": ("allowed" if fields.get("pets") == "allowed" else
                      "none" if fields.get("pets") in ("none", "not_allowed") else None),
             "excluded_areas": excluded, "near": near_geo.client_near(fields)}
@@ -676,6 +697,11 @@ def validate_edit(changes, current_fields, now):
                 errors.append(_edit_error(key, "bad_value", lang))
             else:
                 patch[key] = [item for item in softreq.KEYS if item in value]
+        elif key == "free_text":
+            if value is not None and not isinstance(value, str):
+                errors.append(_edit_error(key, "bad_value", lang))
+            elif free_text.clean(value) != current.get(key):
+                patch[key] = free_text.clean(value)        # RFREE: cut at 500 here, never trusted from the page
         elif key == "pets":
             if value not in ("allowed", "none", None):
                 errors.append(_edit_error(key, "bad_value", lang))
@@ -951,6 +977,12 @@ def edit_request(tg_id, request_id, changes, now):
     if requirement_changed and status["reason"] == "limit":
         return {"ok": False, "reason": "limit_reached",
                 "text": _edit_text("edit_limit_reached", lang)}
+    verdict = None
+    if "free_text" in checked["fields"]:        # RFREE: judged once per save that changes the text (after the 3-edit check)
+        verdict = free_text_verdict(checked["fields"]["free_text"], tg_id, lang)
+        if verdict.get("error"):
+            return {"ok": False, "reason": "invalid", "errors": [verdict["error"]],
+                    "text": _edit_text("edit_invalid", lang)}
     fields = dict(row["parsed_fields"])
     aliases = []
     if "min_price" in changed:
@@ -962,6 +994,9 @@ def edit_request(tg_id, request_id, changes, now):
     for alias in aliases:
         fields.pop(alias, None)
     fields.update(checked["fields"])
+    free_notice = (verdict or {}).get("notice")
+    if verdict is not None:
+        free_text.apply(fields, checked["fields"]["free_text"], verdict, chips_set=set(checked["fields"]))
     if "excluded_areas" in checked["fields"] and building_names:
         # CLIENTREAD3: buildings are read-only here; keep them, never as their whole ward
         kept = [x for x in (row.get("parsed_fields") or {}).get("excluded_areas") or [] if _is_building_area(x)]
@@ -1007,10 +1042,15 @@ def edit_request(tg_id, request_id, changes, now):
             if requirement_changed:
                 column = {"min_price": "budget_min", "max_price": "budget_max",
                           "areas": "accepted_areas", "move_in": "move_in_date", "near": "requirements_raw",
-                          "furnishing": "requirements_raw", "softreq_keys": "requirements_raw"}
-                match.mark_requirement_changed(
+                          "furnishing": "requirements_raw", "softreq_keys": "requirements_raw",
+                          "free_text": "requirements_raw"}
+                marked = match.mark_requirement_changed(
                     client_id, {column.get(k, k) for k in changed}, renter_batch=True,
                     now=stamp, conn=conn)
+                if "free_text" in changed and not marked:
+                    # RFREE: a text-only save still uses one of the three edits (no criteria changed: no broker re-sync)
+                    conn.execute("UPDATE match_requests SET change_count = COALESCE(change_count, 0) + 1 WHERE id=?",
+                                 (ids[0],))
                 conn.execute(
                     "UPDATE match_requests SET requirements_snapshot=NULL, requirements_summary=? WHERE id=?",
                     (summary, ids[0]))
@@ -1021,7 +1061,7 @@ def edit_request(tg_id, request_id, changes, now):
     final_status = edit_status(saved, now)
     return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],
             "edits_left": final_status["edits_left"], "fields": display_view(saved),
-            "text": _edit_text("edit_saved", lang)}
+            "text": _edit_text("edit_saved", lang), "free_text_notice": free_notice or ""}
 
 
 def request_more(tg_id, request_id, now):

@@ -67,6 +67,7 @@ def put_request(tg_id, request_id, body, now=None):
     if result.get("ok"):
         row = renter_rules.owned_request(tg_id, request_id)
         return {"ok": True, "changed": result["changed"],
+                "free_text_notice": result.get("free_text_notice", ""),
                 **renter_rules.edit_page(row, now)}, 200
     reason = result.get("reason")
     if reason == "not_found":
