@@ -200,3 +200,21 @@ def test_hub_link_and_today_title_count_the_same_rows_not_kinds(tmp_path):
     scr = n1.render(tmp_path, "/today", mode="data", replies=rep)["html"]
     assert "Xem tất cả 6 việc" in hub and "· 6 việc" in scr
     assert len(re.findall(r'class="hs-st ', hub)) == 3          # 4 types still -> 3 tiles + link
+
+
+def _profile(extra=None):
+    rep = dict(n1.EMPTY_REPLIES["/api/profile"], **(extra or {}))
+    return {"/api/profile": rep}
+
+
+def test_profile_shows_one_trial_row_when_on(tmp_path):   # TRIALPROFILE 10/12
+    html = n1.render(tmp_path, "/profile", mode="data", replies=_profile({"pilot": {"on": True, "done": 9, "total": 15}}))["html"]
+    assert html.count('data-go="/trial"') == 1 and "Dùng thử" in html and "9/15" in html
+
+
+@pytest.mark.parametrize("pilot", [{"on": False}, {}, None])
+def test_profile_has_no_trial_row_when_off_or_missing(tmp_path, pilot):
+    extra = {} if pilot is None else {"pilot": pilot}
+    html = n1.render(tmp_path, "/profile", mode="data", replies=_profile(extra))["html"]
+    assert 'data-go="/trial"' not in html and "9/15" not in html
+

@@ -159,3 +159,8 @@ def test_menu_back_buttons_are_dispatched():
     assert feat_notify._prefs_kb(71001).inline_keyboard[-1][0].callback_data == "menu:back"
     assert feat_referral._moi_kb(71001).inline_keyboard[-1][0].callback_data == "menu:back"
     assert 'data == "menu:back"' in open(bot.__file__, encoding="utf-8").read()
+
+
+def test_profile_get_carries_pilot_summary():   # TRIALPROFILE 10/12
+    status, body = web_call("GET", "/api/profile", None, 71001)
+    assert status == 200 and isinstance(body.get("pilot"), dict)

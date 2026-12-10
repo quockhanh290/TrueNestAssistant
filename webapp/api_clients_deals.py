@@ -1262,6 +1262,11 @@ def get_profile_api(broker_id, first_name=None):
         # CONTACTSET 29/11: Cài đặt › Thông tin liên lạc (Telegram / Zalo / WhatsApp + công tắc hiện trên /s/).
         "contacts": broker_contacts.view(b),
     }
+    try:   # TRIALPROFILE 10/12: dòng «Dùng thử x/N» ở Hồ sơ, cùng nguồn với trang chính (today.pilot).
+        from core import pilot_progress
+        profile["pilot"] = pilot_progress.broker_summary(broker_id)
+    except Exception:
+        profile["pilot"] = {}
     profile["sponsor_credit"] = {
         "available": db.sponsor_credit.available(broker_id),
         "show": db.gate.sponsor_enabled() or db.sponsor_credit.has_history(broker_id),

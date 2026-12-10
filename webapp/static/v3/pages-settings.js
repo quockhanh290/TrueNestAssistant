@@ -875,6 +875,7 @@
     var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   /* hai khối cùng lỗi cùng kiểu: chỉ hiện lỗi một lần */
     UI.load(q('me'), function () { return API.profile(); }, function (p) {
       q('credit').innerHTML = sponsorCreditHtml(p, null);
+      paintAcct(p.pilot);
       if (p.sponsor_credit && p.sponsor_credit.show) {
         API.credit().then(function (credit) { q('credit').innerHTML = sponsorCreditHtml(p, credit); }, function () {});
       }
@@ -885,10 +886,15 @@
     var refLoad = UI.load(q('ref'), function () { return API.referral(); }, referralHtml,
       link.b({ what: T('thông tin giới thiệu'), skeleton: UI.skWrap(UI.skCard(30)), errorHtml: function (e) { return UI.blockError(e); } }));
     link.onRetry(refLoad.reload);
-    q('acct').innerHTML = UI.rows([
-      U3.row({ to: '/profile/edit', icon: 'pencil', label: T('Sửa hồ sơ'), sub: T('Tên, số điện thoại, Zalo, Facebook, cách xưng hô') }),
-      U3.row({ to: '/profile/upgrade', icon: 'crown', label: T('Nâng cấp gói'), sub: T('Thêm quyền lợi cho tài khoản') })
-    ]);
+    /* TRIALPROFILE 10/12 (Khanh): số lượt dùng thử là một dòng ở Hồ sơ (chip trang chính đã bỏ); chỉ hiện khi đang dùng thử (profile.pilot.on). */
+    function paintAcct(pl) {
+      var rows = [];
+      if (pl && pl.on) rows.push(U3.row({ to: '/trial', icon: 'check', label: T('Dùng thử'), val: num(pl.done) + '/' + num(pl.total || 15) }));
+      rows.push(U3.row({ to: '/profile/edit', icon: 'pencil', label: T('Sửa hồ sơ'), sub: T('Tên, số điện thoại, Zalo, Facebook, cách xưng hô') }),
+        U3.row({ to: '/profile/upgrade', icon: 'crown', label: T('Nâng cấp gói'), sub: T('Thêm quyền lợi cho tài khoản') }));
+      q('acct').innerHTML = UI.rows(rows);
+    }
+    paintAcct(null);
     ctx.el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-copy]'); if (!b) return;
       PF.haptic.tap(); copyLink(b.getAttribute('data-copy'));
