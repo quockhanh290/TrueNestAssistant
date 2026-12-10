@@ -1,4 +1,4 @@
-# HUBSLIM: đề xuất câu tiếng Anh (CHỜ KHANH DUYỆT, chưa đưa vào i18n-en.js)
+# HUBSLIM: đề xuất câu tiếng Anh (Khanh duyệt 10/12 nguyên văn, đã đưa vào i18n-en.js)
 
 | Khoá vi | Đề xuất en | Chỗ hiện |
 |---|---|---|
@@ -12,7 +12,7 @@
 | {n} căn cần làm mới | {n} listings to refresh | Dòng phụ của «Xem tất cả», loại stale bị ẩn |
 | {n} thiếu tin | {n} missing info | Dòng phụ của «Xem tất cả», loại missing_info bị ẩn |
 | {n} đang tìm căn | {n} looking for a home | Dòng phụ của «Xem tất cả», loại xbroker bị ẩn |
-| {n} khách cần theo dõi | {n} clients to follow up | Dòng phụ của «Xem tất cả», loại followup bị ẩn (MỚI, mẫu duyệt không có; cả câu vi cũng cần Khanh duyệt; hiện code chưa in loại này) |
+| {n} khách cần theo dõi | {n} clients to follow up | Dòng phụ của «Xem tất cả», loại followup bị ẩn (câu mới, Khanh duyệt 10/12) |
 | Hôm nay không có việc gấp | Nothing urgent today | Dòng nhẹ khi 0 loại việc; trạng thái rỗng của /today |
 | Việc hôm nay | Today's tasks | Tiêu đề màn /today |
 | {n} việc | {n} tasks | Dòng phụ dưới tiêu đề /today |
@@ -23,3 +23,5 @@
 | Khách cần căn | Clients needing a home | Tiêu đề nhóm khách trên trang chính |
 
 Đã có khoá en từ trước: Chờ chốt, Dùng thử, Chào {name}, Xem tất cả, Phiên đã hết hạn.
+
+Ghi chú code: khoá «Khách cần căn» đã có sẵn cho ô Dashboard với en «Open requests» (Khanh duyệt 08/12 C2), nên tiêu đề nhóm trên trang chính dùng khoá riêng «Khách cần căn|hub» = «Clients needing a home»; ô Dashboard giữ nguyên.

@@ -348,8 +348,6 @@ def test_index_loads_the_table_before_ui2_and_only_for_brokers():
 @pytest.mark.parametrize("path", SCREENS)
 @pytest.mark.parametrize("mode", MODES)
 def test_english_screen_has_no_vietnamese(request, tmp_path, en_table, path, mode):
-    if path == "/" and mode == "data":
-        request.applymarker(pytest.mark.xfail(reason="cho duyet cau en HUBSLIM (ui/hubslim-code-2026-12-10/en-draft.md)", strict=False))
     res = render(tmp_path, path, mode, en_table())
     assert res["html"], "man khong ve gi"
     left = vietnamese_left(res["html"])
@@ -479,8 +477,6 @@ HUB_VARIANTS = {
 @pytest.mark.parametrize("name", sorted(HUB_VARIANTS))
 @pytest.mark.parametrize("path", ["/", "/dashboard"])
 def test_english_hub_variants_have_no_vietnamese(request, tmp_path, en_table, name, path):
-    if path == "/":
-        request.applymarker(pytest.mark.xfail(reason="cho duyet cau en HUBSLIM (ui/hubslim-code-2026-12-10/en-draft.md)", strict=False))
     prof = dict(ASCII_REPLIES["/api/profile"], first_name="" if name == "no_name" else "Alex", name="" if name == "no_name" else "Alex Tran",
                 is_admin=True, tier="premium")
     res = render_with(tmp_path, path, "data", en_table(), _replies(**{"/api/today": HUB_VARIANTS[name], "/api/profile": prof,

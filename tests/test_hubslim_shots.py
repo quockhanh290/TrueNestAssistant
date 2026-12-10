@@ -82,7 +82,7 @@ def world(tmp_path_factory):
     config.DB_PATH, server.DEV_MODE = old_path, old_dev
 
 
-def _shot(world, path, name, today, scheme="dark", ready=".hs-band", mode="data"):
+def _shot(world, path, name, today, scheme="dark", ready=".hs-band", mode="data", lang="vi"):
     ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
                                     device_scale_factor=2, color_scheme=scheme)
     ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
@@ -101,6 +101,8 @@ def _shot(world, path, name, today, scheme="dark", ready=".hs-band", mode="data"
         return route.continue_()
 
     ctx.route(re.compile(r"/api/"), api)
+    if lang != "vi":
+        ctx.add_init_script("try{localStorage.setItem('tn3.lang','%s')}catch(e){}" % lang)
     page = ctx.new_page()
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)[:200]))
@@ -148,3 +150,15 @@ def test_shot_today_states(world):
     assert "hết hạn" in exp["text"], exp
     load = _shot(world, "/today", "today-dang-tai-toi.png", today_json([]), "dark", ready=".tn-page", mode="slow")
     assert load["rows"] == 0, load
+
+
+def test_shot_english(world):
+    """Khanh duyet cau en 10/12: 4 anh en (hub 6 viec toi, hub 0 viec, today toi, today rong)."""
+    a = _shot(world, "/", "en-hub-6-viec-toi.png", today_json(CASES["6"]), "dark", lang="en")
+    assert "See all 6 tasks" in a["text"] and "Listings on hold" in a["text"] and "Chào" not in a["text"], a["text"][:400]
+    b = _shot(world, "/", "en-hub-0-viec-toi.png", today_json([]), "dark", lang="en")
+    assert "Nothing urgent today" in b["text"], b["text"][:300]
+    c = _shot(world, "/today", "en-today-toi.png", today_json(CASES["6"]), "dark", ready=".hs-tvh", lang="en")
+    assert "Today's tasks" in c["text"] and "Listings and requests" in c["text"], c["text"][:300]
+    d = _shot(world, "/today", "en-today-rong-toi.png", today_json([]), "dark", ready=".msg", lang="en")
+    assert "Nothing urgent today" in d["text"] and "New tasks will show here" in d["text"], d["text"][:300]

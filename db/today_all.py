@@ -36,10 +36,11 @@ def _with_extras(item, broker_id, now_ts):
     elif kind in ("stale", "missing_info"):
         out["count"] = int((out.get("args") or {}).get("n") or 0)
     elif kind == "followup":
-        cs = today.followup_clients_for(broker_id, limit=1, now=now_ts)
+        cs = today.followup_clients_for(broker_id, limit=None, now=now_ts)
         c = cs[0] if cs else {}
         at = c.get("last_contact_at") or c.get("created_at") or now_ts
         out["days"] = int(max(0, now_ts - at) // 86400)
+        out["count"] = len(cs)
     return out
 
 

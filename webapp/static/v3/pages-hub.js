@@ -160,7 +160,7 @@
     return '<a class="hs-st hs-st--big" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + ic + '<span class="hs-st__v v3-num">' + esc(o.v) + '</span>' +
       '<span class="hs-st__l">' + esc(o.lab) + '</span><span class="hs-st__s">' + esc(o.sub || ' ') + '</span></a>';
   }
-  var HIDDEN_PART = { stale: '{n} căn cần làm mới', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn' };
+  var HIDDEN_PART = { stale: '{n} căn cần làm mới', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn', followup: '{n} khách cần theo dõi' };
   function allLink(kinds, rows) {
     var hidden = kinds.slice(TILE_MAX).map(function (item) {
       return HIDDEN_PART[item.kind] ? T(HIDDEN_PART[item.kind], { n: countOf(item) }) : '';
@@ -273,7 +273,7 @@
       greet.innerHTML = bandHtml(r[0] || {}, d, slim.n === 0);
       today.innerHTML = slim.html;
       notes.innerHTML = dueRow(d) + consentRow(r[2]);
-      clients.innerHTML = shown ? UI.sec(T('Khách cần căn'), total > 2 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + airyClients(d) : '';
+      clients.innerHTML = shown ? UI.sec(UI.lang() === 'en' ? T('Khách cần căn|hub') : 'Khách cần căn', total > 2 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + airyClients(d) : '';
       trial.innerHTML = '';
       nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0]);
       /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */

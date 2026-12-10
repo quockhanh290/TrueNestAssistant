@@ -2557,6 +2557,32 @@ L2C_EN = {
 EN.update(L2C_EN)
 
 
+# HUBSLIM (Khanh duyet nguyen van 10/12, ui/hubslim-code-2026-12-10/en-draft.md): trang chinh moi + man Viec hom nay.
+HUBSLIM_EN = {
+    # key suffix |hub: the dashboard tile keeps its own approved «Open requests» (08/12 C2) for the same vi key
+    "Khách cần căn|hub": "Clients needing a home",
+    "Tin chờ xem": "Listings on hold",
+    "bot đang giữ": "held by the bot",
+    "yêu cầu": "requests",
+    "Cần làm mới": "To refresh",
+    "Thiếu tin": "Missing info",
+    "Đang tìm căn": "Looking for a home",
+    "Xem tất cả {n} việc": "See all {n} tasks",
+    "{n} căn cần làm mới": "{n} listings to refresh",
+    "{n} thiếu tin": "{n} missing info",
+    "{n} đang tìm căn": "{n} looking for a home",
+    "{n} khách cần theo dõi": "{n} clients to follow up",
+    "Hôm nay không có việc gấp": "Nothing urgent today",
+    "Việc hôm nay": "Today's tasks",
+    "{n} việc": "{n} tasks",
+    "Tin và yêu cầu": "Listings and requests",
+    "Danh mục căn": "Listings",
+    "Bổ sung để căn được đăng": "Add details so the listing can go live",
+    "Việc mới sẽ hiện ở đây khi có khách hoặc căn cần xử lý.": "New tasks will show here when a client or listing needs you.",
+}
+EN.update(HUBSLIM_EN)
+
+
 def js_source():
     """Noi dung tep webapp/static/v3/i18n-en.js sinh tu bang EN."""
     import json
