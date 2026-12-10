@@ -197,3 +197,5 @@ Test: `test_shell_clears_telegram_top_buttons`, `test_rail_narrows_at_1024_keeps
 Test: `test_portrait_ipad_has_bottom_menu_and_list_detail[744,820]`, `test_portrait_bottom_menu_hides_while_typing`,
 `test_portrait_rail_back_to_side_at_1024`, `test_no_shell_below_744[390,743]`.
 
+
+> DESKWIN 10/12/2026: Telegram may tinh/web khong con tu phong toan man hinh (chi expand, cua so keo duoc); khung rong chi bat khi khung that >= 744px va tu bat/tat khi keo qua moc. Toan man hinh chi tren dien thoai.

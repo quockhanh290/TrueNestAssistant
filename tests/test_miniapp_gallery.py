@@ -75,9 +75,10 @@ class TestMiniappGallery(unittest.TestCase):
 
     def test_fullscreen_version_guard_events_and_safe_area_updates(self):
         platform = source("platform.js")
-        self.assert_red_when_removed(platform, "if (since('8.0')) safe(function () { t.requestFullscreen(); });")
+        self.assert_red_when_removed(platform, "if (wantsFullscreen()) safe(function () { t.requestFullscreen(); });")
+        self.assert_red_when_removed(platform, "return since('8.0') && !!MOBILE_PLATFORMS[")
         self.assert_red_when_removed(platform, "else safe(function () { t.expand(); });")
-        self.assertLess(platform.index("if (since('8.0'))"), platform.index("t.requestFullscreen()"))
+        self.assertLess(platform.index("if (wantsFullscreen())"), platform.index("t.requestFullscreen()"))
         for event in ("fullscreenChanged", "safeAreaChanged", "contentSafeAreaChanged"):
             self.assert_red_when_removed(platform, event)
         self.assert_red_when_removed(platform, "fullscreenFailed")

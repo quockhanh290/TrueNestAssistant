@@ -94,8 +94,9 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
    - Lớp giao diện không gọi `fetch` trực tiếp.
 
    Trang mới không được tự viết hàm `apiUrl`/`fetch` riêng.
-9. **Toàn màn hình cho cả app** (chủ dự án quyết 18/10/2026, thay luật cũ "không bật"):
-   `requestFullscreen` khi `isVersionAtLeast('8.0')`, máy cũ chỉ `expand()`; nội dung luôn chừa
+9. **Toàn màn hình trên điện thoại; máy tính/web chỉ expand, cửa sổ kéo được** (Khanh quyết 10/12/2026, sửa luật 18/10):
+   `requestFullscreen` chỉ khi platform là ios/android/android_x và `isVersionAtLeast('8.0')`; mọi platform khác
+   (tdesktop, macos, weba, webk, web, unigram...) và máy cũ chỉ `expand()`. Khung rộng chỉ theo cỡ khung thật (≥ 744px); nội dung luôn chừa
    `--tg-safe-area-inset-*` + `--tg-content-safe-area-inset-*` để không nằm dưới nút của Telegram.
 10. **Rung (haptics):**
     - `selectionChanged` khi đổi tab hoặc đổi lựa chọn;

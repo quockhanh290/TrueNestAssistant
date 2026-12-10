@@ -49,18 +49,23 @@ def _open_small(browser, world, ticket, viewport, screen):
     return page, times, errs
 
 
-def test_detail_opened_while_telegram_still_small_loads_the_list_at_once(browser, world, ticket):  # noqa: F811
-    """Telegram máy tính mở khung ~600px rồi mới phóng to: danh sách phải được gọi cùng lúc với chi tiết."""
-    page, times, errs = _open_small(browser, world, ticket, 600, 1280)
+def test_wide_shell_follows_window_drag_across_744_without_reload(browser, world, ticket):  # noqa: F811
+    """DESKWIN 10/12: máy tính không tự phóng toàn màn hình; khung 600px là khung hẹp (một khung), kéo rộng qua 744 thì
+    danh sách trái tự hiện (không tải lại trang), kéo hẹp lại thì tắt."""
+    page, times, errs = _open_small(browser, world, ticket, 600, 1280)   # màn hình rộng nhưng khung thật hẹp
     try:
-        assert "support/%s" % ticket in times and "support" in times, times
-        assert times["support"] - times["support/%s" % ticket] < 0.5, times
-        page.set_viewport_size({"width": 1024, "height": 900})     # fullscreen done
-        page.wait_for_timeout(300)
+        assert "support/%s" % ticket in times and "support" not in times, times
+        assert page.locator("section.view").count() == 1
+        page.evaluate("window.__marker = 1")
+        page.set_viewport_size({"width": 1024, "height": 900})
+        page.wait_for_function("() => !!document.querySelector('section.view[data-pane=\"list\"]')", timeout=10000)
+        page.wait_for_timeout(500)
         list_pane = page.locator('section.view[data-pane="list"]')
-        assert list_pane.count() == 1 and list_pane.is_visible()
-        assert page.locator('section.view[data-pane="detail"]').is_visible()
+        assert list_pane.is_visible() and page.locator('section.view[data-pane="detail"]').is_visible()
         assert not list_pane.locator(".tn-skb").count(), "list still shows its skeleton"
+        page.set_viewport_size({"width": 600, "height": 900})
+        page.wait_for_function("() => document.documentElement.getAttribute('data-shell') !== 'wide'", timeout=10000)
+        assert page.evaluate("window.__marker") == 1, "page was reloaded"
         assert not errs, errs
     finally:
         page.context.close()
