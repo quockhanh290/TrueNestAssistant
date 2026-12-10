@@ -497,8 +497,8 @@
     "en": "From your search criteria to a booked viewing — easier and smoother with <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember."
   },
   "idx.136": {
-    "vi": "Sáu bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
-    "en": "Six steps to find the right home, compare your options and manage your viewings with ease."
+    "vi": "Bảy bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
+    "en": "Seven steps to find the right home, compare your options and manage your viewings with ease."
   },
   "idx.137": {
     "vi": "Giai đoạn 1 · Thiết lập nhu cầu",
@@ -509,8 +509,8 @@
     "en": "Share what you are looking for"
   },
   "idx.139": {
-    "vi": "Chia sẻ nhu cầu bằng ngôn ngữ quen thuộc. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động tổng hợp ngân sách, khu vực, số phòng ngủ và thời gian dự kiến chuyển vào để bạn rà soát, xác nhận hoặc điều chỉnh.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions); <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reads out budget, bedrooms, area and move-in date and asks you to confirm. Edit it later in the mini app."
+    "vi": "Chia sẻ nhu cầu bằng ngôn ngữ quen thuộc, rồi thả ghim lên bản đồ vào nơi bạn muốn ở và chọn bán kính. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động tổng hợp ngân sách, số phòng ngủ, thời gian dự kiến chuyển vào và tìm các căn quanh điểm bạn ghim để bạn rà soát, xác nhận hoặc điều chỉnh.",
+    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions), then drop a pin on the map where you want to live and choose a radius. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reads out budget, bedrooms and move-in date, looks for homes around your pin and asks you to confirm. Edit it later in the mini app."
   },
   "idx.140": {
     "vi": "",
@@ -1643,14 +1643,6 @@
   "dk.143": {
     "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục «Phí giới thiệu khách hàng»).",
     "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5 of the fee terms, section “Client introduction fee”)."
-  },
-  "idx.193": {
-    "vi": "Thả ghim vào nơi bạn muốn ở",
-    "en": "Drop a pin where you want to live"
-  },
-  "idx.194": {
-    "vi": "Chạm lên bản đồ để thả ghim vào nơi bạn muốn ở, rồi chọn bán kính. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tìm các căn quanh điểm đó, bạn không cần biết tên quận hay tên đường.",
-    "en": "Tap the map to drop a pin on your preferred location, then choose a radius. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember looks for homes around that spot, so you do not need to know the district or street name."
   },
   "idx.195": {
     "vi": "Gom các căn muốn xem vào một danh sách",

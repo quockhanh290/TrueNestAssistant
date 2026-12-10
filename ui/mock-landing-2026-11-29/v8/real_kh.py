@@ -122,7 +122,7 @@ def box(p, sel):
     return [round(b["x"] / W, 4), round(b["y"] / H, 4), round(b["width"] / W, 4), round(b["height"] / H, 4)]
 
 
-def shoot(phone, name, path, selector, after=None, langs=("vi", "en"), tap=None):
+def shoot(phone, name, path, selector, after=None, langs=("vi", "en"), tap=None, full=False):
     """Chup man that sang + toi, vi + en; after(p) = thao tac trong man truoc khi chup (vd cham tab So sanh);
     tap = bo chon nut khach se cham tiep tren man nay (ghi khung that vao TAPS[name][lang])."""
     from db import renter as _rdb
@@ -146,8 +146,17 @@ def shoot(phone, name, path, selector, after=None, langs=("vi", "en"), tap=None)
             if tap and not dark:
                 TAPS.setdefault(name, {})[lang] = box(p, tap)
             fn = OUT / ("%s%s%s.jpg" % (name, "" if lang == "vi" else "-" + lang, "-toi" if dark else ""))
-            im = Image.open(__import__("io").BytesIO(p.page.screenshot(type="png"))).convert("RGB")
-            assert im.size == (OW, round(OW * H / W)) or abs(im.width / im.height - W / H) < .005, im.size
+            if full:
+                # LANDAUDIT 3: man dai lien (nhap thong tin + o tim + ban do), an thanh nut day, keo khung cao bang trang
+                p.page.add_style_tag(content='.actionbar,[data-chrome]{display:none!important}')
+                sh = p.page.evaluate("Math.max(document.documentElement.scrollHeight, ...Array.from(document.querySelectorAll('*')).map(e => (e.scrollHeight > e.clientHeight + 5 && getComputedStyle(e).overflowY !== 'visible') ? e.scrollHeight + e.getBoundingClientRect().top + window.scrollY : 0))")
+                print('FULLH', sh)
+                p.page.set_viewport_size({'width': W, 'height': int(sh)})
+                p.page.wait_for_timeout(900)
+                im = Image.open(__import__("io").BytesIO(p.page.screenshot(type="png"))).convert("RGB")
+            else:
+                im = Image.open(__import__("io").BytesIO(p.page.screenshot(type="png"))).convert("RGB")
+                assert im.size == (OW, round(OW * H / W)) or abs(im.width / im.height - W / H) < .005, im.size
             im.save(fn, "JPEG", quality=80)
             if not dark:
                 SHOTS[name + ("" if lang == "vi" else "-" + lang)] = {
@@ -278,14 +287,10 @@ def test_real_kh(app, rw, phone):
         el = p.page.query_selector('.r3-near__gm'); b = el.bounding_box()
         p.page.mouse.click(b['x'] + b['width'] * 0.5, b['y'] + b['height'] * 0.5)
         p.page.wait_for_timeout(1500)
-        if not scroll:
-            p.page.evaluate('window.scrollTo(0,0); document.querySelectorAll("*").forEach(function(e){ if (e.scrollTop) e.scrollTop = 0; })')
-            p.page.wait_for_timeout(300)
         if scroll:
             p.page.evaluate("document.querySelector('.r3-near__gm').scrollIntoView({block:'center'})")
             p.page.wait_for_timeout(500)
-    shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]", after=lambda p: _pin(p))
-    shoot(phone, "kh-map", "/request/" + rid, "[data-request-state=form]", after=lambda p: _pin(p, True))
+    shoot(phone, "kh-request", "/request/" + rid, "[data-request-state=form]", after=lambda p: _pin(p, False), full=True)
     tick(rw, "proposals")
     off = "/offers/" + rid
     shoot(phone, "kh-offers", off, "[data-offers-state=ready]", tap=".actionbar[data-chrome] .actionbar__btn--secondary")

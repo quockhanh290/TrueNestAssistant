@@ -398,10 +398,17 @@ class TestLandingBuild(unittest.TestCase):
                     "Mô tả tiêu chí tìm nhà bằng ngôn ngữ của bạn.",
                     "in your own language.",
                     "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — nhẹ nhàng và suôn sẻ hơn cùng",
-                    "Sáu bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
+                    "Bảy bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
                     "môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất,",
                     "những thông tin quan trọng cần kiểm tra trước khi đặt cọc."):
             self.assertIn(txt, kh)
+        # LANDAUDIT 3 (Khanh 10/12): 7 buoc, danh so 1-7; chi buoc 1 con la ban nhap chua duyet
+        self.assertIn("Seven steps to find the right home", kh)
+        kp = kh[kh.index('id="kh-path"'):]
+        kp = kp[:kp.index("</section>")]
+        self.assertEqual(re.findall(r'<span class="no">([^<]*)</span>', kp), [str(i) for i in range(1, 8)])
+        self.assertEqual(kp.count('data-draft="cau-chua-duyet"'), 1)
+        self.assertNotIn("Sáu bước", kh)
         self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
         self.assertNotIn("Real screens and messages from the test build", kh)
         # A7 (Khanh duyệt 06/12): bước 3 — liên hệ chỉ tới môi giới của căn khách chọn, sau khi họ xác nhận giờ
