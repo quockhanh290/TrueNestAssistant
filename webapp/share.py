@@ -441,7 +441,8 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l1.7-4.9A8.4 8.4 0 1 1 21 11.5Z"/><path d="M9 8.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.9-.4-1.600-1.100-2-2l.8-.8-1-2Z"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l1.7-4.9A8.4 8.4 0 1 1 21 11.5Z"></path><g transform="translate(6.6 6.1) scale(0.45)" stroke-width="3.6"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></g></symbol>
+<symbol id="i-zalo" viewBox="0 0 24 24"><path d="M7 3.5h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-7.5L4 21.5v-4.2A5 5 0 0 1 2 13.5v-5a5 5 0 0 1 5-5Z"></path><g stroke-width="1.4"><path d="M5 8.4h3.4L5 13.6h3.6"></path><path d="M13.4 10.2v3.4"></path><circle cx="11.5" cy="11.9" r="1.7"></circle><path d="M15.6 8.2v5.4"></path><circle cx="18.6" cy="11.9" r="1.7"></circle></g></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
 <symbol id="i-a-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
 <symbol id="i-a-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
@@ -754,7 +755,7 @@ def _contact_methods(broker, lang):
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
     names = {"telegram": "Telegram", "zalo": share_text.text(lang, "r_zalo"), "whatsapp": "WhatsApp"}
-    icons = {"zalo": "chat", "whatsapp": "wa", "telegram": "send"}
+    icons = {"zalo": "zalo", "whatsapp": "wa", "telegram": "send"}
     found = {}
     if zalo_digits:
         found["zalo"] = {"href": f"https://zalo.me/{zalo_digits}", "qr": ""}
@@ -791,7 +792,7 @@ def _broker_card(broker, lang="vi", line_key=None, book_lid=None):
                      f'<div class="zqr__box"><img src="{_esc(qr_item["qr"])}" alt="{_esc(share_text.text(lang, "r_zalo_qr"))}" '
                      f'class="zqr__img"><p class="zqr__t">{_esc(share_text.text(lang, "r_zalo_qr"))}</p>'
                      f'<a class="chip chip--blue" data-contact="zalo" href="{_esc(qr_item["href"])}" rel="noopener">'
-                     f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
+                     f'{_ic("zalo")}{_esc(share_text.text(lang, "r_zalo_qr_link"))}</a>'
                      f'<button type="button" class="chip" data-zqr-close>{_esc(share_text.text(lang, "r_zalo_qr_close"))}</button></div></div>')
 
     def way(m, cls, inner, label):

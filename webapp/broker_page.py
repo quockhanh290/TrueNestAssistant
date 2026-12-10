@@ -235,7 +235,7 @@ def _contacts_html(broker, lang):
     if phone:
         buttons.append(("tel:" + phone, svg("phone", 16), _t("K5", lang)))
     for ch in broker_contacts.public_channels(broker)[:3]:
-        icon = svg("send" if ch["channel"] == "telegram" else "messageCircle", 16)
+        icon = svg({"telegram": "send", "zalo": "zalo", "whatsapp": "whatsapp"}.get(ch["channel"], "messageCircle"), 16)
         buttons.append((ch["href"], icon, ch["label"]))
     buttons = buttons[:3]
     if not buttons:

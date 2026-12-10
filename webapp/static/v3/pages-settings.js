@@ -109,8 +109,8 @@
    * WhatsApp chua bat cau tren may chu (khong WA_PHONE_NUMBER_ID) thi ghi "chua bat", khong cap ma.
    * ===================================================================== */
   var BRIDGE = {
-    zalo: { name: 'Zalo', icon: 'messageCircle', acc: 'blue', to: 'tài khoản Zalo nhận tin của TrueNest', app: 'Zalo' },
-    whatsapp: { name: 'WhatsApp', icon: 'smartphone', acc: 'green', to: 'số WhatsApp nhận tin của TrueNest', app: 'WhatsApp' }
+    zalo: { name: 'Zalo', icon: 'zalo', acc: 'blue', to: 'tài khoản Zalo nhận tin của TrueNest', app: 'Zalo' },
+    whatsapp: { name: 'WhatsApp', icon: 'whatsapp', acc: 'green', to: 'số WhatsApp nhận tin của TrueNest', app: 'WhatsApp' }
   };
   var BRIDGE_ORDER = ['zalo', 'whatsapp'];
   function bridgeState(c) { return !c ? 'off' : c.linked ? 'on' : c.enabled ? 'none' : 'off'; }
@@ -188,9 +188,9 @@
   var CT = {
     telegram: { name: 'Telegram', icon: 'send', acc: 'blue', label: T('Tên người dùng Telegram'), ph: '@ten_cua_ban', mode: 'text',
       bad: T('Nhập tên người dùng Telegram dạng @ten_nguoi_dung (5–32 ký tự chữ, số hoặc dấu gạch dưới) hoặc link t.me/ten.') },
-    zalo: { name: 'Zalo', icon: 'messageCircle', acc: 'blue', label: T('Số điện thoại hoặc liên kết Zalo'), ph: T('0905 123 456 hoặc zalo.me/...'), mode: 'text',
+    zalo: { name: 'Zalo', icon: 'zalo', acc: 'blue', label: T('Số điện thoại hoặc liên kết Zalo'), ph: T('0905 123 456 hoặc zalo.me/...'), mode: 'text',
       bad: T('Nhập số điện thoại Zalo gồm 10 chữ số hoặc liên kết dạng zalo.me/...') },
-    whatsapp: { name: 'WhatsApp', icon: 'smartphone', acc: 'green', label: T('Số điện thoại WhatsApp'), ph: '+84 905 123 456', mode: 'tel',
+    whatsapp: { name: 'WhatsApp', icon: 'whatsapp', acc: 'green', label: T('Số điện thoại WhatsApp'), ph: '+84 905 123 456', mode: 'tel',
       bad: T('Nhập số WhatsApp kèm mã quốc gia, ví dụ +84 905 123 456, hoặc số 0905 123 456.') }
   };
   var CT_SRC = { phone: T('Lấy từ số điện thoại trong hồ sơ'), telegram: T('Lấy từ tên người dùng Telegram'), bridge: T('Lấy từ tài khoản WhatsApp đã liên kết') };
