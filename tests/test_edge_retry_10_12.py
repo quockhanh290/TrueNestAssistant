@@ -16,11 +16,11 @@ def test_worker_node_suite_passes():
     assert "# fail 0" in out.stdout
 
 
-def test_wrangler_routes_staging_on_prod_off_and_no_secret():
+def test_wrangler_routes_staging_and_prod_and_no_secret():
+    """793a91c5: Khanh cai Worker mot lan, route prod bat cung staging (tu hieu luc khi co DNS)."""
     text = (DIR / "wrangler.toml").read_text(encoding="utf-8")
     live = [l for l in text.splitlines() if "pattern" in l and not l.lstrip().startswith("#")]
-    assert len(live) == 1 and "staging.truenest.vn/*" in live[0]
-    assert any(l.lstrip().startswith("#") and "app.truenest.vn/*" in l for l in text.splitlines())
+    assert len(live) == 2 and "staging.truenest.vn/*" in live[0] and "app.truenest.vn/*" in live[1]
     import re
     assert not re.search(r"[A-Za-z0-9_-]{35,}", text)          # no secret-looking string
 

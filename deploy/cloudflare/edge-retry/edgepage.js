@@ -12,13 +12,17 @@ export const PALETTE = {
   dark: { bg: "#1f1e1d", surface: "#282725", line: "#46443f", ink: "#faf9f5", ink2: "#b8b5a9", primary: "#d97757", onPrimary: "#1f0f08" },
 };
 
+// LOGO THUONG HIEU: chep nguyen landing/static/favicon.svg (o bo goc dat set #b5502d + mai nha + 3 duong cong to chim trang), chi them width/height 56.
+// NGOAI LE mau: #b5502d va #ffffff la mau thuong hieu co dinh cua logo, giong o che do sang va toi (khong qua token), cung ly do voi PALETTE.
+export const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="#b5502d"/><g transform="translate(32 32) scale(0.904) translate(-32 -32)"><path d="M12.00 22.00 L32.00 8.00 L52.00 22.00" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.10 32.50 Q32.00 37.50 49.90 32.50" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/><path d="M16.20 43.00 Q32.00 48.00 47.80 43.00" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.82"/><path d="M18.30 53.50 Q32.00 58.50 45.70 53.50" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.64"/></g></svg>';
+
 export const RETRY_AFTER_SECONDS = 15;
 export const AUTO_RETRY_SECONDS = 20;     // 15-30 giay: du cho ban duong ham doi, khong don dap may chu
 
 export const TEXTS = {
   vi: {
     title: "TrueNest đang kết nối lại",
-    body: "Chờ vài giây hoặc bấm Thử lại. Dữ liệu của bạn không mất.",
+    body: "Chờ vài giây hoặc bấm Thử lại.",
     help: "Nếu lâu quá, nhắn /hotro trong chat bot TrueNest để được hỗ trợ.",
     button: "Thử lại",
     auto: "Tự thử lại sau",
@@ -26,7 +30,7 @@ export const TEXTS = {
   },
   en: {
     title: "TrueNest is reconnecting",
-    body: "Wait a few seconds or tap Try again. Your data is safe.",
+    body: "Wait a few seconds or tap Try again.",
     help: "If it takes too long, send /hotro in the TrueNest bot chat for help.",
     button: "Try again",
     auto: "Retrying in",
@@ -68,7 +72,7 @@ export function htmlPage(lang) {
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
 main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
 .card{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center}
-.mark{width:56px;height:56px;border-radius:16px;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center;margin-bottom:20px}
+.mark{width:56px;height:56px;display:block;margin:0 auto 20px}.mark svg{display:block}
 h1{font-size:20px;line-height:1.3;margin:0 0 10px;font-weight:700}
 p{margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--ink2)}
 button{appearance:none;border:0;cursor:pointer;width:100%;margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--primary);color:var(--on-primary);font:inherit;font-size:16px;font-weight:600;-webkit-user-select:none;user-select:none}
@@ -82,7 +86,7 @@ button{appearance:none;border:0;cursor:pointer;width:100%;margin-top:12px;paddin
 <body>
 <main>
 <div class="card" role="status" aria-live="polite">
-<div class="mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19h11v-8.5"/></svg></div>
+<div class="mark">${LOGO_SVG}</div>
 <h1>${esc(t.title)}</h1>
 <p>${esc(t.body)}</p>
 <p>${esc(t.help)}</p>

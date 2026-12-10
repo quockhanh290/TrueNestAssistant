@@ -235,3 +235,17 @@ test("EDGEPAGE: palette equals webapp/static/v3/tokens.css cl light and dark", a
     assert.equal(P.primary, get(b, "primary")); assert.equal(P.onPrimary, get(b, "on-primary"));
   }
 });
+
+test("EDGEPAGE: real TrueNest logo inlined (same as landing/static/favicon.svg) and body text trimmed", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fav = readFileSync(new URL("../../../landing/static/favicon.svg", import.meta.url), "utf8").trim();
+  const inner = fav.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  for (const lang of ["vi", "en"]) {
+    const html = htmlPage(lang);
+    assert.ok(html.includes(inner), "logo svg noi dung khop favicon.svg");
+    assert.ok(html.includes('fill="#b5502d"'));
+  }
+  assert.equal(TEXTS.vi.body, "Chờ vài giây hoặc bấm Thử lại.");
+  assert.equal(TEXTS.en.body, "Wait a few seconds or tap Try again.");
+  assert.ok(!htmlPage("vi").includes("không mất") && !htmlPage("en").includes("data is safe"));
+});
