@@ -79,6 +79,7 @@
     rail.className = 'dk-rail' + (state.admin ? ' dk-rail--adm' : '');
     var block = rail.querySelector('[data-wide-today]'), nav = root.TrueNestV3Nav;
     if (block && nav && nav.todayBlock) block.innerHTML = nav.todayBlock(today);
+    if (state.admin) { var cur = rail.querySelector('a[aria-current="page"]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' }); }
   }
   function ensure() {
     host = host || doc.getElementById('app');

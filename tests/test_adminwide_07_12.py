@@ -109,17 +109,21 @@ def test_second_level_menu_on_every_admin_screen(world, width, path):
     if width >= 1200:
         assert r["w"] >= 230 and all(i["labelVis"] and not i["shortVis"] for i in r["items"])
     else:
-        assert r["w"] <= 76 and all(i["shortVis"] and not i["labelVis"] for i in r["items"])
+        assert r["w"] <= 100 and all(i["shortVis"] and not i["labelVis"] for i in r["items"])
         for i in r["items"]:
             assert i["short"] == SHORT.get(i["to"], i["label"]), i  # nhan ngan da duyet nguyen van trong README
     assert not [e for e in errs if "PE" in e], errs
     page.context.close()
 
 
-def test_menu_fits_800px_high_without_scroll_at_1280(world):
+def test_menu_scrolls_by_itself_at_1280x800(world):
+    # Khanh 10/12: muc cao >= 44px, chu 14px => 19 muc khong con vua 800px; menu tu cuon (overflow-y:auto, cao bang khung nhin), trang khong cuon theo.
     page, _ = open_admin(world, "/admin", 1280, 800)
     r = rail(page)
-    assert r["scrollH"] <= r["h"] + 2, r  # 19 muc vua mot man 800px (README anh 14)
+    assert r["h"] <= 800 and r["scrollH"] > r["h"], r
+    assert page.evaluate("getComputedStyle(document.querySelector('#app>aside.dk-rail')).overflowY") == "auto"
+    assert page.evaluate("document.documentElement.scrollHeight-innerHeight") <= 1
+    assert page.evaluate("Math.min(...[...document.querySelectorAll('#app>aside.dk-rail a.dk-rail__item')].map(a=>a.getBoundingClientRect().height))") >= 44
     page.context.close()
 
 
@@ -172,7 +176,7 @@ def test_overview_row_opens_group_page_inside_shell(world):
 
 # ---- 2. danh sach + chi tiet canh nhau ----
 
-@pytest.mark.parametrize("width,railw,listw", [(1280, 240, 400), (820, 72, 340)])
+@pytest.mark.parametrize("width,railw,listw", [(1280, 240, 400), (820, 96, 340)])
 @pytest.mark.parametrize("path,list_path,detail_prefix", [("/admin/brokers", "/admin/brokers", "/admin/brokers/"), ("/admin/pilot", "/admin/pilot", "/admin/pilot/"),
                                                             ("/admin/ops", "/admin/ops", "/admin/ops/"), ("/admin/timeline", "/admin/timeline", "/admin/timeline/")])
 def test_list_and_detail_side_by_side(world, width, railw, listw, path, list_path, detail_prefix):
@@ -246,7 +250,7 @@ def test_kho_820_strip_replaces_list_column(world):
     assert strip["visible"] and strip["text"].startswith("Nhóm 1/5"), strip
     assert strip["btns"] == [True, False]  # nhom dau: ‹ tat, › bam duoc
     det = pane(page, "detail")
-    assert det["x"] <= 74  # hai tin co ca khung rong, chi con menu 72px
+    assert det["x"] <= 98  # hai tin co ca khung rong, chi con menu 96px
     page.click('section.view[data-pane="detail"] [data-qs] button >> nth=1')
     page.wait_for_timeout(900)
     assert pane(page, "detail")["path"] == "/admin/khoreview/k1a/k1b"
