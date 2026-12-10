@@ -27,6 +27,8 @@ TimeoutStopSec=10
 StandardOutput=journal
 StandardError=journal
 RestartSec=5
+# MemoryMin: 64M khong bi day trang ra khi slice cham MemoryHigh (09/12 staging ngat vi vay); can MemoryMin o slice cha (da dat).
+MemoryMin=64M
 MemoryMax=300M
 TasksMax=300
 NoNewPrivileges=yes

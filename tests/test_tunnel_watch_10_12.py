@@ -38,7 +38,7 @@ def test_ready_zero_connections_two_runs_restart_and_one_message(world):
     assert world["run"]() == "fail" and world["sent"] == [] and world["restarts"] == []
     assert world["run"]() == "down"
     assert world["restarts"] == [UNIT]
-    assert len(world["sent"]) == 1 and "0 kết nối" in world["sent"][0] and "chờ Khanh duyệt" in world["sent"][0]
+    assert len(world["sent"]) == 1 and "0 kết nối" in world["sent"][0] and "chờ Khanh duyệt" not in world["sent"][0]
 
 
 def test_public_url_failure_alone_counts(world):

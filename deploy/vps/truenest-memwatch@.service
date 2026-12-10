@@ -1,0 +1,25 @@
+# Lich su bo nho + canh bao som cua nhom <env> (TUNNELWATCH vong 2, 10/12/2026): ghi memory.current/peak/high/pressure
+# cua slice va tung unit vao /var/lib/truenest/<env>/logs/memwatch.csv (giu 14 ngay); slice >= 80% MemoryHigh 2 lan lien
+# -> 1 tin ops moi vu, < 70% -> 1 tin da giam. Tom tat toc do tang: python -m tgkit.memwatch --env <env> summary
+[Unit]
+Description=TrueNest memory history and early warning (%i)
+ConditionPathExists=/etc/truenest/%i.env
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+Environment=TRUENEST_ENV=%i OPS_ALERT_DIR=/var/lib/truenest/ops/alerts PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/truenest/venv/bin/python -m tgkit.memwatch --env %i run
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=60
+MemoryMax=100M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/ops /var/lib/truenest/%i/logs

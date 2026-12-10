@@ -109,6 +109,15 @@ for e in prod staging; do
   fi
 done
 
+echo "== 9. lich su bo nho (TUNNELWATCH vong 2, ngoai le enable thu ba)"
+for e in prod staging; do
+  if [ -f "$TN_ETC/$e.env" ] && [ -d "$TN_VAR/$e/logs" ]; then
+    run systemctl enable --now "truenest-memwatch@$e.timer"
+  else
+    echo "   $e: chua co $e.env hoac thu muc logs -> khong bat truenest-memwatch@$e.timer"
+  fi
+done
+
 cat <<'MSG'
 
 Xong buoc cai. Chua bat gi. Tiep theo (bang tay):

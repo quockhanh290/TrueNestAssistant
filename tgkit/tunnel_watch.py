@@ -38,14 +38,14 @@ TUNNELS = {
     "prod": (20252, "truenest-tunnel-named-prod.service"),
 }
 
-# TEXT PENDING KHANH APPROVAL (TUNNELWATCH 10/12): placeholder wording, not the final text.
-DOWN_TEXT = ("🚨 [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} mất kết nối {fails} lần kiểm liền: {reason}.\n"
+# Texts approved verbatim by Khanh (TUNNELWATCH round 2, 10/12/2026).
+DOWN_TEXT = ("🚨 Đường hầm {env} mất kết nối {fails} lần kiểm liền: {reason}.\n"
              "Địa chỉ: {base}\n"
              "Môi giới bấm Menu sẽ thấy lỗi 530, link /s/ gửi khách không mở được.\n"
              "{action}")
 ACTION_RESTARTED = "Đã tự khởi động lại đường hầm ({unit})."
 ACTION_RESTART_FAILED = "Tự khởi động lại đường hầm ({unit}) không được: {error}. Cần vào VPS xem."
-UP_TEXT = "✅ [CÂU TẠM, chờ Khanh duyệt] Đường hầm {env} đã nối lại: {base}"
+UP_TEXT = "✅ Đường hầm {env} đã nối lại: {base}"
 
 
 def _state(env, name):
