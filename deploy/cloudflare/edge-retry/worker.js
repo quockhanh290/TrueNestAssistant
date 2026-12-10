@@ -2,7 +2,7 @@
 // duoc ket noi cua ban bi treo; cong HA do duoc 1 lan 502). Nguoi dung khong duoc thay loi trong khoang do.
 //
 // Luat:
-//  - GET/HEAD: gap 502/503/504/520-530 hoac loi fetch -> thu lai toi 4 lan, cho 0,5 / 1 / 2 / 3 giay (tong cho 6,5 giay + thoi gian tung lan).
+//  - GET/HEAD: gap 502/503/504/520-530 hoac loi fetch -> thu lai toi 6 lan, cho 0,5 / 1 / 2 / 3 / 4 / 5 giay (tong cho 15,5 giay + thoi gian tung lan).
 //  - POST/PUT/DELETE/PATCH: CHI thu lai khi chac yeu cau chua toi may chu (530 = Cloudflare khong noi duoc duong ham, hoac loi fetch
 //    luc ket noi), HOAC request co header Idempotency-Key (may chu nho key 24 gio va tra lai ket qua cu khi trung).
 //    Than request duoc dem lai (arrayBuffer) de gui lai nguyen byte (chu ky webhook Telegram/Meta khong doi). Than > MAX_BODY_BYTES
@@ -11,7 +11,9 @@
 //  - WebSocket / Upgrade: chuyen thang, khong thu lai.
 // Logic thuan (khong goi mang) nam o handle(); Node test chay no voi fetch gia (worker.test.mjs).
 
-export const RETRY_DELAYS_MS = [500, 1000, 2000, 3000];
+// 0,5+1+2+3+4+5 = 15,5 giay cho + thoi gian tung lan: phu >= 15 giay. Cong HA do Cloudflare mat 5-10 giay moi bo ket noi cua ban bi treo;
+// cua so 6,5 giay cu ngan hon do. Khanh yeu cau 0 loi (10/12), nen lay ~2 lan cua so do cho du bien an toan.
+export const RETRY_DELAYS_MS = [500, 1000, 2000, 3000, 4000, 5000];
 export const MAX_BODY_BYTES = 1024 * 1024;
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 

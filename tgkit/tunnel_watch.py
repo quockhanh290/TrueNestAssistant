@@ -52,8 +52,8 @@ ACTION_RESTART_FAILED = "Tự khởi động lại đường hầm ({unit}) khô
 REPLICA_DOWN_TEXT = ("⚠️ Đường hầm {env} bản {label} hỏng ({reason}) {fails} lần kiểm liền; "
                      "mini app vẫn mở được qua bản còn lại.\n{action}")
 REPLICA_UP_TEXT = "✅ Đường hầm {env} bản {label} đã nối lại, đủ hai bản."
-# TEMPORARY (TUNNELWATCH round 5): [CÂU TẠM, chờ Khanh duyệt] one notice when the outside probe is refused (HTTP 4xx).
-BLOCKED_TEXT = ("⚠️ [CÂU TẠM, chờ Khanh duyệt] Bộ canh đường hầm {env} bị chặn khi kiểm từ ngoài ({reason}); "
+# Approved verbatim by Khanh (round 6, 10/12/2026): one notice per streak when the outside probe is refused (HTTP 4xx).
+BLOCKED_TEXT = ("⚠️ Bộ canh đường hầm {env} bị chặn khi kiểm từ ngoài ({reason}); "
                 "tạm thời không biết mini app có mở được từ ngoài hay không. Không restart đường hầm vì lỗi này.")
 UP_TEXT = "✅ Đường hầm {env} đã nối lại: {base}"
 

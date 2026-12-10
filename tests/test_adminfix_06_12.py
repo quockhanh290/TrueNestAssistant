@@ -87,9 +87,9 @@ def test_reset_survives_cloudflare_502_during_restart():
     assert got["ok"] and got["calls"] == 3 and got["data"]["new"] == 1
 
 
-def test_gives_up_after_three_retries():
+def test_gives_up_after_five_retries():
     got = run_js("reset", [CF_502])
-    assert (got["ok"], got["calls"], got["status"]) == (False, 4, 502)
+    assert (got["ok"], got["calls"], got["status"]) == (False, 6, 502)
 
 
 def test_server_json_502_is_a_real_answer_not_retried():
@@ -98,11 +98,11 @@ def test_server_json_502_is_a_real_answer_not_retried():
 
 
 def test_get_network_error_retries_twice_then_reports_but_writes_report_at_once():
-    """EDGERETRY 10/12 (thay luật cũ «lỗi mạng báo ngay»): GET thử lại 2 lần (1 s, 2 s); lệnh ghi vẫn báo ngay."""
+    """EDGERETRY 10/12 (thay luật cũ «lỗi mạng báo ngay»): GET thử lại 5 lần (1+2+3+4+5 = 15 s); lệnh ghi vẫn báo ngay."""
     got = run_js("get", ["net", [200, '{"groups":[]}']])
     assert got["ok"] and got["calls"] == 2
     got = run_js("get", ["net"])
-    assert (got["ok"], got["calls"], got["status"]) == (False, 3, 0)
+    assert (got["ok"], got["calls"], got["status"]) == (False, 6, 0)
     got = run_js("reset", ["net", OK])
     assert (got["ok"], got["calls"], got["status"]) == (False, 1, 0)
 

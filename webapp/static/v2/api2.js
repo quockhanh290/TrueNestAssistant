@@ -199,7 +199,7 @@
    * nghe, lenh chua toi) moi thu lai sau 1, 2, 3 giay (tong 6 giay), cho GET, PUT, DELETE hoac lenh co Idempotency-Key.
    * Mat mang / 504 giu nguyen: bao loi ngay (lenh co the da toi may chu; man tu hien trang thai loi mang).
    * Loi 502/503 co than JSON la cau tra loi that cua may chu (vd bill_send_failed): khong thu lai. */
-  var RESTART_WAITS = [1000, 2000, 3000];
+  var RESTART_WAITS = [1000, 2000, 3000, 4000, 5000];   /* EDGERETRY vong 6: 15 giay, phu cua so 5-10 giay Cloudflare bo ket noi ban bi treo */
   function waitMs(ms) {
     var st = typeof root.setTimeout === 'function' ? root.setTimeout : setTimeout;
     return new Promise(function (resolve) { st(resolve, ms); });
@@ -211,7 +211,7 @@
     function again() { return waitMs(RESTART_WAITS[tries++]).then(once); }
     /* EDGERETRY 10/12: doi ban duong ham mat 5-10 giay (Cloudflare chua bo ket noi cu). GET gap loi mang thi thu lai 2 lan
      * sau 1, 2 giay roi moi bao loi; 530 (khong co than JSON) tinh nhu 502. Lenh ghi gap loi mang van bao ngay. */
-    var NET_WAITS = [1000, 2000];
+    var NET_WAITS = [1000, 2000, 3000, 4000, 5000];
     function once() {
       return fetch(url, init).then(function (res) {
         return res.text().then(function (txt) {

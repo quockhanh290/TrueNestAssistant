@@ -44,14 +44,14 @@ test("GET: every retryable status 502,503,504,520..530 is retried", async () => 
   }
 });
 
-test("GET: 4 retries then the last answer is returned, waits 0.5/1/2/3s", async () => {
+test("GET: 6 retries then the last answer is returned, waits 0.5/1/2/3/4/5s", async () => {
   const p = plan([[502]]);
   const res = await run(new Request(URL_), p);
   assert.equal(res.status, 502);
-  assert.equal(p.calls.length, 5);
+  assert.equal(p.calls.length, 7);
   assert.deepEqual(p.sleeps, RETRY_DELAYS_MS);
-  assert.equal(res.headers.get("X-Edge-Retry"), "4");
-  assert.ok(RETRY_DELAYS_MS.reduce((a, b) => a + b, 0) <= 7000);
+  assert.equal(res.headers.get("X-Edge-Retry"), "6");
+  assert.ok(RETRY_DELAYS_MS.reduce((a, b) => a + b, 0) >= 15000);   // phu cua so 5-10 giay do duoc
 });
 
 test("GET: 404 / 403 / 500 / 200 are never retried", async () => {
@@ -68,8 +68,8 @@ test("GET: all attempts throw -> 502 from the Worker with the count", async () =
   const p = plan(["net"]);
   const res = await run(new Request(URL_), p);
   assert.equal(res.status, 502);
-  assert.equal(res.headers.get("X-Edge-Retry"), "4");
-  assert.equal(p.calls.length, 5);
+  assert.equal(res.headers.get("X-Edge-Retry"), "6");
+  assert.equal(p.calls.length, 7);
 });
 
 test("POST without key: 502 is NOT retried (request may have reached the server)", async () => {

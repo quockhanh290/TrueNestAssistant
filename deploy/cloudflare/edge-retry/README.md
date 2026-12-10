@@ -2,7 +2,7 @@
 
 Cloudflare Worker thu lai o bien de nguoi dung khong thay loi 5-10 giay khi duong ham doi ban (cong HA do duoc 1 lan 502).
 
-- `worker.js`: logic. GET/HEAD thu lai toi 4 lan (0,5 / 1 / 2 / 3 giay) khi 502/503/504/520-530 hoac loi fetch. POST/PUT/DELETE/PATCH
+- `worker.js`: logic. GET/HEAD thu lai toi 6 lan (0,5 / 1 / 2 / 3 / 4 / 5 giay, tong >= 15 giay) khi 502/503/504/520-530 hoac loi fetch. POST/PUT/DELETE/PATCH
   chi thu lai khi 530 (Cloudflare khong noi duoc duong ham: yeu cau chua toi may chu) hoac loi ket noi, HOAC co `Idempotency-Key`
   (may chu nho key 24 gio). Than duoc dem lai nguyen byte (chu ky webhook Telegram/Meta khong doi); than > 1 MB hoac chunked (anh
   tai len) khong dem, gui mot lan. Them `X-Edge-Retry: n`. Khong cache, khong doi header bao mat. WebSocket chuyen thang.
