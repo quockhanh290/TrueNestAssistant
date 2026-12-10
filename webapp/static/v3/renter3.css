@@ -420,3 +420,8 @@
 .r3 .tn-fr .seg[data-create-quick]::-webkit-scrollbar{display:none}
 .r3 .tn-fr .seg[data-create-quick] button{padding:0 9px;white-space:nowrap}
 .r3 [data-create-more-body]:not([hidden]){border-top-left-radius:0;border-top-right-radius:0}
+
+/* RFREE 09/12: o Yeu cau khac - nhieu dong, bo dem 0/500 ben phai, loi tu choi duoi o */
+.r3 .tn-fr[data-row="free_text"] textarea{min-height:88px;padding:12px 14px;resize:vertical;font:400 15px/21px var(--f-body)}
+.r3 .tn-fr[data-row="free_text"].is-bad textarea{border-color:var(--b-urgent)}
+.r3 .r3-count{margin-top:6px;text-align:right;font:400 13px/18px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-3)}

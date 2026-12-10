@@ -166,11 +166,14 @@ def _renter_keys(client_id):
     return list(keys)
 
 
-def renter_keys(fields, original_text):
-    """Renter wishes: a stored list wins (including []); old rows fall back to safe free text."""
+def renter_keys(fields, original_text, include_free=True):
+    """Renter wishes: a stored list wins (including []); old rows fall back to safe free text.
+    RFREE 09/12: the wishes read from the "Anything else?" text (free_text_keys) join the chips for matching;
+    the form shows only the chips (include_free=False) so unticking a chip never fights a stored reading."""
     fields = fields if isinstance(fields, dict) else {}
+    extra = set(fields.get("free_text_keys") or []) if include_free and isinstance(fields.get("free_text_keys"), list) else set()
     if "softreq_keys" in fields and isinstance(fields.get("softreq_keys"), list):
-        return [key for key in KEYS if key in fields["softreq_keys"]]
+        return [key for key in KEYS if key in set(fields["softreq_keys"]) | extra]
     amenities = [str(value).strip().lower() for value in (fields.get("amenities") or [])
                  if isinstance(value, str)]
     mapped = []
@@ -179,7 +182,7 @@ def renter_keys(fields, original_text):
     if "quiet" in amenities:
         mapped.append("quiet")
     free = " ".join(amenities)
-    return [key for key in KEYS if key in set(extract_keys(original_text) + extract_keys(free) + mapped)]
+    return [key for key in KEYS if key in set(extract_keys(original_text) + extract_keys(free) + mapped) | extra]
 
 
 def forget_renter(request_id):
