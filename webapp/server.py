@@ -715,6 +715,7 @@ ROUTES = [
     Route("POST", "/api/broker-page/verify-phone", bpage.verify_phone, idempotent=True),
     Route("GET", "/api/m/{slug}/listings", lambda r: bpage.api_listings(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/api/m/{slug}/areas", lambda r: bpage.api_areas(r.p["slug"], r.q, r.client_ip), public=True),
+    Route("GET", "/api/m/{slug}/mapmode", lambda r: bpage.api_mapmode(r.p["slug"], r.client_ip), public=True),   # MMAP 10/12
     Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang"), r), public=True, html=True),
     Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip, req=r), public=True),

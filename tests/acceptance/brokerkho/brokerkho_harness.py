@@ -209,9 +209,10 @@ def open_page(app, uid):
 
 # Verbatim lines of ui/mock-broker-kho-2026-12-03/COPY.md (Khanh approved all 79 lines 03/12/2026).
 COPY = {
-    "K6": "Danh sách", "K7": "Bản đồ theo khu", "K8": "Tìm theo tên, khu vực…", "K10": "Tất cả",
+    # MMAP 10/12: K7 was "Bản đồ theo khu" (one circle per home now)
+    "K6": "Danh sách", "K7": "Bản đồ", "K8": "Tìm theo tên, khu vực…", "K10": "Tất cả",
     "K11": "Căn nổi bật", "K15": "Chưa ưng căn nào? Gửi nhu cầu",
-    "M2": "Mỗi vòng là một khu, không phải vị trí căn. Chạm vào khu để xem căn.",
+    "M2": "Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",   # MMAP 10/12 (wording to approve)
     "N1": "Trang này không còn",
     "N2": "Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",
     "N3": "Tìm căn qua TrueNest",

@@ -21,9 +21,9 @@ def _read(p):
 
 def test_map_tab_lists_areas_with_counts_on_a_premium_page(app):
     w = app.world
-    w.add("L1", P, district="Sơn Trà")
-    w.add("L2", P, district="Sơn Trà")
-    w.add("L3", P, district="Hải Châu")
+    w.add("L1", P, district="Sơn Trà", ward="An Hải")
+    w.add("L2", P, district="Sơn Trà", ward="An Hải")
+    w.add("L3", P, district="Hải Châu", ward="Hải Châu")
     slug = open_page(app, P)
     raw = app.m(slug)[2]
     assert 'data-tab="map"' in raw and "data-map" in raw, "tab Bản đồ theo khu có trên trang premium (spec 7.1)"

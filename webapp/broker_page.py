@@ -7,6 +7,7 @@ Every sentence comes from broker_page_copy.TABLE (one table). Nothing here reads
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from collections import Counter
@@ -157,7 +158,9 @@ def _row(item, lang, slug):
     ph = ('<span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">%s</span>%s<i class="v3-dot v3-dot--%s"></i></span>'
           % (svg("camera", 22), ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", dot))
     price = _price_text(item["price"], lang)
-    search = " ".join((title, item["area"], item["street"])).lower()
+    # MMAP 10/12 (Khanh): the search box finds by name, ward and price only; the street never goes into the page.
+    search = " ".join(x for x in (title, item["area"], str((item.get("parsed") or {}).get("ward") or ""),
+                                  price, str(item["price"] or "")) if x).lower()
     beds = "0" if item["ptype"] == "studio" or item["beds"] == 0 else ("%d" % item["beds"] if item["beds"] else "")
     return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
@@ -303,46 +306,109 @@ def _og(page, broker, items, sections, lang):
     return share._og_meta({"title": title, "description": desc, "image": image})
 
 
-def _area_center(name):
-    """(lat, lon) of an area from the repo's own ward table (mean of the district's wards, or the ward itself); None if unknown."""
+MAP_RADIUS_M = 1000          # MMAP 10/12: = geo.map_geo.LEVEL_RADIUS_M["ward"], the smallest circle D34 allows on /m/
+MAP_RING_BASE_M = 120        # homes sharing one ward centre sit on a ring around it: 120 m + 25 m per home, at most 450 m
+MAP_RING_STEP_M = 25
+MAP_RING_MAX_M = 450
+
+
+def _ward_spots(items):
+    """MMAP 10/12 + KHOREVIEW2 D34: [(item, lat, lon)] for the homes that have a WARD centre (rounded to 3 decimals by
+    map_geo). The target is resolved from district/ward only, so a street, a building or a house number can never move a
+    point; anything above ward level is refused again here. A home with no ward centre has no circle (it stays in the list)."""
     try:
         from geo import map_geo
-        cat = map_geo.load_catalog()
-        pts = map_geo._area_refs({"district": name}, cat) or map_geo._area_refs({"ward": name}, cat)
+        catalog = map_geo.load_catalog()
     except Exception:
-        return None
-    pts = [p for p in pts if p]
-    if not pts:
-        return None
-    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        return []
+    out = []
+    for item in items:
+        p = item.get("parsed") or {}
+        try:
+            target = map_geo.resolve_map_target({k: p.get(k) for k in ("district", "ward", "city", "guessed_fields")}, catalog=catalog)
+        except Exception:
+            target = None
+        if target and target.get("level") == "ward":
+            out.append((item, float(target["lat"]), float(target["lon"])))
+    return out
 
 
-def _area_map_html(areas, lang):
-    """The signed Google Static map with one circle per area (never a listing's own position). "" when no keys or no centers."""
+def _ring_points(spots):
+    """[(lat, lon)] per spot: homes of the same ward are laid on a ring around the ward centre (first at the north, then
+    clockwise, in the page's list order) so their circles do not sit exactly on top of one another; a lone home keeps the centre."""
+    groups = {}
+    for i, (_item, lat, lon) in enumerate(spots):
+        groups.setdefault((lat, lon), []).append(i)
+    out = [(lat, lon) for _item, lat, lon in spots]
+    for (lat, lon), members in groups.items():
+        n = len(members)
+        if n < 2:
+            continue
+        ring = min(MAP_RING_MAX_M, MAP_RING_BASE_M + MAP_RING_STEP_M * n)
+        for k, i in enumerate(members):
+            bearing = 2 * math.pi * k / n
+            out[i] = (round(lat + ring * math.cos(bearing) / 111320.0, 5),
+                      round(lon + ring * math.sin(bearing) / (111320.0 * math.cos(math.radians(lat))), 5))
+    return out
+
+
+def _static_map_html(spots, slug, lang):
+    """The static map (phương án A) with a numbered pin per home at the ward centre, spread like the /s/ many-homes map.
+    "" when the signed URLs cannot be made (no keys)."""
     from geo import map_google
-    centers = [(n, c, _area_center(n)) for n, c in areas]
-    centers = [x for x in centers if x[2]]
-    built = map_google.area_map([x[2] for x in centers], lang=lang) if centers else None
+    try:
+        built = map_google.area_map([(lat, lon) for _i, lat, lon in spots], lang=lang)
+    except Exception:
+        built = None
     if not built:
-        return '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
-    spots = "".join(
-        '<span class="kb-area" style="left:%s%%;top:%s%%"><i></i><b>%d</b><span>%s</span></span>' % (x, y, c, esc(n))
-        for (n, c, _), (x, y) in zip(centers, built["spots"]))
+        return ""
+    suffix = "?lang=en" if lang == "en" else ""
+    pins = "".join(
+        '<a class="kb-pin" href="/m/%s/%s%s" data-pin="%s" style="left:%s%%;top:%s%%;--dx:%spx;--dy:%spx" aria-label="%s">%d</a>'
+        % (esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, esc(item["id"]), left, top, dx, dy,
+           esc(_title(item, lang)), n)
+        for n, ((item, _la, _lo), (left, top, dx, dy)) in enumerate(zip(spots, share._spread_pins(built["spots"])), 1))
     alt = esc(_t("M3", lang))
     return ('<div class="kb-map" data-mapimg><img class="kb-lt" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">'
             '<img class="kb-dk" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">%s</div>'
-            % (esc(built["url"]), alt, esc(built["url_dark"]), alt, spots))
+            '<p class="v3-sub kh-note">%s</p>'
+            % (esc(built["url"]), alt, esc(built["url_dark"]), alt, pins, esc(_t("M2s", lang))))
 
 
-def _map_html(areas, n_total, lang):
+def _map_block_html(items, slug, lang):
+    """MMAP 10/12 (Khanh chose plan B): the Map tab. ONE circle per home (radius = ward level, D34) on a Google Maps JS map
+    that m-map.js builds only when the tab is opened and the server allows it (/api/m/<slug>/mapmode); the signed static map
+    with a numbered pin per home is the fallback (quota spent, no key, error, > 8 s). No ward centre at all -> no map."""
+    spots = _ward_spots(items)
+    if not spots:
+        return ""
+    points = _ring_points(spots)
+    suffix = "?lang=en" if lang == "en" else ""
+    homes = [{"id": item["id"], "lat": lat, "lng": lon, "r": MAP_RADIUS_M,
+              "href": "/m/%s/%s%s" % (quote(slug, safe=""), quote(item["id"], safe=":"), suffix),
+              "title": _title(item, lang), "price": _price_text(item["price"], lang), "area": item["area"],
+              "photo": item["photos"][0] if item["photos"] else ""}
+             for (item, _la, _lo), (lat, lon) in zip(spots, points)]
+    data = json.dumps(homes, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026")
+    fallback = _static_map_html(spots, slug, lang) or '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
+    return ('<div class="kb-gm" data-gmap data-radius="%d" data-m7="%s" data-m9="%s" data-m10="%s" data-note="%s">'
+            '<p class="kb-load" data-gmap-load>%s</p><script type="application/json" data-gmap-data>%s</script>'
+            '<template data-gmap-static>%s</template></div>'
+            % (MAP_RADIUS_M, esc(_t("M7", lang)), esc(_t("M9", lang)), esc(_t("M10", lang)), esc(_t("M2", lang)),
+               esc(_t("M6", lang)), data, fallback))
+
+
+def _map_html(areas, items, slug, lang):
     rows = "".join(
         '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
         '<span class="tn-row__lb">%s<span class="tn-row__sub">%s</span></span><span class="tn-row__val">%s</span>'
         '<span class="tn-row__chev">%s</span></a>'
         % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
         for name, n in areas)
-    return ('<div class="m-panel" data-map hidden>%s<p class="v3-sub kh-note">%s</p><p class="kh-n m-m1">%s</p>'
-            '<div class="tn-rows">%s</div></div>' % (_area_map_html(areas, lang), esc(_t("M2", lang)), esc(_t("M1", lang, n=n_total, k=len(areas))), rows))
+    block = _map_block_html(items, slug, lang)
+    top = block if block else '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M8", lang))
+    return ('<div class="m-panel" data-map hidden>%s<p class="kh-n m-m1">%s</p><div class="tn-rows">%s</div></div>'
+            % (top, esc(_t("M1", lang, n=len(items), k=len(areas))), rows))
 
 
 PRICE_BANDS = (("any", "K33any", None, None), ("0-8", "K33a", None, 7_999_999), ("8-15", "K33b", 8_000_000, 15_000_000),
@@ -465,7 +531,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
                 '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
                 % (esc(_t("K6", lang)), esc(_t("K7", lang))))
-        panels = tabs + list_panel + _map_html(areas, len(items), lang)
+        panels = tabs + list_panel + _map_html(areas, items, slug_raw.lower(), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
@@ -664,6 +730,24 @@ def api_areas(slug, query, client_ip):
         return {"error": "not_found"}, 404
     items = _load_listings(bp.broker_id_for_slug(slug))
     return {"areas": [{"name": n, "count": c} for n, c in _areas(items)], "map_url": None}, 200
+
+
+MAP_SOURCE = "m_page"        # label of the loads this page spends in near_map_loads_src (MMAP 10/12)
+
+
+def api_mapmode(slug, client_ip, now=None):
+    """MMAP 10/12: GET /api/m/{slug}/mapmode -> {"mode": "dynamic", "key"} or {"mode": "static"}; public, no login.
+    The per-IP limit (30 an hour) is public_rate's "mapmode" kind, applied by the server before this runs. Same page gates as
+    the page itself (a closed page answers 404 and spends nothing). Each dynamic answer is one load of the shared monthly
+    budget (renter.near_quota), labelled m_page. The key is whatever near_quota hands out for the browser (never read here)."""
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
+    if not ok or bp.resolve_public(slug) != "ok" or _gate_closed(bp.broker_id_for_slug(slug)):
+        return {"error": "not_found"}, 404
+    from renter import near_quota
+    try:
+        return near_quota.mode(time.time() if now is None else now, source=MAP_SOURCE), 200
+    except Exception:      # a locked or missing counter never breaks the page: it just gets the static map
+        return {"mode": "static"}, 200
 
 
 # ---------------------------------------------------------------- mini app (settings) routes

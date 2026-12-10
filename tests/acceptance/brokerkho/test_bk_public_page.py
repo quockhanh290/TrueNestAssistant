@@ -148,5 +148,5 @@ def test_english_page(app):
     slug = open_page(app, P)
     raw = app.m(slug, "lang=en")[2]
     assert re.search(r'<html[^>]*lang="en"', raw)
-    for text in ("Map by area", "Search by name or area…", "Nothing fits? Send your needs"):
+    for text in ("Map","Search by name or area…", "Nothing fits? Send your needs"):
         assert text in raw, f"bản en theo COPY.md: thiếu {text!r}"

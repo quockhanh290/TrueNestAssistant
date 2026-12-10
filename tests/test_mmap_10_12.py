@@ -1,0 +1,420 @@
+"""MMAP 10/12/2026 (Khanh chose plan B on 10/12): the Map tab of the public broker page /m/<name>.
+One circle per home on a Google Maps JS map (built only when the tab opens), ward level only (KHOREVIEW2 D34), clustered
+when zoomed out; a static map with one numbered pin per home when the dynamic map is not allowed or fails.
+Covers: the HTML never shows a street / building / house number; the quota route (count, cap, label, rate limit, no key);
+the static fallback; the cluster function; the 8-second browser fallback; no hex colour in the new files."""
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE / "acceptance" / "brokerkho"))
+from brokerkho_harness import P, app, open_page, world  # noqa: E402,F401
+
+STATIC = ROOT / "webapp" / "static"
+NEW_FILES = (STATIC / "m" / "m-map.js", STATIC / "m" / "m-cluster.js", STATIC / "m" / "m.js", STATIC / "m" / "m-data.js",
+             STATIC / "m" / "m.css")
+FAKE_JS_KEY = "AIzaTEST-js-key-not-real"
+FAKE_SECRET = "bW1hcC1hY2NlcHRhbmNlLXNlY3JldC0wMTIzNDU2Nzg5"
+
+
+def _block(raw, name):
+    m = re.search(r'<script type="application/json" data-gmap-data>(.*?)</script>', raw, re.S)
+    assert m, "the map block must carry its data as JSON"
+    return json.loads(m.group(1))
+
+
+def _three_homes(w):
+    # two homes in ward An Hai, one in Hai Chau; street, building and house number are in the post and must never show
+    w.add("L1", P, district="Sơn Trà", ward="An Hải", street="Bạch Đằng", building_name="Secret Tower")
+    w.add("L2", P, district="Sơn Trà", ward="An Hải", street="Bạch Đằng", building_name="Secret Tower")
+    w.add("L3", P, district="Hải Châu", ward="Hải Châu", street="Bạch Đằng", building_name="Secret Tower")
+
+
+def _map_panel(raw):
+    start = raw.index("data-map hidden")
+    return raw[start:]
+
+
+@pytest.fixture
+def keys(monkeypatch):
+    monkeypatch.setenv("GOOGLE_MAPS_KEY", "AIzaTEST-static-key-not-real")
+    monkeypatch.setenv("GOOGLE_MAPS_SIGNING_SECRET", FAKE_SECRET)
+
+
+# ------------------------------------------------------------------ the page: one circle per home, ward level only
+@pytest.mark.timeout(120)
+def test_map_data_has_one_ward_level_circle_per_home_and_no_street_or_building(app, keys):
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    raw = app.m(slug)[2]
+    homes = _block(raw, "data")
+    assert {h["id"] for h in homes} == {"L1", "L2", "L3"}, "one entry per home"
+    assert all(h["r"] == 1000 for h in homes), "radius = ward level (D34), never smaller"
+    centres = {"L1": (16.07, 108.236), "L3": (16.059, 108.219)}
+    for h in homes:
+        lat0, lon0 = centres["L3"] if h["id"] == "L3" else centres["L1"]
+        assert abs(h["lat"] - lat0) < 0.0045 and abs(h["lng"] - lon0) < 0.0045, "within the ring (<= 450 m) of the ward centre"
+    by_id = {h["id"]: h for h in homes}
+    assert (by_id["L1"]["lat"], by_id["L1"]["lng"]) != (by_id["L2"]["lat"], by_id["L2"]["lng"]), "same-ward homes are spread"
+    assert (by_id["L3"]["lat"], by_id["L3"]["lng"]) == (16.059, 108.219), "a lone home keeps the rounded ward centre"
+    panel = _map_panel(raw)
+    for secret in ("Bạch Đằng", "Secret Tower", "12 Bạch", "Bach Dang", "bach dang", "secret tower"):
+        assert secret not in raw, "the whole /m/ page must not show %r (Khanh 10/12: no street in data-q either)" % secret
+    for secret in ("street", "building"):
+        assert secret not in panel, "the map panel must not show %r" % secret
+    assert re.search(r'data-q="[^"]*hải châu', raw), "the search text still has the area name"
+    for h in homes:
+        assert set(h) == {"id", "lat", "lng", "r", "href", "title", "price", "area", "photo"}, h
+    assert "maps/api/js" not in raw and "m-map.js" not in raw and "gmap-near.js" not in raw, "no Google JS before the tab is opened"
+
+
+@pytest.mark.timeout(120)
+def test_a_home_with_no_ward_centre_gets_no_circle_and_no_ward_at_all_means_no_map(app, keys):
+    w = app.world
+    w.add("L1", P, district="Hải Châu", ward="Hải Châu")
+    w.add("L2", P, district="Hải Châu", ward="Thạch Thang")      # an old ward name the catalogue does not know
+    slug = open_page(app, P)
+    homes = _block(app.m(slug)[2], "data")
+    assert [h["id"] for h in homes] == ["L1"]
+    w.exec("UPDATE tg_listings SET parsed=json_remove(parsed, '$.ward') WHERE id='L1'")
+    raw = app.m(slug)[2]
+    assert "data-gmap" not in raw, "no ward centre at all -> the map is dropped"
+    assert "Chưa có căn nào đủ thông tin khu vực" in raw, "the empty state says why (M8)"
+    assert 'data-tab="map"' in raw and 'data-area="Hải Châu"' in raw, "the area list stays"
+
+
+@pytest.mark.timeout(120)
+def test_static_fallback_has_a_numbered_pin_per_home_and_no_area_circles(app, keys):
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    raw = app.m(slug)[2]
+    tpl = re.search(r"<template data-gmap-static>(.*?)</template>", raw, re.S).group(1)
+    pins = re.findall(r'<a class="kb-pin" href="(/m/[^"]+)"[^>]*>(\d+)</a>', tpl)
+    assert [n for _h, n in pins] == ["1", "2", "3"] and all(h.startswith("/m/" + slug + "/L") for h, _n in pins)
+    assert "maps.googleapis.com/maps/api/staticmap" in tpl and "signature=" in tpl and 'class="kb-dk"' in tpl
+    assert "kb-area" not in raw, "the old area circles are gone"
+    assert "Mỗi số là một căn" in tpl, "the static note (M2s)"
+
+
+@pytest.mark.timeout(120)
+def test_static_fallback_without_keys_is_the_not_loaded_note(app, monkeypatch):
+    monkeypatch.delenv("GOOGLE_MAPS_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_MAPS_SIGNING_SECRET", raising=False)
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    tpl = re.search(r"<template data-gmap-static>(.*?)</template>", app.m(slug)[2], re.S).group(1)
+    assert "m-nomap" in tpl and "kb-pin" not in tpl
+
+
+@pytest.mark.timeout(120)
+def test_english_page_uses_the_new_english_sentences(app, keys):
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    raw = app.m(slug, "lang=en")[2]
+    assert "Each circle is the approximate area of one home" in raw
+    assert "Each number is one home" in raw
+    assert "Each circle is an area, not a home" not in raw
+
+
+# ------------------------------------------------------------------ the quota route
+@pytest.mark.timeout(120)
+def test_mapmode_without_a_key_is_static_and_counts_nothing(app, monkeypatch):
+    from renter import near_quota
+    monkeypatch.delenv("GOOGLE_MAPS_JS_KEY", raising=False)
+    slug = open_page(app, P)
+    status, data, _raw, _h = app.call("GET", "/api/m/%s/mapmode" % slug)
+    assert (status, data) == (200, {"mode": "static"})
+    assert near_quota.used(__import__("time").time()) == 0
+
+
+@pytest.mark.timeout(120)
+def test_mapmode_counts_each_load_with_the_m_page_label_and_stops_at_the_cap(app, monkeypatch):
+    import time
+    from renter import near_quota
+    monkeypatch.setenv("GOOGLE_MAPS_JS_KEY", FAKE_JS_KEY)
+    monkeypatch.setenv("NEAR_MAP_MONTHLY_LIMIT", "3")
+    slug = open_page(app, P)
+    for _ in range(3):
+        status, data, _r, _h = app.call("GET", "/api/m/%s/mapmode" % slug)
+        assert status == 200 and data == {"mode": "dynamic", "key": FAKE_JS_KEY}
+    assert near_quota.used(time.time()) == 3 and near_quota.used_by_source(time.time(), "m_page") == 3
+    status, data, _r, _h = app.call("GET", "/api/m/%s/mapmode" % slug)
+    assert (status, data) == (200, {"mode": "static"}), "past the monthly cap the answer is static"
+    assert near_quota.used(time.time()) == 3, "a refused answer is not counted"
+
+
+@pytest.mark.timeout(120)
+def test_the_label_is_separate_from_the_renter_map_and_shares_the_total(tmp_path, monkeypatch):
+    from renter import near_quota
+    monkeypatch.setenv("GOOGLE_MAPS_JS_KEY", FAKE_JS_KEY)
+    db_path = str(tmp_path / "q.db")
+    from db import renter
+    renter.connect(db_path).close()
+    near_quota.mode(1_800_000_000, db_path)                      # the renter pin box, no label
+    near_quota.mode(1_800_000_000, db_path, source="m_page")
+    assert near_quota.used(1_800_000_000, db_path) == 2
+    assert near_quota.used_by_source(1_800_000_000, "m_page", db_path) == 1
+
+
+@pytest.mark.timeout(120)
+def test_mapmode_is_404_for_a_closed_page_and_spends_nothing(app, monkeypatch):
+    import time
+    from renter import near_quota
+    monkeypatch.setenv("GOOGLE_MAPS_JS_KEY", FAKE_JS_KEY)
+    assert app.call("GET", "/api/m/no-such-name/mapmode")[0] == 404
+    assert near_quota.used(time.time()) == 0
+
+
+def test_mapmode_is_limited_to_30_an_hour_per_ip(monkeypatch):
+    import public_rate
+    assert public_rate.kind_for("GET", "/api/m/hoa-le/mapmode") == "mapmode"
+    assert public_rate.kind_for("GET", "/api/m/hoa-le/areas") is None
+    monkeypatch.delenv("PUBLIC_RATE_MAPMODE", raising=False)
+    public_rate.clear()
+    ip = "203.0.113.7"
+    try:
+        assert all(public_rate.allowed("mapmode", ip, now=1000.0 + i) for i in range(30))
+        assert public_rate.allowed("mapmode", ip, now=1100.0) is False, "the 31st call inside the hour is refused"
+        assert public_rate.allowed("mapmode", "203.0.113.8", now=1100.0), "another IP has its own budget"
+        assert public_rate.allowed("mapmode", ip, now=1000.0 + 3601), "an hour later it is open again"
+    finally:
+        public_rate.clear()
+
+
+# ------------------------------------------------------------------ the cluster function (no browser)
+def _node(js):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    done = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@pytest.mark.timeout(60)
+def test_cluster_groups_near_points_when_zoomed_out_and_splits_them_when_zoomed_in():
+    src = (STATIC / "m" / "m-cluster.js").read_text(encoding="utf-8")
+    js = ("global.window = global; " + src + "; const C = window.MMapCluster;"
+          "const pts = [{lat:16.0600,lng:108.2200},{lat:16.0610,lng:108.2210},{lat:16.0620,lng:108.2195},{lat:16.1500,lng:108.3500}];"
+          "const sizes = z => C.cluster(pts, z).map(c => c.members.length).sort();"
+          "process.stdout.write(JSON.stringify({z10: sizes(10), z12: sizes(12), z15: sizes(15), zero: C.cluster([], 10).length,"
+          "all: C.cluster(pts, 10).flatMap(c => c.members).sort()}))")
+    out = _node(js)
+    assert out["z10"] == [1, 3], "three close homes are one cluster of 3 at zoom 10, the far one stays alone"
+    assert out["z15"] == [1, 1, 1, 1], "from zoom 15 on, every home has its own circle"
+    assert sum(out["z12"]) == 4 and out["zero"] == 0
+    assert out["all"] == [0, 1, 2, 3], "every home is in exactly one cluster"
+
+
+# ------------------------------------------------------------------ colours and layers
+def test_no_hex_colour_and_no_direct_telegram_or_location_in_the_new_map_files():
+    for p in NEW_FILES:
+        text = p.read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b", text), "%s has a hex colour (colours go through tokens.css)" % p.name
+    for name in ("m-map.js", "m-cluster.js"):
+        text = (STATIC / "m" / name).read_text(encoding="utf-8")
+        assert not re.search(r"window\.Telegram|location\.|fetch\(", text), "%s must stay a pure DOM/Google layer" % name
+
+
+# ------------------------------------------------------------------ the browser: tab flow and the fallbacks
+def _browser(app, slug, handler, wait_ms, scheme="light", shots=None):
+    sync = pytest.importorskip("playwright.sync_api")
+    with sync.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as exc:  # browser binary missing
+            pytest.skip(str(exc))
+        page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme=scheme)
+        calls = []
+        page.route("**/*", lambda route: handler(route, calls))
+        page.goto("http://127.0.0.1:%d/m/%s" % (app.port, slug))
+        page.evaluate("document.documentElement.setAttribute('data-scheme','%s')" % scheme)
+        page.click('[data-tab="map"]')
+        page.wait_for_function("document.querySelector('[data-gmap]').getAttribute('data-state') === 'static'", timeout=wait_ms)
+        info = page.evaluate("({pins: document.querySelectorAll('.kb-pin').length, loadHidden: document.querySelector('[data-gmap-load]').hidden})")
+        if shots:
+            page.screenshot(path=str(shots), full_page=False)
+        browser.close()
+    return info, calls
+
+
+def _png(route, dark=False):
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (640, 480), (36, 47, 62) if dark else (226, 232, 220))
+    d = ImageDraw.Draw(img)
+    for i in range(0, 640, 80):
+        d.line([(i, 0), (i, 480)], fill=(70, 84, 100) if dark else (200, 208, 196), width=2)
+    for j in range(0, 480, 80):
+        d.line([(0, j), (640, j)], fill=(70, 84, 100) if dark else (200, 208, 196), width=2)
+    buf = BytesIO(); img.save(buf, "PNG")
+    route.fulfill(status=200, content_type="image/png", body=buf.getvalue())
+
+
+def _handler(mode_answer, dark=False, hang_script=False):
+    def handle(route, calls):
+        url = route.request.url
+        if "/mapmode" in url:
+            calls.append("mapmode")
+            if mode_answer is None:
+                route.fulfill(status=429, content_type="application/json", body='{"error":"rate_limited"}')
+            else:
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(mode_answer))
+        elif "maps.googleapis.com/maps/api/staticmap" in url:
+            _png(route, dark)
+        elif "maps.googleapis.com/maps/api/js" in url:
+            calls.append("google_js")
+            if hang_script:
+                return          # never answered: the 8-second guard must win
+            route.abort()
+        elif url.startswith("http://127.0.0.1"):
+            route.continue_()
+        else:
+            route.abort()
+    return handle
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("answer", [{"mode": "static"}, None, {"mode": "dynamic", "key": FAKE_JS_KEY}],
+                         ids=["quota-spent", "rate-limited-429", "google-script-fails"])
+def test_the_tab_falls_back_to_the_static_pin_map(app, keys, answer):
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    info, calls = _browser(app, slug, _handler(answer), 20000)
+    assert info == {"pins": 3, "loadHidden": True}
+    assert calls.count("mapmode") == 1, "one question to the server, only when the tab was opened"
+
+
+@pytest.mark.timeout(120)
+def test_no_request_to_google_js_or_the_map_route_before_the_tab_is_opened(app, keys):
+    sync = pytest.importorskip("playwright.sync_api")
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    with sync.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as exc:
+            pytest.skip(str(exc))
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        seen = []
+        page.on("request", lambda r: seen.append(r.url))
+        page.route("**/maps.googleapis.com/**", lambda route: route.abort())
+        page.goto("http://127.0.0.1:%d/m/%s" % (app.port, slug), wait_until="networkidle")
+        browser.close()
+    assert not [u for u in seen if "mapmode" in u or "maps/api/js" in u or "m-map.js" in u], seen
+
+
+@pytest.mark.timeout(120)
+def test_a_script_that_never_answers_gives_the_static_map_after_8_seconds(app, keys):
+    import time
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    t0 = time.time()
+    info, _calls = _browser(app, slug, _handler({"mode": "dynamic", "key": FAKE_JS_KEY}, hang_script=True), 20000)
+    waited = time.time() - t0
+    assert info["pins"] == 3 and waited < 14, waited
+
+
+
+# ------------------------------------------------------------------ the dynamic path against a stub of google.maps
+STUB = r"""
+(function () {
+  var zoom = 12, circles = [], markers = [];
+  function Bounds() { this.n = 0; }
+  Bounds.prototype.extend = function () { this.n++; return this; };
+  Bounds.prototype.union = function () { return this; };
+  function Obj(o) { this.o = o || {}; this.l = {}; this.map = null; }
+  Obj.prototype.addListener = function (ev, fn) { (this.l[ev] = this.l[ev] || []).push(fn); return { remove: function () {} }; };
+  Obj.prototype.fire = function (ev) { (this.l[ev] || []).forEach(function (f) { f(); }); };
+  Obj.prototype.setMap = function (m) { this.map = m; };
+  Obj.prototype.setOptions = function (o) { for (var k in o) this.o[k] = o[k]; };
+  function GMap(el, o) { Obj.call(this, o); zoom = o.zoom; window.__gmap = this; window.__gestures = o.gestureHandling; }
+  GMap.prototype = Object.create(Obj.prototype);
+  GMap.prototype.getZoom = function () { return zoom; };
+  GMap.prototype.setZoom = function (z) { zoom = z; this.fire('zoom_changed'); };
+  GMap.prototype.fitBounds = function () {};
+  function Circle(o) { Obj.call(this, o); this.map = null; circles.push(this); }
+  Circle.prototype = Object.create(Obj.prototype);
+  Circle.prototype.getBounds = function () { return new Bounds(); };
+  function Marker(o) { Obj.call(this, o); this.map = o.map; markers.push(this); }
+  Marker.prototype = Object.create(Obj.prototype);
+  window.__stub = { circles: circles, markers: markers };
+  window.google = { maps: { Map: GMap, Circle: Circle, Marker: Marker, LatLngBounds: Bounds, SymbolPath: { CIRCLE: 0 },
+    event: { addListenerOnce: function (m, ev, fn) { setTimeout(fn, 0); } } } };
+  window.__tnGmapReady();
+})();
+"""
+
+
+@pytest.mark.timeout(120)
+def test_dynamic_map_with_a_stub_circles_cards_clusters_and_gestures(app, keys):
+    sync = pytest.importorskip("playwright.sync_api")
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    with sync.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as exc:
+            pytest.skip(str(exc))
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+
+        def handle(route):
+            url = route.request.url
+            if "/mapmode" in url:
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({"mode": "dynamic", "key": FAKE_JS_KEY}))
+            elif "maps.googleapis.com/maps/api/js" in url:
+                route.fulfill(status=200, content_type="application/javascript", body=STUB)
+            elif url.startswith("http://127.0.0.1"):
+                route.continue_()
+            else:
+                route.abort()
+        page.route("**/*", handle)
+        page.goto("http://127.0.0.1:%d/m/%s" % (app.port, slug))
+        page.click('[data-tab="map"]')
+        page.wait_for_function("document.querySelector('[data-gmap]').getAttribute('data-state') === 'js'", timeout=15000)
+        assert page.evaluate("window.__gestures") == "cooperative", "one finger keeps scrolling the page"
+        assert page.evaluate("window.__stub.circles.length") == 3 and page.evaluate("document.querySelectorAll('.kb-pin').length") == 0
+        assert page.evaluate("window.__stub.circles.every(c => c.o.radius === 1000)")
+        page.evaluate("window.__gmap.setZoom(16)")
+        assert page.evaluate("window.__stub.circles.filter(c => c.map).length") == 3, "zoomed in: three circles, no cluster"
+        page.evaluate("window.__stub.circles[0].fire('click')")
+        card = page.evaluate("(() => { const c = document.querySelector('.kb-card'); const a = c.querySelector('a');"
+                             " return {hidden: c.hidden, href: a.getAttribute('href'), text: a.textContent}; })()")
+        assert card["hidden"] is False and card["href"].startswith("/m/%s/L" % slug) and "12" in card["text"], card
+        page.click(".kb-card__x")
+        assert page.evaluate("document.querySelector('.kb-card').hidden") is True
+        page.evaluate("window.__gmap.setZoom(8)")
+        out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text),"
+                            " c: window.__stub.circles.filter(c => c.map).length})")
+        assert out == {"m": ["3"], "c": 0}, out
+        page.evaluate("window.__stub.markers.filter(m => m.map)[0].fire('click')")
+        page.wait_for_function("window.__gmap.getZoom() >= 10", timeout=3000)
+        browser.close()
+
+
+# ------------------------------------------------------------------ 390 px pictures (only when MMAP_SHOTS names a folder)
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_static_map_tab_390px_screenshots(app, keys, scheme):
+    import os
+    out = os.environ.get("MMAP_SHOTS")
+    if not out:
+        pytest.skip("set MMAP_SHOTS to a folder to take the pictures")
+    w = app.world
+    wards = (("Hải Châu", "Hải Châu"), ("Sơn Trà", "An Hải"), ("Sơn Trà", "An Hải"), ("Thanh Khê", "Thanh Khê"),
+             ("Ngũ Hành Sơn", "Ngũ Hành Sơn"), ("Cẩm Lệ", "Hòa Xuân"), ("Hải Châu", "Hòa Cường"))
+    for i, (district, ward) in enumerate(wards, 1):
+        w.add("D%d" % i, P, district=district, ward=ward, price_vnd=8_000_000 + i * 1_500_000)
+    slug = open_page(app, P)
+    folder = pathlib.Path(out)
+    folder.mkdir(parents=True, exist_ok=True)
+    info, _calls = _browser(app, slug, _handler({"mode": "static"}, dark=scheme == "dark"), 20000, scheme=scheme,
+                            shots=folder / ("m-map-static-390-%s.png" % scheme))
+    assert info["pins"] == len(wards)

@@ -18,7 +18,58 @@
     $$('[data-tab]').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('data-tab') === tab ? 'true' : 'false'); });
     listPanel.hidden = tab !== 'list';
     if (mapPanel) mapPanel.hidden = tab !== 'map';
+    if (tab === 'map') initMap();
     D.setHash(tab);
+  }
+
+  /* MMAP 10/12: ban do chi duoc dung khi bam tab Ban do (lan dau). Thu tu: xin may chu (/mapmode) -> nap gmap-near.js, m-cluster.js,
+   * m-map.js -> nap Google -> ve. Bat ky buoc nao loi, het ngan sach, thieu khoa, hoac qua 8 giay -> ban do tinh (template data-gmap-static). */
+  var mapState = 'idle', MAP_WAIT_MS = 8000;
+  function loadScripts(urls) {
+    return Promise.all(urls.map(function (u) {
+      return new Promise(function (ok, bad) {
+        var s = document.createElement('script');
+        s.src = u; s.async = false; s.onload = ok; s.onerror = bad;
+        document.head.appendChild(s);
+      });
+    }));
+  }
+  function initMap() {
+    if (mapState !== 'idle') return;
+    var box = $('[data-gmap]', mapPanel || document);
+    mapState = 'busy';
+    if (!box) { mapState = 'done'; return; }
+    var load = $('[data-gmap-load]', box), live = null, shown = false, started = Date.now();
+    box.setAttribute('data-state', 'loading');
+    function toStatic() {
+      if (live) { try { live.destroy(); } catch (e) { /* bo qua */ } live = null; }
+      if (shown && box.getAttribute('data-state') === 'static') return;
+      clearTimeout(timer);
+      var tpl = $('template[data-gmap-static]', box);
+      if (load) load.hidden = true;
+      if (tpl) box.appendChild(tpl.content.cloneNode(true));
+      box.setAttribute('data-state', 'static');
+      shown = true; mapState = 'done';
+    }
+    var timer = setTimeout(function () { if (!live) toStatic(); }, MAP_WAIT_MS);
+    D.mapMode(MAP_WAIT_MS).then(function (m) {
+      if (shown) return;
+      if (!m || m.mode !== 'dynamic' || !m.key) { toStatic(); return; }
+      return loadScripts(['/static/v3/gmap-near.js', '/static/m/m-cluster.js', '/static/m/m-map.js']).then(function () {
+        if (shown) return;
+        window.TrueNestGmapNear.load(m.key, function (ok) {
+          if (shown) return;
+          if (!ok) { toStatic(); return; }
+          try {
+            live = window.MMap.render(box, { onFail: toStatic });
+            clearTimeout(timer);
+            if (load) load.hidden = true;
+            box.setAttribute('data-state', 'js');
+            shown = true; mapState = 'done';
+          } catch (e) { toStatic(); }
+        }, Math.max(1500, MAP_WAIT_MS - (Date.now() - started)));
+      });
+    }).catch(function () { if (!shown) toStatic(); });
   }
   $$('[data-tab]').forEach(function (a) {
     a.addEventListener('click', function (ev) { ev.preventDefault(); setTab(a.getAttribute('data-tab')); });

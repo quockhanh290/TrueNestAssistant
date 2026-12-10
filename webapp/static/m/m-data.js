@@ -11,6 +11,14 @@
     return fetch('/api/m/' + encodeURIComponent(slug) + '/listings' + (qs ? '?' + qs : ''), { credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
   }
+  /* MMAP 10/12: xin may chu cho dung ban do keo-phong (tinh 1 luot vao ngan sach thang). Moi loi/het gio -> {mode:'static'}. */
+  function mapMode(ms) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 8000) : 0;
+    return fetch('/api/m/' + encodeURIComponent(slug) + '/mapmode', { credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); return r.ok ? r.json() : { mode: 'static' }; })
+      .catch(function () { clearTimeout(timer); return { mode: 'static' }; });
+  }
   function tabFromHash() { return location.hash === '#map' ? 'map' : 'list'; }
   function setHash(tab) { try { history.replaceState(null, '', tab === 'map' ? '#map' : '#list'); } catch (e) { /* ignore */ } }
   /* BROKERKHO-COMPARE 04/12: căn khách chọn để so sánh, nhớ trên máy (localStorage, theo từng trang); không phải dữ liệu nghiệp vụ. */
@@ -45,7 +53,7 @@
     }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) { if (d && d.url) location.href = d.url; else return Promise.reject(0); });
   }
-  window.MData = { slug: slug, lang: lang, listings: listings, tabFromHash: tabFromHash, setHash: setHash,
+  window.MData = { slug: slug, lang: lang, listings: listings, mapMode: mapMode, tabFromHash: tabFromHash, setHash: setHash,
                    cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl,
                    savedLoad: savedLoad, savedSave: savedSave, handoff: handoff };
 })();

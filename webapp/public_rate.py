@@ -17,11 +17,14 @@ LIMITS = {
     "share_get": ("PUBLIC_RATE_SHARE_GET", 240),
     "media": ("PUBLIC_RATE_MEDIA", 600),
     "booking": ("PUBLIC_RATE_BOOKING", 30),
+    "mapmode": ("PUBLIC_RATE_MAPMODE", 30),    # MMAP 10/12: map loads asked by the /m/ page, per HOUR (see WINDOWS)
 }
-_windows = {k: SlidingWindow(d, WINDOW_SECONDS) for k, (_e, d) in LIMITS.items()}
+WINDOWS = {"mapmode": 3600.0}                  # kinds whose limit is not per minute
+_windows = {k: SlidingWindow(d, WINDOWS.get(k, WINDOW_SECONDS)) for k, (_e, d) in LIMITS.items()}
 
 _SHARE_GET = re.compile(r"/s/[^/]+")
 _BOOKING = re.compile(r"/s/[^/]+/booking-(status|cancel)")
+_MAPMODE = re.compile(r"/api/m/[^/]+/mapmode")
 
 
 def kind_for(method, path):
@@ -32,6 +35,8 @@ def kind_for(method, path):
         return "share_get"
     if method == "POST" and _BOOKING.fullmatch(path):
         return "booking"
+    if method == "GET" and _MAPMODE.fullmatch(path):
+        return "mapmode"
     return None
 
 

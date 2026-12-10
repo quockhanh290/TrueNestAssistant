@@ -19,6 +19,10 @@ _DDL = """CREATE TABLE IF NOT EXISTS near_map_loads (
     month TEXT PRIMARY KEY, loads INTEGER NOT NULL DEFAULT 0, updated_at REAL)"""
 
 
+_DDL_SRC = """CREATE TABLE IF NOT EXISTS near_map_loads_src (
+    month TEXT NOT NULL, source TEXT NOT NULL, loads INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (month, source))"""
+
+
 def limit():
     try:
         value = int(os.environ.get(LIMIT_ENV, "") or DEFAULT_LIMIT)
@@ -39,9 +43,19 @@ def used(now_ts, path=None):
     return int(row[0]) if row else 0
 
 
-def mode(now_ts, path=None):
+def used_by_source(now_ts, source, path=None):
+    """MMAP 10/12: loads of this month that came from one page (e.g. "m_page"); the total above counts every source."""
+    with closing(renter.connect(path)) as conn:
+        conn.execute(_DDL_SRC)
+        row = conn.execute("SELECT loads FROM near_map_loads_src WHERE month=? AND source=?",
+                           (month_key(now_ts), str(source))).fetchone()
+    return int(row[0]) if row else 0
+
+
+def mode(now_ts, path=None, source=None):
     """{"mode": "dynamic", "key": ...} while this month's loads are under the limit (and counts this one), else
-    {"mode": "static"}. No key in the environment: always static and nothing is counted."""
+    {"mode": "static"}. No key in the environment: always static and nothing is counted.
+    source (MMAP 10/12): a label ("m_page") also counted in near_map_loads_src; the cap stays one shared total."""
     key = os.environ.get(KEY_ENV, "").strip()
     if not key:
         return {"mode": "static"}
@@ -58,5 +72,9 @@ def mode(now_ts, path=None):
         conn.execute("INSERT INTO near_map_loads(month, loads, updated_at) VALUES (?,1,?) "
                      "ON CONFLICT(month) DO UPDATE SET loads=loads+1, updated_at=excluded.updated_at",
                      (month, float(now_ts)))
+        if source:
+            conn.execute(_DDL_SRC)
+            conn.execute("INSERT INTO near_map_loads_src(month, source, loads) VALUES (?,?,1) "
+                         "ON CONFLICT(month, source) DO UPDATE SET loads=loads+1", (month, str(source)))
         conn.commit()
     return {"mode": "dynamic", "key": key}
