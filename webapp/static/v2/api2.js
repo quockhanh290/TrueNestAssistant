@@ -209,9 +209,11 @@
     var safe = m === 'GET' || m === 'PUT' || m === 'DELETE' || keyed;
     var tries = 0, netTries = 0;
     function again() { return waitMs(RESTART_WAITS[tries++]).then(once); }
-    /* EDGERETRY 10/12: doi ban duong ham mat 5-10 giay (Cloudflare chua bo ket noi cu). GET gap loi mang thi thu lai 2 lan
-     * sau 1, 2 giay roi moi bao loi; 530 (khong co than JSON) tinh nhu 502. Lenh ghi gap loi mang van bao ngay. */
-    var NET_WAITS = [1000, 2000, 3000, 4000, 5000];
+    /* EDGERETRY 10/12 (vong 8 tach hai truong hop): (1) May chu/duong ham (502/503/530 khong co than JSON): bac thang 15 giay o tren,
+     * vi do la luc Cloudflare chua bo ket noi ban cu (5-10 giay). (2) fetch LOI (TypeError: mat mang ngay o trinh duyet, khong toi duoc
+     * Cloudflare): chi thu lai GET MOT lan sau 1 giay, va CHI thu khi trinh duyet bao navigator.onLine === true (offline hoac khong co navigator: man loi hien ngay) - cho 15 giay luc
+     * dang mat mang that la qua lau; duong ham doi ban khong gay loi fetch, no tra 5xx. Lenh ghi gap loi mang van bao ngay. */
+    var NET_WAITS = [1000];
     function once() {
       return fetch(url, init).then(function (res) {
         return res.text().then(function (txt) {
@@ -221,7 +223,7 @@
           return { res: res, txt: txt };
         });
       }, function (err) {
-        if (m === 'GET' && netTries < NET_WAITS.length) return waitMs(NET_WAITS[netTries++]).then(once);
+        if (m === 'GET' && netTries < NET_WAITS.length && typeof navigator !== 'undefined' && navigator.onLine === true) return waitMs(NET_WAITS[netTries++]).then(once);
         throw err;
       });
     }

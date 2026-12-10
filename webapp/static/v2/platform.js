@@ -405,15 +405,9 @@
   /* khung man lon moi gioi tu 744px (iPad doc, Khanh duyet 07/12); 744-899 menu o thanh day */
   var wideQuery = root.matchMedia ? root.matchMedia('(min-width: 744px)') : null;
   function isWide() { return !!(wideQuery && wideQuery.matches); }
-  /* RANUT 08/12: Telegram máy tính/web mở mini app ở khung nhỏ rồi mới phóng toàn màn hình (requestFullscreen lúc khởi
-     động, >= 8.0), nên khung lúc tải còn < 744px. Mở thẳng một trang chi tiết thì danh sách trái chỉ được dựng khi media
-     query đổi (staging 08/12: /api/support gọi sau /api/support/4 3,7 s). Màn hình máy đủ rộng thì coi như sắp rộng. */
-  function willGoWide() {
-    if (isWide()) return true;
-    var t = tg(), s = root.screen;
-    if (!inTelegram() || !DESKTOP_PLATFORMS[String(t.platform || '').toLowerCase()] || !since('8.0')) return false;
-    return !!(s && s.width >= 744);
-  }
+  /* DESKWIN 10/12 (Khanh): máy tính/web không còn tự phóng toàn màn hình, cửa sổ kéo cỡ tùy ý, nên "sắp rộng" không còn
+     là giả định theo máy: chỉ rộng khi khung thật >= 744px. Khung đổi qua mốc 744 thì onWideChange (matchMedia change) báo. */
+  function willGoWide() { return isWide(); }
   function onWideChange(cb) {
     if (!wideQuery || typeof cb !== 'function') return;
     if (wideQuery.addEventListener) wideQuery.addEventListener('change', cb);
@@ -437,6 +431,14 @@
     } catch (e) { return false; }
   }
 
+  /* DESKWIN 10/12 (Khanh): toàn màn hình chỉ trên điện thoại (ios/android/android_x); máy tính/web (tdesktop, macos, weba,
+     webk, web, unigram, unknown...) chỉ expand() để cửa sổ kéo cỡ được. */
+  var MOBILE_PLATFORMS = { ios: 1, android: 1, android_x: 1 };
+  function wantsFullscreen() {
+    var t = tg();
+    return since('8.0') && !!MOBILE_PLATFORMS[String(t.platform || '').toLowerCase()];
+  }
+
   var started = false;
   function init() {
     if (started) return; started = true;
@@ -445,7 +447,7 @@
       /* Telegram vẫn cho thu nhỏ bằng cách kéo thanh tiêu đề; ứng dụng không can thiệp cử chỉ đó. */
       if (since('7.7')) safe(function () { t.disableVerticalSwipes(); });
       safe(function () { t.ready(); });
-      if (since('8.0')) safe(function () { t.requestFullscreen(); });
+      if (wantsFullscreen()) safe(function () { t.requestFullscreen(); });
       else safe(function () { t.expand(); });
       if (t.onEvent) {
         safe(function () { t.onEvent('themeChanged', applyTheme); });

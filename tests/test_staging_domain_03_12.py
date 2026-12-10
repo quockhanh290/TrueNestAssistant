@@ -31,7 +31,7 @@ def test_named_tunnel_unit_runs_token_file_as_truenest_and_restarts():
     assert "--token " not in exec_start, "token không được nằm trên dòng lệnh (lộ qua ps)"
     assert "--metrics 127.0.0.1:20251" in exec_start, "khác cổng 20250 của quick tunnel"
     assert d["User"] == ["truenest"] and d["Restart"] == ["always"]
-    assert d["Slice"] == ["truenest-staging.slice"]
+    assert d["Slice"] == ["truenest-tunnel-a.slice"]   # TUNNELWATCH vong 3: tunnel co nhom bo nho rieng (A), khong chung voi staging
     assert d["ConditionPathExists"] == ["/etc/truenest/cloudflared-staging.token"]
     assert d["WantedBy"] == ["multi-user.target"]
 
