@@ -762,6 +762,8 @@ def init_db(path=None):
         _migrate_broker_last_seen_at(conn)
         from . import group_status          # ADMINBROKERS round 3
         group_status.migrate(conn)
+        from . import bot_lang_misses       # BOTLANG 10/12
+        bot_lang_misses.migrate(conn)
         _migrate_broker_area_code(conn)
         _migrate_broker_ui_lang(conn)       # BOTLANG 09/12
         _migrate_area_levels(conn)

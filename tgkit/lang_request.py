@@ -31,6 +31,24 @@ def _chat_id(params):
     return cid if cid > 0 else None
 
 
+def _labels(markup):
+    """Button labels of a reply_markup (dict or JSON string)."""
+    try:
+        if isinstance(markup, str):
+            import json
+            markup = json.loads(markup)
+        out = []
+        for key in ("inline_keyboard", "keyboard"):
+            for row in (markup.get(key) or []):
+                for btn in row:
+                    t = btn.get("text") if isinstance(btn, dict) else btn
+                    if isinstance(t, str):
+                        out.append(t)
+        return out
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def rewrite(endpoint, request_data):
     """A NEW RequestData with the English text, or None when nothing changes. The original is left alone: this layer
     sits innermost (below the Zalo/WhatsApp relay), so the relay still reads and forwards the Vietnamese text."""
@@ -48,17 +66,21 @@ def rewrite(endpoint, request_data):
     from core.bot_text_en import markup_to_en, to_en
     changed = False
     new = []
+    seen = []                                  # (kind, text) as it will go out, for the untranslated-line log
     for p in request_data._parameters:
         value = p.value
         if p.name in _TEXT[endpoint] and isinstance(value, str):
             value2 = to_en(value)
+            seen.append(("caption" if p.name == "caption" else "text", value2))
         elif p.name == "reply_markup":
             value2, _ = markup_to_en(copy.deepcopy(value))
+            seen += [("button", t) for t in _labels(value2)]
         elif p.name == "media" and isinstance(value, list):
             value2 = [dict(item) if isinstance(item, dict) else item for item in value]
             for item in value2:
                 if isinstance(item, dict) and isinstance(item.get("caption"), str):
                     item["caption"] = to_en(item["caption"])
+                    seen.append(("caption", item["caption"]))
         else:
             new.append(p)
             continue
@@ -66,6 +88,8 @@ def rewrite(endpoint, request_data):
             changed = True
             p = RequestParameter(name=p.name, value=value2, input_files=p.input_files)
         new.append(p)
+    from tgkit.lang_shape import log_misses
+    log_misses(seen)
     return RequestData(new) if changed else None
 
 
