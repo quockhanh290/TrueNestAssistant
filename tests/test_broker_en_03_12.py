@@ -493,9 +493,9 @@ def test_english_hub_variants_have_no_vietnamese(tmp_path, en_table, name, path)
     if name == "followups" and path == "/":
         assert "No-show" in t and "2 beds · <15M · Hai Chau" in t and "5 days without an update" in t
     if name == "xbroker_stale_missing" and path == "/":
-        assert "2 requests looking for a home" in t and "2 listings missing info" in t and "Viewing" in t
+        assert "2 requests looking for a listing" in t and "2 listings missing info" in t and "Viewing" in t
     if path == "/" and name != "no_name":
-        assert "Review catalog pairs" in t
+        assert "Review public rental catalogue pairs" in t
 
 
 @n1.needs_node
@@ -535,7 +535,7 @@ def test_english_dashboard_fallback_states(tmp_path, en_table, case):
     if case == "empty":
         assert "No numbers yet" in t and "Numbers will show once you have listings or viewings." in t
     if case == "no_trends":
-        assert "in your catalog" in t and "1 need follow-up" in t and "upcoming" in t and "this month" in t
+        assert "in your public rental catalogue" in t and "1 need follow-up" in t and "upcoming" in t and "this month" in t
 
 
 @n1.needs_node
@@ -626,7 +626,7 @@ G4_EXPECT = {
     "/canxem/hold/h1": ("Pasted post", "Photos on hold · 2", "2 photos waiting with this post."),
     "/canxem/hold/h2": ("No photos yet. Send photos to the bot to turn this into a listing.",),
     "/canxem/photohold/ph1": ("3 photos waiting for a description", "Paste the listing description here"),
-    "/canxem/stray/s1": ("Suggested by the bot · 2 min after the post", "Post received", "Listing in your catalog", "Post awaiting photos", "Choose this post", "New post with photos only"),
+    "/canxem/stray/s1": ("Suggested by the bot · 2 min after the post", "Post received", "Listing in your public rental catalogue", "Post awaiting photos", "Choose this post", "New post with photos only"),
     "/canxem/stray/s2": ("The nearest post is 2h 1min away.", "No listings or posts to attach to yet."),
     "/canxem/dup/d1": ("This post looks like one you already have", "The new post matches 2 old listings. Pick one to compare.", "Old listing to compare", "Different · 2",
                        "Same or missing · 2", "2 photos · 24 Dec", "1 photo · posted 25 Dec", "Original text of the new post", "View old post ›", "Choose fields to update ›"),
@@ -758,7 +758,7 @@ def _xb_replies(**over):
 
 
 G6_EXPECT = {
-    "/xbroker": ("Active searches", "Agent network requests", "Sent", "Received", "Fits your rental catalog · 1", "2 beds · Hai Chau", "Urgent · 3d left", "up to 15M",
+    "/xbroker": ("Active searches", "Agent network requests", "Sent", "Received", "Fits your public rental catalogue · 1", "2 beds · Hai Chau", "Urgent · 3d left", "up to 15M",
                  "Proposed · 2", "Not seen yet", "Sent 1 listing", "Urgent · Seen 8 Dec, 14:30", "Sent 2 listings", "· 4/15 listings proposed", "2 matched",
                  "Sorted by posting time. Client names and phone numbers are hidden.", "Requests", "from other agents", "reply soon", "Open to replies:", "3 requests",
                  "You've used all your free tries for answering requests. Upgrade your plan to keep answering.", "See plans", "1/3 agents replied", "Reserve",
@@ -1724,7 +1724,7 @@ L2_SETTINGS_REPLIES = dict(L2_REPLIES, **{"/api/profile": _L2_PROFILE, "/api/pre
                                           "/api/referral": {"invited": 2, "qualified": 1, "needed": 3, "link": "https://t.me/x"}, "/api/help": _hc.help_payload()})
 L2_SETTINGS_EXPECT = {
     "/profile": ["Premium plan", "· until", "of 7 listings", "Listings rented", "closed", "Trust score", "Listing completeness (60%)", "Listing freshness (40%)",
-                 "Refer friends", "Invite friends to TrueNest", "Invited 2 · 1/3 qualified", "Account", "Edit profile", "Upgrade your plan",
+                 "Invite friends", "Invite friends to TrueNest", "Invited 2 · 1/3 qualified", "Account", "Edit profile", "Upgrade your plan",
                  "Name, phone number, Zalo, Facebook, form of address", "Get more benefits for your account"],
     "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Viewing bookings", "Viewing reminders",
                                "Overdue reminders (clients, old listings)", "Listing quality", "Free tries and plan expiry", "Morning, noon and evening digests", "Trial reminders",
@@ -2096,7 +2096,7 @@ L2B_SHARE_CASES = [
     ("not-booked-and-fallback-title", "tok3", dict(_SH_DETAIL, listings=_SH_LISTINGS[1:], bookings=[]),
      ["not booked", "Listing #13", "Sent listings · 2"], ["chưa đặt", "Căn #13", "Căn đã gửi · 2"]),
     ("listings-removed", "tok3", {"listings": [], "bookings": []},
-     ["The listings on this page have been removed from your catalog.", "Sent listings · 0"], ["Các căn trong trang này đã bị xóa khỏi danh mục.", "Căn đã gửi · 0"]),
+     ["The listings on this page have been removed from your public rental catalogue.", "Sent listings · 0"], ["Các căn trong trang này đã bị xóa khỏi danh mục.", "Căn đã gửi · 0"]),
     ("no-detail-open", "tok3", {}, ["This page has 3 listings.", "Tap Open page to see exactly what clients see.", "Sent listings · 3"],
      ["Trang gửi 3 căn.", "Bấm Mở trang để xem đúng những căn khách thấy.", "Căn đã gửi · 3"]),
     ("no-detail-cancelled-one", "tok4", {}, ["This page has 1 listing.", "The page is closed, so clients can no longer open it.", "Cancelled"],

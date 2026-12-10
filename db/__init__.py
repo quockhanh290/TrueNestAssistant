@@ -397,6 +397,8 @@ from .referral import (
     check_photo_duplicate,
     create_referral,
     flag_fraud,
+    fraud_reason_text,
+    fraud_reasons_text,
     get_referral_by_invitee,
     get_referral_progress,
     get_referrals_by_inviter,

@@ -159,11 +159,14 @@ async def on_listing_submitted(ctx, broker_id):
                     broker_id, fraud["reasons"])
         # notify admin-ish: DM the inviter that this one didn't count
         try:
+            from core.broker_lang import broker_lang
+            reasons_text = db.fraud_reasons_text(      # Khanh 09/12: a sentence, never the machine code
+                fraud["reasons"], broker_lang(ref["inviter_id"]), get_pronoun(ref["inviter_id"]))
             await ctx.bot.send_message(
                 ref["inviter_id"],
                 f"⚠️ <b>Lượt mời không được tính</b>\n\n"
                 "Hệ thống phát hiện dấu hiệu gian lận"
-                f" ({', '.join(fraud['reasons'])})."
+                f" ({reasons_text})."
                 " Lượt này không tính vào tiến độ mời bạn.",
                 parse_mode="HTML")
         except Exception:

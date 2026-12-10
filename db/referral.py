@@ -306,6 +306,32 @@ def run_fraud_checks(invitee_id, path=None):
     return {"ok": not reasons, "reasons": reasons, "warnings": warnings}
 
 
+# Khanh 09/12 (dot1c): the broker never sees a machine code. The code stays in referrals.fraud_reason for the admin;
+# what the inviter reads is one of these sentences. {pn} = the inviter's own address word (Vietnamese only).
+FRAUD_REASON_TEXT = {
+    "duplicate_phone": ("người được mời dùng cùng số điện thoại với {pn}",
+                        "the invited agent uses the same phone number as you"),
+    "duplicate_photos": ("{n} ảnh căn của người được mời trùng ảnh căn của {pn}",
+                         "{n} of the invited agent's listing photos match yours"),
+    "no_referral": ("không tìm thấy lượt mời", "no invite record found"),
+}
+FRAUD_REASON_GENERIC = ("dấu hiệu bất thường", "unusual activity")      # a code added later never leaks
+
+
+def fraud_reason_text(code, lang, pn):
+    """One fraud code («duplicate_photos:4») as the sentence the inviter reads, in lang ('vi' | 'en')."""
+    head, _, tail = str(code).partition(":")
+    vi, en = FRAUD_REASON_TEXT.get(head, FRAUD_REASON_GENERIC)
+    text = en if lang == "en" else vi
+    if head == "duplicate_photos":
+        text = text.replace("{n}", tail if tail.isdigit() else "3")
+    return text.replace("{pn}", pn)
+
+
+def fraud_reasons_text(codes, lang, pn):
+    return ", ".join(fraud_reason_text(c, lang, pn) for c in codes)
+
+
 def active_referral_months(broker_id, path=None):
     """Months of referral-granted Premium still active."""
     conn = connect(path)
