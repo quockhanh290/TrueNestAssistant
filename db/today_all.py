@@ -44,7 +44,7 @@ def _with_extras(item, broker_id, now_ts):
 
 
 def today_all(broker_id, now=None):
-    """{"items": every row in hub order, "kinds": one row per type, "total": number of types}.
+    """{"items": every row in hub order, "kinds": one row per type, "total": number of rows}.
 
     kinds[viewing] is the nearest viewing that has not passed (else the first of the day).
     followup stays the single first client, exactly as today_items() picks it.
@@ -66,4 +66,5 @@ def today_all(broker_id, now=None):
         items.extend(rows)
         pick = next((r for r in rows if r.get("state") != "past"), rows[0])
         kinds.append(pick)
-    return {"items": items, "kinds": kinds, "total": len(kinds)}
+    # total = real rows (what /today lists), not the number of types; the hub tile rule uses len(kinds)
+    return {"items": items, "kinds": kinds, "total": len(items)}

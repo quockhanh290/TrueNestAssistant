@@ -43,8 +43,7 @@ def test_today_all_one_row_per_kind_in_priority_order(monkeypatch):
     _fake(monkeypatch, capped, slots)
     out = today_all.today_all(A)
     assert [i["kind"] for i in out["kinds"]] == ["canxem", "pending_viewings", "viewing", "stale", "missing_info", "followup", "xbroker"]
-    assert out["total"] == 7
-    assert len(out["items"]) == 8          # both viewings stay on the /today screen
+    assert out["total"] == 8 == len(out["items"])      # rows, not types: 7 types but 2 viewings          # both viewings stay on the /today screen
     nearest = next(i for i in out["kinds"] if i["kind"] == "viewing")
     assert nearest["time"] == "11:00" and nearest["listing_title"] == "Căn B"     # the next one, not the passed 09:00
     assert next(i for i in out["kinds"] if i["kind"] == "stale")["count"] == 4
@@ -54,7 +53,7 @@ def test_today_all_one_row_per_kind_in_priority_order(monkeypatch):
 def test_today_all_only_viewings_all_past_keeps_first(monkeypatch):
     _fake(monkeypatch, [], [_item("viewing", sub_base="09:00 · A", state="past"), _item("viewing", sub_base="10:00 · B", state="past")])
     out = today_all.today_all(A)
-    assert out["total"] == 1 and out["kinds"][0]["time"] == "09:00"
+    assert out["total"] == 2 and len(out["kinds"]) == 1 and out["kinds"][0]["time"] == "09:00"
 
 
 def test_today_all_empty(monkeypatch):
@@ -189,3 +188,14 @@ def test_today_route_has_short_startapp_code_and_hub_links_to_it():
     assert "today: '/today'" in router
     hub = open(os.path.join(root, "webapp", "static", "v3", "pages-hub.js"), encoding="utf-8").read()
     assert "App.route('/today'" in hub and "U3.secLink('/dashboard', T('Xem tất cả'))" not in hub
+
+
+def test_hub_link_and_today_title_count_the_same_rows_not_kinds(tmp_path):
+    """Khanh 10/12: 4 loai nhung 2 buoi xem them = 6 dong -> «Xem tat ca 6 viec» o hub = «6 viec» o /today."""
+    kinds = [_k(k, i) for i, k in enumerate(["canxem", "pending_viewings", "viewing", "stale"])]
+    rows = kinds + [dict(_k("viewing", 0), time="%d:00" % h, label="Khach %d" % h, target="/clients/v%d" % h) for h in (13, 14)]
+    rep = _hub(4, {"today_kinds": kinds, "today_all": rows, "today_total": 6})
+    hub = n1.render(tmp_path, "/", mode="data", replies=rep)["html"]
+    scr = n1.render(tmp_path, "/today", mode="data", replies=rep)["html"]
+    assert "Xem tất cả 6 việc" in hub and "· 6 việc" in scr
+    assert len(re.findall(r'class="hs-st ', hub)) == 3          # 4 types still -> 3 tiles + link

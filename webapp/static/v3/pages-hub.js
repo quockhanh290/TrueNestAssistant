@@ -161,11 +161,11 @@
       '<span class="hs-st__l">' + esc(o.lab) + '</span><span class="hs-st__s">' + esc(o.sub || ' ') + '</span></a>';
   }
   var HIDDEN_PART = { stale: '{n} căn cần làm mới', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn' };
-  function allLink(kinds) {
+  function allLink(kinds, rows) {
     var hidden = kinds.slice(TILE_MAX).map(function (item) {
       return HIDDEN_PART[item.kind] ? T(HIDDEN_PART[item.kind], { n: countOf(item) }) : '';
     }).filter(Boolean).join(' · ');
-    return '<a class="hs-all" href="' + U3.href('/today') + '" data-go="/today"><span class="hs-all__b"><b>' + esc(T('Xem tất cả {n} việc', { n: kinds.length })) + '</b>' +
+    return '<a class="hs-all" href="' + U3.href('/today') + '" data-go="/today"><span class="hs-all__b"><b>' + esc(T('Xem tất cả {n} việc', { n: rows })) + '</b>' +
       (hidden ? '<span>' + esc(hidden) + '</span>' : '') + '</span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
   }
   /* N loai: 0 -> mot dong nhe; 1 -> mot o ngang; 2 -> hai o; 3 -> ba o; >=4 -> ba o + dong «Xem tat ca N viec». Tra {html, n}. */
@@ -179,7 +179,7 @@
       return { n: 0, html: '<div class="hs-quiet"><span class="hs-quiet__ic" aria-hidden="true">' + UI.ICON.check(20) + '</span><span>' + esc(T('Hôm nay không có việc gấp')) + '</span></div>' };
     }
     var tiles = kinds.slice(0, TILE_MAX);
-    return { n: n, html: '<div class="hs-stats hs-stats--n' + tiles.length + '">' + tiles.map(function (item) { return tileHtml(item, d, n === 1); }).join('') + '</div>' + (n > TILE_MAX ? allLink(kinds) : '') };
+    return { n: n, html: '<div class="hs-stats hs-stats--n' + tiles.length + '">' + tiles.map(function (item) { return tileHtml(item, d, n === 1); }).join('') + '</div>' + (n > TILE_MAX ? allLink(kinds, allRowsOf(d).length) : '') };
   }
   /* Logo that (landing/static/favicon.svg): o vuong mau chu cua dai, ba net cong + mai mau nen dai. Mau qua token. */
   function logoSvg() {
