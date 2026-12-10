@@ -1,0 +1,41 @@
+# Duong ham Cloudflare CO TEN cho ban that (PRODPREP 05/12/2026): ten mien co dinh app.truenest.vn.
+# Dung cach cua truenest-tunnel-named-staging (STAGING-DOMAIN 03/12), ham RIENG (token rieng, khong dung chung ham staging).
+# Kieu "remotely-managed": luat dinh tuyen nam o Cloudflare Zero Trust > Networks > Tunnels > truenest-prod > Public Hostnames
+#   1. app.truenest.vn -> http://127.0.0.1:18080  (mini app prod)
+#   (cau WhatsApp prod chua bat ngay dau: khi bat them app.truenest.vn, path wa-webhook.* -> cong cau WA prod, KHAC 18090)
+# Token chi chay duoc dung mot ham nay. Ghi bang:  .\deploy\vps\set-tunnel-token.ps1 -EnvName prod -Domain app.truenest.vn
+# tep /etc/truenest/cloudflared-prod.token (640 root:truenest). Khong co tep thi unit khong chay.
+# Truoc cat chuyen web@prod chua chay -> https://app.truenest.vn/api/health tra 502 (ham noi, goc chua co) la dung.
+[Unit]
+# TUNNELWATCH vong 3: ban B (song song voi ban A truenest-tunnel-named-prod.service: cung token -> Cloudflare chia tai, mot ban chet thi ban kia van phuc vu).
+Description=TrueNest prod named Cloudflare tunnel replica B (app.truenest.vn)
+After=network-online.target truenest-web@prod.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+ConditionPathExists=/etc/truenest/cloudflared-prod.token
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-tunnel-b.slice
+Environment=HOME=/opt/truenest
+# --metrics ban B: 20254 (ban A 20252)
+ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --loglevel info --metrics 127.0.0.1:20254 run --token-file /etc/truenest/cloudflared-prod.token
+Restart=always
+# TUNNELWATCH 10/12: 09/12 SIGTERM ke 90 giay roi SIGKILL; 10 giay la du, khong ket nua. Log ra journal de lan sau co dau vet.
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+RestartSec=5
+# MemoryMin: 64M khong bi day trang ra khi slice cham MemoryHigh (09/12 staging ngat vi vay); can MemoryMin o slice cha (da dat).
+MemoryMin=64M
+MemoryMax=200M
+TasksMax=300
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

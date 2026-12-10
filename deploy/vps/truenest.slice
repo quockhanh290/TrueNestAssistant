@@ -1,6 +1,8 @@
 # Tran chung cho moi thu cua TrueNest tren VPS chung voi Radar.
 # Ten truenest-prod.slice / truenest-staging.slice la con cua slice nay (quy uoc dau gach noi cua systemd),
-# nen MemoryMax o day la tran tong: prod 2000 + staging 1000 + ops ~200.
+# nen MemoryMax o day la tran tong: prod 2000 + staging 1400 + tunnel 900 + ops ~200 = 4500; cha High/Max 4300/4600 (TUNNELWATCH 10/12: truoc 3000/3300 khi staging 1000, khong tunnel).
+# Tran khong phai so dung (cloudflared that ~50M moi ban). RAM vat ly VPS chua kiem: dieu phoi doi chieu `free -m` truoc khi deploy.
+# MemoryMin 64M o prod, 64M o staging, 256M o truenest-tunnel.slice (tong 384M o cha): cgroup v2 chi ton trong MemoryMin cua duong ham neu moi cha deu bao ve.
 # Tran, khong phai so do (RSS prod do ~270 MB). Ngan sach RAM: structure-and-scale muc 4.
 [Unit]
 Description=TrueNest (tran RAM/CPU chung)
@@ -9,7 +11,8 @@ Documentation=file:///opt/truenest/app/deploy/vps/README.md
 [Slice]
 MemoryAccounting=yes
 TasksAccounting=yes
-MemoryHigh=3000M
-MemoryMax=3300M
+MemoryMin=384M
+MemoryHigh=4300M
+MemoryMax=4600M
 CPUWeight=80
 TasksMax=1500

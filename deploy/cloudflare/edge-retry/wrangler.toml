@@ -1,0 +1,12 @@
+# EDGERETRY (10/12/2026). Deploy: xem README.md. Khong chua token: wrangler doc CLOUDFLARE_API_TOKEN tu bien moi truong.
+name = "truenest-edge-retry"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Bat ca staging va prod (Khanh 10/12): app.truenest.vn chua co DNS/duong ham luc cai (prod chua cat chuyen),
+# route nam san, tu co hieu luc khi ban ghi DNS proxied cua app.truenest.vn duoc tao. Cong HA chay lai tren prod sau cat chuyen.
+routes = [
+  { pattern = "staging.truenest.vn/*", zone_name = "truenest.vn" },
+  { pattern = "app.truenest.vn/*", zone_name = "truenest.vn" },
+]

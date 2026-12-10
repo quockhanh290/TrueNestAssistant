@@ -3,6 +3,7 @@
 Description=TrueNest prod
 
 [Slice]
+MemoryMin=64M
 MemoryHigh=1800M
 MemoryMax=2000M
 CPUWeight=100

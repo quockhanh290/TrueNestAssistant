@@ -1,8 +1,9 @@
-# Moi truong staging: mac dinh TAT, bat khi thu. Tran 1000 MB, uu tien CPU thap hon prod.
+# Moi truong staging: mac dinh TAT, bat khi thu. Tran 1400 MB (TUNNELWATCH 10/12: 900/1000 lam duong ham ngat, memory.events high 61 trieu lan), uu tien CPU thap hon prod.
 [Unit]
 Description=TrueNest staging
 
 [Slice]
-MemoryHigh=900M
-MemoryMax=1000M
+MemoryMin=64M
+MemoryHigh=1300M
+MemoryMax=1400M
 CPUWeight=50

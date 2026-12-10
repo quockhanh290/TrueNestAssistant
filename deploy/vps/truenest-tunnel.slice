@@ -1,0 +1,13 @@
+# Nhom RIENG cho cloudflared (TUNNELWATCH vong 3, 10/12): khong chung tran voi bot/AI, de bot/AI day nhom cua minh
+# cung khong ep duong ham. Hai con a/b = hai ban song song; moi ban nam o MOT nhom bo nho khac nhau.
+# MemoryMin 256M = 2 con x 128M (moi con: 2 env x 64M).
+[Unit]
+Description=TrueNest tunnels (cha cua hai ban a/b)
+
+[Slice]
+MemoryAccounting=yes
+MemoryMin=256M
+MemoryHigh=600M
+MemoryMax=900M
+CPUWeight=100
+TasksMax=400

@@ -1,0 +1,27 @@
+# Canh duong ham Cloudflare co ten cua <env> (TUNNELWATCH 10/12/2026): /ready cua cloudflared (>= 1 ket noi)
+# + GET WEBAPP_URL/api/health tu ngoai. Hong 2 lan lien -> restart duong ham (sudo, TimeoutStopSec=10 cua unit) +
+# MOT tin ops moi vu; khoi lai -> mot tin "da noi lai". Chi chay khi co token duong ham cua env (staging, prod).
+# KHONG dat NoNewPrivileges: restart can sudo; quyen sudo la dung mot dong trong /etc/sudoers.d/truenest-ops
+# (install.sh sinh), chi restart dung unit duong ham cua env, khong tham so tuy y.
+[Unit]
+Description=TrueNest named tunnel watch (%i)
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/etc/truenest/cloudflared-%i.token
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+Environment=TRUENEST_ENV=%i OPS_ALERT_DIR=/var/lib/truenest/ops/alerts PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/truenest/venv/bin/python -m tgkit.tunnel_watch --env %i
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=120
+MemoryMax=150M
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/ops
