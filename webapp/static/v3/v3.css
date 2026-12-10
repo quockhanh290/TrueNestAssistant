@@ -1481,3 +1481,10 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .v3-cl__l2 .tn-lack svg{display:inline-block;vertical-align:-2px;margin-right:3px}
 .v3-cl__l2 .tn-lack+.tn-fit{margin-left:8px}
 .v3-fit-line .tn-fit{flex:0 1 auto}
+/* GMAPPIN 10/12: o ban do chi tiet can chi di qua token v3 (v2 app2.css viet bang bien --c-*/--acc-blue, ben nao rong thi chip den). Nen dac truoc, tron mo sau. */
+.tn-map__chip{background:var(--b-surface);color:var(--b-ink)}
+@supports (background:color-mix(in srgb,red 50%,transparent)){.tn-map__chip{background:color-mix(in srgb,var(--b-surface) 88%,transparent)}}
+.tn-map__chip svg{color:var(--b-primary)}
+.tn-map__link{color:var(--b-link)}
+.tn-map__link>svg{color:var(--b-primary)}
+.tn-map__chev{color:var(--b-ink-3)}

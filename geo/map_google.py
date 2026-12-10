@@ -3,8 +3,11 @@ import base64
 import hashlib
 import hmac
 import math
+import functools
 import os
+import re
 import urllib.parse
+from pathlib import Path
 
 
 _BASE_URL = "https://maps.googleapis.com/maps/api/staticmap"
@@ -20,6 +23,20 @@ _DARK_STYLES = (
     "feature:water|element:geometry|color:0x17212b",
     "feature:road|element:geometry|color:0x536475",
 )
+
+
+_TOKENS = Path(__file__).resolve().parent.parent / "webapp" / "static" / "v3" / "tokens.css"
+DEFAULT_PALETTE = "cl"
+
+
+@functools.lru_cache(maxsize=None)
+def accent_hex(palette=DEFAULT_PALETTE, dark=False):
+    """GMAPPIN 10/12: --b-primary of a v3 palette (cl, clm, clo, clb), light or dark, read from tokens.css (the only
+    owner of colours) as "rrggbb". The static map is signed on the server and cannot read CSS."""
+    palette = palette if palette in ("cl", "clm", "clo", "clb") else DEFAULT_PALETTE
+    css = _TOKENS.read_text(encoding="utf-8")
+    at = css.index('[data-palette="%s"]%s{' % (palette, '[data-scheme="dark"]' if dark else ""))
+    return re.compile(r"--b-primary:\s*#([0-9a-fA-F]{6})").search(css, at).group(1).lower()
 
 
 def _encode_value(value):
@@ -62,7 +79,7 @@ def _circle_polyline(target, points=48):
     return "".join(encoded)
 
 
-def static_url(target, *, lang="vi", dark=False):
+def static_url(target, *, lang="vi", dark=False, palette=DEFAULT_PALETTE):
     """Return a signed Static Maps URL, or None when credentials are absent/invalid."""
     key = os.environ.get("GOOGLE_MAPS_KEY", "").strip()
     secret = os.environ.get("GOOGLE_MAPS_SIGNING_SECRET", "").strip()
@@ -72,7 +89,7 @@ def static_url(target, *, lang="vi", dark=False):
     language = "zh-CN" if lang == "zh" else lang
     center = f'{target["lat"]},{target["lon"]}'
     path = (
-        "fillcolor:0x1c6fb024|color:0x1c6fb0ff|weight:2|enc:"
+        "fillcolor:0x" + accent_hex(palette, dark) + "24|color:0x" + accent_hex(palette, dark) + "ff|weight:2|enc:"
         + _circle_polyline(target)
     )
     params = [
