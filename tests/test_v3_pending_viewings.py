@@ -240,7 +240,7 @@ def test_hub_today_pending_row_opens_the_pending_tab(tmp_path):
             "target": "/viewings?tab=pending", "count": 3}
     s = _hub(tmp_path, 3, items=[item])
     rows = [t for g, t in s.goes if g == "/viewings?tab=pending"]
-    assert len(rows) == 1 and "3 yêu cầu chờ chốt" in rows[0], s.goes
+    assert len(rows) == 1 and ("Chờ chốt" in rows[0] and rows[0].startswith("3"))   # HUBSLIM 10/12: o dem so thay dong chu, s.goes
 
 
 # ----------------------------------------------------------------------------- 5. bot buttons
