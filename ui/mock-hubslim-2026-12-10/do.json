@@ -1,0 +1,264 @@
+{
+ "current-light": {
+  "block_gaps_px": [
+   10,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "content_height": 894,
+  "full_height_with_inset": 990,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Dashboard",
+  "mono_text": [
+   "Khách đã gửi giờ xem, chờ bạn xác nhận",
+   "2PN Sea Breeze Tower",
+   "hôm nay",
+   "2 ngày",
+   "4 ngày"
+  ],
+  "first_fold_hidden": 4,
+  "blocks": 7
+ },
+ "current-dark": {
+  "block_gaps_px": [
+   10,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "content_height": 894,
+  "full_height_with_inset": 990,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Dashboard",
+  "mono_text": [
+   "Khách đã gửi giờ xem, chờ bạn xác nhận",
+   "2PN Sea Breeze Tower",
+   "hôm nay",
+   "2 ngày",
+   "4 ngày"
+  ],
+  "first_fold_hidden": 4,
+  "blocks": 7
+ },
+ "a-light": {
+  "block_gaps_px": [
+   4,
+   6,
+   10,
+   6,
+   10,
+   6
+  ],
+  "content_height": 792,
+  "full_height_with_inset": 888,
+  "taps_total": 14,
+  "taps_in_first_844": 13,
+  "last_visible": "Hồ sơPremium",
+  "mono_text": [],
+  "first_fold_hidden": 1,
+  "blocks": 6
+ },
+ "a-dark": {
+  "block_gaps_px": [
+   4,
+   6,
+   10,
+   6,
+   10,
+   6
+  ],
+  "content_height": 792,
+  "full_height_with_inset": 888,
+  "taps_total": 14,
+  "taps_in_first_844": 13,
+  "last_visible": "Hồ sơPremium",
+  "mono_text": [],
+  "first_fold_hidden": 1,
+  "blocks": 6
+ },
+ "b-light": {
+  "block_gaps_px": [
+   -30,
+   10,
+   6,
+   10,
+   6
+  ],
+  "content_height": 756,
+  "full_height_with_inset": 852,
+  "taps_total": 14,
+  "taps_in_first_844": 14,
+  "last_visible": "Cài đặt",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "b-dark": {
+  "block_gaps_px": [
+   -30,
+   10,
+   6,
+   10,
+   6
+  ],
+  "content_height": 756,
+  "full_height_with_inset": 852,
+  "taps_total": 14,
+  "taps_in_first_844": 14,
+  "last_visible": "Cài đặt",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "c-light": {
+  "block_gaps_px": [
+   12,
+   10,
+   8,
+   10,
+   6,
+   8
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 14,
+  "taps_in_first_844": 14,
+  "last_visible": "Chấm cặp danh mục12",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "c-dark": {
+  "block_gaps_px": [
+   12,
+   10,
+   8,
+   10,
+   6,
+   8
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 14,
+  "taps_in_first_844": 14,
+  "last_visible": "Chấm cặp danh mục12",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "d-light": {
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 967,
+  "full_height_with_inset": 1063,
+  "taps_total": 13,
+  "taps_in_first_844": 9,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ },
+ "d-dark": {
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 967,
+  "full_height_with_inset": 1063,
+  "taps_total": 13,
+  "taps_in_first_844": 9,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ },
+ "e-light": {
+  "block_gaps_px": [
+   6,
+   14,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 954,
+  "full_height_with_inset": 1050,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 3
+ },
+ "e-dark": {
+  "block_gaps_px": [
+   6,
+   14,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 954,
+  "full_height_with_inset": 1050,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 3
+ },
+ "f-light": {
+  "block_gaps_px": [
+   20,
+   28,
+   12,
+   28,
+   12,
+   10
+  ],
+  "content_height": 931,
+  "full_height_with_inset": 1027,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ },
+ "f-dark": {
+  "block_gaps_px": [
+   20,
+   28,
+   12,
+   28,
+   12,
+   10
+  ],
+  "content_height": 931,
+  "full_height_with_inset": 1027,
+  "taps_total": 14,
+  "taps_in_first_844": 10,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ }
+}

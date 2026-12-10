@@ -745,7 +745,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', baoloi: '/report', hotro: '/support',
+    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', today: '/today', baoloi: '/report', hotro: '/support',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);

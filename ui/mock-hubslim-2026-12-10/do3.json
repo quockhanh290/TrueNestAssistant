@@ -1,0 +1,106 @@
+{
+ "15-D-nhieu-a-luoi-2x2-toi": {
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 1135,
+  "full_height_with_inset": 1231,
+  "taps_total": 14,
+  "taps_in_first_844": 7,
+  "last_visible": "PDaniel ParkStudio · 8–10tr · An Thượng",
+  "mono_text": [],
+  "first_fold_hidden": 7,
+  "blocks": 6
+ },
+ "16-D-nhieu-b-3o-xem-tat-ca-toi": {
+  "block_gaps_px": [
+   -44,
+   12,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 1043,
+  "full_height_with_inset": 1139,
+  "taps_total": 14,
+  "taps_in_first_844": 8,
+  "last_visible": "Chấm cặp danh mục12",
+  "mono_text": [],
+  "first_fold_hidden": 6,
+  "blocks": 6
+ },
+ "17-D-nhieu-b-3o-xem-tat-ca-sang": {
+  "block_gaps_px": [
+   -44,
+   12,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 1043,
+  "full_height_with_inset": 1139,
+  "taps_total": 14,
+  "taps_in_first_844": 8,
+  "last_visible": "Chấm cặp danh mục12",
+  "mono_text": [],
+  "first_fold_hidden": 6,
+  "blocks": 6
+ },
+ "18-D-1-viec-toi": {
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 921,
+  "full_height_with_inset": 1017,
+  "taps_total": 11,
+  "taps_in_first_844": 8,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 3,
+  "blocks": 6
+ },
+ "19-D-2-viec-toi": {
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 967,
+  "full_height_with_inset": 1063,
+  "taps_total": 12,
+  "taps_in_first_844": 8,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ },
+ "20-D-khong-viec-toi": {
+  "block_gaps_px": [
+   16,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 889,
+  "full_height_with_inset": 985,
+  "taps_total": 10,
+  "taps_in_first_844": 7,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 3,
+  "blocks": 5
+ }
+}
