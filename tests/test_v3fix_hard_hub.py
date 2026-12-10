@@ -117,22 +117,23 @@ def close(page):
 
 HUB_MEASURE = """() => { const se = document.scrollingElement;
   const rows = [...document.querySelectorAll('[data-nav] a, [data-nav] button')].map(a => ({t: a.textContent.trim(), b: Math.round(a.getBoundingClientRect().bottom)}));
-  return {h: se.scrollHeight, rows, today: document.querySelectorAll('.v3-trow').length, clients: document.querySelectorAll('.v3-cr').length}; }"""
+  const last = [...document.querySelectorAll('.hs-lr')].pop(), band = document.querySelector('.hs-band');
+  return {h: se.scrollHeight, rows, tiles: document.querySelectorAll('.hs-st').length, all: !!document.querySelector('.hs-all'), band: !!band,
+          clients: document.querySelectorAll('.hs-lr').length, clientsBottom: last ? Math.round(last.getBoundingClientRect().bottom) : 0}; }"""
 
 
 # ----------------------------------------------------------------------------- 1. trang chính vừa một màn
 @pytest.mark.parametrize("n_items", [3, 4])
 def test_hub_fits_one_screen_with_full_data(world, n_items):
-    """Hôm nay 3 dòng (4 việc thì thêm dòng 'Xem tất cả') + Khách cần căn 3 dòng + 6 dòng điều hướng: scrollHeight <= 844."""
+    """HUBSLIM (Khanh đổi 10/12): khung đầu 844 thấy dải + 3 ô Hôm nay (4 loại việc thì thêm dòng 'Xem tất cả') + Khách cần căn 2 khách; Quản lý được cuộn."""
     page = open_page(world, "/", mocks=[(r"/api/today(\?|$)", today_full(n_items))], wait="[data-nav] a")
     try:
         r = page.evaluate(HUB_MEASURE)
-        assert r["today"] == 3 and r["clients"] == 3, "dữ liệu chưa đầy: %s" % r
+        assert r["band"] and r["tiles"] == 3 and r["all"] == (n_items == 4) and r["clients"] == 2, "dữ liệu chưa đầy: %s" % r
         texts = " | ".join(x["t"] for x in r["rows"])
         for lb in NAV_LABELS:
             assert lb in texts, "thiếu dòng điều hướng %r: %s" % (lb, texts)
-        assert r["h"] <= 844, "trang chính cao %dpx > 844 (dòng cuối: %s)" % (r["h"], r["rows"][-1])
-        assert r["rows"][-1]["b"] <= 844, "dòng cuối bị cắt: %s" % r["rows"][-1]
+        assert r["clientsBottom"] <= 844, "nhóm Khách cần căn tràn khỏi khung đầu: đáy %dpx > 844 (%s)" % (r["clientsBottom"], r)
     finally:
         close(page)
 
@@ -279,16 +280,16 @@ ADMIN_PROFILE = {"broker_id": BROKER, "name": "Kevin Do", "phone": "0901234567",
 
 
 def test_hub_admin_fits_one_screen_with_full_data(world):
-    """V3FIX vòng 2 (điều phối 27/11): trang chính của admin cao 886px (7 dòng điều hướng). Đủ dữ liệu vẫn <= 844."""
+    """HUBSLIM (Khanh đổi 10/12): admin có thêm dòng Chấm cặp ở Quản lý (được cuộn); khung đầu vẫn thấy đủ dải + ô + Khách cần căn."""
     page = open_page(world, "/", mocks=[(r"/api/today(\?|$)", today_full(4)), (r"/api/profile(\?|$)", ADMIN_PROFILE),
                                         (r"/api/admin/khoreview(\?|$)", {"open_pairs": 5})], wait="[data-nav] a", settle=900)
     try:
         r = page.evaluate(HUB_MEASURE)
         texts = " | ".join(x["t"] for x in r["rows"])
         assert "Chấm cặp danh mục" in texts, texts
-        assert r["today"] == 3 and r["clients"] == 3, "dữ liệu chưa đầy: %s" % r
-        assert r["h"] <= 844, "trang chính admin cao %dpx > 844 (dòng cuối: %s)" % (r["h"], r["rows"][-1])
-        heights = page.evaluate("() => [...document.querySelectorAll('[data-nav] a, .v3-trow, .v3-cr')].map(a => a.getBoundingClientRect().height)")
+        assert r["band"] and r["tiles"] == 3 and r["all"] and r["clients"] == 2, "dữ liệu chưa đầy: %s" % r
+        assert r["clientsBottom"] <= 844, "nhóm Khách cần căn tràn khỏi khung đầu: đáy %dpx > 844" % r["clientsBottom"]
+        heights = page.evaluate("() => [...document.querySelectorAll('[data-nav] a, .hs-st, .hs-lr')].map(a => a.getBoundingClientRect().height)")
         assert min(heights) >= 44, "dòng chạm được phải >= 44px: %s" % heights
         out = ROOT / "ui" / "v3fix-2026-11-27" / "sau"
         out.mkdir(parents=True, exist_ok=True)
