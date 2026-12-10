@@ -480,6 +480,9 @@ _WORDMARK = 'TrueNest'
 
 
 def _ic(name):
+    if name in ("wa", "zalo", "tg"):      # S3 badge: brand logo on a white circle (class in v3/tokens.css)
+        attrs = _ICON_ATTRS.replace('class="ic"', 'class="ic brand-badge"')
+        return f'<svg {attrs}><use href="#i-{name}"/></svg>'
     return f'<svg {_ICON_ATTRS}><use href="#i-{name}"/></svg>'
 
 

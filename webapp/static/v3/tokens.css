@@ -6,8 +6,8 @@
   --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
   --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
   --b-on-scrim:#ffffff;
-  /* mau thuong hieu, Khanh yeu cau 10/12/2026: logo Zalo / WhatsApp / Telegram tren nut lien he (dung nguyen mau logo, khong theo bo mau) */
-  --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9;
+  /* mau thuong hieu, Khanh yeu cau 10/12/2026: logo Zalo / WhatsApp / Telegram tren nut lien he (dung nguyen mau logo, khong theo bo mau). --brand-badge-bg = nen huy hieu tron S3 (Khanh chon 10/12/2026), trang ca sang lan toi de logo mau doc duoc tren nen toi */
+  --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9; --brand-badge-bg:#ffffff;
 }
 :root[data-scheme="dark"]{
   --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
@@ -123,3 +123,6 @@
 
 /* Cau noi voi lop boc nen tang: platform.js doc --c-bg de to thanh dau/day Telegram. */
 :root{--c-bg:var(--b-bg)}
+
+/* Huy hieu logo S3 (Khanh chon 10/12/2026): logo mau thuong hieu trong vong tron trang. Dung chung hang nut /m/, bang chon kenh, /s/ va nut noi (FAB): gan class brand-badge len <svg> logo. 26px = 20px logo + 3px vien moi ben. */
+svg.brand-badge.brand-badge{box-sizing:border-box;width:26px;height:26px;padding:3px;border-radius:50%;background:var(--brand-badge-bg);flex:none}

@@ -25,5 +25,6 @@ PATHS = {
 
 
 def svg(name, size=16):
-    return ('<svg width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>') % (size, size, PATHS[name])
+    cls = ' class="brand-badge"' if name in ("whatsapp", "zalo", "telegram") else ""
+    return ('<svg%s width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>') % (cls, size, size, PATHS[name])
