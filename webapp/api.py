@@ -2395,10 +2395,14 @@ def post_terms_accept(broker_id, body):
             return {"error": "stale_version", "tos_version": consent.TOS_VERSION,
                     "privacy_version": consent.PRIVACY_VERSION, "fee_version": fee_now}, 409
         first = consent.accepted_at(broker_id) is None
-        # TERMSLANG 07/07: the text he read = the mini app UI language sent in the body (vi/en, else vi);
-        # Telegram's language_code is never used for brokers. The thank-you message is the bot's, so Vietnamese.
+        # The text he read = the mini app UI language sent in the body (vi/en, else vi); Telegram's language_code
+        # is never used for brokers. BOTLANG (Khanh 09/12 bỏ TERMSLANG): that same UI language is also his
+        # brokers.ui_lang (only when the page sent one), so the bot's thank-you is in the language he just read.
         lang = "en" if body.get("lang") == "en" else "vi"
         consent.accept(broker_id, body["tos_version"], body["privacy_version"], lang=lang, fee_version=early)
+        if body.get("lang") in ("vi", "en"):
+            from db.core import set_broker_ui_lang
+            set_broker_ui_lang(broker_id, body["lang"])
         if first and consent.enabled():
             db.queue_notification("consent_ok", payload={"broker_id": broker_id, "language_code": "vi"})
         return {"ok": True, "consent_state": "ok" if consent.enabled() else "off"}, 200

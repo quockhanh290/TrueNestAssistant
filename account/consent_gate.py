@@ -6,7 +6,19 @@ from db import consent
 
 
 def _lang(update):
-    return "vi"   # TERMSLANG 07/07: the broker bot speaks Vietnamese only; Telegram's language_code is not used
+    """BOTLANG (Khanh 09/12 bỏ TERMSLANG): the language the broker chose in the mini app (brokers.ui_lang, default vi).
+    Telegram's language_code is still never used. Every T-* code sent by this gate has an approved English text."""
+    from core.broker_lang import broker_lang
+    user = getattr(update, "effective_user", None)
+    return broker_lang(getattr(user, "id", None))
+
+
+def code_lang(broker_id, code):
+    """The broker's language for one consent_text code, Vietnamese when the code has no approved English
+    (T-RECONSENT-FEE), so the text and its button stay in one language."""
+    from core.broker_lang import broker_lang
+    lang = broker_lang(broker_id)
+    return lang if TEXTS.get(code, {}).get(lang) else "vi"
 
 
 def terms_markup(lang="vi"):
@@ -26,7 +38,9 @@ async def gate(update, context):
     if user is None:
         return
     current = consent.state(user.id)
-    lang = _lang(update)
+    if current not in ("grace", "required"):
+        return
+    lang = _lang(update)      # BOTLANG: read only when the gate speaks (cached 60 s in core.broker_lang)
     if current == "grace":
         app = getattr(context, "application", None)
         until = consent.grace_until(user.id)

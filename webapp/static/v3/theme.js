@@ -44,6 +44,29 @@
     if (current().lang !== UI.lang()) PF.reloadPage();
   }
 
+  /* BOTLANG (Khanh 09/12): ngon ngu app cung luu o may chu (brokers.ui_lang) de bot moi gioi noi theo. Chi goi qua
+   * api2.js (TrueNestAPI.setUiLang, lop goi API duy nhat); khong sua doi tuong TrueNestAPI. Loi mang thi im lang,
+   * lan khoi dong sau thu lai. Khong bao gio doc ngon ngu cua Telegram.
+   * Dong bo MOT lan: day len thanh cong thi ghi dau KEY_SYNCED (chi localStorage cua may nay, khoa khong bat dau
+   * bang 'tn3.' nen khong len CloudStorage); lan khoi dong sau thay dau trung lua chon thi khong goi nua. May chu chi
+   * ghi khi gia tri khac (UPDATE ... WHERE ui_lang IS NOT ?). Chua tung chon (khong co tn3.lang) thi khong day gi. */
+  var KEY_SYNCED = 'tn3local.langSynced';
+  function chosenLang() { var v = read(KEY_LANG); return allowed(LANGS, v) ? v : null; }
+  function pushLang(code) {
+    var a = window.TrueNestAPI;
+    /* Chi app moi gioi (bang tieng Anh chi nap cho moi gioi; man khach thue khong co ho so moi gioi de ghi). */
+    if (!window.TrueNestI18nEN || !a || typeof a.setUiLang !== 'function') return Promise.resolve(false);
+    var p;
+    try { p = Promise.resolve(a.setUiLang(code)); } catch (e) { return Promise.resolve(false); }
+    return p.then(function () { try { PF.prefSet(KEY_SYNCED, code); } catch (e) { /* im lang */ } return true; },
+                  function () { return false; });
+  }
+  function startupSync() {
+    var local = chosenLang();
+    if (!local || read(KEY_SYNCED) === local) return;
+    pushLang(local);
+  }
+
   /* kind: 'palette' | 'list' | 'lang'. Gia tri la ma; ma la thi bo qua. */
   function choose(kind, code) {
     var state = current();
@@ -51,7 +74,11 @@
       if (!allowed(LANGS, code)) return state;
       state.lang = code;
       PF.prefSet(KEY_LANG, code);
-      syncLang();
+      /* Gui len may chu roi moi tai lai trang (tai lai giua chung se huy yeu cau); mang treo thi 1,5 giay van tai lai. */
+      var gone = false;
+      var go = function () { if (gone) return; gone = true; syncLang(); };
+      pushLang(code).then(go, go);
+      setTimeout(go, 1500);
       return state;
     }
     if (kind === 'palette') {
@@ -69,5 +96,5 @@
 
   window.TrueNestTheme = { PALETTES: PALETTES, LISTS: LISTS, LANGS: LANGS, current: current, apply: applySaved, choose: choose };
   applySaved();
-  try { PF.prefLoad([KEY_PAL, KEY_LIST, KEY_LANG], function () { applySaved(); syncLang(); }); } catch (e) { /* khong co CloudStorage: giu gia tri cuc bo */ }
+  try { PF.prefLoad([KEY_PAL, KEY_LIST, KEY_LANG], function () { applySaved(); syncLang(); startupSync(); }); } catch (e) { /* khong co CloudStorage: giu gia tri cuc bo */ startupSync(); }
 })();

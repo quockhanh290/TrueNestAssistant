@@ -242,15 +242,18 @@ async def handle_bridge_forward(ctx, payload):
             return
         from db import consent
         if consent.state(broker_id) == "required":
-            from account.consent_gate import terms_markup
+            from account.consent_gate import code_lang, terms_markup
             from account.consent_text import TEXTS
+            # BOTLANG (Khanh 09/12 bỏ TERMSLANG): both go to this one broker (the Zalo/WA relay is a 1:1 chat,
+            # zalo_bridge sends ThreadType.User only), so they follow his mini app language.
             if consent.nudge_due(broker_id, source):
                 bridge_db.open_session(broker_id, source)
-                bridge_db.add_relay(broker_id, source, TEXTS["T-BRIDGE"]["vi"], [], None,
+                bridge_db.add_relay(broker_id, source, TEXTS["T-BRIDGE"][code_lang(broker_id, "T-BRIDGE")], [], None,
                                     require_session=True)
             if consent.nudge_due(broker_id, "tg"):
-                await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-HOLD"]["vi"],
-                                           reply_markup=terms_markup("vi"))
+                lang = code_lang(broker_id, "T-HOLD")
+                await ctx.bot.send_message(chat_id=broker_id, text=TEXTS["T-HOLD"][lang],
+                                           reply_markup=terms_markup(lang))
             return
         bridge_db.open_session(broker_id, source)
         with suppress_relay():
