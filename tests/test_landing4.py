@@ -402,12 +402,12 @@ class TestLandingBuild(unittest.TestCase):
                     "môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất,",
                     "những thông tin quan trọng cần kiểm tra trước khi đặt cọc."):
             self.assertIn(txt, kh)
-        # LANDAUDIT 3 (Khanh 10/12): 7 buoc, danh so 1-7; chi buoc 1 con la ban nhap chua duyet
+        # LANDAUDIT 3 (Khanh 10/12): 7 buoc, danh so 1-7; khong con buoc nhap (Khanh duyet buoc 1 ngay 10/12)
         self.assertIn("Seven steps to find the right home", kh)
         kp = kh[kh.index('id="kh-path"'):]
         kp = kp[:kp.index("</section>")]
         self.assertEqual(re.findall(r'<span class="no">([^<]*)</span>', kp), [str(i) for i in range(1, 8)])
-        self.assertEqual(kp.count('data-draft="cau-chua-duyet"'), 1)
+        self.assertEqual(kp.count('data-draft'), 0)
         self.assertNotIn("Sáu bước", kh)
         self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
         self.assertNotIn("Real screens and messages from the test build", kh)
