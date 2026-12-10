@@ -441,8 +441,9 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l1.7-4.9A8.4 8.4 0 1 1 21 11.5Z"></path><g transform="translate(6.6 6.1) scale(0.45)" stroke-width="3.6"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></g></symbol>
-<symbol id="i-zalo" viewBox="0 0 24 24"><path d="M7 3.5h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-7.5L4 21.5v-4.2A5 5 0 0 1 2 13.5v-5a5 5 0 0 1 5-5Z"></path><g stroke-width="1.4"><path d="M5 8.4h3.4L5 13.6h3.6"></path><path d="M13.4 10.2v3.4"></path><circle cx="11.5" cy="11.9" r="1.7"></circle><path d="M15.6 8.2v5.4"></path><circle cx="18.6" cy="11.9" r="1.7"></circle></g></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Z" style="fill:var(--brand-wa)" stroke="none"></path><g transform="translate(7.2 6.7) scale(0.4)" stroke="white" stroke-width="4" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></g></symbol>
+<symbol id="i-zalo" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5.5" style="fill:var(--brand-zalo)" stroke="none"></rect><g transform="translate(0 1.2)" stroke="white" stroke-width="1.7" fill="none"><path d="M5 8.4h3.4L5 13.6h3.6"></path><path d="M13.4 10.2v3.4"></path><circle cx="11.5" cy="11.9" r="1.7"></circle><path d="M15.6 8.2v5.4"></path><circle cx="18.6" cy="11.9" r="1.7"></circle></g></symbol>
+<symbol id="i-tg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" style="fill:var(--brand-tg)" stroke="none"></circle><path fill-rule="evenodd" fill="white" stroke="none" d="M17.4 7.3 6.2 11.6c-.6.2-.6.6-.1.8l2.8.9 1 3.2c.1.4.3.4.6.2l1.5-1.2 2.9 2.1c.5.3.9.1 1-.5l1.8-8.7c.2-.7-.3-1-.9-.7ZM9.6 13.3l6.6-4.1c.3-.2.5 0 .3.1l-5.4 4.9-.2 2Z"></path></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
 <symbol id="i-a-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
 <symbol id="i-a-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
@@ -755,7 +756,7 @@ def _contact_methods(broker, lang):
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
     names = {"telegram": "Telegram", "zalo": share_text.text(lang, "r_zalo"), "whatsapp": "WhatsApp"}
-    icons = {"zalo": "zalo", "whatsapp": "wa", "telegram": "send"}
+    icons = {"zalo": "zalo", "whatsapp": "wa", "telegram": "tg"}
     found = {}
     if zalo_digits:
         found["zalo"] = {"href": f"https://zalo.me/{zalo_digits}", "qr": ""}

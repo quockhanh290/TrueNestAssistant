@@ -6,6 +6,8 @@
   --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
   --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
   --b-on-scrim:#ffffff;
+  /* mau thuong hieu, Khanh yeu cau 10/12/2026: logo Zalo / WhatsApp / Telegram tren nut lien he (dung nguyen mau logo, khong theo bo mau) */
+  --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9;
 }
 :root[data-scheme="dark"]{
   --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
