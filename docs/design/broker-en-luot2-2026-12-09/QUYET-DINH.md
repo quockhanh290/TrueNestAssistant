@@ -12,3 +12,7 @@
 - Dùng thử: máy chủ gửi thêm mẫu chưa điền xưng hô để app dịch rồi điền (chữ Việt không đổi).
 - Cài đặt con: 79 câu lộ thêm (l2c-bo-sung-cho-duyet.md) Khanh DUYỆT CẢ.
 - Pháp lý en (l2-9-dieukhoan-v2.md, 90 đoạn): DUYỆT NGUYÊN VĂN; ĐỔI HẾT «home» → «listing»; deploy cùng lần lên phiên bản 2026-12-10. Landing bản Việt lệch (dk.105 AI bill, dk.085/143/140 số mục, 30 vs 20 ngày, Ember) → giao điều phối sửa bản Việt.
+- «danh mục cho thuê công khai» = public rental catalogue (Khanh 09/12). Màn Điều khoản 2 câu: "You agreed on {date} (version {version})." / "To withdraw consent or delete your data: hotro@truenest.vn" — duyệt nguyên văn.
+- dk.085/140/143 en chờ bản Việt landing (điều phối) — 2 test feeblock_terms8 đỏ tới khi đó.
+- Ảnh lượt 2 (33 màn, shots-luot2/): Khanh DUYỆT CẢ 09/12.
+- Chi tiết mẫu tin chưa chọn khách: mặc định THEO NGÔN NGỮ APP (en → English); chọn khách thì theo khách.

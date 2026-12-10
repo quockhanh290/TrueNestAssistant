@@ -272,7 +272,9 @@
     var pre = F.take(ctx.path);
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
     var item = null, data = null, ta = null, edited = false, loader;
-    var picked = null, switching = false;   /* lựa chọn tay: chỉ nhớ trong màn đang mở */
+    /* Chưa chọn khách mà app tiếng Anh: hỏi máy chủ bản English (Khanh 09/12); có khách thì theo ngôn ngữ khách (picked = null). */
+    function defaultPick() { return EN && !st.client_id ? 'en' : null; }
+    var picked = defaultPick(), manual = false, switching = false;   /* lựa chọn tay: chỉ nhớ trong màn đang mở */
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">' + esc(T('Chi tiết mẫu')) + '</h1><div data-body></div></div>';
 
     function missing() { return U3.fix(UI.notFoundState('templates')); }
@@ -300,6 +302,7 @@
     function hasSwitch() { var l = item.langs || []; return l.indexOf('vi') >= 0 && l.indexOf('en') >= 0; }
     function langNote(d) {
       var c = d.context || {}, cl = c.client ? c.client.language : null;
+      if (!manual && !c.client && picked === 'en' && item.lang === 'en') return { html: esc(T('Chưa chọn khách, mặc định {lang}', { lang: lname('en') })) };
       if (c.lang_requested) {
         if (item.lang === c.default_lang) return { html: esc(T('Đã chọn tay')), manual: true };
         return { html: esc(cl ? T('Đã chọn tay · khách dùng {lang}', { lang: lname(cl) }) : T('Đã chọn tay')) + ' · <button type="button" data-lang-reset>' + esc(T('Đặt lại theo khách')) + '</button>', manual: true };
@@ -376,7 +379,7 @@
         PF.haptic.select();
         switching = true; lock(true);
         API.templates(st.client_id, st.listing_id, to).then(function (d) {
-          switching = false; picked = to; lock(false);
+          switching = false; manual = to !== null; picked = to === null ? defaultPick() : to; lock(false);
           var bd = ctx.el.querySelector('[data-body]');
           if (bd) bd.innerHTML = U3.fix(render(d));
           bind(); App.refreshChrome();
@@ -427,13 +430,13 @@
       if (ev.target.closest('[data-lang-reset]')) { switchLang(null); return; }
       if (ev.target.closest('[data-ctx]')) {
         PF.haptic.tap();
-        var prev = { client_id: st.client_id, listing_id: st.listing_id }, prevPicked = picked;
+        var prev = { client_id: st.client_id, listing_id: st.listing_id }, prevPicked = picked, prevManual = manual;
         pickContext(st, function () {
           if (sameCtx(prev, st)) return;
-          if (prev.client_id !== st.client_id) picked = null;   /* lựa chọn tay gắn với khách; đổi căn thì giữ */
+          if (prev.client_id !== st.client_id) { picked = defaultPick(); manual = false; }   /* lựa chọn tay gắn với khách; đổi căn thì giữ */
           if (!edited) { loader.reload(); return; }
           PF.confirm(UI.addressText('Điền lại sẽ bỏ phần __ADDRESS__ đã sửa trong ô. Tiếp tục?'), function (ok) {
-            if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; picked = prevPicked; }
+            if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; picked = prevPicked; manual = prevManual; }
           });
         });
       }

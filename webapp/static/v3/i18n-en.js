@@ -175,6 +175,7 @@ window.TrueNestI18nEN = {
  "Chưa chọn căn nào để xác nhận ạ.": "No listing picked to confirm yet.",
  "Chưa chọn khách": "No client selected",
  "Chưa chọn khách, mặc định tiếng Việt": "No client selected, defaulting to Vietnamese",
+ "Chưa chọn khách, mặc định {lang}": "No client selected, defaulting to {lang}",
  "Chưa chọn khách. Tên khách để [ ]": "No client selected. Client name stays as [ ]",
  "Chưa có": "None yet",
  "Chưa có buổi xem nào đã qua.": "No past viewings yet.",
