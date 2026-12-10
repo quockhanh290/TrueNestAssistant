@@ -21,3 +21,40 @@ Nhãn: **[đã xác minh]** / **[thiếu bằng chứng]** / **[chưa kiểm]**.
 ## 4. Đề xuất thêm vào landing (chưa sửa landing; cần Khanh duyệt câu chữ)
 1. Trang khách /s/ dạng danh sách + «Danh sách xem»: thêm vào khối khách (k1–k6), cần 1 câu mô tả mới.
 2. Trang chính v3 (Hôm nay): khối demo mới ở mục Môi giới, cần câu mô tả mới.
+
+# LANDAUDIT (10/12/2026) — đối chiếu khối demo landing với app main 01ca13f8
+
+Cách đo: chạy lại bộ chụp THẬT của landing (`ui/mock-landing-2026-11-29/v8/real_*.py`, dữ liệu demo, 390x820) trên mã main 01ca13f8, so từng ảnh với ảnh đang ở landing (độ lệch điểm ảnh) rồi nhìn bằng mắt. Ảnh đặt cạnh nhau: tệp 52–61 (trên: landing, dưới: app hiện tại, chỉ bản sáng; bản tối chụp cùng lượt). Gốc: `real_m4s.py` bị hỏng trên main (cổng nhóm thử nghiệm chặn link /s/ + đặt lịch cần `consent`); đã sửa 2 dòng (`GROUPGATE_ENABLED=false`, `consent:True`), các script khác dùng chung.
+
+## 1. Bảng đối chiếu
+| Khối landing (data-demo) | Màn app | Còn khớp? | Khác chỗ nào | Việc đã làm |
+|---|---|---|---|---|
+| k1/k1e Sửa nhu cầu thuê | /request/:id | KHÔNG | Chữ đầu «≤ 15M VND/tháng» → «≤ 15 triệu/tháng» + dòng «Môi giới đang tìm…»; «Chỉnh sửa · Ngân sách» → «Chỉnh sửa»; ô Tối thiểu/Tối đa → «Từ/Đến»; Khu vực từ nút chọn quận → **ô tìm địa điểm + ghim bản đồ + bán kính**; thêm nút «4+» | ảnh thay (vi/en, sáng/tối) |
+| k2/k2e Đề xuất, So sánh, Chi tiết căn, Đã lưu | /offers/:id, /offers/:id/home/:key | Bố cục khớp; chi tiết căn LỆCH | Chi tiết căn có thêm khối «Hỏi thêm về căn» (câu hỏi gợi ý); ảnh khác do ảnh demo chọn lại | ảnh thay cả bộ (để ảnh nhỏ ở danh sách và ảnh to ở chi tiết cùng một căn) |
+| k3/k3e Lịch xem (chọn giờ, gửi, đã đặt) | /schedule/:id, /booked/:id | Khớp (lệch 0,5%) | ảnh căn | ảnh thay cho đồng bộ |
+| k5, k6 Sau buổi xem, Căn đã ưng, Tôi | /debrief, /kept, /me | Khớp (≤1,7%) | chỉ ảnh/ngày | ảnh thay |
+| mq Quản lý căn | /listings | LỆCH nhẹ | tiêu đề «Căn hộ» → «Quản lý căn»; ô «Sắp trống 4» → 14 (dữ liệu demo); thứ tự căn | ảnh thay |
+| mk Quản lý khách | /clients, /clients/:id | LỆCH nhẹ | nút «Ghi hoa hồng» → «Ghi nhận giao dịch»; thẻ khách có dòng «Có nhu cầu riêng»; «8 có lịch xem» → 9 | ảnh thay |
+| mkho/mkho-en Trang môi giới cá nhân | /m/…, /kho/:id | KHÔNG (chi tiết căn) | Logo TrueNest mới; chi tiết căn có nhãn «Còn trống» trên ảnh + dải ảnh nhỏ; giá «VND 28 triệu/tháng» góc phải; **không còn khối liên hệ Telegram/Zalo/«Đặt lịch xem»** trong trang này; địa chỉ chỉ ghi khu vực «An Hải» | ảnh thay cả 5 màn, toạ độ chạm cập nhật theo `real.json` |
+| b4 Tin cũ | /listings/:id + «Trạng thái tin» | Khớp (0,2%) | — | giữ |
+| m5 Liên mô giới | /xbroker… | Khớp (≤0,1%) | — | giữ |
+| inl (@bot trong chat) | khung Telegram | Khớp (0,0%) | chữ/ảnh nhỏ do Telegram | giữ |
+| Dashboard `c7466ed7d1f3`/`ee606bdeb941` | /dashboard | LỆCH | thêm nhóm «Khách xem căn của anh» (Lượt mở link, Bấm liên hệ, Đặt lịch xem) giữa các ô số và «Trạng thái căn»; ô «Hoa hồng đã chốt» ra «0 đ» thay vì 28tr trong lần chụp lại | **chưa thay**: «0 đ» là dữ liệu demo/đồng hồ của script, chưa rõ lỗi script hay hành vi app; cần Khanh quyết có thay ảnh khi sửa được số |
+| m1a, m1b, m1c, m3, v1, v2, e12, kh-nhu-cau | Gửi căn, /s/ cũ, Lịch xem, Đặt lịch, kh-de-xuat | [chưa kiểm] | script chụp của các khối này (shoot_m3/m4s/m5s…) nằm ở thư mục v4/v5, chưa chạy lại; trang /s/ đã đổi (Danh sách xem, ảnh nhỏ, nút Thêm/Đặt lịch xem) nên nhiều khả năng lệch | báo, chưa sửa |
+
+Khối chat (bong bóng tin nhắn, 154 ảnh tham chiếu) là HTML dựng từ câu trong `home-3.js`: **chưa đối chiếu từng câu bot** với `feat_*` hiện tại → [chưa kiểm]. Câu landing giữ nguyên, không sửa.
+
+## 2. Màn MỚI chưa có trên landing — đề xuất (CHƯA thêm vào landing, cần Khanh duyệt câu)
+| Ảnh | Màn | Đặt ở đâu |
+|---|---|---|
+| 62 | /s/ danh sách + thanh «Danh sách xem N căn» + nút «Đặt lịch xem» | mục Khách, mở đầu bước 3 (trước k3), cần 1 câu mô tả |
+| 63 | /s/ «Xác nhận đặt lịch xem» (một ngày + buổi cho cả các căn đã tích) | đầu k3 thay ảnh chọn giờ cũ nếu Khanh muốn |
+| 66 | Yêu cầu của khách có ghim bản đồ + bán kính | k1 (đã thay ảnh, chưa có câu về bản đồ) |
+| 67 | Chi tiết căn có «Hỏi thêm về căn» | k2 (đã thay ảnh, chưa có câu) |
+| 64 | Mini app môi giới «Lịch xem» (Sắp tới / Chờ chốt / Đã xem, nút Đặt lịch) | khối v1 (ảnh landing cũ `m4s-list` gần giống: chưa kiểm sâu) |
+| 65 | Căn phù hợp với khách (chọn 3 căn hợp nhất, «Hiện cả căn cũ») | đã có ở hero khung phải |
+| hero f1 | Trang chính «Hôm nay» (v3, nhánh 26290994 chưa gộp) | đã ở hero; chưa có khối riêng ở mục Môi giới |
+Chưa chụp: Yêu cầu khác (ô tự do), so sánh theo bản đồ, form «Báo lỗi/Hỗ trợ», Dashboard nhóm «Khách xem căn» (có trong ảnh Dashboard), màn Kho môi giới /settings/kho.
+
+## 3. Hero f2 chụp lại (Khanh duyệt thêm 10/12)
+Danh sách xem có 2 căn: thanh đáy «Danh sách xem · 2 căn», nút «Thêm vào danh sách» (căn đang xem chưa thêm). Hai ảnh sáng/tối 660x1455 (`1435450243ec`/`d5c8532b5429`), dải đáy + thanh home indicator như cũ. Ảnh 68–71: landing sau sửa ở 390/1440, vi/en.

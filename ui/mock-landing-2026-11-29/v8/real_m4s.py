@@ -3,6 +3,7 @@ Emma Wilson mo link can Coral Bay 1204 (11,5tr) -> dat lich buoi sang 02/12 -> t
 -> moi gioi cham 09:00 -> tin xac nhan -> nhac 30 phut -> hoi sau buoi xem.
 Chay qua ham/handler that tren bo demo (seed_demo khong sua), giong v5/real_text_v5.py; dong ho may chu dat 01/12/2026 20:00 gio VN.
 Ra: v8/shots_m4s/real.json (chu + nut + callback) va viewing id de shoot_m4s.py chup man Xem chi tiet."""
+import os as _os; _os.environ['GROUPGATE_ENABLED'] = 'false'
 import asyncio, concurrent.futures, copy, datetime as _dt, json, os, pathlib, sys, tempfile, time
 V8 = pathlib.Path(__file__).resolve().parent; LAND = V8.parent; ROOT = LAND.parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'webapp'), str(ROOT / 'scripts' / 'dev')]
@@ -64,7 +65,7 @@ token = create_share_page(B, [lid], client_id=emma['id'], lang='en')
 # khach dat lich tren /s/ (ham that cua trang), buoi sang 02/12
 import share
 bk = {'listing_id': lid, 'name': 'Emma Wilson', 'phone': emma.get('phone') or '', 'contact_channel': 'telegram',
-      'preferred_date': '2026-12-02', 'band': 'morning', 'note': ''}
+      'preferred_date': '2026-12-02', 'band': 'morning', 'note': '', 'consent': True}
 bres, bst = share.handle_booking(token, bk, client_ip='203.0.113.7'); assert bst == 200, bres
 vid = bres['viewing_id']
 queued = [n for n in db.pop_unsent_notifications(100) if n['ntype'] == 'booking_created']; assert queued
