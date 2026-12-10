@@ -78,10 +78,15 @@
       if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*(?:PN|BR)|Studio)\s*[·\-–,]\s*/i, '') || plain;
       titleHtml = esc(plain);
     }
-    var notes = [l.fit_note, l.pet_note, l.over_budget_note, l.floor_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean).map(SV);
-    var oldLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(SV(l.sent_label_vi)) + '</span>' : esc(SV(l.title_hint || '') || l.district || '');
+    /* FITNOTE 10/12: canh bao (do + cham than) tach khoi "Khop" (xanh tot + dau tich); canh bao dung truoc. */
+    var warning = [l.warning_label, l.pet_note, l.over_budget_note, l.floor_note].filter(Boolean).map(SV), fitTxt = l.fit_note ? SV(l.fit_note) : '';
+    var warnHtml = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : '';
+    var fitHtml = fitTxt ? '<span class="tn-fit">' + I.check(14) + esc(fitTxt) + '</span>' : '';
+    var fitRow = warnHtml && fitHtml ? '<span class="v3-ml__l3 v3-fit-line" data-fit-line>' + fitHtml + '</span>' : '';
+    var sentHtml = l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(SV(l.sent_label_vi)) + '</span>' : '';
+    var oldLabel = warnHtml || fitHtml || sentHtml || esc(SV(l.title_hint || '') || l.district || '');
     oldLabel += (oldLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
-    var rowLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(SV(l.sent_label_vi)) + '</span>' : esc(SV(l.title_hint || ''));
+    var rowLabel = warnHtml || fitHtml || sentHtml || esc(SV(l.title_hint || ''));
     rowLabel += (rowLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
     /* BWFIX3: dòng 1 của màn này là loại + PN; tên căn (tòa nếu có, không thì đường) đứng đầu hàng 3. */
     var where = type ? [street && street !== head ? street : '', UI.areaLabel(l)].filter(Boolean).join(', ') : '';
@@ -95,7 +100,7 @@
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +
       '<a class="v3-ml__go' + (closed ? ' v3-ml__go--pad' : '') + '" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + matchPhoto(l) +
       '<span class="v3-ml__b"><span class="v3-ml__l1">' + titleHtml + '</span><span class="v3-ml__l2">' + l2 + '</span><span class="v3-ml__l3">' + l3 + '</span>' +
-      (l.softreq_line ? '<span class="v3-ml__l3 v3-sr-line" data-softreq-line>' + esc(SV(l.softreq_line)) + '</span>' : '') + '</span>' +
+      fitRow + (l.softreq_line ? '<span class="v3-ml__l3 v3-sr-line" data-softreq-line>' + esc(SV(l.softreq_line)) + '</span>' : '') + '</span>' +
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' +
       (l.matched === true && isFinite(score) ? '<span class="v3-bd">' + esc(T('Hợp {score}', { score: Math.round(score) })) + '</span>' : '') + '</span></a></div>';
   }
@@ -256,10 +261,11 @@
         goLink('/listings/' + encodeURIComponent(id) + '/edit', esc(T('Sửa căn'))));
       return head + UI.sec(T('Khách phù hợp với căn này'), '<span class="tn-sec__n">' + esc(TN('{n} khách', d.count == null ? items.length : d.count)) + '</span>') +
         '<div class="tn-rows v3-grp">' + items.map(function (c) {
-          var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note, c.floor_note].filter(Boolean);
+          var warns = [c.pet_note_text || c.pet_note, c.over_budget_note, c.floor_note].filter(Boolean).map(SV);
+          var l2h = (warns.length ? '<span class="tn-lack">' + I.alert(14) + esc(warns.join(' · ')) + '</span>' : '') + (c.fit_note ? '<span class="tn-fit">' + I.check(14) + esc(SV(c.fit_note)) + '</span>' : '');
           var score = c.match_score != null ? '<span class="v3-bd">' + esc(T('Hợp {score}', { score: c.match_score })) + '</span>' : '';
           return U3.clientRow({
-            to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2: notes.map(SV).join(' · '), l3: esc(T(c.status_vi || '')),
+            to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2h: l2h, l3: esc(T(c.status_vi || '')),
             side: (c.urgency === 'urgent' ? UI.pill(T('Gấp'), 'urgent') : '') + score
           });
         }).join('') + '</div>';

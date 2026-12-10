@@ -1417,3 +1417,12 @@ textarea.kh-field{min-height:76px;resize:vertical}
 .v3-pol .tn-more__n{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:8px 0 0}
 .v3-pol .tn-more .seg button.v3-chip{background:var(--b-surface)}
 .v3-pol .tn-more .seg button.v3-chip[aria-pressed="true"]{background:var(--b-primary)}
+
+/* FITNOTE 10/12: "Khop: ..." la ghi chu tot -> mau trang thai tot (--b-open) + dau tich; canh bao giu .tn-lack do + cham than. */
+.tn-fit{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--b-open);font-weight:500}
+.tn-fit svg{display:inline-block;vertical-align:-2px;margin-right:3px;width:14px;height:14px}
+.v3-ml__l3 .v3-st3 .tn-fit{display:inline}
+.v3-cl__l2 .tn-lack,.v3-cl__l2 .tn-fit{display:inline}
+.v3-cl__l2 .tn-lack svg{display:inline-block;vertical-align:-2px;margin-right:3px}
+.v3-cl__l2 .tn-lack+.tn-fit{margin-left:8px}
+.v3-fit-line .tn-fit{flex:0 1 auto}
