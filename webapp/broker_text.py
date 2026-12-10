@@ -2407,6 +2407,7 @@ L2B_EN = {
     "Đã chọn tay · khách dùng {lang}": "Chosen manually · client uses {lang}",
     "Đặt lại theo khách": "Reset to the client's language",
     "Chưa chọn khách, mặc định tiếng Việt": "No client selected, defaulting to Vietnamese",
+    "Chưa chọn khách, mặc định {lang}": "No client selected, defaulting to {lang}",
     "Khách chưa có ngôn ngữ, mặc định tiếng Việt": "The client has no language set, defaulting to Vietnamese",
     "Theo ngôn ngữ của khách ({lang})": "Following the client's language ({lang})",
     "Theo ngôn ngữ của khách ({lang} → English)": "Following the client's language ({lang} → English)",

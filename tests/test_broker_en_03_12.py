@@ -2142,7 +2142,7 @@ def _tpl_reply(ctx=None):
 _KO = {"client": {"id": "c1", "name": "Kim Min", "language": "ko"}, "listing": None}
 L2B_TPL_CASES = [
     ("builtin-no-client", "/tools/templates/greet", None,
-     ["Greet a new client", "Built-in", "Original text", "Customize", "Edit template", "No client selected, defaulting to Vietnamese",
+     ["Greet a new client", "Built-in", "Original text", "Customize", "Edit template", "No client selected, defaulting to English",
       "Ready to send", "Template details"],
      ["Chào khách mới", "Có sẵn", "Nội dung gốc", "Tùy chỉnh", "Sửa mẫu", "Chưa chọn khách, mặc định tiếng Việt", "Sẵn sàng gửi", "Chi tiết mẫu"]),
     ("korean-client", "/tools/templates/greet", _KO, ["Following the client's language (Korean → English)"], ["Theo ngôn ngữ của khách (tiếng Hàn → English)"]),
@@ -2156,8 +2156,6 @@ L2B_TPL_CASES = [
      ["The client has no language set, defaulting to Vietnamese"], ["Khách chưa có ngôn ngữ, mặc định tiếng Việt"]),
     ("manual-with-client-language", "/tools/templates/greet", dict(_KO, lang_requested="en", default_lang="vi"),
      ["Chosen manually · client uses Korean", "Reset to the client's language"], ["Đã chọn tay · khách dùng tiếng Hàn", "Đặt lại theo khách"]),
-    ("manual-no-client", "/tools/templates/greet", {"lang_requested": "en", "default_lang": "vi"},
-     ["Chosen manually", "Reset to the client's language"], ["Đã chọn tay", "Đặt lại theo khách"]),
     ("own-template", "/tools/templates/t9", None, ["Your template", "Delete template", "Edit template", "Nhac lich"], ["Mẫu của anh", "Xóa mẫu", "Sửa mẫu", "Nhac lich"]),
 ]
 
@@ -2177,6 +2175,41 @@ def test_l2b_template_detail_states(tmp_path, case):
     tv = _txt(vi) + " " + vi["html"]
     for w in want_vi:
         assert w in tv, "%s (vi) thieu %r trong: %s" % (name, w, tv[:2500])
+
+
+def _tpl_lang_item(lang, ctx=None):
+    base = _tpl_reply(ctx)
+    base["/api/templates"] = dict(base["/api/templates"], items=[dict(i, lang=lang) for i in base["/api/templates"]["items"]])
+    return base
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_template_detail_en_app_no_client_asks_for_english(tmp_path):
+    res = run_l2b(tmp_path, "/tools/templates/greet", _tpl_reply())
+    t = _txt(res) + " " + res["html"]
+    src = (ROOT / "webapp" / "static" / "v3" / "pages-tools3.js").read_text(encoding="utf-8")
+    assert "return EN && !st.client_id ? 'en' : null;" in src and "API.templates(st.client_id, st.listing_id, picked)" in src
+    assert "Hi [client name]! I'm Alex" in t and "No client selected, defaulting to English" in t
+    assert "defaulting to Vietnamese" not in t
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_template_detail_vi_app_no_client_unchanged(tmp_path):
+    rep = _tpl_lang_item("vi")
+    res = run_l2b(tmp_path, "/tools/templates/greet", rep, lang="vi")
+    t = _txt(res) + " " + res["html"]
+    assert "Chưa chọn khách, mặc định tiếng Việt" in t and "mặc định English" not in t
+
+
+@n1.needs_node
+@pytest.mark.timeout(120)
+def test_template_detail_en_app_vi_client_follows_client(tmp_path):
+    ctx = {"client": {"id": "c1", "name": "Kim Min", "language": "vi"}}
+    res = run_l2b(tmp_path, "/tools/templates/greet", _tpl_lang_item("vi", ctx))
+    t = _txt(res) + " " + res["html"]
+    assert "Following the client's language (Vietnamese)" in t and "defaulting to English" not in t
 
 
 @n1.needs_node
