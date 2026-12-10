@@ -258,8 +258,8 @@ def test_open_markers_lists_every_place_in_both_languages():
     by_file = {}
     for m in legal_docs.open_markers():
         by_file.setdefault(m["file"], []).append(m["text"])
-    assert len(by_file["tos.vi.md"]) == 1 and len(by_file["privacy.vi.md"]) == 8      # was 9: LEGAL13 removed the bill-AI note (Khanh 09/12, no AI on bills)
+    assert len(by_file["tos.vi.md"]) == 1 and len(by_file["privacy.vi.md"]) == 7      # was 9: LEGAL13 removed the bill-AI note; LANDVI3 removed the retention-years note (Khanh fixed 5 years, 09/12)
     assert len(by_file["tos.en.md"]) == 1 and len(by_file["privacy.en.md"]) == 5
     vi = " ".join(by_file["privacy.vi.md"])
-    for part in ("CHỜ LUẬT SƯ", "Đo code", "LUẬT SƯ chốt số năm", "Khanh quyết Q4", "72 giờ"):
+    for part in ("CHỜ LUẬT SƯ", "Đo code", "Khanh quyết Q4", "72 giờ"):
         assert part in vi, part
