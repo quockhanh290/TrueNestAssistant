@@ -1,5 +1,7 @@
 /* TrueNest v3 nhom N1: trang chinh (/), chao mung (/welcome), Dashboard phuong an A (/dashboard).
- * Du lieu va luat nghiep vu giu nguyen v2: Hom nay toi da 3 dong, Khach can can toi da 3 khach (cham ca dong -> Can hop),
+ * HUBSLIM 10/12 (Khanh duyet): dai thuong hieu dat set o dau trang, Hom nay toi da 3 o (moi o = MOT LOAI viec) + Xem tat ca,
+ * Khach can can 2 khach (cham ca dong -> Can hop), man moi /today «Viec hom nay» liet ke du moi viec.
+ * Du lieu va luat nghiep vu giu nguyen v2:
  * nam dong dieu huong, hop chao mung khi chua dang ky (data-open-bot). Dung qua TrueNestAPI; khong goi mang truc tiep.
  * Dang ky truoc cac trang v2 de route v3 thang route cung ten. */
 (function () {
@@ -50,11 +52,6 @@
   }
 
   /* ---------- trang chinh ---------- */
-  function greeting(p, d) {
-    var words = String(p.name || '').trim().split(/\s+/), first = String((p && p.first_name) || (d && d.first_name) || '').trim() || words[words.length - 1] || '';
-    return '<div class="v3-hi"><h1 class="v3-h1 v3-hi__h">' + (first ? esc(T('Chào {name}', { name: first })) : esc(T('Xin chào'))) + '</h1>' +
-      '<span class="v3-mono v3-hi__d">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>';
-  }
   /* QA1 C-b: dong Hom nay loai buoi xem mo thang /viewings/<id> neu id co trong du lieu /api/today (item.id hoac d.viewings khop khach + gio); khong thi giu dich cu. */
   function viewingTarget(item, d) {
     if (item.kind !== 'viewing') return '';
@@ -87,22 +84,8 @@
       return '<div class="v3-today v3-today--quiet">' + UI.note('calendar', T('Hôm nay chưa có việc cần xử lý.')) + '</div>';
     }
     return '<div class="v3-today"><div class="v3-today__top"><span class="v3-today__n v3-num">' + list.length + '</span>' +
-      '<span class="v3-today__l">' + esc(T('việc cần xử lý hôm nay')) + (list.length > 3 ? '<small>' + U3.secLink('/dashboard', T('Xem tất cả')) + '</small>' : '') + '</span></div>' +
+      '<span class="v3-today__l">' + esc(T('việc cần xử lý hôm nay')) + (list.length > 3 ? '<small>' + U3.secLink('/today', T('Xem tất cả')) + '</small>' : '') + '</span></div>' +
       list.slice(0, 3).map(function (item) { return todayRow(item, d); }).join('') + '</div>'; // display-only
-  }
-  function clientRows(d) {
-    return '<div class="tn-rows v3-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
-      var days = num(c.days_since_update), to = '/clients/' + String(c.id) + '/matches', hit = num(c.match_count);
-      return '<a class="v3-cr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || T('Khách'), 40) +
-        '<span class="v3-cr__b"><span class="v3-cr__l1"><b>' + esc(c.name || T('Khách')) + '</b><span class="v3-mono' + (c.needs_callback ? ' is-late' : '') + '">' + esc(days < 1 ? T('hôm nay') : T('{n} ngày', { n: days })) + '</span></span>' +
-        '<span class="v3-cr__l2"><span class="tn-ell">' + esc(reqEn(c.summary || '')) + '</span>' + (hit > 0 ? '<span class="v3-bd">' + esc(T('{n} căn hợp', { n: hit })) + '</span>' : '') + '</span></span>' +
-        '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
-    }).join('') + '</div>';
-  }
-  function pilotBlock(d) {
-    var p = d && d.pilot;
-    if (!p || !p.on) return '';
-    return UI.sec(T('Dùng thử')) + UI.rows([U3.navRow({ to: '/trial', icon: 'check', label: T('Việc cần thử'), val: T('{done}/{total} việc', { done: num(p.done), total: num(p.total || 15) }) })]);
   }
   /* DEBTGATE: dong "Phi can thanh toan" chi hien khi may chu tra fee_due (co khoan qua 7 ngay); chạm = /pay (1 chạm). */
   function dueRow(d) {
@@ -133,6 +116,122 @@
   }
   function navRows(d, p, khoPairs) { return UI.rows(navItems(d, p, khoPairs).map(U3.navRow)); }
   window.TrueNestV3Nav = { items: navItems, todayBlock: todayBlock };
+
+  /* ---------- HUBSLIM 10/12: dai thuong hieu + o viec + Viec hom nay ---------- */
+  var KIND_ORDER = ['canxem', 'pending_viewings', 'viewing', 'stale', 'missing_info', 'followup', 'xbroker'];
+  var TILE = {
+    canxem: { ic: 'clipboard', acc: 'purple', lab: 'Tin chờ xem', sub: 'bot đang giữ' },
+    pending_viewings: { ic: 'calendar', acc: 'orange', lab: 'Chờ chốt', sub: 'yêu cầu' },
+    viewing: { ic: 'clock', acc: 'blue' },
+    stale: { ic: 'refresh', acc: 'teal', lab: 'Cần làm mới', sub: 'căn' },
+    missing_info: { ic: 'alert', acc: 'red', lab: 'Thiếu tin', sub: 'căn', wide: 'Bổ sung để căn được đăng' },
+    xbroker: { ic: 'link', acc: 'green', lab: 'Đang tìm căn', sub: 'yêu cầu' },
+    followup: { ic: 'users', acc: 'blue' }
+  };
+  var TILE_MAX = 3;
+  function byKind(a, b) { return KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind); }
+  /* Moi LOAI viec mot muc: today_kinds cua may chu (may chu cu: today_items, bo trung loai); bo viec cua khach da nam trong Khach can can. */
+  function kindsOf(d) {
+    var list = d.today_kinds || d.today_items || [], seen = {};
+    return visibleToday({ today_items: list, open_clients: d.open_clients }).filter(function (item) {
+      if (seen[item.kind]) return false;
+      seen[item.kind] = true; return true;
+    }).sort(byKind);
+  }
+  function allRowsOf(d) {
+    return visibleToday({ today_items: d.today_all || d.today_items || [], open_clients: d.open_clients }).sort(byKind);
+  }
+  function itemTarget(item, d) { return viewingTarget(item, d || {}) || item.target || '/today'; }
+  function listingOf(item) { return reqEn(item.listing_title || String(itemText(item, 'sub')).replace(/^\d{2}:\d{2}( · )?/, '')); }   /* 2PN -> 2 beds o en, nhu dong khach */
+  function countOf(item) { return num(item.count || (item.args || {}).n); }
+  function tileInfo(item) {
+    var k = TILE[item.kind] || {}, v, lab, sub, wide;
+    if (item.kind === 'viewing') { v = item.time || ''; lab = itemText(item, 'label'); sub = listingOf(item); wide = sub; }
+    else if (item.kind === 'followup') { v = String(num(item.days)); lab = itemText(item, 'label'); sub = itemText(item, 'sub'); wide = sub; }
+    else { v = String(countOf(item)); lab = T(k.lab); sub = T(k.sub); wide = k.wide ? T(k.wide) : itemText(item, 'sub'); }
+    return { ic: k.ic || 'calendar', acc: k.acc || 'blue', v: v, lab: lab, sub: sub, wide: wide };
+  }
+  function tileHtml(item, d, wide) {
+    var o = tileInfo(item), to = itemTarget(item, d), ic = '<span class="hs-st__ic" style="--acc:var(--acc-' + o.acc + ')" aria-hidden="true">' + UI.ICON[o.ic](wide ? 22 : 20) + '</span>';
+    if (wide) {
+      return '<a class="hs-st hs-st--wide" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + ic + '<span class="hs-st__v v3-num">' + esc(o.v) + '</span>' +
+        '<span class="hs-st__w"><b>' + esc(o.lab) + '</b><span>' + esc(o.wide) + '</span></span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+    }
+    return '<a class="hs-st hs-st--big" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + ic + '<span class="hs-st__v v3-num">' + esc(o.v) + '</span>' +
+      '<span class="hs-st__l">' + esc(o.lab) + '</span><span class="hs-st__s">' + esc(o.sub || ' ') + '</span></a>';
+  }
+  var HIDDEN_PART = { stale: '{n} căn cần làm mới', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn', followup: '{n} khách cần theo dõi' };
+  function allLink(kinds, rows) {
+    var hidden = kinds.slice(TILE_MAX).map(function (item) {
+      return HIDDEN_PART[item.kind] ? T(HIDDEN_PART[item.kind], { n: countOf(item) }) : '';
+    }).filter(Boolean).join(' · ');
+    return '<a class="hs-all" href="' + U3.href('/today') + '" data-go="/today"><span class="hs-all__b"><b>' + esc(T('Xem tất cả {n} việc', { n: rows })) + '</b>' +
+      (hidden ? '<span>' + esc(hidden) + '</span>' : '') + '</span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+  }
+  /* N loai: 0 -> mot dong nhe; 1 -> mot o ngang; 2 -> hai o; 3 -> ba o; >=4 -> ba o + dong «Xem tat ca N viec». Tra {html, n}. */
+  function slimToday(d) {
+    var kinds = kindsOf(d), n = kinds.length;
+    if (!n) {
+      if (!num((d.counts || {}).listings)) {
+        return { n: 0, html: UI.emptyState('building', T('Hôm nay chưa có việc cần xử lý.'), T('Thêm căn đầu tiên để bắt đầu quản lý nguồn nhà.'),
+          '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">' + esc(T('Thêm căn đầu tiên')) + '</a>') };
+      }
+      return { n: 0, html: '<div class="hs-quiet"><span class="hs-quiet__ic" aria-hidden="true">' + UI.ICON.check(20) + '</span><span>' + esc(T('Hôm nay không có việc gấp')) + '</span></div>' };
+    }
+    var tiles = kinds.slice(0, TILE_MAX);
+    return { n: n, html: '<div class="hs-stats hs-stats--n' + tiles.length + '">' + tiles.map(function (item) { return tileHtml(item, d, n === 1); }).join('') + '</div>' + (n > TILE_MAX ? allLink(kinds, allRowsOf(d).length) : '') };
+  }
+  /* Logo that (landing/static/favicon.svg): o vuong mau chu cua dai, ba net cong + mai mau nen dai. Mau qua token. */
+  function logoSvg() {
+    return '<svg class="hs-logo" width="26" height="26" viewBox="0 0 64 64" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="var(--b-hero-fg)"/>' +
+      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-hero-bg)" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 22 L32 8 L52 22" stroke-width="5.5"/><path d="M14.1 32.5 Q32 37.5 49.9 32.5" stroke-width="4.5"/>' +
+      '<path d="M16.2 43 Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path d="M18.3 53.5 Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg>';
+  }
+  function bandHtml(p, d, quiet) {
+    var words = String((p && p.name) || '').trim().split(/\s+/), first = String((p && p.first_name) || (d && d.first_name) || '').trim() || words[words.length - 1] || '';
+    var pl = d && d.pilot, chip = pl && pl.on ? '<a class="hs-fpill" href="' + U3.href('/trial') + '" data-go="/trial">' + esc(T('Dùng thử')) + ' <b>' + num(pl.done) + '/' + num(pl.total || 15) + '</b></a>' : '';
+    return '<div class="hs-band' + (quiet ? ' hs-band--quiet' : '') + '"><div class="hs-hrow">' + logoSvg() + '<b class="hs-word">TrueNest</b><span class="hs-date">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>' +
+      '<div class="hs-hrow hs-hrow--2"><h1 class="hs-greet">' + (first ? esc(T('Chào {name}', { name: first })) : esc(T('Xin chào'))) + '</h1>' + chip + '</div></div>';
+  }
+  function airyClients(d) {
+    return '<div class="tn-rows hs-lrs">' + (d.open_clients || []).slice(0, 2).map(function (c) { // display-only
+      var to = '/clients/' + String(c.id) + '/matches';
+      return '<a class="hs-lr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || T('Khách'), 46) + '<span class="hs-lr__b"><b>' + esc(c.name || T('Khách')) +
+        '</b><span>' + esc(reqEn(c.summary || '')) + '</span></span><span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- man «Viec hom nay» (/today): dich cua «Xem tat ca» ---------- */
+  var TODAY_GROUPS = [
+    { title: 'Lịch xem', kinds: ['viewing', 'pending_viewings'] },
+    { title: 'Tin và yêu cầu', kinds: ['canxem', 'xbroker', 'followup'] },
+    { title: 'Danh mục căn', kinds: ['stale', 'missing_info'] }
+  ];
+  function todayScreenRow(item, d) {
+    var o = { to: itemTarget(item, d), label: itemText(item, 'label'), sub: item.kind === 'viewing' ? listingOf(item) : itemText(item, 'sub') };
+    if (item.kind === 'viewing' && item.time) o.time = { t: item.time, s: '' }; else o.icon = TODAY_ICONS[item.kind] || 'calendar';
+    return U3.navRow(o);
+  }
+  function todayScreen(d) {
+    if (d && d.registered === false) { App.replace('/'); return ''; }
+    var rows = allRowsOf(d);
+    if (!rows.length) return UI.emptyState('check', T('Hôm nay không có việc gấp'), T('Việc mới sẽ hiện ở đây khi có khách hoặc căn cần xử lý.'));
+    var head = '<h1 class="v3-h1 hs-tvh">' + esc(T('Việc hôm nay')) + '</h1><p class="hs-tvs">' + esc(compactDay(d.date) + ' · ' + T('{n} việc', { n: rows.length })) + '</p>';
+    return head + TODAY_GROUPS.map(function (g) {
+      var part = []; g.kinds.forEach(function (k) { rows.forEach(function (item) { if (item.kind === k) part.push(item); }); });
+      if (!part.length) return '';
+      return UI.sec(T(g.title), '<span class="hs-gn">' + part.length + '</span>') + UI.rows(part.map(function (item) { return todayScreenRow(item, d); }));
+    }).join('');
+  }
+  App.route('/today', 'Việc hôm nay', function (ctx) {
+    ctx.el.innerHTML = '<div class="tn-page v3-page hs-tv"><h1 class="sr-only">' + esc(T('Việc hôm nay')) + '</h1><div data-today-all></div></div>';
+    var body = ctx.el.querySelector('[data-today-all]');
+    UI.load(body, function () { return API.today(); }, todayScreen, { what: 'việc hôm nay',
+      skeleton: UI.skWrap(UI.skRows(2, 'tile') + '<div style="height:14px"></div>' + UI.skRows(2, 'tile') + '<div style="height:14px"></div>' + UI.skRows(2, 'tile')) });
+    return { buttons: function () { return {}; } };
+  });
+  window.TrueNestV3Today = { kinds: kindsOf, slim: slimToday, rows: allRowsOf };
   function welcomeCard(d) {
     /* router.js xu ly data-open-bot: PF.openBotLink(...). */
     return '<div class="tn-card tn-empty v3-welcome" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p>' +
@@ -145,8 +244,8 @@
   function writeVer() { return API.writeVersion ? API.writeVersion() : 0; }
   App.route('/', 'TrueNest', function (ctx) {
     var el = ctx.el;
-    el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-trial></div><div data-nav></div></div>';
-    var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), trial = el.querySelector('[data-trial]'), nav = el.querySelector('[data-nav]');
+    el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub v3-hub--band"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-notes></div><div data-clients></div><div data-trial></div><div data-nav></div></div>';
+    var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), notes = el.querySelector('[data-notes]'), clients = el.querySelector('[data-clients]'), trial = el.querySelector('[data-trial]'), nav = el.querySelector('[data-nav]');
     /* STAGEFIX: trang chinh dang ky bo tai voi router de Back sau xoa/huy ve lai so dem moi. */
     function paint(quiet) {
       var memo = hubMemo;
@@ -155,26 +254,27 @@
         if (memo.v === writeVer()) return Promise.resolve();
         quiet = true;
       }
-      if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = sk.nav; }
+      if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; notes.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = sk.nav; }
       var ver = writeVer();
       return Promise.all([API.profile(), API.today(), API.terms().catch(function () { return null; })]).then(function (r) {
         hubMemo = { t: Date.now(), v: ver, r: r };
         draw(r);
       }, function (e) {
         if (quiet) return;
-        greet.innerHTML = ''; clients.innerHTML = ''; trial.innerHTML = '';
+        greet.innerHTML = ''; notes.innerHTML = ''; clients.innerHTML = ''; trial.innerHTML = '';
         today.innerHTML = UI.blockError(e);
         nav.innerHTML = UI.sec(T('Quản lý')) + navRows({ counts: {} }, {});
       });
     }
     function draw(r) {
       var d = r[1];
-      if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = ''; return; }
-      var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
-      greet.innerHTML = greeting(r[0] || {}, d);
-      today.innerHTML = dueRow(d) + consentRow(r[2]) + todayBlock(d);
-      clients.innerHTML = shown ? UI.sec(T('Khách cần căn · {n}', { n: total }), total > 3 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + clientRows(d) : '';
-      trial.innerHTML = pilotBlock(d);
+      if (d && d.registered === false) { greet.innerHTML = ''; notes.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; trial.innerHTML = ''; nav.innerHTML = ''; return; }
+      var total = num(d.open_clients_total), shown = (d.open_clients || []).length, slim = slimToday(d);
+      greet.innerHTML = bandHtml(r[0] || {}, d, slim.n === 0);
+      today.innerHTML = slim.html;
+      notes.innerHTML = dueRow(d) + consentRow(r[2]);
+      clients.innerHTML = shown ? UI.sec(UI.lang() === 'en' ? T('Khách cần căn|hub') : 'Khách cần căn', total > 2 ? U3.secLink('/clients', T('Xem cả {n}', { n: total })) : '') + airyClients(d) : '';
+      trial.innerHTML = '';
       nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0]);
       /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
       if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0], k && k.open_pairs); }, function () {});

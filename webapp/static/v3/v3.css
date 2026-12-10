@@ -1417,3 +1417,59 @@ textarea.kh-field{min-height:76px;resize:vertical}
 .v3-pol .tn-more__n{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin:8px 0 0}
 .v3-pol .tn-more .seg button.v3-chip{background:var(--b-surface)}
 .v3-pol .tn-more .seg button.v3-chip[aria-pressed="true"]{background:var(--b-primary)}
+
+/* ============ HUBSLIM 10/12: dai thuong hieu dat set + o viec + man Viec hom nay (mau ui/mock-hubslim-2026-12-10/). Mau CHI qua token. ============ */
+.v3-hub--band{padding-left:0;padding-right:0;padding-bottom:40px}
+section.view:has(.v3-hub--band)>.tn-page-header{background:var(--b-hero-bg);color:var(--b-hero-fg)}
+section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibility:hidden}
+.hs-band{background:var(--b-hero-bg);color:var(--b-hero-fg);border-radius:0 0 22px 22px;padding:0 16px 36px}
+.hs-band--quiet{padding-bottom:16px}
+.hs-hrow{display:flex;align-items:center;gap:8px;min-height:32px}
+.hs-hrow--2{margin-top:6px}
+.hs-logo{flex:none;display:block}
+.hs-word{font:600 16px/22px var(--f-body);flex:1;letter-spacing:-.01em}
+.hs-date{font:500 13px/18px var(--f-body);color:var(--b-hero-fg);white-space:nowrap}
+.hs-greet{color:var(--b-hero-fg);font:600 22px/28px var(--f-body);letter-spacing:-.02em;flex:1;min-width:0;margin:0}
+.hs-fpill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--b-hero-line);color:var(--b-hero-fg);font:500 12px/16px var(--f-body)}
+.hs-fpill b{font:500 12px/16px var(--f-mono)}
+.v3-hub--band [data-today],.v3-hub--band [data-notes],.v3-hub--band [data-clients],.v3-hub--band [data-nav]{margin-left:16px;margin-right:16px}
+.v3-hub--band [data-today]:has(.hs-stats){margin-top:-24px;position:relative}
+.v3-hub--band [data-today]>.hs-quiet{margin-top:14px}
+.v3-hub--band [data-notes]:not(:empty){margin-top:12px}
+.v3-hub--band .tn-sec{margin:28px 0 12px}
+.v3-hub--band .tn-row--nav{min-height:48px}
+.hs-stats{display:grid;gap:10px}
+.hs-stats--n1{grid-template-columns:1fr}
+.hs-stats--n2{grid-template-columns:repeat(2,1fr)}
+.hs-stats--n3{grid-template-columns:auto auto auto}
+.hs-st{background:var(--b-surface);border-radius:18px;padding:16px 14px 18px;display:flex;flex-direction:column;min-width:0;min-height:150px;box-shadow:none;color:var(--b-ink)}
+.hs-st__ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,var(--b-surface));color:var(--acc)}
+.hs-st__v{font:700 34px/38px var(--f-num);margin-top:12px;white-space:nowrap}
+.hs-st__l{font:600 14px/20px var(--f-body);margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.hs-st__s{font:400 12px/16px var(--f-body);color:var(--b-ink-2);margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.hs-st--wide{flex-direction:row;align-items:center;gap:14px;padding:18px 16px;min-height:112px}
+.hs-st--wide .hs-st__ic{width:40px;height:40px;border-radius:13px;flex:none}
+.hs-st--wide .hs-st__v{font-size:40px;line-height:44px;margin:0}
+.hs-st__w{flex:1;min-width:0;display:flex;flex-direction:column}
+.hs-st__w b{font:600 16px/22px var(--f-body)}
+.hs-st__w span{font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.hs-all{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:64px;padding:10px 16px;background:var(--b-surface);border-radius:18px;color:var(--b-ink)}
+.hs-all__b{flex:1;min-width:0;display:flex;flex-direction:column}
+.hs-all__b b{font:600 15px/22px var(--f-body)}
+.hs-all__b span{font:400 13px/18px var(--f-body);color:var(--b-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.hs-quiet{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;background:var(--b-surface);border-radius:18px;font:500 15px/22px var(--f-body);color:var(--b-ink)}
+.hs-quiet__ic{color:var(--b-open);display:inline-flex}
+.hs-lrs{padding:6px 0}
+.hs-lr{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:76px;color:var(--b-ink);position:relative}
+.hs-lr+.hs-lr::before{content:"";position:absolute;left:76px;right:0;top:0;border-top:1px solid var(--b-line)}
+.hs-lr__b{flex:1;min-width:0;display:block}
+.hs-lr__b b{display:block;font:600 17px/24px var(--f-body)}
+.hs-lr__b span{display:block;font:400 14px/20px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* man Viec hom nay */
+.hs-tv{padding-bottom:40px}
+.hs-tvh{margin:6px 4px 2px!important}
+.hs-tvs{margin:0 4px 6px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.hs-tv .tn-sec{margin-top:20px;margin-bottom:8px}
+.hs-gn{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
+.hs-tv .tn-row--nav{min-height:60px}
+.hs-tv .msg{margin-top:48px}

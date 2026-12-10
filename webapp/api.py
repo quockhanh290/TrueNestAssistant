@@ -2604,6 +2604,15 @@ def get_today(broker_id, first_name=None, seen=None):
     fee_due = ({"count": debt["count"], "total_vnd": debt["total_vnd"],
                 "oldest_overdue_days": debt["oldest_overdue_days"]} if debt["count"] else None)
     from core import pilot_progress
+    # HUBSLIM 10/12: all Today items by type (hub tiles + /today). Rides on this call (no extra request);
+    # a failing reader must never blank the home, so it degrades to the capped list.
+    try:
+        from db import today_all as _today_all
+        all_today = _today_all.today_all(broker_id)
+    except Exception:
+        __import__("logging").getLogger(__name__).exception("today_all failed")
+        capped = today.today_items(broker_id)
+        all_today = {"items": capped, "kinds": capped, "total": len(capped)}
     return {
         "registered": True,
         "first_name": (first_name or "").strip(),
@@ -2618,6 +2627,9 @@ def get_today(broker_id, first_name=None, seen=None):
         "open_clients": open_clients,
         "open_clients_total": len(open_all),
         "today_items": today.today_items(broker_id),
+        "today_all": all_today["items"],
+        "today_kinds": all_today["kinds"],
+        "today_total": all_today["total"],
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,
         "listed_count": listed_count,

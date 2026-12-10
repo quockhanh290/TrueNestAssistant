@@ -272,7 +272,9 @@ EMPTY_REPLIES = {
 
 
 def _hub_full():
-    items = [{"kind": "stale", "label": "Việc %d" % i, "sub": "", "target": "/listings/t%d" % i} for i in range(1, 6)]
+    # HUBSLIM 10/12: moi o la MOT LOAI viec -> 5 loai khac nhau (truoc day 5 dong cung loai)
+    kinds = ["canxem", "pending_viewings", "stale", "missing_info", "xbroker"]
+    items = [{"kind": kinds[i - 1], "label": "Việc %d" % i, "sub": "", "count": i, "target": "/listings/t%d" % i} for i in range(1, 6)]
     clients = [{"id": "c%d" % i, "name": "Khách %d" % i, "days_since_update": i, "summary": "2PN Sơn Trà",
                 "match_count": 2, "needs_callback": False} for i in range(1, 6)]
     today = dict(EMPTY_REPLIES["/api/today"], today_items=items, open_clients=clients, open_clients_total=5,
@@ -568,13 +570,14 @@ NAV = {"Dashboard": "/dashboard", "Quản lý căn": "/listings", "Quản lý kh
 
 
 @needs_node
-def test_hub_today_and_clients_capped_at_three_and_five_nav_rows(tmp_path):
+def test_hub_today_three_tiles_two_clients_and_five_nav_rows(tmp_path):
     r = render(tmp_path, "/", mode="data", replies=_hub_full())
     s = scan(r["html"])
     today = {g for g, _t in s.goes if re.fullmatch(r"/listings/t\d", g)}
-    assert len(today) == 3, "Hôm nay phải hiện đúng 3 dòng khi có 5 việc: %s" % sorted(today)
+    assert len(today) == 3, "Hôm nay phải hiện đúng 3 ô khi có 5 loại việc: %s" % sorted(today)
+    assert any(g == "/today" for g, _t in s.goes), "thiếu dòng «Xem tất cả» trỏ /today"
     clients = [g for g, _t in s.goes if re.fullmatch(r"/clients/c\d/matches", g)]
-    assert len(set(clients)) == 3, "Khách cần căn phải hiện đúng 3 khách khi có 5: %s" % clients
+    assert len(set(clients)) == 2, "Khách cần căn phải hiện đúng 2 khách khi có 5 (HUBSLIM 10/12): %s" % clients
     assert set(clients) <= {"/clients/c%d/matches" % i for i in range(1, 6)}
     nav = [(g, t) for g, t in s.goes if g in NAV.values() and any(lb in t for lb in NAV)]
     for label, target in NAV.items():

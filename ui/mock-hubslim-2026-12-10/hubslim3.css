@@ -1,0 +1,16 @@
+/* HUBSLIM luot 3: D theo so viec (nhieu / it / khong). Mau CHI qua token. */
+.hs-st--wide{flex-direction:row;align-items:center;gap:14px;padding:18px 16px;min-height:112px}
+.hs-st--wide .hs-st__ic{width:40px;height:40px;border-radius:13px;flex:none}
+.hs-st--wide .hs-st__v{font-size:40px;line-height:44px;margin:0}
+.hs-st__w{flex:1;min-width:0;display:flex;flex-direction:column}
+.hs-st__w b{font:600 16px/22px var(--f-body)}
+.hs-st__w span{font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.hs-st--plus{background:var(--b-surface-2);box-shadow:none;justify-content:center}
+.hs-st--plus .hs-st__v{color:var(--b-link);margin-top:0}
+.hs-all{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:64px;padding:10px 16px;background:var(--b-surface);border-radius:18px;color:var(--b-ink)}
+.hs-all__b{flex:1;min-width:0;display:flex;flex-direction:column}
+.hs-all__b b{font:600 15px/22px var(--f-body)}
+.hs-all__b span{font:400 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-band--quiet{padding-bottom:28px}
+.hs-quiet{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:56px;padding:0 16px;background:var(--b-surface);border-radius:18px;font:500 15px/22px var(--f-body);color:var(--b-ink)}
+.hs-quiet__ic{color:var(--b-open);display:inline-flex}

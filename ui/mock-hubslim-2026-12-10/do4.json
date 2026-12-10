@@ -1,0 +1,265 @@
+{
+ "D-luot-2-ban-cu": {
+  "band_height_excl_safe": 188,
+  "band_height_incl_safe": 284,
+  "tiles_top": 240,
+  "tiles_bottom": 398,
+  "block_gaps_px": [
+   -44,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 967,
+  "full_height_with_inset": 1063,
+  "taps_total": 13,
+  "taps_in_first_844": 9,
+  "last_visible": "Dashboard",
+  "mono_text": [],
+  "first_fold_hidden": 4,
+  "blocks": 6
+ },
+ "21-HUBSLIM-3-viec-toi": {
+  "band_height_excl_safe": 106,
+  "band_height_incl_safe": 202,
+  "tiles_top": 178,
+  "tiles_bottom": 336,
+  "block_gaps_px": [
+   -24,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 905,
+  "full_height_with_inset": 1001,
+  "taps_total": 13,
+  "taps_in_first_844": 10,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 3,
+  "blocks": 6
+ },
+ "22-HUBSLIM-6-viec-kieu-b-toi": {
+  "band_height_excl_safe": 106,
+  "band_height_incl_safe": 202,
+  "tiles_top": 178,
+  "tiles_bottom": 336,
+  "block_gaps_px": [
+   -24,
+   12,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 981,
+  "full_height_with_inset": 1077,
+  "taps_total": 14,
+  "taps_in_first_844": 9,
+  "last_visible": "Lịch xem2 chờ chốt",
+  "mono_text": [],
+  "first_fold_hidden": 5,
+  "blocks": 6
+ },
+ "23-HUBSLIM-1-viec-toi": {
+  "band_height_excl_safe": 106,
+  "band_height_incl_safe": 202,
+  "tiles_top": 178,
+  "tiles_bottom": 290,
+  "block_gaps_px": [
+   -24,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 859,
+  "full_height_with_inset": 955,
+  "taps_total": 11,
+  "taps_in_first_844": 9,
+  "last_visible": "Quản lý khách8",
+  "mono_text": [],
+  "first_fold_hidden": 2,
+  "blocks": 6
+ },
+ "24-HUBSLIM-0-viec-toi": {
+  "band_height_excl_safe": 86,
+  "band_height_incl_safe": 182,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   14,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 821,
+  "full_height_with_inset": 917,
+  "taps_total": 10,
+  "taps_in_first_844": 9,
+  "last_visible": "Hồ sơPremium",
+  "mono_text": [],
+  "first_fold_hidden": 1,
+  "blocks": 5
+ },
+ "25-HUBSLIM-3-viec-sang": {
+  "band_height_excl_safe": 106,
+  "band_height_incl_safe": 202,
+  "tiles_top": 178,
+  "tiles_bottom": 336,
+  "block_gaps_px": [
+   -24,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 905,
+  "full_height_with_inset": 1001,
+  "taps_total": 13,
+  "taps_in_first_844": 10,
+  "last_visible": "Quản lý căn17",
+  "mono_text": [],
+  "first_fold_hidden": 3,
+  "blocks": 6
+ },
+ "26-HUBSLIM-6-viec-kieu-b-sang": {
+  "band_height_excl_safe": 106,
+  "band_height_incl_safe": 202,
+  "tiles_top": 178,
+  "tiles_bottom": 336,
+  "block_gaps_px": [
+   -24,
+   12,
+   28,
+   12,
+   28,
+   12
+  ],
+  "content_height": 981,
+  "full_height_with_inset": 1077,
+  "taps_total": 14,
+  "taps_in_first_844": 9,
+  "last_visible": "Lịch xem2 chờ chốt",
+  "mono_text": [],
+  "first_fold_hidden": 5,
+  "blocks": 6
+ },
+ "27-VIEC-HOM-NAY-6-viec-toi": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   2,
+   20,
+   8,
+   20,
+   8,
+   20,
+   8
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 6,
+  "taps_in_first_844": 6,
+  "last_visible": "10 căn thiếu thông tin",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "28-VIEC-HOM-NAY-6-viec-sang": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   2,
+   20,
+   8,
+   20,
+   8,
+   20,
+   8
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 6,
+  "taps_in_first_844": 6,
+  "last_visible": "10 căn thiếu thông tin",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 6
+ },
+ "29-VIEC-HOM-NAY-dang-tai-toi": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   2
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 0,
+  "taps_in_first_844": 0,
+  "last_visible": "",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 3
+ },
+ "30-VIEC-HOM-NAY-rong-toi": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   48
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 0,
+  "taps_in_first_844": 0,
+  "last_visible": "",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 0
+ },
+ "31-VIEC-HOM-NAY-loi-mang-toi": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   48
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 0,
+  "taps_in_first_844": 0,
+  "last_visible": "",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 0
+ },
+ "32-VIEC-HOM-NAY-het-phien-toi": {
+  "band_height_excl_safe": null,
+  "band_height_incl_safe": null,
+  "tiles_top": null,
+  "tiles_bottom": null,
+  "block_gaps_px": [
+   48
+  ],
+  "content_height": 748,
+  "full_height_with_inset": 844,
+  "taps_total": 0,
+  "taps_in_first_844": 0,
+  "last_visible": "",
+  "mono_text": [],
+  "first_fold_hidden": 0,
+  "blocks": 0
+ }
+}

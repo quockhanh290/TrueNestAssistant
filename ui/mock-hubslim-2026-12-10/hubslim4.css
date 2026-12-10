@@ -1,0 +1,20 @@
+/* HUBSLIM luot 4: dai dau trang gon (hs-band--h) + man Viec hom nay (tv). Mau CHI qua token. */
+.hs-band--h{padding:96px 16px 36px;border-radius:0 0 22px 22px}
+.hs-hrow{display:flex;align-items:center;gap:8px;min-height:32px}
+.hs-hrow--2{margin-top:6px}
+.hs-word--h{font:600 16px/22px var(--f-body);flex:1;letter-spacing:-.01em}
+.hs-date--h{font:500 13px/18px var(--f-body);color:var(--b-hero-fg);white-space:nowrap}
+.hs-greet--h{color:var(--b-hero-fg);font:600 22px/28px var(--f-body);letter-spacing:-.02em;flex:1;min-width:0;margin:0}
+.hs-fpill--h{min-height:30px;padding:0 10px;font-size:12px;line-height:16px}
+.hs-h .hs-stats--big{margin-top:-24px}
+.hs-band--hq{padding-bottom:16px}
+.hs-h .hs-quiet{margin-top:14px}
+/* man Viec hom nay */
+.hs-tv{padding-bottom:40px}
+.hs-tv .hs-tg i:first-of-type{display:grid;place-items:center;color:var(--b-ink)}
+.hs-tvh{margin:6px 4px 2px!important}
+.hs-tvs{margin:0 4px 6px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.hs-tv .tn-sec{margin-top:20px;margin-bottom:8px}
+.hs-gn{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
+.hs-tv .tn-row--nav{min-height:60px}
+.hs-tv .msg{margin-top:48px}

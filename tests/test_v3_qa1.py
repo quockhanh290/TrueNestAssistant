@@ -617,7 +617,7 @@ def test_q26_stale_toggle_is_switch(world):
 
 
 # ==================================================================================================== Q27 '0 ngày' -> 'hôm nay'
-@pytest.mark.parametrize("path,cell", [("/", ".v3-cr__l1 .v3-mono"), ("/listings", ".v3-age")])
+@pytest.mark.parametrize("path,cell", [("/listings", ".v3-age")])   # HUBSLIM 10/12: Khach can can tren trang chinh khong con cot ngay (mau duyet)
 def test_q27_zero_days_reads_today(world, path, cell):
     page = open_page(world, path, wait=".v3-page " + cell, settle=600)
     try:
