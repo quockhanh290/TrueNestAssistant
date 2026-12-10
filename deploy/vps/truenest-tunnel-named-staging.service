@@ -7,6 +7,7 @@
 # tep /etc/truenest/cloudflared-staging.token (640 root:truenest). Khong co tep thi unit khong chay.
 # Bat: set-tunnel-token.ps1 tu enable --now. Chuyen WEBAPP_URL: staging_domain_cutover.sh --apply.
 [Unit]
+# TUNNELWATCH vong 3: ban A. Ban B = truenest-tunnel-named-staging-b.service (cung token, nhom bo nho khac, cong metrics khac).
 Description=TrueNest staging named Cloudflare tunnel (staging.truenest.vn)
 After=network-online.target truenest-web@staging.service
 Wants=network-online.target
@@ -17,13 +18,19 @@ ConditionPathExists=/etc/truenest/cloudflared-staging.token
 Type=simple
 User=truenest
 Group=truenest
-Slice=truenest-staging.slice
+Slice=truenest-tunnel-a.slice
 Environment=HOME=/opt/truenest
 # --metrics cong co dinh 20251 (quick tunnel dung 20250): xem so ket noi o http://127.0.0.1:20251/metrics
-ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20251 run --token-file /etc/truenest/cloudflared-staging.token
+ExecStart=/opt/truenest/bin/cloudflared tunnel --no-autoupdate --loglevel info --metrics 127.0.0.1:20251 run --token-file /etc/truenest/cloudflared-staging.token
 Restart=always
+# TUNNELWATCH 10/12: 09/12 SIGTERM ke 90 giay roi SIGKILL; 10 giay la du, khong ket nua. Log ra journal de lan sau co dau vet.
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
 RestartSec=5
-MemoryMax=300M
+# MemoryMin: 64M khong bi day trang ra khi slice cham MemoryHigh (09/12 staging ngat vi vay); can MemoryMin o slice cha (da dat).
+MemoryMin=64M
+MemoryMax=200M
 TasksMax=300
 NoNewPrivileges=yes
 PrivateTmp=yes

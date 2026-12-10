@@ -1,0 +1,9 @@
+# Ban b cua duong ham (TUNNELWATCH vong 3): staging + prod cung ban b chung nhom nay; ban a va ban b KHONG chung nhom.
+# Moi unit MemoryMax=200M, MemoryMin=64M -> 2 env x 200 = 400M <= Max 450M.
+[Unit]
+Description=TrueNest tunnel replica b
+
+[Slice]
+MemoryMin=128M
+MemoryHigh=300M
+MemoryMax=450M

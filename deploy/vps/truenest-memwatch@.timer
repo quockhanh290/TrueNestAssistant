@@ -1,0 +1,10 @@
+[Unit]
+Description=Record TrueNest memory every five minutes (%i)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=truenest-memwatch@%i.service
+
+[Install]
+WantedBy=timers.target

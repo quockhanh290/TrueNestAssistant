@@ -7,7 +7,7 @@ Thiết kế: `.coord/vps/structure-and-scale-2026-11-13.md` (mục 3, 4, 5). B�
 |---|---|
 | `truenest-web@.service`, `truenest-bot@.service`, `truenest-renter@.service` | unit mẫu, `%i` = tên môi trường (`prod`, `staging`) |
 | `truenest-ops.service` | KHUNG; bot điều hành chưa viết, unit tự bỏ qua cho tới khi có `ops_bot.py` |
-| `truenest.slice`, `truenest-prod.slice`, `truenest-staging.slice` | trần RAM: tổng 3300 MB, prod 2000, staging 1000 |
+| `truenest.slice`, `truenest-prod.slice`, `truenest-staging.slice` | trần RAM: tổng 3700 MB (High 3400), prod 2000, staging 1400 (High 1300), đường hầm MemoryMin 64M |
 | `truenest-backup.service/.timer`, `backup_r2.sh`, `restore_r2.sh`, `r2_tool.py`, `r2_lib.sh` | sao lưu R2 lúc 03:30 giờ VN (xem mục "Sao lưu R2" dưới) |
 | `truenest-restore-test.service/.timer` | thử khôi phục từ R2, ngày 1 hàng tháng 05:00 giờ VN (khung, tự bỏ qua tới khi có khoá) |
 | `truenest-backup-local@.service/.timer`, `backup_local.py` | sao lưu cục bộ mỗi 6 giờ + R2 nếu có khoá (xem mục "Sao lưu 6 giờ" dưới); `install.sh` tự enable |
@@ -194,6 +194,44 @@ sao lưu env `.bak-domain-*`, ghi `WEBAPP_URL=https://staging.truenest.vn`, rest
 Callback URL Meta: `https://staging.truenest.vn/wa-webhook`, đổi TRƯỚC `--apply`. Hướng dẫn từng bước cho Khanh:
 `docs/ops/staging-domain-2026-12-03.md`. Từ đây `staging_tunnel_fix.sh` chỉ restart đường hầm có tên + web, không đổi URL;
 `tunnel_staging_sync.sh` không bao giờ ghi đè `WEBAPP_URL` khi nó không phải `*.trycloudflare.com`.
+
+**Bộ canh đường hầm có tên (TUNNELWATCH 10/12/2026):** `truenest-tunnel-watch@<env>.timer` (mỗi 2 phút) chạy
+`python -m tgkit.tunnel_watch --env <env>`: gọi `127.0.0.1:<metrics>/ready` (staging 20251, prod 20252; cần `readyConnections` ≥ 1)
+và `WEBAPP_URL/api/health` từ ngoài. Hỏng một trong hai 2 lượt liền thì `sudo -n systemctl restart truenest-tunnel-named-<env>`
+(thêm lần nữa mỗi 5 lượt hỏng, tức 10 phút, không báo thêm) và gửi ĐÚNG MỘT tin ops mỗi vụ; lượt tốt đầu tiên sau đó gửi một tin
+«đã nối lại» (cặp `admin_notify.incident/resolve` như các canh khác). Hỏng 1 lượt rồi khỏi thì im. Hai câu tin do Khanh duyệt nguyên văn (10/12). Unit đường hầm đã có `TimeoutStopSec=10`, `--loglevel info`, log ra journal.
+Nguyên nhân sự cố 09/12 không báo: systemd thấy tiến trình còn sống (không `OnFailure`), `truenest-alert-check@` chỉ gọi 127.0.0.1,
+còn `truenest-public-check@` chưa từng được bật bởi script nào (tin ops không đo đường hầm có tên). Bộ canh mới thay `public-check`
+cho env có đường hầm có tên; đừng bật cả hai (hai tin cho cùng một vụ).
+Cài: `install.sh` (deploy-staging.ps1 tự chạy khi unit đổi, kể cả tệp `truenest-tunnel-watch@.*`) chép unit, sinh một dòng sudoers
+chỉ cho restart đúng hai unit đường hầm, và tự `enable --now` timer cho env có `cloudflared-<env>.token` + `<env>.env` + `web@<env>` đã enable
+(prod chưa cắt chuyển nên chưa bật). Bật tay: `systemctl enable --now truenest-tunnel-watch@staging.timer` (prod: `@prod`, sau khi
+`web@prod` chạy, kẻo `/api/health` 502 làm restart đường hầm vô ích). Xem: `journalctl -u truenest-tunnel-watch@staging -n 20`.
+Kiểm sau cài (CHƯA kiểm trên VPS): `sudo -u truenest sudo -n systemctl restart --help` không hỏi mật khẩu; dòng sudoers trong `/etc/sudoers.d/truenest-ops`.
+
+**Lịch sử bộ nhớ + báo sớm (TUNNELWATCH vòng 2, 10/12):** nguyên nhân gốc vụ treo 09/12: `truenest-staging.slice` MemoryHigh 900M / Max 1000M
+trong khi các dịch vụ ~903M, `memory.events high` lên 61 triệu lần, đường hầm bị kìm tới ngạt. Đã đổi: staging High 1300M / Max 1400M, cha
+`truenest.slice` High 3400M / Max 3700M (tổng trần con prod 2000 + staging 1400 + ops ~200 = 3600 ≤ 3700), prod giữ 1800/2000, `MemoryMin=64M`
+cho đường hầm và cho các slice cha (cgroup v2 chỉ tôn trọng MemoryMin của con nếu mọi slice cha cũng bảo vệ). `truenest-memwatch@<env>.timer`
+(5 phút, `install.sh` tự bật) ghi `/var/lib/truenest/<env>/logs/memwatch.csv` (ts, scope, current, peak, high_events, psi; giữ 14 ngày) cho slice và từng
+unit; slice ≥ 80% MemoryHigh 2 lượt liền thì 1 tin ops mỗi vụ, < 70% thì 1 tin hạ (câu Khanh duyệt nguyên văn 10/12, trong `tgkit/memwatch.py`).
+Sau ~48 giờ: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.memwatch --env staging summary`
+in MB/giờ từng unit; dương đều = nghi rò rỉ. RAM vật lý của VPS chưa kiểm: tổng trần chỉ là trần, không phải số dùng.
+
+**Hai bản đường hầm song song (TUNNELWATCH vòng 3, 10/12):** mỗi env chạy HAI cloudflared cùng token: bản A (`truenest-tunnel-named-<env>`, metrics
+staging 20251 / prod 20252, nhóm `truenest-tunnel-a.slice`) và bản B (`truenest-tunnel-named-<env>-b`, 20253 / 20254, `truenest-tunnel-b.slice`).
+Cloudflare chia tải giữa hai bản nên một bản chết thì bản kia vẫn phục vụ. Cả hai nằm dưới `truenest-tunnel.slice` (con của `truenest.slice`, MemoryMin 256M,
+High 600M / Max 900M, không chung trần với bot/AI; mỗi unit MemoryMax 200M, MemoryMin 64M). Trần cha `truenest.slice` nâng lên High 4300M / Max 4600M
+(prod 2000 + staging 1400 + tunnel 900 + ops ~200 = 4500; RAM vật lý VPS chưa kiểm, đối chiếu `free -m` trước khi deploy).
+`tunnel_watch` kiểm TỪNG bản (`/ready`) + URL công khai: bản hỏng 2 lượt liền thì restart đúng bản đó; tin «sập» (đã duyệt) chỉ khi URL công khai hỏng 2 lượt;
+một bản hỏng mà URL vẫn tốt thì 1 tin nhẹ (câu Khanh duyệt nguyên văn 10/12) + 1 tin nối lại. `install.sh` tự cài mọi unit/slice, sinh sudoers cho cả hai bản,
+bật bản B khi bản A đã enable, và nếu bản A còn ở slice cũ thì đợi B sẵn sàng rồi restart A để chuyển nhóm (không mất dịch vụ).
+`truenest-embed@<env>`: MemoryHigh 450M / MemoryMax 550M (đo: đỉnh 363–432M, nghỉ 240M). Chạm Max thì cgroup SIGKILL, `Restart=on-failure` sau 30 giây;
+hàng đợi `photo_embed_queue` dùng hợp đồng thuê 120 giây (`db/photo_embeddings.claim`), nên bản chưa lưu được nhận lại khi hết thuê, không mất việc.
+**Cổng kiểm HA sau deploy (điều phối chạy, 10 phút, root):**
+`ssh -i ~/.ssh/id_ed25519_vps root@103.82.26.218 'bash -s -- --env staging' < deploy/vps/tunnel_ha_check.sh` (`--dry-run` chỉ in kế hoạch).
+Cứ 5 giây gọi `WEBAPP_URL/api/health` từ ngoài; phút 0:30 SIGSTOP bản A giữ 5 phút rồi SIGCONT, sau khi A `/ready` thì restart bản B; ĐẠT = 0 lần khác 200
+(exit 0). Chỉ đụng hai unit đường hầm của env; bị ngắt thì trap SIGCONT và bật lại unit nào không active. Cần cả hai bản `/ready` trước khi chạy (không thì exit 2).
 
 **Đường hầm mini app staging (28/11, tạm tới khi có tên miền; thay bằng mục trên từ 03/12):** `truenest-tunnel-staging.service` (cloudflared quick
 tunnel, `Restart=always`, enabled, sống qua reboot) thay unit tạm `systemd-run` cũ; `truenest-tunnel-staging-sync.service`

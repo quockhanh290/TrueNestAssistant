@@ -79,6 +79,11 @@ TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
   TN_REGISTRY="$REG" TN_PYTHON="$PY" "$SRC/opsctl" _registry | cut -f3 | while read -r u; do
     printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl start %s, /usr/bin/systemctl stop %s\n' "$u" "$u"
   done
+  # TUNNELWATCH 10/12: bo canh duong ham (user truenest) chi duoc restart DUNG hai unit duong ham co ten, khong tham so khac
+  for t in staging prod; do
+    printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl restart truenest-tunnel-named-%s.service\n' "$t"
+    printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl restart truenest-tunnel-named-%s-b.service\n' "$t"
+  done
 } >"$TMP"
 cat "$TMP"
 if command -v visudo >/dev/null; then visudo -cf "$TMP" >/dev/null && echo "visudo: cu phap OK" || { echo "visudo: LOI cu phap" >&2; exit 1; }; fi
@@ -93,6 +98,41 @@ for e in prod staging; do
     run systemctl enable --now "truenest-backup-local@$e.timer"
   else
     echo "   $e: chua co $e.env hoac DB -> khong bat truenest-backup-local@$e.timer"
+  fi
+done
+
+echo "== 8. canh duong ham co ten (TUNNELWATCH 10/12, ngoai le enable thu hai)"
+for e in prod staging; do
+  if [ -f "$TN_ETC/cloudflared-$e.token" ] && [ -f "$TN_ETC/$e.env" ] && systemctl is-enabled "truenest-web@$e.service" >/dev/null 2>&1; then
+    run systemctl enable --now "truenest-tunnel-watch@$e.timer"
+    # vong 3: ban B song song (cung token); chi bat khi ban A da enable (set-tunnel-token.ps1 bat ban A)
+    if systemctl is-enabled "truenest-tunnel-named-$e.service" >/dev/null 2>&1; then
+      run systemctl enable --now "truenest-tunnel-named-$e-b.service"
+      # Ban A cu van nam slice cu cho toi khi restart: cho ban B san sang (/ready, toi da 60 giay) roi moi restart A -> khong mat dich vu
+      if [ "$DRY" != 1 ] && [ "$(systemctl show -p Slice --value "truenest-tunnel-named-$e.service")" != "truenest-tunnel-a.slice" ]; then
+        pb=20253; [ "$e" = prod ] && pb=20254
+        for _ in $(seq 1 30); do
+          curl -s --max-time 2 "http://127.0.0.1:$pb/ready" | grep -Eq '"readyConnections":[1-9]' && break
+          sleep 2
+        done
+        if curl -s --max-time 2 "http://127.0.0.1:$pb/ready" | grep -Eq '"readyConnections":[1-9]'; then
+          systemctl restart "truenest-tunnel-named-$e.service"
+        else
+          echo "   $e: ban B chua san sang -> KHONG restart ban A (van o slice cu), bao dieu phoi"
+        fi
+      fi
+    fi
+  else
+    echo "   $e: thieu token duong ham / $e.env / web@$e chua enable -> khong bat truenest-tunnel-watch@$e.timer"
+  fi
+done
+
+echo "== 9. lich su bo nho (TUNNELWATCH vong 2, ngoai le enable thu ba)"
+for e in prod staging; do
+  if [ -f "$TN_ETC/$e.env" ] && [ -d "$TN_VAR/$e/logs" ]; then
+    run systemctl enable --now "truenest-memwatch@$e.timer"
+  else
+    echo "   $e: chua co $e.env hoac thu muc logs -> khong bat truenest-memwatch@$e.timer"
   fi
 done
 
