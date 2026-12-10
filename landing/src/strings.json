@@ -8,7 +8,7 @@
     "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a smart rental portfolio management system, Daisy makes your work more professional every day."
   },
   "idx.003": {
-    "en": "<b>English is coming soon.</b> The agent app is in Vietnamese for now, so the screens on this page show the Vietnamese app."
+    "en": "<b>The agent app now speaks English.</b> Switch it in Settings › Language. The screens and chats on this page are shown in English."
   },
   "idx.004": {
     "vi": "Chat với <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy trên Telegram",
@@ -774,7 +774,7 @@
   },
   "hd.019": {
     "vi": "Ứng dụng dành cho môi giới hiện chỉ có tiếng Việt; bản tiếng Anh đang được phát triển. Daisy soạn bài đăng bằng 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga (tiếng Trung, Hàn và Nga thuộc gói Premium). Trang giới thiệu căn gửi khách và Ember cũng hỗ trợ đủ 5 ngôn ngữ này.",
-    "en": "The agent app is in Vietnamese for now; English is coming soon. Daisy writes posts in 5 languages: Vietnamese, English, Chinese, Korean, Russian (Chinese, Korean and Russian are on Premium). Home pages for clients and Ember come in those 5 languages."
+    "en": "The agent app is available in English and Vietnamese. Daisy writes posts in 5 languages: Vietnamese, English, Chinese, Korean, Russian (Chinese, Korean and Russian are on Premium). Home pages for clients and Ember come in those 5 languages."
   },
   "hd.020": {
     "vi": "Dành cho môi giới",

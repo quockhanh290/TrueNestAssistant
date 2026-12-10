@@ -13,6 +13,8 @@ V8, LAND, B, VN = R.V8, R.LAND, R.B, R.VN
 W, H, OW = 390, 820, 540
 OUT = V8 / 'shots_dash'; OUT.mkdir(exist_ok=True)
 scheme = os.environ.get('DASH_SCHEMES', 'light')
+LANG = os.environ.get('DASH_LANG', 'vi')   # LANDING-EN 10/12: DASH_LANG=en chup mini app tieng Anh (ghi ten <khoa>-en)
+LSFX = '-en' if LANG == 'en' else ''
 NOW = dt.datetime(2026, 12, 2, 10, 0, tzinfo=VN); TS = NOW.timestamp()
 R.FAKE = TS - (R._real() - R._t0)
 # LANDAUDIT 10/12: seed_demo dung datetime.now() (dong ho that), con may chu dung time.time() da gia 02/12 -> deal 'o tuong lai' -> Hoa hong 0 d.
@@ -31,7 +33,7 @@ assert 'viewportStableHeight:%d' % H in FAKE_TG
 def save(png, name):
     im = Image.open(io.BytesIO(png)).convert('RGB')
     im = im.resize((OW, round(OW * im.height / im.width)), Image.LANCZOS)
-    fn = OUT / (name + ('-toi' if scheme == 'dark' else '') + '.jpg'); im.save(fn, 'JPEG', quality=78); print('ok', fn.name, im.size)
+    fn = OUT / (name + LSFX + ('-toi' if scheme == 'dark' else '') + '.jpg'); im.save(fn, 'JPEG', quality=78); print('ok', fn.name, im.size)
     return im.size
 
 
@@ -39,16 +41,17 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     cx = br.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, device_scale_factor=OW / W, color_scheme=scheme)
     body = FAKE_TG.replace('%SCHEME%', scheme)
+    cx.add_init_script("localStorage.setItem('tn3.lang','%s')" % LANG)
     cx.route('**/telegram-web-app.js', lambda rt: rt.fulfill(status=200, content_type='application/javascript', body=body))
     pg = cx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.clock.install(time=dt.datetime.fromtimestamp(R.time.time(), VN))
     q = '?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0' % B
     pg.goto(BASE + '/v3/dashboard' + q, wait_until='domcontentloaded'); pg.wait_for_timeout(3500)
     txt = pg.inner_text('body'); print(scheme, txt[:1500].replace('\n', ' | '))
-    assert 'Dashboard' in txt or 'Hôm nay' in txt, txt[:600]
+    assert 'Dashboard' in txt or 'Hôm nay' in txt or 'Today' in txt, txt[:600]
     save(pg.screenshot(type='png'), 'dash')
     full = save(pg.screenshot(type='png', full_page=True), 'dash-full')
     assert not errs, errs; cx.close(); br.close()
 if scheme == 'light':
-    (OUT / 'real.json').write_text(json.dumps({'text': txt, 'full_size': full}, ensure_ascii=False, indent=1), encoding='utf-8')
+    (OUT / ('real' + LSFX + '.json')).write_text(json.dumps({'text': txt, 'full_size': full}, ensure_ascii=False, indent=1), encoding='utf-8')
 print('xong')

@@ -412,9 +412,19 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   LSCR['m2-sent'] = function () { return shot2('m2-sent'); };
   LSCR['m4s-list'] = function () { return shot2('m4s-list'); };    // 06/12: danh sach Lich xem (hien can se xem)
   ["m5s-detail", "m5s-form", "m5s-done", "b4-detail", "b4-sheet", "b4-done", "m3d-pick", "m3d-done", "m5x-post", "m5x-board", "m5x-picked", "m5x-open", "mg-listings", "mg-listings-detail", "mg-clients", "mg-clients-detail"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
-  ["dash", "sl-list", "sl-list-en", "sl-book", "sl-book-en", "kh-request", "kh-offers", "kh-compare", "kh-home", "kh-offers-picked", "kh-schedule0", "kh-schedule1", "kh-schedule", "kh-booked", "kh-me", "kh-debrief", "kh-kept", "kh-request-en", "kh-offers-en", "kh-compare-en", "kh-home-en", "kh-offers-picked-en", "kh-schedule0-en", "kh-schedule1-en", "kh-schedule-en", "kh-booked-en", "kh-me-en", "kh-debrief-en", "kh-kept-en"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
+  ["dash", "dash-en", "sl-list", "sl-list-en", "sl-book", "sl-book-en", "kh-request", "kh-offers", "kh-compare", "kh-home", "kh-offers-picked", "kh-schedule0", "kh-schedule1", "kh-schedule", "kh-booked", "kh-me", "kh-debrief", "kh-kept", "kh-request-en", "kh-offers-en", "kh-compare-en", "kh-home-en", "kh-offers-picked-en", "kh-schedule0-en", "kh-schedule1-en", "kh-schedule-en", "kh-booked-en", "kh-me-en", "kh-debrief-en", "kh-kept-en"].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
   /* LANDAUDIT 3 (Khanh 10/12): man Yeu cau dai lien, tu cuon tu phan nhap thong tin xuong o tim + ban do ghim (o ban do minh hoa) */
   [['kh-request', 1566, 14], ['kh-request-en', 1656, 15]].forEach(function (a) { LSCR[a[0]] = function () { return '<div class="tall" style="--n:' + a[1] + ';transition-duration:' + a[2] + 's;transition-delay:.8s">' + shot2(a[0]).replace(/shot2/g, 'shot3') + '</div>'; }; });
+  ["m2-clients", "m2-review", "m2-sent", "m4s-list", "m5s-detail", "m5s-form", "m5s-done", "b4-detail", "b4-sheet", "b4-done", "m3d-pick", "m3d-done", "m5x-post", "m5x-board", "m5x-picked", "m5x-open", "mg-listings", "mg-listings-detail", "mg-clients", "mg-clients-detail"].forEach(function (n) { LSCR[n + '-en'] = function () { return shot2(n + '-en'); }; });
+  LSCR['m1-detail-en'] = LSCR['m2-detail-en'] = function () { return shot2('mg-listings-detail-en'); };
+  LSCR['m2-picker-en'] = function () {   /* hop chon cuoc tro chuyen cua Telegram, ban English */
+    var c = [['Emma Wilson', 'last seen recently'], ['Liu Wei', 'online'], ['Anna Novak', 'last seen yesterday']];
+    return shot2('m2-review-en') + '<div class="tgdim"></div><div class="tgp"><i class="tgg"></i><b class="tgt">Choose a chat</b>' +
+      '<div class="tgs">' + I('srch', 16) + 'Search</div>' + c.map(function (x, i) {
+        return '<div class="tgc' + (i ? '' : ' on') + '"><span class="av">' + x[0].charAt(0) + '</span><div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>' +
+          (i ? '' : '<span class="tgk">' + I('chk', 14) + '</span>') + '</div>';
+      }).join('') + '<div class="tgsend">Send</div></div>';
+  };
   LSCR['m5x-ha'] = function () { return "<div class=\"dm-msgs hachat\"><div class=\"dm-in\"><div class=\"dm-g in\"><div class=\"dm-m in\">C\u0103n Villa 4PN \u00b7 Tr\u01b0\u1eddng Sa, Ng\u0169 H\u00e0nh S\u01a1n c\u1ee7a m\u00ecnh \u0111\u00e3 \u0111\u01b0\u1ee3c m\u00f4i gi\u1edbi x\u00e1c nh\u1eadn cho kh\u00e1ch. Li\u00ean h\u1ec7: Nguy\u1ec5n H\u1ea3i Y\u1ebfn \u00b7 @demo_mg_yen \u00b7 0900000101. Hoa h\u1ed3ng hai b\u00ean t\u1ef1 tho\u1ea3 thu\u1eadn \u1ea1.<span class=\"dm-t\">09:42</span></div><div class=\"dm-kb\"><div class=\"dm-kr\"><span>M\u1edf trong app</span></div></div></div></div></div>"; };
   LSCR['m2-picker'] = function () {
     var c = [['Emma Wilson', 'last seen recently'], ['Liu Wei', 'online'], ['Anna Novak', 'last seen yesterday']];
@@ -482,7 +492,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
     if (s.k === 'msg') {
       var m = h('div', 'dm-m ' + (s.d === 'me' ? 'out' : 'in') + (anim ? ' dm-pop' : ''));
       var html = '';
-      if (s.fwd) html += '<div class="dm-fwd">Chuyển tiếp từ<br><b>' + esc(s.fwd) + '</b></div>';
+      if (s.fwd) html += '<div class="dm-fwd">' + (this.sc.lang === 'en' ? 'Forwarded from' : 'Chuyển tiếp từ') + '<br><b>' + esc(s.fwd) + '</b></div>';
       if (s.photo) html += '<img loading="lazy" decoding="async" src="' + s.photo + '" alt="" width="420" height="315">';
       html += (s.html || esc(s.text)).replace(/https:\/\/\S+/g, function (u) { return '<span class="dm-lk">' + u + '</span>'; }) + '<span class="dm-t">09:41</span>';
       m.innerHTML = html;
@@ -498,7 +508,8 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       if (last) [].forEach.call(last.querySelectorAll('span'), function (b) { if (b.textContent === s.t) b.className = 'on'; });
     } else if (s.k === 'app' && s.scr) {
       this.bA.textContent = s.tab || 'Mini app';   /* vd Trang khach nhan */
-      this.app.innerHTML = '<div class="scr">' + LSCR[s.scr]() + '</div>';
+      var sk = s.scr; if (this.sc.lang === 'en' && LSCR[sk + '-en']) sk += '-en';   /* LANDING-EN: ban English dung anh man English */
+      this.app.innerHTML = '<div class="scr">' + LSCR[sk]() + '</div>';
       var tl = this.app.querySelector('.tall');
       if (tl) { if (anim) setTimeout(function () { tl.classList.add('go'); }, 900); else { tl.style.transition = 'none'; tl.classList.add('go'); } }
     } else if (s.k === 'app' && s.bar) {
