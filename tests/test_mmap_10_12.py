@@ -32,9 +32,29 @@ def _block(raw, name):
 
 def _three_homes(w):
     # two homes in ward An Hai, one in Hai Chau; street, building and house number are in the post and must never show
-    w.add("L1", P, district="Sơn Trà", ward="An Hải", street="Bạch Đằng", building_name="Secret Tower")
-    w.add("L2", P, district="Sơn Trà", ward="An Hải", street="Bạch Đằng", building_name="Secret Tower")
-    w.add("L3", P, district="Hải Châu", ward="Hải Châu", street="Bạch Đằng", building_name="Secret Tower")
+    # no street here: these homes are placed by their ward (radius 1000 m); the street-placed homes are in _street_homes
+    w.add("L1", P, district="Sơn Trà", ward="An Hải", street="", building_name="Secret Tower")
+    w.add("L2", P, district="Sơn Trà", ward="An Hải", street="", building_name="Secret Tower")
+    w.add("L3", P, district="Hải Châu", ward="Hải Châu", street="", building_name="Secret Tower")
+
+
+def _street_homes(w):
+    # three homes on a street the catalogue knows; the street, the building and the house number are in the post
+    for lid in ("S1", "S2", "S3"):
+        w.add(lid, P, district="Hải Châu", ward="Hải Châu", street="Bạch Đằng", building_name="Secret Tower")
+
+
+def _street_centre():
+    from geo import map_geo
+    target = map_geo.resolve_map_target({"district": "Hải Châu", "ward": "Hải Châu", "street": "Bạch Đằng"})
+    assert target and target["level"] == "street", target
+    return target["lat"], target["lon"]
+
+
+def _dist_m(a, b):
+    import math
+    x = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2))
+    return 6371000.0 * math.hypot(x, math.radians(b[0] - a[0]))
 
 
 def _map_panel(raw):
@@ -78,8 +98,8 @@ def test_map_data_has_one_ward_level_circle_per_home_and_no_street_or_building(a
 @pytest.mark.timeout(120)
 def test_a_home_with_no_ward_centre_gets_no_circle_and_no_ward_at_all_means_no_map(app, keys):
     w = app.world
-    w.add("L1", P, district="Hải Châu", ward="Hải Châu")
-    w.add("L2", P, district="Hải Châu", ward="Thạch Thang")      # an old ward name the catalogue does not know
+    w.add("L1", P, district="Hải Châu", ward="Hải Châu", street="")
+    w.add("L2", P, district="Hải Châu", ward="Thạch Thang", street="")      # an old ward name the catalogue does not know
     slug = open_page(app, P)
     homes = _block(app.m(slug)[2], "data")
     assert [h["id"] for h in homes] == ["L1"]
@@ -418,3 +438,63 @@ def test_static_map_tab_390px_screenshots(app, keys, scheme):
     info, _calls = _browser(app, slug, _handler({"mode": "static"}, dark=scheme == "dark"), 20000, scheme=scheme,
                             shots=folder / ("m-map-static-390-%s.png" % scheme))
     assert info["pins"] == len(wards)
+
+
+# ------------------------------------------------------------------ Khanh 10/12: a home with a street is placed by the street
+def _street_json(app, slug):
+    return {h["id"]: h for h in _block(app.m(slug)[2], "data")}
+
+
+def _min_dist_to_street(homes):
+    centre = _street_centre()
+    return min(_dist_m(centre, (h["lat"], h["lng"])) for h in homes.values())
+
+
+@pytest.mark.timeout(120)
+def test_street_homes_are_shifted_150_to_250m_from_the_street_midpoint_with_a_500m_circle(app, keys):
+    _street_homes(app.world)
+    slug = open_page(app, P)
+    raw = app.m(slug)[2]
+    homes = _street_json(app, slug)
+    assert set(homes) == {"S1", "S2", "S3"}
+    centre = _street_centre()
+    for h in homes.values():
+        assert h["r"] == 500, "a home placed by its street gets a 500 m circle"
+        d = _dist_m(centre, (h["lat"], h["lng"]))
+        assert 150 <= d <= 340, "centre is shifted off the street midpoint (150-250 m, plus the 3-decimal rounding): %.0f m" % d
+        for v in (h["lat"], h["lng"]):
+            assert round(v, 3) == v, "coordinates leave the server rounded to 3 decimals"
+    assert _min_dist_to_street(homes) >= 150, "no circle may be centred on the street midpoint (Khanh 10/12)"
+    again = _street_json(app, slug)
+    assert {k: (v["lat"], v["lng"]) for k, v in again.items()} == {k: (v["lat"], v["lng"]) for k, v in homes.items()}, \
+        "the shift is fixed per home id: a reload never moves a circle"
+    for secret in ("Bạch Đằng", "Bach Dang", "bach dang", "Secret Tower", "secret tower", "12 Bạch"):
+        assert secret not in raw, "the whole /m/ page must not show %r (street, building)" % secret
+
+
+@pytest.mark.timeout(120)
+def test_the_street_shift_test_has_teeth_a_zero_shift_puts_a_circle_on_the_street(app, keys, monkeypatch):
+    import broker_page
+    monkeypatch.setattr(broker_page, "STREET_OFFSET_MIN_M", 0)
+    monkeypatch.setattr(broker_page, "STREET_OFFSET_SPAN_M", 0)
+    _street_homes(app.world)
+    slug = open_page(app, P)
+    assert _min_dist_to_street(_street_json(app, slug)) < 150, "with no shift the 150 m check above must be the one that fails"
+
+
+@pytest.mark.timeout(120)
+def test_a_street_and_a_ward_only_home_mix_and_the_static_pins_use_the_shifted_points(app, keys, monkeypatch):
+    from geo import map_google
+    seen = {}
+    real = map_google.area_map
+    monkeypatch.setattr(map_google, "area_map", lambda points, **kw: seen.setdefault("pts", list(points)) and real(points, **kw))
+    w = app.world
+    w.add("S1", P, district="Hải Châu", ward="Hải Châu", street="Bạch Đằng")
+    w.add("W1", P, district="Sơn Trà", ward="An Hải", street="")
+    slug = open_page(app, P)
+    homes = _street_json(app, slug)
+    assert homes["S1"]["r"] == 500 and homes["W1"]["r"] == 1000
+    order = [h for h in _block(app.m(slug)[2], "data")]
+    pts = dict(zip([h["id"] for h in order], seen["pts"]))
+    assert pts["S1"] == (homes["S1"]["lat"], homes["S1"]["lng"]), "the static pin sits at the shifted point of its circle"
+    assert pts["W1"] == (16.07, 108.236), "a ward-placed home keeps the ward centre on the static map"

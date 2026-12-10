@@ -6,6 +6,7 @@ Every sentence comes from broker_page_copy.TABLE (one table). Nothing here reads
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -306,16 +307,43 @@ def _og(page, broker, items, sections, lang):
     return share._og_meta({"title": title, "description": desc, "image": image})
 
 
-MAP_RADIUS_M = 1000          # MMAP 10/12: = geo.map_geo.LEVEL_RADIUS_M["ward"], the smallest circle D34 allows on /m/
+MAP_RADIUS_M = 1000          # MMAP 10/12: a home placed by its WARD (= geo.map_geo.LEVEL_RADIUS_M["ward"])
+MAP_STREET_RADIUS_M = 500    # MMAP 10/12 (Khanh 10/12, replaces D34 for /m/ only): a home placed by its STREET
+STREET_OFFSET_MIN_M = 150    # the circle centre is moved 150-250 m from the street midpoint, fixed per home id
+STREET_OFFSET_SPAN_M = 100
 MAP_RING_BASE_M = 120        # homes sharing one ward centre sit on a ring around it: 120 m + 25 m per home, at most 450 m
 MAP_RING_STEP_M = 25
 MAP_RING_MAX_M = 450
 
 
-def _ward_spots(items):
-    """MMAP 10/12 + KHOREVIEW2 D34: [(item, lat, lon)] for the homes that have a WARD centre (rounded to 3 decimals by
-    map_geo). The target is resolved from district/ward only, so a street, a building or a house number can never move a
-    point; anything above ward level is refused again here. A home with no ward centre has no circle (it stays in the list)."""
+def _dist_m(a, b):
+    x = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2))
+    return 6371000.0 * math.hypot(x, math.radians(b[0] - a[0]))
+
+
+def _street_offset_point(item_id, lat, lon):
+    """MMAP 10/12 (Khanh 10/12): the circle centre of a home placed by its street. A fixed distance (150-250 m) and angle
+    derived from the home id (sha256), so a reload never moves it and no home sits on the street midpoint. The point is
+    rounded to 3 decimals (about 110 m) before it leaves the server; if the rounding pulled it under the minimum distance
+    it is pushed out 40 m at a time (still the same every time)."""
+    h = hashlib.sha256(("mmap:%s" % item_id).encode("utf-8")).digest()
+    angle = int.from_bytes(h[:4], "big") / 2 ** 32 * 2 * math.pi
+    dist = STREET_OFFSET_MIN_M + int.from_bytes(h[4:8], "big") / 2 ** 32 * STREET_OFFSET_SPAN_M
+    point = (lat, lon)
+    for _ in range(10):
+        point = (round(lat + dist * math.cos(angle) / 111320.0, 3),
+                 round(lon + dist * math.sin(angle) / (111320.0 * math.cos(math.radians(lat))), 3))
+        if STREET_OFFSET_MIN_M <= 0 or _dist_m((lat, lon), point) >= STREET_OFFSET_MIN_M:
+            break
+        dist += 40
+    return point
+
+
+def _map_spots(items):
+    """MMAP 10/12: [{item, lat, lon, mode}] per home that can be put on the map. Khanh 10/12 (replaces KHOREVIEW2 D34 on
+    /m/): a home with a street that the catalogue knows is placed by the STREET midpoint (mode "street"); any other home with
+    a ward centre by the WARD (mode "ward", D34 as before). The target is resolved from district / ward / street only: a
+    building name or a house number can never move a point. A home with neither has no circle (it stays in the list)."""
     try:
         from geo import map_geo
         catalog = map_geo.load_catalog()
@@ -325,39 +353,44 @@ def _ward_spots(items):
     for item in items:
         p = item.get("parsed") or {}
         try:
-            target = map_geo.resolve_map_target({k: p.get(k) for k in ("district", "ward", "city", "guessed_fields")}, catalog=catalog)
+            target = map_geo.resolve_map_target({k: p.get(k) for k in ("district", "ward", "city", "guessed_fields", "street")},
+                                                catalog=catalog)
         except Exception:
             target = None
-        if target and target.get("level") == "ward":
-            out.append((item, float(target["lat"]), float(target["lon"])))
+        if target and target.get("level") in ("street", "ward"):
+            out.append({"item": item, "lat": float(target["lat"]), "lon": float(target["lon"]), "mode": target["level"]})
     return out
 
 
-def _ring_points(spots):
-    """[(lat, lon)] per spot: homes of the same ward are laid on a ring around the ward centre (first at the north, then
-    clockwise, in the page's list order) so their circles do not sit exactly on top of one another; a lone home keeps the centre."""
+def _map_points(spots):
+    """[(lat, lon)] where each circle is drawn. Street mode: the id-fixed offset point. Ward mode: homes of the same ward
+    are laid on a ring around the ward centre (first at the north, then clockwise, in the page's list order) so their
+    circles do not sit exactly on top of one another; a lone home keeps the centre."""
+    out = [None] * len(spots)
     groups = {}
-    for i, (_item, lat, lon) in enumerate(spots):
-        groups.setdefault((lat, lon), []).append(i)
-    out = [(lat, lon) for _item, lat, lon in spots]
+    for i, s in enumerate(spots):
+        if s["mode"] == "street":
+            out[i] = _street_offset_point(s["item"]["id"], s["lat"], s["lon"])
+        else:
+            groups.setdefault((s["lat"], s["lon"]), []).append(i)
     for (lat, lon), members in groups.items():
         n = len(members)
-        if n < 2:
-            continue
-        ring = min(MAP_RING_MAX_M, MAP_RING_BASE_M + MAP_RING_STEP_M * n)
+        ring = min(MAP_RING_MAX_M, MAP_RING_BASE_M + MAP_RING_STEP_M * n) if n > 1 else 0
         for k, i in enumerate(members):
             bearing = 2 * math.pi * k / n
             out[i] = (round(lat + ring * math.cos(bearing) / 111320.0, 5),
-                      round(lon + ring * math.sin(bearing) / (111320.0 * math.cos(math.radians(lat))), 5))
+                      round(lon + ring * math.sin(bearing) / (111320.0 * math.cos(math.radians(lat))), 5)) if ring else (lat, lon)
     return out
 
 
-def _static_map_html(spots, slug, lang):
-    """The static map (phương án A) with a numbered pin per home at the ward centre, spread like the /s/ many-homes map.
-    "" when the signed URLs cannot be made (no keys)."""
+def _static_map_html(spots, points, slug, lang):
+    """The static map (phương án A): a numbered pin per home at the SAME position as its circle (street homes at the
+    shifted point; ward homes at the ward centre, spread like the /s/ many-homes map). "" when the signed URLs cannot be
+    made (no keys)."""
     from geo import map_google
+    base = [points[i] if s["mode"] == "street" else (s["lat"], s["lon"]) for i, s in enumerate(spots)]
     try:
-        built = map_google.area_map([(lat, lon) for _i, lat, lon in spots], lang=lang)
+        built = map_google.area_map(base, lang=lang)
     except Exception:
         built = None
     if not built:
@@ -365,9 +398,9 @@ def _static_map_html(spots, slug, lang):
     suffix = "?lang=en" if lang == "en" else ""
     pins = "".join(
         '<a class="kb-pin" href="/m/%s/%s%s" data-pin="%s" style="left:%s%%;top:%s%%;--dx:%spx;--dy:%spx" aria-label="%s">%d</a>'
-        % (esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, esc(item["id"]), left, top, dx, dy,
-           esc(_title(item, lang)), n)
-        for n, ((item, _la, _lo), (left, top, dx, dy)) in enumerate(zip(spots, share._spread_pins(built["spots"])), 1))
+        % (esc(quote(slug, safe="")), esc(quote(s["item"]["id"], safe=":")), suffix, esc(s["item"]["id"]), left, top, dx, dy,
+           esc(_title(s["item"], lang)), n)
+        for n, (s, (left, top, dx, dy)) in enumerate(zip(spots, share._spread_pins(built["spots"])), 1))
     alt = esc(_t("M3", lang))
     return ('<div class="kb-map" data-mapimg><img class="kb-lt" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">'
             '<img class="kb-dk" src="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer">%s</div>'
@@ -376,21 +409,23 @@ def _static_map_html(spots, slug, lang):
 
 
 def _map_block_html(items, slug, lang):
-    """MMAP 10/12 (Khanh chose plan B): the Map tab. ONE circle per home (radius = ward level, D34) on a Google Maps JS map
-    that m-map.js builds only when the tab is opened and the server allows it (/api/m/<slug>/mapmode); the signed static map
-    with a numbered pin per home is the fallback (quota spent, no key, error, > 8 s). No ward centre at all -> no map."""
-    spots = _ward_spots(items)
+    """MMAP 10/12 (Khanh chose plan B): the Map tab. ONE circle per home on a Google Maps JS map that m-map.js builds only
+    when the tab is opened and the server allows it (/api/m/<slug>/mapmode): radius 500 m for a home placed by its street
+    (centre shifted 150-250 m from the street midpoint), 1000 m for one placed by its ward. No street name ever goes out.
+    The signed static map with a numbered pin per home is the fallback (quota spent, no key, error, > 8 s). No home with a
+    centre at all -> no map."""
+    spots = _map_spots(items)
     if not spots:
         return ""
-    points = _ring_points(spots)
+    points = _map_points(spots)
     suffix = "?lang=en" if lang == "en" else ""
-    homes = [{"id": item["id"], "lat": lat, "lng": lon, "r": MAP_RADIUS_M,
-              "href": "/m/%s/%s%s" % (quote(slug, safe=""), quote(item["id"], safe=":"), suffix),
-              "title": _title(item, lang), "price": _price_text(item["price"], lang), "area": item["area"],
-              "photo": item["photos"][0] if item["photos"] else ""}
-             for (item, _la, _lo), (lat, lon) in zip(spots, points)]
+    homes = [{"id": s["item"]["id"], "lat": lat, "lng": lon, "r": MAP_STREET_RADIUS_M if s["mode"] == "street" else MAP_RADIUS_M,
+              "href": "/m/%s/%s%s" % (quote(slug, safe=""), quote(s["item"]["id"], safe=":"), suffix),
+              "title": _title(s["item"], lang), "price": _price_text(s["item"]["price"], lang), "area": s["item"]["area"],
+              "photo": s["item"]["photos"][0] if s["item"]["photos"] else ""}
+             for s, (lat, lon) in zip(spots, points)]
     data = json.dumps(homes, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026")
-    fallback = _static_map_html(spots, slug, lang) or '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
+    fallback = _static_map_html(spots, points, slug, lang) or '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
     return ('<div class="kb-gm" data-gmap data-radius="%d" data-m7="%s" data-m9="%s" data-m10="%s" data-note="%s">'
             '<p class="kb-load" data-gmap-load>%s</p><script type="application/json" data-gmap-data>%s</script>'
             '<template data-gmap-static>%s</template></div>'
