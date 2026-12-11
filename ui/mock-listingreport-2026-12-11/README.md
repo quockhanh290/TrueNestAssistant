@@ -97,7 +97,7 @@ Gợi ý 2 và 3 cần tín hiệu nguồn ở trên; chưa có nguồn thì ch�
 | Ô số | Đã gửi «8» khách, 2 chưa xem · Lượt xem «32» 6/8 khách đã xem · Liên hệ «5» từ 4 khách · Lịch xem «2» 1 buổi sắp tới · Chốt thuê «1» deal · Từ TrueNest «3» trên 8 khách đã gửi; góc phải «30 ngày qua»; chân «Xem chi tiết» |
 | Liên hệ theo kênh | tiêu đề + «5 lượt · 4 khách»; dòng: Zalo · Gọi · Telegram · WhatsApp, xếp nhiều xuống ít |
 | Màn chi tiết | Lượt xem theo ngày; ô số: lượt xem · khách xem · lượt liên hệ |
-| Màn chi tiết: từng khách | Từng khách (N); dòng «Gửi 02/12 · xem 3 lần · Telegram»; nhãn Chưa xem / Đã xem / Đã liên hệ / Xem 14/12 / Đã chốt; huy hiệu «TrueNest» |
+| Màn chi tiết: từng khách | Từng khách (N); dòng «Gửi 02/12 · xem 3 lần · Telegram»; nhãn Chưa xem / Đã xem / Đã liên hệ / Xem 14/12 / Đã chốt; khách TrueNest giới thiệu: logo TrueNest 16 px cạnh tên, không ghi chữ (Khanh 11/12) |
 | Mục mới | Gợi ý cho bạn · Nguồn lượt xem · Lượt xem theo ngày |
 | Nguồn | Zalo · Facebook · Telegram · WhatsApp · Trang cá nhân · Không rõ; dòng: «14 xem · 3 liên hệ», «9 xem · chưa liên hệ» |
 | Gợi ý | ba câu ở mục «Tư vấn cho môi giới» trên |

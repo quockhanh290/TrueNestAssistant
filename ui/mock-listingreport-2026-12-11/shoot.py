@@ -81,7 +81,12 @@ JS = r"""
       ['Trần Quốc Bảo', false, 'Gửi 07/12 · xem 1 lần', 'Đã xem', ''],
       ['Minh Hoàng', false, 'Gửi 08/12', 'Chưa xem', ''],
       ['Anna Petrova', false, 'Gửi 10/12', 'Chưa xem', '']];
-    const list = '<div class="lr-cl">' + cl.map(c => '<a href="#">' + UI.avatar(c[0], 40) + '<span class="b"><b>' + c[0] + (c[1] ? '<span class="lr-tnb">TrueNest</span>' : '') + '</b><small>' + c[2] + '</small></span>' +
+    /* logo that (landing/static/favicon.svg), mau qua token; aria-label thay chu TrueNest */
+    const LOGO = '<svg class="lr-logo" viewBox="0 0 64 64" role="img" aria-label="Khách TrueNest giới thiệu"><rect width="64" height="64" rx="16" fill="var(--b-primary)"/>' +
+      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-on-primary)" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 22 L32 8 L52 22" stroke-width="5.5"/><path d="M14.1 32.5 Q32 37.5 49.9 32.5" stroke-width="4.5"/>' +
+      '<path d="M16.2 43 Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path d="M18.3 53.5 Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg>';
+    const list = '<div class="lr-cl">' + cl.map(c => '<a href="#">' + UI.avatar(c[0], 40) + '<span class="b"><b>' + c[0] + (c[1] ? LOGO : '') + '</b><small>' + c[2] + '</small></span>' +
       '<span class="r"><span class="lr-st ' + c[4] + '">' + c[3] + '</span></span>' + ic('chevron', 16) + '</a>').join('') + '</div>';
     det.innerHTML = '<div class="lr-head">' + (img ? '<img src="' + img + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(title) + '</b>' +
       '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">' + UI.esc(price) + ' /tháng</small></span></div>' +

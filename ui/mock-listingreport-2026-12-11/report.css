@@ -105,3 +105,4 @@
 .lr-ck .lr-bar{grid-column:auto;margin:0}
 .lr-ck b{font:600 16px/20px var(--f-num);font-variant-numeric:tabular-nums;text-align:right;color:var(--b-ink)}
 .lr-head + .v3-seg{margin:14px 0 12px}
+.lr-logo{width:16px;height:16px;margin-left:6px;vertical-align:-2px;flex:none}
