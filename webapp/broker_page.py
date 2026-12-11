@@ -248,16 +248,14 @@ def _city_name(broker, lang):
     return city["name_vi" if lang == "vi" else "name_en"]
 
 
-def _trust_html(broker_id, lang):
+def _trust_parts(broker_id, lang):
+    """Spec 5.5, đặt lại theo mẫu 34 (Khanh 10/12/2026, MAVALEFT): (dấu tích cạnh tên khi số đã xác minh, «N căn đã cho thuê»
+    cuối dòng số liệu khi có deal nguồn TrueNest). Vế nào không có thì ẩn vế đó."""
     t = bp.trust(broker_id)
-    parts = []
-    if t["verified"]:
-        parts.append(_t("K3", lang))
-    if t["rented_n"] > 0:
-        parts.append(_t("K4", lang, n=t["rented_n"]))
-    if not parts:
-        return ""
-    return '<span class="kh-trust" data-trust>%s%s</span>' % (svg("check", 13), esc(" · ".join(parts)))
+    tick = ('<span class="mf-tick" data-verified role="img" aria-label="%s" title="%s">%s</span>'
+            % (esc(_t("K3", lang)), esc(_t("K3", lang)), svg("check", 14))) if t["verified"] else ""
+    rented = (' · <span data-rented>%s</span>' % esc(_t("K4", lang, n=t["rented_n"]))) if t["rented_n"] > 0 else ""
+    return tick, rented
 
 
 def _contact_channels(broker, lang):
@@ -274,12 +272,11 @@ def _contact_channels(broker, lang):
 
 
 def _contacts_html(broker, lang):
-    """MPROFILE 10/12 (Khanh): no contact row in the header. A round floating button (56 px, bottom right; the /m/ page
-    is the one exception to the no-FAB rule, Khanh 10/12/2026) opens a bottom sheet (F2): one row per channel with the
-    S3 logo badge. m.js opens/closes it (tap the backdrop, swipe down, Esc)."""
+    """MAVALEFT 10/12 (Khanh, V2): (nút «Liên hệ» viền nhạt cùng hàng tên trong đầu trang; bảng trượt F2 chọn kênh). Bỏ hẳn nút nổi.
+    Bảng: mỗi kênh một dòng có huy hiệu logo S3. m.js mở/đóng (chạm nền, vuốt xuống, Esc). Không kênh nào: ("", "")."""
     chans = _contact_channels(broker, lang)
     if not chans:
-        return ""
+        return "", ""
     title = _t("K44", lang)
     rows = "".join(
         '<a class="mf-sh__r" data-ch="%s" href="%s"%s>%s<span class="mf-sh__l">%s</span><span class="mf-sh__go">%s</span></a>'
@@ -287,13 +284,13 @@ def _contacts_html(broker, lang):
            '<span class="mf-sh__call">%s</span>' % svg("phone", 20) if ch == "call" else svg(ch, 24),
            esc(label), svg("chevron", 18))
         for ch, href, label in chans)
-    fab = ('<button type="button" class="mf-fab" data-contact-open aria-label="%s" aria-haspopup="dialog" aria-expanded="false"'
-           ' aria-controls="mf-contact">%s</button>' % (esc(title), svg("messageCircle", 26)))
+    button = ('<button type="button" class="tn-btn mf-contact" data-contact-open aria-haspopup="dialog" aria-expanded="false"'
+              ' aria-controls="mf-contact">%s<span>%s</span></button>' % (svg("messageCircle", 18), esc(title)))
     sheet = ('<div class="m-sheet mf-sh" id="mf-contact" data-contact-sheet hidden role="dialog" aria-modal="true"'
              ' aria-labelledby="mf-contact-t"><div class="m-sheet__box mf-sh__box" data-contact-box>'
              '<div class="mf-sh__grab" aria-hidden="true"></div><h2 id="mf-contact-t">%s</h2><div class="mf-sh__rows">%s</div>'
              '</div></div>' % (esc(title), rows))
-    return fab + sheet
+    return button, sheet
 
 
 def _avatar(page, name, size):
@@ -332,10 +329,11 @@ def _lang_button(lang):
             % (other, esc(_t("K1a", lang)), svg("globe", 15), "EN" if lang == "en" else "VI", svg("chevron", 13)))
 
 
-def _header_html(page, broker, n_shown, n_areas, lang):
-    """MPROFILE 10/12 (Khanh duyệt): profile header. Cover 130 px (the broker's cover_url, else the default C4: roof
-    pattern + TrueNest logo), avatar 92 px over the cover edge, name, «{n} căn · {k} khu vực», the trust line (spec 5.5),
-    bio, «Môi giới · {city}». No «Thông tin» block, no contact row (the floating button replaces it).
+def _header_html(page, broker, n_shown, n_areas, lang, contact_btn=""):
+    """MPROFILE 10/12 (Khanh duyệt) + MAVALEFT 10/12: profile header. Cover 130 px (the broker's cover_url, else the default
+    C4: roof pattern + TrueNest logo); the avatar 92 px on the LEFT over the cover edge; a row with name + the verified tick
+    and, on the right, a small outlined «Liên hệ» button that opens the channel sheet (Khanh chọn V2); «{n} căn · {k} khu vực · N căn đã cho thuê» (spec 5.5
+    parts, each hidden when absent); bio; «Môi giới · {city}». No «Thông tin» block, no floating button.
     data-kho-head keeps h1 = default cover, h2 = the broker's own cover."""
     name = (broker.get("display_name") or broker.get("name") or "").strip()
     own = bool(page["cover_url"])
@@ -346,10 +344,12 @@ def _header_html(page, broker, n_shown, n_areas, lang):
     else:
         cover = ('<div class="mf-cover mf-cover--c4" data-cover="default">%s<span class="mf-brand">%s<b>TrueNest</b></span>%s</div>'
                  % (ROOF_SVG, LOGO_SVG, _lang_button(lang)))
-    return ('<header class="kh mf" data-kho-head="%s">%s<div class="mf-id">%s<h1 class="v3-h1 mf-name">%s</h1>'
-            '<p class="mf-stats">%s</p>%s%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
-            % ("h2" if own else "h1", cover, _avatar(page, name, 92), esc(name), esc(_count_text(n_shown, n_areas, lang)),
-               _trust_html(page["broker_id"], lang), ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
+    tick, rented = _trust_parts(page["broker_id"], lang)
+    return ('<header class="kh mf" data-kho-head="%s">%s<div class="mf-id">%s'
+            '<div class="mf-nrow"><h1 class="v3-h1 mf-name"><span class="mf-name__t">%s</span>%s</h1>%s</div>'
+            '<p class="mf-stats">%s%s</p>%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
+            % ("h2" if own else "h1", cover, _avatar(page, name, 92), esc(name), tick, contact_btn,
+               esc(_count_text(n_shown, n_areas, lang)), rented, ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
                svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
 
 
@@ -651,8 +651,9 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
-    body = (_header_html(page, broker, len(items), len(areas), lang) + panels + nofit + sheet + saved_sheet + cmp_bar
-            + _contacts_html(broker, lang))
+    contact_btn, contact_sheet = _contacts_html(broker, lang)
+    body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet
+            + cmp_bar + contact_sheet)
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 

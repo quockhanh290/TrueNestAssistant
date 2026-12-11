@@ -10,15 +10,15 @@
     if (t && t.tagName === 'IMG') t.remove();
   }, true);
   $$('img').forEach(function (i) { if (i.complete && i.getAttribute('src') && !i.naturalWidth) i.remove(); });
-  /* MPROFILE 10/12 (Khanh): nút nổi liên hệ (ngoại lệ không-FAB riêng trang /m/) mở bảng trượt từ đáy F2, mỗi kênh một dòng.
+  /* MPROFILE + MAVALEFT 10/12 (Khanh): nút «Liên hệ» ở đầu trang mở bảng trượt từ đáy F2, mỗi kênh một dòng.
    * Đóng: chạm nền, vuốt xuống trên bảng, phím Esc. Chạy cả khi MG chưa có căn nào (trước dòng return bên dưới). */
   (function () {
-    var fab = $('[data-contact-open]'), sheet = $('[data-contact-sheet]');
-    if (!fab || !sheet) return;
+    var btn = $('[data-contact-open]'), sheet = $('[data-contact-sheet]');
+    if (!btn || !sheet) return;
     var box = $('[data-contact-box]', sheet), y0 = null, dy = 0;
     function open() {
       sheet.hidden = false;
-      fab.setAttribute('aria-expanded', 'true');
+      btn.setAttribute('aria-expanded', 'true');
       var first = $('.mf-sh__r', sheet);
       if (first) first.focus();
     }
@@ -26,10 +26,10 @@
       if (sheet.hidden) return;
       sheet.hidden = true;
       box.style.transform = '';
-      fab.setAttribute('aria-expanded', 'false');
-      fab.focus();
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
     }
-    fab.addEventListener('click', open);
+    btn.addEventListener('click', open);
     sheet.addEventListener('click', function (ev) { if (ev.target === sheet) close(); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
     box.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; dy = 0; }, { passive: true });

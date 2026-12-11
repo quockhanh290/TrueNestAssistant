@@ -1,7 +1,8 @@
 """MPROFILE 10/12/2026 (Khanh duyệt mẫu ui/mpage-fb-2026-12-10/): đầu trang /m/<tên> kiểu profile.
 
 Kiểm: bìa mặc định C4 khi MG chưa đặt cover_url (ảnh của MG khi có); không còn khối «Thông tin», không còn hàng nút liên hệ
-ở đầu trang; nút nổi liên hệ + bảng trượt từ đáy đủ mọi kênh MG có (không giới hạn 3); aria; hai tab chia đều không đổ bóng;
+ở đầu trang; ảnh đại diện bên trái + nút «Liên hệ» bên phải (MAVALEFT 10/12, bỏ nút nổi) mở bảng trượt từ đáy đủ mọi kênh MG
+có (không giới hạn 3); aria; hai tab chia đều không đổ bóng;
 nút xem dạng lưới (aria-pressed, nhớ bằng localStorage); «Căn nổi bật» kiểu H2 nằm dưới hai tab; 0 mã hex; bản en không sót
 chữ Việt. Ảnh chụp 390x844 chỉ chạy khi đặt MPROFILE_SHOTS=<thư mục> (không phải test quyết định đạt/trượt)."""
 import json
@@ -11,7 +12,7 @@ import re
 
 import pytest
 
-from brokerkho_harness import COPY, P, app, open_page, world  # noqa: F401
+from brokerkho_harness import COPY, PHONES, P, app, bp, open_page, world  # noqa: F401
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 STATIC = ROOT / "webapp" / "static"
@@ -78,17 +79,22 @@ def test_english_singular_one_home_one_area(app):
     assert '<p class="mf-stats">1 căn · 1 khu vực</p>' in _header(app.m(slug)[2])
 
 
-# ------------------------------------------------------------------ nút nổi + bảng kênh
-def test_fab_and_sheet_list_every_channel_not_capped_at_three(app):
+# ------------------------------------------------------------------ nút «Liên hệ» + bảng kênh
+def test_contact_button_and_sheet_list_every_channel_not_capped_at_three(app):
     app.world.add("L1", P)
     _channels(app)
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    fab = re.search(r'<button type="button" class="mf-fab"[^>]*>', raw)
-    assert fab, "nút nổi liên hệ"
-    for attr in ('aria-label="%s"' % COPY.get("K44", "Liên hệ"), 'aria-haspopup="dialog"', 'aria-expanded="false"',
-                 'aria-controls="mf-contact"'):
-        assert attr in fab.group(0), attr
+    head = _header(raw)
+    btn = re.search(r'<button type="button" class="tn-btn mf-contact"[^>]*>.*?</button>', head, re.S)
+    assert btn, "nút «Liên hệ» nằm trong đầu trang (MAVALEFT 10/12)"
+    assert _text(btn.group(0)) == COPY.get("K44", "Liên hệ"), btn.group(0)
+    for attr in ('aria-haspopup="dialog"', 'aria-expanded="false"', 'aria-controls="mf-contact"'):
+        assert attr in btn.group(0), attr
+    row = re.search(r'<div class="mf-nrow">(.*?)</button></div>', head, re.S).group(1)
+    assert row.index("mf-name") < row.index("mf-contact"), "nút Liên hệ cùng hàng tên, bên phải (Khanh chọn V2)"
+    assert head.index("mf-av") < head.index("mf-nrow"), "ảnh đại diện ở trên, bên trái"
+    assert "mf-fab" not in raw, "bỏ hẳn nút nổi (Khanh 10/12)"
     sheet = _sheet(raw)
     assert 'id="mf-contact"' in sheet and 'role="dialog"' in sheet and 'aria-modal="true"' in sheet and " hidden" in sheet
     chans = re.findall(r'<a class="mf-sh__r" data-ch="(\w+)" href="([^"]+)"', sheet)
@@ -111,10 +117,10 @@ def test_only_the_channels_the_broker_has(app):
     assert chans == ["call"], chans
     app.world.exec("UPDATE brokers SET phone='' WHERE user_id=?", (P,))
     raw = app.m(slug)[2]
-    assert "mf-fab" not in raw and "data-contact-sheet" not in raw, "không kênh nào thì không có nút nổi"
+    assert "data-contact-open" not in raw and "data-contact-sheet" not in raw, "không kênh nào thì không có nút Liên hệ"
 
 
-def test_empty_stock_still_has_the_fab(app):
+def test_empty_stock_still_has_the_contact_button(app):
     slug = open_page(app, P)
     raw = app.m(slug)[2]
     assert "data-contact-open" in raw and "0 căn · 0 khu vực" in raw
@@ -166,7 +172,7 @@ def test_english_page_has_no_vietnamese_in_the_new_parts(app):
     raw = app.m(slug, "lang=en")[2]
     parts = [_header(raw), _sheet(raw), re.search(r'<div class="v3-tabs kh-tabs".*?</div>', raw, re.S).group(0),
              re.search(r'<section class="m-group m-ft".*?<template', raw, re.S).group(0),
-             re.search(r'<button type="button" class="mf-fab"[^>]*>', raw).group(0),
+             re.search(r'<button type="button" class="tn-btn mf-contact".*?</button>', raw, re.S).group(0),
              re.search(r'<button type="button" class="v3-sq m-view"[^>]*>', raw).group(0)]
     for part in parts:
         visible = _text(part) + " " + " ".join(re.findall(r'aria-label="([^"]*)"', part))
@@ -223,7 +229,7 @@ def _open(p, app, slug, scheme="light", lang="vi"):
 
 
 @pytest.mark.timeout(120)
-def test_browser_fab_sheet_tabs_grid_and_featured(app):
+def test_browser_contact_sheet_tabs_grid_and_featured(app):
     sync = pytest.importorskip("playwright.sync_api")
     _seed_many(app)
     slug = open_page(app, P)
@@ -235,34 +241,37 @@ def test_browser_fab_sheet_tabs_grid_and_featured(app):
         page = _open(br, app, slug)
         geo = page.evaluate("""() => {
           const q = s => document.querySelector(s), cs = e => getComputedStyle(e);
-          const fab = q('.mf-fab'), cov = q('.mf-cover'), av = q('.mf-av');
+          const btn = q('.mf-contact'), cov = q('.mf-cover'), av = q('.mf-av'), b = btn.getBoundingClientRect(), a = av.getBoundingClientRect(),
+                n = q('.mf-name').getBoundingClientRect();
           const tabs = [...document.querySelectorAll('.kh-tabs a')];
           const sel = tabs.find(a => a.getAttribute('aria-selected') === 'true');
           const probe = document.createElement('i'); probe.style.color = 'var(--b-primary)'; document.body.appendChild(probe);
-          return {fab: [fab.offsetWidth, fab.offsetHeight, cs(fab).position, Math.round(innerWidth - fab.getBoundingClientRect().right),
-                        Math.round(innerHeight - fab.getBoundingClientRect().bottom)],
-                  fabBg: cs(fab).backgroundColor, primary: cs(probe).color, cover: cov.offsetHeight, avatar: av.offsetWidth,
+          return {btn: [Math.round(b.height), cs(btn).position, Math.round(innerWidth - b.right), Math.round(a.left),
+                        Math.round((n.top + n.bottom) / 2 - (b.top + b.bottom) / 2), Math.round(b.top - cov.getBoundingClientRect().bottom)],
+                  btnBg: cs(btn).backgroundColor, primary: cs(probe).color, cover: cov.offsetHeight, avatar: av.offsetWidth,
                   tabShadow: tabs.map(a => cs(a).boxShadow), tabW: tabs.map(a => Math.round(a.getBoundingClientRect().width)),
-                  selBg: cs(sel).backgroundColor, padBottom: parseFloat(cs(q('main')).paddingBottom),
+                  selBg: cs(sel).backgroundColor,
                   snap: cs(q('[data-ft-track]')).scrollSnapType, ftW: q('.m-ft__c').offsetWidth, trackW: q('[data-ft-track]').clientWidth};
         }""")
-        assert geo["fab"][:3] == [56, 56, "fixed"] and geo["fab"][3] == 16 and geo["fab"][4] >= 16, geo["fab"]
-        assert geo["fabBg"] == geo["primary"] == geo["selBg"], geo
+        h, pos, right, av_left, name_mid, below_cover = geo["btn"]
+        assert h == 36 and pos != "fixed" and right == av_left and right <= 20, geo["btn"]
+        assert abs(name_mid) <= 1 and below_cover >= 0, "nút ngang giữa hàng tên, dưới mép bìa: %r" % (geo["btn"],)
+        assert geo["btnBg"] != geo["primary"], "nút Liên hệ viền nhạt, không nền cam đặc (Khanh chọn V2)"
+        assert geo["primary"] == geo["selBg"], geo
         assert geo["cover"] == 130 and geo["avatar"] == 92, geo
         assert geo["tabShadow"] == ["none", "none"], "hai tab không đổ bóng (Khanh 10/12)"
         assert abs(geo["tabW"][0] - geo["tabW"][1]) <= 1 and geo["tabW"][0] > 150, geo["tabW"]
-        assert geo["padBottom"] >= 88, "trang có đệm đáy để nút nổi không che căn cuối"
         assert geo["snap"].startswith("x") and geo["ftW"] == geo["trackW"], geo
         # bảng liên hệ: mở bằng nút, đóng bằng chạm nền, Esc, vuốt xuống
         sheet = page.locator("[data-contact-sheet]")
-        page.click(".mf-fab")
-        assert sheet.is_visible() and page.get_attribute(".mf-fab", "aria-expanded") == "true"
+        page.click(".mf-contact")
+        assert sheet.is_visible() and page.get_attribute(".mf-contact", "aria-expanded") == "true"
         assert page.locator(".mf-sh__r").count() == 4
         page.mouse.click(195, 80)
-        assert not sheet.is_visible() and page.get_attribute(".mf-fab", "aria-expanded") == "false"
-        page.click(".mf-fab"); page.keyboard.press("Escape")
+        assert not sheet.is_visible() and page.get_attribute(".mf-contact", "aria-expanded") == "false"
+        page.click(".mf-contact"); page.keyboard.press("Escape")
         assert not sheet.is_visible()
-        page.click(".mf-fab")
+        page.click(".mf-contact")
         page.evaluate("""() => { const b = document.querySelector('[data-contact-box]');
           const t = (type, y) => b.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [new Touch({identifier: 1, target: b, clientY: y})], bubbles: true}));
           t('touchstart', 600); t('touchmove', 700); t('touchend', 0); }""")
@@ -282,7 +291,7 @@ def test_browser_fab_sheet_tabs_grid_and_featured(app):
         br.close()
 
 
-SCENES = ("dau", "bia-anh", "fab-mo", "luoi", "noi-bat")
+SCENES = ("dau", "bia-anh", "lien-he-mo", "luoi", "noi-bat")
 
 
 @pytest.mark.timeout(240)
@@ -291,6 +300,9 @@ def test_screenshots_390(app):
     sync = pytest.importorskip("playwright.sync_api")
     out = pathlib.Path(os.environ["MPROFILE_SHOTS"]); out.mkdir(parents=True, exist_ok=True)
     _seed_many(app)
+    for i in range(7):      # dấu tích cạnh tên + «7 căn đã cho thuê» như mẫu 34
+        app.world.deal("dt%d" % i, P, "truenest")
+    bp().verify_phone(P, P, PHONES[P])
     slug = open_page(app, P)
     report = {}
     with sync.sync_playwright() as p:
@@ -300,8 +312,8 @@ def test_screenshots_390(app):
                 app.put(P, cover_url="/media/pub/cover_P.jpg" if scene == "bia-anh" else "")
                 page = _open(br, app, slug, scheme, lang)
                 page.evaluate("localStorage.clear()")
-                if scene == "fab-mo":
-                    page.click(".mf-fab"); page.wait_for_timeout(250)
+                if scene == "lien-he-mo":
+                    page.click(".mf-contact"); page.wait_for_timeout(250)
                 elif scene == "luoi":
                     page.click("[data-view-grid]")
                     page.evaluate("document.querySelector('.v3-sb').scrollIntoView({block:'start'})")

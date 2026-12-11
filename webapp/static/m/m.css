@@ -1,8 +1,6 @@
 /* BROKER-KHO 03/12/2026: trang kho /m/<tên>. Xếp trên tokens.css + app2.css + v3.css thật; chỉ thêm đầu trang H1/H2, dòng xác minh, nút liên hệ, bảng chi tiết. Màu chỉ đi qua token. */
 .kh{position:relative;padding:4px 0 8px}
 .kh-lang{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px 0 10px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink-2);font:500 13px/18px var(--f-body)}
-.kh-trust{display:inline-flex;align-items:center;gap:4px;max-width:100%;font:500 12px/16px var(--f-body);color:var(--b-open);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kh-trust svg{flex:none}
 .kh-act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kh-act--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .kh-act .tn-btn{margin:0 !important;height:40px;padding:0 8px;min-width:0;text-decoration:none;white-space:nowrap}
@@ -18,12 +16,16 @@
 .mf-logo .bm-bg{fill:var(--b-primary)}
 .mf-brand b{font:700 19px/22px var(--f-num);letter-spacing:-.02em;color:var(--b-ink)}
 .mf-cover .kh-lang{position:absolute;right:var(--gutter);top:10px;z-index:1}
-.mf-id{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-46px;padding:0 4px}
+.mf-id{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;margin-top:-46px;padding:0}
+/* MAVALEFT 10/12 (Khanh): ảnh đại diện bên trái đè mép bìa; hàng tên: tên + dấu tích bên trái, nút «Liên hệ» bên phải. */
+.mf-nrow{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px}
 .mf-av.tn-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--b-bg);display:flex;align-items:center;justify-content:center;font:600 38px/1 var(--f-body)}
-.mf-id .mf-name{margin:10px 0 0;font-size:24px;line-height:30px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-id .mf-name{margin:0;min-width:0;font-size:24px;line-height:30px;display:flex;align-items:center;gap:6px}
+.mf-name__t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Dấu tích «Đã xác minh» cạnh tên (spec 5.5, mẫu 34): vòng màu trạng thái còn trống, dấu tích màu nền. */
+.mf-tick{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--b-open);color:var(--b-bg)}
 .mf-stats{margin:2px 0 0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-2)}
-.mf-id .kh-trust{margin:4px 0 0}
-.mf-bio{margin:8px 8px 0;font:400 15px/21px var(--f-body);color:var(--b-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.mf-bio{margin:8px 0 0;font:400 15px/21px var(--f-body);color:var(--b-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .mf-occ{margin:6px 0 0;display:inline-flex;align-items:center;gap:6px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
 .mf-occ svg{flex:none}
 /* Hai tab chia đều rộng hết khung (segmented); tab đang chọn nền --b-primary; không đổ bóng (Khanh 10/12). */
@@ -101,12 +103,11 @@
 .m-saved-note{margin:10px 0 0}
 [data-saved-sheet] .kh-act{display:flex;margin-top:12px}
 [data-saved-sheet] .kh-act .tn-btn{flex:1;width:100%;margin:0;white-space:normal}
-/* MPROFILE 10/12: nút nổi liên hệ 56px góc dưới phải (ngoại lệ không-FAB riêng /m/, Khanh 10/12/2026), chừa safe-area đáy;
-   trang đệm đáy để nút không che căn cuối. Có thanh so sánh ở đáy thì nút nhích lên trên thanh. */
-body[data-slug]>main.v3-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.mf-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:18;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--b-primary);color:var(--b-on-primary);display:flex;align-items:center;justify-content:center;box-shadow:var(--b-shadow);cursor:pointer;user-select:none}
-.mf-fab svg{flex:none}
-body:has(.m-cmpbar:not([hidden])) .mf-fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* MAVALEFT 10/12 (Khanh chọn V2): không còn nút nổi; nút «Liên hệ» nhỏ viền nhạt cùng hàng tên, bên phải; không nền cam đặc
+   để không tranh với tab đang chọn. */
+.mf-contact.tn-btn{flex:none;margin:0 0 0 auto !important;height:36px;padding:0 14px;gap:6px;width:auto;min-width:0;border:1px solid var(--b-line);
+  background:var(--b-surface);color:var(--b-ink);box-shadow:none;font-size:14px;cursor:pointer;user-select:none;white-space:nowrap}
+.mf-contact svg{flex:none;color:var(--b-primary)}
 /* Bảng chọn kênh F2: trượt từ đáy, mỗi kênh một dòng có huy hiệu logo S3 (lớp brand-badge của tokens.css). */
 .mf-sh .mf-sh__box{background:var(--b-surface);padding:10px var(--gutter) max(20px,env(safe-area-inset-bottom));transition:transform .15s ease-out}
 .mf-sh__grab{width:36px;height:4px;margin:0 auto 12px;border-radius:2px;background:var(--b-line)}
