@@ -11,7 +11,7 @@ Khanh duyệt 11/12/2026 qua popup của điều phối, nguyên văn các lựa
 4. Các luật tính số do phiên tự đặt (ngưỡng 5 phát hiện, tuần Thứ Hai–Chủ nhật, studio gồm căn 0 phòng ngủ, luật L0b/L5b bên dưới): «Giữ như đề xuất».
 Câu 41/42 (90 ngày) đã thay chân thẻ câu 15 và chân Tra giá câu 31; code không còn chữ «từ 11/10» (đã grep db/market, api_market.py, pages-market.js, market-copy.js).
 
-## VẪN CHỜ KHANH DUYỆT CUỐI (chưa ai hỏi) — lưới giá 0,5 tr cho bảng «% khách đủ»; job 04:40 bù 05:30/06:30; mỗi env tự đọc bản chụp Radar; màu nét biểu đồ tối (token -mark pha nền 88%/82%); thêm 2 chỉ số dạng dài foreign_topic_pct, field_pct; không nhập 287 bài pulse cũ; giữ kiểm «số còn tươi».
+## ĐÃ DUYỆT 11/12 tối (Khanh nhắn «Duyệt hết» sau tệp duyet-nhanh-11-12.html, mục 2) — lưới giá 0,5 tr cho bảng «% khách đủ»; job 04:40 bù 05:30/06:30; mỗi env tự đọc bản chụp Radar; màu nét biểu đồ tối (token -mark pha nền 88%/82%); thêm 2 chỉ số dạng dài foreign_topic_pct, field_pct; không nhập 287 bài pulse cũ; giữ kiểm «số còn tươi».
 
 ## Ghi chép cũ (trước khi duyệt) — giữ để tra
 
