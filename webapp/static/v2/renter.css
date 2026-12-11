@@ -150,7 +150,7 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .insight-na{background:var(--c-surface-thumb);border-color:var(--c-border);color:var(--c-muted)}
 [data-renter] .map-media{position:relative;border-radius:var(--r-photo);overflow:hidden;background:var(--c-photo-fallback);aspect-ratio:2/1}
 [data-renter] .map-media img{width:100%;height:100%;object-fit:cover}
-[data-renter] .map-chip{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:var(--r-chip);background:var(--c-overlay);color:var(--c-text);font:var(--t-meta)}
+[data-renter] .map-chip{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:var(--r-chip);background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);font:var(--t-meta)}   /* Khanh 11/12: chip «Vị trí gần đúng» bị đen (nền --c-overlay) -> nền bề mặt như chip bản đồ nhiều căn */
 [data-renter] .map-block a{display:inline-block;margin-top:8px;font:var(--t-meta)}
 [data-renter] .callout{margin-top:var(--s-3);padding:12px 14px;border-radius:12px;background:var(--st-soon-bg);border:1px solid var(--st-soon-bd);color:var(--c-text);font:var(--t-quiet)}
 

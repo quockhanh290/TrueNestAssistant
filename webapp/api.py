@@ -1183,14 +1183,32 @@ def confirm_listing_description(broker_id, listing_id, body):
     return {"error": "conflict", "description": result.get("description", "")}, 409
 
 def get_post_settings(broker_id):
-    return {"settings": db.get_post_settings(broker_id)}, 200
+    from webapp import photo_namebar
+    return {"settings": db.get_post_settings(broker_id), "namebar": photo_namebar.settings_extra(broker_id)}, 200
 
 def put_post_settings(broker_id, values):
     from listings.post_template import FieldError
+    # NAMEBAR 11/12: only plans with "namebar_nobrand" may turn the TrueNest block off; nothing is saved otherwise.
+    if isinstance(values, dict) and values.get("photo_namebar_brand") is False:
+        from db import gate
+        refusal = gate.feature_refusal(broker_id, "namebar_nobrand")
+        if refusal:
+            return {"error": "tier_required", "error_vi": refusal["text_vi"], "feature": refusal["feature"],
+                    "required_tier": refusal["required_tier"]}, 402
     try:
         return {"settings": db.update_post_settings(broker_id, values)}, 200
     except FieldError as exc:
         return {"error": "invalid_post_settings", "error_vi": exc.reason}, 400
+
+
+def get_named_photos(broker_id, listing_id, bot_token):
+    """GET /api/listing/<id>/named-photos (NAMEBAR 11/12): one signed 30-minute URL per photo."""
+    from webapp import photo_namebar
+    if not listing_rules.usable_listing(broker_id, listing_id):
+        return {"error": "not_found"}, 404
+    info = photo_namebar.card_info(broker_id)
+    return {"items": photo_namebar.listing_items(broker_id, listing_id, bot_token),
+            "style": info["style"], "brand": info["brand"]}, 200
 
 
 def put_post(broker_id, listing_id, lang, text):

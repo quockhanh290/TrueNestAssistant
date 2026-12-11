@@ -18,6 +18,8 @@ DEFAULT_POST_SETTINGS = {
     "default_lang": "vi",
     "signature": "",
     "hashtags": False,
+    "photo_namebar_style": "kem",
+    "photo_namebar_brand": True,
 }
 # Keys that are part of the post text only when they differ from the default,
 # so a post saved before V3-API5 keeps its fingerprint (default_lang never is).
@@ -77,7 +79,8 @@ class FieldError(ValueError):
 def validate_post_settings(values):
     if not isinstance(values, dict) or not values:
         raise FieldError("Cài đặt bài đăng phải là một đối tượng không rỗng.")
-    unknown = set(values) - {"location_level", "default_lang", "signature", *SWITCH_KEYS}
+    unknown = set(values) - {"location_level", "default_lang", "signature",
+                             "photo_namebar_style", "photo_namebar_brand", *SWITCH_KEYS}
     if unknown:
         raise FieldError("Có cài đặt bài đăng không hợp lệ.")
     if "location_level" in values and values["location_level"] not in LOCATION_LEVELS:
@@ -88,6 +91,10 @@ def validate_post_settings(values):
     if "default_lang" in values and (not isinstance(values["default_lang"], str)
                                      or values["default_lang"] not in POST_LANGS):
         raise FieldError("Ngôn ngữ mặc định không hợp lệ.")
+    if "photo_namebar_style" in values and values["photo_namebar_style"] not in ("kem", "trong"):
+        raise FieldError("Kiểu thẻ tên trên ảnh không hợp lệ.")
+    if "photo_namebar_brand" in values and type(values["photo_namebar_brand"]) is not bool:
+        raise FieldError("Cài đặt logo TrueNest phải là đúng hoặc sai.")
     out = dict(values)
     if "signature" in values:
         sig = values["signature"]
@@ -106,7 +113,7 @@ def template_snapshot(listing_parsed, settings=None):
     merged = dict(DEFAULT_POST_SETTINGS)
     merged.update(settings or {})
     keys = [k for k in DEFAULT_POST_SETTINGS
-            if k != "default_lang"
+            if k not in ("default_lang", "photo_namebar_style", "photo_namebar_brand")
             and (k not in _FINGERPRINT_OPTIONAL or merged[k] != DEFAULT_POST_SETTINGS[k])]
     return {"parsed": {key: parsed.get(key) for key in TEMPLATE_FIELDS},
             "settings": {key: merged[key] for key in keys}}

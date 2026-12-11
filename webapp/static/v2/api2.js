@@ -589,6 +589,8 @@
     previewPostDescription: function (id, add) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi', add: (add || []).join(',') }); },
     confirmListingDescription: function (id, text) { return request('POST', '/api/listing/' + seg(id) + '/description/confirm', null, { text: text }, { 'Idempotency-Key': newKey() }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
+    /** NAMEBAR 11/12: GET /api/listing/<id>/named-photos -> { items: [{ id, url, file_name }], style, brand }. url ký, hạn 30 phút, tải không cần header. */
+    namedPhotos: function (id) { return request('GET', '/api/listing/' + seg(id) + '/named-photos'); },
     postPreview: function () { return request('GET', '/api/post/preview'); },
     /** DEFAULTS1: GET /api/listing-defaults -> { fields: [{ field, label, value|null, choices: [{ value, label }] }] }. */
     listingDefaults: function () { return request('GET', '/api/listing-defaults'); },

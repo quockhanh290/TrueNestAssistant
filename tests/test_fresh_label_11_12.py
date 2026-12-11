@@ -140,3 +140,36 @@ def test_kho_public_has_no_line():
     import pathlib
     src = pathlib.Path(__file__).resolve().parent.parent / "webapp" / "kho_public.py"
     assert "_fresh_info" not in src.read_text(encoding="utf-8")
+
+
+def test_short_confirmation_line_and_featured_card_carry_row_info():
+    """Khanh 11/12: grid and featured card use «Xác nhận N ngày trước» (no «còn trống»); the featured card carries the row's
+    specs with icons, status · area and the confirmation line."""
+    import re
+    import broker_page
+    item = {"id": "tg:x", "area": "Sơn Trà", "price": 12500000, "soon": True, "ptype": "apartment", "beds": 2, "baths": 1,
+            "m2": 70, "photos": ["/a.jpg"], "parsed": {}, "fresh": {"days": 3, "old": False}, "title": "Căn hộ 2PN"}
+    row = broker_page._row(item, "vi", "x")
+    assert '<span class="m-fr-long">Xác nhận còn trống 3 ngày trước</span><span class="m-fr-short">Xác nhận 3 ngày trước</span>' in row
+    en = broker_page._row(item, "en", "x")
+    assert '<span class="m-fr-short">Confirmed 3 days ago</span>' in en
+    for days, short in ((0, "Xác nhận hôm nay"), (1, "Xác nhận hôm qua")):
+        assert short in broker_page._row(dict(item, fresh={"days": days, "old": False}), "vi", "x")
+    card = re.search(r'<span class="m-ft__a">.*?</a>', broker_page._featured_html("Căn nổi bật", [item], "vi", "x"), re.S).group(0)
+    assert 'class="m-ft__l2"' in card and "70 m²" in card and "1WC" in card and card.count("m-ft__l") == 1
+    full = broker_page._featured_html("Căn nổi bật", [item], "vi", "x")
+    assert '<span class="m-ft__st m-ft__st--soon">Sắp trống</span>' in full and '<span class="m-ft__w">Sơn Trà</span>' in full
+    assert "Xác nhận 3 ngày trước" in card
+    css = open("webapp/static/m/m.css", encoding="utf-8").read()
+    assert ".m-ft__a .m-fr-long{display:none}" in css and '[data-list="luoi"] body[data-slug] .m-fr-long{display:none}' in css
+
+
+def test_grid_drops_open_word_when_confirmed():
+    """Khanh 11/12: the row marks its status so the grid can drop «Còn trống ·» when the confirmation line is there."""
+    import broker_page
+    base = {"id": "tg:x", "area": "Sơn Trà", "price": 1, "ptype": "apartment", "beds": 1, "baths": 1, "m2": 30,
+            "photos": [], "parsed": {}, "fresh": {"days": 3, "old": False}, "title": "x"}
+    assert '<span class="v3-st3" data-st="open">Còn trống</span>' in broker_page._row(dict(base, soon=False), "vi", "x")
+    assert '<span class="v3-st3" data-st="soon">Sắp trống</span>' in broker_page._row(dict(base, soon=True), "vi", "x")
+    css = open("webapp/static/m/m.css", encoding="utf-8").read()
+    assert '.v3-lr:has(.v3-lr__fr:not(.v3-lr__fr--old)) .v3-st3[data-st="open"] + .v3-sep{display:none}' in css

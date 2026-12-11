@@ -1077,6 +1077,10 @@ details.v3-disc>summary svg{flex:none}
 .v3-post-strip::-webkit-scrollbar{display:none}
 .v3-post-pt{position:relative;flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--b-surface-2)}
 .v3-post-pt img{display:block;width:100%;height:100%;object-fit:cover}
+.v3-post-pt{border:0;padding:0;cursor:pointer;user-select:none}
+.v3-post-named{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--b-ink-2)}
+.v3-post-named a{color:var(--b-link);font-weight:600;text-decoration:none}
+.v3-post-photos .v3-post-use{margin-top:10px}
 .v3-post-cover{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:var(--r-pill);background:var(--b-ink);color:var(--b-surface);font:600 10px/14px var(--f-body);user-select:none}
 .v3-post-nophoto{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;line-height:1.4;color:var(--b-ink-2)}
 .v3-post-chs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -1496,3 +1500,6 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .tn-map__link{color:var(--b-link)}
 .tn-map__link>svg{color:var(--b-primary)}
 .tn-map__chev{color:var(--b-ink-3)}
+/* NAMEBAR 11/12: Cài đặt > Bài đăng, nhóm Ảnh kèm bài */
+.v3-spost__hint{display:block;margin-top:2px;font:400 12px/16px var(--f-body);color:var(--b-ink-2)}
+.switch[aria-disabled="true"]{opacity:.55;cursor:not-allowed}

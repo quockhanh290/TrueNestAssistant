@@ -787,6 +787,8 @@ def init_db(path=None):
         broker_page.migrate(conn)     # BROKER-KHO: trang /m/<tên>
         from . import read_counts
         read_counts.migrate(conn)   # READMETER 06/12: reads per account per UTC hour
+        from . import namebar
+        namebar.migrate(conn)       # NAMEBAR 11/12: successful named-photo downloads
         from . import pending_asks
         pending_asks.migrate(conn)  # PENDSKIP: questions waiting for the broker's answer
         from . import pilot_bugs

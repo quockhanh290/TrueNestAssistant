@@ -87,6 +87,7 @@ FEATURE_TIER = {
     # Admin turns TIER_PREMIUM_DASHBOARD off to open it to Free again.
     "dashboard": "premium",
     "market": "premium",
+    "namebar_nobrand": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -104,6 +105,7 @@ FEATURE_NAME_VI = {
     "bridge": "Cầu Zalo/WhatsApp",
     "dashboard": "Thống kê Dashboard",
     "market": "Bản tin thị trường",
+    "namebar_nobrand": "Tắt logo TrueNest trên ảnh",
 }
 
 

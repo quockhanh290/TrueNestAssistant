@@ -137,7 +137,7 @@ def test_tabs_grid_button_and_featured_under_the_tabs(app):
     assert raw.find(COPY["K11"]) > i_tab
     feat = re.search(r'<section class="m-group m-ft" data-group="featured">.*?</section>', raw, re.S).group(0)
     assert len(re.findall(r'<a class="m-ft__c" data-id=', feat)) == 3 and "data-ft-dots" in feat
-    assert 'class="m-ft__pr v3-num"' in feat
+    assert 'class="price m-ft__pr v3-num"' in feat and '<i class="cur">VND</i>' in feat
     btn = re.search(r'<button type="button" class="v3-sq m-view"[^>]*>', raw).group(0)
     assert 'data-view-grid' in btn and 'aria-pressed="false"' in btn and 'aria-label="Xem dạng lưới"' in btn
     assert 'aria-label="Grid view"' in app.m(slug, "lang=en")[2]
