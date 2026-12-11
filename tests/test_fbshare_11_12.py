@@ -196,29 +196,28 @@ class TestMiniAppWiring(unittest.TestCase):
         i = post.index("function share()")
         body = post[i:post.index("function shareTelegram", i)]
         self.assertIn("shareOn && channel === 'telegram'", body)
-        self.assertIn("PF.canShareFilesApi()", body)
+        self.assertIn("canShareWithFiles()", body)
         self.assertIn("loadShareFiles()", body)
         self.assertIn("PF.canShareFiles(shareFiles)", body)
         # the old copy path is still the last step
         self.assertIn("copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài'", body.split("loadShareFiles()")[1])
 
-    def test_opening_the_screen_loads_no_photo_file(self):
-        """Khanh 11/12 «không làm chậm app»: ảnh chỉ tải khi chạm Chia sẻ."""
+    def test_photos_preload_only_after_the_post_shows_and_only_when_sharing_can_use_them(self):
+        """Khanh 11/12 «tải ảnh lúc bấm vào bài đăng»: tải ngầm sau khi bài hiện, chỉ khi công tắc bật + máy có bảng chia sẻ kèm tệp."""
         post = _read("webapp/static/v3/pages-post3.js")
-        calls = [m.start() for m in re.finditer(r"loadShareFiles\(\)", post)]
-        share_at = post.index("function share()")
-        share_end = post.index("function shareTelegram", share_at)
-        self.assertTrue(calls)
-        for c in calls:
-            if post[c - 9:c] == "function ":
-                continue
-            self.assertTrue(share_at < c < share_end, "loadShareFiles chi goi trong share()")
-        self.assertNotIn("namedPhotoFiles", post[:share_at].split("function loadShareFiles")[0])
+        pre = post[post.index("function preloadShareFiles"):post.index("function preloadShareFiles") + 200]
+        self.assertIn("text && canShareWithFiles()", pre)
+        can = post[post.index("function canShareWithFiles"):post.index("function canShareWithFiles") + 200]
+        for k in ("shareOn", "photos.length", "PF.canShareFilesApi()"):
+            self.assertIn(k, can)
+        self.assertIn("App.refreshChrome(); preloadShareFiles(); }", post)   # onData: sau khi bai da ve
+        # nut chi dem anh khi moi gioi dang cho (da cham), khong hien luc tai ngam
+        self.assertIn("shareWaiting && shareProgress ? T('Đang tải ảnh {got}/{n}…'", post)
         pf = _read("webapp/static/v2/platform.js")
         self.assertIn("'notallowed'", pf)
         # khong im lang: nut Chia se dem anh trong luc tai
         self.assertIn("T('Đang tải ảnh {got}/{n}…'", post)
-        self.assertIn("loading: !!shareProgress", post)
+        self.assertIn("loading: shareWaiting", post)
         # chep chu xong (dong bo) truoc khi mo bang chia se; chep khong duoc thi bao that
         pf_now = pf[pf.index("function copyTextNow"):pf.index("function copyTextNow") + 900]
         self.assertIn("execCommand('copy')", pf_now)

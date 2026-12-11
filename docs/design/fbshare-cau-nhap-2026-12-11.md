@@ -103,3 +103,17 @@ Script đo: `scripts/fbshare_perf.py <repo> <nhãn> [on]`.
 Ảnh cho bảng chia sẻ và Telegram: rộng 1280 px (dải tên co theo cùng tỉ lệ), JPEG chất lượng 80. Ảnh «Tải ảnh» vẫn 1600 px như cũ.
 Đo cùng máy, 6 ảnh, 5 vòng: mỗi ảnh 350 KB (tối đa 453) → **168 KB (tối đa 222)**; máy chủ vẽ 6 ảnh song song 330 → 574 ms
 (máy đang tải nặng, chênh có thể có nhiễu). Ước (chưa đo trên điện thoại): 10 ảnh 3,5 MB → 1,7 MB, 4G tốt ~0,8–1 giây, 4G yếu ~3 giây.
+
+### Tải ngầm khi mở màn (Khanh 11/12 «tải ảnh lúc bấm vào bài đăng», thay «chỉ tải khi chạm»)
+
+Bài hiện xong thì tải ngầm ảnh chia sẻ, chỉ khi công tắc bật và máy có bảng chia sẻ kèm tệp (máy không có thì không tải gì).
+Chạm Chia sẻ lúc ảnh đã sẵn: chép chữ + mở bảng ngay trong lần chạm, iPhone chỉ cần bấm 1 lần. Chạm lúc còn đang tải: nút đếm
+«Đang tải ảnh x/N…», tải xong mở bảng (máy từ chối thì nhắc chạm lần nữa). Kiểm trên màn thật Chromium có giả lập bảng chia sẻ:
+6 ảnh tải ngầm trước khi chạm, chạm 1 lần bảng nhận 6 ảnh, bộ nhớ tạm có chữ bài, 0 lỗi trang.
+
+| Lượt (công tắc bật, có giả lập bảng chia sẻ) | GET bài p50 / p95 | GET căn p50 / p95 | Mở màn p50 / p95 | Ảnh tải khi mở 26 lần |
+|---|---|---|---|---|
+| Tải ngầm | 17,4 / 20,4 | 73,1 / 79,2 | 1210 / 1561 | 156 (6 mỗi lần) |
+
+So với main (p95 mở màn 1465–1488): p95 +73–96 ms (+5–6 %), dưới ngưỡng 15 %; p50 nhanh hơn. Mỗi lần mở màn tốn ~1 MB dữ liệu
+(6 ảnh × ~170 KB) khi công tắc bật.
