@@ -408,7 +408,7 @@ REGISTRY.update({
     "AVAIL_ENABLED": _s("bool", False, "broker", _AV["A20"]["vi"], _AV["A18"]["vi"]),
     "AVAIL_NEW_POST_DAYS": _s("int", 7, "broker", _AV["A21"]["vi"], "", "ngày", 1, 15),
     "AVAIL_MIN_SHARED_PHOTOS": _s("int", 3, "broker", _AV["A22"]["vi"], "", "ảnh", 2, 6),
-    "AVAIL_MAX_PRICE_GAP_PCT": _s("int", 20, "broker", _AV["A23"]["vi"], "", "%", 0, 50),
+    "AVAIL_MAX_PRICE_GAP_PCT": _s("int", 15, "broker", _AV["A23"]["vi"], "", "%", 0, 50),
     "AVAIL_KHO_MARK_RELEASE_DAYS": _s("int", 30, "broker", _AV["A28"]["vi"], "", "ngày", 7, 120),
     "AVAIL_UNCERTAIN_DAYS": _s("int", 15, "broker", _AV["A26"]["vi"], "", "ngày", 7, 60),
     "AVAIL_HIDE_DAYS": _s("int", 21, "broker", _AV["A27"]["vi"], "", "ngày", 15, 120),

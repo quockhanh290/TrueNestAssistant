@@ -774,3 +774,6 @@ Khanh chốt ngày 10/12/2026. Ghi chú in nghiêng sau mỗi ý cho biết ý �
 4. **Lượt 1 tín hiệu ngầm:** 4 tín hiệu mạnh và 3 tín hiệu yếu, đúng như mục 6. *Giữ; áp lên căn của MG làm hành động + thẻ kho.*
 5. **Cổng gom nhóm:** **≥ 3 ảnh chung** (`AVAIL_MIN_SHARED_PHOTOS` = 3). *Giữ.*
 6. ~~**Cách hỏi B:** mẫu ở `ui/availability-ask-2026-12-10/` (3 phương án Q1/Q2/Q3, tin sau khi bấm, tin nhắc ngày 2 và câu ẩn ngày 3).~~ *Đã bỏ: không còn hỏi B; mẫu và mọi câu Q… trong đó không dùng.*
+
+## Quyết định Khanh 10/12 (tối) — giá lệch tối đa 15%
+- `AVAIL_MAX_PRICE_GAP_PCT` mặc định **15%** (thay 20%). Số đo `avail-pricegap-10-12.md` (ghi chú điều phối): trên cặp Khanh chấm khác môi giới ≥ 3 ảnh chung (15 cặp, đều cùng căn) 15% và 20% sót 0, 10% sót 4 (27%); luật «10% hoặc chênh < 1 triệu» không cứu ca nào. Trên 5.384 cặp không nhãn, 15% chặn thêm 200 cặp so với 20% (chưa biết đúng sai). Vẫn chỉnh được trong Quản trị.

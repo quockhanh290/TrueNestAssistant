@@ -152,7 +152,7 @@ def test_02_domain_module_never_writes_listings():
 # ---- refresh the catalogue card (E1, E2, E3) ----------------------------------------------------------------------
 
 def test_03_new_post_shows_the_old_copy_of_the_other_broker_again(world, on):
-    _add(world, "kb", B, PHOTOS, price_vnd=10_400_000)              # 15 % below 12 M
+    _add(world, "kb", B, PHOTOS, price_vnd=10_500_000)              # 14,3 % gap (default max 15 %, Khanh 10/12)
     _age(world, "kb", 20)
     assert "kb" not in _kho_ids(world)                               # 20 days >= 19: hidden before
     _add(world, "ka", A, PHOTOS, status="draft")
@@ -176,6 +176,17 @@ def test_05_price_gap(world, on):
     _add(world, "kb", B, PHOTOS, price_vnd=9_600_000)                # 25 % gap
     assert av().on_confirmed("ka", "confirm") == 0
     world.set_parsed("kb", price_vnd=None)                           # one side without a price passes
+    assert av().on_confirmed("ka", "confirm") == 1
+
+
+def test_05b_default_price_gap_is_15_pct(world, on):
+    """Khanh 10/12 (sau số đo avail-pricegap-10-12): mặc định giá lệch tối đa 15%."""
+    from db import settings
+    assert settings.get("AVAIL_MAX_PRICE_GAP_PCT") == 15
+    _add(world, "ka", A, PHOTOS)                                     # 12 M
+    _add(world, "kb", B, PHOTOS, price_vnd=10_400_000)               # 15,4 % gap
+    assert av().on_confirmed("ka", "confirm") == 0
+    world.set_parsed("kb", price_vnd=10_500_000)                     # 14,3 % gap
     assert av().on_confirmed("ka", "confirm") == 1
 
 
@@ -247,6 +258,51 @@ def test_25_share_page_uses_own_age(world, on):
     assert states == {"k14": "ok", "k16": "uncertain", "k20": "uncertain", "k22": "hidden"}
     shown = [r["id"] for r in share._page_rows({"listing_ids": list(ids), "broker_id": B})]
     assert shown == ["k14", "k16", "k20"]
+
+
+def _suggest(world, ids, monkeypatch=None):
+    import db
+    from db import matching
+    rows = [db.get_listing(lid) for lid in ids]
+    return matching._rank(rows, {}, None, False)
+
+
+def test_25b_suggestions_use_own_age(world, on):
+    """Spec 5 (Khanh 10/12): gợi ý cho khách của MG (db/matching.py) theo tuổi riêng: quá «chưa chắc» (15) xếp sau
+    căn chắc; quá «ẩn khỏi khách» (21, thay 60) thì ẩn mặc định."""
+    ids = ("m03", "m16", "m22")
+    for lid in ids:
+        _add(world, lid, B, [f"Z{lid}"])
+        _age(world, lid, int(lid[1:]))
+    out = _suggest(world, ids)
+    shown = [item["listing"]["id"] for item in out["items"]]
+    assert shown == ["m03", "m16"], shown
+    assert out["hidden_stale_ids"] == ["m22"]
+
+
+def test_25c_uncertain_by_age_ranks_after_sure(world, on, monkeypatch):
+    from db import matching
+    ids = ("u03", "u16")
+    for lid in ids:
+        _add(world, lid, B, [f"Z{lid}"])
+        _age(world, lid, int(lid[1:]))
+    # Score the 16-day copy far above, so only the uncertain rule can put it second.
+    real = matching.raw_score
+    monkeypatch.setattr(matching, "raw_score", lambda l, c, now=None: 1000 if l["id"] == "u16" else real(l, c, now=now))
+    monkeypatch.setattr(matching, "score", lambda l, c, now=None: 1000 if l["id"] == "u16" else 1)
+    shown = [item["listing"]["id"] for item in _suggest(world, ids)["items"]]
+    assert shown == ["u03", "u16"], shown
+
+
+def test_25d_suggestions_off_keep_sixty_days(world, monkeypatch):
+    monkeypatch.setenv("AVAIL_ENABLED", "0")
+    ids = ("o22", "o59", "o61")
+    for lid in ids:
+        _add(world, lid, B, [f"Z{lid}"])
+        _age(world, lid, int(lid[1:]))
+    out = _suggest(world, ids)
+    assert sorted(item["listing"]["id"] for item in out["items"]) == ["o22", "o59"]
+    assert out["hidden_stale_ids"] == ["o61"]
 
 
 def test_26_kho_uses_group_age(world, on):
