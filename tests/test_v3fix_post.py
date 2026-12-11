@@ -150,7 +150,7 @@ def test_first_frame_has_photos_channels_preview_and_main_button(world):
         assert info["photos"] and info["thumbs"] == 4, info
         assert "Ảnh kèm bài" in info["title"] and "4" in info["title"], info["title"]
         assert info["cover"] == "Ảnh bìa", "ảnh đầu ghi Ảnh bìa như mẫu"
-        assert info["channels"] == ["Facebook", "Zalo", "Nhóm Telegram"], info["channels"]
+        assert info["channels"] == ["Facebook", "Zalo", "WhatsApp", "Telegram"], info["channels"]
         assert len(info["on"]) == 1, "đúng một kênh đang chọn"
         assert info["head"] == info["on"][0], "đầu khối Xem trước ghi tên kênh đang chọn"
         assert info["chBottom"] < top, "kênh nằm trong khung đầu, trên nút đáy"
@@ -219,7 +219,7 @@ def test_state_empty_keeps_channels_and_create_button(world):
     try:
         t = p.inner_text("body")
         assert "Chưa có bài Tiếng Việt" in t
-        assert ev(p, "return [...document.querySelectorAll('[data-channel]')].filter(vis).length;") == 3
+        assert ev(p, "return [...document.querySelectorAll('[data-channel]')].filter(vis).length;") == 4
         assert buttons(p) == ["Tạo bài đăng"]
         assert "Chia sẻ" not in buttons(p), "chưa có bài thì không có Chia sẻ"
     finally:

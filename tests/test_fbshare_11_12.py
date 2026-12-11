@@ -234,6 +234,15 @@ class TestMiniAppWiring(unittest.TestCase):
         self.assertIn("h.hidden = !(channel === 'facebook' && canShareWithFiles())", post)
         self.assertIn('"Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài."', _read("webapp/static/v3/i18n-en.js"))
 
+    def test_whatsapp_channel(self):
+        post = _read("webapp/static/v3/pages-post3.js")
+        self.assertIn("['whatsapp', 'WhatsApp']", post)
+        body = post[post.index("function share()"):post.index("function shareTelegram")]
+        # bang chia se: WhatsApp nhan ca chu (chi Facebook bo chu)
+        self.assertIn("channel === 'facebook' ? '' : text", post)
+        # khong co bang chia se: mo wa.me voi chu bai, chu van duoc chep
+        self.assertIn("PF.openLink('https://wa.me/?text=' + encodeURIComponent(text))", body)
+
     def test_api_files_capped_and_prepared_keyed(self):
         api = _read("webapp/static/v2/api2.js")
         self.assertIn("namedPhotoFiles", api)

@@ -118,3 +118,12 @@ Chạm Chia sẻ lúc ảnh đã sẵn: chép chữ + mở bảng ngay trong l�
 
 So với main (p95 mở màn 1465–1488): p95 +73–96 ms (+5–6 %), dưới ngưỡng 15 %; p50 nhanh hơn. Mỗi lần mở màn tốn ~1 MB dữ liệu
 (6 ảnh × ~170 KB) khi công tắc bật.
+
+### Nút WhatsApp (Khanh 11/12 «Thêm nút whatsapp đi»)
+
+Kênh thứ tư «WhatsApp»: máy có bảng chia sẻ thì ảnh + chữ bài đi qua bảng (như Zalo); máy không có thì chép chữ và mở
+`wa.me/?text=` (WhatsApp mở sẵn chữ, không kèm ảnh). Không có câu chữ mới. Chưa kiểm trên máy thật.
+
+### Zalo mở thẳng app (Khanh hỏi 11/12) — thiếu bằng chứng
+Không tìm thấy đường nào từ trang web mở thẳng Zalo kèm ảnh: `openShareSheet` (tối đa 10 ảnh) chỉ có trong Zalo Mini App;
+nút chia sẻ web của Zalo chỉ chia sẻ link. Cách nhanh nhất: ghim Zalo vào Yêu thích của bảng chia sẻ iPhone.

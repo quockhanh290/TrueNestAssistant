@@ -33,7 +33,8 @@
   }
   /* V3FIX 27/11 (mau T6): kenh dang chi la lua chon giao dien (may chu chua co API kenh): doi nhan Xem truoc va cach Chia se.
    * Nhom Telegram -> hop chon chat t.me/share/url (PF.openTelegramShare); Facebook / Zalo -> sao chep roi nhac dan vao app. */
-  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['telegram', 'Nhóm Telegram']];
+  /* FBSHARE 11/12 (Khanh: «Thêm nút whatsapp đi»): WhatsApp di bang chia se kem anh + chu; may khong co bang thi mo wa.me voi chu bai. */
+  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram']];
   App.route('/listings/:id/post', function () { return T('Bài đăng'); }, function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
     var channel = 'facebook', photos = null, postFailed = false;
@@ -155,6 +156,7 @@
         return;
       }
       if (channel === 'telegram' && PF.canShareText && PF.canShareText() && PF.openTelegramShare('', text)) return;
+      if (channel === 'whatsapp' && PF.openLink) { PF.copyTextNow && PF.copyTextNow(text); PF.openLink('https://wa.me/?text=' + encodeURIComponent(text)); return; }
       copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
     }
     /* Nhom Telegram: may chu luu san tin (anh bia co ten + chu bai lam chu thich; bai dai hon 1024 ky tu thi chi chu), Telegram mo hop chon chat. */
