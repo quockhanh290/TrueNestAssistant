@@ -8,6 +8,8 @@ import os
 import sqlite3
 from contextlib import closing
 
+import pytest
+
 from db import broker_page as bp
 from db import funnel
 
@@ -108,3 +110,51 @@ def test_a_failing_background_count_is_logged_and_never_breaks_the_next_one(tmp_
     wb.flush_counts()
     assert _opens(path) == 1
     assert any("background count failed" in r.getMessage() for r in caplog.records)
+
+
+# LISTINGREPORT PERF2: the "schema complete" list must follow _migrate_full, not a hand-kept copy.
+def _names_made_by_migrate_full():
+    with closing(sqlite3.connect(":memory:")) as c:
+        funnel._migrate_full(c)
+        return [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index') "
+                                        "AND name NOT LIKE 'sqlite_%'")]
+
+
+def _drop(c, name):
+    kind = c.execute("SELECT type FROM sqlite_master WHERE name=?", (name,)).fetchone()[0]
+    c.execute("DROP %s %s" % (kind.upper(), name))
+    c.commit()
+
+
+def _exists(path, name):
+    with closing(sqlite3.connect(path)) as c:
+        return c.execute("SELECT 1 FROM sqlite_master WHERE name=?", (name,)).fetchone() is not None
+
+
+def test_every_name_migrate_full_makes_is_in_the_fast_path_list():
+    made = _names_made_by_migrate_full()
+    assert len(made) >= 17 and "idx_funnel_opens_listing" in made and "idx_funnel_open_src_listing" in made
+    assert set(made) == set(funnel._SCHEMA_NAMES)
+
+
+@pytest.mark.parametrize("name", _names_made_by_migrate_full())
+def test_a_full_database_missing_any_one_name_gets_it_back(tmp_path, name):
+    path = str(tmp_path / "d.db")
+    funnel.visitor_key("1.1.1.1", "ua", now=1000.0, path=path)          # whole schema
+    with closing(sqlite3.connect(path)) as c:
+        _drop(c, name)
+    assert not _exists(path, name)
+    with closing(funnel.connect(path)) as c:
+        funnel.migrate(c)
+    assert _exists(path, name)
+
+
+def test_the_check_has_teeth_a_list_without_a_name_would_not_recreate_it(tmp_path, monkeypatch):
+    path = str(tmp_path / "e.db")
+    funnel.visitor_key("1.1.1.1", "ua", now=1000.0, path=path)
+    monkeypatch.setattr(funnel, "_SCHEMA_NAMES", tuple(n for n in funnel._SCHEMA_NAMES if n != "idx_funnel_opens_listing"))
+    with closing(sqlite3.connect(path)) as c:
+        _drop(c, "idx_funnel_opens_listing")
+    with closing(funnel.connect(path)) as c:
+        funnel.migrate(c)
+    assert not _exists(path, "idx_funnel_opens_listing")        # the bug this guards against

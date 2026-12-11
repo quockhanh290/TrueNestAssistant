@@ -20,6 +20,7 @@ import hashlib
 import json
 import logging
 import secrets
+import sqlite3
 import time
 from contextlib import closing
 
@@ -56,10 +57,18 @@ def vn_day(ts):
 # LISTINGREPORT PERF: every table/index migrate() makes. A page request must not re-run ~20 CREATE ... IF NOT EXISTS, so migrate()
 # first asks THIS connection's database (one sqlite_master query, ~10 us) whether all of them exist. It is keyed on the database
 # the connection really points at, not on a path, so a test that deletes and recreates the same file still gets its tables.
-_SCHEMA_NAMES = (
-    "funnel_opens", "idx_funnel_opens_broker", "funnel_recent", "funnel_salts", "funnel_seen", "idx_funnel_seen_broker",
-    "funnel_listing_opens", "idx_funnel_listing_opens_broker", "funnel_open_src", "link_previews",
-    "mpage_opens", "mpage_events", "mpage_impressions", "mpage_visitors", "mpage_vsalt")
+#
+# LISTINGREPORT PERF2: the list is DERIVED from _migrate_full itself (run once at import on a throwaway in-memory database), so it
+# can never drift from the code that creates the tables and indexes (a hand-kept list once missed two L3 indexes).
+def _derive_schema_names():
+    probe = sqlite3.connect(":memory:")
+    try:
+        _migrate_full(probe)
+        rows = probe.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%' "
+                             "ORDER BY rowid").fetchall()
+    finally:
+        probe.close()
+    return tuple(r[0] for r in rows)
 
 
 def _schema_complete(conn):
@@ -114,6 +123,9 @@ def _migrate_full(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS mpage_visitors (
         day TEXT NOT NULL, broker_id INTEGER NOT NULL, vkey TEXT NOT NULL, PRIMARY KEY (day, broker_id, vkey))""")
     conn.execute("CREATE TABLE IF NOT EXISTS mpage_vsalt (broker_id INTEGER PRIMARY KEY, salt TEXT NOT NULL)")
+
+
+_SCHEMA_NAMES = _derive_schema_names()
 
 
 def _ensure_clicks(conn):
