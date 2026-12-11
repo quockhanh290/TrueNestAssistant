@@ -46,7 +46,7 @@ TARGETS = {
 NUMBER_FIELDS = ("premium_price_vnd", "trial_days", "fee_rate_pct", "fee_window_days", "debt_grace_days",
                  "listing_rate_free_per_hour", "listing_rate_premium_per_hour", "photo_daily_cap",
                  "send_max_listings", "broadcast_daily_limit", "broadcast_weekly_limit", "broadcast_cooldown_hours",
-                 "source_daily_cap")
+                 "source_daily_cap", "avail_priority_days", "avail_warn_days", "avail_hide_days")
 # TERMSYNC 08/12: text fields of the Terms page (the date it applies from, the change waiting for its date)
 TEXT_FIELDS = ("terms_effective_date", "terms_pending_date", "terms_pending_changes")
 

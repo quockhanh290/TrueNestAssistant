@@ -411,6 +411,7 @@ MENU_OF["LAUNCH_PHASE"] = "broker"
 # AVAIL L1 (Khanh 10/12): «căn còn trống». Labels approved word for word (db/availability_text.py). Read only via
 # db.availability. AVAIL_ENABLED left at its default follows TRUENEST_ENV (staging on, prod off: spec 8).
 from .availability_text import TEXTS as _AV  # noqa: E402
+from .fresh_text import TEXTS as _FT  # noqa: E402
 REGISTRY.update({
     "AVAIL_ENABLED": _s("bool", False, "broker", _AV["A20"]["vi"], _AV["A18"]["vi"]),
     "AVAIL_NEW_POST_DAYS": _s("int", 7, "broker", _AV["A21"]["vi"], "", "ngày", 1, 15),
@@ -419,9 +420,14 @@ REGISTRY.update({
     "AVAIL_KHO_MARK_RELEASE_DAYS": _s("int", 30, "broker", _AV["A28"]["vi"], "", "ngày", 7, 120),
     "AVAIL_UNCERTAIN_DAYS": _s("int", 15, "broker", _AV["A26"]["vi"], "", "ngày", 7, 60),
     "AVAIL_HIDE_DAYS": _s("int", 21, "broker", _AV["A27"]["vi"], "", "ngày", 15, 120),
+    # UI độ tươi (11/12): mốc ưu tiên P, báo trước W; ràng buộc W < P <= UNCERTAIN < HIDE (availability.admin_check).
+    "AVAIL_FRESH_UI_ENABLED": _s("bool", False, "broker", _FT["admin.fresh.on"]["vi"], ""),
+    "AVAIL_PRIORITY_DAYS": _s("int", 7, "broker", _FT["admin.fresh.p"]["vi"], "", "ngày", 2, 60),
+    "AVAIL_WARN_DAYS": _s("int", 2, "broker", _FT["admin.fresh.w"]["vi"], "", "ngày", 1, 14),
 })
 AVAIL_KEYS = ("AVAIL_ENABLED", "AVAIL_NEW_POST_DAYS", "AVAIL_MIN_SHARED_PHOTOS", "AVAIL_MAX_PRICE_GAP_PCT",
-              "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS")
+              "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS",
+              "AVAIL_FRESH_UI_ENABLED", "AVAIL_PRIORITY_DAYS", "AVAIL_WARN_DAYS")
 MENU_OF.update({k: "avail" for k in AVAIL_KEYS})
 
 

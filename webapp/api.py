@@ -167,7 +167,35 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "labels": labels,
         "highlights": p.get("highlights") or [],
         **listing_chip_flags(row),
+        **_fresh_part(row),
     }
+
+
+def _fresh_part(row):
+    """UI độ tươi (11/12): {"fresh": {...}|None} when AVAIL_FRESH_UI_ENABLED is on, else {} (response unchanged)."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {}
+    return {"fresh": fresh_ui.row_block(row)}
+
+
+def get_fresh_screen(broker_id, photo_token=None):
+    """GET /api/listings/fresh: the broker's yellow listings + the texts of the confirm screen."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {"error": "not_found"}, 404
+    return fresh_ui.screen(broker_id, lambda r: listing_summary(r, photo_token=photo_token, viewer_id=broker_id)), 200
+
+
+def confirm_available_bulk(broker_id, body):
+    """POST /api/listings/confirm-available {"ids": [...]} (<= 50): still available for own yellow/red listings."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {"error": "not_found"}, 404
+    ids = (body or {}).get("ids")
+    if not isinstance(ids, list) or not ids or len(ids) > fresh_ui.MAX_BULK:
+        return {"error": "bad_request", "field": "ids", "max": fresh_ui.MAX_BULK}, 400
+    return fresh_ui.bulk_confirm(broker_id, ids), 200
 
 
 def get_listing_codes():

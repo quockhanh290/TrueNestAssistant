@@ -53,6 +53,9 @@ _INT_FIELDS = (
     ("broadcast_weekly_limit", "BROADCAST_WEEKLY_LIMIT"),
     ("broadcast_cooldown_hours", "BROADCAST_COOLDOWN_HOURS"),
     ("source_daily_cap", "SHARE_START_DAILY_CAP"),     # TERMS8: Điều 8.5
+    ("avail_priority_days", "AVAIL_PRIORITY_DAYS"),    # UI độ tươi 11/12: Hỏi đáp hd.066 đọc số này
+    ("avail_warn_days", "AVAIL_WARN_DAYS"),
+    ("avail_hide_days", "AVAIL_HIDE_DAYS"),
 )
 
 

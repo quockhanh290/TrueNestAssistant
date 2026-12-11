@@ -776,12 +776,13 @@ def own_hidden_ids(conn, ids, now=None, path=None):
 
 
 def admin_check(key, value, path=None):
-    """Quản trị refuses AVAIL_HIDE_DAYS <= AVAIL_UNCERTAIN_DAYS (spec 8). Returns True when the pair is valid."""
-    if key not in ("AVAIL_HIDE_DAYS", "AVAIL_UNCERTAIN_DAYS"):
+    """Quản trị refuses a bad order of the freshness marks: W (warn) < P (priority) <= Y (uncertain) < Z (hide)
+    (spec 8; UI độ tươi 11/12). Returns True when the set is valid."""
+    marks = ("AVAIL_WARN_DAYS", "AVAIL_PRIORITY_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS")
+    if key not in marks:
         return True
-    hide = value if key == "AVAIL_HIDE_DAYS" else _int("AVAIL_HIDE_DAYS", path)
-    unsure = value if key == "AVAIL_UNCERTAIN_DAYS" else _int("AVAIL_UNCERTAIN_DAYS", path)
-    return int(hide) > int(unsure)
+    w, p, y, z = (int(value) if k == key else _int(k, path) for k in marks)
+    return w < p <= y < z
 
 
 __all__ = ["enabled", "migrate", "share_mode", "set_share_mode", "share_question", "confirm_before_share",
