@@ -256,6 +256,22 @@ def _same_request_ids(booking_id, viewing_id):
             and abs(float(b["created_at"]) - float(first["created_at"])) <= 5]
 
 
+def _booking_origin(payload):
+    """Where the renter booked, for the «👤 name · origin» line: «Trang cá nhân» when the /s/ page was made by the broker's
+    /m/ page (saved homes or the one-home booking, Khanh 10/12), else «Trang giới thiệu căn» as before."""
+    if payload.get("origin") == "m":
+        return "Trang cá nhân"
+    try:
+        token = (db.share.get_share_booking(payload.get("booking_id")) or {}).get("token")
+        if token:
+            from db import broker_page as bp_db
+            if bp_db.is_m_page(token):
+                return "Trang cá nhân"
+    except Exception:
+        pass
+    return "Trang giới thiệu căn"
+
+
 def _multi_booking_message(broker_id, booking, payload, lines, nudge):
     """BOOKALL 08/12 (mẫu B01, B02a/b, B03): the broker message for a visit of several homes, or a home added to a
     visit. Returns (text, rows or None) or None when this booking is a plain single-home one (old message).
@@ -280,7 +296,8 @@ def _multi_booking_message(broker_id, booking, payload, lines, nudge):
     you = broker_pronoun(broker_id)
     homes = {h["id"]: h for h in viewing_homes(broker_id, live_ids)}
     number = {lid: i for i, lid in enumerate(live_ids, 1)}
-    who = html.escape(str(payload.get("name") or "")) + " · Trang giới thiệu căn"
+    # MASKMANY 10/12 (Khanh): a booking made from the broker's /m/ page names it «Trang cá nhân»
+    who = html.escape(str(payload.get("name") or "")) + " · " + _booking_origin(payload)
     phone_line = next((x for x in lines if x.startswith("📱")), "")
     wanted_line = next((x for x in lines if x.startswith("📅 Muốn xem")), "")
     detail_url = viewing_detail_url(vid) or webapp_url("/viewings", tab="pending")
@@ -375,7 +392,7 @@ def build_dropped_message(broker_id, payload):
     at = vntime.from_ts(viewing["scheduled_at"])
     day = _share_date_text(at.date().isoformat())
     fixed = viewing.get("status") == "scheduled"
-    lines = [f"➖ Khách bỏ 1 căn khỏi buổi xem", "", f"👤 {name} · Trang giới thiệu căn"]
+    lines = [f"➖ Khách bỏ 1 căn khỏi buổi xem", "", f"👤 {name} · {_booking_origin(payload)}"]
     if gone:
         lines.append("🗑 Đã bỏ: " + _home_line(0, gone[0]).split(". ", 1)[1])
     lines.append(f"📅 Buổi {day}" + (f" lúc {at:%H:%M}" if fixed else "") + f" còn {len(left_ids)} căn:")

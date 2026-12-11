@@ -2307,7 +2307,6 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     """SEC3b: an off-topic text gets one fixed redirect (no AI), a strike only when it repeats.
     Returns True when the text was handled here."""
     from moderation import broker_offtopic
-    from renter.renter_rules import detect_language, language_from_code
     from core import group_intake
     if group_intake.is_relayed() and broker_offtopic.is_offtopic(text):
         log.info("group intake: off-topic text dropped silently uid=%s", uid)   # GROUPINTAKE: no off-topic line
@@ -2342,11 +2341,10 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     else:
         _intake_refused_at.pop(uid, None)
     action = db.offtopic_strike(uid)
-    # OFFTOPICLANG (Khanh 16/11): the language of the text the broker typed first, the Telegram app language only
-    # when the text gives no sign (plain ASCII), Vietnamese last. Seen on staging: a Vietnamese broker whose
-    # Telegram is set to English got this one sentence in English in an all-Vietnamese chat.
-    lang = (detect_language(text)
-            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
+    # OFFTOPICLANG (Khanh 16/11), changed by Khanh 11/12: typed text -> the language picked in the app (ui_lang)
+    # -> vi.  The Telegram language_code is no longer read (a Vietnamese broker with an English Telegram got one
+    # English sentence in an all-Vietnamese chat).
+    lang = _line_language(update, text, uid)
     message = (db.spam_violation_message(action, "offtopic", text, uid) if action
                else broker_offtopic.redirect_text(lang))
     from renter.renter_rules import unsupported_language_notice
@@ -2361,11 +2359,14 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     return True
 
 
-def _line_language(update, text):
-    """OFFTOPICLANG: the language of the typed text, then the Telegram app language, Vietnamese last."""
-    from renter.renter_rules import detect_language, language_from_code
-    return (detect_language(text)
-            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
+def _line_language(update, text, uid=None):
+    """OFFTOPICLANG (Khanh 11/12): the language of the typed text, then the broker's app language (ui_lang,
+    'vi' or 'en'), then 'vi'.  The Telegram language_code is not used."""
+    from renter.renter_rules import detect_language
+    from core.broker_lang import broker_lang
+    if uid is None:
+        uid = getattr(getattr(update, "effective_user", None), "id", None)
+    return detect_language(text) or broker_lang(uid) or "vi"
 
 
 async def redirect_beside_post(update, ctx, uid, text):
@@ -2377,7 +2378,7 @@ async def redirect_beside_post(update, ctx, uid, text):
     if group_intake.is_relayed():
         return True     # GROUPINTAKE: no off-topic line for a post from a group
     from renter.renter_rules import unsupported_language_notice
-    message = broker_offtopic.redirect_beside_text(_line_language(update, text))
+    message = broker_offtopic.redirect_beside_text(_line_language(update, text, uid))
     if unsupported_language_notice(text):
         message = unsupported_language_notice(text) + "\n\n" + message
     await natural_delay(update)
@@ -7896,8 +7897,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # SEC3b: one photo cap per broker per Vietnam day; a photo over it is dropped before anything else.
     if not photo_budget.take(uid, "bot"):
         if photo_budget.notice_due(uid) and _album_early_reply_due(ctx, uid, msg.media_group_id):
-            from renter.renter_rules import language_from_code
-            lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
+            # Khanh 11/12: caption (if any) -> app language (ui_lang) -> vi; no Telegram language_code.
+            lang = _line_language(update, getattr(msg, "caption", None) or "", uid)
             await update.message.reply_text(photo_budget.notice_text(lang))
         return
     if (ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact")
@@ -7915,7 +7916,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # the Q1 sentence follows it (same as the typed text path, bot._offtopic_beside_post).
         from moderation import broker_offtopic
         if broker_offtopic.is_post_with_question(caption):
-            ctx.user_data["offtopic_note"] = _line_language(update, caption)
+            ctx.user_data["offtopic_note"] = _line_language(update, caption, uid)
     if config.INTAKE_EVENTS:
         replied = getattr(msg, "reply_to_message", None)
         replied_user = getattr(replied, "from_user", None)

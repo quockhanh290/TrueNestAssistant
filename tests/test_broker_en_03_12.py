@@ -1955,6 +1955,30 @@ def test_l2b_pay_vietnamese_without_a_chosen_pronoun_says_ban(tmp_path):
     assert "Duyệt xong em nhắn bạn ngay trong bot." in t and "Em hiện lại tin đang chờ, bạn bấm Lưu." in t
 
 
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_debtdays_pay_empty_state_uses_live_grace_days(tmp_path, lang):
+    """DEBTDAYS (Khanh 11/12): /pay empty state shows the grace days the server sent (10), vi and en."""
+    rep = _pay("none", deals=[])
+    rep["/api/pay"]["grace_days"] = 10
+    t = _txt(run_l2b(tmp_path, "/pay", rep, lang=lang))
+    want = ("Nothing is overdue by more than 10 days." if lang == "en"
+            else "đang không nợ khoản nào quá 10 ngày. Cứ đăng tin như bình thường.")
+    assert want in t and "{n}" not in t, t[:800]
+
+
+def test_debtdays_error_template_and_en_key_use_placeholder():
+    """The v2 error template (debt_overdue) and the EN keys carry {n}; the server sends grace_days with the 402 body."""
+    key = "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp."
+    assert broker_text.EN[key] == ("This listing can't be reposted yet: you have fees over {n} days overdue. "
+                                   "Once they are paid, you can repost it.")
+    assert key in (ROOT / "webapp" / "static" / "v2" / "ui2.js").read_text(encoding="utf-8")
+    from webapp import api
+    body = api._debt_overdue_response(1, {"listing_id": "x", "debt": {"count": 1, "total_vnd": 1, "oldest_overdue_days": 9}})
+    assert body["grace_days"] == 7
+
+
 def test_l2b_pay_credit_have_no_hardcoded_pronoun():
     root = ROOT / "webapp" / "static" / "v3"
     for name in ("pages-pay.js", "pages-credit.js"):

@@ -346,7 +346,7 @@ __DUMB__</div></section>
 </main>
 
 <footer class="src"><div class="wrap"><h2>Nguồn và độ tin cậy</h2>
-<p><b>__N__</b> bài tìm thuê riêng biệt từ __G__ group Facebook, đăng từ __D0__ tới __D1__: chỉ tính bài đăng sau lần chạy đầu tiên của Radar (__RS__), vì bài cũ hơn là bài Radar cuộn ngược lại thu, không phải bắt được khi vừa đăng. <b>__NT__</b> tin Nhà Tốt (10/07 – 12/10/2026), mẫu <b>__FBN__</b> tin trong group Facebook. Đếm bằng khớp từ khoá, không dùng AI: kiểm tay 58 bài cho độ chính xác <b>95,5%</b> (số từ bài phân tích). «% bài nhắc» là bài có nhắc tới chủ đề, không có nghĩa là bắt buộc.</p>
+<p><b>__N__</b> bài tìm thuê riêng biệt từ __G__ group Facebook, đăng từ __D0__ tới __D1__: chỉ tính bài đăng sau lần chạy đầu của hệ quét hiện tại của Radar (__RS__), vì bài cũ hơn là bài cuộn ngược lại thu, không phải bắt được khi vừa đăng. Radar còn chạy trước đó bằng hệ cũ: 287 bài tìm thuê 11–18/10 chưa gộp vào trang này; 18–30/10 không còn dữ liệu trên máy. <b>__NT__</b> tin Nhà Tốt (10/07 – 12/10/2026), mẫu <b>__FBN__</b> tin trong group Facebook. Đếm bằng khớp từ khoá, không dùng AI: kiểm tay 58 bài cho độ chính xác <b>95,5%</b> (số từ bài phân tích). «% bài nhắc» là bài có nhắc tới chủ đề, không có nghĩa là bắt buộc.</p>
 <div class="status">
 <div class="st st-ok"><h3>Đã xác minh</h3><ul><li>Số bài, tần suất từng chủ đề, ngân sách, khu vực: đo và chạy lại ra đúng số.</li><li>Nhãn Việt / nước ngoài khớp __LANG__ nhãn AI có sẵn.</li></ul></div>
 <div class="st st-no"><h3>Thiếu bằng chứng</h3><ul><li>Câu khách hỏi trực tiếp môi giới: danh sách chỉ suy ra từ yêu cầu ghi trong bài.</li><li>Khách qua Zalo, WhatsApp không nằm trong dữ liệu.</li></ul></div>

@@ -701,6 +701,7 @@ ROUTES = [
             public=True) for action in bpage.STOCK_ACTIONS],
     # BROKERKHO-SHORTLIST (04/12): homes saved on /m/<name> -> a /start m_<code> link of the renter bot
     Route("POST", "/m/{slug}/shortlist", lambda r: bpage.shortlist_post(r.p["slug"], r.body, r.client_ip), public=True),
+    Route("POST", "/m/{slug}/askmany", lambda r: bpage.askmany_post(r.p["slug"], r.body, r.client_ip), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),

@@ -4,6 +4,8 @@
 
 @media (min-width:640px){
   body[data-slug]>main.v3-page{max-width:760px;margin-left:auto;margin-right:auto}
+  /* MPROFILE 10/12: «Căn nổi bật» khổ rộng hiện 2 thẻ một lượt, không để một ảnh 16:10 cao quá màn. */
+  body[data-slug] .m-ft__c{flex-basis:calc(50% - 5px)}
 }
 
 @media (min-width:900px){

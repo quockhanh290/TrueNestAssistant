@@ -39,6 +39,11 @@ def pay_markup(_broker_id=None, label="Đã thanh toán"):
     return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=pay_url()))]])
 
 
+def _grace():
+    from db.deals import debt_grace_days
+    return debt_grace_days()
+
+
 def _cap(word):
     return word[:1].upper() + word[1:]
 
@@ -47,7 +52,7 @@ def c1_text(broker_id, debt):
     """C1: the message that replaces the draft card when a broker with overdue fees presses Luu."""
     pn = _cap(_pn(broker_id))
     return (f"Em chưa đăng tin này được.\n"
-            f"{pn} còn {debt['count']} khoản phí quá 7 ngày, tổng {_vnd(debt['total_vnd'])} "
+            f"{pn} còn {debt['count']} khoản phí quá {_grace()} ngày, tổng {_vnd(debt['total_vnd'])} "
             f"(khoản cũ nhất quá hạn {debt['oldest_overdue_days']} ngày).\n"
             f"Tin em đang giữ ở nháp. Thanh toán xong, em đăng tiếp tin này.")
 

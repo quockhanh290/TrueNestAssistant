@@ -10,9 +10,57 @@
     if (t && t.tagName === 'IMG') t.remove();
   }, true);
   $$('img').forEach(function (i) { if (i.complete && i.getAttribute('src') && !i.naturalWidth) i.remove(); });
+  /* MPROFILE + MAVALEFT 10/12 (Khanh): nút «Liên hệ» ở đầu trang mở bảng trượt từ đáy F2, mỗi kênh một dòng.
+   * Đóng: chạm nền, vuốt xuống trên bảng, phím Esc. Chạy cả khi MG chưa có căn nào (trước dòng return bên dưới). */
+  (function () {
+    var btn = $('[data-contact-open]'), sheet = $('[data-contact-sheet]');
+    if (!btn || !sheet) return;
+    var box = $('[data-contact-box]', sheet), y0 = null, dy = 0;
+    function open() {
+      sheet.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      var first = $('.mf-sh__r', sheet);
+      if (first) first.focus();
+    }
+    function close() {
+      if (sheet.hidden) return;
+      sheet.hidden = true;
+      box.style.transform = '';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+    btn.addEventListener('click', open);
+    sheet.addEventListener('click', function (ev) { if (ev.target === sheet) close(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+    box.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; dy = 0; }, { passive: true });
+    box.addEventListener('touchmove', function (ev) {
+      if (y0 === null) return;
+      dy = Math.max(0, ev.touches[0].clientY - y0);
+      box.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+    }, { passive: true });
+    box.addEventListener('touchend', function () {
+      if (y0 !== null && dy > 60) close(); else box.style.transform = '';
+      y0 = null; dy = 0;
+    });
+  })();
   var listPanel = $('[data-list-panel]'), mapPanel = $('[data-map]');
   if (!listPanel) return;
-  var state = { area: '', q: '', price: '', beds: '' };
+  var state = { area: '', q: '', price: '', beds: '' }, mapLive = null;
+  /* Khanh 11/12: tab Ban do co cung bo loc voi tab Danh sach (o tim, nut loc gia/phong, chip khu), chung mot trang thai.
+   * Ban sao dung ngay dau o ban do; nut luoi chi co nghia o tab Danh sach nen khong chep sang. */
+  if (mapPanel) {
+    var sb0 = $('.v3-sb', listPanel), ch0 = $('.v3-chips', listPanel);
+    var bar = document.createElement('div'); bar.className = 'm-mapbar';
+    if (sb0) {
+      var sb1 = document.createElement('div'); sb1.className = sb0.className;
+      Array.prototype.forEach.call(sb0.children, function (k) { if (!k.hasAttribute('data-view-grid')) sb1.appendChild(k.cloneNode(true)); });
+      bar.appendChild(sb1);
+    }
+    if (ch0) bar.appendChild(ch0.cloneNode(true));
+    mapPanel.insertBefore(bar, mapPanel.firstChild);
+  }
+  /* MPROFILE 10/12: thẻ «Căn nổi bật» (m-ft__c) mang cùng data-* như dòng căn nên tìm/chip/lọc/so sánh xử lý như một dòng. */
+  var ROWS = '.v3-lr, .m-ft__c';
 
   function setTab(tab) {
     $$('[data-tab]').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('data-tab') === tab ? 'true' : 'false'); });
@@ -42,7 +90,7 @@
     var load = $('[data-gmap-load]', box), live = null, shown = false, started = Date.now();
     box.setAttribute('data-state', 'loading');
     function toStatic() {
-      if (live) { try { live.destroy(); } catch (e) { /* bo qua */ } live = null; }
+      if (live) { try { live.destroy(); } catch (e) { /* bo qua */ } live = null; mapLive = null; }
       if (shown && box.getAttribute('data-state') === 'static') return;
       clearTimeout(timer);
       var tpl = $('template[data-gmap-static]', box);
@@ -61,10 +109,12 @@
           if (shown) return;
           if (!ok) { toStatic(); return; }
           try {
-            live = window.MMap.render(box, { onFail: toStatic });
+            live = mapLive = window.MMap.render(box, { onFail: toStatic });
+            apply();
             clearTimeout(timer);
             if (load) load.hidden = true;
             box.setAttribute('data-state', 'js');
+            if (mapPanel) mapPanel.setAttribute('data-live', '');
             shown = true; mapState = 'done';
           } catch (e) { toStatic(); }
         }, Math.max(1500, MAP_WAIT_MS - (Date.now() - started)));
@@ -86,7 +136,7 @@
       return (band[0] === null || v >= band[0]) && (band[1] === null || v <= band[1]);
     }
     $$('.m-group', listPanel).forEach(function (sec) {
-      var rows = $$('.v3-lr', sec), shown = 0, cap = 6;
+      var rows = $$(ROWS, sec), shown = 0, cap = sec.classList.contains('m-ft') ? Infinity : 6;
       var expanded = sec.getAttribute('data-open') === '1';
       rows.forEach(function (row) {
         var ok = (!state.area || row.getAttribute('data-area') === state.area) &&
@@ -102,14 +152,63 @@
     });
     var empty = $('[data-empty]', listPanel);
     if (empty) empty.hidden = any;
+    if (mapLive && mapLive.filter) {
+      var ids = {};
+      $$(ROWS, listPanel).forEach(function (row) {
+        if ((!state.area || row.getAttribute('data-area') === state.area) &&
+            (!needle || fold(row.getAttribute('data-q')).indexOf(needle) >= 0) && priceOk(row) &&
+            (!state.beds || row.getAttribute('data-beds') === state.beds)) ids[row.getAttribute('data-id')] = true;
+      });
+      mapLive.filter(filtering ? Object.keys(ids) : null);
+    }
+    ftDots();
   }
 
-  var search = $('[data-search]', listPanel);
-  if (search) search.addEventListener('input', function () { state.q = search.value; apply(); });
-  $$('.v3-chip', listPanel).forEach(function (chip) {
+  /* MPROFILE 10/12 (Khanh chọn H2): «Căn nổi bật» lướt ngang bằng scroll-snap (CSS), chấm trang theo thẻ đang hiện. Đang lọc
+   * mà bớt thẻ thì chỉ đếm thẻ còn hiện. */
+  var ftTrack = $('[data-ft-track]', listPanel), ftDotBox = $('[data-ft-dots]', listPanel);
+  function ftDots() {
+    if (!ftTrack || !ftDotBox) return;
+    var cards = $$('.m-ft__c', ftTrack).filter(function (c) { return !c.hidden; });
+    var dots = $$('i', ftDotBox), w = ftTrack.clientWidth || 1;
+    var at = Math.min(cards.length - 1, Math.max(0, Math.round(ftTrack.scrollLeft / w)));
+    ftDotBox.hidden = cards.length < 2;
+    dots.forEach(function (d, i) { d.hidden = i >= cards.length; d.classList.toggle('is-on', i === at); });
+  }
+  if (ftTrack) ftTrack.addEventListener('scroll', function () { window.requestAnimationFrame(ftDots); }, { passive: true });
+
+  /* MPROFILE 10/12: nút xem dạng lưới (aria-pressed). Bật = <html data-list="luoi"> (lưới 2 cột của v3.css); tắt = kiểu MG đặt
+   * (nếu MG đặt lưới thì về «chat»). Lựa chọn nhớ trên máy qua MData (lớp bọc nền tảng; trang web công khai /m/). */
+  var gridBtn = $('[data-view-grid]', listPanel), root = document.documentElement;
+  if (gridBtn) {
+    var baseList = root.getAttribute('data-list') || 'chat';
+    var setGrid = function (on) {
+      root.setAttribute('data-list', on ? 'luoi' : (baseList === 'luoi' ? 'chat' : baseList));
+      gridBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      gridBtn.classList.toggle('is-on', on);
+    };
+    var savedView = D.viewLoad();
+    setGrid(savedView ? savedView === 'grid' : baseList === 'luoi');
+    gridBtn.addEventListener('click', function () {
+      var on = gridBtn.getAttribute('aria-pressed') !== 'true';
+      setGrid(on);
+      D.viewSave(on ? 'grid' : 'rows');
+    });
+  }
+
+  var searches = $$('[data-search]');
+  searches.forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      state.q = inp.value;
+      searches.forEach(function (o) { if (o !== inp) o.value = inp.value; });
+      apply();
+    });
+  });
+  function areaChips() { return $$('.v3-chips .v3-chip[data-area]'); }
+  areaChips().forEach(function (chip) {
     chip.addEventListener('click', function () {
-      $$('.v3-chip', listPanel).forEach(function (c) { c.classList.toggle('is-on', c === chip); });
       state.area = chip.getAttribute('data-area') || '';
+      areaChips().forEach(function (c) { c.classList.toggle('is-on', (c.getAttribute('data-area') || '') === state.area); });
       apply();
     });
   });
@@ -125,7 +224,7 @@
       var name = row.getAttribute('data-area');
       setTab('list');
       state.area = name;
-      $$('.v3-chip', listPanel).forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-area') === name); });
+      areaChips().forEach(function (c) { c.classList.toggle('is-on', (c.getAttribute('data-area') || '') === name); });
       apply();
     });
   });
@@ -133,7 +232,7 @@
   /* Chạm một dòng căn: thẻ a mở trang chi tiết thật /m/<tên>/<mã căn> (bộ vẽ chi tiết của /s/), không chặn.
    * Nút lọc (BROKERKHO-DETAIL 04/12, trước đây không gắn sự kiện nào): mở bảng data-filter-sheet; chọn mức giá + phòng ngủ
    * rồi bấm Xem kết quả để lọc cùng ô tìm và chip khu. Xóa trả về mặc định. */
-  var fsheet = $('[data-filter-sheet]'), fbtn = $('[data-filter]', listPanel);
+  var fsheet = $('[data-filter-sheet]'), fbtns = $$('[data-filter]'), fbtn = fbtns[0];
   var bands = {};
   if (fsheet) (fsheet.getAttribute('data-bands') || '').split(';').forEach(function (b) {
     var p = b.split(':'); bands[p[0]] = [p[1] ? Number(p[1]) : null, p[2] ? Number(p[2]) : null];
@@ -148,7 +247,7 @@
   function openFilter() { pick('price', state.price || 'any'); pick('beds', state.beds || ''); fsheet.hidden = false; }
   function closeFilter() { fsheet.hidden = true; }
   if (fsheet && fbtn) {
-    fbtn.addEventListener('click', openFilter);
+    fbtns.forEach(function (b) { b.addEventListener('click', openFilter); });
     fsheet.addEventListener('click', function (ev) {
       var t = ev.target;
       if (t === fsheet || t.closest('[data-close]')) { closeFilter(); return; }
@@ -162,7 +261,7 @@
       if (t.closest('[data-f-apply]')) {
         state.price = chosen('price') === 'any' ? '' : chosen('price');
         state.beds = chosen('beds');
-        fbtn.classList.toggle('is-on', !!(state.price || state.beds));
+        fbtns.forEach(function (b) { b.classList.toggle('is-on', !!(state.price || state.beds)); });
         closeFilter(); apply();
       }
     });
@@ -175,11 +274,11 @@
   var ctog = $('[data-cmp-toggle]', listPanel), cbar = $('[data-cmp-bar]'), cgo = cbar && $('[data-cmp-go]', cbar);
   if (ctog && cgo) {
     var cmax = Number(cgo.getAttribute('data-max')) || 6, onPage = {};
-    $$('.v3-lr', listPanel).forEach(function (r) { onPage[r.getAttribute('data-id')] = 1; });
+    $$(ROWS, listPanel).forEach(function (r) { onPage[r.getAttribute('data-id')] = 1; });
     var picked = D.cmpLoad().filter(function (id) { return onPage[id]; }).slice(0, cmax);
     var picking = picked.length > 0;
     var paint = function () {
-      $$('.v3-lr', listPanel).forEach(function (r) {
+      $$(ROWS, listPanel).forEach(function (r) {
         var on = picking && picked.indexOf(r.getAttribute('data-id')) >= 0;
         r.classList.toggle('is-picked', on);
         if (picking) r.setAttribute('aria-pressed', on ? 'true' : 'false'); else r.removeAttribute('aria-pressed');
@@ -198,7 +297,7 @@
     });
     listPanel.addEventListener('click', function (ev) {
       if (!picking) return;
-      var row = ev.target.closest('.v3-lr');
+      var row = ev.target.closest(ROWS);
       if (!row) return;
       ev.preventDefault();
       var id = row.getAttribute('data-id'), i = picked.indexOf(id);
@@ -210,16 +309,22 @@
   }
 
   /* Căn đã lưu (BROKERKHO-SHORTLIST, 04/12): dòng «Căn đã lưu ({n})» hiện khi đã lưu ít nhất một căn đang có trên trang; chạm mở bảng
-   * liệt kê đúng các dòng căn đó (bản sao dòng của trang), «Mở trong Telegram» chuyển danh sách sang bot khách qua MData. */
+   * liệt kê đúng các dòng căn đó (bản sao dòng của trang). MASKMANY 10/12: nút chính «Đặt lịch xem» sang trang /s/ của các căn
+   * đó (MData.askMany), nút phụ «Mở trong Telegram» chuyển danh sách sang bot khách (MData.handoff). */
   var sopen = $('[data-saved-open]', listPanel), ssheet = $('[data-saved-sheet]');
   if (sopen && ssheet) {
     var rowsById = {};
+    $$('template[data-ft-rows]', listPanel).forEach(function (t) {
+      $$('.v3-lr', t.content).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
+    });
     $$('.v3-lr', listPanel).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
     var savedIds = function () { return D.savedLoad().filter(function (id) { return rowsById[id]; }); };
     var slist = $('[data-saved-list]', ssheet), stg = $('[data-saved-tg]', ssheet);
+    var sbook = $('[data-saved-book]', ssheet), smax = $('[data-saved-max]', ssheet);
     var spaint = function () {
       var ids = savedIds();
       sopen.hidden = !ids.length;
+      if (smax) smax.hidden = ids.length <= Number(smax.getAttribute('data-max') || 5);
       sopen.lastChild.textContent = sopen.getAttribute('data-tpl').replace('{n}', String(ids.length));
       return ids;
     };
@@ -236,6 +341,11 @@
     ssheet.addEventListener('click', function (ev) {
       var t = ev.target;
       if (t === ssheet || t.closest('[data-close]')) { ssheet.hidden = true; return; }
+      if (sbook && t.closest('[data-saved-book]')) {
+        sbook.disabled = true;
+        D.askMany(savedIds()).catch(function () { sbook.disabled = false; });
+        return;
+      }
       if (stg && t.closest('[data-saved-tg]')) {
         stg.disabled = true;
         D.handoff(savedIds()).catch(function () { stg.disabled = false; });

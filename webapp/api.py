@@ -1062,7 +1062,9 @@ def create_listing(broker_id, data):
 def _debt_overdue_response(broker_id, result):
     """DEBTGATE: the publish gate refused; the draft is kept and the body says why (HTTP 402 at the caller)."""
     from account import debt_text
+    from db.deals import debt_grace_days
     return {"error": "debt_overdue", "listing_id": result["listing_id"], "debt": result.get("debt"),
+            "grace_days": debt_grace_days(),
             "error_vi": debt_text.c1_text(broker_id, result["debt"])}
 
 
@@ -2437,13 +2439,14 @@ def get_pay(broker_id):
         deals.append({
             "id": deal["id"], "label": fee_bill._deal_label(deal), "fee_vnd": int(deal_fee_vnd(deal)),
             "closed_at": closed, "closed_label": vntime.fmt(closed, "%d/%m") if closed else "",
-            "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
+            "overdue_days": max(0, int((now - float(closed)) // 86400) - db.deals.debt_grace_days()) if closed else 0,
             "bill_sent": deal.get("bill_sent_at") is not None})
     state = "none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"
     if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals if not d["bill_sent"]}):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
+            "grace_days": db.deals.debt_grace_days(),
             "blocking": bool(debt["overdue_count"]), "state": state, "transfer": _pay_transfer_info(broker_id), "enforced": fee_enforced()}, 200
 
 

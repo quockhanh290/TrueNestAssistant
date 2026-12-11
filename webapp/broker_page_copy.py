@@ -22,7 +22,9 @@ TABLE = {
     "K13": ("Sắp trống", "Available soon"),
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
-    "K15": ("Chưa ưng căn nào? Gửi nhu cầu", "Nothing fits? Send your needs"),
+    "K15": ("Chưa ưng căn nào?", "Nothing fits?"),   # Khanh 11/12: chu ben trai
+    "K51": ("Nhắn Ember", "Message Ember"),   # Khanh 11/12: nut ben phai, icon bot truoc chu Ember
+    "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
     "K17": ("{broker} chưa có căn nào đang cho thuê. Nhắn môi giới để hỏi thêm.",
             "{broker} has no homes for rent right now. Message the agent to ask."),
@@ -51,16 +53,23 @@ TABLE = {
     "K40": ("Danh sách chỉ lưu trên máy này.", "This list is saved on this device only."),
     "K41": ("Mở trong Telegram", "Open in Telegram"),
     "K42": ("Căn đã lưu", "Saved homes"),
+    # MPROFILE (Khanh duyệt nguyên văn 10/12/2026, mẫu ui/mpage-fb-2026-12-10/): dòng số liệu của đầu trang kiểu profile,
+    # dòng nghề nghiệp, nhãn nút xem dạng lưới. Số ít tiếng Anh: K2n1/K2k1.
+    "K2n": ("{n} căn", "{n} homes"), "K2n1": ("1 căn", "1 home"),
+    "K2k": ("{k} khu vực", "{k} areas"), "K2k1": ("1 khu vực", "1 area"),
+    "K2c": ("Môi giới · {city}", "Agent · {city}"),
+    "K43": ("Xem dạng lưới", "Grid view"),
+    # Nút nổi liên hệ + tiêu đề bảng chọn kênh: dùng lại NGUYÊN VĂN câu đã có renter_text «schedule_contact»
+    # (vi «Liên hệ», en «Contact»), không câu mới. Tên kênh: «Gọi» = K5, Telegram/Zalo/WhatsApp là tên riêng.
+    "K44": ("Liên hệ", "Contact"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
-    "M2": ("Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",
-           "Each circle is the approximate area of one home, not its exact location. Tap a circle to see the home."),
+    # M2 Khanh duyet nguyen van 11/12/2026.
+    "M2": ("Vị trí gần đúng, dựa trên thông tin tin đăng.", "Approximate location, based on the listing details."),
     "M2s": ("Mỗi số là một căn, ghim ở giữa khu vực của căn, không phải vị trí chính xác. Chạm số để xem căn.",
             "Each number is one home, pinned to the middle of its area, not its exact location. Tap a number to see the home."),
     "M6": ("Đang tải bản đồ…", "Loading the map…"),
-    "M7": ("{n} căn ở đây. Chạm để phóng vào.", "{n} homes here. Tap to zoom in."),
     "M8": ("Chưa có căn nào đủ thông tin khu vực để ghim lên bản đồ.", "No home has enough area information to pin on the map."),
-    "M9": ("Xem căn", "View home"),
     "M10": ("Đóng", "Close"),
     "M3": ("Vị trí theo khu, không ghi số nhà", "Area only, no street number"),
     "M4": ("{n} căn", "{n} homes"),

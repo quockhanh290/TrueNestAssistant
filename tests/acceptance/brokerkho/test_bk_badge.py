@@ -6,9 +6,14 @@ from brokerkho_harness import COPY, P, PHONES, Q, app, bp, open_page, world  # n
 
 
 def _trust(raw):
-    """Text of the element carrying data-trust (spec 5.5: one element, no same-tag element nested inside)."""
-    m = re.search(r'<(\w+)[^>]*\bdata-trust\b[^>]*>(.*?)</\1>', raw, re.S)
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(2))).strip() if m else None
+    """Spec 5.5 đặt theo mẫu 34 (MAVALEFT 10/12): dấu tích cạnh tên (trong <h1>) + «N căn đã cho thuê» trong dòng số liệu.
+    Trả «Đã xác minh · N căn đã cho thuê» ghép từ hai vế có mặt; None khi không vế nào."""
+    h1 = re.search(r'<h1 class="v3-h1 mf-name">(.*?)</h1>', raw, re.S)
+    stats = re.search(r'<p class="mf-stats">(.*?)</p>', raw, re.S)
+    tick = re.search(r'<span class="mf-tick" data-verified[^>]*aria-label="([^"]*)"', h1.group(1)) if h1 else None
+    rented = re.search(r'<span data-rented>([^<]*)</span>', stats.group(1)) if stats else None
+    parts = [m.group(1) for m in (tick, rented) if m]
+    return " · ".join(parts) if parts else None
 
 
 def test_rented_counts_only_truenest_deals(app):
@@ -50,7 +55,7 @@ def test_no_part_no_line(app):
     app.world.deal("do1", P, "own")
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    assert "data-trust" not in raw, "không vế nào thì ẩn cả dòng tin cậy (README mục 1.2)"
+    assert "data-verified" not in raw and "data-rented" not in raw, "không vế nào thì ẩn cả hai vế (README mục 1.2)"
     assert "Đã xác minh" not in raw
 
 
@@ -71,4 +76,4 @@ def test_changing_the_profile_phone_drops_the_verified_mark(app):
     app.world.exec("UPDATE brokers SET phone='0999888777' WHERE user_id=?", (P,))
     _s, data, _r, _ = app.page_settings(P)
     assert data.get("verified") is False, "xác minh gắn với số đã kiểm; đổi số hồ sơ thì hết xác minh (spec 5.5)"
-    assert "data-trust" not in app.m(slug)[2]
+    assert "data-verified" not in app.m(slug)[2]

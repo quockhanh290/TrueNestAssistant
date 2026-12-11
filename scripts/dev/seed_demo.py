@@ -111,7 +111,7 @@ LISTINGS = [
         management_fee=0, foreigner_ok="yes", lease_type="flexible",
         description="Studio dịch vụ nhìn sông Hàn, giá đã gồm dọn phòng và giặt ủi mỗi tuần. "
                     "Đi bộ ra cầu Rồng 6 phút, xuống phố cà phê Bạch Đằng ngay dưới nhà.")),
-    ("L04", pick(["pool-05", "living-03", "bedroom-03", "bedroom-08", "kitchen-03", "bath-05", "pool-09"]), "submitted", 1, dict(
+    ("L04", pick(["living-11", "living-03", "bedroom-03", "bedroom-08", "kitchen-03", "bath-05", "pool-09"]), "submitted", 1, dict(
         property_type="apartment", property_subtype="lux_apt", bedrooms=3, bathrooms=2, area_m2=112, price_vnd=28_000_000,
         district="Sơn Trà", ward="An Hải Bắc", street="Trần Hưng Đạo", building_name="Sông Hàn Residence", floor_number=24,
         unit_number="C2402", view="river", balcony_direction="west", furnishing="full",
@@ -267,7 +267,7 @@ LISTINGS = [
         deposit_months=1, min_lease_months=12, pay_months=1, electricity_price=3500, water_price=80000, water_unit="per_person",
         management_fee=200000, foreigner_ok="no", lease_type="long_term",
         description="Căn 1 phòng ngủ nội thất cơ bản, giá mềm, gần sân bay và đường Nguyễn Văn Linh.")),
-    ("L21", pick(["pool-03", "living-11", "bedroom-12", "kitchen-10", "bath-02", "area-02"]), "submitted", 1, dict(
+    ("L21", pick(["pool-03", "living-11", "bedroom-12", "kitchen-10", "bath-02", "area-02"]), "submitted", 2, dict(
         property_type="apartment", property_subtype="penthouse", bedrooms=3, bathrooms=3, area_m2=160, price_vnd=45_000_000,
         district="Sơn Trà", ward="Phước Mỹ", street="Võ Nguyên Giáp", building_name="Mỹ Khê Horizon", floor_number=30,
         unit_number="PH3001", view="sea", balcony_direction="east", furnishing="full",

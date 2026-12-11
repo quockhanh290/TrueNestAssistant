@@ -427,6 +427,10 @@ def reason_vi(pair):
     if source == "lf":
         score = pair.get("score")
         return "Ảnh gần giống (điểm %.2f)" % float(score if score is not None else 0)
+    if source == "avail":
+        gap = next((str(d)[4:] for d in (pair.get("diff") or []) if str(d).startswith("gap:")), "0")
+        score = pair.get("score")
+        return "Chung %d ảnh, giá lệch %s%%" % (int(score if score is not None else 0), gap)
     if source == "conflict":
         return "Luật nói cùng căn nhưng mâu thuẫn với nhãn Khác căn đã chấm"
     diff = [_DIFF_VI[d] for d in (pair.get("diff") or []) if d in _DIFF_VI]
@@ -472,7 +476,8 @@ def _upsert_pair(conn, key, source, diff, score, now):
         conn.execute("INSERT INTO kho_review_pairs(a_id, b_id, source, diff, score, state, first_seen, last_seen)"
                      " VALUES (?,?,?,?,?,'open',?,?)", (key[0], key[1], source, diff_json, score, now, now))
         return True
-    keep = row["source"] if (row["source"] == "lf" and source != "lf" and row["state"] == "open") else source
+    keep = row["source"] if (row["source"] in ("lf", "avail") and source != row["source"]
+                             and row["state"] == "open") else source
     came_back = row["state"] != "open"
     conn.execute("UPDATE kho_review_pairs SET source=?, diff=?, score=COALESCE(?, score), state='open', last_seen=?"
                  " WHERE a_id=? AND b_id=?", (keep, diff_json, score, now, key[0], key[1]))
@@ -519,7 +524,7 @@ def scan(path=None, now=None):
             key = (row["a_id"], row["b_id"])
             if key in seen:
                 continue
-            if row["source"] == "lf" and row["a_id"] in by_id and row["b_id"] in by_id:
+            if row["source"] in ("lf", "avail") and row["a_id"] in by_id and row["b_id"] in by_id:
                 continue
             conn.execute("UPDATE kho_review_pairs SET state='gone' WHERE a_id=? AND b_id=?", key)
             gone += 1
@@ -538,7 +543,9 @@ def offer_pairs(pairs, source="lf", path=None, now=None):
         labeled = {(a, b) for a, b in conn.execute(
             "SELECT a_id, b_id FROM kho_review_labels WHERE superseded_at IS NULL").fetchall()}
         added = 0
-        for a, b, score in pairs or ():
+        for item in pairs or ():
+            a, b, score = item[:3]
+            extra = list(item[3]) if len(item) > 3 else []
             if not a or not b or a == b:
                 continue
             key = _key(str(a), str(b))
@@ -549,7 +556,8 @@ def offer_pairs(pairs, source="lf", path=None, now=None):
                 continue
             if listings[key[0]]["broker_id"] == listings[key[1]]["broker_id"]:
                 continue
-            if _upsert_pair(conn, key, source, diff_fields(listings[key[0]], listings[key[1]]), score, now):
+            if _upsert_pair(conn, key, source,
+                             diff_fields(listings[key[0]], listings[key[1]]) + extra, score, now):
                 added += 1
         conn.commit()
     return added

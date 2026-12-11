@@ -264,8 +264,10 @@ def _pet_note_fields(item, listing, client, lang="vi"):
 
 def _compare_rank_items(left, right):
     """Keep main ordering except for the owner's narrow pet tie-break rule."""
-    left_uncertain = left["listing"].get("status") == UNCERTAIN_STATUS
-    right_uncertain = right["listing"].get("status") == UNCERTAIN_STATUS
+    left_uncertain = (left["listing"].get("status") == UNCERTAIN_STATUS
+                      or bool(left.get("_avail_unc")))
+    right_uncertain = (right["listing"].get("status") == UNCERTAIN_STATUS
+                       or bool(right.get("_avail_unc")))
     if left_uncertain != right_uncertain:
         return 1 if left_uncertain else -1
     if left.get("_pet_banned") != right.get("_pet_banned"):
@@ -470,18 +472,39 @@ def warning_label(listing, lang="vi"):
     return None
 
 
+def _stale_days():
+    """Ngưỡng ẩn mặc định: AVAIL_HIDE_DAYS khi availability bật, ngược lại STALE_AFTER_DAYS."""
+    try:
+        from . import availability, settings
+        if availability.enabled():
+            return int(settings.get("AVAIL_HIDE_DAYS"))
+    except Exception:
+        pass
+    return STALE_AFTER_DAYS
+
+
+def _own_uncertain(listing, now):
+    """Căn «chưa chắc» theo tuổi riêng (availability.own_state); tắt -> False."""
+    try:
+        from . import availability
+        return availability.own_state(listing, now) == "uncertain"
+    except Exception:
+        return False
+
+
 def freshness(listing, now=None):
     """{age_days, emoji, label, multiplier, stale} from the last confirmation."""
     now = time.time() if now is None else now
     ts = fresh_ts(listing) or now   # SHAREFRESH: send signal, capped
     age = max(0.0, (now - ts) / 86400)
+    stale_days = _stale_days()
     for below, emoji, label, mult in FRESHNESS_TIERS:
         if age < below:
             break
     else:
-        emoji, label, mult = OLD_TIER if age <= STALE_AFTER_DAYS else STALE_TIER
+        emoji, label, mult = OLD_TIER if age <= stale_days else STALE_TIER
     return {"age_days": int(age), "emoji": emoji, "label": label,
-            "multiplier": mult, "stale": age > STALE_AFTER_DAYS}
+            "multiplier": mult, "stale": age > stale_days}
 
 
 def _iso_day(value):
@@ -744,6 +767,7 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
                            "warning_label": warning_label(listing),
                            "_kw": _keyword_hits(listing, keywords),
                            "_pet_banned": _pet_banned(listing, client),
+                           "_avail_unc": _own_uncertain(listing, now),
                            "photo_count": listing_rules.listing_photo_count(listing),
                            "id": listing["id"]}
         _pet_note_fields(item, listing, client)
@@ -762,6 +786,7 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
     for item in candidates:
         item.pop("_kw")
         item.pop("_pet_banned")
+        item.pop("_avail_unc", None)
         item.pop("photo_count")
         item.pop("id")
     out["total"] = len(candidates)
