@@ -39,7 +39,7 @@ Câu mới chờ Khanh duyệt nguyên văn: tiêu đề «Hiệu quả trang»,
 **Khanh DUYỆT mẫu báo cáo trang cá nhân 11/12** (m01–m10, mốc 14 ngày, câu chữ trong bảng trên). Thêm yêu cầu: «Những căn
 không ai mở thì phải xem thử có đề xuất cải thiện được không».
 
-### Nút chia sẻ trên trang `/m/` (Khanh Q2 11/12: thêm nút) — script `shoot_share.py`, ảnh s01–s09, vị trí CHỜ DUYỆT
+### Nút chia sẻ trên trang `/m/` (Khanh Q2 11/12: thêm nút) — script `shoot_share.py`, ảnh s01–s09, **Khanh chọn A2 11/12** (s07/s08: nút chỉ icon, cao bằng «Liên hệ», cùng viền và bo góc)
 | Ảnh | Nội dung |
 |---|---|
 | s01 / s02 | PA A: nút vuông chỉ có icon chia sẻ ngay cạnh «Liên hệ» (nhãn đọc màn hình «Chia sẻ trang») |

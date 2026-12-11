@@ -633,5 +633,6 @@ Thứ tự: L1, L2 (ghi càng sớm càng có dữ liệu) → L3 → L4 → L5.
 - **Q7 câu chữ:** Khanh duyệt nguyên văn 11/12 toàn bộ bảng «Câu Q7 còn thiếu» và câu nút chia sẻ trong
   `ui/mock-listingreport-2026-12-11/README.md` (ảnh m14–m16, s04–s06). Mục 8 lấy các câu đó, nhãn D.
 - **Căn vừa đăng:** chưa đủ 1 ngày không xét «Chưa ai xem»; từ ngày thứ 2 «Chưa ai xem {N} ngày», N tối đa 14.
-- **Nút chia sẻ `/m/`:** vị trí đang chờ chọn giữa A2 (s07/s08, cao bằng «Liên hệ») và A3 (s09, chỉ icon); PA A cũ (44 px)
-  bị loại vì to.
+- **Nút chia sẻ `/m/`:** Khanh chọn A2 11/12 (s07/s08): nút chỉ icon cạnh «Liên hệ», cao và bo góc bằng nút đó, nhãn đọc
+  màn hình «Chia sẻ trang»; bấm → `navigator.share` nếu có, không thì bảng s04 (icon thương hiệu thật thay chữ Z/f/W/T).
+  **Hết câu hỏi mở chặn code.**
