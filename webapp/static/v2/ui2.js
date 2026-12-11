@@ -497,9 +497,9 @@
     ,unknown_placeholder: `Có chỗ trống chưa được hỗ trợ, __ADDRESS__ chọn nhãn bên dưới nhé.`
   };
   var UNKNOWN_ERROR = `Có lỗi, __ADDRESS__ thử lại giúp em nhé.`;
-  function addressText(text) {
+  function addressText(text, o) {
     var raw = LANG === 'en' ? 'you' : String(address());   /* BROKER-EN: cau dich qua T(), xung ho tieng Anh la "you" */
-    return String(T(text)).replace(/__ADDRESS__/g, function (_, offset, whole) {
+    return String(T(text, o)).replace(/__ADDRESS__/g, function (_, offset, whole) {
       var before = whole.slice(0, offset);
       var startsSentence = !before || /[.!?]\s*$/.test(before);
       var lower = raw.toLocaleLowerCase('vi');
@@ -515,7 +515,7 @@
     return text;
   }
   var STATUS_TPL = { missing_info: 'Tin còn thiếu thông tin bắt buộc, __ADDRESS__ bổ sung giúp em nhé.',
-    debt_overdue: 'Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.' };
+    debt_overdue: 'Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.' };
   function errorText(e) {
     e = e || {};
     if (e.status === 401) return sessionExpiredText(e);
@@ -524,7 +524,7 @@
     var d = e.data || {};
     /* BROKER-EN: cau may chu da ghep dai tu (khong tra bang duoc): dung khuon co dinh theo ma loi. */
     var tpl = LANG === 'en' ? STATUS_TPL[d.error] : '';
-    if (tpl) return addressText(tpl);
+    if (tpl) return addressText(tpl, { n: d.grace_days != null ? d.grace_days : 7 });   /* DEBTDAYS: so ngay an han song tu may chu */
     var serverText = d.error_vi;
     if (typeof serverText === 'string' && serverText.trim() &&
         !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&

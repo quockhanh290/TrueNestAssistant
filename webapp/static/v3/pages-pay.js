@@ -9,7 +9,7 @@
   /* BROKER-EN lượt 2 (Khanh duyệt 09/12): mọi trạng thái. Chữ qua T()/TN(); đại từ ghi cứng đổi sang __ADDRESS__ (UI.addressText). */
   var T = UI.T || function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in o ? String(o[k]) : m; }) : String(s); };
   var TN = UI.TN || function (s, n, o) { return T(s, Object.assign({ n: n }, o || {})); };
-  var AT = UI.addressText || function (s) { return T(s); };
+  var AT = UI.addressText || function (s, o) { return T(s, o); };
   var EN = !!(UI.lang && UI.lang() === 'en');
 
   function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
@@ -94,7 +94,7 @@
         (data.enforced ? hint(T('Trong lúc chờ duyệt, tin mới vẫn được giữ ở nháp, chưa đăng. Việc trả lời khách và lịch xem vẫn dùng bình thường.')) : '') : '</ol>');
     }
     function view() {
-      if (data.state === 'none') return center(IC.done, T('Không có phí quá hạn'), AT('__ADDRESS__ đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.'), '', 'status');
+      if (data.state === 'none') return center(IC.done, T('Không có phí quá hạn'), AT('__ADDRESS__ đang không nợ khoản nào quá {n} ngày. Cứ đăng tin như bình thường.', { n: data.grace_days != null ? data.grace_days : 7 }), '', 'status');
       if (data.state === 'pending' || mode === 'sent') return waiting();
       var h = '';
       if (data.state === 'rejected' && !file) {
