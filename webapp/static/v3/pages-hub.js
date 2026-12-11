@@ -8,7 +8,7 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc, T = UI.T;
   var TIER = { free: 'Miễn phí', premium: 'Premium' };
-  var TODAY_ICONS = { viewing: 'calendar', pending_viewings: 'calendar', stale: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
+  var TODAY_ICONS = { viewing: 'calendar', pending_viewings: 'calendar', stale: 'clock', fresh_soon: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
 
   /* BROKER-EN: en "Mon, 8 Dec" (Khanh 08/12) tu enDay; vi giu "T2, 08/12". Gio 05:00 UTC = 12:00 VN nen khong lech ngay. */
   function compactDay(iso) {
@@ -118,12 +118,13 @@
   window.TrueNestV3Nav = { items: navItems, todayBlock: todayBlock };
 
   /* ---------- HUBSLIM 10/12: dai thuong hieu + o viec + Viec hom nay ---------- */
-  var KIND_ORDER = ['canxem', 'pending_viewings', 'viewing', 'stale', 'missing_info', 'followup', 'xbroker'];
+  var KIND_ORDER = ['canxem', 'pending_viewings', 'viewing', 'stale', 'fresh_soon', 'missing_info', 'followup', 'xbroker'];
   var TILE = {
     canxem: { ic: 'clipboard', acc: 'purple', lab: 'Tin chờ xem', sub: 'bot đang giữ' },
     pending_viewings: { ic: 'calendar', acc: 'orange', lab: 'Chờ chốt', sub: 'yêu cầu' },
     viewing: { ic: 'clock', acc: 'blue' },
     stale: { ic: 'refresh', acc: 'teal', lab: 'Cần làm mới', sub: 'căn' },
+    fresh_soon: { ic: 'clock', acc: 'orange', fresh: true },
     missing_info: { ic: 'alert', acc: 'red', lab: 'Thiếu tin', sub: 'căn', wide: 'Bổ sung để căn được đăng' },
     xbroker: { ic: 'link', acc: 'green', lab: 'Đang tìm căn', sub: 'yêu cầu' },
     followup: { ic: 'users', acc: 'blue' }
@@ -148,6 +149,7 @@
     var k = TILE[item.kind] || {}, v, lab, sub, wide;
     if (item.kind === 'viewing') { v = item.time || ''; lab = itemText(item, 'label'); sub = listingOf(item); wide = sub; }
     else if (item.kind === 'followup') { v = String(num(item.days)); lab = itemText(item, 'label'); sub = itemText(item, 'sub'); wide = sub; }
+    else if (k.fresh) { v = String(countOf(item)); lab = String(itemText(item, 'label')).replace(/^\s*\d+\s*/, ''); sub = ''; wide = ''; }   /* chữ do máy chủ gửi (fresh.fall), bỏ số đầu vì số đã là ô lớn */
     else { v = String(countOf(item)); lab = T(k.lab); sub = T(k.sub); wide = k.wide ? T(k.wide) : itemText(item, 'sub'); }
     return { ic: k.ic || 'calendar', acc: k.acc || 'blue', v: v, lab: lab, sub: sub, wide: wide };
   }
@@ -160,7 +162,7 @@
     return '<a class="hs-st hs-st--big" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + ic + '<span class="hs-st__v v3-num">' + esc(o.v) + '</span>' +
       '<span class="hs-st__l">' + esc(o.lab) + '</span><span class="hs-st__s">' + esc(o.sub || ' ') + '</span></a>';
   }
-  var HIDDEN_PART = { stale: '{n} căn cần làm mới', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn', followup: '{n} khách cần theo dõi' };
+  var HIDDEN_PART = { stale: '{n} căn cần làm mới', fresh_soon: '{n} căn sắp hết ưu tiên', missing_info: '{n} thiếu tin', xbroker: '{n} đang tìm căn', followup: '{n} khách cần theo dõi' };
   function allLink(kinds, rows) {
     var hidden = kinds.slice(TILE_MAX).map(function (item) {
       return HIDDEN_PART[item.kind] ? T(HIDDEN_PART[item.kind], { n: countOf(item) }) : '';
@@ -207,7 +209,7 @@
   var TODAY_GROUPS = [
     { title: 'Lịch xem', kinds: ['viewing', 'pending_viewings'] },
     { title: 'Tin và yêu cầu', kinds: ['canxem', 'xbroker', 'followup'] },
-    { title: 'Danh mục căn', kinds: ['stale', 'missing_info'] }
+    { title: 'Danh mục căn', kinds: ['stale', 'fresh_soon', 'missing_info'] }
   ];
   function todayScreenRow(item, d) {
     var o = { to: itemTarget(item, d), label: itemText(item, 'label'), sub: item.kind === 'viewing' ? listingOf(item) : itemText(item, 'sub') };

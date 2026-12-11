@@ -783,4 +783,7 @@
   /** RCREATE 09/12: man «Tao nhu cau» (/request/new). Draft = nhap cua bot de dien san; create = cung duong voi nut Gui cua bot. */
   API.renterDraft = function () { return request('GET', '/api/renter/draft'); };
   API.renterCreate = function (fields) { return request('POST', '/api/renter/request', null, { fields: fields }); };
+  /** AVAIL UI do tuoi (11/12): man «Can sap het uu tien» (sau cong AVAIL_FRESH_UI_ENABLED; tat thi may chu tra 404). */
+  API.listingsFresh = function () { return request('GET', '/api/listings/fresh'); };
+  API.confirmAvailable = function (ids) { return request('POST', '/api/listings/confirm-available', null, { ids: ids }); };
 })(typeof window !== 'undefined' ? window : this);

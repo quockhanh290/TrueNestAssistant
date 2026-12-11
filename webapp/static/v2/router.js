@@ -197,6 +197,7 @@
         } else b.textContent = it[1].text;
         b.disabled = !!it[1].disabled || !!it[1].loading;
         b.setAttribute('aria-busy', it[1].loading ? 'true' : 'false');
+        if (it[1].testid) b.setAttribute('data-testid', it[1].testid);
         b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
         bar.appendChild(b);
       });
@@ -745,7 +746,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', market: '/market', market_tt: '/market/thitruong', market_sl: '/market/solieu', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', today: '/today', baoloi: '/report', hotro: '/support',
+    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', market: '/market', market_tt: '/market/thitruong', market_sl: '/market/solieu', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', today: '/today', baoloi: '/report', hotro: '/support', fresh: '/listings/fresh',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);
