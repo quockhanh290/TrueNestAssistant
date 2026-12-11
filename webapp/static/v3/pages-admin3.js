@@ -73,7 +73,10 @@
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
   };
-  var SAVED = 'Đã lưu. Bot dùng giá trị mới trong vài giây.';
+  var FIELD_NOTE = {
+    TRUENEST_FEE_RATE: 'Đổi % chỉ áp cho deal ghi sau khi lưu. Deal đã ghi giữ % cũ.'
+  };
+  var SAVED ='Đã lưu. Bot dùng giá trị mới trong vài giây.';
   var TIERS = { free: 'Miễn phí', premium: 'Premium' };
   var REVIEW_TAG = { on_time: 'Đúng giờ', as_described: 'Căn đúng như mô tả', helpful: 'Nhiệt tình, trả lời rõ', no_pressure: 'Không ép',
     late: 'Đến muộn / vội', not_as_described: 'Căn khác mô tả', pushy_deposit: 'Ép đặt cọc', extra_fees: 'Đòi thêm phí' };
@@ -371,6 +374,7 @@
           ' value="' + esc(shown == null ? '' : shown) + '"' + (it.type === 'text' ? ' maxlength="' + (it.max_len || 200) + '"' : '') + ' data-input>' +
           (numeric && it.unit_vi ? '<em>' + esc(it.unit_vi) + '</em>' : '') + '</span></label>';
       }
+      if (FIELD_NOTE[it.key]) h += '<p class="v3-adm-help">' + esc(FIELD_NOTE[it.key]) + '</p>';
       var range = '';
       if (numeric && it.min != null && it.max != null) {
         var sc = it.scale || 1;
