@@ -6,6 +6,7 @@ No ranking, matching, plan or fee reads reviews. Importers are restricted by tes
 """
 import json
 from collections import Counter
+import sqlite3
 from contextlib import closing
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -54,13 +55,17 @@ def _public_top(counter, codes):
 
 def public_summary(broker_id, path=None):
     """Anonymous aggregate of eligible reviews for one broker, or None until three reviews qualify."""
-    renter.migrate(path)
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
-            "SELECT r.* FROM renter_broker_review r WHERE r.broker_id=? AND r.stars IS NOT NULL"
-            " AND r.public_ok=1 AND EXISTS (SELECT 1 FROM deals d WHERE d.source='truenest'"
-            " AND d.broker_id=r.broker_id AND d.renter_request_id=r.request_id)"
-            " ORDER BY r.request_id,r.created_at DESC,r.viewing_id DESC", (broker_id,)).fetchall()
+    # Read-only on purpose: this runs on every public /s/ and /m/ view, so it must not migrate or write
+    # (renter.migrate commits a backfill on every call). No table/column yet = no review yet.
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT r.* FROM renter_broker_review r WHERE r.broker_id=? AND r.stars IS NOT NULL"
+                " AND r.public_ok=1 AND EXISTS (SELECT 1 FROM deals d WHERE d.source='truenest'"
+                " AND d.broker_id=r.broker_id AND d.renter_request_id=r.request_id)"
+                " ORDER BY r.request_id,r.created_at DESC,r.viewing_id DESC", (broker_id,)).fetchall()
+    except sqlite3.OperationalError:
+        return None
     latest = []
     seen = set()
     for row in rows:
