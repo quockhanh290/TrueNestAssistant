@@ -285,8 +285,9 @@ SH = AC["budget_share_30d"]
 PR = {p["g"]: p for p in AC["profiles"]}
 p2, ps, p1 = PR["2"], PR["studio"], PR["1"]
 FT = AC["foreign_week_topics"]
-assert (p2["share_budget_ge_price_30d"], p2["supply_week"], p2["supply_share_le_price"]) == (28.0, 284, 62.3)
-assert (SH["2"]["ge"]["22"], SH["2"]["ge"]["20"], SH["studio"]["ge"]["8.5"], SH["studio"]["ge"]["8"]) == (28.9, 38.4, 42.1, 50.8)
+assert (p2["share_budget_ge_price_30d"], p2["supply_week"], p2["supply_share_le_price"]) == (28.8, 284, 62.3)
+assert (SH["2"]["ge"]["22"], SH["2"]["ge"]["20"], SH["studio"]["ge"]["8.5"], SH["studio"]["ge"]["8"]) == (27.2, 39.4, 41.4, 49.1)
+assert AC["base"]["pulse_added_distinct"] == 287  # Khanh 10/12: gộp tin tìm thuê của pulse cũ (11–18/10)
 assert ps['supply_median_week'] == 8.0
 assert (p1["supply_median_week"], p1["supply_share_le_price"], p1["demand_week"]) == (11.2, 37.7, 4)
 r = lambda x: pctv(round(x))
@@ -296,11 +297,11 @@ assert (st_share, st_sup) == (63, 29)
 
 ACTS = [  # (tiêu đề, vì sao, nút, độ chắc)
     ("Xem lại giá căn 2PN Võ Nguyên Giáp (22 tr)",
-     f"Chỉ {r(p2['share_budget_ge_price_30d'])} khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr. {r(p2['supply_share_le_price'])} trong {vn(p2['supply_week'])} tin cùng loại tuần này chào bằng hoặc thấp hơn. Ở 20 tr, {r(SH['2']['ge']['20'])} khách 2 phòng ngủ đủ ngân sách (22 tr: {r(SH['2']['ge']['22'])}).",
-     "Sửa giá", f"{p2['demand_30d_with_budget']} khách có ngân sách, 30 ngày"),
+     f"Chỉ {r(p2['share_budget_ge_price_30d'])} khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr. {r(p2['supply_share_le_price'])} trong {vn(p2['supply_week'])} tin cùng loại tuần này chào bằng hoặc thấp hơn. Tính mọi khu: ở 22 tr có {r(SH['2']['ge']['22'])} khách 2 phòng ngủ đủ ngân sách, hạ 20 tr là {r(SH['2']['ge']['20'])}.",
+     "Sửa giá", f"{p2['demand_30d_with_budget']} khách có ngân sách, từ 11/10"),
     ("Studio Nguyễn Văn Thoại: 8 tr thay vì 8,5 tr mở thêm khách",
      f"8 tr là mốc khách studio hay đặt: {r(SH['studio']['ge']['8'])} khách studio có ngân sách từ 8 tr, chỉ {r(SH['studio']['ge']['8.5'])} từ 8,5 tr. Giá chào trung vị của {vn(ps['supply_week'])} tin studio Ngũ Hành Sơn tuần này là {tr(ps['supply_median_week'])} tr.",
-     "Sửa giá", f"{SH['studio']['n']} khách có ngân sách, 30 ngày"),
+     "Sửa giá", f"{SH['studio']['n']} khách có ngân sách, từ 11/10"),
     ("Ghi wifi và độ yên tĩnh cho 5 căn",
      f"Tuần này {vn(AC['foreign_week_n'])} khách viết tiếng nước ngoài: {r(FT['wifi'])} hỏi wifi, {r(FT['quiet'])} hỏi yên tĩnh. Chỉ {pctv(sw['fields']['wifi'], 1)} tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.",
      "Bổ sung", f"{vn(AC['foreign_week_n'])} bài khách, tuần 22–28/11"),

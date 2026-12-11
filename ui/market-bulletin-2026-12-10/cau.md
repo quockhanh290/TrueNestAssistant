@@ -26,7 +26,7 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 
 ### Tin bot ngày
 - **mk2.day.title** «📊 Thị trường hôm qua: {2} việc cho căn của bạn»
-- **mk2.day.price** «• {3} khách mới tìm {2 phòng ngủ Sơn Trà}. Căn {2PN Võ Nguyên Giáp} {22} tr cao hơn ngân sách của {72}% khách loại này: xem lại giá»
+- **mk2.day.price** «• {3} khách mới tìm {2 phòng ngủ Sơn Trà}. Căn {2PN Võ Nguyên Giáp} {22} tr cao hơn ngân sách của {71}% khách loại này: xem lại giá»
 - **mk2.day.repost** «• {3} khách mới tìm {studio Ngũ Hành Sơn}: đăng lại bài {Studio Nguyễn Văn Thoại} hôm nay»
 - **mk2.btn.todo** nút «Xem việc nên làm»
 
@@ -37,27 +37,36 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 - **mk2.btn.week** nút «Bản tin thị trường tuần»
 
 ### Thẻ «Nên làm» (mẫu 5 loại thẻ; số thị trường thật, tên căn minh hoạ)
-1. **mk2.act.price** «Xem lại giá căn {tên} ({22} tr)» / «Chỉ {28}% khách tìm {2 phòng ngủ} ở {Sơn Trà} có ngân sách từ {22} tr. {62}% trong {284} tin cùng loại tuần này chào bằng hoặc thấp hơn. Ở {20} tr, {38}% khách {2 phòng ngủ} đủ ngân sách ({22} tr: {29}%).» / nút «Sửa giá»
-2. **mk2.act.threshold** «{Studio Nguyễn Văn Thoại}: {8} tr thay vì {8,5} tr mở thêm khách» / «{8} tr là mốc khách {studio} hay đặt: {51}% khách có ngân sách từ {8} tr, chỉ {42}% từ {8,5} tr. Giá chào trung vị của {594} tin {studio Ngũ Hành Sơn} tuần này là {8} tr.» / «Sửa giá»
+1. **mk2.act.price** «Xem lại giá căn {tên} ({22} tr)» / «Chỉ {29}% khách tìm {2 phòng ngủ} ở {Sơn Trà} có ngân sách từ {22} tr. {62}% trong {284} tin cùng loại tuần này chào bằng hoặc thấp hơn. Tính mọi khu: ở {22} tr có {27}% khách {2 phòng ngủ} đủ ngân sách, hạ {20} tr là {39}%.» / nút «Sửa giá»
+2. **mk2.act.threshold** «{Studio Nguyễn Văn Thoại}: {8} tr thay vì {8,5} tr mở thêm khách» / «{8} tr là mốc khách {studio} hay đặt: {49}% khách có ngân sách từ {8} tr, chỉ {41}% từ {8,5} tr. Giá chào trung vị của {594} tin {studio Ngũ Hành Sơn} tuần này là {8} tr.» / «Sửa giá»
 3. **mk2.act.fields** «Ghi {wifi và độ yên tĩnh} cho {5} căn» / «Tuần này {242} khách viết tiếng nước ngoài: {26}% hỏi wifi, {22}% hỏi yên tĩnh. Chỉ {5,8}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.» / «Bổ sung»
 4. **mk2.act.send** «Gửi {Sông Hàn Residence 1PN} ({10} tr) cho khách của bạn» / «Căn rẻ hơn {62}% tin {1 phòng ngủ Hải Châu} tuần này (trung vị {11,2} tr). Khách tự tìm {1 phòng ngủ ở Hải Châu} ít ({4} bài tuần này), nên gửi cho khách bạn đang có thay vì chờ.» / «Chọn khách»
 5. **mk2.act.post** «Ghi số tháng cọc ngay trong bài đăng» / «Khách nhắc tới cọc tăng từ {6,0}% lên {10,5}% tuần này, mức tăng vượt ngưỡng ngẫu nhiên.» / «Bài đăng sẵn»
-- Chân thẻ độ chắc: «{50} khách có ngân sách, 30 ngày» · «{242} bài khách, tuần 22–28/11» · «chỉ {4} bài khách tuần này: ít số»
+- Chân thẻ độ chắc: «{52} khách có ngân sách, từ 11/10» · «{242} bài khách, tuần 22–28/11» · «chỉ {4} bài khách tuần này: ít số»
 - **mk2.todo.lead** «{5} việc nên làm tuần này cho {12} căn của bạn.» · **mk2.todo.stamp** «Cập nhật 07:00 sáng nay · chỉ bạn thấy»
 
 ### Tab «Thị trường» (phát hiện → nên làm)
 - **mk2.mk.lead** «Tuần {22–28/11}: {4} điều đáng biết và việc nên làm theo đó.»
 - **mk2.ins.lease** «Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi» / «{57}% khách nhắc thời hạn thuê, chỉ {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.» / «Nên làm: ghi «thuê tối thiểu N tháng» ngay dòng đầu bài đăng. Bài trả lời sẵn câu khách hỏi nhiều nhất.»
-- **mk2.ins.gap** «Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr» / «Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {38}% khách {2 phòng ngủ} có ngân sách từ {20} tr.» / «Nên làm: căn {2 phòng ngủ} từ {20} tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh {16–17} tr gửi được cho nhiều khách nhất.»
+- **mk2.ins.gap** «Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr» / «Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {39}% khách {2 phòng ngủ} có ngân sách từ {20} tr.» / «Nên làm: căn {2 phòng ngủ} từ {20} tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh {16–17} tr gửi được cho nhiều khách nhất.»
 - **mk2.ins.area** «{Sơn Trà}: nhiều khách, ít tin» / «{63}% khách có nêu khu nhắc tới {Sơn Trà}, nhưng {Sơn Trà} chỉ chiếm {29}% tin đăng.» / «Nên làm: căn {Sơn Trà} đăng lại sớm; tìm thêm nguồn căn {Sơn Trà} từ chủ nhà quen.»
 - **mk2.ins.foreign** «Khách nước ngoài cần câu trả lời khác khách Việt» / «{59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc.» / «Nên làm: bài tiếng Anh ghi sẵn wifi, độ yên tĩnh, bàn làm việc.»
 - **mk2.mk.foot** «Nên làm» là gợi ý suy ra từ số khách hỏi và giá chào, chưa đo được căn làm theo có cho thuê nhanh hơn hay không. Nguồn: bài khách và tin cho thuê trong 19 nhóm Facebook Đà Nẵng.»
 - **mk2.free** «{4} việc còn lại có trong gói Premium» / «Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.»
 - **mk2.st.empty** «Số hôm qua chưa về» / «Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.»
 
+### Cơ sở tin tìm thuê (Khanh 10/12: gộp Radar cũ, CHỈ tin tìm thuê)
+- **[đã xác minh]** Ngân sách khách và «khách cùng loại» trên thẻ tính trên **1.759 tin tìm thuê**: 1.472 của hệ quét hiện tại (30/10–28/11)
+  + 287 của hệ pulse cũ (11/10–18/10, bản chép `pulse_copy_20261018.db`). Pulse cũ: 693 bài loại «demand» đăng từ lần quét đầu 11/10 10:11
+  (bỏ bài cuộn ngược) → 440 qua bộ lọc tìm thuê của TrueNest → 287 sau bỏ trùng chữ. Tin cho thuê của hệ cũ không dùng.
+- **[thiếu bằng chứng]** 18/10–30/10 thiếu (không có trên máy này): cơ sở có lỗ 12 ngày.
+- **[chưa kiểm]** Hai hệ dùng bộ phân loại «tìm thuê» khác nhau ở bước đầu; bước lọc sau (TrueNest) giống nhau. Chưa đo lệch.
+- Số đổi so với bản trước (chỉ từ 30/10): 2PN từ 22 tr 28,9 → 27,2%; từ 20 tr 38,4 → 39,4%; studio từ 8 tr 50,8 → 49,1%, từ 8,5 tr 42,1 → 41,4%; 2PN Sơn Trà từ 22 tr 28,0 → 28,8% (50 → 52 khách). Kết luận các thẻ không đổi.
+- Số tuần (22–28/11) và số ngày không đổi.
+
 ### Luật sinh thẻ (đề xuất)
 1. Mỗi thẻ phải có: một việc làm được trong app + số lý do + nút + nhãn độ chắc. Thẻ không có việc thì không hiện.
-2. Thẻ giá chỉ sinh khi ≥ 30 khách có ngân sách (30 ngày) cùng loại; thẻ «mốc giá» chỉ khi lùi ≤ 0,5 tr mà khách đủ ngân sách tăng ≥ 5 điểm.
+2. Thẻ giá chỉ sinh khi ≥ 30 khách có ngân sách cùng loại (cơ sở: mọi tin tìm thuê từ khi Radar chạy); thẻ «mốc giá» chỉ khi lùi ≤ 0,5 tr mà khách đủ ngân sách tăng ≥ 5 điểm.
 3. Thẻ «xu hướng» (cọc…) chỉ khi chênh so với tuần trước có |z| ≥ 2.
 4. Dưới 10 bài khách: thẻ ghi «ít số»; không dựa vào đó để đề nghị sửa giá.
 5. Không có việc nào: không gửi khối thị trường trong tin sáng.
@@ -173,7 +182,9 @@ Số trong ngoặc nhọn đọc từ dữ liệu; số trong ví dụ là số 
   hiện tại (`radar-src/sweep/README.md`: «Dựng 2026-10-30 … port đủ 3 món của demand pulse cũ»). Bộ xoá dữ liệu (`prune.py`) đang ở chế độ giữ hết, nên không phải bị xoá.
 - **[đã xác minh]** Hệ cũ «demand pulse» có bản chép `D:\RentInDanang\_scratch\pulse_fix\pulse_copy_20261018.db`: thu từ 11/10 10:11 tới 18/10 13:20,
   85.925 bài trong 21 nhóm (82.140 tin cho thuê, 773 bài khách tìm nhà), 320 lead (319 đăng tháng 10). Bài cũ hơn 11/10 trong đó là cuộn ngược.
-- **[đã xác minh]** Thêm: `D:\RentInDanangental-leadsental.db` 9.960 tin cho thuê (đăng 13/09–10/10), kho bài thô 12/07–13/10 (~106 bài khách).
+- **[đã xác minh]** Thêm: `D:\RentInDanang
+ental-leads
+ental.db` 9.960 tin cho thuê (đăng 13/09–10/10), kho bài thô 12/07–13/10 (~106 bài khách).
 - **[thiếu bằng chứng]** Dữ liệu 18/10–30/10 của hệ cũ: không có trên máy này (có thể còn trên VPS).
 - **[chưa kiểm]** Hệ cũ phân loại «khách tìm nhà» bằng bộ phân loại khác; gộp hai chuỗi cần đo độ lệch trước.
 - Ảnh hưởng tới mẫu: không đổi số nào (ngày 28/11, tuần 22–28/11, cửa sổ 30 ngày đều nằm trong hệ hiện tại). Ảnh hưởng tới xu hướng dài và bản tháng.

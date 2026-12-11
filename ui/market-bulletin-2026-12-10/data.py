@@ -141,10 +141,37 @@ def post_districts(p):
     return out
 
 
-def actions(radar):
+PULSE_START = "2026-10-11 10:11:30"  # min(pulse_pages_seen.seen_at): lần quét đầu của hệ pulse cũ
+
+
+def load_pulse_demand(pulse_db):
+    """Tin tìm thuê của hệ Radar cũ (demand pulse), chỉ bài đăng từ lần quét đầu (bỏ bài cuộn ngược).
+    Khanh 10/12: gộp pulse cũ, CHỈ tin tìm thuê; tin cho thuê cũ không dùng."""
+    from broker_clients import client_request as cr
+    c = M.ro(pulse_db)
+    t0 = M.parse_since(PULSE_START)
+    rows = c.execute("select post_id, created_ts, group_id, text from pulse_posts where pulse_type='demand' and created_ts>=?", (t0,)).fetchall()
+    ok = [r for r in rows if cr.is_renter_request(r[3] or "")]
+    return rows, ok
+
+
+def actions(radar, pulse_db=None):
     posts, _ = M.load_demand(radar, M.parse_since("2026-10-30 16:49:36"))
     vday = lambda ts: datetime.fromtimestamp(ts, VN).date()
     posts = [r for r in posts if vday(r[1]) <= D]
+    base = {"sweep_posts": len(posts)}
+    if pulse_db:
+        raw, ok = load_pulse_demand(pulse_db)
+        seen = {M.text_key(r[3]) for r in posts}
+        add = []
+        for r in sorted(ok, key=lambda r: r[1]):
+            k = M.text_key(r[3])
+            if k not in seen:
+                seen.add(k); add.append(r)
+        posts = add + posts
+        base.update({"pulse_demand_flag": len(raw), "pulse_is_renter_request": len(ok), "pulse_added_distinct": len(add),
+                     "pulse_first": min(vday(r[1]) for r in add).isoformat(), "pulse_last": max(vday(r[1]) for r in add).isoformat()})
+    base["total"] = len(posts)
     per = M.analyse_demand(posts)
     for r, raw in zip(per, posts):
         r["day"] = vday(raw[1])
@@ -180,16 +207,17 @@ def actions(radar):
     fw = [r for r in per if r["day"] in Wset and not r["vi"]]
     for t in ("lease_term", "wifi", "quiet", "workspace", "no_noise_construction"):
         foreign_topics[t] = M.pct(sum(1 for r in fw if t in r["topics"]), len(fw))
-    return {"budget_share_30d": share, "profiles": prof, "foreign_week_n": len(fw), "foreign_week_topics": foreign_topics}
+    return {"base": base, "budget_share_30d": share, "profiles": prof, "foreign_week_n": len(fw), "foreign_week_topics": foreign_topics}
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--radar", required=True)
+    ap.add_argument("--pulse", default=None, help="bản chép DB hệ pulse cũ (chỉ lấy tin tìm thuê)")
     a = ap.parse_args()
     out = {"note": "Bản chép Radar 28/11; chỉ từ khi dựng hệ quét hiện tại 30/10/2026 16:49 VN (hệ pulse cũ chạy trước đó, chưa dùng); ngày mẫu 28/11, tuần 22–28/11 so 15–21/11",
-           "supply": supply(a.radar), "demand": demand(a.radar), "actions": actions(a.radar)}
+           "supply": supply(a.radar), "demand": demand(a.radar), "actions": actions(a.radar, a.pulse)}
     fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
     with open(fn, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
