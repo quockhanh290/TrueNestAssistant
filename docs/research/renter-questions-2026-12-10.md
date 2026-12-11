@@ -6,7 +6,7 @@ Mỗi kết luận gắn một trong ba nhãn: **[đã xác minh]** (đã đo, c
 
 ## 1. Tóm tắt trong 10 dòng
 
-1. **[đã xác minh]** Có 1.485 bài «cần thuê» riêng biệt, đăng từ 30/10 tới 29/11/2026 trong 19 group, tức **chỉ giai đoạn Radar đang chạy** (lý do ở mục 2.1). Khách đòi nhiều hơn tin đăng ghi: mỗi bài trung vị 3 yêu cầu ngoài các trường cơ bản (trung bình 4,28), khách nước ngoài trung bình 5,1, khách Việt 3,1.
+1. **[đã xác minh]** Có 1.485 bài «cần thuê» riêng biệt, đăng từ 30/10 tới 29/11/2026 trong 19 group, tức **chỉ giai đoạn hệ quét hiện tại của Radar chạy** (từ 30/10; Radar còn chạy trước đó bằng hệ cũ, xem mục 2.1). Khách đòi nhiều hơn tin đăng ghi: mỗi bài trung vị 3 yêu cầu ngoài các trường cơ bản (trung bình 4,28), khách nước ngoài trung bình 5,1, khách Việt 3,1.
 2. **[đã xác minh]** Câu khách hỏi/đòi nhiều nhất là **thời hạn thuê** (57% bài nhắc, khách nước ngoài 65%) và **ngày vào ở** (37%). Thời hạn thuê là thứ tin đăng ghi ít: chỉ 27–31% tin đăng có nhắc.
 3. Tiếp theo là **bếp** (24%), **gần biển** (23%), **nội thất** (22%), **ánh sáng/cửa sổ** (20%), **wifi** (19%), **yên tĩnh** (19%), **máy giặt** (19%), **ban công** (17%).
 4. **[đã xác minh]** Khoảng trống lớn nhất giữa «khách đòi» và «tin ghi»: thời hạn thuê (57% so với 27–31%), «không gần công trình / ồn» (12% so với 1–2%), «không ẩm mốc» (7,2% so với 0,3–0,5%), bếp riêng (24% so với 17,5% tin group), điều hòa (14% so với 7% tin group), chỗ làm việc (12,4% so với 4,8% tin group), wifi (19% so với 10–14%).
@@ -29,16 +29,23 @@ Mỗi kết luận gắn một trong ba nhãn: **[đã xác minh]** (đã đo, c
 | `DanangRental\rental-leads\hidden_files\fb-raw-archive` (thư mục Radar trên máy này) | 20.652 bài thô 18 group | chỉ ~106 bài hỏi nhà ở theo bộ phân loại của Radar | 12/07 – 13/10/2026 |
 
 Ghi chú nguồn:
-- Thư mục `DanangRental\` trên máy này chỉ giữ kho bài thô 20.652 bài (quá ít bài khách, ~0,5%) và Nhà Tốt. Nguồn bài cầu đủ cỡ nằm ở bản chép DB của Radar (`D:\TrueNest\radar-backup-2026-11-28`), cùng nguồn mà phiên REQFIELDS 29/11 đã dùng (lúc đó 1.256 bài riêng biệt; bản 10/12 đầu tiên 1.582 vì dữ liệu tới 29/11; nay 1.485 vì chỉ lấy giai đoạn Radar chạy).
+- Thư mục `DanangRental\` trên máy này chỉ giữ kho bài thô 20.652 bài (quá ít bài khách, ~0,5%) và Nhà Tốt. Nguồn bài cầu đủ cỡ nằm ở bản chép DB của Radar (`D:\TrueNest\radar-backup-2026-11-28`), cùng nguồn mà phiên REQFIELDS 29/11 đã dùng (lúc đó 1.256 bài riêng biệt; bản 10/12 đầu tiên 1.582 vì dữ liệu tới 29/11; nay 1.485 vì chỉ lấy giai đoạn hệ quét hiện tại chạy).
 - Bản chép có tệp `sweep.db-wal` / `supply.db-wal`; mở `immutable=1` thì SQLite **không đọc** phần nằm trong WAL. Bản trước cũng mở như vậy nên hai bản so được với nhau. **[chưa kiểm]** WAL có chứa bài chưa gộp vào DB hay không.
 - Mọi DB mở chỉ đọc (`mode=ro&immutable=1`). Không chạy AI, không dùng khoá API: chi phí 0 đồng.
 - Radar còn một bảng lead trên D1 (đám mây, khoảng 267 lead mỗi 7 ngày) mà máy này không đọc được. **[chưa kiểm]** số trên D1 có khác bản chép 28/11 hay không.
 
-### 2.1 Chỉ dùng giai đoạn Radar đang chạy (Khanh yêu cầu 10/12) [đã xác minh]
+### 2.1 Chỉ dùng giai đoạn hệ quét hiện tại chạy (Khanh yêu cầu 10/12) [đã xác minh]
 
 **Vì sao:** bài đăng trước khi Radar chạy không phải bài Radar bắt được lúc vừa đăng, mà là bài lần chạy đầu cuộn ngược lại thu; số đó phụ thuộc vào việc cuộn được bao xa, không phản ánh nhu cầu của tháng đó.
 
-**Mốc = lần chạy đầu tiên của Radar: 30/10/2026 16:49:36 giờ Việt Nam**, lấy từ `min(runs.started_at)` trong `sweep.db` (bảng nhật ký chạy, 20.988 lượt). Bằng chứng khớp:
+**Mốc = lần chạy đầu tiên của hệ quét hiện tại (RentalLeadRadar): 30/10/2026 16:49:36 giờ Việt Nam**, lấy từ `min(runs.started_at)` trong `sweep.db` (bảng nhật ký chạy, 20.988 lượt).
+
+**Sửa 10/12 tối: đây KHÔNG phải lần chạy đầu của Radar.** 30/10 là ngày dựng hệ quét hiện tại (`radar-src/sweep/README.md`: «Dựng 2026-10-30 … port đủ 3 món của demand pulse cũ»); cả 5 DB của bản chép 28/11 (sweep, supply, insights, analysis, notify) đều bắt đầu 30/10, và bộ dọn dữ liệu đang giữ hết nên không phải bị xoá. Trước đó Radar chạy bằng hệ «demand pulse» cũ:
+- **[đã xác minh]** Bản chép `D:\RentInDanang\_scratch\pulse_fix\pulse_copy_20261018.db`: quét từ 11/10/2026 10:11 tới 18/10/2026 13:20 giờ VN, 85.925 bài trong 21 group (82.140 tin cho thuê, 773 bài loại «demand»). Bài tìm thuê đăng từ lần quét đầu (bỏ bài cuộn ngược): 693 → 440 qua bộ lọc `is_renter_request` của TrueNest → **287 bài riêng biệt** sau bỏ trùng.
+- **[thiếu bằng chứng]** Dữ liệu hệ cũ từ 18/10 tới 30/10: không có trên máy này (có thể còn trên VPS).
+- **Bài này KHÔNG gộp 287 bài đó**: mọi số trong bài vẫn chỉ từ hệ quét hiện tại (1.485 bài). Khanh duyệt 10/12 gộp tin tìm thuê của hệ cũ (chỉ tin tìm thuê, tin cho thuê cũ không dùng); đã gộp ở mẫu bản tin thị trường (`ui/market-bulletin-2026-12-10/`, nhánh `claude/market-bulletin-mock`, 1.759 bài), số ngân sách đổi dưới 2 điểm. **[chưa kiểm]** Chạy lại bài này với dữ liệu gộp: hai hệ phân loại «demand» bước đầu khác nhau, chưa đo lệch.
+
+Bằng chứng mốc của hệ quét hiện tại:
 - `min(stories.first_seen_at)` = 30/10/2026 16:50:06, 30 giây sau lượt chạy đầu; không bài nào có `first_seen_at` rỗng.
 - 20 group có lượt chạy đầu trong 30/10 16:49–17:08; group thứ 21 bắt đầu 01/11 18:54.
 - Hai cột thời điểm thu (`runs.started_at`, `stories.first_seen_at`) ghi **giờ Việt Nam**, còn `creation_time` là giờ UTC: khoảng cách nhỏ nhất `first_seen_at − creation_time` trên cả 408.456 bài là 25.204 giây ≈ 7 giờ, đúng độ lệch múi giờ. Mọi khoảng cách dưới đây đã trừ 7 giờ.
@@ -303,7 +310,7 @@ Ghi chú REQFIELDS 29/11: «mức trần cọc» đo 0%, nên cọc không nên 
 ## 7. Độ tin cậy
 
 **[đã xác minh]** (đo và chạy lại ra đúng số bằng `measure.py`)
-- 1.485 bài cầu riêng biệt (chỉ giai đoạn Radar chạy, mốc đo ở mục 2.1), tần suất từng chủ đề, số yêu cầu mỗi bài, ngân sách theo số phòng, khu, phân khúc giá.
+- 1.485 bài cầu riêng biệt (chỉ giai đoạn hệ quét hiện tại chạy, mốc đo ở mục 2.1; chưa gộp 287 bài hệ cũ 11–18/10), tần suất từng chủ đề, số yêu cầu mỗi bài, ngân sách theo số phòng, khu, phân khúc giá.
 - Độ chính xác từ khoá 95,5% trên 221 lần gán (kiểm tay 58 bài); độ phủ 92,1%; 3,3% bài lọt qua bộ lọc không phải yêu cầu thuê.
 - Nhãn ngôn ngữ khớp 97,7% nhãn AI của Radar.
 - Phân khúc giá: cỡ mỗi nhóm 220–280 bài, sai số lấy mẫu của mỗi % khoảng ±5–6 điểm (nhóm ≤7 triệu và 3 phòng trở lên rộng hơn).
