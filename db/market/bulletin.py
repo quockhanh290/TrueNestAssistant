@@ -109,7 +109,7 @@ def morning_block(broker_id, now, market=None, listings=None):
             line = _text(
                 "mk2.day.price", new_n=fmt_n(new_n), bed_area=bed_area,
                 title=listing.get("title") or "", price=fmt_m(listing["price_m"]),
-                over_pct=fmt_m(round(100.0 - share)),
+                over_pct=fmt_pct1(100.0 - share),
             )
         else:
             line = _text("mk2.day.repost", new_n=fmt_n(new_n), bed_area=bed_area,
@@ -148,8 +148,8 @@ def monday_block(broker_id, now, market=None, listings=None):
         lease = next((item for item in market.get("insights") or [] if item.get("kind") == "lease"), None)
         if lease:
             params = lease.get("params") or {}
-            lines.append(_text("mk2.week.market", ask_pct=fmt_m(params.get("ask_pct") or 0),
-                               field_pct=fmt_m(params.get("field_pct") or 0)))
+            lines.append(_text("mk2.week.market", ask_pct=fmt_pct1(params.get("ask_pct") or 0),
+                               field_pct=fmt_pct1(params.get("field_pct") or 0)))
         logged = shown
     log_cards(broker_id, logged, meta.get("data_day"), "bot", now)
     return {

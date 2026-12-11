@@ -102,5 +102,7 @@ for i, it in enumerate(N.listing_items(PREM, lp, server.BOT_TOKEN), 1):
 db.update_post_settings(PREM, {"photo_namebar_brand": True})
 for i, it in enumerate(N.listing_items(PREM, lp, server.BOT_TOKEN), 1):
     (OUT / f"06-anh-tai-ve-premium-trong-co-logo-{i}.jpg").write_bytes(urllib.request.urlopen(base + it["url"]).read())
+for i, it in enumerate(N.listing_items(FREE, lf, server.BOT_TOKEN), 1):
+    (OUT / f"04-anh-tai-ve-free-kem-{i}.jpg").write_bytes(urllib.request.urlopen(base + it["url"]).read())
 from db import namebar  # noqa: E402
 print("dem luot tai:", namebar.download_counts(30))

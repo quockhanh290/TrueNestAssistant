@@ -41,7 +41,7 @@ def test_day_block_has_price_line_and_repost_line_like_image_01(market):
     assert b is not None
     assert b["n"] == len(b["lines"]) == 2
     price, repost = b["lines"]
-    assert "3 khách mới tìm" in price and "2PN Võ Nguyên Giáp" in price and "71%" in price   # 100 − 28,8 ≈ 71
+    assert "3 khách mới tìm" in price and "2PN Võ Nguyên Giáp" in price and "71,2%" in price   # 100 − 28,8 = 71,2 (Khanh 11/12: một số lẻ mọi chỗ)
     assert "3 khách mới tìm" in repost and "Studio Nguyễn Văn Thoại" in repost
     assert b["button"] == {"text": "Xem việc nên làm", "web_app": "/market"}
 
@@ -71,7 +71,7 @@ def test_monday_block_lists_week_cards_and_market_line(market):
     b = mod.monday_block(7001, MON, market=market(data_day="2026-11-29"), listings=F.broker_listings())
     assert b is not None
     assert b["lines"][0].startswith("📈 Tuần") and "5 việc nên làm" in b["lines"][0]
-    assert any(line.startswith("Thị trường: 57%") for line in b["lines"])
+    assert any(line.startswith("Thị trường: 57,0%") for line in b["lines"])  # Khanh 11/12: một số lẻ mọi chỗ
     assert b["button"] == {"text": "Bản tin thị trường tuần", "web_app": "/market/thitruong"}
     assert b["computed_at"].startswith("2026-11-30T08:05")
 
