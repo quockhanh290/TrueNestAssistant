@@ -85,7 +85,7 @@ def page(body, scheme="light"):
 
 
 def head(tab):
-    tabs = "".join(f'<b class="{"on" if i == tab else ""}">{t}</b>' for i, t in enumerate(["Hôm qua", "Tuần", "Của bạn"]))
+    tabs = "".join(f'<b class="{"on" if i == tab else ""}">{t}</b>' for i, t in enumerate(["Nên làm", "Thị trường", "Số liệu"]))
     return ('<h1>Thị trường cho thuê</h1><div class="sub">Đà Nẵng · số từ các nhóm Facebook TrueNest theo dõi</div>'
             f'<div class="seg">{tabs}</div>')
 
@@ -124,7 +124,7 @@ def daily():
     gaps = (bar("Có giá", f["price"], 100) + bar("Ngày trống", f["availability"], 100) +
             bar("Bếp", f["kitchen"], 100) + bar("Thời hạn thuê", f["contract_term"], 100, cls="o") +
             bar("Wifi", f["wifi"], 100, cls="o") + bar("Giá đã gồm gì", f["price_includes"], 100, cls="o"))
-    body = (head(0) +
+    body = (head(2) +
             f'<div class="lead">Hôm qua tin cho thuê mới ít hơn trung bình 7 ngày {abs(day_chg)}%; căn hộ 2 phòng ngủ chào giá {tr(p2_day)} triệu, cao hơn trung vị 30 ngày qua ({tr(p2_30)} triệu).'
             '<small>Thứ Bảy 28/11 · cập nhật 07:00 sáng nay</small></div>'
             '<div class="tiles">' +
@@ -278,22 +278,111 @@ def mine():
     return mine_top() + mine_more().split('<div class="draft">', 1)[1].split("</div>", 1)[1]
 
 
+
+# ---------------------------------------------------------------- BẢN 2 (10/12 tối): báo cáo theo việc nên làm
+AC = D["actions"]
+SH = AC["budget_share_30d"]
+PR = {p["g"]: p for p in AC["profiles"]}
+p2, ps, p1 = PR["2"], PR["studio"], PR["1"]
+FT = AC["foreign_week_topics"]
+assert (p2["share_budget_ge_price_30d"], p2["supply_week"], p2["supply_share_le_price"]) == (28.0, 284, 62.3)
+assert (SH["2"]["ge"]["22"], SH["2"]["ge"]["20"], SH["studio"]["ge"]["8.5"], SH["studio"]["ge"]["8"]) == (28.9, 38.4, 42.1, 50.8)
+assert ps['supply_median_week'] == 8.0
+assert (p1["supply_median_week"], p1["supply_share_le_price"], p1["demand_week"]) == (11.2, 37.7, 4)
+r = lambda x: pctv(round(x))
+st_share = round(100 * dict((k, n) for k, n, _ in qw["areas"]["districts"])["Sơn Trà"] / any_area)
+st_sup = round(dict((k, v) for k, _, v in sw["districts"])["Sơn Trà"])
+assert (st_share, st_sup) == (63, 29)
+
+ACTS = [  # (tiêu đề, vì sao, nút, độ chắc)
+    ("Xem lại giá căn 2PN Võ Nguyên Giáp (22 tr)",
+     f"Chỉ {r(p2['share_budget_ge_price_30d'])} khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr. {r(p2['supply_share_le_price'])} trong {vn(p2['supply_week'])} tin cùng loại tuần này chào bằng hoặc thấp hơn. Ở 20 tr, {r(SH['2']['ge']['20'])} khách 2 phòng ngủ đủ ngân sách (22 tr: {r(SH['2']['ge']['22'])}).",
+     "Sửa giá", f"{p2['demand_30d_with_budget']} khách có ngân sách, 30 ngày"),
+    ("Studio Nguyễn Văn Thoại: 8 tr thay vì 8,5 tr mở thêm khách",
+     f"8 tr là mốc khách studio hay đặt: {r(SH['studio']['ge']['8'])} khách studio có ngân sách từ 8 tr, chỉ {r(SH['studio']['ge']['8.5'])} từ 8,5 tr. Giá chào trung vị của {vn(ps['supply_week'])} tin studio Ngũ Hành Sơn tuần này là {tr(ps['supply_median_week'])} tr.",
+     "Sửa giá", f"{SH['studio']['n']} khách có ngân sách, 30 ngày"),
+    ("Ghi wifi và độ yên tĩnh cho 5 căn",
+     f"Tuần này {vn(AC['foreign_week_n'])} khách viết tiếng nước ngoài: {r(FT['wifi'])} hỏi wifi, {r(FT['quiet'])} hỏi yên tĩnh. Chỉ {pctv(sw['fields']['wifi'], 1)} tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.",
+     "Bổ sung", f"{vn(AC['foreign_week_n'])} bài khách, tuần 22–28/11"),
+    ("Gửi Sông Hàn Residence 1PN (10 tr) cho khách của bạn",
+     f"Căn rẻ hơn {r(100 - p1['supply_share_le_price'])} tin 1 phòng ngủ Hải Châu tuần này (trung vị {tr(p1['supply_median_week'])} tr). Khách tự tìm 1 phòng ngủ ở Hải Châu ít ({p1['demand_week']} bài tuần này), nên gửi cho khách bạn đang có thay vì chờ.",
+     "Chọn khách", f"chỉ {p1['demand_week']} bài khách tuần này: ít số"),
+    ("Ghi số tháng cọc ngay trong bài đăng",
+     f"Khách nhắc tới cọc tăng từ {pctv(T['deposit']['prev_pct'], 1)} lên {pctv(T['deposit']['pct'], 1)} tuần này, mức tăng vượt ngưỡng ngẫu nhiên.",
+     "Bài đăng sẵn", f"{vn(qw['n'])} bài khách, so với tuần trước"),
+]
+
+
+def act_cards(items, start=1):
+    return "".join(f'<div class="act"><span class="n">{i}</span><div class="bd"><h3>{t}</h3><p class="why">{w}</p>'
+                   f'<div class="ft"><span class="sure">{s}</span><span class="go">{g} ›</span></div></div></div>'
+                   for i, (t, w, g, s) in enumerate(items, start))
+
+
+def todo_top():
+    return (head(0) + '<div class="draft">Căn là minh hoạ; số thị trường là thật (Radar tới 28/11).</div>'
+            '<div class="lead">5 việc nên làm tuần này cho 12 căn của bạn.'
+            '<small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></div>' + act_cards(ACTS))
+
+
+def market():
+    t = T["lease_term"]
+    return (head(1) +
+            '<div class="lead">Tuần 22–28/11: 4 điều đáng biết và việc nên làm theo đó.<small>Bản tuần · gửi sáng Thứ Hai 30/11</small></div>'
+            '<div class="ins"><h3>Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi</h3>'
+            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{r(t["pct"])} khách nhắc thời hạn thuê, chỉ {pctv(sw["fields"]["contract_term"], 1)} tin ghi. Khách viết tiếng nước ngoài: {r(FT["lease_term"])}.</p>'
+            '<p class="so"><b>Nên làm:</b> ghi «thuê tối thiểu N tháng» ngay dòng đầu bài đăng. Bài trả lời sẵn câu khách hỏi nhiều nhất.</p></div>'
+            '<div class="ins"><h3>Căn 2 phòng ngủ: khách trả thấp hơn giá chào khoảng 4 tr</h3>'
+            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">Khách tìm 2 phòng ngủ chịu trả trung vị {tr(bud["2"]["median"])} tr; căn hộ 2 phòng ngủ chào {tr(ap["2"]["median"])} tr. Chỉ {r(SH["2"]["ge"]["20"])} khách 2 phòng ngủ có ngân sách từ 20 tr.</p>'
+            '<p class="so"><b>Nên làm:</b> căn 2 phòng ngủ từ 20 tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh 16–17 tr gửi được cho nhiều khách nhất.</p></div>'
+            '<div class="ins"><h3>Sơn Trà: nhiều khách, ít tin</h3>'
+            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{r(st_share)} khách có nêu khu nhắc tới Sơn Trà, nhưng Sơn Trà chỉ chiếm {r(st_sup)} tin đăng.</p>'
+            '<p class="so"><b>Nên làm:</b> căn Sơn Trà đăng lại sớm; tìm thêm nguồn căn Sơn Trà từ chủ nhà quen.</p></div>'
+            '<div class="ins"><h3>Khách nước ngoài cần câu trả lời khác khách Việt</h3>'
+            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {r(FT["wifi"])} hỏi wifi, {r(FT["quiet"])} hỏi yên tĩnh, {r(FT["workspace"])} hỏi chỗ làm việc.</p>'
+            '<p class="so"><b>Nên làm:</b> bài tiếng Anh ghi sẵn wifi, độ yên tĩnh, bàn làm việc.</p></div>'
+            '<p class="foot">«Nên làm» là gợi ý suy ra từ số khách hỏi và giá chào, chưa đo được căn làm theo có cho thuê nhanh hơn hay không. Nguồn: bài khách và tin cho thuê trong 19 nhóm Facebook Đà Nẵng.</p>')
+
+
+def free2():
+    return (head(0) + '<div class="lead">5 việc nên làm tuần này cho căn của bạn.<small>Cập nhật 07:00 sáng nay</small></div>'
+            + act_cards(ACTS[:1]) +
+            '<div class="lock"><div class="blur">' + act_cards(ACTS[1:3], 2) + '</div>'
+            '<div class="ov"><b>4 việc còn lại có trong gói Premium</b><span>Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.</span>'
+            '<a class="btn" style="width:auto;padding:11px 22px">Xem gói Premium</a></div></div>')
+
+
+BOT_DAY2 = ("<p><b>Chào buổi sáng!</b></p>"
+            "<p><b>📌 Hôm nay</b>\n• 14:00 · Xem căn Sông Hàn Residence với chị Lan</p>"
+            "<p><b>👀 Khách xem căn hôm qua</b>\n• 7 lượt mở link · 2 lượt bấm liên hệ · 0 lịch hẹn</p>"
+            f"<p><b>📊 Thị trường hôm qua: 2 việc cho căn của bạn</b>\n"
+            f"• {p2['demand_day']} khách mới tìm 2 phòng ngủ Sơn Trà. Căn 2PN Võ Nguyên Giáp 22 tr cao hơn ngân sách của {r(100 - p2['share_budget_ge_price_30d'])} khách loại này: xem lại giá\n"
+            f"• {ps['demand_day']} khách mới tìm studio Ngũ Hành Sơn: đăng lại bài Studio Nguyễn Văn Thoại hôm nay</p>")
+BOT_WEEK2 = ("<p><b>📈 Tuần 22–28/11: 5 việc nên làm</b></p>"
+             f"<p>1. Căn 2PN Võ Nguyên Giáp 22 tr: chỉ {r(p2['share_budget_ge_price_30d'])} khách 2 phòng ngủ Sơn Trà đủ ngân sách. Xem lại giá\n"
+             f"2. Studio Nguyễn Văn Thoại: 8 tr thay vì 8,5 tr, khách đủ ngân sách tăng từ {r(SH['studio']['ge']['8.5'])} lên {r(SH['studio']['ge']['8'])}\n"
+             f"3. Ghi wifi cho 5 căn: {r(FT['wifi'])} khách nước ngoài hỏi wifi\n"
+             "4. Gửi Sông Hàn Residence 1PN cho khách của bạn\n"
+             "5. Ghi số tháng cọc trong bài đăng</p>"
+             f"<p><b>Thị trường:</b> {r(T['lease_term']['pct'])} khách hỏi thời hạn thuê, chỉ {pctv(round(sw['fields']['contract_term']))} tin ghi.</p>")
+
+
 SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí chụp: top = khung đầu, bottom = cuộn hết)
-    ("01-ban-ngay-tin-bot-sang", None, lambda s: bot("29 tháng 11", "08:05", BOT_DAY, [["Xem thị trường", "Dashboard"]], s), "light", "top"),
-    ("02-ban-ngay-khung-dau-sang", daily, None, "light", "top"),
-    ("03-ban-ngay-cuon-sang", daily, None, "light", "bottom"),
-    ("04-ban-ngay-khung-dau-toi", daily, None, "dark", "top"),
-    ("05-ban-tuan-tin-bot-sang", None, lambda s: bot("30 tháng 11", "08:05", BOT_WEEK, [["Xem bản tin tuần"], ["Bổ sung căn thiếu"]], s), "light", "top"),
-    ("06-ban-tuan-khung-dau-sang", weekly, None, "light", "top"),
-    ("07-ban-tuan-cuon-sang", weekly, None, "light", "bottom"),
-    ("08-cua-ban-khung-dau-sang", mine, None, "light", "top"),
-    ("09-cua-ban-cuon-sang", mine, None, "light", "bottom"),
-    ("10-goi-mien-phi-khoa-sang", free, None, "light", "top"),
+    ("01-ban-ngay-tin-bot-sang", None, lambda s: bot("29 tháng 11", "08:05", BOT_DAY2, [["Xem việc nên làm", "Dashboard"]], s), "light", "top"),
+    ("02-nen-lam-khung-dau-sang", todo_top, None, "light", "top"),
+    ("03-nen-lam-cuon-sang", todo_top, None, "light", "bottom"),
+    ("04-nen-lam-khung-dau-toi", todo_top, None, "dark", "top"),
+    ("05-ban-tuan-tin-bot-sang", None, lambda s: bot("30 tháng 11", "08:05", BOT_WEEK2, [["Xem việc nên làm"], ["Bản tin thị trường tuần"]], s), "light", "top"),
+    ("06-thi-truong-tuan-khung-dau-sang", market, None, "light", "top"),
+    ("07-thi-truong-tuan-cuon-sang", market, None, "light", "bottom"),
+    ("08-so-lieu-khung-dau-sang", daily, None, "light", "top"),
+    ("09-so-lieu-cuon-sang", daily, None, "light", "bottom"),
+    ("10-goi-mien-phi-khoa-sang", free2, None, "light", "top"),
     ("11-trang-thai-dang-tai-sang", loading, None, "light", "top"),
-    ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Bản tin ngày thường có lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),
+    ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),
     ("13-trang-thai-loi-mang-sang", lambda: state("wifi_off", "Không tải được bản tin", "Kiểm tra kết nối mạng rồi thử lại.", "Thử lại"), None, "light", "top"),
     ("14-trang-thai-het-phien-sang", lambda: state("lock", "Phiên đã hết hạn", "Đóng mini app rồi mở lại từ bot để tiếp tục."), None, "light", "top"),
-    ("15-ban-tuan-khung-dau-toi", weekly, None, "dark", "top"),
+    ("15-thi-truong-tuan-khung-dau-toi", market, None, "dark", "top"),
 ]
 
 

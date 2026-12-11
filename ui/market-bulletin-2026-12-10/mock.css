@@ -104,3 +104,18 @@ table.t td.n{color:var(--b-ink-3);font-size:12px}
 .state b{font-size:17px;line-height:24px}
 .state span{color:var(--b-ink-2);font-size:14px;line-height:20px}
 .state .btn{width:auto;padding:11px 22px;margin-top:6px}
+
+/* thẻ việc nên làm / phát hiện (bản 2: báo cáo theo hành động) */
+.act{background:var(--b-surface);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px}
+.act .n{width:26px;height:26px;border-radius:13px;background:var(--b-primary);color:var(--b-on-primary);font-size:14px;line-height:26px;text-align:center;flex:none;font-weight:600}
+.act .bd{flex:1;min-width:0}
+.act h3{margin:0;font-size:15px;line-height:21px;font-weight:600}
+.act .why{margin:4px 0 0;color:var(--b-ink-2);font-size:13px;line-height:19px}
+.act .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.act .go{color:var(--b-link);font-size:14px;line-height:20px;font-weight:600}
+.act .sure{font-size:12px;color:var(--b-ink-3)}
+.ins{background:var(--b-surface);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.ins h3{margin:0 0 4px;font-size:15px;line-height:21px;font-weight:600}
+.ins .so{margin:0;padding:8px 10px;border-radius:10px;background:var(--b-surface-2);font-size:13px;line-height:19px}
+.ins .so b{font-weight:600}
+.ins .ev{margin:6px 0 0}

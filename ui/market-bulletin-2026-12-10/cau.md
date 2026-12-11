@@ -1,7 +1,68 @@
-# Bản tin thị trường (gói Premium): mẫu + câu NHÁP — 10/12/2026
+# Bản tin thị trường (gói Premium): mẫu + câu NHÁP — 10/12/2026 (bản 2: theo việc nên làm)
 
 **Đây là bản nháp, chưa có câu nào được Khanh duyệt.** Câu tới môi giới phải được duyệt nguyên văn trước khi code.
 Chưa code tính năng. Ảnh 390×844 đánh số 01–15 nằm cùng thư mục.
+
+**Bản 2 (Khanh 10/12: «báo cáo phải là actionable insights, không chỉ số liệu»):** mỗi mục là một việc
+môi giới làm được ngay trong app (sửa giá, bổ sung trường căn, gửi căn cho khách, bài đăng sẵn), kèm lý do bằng
+số và nhãn độ chắc. Số liệu thô dời xuống tab «Số liệu». Không có việc nào thì không gửi khối thị trường.
+
+## A. Bố cục bản 2
+
+| # | Màn | Nội dung |
+|---|---|---|
+| 01 | Tin bot sáng | khối «📊 Thị trường hôm qua: N việc cho căn của bạn» gắn cuối bản tin H7; 0 việc thì không có khối |
+| 02 / 03 / 04 | Tab «Nên làm» khung đầu / cuộn / tối | 5 thẻ: tiêu đề = việc, «vì sao» = số, chân thẻ = độ chắc + nút mở đúng màn |
+| 05 | Tin bot Thứ Hai | 5 việc của tuần + 1 dòng thị trường |
+| 06 / 07 / 15 | Tab «Thị trường» khung đầu / cuộn / tối | 4 phát hiện của tuần, mỗi cái có khung «Nên làm» |
+| 08 / 09 | Tab «Số liệu» | bảng giá, quận, tin có ghi gì (bản 1 giữ nguyên) |
+| 10 | Gói Miễn phí | thấy việc số 1, còn lại khoá |
+| 11–14 | Bốn trạng thái | |
+
+Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» → form sửa căn; «Bổ sung» → danh sách căn thiếu trường đó;
+«Chọn khách» → Căn hợp với khách (chế độ chọn để gửi); «Bài đăng sẵn» → `/tools/marketing`.
+
+## B. Câu nháp bản 2 (chờ duyệt nguyên văn)
+
+### Tin bot ngày
+- **mk2.day.title** «📊 Thị trường hôm qua: {2} việc cho căn của bạn»
+- **mk2.day.price** «• {3} khách mới tìm {2 phòng ngủ Sơn Trà}. Căn {2PN Võ Nguyên Giáp} {22} tr cao hơn ngân sách của {72}% khách loại này: xem lại giá»
+- **mk2.day.repost** «• {3} khách mới tìm {studio Ngũ Hành Sơn}: đăng lại bài {Studio Nguyễn Văn Thoại} hôm nay»
+- **mk2.btn.todo** nút «Xem việc nên làm»
+
+### Tin bot tuần
+- **mk2.week.title** «📈 Tuần {22–28/11}: {5} việc nên làm»
+- mỗi dòng = tiêu đề ngắn của thẻ + số chính (ảnh 05)
+- **mk2.week.market** «Thị trường: {57}% khách hỏi thời hạn thuê, chỉ {8}% tin ghi.»
+- **mk2.btn.week** nút «Bản tin thị trường tuần»
+
+### Thẻ «Nên làm» (mẫu 5 loại thẻ; số thị trường thật, tên căn minh hoạ)
+1. **mk2.act.price** «Xem lại giá căn {tên} ({22} tr)» / «Chỉ {28}% khách tìm {2 phòng ngủ} ở {Sơn Trà} có ngân sách từ {22} tr. {62}% trong {284} tin cùng loại tuần này chào bằng hoặc thấp hơn. Ở {20} tr, {38}% khách {2 phòng ngủ} đủ ngân sách ({22} tr: {29}%).» / nút «Sửa giá»
+2. **mk2.act.threshold** «{Studio Nguyễn Văn Thoại}: {8} tr thay vì {8,5} tr mở thêm khách» / «{8} tr là mốc khách {studio} hay đặt: {51}% khách có ngân sách từ {8} tr, chỉ {42}% từ {8,5} tr. Giá chào trung vị của {594} tin {studio Ngũ Hành Sơn} tuần này là {8} tr.» / «Sửa giá»
+3. **mk2.act.fields** «Ghi {wifi và độ yên tĩnh} cho {5} căn» / «Tuần này {242} khách viết tiếng nước ngoài: {26}% hỏi wifi, {22}% hỏi yên tĩnh. Chỉ {5,8}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.» / «Bổ sung»
+4. **mk2.act.send** «Gửi {Sông Hàn Residence 1PN} ({10} tr) cho khách của bạn» / «Căn rẻ hơn {62}% tin {1 phòng ngủ Hải Châu} tuần này (trung vị {11,2} tr). Khách tự tìm {1 phòng ngủ ở Hải Châu} ít ({4} bài tuần này), nên gửi cho khách bạn đang có thay vì chờ.» / «Chọn khách»
+5. **mk2.act.post** «Ghi số tháng cọc ngay trong bài đăng» / «Khách nhắc tới cọc tăng từ {6,0}% lên {10,5}% tuần này, mức tăng vượt ngưỡng ngẫu nhiên.» / «Bài đăng sẵn»
+- Chân thẻ độ chắc: «{50} khách có ngân sách, 30 ngày» · «{242} bài khách, tuần 22–28/11» · «chỉ {4} bài khách tuần này: ít số»
+- **mk2.todo.lead** «{5} việc nên làm tuần này cho {12} căn của bạn.» · **mk2.todo.stamp** «Cập nhật 07:00 sáng nay · chỉ bạn thấy»
+
+### Tab «Thị trường» (phát hiện → nên làm)
+- **mk2.mk.lead** «Tuần {22–28/11}: {4} điều đáng biết và việc nên làm theo đó.»
+- **mk2.ins.lease** «Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi» / «{57}% khách nhắc thời hạn thuê, chỉ {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.» / «Nên làm: ghi «thuê tối thiểu N tháng» ngay dòng đầu bài đăng. Bài trả lời sẵn câu khách hỏi nhiều nhất.»
+- **mk2.ins.gap** «Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr» / «Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {38}% khách {2 phòng ngủ} có ngân sách từ {20} tr.» / «Nên làm: căn {2 phòng ngủ} từ {20} tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh {16–17} tr gửi được cho nhiều khách nhất.»
+- **mk2.ins.area** «{Sơn Trà}: nhiều khách, ít tin» / «{63}% khách có nêu khu nhắc tới {Sơn Trà}, nhưng {Sơn Trà} chỉ chiếm {29}% tin đăng.» / «Nên làm: căn {Sơn Trà} đăng lại sớm; tìm thêm nguồn căn {Sơn Trà} từ chủ nhà quen.»
+- **mk2.ins.foreign** «Khách nước ngoài cần câu trả lời khác khách Việt» / «{59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc.» / «Nên làm: bài tiếng Anh ghi sẵn wifi, độ yên tĩnh, bàn làm việc.»
+- **mk2.mk.foot** «Nên làm» là gợi ý suy ra từ số khách hỏi và giá chào, chưa đo được căn làm theo có cho thuê nhanh hơn hay không. Nguồn: bài khách và tin cho thuê trong 19 nhóm Facebook Đà Nẵng.»
+- **mk2.free** «{4} việc còn lại có trong gói Premium» / «Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.»
+- **mk2.st.empty** «Số hôm qua chưa về» / «Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.»
+
+### Luật sinh thẻ (đề xuất)
+1. Mỗi thẻ phải có: một việc làm được trong app + số lý do + nút + nhãn độ chắc. Thẻ không có việc thì không hiện.
+2. Thẻ giá chỉ sinh khi ≥ 30 khách có ngân sách (30 ngày) cùng loại; thẻ «mốc giá» chỉ khi lùi ≤ 0,5 tr mà khách đủ ngân sách tăng ≥ 5 điểm.
+3. Thẻ «xu hướng» (cọc…) chỉ khi chênh so với tuần trước có |z| ≥ 2.
+4. Dưới 10 bài khách: thẻ ghi «ít số»; không dựa vào đó để đề nghị sửa giá.
+5. Không có việc nào: không gửi khối thị trường trong tin sáng.
+
+## C. Bản 1 (tab «Số liệu») — câu cũ bên dưới vẫn dùng cho tab này
 
 ## 1. Số trên ảnh lấy từ đâu
 
@@ -9,13 +70,13 @@ Chưa code tính năng. Ảnh 390×844 đánh số 01–15 nằm cùng thư mụ
   (`D:\TrueNest\radar-backup-2026-11-28`, mở chỉ đọc), chỉ dữ liệu từ lượt chạy đầu của Radar
   (30/10/2026 16:49 giờ VN). Ngày mẫu = 28/11 (ngày đủ cuối cùng của bản chép), tuần mẫu = 22–28/11 so với 15–21/11.
   `build.py` dựng HTML từ `data.json` và assert các số chính, nên ảnh không lệch số đo.
-- **Phần «Của bạn» (ảnh 08, 09 và khối 👤 trong ảnh 05): SỐ MINH HOẠ**, ảnh có dải ghi rõ. Chưa nối dữ liệu môi giới.
+- **Bản 2: số thị trường quanh 3 căn minh hoạ là thật** (khách cùng loại + quận, ngân sách 30 ngày, tin cạnh tranh tuần), tính trong `data.py` mục «actions». Chỉ tên căn, giá căn (22 / 8,5 / 10 tr), «12 căn», «5 căn chưa ghi wifi» là minh hoạ.
 - Tin bot ngày (ảnh 01) gắn vào bản tin sáng H7 đã có (khối 📌 và 👀 là câu H7 đã duyệt, số H7 minh hoạ).
 
 Chạy lại: `PYTHONIOENCODING=utf-8 python ui/market-bulletin-2026-12-10/data.py --radar D:/TrueNest/radar-backup-2026-11-28`
 rồi `PYTHONIOENCODING=utf-8 python ui/market-bulletin-2026-12-10/build.py` (từ gốc repo, ~1 phút).
 
-## 2. Ảnh
+## 2. Ảnh bản 1 (đã thay bằng mục A; tệp ảnh bản 1 đã xoá, xem commit 79001ede)
 
 | # | Màn | Ghi chú |
 |---|---|---|
@@ -103,8 +164,11 @@ Số trong ngoặc nhọn đọc từ dữ liệu; số trong ví dụ là số 
 - **[chưa kiểm]** Cách tính «khách hợp căn của bạn» (khớp khu + số phòng + ngân sách giữa bài cầu Radar và căn của môi giới): chưa đo tỉ lệ khớp đúng.
 - **[chưa kiểm]** 30–31/10 ít bài (15 và 28): có thể Radar thu thiếu.
 
+- **[đã xác minh]** Ngưỡng ngân sách khách (30 ngày tới 28/11): studio từ 8 tr 50,8% / từ 8,5 tr 42,1% (197 khách); 2 phòng ngủ từ 20 tr 38,4% / từ 22 tr 28,9% (159 khách); 1 phòng ngủ từ 10 tr 70,2% / từ 11 tr 53,2% (282 khách). Khách 2 phòng ngủ Sơn Trà: 28% từ 22 tr (50 khách).
+- **[thiếu bằng chứng]** Các việc «nên làm» chưa được kiểm có làm căn cho thuê nhanh hơn: cần nối với deal/lượt hỏi của TrueNest sau khi chạy.
+
 ## 6. Câu hỏi cần Khanh quyết
-1. Bố cục 3 tab Hôm qua / Tuần / Của bạn trong một màn `/v3/market`, vào từ Dashboard và nút tin bot: duyệt hay sửa?
+1. Bố cục bản 2: 3 tab Nên làm / Thị trường / Số liệu trong `/v3/market`, vào từ Dashboard và nút tin bot: duyệt hay sửa?
 2. Bản ngày gộp vào tin sáng H7 (không thêm tin) và bản tuần thay khối ngày của sáng Thứ Hai: duyệt?
-3. Gói Miễn phí thấy câu kết luận ngày: được không, hay khoá cả câu?
+3. Gói Miễn phí thấy việc số 1, khoá phần còn lại: được không?
 4. Duyệt nguyên văn câu mục 3 (hoặc sửa từng mã câu).

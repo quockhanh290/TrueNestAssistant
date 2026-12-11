@@ -125,13 +125,71 @@ def demand(radar):
     }
 
 
+# ---------------------------------------------------------------- số cho gợi ý hành động (thêm 10/12 tối)
+# Ba căn MINH HOẠ của môi giới (loại, quận, giá triệu) — chỉ căn là giả; số thị trường quanh chúng là thật.
+PROFILES = [("2", "Sơn Trà", 22.0), ("studio", "Ngũ Hành Sơn", 8.5), ("1", "Hải Châu", 10.0)]
+THRESH = [6, 7, 8, 8.5, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 22, 25, 30]
+
+
+def post_districts(p):
+    out = set()
+    for a in p.get("areas") or []:
+        if a.get("district"):
+            out.add(a["district"])
+    if p.get("district"):
+        out.add(p["district"])
+    return out
+
+
+def actions(radar):
+    posts, _ = M.load_demand(radar, M.parse_since("2026-10-30 16:49:36"))
+    vday = lambda ts: datetime.fromtimestamp(ts, VN).date()
+    posts = [r for r in posts if vday(r[1]) <= D]
+    per = M.analyse_demand(posts)
+    for r, raw in zip(per, posts):
+        r["day"] = vday(raw[1])
+        b = r["p"].get("bedrooms")
+        r["g"] = bed_key(b)
+        if r["g"] == "studio" or r["p"].get("property_type") == "studio":
+            r["g"] = "studio"
+        v = M.budget_vnd(r["p"])
+        r["bud"] = v / 1e6 if v and 1e6 <= v <= 1e8 else None
+        r["dist"] = post_districts(r["p"])
+    Wset = set(W)
+    share = {}
+    for g in ("studio", "1", "2"):
+        xs = [r["bud"] for r in per if r["g"] == g and r["bud"]]
+        share[g] = {"n": len(xs), "ge": {str(t): M.pct(sum(1 for x in xs if x >= t), len(xs)) for t in THRESH}}
+    prof = []
+    sp = M.ro(os.path.join(radar, "supply.db"))
+    rev = {v: k for k, v in DIST_VI.items()}
+    for g, dist, price in PROFILES:
+        m30 = [r for r in per if r["g"] == g and dist in r["dist"]]
+        mW = [r for r in m30 if r["day"] in Wset]
+        b30 = [r["bud"] for r in m30 if r["bud"]]
+        bed = {"studio": None, "1": 1, "2": 2}[g]
+        q = ("select price_vnd from supply_items where dup_of is null and kind='rent' and first_seen_date between ? and ? and district=? and price_vnd between 1000000 and 100000000 and "
+             + ("property_type='studio'" if g == "studio" else "property_type in ('apartment','condo') and bedrooms=%d" % bed))
+        sup = [x[0] / 1e6 for x in sp.execute(q, (W[0].isoformat(), D.isoformat(), rev[dist])).fetchall()]
+        prof.append({"g": g, "dist": dist, "price": price, "demand_day": sum(1 for r in m30 if r["day"] == D), "demand_week": len(mW), "demand_30d": len(m30),
+                     "demand_30d_with_budget": len(b30), "budget_median_30d": med(b30),
+                     "share_budget_ge_price_30d": M.pct(sum(1 for x in b30 if x >= price), len(b30)),
+                     "supply_week": len(sup), "supply_median_week": med(sup),
+                     "supply_share_le_price": M.pct(sum(1 for x in sup if x <= price), len(sup))})
+    foreign_topics = {}
+    fw = [r for r in per if r["day"] in Wset and not r["vi"]]
+    for t in ("lease_term", "wifi", "quiet", "workspace", "no_noise_construction"):
+        foreign_topics[t] = M.pct(sum(1 for r in fw if t in r["topics"]), len(fw))
+    return {"budget_share_30d": share, "profiles": prof, "foreign_week_n": len(fw), "foreign_week_topics": foreign_topics}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--radar", required=True)
     a = ap.parse_args()
     out = {"note": "Bản chép Radar 28/11; chỉ từ lượt chạy đầu 30/10/2026 16:49 VN; ngày mẫu 28/11, tuần 22–28/11 so 15–21/11",
-           "supply": supply(a.radar), "demand": demand(a.radar)}
+           "supply": supply(a.radar), "demand": demand(a.radar), "actions": actions(a.radar)}
     fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
     with open(fn, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
