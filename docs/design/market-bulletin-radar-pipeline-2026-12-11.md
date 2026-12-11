@@ -4,6 +4,51 @@ Mục đích: mỗi sáng, trước 07:00 giờ Việt Nam, TrueNest có đủ s
 Thị trường, Số liệu), khối «Thị trường hôm qua» trong tin bot sáng và bản Thứ Hai — mà **không ghi một byte nào vào
 Radar**. Mẫu và câu: `ui/market-bulletin-2026-12-10/` (`cau.md` mục A, B; `data.py` là cách tính trên bản chép tay).
 
+## 0. CẬP NHẬT 11/12 chiều — quyết định của Khanh + đo trên VPS (mục này thay các chỗ mâu thuẫn bên dưới)
+
+**Khanh quyết 11/12 (popup, qua điều phối):** (1) phương án A «TrueNest đọc DB Radar», với điều kiện đo trên VPS
+xem có chạm `-shm` / làm chậm Radar không, chỉ lấy trường đã tách (không lưu chữ bài, tên, SĐT), báo phiên Radar
+trước khi xin quyền; không sửa gì phía Radar. (2) Ngân sách khách: cửa sổ trượt 90 ngày, tính lại mỗi ngày.
+(3) Tin bot và app lệch số khi MG vừa sửa căn: chấp nhận, mỗi bên ghi giờ tính.
+
+**Đo trên VPS 11/12 15:05 giờ VN (chỉ đọc, user root xem metadata, user `truenest` đọc thử):**
+- **[đã xác minh]** Radar chạy dưới root (unit `radar-*` không có `User=`); DB sống ở `/root/workspace/fb-scan-chromium/sweep/`,
+  quyền `-rw-r-----` root:root cả `.db`, `-wal`, `-shm`: user khác root KHÔNG đọc được DB sống nếu không cấp ACL.
+  Cỡ: sweep.db 491 MB, supply.db 300 MB + supply.db-wal 243 MB. SQLite 3.46.1.
+- **[đã xác minh]** Radar ĐÃ có bản chụp đêm: `radar-backup.timer` 04:19 hằng ngày, `bin/backup_snapshot.py` dùng
+  sqlite backup API, chụp 6 DB vào `/root/backup-staging/<db>-YYYYMMDD-HHMMSS.db`, giữ 7 ngày. Đêm 11/12: «6/6 ok»,
+  3,8 giây. Thư mục 0755, tệp 0644, `/root` 0711 → user `truenest` đọc được, KHÔNG cần ACL.
+- **[đã xác minh]** Bản chụp ở `journal_mode=delete` (không WAL) → không có `-shm` nào để chạm. Mở bằng
+  `file:...?mode=ro&immutable=1` dưới user `truenest` (nice 19, ionice idle): đếm hết `stories` 558.570 dòng 1,81 giây;
+  `supply_items` 541.239 dòng 1,10 giây. inode, cỡ, giờ sửa của hai bản chụp và `-shm` của DB sống: không đổi trước/sau.
+- **[đã xác minh]** Bộ quét nghỉ đêm 01:12–04:52 (mô tả timer `radar-groups-hunt`); `radar-demand-export` (số đếm cho
+  TrueNest) đã đọc DB sống mỗi giờ bằng `mode=ro` dưới root.
+
+**Cách làm mới (vẫn là A — TrueNest đọc DB Radar — nhưng đọc BẢN CHỤP ĐÊM, không đọc DB sống):**
+- Timer TrueNest 04:40 giờ VN (sau bản chụp 04:19, trong giờ Radar nghỉ), lượt bù 05:30 và 06:30, hạn 07:00.
+- Chọn bản chụp mới nhất có tem ngày hôm nay, đủ cả `sweep-*` và `supply-*`, giờ sửa cũ hơn 5 phút (chụp xong);
+  thiếu → giữ market.db cũ, thoát mã 3, báo ops, app «Số hôm qua chưa về».
+- Mở `mode=ro&immutable=1` (bản chụp không còn ai ghi nên immutable là đúng), chạy dưới user `truenest`, không cần user
+  `tnradar` hay ACL. Mục 1–2 bên dưới về `tnradar`, ACL, `-shm`, `strace` lúc 03:30: KHÔNG còn cần.
+- Chỉ chép trường đã tách sang market.db (quận, số phòng, giá, ngân sách, cờ chủ đề, ngôn ngữ, ngày, mã băm); chữ bài
+  chỉ đi qua bộ nhớ lúc tách cờ chủ đề nếu Radar chưa tách sẵn (chưa kiểm).
+- Một lần đọc mỗi đêm cho cả staging và prod? Hai env đọc cùng bản chụp, mỗi bên ~3 giây: cho mỗi env tự đọc (đơn giản, độc lập).
+
+**Rủi ro còn lại (báo Khanh):**
+- **[đã xác minh]** TrueNest phụ thuộc lịch/đường dẫn/quyền/7 ngày giữ của bản chụp Radar. Phiên Radar đổi một trong các thứ
+  đó là bản tin dừng (có báo ops, không sai số). Cần phiên Radar biết và báo trước khi đổi — báo qua điều phối, không tự nhắn.
+- **[đã xác minh, việc của Radar]** Bản chụp chứa chữ bài khách mà quyền 0644: mọi user trên VPS (kể cả dịch vụ web/bot
+  TrueNest) đọc được. Nếu Radar siết về 0640 thì cần nhóm đọc riêng cho `truenest` — quyết định của phiên Radar/Khanh.
+- **[đã xác minh, việc của Radar]** `radar-watchdog.service` đang ở trạng thái failed lúc đo.
+- **[chưa kiểm]** Bản chụp 04:19 có đủ ngày D chưa: dựa trên số đo cũ «tách trường xong muộn nhất ~01:20» + giờ nghỉ 01:12–04:52.
+- **[chưa kiểm]** `first_seen_date` có phải ngày VN (VPS đặt Asia/Ho_Chi_Minh, `date` in +07: dấu hiệu tốt).
+
+**Cửa sổ 90 ngày — số khách mỗi ô (data.json, cơ sở từ 11/10 tới 28/11 = 49 ngày, nên hiện 90 ngày = tính từ đầu):**
+khách có ngân sách / khách, theo quận × studio · 1PN · 2PN · 3PN+: Sơn Trà 92/108 · 111/139 · 52/73 · 8/17;
+Ngũ Hành Sơn 83/97 · 107/139 · 42/68 · 13/19; Hải Châu 19/25 · 25/35 · 30/39 · 4/8; Hội An 8/9 · 3/5 · 9/14 · 0/4;
+Cẩm Lệ, Thanh Khê, Liên Chiểu, Hoà Vang ≤ 5 mỗi ô. **7/32 ô đủ ≥ 30 khách có ngân sách** (thẻ giá chỉ sinh ở 7 ô này).
+Từ khoảng 9/1/2027 cửa sổ bắt đầu bỏ ngày cũ; số mỗi ô khi đó phụ thuộc lượng bài mới (~30 bài khách/ngày cả thành phố, chưa đo theo ô).
+
 Ba nhãn dùng trong tài liệu:
 - **[đã xác minh]**: đã đọc code hoặc đã đo, kèm nguồn.
 - **[thiếu bằng chứng]**: có dấu hiệu nhưng chưa đủ để dựa vào.
