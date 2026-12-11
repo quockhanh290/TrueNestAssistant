@@ -510,9 +510,9 @@ def _map_block_html(items, slug, lang):
 def _map_html(areas, items, slug, lang):
     rows = "".join(
         '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
-        '<span class="tn-row__lb">%s<span class="tn-row__sub">%s</span></span><span class="tn-row__val">%s</span>'
+        '<span class="tn-row__lb">%s</span><span class="tn-row__val">%s</span>'
         '<span class="tn-row__chev">%s</span></a>'
-        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
+        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M4", lang, n=n)), svg("chevron", 16))
         for name, n in areas)
     block = _map_block_html(items, slug, lang)
     top = block if block else '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M8", lang))
@@ -654,7 +654,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = tabs + list_panel + _map_html(areas, items, slug_raw.lower(), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
-    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
+    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
     body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet

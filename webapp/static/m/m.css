@@ -144,3 +144,10 @@
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__l2,:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__spec{display:none}
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__pr{font:700 18px/22px var(--f-num)}
+/* Khanh 11/12: bo loc tren tab Ban do (ban sao cua o tim + chip khu tab Danh sach) */
+.m-mapbar{margin:0 0 12px}
+/* Khanh 11/12: ban do dong chay thi chip khu da lam viec loc, bo dong tong + danh sach khu (anh tinh du phong van giu) */
+[data-map][data-live] .m-m1,[data-map][data-live] .tn-rows{display:none}
+/* Khanh 11/12: «Chưa ưng căn nào? Gửi nhu cầu» la nut dac (mo chat Ember) */
+.kh-nofit.tn-btn{width:100%;height:48px;margin:16px 0 8px !important;text-decoration:none}
+.kh-nofit.tn-btn svg{color:currentColor}
