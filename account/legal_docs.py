@@ -103,6 +103,9 @@ def _fill_numbers(text, lang, path=None, nums=None):
     price = n["premium_text"].replace(".", ",") if lang == "en" else n["premium_text"]
     rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
     cap = str(n["source_daily_cap"]) if n.get("source_daily_cap") is not None else str(broker_terms._source_cap(path))
+    if n.get("on_rent"):                  # FEERENT 5 (A2/A13): the file (and its hash) stay as approved; the basis words follow the switch
+        text = text.replace("{{fee_rate}} hoa hồng", "{{fee_rate}} một tháng tiền nhà").replace(
+            "{{fee_rate}} of commission", "{{fee_rate}} of one month's rent")
     return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 

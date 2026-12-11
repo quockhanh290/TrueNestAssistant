@@ -62,8 +62,16 @@ def _pct(value, lang="vi"):
     return (text if lang == "en" else text.replace(".", ",")) + "%"
 
 
-def change_text(key, old, new, lang="vi"):
-    """One «mục» of the notice: «gói Premium 299.000 ₫ → 149.000 ₫/tháng». The four labels are Khanh's to approve."""
+def _on_rent(on_rent):
+    if on_rent is not None:
+        return bool(on_rent)
+    from . import deal_source
+    return deal_source.fee_basis() == "rent"
+
+
+def change_text(key, old, new, lang="vi", on_rent=None):
+    """One «mục» of the notice: «gói Premium 299.000 ₫ → 149.000 ₫/tháng». The four labels are Khanh's to approve.
+    FEERENT 5: `on_rent` (default = the live switch) picks «một tháng tiền nhà» over «hoa hồng» for the rate label."""
     if key == "TRUENEST_FEE_ON_RENT":
         to_rent = bool(new)
         if lang == "en":
@@ -86,7 +94,8 @@ def change_text(key, old, new, lang="vi"):
         if key == "PREMIUM_PRICE_VND":
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
         if key == "TRUENEST_FEE_RATE":
-            return f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of commission"
+            return (f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of "
+                    + ("one month's rent" if _on_rent(on_rent) else "commission"))
         if key == "TRUENEST_FEE_FLOOR_VND":
             return f"minimum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
         if key == "TRUENEST_FEE_CAP_VND":
@@ -97,7 +106,8 @@ def change_text(key, old, new, lang="vi"):
     if key == "PREMIUM_PRICE_VND":
         return f"gói Premium {_vnd(old)} → {_vnd(new)}/tháng"
     if key == "TRUENEST_FEE_RATE":
-        return f"phí giới thiệu khách {_pct(old)} → {_pct(new)} hoa hồng"
+        return (f"phí giới thiệu khách {_pct(old)} → {_pct(new)} "
+                f"{'một tháng tiền nhà' if _on_rent(on_rent) else 'hoa hồng'}")
     if key == "TRUENEST_FEE_FLOOR_VND":
         return f"phí tối thiểu {_vnd(old)} → {_vnd(new)}"
     if key == "TRUENEST_FEE_CAP_VND":
@@ -107,9 +117,13 @@ def change_text(key, old, new, lang="vi"):
     return f"hạn thanh toán phí {int(old)} → {int(new)} ngày"
 
 
-def changes_text(changes, lang="vi"):
-    """The «{thay đổi}» of the notice: the changed items joined with «; » (fixed order of KEYS)."""
-    return "; ".join(change_text(k, changes[k][0], changes[k][1], lang) for k in KEYS if k in (changes or {}))
+def changes_text(changes, lang="vi", on_rent=None):
+    """The «{thay đổi}» of the notice: the changed items joined with «; » (fixed order of KEYS). The rate label follows
+    the target version's switch: `on_rent`, else the switch change inside `changes`, else the live switch."""
+    if on_rent is None and "TRUENEST_FEE_ON_RENT" in (changes or {}):
+        on_rent = bool(changes["TRUENEST_FEE_ON_RENT"][1])
+    return "; ".join(change_text(k, changes[k][0], changes[k][1], lang, on_rent=on_rent)
+                     for k in KEYS if k in (changes or {}))
 
 
 # --- reading ---------------------------------------------------------------------------------------------------------
