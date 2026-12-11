@@ -39,6 +39,13 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
     from renter import renter_followup
     renter_followup.append_deal_check(
         request_id, listing_id, answer, answered_at=answered_at, path=path)
+    try:
+        from db import availability
+        availability.hook_bad_news(listing_id, "deposit_said" if answer == "deposited" else answer,
+                                   path=path, at=answered_at)
+    except Exception:
+        # The answer is durable already; catalogue propagation must never block renter work.
+        pass
     return {"request_id": request_id, "listing_id": listing_id,
             "answer": answer, "changed": True}
 
