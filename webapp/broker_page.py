@@ -416,7 +416,43 @@ def _og(page, broker, items, sections, lang):
         image = page["cover_url"]
     if not image:  # BRAND 06/12: trang chua co anh can nao -> anh landing thay vi khong co anh
         image = share.LANDING_OG_IMAGE
-    return share._og_meta({"title": title, "description": desc, "image": image})
+    og = {"site_name": "TrueNest", "title": title, "description": desc, "image": image}
+    rendered = _og_card(page, broker, items, sections, lang, name)
+    if rendered:
+        og["rendered"] = rendered
+    return share._og_meta(og)
+
+
+OG_CARD_PHOTOS = 4
+
+
+def _og_card(page, broker, items, sections, lang, name):
+    """OGAUDIT 11/12 (Khanh: «trang môi giới làm đủ thông tin»): the drawn 1200x630 card of /m/<name>, same drawing as
+    the /s/ several-homes card: up to 4 listing photos (the picked og listing first, then the page order), the number of
+    homes big, avatar + name, the top areas and the lowest price. No listing -> None (the landing image stays).
+    Never raises."""
+    try:
+        from webapp import og_image
+        if not items:
+            return None
+        order = [i for i in items if i["id"] == page["og_image_listing_id"]]
+        order += [i for _k, _t2, rows in sections for i in rows] + list(items)
+        pics = list(dict.fromkeys(i["photos"][0] for i in order if i["photos"]))[:OG_CARD_PHOTOS]
+        areas = [a if lang == "vi" else share.fold_place_name(a) for a, _n in _areas(items)][:3]
+        prices = [i["price"] for i in items if i["price"]]
+        specs = [["home", " · ".join(areas)]]
+        if prices:
+            lo, unit = share_text.money(min(prices), lang, "rent")
+            specs.append(["tag", _t("O5", lang, price="%s %s" % (lo, unit))])
+        avatar = page.get("avatar_url") or ""
+        spec = {"lang": lang, "kind": "many", "photos": pics, "price_big": str(len(items)),
+                "price_small": _t("O4", lang, city=_city_name(broker, lang)), "name": name,
+                "avatar": avatar if avatar.startswith("/media/") else None, "initial": name[:1],
+                "specs": specs, "status": None}
+        key = "mp_%s_%s" % (re.sub(r"\D", "", str(page.get("broker_id") or broker.get("user_id") or "")), lang)
+        return og_image.ensure(key, spec, wait=share.OG_RENDER_WAIT)
+    except Exception:
+        return None
 
 
 MAP_RADIUS_M = 1000          # MMAP 10/12: a home placed by its WARD (= geo.map_geo.LEVEL_RADIUS_M["ward"])
@@ -609,8 +645,10 @@ def _doc(lang, palette, list_style, head, body, slug=""):
 
 def not_found_html(lang="vi"):
     """The one shared 404 (spec 6): the same bytes for every reason, no echo of the path (N1/N2/N3, O3)."""
-    head = ('<title>%s</title><meta name="robots" content="noindex"><meta property="og:type" content="website">'
-            '<meta property="og:title" content="%s">' % (esc(_t("O3", lang)), esc(_t("O3", lang))))
+    # OGAUDIT 11/12: + the landing image, so a closed page still previews as TrueNest (title unchanged: O3)
+    head = ('<title>%s</title><meta name="robots" content="noindex">%s'
+            % (esc(_t("O3", lang)), share._og_meta({"site_name": "TrueNest", "title": _t("O3", lang),
+                                                    "image": share.LANDING_OG_IMAGE})))
     body = ('<div class="m-gone"><h1 class="v3-h1">%s</h1><p class="v3-sub">%s</p>'
             '<a class="tn-btn" href="%s">%s</a></div>'
             % (esc(_t("N1", lang)), esc(_t("N2", lang)), esc(_renter_href()), esc(_t("N3", lang))))

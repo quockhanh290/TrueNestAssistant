@@ -29,6 +29,33 @@ Trước: không có thẻ. Sau: ảnh landing (đã chốt) + chữ có sẵn c
 - /premium: tiêu đề «Gói Premium TrueNest», mô tả «Thêm công cụ để môi giới ghép khách và đăng tin nhanh hơn.»
 - /legal/privacy (link gửi trong tin đồng ý của bot khách): tiêu đề = tên tài liệu, không mô tả.
 
-## Không đổi (cần Khanh quyết nếu muốn đổi)
-- `/kho` và `/kho/<mã>`: thẻ chung «TrueNest» + ảnh landing. Link `/kho/<mã>` là kết quả yêu cầu của khách,
-  đi bằng nút trong bot khách (nút không có thẻ xem trước). Làm thẻ riêng từng yêu cầu thì phải đọc kho phía máy chủ.
+## 4. Trang môi giới cá nhân (`/m/<tên>`) — ảnh vẽ mới
+Trước: ảnh gốc của một căn (staging: ảnh thử 640×480). Sau: lưới 3–4 ảnh căn (căn môi giới chọn làm ảnh đại diện đứng đầu),
+đè chữ. Tiêu đề và mô tả của thẻ **giữ nguyên** (O1, O2 đã có). Chữ MỚI chỉ nằm trên ảnh:
+
+| Chỗ trên ảnh | Tiếng Việt (nháp) | Tiếng Anh (nháp) |
+|---|---|---|
+| Số to + chữ nhỏ (O4) | «13» + «căn cho thuê ở Đà Nẵng» | «13» + «homes for rent in Da Nang» |
+| Hàng tên | avatar (ảnh, không có thì chữ cái đầu) + tên môi giới | như tiếng Việt |
+| Dòng khu | tối đa 3 khu nhiều căn nhất, cách nhau « · » | tên khu bỏ dấu |
+| Dòng giá (O5) | «từ 5,5 triệu / tháng» (giá thấp nhất) | «from 5.5 M ₫ / month» |
+
+## 5. `/kho` và `/kho/<mã>` — ảnh vẽ mới
+Trước: chỉ chữ «TrueNest» + ảnh landing. Sau: lưới 4 ảnh căn đầu kho.
+
+| Chỗ | Tiếng Việt (nháp) | Tiếng Anh (nháp) |
+|---|---|---|
+| Tiêu đề (có sẵn ở trang kho) | «Kho TrueNest» | «TrueNest Listings» |
+| Mô tả | «10 căn cho thuê · Hải Châu · Ngũ Hành Sơn · Sơn Trà · từ 6,8 triệu / tháng» | «10 homes for rent · … · from 6.8 M ₫ / month» |
+| Trên ảnh | «10» + «căn cho thuê», «Kho TrueNest», dòng khu, dòng giá | như trên |
+
+Kho chưa ghi thành phố nên trên ảnh không ghi «ở Đà Nẵng».
+
+## 6. Link hết hạn / không tìm thấy
+- `/s/` hết hạn hoặc sai: trước không có thẻ; sau = ảnh landing + câu màn hình có sẵn
+  («Liên kết không còn hiệu lực» / «Hãy liên hệ môi giới để nhận link mới.»; «Không tìm thấy trang này» / …).
+- `/m/` không tồn tại: trước chỉ chữ «TrueNest»; sau = thêm ảnh landing, chữ giữ nguyên.
+
+## Chưa làm
+- `/kho/<mã>` dùng chung thẻ của cả kho, chưa có thẻ riêng từng căn/yêu cầu (link này đi bằng nút trong bot khách).
+- Link `t.me/…`: Telegram tự vẽ từ hồ sơ bot (@BotFather), ngoài code.

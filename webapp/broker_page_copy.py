@@ -83,6 +83,9 @@ TABLE = {
     "O2": ("{type} ở {area} từ {price}/tháng. Xem ảnh, giá và đặt lịch xem.",
            "{type} in {area} from {price}/month. See photos, prices and book a viewing."),
     "O3": ("TrueNest", "TrueNest"),
+    # OGAUDIT 11/12: the drawn card of /m/<name> (draft, Khanh approves: docs/design/og-cau-nhap-2026-12-11.md)
+    "O4": ("căn cho thuê ở {city}", "homes for rent in {city}"),
+    "O5": ("từ {price} / tháng", "from {price} / month"),
     # D. shared 404
     "N1": ("Trang này không còn", "This page is no longer available"),
     "N2": ("Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",

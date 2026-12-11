@@ -365,6 +365,55 @@ _TERMS = {
 }
 
 
+# OGAUDIT 11/12 (Khanh: thẻ sơ sài -> làm đủ thông tin): title = the page title of kho-i18n.js; the rest is a draft
+# Khanh approves (docs/design/og-cau-nhap-2026-12-11.md)
+_OG_TEXT = {
+    "vi": {"title": "Kho TrueNest", "homes": "căn cho thuê", "from": "từ {price} / tháng"},
+    "en": {"title": "TrueNest Listings", "homes": "homes for rent", "from": "from {price} / month"},
+}
+OG_CARD_PHOTOS = 4
+
+
+def _og(lang, share):
+    """og fields of /kho and /kho/<id>: the drawn several-homes card of /s/ (number of homes big, top 3 areas, the lowest
+    price, up to 4 photos); no stock or any error -> the title and the landing image. Never raises."""
+    lang = "vi" if lang == "vi" else "en"      # the preview speaks vi or en (like /s/); other page languages -> en
+    t = _OG_TEXT[lang]
+    og = {"site_name": "TrueNest", "title": t["title"], "image": share.LANDING_OG_IMAGE}
+    try:
+        import share_text
+        from collections import Counter
+        from webapp import og_image
+        entries = _stock(lang)
+        if not entries:
+            return og
+        areas = [a for a, _n in sorted(Counter(str(e.get("district") or "").strip() for e in entries
+                                               if str(e.get("district") or "").strip()).items(),
+                                       key=lambda kv: (-kv[1], kv[0]))][:3]
+        if lang != "vi":
+            areas = [share.fold_place_name(a) for a in areas]
+        prices = [e["price_vnd"] for e in entries if e.get("price_vnd")]
+        lo, unit = share_text.money(min(prices), lang, "rent") if prices else ("", "")
+        price = t["from"].format(price="%s %s" % (lo, unit)) if lo else ""
+        og["description"] = " · ".join(x for x in ("%d %s" % (len(entries), t["homes"]), " · ".join(areas), price) if x)
+        pics = []
+        for e in entries:
+            web = _web_photos(e)
+            if web and web[0]["web_url"] not in pics:
+                pics.append(web[0]["web_url"])
+            if len(pics) >= OG_CARD_PHOTOS:
+                break
+        specs = [["home", " · ".join(areas)]] + ([["tag", price]] if price else [])
+        spec = {"lang": lang, "kind": "many", "photos": pics, "price_big": str(len(entries)), "price_small": t["homes"],
+                "name": t["title"], "specs": specs, "status": None}
+        rendered = og_image.ensure("kho_" + lang, spec, wait=share.OG_RENDER_WAIT)
+        if rendered:
+            og["rendered"] = rendered
+    except Exception:
+        logging.getLogger(__name__).warning("kho og failed", exc_info=True)
+    return og
+
+
 def page(entry_id=None, lang=None, req=None):
     """(html, 200): the shell of /kho and /kho/<id>; static/kho/*.js draws the screens. noindex here and in the header."""
     if not _enabled():
@@ -374,6 +423,6 @@ def page(entry_id=None, lang=None, req=None):
     css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))
     js = "".join('<script src="%s"></script>' % _versioned(u) for u in _ASSETS if u.endswith(".js"))
     import share  # BRAND 06/12: og anh landing (da chot) + favicon (cung kieu import voi broker_page)
-    og = share._og_meta({"title": "TrueNest", "image": share.LANDING_OG_IMAGE})
+    og = share._og_meta(_og(_lang(lang), share))
     return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js,
                          og=og, favicon=share.FAVICON_LINKS, terms=_TERMS[_lang(lang)]), 200

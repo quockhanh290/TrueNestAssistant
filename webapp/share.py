@@ -3176,7 +3176,9 @@ def _error_page(kind, lang="vi"):
     <div class="rt-app">{_top(lang, sub=False)}
       <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
         <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
-      <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)
+      <div class="rt-foot"><b>TrueNest</b></div></div>""", lang,
+                 # OGAUDIT 11/12: an expired / unknown link still previews (screen heading + landing image), not a bare URL
+                 og={"site_name": "TrueNest", "title": heading, "description": sub, "image": LANDING_OG_IMAGE})
 
 
 _BAND_ERROR_VI = {

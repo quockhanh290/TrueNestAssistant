@@ -98,3 +98,83 @@ def test_premium_and_legal_have_tags(world):
     body, status = legal_public.render("privacy", "vi")
     og = _tags(body.replace("<main>", "</head><main>", 1))
     assert status == 200 and og["og:title"] and og["og:image"].endswith(share.LANDING_OG_IMAGE)
+
+
+def _bp():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "webapp"))
+    from webapp import broker_page as m
+    return m
+
+
+def test_m_page_has_a_drawn_card_with_count_name_areas_price(world):
+    m = _bp()
+    ph = world["photos"]
+    items = [{"id": "a%d" % i, "photos": [ph[i % 4]], "area": area, "price": price, "ptype": "apartment"}
+             for i, (area, price) in enumerate([("Sơn Trà", 9_000_000), ("Sơn Trà", 12_000_000), ("Hải Châu", 6_500_000)])]
+    page = {"broker_id": ME, "og_image_listing_id": "a2", "og_description": "", "cover_url": "", "avatar_url": ""}
+    broker = db.get_broker(ME)
+    sections = [("all", "", items)]
+    spec_seen = {}
+    real = og_image.ensure
+    og_image_ensure = lambda key, spec, wait=1.0: spec_seen.update(key=key, spec=spec) or real(key, spec, wait=10)
+    with patch.object(og_image, "ensure", og_image_ensure):
+        html = m._og(page, broker, items, sections, "vi")
+    og = _tags(html + "</head>")
+    assert og["og:site_name"] == "TrueNest"
+    assert re.fullmatch(r"https://share\.example/media/og/mp_\d+_vi-[0-9a-f]{12}\.jpg", og["og:image"])
+    spec = spec_seen["spec"]
+    assert spec["price_big"] == "3" and spec["price_small"] == "căn cho thuê ở Đà Nẵng"
+    assert spec["name"] == "Trần Hoàng Nam" and spec["initial"] == "T" and spec["avatar"] is None
+    assert spec["photos"][0] == ph[2]                          # the picked og listing first
+    assert spec["specs"] == [["home", "Sơn Trà · Hải Châu"], ["tag", "từ 6,5 triệu / tháng"]]
+
+
+def test_m_page_without_listings_keeps_the_landing_image(world):
+    m = _bp()
+    page = {"broker_id": ME, "og_image_listing_id": "", "og_description": "", "cover_url": "", "avatar_url": ""}
+    og = _tags(m._og(page, db.get_broker(ME), [], [], "vi") + "</head>")
+    assert og["og:image"].endswith(share.LANDING_OG_IMAGE)
+
+
+def test_avatar_photo_and_initial_both_draw(world):
+    base = {"lang": "vi", "kind": "many", "photos": [world["photos"][0]], "price_big": "3", "price_small": "căn",
+            "name": "Nam", "specs": [], "status": None, "initial": "N"}
+    for avatar in (None, world["photos"][1], "/media/khong-co.jpg"):
+        data = og_image.render(dict(base, avatar=avatar))
+        assert data[:2] == b"\xff\xd8"
+
+
+def test_m_404_and_expired_s_link_have_the_landing_image(world):
+    m = _bp()
+    og = _tags(m.not_found_html("vi"))
+    assert og["og:image"].endswith(share.LANDING_OG_IMAGE) and og["og:title"] == "TrueNest"
+    body, status = share.render_share_page("khongcotoken1")
+    og = _tags(body)
+    assert status == 404 and og["og:image"].endswith(share.LANDING_OG_IMAGE) and og["og:title"]
+
+
+def test_kho_card(world, monkeypatch):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "webapp"))
+    from webapp import kho_public
+    ph = world["photos"]
+    entries = [{"district": d, "price_vnd": p, "photos": [{"web_url": ph[i]}]}
+               for i, (d, p) in enumerate([("Sơn Trà", 7_000_000), ("Sơn Trà", 9_000_000), ("Hải Châu", 15_000_000)])]
+    monkeypatch.setattr(kho_public, "_stock", lambda lang, path=None: entries)
+    monkeypatch.setattr(share, "OG_RENDER_WAIT", 10.0)
+    og = kho_public._og("vi", share)
+    assert og["title"] == "Kho TrueNest"
+    assert og["description"] == "3 căn cho thuê · Sơn Trà · Hải Châu · từ 7 triệu / tháng"
+    assert og["rendered"].startswith("/media/og/kho_vi-")
+    assert kho_public._og("ko", share)["title"] == "TrueNest Listings"
+    monkeypatch.setattr(kho_public, "_stock", lambda lang, path=None: [])
+    assert kho_public._og("vi", share) == {"site_name": "TrueNest", "title": "Kho TrueNest", "image": share.LANDING_OG_IMAGE}
+
+
+def test_english_cards_fold_place_names(world, monkeypatch):
+    m = _bp()
+    items = [{"id": "a1", "photos": [world["photos"][0]], "area": "Hải Châu", "price": 9_000_000, "ptype": "apartment"}]
+    page = {"broker_id": ME, "og_image_listing_id": "", "og_description": "", "cover_url": "", "avatar_url": ""}
+    seen = {}
+    monkeypatch.setattr(og_image, "ensure", lambda key, spec, wait=1.0: seen.update(spec=spec))
+    m._og(page, db.get_broker(ME), items, [("all", "", items)], "en")
+    assert seen["spec"]["specs"][0] == ["home", "Hai Chau"]
