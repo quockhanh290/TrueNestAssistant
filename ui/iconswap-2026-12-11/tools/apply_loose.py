@@ -1,4 +1,4 @@
-"""ICONSWAP buoc 2, nhom D: thay net ve viet thang bang noi dung Lucide 1.89 theo mapping.LOOSE_KEYS.
+﻿"""ICONSWAP buoc 2, nhom D: thay net ve viet thang bang noi dung Lucide 1.89 theo mapping.LOOSE_KEYS.
 Dung: apply_loose.py <repo> <items.json> <lucide_dir>. Bo qua logo TrueNest, khoi nhieu icon va icon viewBox khac 24 (sua tay)."""
 import glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ REPO, ITEMS, LUC = sys.argv[1:4]
 lib = {}
 for f in glob.glob(os.path.join(LUC, "package", "icons", "*.svg")):
     s = open(f, encoding="utf-8").read()
-    lib[os.path.basename(f)[:-4]] = re.sub(r"\s+", " ", re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1)).strip()
+    lib[os.path.basename(f)[:-4]] = re.sub(r"\s+", " ", re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1)).strip().replace('> <', '><').replace(' />', '/>')
 SKIP_WHERE = ("pages-listings.js:788", "pages-viewings.js:60", "pages-booked.js:40", "pages-schedule.js:63", "pages-schedule.js:89")
 n = 0
 for it in json.load(open(ITEMS, encoding="utf-8")):
@@ -34,3 +34,4 @@ for it in json.load(open(ITEMS, encoding="utf-8")):
         open(p, "w", encoding="utf-8", newline="").write(src.replace(txt, lib[hit[0]]))
         n += 1
 print("da thay", n)
+

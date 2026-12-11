@@ -91,7 +91,7 @@
   function dueRow(d) {
     var f = d && d.fee_due;
     if (!f || !num(f.count)) return '';
-    return '<a class="v3-due" href="' + U3.href('/pay') + '" data-go="/pay"><span class="v3-due__ic" aria-hidden="true">' + '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg>' + '</span>' +
+    return '<a class="v3-due" href="' + U3.href('/pay') + '" data-go="/pay"><span class="v3-due__ic" aria-hidden="true">' + '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>' + '</span>' +
       '<span class="v3-due__l">' + esc(T('Phí cần thanh toán')) + '<small>' + esc(T('{n} khoản quá hạn', { n: num(f.count) })) + '</small></span>' +
       '<span class="v3-due__v">' + esc(String(Math.round(Number(f.total_vnd) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫') + '</span><span class="v3-due__c" aria-hidden="true">' + UI.ICON.chevron(16) + '</span></a>';
   }

@@ -53,7 +53,7 @@
     '.r3-near .r3-near__msg{font:400 14px/20px var(--f-body);color:var(--b-ink-2);margin:6px 0}.r3-near .r3-near__msg--bad{color:var(--b-urgent)}' +
     '.r3-near .r3-near__x{border:0;background:none;color:var(--b-link);font:500 14px/20px var(--f-body);min-height:44px;padding:0 4px}';
   var KM = { ru: 'км', zh: '公里' };
-  var LOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /></svg>';
+  var LOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/></svg>';
   function kmLabel(n, lang) { return String(n).replace('.', lang === 'vi' || lang === 'ru' ? ',' : '.') + ' ' + (KM[lang] || 'km'); }
   function parseKm(raw) {
     var t = String(raw == null ? '' : raw).trim().toLowerCase().replace(/\s*(km|公里|км)$/, '').replace(',', '.');

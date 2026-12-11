@@ -785,8 +785,8 @@
       var cls = Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high');
       var verdict = Math.abs(pct) < 0.5 ? T('Sát trung vị') :
         T(pct < 0 ? 'Thấp hơn trung vị {pct}%' : 'Cao hơn trung vị {pct}%', { pct: Math.round(Math.abs(pct)) });
-      var arrow = Math.abs(pct) < 0.5 ? '<path d="M5 12h14" />' :
-        (pct < 0 ? '<path d="M12 5v14" /> <path d="m19 12-7 7-7-7" />' : '<path d="m5 12 7-7 7 7" /> <path d="M12 19V5" />');
+      var arrow = Math.abs(pct) < 0.5 ? '<path d="M5 12h14"/>' :
+        (pct < 0 ? '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>' : '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>');
       var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + arrow + '</svg>';
       var bandLeft = pos(m.p25), bandWidth = ((m.p75 - m.p25) / span * 100).toFixed(2) + '%';
       var count = m.count != null && m.count !== '' ? '<small> · ' + esc(TN('{n} căn', m.count)) + '</small>' : '';
