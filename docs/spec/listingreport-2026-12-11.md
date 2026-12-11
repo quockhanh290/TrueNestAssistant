@@ -630,3 +630,8 @@ Thứ tự: L1, L2 (ghi càng sớm càng có dữ liệu) → L3 → L4 → L5.
 - **Q12 Lâu chưa xác nhận:** dùng đúng mốc của nhãn tuổi xác nhận 11/12.
 - **Còn mở:** Q7 (các câu chữ còn thiếu — phải soạn và Khanh duyệt nguyên văn trước lượt code giao diện); mẫu + câu cho nút
   chia sẻ trên `/m/` (Q2). Lượt code 1–2 (dữ liệu, không có chữ tới môi giới) không bị chặn bởi hai việc này.
+- **Q7 câu chữ:** Khanh duyệt nguyên văn 11/12 toàn bộ bảng «Câu Q7 còn thiếu» và câu nút chia sẻ trong
+  `ui/mock-listingreport-2026-12-11/README.md` (ảnh m14–m16, s04–s06). Mục 8 lấy các câu đó, nhãn D.
+- **Căn vừa đăng:** chưa đủ 1 ngày không xét «Chưa ai xem»; từ ngày thứ 2 «Chưa ai xem {N} ngày», N tối đa 14.
+- **Nút chia sẻ `/m/`:** vị trí đang chờ chọn giữa A2 (s07/s08, cao bằng «Liên hệ») và A3 (s09, chỉ icon); PA A cũ (44 px)
+  bị loại vì to.

@@ -39,10 +39,12 @@ Câu mới chờ Khanh duyệt nguyên văn: tiêu đề «Hiệu quả trang»,
 **Khanh DUYỆT mẫu báo cáo trang cá nhân 11/12** (m01–m10, mốc 14 ngày, câu chữ trong bảng trên). Thêm yêu cầu: «Những căn
 không ai mở thì phải xem thử có đề xuất cải thiện được không».
 
-### Nút chia sẻ trên trang `/m/` (Khanh Q2 11/12: thêm nút) — script `shoot_share.py`, ảnh s01–s06, CHỜ DUYỆT
+### Nút chia sẻ trên trang `/m/` (Khanh Q2 11/12: thêm nút) — script `shoot_share.py`, ảnh s01–s09, vị trí CHỜ DUYỆT
 | Ảnh | Nội dung |
 |---|---|
 | s01 / s02 | PA A: nút vuông chỉ có icon chia sẻ ngay cạnh «Liên hệ» (nhãn đọc màn hình «Chia sẻ trang») |
+| s07 / s08 | PA A2 (sau khi Khanh chê «nút chia sẻ to»): nút vuông chỉ icon, cao đúng bằng «Liên hệ» (36 px đo trên ảnh), cùng bo góc |
+| s09 | PA A3: chỉ icon, không viền, 32 px (vùng bấm phải nới tới 44 px bằng đệm trong code) |
 | s03 | PA B: viên «Chia sẻ» trên dải bìa, cạnh nút ngôn ngữ |
 | s04 / s05 | Bấm nút: trên điện thoại mở bảng chia sẻ của máy (Web Share, kiểm `navigator.share`); máy không có thì mở bảng này: «Chia sẻ trang của {tên}», link trang, 4 nút Zalo / Facebook / WhatsApp / Telegram, nút «Chép link» |
 | s06 | Sau «Chép link»: «Đã chép link trang.» |
@@ -50,10 +52,10 @@ Ghi chú: chữ Z/f/W/T trong ảnh là chỗ giữ icon; code dùng icon thươ
 bấm nút / chọn kênh ghi sự kiện «Chia sẻ trang» (đặc tả mục 3) kèm kênh. Trang `/m/` có tiếng Anh: câu tiếng Anh dịch
 sau khi duyệt câu Việt.
 
-Câu chờ duyệt nguyên văn: «Chia sẻ trang» (nhãn) · «Chia sẻ» (PA B) · «Chia sẻ trang của {tên}» · «Chép link» ·
+**Khanh DUYỆT nguyên văn 11/12:** «Chia sẻ trang» (nhãn) · «Chia sẻ» (PA B) · «Chia sẻ trang của {tên}» · «Chép link» ·
 «Đã chép link trang.»
 
-### Câu Q7 còn thiếu — ảnh m14–m16, CHỜ DUYỆT nguyên văn
+### Câu Q7 còn thiếu — ảnh m14–m16, **Khanh DUYỆT nguyên văn 11/12**
 | Chỗ | Câu |
 |---|---|
 | Lý do 4 (m14) | «Còn thiếu **{trường}, {trường}**» · «Điền đủ để khách so được căn này với căn khác.» · «Sửa thông tin ›» · dòng m11: «Thiếu {trường}, {trường}» |
@@ -66,7 +68,7 @@ Câu chờ duyệt nguyên văn: «Chia sẻ trang» (nhãn) · «Chia sẻ» (P
 | Lọc Chưa ai xem rỗng (m16) | «Căn nào cũng có khách xem» · «Mọi căn đang hiện trên trang đều đã có ít nhất một lượt xem.» |
 | Gợi ý P1 nguồn khác Zalo/Facebook | «Khách từ **{Nguồn}** liên hệ nhiều nhất: {X} trên {N} lượt mở trang. Chia sẻ trang qua {Nguồn} nhiều hơn.» |
 | Tên khoá gói (Quản trị) | «Báo cáo hiệu quả căn và trang» |
-Đề xuất kèm (chưa duyệt): căn đăng chưa đủ 1 ngày không xét «chưa ai xem».
+**Khanh quyết 11/12:** căn đăng chưa đủ 1 ngày không xét «chưa ai xem»; từ ngày thứ 2 hiện «Chưa ai xem 1 ngày».
 
 ### Căn không ai mở: gợi ý cải thiện (m11–m13, **Khanh DUYỆT 11/12**)
 - m11: màn Hiệu quả từng căn, lọc «Chưa ai xem»: mỗi căn một dòng lý do (màu chính, có icon).

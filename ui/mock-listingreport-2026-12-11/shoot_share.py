@@ -13,6 +13,8 @@ CSS = r"""
 .sh-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);margin-left:8px;flex:none}
 .sh-pill{position:absolute;right:calc(var(--gutter) + 76px);top:10px;z-index:1;height:30px !important;padding:0 10px !important;font-size:13px !important;border:1px solid var(--b-line);display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;background:var(--b-surface);color:var(--b-ink);font:600 14px var(--f-body);margin-right:8px;box-shadow:0 1px 2px color-mix(in srgb,var(--b-ink) 10%,transparent)}
 .sh-act{display:flex;align-items:center}
+.sh-icon.a2{width:auto;height:auto;padding:0;align-self:stretch;aspect-ratio:1;border-radius:var(--r-pill,999px)}
+.sh-icon.a3{width:32px;height:32px;border:0;background:transparent;color:var(--b-ink-2);margin-left:4px}
 .sh-dim{position:fixed;inset:0;background:var(--b-scrim);z-index:50}
 .sh-sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--b-surface);border-radius:20px 20px 0 0;padding:10px 16px 28px}
 .sh-grab{width:40px;height:4px;border-radius:2px;background:var(--b-line);margin:0 auto 14px}
@@ -31,6 +33,12 @@ JS = r"""
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const SH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
   const contact = document.querySelector('.mf-contact');
+  if (kind === 'A2' || kind === 'A3') {
+    const w = document.createElement('span'); w.className = 'sh-act'; contact.parentNode.insertBefore(w, contact); w.appendChild(contact);
+    const h = Math.round(contact.getBoundingClientRect().height);
+    w.insertAdjacentHTML('beforeend', '<button type="button" class="sh-icon ' + (kind === 'A2' ? 'a2' : 'a3') + '" aria-label="Chia sẻ trang"' + (kind === 'A2' ? ' style="height:' + h + 'px;width:' + h + 'px;border-radius:' + getComputedStyle(contact).borderRadius + '"' : '') + '>' + SH.replace(/20/g, '18') + '</button>');
+    window.__h = h;
+  }
   if (kind === 'A' || kind === 'sheet' || kind === 'toast') {
     const w = document.createElement('span'); w.className = 'sh-act'; contact.parentNode.insertBefore(w, contact); w.appendChild(contact);
     w.insertAdjacentHTML('beforeend', '<button type="button" class="sh-icon" aria-label="Chia sẻ trang">' + SH + '</button>');
@@ -51,7 +59,9 @@ JS = r"""
 }
 """
 
-SHOTS = [("A", "light", "s01-PA-A-nut-canh-lien-he-sang"), ("A", "dark", "s02-PA-A-nut-canh-lien-he-toi"),
+SHOTS = [("A2", "light", "s07-PA-A2-nut-bang-lien-he-sang"), ("A2", "dark", "s08-PA-A2-nut-bang-lien-he-toi"),
+         ("A3", "light", "s09-PA-A3-chi-icon-khong-vien-sang"),
+         ("A", "light", "s01-PA-A-nut-canh-lien-he-sang"), ("A", "dark", "s02-PA-A-nut-canh-lien-he-toi"),
          ("B", "light", "s03-PA-B-nut-tren-thanh-dau-sang"),
          ("sheet", "light", "s04-bang-chia-se-sang"), ("sheet", "dark", "s05-bang-chia-se-toi"),
          ("toast", "light", "s06-da-chep-link-sang")]
@@ -69,6 +79,6 @@ with sync_playwright() as pw:
         pg.evaluate(JS, [kind, CSS])
         pg.wait_for_timeout(500)
         pg.screenshot(path=os.path.join(HERE, name + ".png"))
-        print("shot", name)
+        print("shot", name, pg.evaluate("window.__h || ''"))
         ctx.close()
     br.close()
