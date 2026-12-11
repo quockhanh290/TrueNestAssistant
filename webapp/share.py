@@ -2434,7 +2434,7 @@ def stock_og_key(broker_id, listing_ids):
     return key
 
 
-def stock_og(broker_id, rows, lang, *, title=None, wait=OG_RENDER_WAIT):
+def stock_og(broker_id, rows, lang, *, title=None, wait=0):
     """OGAUDIT 11/12 (Khanh: a home shared from /m/ had no preview card): og fields of /m/<name>/<listing> and
     /m/<name>/so-sanh, the same card as /s/ (option 1 of 07/12: photo full width, price on it). /m/ privacy: no building
     name (_og_card stock=True). *title* replaces the several-homes title (the compare page names itself). Never raises:
@@ -2448,13 +2448,14 @@ def stock_og(broker_id, rows, lang, *, title=None, wait=OG_RENDER_WAIT):
         if len(cards) == 1:
             t, desc, spec = _og_one(cards[0], lang)
         else:
-            broker = db.get_broker(broker_id) or {}
-            t, desc, spec = _og_many(cards, lang, _contact_tuple(broker, lang, visible=False)[0], "bạn")
+            # Khanh 11/12 «không làm chậm app»: no broker read on the page path -> the description leaves out the name
+            t, desc, spec = _og_many(cards, lang, "", "bạn")
             if title:
                 t = spec["name"] = title
         out = {"site_name": "TrueNest", "title": t, "description": desc or None}
         key = stock_og_key(broker_id, [r.get("id") for r in rows])
-        rendered = og_image.ensure(key, spec, wait=wait)
+        # wait None/0 = a person: use the card only if a preview bot already had it drawn (no drawing on their request)
+        rendered = og_image.ensure(key, spec, wait=wait) if wait else og_image.cached(key, spec)
         if rendered:
             out["rendered"] = rendered
         return out
@@ -2692,7 +2693,7 @@ def _count_open(page, client_ip, user_agent, own):
 
 
 def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None,
-                        save=None):
+                        save=None, og_wait=0):
     """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
 
     The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
@@ -2730,10 +2731,13 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>{save_js}"""
     og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}
-    og.update(stock_og(broker_id, [row], lang))      # OGAUDIT 11/12: the /s/ drawn card; the photo stays the fallback
+    # OGAUDIT 11/12: the /s/ drawn card; the photo stays the fallback. og_wait: only a link-preview bot waits for a card
+    # being drawn (Khanh 11/12 «không làm chậm app»: a person never waits, the card is drawn in the background)
+    og.update(stock_og(broker_id, [row], lang, wait=og_wait))
     return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
 
-def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self_href, ids, palette="cl", client_ip=None):
+def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self_href, ids, palette="cl", client_ip=None,
+                         og_wait=0):
     """BROKERKHO-COMPARE (Khanh 04/12/2026): the /s/ compare table for homes picked on /m/<name>. The caller checked the
     page is open and every listing is on it. Same privacy as the /m/ detail (no building, no post phone); always noindex."""
     from ai import translate
@@ -2759,7 +2763,7 @@ def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self
     </div>"""
     # OGAUDIT 11/12: the compare page had no og tags at all -> the /s/ several-homes card, named like the page
     og = {"title": title, "images": [p for f in facts for p in (f.get("photos") or [])[:1]]}
-    og.update(stock_og(broker_id, rows, lang, title=title))
+    og.update(stock_og(broker_id, rows, lang, title=title, wait=og_wait))
     return _page(title, body, lang, og=og, palette=palette, noindex=True)
 
 

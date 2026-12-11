@@ -374,7 +374,7 @@ _OG_TEXT = {
 OG_CARD_PHOTOS = 4
 
 
-def _og(lang, share):
+def _og(lang, share, user_agent=None):
     """og fields of /kho and /kho/<id>: the drawn several-homes card of /s/ (number of homes big, top 3 areas, the lowest
     price, up to 4 photos); no stock or any error -> the title and the landing image. Never raises."""
     lang = "vi" if lang == "vi" else "en"      # the preview speaks vi or en (like /s/); other page languages -> en
@@ -384,7 +384,13 @@ def _og(lang, share):
         import share_text
         from collections import Counter
         from webapp import og_image
-        entries = _stock(lang)
+        crawler = kho_metrics.is_crawler(user_agent)
+        if crawler:
+            entries = _stock(lang)
+        else:      # a person: never build the stock for the preview; use it only if /api/kho already has it cached
+            with _lock:
+                hit = _cache.get((DB_PATH, lang))
+            entries = hit[1] if hit and time.monotonic() - hit[0] < CACHE_SECONDS else None
         if not entries:
             return og
         areas = [a for a, _n in sorted(Counter(str(e.get("district") or "").strip() for e in entries
@@ -406,7 +412,9 @@ def _og(lang, share):
         specs = [["home", " · ".join(areas)]] + ([["tag", price]] if price else [])
         spec = {"lang": lang, "kind": "many", "photos": pics, "price_big": str(len(entries)), "price_small": t["homes"],
                 "name": t["title"], "specs": specs, "status": None}
-        rendered = og_image.ensure("kho_" + lang, spec, wait=share.OG_RENDER_WAIT)
+        # Khanh 11/12 «không làm chậm app»: only a link-preview bot draws (and waits for) the card; a person never does
+        rendered = (og_image.ensure("kho_" + lang, spec, wait=share.OG_RENDER_WAIT) if crawler
+                    else og_image.cached("kho_" + lang, spec))
         if rendered:
             og["rendered"] = rendered
     except Exception:
@@ -423,6 +431,6 @@ def page(entry_id=None, lang=None, req=None):
     css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))
     js = "".join('<script src="%s"></script>' % _versioned(u) for u in _ASSETS if u.endswith(".js"))
     import share  # BRAND 06/12: og anh landing (da chot) + favicon (cung kieu import voi broker_page)
-    og = share._og_meta(_og(_lang(lang), share))
+    og = share._og_meta(_og(_lang(lang), share, getattr(req, "user_agent", None)))
     return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js,
                          og=og, favicon=share.FAVICON_LINKS, terms=_TERMS[_lang(lang)]), 200

@@ -1,4 +1,6 @@
-# Thẻ xem trước link — câu chữ chờ Khanh duyệt (OGAUDIT 11/12/2026)
+# Thẻ xem trước link — câu chữ (OGAUDIT 11/12/2026)
+
+**Khanh duyệt hết 11/12/2026** (nguyên văn «Duyệt hết, làm đi»), kể cả các thẻ ảnh vẽ mới (ảnh mẫu 06, 08, 13, 15, 17–21).
 
 Không có câu chữ mới viết tay. Mọi chữ dưới đây ghép từ nhãn đã có trên trang (cùng cách ghép của thẻ /s/ đã duyệt 07/12).
 Chỗ mới chỉ là **nơi dùng** và **cách ghép**; Khanh duyệt nguyên văn từng dòng.
@@ -22,7 +24,7 @@ Trước: không có thẻ nào. Sau: thẻ nhiều căn của `/s/` (lưới 3�
 | Chỗ | Cách ghép | Ví dụ |
 |---|---|---|
 | Tiêu đề + chữ trên ảnh | nhãn có sẵn «So sánh N căn» | «So sánh 2 căn» |
-| Mô tả | tên môi giới · khoảng giá · tối đa 3 khu | «Kevin Do · 5,5 – 13,5 triệu / tháng · Hải Châu · Thanh Khê» |
+| Mô tả | khoảng giá · tối đa 3 khu (không tên môi giới: đọc tên là thêm một lần đọc DB, Khanh dặn không làm chậm app) | «5,5 – 13,5 triệu / tháng · Hải Châu · Thanh Khê» |
 
 ## 3. /premium và /legal/<tài liệu>
 Trước: không có thẻ. Sau: ảnh landing (đã chốt) + chữ có sẵn của trang.

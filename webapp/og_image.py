@@ -495,6 +495,17 @@ def _write(token, spec):
             _inflight.pop(path, None)
 
 
+def cached(token, spec):
+    """OGAUDIT 11/12 (Khanh «không làm chậm app»): URL of the card only when it is already on disk; never draws. For a page
+    opened by a person: one stat, no Pillow work in the request process. Never raises."""
+    try:
+        if not token or not re.fullmatch(r"[A-Za-z0-9_-]{4,64}", str(token)):
+            return None
+        return url_for(token, spec) if os.path.isfile(_path_for(token, spec)) else None
+    except Exception:
+        return None
+
+
 def ensure(token, spec, wait=1.0):
     """URL of the card when it exists or was drawn within *wait* seconds, else None (caller keeps the old image).
     wait=0 starts the drawing in the background and returns at once; wait=None draws in this thread."""

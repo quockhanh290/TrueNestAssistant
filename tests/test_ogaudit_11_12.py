@@ -19,8 +19,9 @@ def _tags(page_html):
     return {k: _html.unescape(v) for k, v in tags.items()}
 
 
-def _detail(lid, lang="vi"):
-    return share.render_stock_detail(ME, db.get_listing(lid), lang, self_href="/m/nam/%s" % lid, back_href="/m/nam")
+def _detail(lid, lang="vi", og_wait=10):
+    return share.render_stock_detail(ME, db.get_listing(lid), lang, self_href="/m/nam/%s" % lid, back_href="/m/nam",
+                                     og_wait=og_wait)
 
 
 def test_m_detail_has_the_drawn_card_without_building(world):
@@ -59,10 +60,10 @@ def test_m_compare_has_a_card(world):
     b = world["mk"]([world["photos"][1]], price_vnd=12_000_000, district="Hải Châu")
     rows = [db.get_listing(a), db.get_listing(b)]
     page = share.render_stock_compare(ME, rows, "vi", detail_hrefs=["/m/nam/" + a, "/m/nam/" + b], back_href="/m/nam",
-                                      self_href="/m/nam/so-sanh", ids="%s,%s" % (a, b))
+                                      self_href="/m/nam/so-sanh", ids="%s,%s" % (a, b), og_wait=10)
     og = _tags(page)
     assert og["og:title"] == share.share_text.compare_n("vi", 2)
-    assert "Trần Hoàng Nam" in og["og:description"] and "Azura" not in og["og:description"]
+    assert og["og:description"] == "9,5 – 12 triệu / tháng · Sơn Trà · Hải Châu"     # no broker read on the page path
     assert re.fullmatch(r"https://share\.example/media/og/m_\d+_[A-Za-z0-9_]+-[0-9a-f]{12}\.jpg", og["og:image"])
 
 
@@ -178,3 +179,34 @@ def test_english_cards_fold_place_names(world, monkeypatch):
     monkeypatch.setattr(og_image, "ensure", lambda key, spec, wait=1.0: seen.update(spec=spec))
     m._og(page, db.get_broker(ME), items, [("all", "", items)], "en")
     assert seen["spec"]["specs"][0] == ["home", "Hai Chau"]
+
+
+def test_a_person_never_draws_or_waits(world, monkeypatch):
+    """Khanh 11/12 «không làm chậm app»: a person's request only checks for a card on disk; the bot's request draws it."""
+    lid = world["mk"]([world["photos"][0]])
+    drawn = []
+    real = og_image.ensure
+    monkeypatch.setattr(og_image, "ensure", lambda *a, **k: drawn.append(1) or real(*a, **k))
+    og = _tags(_detail(lid, og_wait=0))
+    assert not drawn and og["og:image"] == "https://share.example" + world["photos"][0]     # photo fallback
+    og = _tags(_detail(lid, og_wait=10))                                                       # the preview bot
+    assert drawn and "/media/og/" in og["og:image"]
+    drawn.clear()
+    og = _tags(_detail(lid, og_wait=0))                                                        # next person: cached card
+    assert not drawn and "/media/og/" in og["og:image"]
+
+
+def test_og_wait_by_user_agent():
+    m = _bp()
+    assert m._og_wait("TelegramBot (like TwitterBot)") == share.OG_RENDER_WAIT
+    assert m._og_wait("facebookexternalhit/1.1") == share.OG_RENDER_WAIT
+    assert m._og_wait("Mozilla/5.0 (iPhone) Safari/604.1") == 0
+
+
+def test_kho_person_does_not_build_the_stock(world, monkeypatch):
+    from webapp import kho_public
+    calls = []
+    monkeypatch.setattr(kho_public, "_stock", lambda lang, path=None: calls.append(1) or [])
+    kho_public.reset()
+    og = kho_public._og("vi", share, "Mozilla/5.0 (iPhone) Safari/604.1")
+    assert not calls and og["title"] == "Kho TrueNest"
