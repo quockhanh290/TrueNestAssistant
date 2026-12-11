@@ -39,7 +39,7 @@ Câu mới chờ Khanh duyệt nguyên văn: tiêu đề «Hiệu quả trang»,
 **Khanh DUYỆT mẫu báo cáo trang cá nhân 11/12** (m01–m10, mốc 14 ngày, câu chữ trong bảng trên). Thêm yêu cầu: «Những căn
 không ai mở thì phải xem thử có đề xuất cải thiện được không».
 
-### Căn không ai mở: gợi ý cải thiện (m11–m13, mẫu chờ duyệt)
+### Căn không ai mở: gợi ý cải thiện (m11–m13, **Khanh DUYỆT 11/12**)
 - m11: màn Hiệu quả từng căn, lọc «Chưa ai xem»: mỗi căn một dòng lý do (màu chính, có icon).
 - m12 / m13: báo cáo của căn đó: 6 ô số 0 + mục **Vì sao chưa ai xem?** tối đa 3 gợi ý, mỗi gợi ý một lối sửa
   («Sửa giá ›», «Thêm ảnh ›», «Gửi 3 khách ›») mở đúng màn sửa / màn gửi.
