@@ -1,0 +1,117 @@
+# FEERENT — phí giới thiệu tính theo tiền nhà (đặc tả, 11/12/2026)
+
+Khanh chốt 11/12: «Ok vậy để trần 30tr», «25%». Nguồn số: `docs/research/fee-model-2026-12-11.md` Lượt 11–13
+(nhánh `claude/fee-model-research-1112`). Popup 11/12: deal không có giá niêm yết → tiền nhà môi giới nhập
+(bắt buộc cho ca này); ô số tháng bỏ trống = đủ phí.
+
+## 0. Lượt này làm gì, không làm gì
+
+- Làm: hàm tính, nhánh «tiền nhà» trong `fee_terms`, cột đóng băng trên deal, sửa deal tính lại, 2 ô Quản trị
+  (sàn, trần) đi qua cơ chế 7 ngày của TERMSYNC, cờ «giá tự khai» cho Quản trị, lỗi «thiếu tiền nhà» ở API.
+- **Công tắc `db/deal_source.py` `FEE_BASIS = "commission"`** (hằng số trong code). Lượt này để `"commission"`:
+  mọi deal vẫn tính như cũ, không câu chữ nào tới môi giới đổi. Đổi sang `"rent"` là một commit riêng, làm SAU KHI
+  Khanh duyệt nguyên văn câu chữ (mục 6) và có ý kiến luật sư về Điều 63 Luật KDBĐS. Commit đó đồng thời: nâng
+  `broker_terms.CURRENT_VERSION` (mọi môi giới đồng ý lại), thay câu Điều khoản/landing, đổi mặc định
+  `TRUENEST_FEE_RATE` 0.30 → 0.25.
+- Test chấp nhận chạy nhánh `"rent"` bằng cách vá `deal_source.FEE_BASIS` trong test.
+
+## 1. Công thức (hàm thuần `deal_source.rent_fee_vnd`)
+
+```
+rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd) -> int
+  rent_vnd <= 0 hoặc None        -> 0
+  phi   = rate × rent_vnd
+  san   = min(floor_vnd, FEE_MAX_SHARE × rent_vnd)        # FEE_MAX_SHARE = 0.25, hằng số
+  phi   = max(phi, san)
+  phi   = min(phi, cap_vnd)                                # cap_vnd <= 0 nghĩa là không trần
+  lease_months là số và < 6      -> phi = phi / 2           # None = đủ phí (popup 11/12)
+  làm tròn tới 1.000 ₫ gần nhất, nửa lên (500 -> lên)
+```
+
+Ví dụ phải đúng (rate 0,25, sàn 1 tr, trần 30 tr):
+
+| Tiền nhà | Số tháng | Phí |
+|---|---|---|
+| 8.000.000 | None | 2.000.000 |
+| 8.000.000 | 12 | 2.000.000 |
+| 8.000.000 | 5 | 1.000.000 |
+| 8.000.000 | 6 | 2.000.000 |
+| 3.000.000 | None | 750.000 (sàn = min(1 tr; 750k) = 750k, không vượt 25%) |
+| 3.000.000 | 3 | 375.000 |
+| 7.500.000 | 3 | 938.000 (937.500 làm tròn lên) |
+| 200.000.000 | None | 30.000.000 (trần) |
+| 200.000.000 | 2 | 15.000.000 (nửa sau trần) |
+| 0 / None | bất kỳ | 0 |
+
+Rate 0,20 (Quản trị hạ): 4.000.000 → max(800k; min(1 tr; 1 tr)) = 1.000.000; 3.000.000 → max(600k; 750k) = 750.000.
+
+**Ghi chú số học:** khi rate = 0,25 thì sàn không bao giờ có tác dụng (25% tiền nhà ≥ min(1 tr; 25% tiền nhà)).
+Sàn chỉ có nghĩa khi rate < 25%. Trần 30 tr chỉ chạm ở căn từ 120 tr/tháng.
+
+## 2. Gốc tính phí (tiền nhà nào)
+
+Theo thứ tự:
+1. Deal gắn căn (`listing_id`) và căn có `parsed.price_vnd` > 0 → gốc = giá đó, `fee_base_source = "listing"`.
+   Môi giới nhập ô tiền nhà khác giá niêm yết thì vẫn lấy giá niêm yết (ô tiền nhà vẫn lưu như ghi chép).
+2. Không có (1) → gốc = `rent_price_vnd` môi giới nhập trên phiếu, nhưng không thấp hơn `budget_min` của khách
+   TrueNest gắn với deal (`clients.budget_min` của `link["client_id"]`, nếu > 0): gốc = max(nhập, budget_min).
+   `fee_base_source = "declared"`.
+3. Không có cả hai:
+   - lý do `charged` → `create_deal` từ chối: `FieldError("rent_price_vnd", "required")`, không ghi deal.
+   - lý do `pilot` → không chặn; phí bóng = 0, `fee_base_source = "missing"`.
+   - lý do `switch_off` hoặc khách riêng (`own`) → không cần gốc, phí 0 như nay.
+
+Giá căn đổi sau khi ghi deal không đổi phí (gốc đã đóng băng).
+
+## 3. Cột mới trên `deals` (migration trong `db/core.py` `_migrate_deal_terms`, ALTER ADD nếu thiếu)
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `fee_basis` | TEXT | `"rent"` hoặc `"commission"`; NULL = deal cũ = `"commission"` |
+| `fee_base_vnd` | INTEGER | tiền nhà dùng làm gốc |
+| `fee_base_source` | TEXT | `"listing"` / `"declared"` / `"missing"` |
+| `fee_floor_vnd` | INTEGER | sàn lúc ghi deal |
+| `fee_cap_vnd` | INTEGER | trần lúc ghi deal |
+
+`fee_rate` vẫn là tỉ lệ lúc ghi. `fee_vnd` (charged) và `fee_shadow_vnd` (pilot) tính bằng `rent_fee_vnd` với các số
+đóng băng. Deal `own` / `switch_off` ghi `fee_basis` theo `FEE_BASIS` hiện hành, phí 0.
+
+## 4. `fee_terms` và sửa deal
+
+- `fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, rent_price_vnd=None,
+  lease_months=None)`: tham số mới chỉ theo tên, mặc định None để các nơi gọi cũ không vỡ.
+  `FEE_BASIS == "commission"` → trả đúng như hiện nay, thêm `fee_basis="commission"` (các cột khác None).
+  `FEE_BASIS == "rent"` → theo mục 1–2; dict trả thêm 5 khoá ở mục 3.
+- `create_deal` truyền `rent_price_vnd`, `lease_months` vào `fee_terms` và ghi 5 cột mới.
+- `update_deal`, deal `fee_basis == "rent"`:
+  - đổi `lease_months` → tính lại `fee_vnd` (charged) hoặc `fee_shadow_vnd` (pilot) bằng số đóng băng trên deal.
+  - đổi `rent_price_vnd` khi `fee_base_source in ("declared", "missing")` → gốc mới = max(nhập, budget_min) như
+    mục 2, cập nhật `fee_base_vnd`, `fee_base_source = "declared"`, tính lại phí. Khi `"listing"`: không đổi phí.
+  - đổi `commission_vnd` → KHÔNG đổi phí.
+  - audit `fee_old` / `fee_new` ghi cho mọi trường làm phí đổi.
+  - deal đã trả / đang có hoá đơn: giữ nguyên các chốt `_EDIT_GUARDS` hiện có.
+- Deal `fee_basis` NULL hoặc `"commission"`: hành vi cũ giữ nguyên từng chữ (đổi hoa hồng thì tính lại theo tỉ lệ
+  đã lưu). `deal_fee_vnd(deal, commission_vnd)` với deal `"rent"` trả `fee_vnd` đã lưu, không nhân hoa hồng.
+- `shadow_fee_vnd(commission_vnd, path)` giữ cho deal cũ; deal mới ở `"rent"` không gọi nó.
+
+## 5. Quản trị
+
+- `db/settings.py`: thêm `TRUENEST_FEE_FLOOR_VND` (int, mặc định 1.000.000, 0–5.000.000, đơn vị ₫) và
+  `TRUENEST_FEE_CAP_VND` (int, mặc định 30.000.000, 0–200.000.000; 0 = không trần), nhóm `money`, `money=True`,
+  `MENU_OF` = `"money"`, đặt ngay sau `TRUENEST_FEE_RATE`.
+- `db/terms_sync.py` `KEYS` thêm 2 khoá → lưu ở Quản trị = chờ 7 ngày như 4 số kia; `change_text` có nhãn cho 2 khoá
+  (câu tới môi giới, NHÁP, mục 6).
+- `webapp/static/v3/pages-admin3.js` `APPLY_NOTE` cho 2 khoá: «Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi
+  giữ số cũ.» Icon: dùng icon sẵn có trong bảng Lucide của trang.
+- Danh sách deal ở Quản trị: deal `fee_base_source == "declared"` hiện nhãn «giá tự khai»; `"missing"` hiện
+  «thiếu tiền nhà». (Câu cho Khanh, không tới môi giới.)
+
+## 6. Câu chữ — NHÁP, chờ Khanh duyệt nguyên văn (không ship tới môi giới lượt này)
+
+Xem `docs/design/feerent-cau-chu-nhap-2026-12-11.md`.
+
+## 7. Cổng kiểm
+
+- `tests/test_feerent_11_12.py` (test chấp nhận, Opus viết) xanh.
+- Tầng nhanh xanh; sửa `db/deals.py`, `db/settings.py`, `db/core.py` là tệp dùng chung → thêm tầng 2.
+- Với `FEE_BASIS = "commission"`: mọi test phí cũ xanh, không sửa test cũ nào (nếu phải sửa → dừng, báo).
