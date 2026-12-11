@@ -7,10 +7,13 @@
   --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
   --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
   --b-on-scrim:#ffffff;
+  /* mau kenh trong vanh Lien he theo kenh; nguon: webapp/static/v3/tokens.css (Khanh chon 11/12). contrast.py kiem cap trong vanh */
+  --brand-zalo:#0068ff; --brand-tg:#229ed9; --brand-wa:#25d366; --brand-call:#166a32;
 }
 :root[data-theme="dark"]{
   --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
   --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+  --brand-call:#1f8a45;
 }
 
 /* ---- Bang 1: Bien My Khe (xanh ngoc dam + san ho) ---- */

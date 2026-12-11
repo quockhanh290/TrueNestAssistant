@@ -8,10 +8,13 @@
   --b-on-scrim:#ffffff;
   /* mau thuong hieu, Khanh yeu cau 10/12/2026: logo Zalo / WhatsApp / Telegram tren nut lien he (dung nguyen mau logo, khong theo bo mau). --brand-badge-bg = nen huy hieu tron S3 (Khanh chon 10/12/2026), trang ca sang lan toi de logo mau doc duoc tren nen toi */
   --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9; --brand-badge-bg:#ffffff;
+  /* mau kenh Goi trong vanh Lien he theo kenh, Khanh chon 11/12: sang = acc-green, toi = #1f8a45 (ngoai bo 6 mau nhan, vi acc-green toi #5ed08a trung WhatsApp, dE 5,9). Viet hex, khong var(), de khoi toi cua acc-green khong keo theo. contrast.py kiem cap trong vanh */
+  --brand-call:#166a32;
 }
 :root[data-scheme="dark"]{
   --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
   --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+  --brand-call:#1f8a45;
 }
 
 /* ---- Bang kieu app Claude: kem am + cam dat set ---- */

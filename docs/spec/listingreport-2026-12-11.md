@@ -414,15 +414,19 @@ Trả `{"ok": true}` 200 kể cả khi bỏ không đếm (không lộ lý do); 
 - **Gọi: token cố định mới** `--brand-call` trong `webapp/static/v3/tokens.css` (cạnh dòng 10), có biến thể tối nếu cần.
   KHÔNG dùng `--b-primary` (ảnh mẫu đang dùng, shoot.py dòng 30, 54; shoot_m.py dòng 64): ở bộ `clm` màu chính gần đen/gần
   trắng (sáng `#141413`, tối `#faf9f5` [ĐXM] `tokens.css:46, 57`), độ đậm màu 0,002, trượt bộ kiểm (README dòng 68-69).
-  **Khanh chọn 11/12 (popup, qua điều phối): «Xanh lá» trong bộ 6 màu nhấn.** Sáng: `--brand-call: var(--acc-green)`
-  (`#166a32`). Tối: **CHỜ CHỐT** — `--acc-green` tối `#5ed08a` gần như trùng WhatsApp `#25d366` (đo 11/12 bằng dataviz
-  `validate_palette --pairs all`, nền tối `#282725` và `#1f1e1d`: mắt thường ΔE 5,9 dưới sàn cứng 15, mù màu ΔE 3,7 → TRƯỢT).
-  Đề xuất (chờ duyệt): tối dùng xanh lá đậm hơn `#1f8a45` — mù màu ĐẠT (cặp gần nhất vẫn là Zalo/Telegram 14,2), mắt thường
-  ĐẠT (16,1), tương phản nền ≥ 3:1. Đã thử và loại: `#166a32` (2,23:1 dưới 3:1), `#3aa860` (mắt thường 12,3), `#2e9e55`
+  **Khanh chọn 11/12 (popup, qua điều phối): «Xanh lá» trong bộ 6 màu nhấn; ở chế độ tối «Xanh lá đậm hơn» `#1f8a45`.**
+  Sáng: `--brand-call:#166a32` (= `--acc-green` sáng). Tối: `--brand-call:#1f8a45` trong khối `:root[data-scheme="dark"]`.
+  **Ngoại lệ luật màu** (CLAUDE.md: màu ngoài theme chỉ thuộc bộ trạng thái hoặc bộ 6 màu nhấn): `#1f8a45` nằm ngoài bộ 6
+  màu nhấn, Khanh duyệt 11/12, chỉ dùng cho kênh Gọi trong vành «Liên hệ theo kênh». Lý do đo được: `--acc-green` tối `#5ed08a`
+  gần như trùng WhatsApp `#25d366` (dataviz `validate_palette --pairs all`, nền tối `#282725` và `#1f1e1d`: mắt thường ΔE 5,9
+  dưới sàn cứng 15, mù màu ΔE 3,7 → TRƯỢT). `#1f8a45`: mù màu ĐẠT 14,2 (cặp gần nhất vẫn là Zalo/Telegram), mắt thường ĐẠT
+  16,1, tương phản nền ≥ 3:1. `contrast.py` thêm phần kiểm cặp trong vành (mắt thường < 15 hoặc mù màu < 8 → trượt) để lần
+  sau bắt được lỗi này. Đã thử và loại: `#166a32` (2,23:1 dưới 3:1), `#3aa860` (mắt thường 12,3), `#2e9e55`
   (tritan 6,6 — được nhưng sát), teal/tím/cam tối (trùng WhatsApp hoặc Telegram khi mù màu).
   `contrast.py` (`ui/mock-v3-hybrid-2026-11-16/`) chạy lại 11/12 cả 4 bộ × sáng/tối: 58 cặp mỗi bảng, 0 trượt, thấp nhất sáng
-  4,86 cả 4 bộ; tối `cl` 4,50, `clm`/`clo`/`clb` 4,58 — không đổi, vì `--acc-green` đã có trong bộ kiểm; script này đo chữ/icon
-  trên nền, không đo cặp màu trong vành, nên cặp Gọi/WhatsApp chỉ bắt được bằng `validate_palette`.
+  4,86 cả 4 bộ; tối `cl` 4,50, `clm`/`clo`/`clb` 4,58 — không đổi. Phần mới «VANH LIEN HE THEO KENH» (11/12): 6 cặp mỗi bảng,
+  0 trượt ở cả 19 bộ × sáng/tối; cặp yếu nhất Zalo/Telegram mắt thường 16,1, mù màu 14,2 (khớp `validate_palette`); Gọi/WhatsApp
+  sáng 31,0, tối 21,1. Kiểm đột biến: đặt Gọi tối `#5ed08a` → Gọi/WhatsApp 5,9 / deutan 3,7, 19 bảng tối trượt, thoát 1.
 - Kết quả bộ kiểm đã ghi (README dòng 65-68, bản dùng `--b-primary` cho Gọi): **sáng** — mù màu ĐẠT (ΔE thấp nhất 14,2), mắt
   thường ĐẠT (16,1); tương phản Telegram 2,89 và WhatsApp 1,9 dưới 3:1 → bắt buộc chú thích có chữ + số (đã có); **tối** —
   Zalo/Gọi/WhatsApp ΔE 8,0 (sát ngưỡng, được vì có chú thích), WhatsApp sáng hơn dải một chút. Số này phải đo lại khi đổi
