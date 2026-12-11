@@ -2,7 +2,9 @@
 
 Khanh duyệt 11/12/2026 qua popup của điều phối, nguyên văn các lựa chọn:
 1. Câu 1–23, 25–42, 44–60: «Duyệt hết» (24 và 43 đã duyệt trước đó → cả 60 câu đã duyệt).
-2. Kiểu %: «57% (Recommended)» — từ 10% trở lên hiện số nguyên, dưới 10% một số lẻ (5,8%), như mẫu ảnh 07.
+2. **ĐỔI LẠI (Khanh nhắn thẳng 11/12 tối: «Để 1 chữ số thập phân có vẻ đáng tin cậy hơn đó», popup chọn «Một số lẻ mọi chỗ»):**
+   mọi % bản tin (màn, câu phát hiện, tin bot) hiện một số lẻ: 71,2% · 57,0% · 5,8%. Lệch mẫu ảnh 07/08 (mẫu ghi số nguyên) — chủ ý.
+   Lựa chọn cũ bị thay: Kiểu %: «57% (Recommended)» — từ 10% trở lên hiện số nguyên, dưới 10% một số lẻ (5,8%), như mẫu ảnh 07.
    Đã áp cho mọi câu bản tin (db/market/copy.py fmt_pct1, làm tròn một số lẻ trước rồi xét ngưỡng) và thanh % trên màn.
    Lưu ý: mẫu ảnh 02/06 có câu «cọc tăng từ 6,0% lên 10,5%»; theo luật mới sẽ hiện «6,0% lên 11%».
 3. Tiếng Anh dòng Dashboard («Market», «Market bulletin», «To-dos, trends and price data»): «Duyệt».

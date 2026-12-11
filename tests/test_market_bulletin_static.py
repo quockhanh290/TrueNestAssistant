@@ -118,8 +118,8 @@ def test_vietnamese_number_format():
     assert (c.fmt_m(8.5), c.fmt_m(20.0), c.fmt_m(11.2)) == ("8,5", "20", "11,2")
     assert (c.fmt_n(15545), c.fmt_n(411), c.fmt_n(1358)) == ("15.545", "411", "1.358")
     assert (c.fmt_pct1(5.8), c.fmt_pct1(6.0)) == ("5,8", "6,0")
-    # Khanh 11/12: tu 10% tro len la so nguyen, giong pctBar cua man.
-    assert (c.fmt_pct1(57.0), c.fmt_pct1(10.5), c.fmt_pct1(9.96), c.fmt_pct1(12.4)) == ("57", "11", "10", "12")
+    # Khanh 11/12 (doi lan 2): mot so le moi cho.
+    assert (c.fmt_pct1(57.0), c.fmt_pct1(10.5), c.fmt_pct1(71.24), c.fmt_pct1(9.96)) == ("57,0", "10,5", "71,2", "10,0")
 
 
 def test_generated_js_copy_matches_the_single_table():
@@ -195,7 +195,9 @@ def test_page_map_lists_market_route_with_two_taps():
 
 
 def test_every_percent_on_screen_uses_the_approved_rounding():
-    # Khanh 11/12: «57%» — từ 10% trở lên số nguyên, dưới 10% một số lẻ (mẫu 07, 08). Bảng mức giá từng hiện «71,2%».
+    # Khanh 11/12 (đổi lần 2, nhắn thẳng): một số lẻ mọi chỗ — 71,2% · 57,0% · 5,8%.
     src = _read(V3 / "pages-market.js")
     assert "function pct(value) { return pctBar(value); }" in src
-    assert "r >= 10 ? String(Math.round(r))" in src
+    assert ".toFixed(1).replace('.', ',') + '%'" in src and "Math.round(r))" not in src
+    for name in ("db/market/bulletin.py", "webapp/api_market.py"):
+        assert not re.search(r"pct=fmt_m\(", _read(ROOT / name)), name

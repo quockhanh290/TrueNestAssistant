@@ -11,7 +11,7 @@
     return Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   }
   function money(value) { return value == null ? '—' : number(value) + ' tr'; }
-  /* Khanh 11/12: từ 10% trở lên số nguyên, dưới 10% một số lẻ — mọi % trên màn dùng chung pctBar. */
+  /* Khanh 11/12: một số lẻ mọi chỗ (71,2% · 57,0% · 5,8%) — mọi % trên màn dùng chung pctBar. */
   function pct(value) { return pctBar(value); }
   function fill(key, values) {
     var text = copy(key);
@@ -22,8 +22,7 @@
   function bedName(bed) { return cap(copy('mk2.bed.' + bed)); }
   function pctBar(value) {
     if (value == null) return '—';
-    var r = Math.round(Number(value) * 10) / 10;
-    return (r >= 10 ? String(Math.round(r)) : r.toFixed(1).replace('.', ',')) + '%';
+    return (Math.round(Number(value) * 10) / 10).toFixed(1).replace('.', ',') + '%';
   }
   function routeTab(path) {
     if (path === '/market/thitruong') return 'market';
