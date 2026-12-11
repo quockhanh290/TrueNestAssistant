@@ -86,7 +86,7 @@ def page(body, scheme="light"):
 
 def head(tab):
     tabs = "".join(f'<b class="{"on" if i == tab else ""}">{t}</b>' for i, t in enumerate(["Nên làm", "Thị trường", "Số liệu"]))
-    return ('<h1>Thị trường cho thuê</h1><div class="sub">Đà Nẵng · số từ các nhóm Facebook TrueNest theo dõi</div>'
+    return ('<h1>Thị trường cho thuê</h1><div class="sub">Đà Nẵng · số liệu thị trường TrueNest theo dõi</div>'
             f'<div class="seg">{tabs}</div>')
 
 
@@ -135,7 +135,7 @@ def daily():
             '<div class="sec">Tin mới theo quận</div><div class="card" style="padding:6px 14px">' + dist + '</div>'
             '<div class="sec">Tin hôm qua có ghi</div><div class="card" style="padding:6px 14px">'
             f'<p class="k">Khách hỏi thời hạn thuê nhiều nhất (57%), nhưng chỉ {pctv(f["contract_term"], 1)} tin ghi.</p>' + gaps + '</div>'
-            '<p class="foot">Đếm tin đăng trong 19 nhóm Facebook cho thuê Đà Nẵng, đã bỏ tin trùng. Giá là giá chào trên tin, không phải giá chốt. Căn hộ gồm cả studio.</p>')
+            '<p class="foot">Đếm tin cho thuê ở Đà Nẵng, đã bỏ tin trùng. Giá là giá chào trên tin, không phải giá chốt. Căn hộ gồm cả studio.</p>')
     return body
 
 
@@ -216,7 +216,7 @@ def mine_more():
     body = (head(2) + '<div class="draft">Số minh hoạ để duyệt bố cục, chưa nối dữ liệu thật.</div>'
             '<div class="sec" style="margin-top:4px">Khách hay hỏi, căn chưa ghi</div><div class="rows">' + lr + '</div>'
             '<div class="sec">Khách tuần này tìm loại căn bạn có</div><div class="rows">' + lw + '</div>'
-            '<p class="foot">Chỉ đếm số khách đăng tìm nhà trong nhóm Facebook, không có tên hay số điện thoại. Chạm một dòng câu hỏi để mở danh sách căn cần bổ sung.</p>')
+            '<p class="foot">Chỉ đếm số khách đăng tìm nhà, không có tên hay số điện thoại. Chạm một dòng câu hỏi để mở danh sách căn cần bổ sung.</p>')
     return body
 
 
@@ -345,7 +345,7 @@ def market():
                 f'{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {r(FT["wifi"])} hỏi wifi, {r(FT["quiet"])} hỏi yên tĩnh, {r(FT["workspace"])} hỏi chỗ làm việc; chỉ {pctv(sw["fields"]["wifi"], 1)} tin ghi wifi.', 3) +
             ins("Khách hỏi về cọc nhiều hơn",
                 f'Khách nhắc tới cọc tăng từ {pctv(T["deposit"]["prev_pct"], 1)} lên {pctv(T["deposit"]["pct"], 1)} so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.', 5) +
-            '<p class="foot">Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.</p>')
+            '<p class="foot">Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.</p>')
 
 
 def free2():

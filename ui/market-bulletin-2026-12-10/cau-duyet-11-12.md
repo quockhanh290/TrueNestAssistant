@@ -49,7 +49,7 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
 22. Khách hỏi về {cọc} nhiều hơn
     Khách nhắc tới {cọc} tăng từ {6,0}% lên {10,5}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.
 23. Dòng nối (chỉ khi phát hiện đã sinh thẻ việc): → Việc số {N} cho căn của bạn
-24. Chân tab: Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.
+24. (ĐÃ DUYỆT 11/12, bỏ Facebook) Chân tab: Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.
 
 ## Tab «Số liệu» — phần Tra giá (biểu đồ thước giá kiểu A) — ảnh 08, 09, 18
 25. Nhãn chọn: Quận · Số phòng ngủ
@@ -84,11 +84,13 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
 42. (thay chân Tra giá ở câu 31, đã duyệt theo đề xuất) Khách trả: ngân sách ghi trong bài khách tìm nhà 90 ngày qua, chỉ hiện khi có từ 30 khách ghi ngân sách.
 43. (giờ tính trong tin bot, ĐÃ DUYỆT) Tính lúc {08:05} sáng nay.
 44. CHỮ NHỎ dưới tab «Số liệu» (Khanh: «fine print subject to availability of data»):
-    Số liệu tuỳ vào lượng bài TrueNest thu được, nên có lúc thiếu hoặc lệch; ô ghi «ít khách» là chưa đủ số để dựa vào.
+    (bản 2, Khanh 11/12: không nói «thu được», nói độ đầy đủ của dữ liệu thị trường) Số liệu phụ thuộc vào độ đầy đủ của dữ liệu thị trường, nên có lúc chưa sát; ô ghi «ít khách» là chưa đủ số để dựa vào.
 45. CHỮ NHỎ cuối mỗi thẻ «Nên làm» (dòng nhỏ dưới nhãn độ chắc):
-    Gợi ý tính trên dữ liệu hiện có, ít bài thì kém chắc.
+    (bản 2) Gợi ý phụ thuộc vào độ đầy đủ của dữ liệu thị trường; nhãn độ chắc ở trên cho biết số đủ tới đâu.
 46. Gói Miễn phí, tin bot sáng (Khanh duyệt cách làm; câu dùng lại câu 1 «📊 Thị trường hôm qua: {N} việc cho căn của bạn», N đếm cả việc bị khoá, nút «Xem việc nên làm» mở app thấy việc số 1).
 
 Cần Khanh để ý: câu 24 và dòng đầu màn ghi nguồn «nhóm Facebook». Quyết định 29/11 cho tin số đếm là không nói nguồn Facebook,
 chỉ nói «người đang tìm thuê ở Đà Nẵng». Nếu giữ luật đó cho bản tin, câu 24 đổi thành:
 24b. Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.
+47. (MỚI, chờ duyệt) Dòng đầu màn, dưới «Thị trường cho thuê» (thay dòng cũ nhắc «nhóm Facebook»): Đà Nẵng · số liệu thị trường TrueNest theo dõi
+Rà 11/12: ngoài 44, 45 và dòng đầu màn, không câu nào trong 1–47 nói «thu bài», «cào», «quét» hay «Facebook». Câu 15 «chỉ {4} bài khách tuần này: ít số» nói số bài khách trong tuần, không nói cách lấy; giữ.
