@@ -87,7 +87,7 @@ def _photo_urls(raw):
 def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
     """Open listings of the broker as plain dicts (never the post text, house number, building or the post phone)."""
     marks = ",".join("?" * len(OPEN))
-    sql = ("SELECT id, photos, parsed, created_at FROM tg_listings WHERE broker_id = ? AND status IN (%s)"
+    sql = ("SELECT id, photos, parsed, created_at, status, confirmed_at, updated_at, last_shared_at FROM tg_listings WHERE broker_id = ? AND status IN (%s)"
            " AND COALESCE(duplicate_of, '') = ''" % marks)
     args = [broker_id, *OPEN]
     if not include_hidden:
@@ -120,6 +120,7 @@ def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
             "m2": parsed.get("area_m2") if isinstance(parsed.get("area_m2"), (int, float)) else None,
             "street": _clean_street(parsed.get("street")), "soon": bool(avail) and avail > today,
             "photos": _photo_urls(r["photos"]), "parsed": parsed,
+            "fresh": share._fresh_info(dict(r)),
         })
     return out
 
@@ -138,6 +139,15 @@ def _title(item, lang):
     # SMALLFIX: ptype studio already names the type; adding the bedroom label would print "Studio Studio".
     beds = "" if item["ptype"] == "studio" else _beds_label(item, lang)
     return " ".join(x for x in (_type_label(item["ptype"], lang), beds) if x) or _t("K14studio", lang)
+
+
+def _fresh_line(item, lang):
+    """FRESH-LABEL 11/12: the «xác nhận còn trống n ngày trước» line of a row (none when availability is off)."""
+    fr = item.get("fresh")
+    if not fr:
+        return ""
+    text, old = share.fresh_text(fr, lang)
+    return '<span class="v3-lr__fr%s">%s%s</span>' % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text))
 
 
 def _row(item, lang, slug):
@@ -166,11 +176,12 @@ def _row(item, lang, slug):
     return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
-            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span></span>'
+            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span>%s</span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
         esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
         esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), esc(label),
-        ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "", esc(price))
+        ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "",
+        _fresh_line(item, lang), esc(price))
 
 
 def _sections(page, broker_id, items, lang):

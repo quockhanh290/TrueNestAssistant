@@ -257,6 +257,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-lr__l1{display:block;font:600 15px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-lr__l2,.v3-lr__l3{display:flex;align-items:center;gap:10px;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-lr__l3{color:var(--b-ink-3)}
+.v3-lr__fr{display:flex;align-items:center;gap:5px;font:500 12px/16px var(--f-body);color:var(--st-open-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
+.v3-lr__fr svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.v3-lr__fr--old{color:var(--st-attn-fg)}
+:root:not([data-list="luoi"]):not([data-list="anh"]) .v3-lr:not(.v3-lr--sk) .v3-lr__fr{grid-column:3 / 5;grid-row:4;min-width:0}
+:root[data-list="luoi"] .v3-lr__fr,:root[data-list="anh"] .v3-lr__fr,:root[data-list="dense"] .v3-lr__fr{display:none}
 .v3-sp{display:inline-flex;align-items:center;gap:3px}
 .v3-sp svg{width:13px;height:13px;flex:none}
 .v3-lr__l2{gap:10px}

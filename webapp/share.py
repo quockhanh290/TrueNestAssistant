@@ -630,6 +630,45 @@ def _price_row(f, lang):
 _BM_PATH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4S3.6 15.3 3.6 9.2A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.5c0 6.1-8.4 11.2-8.4 11.2z"/></svg>'
 
 
+def _fresh_info(row, now=None):
+    """FRESH-LABEL 11/12: {"days": n, "old": bool} for the «xác nhận còn trống n ngày trước» line, or None.
+    One source: db.availability._own_age_days (the age own_state uses), so the line always agrees with the chip.
+    Availability off or a not-live row -> None."""
+    try:
+        if not row or row.get("status") not in (avail_db.LIVE, "uncertain") or not avail_db.enabled():
+            return None
+        now = time.time() if now is None else now
+        raw = max(0.0, avail_db._own_age_days(row, now))        # old = the chip's own test (raw days > limit), n = whole days
+        return {"days": int(raw), "old": raw > avail_db._int("AVAIL_UNCERTAIN_DAYS")}
+    except Exception:
+        return None
+
+
+_FRESH_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+_FRESH_OLD = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+
+
+def fresh_text(fresh, lang="vi"):
+    """The line for a fresh dict: (text, old). Within the limit: today / yesterday / n days; older: last confirmed."""
+    n = int(fresh["days"])
+    if fresh.get("old"):
+        return share_text.text(lang, "fresh_last", n=n), True
+    key = "fresh_today" if n <= 0 else "fresh_yday" if n == 1 else "fresh_days"
+    return share_text.text(lang, key, n=n), False
+
+
+def fresh_icon(old):
+    return _FRESH_OLD if old else _FRESH_OK
+
+
+def _fresh_span(f, lang):
+    fr = f.get("fresh")
+    if not fr:
+        return ""
+    text, old = fresh_text(fr, lang)
+    return f'<span class="fr{" fr--old" if old else ""}">{fresh_icon(old)}{_esc(text)}</span>'
+
+
 def _row_card(f, lang="vi", pick=False):
     """One home of the many-homes page: surface row, photo left, price, name, one line of facts with icons (v3 .v3-sp),
     status chip. No availability line (the chip carries «Từ dd/mm»).
@@ -664,7 +703,7 @@ def _row_card(f, lang="vi", pick=False):
         f'<span class="s2-lrow__bd">{_price_row(f, lang)}'
         f'<span class="s2-lrow__n">{_esc(f["title"])}</span>'
         f'<span class="s2-lrow__l">{"".join(bits)}</span>{extra}'
-        f'{_status_chip(f, lang)}</span></a>')
+        f'{_fresh_span(f, lang)}{_status_chip(f, lang)}</span></a>')
 
 
 def _tiles(rows):
@@ -1230,9 +1269,16 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn", pi
     gallery = _gallery(f, total, lang)
 
     warning = ""
+    fr = f.get("fresh")
     if f["uncertain"]:
-        warning = (f'<div class="avail-warn">'
-                   f'{_esc(share_text.text(lang, "uncertain_warning"))}</div>')
+        stale = (share_text.text(lang, "fresh_stale", n=int(fr["days"])) if fr and fr.get("old")
+                 else share_text.text(lang, "uncertain_warning"))
+        warning = f'<div class="avail-warn">{_esc(stale)}</div>'
+    elif fr and not fr.get("old"):
+        text, _old = fresh_text(fr, lang)
+        warning = f'<div class="frd">{fresh_icon(False)}{_esc(text)}</div>'
+    elif fr:        # old but the chip flag is off (/m/ has no chip): same frame
+        warning = f'<div class="avail-warn">{_esc(share_text.text(lang, "fresh_stale", n=int(fr["days"])))}</div>'
 
     price = _price_big(f, lang)
 
@@ -2463,6 +2509,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         facts.append(_facts(localized, len(facts) + 1, lang, stock=from_m))
         if avail_db.own_state(row) == "uncertain":      # AVAIL L1: own age > AVAIL_UNCERTAIN_DAYS -> chip
             facts[-1]["uncertain"] = True
+        facts[-1]["fresh"] = _fresh_info(row)
         facts[-1].update(_client_notes(row, client, lang))
         # BWFIX2 G (broker-walk 28/11): a link made for one client fills his name in the booking form.
         facts[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
@@ -2476,6 +2523,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         earlier.append(_facts(localized, len(facts) + len(earlier) + 1, lang))
         if avail_db.own_state(row) == "uncertain":      # AVAIL L1 (spec 5)
             earlier[-1]["uncertain"] = True
+        earlier[-1]["fresh"] = _fresh_info(row)
         earlier[-1].update(_client_notes(row, client, lang))
         earlier[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
     _add_distinguishing_lines(earlier, lang)
@@ -2615,6 +2663,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     with translate.public_visitor(client_ip, token="m:%s" % broker_id):
         localized = translate.listing_for_public_render(row, lang)
     f = _facts(localized, 1, lang, stock=True)
+    f["fresh"] = _fresh_info(row)
     switches = "".join(
         (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'
          if code == lang else
