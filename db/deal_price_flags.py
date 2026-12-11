@@ -49,6 +49,19 @@ def price_at(listing_id, ts, path=None):
     return price
 
 
+def may_have_cut(conn, listing_id):
+    """Cheap pre-check on the caller's open connection (no new connection): has this home's price ever been changed?
+    A home whose price never changed cannot have been cut, so create_deal skips check_deal (Khanh 11/12: «không làm
+    chậm app»; check_deal opens several connections, ~27 ms)."""
+    if not listing_id:
+        return False
+    try:
+        return conn.execute("SELECT 1 FROM listing_changes WHERE listing_id=? AND field='parsed.price_vnd' LIMIT 1",
+                            (str(listing_id),)).fetchone() is not None
+    except sqlite3.OperationalError:          # a database from before LISTINGHIST: let check_deal decide
+        return True
+
+
 def _ensure(conn):
     conn.execute(_SCHEMA)
 

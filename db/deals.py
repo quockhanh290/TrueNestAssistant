@@ -211,13 +211,21 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
              terms.get("fee_floor_vnd"), terms.get("fee_cap_vnd"),
              terms.get("fee_short_months"), terms.get("fee_round_vnd"), terms.get("fee_max_share")),
         )
+        price_cut_possible = False
+        if terms["source"] == "truenest" and listing_id:
+            try:                              # FEERENT 3: cheap pre-check on this connection, no new one
+                from . import deal_price_flags
+                price_cut_possible = deal_price_flags.may_have_cut(conn, listing_id)
+            except Exception:
+                price_cut_possible = True
         conn.commit()
         conn.close()
-        try:                                  # FEERENT 3: flag a price cut made after the renter opened the home
-            from . import deal_price_flags
-            deal_price_flags.check_deal(deal_id, path=path)
-        except Exception:
-            log.exception("deal price flag failed for %s", deal_id)
+        if price_cut_possible:
+            try:                              # FEERENT 3: flag a price cut made after the renter opened the home
+                from . import deal_price_flags
+                deal_price_flags.check_deal(deal_id, path=path)
+            except Exception:
+                log.exception("deal price flag failed for %s", deal_id)
         listing_rented = False
         listing_transition_failed = False
         owner_asked_text = None
