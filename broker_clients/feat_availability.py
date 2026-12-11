@@ -51,8 +51,15 @@ async def callback(update, ctx):
         log.exception("availability answer failed")
         await q.answer()
         return
+    text = result.get("text") or ""
+    if not result.get("ok") and not text:      # refused by a rule (e.g. overdue fees): the rule's own refusal words
+        from db.listing_rules import listing_status_refusal_text
+        text = await asyncio.to_thread(listing_status_refusal_text, result.get("kind"), uid) or ""
     try:
-        await q.answer(result["text"], show_alert=True) if not result.get("ok") else await q.answer()
+        if not result.get("ok"):
+            await q.answer(text, show_alert=bool(text))
+        else:
+            await q.answer()
         if result.get("ok"):
             await q.edit_message_text(result["text"])
     except TelegramError as exc:

@@ -301,16 +301,21 @@ def answer_ask(broker_id, ask_id, answer, lang="vi", path=None):
         row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (ask["listing_id"],)).fetchone()
         if ask["answered_at"] is not None:
             return {"ok": False, "text": _words_for("A16", lang)}
-        now = time.time()
-        changed = conn.execute("UPDATE availability_asks SET answered_at=?, answer=?"
-                               " WHERE id=? AND answered_at IS NULL", (now, answer, int(ask_id))).rowcount
-        conn.commit()
-    if not changed or row is None:
+    if row is None:
         return {"ok": False, "text": _words_for("A16", lang)}
     from .listing_rules import refresh_listing as apply_claim
     from . import listings
+    # Apply the claim first: a refusal (e.g. the overdue-fee gate) leaves the question open and says nothing new.
     result = apply_claim(int(broker_id), ask["listing_id"], answer,
                          source="bot", check_velocity=(answer == "available"))
+    if not result.get("ok"):
+        return {"ok": False, "text": "", "kind": result.get("kind")}
+    with closing(connect(path)) as conn:
+        changed = conn.execute("UPDATE availability_asks SET answered_at=?, answer=?"
+                               " WHERE id=? AND answered_at IS NULL", (time.time(), answer, int(ask_id))).rowcount
+        conn.commit()
+    if not changed:
+        return {"ok": False, "text": _words_for("A16", lang)}
     listing = listings._listing_dict(row)
     code = "A4" if answer == "available" else "A5"
     return {"ok": bool(result.get("ok")), "text": _words_for(code, lang, can=_public_name(listing))}
