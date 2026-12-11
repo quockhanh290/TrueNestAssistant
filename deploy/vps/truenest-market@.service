@@ -1,0 +1,23 @@
+[Unit]
+Description=TrueNest ban tin thi truong - dung market.db tu ban chup dem cua Radar, chi doc (%i)
+# Doc /root/backup-staging/{sweep,supply}-YYYYMMDD-*.db (radar-backup.timer 04:19, 0644, journal_mode=delete)
+# bang mode=ro&immutable=1. Khong ghi gi phia Radar. Thieu ban chup hom nay -> thoat 3, giu market.db cu, bao ops.
+# Thiet ke: docs/design/market-bulletin-radar-pipeline-2026-12-11.md muc 0.
+OnFailure=truenest-alert@%n.service
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+# Thoat 3 (ban chup chua co) truoc 06:00 gio VN la binh thuong, con luot bu; chi luot 06:30 moi bao ops.
+ExecStart=/bin/sh -c '/opt/truenest/venv/bin/python -m db.market.build --snapshot-dir /root/backup-staging --out /var/lib/truenest/%i/market/market.db; rc=$?; if [ $rc -eq 3 ] && [ $(TZ=Asia/Ho_Chi_Minh date +%%H) -lt 6 ]; then exit 0; fi; exit $rc'
+ReadWritePaths=/var/lib/truenest/%i
+ProtectSystem=strict
+ProtectHome=read-only
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=600M
+TimeoutStartSec=900
