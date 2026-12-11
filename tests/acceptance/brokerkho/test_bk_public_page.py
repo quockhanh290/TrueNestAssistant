@@ -168,3 +168,17 @@ def test_powered_by_footer_and_ember_button(app):
     assert raw.index("m-powered") > raw.index("kh-nofit")
     en = app.m(slug, "lang=en")[2]
     assert 'class="m-powered" href="/gioi-thieu?lang=en"' in en
+
+
+def test_english_page_queues_translation_of_its_homes(app, monkeypatch):
+    """Khanh 11/12 «mô tả căn ko tự dịch khi đổi sang tiếng anh»: /m/?lang=en queues its homes' translations, so the
+    detail page opens translated; the Vietnamese page queues nothing."""
+    from ai import translate
+    calls = []
+    monkeypatch.setattr(translate, "schedule_listings_translation", lambda ids, lang, path=None: calls.append((list(ids), lang)))
+    app.world.add("L1", P)
+    slug = open_page(app, P)
+    app.m(slug)
+    assert calls == []
+    app.m(slug, "lang=en")
+    assert len(calls) == 1 and calls[0][1] == "en" and len(calls[0][0]) >= 1, calls
