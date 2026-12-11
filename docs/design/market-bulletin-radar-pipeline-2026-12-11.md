@@ -47,7 +47,7 @@ trước khi xin quyền; không sửa gì phía Radar. (2) Ngân sách khách: 
 khách có ngân sách / khách, theo quận × studio · 1PN · 2PN · 3PN+: Sơn Trà 92/108 · 111/139 · 52/73 · 8/17;
 Ngũ Hành Sơn 83/97 · 107/139 · 42/68 · 13/19; Hải Châu 19/25 · 25/35 · 30/39 · 4/8; Hội An 8/9 · 3/5 · 9/14 · 0/4;
 Cẩm Lệ, Thanh Khê, Liên Chiểu, Hoà Vang ≤ 5 mỗi ô. **7/32 ô đủ ≥ 30 khách có ngân sách** (thẻ giá chỉ sinh ở 7 ô này).
-Từ khoảng 9/1/2027 cửa sổ bắt đầu bỏ ngày cũ; số mỗi ô khi đó phụ thuộc lượng bài mới (~30 bài khách/ngày cả thành phố, chưa đo theo ô).
+Từ khoảng 9/1/2027 cửa sổ bắt đầu bỏ ngày cũ; số mỗi ô khi đó phụ thuộc lượng bài mới (tuần 22–28/11: 411 bài khách cả thành phố, ~59/ngày; chưa đo theo ô).
 
 Ba nhãn dùng trong tài liệu:
 - **[đã xác minh]**: đã đọc code hoặc đã đo, kèm nguồn.
