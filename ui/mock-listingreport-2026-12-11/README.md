@@ -36,6 +36,30 @@ Câu mới chờ Khanh duyệt nguyên văn: tiêu đề «Hiệu quả trang»,
 «Khách đến từ đâu», «Mở trực tiếp», «Căn được xem nhiều nhất», «Tất cả 22 căn», «Khách làm gì trên trang» + 5 nhãn hành vi,
 «Lượt mở theo ngày», câu khoá Miễn phí, 3 câu gợi ý, câu chú thích cuối màn.
 
+**Khanh DUYỆT mẫu báo cáo trang cá nhân 11/12** (m01–m10, mốc 14 ngày, câu chữ trong bảng trên). Thêm yêu cầu: «Những căn
+không ai mở thì phải xem thử có đề xuất cải thiện được không».
+
+### Căn không ai mở: gợi ý cải thiện (m11–m13, mẫu chờ duyệt)
+- m11: màn Hiệu quả từng căn, lọc «Chưa ai xem»: mỗi căn một dòng lý do (màu chính, có icon).
+- m12 / m13: báo cáo của căn đó: 6 ô số 0 + mục **Vì sao chưa ai xem?** tối đa 3 gợi ý, mỗi gợi ý một lối sửa
+  («Sửa giá ›», «Thêm ảnh ›», «Gửi 3 khách ›») mở đúng màn sửa / màn gửi.
+
+Luật (thứ tự ưu tiên, lấy tối đa 3; số nào đã có trong code ghi rõ):
+1. Giá cao hơn giá giữa thị trường ≥ 10% khi có ≥ 5 căn tương tự (cùng quận, số phòng, loại) — **đã có**:
+   `db/funnel.py` `_hint` + `geo.market.get_market_insight` (`PRICE_OVER_PCT = 10`, `PRICE_MIN_COMPARABLES = 5`).
+2. Ít hơn 5 ảnh — **đã có**: `FEW_PHOTOS = 5` cùng chỗ.
+3. Thiếu trường thông tin (diện tích, nội thất, ngày trống...) — có dữ liệu (`guessed_fields`, `db/secretary.missing_fields`),
+   chưa nối vào gợi ý.
+4. Chưa gửi khách nào mà có khách hợp — có dữ liệu (màn «Khách hợp với căn» `/listings/:id/clients`, bảng gửi), chưa nối.
+5. Căn đang ẩn khỏi trang cá nhân hoặc lâu chưa xác nhận còn trống — có dữ liệu (căn ẩn, nhãn tuổi xác nhận 11/12),
+   chưa nối.
+- **Thiếu bằng chứng:** chưa đo được căn ít ảnh / giá cao có thật sự ít được mở hơn không. Câu gợi ý vì vậy không khẳng
+  định nhân quả (đã bỏ câu «căn có từ 5 ảnh được mở nhiều hơn»). Đo được sau khi có dữ liệu mở từng căn: so tỉ lệ mở
+  của căn < 5 ảnh với căn ≥ 5 ảnh.
+- **Chưa ghi:** trên `/m/` không biết khách có *thấy* thẻ căn trong danh sách mà không bấm, hay căn nằm quá xa không ai
+  cuộn tới. Đề xuất ghi thêm lượt hiện thẻ căn (thẻ vào màn hình ≥ 1 giây) để tách «không ai thấy» khỏi «thấy mà không
+  bấm» (lý do thứ hai mới gợi ý đổi ảnh bìa / giá).
+
 **Khanh quyết 11/12 (lượt 6):**
 - Liên hệ theo kênh = biểu đồ vành (donut) + chú thích mỗi kênh một dòng (tên + số), giữa vành ghi tổng lượt.
   Màu: Zalo `--brand-zalo`, Telegram `--brand-tg`, WhatsApp `--brand-wa`, Gọi `--b-primary`. Bộ kiểm màu (dataviz

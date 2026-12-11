@@ -79,6 +79,35 @@ async (args) => {
   const segBtns = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';
   const note = '<p class="lr-note">Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt bạn tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.</p>';
   const body = document.querySelector('[data-body]');
+  if (kind === 'cold-list') {
+    if (h1) h1.textContent = 'Hiệu quả từng căn';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const sortSeg = '<div class="v3-seg" role="tablist">' + ['Lượt xem', 'Liên hệ', 'Chưa ai xem'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 2) + '">' + x + '</button>').join('') + '</div>';
+    const COLD = [['Giá cao hơn thị trường 19%', 'circleDollar'], ['Mới có 2 ảnh', 'camera'], ['Chưa gửi khách nào · 3 khách hợp', 'send'], ['Thiếu diện tích, nội thất', 'clipboard']];
+    body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">4 căn không ai mở 14 ngày qua</p>' + sortSeg + '<div style="height:12px"></div><div class="lr-cl lr-cold">' +
+      COLD.map((c, i) => { const l = withPic[i + 6] || {};
+        return '<a href="#">' + (pic(l) ? '<img class="lr-th" src="' + pic(l) + '" alt="">' : UI.tile('home', 'blue', 40, 20)) +
+          '<span class="b"><b>' + UI.esc(l.title || ('Căn ' + (i + 1))) + '</b><small>Chưa ai xem 14 ngày</small><span class="why">' + ic(c[1], 14) + c[0] + '</span></span>' + ic('chevron', 16) + '</a>'; }).join('') + '</div>' +
+      '<p class="lr-note">Mỗi căn ghi một lý do có thể làm khách không mở. Chạm để xem đủ gợi ý và sửa ngay.</p>';
+    return 0;
+  }
+  if (kind === 'cold-detail') {
+    const l = withPic[6] || {};
+    if (h1) h1.textContent = 'Hiệu quả của căn';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const Z = [['send', 'blue', 'Đã gửi', '0'], ['eye', 'orange', 'Lượt xem', '0'], ['phone', 'purple', 'Liên hệ', '0'], ['calendar', 'teal', 'Lịch xem', '0'], ['check', 'green', 'Chốt thuê', '0'], ['userCheck', 'red', 'TrueNest', '0']];
+    const zt = '<div class="lr-oa">' + Z.map(t => '<div><span class="h">' + UI.tile(t[0], t[1], 22, 13) + '<span>' + t[2] + '</span></span><b>' + t[3] + '</b></div>').join('') + '</div>';
+    const FIX = [
+      ['circleDollar', 'Giá <b>18,5tr</b> cao hơn thị trường <b>19%</b>', 'Giá giữa của 12 căn 1PN tương tự ở Sơn Trà là 15,5tr.', 'Sửa giá'],
+      ['camera', 'Mới có <b>2 ảnh</b>', 'Thêm ảnh phòng ngủ, bếp, view để khách thấy rõ căn.', 'Thêm ảnh'],
+      ['send', '<b>3 khách</b> của bạn hợp căn này nhưng chưa được gửi', 'Ngân sách và khu vực khớp với căn.', 'Gửi 3 khách']];
+    body.innerHTML = '<div class="lr-head">' + (pic(l) ? '<img src="' + pic(l) + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(l.title || 'Căn') + '</b>' +
+      '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">18,5tr /tháng · chưa ai xem 14 ngày</small></span></div>' +
+      '<div style="height:12px"></div>' + zt +
+      sec('Vì sao chưa ai xem?') + '<div class="lr-card lr-fix">' + FIX.map(f => '<a href="#" class="lr-fx">' + ic(f[0], 18) + '<span class="fxt"><span>' + f[1] + '</span><small>' + f[2] + '</small><em>' + f[3] + ' ›</em></span></a>').join('') + '</div>' +
+      '<p class="lr-note">Gợi ý tính từ giá, ảnh, thông tin của căn và danh sách khách của bạn. Giá thị trường chỉ so khi có từ 5 căn tương tự.</p>';
+    return 0;
+  }
   if (kind === 'list') {
     const ROWS = [[54, 6, 2, 1], [41, 4, 1, 0], [33, 1, 1, 1], [29, 0, 0, 0], [22, 3, 1, 0], [19, 2, 0, 0], [17, 1, 1, 0], [14, 0, 0, 0], [11, 0, 0, 0], [0, 0, 0, 0]];
     if (h1) h1.textContent = 'Hiệu quả từng căn';
@@ -112,7 +141,9 @@ SHOTS = [("entry", "dark", "m01-loi-vao-trang-ca-nhan-toi"), ("entry", "light", 
          ("screen-top", "dark", "m04-man-bao-cao-trang-dau-toi"), ("screen-mid", "dark", "m05-man-bao-cao-trang-nguon-can-toi"),
          ("screen-end", "dark", "m06-man-bao-cao-trang-kenh-hanh-vi-ngay-toi"), ("screen-top", "light", "m07-man-bao-cao-trang-dau-sang"),
          ("screen-mid", "light", "m08-man-bao-cao-trang-nguon-can-sang"),
-         ("list", "dark", "m09-hieu-qua-tung-can-toi"), ("list", "light", "m10-hieu-qua-tung-can-sang")]
+         ("list", "dark", "m09-hieu-qua-tung-can-toi"), ("list", "light", "m10-hieu-qua-tung-can-sang"),
+         ("cold-list", "dark", "m11-can-chua-ai-xem-ly-do-toi"), ("cold-detail", "dark", "m12-can-chua-ai-xem-goi-y-sua-toi"),
+         ("cold-detail", "light", "m13-can-chua-ai-xem-goi-y-sua-sang")]
 
 for old in glob.glob(os.path.join(HERE, "m0*.png")):
     os.remove(old)
