@@ -24,6 +24,7 @@ EXPECTED_FEATURE_TIER = {
     "dashboard": "premium",   # TIERSPLIT: Khanh 06/12/2026, thống kê Dashboard chỉ Premium
     "market": "premium",      # Bản tin thị trường: chỉ MG Premium (spec market-bulletin 11/12)
     "namebar_nobrand": "premium",   # NAMEBAR: Khanh 11/12/2026, chỉ Premium tắt logo TrueNest trên ảnh
+    "listing_report": "premium",   # LISTINGREPORT L3: Khanh 11/12/2026, báo cáo hiệu quả căn và trang chỉ Premium
 }
 
 

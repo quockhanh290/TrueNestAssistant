@@ -727,6 +727,9 @@ ROUTES = [
     Route("PUT", "/api/broker-page/groups/{group}", bpage.update_group, idempotent=True),
     Route("DELETE", "/api/broker-page/groups/{group}", bpage.delete_group, idempotent=True),
     Route("POST", "/api/broker-page/verify-phone", bpage.verify_phone, idempotent=True),
+    # LISTINGREPORT L3 (11/12): the personal-page report (spec 6.2, 6.3); the per-home report is under /api/listing/{listing}/report.
+    Route("GET", "/api/broker-page/report", lambda r: api.broker_page_report(r.broker, r.q)),
+    Route("GET", "/api/broker-page/report/listings", lambda r: api.broker_page_report_listings(r.broker, r.q)),
     Route("GET", "/api/m/{slug}/listings", lambda r: bpage.api_listings(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/api/m/{slug}/areas", lambda r: bpage.api_areas(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/api/m/{slug}/mapmode", lambda r: bpage.api_mapmode(r.p["slug"], r.client_ip), public=True),   # MMAP 10/12
@@ -748,6 +751,8 @@ ROUTES = [
     Route("GET", "/api/listing/{listing}",
           lambda r: api.get_listing(r.broker, r.p["listing"],
                                     photo_token=BOT_TOKEN)),
+    Route("GET", "/api/listing/{listing}/report",
+          lambda r: api.listing_report(r.broker, r.p["listing"], r.q, photo_token=BOT_TOKEN)),
     Route("POST", "/api/listing/{listing}/link",
           lambda r: api.listing_link(r.broker, r.p["listing"], r.body),
           idempotent=True),

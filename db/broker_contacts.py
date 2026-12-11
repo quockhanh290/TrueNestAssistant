@@ -265,6 +265,7 @@ def _ensure_clicks(conn):
         except sqlite3.OperationalError as exc:
             if "duplicate column" not in str(exc).lower():
                 raise
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_share_contact_clicks_listing ON share_contact_clicks(broker_id, listing_id, clicked_at)")   # LISTINGREPORT L3
 
 
 def log_click(token, broker_id, channel, client_id=None, path=None, listing_id=None, src=None):

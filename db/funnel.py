@@ -59,6 +59,7 @@ def migrate(conn):
         source TEXT NOT NULL CHECK (source IN ('s','m')), opens INTEGER NOT NULL DEFAULT 0, last_at REAL NOT NULL,
         PRIMARY KEY (day, token, listing_id, source))""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_opens_broker ON funnel_opens(broker_id, day)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_opens_listing ON funnel_opens(broker_id, listing_id, day)")   # LISTINGREPORT L3
     conn.execute("""CREATE TABLE IF NOT EXISTS funnel_recent (
         token TEXT NOT NULL, visitor TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (token, visitor))""")
     conn.execute("CREATE TABLE IF NOT EXISTS funnel_salts (day TEXT PRIMARY KEY, salt TEXT NOT NULL)")
@@ -74,6 +75,7 @@ def migrate(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS funnel_open_src (
         day TEXT NOT NULL, token TEXT NOT NULL, listing_id TEXT NOT NULL DEFAULT '', src TEXT NOT NULL,
         opens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, token, listing_id, src))""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_open_src_listing ON funnel_open_src(listing_id, day)")   # LISTINGREPORT L3
     conn.execute("""CREATE TABLE IF NOT EXISTS link_previews (
         day TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('s','m')), token TEXT NOT NULL, src TEXT NOT NULL,
         n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, token, src))""")
