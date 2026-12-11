@@ -104,7 +104,8 @@ def _run_platform(source):
       callback(undefined); callback(false); callback(true);
       process.stdout.write(JSON.stringify(seen));
     """ % json.dumps(source)
-    done = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=20)
+    # stdin, khong dung -e: platform.js > 29 KB vuot gioi han dong lenh Windows (32 KB, WinError 206).
+    done = subprocess.run([node], input=script, capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
