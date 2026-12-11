@@ -8,6 +8,7 @@ all inside the same page (views switch with history.pushState). Stdlib only.
 """
 import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import hashlib
 import html
 import json
 import math
@@ -2420,6 +2421,46 @@ def _og_tags(token, page, lang, broker_name, pronoun, wait=OG_RENDER_WAIT, rows=
     return out
 
 
+def stock_og_key(broker_id, listing_ids):
+    """OGAUDIT 11/12: the drawn-card file key of a /m/ detail or compare page (og_image wants [A-Za-z0-9_-]{4,64}; '-'
+    ends the key, so ids keep only [A-Za-z0-9_]). Never the shape of a /s/ token (12 chars), so no clash with them."""
+    tail = "_".join(re.sub(r"[^A-Za-z0-9_]", "_", str(i)) for i in listing_ids)
+    key = "m_%s_%s" % (re.sub(r"\D", "", str(broker_id)), tail)
+    if len(key) > 64:
+        key = "m_%s_%s" % (re.sub(r"\D", "", str(broker_id))[:20],
+                           hashlib.sha256(tail.encode("utf-8")).hexdigest()[:24])
+    return key
+
+
+def stock_og(broker_id, rows, lang, *, title=None, wait=OG_RENDER_WAIT):
+    """OGAUDIT 11/12 (Khanh: a home shared from /m/ had no preview card): og fields of /m/<name>/<listing> and
+    /m/<name>/so-sanh, the same card as /s/ (option 1 of 07/12: photo full width, price on it). /m/ privacy: no building
+    name (_og_card stock=True). *title* replaces the several-homes title (the compare page names itself). Never raises:
+    any error -> {} and the caller keeps its own tags."""
+    try:
+        from webapp import og_image
+        lang = _og_lang(lang)
+        cards = [_og_card(r, lang, stock=True) for r in rows]
+        if not cards:
+            return {}
+        if len(cards) == 1:
+            t, desc, spec = _og_one(cards[0], lang)
+        else:
+            broker = db.get_broker(broker_id) or {}
+            t, desc, spec = _og_many(cards, lang, _contact_tuple(broker, lang, visible=False)[0], "bạn")
+            if title:
+                t = spec["name"] = title
+        out = {"site_name": "TrueNest", "title": t, "description": desc or None}
+        key = stock_og_key(broker_id, [r.get("id") for r in rows])
+        rendered = og_image.ensure(key, spec, wait=wait)
+        if rendered:
+            out["rendered"] = rendered
+        return out
+    except Exception:
+        log.warning("stock og failed", exc_info=True)
+        return {}
+
+
 def prerender_og(token):
     """Start drawing the preview card of a new link in the background (OGIMG 07/12). Never raises.
     Off under pytest unless OG_PRERENDER is set (OG_PRERENDER=sync draws in this thread, for tests)."""
@@ -2687,6 +2728,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>{save_js}"""
     og = {"title": f["title"], "description": f.get("price_text"), "images": list(f.get("photos") or [])}
+    og.update(stock_og(broker_id, [row], lang))      # OGAUDIT 11/12: the /s/ drawn card; the photo stays the fallback
     return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
 
 def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self_href, ids, palette="cl", client_ip=None):
@@ -2713,7 +2755,10 @@ def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self
       <main><div class="view" id="v-so-sanh">{top}{back}{_compare_table(facts, lang, links=detail_hrefs)}</div></main>
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>"""
-    return _page(title, body, lang, palette=palette, noindex=True)
+    # OGAUDIT 11/12: the compare page had no og tags at all -> the /s/ several-homes card, named like the page
+    og = {"title": title, "images": [p for f in facts for p in (f.get("photos") or [])[:1]]}
+    og.update(stock_og(broker_id, rows, lang, title=title))
+    return _page(title, body, lang, og=og, palette=palette, noindex=True)
 
 
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
