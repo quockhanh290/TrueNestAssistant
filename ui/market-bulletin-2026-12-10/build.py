@@ -478,6 +478,85 @@ def weekly_nums():
     return body + weekly_more().split('<div class="seg">', 1)[1].split("</div>", 1)[1]
 
 
+
+
+# ---------------------------------------------------------------- 3 kiểu biểu đồ giá để chọn (Khanh 10/12 tối chê bản hai phía)
+def chart_ruler(sc, dc):
+    """A «Thước giá»: một trục giá, dải nhạt = nửa giữa số tin, hai chấm có nhãn = trung vị giá chào / khách."""
+    W, L, R = 340, 14, 14
+    lo, hi = 6, 34
+    x = lambda v: L + (W - L - R) * (min(max(v, lo), hi) - lo) / (hi - lo)
+    y = 64
+    t = "".join(f'<line class="st" x1="{x(v):.1f}" x2="{x(v):.1f}" y1="{y + 10}" y2="{y + 14}"/><text x="{x(v):.1f}" y="{y + 28}" text-anchor="middle">{v}</text>' for v in range(10, 34, 5))
+    return (f'<svg class="ch" viewBox="0 0 {W} 118">'
+            f'<rect class="band" x="{x(sc["p25"]):.1f}" y="{y - 10}" width="{x(sc["p75"]) - x(sc["p25"]):.1f}" height="20" rx="10"/>'
+            f'<line class="ax" x1="{L}" x2="{W - R}" y1="{y}" y2="{y}"/>{t}'
+            f'<circle class="dd" cx="{x(dc["median"]):.1f}" cy="{y}" r="8"/><text class="lb" x="{x(dc["median"]):.1f}" y="{y - 22}" text-anchor="middle">Khách {tr(dc["median"])} tr</text>'
+            f'<circle class="ds" cx="{x(sc["median"]):.1f}" cy="{y}" r="8"/><text class="lb" x="{x(sc["median"]):.1f}" y="{y - 40}" text-anchor="middle">Giá chào {tr(sc["median"])} tr</text>'
+            f'<line class="st" x1="{x(sc["median"]):.1f}" x2="{x(sc["median"]):.1f}" y1="{y - 36}" y2="{y - 9}"/>'
+            f'<text x="{(x(sc["p25"]) + x(sc["p75"])) / 2:.1f}" y="{y + 44}" text-anchor="middle">Phần lớn tin chào {tr(sc["p25"])}–{tr(sc["p75"])} tr</text></svg>')
+
+
+def smooth(h, k):
+    n = len(h)
+    out = []
+    for i in range(n):
+        acc = wsum = 0
+        for j, w in enumerate(k):
+            ii = i + j - len(k) // 2
+            if 0 <= ii < n:
+                acc += h[ii] * w; wsum += w
+        out.append(acc / wsum)
+    return out
+
+
+def curve_path(pts, base):
+    d = f"M{pts[0][0]:.1f},{base} L{pts[0][0]:.1f},{pts[0][1]:.1f} "
+    for i in range(len(pts) - 1):
+        p0 = pts[i - 1] if i else pts[i]; p1, p2 = pts[i], pts[i + 1]; p3 = pts[i + 2] if i + 2 < len(pts) else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6); c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += f"C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f} "
+    return d + f"L{pts[-1][0]:.1f},{base} Z"
+
+
+def chart_curves(sc, dc):
+    """B «Hai đường cong»: phân bố giá chào và ngân sách khách vẽ chồng trên cùng trục, làm mượt, nền nhạt."""
+    W, L, R, top, base = 340, 10, 10, 30, 128
+    hs = smooth(sc["hist"][1:18], [1, 2, 1]); hd = smooth(dc["hist"][1:18], [1, 2, 3, 2, 1])
+    centers = [7 + 2 * i for i in range(17)]  # 6–8 → 7 ... 38–40 → 39
+    lo, hi = 6, 34
+    x = lambda v: L + (W - L - R) * (min(max(v, lo), hi) - lo) / (hi - lo)
+    m = max(hs + hd)
+    pts = lambda h: [(x(c), base - (base - top) * v / m) for c, v in zip(centers, h) if c <= hi]
+    ys = lambda h, v: base - (base - top) * h[min(range(len(centers)), key=lambda i: abs(centers[i] - v))] / m
+    t = "".join(f'<text x="{x(v):.1f}" y="{base + 16}" text-anchor="middle">{v}{" tr" if v == 30 else ""}</text>' for v in range(10, 34, 5))
+    return (f'<svg class="ch" viewBox="0 0 {W} 150"><path class="cd" d="{curve_path(pts(hd), base)}"/><path class="cs" d="{curve_path(pts(hs), base)}"/>'
+            f'<line class="ax" x1="{L}" x2="{W - R}" y1="{base}" y2="{base}"/>{t}'
+            f'<circle class="dd" cx="{x(dc["median"]):.1f}" cy="{ys(hd, dc["median"]):.1f}" r="5"/><text class="lb" x="{x(dc["median"]) - 8:.1f}" y="{ys(hd, dc["median"]) - 8:.1f}" text-anchor="end">Khách {tr(dc["median"])} tr</text>'
+            f'<circle class="ds" cx="{x(sc["median"]):.1f}" cy="{ys(hs, sc["median"]):.1f}" r="5"/><text class="lb" x="{x(sc["median"]) + 8:.1f}" y="{ys(hs, sc["median"]) - 8:.1f}">Giá chào {tr(sc["median"])} tr</text></svg>')
+
+
+def price_card(kind, dist="Sơn Trà", g="2"):
+    sc, dc = SG[f"{dist}|{g}"], DG[f"{dist}|{g}"]
+    gap = sc["median"] - dc["median"]
+    headline = ('<div class="pair2">'
+                f'<div><span class="k2"><i></i>Giá chào trung vị</span><span class="num">{tr(sc["median"])} tr</span><small>{vn(sc["n"])} tin · 30 ngày</small></div>'
+                f'<div><span class="k2"><i class="o"></i>Khách chịu trả trung vị</span><span class="num">{tr(dc["median"])} tr</span><small>{dc["n_budget"]} khách ghi ngân sách</small></div></div>')
+    if kind == "A":
+        body = headline + chart_ruler(sc, dc)
+    elif kind == "B":
+        body = headline + chart_curves(sc, dc) + '<div class="legend" style="margin-top:2px"><span><i></i>Tin cho thuê theo giá chào</span><span><i class="o"></i>Khách theo ngân sách</span></div>'
+    else:
+        body = headline + f'<div class="gap"><span class="num">{tr(gap)} tr</span><span>Giá chào cao hơn mức khách chịu trả. Phần lớn tin chào {tr(sc["p25"])}–{tr(sc["p75"])} tr.</span></div>'
+    return '<div class="sec">Giá chào và khách chịu trả</div><div class="card" style="padding:12px 14px">' + body + '</div>'
+
+
+def lookup_kind(kind):
+    top = lookup_top()
+    i = top.index('<div class="sec">Giá chào và khách chịu trả</div>'); j = top.index('<div class="sec">Đặt giá này')
+    return top[:i] + price_card(kind) + top[j:]
+
+
 SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí chụp: top = khung đầu, bottom = cuộn hết)
     ("01-ban-ngay-tin-bot-sang", None, lambda s: bot("29 tháng 11", "08:05", BOT_DAY2, [["Xem việc nên làm", "Dashboard"]], s), "light", "top"),
     ("02-nen-lam-khung-dau-sang", todo_top, None, "light", "top"),
@@ -491,6 +570,11 @@ SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí ch�
     ("16-so-lieu-3-tuan-sang", stats_all, None, "light", 1380),
     ("17-so-lieu-4-tuan-cuoi-sang", stats_all, None, "light", "bottom"),
     ("18-so-lieu-1-tra-gia-toi", stats_all, None, "dark", "top"),
+    ("19-bieu-do-gia-A-thuoc-sang", lambda: lookup_kind("A"), None, "light", "top"),
+    ("20-bieu-do-gia-B-duong-cong-sang", lambda: lookup_kind("B"), None, "light", "top"),
+    ("21-bieu-do-gia-C-chi-so-sang", lambda: lookup_kind("C"), None, "light", "top"),
+    ("22-bieu-do-gia-A-thuoc-toi", lambda: lookup_kind("A"), None, "dark", "top"),
+    ("23-bieu-do-gia-B-duong-cong-toi", lambda: lookup_kind("B"), None, "dark", "top"),
     ("10-goi-mien-phi-khoa-sang", free2, None, "light", "top"),
     ("11-trang-thai-dang-tai-sang", loading, None, "light", "top"),
     ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),

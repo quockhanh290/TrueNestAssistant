@@ -155,3 +155,16 @@ svg.mirror text.v{font:600 11px 'Be Vietnam Pro',sans-serif;fill:var(--b-ink)}
 svg.mirror .hl{fill:var(--b-ink);opacity:.06}
 .tip{position:absolute;background:var(--b-ink);color:var(--b-bg);font-size:12px;line-height:16px;border-radius:8px;padding:6px 8px;white-space:nowrap;box-shadow:var(--b-shadow)}
 .tip b{font-weight:600}
+/* kiểu biểu đồ giá A/B/C (10/12 tối) */
+svg.ch{display:block;width:100%;height:auto}
+svg.ch text{font:500 11px 'Be Vietnam Pro',sans-serif;fill:var(--b-ink-3)}
+svg.ch .ax{stroke:var(--b-line);stroke-width:1}
+svg.ch .band{fill:var(--acc-blue-soft)}
+svg.ch .cs{fill:var(--acc-blue);fill-opacity:.12;stroke:var(--acc-blue);stroke-width:2}
+svg.ch .cd{fill:var(--acc-orange);fill-opacity:.12;stroke:var(--acc-orange);stroke-width:2}
+svg.ch .ds{fill:var(--acc-blue);stroke:var(--b-surface);stroke-width:2}
+svg.ch .dd{fill:var(--acc-orange);stroke:var(--b-surface);stroke-width:2}
+svg.ch .lb{font:600 12px 'Be Vietnam Pro',sans-serif;fill:var(--b-ink)}
+svg.ch .st{stroke:var(--b-ink-3);stroke-width:1}
+.gap{display:flex;align-items:center;gap:10px;background:var(--b-surface-2);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px;line-height:18px}
+.gap .num{font-size:20px;line-height:24px;white-space:nowrap}
