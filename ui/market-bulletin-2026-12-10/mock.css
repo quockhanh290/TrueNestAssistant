@@ -1,0 +1,106 @@
+/* Mẫu bản tin thị trường 10/12/2026. Màu CHỈ qua token v3 (webapp/static/v3/tokens.css); không mã hex trong tệp này. */
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-500-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-600-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;src:url(../../webapp/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url(../../webapp/static/v2/fonts/space-grotesk-700-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url(../../webapp/static/v2/fonts/space-grotesk-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url(../../webapp/static/v2/fonts/jetbrains-mono-500-latin.woff2) format('woff2')}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:390px;min-height:844px;background:var(--b-bg);color:var(--b-ink);font:400 15px/21px 'Be Vietnam Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-family:'Space Grotesk','Be Vietnam Pro',sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* Thanh đầu do Telegram vẽ (toàn màn hình): chỉ vẽ phỏng để thấy chỗ chừa vùng an toàn */
+.tg{height:92px;padding:50px 12px 0;display:flex;justify-content:space-between;align-items:flex-start}
+.tg span{background:var(--b-surface-2);color:var(--b-ink-2);border-radius:16px;padding:5px 12px;font-size:14px;line-height:20px;font-weight:500}
+
+.wrap{padding:0 16px 28px}
+h1{font-size:22px;line-height:28px;font-weight:600;margin:0}
+.sub{color:var(--b-ink-3);font-size:13px;line-height:18px;margin:2px 0 12px}
+
+.seg{display:flex;background:var(--b-surface-2);border-radius:10px;padding:3px;gap:3px;margin-bottom:14px;user-select:none}
+.seg b{flex:1;text-align:center;font-weight:500;font-size:14px;line-height:20px;padding:6px 0;border-radius:8px;color:var(--b-ink-2)}
+.seg b.on{background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow);font-weight:600}
+
+.lead{background:var(--b-surface);border-radius:14px;padding:12px 14px;border-left:4px solid var(--b-primary);font-size:15px;line-height:22px;font-weight:500;margin-bottom:12px}
+.lead small{display:block;color:var(--b-ink-3);font-size:12px;line-height:17px;font-weight:400;margin-top:4px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.tile{background:var(--b-surface);border-radius:14px;padding:10px 12px}
+.tile .l{color:var(--b-ink-2);font-size:13px;line-height:18px;display:flex;gap:6px;align-items:center}
+.tile .v{font-size:26px;line-height:32px;margin-top:2px}
+.tile .s{color:var(--b-ink-3);font-size:12px;line-height:16px}
+.ic{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.a-blue{background:var(--acc-blue-soft);color:var(--acc-blue)}.a-orange{background:var(--acc-orange-soft);color:var(--acc-orange)}
+.a-purple{background:var(--acc-purple-soft);color:var(--acc-purple)}.a-green{background:var(--acc-green-soft);color:var(--acc-green)}
+.a-teal{background:var(--acc-teal-soft);color:var(--acc-teal)}.a-red{background:var(--acc-red-soft);color:var(--acc-red)}
+
+.sec{font-size:13px;line-height:18px;font-weight:600;color:var(--b-ink-2);text-transform:uppercase;letter-spacing:.02em;margin:16px 4px 6px}
+.card{background:var(--b-surface);border-radius:14px;padding:4px 14px}
+.card p.k{margin:8px 0 6px;font-size:14px;line-height:20px;font-weight:500}
+
+.bar{display:grid;grid-template-columns:132px 1fr 46px;gap:8px;align-items:center;padding:6px 0;font-size:14px;line-height:19px}
+.bar .t{color:var(--b-ink)}
+.bar .tr{height:8px;border-radius:4px;background:var(--b-surface-2);position:relative;overflow:hidden}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc-blue)}
+.bar .tr i.o{background:var(--acc-orange)}
+.bar .p{text-align:right;font-size:14px}
+.bar .chip{grid-column:2/4;margin-top:-2px}
+.bar2 .tr{height:6px;margin:1px 0}
+
+.pill{display:inline-block;font-size:12px;line-height:16px;font-weight:500;border-radius:6px;padding:2px 6px}
+.pill.up{background:var(--st-soon-soft);color:var(--b-soon)}
+.pill.dn{background:var(--acc-blue-soft);color:var(--acc-blue)}
+.pill.ok{background:var(--st-open-soft);color:var(--b-open)}
+.pill.warn{background:var(--st-urgent-soft);color:var(--b-urgent)}
+
+table.t{width:100%;border-collapse:collapse;font-size:14px;line-height:19px}
+table.t th{font-weight:500;color:var(--b-ink-3);font-size:12px;text-align:right;padding:8px 0 4px}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:8px 0;border-top:1px solid var(--b-line);text-align:right}
+table.t td.n{color:var(--b-ink-3);font-size:12px}
+
+.legend{display:flex;gap:14px;font-size:12px;color:var(--b-ink-3);margin:6px 0 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--acc-blue)}
+.legend i.o{background:var(--acc-orange)}
+
+/* dòng kiểu danh sách chat (khung .v3-lr) */
+.rows{background:var(--b-surface);border-radius:14px}
+.lr{display:flex;gap:12px;padding:10px 14px;align-items:center;border-top:1px solid var(--b-line)}
+.lr:first-child{border-top:0}
+.lr .ph{width:52px;height:52px;border-radius:10px;background:var(--b-photo-bg);flex:none;display:flex;align-items:center;justify-content:center;color:var(--b-ink-3)}
+.lr .ph svg,.lr .ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.lr .ico{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--b-ink-2)}
+.lr .b{flex:1;min-width:0}
+.lr .l1{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .l2{color:var(--b-ink-2);font-size:13px;line-height:18px}
+.lr .l3{margin-top:3px}
+.lr .side{text-align:right;flex:none}
+.lr .side .pr{font-size:16px}
+.lr .side small{display:block;color:var(--b-ink-3);font-size:12px}
+.lr .chev{color:var(--b-ink-3);font-size:20px;margin-left:2px}
+
+.foot{color:var(--b-ink-3);font-size:12px;line-height:17px;margin:14px 4px 0}
+.draft{background:var(--st-soon-soft);color:var(--b-soon);border-radius:10px;padding:6px 10px;font-size:12px;line-height:17px;font-weight:500;margin-bottom:10px}
+
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--b-primary);color:var(--b-on-primary);font:600 16px/22px 'Be Vietnam Pro',sans-serif;padding:13px;text-align:center}
+.lock{position:relative}
+.lock .blur{filter:blur(5px);opacity:.55;pointer-events:none}
+.lock .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;gap:10px}
+.lock .ov b{font-size:17px;line-height:24px}
+.lock .ov span{color:var(--b-ink-2);font-size:14px;line-height:20px}
+
+/* bốn trạng thái */
+.sk{background:var(--b-surface-2);border-radius:14px}
+.state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 28px 0;gap:10px}
+.state .big{width:64px;height:64px;border-radius:32px;background:var(--b-surface-2);display:flex;align-items:center;justify-content:center;color:var(--b-ink-2)}
+.state .big svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.8}
+.state b{font-size:17px;line-height:24px}
+.state span{color:var(--b-ink-2);font-size:14px;line-height:20px}
+.state .btn{width:auto;padding:11px 22px;margin-top:6px}
