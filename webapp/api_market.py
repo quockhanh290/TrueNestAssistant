@@ -8,7 +8,8 @@ from pathlib import Path
 from db import gate, vntime
 from db.market.bulletin import log_cards
 from db.market.cards import cards
-from db.market.copy import MARKET_TEXT, fmt_m, fmt_n, fmt_pct1
+from db.market.build import APT_TYPES
+from db.market.copy import MARKET_TEXT, TOPIC_LABELED, fmt_m, fmt_n, fmt_pct1, week_label
 from db.market.listings import listing_inputs
 from db.market.stats import price_arrow
 from db.market.store import PRICE_LEVELS, load_market
@@ -16,7 +17,10 @@ from db.market.store import PRICE_LEVELS, load_market
 
 DISTRICTS = ("Sơn Trà", "Ngũ Hành Sơn", "Hải Châu", "Thanh Khê", "Cẩm Lệ", "Liên Chiểu", "Tất cả")
 BEDS = ("studio", "1", "2", "3+")
-_BED_LABEL = {"studio": "studio", "1": "1PN", "2": "2PN", "3+": "3PN+"}
+ALL_DISTRICTS = ("Sơn Trà", "Ngũ Hành Sơn", "Hải Châu", "Thanh Khê", "Cẩm Lệ", "Liên Chiểu", "Hoà Vang", "Hội An")
+FEW_N = 30
+# chủ đề khách ↔ trường tin (đặc tả 14.2), đúng thứ tự 4 cặp của mẫu 17
+FIELD_PAIRS = (("lease_term", "contract_term"), ("utilities", "price_includes"), ("wifi", "wifi"), ("pets", "pets_allowed"))
 
 
 def _now(value=None):
@@ -36,12 +40,26 @@ def _refusal(refusal):
             "error_vi": refusal["text_vi"]}
 
 
-def _week_label(start, end):
+def _plus_days(iso, days):
     try:
-        a, b = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+        return (dt.date.fromisoformat(iso) + dt.timedelta(days=days)).isoformat()
     except (TypeError, ValueError):
-        return ""
-    return f"{a.day:02d}/{a.month:02d}–{b.day:02d}/{b.month:02d}"
+        return None
+
+
+def _week_ranges(meta):
+    """(tuần này, tuần trước) dạng (đầu, cuối) ISO; tuần trước dài 7 ngày từ prev_week_start."""
+    start, end = meta.get("week_start"), meta.get("week_end")
+    prev = meta.get("prev_week_start")
+    return (start, end), (prev, _plus_days(prev, 6))
+
+
+def _lower_first(text):
+    return text[:1].lower() + text[1:]
+
+
+def _bed_label(bed):
+    return MARKET_TEXT.get(f"mk2.bed.{bed}", str(bed or ""))
 
 
 def _insight_text(item):
@@ -52,7 +70,7 @@ def _insight_text(item):
                      field_pct=fmt_pct1(p.get("field_pct", 0)),
                      foreign_pct=fmt_pct1(p.get("foreign_pct", 0))))
     if kind == "gap":
-        bed = _BED_LABEL.get(str(p.get("bed")), str(p.get("bed") or ""))
+        bed = _bed_label(p.get("bed"))
         return (_txt("mk2.ins.gap.title", bed_label=bed, gap=fmt_m(p.get("gap", 0))),
                 _txt("mk2.ins.gap.why", bed_label=bed, budget_median=fmt_m(p.get("budget_median", 0)),
                      supply_median=fmt_m(p.get("supply_median", 0)), share_ge=fmt_pct1(p.get("share_ge", 0))))
@@ -65,7 +83,10 @@ def _insight_text(item):
                 _txt("mk2.ins.foreign.why", **{key: fmt_pct1(p.get(key, 0))
                                                for key in ("foreign_pct", "wifi", "quiet", "workspace", "field_wifi")}))
     if kind == "trend":
-        topic = {"deposit": "cọc"}.get(p.get("topic"), p.get("topic", ""))
+        label = MARKET_TEXT.get(f"mk2.topic.{p.get('topic')}")
+        if not label:
+            return "", ""
+        topic = _lower_first(label)
         return (_txt("mk2.ins.trend.title", topic=topic),
                 _txt("mk2.ins.trend.why", topic=topic, prev_pct=fmt_pct1(p.get("prev_pct", 0)),
                      pct=fmt_pct1(p.get("pct", 0))))
@@ -84,9 +105,15 @@ def _market_tab(market, shown_cards):
         items.append({"rank": insight.get("rank"), "kind": kind, "title": title, "why": why,
                       "link_card": card_no.get(links.get(kind))})
     meta = market.get("meta") or {}
-    return {"lead": _txt("mk2.mk.lead", week=_week_label(meta.get("week_start"), meta.get("week_end")),
-                         n=fmt_n(len(items))),
-            "items": items, "foot": MARKET_TEXT["mk2.mk.foot"]}
+    label = week_label(meta.get("week_start"), meta.get("week_end"))
+    lead = (_txt("mk2.mk.lead", week=label, n=fmt_n(len(items))) if items
+            else _txt("mk2.mk.none", week=label))
+    sent = _plus_days(meta.get("week_end"), 1)
+    stamp = None
+    if sent:
+        day = dt.date.fromisoformat(sent)
+        stamp = _txt("mk2.mk.sent", date=f"{day.day}/{day.month}")
+    return {"lead": lead, "stamp": stamp, "items": items, "foot": MARKET_TEXT["mk2.mk.foot"]}
 
 
 def _lookup(market, district, bed):
@@ -110,22 +137,94 @@ def _lookup(market, district, bed):
             "levels": levels, "compare": compare}
 
 
-def _offer_prices(market, week_start):
+def _offer_prices(market, bed, start, end):
+    """Giá chào căn hộ/condo/studio cùng số phòng ngủ, ngày trong [start, end] (cả hai đầu)."""
     path = market.get("path")
-    if not path:
+    if not path or not start or not end:
         return []
+    marks = ",".join("?" for _ in APT_TYPES)
     try:
         uri = Path(path).resolve().as_uri() + "?mode=ro&immutable=1"
         with sqlite3.connect(uri, uri=True) as conn:
             return [float(row[0]) for row in conn.execute(
-                "SELECT price_m FROM supply_offer WHERE day >= ? AND ptype = 'apartment'",
-                (week_start,))]
+                "SELECT price_m FROM supply_offer WHERE day >= ? AND day <= ? AND bed = ? "
+                f"AND ptype IN ({marks}) AND price_m IS NOT NULL",
+                (start, end, bed, *sorted(APT_TYPES)))]
     except (OSError, sqlite3.Error, TypeError, ValueError):
         return []
 
 
+def _val(week, metric, dim=""):
+    row = week.get((metric, dim))
+    return None if not row or row.get("value") is None else row["value"]
+
+
+def _n(week, metric, dim=""):
+    row = week.get((metric, dim))
+    return 0 if not row else int(row.get("n") or 0)
+
+
+def _weekly_topics(week, trends):
+    pairs = [(topic, _val(week, "topic_pct", topic)) for topic in TOPIC_LABELED]
+    pairs = [(topic, pct) for topic, pct in pairs if pct is not None]
+    pairs.sort(key=lambda item: -item[1])        # sort ổn định: bằng nhau giữ thứ tự TOPIC_LABELED
+    rows = []
+    for topic, pct in pairs[:8]:
+        z = (trends.get(topic) or {}).get("z")
+        arrow = "up" if z is not None and z >= 2 else "down" if z is not None and z <= -2 else None
+        rows.append({"topic": topic, "label": MARKET_TEXT[f"mk2.topic.{topic}"], "pct": pct, "arrow": arrow})
+    return {"rows": rows}
+
+
+def _weekly_budget(week, insights):
+    rows = []
+    for bed in BEDS:
+        median = _val(week, "budget_median", bed)
+        if median is None:
+            continue
+        n = _n(week, "budget_median", bed)
+        rows.append({"bed": bed, "budget_median": median, "supply_median": _val(week, "apt_median", bed),
+                     "n": n, "few": n < FEW_N})
+    by_bed = {row["bed"]: row for row in rows}
+    lead_bed = None
+    gap = next((i for i in insights if i.get("kind") == "gap"), None)
+    if gap and str((gap.get("params") or {}).get("bed")) in by_bed:
+        lead_bed = str(gap["params"]["bed"])
+    if lead_bed is None or by_bed[lead_bed]["supply_median"] is None:
+        usable = [row for row in rows if row["n"] >= FEW_N and row["supply_median"] is not None]
+        lead_bed = max(usable, key=lambda row: row["n"])["bed"] if usable else None
+    lead = None
+    if lead_bed is not None:
+        row = by_bed[lead_bed]
+        lead = _txt("mk2.wk.budget.lead", bed_label=_bed_label(lead_bed), budget_median=fmt_m(row["budget_median"]),
+                    supply_median=fmt_m(row["supply_median"]))
+    return {"lead": lead, "rows": rows}
+
+
+def _weekly_fields(week):
+    rows = []
+    for topic, field in FIELD_PAIRS:
+        ask, has = _val(week, "topic_pct", topic), _val(week, "field_pct", field)
+        if ask is None or has is None:
+            continue
+        rows.append({"topic": topic, "label": MARKET_TEXT[f"mk2.wk.field.{topic}"], "ask_pct": ask, "field_pct": has})
+    return {"rows": rows}
+
+
+def _weekly_areas(week):
+    pairs = [(name, _val(week, "district_demand_pct", name)) for name in ALL_DISTRICTS]
+    pairs = sorted([item for item in pairs if item[1] is not None], key=lambda item: -item[1])[:3]
+    rows = [{"district": name, "demand_pct": pct, "supply_pct": _val(week, "district_supply_pct", name)}
+            for name, pct in pairs]
+    area = _val(week, "area_pct")
+    lead = _txt("mk2.wk.areas.lead", pct=fmt_m(round(area, 1))) if area is not None else None
+    return {"lead": lead, "rows": rows}
+
+
 def _weekly(market):
     week, prev = market.get("week") or {}, market.get("prev_week") or {}
+    meta = market.get("meta") or {}
+    (start, end), (prev_start, prev_end) = _week_ranges(meta)
     apt = {}
     for bed in BEDS:
         this_row, prev_row = week.get(("apt_median", bed)), prev.get(("apt_median", bed))
@@ -133,17 +232,21 @@ def _weekly(market):
             continue
         apt[bed] = {"this": (this_row or {}).get("value"), "prev": (prev_row or {}).get("value"),
                     "n": (this_row or {}).get("n", 0), "arrow": None}
-    if "2" in apt:
-        meta = market.get("meta") or {}
-        this_prices = _offer_prices(market, meta.get("week_start"))
-        prev_prices = _offer_prices(market, meta.get("prev_week_start"))
+        this_prices = _offer_prices(market, bed, start, end)
+        prev_prices = _offer_prices(market, bed, prev_start, prev_end)
         if this_prices and prev_prices:
-            apt["2"]["arrow"] = price_arrow(this_prices, prev_prices)
-    return {"apt": apt,
+            apt[bed]["arrow"] = price_arrow(this_prices, prev_prices)
+    label, prev_label = week_label(start, end), week_label(prev_start, prev_end)
+    return {"title": _txt("mk2.wk.title", week=label, prev_week=prev_label),
+            "week_label": label, "prev_week_label": prev_label, "apt": apt,
             "demand": {"this": (week.get(("demand_n", "")) or {}).get("value"),
                        "prev": (prev.get(("demand_n", "")) or {}).get("value")},
             "supply": {"this": (week.get(("supply_n", "")) or {}).get("value"),
-                       "prev": (prev.get(("supply_n", "")) or {}).get("value")}}
+                       "prev": (prev.get(("supply_n", "")) or {}).get("value")},
+            "topics": _weekly_topics(week, market.get("trends") or {}),
+            "budget": _weekly_budget(week, market.get("insights") or []),
+            "fields": _weekly_fields(week), "areas": _weekly_areas(week),
+            "foot": MARKET_TEXT["mk2.wk.foot"]}
 
 
 def _default_cell(listings, shown_cards):

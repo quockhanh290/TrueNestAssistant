@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -58,9 +59,13 @@ MARKET_TEXT = {
     "mk2.ins.trend.title": "Khách hỏi về {topic} nhiều hơn",
     "mk2.ins.trend.why": "Khách nhắc tới {topic} tăng từ {prev_pct}% lên {pct}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.",
     "mk2.ins.link": "→ Việc số {n} cho căn của bạn",
+    "mk2.mk.sent": "Bản tuần · gửi sáng Thứ Hai {date}",
+    "mk2.mk.none": "Tuần {week}: số tuần này chưa đủ để rút ra điều đáng biết.",
     "mk2.mk.foot": "Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.",
     "mk2.lk.select": "Quận · Số phòng ngủ",
     "mk2.lk.chart.title": "Giá chào và khách chịu trả",
+    "mk2.lk.supply": "Giá chào trung vị",
+    "mk2.lk.demand": "Khách chịu trả trung vị",
     "mk2.lk.levels": "Đặt giá này thì bao nhiêu % khách đủ ngân sách",
     "mk2.lk.compare": "{bed_label}: so các quận",
     "mk2.lk.foot": "Khách trả: ngân sách ghi trong bài khách tìm nhà 90 ngày qua, chỉ hiện khi có từ 30 khách ghi ngân sách.",
@@ -70,6 +75,27 @@ MARKET_TEXT = {
     "mk2.wk.supply": "Tin cho thuê mới",
     "mk2.wk.price": "Giá chào căn hộ (trung vị)",
     "mk2.wk.topics": "Khách nhắc gì",
+    "mk2.wk.budget": "Khách chịu trả so với giá chào",
+    "mk2.wk.budget.lead": "Khách tìm căn {bed_label} chịu trả trung vị {budget_median} triệu; căn hộ {bed_label} đang chào {supply_median} triệu.",
+    "mk2.wk.budget.demand": "Khách",
+    "mk2.wk.budget.supply": "Giá chào",
+    "mk2.wk.budget.n": "{n} khách",
+    "mk2.wk.budget.few": "{n} khách · ít",
+    "mk2.wk.fields": "Khách hỏi, tin đăng có ghi không",
+    "mk2.wk.fields.ask": "Khách nhắc",
+    "mk2.wk.fields.has": "Tin đăng có ghi",
+    "mk2.wk.field.lease_term": "Thời hạn thuê",
+    "mk2.wk.field.utilities": "Giá điện nước",
+    "mk2.wk.field.wifi": "Wifi",
+    "mk2.wk.field.pets": "Cho nuôi thú cưng",
+    "mk2.wk.areas": "Khu khách tìm và khu có tin",
+    "mk2.wk.areas.lead": "{pct}% khách có nêu khu; nhiều khách nêu hơn một khu.",
+    "mk2.wk.areas.demand": "Khách nêu khu này",
+    "mk2.wk.areas.supply": "Phần tin đăng",
+    "mk2.wk.foot": "Giá chào: căn hộ và studio trên tin cho thuê trong tuần. Khách: ngân sách ghi trong bài, mọi loại nhà.",
+    "mk2.lk.ruler.supply": "Giá chào {price} tr",
+    "mk2.lk.ruler.demand": "Khách {price} tr",
+    "mk2.lk.ruler.band": "Phần lớn tin chào {range} tr",
     "mk2.free.title": "{n} việc còn lại có trong gói Premium",
     "mk2.free.body": "Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.",
     "mk2.st.empty.title": "Số hôm qua chưa về",
@@ -105,6 +131,17 @@ MARKET_TEXT = {
     "mk2.bed.2": "2 phòng ngủ",
     "mk2.bed.3+": "3 phòng trở lên",
 }
+
+
+def week_label(start: str, end: str) -> str:
+    """«23–29/11» cùng tháng, «30/11–6/12» khác tháng; ngày, tháng không đệm 0."""
+    try:
+        a, b = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    except (TypeError, ValueError):
+        return ""
+    if (a.year, a.month) == (b.year, b.month):
+        return f"{a.day}–{b.day}/{b.month}"
+    return f"{a.day}/{a.month}–{b.day}/{b.month}"
 
 
 def fmt_m(value: float) -> str:

@@ -2,6 +2,8 @@
 
 ## CHỜ KHANH DUYỆT CUỐI (trước khi lên prod) — Khanh 11/12: «Cứ làm đi, cần duyệt lại cuối cùng thì ghi lại»
 
+- (11/12, lô L5b) Hai nhãn số lớn ở thước giá tách thành khoá riêng: «Giá chào trung vị», «Khách chịu trả trung vị» (đã có trong mẫu ảnh 08, nay nằm trong bảng câu). Câu phát hiện tab Thị trường hiện % một số lẻ («57,0%»), mẫu 07 ghi «57%» — chờ Khanh chọn.
+
 - (11/12, sửa sau tầng 2) Bản tiếng Anh dòng Dashboard: «Thị trường» → «Market», «Bản tin thị trường» → «Market bulletin», «Việc nên làm, xu hướng và số liệu giá» → «To-dos, trends and price data» (webapp/broker_text.py).
 Code và staging dùng các câu/quyết định dưới đây như đang soạn; Khanh duyệt một lần trước prod.
 - Câu chữ CHƯA duyệt nguyên văn: 1–23, 25–40 (40 câu gốc trừ câu 24), 41–42 (duyệt theo đề xuất, chưa đọc nguyên văn trên màn), 44, 45, 46, 47.

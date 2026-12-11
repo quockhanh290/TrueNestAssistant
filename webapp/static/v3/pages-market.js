@@ -12,6 +12,17 @@
   }
   function money(value) { return value == null ? '—' : number(value) + ' tr'; }
   function pct(value) { return value == null ? '—' : number(value) + '%'; }
+  function fill(key, values) {
+    var text = copy(key);
+    Object.keys(values || {}).forEach(function (name) { text = text.split('{' + name + '}').join(values[name]); });
+    return text;
+  }
+  function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
+  function bedName(bed) { return cap(copy('mk2.bed.' + bed)); }
+  function pctBar(value) {
+    if (value == null) return '—';
+    return (value >= 10 ? String(Math.round(value)) : Number(value).toFixed(1).replace('.', ',')) + '%';
+  }
   function routeTab(path) {
     if (path === '/market/thitruong') return 'market';
     if (path === '/market/solieu') return 'stats';
@@ -89,15 +100,30 @@
       return '<button type="button" class="' + (bed[0] === lookup.bed ? 'is-on' : '') + '" data-market-bed="' + bed[0] + '">' + bed[1] + '</button>';
     }).join('') + '</div>';
   }
+  function ruler(lookup) {
+    var supply = lookup.supply_median, demand = lookup.demand_median, p25 = lookup.supply_p25, p75 = lookup.supply_p75;
+    var vals = [supply, demand, p25, p75].filter(function (v) { return v != null; });
+    if (!vals.length) return '';
+    var lo = Math.max(0, Math.floor((Math.min.apply(null, vals) - 4) / 5) * 5);
+    var hi = Math.ceil((Math.max.apply(null, vals) + 4) / 5) * 5;
+    function x(v) { return (14 + (v - lo) / Math.max(1, hi - lo) * 312).toFixed(1); }
+    function lx(v) { return Math.max(46, Math.min(294, Number(x(v)))).toFixed(1); }
+    var out = '<svg class="mk3-ruler" viewBox="0 0 340 118" role="img">';
+    if (p25 != null && p75 != null) out += '<rect class="mk3-ruler__band" x="' + x(p25) + '" y="54" width="' + (x(p75) - x(p25)).toFixed(1) + '" height="20" rx="10"/>';
+    out += '<line class="mk3-ruler__ax" x1="14" x2="326" y1="64" y2="64"/>';
+    for (var t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) {
+      out += '<line class="mk3-ruler__st" x1="' + x(t) + '" x2="' + x(t) + '" y1="74" y2="78"/><text x="' + x(t) + '" y="92" text-anchor="middle">' + t + '</text>';
+    }
+    if (demand != null) out += '<circle class="mk3-ruler__dd" cx="' + x(demand) + '" cy="64" r="8"/><text class="mk3-ruler__lb" x="' + lx(demand) + '" y="42" text-anchor="middle">' + esc(fill('mk2.lk.ruler.demand', { price: number(demand) })) + '</text>';
+    if (supply != null) out += '<circle class="mk3-ruler__ds" cx="' + x(supply) + '" cy="64" r="8"/><text class="mk3-ruler__lb" x="' + lx(supply) + '" y="24" text-anchor="middle">' + esc(fill('mk2.lk.ruler.supply', { price: number(supply) })) + '</text><line class="mk3-ruler__st" x1="' + x(supply) + '" x2="' + x(supply) + '" y1="28" y2="55"/>';
+    if (p25 != null && p75 != null) out += '<text x="170" y="108" text-anchor="middle">' + esc(fill('mk2.lk.ruler.band', { range: number(p25) + '–' + number(p75) })) + '</text>';
+    return out + '</svg>';
+  }
   function priceChart(lookup) {
-    var min = Math.min(lookup.supply_p25 || 0, lookup.demand_median || lookup.supply_median || 0);
-    var max = Math.max(lookup.supply_p75 || 0, lookup.supply_median || 0, lookup.demand_median || 0);
-    var span = Math.max(1, max - min), posSupply = 100 * ((lookup.supply_median || min) - min) / span;
-    var posDemand = 100 * ((lookup.demand_median || min) - min) / span;
     return '<div class="mk3-section">' + esc(copy('mk2.lk.chart.title')) + '</div><div class="mk3-card mk3-price">' +
-      '<div class="mk3-pair"><div><span><i class="mk3-mark mk3-mark--supply"></i>Giá chào trung vị</span><b>' + money(lookup.supply_median) + '</b><small>' + number(lookup.supply_n) + ' tin · 30 ngày</small></div>' +
-      '<div><span><i class="mk3-mark mk3-mark--demand"></i>Khách chịu trả trung vị</span><b>' + money(lookup.demand_median) + '</b><small>' + number(lookup.demand_budget_n) + ' khách ghi ngân sách</small></div></div>' +
-      '<div class="mk3-range"><i style="left:' + posDemand + '%"></i><u style="left:' + posSupply + '%"></u></div><div class="mk3-range-label"><span>' + money(min) + '</span><span>Phần lớn ' + money(lookup.supply_p25) + '–' + money(lookup.supply_p75) + '</span><span>' + money(max) + '</span></div></div>';
+      '<div class="mk3-pair"><div><span><i class="mk3-mark mk3-mark--supply"></i>' + esc(copy('mk2.lk.supply')) + '</span><b>' + money(lookup.supply_median) + '</b><small>' + number(lookup.supply_n) + ' tin · 30 ngày</small></div>' +
+      '<div><span><i class="mk3-mark mk3-mark--demand"></i>' + esc(copy('mk2.lk.demand')) + '</span><b>' + money(lookup.demand_median) + '</b><small>' + number(lookup.demand_budget_n) + ' khách ghi ngân sách</small></div></div>' +
+      ruler(lookup) + '</div>';
   }
   function levelsHtml(lookup) {
     return '<div class="mk3-section">' + esc(copy('mk2.lk.levels')) + '</div><div class="mk3-card mk3-levels">' + (lookup.levels || []).map(function (level) {
@@ -117,16 +143,67 @@
     item = item || {};
     return '<div class="mk3-stat"><span>' + esc(label) + '</span><b>' + number(item.this) + '</b><small>Tuần trước: ' + number(item.prev) + '</small></div>';
   }
+  var BED_ORDER = ['studio', '1', '2', '3+'], SCALE = 70;
+  function arrowMark(arrow) {
+    return arrow === 'up' ? '<em class="mk3-arrow mk3-arrow--up" aria-hidden="true">▲</em>' :
+      arrow === 'down' ? '<em class="mk3-arrow mk3-arrow--down" aria-hidden="true">▼</em>' : '';
+  }
+  function width(value) { return Math.max(2, Math.min(100, 100 * (Number(value) || 0) / SCALE)).toFixed(0); }
+  function bar1(label, value, arrow) {
+    return '<div class="mk3-bar"><span class="mk3-bar__t">' + esc(label) + '</span><span class="mk3-bar__tr"><i style="width:' + width(value) + '%"></i></span><span class="mk3-bar__p">' + arrowMark(arrow) + pctBar(value) + '</span></div>';
+  }
+  function bar2(label, a, b) {
+    return '<div class="mk3-bar mk3-bar--2"><span class="mk3-bar__t">' + esc(label) + '</span><span><span class="mk3-bar__tr"><i style="width:' + width(a) + '%"></i></span><span class="mk3-bar__tr"><i class="o" style="width:' + width(b) + '%"></i></span></span><span class="mk3-bar__p">' + pctBar(a) + '<br>' + pctBar(b) + '</span></div>';
+  }
+  function legend(blue, orange) {
+    return '<div class="mk3-legend"><span><i></i>' + esc(blue) + '</span><span><i class="o"></i>' + esc(orange) + '</span></div>';
+  }
+  function topicsBlock(block) {
+    var rows = (block && block.rows) || [];
+    if (!rows.length) return '';
+    return '<div class="mk3-section">' + esc(copy('mk2.wk.topics')) + '</div><div class="mk3-card mk3-blk" data-wk-block="topics">' +
+      rows.map(function (row) { return bar1(row.label, row.pct, row.arrow); }).join('') + '</div>';
+  }
+  function budgetBlock(block) {
+    var rows = (block && block.rows) || [];
+    if (!rows.length) return '';
+    return '<div class="mk3-section">' + esc(copy('mk2.wk.budget')) + '</div><div class="mk3-card mk3-blk" data-wk-block="budget">' +
+      (block.lead ? '<p class="mk3-blk__lead" data-copy="mk2.wk.budget.lead">' + esc(block.lead) + '</p>' : '') +
+      '<table class="mk3-wk-table"><thead><tr><th></th><th>' + esc(copy('mk2.wk.budget.demand')) + '</th><th>' + esc(copy('mk2.wk.budget.supply')) + '</th><th></th></tr></thead><tbody>' +
+      rows.map(function (row) {
+        var tail = fill(row.few ? 'mk2.wk.budget.few' : 'mk2.wk.budget.n', { n: number(row.n) });
+        return '<tr><td>' + esc(bedName(row.bed)) + '</td><td><b>' + money(row.budget_median) + '</b></td><td><b>' + money(row.supply_median) + '</b></td><td class="n">' + esc(tail) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function fieldsBlock(block) {
+    var rows = (block && block.rows) || [];
+    if (!rows.length) return '';
+    return '<div class="mk3-section">' + esc(copy('mk2.wk.fields')) + '</div><div class="mk3-card mk3-blk" data-wk-block="fields">' +
+      legend(copy('mk2.wk.fields.ask'), copy('mk2.wk.fields.has')) +
+      rows.map(function (row) { return bar2(row.label, row.ask_pct, row.field_pct); }).join('') + '</div>';
+  }
+  function areasBlock(block) {
+    var rows = (block && block.rows) || [];
+    if (!rows.length) return '';
+    return '<div class="mk3-section">' + esc(copy('mk2.wk.areas')) + '</div><div class="mk3-card mk3-blk" data-wk-block="areas">' +
+      (block.lead ? '<p class="mk3-blk__lead">' + esc(block.lead) + '</p>' : '') +
+      legend(copy('mk2.wk.areas.demand'), copy('mk2.wk.areas.supply')) +
+      rows.map(function (row) { return bar2(row.district, row.demand_pct, row.supply_pct); }).join('') + '</div>';
+  }
   function weeklyHtml(weekly) {
     if (!weekly) return '';
-    var apt = weekly.apt || {}, order = [['studio', 'Studio'], ['1', '1 phòng ngủ'], ['2', '2 phòng ngủ'], ['3+', '3 phòng trở lên']];
+    var apt = weekly.apt || {};
     var demand = weekly.demand || weekly.demand_n || {}, supply = weekly.supply || weekly.supply_n || {};
-    var title = weekly.title || copy('mk2.wk.title').replace('{week}', weekly.week || '').replace('{prev_week}', weekly.prev_week || '');
+    var title = weekly.title || fill('mk2.wk.title', { week: weekly.week_label || '', prev_week: weekly.prev_week_label || '' });
     return '<h2 class="mk3-week-title">' + esc(title) + '</h2><div class="mk3-stat-grid">' +
       deltaBox(copy('mk2.wk.demand'), demand) + deltaBox(copy('mk2.wk.supply'), supply) + '</div>' +
       '<div class="mk3-section">' + esc(copy('mk2.wk.price')) + '</div><div class="mk3-card mk3-table"><table><thead><tr><th></th><th>Tuần này</th><th>Tuần trước</th><th></th></tr></thead><tbody>' +
-      order.filter(function (pair) { return apt[pair[0]]; }).map(function (pair) { var row = apt[pair[0]]; return '<tr><td>' + pair[1] + '</td><td>' + money(row.this) + '</td><td>' + money(row.prev) + '</td><td>' + number(row.n) + ' tin</td></tr>'; }).join('') +
-      '</tbody></table></div>';
+      BED_ORDER.filter(function (bed) { return apt[bed]; }).map(function (bed) {
+        var row = apt[bed];
+        return '<tr><td>' + esc(bedName(bed)) + '</td><td>' + arrowMark(row.arrow) + money(row.this) + '</td><td>' + money(row.prev) + '</td><td>' + number(row.n) + ' tin</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      topicsBlock(weekly.topics) + budgetBlock(weekly.budget) + fieldsBlock(weekly.fields) + areasBlock(weekly.areas) +
+      (weekly.foot ? '<p class="mk3-foot">' + esc(weekly.foot) + '</p>' : '');
   }
   function statsHtml(data, lookup) {
     if (!data.stats) return lockedHtml(data);

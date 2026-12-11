@@ -21,6 +21,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 from test_v3fix_post import FAKE_TG  # noqa: E402
 import market_bulletin_fixture as F  # noqa: E402
+from test_market_bulletin_weekly import weekly_week  # noqa: E402  (tuan mau 16-17 du chi so L0b)
 
 ROOT = Path(__file__).resolve().parents[1]
 PREMIUM, FREE = 790891, 790892
@@ -47,7 +48,7 @@ def world(tmp_path_factory):
     market_path = str(tmp / "market" / "market.db")
     os.environ["MARKET_DB_PATH"] = market_path
     yesterday = (vntime.now().date() - dt.timedelta(days=1)).isoformat()
-    F.build_market_db(market_path, data_day=yesterday)
+    F.build_market_db(market_path, data_day=yesterday, week=weekly_week())
     server.DEV_MODE = True
     db.init_db()
     for uid in (PREMIUM, FREE):
