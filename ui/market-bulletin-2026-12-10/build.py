@@ -327,22 +327,24 @@ def todo_top():
 
 
 def market():
+    """Tab Thị trường: chỉ phát hiện chung cho mọi môi giới (câu kết luận + số). Việc làm nằm ở tab Nên làm;
+    phát hiện nào đã sinh thẻ việc thì chỉ có một dòng trỏ sang thẻ đó (Khanh 10/12)."""
     t = T["lease_term"]
+    ins = lambda h, w, link=None: (f'<div class="ins"><h3>{h}</h3><p class="why2">{w}</p>' +
+                                   (f'<span class="lk">→ Việc số {link} cho căn của bạn</span>' if link else "") + '</div>')
     return (head(1) +
-            '<div class="lead">Tuần 22–28/11: 4 điều đáng biết và việc nên làm theo đó.<small>Bản tuần · gửi sáng Thứ Hai 30/11</small></div>'
-            '<div class="ins"><h3>Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi</h3>'
-            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{r(t["pct"])} khách nhắc thời hạn thuê, chỉ {pctv(sw["fields"]["contract_term"], 1)} tin ghi. Khách viết tiếng nước ngoài: {r(FT["lease_term"])}.</p>'
-            '<p class="so"><b>Nên làm:</b> ghi «thuê tối thiểu N tháng» ngay dòng đầu bài đăng. Bài trả lời sẵn câu khách hỏi nhiều nhất.</p></div>'
-            '<div class="ins"><h3>Căn 2 phòng ngủ: khách trả thấp hơn giá chào khoảng 4 tr</h3>'
-            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">Khách tìm 2 phòng ngủ chịu trả trung vị {tr(bud["2"]["median"])} tr; căn hộ 2 phòng ngủ chào {tr(ap["2"]["median"])} tr. Chỉ {r(SH["2"]["ge"]["20"])} khách 2 phòng ngủ có ngân sách từ 20 tr.</p>'
-            '<p class="so"><b>Nên làm:</b> căn 2 phòng ngủ từ 20 tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh 16–17 tr gửi được cho nhiều khách nhất.</p></div>'
-            '<div class="ins"><h3>Sơn Trà: nhiều khách, ít tin</h3>'
-            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{r(st_share)} khách có nêu khu nhắc tới Sơn Trà, nhưng Sơn Trà chỉ chiếm {r(st_sup)} tin đăng.</p>'
-            '<p class="so"><b>Nên làm:</b> căn Sơn Trà đăng lại sớm; tìm thêm nguồn căn Sơn Trà từ chủ nhà quen.</p></div>'
-            '<div class="ins"><h3>Khách nước ngoài cần câu trả lời khác khách Việt</h3>'
-            f'<p class="why" style="margin:0 0 8px;color:var(--b-ink-2);font-size:13px;line-height:19px">{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {r(FT["wifi"])} hỏi wifi, {r(FT["quiet"])} hỏi yên tĩnh, {r(FT["workspace"])} hỏi chỗ làm việc.</p>'
-            '<p class="so"><b>Nên làm:</b> bài tiếng Anh ghi sẵn wifi, độ yên tĩnh, bàn làm việc.</p></div>'
-            '<p class="foot">«Nên làm» là gợi ý suy ra từ số khách hỏi và giá chào, chưa đo được căn làm theo có cho thuê nhanh hơn hay không. Nguồn: bài khách và tin cho thuê trong 19 nhóm Facebook Đà Nẵng.</p>')
+            '<div class="lead">Tuần 22–28/11: 5 điều đáng biết về thị trường cho thuê Đà Nẵng.<small>Bản tuần · gửi sáng Thứ Hai 30/11</small></div>' +
+            ins("Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi",
+                f'{r(t["pct"])} khách nhắc thời hạn thuê, chỉ {pctv(sw["fields"]["contract_term"], 1)} tin ghi. Khách viết tiếng nước ngoài: {r(FT["lease_term"])}.') +
+            ins("Căn 2 phòng ngủ: khách trả thấp hơn giá chào khoảng 4 tr",
+                f'Khách tìm 2 phòng ngủ chịu trả trung vị {tr(bud["2"]["median"])} tr; căn hộ 2 phòng ngủ chào {tr(ap["2"]["median"])} tr. Chỉ {r(SH["2"]["ge"]["20"])} khách 2 phòng ngủ có ngân sách từ 20 tr.', 1) +
+            ins("Sơn Trà: nhiều khách, ít tin",
+                f'{r(st_share)} khách có nêu khu nhắc tới Sơn Trà, nhưng Sơn Trà chỉ chiếm {r(st_sup)} tin đăng.') +
+            ins("Khách nước ngoài hỏi những thứ tin đăng ít ghi",
+                f'{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {r(FT["wifi"])} hỏi wifi, {r(FT["quiet"])} hỏi yên tĩnh, {r(FT["workspace"])} hỏi chỗ làm việc; chỉ {pctv(sw["fields"]["wifi"], 1)} tin ghi wifi.', 3) +
+            ins("Khách hỏi về cọc nhiều hơn",
+                f'Khách nhắc tới cọc tăng từ {pctv(T["deposit"]["prev_pct"], 1)} lên {pctv(T["deposit"]["pct"], 1)} so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.', 5) +
+            '<p class="foot">Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.</p>')
 
 
 def free2():

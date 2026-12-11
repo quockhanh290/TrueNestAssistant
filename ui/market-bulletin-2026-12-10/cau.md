@@ -14,7 +14,7 @@ số và nhãn độ chắc. Số liệu thô dời xuống tab «Số liệu».
 | 01 | Tin bot sáng | khối «📊 Thị trường hôm qua: N việc cho căn của bạn» gắn cuối bản tin H7; 0 việc thì không có khối |
 | 02 / 03 / 04 | Tab «Nên làm» khung đầu / cuộn / tối | 5 thẻ: tiêu đề = việc, «vì sao» = số, chân thẻ = độ chắc + nút mở đúng màn |
 | 05 | Tin bot Thứ Hai | 5 việc của tuần + 1 dòng thị trường |
-| 06 / 07 / 15 | Tab «Thị trường» khung đầu / cuộn / tối | 4 phát hiện của tuần, mỗi cái có khung «Nên làm» |
+| 06 / 07 / 15 | Tab «Thị trường» khung đầu / cuộn / tối | 5 phát hiện chung; phát hiện đã sinh thẻ việc có dòng «→ Việc số N» |
 | 08 / 09 | Tab «Số liệu» | bảng giá, quận, tin có ghi gì (bản 1 giữ nguyên) |
 | 10 | Gói Miễn phí | thấy việc số 1, còn lại khoá |
 | 11–14 | Bốn trạng thái | |
@@ -45,13 +45,16 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 - Chân thẻ độ chắc: «{52} khách có ngân sách, từ 11/10» · «{242} bài khách, tuần 22–28/11» · «chỉ {4} bài khách tuần này: ít số»
 - **mk2.todo.lead** «{5} việc nên làm tuần này cho {12} căn của bạn.» · **mk2.todo.stamp** «Cập nhật 07:00 sáng nay · chỉ bạn thấy»
 
-### Tab «Thị trường» (phát hiện → nên làm)
-- **mk2.mk.lead** «Tuần {22–28/11}: {4} điều đáng biết và việc nên làm theo đó.»
-- **mk2.ins.lease** «Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi» / «{57}% khách nhắc thời hạn thuê, chỉ {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.» / «Nên làm: ghi «thuê tối thiểu N tháng» ngay dòng đầu bài đăng. Bài trả lời sẵn câu khách hỏi nhiều nhất.»
-- **mk2.ins.gap** «Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr» / «Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {39}% khách {2 phòng ngủ} có ngân sách từ {20} tr.» / «Nên làm: căn {2 phòng ngủ} từ {20} tr trở lên nhắm khách ngân sách cao và nêu rõ điểm hơn (view, hồ bơi). Căn quanh {16–17} tr gửi được cho nhiều khách nhất.»
-- **mk2.ins.area** «{Sơn Trà}: nhiều khách, ít tin» / «{63}% khách có nêu khu nhắc tới {Sơn Trà}, nhưng {Sơn Trà} chỉ chiếm {29}% tin đăng.» / «Nên làm: căn {Sơn Trà} đăng lại sớm; tìm thêm nguồn căn {Sơn Trà} từ chủ nhà quen.»
-- **mk2.ins.foreign** «Khách nước ngoài cần câu trả lời khác khách Việt» / «{59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc.» / «Nên làm: bài tiếng Anh ghi sẵn wifi, độ yên tĩnh, bàn làm việc.»
-- **mk2.mk.foot** «Nên làm» là gợi ý suy ra từ số khách hỏi và giá chào, chưa đo được căn làm theo có cho thuê nhanh hơn hay không. Nguồn: bài khách và tin cho thuê trong 19 nhóm Facebook Đà Nẵng.»
+### Tab «Thị trường» (chỉ phát hiện chung; Khanh 10/12 chọn tách: việc làm chỉ ở tab «Nên làm»)
+- **mk2.mk.lead** «Tuần {22–28/11}: {5} điều đáng biết về thị trường cho thuê Đà Nẵng.»
+- **mk2.ins.lease** «Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi» / «{57}% khách nhắc thời hạn thuê, chỉ {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.»
+- **mk2.ins.gap** «Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr» / «Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {39}% khách {2 phòng ngủ} có ngân sách từ {20} tr.»
+- **mk2.ins.area** «{Sơn Trà}: nhiều khách, ít tin» / «{63}% khách có nêu khu nhắc tới {Sơn Trà}, nhưng {Sơn Trà} chỉ chiếm {29}% tin đăng.»
+- **mk2.ins.foreign** «Khách nước ngoài hỏi những thứ tin đăng ít ghi» / «{59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc; chỉ {5,8}% tin ghi wifi.»
+- **mk2.ins.trend** «Khách hỏi về {cọc} nhiều hơn» / «Khách nhắc tới {cọc} tăng từ {6,0}% lên {10,5}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.»
+- **mk2.ins.link** «→ Việc số {N} cho căn của bạn» — chỉ hiện khi phát hiện đó đã sinh thẻ việc ở tab «Nên làm»; không lặp lời khuyên.
+- **mk2.mk.foot** «Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.»
+- Lời nhắc «gợi ý chưa đo được căn làm theo có cho thuê nhanh hơn» chuyển về chân tab «Nên làm» khi code (chưa vẽ trên ảnh 03).
 - **mk2.free** «{4} việc còn lại có trong gói Premium» / «Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.»
 - **mk2.st.empty** «Số hôm qua chưa về» / «Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.»
 
