@@ -1133,7 +1133,68 @@ def get_post(broker_id, listing_id, lang="vi"):
     return {"lang": lang, "text": result["text"], "langs": result["langs"],
             "outdated": result["outdated"],
             "vi_edit_pending": result["vi_edit_pending"],
-            "can_use_as_description": result["can_use_as_description"]}, 200
+            "can_use_as_description": result["can_use_as_description"],
+            "share_files": _postshare_on(broker_id)}, 200
+
+
+def _postshare_on(broker_id):
+    """FBSHARE 11/12: the client only tries the share-with-photos path when the admin switch names this broker."""
+    try:
+        from db import postshare
+        return postshare.enabled_for(broker_id)
+    except Exception:
+        return False
+
+
+def _tg_len(text):
+    """Telegram counts caption/message length in UTF-16 code units."""
+    return len(str(text or "").encode("utf-16-le")) // 2
+
+
+def share_photo_path(url):
+    """FBSHARE 11/12: a signed /api/namedphoto/ URL served on /api/sharephoto/ (same signature, not counted as a download)."""
+    return str(url or "").replace("/api/namedphoto/", "/api/sharephoto/", 1)
+
+
+def prepare_post_share(broker_id, listing_id, lang, bot_token):
+    """POST /api/listing/<id>/post-share-prepared (FBSHARE 11/12): a PreparedInlineMessage of the saved post for
+    Telegram chats. Cover photo with the broker's name bar + the post as caption when it fits 1024; a longer post
+    goes as text only (a photo caption cannot hold it). Returns {id, kind: photo|text}."""
+    from db import postshare
+    from webapp import photo_namebar
+    if not postshare.enabled_for(broker_id):
+        return {"error": "not_enabled"}, 403
+    result = listing_rules.read_post(broker_id, listing_id, lang or "vi")
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    text = (result.get("text") or "").strip()
+    if not text:
+        return {"error": "no_post"}, 400
+    if _tg_len(text) > postshare.MESSAGE_MAX:
+        return {"error": "too_long"}, 400
+    items = photo_namebar.listing_items(broker_id, listing_id, bot_token)
+    # Telegram fetches the photo itself: absolute https URL on the public host (signed, 30 minutes).
+    cover = ("https://" + photo_namebar._host() + share_photo_path(items[0]["url"])) if items else ""
+    rid = f"post-{listing_id}-{int(time.time())}"
+    if cover and _tg_len(text) <= postshare.CAPTION_MAX:
+        inline = {"type": "photo", "id": rid, "photo_url": cover, "thumbnail_url": cover, "caption": text}
+        kind = "photo"
+    else:
+        inline = {"type": "article", "id": rid, "title": text.split("\n", 1)[0][:64] or "TrueNest",
+                  "input_message_content": {"message_text": text}}
+        if cover:
+            inline["thumbnail_url"] = cover
+        kind = "text"
+    prepared, error = _telegram_api("savePreparedInlineMessage", {
+        "user_id": broker_id, "result": inline,
+        "allow_user_chats": True, "allow_bot_chats": False,
+        "allow_group_chats": True, "allow_channel_chats": True,
+    })
+    if error == "missing_token":
+        return {"error": "telegram_unavailable"}, 503
+    if error or not prepared.get("id"):
+        return {"error": "telegram_failed"}, 502
+    return {"id": prepared["id"], "kind": kind, "photos": len(items)}, 200
 
 
 def _parse_add(value):
