@@ -1104,6 +1104,21 @@ def _bill_waiting(debt):
     return bool(rows) and all(r and r.get("bill_sent_at") is not None for r in rows)
 
 
+SHARE_WIDTH, SHARE_QUALITY = 1280, 80
+
+
+def share_jpeg(im):
+    """FBSHARE 11/12 (Khanh: anh nhe de tai nhanh): the named photo scaled to 1280 px wide (bar and text scale with it,
+    same proportion as the 1600 px download), JPEG q80 progressive. Facebook/Zalo recompress anyway."""
+    from PIL import Image
+    import io as _io
+    if im.width > SHARE_WIDTH:
+        im = im.resize((SHARE_WIDTH, max(1, round(im.height * SHARE_WIDTH / im.width))), Image.LANCZOS)
+    buf = _io.BytesIO()
+    im.save(buf, "JPEG", quality=SHARE_QUALITY, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNest"
     sys_version = ""      # PUBLICRATE: the Server header must not name the project or the Python version
@@ -1696,7 +1711,7 @@ class Handler(BaseHTTPRequestHandler):
         if data is None:
             return self._json(502 if name == "photo_unavailable" else 404, {"error": name})
         try:
-            jpeg = photo_namebar.render_jpeg(photo_namebar.open_photo(data), photo_namebar.card_info(payload["u"]))
+            jpeg = share_jpeg(photo_namebar.render(photo_namebar.open_photo(data), photo_namebar.card_info(payload["u"])))
         except Exception:
             log.exception("share photo render failed")
             return self._json(502, {"error": "photo_unavailable"})

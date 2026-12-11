@@ -51,13 +51,15 @@
     /* FBSHARE 11/12 (sau cong tac POSTSHARE_BROKERS, tat mac dinh): Chia se gui kem anh co ten. Khanh 11/12 «khong lam cham app»:
      * anh CHI tai khi cham Chia se (mo man khong tai gi them); may khong co bang chia se kem tep thi khong tai anh nao.
      * Bang chia se phai mo trong luc cham: tai xong ma may tu choi (iOS) thi nhac cham lan nua, lan sau mo ngay vi tep da co. */
-    var shareOn = false, shareFiles = null, shareLoading = false;
+    var shareOn = false, shareFiles = null, shareLoading = false, shareProgress = null;
     function loadShareFiles() {
       shareLoading = true;
       return namedList().then(function (items) {
         var order = (photos || []).map(function (p) { return items.filter(function (x) { return x.id === p.id; })[0]; }).filter(Boolean);
-        return API.namedPhotoFiles(order.length ? order : items, 10);
-      }).then(function (files) { shareLoading = false; shareFiles = files; return files; }, function () { shareLoading = false; shareFiles = null; return []; });
+        /* Khanh 11/12 «không im lặng»: nút Chia sẻ đếm ảnh đã tải. */
+        return API.namedPhotoFiles(order.length ? order : items, 10, function (got, total) { shareProgress = { got: got, total: total }; App.refreshChrome(); });
+      }).then(function (files) { shareLoading = false; shareProgress = null; shareFiles = files; App.refreshChrome(); return files; },
+        function () { shareLoading = false; shareProgress = null; shareFiles = null; App.refreshChrome(); return []; });
     }
     function openShareSheet(files) {
       PF.shareFiles(files, channel === 'facebook' ? '' : text, function (res) {
@@ -130,7 +132,7 @@
         /* Chu chep ngay trong lan cham (Facebook bo chu di kem, Dan la xong). */
         PF.copyText(text);
         if (shareFiles && shareFiles.length && PF.canShareFiles(shareFiles)) { openShareSheet(shareFiles); return; }
-        UI.toast(T('Đang chuẩn bị ảnh…'));
+        shareProgress = { got: 0, total: Math.min(photos.length, 10) }; App.refreshChrome();
         loadShareFiles().then(function (files) {
           if (files.length && PF.canShareFiles(files)) openShareSheet(files);
           else copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
@@ -271,7 +273,7 @@
         if (!loadedPost) return {};
         if (!text) return { main: { text: T('Tạo bài đăng'), onClick: generate, disabled: busy, loading: busy } };
         /* Mau T6 (bo mau duyet 23/11): nut day = Sao chep bai dang + Chia se; Sua bai nam o dau khung Xem truoc. */
-        return { main: { text: T('Sao chép bài đăng'), onClick: function () { copyOut(text, T('Đã sao chép')); } }, secondary: { text: T('Chia sẻ'), onClick: share } };
+        return { main: { text: T('Sao chép bài đăng'), onClick: function () { copyOut(text, T('Đã sao chép')); } }, secondary: { text: shareProgress ? T('Đang tải ảnh {got}/{n}…', { got: shareProgress.got, n: shareProgress.total }) : T('Chia sẻ'), onClick: share, loading: !!shareProgress } };
       }
     };
   });

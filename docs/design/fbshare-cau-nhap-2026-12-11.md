@@ -16,7 +16,7 @@ Nút **Chia sẻ** ở màn Bài đăng (`/listings/:id/post`):
 | Nhóm Telegram (Telegram 8.0+) | Máy chủ lưu sẵn một tin: ảnh bìa có tên + chữ bài làm chú thích; Telegram mở hộp chọn chat (cả nhóm, kênh). Bài dài hơn 1024 ký tự: tin chỉ có chữ | Telegram cũ: như cũ (`t.me/share/url`, chỉ chữ) |
 
 Khanh 11/12 «không làm chậm app»: mở màn không tải ảnh nào. Ảnh chỉ tải khi chạm Chia sẻ, và chỉ trên máy có bảng chia sẻ kèm tệp.
-Tải xong thì mở bảng ngay; máy nào đòi bảng mở trong đúng lần chạm (iOS) thì hiện «Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa», lần chạm sau mở ngay.
+Trong lúc tải, nút Chia sẻ đổi thành «Đang tải ảnh 3/10…» (không im lặng). Tải xong thì mở bảng ngay; máy nào đòi bảng mở trong đúng lần chạm (iOS) thì hiện «Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa», lần chạm sau mở ngay.
 
 ## 2. Câu chữ mới — chờ Khanh duyệt nguyên văn
 
@@ -27,7 +27,7 @@ Tải xong thì mở bảng ngay; máy nào đòi bảng mở trong đúng lần
 | F3 | Chú thích cuối màn (chỉ khi công tắc bật) | Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời. | The first photo is the cover. Share sends the named photos too; if your phone cannot, the text is copied: download the photos above and add them. Tap Edit post to change the wording. |
 | F4 | Tên công tắc Quản trị | Chia sẻ bài đăng kèm ảnh | (chỉ Quản trị, tiếng Việt) |
 | F5 | Giải thích công tắc | Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy. | (chỉ Quản trị) |
-| F6 | Báo khi đang tải ảnh sau lần chạm | Đang chuẩn bị ảnh… | Preparing photos… |
+| F6 | Chữ trên nút Chia sẻ trong lúc tải (đếm lên theo từng ảnh, có vòng quay) | Đang tải ảnh {got}/{n}… | Loading photos {got}/{n}… |
 | F7 | Báo khi máy đòi chạm lại | Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa | Photos are ready, tap Share again |
 
 Câu dùng lại đã có: «Đang chuẩn bị tin để gửi…» (thêm bản Anh «Preparing the message…»), «Đã gửi», «Chưa gửi», «Đã sao chép»,
@@ -96,3 +96,9 @@ Máy chủ thật trong máy, DB tạm, 1 căn 6 ảnh, Chromium 390px. API đo 
 Lần 1 của «bật» có GET căn p95 192 ms, nhưng code GET căn không đổi; đo lại thì còn 79,5 ms, nên đó là nhiễu do máy tải nặng.
 Không chỉ số nào vượt ngưỡng «p95 tăng hơn 15% và hơn 50 ms». Mở màn không tải ảnh nào; ảnh chỉ tải khi chạm Chia sẻ.
 Script đo: `scripts/fbshare_perf.py <repo> <nhãn> [on]`.
+
+### Ảnh chia sẻ nhẹ hơn (Khanh 11/12 «Làm vậy đi»)
+
+Ảnh cho bảng chia sẻ và Telegram: rộng 1280 px (dải tên co theo cùng tỉ lệ), JPEG chất lượng 80. Ảnh «Tải ảnh» vẫn 1600 px như cũ.
+Đo cùng máy, 6 ảnh, 5 vòng: mỗi ảnh 350 KB (tối đa 453) → **168 KB (tối đa 222)**; máy chủ vẽ 6 ảnh song song 330 → 574 ms
+(máy đang tải nặng, chênh có thể có nhiễu). Ước (chưa đo trên điện thoại): 10 ảnh 3,5 MB → 1,7 MB, 4G tốt ~0,8–1 giây, 4G yếu ~3 giây.

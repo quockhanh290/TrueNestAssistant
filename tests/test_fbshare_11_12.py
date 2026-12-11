@@ -158,6 +158,17 @@ class TestShareNotCounted(_PostCase):
         self.assertEqual(st, 200)
         self.assertEqual(sum(r["downloads"] for r in namebar.download_counts(days=30)), 1)
 
+    def test_sharephoto_is_1280_wide_and_lighter_than_download(self):
+        import io
+        from PIL import Image
+        st, data = self.req("GET", f"/api/listing/{self.lid}/named-photos")
+        url = data["items"][0]["url"]
+        st, share = self._get_raw(url.replace("/api/namedphoto/", "/api/sharephoto/"))
+        st, full = self._get_raw(url)
+        self.assertEqual(Image.open(io.BytesIO(share)).width, 1280)
+        self.assertEqual(Image.open(io.BytesIO(full)).width, 1600)
+        self.assertLess(len(share), len(full))
+
     def test_sharephoto_bad_signature_404(self):
         st, _ = self._get_raw("/api/sharephoto/abc.def")
         self.assertEqual(st, 404)
@@ -205,6 +216,9 @@ class TestMiniAppWiring(unittest.TestCase):
         self.assertNotIn("namedPhotoFiles", post[:share_at].split("function loadShareFiles")[0])
         pf = _read("webapp/static/v2/platform.js")
         self.assertIn("'notallowed'", pf)
+        # khong im lang: nut Chia se dem anh trong luc tai
+        self.assertIn("T('Đang tải ảnh {got}/{n}…'", post)
+        self.assertIn("loading: !!shareProgress", post)
 
     def test_api_files_capped_and_prepared_keyed(self):
         api = _read("webapp/static/v2/api2.js")

@@ -2630,7 +2630,7 @@ EN.update({
     'Tải ảnh {n}': 'Download photo {n}',
     # FBSHARE 11/12: chia sẻ bài đăng kèm ảnh (câu nháp, chờ Khanh duyệt: docs/design/fbshare-cau-nhap-2026-12-11.md)
     'Đang chuẩn bị tin để gửi…': 'Preparing the message…',
-    'Đang chuẩn bị ảnh…': 'Preparing photos…',
+    'Đang tải ảnh {got}/{n}…': 'Loading photos {got}/{n}…',
     'Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa': 'Photos are ready, tap Share again',
     'Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền': 'Post text copied, paste it if the app did not fill it in',
     'Bài dài quá chú thích ảnh của Telegram, tin gửi chỉ có chữ': 'The post is longer than a Telegram photo caption, so it goes as text only',
