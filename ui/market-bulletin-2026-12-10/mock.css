@@ -138,3 +138,20 @@ table.t td.n{color:var(--b-ink-3);font-size:12px}
 .lv .tr{height:8px;border-radius:4px;background:var(--b-surface-2);position:relative;overflow:hidden}
 .lv .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc-purple);border-radius:4px}
 .lv .p{text-align:right}
+/* biểu đồ đối xứng: tin cho thuê (trên) / khách (dưới) */
+.pair2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.pair2 div{display:flex;flex-direction:column}
+.pair2 .k2{font-size:12px;line-height:16px;color:var(--b-ink-2);display:flex;align-items:center;gap:6px}
+.pair2 .k2 i{width:10px;height:10px;border-radius:3px;background:var(--acc-blue)}
+.pair2 .k2 i.o{background:var(--acc-orange)}
+.pair2 .num{font-size:28px;line-height:34px}
+.pair2 small{font-size:12px;color:var(--b-ink-3)}
+svg.mirror{display:block;width:100%;height:auto;margin-top:4px}
+svg.mirror .bs{fill:var(--acc-blue)} svg.mirror .bd{fill:var(--acc-orange)}
+svg.mirror .ax{stroke:var(--b-line);stroke-width:1}
+svg.mirror .md{stroke:var(--b-ink);stroke-width:1.5;stroke-dasharray:3 3}
+svg.mirror text{font:500 10px 'Be Vietnam Pro',sans-serif;fill:var(--b-ink-3)}
+svg.mirror text.v{font:600 11px 'Be Vietnam Pro',sans-serif;fill:var(--b-ink)}
+svg.mirror .hl{fill:var(--b-ink);opacity:.06}
+.tip{position:absolute;background:var(--b-ink);color:var(--b-bg);font-size:12px;line-height:16px;border-radius:8px;padding:6px 8px;white-space:nowrap;box-shadow:var(--b-shadow)}
+.tip b{font-weight:600}

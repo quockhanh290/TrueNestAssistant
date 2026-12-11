@@ -100,6 +100,21 @@ def supply(radar):
     }
 
 
+EDGES = [6 + 2 * i for i in range(18)]  # 6, 8, ..., 40 (triệu); thêm ô «< 6» và «≥ 40»
+
+
+def hist(xs):
+    """Phần trăm theo ô giá rộng 2 tr: [<6, 6–8, ..., 38–40, ≥40]."""
+    c = [0] * (len(EDGES) + 1)
+    for x in xs:
+        i = 0
+        while i < len(EDGES) and x >= EDGES[i]:
+            i += 1
+        c[i] += 1
+    n = len(xs) or 1
+    return [round(100 * v / n, 1) for v in c]
+
+
 def supply_grid(radar):
     """Giá chào căn hộ/studio 30 ngày tới D theo quận × số phòng (p25, trung vị, p75)."""
     p = M.ro(os.path.join(radar, "supply.db"))
@@ -115,7 +130,7 @@ def supply_grid(radar):
         for dd in (DIST_VI.get(dist, dist), "Tất cả"):
             g[f"{dd}|{k}"].append(pr / 1e6)
     q = lambda xs, f: round(M.quant(xs, f), 1)
-    return {"from": d0, "to": D.isoformat(), "cells": {k: {"n": len(v), "p25": q(v, .25), "median": med(v), "p75": q(v, .75)} for k, v in g.items()}}
+    return {"from": d0, "to": D.isoformat(), "edges": EDGES, "cells": {k: {"n": len(v), "p25": q(v, .25), "median": med(v), "p75": q(v, .75), "hist": hist(v)} for k, v in g.items()}}
 
 
 def demand(radar):
@@ -231,7 +246,7 @@ def actions(radar, pulse_db=None):
         for g in ("studio", "1", "2", "3+"):
             xs = [r["bud"] for r in per if (r["g"] == g or (g == "3+" and r["g"] == "3+")) and dist in r["dist"] and r["bud"]]
             nall = sum(1 for r in per if r["g"] == g and dist in r["dist"])
-            grid_d[f"{dist}|{g}"] = {"n": nall, "n_budget": len(xs), "median": med(xs),
+            grid_d[f"{dist}|{g}"] = {"n": nall, "n_budget": len(xs), "median": med(xs), "hist": hist(xs),
                                      "ge": {str(t): M.pct(sum(1 for x in xs if x >= t), len(xs)) for t in LEVELS} if xs else {}}
     allg = {}
     for g in ("studio", "1", "2", "3+"):

@@ -376,31 +376,66 @@ BOT_WEEK2 = ("<p><b>📈 Tuần 22–28/11: 5 việc nên làm</b></p>"
 # ---------------------------------------------------------------- tab Số liệu: phương án A «Tra giá», phương án B «Số liệu tuần»
 SG = D["supply_grid"]["cells"]
 DG = AC["demand_grid"]
-assert SG["Sơn Trà|2"] == {"n": 1358, "p25": 15.0, "median": 20.0, "p75": 25.0}
+assert {k: SG["Sơn Trà|2"][k] for k in ("n", "p25", "median", "p75")} == {"n": 1358, "p25": 15.0, "median": 20.0, "p75": 25.0}
 assert (DG["Sơn Trà|2"]["n"], DG["Sơn Trà|2"]["n_budget"], DG["Sơn Trà|2"]["median"]) == (73, 52, 16.0)
 DISTS = ["Sơn Trà", "Ngũ Hành Sơn", "Hải Châu", "Thanh Khê", "Cẩm Lệ", "Liên Chiểu"]
 
 
+BIN4 = [("< 8", [0, 1], 4, 8), ("8–12", [2, 3], 8, 12), ("12–16", [4, 5], 12, 16), ("16–20", [6, 7], 16, 20), ("20–24", [8, 9], 20, 24),
+        ("24–28", [10, 11], 24, 28), ("28–32", [12, 13], 28, 32), ("32–36", [14, 15], 32, 36), ("36–40", [16, 17], 36, 40), ("≥ 40", [18], 40, 44)]
+
+
+def mirror(sh, dh, smed, dmed, tip_bin=4):
+    """Biểu đồ đối xứng: % tin theo mức giá chào (trên trục) và % khách theo ngân sách (dưới trục), cùng một trục giá.
+    Hai chuỗi chuẩn hoá về % của chính nó để so hình dạng (số tin và số khách chênh nhau nhiều)."""
+    S = [sum(sh[i] for i in ix) for _, ix, _, _ in BIN4]
+    Dm = [sum(dh[i] for i in ix) for _, ix, _, _ in BIN4]
+    W, L, R, mid = 340, 6, 6, 116
+    H = 2 * mid + 10
+    bw = (W - L - R) / len(BIN4)
+    top = max(S + Dm)
+    h = lambda v: (mid - 22) * v / top
+    xv = lambda v: L + bw * (min(max(v, 4), 44) - 4) / 4
+    g = []
+    tb = BIN4[tip_bin]
+    for i, (lab, _, lo, hi) in enumerate(BIN4):
+        x = L + bw * i + 1
+        w = bw - 2
+        hs, hd = h(S[i]), h(Dm[i])
+        if hs > 0:
+            g.append(f'<path class="bs" d="M{x:.1f},{mid - 1} v{-(hs - 4):.1f} q0,-4 4,-4 h{w - 8:.1f} q4,0 4,4 v{hs - 4:.1f} z"/>' if hs > 4 else
+                     f'<rect class="bs" x="{x:.1f}" y="{mid - 1 - hs:.1f}" width="{w:.1f}" height="{hs:.1f}"/>')
+        if hd > 0:
+            g.append(f'<path class="bd" d="M{x:.1f},{mid + 13} v{hd - 4:.1f} q0,4 4,4 h{w - 8:.1f} q4,0 4,-4 v{-(hd - 4):.1f} z"/>' if hd > 4 else
+                     f'<rect class="bd" x="{x:.1f}" y="{mid + 13:.1f}" width="{w:.1f}" height="{hd:.1f}"/>')
+        if 0 < i:
+            g.append(f'<text x="{L + bw * i:.1f}" y="{mid + 10}" text-anchor="middle">{lo}</text>')
+    g.append(f'<line class="ax" x1="{L}" x2="{W - R}" y1="{mid - 1}" y2="{mid - 1}"/><line class="ax" x1="{L}" x2="{W - R}" y1="{mid + 13}" y2="{mid + 13}"/>')
+    xs_, xd_ = xv(smed), xv(dmed)
+    g.append(f'<line class="md" x1="{xs_:.1f}" x2="{xs_:.1f}" y1="16" y2="{mid - 1}"/><text class="v" x="{xs_ + 4:.1f}" y="12">Giá chào {tr(smed)} tr</text>')
+    g.append(f'<line class="md" x1="{xd_:.1f}" x2="{xd_:.1f}" y1="{mid + 13}" y2="{H - 2}"/><text class="v" x="{xd_ - 4:.1f}" y="{H - 1}" text-anchor="end">Khách {tr(dmed)} tr</text>')
+    tip = (f'<div class="tip" style="left:{(L + bw * tip_bin + bw / 2) / W * 100 - 30:.0f}%;top:-34px"><b>{tb[0]} tr</b> · {r(S[tip_bin])} tin · {r(Dm[tip_bin])} khách</div>')
+    return (f'<div style="position:relative;margin-top:34px">{tip}<svg class="mirror" viewBox="0 0 {W} {H}" role="img" '
+            f'aria-label="Phân bố giá chào và ngân sách khách theo mức giá">{"".join(g)}</svg></div>')
+
+
 def lookup_top(dist="Sơn Trà", g="2"):
     sc, dc = SG[f"{dist}|{g}"], DG[f"{dist}|{g}"]
-    lo, hi = 5, 40
-    x = lambda v: 100 * (v - lo) / (hi - lo)
     chips_d = "".join(f'<b class="{"on" if d == dist else ""}">{d}</b>' for d in DISTS)
     chips_g = "".join(f'<b class="{"on" if k == g else ""}">{n}</b>' for k, n in (("studio", "Studio"), ("1", "1 PN"), ("2", "2 PN"), ("3+", "3 PN+")))
     levels = [14, 16, 18, 20, 22, 25]
-    lv = "".join(f'<div class="lv{" me" if L == sc["median"] else ""}"><span class="num">{L} tr</span><span class="tr"><i style="width:{dc["ge"][str(L)]:.0f}%"></i></span>'
+    lv = "".join(f'<div class="lv"><span class="num">{L} tr</span><span class="tr"><i style="width:{dc["ge"][str(L)]:.0f}%"></i></span>'
                  f'<span class="p num">{r(dc["ge"][str(L)])}</span></div>' for L in levels)
     return (head(2) +
             '<div class="lbl">Quận</div><div class="chips">' + chips_d + '</div>'
             '<div class="lbl">Số phòng ngủ</div><div class="chips">' + chips_g + '</div>'
-            '<div class="sec">Giá chào căn hộ, 30 ngày</div><div class="card" style="padding:12px 14px">'
-            f'<div class="big"><span class="num">{tr(sc["median"])} tr</span><span class="sub" style="margin:0">trung vị · {vn(sc["n"])} tin</span></div>'
-            f'<div class="rng"><i style="left:{x(sc["p25"]):.0f}%;right:{100 - x(sc["p75"]):.0f}%"></i><u style="left:{x(sc["median"]):.0f}%"></u><s style="left:{x(dc["median"]):.0f}%"></s></div>'
-            f'<div class="rl"><span>{lo} tr</span><span>Phần lớn tin: {tr(sc["p25"])}–{tr(sc["p75"])} tr</span><span>{hi} tr</span></div>'
-            '<div class="legend"><span><i></i>Giá chào trung vị</span><span><i class="o"></i>Khách chịu trả trung vị</span></div></div>'
-            '<div class="sec">Khách tìm loại căn này</div><div class="card" style="padding:12px 14px">'
-            f'<div class="big"><span class="num">{tr(dc["median"])} tr</span><span class="sub" style="margin:0">khách chịu trả trung vị · {dc["n_budget"]} khách</span></div>'
-            '<p class="k" style="margin:10px 0 4px">Đặt giá này thì bao nhiêu % khách đủ ngân sách:</p>' + lv + '</div>')
+            '<div class="sec">Giá chào và khách chịu trả</div><div class="card" style="padding:12px 14px">'
+            '<div class="pair2">'
+            f'<div><span class="k2"><i></i>Giá chào trung vị</span><span class="num">{tr(sc["median"])} tr</span><small>{vn(sc["n"])} tin · 30 ngày</small></div>'
+            f'<div><span class="k2"><i class="o"></i>Khách chịu trả trung vị</span><span class="num">{tr(dc["median"])} tr</span><small>{dc["n_budget"]} khách ghi ngân sách</small></div>'
+            '</div>' + mirror(sc["hist"], dc["hist"], sc["median"], dc["median"]) +
+            '<p class="foot" style="margin:6px 0 0">Trục giữa: mức giá (triệu, mỗi cột 4 tr). Trên trục: % tin theo giá chào. Dưới trục: % khách theo ngân sách. Chạm một cột để xem số.</p></div>'
+            '<div class="sec">Đặt giá này thì bao nhiêu % khách đủ ngân sách</div><div class="card" style="padding:8px 14px">' + lv + '</div>')
 
 
 def lookup_more(g="2"):
