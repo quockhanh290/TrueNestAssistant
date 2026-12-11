@@ -66,15 +66,12 @@
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
+    TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ % cũ.',
     TRUENEST_FEE_WINDOW_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PREMIUM_PRICE_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu, chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
     DEBT_GRACE_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
-  };
-  var FIELD_NOTE = {
-    TRUENEST_FEE_RATE: 'Đổi % chỉ áp cho deal ghi sau khi lưu. Deal đã ghi giữ % cũ.'
   };
   var SAVED ='Đã lưu. Bot dùng giá trị mới trong vài giây.';
   var TIERS = { free: 'Miễn phí', premium: 'Premium' };
@@ -374,7 +371,6 @@
           ' value="' + esc(shown == null ? '' : shown) + '"' + (it.type === 'text' ? ' maxlength="' + (it.max_len || 200) + '"' : '') + ' data-input>' +
           (numeric && it.unit_vi ? '<em>' + esc(it.unit_vi) + '</em>' : '') + '</span></label>';
       }
-      if (FIELD_NOTE[it.key]) h += '<p class="v3-adm-help">' + esc(FIELD_NOTE[it.key]) + '</p>';
       var range = '';
       if (numeric && it.min != null && it.max != null) {
         var sc = it.scale || 1;
