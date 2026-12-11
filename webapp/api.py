@@ -1079,7 +1079,9 @@ def create_listing(broker_id, data):
 def _debt_overdue_response(broker_id, result):
     """DEBTGATE: the publish gate refused; the draft is kept and the body says why (HTTP 402 at the caller)."""
     from account import debt_text
+    from db.deals import debt_grace_days
     return {"error": "debt_overdue", "listing_id": result["listing_id"], "debt": result.get("debt"),
+            "grace_days": debt_grace_days(),
             "error_vi": debt_text.c1_text(broker_id, result["debt"])}
 
 
@@ -1148,7 +1150,68 @@ def get_post(broker_id, listing_id, lang="vi"):
     return {"lang": lang, "text": result["text"], "langs": result["langs"],
             "outdated": result["outdated"],
             "vi_edit_pending": result["vi_edit_pending"],
-            "can_use_as_description": result["can_use_as_description"]}, 200
+            "can_use_as_description": result["can_use_as_description"],
+            "share_files": _postshare_on(broker_id)}, 200
+
+
+def _postshare_on(broker_id):
+    """FBSHARE 11/12: the client only tries the share-with-photos path when the admin switch names this broker."""
+    try:
+        from db import postshare
+        return postshare.enabled_for(broker_id)
+    except Exception:
+        return False
+
+
+def _tg_len(text):
+    """Telegram counts caption/message length in UTF-16 code units."""
+    return len(str(text or "").encode("utf-16-le")) // 2
+
+
+def share_photo_path(url):
+    """FBSHARE 11/12: a signed /api/namedphoto/ URL served on /api/sharephoto/ (same signature, not counted as a download)."""
+    return str(url or "").replace("/api/namedphoto/", "/api/sharephoto/", 1)
+
+
+def prepare_post_share(broker_id, listing_id, lang, bot_token):
+    """POST /api/listing/<id>/post-share-prepared (FBSHARE 11/12): a PreparedInlineMessage of the saved post for
+    Telegram chats. Cover photo with the broker's name bar + the post as caption when it fits 1024; a longer post
+    goes as text only (a photo caption cannot hold it). Returns {id, kind: photo|text}."""
+    from db import postshare
+    from webapp import photo_namebar
+    if not postshare.enabled_for(broker_id):
+        return {"error": "not_enabled"}, 403
+    result = listing_rules.read_post(broker_id, listing_id, lang or "vi")
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    text = (result.get("text") or "").strip()
+    if not text:
+        return {"error": "no_post"}, 400
+    if _tg_len(text) > postshare.MESSAGE_MAX:
+        return {"error": "too_long"}, 400
+    items = photo_namebar.listing_items(broker_id, listing_id, bot_token)
+    # Telegram fetches the photo itself: absolute https URL on the public host (signed, 30 minutes).
+    cover = ("https://" + photo_namebar._host() + share_photo_path(items[0]["url"])) if items else ""
+    rid = f"post-{listing_id}-{int(time.time())}"
+    if cover and _tg_len(text) <= postshare.CAPTION_MAX:
+        inline = {"type": "photo", "id": rid, "photo_url": cover, "thumbnail_url": cover, "caption": text}
+        kind = "photo"
+    else:
+        inline = {"type": "article", "id": rid, "title": text.split("\n", 1)[0][:64] or "TrueNest",
+                  "input_message_content": {"message_text": text}}
+        if cover:
+            inline["thumbnail_url"] = cover
+        kind = "text"
+    prepared, error = _telegram_api("savePreparedInlineMessage", {
+        "user_id": broker_id, "result": inline,
+        "allow_user_chats": True, "allow_bot_chats": False,
+        "allow_group_chats": True, "allow_channel_chats": True,
+    })
+    if error == "missing_token":
+        return {"error": "telegram_unavailable"}, 503
+    if error or not prepared.get("id"):
+        return {"error": "telegram_failed"}, 502
+    return {"id": prepared["id"], "kind": kind, "photos": len(items)}, 200
 
 
 def _parse_add(value):
@@ -1198,14 +1261,32 @@ def confirm_listing_description(broker_id, listing_id, body):
     return {"error": "conflict", "description": result.get("description", "")}, 409
 
 def get_post_settings(broker_id):
-    return {"settings": db.get_post_settings(broker_id)}, 200
+    from webapp import photo_namebar
+    return {"settings": db.get_post_settings(broker_id), "namebar": photo_namebar.settings_extra(broker_id)}, 200
 
 def put_post_settings(broker_id, values):
     from listings.post_template import FieldError
+    # NAMEBAR 11/12: only plans with "namebar_nobrand" may turn the TrueNest block off; nothing is saved otherwise.
+    if isinstance(values, dict) and values.get("photo_namebar_brand") is False:
+        from db import gate
+        refusal = gate.feature_refusal(broker_id, "namebar_nobrand")
+        if refusal:
+            return {"error": "tier_required", "error_vi": refusal["text_vi"], "feature": refusal["feature"],
+                    "required_tier": refusal["required_tier"]}, 402
     try:
         return {"settings": db.update_post_settings(broker_id, values)}, 200
     except FieldError as exc:
         return {"error": "invalid_post_settings", "error_vi": exc.reason}, 400
+
+
+def get_named_photos(broker_id, listing_id, bot_token):
+    """GET /api/listing/<id>/named-photos (NAMEBAR 11/12): one signed 30-minute URL per photo."""
+    from webapp import photo_namebar
+    if not listing_rules.usable_listing(broker_id, listing_id):
+        return {"error": "not_found"}, 404
+    info = photo_namebar.card_info(broker_id)
+    return {"items": photo_namebar.listing_items(broker_id, listing_id, bot_token),
+            "style": info["style"], "brand": info["brand"]}, 200
 
 
 def put_post(broker_id, listing_id, lang, text):
@@ -2497,13 +2578,14 @@ def get_pay(broker_id):
         deals.append({
             "id": deal["id"], "label": fee_bill._deal_label(deal), "fee_vnd": int(deal_fee_vnd(deal)),
             "closed_at": closed, "closed_label": vntime.fmt(closed, "%d/%m") if closed else "",
-            "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
+            "overdue_days": max(0, int((now - float(closed)) // 86400) - db.deals.debt_grace_days()) if closed else 0,
             "bill_sent": deal.get("bill_sent_at") is not None})
     state = "none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"
     if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals if not d["bill_sent"]}):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
+            "grace_days": db.deals.debt_grace_days(),
             "blocking": bool(debt["overdue_count"]), "state": state, "transfer": _pay_transfer_info(broker_id), "enforced": fee_enforced()}, 200
 
 

@@ -138,7 +138,7 @@ def test_english_page_uses_the_new_english_sentences(app, keys):
     _three_homes(app.world)
     slug = open_page(app, P)
     raw = app.m(slug, "lang=en")[2]
-    assert "Each circle is the approximate area of one home" in raw
+    assert "Approximate location, based on the listing details." in raw
     assert "Each number is one home" in raw
     assert "Each circle is an area, not a home" not in raw
 
@@ -219,18 +219,21 @@ def _node(js):
 
 
 @pytest.mark.timeout(60)
-def test_cluster_groups_near_points_when_zoomed_out_and_splits_them_when_zoomed_in():
+def test_seeds_group_overlapping_circles_and_split_far_homes_only_when_zoomed_in():
+    """Khanh 10/12: one kind of mark (a circle); circles that overlap are one circle with a count, at every zoom (homes of one
+    ward share the same 1 km area, splitting them only stacks identical circles); homes 3 km apart merge only when zoomed out."""
     src = (STATIC / "m" / "m-cluster.js").read_text(encoding="utf-8")
     js = ("global.window = global; " + src + "; const C = window.MMapCluster;"
-          "const pts = [{lat:16.0600,lng:108.2200},{lat:16.0610,lng:108.2210},{lat:16.0620,lng:108.2195},{lat:16.1500,lng:108.3500}];"
-          "const sizes = z => C.cluster(pts, z).map(c => c.members.length).sort();"
-          "process.stdout.write(JSON.stringify({z10: sizes(10), z12: sizes(12), z15: sizes(15), zero: C.cluster([], 10).length,"
-          "all: C.cluster(pts, 10).flatMap(c => c.members).sort()}))")
+          "const pts = [{lat:16.0600,lng:108.2200,r:1000},{lat:16.0610,lng:108.2210,r:1000},{lat:16.0620,lng:108.2195,r:1000},"
+          "{lat:16.0600,lng:108.2480,r:500}];"
+          "const sizes = z => C.seeds(pts, z).map(c => c.members.length).sort();"
+          "process.stdout.write(JSON.stringify({z9: sizes(9), z12: sizes(12), z17: sizes(17), zero: C.seeds([], 10).length,"
+          "all: C.seeds(pts, 12).flatMap(c => c.members).sort(), cell: 'cluster' in C}))")
     out = _node(js)
-    assert out["z10"] == [1, 3], "three close homes are one cluster of 3 at zoom 10, the far one stays alone"
-    assert out["z15"] == [1, 1, 1, 1], "from zoom 15 on, every home has its own circle"
-    assert sum(out["z12"]) == 4 and out["zero"] == 0
-    assert out["all"] == [0, 1, 2, 3], "every home is in exactly one cluster"
+    assert out["z9"] == [4], "zoomed far out, everything near is one circle"
+    assert out["z12"] == [1, 3] and out["z17"] == [1, 3], "the same-ward circles stay one group; the home 3 km away is alone"
+    assert out["zero"] == 0 and out["all"] == [0, 1, 2, 3], "every home is in exactly one group"
+    assert out["cell"] is False, "the grid-cell clustering is gone (it split close homes at random)"
 
 
 # ------------------------------------------------------------------ colours and layers
@@ -360,7 +363,7 @@ STUB = r"""
   GMap.prototype.getZoom = function () { return zoom; };
   GMap.prototype.setZoom = function (z) { zoom = z; this.fire('zoom_changed'); };
   GMap.prototype.fitBounds = function () {};
-  function Circle(o) { Obj.call(this, o); this.map = null; circles.push(this); }
+  function Circle(o) { Obj.call(this, o); this.map = (o && o.map) || null; circles.push(this); }
   Circle.prototype = Object.create(Obj.prototype);
   Circle.prototype.getBounds = function () { return new Bounds(); };
   function Marker(o) { Obj.call(this, o); this.map = o.map; markers.push(this); }
@@ -374,7 +377,7 @@ STUB = r"""
 
 
 @pytest.mark.timeout(120)
-def test_dynamic_map_with_a_stub_circles_cards_clusters_and_gestures(app, keys):
+def test_dynamic_map_with_a_stub_group_circle_list_below_and_gestures(app, keys):
     sync = pytest.importorskip("playwright.sync_api")
     _three_homes(app.world)
     slug = open_page(app, P)
@@ -400,22 +403,40 @@ def test_dynamic_map_with_a_stub_circles_cards_clusters_and_gestures(app, keys):
         page.click('[data-tab="map"]')
         page.wait_for_function("document.querySelector('[data-gmap]').getAttribute('data-state') === 'js'", timeout=15000)
         assert page.evaluate("window.__gestures") == "cooperative", "one finger keeps scrolling the page"
-        assert page.evaluate("window.__stub.circles.length") == 3 and page.evaluate("document.querySelectorAll('.kb-pin').length") == 0
-        assert page.evaluate("window.__stub.circles.every(c => c.o.radius === 1000)")
-        page.evaluate("window.__gmap.setZoom(16)")
-        assert page.evaluate("window.__stub.circles.filter(c => c.map).length") == 3, "zoomed in: three circles, no cluster"
-        page.evaluate("window.__stub.circles[0].fire('click')")
-        card = page.evaluate("(() => { const c = document.querySelector('.kb-card'); const a = c.querySelector('a');"
-                             " return {hidden: c.hidden, href: a.getAttribute('href'), text: a.textContent}; })()")
-        assert card["hidden"] is False and card["href"].startswith("/m/%s/L" % slug) and "12" in card["text"], card
-        page.click(".kb-card__x")
-        assert page.evaluate("document.querySelector('.kb-card').hidden") is True
-        page.evaluate("window.__gmap.setZoom(8)")
+        assert page.evaluate("window.__stub.circles.slice(0, 3).every(c => c.o.radius === 1000)")
+        assert page.evaluate("document.querySelectorAll('.kb-pin, .kb-card').length") == 0, "no pins, no floating card"
+        page.wait_for_function("window.__stub.markers.some(m => m.map)", timeout=3000)
+        # two homes in An Hai share one 1 km circle at every zoom; Hai Chau (about 2.5 km away) joins them only far out
+        # Khanh 11/12: every circle carries a number, a lone home shows «1»
+        for z, want in ((8, {"m": ["3"], "homes": 0, "group": 1}), (12, {"m": ["1", "2"], "homes": 1, "group": 1}),
+                        (16, {"m": ["1", "2"], "homes": 1, "group": 1})):
+            page.evaluate("window.__gmap.setZoom(%d)" % z)
+            out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text).sort(),"
+                                " homes: window.__stub.circles.slice(0, 3).filter(c => c.map).length,"
+                                " group: window.__stub.circles.slice(3).filter(c => c.map).length})")
+            assert out == want, (z, out)
+        assert page.evaluate("document.querySelector('.kb-gm__picked').hidden") is True
+        page.evaluate("window.__stub.markers.filter(m => m.map && m.o.label.text === '2')[0].fire('click')")
+        got = page.evaluate("(() => { const b = document.querySelector('.kb-gm__picked');"
+                            " return {hidden: b.hidden, head: b.querySelector('.kb-gm__ph').textContent,"
+                            " hrefs: [...b.querySelectorAll('.kb-gm__lst a[href]')].map(a => a.getAttribute('href'))}; })()")
+        assert got["hidden"] is False and "2" in got["head"], got
+        assert len(got["hrefs"]) == 2 and all(h.startswith("/m/%s/L" % slug) for h in got["hrefs"]), got
+        page.evaluate("window.__stub.circles.slice(0, 3).filter(c => c.map)[0].fire('click')")
+        one = page.evaluate("document.querySelectorAll('.kb-gm__picked .kb-gm__lst a[href]').length")
+        assert one == 1, "a single circle lists its one home below the map"
+        page.click(".kb-gm__x")
+        assert page.evaluate("document.querySelector('.kb-gm__picked').hidden") is True
+        # Khanh 11/12: the map tab has the list's filters (same state); a chip keeps only that area's circles
+        assert page.evaluate("document.querySelectorAll('.m-mapbar [data-search], .m-mapbar [data-filter]').length") == 2
+        assert page.evaluate("document.querySelectorAll('.m-mapbar [data-view-grid]').length") == 0
+        page.click(".m-mapbar .v3-chip[data-area='Hải Châu']")
         out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text),"
-                            " c: window.__stub.circles.filter(c => c.map).length})")
-        assert out == {"m": ["3"], "c": 0}, out
-        page.evaluate("window.__stub.markers.filter(m => m.map)[0].fire('click')")
-        page.wait_for_function("window.__gmap.getZoom() >= 10", timeout=3000)
+                            " homes: window.__stub.circles.slice(0, 3).filter(c => c.map).length,"
+                            " list: [...document.querySelectorAll('[data-list-panel] .v3-chip.is-on')].map(c => c.dataset.area)})")
+        assert out == {"m": ["1"], "homes": 1, "list": ["Hải Châu"]}, out
+        assert page.evaluate("document.querySelector('[data-map]').hasAttribute('data-live')"), "live map hides the area list"
+
         browser.close()
 
 

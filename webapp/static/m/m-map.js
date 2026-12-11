@@ -1,6 +1,7 @@
 /* MMAP 10/12/2026 (Khanh chon phuong an B): ban do Google Maps JS keo-phong cho tab Ban do cua trang /m/<ten>.
  * Chi duoc nap khi bam tab (m.js nap sau khi may chu cho phep va google.maps da san sang). Moi can mot vong tron ban kinh cap phuong
- * (D34: khong lo duong, toa, so nha); thu nho thi gom cum (m-cluster.js); cham vong -> the nho, cham the -> chi tiet can; cham cum -> phong vao.
+ * (D34: khong lo duong, toa, so nha). Vong gan nhau gop thanh MOT vong cung kieu + so can o giua (m-cluster.js seeds); cham vong (don hay
+ * nhom) -> danh sach dong can ngay duoi ban do, cung kieu dong tab Danh sach (Khanh duyet 10/12/2026, thay the noi + phong vao).
  * gestureHandling 'cooperative': tren dien thoai mot ngon van cuon trang, hai ngon moi keo/phong ban do; may tinh can Ctrl + cuon.
  * Mau chi lay tu bien token cua trang (--b-primary, --b-on-primary...), khong ma mau nao viet o day. Khong cham mang: du lieu nam trong HTML. */
 (function (root) {
@@ -40,9 +41,11 @@
     if (!homes.length) throw new Error('no homes');
     var wrap = make('div', 'kb-gm__live');
     var el = make('div', 'kb-gm__map');
-    var card = make('div', 'kb-card'); card.hidden = true;
-    wrap.appendChild(el); wrap.appendChild(card);
+    wrap.appendChild(el);
     box.appendChild(wrap);
+    /* Khanh 10/12: cham vong -> danh sach can ngay DUOI ban do (dong can giong tab Danh sach), khong the noi de len ban do. */
+    var below = make('div', 'kb-gm__picked'); below.hidden = true;
+    box.appendChild(below);
     box.appendChild(make('p', 'v3-sub kh-note kb-gm__note', box.getAttribute('data-note') || ''));
 
     var map = new g.Map(el, {
@@ -51,60 +54,74 @@
     });
     var circles = homes.map(function (h) {
       var c = new g.Circle({ center: { lat: h.lat, lng: h.lng }, radius: h.r, clickable: true, zIndex: 1 });
-      c.addListener('click', function () { openCard(h, c); });
+      c.addListener('click', function () { pick([homes.indexOf(h)], c); });
       return c;
     });
-    var markers = [], selected = null, listeners = [], dead = false;
+    var markers = [], groupCircles = [], selected = null, listeners = [], dead = false;
 
     function paint() {
       var fill = tok(el, '--b-primary');
-      circles.forEach(function (c) {
+      circles.concat(groupCircles).forEach(function (c) {
         var on = c === selected;
         c.setOptions({ strokeColor: fill, strokeWeight: on ? 3 : 2, fillColor: fill, fillOpacity: on ? 0.3 : 0.14 });
       });
     }
-    function closeCard() { card.hidden = true; selected = null; paint(); }
-    function openCard(h, c) {
+    function closeCard() { below.hidden = true; below.textContent = ''; selected = null; paint(); }
+    /* Dong can: chep dong .v3-lr cua tab Danh sach (cung du lieu, cung kieu); khong co thi dung dong toi gian. */
+    function rowFor(h) {
+      var src = doc.querySelector('[data-list-panel] .v3-lr[data-id="' + String(h.id).replace(/"/g, '') + '"]');
+      if (src) { var r = src.cloneNode(true); r.hidden = false; r.classList.remove('is-picked'); return r; }
+      var a = make('a', 'v3-lr'); a.href = h.href;
+      a.appendChild(make('b', 'v3-num', h.price || h.title)); a.appendChild(make('span', '', h.title));
+      return a;
+    }
+    function pick(members, c) {
       selected = c; paint();
-      card.textContent = '';
-      var a = make('a', 'kb-card__a');
-      a.href = h.href;
-      var ph = make('span', 'kb-card__ph');
-      if (h.photo) { var im = make('img'); im.alt = ''; im.src = h.photo; ph.appendChild(im); }
-      var t = make('span', 'kb-card__t');
-      t.appendChild(make('b', 'v3-num', h.price || h.title));
-      t.appendChild(make('span', '', h.price ? h.title : ''));
-      t.appendChild(make('small', '', h.area));
-      a.appendChild(ph); a.appendChild(t);
-      a.appendChild(make('span', 'kb-card__go', box.getAttribute('data-m9') || ''));
-      var x = make('button', 'kb-card__x', '×');
+      below.textContent = '';
+      var n = members.length;
+      var head = make('div', 'kb-gm__ph');
+      head.appendChild(make('span', '', (n === 1 ? box.getAttribute('data-n1') : box.getAttribute('data-n') || '{n}').replace('{n}', String(n))));
+      var x = make('button', 'kb-gm__x', '×');
       x.type = 'button'; x.setAttribute('aria-label', box.getAttribute('data-m10') || '');
       x.addEventListener('click', closeCard);
-      card.appendChild(a); card.appendChild(x);
-      card.hidden = false;
+      head.appendChild(x);
+      var lst = make('div', 'v3-lst kb-gm__lst');
+      members.forEach(function (i) { lst.appendChild(rowFor(homes[i])); });
+      below.appendChild(head); below.appendChild(lst);
+      below.hidden = false;
+      var r = below.getBoundingClientRect();
+      if (r.bottom > (root.innerHeight || 0)) below.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-
+    /* Khanh 11/12: bo loc dung chung voi tab Danh sach. allow = null (tat ca) hoac {id: true}; can khong khop an ca vong. */
+    var allow = null;
     function refresh() {
       if (dead) return;
-      var parts = root.MMapCluster.cluster(homes, map.getZoom());
+      var idx = [];
+      homes.forEach(function (h, i) { if (!allow || allow[h.id]) idx.push(i); else circles[i].setMap(null); });
+      var parts = root.MMapCluster.seeds(idx.map(function (i) { return homes[i]; }), map.getZoom());
+      parts.forEach(function (p) { p.members = p.members.map(function (k) { return idx[k]; }); });
+      if (selected && groupCircles.indexOf(selected) >= 0) closeCard();
       markers.forEach(function (m) { m.setMap(null); });
-      markers = [];
-      var fill = tok(el, '--b-primary'), ink = tok(el, '--b-on-primary'), tpl = box.getAttribute('data-m7') || '';
+      groupCircles.forEach(function (c) { c.setMap(null); });
+      markers = []; groupCircles = [];
+      var fill = tok(el, '--b-primary'), ink = tok(el, '--b-on-primary'), tpl = box.getAttribute('data-n') || '';
       parts.forEach(function (p) {
-        if (p.members.length === 1) { circles[p.members[0]].setMap(map); return; }
-        p.members.forEach(function (i) { circles[i].setMap(null); if (circles[i] === selected) closeCard(); });
+        /* Khanh 11/12: moi vong deu co so, ke ca vong 1 can («1 can thi hien 1») */
+        var gc;
+        if (p.members.length === 1) {
+          gc = circles[p.members[0]]; gc.setMap(map);
+        } else {
+          p.members.forEach(function (i) { circles[i].setMap(null); if (circles[i] === selected) closeCard(); });
+          gc = new g.Circle({ map: map, center: { lat: p.lat, lng: p.lng }, radius: p.r, clickable: true, zIndex: 1 });
+          gc.addListener('click', function () { pick(p.members, gc); });
+          groupCircles.push(gc);
+        }
         var m = new g.Marker({
-          map: map, position: { lat: p.lat, lng: p.lng }, title: tpl.replace('{n}', String(p.members.length)),
-          label: { text: String(p.members.length), color: ink, fontWeight: '700', fontSize: '13px' },
-          icon: { path: g.SymbolPath.CIRCLE, scale: 17, fillColor: fill, fillOpacity: 1, strokeColor: ink, strokeWeight: 2 }
+          map: map, position: { lat: p.lat, lng: p.lng }, title: (p.members.length === 1 ? (box.getAttribute('data-n1') || '') : tpl.replace('{n}', String(p.members.length))), zIndex: 2,
+          label: { text: String(p.members.length), color: ink, fontWeight: '700', fontSize: '12px' },
+          icon: { path: g.SymbolPath.CIRCLE, scale: 11, fillColor: fill, fillOpacity: 1, strokeColor: ink, strokeWeight: 2 }
         });
-        m.addListener('click', function () {
-          var b = new g.LatLngBounds();
-          p.members.forEach(function (i) { b.extend({ lat: homes[i].lat, lng: homes[i].lng }); });
-          var z = map.getZoom();
-          map.fitBounds(b, 48);
-          g.event.addListenerOnce(map, 'idle', function () { if (map.getZoom() <= z) map.setZoom(z + 2); });
-        });
+        m.addListener('click', function () { pick(p.members, gc); });
         markers.push(m);
       });
       paint();
@@ -132,10 +149,18 @@
       circles.forEach(function (c) { c.setMap(null); });
       listeners.forEach(function (l) { try { l.remove(); } catch (e) { /* bo qua */ } });
       if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      if (below.parentNode) below.parentNode.removeChild(below);
       var note = box.querySelector('.kb-gm__note');
       if (note && note.parentNode) note.parentNode.removeChild(note);
     }
-    return { destroy: destroy, map: map };
+    function filter(ids) {
+      if (ids) { allow = {}; ids.forEach(function (id) { allow[id] = true; }); } else allow = null;
+      closeCard(); refresh();
+      var b = new g.LatLngBounds(), n = 0;
+      homes.forEach(function (h, i) { if (!allow || allow[h.id]) { b.union(circles[i].getBounds()); n++; } });
+      if (n) map.fitBounds(b, 24);
+    }
+    return { destroy: destroy, map: map, filter: filter };
   }
 
   root.MMap = { render: render };

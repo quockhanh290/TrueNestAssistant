@@ -22,6 +22,8 @@ EXPECTED_FEATURE_TIER = {
     "followup": "free", "broadcast": "premium", "s_stock": "premium",
     "bridge": "free",   # BRIDGEFREE: Khanh chốt 05/12/2026, cầu Zalo/WA thuộc gói Miễn phí (thay Q3 04/12)
     "dashboard": "premium",   # TIERSPLIT: Khanh 06/12/2026, thống kê Dashboard chỉ Premium
+    "market": "premium",      # Bản tin thị trường: chỉ MG Premium (spec market-bulletin 11/12)
+    "namebar_nobrand": "premium",   # NAMEBAR: Khanh 11/12/2026, chỉ Premium tắt logo TrueNest trên ảnh
 }
 
 

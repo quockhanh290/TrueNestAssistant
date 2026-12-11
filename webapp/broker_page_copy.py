@@ -22,7 +22,13 @@ TABLE = {
     "K13": ("Sắp trống", "Available soon"),
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
-    "K15": ("Chưa ưng căn nào? Gửi nhu cầu", "Nothing fits? Send your needs"),
+    "K15": ("Chưa ưng căn nào?", "Nothing fits?"),   # Khanh 11/12: chu ben trai
+    # Khanh 11/12: o kieu luoi nhan xac nhan bo chu «còn trống» (vi nguyen van Khanh; en cho duyet)
+    "K52t": ("Xác nhận hôm nay", "Confirmed today"),
+    "K52y": ("Xác nhận hôm qua", "Confirmed yesterday"),
+    "K52n": ("Xác nhận {n} ngày trước", "Confirmed {n} days ago"),
+    "K51": ("Nhắn Ember", "Message Ember"),   # Khanh 11/12: nut ben phai, icon bot truoc chu Ember
+    "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
     "K17": ("{broker} chưa có căn nào đang cho thuê. Nhắn môi giới để hỏi thêm.",
             "{broker} has no homes for rent right now. Message the agent to ask."),
@@ -60,16 +66,20 @@ TABLE = {
     # Nút nổi liên hệ + tiêu đề bảng chọn kênh: dùng lại NGUYÊN VĂN câu đã có renter_text «schedule_contact»
     # (vi «Liên hệ», en «Contact»), không câu mới. Tên kênh: «Gọi» = K5, Telegram/Zalo/WhatsApp là tên riêng.
     "K44": ("Liên hệ", "Contact"),
+    # PUBRATE 11/12/2026: public aggregate approved verbatim in ui/mock-ratings-2026-12-11/cau-chu.md.
+    "PUBRATE_R1": ("{avg} · {n} đánh giá", "{avg} · {n} reviews"),
+    "PUBRATE_R2": ("Đánh giá của khách đã thuê", "Reviews from renters who rented through TrueNest platform"),
+    "PUBRATE_R3": ("{n} đánh giá", "{n} reviews"),
+    "PUBRATE_R4": ("Tốt", "Good"),
+    "PUBRATE_R5": ("Cần cải thiện", "Needs improvement"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
-    "M2": ("Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",
-           "Each circle is the approximate area of one home, not its exact location. Tap a circle to see the home."),
+    # M2 Khanh duyet nguyen van 11/12/2026.
+    "M2": ("Vị trí gần đúng, dựa trên thông tin tin đăng.", "Approximate location, based on the listing details."),
     "M2s": ("Mỗi số là một căn, ghim ở giữa khu vực của căn, không phải vị trí chính xác. Chạm số để xem căn.",
             "Each number is one home, pinned to the middle of its area, not its exact location. Tap a number to see the home."),
     "M6": ("Đang tải bản đồ…", "Loading the map…"),
-    "M7": ("{n} căn ở đây. Chạm để phóng vào.", "{n} homes here. Tap to zoom in."),
     "M8": ("Chưa có căn nào đủ thông tin khu vực để ghim lên bản đồ.", "No home has enough area information to pin on the map."),
-    "M9": ("Xem căn", "View home"),
     "M10": ("Đóng", "Close"),
     "M3": ("Vị trí theo khu, không ghi số nhà", "Area only, no street number"),
     "M4": ("{n} căn", "{n} homes"),

@@ -486,11 +486,16 @@
   var POST_SWITCHES = [['show_phone', 'phone', T('Thêm số điện thoại'), T('Hiện ở cuối bài đăng')],
     ['hashtags', 'tag', T('Tự thêm hashtag khu vực'), T('Ví dụ #chothue #danang #sontra')]];
   var POST_SHOWS = [['show_deposit', T('Cọc và thuê tối thiểu')], ['show_costs', T('Chi phí')], ['show_terms', T('Điều kiện thuê')]];
-  var POST_KEYS = ['default_lang', 'signature', 'show_phone', 'hashtags', 'location_level', 'show_deposit', 'show_costs', 'show_terms'];
+  var POST_KEYS = ['default_lang', 'signature', 'show_phone', 'hashtags', 'location_level', 'show_deposit', 'show_costs', 'show_terms', 'photo_namebar_style', 'photo_namebar_brand'];
+  /* NAMEBAR 11/12 (Khanh): dai ten tren anh tai tu man soan bai; hai kieu, Premium duoc tat logo TrueNest. */
+  var NAMEBAR_STYLES = [['kem', T('Thẻ kem'), T('Dải kem ghép dưới ảnh, không che ảnh')], ['trong', T('Thẻ trong suốt'), T('Dải kính mờ đè lên mép dưới ảnh')]];
+  var namebarInfo = { can_hide_brand: false, link: null };
   var POST_IDLE = T('Đổi xong bấm Lưu cài đặt. Bài đăng mới dùng cài đặt đã lưu.');
   function postVal(k, v) {
     if (k === 'signature') return v || '';
     if (k === 'default_lang' || k === 'location_level') return v;
+    if (k === 'photo_namebar_style') return v === 'trong' ? 'trong' : 'kem';
+    if (k === 'photo_namebar_brand') return v !== false;
     return !!v;
   }
   function postSwitch(key, on, name) {
@@ -517,7 +522,14 @@
     var shows = UI.sec(T('Hiển thị')) + UI.rows(POST_SHOWS.map(function (w) {
       return U3.row({ label: w[1], plain: true, pill: postSwitch(w[0], s[w[0]], w[1]) });
     }));
-    return content + gap(switches) + address + shows +
+    var locked = !namebarInfo.can_hide_brand;
+    var photo = UI.sec(T('Ảnh kèm bài')) + UI.rows(NAMEBAR_STYLES.map(function (st) {
+      var on = s.photo_namebar_style === st[0];
+      return '<button type="button" class="tn-row" role="radio" aria-checked="' + on + '" data-post-key="photo_namebar_style" data-post-value="' + st[0] + '"><span class="tn-chk" aria-hidden="true">' + tick + '</span><span class="tn-row__lb">' + esc(st[1]) + '<small class="v3-spost__hint">' + esc(st[2]) + '</small></span></button>';
+    }).concat([U3.row({ label: T('Hiện logo TrueNest'), plain: true,
+      pill: locked ? '<button type="button" class="switch" role="switch" aria-label="' + esc(T('Hiện logo TrueNest')) + '" aria-checked="true" aria-disabled="true" data-namebar-locked><i></i></button>' : postSwitch('photo_namebar_brand', s.photo_namebar_brand, T('Hiện logo TrueNest')) })])) +
+      (locked ? '<p class="tn-fnote">' + esc(T('Gói Premium mới tắt được')) + ' · <a href="' + U3.href('/profile/upgrade') + '" data-go="/profile/upgrade">' + esc(T('Xem gói Premium')) + '</a></p>' : '');
+    return content + gap(switches) + address + shows + photo +
       '<p class="tn-fnote v3-spost__msg" data-post-msg role="status">' + POST_IDLE + '</p>' +
       '<div class="tn-card v3-card v3-spost-pv" data-post-preview hidden></div>';
   }
@@ -568,6 +580,7 @@
     }
     UI.load(body, function () { return API.postSettings(); }, function (r) {
       var s = r.settings || {};
+      namebarInfo = r.namebar || { can_hide_brand: false, link: null };
       saved = {}; draft = {};
       POST_KEYS.forEach(function (k) { saved[k] = postVal(k, s[k]); draft[k] = saved[k]; });
       return postHtml(saved);
@@ -576,10 +589,11 @@
       onData: function () { App.refreshChrome(); loadPreview(); },
       onError: function () { saved = null; draft = null; App.refreshChrome(); } });
     body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-namebar-locked]')) { PF.haptic.error(); UI.toast(T('Gói Premium mới tắt được')); return; }
       var b = e.target.closest('[data-post-key]'); if (!b || !draft || saving) return;
       var key = b.getAttribute('data-post-key');
       PF.haptic.select();
-      if (key === 'default_lang' || key === 'location_level') {
+      if (key === 'default_lang' || key === 'location_level' || key === 'photo_namebar_style') {
         draft[key] = b.getAttribute('data-post-value');
         body.querySelectorAll('[data-post-key="' + key + '"]').forEach(function (x) {
           var on = x.getAttribute('data-post-value') === draft[key];
@@ -919,7 +933,7 @@
       (safe ? '' : '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd).replace(' đ', ' ₫')) : '0 ₫') + '</div>' + (pl.price_vnd ? '<div class="v3-plan__u">' + esc(T('mỗi tháng')) + '</div>' : '')) +
       (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(UI.sv(x)) + '</span></li>'; }).join('') + '</ul>' : '') +
       /* FEEBLOCK: Premium khong bao gom khach TrueNest (note_vi tu plan_cards; hien tren the Premium, mau 08). */
-      (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>' + esc(UI.sv(pl.note_vi)) + '</span></div>' : '') +
+      (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>' + esc(UI.sv(pl.note_vi)) + '</span></div>' : '') +
       (pl.price_vnd && pl.transfer_info && String(pl.transfer_info).trim() !== NO_TRANSFER ?'<div class="tn-plan__bank"><span class="tn-hint">' + esc(T('Chuyển khoản')) + '</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') + '</article>';
   }
   /* PAYSAFE: tiêu đề là hàm để setTitle(SAFE_TITLE) đổi được khi chế độ an toàn bật (router.js chỉ đổi tiêu đề hàm). */
