@@ -32,6 +32,7 @@ KINDS = NEW_POST_KINDS + ("confirm",)         # E3 (and later E7/E8 of L3) = "co
 BAD_NEWS_KINDS = ("rented", "deal", "deposited", "deposit_said")
 COPY_JACCARD = 0.9                            # spec 2.1: a verbatim copy of a peer's post does not refresh that peer
 LIVE = "submitted"
+PAIR_REVIEW_SOURCE = "avail"                  # kho-review queue label, never a listing changed_by/source
 
 
 # ---- settings -----------------------------------------------------------------------------------------------------
@@ -166,7 +167,7 @@ def peers(conn, listing_id, path=None, snap=None):
         out.append((item.id, int(verdict.score), gap))
     if blocked and enabled(path):
         try:
-            kho_review.offer_pairs(blocked, source="avail", path=path)
+            kho_review.offer_pairs(blocked, source=PAIR_REVIEW_SOURCE, path=path)
         except Exception:
             log.exception("availability: queueing price-blocked pairs failed for %s", listing_id)
     out.extend(p for p in labeled.values() if p[0] not in {o[0] for o in out})
