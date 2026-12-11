@@ -78,3 +78,17 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
 39. Hết phiên: Phiên đã hết hạn
     Đóng mini app rồi mở lại từ bot để tiếp tục.
 40. Đang tải: khung xám, không có chữ.
+
+## Thêm 11/12 chiều (theo trả lời của Khanh cho 7 câu hỏi) — chờ duyệt nguyên văn
+41. (thay chân thẻ ở câu 15, đã duyệt theo đề xuất) {52} khách có ngân sách, 90 ngày qua
+42. (thay chân Tra giá ở câu 31, đã duyệt theo đề xuất) Khách trả: ngân sách ghi trong bài khách tìm nhà 90 ngày qua, chỉ hiện khi có từ 30 khách ghi ngân sách.
+43. (giờ tính trong tin bot, ĐÃ DUYỆT) Tính lúc {08:05} sáng nay.
+44. CHỮ NHỎ dưới tab «Số liệu» (Khanh: «fine print subject to availability of data»):
+    Số liệu tuỳ vào lượng bài TrueNest thu được, nên có lúc thiếu hoặc lệch; ô ghi «ít khách» là chưa đủ số để dựa vào.
+45. CHỮ NHỎ cuối mỗi thẻ «Nên làm» (dòng nhỏ dưới nhãn độ chắc):
+    Gợi ý tính trên dữ liệu hiện có, ít bài thì kém chắc.
+46. Gói Miễn phí, tin bot sáng (Khanh duyệt cách làm; câu dùng lại câu 1 «📊 Thị trường hôm qua: {N} việc cho căn của bạn», N đếm cả việc bị khoá, nút «Xem việc nên làm» mở app thấy việc số 1).
+
+Cần Khanh để ý: câu 24 và dòng đầu màn ghi nguồn «nhóm Facebook». Quyết định 29/11 cho tin số đếm là không nói nguồn Facebook,
+chỉ nói «người đang tìm thuê ở Đà Nẵng». Nếu giữ luật đó cho bản tin, câu 24 đổi thành:
+24b. Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.

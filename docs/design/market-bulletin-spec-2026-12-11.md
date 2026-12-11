@@ -247,6 +247,15 @@ trung bình không chứa 0»). Dùng công thức đóng thay bootstrap để k
 6. Bảng mức giá «Đặt giá này…» cho studio / 1PN / 3PN+ (mục 5).
 7. Thứ Hai: khối tuần thay khối ngày (cau.md mục 6 câu 2 còn chờ).
 
+### 10b. Khanh trả lời 11/12 chiều (popup qua điều phối)
+1. Hai câu 90 ngày: dùng như đề xuất + thêm CHỮ NHỎ về độ phụ thuộc dữ liệu (câu 44, 45 trong cau-duyet, chờ duyệt).
+2. «Tính lúc {08:05} sáng nay.»: DUYỆT.
+3. Ngưỡng đề xuất: ĐỒNG Ý, giữ là tham số; thẻ có chữ nhỏ (câu 45).
+4. Căn đủ cả thẻ giá và thẻ mốc giá: chỉ hiện thẻ mốc giá.
+5. Miễn phí, tin sáng: một dòng «{N} việc cho căn của bạn», N đếm cả việc bị khoá; bấm mở app thấy việc 1.
+6. Mức giá bảng «% khách đủ»: studio 5–10, 1PN 7–14, 2PN 14–25, 3PN+ 20–35 tr, bước 1–3 tr: ĐỒNG Ý.
+7. Thứ Hai: khối tuần THAY khối ngày.
+
 ## 11. Lô cho Codex (mỗi lô một commit, danh sách tệp tường minh)
 
 | Lô | Tệp tạo/sửa | Test phải xanh |
