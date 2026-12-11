@@ -82,7 +82,10 @@ def _criteria_client(broker_id, query):
 
 def search_own_listings(broker_id, query, limit=MAX_RESULTS):
     """Own sendable listings for ``query``; empty query -> newest EMPTY_QUERY_RESULTS."""
+    from db import availability
     rows = _own_sendable(broker_id)
+    availability.share_mode(broker_id)
+    rows.sort(key=lambda row: availability.own_state(row) != "ok")
     query = (query or "").strip()
     if not query:
         return rows[:EMPTY_QUERY_RESULTS]
@@ -125,6 +128,8 @@ def build_cards(broker_id, rows, lang="vi"):
     """Plain-data cards for ``rows`` (the broker's own, already filtered). Runs in a thread."""
     from core import utils
     from db.send_message import build_client_message
+    from db import availability
+    from db.availability_text import text as availability_text
     base_url = send_rules.public_base_url()
     if not base_url:
         return []                       # no public address -> no /s/ link to hand out
@@ -139,6 +144,8 @@ def build_cards(broker_id, rows, lang="vi"):
             text = build_client_message(None, [row], pronoun, lang, base_url=base_url,
                                         token=token, template="short")
             desc, price = _brief(parsed)
+            if availability.own_state(row) != "ok":
+                desc = "⏳ " + availability_text("A19", lang) + (" · " + desc if desc else "")
             cards.append({"id": RESULT_PREFIX + token, "title": f"{listing_display_name(parsed)} · {price}",
                           "desc": desc, "text": text,
                           "url": send_rules.share_links(base_url, token, 1)["url"],
@@ -235,5 +242,13 @@ async def chosen_inline_result_handler(update: Update, ctx: ContextTypes.DEFAULT
     if not chosen or not str(chosen.result_id).startswith(RESULT_PREFIX):
         return
     from db import prepared_share
-    await asyncio.to_thread(prepared_share.confirm_send, chosen.from_user.id,
-                            chosen.result_id[len(RESULT_PREFIX):])
+    token = chosen.result_id[len(RESULT_PREFIX):]
+    await asyncio.to_thread(prepared_share.confirm_send, chosen.from_user.id, token)
+    try:
+        from db import availability
+        page = await asyncio.to_thread(share_db.get_share_page, token)
+        listing_ids = (page or {}).get("listing_ids") or []
+        if listing_ids:
+            await asyncio.to_thread(lambda: availability.inline_followup(chosen.from_user.id, listing_ids[0]))
+    except Exception:
+        logger.exception("inline availability follow-up failed")

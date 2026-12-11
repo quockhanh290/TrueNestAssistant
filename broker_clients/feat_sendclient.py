@@ -472,6 +472,14 @@ async def s2c_done(update, ctx):
 
 async def _compose(q, ctx, uid, s2c, c, lang):
     """Build the copy-ready message in ``lang`` and show it (no answering here)."""
+    from db import availability
+    mode = availability.share_mode(uid)
+    if mode == "auto":
+        try:
+            availability.share_auto(uid, s2c["selected"])
+        except Exception:
+            log.exception("send-client availability auto-confirm failed")
+    busy_text = availability.share_question(uid, s2c["selected"], lang).get("busy_text") if mode == "ask" else ""
     result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
                                      lang=lang, existing_token=s2c.get("token"),
                                      pronoun=get_pronoun(uid),

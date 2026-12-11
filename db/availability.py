@@ -61,6 +61,9 @@ def _int(key, path=None):
 # ---- schema -------------------------------------------------------------------------------------------------------
 
 def migrate(conn):
+    broker_cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if broker_cols and "share_avail_mode" not in broker_cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN share_avail_mode TEXT NOT NULL DEFAULT 'ask'")
     conn.execute("""CREATE TABLE IF NOT EXISTS kho_group_fresh (
         listing_id TEXT PRIMARY KEY, fresh_at REAL NOT NULL, source_listing_id TEXT, kind TEXT, at REAL NOT NULL)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS availability_events (
@@ -74,6 +77,199 @@ def migrate(conn):
         created_at REAL NOT NULL, lifted_at REAL, lifted_reason TEXT, lifted_by INTEGER)""")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_kho_marks_open_trigger_kind"
                  " ON kho_marks(trigger_listing_id, kind) WHERE lifted_at IS NULL")
+    conn.execute("""CREATE TABLE IF NOT EXISTS availability_asks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id TEXT NOT NULL, broker_id INTEGER NOT NULL,
+        reason TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL,
+        answered_at REAL, answer TEXT)""")
+
+
+# ---- L3 share confirmation ----------------------------------------------------------------------------------------
+
+def _words_for(code, lang="vi", **values):
+    from .availability_text import text
+    out = text(code, lang)
+    for key, value in values.items():
+        out = out.replace("{" + key + "}", str(value))
+    return out
+
+
+def _owned_listing(conn, broker_id, listing_id):
+    row = conn.execute("SELECT * FROM tg_listings WHERE id=? AND broker_id=?",
+                       (str(listing_id), int(broker_id))).fetchone()
+    if row is None:
+        return None
+    from . import listings
+    return listings._listing_dict(row)
+
+
+def _public_name(listing):
+    from .xbroker_confirm import public_title
+    return public_title(listing)
+
+
+def share_mode(broker_id, path=None):
+    """Server-owned L3 setting. AVAIL off preserves the pre-L3 share flow."""
+    if not enabled(path):
+        return "off"
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute("SELECT share_avail_mode FROM brokers WHERE user_id=?", (int(broker_id),)).fetchone()
+        conn.commit()
+    return row[0] if row and row[0] in ("ask", "auto") else "ask"
+
+
+def set_share_mode(broker_id, mode, path=None):
+    if mode not in ("ask", "auto"):
+        raise ValueError("share mode must be ask or auto")
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.execute("UPDATE brokers SET share_avail_mode=? WHERE user_id=?", (mode, int(broker_id)))
+        conn.commit()
+    return mode
+
+
+def share_question(broker_id, listing_ids, lang="vi", path=None):
+    ids = list(dict.fromkeys(str(item) for item in (listing_ids or ())))
+    with closing(connect(path)) as conn:
+        listings = [_owned_listing(conn, broker_id, item) for item in ids]
+    listings = [item for item in listings if item is not None]
+    n = len(listings)
+    return {"text": _words_for("A7", lang, n=n), "all_button": _words_for("A8", lang, n=n),
+            "rented_buttons": [{"listing_id": item["id"],
+                                "text": _words_for("A9", lang, can=_public_name(item))}
+                               for item in listings],
+            "never_button": _words_for("S4", lang), "busy_text": _words_for("A12", lang)}
+
+
+def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot", lang="vi", path=None):
+    """E7/E9. Listing order is stable and every state write goes through listing_rules."""
+    from .listing_rules import refresh_listing as apply_claim
+    ids = list(dict.fromkeys(str(item) for item in (listing_ids or ())))
+    rented_set = {str(item) for item in (rented_ids or ())}
+    sendable, rented = [], []
+    for listing_id in ids:
+        claimed = "rented" if listing_id in rented_set else "available"
+        result = apply_claim(int(broker_id), listing_id, claimed, source=source, check_velocity=False)
+        if not result.get("ok"):
+            continue
+        if claimed == "rented":
+            rented.append(listing_id)
+        else:
+            sendable.append(listing_id)
+    if rented and sendable:
+        message = _words_for("A10", lang, k=len(rented), m=len(sendable))
+    elif rented and not sendable:
+        message = _words_for("A11", lang, n=len(rented))
+    else:
+        message = ""
+    return {"ok": True, "sendable": sendable, "rented": rented, "text": message}
+
+
+def share_auto(broker_id, listing_ids, path=None):
+    """E8: an automatic share is the broker's own full availability claim."""
+    from .listings import refresh_listing as apply_auto_claim
+    ids = list(dict.fromkeys(str(item) for item in (listing_ids or ())))
+    done = []
+    with closing(connect(path)) as conn:
+        owned = {item for item in ids if _owned_listing(conn, broker_id, item) is not None}
+    for listing_id in ids:
+        if listing_id not in owned:
+            continue
+        if apply_auto_claim(listing_id, broker_id=int(broker_id), claimed_status="available",
+                            path=path, source="send_auto", avail_kind="confirm"):
+            done.append(listing_id)
+    return done
+
+
+def stop_asking(broker_id, lang="vi", path=None):
+    from .brokers import broker_pronoun
+    set_share_mode(broker_id, "auto", path)
+    pronoun = broker_pronoun(broker_id, path=path)
+    return _words_for("S5", lang, ban=pronoun.capitalize())
+
+
+def _create_ask(conn, listing, reason, source, now=None):
+    now = time.time() if now is None else float(now)
+    cur = conn.execute("INSERT INTO availability_asks(listing_id, broker_id, reason, source, created_at)"
+                       " VALUES (?,?,?,?,?)", (listing["id"], listing["broker_id"], reason, source, now))
+    return cur.lastrowid
+
+
+def inline_followup(broker_id, listing_id, lang="vi", path=None):
+    if share_mode(broker_id, path) == "auto":
+        share_auto(broker_id, [listing_id], path)
+        return None
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        listing = _owned_listing(conn, broker_id, listing_id)
+        if listing is None:
+            return None
+        ask_id = _create_ask(conn, listing, "inline", "inline")
+        conn.commit()
+    return {"ask_id": ask_id,
+            "text": _words_for("A13", lang, ban=("Bạn" if lang == "vi" else "You"),
+                               can=_public_name(listing)),
+            "buttons": [{"text": _words_for("A3", lang), "answer": "available"},
+                        {"text": _words_for("A2", lang), "answer": "rented"}]}
+
+
+def client_said_rented(listing_id, source, path=None):
+    """A1c: a client's report creates only a question; it changes and hides nothing."""
+    if source not in ("debrief", "report") or not enabled(path):
+        return None
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (str(listing_id),)).fetchone()
+        if row is None:
+            return None
+        from . import listings
+        ask_id = _create_ask(conn, listings._listing_dict(row), "client_rented", source)
+        conn.commit()
+    return ask_id
+
+
+def ask_message(ask_id, lang="vi", path=None):
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        ask = conn.execute("SELECT * FROM availability_asks WHERE id=?", (int(ask_id),)).fetchone()
+        listing = conn.execute("SELECT * FROM tg_listings WHERE id=?", (ask["listing_id"],)).fetchone() if ask else None
+    if ask is None or listing is None:
+        return None
+    from . import listings
+    listing = listings._listing_dict(listing)
+    code = "A1c" if ask["reason"] == "client_rented" else "A13"
+    from .brokers import broker_pronoun
+    values = {"can": _public_name(listing), "ban": broker_pronoun(ask["broker_id"], path=path).capitalize()}
+    return {"text": _words_for(code, lang, **values),
+            "buttons": [{"text": _words_for("A3", lang), "answer": "available"},
+                        {"text": _words_for("A2", lang), "answer": "rented"}]}
+
+
+def answer_ask(broker_id, ask_id, answer, lang="vi", path=None):
+    if answer not in ("available", "rented"):
+        raise ValueError("answer must be available or rented")
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        ask = conn.execute("SELECT * FROM availability_asks WHERE id=? AND broker_id=?",
+                           (int(ask_id), int(broker_id))).fetchone()
+        if ask is None:
+            return {"ok": False, "text": _words_for("A16", lang)}
+        row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (ask["listing_id"],)).fetchone()
+        if ask["answered_at"] is not None:
+            return {"ok": False, "text": _words_for("A16", lang)}
+        now = time.time()
+        changed = conn.execute("UPDATE availability_asks SET answered_at=?, answer=?"
+                               " WHERE id=? AND answered_at IS NULL", (now, answer, int(ask_id))).rowcount
+        conn.commit()
+    if not changed or row is None:
+        return {"ok": False, "text": _words_for("A16", lang)}
+    from .listing_rules import refresh_listing as apply_claim
+    from . import listings
+    result = apply_claim(int(broker_id), ask["listing_id"], answer,
+                         source="bot", check_velocity=(answer == "available"))
+    listing = listings._listing_dict(row)
+    code = "A4" if answer == "available" else "A5"
+    return {"ok": bool(result.get("ok")), "text": _words_for(code, lang, can=_public_name(listing))}
 
 
 # ---- the gate of spec 1.2 -----------------------------------------------------------------------------------------
@@ -492,6 +688,8 @@ def admin_check(key, value, path=None):
     return int(hide) > int(unsure)
 
 
-__all__ = ["enabled", "migrate", "peers", "on_confirmed", "hook_confirmed", "on_bad_news", "hook_bad_news",
+__all__ = ["enabled", "migrate", "share_mode", "set_share_mode", "share_question", "confirm_before_share",
+           "share_auto", "stop_asking", "inline_followup", "client_said_rented", "ask_message", "answer_ask",
+           "peers", "on_confirmed", "hook_confirmed", "on_bad_news", "hook_bad_news",
            "lift_marks_for", "lift_marks_in_ids", "tick", "open_mark_ids", "mark_metrics", "group_fresh_map",
            "kho_fresh_ts", "own_state", "own_hidden_ids", "admin_check", "price_gap_pct", "jaccard"]

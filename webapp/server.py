@@ -725,6 +725,8 @@ ROUTES = [
           public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
+    Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang", "vi"))),
+    Route("PUT", "/api/share-mode", lambda r: api.put_share_mode(r.broker, r.body)),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
     # Bytes are deliberately handled by Handler._upload_photo rather than the
@@ -807,7 +809,8 @@ ROUTES = [
                                       lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token"),
                                       template=r.body.get("template", "greet"),
-                                      text=r.body.get("text")), idempotent=True,
+                                      text=r.body.get("text"),
+                                      availability=r.body.get("availability")), idempotent=True,
           own_deleted_listing_ok=True),
     Route("POST", "/api/share/prepare",
           lambda r: api.prepare_share(r.broker, r.body.get("listing_ids"),

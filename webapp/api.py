@@ -590,6 +590,23 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
 def listing_link(broker_id, listing_id, body=None):
     """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
     from db import copylink
+    body = body if isinstance(body, dict) else {}
+    try:
+        from db import availability as availability_rules
+        mode = availability_rules.share_mode(broker_id)
+        answers = body.get("availability")
+        if mode == "ask":
+            if not isinstance(answers, dict) or answers.get(listing_id) not in ("available", "rented"):
+                return {"error": "availability_required", "pending_ids": [listing_id]}, 422
+            check = availability_rules.confirm_before_share(
+                broker_id, [listing_id], [listing_id] if answers[listing_id] == "rented" else (), source="web")
+            if not check["sendable"]:
+                return {"error": "all_rented", "error_vi": check["text"]}, 422
+        elif mode == "auto":
+            availability_rules.share_auto(broker_id, [listing_id])
+    except Exception:
+        # Availability is an add-on to copying the link; its failure must not block the old flow.
+        __import__("logging").getLogger(__name__).exception("availability link check failed")
     lang = body.get("lang") if isinstance(body, dict) else None
     result = copylink.listing_link(broker_id, listing_id, lang=lang)
     if not result.get("ok"):
@@ -1352,11 +1369,32 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                  session_token=None, template="greet", text=None,
-                 record_send=True):
+                 record_send=True, availability=None):
     """Create a public share page and record the send."""
     import db.send_rules as send_rules
     from db import prepared_share
     valid = list(dict.fromkeys(listing_ids or []))
+    avail_text = ""
+    try:
+        from db import availability as availability_rules
+        mode = availability_rules.share_mode(broker_id)
+        if mode == "ask":
+            answers = availability if isinstance(availability, dict) else {}
+            pending = [item for item in valid if answers.get(item) not in ("available", "rented")]
+            if pending:
+                return {"error": "availability_required", "pending_ids": pending}, 422
+            checked = availability_rules.confirm_before_share(
+                broker_id, valid, [item for item in valid if answers.get(item) == "rented"], source="web",
+                lang=lang or "vi")
+            valid = checked["sendable"]
+            avail_text = checked["text"]
+            if not valid:
+                return {"error": "all_rented", "error_vi": avail_text}, 422
+        elif mode == "auto":
+            availability_rules.share_auto(broker_id, valid)
+    except Exception:
+        # AVAIL failures never suppress a share that the old flow could create.
+        __import__("logging").getLogger(__name__).exception("availability share check failed")
     import db.send_rules as send_rules
     prepare = send_rules.prepare_send if record_send else prepared_share.prepare_send
     result = prepare(broker_id, valid, client_id, lang=lang,
@@ -1379,6 +1417,8 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     out = {"token": result.get("token"), "url": links.get("url"),
            "listing_count": len(valid), "message": result["message"],
            "title": result["title"], "client_name": result.get("client_name")}
+    if avail_text:
+        out["avail_text"] = avail_text
     if result.get("reminder"):
         out["reminder"] = result["reminder"]
     if links.get("compare_url"):
@@ -1391,6 +1431,26 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     except Exception:
         pass
     return out, 200
+
+
+def get_share_mode(broker_id, lang="vi"):
+    from db import availability as availability_rules
+    from db.availability_text import text as availability_text
+    mode = availability_rules.share_mode(broker_id)
+    return {"mode": mode, "title": availability_text("S1", lang), "options": [
+        {"key": "ask", "label": availability_text("S2", lang)},
+        {"key": "auto", "label": availability_text("S3", lang),
+         "hint": availability_text("S6", lang).replace("{ban}", "bạn" if lang == "vi" else "you")},
+    ]}, 200
+
+
+def put_share_mode(broker_id, body):
+    from db import availability as availability_rules
+    try:
+        mode = availability_rules.set_share_mode(broker_id, (body or {}).get("mode"))
+    except (AttributeError, TypeError, ValueError):
+        return {"error": "bad_mode", "reason": "Chế độ chia sẻ không hợp lệ."}, 400
+    return {"mode": mode}, 200
 
 
 _tg_log = __import__("logging").getLogger("webapp.telegram")

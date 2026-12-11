@@ -519,11 +519,17 @@ def question_text(card):
 def matches_text(card, path=None):
     """The 'short' client message with up to MAX_SENT_LISTINGS of the broker's own listings and one /s/ link.
     -> {"ok": True, "text", "listing_ids"} or {"ok": False, "reason_vi"}."""
-    from . import send_rules
+    from . import availability, send_rules
     items = broker_matches(card["broker_id"], card["req"], path)[:MAX_SENT_LISTINGS]
     if not items:
         return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
     ids = [item["listing"]["id"] for item in items]
+    mode = availability.share_mode(card["broker_id"], path)
+    if mode == "auto":
+        try:
+            availability.share_auto(card["broker_id"], ids, path)
+        except Exception:
+            log.exception("secretary availability auto-confirm failed")
     lang = card["lang"] if card["lang"] in CLIENT_LANGS else "en"
     result = send_rules.prepare_send(card["broker_id"], ids, None, lang=lang, pronoun=_client_pronoun(),
                                      template="short", path=path)

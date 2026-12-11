@@ -797,6 +797,8 @@ def init_db(path=None):
         sponsor_credit.migrate(conn)
         from . import listing_history
         listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
+        from . import availability
+        availability.migrate(conn)      # AVAIL L1-L3: catalogue freshness, marks, share mode and asks
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
