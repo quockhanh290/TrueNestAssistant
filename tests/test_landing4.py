@@ -298,11 +298,10 @@ class TestLandingBuild(unittest.TestCase):
         idx, hd, dk = (self.html[n] for n in ("index.html", "TrueNest-hoi-dap.html", "TrueNest-dieu-khoan.html"))
         # 19: Free plan ends with the TrueNest-clients group, the highlighted line, then the note with admin numbers
         free = idx[idx.index('id="plan-free"'):idx.index('id="plan-pre"')]
-        # Khanh 06/12 (lần 3): nhóm nổi bật gom thành một khối riêng (.hlbox) sau danh sách thường
-        self.assertIn('<div class="hlbox"><p class="hlt"><span data-l="vi">Khách từ TrueNest</span>', free)
-        self.assertIn('<ul><li><span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh '
-                      'mục cho thuê của bạn*</span>', free)
-        self.assertLess(free.index("</ul>"), free.index('class="hlbox"'))
+        # LANDFIX lan 4 (Khanh 11/12): tab Miễn phí chia nhóm (Khách, Vận hành); câu «Nhận khách tìm thuê…*» là mục đầu nhóm Khách
+        self.assertNotIn('class="hlbox"', free)
+        self.assertIn('<span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh mục cho thuê của bạn*</span>', free)
+        self.assertLess(free.index("<h3><span data-l=\"vi\">Khách</span>"), free.index("Nhận khách tìm thuê qua hệ thống TrueNest"))
         note = re.search(r'<p data-l="vi" class="pn xs">(\* Phí .*?)</p>', free).group(1)
         self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách "
                          "do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.")
@@ -382,21 +381,12 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn('<p data-l="en" class="pn"><a href="TrueNest-dieu-khoan.html#goi">See plan benefits and limits</a></p></div></div>', plans)
         self.assertNotIn("Details below", plans)
         # Khanh 06/12: gói Premium — «Được báo khách mới trước» xuống cuối dưới nhãn «Khách từ TrueNest», tô nổi;
-        # «Trang môi giới cá nhân mang tên bạn» tô nổi tại chỗ; cùng lớp hl với dòng tô nổi gói Miễn phí
+        # LANDFIX lan 4 (Khanh 11/12): tab Premium = 3 nhóm có tiêu đề, không còn khối cam «Chỉ có ở Premium»
         pre = idx[idx.index('id="plan-pre"'):idx.index('class="faq"')]
-        main = pre[:pre.index("</ul>")]
-        items = re.findall(r'<li( class="[a-z]+")?><span data-l="vi">(.*?)</span>', main)
-        self.assertEqual(items[-1], ("", "Tối đa <!--n:listing_rate_premium_per_hour-->30<!--/n--> tin mới mỗi giờ"))
+        self.assertNotIn('class="hlbox"', pre)
+        self.assertNotIn("Chỉ có ở Premium", pre)
         self.assertNotIn('class="hl"', idx)
-        # Khanh 06/12 (lần 3): khối «Chỉ có ở Premium» / «Premium only» trong thẻ gói, hai dòng nổi bật
-        box = pre[pre.index('class="hlbox"'):]
-        box = box[:box.index("</div>")]
-        self.assertIn('<p class="hlt"><span data-l="vi">Chỉ có ở Premium</span><span data-l="en">Premium only</span></p>', box)
-        self.assertEqual(re.findall(r'<li><span data-l="vi">(.*?)</span>', box),
-                         ["Trang môi giới cá nhân mang tên bạn",
-                          "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí"])
-        self.assertNotIn("Khách từ TrueNest", pre)
-        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', box)
+        self.assertIn('<span data-l="en">Priority over Free for renters from TrueNest</span>', pre)
         # Khanh 06/12 tối, trang khách thuê (A1–A6, A8, A9)
         kh = idx[idx.index('data-page="nguoi-thue"'):]
         for txt in ("môi giới có danh mục cho thuê phù hợp",
@@ -461,13 +451,13 @@ class TestLandingBuild(unittest.TestCase):
         en = ["Market insights: regular briefings on rents by district and property type, plus weekly supply and demand trends",
               "Market-based listing optimisation: pricing and presentation recommendations drawn from local market data"]
         for a, b in zip(vi, en):
-            self.assertIn('<li><span data-l="vi">%s</span><span data-l="en">%s</span></li>' % (a, b), idx)
+            self.assertIn('<span><span data-l="vi">%s</span><span data-l="en">%s</span></span></li>' % (a, b), idx)
         self.assertNotIn("sắp có", idx.lower().split("tối ưu tin đăng theo thị trường")[1][:300])
         d_vi = "Các đề xuất chỉ mang tính tham khảo. TrueNest không cam kết tin đăng sẽ được khách lựa chọn hoặc căn hộ sẽ được cho thuê."
         d_en = "Recommendations are provided for reference only. TrueNest does not guarantee that a listing will be selected by renters or that a property will be let."
-        self.assertIn('<p class="pn xs" data-l="vi">%s</p><p class="pn xs" data-l="en">%s</p>' % (d_vi, d_en), idx)
+        self.assertIn('<p data-l="vi" class="pn xs">%s</p><p data-l="en" class="pn xs">%s</p>' % (d_vi, d_en), idx)
         # dong chu nho nam sau khoi «Chi co o Premium» cua goi Premium, truoc dong gia han dung thu
-        self.assertLess(idx.index("Chỉ có ở Premium"), idx.index(d_vi))
+        self.assertLess(idx.index(vi[1]), idx.index(d_vi))   # dong tham khao nam sau nhom «Dữ liệu thị trường»
         self.assertLess(idx.index("Dashboard thống kê: doanh thu"), idx.index(vi[0]))
 
     def test_ember_four_steps_verbatim_from_approved_draft_11_12(self):
@@ -748,26 +738,37 @@ def test_plan_table_minimal_e_khanh_06_12():
         assert '<span data-l="en">%s</span>' % s in pre, s
 
 
-def test_highlight_box_option_b_khanh_06_12():
-    # Khanh 06/12 chọn phương án B: khối nền đặc màu nhấn, dấu tick, nhãn nhỏ gắn mép trên; cả hai gói; chỉ token
+def test_plan_tabs_grouped_option_a_khanh_11_12():
+    # LANDFIX lan 4 (Khanh duyệt phương án A 11/12): hai tab gói chia nhóm có tiêu đề, icon nét, 2 cột từ 900px, chỉ token màu
     import re
     from pathlib import Path
     css = (Path(__file__).resolve().parents[1] / "landing" / "src" / "site.css").read_text(encoding="utf-8")
-    rules = {m.group(1).strip(): m.group(2) for m in re.finditer(r'\.plan (\.hlbox[^{]*|\.hlt)\{([^}]*)\}', css)}
-    box, tag = rules[".hlbox"], rules[".hlt"]
-    assert "background:var(--b-signal)" in box and "color:var(--b-on-signal)" in box
-    assert "position:absolute" in tag and "top:-" in tag and "background:var(--b-surface)" in tag
-    assert "list-style:none" in rules[".hlbox ul"]
-    assert "border:solid var(--b-on-signal)" in rules[".hlbox li::before"] and "rotate(45deg)" in rules[".hlbox li::before"]
+    rules = {}
+    for m in re.finditer(r'\.plan (\.g|\.ic|\.grp)\{([^}]*)\}', css):
+        rules.setdefault(m.group(1).strip(), m.group(2))
+    assert "background:var(--b-surface)" in rules[".g"] and "border:1px solid var(--b-line)" in rules[".g"]
+    assert "stroke:currentColor" in re.search(r'\.plan \.ic svg\{([^}]*)\}', css).group(1)
+    assert "grid-template-columns:1.1fr 1fr" in css
     for body in rules.values():
         assert not re.search(r"#[0-9a-fA-F]{3,6}\b", body), body
     html = (_build() / "index.html").read_text(encoding="utf-8")
     panels = {"plan-free": html[html.index('id="plan-free"'):html.index('id="plan-pre"')],
               "plan-pre": html[html.index('id="plan-pre"'):html.index('class="faq"')]}
-    for pid, label in (("plan-free", "Khách từ TrueNest"), ("plan-pre", "Chỉ có ở Premium")):
-        panel = panels[pid]
-        assert panel.count('class="hlbox"') == 1, pid
-        assert '<p class="hlt"><span data-l="vi">%s</span>' % label in panel, pid
+    titles = lambda panel: re.findall(r'<h3><span data-l="vi">(.*?)</span><span data-l="en">(.*?)</span></h3>', panel)
+    # hai tieu de moi Khanh duyet nguyen van; «Khách» / «Clients» la cau co san
+    assert titles(panels["plan-free"]) == [("Khách", "Clients"), ("Vận hành", "Operations")]
+    assert titles(panels["plan-pre"]) == [("Khách", "Clients"), ("Vận hành", "Operations"), ("Dữ liệu thị trường", "Market data")]
+    for pid, panel in panels.items():
+        assert 'class="hlbox"' not in panel, pid
+        assert panel.count('class="grp"') == 1, pid
+        assert panel.count('<i class="ic">') == panel.count("<li ") and panel.count("<svg") == panel.count("<li "), pid
+    pre = panels["plan-pre"]
+    sec = lambda name: pre[pre.index('<h3><span data-l="vi">%s</span>' % name):]
+    ops = sec("Vận hành"); ops = ops[:ops.index("</ul>")]
+    data = sec("Dữ liệu thị trường"); data = data[:data.index("</ul>")]
+    assert [re.sub(r"<!--[^>]*-->", "", x) for x in re.findall(r'<li [^>]*>.*?<span data-l="vi">(.*?)</span>', ops)] == [
+        "Tối đa 30 tin mới mỗi giờ", "Liên môi giới: đăng yêu cầu không giới hạn"]
+    assert len(re.findall(r"<li ", data)) == 3 and "Dashboard thống kê" in data.split("Dữ liệu thị trường: bản tin")[0]
 
 
 def test_fee_only_for_truenest_clients_khanh_06_12():

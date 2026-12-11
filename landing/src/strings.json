@@ -272,10 +272,6 @@
     "vi": "Không giới hạn tổng số tin quản lý. Tối đa {{n:photo_daily_cap}} ảnh mỗi ngày và {{n:send_max_listings}} căn mỗi lần chia sẻ.",
     "en": "No limit on the total number of listings you manage. Up to {{n:photo_daily_cap}} photos per day and {{n:send_max_listings}} homes per share."
   },
-  "idx.074": {
-    "vi": "Quản lý tin đăng",
-    "en": "Your listings"
-  },
   "idx.075": {
     "vi": "Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.",
     "en": "Add homes by forwarding a post, pasting it, or sending it through a Telegram group, Zalo or WhatsApp. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy reads the price, location and photos"
@@ -312,10 +308,6 @@
     "vi": "Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc",
     "en": "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"
   },
-  "idx.085": {
-    "vi": "Lịch xem và giao dịch",
-    "en": "Viewings and deals"
-  },
   "idx.086": {
     "vi": "Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
     "en": "Viewings, reminders before each viewing, deal and commission log"
@@ -323,10 +315,6 @@
   "idx.088": {
     "vi": "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
     "en": "Instant alert when a client books a viewing, a morning task briefing"
-  },
-  "idx.089": {
-    "vi": "Liên môi giới",
-    "en": "Other agents"
   },
   "idx.090": {
     "vi": "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần",
@@ -1520,10 +1508,6 @@
     "vi": "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản.",
     "en": "Connecting agents and renters. A better journey for finding and leasing property."
   },
-  "idx.188": {
-    "vi": "Khách từ TrueNest",
-    "en": "Clients from TrueNest"
-  },
   "idx.189": {
     "vi": "Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh mục cho thuê của bạn*",
     "en": "Get renters through the TrueNest system who match your rental listings*"
@@ -1539,10 +1523,6 @@
   "dk.126": {
     "vi": "Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, danh mục cho thuê công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó. Danh mục chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
     "en": "You keep ownership of your posts and photos. By sending them to Daisy you let TrueNest use, store, summarise, translate, crop and show them within the service (listing pages, the public rental catalogue, suggestions to renters), free of charge, while the listing is live on TrueNest. This ends when you remove the listing or delete your account, except copies already shared before. The catalogue shows only the price, photos, details, a ward-level map and the agent's public name; the phone number, Zalo, house number, street name and original post are not shown."
-  },
-  "idx.191": {
-    "vi": "Chỉ có ở Premium",
-    "en": "Premium only"
   },
   "idx.192": {
     "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
@@ -1619,5 +1599,13 @@
   "idx.199": {
     "vi": "Các đề xuất chỉ mang tính tham khảo. TrueNest không cam kết tin đăng sẽ được khách lựa chọn hoặc căn hộ sẽ được cho thuê.",
     "en": "Recommendations are provided for reference only. TrueNest does not guarantee that a listing will be selected by renters or that a property will be let."
+  },
+  "idx.200": {
+    "vi": "Vận hành",
+    "en": "Operations"
+  },
+  "idx.201": {
+    "vi": "Dữ liệu thị trường",
+    "en": "Market data"
   }
 }
