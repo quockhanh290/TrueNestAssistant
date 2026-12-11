@@ -606,3 +606,15 @@ Thứ tự: L1, L2 (ghi càng sớm càng có dữ liệu) → L3 → L4 → L5.
 9. Ảnh mẫu dùng `--b-primary` cho Gọi (shoot.py dòng 30, 54; shoot_m.py dòng 64) — phải đổi sang token mới.
 10. README dòng 33 ghi mốc 14 ngày «chưa duyệt», dòng 39 ghi Khanh duyệt — theo dòng 39 (đã duyệt).
 11. «Đã gửi N lần» hôm nay đếm số link, không phải số khách; số «lượt xem trang» đang cao hơn thực tế (`view_count`).
+
+## 12. Khanh quyết 11/12 (popup, sau khi đọc mục 11)
+- **Q1 Khách xem của trang:** mã ngẫu nhiên lưu 30 ngày trên máy khách (không gắn tên, số điện thoại); đếm số khách
+  khác nhau trong khoảng 7/30 ngày. «Tất cả» chỉ tính tới 30 ngày gần nhất của mã → ghi chú trên màn hoặc ẩn ô ở «Tất cả»
+  (đặc tả lượt code 1 chọn, ghi lý do).
+- **Q2 Chia sẻ trang:** THÊM nút chia sẻ cho khách trên `/m/`. Cần vẽ mẫu + câu chữ duyệt nguyên văn trước khi code
+  phần này; dòng «Chia sẻ trang» trong báo cáo chỉ bật khi nút đã lên.
+- **Q4 Liên hệ ở đầu trang `/m/`:** ghi vào bảng liên hệ chung; số Liên hệ trên Dashboard tăng theo từ ngày lên bản
+  (ghi chú đổi định nghĩa trong ghi chú phát hành).
+- **Q13 Căn mới:** có xét căn chưa đủ 14 ngày, tính từ lúc đăng; câu hiện «Chưa ai xem N ngày» với N = số ngày từ lúc
+  đăng (hoặc 14 nếu đã quá 14 ngày). Câu này thay câu cố định «Chưa ai xem 14 ngày» — chờ duyệt nguyên văn.
+- Các câu Q3, Q5–Q12 còn mở; đặc tả đề xuất mặc định ở mục 11.
