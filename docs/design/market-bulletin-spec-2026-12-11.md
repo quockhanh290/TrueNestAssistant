@@ -360,3 +360,153 @@ tươi mục 4.1 ý 1–2 / tệp pulse: **L0c**, sau khi Khanh trả lời câu
 3. topic_trend.z dùng đúng công thức z hai tỉ lệ của mẫu (build.py hàm z2), |z| ≥ 2 mới gọi là đổi. insight_week: lô L0b, luật chọn 5 phát hiện viết sau, tab «Thị trường» dùng 5 mẫu phát hiện của cau-duyet 18–22, mỗi mẫu có điều kiện hiện riêng.
 4. «Tuần» = tuần trọn Thứ Hai–Chủ nhật vừa xong (bản Thứ Hai và tab Thị trường nói «Tuần 22–28/11»); không dùng tuần dở dang.
 Đã xác minh 11/12: lược đồ stories, runs, supply_items trên bản chụp VPS 20261211-041916 trùng bản chép 28/11 (cùng tên cột, kiểu, NOT NULL, mặc định, khoá; chỉ khác thứ tự cột) — đọc bằng user truenest, immutable=1, chỉ PRAGMA table_info. Tem sweep và supply đêm 11/12 cùng giây (041916).
+
+## 14. Lô L0b + L5b — chỉ số tuần, `topic_trend`, `insight_week`, phần tuần của tab Số liệu (viết 11/12 tối)
+
+Vì sao: đo 11/12 trên code L0–L5: `build.py::_insert_week` chỉ ghi `supply_n`, `demand_n`, `foreign_n`, `apt_median`;
+`topic_trend` và `insight_week` rỗng → tab Thị trường không có phát hiện nào, thẻ `fields` và `post` không bao giờ sinh
+(chúng đọc `foreign_topic_pct`, `field_pct`, `topic_trend`). Tab Số liệu thiếu nhãn tuần («Tuần  so với ») và 4 khối của
+mẫu 16–17. Test: `tests/test_market_build_l0b.py` (bộ dựng + hàm chọn phát hiện), `tests/test_market_bulletin_weekly.py`
+(API + màn). Bản chụp mini riêng: `tests/market_build_l0b_fixture.py` (số tính tay ở đầu tệp).
+Mọi ngưỡng/luật dưới đây do phiên viết đặc tả tự đặt → nằm trong «CHỜ KHANH DUYỆT CUỐI» của cau-duyet-11-12.md.
+
+### 14.1 Tập đếm của một tuần (tính trong `build.py`, từ chính các dòng đã làm sạch sẽ ghi vào `supply_offer`/`demand_post`)
+
+Với mỗi tuần w ∈ {tuần `week_start` (W), tuần `prev_week_start` (P)}, ngày từ thứ Hai tới Chủ nhật:
+- `S_w` = dòng `supply_offer` có `day` ∈ w (mọi loại BĐS, gồm tin không rõ quận) — cùng tập với `supply_n`.
+- `D_w` = dòng `demand_post` có `day` ∈ w — cùng tập với `demand_n`. `F_w` = phần của `D_w` có `is_vi=0`.
+- `A_w` = phần của `D_w` có `districts` khác `[]` (bài có nêu ít nhất một quận).
+
+Nguồn cột Radar (qua cờ L0 của `supply_offer`, **[đã xác minh]** đọc `build.py::_load_supply` + lược đồ `supply_items`
+bản chụp 11/12): `contract_term` → `has_term`; `availability` → `has_avail`; `pets='allowed'` → `pets_ok`;
+`price_includes` → `has_includes`; `amenities` chứa `wifi`/`ac`/`kitchen` → `has_wifi`/`has_ac`/`has_kitchen`.
+Phía khách: `demand_post.topics` = `reader.topics_in(text,'demand')` (đếm từ khoá, 45 mã `reader.TOPIC_IDS`).
+**Radar không có trường tin cho:** yên tĩnh (`quiet`), chỗ làm việc (`workspace`), số tháng cọc (`deposit`: `supply_items`
+CÓ cột `deposit` nhưng `supply_offer` — hợp đồng lược đồ L2 — không có cờ nên **không** dùng; thêm cờ = đổi lược đồ, chờ
+Khanh), thang máy, ban công, … Khi trường không có thì không ghi dòng `field_pct` và câu/khối không bịa số.
+Tỉ lệ điền thật của các cột trên bản chụp 11/12: **[chưa kiểm]** (mẫu 22–28/11 có: hợp đồng 7,9 %, wifi 5,8 %).
+
+### 14.2 Chỉ số `market_week` mới (dạng dài; ghi cho CẢ W và P; với chỉ số %: `n` = **mẫu số**, khớp fixture L2)
+
+| metric | dim | value | n | ghi khi |
+|---|---|---|---|---|
+| `topic_pct` | mỗi mã của `reader.TOPIC_IDS` (đủ 45, kể cả 0) | % bài `D_w` có mã đó | \|D_w\| | \|D_w\| > 0 |
+| `foreign_topic_pct` | như trên | % bài `F_w` có mã đó | \|F_w\| | \|F_w\| > 0 |
+| `field_pct` | `contract_term`, `availability`, `pets_allowed`, `price_includes`, `wifi`, `ac`, `kitchen` | % tin `S_w` có cờ = 1 | \|S_w\| | \|S_w\| > 0 |
+| `area_pct` | `''` | % bài `D_w` thuộc `A_w` | \|D_w\| | \|D_w\| > 0 |
+| `district_demand_pct` | 8 quận `DISTRICTS` (đủ 8, kể cả 0) | % bài `A_w` có quận đó trong `districts` (một bài nêu 2 quận tính cho cả hai; tổng có thể > 100) | \|A_w\| | \|A_w\| > 0 |
+| `district_supply_pct` | 8 quận `DISTRICTS` | % tin `S_w` có `district` đó (mẫu số gồm tin không rõ quận) | \|S_w\| | \|S_w\| > 0 |
+| `budget_median` | `bed` | trung vị `budget_m` của bài `D_w` cùng `bed`, `budget_m` khác NULL (mọi loại nhà) | số ngân sách | số ngân sách > 0 |
+| `budget_ge_apt` | `bed` | % ngân sách ở dòng trên ≥ `apt_median` cùng tuần, cùng `bed` | số ngân sách | có cả `budget_median` và `apt_median` |
+
+Làm tròn: % 1 số lẻ (`round(100*k/N, 1)`), trung vị 1 số lẻ (`statistics.median`). Mẫu số 0 → không ghi dòng (không chia 0,
+không ghi NULL). Ánh xạ chủ đề khách ↔ trường tin (dùng cho khối «Khách hỏi, tin đăng có ghi không» và phát hiện):
+`lease_term↔contract_term`, `move_in↔availability`, `pets↔pets_allowed`, `utilities↔price_includes`, `wifi↔wifi`,
+`aircon↔ac`, `kitchen↔kitchen`. Lưu ý nghĩa (giữ như mẫu đã duyệt hình): `utilities` = khách hỏi giá điện nước, còn
+`price_includes` = tin ghi giá đã gồm gì; `pets` phía khách đã bỏ câu phủ định, `pets_allowed` chỉ đếm tin ghi «cho nuôi».
+
+### 14.3 `topic_trend` (chỉ ghi cho `week_start` = W; một dòng cho mỗi mã `reader.TOPIC_IDS`)
+
+`n` = \|D_W\|, `prev_n` = \|D_P\| (mẫu số, khớp fixture L2); `pct`, `prev_pct` như `topic_pct` (1 số lẻ);
+`z` = z hai tỉ lệ gộp tính trên **số đếm thô** (không trên % đã làm tròn), làm tròn 2 số lẻ:
+`p1 = k_W/n`, `p2 = k_P/prev_n`, `p = (k_W+k_P)/(n+prev_n)`, `se = sqrt(p(1−p)(1/n+1/prev_n))`, `z = (p1−p2)/se`;
+`se = 0` (cả hai tuần 0 % hoặc cả hai 100 %) → `z = 0.0`. `n = 0` hoặc `prev_n = 0` → không ghi bảng (không có tuần để so).
+Đổi thật khi |z| ≥ `Z_MIN` = 2 (13.4 ý 3). Ca fixture: cọc 10/44 so 1/30 → z = 2,30; thang máy 12/44 so 0/30 → 3,12.
+
+### 14.4 `insight_week` — luật chọn phát hiện (hàm thuần mới `db/market/insights.py`)
+
+```python
+PARAMS = {
+  "MIN_DEMAND_N": 30,       # tuần W < 30 bài khách: KHÔNG phát hiện nào (cùng mức «ít» của bảng ngân sách)
+  "LEASE_ASK_MIN": 30.0,    # (18) ≥ 30 % khách nhắc thời hạn thuê …
+  "LEASE_FIELD_MAX": 15.0,  # … và ≤ 15 % tin ghi thời hạn («hầu như không ghi»)
+  "LEASE_FOREIGN_MIN_N": 10,# … và ≥ 10 bài tiếng nước ngoài (câu có vế «Khách viết tiếng nước ngoài: x %»)
+  "GAP_MIN_N": 30,          # (19) loại căn có ≥ 30 ngân sách tuần VÀ ≥ 30 tin căn hộ tuần
+  "GAP_MIN_M": 2.0,         # … giá chào trung vị − khách trả trung vị ≥ 2 tr
+  "AREA_MIN_N": 30,         # (20) ≥ 30 bài nêu khu (|A_W|) và ≥ 30 tin tuần
+  "AREA_GAP_PTS": 15.0,     # … % khách nêu quận − % tin của quận ≥ 15 điểm
+  "FOREIGN_MIN_N": 30,      # (21) ≥ 30 bài tiếng nước ngoài
+  "FOREIGN_ASK_MIN": 20.0,  # … ≥ 20 % trong đó hỏi wifi (cùng FIELD_ASK_MIN của thẻ fields)
+  "FOREIGN_FIELD_MAX": 10.0,# … và ≤ 10 % tin ghi wifi (cùng FIELD_LIST_MAX)
+  "Z_MIN": 2.0,             # (22) chủ đề tăng có z ≥ 2 …
+  "TREND_MIN_PREV_N": 30,   # … và tuần trước ≥ 30 bài khách
+}
+def select_insights(week, prev_week, trends, params=None) -> list[dict]   # [{"rank","kind","params"}]
+```
+`params` ghi đè từng khoá của `PARAMS` (`{**PARAMS, **(params or {})}`). Đầu vào đúng dạng `store.load_market` (`week`/`prev_week`: `{(metric, dim): {"value","n"}}`, `trends`: `{topic: hàng}`);
+không đọc DB/giờ. `build.py` gọi hàm này với dict dựng từ chính số vừa tính rồi ghi `insight_week` (`params` = JSON
+`sort_keys`, `ensure_ascii=False`). Chủ đề «có nhãn» = 20 mã có khoá `mk2.topic.<mã>` trong `copy.MARKET_TEXT`
+(`copy.TOPIC_LABELED`, mục 14.6). Thứ tự xét = thứ tự hiện = thứ tự dưới; mỗi kiểu tối đa 1; kiểu không đủ điều kiện thì
+BỎ, `rank` đánh liền 1..k (k có thể 0); không độn, không lấy kiểu khác bù chỗ.
+
+| rank ưu tiên | kind | câu | hiện khi (tất cả, ngoài `demand_n(W) ≥ MIN_DEMAND_N`) | params |
+|---|---|---|---|---|
+| 1 | `lease` | 18 | `topic_pct[lease_term] ≥ LEASE_ASK_MIN`; `lease_term` có % cao nhất trong các chủ đề có nhãn (bằng nhau vẫn tính); `field_pct[contract_term]` có và ≤ `LEASE_FIELD_MAX`; `foreign_n ≥ LEASE_FOREIGN_MIN_N` | `ask_pct` = topic_pct, `field_pct`, `foreign_pct` = `foreign_topic_pct[lease_term]` |
+| 2 | `gap` | 19 | với `bed` có `budget_median.n ≥ GAP_MIN_N`, `apt_median.n ≥ GAP_MIN_N`, có `budget_ge_apt`: `gap = apt_median − budget_median ≥ GAP_MIN_M`; chọn `bed` có gap lớn nhất, bằng nhau theo thứ tự studio,1,2,3+. Khách trả CAO hơn giá chào → không có câu → bỏ | `bed`, `budget_median`, `supply_median` = apt_median, `gap` = làm tròn tới 0,5 tr gần nhất (`floor(2x+0,5)/2`, «khoảng»), `share_ge` = `budget_ge_apt` |
+| 3 | `area` | 20 | `district_demand_pct.n ≥ AREA_MIN_N`, `supply_n ≥ AREA_MIN_N`; quận có `demand_pct − supply_pct ≥ AREA_GAP_PTS`; chọn hiệu lớn nhất, bằng nhau theo thứ tự `DISTRICTS` | `district`, `demand_pct`, `supply_pct` |
+| 4 | `foreign` | 21 | `foreign_n ≥ FOREIGN_MIN_N`; `foreign_topic_pct[wifi] ≥ FOREIGN_ASK_MIN`; `field_pct[wifi]` có và ≤ `FOREIGN_FIELD_MAX` | `foreign_pct` = round(100·foreign_n/demand_n, 1), `wifi`, `quiet`, `workspace` (= `foreign_topic_pct`, thiếu → 0), `field_wifi` |
+| 5 | `trend` | 22 | trong chủ đề có nhãn có hàng `topic_trend` với `z ≥ Z_MIN` (chỉ TĂNG) và `prev_n ≥ TREND_MIN_PREV_N`: chọn z lớn nhất, bằng nhau theo thứ tự `TOPIC_LABELED`. Chủ đề không nhãn (vd. `elevator`) bỏ qua dù z cao hơn | `topic`, `pct`, `prev_pct`, `z` |
+
+Phát hiện không có chữ bài/tên/SĐT: `params` chỉ gồm số, mã chủ đề, tên quận, mã `bed`.
+
+### 14.5 Hợp đồng API bổ sung (`webapp/api_market.py`, chỉ THÊM khoá; khoá cũ giữ)
+
+Nhãn tuần: hàm `copy.week_label(start_iso, end_iso)`: cùng tháng → `"23–29/11"`, khác tháng → `"30/11–6/12"` (ngày,
+tháng không đệm 0; gạch ngang `–`). Dùng cho `mk2.mk.lead`, `mk2.wk.title`, `mk2.mk.none` (thay `_week_label` kiểu
+`23/11–29/11`).
+- `body.market`: thêm `stamp` = `mk2.mk.sent` với `date` = `week_end + 1 ngày` dạng `"30/11"` (thứ Hai gửi bản tuần).
+  `items` rỗng → `lead` = `mk2.mk.none` (không nói «0 điều đáng biết»). `kind='gap'`: `bed_label` dạng câu
+  `mk2.bed.<bed>` («2 phòng ngủ», không phải «2PN»). `kind='trend'`: `topic` = nhãn `mk2.topic.<mã>` hạ chữ cái đầu
+  («Cọc» → «cọc», «Wifi» → «wifi»); mã không nhãn → bỏ mục.
+- `body.stats.weekly` thêm:
+  - `title` = `mk2.wk.title` với `week`, `prev_week` từ `week_label` (meta `week_start/week_end`, `prev_week_start/+6`);
+    `week_label`, `prev_week_label`.
+  - `topics`: `{"rows": [{"topic","label","pct","arrow"}]}` — tối đa 8 chủ đề **có nhãn** có `topic_pct` của W, xếp % giảm
+    dần, bằng nhau theo `TOPIC_LABELED`; `label` = `mk2.topic.<mã>`; `arrow` = `"up"`/`"down"` khi hàng `topic_trend` có
+    |z| ≥ 2 (dấu theo z), không thì `null`.
+  - `budget`: `{"lead", "rows": [{"bed","budget_median","supply_median","n","few"}]}` — mỗi `bed` (studio,1,2,3+) có
+    `budget_median` W; `supply_median` = `apt_median` W (thiếu → null); `n` = số ngân sách; `few` = n < 30 (`mk2.wk.budget.few`).
+    `lead` = `mk2.wk.budget.lead` cho `bed` của phát hiện `gap` nếu có, không thì `bed` có n lớn nhất trong các `bed` n ≥ 30 có
+    `supply_median`; không có → null.
+  - `fields`: `{"rows": [{"topic","label","ask_pct","field_pct"}]}` — đúng thứ tự 4 cặp của mẫu 17: `lease_term↔contract_term`,
+    `utilities↔price_includes`, `wifi↔wifi`, `pets↔pets_allowed`; thiếu một trong hai số → bỏ cặp; `label` = `mk2.wk.field.<mã>`.
+  - `areas`: `{"lead", "rows": [{"district","demand_pct","supply_pct"}]}` — 3 quận có `district_demand_pct` W cao nhất
+    (bằng nhau theo `DISTRICTS`), `supply_pct` thiếu → null; `lead` = `mk2.wk.areas.lead` với `area_pct` (thiếu → null).
+  - `foot` = `mk2.wk.foot`.
+  market.db cũ (chưa có L0b) → các `rows` là `[]`, `lead` null, không lỗi.
+- Tên chỗ điền của khoá mới (test so «khung câu»): `mk2.mk.sent` {date}; `mk2.mk.none` {week}; `mk2.wk.budget.lead`
+  {bed_label} {budget_median} {supply_median} (số qua `fmt_m`); `mk2.wk.budget.n`, `mk2.wk.budget.few` {n};
+  `mk2.wk.areas.lead` {pct}; `mk2.lk.ruler.supply`, `mk2.lk.ruler.demand` {price}; `mk2.lk.ruler.band` {range}.
+
+### 14.6 Bảng câu + giao diện (L5b)
+
+- `copy.py` thêm: `TOPIC_LABELED` (20 mã, thứ tự = `TOPIC_VI` của `ui/market-bulletin-2026-12-10/data.py`), khoá
+  `mk2.topic.<mã>`, `mk2.bed.<bed>`, `mk2.mk.sent`, `mk2.mk.none`, `mk2.wk.budget*`, `mk2.wk.fields*`, `mk2.wk.field.<mã>`,
+  `mk2.wk.areas*`, `mk2.wk.foot`, `mk2.lk.ruler.*`, `week_label()`; câu nguyên văn ở cau-duyet mục «Thêm 11/12 tối (L0b+L5b)».
+  Chạy lại `python -m db.market.copy --js`.
+- `pages-market.js` (`weeklyHtml`): sau bảng giá, 4 khối theo mẫu 16–17, mỗi khối một phần tử `data-wk-block="topics|budget|
+  fields|areas"`, ẩn khi `rows` rỗng; tiêu đề khối, chú giải, cột lấy từ `market-copy.js` (`copy('mk2.wk.…')`), không viết
+  chữ tiếng Việt mới trong JS. Thanh: lớp `mk3-bar` (rãnh) + `<i>` (chuỗi 1: khách, `--acc-blue-mark`) và `<i class="o">`
+  (chuỗi 2: tin đăng, `--acc-orange-mark`) như `.bar`/`.legend` của mock.css; % ≥ 10 hiện số nguyên, < 10 một số lẻ (như
+  `bar()` của mock). Mũi tên chủ đề: ▲/▼ khi `arrow`. Chân khối tuần = `weekly.foot`.
+- Thước giá (mẫu 08): SVG lớp `mk3-ruler`, trục số có vạch mỗi 5 tr, dải nhạt p25–p75, hai chấm có nhãn
+  `mk2.lk.ruler.supply` («Giá chào {price} tr») và `mk2.lk.ruler.demand` («Khách {price} tr»; ẩn khi `demand_median` null),
+  dòng dưới `mk2.lk.ruler.band` («Phần lớn tin chào {range} tr»). Chấm giá chào `--acc-blue-mark`, chấm khách
+  `--acc-orange-mark` (như `.mk3-mark--supply/--demand` sẵn có), dải `--acc-blue-soft`; màu chỉ qua token.
+- Ô dẫn tab Thị trường: `lead` + dòng nhỏ `market.stamp` (hàm `lead()` đã có tham số `stamp`).
+
+### 14.7 Lô cho Codex (mỗi lô một commit, danh sách tệp tường minh)
+
+- **L0b**: `db/market/build.py` (ghi chỉ số 14.2, `topic_trend` 14.3, gọi `select_insights`), tạo `db/market/insights.py`,
+  `db/market/copy.py` (chỉ `TOPIC_LABELED` + khoá `mk2.topic.*`, `mk2.bed.*`) + `market-copy.js` sinh lại. Xanh:
+  `tests/test_market_build_l0b.py`, `tests/test_market_build.py`, `tests/test_market_bulletin_static.py`.
+- **L5b**: `webapp/api_market.py`, `db/market/copy.py` (khoá còn lại + `week_label`), `market-copy.js`,
+  `webapp/static/v3/pages-market.js`, `market3.css`. Xanh: `tests/test_market_bulletin_weekly.py`,
+  `tests/test_market_bulletin_api.py`, `tests/test_market_bulletin_static.py`, `tests/test_market_bulletin_cards.py` + tầng nhanh;
+  ảnh 390px tab Số liệu (phần tuần) và Thị trường sáng/tối đặt cạnh mẫu 06/07/16/17.
+- Không sửa `cards.py`, `store.py`, test/fixture có sẵn.
+
+### 14.8 Ghi nhận khi viết (chưa sửa, ngoài phạm vi L0b/L5b)
+- `api_market.py::_offer_prices` lọc `ptype='apartment'`, KHÔNG lọc `bed`, và chỉ `day >= week_start` không chặn trên: mũi
+  tên «2PN» so mọi căn hộ mọi số phòng, tuần trước gồm cả tuần này, bỏ condo/studio — lệch mục 7 («căn hộ/condo/studio, day trong tuần»). **[đã xác minh]** đọc code; chưa có test
+  bắt. Đề xuất sửa cùng L5b hoặc lô riêng.
