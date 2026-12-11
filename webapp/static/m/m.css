@@ -68,16 +68,10 @@
 .kb-load[hidden]{display:none}
 .kb-gm__live{position:relative;border-radius:var(--r-photo);overflow:hidden;background:var(--b-photo-bg)}
 .kb-gm__map{width:100%;aspect-ratio:4/3;min-height:260px}
-.kb-card{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--r-photo);box-shadow:var(--b-shadow)}
-.kb-card[hidden]{display:none}
-.kb-card__a{display:flex;align-items:center;gap:10px;padding:8px 40px 8px 8px;color:var(--b-ink);text-decoration:none}
-.kb-card__ph{flex:none;width:56px;height:56px;border-radius:var(--r-photo);overflow:hidden;background:var(--b-photo-bg)}
-.kb-card__ph img{width:100%;height:100%;object-fit:cover;display:block}
-.kb-card__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font:500 13px/18px var(--f-body)}
-.kb-card__t b{font:700 15px/20px var(--f-num)}
-.kb-card__t small{color:var(--b-ink-2);font:500 12px/16px var(--f-body)}
-.kb-card__go{flex:none;color:var(--b-primary);font:600 13px/18px var(--f-body)}
-.kb-card__x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--b-ink-2);font:400 22px/1 var(--f-body);cursor:pointer}
+/* Khanh 10/12: cham vong -> danh sach dong can duoi ban do (cung kieu dong tab Danh sach) */
+.kb-gm__picked{margin:12px 0 0}.kb-gm__picked[hidden]{display:none}
+.kb-gm__ph{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.kb-gm__x{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--b-ink-2);font:400 22px/1 var(--f-body);cursor:pointer;user-select:none}
 
 .kb-map img.kb-lt,.kb-map img.kb-dk{position:absolute;inset:0}
 .kb-map img.kb-dk{display:none}

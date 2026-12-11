@@ -62,14 +62,13 @@ TABLE = {
     "K44": ("Liên hệ", "Contact"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
-    "M2": ("Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",
-           "Each circle is the approximate area of one home, not its exact location. Tap a circle to see the home."),
+    # M2 Khanh duyet nguyen van 10/12/2026 (vong nhom co so).
+    "M2": ("Mỗi vòng tròn là khu vực gần đúng, không phải vị trí chính xác. Vòng có số gồm nhiều căn gần nhau. Chạm vòng để xem căn.",
+           "Each circle is an approximate area, not an exact location. A circle with a number holds several homes close together. Tap a circle to see the homes."),
     "M2s": ("Mỗi số là một căn, ghim ở giữa khu vực của căn, không phải vị trí chính xác. Chạm số để xem căn.",
             "Each number is one home, pinned to the middle of its area, not its exact location. Tap a number to see the home."),
     "M6": ("Đang tải bản đồ…", "Loading the map…"),
-    "M7": ("{n} căn ở đây. Chạm để phóng vào.", "{n} homes here. Tap to zoom in."),
     "M8": ("Chưa có căn nào đủ thông tin khu vực để ghim lên bản đồ.", "No home has enough area information to pin on the map."),
-    "M9": ("Xem căn", "View home"),
     "M10": ("Đóng", "Close"),
     "M3": ("Vị trí theo khu, không ghi số nhà", "Area only, no street number"),
     "M4": ("{n} căn", "{n} homes"),
