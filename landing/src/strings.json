@@ -817,8 +817,8 @@
     "en": "Why is my home suggested to clients less often?"
   },
   "hd.066": {
-    "vi": "Hệ thống ưu tiên căn vừa được xác nhận còn trống. Căn xác nhận trong 14 ngày được gợi ý trước; độ hợp ngang nhau thì căn quá 14 ngày xếp sau. Quá 30 ngày, căn không còn hiện cho khách. Chấm xanh, vàng, xám trên dòng căn cho biết căn đã xác nhận cách đây bao lâu (tới 7 ngày, 8–14 ngày, 15–30 ngày). Muốn căn được ưu tiên lại, bấm «Còn trống» trên căn hoặc xác nhận khi chia sẻ căn. Trang chính có dòng «Căn sắp hết ưu tiên» để xác nhận nhiều căn cùng lúc.",
-    "en": "The system prioritises homes that were just confirmed as available. Homes confirmed within 14 days are suggested first; at equal fit, homes older than 14 days rank behind. After 30 days, a home is no longer shown to clients. The green, yellow and grey dots on a home row show how long ago it was confirmed (up to 7 days, 8–14 days, 15–30 days). To get a home prioritised again, tap \"Available\" on it or confirm it when you share it. The main page has a \"Listings losing priority\" line to confirm many homes at once."
+    "vi": "Mỗi căn có độ tươi tính từ lần cuối bạn xác nhận còn trống: xanh (tới 7 ngày), vàng (8–14 ngày), xám (15–40 ngày); quá 40 ngày căn không còn hiện cho khách. Khi gợi ý, căn tươi được ưu tiên: độ hợp ngang nhau thì căn quá 14 ngày xếp sau căn mới xác nhận. Muốn làm tươi lại, bấm «Còn trống» trên căn hoặc xác nhận khi chia sẻ căn. Trang chính có dòng «{n} căn sắp hết ưu tiên» để xác nhận nhiều căn cùng lúc.",
+    "en": "Each home has a freshness level counted from the last time you confirmed it is available: green (up to 7 days), yellow (8–14 days), grey (15–40 days); after 40 days it is no longer shown to clients. Fresher homes are suggested first: at equal fit, a home older than 14 days ranks behind one confirmed recently. To refresh a home, tap \"Available\" on it or confirm it when you share it. The main page shows \"{n} homes about to lose priority\" so you can confirm several at once."
   },
   "hd.029": {
     "vi": "Làm thế nào để gửi căn cho khách?",
