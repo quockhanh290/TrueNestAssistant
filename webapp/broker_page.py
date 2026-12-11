@@ -665,11 +665,17 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = tabs + list_panel + _map_html(areas, items, slug_raw.lower(), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
-    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
+    # Khanh 11/12: icon bot dung ngay truoc chu «Ember» (khong dau nut)
+    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),esc(_t("K15", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
+    # Khanh 11/12: cuoi trang «Powered by (logo) TrueNest», dan ve landing
+    foot = ('<a class="m-powered" href="/gioi-thieu%s"><span>%s</span>'
+            '<img class="s2-logo s2-logo--l" src="/static/brand/truenest-mark-small.svg" alt="" width="20" height="20">'
+            '<img class="s2-logo s2-logo--d" src="/static/brand/truenest-mark-small-dark.svg" alt="" width="20" height="20">'
+            '<b>TrueNest</b></a>' % ("?lang=en" if lang == "en" else "", esc(_t("K50", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
     body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet
-            + cmp_bar + contact_sheet)
+            + cmp_bar + contact_sheet + foot)
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 

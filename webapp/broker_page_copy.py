@@ -22,7 +22,8 @@ TABLE = {
     "K13": ("Sắp trống", "Available soon"),
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
-    "K15": ("Chưa ưng căn nào? Gửi nhu cầu", "Nothing fits? Send your needs"),
+    "K15": ("Chưa ưng căn nào? Nhắn Ember", "Nothing fits? Message Ember"),   # Khanh 11/12
+    "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
     "K17": ("{broker} chưa có căn nào đang cho thuê. Nhắn môi giới để hỏi thêm.",
             "{broker} has no homes for rent right now. Message the agent to ask."),

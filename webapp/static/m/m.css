@@ -151,3 +151,11 @@
 /* Khanh 11/12: «Chưa ưng căn nào? Gửi nhu cầu» la nut dac (mo chat Ember) */
 .kh-nofit.tn-btn{width:100%;height:48px;margin:16px 0 8px !important;text-decoration:none}
 .kh-nofit.tn-btn svg{color:currentColor}
+/* Khanh 11/12: chan trang «Powered by (logo) TrueNest» -> landing */
+.m-powered{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 24px;padding:8px;color:var(--b-ink-2);text-decoration:none;font-size:13px}
+.m-powered b{color:var(--b-ink);font-weight:700}
+.m-powered .s2-logo{width:20px;height:20px}
+.m-powered .s2-logo--d{display:none}
+:root[data-scheme="dark"] .m-powered .s2-logo--l{display:none}
+:root[data-scheme="dark"] .m-powered .s2-logo--d{display:inline}
+.m-ember{display:inline-flex;align-items:center;gap:4px}
