@@ -103,6 +103,19 @@ def _money(value):
     return f"{int(value or 0):,}".replace(",", ".") + " ₫"
 
 
+def _og(t):
+    """OGAUDIT 11/12: preview of /premium = the page title and lead (approved texts) + the landing image."""
+    try:
+        try:
+            import share      # the server's copy (webapp/ on sys.path, as server.py imports it)
+        except ImportError:
+            from webapp import share
+        return share._og_meta({"site_name": "TrueNest", "title": t["title"], "description": t["lead"],
+                               "image": share.LANDING_OG_IMAGE})
+    except Exception:
+        return ""
+
+
 def page(q_lang=None, accept_language=None):
     """GET /premium: open whatever the payment safe mode switch says."""
     lang = _lang(q_lang, accept_language)
@@ -132,7 +145,7 @@ def page(q_lang=None, accept_language=None):
 <html lang="{lang}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>{escape(t["title"])}</title>
-<link rel="stylesheet" href="{_asset('/static/premium/premium.css')}">
+{_og(t)}<link rel="stylesheet" href="{_asset('/static/premium/premium.css')}">
 <script id="premium-texts" type="application/json">{texts_json}</script>
 <script src="{_asset('/static/premium/premium.js')}" defer></script>
 </head><body><main>

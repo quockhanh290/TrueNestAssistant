@@ -430,7 +430,15 @@ def _header_html(page, broker, n_shown, n_areas, lang, contact_btn="", rating_bt
                svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
 
 
-def _og(page, broker, items, sections, lang):
+def _og_wait(user_agent):
+    """Khanh 11/12 «không làm chậm app»: seconds a page may wait for its preview card to be drawn. Only a link-preview bot
+    (or no user agent) waits, up to share.OG_RENDER_WAIT; a person gets the page at once and the card is drawn in the
+    background for the next preview."""
+    from db import kho_metrics
+    return share.OG_RENDER_WAIT if kho_metrics.is_crawler(user_agent) else 0
+
+
+def _og(page, broker, items, sections, lang, user_agent=None):
     name = (broker.get("display_name") or broker.get("name") or "").strip()
     title = _t("O1", lang, broker=name, n=len(items), city=_city_name(broker, lang))
     desc = (page["og_description"] or "").strip()
@@ -455,7 +463,43 @@ def _og(page, broker, items, sections, lang):
         image = page["cover_url"]
     if not image:  # BRAND 06/12: trang chua co anh can nao -> anh landing thay vi khong co anh
         image = share.LANDING_OG_IMAGE
-    return share._og_meta({"title": title, "description": desc, "image": image})
+    og = {"site_name": "TrueNest", "title": title, "description": desc, "image": image}
+    rendered = _og_card(page, broker, items, sections, lang, name, _og_wait(user_agent))
+    if rendered:
+        og["rendered"] = rendered
+    return share._og_meta(og)
+
+
+OG_CARD_PHOTOS = 4
+
+
+def _og_card(page, broker, items, sections, lang, name, wait=0):
+    """OGAUDIT 11/12 (Khanh: «trang môi giới làm đủ thông tin»): the drawn 1200x630 card of /m/<name>, same drawing as
+    the /s/ several-homes card: up to 4 listing photos (the picked og listing first, then the page order), the number of
+    homes big, avatar + name, the top areas and the lowest price. No listing -> None (the landing image stays).
+    Never raises."""
+    try:
+        from webapp import og_image
+        if not items:
+            return None
+        order = [i for i in items if i["id"] == page["og_image_listing_id"]]
+        order += [i for _k, _t2, rows in sections for i in rows] + list(items)
+        pics = list(dict.fromkeys(i["photos"][0] for i in order if i["photos"]))[:OG_CARD_PHOTOS]
+        areas = [a if lang == "vi" else share.fold_place_name(a) for a, _n in _areas(items)][:3]
+        prices = [i["price"] for i in items if i["price"]]
+        specs = [["home", " · ".join(areas)]]
+        if prices:
+            lo, unit = share_text.money(min(prices), lang, "rent")
+            specs.append(["tag", _t("O5", lang, price="%s %s" % (lo, unit))])
+        avatar = page.get("avatar_url") or ""
+        spec = {"lang": lang, "kind": "many", "photos": pics, "price_big": str(len(items)),
+                "price_small": _t("O4", lang, city=_city_name(broker, lang)), "name": name,
+                "avatar": avatar if avatar.startswith("/media/") else None, "initial": name[:1],
+                "specs": specs, "status": None}
+        key = "mp_%s_%s" % (re.sub(r"\D", "", str(page.get("broker_id") or broker.get("user_id") or "")), lang)
+        return og_image.ensure(key, spec, wait=wait) if wait else og_image.cached(key, spec)
+    except Exception:
+        return None
 
 
 MAP_RADIUS_M = 1000          # MMAP 10/12: a home placed by its WARD (= geo.map_geo.LEVEL_RADIUS_M["ward"])
@@ -648,8 +692,10 @@ def _doc(lang, palette, list_style, head, body, slug=""):
 
 def not_found_html(lang="vi"):
     """The one shared 404 (spec 6): the same bytes for every reason, no echo of the path (N1/N2/N3, O3)."""
-    head = ('<title>%s</title><meta name="robots" content="noindex"><meta property="og:type" content="website">'
-            '<meta property="og:title" content="%s">' % (esc(_t("O3", lang)), esc(_t("O3", lang))))
+    # OGAUDIT 11/12: + the landing image, so a closed page still previews as TrueNest (title unchanged: O3)
+    head = ('<title>%s</title><meta name="robots" content="noindex">%s'
+            % (esc(_t("O3", lang)), share._og_meta({"site_name": "TrueNest", "title": _t("O3", lang),
+                                                    "image": share.LANDING_OG_IMAGE})))
     body = ('<div class="m-gone"><h1 class="v3-h1">%s</h1><p class="v3-sub">%s</p>'
             '<a class="tn-btn" href="%s">%s</a></div>'
             % (esc(_t("N1", lang)), esc(_t("N2", lang)), esc(_renter_href()), esc(_t("N3", lang))))
@@ -686,7 +732,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     sections = _sections(page, broker_id, items, lang)
     areas = _areas(items)
     name = (broker.get("display_name") or broker.get("name") or "").strip()
-    head = ('<title>%s · TrueNest</title>%s%s' % (esc(name), _og(page, broker, items, sections, lang),
+    head = ('<title>%s · TrueNest</title>%s%s' % (esc(name), _og(page, broker, items, sections, lang, user_agent),
                                                   "" if page["seo_index"] else '<meta name="robots" content="noindex">'))
     chips = ""
     if items:
@@ -775,7 +821,7 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     slug, _sep, lid = path.partition("/")
     lid = lid.strip("/")
     if lid == COMPARE_PATH:
-        return compare_for(slug, raw_query, query, client_ip)
+        return compare_for(slug, raw_query, query, client_ip, user_agent)
     ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug) and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid)
     verdict = bp.resolve_public(slug) if ok else "not_found"
     if verdict == "not_found":
@@ -793,7 +839,8 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
     html = share.render_stock_detail(broker_id, row, lang, self_href="/m/%s/%s" % (slug, quote(lid, safe=":")),
                                      back_href="/m/%s%s" % (slug, "?lang=en" if lang == "en" else ""),
                                      palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip,
-                                     save={"lid": lid, "slug": slug, "on": _t("K38", lang), "off": _t("K37", lang)})
+                                     save={"lid": lid, "slug": slug, "on": _t("K38", lang), "off": _t("K37", lang)},
+                                     og_wait=_og_wait(user_agent))
     from db import kho_metrics
     if not kho_metrics.BOT_UA.search(str(user_agent or "")):      # link previews and crawlers are not views
         try:
@@ -815,7 +862,7 @@ COMPARE_PATH = "so-sanh"
 COMPARE_MAX = 6
 
 
-def compare_for(slug, raw_query, query, client_ip):
+def compare_for(slug, raw_query, query, client_ip, user_agent=None):
     """BROKERKHO-COMPARE (Khanh 04/12/2026): GET /m/<name>/so-sanh?ids=a,b,... = the /s/ compare table for the picked
     homes. Only listings on the page right now count (hidden / rented / another broker's / unknown are dropped), at most
     COMPARE_MAX; fewer than two left, or a closed page, is the shared 404. Always noindex (a page made from a query)."""
@@ -845,7 +892,7 @@ def compare_for(slug, raw_query, query, client_ip):
     html = share.render_stock_compare(
         broker_id, rows, lang, detail_hrefs=["/m/%s/%s%s" % (slug, quote(r["id"], safe=":"), suffix) for r in rows],
         back_href="/m/%s%s" % (slug, suffix), self_href="/m/%s/%s" % (slug, COMPARE_PATH),
-        ids=",".join(ids), palette=page["palette"], client_ip=client_ip)
+        ids=",".join(ids), palette=page["palette"], client_ip=client_ip, og_wait=_og_wait(user_agent))
     return 200, html, dict(NOT_FOUND_HEADERS)
 
 

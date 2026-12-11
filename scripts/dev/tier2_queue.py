@@ -31,7 +31,7 @@ DEFAULT = ["tests", "--ignore=tests/acceptance", "-n", "4", "--timeout=120", "-p
 if os.environ.get("TIER2_ARGS"):
     DEFAULT = os.environ["TIER2_ARGS"].split()
 POLL_S = 10
-MAX_WAIT_S = 90 * 60
+MAX_WAIT_S = int(os.environ.get("TIER2_MAX_WAIT_MIN", "300") or 300) * 60  # 11/12: 90 phut lam ve het han khi hang co 5 luot ~55 phut
 
 
 def pid_alive(pid: int) -> bool:
@@ -85,6 +85,53 @@ def live_tickets() -> list[Path]:
         else:
             t.unlink(missing_ok=True)
     return tickets
+
+
+def _wait_turn(me: Path, t0: float) -> bool:
+    """Cho toi luot cua ve `me`. True = toi luot, False = qua MAX_WAIT_S."""
+    last_note = 0.0
+    while True:
+        tickets = live_tickets()
+        pos = tickets.index(me) if me in tickets else 0
+        check = pos == 0 and not os.environ.get("TIER2_IGNORE_OTHERS")
+        others = other_parallel_pytest(os.getpid()) if check else []
+        if pos == 0 and not others:
+            return True
+        if time.time() - t0 > MAX_WAIT_S:
+            return False
+        if time.time() - last_note > 60:
+            note = f"; pytest -n ngoai hang: {','.join(others)}" if others else ""
+            print(f"[tier2] {time.strftime('%H:%M')} dang cho: {pos} ve truoc{note}", flush=True)
+            last_note = time.time()
+        time.sleep(POLL_S)
+
+
+class slot:
+    """Giu mot luot trong hang tang 2 (dung cho pregate.py va cac script khac):
+        with tier2_queue.slot("pregate"):
+            ... chay test ...
+    Qua MAX_WAIT_S van chay tiep (khong chan cong), chi in canh bao."""
+
+    def __init__(self, label: str = ""):
+        self.label = label
+        self.me = None
+
+    def __enter__(self):
+        QUEUE.mkdir(parents=True, exist_ok=True)
+        self.me = QUEUE / f"{time.time_ns()}-{os.getpid()}.json"
+        self.me.write_text(json.dumps({"pid": os.getpid(), "cwd": os.getcwd(), "label": self.label,
+                                       "since": time.strftime("%H:%M:%S")}), encoding="utf-8")
+        t0 = time.time()
+        if not _wait_turn(self.me, t0):
+            print(f"[tier2] {self.label}: cho qua {MAX_WAIT_S // 60} phut, chay luon", flush=True)
+        elif time.time() - t0 > 5:
+            print(f"[tier2] {self.label}: toi luot sau {int(time.time() - t0)} s", flush=True)
+        return self
+
+    def __exit__(self, *exc):
+        if self.me is not None:
+            self.me.unlink(missing_ok=True)
+        return False
 
 
 def main(argv: list[str]) -> int:
