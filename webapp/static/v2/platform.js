@@ -439,6 +439,25 @@
     } catch (e2) { openLink(u); done(true); }
   }
 
+  /** FBSHARE 11/12: bảng chia sẻ của máy (Web Share API cấp 2) kèm tệp ảnh. canShareFiles(files) = máy nhận đúng các tệp
+   *  này (navigator.canShare); không có API (WebView Android của Telegram, Telegram Desktop) thì false để giao diện lùi về
+   *  chép chữ + tải ảnh. shareFiles phải gọi ngay trong lúc chạm (tệp đã tải sẵn). cb(result): 'shared' | 'cancel' | 'error'. */
+  function canShareFiles(files) {
+    var nav = root.navigator;
+    if (!files || !files.length || !nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;
+    try { return !!nav.canShare({ files: files }); } catch (e) { return false; }
+  }
+  function shareFiles(files, text, cb) {
+    var done = typeof cb === 'function' ? cb : function () {};
+    if (!canShareFiles(files)) { done('error'); return false; }
+    var data = { files: files };
+    if (text) data.text = text;
+    try {
+      root.navigator.share(data).then(function () { done('shared'); }, function (e) { done(e && e.name === 'AbortError' ? 'cancel' : 'error'); });
+    } catch (e2) { done('error'); }
+    return true;
+  }
+
   /** FEEBLOCK: go to another screen of this same app INSIDE the webview (openLink opens the outside browser, which has no
    *  initData). Same origin only; returns false (does nothing) for any other address. Telegram keeps initData in
    *  sessionStorage, so the next page still signs in. */
@@ -496,6 +515,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

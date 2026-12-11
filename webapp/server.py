@@ -751,6 +751,9 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/description/confirm",
           lambda r: api.confirm_listing_description(
               r.broker, r.p["listing"], r.body), idempotent=True),
+    Route("POST", "/api/listing/{listing}/post-share-prepared",   # FBSHARE 11/12: saved post -> Telegram chats
+          lambda r: api.prepare_post_share(r.broker, r.p["listing"], (r.body or {}).get("lang") or "vi", BOT_TOKEN),
+          idempotent=True),
     Route("GET", "/api/listing/{listing}/named-photos",          # NAMEBAR 11/12: signed URLs of the named photos
           lambda r: api.get_named_photos(r.broker, r.p["listing"], BOT_TOKEN)),
     Route("DELETE", "/api/listing/{listing}/photo/{entry}",
