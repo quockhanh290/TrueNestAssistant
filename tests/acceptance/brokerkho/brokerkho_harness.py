@@ -211,7 +211,7 @@ def open_page(app, uid):
 COPY = {
     # MMAP 10/12: K7 was "Bản đồ theo khu" (one circle per home now)
     "K6": "Danh sách", "K7": "Bản đồ", "K8": "Tìm theo tên, khu vực…", "K10": "Tất cả",
-    "K11": "Căn nổi bật", "K15": "Chưa ưng căn nào? Nhắn Ember",
+    "K11": "Căn nổi bật", "K15": "Chưa ưng căn nào?",
     "M2": "Vị trí gần đúng, dựa trên thông tin tin đăng.",   # Khanh duyet nguyen van 11/12
     "N1": "Trang này không còn",
     "N2": "Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",
