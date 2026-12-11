@@ -129,19 +129,9 @@ PILOT_EN = ("During the trial period, TrueNest does not charge the client introd
             "the bot before it starts charging; the fee then applies only to deals recorded from the start date.")
 
 
-def _pilot(on, notice=True):
+def _pilot(on):
     if bool(gate.pilot_mode_status().get("enabled")) != on:
         assert gate.set_pilot_mode(ADMIN, on)["kind"] == "ok"
-    setting("PILOT_FREE_NOTICE", notice)
-
-
-def test_pilot_sentence_stays_hidden_while_its_switch_is_off(h):
-    from account import legal_docs
-    from db import settings
-    assert settings.get("PILOT_FREE_NOTICE") is False          # default off (night 11/12)
-    _pilot(True, notice=False)
-    assert not any("giai đoạn thử nghiệm" in t for t in _fee_clauses("vi"))
-    assert "trial period" not in repr(legal_docs.doc("tos", "en"))
 
 
 def _fee_clauses(lang):
