@@ -84,8 +84,9 @@ def test_detail_noindex_follows_the_google_switch(app):
 def test_detail_view_is_logged_as_stock_page_not_as_a_sent_page(app):
     app.world.add("L1", P)
     slug = open_page(app, P)
+    ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1"   # LISTINGREPORT L2: no User-Agent is not a view (spec 3.3)
     for _ in range(2):
-        assert _detail(app, slug, "L1")[0] == 200
+        assert app.call("GET", f"/m/{slug}/L1", headers={"User-Agent": ua})[0] == 200
     rows = app.world.rows("SELECT broker_id, listing_id, views FROM broker_page_views")
     assert sum(r["views"] for r in rows if r["listing_id"] == "L1" and r["broker_id"] == P) == 2, rows
     assert app.world.rows("SELECT COUNT(*) AS n FROM share_pages")[0]["n"] == 0, "xem không tạo trang chia sẻ, không tính khách được gửi"

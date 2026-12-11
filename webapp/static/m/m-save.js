@@ -12,7 +12,7 @@
   }
   btn.addEventListener('click', function () {
     var ids = D.savedLoad(), i = ids.indexOf(id);
-    if (i >= 0) ids.splice(i, 1); else ids.unshift(id);
+    if (i >= 0) ids.splice(i, 1); else { ids.unshift(id); if (D.ev) D.ev('save'); }   /* LISTINGREPORT L2: lưu mới = một lượt «Lưu căn» */
     D.savedSave(ids.slice(0, 10));
     paint();
   });

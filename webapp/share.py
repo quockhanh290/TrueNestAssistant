@@ -2696,7 +2696,7 @@ def _count_open(page, client_ip, user_agent, own, src="unknown"):
 
 
 def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None,
-                        save=None):
+                        save=None, own=False, src=""):
     """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
 
     The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
@@ -2728,8 +2728,10 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     back = (f'<div class="backbar"><a href="{_esc(back_href)}">{_esc(share_text.text(lang, "back"))}</a>{save_btn}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
+    own_attr = " data-own" if own else ""      # LISTINGREPORT L2: the broker's own look sends no contact beacon
+    src_attr = f' data-src="{_esc(src)}"' if src else ""
     body = f"""{_SPRITE}
-    <div class="rt-app" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock {msgs}>
+    <div class="rt-app" data-token="{_esc(self_href)}" data-path="{_esc(self_href)}" data-stock{own_attr}{src_attr} {msgs}>
       <main><div class="view" id="v-can-1">{top}{back}{_detail(f, 1, lang, contact)}</div></main>
       <div class="rt-foot"><b>TrueNest</b><br>{_esc(share_text.text(lang, "foot"))}</div>
     </div>{save_js}"""

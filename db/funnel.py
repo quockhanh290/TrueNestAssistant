@@ -77,6 +77,20 @@ def migrate(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS link_previews (
         day TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('s','m')), token TEXT NOT NULL, src TEXT NOT NULL,
         n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, token, src))""")
+    # LISTINGREPORT L2 11/12: the broker's public page /m/<name> (opens, behaviour, cards seen, visitors by a random code).
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_opens (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, src TEXT NOT NULL, opens INTEGER NOT NULL DEFAULT 0,
+        last_at REAL NOT NULL, PRIMARY KEY (day, broker_id, src))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_events (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('map','filter','compare','save','share')),
+        n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, broker_id, kind))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_impressions (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, listing_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, broker_id, listing_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_visitors (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, vkey TEXT NOT NULL, PRIMARY KEY (day, broker_id, vkey))""")
+    conn.execute("CREATE TABLE IF NOT EXISTS mpage_vsalt (broker_id INTEGER PRIMARY KEY, salt TEXT NOT NULL)")
 
 
 def _ensure_clicks(conn):
@@ -110,7 +124,8 @@ def _day_shift(day, n):
 def prune_report_tables(conn, today):
     """LISTINGREPORT Q8: delete rows older than KEEP_DAYS from the tables added for the report (caller commits)."""
     cut = _day_shift(today, -KEEP_DAYS)
-    for table in ("funnel_listing_opens", "funnel_open_src", "link_previews"):
+    for table in ("funnel_listing_opens", "funnel_open_src", "link_previews", "mpage_opens", "mpage_events",
+                  "mpage_impressions", "mpage_visitors"):
         conn.execute("DELETE FROM %s WHERE day < ?" % table, (cut,))
 
 

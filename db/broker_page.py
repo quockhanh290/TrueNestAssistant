@@ -523,3 +523,126 @@ def phone_mismatch_text(lang="vi"):
     """C36 (COPY.md)."""
     from webapp import broker_page_copy as copy  # noqa: PLC0415
     return copy.text("C36", lang)
+
+
+# ---------------------------------------------------------------- LISTINGREPORT L2 (11/12/2026): what visitors do on /m/
+# Spec docs/spec/listingreport-2026-12-11.md 3.3-3.8. Counts only: no IP, no User-Agent, no name, no phone. Tables are made
+# by db.funnel.migrate (so its 400-day clean-up covers them). Every writer returns True when it counted, False when it did
+# not (same visitor inside 30 minutes, a bad input) and never raises: a counter never breaks the page.
+import hashlib as _hashlib
+import logging as _logging
+import secrets as _secrets
+
+_log = _logging.getLogger(__name__)
+MPAGE_EVENT_KINDS = ("map", "filter", "compare", "save", "share")
+SEEN_MAX = 50                       # cards one «seen» beacon may carry
+_VID_RE = re.compile(r"^[A-Za-z0-9]{16,40}$")      # the random visitor code kept 30 days on the visitor's own device (Q1)
+
+
+def _fnl():
+    from . import funnel
+    return funnel
+
+
+def record_page_open(broker_id, slug, src="unknown", visitor_key=None, now=None, path=None):
+    """One open of the list page /m/<name> (3.3). Same visitor inside 30 minutes = one open."""
+    fnl = _fnl()
+    try:
+        now = fnl._now(now)
+        with closing(connect(path)) as conn:
+            fnl.migrate(conn)
+            if visitor_key and fnl._same_visitor_recently(conn, "m/%s" % str(slug)[:60], visitor_key, now):
+                conn.commit()
+                return False
+            day = fnl.vn_day(now)
+            src = src if src in fnl._SRC_SET else "unknown"
+            conn.execute("INSERT INTO mpage_opens(day, broker_id, src, opens, last_at) VALUES (?,?,?,1,?)"
+                         " ON CONFLICT(day, broker_id, src) DO UPDATE SET opens = opens + 1,"
+                         " last_at = MAX(last_at, excluded.last_at)", (day, int(broker_id), src, now))
+            fnl._write_src(conn, day, "m/%s" % str(slug)[:60], "", src)
+            conn.commit()
+        return True
+    except Exception:
+        _log.exception("broker_page.record_page_open failed")
+        return False
+
+
+def record_page_event(broker_id, kind, visitor_key=None, now=None, path=None):
+    """One behaviour event (3.6). Same visitor + same kind on the same page inside 30 minutes = one."""
+    if kind not in MPAGE_EVENT_KINDS:
+        return False
+    fnl = _fnl()
+    try:
+        now = fnl._now(now)
+        with closing(connect(path)) as conn:
+            fnl.migrate(conn)
+            if visitor_key and fnl._same_visitor_recently(conn, "mev#%d#%s" % (int(broker_id), kind), visitor_key, now):
+                conn.commit()
+                return False
+            conn.execute("INSERT INTO mpage_events(day, broker_id, kind, n) VALUES (?,?,?,1)"
+                         " ON CONFLICT(day, broker_id, kind) DO UPDATE SET n = n + 1", (fnl.vn_day(now), int(broker_id), kind))
+            conn.commit()
+        return True
+    except Exception:
+        _log.exception("broker_page.record_page_event failed")
+        return False
+
+
+def record_impressions(broker_id, listing_ids, visitor_key=None, now=None, path=None):
+    """Cards that stayed on screen >= 1 second (3.8): one batch, +1 per card. The batch is deduped as a whole per
+    (page, visitor) for 30 minutes. `listing_ids` must already be checked against the page by the caller."""
+    ids = []
+    for lid in listing_ids or []:
+        lid = str(lid or "")
+        if lid and lid not in ids:
+            ids.append(lid)
+    ids = ids[:SEEN_MAX]
+    if not ids:
+        return False
+    fnl = _fnl()
+    try:
+        now = fnl._now(now)
+        with closing(connect(path)) as conn:
+            fnl.migrate(conn)
+            if visitor_key and fnl._same_visitor_recently(conn, "mimp#%d" % int(broker_id), visitor_key, now):
+                conn.commit()
+                return False
+            day = fnl.vn_day(now)
+            for lid in ids:
+                conn.execute("INSERT INTO mpage_impressions(day, broker_id, listing_id, n) VALUES (?,?,?,1)"
+                             " ON CONFLICT(day, broker_id, listing_id) DO UPDATE SET n = n + 1", (day, int(broker_id), lid))
+            conn.commit()
+        return True
+    except Exception:
+        _log.exception("broker_page.record_impressions failed")
+        return False
+
+
+def valid_visitor_code(vid):
+    return isinstance(vid, str) and bool(_VID_RE.match(vid))
+
+
+def record_visitor(broker_id, vid, now=None, path=None):
+    """Q1(a) (Khanh 11/12): the random code the visitor's own browser keeps 30 days -> one row per (day, page, hash). The hash is
+    sha256(this broker's fixed salt | code)[:16], so a code means nothing on another page and cannot be read back."""
+    if not valid_visitor_code(vid):
+        return False
+    fnl = _fnl()
+    try:
+        now = fnl._now(now)
+        with closing(connect(path)) as conn:
+            fnl.migrate(conn)
+            row = conn.execute("SELECT salt FROM mpage_vsalt WHERE broker_id=?", (int(broker_id),)).fetchone()
+            if row:
+                salt = row[0]
+            else:
+                conn.execute("INSERT OR IGNORE INTO mpage_vsalt(broker_id, salt) VALUES (?,?)", (int(broker_id), _secrets.token_hex(16)))
+                salt = conn.execute("SELECT salt FROM mpage_vsalt WHERE broker_id=?", (int(broker_id),)).fetchone()[0]
+            vkey = _hashlib.sha256(("%s|%s" % (salt, vid)).encode("utf-8")).hexdigest()[:16]
+            cur = conn.execute("INSERT OR IGNORE INTO mpage_visitors(day, broker_id, vkey) VALUES (?,?,?)",
+                               (fnl.vn_day(now), int(broker_id), vkey))
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        _log.exception("broker_page.record_visitor failed")
+        return False

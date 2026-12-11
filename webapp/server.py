@@ -704,6 +704,13 @@ ROUTES = [
     # BROKERKHO-SHORTLIST (04/12): homes saved on /m/<name> -> a /start m_<code> link of the renter bot
     Route("POST", "/m/{slug}/shortlist", lambda r: bpage.shortlist_post(r.p["slug"], r.body, r.client_ip), public=True),
     Route("POST", "/m/{slug}/askmany", lambda r: bpage.askmany_post(r.p["slug"], r.body, r.client_ip), public=True),
+    # LISTINGREPORT L2 (11/12): beacons of the public page /m/<name>; always {"ok": true} (no reason told), 404 closed page, 429 rate.
+    Route("POST", "/m/{slug}/contact",
+          lambda r: bpage.beacon_contact(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/m/{slug}/ev",
+          lambda r: bpage.beacon_event(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/m/{slug}/seen",
+          lambda r: bpage.beacon_seen(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
@@ -2062,7 +2069,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _broker_page(self, rest, raw_query, query):
         """BROKER-KHO: GET /m/<name> and /m/<name>/<listing>. The page or detail, a 301 to the new name, or the shared 404."""
-        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip(), self.headers.get("User-Agent"))
+        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip(), self.headers.get("User-Agent"),
+                                            self.headers.get("Referer"))
         return self._send(status, body, "text/html; charset=utf-8", headers)
 
     def _legacy_v1_redirect(self, query):
