@@ -36,6 +36,7 @@ LISTING_STATUSES = ("draft", "pending_info", "submitted", "negotiating",
 CHANGE_SOURCES = frozenset({
     "broker", "bot", "web", "webapp", "text", "photo", "forward", "deal",
     "duplicate_hold", "system", "admin", "e2e",
+    "send_auto", "bulk",  # AVAIL: auto-confirm on send (availability.py), bulk refresh from the fresh UI (fresh_ui.py)
 })
 
 
@@ -684,8 +685,15 @@ class RefreshBatch:
 
     def add(self, listing_id, broker_id, claimed_status, velocity_flag, source, avail_kind, origin_ts):
         if self.conn is None:
-            self.conn = connect(self.path)
-            self.conn.execute("BEGIN IMMEDIATE")
+            conn = connect(self.path)
+            began = False
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                began = True
+            finally:
+                if not began:
+                    conn.close()  # a failed BEGIN (locked DB) must not leak the connection
+            self.conn = conn
         now = _now()
         self.conn.execute("SAVEPOINT refresh_item")
         try:
