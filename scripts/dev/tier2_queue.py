@@ -31,7 +31,7 @@ DEFAULT = ["tests", "--ignore=tests/acceptance", "-n", "4", "--timeout=120", "-p
 if os.environ.get("TIER2_ARGS"):
     DEFAULT = os.environ["TIER2_ARGS"].split()
 POLL_S = 10
-MAX_WAIT_S = 90 * 60
+MAX_WAIT_S = int(os.environ.get("TIER2_MAX_WAIT_MIN", "300") or 300) * 60  # 11/12: 90 phut lam ve het han khi hang co 5 luot ~55 phut
 
 
 def pid_alive(pid: int) -> bool:

@@ -486,4 +486,47 @@
     });
     return { buttons: function () { return {}; } };
   });
+  /* LAZYMARKET 11/12 (Khanh: «không làm chậm app»): 3 tệp bản tin thị trường (~35 KB) chỉ tải khi môi giới mở /market,
+   * không tải lúc mở mini app. Đường dẫn có ?v= lấy từ thẻ meta tn-lazy-* do máy chủ chèn (giống gmap-near.js). */
+  var marketWait = null;
+  function lazyAsset(name, css) {
+    return new Promise(function (resolve, reject) {
+      var meta = document.querySelector('meta[name="tn-lazy-' + name + '"]');
+      var url = (meta && meta.content) || ('/static/v3/' + name + (css ? '.css' : '.js'));
+      var node = document.createElement(css ? 'link' : 'script');
+      if (css) { node.rel = 'stylesheet'; node.href = url; } else { node.src = url; }
+      node.onload = function () { resolve(); };
+      node.onerror = function () { node.remove(); reject(new Error('lazy_load_failed')); };
+      document.head.appendChild(node);
+    });
+  }
+  function marketAssets() {
+    if (window.TrueNestMarketScreen) return Promise.resolve();
+    if (!marketWait) {
+      marketWait = Promise.all([lazyAsset('market3', true),
+        lazyAsset('market-copy').then(function () { return lazyAsset('pages-market'); })]);
+      marketWait.catch(function () { marketWait = null; });
+    }
+    return marketWait;
+  }
+  function marketScreen(ctx) {
+    var inner = null;
+    function start() {
+      ctx.el.innerHTML = UI.skWrap(UI.skRows(4));
+      marketAssets().then(function () {
+        if (!ctx.el.isConnected) return;
+        inner = window.TrueNestMarketScreen(ctx);
+      }, function (error) {
+        if (!ctx.el.isConnected) return;
+        ctx.el.innerHTML = UI.errorState(error, 'bản tin');
+        var retry = ctx.el.querySelector('[data-retry]');
+        if (retry) retry.addEventListener('click', function () { PF.haptic.select(); start(); });
+      });
+    }
+    start();
+    return { buttons: function () { return inner && inner.buttons ? inner.buttons() : {}; } };
+  }
+  App.route('/market', 'Bản tin thị trường', marketScreen);
+  App.route('/market/thitruong', 'Bản tin thị trường', marketScreen);
+  App.route('/market/solieu', 'Bản tin thị trường', marketScreen);
 })();

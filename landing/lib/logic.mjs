@@ -3,7 +3,8 @@
 
 export const NUMBER_FIELDS = ['premium_price_vnd', 'trial_days', 'fee_rate_pct', 'fee_window_days', 'debt_grace_days',
   'listing_rate_free_per_hour', 'listing_rate_premium_per_hour', 'photo_daily_cap', 'send_max_listings',
-  'broadcast_daily_limit', 'broadcast_weekly_limit', 'broadcast_cooldown_hours', 'source_daily_cap'];
+  'broadcast_daily_limit', 'broadcast_weekly_limit', 'broadcast_cooldown_hours', 'source_daily_cap',
+  'fee_floor_vnd', 'fee_cap_vnd', 'fee_max_share_pct', 'fee_short_months', 'fee_on_rent'];   // fee_on_rent: a switch, fmtNumber gives null
 export const TEXT_FIELDS = ['terms_effective_date', 'terms_pending_date', 'terms_pending_changes'];   // TERMSYNC 08/12
 export const PHASES = ['broker_trial', 'renter_trial', 'open'];
 
@@ -15,14 +16,15 @@ function group(digits, sep) {
 export function fmtNumber(field, value, lang) {
   if (NUMBER_FIELDS.indexOf(field) < 0) return null;
   if (typeof value !== 'number' || !isFinite(value) || value < 0) return null;
-  if (field !== 'fee_rate_pct' && Math.floor(value) !== value) return null;
-  if (field === 'fee_rate_pct' && value > 100) return null;
+  const pct = field === 'fee_rate_pct' || field === 'fee_max_share_pct';
+  if (!pct && Math.floor(value) !== value) return null;
+  if (pct && value > 100) return null;
   const en = lang === 'en';
   const whole = Math.floor(value);
   const frac = Math.round((value - whole) * 100) / 100;
   let text = group(String(whole), en ? ',' : '.');
   if (frac) text += (en ? '.' : ',') + frac.toFixed(2).slice(2).replace(/0+$/, '');
-  return field === 'premium_price_vnd' ? text + ' ₫' : text;
+  return (field === 'premium_price_vnd' || field === 'fee_floor_vnd' || field === 'fee_cap_vnd') ? text + ' ₫' : text;
 }
 
 export function okLink(url) {

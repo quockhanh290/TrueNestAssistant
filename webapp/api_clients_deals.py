@@ -27,6 +27,10 @@ from db import client_rules
 from db.client_rules import CLIENT_STATUS_LABEL
 
 
+# FEERENT 5 (B1, Khanh duyet nguyen van 11/12): the error when a TrueNest client's deal has no listed rent and none typed.
+RENT_REQUIRED_VI = "Nhập tiền nhà mỗi tháng để tính phí giới thiệu."
+
+
 def parse_text_api(kind, text, broker_id=None):
     """R10 parser endpoint. Parsers are pure and this function never writes."""
     if not isinstance(text, str) or len(text) > 5000:
@@ -1034,6 +1038,9 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
             rent_price_vnd=data.get("rent_price_vnd"), move_in_date=data.get("move_in_date"),
             lease_months=data.get("lease_months"))
     except db.FieldError as exc:
+        if exc.field == "rent_price_vnd" and exc.reason == "required":
+            # FEERENT 5 (B1, Khanh duyet nguyen van 11/12): a TrueNest client's deal with no listed rent to base the fee on
+            return {"error": "bad_field", "field": exc.field, "reason": exc.reason, "error_vi": RENT_REQUIRED_VI}, 400
         if exc.field in ("rent_price_vnd", "move_in_date", "lease_months"):
             raise
         if require_client:

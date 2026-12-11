@@ -217,7 +217,7 @@ def _weekly_areas(week):
     rows = [{"district": name, "demand_pct": pct, "supply_pct": _val(week, "district_supply_pct", name)}
             for name, pct in pairs]
     area = _val(week, "area_pct")
-    lead = _txt("mk2.wk.areas.lead", pct=fmt_m(round(area, 1))) if area is not None else None
+    lead = _txt("mk2.wk.areas.lead", pct=fmt_pct1(area)) if area is not None else None
     return {"lead": lead, "rows": rows}
 
 

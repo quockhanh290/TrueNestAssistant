@@ -77,7 +77,7 @@ html,body{margin:0;background:var(--b-bg)}
 <!-- RENTSPEED 09/12: CSS chi cua moi gioi/quan tri nam trong template (khong tai, may chu van them ?v=); loader chen lai
      dung cho cu (A truoc day-picker.css, B truoc v3.css) khi khong phai man khach. -->
 <template id="tn-broker-css-a"><link rel="stylesheet" href="/static/v2/admin.css"></template>
-<template id="tn-broker-css-b"><link rel="stylesheet" href="/static/v3/pay3.css"><link rel="stylesheet" href="/static/v3/credit3.css"><link rel="stylesheet" href="/static/v3/sponsor3.css"><link rel="stylesheet" href="/static/v3/terms3.css"><link rel="stylesheet" href="/static/v3/adminbrokers3.css"><link rel="stylesheet" href="/static/v3/adminops3.css"><link rel="stylesheet" href="/static/v3/pilotbug3.css"><link rel="stylesheet" href="/static/v3/market3.css"></template>
+<template id="tn-broker-css-b"><link rel="stylesheet" href="/static/v3/pay3.css"><link rel="stylesheet" href="/static/v3/credit3.css"><link rel="stylesheet" href="/static/v3/sponsor3.css"><link rel="stylesheet" href="/static/v3/terms3.css"><link rel="stylesheet" href="/static/v3/adminbrokers3.css"><link rel="stylesheet" href="/static/v3/adminops3.css"><link rel="stylesheet" href="/static/v3/pilotbug3.css"></template>
 <link rel="stylesheet" href="/static/v3/v3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
 <link rel="stylesheet" href="/static/v3/renter3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
 <link rel="stylesheet" href="/static/v3/wide3.css" media="print" data-tn-defer onload="this.media='all';this.setAttribute('data-css','ok')" onerror="this.media='all';this.setAttribute('data-css','err')">
@@ -156,8 +156,6 @@ html,body{margin:0;background:var(--b-bg)}
 <script type="application/x-truenest-script" src="/static/v3/pages-sponsor.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-terms.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-listing.js"></script>
-<script type="application/x-truenest-script" src="/static/v3/market-copy.js"></script>
-<script type="application/x-truenest-script" src="/static/v3/pages-market.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-hub.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-settings.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-broker-page.js"></script>
@@ -204,7 +202,7 @@ html,body{margin:0;background:var(--b-bg)}
   /* Man khach thue (bot sale) chi can mot phan ma; tep cua moi gioi chi tai khi mo man moi gioi.
    * Quyet dinh sau khi platform.js chay (vi tri trang chi lay qua lop boc nen tang). Tep preload cua
    * nhom moi gioi duoc them bang JS luc do, nen khach thue khong tai chung. */
-  var BROKER_ONLY = ['i18n-en', 'avail-sheet', 'pages-forms', 'forms3', 'listpick', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'market-copy', 'pages-market', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'shell3', 'pages-listings', 'pages-lists', 'pages-more', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-viewing-outcome', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick', 'pages-admin-brokers3', 'pilot-rows3', 'pages-admin-pilot3', 'pages-pilotbug3', 'pages-support', 'pages-admin-ops3', 'pages-admin3', 'pages-admin-timeline3', 'pages-admin-kho3', 'pages-dupupdate', 'pages-xboard', 'pages-post3', 'pages-pay', 'pages-credit', 'pages-sponsor', 'pages-terms'];
+  var BROKER_ONLY = ['i18n-en', 'avail-sheet', 'pages-forms', 'forms3', 'listpick', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'shell3', 'pages-listings', 'pages-lists', 'pages-more', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-viewing-outcome', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick', 'pages-admin-brokers3', 'pilot-rows3', 'pages-admin-pilot3', 'pages-pilotbug3', 'pages-support', 'pages-admin-ops3', 'pages-admin3', 'pages-admin-timeline3', 'pages-admin-kho3', 'pages-dupupdate', 'pages-xboard', 'pages-post3', 'pages-pay', 'pages-credit', 'pages-sponsor', 'pages-terms'];
   var RENTER_PATHS = /^\/(me|offers|schedule|booked|history|kept|contacts|debrief|request|kho|deal)(\/|$)/;
   var skip = {}, renterMode = false;
   function baseName(source) { return source.split('?')[0].split('/').pop().replace(/\.js$/, ''); }

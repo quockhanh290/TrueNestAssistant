@@ -137,6 +137,24 @@
   });
 
   /* ---------------------------------------------------------------- F7 /deals/new */
+  /* FEERENT 5 (B2/B3, Khanh duyet nguyen van 11/12): while the admin switch «Tinh phi theo tien nha» is on, the small line
+   * under the lease months replaces the old «chi de ghi» note. The switch and the months come from GET /api/terms (numbers). */
+  function rentNote(body) {
+    if (!body || body.querySelector('[data-rent-note]')) return;
+    API.terms().then(function (d) {
+      var n = d && d.numbers; if (!n || !n.on_rent || body.querySelector('[data-rent-note]')) return;
+      var row = body.querySelector('[data-row="lease_months"]'); if (!row) return;
+      var p = document.createElement('p');
+      p.className = 'tn-hint'; p.setAttribute('data-rent-note', '');
+      p.textContent = T('Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí.', { n: n.short_months });
+      row.appendChild(p);
+      var old = T('Điều khoản (chỉ để ghi)');
+      [].forEach.call(body.querySelectorAll('h2,h3,h4,legend,[class*="title"],[class*="head"]'), function (el) {
+        if (!el.children.length && el.textContent.trim() === old) el.textContent = T('Điều khoản');
+      });
+    }).catch(function () { /* the note is a nicety: the form works without it */ });
+  }
+
   App.route('/deals/new', T('Ghi nhận giao dịch'), function (ctx) {
     var m = F3.mount(ctx), pre = F.take('/deals/new');
     fillRoutePre(pre, PF.query(), true);
@@ -146,7 +164,7 @@
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: T('Ngày chốt không được ở tương lai.'), bad_date: T('Ngày chốt chưa đúng.') } },
       validate: function (v) { var errs = needClient(v), le = F3.leaseError(v.lease_months); if (le) errs.lease_months = le; return errs; },
-      afterPaint: function (body) { F3.leaseChips(body); },
+      afterPaint: function (body) { F3.leaseChips(body); rentNote(body); },
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() }, labels: preLabels(pre) };

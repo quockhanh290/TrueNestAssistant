@@ -1162,7 +1162,12 @@ def _migrate_deal_terms(conn):
                      ("rent_price_vnd", "INTEGER"), ("move_in_date", "TEXT"),
                      ("lease_months", "INTEGER"),
                      # COMMREC 29/11 (Khanh): fee a trial-mode TrueNest deal would have owed; admin stats only
-                     ("fee_shadow_vnd", "INTEGER")):
+                     ("fee_shadow_vnd", "INTEGER"),
+                     # FEERENT 11/12: fee on one month of rent; the basis and the numbers frozen on the deal
+                     ("fee_basis", "TEXT"), ("fee_base_vnd", "INTEGER"), ("fee_base_source", "TEXT"),
+                     ("fee_floor_vnd", "INTEGER"), ("fee_cap_vnd", "INTEGER"),
+                     # FEERENT 4: the three admin levels frozen on a "rent" deal
+                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""

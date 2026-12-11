@@ -2173,7 +2173,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # RENTMAP-FIX2 09/12: scripts a page loads on demand (not in index.html) get the same ?v=<digest> as the rest.
     # Without it Cloudflare hands the iPhone the file with max-age=14400, so a fix (gestureHandling) waits up to 4 hours.
-    V3_LAZY_SCRIPTS = ("v3/gmap-near.js",)
+    # LAZYMARKET 11/12: ban tin thi truong chi tai khi mo /market (pages-hub.js doc meta tn-lazy-*).
+    V3_LAZY_SCRIPTS = ("v3/gmap-near.js", "v3/market3.css", "v3/market-copy.js", "v3/pages-market.js")
 
     def _v3_lazy_meta(self):
         out = []

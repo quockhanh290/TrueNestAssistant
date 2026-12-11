@@ -78,14 +78,29 @@
       '<button class="cb' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
       (c.photoCount ? '<span class="bdg">' + ic('photo') + c.photoCount + '</span>' : '') + '</div>';
   }
-  function rowDate(e) { var u = e && e.updated_at; if (!u) { return ''; } var d = new Date(u * 1000); return d.getDate() + '/' + (d.getMonth() + 1); }
+  function rowDate(e) { if (e && e.fresh) { return ''; } var u = e && e.updated_at; if (!u) { return ''; } var d = new Date(u * 1000); return d.getDate() + '/' + (d.getMonth() + 1); }
+  /* FRESHLABEL /kho (Khanh duyet 11/12): how long ago the home was last confirmed available, from the server's
+   * e.fresh {days, old} (newest confirmation of the home by any broker). It replaces the old date; absent = old date. */
+  function freshText(f) {
+    if (f.old) { return t('fresh.last', { n: f.days }); }
+    return f.days < 1 ? t('fresh.today') : f.days < 2 ? t('fresh.yday') : t('fresh.days', { n: f.days });
+  }
+  function freshLine(e, cls) {
+    var f = e && e.fresh;
+    return f ? '<div class="' + cls + (f.old ? ' old' : '') + '">' + ic(f.old ? 'clock' : 'check', 's') + '<span>' + esc(freshText(f)) + '</span></div>' : '';
+  }
+  function freshDetail(e) {
+    var f = e && e.fresh;
+    if (!f) { return ''; }
+    return f.old ? '<div class="kfrw">' + esc(t('fresh.stale', { n: f.days })) + '</div>' : freshLine(e, 'kfrd');
+  }
   function row(e, i, noCmp) {
     var c = D.card(e, S.lang, S.meta), h = thumb(c, i), story = D.priceStory(e, S.lang);
     if (noCmp) { h = h.replace(/<button class="cb[\s\S]*?<\/button>/, ''); }
     return '<div class="row" data-act="open" data-id="' + esc(c.id) + '" role="link" tabindex="0">' + h +
       '<div class="tx"><div class="l1">' + esc(c.title) + '</div>' +
       '<div class="l2">' + esc([c.area, c.district].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="l3"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span class="nm">' + esc(c.broker) + '</span></div>' +
+      '<div class="l3"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span class="nm">' + esc(c.broker) + '</span></div>' + freshLine(e, 'fr') +
       (story && story.listLine ? '<div class="l4">' + esc(story.listLine) + '</div>' : '') +
       (story && story.suspectLine ? '<span class="flag">' + ic('warn', 's') + esc(story.suspectLine) + '</span>' : '') + '</div>' +
       '<div class="rc"><div class="price">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div>' +
@@ -104,7 +119,7 @@
       '<span class="kprice"><b>' + esc(c.price) + '</b><small>' + esc(c.perMonth) + '</small></span>' +
       (c.photoCount ? '<span class="kcount">' + ic('photo', 's') + esc(c.photoCount) + '</span>' : '') + '</div>' +
       '<div class="kbd"><h2>' + esc(c.title) + '</h2><p class="kad">' + ic('pin', 's') + esc([c.ward, c.district].filter(Boolean).join(' · ')) + '</p>' +
-      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p><div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span>' +
+      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p>' + freshLine(e, 'kfr') + '<div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span>' +
       (date ? '<span class="kdate">' + esc(date) + '</span>' : '') + '</div>' +
       (story && story.listLine ? '<p class="kstory">' + esc(story.listLine) + '</p>' : '') +
       (story && story.suspectLine ? '<p class="kflag">' + ic('warn', 's') + esc(story.suspectLine) + '</p>' : '') + '</div></article>';
@@ -327,7 +342,7 @@
     var modal = S.galleryOpen ? '<div class="gmodal"><button class="gclose" data-act="gallery-close" aria-label="' + esc(t('lv.close')) + '">' + ic('close') + '</button><div class="car" data-carousel>' + photos.map(function (p) { return '<div class="ph"><img src="' + safeUrl(p.web_url) + '" alt=""></div>'; }).join('') + '</div></div>' : '';
     return head({ back: true, title: t('detail') }) + '<div class="detail-page">' + kgal + '<div class="detail-main">' + car + '<div class="dcols"><div class="dleft">' +
       '<section class="dh"><div class="pr" data-k="price"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small>' + (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div>' + many +
-      '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div>' + badges +
+      '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div>' + badges + freshDetail(e) +
       '<div class="acts"><button data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'heart', 's') + esc(t('save')) + '</button><button data-act="compare">' + ic('scale', 's') + esc(t('compare.action')) + '</button><button data-act="share">' + ic('share', 's') + esc(t('share')) + '</button></div>' + facts + '</section>' +
       (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') + cost +
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
