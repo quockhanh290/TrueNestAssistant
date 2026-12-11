@@ -6,6 +6,10 @@ Mọi con số trong ảnh là số bịa cho mẫu. Chụp lại: xem đầu `s
 Lượt 2 (Khanh 11/12: thẻ bị hẹp, muốn bấm vào xem chi tiết hơn, thay hẳn mục «Hoạt động»): gộp A + B.
 Thẻ tóm tắt đứng đúng chỗ mục «Hoạt động» cũ trong chi tiết căn; bấm vào mở màn chi tiết báo cáo.
 
+**Khanh chọn phương án A 11/12:** bảng tóm tắt là lưới 3 cột × 2 hàng, mỗi ô icon màu + nhãn + số (cao 156 px), không
+dòng phụ, không biểu đồ; ô thứ sáu ghi «TrueNest». Áp cho thẻ trong chi tiết căn (ảnh 01/02), bản Miễn phí (03/04: chỉ ô
+Đã gửi hiện số, 5 ô kia mờ số) và đầu màn chi tiết (06/09). Các dòng phụ của lượt 4 («6/8 khách đã xem»...) bỏ khỏi ô.
+
 Lượt 5 (Khanh 11/12: «Dashboard to quá, làm gọn lại, cho options»). Chiều cao bảng tóm tắt đo trên ảnh 390 px
 (bản lượt 4, 6 ô Dashboard 2 cột: ≈ 460 px):
 

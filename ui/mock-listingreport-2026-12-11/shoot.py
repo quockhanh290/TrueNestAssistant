@@ -50,7 +50,7 @@ JS = r"""
     { icon: 'calendar', acc: 'teal', label: 'Lịch xem', value: '2', hint: '1 buổi sắp tới' },
     { icon: 'check', acc: 'green', label: 'Chốt thuê', value: '1', hint: 'deal' },
     { icon: 'userCheck', acc: 'red', label: 'Từ TrueNest', value: '3', hint: 'trên 8 khách đã gửi' }];
-  const tiles = lock => '<div class="v3-tiles lr-tiles' + (lock ? ' lr-lock' : '') + '">' + TILES.map((t, i) => U3.tile(lock && i ? Object.assign({}, t, { series: null, hint: 'Premium' }) : t)).join('') + '</div>';
+  const tiles = lock => '<div class="lr-oa' + (lock ? ' lr-lock' : '') + '">' + TILES.map(t => '<div><span class="h">' + UI.tile(t.icon, t.acc, 22, 13) + '<span>' + (t.label === 'Từ TrueNest' ? 'TrueNest' : t.label) + '</span></span><b>' + t.value + '</b></div>').join('') + '</div>';
   const CH = [['Zalo', 2, '--brand-zalo'], ['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['WhatsApp', 0, '--brand-wa']];
   const chCard = '<div class="lr-card lr-chk">' + CH.map(c => '<div class="lr-ck"><span class="l">' + dot(c[2]) + c[0] + '</span><span class="lr-bar"><i style="width:' + Math.round(c[1] * 100 / 2) + '%;background:var(' + c[2] + ')"></i></span><b>' + c[1] + '</b></div>').join('') + '</div>';
   const segBtns = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';

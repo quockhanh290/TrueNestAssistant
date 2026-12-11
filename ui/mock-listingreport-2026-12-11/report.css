@@ -131,3 +131,5 @@
 .lr-oc .hero{grid-template-columns:auto auto 1fr}
 .lr-oc .hero .v3-spark{width:100%;max-width:150px;justify-self:end}
 .lr-oc .hero .t{white-space:nowrap}
+.lr-oa.lr-lock>div:not(:first-child) b{filter:blur(7px);opacity:.5;user-select:none}
+.lr-oa + .lr-card{margin-top:12px}
