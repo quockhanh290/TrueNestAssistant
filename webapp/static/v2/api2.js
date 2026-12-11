@@ -362,6 +362,9 @@
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
+    /** MARKET L5: bản tin đã cắt theo gói ở máy chủ; giao diện không tự suy lại thẻ. */
+    market: function () { return request('GET', '/api/market'); },
+    marketLookup: function (district, bed) { return request('GET', '/api/market/lookup', { district: district, bed: bed }); },
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
     /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */
@@ -588,6 +591,23 @@
     postSettings: function () { return request('GET', '/api/post-settings'); },
     /** NAMEBAR 11/12: GET /api/listing/<id>/named-photos -> { items: [{ id, url, file_name }], style, brand }. url ký, hạn 30 phút, tải không cần header. */
     namedPhotos: function (id) { return request('GET', '/api/listing/' + seg(id) + '/named-photos'); },
+    /** FBSHARE 11/12: tải các ảnh có tên (URL ký, cùng origin, không cần header) thành File để đưa vào bảng chia sẻ.
+     *  items: [{url, file_name}] của namedPhotos, đã sắp ảnh bìa trước; lấy tối đa max ảnh. Ảnh nào lỗi thì bỏ, không làm hỏng cả lô.
+     *  onProgress(xong, tổng) gọi lúc bắt đầu và sau mỗi ảnh. Trả Promise<File[]> (rỗng khi trình duyệt không có File). */
+    namedPhotoFiles: function (items, max, onProgress) {
+      var list = (items || []).slice(0, max || 10), got = 0, tick = typeof onProgress === 'function' ? onProgress : function () {};
+      tick(0, list.length);
+      if (typeof root.File !== 'function' || typeof fetch !== 'function') return Promise.resolve([]);
+      return Promise.all(list.map(function (it) {
+        /* /api/sharephoto/: cùng chữ ký với ảnh có tên, máy chủ không đếm là lượt tải. */
+        return fetch(String(it.url).replace('/api/namedphoto/', '/api/sharephoto/'), { credentials: 'same-origin' }).then(function (res) {
+          if (!res.ok) return null;
+          return res.blob().then(function (b) { return new root.File([b], String(it.file_name || 'truenest.jpg').replace(/[^A-Za-z0-9._-]+/g, '-'), { type: b.type || 'image/jpeg' }); });
+        }).then(null, function () { return null; }).then(function (f) { got += 1; tick(got, list.length); return f; });
+      })).then(function (files) { return files.filter(Boolean); });
+    },
+    /** FBSHARE 11/12: POST /api/listing/<id>/post-share-prepared {lang} -> { id, kind: photo|text, photos } (Telegram shareMessage). */
+    postSharePrepared: function (id, lang, key) { return request('POST', '/api/listing/' + seg(id) + '/post-share-prepared', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },
     postPreview: function () { return request('GET', '/api/post/preview'); },
     /** DEFAULTS1: GET /api/listing-defaults -> { fields: [{ field, label, value|null, choices: [{ value, label }] }] }. */
     listingDefaults: function () { return request('GET', '/api/listing-defaults'); },

@@ -211,6 +211,9 @@ EN = {
     "Lịch xem": "Viewings",
     "{n} chờ chốt": "{n} to confirm",
     "Quản lý căn": "Listings",
+    "Thị trường": "Market",   # ban tin thi truong 11/12, cho Khanh duyet cuoi
+    "Bản tin thị trường": "Market bulletin",
+    "Việc nên làm, xu hướng và số liệu giá": "To-dos, trends and price data",
     "Quản lý khách": "Clients",
     "Hồ sơ": "Profile",
     "Miễn phí": "Free",
@@ -2628,6 +2631,13 @@ EN.update({
     'Tải cả {n} ảnh': 'Download all {n} photos',
     'Đã tải ảnh': 'Photos downloaded',
     'Tải ảnh {n}': 'Download photo {n}',
+    # FBSHARE 11/12: chia sẻ bài đăng kèm ảnh (câu nháp, chờ Khanh duyệt: docs/design/fbshare-cau-nhap-2026-12-11.md)
+    'Đang chuẩn bị tin để gửi…': 'Preparing the message…',
+    'Đang tải ảnh {got}/{n}…': 'Loading photos {got}/{n}…',
+    'Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa': 'Photos are ready, tap Share again',
+    'Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền': 'Post text copied, paste it if the app did not fill it in',
+    'Bài dài quá chú thích ảnh của Telegram, tin gửi chỉ có chữ': 'The post is longer than a Telegram photo caption, so it goes as text only',
+    'Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.': 'The first photo is the cover. Share sends the named photos too; if your phone cannot, the text is copied: download the photos above and add them. Tap Edit post to change the wording.',
 })
 
 

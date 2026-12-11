@@ -92,7 +92,8 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         stale_count=0, notify_followup=True,
                         notify_digest=True, show_stale=True, stale_names=(),
                         stale_listing_ids=(), demand_lines=(), demand_buttons=(),
-                        funnel_lines=(), funnel_buttons=()):
+                        funnel_lines=(), funnel_buttons=(),
+                        market_lines=(), market_buttons=()):
     """Pure morning text/button assembly with one actionable stale fact.
 
     ``today_lines`` is already rendered text from the shared Today rows. The
@@ -124,6 +125,8 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     if demand_lines:
         # DEMANDHOOK A-3: counts block; computed beforehand, only joined here.
         visible.append(("👀 Người đang tìm thuê", list(demand_lines)))
+    if market_lines:
+        visible.append(("📊 Bản tin thị trường", list(market_lines)))
     if not visible:
         return None
 
@@ -152,7 +155,9 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     specs.extend(_button_spec(button) for button in checklist_buttons)
     # The block's own buttons and "Tắt bản tin sáng" have a reserved place: old buttons are cut to fit
     # around them, they are never pushed out (DEMANDHOOK review).
-    demand_specs = [dict(spec) for spec in funnel_buttons] + [dict(spec) for spec in demand_buttons]
+    demand_specs = ([dict(spec) for spec in funnel_buttons]
+                    + [dict(spec) for spec in demand_buttons]
+                    + [dict(spec) for spec in market_buttons])
     digest_off = ([{"text": "Tắt bản tin sáng", "callback_data": "notify:off:notify_digest"}]
                   if notify_digest else [])
     followup_off = ([{"text": "Tắt nhắc follow-up", "callback_data": "notify:off:notify_followup"}]
