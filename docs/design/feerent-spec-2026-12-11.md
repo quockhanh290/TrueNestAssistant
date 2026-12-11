@@ -25,7 +25,10 @@ rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd) -> int
   phi   = max(phi, san)
   phi   = min(phi, cap_vnd)                                # cap_vnd <= 0 nghĩa là không trần
   lease_months là số và < 6      -> phi = phi / 2           # None = đủ phí (popup 11/12)
-  làm tròn tới 1.000 ₫ gần nhất, nửa lên (500 -> lên)
+  x     = phi (số thực trước khi làm tròn)
+  r     = làm tròn x tới 100.000 ₫ gần nhất, nửa lên (Khanh 11/12)
+  r > x và r > FEE_MAX_SHARE × rent_vnd -> r = làm tròn XUỐNG x tới 100.000 ₫   # giữ lời hứa «không quá 25%»
+  trả r (số nguyên, tính bằng số nguyên, không dùng round() của Python)
 ```
 
 Ví dụ phải đúng (rate 0,25, sàn 1 tr, trần 30 tr):
@@ -36,14 +39,16 @@ Ví dụ phải đúng (rate 0,25, sàn 1 tr, trần 30 tr):
 | 8.000.000 | 12 | 2.000.000 |
 | 8.000.000 | 5 | 1.000.000 |
 | 8.000.000 | 6 | 2.000.000 |
-| 3.000.000 | None | 750.000 (sàn = min(1 tr; 750k) = 750k, không vượt 25%) |
-| 3.000.000 | 3 | 375.000 |
-| 7.500.000 | 3 | 938.000 (937.500 làm tròn lên) |
+| 3.000.000 | None | 700.000 (750k; làm tròn lên 800k vượt 25% nên làm tròn xuống) |
+| 3.000.000 | 3 | 400.000 (375k → 400k, không vượt 25% tiền nhà) |
+| 7.500.000 | 3 | 900.000 (937.500 → 900k) |
+| 9.500.000 | None | 2.300.000 (2.375.000; 2,4 tr vượt 25% → xuống) |
+| 9.500.000 | 3 | 1.200.000 |
 | 200.000.000 | None | 30.000.000 (trần) |
 | 200.000.000 | 2 | 15.000.000 (nửa sau trần) |
 | 0 / None | bất kỳ | 0 |
 
-Rate 0,20 (Quản trị hạ): 4.000.000 → max(800k; min(1 tr; 1 tr)) = 1.000.000; 3.000.000 → max(600k; 750k) = 750.000.
+Rate 0,20 (Quản trị hạ): 4.000.000 → max(800k; min(1 tr; 1 tr)) = 1.000.000; 3.000.000 → max(600k; 750k) = 750k → 700.000.
 
 **Ghi chú số học:** khi rate = 0,25 thì sàn không bao giờ có tác dụng (25% tiền nhà ≥ min(1 tr; 25% tiền nhà)).
 Sàn chỉ có nghĩa khi rate < 25%. Trần 30 tr chỉ chạm ở căn từ 120 tr/tháng.
@@ -62,6 +67,11 @@ Theo thứ tự:
    - lý do `switch_off` hoặc khách riêng (`own`) → không cần gốc, phí 0 như nay.
 
 Giá căn đổi sau khi ghi deal không đổi phí (gốc đã đóng băng).
+
+**Ghi chú làm tròn:** ở đúng 25%, mọi số không chẵn 100k đều bị làm tròn xuống (làm tròn lên luôn vượt 25%).
+
+**Chưa làm lượt này (Khanh 11/12):** hạ giá căn sau khi khách mở căn → gắn cờ cho Quản trị/bot ops (không khoá giá).
+Cần lịch sử giá căn theo thời điểm khách mở; đề bài riêng.
 
 ## 3. Cột mới trên `deals` (migration trong `db/core.py` `_migrate_deal_terms`, ALTER ADD nếu thiếu)
 

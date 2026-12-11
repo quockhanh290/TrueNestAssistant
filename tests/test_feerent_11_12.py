@@ -27,9 +27,13 @@ M = 1_000_000
     (8 * M, 12, 2 * M),
     (8 * M, 5, 1 * M),
     (8 * M, 6, 2 * M),
-    (3 * M, None, 750_000),
-    (3 * M, 3, 375_000),
-    (7_500_000, 3, 938_000),          # 937.500 rounds half up to the nearest 1.000
+    (3 * M, None, 700_000),           # 750k: rounding up to 800k would pass 25% -> down
+    (3 * M, 3, 400_000),
+    (7_500_000, 3, 900_000),          # rounds to the nearest 100.000 (Khanh 11/12)
+    (9_500_000, None, 2_300_000),
+    (9_500_000, 3, 1_200_000),
+    (6 * M, None, 1_500_000),
+    (8_200_000, 5, 1_000_000),        # 1.025.000 -> 1.000.000
     (200 * M, None, 30 * M),          # cap
     (200 * M, 2, 15 * M),             # half after the cap
     (0, None, 0),
@@ -42,7 +46,7 @@ def test_rent_fee_formula(rent, lease, want):
 def test_floor_only_bites_below_25_percent_and_never_above_25_percent_of_rent():
     f = deal_source.rent_fee_vnd
     assert f(4 * M, None, 0.20, 1 * M, 30 * M) == 1 * M           # 800k -> floor min(1tr; 1tr)
-    assert f(3 * M, None, 0.20, 1 * M, 30 * M) == 750_000         # floor min(1tr; 750k): never above 25%
+    assert f(3 * M, None, 0.20, 1 * M, 30 * M) == 700_000         # floor min(1tr; 750k), rounded never above 25%
     assert deal_source.FEE_MAX_SHARE == 0.25
 
 
@@ -99,29 +103,29 @@ def _charged_deal(h, price=9_500_000, **kw):
 def test_charged_deal_uses_listed_rent_and_freezes_terms(h, rent):
     deal = _charged_deal(h, rent_price_vnd=5 * M)             # typed rent is ignored when the home has a price
     assert deal["fee_basis"] == "rent" and deal["fee_base_source"] == "listing"
-    assert deal["fee_base_vnd"] == 9_500_000 and deal["fee_vnd"] == 2_375_000
+    assert deal["fee_base_vnd"] == 9_500_000 and deal["fee_vnd"] == 2_300_000
     assert (deal["fee_rate"], deal["fee_floor_vnd"], deal["fee_cap_vnd"]) == (0.25, 1 * M, 30 * M)
-    assert deal_source.deal_fee_vnd(deal, 99 * M) == 2_375_000      # commission no longer moves the fee
+    assert deal_source.deal_fee_vnd(deal, 99 * M) == 2_300_000      # commission no longer moves the fee
 
 
 def test_short_lease_halves_and_edit_recomputes_with_frozen_numbers(h, rent):
     deal = _charged_deal(h, lease_months=3)
-    assert deal["fee_vnd"] == 1_188_000                       # 2.375.000 / 2 = 1.187.500 -> half up
+    assert deal["fee_vnd"] == 1_200_000                       # 2.375.000 / 2 = 1.187.500 -> 1.200.000
     setting("TRUENEST_FEE_RATE", 0.40)                        # a later admin change never reaches this deal
     db.update_deal(deal["id"], OWNER, OWNER, "web", lease_months=12)
-    assert db.get_deal(deal["id"])["fee_vnd"] == 2_375_000
+    assert db.get_deal(deal["id"])["fee_vnd"] == 2_300_000
     db.update_deal(deal["id"], OWNER, OWNER, "web", commission_vnd=COMMISSION * 3)
-    assert db.get_deal(deal["id"])["fee_vnd"] == 2_375_000
+    assert db.get_deal(deal["id"])["fee_vnd"] == 2_300_000
     with closing(sqlite3.connect(config.DB_PATH)) as conn:
         audit = conn.execute("SELECT fee_old, fee_new FROM deal_audit WHERE deal_id=? AND field='lease_months'",
                              (deal["id"],)).fetchone()
-    assert tuple(audit) == (1_188_000, 2_375_000)
+    assert tuple(audit) == (1_200_000, 2_300_000)
 
 
 def test_listed_price_change_after_deal_does_not_move_fee(h, rent):
     deal = _charged_deal(h)
     db.update_deal(deal["id"], OWNER, OWNER, "web", rent_price_vnd=20 * M)
-    assert db.get_deal(deal["id"])["fee_vnd"] == 2_375_000
+    assert db.get_deal(deal["id"])["fee_vnd"] == 2_300_000
 
 
 def test_no_listing_needs_typed_rent_when_charged(h, rent):
@@ -160,7 +164,7 @@ def test_pilot_never_blocks_and_records_shadow_on_rent(h, rent):
     tn = truenest_renter(h, [lid])
     assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid, lease_months=2)
-    assert deal["fee_reason"] == "pilot" and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 1_250_000
+    assert deal["fee_reason"] == "pilot" and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 1_300_000
     tn2 = truenest_renter(h, [h.listing(building_name="Toà Thử 2")], tg=88007002, name="Lan")
     _r, d2 = record(h, client_id=tn2["client_id"])                          # no home, no rent: still recorded
     assert d2["fee_base_source"] == "missing" and d2["fee_shadow_vnd"] == 0
