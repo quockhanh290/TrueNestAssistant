@@ -287,10 +287,16 @@ def numbers(path=None):
 
 # PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A): chỉ hiện khi PILOT_MODE bật; chèn lúc vẽ trang nên tệp
 # Điều khoản, mã băm VERSIONS.json và TOS_VERSION không đổi, môi giới không phải đồng ý lại.
-PILOT_FREE_VI = ("Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho <<pn>> qua "
-                 "bot trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.")
-PILOT_FREE_EN = ("During the trial period, TrueNest does not charge the client introduction fee. TrueNest will tell you "
-                 "through the bot before it starts charging; the fee then applies only to deals recorded from the start date.")
+# The approved wording lives in docs/legal/current/pilot_free.json (one copy; the public Terms one says «anh/chị»).
+def _pilot_free_texts():
+    import json
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "docs" / "legal" / "current" / "pilot_free.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+_PF = _pilot_free_texts()
+PILOT_FREE_VI, PILOT_FREE_DOC_VI, PILOT_FREE_EN = _PF["app_vi"], _PF["doc_vi"], _PF["en"]
 
 
 def pilot_on(n=None, path=None):
