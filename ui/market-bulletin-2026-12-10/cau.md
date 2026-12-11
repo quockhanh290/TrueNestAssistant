@@ -67,8 +67,9 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 ## 1. Số trên ảnh lấy từ đâu
 
 - **Phần thị trường (ảnh 01–07, 10, 15): số thật**, tính bằng `data.py` từ bản chép Radar 28/11
-  (`D:\TrueNest\radar-backup-2026-11-28`, mở chỉ đọc), chỉ dữ liệu từ lượt chạy đầu của Radar
-  (30/10/2026 16:49 giờ VN). Ngày mẫu = 28/11 (ngày đủ cuối cùng của bản chép), tuần mẫu = 22–28/11 so với 15–21/11.
+  (`D:\TrueNest\radar-backup-2026-11-28`, mở chỉ đọc), chỉ dữ liệu của hệ quét hiện tại
+  (RentalLeadRadar, dựng 30/10/2026, lượt chạy đầu 16:49 giờ VN). **Radar có chạy trước đó** bằng hệ «demand pulse» cũ
+  (xem mục «Dữ liệu Radar trước 30/10» dưới đây); mẫu chưa dùng phần đó. Ngày mẫu = 28/11 (ngày đủ cuối cùng của bản chép), tuần mẫu = 22–28/11 so với 15–21/11.
   `build.py` dựng HTML từ `data.json` và assert các số chính, nên ảnh không lệch số đo.
 - **Bản 2: số thị trường quanh 3 căn minh hoạ là thật** (khách cùng loại + quận, ngân sách 30 ngày, tin cạnh tranh tuần), tính trong `data.py` mục «actions». Chỉ tên căn, giá căn (22 / 8,5 / 10 tr), «12 căn», «5 căn chưa ghi wifi» là minh hoạ.
 - Tin bot ngày (ảnh 01) gắn vào bản tin sáng H7 đã có (khối 📌 và 👀 là câu H7 đã duyệt, số H7 minh hoạ).
@@ -166,6 +167,16 @@ Số trong ngoặc nhọn đọc từ dữ liệu; số trong ví dụ là số 
 
 - **[đã xác minh]** Ngưỡng ngân sách khách (30 ngày tới 28/11): studio từ 8 tr 50,8% / từ 8,5 tr 42,1% (197 khách); 2 phòng ngủ từ 20 tr 38,4% / từ 22 tr 28,9% (159 khách); 1 phòng ngủ từ 10 tr 70,2% / từ 11 tr 53,2% (282 khách). Khách 2 phòng ngủ Sơn Trà: 28% từ 22 tr (50 khách).
 - **[thiếu bằng chứng]** Các việc «nên làm» chưa được kiểm có làm căn cho thuê nhanh hơn: cần nối với deal/lượt hỏi của TrueNest sau khi chạy.
+
+### Dữ liệu Radar trước 30/10 (đo 10/12 tối, sau khi Khanh nhắc «Radar chạy lâu trước đó»)
+- **[đã xác minh]** Cả 5 DB của bản chép 28/11 (sweep, supply, insights, analysis, notify) đều bắt đầu 30/10: đó là ngày dựng hệ quét
+  hiện tại (`radar-src/sweep/README.md`: «Dựng 2026-10-30 … port đủ 3 món của demand pulse cũ»). Bộ xoá dữ liệu (`prune.py`) đang ở chế độ giữ hết, nên không phải bị xoá.
+- **[đã xác minh]** Hệ cũ «demand pulse» có bản chép `D:\RentInDanang\_scratch\pulse_fix\pulse_copy_20261018.db`: thu từ 11/10 10:11 tới 18/10 13:20,
+  85.925 bài trong 21 nhóm (82.140 tin cho thuê, 773 bài khách tìm nhà), 320 lead (319 đăng tháng 10). Bài cũ hơn 11/10 trong đó là cuộn ngược.
+- **[đã xác minh]** Thêm: `D:\RentInDanangental-leadsental.db` 9.960 tin cho thuê (đăng 13/09–10/10), kho bài thô 12/07–13/10 (~106 bài khách).
+- **[thiếu bằng chứng]** Dữ liệu 18/10–30/10 của hệ cũ: không có trên máy này (có thể còn trên VPS).
+- **[chưa kiểm]** Hệ cũ phân loại «khách tìm nhà» bằng bộ phân loại khác; gộp hai chuỗi cần đo độ lệch trước.
+- Ảnh hưởng tới mẫu: không đổi số nào (ngày 28/11, tuần 22–28/11, cửa sổ 30 ngày đều nằm trong hệ hiện tại). Ảnh hưởng tới xu hướng dài và bản tháng.
 
 ## 6. Câu hỏi cần Khanh quyết
 1. Bố cục bản 2: 3 tab Nên làm / Thị trường / Số liệu trong `/v3/market`, vào từ Dashboard và nút tin bot: duyệt hay sửa?

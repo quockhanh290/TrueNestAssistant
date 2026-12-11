@@ -188,7 +188,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--radar", required=True)
     a = ap.parse_args()
-    out = {"note": "Bản chép Radar 28/11; chỉ từ lượt chạy đầu 30/10/2026 16:49 VN; ngày mẫu 28/11, tuần 22–28/11 so 15–21/11",
+    out = {"note": "Bản chép Radar 28/11; chỉ từ khi dựng hệ quét hiện tại 30/10/2026 16:49 VN (hệ pulse cũ chạy trước đó, chưa dùng); ngày mẫu 28/11, tuần 22–28/11 so 15–21/11",
            "supply": supply(a.radar), "demand": demand(a.radar), "actions": actions(a.radar)}
     fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
     with open(fn, "w", encoding="utf-8") as f:
