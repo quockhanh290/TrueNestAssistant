@@ -569,7 +569,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
 
 
 def refresh_listing(listing_id, broker_id=None, claimed_status="available",
-                    velocity_flag=False, path=None, source=None):
+                    velocity_flag=False, path=None, source=None, avail_kind="confirm", origin_ts=None):
     """Mark the listing confirmed available now (confirmed_at), data unchanged.
 
     Used by the propose flow (Khanh 2026-10-16, revised): broker confirms the
@@ -604,6 +604,10 @@ def refresh_listing(listing_id, broker_id=None, claimed_status="available",
                 age_conn.commit()
         except Exception:
             pass
+        # AVAIL L1 (E2 repost / E3 "Còn trống"): refresh the catalogue card of the same home's copies of OTHER
+        # brokers. Writes only kho_group_fresh; never another broker's listing (spec 2, 3).
+        from . import availability
+        availability.hook_confirmed(listing_id, avail_kind, at=now, origin_ts=origin_ts, path=path)
         return True
 
 

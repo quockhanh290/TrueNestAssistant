@@ -1011,7 +1011,7 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
     if not into_draft and (db.get_listing(old_id) or {}).get("status") == "submitted":
         # Khanh 20/11: sending the home again is a fresh "still free" confirmation, even when
         # the update did not reopen it (a reopen already stamps confirmed_at).
-        db.refresh_listing(old_id, broker_id, "available", source=source)
+        db.refresh_listing(old_id, broker_id, "available", source=source, avail_kind="repost")
     opened = _form_path(db.get_listing(old_id)) if into_draft else f"/listings/{old_id}"
     _queue_dup_closed(hold, broker_id, token, source, "update", old_id)
     return {"ok": True, "listing_id": old_id, "result": result, "file_ids": file_ids,
@@ -1120,7 +1120,7 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
             status_result = listing_rules.change_listing_status(
                 broker_id, old_id, "submitted", source=source)
         if status_result.get("ok"):
-            db.refresh_listing(old_id, broker_id, "available", source=source)
+            db.refresh_listing(old_id, broker_id, "available", source=source, avail_kind="repost")
             status_result = {"ok": True, "kind": "refreshed"}
     else:
         status_result = listing_rules.change_listing_status(broker_id, old_id, "rented", source=source)

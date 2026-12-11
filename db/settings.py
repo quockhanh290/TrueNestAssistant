@@ -401,6 +401,22 @@ REGISTRY.update({
 })
 MENU_OF["LAUNCH_PHASE"] = "broker"
 
+# AVAIL L1 (Khanh 10/12): «căn còn trống». Labels approved word for word (db/availability_text.py). Read only via
+# db.availability. AVAIL_ENABLED left at its default follows TRUENEST_ENV (staging on, prod off: spec 8).
+from .availability_text import TEXTS as _AV  # noqa: E402
+REGISTRY.update({
+    "AVAIL_ENABLED": _s("bool", False, "broker", _AV["A20"]["vi"], _AV["A18"]["vi"]),
+    "AVAIL_NEW_POST_DAYS": _s("int", 7, "broker", _AV["A21"]["vi"], "", "ngày", 1, 15),
+    "AVAIL_MIN_SHARED_PHOTOS": _s("int", 3, "broker", _AV["A22"]["vi"], "", "ảnh", 2, 6),
+    "AVAIL_MAX_PRICE_GAP_PCT": _s("int", 20, "broker", _AV["A23"]["vi"], "", "%", 0, 50),
+    "AVAIL_KHO_MARK_RELEASE_DAYS": _s("int", 30, "broker", _AV["A28"]["vi"], "", "ngày", 7, 120),
+    "AVAIL_UNCERTAIN_DAYS": _s("int", 15, "broker", _AV["A26"]["vi"], "", "ngày", 7, 60),
+    "AVAIL_HIDE_DAYS": _s("int", 21, "broker", _AV["A27"]["vi"], "", "ngày", 15, 120),
+})
+AVAIL_KEYS = ("AVAIL_ENABLED", "AVAIL_NEW_POST_DAYS", "AVAIL_MIN_SHARED_PHOTOS", "AVAIL_MAX_PRICE_GAP_PCT",
+              "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS")
+MENU_OF.update({k: "avail" for k in AVAIL_KEYS})
+
 
 def register_feature_tiers(tiers, names):
     """One bool key per feature: on = only Premium may use it, off = Free may too. Called by db.gate for every feature
@@ -743,6 +759,9 @@ def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the nam
     _check_admin(actor, key)
     clean = _coerce(spec, key, value)
     _rentergate_check(key, clean, path)
+    from . import availability
+    if not availability.admin_check(key, clean, path):       # AVAIL: hide must stay above "uncertain" (spec 8)
+        raise SettingError("out_of_range", key)
     if spec.storage == "pilot_mode":
         from . import gate
         old = _pilot_enabled(path)

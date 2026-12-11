@@ -29,6 +29,7 @@ from listings.listing_labels import fields as listing_labels, value as listing_l
 from listings.listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
 from db import money  # noqa: E402
+from db import availability as avail_db  # noqa: E402 (AVAIL L1; "availability" is listing_codes above)
 from db import vntime  # noqa: E402
 from db import viewings as viewings_db  # noqa: E402
 from db import listing_rules  # noqa: E402
@@ -2228,6 +2229,8 @@ def _page_rows(page):
     for lid in page.get("listing_ids") or []:
         row = db.get_listing(lid)
         if row and row.get("status") in ("submitted", "uncertain", "rented"):
+            if avail_db.own_state(row) == "hidden":     # AVAIL L1: own age > AVAIL_HIDE_DAYS (spec 5)
+                continue
             rows.append(row)
     return rows
 
@@ -2243,6 +2246,8 @@ def _earlier_rows(page):
     for lid in share_db.earlier_listing_ids(page):
         row = db.get_listing(lid)
         if row and row.get("broker_id") == page["broker_id"] and row.get("status") in ("submitted", "uncertain"):
+            if avail_db.own_state(row) == "hidden":     # AVAIL L1 (spec 5)
+                continue
             rows.append(row)
             if len(rows) >= EARLIER_MAX:
                 break
@@ -2450,6 +2455,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         with translate.public_visitor(client_ip, token=token):    # SECFIX15b M7: /s/ ledger + per-IP limit
             localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
+        if avail_db.own_state(row) == "uncertain":      # AVAIL L1: own age > AVAIL_UNCERTAIN_DAYS -> chip
+            facts[-1]["uncertain"] = True
         facts[-1].update(_client_notes(row, client, lang))
         # BWFIX2 G (broker-walk 28/11): a link made for one client fills his name in the booking form.
         facts[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
@@ -2461,6 +2468,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         with translate.public_visitor(client_ip, token=token):
             localized = translate.listing_for_public_render(row, lang)
         earlier.append(_facts(localized, len(facts) + len(earlier) + 1, lang))
+        if avail_db.own_state(row) == "uncertain":      # AVAIL L1 (spec 5)
+            earlier[-1]["uncertain"] = True
         earlier[-1].update(_client_notes(row, client, lang))
         earlier[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
     _add_distinguishing_lines(earlier, lang)

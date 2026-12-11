@@ -92,8 +92,8 @@ def excluded_ids(conn, copies, now=None):
     """Listing ids the stock page must not show: a copy hidden for its age that is still due, and every copy of a
     home held for conflicting answers. A missing table (old database) hides nothing (R14)."""
     now = _moment(now)
-    out = {listing["id"] for _, listing in copies
-           if now - _freshness(listing) >= (threshold_days() + 5) * DAY - _EPS}
+    ages = kho_ages(conn, copies, now)     # AVAIL L1: catalogue age = newest confirmation of the copy's group
+    out = {listing["id"] for _, listing in copies if ages[listing["id"]] >= (threshold_days() + 5) * DAY - _EPS}
     try:
         conn.execute("SELECT 1 FROM kho_age_asks LIMIT 1").fetchone()
     except sqlite3.OperationalError:
@@ -104,6 +104,14 @@ def excluded_ids(conn, copies, now=None):
     except sqlite3.OperationalError:
         pass
     return out
+
+
+def kho_ages(conn, copies, now):
+    """{listing id: seconds since the copy's catalogue freshness}. AVAIL L1 (spec 1.4.3): max(own freshness,
+    kho_group_fresh.fresh_at) when AVAIL_ENABLED; off = the copy's own freshness, as before."""
+    from db import availability
+    group = availability.group_fresh_map(conn, [l["id"] for _, l in copies]) if availability.enabled() else {}
+    return {listing["id"]: now - max(_freshness(listing), group.get(listing["id"]) or 0) for _, listing in copies}
 
 
 # ---- tick ---------------------------------------------------------------------------------------------------------
@@ -296,8 +304,12 @@ def dashboard(path=None, now=None):
         asks = conn.execute("SELECT * FROM kho_age_asks WHERE closed_at IS NULL").fetchall()
         holds = conn.execute("SELECT * FROM kho_age_holds ORDER BY created_at, id").fetchall()
         buckets = {"le7": 0, "d8_14": 0, "d15_30": 0, "gt30": 0}
-        for _, listing in copies:
-            buckets[_bucket(today.listing_age_days(listing, now))] += 1
+        from db import availability
+        ages = kho_ages(conn, copies, now) if availability.enabled(path) else None
+        for _, listing in copies:                # AVAIL L1: on = the catalogue age (spec 1.4.4); off = as before
+            days = (max(0, int(ages[listing["id"]] / DAY)) if ages is not None
+                    else today.listing_age_days(listing, now))
+            buckets[_bucket(days)] += 1
         waiting = will_hide = hidden = 0
         asking = []
         for ask in asks:

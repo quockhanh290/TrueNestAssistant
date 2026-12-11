@@ -171,6 +171,9 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         return {"ok": False, "kind": "bad_duplicate_action"}
 
     db.set_listing_status(listing_id, "submitted", changed_by=changed_by or source)
+    # AVAIL L1 (E1): a new post refreshes the catalogue card of the same home's copies of other brokers (spec 2, 2.1).
+    from db import availability
+    availability.hook_confirmed(listing_id, "new_post")
     post_saved = False
     try:
         from listings.feat_write import generate_post

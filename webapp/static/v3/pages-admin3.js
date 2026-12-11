@@ -15,7 +15,7 @@
     { sec: 'Khi có sự cố', ids: ['switch'] },
     { sec: 'Tiền', ids: ['money', 'pay'] },
     { sec: 'Môi giới và khách', ids: ['broker', 'renter', 'match', 'quiet'] },
-    { sec: 'Kho', ids: ['kho'] },
+    { sec: 'Kho', ids: ['kho', 'avail'] },
     { sec: 'Cầu Zalo/WA', ids: ['bridge'] },
     { sec: 'Giới hạn', ids: ['spam'] },
     { sec: 'AI', ids: ['aibudget', 'aiuse'] },
@@ -30,6 +30,8 @@
     match: { label: 'Ghép khách với môi giới', icon: 'swap', sub: 'Mời môi giới, ưu tiên, đánh giá' },
     quiet: { label: 'Giờ yên lặng', icon: 'moon', sub: 'Giờ bot không nhắn' },
     kho: { label: 'Danh mục cho thuê công khai', icon: 'building', sub: 'Chấm cặp, tình hình, tin cũ, số liệu' },
+    /* AVAIL L1 (Khanh 10/12): nhan A17 + goi y A18 duyet nguyen van (db/availability_text.py) */
+    avail: { label: 'Căn còn trống', icon: 'home', sub: 'Lan trạng thái giữa các tin cùng căn của môi giới khác lên kho TrueNest (≥ ảnh chung, giá gần nhau). Không đổi tin riêng của môi giới.' },
     bridge: { label: 'Cầu Zalo và WhatsApp', icon: 'link', sub: 'Ghép tài khoản Zalo phụ' },
     spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
     aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
