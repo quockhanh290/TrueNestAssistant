@@ -185,10 +185,26 @@ class TestMiniAppWiring(unittest.TestCase):
         i = post.index("function share()")
         body = post[i:post.index("function shareTelegram", i)]
         self.assertIn("shareOn && channel === 'telegram'", body)
-        self.assertIn("shareOn && shareFiles", body)
+        self.assertIn("PF.canShareFilesApi()", body)
+        self.assertIn("loadShareFiles()", body)
         self.assertIn("PF.canShareFiles(shareFiles)", body)
         # the old copy path is still the last step
-        self.assertIn("copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài'", body.split("PF.shareFiles(")[1])
+        self.assertIn("copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài'", body.split("loadShareFiles()")[1])
+
+    def test_opening_the_screen_loads_no_photo_file(self):
+        """Khanh 11/12 «không làm chậm app»: ảnh chỉ tải khi chạm Chia sẻ."""
+        post = _read("webapp/static/v3/pages-post3.js")
+        calls = [m.start() for m in re.finditer(r"loadShareFiles\(\)", post)]
+        share_at = post.index("function share()")
+        share_end = post.index("function shareTelegram", share_at)
+        self.assertTrue(calls)
+        for c in calls:
+            if post[c - 9:c] == "function ":
+                continue
+            self.assertTrue(share_at < c < share_end, "loadShareFiles chi goi trong share()")
+        self.assertNotIn("namedPhotoFiles", post[:share_at].split("function loadShareFiles")[0])
+        pf = _read("webapp/static/v2/platform.js")
+        self.assertIn("'notallowed'", pf)
 
     def test_api_files_capped_and_prepared_keyed(self):
         api = _read("webapp/static/v2/api2.js")

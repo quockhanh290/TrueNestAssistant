@@ -15,7 +15,8 @@ Nút **Chia sẻ** ở màn Bài đăng (`/listings/:id/post`):
 | Zalo | Chép chữ + bảng chia sẻ với ảnh **và** chữ (app nào nhận chữ thì tự điền) | Như cũ |
 | Nhóm Telegram (Telegram 8.0+) | Máy chủ lưu sẵn một tin: ảnh bìa có tên + chữ bài làm chú thích; Telegram mở hộp chọn chat (cả nhóm, kênh). Bài dài hơn 1024 ký tự: tin chỉ có chữ | Telegram cũ: như cũ (`t.me/share/url`, chỉ chữ) |
 
-Ảnh tải sẵn ngay khi bài hiện (bảng chia sẻ phải mở trong đúng lần chạm, không chờ tải được).
+Khanh 11/12 «không làm chậm app»: mở màn không tải ảnh nào. Ảnh chỉ tải khi chạm Chia sẻ, và chỉ trên máy có bảng chia sẻ kèm tệp.
+Tải xong thì mở bảng ngay; máy nào đòi bảng mở trong đúng lần chạm (iOS) thì hiện «Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa», lần chạm sau mở ngay.
 
 ## 2. Câu chữ mới — chờ Khanh duyệt nguyên văn
 
@@ -26,6 +27,8 @@ Nút **Chia sẻ** ở màn Bài đăng (`/listings/:id/post`):
 | F3 | Chú thích cuối màn (chỉ khi công tắc bật) | Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời. | The first photo is the cover. Share sends the named photos too; if your phone cannot, the text is copied: download the photos above and add them. Tap Edit post to change the wording. |
 | F4 | Tên công tắc Quản trị | Chia sẻ bài đăng kèm ảnh | (chỉ Quản trị, tiếng Việt) |
 | F5 | Giải thích công tắc | Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy. | (chỉ Quản trị) |
+| F6 | Báo khi đang tải ảnh sau lần chạm | Đang chuẩn bị ảnh… | Preparing photos… |
+| F7 | Báo khi máy đòi chạm lại | Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa | Photos are ready, tap Share again |
 
 Câu dùng lại đã có: «Đang chuẩn bị tin để gửi…» (thêm bản Anh «Preparing the message…»), «Đã gửi», «Chưa gửi», «Đã sao chép»,
 «Đã sao chép, mở {channel} rồi dán bài».
@@ -61,7 +64,7 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 - Công tắc tắt mặc định; `GET /api/post/<id>` trả `share_files` đúng theo công tắc (test).
 - `POST /api/listing/<id>/post-share-prepared`: tắt → 403, không gọi Telegram; bật → `savePreparedInlineMessage` loại ảnh với URL ảnh có tên đã ký (https, máy chủ công khai) + chú thích là chữ bài; bài > 1024 (đếm UTF-16) → loại chữ; căn của môi giới khác → 404; chưa có bài ngôn ngữ đó → 400; Telegram lỗi → 502 (test, Telegram giả lập).
 - `navigator.share` / `window.Telegram` chỉ nằm trong lớp bọc nền tảng; màn không gọi `fetch` (test).
-- **Số đếm tải ảnh không lệch:** ảnh tải sẵn cho bảng chia sẻ và ảnh bìa Telegram đi đường `/api/sharephoto/` (cùng chữ ký
+- **Số đếm tải ảnh không lệch:** ảnh cho bảng chia sẻ và ảnh bìa Telegram đi đường `/api/sharephoto/` (cùng chữ ký
   với ảnh có tên của NAMEBAR, không ghi vào số lượt tải); chỉ lượt môi giới tự chạm tải mới được đếm (test).
 - **Chưa** đo độ dài bài thật (DB căn chỉ trên VPS): chưa biết bao nhiêu % bài vượt 1024 ký tự → Telegram gửi chỉ chữ.
 
@@ -77,3 +80,19 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 
 Chưa bật cho mọi người tới khi có bảng 3a trên iOS và Android. Nếu Android không mở được bảng chia sẻ (khả năng cao),
 đường Telegram vẫn có lợi ngay (ảnh + chữ một chạm), còn Facebook/Zalo trên Android giữ cách cũ (chép chữ + tải ảnh).
+
+## 6. Đo tốc độ (Khanh 11/12 «không làm chậm app») — đã xác minh, máy Windows đang tải nặng
+
+Máy chủ thật trong máy, DB tạm, 1 căn 6 ảnh, Chromium 390px. API đo 30 lần, mở màn đo 25 lần, tính tới lúc chữ bài hiện. Đơn vị ms.
+
+| Lượt | GET bài p50 / p95 | GET căn p50 / p95 | Mở màn Bài đăng p50 / p95 | Lượt tải ảnh khi mở 25 lần |
+|---|---|---|---|---|
+| main d0091d15, lần 1 | 16,0 / 19,0 | 77,7 / 85,1 | 1346 / 1488 | 0 |
+| main d0091d15, lần 2 | 13,2 / 20,3 | 50,9 / 71,9 | 1267 / 1465 | 0 |
+| Nhánh, công tắc tắt | 12,3 / 17,6 | 65,3 / 91,7 | 1123 / 1426 | 0 |
+| Nhánh, công tắc bật, lần 1 | 21,1 / 40,3 | 74,6 / 192,6 | 1074 / 1370 | 0 |
+| Nhánh, công tắc bật, lần 2 | 18,3 / 20,8 | 64,9 / 79,5 | 1139 / 1302 | 0 |
+
+Lần 1 của «bật» có GET căn p95 192 ms, nhưng code GET căn không đổi; đo lại thì còn 79,5 ms, nên đó là nhiễu do máy tải nặng.
+Không chỉ số nào vượt ngưỡng «p95 tăng hơn 15% và hơn 50 ms». Mở màn không tải ảnh nào; ảnh chỉ tải khi chạm Chia sẻ.
+Script đo: `scripts/fbshare_perf.py <repo> <nhãn> [on]`.

@@ -441,7 +441,12 @@
 
   /** FBSHARE 11/12: bảng chia sẻ của máy (Web Share API cấp 2) kèm tệp ảnh. canShareFiles(files) = máy nhận đúng các tệp
    *  này (navigator.canShare); không có API (WebView Android của Telegram, Telegram Desktop) thì false để giao diện lùi về
-   *  chép chữ + tải ảnh. shareFiles phải gọi ngay trong lúc chạm (tệp đã tải sẵn). cb(result): 'shared' | 'cancel' | 'error'. */
+   *  chép chữ + tải ảnh. shareFiles phải gọi ngay trong lúc chạm (tệp đã tải sẵn). cb(result): 'shared' | 'cancel' | 'notallowed' (hết lượt chạm) | 'error'. */
+  /** Máy có Web Share kèm tệp không (chưa cần tệp): để giao diện quyết định có tải ảnh hay không. */
+  function canShareFilesApi() {
+    var nav = root.navigator;
+    return !!(nav && typeof nav.share === 'function' && typeof nav.canShare === 'function' && typeof root.File === 'function');
+  }
   function canShareFiles(files) {
     var nav = root.navigator;
     if (!files || !files.length || !nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;
@@ -453,7 +458,7 @@
     var data = { files: files };
     if (text) data.text = text;
     try {
-      root.navigator.share(data).then(function () { done('shared'); }, function (e) { done(e && e.name === 'AbortError' ? 'cancel' : 'error'); });
+      root.navigator.share(data).then(function () { done('shared'); }, function (e) { done(e && e.name === 'AbortError' ? 'cancel' : e && e.name === 'NotAllowedError' ? 'notallowed' : 'error'); });
     } catch (e2) { done('error'); }
     return true;
   }
@@ -515,6 +520,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFilesApi: canShareFilesApi, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);
