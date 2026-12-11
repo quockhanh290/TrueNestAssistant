@@ -5,7 +5,10 @@ Chay lai:
         --radar D:/TrueNest/radar-backup-2026-11-28 \
         --nhatot D:/RentInDanang/DanangRental/sale-leads/hidden_files/nhatot-evidence.db \
         --out docs/research/renter-questions-2026-12-10/results.json \
+        [--since radar]                      # chi bai dang tu lan chay dau cua Radar (ban 10/12 dung cach nay)
         [--dump-sample C:/tmp/sample.json]   # chi cho nguoi doc; KHONG commit (chua van ban that)
+
+Khong co --since = cach chay cu (moi bai, ket qua luu o results-full-2024.json).
 
 Moi DB mo che do chi doc (mode=ro, immutable). Khong goi AI, khong dung khoa API: dem bang tu khoa
 (rules.py) + bo doc yeu cau cua chinh TrueNest (broker_clients.client_request, db.softreq,
@@ -25,7 +28,7 @@ import sqlite3
 import statistics
 import sys
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -58,11 +61,32 @@ def quant(xs, q):
 
 
 # ------------------------------------------------------------------ nhu cau khach
-def load_demand(radar):
+VN = timezone(timedelta(hours=7))
+
+
+def parse_since(v):
+    """'YYYY-MM-DD' hoac 'YYYY-MM-DD HH:MM:SS', gio Viet Nam (runs.started_at / stories.first_seen_at ghi gio VN)."""
+    if not v:
+        return None
+    fmt = "%Y-%m-%d %H:%M:%S" if " " in v else "%Y-%m-%d"
+    return int(datetime.strptime(v, fmt).replace(tzinfo=VN).timestamp())
+
+
+def radar_start(radar):
+    """Lan chay dau tien cua Radar: min(runs.started_at), gio VN."""
+    s = ro(os.path.join(radar, "sweep.db"))
+    return s.execute("select min(started_at) from runs").fetchone()[0]
+
+
+def load_demand(radar, since_ts=None):
     from broker_clients import client_request as cr
 
     s = ro(os.path.join(radar, "sweep.db"))
     rows = s.execute("select post_id, creation_time, group_id, message_text from stories where is_demand=1").fetchall()
+    before_since = 0
+    if since_ts is not None:
+        before_since = sum(1 for r in rows if (r[1] or 0) < since_ts)
+        rows = [r for r in rows if (r[1] or 0) >= since_ts]
     total_flag = len(rows)
     ok = [r for r in rows if cr.is_renter_request(r[3] or "")]
     seen = {}
@@ -77,6 +101,9 @@ def load_demand(radar):
         "last": datetime.fromtimestamp(max(r[1] for r in posts), timezone.utc).strftime("%Y-%m-%d"),
         "groups": len({r[2] for r in posts}),
     }
+    if since_ts is not None:
+        meta["since_ts"] = since_ts
+        meta["stories_is_demand_before_since"] = before_since
     return posts, meta
 
 
@@ -317,20 +344,21 @@ def fb_supply_topics(radar, since_ts, cap, seed=7):
     return len(texts), total, cnt
 
 
-def supply_structured(radar):
+def supply_structured(radar, since_ts=None):
+    W = f" and posted_at>={int(since_ts)}" if since_ts is not None else ""
     p = ro(os.path.join(radar, "supply.db"))
-    n = p.execute("select count(*) from supply_items where dup_of is null and kind='rent'").fetchone()[0]
+    n = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent'{W}").fetchone()[0]
     res = {"n": n}
     for col in ("pets", "deposit", "contract_term", "floor", "beach_distance", "availability", "owner_or_agent", "direction"):
-        k = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent' and {col} is not null and {col}!=''").fetchone()[0]
+        k = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent'{W} and {col} is not null and {col}!=''").fetchone()[0]
         res[col] = [k, pct(k, n)]
-    res["pets_allowed"] = p.execute("select count(*) from supply_items where dup_of is null and kind='rent' and pets='allowed'").fetchone()[0]
-    res["pets_no"] = p.execute("select count(*) from supply_items where dup_of is null and kind='rent' and pets='no'").fetchone()[0]
+    res["pets_allowed"] = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent'{W} and pets='allowed'").fetchone()[0]
+    res["pets_no"] = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent'{W} and pets='no'").fetchone()[0]
     for col, key in (("price_includes", "price_includes"), ("amenities", "amenities")):
-        k = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent' and {col} not in ('[]','') and {col} is not null").fetchone()[0]
+        k = p.execute(f"select count(*) from supply_items where dup_of is null and kind='rent'{W} and {col} not in ('[]','') and {col} is not null").fetchone()[0]
         res[key] = [k, pct(k, n)]
     am = collections.Counter()
-    for (a,) in p.execute("select amenities from supply_items where dup_of is null and kind='rent' and amenities is not null"):
+    for (a,) in p.execute(f"select amenities from supply_items where dup_of is null and kind='rent'{W} and amenities is not null"):
         try:
             for x in json.loads(a):
                 am[x] += 1
@@ -338,7 +366,7 @@ def supply_structured(radar):
             pass
     res["amenity_values"] = {k: [v, pct(v, n)] for k, v in am.most_common(14)}
     inc = collections.Counter()
-    for (a,) in p.execute("select price_includes from supply_items where dup_of is null and kind='rent' and price_includes not in ('[]','')"):
+    for (a,) in p.execute(f"select price_includes from supply_items where dup_of is null and kind='rent'{W} and price_includes not in ('[]','')"):
         try:
             for x in json.loads(a):
                 inc[x] += 1
@@ -348,10 +376,15 @@ def supply_structured(radar):
     return res
 
 
-def questions_in_comments(radar):
+def questions_in_comments(radar, since_ts=None):
     """Cau hoi/dap trong binh luan duoi bai khach (dem so luong, khong doc ten)."""
     i = ro(os.path.join(radar, "insights.db"))
-    rows = i.execute("select body_text from demand_post_comments").fetchall()
+    rows = i.execute("select post_id, body_text from demand_post_comments").fetchall()
+    if since_ts is not None:
+        s = ro(os.path.join(radar, "sweep.db"))
+        keep = {r[0] for r in s.execute("select post_id from stories where is_demand=1 and creation_time>=?", (since_ts,))}
+        rows = [r for r in rows if r[0] in keep]
+    rows = [(r[1],) for r in rows]
     n = len(rows)
     q = [r[0] for r in rows if r[0] and "?" in r[0] and len(r[0]) < 400]
     cnt = collections.Counter()
@@ -366,12 +399,21 @@ def main():
     ap.add_argument("--radar", required=True)
     ap.add_argument("--nhatot", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--fb-since", default="2026-09-01")
+    ap.add_argument("--fb-since", default=None,
+                    help="mac dinh 2026-09-01 (UTC) nhu ban cu; neu co --since thi mac dinh bang --since")
+    ap.add_argument("--since", default=None,
+                    help="chi lay bai dang tu moc nay (gio VN, 'YYYY-MM-DD' hoac 'YYYY-MM-DD HH:MM:SS'); "
+                         "'radar' = lan chay dau tien cua Radar (min runs.started_at). Bo trong = cach chay cu.")
     ap.add_argument("--fb-cap", type=int, default=20000)
     ap.add_argument("--dump-sample", default=None)
     a = ap.parse_args()
 
-    posts, meta = load_demand(a.radar)
+    since_label = radar_start(a.radar) if a.since == "radar" else a.since
+    since_ts = parse_since(since_label)
+    posts, meta = load_demand(a.radar, since_ts)
+    if since_ts is not None:
+        meta["since"] = since_label + " (gio VN)"
+        meta["radar_first_run"] = radar_start(a.radar) + " (gio VN)"
     per = analyse_demand(posts)
     res = {"meta": meta}
     vi = [r for r in per if r["vi"]]
@@ -412,16 +454,21 @@ def main():
     res["areas_vi"] = areas_top(vi)
     res["areas_foreign"] = areas_top(fo)
     res["reader"] = reader_coverage(per)
-    res["comments"] = questions_in_comments(a.radar)
+    res["comments"] = questions_in_comments(a.radar, since_ts)
     # cung
-    since = int(datetime.strptime(a.fb_since, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+    if a.fb_since:
+        since, fb_label = int(datetime.strptime(a.fb_since, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()), a.fb_since
+    elif since_ts is not None:
+        since, fb_label = since_ts, meta["since"]
+    else:
+        since, fb_label = int(datetime(2026, 9, 1, tzinfo=timezone.utc).timestamp()), "2026-09-01"
     nt_n, nt_cnt, nt_labels = nhatot_topics(a.nhatot)
     fb_n, fb_total, fb_cnt = fb_supply_topics(a.radar, since, a.fb_cap)
     res["nhatot"] = {"n": nt_n, "topics": {t: [nt_cnt[t], pct(nt_cnt[t], nt_n)] for t in rules.TOPIC_IDS},
                      "param_labels": dict(nt_labels.most_common(25))}
-    res["fb_supply"] = {"n": fb_n, "distinct_since": fb_total, "since": a.fb_since,
+    res["fb_supply"] = {"n": fb_n, "distinct_since": fb_total, "since": fb_label,
                         "topics": {t: [fb_cnt[t], pct(fb_cnt[t], fb_n)] for t in rules.TOPIC_IDS}}
-    res["supply_structured"] = supply_structured(a.radar)
+    res["supply_structured"] = supply_structured(a.radar, since_ts)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(res, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if a.dump_sample:

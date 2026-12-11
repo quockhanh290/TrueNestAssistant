@@ -21,6 +21,7 @@ def f(x, d=1):
 
 
 def n0(x): return f(x, 0)
+def dmy(s, year=1): y, m, d = s[:10].split("-"); return "%s/%s" % (d, m) + ("/" + y if year else "")
 def pct(x): return f(x, 1) + "%"
 def tr(x): return f(x, 0 if x == int(x) else 1)
 
@@ -68,7 +69,8 @@ main_keys = {r[0] for r in short + over}
 rest = sorted([r for r in rows if r[0] not in main_keys], key=lambda r: -abs(r[4]))
 # cau ket luan 1: phai dung
 assert A["lease_term"][1] > 50 and max(NT["lease_term"][1], FB["lease_term"][1]) < 100 / 3
-assert short[0][0] == "lease_term" and len(short) == 5 and len(over) == 3
+# ban 10/12 (giai doan Radar chay): "Anh sang" vuot nguong -10 (9,8 -> 10,2 diem) nen nhom "tin rao thua" tu 3 len 4 chu de
+assert short[0][0] == "lease_term" and len(short) == 5 and len(over) == 4, ([r[0] for r in short], [r[0] for r in over])
 AXIS = 75.0
 pos = lambda v: "calc(8px + (100%% - 16px) * %.4f)" % (v / AXIS)
 
@@ -140,9 +142,12 @@ RANK = [("lease_term", "Thuê tối thiểu bao lâu? Có thuê ngắn 1–3 th�
         ("view", "View nhìn ra gì?", 0), ("pets", "Cho nuôi thú cưng không?", 1), ("utilities", "Giá điện, nước, phí khác? Giá đã gồm gì?", 1),
         ("floor", "Tầng mấy?", 0), ("deposit", "Cọc mấy tháng?", 0), ("no_mold", "Có ẩm mốc không?", 1),
         ("car_parking", "Chỗ để ô tô?", 0), ("registration", "Có cho đăng ký tạm trú không?", 0)]
+# ban 10/12: xep lai theo so moi (tieu de muc nay noi "xep tu nhieu den it"; Yen tinh 19,2 < Wifi 19,3)
+RANK = sorted(RANK, key=lambda r: -A[r[0]][1])
 top5 = sorted(A, key=lambda k: -A[k][1])
 assert [k for k in top5 if k not in ("area_by_map",)][:5] == ["lease_term", "move_in", "ask_photos", "kitchen", "near_beach"], top5[:6]
 assert [r[0] for r in RANK[:5]] == ["lease_term", "move_in", "ask_photos", "kitchen", "near_beach"]
+assert all(A[RANK[i][0]][1] >= A[RANK[i + 1][0]][1] for i in range(len(RANK) - 1))
 
 
 def rk_row(i, k, q, star):
@@ -306,7 +311,7 @@ __CSS__</style></head><body>
 <div class="brand">__LOGO__<span>Thị trường thuê nhà Đà Nẵng · 12/2026</span></div>
 <h1>Người tìm thuê nhà ở Đà Nẵng đang hỏi gì, và tin rao đã trả lời chưa?</h1>
 <p>Chúng tôi đọc từng bài tìm thuê trong các group Facebook và đối chiếu với tin cho thuê trên Nhà Tốt và trong group, để xem hai bên đang lệch nhau ở đâu.</p>
-<div class="big"><b>__N__</b><span>bài tìm thuê được đọc (08/2024 – 11/2026), đối chiếu với __NT__ tin Nhà Tốt và __FBN__ tin group Facebook</span></div>
+<div class="big"><b>__N__</b><span>bài tìm thuê được đọc (__PER__), đối chiếu với __NT__ tin Nhà Tốt và __FBN__ tin group Facebook</span></div>
 </div></header>
 <main class="wrap">
 
@@ -341,7 +346,7 @@ __DUMB__</div></section>
 </main>
 
 <footer class="src"><div class="wrap"><h2>Nguồn và độ tin cậy</h2>
-<p><b>__N__</b> bài tìm thuê riêng biệt từ __G__ group Facebook (23/08/2024 – 29/11/2026), <b>__NT__</b> tin Nhà Tốt (10/07 – 12/10/2026), mẫu <b>__FBN__</b> tin trong group Facebook. Đếm bằng khớp từ khoá, không dùng AI: kiểm tay 58 bài cho độ chính xác <b>95,5%</b> (số từ bài phân tích). «% bài nhắc» là bài có nhắc tới chủ đề, không có nghĩa là bắt buộc.</p>
+<p><b>__N__</b> bài tìm thuê riêng biệt từ __G__ group Facebook, đăng từ __D0__ tới __D1__: chỉ tính bài đăng sau lần chạy đầu tiên của Radar (__RS__), vì bài cũ hơn là bài Radar cuộn ngược lại thu, không phải bắt được khi vừa đăng. <b>__NT__</b> tin Nhà Tốt (10/07 – 12/10/2026), mẫu <b>__FBN__</b> tin trong group Facebook. Đếm bằng khớp từ khoá, không dùng AI: kiểm tay 58 bài cho độ chính xác <b>95,5%</b> (số từ bài phân tích). «% bài nhắc» là bài có nhắc tới chủ đề, không có nghĩa là bắt buộc.</p>
 <div class="status">
 <div class="st st-ok"><h3>Đã xác minh</h3><ul><li>Số bài, tần suất từng chủ đề, ngân sách, khu vực: đo và chạy lại ra đúng số.</li><li>Nhãn Việt / nước ngoài khớp __LANG__ nhãn AI có sẵn.</li></ul></div>
 <div class="st st-no"><h3>Thiếu bằng chứng</h3><ul><li>Câu khách hỏi trực tiếp môi giới: danh sách chỉ suy ra từ yêu cầu ghi trong bài.</li><li>Khách qua Zalo, WhatsApp không nằm trong dữ liệu.</li></ul></div>
@@ -355,6 +360,8 @@ css = (CSS.replace("__SL__", squash(shared_light)).replace("__CL__", squash(cl_l
 rep = {
     "__FONTS__": "".join(faces), "__CSS__": css, "__LOGO__": LOGO, "__ROOF__": SVG_ROOF, "__WAVE__": SVG_WAVE,
     "__N__": n0(N), "__NT__": n0(R["nhatot"]["n"]), "__FBN__": n0(R["fb_supply"]["n"]), "__G__": str(R["meta"]["groups"]),
+    "__PER__": dmy(R["meta"]["first"], 0) + " – " + dmy(R["meta"]["last"]), "__D0__": dmy(R["meta"]["first"]), "__D1__": dmy(R["meta"]["last"]),
+    "__RS__": dmy(R["meta"].get("radar_first_run", R["meta"]["first"])[:10]),
     "__LD__": pct(A["lease_term"][1]), "__LNT__": pct(NT["lease_term"][1]), "__LFB__": pct(FB["lease_term"][1]),
     "__DUMB__": dumb_html, "__VF__": vf_rows, "__RVM__": f(rv["mean"], 1), "__RFM__": f(rf["mean"], 1),
     "__NV__": n0(R["lang_split"]["vi"]), "__NF__": n0(R["lang_split"]["foreign"]),
