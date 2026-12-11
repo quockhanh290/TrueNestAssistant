@@ -259,19 +259,28 @@ def _ensure_clicks(conn):
         except sqlite3.OperationalError as exc:      # another connection added it first
             if "duplicate column" not in str(exc).lower():
                 raise
+    if "src" not in cols:      # LISTINGREPORT L1 11/12: where the visitor came from (a label), NULL = not known
+        try:
+            conn.execute("ALTER TABLE share_contact_clicks ADD COLUMN src TEXT")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
 
 
-def log_click(token, broker_id, channel, client_id=None, path=None, listing_id=None):
+def log_click(token, broker_id, channel, client_id=None, path=None, listing_id=None, src=None):
     """One row per tap on a contact button of /s/<token>. The link target is not logged (it is a public number or handle).
-    listing_id (H7): the home open on the page, already checked against the link by the caller."""
+    listing_id (H7): the home open on the page, already checked against the link by the caller.
+    src (LISTINGREPORT L1): a label of db.kho_metrics.VISIT_SOURCES, anything else is stored as NULL."""
+    from . import kho_metrics
+    src = src if src in kho_metrics.VISIT_SOURCES else None
     if channel not in CLICK_CHANNELS:
         raise FieldError("channel", "invalid_choice")
     with closing(connect(path)) as conn:
         _ensure_clicks(conn)
-        conn.execute("INSERT INTO share_contact_clicks (token, broker_id, client_id, channel, clicked_at, listing_id)"
-                     " VALUES (?, ?, ?, ?, ?, ?)",
+        conn.execute("INSERT INTO share_contact_clicks (token, broker_id, client_id, channel, clicked_at, listing_id, src)"
+                     " VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (str(token)[:64], broker_id, None if client_id is None else str(client_id), channel, _now(),
-                      None if listing_id is None else str(listing_id)[:80]))
+                      None if listing_id is None else str(listing_id)[:80], src))
         conn.commit()
 
 

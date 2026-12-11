@@ -1378,6 +1378,12 @@ def _migrate_share_pages(conn):
     if "sent_confirmed_at" not in cols:
         conn.execute("ALTER TABLE share_pages ADD COLUMN sent_confirmed_at REAL")
         conn.execute("UPDATE share_pages SET sent_confirmed_at = created_at")
+    if "origin" not in cols:       # LISTINGREPORT L1 11/12: which road made the link (NULL = old / unknown)
+        try:
+            conn.execute("ALTER TABLE share_pages ADD COLUMN origin TEXT")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
     conn.execute("""
         CREATE TABLE IF NOT EXISTS share_bookings (
             id             TEXT PRIMARY KEY,

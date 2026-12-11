@@ -309,7 +309,7 @@ def stock_share_token(broker_id, listing_id, *, path=None):
     if token and share_db.get_share_page(token, bump_view=False, path=path):
         return token
     token = share_db.create_share_page(broker_id, [listing_id], prepared=True, lang="vi",
-                                       ttl_days=STOCK_SHARE_TTL_DAYS, path=path)
+                                       ttl_days=STOCK_SHARE_TTL_DAYS, path=path, origin="m_stock")
     with closing(connect(path)) as conn:
         conn.execute("INSERT INTO broker_page_share(broker_id, listing_id, token) VALUES (?,?,?)"
                      " ON CONFLICT(broker_id, listing_id) DO UPDATE SET token = excluded.token",
@@ -324,7 +324,8 @@ def create_ask_page(broker_id, listing_ids, *, path=None):
     the stats (Khanh: the renter made it, not the broker); client_id None. Remembered in broker_page_ask so the /s/ page says
     «Homes you saved» and the broker's message names the personal page. Returns the token."""
     from . import share as share_db
-    token = share_db.create_share_page(broker_id, list(listing_ids), prepared=True, lang="vi", path=path)
+    token = share_db.create_share_page(broker_id, list(listing_ids), prepared=True, lang="vi", path=path,
+                                       origin="m_ask")
     with closing(connect(path)) as conn:
         conn.execute("INSERT OR REPLACE INTO broker_page_ask(token, broker_id, created_at) VALUES (?,?,?)",
                      (token, broker_id, time.time()))

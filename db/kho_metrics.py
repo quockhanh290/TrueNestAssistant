@@ -95,6 +95,67 @@ def classify_source(referer=None, query=None):
     return "other"
 
 
+# LISTINGREPORT L1 (11/12/2026): where an open of /s/ or /m/ came from. Spec docs/spec/listingreport-2026-12-11.md 3.2.
+# classify_source above stays as it is (the public /kho page reads it); this one adds Telegram / WhatsApp and the link's own origin.
+VISIT_SOURCES = ("zalo", "facebook", "telegram", "whatsapp", "google", "m", "direct", "truenest", "unknown")
+_ORIGIN_SRC = {"tg_send": "telegram", "inline": "telegram", "m_stock": "m", "m_ask": "m"}   # copy / guest / client: no hint
+_SRC_CODE = {"tg": "telegram", "fb": "facebook", "zl": "zalo", "wa": "whatsapp", "direct": "direct"}   # ?src= on /m/ links
+_UTM_VISIT = {"fb": "facebook", "facebook": "facebook", "zalo": "zalo", "google": "google", "tg": "telegram",
+              "telegram": "telegram", "wa": "whatsapp", "whatsapp": "whatsapp"}
+_IN_APP_FB = re.compile(r"FBAN|FBAV|FB_IAB|Instagram", re.I)
+_IN_APP_ZALO = re.compile(r"zalo", re.I)
+_TG = ("t.me", "telegram.org", "telegram.me")
+_WA = ("wa.me", "whatsapp.com")
+
+
+def preview_app(user_agent):
+    """The app behind a link-preview bot (facebookexternalhit, TelegramBot, WhatsApp, Zalo's), else None."""
+    ua = str(user_agent or "")
+    if re.search(r"(?i)facebookexternalhit|facebot", ua):
+        return "facebook"
+    if re.search(r"(?i)telegrambot", ua):
+        return "telegram"
+    if re.search(r"(?i)whatsapp", ua):
+        return "whatsapp"
+    if re.search(r"(?i)zalo", ua):
+        return "zalo"
+    return None
+
+
+def classify_visit(user_agent=None, referer=None, query=None, origin=None):
+    """One of VISIT_SOURCES for a real visit (a preview bot is not a visit: see preview_app).
+
+    Order of trust: the code put on the link when it was made (share_pages.origin, or ?src= on a /m/ link), then the
+    in-app browser (UA) and the referrer, then utm_source; the broker-neutral rest is 'unknown'. 'direct' only when the
+    visitor came from a TrueNest page or the link says src=direct (Khanh Q3 11/12); no trace at all is 'unknown'."""
+    query = query or {}
+    hint = _ORIGIN_SRC.get(str(origin or ""))
+    if hint:
+        return hint
+    code = _SRC_CODE.get(str(query.get("src") or "").strip().lower())
+    if code:
+        return code
+    ua = str(user_agent or "")
+    host = _host(referer)
+    if _IN_APP_FB.search(ua) or _host_in(host, _FB):
+        return "facebook"
+    if _IN_APP_ZALO.search(ua) or _host_in(host, _ZALO):
+        return "zalo"
+    utm = _UTM_VISIT.get(str(query.get("utm_source") or "").strip().lower())
+    if utm:
+        return utm
+    if re.search(r"(^|\.)google\.[a-z.]+$", host):
+        return "google"
+    if _host_in(host, _TG):
+        return "telegram"
+    if _host_in(host, _WA):
+        return "whatsapp"
+    own = _host(getattr(config, "WEBAPP_URL", ""))
+    if host and own and host == own:
+        return "direct"
+    return "unknown"
+
+
 # ---- write --------------------------------------------------------------------------------------------------------
 
 def _salt(conn, day):

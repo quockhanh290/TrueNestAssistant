@@ -671,7 +671,7 @@ ROUTES = [
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
         r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language,
-        user_agent=r.user_agent, own=r.q.get("own") == "1"),      # H7: preview bots and the broker's own open are not opens
+        user_agent=r.user_agent, own=r.q.get("own") == "1", referer=r.referer, query=r.q),      # H7: preview bots and the broker's own open are not opens
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(
@@ -682,7 +682,9 @@ ROUTES = [
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/contact",
-          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
+          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/s/{token}/seen",      # LISTINGREPORT L1: the visitor opened one home of a several-home link
+          lambda r: share.handle_listing_seen(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/ask",

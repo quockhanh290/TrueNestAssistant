@@ -75,6 +75,7 @@ def _localized_reply(payload, lang):
 
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
+SEEN_RATE_MAX = 60          # LISTINGREPORT L1: home-screen beacons per link and per IP in the same window
 _INVALID_RATE_MAX = 20
 class _RateHits(defaultdict):
     """RAM fallback counters. SIPLIMIT: the real counts live in the DB (db.rate_limit); clear() wipes both."""
@@ -1409,9 +1410,9 @@ function postStatus(body){return done(fetch(sharePath+'/booking-status',{method:
 function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
 /* CONTACTSET: a tap on a contact button (call, Zalo, WhatsApp, Telegram) leaves one row in the broker's contact log; the link still opens at once. */
 document.addEventListener('click',function(e){
-var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a||!sharePath) return;
+var a=e.target.closest&&e.target.closest('[data-contact]'); if(!a||!sharePath||app.hasAttribute('data-own')) return;
 var v=a.closest('.view')||document.querySelector('.view:not([hidden])'), f=v&&v.querySelector('[data-listing]');
-var raw=JSON.stringify({channel:a.getAttribute('data-contact'),listing_id:(f&&f.getAttribute('data-listing'))||''});
+var raw=JSON.stringify({channel:a.getAttribute('data-contact'),listing_id:(f&&f.getAttribute('data-listing'))||'',src:app.getAttribute('data-src')||''});
 try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/contact',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
 },true);
 /* CONTACTSET 30/11: the Zalo chip opens the QR frame; the frame closes on the button, a tap outside, or Escape. */
@@ -1669,6 +1670,17 @@ function submitReport(form){
     current=id;
     fitDesc();
     if(window.bkShown){window.bkShown(id);}
+    seenHome(id);
+  }
+  /* LISTINGREPORT L1: the screen of one home of a several-home link opened -> one beacon, never from the broker's own open. */
+  var seenSent={};
+  function seenHome(id){
+    if(single||!sharePath||app.hasAttribute('data-own')||!/^v-can-/.test(id)||seenSent[id]){return;}
+    var lid=document.getElementById(id).getAttribute('data-lid');
+    if(!lid){return;}
+    seenSent[id]=1;
+    var raw=JSON.stringify({listing_id:lid,src:app.getAttribute('data-src')||''});
+    try{ if(!(navigator.sendBeacon&&navigator.sendBeacon(sharePath+'/seen',new Blob([raw],{type:'application/json'})))) fetch(sharePath+'/seen',{method:'POST',headers:{'Content-Type':'application/json'},body:raw,keepalive:true}); }catch(_){}
   }
   function go(h){
     var from=current;
@@ -2426,7 +2438,8 @@ def _tg_entry_card(token, broker_id, contact, lang):
             f'<p class="tgs-note" data-tgs-note>{t("tgs_note")}</p></section>')
 
 
-def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False):
+def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False,
+                      referer=None, query=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi.
 
     H7 07/12: a served page is one open of the broker's funnel (db.funnel), except a link-preview bot / crawler
@@ -2543,7 +2556,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             views.append(
-                f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
+                f'<div class="view" id="v-can-{f["n"]}" data-lid="{_esc(f["id"])}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
                 f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}/{n}</span></div>'
                 f'{_detail(f, n, lang, contact, pronoun, pick=True, ask=True)}</div>')
@@ -2556,13 +2569,17 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         back = _esc(share_text.text(lang, "back"))
         for f in earlier:      # same detail as a home of this link; back returns to the page's first view
             views.append(
-                f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
+                f'<div class="view" id="v-can-{f["n"]}" data-lid="{_esc(f["id"])}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
                 f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}</span></div>'
                 f'{_detail(f, n + len(earlier), lang, contact, pronoun)}</div>')
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in _JS_MESSAGES)
     msgs += f' data-sq-t="{_sq_texts(lang)}" data-lang="{_esc(lang)}"'
+    visit_src = _visit_src(page, token, user_agent, referer, query)
+    if own:
+        msgs += " data-own"      # LISTINGREPORT L1: the broker opened his own link, so the page sends no beacon
+    msgs += f' data-src="{_esc(visit_src)}"'
     if multi:
         msgs += f' data-bk-t="{_bk_texts(lang)}" data-broker="{_esc(contact[0])}"'
     body = f"""{_SPRITE}
@@ -2579,21 +2596,38 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         og.update(_og_tags(token, page, lang, contact[0], pronoun, wait=OG_RENDER_WAIT, rows=rows))
     except Exception:
         log.warning("og tags failed", exc_info=True)
-    _count_open(dict(page, token=token), client_ip, user_agent, own)
+    _count_open(dict(page, token=token), client_ip, user_agent, own, src=visit_src)
     return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
-def _count_open(page, client_ip, user_agent, own):
-    """H7: one open of /s/<token> into db.funnel; a one-home link counts for that home, a several-home link only for the
-    link (spec 2.2). Never raises."""
+def _visit_src(page, token, user_agent, referer=None, query=None):
+    """LISTINGREPORT L1: the label of where this visit came from (db.kho_metrics.classify_visit), then the link-preview
+    attribution (a link only one app previewed). Never raises."""
     try:
         from db import funnel, kho_metrics
-        if own or kho_metrics.is_crawler(user_agent):
+        src = kho_metrics.classify_visit(user_agent, referer, query, page.get("origin"))
+        return funnel.attribute_src(token, src, "s")
+    except Exception:
+        log.warning("visit source not classified", exc_info=True)
+        return "unknown"
+
+
+def _count_open(page, client_ip, user_agent, own, src="unknown"):
+    """H7: one open of /s/<token> into db.funnel; a one-home link counts for that home, a several-home link only for the
+    link (spec 2.2). A preview bot is not an open: it is kept as a «lượt dán» of its app (LISTINGREPORT L1). Never raises."""
+    try:
+        from db import funnel, kho_metrics
+        if own:
+            return False
+        if kho_metrics.is_crawler(user_agent):
+            app = kho_metrics.preview_app(user_agent)
+            if app:
+                funnel.record_preview("s", page["token"], app)
             return False
         ids = [str(x) for x in (page.get("listing_ids") or [])]
         key = funnel.visitor_key(client_ip, user_agent)
         return funnel.record_open(page["token"], page["broker_id"], listing_id=ids[0] if len(ids) == 1 else None,
-                                  source="s", visitor_key=key)
+                                  source="s", visitor_key=key, src=src)
     except Exception:
         log.warning("funnel open not counted", exc_info=True)
         return False
@@ -3301,7 +3335,17 @@ def handle_booking_cancel(token, data, client_ip=None):
     return _handle_booking_cancel_raw(token, data, client_ip)
 
 
-def handle_contact_click(token, data, client_ip=None):
+def _beacon_src(page, data, user_agent):
+    """Source label for a beacon of the page: the one the page was served with (data-src) when it is a known label, else
+    worked out again from the browser and the link's origin (a beacon's Referer is our own page, so it is not used)."""
+    from db import funnel, kho_metrics
+    sent = str((data or {}).get("src") or "") if isinstance(data, dict) else ""
+    if sent in kho_metrics.VISIT_SOURCES and sent != "m":
+        return sent
+    return funnel.attribute_src(page["token"], kho_metrics.classify_visit(user_agent, None, None, page.get("origin")), "s")
+
+
+def handle_contact_click(token, data, client_ip=None, user_agent=None):
     """POST /s/<token>/contact {channel} — one tap on a contact button; public, rate limited, answers 204-like {"ok": true}."""
     page = db.get_share_page(token, bump_view=False)
     if not page:
@@ -3320,7 +3364,40 @@ def handle_contact_click(token, data, client_ip=None):
     if listing_id is None and len(own_ids) == 1:
         listing_id = own_ids[0]
     from db import broker_contacts
-    broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"), listing_id=listing_id)
+    try:
+        src = _beacon_src(page, data, user_agent)
+    except Exception:
+        log.warning("contact source not classified", exc_info=True)
+        src = None
+    broker_contacts.log_click(token, page["broker_id"], channel, client_id=page.get("client_id"), listing_id=listing_id,
+                              src=src)
+    return {"ok": True}, 200
+
+
+def handle_listing_seen(token, data, client_ip=None, user_agent=None):
+    """POST /s/<token>/seen {listing_id} — the visitor opened one home's screen of a several-home link (LISTINGREPORT L1,
+    spec 3.1). Public, rate limited, always {"ok": true} except an unknown link (404) and the rate limit (429): a home that
+    is not on the link, a preview bot, and a link with one home of its own (its open is counted when the page is served)
+    are dropped silently. Same visitor + same home inside 30 minutes = one open."""
+    page = db.get_share_page(token, bump_view=False)
+    if not page:
+        return {"error": "invalid_token"}, 404
+    if _persisted_limited("share.", "seen", token, client_ip, SEEN_RATE_MAX):      # 3 per 10 min (_RATE_MAX) is too few for browsing homes
+        return {"error": "rate_limited"}, 429
+    listing_id = str((data or {}).get("listing_id") or "") if isinstance(data, dict) else ""
+    own_ids = [str(x) for x in (page.get("listing_ids") or [])]
+    if not listing_id or listing_id not in _link_listing_ids(page):
+        return {"ok": True}, 200
+    if len(own_ids) == 1 and listing_id == own_ids[0]:
+        return {"ok": True}, 200
+    try:
+        from db import funnel, kho_metrics
+        if kho_metrics.is_crawler(user_agent):
+            return {"ok": True}, 200
+        funnel.record_listing_open(token, page["broker_id"], listing_id, visitor_key=funnel.visitor_key(client_ip, user_agent),
+                                   src=_beacon_src(dict(page, token=token), data, user_agent))
+    except Exception:
+        log.warning("listing open not counted", exc_info=True)
     return {"ok": True}, 200
 
 
