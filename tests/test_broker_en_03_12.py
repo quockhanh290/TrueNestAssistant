@@ -1955,6 +1955,30 @@ def test_l2b_pay_vietnamese_without_a_chosen_pronoun_says_ban(tmp_path):
     assert "Duyệt xong em nhắn bạn ngay trong bot." in t and "Em hiện lại tin đang chờ, bạn bấm Lưu." in t
 
 
+@n1.needs_node
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_debtdays_pay_empty_state_uses_live_grace_days(tmp_path, lang):
+    """DEBTDAYS (Khanh 11/12): /pay empty state shows the grace days the server sent (10), vi and en."""
+    rep = _pay("none", deals=[])
+    rep["/api/pay"]["grace_days"] = 10
+    t = _txt(run_l2b(tmp_path, "/pay", rep, lang=lang))
+    want = ("Nothing is overdue by more than 10 days." if lang == "en"
+            else "đang không nợ khoản nào quá 10 ngày. Cứ đăng tin như bình thường.")
+    assert want in t and "{n}" not in t, t[:800]
+
+
+def test_debtdays_error_template_and_en_key_use_placeholder():
+    """The v2 error template (debt_overdue) and the EN keys carry {n}; the server sends grace_days with the 402 body."""
+    key = "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp."
+    assert broker_text.EN[key] == ("This listing can't be reposted yet: you have fees over {n} days overdue. "
+                                   "Once they are paid, you can repost it.")
+    assert key in (ROOT / "webapp" / "static" / "v2" / "ui2.js").read_text(encoding="utf-8")
+    from webapp import api
+    body = api._debt_overdue_response(1, {"listing_id": "x", "debt": {"count": 1, "total_vnd": 1, "oldest_overdue_days": 9}})
+    assert body["grace_days"] == 7
+
+
 def test_l2b_pay_credit_have_no_hardcoded_pronoun():
     root = ROOT / "webapp" / "static" / "v3"
     for name in ("pages-pay.js", "pages-credit.js"):
@@ -2376,7 +2400,11 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
     old_sc = [x if Path(x).name != "pages-settings.js" else str(old) for x in new_sc]
     a = n1.run(tmp_path, old_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_a_%s_%s" % (path, mode))
     b = n1.run(tmp_path, new_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_b_%s_%s" % (path, mode))
-    assert visible(a["html"]) == visible(b["html"]), path
+    # NAMEBAR 11/12: nhom «Anh kem bai» moi them vao /settings/post (sau a41454fd); bo dung cac chu cua nhom do roi so phan con lai
+    namebar = {"Ảnh kèm bài", "Thẻ kem", "Thẻ trong suốt", "Dải kem ghép dưới ảnh, không che ảnh", "Dải kính mờ đè lên mép dưới ảnh",
+               "Hiện logo TrueNest", "Gói Premium mới tắt được", " · ", "Xem gói Premium", "Gói Premium mới tắt được ·"}
+    new_parts = [x for x in visible(b["html"]) if x.strip() not in {n.strip() for n in namebar}] if path == "/settings/post" else visible(b["html"])
+    assert visible(a["html"]) == new_parts, path
 
 
 def test_l2c_every_literal_in_pages_settings_has_english_key():

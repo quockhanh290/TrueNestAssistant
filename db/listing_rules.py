@@ -561,7 +561,7 @@ REFRESH_VELOCITY_WARNING = (
 STATUS_REFUSAL_TEXT = {
     "bad_transition": "Không thể chuyển tin sang trạng thái này.",
     "missing_info": "Tin còn thiếu thông tin bắt buộc, {pn} bổ sung giúp em nhé.",
-    "debt_overdue": "Em chưa đăng lại tin này được: {pn} còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.",
+    "debt_overdue": "Em chưa đăng lại tin này được: {pn} còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.",
 }
 
 
@@ -569,7 +569,10 @@ def listing_status_refusal_text(kind, broker_id=None):
     """Vietnamese refusal text for a listing status change, if applicable."""
     text = STATUS_REFUSAL_TEXT.get(kind)
     pn = broker_pronoun(broker_id)
-    return text.format(pn=pn) if text else text
+    if not text:
+        return text
+    from db.deals import debt_grace_days
+    return text.format(pn=pn, n=debt_grace_days())
 
 
 # These are publication requirements, not merely questions the Telegram

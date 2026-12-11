@@ -14,6 +14,7 @@ Domain layer: no Telegram, no webapp import. Every hook is wrapped by the caller
 broker's own action.
 """
 import json
+import hashlib
 import logging
 import re
 import sqlite3
@@ -28,8 +29,10 @@ DAY = 86400.0
 _EPS = 1.0
 NEW_POST_KINDS = ("new_post", "repost")       # spec 2.1 applies to these (E1, E2)
 KINDS = NEW_POST_KINDS + ("confirm",)         # E3 (and later E7/E8 of L3) = "confirm"
+BAD_NEWS_KINDS = ("rented", "deal", "deposited", "deposit_said")
 COPY_JACCARD = 0.9                            # spec 2.1: a verbatim copy of a peer's post does not refresh that peer
 LIVE = "submitted"
+PAIR_REVIEW_SOURCE = "avail"                  # kho-review queue label, never a listing changed_by/source
 
 
 # ---- settings -----------------------------------------------------------------------------------------------------
@@ -66,6 +69,12 @@ def migrate(conn):
         source_broker_id INTEGER, kind TEXT NOT NULL, impact TEXT NOT NULL, old_value REAL, new_value REAL,
         at REAL NOT NULL)""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_availability_events_at ON availability_events(at)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS kho_marks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, trigger_listing_id TEXT NOT NULL,
+        trigger_broker_id INTEGER NOT NULL, kind TEXT NOT NULL, listing_ids TEXT NOT NULL,
+        created_at REAL NOT NULL, lifted_at REAL, lifted_reason TEXT, lifted_by INTEGER)""")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_kho_marks_open_trigger_kind"
+                 " ON kho_marks(trigger_listing_id, kind) WHERE lifted_at IS NULL")
 
 
 # ---- the gate of spec 1.2 -----------------------------------------------------------------------------------------
@@ -158,7 +167,7 @@ def peers(conn, listing_id, path=None, snap=None):
         out.append((item.id, int(verdict.score), gap))
     if blocked and enabled(path):
         try:
-            kho_review.offer_pairs(blocked, source="avail", path=path)
+            kho_review.offer_pairs(blocked, source=PAIR_REVIEW_SOURCE, path=path)
         except Exception:
             log.exception("availability: queueing price-blocked pairs failed for %s", listing_id)
     out.extend(p for p in labeled.values() if p[0] not in {o[0] for o in out})
@@ -212,8 +221,6 @@ def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None)
                 "SELECT id, raw_text FROM tg_listings WHERE id IN (%s)" % ",".join("?" * len(found)),
                 [p for p, _, _ in found]).fetchall()}
             found = [p for p in found if jaccard(me.get("raw_text"), texts.get(p[0])) < COPY_JACCARD]
-        if not found:
-            return 0
         migrate(conn)
         conn.execute("BEGIN IMMEDIATE")
         done = 0
@@ -230,8 +237,176 @@ def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None)
                          " old_value, new_value, at) VALUES (?,?,?,?,?,?,?,?)",
                          (peer_id, me["id"], me.get("broker_id"), kind, "kho_fresh", old_value, fresh, at))
             done += 1
+        _react_to_confirmation(conn, me, found, kind, at, path)
         conn.commit()
     return done
+
+
+def _mark_ids(raw):
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return []
+    return [str(item) for item in value] if isinstance(value, list) else []
+
+
+def _lift_row(conn, mark, reason, at, by=None):
+    """Lift one still-open mark and write exactly one audit event for that lift."""
+    changed = conn.execute(
+        "UPDATE kho_marks SET lifted_at=?, lifted_reason=?, lifted_by=? WHERE id=? AND lifted_at IS NULL",
+        (at, reason, by, mark["id"])).rowcount
+    if changed:
+        conn.execute("INSERT INTO availability_events(listing_id, source_listing_id, source_broker_id, kind, impact,"
+                     " old_value, new_value, at) VALUES (?,?,?,?,?,?,?,?)",
+                     (mark["trigger_listing_id"], mark["trigger_listing_id"], mark["trigger_broker_id"],
+                      mark["kind"], "kho_mark_lift", mark["created_at"], at, at))
+    return changed
+
+
+def _hold_id(conn, mark):
+    row = conn.execute("SELECT updated_at FROM tg_listings WHERE id=?", (mark["trigger_listing_id"],)).fetchone()
+    reported_at = row["updated_at"] if row is not None else mark["created_at"]
+    report = "%s@%s" % (mark["trigger_listing_id"], reported_at or 0)
+    return "h_" + hashlib.sha1(report.encode()).hexdigest()[:12]
+
+
+def _make_mark_hold(conn, mark, confirmed_id, at):
+    """Create the 21/11 hold immediately; its id matches kho_age._detect_holds for the same rented report."""
+    from . import kho_age
+    kho_age.migrate(conn)
+    ids = sorted(set(_mark_ids(mark["listing_ids"])) | {str(confirmed_id)})
+    return conn.execute(
+        "INSERT OR IGNORE INTO kho_age_holds(id, listing_ids, rented_ids, available_ids, created_at)"
+        " VALUES (?,?,?,?,?)",
+        (_hold_id(conn, mark), json.dumps(ids), json.dumps([mark["trigger_listing_id"]]),
+         json.dumps([str(confirmed_id)]), at)).rowcount
+
+
+def _react_to_confirmation(conn, listing, found, kind, at, path):
+    """Spec 2.3: the setter retracts their mark; contradictory fresh news creates a hold or releases an old mark."""
+    try:
+        marks = conn.execute("SELECT * FROM kho_marks WHERE lifted_at IS NULL ORDER BY id").fetchall()
+    except sqlite3.OperationalError:
+        return 0
+    if not marks:
+        return 0
+    source_id = str(listing["id"])
+    affected = {source_id} | {str(peer_id) for peer_id, _, _ in found}
+    release_after = _int("AVAIL_KHO_MARK_RELEASE_DAYS", path) * DAY
+    changed = 0
+    for mark in marks:
+        if mark["trigger_listing_id"] == source_id:
+            changed += _lift_row(conn, mark, "confirmed", at)
+            continue
+        if not affected.intersection(_mark_ids(mark["listing_ids"])):
+            continue
+        if at - mark["created_at"] >= release_after - _EPS:
+            changed += _lift_row(conn, mark, "relisted", at)
+        else:
+            changed += _make_mark_hold(conn, mark, source_id, at)
+    return changed
+
+
+def on_bad_news(listing_id, kind, path=None, at=None):
+    """E4/E4b/E5: hide only the TrueNest catalogue card; never modify a broker listing."""
+    if not enabled(path):
+        return 0
+    at = time.time() if at is None else float(at)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.commit()
+        if kind not in BAD_NEWS_KINDS:
+            return 0
+        row = conn.execute("SELECT broker_id FROM tg_listings WHERE id=?", (str(listing_id),)).fetchone()
+        if row is None:
+            return 0
+        found = peers(conn, str(listing_id), path=path)
+        ids = sorted({str(listing_id)} | {str(peer_id) for peer_id, _, _ in found})
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO kho_marks(trigger_listing_id, trigger_broker_id, kind, listing_ids, created_at)"
+            " VALUES (?,?,?,?,?)", (str(listing_id), row["broker_id"], kind, json.dumps(ids), at))
+        if not cur.rowcount:
+            conn.commit()
+            return 0
+        for hidden_id in ids:
+            conn.execute("INSERT INTO availability_events(listing_id, source_listing_id, source_broker_id, kind,"
+                         " impact, old_value, new_value, at) VALUES (?,?,?,?,?,?,?,?)",
+                         (hidden_id, str(listing_id), row["broker_id"], kind, "kho_mark", None, at, at))
+        conn.commit()
+    return 1
+
+
+def hook_bad_news(listing_id, kind, path=None, at=None):
+    """Failure-isolated wrapper used by broker and renter workflows."""
+    try:
+        return on_bad_news(listing_id, kind, path=path, at=at)
+    except Exception:
+        log.exception("availability bad-news hook failed for %s (%s)", listing_id, kind)
+        return 0
+
+
+def lift_marks_for(listing_id, reason, by=None, path=None, now=None):
+    """Lift open marks placed by this listing. Used when its owner retracts the report."""
+    if not enabled(path):
+        return 0
+    now = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        rows = conn.execute("SELECT * FROM kho_marks WHERE trigger_listing_id=? AND lifted_at IS NULL",
+                            (str(listing_id),)).fetchall()
+        changed = sum(_lift_row(conn, row, reason, now, by) for row in rows)
+        conn.commit()
+    return changed
+
+
+def lift_marks_in_ids(ids, reason, by=None, path=None, now=None):
+    """Admin resolution: lift every open mark whose hidden group overlaps the resolved hold."""
+    if not enabled(path):
+        return 0
+    wanted = {str(item) for item in ids}
+    now = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        rows = conn.execute("SELECT * FROM kho_marks WHERE lifted_at IS NULL").fetchall()
+        changed = sum(_lift_row(conn, row, reason, now, by) for row in rows
+                      if wanted.intersection(_mark_ids(row["listing_ids"])))
+        conn.commit()
+    return changed
+
+
+def tick(path=None, now=None):
+    """L2 maintenance entry point. Releases require fresh news; elapsed time alone never lifts a mark."""
+    if not enabled(path):
+        return {"lifted": 0}
+    now = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.commit()
+    return {"lifted": 0, "at": now}
+
+
+def open_mark_ids(conn):
+    """All listing ids hidden by an open mark; a pre-L2 database safely returns none."""
+    try:
+        rows = conn.execute("SELECT listing_ids FROM kho_marks WHERE lifted_at IS NULL").fetchall()
+    except sqlite3.OperationalError:
+        return set()
+    return {item for row in rows for item in _mark_ids(row[0])}
+
+
+def mark_metrics(conn, now=None):
+    """Counts shown beside approved A29/A30 text on the kho-age dashboard."""
+    now = time.time() if now is None else float(now)
+    try:
+        hidden = conn.execute("SELECT COUNT(*) FROM kho_marks WHERE lifted_at IS NULL").fetchone()[0]
+        shown_7d = conn.execute("SELECT COUNT(*) FROM kho_marks WHERE lifted_at IS NOT NULL"
+                                " AND lifted_at-created_at<=?", (7 * DAY + _EPS,)).fetchone()[0]
+    except sqlite3.OperationalError:
+        hidden = shown_7d = 0
+    return {"hidden": hidden, "shown_7d": shown_7d}
 
 
 def hook_confirmed(listing_id, kind, at=None, origin_ts=None, path=None):
@@ -318,5 +493,6 @@ def admin_check(key, value, path=None):
     return int(hide) > int(unsure)
 
 
-__all__ = ["enabled", "migrate", "peers", "on_confirmed", "hook_confirmed", "group_fresh_map", "kho_fresh_ts",
-           "own_state", "own_hidden_ids", "admin_check", "price_gap_pct", "jaccard"]
+__all__ = ["enabled", "migrate", "peers", "on_confirmed", "hook_confirmed", "on_bad_news", "hook_bad_news",
+           "lift_marks_for", "lift_marks_in_ids", "tick", "open_mark_ids", "mark_metrics", "group_fresh_map",
+           "kho_fresh_ts", "own_state", "own_hidden_ids", "admin_check", "price_gap_pct", "jaccard"]

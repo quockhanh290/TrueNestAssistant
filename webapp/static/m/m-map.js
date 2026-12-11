@@ -92,22 +92,32 @@
       var r = below.getBoundingClientRect();
       if (r.bottom > (root.innerHeight || 0)) below.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
+    /* Khanh 11/12: bo loc dung chung voi tab Danh sach. allow = null (tat ca) hoac {id: true}; can khong khop an ca vong. */
+    var allow = null;
     function refresh() {
       if (dead) return;
-      var parts = root.MMapCluster.seeds(homes, map.getZoom());
+      var idx = [];
+      homes.forEach(function (h, i) { if (!allow || allow[h.id]) idx.push(i); else circles[i].setMap(null); });
+      var parts = root.MMapCluster.seeds(idx.map(function (i) { return homes[i]; }), map.getZoom());
+      parts.forEach(function (p) { p.members = p.members.map(function (k) { return idx[k]; }); });
       if (selected && groupCircles.indexOf(selected) >= 0) closeCard();
       markers.forEach(function (m) { m.setMap(null); });
       groupCircles.forEach(function (c) { c.setMap(null); });
       markers = []; groupCircles = [];
       var fill = tok(el, '--b-primary'), ink = tok(el, '--b-on-primary'), tpl = box.getAttribute('data-n') || '';
       parts.forEach(function (p) {
-        if (p.members.length === 1) { circles[p.members[0]].setMap(map); return; }
-        p.members.forEach(function (i) { circles[i].setMap(null); if (circles[i] === selected) closeCard(); });
-        var gc = new g.Circle({ map: map, center: { lat: p.lat, lng: p.lng }, radius: p.r, clickable: true, zIndex: 1 });
-        gc.addListener('click', function () { pick(p.members, gc); });
-        groupCircles.push(gc);
+        /* Khanh 11/12: moi vong deu co so, ke ca vong 1 can («1 can thi hien 1») */
+        var gc;
+        if (p.members.length === 1) {
+          gc = circles[p.members[0]]; gc.setMap(map);
+        } else {
+          p.members.forEach(function (i) { circles[i].setMap(null); if (circles[i] === selected) closeCard(); });
+          gc = new g.Circle({ map: map, center: { lat: p.lat, lng: p.lng }, radius: p.r, clickable: true, zIndex: 1 });
+          gc.addListener('click', function () { pick(p.members, gc); });
+          groupCircles.push(gc);
+        }
         var m = new g.Marker({
-          map: map, position: { lat: p.lat, lng: p.lng }, title: tpl.replace('{n}', String(p.members.length)), zIndex: 2,
+          map: map, position: { lat: p.lat, lng: p.lng }, title: (p.members.length === 1 ? (box.getAttribute('data-n1') || '') : tpl.replace('{n}', String(p.members.length))), zIndex: 2,
           label: { text: String(p.members.length), color: ink, fontWeight: '700', fontSize: '12px' },
           icon: { path: g.SymbolPath.CIRCLE, scale: 11, fillColor: fill, fillOpacity: 1, strokeColor: ink, strokeWeight: 2 }
         });
@@ -143,7 +153,14 @@
       var note = box.querySelector('.kb-gm__note');
       if (note && note.parentNode) note.parentNode.removeChild(note);
     }
-    return { destroy: destroy, map: map };
+    function filter(ids) {
+      if (ids) { allow = {}; ids.forEach(function (id) { allow[id] = true; }); } else allow = null;
+      closeCard(); refresh();
+      var b = new g.LatLngBounds(), n = 0;
+      homes.forEach(function (h, i) { if (!allow || allow[h.id]) { b.union(circles[i].getBounds()); n++; } });
+      if (n) map.fitBounds(b, 24);
+    }
+    return { destroy: destroy, map: map, filter: filter };
   }
 
   root.MMap = { render: render };

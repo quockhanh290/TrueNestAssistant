@@ -138,7 +138,7 @@ def test_english_page_uses_the_new_english_sentences(app, keys):
     _three_homes(app.world)
     slug = open_page(app, P)
     raw = app.m(slug, "lang=en")[2]
-    assert "A circle with a number holds several homes close together" in raw
+    assert "Approximate location, based on the listing details." in raw
     assert "Each number is one home" in raw
     assert "Each circle is an area, not a home" not in raw
 
@@ -407,15 +407,16 @@ def test_dynamic_map_with_a_stub_group_circle_list_below_and_gestures(app, keys)
         assert page.evaluate("document.querySelectorAll('.kb-pin, .kb-card').length") == 0, "no pins, no floating card"
         page.wait_for_function("window.__stub.markers.some(m => m.map)", timeout=3000)
         # two homes in An Hai share one 1 km circle at every zoom; Hai Chau (about 2.5 km away) joins them only far out
-        for z, want in ((8, {"m": ["3"], "homes": 0, "group": 1}), (12, {"m": ["2"], "homes": 1, "group": 1}),
-                        (16, {"m": ["2"], "homes": 1, "group": 1})):
+        # Khanh 11/12: every circle carries a number, a lone home shows «1»
+        for z, want in ((8, {"m": ["3"], "homes": 0, "group": 1}), (12, {"m": ["1", "2"], "homes": 1, "group": 1}),
+                        (16, {"m": ["1", "2"], "homes": 1, "group": 1})):
             page.evaluate("window.__gmap.setZoom(%d)" % z)
-            out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text),"
+            out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text).sort(),"
                                 " homes: window.__stub.circles.slice(0, 3).filter(c => c.map).length,"
                                 " group: window.__stub.circles.slice(3).filter(c => c.map).length})")
             assert out == want, (z, out)
         assert page.evaluate("document.querySelector('.kb-gm__picked').hidden") is True
-        page.evaluate("window.__stub.markers.filter(m => m.map)[0].fire('click')")
+        page.evaluate("window.__stub.markers.filter(m => m.map && m.o.label.text === '2')[0].fire('click')")
         got = page.evaluate("(() => { const b = document.querySelector('.kb-gm__picked');"
                             " return {hidden: b.hidden, head: b.querySelector('.kb-gm__ph').textContent,"
                             " hrefs: [...b.querySelectorAll('.kb-gm__lst a[href]')].map(a => a.getAttribute('href'))}; })()")
@@ -426,6 +427,15 @@ def test_dynamic_map_with_a_stub_group_circle_list_below_and_gestures(app, keys)
         assert one == 1, "a single circle lists its one home below the map"
         page.click(".kb-gm__x")
         assert page.evaluate("document.querySelector('.kb-gm__picked').hidden") is True
+        # Khanh 11/12: the map tab has the list's filters (same state); a chip keeps only that area's circles
+        assert page.evaluate("document.querySelectorAll('.m-mapbar [data-search], .m-mapbar [data-filter]').length") == 2
+        assert page.evaluate("document.querySelectorAll('.m-mapbar [data-view-grid]').length") == 0
+        page.click(".m-mapbar .v3-chip[data-area='Hải Châu']")
+        out = page.evaluate("({m: window.__stub.markers.filter(m => m.map).map(m => m.o.label.text),"
+                            " homes: window.__stub.circles.slice(0, 3).filter(c => c.map).length,"
+                            " list: [...document.querySelectorAll('[data-list-panel] .v3-chip.is-on')].map(c => c.dataset.area)})")
+        assert out == {"m": ["1"], "homes": 1, "list": ["Hải Châu"]}, out
+        assert page.evaluate("document.querySelector('[data-map]').hasAttribute('data-live')"), "live map hides the area list"
 
         browser.close()
 

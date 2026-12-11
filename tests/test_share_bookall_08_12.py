@@ -475,7 +475,7 @@ def test_one_home_link_in_the_browser_still_shows_the_form_and_no_pick_ui(w, sit
 def test_glass_heart_on_the_photo_and_the_thin_bottom_bar_in_the_detail(w, site, page):
     a, b = w.home(), w.home()
     open_page(site, page, w.link([a, b]))
-    assert "M12 20.4S3.6" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # a heart outline, not a bookmark
+    assert "M2 9.5a5.5 5.5" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # a heart outline (Lucide 1.89 heart, ICONSWAP 11/12), not a bookmark
     bar = page.locator("[data-bk-bar]")
     assert bar.is_visible() and page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem"
     page.locator(".s2-lrow").first.click()

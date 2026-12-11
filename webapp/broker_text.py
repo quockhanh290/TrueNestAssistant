@@ -606,7 +606,7 @@ EN = {
     "Số của __ADDRESS__": "Your number",
     "Đúng, khách": "Yes, the client",
     "Tin còn thiếu thông tin bắt buộc, __ADDRESS__ bổ sung giúp em nhé.": "The listing is missing required info. Please add it.",
-    "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.": "This listing can't be reposted yet: you have fees over 7 days overdue. Once they are paid, you can repost it.",
+    "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.": "This listing can't be reposted yet: you have fees over {n} days overdue. Once they are paid, you can repost it.",
     "Căn đã cho thuê. __ADDRESS__ có muốn hủy các lịch xem này không ạ? Em chưa hủy lịch hay thông báo cho khách.": "The listing is rented. Do you want to cancel these viewings? Nothing has been cancelled and no client has been notified yet.",
     "{n}WC|one": "{n} bath",
     "{n}PN|short": "{n} bd",       # dòng danh sách (hẹp): «5 bd · 5 ba · 400 m²»; chi tiết vẫn «5 beds»
@@ -940,7 +940,7 @@ G4_EN = {
     "Ký tự": "Characters",
     "Dòng": "Lines",
     "Dùng làm mô tả căn": "Use as listing description",
-    "Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.": "The first photo is the cover. Sharing sends only the post text; attach photos from your device. Tap Edit post to change the wording.",
+    "Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài; tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.": "The first photo is the cover. Sharing sends only the post text; download the named photos above and attach them. Tap Edit post to change the wording.",
     "bài đăng": "post",
     "Không sao chép được, nhấn giữ chữ để chép": "Couldn't copy. Press and hold the text to copy it.",
     "Đã sao chép, mở {channel} rồi dán bài": "Copied. Open {channel} and paste the post.",
@@ -1976,7 +1976,7 @@ L2_EN = {
     "Lọc trang giới thiệu căn": "Filter listing pages",
     # --- l2-8 Thanh toán, credit, điều khoản, dùng thử ---
     "Không có phí quá hạn": "No overdue fees",
-    "Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than 7 days. Keep posting listings as usual.",
+    "Anh/chị đang không nợ khoản nào quá {n} ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than {n} days. Keep posting listings as usual.",
     "Nạp credit quảng cáo": "Top up ad credit",
     "Chưa mở nạp credit": "Top-ups aren't open yet",
     "Hiện TrueNest chưa mở quảng cáo căn ạ.": "Listing ads aren't available yet.",
@@ -2276,7 +2276,7 @@ L2B_EN = {
     "Không chép được, __ADDRESS__ giữ lâu vào số để chép tay nhé.": "Couldn't copy. Press and hold the number to copy it by hand.",
     # Hai câu đã duyệt trước đó, nay viết theo xưng hô của môi giới (cùng bản Anh).
     "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo __ADDRESS__ qua bot.": "Bill sent to the admin. TrueNest will match it against the transfer and let you know in the bot.",
-    "__ADDRESS__ đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than 7 days. Keep posting listings as usual.",
+    "__ADDRESS__ đang không nợ khoản nào quá {n} ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than {n} days. Keep posting listings as usual.",
     # --- chữ máy chủ cho /pay và /credit (lỗi gửi ảnh) ---
     "Chỉ nhận ảnh bill (JPG, PNG, WEBP).": "Only bill photos are accepted (JPG, PNG, WEBP).",
     "Kích thước ảnh bill không hợp lệ.": "The bill photo size isn't valid.",
@@ -2611,6 +2611,23 @@ EN.update({
     'Quảng cáo căn cho khách': 'Advertise a listing to a client',
     'Chốt giờ xem': 'Confirm viewing time',
     'căn quảng cáo': 'advertised listings',
+})
+
+
+# NAMEBAR 11/12 (Khanh): dai ten tren anh tai tu man soan bai + nhom «Anh kem bai» trong Cai dat > Bai dang. Cau cho Khanh duyet cuoi.
+EN.update({
+    'Thẻ kem': 'Cream card',
+    'Thẻ trong suốt': 'Clear card',
+    'Dải kem ghép dưới ảnh, không che ảnh': 'A cream strip added below the photo, nothing covered',
+    'Dải kính mờ đè lên mép dưới ảnh': 'A frosted strip over the bottom edge of the photo',
+    'Ảnh kèm bài': 'Photos in the post',
+    'Hiện logo TrueNest': 'Show the TrueNest logo',
+    'Gói Premium mới tắt được': 'Only Premium can turn this off',
+    'Chạm ảnh để tải ảnh kèm tên': 'Tap a photo to download it with your name',
+    'Đổi kiểu': 'Change style',
+    'Tải cả {n} ảnh': 'Download all {n} photos',
+    'Đã tải ảnh': 'Photos downloaded',
+    'Tải ảnh {n}': 'Download photo {n}',
 })
 
 

@@ -753,6 +753,8 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/description/confirm",
           lambda r: api.confirm_listing_description(
               r.broker, r.p["listing"], r.body), idempotent=True),
+    Route("GET", "/api/listing/{listing}/named-photos",          # NAMEBAR 11/12: signed URLs of the named photos
+          lambda r: api.get_named_photos(r.broker, r.p["listing"], BOT_TOKEN)),
     Route("DELETE", "/api/listing/{listing}/photo/{entry}",
           lambda r: api.delete_listing_photo(r.broker, r.p["listing"],
                                              r.p["entry"])),
@@ -1657,6 +1659,31 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, data, MIME.get(ext, "image/jpeg"),
                           {"Cache-Control": "private, max-age=3600"})
 
+    def _named_photo(self, value):
+        """NAMEBAR 11/12: a listing photo with the broker's name bar. Signed URL (no header: Telegram downloadFile and
+        browsers cannot send one); signature + expiry first, then owner and entry again, then the broker's current
+        settings. Each 200 is counted per plan."""
+        from webapp import photo_namebar
+        from db import gate, namebar
+        payload, reason = photo_namebar.verify(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404, {"error": reason})
+        data, name = photo_namebar.photo_for(payload, BOT_TOKEN)
+        if data is None:
+            return self._json(502 if name == "photo_unavailable" else 404, {"error": name})
+        try:
+            info = photo_namebar.card_info(payload["u"])
+            jpeg = photo_namebar.render_jpeg(photo_namebar.open_photo(data), info)
+        except Exception:
+            log.exception("named photo render failed")
+            return self._json(502, {"error": "photo_unavailable"})
+        try:
+            namebar.record_download(payload["u"], gate.effective_tier(payload["u"]), info["style"], info["brand"])
+        except Exception:
+            pass
+        return self._send(200, jpeg, "image/jpeg", {"Cache-Control": "private, max-age=1800",
+                                                    "Content-Disposition": f'attachment; filename="{name}"'})
+
     def _kho_tgphoto(self, value):
         """Serve one Telegram-only photo on the admin kho review pages (short-lived signed token, KHOREVIEW2)."""
         from db import kho_review
@@ -1840,6 +1867,9 @@ class Handler(BaseHTTPRequestHandler):
             prefix = "/api/tgphoto/"
             if path.startswith(prefix):
                 return self._broker_tgphoto(path[len(prefix):])
+            prefix = "/api/namedphoto/"
+            if path.startswith(prefix):
+                return self._named_photo(path[len(prefix):])
             prefix = "/api/admin/khophoto/"
             if path.startswith(prefix):
                 return self._kho_tgphoto(path[len(prefix):])

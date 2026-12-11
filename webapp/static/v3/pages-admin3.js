@@ -66,14 +66,14 @@
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
+    TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ % cũ.',
     TRUENEST_FEE_WINDOW_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PREMIUM_PRICE_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu, chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
     DEBT_GRACE_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
   };
-  var SAVED = 'Đã lưu. Bot dùng giá trị mới trong vài giây.';
+  var SAVED ='Đã lưu. Bot dùng giá trị mới trong vài giây.';
   var TIERS = { free: 'Miễn phí', premium: 'Premium' };
   var REVIEW_TAG = { on_time: 'Đúng giờ', as_described: 'Căn đúng như mô tả', helpful: 'Nhiệt tình, trả lời rõ', no_pressure: 'Không ép',
     late: 'Đến muộn / vội', not_as_described: 'Căn khác mô tả', pushy_deposit: 'Ép đặt cọc', extra_fees: 'Đòi thêm phí' };

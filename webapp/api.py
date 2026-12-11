@@ -1062,7 +1062,9 @@ def create_listing(broker_id, data):
 def _debt_overdue_response(broker_id, result):
     """DEBTGATE: the publish gate refused; the draft is kept and the body says why (HTTP 402 at the caller)."""
     from account import debt_text
+    from db.deals import debt_grace_days
     return {"error": "debt_overdue", "listing_id": result["listing_id"], "debt": result.get("debt"),
+            "grace_days": debt_grace_days(),
             "error_vi": debt_text.c1_text(broker_id, result["debt"])}
 
 
@@ -1181,14 +1183,32 @@ def confirm_listing_description(broker_id, listing_id, body):
     return {"error": "conflict", "description": result.get("description", "")}, 409
 
 def get_post_settings(broker_id):
-    return {"settings": db.get_post_settings(broker_id)}, 200
+    from webapp import photo_namebar
+    return {"settings": db.get_post_settings(broker_id), "namebar": photo_namebar.settings_extra(broker_id)}, 200
 
 def put_post_settings(broker_id, values):
     from listings.post_template import FieldError
+    # NAMEBAR 11/12: only plans with "namebar_nobrand" may turn the TrueNest block off; nothing is saved otherwise.
+    if isinstance(values, dict) and values.get("photo_namebar_brand") is False:
+        from db import gate
+        refusal = gate.feature_refusal(broker_id, "namebar_nobrand")
+        if refusal:
+            return {"error": "tier_required", "error_vi": refusal["text_vi"], "feature": refusal["feature"],
+                    "required_tier": refusal["required_tier"]}, 402
     try:
         return {"settings": db.update_post_settings(broker_id, values)}, 200
     except FieldError as exc:
         return {"error": "invalid_post_settings", "error_vi": exc.reason}, 400
+
+
+def get_named_photos(broker_id, listing_id, bot_token):
+    """GET /api/listing/<id>/named-photos (NAMEBAR 11/12): one signed 30-minute URL per photo."""
+    from webapp import photo_namebar
+    if not listing_rules.usable_listing(broker_id, listing_id):
+        return {"error": "not_found"}, 404
+    info = photo_namebar.card_info(broker_id)
+    return {"items": photo_namebar.listing_items(broker_id, listing_id, bot_token),
+            "style": info["style"], "brand": info["brand"]}, 200
 
 
 def put_post(broker_id, listing_id, lang, text):
@@ -2437,13 +2457,14 @@ def get_pay(broker_id):
         deals.append({
             "id": deal["id"], "label": fee_bill._deal_label(deal), "fee_vnd": int(deal_fee_vnd(deal)),
             "closed_at": closed, "closed_label": vntime.fmt(closed, "%d/%m") if closed else "",
-            "overdue_days": max(0, int((now - float(closed)) // 86400) - 7) if closed else 0,
+            "overdue_days": max(0, int((now - float(closed)) // 86400) - db.deals.debt_grace_days()) if closed else 0,
             "bill_sent": deal.get("bill_sent_at") is not None})
     state = "none" if not deals else "pending" if all(d["bill_sent"] for d in deals) else "due"
     if state == "due" and _last_bill_rejected(broker_id, {d["id"] for d in deals if not d["bill_sent"]}):
         state = "rejected"
     return {"count": debt["count"], "total_vnd": debt["total_vnd"],
             "oldest_overdue_days": debt["oldest_overdue_days"], "deals": deals,
+            "grace_days": db.deals.debt_grace_days(),
             "blocking": bool(debt["overdue_count"]), "state": state, "transfer": _pay_transfer_info(broker_id), "enforced": fee_enforced()}, 200
 
 

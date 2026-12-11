@@ -105,7 +105,7 @@ def main():
                     assert groups and groups[0][0] == "featured", (groups, pg.url, pg.inner_text("body")[:600])
                     pg.evaluate("document.querySelectorAll('[data-ft-track]').forEach(e=>e.scrollLeft=0)")
                     im = Image.open(io.BytesIO(pg.screenshot(type="png", full_page=True))).convert("RGB")
-                    im = im.resize((OW, round(OW * im.height / W)), Image.LANCZOS)
+                    im = im.resize((OW, round(OW * im.height / im.width)), Image.LANCZOS)   # LANDFIX 11/12 lan 5: bug cu chia cho W (390) thay vi im.width (540) lam anh keo doc 1,385 lan
                     im.save(OUT / ("mk-full%s.jpg" % sfx), "JPEG", quality=80)
                     print("FULL", sfx, im.size, flush=True)
                     cx.close()

@@ -86,6 +86,7 @@ FEATURE_TIER = {
     # commission ("commission") stay Free because they are how deals (and the referral fee) are found.
     # Admin turns TIER_PREMIUM_DASHBOARD off to open it to Free again.
     "dashboard": "premium",
+    "namebar_nobrand": "premium",
 }
 
 FEATURE_NAME_VI = {
@@ -102,6 +103,7 @@ FEATURE_NAME_VI = {
     "s_stock": "Trang Môi giới cá nhân",   # BROKER-KHO; draft text, single table in webapp/broker_page_copy.py (PKG)
     "bridge": "Cầu Zalo/WhatsApp",
     "dashboard": "Thống kê Dashboard",
+    "namebar_nobrand": "Tắt logo TrueNest trên ảnh",
 }
 
 

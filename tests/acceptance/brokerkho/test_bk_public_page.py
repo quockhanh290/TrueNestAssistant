@@ -132,8 +132,10 @@ def test_public_copy_on_the_list_page(app):
     app.world.add("L1", P, district="Sơn Trà")
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    for key in ("K6", "K7", "K8", "K10", "K15"):
+    for key in ("K6", "K7", "K8", "K10"):
         assert COPY[key] in raw, f"thiếu câu {key} nguyên văn (COPY.md mục A)"
+    # K15 (Khanh 11/12): icon bot nằm ngay trước «Ember», nên so chữ sau khi bỏ thẻ
+    assert COPY["K15"] in re.sub(r"<svg.*?</svg>\s*|<[^>]+>", "", raw, flags=re.S), "thiếu câu K15 nguyên văn"
 
 
 def test_empty_stock_keeps_header_and_says_k17(app):
@@ -148,5 +150,35 @@ def test_english_page(app):
     slug = open_page(app, P)
     raw = app.m(slug, "lang=en")[2]
     assert re.search(r'<html[^>]*lang="en"', raw)
-    for text in ("Map","Search by name or area…", "Nothing fits? Send your needs"):
+    flat = re.sub(r"<svg.*?</svg>\s*|<[^>]+>", "", raw, flags=re.S)
+    assert "Nothing fits?" in flat and "Message Ember" in flat, "K15 en (Khanh 11/12)"
+    for text in ("Map","Search by name or area…"):
         assert text in raw, f"bản en theo COPY.md: thiếu {text!r}"
+
+
+def test_powered_by_footer_and_ember_button(app):
+    """Khanh 11/12: «Nhắn Ember» button with the bot icon; the page ends with «Powered by (logo) TrueNest» -> landing."""
+    app.world.add("L1", P)
+    slug = open_page(app, P)
+    raw = app.m(slug)[2]
+    assert re.search(r'<div class="m-nofit"><span class="m-nofit__q">Chưa ưng căn nào\?</span><a class="tn-btn kh-nofit"[^>]*>Nhắn <span class="m-ember"><svg[^>]*>.*?M12 8V4H8.*?</svg> Ember</span></a>', raw, re.S)
+    foot = re.search(r'<a class="m-powered" href="([^"]+)">(.*?)</a>', raw, re.S)
+    assert foot and foot.group(1) == "/gioi-thieu"
+    assert "Powered by" in foot.group(2) and "truenest-mark-small.svg" in foot.group(2) and "<b>TrueNest</b>" in foot.group(2)
+    assert raw.index("m-powered") > raw.index("kh-nofit")
+    en = app.m(slug, "lang=en")[2]
+    assert 'class="m-powered" href="/gioi-thieu?lang=en"' in en
+
+
+def test_english_page_queues_translation_of_its_homes(app, monkeypatch):
+    """Khanh 11/12 «mô tả căn ko tự dịch khi đổi sang tiếng anh»: /m/?lang=en queues its homes' translations, so the
+    detail page opens translated; the Vietnamese page queues nothing."""
+    from ai import translate
+    calls = []
+    monkeypatch.setattr(translate, "schedule_listings_translation", lambda ids, lang, path=None: calls.append((list(ids), lang)))
+    app.world.add("L1", P)
+    slug = open_page(app, P)
+    app.m(slug)
+    assert calls == []
+    app.m(slug, "lang=en")
+    assert len(calls) == 1 and calls[0][1] == "en" and len(calls[0][0]) >= 1, calls
