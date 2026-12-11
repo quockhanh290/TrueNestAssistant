@@ -919,7 +919,7 @@
       (safe ? '' : '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd).replace(' đ', ' ₫')) : '0 ₫') + '</div>' + (pl.price_vnd ? '<div class="v3-plan__u">' + esc(T('mỗi tháng')) + '</div>' : '')) +
       (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(UI.sv(x)) + '</span></li>'; }).join('') + '</ul>' : '') +
       /* FEEBLOCK: Premium khong bao gom khach TrueNest (note_vi tu plan_cards; hien tren the Premium, mau 08). */
-      (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>' + esc(UI.sv(pl.note_vi)) + '</span></div>' : '') +
+      (pl.note_vi && pl.tier === 'premium' ? '<div class="v3-plan__x">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg><span>' + esc(UI.sv(pl.note_vi)) + '</span></div>' : '') +
       (pl.price_vnd && pl.transfer_info && String(pl.transfer_info).trim() !== NO_TRANSFER ?'<div class="tn-plan__bank"><span class="tn-hint">' + esc(T('Chuyển khoản')) + '</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') + '</article>';
   }
   /* PAYSAFE: tiêu đề là hàm để setTitle(SAFE_TITLE) đổi được khi chế độ an toàn bật (router.js chỉ đổi tiêu đề hàm). */

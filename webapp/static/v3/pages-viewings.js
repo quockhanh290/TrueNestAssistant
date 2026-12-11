@@ -57,9 +57,9 @@
   function homeHas(v) { return (v.listing_ids || []).length && !((v.listing_ids || []).length < 2 && v.status === 'pending'); }
   /* B3a (Khanh duyệt 08/12): trạng thái căn = icon nét 18px cạnh tên (clock chờ / check-circle xem được / x-circle không xem được), không chữ. */
   var HOME_SVG = {
-    pending: ['Chờ xác nhận', 'var(--b-soon)', '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>'],
-    ok: ['Xem được', 'var(--b-open)', '<circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.3 2.5 2.5 4.5-5"></path>'],
-    no: ['Không xem được', 'var(--b-ink-3)', '<circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path>']
+    pending: ['Chờ xác nhận', 'var(--b-soon)', '<circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" />'],
+    ok: ['Xem được', 'var(--b-open)', '<circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" />'],
+    no: ['Không xem được', 'var(--b-ink-3)', '<circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" />']
   };
   function stLabel(st) { var d = HOME_SVG[st] || HOME_SVG.ok; return st === 'pending' ? TK(d[0], 'Chờ xác nhận|legend') : T(d[0]); }   /* chú giải 11px nowrap: «Pending» */
   function stateIcon(st, extra) {

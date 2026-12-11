@@ -37,7 +37,7 @@
       App.refreshChrome();
     }
     function stateIcon() {
-      return '<svg class="booked-state-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="12" width="30" height="27" rx="4"/><path d="M16 8v8M32 8v8M9 21h30M17 29h14"/></svg>';
+      return '<svg class="booked-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></svg>';
     }
     function showError() {
       var old = ctx.el.querySelector('[data-booked-error]');

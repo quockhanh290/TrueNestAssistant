@@ -1,4 +1,4 @@
-"""Chup vai man that 390px (bo cl sang) tu DB tam. Dung: screens.py <repo> <out_dir> <tag>   (tag = truoc | sau)"""
+﻿"""Chup vai man that 390px (bo cl sang) tu DB tam. Dung: screens.py <repo> <out_dir> <tag>   (tag = truoc | sau)"""
 import os, pathlib, sys, tempfile, threading
 REPO, OUT, TAG = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 _tmp = tempfile.mkdtemp(prefix="iconswap_")
@@ -11,6 +11,8 @@ assert os.path.abspath(config.DB_PATH).startswith(os.path.abspath(_tmp))
 import db  # noqa
 import server  # noqa
 server.DEV_MODE = True
+from db import gate as _gate  # noqa
+_gate.feature_refusal = lambda *a, **k: None   # man /m/ can goi Premium: bo cong de chup
 FAKE_TG = """(function(){var n=function(){};var b=function(){return {show:n,hide:n,onClick:n,offClick:n,setText:n,setParams:n,enable:n,disable:n,isVisible:false}};
 window.__links=[];window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'android',colorScheme:'light',themeParams:{},
 isVersionAtLeast:function(v){return parseFloat(v)<=8.0},ready:n,expand:n,close:n,requestFullscreen:n,setHeaderColor:n,setBackgroundColor:n,setBottomBarColor:n,
@@ -50,17 +52,19 @@ from playwright.sync_api import sync_playwright  # noqa
 OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="light", is_mobile=True, has_touch=True)
-    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG))
-    ctx.route("**/media/**", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#d9d5c7"/></svg>'))
-    for name, path in SCREENS:
-        pg = ctx.new_page()
-        try:
-            pg.goto(base + path, wait_until="domcontentloaded")
-            pg.wait_for_timeout(3500)
-            pg.screenshot(path=str(OUT / f"{name}-{TAG}.png"))
-            print(name, "ok", pg.url[:60])
-        except Exception as e:
-            print(name, "LOI", str(e)[:150])
-        pg.close()
+    for scheme in ("light", "dark"):
+        ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme=scheme, is_mobile=True, has_touch=True)
+        ctx.route("**/telegram-web-app.js", lambda r, s=scheme: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG.replace("colorScheme:'light'", "colorScheme:'%s'" % s)))
+        ctx.route("**/media/**", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#8a8678"/></svg>'))
+        for name, path in SCREENS:
+            pg = ctx.new_page()
+            try:
+                pg.goto(base + path, wait_until="domcontentloaded")
+                pg.wait_for_timeout(3500)
+                pg.screenshot(path=str(OUT / f"{name}-{TAG}-{scheme}.png"))
+                print(name, scheme, "ok", pg.url[:50])
+            except Exception as e:
+                print(name, scheme, "LOI", str(e)[:150])
+            pg.close()
     br.close()
+
