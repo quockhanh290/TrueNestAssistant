@@ -112,7 +112,7 @@ def _fill_numbers(text, lang, path=None, nums=None):
                                 "applies to every plan, including Premium. " + broker_terms.PILOT_FREE_EN, 1)
         else:
             text = text.replace("áp dụng cho mọi gói, kể cả Premium.", "áp dụng cho mọi gói, kể cả Premium. "
-                                + broker_terms.PILOT_FREE_VI.replace("<<pn>>", "anh/chị"), 1)
+                                + broker_terms.PILOT_FREE_VI.replace("<<pn>>", "môi giới"), 1)   # the Terms speak of «môi giới»
     return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 

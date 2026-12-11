@@ -155,7 +155,7 @@ def test_pilot_sentence_in_legal_doc_right_after_the_fee_sentence(h):
         d = legal_docs.doc("tos", lang)
         return d if isinstance(d, str) else repr(d)
     _pilot(True)
-    assert ("kể cả Premium. " + PILOT_VI.replace(" anh ", " anh/chị ")) in body("vi")
+    assert ("kể cả Premium. " + PILOT_VI.replace(" anh ", " môi giới ")) in body("vi")
     assert ("including Premium. " + PILOT_EN) in body("en")
     _pilot(False)
     assert "giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu" not in body("vi")
