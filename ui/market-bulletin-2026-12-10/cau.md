@@ -54,7 +54,7 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 - **mk2.ins.trend** «Khách hỏi về {cọc} nhiều hơn» / «Khách nhắc tới {cọc} tăng từ {6,0}% lên {10,5}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.»
 - **mk2.ins.link** «→ Việc số {N} cho căn của bạn» — chỉ hiện khi phát hiện đó đã sinh thẻ việc ở tab «Nên làm»; không lặp lời khuyên.
 - **mk2.mk.foot** «Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.»
-- Lời nhắc «gợi ý chưa đo được căn làm theo có cho thuê nhanh hơn» chuyển về chân tab «Nên làm» khi code (chưa vẽ trên ảnh 03).
+- **mk2.todo.foot** (chân tab «Nên làm», ảnh 03) «Gợi ý suy ra từ số khách hỏi và giá chào trên thị trường; chưa đo được căn làm theo có cho thuê nhanh hơn hay không.»
 - **mk2.free** «{4} việc còn lại có trong gói Premium» / «Premium xem đủ việc nên làm cho từng căn, bản tin thị trường tuần và số liệu.»
 - **mk2.st.empty** «Số hôm qua chưa về» / «Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.»
 

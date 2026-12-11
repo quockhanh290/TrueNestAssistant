@@ -323,7 +323,8 @@ def act_cards(items, start=1):
 def todo_top():
     return (head(0) + '<div class="draft">Căn là minh hoạ; số thị trường là thật (Radar tới 28/11).</div>'
             '<div class="lead">5 việc nên làm tuần này cho 12 căn của bạn.'
-            '<small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></div>' + act_cards(ACTS))
+            '<small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></div>' + act_cards(ACTS) +
+            '<p class="foot">Gợi ý suy ra từ số khách hỏi và giá chào trên thị trường; chưa đo được căn làm theo có cho thuê nhanh hơn hay không.</p>')
 
 
 def market():
