@@ -1685,6 +1685,24 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, jpeg, "image/jpeg", {"Cache-Control": "private, max-age=1800",
                                                     "Content-Disposition": f'attachment; filename="{name}"'})
 
+    def _share_photo(self, value):
+        """FBSHARE 11/12: the same signed named photo for the share sheet / Telegram prepared message, NOT counted as a
+        download (namebar_downloads stays the broker's own taps). Same signature, same checks as _named_photo."""
+        from webapp import photo_namebar
+        payload, reason = photo_namebar.verify(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404, {"error": reason})
+        data, name = photo_namebar.photo_for(payload, BOT_TOKEN)
+        if data is None:
+            return self._json(502 if name == "photo_unavailable" else 404, {"error": name})
+        try:
+            jpeg = photo_namebar.render_jpeg(photo_namebar.open_photo(data), photo_namebar.card_info(payload["u"]))
+        except Exception:
+            log.exception("share photo render failed")
+            return self._json(502, {"error": "photo_unavailable"})
+        return self._send(200, jpeg, "image/jpeg", {"Cache-Control": "private, max-age=1800",
+                                                    "Content-Disposition": f'inline; filename="{name}"'})
+
     def _kho_tgphoto(self, value):
         """Serve one Telegram-only photo on the admin kho review pages (short-lived signed token, KHOREVIEW2)."""
         from db import kho_review
@@ -1871,6 +1889,9 @@ class Handler(BaseHTTPRequestHandler):
             prefix = "/api/namedphoto/"
             if path.startswith(prefix):
                 return self._named_photo(path[len(prefix):])
+            prefix = "/api/sharephoto/"
+            if path.startswith(prefix):
+                return self._share_photo(path[len(prefix):])
             prefix = "/api/admin/khophoto/"
             if path.startswith(prefix):
                 return self._kho_tgphoto(path[len(prefix):])

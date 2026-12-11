@@ -1151,6 +1151,11 @@ def _tg_len(text):
     return len(str(text or "").encode("utf-16-le")) // 2
 
 
+def share_photo_path(url):
+    """FBSHARE 11/12: a signed /api/namedphoto/ URL served on /api/sharephoto/ (same signature, not counted as a download)."""
+    return str(url or "").replace("/api/namedphoto/", "/api/sharephoto/", 1)
+
+
 def prepare_post_share(broker_id, listing_id, lang, bot_token):
     """POST /api/listing/<id>/post-share-prepared (FBSHARE 11/12): a PreparedInlineMessage of the saved post for
     Telegram chats. Cover photo with the broker's name bar + the post as caption when it fits 1024; a longer post
@@ -1169,7 +1174,7 @@ def prepare_post_share(broker_id, listing_id, lang, bot_token):
         return {"error": "too_long"}, 400
     items = photo_namebar.listing_items(broker_id, listing_id, bot_token)
     # Telegram fetches the photo itself: absolute https URL on the public host (signed, 30 minutes).
-    cover = ("https://" + photo_namebar._host() + items[0]["url"]) if items else ""
+    cover = ("https://" + photo_namebar._host() + share_photo_path(items[0]["url"])) if items else ""
     rid = f"post-{listing_id}-{int(time.time())}"
     if cover and _tg_len(text) <= postshare.CAPTION_MAX:
         inline = {"type": "photo", "id": rid, "photo_url": cover, "thumbnail_url": cover, "caption": text}

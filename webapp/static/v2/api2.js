@@ -595,7 +595,8 @@
       var list = (items || []).slice(0, max || 10);
       if (typeof root.File !== 'function' || typeof fetch !== 'function') return Promise.resolve([]);
       return Promise.all(list.map(function (it) {
-        return fetch(it.url, { credentials: 'same-origin' }).then(function (res) {
+        /* /api/sharephoto/: cùng chữ ký với ảnh có tên, máy chủ không đếm là lượt tải. */
+        return fetch(String(it.url).replace('/api/namedphoto/', '/api/sharephoto/'), { credentials: 'same-origin' }).then(function (res) {
           if (!res.ok) return null;
           return res.blob().then(function (b) { return new root.File([b], it.file_name || 'truenest.jpg', { type: b.type || 'image/jpeg' }); });
         }).then(null, function () { return null; });

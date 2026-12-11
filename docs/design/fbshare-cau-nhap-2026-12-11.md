@@ -61,9 +61,8 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 - Công tắc tắt mặc định; `GET /api/post/<id>` trả `share_files` đúng theo công tắc (test).
 - `POST /api/listing/<id>/post-share-prepared`: tắt → 403, không gọi Telegram; bật → `savePreparedInlineMessage` loại ảnh với URL ảnh có tên đã ký (https, máy chủ công khai) + chú thích là chữ bài; bài > 1024 (đếm UTF-16) → loại chữ; căn của môi giới khác → 404; chưa có bài ngôn ngữ đó → 400; Telegram lỗi → 502 (test, Telegram giả lập).
 - `navigator.share` / `window.Telegram` chỉ nằm trong lớp bọc nền tảng; màn không gọi `fetch` (test).
-- **Lệch số đếm:** ảnh tải sẵn để chia sẻ đi qua cùng URL ký của NAMEBAR nên mỗi lần mở màn Bài đăng (công tắc bật) đếm
-  thêm N lượt «tải ảnh có tên»; Telegram tải ảnh bìa cũng đếm 1. Chỉ ảnh hưởng tài khoản đã bật công tắc. Trước khi bật cho
-  mọi người: thêm cờ riêng để tách lượt chia sẻ khỏi lượt tải (không đổi `_named_photo` hiện có).
+- **Số đếm tải ảnh không lệch:** ảnh tải sẵn cho bảng chia sẻ và ảnh bìa Telegram đi đường `/api/sharephoto/` (cùng chữ ký
+  với ảnh có tên của NAMEBAR, không ghi vào số lượt tải); chỉ lượt môi giới tự chạm tải mới được đếm (test).
 - **Chưa** đo độ dài bài thật (DB căn chỉ trên VPS): chưa biết bao nhiêu % bài vượt 1024 ký tự → Telegram gửi chỉ chữ.
 
 ## 4. Thử trên máy thật (Khanh làm — phiên Claude không đăng gì công khai)

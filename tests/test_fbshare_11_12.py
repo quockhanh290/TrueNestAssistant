@@ -101,7 +101,7 @@ class TestPrepared(_PostCase):
         res = payload["result"]
         self.assertEqual(res["type"], "photo")
         self.assertEqual(res["caption"], "Cho thuê 2PN Sơn Trà\n9 triệu/tháng")
-        self.assertRegex(res["photo_url"], r"^https?://[^/]+/api/namedphoto/")
+        self.assertRegex(res["photo_url"], r"^https?://[^/]+/api/sharephoto/")
 
     def test_long_post_goes_as_text(self):
         self.switch = "all"
@@ -135,6 +135,39 @@ class TestPrepared(_PostCase):
         self.assertEqual(st, 502, data)
 
 
+class TestShareNotCounted(_PostCase):
+    def _get_raw(self, path):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        try:
+            conn.request("GET", path)
+            r = conn.getresponse()
+            return r.status, r.read()
+        finally:
+            conn.close()
+
+    def test_sharephoto_serves_same_signed_photo_without_counting(self):
+        from db import namebar
+        st, data = self.req("GET", f"/api/listing/{self.lid}/named-photos")
+        url = data["items"][0]["url"]
+        st, body = self._get_raw(url.replace("/api/namedphoto/", "/api/sharephoto/"))
+        self.assertEqual(st, 200)
+        self.assertTrue(body[:2] == bytes([0xFF, 0xD8]))
+        self.assertEqual(namebar.download_counts(days=30), [])
+        st, _ = self._get_raw(url)
+        self.assertEqual(st, 200)
+        self.assertEqual(sum(r["downloads"] for r in namebar.download_counts(days=30)), 1)
+
+    def test_sharephoto_bad_signature_404(self):
+        st, _ = self._get_raw("/api/sharephoto/abc.def")
+        self.assertEqual(st, 404)
+
+    def test_prepared_cover_uses_uncounted_path(self):
+        self.switch = "all"
+        st, data = self.req("POST", f"/api/listing/{self.lid}/post-share-prepared", {"lang": "vi"})
+        self.assertIn("/api/sharephoto/", self.calls[0][1]["result"]["photo_url"])
+
+
 class TestMiniAppWiring(unittest.TestCase):
     def test_platform_owns_navigator_share(self):
         pf = _read("webapp/static/v2/platform.js")
@@ -161,6 +194,7 @@ class TestMiniAppWiring(unittest.TestCase):
         api = _read("webapp/static/v2/api2.js")
         self.assertIn("namedPhotoFiles", api)
         self.assertIn("slice(0, max || 10)", api)
+        self.assertIn("/api/sharephoto/", api)
         self.assertIn("post-share-prepared", api)
         self.assertIn("'Idempotency-Key'", api[api.index("postSharePrepared"):api.index("postSharePrepared") + 400])
 
