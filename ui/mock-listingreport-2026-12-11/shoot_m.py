@@ -87,8 +87,43 @@ async (args) => {
     body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">4 căn không ai mở 14 ngày qua</p>' + sortSeg + '<div style="height:12px"></div><div class="lr-cl lr-cold">' +
       COLD.map((c, i) => { const l = withPic[i + 6] || {};
         return '<a href="#">' + (pic(l) ? '<img class="lr-th" src="' + pic(l) + '" alt="">' : UI.tile('home', 'blue', 40, 20)) +
-          '<span class="b"><b>' + UI.esc(l.title || ('Căn ' + (i + 1))) + '</b><small>Chưa ai xem 14 ngày</small><span class="why">' + ic(c[1], 14) + c[0] + '</span></span>' + ic('chevron', 16) + '</a>'; }).join('') + '</div>' +
+          '<span class="b"><b>' + UI.esc(l.title || ('Căn ' + (i + 1))) + '</b><small>Chưa ai xem ' + [14, 14, 9, 5][i] + ' ngày</small><span class="why">' + ic(c[1], 14) + c[0] + '</span></span>' + ic('chevron', 16) + '</a>'; }).join('') + '</div>' +
       '<p class="lr-note">Mỗi căn ghi một lý do có thể làm khách không mở. Chạm để xem đủ gợi ý và sửa ngay.</p>';
+    return 0;
+  }
+  if (kind === 'cold-more') {
+    const l = withPic[7] || {};
+    if (h1) h1.textContent = 'Hiệu quả của căn';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const FIX = [
+      ['clipboard', 'Còn thiếu <b>diện tích, nội thất</b>', 'Điền đủ để khách so được căn này với căn khác.', 'Sửa thông tin'],
+      ['clock', 'Lần cuối xác nhận còn trống <b>21 ngày trước</b>', 'Xác nhận lại để khách biết căn vẫn còn.', 'Xác nhận còn trống'],
+      ['eye', 'Thẻ căn hiện <b>46 lần</b> trên trang nhưng chưa ai bấm', 'Thử đổi ảnh bìa hoặc ghi giá rõ hơn.', 'Đổi ảnh bìa'],
+      ['lock', 'Căn đang <b>ẩn</b> khỏi trang cá nhân', 'Khách mở trang của bạn không thấy căn này.', 'Hiện lại trên trang']];
+    body.innerHTML = '<div class="lr-head">' + (pic(l) ? '<img src="' + pic(l) + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(l.title || 'Căn') + '</b>' +
+      '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">12tr /tháng · chưa ai xem 9 ngày</small></span></div>' +
+      sec('Vì sao chưa ai xem?') + '<div class="lr-card lr-fix">' + FIX.map(f => '<a href="#" class="lr-fx">' + ic(f[0], 18) + '<span class="fxt"><span>' + f[1] + '</span><small>' + f[2] + '</small><em>' + f[3] + ' ›</em></span></a>').join('') + '</div>' +
+      '<p class="lr-note">Mẫu gom đủ 4 lý do mới để duyệt câu; màn thật hiện tối đa 3 lý do. «Hiện lại trên trang» chỉ có khi căn đang ẩn; căn đã ẩn thì khách không thấy nên không có lý do «thẻ hiện mà chưa ai bấm».</p>';
+    return 0;
+  }
+  if (kind === 'page-empty') {
+    if (h1) h1.textContent = 'Hiệu quả trang cá nhân';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const segB = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';
+    const Z = TILES.map(t => Object.assign({}, t, { value: '0' }));
+    body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">/m/demo_mg_yen · 22 căn đang hiện</p>' + segB + '<div style="height:12px"></div>' +
+      '<div class="lr-oa">' + Z.map(t => '<div><span class="h">' + UI.tile(t.icon, t.acc, 22, 13) + '<span>' + t.label + '</span></span><b>' + t.value + '</b></div>').join('') + '</div>' +
+      '<div class="lr-card" style="margin-top:12px"><div class="lr-empty"><b>Trang chưa có lượt mở nào</b>Chia sẻ link trang lên Zalo, Facebook để khách tìm tới. Số liệu hiện ở đây khi có khách mở trang.</div>' +
+      '<a href="#" class="lr-foot" style="text-decoration:none"><span>Chép link trang</span>' + ic('chevron', 16) + '</a></div>' +
+      '<p class="lr-note">Số liệu nguồn và lượt mở trang có từ 20/12/2026. Trước ngày đó chỉ có lượt xem từng căn.</p>';
+    return 0;
+  }
+  if (kind === 'cold-empty') {
+    if (h1) h1.textContent = 'Hiệu quả từng căn';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const sortSeg = '<div class="v3-seg" role="tablist">' + ['Lượt xem', 'Liên hệ', 'Chưa ai xem'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 2) + '">' + x + '</button>').join('') + '</div>';
+    body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">22 căn trên trang · 30 ngày qua</p>' + sortSeg + '<div style="height:12px"></div>' +
+      '<div class="lr-card"><div class="lr-empty"><b>Căn nào cũng có khách xem</b>Mọi căn đang hiện trên trang đều đã có ít nhất một lượt xem.</div></div>';
     return 0;
   }
   if (kind === 'cold-detail') {
@@ -143,7 +178,9 @@ SHOTS = [("entry", "dark", "m01-loi-vao-trang-ca-nhan-toi"), ("entry", "light", 
          ("screen-mid", "light", "m08-man-bao-cao-trang-nguon-can-sang"),
          ("list", "dark", "m09-hieu-qua-tung-can-toi"), ("list", "light", "m10-hieu-qua-tung-can-sang"),
          ("cold-list", "dark", "m11-can-chua-ai-xem-ly-do-toi"), ("cold-detail", "dark", "m12-can-chua-ai-xem-goi-y-sua-toi"),
-         ("cold-detail", "light", "m13-can-chua-ai-xem-goi-y-sua-sang")]
+         ("cold-detail", "light", "m13-can-chua-ai-xem-goi-y-sua-sang"),
+         ("cold-more", "dark", "m14-Q7-ly-do-4-5-6-toi"), ("page-empty", "dark", "m15-Q7-trang-chua-co-luot-mo-toi"),
+         ("cold-empty", "dark", "m16-Q7-khong-con-can-chua-ai-xem-toi")]
 
 for old in glob.glob(os.path.join(HERE, "m0*.png")):
     os.remove(old)
