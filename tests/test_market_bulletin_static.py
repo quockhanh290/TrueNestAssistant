@@ -118,6 +118,8 @@ def test_vietnamese_number_format():
     assert (c.fmt_m(8.5), c.fmt_m(20.0), c.fmt_m(11.2)) == ("8,5", "20", "11,2")
     assert (c.fmt_n(15545), c.fmt_n(411), c.fmt_n(1358)) == ("15.545", "411", "1.358")
     assert (c.fmt_pct1(5.8), c.fmt_pct1(6.0)) == ("5,8", "6,0")
+    # Khanh 11/12: tu 10% tro len la so nguyen, giong pctBar cua man.
+    assert (c.fmt_pct1(57.0), c.fmt_pct1(10.5), c.fmt_pct1(9.96), c.fmt_pct1(12.4)) == ("57", "11", "10", "12")
 
 
 def test_generated_js_copy_matches_the_single_table():

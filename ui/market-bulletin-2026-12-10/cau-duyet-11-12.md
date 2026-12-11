@@ -1,4 +1,17 @@
-# Bản tin thị trường Premium: câu chữ chờ Khanh duyệt nguyên văn (11/12/2026)
+# Bản tin thị trường Premium: câu chữ — ĐÃ DUYỆT 11/12
+
+Khanh duyệt 11/12/2026 qua popup của điều phối, nguyên văn các lựa chọn:
+1. Câu 1–23, 25–42, 44–60: «Duyệt hết» (24 và 43 đã duyệt trước đó → cả 60 câu đã duyệt).
+2. Kiểu %: «57% (Recommended)» — từ 10% trở lên hiện số nguyên, dưới 10% một số lẻ (5,8%), như mẫu ảnh 07.
+   Đã áp cho mọi câu bản tin (db/market/copy.py fmt_pct1, làm tròn một số lẻ trước rồi xét ngưỡng) và thanh % trên màn.
+   Lưu ý: mẫu ảnh 02/06 có câu «cọc tăng từ 6,0% lên 10,5%»; theo luật mới sẽ hiện «6,0% lên 11%».
+3. Tiếng Anh dòng Dashboard («Market», «Market bulletin», «To-dos, trends and price data»): «Duyệt».
+4. Các luật tính số do phiên tự đặt (ngưỡng 5 phát hiện, tuần Thứ Hai–Chủ nhật, studio gồm căn 0 phòng ngủ, luật L0b/L5b bên dưới): «Giữ như đề xuất».
+Câu 41/42 (90 ngày) đã thay chân thẻ câu 15 và chân Tra giá câu 31; code không còn chữ «từ 11/10» (đã grep db/market, api_market.py, pages-market.js, market-copy.js).
+
+## VẪN CHỜ KHANH DUYỆT CUỐI (chưa ai hỏi) — lưới giá 0,5 tr cho bảng «% khách đủ»; job 04:40 bù 05:30/06:30; mỗi env tự đọc bản chụp Radar; màu nét biểu đồ tối (token -mark pha nền 88%/82%); thêm 2 chỉ số dạng dài foreign_topic_pct, field_pct; không nhập 287 bài pulse cũ; giữ kiểm «số còn tươi».
+
+## Ghi chép cũ (trước khi duyệt) — giữ để tra
 
 ## CHỜ KHANH DUYỆT CUỐI (trước khi lên prod) — Khanh 11/12: «Cứ làm đi, cần duyệt lại cuối cùng thì ghi lại»
 

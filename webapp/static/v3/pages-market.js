@@ -21,7 +21,8 @@
   function bedName(bed) { return cap(copy('mk2.bed.' + bed)); }
   function pctBar(value) {
     if (value == null) return '—';
-    return (value >= 10 ? String(Math.round(value)) : Number(value).toFixed(1).replace('.', ',')) + '%';
+    var r = Math.round(Number(value) * 10) / 10;
+    return (r >= 10 ? String(Math.round(r)) : r.toFixed(1).replace('.', ',')) + '%';
   }
   function routeTab(path) {
     if (path === '/market/thitruong') return 'market';

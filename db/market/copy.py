@@ -154,7 +154,11 @@ def fmt_n(value: int) -> str:
 
 
 def fmt_pct1(value: float) -> str:
-    return f"{float(value):.1f}".replace(".", ",")
+    # Khanh 11/12: tu 10% tro len hien so nguyen (57%), duoi 10% mot so le (5,8%), nhu mau anh 07.
+    value = round(float(value), 1)
+    if abs(value) >= 10:
+        return str(int(value + 0.5)) if value >= 0 else str(-int(-value + 0.5))
+    return f"{value:.1f}".replace(".", ",")
 
 
 def render_js() -> str:
