@@ -1,0 +1,7 @@
+# Mục Hỏi đáp độ tươi căn (10/12/2026) — TẤT CẢ CHƯA DUYỆT
+
+Dạng: mã | vi | en. Đặt trong nhóm «Dành cho môi giới», ngay sau hd.027/028 (tin cũ / dấu hiệu đã cho thuê), vì cùng chủ đề độ tươi của căn; số tiếp theo hd.064 là hd.065.
+
+hd.065 (phương án A, đang dùng trên trang) | Vì sao căn của tôi được gợi ý cho khách ít hơn? | Why is my home suggested to clients less often?
+hd.065 (phương án B, để Khanh chọn) | Hệ thống ưu tiên căn nào khi gợi ý cho khách? | Which homes does the system favour when suggesting to clients?
+hd.066 | Mỗi căn có độ tươi tính từ lần cuối bạn xác nhận còn trống: xanh (tới 7 ngày), vàng (8–14 ngày), xám (15–40 ngày); quá 40 ngày căn không còn hiện cho khách. Khi gợi ý, căn tươi được ưu tiên: độ hợp ngang nhau thì căn quá 14 ngày xếp sau căn mới xác nhận. Muốn làm tươi lại, bấm «Còn trống» trên căn hoặc xác nhận khi chia sẻ căn. Trang chính có dòng «{n} căn sắp hết ưu tiên» để xác nhận nhiều căn cùng lúc. | Each home has a freshness level counted from the last time you confirmed it is available: green (up to 7 days), yellow (8–14 days), grey (15–40 days); after 40 days it is no longer shown to clients. Fresher homes are suggested first: at equal fit, a home older than 14 days ranks behind one confirmed recently. To refresh a home, tap "Available" on it or confirm it when you share it. The main page shows "{n} homes about to lose priority" so you can confirm several at once.
