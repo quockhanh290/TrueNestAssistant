@@ -8,7 +8,7 @@ Khanh chốt 11/12: «Ok vậy để trần 30tr», «25%». Nguồn số: `docs
 
 - Làm: hàm tính, nhánh «tiền nhà» trong `fee_terms`, cột đóng băng trên deal, sửa deal tính lại, 2 ô Quản trị
   (sàn, trần) đi qua cơ chế 7 ngày của TERMSYNC, cờ «giá tự khai» cho Quản trị, lỗi «thiếu tiền nhà» ở API.
-- **Công tắc `db/deal_source.py` `FEE_BASIS = "commission"`** (hằng số trong code). Lượt này để `"commission"`:
+- **(Đã thay ở mục 9: công tắc là ô Quản trị `TRUENEST_FEE_ON_RENT`.)** Bản đầu: công tắc `FEE_BASIS` (hằng số). Lượt này để `"commission"`:
   mọi deal vẫn tính như cũ, không câu chữ nào tới môi giới đổi. Đổi sang `"rent"` là một commit riêng, làm SAU KHI
   Khanh duyệt nguyên văn câu chữ (mục 6) và có ý kiến luật sư về Điều 63 Luật KDBĐS. Commit đó đồng thời: nâng
   `broker_terms.CURRENT_VERSION` (mọi môi giới đồng ý lại), thay câu Điều khoản/landing, đổi mặc định
@@ -114,6 +114,37 @@ Hạ giá sau khi khách mở căn: không khoá giá, chỉ gắn cờ (mục 8
   giữ số cũ.» Icon: dùng icon sẵn có trong bảng Lucide của trang.
 - Danh sách deal ở Quản trị: deal `fee_base_source == "declared"` hiện nhãn «giá tự khai»; `"missing"` hiện
   «thiếu tiền nhà». (Câu cho Khanh, không tới môi giới.)
+
+## 9. FEERENT 4 — mọi mức lên Quản trị, công tắc trong Quản trị (Khanh 11/12 tối, popup)
+
+Thay hằng số `FEE_BASIS` bằng ô Quản trị. **Bỏ `deal_source.FEE_BASIS`**; mọi chỗ đọc qua
+`deal_source.fee_basis(path=None)` → `"rent"` khi `TRUENEST_FEE_ON_RENT` bật, ngược lại `"commission"`.
+
+Ô mới trong `db/settings.py` (nhóm `money`, `money=True`, `MENU_OF` `"money"`, đặt cạnh các ô phí), và trong
+`terms_sync.KEYS` (đổi ở Quản trị = chờ 7 ngày + tin báo + môi giới đồng ý lại):
+
+| Khoá | Kiểu | Mặc định | Khoảng | Nhãn Quản trị |
+|---|---|---|---|---|
+| `TRUENEST_FEE_ON_RENT` | bool | False | | «Tính phí theo tiền nhà» |
+| `TRUENEST_FEE_SHORT_LEASE_MONTHS` | int | 6 | 1–24 | «Hợp đồng ngắn được nửa phí (dưới N tháng)» |
+| `TRUENEST_FEE_ROUND_VND` | int | 100.000 | 1.000–1.000.000 | «Làm tròn phí tới» |
+| `TRUENEST_FEE_MAX_SHARE` | float, scale 100, «%» | 0,25 | 0,05–1 | «Phí tối thiểu không quá (% tiền nhà)» |
+
+Nhãn tin đổi số (Khanh duyệt nguyên văn 11/12) — `terms_sync.change_text`:
+- vi: «cách tính phí giới thiệu: theo hoa hồng → theo một tháng tiền nhà» (và chiều ngược: «theo một tháng tiền nhà →
+  theo hoa hồng»); «hợp đồng ngắn được nửa phí: dưới {cũ} → dưới {mới} tháng»; «làm tròn phí tới {cũ ₫} → {mới ₫}»;
+  «phí tối thiểu không quá {cũ%} → {mới%} tiền nhà».
+- en: «fee basis: commission → one month's rent»; «half fee for leases under {old} → {new} months»; «fee rounded to
+  {old ₫} → {new ₫}»; «minimum fee at most {old%} → {new%} of rent».
+
+`rent_fee_vnd(rent, lease, rate, floor, cap, *, short_months=6, round_vnd=100_000, max_share=FEE_MAX_SHARE)`:
+nửa phí khi `lease < short_months`; làm tròn theo `round_vnd`; `max_share` thay 25% ở cả sàn và luật làm tròn xuống.
+Ba cột đóng băng mới trên deal: `fee_short_months INTEGER`, `fee_round_vnd INTEGER`, `fee_max_share REAL` (ghi lúc
+tạo deal `"rent"`; sửa deal tính lại bằng số đóng băng; NULL → mặc định).
+
+Quản trị `pages-admin3.js`: ICON + APPLY_NOTE cho 4 khoá («Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ
+số cũ.»; công tắc: «Áp dụng sau 7 ngày; mọi môi giới phải đồng ý lại Điều khoản. Deal đã ghi giữ cách tính cũ.»).
+Câu hỏi xác nhận khi gạt công tắc đi qua `termsAsk` như các số Điều khoản. Câu Quản trị chỉ tới Khanh.
 
 ## 8. Cờ hạ giá sau khi khách TrueNest mở căn (Khanh 11/12, lượt FEERENT 3)
 

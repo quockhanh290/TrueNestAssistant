@@ -74,8 +74,10 @@ def test_floor_and_cap_settings_exist_with_defaults_and_wait_seven_days(h):
 
 # --- 3. the switch: commission stays exactly as before ---------------------------------------------------------------
 
-def test_switch_ships_off():
-    assert deal_source.FEE_BASIS == "commission"
+def test_switch_ships_off(h):
+    from db import settings
+    assert settings.get("TRUENEST_FEE_ON_RENT") is False and deal_source.fee_basis() == "commission"
+    assert not hasattr(deal_source, "FEE_BASIS")              # one switch only: the admin setting
 
 
 def test_commission_basis_unchanged(h):
@@ -89,8 +91,9 @@ def test_commission_basis_unchanged(h):
 # --- 4. rent basis on a real deal ------------------------------------------------------------------------------------
 
 @pytest.fixture
-def rent(monkeypatch):
-    monkeypatch.setattr(deal_source, "FEE_BASIS", "rent")
+def rent(h):
+    setting("TRUENEST_FEE_ON_RENT", True)                     # direct set = in force at once (admin page waits 7 days)
+    assert deal_source.fee_basis() == "rent"
 
 
 def _charged_deal(h, price=9_500_000, **kw):
@@ -189,6 +192,50 @@ def test_old_deal_keeps_commission_rule_after_switch(h, monkeypatch):
     tn = truenest_renter(h, [lid])
     fee_on(rate=0.25)
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid)
-    monkeypatch.setattr(deal_source, "FEE_BASIS", "rent")
+    setting("TRUENEST_FEE_ON_RENT", True)
     db.update_deal(deal["id"], OWNER, OWNER, "web", commission_vnd=COMMISSION * 2)
     assert db.get_deal(deal["id"])["fee_vnd"] == round(COMMISSION * 2 * 0.25)
+
+
+# --- 5. FEERENT 4 (Khanh 11/12 tối): every level on the admin page, the switch too, all through the 7-day wait ------
+
+NEW_KEYS = {"TRUENEST_FEE_ON_RENT": False, "TRUENEST_FEE_SHORT_LEASE_MONTHS": 6,
+            "TRUENEST_FEE_ROUND_VND": 100_000, "TRUENEST_FEE_MAX_SHARE": 0.25}
+
+
+def test_new_levels_exist_wait_seven_days_and_carry_approved_labels(h):
+    from db import settings, terms_sync
+    for key, default in NEW_KEYS.items():
+        assert settings.get(key) == default, key
+        assert key in terms_sync.KEYS and settings.MENU_OF[key] == "money", key
+    assert terms_sync.change_text("TRUENEST_FEE_ON_RENT", False, True) ==         "cách tính phí giới thiệu: theo hoa hồng → theo một tháng tiền nhà"
+    assert terms_sync.change_text("TRUENEST_FEE_SHORT_LEASE_MONTHS", 6, 4) ==         "hợp đồng ngắn được nửa phí: dưới 6 → dưới 4 tháng"
+    assert terms_sync.change_text("TRUENEST_FEE_ROUND_VND", 100_000, 50_000) ==         "làm tròn phí tới 100.000 ₫ → 50.000 ₫"
+    assert terms_sync.change_text("TRUENEST_FEE_MAX_SHARE", 0.25, 0.20) ==         "phí tối thiểu không quá 25% → 20% tiền nhà"
+    assert terms_sync.change_text("TRUENEST_FEE_ON_RENT", False, True, "en") == "fee basis: commission → one month's rent"
+    assert terms_sync.change_text("TRUENEST_FEE_SHORT_LEASE_MONTHS", 6, 4, "en") ==         "half fee for leases under 6 → 4 months"
+    assert terms_sync.change_text("TRUENEST_FEE_ROUND_VND", 100_000, 50_000, "en") ==         "fee rounded to 100,000 ₫ → 50,000 ₫"
+    assert terms_sync.change_text("TRUENEST_FEE_MAX_SHARE", 0.25, 0.20, "en") == "minimum fee at most 25% → 20% of rent"
+    terms_sync.schedule({"TRUENEST_FEE_ON_RENT": True}, ADMIN)
+    assert deal_source.fee_basis() == "commission"                       # the switch waits too
+    h.clock.advance(7 * 86400 + 1)
+    terms_sync.apply_due()
+    assert deal_source.fee_basis() == "rent"
+
+
+def test_formula_reads_the_three_levels():
+    f = deal_source.rent_fee_vnd
+    assert f(8 * M, 5, 0.25, 1 * M, 30 * M, short_months=4) == 2 * M               # 5 months is not short any more
+    assert f(9_500_000, None, 0.25, 1 * M, 30 * M, round_vnd=50_000) == 2_350_000   # 2.375.000 -> 2.4tr passes 25%
+    assert f(3 * M, None, 0.20, 1 * M, 30 * M, max_share=0.30) == 900_000           # floor min(1tr; 900k)
+
+
+def test_deal_freezes_the_three_levels(h, rent):
+    setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 4)
+    setting("TRUENEST_FEE_ROUND_VND", 50_000)
+    deal = _charged_deal(h, lease_months=5)
+    assert (deal["fee_short_months"], deal["fee_round_vnd"], deal["fee_max_share"]) == (4, 50_000, 0.25)
+    assert deal["fee_vnd"] == 2_350_000
+    setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 12)                     # later admin change: frozen numbers win
+    db.update_deal(deal["id"], OWNER, OWNER, "web", lease_months=3)
+    assert db.get_deal(deal["id"])["fee_vnd"] == 1_200_000              # 1.187.500 -> 1.2tr (<= 25%)
