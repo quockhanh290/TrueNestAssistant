@@ -404,25 +404,21 @@ class TestLandingBuild(unittest.TestCase):
                     "An effortless home search, without starting over.",
                     "Mô tả tiêu chí tìm nhà bằng ngôn ngữ của bạn.",
                     "in your own language.",
-                    "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — nhẹ nhàng và suôn sẻ hơn cùng",
-                    "Bảy bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
-                    "môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất,",
-                    "những thông tin quan trọng cần kiểm tra trước khi đặt cọc."):
+                    "Từ tiêu chí tìm kiếm đến lịch hẹn xem nhà — nhẹ nhàng và suôn sẻ hơn cùng"):
             self.assertIn(txt, kh)
         # LANDAUDIT 3 (Khanh 10/12): 7 buoc, danh so 1-7; khong con buoc nhap (Khanh duyet buoc 1 ngay 10/12)
-        self.assertIn("Seven steps to find the right home", kh)
+        self.assertIn("Four steps to find the right home", kh)   # LANDFIX 11/12 (Khanh duyet): 7 buoc gop con 4
         kp = kh[kh.index('id="kh-path"'):]
         kp = kp[:kp.index("</section>")]
-        self.assertEqual(re.findall(r'<span class="no">([^<]*)</span>', kp), [str(i) for i in range(1, 8)])
+        self.assertEqual(re.findall(r'<span class="no">([^<]*)</span>', kp), [str(i) for i in range(1, 5)])
         self.assertEqual(kp.count('data-draft'), 0)
         self.assertNotIn("Sáu bước", kh)
         self.assertNotIn("Hình ảnh giao diện và tin nhắn thực tế từ bản thử nghiệm", kh)
         self.assertNotIn("Real screens and messages from the test build", kh)
         # A7 (Khanh duyệt 06/12): bước 3 — liên hệ chỉ tới môi giới của căn khách chọn, sau khi họ xác nhận giờ
-        self.assertIn("Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã "
-                      "chọn, sau khi họ xác nhận giờ xem với bạn.</p>", kh)
-        self.assertIn("your contact details are shared only with the agent of the home you chose, after they "
-                      "confirm a viewing time with you.</p>", kh)
+        # A7 (Khanh duyệt 06/12), câu mới Khanh duyệt 11/12 khi gộp 7 bước còn 4: liên hệ chỉ tới môi giới của căn đã chọn, sau khi xác nhận giờ
+        self.assertIn("Thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn chọn, sau khi họ xác nhận giờ xem.", kh)
+        self.assertIn("Your contact details are shared only with the agent of the home you chose, after the time is confirmed.", kh)
         self.assertNotIn("số điện thoại của bạn chỉ được chia sẻ", kh)
         self.assertNotIn("Only now does the agent receive your number", kh)
         # B not done: the Free plan still says «tin mới mỗi giờ»
@@ -437,9 +433,9 @@ class TestLandingBuild(unittest.TestCase):
         names = ["list", "detail", "saved", "back", "sheet"]
         for key, sfx, lang in (("mkho", "", "vi"), ("mkho-en", "-en", "en")):
             sc = demos[key]
-            self.assertEqual([s["scr"] for s in sc["steps"]], ["mk-%s%s" % (n, sfx) for n in names])
+            self.assertEqual([s["scr"] for s in sc["steps"]], ["mk-full%s" % sfx] + ["mk-%s%s" % (n, sfx) for n in names[1:]])   # LANDFIX 11/12: man dau la trang /m/ ca trang tu cuon
             # chạm đúng phần tử đã đo trên trang thật (dòng căn nổi bật đầu, Lưu căn, Danh sách, Căn đã lưu)
-            self.assertEqual({s["scr"][3:].replace(sfx, "", 1) if sfx else s["scr"][3:]: s["tap"] for s in sc["steps"] if "tap" in s},
+            self.assertEqual({("list" if s["scr"][3:].startswith("full") else (s["scr"][3:].replace(sfx, "", 1) if sfx else s["scr"][3:])): s["tap"] for s in sc["steps"] if "tap" in s},
                              real["%s-light" % lang]["taps"])
             for n in names:
                 for t in ("", "-toi"):
@@ -456,6 +452,63 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn("this.tab(this.sc.only ? 'app' : 'chat')", engine)      # phát lại không còn khung chat trống
         self.assertIn("if (self.sc.only) self.add(S[0], false);", engine)
         self.assertIn("(el.getAttribute('data-k') || el.getAttribute('data-demo')) === k", (js / "home-5.js").read_text(encoding="utf-8"))
+
+    # ---- LANDFIX lan 2 (Khanh duyet nguyen van 11/12/2026) ----
+    def test_premium_list_new_items_and_disclaimer_verbatim_11_12(self):
+        idx = self.html["index.html"]
+        vi = ["Dữ liệu thị trường: bản tin định kỳ về giá thuê theo quận và loại hình, cùng diễn biến cung cầu hằng tuần",
+              "Tối ưu tin đăng theo thị trường: đề xuất mức giá và cách trình bày tin dựa trên dữ liệu thị trường khu vực"]
+        en = ["Market insights: regular briefings on rents by district and property type, plus weekly supply and demand trends",
+              "Market-based listing optimisation: pricing and presentation recommendations drawn from local market data"]
+        for a, b in zip(vi, en):
+            self.assertIn('<li><span data-l="vi">%s</span><span data-l="en">%s</span></li>' % (a, b), idx)
+        self.assertNotIn("sắp có", idx.lower().split("tối ưu tin đăng theo thị trường")[1][:300])
+        d_vi = "Các đề xuất chỉ mang tính tham khảo. TrueNest không cam kết tin đăng sẽ được khách lựa chọn hoặc căn hộ sẽ được cho thuê."
+        d_en = "Recommendations are provided for reference only. TrueNest does not guarantee that a listing will be selected by renters or that a property will be let."
+        self.assertIn('<p class="pn xs" data-l="vi">%s</p><p class="pn xs" data-l="en">%s</p>' % (d_vi, d_en), idx)
+        # dong chu nho nam sau khoi «Chi co o Premium» cua goi Premium, truoc dong gia han dung thu
+        self.assertLess(idx.index("Chỉ có ở Premium"), idx.index(d_vi))
+        self.assertLess(idx.index("Dashboard thống kê: doanh thu"), idx.index(vi[0]))
+
+    def test_ember_four_steps_verbatim_from_approved_draft_11_12(self):
+        md = (ROOT / "ui" / "landfix-2026-12-11" / "cau-nhap.md").read_text(encoding="utf-8")
+        sub = md[md.index("### Tiêu đề phụ mới"):md.index("### Bốn bước gộp")]
+        blk = md[md.index("### Bốn bước gộp"):md.index("## C.")]
+        vals = re.findall(r"^- (vi|en)( \(câu\))?: (.*)$", blk, re.M)
+        self.assertEqual(len(vals), 16)
+        strip = lambda x: re.sub(r"<[^>]+>", "", x)
+        sec = self.html["index.html"]
+        sec = sec[sec.index('id="kh-path"'):]
+        sec = sec[:sec.index("</section>")]
+        self.assertEqual(sec.count('<li class="step"'), 4)
+        for bad in ("Giai đoạn", "Stage ", "Seven steps", "Bảy bước"):
+            self.assertNotIn(bad, sec)
+        text = strip(re.sub(r"</(span|p|h2|h3)>", "\n", sec))
+        for lang in ("vi", "en"):
+            self.assertIn(re.search(r"- %s: (.*)" % lang, sub).group(1).strip(), text)
+        for _lang, _suffix, val in vals:
+            self.assertIn(val.strip(), text)
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        for suf in ("", "e"):
+            for new, (a, b) in (("k23", ("k2", "k2l")), ("k45", ("k3", "k4")), ("k67", ("k5", "k6"))):
+                self.assertEqual(demos[new + suf]["steps"], demos[a + suf]["steps"] + demos[b + suf]["steps"])
+                self.assertIn('data-demo="%s%s"' % (new, suf), sec)
+
+    def test_personal_page_card_scrolls_full_page_11_12(self):
+        js = LANDING / "src" / "js"
+        demos = json.loads(re.match(r"window\.TN_DEMOS=(.*);\s*$", (js / "home-3.js").read_text(encoding="utf-8"), re.S).group(1))
+        img = json.loads(re.match(r"window\.TN_IMG=(\{[^}]*\});", (js / "home-1.js").read_text(encoding="utf-8")).group(1))
+        for key, name in (("mkho", "mk-full"), ("mkho-en", "mk-full-en")):
+            self.assertEqual(demos[key]["steps"][0]["scr"], name)
+            self.assertGreaterEqual(demos[key]["steps"][0]["hold"], 13000)
+            for t in ("", "-toi"):
+                self.assertTrue((LANDING / "static" / img["%s%s.jpg" % (name, t)]).is_file())
+        eng = (js / "home-4.js").read_text(encoding="utf-8")
+        self.assertIn("if (mk && !RM) mkAuto(mk);", eng)            # prefers-reduced-motion: khong tu cuon
+        self.assertIn("'wheel', 'touchstart', 'pointerdown'", eng)  # nguoi xem cham/cuon thi ngung tu cuon
+        css = (LANDING / "src" / "site.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.mkscroll\{[^}]*overflow-y:auto")
 
     def test_xbroker_card_mini_app_opens_on_the_post_screen_06_12(self):
         """LANDING C 06/12: «Mini app» của thẻ liên môi giới mở thẳng màn đăng yêu cầu thật (thẻ khách Lukas, v8/real_m5x.py)."""
@@ -653,10 +706,10 @@ def test_khanh_approved_en_step3_and_client_view_tab_06_12():
     from pathlib import Path
     src = Path(__file__).resolve().parents[1] / "landing" / "src"
     en = json.loads((src / "strings.json").read_text(encoding="utf-8"))["idx.147"]["en"]
-    assert re.sub(r"<[^>]+>", "", en) == (
-        "Choose the times you are free. Ember passes them to the agents and lets you know as soon as a viewing is "
-        "confirmed. With this process, your contact details are shared only with the agent of the home you chose, "
-        "after they confirm a viewing time with you.")
+    assert re.sub(r"<[^>]+>", "", en) == (   # 11/12: cau buoc 3 moi (4 buoc) Khanh duyet
+        "Choose a day and part of the day for the whole list; the agent confirms the exact time and Ember tells you as soon as it is confirmed. "
+        "Your contact details are shared only with the agent of the home you chose, after the time is confirmed. "
+        "Ember reminds you and suggests questions to ask before you pay a deposit.")
     demos = (src / "js" / "home-3.js").read_text(encoding="utf-8")
     # Khanh 07/12: tên tab en «Client view» -> «Personal agent page» -> «My personal agent page» (khớp i18n-en.js)
     assert '"only": "My personal agent page"' in demos and demos.count('"tab": "My personal agent page"') == 5

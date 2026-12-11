@@ -435,6 +435,14 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       }).join('') + '<div class="tgsend">Gửi</div></div>';
   };
   ['mk-list',  'mk-detail',  'mk-saved',  'mk-back',  'mk-sheet',  'mk-list-en',  'mk-detail-en',  'mk-saved-en',  'mk-back-en',  'mk-sheet-en'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
+/* LANDFIX 11/12: trang /m/ ca trang trong khung dien thoai, tu cuon cham xuong cuoi, dung ngan, ve dau; nguoi xem cuon/vuot duoc (cham vao thi ngung tu cuon); prefers-reduced-motion: khong tu cuon */
+['mk-full', 'mk-full-en'].forEach(function (n) { LSCR[n] = function () { return '<div class="mkscroll" data-mkscroll>' + shot2(n).replace(/shot2/g, 'shot3') + '</div>'; }; });
+function mkAuto(el) { var t0 = null, dead = false, D = 10000, P = 1200, U = 1400;
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (e) { el.addEventListener(e, function () { dead = true; }, { passive: true }); });
+  function tick(t) { if (dead || !el.isConnected) return; if (t0 === null) t0 = t + 800; var x = t - t0, max = el.scrollHeight - el.clientHeight;
+    if (x >= 0) { if (x < D) el.scrollTop = max * x / D; else if (x < D + P) el.scrollTop = max; else if (x < D + P + U) { var q = (x - D - P) / U; el.scrollTop = max * (1 - q * q * (3 - 2 * q)); } else { el.scrollTop = 0; return; } }
+    requestAnimationFrame(tick); }
+  requestAnimationFrame(tick); }
   function thumbs(s) { return s.replace(/<i data-t="([^"]+)"><\/i>/g, function (m, n) { return '<' + 'img src="' + isrc(n.replace('.jpg', '')) + '" alt="">'; }); }
   LSCR['inl-type'] = function () { return thumbs("<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div></div><div class=\"inl-list\"><div class=\"inl-r\"><i data-t=\"inl-thumb0.jpg\"></i><div><b>2PN \u00b7 Sea Breeze Tower \u00b7 16,5tr</b><span>2PN \u00b7 78m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb1.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 11,5tr</b><span>2PN \u00b7 68m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div><div class=\"inl-r\"><i data-t=\"inl-thumb2.jpg\"></i><div><b>2PN \u00b7 Coral Bay Suites \u00b7 12,5tr</b><span>2PN \u00b7 70m\u00b2 \u00b7 S\u01a1n Tr\u00e0</span></div></div></div><div class=\"inl-bar\"><b>@daisy_truenest_bot</b> 2pn son tra en</div></div>"); };
   LSCR['inl-sent'] = function () { return "<div class=\"inl\"><div class=\"inl-hd\"><span class=\"inl-av\">E</span><div><b>Emma Wilson</b><small>last seen recently</small></div></div><div class=\"inl-body\"><div class=\"inl-in\">Hi! Do you have a 2-bedroom flat in Son Tra?</div><div class=\"inl-out\"><small>via @daisy_truenest_bot</small><p>Hi! I am sending you 1 property:<br>1. 2BR apartment \u2014 Sea Breeze Tower, Vo Nguyen Giap, Son Tra: VND 16.5M/month<br>\ud83d\udd17 Photos and details:<br>https://truenest.vn/s/wH13d7ltVFSi<br>Message me after you view it!</p></div><div class=\"inl-btn\">Xem c\u0103n</div></div><div class=\"inl-bar\">Message</div></div>"; };
@@ -510,6 +518,7 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
       this.bA.textContent = s.tab || 'Mini app';   /* vd Trang khach nhan */
       var sk = s.scr; if (this.sc.lang === 'en' && LSCR[sk + '-en']) sk += '-en';   /* LANDING-EN: ban English dung anh man English */
       this.app.innerHTML = '<div class="scr">' + LSCR[sk]() + '</div>';
+      var mk = this.app.querySelector('[data-mkscroll]'); if (mk && !RM) mkAuto(mk);
       var tl = this.app.querySelector('.tall');
       if (tl) { if (anim) setTimeout(function () { tl.classList.add('go'); }, 900); else { tl.style.transition = 'none'; tl.classList.add('go'); } }
     } else if (s.k === 'app' && s.bar) {

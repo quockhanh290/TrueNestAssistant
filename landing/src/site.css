@@ -738,6 +738,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot2.li,html:not([data-sc
 :where(html[data-pg="home"]) .dm .scr .tgk{display:grid;place-items:center;width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:50%;background:var(--b-primary);color:var(--b-on-primary)}
 :where(html[data-pg="home"]) .dm .scr .tgsend{margin-top:calc(var(--u)*12);height:calc(var(--u)*46);display:grid;place-items:center;border-radius:calc(var(--u)*12);background:var(--b-primary);color:var(--b-on-primary);font:600 calc(var(--u)*15)/1 'Be Vietnam Pro',system-ui,sans-serif}
 :where(html[data-pg="home"]) .dm .scr .shot3{display:block;width:100%;height:auto}
+:where(html[data-pg="home"]) .dm .scr .mkscroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;pointer-events:auto}
+:where(html[data-pg="home"]) .dm .scr .mkscroll::-webkit-scrollbar{display:none}
 html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-scheme="dark"]):where([data-pg="home"]) .dm .shot3.dk{display:none}
 @keyframes tgin{from{opacity:0}}
 @keyframes tgup{from{transform:translateY(100%)}}
