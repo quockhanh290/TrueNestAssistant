@@ -15,7 +15,8 @@ số và nhãn độ chắc. Số liệu thô dời xuống tab «Số liệu».
 | 02 / 03 / 04 | Tab «Nên làm» khung đầu / cuộn / tối | 5 thẻ: tiêu đề = việc, «vì sao» = số, chân thẻ = độ chắc + nút mở đúng màn |
 | 05 | Tin bot Thứ Hai | 5 việc của tuần + 1 dòng thị trường |
 | 06 / 07 / 15 | Tab «Thị trường» khung đầu / cuộn / tối | 5 phát hiện chung; phát hiện đã sinh thẻ việc có dòng «→ Việc số N» |
-| 08 / 09 | Tab «Số liệu» | bảng giá, quận, tin có ghi gì (bản 1 giữ nguyên) |
+| 08 / 09 | Tab «Số liệu», phương án A «Tra giá» | chọn quận + số phòng: giá chào 30 ngày, khách chịu trả, % khách đủ ngân sách theo mức giá, so các quận |
+| 16 / 17 | Tab «Số liệu», phương án B «Số liệu tuần» | tuần này so tuần trước: khách, tin, giá chào, khách nhắc gì, ngân sách vs giá chào, khu |
 | 10 | Gói Miễn phí | thấy việc số 1, còn lại khoá |
 | 11–14 | Bốn trạng thái | |
 
@@ -74,7 +75,14 @@ Nút trong thẻ (bản đồ trang hiện có, ≤ 2 chạm): «Sửa giá» �
 4. Dưới 10 bài khách: thẻ ghi «ít số»; không dựa vào đó để đề nghị sửa giá.
 5. Không có việc nào: không gửi khối thị trường trong tin sáng.
 
-## C. Bản 1 (tab «Số liệu») — câu cũ bên dưới vẫn dùng cho tab này
+### Tab «Số liệu» (Khanh 10/12: bản tin thị trường phải có số liệu; số theo ngày bị bỏ vì phần lớn là nhiễu)
+- **[đã xác minh]** Lý do bỏ số ngày: «tin mới ít hơn trung bình 7 ngày 7%» ngày 28/11 (Thứ Bảy) chỉ là nhịp cuối tuần: Thứ Bảy 21/11 có 2.068 tin, 28/11 có 2.075. Câu đó đã bỏ khỏi mọi màn.
+- **Phương án A «Tra giá»** (đề xuất): mk2.lk.dist «Quận», mk2.lk.bed «Số phòng ngủ», mk2.lk.supply «Giá chào căn hộ, 30 ngày» + «trung vị · {1.358} tin» + «Phần lớn tin: {15–25} tr», chú giải «Giá chào trung vị» / «Khách chịu trả trung vị»; mk2.lk.demand «Khách tìm loại căn này» + «khách chịu trả trung vị · {52} khách» + «Đặt giá này thì bao nhiêu % khách đủ ngân sách:»; mk2.lk.cmp «{2 phòng ngủ}: so các quận», cột «Giá chào» / «Phần lớn» / «Khách trả», ô «ít khách» (< 30 khách ghi ngân sách); mk2.lk.foot «Giá chào: căn hộ và studio trên tin cho thuê 30 ngày tới {28/11}, đã bỏ tin trùng. Khách trả: ngân sách ghi trong bài khách tìm nhà từ 11/10 (thiếu 18–30/10), chỉ hiện khi có từ 30 khách ghi ngân sách. «Phần lớn» = nửa giữa số tin.» Thẻ «Sửa giá» ở tab Nên làm có thể mở thẳng màn này đúng quận + số phòng của căn.
+  Số mẫu (Sơn Trà, 2 phòng ngủ): giá chào trung vị 20 tr (1.358 tin, nửa giữa 15–25 tr); khách 16 tr (52 khách ghi ngân sách / 73 khách); đặt 14/16/18/20/22/25 tr thì 62/54/46/35/29/23% khách đủ ngân sách.
+- **Phương án B «Số liệu tuần»**: số tuần không câu kết luận, so tuần trước cùng thứ nên không lệch nhịp cuối tuần. Câu dùng lại từ bản 1 (mk.sec.price, mk.sec.topics, mk.sec.budget, mk.sec.gap, mk.sec.area).
+- **[chưa kiểm]** Giá 2 phòng ngủ 20 tr tuần này so 19 tr tuần trước: chưa tách được giá lên thật hay do tỉ lệ tin theo quận đổi.
+
+## C. Bản 1 (tab «Số liệu» cũ theo ngày, đã bỏ) — câu cũ bên dưới chỉ còn dùng cho phương án B
 
 ## 1. Số trên ảnh lấy từ đâu
 

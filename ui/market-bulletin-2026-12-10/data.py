@@ -100,6 +100,24 @@ def supply(radar):
     }
 
 
+def supply_grid(radar):
+    """Giá chào căn hộ/studio 30 ngày tới D theo quận × số phòng (p25, trung vị, p75)."""
+    p = M.ro(os.path.join(radar, "supply.db"))
+    d0 = (D - timedelta(days=29)).isoformat()
+    rows = p.execute("select district, property_type, bedrooms, price_vnd from supply_items where dup_of is null and kind='rent' "
+                     "and first_seen_date between ? and ? and price_vnd between 1000000 and 100000000 and property_type in ('apartment','condo','studio')",
+                     (d0, D.isoformat())).fetchall()
+    g = collections.defaultdict(list)
+    for dist, pt, b, pr in rows:
+        k = "studio" if pt == "studio" else bed_key(b)
+        if not k:
+            continue
+        for dd in (DIST_VI.get(dist, dist), "Tất cả"):
+            g[f"{dd}|{k}"].append(pr / 1e6)
+    q = lambda xs, f: round(M.quant(xs, f), 1)
+    return {"from": d0, "to": D.isoformat(), "cells": {k: {"n": len(v), "p25": q(v, .25), "median": med(v), "p75": q(v, .75)} for k, v in g.items()}}
+
+
 def demand(radar):
     posts, meta = M.load_demand(radar, M.parse_since("2026-10-30 16:49:36"))
 
@@ -207,7 +225,19 @@ def actions(radar, pulse_db=None):
     fw = [r for r in per if r["day"] in Wset and not r["vi"]]
     for t in ("lease_term", "wifi", "quiet", "workspace", "no_noise_construction"):
         foreign_topics[t] = M.pct(sum(1 for r in fw if t in r["topics"]), len(fw))
-    return {"base": base, "budget_share_30d": share, "profiles": prof, "foreign_week_n": len(fw), "foreign_week_topics": foreign_topics}
+    LEVELS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 30, 35, 40]
+    grid_d = {}
+    for dist in DIST_VI.values():
+        for g in ("studio", "1", "2", "3+"):
+            xs = [r["bud"] for r in per if (r["g"] == g or (g == "3+" and r["g"] == "3+")) and dist in r["dist"] and r["bud"]]
+            nall = sum(1 for r in per if r["g"] == g and dist in r["dist"])
+            grid_d[f"{dist}|{g}"] = {"n": nall, "n_budget": len(xs), "median": med(xs),
+                                     "ge": {str(t): M.pct(sum(1 for x in xs if x >= t), len(xs)) for t in LEVELS} if xs else {}}
+    allg = {}
+    for g in ("studio", "1", "2", "3+"):
+        xs = [r["bud"] for r in per if r["g"] == g and r["bud"]]
+        allg[g] = {"n_budget": len(xs), "median": med(xs), "ge": {str(t): M.pct(sum(1 for x in xs if x >= t), len(xs)) for t in LEVELS}}
+    return {"base": base, "demand_grid": grid_d, "demand_by_bed": allg, "budget_share_30d": share, "profiles": prof, "foreign_week_n": len(fw), "foreign_week_topics": foreign_topics}
 
 
 def main():
@@ -217,7 +247,7 @@ def main():
     ap.add_argument("--pulse", default=None, help="bản chép DB hệ pulse cũ (chỉ lấy tin tìm thuê)")
     a = ap.parse_args()
     out = {"note": "Bản chép Radar 28/11; chỉ từ khi dựng hệ quét hiện tại 30/10/2026 16:49 VN (hệ pulse cũ chạy trước đó, chưa dùng); ngày mẫu 28/11, tuần 22–28/11 so 15–21/11",
-           "supply": supply(a.radar), "demand": demand(a.radar), "actions": actions(a.radar, a.pulse)}
+           "supply": supply(a.radar), "supply_grid": supply_grid(a.radar), "demand": demand(a.radar), "actions": actions(a.radar, a.pulse)}
     fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
     with open(fn, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)

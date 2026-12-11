@@ -371,6 +371,70 @@ BOT_WEEK2 = ("<p><b>📈 Tuần 22–28/11: 5 việc nên làm</b></p>"
              f"<p><b>Thị trường:</b> {r(T['lease_term']['pct'])} khách hỏi thời hạn thuê, chỉ {pctv(round(sw['fields']['contract_term']))} tin ghi.</p>")
 
 
+
+
+# ---------------------------------------------------------------- tab Số liệu: phương án A «Tra giá», phương án B «Số liệu tuần»
+SG = D["supply_grid"]["cells"]
+DG = AC["demand_grid"]
+assert SG["Sơn Trà|2"] == {"n": 1358, "p25": 15.0, "median": 20.0, "p75": 25.0}
+assert (DG["Sơn Trà|2"]["n"], DG["Sơn Trà|2"]["n_budget"], DG["Sơn Trà|2"]["median"]) == (73, 52, 16.0)
+DISTS = ["Sơn Trà", "Ngũ Hành Sơn", "Hải Châu", "Thanh Khê", "Cẩm Lệ", "Liên Chiểu"]
+
+
+def lookup_top(dist="Sơn Trà", g="2"):
+    sc, dc = SG[f"{dist}|{g}"], DG[f"{dist}|{g}"]
+    lo, hi = 5, 40
+    x = lambda v: 100 * (v - lo) / (hi - lo)
+    chips_d = "".join(f'<b class="{"on" if d == dist else ""}">{d}</b>' for d in DISTS)
+    chips_g = "".join(f'<b class="{"on" if k == g else ""}">{n}</b>' for k, n in (("studio", "Studio"), ("1", "1 PN"), ("2", "2 PN"), ("3+", "3 PN+")))
+    levels = [14, 16, 18, 20, 22, 25]
+    lv = "".join(f'<div class="lv{" me" if L == sc["median"] else ""}"><span class="num">{L} tr</span><span class="tr"><i style="width:{dc["ge"][str(L)]:.0f}%"></i></span>'
+                 f'<span class="p num">{r(dc["ge"][str(L)])}</span></div>' for L in levels)
+    return (head(2) +
+            '<div class="lbl">Quận</div><div class="chips">' + chips_d + '</div>'
+            '<div class="lbl">Số phòng ngủ</div><div class="chips">' + chips_g + '</div>'
+            '<div class="sec">Giá chào căn hộ, 30 ngày</div><div class="card" style="padding:12px 14px">'
+            f'<div class="big"><span class="num">{tr(sc["median"])} tr</span><span class="sub" style="margin:0">trung vị · {vn(sc["n"])} tin</span></div>'
+            f'<div class="rng"><i style="left:{x(sc["p25"]):.0f}%;right:{100 - x(sc["p75"]):.0f}%"></i><u style="left:{x(sc["median"]):.0f}%"></u><s style="left:{x(dc["median"]):.0f}%"></s></div>'
+            f'<div class="rl"><span>{lo} tr</span><span>Phần lớn tin: {tr(sc["p25"])}–{tr(sc["p75"])} tr</span><span>{hi} tr</span></div>'
+            '<div class="legend"><span><i></i>Giá chào trung vị</span><span><i class="o"></i>Khách chịu trả trung vị</span></div></div>'
+            '<div class="sec">Khách tìm loại căn này</div><div class="card" style="padding:12px 14px">'
+            f'<div class="big"><span class="num">{tr(dc["median"])} tr</span><span class="sub" style="margin:0">khách chịu trả trung vị · {dc["n_budget"]} khách</span></div>'
+            '<p class="k" style="margin:10px 0 4px">Đặt giá này thì bao nhiêu % khách đủ ngân sách:</p>' + lv + '</div>')
+
+
+def lookup_more(g="2"):
+    rows = ""
+    for d in DISTS:
+        sc, dc = SG.get(f"{d}|{g}"), DG.get(f"{d}|{g}", {"n_budget": 0})
+        kh = f'{tr(dc["median"])} tr' if dc["n_budget"] >= 30 else '<span class="n">ít khách</span>'
+        rows += (f'<tr><td>{d}</td><td class="num">{tr(sc["median"])} tr</td><td class="n">{tr(sc["p25"])}–{tr(sc["p75"])}</td>'
+                 f'<td class="num">{kh}</td></tr>')
+    return (head(2) + '<div class="sec" style="margin-top:4px">2 phòng ngủ: so các quận</div><div class="card"><table class="t">'
+            '<tr><th></th><th>Giá chào</th><th>Phần lớn</th><th>Khách trả</th></tr>' + rows + '</table></div>'
+            '<p class="foot">Giá chào: căn hộ và studio trên tin cho thuê 30 ngày tới 28/11, đã bỏ tin trùng. Khách trả: ngân sách ghi trong bài khách tìm nhà từ 11/10 (thiếu 18–30/10), chỉ hiện khi có từ 30 khách ghi ngân sách. «Phần lớn» = nửa giữa số tin.</p>')
+
+
+def lookup():
+    return lookup_top() + lookup_more().split('<div class="seg">', 1)[1].split("</div>", 1)[1]
+
+
+def weekly_nums():
+    """Phương án B: số theo tuần, không câu kết luận (câu kết luận ở tab Thị trường)."""
+    rows = ""
+    for k, nm in (("studio", "Studio"), ("1", "1 phòng ngủ"), ("2", "2 phòng ngủ"), ("3+", "3 phòng trở lên")):
+        a, b, n = ap[k]["median"], sw["apt_prices_prev"][k]["median"], ap[k]["n"]
+        rows += f'<tr><td>{nm}</td><td class="num">{tr(a)} tr</td><td class="num">{tr(b)} tr</td><td class="n">{vn(n)} tin</td></tr>'
+    top = sorted(topics, key=lambda t: -t["n"])[:8]
+    bars = "".join(bar(t["vi"], t["pct"], 70) for t in top)
+    body = (head(2) + '<div class="sub" style="margin:-4px 4px 10px">Tuần 22–28/11 so với 15–21/11</div><div class="tiles">' +
+            tile("user", "purple", "Khách tìm nhà", vn(qw["n"]), f"Tuần trước: {vn(qw['prev_n'])}") +
+            tile("list", "blue", "Tin cho thuê mới", vn(sw["n"]), f"Tuần trước: {vn(sw['prev_n'])}") + '</div>'
+            '<div class="sec">Giá chào căn hộ (trung vị)</div><div class="card"><table class="t"><tr><th></th><th>Tuần này</th><th>Tuần trước</th><th></th></tr>' + rows + '</table></div>'
+            '<div class="sec">Khách nhắc gì</div><div class="card" style="padding:6px 14px">' + bars + '</div>')
+    return body + weekly_more().split('<div class="seg">', 1)[1].split("</div>", 1)[1]
+
+
 SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí chụp: top = khung đầu, bottom = cuộn hết)
     ("01-ban-ngay-tin-bot-sang", None, lambda s: bot("29 tháng 11", "08:05", BOT_DAY2, [["Xem việc nên làm", "Dashboard"]], s), "light", "top"),
     ("02-nen-lam-khung-dau-sang", todo_top, None, "light", "top"),
@@ -379,8 +443,10 @@ SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí ch�
     ("05-ban-tuan-tin-bot-sang", None, lambda s: bot("30 tháng 11", "08:05", BOT_WEEK2, [["Xem việc nên làm"], ["Bản tin thị trường tuần"]], s), "light", "top"),
     ("06-thi-truong-tuan-khung-dau-sang", market, None, "light", "top"),
     ("07-thi-truong-tuan-cuon-sang", market, None, "light", "bottom"),
-    ("08-so-lieu-khung-dau-sang", daily, None, "light", "top"),
-    ("09-so-lieu-cuon-sang", daily, None, "light", "bottom"),
+    ("08-so-lieu-A-tra-gia-khung-dau-sang", lookup, None, "light", "top"),
+    ("09-so-lieu-A-tra-gia-cuon-sang", lookup, None, "light", "bottom"),
+    ("16-so-lieu-B-tuan-khung-dau-sang", weekly_nums, None, "light", "top"),
+    ("17-so-lieu-B-tuan-cuon-sang", weekly_nums, None, "light", "bottom"),
     ("10-goi-mien-phi-khoa-sang", free2, None, "light", "top"),
     ("11-trang-thai-dang-tai-sang", loading, None, "light", "top"),
     ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),

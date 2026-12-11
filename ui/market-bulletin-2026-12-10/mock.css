@@ -121,3 +121,20 @@ table.t td.n{color:var(--b-ink-3);font-size:12px}
 .ins .ev{margin:6px 0 0}
 .ins .why2{margin:0;color:var(--b-ink-2);font-size:13px;line-height:19px}
 .ins .lk{display:block;margin-top:8px;color:var(--b-link);font-size:13px;line-height:18px;font-weight:600}
+/* tra giá */
+.chips{display:flex;gap:6px;overflow:hidden;margin:0 0 8px;user-select:none}
+.chips b{flex:none;font-weight:500;font-size:14px;line-height:20px;padding:6px 12px;border-radius:16px;background:var(--b-surface);color:var(--b-ink-2);border:1px solid var(--b-line)}
+.chips b.on{background:var(--b-primary);color:var(--b-on-primary);border-color:var(--b-primary)}
+.lbl{font-size:12px;color:var(--b-ink-3);margin:2px 4px 4px}
+.big{display:flex;align-items:baseline;gap:8px}
+.big .num{font-size:34px;line-height:40px;white-space:nowrap}
+.rng{position:relative;height:10px;background:var(--b-surface-2);border-radius:5px;margin:10px 0 4px}
+.rng i{position:absolute;top:0;bottom:0;background:var(--acc-blue-soft);border:2px solid var(--acc-blue);border-radius:5px}
+.rng u{position:absolute;top:-4px;width:3px;height:18px;background:var(--acc-blue);border-radius:2px}
+.rng s{position:absolute;top:-4px;width:3px;height:18px;background:var(--acc-orange);border-radius:2px;text-decoration:none}
+.rl{display:flex;justify-content:space-between;font-size:12px;color:var(--b-ink-3)}
+.lv{display:grid;grid-template-columns:64px 1fr 44px;gap:8px;align-items:center;padding:5px 0;font-size:14px}
+.lv.me{font-weight:600}
+.lv .tr{height:8px;border-radius:4px;background:var(--b-surface-2);position:relative;overflow:hidden}
+.lv .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc-purple);border-radius:4px}
+.lv .p{text-align:right}
