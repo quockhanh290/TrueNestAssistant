@@ -70,6 +70,11 @@ svg.i.s{width:14px;height:14px}
 .l3{display:flex;align-items:center;gap:6px;font:400 12.5px/1.3 var(--f-ui);color:var(--b-ink-3);white-space:nowrap;overflow:hidden;min-width:0}
 .l3 span.nm{overflow:hidden;text-overflow:ellipsis}
 .l4{font:500 12.5px/1.3 var(--f-ui);color:var(--b-link);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* FRESHLABEL /kho (Khanh duyet 11/12): tuoi xac nhan con trong; xanh khi moi, vang khi qua AVAIL_UNCERTAIN_DAYS */
+.fr,.kfr,.kfrd{display:flex;align-items:flex-start;gap:4px;color:var(--b-open);font:500 12px/1.35 var(--f-ui)}
+.fr.old,.kfr.old{color:var(--b-soon)}.fr svg.i,.kfr svg.i,.kfrd svg.i{flex:none;width:13px;height:13px;margin-top:1px}
+.kfr{margin-top:4px}.kfrd{margin:10px 0 0;font-size:13px}
+.kfrw{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--st-soon-soft);color:var(--b-soon);font:500 13px/1.45 var(--f-ui)}
 .av{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;font:600 10px var(--f-ui);background:var(--acc-blue-soft);color:var(--acc-blue)}
 .av.a1{background:var(--acc-orange-soft);color:var(--acc-orange)}.av.a2{background:var(--acc-purple-soft);color:var(--acc-purple)}.av.a3{background:var(--acc-green-soft);color:var(--acc-green)}
 .rc{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;flex:none;min-width:70px}
