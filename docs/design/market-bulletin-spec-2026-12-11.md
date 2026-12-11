@@ -1,0 +1,271 @@
+# Bản tin thị trường (gói Premium) — đặc tả màn v3 + API + khối tin bot — 11/12/2026
+
+Mẫu chuẩn: `ui/market-bulletin-2026-12-10/` ảnh 01–18 (bố cục), `cau-duyet-11-12.md` (40 câu, **CHƯA duyệt**),
+`cau.md` mục «Luật sinh thẻ», «Tab Số liệu». Đường số: `docs/design/market-bulletin-radar-pipeline-2026-12-11.md`
+(gọi tắt «thiết kế đường số»). **market.db là giao diện cố định**; phần đọc Radar để dựng market.db KHÔNG thuộc
+đặc tả này (còn chờ Khanh chọn đường A/B).
+
+Test chấp nhận (đỏ tới khi có code): `tests/test_market_bulletin_cards.py`, `_api.py`, `_bot.py`, `_static.py`,
+bộ dựng DB mẫu `tests/market_bulletin_fixture.py`.
+
+Ba nhãn: **[đã xác minh]** đã đọc code/đo, kèm chỗ; **[thiếu bằng chứng]** có dấu hiệu, chưa đủ; **[chưa kiểm]** chưa ai nhìn.
+
+---
+
+## 0. Quyết định đã có (Khanh 10–11/12) và hệ quả
+
+1. Ba tab «Nên làm» / «Thị trường» / «Số liệu» (Số liệu = Tra giá thước giá kiểu A ở trên + Số liệu tuần ở dưới).
+2. Gói Miễn phí thấy việc số 1, phần còn lại khoá. **Cắt ở máy chủ**: thân trả về cho Free không chứa thẻ 2..N,
+   không chứa tab Thị trường, Số liệu.
+3. **Ngân sách khách = cửa sổ trượt 90 ngày, tính lại mỗi ngày** (11/12). Tham số `budget_window_days`, mặc định 90,
+   do lượt dựng market.db áp dụng và ghi vào `meta.budget_window_days`. Thay tên sai `demand_30d` /
+   `budget_share_30d` của `data.py` (thật ra tính từ đầu, **[đã xác minh]** `ui/market-bulletin-2026-12-10/data.py`
+   hàm `actions`: `m30 = [r for r in per if r["g"] == g and dist in r["dist"]]`, không cắt ngày). Hệ quả câu chữ:
+   chân thẻ «{52} khách có ngân sách, từ 11/10» (câu 15) và chân Tra giá «…từ 11/10 (thiếu 18–30/10)…» (câu 31)
+   **không còn đúng** → cần câu mới, xem mục 10.
+4. **Tin bot sáng tính lúc gửi, app tính khi mở; chấp nhận lệch**, mỗi bên ghi giờ tính: API có `computed_at`,
+   khối bot có giờ tính trong dữ liệu trả về và trong chữ.
+5. Thẻ «Nên làm» tính khi mở bằng **một hàm thuần dùng chung** app + bot (thiết kế đường số mục 2.4).
+
+## 1. Đường dẫn, startapp, số chạm
+
+| Đường dẫn v3 | Màn | startapp |
+|---|---|---|
+| `/v3/market` | tab «Nên làm» | `market` |
+| `/v3/market/thitruong` | tab «Thị trường» | `market_tt` |
+| `/v3/market/solieu` | tab «Số liệu» | `market_sl` |
+
+- Ba đường dẫn là **một màn**, khác tab mở đầu; đổi tab trong màn không thêm chạm, đổi bằng thay đường dẫn
+  (không đẩy lịch sử). Dùng đường dẫn thay vì `?tab=` vì startapp không mang được «?» (**[đã xác minh]** chú thích
+  `webapp/static/v2/router.js` dòng 785: «startapp không mang được "?"»).
+- Thêm 3 khoá vào bảng `fromStartParam` (`webapp/static/v2/router.js` dòng 748, **[đã xác minh]** đây là nơi
+  ánh xạ start_param → đường dẫn). Chữ thường + gạch dưới, đúng luật 16.
+- **Chạm:** nút tin bot «Xem việc nên làm» / «Bản tin thị trường tuần» = 1 chạm. Từ trang chính: Trang chính ›
+  Dashboard › dòng «Bản tin thị trường» = **2 chạm** (không thêm dòng ở trang chính). Dòng mới đặt trong màn
+  Dashboard (`webapp/static/v3/pages-hub.js` route `/dashboard`, **[đã xác minh]** dòng 437). Free vẫn thấy dòng
+  này (mở ra thấy việc số 1 + khoá) — Dashboard hiện đã khoá thống kê cho Free (`dashboard_locked`, **[đã xác minh]**
+  `webapp/api.py` dòng 2590), nên dòng phải nằm **ngoài** khối bị khoá.
+- Cập nhật `docs/design/v3-page-map-2026-11-23.md`: thêm hàng `/market` (3 đường dẫn, startapp, chạm 2 qua Dashboard,
+  1 qua nút tin bot). Test `test_page_map_lists_market_route_with_two_taps` kiểm.
+
+## 2. Nút của thẻ (màn hiện có, không màn mới)
+
+| Thẻ | Nút | Đích | Căn cứ |
+|---|---|---|---|
+| price, threshold | Sửa giá | `/listings/<id>/edit?field=price_vnd` | route `/listings/:id/edit` **[đã xác minh]** `pages-forms-listing.js:576`; bot đã dùng `?field=` (`reminders/feat_remind_digests.py` khối DEMANDHOOK). Form v3 có đọc `field` không: **[thiếu bằng chứng]** — chỉ thấy `query.field` trong `webapp/static/v2/forms.js` (v3 nạp tệp này, `index.html` dòng 128) |
+| fields | Bổ sung | 1 căn: `/listings/<id>/edit?field=<trường>`; ≥ 2 căn: `/listings?ids=<id1>,<id2>…` (≤ 20) | `ids` **[đã xác minh]** `pages-listings.js:276` đọc `ctx.query.ids`, cắt 20; máy chủ lọc theo `ids`: **[chưa kiểm]** |
+| send | Chọn khách | `/listings/<id>/clients` | page-map hàng 20 **[đã xác minh]** |
+| post | Bài đăng sẵn | `/tools/marketing` | **[đã xác minh]** `pages-tools3.js:177` |
+
+Mọi đích ≤ 2 chạm từ trang chính theo bản đồ trang hiện có (đếm tới màn bắt đầu hành động).
+
+## 3. Dữ liệu đầu vào
+
+### 3.1 market.db (cố định, thiết kế đường số mục 2.2–2.3) — ràng buộc nội dung mà đặc tả này cần
+
+- Đường dẫn: biến môi trường `MARKET_DB_PATH`; thiếu thì `<thư mục của config.DB_PATH>/market/market.db`
+  (**[chưa kiểm]** trên VPS DB env có nằm ngay trong `/var/lib/truenest/<env>/` không). Mở `file:…?mode=ro&immutable=1`.
+- `price_lookup.demand_ge` và `price_lookup.week_supply_le`: JSON `{mức: %}`, **mức theo lưới 0,5 tr từ 3 tới 40**,
+  khoá viết kiểu `'%g'` (`"8"`, `"8.5"`, `"22"`). Thiết kế đường số ghi «mức 5..40 tr» không nói bước: đặc tả này
+  chốt bước 0,5 vì câu thẻ nói đúng giá căn («có ngân sách từ {22} tr») — giá căn lệch lưới thì **không sinh thẻ giá**
+  (không nội suy, không làm tròn lên mức có lợi cho kết luận).
+- `market_week` thêm hai chỉ số dạng dài (không đổi lược đồ): `foreign_topic_pct` (dim = mã chủ đề, % trên bài khách
+  viết tiếng nước ngoài trong tuần) và `field_pct` dùng dim = tên trường Radar (`wifi`, `contract_term`, …).
+- `meta.budget_window_days` (mặc định `90`), `meta.data_day`, `meta.status` (`ok` | `thieu_cau`), `meta.week_start`,
+  `meta.week_end`, `meta.prev_week_start`, `meta.built_at`.
+- Ô «Tất cả» của `price_lookup` (district = `'Tất cả'`) dùng cho mệnh đề «Tính mọi khu» và thẻ mốc giá.
+
+### 3.2 Căn của môi giới (DB env)
+
+`db/market/listings.py::listing_inputs(broker_id, path=None) -> list[dict]` chuẩn hoá căn **đang chào** của chính
+môi giới (`AVAILABLE_LISTING_STATUSES = ("submitted", "uncertain", "active")`, **[đã xác minh]**
+`db/listing_rules.py:879`):
+`{"id", "title", "price_m": giá/1e6, "bed": "studio"|"1"|"2"|"3+", "district": tên tiếng Việt, "fields": {"wifi",
+"quiet", "lease_term", "deposit": True|False|None}}`. Căn thiếu giá/số phòng/quận → không vào. Khoá nào trong
+`parsed` mang wifi / yên tĩnh / thời hạn / cọc: **[chưa kiểm]** (Codex đọc `db/listing_rules.py`,
+`db/listing_supplements.py` trước khi viết, ghi nguồn vào docstring). Hàm thẻ chỉ nhận dict chuẩn hoá này.
+
+## 4. Hàm thuần sinh thẻ — `db/market/cards.py`
+
+```python
+PARAMS = {
+  "MIN_BUDGET_N": 30,        # thẻ giá / mốc giá chỉ khi ≥ 30 khách có ngân sách cùng loại (cau.md luật 2)
+  "PRICE_MAX_SHARE": 50.0,   # thẻ giá khi % khách đủ ngân sách ở giá căn < 50     [đề xuất, chờ Khanh]
+  "STEP_BACK": 0.5,          # mốc giá: lùi đúng 0,5 tr (cau.md luật 2)
+  "STEP_GAIN_PTS": 5.0,      # … mà % khách đủ ngân sách tăng ≥ 5 điểm (cau.md luật 2)
+  "Z_MIN": 2.0,              # thẻ xu hướng khi |z| ≥ 2 và đang TĂNG (cau.md luật 3)
+  "LOW_N": 10,               # < 10 bài khách: chân thẻ «ít số» (cau.md luật 4)
+  "FIELD_ASK_MIN": 20.0,     # thẻ bổ sung: ≥ 20 % khách nước ngoài hỏi            [đề xuất]
+  "FIELD_LIST_MAX": 10.0,    # … và ≤ 10 % tin thị trường ghi (hoặc thị trường không có trường này) [đề xuất]
+  "SEND_CHEAPER_MIN": 50.0,  # thẻ gửi khách: căn rẻ hơn ≥ 50 % tin cùng ô tuần này  [đề xuất]
+  "SEND_MIN_SUPPLY": 30,     # … trên ≥ 30 tin tuần                                [đề xuất]
+  "SEND_MAX_WEEK_DEMAND": 10,# … và khách tự tìm ô đó < 10 bài tuần                 [đề xuất]
+  "MAX_CARDS": 5,
+}
+def cards(listings, market, params=None) -> list[dict]
+```
+
+`market` là kết quả `db/market/store.py::load_market(path=None)` (None khi chưa có tệp):
+`{"meta": {...}, "cells": {(district, bed): hàng price_lookup, demand_ge / week_supply_le đã đổi thành {float: %}},
+"week": {(metric, dim): {"value", "n"}} của meta.week_start, "prev_week": như trên của prev_week_start,
+"trends": {topic: hàng topic_trend}, "insights": [{"rank","kind","params"}]}`.
+
+Mỗi thẻ: `{"n": thứ tự 1.., "kind", "listing_ids": [...], "title", "why", "button", "sure", "low_data": bool,
+"target": đường dẫn v3, "cell": {"district","bed"} | None, "nums": {...}}`. `nums` giữ số thô để test và để tin bot
+dùng lại, không ghép chữ trong test.
+
+Luật (mỗi luật một ca test, kèm ca biên):
+
+| kind | Sinh khi | nums | Câu |
+|---|---|---|---|
+| `price` | ô (quận, số phòng) của căn có `demand_budget_n ≥ 30` **và** `demand_ge[giá] < PRICE_MAX_SHARE`; giá căn có trong lưới | `share` (ô), `budget_n`, `week_n`, `week_le` (% tin tuần ≤ giá), `share_all` (ô «Tất cả»), `lower_price` = `supply_median` của ô nếu < giá, `share_all_lower` | mk2.act.price (câu 10) |
+| `threshold` | ô «Tất cả» cùng số phòng có `demand_budget_n ≥ 30` **và** `demand_ge[giá − 0,5] − demand_ge[giá] ≥ 5` | `price`, `new_price`, `share_old`, `share_new`, `base_n`, `week_median` (ô quận), `week_n` | mk2.act.threshold (câu 11) |
+| `fields` | chủ đề t ∈ {wifi, quiet, lease_term, deposit}: `foreign_topic_pct[t] ≥ 20` **và** (`field_pct` của trường tương ứng ≤ 10 **hoặc** không có), có ≥ 1 căn thiếu t (`fields[t]` là False/None). Tiêu đề lấy tối đa 2 chủ đề có % hỏi cao nhất trong các chủ đề có căn thiếu. Trường thị trường: wifi→`wifi`, lease_term→`contract_term`; quiet, deposit: không có | `topics`, `ask_pct`, `field_pct`, `foreign_n` | mk2.act.fields (câu 12) |
+| `send` | `week_supply_n ≥ 30` **và** `100 − week_supply_le[giá] ≥ 50` **và** `demand_week_n < 10` | `cheaper_pct`, `week_median`, `week_demand_n` | mk2.act.send (câu 13) |
+| `post` | `topic_trend.z ≥ 2` (tăng) và chủ đề có câu thẻ đã có trong bảng câu (hiện chỉ `deposit`) | `topic`, `pct`, `prev_pct`, `z` | mk2.act.post (câu 14) |
+
+- Mỗi căn tối đa **một** thẻ về giá: có `threshold` thì không sinh `price` cho căn đó (mốc giá cụ thể hơn).
+  **[đề xuất, chờ Khanh]**.
+- `low_data = True` khi cơ sở đếm của thẻ < 10 bài khách (send: `demand_week_n`; fields: `foreign_n`); chân thẻ dùng
+  mẫu «chỉ {n} bài khách tuần này: ít số». Thẻ `price`/`threshold` **không bao giờ** sinh từ cơ sở < 30 (nên không
+  bao giờ đề nghị sửa giá dựa trên «ít số» — luật 4).
+- Thứ tự: price (giá căn giảm dần) → threshold → fields → send → post; cắt `MAX_CARDS`; đánh số `n` từ 1.
+- 0 thẻ → `[]`. Không có market (None) → `[]`.
+- Hàm **không** đọc DB, không đọc giờ, không ghi gì. Bot và API gọi cùng hàm.
+
+## 5. API (máy chủ cắt Premium/Free)
+
+Tệp `webapp/api_market.py`, route trong `webapp/server.py` (bảng `ROUTES`, **[đã xác minh]** dòng 561). Lớp giao
+diện gọi qua `webapp/static/v2/api2.js` (lớp gọi API duy nhất của v3, **[đã xác minh]** `index.html` dòng 118):
+thêm `market: function () {…'/api/market'}` và `marketLookup(district, bed)`.
+
+Cổng gói: thêm `"market": "premium"` vào `FEATURE_TIER` và `"market": "Bản tin thị trường"` vào `FEATURE_NAME_VI`
+(`db/gate.py` dòng 71/91, **[đã xác minh]**; bảng này tự sinh công tắc Quản trị `TIER_PREMIUM_MARKET`, dòng 108–110).
+Kiểm bằng `gate.feature_refusal(broker_id, "market")` (**[đã xác minh]** dòng 403), thân từ chối như `_tier_refusal_body`
+(`webapp/api.py:417`). Dùng thử chung/cá nhân → `effective_tier` premium (**[đã xác minh]** `db/gate.py` dòng 164).
+
+### `GET /api/market` → `get_market_api(broker_id, now=None) -> (body, 200)`
+
+```
+{ "status": "ok" | "chua_ve",
+  "tier": "premium" | "free",
+  "computed_at": "2026-11-29T08:05:12+07:00",   # giờ VN lúc tính (quyết định 4)
+  "data_day": "2026-11-28" | null, "built_at": …, "budget_window_days": 90,
+  "week": {"start","end","prev_start"} | null,
+  "todo":   null | {"lead", "stamp", "cards": [thẻ…], "locked_count": int, "foot"},
+  "market": null | {"lead", "items": [{"rank","kind","title","why","link_card": n|null}], "foot"},
+  "stats":  null | {"lookup": {…như GET /api/market/lookup…}, "weekly": {…}},
+  "locked": null | {"error":"tier_required","feature":"market","required_tier":"premium","error_vi":…} }
+```
+- `status = "chua_ve"` khi không có tệp market.db **hoặc** `meta.data_day` < hôm qua (giờ VN của `now`). Khi đó
+  `todo = null` (màn «Số hôm qua chưa về», câu 37). Có tệp cũ thì `market`/`stats` vẫn trả (bản tuần đã có) cho Premium.
+- **Free:** `todo.cards` = đúng thẻ số 1, `todo.locked_count` = tổng − 1, `market = null`, `stats = null`,
+  `locked` = thân từ chối. Chữ của thẻ 2..N không được xuất hiện ở bất kỳ đâu trong thân.
+- `todo.lead` theo câu 8 (`{n}` việc, `{m}` căn = số căn đầu vào); thẻ có chữ đã ghép từ bảng câu.
+- `market.items[i].link_card`: phát hiện `gap`→thẻ `price`, `foreign`→`fields`, `trend`→`post`; có thẻ đó thì ghi số
+  thẻ, không thì null (câu 23 chỉ hiện khi có).
+- `stats.weekly.apt`: mỗi số phòng `{this, prev, n, arrow}`; `arrow` theo mục 7.
+- Ghi `market_card_log` (DB env, lược đồ thiết kế đường số mục 2.4) một dòng mỗi thẻ đã trả, `channel='app'`,
+  `INSERT OR IGNORE` (khoá chính đã chống trùng trong ngày).
+- 401: route không `public` → lớp `_auth` của máy chủ trả `{"error":"unauthorized"}` (**[đã xác minh]**
+  `server.py` `_unauthorized`).
+
+### `GET /api/market/lookup?district=&bed=` → `get_market_lookup_api(broker_id, district, bed, now=None)`
+Premium; Free → 403 thân từ chối. Quận ngoài danh sách 6 quận + «Tất cả», hoặc bed ngoài studio/1/2/3+ → 400.
+Thiếu tham số → ô của căn đầu tiên có thẻ giá, không có thì ô đầu tiên của căn, không có căn thì `("Sơn Trà","2")`.
+Trả `{"district","bed","supply_n","supply_median","supply_p25","supply_p75","demand_budget_n","demand_median"
+(null nếu < 30 → «ít khách»), "levels": [{"price","pct"}], "compare": [{"district","median","p25","p75",
+"demand_median"|null}]}`. `levels` = bảng cố định theo số phòng: 2PN `[14,16,18,20,22,25]` (đúng mẫu ảnh 08);
+studio/1/3+ **[đề xuất, chờ Khanh]** `[5,6,7,8,9,10]`, `[7,8,9,10,11,12]`, `[18,20,25,30,35,40]`.
+
+## 6. Khối tin bot — `db/market/bulletin.py`
+
+- `morning_block(broker_id, now, market=None, listings=None) -> dict | None`:
+  `{"lines": [...], "button": {"text": "Xem việc nên làm", "web_app": "/market"}, "computed_at": iso, "n": k}`.
+  Dòng: mỗi thẻ `price` có ô `demand_day_n ≥ 1` → câu 2; mỗi căn khác (không có thẻ `price`; căn có thẻ mốc giá vẫn được, như ảnh 01) có ô
+  `demand_day_n ≥ 1` → câu 3; tiêu đề câu 1 với `{n}` = số dòng; tối đa 3 dòng. **0 dòng → None (không gửi khối)**. `data_day` khác hôm qua, hoặc
+  `meta.status = 'thieu_cau'` (dòng dựa vào khách của ngày D) → None. Free: **[chờ Khanh]** (mục 10).
+- `monday_block(broker_id, now, …)`: chỉ khi `now` là Thứ Hai giờ VN; câu 5 + mỗi thẻ một dòng «{n}. {tiêu đề thẻ}»
+  + câu 6 (từ phát hiện `lease`) + nút «Bản tin thị trường tuần» → `/market/thitruong`. Thứ Hai: khối tuần **thay**
+  khối ngày. 0 thẻ → None.
+- Ghép vào tin sáng: `db/remind_digests.build_morning_brief(..., market_lines=(), market_buttons=())`
+  (**[đã xác minh]** hàm ở `db/remind_digests.py:90`, đã có mẫu `demand_lines`/`funnel_lines`, cắt chữ bằng
+  `_fit_morning_sections`). Khối thị trường đặt **cuối**, sau «👀 Người đang tìm thuê»; nút của khối có chỗ giữ như
+  `demand_buttons`. Gọi từ `reminders/feat_remind_digests.py::_morning` (**[đã xác minh]** chỗ dựng `demand_lines`).
+  Ghi `market_card_log` `channel='bot'`.
+- Giờ tính: dòng cuối khối «{hh:mm} … » theo câu mới `mk2.day.computed` (chờ duyệt, mục 10) và `computed_at` trong dict.
+
+## 7. Số liệu tuần: mũi tên giá
+
+`db/market/stats.py::price_arrow(this_prices, prev_prices) -> "up" | "down" | None`: chênh trung bình
+`d = mean(this) − mean(prev)`, sai số Welch `se = sqrt(var_this/n_this + var_prev/n_prev)`, KTC 95% `d ± 1,96·se`.
+Không chứa 0 → mũi tên theo dấu; chứa 0 hoặc một bên < 30 tin → None (cau.md: «chỉ gắn mũi tên khi KTC 95% của chênh
+trung bình không chứa 0»). Dùng công thức đóng thay bootstrap để kết quả cố định giữa hai lần mở. Đọc giá từ
+`supply_offer` (căn hộ/condo/studio, `price_m` khác null, `day` trong tuần). Ca thật 2PN 22–28/11 (+0,25 tr, KTC
+[−0,51; +1,01] bằng bootstrap, **[đã xác minh]** cau.md) phải ra None. Chủ đề «Khách nhắc gì»: mũi tên khi |z| ≥ 2.
+
+## 8. Giao diện — `webapp/static/v3/pages-market.js` + `market3.css`
+
+- Một `App.route` cho `/market`, `/market/thitruong`, `/market/solieu`; bố cục theo ảnh 02/03 (Nên làm), 06/07
+  (Thị trường), 08/09/16/17 (Số liệu), 10 (Free), 11–14 (bốn trạng thái), tối 04/15/18.
+- Bốn trạng thái (luật 13): đang tải = khung xám không chữ (câu 40, `UI.skWrap`); rỗng/chưa về = câu 37 + nút
+  «Xem bản tuần» (mở `/market/thitruong`); lỗi mạng = câu 38 + «Thử lại»; 401 = câu 39 (dùng nhánh 401 chung của
+  `UI.load`, **[thiếu bằng chứng]** chung cho mọi màn v3 — Codex xác nhận khi làm).
+- Không nút đáy (màn tra cứu). BackButton qua lớp nền tảng. Không `fetch(`, `window.Telegram`, `location.` trong
+  tệp màn (cổng CLAUDE.md). Màu chỉ qua `var(--…)`; nét biểu đồ dùng `--acc-blue-mark` / `--acc-orange-mark`
+  (**[đã xác minh]** đã có trong `webapp/static/v3/tokens.css`), chữ dùng token gốc.
+- Chữ màn: **một bảng câu duy nhất** `db/market/copy.py::MARKET_TEXT`; JS đọc `webapp/static/v3/market-copy.js`
+  do `python -m db.market.copy --js` sinh ra (test so khớp tệp sinh với bảng). Chữ có số do máy chủ ghép sẵn.
+- Haptics: đổi tab `selectionChanged` qua lớp gom rung sẵn có.
+
+## 9. Bảng câu `db/market/copy.py`
+
+- `MARKET_TEXT = {mã: mẫu}`; `STATUS = "cho_duyet"` tới khi Khanh duyệt nguyên văn (đổi thành `"da_duyet"` trong
+  commit riêng); `SOURCE = "ui/market-bulletin-2026-12-10/cau-duyet-11-12.md"`.
+- Chỗ trống đặt tên (`{n}`, `{title}`, `{price}`…), số định dạng Việt: `fmt_m(8.5) == "8,5"`, `fmt_m(20.0) == "20"`,
+  `fmt_n(15545) == "15.545"`, `fmt_pct1(5.8) == "5,8"`.
+- `render_js()` trả nội dung `webapp/static/v3/market-copy.js` (một object `window.TN_MARKET_TEXT`); `python -m db.market.copy --js`
+  ghi tệp; test so tệp với `render_js()`.
+- Câu mới chưa có trong tệp duyệt (bắt buộc có mã, chữ là NHÁP mục 10): `mk2.sure.budget` (không còn «từ 11/10»),
+  `mk2.sure.week` (tuần là chỗ trống, không viết cứng «22–28/11»), `mk2.day.computed`, `mk2.lk.foot` (bỏ «từ 11/10»).
+- Test so «khung câu» (thay mọi `{…}` bằng `{}`) của từng mã với dòng tương ứng trong `cau-duyet-11-12.md`: sửa chữ ở
+  bảng mà chưa sửa tệp duyệt là đỏ.
+- Mã tối thiểu: `mk2.day.title/price/repost`, `mk2.btn.todo`, `mk2.week.title/market`, `mk2.btn.week`,
+  `mk2.todo.lead/stamp/foot`, `mk2.act.{price,threshold,fields,send,post}.{title,why,btn}`, `mk2.sure.{budget,week,low}`,
+  `mk2.mk.lead/foot`, `mk2.ins.{lease,gap,area,foreign,trend}.{title,why}`, `mk2.ins.link`, `mk2.lk.*` (câu 25–31),
+  `mk2.wk.*` (câu 32–35), `mk2.free.title/body`, `mk2.st.{empty,net,401}.*`.
+
+## 10. Câu hỏi mở cho Khanh
+
+1. Câu 15 / 31 nói «từ 11/10»; cửa sổ mới 90 ngày → đề xuất «{52} khách có ngân sách, 90 ngày qua» và chân Tra giá
+   «Khách trả: ngân sách ghi trong bài khách tìm nhà 90 ngày qua, chỉ hiện khi có từ 30 khách ghi ngân sách.» Duyệt?
+2. Câu mới giờ tính trong tin bot (`mk2.day.computed`): đề xuất «Tính lúc {08:05} sáng nay.» Duyệt?
+3. Ngưỡng đề xuất chưa có trong luật: thẻ giá khi < 50 % khách đủ ngân sách; thẻ bổ sung ≥ 20 % hỏi / ≤ 10 % tin
+   ghi; thẻ gửi khách rẻ hơn ≥ 50 % tin, ≥ 30 tin, < 10 bài khách tuần.
+4. Một căn vừa đủ thẻ giá vừa đủ mốc giá: chỉ hiện mốc giá?
+5. Gói Miễn phí trong tin bot sáng: có khối không, và nếu có thì 1 dòng + «{N} việc» đếm cả việc bị khoá hay không?
+6. Bảng mức giá «Đặt giá này…» cho studio / 1PN / 3PN+ (mục 5).
+7. Thứ Hai: khối tuần thay khối ngày (cau.md mục 6 câu 2 còn chờ).
+
+## 11. Lô cho Codex (mỗi lô một commit, danh sách tệp tường minh)
+
+| Lô | Tệp tạo/sửa | Test phải xanh |
+|---|---|---|
+| L1 bảng câu + định dạng số | tạo `db/market/__init__.py`, `db/market/copy.py`; sinh `webapp/static/v3/market-copy.js` | `test_market_bulletin_static.py::*copy*`, `*fmt*`, `*generated*` |
+| L2 đọc market.db + hàm thẻ + mũi tên | tạo `db/market/store.py`, `db/market/cards.py`, `db/market/stats.py`, `db/market/listings.py` | `test_market_bulletin_cards.py` |
+| L3 API + cổng gói + nhật ký thẻ | sửa `db/gate.py` (2 dòng bảng), `db/migrate.py` (bảng `market_card_log`, **[chưa kiểm]** đúng chỗ thêm bảng), tạo `webapp/api_market.py`, sửa `webapp/server.py` (2 Route) | `test_market_bulletin_api.py` |
+| L4 tin bot | tạo `db/market/bulletin.py`, sửa `db/remind_digests.py` (tham số `market_lines/market_buttons`), `reminders/feat_remind_digests.py` | `test_market_bulletin_bot.py` |
+| L5 màn v3 | tạo `webapp/static/v3/pages-market.js`, `market3.css`; sửa `webapp/static/v3/index.html` (2 thẻ script + css), `webapp/static/v2/api2.js` (2 hàm), `webapp/static/v2/router.js` (3 khoá startapp), `webapp/static/v3/pages-hub.js` (dòng Dashboard), `docs/design/v3-page-map-2026-11-23.md` | `test_market_bulletin_static.py` |
+
+Tệp dùng chung (`server.py`, `api2.js`, `router.js`, `db/gate.py`) → trước khi gộp chạy thêm tầng 2 theo CLAUDE.md.
+
+## 12. Cổng kiểm khi nộp (CLAUDE.md)
+
+1. Test lượt + tầng nhanh; L3/L5 thêm `python -m pytest tests --ignore=tests/acceptance -n 4`.
+2. Không mã hex ngoài `tokens.css` trong `pages-market.js`, `market3.css`, `market-copy.js` (test tự động).
+3. `fetch(` / `window.Telegram` / `location.` không có trong tệp màn (test tự động).
+4. Ảnh 390×844 từ code thật: 3 tab sáng + tối, Free, 4 trạng thái, đặt cạnh ảnh mẫu 01–18; Khanh duyệt.
+5. Sáng/tối + theme Telegram màu nút khác: app không đổi màu.
+6. Thử Telegram thật một máy (iOS hoặc Android): startapp `market`, `market_tt`, `market_sl`, nút tin bot.
+7. Đếm chạm: Dashboard › Bản tin thị trường = 2; mọi nút thẻ tới màn hiện có.
+8. Số: market.db dựng từ bản chép 28/11 cho ra các số trên ảnh 02 (tới 0,1) — chỉ làm được sau khi có lượt dựng (ngoài phạm vi).
