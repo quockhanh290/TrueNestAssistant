@@ -1,6 +1,8 @@
 # Bản tin thị trường Premium: câu chữ chờ Khanh duyệt nguyên văn (11/12/2026)
 
 ## CHỜ KHANH DUYỆT CUỐI (trước khi lên prod) — Khanh 11/12: «Cứ làm đi, cần duyệt lại cuối cùng thì ghi lại»
+
+- (11/12, sửa sau tầng 2) Bản tiếng Anh dòng Dashboard: «Thị trường» → «Market», «Bản tin thị trường» → «Market bulletin», «Việc nên làm, xu hướng và số liệu giá» → «To-dos, trends and price data» (webapp/broker_text.py).
 Code và staging dùng các câu/quyết định dưới đây như đang soạn; Khanh duyệt một lần trước prod.
 - Câu chữ CHƯA duyệt nguyên văn: 1–23, 25–40 (40 câu gốc trừ câu 24), 41–42 (duyệt theo đề xuất, chưa đọc nguyên văn trên màn), 44, 45, 46, 47.
 - Câu ĐÃ duyệt nguyên văn: 24 (bản bỏ Facebook), 43 «Tính lúc {08:05} sáng nay.».

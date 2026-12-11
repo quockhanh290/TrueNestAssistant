@@ -77,14 +77,19 @@ def main(path=None):
     path = path or config.DB_PATH
     copy = backup(path)
     print(f"backup: {copy or '(no DB yet)'}")
+    # Ban tin thi truong: tao bang TRUOC core.init_db de lan chay dau da co trigger kiem kieu (test_renter_db).
+    pre = sqlite3.connect(path)
+    try:
+        migrate_market_card_log(pre)
+        pre.commit()
+    finally:
+        pre.close()
     renter.migrate(path)
     core.init_db(path)
     from . import consent
     print(f"reconsent queued: {consent.detect_version_change(path=path)}")   # RECONSENT 06/12
     conn = sqlite3.connect(path)
     try:
-        migrate_market_card_log(conn)
-        conn.commit()
         bad = scan_types(conn)
         n_trig = conn.execute("SELECT COUNT(*) FROM sqlite_master"
                               " WHERE type='trigger'").fetchone()[0]

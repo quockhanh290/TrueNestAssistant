@@ -18,7 +18,7 @@ def _default_path() -> str:
     env = os.environ.get("MARKET_DB_PATH")
     if env:
         return env
-    import config
+    from core import config
     return str(Path(config.DB_PATH).resolve().parent / "market" / "market.db")
 
 
