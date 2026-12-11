@@ -24,6 +24,7 @@ Template language (nothing else):
 Run:  python landing/build.py [--target staging|prod] [--numbers FILE] [--out DIR]
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -165,6 +166,20 @@ def load_context(target="staging", numbers=None):
     return {"strings": strings, "numbers": nums, "partials": partials, "js": js, "bot": bot}
 
 
+_ASSET_REF = re.compile(r'(href|src)="([A-Za-z0-9_./-]+\.(?:css|js|json|mjs))"')
+
+
+def version_assets(html, out):
+    """Every local css/js/json the HTML links gets ?v=<first 8 of sha256 of its content>, so a browser
+    holding an old copy (Cloudflare max-age=14400) cannot pair it with new HTML (LANDCACHE 11/12)."""
+    def sub(m):
+        f = pathlib.Path(out) / m.group(2).lstrip("/")
+        if not f.is_file():
+            raise BuildError("linked asset missing: %s" % m.group(2))
+        return '%s="%s?v=%s"' % (m.group(1), m.group(2), hashlib.sha256(f.read_bytes()).hexdigest()[:8])
+    return _ASSET_REF.sub(sub, html)
+
+
 def build(out, target="staging", numbers=None, bot=None):
     """Write the three pages, site.css and the static files into `out`. Returns the context used."""
     ctx = load_context(target, dict(numbers or {}, **({"bot_url": bot} if bot else {})))
@@ -176,7 +191,7 @@ def build(out, target="staging", numbers=None, bot=None):
     shutil.copytree(STATIC, out)
     shutil.copy2(SRC / "site.css", out / "site.css")
     for name in PAGES:
-        html = render((SRC / "pages" / name).read_text(encoding="utf-8"), ctx)
+        html = version_assets(render((SRC / "pages" / name).read_text(encoding="utf-8"), ctx), out)
         (out / name).write_text(html, encoding="utf-8", newline="")
     # the Pages Function runs only for the pages, never for the 160+ images and fonts
     html_routes = ["/"] + ["/" + n for n in PAGES] + ["/" + n[:-5] for n in PAGES if n != "index.html"] + ["/index"]

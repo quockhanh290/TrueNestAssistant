@@ -256,7 +256,7 @@ class TestLandingBuild(unittest.TestCase):
 
     def test_one_stylesheet_no_client_scripts(self):
         for name, html in self.html.items():
-            self.assertEqual(html.count('<link rel="stylesheet" href="site.css">'), 1, name)
+            self.assertEqual(len(re.findall(r'<link rel="stylesheet" href="site\.css\?v=[0-9a-f]{8}">', html)), 1, name)
             self.assertNotIn("<style", html, name)
             for gone in ("price.js", "gate.js", "data-price", "staging.truenest.vn"):
                 self.assertNotIn(gone, html, (name, gone))

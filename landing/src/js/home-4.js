@@ -436,10 +436,18 @@ document.addEventListener("DOMContentLoaded",function(){/* Demo dong cho trang /
   };
   ['mk-list',  'mk-detail',  'mk-saved',  'mk-back',  'mk-sheet',  'mk-list-en',  'mk-detail-en',  'mk-saved-en',  'mk-back-en',  'mk-sheet-en'].forEach(function (n) { LSCR[n] = function () { return shot2(n); }; });
 /* LANDFIX 11/12: trang /m/ ca trang trong khung dien thoai, tu cuon cham xuong cuoi, dung ngan, ve dau; nguoi xem cuon/vuot duoc (cham vao thi ngung tu cuon); prefers-reduced-motion: khong tu cuon */
-['mk-full', 'mk-full-en'].forEach(function (n) { LSCR[n] = function () { return '<div class="mkscroll" data-mkscroll>' + shot2(n).replace(/shot2/g, 'shot3') + '</div>'; }; });
+['mk-full', 'mk-full-en'].forEach(function (n) { LSCR[n] = function () {
+  /* LANDCACHE 11/12: anh trong .mkscroll KHONG lazy (lazy -> anh khong bao gio tai, cao 0, khong co gi de cuon); chi che do dang dung tai ngay, che do kia de lazy (an display:none thi khong ton bang thong) */
+  var dark = document.documentElement.getAttribute('data-scheme') === 'dark';
+  function im(c, name, eager) { return '<img ' + (eager ? 'fetchpriority="high" ' : 'loading="lazy" ') + 'decoding="async" class="shot3 ' + c + '" src="' + isrc(name) + '" alt="">'; }
+  return '<div class="mkscroll" data-mkscroll>' + im('li', n, !dark) + im('dk', n + '-toi', dark) + '</div>'; }; });
 function mkAuto(el) { var t0 = null, dead = false, D = 10000, P = 1200, U = 1400;
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (e) { el.addEventListener(e, function () { dead = true; }, { passive: true }); });
-  function tick(t) { if (dead || !el.isConnected) return; if (t0 === null) t0 = t + 800; var x = t - t0, max = el.scrollHeight - el.clientHeight;
+  /* chi chay khi anh dang hien da tai xong va co cho de cuon; anh toi muon -> dat lai moc thoi gian va chay lai */
+  function ready() { var im = [].filter.call(el.querySelectorAll('img'), function (i) { return getComputedStyle(i).display !== 'none'; })[0]; return !!im && im.complete && im.naturalHeight > 0 && el.scrollHeight > el.clientHeight; }
+  [].forEach.call(el.querySelectorAll('img'), function (i) { i.addEventListener('load', function () { t0 = null; }); });
+  function tick(t) { if (dead || !el.isConnected) return; if (!ready()) { t0 = null; requestAnimationFrame(tick); return; }
+    if (t0 === null) t0 = t + 800; var x = t - t0, max = el.scrollHeight - el.clientHeight;
     if (x >= 0) { if (x < D) el.scrollTop = max * x / D; else if (x < D + P) el.scrollTop = max; else if (x < D + P + U) { var q = (x - D - P) / U; el.scrollTop = max * (1 - q * q * (3 - 2 * q)); } else { el.scrollTop = 0; return; } }
     requestAnimationFrame(tick); }
   requestAnimationFrame(tick); }
