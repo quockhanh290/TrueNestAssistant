@@ -1,5 +1,14 @@
 # Bản tin thị trường Premium: câu chữ chờ Khanh duyệt nguyên văn (11/12/2026)
 
+## CHỜ KHANH DUYỆT CUỐI (trước khi lên prod) — Khanh 11/12: «Cứ làm đi, cần duyệt lại cuối cùng thì ghi lại»
+Code và staging dùng các câu/quyết định dưới đây như đang soạn; Khanh duyệt một lần trước prod.
+- Câu chữ CHƯA duyệt nguyên văn: 1–23, 25–40 (40 câu gốc trừ câu 24), 41–42 (duyệt theo đề xuất, chưa đọc nguyên văn trên màn), 44, 45, 46, 47.
+- Câu ĐÃ duyệt nguyên văn: 24 (bản bỏ Facebook), 43 «Tính lúc {08:05} sáng nay.».
+- Quyết định agent/phiên tự đặt, chưa ai hỏi Khanh: lưới giá 0,5 tr cho bảng «% khách đủ» (giá căn lệch lưới thì không sinh thẻ giá);
+  thêm 2 chỉ số dạng dài foreign_topic_pct, field_pct vào market_week; job dựng số 04:40, bù 05:30/06:30;
+  mỗi env tự đọc bản chụp Radar; màu nét biểu đồ tối (token -mark pha nền 88%/82%).
+- Khi Khanh sửa câu nào: sửa bảng câu db/market/copy.py (một nơi duy nhất) và chạy lại sinh market-copy.js.
+
 Chỉ gồm câu sẽ tới môi giới. Chữ trong {ngoặc} là số hoặc tên tự điền, ví dụ lấy từ số thật tuần 22–28/11.
 Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ câu sửa cho số nào. Ảnh minh hoạ cùng thư mục (01–18).
 
