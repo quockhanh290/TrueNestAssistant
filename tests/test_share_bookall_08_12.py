@@ -485,6 +485,14 @@ def test_one_home_link_in_the_browser_books_through_the_confirm_step(w, site, pa
     book.click()
     page.locator("#v-bk").wait_for(state="visible")
     assert page.locator("[data-bk-homes-t]").inner_text() == "Các căn sẽ xem (1/5)"
+    # M-MAUD 11/12 đêm: link 1 căn không có danh sách, nên nút quay lại ghi «‹ Chi tiết căn» và đưa về đúng trang chi tiết
+    back = page.locator("#v-bk .backbar button")
+    assert back.inner_text() == "‹ Chi tiết căn"
+    back.click()
+    page.locator("#v-can-1").wait_for(state="visible")
+    assert page.locator("#v-bk").is_hidden()
+    book.click()
+    page.locator("#v-bk").wait_for(state="visible")
     fill_and_send(page, w)
     page.locator(".bk2-sentbox").wait_for(state="visible")
     assert page.locator(".bk2-sentbox h2").inner_text() == "Đã gửi yêu cầu cho 1 căn"
@@ -545,3 +553,14 @@ def test_sent_screen_carries_the_pages_own_broker_card(w, site, page, truenest_c
         assert "0905 123 456" in card.locator(".broker-b__phone").inner_text()
         assert card.locator(".s2-rb").count() == 1
     assert page.errors == []
+
+
+def test_back_label_of_the_confirm_step_names_the_detail_only_on_a_one_home_link(w):
+    # M-MAUD 11/12 đêm: link nhiều căn vẫn «‹ Danh sách»; link 1 căn «‹ Chi tiết căn» (5 ngôn ngữ có câu)
+    import re as _re
+    one = share.render_share_page(w.link([w.home()]))[0]
+    many = share.render_share_page(w.link([w.home(), w.home()]))[0]
+    pick = lambda html: _re.search(r'id="v-bk".*?<div class="backbar"><button type="button" data-go="list">([^<]*)</button>', html, _re.S).group(1)
+    assert pick(one) == "‹ Chi tiết căn" and pick(many) == "‹ Danh sách"
+    for lang in ("vi", "en", "ko", "zh", "ru"):
+        assert share_text.text(lang, "bk_back_one").startswith("‹ ")

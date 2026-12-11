@@ -1101,13 +1101,14 @@ def _view_bar(n, lang, has_map):
             f'<span class="seg" role="group">{chips}</span></div>')
 
 
-def _confirm_view(top, lang, first, pronoun):
+def _confirm_view(top, lang, first, pronoun, one=False):
     """BOOKALL 06/06b/06c/07: the confirm step. The homes (a tick for each) come from the viewing list; one day + part of day;
     the renter's details; one send for all ticked homes. The sent screen replaces the form in place."""
     t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
     form = _booking_form(first, lang, nested=False, client_pronoun=pronoun, multi=True)
     return (f'<div class="view" id="v-bk" hidden>{top}'
-            f'<div class="backbar"><button type="button" data-go="list">{_esc(share_text.text(lang, "back"))}</button><span></span></div>'
+            f'<div class="backbar"><button type="button" data-go="list">'
+            f'{_esc(share_text.text(lang, "bk_back_one" if one else "back"))}</button><span></span></div>'   # one-home link: back = its detail
             f'<div class="s2-mh" data-bk-hide-sent><h1>{t("bk_c_h")}</h1><p class="s2-mh__sub">{t("bk_c_sub")}</p></div>'
             f'<section class="card-b card-pad" data-bk-hide-sent><h2 class="bk2-t" data-bk-homes-t>{t("bk_c_card", n=0)}</h2>'
             f'<p class="bk2-sub">{t("bk_c_hint")}</p><div data-bk-homes></div></section>'
@@ -2760,7 +2761,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             views.append(f'<div class="view" id="v-list" data-view="list" data-bk-multi data-bk-one hidden>'
                          f'{_picked_block(contact, lang, None)}<div data-bk-groups></div>'
                          f'<div class="s2-rows">{_row_card(facts[0], lang, pick=True)}</div></div>')
-            views.append(_confirm_view(top, lang, facts[0], pronoun))
+            views.append(_confirm_view(top, lang, facts[0], pronoun, one=True))
     else:
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
         heading = (selected if default_title
@@ -2975,7 +2976,7 @@ BKGROUP_CSS = """
 .bk2-li:first-child{border-top:0}
 .bk2-li input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--c-primary)}
 .bk2-li img{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:0 0 48px}
-.bk2-li .t{flex:1;min-width:0;font:var(--t-card)}
+.bk2-li .t{flex:1;min-width:0;width:auto;font:var(--t-card);color:var(--c-text)}
 .bk2-li .t small{display:block;font:var(--t-meta);color:var(--c-muted)}
 .bk2-li .t .why{display:block;color:var(--st-rented-fg);font-weight:600}
 .bk2-li .ok{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c-primary);color:var(--c-on-primary);font:700 13px/1 var(--f-num)}

@@ -185,6 +185,15 @@ def test_browser_unlimited_list_detail_book_five_per_viewing_and_sent_screen(app
         page.wait_for_function("document.querySelectorAll('[data-m-bk] [data-bk-card=pending]').length===1")
         g = page.locator("[data-m-bk] [data-bk-card=pending]")
         assert g.locator(".bk2-li").count() == 5 and g.locator("[data-g-cancel]").count() == 1
+        # M-MAUD 11/12 đêm: tên căn trong thẻ là chữ thường (app2.css «.t» tô màu nhấn + rộng 44px, không được lan vào thẻ)
+        t_color, t_width, body_color, btn_bg = page.evaluate("""() => {
+            const t = document.querySelector('[data-m-bk] .bk2-li .t'), b = document.querySelector('[data-m-bk] .bk2-li .t b');
+            const btn = document.querySelector('[data-m-bk] [data-g-cancel]');
+            return [getComputedStyle(b).color, t.getBoundingClientRect().width, getComputedStyle(document.body).color,
+                    getComputedStyle(btn).color];
+        }""")
+        assert t_color == body_color and t_color != btn_bg, (t_color, body_color, btn_bg)
+        assert t_width > 100, t_width
         assert page.locator("[data-m-bk] [data-bk-card]").count() == 1
         # chi tiết căn đã đặt: thẻ của buổi chứa căn đó, không còn 2 nút; hủy cả buổi -> thẻ biến mất, căn về lại được
         page.goto(f"{base}/m/{slug}/L7", wait_until="networkidle")
