@@ -4,7 +4,7 @@ import json
 import logging
 import re
 
-from .core import connect, _now, broker_default_city
+from .core import connect, _now, broker_default_city, reuse_connections
 from . import vntime
 from core import config
 from media import photos
@@ -142,17 +142,20 @@ def _mark_signal(column, listing_ids, broker_id, kind, now, path):
             return 0
         now = _now() if now is None else float(now)
         marks = ", ".join("?" for _ in ids)
-        with closing(connect(path)) as conn:
-            done = [r[0] for r in conn.execute(
-                f"SELECT id FROM tg_listings WHERE broker_id=? AND status='submitted' AND id IN ({marks})",
-                (broker_id, *ids)).fetchall()]
+        with reuse_connections():       # the stamp and the fan-out share this thread's connections (schema read once)
+            with closing(connect(path)) as conn:
+                done = [r[0] for r in conn.execute(
+                    f"SELECT id FROM tg_listings WHERE broker_id=? AND status='submitted' AND id IN ({marks})",
+                    (broker_id, *ids)).fetchall()]
+                if done:
+                    conn.execute(f"UPDATE tg_listings SET {column}=? WHERE broker_id=? AND status='submitted'"
+                                 f" AND id IN ({', '.join('?' for _ in done)})", (now, broker_id, *done))
+                    conn.commit()
             if not done:
                 return 0
-            conn.execute(f"UPDATE tg_listings SET {column}=? WHERE broker_id=? AND status='submitted'"
-                         f" AND id IN ({', '.join('?' for _ in done)})", (now, broker_id, *done))
-            conn.commit()
-        for lid in done:
-            availability.hook_confirmed(lid, kind, at=now, path=path)
+            cache = {}
+            for lid in done:
+                availability.hook_confirmed(lid, kind, at=now, path=path, snap_cache=cache)
         return len(done)
     except Exception:
         log.exception("availability %s signal failed for %s", column, listing_ids)
@@ -709,8 +712,10 @@ class RefreshBatch:
         finally:
             conn.close()
         from . import availability
+        cache = {}
         for listing_id, now, kind, origin_ts in pending:
-            availability.hook_confirmed(listing_id, kind, at=now, origin_ts=origin_ts, path=self.path)
+            availability.hook_confirmed(listing_id, kind, at=now, origin_ts=origin_ts, path=self.path,
+                                        snap_cache=cache)
         return [item[0] for item in pending]
 
 

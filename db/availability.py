@@ -489,7 +489,7 @@ def _labeled_same_peers(conn, listing_id, path=None):
 
 # ---- write side ---------------------------------------------------------------------------------------------------
 
-def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None):
+def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None, snap_cache=None):
     """E1 (new_post), E2 (repost), E3 (confirm): refresh the catalogue card of every peer (spec 2, 3).
     Writes only kho_group_fresh + availability_events. Returns the number of peers refreshed (0 when off)."""
     if kind not in KINDS or not enabled(path):
@@ -506,7 +506,13 @@ def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None)
             return 0
         me = listings._listing_dict(row)
         fresh = listings.fresh_ts(dict(me, confirmed_at=me.get("confirmed_at") or me.get("created_at")), path=path)
-        found = peers(conn, me["id"], path=path)
+        snap = None
+        if snap_cache is not None:      # a batch (RefreshBatch.flush): the photo-hash snapshot is read once, not per listing
+            if "snap" not in snap_cache:
+                from . import same_unit
+                snap_cache["snap"] = same_unit.Snapshot(conn)
+            snap = snap_cache["snap"]
+        found = peers(conn, me["id"], path=path, snap=snap)
         if kind in NEW_POST_KINDS and found:
             texts = {r["id"]: r["raw_text"] for r in conn.execute(
                 "SELECT id, raw_text FROM tg_listings WHERE id IN (%s)" % ",".join("?" * len(found)),
@@ -700,10 +706,10 @@ def mark_metrics(conn, now=None):
     return {"hidden": hidden, "shown_7d": shown_7d}
 
 
-def hook_confirmed(listing_id, kind, at=None, origin_ts=None, path=None):
+def hook_confirmed(listing_id, kind, at=None, origin_ts=None, path=None, snap_cache=None):
     """The call sites' wrapper: a failure is logged and never reaches the broker's flow (spec 2)."""
     try:
-        return on_confirmed(listing_id, kind, at=at, origin_ts=origin_ts, path=path)
+        return on_confirmed(listing_id, kind, at=at, origin_ts=origin_ts, path=path, snap_cache=snap_cache)
     except Exception:
         log.exception("availability hook failed for %s (%s)", listing_id, kind)
         return 0

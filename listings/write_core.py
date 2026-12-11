@@ -595,12 +595,26 @@ def _band_hour_refusal(viewing, hour, now=None):
     return None, viewing_bands.hour_ts(day, int(text[:2]))
 
 
+def _one_thread_connections(fn):
+    """AVAIL speed (11/12): a viewing answer opens ~13 short connections and each one re-reads the schema (~5 ms);
+    reuse this thread's connections for the whole call (same pool as one web request), closed again at the end."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        from db.core import reuse_connections
+        with reuse_connections():
+            return fn(*a, **kw)
+    return wrapper
+
+
 def _pair_late_event(viewing_id, viewing):
     """BOOKALL: first confirmation after 2 awake hours -> one timeline row for a TrueNest-renter pair."""
     import time as _time
     pair_events.on_confirmed_late(viewing_id, viewing.get("created_at") or _time.time(), _time.time())
 
 
+@_one_thread_connections
 def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=None):
     """Broker accepts a pending (end-client) booking: it becomes scheduled,
     counts for overlap and gets reminders from now on.
@@ -653,6 +667,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
 
 
+@_one_thread_connections
 def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
     """Move an open viewing to new_time (same time window as scheduling).
     The broker picked the time, so a pending booking becomes scheduled."""
