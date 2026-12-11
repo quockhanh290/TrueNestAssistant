@@ -26,18 +26,27 @@ JS = r"""
     return '<div class="lr-row' + (open ? ' open' : '') + '">' + ic(icon) + '<span class="lr-t">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
       '<span class="lr-n">' + n + (unit ? '<small>' + unit + '</small>' : '') + '</span></div><div class="lr-bar"><i style="width:' + w + '%"></i></div>';
   }
-  const ch = '<div class="lr-ch">' + [['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['Zalo', 2, '--brand-zalo'], ['WhatsApp', 0, '--brand-wa']]
-    .map(c => '<div><b>' + c[1] + '</b><span><i style="background:var(' + c[2] + ')"></i>' + c[0] + '</span></div>').join('') + '</div>';
+  const dot = c => '<i class="lr-dot" style="background:var(' + c + ')"></i>';
+  const chInline = [['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['Zalo', 2, '--brand-zalo'], ['WhatsApp', 0, '--brand-wa']]
+    .map(c => '<span class="lr-chi">' + dot(c[2]) + c[0] + ' <b>' + c[1] + '</b></span>').join('');
   const funnel = row('send', 'Đã gửi tới', '', '8', 'khách', 8, true) +
-    row('eye', 'Mở link xem căn', '75% số khách đã gửi', '6', 'khách', 6) +
-    row('phone', 'Bấm liên hệ bạn', '4 khách, 5 lượt bấm', '5', 'lượt', 5) + ch +
+    row('eye', 'Lượt xem', '6/8 khách đã xem', '32', 'lượt', 6) +
+    row('phone', 'Liên hệ bạn', '4 khách', '5', 'lượt', 4) + '<div class="lr-chl">' + chInline + '</div>' +
     row('calendarClock', 'Lịch xem', '', '2', '', 2) +
     row('check', 'Chốt thuê', '', '1', 'deal', 1);
+  const SRC = [['Zalo', 14, 3, '--brand-zalo'], ['Facebook', 9, 0, '--acc-blue'], ['Telegram', 5, 2, '--brand-tg'], ['WhatsApp', 2, 0, '--brand-wa'], ['Trang cá nhân', 1, 0, '--b-primary'], ['Không rõ', 1, 0, '--b-ink-3']];
+  const src = '<div class="lr-card lr-src">' + SRC.map(x => '<div class="lr-srow"><span class="l">' + dot(x[3]) + x[0] + '</span><span class="v"><b>' + x[1] + '</b> xem · ' + (x[2] ? '<b>' + x[2] + '</b> liên hệ' : 'chưa liên hệ') + '</span>' +
+    '<span class="lr-bar"><i style="width:' + Math.round(x[1] * 100 / 14) + '%;background:var(' + x[3] + ')"></i></span></div>').join('') + '</div>';
+  const TIPS = [['target', 'Khách xem qua <b>Zalo</b> liên hệ nhiều nhất: 3 trên 14 lượt xem. Gửi căn này cho khách qua Zalo trước.'],
+    ['alert', '<b>Facebook</b> mang 9 lượt xem nhưng chưa ai liên hệ. Bài đăng Facebook nên ghi rõ giá và thêm ảnh.'],
+    ['clock', '<b>2 khách</b> chưa xem link sau 3 ngày. Nhắc lại họ.']];
+  const tip = t => '<div class="lr-tip">' + ic(t[0], 18) + '<span>' + t[1] + '</span></div>';
+  const tips = '<div class="lr-card lr-tips">' + TIPS.map(tip).join('') + '</div>';
   const tn = '<div class="lr-tn">' + ic('userCheck', 18) + '<span><b>3/8 khách</b> do TrueNest giới thiệu qua bot khách thuê</span></div>';
   const seg = '<span class="lr-seg"><span>7 ngày</span><span class="on">30 ngày</span><span>Tất cả</span></span>';
-  const note = '<p class="lr-note">Link gửi nhiều căn: khách mở link được tính cho mọi căn trong link.</p>';
+  const note = '<p class="lr-note">Link gửi nhiều căn: lượt xem link được tính cho mọi căn trong link. Nguồn «Không rõ»: khách mở link mà không biết từ ứng dụng nào.</p>';
   const more = '<span class="lr-more">30 ngày qua</span>';
-  const sum = (lock) => '<div class="lr-sum">' + [['8','Đã gửi'],['6','Mở link'],['5','Liên hệ'],['2','Lịch xem'],['1','Chốt']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>';
+  const sum = (lock) => '<div class="lr-sum">' + [['8','Đã gửi'],['32','Lượt xem'],['5','Liên hệ'],['2','Lịch xem'],['1','Chốt']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>';
   const foot = '<div class="lr-foot"><span>Xem chi tiết</span>' + ic('chevron', 16) + '</div>';
 
   if (kind.startsWith('screen')) {
@@ -48,31 +57,32 @@ JS = r"""
     document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().top > 600) e.style.display = 'none'; });
     const days = [0,1,0,2,1,0,0,3,1,0,2,4,1,0,0,1,2,0,1,3,5,2,1,0,2,1,0,3,2,1];
     const mx = Math.max.apply(null, days);
-    const chart = '<div class="lr-card lr-chart"><div class="sum"><span><b>32</b>lượt mở link</span><span><b>6</b>khách mở</span><span><b>5</b>lượt liên hệ</span></div>' +
+    const chart = '<div class="lr-card lr-chart"><div class="sum"><span><b>32</b>lượt xem</span><span><b>6</b>khách xem</span><span><b>5</b>lượt liên hệ</span></div>' +
       '<div class="bars">' + days.map(d => '<i class="' + (d ? '' : 'z') + '" style="height:' + Math.max(3, Math.round(d * 100 / mx)) + '%"></i>').join('') + '</div>' +
       '<div class="ax"><span>12/11</span><span>26/11</span><span>hôm nay</span></div></div>';
     const cl = [
-      ['Sarah Nguyen', false, 'Gửi 28/11 · mở 4 lần · Zalo, Gọi', 'Đã chốt', 'won'],
-      ['Kim Min-ji', true, 'Gửi 02/12 · mở 3 lần · Telegram', 'Xem 14/12', 'vw'],
-      ['Daniel Park', false, 'Gửi 03/12 · mở 2 lần · Zalo', 'Đã liên hệ', ''],
-      ['Lê Thu Hà', true, 'Gửi 05/12 · mở 1 lần · Gọi', 'Đã liên hệ', ''],
-      ['Olivia Brown', true, 'Gửi 06/12 · mở 2 lần', 'Đã mở', ''],
-      ['Trần Quốc Bảo', false, 'Gửi 07/12 · mở 1 lần', 'Đã mở', ''],
-      ['Minh Hoàng', false, 'Gửi 08/12', 'Chưa mở', ''],
-      ['Anna Petrova', false, 'Gửi 10/12', 'Chưa mở', '']];
+      ['Sarah Nguyen', false, 'Gửi 28/11 · xem 4 lần · Zalo, Gọi', 'Đã chốt', 'won'],
+      ['Kim Min-ji', true, 'Gửi 02/12 · xem 3 lần · Telegram', 'Xem 14/12', 'vw'],
+      ['Daniel Park', false, 'Gửi 03/12 · xem 2 lần · Zalo', 'Đã liên hệ', ''],
+      ['Lê Thu Hà', true, 'Gửi 05/12 · xem 1 lần · Gọi', 'Đã liên hệ', ''],
+      ['Olivia Brown', true, 'Gửi 06/12 · xem 2 lần', 'Đã xem', ''],
+      ['Trần Quốc Bảo', false, 'Gửi 07/12 · xem 1 lần', 'Đã xem', ''],
+      ['Minh Hoàng', false, 'Gửi 08/12', 'Chưa xem', ''],
+      ['Anna Petrova', false, 'Gửi 10/12', 'Chưa xem', '']];
     const list = '<div class="lr-cl">' + cl.map(c => '<a href="#">' + UI.avatar(c[0], 40) + '<span class="b"><b>' + c[0] + (c[1] ? '<span class="lr-tnb">TrueNest</span>' : '') + '</b><small>' + c[2] + '</small></span>' +
       '<span class="r"><span class="lr-st ' + c[4] + '">' + c[3] + '</span></span>' + ic('chevron', 16) + '</a>').join('') + '</div>';
     det.innerHTML = '<div class="lr-head">' + (img ? '<img src="' + img + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(title) + '</b>' +
       '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">' + UI.esc(price) + ' /tháng</small></span></div>' +
       '<div class="lr-sec" style="margin-top:16px"><b>Hiệu quả của căn</b>' + seg + '</div><div class="lr-card">' + funnel + tn + '</div>' +
-      '<div class="lr-sec"><b>Lượt mở link theo ngày</b></div>' + chart +
+      '<div class="lr-sec"><b>Gợi ý cho bạn</b></div>' + tips + '<div class="lr-sec"><b>Nguồn lượt xem</b></div>' + src + '<div class="lr-sec"><b>Lượt xem theo ngày</b></div>' + chart +
       '<div class="lr-sec"><b>Từng khách (8)</b></div>' + list + note + '<div style="height:24px"></div>';
-    if (kind === 'screen-mid') return document.querySelector('.lr-chart').getBoundingClientRect().top + scrollY - 70;
+    if (kind === 'screen-mid') return document.querySelector('.lr-tips').getBoundingClientRect().top + scrollY - 70;
+    if (kind === 'screen-end') return document.querySelector('.lr-chart').getBoundingClientRect().top + scrollY - 70;
     return 0;
   }
   let html = '';
   if (kind === 'premium') {
-    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><a class="lr-card" href="#">' + sum() + tn + foot + '</a>';
+    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><a class="lr-card" href="#">' + sum() + tip(TIPS[0]) + tn + foot + '</a>';
   } else if (kind === 'free') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' +
       '<div class="lr-card lr-lock">' + sum(true) +
@@ -93,8 +103,9 @@ JS = r"""
 SHOTS = [("premium", "dark", "01-the-trong-chi-tiet-premium-toi"), ("premium", "light", "02-the-trong-chi-tiet-premium-sang"),
          ("free", "dark", "03-mien-phi-khoa-toi"), ("free", "light", "04-mien-phi-khoa-sang"),
          ("empty", "dark", "05-chua-gui-khach-toi"),
-         ("screen-top", "dark", "06-man-chi-tiet-bao-cao-dau-toi"), ("screen-mid", "dark", "07-man-chi-tiet-bao-cao-cuon-toi"),
-         ("screen-top", "light", "08-man-chi-tiet-bao-cao-dau-sang")]
+         ("screen-top", "dark", "06-man-bao-cao-dau-toi"), ("screen-mid", "dark", "07-man-bao-cao-goi-y-nguon-xem-toi"),
+         ("screen-end", "dark", "08-man-bao-cao-theo-ngay-tung-khach-toi"), ("screen-top", "light", "09-man-bao-cao-dau-sang"),
+         ("screen-mid", "light", "10-man-bao-cao-goi-y-nguon-xem-sang")]
 
 for old in glob.glob(os.path.join(HERE, "0*.png")):
     os.remove(old)
