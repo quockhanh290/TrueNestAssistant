@@ -637,7 +637,7 @@ G4_EXPECT = {
     "/send/review?ids=11,12&client=c1": ("Review before sending", "2 listings for 1 client", "2 listings to send", "12d", "today", "Remove", "Greeting", "Short", "Viewing reminder",
                                          "Send to", "Copy", "Edit", "Template", "This listing has no public address yet"),
     "/listings/1/post": ("Photos in the post (0)", "Where to post", "Channel", "none yet", "The listing details changed", "Regenerate post", "Preview", "Edit post",
-                         "Characters", "Lines", "Use as listing description", "Telegram group"),
+                         "Characters", "Lines", "Use as listing description", "WhatsApp", "Telegram"),
     "/listings/2/post": ("No Tiếng Việt post yet", "Tap Create post and TrueNest will write it from the listing details."),
     "/canxem": ("To review", "12 items held by the bot", "Awaiting your answer", "Photos awaiting text", "Photos awaiting a post", "Extra photos for a saved listing",
                 "Duplicate posts", "Draft listings", "Old drafts", "Cancel all", "Later · 09:30", "same as House 3 beds · Hoa Xuan", "drop Nha B?",
