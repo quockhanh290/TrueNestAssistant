@@ -50,7 +50,7 @@ APPROVED_LINES = {
     "mk2.ins.foreign.title": "Khách nước ngoài hỏi những thứ tin đăng ít ghi",
     "mk2.ins.trend.title": "Khách hỏi về {cọc} nhiều hơn",
     "mk2.ins.link": "→ Việc số {N} cho căn của bạn",
-    "mk2.mk.foot": "Nguồn: bài khách tìm nhà và tin cho thuê trong 19 nhóm Facebook Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.",
+    "mk2.mk.foot": "Nguồn: bài khách tìm nhà và tin cho thuê ở Đà Nẵng mà TrueNest theo dõi. Tỉ lệ khách tính trên bài khách đăng trong tuần.",
     "mk2.lk.chart.title": "Giá chào và khách chịu trả",
     "mk2.lk.levels": "Đặt giá này thì bao nhiêu % khách đủ ngân sách",
     "mk2.free.title": "{4} việc còn lại có trong gói Premium",
