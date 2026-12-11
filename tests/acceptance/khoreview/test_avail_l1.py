@@ -4,6 +4,7 @@ broker's own listing never changes (status, confirmed_at, logs).
 
 Out of L1 (later rounds): kho_marks / bad news (L2), ask on share (L3), implicit signals (L4); db/matching.py is not
 touched in this round (another session owns the freshness score), so ca 25 checks /s/ only."""
+import json
 import re
 import sqlite3
 import time
@@ -206,6 +207,80 @@ def test_07_admin_different_label_blocks(world, on):
                      ("ka", "kb", "different", ADMIN, time.time()))
         conn.commit()
     assert av().on_confirmed("ka", "confirm") == 0
+
+
+def _label(world, a, b, label):
+    from db import kho_review
+    with closing(sqlite3.connect(world.path)) as conn:
+        kho_review._migrate_kho_review(conn)
+        conn.execute("INSERT INTO kho_review_labels(a_id, b_id, label, labeled_by, labeled_at) VALUES (?,?,?,?,?)",
+                     (min(a, b), max(a, b), label, ADMIN, time.time()))
+        conn.commit()
+
+
+def _open_pairs(world):
+    from db import kho_review
+    with closing(sqlite3.connect(world.path)) as conn:
+        kho_review._migrate_kho_review(conn)
+        conn.row_factory = sqlite3.Row
+        return {(r["a_id"], r["b_id"]): dict(r) for r in
+                conn.execute("SELECT * FROM kho_review_pairs WHERE state='open'").fetchall()}
+
+
+def test_07b_admin_same_label_spreads_past_price_and_photos(world, on):
+    """Khanh 10/12: cặp Khanh đã chấm «cùng căn» luôn được lan, bỏ qua giá lệch và số ảnh chung (cạnh trực tiếp)."""
+    _add(world, "ka", A, PHOTOS)                                     # 12 M
+    _add(world, "kb", B, ["P1"], price_vnd=8_000_000)                # 1 shared photo, 50 % gap
+    _add(world, "kc", C, ["X1", "X2"], price_vnd=7_000_000)          # 0 shared photo
+    assert av().on_confirmed("ka", "confirm") == 0
+    _label(world, "ka", "kb", "same")
+    _label(world, "ka", "kc", "same")
+    assert av().on_confirmed("ka", "confirm") == 2
+    assert {"kb", "kc"} <= set(_group_fresh(world))
+
+
+def test_07c_same_label_still_needs_live_other_broker(world, on):
+    _add(world, "ka", A, PHOTOS)
+    _add(world, "ka2", A, ["Y1"])                                    # same broker
+    _add(world, "kr", B, ["Y2"], status="rented")                    # not live
+    _label(world, "ka", "ka2", "same")
+    _label(world, "ka", "kr", "same")
+    assert av().on_confirmed("ka", "confirm") == 0
+
+
+def test_07d_price_blocked_pair_goes_to_admin_queue_once(world, on):
+    """Khanh 10/12: cặp ≥ 3 ảnh chung nhưng giá lệch quá ngưỡng → hàng chấm cặp kho (không lan), lý do duyệt nguyên văn
+    «Chung {x} ảnh, giá lệch {y}%»."""
+    from db import kho_review
+    _add(world, "ka", A, PHOTOS)                                     # 12 M
+    _add(world, "kb", B, PHOTOS, price_vnd=9_600_000)                # 25 % gap
+    assert av().on_confirmed("ka", "confirm") == 0
+    pairs = _open_pairs(world)
+    assert list(pairs) == [("ka", "kb")]
+    assert kho_review.reason_vi(dict(pairs[("ka", "kb")], diff=json.loads(pairs[("ka", "kb")]["diff"]))) ==         "Chung 3 ảnh, giá lệch 25%"
+    av().on_confirmed("ka", "confirm")                               # twice -> still one open pair
+    assert len(_open_pairs(world)) == 1
+    kho_review.scan(world.path)                                      # the hourly scan keeps it open
+    assert ("ka", "kb") in _open_pairs(world)
+    _label(world, "ka", "kb", "same")                                # Khanh answers "same" -> next confirm spreads
+    assert av().on_confirmed("ka", "confirm") == 1 and "kb" in _group_fresh(world)
+
+
+def test_07e_queue_skips_labeled_different_and_small_overlap(world, on):
+    _add(world, "ka", A, PHOTOS)
+    _add(world, "kb", B, PHOTOS, price_vnd=9_600_000)                # 25 % gap, labeled different
+    _add(world, "kc", C, ["P1", "P2"], price_vnd=9_600_000)          # 2 photos: below the gate, no queue
+    _label(world, "ka", "kb", "different")
+    av().on_confirmed("ka", "confirm")
+    assert _open_pairs(world) == {}
+
+
+def test_07f_off_queues_nothing(world, monkeypatch):
+    monkeypatch.setenv("AVAIL_ENABLED", "0")
+    _add(world, "ka", A, PHOTOS)
+    _add(world, "kb", B, PHOTOS, price_vnd=9_600_000)
+    av().on_confirmed("ka", "confirm")
+    assert _open_pairs(world) == {}
 
 
 def test_08_no_bridging(world, on):

@@ -107,11 +107,12 @@ def _parsed(row):
 def peers(conn, listing_id, path=None, snap=None):
     """[(peer_id, shared_photos, price_gap_pct_or_None)]: the live listings of OTHER brokers that pass the gate of
     spec 1.2 with ``listing_id``. Direct edges only (spec 1.3). Banned brokers neither send nor receive (spec 7)."""
-    from . import same_home, same_unit, unit_pick
+    from . import kho_review, same_home, same_unit, unit_pick
+    labeled = _labeled_same_peers(conn, listing_id, path)
     snap = snap or same_unit.Snapshot(conn)
     me = snap.listing(conn, listing_id)
     if me is None or not me.hashes:
-        return []
+        return sorted(labeled)
     min_photos = _int("AVAIL_MIN_SHARED_PHOTOS", path)
     max_gap = float(_get("AVAIL_MAX_PRICE_GAP_PCT", path))
     brokers = set()
@@ -119,23 +120,25 @@ def peers(conn, listing_id, path=None, snap=None):
         brokers.update(tag for _, tag in snap.index.near(value))
     brokers.discard(me.broker)
     if not brokers:
-        return []
+        return sorted(labeled)
     banned = unit_pick.banned_brokers(list(brokers | {me.broker}), path)
     if me.broker in banned:
         return []
     cands = [item for item in snap.listings.values()
              if item.broker in brokers and item.broker not in banned and item.id != me.id]
     if not cands:
-        return []
+        return sorted(labeled)
     ids = [me.id] + [item.id for item in cands]
     marks = ",".join("?" * len(ids))
     rows = {r["id"]: r for r in conn.execute(
         "SELECT id, status, parsed FROM tg_listings WHERE id IN (%s)" % marks, ids).fetchall()}
     my_price = _price(_parsed(rows[me.id])) if me.id in rows else None
-    from . import kho_review
     different = {frozenset((a, b)) for a, b, label in kho_review.current_label_rows(ids, conn) if label == "different"}
     out = []
+    blocked = []
     for item in cands:
+        if item.id in labeled:
+            continue
         row = rows.get(item.id)
         if row is None or row["status"] != LIVE:
             continue
@@ -150,9 +153,38 @@ def peers(conn, listing_id, path=None, snap=None):
             continue
         gap = price_gap_pct(my_price, _price(_parsed(row)))
         if gap is not None and gap > max_gap + 1e-9:
+            blocked.append((me.id, item.id, int(verdict.score), ["gap:%d" % int(round(gap))]))
             continue
         out.append((item.id, int(verdict.score), gap))
+    if blocked and enabled(path):
+        try:
+            kho_review.offer_pairs(blocked, source="avail", path=path)
+        except Exception:
+            log.exception("availability: queueing price-blocked pairs failed for %s", listing_id)
+    out.extend(p for p in labeled.values() if p[0] not in {o[0] for o in out})
     return sorted(out)
+
+
+def _labeled_same_peers(conn, listing_id, path=None):
+    """{peer_id: (peer_id, shared, gap)}: live listings of other, unbanned brokers that Khanh labelled «same» directly
+    with ``listing_id`` (Khanh 10/12): no price or photo gate, no bridging."""
+    from . import kho_review, unit_pick
+    try:
+        mine = conn.execute("SELECT broker_id FROM tg_listings WHERE id=?", (str(listing_id),)).fetchone()
+        others = [b if a == listing_id else a for a, b, label in kho_review.current_label_rows(None, conn)
+                  if label == "same" and listing_id in (a, b)]
+        if mine is None or not others:
+            return {}
+        marks = ",".join("?" * len(others))
+        rows = conn.execute("SELECT id, broker_id, status FROM tg_listings WHERE id IN (%s)" % marks, others).fetchall()
+        rows = [r for r in rows if r["status"] == LIVE and r["broker_id"] != mine["broker_id"]]
+        banned = unit_pick.banned_brokers([mine["broker_id"]] + [r["broker_id"] for r in rows], path)
+        if mine["broker_id"] in banned:
+            return {}
+        return {r["id"]: (r["id"], 0, None) for r in rows if r["broker_id"] not in banned}
+    except Exception:
+        log.exception("availability: labelled-same lookup failed for %s", listing_id)
+        return {}
 
 
 # ---- write side ---------------------------------------------------------------------------------------------------
