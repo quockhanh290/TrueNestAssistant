@@ -758,6 +758,7 @@ def init_db(path=None):
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
         _migrate_listings_last_shared_at(conn)
+        _migrate_listings_soft_signal_at(conn)
         _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
         from . import group_status          # ADMINBROKERS round 3
@@ -1771,6 +1772,18 @@ def _migrate_listings_last_shared_at(conn):
     if "last_shared_at" not in cols:
         try:
             conn.execute("ALTER TABLE tg_listings ADD COLUMN last_shared_at REAL")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                raise
+
+
+def _migrate_listings_soft_signal_at(conn):
+    """AVAIL L4 (11/12/2026): tg_listings.soft_signal_at = a weak 'still tended' hint (price cut, moved viewing,
+    liked debrief). Always created; only written while AVAIL is on. Read through listings.fresh_ts."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "soft_signal_at" not in cols:
+        try:
+            conn.execute("ALTER TABLE tg_listings ADD COLUMN soft_signal_at REAL")
         except sqlite3.OperationalError as e:
             if "duplicate column" not in str(e).lower():
                 raise

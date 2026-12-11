@@ -636,7 +636,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=
     from db import viewing_listings
     db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time,
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
-    viewing_listings.apply_choice(viewing_id, ok_listing_ids)   # BOOKALL: per-home answer (None = all ok)
+    kept_ids = viewing_listings.apply_choice(viewing_id, ok_listing_ids)   # BOOKALL: per-home answer (None = all ok)
     viewing_listings.mark_confirmed(viewing_id)
     _pair_late_event(viewing_id, v)
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
@@ -647,6 +647,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
+    db.listings.mark_strong_signal(kept_ids, broker_id, "viewing_ok")     # AVAIL L4: accepting = the homes he kept are live
     return {"ok": True, "kind": "confirmed", "changed": True, "viewing_id": viewing_id,
             "status": "scheduled", "scheduled_at": new_time,
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
@@ -684,6 +685,8 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
+    if not was_pending:       # AVAIL L4: moving a scheduled visit = he still tends these homes (weak)
+        db.listings.mark_soft_signal(v.get("listing_ids") or [], broker_id, "viewing_moved")
     return {"ok": True, "kind": "rescheduled", "changed": True, "viewing_id": viewing_id,
             "status": "scheduled", "scheduled_at": new_time,
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
@@ -721,6 +724,7 @@ def answer_viewing_listing(broker_id, viewing_id, listing_id, ok, *, source):
                 "text_vi": "Căn này không còn trong buổi xem."}
     if ok:
         viewing_listings.set_state(viewing_id, listing_id, "ok")
+        db.listings.mark_strong_signal(listing_id, broker_id, "viewing_ok")     # AVAIL L4
         return {"ok": True, "kind": "listing_ok", "changed": True, "viewing_id": viewing_id,
                 "listing_id": listing_id, "listing_state": "ok", "viewing_status": v.get("status")}
     left = viewing_listings.drop_listing(viewing_id, listing_id, "no")

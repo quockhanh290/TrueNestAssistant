@@ -116,16 +116,60 @@ def share_fresh_days(path=None):
 
 
 def fresh_ts(row, days=None, path=None):
-    """Effective freshness for hiding and nudging stale listings (SHAREFRESH 04/12/2026):
-    max(confirmed_ts, min(last_shared_at, confirmed_ts + N days)). Ranking badges still read confirmed_ts."""
+    """Effective freshness for hiding and nudging stale listings (SHAREFRESH 04/12/2026, AVAIL L4 11/12/2026):
+    max(confirmed_ts, min(last_shared_at, confirmed_ts + N days), min(soft_signal_at, confirmed_ts + N days)).
+    Both soft signals share the one cap and do not add up. Ranking badges still read confirmed_ts."""
     base = confirmed_ts(row)
-    shared = row.get("last_shared_at")
-    if shared is None:
+    soft = [v for v in (row.get("last_shared_at"), row.get("soft_signal_at")) if v is not None]
+    if not soft:
         return base
     n = share_fresh_days(path) if days is None else days
     if n <= 0:
         return base
-    return max(base, min(shared, base + n * 86400))
+    return max([base] + [min(v, base + n * 86400) for v in soft])
+
+
+def _mark_signal(column, listing_ids, broker_id, kind, now, path):
+    """AVAIL L4: stamp the acting broker's OWN submitted listings (never another broker's), then fan out through
+    availability.on_confirmed. Off -> nothing is written. Never raises into the caller's flow."""
+    try:
+        from . import availability
+        if not availability.enabled(path):
+            return 0
+        ids = [str(i) for i in dict.fromkeys(
+            listing_ids if isinstance(listing_ids, (list, tuple, set)) else [listing_ids]) if i]
+        if not ids or broker_id is None:
+            return 0
+        now = _now() if now is None else float(now)
+        marks = ", ".join("?" for _ in ids)
+        with closing(connect(path)) as conn:
+            done = [r[0] for r in conn.execute(
+                f"SELECT id FROM tg_listings WHERE broker_id=? AND status='submitted' AND id IN ({marks})",
+                (broker_id, *ids)).fetchall()]
+            if not done:
+                return 0
+            conn.execute(f"UPDATE tg_listings SET {column}=? WHERE broker_id=? AND status='submitted'"
+                         f" AND id IN ({', '.join('?' for _ in done)})", (now, broker_id, *done))
+            conn.commit()
+        for lid in done:
+            availability.hook_confirmed(lid, kind, at=now, path=path)
+        return len(done)
+    except Exception:
+        log.exception("availability %s signal failed for %s", column, listing_ids)
+        return 0
+
+
+def mark_strong_signal(listing_id, broker_id, kind="confirm", now=None, path=None):
+    """The broker affirmed the state of his own listing (accepted a viewing, answered 'not rented'...):
+    confirmed_at=now like a 'still available' tap, no refresh log (the penalty rule keeps its meaning).
+    listing_id may be one id or a list. -> how many listings were stamped."""
+    return _mark_signal("confirmed_at", listing_id, broker_id, kind, now, path)
+
+
+def mark_soft_signal(listing_id, broker_id, kind="confirm", now=None, path=None):
+    """A hint that the broker still tends the listing (price cut, moved viewing, liked debrief): soft_signal_at=now,
+    read through fresh_ts under the SHARE_FRESH_MAX_DAYS cap. No refresh log, confirmed_at untouched."""
+    return _mark_signal("soft_signal_at", listing_id, broker_id, kind, now, path)
 
 
 def record_listings_shared(conn, broker_id, listing_ids, now):
@@ -670,6 +714,10 @@ class RefreshBatch:
         return [item[0] for item in pending]
 
 
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def update_listing_field(listing_id, field, value, changed_by="broker", path=None):
     """Update one listing field and log the edit to tg_events for audit.
 
@@ -707,7 +755,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
     watch = _watch_before(listing_id, field in ("price_vnd", "bedrooms"), path)
     with closing(connect(path)) as conn:
         row = conn.execute(
-            "SELECT parsed, raw_text, missing_fields, status FROM tg_listings"
+            "SELECT parsed, raw_text, missing_fields, status, broker_id FROM tg_listings"
             " WHERE id = ?", (listing_id,)
         ).fetchone()
         if not row:
@@ -715,6 +763,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             return False
         parsed = json.loads(row["parsed"])
         before = dict(parsed)
+        price_cut = (field == "price_vnd" and _is_number(before.get("price_vnd")) and _is_number(value)
+                     and value < before["price_vnd"])
         missing = json.loads(row["missing_fields"])
         status = row["status"]
         now = _now()
@@ -816,6 +866,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
         if field != "description":
             recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: same hook as update_listing
         _watch_after(listing_id, watch, path)
+        if price_cut:
+            mark_soft_signal(listing_id, row["broker_id"], "price_drop", path=path)   # AVAIL L4: a cut = still tended
         return True
 
 

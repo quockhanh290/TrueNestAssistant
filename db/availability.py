@@ -29,7 +29,8 @@ log = logging.getLogger(__name__)
 DAY = 86400.0
 _EPS = 1.0
 NEW_POST_KINDS = ("new_post", "repost")       # spec 2.1 applies to these (E1, E2)
-KINDS = NEW_POST_KINDS + ("confirm",)         # E3 (and later E7/E8 of L3) = "confirm"
+SIGNAL_KINDS = ("viewing_ok", "xrent_kept", "price_drop", "viewing_moved", "debrief")   # L4: not new posts (2.1)
+KINDS = NEW_POST_KINDS + ("confirm",) + SIGNAL_KINDS   # E3 (and later E7/E8 of L3) = "confirm"
 BAD_NEWS_KINDS = ("rented", "deal", "deposited", "deposit_said")
 COPY_JACCARD = 0.9                            # spec 2.1: a verbatim copy of a peer's post does not refresh that peer
 LIVE = "submitted"
