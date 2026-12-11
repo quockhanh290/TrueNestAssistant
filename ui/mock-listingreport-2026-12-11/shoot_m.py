@@ -33,8 +33,8 @@ async (args) => {
   const TIPS = [
     ['target', 'Khách từ <b>Zalo</b> liên hệ nhiều nhất: 7 trên 61 lượt mở trang. Dán link trang vào các nhóm Zalo bạn hay đăng.'],
     ['alert', '<b>Facebook</b> mang nhiều lượt mở nhất (92) nhưng chỉ 3 liên hệ. Bài Facebook nên ghi giá và khu vực cụ thể.'],
-    ['clock', '<b>4 căn</b> không ai mở 14 ngày qua. Đổi ảnh bìa hoặc cập nhật giá.']];
-  const tip = t => '<div class="lr-tip">' + ic(t[0], 18) + '<span>' + t[1] + '</span></div>';
+    ['clock', '<b>4 căn</b> không ai mở 14 ngày qua. Đổi ảnh bìa hoặc cập nhật giá.', 1]];
+  const tip = t => '<' + (t[2] ? 'a href="#"' : 'div') + ' class="lr-tip' + (t[2] ? ' lr-tipa' : '') + '">' + ic(t[0], 18) + '<span>' + t[1] + '</span>' + (t[2] ? ic('chevron', 16) : '') + '</' + (t[2] ? 'a' : 'div') + '>';
 
   if (kind.startsWith('entry')) {
     const prev = document.querySelector('.kh-prev');
@@ -79,6 +79,19 @@ async (args) => {
   const segBtns = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';
   const note = '<p class="lr-note">Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt bạn tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.</p>';
   const body = document.querySelector('[data-body]');
+  if (kind === 'list') {
+    const ROWS = [[54, 6, 2, 1], [41, 4, 1, 0], [33, 1, 1, 1], [29, 0, 0, 0], [22, 3, 1, 0], [19, 2, 0, 0], [17, 1, 1, 0], [14, 0, 0, 0], [11, 0, 0, 0], [0, 0, 0, 0]];
+    if (h1) h1.textContent = 'Hiệu quả từng căn';
+    const sub2 = document.querySelector('.v3-sub'); if (sub2) sub2.remove();
+    const sortSeg = '<div class="v3-seg" role="tablist">' + ['Lượt xem', 'Liên hệ', 'Chưa ai xem'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 0) + '">' + x + '</button>').join('') + '</div>';
+    body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">22 căn trên trang · 30 ngày qua</p>' + sortSeg + '<div style="height:12px"></div><div class="lr-cl">' +
+      ROWS.map((x, i) => { const l = withPic[i] || {};
+        return '<a href="#">' + (pic(l) ? '<img class="lr-th" src="' + pic(l) + '" alt="">' : UI.tile('home', 'blue', 40, 20)) +
+          '<span class="b"><b>' + UI.esc(l.title || ('Căn ' + (i + 1))) + '</b><small>' + (x[0] ? x[0] + ' xem · ' + x[1] + ' liên hệ' + (x[2] ? ' · ' + x[2] + ' lịch xem' : '') : 'Chưa ai xem') + '</small></span>' +
+          (x[3] ? '<span class="r"><span class="lr-st won">Đã chốt</span></span>' : '') + ic('chevron', 16) + '</a>'; }).join('') + '</div>' +
+      '<p class="lr-note">Chạm một căn để mở báo cáo của căn đó. Lượt xem gồm cả lượt mở từ trang cá nhân và từ link gửi khách.</p>';
+    return 0;
+  }
   const sub = document.querySelector('.v3-sub'); if (sub) sub.remove();
   body.innerHTML = '<p class="v3-sub" style="margin:0 0 12px">/m/demo_mg_yen · 22 căn đang hiện</p>' + segBtns + '<div style="height:12px"></div>' + tiles(6) +
     sec('Gợi ý cho bạn') + '<div class="lr-card lr-tips">' + TIPS.map(tip).join('') + '</div>' +
@@ -98,7 +111,8 @@ SHOTS = [("entry", "dark", "m01-loi-vao-trang-ca-nhan-toi"), ("entry", "light", 
          ("entry-free", "dark", "m03-loi-vao-mien-phi-toi"),
          ("screen-top", "dark", "m04-man-bao-cao-trang-dau-toi"), ("screen-mid", "dark", "m05-man-bao-cao-trang-nguon-can-toi"),
          ("screen-end", "dark", "m06-man-bao-cao-trang-kenh-hanh-vi-ngay-toi"), ("screen-top", "light", "m07-man-bao-cao-trang-dau-sang"),
-         ("screen-mid", "light", "m08-man-bao-cao-trang-nguon-can-sang")]
+         ("screen-mid", "light", "m08-man-bao-cao-trang-nguon-can-sang"),
+         ("list", "dark", "m09-hieu-qua-tung-can-toi"), ("list", "light", "m10-hieu-qua-tung-can-sang")]
 
 for old in glob.glob(os.path.join(HERE, "m0*.png")):
     os.remove(old)

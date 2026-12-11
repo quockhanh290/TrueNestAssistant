@@ -17,6 +17,12 @@ Script `shoot_m.py`, ảnh `m01`–`m08`. Số trong ảnh là số bịa.
 | m05 / m08 | Khách đến từ đâu (Facebook · Zalo · Google · Telegram · Mở trực tiếp · Không rõ: lượt mở + liên hệ); Căn được xem nhiều nhất (5 căn, chạm mở báo cáo từng căn) |
 | m06 | Liên hệ theo kênh (donut); Khách làm gì trên trang (bản đồ · lọc/tìm · so sánh · lưu căn · chia sẻ trang); Lượt mở theo ngày |
 
+| m09 / m10 | **Hiệu quả từng căn** (Khanh 11/12: «cần chi tiết thì link qua báo cáo từng căn»): mọi căn trên trang, xếp theo Lượt xem / Liên hệ / Chưa ai xem; mỗi dòng lượt xem · liên hệ · lịch xem, nhãn Đã chốt; chạm một căn mở báo cáo của căn đó |
+
+Nối sang báo cáo từng căn (không lặp chi tiết căn trên màn trang): chạm một căn ở «Căn được xem nhiều nhất» → báo cáo căn
+đó; «Tất cả 22 căn» → màn Hiệu quả từng căn (m09); gợi ý «4 căn không ai mở 14 ngày» có `›` → màn đó, lọc sẵn «Chưa ai xem».
+Báo cáo từng căn đã có nguồn «Trang cá nhân» trong «Nguồn lượt xem», nên lượt mở căn từ `/m/` và từ link gửi khách cộng chung.
+
 Đếm chạm: trang chính → chip «Trang cá nhân» (1) → «Xem báo cáo trang» (2). Đạt ≤ 2.
 
 Dữ liệu phải thêm (đọc code 11/12, xem mục «Trang cá nhân `/m/`: đang ghi gì»):
