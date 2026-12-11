@@ -419,6 +419,26 @@
     root.open(u, '_blank', 'noopener');
   }
 
+  /** NAMEBAR 11/12: tải một tệp (ảnh có dải tên) về máy. Telegram 8.0+: Telegram.WebApp.downloadFile (Telegram tự hỏi
+   *  người dùng); Telegram cũ: openLink (mở trình duyệt, nhấn giữ để lưu); ngoài Telegram: thẻ <a download>.
+   *  cb(ok): true khi đã giao cho máy tải, false khi người dùng từ chối hoặc lỗi. */
+  function downloadFile(p, name, cb) {
+    var u = absUrl(p), t = tg(), done = typeof cb === 'function' ? cb : function () {};
+    if (inTelegram()) {
+      if (since('8.0') && t.downloadFile) {
+        try { t.downloadFile({ url: u, file_name: name || 'truenest.jpg' }, function (accepted) { done(!!accepted); }); }
+        catch (e) { done(false); }
+        return;
+      }
+      openLink(u); done(true); return;
+    }
+    try {
+      var a = doc.createElement('a');
+      a.href = u; a.download = name || ''; a.rel = 'noopener'; a.style.display = 'none';
+      doc.body.appendChild(a); a.click(); doc.body.removeChild(a); done(true);
+    } catch (e2) { openLink(u); done(true); }
+  }
+
   /** FEEBLOCK: go to another screen of this same app INSIDE the webview (openLink opens the outside browser, which has no
    *  initData). Same origin only; returns false (does nothing) for any other address. Telegram keeps initData in
    *  sessionStorage, so the next page still signs in. */
@@ -476,6 +496,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);
