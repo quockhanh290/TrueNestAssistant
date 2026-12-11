@@ -235,8 +235,26 @@ atexit.register(cleanup_pregate_test_dirs)
 def _run_files(root, files, extra=()):
     def one(f):
         return f, _run_one_test(root, f, extra)
-    workers = max(1, min(len(files) or 1, 8))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    # TIER2Q 11/12 (Khanh duyet): 8 luong song song lam may 100% CPU cung tang 2;
+    # mac dinh 2 luong va xep hang chung voi tang 2 (scripts/dev/tier2_queue.py).
+    cap = max(1, int(os.environ.get("PREGATE_WORKERS", "2") or 2))
+    workers = max(1, min(len(files) or 1, cap))
+    import contextlib
+    guard = contextlib.nullcontext()
+    # Trong pytest (test cua chinh pregate, hay pregate chay ben trong tang 2) khong xep hang:
+    # ve cua tang 2 dang giu luot, cho o day la tu khoa minh.
+    if not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("TIER2_QUEUE_OFF"):
+        here = str(Path(__file__).resolve().parent)
+        try:
+            sys.path.insert(0, here)
+            import tier2_queue
+            guard = tier2_queue.slot("pregate")
+        except Exception:
+            pass
+        finally:
+            if sys.path and sys.path[0] == here:
+                sys.path.pop(0)
+    with guard, ThreadPoolExecutor(max_workers=workers) as pool:
         return dict(pool.map(one, files))
 
 
