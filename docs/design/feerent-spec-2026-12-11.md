@@ -146,6 +146,49 @@ Quản trị `pages-admin3.js`: ICON + APPLY_NOTE cho 4 khoá («Số mới áp 
 số cũ.»; công tắc: «Áp dụng sau 7 ngày; mọi môi giới phải đồng ý lại Điều khoản. Deal đã ghi giữ cách tính cũ.»).
 Câu hỏi xác nhận khi gạt công tắc đi qua `termsAsk` như các số Điều khoản. Câu Quản trị chỉ tới Khanh.
 
+## 10. FEERENT 5 — câu chữ landing, app, bot theo công tắc (Khanh duyệt nguyên văn 11/12)
+
+Nguồn câu: bảng A và B của `docs/design/feerent-cau-chu-nhap-2026-12-11.md` (Khanh duyệt nguyên văn). Không thêm,
+không bớt chữ. Luật chung:
+- Công tắc TẮT (`fee_basis() == "commission"`): mọi câu GIỮ NGUYÊN từng ký tự như hiện nay (test cũ phải xanh).
+- Công tắc BẬT: dùng câu mới. Số đọc từ Quản trị: `{rate}` = tỉ lệ, `{floor}` = sàn, `{cap}` = trần (₫, dấu chấm
+  nghìn), «không quá {max_share} tiền nhà» = `TRUENEST_FEE_MAX_SHARE`, «dưới {short} tháng» =
+  `TRUENEST_FEE_SHORT_LEASE_MONTHS`. Câu duyệt viết «25%» ở «không quá … tiền nhà» và «6 tháng»: đó là hai ô này.
+- Điều khoản của một phiên bản chờ (TERMSYNC) đọc công tắc và số của CHÍNH phiên bản đó (`numbers_for_values` /
+  `numbers_for_version`), không đọc giá trị hiện hành.
+- Câu theo từng deal (hướng dẫn trả phí A9) đọc `fee_basis` ĐÃ LƯU trên deal, không đọc công tắc hiện hành.
+
+`broker_terms.numbers()` (và `numbers_for_values`, `numbers_for_version`) trả thêm: `on_rent` (bool), `floor_text`,
+`cap_text` («1.000.000 ₫»), `max_share_text` («25%»), `short_months` (int).
+
+Danh sách chỗ (bảng A/B): A1 Điều 8 (`broker_terms.articles`), A2 `docs/legal/current/tos.vi.md` + `account/legal_docs.py`,
+A3 `plan_note_vi` + `webapp/premium_page.py`, A4 ô tick đồng ý (`webapp/broker_text.py`, `pages-terms.js`,
+`i18n-en.js`), A5 `FEETOGGLE_TEXT notice_on_vi/en`, A6 `terms_sync.change_text` cho `TRUENEST_FEE_RATE` (tham số tên
+`on_rent`, mặc định = công tắc hiện hành; `changes_text` truyền công tắc của phiên bản đích), A8 `consent.fee_notice_text`
+dòng dự phòng, A9 `account/feat_payment.payment_instructions_text`, A10 `core/hints.py` mục deals (khi bật;
+khi tắt giữ nguyên), A11–A12 landing (`landing/src/strings.json`, `landing/lib/logic.mjs`, `db/landing_public.py`
+trả thêm `fee_on_rent`, `fee_floor_vnd`, `fee_cap_vnd`, `fee_max_share_pct`, `fee_short_months`), A13 bản tiếng Anh
+của từng chỗ trên («of one month's rent»).
+B1 lỗi phiếu ghi deal (API trả `text_vi` khi `FieldError rent_price_vnd required`), B2/B3 dòng nhỏ dưới ô số tháng
+trong `pages-forms-more.js` (khi bật thay chú thích «chỉ để ghi…»), B4 bot ghi deal (`broker_clients/feat_deals.py`):
+deal khách TrueNest bị từ chối vì thiếu tiền nhà → bot trả câu B1 kèm nút web_app «Mở phiếu đầy đủ» trỏ màn ghi
+deal của mini app.
+
+Câu nguyên văn khi BẬT (số mặc định), để test so:
+- A1: «phí bằng 25% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu 1.000.000 ₫ nhưng không quá 25% tiền
+  nhà, tối đa 30.000.000 ₫. Hợp đồng dưới 6 tháng: nửa phí. Gia hạn không tính thêm.»
+- A3: «Phí khách TrueNest (25% một tháng tiền nhà) áp dụng cho mọi gói.»
+- A4: «Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 25% một tháng tiền nhà, chỉ áp dụng cho …» (phần sau
+  giữ nguyên).
+- A5: «…TrueNest bắt đầu thu phí giới thiệu khách: 25% một tháng tiền nhà cho giao dịch với khách…»
+- A6: «phí giới thiệu khách 25% → 23% một tháng tiền nhà»; en «client introduction fee 25% → 23% of one month's rent».
+- A9: «chuyển phí giới thiệu (25% một tháng tiền nhà)».
+- A10: «có phí 25% một tháng tiền nhà».
+- A11: «Bạn trả TrueNest 25% một tháng tiền nhà của căn, tối thiểu 1.000.000 ₫, tối đa 30.000.000 ₫; hợp đồng dưới 6
+  tháng chỉ một nửa.»
+- B1: «Nhập tiền nhà mỗi tháng để tính phí giới thiệu.» B2: «Hợp đồng dưới 6 tháng: phí còn một nửa. Bỏ trống = tính đủ
+  phí.»
+
 ## 8. Cờ hạ giá sau khi khách TrueNest mở căn (Khanh 11/12, lượt FEERENT 3)
 
 Khách mặc cả xuống là chuyện thật nên giá tính phí vẫn là giá niêm yết LÚC GHI DEAL. Nhưng giá bị hạ sau khi khách
