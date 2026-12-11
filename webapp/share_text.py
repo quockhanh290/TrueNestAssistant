@@ -202,6 +202,9 @@ _SLANG_TEXT = {
         "market_based_on": "Trung vị của {n} căn cùng quận, số PN, loại nhà · TrueNest phân tích",
         "market_insufficient": "Chưa đủ dữ liệu thị trường", "language_aria": "Ngôn ngữ",
         "uncertain_warning": "⚠️ Chưa xác nhận còn trống.",
+        "fresh_today": "Xác nhận còn trống hôm nay", "fresh_yday": "Xác nhận còn trống hôm qua",
+        "fresh_days": "Xác nhận còn trống {n} ngày trước", "fresh_last": "Xác nhận lần cuối {n} ngày trước",
+        "fresh_stale": "⚠️ Xác nhận lần cuối {n} ngày trước. Hỏi môi giới trước khi đi xem.",
         "homes_for": "Căn cho {name}", "broker_default": "Môi giới TrueNest",
     },
     "en": {
@@ -215,6 +218,9 @@ _SLANG_TEXT = {
         "market_based_on": "Median of {n} homes of the same district, bedrooms and type · Analyzed by TrueNest",
         "market_insufficient": "Not enough market data", "language_aria": "Language",
         "uncertain_warning": "⚠️ Availability has not been confirmed.",
+        "fresh_today": "Confirmed available today", "fresh_yday": "Confirmed available yesterday",
+        "fresh_days": "Confirmed available {n} days ago", "fresh_last": "Last confirmed {n} days ago",
+        "fresh_stale": "⚠️ Last confirmed {n} days ago. Check with the agent before visiting.",
         "homes_for": "Homes for {name}", "broker_default": "TrueNest agent",
     },
     "ko": {
@@ -226,6 +232,9 @@ _SLANG_TEXT = {
         "market_price": "가격 {label}",
         "market_insufficient": "시장 데이터가 충분하지 않습니다", "language_aria": "언어",
         "uncertain_warning": "⚠️ 공실 여부가 확인되지 않았습니다.", "homes_for": "{name}님을 위한 집",
+        "fresh_today": "오늘 공실 확인됨", "fresh_yday": "어제 공실 확인됨",
+        "fresh_days": "{n}일 전 공실 확인됨", "fresh_last": "마지막 확인 {n}일 전",
+        "fresh_stale": "⚠️ 마지막 확인 {n}일 전. 방문 전에 중개인에게 확인하세요.",
         "broker_default": "TrueNest 중개인",
     },
     "zh": {
@@ -237,6 +246,9 @@ _SLANG_TEXT = {
         "market_price": "价格{label}",
         "market_insufficient": "市场数据不足", "language_aria": "语言",
         "uncertain_warning": "⚠️ 尚未确认是否有空房。", "homes_for": "为{name}推荐的房源",
+        "fresh_today": "今天已确认有空房", "fresh_yday": "昨天已确认有空房",
+        "fresh_days": "{n}天前已确认有空房", "fresh_last": "最后确认于{n}天前",
+        "fresh_stale": "⚠️ 最后确认于{n}天前。看房前请先向经纪人确认。",
         "broker_default": "TrueNest 经纪人",
     },
     "ru": {
@@ -250,6 +262,9 @@ _SLANG_TEXT = {
         "market_based_on": "Медиана {n} {noun} того же района, числа спален и типа · Анализ TrueNest",
         "market_insufficient": "Недостаточно рыночных данных", "language_aria": "Язык",
         "uncertain_warning": "⚠️ Наличие свободного жилья не подтверждено.",
+        "fresh_today": "Наличие подтверждено сегодня", "fresh_yday": "Наличие подтверждено вчера",
+        "fresh_days": "Наличие подтверждено {n} дн. назад", "fresh_last": "Последнее подтверждение {n} дн. назад",
+        "fresh_stale": "⚠️ Последнее подтверждение {n} дн. назад. Уточните у агента перед просмотром.",
         "homes_for": "Жильё для {name}", "broker_default": "Агент TrueNest",
     },
 }

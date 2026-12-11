@@ -88,7 +88,7 @@ def _photo_urls(raw):
 def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
     """Open listings of the broker as plain dicts (never the post text, house number, building or the post phone)."""
     marks = ",".join("?" * len(OPEN))
-    sql = ("SELECT id, photos, parsed, created_at FROM tg_listings WHERE broker_id = ? AND status IN (%s)"
+    sql = ("SELECT id, photos, parsed, created_at, status, confirmed_at, updated_at, last_shared_at FROM tg_listings WHERE broker_id = ? AND status IN (%s)"
            " AND COALESCE(duplicate_of, '') = ''" % marks)
     args = [broker_id, *OPEN]
     if not include_hidden:
@@ -121,6 +121,7 @@ def _load_listings(broker_id, ids=None, include_hidden=False, path=None):
             "m2": parsed.get("area_m2") if isinstance(parsed.get("area_m2"), (int, float)) else None,
             "street": _clean_street(parsed.get("street")), "soon": bool(avail) and avail > today,
             "photos": _photo_urls(r["photos"]), "parsed": parsed,
+            "fresh": share._fresh_info(dict(r)),
         })
     return out
 
@@ -139,6 +140,15 @@ def _title(item, lang):
     # SMALLFIX: ptype studio already names the type; adding the bedroom label would print "Studio Studio".
     beds = "" if item["ptype"] == "studio" else _beds_label(item, lang)
     return " ".join(x for x in (_type_label(item["ptype"], lang), beds) if x) or _t("K14studio", lang)
+
+
+def _fresh_line(item, lang):
+    """FRESH-LABEL 11/12: the «xác nhận còn trống n ngày trước» line of a row (none when availability is off)."""
+    fr = item.get("fresh")
+    if not fr:
+        return ""
+    text, old = share.fresh_text(fr, lang)
+    return '<span class="v3-lr__fr%s">%s%s</span>' % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text))
 
 
 def _row(item, lang, slug):
@@ -167,11 +177,12 @@ def _row(item, lang, slug):
     return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
-            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span></span>'
+            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span>%s</span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
         esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
         esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), esc(label),
-        ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "", esc(price))
+        ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "",
+        _fresh_line(item, lang), esc(price))
 
 
 def _sections(page, broker_id, items, lang):
@@ -549,9 +560,9 @@ def _map_block_html(items, slug, lang):
 def _map_html(areas, items, slug, lang):
     rows = "".join(
         '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
-        '<span class="tn-row__lb">%s<span class="tn-row__sub">%s</span></span><span class="tn-row__val">%s</span>'
+        '<span class="tn-row__lb">%s</span><span class="tn-row__val">%s</span>'
         '<span class="tn-row__chev">%s</span></a>'
-        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
+        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M4", lang, n=n)), svg("chevron", 16))
         for name, n in areas)
     block = _map_block_html(items, slug, lang)
     top = block if block else '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M8", lang))
@@ -693,12 +704,21 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = tabs + list_panel + _map_html(areas, items, slug_raw.lower(), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
-    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
+    # Khanh 11/12: icon bot dung ngay truoc chu «Ember» (khong dau nut)
+    # Khanh 11/12: mot dong, chu «Chưa ưng căn nào?» ben trai, nut «Nhắn [bot] Ember» ben phai
+    nofit = ('<div class="m-nofit"><span class="m-nofit__q">%s</span><a class="tn-btn kh-nofit" href="%s">%s</a></div>'
+             % (esc(_t("K15", lang)), esc(_renter_href(page.get("slug") or slug_raw)),
+                esc(_t("K51", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
+    # Khanh 11/12: cuoi trang «Powered by (logo) TrueNest», dan ve landing
+    foot = ('<a class="m-powered" href="/gioi-thieu%s"><span>%s</span>'
+            '<img class="s2-logo s2-logo--l" src="/static/brand/truenest-mark-small.svg" alt="" width="20" height="20">'
+            '<img class="s2-logo s2-logo--d" src="/static/brand/truenest-mark-small-dark.svg" alt="" width="20" height="20">'
+            '<b>TrueNest</b></a>' % ("?lang=en" if lang == "en" else "", esc(_t("K50", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
     rating_btn, rating_sheet = _ratings_html(broker_review.public_summary(broker_id), lang)
     body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn, rating_btn) + panels + nofit + sheet
-            + saved_sheet + cmp_bar + contact_sheet + rating_sheet)
+            + saved_sheet + cmp_bar + contact_sheet + rating_sheet + foot)
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 

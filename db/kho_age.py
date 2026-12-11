@@ -103,6 +103,12 @@ def excluded_ids(conn, copies, now=None):
             out.update(_ids(raw))
     except sqlite3.OperationalError:
         pass
+    try:
+        from db import availability
+        if availability.enabled():
+            out.update(availability.open_mark_ids(conn))
+    except Exception:
+        log.exception("cannot read availability marks")
     return out
 
 
@@ -282,6 +288,11 @@ def tick(path=None, now=None):
             conn.commit()
         out["reminded"] += len(listing_ids)
     out["holds_notified"] = _notify_holds(path, now)
+    try:
+        from db import availability
+        out["availability"] = availability.tick(path=path, now=now)
+    except Exception:
+        log.exception("availability tick failed")
     return out
 
 
@@ -336,10 +347,18 @@ def dashboard(path=None, now=None):
                       "notified": h["notified_at"] is not None,
                       "rented": _broker_count(conn, _ids(h["rented_ids"])),
                       "available": _broker_count(conn, _ids(h["available_ids"]))} for h in open_holds]
-    return {"threshold_days": threshold_days(), "buckets": buckets, "waiting": waiting, "will_hide": will_hide,
+        mark_stats = availability.mark_metrics(conn, now) if availability.enabled(path) else None
+    result = {"threshold_days": threshold_days(), "buckets": buckets, "waiting": waiting, "will_hide": will_hide,
             "hidden_stale": hidden, "held_homes": len(open_holds),
             "held_30d": sum(1 for h in holds if h["created_at"] >= now - 30 * DAY),
             "holds": hold_rows, "asking": asking}
+    if mark_stats is not None:
+        from db.availability_text import text
+        result["availability_marks"] = {
+            "hidden": {"label": text("A29"), "count": mark_stats["hidden"]},
+            "shown_7d": {"label": text("A30"), "count": mark_stats["shown_7d"]},
+        }
+    return result
 
 
 def _vn_day(ts):
@@ -398,11 +417,19 @@ def hold_action(admin_id, hold_id, action, path=None, now=None):
         raise _err("bad_request", "Hành động không hợp lệ.")
     with closing(connect(path)) as conn:
         migrate(conn)
-        row = conn.execute("SELECT resolved_at FROM kho_age_holds WHERE id=?", (str(hold_id or ""),)).fetchone()
+        row = conn.execute("SELECT resolved_at, listing_ids FROM kho_age_holds WHERE id=?",
+                           (str(hold_id or ""),)).fetchone()
         if row is None:
             raise _err("not_found", "Không tìm thấy căn đang giữ này.", 404)
         if row["resolved_at"] is None:
             conn.execute("UPDATE kho_age_holds SET resolved_at=?, resolved_by=? WHERE id=?",
                          (now, admin_id, str(hold_id)))
             conn.commit()
+    if row["resolved_at"] is None:
+        try:
+            from db import availability
+            availability.lift_marks_in_ids(_ids(row["listing_ids"]), "admin_show", by=admin_id,
+                                           path=path, now=now)
+        except Exception:
+            log.exception("cannot lift availability mark for hold %s", hold_id)
     return {"ok": True, "id": str(hold_id), "action": "show"}

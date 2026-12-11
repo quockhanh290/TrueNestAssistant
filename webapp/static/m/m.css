@@ -153,3 +153,20 @@
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__l2,:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__spec{display:none}
 :root[data-list="luoi"] body[data-slug] .m-group .v3-lr__pr{font:700 18px/22px var(--f-num)}
+/* Khanh 11/12: bo loc tren tab Ban do (ban sao cua o tim + chip khu tab Danh sach) */
+.m-mapbar{margin:0 0 12px}
+/* Khanh 11/12: ban do dong chay thi chip khu da lam viec loc, bo dong tong + danh sach khu (anh tinh du phong van giu) */
+[data-map][data-live] .m-m1,[data-map][data-live] .tn-rows{display:none}
+/* Khanh 11/12: «Chưa ưng căn nào? Gửi nhu cầu» la nut dac (mo chat Ember) */
+.m-nofit{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 8px}
+.m-nofit__q{font:500 15px/20px var(--f-body);color:var(--b-ink)}
+.kh-nofit.tn-btn{flex:0 0 auto;width:auto;height:44px;margin:0 !important;padding:0 16px;text-decoration:none}
+.kh-nofit.tn-btn svg{color:currentColor}
+/* Khanh 11/12: chan trang «Powered by (logo) TrueNest» -> landing */
+.m-powered{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 24px;padding:8px;color:var(--b-ink-2);text-decoration:none;font-size:13px}
+.m-powered b{color:var(--b-ink);font-weight:700}
+.m-powered .s2-logo{width:20px;height:20px}
+.m-powered .s2-logo--d{display:none}
+:root[data-scheme="dark"] .m-powered .s2-logo--l{display:none}
+:root[data-scheme="dark"] .m-powered .s2-logo--d{display:inline}
+.m-ember{display:inline-flex;align-items:center;gap:4px}

@@ -565,6 +565,15 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
         # deal close, reminders...): open proposals show "Đã thuê" at once.
         from . import xbroker_confirm
         xbroker_confirm.on_listing_rented(listing_id, path=path)
+    try:
+        from . import availability
+        if new_status in ("rented", "deposited"):
+            availability.hook_bad_news(listing_id, "deal" if changed_by == "deal" else new_status,
+                                       path=path, at=now)
+        elif new_status == "submitted":
+            availability.hook_confirmed(listing_id, "confirm", at=now, path=path)
+    except Exception:
+        log.exception("availability status hook failed for %s", listing_id)
     return True
 
 

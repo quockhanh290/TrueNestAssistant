@@ -63,6 +63,18 @@ def test_grace_days_overdue_and_payable_agree(monkeypatch):
             == deals.payable_fees(1, now=now)["oldest_overdue_days"] == 7)
 
 
+def test_debt_sentences_use_live_grace_days():
+    """DEBTDAYS (Khanh 11/12): the debt sentences sent to a broker say the live grace days, 7 by default."""
+    from account import debt_text
+    from db import listing_rules
+    debt = {"count": 2, "total_vnd": 3_000_000, "oldest_overdue_days": 9}
+    assert "khoản phí quá 7 ngày, tổng" in debt_text.c1_text(1, debt)
+    assert "còn phí quá 7 ngày chưa thanh toán" in listing_rules.listing_status_refusal_text("debt_overdue", 1)
+    settings.set("DEBT_GRACE_DAYS", 10, ADMIN, source="webapp")
+    assert "khoản phí quá 10 ngày, tổng" in debt_text.c1_text(1, debt)
+    assert "còn phí quá 10 ngày chưa thanh toán" in listing_rules.listing_status_refusal_text("debt_overdue", 1)
+
+
 def test_ops_fee_alert_first_mark_follows_grace(monkeypatch):
     import db
     from account import ops_signals_money as osm
