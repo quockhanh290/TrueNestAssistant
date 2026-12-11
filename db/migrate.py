@@ -23,6 +23,17 @@ from . import renter
 KEEP_BACKUPS = 10
 
 
+def migrate_market_card_log(conn):
+    """Tạo nhật ký thẻ thị trường; gọi lặp lại an toàn."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS market_card_log ("
+        "broker_id INTEGER NOT NULL, data_day TEXT NOT NULL, kind TEXT NOT NULL, "
+        "listing_id TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL, "
+        "shown_at INTEGER NOT NULL, opened_at INTEGER, "
+        "PRIMARY KEY (broker_id, data_day, kind, listing_id, channel))"
+    )
+
+
 def scan_types(conn):
     """[(table, column, n_bad)] for type-checked columns holding values that
     are not real/integer/null."""
@@ -72,6 +83,8 @@ def main(path=None):
     print(f"reconsent queued: {consent.detect_version_change(path=path)}")   # RECONSENT 06/12
     conn = sqlite3.connect(path)
     try:
+        migrate_market_card_log(conn)
+        conn.commit()
         bad = scan_types(conn)
         n_trig = conn.execute("SELECT COUNT(*) FROM sqlite_master"
                               " WHERE type='trigger'").fetchone()[0]
