@@ -133,3 +133,13 @@
 .lr-oc .hero .t{white-space:nowrap}
 .lr-oa.lr-lock>div:not(:first-child) b{filter:blur(7px);opacity:.5;user-select:none}
 .lr-oa + .lr-card{margin-top:12px}
+.lr-oa.lr-lock>div:not(:first-child) b{filter:none;opacity:1}
+.lr-oa.lr-lock>div.lk b{filter:blur(7px);opacity:.5;user-select:none}
+.lr-dn{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;padding:8px 0}
+.lr-donut{width:120px;height:120px}
+.lr-donut .n{font:700 26px var(--f-num);fill:var(--b-ink)}
+.lr-donut .u{font:400 12px var(--f-body);fill:var(--b-ink-3)}
+.lr-dn .lg>div{display:flex;align-items:center;gap:8px;min-height:30px;font:500 15px/20px var(--f-body);color:var(--b-ink)}
+.lr-dn .lg>div+div{border-top:1px solid var(--b-line)}
+.lr-dn .lg span{flex:1}
+.lr-dn .lg b{font:600 16px/20px var(--f-num);font-variant-numeric:tabular-nums}

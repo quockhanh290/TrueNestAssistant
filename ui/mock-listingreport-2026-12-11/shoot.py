@@ -50,9 +50,18 @@ JS = r"""
     { icon: 'calendar', acc: 'teal', label: 'Lịch xem', value: '2', hint: '1 buổi sắp tới' },
     { icon: 'check', acc: 'green', label: 'Chốt thuê', value: '1', hint: 'deal' },
     { icon: 'userCheck', acc: 'red', label: 'Từ TrueNest', value: '3', hint: 'trên 8 khách đã gửi' }];
-  const tiles = lock => '<div class="lr-oa' + (lock ? ' lr-lock' : '') + '">' + TILES.map(t => '<div><span class="h">' + UI.tile(t.icon, t.acc, 22, 13) + '<span>' + (t.label === 'Từ TrueNest' ? 'TrueNest' : t.label) + '</span></span><b>' + t.value + '</b></div>').join('') + '</div>';
+  const tiles = lock => '<div class="lr-oa' + (lock ? ' lr-lock' : '') + '">' + TILES.map((t, i) => '<div' + (lock && i > 2 ? ' class="lk"' : '') + '><span class="h">' + UI.tile(t.icon, t.acc, 22, 13) + '<span>' + (t.label === 'Từ TrueNest' ? 'TrueNest' : t.label) + '</span></span><b>' + t.value + '</b></div>').join('') + '</div>';
   const CH = [['Zalo', 2, '--brand-zalo'], ['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['WhatsApp', 0, '--brand-wa']];
-  const chCard = '<div class="lr-card lr-chk">' + CH.map(c => '<div class="lr-ck"><span class="l">' + dot(c[2]) + c[0] + '</span><span class="lr-bar"><i style="width:' + Math.round(c[1] * 100 / 2) + '%;background:var(' + c[2] + ')"></i></span><b>' + c[1] + '</b></div>').join('') + '</div>';
+  const donut = () => {
+    const tot = CH.reduce((x, c) => x + c[1], 0), R = 46, W = 16, C = 2 * Math.PI * R, gap = 3;
+    let off = 0, segs = '';
+    CH.filter(c => c[1]).forEach(c => { const len = C * c[1] / tot - gap;
+      segs += '<circle r="' + R + '" cx="60" cy="60" fill="none" stroke="var(' + c[2] + ')" stroke-width="' + W + '" stroke-dasharray="' + len.toFixed(1) + ' ' + (C - len).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '"><title>' + c[0] + ': ' + c[1] + ' lượt</title></circle>';
+      off += C * c[1] / tot; });
+    return '<svg class="lr-donut" viewBox="0 0 120 120" role="img" aria-label="Liên hệ theo kênh"><g transform="rotate(-90 60 60)">' + segs + '</g>' +
+      '<text x="60" y="58" text-anchor="middle" class="n">' + tot + '</text><text x="60" y="76" text-anchor="middle" class="u">lượt</text></svg>';
+  };
+  const chCard = '<div class="lr-card lr-chk"><div class="lr-dn">' + donut() + '<div class="lg">' + CH.map(c => '<div>' + dot(c[2]) + '<span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('') + '</div></div></div>';
   const segBtns = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';
   const tn = '<div class="lr-tn">' + ic('userCheck', 18) + '<span><b>3/8 khách</b> do TrueNest giới thiệu qua bot khách thuê</span></div>';
   const seg = '<span class="lr-seg"><span>7 ngày</span><span class="on">30 ngày</span><span>Tất cả</span></span>';
@@ -123,7 +132,7 @@ JS = r"""
   } else if (kind === 'free') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' + tiles(true) +
       '<div class="lr-card"><div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
-      '<p>Xem bao nhiêu lượt xem, khách bấm gọi, Telegram, Zalo, WhatsApp, đặt lịch xem và chốt thuê từ căn này.</p>' +
+      '<p>Xem lịch xem, chốt thuê, khách TrueNest giới thiệu, liên hệ theo kênh và nguồn lượt xem của căn này.</p>' +
       '<button type="button" class="lr-btn">Xem gói Premium</button></div></div>';
   } else if (kind === 'empty') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><div class="lr-card"><div class="lr-empty"><b>Chưa gửi căn này cho khách nào</b>' +

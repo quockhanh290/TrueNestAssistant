@@ -6,6 +6,29 @@ Mọi con số trong ảnh là số bịa cho mẫu. Chụp lại: xem đầu `s
 Lượt 2 (Khanh 11/12: thẻ bị hẹp, muốn bấm vào xem chi tiết hơn, thay hẳn mục «Hoạt động»): gộp A + B.
 Thẻ tóm tắt đứng đúng chỗ mục «Hoạt động» cũ trong chi tiết căn; bấm vào mở màn chi tiết báo cáo.
 
+**Khanh quyết 11/12 (lượt 6):**
+- Liên hệ theo kênh = biểu đồ vành (donut) + chú thích mỗi kênh một dòng (tên + số), giữa vành ghi tổng lượt.
+  Màu: Zalo `--brand-zalo`, Telegram `--brand-tg`, WhatsApp `--brand-wa`, Gọi `--b-primary`. Bộ kiểm màu (dataviz
+  validate_palette, mọi cặp): sáng — mù màu ĐẠT (ΔE thấp nhất 14,2), mắt thường ĐẠT (16,1), tương phản Telegram 2,89 và
+  WhatsApp 1,9 dưới 3:1 nên bắt buộc chú thích có chữ + số (đã có); tối — Zalo/Gọi/WhatsApp ΔE 8,0 (sát ngưỡng, được vì
+  có chú thích), WhatsApp sáng hơn dải một chút. **Lưu ý cho đặc tả:** Gọi không được dùng `--b-primary`, vì ở bộ màu
+  `clm` màu chính gần đen (độ đậm màu 0,002, trượt kiểm); cần một token cố định riêng cho Gọi trong `tokens.css`.
+- Bản Miễn phí hiện số 3 ô (Đã gửi, Lượt xem, Liên hệ), che 3 ô (Lịch xem, Chốt thuê, TrueNest) + liên hệ theo kênh,
+  nguồn lượt xem, gợi ý, từng khách.
+- Link không gắn khách (Sao chép link, @bot): không cộng vào số khách, nhưng vẫn ghi đủ lượt xem, nguồn, liên hệ theo kênh,
+  lịch xem.
+- Danh sách từng khách hiện đủ khách, kể cả khách TrueNest giới thiệu (thay luật phễu H7 8.1 cho màn này).
+- Link nhiều căn: không ghi chú «tính cho mọi căn». Khách mở căn nào thì tính căn đó: thêm sự kiện mở từng căn trong
+  trang `/s/` nhiều căn (hiện chỉ ghi lượt mở cả link).
+- Khoảng mặc định 30 ngày.
+- Khanh hỏi thêm: làm báo cáo tương tự cho cả trang cá nhân `/m/` — xem mục dưới.
+
+### Trang cá nhân `/m/`: đang ghi gì (đọc code 11/12)
+- Đã ghi: mở chi tiết một căn trên `/m/` (`funnel_opens` nguồn `m`, có mã căn; `broker_page_views` theo ngày theo căn);
+  bấm liên hệ và đặt lịch trên căn đó (đi qua mã chia sẻ riêng của căn, có mã căn).
+- Chưa ghi: lượt mở chính trang danh sách `/m/<tên>` (chưa có bộ đếm nào), nguồn (Facebook / Zalo...), khách xem tab
+  bản đồ, lọc, so sánh, lưu căn.
+
 **Khanh chọn phương án A 11/12:** bảng tóm tắt là lưới 3 cột × 2 hàng, mỗi ô icon màu + nhãn + số (cao 156 px), không
 dòng phụ, không biểu đồ; ô thứ sáu ghi «TrueNest». Áp cho thẻ trong chi tiết căn (ảnh 01/02), bản Miễn phí (03/04: chỉ ô
 Đã gửi hiện số, 5 ô kia mờ số) và đầu màn chi tiết (06/09). Các dòng phụ của lượt 4 («6/8 khách đã xem»...) bỏ khỏi ô.
