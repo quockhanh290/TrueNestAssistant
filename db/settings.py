@@ -287,6 +287,13 @@ REGISTRY.update({
                                 _gg.TEXTS["SET_LINK_HELP"]["vi"], max_len=200),
 })
 
+# FBSHARE 11/12: share button of the post screen sends the named photos as files (share sheet) and a photo + caption
+# to Telegram chats (PreparedInlineMessage). Off by default: "" = nobody, "all" = every broker, else Telegram ids.
+REGISTRY.update({
+    "POSTSHARE_BROKERS": _s("text", "", "broker", "Chia sẻ bài đăng kèm ảnh",
+                            "Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy.", max_len=300),
+})
+
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
 
 # ADMINMENU (Khanh 04/12): the admin menu of the mini app has 13 groups (db/settings.py is the one place that says which

@@ -755,6 +755,9 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/description/confirm",
           lambda r: api.confirm_listing_description(
               r.broker, r.p["listing"], r.body), idempotent=True),
+    Route("POST", "/api/listing/{listing}/post-share-prepared",   # FBSHARE 11/12: saved post -> Telegram chats
+          lambda r: api.prepare_post_share(r.broker, r.p["listing"], (r.body or {}).get("lang") or "vi", BOT_TOKEN),
+          idempotent=True),
     Route("GET", "/api/listing/{listing}/named-photos",          # NAMEBAR 11/12: signed URLs of the named photos
           lambda r: api.get_named_photos(r.broker, r.p["listing"], BOT_TOKEN)),
     Route("DELETE", "/api/listing/{listing}/photo/{entry}",
@@ -1103,6 +1106,21 @@ def _bill_waiting(debt):
     """True when every overdue fee already has a bill waiting for review (a rejection clears bill_sent_at)."""
     rows = [db.get_deal(i) for i in debt.get("deal_ids") or []]
     return bool(rows) and all(r and r.get("bill_sent_at") is not None for r in rows)
+
+
+SHARE_WIDTH, SHARE_QUALITY = 1280, 80
+
+
+def share_jpeg(im):
+    """FBSHARE 11/12 (Khanh: anh nhe de tai nhanh): the named photo scaled to 1280 px wide (bar and text scale with it,
+    same proportion as the 1600 px download), JPEG q80 progressive. Facebook/Zalo recompress anyway."""
+    from PIL import Image
+    import io as _io
+    if im.width > SHARE_WIDTH:
+        im = im.resize((SHARE_WIDTH, max(1, round(im.height * SHARE_WIDTH / im.width))), Image.LANCZOS)
+    buf = _io.BytesIO()
+    im.save(buf, "JPEG", quality=SHARE_QUALITY, optimize=True, progressive=True)
+    return buf.getvalue()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1686,6 +1704,24 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, jpeg, "image/jpeg", {"Cache-Control": "private, max-age=1800",
                                                     "Content-Disposition": f'attachment; filename="{name}"'})
 
+    def _share_photo(self, value):
+        """FBSHARE 11/12: the same signed named photo for the share sheet / Telegram prepared message, NOT counted as a
+        download (namebar_downloads stays the broker's own taps). Same signature, same checks as _named_photo."""
+        from webapp import photo_namebar
+        payload, reason = photo_namebar.verify(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404, {"error": reason})
+        data, name = photo_namebar.photo_for(payload, BOT_TOKEN)
+        if data is None:
+            return self._json(502 if name == "photo_unavailable" else 404, {"error": name})
+        try:
+            jpeg = share_jpeg(photo_namebar.render(photo_namebar.open_photo(data), photo_namebar.card_info(payload["u"])))
+        except Exception:
+            log.exception("share photo render failed")
+            return self._json(502, {"error": "photo_unavailable"})
+        return self._send(200, jpeg, "image/jpeg", {"Cache-Control": "private, max-age=1800",
+                                                    "Content-Disposition": f'inline; filename="{name}"'})
+
     def _kho_tgphoto(self, value):
         """Serve one Telegram-only photo on the admin kho review pages (short-lived signed token, KHOREVIEW2)."""
         from db import kho_review
@@ -1872,6 +1908,9 @@ class Handler(BaseHTTPRequestHandler):
             prefix = "/api/namedphoto/"
             if path.startswith(prefix):
                 return self._named_photo(path[len(prefix):])
+            prefix = "/api/sharephoto/"
+            if path.startswith(prefix):
+                return self._share_photo(path[len(prefix):])
             prefix = "/api/admin/khophoto/"
             if path.startswith(prefix):
                 return self._kho_tgphoto(path[len(prefix):])
