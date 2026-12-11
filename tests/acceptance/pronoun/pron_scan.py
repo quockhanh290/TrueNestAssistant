@@ -114,6 +114,11 @@ RENTER_SITES = {
     # SMALLFIX 05/12: CONSENT_EN keys are the Vietnamese source sentences (approved verbatim 04/12) that look up the en text;
     # the en values carry no address. The vi text itself is account/consent_text.py, not changed here.
     ("webapp/broker_text.py", "<module:CONSENT_EN>"): "vi lookup keys of the approved consent sentences; en values have no address",
+    # BROKER-EN 11/12
+    ("webapp/broker_text.py", "<module:EN>"): "vi lookup keys of the approved BROKER-EN sentences (mini app English); en values have no address",
+    ("webapp/broker_text.py", "<module:L2_EN>"): "vi lookup keys of the approved BROKER-EN sentences (mini app English); en values have no address",
+    ("webapp/broker_text.py", "<module:L2B_EN>"): "vi lookup keys of the approved BROKER-EN sentences (mini app English); en values have no address",
+    ("webapp/broker_text.py", "<module:L2C_EN>"): "vi lookup keys of the approved BROKER-EN sentences (mini app English); en values have no address",
     # SEC9 filter keyword sets (Khanh approved 15/11): word lists the filter matches
     # against, not sentences sent to anyone; scripts/dev/pron_check.py exempts the same two
     ("db/descsrc.py", "<module:_HUMAN_NAME>"): "SEC9 filter keyword list, not a sentence",
