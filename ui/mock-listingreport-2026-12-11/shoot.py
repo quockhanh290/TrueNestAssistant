@@ -1,13 +1,13 @@
-"""LISTINGREPORT 11/12 mau: chup man chi tiet can THAT (webapp demo cuc bo, DB demo bia) roi chen the bao cao.
+"""LISTINGREPORT 11/12 mau (luot 2): chup man chi tiet can THAT (webapp demo cuc bo, DB demo bia) roi chen bao cao.
 
 Chay (PowerShell, trong worktree):
     python scripts/dev/seed_demo.py --db .coord/listingreport-2026-12-11/demo.db
-    (tat GROUPGATE_ENABLED trong DB demo do), roi:
+    (dat GROUPGATE_ENABLED=false trong bang settings cua DB demo do), roi:
     $env:BOT_DB_PATH=...demo.db; $env:WEBAPP_DEV="1"; $env:WEBAPP_PORT="8093"; python webapp/server.py
     python ui/mock-listingreport-2026-12-11/shoot.py
-So lieu trong the la so BIA cho mau, khong phai so do.
+So lieu trong anh la so BIA cho mau, khong phai so do. In ra be ngang the de so voi nhom dong.
 """
-import os
+import glob, os
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ JS = r"""
 (args) => {
   const [kind, css] = args;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  const I = window.TrueNestUI.ICON, esc = window.TrueNestUI.esc;
+  const UI = window.TrueNestUI, I = UI.ICON;
   const ic = (n, s) => (I[n] ? I[n](s || 20) : '');
   const MAX = 8;
   function row(icon, t, sub, n, unit, val, open) {
@@ -28,7 +28,7 @@ JS = r"""
   }
   const ch = '<div class="lr-ch">' + [['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['Zalo', 2, '--brand-zalo'], ['WhatsApp', 0, '--brand-wa']]
     .map(c => '<div><b>' + c[1] + '</b><span><i style="background:var(' + c[2] + ')"></i>' + c[0] + '</span></div>').join('') + '</div>';
-  const rowsFull = row('send', 'Đã gửi tới', '', '8', 'khách', 8, true) +
+  const funnel = row('send', 'Đã gửi tới', '', '8', 'khách', 8, true) +
     row('eye', 'Mở link xem căn', '75% số khách đã gửi', '6', 'khách', 6) +
     row('phone', 'Bấm liên hệ bạn', '4 khách, 5 lượt bấm', '5', 'lượt', 5) + ch +
     row('calendarClock', 'Lịch xem', '', '2', '', 2) +
@@ -36,51 +36,68 @@ JS = r"""
   const tn = '<div class="lr-tn">' + ic('userCheck', 18) + '<span><b>3/8 khách</b> do TrueNest giới thiệu qua bot khách thuê</span></div>';
   const seg = '<span class="lr-seg"><span>7 ngày</span><span class="on">30 ngày</span><span>Tất cả</span></span>';
   const note = '<p class="lr-note">Link gửi nhiều căn: khách mở link được tính cho mọi căn trong link.</p>';
+  const more = '<span class="lr-more">30 ngày qua</span>';
+  const sum = (lock) => '<div class="lr-sum">' + [['8','Đã gửi'],['6','Mở link'],['5','Liên hệ'],['2','Lịch xem'],['1','Chốt']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>';
+  const foot = '<div class="lr-foot"><span>Xem chi tiết</span>' + ic('chevron', 16) + '</div>';
+
+  if (kind.startsWith('screen')) {
+    const det = document.querySelector('.tn-detail');
+    const img = (det.querySelector('.tn-hero img, img') || {}).src || '';
+    const title = (det.querySelector('.tn-dn') || {}).textContent || '';
+    const price = (det.querySelector('.tn-dp .tn-num') || {}).textContent || '';
+    document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().top > 600) e.style.display = 'none'; });
+    const days = [0,1,0,2,1,0,0,3,1,0,2,4,1,0,0,1,2,0,1,3,5,2,1,0,2,1,0,3,2,1];
+    const mx = Math.max.apply(null, days);
+    const chart = '<div class="lr-card lr-chart"><div class="sum"><span><b>32</b>lượt mở link</span><span><b>6</b>khách mở</span><span><b>5</b>lượt liên hệ</span></div>' +
+      '<div class="bars">' + days.map(d => '<i class="' + (d ? '' : 'z') + '" style="height:' + Math.max(3, Math.round(d * 100 / mx)) + '%"></i>').join('') + '</div>' +
+      '<div class="ax"><span>12/11</span><span>26/11</span><span>hôm nay</span></div></div>';
+    const cl = [
+      ['Sarah Nguyen', false, 'Gửi 28/11 · mở 4 lần · Zalo, Gọi', 'Đã chốt', 'won'],
+      ['Kim Min-ji', true, 'Gửi 02/12 · mở 3 lần · Telegram', 'Xem 14/12', 'vw'],
+      ['Daniel Park', false, 'Gửi 03/12 · mở 2 lần · Zalo', 'Đã liên hệ', ''],
+      ['Lê Thu Hà', true, 'Gửi 05/12 · mở 1 lần · Gọi', 'Đã liên hệ', ''],
+      ['Olivia Brown', true, 'Gửi 06/12 · mở 2 lần', 'Đã mở', ''],
+      ['Trần Quốc Bảo', false, 'Gửi 07/12 · mở 1 lần', 'Đã mở', ''],
+      ['Minh Hoàng', false, 'Gửi 08/12', 'Chưa mở', ''],
+      ['Anna Petrova', false, 'Gửi 10/12', 'Chưa mở', '']];
+    const list = '<div class="lr-cl">' + cl.map(c => '<a href="#">' + UI.avatar(c[0], 40) + '<span class="b"><b>' + c[0] + (c[1] ? '<span class="lr-tnb">TrueNest</span>' : '') + '</b><small>' + c[2] + '</small></span>' +
+      '<span class="r"><span class="lr-st ' + c[4] + '">' + c[3] + '</span></span>' + ic('chevron', 16) + '</a>').join('') + '</div>';
+    det.innerHTML = '<div class="lr-head">' + (img ? '<img src="' + img + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(title) + '</b>' +
+      '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">' + UI.esc(price) + ' /tháng</small></span></div>' +
+      '<div class="lr-sec" style="margin-top:16px"><b>Hiệu quả của căn</b>' + seg + '</div><div class="lr-card">' + funnel + tn + '</div>' +
+      '<div class="lr-sec"><b>Lượt mở link theo ngày</b></div>' + chart +
+      '<div class="lr-sec"><b>Từng khách (8)</b></div>' + list + note + '<div style="height:24px"></div>';
+    if (kind === 'screen-mid') return document.querySelector('.lr-chart').getBoundingClientRect().top + scrollY - 70;
+    return 0;
+  }
   let html = '';
   if (kind === 'premium') {
-    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + seg + '</div><div class="lr-card">' + rowsFull + tn + '</div>' + note;
+    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><a class="lr-card" href="#">' + sum() + tn + foot + '</a>';
   } else if (kind === 'free') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' +
-      '<div class="lr-card lr-lock">' + row('send', 'Đã gửi tới', '', '8', 'khách', 8, true) + row('eye', 'Mở link xem căn', '', '6', 'khách', 6) + row('phone', 'Bấm liên hệ bạn', '', '5', 'lượt', 5) + row('calendarClock', 'Lịch xem', '', '2', '', 2) + row('check', 'Chốt thuê', '', '1', 'deal', 1) + '<div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
+      '<div class="lr-card lr-lock">' + sum(true) +
+      '<div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
       '<p>Xem bao nhiêu khách mở link, bấm gọi, Telegram, Zalo, WhatsApp, đặt lịch xem và chốt thuê từ căn này.</p>' +
       '<button type="button" class="lr-btn">Xem gói Premium</button></div></div>';
   } else if (kind === 'empty') {
-    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + seg + '</div><div class="lr-card"><div class="lr-empty"><b>Chưa gửi căn này cho khách nào</b>' +
+    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><div class="lr-card"><div class="lr-empty"><b>Chưa gửi căn này cho khách nào</b>' +
       'Gửi căn cho khách hợp để xem ai mở link, ai liên hệ bạn.</div></div>';
-  }
-  if (kind === 'b-row' || kind === 'b-screen') {
-    const work = document.querySelector('.tn-detail-work');
-    const r = '<a class="tn-r" href="#">' + ic('chart', 22) + '<span class="tn-r__t"><b>Hiệu quả của căn</b><small>8 khách · 6 mở link · 1 deal</small></span>' + ic('chevron', 16) + '</a>';
-    work.insertAdjacentHTML('afterbegin', r);
-    const act = document.querySelector('[data-act-sec]'); if (act) act.hidden = true;
-    document.querySelectorAll('.tn-activity').forEach(e => e.remove());
-    if (kind === 'b-screen') {
-      const det = document.querySelector('.tn-detail');
-      const cl = [['Sarah Nguyen', 'Mở 3 lần · Zalo · Lịch xem 14/12', 'hôm nay'], ['Daniel Park', 'Mở 1 lần · Gọi', '2 ngày'], ['Linh Trần', 'Mở 2 lần · chưa liên hệ', '3 ngày'], ['Minh Hoàng', 'Chưa mở link', '5 ngày']];
-      det.innerHTML = '<div class="lr-head"><h1>Hiệu quả của căn</h1><p>2PN Mỹ Khê · 14 triệu/tháng</p></div>' +
-        '<div class="lr-sec" style="margin-top:14px"><b>30 ngày qua</b>' + seg + '</div><div class="lr-card">' + rowsFull + tn + '</div>' +
-        '<div class="lr-sec"><b>Khách của bạn đã nhận căn</b></div><div class="lr-cl">' +
-        cl.map(c => '<a href="#">' + window.TrueNestUI.avatar(c[0], 40) + '<span class="b"><b>' + c[0] + '</b><small>' + c[1] + '</small></span><span class="d">' + c[2] + '</span></a>').join('') + '</div>' + note +
-        '<div style="height:24px"></div>';
-      document.querySelectorAll('body *').forEach(e => { const cs = getComputedStyle(e); if (cs.position === 'fixed' && e.getBoundingClientRect().top > 600) e.style.display = 'none'; });
-      window.scrollTo(0, 0);
-      return 0;
-    }
-    return work.getBoundingClientRect().top + scrollY - 260;
   }
   const act = document.querySelector('[data-act-sec]');
   document.querySelectorAll('.tn-activity').forEach(e => e.remove());
   act.insertAdjacentHTML('beforebegin', html); act.remove();
-  const sec = document.querySelector('.lr-sec');
-  return sec.getBoundingClientRect().top + scrollY - 120;
+  return document.querySelector('.lr-sec').getBoundingClientRect().top + scrollY - 150;
 }
 """
 
-SHOTS = [("premium", "dark", "01-A-trong-chi-tiet-premium-toi"), ("premium", "light", "02-A-trong-chi-tiet-premium-sang"),
-         ("free", "dark", "03-A-mien-phi-khoa-toi"), ("free", "light", "04-A-mien-phi-khoa-sang"),
-         ("empty", "dark", "05-A-chua-gui-khach-toi"),
-         ("b-row", "dark", "06-B-dong-trong-chi-tiet-toi"), ("b-screen", "dark", "07-B-man-rieng-toi")]
+SHOTS = [("premium", "dark", "01-the-trong-chi-tiet-premium-toi"), ("premium", "light", "02-the-trong-chi-tiet-premium-sang"),
+         ("free", "dark", "03-mien-phi-khoa-toi"), ("free", "light", "04-mien-phi-khoa-sang"),
+         ("empty", "dark", "05-chua-gui-khach-toi"),
+         ("screen-top", "dark", "06-man-chi-tiet-bao-cao-dau-toi"), ("screen-mid", "dark", "07-man-chi-tiet-bao-cao-cuon-toi"),
+         ("screen-top", "light", "08-man-chi-tiet-bao-cao-dau-sang")]
 
+for old in glob.glob(os.path.join(HERE, "0*.png")):
+    os.remove(old)
 with sync_playwright() as pw:
     br = pw.chromium.launch()
     for kind, scheme, name in SHOTS:
@@ -91,8 +108,9 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(1200)
         y = pg.evaluate(JS, [kind, CSS])
         pg.evaluate("y => window.scrollTo(0, y)", max(0, y))
-        pg.wait_for_timeout(400)
+        pg.wait_for_timeout(500)
         pg.screenshot(path=os.path.join(HERE, name + ".png"))
-        print("shot", name, scheme, pg.evaluate("document.documentElement.getAttribute('data-scheme')"))
+        w = pg.evaluate("() => [...document.querySelectorAll('.lr-card,.lr-cl,.tn-detail-work,.tn-tagbox')].slice(0,3).map(e => e.className.split(' ')[0] + ':' + Math.round(e.getBoundingClientRect().left) + '+' + Math.round(e.getBoundingClientRect().width))")
+        print("shot", name, w)
         ctx.close()
     br.close()
