@@ -6,7 +6,7 @@ Mỗi kết luận gắn một trong ba nhãn: **[đã xác minh]** (đã đo, c
 
 ## 1. Tóm tắt trong 10 dòng
 
-1. **[đã xác minh]** Có 1.582 bài «cần thuê» riêng biệt (08/2024 – 29/11/2026, 20 group). Khách đòi nhiều hơn tin đăng ghi: mỗi bài trung vị 3 yêu cầu ngoài các trường cơ bản (trung bình 4,2), khách nước ngoài trung bình 5,2, khách Việt 3,2.
+1. **[đã xác minh]** Có 1.582 bài «cần thuê» riêng biệt (08/2024 – 29/11/2026, 20 group). Khách đòi nhiều hơn tin đăng ghi: mỗi bài trung vị 3 yêu cầu ngoài các trường cơ bản (trung bình 4,34), khách nước ngoài trung bình 5,2, khách Việt 3,2.
 2. **[đã xác minh]** Câu khách hỏi/đòi nhiều nhất là **thời hạn thuê** (56% bài nhắc, khách nước ngoài 65%) và **ngày vào ở** (37%). Cả hai đều là thứ tin đăng ghi ít: chỉ 27–31% tin đăng có nhắc thời hạn.
 3. Tiếp theo là **bếp** (25%), **gần biển** (23%), **nội thất** (21%), **ánh sáng/cửa sổ** (20%), **yên tĩnh** (20%), **wifi** (20%), **máy giặt** (20%), **ban công** (18%).
 4. **[đã xác minh]** Khoảng trống lớn nhất giữa «khách đòi» và «tin ghi»: thời hạn thuê (56% so với 27–31%), «không gần công trình / ồn» (12% so với 1–2%), «không ẩm mốc» (7,5% so với 0,3–0,6%), bếp riêng (25% so với 17%), điều hòa (14% so với 6%), chỗ làm việc (12,6% so với 4,6%), wifi (20% so với 6–14%).
@@ -99,10 +99,10 @@ Ghi chú nguồn:
 | | Tất cả | Khách Việt | Khách nước ngoài |
 |---|---|---|---|
 | Số bài | 1.582 | 668 | 914 |
-| Yêu cầu «tuỳ chọn» (ngoài giá/phòng/loại nhà/khu, thời hạn, ngày vào): trung bình | **4,2** | 3,2 | 5,2 |
+| Yêu cầu «tuỳ chọn» (ngoài giá/phòng/loại nhà/khu, thời hạn, ngày vào): trung bình | **4,34** | 3,2 | 5,2 |
 | trung vị | 3 | 2 | 4 |
 | p90 | 10 | 8 | 12 |
-| Bài không có yêu cầu tuỳ chọn nào | 14,5% | 21,0% | 7,4% |
+| Bài không có yêu cầu tuỳ chọn nào | 13,1% | 21,0% | 7,4% |
 | Gộp cả 4 trường cơ bản + thời hạn + ngày vào: trung bình / trung vị | 7,9 / 6 | 6,6 / 5 | 9,0 / 8 |
 
 Gần một trong năm bài (299/1.582 = 18,9%) có từ 8 yêu cầu tuỳ chọn trở lên: đây là kiểu bài «danh sách phải có» dài, hầu hết do khách nước ngoài viết.
