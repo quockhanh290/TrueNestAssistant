@@ -95,8 +95,12 @@
 .m-saved-open[hidden]{display:none !important}
 .m-saved-list .v3-lr{display:flex}
 .m-saved-note{margin:10px 0 0}
-[data-saved-sheet] .kh-act{display:flex;margin-top:12px}
-[data-saved-sheet] .kh-act .tn-btn{flex:1;width:100%;margin:0;white-space:normal}
+/* hai nut nam ngang chia deu (luat nut day: toi da 2 nut, chia deu); nut phu ben trai, nut chinh ben phai */
+[data-saved-sheet] .kh-act{display:flex;flex-direction:row;gap:8px;margin-top:12px}
+[data-saved-sheet] .kh-act .tn-btn{flex:1 1 0;min-width:0;width:auto;height:44px;margin:0;padding:0 10px;white-space:nowrap}
+[data-saved-sheet] .kh-act [data-saved-book]{order:2}
+[data-saved-sheet] .kh-act .tn-btn--line{background:var(--b-surface);color:var(--b-ink);box-shadow:none}
+[data-saved-max][hidden]{display:none}
 /* MAVALEFT 10/12 (Khanh chọn V2): không còn nút nổi; nút «Liên hệ» nhỏ viền nhạt cùng hàng tên, bên phải; không nền cam đặc
    để không tranh với tab đang chọn. */
 .mf-contact.tn-btn{flex:none;margin:0 0 0 auto !important;height:36px;padding:0 14px;gap:6px;width:auto;min-width:0;border:1px solid var(--b-line);

@@ -105,6 +105,11 @@ CREATE TABLE IF NOT EXISTS broker_page_handoff (
     listing_ids TEXT NOT NULL,
     created_at  REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS broker_page_ask (
+    token      TEXT PRIMARY KEY,
+    broker_id  INTEGER NOT NULL,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS broker_page_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -311,6 +316,35 @@ def stock_share_token(broker_id, listing_id, *, path=None):
                      (broker_id, listing_id, token))
         conn.commit()
     return token
+
+
+def create_ask_page(broker_id, listing_ids, *, path=None):
+    """MASKMANY 10/12 (Khanh): «Đặt lịch xem» in the saved-homes sheet of /m/<name>. A /s/ page of the saved homes, made exactly
+    like a broker's many-homes link but 'prepared' and never confirmed, so it stays out of the sent links, the send counts and
+    the stats (Khanh: the renter made it, not the broker); client_id None. Remembered in broker_page_ask so the /s/ page says
+    «Homes you saved» and the broker's message names the personal page. Returns the token."""
+    from . import share as share_db
+    token = share_db.create_share_page(broker_id, list(listing_ids), prepared=True, lang="vi", path=path)
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT OR REPLACE INTO broker_page_ask(token, broker_id, created_at) VALUES (?,?,?)",
+                     (token, broker_id, time.time()))
+        conn.commit()
+    return token
+
+
+def is_ask_page(token, *, path=None):
+    """True when the /s/ page was made by a renter from /m/ «Đặt lịch xem» (create_ask_page)."""
+    with closing(connect(path)) as conn:
+        return conn.execute("SELECT 1 FROM broker_page_ask WHERE token = ?", (str(token or ""),)).fetchone() is not None
+
+
+def is_m_page(token, *, path=None):
+    """True for any /s/ page that /m/ made: the saved-homes page (broker_page_ask) or the hidden one-home booking page
+    (broker_page_share). The broker's booking message then says «Trang cá nhân» (Khanh 10/12)."""
+    with closing(connect(path)) as conn:
+        t = str(token or "")
+        return (conn.execute("SELECT 1 FROM broker_page_ask WHERE token = ?", (t,)).fetchone() is not None
+                or conn.execute("SELECT 1 FROM broker_page_share WHERE token = ?", (t,)).fetchone() is not None)
 
 
 HANDOFF_TTL = 7 * DAY

@@ -278,7 +278,8 @@
   }
 
   /* Căn đã lưu (BROKERKHO-SHORTLIST, 04/12): dòng «Căn đã lưu ({n})» hiện khi đã lưu ít nhất một căn đang có trên trang; chạm mở bảng
-   * liệt kê đúng các dòng căn đó (bản sao dòng của trang), «Mở trong Telegram» chuyển danh sách sang bot khách qua MData. */
+   * liệt kê đúng các dòng căn đó (bản sao dòng của trang). MASKMANY 10/12: nút chính «Đặt lịch xem» sang trang /s/ của các căn
+   * đó (MData.askMany), nút phụ «Mở trong Telegram» chuyển danh sách sang bot khách (MData.handoff). */
   var sopen = $('[data-saved-open]', listPanel), ssheet = $('[data-saved-sheet]');
   if (sopen && ssheet) {
     var rowsById = {};
@@ -288,9 +289,11 @@
     $$('.v3-lr', listPanel).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
     var savedIds = function () { return D.savedLoad().filter(function (id) { return rowsById[id]; }); };
     var slist = $('[data-saved-list]', ssheet), stg = $('[data-saved-tg]', ssheet);
+    var sbook = $('[data-saved-book]', ssheet), smax = $('[data-saved-max]', ssheet);
     var spaint = function () {
       var ids = savedIds();
       sopen.hidden = !ids.length;
+      if (smax) smax.hidden = ids.length <= Number(smax.getAttribute('data-max') || 5);
       sopen.lastChild.textContent = sopen.getAttribute('data-tpl').replace('{n}', String(ids.length));
       return ids;
     };
@@ -307,6 +310,11 @@
     ssheet.addEventListener('click', function (ev) {
       var t = ev.target;
       if (t === ssheet || t.closest('[data-close]')) { ssheet.hidden = true; return; }
+      if (sbook && t.closest('[data-saved-book]')) {
+        sbook.disabled = true;
+        D.askMany(savedIds()).catch(function () { sbook.disabled = false; });
+        return;
+      }
       if (stg && t.closest('[data-saved-tg]')) {
         stg.disabled = true;
         D.handoff(savedIds()).catch(function () { stg.disabled = false; });
