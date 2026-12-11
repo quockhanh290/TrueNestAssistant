@@ -617,4 +617,16 @@ Thứ tự: L1, L2 (ghi càng sớm càng có dữ liệu) → L3 → L4 → L5.
   (ghi chú đổi định nghĩa trong ghi chú phát hành).
 - **Q13 Căn mới:** có xét căn chưa đủ 14 ngày, tính từ lúc đăng; câu hiện «Chưa ai xem N ngày» với N = số ngày từ lúc
   đăng (hoặc 14 nếu đã quá 14 ngày). Câu này thay câu cố định «Chưa ai xem 14 ngày» — chờ duyệt nguyên văn.
-- Các câu Q3, Q5–Q12 còn mở; đặc tả đề xuất mặc định ở mục 11.
+- **Q3 Nguồn:** «Mở trực tiếp» = khách bấm từ trang TrueNest (thẻ «Trang môi giới» trên `/s/`...) hoặc link gắn
+  `src=direct`; không dấu vết nào thì «Không rõ».
+- **Q5 Thứ tự gợi ý căn:** như ảnh mẫu — nguồn khách liên hệ nhiều nhất (T3) → nguồn nhiều lượt xem mà 0 liên hệ (T2) →
+  khách chưa xem sau 3 ngày (T1). Ngưỡng «căn ≥ 10 lượt xem» KHÔNG áp cho T1.
+- **Q6 Chốt thuê của trang:** chỉ deal có `listing_id` là căn trên trang VÀ khách của deal đã đặt lịch qua token `/m/`.
+- **Q8 Thời hạn lưu:** 400 ngày cho mọi bảng mới, quá hạn tự xoá; bảng cũ giữ nguyên.
+- **Q9 Ảnh m03:** giữ, chỉ hiện khi quản trị mở `s_stock` cho gói Miễn phí.
+- **Q10 Xem từ bot khách thuê:** tính vào Lượt xem của căn, thêm nguồn «TrueNest» vào Nguồn lượt xem (câu «TrueNest» là tên
+  nguồn, cần ghi vào bảng câu chữ mục 8).
+- **Q11 Liên hệ:** đếm mọi lượt bấm như Dashboard, chỉ loại môi giới tự bấm; vẫn hiện số khách bên cạnh.
+- **Q12 Lâu chưa xác nhận:** dùng đúng mốc của nhãn tuổi xác nhận 11/12.
+- **Còn mở:** Q7 (các câu chữ còn thiếu — phải soạn và Khanh duyệt nguyên văn trước lượt code giao diện); mẫu + câu cho nút
+  chia sẻ trên `/m/` (Q2). Lượt code 1–2 (dữ liệu, không có chữ tới môi giới) không bị chặn bởi hai việc này.
