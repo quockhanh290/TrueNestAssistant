@@ -155,13 +155,20 @@ def test_typed_rent_never_below_renter_budget_min(h, rent):
 
 
 def test_listing_without_price_falls_back_to_typed_rent(h, rent):
-    deal = _charged_deal(h, price=0, rent_price_vnd=12 * M)
+    lid = h.listing(building_name="Toà Không Giá")
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:        # a home whose price was removed (db refuses 0)
+        conn.execute("UPDATE tg_listings SET parsed=json_remove(parsed,'$.price_vnd') WHERE id=?", (lid,))
+        conn.commit()
+    tn = truenest_renter(h, [lid])
+    fee_on(rate=0.25)
+    _r, deal = record(h, client_id=tn["client_id"], listing_id=lid, rent_price_vnd=12 * M)
     assert deal["fee_base_source"] == "declared" and deal["fee_vnd"] == 3 * M
 
 
 def test_pilot_never_blocks_and_records_shadow_on_rent(h, rent):
     lid = h.listing(building_name="Toà Thử", price_vnd=10 * M)
     tn = truenest_renter(h, [lid])
+    setting("TRUENEST_FEE_RATE", 0.25)
     assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid, lease_months=2)
     assert deal["fee_reason"] == "pilot" and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 1_300_000

@@ -22,7 +22,8 @@ from . import core as _core
 from .core import connect
 
 DELAY_DAYS = 7
-KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS")
+KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND",
+        "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS")
 
 _COLUMNS = (("premium_price", "INTEGER"), ("grace_days", "INTEGER"), ("effective_at", "REAL"),
             ("superseded_at", "REAL"), ("applied_at", "REAL"), ("values_json", "TEXT"), ("changes_json", "TEXT"))
@@ -67,6 +68,10 @@ def change_text(key, old, new, lang="vi"):
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
         if key == "TRUENEST_FEE_RATE":
             return f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of commission"
+        if key == "TRUENEST_FEE_FLOOR_VND":
+            return f"minimum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
+        if key == "TRUENEST_FEE_CAP_VND":
+            return f"maximum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
         if key == "TRUENEST_FEE_WINDOW_DAYS":
             return f"fee period {int(old)} → {int(new)} days"
         return f"fee payment deadline {int(old)} → {int(new)} days"
@@ -74,6 +79,10 @@ def change_text(key, old, new, lang="vi"):
         return f"gói Premium {_vnd(old)} → {_vnd(new)}/tháng"
     if key == "TRUENEST_FEE_RATE":
         return f"phí giới thiệu khách {_pct(old)} → {_pct(new)} hoa hồng"
+    if key == "TRUENEST_FEE_FLOOR_VND":
+        return f"phí tối thiểu {_vnd(old)} → {_vnd(new)}"
+    if key == "TRUENEST_FEE_CAP_VND":
+        return f"phí tối đa {_vnd(old)} → {_vnd(new)}"
     if key == "TRUENEST_FEE_WINDOW_DAYS":
         return f"thời gian tính phí {int(old)} → {int(new)} ngày"
     return f"hạn thanh toán phí {int(old)} → {int(new)} ngày"

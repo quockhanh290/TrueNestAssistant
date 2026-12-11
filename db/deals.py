@@ -163,7 +163,10 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
     move_in_date = deal_extra_value("move_in_date", move_in_date)
     lease_months = deal_extra_value("lease_months", lease_months)
     from .deal_source import fee_terms
-    terms = fee_terms(broker_id, client_id, listing_id, commission_vnd, path=path)
+    terms = fee_terms(broker_id, client_id, listing_id, commission_vnd, path=path,
+                      rent_price_vnd=rent_price_vnd, lease_months=lease_months)
+    if terms.get("needs_rent"):
+        raise FieldError("rent_price_vnd", "required")      # FEERENT: a charged deal needs a rent to base the fee on
     with closing(connect(path)) as conn:
         # Serialize the ownership/dedup check with the insert.  This protects
         # against both forged callers and two rapid commission submissions.
@@ -195,13 +198,16 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
             " commission_vnd, closed_at, notes, created_at, updated_at,"
             " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason,"
-            " rent_price_vnd, move_in_date, lease_months, fee_shadow_vnd)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " rent_price_vnd, move_in_date, lease_months, fee_shadow_vnd,"
+            " fee_basis, fee_base_vnd, fee_base_source, fee_floor_vnd, fee_cap_vnd)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
              commission_vnd, closed_at or now, notes, now, now,
              terms["source"], terms["renter_request_id"], terms["viewing_id"],
              terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"],
-             rent_price_vnd, move_in_date, lease_months, terms.get("fee_shadow_vnd", 0)),
+             rent_price_vnd, move_in_date, lease_months, terms.get("fee_shadow_vnd", 0),
+             terms.get("fee_basis"), terms.get("fee_base_vnd"), terms.get("fee_base_source"),
+             terms.get("fee_floor_vnd"), terms.get("fee_cap_vnd")),
         )
         conn.commit()
         conn.close()
@@ -401,11 +407,42 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
             return {"changed": [], "deal": dict(old)}
         values = [supplied[field] for field in changed]
         sets = [f"{field} = ?" for field in changed]
-        if "commission_vnd" in changed and old["fee_reason"] == "charged":
+        is_rent = old["fee_basis"] == "rent"
+        fee_changing = False
+        if is_rent and old["source"] == "truenest" and old["fee_reason"] in ("charged", "pilot") and (
+                "lease_months" in changed or ("rent_price_vnd" in changed and old["fee_base_source"] in ("declared", "missing"))):
+            # FEERENT 11/12: recompute from the numbers frozen on the deal (rate, floor, cap); the commission never matters.
+            from .deal_source import declared_base, recompute_rent_fee
+            lease = supplied["lease_months"] if "lease_months" in changed else old["lease_months"]
+            base = old["fee_base_vnd"]
+            if "rent_price_vnd" in changed and old["fee_base_source"] in ("declared", "missing"):
+                client = old["client_id"]
+                new_base = declared_base(supplied["rent_price_vnd"], client, path)
+                if new_base > 0:
+                    base = new_base
+                    sets.extend(["fee_base_vnd = ?", "fee_base_source = ?"])
+                    values.extend([new_base, "declared"])
+                    if old["fee_floor_vnd"] is None:        # a "missing" pilot deal had no numbers frozen
+                        from . import settings as _st
+                        sets.extend(["fee_rate = ?", "fee_floor_vnd = ?", "fee_cap_vnd = ?"])
+                        values.extend([float(_st.get("TRUENEST_FEE_RATE", path)),
+                                       int(_st.get("TRUENEST_FEE_FLOOR_VND", path)),
+                                       int(_st.get("TRUENEST_FEE_CAP_VND", path))])
+            if base:
+                probe = dict(old)
+                if len(sets) > 0 and "fee_rate = ?" in sets:
+                    probe["fee_rate"], probe["fee_floor_vnd"], probe["fee_cap_vnd"] = values[-3:]
+                fee = recompute_rent_fee(probe, lease, base)
+                sets.append("fee_vnd = ?" if old["fee_reason"] == "charged" else "fee_shadow_vnd = ?")
+                values.append(fee)
+                fee_changing = True
+        if is_rent:
+            pass                                    # a rent-basis fee ignores the commission
+        elif "commission_vnd" in changed and old["fee_reason"] == "charged":
             # DEAL30 D2: a charged deal keeps the rate it was recorded with.
             sets.append("fee_vnd = ?")
             values.append(_deal_fee(dict(old), supplied["commission_vnd"]))
-        if "commission_vnd" in changed and old["fee_reason"] == "pilot" and old["source"] == "truenest":
+        if (not is_rent) and "commission_vnd" in changed and old["fee_reason"] == "pilot" and old["source"] == "truenest":
             # COMMREC 29/11: the admin-only "fee it would have owed" follows the edited commission.
             from .deal_source import shadow_fee_vnd
             sets.append("fee_shadow_vnd = ?")
@@ -422,9 +459,10 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
         new = conn.execute("SELECT * FROM deals WHERE id = ?", (deal_id,)).fetchone()
         snapshot = _snapshot(old)
         for field in changed:
-            if field == "commission_vnd":
-                fee_old = _deal_fee(dict(old))
-                fee_new = _deal_fee(dict(new))
+            if (field == "commission_vnd" and not is_rent) or (
+                    fee_changing and field in ("lease_months", "rent_price_vnd")):
+                fee_old = (old["fee_shadow_vnd"] if is_rent and old["fee_reason"] == "pilot" else _deal_fee(dict(old)))
+                fee_new = (new["fee_shadow_vnd"] if is_rent and new["fee_reason"] == "pilot" else _deal_fee(dict(new)))
             else:
                 fee_old = fee_new = None
             _audit(conn, deal_id=deal_id, broker_id=broker_id, action="edit",
