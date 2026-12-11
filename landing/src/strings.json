@@ -272,10 +272,6 @@
     "vi": "Không giới hạn tổng số tin quản lý. Tối đa {{n:photo_daily_cap}} ảnh mỗi ngày và {{n:send_max_listings}} căn mỗi lần chia sẻ.",
     "en": "No limit on the total number of listings you manage. Up to {{n:photo_daily_cap}} photos per day and {{n:send_max_listings}} homes per share."
   },
-  "idx.074": {
-    "vi": "Quản lý tin đăng",
-    "en": "Your listings"
-  },
   "idx.075": {
     "vi": "Thêm căn bằng cách chuyển tiếp tin, dán bài hoặc gửi qua nhóm Telegram, Zalo, WhatsApp. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tự đọc giá thuê, vị trí, ảnh và chi tiết căn.",
     "en": "Add homes by forwarding a post, pasting it, or sending it through a Telegram group, Zalo or WhatsApp. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy reads the price, location and photos"
@@ -312,10 +308,6 @@
     "vi": "Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc",
     "en": "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"
   },
-  "idx.085": {
-    "vi": "Lịch xem và giao dịch",
-    "en": "Viewings and deals"
-  },
   "idx.086": {
     "vi": "Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
     "en": "Viewings, reminders before each viewing, deal and commission log"
@@ -323,10 +315,6 @@
   "idx.088": {
     "vi": "Báo ngay khi khách đặt lịch xem, bản tin việc mỗi sáng",
     "en": "Instant alert when a client books a viewing, a morning task briefing"
-  },
-  "idx.089": {
-    "vi": "Liên môi giới",
-    "en": "Other agents"
   },
   "idx.090": {
     "vi": "Liên môi giới: nhận yêu cầu không giới hạn, đăng yêu cầu 3 lần",
@@ -497,90 +485,54 @@
     "en": "From your search criteria to a booked viewing — easier and smoother with <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember."
   },
   "idx.136": {
-    "vi": "Bảy bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
-    "en": "Seven steps to find the right home, compare your options and manage your viewings with ease."
-  },
-  "idx.137": {
-    "vi": "Giai đoạn 1 · Thiết lập nhu cầu",
-    "en": "Stage 1 · Share your need"
+    "vi": "Bốn bước giúp bạn tìm căn phù hợp, so sánh các lựa chọn và quản lý lịch xem hiệu quả.",
+    "en": "Four steps to find the right home, compare your options and manage your viewings with ease."
   },
   "idx.138": {
     "vi": "Mô tả tiêu chí tìm nhà của bạn",
     "en": "Share what you are looking for"
   },
   "idx.139": {
-    "vi": "Chia sẻ nhu cầu bằng ngôn ngữ quen thuộc, rồi thả ghim lên bản đồ vào nơi bạn muốn ở và chọn bán kính. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động tổng hợp ngân sách, số phòng ngủ, thời gian dự kiến chuyển vào và tìm các căn quanh điểm bạn ghim để bạn rà soát, xác nhận hoặc điều chỉnh.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember speaks 5 languages: Vietnamese, English, Russian, Chinese, Korean. Write your need in one message (or answer a few questions), then drop a pin on the map where you want to live and choose a radius. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reads out budget, bedrooms and move-in date, looks for homes around your pin and asks you to confirm. Edit it later in the mini app."
+    "vi": "Chia sẻ nhu cầu bằng ngôn ngữ quen thuộc, rồi thả ghim lên bản đồ vào nơi bạn muốn ở và chọn bán kính. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động tổng hợp ngân sách, số phòng ngủ, thời gian dự kiến chuyển vào để bạn rà soát, xác nhận hoặc điều chỉnh.",
+    "en": "Write your need in your own language, then drop a pin on the map where you want to live and choose a radius. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reads out budget, bedrooms and move-in date, and asks you to confirm. Edit it later in the mini app."
   },
   "idx.140": {
     "vi": "",
     "en": ""
   },
-  "idx.141": {
-    "vi": "Giai đoạn 2 · Khám phá lựa chọn",
-    "en": "Stage 2 · Explore options"
-  },
   "idx.142": {
-    "vi": "Nhận đề xuất các căn phù hợp",
-    "en": "Get offers that match"
+    "vi": "Nhận đề xuất và gom các căn muốn xem",
+    "en": "Get offers and build your viewing list"
   },
   "idx.143": {
-    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển yêu cầu đến những môi giới có danh mục nhà cho thuê khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất, bạn có thể xem hình ảnh, so sánh thông tin và chọn những căn muốn đi xem.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends your request to agents whose rental listings match your criteria, while keeping your contact details private. When offers arrive, you can view photos, compare details and choose the homes you want to see."
+    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển yêu cầu đến những môi giới có căn khớp tiêu chí mà vẫn bảo mật thông tin liên lạc của bạn. Khi có đề xuất, bạn xem ảnh, so sánh, rồi thêm từng căn thích vào một Danh sách xem.",
+    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember sends your request to agents whose listings match, while keeping your contact details private. When offers arrive, view photos, compare, and add each home you like to one viewing list."
   },
   "idx.144": {
     "vi": "",
     "en": ""
   },
-  "idx.145": {
-    "vi": "Giai đoạn 3 · Đặt lịch và xem nhà",
-    "en": "Stage 3 · Book and view"
-  },
   "idx.146": {
-    "vi": "Chủ động chọn khung giờ xem nhà",
-    "en": "Pick times to view"
+    "vi": "Chọn giờ xem và chuẩn bị trước buổi xem",
+    "en": "Pick times and get ready to view"
   },
   "idx.147": {
-    "vi": "Chọn các khung giờ bạn rảnh. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember chuyển thông tin đến môi giới và thông báo ngay khi lịch được xác nhận. Với quy trình này, thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn đã chọn, sau khi họ xác nhận giờ xem với bạn.",
-    "en": "Choose the times you are free. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember passes them to the agents and lets you know as soon as a viewing is confirmed. With this process, your contact details are shared only with the agent of the home you chose, after they confirm a viewing time with you."
+    "vi": "Chọn một ngày và một buổi cho cả danh sách; môi giới chốt giờ cụ thể và <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember báo ngay khi lịch được xác nhận. Thông tin liên lạc của bạn chỉ được chia sẻ với môi giới của căn bạn chọn, sau khi họ xác nhận giờ xem. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember nhắc lịch và gợi ý câu hỏi cần trao đổi trước khi đặt cọc.",
+    "en": "Choose a day and part of the day for the whole list; the agent confirms the exact time and <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tells you as soon as it is confirmed. Your contact details are shared only with the agent of the home you chose, after the time is confirmed. <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reminds you and suggests questions to ask before you pay a deposit."
   },
   "idx.148": {
     "vi": "",
     "en": ""
   },
   "idx.149": {
-    "vi": "Chuẩn bị trước buổi xem",
-    "en": "Reminders and getting ready"
+    "vi": "Đánh giá sau khi xem và đổi kế hoạch khi cần",
+    "en": "Rate each viewing and re-plan when needed"
   },
   "idx.150": {
-    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tự động nhắc lịch, đồng thời gợi ý các câu hỏi cần trao đổi và những thông tin quan trọng cần kiểm tra trước khi đặt cọc.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Ember reminds you of each viewing and suggests questions to ask and key details to check before you pay a deposit."
+    "vi": "Sau mỗi buổi xem, bạn ghi đánh giá cho từng căn để so sánh trước khi quyết định. Khi lịch thay đổi, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember giúp bạn chọn lại khung giờ khác; danh sách các căn đã lưu vẫn được giữ nguyên.",
+    "en": "After each viewing, rate each home so you can compare before you decide. If plans change, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember helps you book another time; the list of homes you saved stays as it is."
   },
   "idx.151": {
-    "vi": "",
-    "en": ""
-  },
-  "idx.152": {
-    "vi": "Lưu lại đánh giá sau khi xem",
-    "en": "Rate each viewing"
-  },
-  "idx.153": {
-    "vi": "Sau mỗi buổi xem, bạn có thể ghi nhận đánh giá và nhận xét chi tiết cho từng căn để làm cơ sở so sánh trước khi quyết định.",
-    "en": "An hour after the viewing <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember asks about each home: liked, not for me, may sign, or could not view. Add details if you like."
-  },
-  "idx.154": {
-    "vi": "",
-    "en": ""
-  },
-  "idx.155": {
-    "vi": "Linh hoạt cập nhật khi kế hoạch thay đổi",
-    "en": "Plans can change"
-  },
-  "idx.156": {
-    "vi": "Khi lịch trình thay đổi, <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember giúp bạn điều chỉnh và chọn lại khung giờ khác. Danh sách các căn đã lưu vẫn được giữ nguyên để bạn xem lại bất cứ lúc nào.",
-    "en": "If a viewing is cancelled <i class=\"bot-i\" aria-hidden=\"true\"></i>Ember tells you right away and lets you book another time. When the request ends you can keep the list of homes you liked. Everything sits on your home screen in the mini app."
-  },
-  "idx.157": {
     "vi": "",
     "en": ""
   },
@@ -1556,10 +1508,6 @@
     "vi": "Kết nối môi giới và người thuê. Tối ưu hóa hành trình tìm và cho thuê bất động sản.",
     "en": "Connecting agents and renters. A better journey for finding and leasing property."
   },
-  "idx.188": {
-    "vi": "Khách từ TrueNest",
-    "en": "Clients from TrueNest"
-  },
   "idx.189": {
     "vi": "Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh mục cho thuê của bạn*",
     "en": "Get renters through the TrueNest system who match your rental listings*"
@@ -1575,10 +1523,6 @@
   "dk.126": {
     "vi": "Bạn vẫn là chủ sở hữu tin đăng và ảnh của mình. Khi gửi cho Daisy, bạn cho phép TrueNest sử dụng, lưu, tóm tắt, dịch, chỉnh khung ảnh và hiển thị nội dung đó trong phạm vi dịch vụ (trang giới thiệu căn, danh mục cho thuê công khai, đề xuất cho người thuê), không thu phí, trong thời gian căn còn đăng trên TrueNest. Quyền này chấm dứt khi bạn gỡ căn hoặc xóa tài khoản, trừ bản đã chia sẻ cho người khác trước đó. Danh mục chỉ hiển thị giá, ảnh, thông số, bản đồ ở mức phường và tên công khai của môi giới; số điện thoại, Zalo, số nhà, tên đường và bài đăng gốc không được hiển thị.",
     "en": "You keep ownership of your posts and photos. By sending them to Daisy you let TrueNest use, store, summarise, translate, crop and show them within the service (listing pages, the public rental catalogue, suggestions to renters), free of charge, while the listing is live on TrueNest. This ends when you remove the listing or delete your account, except copies already shared before. The catalogue shows only the price, photos, details, a ward-level map and the agent's public name; the phone number, Zalo, house number, street name and original post are not shown."
-  },
-  "idx.191": {
-    "vi": "Chỉ có ở Premium",
-    "en": "Premium only"
   },
   "idx.192": {
     "vi": "Dashboard thống kê: doanh thu, hoa hồng, xu hướng theo tháng",
@@ -1644,12 +1588,24 @@
     "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục «Phí giới thiệu khách hàng»).",
     "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5 of the fee terms, section “Client introduction fee”)."
   },
-  "idx.195": {
-    "vi": "Gom các căn muốn xem vào một danh sách",
-    "en": "Build one viewing list"
+  "idx.197": {
+    "vi": "Dữ liệu thị trường: bản tin định kỳ về giá thuê theo quận và loại hình, cùng diễn biến cung cầu hằng tuần",
+    "en": "Market insights: regular briefings on rents by district and property type, plus weekly supply and demand trends"
   },
-  "idx.196": {
-    "vi": "Thêm từng căn bạn thích vào Danh sách xem, rồi chọn một ngày và một buổi cho cả danh sách. Môi giới sẽ chốt giờ cụ thể trong buổi bạn chọn.",
-    "en": "Add each home you like to your viewing list, then choose one day and part of the day for all of them. The agent confirms the exact time within the part of the day you chose."
+  "idx.198": {
+    "vi": "Tối ưu tin đăng theo thị trường: đề xuất mức giá và cách trình bày tin dựa trên dữ liệu thị trường khu vực",
+    "en": "Market-based listing optimisation: pricing and presentation recommendations drawn from local market data"
+  },
+  "idx.199": {
+    "vi": "Các đề xuất chỉ mang tính tham khảo. TrueNest không cam kết tin đăng sẽ được khách lựa chọn hoặc căn hộ sẽ được cho thuê.",
+    "en": "Recommendations are provided for reference only. TrueNest does not guarantee that a listing will be selected by renters or that a property will be let."
+  },
+  "idx.200": {
+    "vi": "Vận hành",
+    "en": "Operations"
+  },
+  "idx.201": {
+    "vi": "Dữ liệu thị trường",
+    "en": "Market data"
   }
 }

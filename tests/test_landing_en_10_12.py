@@ -24,7 +24,17 @@ def _demos():
 def test_en_demos_are_exactly_the_approved_table():
     """home-3.js = ket qua sinh tu bang Khanh duyet nguyen van (khong chuoi tu dich)."""
     out, n = _gen().generate()
-    assert (SRC / "js" / "home-3.js").read_text(encoding="utf-8") == out
+    # LANDFIX 11/12 (Khanh duyet): 7 buoc Ember gop 4 (demo noi k2+k2l, k3+k4, k5+k6) va man dau cua the /m/ la trang ca trang tu cuon;
+    # hai thay doi nay nam ngoai bang sinh tu dong, cac phan con lai van phai bang dung bang duyet.
+    def _norm(js):
+        o = json.loads(js[js.index("{"):js.rindex("}") + 1])
+        for k in ("k23", "k45", "k67", "k23e", "k45e", "k67e"):
+            o.pop(k, None)
+        for k in ("mkho", "mkho-en"):
+            for f in ("scr", "hold", "tap"):
+                o[k]["steps"][0].pop(f, None)
+        return o
+    assert _norm((SRC / "js" / "home-3.js").read_text(encoding="utf-8")) == _norm(out)
     assert sum(n.values()) >= 150
 
 

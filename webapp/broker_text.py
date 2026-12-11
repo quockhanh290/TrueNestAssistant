@@ -606,7 +606,7 @@ EN = {
     "Số của __ADDRESS__": "Your number",
     "Đúng, khách": "Yes, the client",
     "Tin còn thiếu thông tin bắt buộc, __ADDRESS__ bổ sung giúp em nhé.": "The listing is missing required info. Please add it.",
-    "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá 7 ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.": "This listing can't be reposted yet: you have fees over 7 days overdue. Once they are paid, you can repost it.",
+    "Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.": "This listing can't be reposted yet: you have fees over {n} days overdue. Once they are paid, you can repost it.",
     "Căn đã cho thuê. __ADDRESS__ có muốn hủy các lịch xem này không ạ? Em chưa hủy lịch hay thông báo cho khách.": "The listing is rented. Do you want to cancel these viewings? Nothing has been cancelled and no client has been notified yet.",
     "{n}WC|one": "{n} bath",
     "{n}PN|short": "{n} bd",       # dòng danh sách (hẹp): «5 bd · 5 ba · 400 m²»; chi tiết vẫn «5 beds»
@@ -1976,7 +1976,7 @@ L2_EN = {
     "Lọc trang giới thiệu căn": "Filter listing pages",
     # --- l2-8 Thanh toán, credit, điều khoản, dùng thử ---
     "Không có phí quá hạn": "No overdue fees",
-    "Anh/chị đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than 7 days. Keep posting listings as usual.",
+    "Anh/chị đang không nợ khoản nào quá {n} ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than {n} days. Keep posting listings as usual.",
     "Nạp credit quảng cáo": "Top up ad credit",
     "Chưa mở nạp credit": "Top-ups aren't open yet",
     "Hiện TrueNest chưa mở quảng cáo căn ạ.": "Listing ads aren't available yet.",
@@ -2276,7 +2276,7 @@ L2B_EN = {
     "Không chép được, __ADDRESS__ giữ lâu vào số để chép tay nhé.": "Couldn't copy. Press and hold the number to copy it by hand.",
     # Hai câu đã duyệt trước đó, nay viết theo xưng hô của môi giới (cùng bản Anh).
     "Đã gửi bill cho admin. TrueNest đối chiếu chuyển khoản rồi báo __ADDRESS__ qua bot.": "Bill sent to the admin. TrueNest will match it against the transfer and let you know in the bot.",
-    "__ADDRESS__ đang không nợ khoản nào quá 7 ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than 7 days. Keep posting listings as usual.",
+    "__ADDRESS__ đang không nợ khoản nào quá {n} ngày. Cứ đăng tin như bình thường.": "Nothing is overdue by more than {n} days. Keep posting listings as usual.",
     # --- chữ máy chủ cho /pay và /credit (lỗi gửi ảnh) ---
     "Chỉ nhận ảnh bill (JPG, PNG, WEBP).": "Only bill photos are accepted (JPG, PNG, WEBP).",
     "Kích thước ảnh bill không hợp lệ.": "The bill photo size isn't valid.",

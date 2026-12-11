@@ -53,6 +53,19 @@
     }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) { if (d && d.url) location.href = d.url; else return Promise.reject(0); });
   }
+  /* MASKMANY 10/12: «Đặt lịch xem» xin máy chủ một trang /s/ gồm các căn đã lưu, ghi sẵn tối đa 5 căn đầu vào danh sách xem
+     của trang đó (cùng khoá tn_sel_<token> mà trang /s/ đọc, cùng tên miền), rồi chuyển trang. */
+  function askMany(ids) {
+    return fetch('/m/' + encodeURIComponent(slug) + '/askmany', {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: ids, lang: lang() })
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        if (!d || !d.url || !d.token) return Promise.reject(0);
+        try { localStorage.setItem('tn_sel_' + d.token, JSON.stringify(d.pick || [])); } catch (e) { /* ignore */ }
+        location.href = d.url;
+      });
+  }
   /* MPROFILE 10/12: kiểu xem khách chọn trên /m/ ('grid' | 'rows'), nhớ trên máy (localStorage của trang web công khai, chung
      mọi trang /m/); tuỳ chọn giao diện, không phải dữ liệu nghiệp vụ. '' = chưa chọn (theo kiểu MG đặt). */
   var VIEW_KEY = 'tn_m_view';
@@ -62,5 +75,5 @@
   function viewSave(v) { try { localStorage.setItem(VIEW_KEY, v === 'grid' ? 'grid' : 'rows'); } catch (e) { /* ignore */ } }
   window.MData = { slug: slug, lang: lang, listings: listings, mapMode: mapMode, tabFromHash: tabFromHash, setHash: setHash,
                    cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl,
-                   savedLoad: savedLoad, savedSave: savedSave, handoff: handoff, viewLoad: viewLoad, viewSave: viewSave };
+                   savedLoad: savedLoad, savedSave: savedSave, handoff: handoff, askMany: askMany, viewLoad: viewLoad, viewSave: viewSave };
 })();

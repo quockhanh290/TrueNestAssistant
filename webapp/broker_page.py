@@ -510,9 +510,9 @@ def _map_block_html(items, slug, lang):
 def _map_html(areas, items, slug, lang):
     rows = "".join(
         '<a class="tn-row tn-row--icon" data-area="%s" data-count="%d" href="#area"><span class="tn-row__icon">%s</span>'
-        '<span class="tn-row__lb">%s<span class="tn-row__sub">%s</span></span><span class="tn-row__val">%s</span>'
+        '<span class="tn-row__lb">%s</span><span class="tn-row__val">%s</span>'
         '<span class="tn-row__chev">%s</span></a>'
-        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M3", lang)), esc(_t("M4", lang, n=n)), svg("chevron", 16))
+        % (esc(name), n, svg("map", 23), esc(name), esc(_t("M4", lang, n=n)), svg("chevron", 16))
         for name, n in areas)
     block = _map_block_html(items, slug, lang)
     top = block if block else '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M8", lang))
@@ -624,12 +624,17 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         # shows once one is saved, the sheet lists them and «Mở trong Telegram» carries them to the renter bot.
         saved_open = ('<button type="button" class="v3-more m-saved-open" data-saved-open hidden data-tpl="%s">%s<span></span></button>'
                       % (esc(_t("K39", lang)), svg("bookmark", 16)))
-        tg = ('<div class="kh-act m-fs__ft"><button type="button" class="tn-btn" data-saved-tg>%s</button></div>'
+        # MASKMANY 10/12 (Khanh): primary «Đặt lịch xem» -> a /s/ page of the saved homes, same flow as a broker's many-homes
+        # link; «Mở trong Telegram» stays as the secondary button. More than 5 saved: the approved line bk_max shows.
+        tg = ('<button type="button" class="tn-btn tn-btn--line" data-saved-tg>%s</button>'
               % esc(_t("K41", lang))) if kho_public._renter_bot_meta().get("renter_bot") else ""
+        tg = ('<p class="v3-sub m-saved-note" data-saved-max hidden data-max="%d">%s</p>'
+              '<div class="kh-act m-fs__ft"><button type="button" class="tn-btn" data-saved-book>%s</button>%s</div>'
+              % (ASK_PICK_MAX, esc(share_text.TEXT[lang]["bk_max"]), esc(share_text.TEXT[lang]["bk_bar_book"]), tg))
         saved_sheet = ('<div class="m-sheet" data-saved-sheet hidden><div class="m-sheet__box m-fs"><div class="m-fs__hd"><h2>%s</h2>'
                        '<button type="button" class="m-sheet__x" data-close aria-label="×">×</button></div>'
-                       '<div class="v3-list m-saved-list" data-saved-list></div><p class="v3-sub m-saved-note">%s</p>%s</div></div>'
-                       % (esc(_t("K42", lang)), esc(_t("K40", lang)), tg))
+                       '<div class="v3-list m-saved-list" data-saved-list></div>%s</div></div>'
+                       % (esc(_t("K42", lang)), tg))   # Khanh 10/12: bỏ câu «Danh sách chỉ lưu trên máy này.» (K40)
     if items:
         # MPROFILE 10/12: «Căn nổi bật» (H2 carousel) sits first in the list panel, right under the two tabs (Khanh: «vẫn để
         # nằm dưới 2 nút»); the grid button (aria-pressed, K43) sits next to the filter button.
@@ -649,7 +654,7 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = tabs + list_panel + _map_html(areas, items, slug_raw.lower(), lang)
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
-    nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
+    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
     body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet
@@ -783,31 +788,57 @@ def stock_action(slug, lid, action, body, client_ip, telegram_user_id=None):
     return share.handle_report(token, body, client_ip)
 
 
-def shortlist_post(slug, body, client_ip):
-    """BROKERKHO-SHORTLIST (04/12): POST /m/<name>/shortlist {"ids": [...]} -> {"url": t.me/<renter bot>?start=m_<code>}.
-    Same gates as the page; keeps only listings on it (first 10, no repeats); no renter bot configured -> 503."""
+def _saved_ids(slug, body, client_ip):
+    """Shared gates of the two saved-homes buttons: rate limit, page open, listings still on the page (first 50 looked at,
+    no repeats). Returns (broker_id, ids) or (None, (error dict, status))."""
     if not kho_public.rate_hit_plain(client_ip, "m"):
-        return {"error": "rate_limited"}, 429
+        return None, ({"error": "rate_limited"}, 429)
     ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
     verdict = bp.resolve_public(slug) if ok else "not_found"
     if verdict == "not_found":
-        return {"error": "not_found"}, 404
+        return None, ({"error": "not_found"}, 404)
     broker_id = bp.broker_id_for_slug(verdict[1] if isinstance(verdict, tuple) else slug)
     raw = (body or {}).get("ids") if isinstance(body, dict) else None
     if not broker_id or _gate_closed(broker_id) or not isinstance(raw, list):
-        return {"error": "not_found"}, 404
+        return None, ({"error": "not_found"}, 404)
     ids = []
     for lid in raw[:50]:
         lid = str(lid or "")
         if lid not in ids and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid) and bp.listing_on_page(broker_id, lid):
             ids.append(lid)
     if not ids:
-        return {"error": "not_found"}, 404
+        return None, ({"error": "not_found"}, 404)
+    return broker_id, ids
+
+
+def shortlist_post(slug, body, client_ip):
+    """BROKERKHO-SHORTLIST (04/12): POST /m/<name>/shortlist {"ids": [...]} -> {"url": t.me/<renter bot>?start=m_<code>}.
+    Same gates as the page; keeps only listings on it (first 10, no repeats); no renter bot configured -> 503.
+    Since MASKMANY 10/12 this is the secondary button «Mở trong Telegram»; the primary one is askmany_post."""
+    broker_id, ids = _saved_ids(slug, body, client_ip)
+    if broker_id is None:
+        return ids
     bot = kho_public._renter_bot_meta().get("renter_bot")
     if not bot:
         return {"error": "unavailable"}, 503
     code = bp.create_handoff(broker_id, ids[:bp.HANDOFF_MAX])
     return {"url": "https://t.me/%s?start=m_%s" % (bot, code)}, 200
+
+
+def askmany_post(slug, body, client_ip):
+    """MASKMANY 10/12 (Khanh: same flow as a broker sending many homes): POST /m/<name>/askmany {"ids": [...]} ->
+    {"url": "/s/<token>", "token", "pick": first ids for the viewing list}. A /s/ page of the saved homes (first 10) made by
+    bp.create_ask_page; the renter books there exactly like on a broker's link, the booking reaches this broker."""
+    broker_id, ids = _saved_ids(slug, body, client_ip)
+    if broker_id is None:
+        return ids
+    ids = ids[:bp.HANDOFF_MAX]
+    token = bp.create_ask_page(broker_id, ids)
+    lang = "en" if str((body or {}).get("lang") or "") == "en" else ""
+    return {"url": "/s/%s%s" % (token, "?lang=en" if lang else ""), "token": token, "pick": ids[:ASK_PICK_MAX]}, 200
+
+
+ASK_PICK_MAX = 5   # the /s/ viewing list holds at most 5 homes (BOOKALL_JS MAX, line bk_max)
 
 
 def api_listings(slug, query, client_ip):

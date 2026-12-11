@@ -45,10 +45,10 @@ def test_page_has_the_saved_list_and_open_in_telegram(app, bot):
     slug = open_page(app, P)
     raw = app.m(slug)[2]
     assert "data-saved-open" in raw and 'data-tpl="Căn đã lưu ({n})"' in raw
-    assert "data-saved-sheet" in raw and "Danh sách chỉ lưu trên máy này." in raw
+    assert "data-saved-sheet" in raw and "Danh sách chỉ lưu trên máy này." not in raw, "Khanh 10/12 bỏ câu này"
     assert "data-saved-tg" in raw and "Mở trong Telegram" in raw
     en = app.m(slug, "lang=en")[2]
-    assert 'data-tpl="Saved homes ({n})"' in en and "This list is saved on this device only." in en
+    assert 'data-tpl="Saved homes ({n})"' in en and "This list is saved on this device only." not in en
     assert "Open in Telegram" in en
     js, data = MJS.read_text(encoding="utf-8"), MDATA.read_text(encoding="utf-8")
     assert "[data-saved-open]" in js and "localStorage" not in js

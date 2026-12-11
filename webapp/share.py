@@ -32,6 +32,7 @@ from db import money  # noqa: E402
 from db import availability as avail_db  # noqa: E402 (AVAIL L1; "availability" is listing_codes above)
 from db import vntime  # noqa: E402
 from db import viewings as viewings_db  # noqa: E402
+from db import broker_page as bp_db  # noqa: E402
 from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db import viewing_bands  # noqa: E402
@@ -829,7 +830,7 @@ def _broker_card(broker, lang="vi", line_key=None, book_lid=None):
             f'<div class="broker-b__t"><b>{_esc(bname)}</b>{phone_line}</div>{action}{sheet}{qr_dialog}</section>')
 
 
-def _picked_block(broker, lang, days):
+def _picked_block(broker, lang, days, line_key="r_broker_picked"):
     """Many-homes page: surface block with the broker's avatar, name, the «picked these homes for you» line and, when the
     link expires, a count box (days left, big number + small word). days=None (no expiry): no count box."""
     bname = broker[0]
@@ -837,7 +838,7 @@ def _picked_block(broker, lang, days):
     count = (f'<span class="s2-mb__cnt" data-expires><span class="n">{days}</span>'
              f'<small>{_esc(_lt(lang, "days_left_l"))}</small></span>' if days is not None else "")
     return (f'<section class="s2-mb"><span class="avatar">{_esc(initial)}</span>'
-            f'<span class="s2-mb__t"><b>{_esc(bname)}</b>{_esc(share_text.text(lang, "r_broker_picked"))}</span>'
+            f'<span class="s2-mb__t"><b>{_esc(bname)}</b>{_esc(share_text.text(lang, line_key))}</span>'
             f'{count}</section>')
 
 
@@ -2275,7 +2276,7 @@ def _og_status(row, lang):
     return state, share_text.text(lang, key)
 
 
-def _og_card(row, lang):
+def _og_card(row, lang, stock=False):
     """What the preview needs from one listing, in the preview language (no new text: page labels only)."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     ptype = str(p.get("property_type") or "").lower().strip()
@@ -2287,7 +2288,7 @@ def _og_card(row, lang):
     except (TypeError, ValueError):
         price_vnd = 0
     return {
-        "title": _public_title(p, lang),
+        "title": _public_title(p, lang, stock),
         "area_label": public_area_label(p, lang),
         "price_num": num, "price_unit": unit, "price_vnd": price_vnd,
         "price_text": _price_text(p.get("price_vnd"), lang, price_range),
@@ -2356,13 +2357,16 @@ def _og_tags(token, page, lang, broker_name, pronoun, wait=OG_RENDER_WAIT, rows=
     seconds, its /media/og/ URL. wait=0 only starts the drawing (link creation)."""
     from webapp import og_image
     lang = _og_lang(lang)
-    cards = [_og_card(r, lang) for r in (rows if rows is not None else _page_rows(page))]
+    from_m = bp_db.is_ask_page(token)      # MASKMANY 10/12: homes saved on /m/ keep /m/'s privacy (no building name)
+    cards = [_og_card(r, lang, from_m) for r in (rows if rows is not None else _page_rows(page))]
     if not cards:
         return {}
     if len(cards) == 1:
         title, desc, spec = _og_one(cards[0], lang)
     else:
         title, desc, spec = _og_many(cards, lang, broker_name, pronoun)
+        if from_m:
+            title = spec["name"] = share_text.text(lang, "m_saved_title")   # MASKMANY 10/12: the renter saved them
     out = {"site_name": "TrueNest", "title": title, "description": desc or None}
     rendered = og_image.ensure(token, spec, wait=wait)
     if rendered:
@@ -2450,11 +2454,13 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
     rows = _page_rows(page)
+    # MASKMANY 10/12: a page the renter made from /m/ shows the homes the way /m/ does (stock: no building name, ward-level map)
+    from_m = bp_db.is_ask_page(token)
     for row in rows:
         from ai import translate
         with translate.public_visitor(client_ip, token=token):    # SECFIX15b M7: /s/ ledger + per-IP limit
             localized = translate.listing_for_public_render(row, lang)
-        facts.append(_facts(localized, len(facts) + 1, lang))
+        facts.append(_facts(localized, len(facts) + 1, lang, stock=from_m))
         if avail_db.own_state(row) == "uncertain":      # AVAIL L1: own age > AVAIL_UNCERTAIN_DAYS -> chip
             facts[-1]["uncertain"] = True
         facts[-1].update(_client_notes(row, client, lang))
@@ -2517,13 +2523,19 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         heading = (selected if default_title
                    else title)
         sub = "" if default_title else f'<p class="s2-mh__sub">{_esc(selected)}</p>'
+        picked_key = "r_broker_picked"
+        if from_m:
+            # MASKMANY 10/12 (Khanh, câu duyệt nguyên văn): the renter saved these homes on /m/, the broker did not pick them
+            title = heading = share_text.text(lang, "m_saved_title")
+            sub = f'<p class="s2-mh__sub">{_esc(share_text.text(lang, "m_saved_sub", n=n, broker=contact[0]))}</p>'
+            picked_key = "m_saved_agent"
         days = (max(1, -(-int((page.get("expires_at") or 0) - time.time()) // 86400))
                 if page.get("expires_at") else None)
         multi = True
         map_html = _map_panel(facts, rows, lang)
         views.append(
             f'<div class="view" id="v-list" data-view="list" data-bk-multi>{top}<div class="s2-mh"><h1>{_esc(heading)}</h1>{sub}</div>'
-            f'{_picked_block(contact, lang, days)}<div data-bk-groups></div>'
+            f'{_picked_block(contact, lang, days, picked_key)}<div data-bk-groups></div>'
             f'{_view_bar(n, lang, bool(map_html))}{map_html}'
             f'<div class="s2-rows">{"".join(_row_card(f, lang, pick=True) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
@@ -3196,6 +3208,7 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
               "listing_status": listing.get("status") if listing else "",
               "listing_ids": added_ids, "added_listing_ids": added_ids,
               "merged": bool(created.get("merged")),
+              "origin": "m" if bp_db.is_m_page(token) else "",
              "viewing_id": pending["viewing_id"]})
     except Exception:
         pass

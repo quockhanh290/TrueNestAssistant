@@ -586,6 +586,19 @@ for _key, _values in _BK_TEXT.items():
     for _lang, _value in zip(LANGS, _values):
         TEXT[_lang][_key] = _value
 
+# MASKMANY 10/12: a /s/ page the renter made from «Căn đã lưu» on /m/ (db.broker_page.create_ask_page). vi + en approved
+# word for word by Khanh 10/12; ko/zh/ru approved word for word the same day.
+_MASK_TEXT = {
+    "m_saved_title": ("Căn bạn đã lưu", "Homes you saved", "저장한 집", "您保存的房源", "Сохранённые вами варианты"),
+    "m_saved_sub": ("{n} căn từ trang của {broker}", "{n} homes from {broker}'s page", "{broker}님 페이지의 집 {n}채",
+                    "来自 {broker} 页面的 {n} 套房源", "{n} вариантов со страницы {broker}"),
+    "m_saved_agent": ("môi giới của các căn này", "the agent for these homes", "이 집들의 중개인", "这些房源的经纪人",
+                      "агент по этим вариантам"),
+}
+for _key, _values in _MASK_TEXT.items():
+    for _lang, _value in zip(LANGS, _values):
+        TEXT[_lang][_key] = _value
+
 # SASKQ 09/12: «Ask more about this home» on the detail of a home of /s/<token> (ui/mock-saskq-2026-12-08/). The vi lines
 # are the approved mock text; the sentences the server sends (answers, errors, status) are shown as they come. sq_pending
 # is the server's «3 waiting» line, so a reload with 3 waiting questions shows the lock without a failed request.
