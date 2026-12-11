@@ -8,6 +8,12 @@ from pathlib import Path
 STATUS = "cho_duyet"
 SOURCE = "ui/market-bulletin-2026-12-10/cau-duyet-11-12.md"
 
+TOPIC_LABELED = (
+    "lease_term", "move_in", "ask_photos", "kitchen", "near_beach", "furnished", "light", "wifi", "quiet", "washer",
+    "balcony", "aircon", "pool_gym", "workspace", "view", "pets", "no_noise_construction", "utilities", "deposit",
+    "no_mold",
+)
+
 MARKET_TEXT = {
     "mk2.screen.subtitle": "Đà Nẵng · số liệu thị trường TrueNest theo dõi",
     "mk2.day.title": "📊 Thị trường hôm qua: {n} việc cho căn của bạn",
@@ -74,6 +80,30 @@ MARKET_TEXT = {
     "mk2.st.net.btn": "Thử lại",
     "mk2.st.401.title": "Phiên đã hết hạn",
     "mk2.st.401.body": "Đóng mini app rồi mở lại từ bot để tiếp tục.",
+    "mk2.topic.lease_term": "Thời hạn thuê",
+    "mk2.topic.move_in": "Ngày vào ở",
+    "mk2.topic.ask_photos": "Xin ảnh kèm giá",
+    "mk2.topic.kitchen": "Bếp riêng",
+    "mk2.topic.near_beach": "Gần biển",
+    "mk2.topic.furnished": "Nội thất",
+    "mk2.topic.light": "Ánh sáng, cửa sổ",
+    "mk2.topic.wifi": "Wifi",
+    "mk2.topic.quiet": "Yên tĩnh",
+    "mk2.topic.washer": "Máy giặt",
+    "mk2.topic.balcony": "Ban công",
+    "mk2.topic.aircon": "Điều hoà",
+    "mk2.topic.pool_gym": "Hồ bơi / gym",
+    "mk2.topic.workspace": "Chỗ làm việc",
+    "mk2.topic.view": "View",
+    "mk2.topic.pets": "Thú cưng",
+    "mk2.topic.no_noise_construction": "Không gần công trình",
+    "mk2.topic.utilities": "Giá điện nước",
+    "mk2.topic.deposit": "Cọc",
+    "mk2.topic.no_mold": "Không ẩm mốc",
+    "mk2.bed.studio": "studio",
+    "mk2.bed.1": "1 phòng ngủ",
+    "mk2.bed.2": "2 phòng ngủ",
+    "mk2.bed.3+": "3 phòng trở lên",
 }
 
 

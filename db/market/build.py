@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import shutil
 import sqlite3
@@ -12,7 +13,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import reader
+from . import insights, reader
 
 VN = timezone(timedelta(hours=7))
 DIST_VI = {
@@ -262,22 +263,89 @@ def _insert_lookups(con, supply, demand, data_day, week_start, week_end):
             con.execute("INSERT INTO price_lookup VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
 
 
+Z_MIN = 2.0
+FIELD_COLS = (("contract_term", 6), ("availability", 7), ("pets_allowed", 8), ("price_includes", 9),
+              ("wifi", 10), ("ac", 11), ("kitchen", 12))
+
+
+def _z2(k1, n1, k2, n2):
+    p = (k1 + k2) / (n1 + n2)
+    se = math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2))
+    return 0.0 if se == 0 else (k1 / n1 - k2 / n2) / se
+
+
+def _week_rows(supply, demand, start):
+    """Các dòng market_week của một tuần + số đếm thô chủ đề (cho topic_trend)."""
+    a, b = start.isoformat(), (start + timedelta(days=6)).isoformat()
+    supplies = [r for r in supply if a <= r[1] <= b]
+    posts = [r for r in demand if a <= r[2] <= b]
+    foreign_posts = [r for r in posts if r[8] == 0]
+    rows = [("supply_n", "", len(supplies), len(supplies)),
+            ("demand_n", "", len(posts), len(posts)),
+            ("foreign_n", "", len(foreign_posts), len(foreign_posts))]
+    apt = {}
+    for bed in BEDS:
+        prices = [r[5] for r in supplies if r[3] == bed and r[4] in APT_TYPES and r[5] is not None]
+        if prices:
+            apt[bed] = _median(prices)
+            rows.append(("apt_median", bed, apt[bed], len(prices)))
+    counts = {t: 0 for t in reader.TOPIC_IDS}
+    for r in posts:
+        for t in set(json.loads(r[7])):
+            if t in counts:
+                counts[t] += 1
+    if posts:
+        rows += [("topic_pct", t, _pct(c, len(posts)), len(posts)) for t, c in counts.items()]
+        rows.append(("area_pct", "", _pct(sum(1 for r in posts if json.loads(r[6])), len(posts)), len(posts)))
+    if foreign_posts:
+        for t in reader.TOPIC_IDS:
+            c = sum(1 for r in foreign_posts if t in json.loads(r[7]))
+            rows.append(("foreign_topic_pct", t, _pct(c, len(foreign_posts)), len(foreign_posts)))
+    if supplies:
+        for name, idx in FIELD_COLS:
+            rows.append(("field_pct", name, _pct(sum(1 for r in supplies if r[idx]), len(supplies)), len(supplies)))
+        for d in DISTRICTS:
+            rows.append(("district_supply_pct", d, _pct(sum(1 for r in supplies if r[2] == d), len(supplies)),
+                         len(supplies)))
+    with_area = [r for r in posts if json.loads(r[6])]
+    if with_area:
+        for d in DISTRICTS:
+            c = sum(1 for r in with_area if d in json.loads(r[6]))
+            rows.append(("district_demand_pct", d, _pct(c, len(with_area)), len(with_area)))
+    for bed in BEDS:
+        budgets = [r[5] for r in posts if r[4] == bed and r[5] is not None]
+        if not budgets:
+            continue
+        rows.append(("budget_median", bed, _median(budgets), len(budgets)))
+        if bed in apt:
+            rows.append(("budget_ge_apt", bed, _pct(sum(1 for v in budgets if v >= apt[bed]), len(budgets)),
+                         len(budgets)))
+    return rows, counts, len(posts)
+
+
 def _insert_week(con, supply, demand, week_start, week_end, prev_start):
+    dumped = {}
     for start in (week_start, prev_start):
-        end = start + timedelta(days=6)
-        a, b = start.isoformat(), end.isoformat()
-        supplies = [r for r in supply if a <= r[1] <= b]
-        posts = [r for r in demand if a <= r[2] <= b]
-        rows = [("supply_n", "", len(supplies), len(supplies)),
-                ("demand_n", "", len(posts), len(posts))]
-        foreign = sum(1 for r in posts if r[8] == 0)
-        rows.append(("foreign_n", "", foreign, foreign))
-        for bed in BEDS:
-            prices = [r[5] for r in supplies if r[3] == bed and r[4] in APT_TYPES and r[5] is not None]
-            if prices:
-                rows.append(("apt_median", bed, _median(prices), len(prices)))
+        rows, counts, total = _week_rows(supply, demand, start)
+        dumped[start] = (rows, counts, total)
         con.executemany("INSERT INTO market_week VALUES (?,?,?,?,?)",
-                        [(a, metric, dim, value, n) for metric, dim, value, n in rows])
+                        [(start.isoformat(), metric, dim, value, n) for metric, dim, value, n in rows])
+    rows_w, counts_w, n_w = dumped[week_start]
+    _, counts_p, n_p = dumped[prev_start]
+    ws = week_start.isoformat()
+    trends = {}
+    if n_w and n_p:
+        for t in reader.TOPIC_IDS:
+            row = (_pct(counts_w[t], n_w), _pct(counts_p[t], n_p), round(_z2(counts_w[t], n_w, counts_p[t], n_p), 2),
+                   n_w, n_p)
+            trends[t] = {"pct": row[0], "prev_pct": row[1], "z": row[2], "n": n_w, "prev_n": n_p}
+            con.execute("INSERT INTO topic_trend VALUES (?,?,?,?,?,?,?)", (ws, t) + row)
+    week = {(m, d): {"value": v, "n": n} for m, d, v, n in rows_w}
+    prev = {(m, d): {"value": v, "n": n} for m, d, v, n in dumped[prev_start][0]}
+    for item in insights.select_insights(week, prev, trends):
+        con.execute("INSERT INTO insight_week VALUES (?,?,?,?)",
+                    (ws, item["rank"], item["kind"],
+                     json.dumps(item["params"], sort_keys=True, ensure_ascii=False)))
 
 
 def _old_meta(path):
