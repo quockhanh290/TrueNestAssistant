@@ -6,6 +6,30 @@ Mọi con số trong ảnh là số bịa cho mẫu. Chụp lại: xem đầu `s
 Lượt 2 (Khanh 11/12: thẻ bị hẹp, muốn bấm vào xem chi tiết hơn, thay hẳn mục «Hoạt động»): gộp A + B.
 Thẻ tóm tắt đứng đúng chỗ mục «Hoạt động» cũ trong chi tiết căn; bấm vào mở màn chi tiết báo cáo.
 
+## Báo cáo trang cá nhân `/m/` (Khanh 11/12: «Làm thêm 1 màn báo cáo riêng trong trang cá nhân»)
+Script `shoot_m.py`, ảnh `m01`–`m08`. Số trong ảnh là số bịa.
+
+| Ảnh | Nội dung |
+|---|---|
+| m01 / m02 | Màn «Trang Môi giới cá nhân của tôi»: ngay dưới thẻ «Xem như khách / Chia sẻ link» thêm mục **Hiệu quả trang**: 3 ô (Mở trang · Khách xem · Xem căn) + gợi ý đầu tiên + «Xem báo cáo trang ›» |
+| m03 | Miễn phí: 6 ô, hiện số 3 ô đầu, che 3 ô (Liên hệ · Lịch xem · Chốt thuê); câu khoá + «Xem gói Premium ›» |
+| m04 / m07 | Màn **Hiệu quả trang cá nhân**: 7 ngày / 30 ngày / Tất cả; 6 ô (Mở trang · Khách xem · Xem căn · Liên hệ · Lịch xem · Chốt thuê); Gợi ý cho bạn |
+| m05 / m08 | Khách đến từ đâu (Facebook · Zalo · Google · Telegram · Mở trực tiếp · Không rõ: lượt mở + liên hệ); Căn được xem nhiều nhất (5 căn, chạm mở báo cáo từng căn) |
+| m06 | Liên hệ theo kênh (donut); Khách làm gì trên trang (bản đồ · lọc/tìm · so sánh · lưu căn · chia sẻ trang); Lượt mở theo ngày |
+
+Đếm chạm: trang chính → chip «Trang cá nhân» (1) → «Xem báo cáo trang» (2). Đạt ≤ 2.
+
+Dữ liệu phải thêm (đọc code 11/12, xem mục «Trang cá nhân `/m/`: đang ghi gì»):
+- Đếm lượt mở trang danh sách `/m/<tên>` (chống trùng 30 phút theo khách, bỏ lượt môi giới tự mở và bot xem trước, như `/s/`).
+- «Khách xem» = số khách khác nhau (khoá khách đã có: `funnel.visitor_key`).
+- Nguồn lượt mở: cùng ba tín hiệu đã duyệt cho `/s/` (bot xem trước, trình duyệt trong ứng dụng, mã nguồn gắn vào link «Chia sẻ link»).
+- Sự kiện hành vi: mở tab bản đồ, lọc/tìm, so sánh, lưu căn, chia sẻ trang.
+- Gợi ý: cùng luật và ngưỡng đã duyệt (≥ 10 lượt, ≥ 5 mỗi nguồn); thêm luật «căn không ai mở 14 ngày» (ngưỡng 14 ngày là đề xuất, chưa duyệt).
+
+Câu mới chờ Khanh duyệt nguyên văn: tiêu đề «Hiệu quả trang», «Hiệu quả trang cá nhân», «Xem báo cáo trang», 6 nhãn ô,
+«Khách đến từ đâu», «Mở trực tiếp», «Căn được xem nhiều nhất», «Tất cả 22 căn», «Khách làm gì trên trang» + 5 nhãn hành vi,
+«Lượt mở theo ngày», câu khoá Miễn phí, 3 câu gợi ý, câu chú thích cuối màn.
+
 **Khanh quyết 11/12 (lượt 6):**
 - Liên hệ theo kênh = biểu đồ vành (donut) + chú thích mỗi kênh một dòng (tên + số), giữa vành ghi tổng lượt.
   Màu: Zalo `--brand-zalo`, Telegram `--brand-tg`, WhatsApp `--brand-wa`, Gọi `--b-primary`. Bộ kiểm màu (dataviz

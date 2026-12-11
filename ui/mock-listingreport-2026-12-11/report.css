@@ -143,3 +143,6 @@
 .lr-dn .lg>div+div{border-top:1px solid var(--b-line)}
 .lr-dn .lg span{flex:1}
 .lr-dn .lg b{font:600 16px/20px var(--f-num);font-variant-numeric:tabular-nums}
+.lr-th{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+.lr-ck .l svg{color:var(--b-ink-2)}
+.lr-acts .lr-ck{grid-template-columns:170px 1fr 28px}
