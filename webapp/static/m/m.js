@@ -10,9 +10,44 @@
     if (t && t.tagName === 'IMG') t.remove();
   }, true);
   $$('img').forEach(function (i) { if (i.complete && i.getAttribute('src') && !i.naturalWidth) i.remove(); });
+  /* MPROFILE 10/12 (Khanh): nút nổi liên hệ (ngoại lệ không-FAB riêng trang /m/) mở bảng trượt từ đáy F2, mỗi kênh một dòng.
+   * Đóng: chạm nền, vuốt xuống trên bảng, phím Esc. Chạy cả khi MG chưa có căn nào (trước dòng return bên dưới). */
+  (function () {
+    var fab = $('[data-contact-open]'), sheet = $('[data-contact-sheet]');
+    if (!fab || !sheet) return;
+    var box = $('[data-contact-box]', sheet), y0 = null, dy = 0;
+    function open() {
+      sheet.hidden = false;
+      fab.setAttribute('aria-expanded', 'true');
+      var first = $('.mf-sh__r', sheet);
+      if (first) first.focus();
+    }
+    function close() {
+      if (sheet.hidden) return;
+      sheet.hidden = true;
+      box.style.transform = '';
+      fab.setAttribute('aria-expanded', 'false');
+      fab.focus();
+    }
+    fab.addEventListener('click', open);
+    sheet.addEventListener('click', function (ev) { if (ev.target === sheet) close(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+    box.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; dy = 0; }, { passive: true });
+    box.addEventListener('touchmove', function (ev) {
+      if (y0 === null) return;
+      dy = Math.max(0, ev.touches[0].clientY - y0);
+      box.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+    }, { passive: true });
+    box.addEventListener('touchend', function () {
+      if (y0 !== null && dy > 60) close(); else box.style.transform = '';
+      y0 = null; dy = 0;
+    });
+  })();
   var listPanel = $('[data-list-panel]'), mapPanel = $('[data-map]');
   if (!listPanel) return;
   var state = { area: '', q: '', price: '', beds: '' };
+  /* MPROFILE 10/12: thẻ «Căn nổi bật» (m-ft__c) mang cùng data-* như dòng căn nên tìm/chip/lọc/so sánh xử lý như một dòng. */
+  var ROWS = '.v3-lr, .m-ft__c';
 
   function setTab(tab) {
     $$('[data-tab]').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('data-tab') === tab ? 'true' : 'false'); });
@@ -86,7 +121,7 @@
       return (band[0] === null || v >= band[0]) && (band[1] === null || v <= band[1]);
     }
     $$('.m-group', listPanel).forEach(function (sec) {
-      var rows = $$('.v3-lr', sec), shown = 0, cap = 6;
+      var rows = $$(ROWS, sec), shown = 0, cap = sec.classList.contains('m-ft') ? Infinity : 6;
       var expanded = sec.getAttribute('data-open') === '1';
       rows.forEach(function (row) {
         var ok = (!state.area || row.getAttribute('data-area') === state.area) &&
@@ -102,6 +137,39 @@
     });
     var empty = $('[data-empty]', listPanel);
     if (empty) empty.hidden = any;
+    ftDots();
+  }
+
+  /* MPROFILE 10/12 (Khanh chọn H2): «Căn nổi bật» lướt ngang bằng scroll-snap (CSS), chấm trang theo thẻ đang hiện. Đang lọc
+   * mà bớt thẻ thì chỉ đếm thẻ còn hiện. */
+  var ftTrack = $('[data-ft-track]', listPanel), ftDotBox = $('[data-ft-dots]', listPanel);
+  function ftDots() {
+    if (!ftTrack || !ftDotBox) return;
+    var cards = $$('.m-ft__c', ftTrack).filter(function (c) { return !c.hidden; });
+    var dots = $$('i', ftDotBox), w = ftTrack.clientWidth || 1;
+    var at = Math.min(cards.length - 1, Math.max(0, Math.round(ftTrack.scrollLeft / w)));
+    ftDotBox.hidden = cards.length < 2;
+    dots.forEach(function (d, i) { d.hidden = i >= cards.length; d.classList.toggle('is-on', i === at); });
+  }
+  if (ftTrack) ftTrack.addEventListener('scroll', function () { window.requestAnimationFrame(ftDots); }, { passive: true });
+
+  /* MPROFILE 10/12: nút xem dạng lưới (aria-pressed). Bật = <html data-list="luoi"> (lưới 2 cột của v3.css); tắt = kiểu MG đặt
+   * (nếu MG đặt lưới thì về «chat»). Lựa chọn nhớ trên máy qua MData (lớp bọc nền tảng; trang web công khai /m/). */
+  var gridBtn = $('[data-view-grid]', listPanel), root = document.documentElement;
+  if (gridBtn) {
+    var baseList = root.getAttribute('data-list') || 'chat';
+    var setGrid = function (on) {
+      root.setAttribute('data-list', on ? 'luoi' : (baseList === 'luoi' ? 'chat' : baseList));
+      gridBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      gridBtn.classList.toggle('is-on', on);
+    };
+    var savedView = D.viewLoad();
+    setGrid(savedView ? savedView === 'grid' : baseList === 'luoi');
+    gridBtn.addEventListener('click', function () {
+      var on = gridBtn.getAttribute('aria-pressed') !== 'true';
+      setGrid(on);
+      D.viewSave(on ? 'grid' : 'rows');
+    });
   }
 
   var search = $('[data-search]', listPanel);
@@ -175,11 +243,11 @@
   var ctog = $('[data-cmp-toggle]', listPanel), cbar = $('[data-cmp-bar]'), cgo = cbar && $('[data-cmp-go]', cbar);
   if (ctog && cgo) {
     var cmax = Number(cgo.getAttribute('data-max')) || 6, onPage = {};
-    $$('.v3-lr', listPanel).forEach(function (r) { onPage[r.getAttribute('data-id')] = 1; });
+    $$(ROWS, listPanel).forEach(function (r) { onPage[r.getAttribute('data-id')] = 1; });
     var picked = D.cmpLoad().filter(function (id) { return onPage[id]; }).slice(0, cmax);
     var picking = picked.length > 0;
     var paint = function () {
-      $$('.v3-lr', listPanel).forEach(function (r) {
+      $$(ROWS, listPanel).forEach(function (r) {
         var on = picking && picked.indexOf(r.getAttribute('data-id')) >= 0;
         r.classList.toggle('is-picked', on);
         if (picking) r.setAttribute('aria-pressed', on ? 'true' : 'false'); else r.removeAttribute('aria-pressed');
@@ -198,7 +266,7 @@
     });
     listPanel.addEventListener('click', function (ev) {
       if (!picking) return;
-      var row = ev.target.closest('.v3-lr');
+      var row = ev.target.closest(ROWS);
       if (!row) return;
       ev.preventDefault();
       var id = row.getAttribute('data-id'), i = picked.indexOf(id);
@@ -214,6 +282,9 @@
   var sopen = $('[data-saved-open]', listPanel), ssheet = $('[data-saved-sheet]');
   if (sopen && ssheet) {
     var rowsById = {};
+    $$('template[data-ft-rows]', listPanel).forEach(function (t) {
+      $$('.v3-lr', t.content).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
+    });
     $$('.v3-lr', listPanel).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
     var savedIds = function () { return D.savedLoad().filter(function (id) { return rowsById[id]; }); };
     var slist = $('[data-saved-list]', ssheet), stg = $('[data-saved-tg]', ssheet);

@@ -498,3 +498,17 @@ def test_a_street_and_a_ward_only_home_mix_and_the_static_pins_use_the_shifted_p
     pts = dict(zip([h["id"] for h in order], seen["pts"]))
     assert pts["S1"] == (homes["S1"]["lat"], homes["S1"]["lng"]), "the static pin sits at the shifted point of its circle"
     assert pts["W1"] == (16.07, 108.236), "a ward-placed home keeps the ward centre on the static map"
+
+
+# ------------------------------------------------------------------ MPROFILE 10/12: the profile header keeps the map tab whole
+@pytest.mark.timeout(120)
+def test_profile_page_keeps_the_map_tab_and_featured_lives_in_the_list_panel(app, keys):
+    """MPROFILE 10/12: «Căn nổi bật» moved under the two tabs, inside the list panel, so the Map tab hides it; the map
+    block, the area rows and the no-street rule are unchanged by the new header / floating contact button."""
+    _three_homes(app.world)
+    slug = open_page(app, P)
+    raw = app.m(slug)[2]
+    panel = raw[raw.index("data-list-panel"):raw.index("data-map hidden")]
+    assert 'data-group="featured"' in panel, "featured is part of the list panel (hidden on the Map tab)"
+    assert "data-gmap" in _map_panel(raw) and 'data-tab="map"' in raw
+    assert "Bạch Đằng" not in raw and "Secret Tower" not in raw

@@ -73,7 +73,7 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
      Bỏ qua (nút phụ) hẹp hơn, Khác căn và Cùng căn rộng bằng nhau (chủ dự án giữ 21/11/2026).
    - SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong nội dung.
    - Không có thanh tab dưới hay nút nổi/FAB tự vẽ; ngoài nút đáy hành động chính ở trên thì
-     không có thanh đáy nào khác.
+     không có thanh đáy nào khác. Ngoại lệ: trang công khai /m/ có nút nổi liên hệ (Khanh 10/12/2026).
    - Mọi hành động thường dùng đạt được trong **≤ 2 chạm** từ trang chính, đếm tới màn bắt đầu
      hành động (ví dụ Gọi: Quản lý căn → dòng căn → chi tiết có nút Gọi = 2 chạm), không đếm chạm
      thao tác trong chính màn đó (chủ dự án quyết 05/11/2026, P1); thêm màn mới thì cập nhật bản

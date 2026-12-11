@@ -53,7 +53,14 @@
     }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) { if (d && d.url) location.href = d.url; else return Promise.reject(0); });
   }
+  /* MPROFILE 10/12: kiểu xem khách chọn trên /m/ ('grid' | 'rows'), nhớ trên máy (localStorage của trang web công khai, chung
+     mọi trang /m/); tuỳ chọn giao diện, không phải dữ liệu nghiệp vụ. '' = chưa chọn (theo kiểu MG đặt). */
+  var VIEW_KEY = 'tn_m_view';
+  function viewLoad() {
+    try { var v = localStorage.getItem(VIEW_KEY); return v === 'grid' || v === 'rows' ? v : ''; } catch (e) { return ''; }
+  }
+  function viewSave(v) { try { localStorage.setItem(VIEW_KEY, v === 'grid' ? 'grid' : 'rows'); } catch (e) { /* ignore */ } }
   window.MData = { slug: slug, lang: lang, listings: listings, mapMode: mapMode, tabFromHash: tabFromHash, setHash: setHash,
                    cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl,
-                   savedLoad: savedLoad, savedSave: savedSave, handoff: handoff };
+                   savedLoad: savedLoad, savedSave: savedSave, handoff: handoff, viewLoad: viewLoad, viewSave: viewSave };
 })();

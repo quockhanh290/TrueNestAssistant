@@ -51,6 +51,15 @@ TABLE = {
     "K40": ("Danh sách chỉ lưu trên máy này.", "This list is saved on this device only."),
     "K41": ("Mở trong Telegram", "Open in Telegram"),
     "K42": ("Căn đã lưu", "Saved homes"),
+    # MPROFILE (Khanh duyệt nguyên văn 10/12/2026, mẫu ui/mpage-fb-2026-12-10/): dòng số liệu của đầu trang kiểu profile,
+    # dòng nghề nghiệp, nhãn nút xem dạng lưới. Số ít tiếng Anh: K2n1/K2k1.
+    "K2n": ("{n} căn", "{n} homes"), "K2n1": ("1 căn", "1 home"),
+    "K2k": ("{k} khu vực", "{k} areas"), "K2k1": ("1 khu vực", "1 area"),
+    "K2c": ("Môi giới · {city}", "Agent · {city}"),
+    "K43": ("Xem dạng lưới", "Grid view"),
+    # Nút nổi liên hệ + tiêu đề bảng chọn kênh: dùng lại NGUYÊN VĂN câu đã có renter_text «schedule_contact»
+    # (vi «Liên hệ», en «Contact»), không câu mới. Tên kênh: «Gọi» = K5, Telegram/Zalo/WhatsApp là tên riêng.
+    "K44": ("Liên hệ", "Contact"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     "M2": ("Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",

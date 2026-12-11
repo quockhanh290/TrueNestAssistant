@@ -98,7 +98,7 @@ def test_only_open_listings_are_shown(app):
     assert 'data-id="Lok"' in page
     for lid in ("Lrent", "Ldraft", "Ldel"):
         assert f'data-id="{lid}"' not in page, f"{lid}: chỉ căn đang cho thuê lên trang kho (spec 5.2)"
-    assert re.search(r"Môi giới · [^<·]+ · 1 căn", page), "K2 đếm đúng số căn đang hiện"
+    assert re.search(r'<p class="mf-stats">1 căn · 1 khu vực</p>', page), "K2n đếm đúng số căn đang hiện (MPROFILE 10/12 thay K2)"
 
 
 def test_the_404_is_the_same_page_whatever_the_reason(app):

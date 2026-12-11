@@ -1,26 +1,35 @@
 /* BROKER-KHO 03/12/2026: trang kho /m/<tên>. Xếp trên tokens.css + app2.css + v3.css thật; chỉ thêm đầu trang H1/H2, dòng xác minh, nút liên hệ, bảng chi tiết. Màu chỉ đi qua token. */
 .kh{position:relative;padding:4px 0 8px}
-.kh-top{display:flex;justify-content:flex-end;margin:0 0 -8px}
 .kh-lang{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px 0 10px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink-2);font:500 13px/18px var(--f-body)}
-.kh-id{padding:6px 4px 10px;gap:14px}
-.kh-id .v3-id__t{flex:1;min-width:0;gap:2px}
-.kh-id .v3-h1{font-size:22px;line-height:28px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kh-sub{display:block;max-width:100%;font:400 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kh-trust{display:inline-flex;align-items:center;gap:4px;max-width:100%;font:500 12px/16px var(--f-body);color:var(--b-open);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kh-trust svg{flex:none}
-.kh-bio{margin:0 4px 12px;font:400 14px/20px var(--f-body);color:var(--b-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .kh-act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kh-act--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .kh-act .tn-btn{margin:0 !important;height:40px;padding:0 8px;min-width:0;text-decoration:none;white-space:nowrap}
-/* H2: ảnh bìa thấp, tràn hai mép; không có ảnh bìa thì dùng H1 */
-.kh--h2{padding-top:0}
-.kh-cover{position:relative;height:96px;margin:-8px calc(-1 * var(--gutter)) 0;background:var(--b-photo-bg) center/cover no-repeat}
-.kh-cover .kh-lang{position:absolute;right:var(--gutter);top:10px}
-.kh--h2 .kh-id{position:relative;flex-direction:column;align-items:flex-start;gap:8px;margin-top:-36px;padding-top:0}
-.kh--h2 .tn-avatar{box-shadow:0 0 0 3px var(--b-bg)}
-.kh--h2 .kh-id .v3-id__t{width:100%}
-/* màn bản đồ: đầu gọn một dòng */
-.kh-tabs{margin:4px 0 0}
+/* MPROFILE 10/12 (Khanh duyệt, mẫu ui/mpage-fb-2026-12-10/): đầu trang kiểu profile. Bìa 130px tràn hai mép (ảnh của MG, không có
+   thì bìa C4: hoạ tiết mái nhà nét --b-primary mờ trên --b-surface-2 + logo TrueNest), ảnh đại diện 92px đè mép bìa, căn giữa. */
+.mf{padding:0 0 4px}
+.mf-cover{position:relative;height:130px;margin:-8px calc(-1 * var(--gutter)) 0;background:var(--b-photo-bg) center/cover no-repeat;overflow:hidden}
+.mf-cover--c4{background:var(--b-surface-2)}
+.mf-roof{position:absolute;inset:0;width:100%;height:100%}
+.mf-roof__g{fill:none;stroke:var(--b-primary);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.32}
+.mf-brand{position:absolute;left:14px;top:12px;z-index:1;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--b-surface) 88%,transparent)}
+.mf-logo{width:28px;height:28px;flex:none;color:var(--b-on-primary)}
+.mf-logo .bm-bg{fill:var(--b-primary)}
+.mf-brand b{font:700 19px/22px var(--f-num);letter-spacing:-.02em;color:var(--b-ink)}
+.mf-cover .kh-lang{position:absolute;right:var(--gutter);top:10px;z-index:1}
+.mf-id{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-46px;padding:0 4px}
+.mf-av.tn-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--b-bg);display:flex;align-items:center;justify-content:center;font:600 38px/1 var(--f-body)}
+.mf-id .mf-name{margin:10px 0 0;font-size:24px;line-height:30px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-stats{margin:2px 0 0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-2)}
+.mf-id .kh-trust{margin:4px 0 0}
+.mf-bio{margin:8px 8px 0;font:400 15px/21px var(--f-body);color:var(--b-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.mf-occ{margin:6px 0 0;display:inline-flex;align-items:center;gap:6px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.mf-occ svg{flex:none}
+/* Hai tab chia đều rộng hết khung (segmented); tab đang chọn nền --b-primary; không đổ bóng (Khanh 10/12). */
+.kh-tabs.v3-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 4px;padding:4px;border-radius:var(--r-pill);background:var(--b-surface-2);box-shadow:none}
+.kh-tabs.v3-tabs a{display:flex;align-items:center;justify-content:center;height:38px;padding:0;border-radius:var(--r-pill);color:var(--b-ink-2);font:500 15px/20px var(--f-body);text-decoration:none;box-shadow:none;user-select:none}
+.kh-tabs.v3-tabs a[aria-selected="true"]{background:var(--b-primary);color:var(--b-on-primary);font-weight:600;box-shadow:none;padding:0}
 .kh-n{font:600 13px/18px var(--f-num);color:var(--b-ink-3)}
 .kh-note{margin:8px 4px 4px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 /* bản đồ theo khu (ảnh Google Maps Static ký ở máy chủ; ảnh mẫu là ảnh giả) */
@@ -92,3 +101,47 @@
 .m-saved-note{margin:10px 0 0}
 [data-saved-sheet] .kh-act{display:flex;margin-top:12px}
 [data-saved-sheet] .kh-act .tn-btn{flex:1;width:100%;margin:0;white-space:normal}
+/* MPROFILE 10/12: nút nổi liên hệ 56px góc dưới phải (ngoại lệ không-FAB riêng /m/, Khanh 10/12/2026), chừa safe-area đáy;
+   trang đệm đáy để nút không che căn cuối. Có thanh so sánh ở đáy thì nút nhích lên trên thanh. */
+body[data-slug]>main.v3-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.mf-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:18;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--b-primary);color:var(--b-on-primary);display:flex;align-items:center;justify-content:center;box-shadow:var(--b-shadow);cursor:pointer;user-select:none}
+.mf-fab svg{flex:none}
+body:has(.m-cmpbar:not([hidden])) .mf-fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* Bảng chọn kênh F2: trượt từ đáy, mỗi kênh một dòng có huy hiệu logo S3 (lớp brand-badge của tokens.css). */
+.mf-sh .mf-sh__box{background:var(--b-surface);padding:10px var(--gutter) max(20px,env(safe-area-inset-bottom));transition:transform .15s ease-out}
+.mf-sh__grab{width:36px;height:4px;margin:0 auto 12px;border-radius:2px;background:var(--b-line)}
+.mf-sh__box h2{margin:0 0 6px;font:600 17px/24px var(--f-body);color:var(--b-ink)}
+.mf-sh__r{display:flex;align-items:center;gap:14px;min-height:56px;color:var(--b-ink);text-decoration:none;font:500 16px/22px var(--f-body)}
+.mf-sh__r+.mf-sh__r{border-top:1px solid var(--b-line)}
+.mf-sh__r svg.brand-badge.brand-badge{width:36px;height:36px;padding:5px}
+.mf-sh__call{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--b-primary);color:var(--b-on-primary)}
+.mf-sh__l{flex:1;min-width:0}
+.mf-sh__go{display:flex;color:var(--b-ink-3)}
+/* Nút xem dạng lưới cạnh nút lọc (aria-pressed). */
+.v3-sq.m-view{cursor:pointer}
+/* «Căn nổi bật» kiểu H2: một thẻ lớn rộng hết khung, ảnh 16:10, giá to đè góc ảnh, lướt ngang scroll-snap + chấm trang. */
+.m-ft{margin:14px 0 4px}
+.m-ft .tn-sec{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px}
+.m-ft__s{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.m-ft__s::-webkit-scrollbar{display:none}
+.m-ft__c{position:relative;flex:0 0 100%;scroll-snap-align:start;display:block;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--r-photo);overflow:hidden;color:var(--b-ink);text-decoration:none;box-sizing:border-box}
+.m-ft__c[hidden]{display:none !important}
+.m-ft__p{position:relative;display:grid;place-items:center;aspect-ratio:16/10;background:var(--b-photo-bg);color:var(--b-ink-3)}
+.m-ft__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.m-ft__p::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,var(--b-shade))}
+.m-ft__pr{position:absolute;left:14px;bottom:8px;z-index:1;font:700 28px/34px var(--f-num);color:var(--b-on-scrim)}
+.m-ft__b{display:block;padding:10px 14px 12px}
+.m-ft__t{display:block;font:600 16px/22px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-ft__a{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-ft__dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.m-ft__dots[hidden],.m-ft__dots i[hidden]{display:none}
+.m-ft__dots i{width:7px;height:7px;border-radius:4px;background:var(--b-line);transition:width .15s}
+.m-ft__dots i.is-on{width:18px;background:var(--b-primary)}
+.m-picking .m-ft__c.is-picked{outline:3px solid var(--b-primary);outline-offset:-3px}
+/* Chế độ lưới trên /m/ (data-list="luoi" của v3.css): ảnh 4:3, tên 1 dòng, khu vực, giá Space Grotesk; chữ có đệm trái. */
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__ph{height:auto;aspect-ratio:4/3}
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__b{padding:0 10px}
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__side{padding:0 10px}
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__l2,:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__spec{display:none}
+:root[data-list="luoi"] body[data-slug] .m-group .v3-lr__pr{font:700 18px/22px var(--f-num)}

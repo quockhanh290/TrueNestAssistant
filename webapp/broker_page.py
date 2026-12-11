@@ -210,6 +210,33 @@ def _section_html(key, title, rows, lang, slug):
             '<div class="v3-lst">%s</div>%s</section>') % (esc(key), esc(title), len(rows), shown, more)
 
 
+def _featured_html(title, rows, lang, slug):
+    """MPROFILE 10/12 (Khanh chọn H2): «Căn nổi bật» = one large card the full width of the frame, photo 16:10, the price
+    big over the photo corner, swiped sideways (CSS scroll-snap, no library) with page dots. Placed right under the two
+    tabs. Each card carries the row's data-* so search / chips / filter / compare treat it like a row; the template holds
+    the same homes as v3 rows for the «Căn đã lưu» sheet."""
+    suffix = "?lang=en" if lang == "en" else ""
+    cards = []
+    for item in rows:
+        row = _row(item, lang, slug)
+        attrs = re.match(r'<a class="v3-lr" (data-id="[^"]*" data-area="[^"]*" data-price="[^"]*" data-beds="[^"]*" data-q="[^"]*")', row)
+        beds = _beds_label(item, lang)
+        where = share.public_area_label(item.get("parsed") or {}, lang) or item["area"]
+        line = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", where) if x)
+        photo = item["photos"][0] if item["photos"] else ""
+        cards.append(
+            '<a class="m-ft__c" %s href="/m/%s/%s%s"><span class="m-ft__p">%s%s<b class="m-ft__pr v3-num">%s</b></span>'
+            '<span class="m-ft__b"><span class="m-ft__t">%s</span><span class="m-ft__a">%s</span></span></a>'
+            % (attrs.group(1), esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, svg("camera", 28),
+               ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", esc(_price_text(item["price"], lang)),
+               esc(_title(item, lang)), esc(line)))
+    dots = ('<div class="m-ft__dots" data-ft-dots aria-hidden="true">%s</div>'
+            % "".join('<i%s></i>' % (' class="is-on"' if n == 0 else "") for n in range(len(rows)))) if len(rows) > 1 else ""
+    return ('<section class="m-group m-ft" data-group="featured"><div class="tn-sec"><span>%s</span><span class="kh-n v3-num">%d</span></div>'
+            '<div class="m-ft__s" data-ft-track>%s</div>%s<template data-ft-rows>%s</template></section>'
+            % (esc(title), len(rows), "".join(cards), dots, "".join(_row(r, lang, slug) for r in rows)))
+
+
 def _areas(items):
     counter = Counter(i["area"] for i in items if i["area"])
     return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -233,29 +260,70 @@ def _trust_html(broker_id, lang):
     return '<span class="kh-trust" data-trust>%s%s</span>' % (svg("check", 13), esc(" · ".join(parts)))
 
 
-def _contacts_html(broker, lang):
-    buttons = []
+def _contact_channels(broker, lang):
+    """[(channel, href, label)]: Gọi (K5, số hồ sơ) then EVERY public channel the broker has (MPROFILE 10/12, Khanh: bỏ giới
+    hạn 3 nút cũ, kênh nào có thì hiện)."""
+    out = []
     phone = re.sub(r"[^\d+]", "", str((broker or {}).get("phone") or ""))
     if phone:
-        buttons.append(("tel:" + phone, svg("phone", 16), _t("K5", lang)))
-    for ch in broker_contacts.public_channels(broker)[:3]:
-        icon = svg(ch["channel"], 20) if ch["channel"] in ("telegram", "zalo", "whatsapp") else svg("messageCircle", 16)
-        buttons.append((ch["href"], icon, ch["label"]))
-    buttons = buttons[:3]
-    if not buttons:
+        out.append(("call", "tel:" + phone, _t("K5", lang)))
+    for ch in broker_contacts.public_channels(broker):
+        if ch["channel"] in ("telegram", "zalo", "whatsapp"):
+            out.append((ch["channel"], ch["href"], ch["label"]))
+    return out
+
+
+def _contacts_html(broker, lang):
+    """MPROFILE 10/12 (Khanh): no contact row in the header. A round floating button (56 px, bottom right; the /m/ page
+    is the one exception to the no-FAB rule, Khanh 10/12/2026) opens a bottom sheet (F2): one row per channel with the
+    S3 logo badge. m.js opens/closes it (tap the backdrop, swipe down, Esc)."""
+    chans = _contact_channels(broker, lang)
+    if not chans:
         return ""
-    return '<div class="kh-act%s">%s</div>' % (
-        " kh-act--2" if len(buttons) == 2 else "",
-        "".join('<a class="tn-btn%s" href="%s"%s>%s%s</a>' % (
-            "" if n == 0 else " tn-btn--soft", esc(href), "" if href.startswith("tel:") else ' rel="noopener" target="_blank"',
-            icon, esc(label)) for n, (href, icon, label) in enumerate(buttons)))
+    title = _t("K44", lang)
+    rows = "".join(
+        '<a class="mf-sh__r" data-ch="%s" href="%s"%s>%s<span class="mf-sh__l">%s</span><span class="mf-sh__go">%s</span></a>'
+        % (ch, esc(href), "" if ch == "call" else ' rel="noopener" target="_blank"',
+           '<span class="mf-sh__call">%s</span>' % svg("phone", 20) if ch == "call" else svg(ch, 24),
+           esc(label), svg("chevron", 18))
+        for ch, href, label in chans)
+    fab = ('<button type="button" class="mf-fab" data-contact-open aria-label="%s" aria-haspopup="dialog" aria-expanded="false"'
+           ' aria-controls="mf-contact">%s</button>' % (esc(title), svg("messageCircle", 26)))
+    sheet = ('<div class="m-sheet mf-sh" id="mf-contact" data-contact-sheet hidden role="dialog" aria-modal="true"'
+             ' aria-labelledby="mf-contact-t"><div class="m-sheet__box mf-sh__box" data-contact-box>'
+             '<div class="mf-sh__grab" aria-hidden="true"></div><h2 id="mf-contact-t">%s</h2><div class="mf-sh__rows">%s</div>'
+             '</div></div>' % (esc(title), rows))
+    return fab + sheet
 
 
 def _avatar(page, name, size):
     if page["avatar_url"]:
-        return '<img class="tn-avatar kh-photo" src="%s" alt="" style="--sz:%dpx">' % (esc(page["avatar_url"]), size)
-    return ('<span class="tn-avatar" style="--acc:var(--acc-%s);--sz:%dpx" aria-hidden="true">%s</span>'
+        return '<img class="tn-avatar kh-photo mf-av" src="%s" alt="" style="--sz:%dpx">' % (esc(page["avatar_url"]), size)
+    return ('<span class="tn-avatar mf-av" style="--acc:var(--acc-%s);--sz:%dpx" aria-hidden="true">%s</span>'
             % (AVATAR_ACCENT, size, esc((name.strip() or "?")[:1].upper())))
+
+
+# MPROFILE 10/12: logo TrueNest = LOGO của webapp/static/v3/shell3.js (màu qua lớp .bm-bg + currentColor, không mã màu)
+LOGO_SVG = ('<svg class="mf-logo" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" focusable="false">'
+            '<rect class="bm-bg" width="64" height="64" rx="16"/><g transform="translate(32 32) scale(0.904) translate(-32 -32)">'
+            '<path d="M12.00 22.00 L32.00 8.00 L52.00 22.00" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<path d="M14.10 32.50 Q32.00 37.50 49.90 32.50" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>'
+            '<path d="M16.20 43.00 Q32.00 48.00 47.80 43.00" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity="0.82"/>'
+            '<path d="M18.30 53.50 Q32.00 58.50 45.70 53.50" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity="0.64"/>'
+            '</g></svg>')
+# Bìa mặc định C4 (Khanh 10/12): hoạ tiết mái nhà lặp mờ, nét màu --b-primary (lớp .mf-roof__g trong m.css) trên nền --b-surface-2,
+# nên tự theo sáng/tối và 4 bộ màu; không tệp ảnh.
+_ROOF = '<path d="M4 22 L24 8 L44 22"/><path d="M10 29 Q24 33 38 29" opacity=".7"/>'
+ROOF_SVG = ('<svg class="mf-roof" width="100%%" height="100%%" aria-hidden="true" focusable="false"><defs>'
+            '<pattern id="mf-roof" width="48" height="60" patternUnits="userSpaceOnUse"><g class="mf-roof__g">%s'
+            '<g transform="translate(24 30)">%s</g><g transform="translate(-24 30)">%s</g></g></pattern></defs>'
+            '<rect width="100%%" height="100%%" fill="url(#mf-roof)"/></svg>' % (_ROOF, _ROOF, _ROOF))
+
+
+def _count_text(n, k, lang):
+    """«{n} căn · {k} khu vực» (K2n/K2k, Khanh 10/12; en số ít «1 home», «1 area»)."""
+    return " · ".join((_t("K2n1", lang) if n == 1 else _t("K2n", lang, n=n),
+                       _t("K2k1", lang) if k == 1 else _t("K2k", lang, k=k)))
 
 
 def _lang_button(lang):
@@ -264,19 +332,25 @@ def _lang_button(lang):
             % (other, esc(_t("K1a", lang)), svg("globe", 15), "EN" if lang == "en" else "VI", svg("chevron", 13)))
 
 
-def _header_html(page, broker, n_shown, lang):
+def _header_html(page, broker, n_shown, n_areas, lang):
+    """MPROFILE 10/12 (Khanh duyệt): profile header. Cover 130 px (the broker's cover_url, else the default C4: roof
+    pattern + TrueNest logo), avatar 92 px over the cover edge, name, «{n} căn · {k} khu vực», the trust line (spec 5.5),
+    bio, «Môi giới · {city}». No «Thông tin» block, no contact row (the floating button replaces it).
+    data-kho-head keeps h1 = default cover, h2 = the broker's own cover."""
     name = (broker.get("display_name") or broker.get("name") or "").strip()
-    h2 = bool(page["cover_url"])
-    sub = _t("K2", lang, city=_city_name(broker, lang), n=n_shown)
+    own = bool(page["cover_url"])
     bio = str(broker.get("bio") or "").strip()
-    ident = ('<div class="v3-id kh-id">%s<div class="v3-id__t"><h1 class="v3-h1">%s</h1><span class="kh-sub">%s</span>%s</div></div>'
-             % (_avatar(page, name, 72 if h2 else 64), esc(name), esc(sub), _trust_html(page["broker_id"], lang)))
-    bio_html = '<p class="kh-bio">%s</p>' % esc(bio) if bio else ""
-    if h2:
-        top = '<div class="kh-cover" style="background-image:url(%s)">%s</div>' % (esc(page["cover_url"]), _lang_button(lang))
-        return '<header class="kh kh--h2" data-kho-head="h2">%s%s%s%s</header>' % (top, ident, bio_html, _contacts_html(broker, lang))
-    return ('<header class="kh kh--h1" data-kho-head="h1"><div class="kh-top">%s</div>%s%s%s</header>'
-            % (_lang_button(lang), ident, bio_html, _contacts_html(broker, lang)))
+    if own:
+        cover = ('<div class="mf-cover" data-cover="photo" style="background-image:url(%s)">%s</div>'
+                 % (esc(page["cover_url"]), _lang_button(lang)))
+    else:
+        cover = ('<div class="mf-cover mf-cover--c4" data-cover="default">%s<span class="mf-brand">%s<b>TrueNest</b></span>%s</div>'
+                 % (ROOF_SVG, LOGO_SVG, _lang_button(lang)))
+    return ('<header class="kh mf" data-kho-head="%s">%s<div class="mf-id">%s<h1 class="v3-h1 mf-name">%s</h1>'
+            '<p class="mf-stats">%s</p>%s%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
+            % ("h2" if own else "h1", cover, _avatar(page, name, 92), esc(name), esc(_count_text(n_shown, n_areas, lang)),
+               _trust_html(page["broker_id"], lang), ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
+               svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
 
 
 def _og(page, broker, items, sections, lang):
@@ -557,12 +631,18 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
                        '<div class="v3-list m-saved-list" data-saved-list></div><p class="v3-sub m-saved-note">%s</p>%s</div></div>'
                        % (esc(_t("K42", lang)), esc(_t("K40", lang)), tg))
     if items:
-        list_panel = ('<div class="m-panel" data-list-panel><div class="v3-sb"><label class="v3-search">%s'
+        # MPROFILE 10/12: «Căn nổi bật» (H2 carousel) sits first in the list panel, right under the two tabs (Khanh: «vẫn để
+        # nằm dưới 2 nút»); the grid button (aria-pressed, K43) sits next to the filter button.
+        featured = "".join(_featured_html(t, r, lang, slug_raw.lower()) for k, t, r in sections if k == "featured")
+        list_panel = ('<div class="m-panel" data-list-panel>%s<div class="v3-sb"><label class="v3-search">%s'
                       '<input type="search" data-search placeholder="%s" aria-label="%s"></label>'
-                      '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button></div>%s%s%s'
+                      '<button type="button" class="v3-sq" data-filter aria-label="%s">%s</button>'
+                      '<button type="button" class="v3-sq m-view" data-view-grid aria-pressed="false" aria-label="%s">%s</button></div>%s%s%s'
                       '<p class="v3-sub m-empty" data-empty hidden>%s</p></div>'
-                      % (svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
-                         chips, cmp_toggle + saved_open, "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections), esc(_t("K18", lang))))
+                      % (featured, svg("search", 18), esc(_t("K8", lang)), esc(_t("K8", lang)), esc(_t("K9", lang)), svg("sliders", 18),
+                         esc(_t("K43", lang)), svg("grid", 18), chips, cmp_toggle + saved_open,
+                         "".join(_section_html(k, t, r, lang, slug_raw.lower()) for k, t, r in sections if k != "featured"),
+                         esc(_t("K18", lang))))
         tabs = ('<div class="v3-tabs kh-tabs" role="tablist"><a href="#list" role="tab" data-tab="list" aria-selected="true">%s</a>'
                 '<a href="#map" role="tab" data-tab="map" aria-selected="false">%s</a></div>'
                 % (esc(_t("K6", lang)), esc(_t("K7", lang))))
@@ -571,7 +651,8 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
-    body = _header_html(page, broker, len(items), lang) + panels + nofit + sheet + saved_sheet + cmp_bar
+    body = (_header_html(page, broker, len(items), len(areas), lang) + panels + nofit + sheet + saved_sheet + cmp_bar
+            + _contacts_html(broker, lang))
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
