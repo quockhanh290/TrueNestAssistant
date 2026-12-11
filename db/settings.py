@@ -100,6 +100,9 @@ REGISTRY: dict[str, Spec] = {
     "TRUENEST_FEE_ON_RENT": _s("bool", False, "money", "Tính phí theo tiền nhà",
                                "Bật thì phí giới thiệu của deal mới tính theo một tháng tiền nhà (thay vì theo hoa hồng).",
                                money=True),
+    "PILOT_FREE_NOTICE": _s("bool", False, "money", "Câu miễn phí đợt thử trong Điều khoản",
+                            "Bật thì Điều khoản (app và văn bản) thêm câu: đợt thử chưa thu phí giới thiệu, TrueNest báo "
+                            "trước khi thu. Chỉ hiện khi chế độ thử đang bật."),
     "TRUENEST_FEE_SHORT_LEASE_MONTHS": _s("int", 6, "money", "Hợp đồng ngắn được nửa phí (dưới N tháng)",
                                           "Hợp đồng thuê dưới số tháng này thì phí giới thiệu giảm một nửa.",
                                           "tháng", 1, 24, money=True),
@@ -307,7 +310,7 @@ MENU_OF = {
     "SPONSOR_MIN_TOPUP_VND": "money",
     "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_FLOOR_VND": "money", "TRUENEST_FEE_CAP_VND": "money",
     "TRUENEST_FEE_ON_RENT": "money", "TRUENEST_FEE_SHORT_LEASE_MONTHS": "money", "TRUENEST_FEE_ROUND_VND": "money",
-    "TRUENEST_FEE_MAX_SHARE": "money",
+    "TRUENEST_FEE_MAX_SHARE": "money", "PILOT_FREE_NOTICE": "money",
     "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",

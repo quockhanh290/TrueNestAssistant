@@ -277,7 +277,8 @@ def numbers(path=None):
     out = {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
            "grace_days": debt_grace_days(path), "premium_price_vnd": price,
            "premium_text": f"{price:,}".replace(",", ".") + " ₫",
-           "source_daily_cap": _source_cap(path), "pilot": bool(settings.get("PILOT_MODE", path=path))}
+           "source_daily_cap": _source_cap(path),
+           "pilot": bool(settings.get("PILOT_MODE", path=path)) and bool(settings.get("PILOT_FREE_NOTICE", path=path))}
     out.update(_rent_numbers(
         settings.get("TRUENEST_FEE_ON_RENT", path=path), settings.get("TRUENEST_FEE_FLOOR_VND", path=path),
         settings.get("TRUENEST_FEE_CAP_VND", path=path), settings.get("TRUENEST_FEE_MAX_SHARE", path=path),
@@ -285,7 +286,8 @@ def numbers(path=None):
     return out
 
 
-# PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A): chỉ hiện khi PILOT_MODE bật; chèn lúc vẽ trang nên tệp
+# PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A): chỉ hiện khi PILOT_MODE bật VÀ công tắc PILOT_FREE_NOTICE
+# (mặc định tắt, đêm 11/12 chờ Khanh đọc lại chữ trong văn bản Điều khoản); chèn lúc vẽ trang nên tệp
 # Điều khoản, mã băm VERSIONS.json và TOS_VERSION không đổi, môi giới không phải đồng ý lại.
 PILOT_FREE_VI = ("Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho <<pn>> qua "
                  "bot trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.")
@@ -296,8 +298,8 @@ PILOT_FREE_EN = ("During the trial period, TrueNest does not charge the client i
 def pilot_on(n=None, path=None):
     if n is not None and "pilot" in n:
         return bool(n["pilot"])
-    from . import settings
-    return bool(settings.get("PILOT_MODE", path=path))
+    from . import settings      # night 11/12: behind its own switch (default off) until Khanh reads the Terms wording
+    return bool(settings.get("PILOT_MODE", path=path)) and bool(settings.get("PILOT_FREE_NOTICE", path=path))
 
 
 def _vnd_text(value):
