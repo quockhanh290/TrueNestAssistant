@@ -219,6 +219,15 @@ class TestMiniAppWiring(unittest.TestCase):
         # khong im lang: nut Chia se dem anh trong luc tai
         self.assertIn("T('Đang tải ảnh {got}/{n}…'", post)
         self.assertIn("loading: !!shareProgress", post)
+        # chep chu xong (dong bo) truoc khi mo bang chia se; chep khong duoc thi bao that
+        pf_now = pf[pf.index("function copyTextNow"):pf.index("function copyTextNow") + 900]
+        self.assertIn("execCommand('copy')", pf_now)
+        self.assertNotIn("clipboard.writeText", pf_now)
+        sheet = post[post.index("function openShareSheet"):post.index("function share()")]
+        self.assertLess(sheet.index("PF.copyTextNow"), sheet.index("PF.shareFiles("))
+        self.assertIn("Chưa chép được chữ bài", sheet)
+        body = post[post.index("function share()"):post.index("function shareTelegram")]
+        self.assertLess(body.index("PF.copyTextNow"), body.index("loadShareFiles()"))
 
     def test_api_files_capped_and_prepared_keyed(self):
         api = _read("webapp/static/v2/api2.js")

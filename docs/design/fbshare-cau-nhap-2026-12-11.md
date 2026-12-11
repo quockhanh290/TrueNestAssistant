@@ -28,6 +28,7 @@ Trong lúc tải, nút Chia sẻ đổi thành «Đang tải ảnh 3/10…» (kh
 | F4 | Tên công tắc Quản trị | Chia sẻ bài đăng kèm ảnh | (chỉ Quản trị, tiếng Việt) |
 | F5 | Giải thích công tắc | Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy. | (chỉ Quản trị) |
 | F6 | Chữ trên nút Chia sẻ trong lúc tải (đếm lên theo từng ảnh, có vòng quay) | Đang tải ảnh {got}/{n}… | Loading photos {got}/{n}… |
+| F8 | Báo khi đã chia sẻ mà không chép được chữ | Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào | Could not copy the post text: tap Copy post, then paste it |
 | F7 | Báo khi máy đòi chạm lại | Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa | Photos are ready, tap Share again |
 
 Câu dùng lại đã có: «Đang chuẩn bị tin để gửi…» (thêm bản Anh «Preparing the message…»), «Đã gửi», «Chưa gửi», «Đã sao chép»,
