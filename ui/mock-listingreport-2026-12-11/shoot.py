@@ -42,6 +42,18 @@ JS = r"""
     ['clock', '<b>2 khách</b> chưa xem link sau 3 ngày. Nhắc lại họ.']];
   const tip = t => '<div class="lr-tip">' + ic(t[0], 18) + '<span>' + t[1] + '</span></div>';
   const tips = '<div class="lr-card lr-tips">' + TIPS.map(tip).join('') + '</div>';
+  const U3 = window.TrueNestUI3;
+  const TILES = [
+    { icon: 'send', acc: 'blue', label: 'Đã gửi', value: '8', hint: 'khách, 2 chưa xem' },
+    { icon: 'eye', acc: 'orange', label: 'Lượt xem', value: '32', hint: '6/8 khách đã xem', series: [0,1,0,2,1,0,0,3,1,0,2,4,1,0,0,1,2,0,1,3,5,2,1,0,2,1,0,3,2,1] },
+    { icon: 'phone', acc: 'purple', label: 'Liên hệ', value: '5', hint: 'từ 4 khách', series: [0,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0] },
+    { icon: 'calendar', acc: 'teal', label: 'Lịch xem', value: '2', hint: '1 buổi sắp tới' },
+    { icon: 'check', acc: 'green', label: 'Chốt thuê', value: '1', hint: 'deal' },
+    { icon: 'userCheck', acc: 'red', label: 'Từ TrueNest', value: '3', hint: 'trên 8 khách đã gửi' }];
+  const tiles = lock => '<div class="v3-tiles lr-tiles' + (lock ? ' lr-lock' : '') + '">' + TILES.map((t, i) => U3.tile(lock && i ? Object.assign({}, t, { series: null, hint: 'Premium' }) : t)).join('') + '</div>';
+  const CH = [['Zalo', 2, '--brand-zalo'], ['Gọi', 2, '--b-primary'], ['Telegram', 1, '--brand-tg'], ['WhatsApp', 0, '--brand-wa']];
+  const chCard = '<div class="lr-card lr-chk">' + CH.map(c => '<div class="lr-ck"><span class="l">' + dot(c[2]) + c[0] + '</span><span class="lr-bar"><i style="width:' + Math.round(c[1] * 100 / 2) + '%;background:var(' + c[2] + ')"></i></span><b>' + c[1] + '</b></div>').join('') + '</div>';
+  const segBtns = '<div class="v3-seg" role="tablist">' + ['7 ngày', '30 ngày', 'Tất cả'].map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === 1) + '">' + x + '</button>').join('') + '</div>';
   const tn = '<div class="lr-tn">' + ic('userCheck', 18) + '<span><b>3/8 khách</b> do TrueNest giới thiệu qua bot khách thuê</span></div>';
   const seg = '<span class="lr-seg"><span>7 ngày</span><span class="on">30 ngày</span><span>Tất cả</span></span>';
   const note = '<p class="lr-note">Link gửi nhiều căn: lượt xem link được tính cho mọi căn trong link. Nguồn «Không rõ»: khách mở link mà không biết từ ứng dụng nào.</p>';
@@ -73,25 +85,26 @@ JS = r"""
       '<span class="r"><span class="lr-st ' + c[4] + '">' + c[3] + '</span></span>' + ic('chevron', 16) + '</a>').join('') + '</div>';
     det.innerHTML = '<div class="lr-head">' + (img ? '<img src="' + img + '" alt="">' : '') + '<span class="b"><b style="display:block;font:600 17px/22px var(--f-body)">' + UI.esc(title) + '</b>' +
       '<small style="font:400 14px/20px var(--f-body);color:var(--b-ink-2)">' + UI.esc(price) + ' /tháng</small></span></div>' +
-      '<div class="lr-sec" style="margin-top:16px"><b>Hiệu quả của căn</b>' + seg + '</div><div class="lr-card">' + funnel + tn + '</div>' +
+      segBtns + tiles() +
+      '<div class="lr-sec"><b>Liên hệ theo kênh</b><span class="lr-more" style="color:var(--b-ink-3)">5 lượt · 4 khách</span></div>' + chCard +
       '<div class="lr-sec"><b>Gợi ý cho bạn</b></div>' + tips + '<div class="lr-sec"><b>Nguồn lượt xem</b></div>' + src + '<div class="lr-sec"><b>Lượt xem theo ngày</b></div>' + chart +
       '<div class="lr-sec"><b>Từng khách (8)</b></div>' + list + note + '<div style="height:24px"></div>';
-    if (kind === 'screen-mid') return document.querySelector('.lr-tips').getBoundingClientRect().top + scrollY - 70;
+    if (kind === 'screen-mid') return document.querySelector('.lr-chk').getBoundingClientRect().top + scrollY - 70;
     if (kind === 'screen-end') return document.querySelector('.lr-chart').getBoundingClientRect().top + scrollY - 70;
     return 0;
   }
   let html = '';
+  const go = '<a class="lr-card lr-go" href="#">' + tip(TIPS[0]) + '<div class="lr-foot"><span>Xem chi tiết</span>' + ic('chevron', 16) + '</div></a>';
   if (kind === 'premium') {
-    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><a class="lr-card" href="#">' + sum() + tip(TIPS[0]) + tn + foot + '</a>';
+    html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div>' + tiles() + go;
   } else if (kind === 'free') {
-    html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' +
-      '<div class="lr-card lr-lock">' + sum(true) +
-      '<div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
-      '<p>Xem bao nhiêu khách mở link, bấm gọi, Telegram, Zalo, WhatsApp, đặt lịch xem và chốt thuê từ căn này.</p>' +
+    html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' + tiles(true) +
+      '<div class="lr-card"><div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
+      '<p>Xem bao nhiêu lượt xem, khách bấm gọi, Telegram, Zalo, WhatsApp, đặt lịch xem và chốt thuê từ căn này.</p>' +
       '<button type="button" class="lr-btn">Xem gói Premium</button></div></div>';
   } else if (kind === 'empty') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><div class="lr-card"><div class="lr-empty"><b>Chưa gửi căn này cho khách nào</b>' +
-      'Gửi căn cho khách hợp để xem ai mở link, ai liên hệ bạn.</div></div>';
+      'Gửi căn cho khách hợp để xem ai xem link, ai liên hệ bạn.</div></div>';
   }
   const act = document.querySelector('[data-act-sec]');
   document.querySelectorAll('.tn-activity').forEach(e => e.remove());

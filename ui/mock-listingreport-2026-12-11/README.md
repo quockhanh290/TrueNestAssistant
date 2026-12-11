@@ -6,16 +6,18 @@ Mọi con số trong ảnh là số bịa cho mẫu. Chụp lại: xem đầu `s
 Lượt 2 (Khanh 11/12: thẻ bị hẹp, muốn bấm vào xem chi tiết hơn, thay hẳn mục «Hoạt động»): gộp A + B.
 Thẻ tóm tắt đứng đúng chỗ mục «Hoạt động» cũ trong chi tiết căn; bấm vào mở màn chi tiết báo cáo.
 
-Lượt 3 (Khanh 11/12: liên hệ gọn lại, bỏ ô vuông; «mở link» đổi thành lượt xem; phân tích nguồn lượt xem và
-tư vấn cho môi giới): thêm mục «Gợi ý cho bạn» và «Nguồn lượt xem» trên màn chi tiết; gợi ý đầu tiên hiện luôn ở thẻ.
+Lượt 4 (Khanh 11/12): bảng tóm tắt dựng theo kiểu ô số Dashboard (dùng đúng ô `v3-tile` của Dashboard, 2 cột, có
+biểu đồ nhỏ); liên hệ theo kênh tách thành mục riêng trên màn chi tiết, mỗi kênh một dòng.
+**Khanh đã duyệt 11/12:** làm cả ba tín hiệu nguồn lượt xem; ngưỡng gợi ý ≥ 10 lượt xem mỗi căn, ≥ 5 lượt xem mỗi nguồn,
+«chưa xem sau 3 ngày».
 
 | Ảnh | Nội dung |
 |---|---|
-| 01 / 02 | Thẻ trong chi tiết căn, Premium: 5 số (Đã gửi · Lượt xem · Liên hệ · Lịch xem · Chốt) + gợi ý đầu tiên + ô TrueNest + «Xem chi tiết ›» |
-| 03 / 04 | Miễn phí: chỉ thấy số Đã gửi, 4 số kia mờ + khoá + «Xem gói Premium» |
+| 01 / 02 | Chi tiết căn, Premium: 6 ô số (Đã gửi · Lượt xem · Liên hệ · Lịch xem · Chốt thuê · Từ TrueNest) + gợi ý đầu tiên + «Xem chi tiết ›» |
+| 03 / 04 | Miễn phí: ô Đã gửi hiện số, 5 ô kia mờ số và dòng phụ ghi «Premium»; khối khoá + «Xem gói Premium» |
 | 05 | Căn chưa gửi khách nào |
-| 06 / 09 | Màn chi tiết, đầu: phễu Đã gửi → Lượt xem → Liên hệ (một dòng chữ theo kênh, không còn ô vuông) → Lịch xem → Chốt |
-| 07 / 10 | Màn chi tiết: Gợi ý cho bạn (tối đa 3) + Nguồn lượt xem (Zalo, Facebook, Telegram, WhatsApp, Trang cá nhân, Không rõ; mỗi nguồn: lượt xem · liên hệ) |
+| 06 / 09 | Màn chi tiết, đầu: chọn 7 ngày / 30 ngày / Tất cả + 6 ô số |
+| 07 / 10 | Màn chi tiết: Liên hệ theo kênh (Zalo, Gọi, Telegram, WhatsApp, mỗi kênh một dòng có thanh) + Gợi ý cho bạn + Nguồn lượt xem |
 | 08 | Màn chi tiết cuối: lượt xem theo ngày + từng khách |
 
 Bề ngang: lượt 1 thẻ rộng 326 px trong khi các nhóm khác 358 px, vì khung trang đã chừa lề 16 px và thẻ tự thêm lề
@@ -92,7 +94,8 @@ Gợi ý 2 và 3 cần tín hiệu nguồn ở trên; chưa có nguồn thì ch�
 | Rỗng | Chưa gửi căn này cho khách nào / Gửi căn cho khách hợp để xem ai mở link, ai liên hệ bạn. |
 | Miễn phí (khoá) | Xem bao nhiêu khách mở link, bấm gọi, Telegram, Zalo, WhatsApp, đặt lịch xem và chốt thuê từ căn này. |
 | Nút | Xem gói Premium (câu đã có sẵn trong app) |
-| Thẻ tóm tắt | Đã gửi · Lượt xem · Liên hệ · Lịch xem · Chốt; góc phải «30 ngày qua»; chân thẻ «Xem chi tiết» |
+| Ô số | Đã gửi «8» khách, 2 chưa xem · Lượt xem «32» 6/8 khách đã xem · Liên hệ «5» từ 4 khách · Lịch xem «2» 1 buổi sắp tới · Chốt thuê «1» deal · Từ TrueNest «3» trên 8 khách đã gửi; góc phải «30 ngày qua»; chân «Xem chi tiết» |
+| Liên hệ theo kênh | tiêu đề + «5 lượt · 4 khách»; dòng: Zalo · Gọi · Telegram · WhatsApp, xếp nhiều xuống ít |
 | Màn chi tiết | Lượt xem theo ngày; ô số: lượt xem · khách xem · lượt liên hệ |
 | Màn chi tiết: từng khách | Từng khách (N); dòng «Gửi 02/12 · xem 3 lần · Telegram»; nhãn Chưa xem / Đã xem / Đã liên hệ / Xem 14/12 / Đã chốt; huy hiệu «TrueNest» |
 | Mục mới | Gợi ý cho bạn · Nguồn lượt xem · Lượt xem theo ngày |
@@ -109,5 +112,4 @@ Gợi ý 2 và 3 cần tín hiệu nguồn ở trên; chưa có nguồn thì ch�
 4. Link nhiều căn: chấp nhận ghi chú «tính cho mọi căn trong link», hay làm thêm sự kiện mở từng căn trên trang khách?
 5. Khoảng mặc định 30 ngày?
 6. Thẻ đứng đúng chỗ mục «Hoạt động» cũ (dưới nhóm Khách phù hợp / Sửa / Bài đăng / Sao chép link). Đưa lên cao hơn không?
-7. Nguồn lượt xem: làm cả ba tín hiệu (bot xem trước, trình duyệt trong ứng dụng, gắn nguồn lúc tạo link)?
-8. Ngưỡng gợi ý: ≥ 10 lượt xem mỗi căn, ≥ 5 lượt xem mỗi nguồn, «chưa xem sau 3 ngày»?
+7. (Đã duyệt 11/12) Làm cả ba tín hiệu nguồn; ngưỡng gợi ý như đề xuất.
