@@ -599,10 +599,12 @@ async def s2c_avail_never(update, ctx):
 
 async def _compose(q, ctx, uid, s2c, c, lang):
     """Build the copy-ready message in ``lang`` and show it (no answering here)."""
-    result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
-                                     lang=lang, existing_token=s2c.get("token"),
-                                     pronoun=get_pronoun(uid),
-                                     template=s2c.get("template", "greet"))
+    from db.core import reuse_connections
+    with reuse_connections():       # prepare_send opens ~20 short connections; reuse this thread's (schema read once)
+        result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
+                                         lang=lang, existing_token=s2c.get("token"),
+                                         pronoun=get_pronoun(uid),
+                                         template=s2c.get("template", "greet"))
     if not result.get("ok"):
         dropped = result.get("dropped_listing_ids", [])
         if not dropped:

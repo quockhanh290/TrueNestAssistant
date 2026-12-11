@@ -578,46 +578,96 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
 
 
 def refresh_listing(listing_id, broker_id=None, claimed_status="available",
-                    velocity_flag=False, path=None, source=None, avail_kind="confirm", origin_ts=None):
+                    velocity_flag=False, path=None, source=None, avail_kind="confirm", origin_ts=None, batch=None):
     """Mark the listing confirmed available now (confirmed_at), data unchanged.
 
     Used by the propose flow (Khanh 2026-10-16, revised): broker confirms the
     listing is still accurate after (claimed) real-world verification,
     resetting its freshness age to 0. Every claim is audit-logged;
     false "available" claims feed the reputation penalty system.
-    Returns True if the listing exists.
+    Returns True if the listing exists. With batch (a RefreshBatch) the write joins its transaction.
     """
+    if batch is not None:
+        return batch.add(listing_id, broker_id, claimed_status, velocity_flag, source, avail_kind, origin_ts)
     with closing(connect(path)) as conn:
-        row = conn.execute(
-            "SELECT 1 FROM tg_listings WHERE id = ?", (listing_id,)
-        ).fetchone()
-        if not row:
+        now = _now()
+        if not _refresh_write(conn, listing_id, broker_id, claimed_status, velocity_flag, source, now):
             conn.close()
             return False
-        now = _now()
-        listing_history.stamp(conn, "broker_edit" if broker_id is not None else None, actor_id=broker_id, at=now)
-        conn.execute(
-            "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
-            (now, now, listing_id),
-        )
-        listing_history.clear(conn)
         conn.commit()
         conn.close()
-        if broker_id is not None:
-            log_refresh_claim(listing_id, broker_id, claimed_status,
-                              velocity_flag=velocity_flag, path=path, source=source)
-        try:
-            with closing(connect(path)) as age_conn:
-                age_conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed'"
-                                 " WHERE listing_id=? AND closed_at IS NULL", (now, listing_id))
-                age_conn.commit()
-        except Exception:
-            pass
         # AVAIL L1 (E2 repost / E3 "Còn trống"): refresh the catalogue card of the same home's copies of OTHER
         # brokers. Writes only kho_group_fresh; never another broker's listing (spec 2, 3).
         from . import availability
         availability.hook_confirmed(listing_id, avail_kind, at=now, origin_ts=origin_ts, path=path)
         return True
+
+
+def _refresh_write(conn, listing_id, broker_id, claimed_status, velocity_flag, source, now):
+    """The writes of one refresh on a caller-owned connection, no commit: state + audit claim + closing the age ask."""
+    row = conn.execute("SELECT 1 FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+    if not row:
+        return False
+    listing_history.stamp(conn, "broker_edit" if broker_id is not None else None, actor_id=broker_id, at=now)
+    conn.execute(
+        "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
+        (now, now, listing_id),
+    )
+    listing_history.clear(conn)
+    if broker_id is not None:
+        from .refresh import log_refresh_claim_conn
+        log_refresh_claim_conn(conn, listing_id, broker_id, claimed_status,
+                               velocity_flag=velocity_flag, source=source)
+    try:
+        conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed'"
+                     " WHERE listing_id=? AND closed_at IS NULL", (now, listing_id))
+    except Exception:
+        pass
+    return True
+
+
+class RefreshBatch:
+    """Several refresh_listing() writes of live listings in ONE transaction (one commit instead of one each).
+    Pass it as refresh_listing(..., batch=b); flush() commits and then runs the catalogue hook of each. A failing
+    write is rolled back alone (savepoint) and raised; the rest of the batch stays. The caller must flush() before
+    any write on another connection."""
+
+    def __init__(self, path=None):
+        self.path, self.conn, self.pending = path, None, []
+
+    def add(self, listing_id, broker_id, claimed_status, velocity_flag, source, avail_kind, origin_ts):
+        if self.conn is None:
+            self.conn = connect(self.path)
+            self.conn.execute("BEGIN IMMEDIATE")
+        now = _now()
+        self.conn.execute("SAVEPOINT refresh_item")
+        try:
+            ok = _refresh_write(self.conn, listing_id, broker_id, claimed_status, velocity_flag, source, now)
+        except Exception:
+            self.conn.execute("ROLLBACK TO refresh_item")
+            self.conn.execute("RELEASE refresh_item")
+            raise
+        self.conn.execute("RELEASE refresh_item")
+        if ok:
+            self.pending.append((listing_id, now, avail_kind, origin_ts))
+        return ok
+
+    def flush(self):
+        """Commit what was added, then the hooks. -> the ids committed; raises (nothing committed) on a commit error."""
+        conn, pending, self.conn, self.pending = self.conn, self.pending, None, []
+        if conn is None:
+            return []
+        try:
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        from . import availability
+        for listing_id, now, kind, origin_ts in pending:
+            availability.hook_confirmed(listing_id, kind, at=now, origin_ts=origin_ts, path=self.path)
+        return [item[0] for item in pending]
 
 
 def update_listing_field(listing_id, field, value, changed_by="broker", path=None):

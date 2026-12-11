@@ -21,7 +21,8 @@ import sqlite3
 import time
 from contextlib import closing
 
-from db.core import connect
+from db.core import connect, reuse_connections
+from db.listings import RefreshBatch
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +62,16 @@ def _int(key, path=None):
 
 # ---- schema -------------------------------------------------------------------------------------------------------
 
+_TABLES = ("kho_group_fresh", "availability_events", "kho_marks", "availability_asks")
+_INDEXES = ("idx_availability_events_at", "idx_kho_marks_open_trigger_kind")
+
+
 def migrate(conn):
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE name IN (%s)"
+                                       % ",".join("?" * (len(_TABLES) + len(_INDEXES))), _TABLES + _INDEXES)}
+    if len(have) == len(_TABLES) + len(_INDEXES) and conn.execute(
+            "SELECT 1 FROM pragma_table_info('brokers') WHERE name='share_avail_mode'").fetchone():
+        return          # already migrated: one read instead of 8 DDL statements per call
     broker_cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
     if broker_cols and "share_avail_mode" not in broker_cols:
         conn.execute("ALTER TABLE brokers ADD COLUMN share_avail_mode TEXT NOT NULL DEFAULT 'ask'")
@@ -147,15 +157,40 @@ def share_question(broker_id, listing_ids, lang="vi", path=None):
 
 
 def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot", lang="vi", path=None):
+    with reuse_connections():     # one thread, one batch of listings: reuse its SQLite connections (schema read once)
+        return _confirm_before_share(broker_id, listing_ids, rented_ids, source=source, lang=lang, path=path)
+
+
+def _flush(batch, in_batch, accepted):
+    """Commit the batch. If the commit fails nothing in it was written: those ids leave the accepted list."""
+    try:
+        batch.flush()
+    except Exception:
+        log.exception("availability: batch commit failed for %s", in_batch)
+        for item in in_batch:
+            if item in accepted:
+                accepted.remove(item)
+    del in_batch[:]
+
+
+def _confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot", lang="vi", path=None):
     """E7/E9. Listing order is stable and every state write goes through listing_rules."""
     from .listing_rules import refresh_listing as apply_claim
     ids = list(dict.fromkeys(str(item) for item in (listing_ids or ())))
     rented_set = {str(item) for item in (rented_ids or ())}
     sendable, rented = [], []
+    batch, in_batch = RefreshBatch(path), []
+    with closing(connect(path)) as conn:
+        live = {item for item in ids if (_owned_listing(conn, broker_id, item) or {}).get("status") == LIVE}
     for listing_id in ids:
         claimed = "rented" if listing_id in rented_set else "available"
+        # a plain «still available» on a live listing joins one transaction; anything else writes on its own
+        # connection, so the batch is committed first
+        extra = {"batch": batch} if claimed == "available" and listing_id in live else {}
+        if not extra:
+            _flush(batch, in_batch, sendable)
         try:
-            result = apply_claim(int(broker_id), listing_id, claimed, source=source, check_velocity=False)
+            result = apply_claim(int(broker_id), listing_id, claimed, source=source, check_velocity=False, **extra)
         except Exception:
             # A failure in the middle never lets a listing through: it is neither sendable nor reported rented.
             log.exception("availability: confirming %s before a share failed", listing_id)
@@ -166,6 +201,9 @@ def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot",
             rented.append(listing_id)
         else:
             sendable.append(listing_id)
+            if extra:
+                in_batch.append(listing_id)
+    _flush(batch, in_batch, sendable)
     if rented and sendable:
         message = _words_for("A10", lang, k=len(rented), m=len(sendable))
     elif rented and not sendable:
@@ -176,6 +214,11 @@ def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot",
 
 
 def share_auto(broker_id, listing_ids, path=None):
+    with reuse_connections():
+        return _share_auto(broker_id, listing_ids, path)
+
+
+def _share_auto(broker_id, listing_ids, path=None):
     """E8: an automatic share is the broker's own full availability claim. Only a listing that is live
     (status submitted) is refreshed, through listing_rules; a deleted / rented / draft / expired listing is untouched."""
     from .listing_rules import refresh_listing as apply_claim
@@ -184,17 +227,20 @@ def share_auto(broker_id, listing_ids, path=None):
     with closing(connect(path)) as conn:
         live = {item for item in ids
                 if (_owned_listing(conn, broker_id, item) or {}).get("status") == LIVE}
+    batch, in_batch = RefreshBatch(path), []
     for listing_id in ids:
         if listing_id not in live:
             continue
         try:
             result = apply_claim(int(broker_id), listing_id, "available", source="send_auto",
-                                 check_velocity=False, log_source="send_auto")
+                                 check_velocity=False, log_source="send_auto", batch=batch)
         except Exception:
             log.exception("availability: auto confirm of %s failed", listing_id)
             continue
         if result.get("ok"):
             done.append(listing_id)
+            in_batch.append(listing_id)
+    _flush(batch, in_batch, done)
     return done
 
 

@@ -1163,8 +1163,9 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
 
 
 def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
-                    check_velocity=True, log_source=None):
-    """Confirm availability (or rental) and audit it without moving created_at."""
+                    check_velocity=True, log_source=None, batch=None):
+    """Confirm availability (or rental) and audit it without moving created_at. batch: a db.listings.RefreshBatch for
+    the plain «still available» write of a live listing (the caller flushes it)."""
     listing = usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "velocity_warning": False}
@@ -1195,7 +1196,8 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
     # 'send' so they never count into the speed window of the old refresh flow.
     db.refresh_listing(listing_id, broker_id=broker_id, claimed_status="available",
                        velocity_flag=warning,
-                       source=log_source or (None if check_velocity else "send"))
+                       source=log_source or (None if check_velocity else "send"),
+                       **({"batch": batch} if batch is not None else {}))
     if warning:
         db.queue_notification("velocity_warning", None, {
             "broker_id": broker_id, "count": recent + 1,

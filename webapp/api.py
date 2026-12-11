@@ -23,6 +23,7 @@ import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
 import db.money as money  # noqa: E402
 from db import vntime  # noqa: E402
+from db.core import reuse_connections as _db_reuse_connections  # noqa: E402
 from core import utils  # noqa: E402
 from core import schema as master_schema  # noqa: E402
 from core import config  # noqa: E402
@@ -622,6 +623,11 @@ def _availability_question(broker_id, listing_ids):
 
 def listing_link(broker_id, listing_id, body=None):
     """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
+    with _db_reuse_connections():
+        return _listing_link(broker_id, listing_id, body)
+
+
+def _listing_link(broker_id, listing_id, body=None):
     from db import copylink
     body = body if isinstance(body, dict) else {}
     answer = None
