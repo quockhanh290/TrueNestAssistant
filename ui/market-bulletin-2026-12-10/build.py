@@ -428,13 +428,8 @@ def lookup_top(dist="Sơn Trà", g="2"):
                  f'<span class="p num">{r(dc["ge"][str(L)])}</span></div>' for L in levels)
     return (head(2) +
             '<div class="lbl">Quận</div><div class="chips">' + chips_d + '</div>'
-            '<div class="lbl">Số phòng ngủ</div><div class="chips">' + chips_g + '</div>'
-            '<div class="sec">Giá chào và khách chịu trả</div><div class="card" style="padding:12px 14px">'
-            '<div class="pair2">'
-            f'<div><span class="k2"><i></i>Giá chào trung vị</span><span class="num">{tr(sc["median"])} tr</span><small>{vn(sc["n"])} tin · 30 ngày</small></div>'
-            f'<div><span class="k2"><i class="o"></i>Khách chịu trả trung vị</span><span class="num">{tr(dc["median"])} tr</span><small>{dc["n_budget"]} khách ghi ngân sách</small></div>'
-            '</div>' + mirror(sc["hist"], dc["hist"], sc["median"], dc["median"]) +
-            '<p class="foot" style="margin:6px 0 0">Trục giữa: mức giá (triệu, mỗi cột 4 tr). Trên trục: % tin theo giá chào. Dưới trục: % khách theo ngân sách. Chạm một cột để xem số.</p></div>'
+            '<div class="lbl">Số phòng ngủ</div><div class="chips">' + chips_g + '</div>' +
+            price_card("A", dist, g) +
             '<div class="sec">Đặt giá này thì bao nhiêu % khách đủ ngân sách</div><div class="card" style="padding:8px 14px">' + lv + '</div>')
 
 
@@ -570,11 +565,6 @@ SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí ch�
     ("16-so-lieu-3-tuan-sang", stats_all, None, "light", 1380),
     ("17-so-lieu-4-tuan-cuoi-sang", stats_all, None, "light", "bottom"),
     ("18-so-lieu-1-tra-gia-toi", stats_all, None, "dark", "top"),
-    ("19-bieu-do-gia-A-thuoc-sang", lambda: lookup_kind("A"), None, "light", "top"),
-    ("20-bieu-do-gia-B-duong-cong-sang", lambda: lookup_kind("B"), None, "light", "top"),
-    ("21-bieu-do-gia-C-chi-so-sang", lambda: lookup_kind("C"), None, "light", "top"),
-    ("22-bieu-do-gia-A-thuoc-toi", lambda: lookup_kind("A"), None, "dark", "top"),
-    ("23-bieu-do-gia-B-duong-cong-toi", lambda: lookup_kind("B"), None, "dark", "top"),
     ("10-goi-mien-phi-khoa-sang", free2, None, "light", "top"),
     ("11-trang-thai-dang-tai-sang", loading, None, "light", "top"),
     ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),
