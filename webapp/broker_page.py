@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
+import queue
 import re
+import threading
 import time
 from collections import Counter
 from contextlib import closing
@@ -22,6 +25,7 @@ import kho_public
 import share
 import share_text
 from broker_page_icons import svg
+from core import config as _config
 from db import broker_page as bp
 from db import broker_contacts, gate, money, send_rules
 from db.brokers import broker_pronoun
@@ -775,6 +779,56 @@ def _visit_src(token, user_agent, referer, query):
         return "unknown"
 
 
+# LISTINGREPORT PERF (11/12/2026): a count is written AFTER the page is built, by one background thread, so a visitor never waits
+# for a SQLite open + commit (measured ~35 ms on the host). One thread = writes keep their order; a failure is only logged; a full
+# queue drops the count (the page matters more than one count). flush_counts() waits for everything queued so far (tests, shutdown).
+_log_count = logging.getLogger(__name__)
+_COUNT_Q = queue.Queue(maxsize=2000)
+_count_thread = None
+_count_lock = threading.Lock()
+
+
+def _write_page_open(broker_id, slug, src, client_ip, user_agent, path):
+    from db import funnel
+    bp.record_page_open(broker_id, slug, src, funnel.visitor_key(client_ip, user_agent, path=path), path=path)
+
+
+def _write_compare(broker_id, client_ip, user_agent, path):
+    from db import funnel
+    bp.record_page_event(broker_id, "compare", funnel.visitor_key(client_ip, user_agent, path=path), path=path)
+
+
+def _count_worker():
+    while True:
+        fn, args = _COUNT_Q.get()
+        try:
+            if fn is not None:
+                fn(*args)
+        except Exception:
+            _log_count.exception("mpage background count failed")
+        finally:
+            _COUNT_Q.task_done()
+
+
+def _count_later(fn, *args):
+    """Queue fn(*args, path) for the background writer; `path` is the database of NOW (so a test that swaps it is not confused)."""
+    global _count_thread
+    path = _config.DB_PATH
+    with _count_lock:
+        if _count_thread is None or not _count_thread.is_alive():
+            _count_thread = threading.Thread(target=_count_worker, name="mpage-count", daemon=True)
+            _count_thread.start()
+    try:
+        _COUNT_Q.put_nowait((fn, args + (path,)))
+    except queue.Full:
+        _log_count.warning("mpage count queue full, one count dropped")
+
+
+def flush_counts():
+    """Block until every count queued so far has been written."""
+    _COUNT_Q.join()
+
+
 def _count_page_open(broker_id, slug, client_ip, user_agent, referer, query):
     """3.3: one open of the list page. A preview bot / no User-Agent is not an open (a bot is kept as a «lượt dán» of its app),
     nor is the broker's own open (?own=1). Returns the source label the page carries for its beacons. Never raises."""
@@ -787,7 +841,7 @@ def _count_page_open(broker_id, slug, client_ip, user_agent, referer, query):
             return ""
         src = _visit_src("m/%s" % slug, user_agent, referer, query)
         if not _own(query):
-            bp.record_page_open(broker_id, slug, src, funnel.visitor_key(client_ip, user_agent))
+            _count_later(_write_page_open, broker_id, slug, src, client_ip, user_agent)
         return src
     except Exception:
         return ""
@@ -799,7 +853,7 @@ def _count_compare(broker_id, client_ip, user_agent, query):
         from db import funnel, kho_metrics
         if _own(query) or kho_metrics.is_crawler(user_agent):
             return
-        bp.record_page_event(broker_id, "compare", funnel.visitor_key(client_ip, user_agent))
+        _count_later(_write_compare, broker_id, client_ip, user_agent)
     except Exception:
         pass
 
