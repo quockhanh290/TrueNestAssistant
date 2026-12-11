@@ -730,7 +730,7 @@ ROUTES = [
           public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
-    Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang", "vi"))),
+    Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang"))),
     Route("PUT", "/api/share-mode", lambda r: api.put_share_mode(r.broker, r.body)),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
@@ -827,7 +827,8 @@ ROUTES = [
                                       title=r.body.get("title", ""),
                                       client_id=r.body.get("client_id"),
                                       lang=r.body.get("lang"),
-                                      session_token=r.body.get("session_token")), idempotent=True),
+                                      session_token=r.body.get("session_token"),
+                                      availability=r.body.get("availability")), idempotent=True),
     Route("POST", "/api/share/{share}/confirm",
           lambda r: api.confirm_prepared_share(r.broker, r.p["share"]), idempotent=True),
     Route("POST", "/api/share/{share}/cancel",

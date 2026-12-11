@@ -112,10 +112,14 @@ def share_mode(broker_id, path=None):
     """Server-owned L3 setting. AVAIL off preserves the pre-L3 share flow."""
     if not enabled(path):
         return "off"
+    sql = "SELECT share_avail_mode FROM brokers WHERE user_id=?"
     with closing(connect(path)) as conn:
-        migrate(conn)
-        row = conn.execute("SELECT share_avail_mode FROM brokers WHERE user_id=?", (int(broker_id),)).fetchone()
-        conn.commit()
+        try:
+            row = conn.execute(sql, (int(broker_id),)).fetchone()
+        except sqlite3.OperationalError:            # column not there yet: migrate once, then read
+            migrate(conn)
+            conn.commit()
+            row = conn.execute(sql, (int(broker_id),)).fetchone()
     return row[0] if row and row[0] in ("ask", "auto") else "ask"
 
 
@@ -150,7 +154,12 @@ def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot",
     sendable, rented = [], []
     for listing_id in ids:
         claimed = "rented" if listing_id in rented_set else "available"
-        result = apply_claim(int(broker_id), listing_id, claimed, source=source, check_velocity=False)
+        try:
+            result = apply_claim(int(broker_id), listing_id, claimed, source=source, check_velocity=False)
+        except Exception:
+            # A failure in the middle never lets a listing through: it is neither sendable nor reported rented.
+            log.exception("availability: confirming %s before a share failed", listing_id)
+            continue
         if not result.get("ok"):
             continue
         if claimed == "rented":
@@ -167,17 +176,24 @@ def confirm_before_share(broker_id, listing_ids, rented_ids=(), *, source="bot",
 
 
 def share_auto(broker_id, listing_ids, path=None):
-    """E8: an automatic share is the broker's own full availability claim."""
-    from .listings import refresh_listing as apply_auto_claim
+    """E8: an automatic share is the broker's own full availability claim. Only a listing that is live
+    (status submitted) is refreshed, through listing_rules; a deleted / rented / draft / expired listing is untouched."""
+    from .listing_rules import refresh_listing as apply_claim
     ids = list(dict.fromkeys(str(item) for item in (listing_ids or ())))
     done = []
     with closing(connect(path)) as conn:
-        owned = {item for item in ids if _owned_listing(conn, broker_id, item) is not None}
+        live = {item for item in ids
+                if (_owned_listing(conn, broker_id, item) or {}).get("status") == LIVE}
     for listing_id in ids:
-        if listing_id not in owned:
+        if listing_id not in live:
             continue
-        if apply_auto_claim(listing_id, broker_id=int(broker_id), claimed_status="available",
-                            path=path, source="send_auto", avail_kind="confirm"):
+        try:
+            result = apply_claim(int(broker_id), listing_id, "available", source="send_auto",
+                                 check_velocity=False, log_source="send_auto")
+        except Exception:
+            log.exception("availability: auto confirm of %s failed", listing_id)
+            continue
+        if result.get("ok"):
             done.append(listing_id)
     return done
 
@@ -189,14 +205,35 @@ def stop_asking(broker_id, lang="vi", path=None):
     return _words_for("S5", lang, ban=pronoun.capitalize())
 
 
+def _open_ask(conn, broker_id, listing_id):
+    row = conn.execute("SELECT id FROM availability_asks WHERE broker_id=? AND listing_id=? AND answered_at IS NULL"
+                       " ORDER BY id LIMIT 1", (int(broker_id), str(listing_id))).fetchone()
+    return row[0] if row else None
+
+
 def _create_ask(conn, listing, reason, source, now=None):
+    """One open question per (broker, listing). -> (ask_id, created)."""
+    existing = _open_ask(conn, listing["broker_id"], listing["id"])
+    if existing is not None:
+        return existing, False
     now = time.time() if now is None else float(now)
     cur = conn.execute("INSERT INTO availability_asks(listing_id, broker_id, reason, source, created_at)"
                        " VALUES (?,?,?,?,?)", (listing["id"], listing["broker_id"], reason, source, now))
-    return cur.lastrowid
+    return cur.lastrowid, True
+
+
+def _queue_ask(ask_id, broker_id, path=None):
+    """The broker gets the question (A13 / A1c) through send_queue; a failure here never blocks the caller."""
+    try:
+        from . import send_queue
+        send_queue.enqueue("avail_ask", str(ask_id), int(broker_id), {"ask_id": int(ask_id)}, path=path)
+    except Exception:
+        log.exception("availability: queueing ask %s failed", ask_id)
 
 
 def inline_followup(broker_id, listing_id, lang="vi", path=None):
+    if not enabled(path):
+        return None
     if share_mode(broker_id, path) == "auto":
         share_auto(broker_id, [listing_id], path)
         return None
@@ -205,10 +242,13 @@ def inline_followup(broker_id, listing_id, lang="vi", path=None):
         listing = _owned_listing(conn, broker_id, listing_id)
         if listing is None:
             return None
-        ask_id = _create_ask(conn, listing, "inline", "inline")
+        ask_id, created = _create_ask(conn, listing, "inline", "inline")
         conn.commit()
+    if created:                       # a second send of the same home reuses the open question, queues nothing new
+        _queue_ask(ask_id, broker_id, path)
+    from .brokers import broker_pronoun
     return {"ask_id": ask_id,
-            "text": _words_for("A13", lang, ban=("Bạn" if lang == "vi" else "You"),
+            "text": _words_for("A13", lang, ban=broker_pronoun(broker_id, path=path).capitalize(),
                                can=_public_name(listing)),
             "buttons": [{"text": _words_for("A3", lang), "answer": "available"},
                         {"text": _words_for("A2", lang), "answer": "rented"}]}
@@ -224,8 +264,11 @@ def client_said_rented(listing_id, source, path=None):
         if row is None:
             return None
         from . import listings
-        ask_id = _create_ask(conn, listings._listing_dict(row), "client_rented", source)
+        listing = listings._listing_dict(row)
+        ask_id, created = _create_ask(conn, listing, "client_rented", source)
         conn.commit()
+    if created:
+        _queue_ask(ask_id, listing["broker_id"], path)
     return ask_id
 
 
@@ -234,7 +277,7 @@ def ask_message(ask_id, lang="vi", path=None):
         migrate(conn)
         ask = conn.execute("SELECT * FROM availability_asks WHERE id=?", (int(ask_id),)).fetchone()
         listing = conn.execute("SELECT * FROM tg_listings WHERE id=?", (ask["listing_id"],)).fetchone() if ask else None
-    if ask is None or listing is None:
+    if ask is None or listing is None or ask["answered_at"] is not None:
         return None
     from . import listings
     listing = listings._listing_dict(listing)

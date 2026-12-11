@@ -348,9 +348,13 @@
         var result = body.querySelector('[data-result]');
         if (result) result.textContent = did === 'copy' ? T('Đã sao chép tin nhắn') : TN('Đã gửi {n} căn cho {name}', ids.length, { name: r.client_name || TK('khách', 'khách|the') });
         PF.haptic.success(); App.refreshChrome();
+        /* AVAIL L3: máy chủ đã bỏ căn đã thuê -> báo A10 và vẽ lại màn với các căn còn lại. */
+        if (r.avail_text) { UI.toast(r.avail_text); edited = false; reload(); }
       }
       function failed(e) {
         busy = false; say(''); App.refreshChrome();
+        if (e && e.code === 'avail_cancelled') return;
+        if (e && e.code === 'all_rented') { PF.haptic.error(); UI.toast(UI.errorText(e)); App.go('/listings'); return; }
         var dropped = e && e.data && e.data.listing_ids;
         if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (x) { return dropped.indexOf(x) < 0; }); if (ids.length) reload(); else App.go('/listings'); }
         if (UI.isTier(e)) { tierSheet(e); return; }
@@ -358,11 +362,13 @@
       }
       function done(r) {
         token = r.token || token; message = r.message || message; say('');
+        var removed = r.avail_removed || [];
+        if (removed.length) ids = ids.filter(function (x) { return removed.indexOf(x) < 0; });
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
           if (!ok) { busy = false; key = API.newKey(); UI.toast(T('Chưa gửi')); App.refreshChrome(); return; }
-          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);
+          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name, avail_text: r.avail_text }, 'send'); }, failed);
         })) {
-          UI.toast(T('Chọn cuộc trò chuyện để gửi'));
+          UI.toast(r.avail_text || T('Chọn cuộc trò chuyện để gửi'));
           return;
         }
         busy = false; key = API.newKey();
@@ -372,7 +378,9 @@
         if (r.notice) UI.toast(SV(r.notice));
         sent(r, copy ? 'copy' : 'send');
       }
-      call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
+      call.then(done, function (e) {
+        if (prepared && !(e && (e.code === 'avail_cancelled' || e.code === 'all_rented'))) API.createShare(p, key).then(done, failed); else failed(e);
+      });
     }
     U3.bindSoftreq(body);   // SOFTREQ: câu trả lời lưu ngay, không chặn nút gửi
     body.addEventListener('click', function (e) {

@@ -66,6 +66,7 @@ from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from renter import feat_askq
 from broker_clients import feat_share_questions  # SASKQ 08/12
+from broker_clients import feat_availability  # AVAIL L3
 from account import feat_metrics
 from account import feat_pilotbug  # PILOTBUG 06/12
 from account import feat_hotro  # HOTRO 07/12: phiếu hỗ trợ
@@ -2426,6 +2427,12 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_toggle(update, ctx)
         elif act == "done":
             await feat_sendclient.s2c_done(update, ctx)
+        elif act == "avr":                                    # AVAIL L3: A9 / A8 / S4 of the question before sending
+            await feat_sendclient.s2c_avail_rented(update, ctx)
+        elif act == "avok":
+            await feat_sendclient.s2c_avail_all(update, ctx)
+        elif act == "avnever":
+            await feat_sendclient.s2c_avail_never(update, ctx)
         elif act == "lang":
             await feat_sendclient.s2c_lang(update, ctx)
         elif act == "back":
@@ -3028,6 +3035,7 @@ def main():
     app.add_handler(CallbackQueryHandler(feat_renter_dispatch.nofit_cb, pattern=r"^nofit:"))
     app.add_handler(CallbackQueryHandler(feat_askq.callback, pattern=r"^askq:"))
     app.add_handler(CallbackQueryHandler(feat_share_questions.callback, pattern=r"^shq:"))   # SASKQ 08/12
+    app.add_handler(CallbackQueryHandler(feat_availability.callback, pattern=r"^avl:"))      # AVAIL L3: A13 / A1c buttons
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
     app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
     app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,

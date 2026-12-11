@@ -712,7 +712,7 @@
               input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
             });
           });
-        }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+        }, function (err) { copyBusy = false; if (err && err.code === 'avail_cancelled') return; PF.haptic.error(); UI.toast(UI.errorText(err)); });
         return;
       }
       if (e.target.closest('[data-price-edit]') && listing) { PF.haptic.tap(); priceSheet(listing, function () { handle.reload(); }); return; }

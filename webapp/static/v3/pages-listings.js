@@ -1012,7 +1012,12 @@
               if (c.ok) { PF.haptic.success(); UI.toast(T('Đã chép link')); return; }
               PF.haptic.error();
               U3.copySheet(T('Link của căn'), c.text);
-            }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+            }, function (err) {
+              copyBusy = false;
+              if (err && err.code === 'avail_cancelled') return;
+              PF.haptic.error(); UI.toast(UI.errorText(err));
+              if (err && err.code === 'all_rented') handle.reload();
+            });
             if (sh && sh.close) sh.close();
           });
         });

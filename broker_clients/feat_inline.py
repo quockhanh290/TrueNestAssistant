@@ -84,8 +84,10 @@ def search_own_listings(broker_id, query, limit=MAX_RESULTS):
     """Own sendable listings for ``query``; empty query -> newest EMPTY_QUERY_RESULTS."""
     from db import availability
     rows = _own_sendable(broker_id)
-    availability.share_mode(broker_id)
-    rows.sort(key=lambda row: availability.own_state(row) != "ok")
+    try:                                 # keystroke path: an availability failure never loses the answer
+        rows.sort(key=lambda row: availability.own_state(row) != "ok")
+    except Exception:
+        logger.exception("inline availability ordering failed")
     query = (query or "").strip()
     if not query:
         return rows[:EMPTY_QUERY_RESULTS]
@@ -246,9 +248,10 @@ async def chosen_inline_result_handler(update: Update, ctx: ContextTypes.DEFAULT
     await asyncio.to_thread(prepared_share.confirm_send, chosen.from_user.id, token)
     try:
         from db import availability
-        page = await asyncio.to_thread(share_db.get_share_page, token)
-        listing_ids = (page or {}).get("listing_ids") or []
-        if listing_ids:
-            await asyncio.to_thread(lambda: availability.inline_followup(chosen.from_user.id, listing_ids[0]))
+        if await asyncio.to_thread(lambda: availability.share_mode(chosen.from_user.id)) != "off":   # off: pre-L3 handler
+            page = await asyncio.to_thread(share_db.get_share_page_any, token)     # reading a link is not a page view
+            listing_ids = (page or {}).get("listing_ids") or []
+            if listing_ids:
+                await asyncio.to_thread(lambda: availability.inline_followup(chosen.from_user.id, listing_ids[0]))
     except Exception:
         logger.exception("inline availability follow-up failed")

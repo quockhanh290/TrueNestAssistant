@@ -467,19 +467,138 @@ async def s2c_done(update, ctx):
                                    "send2client")
     if not c:
         return
+    lang = send_rules.default_send_language(c)
+    if not s2c.get("avl_done"):                  # AVAIL L3: one availability step before the first compose
+        from db import availability
+        mode = await asyncio.to_thread(lambda: availability.share_mode(uid))
+        if mode == "ask" and await _avail_ask(q, ctx, uid, s2c, list(s2c["selected"])):
+            return
+        if mode == "auto":
+            try:
+                await asyncio.to_thread(availability.share_auto, uid, s2c["selected"])
+            except Exception:
+                log.exception("send-client availability auto-confirm failed")
+        s2c["avl_done"] = True
+    await _compose(q, ctx, uid, s2c, c, lang)
+
+
+async def _avail_ask(q, ctx, uid, s2c, ids):
+    """A7 + A9 per listing + A8 + S4. Nothing is created or changed until the broker taps one of them."""
+    from db import availability
+    from core.broker_lang import broker_lang
+    lang = broker_lang(uid)
+    question = await asyncio.to_thread(availability.share_question, uid, ids, lang)
+    buttons = question["rented_buttons"]
+    if not buttons:
+        s2c["avl_done"] = True
+        return False
+    s2c["avl_ids"] = [b["listing_id"] for b in buttons]
+    rows = [[InlineKeyboardButton(question["all_button"], callback_data="send2client:avok")]]
+    for i, b in enumerate(buttons):
+        rows.append([InlineKeyboardButton(b["text"], callback_data=f"send2client:avr:{i}")])
+    rows.append([InlineKeyboardButton(question["never_button"], callback_data="send2client:avnever")])
+    ctx.user_data["send2client"] = s2c
+    await q.edit_message_text(question["text"], reply_markup=InlineKeyboardMarkup(rows))
+    return True
+
+
+def _avail_state(ctx):
+    s2c = ctx.user_data.get("send2client")
+    return s2c if s2c and s2c.get("avl_ids") else None
+
+
+@_acked
+async def s2c_avail_rented(update, ctx):
+    """A9: this listing is rented (written through listing_rules); the question stays for the others."""
+    from db import availability
+    from core.broker_lang import broker_lang
+    q = update.callback_query
+    uid = q.from_user.id
+    s2c = _avail_state(ctx)
+    if not s2c:
+        return
+    try:
+        idx = int(_parse_s2c_cb(q.data or "")[1])
+        lid = s2c["avl_ids"][idx]
+    except (ValueError, IndexError):
+        return
+    _ack(q)
+    res = await asyncio.to_thread(availability.confirm_before_share, uid, [lid], [lid], source="bot",
+                                  lang=broker_lang(uid))
+    if lid not in res["rented"]:
+        return
+    s2c["selected"] = [x for x in s2c["selected"] if x != lid]
+    s2c["cands"] = [x for x in s2c.get("cands", []) if x != lid]
+    rest = [x for x in s2c["avl_ids"] if x != lid]
+    if not rest:
+        s2c.pop("avl_ids", None)
+        await q.edit_message_text(res["text"])
+        return
+    await _avail_ask(q, ctx, uid, s2c, rest)
+
+
+async def _avail_send(q, ctx, uid, s2c):
+    c = await require_owned_client(q, ctx, uid, s2c["client_id"], "send2client")
+    if not c:
+        return
+    from db.availability_text import text as availability_text
+    from core.broker_lang import broker_lang
+    await q.edit_message_text(availability_text("A12", broker_lang(uid)))
+    s2c["avl_done"] = True
+    s2c.pop("avl_ids", None)
     await _compose(q, ctx, uid, s2c, c, send_rules.default_send_language(c))
+
+
+@_acked
+async def s2c_avail_all(update, ctx):
+    """A8: every listing still on the question is available -> confirm (E7) and compose."""
+    from db import availability
+    from core.broker_lang import broker_lang
+    q = update.callback_query
+    uid = q.from_user.id
+    s2c = _avail_state(ctx)
+    if not s2c:
+        return
+    _ack(q)
+    ids = [x for x in s2c["avl_ids"] if x in s2c["selected"]]
+    res = await asyncio.to_thread(availability.confirm_before_share, uid, ids, (), source="bot",
+                                  lang=broker_lang(uid))
+    s2c["selected"] = list(res["sendable"])
+    if not s2c["selected"]:
+        s2c.pop("avl_ids", None)
+        await q.edit_message_text(res["text"] or availability_no_send_text(uid))
+        return
+    await _avail_send(q, ctx, uid, s2c)
+
+
+def availability_no_send_text(uid):
+    from db.availability_text import text as availability_text
+    from core.broker_lang import broker_lang
+    return availability_text("A11", broker_lang(uid)).replace("{n}", "0")
+
+
+@_acked
+async def s2c_avail_never(update, ctx):
+    """S4: save «don't ask again» (S5), treat the rest as available (E8) and compose."""
+    from db import availability
+    from core.broker_lang import broker_lang
+    q = update.callback_query
+    uid = q.from_user.id
+    s2c = _avail_state(ctx)
+    if not s2c:
+        return
+    _ack(q)
+    said = await asyncio.to_thread(availability.stop_asking, uid, broker_lang(uid))
+    await ctx.bot.send_message(chat_id=uid, text=said)
+    try:
+        await asyncio.to_thread(availability.share_auto, uid, s2c["selected"])
+    except Exception:
+        log.exception("send-client availability auto-confirm failed")
+    await _avail_send(q, ctx, uid, s2c)
 
 
 async def _compose(q, ctx, uid, s2c, c, lang):
     """Build the copy-ready message in ``lang`` and show it (no answering here)."""
-    from db import availability
-    mode = availability.share_mode(uid)
-    if mode == "auto":
-        try:
-            availability.share_auto(uid, s2c["selected"])
-        except Exception:
-            log.exception("send-client availability auto-confirm failed")
-    busy_text = availability.share_question(uid, s2c["selected"], lang).get("busy_text") if mode == "ask" else ""
     result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
                                      lang=lang, existing_token=s2c.get("token"),
                                      pronoun=get_pronoun(uid),
@@ -492,6 +611,7 @@ async def _compose(q, ctx, uid, s2c, c, lang):
             return
         s2c["cands"] = [lid for lid in s2c.get("cands", []) if lid not in dropped]
         s2c["selected"] = [lid for lid in s2c.get("selected", []) if lid not in dropped]
+        s2c.pop("avl_done", None)                # the choice changed: ask again at the next «Xong»
         ctx.user_data["send2client"] = s2c
         cands = [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)]
         await _render_picker(q, ctx, uid, c, cands, False)
@@ -717,6 +837,7 @@ async def s2c_sent(update, ctx):
             return
         s2c["cands"] = [lid for lid in s2c.get("cands", []) if lid not in dropped]
         s2c["selected"] = [lid for lid in s2c.get("selected", []) if lid not in dropped]
+        s2c.pop("avl_done", None)                # the choice changed: ask again at the next «Xong»
         ctx.user_data["send2client"] = s2c
         await _render_picker(q, ctx, uid, c,
                              [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)], False)

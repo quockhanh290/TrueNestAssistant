@@ -56,6 +56,33 @@
   /* Mã căn có dấu ':' (vd "tg:622fd3b0d39a"). Máy chủ không giải mã %3A trong đường dẫn nên giữ nguyên ':'. */
   function seg(id) { return encodeURIComponent(id).replace(/%3A/gi, ':'); }
 
+  /* AVAIL L3: ba lệnh tạo link/trang chia sẻ. Máy chủ trả 422 availability_required kèm câu hỏi thì nhờ lớp giao diện
+   * (API.onAvailability, tệp avail-sheet.js) hỏi rồi gửi lại với availability {mã căn: 'available'|'rented'}. Câu trả lời
+   * được ghi vào chính body để lệnh dự phòng (prepare lỗi -> createShare) không hỏi lại. */
+  function shareWrite(send, body, key) {
+    function post(k) { return send(body, k); }
+    return post(key || newKey()).catch(function (e) {
+      var ask = root.TrueNestAPI && root.TrueNestAPI.onAvailability;
+      if (!(e && e.status === 422 && e.code === 'availability_required' && e.data && e.data.question && ask)) throw e;
+      var keys = {};
+      return ask(e.data.question, function (rented) {
+        var answers = {};
+        (e.data.pending_ids || []).forEach(function (id) { answers[id] = rented.indexOf(id) >= 0 ? 'rented' : 'available'; });
+        var sig = JSON.stringify(answers);
+        body.availability = answers;
+        if (!keys[sig]) keys[sig] = newKey();     /* thử lại đúng câu trả lời đó thì giữ khoá cũ */
+        return post(keys[sig]).then(function (r) {
+          if (rented.length && r) r.avail_removed = rented.slice();
+          return r;
+        }, function (err) {
+          if (err && err.code === 'all_rented') wrote();     /* máy chủ đã chuyển các căn sang Đã thuê */
+          else delete body.availability;
+          throw err;
+        });
+      });
+    });
+  }
+
   /** Mô tả chế độ xác thực hiện tại, để giao diện nói được vì sao bị 401. */
   function authMode() { return P().authMode(); }
 
@@ -337,7 +364,10 @@
     sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
-    listingLink: function (id, key, lang) { return request('POST', '/api/listing/' + encodeURIComponent(id).replace(/%3A/gi, ':') + '/link', null, lang ? { lang: lang } : {}, { 'Idempotency-Key': key || newKey() }); },
+    listingLink: function (id, key, lang) { return shareWrite(function (b, k) { return request('POST', '/api/listing/' + encodeURIComponent(id).replace(/%3A/gi, ':') + '/link', null, b, { 'Idempotency-Key': k }); }, lang ? { lang: lang } : {}, key); },
+    /** AVAIL L3: cài đặt «Khi chia sẻ căn cho khách». GET -> { mode: ask|auto|off, title, options:[{key,label,hint?}] }. */
+    shareMode: function (lang) { return request('GET', '/api/share-mode', lang ? { lang: lang } : null); },
+    setShareMode: function (mode) { return request('PUT', '/api/share-mode', null, { mode: mode }); },
     /** One cached code table for every listing form and display surface. */
     listingCodes: function () {
       if (listingCodesCache) return Promise.resolve(listingCodesCache);
@@ -619,8 +649,8 @@
 
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count }. Idempotency-Key bắt buộc.
      *  Lỗi: 402 tier_required | 400 (error_vi là câu của máy chủ: tối đa 4 căn, khách đã huỷ, tin không gửi được...). */
-    createShare: function (body, key) { return request('POST', '/api/share', null, body, { 'Idempotency-Key': key || newKey() }); },
-    prepareShare: function (body, key) { return request('POST', '/api/share/prepare', null, body, { 'Idempotency-Key': key || newKey() }); },
+    createShare: function (body, key) { return shareWrite(function (b, k) { return request('POST', '/api/share', null, b, { 'Idempotency-Key': k }); }, body, key); },
+    prepareShare: function (body, key) { return shareWrite(function (b, k) { return request('POST', '/api/share/prepare', null, b, { 'Idempotency-Key': k }); }, body, key); },
     confirmPreparedShare: function (token, key) { return request('POST', '/api/share/' + seg(token) + '/confirm', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/share/<token>/cancel {} -> { cancelled:true } | 404. Idempotency-Key bắt buộc. */
     cancelShare: function (token, key) { return request('POST', '/api/share/' + seg(token) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },

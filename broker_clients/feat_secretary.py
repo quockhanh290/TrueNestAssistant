@@ -207,14 +207,43 @@ async def _tell_copy(ctx, card, why, text):
     await ctx.bot.send_message(card["broker_id"], T_COPY.format(why=WHY[why].format(pn=pn), pn=pn, text=text))
 
 
-async def _send_kind(q, ctx, card, kind):
+async def _avail_question(q, ctx, card, ids, rows_from_message=False):
+    """AVAIL L3 (ask mode): A7 + A9 per listing + A8 + S4 to the broker; nothing goes to the customer yet."""
+    from core.broker_lang import broker_lang
+    from db import availability
+    lang = broker_lang(card["broker_id"])
+    question = await asyncio.to_thread(availability.share_question, card["broker_id"], ids, lang)
+    rows = [[InlineKeyboardButton(question["all_button"], callback_data=_cb(card["card_id"], "avok"))]]
+    for item in question["rented_buttons"]:
+        rows.append([InlineKeyboardButton(item["text"], callback_data=_cb(card["card_id"], "avr:" + _short(item["listing_id"])))])
+    rows.append([InlineKeyboardButton(question["never_button"], callback_data=_cb(card["card_id"], "avnever"))])
+    markup = InlineKeyboardMarkup(rows)
+    if rows_from_message:
+        await q.edit_message_text(question["text"], reply_markup=markup)
+    else:
+        await ctx.bot.send_message(card["broker_id"], question["text"], reply_markup=markup)
+
+
+def _short(listing_id):
+    import hashlib
+    return hashlib.sha1(str(listing_id).encode("utf-8")).hexdigest()[:8]
+
+
+async def _send_kind(q, ctx, card, kind, confirmed=None):
+    """``confirmed`` = ids the broker confirmed on the availability question (ask mode); None = first tap."""
     if secretary.sent_state(card)[kind]:
         await q.answer(T_ALREADY_SENT)
         return
-    made = await asyncio.to_thread(secretary.compose, card, kind)
+    made = await asyncio.to_thread(secretary.compose, card, kind, None, confirmed)
     if not made["ok"]:
         await q.answer(made["reason_vi"], show_alert=True)
         return
+    if kind == "match" and confirmed is None:
+        from db import availability
+        if await asyncio.to_thread(availability.share_mode, card["broker_id"]) == "ask":
+            await q.answer()
+            await _avail_question(q, ctx, card, made["listing_ids"])
+            return
     status = secretary.reply_status(card)
     if status != "ok":
         await q.answer()
@@ -232,7 +261,51 @@ async def _send_kind(q, ctx, card, kind):
         log.warning("secretary: Telegram refused a business send for card %s", card["card_id"])
         secretary.mark_failed(card["card_id"], kind)    # the lock stays; the button says it was not sent
         await _tell_copy(ctx, card, "error", made["text"])
-    await _refresh(q, card["card_id"])
+    if confirmed is None:
+        await _refresh(q, card["card_id"])
+
+
+async def _avail_tap(q, ctx, card, action):
+    """avok / avr:<hash> / avnever on the question message of a card."""
+    from core.broker_lang import broker_lang
+    from db import availability
+    from db.availability_text import text as availability_text
+    uid = card["broker_id"]
+    lang = broker_lang(uid)
+    made = await asyncio.to_thread(secretary.compose, card, "match")
+    ids = made.get("listing_ids") or []
+    if action.startswith("avr:"):
+        lid = next((x for x in ids if _short(x) == action[4:]), None)
+        if lid is None:
+            await q.answer()
+            return
+        res = await asyncio.to_thread(availability.confirm_before_share, uid, [lid], [lid], source="bot", lang=lang)
+        await q.answer()
+        rest = [x for x in ids if x != lid]
+        if lid in res["rented"] and rest:
+            await _avail_question(q, ctx, card, rest, rows_from_message=True)
+        elif lid in res["rented"]:
+            await q.edit_message_text(res["text"])
+        return
+    if not made["ok"]:
+        await q.answer(made["reason_vi"], show_alert=True)
+        return
+    if action == "avnever":
+        said = await asyncio.to_thread(availability.stop_asking, uid, lang)
+        await ctx.bot.send_message(uid, said)
+        sendable = ids                       # mode is auto now: matches_text confirms them when it composes
+    else:
+        res = await asyncio.to_thread(availability.confirm_before_share, uid, ids, (), source="bot", lang=lang)
+        sendable = res["sendable"]
+        if not sendable:
+            await q.answer()
+            await q.edit_message_text(res["text"] or availability_text("A11", lang).replace("{n}", "0"))
+            return
+    try:
+        await q.edit_message_text(availability_text("A12", lang))
+    except BadRequest:
+        pass
+    await _send_kind(q, ctx, card, "match", confirmed=sendable)
 
 
 async def sec_cb(update, ctx):
@@ -264,6 +337,12 @@ async def sec_cb(update, ctx):
                 await q.answer(T_ON_NO_CONN.format(pn=pn), show_alert=True)
             else:
                 await q.answer(T_ON_ALREADY)
+        elif parts[0] == "sec" and len(parts) in (3, 4) and parts[2] in ("avok", "avnever", "avr"):
+            card = secretary.get_card(parts[1])
+            if not card or card["broker_id"] != q.from_user.id:
+                await q.answer(T_CARD_GONE, show_alert=True)
+            else:
+                await _avail_tap(q, ctx, card, ":".join(parts[2:]))
         elif parts[0] == "sec" and len(parts) == 3:
             card = secretary.get_card(parts[1])
             if not card or card["broker_id"] != q.from_user.id:   # old message, or another broker's button
