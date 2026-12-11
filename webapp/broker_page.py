@@ -27,6 +27,7 @@ from db import broker_contacts, gate, money, send_rules
 from db.brokers import broker_pronoun
 from geo.cities import CITIES
 from listings import listing_codes
+from renter import broker_review
 
 OPEN = ("submitted", "negotiating")
 GROUP_ROWS = 6                       # rows shown per group before "Xem thêm"
@@ -293,6 +294,43 @@ def _contacts_html(broker, lang):
     return button, sheet
 
 
+def _ratings_html(summary, lang):
+    """PUBRATE: the compact header button and its anonymous aggregate sheet, or two empty fragments."""
+    if not summary:
+        return "", ""
+    avg = summary["avg_text"][lang]
+    button = ('<button type="button" class="mf-rate" data-rate-open aria-haspopup="dialog" aria-expanded="false"'
+              ' aria-controls="mf-rate"><span class="mf-rate__star" aria-hidden="true">★</span><span>%s</span>'
+              '<span class="mf-rate__go" aria-hidden="true">›</span></button>'
+              % esc(_t("PUBRATE_R1", lang, avg=avg, n=summary["n"])))
+    filled = int(summary["avg"] + 0.5)
+    stars = "".join('<span class="%s" aria-hidden="true">★</span>' % ("is-on" if i <= filled else "")
+                    for i in range(1, 6))
+    bars = "".join(
+        '<div class="mf-rdist" data-dist="%d"><span class="mf-rdist__n">%d</span>'
+        '<span class="mf-rdist__bar"><i style="--pct:%s%%"></i></span><b>%d</b></div>'
+        % (value, value, (count * 100 / summary["n"]), count)
+        for value, count in zip(range(5, 0, -1), summary["dist"]))
+    labels = broker_review.texts(lang)
+
+    def group(code, items):
+        if not items:
+            return ""
+        chips = "".join('<span class="mf-rtag">%s <b>%d</b></span>'
+                        % (esc(labels["review_tag_" + item["tag"]]), item["n"]) for item in items)
+        return '<section class="mf-rgroup"><h3>%s</h3><p>%s</p></section>' % (esc(_t(code, lang)), chips)
+
+    sheet = ('<div class="m-sheet mf-sh" id="mf-rate" data-rate-sheet hidden role="dialog" aria-modal="true"'
+             ' aria-labelledby="mf-rate-t"><div class="m-sheet__box mf-sh__box mf-ratebox" data-rate-box>'
+             '<div class="mf-sh__grab" aria-hidden="true"></div><h2 id="mf-rate-t">%s</h2>'
+             '<div class="mf-rhead"><section class="mf-rscore"><strong>%s</strong><p class="mf-rstars">%s</p><small>%s</small></section>'
+             '<section class="mf-rbars">%s</section></div>%s%s</div></div>'
+             % (esc(_t("PUBRATE_R2", lang)), esc(avg), stars,
+                esc(_t("PUBRATE_R3", lang, n=summary["n"])), bars,
+                group("PUBRATE_R4", summary["good"]), group("PUBRATE_R5", summary["bad"])))
+    return button, sheet
+
+
 def _avatar(page, name, size):
     if page["avatar_url"]:
         return '<img class="tn-avatar kh-photo mf-av" src="%s" alt="" style="--sz:%dpx">' % (esc(page["avatar_url"]), size)
@@ -329,7 +367,7 @@ def _lang_button(lang):
             % (other, esc(_t("K1a", lang)), svg("globe", 15), "EN" if lang == "en" else "VI", svg("chevron", 13)))
 
 
-def _header_html(page, broker, n_shown, n_areas, lang, contact_btn=""):
+def _header_html(page, broker, n_shown, n_areas, lang, contact_btn="", rating_btn=""):
     """MPROFILE 10/12 (Khanh duyệt) + MAVALEFT 10/12: profile header. Cover 130 px (the broker's cover_url, else the default
     C4: roof pattern + TrueNest logo); the avatar 92 px on the LEFT over the cover edge; a row with name + the verified tick
     and, on the right, a small outlined «Liên hệ» button that opens the channel sheet (Khanh chọn V2); «{n} căn · {k} khu vực · N căn đã cho thuê» (spec 5.5
@@ -347,9 +385,10 @@ def _header_html(page, broker, n_shown, n_areas, lang, contact_btn=""):
     tick, rented = _trust_parts(page["broker_id"], lang)
     return ('<header class="kh mf" data-kho-head="%s">%s<div class="mf-id">%s'
             '<div class="mf-nrow"><h1 class="v3-h1 mf-name"><span class="mf-name__t">%s</span>%s</h1>%s</div>'
-            '<p class="mf-stats">%s%s</p>%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
+            '<p class="mf-stats">%s%s</p>%s%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
             % ("h2" if own else "h1", cover, _avatar(page, name, 92), esc(name), tick, contact_btn,
-               esc(_count_text(n_shown, n_areas, lang)), rented, ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
+               esc(_count_text(n_shown, n_areas, lang)), rented, rating_btn,
+               ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
                svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
 
 
@@ -657,8 +696,9 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     nofit = ('<a class="v3-more kh-nofit" href="%s">%s %s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),svg("search", 16), esc(_t("K15", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
-    body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet
-            + cmp_bar + contact_sheet)
+    rating_btn, rating_sheet = _ratings_html(broker_review.public_summary(broker_id), lang)
+    body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn, rating_btn) + panels + nofit + sheet
+            + saved_sheet + cmp_bar + contact_sheet + rating_sheet)
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 

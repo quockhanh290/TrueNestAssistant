@@ -60,6 +60,12 @@ TABLE = {
     # Nút nổi liên hệ + tiêu đề bảng chọn kênh: dùng lại NGUYÊN VĂN câu đã có renter_text «schedule_contact»
     # (vi «Liên hệ», en «Contact»), không câu mới. Tên kênh: «Gọi» = K5, Telegram/Zalo/WhatsApp là tên riêng.
     "K44": ("Liên hệ", "Contact"),
+    # PUBRATE 11/12/2026: public aggregate approved verbatim in ui/mock-ratings-2026-12-11/cau-chu.md.
+    "PUBRATE_R1": ("{avg} · {n} đánh giá", "{avg} · {n} reviews"),
+    "PUBRATE_R2": ("Đánh giá của khách đã thuê", "Reviews from renters who rented through TrueNest platform"),
+    "PUBRATE_R3": ("{n} đánh giá", "{n} reviews"),
+    "PUBRATE_R4": ("Tốt", "Good"),
+    "PUBRATE_R5": ("Cần cải thiện", "Needs improvement"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     # M2 Khanh duyet nguyen van 10/12/2026 (vong nhom co so).

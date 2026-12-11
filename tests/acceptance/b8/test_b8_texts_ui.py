@@ -32,14 +32,14 @@ def test_every_review_key_exists_in_every_language(lang):
 
 
 @pytest.mark.parametrize("lang", ["en", "vi"])
-def test_the_question_names_the_broker_and_says_it_stays_private(lang):
+def test_the_question_names_the_broker_and_explains_the_public_score(lang):
     got = _text("review_ask", lang, broker="Linh Trần", at="09:00 04/11")
     assert "Linh Trần" in got, got
     low = got.lower()
     if lang == "en":
-        assert "agent" in low and "broker" not in low.replace("linh trần", "") and re.search(r"\b(not|n't|never)\b", low) and "see" in low, got
+        assert "agent" in low and "broker" not in low.replace("linh trần", "") and "anonymously" in low and "public score" in low, got
     else:
-        assert "môi giới" in low and "không" in low and ("thấy" in low or "xem" in low), got
+        assert "môi giới" in low and "gộp ẩn danh" in low and "điểm công khai" in low, got
 
 
 @pytest.mark.parametrize("lang,words", [("en", EN_WORD), ("vi", VI_WORD)])

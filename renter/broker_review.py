@@ -1,11 +1,13 @@
-"""B8: the renter rates the broker of a viewing (internal only). Spec: _spec_b8_review.md.
+"""B8/PUBRATE: the renter rates the broker of a viewing. Specs: _spec_b8_review.md, _spec_public_ratings.md.
 
 One shared module: the bot buttons, the mini app and the admin screen all go through these functions (bot = web).
-The broker never sees a review and no ranking, matching, plan or fee reads it. Only the renter and admin files may
-import this module or read the table (see ALLOWED_IMPORTERS in tests/acceptance/b8/b8_harness.py).
+The broker and renter may see only the anonymous public aggregate defined by PUBRATE; individual reviews remain admin-only.
+No ranking, matching, plan or fee reads reviews. Importers are restricted by tests/acceptance/b8/b8_harness.py.
 """
 import json
+from collections import Counter
 from contextlib import closing
+from decimal import Decimal, ROUND_HALF_UP
 
 from db import pair_events, renter
 from db.core import connect, _now
@@ -32,6 +34,49 @@ def _tags_of(value):
     except (TypeError, ValueError):
         return []
     return [tag for tag in data if tag in REVIEW_TAGS] if isinstance(data, list) else []
+
+
+def public_ok_for(conn, viewing_id, now):
+    """Whether a newly stored review may join the public aggregate without breaking the old private promise."""
+    meta = conn.execute("SELECT value FROM renter_review_meta WHERE key='public_since'").fetchone()
+    if not meta or _stamp(now) < float(meta["value"]):
+        return 0
+    old_ask = conn.execute(
+        "SELECT 1 FROM renter_notice_log WHERE kind=? AND ref=? AND created_at<? LIMIT 1",
+        (ASK_KIND, viewing_id, float(meta["value"]))).fetchone()
+    return 0 if old_ask else 1
+
+
+def _public_top(counter, codes):
+    return [{"tag": code, "n": counter[code]} for code in
+            sorted((c for c in codes if counter[c]), key=lambda c: (-counter[c], codes.index(c)))[:3]]
+
+
+def public_summary(broker_id, path=None):
+    """Anonymous aggregate of eligible reviews for one broker, or None until three reviews qualify."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT r.* FROM renter_broker_review r WHERE r.broker_id=? AND r.stars IS NOT NULL"
+            " AND r.public_ok=1 AND EXISTS (SELECT 1 FROM deals d WHERE d.source='truenest'"
+            " AND d.broker_id=r.broker_id AND d.renter_request_id=r.request_id)"
+            " ORDER BY r.request_id,r.created_at DESC,r.viewing_id DESC", (broker_id,)).fetchall()
+    latest = []
+    seen = set()
+    for row in rows:
+        key = (row["request_id"], row["broker_id"])
+        if key not in seen:
+            latest.append(row)
+            seen.add(key)
+    if len(latest) < 3:
+        return None
+    stars = [int(row["stars"]) for row in latest]
+    avg = (Decimal(sum(stars)) / Decimal(len(stars))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    tags = Counter(tag for row in latest for tag in _tags_of(row["tags"]))
+    en = format(avg, ".1f")
+    return {"avg": float(avg), "avg_text": {"vi": en.replace(".", ","), "en": en}, "n": len(latest),
+            "dist": [stars.count(value) for value in range(5, 0, -1)],
+            "good": _public_top(tags, GOOD_TAGS), "bad": _public_top(tags, BAD_TAGS)}
 
 
 def _intent(conn, viewing_id):
@@ -141,10 +186,11 @@ def record_stars(tg_id, request_id, viewing_id, stars, source, now=None, tags=()
             return {"error": "already", "already": True}, 409
         if not due(conn, viewing_id, now):
             return {"error": "expired"}, 409
+        public_ok = public_ok_for(conn, viewing_id, now)
         cur = conn.execute(
-            "INSERT INTO renter_broker_review(viewing_id,request_id,broker_id,stars,tags,source,created_at,updated_at)"
-            " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(viewing_id) DO NOTHING",
-            (viewing_id, request_id, intent["broker_id"], stars, json.dumps(chips), source, now, now))
+            "INSERT INTO renter_broker_review(viewing_id,request_id,broker_id,stars,tags,source,created_at,updated_at,public_ok)"
+            " VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(viewing_id) DO NOTHING",
+            (viewing_id, request_id, intent["broker_id"], stars, json.dumps(chips), source, now, now, public_ok))
         if cur.rowcount:
             pair_events.record(conn, request_id=request_id, broker_id=intent["broker_id"], kind="broker_rated", actor="renter", viewing_id=viewing_id, detail={"stars": stars, "tags": chips}, now=now)
         conn.commit()

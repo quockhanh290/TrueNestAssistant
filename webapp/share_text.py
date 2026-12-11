@@ -836,3 +836,18 @@ def compare_n(lang, n):
         noun = _ru_count_form(n, ("объект", "объекта", "объектов"))
         return f"Сравнить {n} {noun}"
     return text(lang, "compare_n", n=n)
+
+
+def rating_line(lang, avg_text, n):
+    """Approved public-rating line for a broker card (without the star icon)."""
+    if lang == "ko":
+        return f"{avg_text} · 리뷰 {n}개"
+    if lang == "zh":
+        return f"{avg_text} · {n} 条评价"
+    if lang == "ru":
+        one = n % 10 == 1 and n % 100 != 11
+        few = n % 10 in range(2, 5) and n % 100 not in range(12, 15)
+        noun = "отзыв" if one else "отзыва" if few else "отзывов"
+        return f"{avg_text} · {n} {noun}"
+    noun = "đánh giá" if lang == "vi" else "reviews"
+    return f"{avg_text} · {n} {noun}"
