@@ -211,6 +211,9 @@ EN = {
     "Lịch xem": "Viewings",
     "{n} chờ chốt": "{n} to confirm",
     "Quản lý căn": "Listings",
+    "Thị trường": "Market",   # ban tin thi truong 11/12, cho Khanh duyet cuoi
+    "Bản tin thị trường": "Market bulletin",
+    "Việc nên làm, xu hướng và số liệu giá": "To-dos, trends and price data",
     "Quản lý khách": "Clients",
     "Hồ sơ": "Profile",
     "Miễn phí": "Free",

@@ -75,6 +75,7 @@ import api_contacts  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
+import api_market  # noqa: E402
 import share  # noqa: E402
 import api_share_questions  # noqa: E402  (SASKQ 08/12: POST /s/<token>/ask + /questions)
 import public_rate  # noqa: E402
@@ -575,6 +576,9 @@ ROUTES = [
           public=True, role="renter"),
     Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
+    Route("GET", "/api/market", lambda r: api_market.get_market_api(r.broker)),
+    Route("GET", "/api/market/lookup", lambda r: api_market.get_market_lookup_api(
+        r.broker, r.q.get("district"), r.q.get("bed"))),
     Route("GET", "/api/location-suggest", lambda r: api.location_suggest(
         r.q.get("kind", ""), r.q.get("q", ""))),
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(

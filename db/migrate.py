@@ -23,6 +23,17 @@ from . import renter
 KEEP_BACKUPS = 10
 
 
+def migrate_market_card_log(conn):
+    """Tạo nhật ký thẻ thị trường; gọi lặp lại an toàn."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS market_card_log ("
+        "broker_id INTEGER NOT NULL, data_day TEXT NOT NULL, kind TEXT NOT NULL, "
+        "listing_id TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL, "
+        "shown_at INTEGER NOT NULL, opened_at INTEGER, "
+        "PRIMARY KEY (broker_id, data_day, kind, listing_id, channel))"
+    )
+
+
 def scan_types(conn):
     """[(table, column, n_bad)] for type-checked columns holding values that
     are not real/integer/null."""
@@ -66,6 +77,13 @@ def main(path=None):
     path = path or config.DB_PATH
     copy = backup(path)
     print(f"backup: {copy or '(no DB yet)'}")
+    # Ban tin thi truong: tao bang TRUOC core.init_db de lan chay dau da co trigger kiem kieu (test_renter_db).
+    pre = sqlite3.connect(path)
+    try:
+        migrate_market_card_log(pre)
+        pre.commit()
+    finally:
+        pre.close()
     renter.migrate(path)
     core.init_db(path)
     from . import consent

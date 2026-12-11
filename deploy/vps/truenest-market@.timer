@@ -1,0 +1,12 @@
+[Unit]
+Description=TrueNest ban tin thi truong: dung 04:40 gio VN, bu 05:30 va 06:30 (%i)
+
+[Timer]
+OnCalendar=*-*-* 04:40:00 Asia/Ho_Chi_Minh
+OnCalendar=*-*-* 05:30:00 Asia/Ho_Chi_Minh
+OnCalendar=*-*-* 06:30:00 Asia/Ho_Chi_Minh
+Persistent=false
+Unit=truenest-market@%i.service
+
+[Install]
+WantedBy=timers.target

@@ -42,3 +42,5 @@
 [data-renter] .cmp td[data-best]{background:var(--st-open-soft)}
 [data-renter] .cmplegend{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--c-muted);font:var(--t-quiet)}
 [data-renter] .cmplegend i{width:12px;height:12px;border-radius:4px;background:var(--st-open-soft);flex:none}
+[data-renter] .broker-b__rate{display:flex;align-items:center;gap:5px;margin-top:2px;color:var(--b-ink-2);font:500 12px/17px var(--f-num);font-variant-numeric:tabular-nums}
+[data-renter] .broker-b__rate .ic{width:14px;height:14px;color:var(--b-primary);fill:currentColor;stroke:none}
