@@ -11,7 +11,8 @@
     return Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   }
   function money(value) { return value == null ? '—' : number(value) + ' tr'; }
-  function pct(value) { return value == null ? '—' : number(value) + '%'; }
+  /* Khanh 11/12: từ 10% trở lên số nguyên, dưới 10% một số lẻ — mọi % trên màn dùng chung pctBar. */
+  function pct(value) { return pctBar(value); }
   function fill(key, values) {
     var text = copy(key);
     Object.keys(values || {}).forEach(function (name) { text = text.split('{' + name + '}').join(values[name]); });
@@ -248,7 +249,6 @@
     return { buttons: function () { return {}; } };
   }
 
-  App.route('/market', 'Bản tin thị trường', screen);
-  App.route('/market/thitruong', 'Bản tin thị trường', screen);
-  App.route('/market/solieu', 'Bản tin thị trường', screen);
+  /* Nạp muộn (LAZYMARKET 11/12): route /market đăng ký ở pages-hub.js, tệp này chỉ tải khi mở màn. */
+  window.TrueNestMarketScreen = screen;
 })();

@@ -164,11 +164,21 @@ def test_api_layer_and_router_know_the_market():
         assert re.search(r"\b%s: '%s'" % (k, re.escape(v)), m), k
 
 
-def test_index_loads_screen_and_css():
+def test_market_files_load_only_when_the_screen_opens():
+    # LAZYMARKET 11/12 (Khanh: «không làm chậm app»): 3 tệp bản tin không nằm trong lần mở đầu của mini app.
     html = _read(V3 / "index.html")
-    assert "/static/v3/pages-market.js" in html
-    assert "/static/v3/market-copy.js" in html
-    assert "/static/v3/market3.css" in html
+    for name in ("pages-market.js", "market-copy.js", "market3.css"):
+        assert "/static/v3/" + name not in html, name
+    server = _read(ROOT / "webapp" / "server.py")
+    for rel in ("v3/market3.css", "v3/market-copy.js", "v3/pages-market.js"):
+        assert '"%s"' % rel in server[server.index("V3_LAZY_SCRIPTS"):], rel
+    hub = _read(V3 / "pages-hub.js")
+    for path in ("/market", "/market/thitruong", "/market/solieu"):
+        assert "App.route('%s', 'Bản tin thị trường', marketScreen)" % path in hub, path
+    for name in ("market3", "market-copy", "pages-market"):
+        assert "lazyAsset('%s'" % name in hub, name
+    market = _read(V3 / "pages-market.js")
+    assert "window.TrueNestMarketScreen = screen" in market and "App.route(" not in market
 
 
 def test_dashboard_has_the_market_row_two_taps_from_hub():
@@ -182,3 +192,10 @@ def test_page_map_lists_market_route_with_two_taps():
     row = next((line for line in pm.splitlines() if "`/market`" in line), None)
     assert row, "bản đồ trang chưa có hàng /market"
     assert "startapp `market`" in row and "2" in row
+
+
+def test_every_percent_on_screen_uses_the_approved_rounding():
+    # Khanh 11/12: «57%» — từ 10% trở lên số nguyên, dưới 10% một số lẻ (mẫu 07, 08). Bảng mức giá từng hiện «71,2%».
+    src = _read(V3 / "pages-market.js")
+    assert "function pct(value) { return pctBar(value); }" in src
+    assert "r >= 10 ? String(Math.round(r))" in src
