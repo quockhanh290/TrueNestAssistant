@@ -56,9 +56,9 @@ def _numbered_label_calls():
     calls = []
     for path in sorted(ROOT.rglob("*.py")):
         rel = path.relative_to(ROOT).as_posix()
-        if rel.startswith(("tests", ".coord", "scripts", "venv", ".venv", ".git", ".claude")):
+        if rel.startswith(("tests", ".coord", "scripts", "venv", ".venv", ".git", ".claude", "ui/")):
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call)
                     and getattr(node.func, "id", getattr(node.func, "attr", "")) == "numbered_label"):

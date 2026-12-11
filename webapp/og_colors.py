@@ -29,6 +29,12 @@ SCRIM_RGB = _hex("#141413")      # --b-scrim rgba(20,20,19,.62) / --b-shade rgba
 SCRIM_ALPHA = 0.62               # --b-scrim
 SHADE_ALPHA = 0.80               # --b-shade
 
+# Name-bar colours from Khanh's approved 11/12 mock.
+NAMEBAR_MUTED = (170, 164, 154)
+NAMEBAR_DARK_TINT = (18, 16, 14)
+NAMEBAR_GLASS_MUTED = (205, 198, 188)
+NAMEBAR_GLASS_LINK = (246, 200, 178)
+
 # Status chip: text = --b-open / --b-rented / --b-urgent (shared, light); background = --st-*-soft,
 # i.e. color-mix(in srgb, <status> 14%, --b-surface).
 _OPEN = _hex("#0b6b35")          # --b-open

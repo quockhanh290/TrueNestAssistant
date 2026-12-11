@@ -2400,7 +2400,11 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
     old_sc = [x if Path(x).name != "pages-settings.js" else str(old) for x in new_sc]
     a = n1.run(tmp_path, old_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_a_%s_%s" % (path, mode))
     b = n1.run(tmp_path, new_sc, path=path, mode=mode, replies=L2C_REPLIES, prefs={}, name="l2cv_b_%s_%s" % (path, mode))
-    assert visible(a["html"]) == visible(b["html"]), path
+    # NAMEBAR 11/12: nhom «Anh kem bai» moi them vao /settings/post (sau a41454fd); bo dung cac chu cua nhom do roi so phan con lai
+    namebar = {"Ảnh kèm bài", "Thẻ kem", "Thẻ trong suốt", "Dải kem ghép dưới ảnh, không che ảnh", "Dải kính mờ đè lên mép dưới ảnh",
+               "Hiện logo TrueNest", "Gói Premium mới tắt được", " · ", "Xem gói Premium", "Gói Premium mới tắt được ·"}
+    new_parts = [x for x in visible(b["html"]) if x.strip() not in {n.strip() for n in namebar}] if path == "/settings/post" else visible(b["html"])
+    assert visible(a["html"]) == new_parts, path
 
 
 def test_l2c_every_literal_in_pages_settings_has_english_key():

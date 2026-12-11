@@ -148,7 +148,13 @@ def _fresh_line(item, lang):
     if not fr:
         return ""
     text, old = share.fresh_text(fr, lang)
-    return '<span class="v3-lr__fr%s">%s%s</span>' % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text))
+    if old:
+        short = text
+    else:   # Khanh 11/12: kieu luoi dung cau ngan khong co «còn trống»; m.css chon cau theo kieu danh sach
+        n = int(fr["days"])
+        short = _t("K52t", lang) if n <= 0 else _t("K52y", lang) if n == 1 else _t("K52n", lang, n=n)
+    return ('<span class="v3-lr__fr%s">%s<span class="m-fr-long">%s</span><span class="m-fr-short">%s</span></span>'
+            % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text), esc(short)))
 
 
 def _row(item, lang, slug):
@@ -177,10 +183,10 @@ def _row(item, lang, slug):
     return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
-            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span>%s</span>'
+            '<span class="v3-lr__l3"><span class="v3-st3" data-st="%s">%s</span>%s</span>%s</span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
         esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
-        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), esc(label),
+        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), dot, esc(label),
         ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "",
         _fresh_line(item, lang), esc(price))
 
@@ -222,6 +228,16 @@ def _section_html(key, title, rows, lang, slug):
             '<div class="v3-lst">%s</div>%s</section>') % (esc(key), esc(title), len(rows), shown, more)
 
 
+def _ft_price(item, lang):
+    """Khanh 11/12 «Thiếu vnd và /tháng»: the featured card's price drawn like the detail page (share._price_big):
+    «VND» small + the number, then «triệu / tháng» (en «/ month») below."""
+    if not item["price"]:
+        return ""
+    num, unit = share._price_parts(item["price"], lang, None)
+    big = share._price_big({"price_num": num, "price_unit": unit}, lang)
+    return big.replace('class="price" data-price', 'class="price m-ft__pr v3-num"', 1)
+
+
 def _featured_html(title, rows, lang, slug):
     """MPROFILE 10/12 (Khanh chọn H2): «Căn nổi bật» = one large card the full width of the frame, photo 16:10, the price
     big over the photo corner, swiped sideways (CSS scroll-snap, no library) with page dots. Placed right under the two
@@ -232,16 +248,27 @@ def _featured_html(title, rows, lang, slug):
     for item in rows:
         row = _row(item, lang, slug)
         attrs = re.match(r'<a class="v3-lr" (data-id="[^"]*" data-area="[^"]*" data-price="[^"]*" data-beds="[^"]*" data-q="[^"]*")', row)
-        beds = _beds_label(item, lang)
+        # Khanh 11/12: the card carries what a row carries: specs with icons, status · area, the confirmation line
+        # in two lines (Khanh 11/12 «Nhiều dòng quá»): specs, then status · area · confirmation
+        specs = re.search(r'<span class="v3-lr__l2">(.*?)</span><span class="v3-lr__spec">', row, re.S)
         where = share.public_area_label(item.get("parsed") or {}, lang) or item["area"]
-        line = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", where) if x)
+        status = _t("K13", lang) if item["soon"] else _t("K12", lang)
+        sep = '<span class="v3-sep">·</span>'
+        fresh = _fresh_line(item, lang)
+        # Khanh 11/12 (anh trang chi tiet): status chip on the photo, title + area left and the price right, then the specs,
+        # then «Xác nhận N ngày trước» -- laid out like the detail page head
+        line = '<span class="m-ft__l2">%s</span>%s' % (specs.group(1) if specs else "", fresh)
+        badge = '<span class="m-ft__st m-ft__st--%s">%s</span>' % ("soon" if item["soon"] else "open", esc(status))
+        head_l = ('<span class="m-ft__tw"><span class="m-ft__t">%s</span>%s</span>'
+                  % (esc(_title(item, lang)), ('<span class="m-ft__w">%s</span>' % esc(where)) if where else ""))
         photo = item["photos"][0] if item["photos"] else ""
         cards.append(
-            '<a class="m-ft__c" %s href="/m/%s/%s%s"><span class="m-ft__p">%s%s<b class="m-ft__pr v3-num">%s</b></span>'
-            '<span class="m-ft__b"><span class="m-ft__t">%s</span><span class="m-ft__a">%s</span></span></a>'
+            '<a class="m-ft__c" %s href="/m/%s/%s%s"><span class="m-ft__p">%s%s%s</span>'
+            '<span class="m-ft__b"><span class="m-ft__h">%s%s</span>'
+            '<span class="m-ft__a">%s</span></span></a>'
             % (attrs.group(1), esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, svg("camera", 28),
-               ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", esc(_price_text(item["price"], lang)),
-               esc(_title(item, lang)), esc(line)))
+               ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", badge,
+               head_l, _ft_price(item, lang), line))
     dots = ('<div class="m-ft__dots" data-ft-dots aria-hidden="true">%s</div>'
             % "".join('<i%s></i>' % (' class="is-on"' if n == 0 else "") for n in range(len(rows)))) if len(rows) > 1 else ""
     return ('<section class="m-group m-ft" data-group="featured"><div class="tn-sec"><span>%s</span><span class="kh-n v3-num">%d</span></div>'
@@ -649,6 +676,13 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     page = bp.get_page(broker_id)
     broker = db.get_broker(broker_id) or {}
     items = _load_listings(broker_id)
+    if lang != "vi" and items:
+        # Khanh 11/12 «mô tả căn ko tự dịch khi đổi sang tiếng anh»: the detail page only reads saved translations and
+        # translates in the background on its first foreign view, so the first visitor saw Vietnamese. Queue the page's
+        # homes now (one thread; homes already translated cost nothing; same per-IP hourly limit as the detail page).
+        from ai import translate
+        with translate.public_visitor(client_ip, token="m:%s" % broker_id):
+            translate.schedule_listings_translation([i["id"] for i in items], lang)
     sections = _sections(page, broker_id, items, lang)
     areas = _areas(items)
     name = (broker.get("display_name") or broker.get("name") or "").strip()
