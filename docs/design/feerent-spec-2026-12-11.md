@@ -70,8 +70,7 @@ Giá căn đổi sau khi ghi deal không đổi phí (gốc đã đóng băng).
 
 **Ghi chú làm tròn:** ở đúng 25%, mọi số không chẵn 100k đều bị làm tròn xuống (làm tròn lên luôn vượt 25%).
 
-**Chưa làm lượt này (Khanh 11/12):** hạ giá căn sau khi khách mở căn → gắn cờ cho Quản trị/bot ops (không khoá giá).
-Cần lịch sử giá căn theo thời điểm khách mở; đề bài riêng.
+Hạ giá sau khi khách mở căn: không khoá giá, chỉ gắn cờ (mục 8).
 
 ## 3. Cột mới trên `deals` (migration trong `db/core.py` `_migrate_deal_terms`, ALTER ADD nếu thiếu)
 
@@ -115,6 +114,33 @@ Cần lịch sử giá căn theo thời điểm khách mở; đề bài riêng.
   giữ số cũ.» Icon: dùng icon sẵn có trong bảng Lucide của trang.
 - Danh sách deal ở Quản trị: deal `fee_base_source == "declared"` hiện nhãn «giá tự khai»; `"missing"` hiện
   «thiếu tiền nhà». (Câu cho Khanh, không tới môi giới.)
+
+## 8. Cờ hạ giá sau khi khách TrueNest mở căn (Khanh 11/12, lượt FEERENT 3)
+
+Khách mặc cả xuống là chuyện thật nên giá tính phí vẫn là giá niêm yết LÚC GHI DEAL. Nhưng giá bị hạ sau khi khách
+TrueNest đã mở căn thì gắn cờ cho Quản trị và bot ops, hiện cả hai giá. Lúc đầu gắn cờ MỌI lần hạ (không ngưỡng);
+ngưỡng đặt sau khi có số cờ thật. Chạy với cả hai giá trị `FEE_BASIS` (cần số cờ thật từ staging).
+
+Mô-đun mới `db/deal_price_flags.py`:
+- `opened_at(request_id, listing_id, path=None)`: lúc khách mở căn = nhỏ nhất của
+  `renter_shortlist.created_at` (request, listing) và `renter_page_events.created_at` với `kind IN
+  ('click_listing','open_photo')`, `listing_id` = căn, trang thuộc request (`renter_suggestion_pages.request_id`).
+  Không có → None.
+- `price_at(listing_id, ts, path=None)`: theo `listing_history.price_history`: giá của điểm cuối có `at <= ts`
+  (điểm `at` None tính là sớm nhất); không có điểm nào ≤ ts → giá điểm đầu tiên; không có điểm → None.
+- `check_deal(deal_id, path=None)`: deal `source == "truenest"`, có `listing_id` và `renter_request_id`;
+  `p_open = price_at(listing, opened_at)`, `p_deal = price_at(listing, deal.created_at)`; cả hai có và
+  `p_deal < p_open` → ghi một dòng (INSERT OR IGNORE) vào bảng mới `deal_price_flags(deal_id TEXT PRIMARY KEY,
+  broker_id, listing_id, request_id, opened_at REAL, price_open_vnd INTEGER, price_deal_vnd INTEGER, at REAL)`;
+  trả dict dòng đó, ngược lại None. Bảng tạo lười trong mô-đun (CREATE IF NOT EXISTS), không đụng `db/core.py`.
+- `flags(since_ts=0, path=None)`: list dict các dòng, cũ trước.
+- `create_deal` gọi `check_deal` SAU commit, bọc try/except: lỗi không bao giờ chặn ghi deal.
+
+Bot ops: tín hiệu mới `price_drop` trong `account/ops_signals_deal.py`, theo đúng khuôn `deal_gap` (đăng ký ở mọi chỗ
+`deal_gap` được đăng ký, mốc `_since` riêng, một cảnh báo mỗi deal). Reader `price_drop(now, path=None)` trả list dict
+có ít nhất `deal_id`, `listing_id`, `broker_id`, `request_id`, `price_open_vnd`, `price_deal_vnd`. Câu (NHÁP, chỉ tới
+Khanh, chờ duyệt): «Giá hạ sau khi khách mở căn: {căn} của {môi giới}, {khách}. Lúc khách mở: {giá mở} · lúc ghi
+deal: {giá deal}.» Không có nút hành động nào ngoài nút xem cặp (`timeline_url`) như `deal_gap`.
 
 ## 6. Câu chữ — NHÁP, chờ Khanh duyệt nguyên văn (không ship tới môi giới lượt này)
 
