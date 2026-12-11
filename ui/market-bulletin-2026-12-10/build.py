@@ -419,6 +419,14 @@ def lookup():
     return lookup_top() + lookup_more().split('<div class="seg">', 1)[1].split("</div>", 1)[1]
 
 
+def stats_all():
+    """Tab Số liệu (Khanh 10/12 chọn cả hai): Tra giá ở trên, số tuần ở dưới."""
+    wk = weekly_nums().split('<div class="seg">', 1)[1].split("</div>", 1)[1]
+    wk = wk.replace('<div class="sub" style="margin:-4px 4px 10px">Tuần 22–28/11 so với 15–21/11</div>',
+                    '<h2 style="font-size:18px;line-height:24px;margin:26px 4px 2px">Số liệu tuần</h2><div class="sub" style="margin:0 4px 10px">Tuần 22–28/11 so với 15–21/11</div>')
+    return lookup() + wk
+
+
 def weekly_nums():
     """Phương án B: số theo tuần, không câu kết luận (câu kết luận ở tab Thị trường)."""
     rows = ""
@@ -443,10 +451,11 @@ SCREENS = [  # (tên, hàm nội dung, hàm tin bot, sáng/tối, vị trí ch�
     ("05-ban-tuan-tin-bot-sang", None, lambda s: bot("30 tháng 11", "08:05", BOT_WEEK2, [["Xem việc nên làm"], ["Bản tin thị trường tuần"]], s), "light", "top"),
     ("06-thi-truong-tuan-khung-dau-sang", market, None, "light", "top"),
     ("07-thi-truong-tuan-cuon-sang", market, None, "light", "bottom"),
-    ("08-so-lieu-A-tra-gia-khung-dau-sang", lookup, None, "light", "top"),
-    ("09-so-lieu-A-tra-gia-cuon-sang", lookup, None, "light", "bottom"),
-    ("16-so-lieu-B-tuan-khung-dau-sang", weekly_nums, None, "light", "top"),
-    ("17-so-lieu-B-tuan-cuon-sang", weekly_nums, None, "light", "bottom"),
+    ("08-so-lieu-1-tra-gia-sang", stats_all, None, "light", "top"),
+    ("09-so-lieu-2-cac-quan-sang", stats_all, None, "light", 700),
+    ("16-so-lieu-3-tuan-sang", stats_all, None, "light", 1380),
+    ("17-so-lieu-4-tuan-cuoi-sang", stats_all, None, "light", "bottom"),
+    ("18-so-lieu-1-tra-gia-toi", stats_all, None, "dark", "top"),
     ("10-goi-mien-phi-khoa-sang", free2, None, "light", "top"),
     ("11-trang-thai-dang-tai-sang", loading, None, "light", "top"),
     ("12-trang-thai-chua-co-so-sang", lambda: state("clock", "Số hôm qua chưa về", "Việc nên làm cập nhật lúc 07:00. Bạn xem bản tuần trong lúc chờ.", "Xem bản tuần"), None, "light", "top"),
@@ -475,6 +484,9 @@ def main():
             pg.goto((src / f"{name}.html").as_uri())
             pg.wait_for_timeout(400)
             h = pg.evaluate("document.documentElement.scrollHeight")
+            if isinstance(pos, int):
+                pg.evaluate("y => window.scrollTo(0, y)", pos)
+                pg.wait_for_timeout(200)
             if pos == "bottom":
                 pg.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
                 pg.wait_for_timeout(200)
