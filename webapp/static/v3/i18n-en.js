@@ -172,6 +172,7 @@ window.TrueNestI18nEN = {
  "Chưa bấm lưu thì căn chưa vào danh mục": "The listing isn't in your public rental catalogue until you save it",
  "Chưa bật": "Not enabled",
  "Chưa chia sẻ trang nào": "No pages shared yet",
+ "Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào": "Could not copy the post text: tap Copy post, then paste it",
  "Chưa chép được, __ADDRESS__ giữ và chọn tin bên dưới.": "Couldn't copy. Press and hold the message below to select it.",
  "Chưa chắc còn trống": "Not sure it is available",
  "Chưa chọn căn nào": "No listings selected",

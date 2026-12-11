@@ -61,9 +61,15 @@
       }).then(function (files) { shareLoading = false; shareProgress = null; shareFiles = files; App.refreshChrome(); return files; },
         function () { shareLoading = false; shareProgress = null; shareFiles = null; App.refreshChrome(); return []; });
     }
+    var textCopied = false;
     function openShareSheet(files) {
+      /* Chep chu XONG roi moi mo bang (bang che trang thi lenh chep bat dong bo bi tu choi). */
+      textCopied = (PF.copyTextNow ? PF.copyTextNow(text) : false) || textCopied;
       PF.shareFiles(files, channel === 'facebook' ? '' : text, function (res) {
-        if (res === 'shared') { PF.haptic.success(); UI.toast(T('Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền')); }
+        if (res === 'shared') {
+          if (textCopied) { PF.haptic.success(); UI.toast(T('Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền')); }
+          else UI.toast(T('Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào'));
+        }
         else if (res === 'notallowed') UI.toast(T('Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa'));
         else if (res === 'error') copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
       });
@@ -129,8 +135,8 @@
       if (shareOn && channel === 'telegram' && PF.canSharePrepared && PF.canSharePrepared()) { shareTelegram(); return; }
       if (shareOn && photos && photos.length && PF.canShareFilesApi && PF.canShareFilesApi()) {
         if (shareLoading) return;
-        /* Chu chep ngay trong lan cham (Facebook bo chu di kem, Dan la xong). */
-        PF.copyText(text);
+        /* Chep ngay trong lan cham (iOS chi cho chep trong luc cham; tai anh xong thi da het luot). */
+        textCopied = PF.copyTextNow ? PF.copyTextNow(text) : false;
         if (shareFiles && shareFiles.length && PF.canShareFiles(shareFiles)) { openShareSheet(shareFiles); return; }
         shareProgress = { got: 0, total: Math.min(photos.length, 10) }; App.refreshChrome();
         loadShareFiles().then(function (files) {

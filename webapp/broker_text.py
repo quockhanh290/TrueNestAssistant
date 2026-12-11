@@ -2635,6 +2635,7 @@ EN.update({
     'Đang chuẩn bị tin để gửi…': 'Preparing the message…',
     'Đang tải ảnh {got}/{n}…': 'Loading photos {got}/{n}…',
     'Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa': 'Photos are ready, tap Share again',
+    'Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào': 'Could not copy the post text: tap Copy post, then paste it',
     'Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền': 'Post text copied, paste it if the app did not fill it in',
     'Bài dài quá chú thích ảnh của Telegram, tin gửi chỉ có chữ': 'The post is longer than a Telegram photo caption, so it goes as text only',
     'Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.': 'The first photo is the cover. Share sends the named photos too; if your phone cannot, the text is copied: download the photos above and add them. Tap Edit post to change the wording.',
