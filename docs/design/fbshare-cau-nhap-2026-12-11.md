@@ -44,7 +44,7 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 
 | Nơi | Bảng chia sẻ kèm tệp | Nhãn | Ghi chú |
 |---|---|---|---|
-| Telegram iOS (WKWebView) | Có thể có (iOS 15+ có Web Share cấp 2 trong WKWebView) | TBC | Cần Khanh thử |
+| Telegram iOS (WKWebView) | **Có** — Khanh thử iPhone 11/12 ~11:00 Calgary trên staging 6d0c93ab: «thử trên iphone ổn rồi đó» (kênh Facebook) | **ĐXM** | Chi tiết từng bước (1 lần bấm, Dán) Khanh báo gộp là ổn |
 | Telegram Android (Android System WebView) | Nhiều khả năng **không** (WebView của Android không cài Web Share) → lùi về chép chữ + «Tải cả N ảnh» | TBC | Cần Khanh thử |
 | Telegram Desktop / macOS / Web | Nhiều khả năng không | TBC | Lùi như trên |
 | Safari iOS / Chrome Android ngoài Telegram | Có (Web Share cấp 2) | TBC | Mini app ngoài Telegram ít dùng |
@@ -53,7 +53,7 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 
 | App đích | Nhận ảnh | Chữ | Nhãn |
 |---|---|---|---|
-| Facebook (bài/nhóm) | Có, nhiều ảnh | Không tự điền (chính sách Facebook), phải Dán | TBC |
+| Facebook (bài/nhóm) | Có, nhiều ảnh (iPhone, Khanh thử 11/12) | Không tự điền, phải Dán (Khanh thử: bản cũ chữ trống, bản 6d0c93ab ổn) | ĐXM trên iPhone |
 | Zalo | Có | CK | CK |
 | WhatsApp | Có | Có thể đi kèm làm chú thích | TBC |
 | Instagram | Bảng chia sẻ thường chỉ nhận 1 ảnh vào Feed/Story | Phải Dán | TBC |
