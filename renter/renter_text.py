@@ -1511,6 +1511,8 @@ def get(kind, lang, **slots):
     if kind not in KINDS:
         raise KeyError(kind)
     template = _TEXT.get(lang, _EN)[kind]
+    if lang == "vi" and kind in ("review_ask", "review_thanks"):
+        template = _renter_vi(template)
     if lang == "vi" and kind in _NO_DOUBLE_CAN_KINDS:
         template = _home_no_double_can(template, slots.get("home"))
         home = str(slots.get("home") or "")
@@ -2687,37 +2689,37 @@ _B8_KINDS = ("review_ask", "review_skip", "review_optional", "review_send", "rev
 DEBRIEF_KINDS = DEBRIEF_KINDS + _B8_KINDS
 KINDS = KINDS + _B8_KINDS
 _B8_TRANSLATIONS = {
-    "en": {"review_ask": "How was {broker} at your {at} viewing? This stays with TrueNest — the agent will not see it.",
+    "en": {"review_ask": "How was {broker} at your {at} viewing? If you rent through this agent, your stars are added anonymously to their public score.",
            "review_skip": "Skip", "review_optional": "Thanks! Anything that stood out? (optional)",
-           "review_send": "Send", "review_thanks": "Thanks — noted for TrueNest only.",
+           "review_send": "Send", "review_thanks": "Thanks — noted.",
            "review_tag_on_time": "On time", "review_tag_as_described": "Homes matched the listing",
            "review_tag_helpful": "Helpful, clear answers", "review_tag_no_pressure": "No pressure",
            "review_tag_late": "Late or rushed", "review_tag_not_as_described": "Homes differed from the listing",
            "review_tag_pushy_deposit": "Pushed me to pay a deposit", "review_tag_extra_fees": "Asked for extra fees"},
-    "vi": {"review_ask": "{broker} hỗ trợ buổi xem lúc {at} thế nào? Đánh giá này chỉ TrueNest xem, môi giới không thấy.",
+    "vi": {"review_ask": "{broker} hỗ trợ buổi xem lúc {at} thế nào? Nếu [[you]] thuê căn qua môi giới này, số sao [[you]] chấm sẽ được gộp ẩn danh vào điểm công khai của họ.",
            "review_skip": "Bỏ qua", "review_optional": "Cảm ơn! Có điểm nào đáng nói không? (không bắt buộc)",
-           "review_send": "Gửi", "review_thanks": "Cảm ơn [[you]] — TrueNest đã ghi nhận, chỉ nội bộ xem.",
+           "review_send": "Gửi", "review_thanks": "Cảm ơn [[you]] — TrueNest đã ghi nhận.",
            "review_tag_on_time": "Đúng giờ", "review_tag_as_described": "Căn đúng như mô tả",
            "review_tag_helpful": "Nhiệt tình, trả lời rõ", "review_tag_no_pressure": "Không ép",
            "review_tag_late": "Đến muộn / vội", "review_tag_not_as_described": "Căn khác mô tả",
            "review_tag_pushy_deposit": "Ép đặt cọc", "review_tag_extra_fees": "Đòi thêm phí"},
-    "ru": {"review_ask": "Как {broker} провёл(а) просмотр в {at}? Оценка видна только TrueNest, риелтор её не увидит.",
+    "ru": {"review_ask": "Как {broker} провёл(а) просмотр в {at}? Если вы снимете жильё через этого риелтора, ваша оценка анонимно войдёт в его публичный рейтинг.",
            "review_skip": "Пропустить", "review_optional": "Спасибо! Что запомнилось? (необязательно)",
-           "review_send": "Отправить", "review_thanks": "Спасибо — записано только для TrueNest.",
+           "review_send": "Отправить", "review_thanks": "Спасибо — записано.",
            "review_tag_on_time": "Вовремя", "review_tag_as_described": "Жильё соответствовало объявлению",
            "review_tag_helpful": "Помогла(о) — ясные ответы", "review_tag_no_pressure": "Без давления",
            "review_tag_late": "Опоздание или спешка", "review_tag_not_as_described": "Жильё отличалось от объявления",
            "review_tag_pushy_deposit": "Давил(а), чтобы я внёс(ла) задаток", "review_tag_extra_fees": "Просил(а) лишние платежи"},
-    "zh": {"review_ask": "{broker}在{at}的看房怎么样？此评价仅TrueNest可见，经纪人看不到。",
+    "zh": {"review_ask": "{broker}在{at}的看房怎么样？如果您通过这位经纪人租房，您的评分将匿名计入其公开评分。",
            "review_skip": "跳过", "review_optional": "谢谢！有什么值得一提的吗？（选填）",
-           "review_send": "提交", "review_thanks": "谢谢，已记录，仅TrueNest内部可见。",
+           "review_send": "提交", "review_thanks": "谢谢——TrueNest 已记录。",
            "review_tag_on_time": "准时", "review_tag_as_described": "房源与描述相符",
            "review_tag_helpful": "有帮助，回答清楚", "review_tag_no_pressure": "没有施压",
            "review_tag_late": "迟到或匆忙", "review_tag_not_as_described": "房源与描述不符",
            "review_tag_pushy_deposit": "催我付定金", "review_tag_extra_fees": "要求额外费用"},
-    "ko": {"review_ask": "{at} 방문에서 {broker} 중개인은 어땠나요? 이 평가는 TrueNest만 보며 중개인에게는 보이지 않습니다.",
+    "ko": {"review_ask": "{at} 방문에서 {broker} 중개인은 어땠나요? 이 중개인을 통해 임대하시면 별점이 익명으로 공개 평점에 반영됩니다.",
            "review_skip": "건너뛰기", "review_optional": "감사합니다! 기억에 남는 점이 있나요? (선택)",
-           "review_send": "보내기", "review_thanks": "감사합니다 — TrueNest 내부용으로만 기록되었습니다.",
+           "review_send": "보내기", "review_thanks": "감사합니다 — 기록되었습니다.",
            "review_tag_on_time": "시간 약속을 지킴", "review_tag_as_described": "매물이 설명과 같았음",
            "review_tag_helpful": "도움이 되고 답변이 명확함", "review_tag_no_pressure": "부담을 주지 않음",
            "review_tag_late": "늦거나 서두름", "review_tag_not_as_described": "매물이 설명과 달랐음",
@@ -2725,7 +2727,8 @@ _B8_TRANSLATIONS = {
 }
 for _lang, _translations in _B8_TRANSLATIONS.items():
     if _lang == "vi":
-        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+        _translations = {key: value if key in ("review_ask", "review_thanks") else _renter_vi(value)
+                         for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 

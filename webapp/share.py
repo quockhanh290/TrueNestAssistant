@@ -635,7 +635,9 @@ def _fresh_info(row, now=None):
     One source: db.availability._own_age_days (the age own_state uses), so the line always agrees with the chip.
     Availability off or a not-live row -> None."""
     try:
-        if not row or row.get("status") not in (avail_db.LIVE, "uncertain") or not avail_db.enabled():
+        # Khanh 11/12 «Thiếu dòng xác nhận»: a home under negotiation is still shown «Còn trống» to the client, so it
+        # carries the line too (own_state never hides it; the age is the same confirmed/shared age)
+        if not row or row.get("status") not in (avail_db.LIVE, "uncertain", "negotiating") or not avail_db.enabled():
             return None
         now = time.time() if now is None else now
         raw = max(0.0, avail_db._own_age_days(row, now))        # old = the chip's own test (raw days > limit), n = whole days
@@ -829,6 +831,12 @@ def _broker_card(broker, lang="vi", line_key=None, book_lid=None):
     methods = _contact_methods(broker, lang)
     phone = next((m for m in methods if m["ch"] == "phone"), None)
     phone_line = f'<div class="broker-b__phone">{_esc(phone["sub"])}</div>' if phone else ""
+    summary = broker[4] if len(broker) > 4 else None
+    rating = ""
+    if summary:
+        avg = summary["avg_text"]["vi" if lang in ("vi", "ru") else "en"]
+        rating = (f'<div class="broker-b__rate" data-rate>{_ic("star")}'
+                  f'<span>{_esc(share_text.rating_line(lang, avg, summary["n"]))}</span></div>')
     qr_dialog = ""
     qr_item = next((m for m in methods if m["ch"] == "zalo" and m["qr"]), None)
     if qr_item:
@@ -866,7 +874,7 @@ def _broker_card(broker, lang="vi", line_key=None, book_lid=None):
                  f'<div class="s2-sheet__grab" data-sheet-grab></div>'
                  f'<div class="s2-sheet__t">{_esc(title)}</div>{rows}</div>')
     return (f'<section class="s2-broker" data-broker-card><span class="avatar">{_esc(initial)}</span>'
-            f'<div class="broker-b__t"><b>{_esc(bname)}</b>{phone_line}</div>{action}{sheet}{qr_dialog}</section>')
+            f'<div class="broker-b__t"><b>{_esc(bname)}</b>{rating}{phone_line}</div>{action}{sheet}{qr_dialog}</section>')
 
 
 def _picked_block(broker, lang, days, line_key="r_broker_picked"):
@@ -2238,14 +2246,18 @@ def _top(lang, nav="", sub=True):
             f'<span class="rt-bt s2-bt"><b>{_WORDMARK}</b>{small}</span></div>{nav}</header>')
 
 
-def _contact_tuple(broker, lang, visible=True):
+def _contact_tuple(broker, lang, visible=True, broker_id=None):
     """(name, phone, plain Zalo number, extra channels) of the broker who owns the link or the page.
     visible=False (PHONEGATE 05/12, db.broker_contacts.share_contact_visible): only the name; the card then shows the
     booking button in place of the number and the channels."""
     bname = (broker.get("display_name") or broker.get("name")
              or share_text.text(lang, "broker_default"))
+    summary = None
+    if broker_id is not None:
+        from renter import broker_review
+        summary = broker_review.public_summary(broker_id)
     if not visible:
-        return (bname, "", "", [])
+        return (bname, "", "", [], summary) if broker_id is not None else (bname, "", "", [])
     bphone = broker.get("phone") or ""
     # CONTACTSET 29/11: this link is the broker's own, so every channel the broker switched on shows (Telegram / Zalo /
     # WhatsApp). A broker who never saved the contact screen keeps the old rule: Zalo only, when a number exists.
@@ -2255,7 +2267,8 @@ def _contact_tuple(broker, lang, visible=True):
     plain_zalo = bool(zc) and not zc.get("qr") and re.fullmatch(r"https://zalo\.me/[0-9]+", zc["href"])
     bzalo = zc["href"].rsplit("/", 1)[-1] if plain_zalo else ""
     # A Zalo with a link or a QR goes through the extras (it needs its own href / frame); a plain number keeps the old chip.
-    return (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
+    contact = (bname, bphone, bzalo, [c for c in chans if c["channel"] != "zalo" or (zc and not plain_zalo)])
+    return contact + (summary,) if broker_id is not None else contact
 
 
 # Messages PAGE_JS reads from data-m-* on .rt-app (shared by /s/ and the /m/ detail).
@@ -2495,7 +2508,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     broker = db.get_broker(page["broker_id"]) or {}
     from db import broker_contacts
     contact = _contact_tuple(broker, lang, visible=broker_contacts.share_contact_visible(
-        page["broker_id"], page.get("client_id")))
+        page["broker_id"], page.get("client_id")), broker_id=page["broker_id"])
 
     client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
@@ -2658,7 +2671,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     share page of the listing, so the token never reaches the page (data-token is only the browser's booking-memory key).
     """
     broker = db.get_broker(broker_id) or {}
-    contact = _contact_tuple(broker, lang)
+    contact = _contact_tuple(broker, lang, broker_id=broker_id)
     from ai import translate
     with translate.public_visitor(client_ip, token="m:%s" % broker_id):
         localized = translate.listing_for_public_render(row, lang)

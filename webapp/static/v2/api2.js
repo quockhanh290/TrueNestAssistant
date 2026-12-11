@@ -362,6 +362,9 @@
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
+    /** MARKET L5: bản tin đã cắt theo gói ở máy chủ; giao diện không tự suy lại thẻ. */
+    market: function () { return request('GET', '/api/market'); },
+    marketLookup: function (district, bed) { return request('GET', '/api/market/lookup', { district: district, bed: bed }); },
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
     /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */

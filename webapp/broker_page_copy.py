@@ -23,6 +23,10 @@ TABLE = {
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
     "K15": ("Chưa ưng căn nào?", "Nothing fits?"),   # Khanh 11/12: chu ben trai
+    # Khanh 11/12: o kieu luoi nhan xac nhan bo chu «còn trống» (vi nguyen van Khanh; en cho duyet)
+    "K52t": ("Xác nhận hôm nay", "Confirmed today"),
+    "K52y": ("Xác nhận hôm qua", "Confirmed yesterday"),
+    "K52n": ("Xác nhận {n} ngày trước", "Confirmed {n} days ago"),
     "K51": ("Nhắn Ember", "Message Ember"),   # Khanh 11/12: nut ben phai, icon bot truoc chu Ember
     "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
@@ -62,6 +66,12 @@ TABLE = {
     # Nút nổi liên hệ + tiêu đề bảng chọn kênh: dùng lại NGUYÊN VĂN câu đã có renter_text «schedule_contact»
     # (vi «Liên hệ», en «Contact»), không câu mới. Tên kênh: «Gọi» = K5, Telegram/Zalo/WhatsApp là tên riêng.
     "K44": ("Liên hệ", "Contact"),
+    # PUBRATE 11/12/2026: public aggregate approved verbatim in ui/mock-ratings-2026-12-11/cau-chu.md.
+    "PUBRATE_R1": ("{avg} · {n} đánh giá", "{avg} · {n} reviews"),
+    "PUBRATE_R2": ("Đánh giá của khách đã thuê", "Reviews from renters who rented through TrueNest platform"),
+    "PUBRATE_R3": ("{n} đánh giá", "{n} reviews"),
+    "PUBRATE_R4": ("Tốt", "Good"),
+    "PUBRATE_R5": ("Cần cải thiện", "Needs improvement"),
     # B. map
     "M1": ("{n} căn ở {k} khu", "{n} homes in {k} areas"),
     # M2 Khanh duyet nguyen van 11/12/2026.

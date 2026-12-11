@@ -459,12 +459,13 @@
       return head + '<div class="tn-card tn-chart v3-feebars" data-fee-chart>' + UI.bars(data, T('Hoa hồng ghi nhận theo cột, tổng {total}', { total: UI.fmtMoney(total) })) + '</div>';
     }
     function dashBody(d) {
-      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashFunnel(d, cur) + dashStatus(d) + dashToday(d) + '<div data-fee-section>' + feeChart(d) + '</div>';
+      var market = UI.sec(T('Thị trường')) + UI.rows([U3.row({ to: '/market', icon: 'chart', label: T('Bản tin thị trường'), sub: T('Việc nên làm, xu hướng và số liệu giá') })]);
+      return market + (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashFunnel(d, cur) + dashStatus(d) + dashToday(d) + '<div data-fee-section>' + feeChart(d) + '</div>';
     }
     /* /api/today thuoc moi goi. */
     UI.load(body, function () { return API.today('dashboard'); }, function (d) {   /* H7: seen=dashboard dem mot lan MG xem phieu */
       /* TIERSPLIT 06/12: thong ke Dashboard chi Premium; may chu gui loi tu choi goi chung (dashboard_locked), man hien khoi moi nang cap san co. */
-      if (d.dashboard_locked) return U3.fix(UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked }));
+      if (d.dashboard_locked) return UI.sec(T('Thị trường')) + UI.rows([U3.row({ to: '/market', icon: 'chart', label: T('Bản tin thị trường'), sub: T('Việc nên làm, xu hướng và số liệu giá') })]) + U3.fix(UI.tierPrompt({ code: 'tier_required', status: 402, data: d.dashboard_locked }));
       if (dashEmpty(d)) return '';
       last = d;
       return dashBody(d);

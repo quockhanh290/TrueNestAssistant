@@ -8,6 +8,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
 from db import demand_counts, remind_digests, remindlog, remind_budget, vntime
+from db.market import bulletin as market_bulletin
 import db.today as today
 from reminders import feat_remind_backlog
 from core.utils import get_pronoun
@@ -155,6 +156,22 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         except Exception:
             import logging
             logging.getLogger(__name__).exception("funnel brief block failed")
+    market_lines, market_buttons = [], []
+    if prefs["notify_digest"]:
+        try:
+            market_block = (market_bulletin.monday_block(broker_id, now)
+                            if now.astimezone(vntime.VN_TZ).weekday() == 0
+                            else market_bulletin.morning_block(broker_id, now))
+            if market_block:
+                raw_lines = ([market_block["title"]] if market_block.get("title") else [])
+                raw_lines += list(market_block["lines"])
+                if market_block.get("stamp"):
+                    raw_lines.append(market_block["stamp"])
+                market_lines = [escape(line) for line in raw_lines]
+                market_buttons = [market_block["button"]]
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("market bulletin block failed")
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,
@@ -166,7 +183,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         stale_names=stale_names,
         stale_listing_ids=stale_listing_ids,
         demand_lines=demand_lines, demand_buttons=demand_buttons,
-        funnel_lines=funnel_lines, funnel_buttons=funnel_buttons)
+        funnel_lines=funnel_lines, funnel_buttons=funnel_buttons,
+        market_lines=market_lines, market_buttons=market_buttons)
     if not brief:
         return None
     text, button_specs = brief
@@ -180,7 +198,7 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         callback_data=item.get("callback_data"))
         for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
-    buttons = buttons[:5 + len(demand_buttons) + len(funnel_buttons)] + [dashboard]
+    buttons = buttons[:5 + len(demand_buttons) + len(funnel_buttons) + len(market_buttons)] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
     digest_keys = ["client:" + str(ref_id).split(":", 1)[1]
                    for _kind, ref_id, _window in ledger_keys if ":" in str(ref_id)]

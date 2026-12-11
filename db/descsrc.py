@@ -1412,10 +1412,50 @@ def _toxic_units(raw):
     return units
 
 
+# DEALNOTE 11/12: a clause about OTHER renters / the deal state ("đang có khách đặt lịch xem lần hai", "khách vừa đặt
+# cọc", "đã cho thuê") is the broker's sales talk or a stale status, not a fact about the home; the status chip already
+# says it.  Only that clause leaves the renter page; the rest of the sentence stays.  Accent-folded lower case.
+_DEAL_NOTE = re.compile(
+    r"(?<![a-z])(?:dang|vua|da|cung|hien)\s+co\s+(?:\d+\s+|nhieu\s+|mot\s+|vai\s+|may\s+)?(?:khach|nguoi|ben|ban)"
+    r"(?:\s+khac)?\s+(?:dang\s+|vua\s+|da\s+)?(?:dat\s+lich|hen\s+xem|xem|coc|dat\s+coc|giu\s+cho|dat\s+giu|hoi|"
+    r"quan\s+tam|chot|tra\s+gia|thuong\s+luong|dam\s+phan|muon\s+thue)(?![a-z])"
+    r"|(?<![a-z])khach\s+(?:dang\s+|vua\s+|da\s+)(?:dat\s+coc|coc|chot|giu\s+cho|dat\s+giu|dat\s+lich|hen\s+xem|xem\s+lan)"
+    r"(?![a-z])"
+    r"|(?<![a-z])xem\s+lan\s+(?:hai|ba|2|3|thu\s+(?:hai|ba|2|3))(?![a-z0-9])"
+    r"|(?<![a-z])nhieu\s+(?:khach|nguoi)\s+(?:dang\s+|da\s+)?(?:hoi|xem|quan\s+tam|dat\s+lich|hen\s+xem)(?![a-z])"
+    r"|^[\W_]*(?:(?:can|nha|phong)\s+(?:nay\s+)?)?(?:da|vua)\s+(?:cho\s+thue|co\s+(?:nguoi|khach)\s+thue|"
+    r"duoc\s+thue)(?:\s+roi)?[\W_]*$"
+    r"|(?<![a-z])(?:another|other|one|two|three|\d+|several|many)\s+(?:tenants?|renters?|clients?|guests?|customers?|"
+    r"people|persons?|families)\s+(?:(?:is|are|has|have|already|just)\s+)*(?:booked|viewing|viewed|scheduled|"
+    r"interested|deposited|reserved|put\s+(?:a|down\s+a)\s+deposit|paid\s+(?:a\s+)?deposit)(?![a-z])"
+    r"|(?<![a-z])(?:second|third|2nd|3rd)\s+viewing(?![a-z])"
+    r"|^[\W_]*(?:(?:it\s+is|it'?s|the\s+(?:unit|apartment|house|room)\s+is)\s+)?already\s+(?:rented|taken|reserved)"
+    r"(?:\s+out)?[\W_]*$")
+_CLAUSE_SPLIT = re.compile(r"(?<=[,;])\s+")
+
+
+def _drop_deal_notes(unit):
+    """One sentence unit with every DEALNOTE clause removed (punctuation of the sentence end kept)."""
+    body = unit.rstrip()
+    tail_ws = unit[len(body):]
+    clauses = _CLAUSE_SPLIT.split(body)
+    kept = [c for c in clauses if not _DEAL_NOTE.search(_fold(c))]
+    if len(kept) == len(clauses):
+        return unit
+    if not kept:
+        return ""
+    end = re.search(r"[.!?…。！？]+$", body)
+    text = " ".join(kept).rstrip()
+    text = re.sub(r"[,;\s]+$", "", text)
+    if end and not text.endswith(end.group(0)):
+        text += end.group(0)
+    return text + tail_ws
+
+
 def _drop_toxic_terms(text):
     out = []
     for raw in text.split("\n"):
-        kept = [s for s in _toxic_units(raw) if not _toxic_term(s)]
+        kept = [_drop_deal_notes(s) for s in _toxic_units(raw) if not _toxic_term(s)]
         line = "".join(kept)
         if raw.strip() and not line.strip():
             continue
