@@ -792,6 +792,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
   :where(html[data-pg="home"]) .flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px}
   :where(html[data-pg="home"]) .mw{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"t v" "l v";column-gap:56px;row-gap:28px;align-items:start}
   :where(html[data-pg="home"]) .mt{grid-area:t}:where(html[data-pg="home"]) .mvis{grid-area:v}:where(html[data-pg="home"]) .mlines{grid-area:l;margin-top:0}
+  /* LANDFIX 11/12: khung dien thoai dung yen khi cuon danh sach ben trai, bo khoang trong ~1000px duoi dien thoai (khong con sticky tu ban cu) */
+  :where(html[data-pg="home"]) .more .mvis{position:sticky;top:84px}
   :where(html[data-pg="home"]) .stats{padding:60px 0 120px}
   :where(html[data-pg="home"]) .stw{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center}
   :where(html[data-pg="home"]) .ew{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center;padding-top:100px}
@@ -861,6 +863,8 @@ html[data-scheme="dark"]:where([data-pg="home"]) .dm .shot3.li,html:not([data-sc
   :where(html[data-pg="home"]) .mtabs,:where(html[data-pg="home"]) .more .mlines,:where(html[data-pg="home"]) .stats .mlines{display:flex;flex-wrap:nowrap;gap:44px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:none;margin-left:-22px;margin-right:-22px;padding:0 22px 4px;scroll-padding:0 22px}
   :where(html[data-pg="home"]) .stt .mlines{align-self:stretch;width:calc(100% + 44px)}
   :where(html[data-pg="home"]) .mtabs::-webkit-scrollbar,:where(html[data-pg="home"]) .mlines::-webkit-scrollbar{display:none}
+  /* LANDFIX 11/12: chip Premium nam tren vien the nhu goi Premium; dải vuot ngang cat phan nho len nen chua cho 12px */
+  :where(html[data-pg="home"]) .more .mtabs{padding-top:12px;margin-top:16px}
   :where(html[data-pg="home"]) .mtab,:where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
   :where(html[data-pg="home"]) .more .mlines li,:where(html[data-pg="home"]) .stats .mlines li{background:var(--b-surface);border-radius:18px;padding:14px 18px}
 }
@@ -1027,7 +1031,9 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 :where(html[data-pg="home"]) .plan .pn.xs{font-style:italic}
 /* Khanh 06/12: khoi noi bat phuong an B - nen dac mau nhan, dau tick, nhan nho gan mep tren */
 :where(html[data-pg="home"]) .plan .hlbox{position:relative;margin-top:26px;padding:22px 16px 14px;border-radius:14px;background:var(--b-signal);color:var(--b-on-signal)}
-:where(html[data-pg="home"]) .plan .hlt{position:absolute;top:-12px;left:14px;padding:3px 10px;border-radius:999px;background:var(--b-surface);color:var(--b-ink);border:1.5px solid var(--b-signal);font-weight:700;font-size:12.5px}
+:where(html[data-pg="home"]) .more .mtab{position:relative}
+:where(html[data-pg="home"]) .more .hlt{font-style:normal;line-height:1.55;white-space:nowrap}
+:where(html[data-pg="home"]) .more .hlt,:where(html[data-pg="home"]) .plan .hlt{position:absolute;top:-12px;left:14px;padding:3px 10px;border-radius:999px;background:var(--b-surface);color:var(--b-ink);border:1.5px solid var(--b-signal);font-weight:700;font-size:12.5px}
 :where(html[data-pg="home"]) .plan .hlbox ul{margin-top:0;padding-left:0;list-style:none;color:var(--b-on-signal);font-weight:600}
 :where(html[data-pg="home"]) .plan .hlbox li{position:relative;padding-left:26px}
 :where(html[data-pg="home"]) .plan .hlbox li::before{content:'';position:absolute;left:3px;top:.28em;width:6px;height:11px;border:solid var(--b-on-signal);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}

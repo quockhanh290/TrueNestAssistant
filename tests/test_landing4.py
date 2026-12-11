@@ -341,7 +341,7 @@ class TestLandingBuild(unittest.TestCase):
         card = card[:card.index("</button>")]
         self.assertIn("để khách tự tìm kiếm và đặt lịch trực tiếp với bạn.</span>", card)
         self.assertNotIn("Premium.", card)   # câu Premium cũ vẫn bỏ; Khanh 07/12: thêm huy hiệu «Premium» nhỏ ở tiêu đề thẻ
-        self.assertEqual(card.count('<i class="pbd">Premium</i>'), 2)
+        self.assertEqual(card.count('<i class="hlt">Premium</i>'), 2)   # LANDFIX 11/12: chip Premium nam tren vien the, cung kieu .hlt cua goi Premium
         pre = idx[idx.index('id="plan-pre"'):]
         self.assertIn("Trang môi giới cá nhân mang tên bạn", pre[:pre.index('class="faq"')])   # nay nằm trong khối nổi bật
         self.assertIn("Your own personal agent page", pre[:pre.index('class="faq"')])
@@ -447,7 +447,7 @@ class TestLandingBuild(unittest.TestCase):
             run = real["%s-light" % lang]["run"]
             self.assertEqual(run["groups"][0][0], "featured")                 # «Căn nổi bật» có mặt, tổng = số căn đầu trang
             self.assertEqual(sum(g[2] for g in run["groups"]), 22)
-            price = run["row_text"].split("\n")[-1].replace("tr", "").replace("M ₫", "")
+            price = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:tr|M)", run["row_text"]).group(1)   # LANDFIX 11/12: can noi bat la the cuon ngang, gia nam tren anh (khong con dong cuoi)
             self.assertIn(price, run["detail_text"])                           # chạm dòng nào mở đúng căn đó
         self.assertEqual(real["en-light"]["run"]["saved_open"], "Saved homes (1)")
         idx = self.html["index.html"]
