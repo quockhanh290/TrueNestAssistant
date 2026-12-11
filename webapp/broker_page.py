@@ -666,7 +666,10 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     # Khanh 11/12: icon bot dung ngay truoc chu «Ember» (khong dau nut)
-    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),esc(_t("K15", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
+    # Khanh 11/12: mot dong, chu «Chưa ưng căn nào?» ben trai, nut «Nhắn [bot] Ember» ben phai
+    nofit = ('<div class="m-nofit"><span class="m-nofit__q">%s</span><a class="tn-btn kh-nofit" href="%s">%s</a></div>'
+             % (esc(_t("K15", lang)), esc(_renter_href(page.get("slug") or slug_raw)),
+                esc(_t("K51", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
     # Khanh 11/12: cuoi trang «Powered by (logo) TrueNest», dan ve landing
     foot = ('<a class="m-powered" href="/gioi-thieu%s"><span>%s</span>'
             '<img class="s2-logo s2-logo--l" src="/static/brand/truenest-mark-small.svg" alt="" width="20" height="20">'

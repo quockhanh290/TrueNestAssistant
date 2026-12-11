@@ -22,7 +22,8 @@ TABLE = {
     "K13": ("Sắp trống", "Available soon"),
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
-    "K15": ("Chưa ưng căn nào? Nhắn Ember", "Nothing fits? Message Ember"),   # Khanh 11/12
+    "K15": ("Chưa ưng căn nào?", "Nothing fits?"),   # Khanh 11/12: chu ben trai
+    "K51": ("Nhắn Ember", "Message Ember"),   # Khanh 11/12: nut ben phai, icon bot truoc chu Ember
     "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
     "K17": ("{broker} chưa có căn nào đang cho thuê. Nhắn môi giới để hỏi thêm.",
