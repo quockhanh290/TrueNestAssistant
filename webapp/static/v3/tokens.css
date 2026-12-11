@@ -118,6 +118,10 @@
   --st-open-soft:color-mix(in srgb,var(--b-open) 14%,var(--b-surface)); --st-soon-soft:color-mix(in srgb,var(--b-soon) 14%,var(--b-surface));
   --st-rented-soft:color-mix(in srgb,var(--b-rented) 14%,var(--b-surface)); --st-urgent-soft:color-mix(in srgb,var(--b-urgent) 14%,var(--b-surface));
 }
+/* net bieu do (cham, vach, cot, o chu giai) - KHONG dung cho chu. Toi: pha nen de do sang OKLCH <= 0,70 (validate_palette dai toi 0,48-0,70);
+   chu mau van dung --acc-* goc vi chu tren o nhat can >= 4,5 (contrast.py). Do 11/12/2026: xanh 88% -> L 0,678, cam 82% -> L 0,692. */
+:root{ --acc-blue-mark:var(--acc-blue); --acc-orange-mark:var(--acc-orange); }
+:root[data-scheme="dark"]{ --acc-blue-mark:color-mix(in srgb,var(--acc-blue) 88%,var(--b-surface)); --acc-orange-mark:color-mix(in srgb,var(--acc-orange) 82%,var(--b-surface)); }
 
 /* mau mau mau cua nut chon bang (hien dung dung bang du dang o bang nao) */
 
