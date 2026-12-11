@@ -90,11 +90,14 @@ class SharePageLayoutCase(unittest.TestCase):
     def test_one_listing_renders_detail_view_and_no_list(self):
         _, html = self.page([self.listing("Azura", confirm_description=True)])
         self.assertTrue(H.has_frame(html, "v-can-1"))
-        self.assertFalse(H.has_frame(html, "v-list"))
+        # M-MAUD 11/12 (Khanh duyệt s-2): a hidden list frame (data-bk-one) only carries the home's data for the shared
+        # confirm step; the page still opens on the detail and shows no list
+        self.assertIn('id="v-list" data-view="list" data-bk-multi data-bk-one hidden', html)
         self.assertFalse(H.has_frame(html, "v-so-sanh"))
         page_text = H.text_of(html)
         self.assertNotIn("So sánh", page_text)
-        self.assertNotIn("Danh sách", page_text)
+        # the detail itself has no «Danh sách» way back (the hidden list / confirm step / bottom bar carry their own words)
+        self.assertNotIn("Danh sách", H.text_of(H.frame(html, "v-can-1")))
         view = H.frame(html, "v-can-1")
         self.assertGreaterEqual(len(re.findall(r"<img\b", view)), 2)  # gallery
         # SREDESIGN 07/12: no «1/N» counter any more; the strip of small photos (one button per photo) replaces it
@@ -185,7 +188,10 @@ class SharePageLayoutCase(unittest.TestCase):
         self.assertRegex(html, call)
         self.assertNotIn("data-actionbar", html)
         self.assertNotIn("data-book-jump", html)
-        self.assertIn('<form data-form="book"', html)
+        # M-MAUD 11/12 (Khanh duyệt s-2, thay SNOBAR cho link 1 căn): không còn form trong trang; một nút đáy «Đặt lịch xem»
+        # mở bước xác nhận chung. Thanh cũ (data-actionbar / data-book-jump) vẫn không có.
+        self.assertNotIn('<form data-form="book"', html)
+        self.assertIn("data-bar-book", html)
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])

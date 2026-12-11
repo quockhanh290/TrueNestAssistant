@@ -103,10 +103,13 @@ def test_palette_and_list_style_reach_the_page(app):
 
 
 def test_page_uses_the_real_v3_row_and_css(app):
-    app.world.add("L1", P)
+    # M-MAUD 11/12: thẻ «Căn nổi bật» bỏ <template data-ft-rows> (chỉ bảng «Căn đã lưu» đã bỏ dùng nó), nên 1 căn duy nhất
+    # chỉ còn là thẻ nổi bật; cần căn thứ 4 (ngoài 3 căn nổi bật tự động) để có dòng a.v3-lr.
+    for lid in ("L1", "L2", "L3", "L4"):
+        app.world.add(lid, P)
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    assert re.search(r'<a class="v3-lr[^"]*"[^>]*data-id="L1"', raw), "dòng căn dùng markup a.v3-lr như Quản lý căn"
+    assert re.search(r'<a class="v3-lr[^"]*"[^>]*data-id="L\d"', raw), "dòng căn dùng markup a.v3-lr như Quản lý căn"
     for css in ("/static/v3/tokens.css", "/static/v2/app2.css", "/static/v3/v3.css"):
         assert css in raw, f"nạp CSS thật {css} (README mục 1.1)"
     assert "googleapis.com/css" not in raw and "fonts.googleapis" not in raw

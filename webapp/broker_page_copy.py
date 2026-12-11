@@ -51,6 +51,7 @@ TABLE = {
     # line share_text "compare_n" ("So sánh {n} căn" / "Compare {n} homes"), no new copy.
     "K36": ("Chọn để so sánh", "Select to compare"),
     # BROKERKHO-SHORTLIST (04/12, phương án khuyến nghị của phiên; Khanh duyệt trước mọi câu chờ tới 05/12)
+    # M-MAUD 11/12: nút «Lưu căn» và bảng «Căn đã lưu» đã bỏ -> K37/K38/K39/K40/K42 không còn hiện; K41 vẫn dùng ở màn gửi xong.
     "K37": ("Lưu căn", "Save home"),
     "K38": ("Đã lưu", "Saved"),
     "K39": ("Căn đã lưu ({n})", "Saved homes ({n})"),

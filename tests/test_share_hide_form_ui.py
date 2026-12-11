@@ -5,6 +5,11 @@ stays); cancelled / expired / declined / too late (can_cancel=false) -> the form
 book again; loading and network error never hide the form. Same harness as test_share_status_card_ui.py.
 SNOBAR 07/12 (Khanh: "Sao có 2 nút vậy? Vậy bỏ nút ở đáy đi"): the page has no pinned bar in any state; the in-page
 form is the only way to book.
+M-MAUD 11/12 (Khanh duyệt s-2/s-4): a one-home link has NO in-page form any more; its booking way is ONE bottom button
+«Đặt lịch xem» that opens the shared confirm step. The rule of this file is unchanged and now applies to that button:
+pending / confirmed (still cancellable) -> hidden; cancelled / expired / declined / too late / loading / network error ->
+shown. «form_hidden» / «visible_form» below therefore read the bottom button. SNOBAR's "no bar" still holds for the old
+action bar / jump button ([data-actionbar], [data-book-jump]), which stay gone.
 """
 import pathlib
 import sys
@@ -21,13 +26,13 @@ from test_share_status_card_ui import (BROKER, _stub, booked, card, confirm_at_1
 
 FORM = '[data-form="book"]'
 BOOKBTN = '[data-action="book"]'
-
-_FORM_OF = """var f=[].slice.call(document.querySelectorAll('[data-form="book"]'))
-.filter(function(x){return !lid||x.dataset.listing===lid})[0];"""
+BOOK = "[data-bar-book]"            # M-MAUD 11/12: the one booking way of a one-home link
 
 
 def form_hidden(site, lid=None):
-    return site.page.evaluate("lid=>{" + _FORM_OF + "return f.closest('section').hidden;}", lid)
+    """The booking way of the home is hidden (the bottom «Đặt lịch xem», or the whole bar)."""
+    site.page.wait_for_timeout(150)
+    return not site.page.locator(BOOK).first.is_visible()
 
 
 def no_bar(site):
@@ -37,7 +42,15 @@ def no_bar(site):
 
 
 def visible_form(site):
-    return site.page.locator(FORM).first.is_visible()
+    site.page.wait_for_timeout(150)
+    return site.page.locator(BOOK).first.is_visible()
+
+
+def open_confirm(site):
+    """Tap «Đặt lịch xem»: the shared confirm step with its form (fresh fields)."""
+    site.page.locator(BOOK).first.click()
+    site.page.locator("#v-bk").wait_for(state="visible")
+    return site.page.locator('#v-bk form[data-form="bookall"]')
 
 
 STATE = {"expired": {"state": "expired", "text": "Yêu cầu đã hết hạn.", "call_hint": "Gọi môi giới",
@@ -107,8 +120,9 @@ def test_cancel_brings_the_form_back_and_cancelled_card_has_no_call(h, site):
     site.page.locator('[data-bk-card="cancelled"]').wait_for(state="visible")
     assert card(site).locator("[data-bk-call]").count() == 0
     assert visible_form(site) and no_bar(site)
-    assert site.page.locator(FORM + " [data-fields]").first.is_visible(), "fresh fields, not the old sent message"
-    assert site.page.locator(FORM + " [data-state=sent]").first.is_hidden()
+    form = open_confirm(site)
+    assert form.locator("[data-fields]").first.is_visible(), "fresh fields, not the old sent message"
+    assert form.locator("[data-state=sent]").first.is_hidden()
 
 
 def test_cancelled_card_without_call_even_if_api_says_show_call(h, site):
@@ -125,7 +139,7 @@ def test_booking_from_the_form_hides_it_and_booking_again_after_cancel_is_possib
     lid = listing("HIDE Toa C")
     token = share_page([lid])
     site.page.goto(f"{site.base}/s/{token}")
-    form = site.page.locator(FORM).first
+    form = open_confirm(site)
     form.locator('input[name="name"]').fill("Khach Thu")
     form.locator('input[name="phone"]').fill("0938471256")
     form.locator("[data-day]:not([data-band]):not([disabled])").first.click()
@@ -133,7 +147,8 @@ def test_booking_from_the_form_hides_it_and_booking_again_after_cancel_is_possib
     form.locator('[data-channel="call"]').click()  # VIEWINGTIME 1a: khach phai chon kenh
     form.locator('input[name="consent"]').check()  # RCONSENT C14: khach phai tich o dong y
     form.locator('button[type="submit"]').click()
-    site.page.locator('[data-bk-card="pending"]').wait_for(state="visible")
+    site.page.locator("[data-sent-back]").click()                      # the shared sent screen, then back to the home
+    site.page.locator('#v-can-1 [data-bk-card="pending"]').wait_for(state="visible")
     assert form_hidden(site) and no_bar(site)
     card(site).locator("[data-bk-cancel]").click()
     card(site).locator("[data-bk-cancel-yes]").click()
@@ -207,7 +222,7 @@ def test_form_is_the_only_booking_way_while_hidden_and_shown_again(h, site):
     open_with_code(site, b["token"], b["lid"], b["code"])
     card(site)
     assert visible_form(site) and no_bar(site)
-    assert site.page.locator(FORM).first.get_attribute("data-listing") == b["lid"]
+    assert site.page.locator(BOOK).first.get_attribute("data-bar-book") == b["lid"]
 
 
 def test_call_icon_stays_when_booking_is_confirmed(h, site):
