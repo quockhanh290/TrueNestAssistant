@@ -106,3 +106,28 @@
 .lr-ck b{font:600 16px/20px var(--f-num);font-variant-numeric:tabular-nums;text-align:right;color:var(--b-ink)}
 .lr-head + .v3-seg{margin:14px 0 12px}
 .lr-logo{width:16px;height:16px;margin-left:6px;vertical-align:-2px;flex:none}
+/* phuong an gon cho bang tom tat */
+.lr-oa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lr-oa>div{background:var(--b-surface);border-radius:14px;padding:10px 10px 8px;min-width:0}
+.lr-oa .h{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden}
+.lr-oa b{display:block;margin-top:6px;font:700 24px/28px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.lr-ob{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lr-ob>div{display:flex;align-items:center;gap:8px;background:var(--b-surface);border-radius:14px;padding:10px;min-width:0}
+.lr-ob .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.lr-ob .t span{font:500 13px/18px var(--f-body);color:var(--b-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-ob .t small{font:400 11px/14px var(--f-body);color:var(--b-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-ob b{font:700 22px/26px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.lr-oc{background:var(--b-surface);border-radius:16px;padding:12px 14px 6px}
+.lr-oc .hero{display:grid;grid-template-columns:auto 1fr 120px;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--b-line)}
+.lr-oc .hero .t{display:flex;flex-direction:column}
+.lr-oc .hero .t span{font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
+.lr-oc .hero .t b{font:700 30px/34px var(--f-num);color:var(--b-ink)}
+.lr-oc .hero .t small{font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.lr-oc .hero .v3-spark{width:120px;height:40px;color:var(--b-primary)}
+.lr-od{padding:6px 14px 10px}
+.lr-od .tnl{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--b-line);font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.lr-od .tnl svg{width:16px;height:16px;color:var(--b-primary)}
+.lr-optbox + .lr-card{margin-top:12px}
+.lr-oc .hero{grid-template-columns:auto auto 1fr}
+.lr-oc .hero .v3-spark{width:100%;max-width:150px;justify-self:end}
+.lr-oc .hero .t{white-space:nowrap}

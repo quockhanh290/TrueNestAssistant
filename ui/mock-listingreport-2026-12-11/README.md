@@ -6,6 +6,16 @@ Mọi con số trong ảnh là số bịa cho mẫu. Chụp lại: xem đầu `s
 Lượt 2 (Khanh 11/12: thẻ bị hẹp, muốn bấm vào xem chi tiết hơn, thay hẳn mục «Hoạt động»): gộp A + B.
 Thẻ tóm tắt đứng đúng chỗ mục «Hoạt động» cũ trong chi tiết căn; bấm vào mở màn chi tiết báo cáo.
 
+Lượt 5 (Khanh 11/12: «Dashboard to quá, làm gọn lại, cho options»). Chiều cao bảng tóm tắt đo trên ảnh 390 px
+(bản lượt 4, 6 ô Dashboard 2 cột: ≈ 460 px):
+
+| Ảnh | Phương án | Cao |
+|---|---|---|
+| 11 / 15 | A: lưới 3 cột, ô nhỏ: icon màu + nhãn + số; bỏ dòng phụ và biểu đồ | 156 px |
+| 12 / 16 | B: 2 cột, ô ngang thấp: icon màu trái, nhãn + dòng phụ giữa, số phải | 172 px |
+| 13 | C: một ô lớn «Lượt xem» có biểu đồ nhỏ + hàng 5 số nhỏ bên dưới | 151 px |
+| 14 | D: một hàng 5 số + dòng «3/8 khách từ TrueNest» | 99 px |
+
 Lượt 4 (Khanh 11/12): bảng tóm tắt dựng theo kiểu ô số Dashboard (dùng đúng ô `v3-tile` của Dashboard, 2 cột, có
 biểu đồ nhỏ); liên hệ theo kênh tách thành mục riêng trên màn chi tiết, mỗi kênh một dòng.
 **Khanh đã duyệt 11/12:** làm cả ba tín hiệu nguồn lượt xem; ngưỡng gợi ý ≥ 10 lượt xem mỗi căn, ≥ 5 lượt xem mỗi nguồn,

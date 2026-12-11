@@ -100,8 +100,26 @@ JS = r"""
   }
   let html = '';
   const go = '<a class="lr-card lr-go" href="#">' + tip(TIPS[0]) + '<div class="lr-foot"><span>Xem chi tiết</span>' + ic('chevron', 16) + '</div></a>';
+  const mini = (t, w, h) => UI.tile(t.icon, t.acc, w, h);
+  const OPT = {
+    optA: '<div class="lr-oa">' + TILES.map(t => Object.assign({}, t, { label: t.label === 'Từ TrueNest' ? 'TrueNest' : t.label })).map(t => '<div>' + '<span class="h">' + mini(t, 22, 13) + '<span>' + t.label + '</span></span><b>' + t.value + '</b></div>').join('') + '</div>',
+    optB: '<div class="lr-ob">' + TILES.map(t => '<div>' + mini(t, 32, 18) + '<span class="t"><span>' + t.label + '</span><small>' + t.hint + '</small></span><b>' + t.value + '</b></div>').join('') + '</div>',
+    optC: '<div class="lr-oc"><div class="hero">' + mini(TILES[1], 32, 18) + '<span class="t"><span>Lượt xem</span><b>32</b><small>6/8 khách đã xem</small></span>' + U3.spark(TILES[1].series) + '</div>' +
+      '<div class="lr-sum">' + TILES.filter((t, i) => i !== 1).map(t => '<div><b>' + t.value + '</b><span>' + (t.label === 'Từ TrueNest' ? 'TrueNest' : t.label) + '</span></div>').join('') + '</div></div>',
+    optD: '<div class="lr-card lr-od"><div class="lr-sum">' + TILES.slice(0, 5).map(t => '<div><b>' + t.value + '</b><span>' + t.label + '</span></div>').join('') + '</div>' +
+      '<div class="tnl">' + ic('userCheck', 16) + '<span><b>3/8 khách</b> từ TrueNest</span></div></div>'
+  };
+  if (OPT[kind]) {
+    const act0 = document.querySelector('[data-act-sec]');
+    document.querySelectorAll('.tn-activity').forEach(e => e.remove());
+    act0.insertAdjacentHTML('beforebegin', '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div><div class="lr-optbox">' + OPT[kind] + '</div>' + go); act0.remove();
+    const box = document.querySelector('.lr-optbox');
+    window.__h = Math.round(box.getBoundingClientRect().height);
+    return document.querySelector('.lr-sec').getBoundingClientRect().top + scrollY - 150;
+  }
   if (kind === 'premium') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b>' + more + '</div>' + tiles() + go;
+
   } else if (kind === 'free') {
     html = '<div class="lr-sec"><b>Hiệu quả của căn</b><span class="lr-pchip">' + ic('crown', 13) + 'Premium</span></div>' + tiles(true) +
       '<div class="lr-card"><div class="lr-over">' + ic('lock', 26).replace('<svg', '<svg class="lk"') +
@@ -123,7 +141,10 @@ SHOTS = [("premium", "dark", "01-the-trong-chi-tiet-premium-toi"), ("premium", "
          ("empty", "dark", "05-chua-gui-khach-toi"),
          ("screen-top", "dark", "06-man-bao-cao-dau-toi"), ("screen-mid", "dark", "07-man-bao-cao-goi-y-nguon-xem-toi"),
          ("screen-end", "dark", "08-man-bao-cao-theo-ngay-tung-khach-toi"), ("screen-top", "light", "09-man-bao-cao-dau-sang"),
-         ("screen-mid", "light", "10-man-bao-cao-goi-y-nguon-xem-sang")]
+         ("screen-mid", "light", "10-man-bao-cao-goi-y-nguon-xem-sang"),
+         ("optA", "dark", "11-PA-A-luoi-3-cot-toi"), ("optB", "dark", "12-PA-B-2-cot-ngang-thap-toi"),
+         ("optC", "dark", "13-PA-C-o-luot-xem-lon-hang-so-nho-toi"), ("optD", "dark", "14-PA-D-mot-hang-5-so-toi"),
+         ("optA", "light", "15-PA-A-luoi-3-cot-sang"), ("optB", "light", "16-PA-B-2-cot-ngang-thap-sang")]
 
 for old in glob.glob(os.path.join(HERE, "0*.png")):
     os.remove(old)
@@ -140,6 +161,6 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(500)
         pg.screenshot(path=os.path.join(HERE, name + ".png"))
         w = pg.evaluate("() => [...document.querySelectorAll('.lr-card,.lr-cl,.tn-detail-work,.tn-tagbox')].slice(0,3).map(e => e.className.split(' ')[0] + ':' + Math.round(e.getBoundingClientRect().left) + '+' + Math.round(e.getBoundingClientRect().width))")
-        print("shot", name, w)
+        print("shot", name, w, "cao bang tom tat:", pg.evaluate("window.__h || ''"))
         ctx.close()
     br.close()
