@@ -106,6 +106,13 @@ def _fill_numbers(text, lang, path=None, nums=None):
     if n.get("on_rent"):                  # FEERENT 5 (A2/A13): the file (and its hash) stay as approved; the basis words follow the switch
         text = text.replace("{{fee_rate}} hoa hồng", "{{fee_rate}} một tháng tiền nhà").replace(
             "{{fee_rate}} of commission", "{{fee_rate}} of one month's rent")
+    if broker_terms.pilot_on(n, path):     # PILOTFREE 11/12: the file and its hash stay as approved; the sentence follows PILOT_MODE
+        if lang == "en":
+            text = text.replace("applies to every plan, including Premium.",
+                                "applies to every plan, including Premium. " + broker_terms.PILOT_FREE_EN, 1)
+        else:
+            text = text.replace("áp dụng cho mọi gói, kể cả Premium.", "áp dụng cho mọi gói, kể cả Premium. "
+                                + broker_terms.PILOT_FREE_VI.replace("<<pn>>", "anh/chị"), 1)
     return text.replace("{{premium_price}}", price).replace("{{fee_rate}}", rate).replace("{{source_cap}}", cap)
 
 

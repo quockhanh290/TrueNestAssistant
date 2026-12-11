@@ -87,7 +87,9 @@ def store_texts(lang, now=None, path=None, fee_version=None, nums=None):
     out = {}
     with closing(connect(path)) as conn:
         conn.executescript(_TEXT_SCHEMA)
-        for doc, version, fee in (("tos", TOS_VERSION, fee_version), ("privacy", PRIVACY_VERSION, "")):
+        from .broker_terms import pilot_on
+        tos_key = fee_version + (".pilot" if pilot_on(nums, path) else "")   # PILOTFREE: own stored text, no hash clash
+        for doc, version, fee in (("tos", TOS_VERSION, tos_key), ("privacy", PRIVACY_VERSION, "")):
             body = (_render_text(doc, lang, path, nums) if (nums is not None and doc == "tos")
                     else _render_text(doc, lang, path))
             digest = hashlib.sha256(body.encode("utf-8")).hexdigest()

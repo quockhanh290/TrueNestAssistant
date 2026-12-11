@@ -120,3 +120,76 @@ def test_deal_api_says_the_approved_rent_sentence(h, charging):
     js = (pathlib.Path(api_clients_deals.__file__).parent / "static" / "v3" / "pages-forms-more.js").read_text(
         encoding="utf-8")
     assert "Hợp đồng dưới " in js and "phí còn một nửa. Bỏ trống = tính đủ phí." in js
+
+
+# ---- PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A, «chỉ khi đang thử», landing «nối thêm») ----
+PILOT_VI = ("Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho anh qua bot "
+            "trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.")
+PILOT_EN = ("During the trial period, TrueNest does not charge the client introduction fee. TrueNest will tell you through "
+            "the bot before it starts charging; the fee then applies only to deals recorded from the start date.")
+
+
+def _pilot(on):
+    if bool(gate.pilot_mode_status().get("enabled")) != on:
+        assert gate.set_pilot_mode(ADMIN, on)["kind"] == "ok"
+
+
+def _fee_clauses(lang):
+    arts = broker_terms.articles(lang=lang, pronoun="anh")
+    title = "Phí và cách tính" if lang == "vi" else "Fee and calculation"
+    return [c["text"] for a in arts if a["title"] == title for c in a["clauses"]]
+
+
+def test_pilot_sentence_is_last_fee_clause_only_while_pilot(h):
+    _pilot(True)
+    assert _fee_clauses("vi")[-1] == PILOT_VI and _fee_clauses("en")[-1] == PILOT_EN
+    _pilot(False)
+    assert not any("giai đoạn thử nghiệm" in t for t in _fee_clauses("vi"))
+    assert not any("trial period" in t for t in _fee_clauses("en"))
+
+
+def test_pilot_sentence_in_legal_doc_right_after_the_fee_sentence(h):
+    from account import legal_docs
+
+    def body(lang):
+        d = legal_docs.doc("tos", lang)
+        return d if isinstance(d, str) else repr(d)
+    _pilot(True)
+    assert ("kể cả Premium. " + PILOT_VI.replace(" anh ", " anh/chị ")) in body("vi")
+    assert ("including Premium. " + PILOT_EN) in body("en")
+    _pilot(False)
+    assert "giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu" not in body("vi")
+    assert "trial period" not in body("en")
+
+
+def test_pilot_sentence_needs_no_new_consent(h, monkeypatch):
+    """Khanh: the sentence must not change the Terms hash or version, so no broker agrees again."""
+    import hashlib
+    import json
+    from account import legal_docs
+    from db import consent
+    data = json.loads((legal_docs.ROOT / "VERSIONS.json").read_text(encoding="utf-8"))
+    for lang in ("vi", "en"):
+        src = (legal_docs.ROOT / f"tos.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert "trước khi bắt đầu thu" not in src and "before it starts charging" not in src
+        assert data["tos"]["sha256"][lang] == hashlib.sha256(src.encode("utf-8")).hexdigest()
+    assert consent.TOS_VERSION == data["tos"]["version"]
+    alerts = []
+    monkeypatch.setattr(consent, "_ops_alert", lambda key, text: alerts.append(key))
+    _pilot(False)
+    off = consent.store_texts("vi")
+    _pilot(True)
+    on = consent.store_texts("vi")
+    assert off["tos"] and on["tos"] and off["tos"] != on["tos"] and alerts == []
+    _pilot(False)
+    assert consent.store_texts("vi")["tos"] == off["tos"] and alerts == []
+
+
+def test_landing_appends_the_notice_clause():
+    import json
+    s = json.loads((pathlib.Path(__file__).resolve().parent.parent / "landing" / "src" / "strings.json")
+                   .read_text(encoding="utf-8"))
+    vals = json.dumps(s, ensure_ascii=False)
+    assert vals.count("TrueNest chưa thu phí này và sẽ báo trước khi bắt đầu thu.") == 2
+    assert vals.count("TrueNest does not charge this fee and will tell you before it starts charging.") == 2
+    assert "TrueNest chưa thu phí này.{{" not in vals

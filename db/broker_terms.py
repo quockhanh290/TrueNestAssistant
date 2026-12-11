@@ -277,12 +277,27 @@ def numbers(path=None):
     out = {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
            "grace_days": debt_grace_days(path), "premium_price_vnd": price,
            "premium_text": f"{price:,}".replace(",", ".") + " ₫",
-           "source_daily_cap": _source_cap(path)}
+           "source_daily_cap": _source_cap(path), "pilot": bool(settings.get("PILOT_MODE", path=path))}
     out.update(_rent_numbers(
         settings.get("TRUENEST_FEE_ON_RENT", path=path), settings.get("TRUENEST_FEE_FLOOR_VND", path=path),
         settings.get("TRUENEST_FEE_CAP_VND", path=path), settings.get("TRUENEST_FEE_MAX_SHARE", path=path),
         settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path=path)))
     return out
+
+
+# PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A): chỉ hiện khi PILOT_MODE bật; chèn lúc vẽ trang nên tệp
+# Điều khoản, mã băm VERSIONS.json và TOS_VERSION không đổi, môi giới không phải đồng ý lại.
+PILOT_FREE_VI = ("Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho <<pn>> qua "
+                 "bot trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.")
+PILOT_FREE_EN = ("During the trial period, TrueNest does not charge the client introduction fee. TrueNest will tell you "
+                 "through the bot before it starts charging; the fee then applies only to deals recorded from the start date.")
+
+
+def pilot_on(n=None, path=None):
+    if n is not None and "pilot" in n:
+        return bool(n["pilot"])
+    from . import settings
+    return bool(settings.get("PILOT_MODE", path=path))
 
 
 def _vnd_text(value):
@@ -410,7 +425,8 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
              f"phí bằng {rate} hoa hồng <<pn>> nhận được."),
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
-            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]),
+            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]
+         + ([PILOT_FREE_VI] if pilot_on(n, path) else [])),
         ("Ghi giao dịch trung thực", [
             "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
@@ -476,7 +492,8 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]),
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]
+             + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
             ("Accurate transaction records", [
                 "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
