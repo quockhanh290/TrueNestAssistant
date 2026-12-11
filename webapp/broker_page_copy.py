@@ -23,6 +23,10 @@ TABLE = {
     "K14br": ("{n}PN", "{n}BR"), "K14studio": ("Studio", "Studio"),
     "K14bath": ("{n}WC", "{n} bath"), "K14m2": ("{n} m²", "{n} m²"),
     "K15": ("Chưa ưng căn nào?", "Nothing fits?"),   # Khanh 11/12: chu ben trai
+    # Khanh 11/12: o kieu luoi nhan xac nhan bo chu «còn trống» (vi nguyen van Khanh; en cho duyet)
+    "K52t": ("Xác nhận hôm nay", "Confirmed today"),
+    "K52y": ("Xác nhận hôm qua", "Confirmed yesterday"),
+    "K52n": ("Xác nhận {n} ngày trước", "Confirmed {n} days ago"),
     "K51": ("Nhắn Ember", "Message Ember"),   # Khanh 11/12: nut ben phai, icon bot truoc chu Ember
     "K50": ("Powered by", "Powered by"),   # Khanh 11/12: chân trang «Powered by (logo) TrueNest» -> landing
     "K16": ("Xem thêm {n} căn", "Show {n} more"),
