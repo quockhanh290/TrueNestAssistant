@@ -1,10 +1,9 @@
 /* MMAP 10/12/2026: gom cụm đơn giản cho bản đồ trang /m/<tên>. Hàm thuần, không đụng DOM, không đụng Google, không thư viện ngoài.
- * Chiếu (lat, lng) sang điểm ảnh của lưới Web Mercator ở mức phóng z, chia lưới ô cell px; căn cùng một ô là một cụm.
- * Từ mức maxZoom trở lên không gom nữa (mỗi căn một vòng). Thứ tự căn trong cụm giữ thứ tự đầu vào, nên kết quả ổn định. */
+ * Chiếu (lat, lng) sang điểm ảnh Web Mercator ở mức phóng z; căn gần tâm một nhóm (tính theo bán kính vòng) nhập nhóm đó (seeds).
+ * Không còn chia ô lưới: ô lưới cắt đôi hai căn sát nhau một cách ngẫu nhiên (Khanh hỏi 10/12 «vòng có số khác gì vòng không số»).
+ * Căn cùng phường có vòng 1 km trùng nhau nên ở mọi mức phóng vẫn là một nhóm; chạm nhóm thì danh sách căn hiện dưới bản đồ. */
 (function (root) {
   'use strict';
-  var CELL_PX = 56;
-  var MAX_ZOOM = 15;
 
   function project(lat, lng, z) {
     var scale = 256 * Math.pow(2, z);
@@ -12,23 +11,25 @@
     return { x: (lng + 180) / 360 * scale, y: (0.5 - Math.log((1 + siny) / (1 - siny)) / (4 * Math.PI)) * scale };
   }
 
-  /** cluster(points, zoom, cell, maxZoom): points = [{lat, lng}], tra ve [{lat, lng, members: [chi so]}] (chi so vao points). */
-  function cluster(points, zoom, cell, maxZoom) {
-    var size = cell || CELL_PX, cap = maxZoom || MAX_ZOOM, out = [], buckets = {}, order = [], i;
-    for (i = 0; i < points.length; i++) {
-      if (zoom >= cap) { out.push({ lat: points[i].lat, lng: points[i].lng, members: [i] }); continue; }
-      var p = project(points[i].lat, points[i].lng, zoom);
-      var key = Math.floor(p.x / size) + ':' + Math.floor(p.y / size);
-      if (!buckets[key]) { buckets[key] = []; order.push(key); }
-      buckets[key].push(i);
-    }
-    order.forEach(function (key) {
-      var members = buckets[key], lat = 0, lng = 0;
-      members.forEach(function (m) { lat += points[m].lat; lng += points[m].lng; });
-      out.push({ lat: lat / members.length, lng: lng / members.length, members: members });
+  /** seeds(points, zoom): points = [{lat, lng, r (m)}]. Gom tham lam theo hat nhan: lan luot tung can, nhap vao nhom co tam (can dau
+   *  tien cua nhom) gan nhat neu khoang cach tren man hinh < max(MIN_PX, 0.6 * (r_tam + r_can) doi ra px); khong thi lap nhom moi.
+   *  Khong lan day chuyen (chi so voi tam nhom). Tra ve [{lat, lng, r, members}]: lat/lng/r cua can tam. */
+  var MIN_PX = 44;
+  function seeds(points, zoom) {
+    var out = [];
+    points.forEach(function (pt, i) {
+      var p = project(pt.lat, pt.lng, zoom), mpp = 156543.03392 * Math.cos(pt.lat * Math.PI / 180) / Math.pow(2, zoom);
+      var best = null, bestD = Infinity;
+      out.forEach(function (g) {
+        var d = Math.sqrt((g.px.x - p.x) * (g.px.x - p.x) + (g.px.y - p.y) * (g.px.y - p.y));
+        var lim = Math.max(MIN_PX, 0.6 * ((g.r || 0) + (pt.r || 0)) / mpp);
+        if (d < lim && d < bestD) { best = g; bestD = d; }
+      });
+      if (best) best.members.push(i);
+      else out.push({ lat: pt.lat, lng: pt.lng, r: pt.r || 0, px: p, members: [i] });
     });
     return out;
   }
 
-  root.MMapCluster = { cluster: cluster, project: project, CELL_PX: CELL_PX, MAX_ZOOM: MAX_ZOOM };
+  root.MMapCluster = { seeds: seeds, project: project, MIN_PX: MIN_PX };
 })(typeof window !== 'undefined' ? window : this);

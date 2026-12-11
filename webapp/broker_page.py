@@ -500,10 +500,10 @@ def _map_block_html(items, slug, lang):
              for s, (lat, lon) in zip(spots, points)]
     data = json.dumps(homes, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026")
     fallback = _static_map_html(spots, points, slug, lang) or '<p class="v3-sub kh-note m-nomap">%s</p>' % esc(_t("M5", lang))
-    return ('<div class="kb-gm" data-gmap data-radius="%d" data-m7="%s" data-m9="%s" data-m10="%s" data-note="%s">'
+    return ('<div class="kb-gm" data-gmap data-radius="%d" data-n="%s" data-n1="%s" data-m10="%s" data-note="%s">'
             '<p class="kb-load" data-gmap-load>%s</p><script type="application/json" data-gmap-data>%s</script>'
             '<template data-gmap-static>%s</template></div>'
-            % (MAP_RADIUS_M, esc(_t("M7", lang)), esc(_t("M9", lang)), esc(_t("M10", lang)), esc(_t("M2", lang)),
+            % (MAP_RADIUS_M, esc(_t("K2n", lang)), esc(_t("K2n1", lang)), esc(_t("M10", lang)), esc(_t("M2", lang)),
                esc(_t("M6", lang)), data, fallback))
 
 

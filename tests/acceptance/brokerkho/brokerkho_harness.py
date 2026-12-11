@@ -212,7 +212,7 @@ COPY = {
     # MMAP 10/12: K7 was "Bản đồ theo khu" (one circle per home now)
     "K6": "Danh sách", "K7": "Bản đồ", "K8": "Tìm theo tên, khu vực…", "K10": "Tất cả",
     "K11": "Căn nổi bật", "K15": "Chưa ưng căn nào? Gửi nhu cầu",
-    "M2": "Mỗi vòng tròn là khu vực gần đúng của một căn, không phải vị trí chính xác. Chạm vòng để xem căn.",   # MMAP 10/12 (wording to approve)
+    "M2": "Mỗi vòng tròn là khu vực gần đúng, không phải vị trí chính xác. Vòng có số gồm nhiều căn gần nhau. Chạm vòng để xem căn.",   # Khanh duyet nguyen van 10/12
     "N1": "Trang này không còn",
     "N2": "Link có thể đã đổi hoặc trang đang tạm ẩn. Hỏi lại môi giới đã gửi link cho bạn.",
     "N3": "Tìm căn qua TrueNest",
