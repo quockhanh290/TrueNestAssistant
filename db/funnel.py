@@ -53,7 +53,28 @@ def vn_day(ts):
     return (dt.datetime(1970, 1, 1) + dt.timedelta(seconds=float(ts) + 7 * 3600)).strftime("%Y-%m-%d")
 
 
+# LISTINGREPORT PERF: every table/index migrate() makes. A page request must not re-run ~20 CREATE ... IF NOT EXISTS, so migrate()
+# first asks THIS connection's database (one sqlite_master query, ~10 us) whether all of them exist. It is keyed on the database
+# the connection really points at, not on a path, so a test that deletes and recreates the same file still gets its tables.
+_SCHEMA_NAMES = (
+    "funnel_opens", "idx_funnel_opens_broker", "funnel_recent", "funnel_salts", "funnel_seen", "idx_funnel_seen_broker",
+    "funnel_listing_opens", "idx_funnel_listing_opens_broker", "funnel_open_src", "link_previews",
+    "mpage_opens", "mpage_events", "mpage_impressions", "mpage_visitors", "mpage_vsalt")
+
+
+def _schema_complete(conn):
+    marks = ",".join("?" * len(_SCHEMA_NAMES))
+    row = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN (%s)" % marks, _SCHEMA_NAMES).fetchone()
+    return row[0] == len(_SCHEMA_NAMES)
+
+
 def migrate(conn):
+    if _schema_complete(conn):
+        return
+    _migrate_full(conn)
+
+
+def _migrate_full(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS funnel_opens (
         day TEXT NOT NULL, token TEXT NOT NULL, broker_id INTEGER NOT NULL, listing_id TEXT NOT NULL DEFAULT '',
         source TEXT NOT NULL CHECK (source IN ('s','m')), opens INTEGER NOT NULL DEFAULT 0, last_at REAL NOT NULL,
