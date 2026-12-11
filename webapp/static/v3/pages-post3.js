@@ -86,7 +86,7 @@
       if (phStripEl) phStripEl.innerHTML = photos.length ? photos.map(function (p, i) {
         return '<button type="button" class="v3-post-pt" data-photo data-named-photo="' + esc(p.id || '') + '" aria-label="' + esc(T('Tải ảnh {n}', { n: i + 1 })) + '"><img src="' + esc(p.thumbnail || p.web_url) + '" alt="" loading="lazy">' + (i === 0 ? '<b class="v3-post-cover">' + esc(T('Ảnh bìa')) + '</b>' : '') + '</button>';
       }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>' + esc(T('Căn chưa có ảnh. Bài sẽ đăng không kèm ảnh.')) + '</span></p>';
-      if (phToolsEl) phToolsEl.innerHTML = photos.length ? '<p class="v3-post-named"><span>' + esc(T('Chạm ảnh để tải ảnh có tên của bạn')) + '</span> <a href="' + U3.href('/settings/post') + '" data-go="/settings/post">' + esc(T('Đổi kiểu')) + '</a></p>' +
+      if (phToolsEl) phToolsEl.innerHTML = photos.length ? '<p class="v3-post-named"><span>' + esc(T('Chạm ảnh để tải ảnh kèm tên')) + '</span> <a href="' + U3.href('/settings/post') + '" data-go="/settings/post">' + esc(T('Đổi kiểu')) + '</a></p>' +
         (photos.length > 1 ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-named-all>' + esc(T('Tải cả {n} ảnh', { n: photos.length })) + '</button></p>' : '') : '';
       photosEl.hidden = false;
     }

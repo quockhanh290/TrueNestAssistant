@@ -271,7 +271,7 @@ window.TrueNestI18nEN = {
  "Chưa đủ dữ liệu để so sánh giá": "Not enough data to compare prices",
  "Chạm một lệnh để chép, rồi dán vào khung chat. Cột phải ghi nơi gõ lệnh.": "Tap a command to copy it, then paste it into the chat box. The right column shows where to type it.",
  "Chạm ô tròn để chọn nhiều căn, gửi chung một tin.": "Tap the circles to pick several listings and send them in one message.",
- "Chạm ảnh để tải ảnh có tên của bạn": "Tap a photo to download it with your name",
+ "Chạm ảnh để tải ảnh kèm tên": "Tap a photo to download it with your name",
  "Chấm cặp danh mục": "Review public rental catalogue pairs",
  "Chất lượng tin": "Listing quality",
  "Chỉ 1 ảnh chụp màn hình giao dịch.": "Only 1 screenshot of the transaction.",

@@ -2623,7 +2623,7 @@ EN.update({
     'Ảnh kèm bài': 'Photos in the post',
     'Hiện logo TrueNest': 'Show the TrueNest logo',
     'Gói Premium mới tắt được': 'Only Premium can turn this off',
-    'Chạm ảnh để tải ảnh có tên của bạn': 'Tap a photo to download it with your name',
+    'Chạm ảnh để tải ảnh kèm tên': 'Tap a photo to download it with your name',
     'Đổi kiểu': 'Change style',
     'Tải cả {n} ảnh': 'Download all {n} photos',
     'Đã tải ảnh': 'Photos downloaded',
