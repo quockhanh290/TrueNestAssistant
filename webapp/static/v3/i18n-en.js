@@ -2392,6 +2392,7 @@ window.TrueNestI18nEN = {
  "Ảnh thêm cho căn đã lưu": "Extra photos for a saved listing",
  "Ảnh tin mới": "New post photos",
  "Ảnh to, vài chữ": "Big photos, little text",
+ "Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.": "Photos upload by themselves and the post text is copied: just paste it into the post box.",
  "Ảnh vuông 48px, ba hàng chữ (hiện tại)": "48px square photo, three lines of text (current)",
  "Ảnh vượt quá 10 MB, __ADDRESS__ chọn ảnh nhỏ hơn giúp em nhé.": "The photo is over 10 MB. Please choose a smaller one.",
  "Ảnh vượt quá 10 MB.": "Photo is over 10 MB.",

@@ -28,6 +28,7 @@ Trong lúc tải, nút Chia sẻ đổi thành «Đang tải ảnh 3/10…» (kh
 | F4 | Tên công tắc Quản trị | Chia sẻ bài đăng kèm ảnh | (chỉ Quản trị, tiếng Việt) |
 | F5 | Giải thích công tắc | Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy. | (chỉ Quản trị) |
 | F6 | Chữ trên nút Chia sẻ trong lúc tải (đếm lên theo từng ảnh, có vòng quay) | Đang tải ảnh {got}/{n}… | Loading photos {got}/{n}… |
+| F9 | Dòng ghi chú khi chọn kênh Facebook (máy có bảng chia sẻ) — **Khanh duyệt nguyên văn 11/12** | Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài. | Photos upload by themselves and the post text is copied: just paste it into the post box. |
 | F8 | Báo khi đã chia sẻ mà không chép được chữ | Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào | Could not copy the post text: tap Copy post, then paste it |
 | F7 | Báo khi máy đòi chạm lại | Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa | Photos are ready, tap Share again |
 
@@ -43,7 +44,7 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 
 | Nơi | Bảng chia sẻ kèm tệp | Nhãn | Ghi chú |
 |---|---|---|---|
-| Telegram iOS (WKWebView) | Có thể có (iOS 15+ có Web Share cấp 2 trong WKWebView) | TBC | Cần Khanh thử |
+| Telegram iOS (WKWebView) | **Có** — Khanh thử iPhone 11/12 ~11:00 Calgary trên staging 6d0c93ab: «thử trên iphone ổn rồi đó» (kênh Facebook) | **ĐXM** | Chi tiết từng bước (1 lần bấm, Dán) Khanh báo gộp là ổn |
 | Telegram Android (Android System WebView) | Nhiều khả năng **không** (WebView của Android không cài Web Share) → lùi về chép chữ + «Tải cả N ảnh» | TBC | Cần Khanh thử |
 | Telegram Desktop / macOS / Web | Nhiều khả năng không | TBC | Lùi như trên |
 | Safari iOS / Chrome Android ngoài Telegram | Có (Web Share cấp 2) | TBC | Mini app ngoài Telegram ít dùng |
@@ -52,7 +53,7 @@ Nhãn: **ĐXM** = đã xác minh (chạy/đọc được ở đây) · **TBC** =
 
 | App đích | Nhận ảnh | Chữ | Nhãn |
 |---|---|---|---|
-| Facebook (bài/nhóm) | Có, nhiều ảnh | Không tự điền (chính sách Facebook), phải Dán | TBC |
+| Facebook (bài/nhóm) | Có, nhiều ảnh (iPhone, Khanh thử 11/12) | Không tự điền, phải Dán (Khanh thử: bản cũ chữ trống, bản 6d0c93ab ổn) | ĐXM trên iPhone |
 | Zalo | Có | CK | CK |
 | WhatsApp | Có | Có thể đi kèm làm chú thích | TBC |
 | Instagram | Bảng chia sẻ thường chỉ nhận 1 ảnh vào Feed/Story | Phải Dán | TBC |
@@ -103,3 +104,26 @@ Script đo: `scripts/fbshare_perf.py <repo> <nhãn> [on]`.
 Ảnh cho bảng chia sẻ và Telegram: rộng 1280 px (dải tên co theo cùng tỉ lệ), JPEG chất lượng 80. Ảnh «Tải ảnh» vẫn 1600 px như cũ.
 Đo cùng máy, 6 ảnh, 5 vòng: mỗi ảnh 350 KB (tối đa 453) → **168 KB (tối đa 222)**; máy chủ vẽ 6 ảnh song song 330 → 574 ms
 (máy đang tải nặng, chênh có thể có nhiễu). Ước (chưa đo trên điện thoại): 10 ảnh 3,5 MB → 1,7 MB, 4G tốt ~0,8–1 giây, 4G yếu ~3 giây.
+
+### Tải ngầm khi mở màn (Khanh 11/12 «tải ảnh lúc bấm vào bài đăng», thay «chỉ tải khi chạm»)
+
+Bài hiện xong thì tải ngầm ảnh chia sẻ, chỉ khi công tắc bật và máy có bảng chia sẻ kèm tệp (máy không có thì không tải gì).
+Chạm Chia sẻ lúc ảnh đã sẵn: chép chữ + mở bảng ngay trong lần chạm, iPhone chỉ cần bấm 1 lần. Chạm lúc còn đang tải: nút đếm
+«Đang tải ảnh x/N…», tải xong mở bảng (máy từ chối thì nhắc chạm lần nữa). Kiểm trên màn thật Chromium có giả lập bảng chia sẻ:
+6 ảnh tải ngầm trước khi chạm, chạm 1 lần bảng nhận 6 ảnh, bộ nhớ tạm có chữ bài, 0 lỗi trang.
+
+| Lượt (công tắc bật, có giả lập bảng chia sẻ) | GET bài p50 / p95 | GET căn p50 / p95 | Mở màn p50 / p95 | Ảnh tải khi mở 26 lần |
+|---|---|---|---|---|
+| Tải ngầm | 17,4 / 20,4 | 73,1 / 79,2 | 1210 / 1561 | 156 (6 mỗi lần) |
+
+So với main (p95 mở màn 1465–1488): p95 +73–96 ms (+5–6 %), dưới ngưỡng 15 %; p50 nhanh hơn. Mỗi lần mở màn tốn ~1 MB dữ liệu
+(6 ảnh × ~170 KB) khi công tắc bật.
+
+### Nút WhatsApp (Khanh 11/12 «Thêm nút whatsapp đi»)
+
+Kênh thứ tư «WhatsApp»: máy có bảng chia sẻ thì ảnh + chữ bài đi qua bảng (như Zalo); máy không có thì chép chữ và mở
+`wa.me/?text=` (WhatsApp mở sẵn chữ, không kèm ảnh). Không có câu chữ mới. Chưa kiểm trên máy thật.
+
+### Zalo mở thẳng app (Khanh hỏi 11/12) — thiếu bằng chứng
+Không tìm thấy đường nào từ trang web mở thẳng Zalo kèm ảnh: `openShareSheet` (tối đa 10 ảnh) chỉ có trong Zalo Mini App;
+nút chia sẻ web của Zalo chỉ chia sẻ link. Cách nhanh nhất: ghim Zalo vào Yêu thích của bảng chia sẻ iPhone.
