@@ -43,6 +43,38 @@
       y0 = null; dy = 0;
     });
   })();
+  /* PUBRATE 11/12: same bottom-sheet controls as Contact — backdrop, swipe down, Escape, and aria-expanded. */
+  (function () {
+    var btn = $('[data-rate-open]'), sheet = $('[data-rate-sheet]');
+    if (!btn || !sheet) return;
+    var box = $('[data-rate-box]', sheet), y0 = null, dy = 0;
+    function open() {
+      sheet.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      var title = $('#mf-rate-t', sheet);
+      if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
+    }
+    function close() {
+      if (sheet.hidden) return;
+      sheet.hidden = true;
+      box.style.transform = '';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+    btn.addEventListener('click', open);
+    sheet.addEventListener('click', function (ev) { if (ev.target === sheet) close(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+    box.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; dy = 0; }, { passive: true });
+    box.addEventListener('touchmove', function (ev) {
+      if (y0 === null) return;
+      dy = Math.max(0, ev.touches[0].clientY - y0);
+      box.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+    }, { passive: true });
+    box.addEventListener('touchend', function () {
+      if (y0 !== null && dy > 60) close(); else box.style.transform = '';
+      y0 = null; dy = 0;
+    });
+  })();
   var listPanel = $('[data-list-panel]'), mapPanel = $('[data-map]');
   if (!listPanel) return;
   var state = { area: '', q: '', price: '', beds: '' }, mapLive = null;

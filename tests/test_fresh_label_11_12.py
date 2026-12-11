@@ -106,6 +106,15 @@ def test_boundary_uses_the_chip_test(monkeypatch):
     assert share._fresh_info(row, now) == {"days": 15, "old": True}
 
 
+def test_negotiating_home_carries_the_line_too(monkeypatch):
+    """Khanh 11/12 «Thiếu dòng xác nhận n ngày trước»: a home under negotiation shows «Còn trống» on /m/, so it has the line."""
+    monkeypatch.setattr(share.avail_db, "enabled", lambda path=None: True)
+    now = 1_800_000_000.0
+    row = {"status": "negotiating", "confirmed_at": now - 3 * DAY - 60, "created_at": now - 30 * DAY}
+    assert share._fresh_info(row, now) == {"days": 3, "old": False}
+    assert share._fresh_info(dict(row, status="rented"), now) is None
+
+
 def test_fresh_info_matches_own_state(env):
     from db import availability as av, listings
     for n in (0, 1, 14, 15, 16, 30):
