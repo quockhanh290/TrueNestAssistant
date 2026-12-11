@@ -63,6 +63,8 @@
       return shareFilesP;
     }
     function canShareWithFiles() { return shareOn && photos && photos.length && PF.canShareFilesApi && PF.canShareFilesApi(); }
+    /* Khanh 11/12 (duyet nguyen van): kenh Facebook khong nhan chu tu dong, noi ro truoc khi cham Chia se. */
+    function paintFbHint() { var h = body.querySelector('[data-fb-hint]'); if (h) h.hidden = !(channel === 'facebook' && canShareWithFiles()); }
     function preloadShareFiles() { if (text && canShareWithFiles() && !shareFiles && !shareFilesP) loadShareFiles(); }
     var textCopied = false;
     function openShareSheet(files) {
@@ -80,7 +82,7 @@
     API.listing(id).then(function (d) {
       subEl.textContent = titleOf(d);
       photos = (Array.isArray(d.photos) ? d.photos : []).filter(function (x) { return x && (x.thumbnail || x.web_url); });
-      paintPhotos(); preloadShareFiles();
+      paintPhotos(); paintFbHint(); preloadShareFiles();
     }, function () { subEl.hidden = true; photos = null; paintPhotos(); /* tieu de phu + anh, bo qua loi */ });
 
     function namedList() {
@@ -131,6 +133,7 @@
       PF.haptic.select(); channel = b.getAttribute('data-channel'); paintChannels();
       var h = body.querySelector('[data-prev-channel]'); if (h) h.textContent = channelName();
       var s = body.querySelector('[data-share-ch]'); if (s) s.textContent = channelName();
+      paintFbHint();
     });
     function share() {
       if (!text) return;
@@ -207,9 +210,10 @@
         '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
         '<p class="v3-post-meta"><span>' + esc(T('Ký tự')) + ' <b class="tn-num">' + chars + '</b></span><span>' + esc(T('Dòng')) + ' <b class="tn-num">' + lines + '</b></span><span>' + esc(T('Ngôn ngữ')) + ' <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>' + esc(T('Dùng làm mô tả căn')) + '</button></p>' : '') +
+        '<p class="v3-post-fn" data-fb-hint hidden>' + I.doc(16) + '<span>' + esc(T('Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.')) + '</span></p>' +
         '<p class="v3-post-fn">' + I.doc(16) + '<span>' + esc(shareOn ? T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.') : T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài; tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.')) + '</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
-      onData: function () { postFailed = false; paintPhotos(); App.refreshChrome(); preloadShareFiles(); },
+      onData: function () { postFailed = false; paintPhotos(); paintFbHint(); App.refreshChrome(); preloadShareFiles(); },
       onError: function () { text = ''; loadedPost = false; postFailed = true; langEl.innerHTML = ''; cfgEl.hidden = true; paintPhotos(); App.refreshChrome(); } });
 
     /* Tao bai: POST /api/post/<id>/generate (idempotent: bai da co thi tra lai bai do). */

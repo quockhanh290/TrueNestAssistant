@@ -2635,6 +2635,7 @@ EN.update({
     'Đang chuẩn bị tin để gửi…': 'Preparing the message…',
     'Đang tải ảnh {got}/{n}…': 'Loading photos {got}/{n}…',
     'Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa': 'Photos are ready, tap Share again',
+    'Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.': 'Photos upload by themselves and the post text is copied: just paste it into the post box.',
     'Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào': 'Could not copy the post text: tap Copy post, then paste it',
     'Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền': 'Post text copied, paste it if the app did not fill it in',
     'Bài dài quá chú thích ảnh của Telegram, tin gửi chỉ có chữ': 'The post is longer than a Telegram photo caption, so it goes as text only',

@@ -228,6 +228,12 @@ class TestMiniAppWiring(unittest.TestCase):
         body = post[post.index("function share()"):post.index("function shareTelegram")]
         self.assertLess(body.index("PF.copyTextNow"), body.index("loadShareFiles()"))
 
+    def test_facebook_hint_is_khanh_wording_and_only_for_facebook_with_photos(self):
+        post = _read("webapp/static/v3/pages-post3.js")
+        self.assertIn("T('Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.')", post)
+        self.assertIn("h.hidden = !(channel === 'facebook' && canShareWithFiles())", post)
+        self.assertIn('"Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài."', _read("webapp/static/v3/i18n-en.js"))
+
     def test_api_files_capped_and_prepared_keyed(self):
         api = _read("webapp/static/v2/api2.js")
         self.assertIn("namedPhotoFiles", api)

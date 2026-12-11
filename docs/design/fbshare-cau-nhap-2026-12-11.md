@@ -28,6 +28,7 @@ Trong lúc tải, nút Chia sẻ đổi thành «Đang tải ảnh 3/10…» (kh
 | F4 | Tên công tắc Quản trị | Chia sẻ bài đăng kèm ảnh | (chỉ Quản trị, tiếng Việt) |
 | F5 | Giải thích công tắc | Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy. | (chỉ Quản trị) |
 | F6 | Chữ trên nút Chia sẻ trong lúc tải (đếm lên theo từng ảnh, có vòng quay) | Đang tải ảnh {got}/{n}… | Loading photos {got}/{n}… |
+| F9 | Dòng ghi chú khi chọn kênh Facebook (máy có bảng chia sẻ) — **Khanh duyệt nguyên văn 11/12** | Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài. | Photos upload by themselves and the post text is copied: just paste it into the post box. |
 | F8 | Báo khi đã chia sẻ mà không chép được chữ | Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào | Could not copy the post text: tap Copy post, then paste it |
 | F7 | Báo khi máy đòi chạm lại | Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa | Photos are ready, tap Share again |
 
