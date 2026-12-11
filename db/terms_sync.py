@@ -23,7 +23,8 @@ from .core import connect
 
 DELAY_DAYS = 7
 KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND",
-        "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS")
+        "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS", "TRUENEST_FEE_ON_RENT", "TRUENEST_FEE_SHORT_LEASE_MONTHS",
+        "TRUENEST_FEE_ROUND_VND", "TRUENEST_FEE_MAX_SHARE")
 
 _COLUMNS = (("premium_price", "INTEGER"), ("grace_days", "INTEGER"), ("effective_at", "REAL"),
             ("superseded_at", "REAL"), ("applied_at", "REAL"), ("values_json", "TEXT"), ("changes_json", "TEXT"))
@@ -63,6 +64,24 @@ def _pct(value, lang="vi"):
 
 def change_text(key, old, new, lang="vi"):
     """One «mục» of the notice: «gói Premium 299.000 ₫ → 149.000 ₫/tháng». The four labels are Khanh's to approve."""
+    if key == "TRUENEST_FEE_ON_RENT":
+        to_rent = bool(new)
+        if lang == "en":
+            return "fee basis: commission → one month's rent" if to_rent else "fee basis: one month's rent → commission"
+        return ("cách tính phí giới thiệu: theo hoa hồng → theo một tháng tiền nhà" if to_rent
+                else "cách tính phí giới thiệu: theo một tháng tiền nhà → theo hoa hồng")
+    if key == "TRUENEST_FEE_SHORT_LEASE_MONTHS":
+        if lang == "en":
+            return f"half fee for leases under {int(old)} → {int(new)} months"
+        return f"hợp đồng ngắn được nửa phí: dưới {int(old)} → dưới {int(new)} tháng"
+    if key == "TRUENEST_FEE_ROUND_VND":
+        if lang == "en":
+            return f"fee rounded to {_vnd(old, 'en')} → {_vnd(new, 'en')}"
+        return f"làm tròn phí tới {_vnd(old)} → {_vnd(new)}"
+    if key == "TRUENEST_FEE_MAX_SHARE":
+        if lang == "en":
+            return f"minimum fee at most {_pct(old, 'en')} → {_pct(new, 'en')} of rent"
+        return f"phí tối thiểu không quá {_pct(old)} → {_pct(new)} tiền nhà"
     if lang == "en":
         if key == "PREMIUM_PRICE_VND":
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
