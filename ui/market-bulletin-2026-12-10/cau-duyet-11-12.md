@@ -7,6 +7,7 @@ Code và staging dùng các câu/quyết định dưới đây như đang soạn
 - Quyết định agent/phiên tự đặt, chưa ai hỏi Khanh: lưới giá 0,5 tr cho bảng «% khách đủ» (giá căn lệch lưới thì không sinh thẻ giá);
   thêm 2 chỉ số dạng dài foreign_topic_pct, field_pct vào market_week; job dựng số 04:40, bù 05:30/06:30;
   mỗi env tự đọc bản chụp Radar; màu nét biểu đồ tối (token -mark pha nền 88%/82%).
+  Bộ dựng (spec mục 13.4): không nhập 287 bài pulse cũ; «tuần» = tuần trọn Thứ Hai–Chủ nhật vừa xong; studio gồm căn 0 phòng ngủ; giữ kiểm «số còn tươi».
 - Khi Khanh sửa câu nào: sửa bảng câu db/market/copy.py (một nơi duy nhất) và chạy lại sinh market-copy.js.
 
 Chỉ gồm câu sẽ tới môi giới. Chữ trong {ngoặc} là số hoặc tên tự điền, ví dụ lấy từ số thật tuần 22–28/11.

@@ -278,3 +278,85 @@ Tệp dùng chung (`server.py`, `api2.js`, `router.js`, `db/gate.py`) → trư�
 6. Thử Telegram thật một máy (iOS hoặc Android): startapp `market`, `market_tt`, `market_sl`, nút tin bot.
 7. Đếm chạm: Dashboard › Bản tin thị trường = 2; mọi nút thẻ tới màn hiện có.
 8. Số: market.db dựng từ bản chép 28/11 cho ra các số trên ảnh 02 (tới 0,1) — chỉ làm được sau khi có lượt dựng (ngoài phạm vi).
+
+## 13. Bộ dựng market.db (lô L0) — `db/market/build.py`
+
+Nguồn luật: thiết kế đường số mục 0 «CẬP NHẬT 11/12» (chuẩn), 2.2–2.3, 3, 4.3, 5.1; cách tính theo
+`ui/market-bulletin-2026-12-10/data.py` (`supply_grid`, `actions`). Test: `tests/test_market_build.py` (35 ca),
+bản chụp mini `tests/market_build_fixture.py`. Lược đồ đích = `tests/market_bulletin_fixture.py::SCHEMA` (hợp đồng
+với L2, không thêm/bớt bảng hay cột; khoá meta thêm được).
+
+**Lệnh.** `python -m db.market.build --snapshot-dir /root/backup-staging --out /var/lib/truenest/<env>/market/market.db
+[--now ISO+07:00] [--force]`; hàm `build(snapshot_dir, out, now=None, force=False) -> int` (mã thoát). `now` mặc định
+giờ máy, đổi sang giờ VN (+07:00). Hôm nay = ngày VN của `now`; ngày dữ liệu D = hôm nay − 1.
+
+**Chọn bản chụp.** Tệp `sweep-YYYYMMDD-HHMMSS.db` và `supply-YYYYMMDD-HHMMSS.db`; chọn **từng loại độc lập** tệp có
+tem ngày = hôm nay, `mtime ≤ now − 300 s`, tem lớn nhất. Thiếu một trong hai → không tạo/sửa tệp nào cạnh `--out`,
+thoát **3**. Bỏ qua mọi tệp khác trong thư mục (analysis-, notify-…). Mở `file:…?mode=ro&immutable=1`; không tạo
+`-journal/-wal/-shm`, không đổi cỡ/mtime bản chụp (test đặt tệp chỉ đọc).
+
+**Đã xong thì thôi.** `--out` có sẵn với `meta.data_day = D` và `status='ok'`, không `--force` → thoát 0, không đụng tệp.
+
+**Cửa sổ (D = ngày VN).**
+- `supply_offer`: `kind='rent'`, `dup_of IS NULL`, `first_seen_date` ∈ [D−34, D], mọi loại BĐS.
+  `k = sha256(post_id)[:16]`; `district` = tên tiếng Việt theo cột `district` (bảng `DIST_VI` của data.py; NULL giữ NULL);
+  `bed` = `'studio'` nếu `property_type='studio'`, không thì `bedrooms` 0→studio, 1, 2, ≥3→`'3+'`, NULL→NULL;
+  `price_m = price_vnd/1e6` nếu 1–100 tr, ngoài khoảng → NULL; `has_term/has_avail` = cột không NULL/rỗng;
+  `pets_ok = pets='allowed'`; `has_includes` = `price_includes` không NULL/''/'[]'; `has_wifi/has_ac/has_kitchen` =
+  `amenities` (JSON) chứa `wifi`/`ac`/`kitchen` (từ vựng đã đếm trên bản chép 28/11). Cờ luôn 0/1, không NULL.
+- Giá `price_lookup.supply_*`: `supply_offer` có `day` ∈ [D−29, D], `ptype` ∈ apartment/condo/studio, `price_m` không
+  NULL, `bed` không NULL. p25/p75 nội suy tuyến tính (`measure.quant`), trung vị `statistics.median`, làm tròn 1 số lẻ;
+  `supply_hist` = `hist()` của data.py (19 ô). Ô `Tất cả` gồm cả tin không rõ quận.
+  **Khác data.py có chủ ý:** data.py `profiles` coi studio = chỉ `property_type='studio'`; ở đây dùng một định nghĩa
+  của `supply_grid` (căn hộ 0 PN cũng là studio) cho cả 30 ngày lẫn tuần.
+- `week_supply_*`: như trên nhưng `day` ∈ [week_start, min(week_end, D)]; `week_supply_le` lưới 0,5 tr 3..40, khoá `'%g'`.
+- Tuần: `week_start` = thứ Hai của tuần chứa D, `week_end` = +6, `prev_week_start` = −7 (khớp fixture L2).
+- Khách: `sweep.stories` `is_demand=1`, qua `is_renter_request`, `creation_time` ≥ `min(runs.started_at)` (giờ VN; bỏ bài
+  cuộn ngược trước khi hệ quét chạy — đúng data.py «2026-10-30 16:49:36») **và** ngày VN ∈ [D−89, D] (**cửa sổ trượt
+  90 ngày**, Khanh 11/12; thay «từ 11/10» và sửa lỗi đã xác minh: khoá `demand_30d` của data.py thật ra tính từ đầu).
+  Bỏ trùng theo `text_key` (140 ký tự đầu đã gập dấu), giữ **giờ sớm nhất**. `demand_post.k = sha1(text_key)` (40 hex),
+  `source='sweep'`, `bed` như data.py (`bedrooms` 0→studio…, `property_type='studio'`→studio), `budget_m` =
+  `max_price or min_price` /1e6, NULL nếu `per_person` hoặc ngoài 1–100 tr; `districts` = JSON danh sách quận đã sắp
+  (gộp `areas[].district` + `district`); `topics` = JSON đã sắp của `rules.topics_in(text,'demand')`; `is_vi`.
+- Ô khách `price_lookup` (8 quận của `DIST_VI` + `Tất cả`) × (studio, 1, 2, 3+) = **36 dòng luôn có**, ô rỗng n=0 và số NULL,
+  `demand_ge='{}'` khi không ai ghi ngân sách. `demand_n` = bài có `bed` đó và quận nằm trong `districts` (Tất cả: mọi
+  bài có `bed` đó); `demand_budget_n`, `demand_median` (1 số lẻ), `demand_ge` lưới 0,5 tr 3..40; `demand_day_n` = ngày D,
+  `demand_week_n` = tuần chứa D.
+- `market_week` (L0 chỉ cần): `supply_n` (mọi tin `supply_offer` trong tuần), `demand_n`, `foreign_n` (`is_vi=0`),
+  `apt_median` dim = bed — cho tuần chứa D và tuần trước. `topic_pct`, `field_pct`, `foreign_topic_pct`, quận %,
+  `budget_median`, `topic_trend`, `insight_week`: bảng phải có (lược đồ), nội dung thuộc **L0b** (chờ câu 3 của 13.3).
+- `meta`: `schema_version='1'`, `data_day`, `week_start`, `week_end`, `prev_week_start`, `built_at` = `now` ISO giây
+  +07:00, `snapshot_stamp` (tem sweep), `snapshot_stamp_supply`, `budget_window_days='90'`, `demand_since` =
+  max(D−89, ngày của `min(runs.started_at)`), `supply_from`=D−34, `supply_to`=D, `radar_last_run_at` =
+  `max(runs.finished_at)` nguyên văn, `status`, `code_release` (biến môi trường `CODE_RELEASE`, thiếu thì '').
+- `status='ok'` khi số bài khách ngày D ≥ 15, dưới thì `'thieu_cau'` (vẫn đặt tệp, mã 0) — mục 4.1 ý 3.
+
+**Riêng tư.** Chữ bài, tên, SĐT, đường, `price_raw`, mã bài/nhóm/người đăng chỉ đi qua bộ nhớ; không cột nào chứa
+chúng; không ghi rồi xoá (test quét cả byte thô của tệp). Không log chữ bài.
+
+**Đặt tệp.** Dựng `market.new.db` cùng thư mục (journal DELETE), `integrity_check='ok'` + có dòng, rồi: nếu có
+`market.db` cũ thì chép thành `market.<data_day cũ YYYYMMDD>.db`, giữ 3 bản mới nhất theo tên; `os.replace` tệp mới.
+Lỗi integrity / 0 dòng → xoá tệp mới, giữ cũ, thoát 5. Chạy lại cùng dữ liệu + cùng `now` → nội dung mọi bảng y hệt.
+
+**Bộ đọc.** Chuyển các hàm cần dùng từ `docs/research/renter-questions-2026-12-10/` (`measure.text_key`, `quant`,
+`budget_vnd`; `rules.fold`, `topics_in`, `is_vietnamese`, `TOPIC_IDS` và phần phụ thuộc) vào `db/market/reader.py`,
+giữ nguyên hành vi; `broker_clients.client_request` gọi thẳng. Mã nghiên cứu không import lúc chạy.
+
+**Lô L0 cho Codex** (một commit): tạo `db/market/build.py`, `db/market/reader.py`; `db/market/__init__.py` nếu L1 chưa
+tạo (không sửa nếu đã có). Không sửa `copy/store/cards/stats/listings.py`, không sửa test/fixture. Test phải xanh:
+`python -m pytest tests/test_market_build.py --timeout=120 -q` + tầng nhanh. Unit systemd / timer / `flock` / kiểm
+tươi mục 4.1 ý 1–2 / tệp pulse: **L0c**, sau khi Khanh trả lời câu 1–2 của 13.3.
+
+### 13.3 Câu hỏi mở
+1. Kiểm tươi 4.1 ý 1–2 (lượt quét cuối sau 23:00 D, tin ngày D ≥ 50 % trung vị 7 ngày) còn cần không, khi bản chụp
+   04:19 đã có tem hôm nay? Đề xuất giữ (bản chụp có thể là của Radar đang hỏng) — làm ở L0c.
+2. 287 bài pulse 11–18/10: với cửa sổ 90 ngày chúng rơi dần khỏi cửa sổ 09–16/01/2027; còn nhập không (câu 6.5 cũ)?
+3. `topic_trend.z`: đề xuất z hai tỉ lệ gộp; `insight_week` cần luật chọn 5 phát hiện — chưa có đặc tả.
+4. Tuần = tuần chứa D (dở dang tới D, như fixture L2) hay tuần trọn vừa xong? Thứ Hai D chỉ có 1 ngày.
+
+### 13.4 Chốt 11/12 (phiên tiếp nhận, theo lời Khanh «Cứ làm đi, cần duyệt lại cuối cùng thì ghi lại»; nằm trong danh sách chờ duyệt cuối)
+1. Giữ hai bước kiểm «số còn tươi» của mục 4.1 — làm ở lô L0c sau L0.
+2. KHÔNG nhập 287 bài pulse cũ: chúng rơi khỏi cửa sổ 90 ngày trong 09–16/01/2027, nhập phải đưa tệp dữ liệu vào repo hoặc chép tay lên VPS. Hệ quả: các ô Tra giá hiện thiếu phần khách 11–18/10 (đo lại số ô ≥ 30 khách khi L0 chạy trên bản chụp thật).
+3. topic_trend.z dùng đúng công thức z hai tỉ lệ của mẫu (build.py hàm z2), |z| ≥ 2 mới gọi là đổi. insight_week: lô L0b, luật chọn 5 phát hiện viết sau, tab «Thị trường» dùng 5 mẫu phát hiện của cau-duyet 18–22, mỗi mẫu có điều kiện hiện riêng.
+4. «Tuần» = tuần trọn Thứ Hai–Chủ nhật vừa xong (bản Thứ Hai và tab Thị trường nói «Tuần 22–28/11»); không dùng tuần dở dang.
+Đã xác minh 11/12: lược đồ stories, runs, supply_items trên bản chụp VPS 20261211-041916 trùng bản chép 28/11 (cùng tên cột, kiểu, NOT NULL, mặc định, khoá; chỉ khác thứ tự cột) — đọc bằng user truenest, immutable=1, chỉ PRAGMA table_info. Tem sweep và supply đêm 11/12 cùng giây (041916).
