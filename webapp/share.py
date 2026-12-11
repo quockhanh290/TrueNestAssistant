@@ -636,7 +636,9 @@ def _fresh_info(row, now=None):
     One source: db.availability._own_age_days (the age own_state uses), so the line always agrees with the chip.
     Availability off or a not-live row -> None."""
     try:
-        if not row or row.get("status") not in (avail_db.LIVE, "uncertain") or not avail_db.enabled():
+        # Khanh 11/12 «Thiếu dòng xác nhận»: a home under negotiation is still shown «Còn trống» to the client, so it
+        # carries the line too (own_state never hides it; the age is the same confirmed/shared age)
+        if not row or row.get("status") not in (avail_db.LIVE, "uncertain", "negotiating") or not avail_db.enabled():
             return None
         now = time.time() if now is None else now
         raw = max(0.0, avail_db._own_age_days(row, now))        # old = the chip's own test (raw days > limit), n = whole days
