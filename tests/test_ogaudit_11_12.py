@@ -210,3 +210,16 @@ def test_kho_person_does_not_build_the_stock(world, monkeypatch):
     kho_public.reset()
     og = kho_public._og("vi", share, "Mozilla/5.0 (iPhone) Safari/604.1")
     assert not calls and og["title"] == "Kho TrueNest"
+
+
+def test_expired_s_link_still_previews(world):
+    """A cancelled / expired /s/ link answers 410 with the expired screen; its preview = that heading + landing image."""
+    from db import share as share_db
+    lid = world["mk"]([world["photos"][0]])
+    token = db.create_share_page(ME, [lid], lang="vi")
+    share_db.cancel_share_page(token, ME)
+    body, status = share.render_share_page(token)
+    og = _tags(body)
+    assert status == 410
+    assert og["og:title"] == share.share_text.text("vi", share._STATE_KEYS["expired"][0])
+    assert og["og:image"].endswith(share.LANDING_OG_IMAGE)
