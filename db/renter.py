@@ -217,10 +217,15 @@ def migrate(path=None):
             source TEXT NOT NULL CHECK(source IN ('bot','web')),
             created_at REAL NOT NULL,
             updated_at REAL NOT NULL,
+            public_ok INTEGER NOT NULL DEFAULT 0,
             CHECK(stars IS NOT NULL OR tags = '[]')
         );
         CREATE INDEX IF NOT EXISTS idx_renter_broker_review_broker
             ON renter_broker_review(broker_id, created_at);
+        CREATE TABLE IF NOT EXISTS renter_review_meta (
+            key TEXT PRIMARY KEY,
+            value REAL NOT NULL
+        );
 
         CREATE TABLE IF NOT EXISTS renter_home_states (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -412,6 +417,11 @@ def migrate(path=None):
             conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_at REAL")
         if "closed_by_viewing" not in ask_price_cols:
             conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_by_viewing TEXT")
+        review_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_broker_review)")}
+        if "public_ok" not in review_cols:
+            conn.execute("ALTER TABLE renter_broker_review ADD COLUMN public_ok INTEGER NOT NULL DEFAULT 0")
+        conn.execute("CREATE TABLE IF NOT EXISTS renter_review_meta (key TEXT PRIMARY KEY, value REAL NOT NULL)")
+        conn.execute("INSERT OR IGNORE INTO renter_review_meta(key,value) VALUES ('public_since',?)", (_now(),))
         conn.executescript(pair_events.DDL)  # PAIRLOG: append-only pair events
         _backfill_soft_wants(conn)
         _mark_schema(conn)

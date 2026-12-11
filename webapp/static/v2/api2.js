@@ -362,6 +362,9 @@
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function (seen) { return request('GET', '/api/today' + (seen ? '?seen=' + encodeURIComponent(seen) : '')); },   /* H7: seen=dashboard|brief */
+    /** MARKET L5: bản tin đã cắt theo gói ở máy chủ; giao diện không tự suy lại thẻ. */
+    market: function () { return request('GET', '/api/market'); },
+    marketLookup: function (district, bed) { return request('GET', '/api/market/lookup', { district: district, bed: bed }); },
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
     /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */
@@ -586,6 +589,8 @@
     previewPostDescription: function (id, add) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi', add: (add || []).join(',') }); },
     confirmListingDescription: function (id, text) { return request('POST', '/api/listing/' + seg(id) + '/description/confirm', null, { text: text }, { 'Idempotency-Key': newKey() }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
+    /** NAMEBAR 11/12: GET /api/listing/<id>/named-photos -> { items: [{ id, url, file_name }], style, brand }. url ký, hạn 30 phút, tải không cần header. */
+    namedPhotos: function (id) { return request('GET', '/api/listing/' + seg(id) + '/named-photos'); },
     postPreview: function () { return request('GET', '/api/post/preview'); },
     /** DEFAULTS1: GET /api/listing-defaults -> { fields: [{ field, label, value|null, choices: [{ value, label }] }] }. */
     listingDefaults: function () { return request('GET', '/api/listing-defaults'); },

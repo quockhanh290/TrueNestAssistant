@@ -212,6 +212,9 @@ EN = {
     "Lịch xem": "Viewings",
     "{n} chờ chốt": "{n} to confirm",
     "Quản lý căn": "Listings",
+    "Thị trường": "Market",   # ban tin thi truong 11/12, cho Khanh duyet cuoi
+    "Bản tin thị trường": "Market bulletin",
+    "Việc nên làm, xu hướng và số liệu giá": "To-dos, trends and price data",
     "Quản lý khách": "Clients",
     "Hồ sơ": "Profile",
     "Miễn phí": "Free",
@@ -941,7 +944,7 @@ G4_EN = {
     "Ký tự": "Characters",
     "Dòng": "Lines",
     "Dùng làm mô tả căn": "Use as listing description",
-    "Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.": "The first photo is the cover. Sharing sends only the post text; attach photos from your device. Tap Edit post to change the wording.",
+    "Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài; tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.": "The first photo is the cover. Sharing sends only the post text; download the named photos above and attach them. Tap Edit post to change the wording.",
     "bài đăng": "post",
     "Không sao chép được, nhấn giữ chữ để chép": "Couldn't copy. Press and hold the text to copy it.",
     "Đã sao chép, mở {channel} rồi dán bài": "Copied. Open {channel} and paste the post.",
@@ -2614,6 +2617,23 @@ EN.update({
     'Quảng cáo căn cho khách': 'Advertise a listing to a client',
     'Chốt giờ xem': 'Confirm viewing time',
     'căn quảng cáo': 'advertised listings',
+})
+
+
+# NAMEBAR 11/12 (Khanh): dai ten tren anh tai tu man soan bai + nhom «Anh kem bai» trong Cai dat > Bai dang. Cau cho Khanh duyet cuoi.
+EN.update({
+    'Thẻ kem': 'Cream card',
+    'Thẻ trong suốt': 'Clear card',
+    'Dải kem ghép dưới ảnh, không che ảnh': 'A cream strip added below the photo, nothing covered',
+    'Dải kính mờ đè lên mép dưới ảnh': 'A frosted strip over the bottom edge of the photo',
+    'Ảnh kèm bài': 'Photos in the post',
+    'Hiện logo TrueNest': 'Show the TrueNest logo',
+    'Gói Premium mới tắt được': 'Only Premium can turn this off',
+    'Chạm ảnh để tải ảnh kèm tên': 'Tap a photo to download it with your name',
+    'Đổi kiểu': 'Change style',
+    'Tải cả {n} ảnh': 'Download all {n} photos',
+    'Đã tải ảnh': 'Photos downloaded',
+    'Tải ảnh {n}': 'Download photo {n}',
 })
 
 

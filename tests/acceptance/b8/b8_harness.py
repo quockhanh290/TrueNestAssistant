@@ -153,7 +153,7 @@ def liked_one(app, rw):
     return sess, t0
 
 
-PRIVATE_WORDS = ("chỉ truenest", "môi giới không thấy")
+PRIVATE_WORDS = ("gộp ẩn danh", "điểm công khai")
 
 
 def _text(entry):
@@ -163,7 +163,7 @@ def _text(entry):
 def bot_done(app, rw):
     """[Ưng] then [Xong] on the bot (Khanh Q6, popup 11/11, gate-1): the tapped message becomes the S9ONE thanks line
     (or the end message in place) WITHOUT stars; the S9ONE end message + summary leave at the same instant; then ONE
-    NEW message (a send, never an edit) asks 1-5 stars + Skip and says only TrueNest sees it. That message is put on
+    NEW message (a send, never an edit) asks 1-5 stars + Skip and explains the anonymous public score. That message is put on
     screen. Returns (session, t0)."""
     sess, t0 = liked_one(app, rw)
     out = sess.press(DONE)
@@ -171,7 +171,7 @@ def bot_done(app, rw):
     assert not is_review_ask(tapped), \
         f"Q6: the Xong message stays the S9ONE thanks / end line, never the star question: {sorted(sess.buttons())}"
     seq = [e for e in out if e.get("kind") != "edit"] + sess.tick()   # same instant, no 2-minute wait
-    end_at = -1 if _text(tapped).startswith(END) else next(
+    end_at = -1 if END in _text(tapped) else next(
         (i for i, e in enumerate(seq) if _text(e).startswith(END)), None)
     assert end_at is not None, "harness: the S9ONE end message (summary) leaves right after Xong"
     asks = [i for i, e in enumerate(seq) if is_review_ask(e)]
@@ -179,7 +179,7 @@ def bot_done(app, rw):
     assert asks[0] > end_at, "Q6: the star question comes AFTER the thanks + summary, as its own message"
     ask = seq[asks[0]]
     body = _text(ask).lower()
-    assert all(w in body for w in PRIVATE_WORDS), f"the question says only TrueNest sees it: {_text(ask)!r}"
+    assert all(w in body for w in PRIVATE_WORDS), f"the question explains the anonymous public score: {_text(ask)!r}"
     sess.screen = ask
     return sess, t0
 
@@ -278,7 +278,8 @@ def broker_views(app, rid, uid=L):
 
 
 ALLOWED_IMPORTERS = {"renter/broker_review.py", "renter/feat_renter.py", "renter/renter_debrief.py", "webapp/api_renter.py",
-                     "renter/renter_notify.py", "webapp/api_admin.py", "renter/renter_profile.py"}
+                      "renter/renter_notify.py", "webapp/api_admin.py", "renter/renter_profile.py",
+                      "webapp/broker_page.py", "webapp/share.py", "db/admin_brokers.py", "db/pair_events.py"}
 ALLOWED_TABLE = ALLOWED_IMPORTERS | {"db/renter.py"}
 _SKIP_DIRS = {"tests", ".coord", ".git", "__pycache__", "node_modules", ".venv", "venv", "UI", "stitch_ui", "docs"}
 _MODULE = re.compile(r"(?<![\w.])broker_review(?!\w)")

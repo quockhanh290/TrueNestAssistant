@@ -27,6 +27,7 @@ from db import broker_contacts, gate, money, send_rules
 from db.brokers import broker_pronoun
 from geo.cities import CITIES
 from listings import listing_codes
+from renter import broker_review
 
 OPEN = ("submitted", "negotiating")
 GROUP_ROWS = 6                       # rows shown per group before "Xem thêm"
@@ -147,7 +148,13 @@ def _fresh_line(item, lang):
     if not fr:
         return ""
     text, old = share.fresh_text(fr, lang)
-    return '<span class="v3-lr__fr%s">%s%s</span>' % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text))
+    if old:
+        short = text
+    else:   # Khanh 11/12: kieu luoi dung cau ngan khong co «còn trống»; m.css chon cau theo kieu danh sach
+        n = int(fr["days"])
+        short = _t("K52t", lang) if n <= 0 else _t("K52y", lang) if n == 1 else _t("K52n", lang, n=n)
+    return ('<span class="v3-lr__fr%s">%s<span class="m-fr-long">%s</span><span class="m-fr-short">%s</span></span>'
+            % (" v3-lr__fr--old" if old else "", share.fresh_icon(old), esc(text), esc(short)))
 
 
 def _row(item, lang, slug):
@@ -176,10 +183,10 @@ def _row(item, lang, slug):
     return ('<a class="v3-lr" data-id="%s" data-area="%s" data-price="%s" data-beds="%s" data-q="%s" href="/m/%s/%s%s">%s'
             '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">%s</span></span>'
             '<span class="v3-lr__l2">%s</span><span class="v3-lr__spec">%s</span>'
-            '<span class="v3-lr__l3"><span class="v3-st3">%s</span>%s</span>%s</span>'
+            '<span class="v3-lr__l3"><span class="v3-st3" data-st="%s">%s</span>%s</span>%s</span>'
             '<span class="v3-lr__side"><span class="v3-lr__pr v3-num">%s</span></span></a>') % (
         esc(item["id"]), esc(item["area"]), esc(item["price"] or ""), beds, esc(search),
-        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), esc(label),
+        esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, ph, esc(title), "".join(spec), esc(spec_text), dot, esc(label),
         ('<span class="v3-sep"> · </span><span class="v3-where">%s</span>' % esc(where)) if where else "",
         _fresh_line(item, lang), esc(price))
 
@@ -221,6 +228,16 @@ def _section_html(key, title, rows, lang, slug):
             '<div class="v3-lst">%s</div>%s</section>') % (esc(key), esc(title), len(rows), shown, more)
 
 
+def _ft_price(item, lang):
+    """Khanh 11/12 «Thiếu vnd và /tháng»: the featured card's price drawn like the detail page (share._price_big):
+    «VND» small + the number, then «triệu / tháng» (en «/ month») below."""
+    if not item["price"]:
+        return ""
+    num, unit = share._price_parts(item["price"], lang, None)
+    big = share._price_big({"price_num": num, "price_unit": unit}, lang)
+    return big.replace('class="price" data-price', 'class="price m-ft__pr v3-num"', 1)
+
+
 def _featured_html(title, rows, lang, slug):
     """MPROFILE 10/12 (Khanh chọn H2): «Căn nổi bật» = one large card the full width of the frame, photo 16:10, the price
     big over the photo corner, swiped sideways (CSS scroll-snap, no library) with page dots. Placed right under the two
@@ -231,16 +248,27 @@ def _featured_html(title, rows, lang, slug):
     for item in rows:
         row = _row(item, lang, slug)
         attrs = re.match(r'<a class="v3-lr" (data-id="[^"]*" data-area="[^"]*" data-price="[^"]*" data-beds="[^"]*" data-q="[^"]*")', row)
-        beds = _beds_label(item, lang)
+        # Khanh 11/12: the card carries what a row carries: specs with icons, status · area, the confirmation line
+        # in two lines (Khanh 11/12 «Nhiều dòng quá»): specs, then status · area · confirmation
+        specs = re.search(r'<span class="v3-lr__l2">(.*?)</span><span class="v3-lr__spec">', row, re.S)
         where = share.public_area_label(item.get("parsed") or {}, lang) or item["area"]
-        line = " · ".join(x for x in (beds, _t("K14m2", lang, n=("%g" % item["m2"])) if item["m2"] else "", where) if x)
+        status = _t("K13", lang) if item["soon"] else _t("K12", lang)
+        sep = '<span class="v3-sep">·</span>'
+        fresh = _fresh_line(item, lang)
+        # Khanh 11/12 (anh trang chi tiet): status chip on the photo, title + area left and the price right, then the specs,
+        # then «Xác nhận N ngày trước» -- laid out like the detail page head
+        line = '<span class="m-ft__l2">%s</span>%s' % (specs.group(1) if specs else "", fresh)
+        badge = '<span class="m-ft__st m-ft__st--%s">%s</span>' % ("soon" if item["soon"] else "open", esc(status))
+        head_l = ('<span class="m-ft__tw"><span class="m-ft__t">%s</span>%s</span>'
+                  % (esc(_title(item, lang)), ('<span class="m-ft__w">%s</span>' % esc(where)) if where else ""))
         photo = item["photos"][0] if item["photos"] else ""
         cards.append(
-            '<a class="m-ft__c" %s href="/m/%s/%s%s"><span class="m-ft__p">%s%s<b class="m-ft__pr v3-num">%s</b></span>'
-            '<span class="m-ft__b"><span class="m-ft__t">%s</span><span class="m-ft__a">%s</span></span></a>'
+            '<a class="m-ft__c" %s href="/m/%s/%s%s"><span class="m-ft__p">%s%s%s</span>'
+            '<span class="m-ft__b"><span class="m-ft__h">%s%s</span>'
+            '<span class="m-ft__a">%s</span></span></a>'
             % (attrs.group(1), esc(quote(slug, safe="")), esc(quote(item["id"], safe=":")), suffix, svg("camera", 28),
-               ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", esc(_price_text(item["price"], lang)),
-               esc(_title(item, lang)), esc(line)))
+               ('<img src="%s" alt="" loading="lazy">' % esc(photo)) if photo else "", badge,
+               head_l, _ft_price(item, lang), line))
     dots = ('<div class="m-ft__dots" data-ft-dots aria-hidden="true">%s</div>'
             % "".join('<i%s></i>' % (' class="is-on"' if n == 0 else "") for n in range(len(rows)))) if len(rows) > 1 else ""
     return ('<section class="m-group m-ft" data-group="featured"><div class="tn-sec"><span>%s</span><span class="kh-n v3-num">%d</span></div>'
@@ -304,6 +332,43 @@ def _contacts_html(broker, lang):
     return button, sheet
 
 
+def _ratings_html(summary, lang):
+    """PUBRATE: the compact header button and its anonymous aggregate sheet, or two empty fragments."""
+    if not summary:
+        return "", ""
+    avg = summary["avg_text"][lang]
+    button = ('<button type="button" class="mf-rate" data-rate-open aria-haspopup="dialog" aria-expanded="false"'
+              ' aria-controls="mf-rate"><span class="mf-rate__star" aria-hidden="true">★</span><span>%s</span>'
+              '<span class="mf-rate__go" aria-hidden="true">›</span></button>'
+              % esc(_t("PUBRATE_R1", lang, avg=avg, n=summary["n"])))
+    filled = int(summary["avg"] + 0.5)
+    stars = "".join('<span class="%s" aria-hidden="true">★</span>' % ("is-on" if i <= filled else "")
+                    for i in range(1, 6))
+    bars = "".join(
+        '<div class="mf-rdist" data-dist="%d"><span class="mf-rdist__n">%d</span>'
+        '<span class="mf-rdist__bar"><i style="--pct:%s%%"></i></span><b>%d</b></div>'
+        % (value, value, (count * 100 / summary["n"]), count)
+        for value, count in zip(range(5, 0, -1), summary["dist"]))
+    labels = broker_review.texts(lang)
+
+    def group(code, items):
+        if not items:
+            return ""
+        chips = "".join('<span class="mf-rtag">%s <b>%d</b></span>'
+                        % (esc(labels["review_tag_" + item["tag"]]), item["n"]) for item in items)
+        return '<section class="mf-rgroup"><h3>%s</h3><p>%s</p></section>' % (esc(_t(code, lang)), chips)
+
+    sheet = ('<div class="m-sheet mf-sh" id="mf-rate" data-rate-sheet hidden role="dialog" aria-modal="true"'
+             ' aria-labelledby="mf-rate-t"><div class="m-sheet__box mf-sh__box mf-ratebox" data-rate-box>'
+             '<div class="mf-sh__grab" aria-hidden="true"></div><h2 id="mf-rate-t">%s</h2>'
+             '<div class="mf-rhead"><section class="mf-rscore"><strong>%s</strong><p class="mf-rstars">%s</p><small>%s</small></section>'
+             '<section class="mf-rbars">%s</section></div>%s%s</div></div>'
+             % (esc(_t("PUBRATE_R2", lang)), esc(avg), stars,
+                esc(_t("PUBRATE_R3", lang, n=summary["n"])), bars,
+                group("PUBRATE_R4", summary["good"]), group("PUBRATE_R5", summary["bad"])))
+    return button, sheet
+
+
 def _avatar(page, name, size):
     if page["avatar_url"]:
         return '<img class="tn-avatar kh-photo mf-av" src="%s" alt="" style="--sz:%dpx">' % (esc(page["avatar_url"]), size)
@@ -340,7 +405,7 @@ def _lang_button(lang):
             % (other, esc(_t("K1a", lang)), svg("globe", 15), "EN" if lang == "en" else "VI", svg("chevron", 13)))
 
 
-def _header_html(page, broker, n_shown, n_areas, lang, contact_btn=""):
+def _header_html(page, broker, n_shown, n_areas, lang, contact_btn="", rating_btn=""):
     """MPROFILE 10/12 (Khanh duyệt) + MAVALEFT 10/12: profile header. Cover 130 px (the broker's cover_url, else the default
     C4: roof pattern + TrueNest logo); the avatar 92 px on the LEFT over the cover edge; a row with name + the verified tick
     and, on the right, a small outlined «Liên hệ» button that opens the channel sheet (Khanh chọn V2); «{n} căn · {k} khu vực · N căn đã cho thuê» (spec 5.5
@@ -358,9 +423,10 @@ def _header_html(page, broker, n_shown, n_areas, lang, contact_btn=""):
     tick, rented = _trust_parts(page["broker_id"], lang)
     return ('<header class="kh mf" data-kho-head="%s">%s<div class="mf-id">%s'
             '<div class="mf-nrow"><h1 class="v3-h1 mf-name"><span class="mf-name__t">%s</span>%s</h1>%s</div>'
-            '<p class="mf-stats">%s%s</p>%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
+            '<p class="mf-stats">%s%s</p>%s%s<p class="mf-occ">%s<span>%s</span></p></div></header>'
             % ("h2" if own else "h1", cover, _avatar(page, name, 92), esc(name), tick, contact_btn,
-               esc(_count_text(n_shown, n_areas, lang)), rented, ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
+               esc(_count_text(n_shown, n_areas, lang)), rented, rating_btn,
+               ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
                svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
 
 
@@ -610,6 +676,13 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     page = bp.get_page(broker_id)
     broker = db.get_broker(broker_id) or {}
     items = _load_listings(broker_id)
+    if lang != "vi" and items:
+        # Khanh 11/12 «mô tả căn ko tự dịch khi đổi sang tiếng anh»: the detail page only reads saved translations and
+        # translates in the background on its first foreign view, so the first visitor saw Vietnamese. Queue the page's
+        # homes now (one thread; homes already translated cost nothing; same per-IP hourly limit as the detail page).
+        from ai import translate
+        with translate.public_visitor(client_ip, token="m:%s" % broker_id):
+            translate.schedule_listings_translation([i["id"] for i in items], lang)
     sections = _sections(page, broker_id, items, lang)
     areas = _areas(items)
     name = (broker.get("display_name") or broker.get("name") or "").strip()
@@ -666,7 +739,10 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     else:
         panels = '<p class="v3-sub m-empty">%s</p>' % esc(_t("K17", lang, broker=name))
     # Khanh 11/12: icon bot dung ngay truoc chu «Ember» (khong dau nut)
-    nofit = ('<a class="tn-btn kh-nofit" href="%s">%s</a>' % (esc(_renter_href(page.get("slug") or slug_raw)),esc(_t("K15", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
+    # Khanh 11/12: mot dong, chu «Chưa ưng căn nào?» ben trai, nut «Nhắn [bot] Ember» ben phai
+    nofit = ('<div class="m-nofit"><span class="m-nofit__q">%s</span><a class="tn-btn kh-nofit" href="%s">%s</a></div>'
+             % (esc(_t("K15", lang)), esc(_renter_href(page.get("slug") or slug_raw)),
+                esc(_t("K51", lang)).replace("Ember", '<span class="m-ember">%s Ember</span>' % svg("bot", 18), 1)))
     # Khanh 11/12: cuoi trang «Powered by (logo) TrueNest», dan ve landing
     foot = ('<a class="m-powered" href="/gioi-thieu%s"><span>%s</span>'
             '<img class="s2-logo s2-logo--l" src="/static/brand/truenest-mark-small.svg" alt="" width="20" height="20">'
@@ -674,8 +750,9 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
             '<b>TrueNest</b></a>' % ("?lang=en" if lang == "en" else "", esc(_t("K50", lang))))
     sheet = _filter_sheet(items, lang) if items else ""
     contact_btn, contact_sheet = _contacts_html(broker, lang)
-    body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn) + panels + nofit + sheet + saved_sheet
-            + cmp_bar + contact_sheet + foot)
+    rating_btn, rating_sheet = _ratings_html(broker_review.public_summary(broker_id), lang)
+    body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn, rating_btn) + panels + nofit + sheet
+            + saved_sheet + cmp_bar + contact_sheet + rating_sheet + foot)
     return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
 
