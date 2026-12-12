@@ -554,8 +554,9 @@ def test_in_a_browser_a_save_on_the_detail_is_one_save_event_and_unsaving_is_non
     slug = _page(app)
     t = tab()
     t.go(f"/m/{slug}/L1")
-    t.page.click("[data-m-save]")
-    t.page.click("[data-m-save]")
+    # M-MAUD 11/12: «Lưu căn» is now the heart on the photo (m-save.js toggle); adding it is the save event
+    t.page.click(".bk2-bm[data-bm]")
+    t.page.click(".bk2-bm[data-bm]")
     t.page.wait_for_timeout(300)
     assert [b for b in t.beacons("ev") if b["kind"] == "save"] == [{"kind": "save"}]
     assert _events(app.world) == {"save": 1}
@@ -582,9 +583,13 @@ def test_in_a_browser_cards_on_screen_for_a_second_are_sent_once_when_the_page_h
 def test_in_a_browser_cards_that_left_the_screen_before_a_second_are_not_sent(tab, app):
     slug = _page(app)
     t = tab()
+    # the cards are on screen for 300 ms after the page is parsed, then leave (hidden from a timer in the page: the page's
+    # load event comes after its images and the booking cards of M-MAUD, later than one second after the cards are shown)
+    t.page.add_init_script("document.addEventListener('DOMContentLoaded', function () { setTimeout(function () {"
+                           " document.querySelector('[data-list-panel]').hidden = true; }, 300); });")
     t.go(f"/m/{slug}")
-    t.page.evaluate("document.querySelector('[data-list-panel]').hidden = true")      # nothing is on screen any more
     t.page.wait_for_timeout(1500)
+    assert t.page.evaluate("document.querySelector('[data-list-panel]').hidden")      # nothing is on screen any more
     _hide(t)
     t.page.wait_for_timeout(300)
     assert t.beacons("seen") == []
