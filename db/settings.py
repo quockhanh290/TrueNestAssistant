@@ -88,7 +88,7 @@ REGISTRY: dict[str, Spec] = {
     "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
                                FEETOGGLE_TEXT["fee_help_vi"],
                                money=True),
-    "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
+    "TRUENEST_FEE_RATE": _s("float", 0.25, "money", "Phí khách TrueNest",
                             "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
                             "%", 0, 0.5, money=True, scale=100),
     "TRUENEST_FEE_FLOOR_VND": _s("int", 1_000_000, "money", "Phí giới thiệu tối thiểu",

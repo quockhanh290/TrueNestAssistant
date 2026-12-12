@@ -900,9 +900,10 @@ html[data-lang="en"]:where([data-pg="home"]) .pg-hero h1.h1-mg{font-size:min(cla
      mo ta + nut o cot trai, khoi dien thoai o cot phai ngay duoi; hai cot 1,3fr/1fr giu nhu cu nen khong ai chong nhau. Khung do co chu chuyen tu .pg-ht sang .hw */
   :where(html[data-pg="home"]) .pg-ht{display:contents;container-type:normal}
   :where(html[data-pg="home"]) .hw{container-type:inline-size;column-gap:24px;row-gap:0}
-  :where(html[data-pg="home"]) .hw h1.h1-mg{grid-column:1/-1;grid-row:1;margin-bottom:20px}
+  :where(html[data-pg="home"]) .hw .pg-ht>.kick-h{grid-column:1/-1;grid-row:1}
+  :where(html[data-pg="home"]) .hw h1.h1-mg{grid-column:1/-1;grid-row:2;margin-bottom:20px}
   :where(html[data-pg="home"]) .hw .pg-ht>:not(h1){grid-column:1}
-  :where(html[data-pg="home"]) .hw>:not(.pg-ht){grid-column:2;grid-row:2/span 4}}
+  :where(html[data-pg="home"]) .hw>:not(.pg-ht){grid-column:2;grid-row:3/span 4}}
 /* icon robot truoc ten Daisy/Ember trong thanh dau khung chat: cho biet day la bot (Khanh 04/12); mau theo chu qua mask */
 :root:where([data-pg="home"]){--bot-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.5'/%3E%3C/svg%3E")}
 :where(html[data-pg="home"]) .dm-hd b::before{content:'';display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.18em;background:currentColor;-webkit-mask:var(--bot-mask) center/contain no-repeat;mask:var(--bot-mask) center/contain no-repeat}
@@ -1054,3 +1055,4 @@ html[data-scheme="dark"]:where([data-pg="legal"]){color-scheme:dark}
 :where(html[data-pg="home"]) .plan .notes{margin-top:18px}
 @media (min-width:900px){:where(html[data-pg="home"]) .plan.w{padding:28px 32px}:where(html[data-pg="home"]) .plan .grp{grid-template-columns:1.1fr 1fr;align-items:start}:where(html[data-pg="home"]) .plan .g{padding:20px}}
 :where(html[data-pg="home"]) .pg-hero h1.h1-mg{line-height:1.12}
+:where(html[data-pg="home"]) .pg-hero .kick-h{margin:0 0 14px;font:600 13px/1.2 'Be Vietnam Pro',sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.78}

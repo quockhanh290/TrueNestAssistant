@@ -4,8 +4,8 @@
     "en": "<span class=\"pg-nw\">You close the deals.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy does <span class=\"pg-nw\">the rest.</span>"
   },
   "idx.002": {
-    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a smart rental portfolio management system, Daisy makes your work more professional every day."
+    "vi": "TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý: Daisy cho môi giới và Ember cho người đi thuê (Ember sắp ra mắt). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
+    "en": "TrueNest is a rental platform in Da Nang with two assistants: Daisy for rental agents and Ember for renters (Ember is coming soon). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram that makes your work more professional every day."
   },
   "idx.003": {
     "en": "<b>The agent app now speaks English.</b> Switch it in Settings › Language. The screens and chats on this page are shown in English."
@@ -87,8 +87,8 @@
     "en": "Manage and confirm viewings"
   },
   "idx.023": {
-    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên.",
-    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request, suggests suitable times and reminds everyone automatically."
+    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu và tự động nhắc lịch cho bạn.",
+    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request and reminds you of each viewing automatically."
   },
   "idx.024": {
     "vi": "Theo dõi kết quả và phản hồi sau buổi xem",
@@ -721,7 +721,7 @@
     "en": "Is the app in English?"
   },
   "hd.019": {
-    "vi": "Ứng dụng dành cho môi giới hiện chỉ có tiếng Việt; bản tiếng Anh đang được phát triển. Daisy soạn bài đăng bằng 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga (tiếng Trung, Hàn và Nga thuộc gói Premium). Trang giới thiệu căn gửi khách và Ember cũng hỗ trợ đủ 5 ngôn ngữ này.",
+    "vi": "Ứng dụng dành cho môi giới có tiếng Việt và tiếng Anh. Daisy soạn bài đăng bằng 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga (tiếng Trung, Hàn và Nga thuộc gói Premium). Trang giới thiệu căn gửi khách và Ember cũng hỗ trợ đủ 5 ngôn ngữ này.",
     "en": "The agent app is available in English and Vietnamese. Daisy writes posts in 5 languages: Vietnamese, English, Chinese, Korean, Russian (Chinese, Korean and Russian are on Premium). Home pages for clients and Ember come in those 5 languages."
   },
   "hd.020": {
@@ -794,7 +794,7 @@
   },
   "hd.039": {
     "vi": "{{when:fee_off_rent}}Khi bạn chốt hợp đồng thuê với khách do TrueNest giới thiệu trong vòng {{n:fee_window_days}} ngày kể từ ngày giới thiệu, bạn trả TrueNest {{n:fee_rate_pct}}% số hoa hồng bạn nhận được. Phí tính trên hoa hồng, không tính trên tiền thuê hay giá trị hợp đồng, và áp dụng cho mọi căn khách chốt, kể cả căn của chính bạn.{{/when}}{{when:fee_on_rent}}Bạn trả TrueNest {{n:fee_rate_pct}}% một tháng tiền nhà của căn, tối thiểu {{n:fee_floor_vnd}}, tối đa {{n:fee_cap_vnd}}; hợp đồng dưới {{n:fee_short_months}} tháng chỉ một nửa.{{/when}} Giao dịch chốt sau {{n:fee_window_days}} ngày không tính phí.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này và sẽ báo trước khi bắt đầu thu.{{/when}}",
-    "en": "When you close a lease with a client TrueNest introduced, within {{n:fee_window_days}} days of the introduction, you pay TrueNest {{n:fee_rate_pct}}% of the commission you receive. It is counted on the commission, not on the rent or the lease value, and applies whichever home the client takes, including your own. Deals closed after {{n:fee_window_days}} days carry no fee.{{when:fee_waived}} During the trial period, TrueNest does not charge this fee and will tell you before it starts charging.{{/when}}"
+    "en": "{{when:fee_off_rent}}When you close a lease with a client TrueNest introduced, within {{n:fee_window_days}} days of the introduction, you pay TrueNest {{n:fee_rate_pct}}% of the commission you receive. It is counted on the commission, not on the rent or the lease value, and applies whichever home the client takes, including your own.{{/when}}{{when:fee_on_rent}}You pay TrueNest {{n:fee_rate_pct}}% of one month's rent for the home, with a minimum of {{n:fee_floor_vnd}} and a maximum of {{n:fee_cap_vnd}}; contracts shorter than {{n:fee_short_months}} months pay half.{{/when}} Deals closed after {{n:fee_window_days}} days carry no fee.{{when:fee_waived}} During the trial period, TrueNest does not charge this fee and will tell you before it starts charging.{{/when}}"
   },
   "hd.040": {
     "vi": "Tôi có phải trả phí đối với khách do mình tự tìm không?",
@@ -1054,7 +1054,7 @@
   },
   "dk.037": {
     "vi": "{{when:fee_off_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% hoa hồng anh/chị nhận được.{{/when}}{{when:fee_on_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {{n:fee_floor_vnd}} nhưng không quá {{n:fee_max_share_pct}}% tiền nhà, tối đa {{n:fee_cap_vnd}}. Hợp đồng dưới {{n:fee_short_months}} tháng: nửa phí. Gia hạn không tính thêm.{{/when}}",
-    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of one month's rent.{{/when}}"
+    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a referral fee equal to {{n:fee_rate_pct}}% of one month's listed rent for the home on TrueNest, with a minimum of {{n:fee_floor_vnd}} but not more than {{n:fee_max_share_pct}}% of the rent, and a maximum of {{n:fee_cap_vnd}}. Contracts shorter than {{n:fee_short_months}} months: half the fee. Renewals incur no additional fee.{{/when}}"
   },
   "dk.038": {
     "vi": "Giao dịch chốt sau {{n:fee_window_days}} ngày thì không tính phí.",
@@ -1603,5 +1603,9 @@
   "idx.201": {
     "vi": "Dữ liệu thị trường",
     "en": "Market data"
+  },
+  "idx.202": {
+    "vi": "TrueNest · nền tảng cho thuê nhà tại Đà Nẵng",
+    "en": "TrueNest · a rental platform in Da Nang"
   }
 }

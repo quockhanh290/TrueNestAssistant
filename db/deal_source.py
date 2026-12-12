@@ -145,7 +145,7 @@ def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_mont
                  round_vnd=_ROUND_TO, max_share=FEE_MAX_SHARE):
     """Fee on one month of rent (spec sections 1 and 9): rate x rent, floor min(floor; max_share x rent), cap (<= 0 =
     none), half for a lease under short_months (None = full), rounded to round_vnd half up (integers), rounded down
-    when that passes max_share x rent."""
+    when that passes max_share x rent. Never above max_share x rent, even when the rate is higher (FEECAP25 12/12)."""
     if not rent_vnd or int(rent_vnd) <= 0:
         return 0
     rent = int(rent_vnd)
@@ -156,6 +156,7 @@ def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_mont
     fee = max(fee, min(float(floor_vnd or 0), share * rent))
     if cap_vnd and int(cap_vnd) > 0:
         fee = min(fee, float(int(cap_vnd)))
+    fee = min(fee, share * rent)                         # FEECAP25 12/12: «không quá 25% tiền nhà» holds whatever the rate
     if isinstance(lease_months, int) and not isinstance(lease_months, bool) and lease_months < short:
         fee = fee / 2
     micro = int(round(fee * 1000))                       # exact integer thousandths of a dong: no float edge cases

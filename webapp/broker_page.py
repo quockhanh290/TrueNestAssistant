@@ -36,6 +36,11 @@ from renter import broker_review
 OPEN = ("submitted", "negotiating")
 GROUP_ROWS = 6                       # rows shown per group before "Xem thêm"
 FEATURED_AUTO = 3                    # newest listings when the broker made no "Căn nổi bật" group
+# MTRANSGUARD 12/12 (Khanh duyet): a foreign-language visit of /m/<slug> queues the AI translation of the homes on the FIRST
+# screen only: the featured cards + the first M_TRANSLATE_FIRST_SCREEN homes in display order. 6 = the rows one group shows
+# before «Xem thêm» (GROUP_ROWS): at 390px a list row is ~76px, so 6 rows (~460px) under the featured carousel and the two tabs
+# fill the 844px first view. The other homes are translated when the visitor opens that home's detail page (first foreign view).
+M_TRANSLATE_FIRST_SCREEN = GROUP_ROWS
 MAX_PAGE_LISTINGS = 200
 AVATAR_ACCENT = "blue"
 NOT_FOUND_HEADERS = {"X-Robots-Tag": "noindex, nofollow"}
@@ -222,6 +227,21 @@ def _sections(page, broker_id, items, lang):
     if rest:
         rest.sort(key=lambda i: (i["price"] is None, i["price"] or 0, i["id"]))
         out.append(("rest", _t("R1", lang), rest))
+    return out
+
+
+def _first_screen_ids(sections, n=None):
+    """Ids of the homes on the first screen, in display order: every featured card + the first n other homes."""
+    n = M_TRANSLATE_FIRST_SCREEN if n is None else n
+    feat, rest = [], []
+    for key, _title, rows in sections:
+        (feat if key == "featured" else rest).extend(r["id"] for r in rows)
+    out = list(feat)
+    for i in rest:
+        if len(out) >= len(feat) + n:
+            break
+        if i not in out:
+            out.append(i)
     return out
 
 
@@ -434,6 +454,11 @@ def _header_html(page, broker, n_shown, n_areas, lang, contact_btn="", rating_bt
                esc(_count_text(n_shown, n_areas, lang)), rented, rating_btn,
                ('<p class="mf-bio">%s</p>' % esc(bio)) if bio else "",
                svg("briefcase", 16), esc(_t("K2c", lang, city=_city_name(broker, lang)))))
+
+
+def _is_crawler_ua(user_agent):
+    from db import kho_metrics
+    return kho_metrics.is_crawler(user_agent)
 
 
 def _og_wait(user_agent):
@@ -736,14 +761,16 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None, referer=Non
     page = bp.get_page(broker_id)
     broker = db.get_broker(broker_id) or {}
     items = _load_listings(broker_id)
-    if lang != "vi" and items:
+    sections = _sections(page, broker_id, items, lang)
+    from db import kho_metrics
+    if lang != "vi" and items and not kho_metrics.is_crawler(user_agent):
         # Khanh 11/12 «mô tả căn ko tự dịch khi đổi sang tiếng anh»: the detail page only reads saved translations and
-        # translates in the background on its first foreign view, so the first visitor saw Vietnamese. Queue the page's
-        # homes now (one thread; homes already translated cost nothing; same per-IP hourly limit as the detail page).
+        # translates in the background on its first foreign view, so the first visitor saw Vietnamese. Queue the homes of the
+        # first screen now (one thread; homes already translated cost nothing; same per-IP hourly limit as the detail page).
+        # MTRANSGUARD 12/12: not for a link-preview / search bot (it reads what is saved), not for the whole list.
         from ai import translate
         with translate.public_visitor(client_ip, token="m:%s" % broker_id):
-            translate.schedule_listings_translation([i["id"] for i in items], lang)
-    sections = _sections(page, broker_id, items, lang)
+            translate.schedule_listings_translation(_first_screen_ids(sections), lang)
     areas = _areas(items)
     name = (broker.get("display_name") or broker.get("name") or "").strip()
     head = ('<title>%s · TrueNest</title>%s%s' % (esc(name), _og(page, broker, items, sections, lang, user_agent),
@@ -1042,7 +1069,8 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None, referer=None)
     html = share.render_stock_detail(broker_id, row, lang, self_href="/m/%s/%s" % (slug, quote(lid, safe=":")),
                                      back_href="/m/%s%s" % (slug, "?lang=en" if lang == "en" else ""),
                                      palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip,
-                                     m_slug=slug, og_wait=_og_wait(user_agent), own=_own(query), src=src)
+                                     m_slug=slug, og_wait=_og_wait(user_agent), own=_own(query), src=src,
+                                     queue_translation=not kho_metrics.is_crawler(user_agent))   # MTRANSGUARD 12/12
     # LISTINGREPORT L2 11/12: one luat for /s/ and /m/ (is_crawler: no User-Agent is not a view), and the broker's own open
     # (?own=1, carried by m-data.js for the whole visit) is not a view either. A preview bot is kept as a «lượt dán».
     if kho_metrics.is_crawler(user_agent):
@@ -1098,7 +1126,8 @@ def compare_for(slug, raw_query, query, client_ip, user_agent=None):
     html = share.render_stock_compare(
         broker_id, rows, lang, detail_hrefs=["/m/%s/%s%s" % (slug, quote(r["id"], safe=":"), suffix) for r in rows],
         back_href="/m/%s%s" % (slug, suffix), self_href="/m/%s/%s" % (slug, COMPARE_PATH),
-        ids=",".join(ids), palette=page["palette"], client_ip=client_ip, og_wait=_og_wait(user_agent))
+        ids=",".join(ids), palette=page["palette"], client_ip=client_ip, og_wait=_og_wait(user_agent),
+        queue_translation=not _is_crawler_ua(user_agent))   # MTRANSGUARD 12/12
     _count_compare(broker_id, client_ip, user_agent, query)
     return 200, html, dict(NOT_FOUND_HEADERS)
 

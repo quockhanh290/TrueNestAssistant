@@ -132,7 +132,7 @@ def test_api_terms_returns_eight_articles_with_numbers_from_the_settings(rw, app
     settings = prod("db.settings")
     assert body["numbers"]["window_days"] == settings.get("TRUENEST_FEE_WINDOW_DAYS") == 90
     assert body["numbers"]["grace_days"] == prod("db.deals").DEBT_GRACE_DAYS == 7
-    assert "bằng 30% hoa hồng bạn nhận được" in text and "trong vòng 90 ngày" in text
+    assert "bằng 25% hoa hồng bạn nhận được" in text and "trong vòng 90 ngày" in text
     assert "Quá 7 ngày chưa trả" in text and "«Tôi đồng ý»" in text
     assert body["version"] == terms().CURRENT_VERSION
 
@@ -142,13 +142,13 @@ def test_the_numbers_follow_the_settings(rw, app, monkeypatch):
     real = settings.get
 
     def fake(key, *a, **k):
-        return {"TRUENEST_FEE_RATE": 0.25, "TRUENEST_FEE_WINDOW_DAYS": 60}.get(key, real(key, *a, **k))
+        return {"TRUENEST_FEE_RATE": 0.20, "TRUENEST_FEE_WINDOW_DAYS": 60}.get(key, real(key, *a, **k))
     monkeypatch.setattr(settings, "get", fake)
     rw.named_broker(L)
     _, body = app.call("GET", "/api/terms", uid=L, token=BROKER_TOKEN)
     text = " ".join(c["text"] for a in body["articles"] for c in a["clauses"])
-    assert "25% hoa hồng" in text and "60 ngày" in text and "30%" not in text and "90 ngày" not in text
-    assert "(25% hoa hồng)" in prod("db.brokers").plan_cards()[0]["note_vi"]
+    assert "20% hoa hồng" in text and "60 ngày" in text and "25%" not in text and "90 ngày" not in text
+    assert "(20% hoa hồng)" in prod("db.brokers").plan_cards()[0]["note_vi"]
 
 
 def test_post_accept_writes_one_row_and_a_second_post_adds_none(rw, app):
@@ -209,7 +209,7 @@ def test_the_grace_is_the_debtgate_constant(rw, monkeypatch):
 def test_plan_cards_note_names_the_rate_and_no_premium_inclusion(rw):
     for card in prod("db.brokers").plan_cards():
         assert card["note_vi"] == ("Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium. "
-                                   "Phí khách TrueNest (30% hoa hồng) áp dụng cho mọi gói.")
+                                   "Phí khách TrueNest (25% hoa hồng) áp dụng cho mọi gói.")
 
 
 # --- Q7 sentences 1 and 2, group url button, /v2 fallback (gate follow-up 01/12) ---------------------------------
