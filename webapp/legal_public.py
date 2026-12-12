@@ -14,6 +14,18 @@ def _og(title):
         return ""
 
 
+def _fee_html(items):
+    """The fee articles (broker_terms.articles) as numbered articles and clauses, the same markup as renderFee in
+    webapp/static/v3/pages-terms.js. The numbers are part of the text, so the list draws no markers of its own."""
+    out = ["<ol style=\"list-style:none;padding-left:0\">"]
+    for a in items or []:
+        out.extend(("<li><b>", html.escape(f"{a['n']}. {a['title']}"), "</b>"))
+        out.extend("<p>" + html.escape(f"{c['n']}. {c['text']}") + "</p>" for c in a.get("clauses") or [])
+        out.append("</li>")
+    out.append("</ol>")
+    return "".join(out)
+
+
 def render(kind, lang):
     from account import legal_docs
     lang = lang if lang in ("vi", "en") else "en"
@@ -47,7 +59,7 @@ def render(kind, lang):
                     chunks.extend(("<tr>", "".join("<td>" + html.escape(x) + "</td>" for x in row), "</tr>"))
                 chunks.append("</table>")
             elif "fee" in block:
-                chunks.extend(("<p>", html.escape(str(block["fee"])), "</p>"))
+                chunks.append(_fee_html(block["fee"]))
         chunks.append("</section>")
     chunks.append("</main></html>")
     return "".join(chunks), 200
