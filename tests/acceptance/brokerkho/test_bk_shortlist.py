@@ -27,40 +27,37 @@ def _post(app, slug, ids):
     return app.call("POST", f"/m/{slug}/shortlist", body={"ids": ids})
 
 
-def test_detail_has_the_save_button(app):
+# M-MAUD 11/12 (Khanh duyệt mẫu D): nút «Lưu căn», bảng «Căn đã lưu» bỏ (thay bằng tim + thanh đáy BOOKALL, xem
+# test_bk_maud.py); 3 test cũ ở đây kiểm đúng hai thứ đã bỏ nên được thay bằng kiểm «đã bỏ». «Mở trong Telegram» (K41) giờ ở
+# màn gửi xong của trang /s/ tạo từ /m/ và vẫn gọi POST /m/<tên>/shortlist (các test endpoint bên dưới giữ nguyên).
+def test_detail_has_no_save_button_any_more(app):
     app.world.add("L1", P)
     slug = open_page(app, P)
     raw = app.call("GET", f"/m/{slug}/L1")[2]
-    assert 'data-m-save="L1"' in raw and f'data-slug="{slug}"' in raw
-    assert 'data-off="Lưu căn"' in raw and 'data-on="Đã lưu"' in raw
+    assert "data-m-save" not in raw and "Lưu căn" not in raw
     assert "/static/m/m-data.js" in raw and "/static/m/m-save.js" in raw
-    en = app.call("GET", f"/m/{slug}/L1?lang=en")[2]
-    assert 'data-off="Save home"' in en and 'data-on="Saved"' in en
     save = MSAVE.read_text(encoding="utf-8")
     assert "localStorage" not in save and "savedLoad" in save, "m-save.js chỉ gọi MData, không đụng localStorage"
 
 
-def test_page_has_the_saved_list_and_open_in_telegram(app, bot):
+def test_page_has_no_saved_sheet_any_more(app, bot):
     app.world.add("L1", P)
     slug = open_page(app, P)
     raw = app.m(slug)[2]
-    assert "data-saved-open" in raw and 'data-tpl="Căn đã lưu ({n})"' in raw
-    assert "data-saved-sheet" in raw and "Danh sách chỉ lưu trên máy này." not in raw, "Khanh 10/12 bỏ câu này"
-    assert "data-saved-tg" in raw and "Mở trong Telegram" in raw
+    for gone in ("data-saved-open", "data-saved-sheet", "data-saved-tg", "Căn đã lưu"):
+        assert gone not in raw, gone
     en = app.m(slug, "lang=en")[2]
-    assert 'data-tpl="Saved homes ({n})"' in en and "This list is saved on this device only." not in en
-    assert "Open in Telegram" in en
+    assert "Saved homes" not in en
     js, data = MJS.read_text(encoding="utf-8"), MDATA.read_text(encoding="utf-8")
-    assert "[data-saved-open]" in js and "localStorage" not in js
-    for name in ("savedLoad", "savedSave", "handoff"):
+    assert "[data-saved-open]" not in js and "localStorage" not in js
+    for name in ("savedLoad", "savedSave", "askMany"):
         assert name in data, f"m-data.js phải có {name}"
 
 
-def test_no_open_in_telegram_without_a_renter_bot(app, monkeypatch):
+def test_shortlist_is_unavailable_without_a_renter_bot(app, monkeypatch):
     monkeypatch.delenv("RENTER_BOT_USERNAME", raising=False)
     app.world.add("L1", P)
     slug = open_page(app, P)
-    assert "data-saved-tg" not in app.m(slug)[2], "không có bot khách thì không có nút mở Telegram"
     status, data, _raw, _h = _post(app, slug, ["L1"])
     assert status == 503 and data.get("error") == "unavailable"
 

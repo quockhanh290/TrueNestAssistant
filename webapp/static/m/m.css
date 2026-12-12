@@ -100,10 +100,23 @@
 .m-cmpbar .tn-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:0;text-decoration:none}
 .m-picking .tn-page{padding-bottom:84px}
 /* BROKERKHO-SHORTLIST 04/12: dòng «Căn đã lưu ({n})» + bảng căn đã lưu */
-.m-saved-open{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 2px}
-.m-saved-open[hidden]{display:none !important}
-.m-saved-list .v3-lr{display:flex}
-.m-saved-note{margin:10px 0 0}
+/* M-MAUD 11/12: thanh đáy BOOKALL (share.bookall_bar_css) che cuối trang -> chừa chỗ khi thanh hiện; tim trên ảnh dòng */
+body.m-bk-on .tn-page{padding-bottom:calc(84px + var(--safe-bottom))}
+.v3-lr__ph .bk2-bm{z-index:3}
+/* Khanh 11/12 «/m/ nhớ lịch đã đặt» + «một lần đặt = một thẻ»: thẻ buổi xem của /s/ (share.BKGROUP_JS + share.bkgroup_css)
+   ở đầu danh sách; đây chỉ là các lớp nền của /s/ mà thẻ đó dùng (card-b, btn, chip, meta), theo token v3 */
+.m-bk:empty{display:none}
+.m-bk{margin:12px 0 4px;display:flex;flex-direction:column;gap:10px}
+.m-bk .card-b{background:var(--b-surface);border-radius:16px;box-shadow:var(--b-shadow)}
+.m-bk .card-pad{padding:14px 16px}
+.m-bk .meta{margin:4px 0 0;font:400 13px/18px var(--f-body);color:var(--c-muted)}
+.m-bk .btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:0;
+  background:var(--c-primary);color:var(--c-on-primary);font:600 15px/20px var(--f-body);cursor:pointer;text-decoration:none;box-sizing:border-box}
+.m-bk .btn--sub{background:var(--c-surface);color:var(--c-accent-text);border:1.5px solid var(--c-border)}
+.m-bk .btn--block{width:100%}
+.m-bk .chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--c-text);font:600 12px/16px var(--f-body)}
+.m-bk .chip--open{background:var(--st-open-bg);color:var(--st-open-fg)}
+.m-bk .chip--rented{background:var(--st-rented-bg);color:var(--st-rented-fg)}
 /* hai nut nam ngang chia deu (luat nut day: toi da 2 nut, chia deu); nut phu ben trai, nut chinh ben phai */
 [data-saved-sheet] .kh-act{display:flex;flex-direction:row;gap:8px;margin-top:12px}
 [data-saved-sheet] .kh-act .tn-btn{flex:1 1 0;min-width:0;width:auto;height:44px;margin:0;padding:0 10px;white-space:nowrap}
