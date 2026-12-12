@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHK_TAIL_VI = (", chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi "
                "được quản lý thông qua hệ thống TrueNest.")
 CHK_VI = "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng" + CHK_TAIL_VI
-CHK_EN = ("I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal "
+CHK_EN = ("I accept the Terms of use, including the {rate} referral fee, which applies only to clients who deal "
           "with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.")
 
 

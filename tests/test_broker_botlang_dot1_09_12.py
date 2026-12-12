@@ -60,6 +60,8 @@ def test_every_approved_pair_is_in_the_table_verbatim():
             expect = r["en"].replace("a home", "a listing") if (name, r["stt"]) == ("dot1b", "7") else r["en"]
             if (name, r["stt"]) == ("dot1b", "39"):
                 expect = "in Da Nang"            # Khanh 09/12: the city is «Da Nang» in English
+            if "client introduction fee" in expect:     # referral fee: Khanh quyet 12/12 doi het ngay
+                expect = expect.replace("client introduction fee", "referral fee")
             if (name, r["stt"]) == ("dot1", "11"):     # MATCHFREE 7fc9dcec Khanh duyet 12/12: bo «thong bao match» khoi /goi
                 expect = ("💎 <b>Plans</b>\n\n/premium → see Premium\nPremium unlocks natural-language search, "
                           "multiple languages and posting requests to the agent network.")
@@ -310,5 +312,8 @@ def test_listing_codes_json_valid_and_pet_label():
 
 def test_referral_fee_definition_in_english_terms_only():
     tos = (ROOT / "docs" / "legal" / "current" / "tos.en.md").read_text(encoding="utf-8")
-    assert "client introduction fee (“referral fee”)" in tos
-    assert "client introduction fee (“referral fee”)" in (ROOT / "db" / "broker_terms.py").read_text(encoding="utf-8")
+    broker_terms_src = (ROOT / "db" / "broker_terms.py").read_text(encoding="utf-8")
+    for src in (tos, broker_terms_src):      # Khanh quyet 12/12 «Doi het ngay»: one term «referral fee», no «client introduction fee»
+        assert "client introduction fee" not in src and "(“referral fee”)" not in src
+    assert "Premium does not waive the referral fee." in tos
+    assert "Premium does not waive the referral fee." in broker_terms_src

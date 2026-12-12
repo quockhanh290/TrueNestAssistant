@@ -40,9 +40,9 @@ FEE_KEY = "TRUENEST_FEE_ENABLED"
 
 # --- approved copy (docs/research/fee-toggle-copy-2026-12-04.md), verbatim --------------------------------------
 C2_OFF_VI = "Hiện tại TrueNest chưa thu phí giới thiệu khách."
-C2_OFF_EN = "TrueNest does not charge the client introduction fee at the moment."
+C2_OFF_EN = "TrueNest does not charge the referral fee at the moment."
 C2_ON_VI_HEAD = "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ"   # + {date}.
-C2_ON_EN_HEAD = "TrueNest currently charges the client introduction fee on deals recorded from"       # + {date}.
+C2_ON_EN_HEAD = "TrueNest currently charges the referral fee on deals recorded from"       # + {date}.
 C3_VI = ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} hoa hồng cho giao dịch với "
          "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ.")
 C3_BUTTON_VI = "Xem điều khoản phí"

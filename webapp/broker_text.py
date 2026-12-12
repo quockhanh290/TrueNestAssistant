@@ -74,7 +74,7 @@ EN = {
     "Điều khoản nhận khách TrueNest": "TrueNest client terms",
     "Xem lại điều khoản": "Review the terms",
     "Điều khoản và quyền riêng tư": "Terms and privacy",
-    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
+    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} referral fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
     "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
     "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.": "I agree that TrueNest processes my personal data under the Privacy policy.",
     "Đồng ý điều khoản trước {date}": "Accept the terms by {date}",
@@ -116,9 +116,9 @@ EN = {
     "Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn": "To withdraw consent or delete your data: hotro@truenest.vn",
     # --- FEETOGGLE C2: trạng thái thu phí trên trang điều khoản ---
     "Hiện tại TrueNest chưa thu phí giới thiệu khách.":
-        "TrueNest does not charge the client introduction fee at the moment.",
+        "TrueNest does not charge the referral fee at the moment.",
     "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.":
-        "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+        "TrueNest currently charges the referral fee on deals recorded from {date}.",
 
     # --- Nhãn trạng thái căn (dùng chung mọi danh sách căn), nút quay lại ngoài Telegram ---
     "Còn trống": "Available",
@@ -2645,7 +2645,7 @@ EN.update({
 })
 
 
-# --- tính năng mới 12/12 (Khanh duyệt nguyên văn: broker-en-08-12/bang-en-tinh-nang-moi-12-12.md; «client introduction fee» → «referral fee» Khanh quyết): /today, /welcome, /listings/fresh ---
+# --- tính năng mới 12/12 (Khanh duyệt nguyên văn: broker-en-08-12/bang-en-tinh-nang-moi-12-12.md; cụm cũ → «referral fee» Khanh quyết): /today, /welcome, /listings/fresh ---
 EN.update({
     'việc hôm nay': "today's tasks",
     'Chào mừng': 'Welcome',
