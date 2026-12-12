@@ -58,6 +58,16 @@ def test_late_expiry_flag_on_tells_broker_and_renter(h, ops, monkeypatch):
     assert len(ops) == 1 and "đã báo" in ops[0][0]
 
 
+def test_flag_is_on_and_broker_text_follows_broker_lang(monkeypatch):
+    import db.share
+    from core import broker_lang
+    from renter import feat_renter_dispatch
+    assert db.share.LATE_EXPIRE_NOTICE_APPROVED is True          # Khanh approved the words 12/12
+    monkeypatch.setattr(broker_lang, "broker_lang", lambda bid, path=None: "en")
+    text = feat_renter_dispatch.late_expired_text(5, "Mai", "11/11")
+    assert text == feat_renter_dispatch.LATE_EXPIRED_TEXT["en"].format(label="Mai", day="11/11")
+
+
 def test_recent_expiry_unchanged_no_ops_line(h, ops):
     _start_chat()
     _book_in_bot(h)

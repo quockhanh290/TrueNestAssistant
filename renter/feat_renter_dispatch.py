@@ -96,8 +96,8 @@ def _debrief_markup(payload):
     return InlineKeyboardMarkup(rows) if rows else None
 
 
-# VIEWFIX 12/12: a /s/ request closed long after its deadline. NOT APPROVED YET: queued only when
-# db.share.LATE_EXPIRE_NOTICE_APPROVED is True (Khanh approves these words first).
+# VIEWFIX 12/12: a /s/ request closed long after its deadline (Khanh approved the words 12/12); queued only while
+# db.share.LATE_EXPIRE_NOTICE_APPROVED is True. Language by broker_lang.
 LATE_EXPIRED_TEXT = {
     "vi": "⌛ Lịch xem ngày {day} của khách {label} đã tự hủy vì quá hạn đã lâu mà {pn} chưa phản hồi."
           " Khách được báo đặt lại hoặc gọi trực tiếp.",

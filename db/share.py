@@ -933,9 +933,10 @@ NUDGE_MAX_AGE_SECONDS = 48 * 3600          # older pending bookings are not chas
 EXPIRE_NOTICE_MAX_AGE = 48 * 3600
 # VIEWFIX 12/12 (Khanh «Báo cả hai bên»): a visit closed MORE than EXPIRE_NOTICE_MAX_AGE after its deadline (the job
 # was not running) used to be cancelled in silence. It is now always logged and told to ops in one line per run;
-# the broker and the renter are told only once Khanh approves the new words (renter/feat_renter_dispatch.py
-# LATE_EXPIRED_TEXT, renter/feat_share_guest.py «late_expired»). Until then this stays False.
-LATE_EXPIRE_NOTICE_APPROVED = False
+# the broker and the renter are told with the new words (renter/feat_renter_dispatch.py LATE_EXPIRED_TEXT vi/en by
+# broker_lang, renter/feat_share_guest.py LATE_EXPIRED_HEAD by the renter's language). Khanh approved the words 12/12
+# (via coordinator); this replaces the 24/11 Q4-A «close without a message». False = log + ops only.
+LATE_EXPIRE_NOTICE_APPROVED = True
 
 
 def _late_expire_report(late):

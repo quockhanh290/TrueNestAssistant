@@ -59,8 +59,8 @@ _T = {
 _T["vi"] = {key: renter_text._renter_vi(value) for key, value in _T["vi"].items()}
 _HEAD_KEY = {"confirmed": "r_bk_confirmed", "declined": "r_bk_declined", "expired": "r_bk_expired",
              "cancelled": "r_bk_cancelled"}   # webapp/share_text.py
-# VIEWFIX 12/12: head of the notice for a request closed long after its deadline. NOT APPROVED YET: sent only when
-# db.share.LATE_EXPIRE_NOTICE_APPROVED is True (Khanh approves these words first). The foot is foot_expired.
+# VIEWFIX 12/12: head of the notice for a request closed long after its deadline (Khanh approved the words 12/12);
+# queued only while db.share.LATE_EXPIRE_NOTICE_APPROVED is True. The foot is foot_expired.
 LATE_EXPIRED_HEAD = {
     "vi": "Yêu cầu xem nhà ngày {at} đã hết hạn vì môi giới chưa phản hồi.",
     "en": "Your viewing request for {at} has expired because the agent did not reply.",
