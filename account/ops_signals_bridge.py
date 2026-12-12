@@ -177,6 +177,27 @@ def _restart_loop(saved, bridge, now, count):
     return loop_since
 
 
+DEPLOY_GRACE = 300
+
+
+def _recent_deploy(env, now):
+    """OPSNOISE 12/12: deploy.sh restarts the bridge units; the checker (every 2 min) saw the stop and said «đã dừng»
+    although the unit was back ~15 s later. A deploy stamp (deploy-start-<env>, written before the stop; deploy-<env>.json
+    "at", written when it ends) within 5 min means the stop is the deploy's own. A bridge that stays dead past
+    the window still alerts."""
+    folder = admin_notify._alert_dir()
+    stamps = []
+    try:
+        stamps.append(float((folder / f"deploy-start-{env}").read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        pass
+    try:
+        stamps.append(float(json.loads((folder / f"deploy-{env}.json").read_text(encoding="utf-8")).get("at")))
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return any(0 <= now - stamp <= DEPLOY_GRACE for stamp in stamps)
+
+
 def bridge_service(now, path=None):
     env = _env()
     units = _units(env)
@@ -195,7 +216,7 @@ def bridge_service(now, path=None):
         except ValueError:
             restarts = 0
         loop_since = _restart_loop(saved, bridge, now, restarts)
-        if active in ("failed", "inactive"):
+        if active in ("failed", "inactive") and not _recent_deploy(env, now):
             stamp = props.get("StateChangeTimestampMonotonic") or "0"
             data = _data(bridge, env, "dead", since=int(now), n=restarts)
             found.append({"key": f"bridge_service:{bridge}:dead:{stamp}", "signal": "bridge_service",

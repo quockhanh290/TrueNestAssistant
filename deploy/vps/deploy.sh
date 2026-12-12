@@ -309,6 +309,8 @@ verify_release() {
 
 # ---- 5. dung, migrate, doi, start ----
 step "Dung dich vu cua $ENVN"
+# OPSNOISE 12/12: moc gio truoc khi dung; bo kiem cau (account/ops_signals_bridge.py) khong bao «cau da dung» trong 5 phut sau moc nay
+{ mkdir -p "${OPS_ALERT_DIR:-$TN_VAR/ops/alerts}" && date +%s >"${OPS_ALERT_DIR:-$TN_VAR/ops/alerts}/deploy-start-$ENVN"; } 2>/dev/null || true
 stop_all
 
 step "Migrate DB (tu sao luu vao <thu muc DB>/backups)"
