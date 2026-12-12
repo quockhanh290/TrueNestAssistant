@@ -19,7 +19,8 @@ from .core import connect, _now
 from .send_message import LANGS
 
 KIND = "sharenotice:booking"        # not "notice:%", so renter_notify.outbox_batch never touches it
-EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled")
+EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled",
+          "expired_late")   # VIEWFIX 12/12: closed long after its deadline (db.share.LATE_EXPIRE_NOTICE_APPROVED)
 BATCH = 20
 
 def chat_started(tg_id, path=None):
@@ -99,7 +100,7 @@ def _still_true(conn, booking, payload):
         return view["status"] == "scheduled" and float(view["scheduled_at"] or 0) == float(payload.get("slot_at") or 0)
     if event in ("declined", "cancelled"):
         return view["status"] == "cancelled"
-    if event == "expired":
+    if event in ("expired", "expired_late"):
         return booking["expired_at"] is not None
     return False
 

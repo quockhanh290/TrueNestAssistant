@@ -59,6 +59,15 @@ _T = {
 _T["vi"] = {key: renter_text._renter_vi(value) for key, value in _T["vi"].items()}
 _HEAD_KEY = {"confirmed": "r_bk_confirmed", "declined": "r_bk_declined", "expired": "r_bk_expired",
              "cancelled": "r_bk_cancelled"}   # webapp/share_text.py
+# VIEWFIX 12/12: head of the notice for a request closed long after its deadline. NOT APPROVED YET: sent only when
+# db.share.LATE_EXPIRE_NOTICE_APPROVED is True (Khanh approves these words first). The foot is foot_expired.
+LATE_EXPIRED_HEAD = {
+    "vi": "Yêu cầu xem nhà ngày {at} đã hết hạn vì môi giới chưa phản hồi.",
+    "en": "Your viewing request for {at} has expired because the agent did not reply.",
+    "ko": "{at} 방문 요청은 중개인이 응답하지 않아 만료되었습니다.",
+    "zh": "您{at}的看房请求因经纪人未回复已过期。",
+    "ru": "Ваш запрос на просмотр {at} истёк: агент не ответил.",
+}
 
 
 def _area(listing_id, lang):
@@ -83,14 +92,19 @@ def content(booking, payload):
     if event in ("confirmed", "moved"):
         stamp = dt.datetime.fromtimestamp(float(payload["slot_at"]), vntime.VN_TZ)
         at = f"{share_text.weekday_short(lang, stamp.weekday())} {stamp:%d/%m %H:%M}"
-    head = (share_text.text(lang, _HEAD_KEY[event], at=at) if event in _HEAD_KEY
-            else _T[lang]["moved"].format(at=at))
+    if event == "expired_late":
+        stamp = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0), vntime.VN_TZ)
+        at = f"{share_text.weekday_short(lang, stamp.weekday())} {stamp:%d/%m}"
+        head = LATE_EXPIRED_HEAD[lang].format(at=at)
+    else:
+        head = (share_text.text(lang, _HEAD_KEY[event], at=at) if event in _HEAD_KEY
+                else _T[lang]["moved"].format(at=at))
     lines = [head]
     if event in ("confirmed", "moved"):
         area = _area(booking.get("listing_id"), lang)
         if area:
             lines.append(_T[lang]["area"].format(area=area))
-    lines.append(_T[lang]["foot_" + event])
+    lines.append(_T[lang]["foot_expired" if event == "expired_late" else "foot_" + event])
     url = f"{config.WEBAPP_URL.rstrip('/')}/s/{booking['token']}?lang={lang}"
     return "\n".join(lines), url, _T[lang]["button"]
 
