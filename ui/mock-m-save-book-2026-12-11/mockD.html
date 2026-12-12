@@ -1,0 +1,50 @@
+<!doctype html><html lang="vi" data-palette="cl" data-scheme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Mau D: /m/ dung lai luong BOOKALL cua /s/ (CHUA DUYET, 11/12/2026)</title><link rel="stylesheet" href="mockD.css"></head><body><div id="root"></div>
+<script>
+const q=new URLSearchParams(location.search);if(q.get('dark'))document.documentElement.dataset.scheme='dark';
+const M='https://staging.truenest.vn/media/';
+const P=[M+'b7293dd1e78e449da3f8afb04af71890.jpg',M+'4321b8763e6f46399542e6daa9bcfbd5.jpg',M+'84f8936d5998e2edb241a7161197127a.jpg',M+'004e82f3d8b9f3335864780b9725e0a0.jpg'];
+const th=u=>`style="background-image:url(${u})"`;
+const I=d=>`<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const HEART=I('<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>');
+const chk=I('<path d="M20 6 9 17l-5-5"/>'),back=I('<path d="m15 18-6-6 6-6"/>'),srch=I('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
+const listI=I('<path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"/>'),gridI=I('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>');
+const hd=`<div class="top"><div class="brand"><div class="logo"></div><div><b>TrueNest</b><div class="note">Kết nối môi giới và người thuê</div></div></div><span class="lang">VI</span></div>`;
+const H=[['Căn hộ 1PN','An Hải','15','1 PN'],['Căn hộ 2PN','Ngũ Hành Sơn','12,5','2 PN'],['Studio','Ngũ Hành Sơn','5,5','Studio'],['Căn hộ 2PN','Sơn Trà','11','2 PN']];
+const heart=(on,c)=>`<span class="gl ${c} ${on?'on':''}">${HEART}</span>`;
+const lr=(i,on)=>`<div class="lr"><div class="ph" ${th(P[i])}>${heart(on,'gl--l')}</div><div><div class="pr">VND ${H[i][2]} triệu <small>/ tháng</small></div><b>${H[i][0]}</b><div class="m">${H[i][3]} · ${H[i][1]}</div><span class="tag">Còn trống</span></div></div>`;
+const bar=(n,mode)=>`<div class="p1"><div class="sum"><small>Danh sách xem</small><b>${n} căn</b></div><button class="pill ${mode==='done'?'done':''}">${mode==='add'?'Thêm vào danh sách':mode==='done'?'Đã thêm ✓':'Đặt lịch xem'}</button></div>`;
+const tabs=`<div style="display:flex;background:var(--b-surface-2);border-radius:999px;padding:4px;margin-bottom:10px"><span class="chip on" style="flex:1;text-align:center">Danh sách</span><span style="flex:1;text-align:center;padding:8px;color:var(--b-ink-2)">Bản đồ</span></div>`;
+const vb=m=>`<div class="vb"><span class="cnt">13 căn</span><span class="seg"><span class="chip ${m=='l'?'on':''}">${listI.replace('class="i"','class="i" style="width:16px;height:16px"')}Danh sách</span><span class="chip ${m=='g'?'on':''}">${gridI.replace('class="i"','class="i" style="width:16px;height:16px"')}Lưới</span></span></div>`;
+const S={};
+S.D1=()=>`<div class="pg">${hd}${tabs}${vb('l')}${lr(0,1)}${lr(1,1)}${lr(2,0)}${lr(3,0)}</div>${bar(2,'book')}`;
+const gc=(i,on)=>`<div class="gc"><div class="ph" ${th(P[i])}>${heart(on,'gl--l')}</div><div class="in"><div class="pr">${H[i][2]}tr</div><b style="font-weight:600">${H[i][0]}</b><div class="m" style="font-size:12px;color:var(--b-ink-2)">${H[i][3]} · ${H[i][1]}</div></div></div>`;
+S.D2=()=>`<div class="pg">${hd}${tabs}<div class="lab" style="margin-top:0">Căn nổi bật</div><div class="feat"><div class="ph" ${th(P[1])}>${heart(1,'gl--d')}</div><div class="in"><b style="font-weight:600;font-size:16px">Căn hộ 2PN</b><div class="note">2PN · 70 m² · Ngũ Hành Sơn</div></div></div>${vb('g')}<div class="g2">${gc(0,1)}${gc(2,0)}${gc(3,0)}${gc(1,1)}</div></div>${bar(2,'book')}`;
+const detail=(mode,n)=>`<div class="pg">${hd}<div class="back"><a>${back}Danh sách</a></div><div class="photo" ${th(P[0])}><span class="badge">Còn trống</span>${heart(mode==='done','gl--d')}</div>
+ <div class="title"><div><h1>Căn hộ 1PN</h1><div class="sub note">An Hải, Đà Nẵng</div></div><div class="price">15<small>triệu / tháng</small></div></div><div class="fresh">${chk}Xác nhận còn trống 3 ngày trước</div>
+ <div class="card facts"><div><b>1</b>Phòng ngủ</div><div><b>1</b>Phòng tắm</div><div><b>Đầy đủ</b>Nội thất</div></div></div>${bar(n,mode)}`;
+S.D3=()=>detail('add',2);S.D3b=()=>detail('done',3);
+const bk=(i,on)=>`<div class="bk"><span class="ck2 ${on?'':'off'}">${on?chk:''}</span><div class="t48" ${th(P[i])}></div><div class="t"><b>${H[i][0]}</b><small>${H[i][2]} triệu · ${H[i][1]}</small></div></div>`;
+S.D4a=()=>`<div class="pg">${hd}<div class="back"><a>${back}Quay lại</a></div><div style="font:600 22px/28px 'Be Vietnam Pro'">Xác nhận đặt lịch xem</div><div class="note">Một ngày và một buổi cho cả các căn dưới đây</div>
+ <div class="card"><b style="font-size:17px">Các căn sẽ xem (3/5)</b><div class="note" style="margin-bottom:4px">Bỏ tích căn nào bạn không muốn xem trong buổi này.</div>${bk(0,1)}${bk(1,1)}${bk(2,1)}</div>
+ <div class="card"><b style="font-size:17px">Ngày và buổi xem</b><div class="chips"><span class="chip">Hôm nay</span><span class="chip on">Mai 12/12</span><span class="chip">Kia 13/12</span><span class="chip">Ngày khác</span></div><div class="chips"><span class="chip on">Sáng · từ 09:00</span><span class="chip">Chiều</span><span class="chip">Tối</span></div></div></div>`;
+S.D4b=()=>`<div class="pg" style="padding-top:16px"><div class="card" style="margin-top:0"><b style="font-size:17px">Thông tin của bạn</b><div class="field">Họ tên của bạn *</div><div class="field">Số điện thoại *</div><div class="note">Số điện thoại chỉ hiển thị cho môi giới sau khi họ xác nhận giờ xem (hoặc ngay nếu bạn đã là khách của môi giới đó).</div>
+ <div class="lab">Liên lạc qua</div><div class="chips"><span class="chip on">Zalo</span><span class="chip">Gọi</span><span class="chip">Telegram</span><span class="chip">WhatsApp</span></div><div class="field" style="height:70px">Ghi chú thêm (khung giờ, yêu cầu…)</div>
+ <div class="note" style="display:flex;gap:10px"><span class="ck" style="width:22px;height:22px"></span><span>Tôi đồng ý để TrueNest lưu họ tên, số điện thoại và ghi chú này để môi giới hẹn giờ xem căn.</span></div></div>
+ <button class="btn" style="margin-top:12px">Gửi yêu cầu cho 3 căn →</button></div>`;
+
+const bar2=(added,n)=>`<div class="p1 p2" style="flex-direction:column;align-items:stretch;gap:6px">${n?`<div class="note" style="text-align:center">Danh sách xem · ${n} căn</div>`:''}<div style="display:flex;gap:10px"><button class="pill done" style="flex:1;border-radius:14px">${added?'Đã thêm ✓':'Thêm vào danh sách'}</button><button class="pill" style="flex:1;border-radius:14px">Đặt lịch xem</button></div></div>`;
+const det2=(added,b,n)=>detail('x',0).replace(/<div class="p1">[\s\S]*$/,'')+b+'';
+function d2(added,n){const h=detail('add',0);return h.slice(0,h.indexOf('<div class="p1">'))+bar2(added,n)}
+S.D5a=()=>d2(false,0);S.D5b=()=>d2(false,0).replace('<div class="p1 p2"','<div class="p1 p2"').replace('<div style="display:flex;gap:10px">','<div style="display:flex;gap:10px">');
+S.D5b=()=>{const h=detail('add',0);return h.slice(0,h.indexOf('<div class="p1">'))+bar2(false,0).replace('<div style="display:flex','<div class="note" style="text-align:center">Danh sách xem · 0 căn</div><div style="display:flex')};
+S.D5c=()=>{const h=detail('done',3);return h.slice(0,h.indexOf('<div class="p1">'))+bar2(true,3)};
+S.D6=()=>`<div class="pg">${hd}<div class="back"><a>${back}Quay lại</a></div><div style="font:600 22px/28px 'Be Vietnam Pro'">Xác nhận đặt lịch xem</div><div class="note">Một ngày và một buổi cho cả các căn dưới đây</div>
+ <div class="card"><b style="font-size:17px">Các căn sẽ xem (1/5)</b><div class="note" style="margin-bottom:4px">Bỏ tích căn nào bạn không muốn xem trong buổi này.</div>${bk(0,1)}</div>
+ <div class="card"><b style="font-size:17px">Ngày và buổi xem</b><div class="chips"><span class="chip">Hôm nay</span><span class="chip on">Mai 12/12</span><span class="chip">Kia 13/12</span><span class="chip">Ngày khác</span></div><div class="chips"><span class="chip on">Sáng · từ 09:00</span><span class="chip">Chiều</span><span class="chip">Tối</span></div></div></div>`;
+S.D7=()=>`<div class="pg">${hd}<div class="card" style="text-align:center;padding:20px 16px"><div class="ck on" style="width:44px;height:44px;border-radius:50%;margin:0 auto 10px">${chk}</div><b style="font:600 20px/26px 'Be Vietnam Pro'">Đã gửi yêu cầu cho 3 căn</b>
+ <p class="note" style="margin:8px 0">Môi giới sẽ liên hệ chốt giờ cụ thể cho cả 3 căn. Chưa có lịch nào được giữ cho tới lúc đó.</p><p class="note" style="margin:8px 0">Bạn có thể quay lại trang này bất cứ lúc nào để xem môi giới đã xác nhận lịch chưa.</p></div>
+ <div class="card" style="display:flex;gap:12px;align-items:center"><div class="th" style="width:48px;height:48px;border-radius:50%;background:var(--b-surface-2);display:grid;place-items:center;font:600 20px 'Be Vietnam Pro'">K</div><div style="flex:1"><b>Kevin Do</b><div class="note">Môi giới</div></div></div>
+ <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><button class="btn btn--line">Mở trong Telegram</button><button class="btn">Về danh sách</button></div></div>`;
+document.getElementById('root').innerHTML=S[q.get('s')||'D1']();
+</script></body></html>

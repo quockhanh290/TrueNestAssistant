@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
+import queue
 import re
+import threading
 import time
 from collections import Counter
 from contextlib import closing
@@ -22,6 +25,7 @@ import kho_public
 import share
 import share_text
 from broker_page_icons import svg
+from core import config as _config
 from db import broker_page as bp
 from db import broker_contacts, gate, money, send_rules
 from db.brokers import broker_pronoun
@@ -680,7 +684,7 @@ def _renter_href(slug=""):
     return "https://t.me/" + meta["renter_bot"] + tail
 
 
-def _doc(lang, palette, list_style, head, body, slug="", bk=False, bk_name=""):
+def _doc(lang, palette, list_style, head, body, slug="", src="", bk=False, bk_name=""):
     """bk (M-MAUD 11/12): the page has the BOOKALL hearts + bar -> the shared CSS (share.bookall_bar_css), the sentences of
     the /s/ script (data-bk-t) and m-save.js."""
     # Khanh 11/12 «một lần đặt = một thẻ»: the viewing card of /s/ (share.BKGROUP_JS + its CSS) for booked homes
@@ -693,9 +697,10 @@ def _doc(lang, palette, list_style, head, body, slug="", bk=False, bk_name=""):
             '<link rel="stylesheet" href="/static/v3/tokens.css"><link rel="stylesheet" href="/static/v2/app2.css">'
             '<link rel="stylesheet" href="/static/v3/v3.css"><link rel="stylesheet" href="/static/m/m.css">'
             '<link rel="stylesheet" href="/static/m/wide-m.css">%s</head>\n'
-            '<body data-slug="%s"%s><main class="tn-page v3-page">%s</main>'
+            '<body data-slug="%s"%s%s><main class="tn-page v3-page">%s</main>'
             '<script src="/static/m/m-data.js"></script><script src="/static/m/m.js"></script>%s</body></html>'
-            % (lang, esc(palette), esc(list_style), head, share.FAVICON_LINKS, share.SCHEME_JS, bk_css, esc(slug), bk_attr,
+            % (lang, esc(palette), esc(list_style), head, share.FAVICON_LINKS, share.SCHEME_JS, bk_css, esc(slug),
+               (' data-src="%s"' % esc(src)) if src else "", bk_attr,
                body, bk_js))
 
 
@@ -712,14 +717,14 @@ def not_found_html(lang="vi"):
 
 
 # ---------------------------------------------------------------- the public page
-def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
+def page_for(slug_raw, raw_query, query, client_ip, user_agent=None, referer=None):
     """-> (status, body, headers) for GET /m/<slug>. The server wraps it in text/html."""
     lang = _lang(query)
     if not kho_public.rate_hit_plain(client_ip, "m"):
         return 429, "", {"Retry-After": "60"}
     slug_raw = unquote(slug_raw or "").strip("/")
     if "/" in slug_raw:
-        return detail_for(slug_raw, raw_query, query, client_ip, user_agent)
+        return detail_for(slug_raw, raw_query, query, client_ip, user_agent, referer)
     verdict = bp.resolve_public(slug_raw) if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug_raw) else "not_found"
     if verdict == "not_found":
         return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
@@ -798,9 +803,205 @@ def page_for(slug_raw, raw_query, query, client_ip, user_agent=None):
     rating_btn, rating_sheet = _ratings_html(broker_review.public_summary(broker_id), lang)
     body = (_header_html(page, broker, len(items), len(areas), lang, contact_btn, rating_btn) + panels + nofit + sheet
             + book_bar + cmp_bar + contact_sheet + rating_sheet + foot)
-    return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower(), bk=bool(items),
+    src = _count_page_open(broker_id, slug_raw.lower(), client_ip, user_agent, referer, query)
+    return 200, _doc(lang, page["palette"], page["list_style"], head, body, slug_raw.lower(), src, bk=bool(items),
                      bk_name=(broker.get("display_name") or broker.get("name") or "").strip()), (
         {} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
+
+
+# ---------------------------------------------------------------- LISTINGREPORT L2 (11/12/2026): counting what visitors do
+def _own(query):
+    """The broker looking at his own page from the app (button «Xem như khách» adds ?own=1): never a visitor."""
+    return str((query or {}).get("own") or "") == "1"
+
+
+def _visit_src(token, user_agent, referer, query):
+    """The label of where this visit came from (kho_metrics.classify_visit; ?src= on the link beats the browser/referrer), then
+    the link-preview attribution (a link only one app previewed). Never raises."""
+    try:
+        from db import funnel, kho_metrics
+        return funnel.attribute_src(token, kho_metrics.classify_visit(user_agent, referer, query, None), "m")
+    except Exception:
+        return "unknown"
+
+
+# LISTINGREPORT PERF (11/12/2026): a count is written AFTER the page is built, by one background thread, so a visitor never waits
+# for a SQLite open + commit (measured ~35 ms on the host). One thread = writes keep their order; a failure is only logged; a full
+# queue drops the count (the page matters more than one count). flush_counts() waits for everything queued so far (tests, shutdown).
+_log_count = logging.getLogger(__name__)
+_COUNT_Q = queue.Queue(maxsize=2000)
+_count_thread = None
+_count_lock = threading.Lock()
+
+
+def _write_page_open(broker_id, slug, src, client_ip, user_agent, path):
+    from db import funnel
+    bp.record_page_open(broker_id, slug, src, funnel.visitor_key(client_ip, user_agent, path=path), path=path)
+
+
+def _write_compare(broker_id, client_ip, user_agent, path):
+    from db import funnel
+    bp.record_page_event(broker_id, "compare", funnel.visitor_key(client_ip, user_agent, path=path), path=path)
+
+
+def _count_worker():
+    while True:
+        fn, args = _COUNT_Q.get()
+        try:
+            if fn is not None:
+                fn(*args)
+        except Exception:
+            _log_count.exception("mpage background count failed")
+        finally:
+            _COUNT_Q.task_done()
+
+
+def _count_later(fn, *args):
+    """Queue fn(*args, path) for the background writer; `path` is the database of NOW (so a test that swaps it is not confused)."""
+    global _count_thread
+    path = _config.DB_PATH
+    with _count_lock:
+        if _count_thread is None or not _count_thread.is_alive():
+            _count_thread = threading.Thread(target=_count_worker, name="mpage-count", daemon=True)
+            _count_thread.start()
+    try:
+        _COUNT_Q.put_nowait((fn, args + (path,)))
+    except queue.Full:
+        _log_count.warning("mpage count queue full, one count dropped")
+
+
+def flush_counts():
+    """Block until every count queued so far has been written."""
+    _COUNT_Q.join()
+
+
+def _count_page_open(broker_id, slug, client_ip, user_agent, referer, query):
+    """3.3: one open of the list page. A preview bot / no User-Agent is not an open (a bot is kept as a «lượt dán» of its app),
+    nor is the broker's own open (?own=1). Returns the source label the page carries for its beacons. Never raises."""
+    try:
+        from db import funnel, kho_metrics
+        if kho_metrics.is_crawler(user_agent):
+            app = kho_metrics.preview_app(user_agent)
+            if app:
+                funnel.record_preview("m", "m/%s" % slug, app)
+            return ""
+        src = _visit_src("m/%s" % slug, user_agent, referer, query)
+        if not _own(query):
+            _count_later(_write_page_open, broker_id, slug, src, client_ip, user_agent)
+        return src
+    except Exception:
+        return ""
+
+
+def _count_compare(broker_id, client_ip, user_agent, query):
+    """3.6: one «compare» event, on the server because opening /m/<name>/so-sanh is the act itself."""
+    try:
+        from db import funnel, kho_metrics
+        if _own(query) or kho_metrics.is_crawler(user_agent):
+            return
+        _count_later(_write_compare, broker_id, client_ip, user_agent)
+    except Exception:
+        pass
+
+
+BEACON_RATE_MAX = 60       # beacons per page and per IP in 10 minutes (same as /s/<token>/seen)
+PAGE_BEACONS = ("contact", "ev", "seen")
+
+
+def _beacon_gate(slug, body, client_ip, user_agent, kind):
+    """Shared start of the three public beacons of /m/<name>. -> (broker_id, None) to go on, (None, (body, status)) to answer.
+    404 for a page that is closed or unknown (same as the page), 429 over the rate limit, 400 when the body is not an object;
+    a preview bot, no User-Agent, or the broker's own flag answers {"ok": true} without counting (the reason is not told)."""
+    ok = re.fullmatch(r"[A-Za-z0-9_-]{1,40}", slug or "")
+    verdict = bp.resolve_public(slug) if ok else "not_found"
+    if verdict == "not_found":
+        return None, ({"error": "not_found"}, 404)
+    slug = verdict[1] if isinstance(verdict, tuple) else slug
+    broker_id = bp.broker_id_for_slug(slug)
+    if not broker_id or _gate_closed(broker_id):
+        return None, ({"error": "not_found"}, 404)
+    if share._persisted_limited("mpage.", kind, "m/" + slug.lower(), client_ip, BEACON_RATE_MAX):
+        return None, ({"error": "rate_limited"}, 429)
+    if not isinstance(body, dict):
+        return None, ({"error": "bad_request"}, 400)
+    return (broker_id, slug.lower()), None
+
+
+def _beacon_skip(body, user_agent):
+    from db import kho_metrics
+    return kho_metrics.is_crawler(user_agent) or bool(body.get("own"))
+
+
+def beacon_contact(slug, body, client_ip, user_agent=None):
+    """POST /m/<name>/contact {"channel": "phone|zalo|telegram|whatsapp"} (3.5): a tap on a channel of the «Liên hệ» sheet at the
+    top of the page. One row in share_contact_clicks (Q4: the shared log, so the Dashboard's «Liên hệ» counts it), token
+    'm/<name>', no listing, no client. «call» is stored as «phone». Every tap counts (Q11), only the broker's own is dropped."""
+    got, early = _beacon_gate(slug, body, client_ip, user_agent, "contact")
+    if early:
+        return early
+    broker_id, slug = got
+    channel = str(body.get("channel") or "").strip().lower()
+    channel = "phone" if channel == "call" else channel
+    if channel not in broker_contacts.CLICK_CHANNELS:
+        return {"error": "bad_channel"}, 400
+    if _beacon_skip(body, user_agent):
+        return {"ok": True}, 200
+    try:
+        from db import kho_metrics
+        sent = str(body.get("src") or "")
+        src = sent if sent in kho_metrics.VISIT_SOURCES and sent != "m" else _visit_src("m/" + slug, user_agent, None, None)
+        broker_contacts.log_click("m/" + slug, broker_id, channel, src=src)
+    except Exception:
+        pass
+    return {"ok": True}, 200
+
+
+def beacon_event(slug, body, client_ip, user_agent=None):
+    """POST /m/<name>/ev {"kind": "map|filter|save|share"} (3.6): one behaviour event, same visitor + same kind inside 30
+    minutes = one. «compare» is counted by the server when /so-sanh is served, so it is refused here (400). {"kind": "visit",
+    "vid": code} is not an event: it registers the visitor's random code for «Khách xem» (Q1) and nothing else."""
+    got, early = _beacon_gate(slug, body, client_ip, user_agent, "ev")
+    if early:
+        return early
+    broker_id, slug = got
+    kind = str(body.get("kind") or "")
+    if kind not in ("visit", "map", "filter", "save", "share"):
+        return {"error": "bad_kind"}, 400
+    if _beacon_skip(body, user_agent):
+        return {"ok": True}, 200
+    try:
+        from db import funnel
+        if kind == "visit":
+            bp.record_visitor(broker_id, body.get("vid"))
+        else:
+            bp.record_page_event(broker_id, kind, funnel.visitor_key(client_ip, user_agent))
+    except Exception:
+        pass
+    return {"ok": True}, 200
+
+
+def beacon_seen(slug, body, client_ip, user_agent=None):
+    """POST /m/<name>/seen {"ids": [...]} (3.8): cards that stayed on screen >= 1 s. At most 50 ids, only homes on the page now."""
+    got, early = _beacon_gate(slug, body, client_ip, user_agent, "seen")
+    if early:
+        return early
+    broker_id, slug = got
+    raw = body.get("ids")
+    if not isinstance(raw, list):
+        return {"error": "bad_request"}, 400
+    if _beacon_skip(body, user_agent):
+        return {"ok": True}, 200
+    try:
+        from db import funnel
+        ids = []
+        for lid in raw[:bp.SEEN_MAX]:
+            lid = str(lid or "")
+            if lid not in ids and re.fullmatch(r"[A-Za-z0-9_:.-]{1,80}", lid) and bp.listing_on_page(broker_id, lid):
+                ids.append(lid)
+        bp.record_impressions(broker_id, ids, funnel.visitor_key(client_ip, user_agent))
+    except Exception:
+        pass
+    return {"ok": True}, 200
 
 
 def _gate_closed(broker_id):
@@ -811,7 +1012,7 @@ def _gate_closed(broker_id):
     return bool(broker_id) and broker_id in group_status.renter_excluded()
 
 
-def detail_for(path, raw_query, query, client_ip, user_agent=None):
+def detail_for(path, raw_query, query, client_ip, user_agent=None, referer=None):
     """BROKERKHO-DETAIL (04/12/2026): GET /m/<name>/<listing id> = the /s/ listing detail of one home on the page.
 
     Same gates as the page: a closed page (free / banned / unknown name), or a listing that is not on it right now
@@ -836,12 +1037,19 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
         return 404, not_found_html(lang), dict(NOT_FOUND_HEADERS)
     page = bp.get_page(broker_id)
     slug = slug.lower()
+    from db import funnel, kho_metrics
+    src = "" if kho_metrics.is_crawler(user_agent) else _visit_src("m/%s/%s" % (slug, lid), user_agent, referer, query)
     html = share.render_stock_detail(broker_id, row, lang, self_href="/m/%s/%s" % (slug, quote(lid, safe=":")),
                                      back_href="/m/%s%s" % (slug, "?lang=en" if lang == "en" else ""),
                                      palette=page["palette"], noindex=not page["seo_index"], client_ip=client_ip,
-                                     m_slug=slug, og_wait=_og_wait(user_agent))
-    from db import kho_metrics
-    if not kho_metrics.BOT_UA.search(str(user_agent or "")):      # link previews and crawlers are not views
+                                     m_slug=slug, og_wait=_og_wait(user_agent), own=_own(query), src=src)
+    # LISTINGREPORT L2 11/12: one luat for /s/ and /m/ (is_crawler: no User-Agent is not a view), and the broker's own open
+    # (?own=1, carried by m-data.js for the whole visit) is not a view either. A preview bot is kept as a «lượt dán».
+    if kho_metrics.is_crawler(user_agent):
+        app = kho_metrics.preview_app(user_agent)
+        if app:
+            funnel.record_preview("m", "m/%s/%s" % (slug, lid), app)
+    elif not _own(query):
         try:
             bp.count_view(broker_id, lid)
         except Exception:      # a counter never breaks the page
@@ -849,9 +1057,8 @@ def detail_for(path, raw_query, query, client_ip, user_agent=None):
         # H7 07/12: the same open is one open of the broker's funnel (source 'm'); the funnel total reads only this,
         # not broker_page_views, so one open is never counted twice.
         try:
-            from db import funnel
             funnel.record_open("m/%s/%s" % (slug, lid), broker_id, listing_id=lid, source="m",
-                               visitor_key=funnel.visitor_key(client_ip, user_agent))
+                               visitor_key=funnel.visitor_key(client_ip, user_agent), src=src)
         except Exception:
             pass
     return 200, html, ({} if page["seo_index"] else dict(NOT_FOUND_HEADERS))
@@ -892,6 +1099,7 @@ def compare_for(slug, raw_query, query, client_ip, user_agent=None):
         broker_id, rows, lang, detail_hrefs=["/m/%s/%s%s" % (slug, quote(r["id"], safe=":"), suffix) for r in rows],
         back_href="/m/%s%s" % (slug, suffix), self_href="/m/%s/%s" % (slug, COMPARE_PATH),
         ids=",".join(ids), palette=page["palette"], client_ip=client_ip, og_wait=_og_wait(user_agent))
+    _count_compare(broker_id, client_ip, user_agent, query)
     return 200, html, dict(NOT_FOUND_HEADERS)
 
 

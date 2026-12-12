@@ -21,11 +21,11 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None,
             broker_id, result.get("listing_ids") or listing_ids,
             title=page.get("title") or result.get("title") or "",
             client_id=client_id, path=path, lang=result.get("lang") or lang,
-            prepared=True)
+            prepared=True, origin="tg_send")
         result = dict(result, token=pending,
                       message=str(result.get("message") or "").replace(token, pending))
     else:
-        share.mark_share_page_prepared(token, broker_id, path=path)
+        share.mark_share_page_prepared(token, broker_id, path=path, origin="tg_send")
     return result
 
 

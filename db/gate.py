@@ -88,6 +88,7 @@ FEATURE_TIER = {
     "dashboard": "premium",
     "market": "premium",
     "namebar_nobrand": "premium",
+    "listing_report": "premium",   # LISTINGREPORT L3 (Khanh 11/12): one key for the per-home report and the personal-page report
 }
 
 FEATURE_NAME_VI = {
@@ -106,6 +107,7 @@ FEATURE_NAME_VI = {
     "dashboard": "Thống kê Dashboard",
     "market": "Bản tin thị trường",
     "namebar_nobrand": "Tắt logo TrueNest trên ảnh",
+    "listing_report": "Báo cáo hiệu quả căn và trang",   # name awaits approval (spec 5, 8.3)
 }
 
 

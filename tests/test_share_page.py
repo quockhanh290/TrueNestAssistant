@@ -132,6 +132,7 @@ class SharePageHTTPCase(unittest.TestCase):
                                    f"/s/{self.token}/booking-status",
                                    f"/s/{self.token}/booking-cancel",
                                    f"/s/{self.token}/contact",         # CONTACTSET 29/11: nhật ký bấm nút liên lạc
+                                   f"/s/{self.token}/seen",            # LISTINGREPORT L1 11/12: khách mở màn một căn của link nhiều căn
                                    f"/s/{self.token}/ask",             # SASKQ 09/12: khách hỏi thêm về căn
                                    f"/s/{self.token}/questions"])      # SASKQ 09/12: đọc lại câu đã hỏi
 
