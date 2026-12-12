@@ -88,9 +88,9 @@ Android có thể chỉ chép chữ + tải ảnh. Chưa nên hứa hai mục n�
 ## Phương án H (12/12, Claude đề xuất, Khanh «Ok làm đi»): bản chốt
 `h-chot/index.html`, sinh bằng `build_h()` trong `build_dg.py`. Khung chữ của A + phần trưng bày kiểu E + app bấm thử ở đầu trang.
 1. **Đầu trang:** điện thoại bấm thử được 7 màn thật cùng căn Sông Hàn + khách Ivan: tin Zalo → «Đúng rồi» → chi tiết căn
-   «Gửi khách» → chọn Ivan → xem lại (lời nhắn tự sang tiếng Nga) «Gửi» → Ivan mở trang tiếng Nga «Записаться» → chọn buổi sáng
+   «Gửi khách» → chọn Ivan → xem lại (lời nhắn tự sang tiếng Anh) «Gửi» → Ivan mở trang tiếng Anh «Book a viewing» → chọn buổi sáng
    → lịch xem của môi giới. Môi giới 4 chạm, người thuê 2 chạm (chưa tính gõ số điện thoại). Có nút «Tự chạy», «Từ đầu».
-   Vùng chạm lấy từ toạ độ nút thật lúc chụp (`TRY`); ảnh `shared/img/app/h-*.webp`.
+   Vùng chạm lấy từ toạ độ nút thật lúc chụp (`TRY`); ảnh `shared/img/app/h-*.webp`. Khanh 12/12: khách trong bản thử dùng tiếng Anh (DB demo đổi `clients.language` của Ivan và `share_pages.lang` sang en trước khi chụp).
 2. **Vì sao:** 5 thẻ vuốt cho mỗi phía, bỏ bảng so sánh.
 3. **Môi giới:** một máy, 10 màn chia Đỡ việc (cầu Zalo, đăng bài 2 chạm, Hôm nay) / Thêm khách (căn hợp, link đúng ngôn ngữ,
    liên môi giới, trang /m/) / Nắm số (lịch xem, hiệu quả căn, bản tin thị trường). «Chuyển tiếp» đã có ở đầu trang nên không lặp.

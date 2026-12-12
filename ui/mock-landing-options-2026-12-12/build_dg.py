@@ -552,14 +552,14 @@ chs.forEach(function(x){io.observe(x)});
 
 # ================================================================ H · Phương án chốt (Claude đề xuất 12/12)
 # Khung chữ của A + phần trưng bày kiểu E (một máy, 11 màn MG chia 3 nhóm, 6 màn KH) + app bấm thử ở đầu trang.
-# Luồng bấm thử chụp 12/12 từ app thật, cùng căn Sông Hàn + khách Ivan: MG 4 chạm, khách 2 chạm.
+# Luồng bấm thử chụp 12/12 từ app thật, cùng căn Sông Hàn + khách Ivan (Khanh: khách dùng tiếng Anh): MG 4 chạm, khách 2 chạm.
 TRY = [  # (ảnh hoặc None = màn chat, vùng chạm [x,y,w,h] theo tỉ lệ màn 390×844, ai, chữ dưới máy)
  (None, None, "mg", "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cho Daisy; Daisy đọc ra thẻ căn. Chạm «Đúng rồi»."),
  ("app/h-detail.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Căn đã vào danh mục, đủ ảnh và thông số. Chạm «Gửi khách»."),
- ("app/h-pick.webp", [0.04, 0.687, 0.92, 0.066], "mg", "Chọn khách. Ivan cần 3PN ở Sơn Trà, nói tiếng Nga. Chạm Ivan."),
- ("app/h-review.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Lời nhắn tự viết bằng tiếng Nga. Chạm «Gửi cho Ivan Petrov»."),
- ("app/h-ru.webp", [0.485, 0.934, 0.474, 0.055], "kh", "Ivan mở link: trang căn bằng tiếng Nga, có tên và liên hệ của chị Yến. Chạm «Записаться на просмотр» (đặt lịch xem)."),
- ("app/h-book.webp", [0.077, 0.6, 0.32, 0.047], "kh", "Ivan chọn một buổi cho cả danh sách. Chạm «Утро · с 09:00» (sáng, từ 9 giờ)."),
+ ("app/h-pick.webp", [0.04, 0.687, 0.92, 0.066], "mg", "Chọn khách. Ivan cần 3PN ở Sơn Trà, nói tiếng Anh. Chạm Ivan."),
+ ("app/h-review.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Lời nhắn tự viết bằng tiếng Anh. Chạm «Gửi cho Ivan Petrov»."),
+ ("app/h-en.webp", [0.327, 0.934, 0.632, 0.055], "kh", "Ivan mở link: trang căn bằng tiếng Anh, có tên và liên hệ của chị Yến. Chạm «Book a viewing»."),
+ ("app/h-book.webp", [0.077, 0.6185, 0.442, 0.0474], "kh", "Ivan chọn một buổi cho cả danh sách. Chạm «Morning · from 09:00»."),
  ("app/g-viewings.webp", None, "mg", "Buổi xem 10:00 ngày 13/12 đã nằm trong lịch của chị Yến; Daisy nhắc trước giờ."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
