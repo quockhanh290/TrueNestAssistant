@@ -251,3 +251,153 @@ def test_renter_private_message_releases_parked_notices(world):
     assert renter_notify.is_not_started(RENTER, world.path)
     asyncio.run(feat_renter.release_not_started(update, None))
     assert not renter_notify.is_not_started(RENTER, world.path)
+
+
+# ---- P4 round 2: bot.py hook, bridge lane, match_close, renter outbox branches ----
+
+def _park(world, ntype="broker_text", payload=None):
+    nid = world.db.queue_notification(
+        ntype, payload=payload or {"broker_id": BROKER, "text": "cutover"}, path=world.path)
+    row = world.db.pop_unsent_notifications(path=world.path)[0]
+    world.db.notify.claim_notification(nid, path=world.path)
+    world.db.notify.retry_outbox_row(row, NEVER_STARTED, path=world.path)
+    return nid
+
+
+def _private_update(text):
+    return SimpleNamespace(
+        effective_user=SimpleNamespace(id=BROKER, is_bot=False),
+        effective_chat=SimpleNamespace(type="private"),
+        message=SimpleNamespace(text=text, date=None), callback_query=None)
+
+
+def test_bot_record_last_seen_start_reopens_never_started_parked_rows(world):
+    import bot
+
+    nid = _park(world)
+    assert world.db.outbox_block.is_not_started(BROKER, world.path)
+    assert world.db.pop_unsent_notifications(path=world.path) == []
+    asyncio.run(bot.record_last_seen(_private_update("/start"), SimpleNamespace()))
+
+    assert not world.db.outbox_block.is_not_started(BROKER, world.path)
+    assert _outbox_row(world, nid)["not_before"] is None
+    assert [r["id"] for r in world.db.pop_unsent_notifications(path=world.path)] == [nid]
+
+
+def test_bot_record_last_seen_still_clears_real_block(world):
+    import bot
+
+    world.db.outbox_block.mark_blocked(BROKER, "blocked", world.path)
+    asyncio.run(bot.record_last_seen(_private_update("hi"), SimpleNamespace()))
+    assert not world.db.outbox_block.is_blocked(BROKER, world.path)
+
+
+def test_bridge_lane_never_started_parks_row_and_start_reopens_it(world, monkeypatch):
+    from broker_clients import feat_match
+
+    nid = world.db.queue_notification(
+        "broker_text", payload={"broker_id": BROKER, "text": "bridge"}, path=world.path)
+    n = world.db.pop_unsent_notifications(path=world.path)[0]
+
+    async def boom(ctx, row):
+        raise NEVER_STARTED
+    monkeypatch.setattr(feat_match, "_handle_bridge_outbox_row", boom)
+    asyncio.run(feat_match._send_bridge_row(SimpleNamespace(), n))
+
+    row = _outbox_row(world, nid)
+    assert row["sent_at"] is None
+    assert row["not_before"] == world.db.notify.NOT_STARTED_PARK_UNTIL
+    assert world.db.outbox_block.is_not_started(BROKER, world.path)
+    assert not world.db.outbox_block.is_blocked(BROKER, world.path)
+    assert world.db.outbox_block.clear(BROKER, world.path)
+    assert [r["id"] for r in world.db.pop_unsent_notifications(path=world.path)] == [nid]
+
+
+def test_bridge_lane_real_block_is_still_closed_and_flagged(world, monkeypatch):
+    from broker_clients import feat_match
+
+    nid = world.db.queue_notification(
+        "broker_text", payload={"broker_id": BROKER, "text": "bridge"}, path=world.path)
+    n = world.db.pop_unsent_notifications(path=world.path)[0]
+
+    async def boom(ctx, row):
+        raise REAL_BLOCK
+    monkeypatch.setattr(feat_match, "_handle_bridge_outbox_row", boom)
+    asyncio.run(feat_match._send_bridge_row(SimpleNamespace(), n))
+    assert _outbox_row(world, nid)["sent_at"] is not None
+    assert world.db.outbox_block.is_blocked(BROKER, world.path)
+
+
+def test_match_close_notice_never_started_is_parked_not_dropped_and_reopens(world):
+    from broker_clients import feat_match
+
+    notice = {"broker_id": BROKER, "text_vi": "dong yeu cau", "request_id": "r-p4"}
+    world.db.queue_notification("match_close", "r-p4", payload={"notices": [notice]}, path=world.path)
+
+    class Bot:
+        async def send_message(self, *args, **kwargs):
+            raise NEVER_STARTED
+    asyncio.run(feat_match.send_outbox_notifications(SimpleNamespace(bot=Bot())))
+
+    assert world.db.outbox_block.is_not_started(BROKER, world.path)
+    assert not world.db.outbox_block.is_blocked(BROKER, world.path)
+    assert world.db.pop_unsent_notifications(path=world.path) == []
+    with closing(world.db.core.connect(world.path)) as conn:
+        parked = [dict(r) for r in conn.execute(
+            "SELECT payload,not_before FROM outbox_notifications WHERE ntype='match_close' AND sent_at IS NULL")]
+    assert len(parked) == 1 and parked[0]["not_before"] == world.db.notify.NOT_STARTED_PARK_UNTIL
+    payload = json.loads(parked[0]["payload"])
+    assert payload["notices"] == [notice] and "_attempts" not in payload
+
+    assert world.db.outbox_block.clear(BROKER, world.path)
+    due = world.db.pop_unsent_notifications(path=world.path)
+    assert len(due) == 1 and due[0]["ntype"] == "match_close"
+
+
+def test_renter_rc8_skips_never_started_and_parks_on_forbidden(world, monkeypatch):
+    from db import renter, renter_consent
+    from renter import feat_renter_outbox, renter_notify
+
+    renter.migrate(world.path)
+    monkeypatch.setattr(renter_consent, "enabled", lambda *a, **k: True)
+    monkeypatch.setattr(renter_consent, "claim_rc8_candidates",
+                        lambda **k: [{"renter_telegram_id": RENTER, "language": "en"}])
+    monkeypatch.setattr(renter_notify, "outbox_batch", lambda now: [])
+    monkeypatch.setattr(feat_renter_outbox, "_now", lambda: 2_000_000_000.0)
+    calls = []
+
+    class Bot:
+        async def send_message(self, *args, **kwargs):
+            calls.append(1)
+            raise NEVER_STARTED
+    ctx = SimpleNamespace(bot=Bot())
+    asyncio.run(feat_renter_outbox._renter_tick(ctx))      # must not raise
+    assert len(calls) == 1 and renter_notify.is_not_started(RENTER, world.path)
+    asyncio.run(feat_renter_outbox._renter_tick(ctx))      # parked: no second send
+    assert len(calls) == 1
+
+
+def test_renter_askq_never_started_is_not_marked_blocked_but_real_block_is(world, monkeypatch):
+    from db import renter
+    from renter import feat_renter_outbox, renter_askq, renter_notify
+
+    renter.migrate(world.path)
+    marks = []
+    monkeypatch.setattr(renter_askq, "mark_renter_delivery", lambda qid, value: marks.append((qid, value)))
+    monkeypatch.setattr(feat_renter_outbox, "_content", lambda row, request: ("hi", None))
+    item = {"row": {"id": "q1", "kind": "notice:askq_answer", "renter_telegram_id": RENTER,
+                    "payload": json.dumps({"qid": "Q-1"})}, "request": {"id": "r"}}
+    monkeypatch.setattr(renter_notify, "outbox_batch", lambda now: [item])
+    monkeypatch.setattr(renter_notify, "mark_failed", lambda *a, **k: None)
+    monkeypatch.setattr(renter_notify, "mark_sent", lambda *a, **k: None)
+
+    def run(error):
+        class Bot:
+            async def send_message(self, *args, **kwargs):
+                raise error
+        asyncio.run(feat_renter_outbox._renter_tick(SimpleNamespace(bot=Bot())))
+
+    run(NEVER_STARTED)
+    assert marks == []
+    run(REAL_BLOCK)
+    assert marks == [("Q-1", "blocked")]
