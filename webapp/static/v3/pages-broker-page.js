@@ -70,7 +70,7 @@
       '<div class="tn-card kh-prev"><div class="v3-id kh-id">' + avatarHtml(d) + '<div class="v3-id__t"><b class="kh-prev__u" data-url>' + esc(viewUrl(d).replace(/^https?:\/\//, '')) +
       '</b><span class="kh-sub">' + esc(cp('C3', '', { n: c.shown, k: c.hidden })) + '</span></div></div>' +
       '<div class="kh-act kh-act--2"><button type="button" class="tn-btn tn-btn--soft" data-act="view">' + I.eye(16) + esc(cp('C4', 'Xem như khách')) + '</button>' +
-      '<button type="button" class="tn-btn" data-act="share">' + I.share(16) + esc(cp('C5', 'Chia sẻ link')) + '</button></div></div>';
+      '<button type="button" class="tn-btn" data-act="share">' + I.share(16) + esc(cp('C5', 'Chia sẻ link')) + '</button></div></div><div data-rep></div>';
     h += UI.sec(cp('C6', 'Hồ sơ')) + UI.rows([
       U3.row({ btn: 'data-act="avatar"', icon: 'user', label: cp('C7'), sub: cp('C8'), val: d.avatar_url ? '' : cp('C9', '', { x: d.initial || '?' }) }),
       U3.row({ btn: 'data-act="cover"', icon: 'image', label: cp('C10'), sub: cp('C11'), val: d.cover_url ? '' : cp('C12') }),
@@ -107,7 +107,8 @@
     ctx.el.innerHTML = U3.page(cp('C1', T('Trang Môi giới cá nhân của tôi')), '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]'), data = null;
     var loader = UI.load(body, loadPage, function (d) { data = d; return d.locked ? lockedHtml(d.locked) : mainHtml(d); }, {
-      what: T('trang Môi giới cá nhân'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
+      what: T('trang Môi giới cá nhân'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure,
+      onData: function (d) { if (d && !d.locked && window.TrueNestPageReport) window.TrueNestPageReport.entry(body.querySelector('[data-rep]')); }
     });
     var busy = false;   /* chặn bấm đúp: một lượt lưu / tải ảnh / xác minh tại một thời điểm */
     function waiting() { if (busy) { UI.toast(T('Đang lưu…')); return true; } return false; }
