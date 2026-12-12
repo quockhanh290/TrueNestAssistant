@@ -662,8 +662,31 @@ H_CSS = """
 .tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
 .try{display:grid;justify-items:center;gap:12px}
 .try .dev{--pw:min(60vw,250px)}
-.try .dev .sc>img,.try .dev .sc>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
-.try .dev .sc>.on{opacity:1;pointer-events:auto}
+.try .dev .zw>img,.try .dev .zw>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
+.try .dev .zw>.on{opacity:1;pointer-events:auto}
+/* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», zoom vào chỗ cần chạm, gợn khi chạm */
+.zw{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .75s cubic-bezier(.2,.8,.2,1)}
+.zw.zoom{transform:scale(var(--zs,1.28))}
+.tgw .nw{display:none}
+.tgw .nw.in{display:block;animation:pop .45s cubic-bezier(.2,1.2,.3,1) both}
+.tgw .kb.nw.in{display:flex;animation-delay:.08s}
+.tgw .tm.me.nw.in{animation-name:popr}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.92);transform-origin:0 100%}}
+@keyframes popr{from{opacity:0;transform:translateX(24px) scale(.94)}}
+.tm.typing{display:flex;gap:4px;padding:9px 11px;align-self:flex-start}
+.tm.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);animation:dot 1s infinite}
+.tm.typing i:nth-child(2){animation-delay:.15s}.tm.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.tgs>*{transition:opacity .5s ease,filter .5s ease}
+.zw.zoom .tgw.on .tgs>:not(.fo){opacity:.28;filter:blur(1px)}
+.zw.zoom .tgw.on .tgh{opacity:.5}
+.tgw [data-next]{animation-play-state:paused!important}
+.zw.zoom [data-next]{animation-play-state:running!important}
+.try .hot{opacity:0;transition:opacity .3s}.zw.zoom .hot{opacity:1}
+.rip{position:absolute;z-index:6;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--signal);opacity:0;pointer-events:none}
+.rip.go{animation:rip .55s ease-out}
+@keyframes rip{from{opacity:.45;transform:scale(.2)}to{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){.zw{transition:none}.zw.zoom{transform:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0}
 .tgw[data-next]{cursor:pointer}
@@ -701,7 +724,7 @@ H_CSS = """
 .done{position:absolute;z-index:5;left:8%;right:8%;bottom:7%;padding:14px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);text-align:center;
   font-size:calc(var(--pw)*.052);line-height:1.35;opacity:0;transform:translateY(8px);transition:.35s;pointer-events:none}
 .done.on{opacity:1;transform:none}
-.done .num{display:block;font-size:1.6em}
+.done .num{display:block;font-size:min(1.6em,calc(var(--pw)*.085));text-wrap:balance}
 @media (min-width:900px){
   .hh{padding:80px 0 0}
   .hh h1{font-size:64px;max-width:960px}
@@ -728,12 +751,13 @@ H_CSS = """
 """
 
 
-def tg_chat(msgs, hot):
+def tg_chat(msgs, hot, seen=()):
     out = []
     for m in msgs:
         side, text = m[0], m[1]
+        nw = "" if (side, text) in seen else " nw"
         if side == "me":
-            out.append('<div class="tm me"><div class="fw">%s</div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
+            out.append('<div class="tm me' + nw + '"><div class="fw">%s</div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
                        '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s</div>' % (E(m[2]), E(text)))
             continue
         body = text.replace("\n", "<br>")
@@ -742,21 +766,23 @@ def tg_chat(msgs, hot):
         rows = m[2] if len(m) > 2 else None
         kb = ""
         if rows:
-            kb = '<div class="kb">' + "".join('<div class="kr">' + "".join(
+            kb = '<div class="kb' + nw + '">' + "".join('<div class="kr">' + "".join(
                 ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
                 for b in r) + "</div>" for r in rows) + "</div>"
-        out.append('<div class="tm bot"><div>%s</div></div>%s' % (body, kb))
+        out.append('<div class="tm bot%s"><div>%s</div></div>%s' % (nw, body, kb))
     return '<div class="tgc"><div class="tgh"><i></i><div>Daisy<small>bot</small></div></div><div class="tgs">%s</div></div>' % "".join(out)
 
 
 def h_try():
     shots, hots = [], []
+    seen = set()
     for i, (scr, hot, who, cap) in enumerate(TRY):
         on = " on" if i == 0 else ""
         if isinstance(scr, list):
+            prev, seen = seen, {(m[0], m[1]) for m in scr}
             whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
             hint = '<span class="tap">Chạm để Daisy đọc tin</span>' if hot == "*" else ""
-            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot), hint))
+            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev), hint))
         else:
             img, rect = scr
             shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s">' % (on.strip(), i, img, E(cap)))
@@ -766,7 +792,7 @@ def h_try():
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
     done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Từ tin Zalo tới lịch xem đã chốt.</div>')
-    return ('<div class="try" data-try><div class="dev scope-light"><div class="sc">%s%s</div>%s</div>%s'
+    return ('<div class="try" data-try><div class="dev scope-light"><div class="sc"><div class="zw">%s%s</div><i class="rip"></i></div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), done, caps, dots, len(TRY))
 
@@ -785,18 +811,53 @@ H_JS = """
  els.forEach(function(el){if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}});
 })();
 (function(){var t=document.querySelector('[data-try]');if(!t)return;
- var shots=t.querySelectorAll('.sc>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
-     n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,timer=null;
+ var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),rip=t.querySelector('.rip'),
+     shots=zw.querySelectorAll(':scope>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
+     n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
+     reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
+ function focusOn(el,group){ // zoom vào nút/vùng cần chạm, làm mờ phần còn lại
+   if(!el){zw.classList.remove('zoom');return}
+   var a=sc.getBoundingClientRect(),b=el.getBoundingClientRect();
+   var x=(b.left+b.width/2-a.left)/a.width*100,y=(b.top+b.height/2-a.top)/a.height*100;
+   zw.style.transformOrigin=Math.max(12,Math.min(88,x))+'% '+Math.max(12,Math.min(92,y))+'%';
+   t.querySelectorAll('.fo').forEach(function(f){f.classList.remove('fo')});
+   (group||[]).forEach(function(g){if(g)g.classList.add('fo')});
+   zw.classList.add('zoom');}
+ async function play(i){var k=++tok,s=zw.querySelector(':scope>[data-i="'+i+'"]');busy=true;
+   zw.classList.remove('zoom');
+   if(s.classList.contains('tgw')){var nw=[].slice.call(s.querySelectorAll('.nw'));nw.forEach(function(x){x.classList.remove('in')});
+     var box=s.querySelector('.tgs');
+     for(var q=0;q<nw.length;q++){var m=nw[q];
+       if(m.classList.contains('bot')){var ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
+         box.insertBefore(ty,m);if(!await wait(q?520:420,k)){ty.remove();return}ty.remove();}
+       else if(!await wait(250,k))return;
+       m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){nw[q+1].classList.add('in');q++}
+       if(!await wait(260,k))return;}
+     if(!await wait(380,k))return;
+     var tg=s.matches('[data-next]')?s.querySelector('.tap'):s.querySelector('[data-next]');
+     if(s.matches('[data-next]')){var fm=s.querySelector('.tm.me');zw.style.setProperty('--zs',1.12);focusOn(fm,[fm]);}
+     else if(tg){var kb=tg.closest('.kb'),grp=[kb||tg.closest('.tm')],pm=kb&&kb.previousElementSibling;
+       // tin ngắn thì giữ sáng cùng bàn phím; tin dài (thẻ căn) để mờ, chỉ nổi hàng nút
+       if(pm&&pm.getBoundingClientRect().height<sc.getBoundingClientRect().height*.38)grp.push(pm);
+       zw.style.setProperty('--zs',kb?1.2:1.18);focusOn(tg,grp);}
+   } else {if(!await wait(450,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h){zw.style.setProperty('--zs',1.3);focusOn(h)}}
+   busy=false;if(i===N-1){zw.classList.remove('zoom')}
+   if(auto){if(!await wait(i===N-1?0:1500,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
-   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);}
- function next(){if(cur<N-1)show(cur+1)}
- function stop(){clearInterval(timer);timer=null}
- hots.forEach(function(h){h.addEventListener('click',function(){stop();next()})});
- t.querySelectorAll('[data-next]').forEach(function(c0){c0.addEventListener('click',function(){stop();next()});
- c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();stop();next()}})});
- t.querySelector('[data-reset]').onclick=function(){stop();show(0)};
- t.querySelector('[data-auto]').onclick=function(){stop();if(cur===N-1)show(0);timer=setInterval(function(){if(cur>=N-1)stop();else next()},3200)};
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
+ function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
+   rip.style.left=(b.left+b.width/2-a.left)+'px';rip.style.top=(b.top+b.height/2-a.top)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
+ function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]');
+   el=el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?s.querySelector('.tap'):s.querySelector('[data-next]'));
+   ripple(el);var k=++tok;zw.classList.remove('zoom');setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:420);}
+ hots.forEach(function(h){h.addEventListener('click',function(){auto=false;tap(h)})});
+ t.querySelectorAll('[data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();auto=false;tap(c0.matches('.tgw')?c0.querySelector('.tap'):c0)});
+   c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();auto=false;tap(c0)}})});
+ t.querySelector('[data-reset]').onclick=function(){auto=false;show(0)};
+ t.querySelector('[data-auto]').onclick=function(){auto=true;if(cur===N-1)show(0);else if(!busy)tap();};
+ var started=false;new IntersectionObserver(function(es){if(es[0].isIntersecting&&!started){started=true;show(0)}},{threshold:.35}).observe(t);
 })();
 """
 

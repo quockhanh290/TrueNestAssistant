@@ -135,3 +135,10 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Vòng cung hero là slideshow: 7 màn (dash, g-match, h-detail, mpage, market-data, hub, post) trượt qua 5 vị trí cung mỗi 3,2 giây; máy giữa to nhất, trên cùng, có viền sáng nhẹ. Dừng khi rê chuột, khi khuất màn, khi tab ẩn; tắt hẳn với prefers-reduced-motion.
 - Nhãn nhóm (Đỡ việc / Thêm khách / Nắm số) nằm TRÊN các chip của nhóm, nhóm sau có vạch ngăn: trên điện thoại nhãn nằm ngang cạnh chip trông như một nút.
 - Chữ hero hiện dần; các mục hiện lên khi cuộn tới; màn điện thoại và chữ tính năng chuyển mượt khi đổi chip.
+
+### H · hiệu ứng chat kiểu video quảng cáo (12/12)
+- Phần «Bấm thử»: tin hiện dần từng cái, bot có bong bóng «đang gõ» trước mỗi tin, hàng nút trượt lên ngay sau tin.
+- Xong một bước thì khung zoom vào chỗ cần chạm (nút, link, vùng trên ảnh app), phần còn lại mờ đi; chạm có gợn sóng rồi chuyển bước.
+- Bước 1 zoom nhẹ vào tin Zalo chuyển tiếp; thẻ căn dài thì chỉ hàng nút sáng để chữ không bị cắt.
+- Demo tự bắt đầu khi cuộn tới; «Tự chạy» chạy hết 10 bước; người bật giảm chuyển động thì không zoom, không hiệu ứng.
+- Kiểm: 390 sáng và 1440 tối, bấm tay 10/10 và tự chạy 10/10, không lỗi trang.
