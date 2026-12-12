@@ -75,7 +75,7 @@ EN = {
     "Xem lại điều khoản": "Review the terms",
     "Điều khoản và quyền riêng tư": "Terms and privacy",
     "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
-    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
+    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
     "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.": "I agree that TrueNest processes my personal data under the Privacy policy.",
     "Đồng ý điều khoản trước {date}": "Accept the terms by {date}",
     "Tôi đồng ý": "I agree",
@@ -2796,6 +2796,33 @@ EN.update({
     # L5b: ly do «lau chua xac nhan» o man D (cau m11 Khanh duyet); ban EN la de xuat.
     "Xác nhận còn trống {n} ngày trước": "Confirmed available {n} days ago",
     "Xác nhận còn trống {n} ngày trước|one": "Confirmed available {n} day ago",
+})
+
+
+# --- tính năng mới 12/12 (Khanh duyệt nguyên văn: broker-en-08-12/bang-en-tinh-nang-moi-12-12.md; «client introduction fee» → «referral fee» Khanh quyết): /today, /welcome, /listings/fresh ---
+EN.update({
+    'việc hôm nay': "today's tasks",
+    'Chào mừng': 'Welcome',
+    'Chào mừng đến TrueNest': 'Welcome to TrueNest',
+    'Mở chat bot để bắt đầu tài khoản môi giới.': 'Open the bot chat to set up your agent account.',
+    'Gửi tin căn cho bot, app tự sắp xếp. Ba bước là xong.': "Send your listings to the bot and the app sorts them out. Three steps and you're done.",
+    'Gửi tin căn đầu tiên': 'Send your first listing',
+    'Chuyển tiếp tin Zalo hoặc Facebook cho bot': 'Forward a Zalo or Facebook post to the bot',
+    'Thêm khách cần căn': 'Add a client looking for a place',
+    'Ngân sách, khu vực, số phòng': 'Budget, area, bedrooms',
+    'Gửi căn hợp cho khách': 'Send matching listings to clients',
+    'Bot gợi ý, chọn rồi gửi': 'The bot suggests, you pick and send',
+    'Đăng căn đầu tiên': 'Post your first listing',
+    'màn chào': 'the welcome screen',
+    'Căn sắp hết ưu tiên': 'Listings losing priority',
+    'căn sắp hết ưu tiên': 'listings losing priority',
+    '{n} căn sắp hết ưu tiên': '{n} listings losing priority soon',   # câu đã duyệt sẵn ở db/fresh_text.py (fresh.fall); /today gửi kèm mẫu này
+    'Không có căn nào sắp hết ưu tiên': 'No listings losing priority',
+    'Căn nào gần hết ưu tiên sẽ hiện ở đây.': 'Listings close to losing priority will show here.',
+    'Đã xác nhận {n} căn, {m} căn chưa được.': "Confirmed {n} listings; {m} couldn't be confirmed.",
+    'Đã xác nhận còn trống {n} căn': 'Confirmed {n} listings as available',
+    # FEERENT: lỗi phiếu deal trên app (cùng câu với bot, BOT-15)
+    'Nhập tiền nhà mỗi tháng để tính phí giới thiệu.': 'Enter the monthly rent so we can calculate the referral fee.',
 })
 
 

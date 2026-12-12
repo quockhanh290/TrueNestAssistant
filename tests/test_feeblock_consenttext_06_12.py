@@ -48,7 +48,7 @@ def test_accept_stores_the_rendered_text_and_links_it(db):
     texts = {(t["doc"], t["lang"]): t for t in _texts(path)}
     tos = texts[("tos", "vi")]
     body = json.loads(tos["body"])
-    assert body["checkbox"].startswith("Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 30% hoa hồng, chỉ áp dụng")
+    assert body["checkbox"].startswith("Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách 25% hoa hồng, chỉ áp dụng")
     assert "{rate}" not in tos["body"] and tos["fee_version"] == broker_terms.current_version(path)
     assert tos["sha256"] == hashlib.sha256(tos["body"].encode("utf-8")).hexdigest()
     rows = _consents(path)
@@ -67,13 +67,13 @@ def test_fee_change_makes_a_new_text_old_rows_stay_and_agreeing_again_adds_a_row
     path, alerts = db
     consent.accept(A, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=path, lang="vi")
     before = _texts(path)
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=path)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=path)
     consent.accept(A, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=path, lang="vi")
     after = _texts(path)
     assert after[:len(before)] == before                                  # old texts untouched
     new_tos = [t for t in after if t["doc"] == "tos" and t["lang"] == "vi"][-1]
     assert new_tos["fee_version"] == broker_terms.current_version(path)
-    assert "25% hoa hồng" in json.loads(new_tos["body"])["checkbox"]
+    assert "20% hoa hồng" in json.loads(new_tos["body"])["checkbox"]
     tos_rows = [r for r in _consents(path) if r["doc"] == "tos"]
     assert len(tos_rows) == 2 and tos_rows[-1]["text_id"] == new_tos["id"]
     assert tos_rows[0]["text_id"] == [t for t in before if t["doc"] == "tos" and t["lang"] == "vi"][0]["id"]

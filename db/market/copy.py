@@ -132,35 +132,213 @@ MARKET_TEXT = {
     "mk2.bed.3+": "3 phòng trở lên",
 }
 
+# Bản tiếng Anh Khanh duyệt 12/12 (bang-en-tinh-nang-moi-12-12.md, nhóm 1), tra THEO KHOÁ: 5 khoá cùng chữ Việt với câu
+# đã duyệt khác nhưng nghĩa khác nên không tra theo câu Việt. Cùng tập khoá, cùng {chỗ trống} với MARKET_TEXT.
+MARKET_TEXT_EN = {
+    "mk2.screen.subtitle": "Da Nang · market data tracked by TrueNest",
+    "mk2.day.title": "📊 Market yesterday: {n} tasks for your listings",
+    "mk2.day.price": "• {new_n} new renters looking for {bed_area}. {title} at {price}M is above the budget of {over_pct}% of these renters: review the price",
+    "mk2.day.repost": "• {new_n} new renters looking for {bed_area}: repost {title} today",
+    "mk2.day.computed": "Calculated at {time} this morning.",
+    "mk2.btn.todo": "See what to do",
+    "mk2.week.title": "📈 Week {week}: {n} things to do",
+    "mk2.week.market": "Market: {ask_pct}% of renters ask about the lease term, only {field_pct}% of listings mention it.",
+    "mk2.btn.week": "Weekly market bulletin",
+    "mk2.todo.lead": "{n} things to do this week for your {listing_n} listings.",
+    "mk2.todo.stamp": "Updated 07:00 this morning · only you can see this",
+    "mk2.todo.foot": "Suggestions come from what renters ask and from asking prices on the market; we can't yet tell whether listings that follow them rent faster.",
+    "mk2.act.price.title": "Review the price of {title} ({price}M)",
+    "mk2.act.price.why": "Only {share}% of renters looking for {bed_label} in {district} have a budget of {price}M or more. {week_le}% of the {week_n} similar listings this week ask the same or less. Across all areas: at {price}M, {share_all}% of {bed_label} renters can afford it; at {lower_price}M it's {share_all_lower}%.",
+    "mk2.act.price.btn": "Edit price",
+    "mk2.act.threshold.title": "{title}: {new_price}M instead of {price}M reaches more renters",
+    "mk2.act.threshold.why": "{new_price}M is a common budget mark for {bed_label} renters: {share_new}% have a budget of {new_price}M or more, only {share_old}% have {price}M or more. The median asking price of the {week_n} listings for {bed_area} this week is {week_median}M.",
+    "mk2.act.threshold.btn": "Edit price",
+    "mk2.act.fields.title": "Add {topics_label} to {listing_n} listings",
+    "mk2.act.fields.why": "This week {foreign_n} renters wrote in a foreign language: {ask1}% asked about wifi, {ask2}% about quiet. Only {field_pct}% of listings on the market mention wifi, so a listing that states it answers a common question up front.",
+    "mk2.act.fields.btn": "Add details",
+    "mk2.act.send.title": "Send {title} ({price}M) to your clients",
+    "mk2.act.send.why": "This listing is cheaper than {cheaper_pct}% of listings for {bed_area} this week (median {week_median}M). Few renters are searching for {bed_area_with_at} on their own ({week_demand_n} posts this week), so send it to the clients you already have instead of waiting.",
+    "mk2.act.send.btn": "Choose clients",
+    "mk2.act.post.title": "State the deposit (in months) in the post",
+    "mk2.act.post.why": "Renters mentioning the deposit rose from {prev_pct}% to {pct}% this week, more than random variation.",
+    "mk2.act.post.btn": "Ready-made post",
+    "mk2.sure.budget": "{n} renters with a budget, last 90 days",
+    "mk2.sure.week": "{n} renter posts, week {week}",
+    "mk2.sure.low": "only {n} renter posts this week: thin data",
+    "mk2.card.fine": "Suggestions depend on how complete the market data is; the confidence label above shows how solid the numbers are.",
+    "mk2.mk.lead": "Week {week}: {n} things worth knowing about the Da Nang rental market.",
+    "mk2.ins.lease.title": "Renters ask most about the lease term, yet listings rarely mention it",
+    "mk2.ins.lease.why": "{ask_pct}% of renters mention the lease term, only {field_pct}% of listings do. Renters writing in a foreign language: {foreign_pct}%.",
+    "mk2.ins.gap.title": "{bed_label} homes: renters pay about {gap}M less than asking prices",
+    "mk2.ins.gap.why": "Renters looking for {bed_label} pay a median {budget_median}M; {bed_label} apartments ask {supply_median}M. Only {share_ge}% of {bed_label} renters have a budget of {supply_median}M or more.",
+    "mk2.ins.area.title": "{district}: many renters, few listings",
+    "mk2.ins.area.why": "{demand_pct}% of renters who name an area mention {district}, but {district} has only {supply_pct}% of listings.",
+    "mk2.ins.foreign.title": "Foreign renters ask about things listings rarely mention",
+    "mk2.ins.foreign.why": "{foreign_pct}% of renter posts are in a foreign language. Of those, {wifi}% ask about wifi, {quiet}% about quiet, {workspace}% about a workspace; only {field_wifi}% of listings mention wifi.",
+    "mk2.ins.trend.title": "More renters ask about {topic}",
+    "mk2.ins.trend.why": "Renters mentioning {topic} rose from {prev_pct}% to {pct}% compared with last week, more than random variation.",
+    "mk2.ins.link": "→ Task {n} for your listings",
+    "mk2.mk.sent": "Weekly edition · sent Monday morning {date}",
+    "mk2.mk.none": "Week {week}: not enough data this week to draw anything worth knowing.",
+    "mk2.mk.foot": "Source: renter posts and rental listings in Da Nang that TrueNest tracks. Renter shares are based on renter posts during the week.",
+    "mk2.lk.select": "District · Bedrooms",
+    "mk2.lk.chart.title": "Asking price vs what renters pay",
+    "mk2.lk.supply": "Median asking price",
+    "mk2.lk.demand": "Median renter budget",
+    "mk2.lk.levels": "At this price, what % of renters can afford it",
+    "mk2.lk.compare": "{bed_label}: compare districts",
+    "mk2.lk.foot": "Renters pay: the budget in renter posts over the last 90 days, shown only when at least 30 renters gave a budget.",
+    "mk2.data.fine": "Figures depend on how complete the market data is, so they may be off at times; a cell marked «few renters» doesn't have enough data to rely on.",
+    "mk2.wk.title": "Weekly figures · Week {week} vs {prev_week}",
+    "mk2.wk.demand": "Renters searching",
+    "mk2.wk.supply": "New rental listings",
+    "mk2.wk.price": "Apartment asking price (median)",
+    "mk2.wk.topics": "What renters mention",
+    "mk2.wk.budget": "Renter budget vs asking price",
+    "mk2.wk.budget.lead": "Renters looking for {bed_label} pay a median {budget_median}M; {bed_label} apartments are asking {supply_median}M.",
+    "mk2.wk.budget.demand": "Renters",
+    "mk2.wk.budget.supply": "Asking price",
+    "mk2.wk.budget.n": "{n} renters",
+    "mk2.wk.budget.few": "{n} renters · few",
+    "mk2.wk.fields": "What renters ask vs what listings mention",
+    "mk2.wk.fields.ask": "Renters mention",
+    "mk2.wk.fields.has": "Listings mention",
+    "mk2.wk.field.lease_term": "Lease term",
+    "mk2.wk.field.utilities": "Utility prices",
+    "mk2.wk.field.wifi": "Wifi",
+    "mk2.wk.field.pets": "Pets allowed",
+    "mk2.wk.areas": "Where renters search vs where listings are",
+    "mk2.wk.areas.lead": "{pct}% of renters name an area; many name more than one.",
+    "mk2.wk.areas.demand": "Renters naming this area",
+    "mk2.wk.areas.supply": "Share of listings",
+    "mk2.wk.foot": "Asking price: apartments and studios in rental listings this week. Renters: budget stated in the post, all property types.",
+    "mk2.lk.ruler.supply": "Asking {price}M",
+    "mk2.lk.ruler.demand": "Renters {price}M",
+    "mk2.lk.ruler.band": "Most listings ask {range}M",
+    "mk2.free.title": "{n} more tasks with Premium",
+    "mk2.free.body": "Premium shows every task for each listing, the weekly market bulletin and the figures.",
+    "mk2.st.empty.title": "Yesterday's numbers aren't in yet",
+    "mk2.st.empty.body": "Tasks update at 07:00. See the weekly edition while you wait.",
+    "mk2.st.empty.btn": "See the weekly edition",
+    "mk2.st.net.title": "Couldn't load the bulletin",
+    "mk2.st.net.body": "Check your connection and try again.",
+    "mk2.st.net.btn": "Try again",
+    "mk2.st.401.title": "Session expired",
+    "mk2.st.401.body": "Close the mini app and open it again from the bot to continue.",
+    "mk2.topic.lease_term": "Lease term",
+    "mk2.topic.move_in": "Move-in date",
+    "mk2.topic.ask_photos": "Photos with price",
+    "mk2.topic.kitchen": "Private kitchen",
+    "mk2.topic.near_beach": "Near the beach",
+    "mk2.topic.furnished": "Furnishing",
+    "mk2.topic.light": "Light, windows",
+    "mk2.topic.wifi": "Wifi",
+    "mk2.topic.quiet": "Quiet",
+    "mk2.topic.washer": "Washing machine",
+    "mk2.topic.balcony": "Balcony",
+    "mk2.topic.aircon": "Air conditioning",
+    "mk2.topic.pool_gym": "Pool / gym",
+    "mk2.topic.workspace": "Workspace",
+    "mk2.topic.view": "View",
+    "mk2.topic.pets": "Pets",
+    "mk2.topic.no_noise_construction": "Away from construction",
+    "mk2.topic.utilities": "Utility prices",
+    "mk2.topic.deposit": "Deposit",
+    "mk2.topic.no_mold": "No damp or mold",
+    "mk2.bed.studio": "studio",
+    "mk2.bed.1": "1-bedroom",
+    "mk2.bed.2": "2-bedroom",
+    "mk2.bed.3+": "3+ bedroom",
+}
 
-def week_label(start: str, end: str) -> str:
-    """«23–29/11» cùng tháng, «30/11–6/12» khác tháng; ngày, tháng không đệm 0."""
+
+# Mảnh ghép tiếng Anh Khanh duyệt 12/12 (nhóm 1b): quận không dấu, loại phòng, chủ đề, ngày.
+DISTRICT_EN = {
+    "Sơn Trà": "Son Tra", "Ngũ Hành Sơn": "Ngu Hanh Son", "Hải Châu": "Hai Chau", "Thanh Khê": "Thanh Khe",
+    "Cẩm Lệ": "Cam Le", "Liên Chiểu": "Lien Chieu", "Hoà Vang": "Hoa Vang", "Hội An": "Hoi An", "Tất cả": "All",
+}
+TOPIC_PHRASE_VI = {"wifi": "wifi", "quiet": "độ yên tĩnh", "lease_term": "thời hạn thuê", "deposit": "số tháng cọc"}
+TOPIC_PHRASE_EN = {"wifi": "wifi", "quiet": "quiet", "lease_term": "the lease term", "deposit": "the deposit (months)"}
+MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def is_en(lang) -> bool:
+    return lang == "en"
+
+
+def text(key: str, lang: str = "vi") -> str:
+    """Câu theo khoá; lang khác 'en' (kể cả None) trả đúng chữ Việt như trước."""
+    return MARKET_TEXT_EN[key] if is_en(lang) else MARKET_TEXT[key]
+
+
+def text_get(key: str, lang: str = "vi"):
+    """Như text() nhưng khoá lạ trả None."""
+    return (MARKET_TEXT_EN if is_en(lang) else MARKET_TEXT).get(key)
+
+
+def district_label(name, lang: str = "vi"):
+    return DISTRICT_EN.get(name, name) if is_en(lang) else name
+
+
+def bed_in_district(bed_label: str, district, lang: str = "vi") -> str:
+    """{loại phòng} {quận} (Việt) · {bed} in {district} (Anh): dùng cho {bed_area} và {bed_area_with_at}."""
+    if is_en(lang):
+        return f"{bed_label} in {district_label(district, lang)}"
+    return f"{bed_label} {district}"
+
+
+def bed_in_district_at(bed_label: str, district, lang: str = "vi") -> str:
+    if is_en(lang):
+        return f"{bed_label} in {district_label(district, lang)}"
+    return f"{bed_label} ở {district}"
+
+
+def topics_label(topics, lang: str = "vi") -> str:
+    table = TOPIC_PHRASE_EN if is_en(lang) else TOPIC_PHRASE_VI
+    return (" and " if is_en(lang) else " và ").join(table[t] for t in topics)
+
+
+def week_label(start: str, end: str, lang: str = "vi") -> str:
+    """Việt: «23–29/11» cùng tháng, «30/11–6/12» khác tháng. Anh: «23–29 Nov», «30 Nov–6 Dec»."""
     try:
         a, b = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
     except (TypeError, ValueError):
         return ""
+    if is_en(lang):
+        if (a.year, a.month) == (b.year, b.month):
+            return f"{a.day}–{b.day} {MONTHS_EN[b.month - 1]}"
+        return f"{a.day} {MONTHS_EN[a.month - 1]}–{b.day} {MONTHS_EN[b.month - 1]}"
     if (a.year, a.month) == (b.year, b.month):
         return f"{a.day}–{b.day}/{b.month}"
     return f"{a.day}/{a.month}–{b.day}/{b.month}"
 
 
-def fmt_m(value: float) -> str:
-    value = float(value)
-    return ("%g" % value).replace(".", ",")
+def day_label(day: dt.date, lang: str = "vi") -> str:
+    return f"{day.day} {MONTHS_EN[day.month - 1]}" if is_en(lang) else f"{day.day}/{day.month}"
 
 
-def fmt_n(value: int) -> str:
-    return f"{int(value):,}".replace(",", ".")
+def fmt_m(value: float, lang: str = "vi") -> str:
+    text_ = "%g" % float(value)
+    return text_ if is_en(lang) else text_.replace(".", ",")
 
 
-def fmt_pct1(value: float) -> str:
-    # Khanh 11/12 (doi lan 2, nhan thang): mot so le moi cho - 71,2% · 57,0% · 5,8% («đáng tin cậy hơn»).
-    return f"{float(value):.1f}".replace(".", ",")
+def fmt_n(value: int, lang: str = "vi") -> str:
+    grouped = f"{int(value):,}"
+    return grouped if is_en(lang) else grouped.replace(",", ".")
+
+
+def fmt_pct1(value: float, lang: str = "vi") -> str:
+    # Khanh 11/12 (doi lan 2, nhan thang): mot so le moi cho - 71,2% · 57,0% · 5,8% («đáng tin cậy hơn»); Anh: 71.2%.
+    out = f"{float(value):.1f}"
+    return out if is_en(lang) else out.replace(".", ",")
 
 
 def render_js() -> str:
     payload = json.dumps(MARKET_TEXT, ensure_ascii=False, sort_keys=True, indent=2)
-    return f"// Sinh tự động từ db/market/copy.py; không sửa tay.\nwindow.TN_MARKET_TEXT = {payload};\n"
+    payload_en = json.dumps(MARKET_TEXT_EN, ensure_ascii=False, sort_keys=True, indent=2)
+    return ("// Sinh tự động từ db/market/copy.py; không sửa tay.\n"
+            f"window.TN_MARKET_TEXT = {payload};\n"
+            f"window.TN_MARKET_TEXT_EN = {payload_en};\n")
 
 
 def _main() -> int:

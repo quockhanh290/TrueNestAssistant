@@ -80,22 +80,22 @@ def test_flag_off_queues_nothing_and_does_not_burn_the_version(db):
 
 def test_fee_change_queues_one_message_per_broker_who_agreed_an_older_fee_version(db):
     consent.accept(A, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=db)
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     rows = _rows(db, "consent_fee")
     assert [p["broker_id"] for p in rows] == [A]
     assert rows[0]["fee_version"] == broker_terms.current_version(db)
     consent.accept(A, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=db)
     assert consent.fee_notice_due(rows[0], path=db) is False          # agreed again: the queued row is skipped
-    settings.set("TRUENEST_FEE_RATE", 0.30, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
     assert sorted(p["broker_id"] for p in _rows(db, "consent_fee")) == [A, A]
 
 
 def test_fee_notice_text_uses_the_numbers(db):
     # TERMSYNC 08/12: the sentence takes a fee-terms VERSION (effective day + items), Vietnamese only
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     version = broker_terms.current_version(db)
     vi = consent.fee_notice_text(version, "vi", path=db)
-    assert vi.startswith("TrueNest cập nhật Điều khoản từ ngày ") and "phí giới thiệu khách 25% hoa hồng" in vi
+    assert vi.startswith("TrueNest cập nhật Điều khoản từ ngày ") and "phí giới thiệu khách 20% hoa hồng" in vi
     assert "Bạn bấm «Đọc và đồng ý»" in vi and "{" not in vi and "<<" not in vi
 
 
@@ -104,12 +104,12 @@ def test_fee_notice_carries_the_numbers_of_the_noticed_version_not_a_stale_cache
     changes; the notice must still say the new version's rate."""
     _old_consent(db, A)
     broker_terms.accept(A, broker_terms.CURRENT_VERSION, path=db)
-    assert broker_terms.numbers(path=db)["rate_text"] == "30%"      # this process now caches 0.3
+    assert broker_terms.numbers(path=db)["rate_text"] == "25%"      # this process now caches 0.25
     cached = dict(settings._cache)
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     settings._cache.update(cached)                                    # the "bot process" never saw the write
-    assert broker_terms.numbers(path=db)["rate_text"] == "30%"      # proves the stale cache is real
+    assert broker_terms.numbers(path=db)["rate_text"] == "25%"      # proves the stale cache is real
     payload = _rows(db, "consent_fee")[0]
     nums = broker_terms.numbers_for_version(payload["fee_version"], path=db)
-    assert nums["rate_text"] == "25%"
-    assert "25%" in consent.fee_notice_text(payload["fee_version"], "vi", broker_id=A, path=db)
+    assert nums["rate_text"] == "20%"
+    assert "20%" in consent.fee_notice_text(payload["fee_version"], "vi", broker_id=A, path=db)

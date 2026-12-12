@@ -60,6 +60,12 @@ def test_every_approved_pair_is_in_the_table_verbatim():
             expect = r["en"].replace("a home", "a listing") if (name, r["stt"]) == ("dot1b", "7") else r["en"]
             if (name, r["stt"]) == ("dot1b", "39"):
                 expect = "in Da Nang"            # Khanh 09/12: the city is «Da Nang» in English
+            if (name, r["stt"]) == ("dot1", "11"):     # MATCHFREE 7fc9dcec Khanh duyet 12/12: bo «thong bao match» khoi /goi
+                expect = ("💎 <b>Plans</b>\n\n/premium → see Premium\nPremium unlocks natural-language search, "
+                          "multiple languages and posting requests to the agent network.")
+                r["vi"] = ("💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở tìm kiếm tự nhiên, "
+                           "đa ngôn ngữ và đăng yêu cầu liên môi giới.")
+                got = have.get(r["vi"])
             if got != expect and r["vi"] not in ("Phù hợp với căn trong danh mục cho thuê",
                                                  "Chưa bấm lưu thì căn chưa vào danh mục"):
                 missing.append((name, r["stt"], r["vi"][:40]))

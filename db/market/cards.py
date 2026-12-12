@@ -1,7 +1,8 @@
 """Hàm thuần duy nhất sinh thẻ “Nên làm” cho cả app và bot."""
 from __future__ import annotations
 
-from .copy import MARKET_TEXT, fmt_m, fmt_n, fmt_pct1
+from . import copy as _copy
+from .copy import MARKET_TEXT, MARKET_TEXT_EN, fmt_m, fmt_n, fmt_pct1
 
 PARAMS = {
     "MIN_BUDGET_N": 30,
@@ -19,12 +20,17 @@ PARAMS = {
 }
 
 _BED = {"studio": "studio", "1": "1 phòng ngủ", "2": "2 phòng ngủ", "3+": "3 phòng ngủ trở lên"}
-_TOPIC = {"wifi": "wifi", "quiet": "độ yên tĩnh", "lease_term": "thời hạn thuê", "deposit": "số tháng cọc"}
+_TOPIC = _copy.TOPIC_PHRASE_VI
 _FIELD = {"wifi": "wifi", "lease_term": "contract_term"}
 
 
-def _txt(key, **values):
-    return MARKET_TEXT[key].format_map(values)
+def _txt(key, _lang="vi", **values):
+    return _copy.text(key, _lang).format_map(values)
+
+
+def _bed_label(bed, lang):
+    """Nhãn loại phòng ghép vào câu: Việt giữ bảng cũ; Anh theo mk2.bed.* (studio · 1-bedroom · 2-bedroom · 3+ bedroom)."""
+    return MARKET_TEXT_EN[f"mk2.bed.{bed}"] if lang == "en" else _BED[bed]
 
 
 def _base(kind, ids, title, why, button, sure, target, cell, nums, low=False):
@@ -32,22 +38,33 @@ def _base(kind, ids, title, why, button, sure, target, cell, nums, low=False):
             "sure": sure, "low_data": low, "target": target, "cell": cell, "nums": nums}
 
 
-def _week_label(meta):
+def _week_label(meta, lang="vi"):
     a, b = meta.get("week_start", ""), meta.get("week_end", "")
     if len(a) >= 10 and len(b) >= 10:
+        if lang == "en":
+            return _copy.week_label(a[:10], b[:10], "en")
         return f"{int(a[8:10])}/{int(a[5:7])}–{int(b[8:10])}/{int(b[5:7])}"
     return ""
 
 
-def cards(listings, market, params=None):
+def cards(listings, market, params=None, lang="vi"):
     """Sinh thẻ mà không đọc DB/giờ và không thay đổi đầu vào."""
     if not market or not listings:
         return []
+    def _m(value):
+        return fmt_m(value, lang)
+
+    def _n(value):
+        return fmt_n(value, lang)
+
+    def _p(value):
+        return fmt_pct1(value, lang)
+
     p = dict(PARAMS)
     if params:
         p.update(params)
     cells, week = market.get("cells", {}), market.get("week", {})
-    week_label = _week_label(market.get("meta", {}))
+    week_label = _week_label(market.get("meta", {}), lang)
     price, threshold, sends = [], [], []
     threshold_ids = set()
 
@@ -64,16 +81,17 @@ def cards(listings, market, params=None):
             nums = {"price": amount, "new_price": new_price, "share_old": old, "share_new": new,
                     "base_n": all_cell["demand_budget_n"], "week_median": own.get("week_supply_median"),
                     "week_n": own.get("week_supply_n", 0)}
-            bed_label, bed_area = _BED[bed], f"{_BED[bed]} {district}"
+            bed_label = _bed_label(bed, lang)
+            bed_area = _copy.bed_in_district(bed_label, district, lang)
             threshold.append(_base(
                 "threshold", [lid],
-                _txt("mk2.act.threshold.title", title=listing["title"], new_price=fmt_m(new_price), price=fmt_m(amount)),
-                _txt("mk2.act.threshold.why", new_price=fmt_m(new_price), bed_label=bed_label,
-                     share_new=fmt_pct1(new), share_old=fmt_pct1(old), price=fmt_m(amount),
-                     week_n=fmt_n(own.get("week_supply_n", 0)), bed_area=bed_area,
-                     week_median=fmt_m(own.get("week_supply_median") or 0)),
-                MARKET_TEXT["mk2.act.threshold.btn"],
-                _txt("mk2.sure.budget", n=fmt_n(all_cell["demand_budget_n"])),
+                _txt("mk2.act.threshold.title", lang, title=listing["title"], new_price=_m(new_price), price=_m(amount)),
+                _txt("mk2.act.threshold.why", lang, new_price=_m(new_price), bed_label=bed_label,
+                     share_new=_p(new), share_old=_p(old), price=_m(amount),
+                     week_n=_n(own.get("week_supply_n", 0)), bed_area=bed_area,
+                     week_median=_m(own.get("week_supply_median") or 0)),
+                _copy.text("mk2.act.threshold.btn", lang),
+                _txt("mk2.sure.budget", lang, n=_n(all_cell["demand_budget_n"])),
                 f"/listings/{lid}/edit?field=price_vnd", {"district": district, "bed": bed}, nums))
             threshold_ids.add(lid)
 
@@ -87,16 +105,16 @@ def cards(listings, market, params=None):
                     "week_le": own["week_supply_le"].get(amount), "share_all": share_all,
                     "lower_price": lower, "share_all_lower": share_all_lower}
             if nums["week_le"] is not None and share_all is not None:
-                lower_text = fmt_m(lower) if lower is not None else fmt_m(amount)
-                lower_share_text = fmt_pct1(share_all_lower) if share_all_lower is not None else fmt_pct1(share_all)
+                lower_text = _m(lower) if lower is not None else _m(amount)
+                lower_share_text = _p(share_all_lower) if share_all_lower is not None else _p(share_all)
                 price.append(_base(
                     "price", [lid],
-                    _txt("mk2.act.price.title", title=listing["title"], price=fmt_m(amount)),
-                    _txt("mk2.act.price.why", share=fmt_pct1(share), bed_label=_BED[bed], district=district,
-                         price=fmt_m(amount), week_le=fmt_pct1(nums["week_le"]), week_n=fmt_n(nums["week_n"]),
-                         share_all=fmt_pct1(share_all), lower_price=lower_text,
+                    _txt("mk2.act.price.title", lang, title=listing["title"], price=_m(amount)),
+                    _txt("mk2.act.price.why", lang, share=_p(share), bed_label=_bed_label(bed, lang), district=_copy.district_label(district, lang),
+                         price=_m(amount), week_le=_p(nums["week_le"]), week_n=_n(nums["week_n"]),
+                         share_all=_p(share_all), lower_price=lower_text,
                          share_all_lower=lower_share_text),
-                    MARKET_TEXT["mk2.act.price.btn"], _txt("mk2.sure.budget", n=fmt_n(own["demand_budget_n"])),
+                    _copy.text("mk2.act.price.btn", lang), _txt("mk2.sure.budget", lang, n=_n(own["demand_budget_n"])),
                     f"/listings/{lid}/edit?field=price_vnd", {"district": district, "bed": bed}, nums))
 
         week_le = own["week_supply_le"].get(amount)
@@ -107,15 +125,15 @@ def cards(listings, market, params=None):
             nums = {"cheaper_pct": round(cheaper, 1), "week_median": own.get("week_supply_median"),
                     "week_demand_n": demand_n}
             low = demand_n < p["LOW_N"]
-            sure = (_txt("mk2.sure.low", n=fmt_n(demand_n)) if low else
-                    _txt("mk2.sure.week", n=fmt_n(demand_n), week=week_label))
-            bed_area = f"{_BED[bed]} {district}"
+            sure = (_txt("mk2.sure.low", lang, n=_n(demand_n)) if low else
+                    _txt("mk2.sure.week", lang, n=_n(demand_n), week=week_label))
+            bed_area = _copy.bed_in_district(_bed_label(bed, lang), district, lang)
             sends.append(_base(
-                "send", [lid], _txt("mk2.act.send.title", title=listing["title"], price=fmt_m(amount)),
-                _txt("mk2.act.send.why", cheaper_pct=fmt_pct1(cheaper), bed_area=bed_area,
-                     week_median=fmt_m(own.get("week_supply_median") or 0),
-                     bed_area_with_at=f"{_BED[bed]} ở {district}", week_demand_n=fmt_n(demand_n)),
-                MARKET_TEXT["mk2.act.send.btn"], sure, f"/listings/{lid}/clients",
+                "send", [lid], _txt("mk2.act.send.title", lang, title=listing["title"], price=_m(amount)),
+                _txt("mk2.act.send.why", lang, cheaper_pct=_p(cheaper), bed_area=bed_area,
+                     week_median=_m(own.get("week_supply_median") or 0),
+                     bed_area_with_at=_copy.bed_in_district_at(_bed_label(bed, lang), district, lang), week_demand_n=_n(demand_n)),
+                _copy.text("mk2.act.send.btn", lang), sure, f"/listings/{lid}/clients",
                 {"district": district, "bed": bed}, nums, low))
 
     price.sort(key=lambda c: -next(float(x["price_m"]) for x in listings if x["id"] == c["listing_ids"][0]))
@@ -136,7 +154,7 @@ def cards(listings, market, params=None):
         topics = [x[0] for x in chosen]
         ask_pct = {x[0]: x[1] for x in chosen}
         field_pct = {x[0]: x[2] for x in chosen}
-        labels = " và ".join(_TOPIC[t] for t in topics)
+        labels = _copy.topics_label(topics, lang)
         first_field = next((field_pct[t] for t in topics if field_pct[t] is not None), 0)
         topic1 = topics[0]
         topic2 = topics[1] if len(topics) > 1 else topics[0]
@@ -144,23 +162,23 @@ def cards(listings, market, params=None):
                   "/listings?ids=" + ",".join(ids))
         nums = {"topics": topics, "ask_pct": ask_pct, "field_pct": field_pct, "foreign_n": foreign_n}
         low = foreign_n < p["LOW_N"]
-        sure = (_txt("mk2.sure.low", n=fmt_n(foreign_n)) if low else
-                _txt("mk2.sure.week", n=fmt_n(foreign_n), week=week_label))
+        sure = (_txt("mk2.sure.low", lang, n=_n(foreign_n)) if low else
+                _txt("mk2.sure.week", lang, n=_n(foreign_n), week=week_label))
         fields_cards.append(_base(
-            "fields", ids, _txt("mk2.act.fields.title", topics_label=labels, listing_n=fmt_n(len(ids))),
-            _txt("mk2.act.fields.why", foreign_n=fmt_n(foreign_n), ask1=fmt_pct1(ask_pct[topic1]),
-                 ask2=fmt_pct1(ask_pct[topic2]), field_pct=fmt_pct1(first_field)),
-            MARKET_TEXT["mk2.act.fields.btn"], sure, target, None, nums, low))
+            "fields", ids, _txt("mk2.act.fields.title", lang, topics_label=labels, listing_n=_n(len(ids))),
+            _txt("mk2.act.fields.why", lang, foreign_n=_n(foreign_n), ask1=_p(ask_pct[topic1]),
+                 ask2=_p(ask_pct[topic2]), field_pct=_p(first_field)),
+            _copy.text("mk2.act.fields.btn", lang), sure, target, None, nums, low))
 
     posts = []
     trend = (market.get("trends") or {}).get("deposit")
     if trend and trend.get("z", 0) >= p["Z_MIN"]:
         nums = {"topic": "deposit", "pct": trend["pct"], "prev_pct": trend["prev_pct"], "z": trend["z"]}
         posts.append(_base(
-            "post", [], MARKET_TEXT["mk2.act.post.title"],
-            _txt("mk2.act.post.why", prev_pct=fmt_pct1(trend["prev_pct"]), pct=fmt_pct1(trend["pct"])),
-            MARKET_TEXT["mk2.act.post.btn"],
-            _txt("mk2.sure.week", n=fmt_n(trend.get("n", 0)), week=week_label),
+            "post", [], _copy.text("mk2.act.post.title", lang),
+            _txt("mk2.act.post.why", lang, prev_pct=_p(trend["prev_pct"]), pct=_p(trend["pct"])),
+            _copy.text("mk2.act.post.btn", lang),
+            _txt("mk2.sure.week", lang, n=_n(trend.get("n", 0)), week=week_label),
             "/tools/marketing", None, nums, trend.get("n", 0) < p["LOW_N"]))
 
     result = (price + threshold + fields_cards + sends + posts)[:int(p["MAX_CARDS"])]

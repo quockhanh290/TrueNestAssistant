@@ -494,7 +494,9 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
-                (f"you pay TrueNest a fee equal to {rate} of one month's rent." if n.get("on_rent") else
+                (f"you pay TrueNest a fee equal to {rate} of one month's rent as listed on TrueNest, at least {n['floor_text']} "
+                 f"but no more than {n['max_share_text']} of the rent, and at most {n['cap_text']}. Leases under "
+                 f"{n['short_months']} months: half fee. Renewals are not charged again." if n.get("on_rent") else
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
