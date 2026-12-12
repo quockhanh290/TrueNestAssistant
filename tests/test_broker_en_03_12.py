@@ -104,7 +104,8 @@ _VW_TODAY = [
      "label_tpl": "Khách cần theo dõi", "sub_tpl": "{n} ngày chưa cập nhật", "args": {"n": 5}},
     {"kind": "stale", "label": "Tin cần làm mới", "sub": "4 căn quá 14 ngày", "target": "/listings",
      "label_tpl": "Tin cần làm mới", "sub_tpl": "{n} căn quá {days} ngày", "args": {"n": 4, "days": 14}},
-    {"kind": "fresh_soon", "label": "3 căn sắp hết ưu tiên", "sub": "", "target": "/listings/fresh", "count": 3},
+    {"kind": "fresh_soon", "label": "3 căn sắp hết ưu tiên", "sub": "", "target": "/listings/fresh", "count": 3,
+     "label_tpl": "{n} căn sắp hết ưu tiên", "args": {"n": 3}},   # như db/fresh_ui.hub_item: máy chủ thật gửi kèm mẫu
     {"kind": "missing_info", "label": "2 căn thiếu thông tin", "sub": "", "target": "/listings/1/edit?field=price",
      "label_tpl": "{n} căn thiếu thông tin", "args": {"n": 2}}]
 TODAY_ALL = dict(TODAY_MAIN, today_items=_VW_TODAY[:3], today_all=_VW_TODAY, today_kinds=_VW_TODAY, today_total=len(_VW_TODAY))
@@ -427,7 +428,8 @@ def test_english_screen_has_no_vietnamese(request, tmp_path, en_table, path, mod
     if path in SCREENS_NEW:
         # isConnected chi cho man moi: /market (tai luoi) bo ve neu phan tu goc khong "gan vao trang"; dat cho moi man se doi hanh vi man cu (12/12)
         monkeypatch.setattr(n1, "DRIVER", n1.DRIVER.replace(_OLD_FOCUS, "isConnected: true, " + _OLD_FOCUS))
-        request.applymarker(pytest.mark.xfail(strict=True, reason="EN chưa dịch, chờ Khanh duyệt 12/12"))
+        if path.startswith("/market"):   # /today, /welcome, /listings/fresh đã dịch (Khanh duyệt 12/12); bản tin thị trường còn chờ
+            request.applymarker(pytest.mark.xfail(strict=True, reason="EN chưa dịch, chờ Khanh duyệt 12/12"))
         res = render_with(tmp_path, path, mode, en_table(), _replies(**NEW_SCREEN_REPLIES[path]))
     else:
         res = render(tmp_path, path, mode, en_table())

@@ -227,17 +227,17 @@
       return UI.sec(T(g.title), '<span class="hs-gn">' + part.length + '</span>') + UI.rows(part.map(function (item) { return todayScreenRow(item, d); }));
     }).join('');
   }
-  App.route('/today', 'Việc hôm nay', function (ctx) {
+  App.route('/today', T('Việc hôm nay'), function (ctx) {
     ctx.el.innerHTML = '<div class="tn-page v3-page hs-tv"><h1 class="sr-only">' + esc(T('Việc hôm nay')) + '</h1><div data-today-all></div></div>';
     var body = ctx.el.querySelector('[data-today-all]');
-    UI.load(body, function () { return API.today(); }, todayScreen, { what: 'việc hôm nay',
+    UI.load(body, function () { return API.today(); }, todayScreen, { what: T('việc hôm nay'),
       skeleton: UI.skWrap(UI.skRows(2, 'tile') + '<div style="height:14px"></div>' + UI.skRows(2, 'tile') + '<div style="height:14px"></div>' + UI.skRows(2, 'tile')) });
     return { buttons: function () { return {}; } };
   });
   window.TrueNestV3Today = { kinds: kindsOf, slim: slimToday, rows: allRowsOf };
   function welcomeCard(d) {
     /* router.js xu ly data-open-bot: PF.openBotLink(...). */
-    return '<div class="tn-card tn-empty v3-welcome" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p>' +
+    return '<div class="tn-card tn-empty v3-welcome" role="status"><h2>' + esc(T('Chào mừng đến TrueNest')) + '</h2><p>' + esc(T('Mở chat bot để bắt đầu tài khoản môi giới.')) + '</p>' +
       '<button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
   }
 
@@ -294,21 +294,21 @@
   ];
   function welcomeBody(d) {
     var steps = STEPS.map(function (s, i) {
-      return '<div class="v3-step"><i class="v3-step__dot' + (i === 0 ? ' is-on' : '') + '" aria-hidden="true"></i><span><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></span></div>';
+      return '<div class="v3-step"><i class="v3-step__dot' + (i === 0 ? ' is-on' : '') + '" aria-hidden="true"></i><span><b>' + esc(T(s[0])) + '</b><span>' + esc(T(s[1])) + '</span></span></div>';
     }).join('');
-    return '<div class="v3-welcome-top"><span class="v3-bigicon" aria-hidden="true">' + UI.ICON.home(34) + '</span><h1 class="v3-h1 v3-center">Chào mừng đến TrueNest</h1>' +
-      '<p class="v3-lede">Gửi tin căn cho bot, app tự sắp xếp. Ba bước là xong.</p></div><div class="tn-rows v3-steps">' + steps + '</div>' +
-      '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-open-bot="' + esc(d.bot_link || '') + '">Đăng căn đầu tiên</button>' +
-      '<button type="button" class="v3-bbtn v3-bbtn--soft" data-later>Để sau</button></div>';
+    return '<div class="v3-welcome-top"><span class="v3-bigicon" aria-hidden="true">' + UI.ICON.home(34) + '</span><h1 class="v3-h1 v3-center">' + esc(T('Chào mừng đến TrueNest')) + '</h1>' +
+      '<p class="v3-lede">' + esc(T('Gửi tin căn cho bot, app tự sắp xếp. Ba bước là xong.')) + '</p></div><div class="tn-rows v3-steps">' + steps + '</div>' +
+      '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-open-bot="' + esc(d.bot_link || '') + '">' + esc(T('Đăng căn đầu tiên')) + '</button>' +
+      '<button type="button" class="v3-bbtn v3-bbtn--soft" data-later>' + esc(T('Để sau')) + '</button></div>';
   }
-  App.route('/welcome', 'Chào mừng', function (ctx) {
-    ctx.el.innerHTML = '<div class="tn-page v3-page v3-welcome-page"><h1 class="sr-only">Chào mừng</h1><div data-welcome></div></div>';
+  App.route('/welcome', T('Chào mừng'), function (ctx) {
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-welcome-page"><h1 class="sr-only">' + esc(T('Chào mừng')) + '</h1><div data-welcome></div></div>';
     var body = ctx.el.querySelector('[data-welcome]');
     UI.load(body, function () { return API.today(); }, function (d) {
       if (d && d.registered === false) return welcomeBody(d);
       App.replace('/');
       return '';
-    }, { what: 'màn chào', skeleton: UI.skWrap(UI.skCard(60) + UI.skRows(3, 'tile')) });
+    }, { what: T('màn chào'), skeleton: UI.skWrap(UI.skCard(60) + UI.skRows(3, 'tile')) });
     ctx.el.addEventListener('click', function (e) {
       if (!e.target.closest('[data-later]')) return;
       PF.haptic.tap(); PF.close();
