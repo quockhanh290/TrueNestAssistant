@@ -32,11 +32,16 @@ _PIECE_RULES = (
     (r" (\d+) phút", " {remainder} phút"),
     (r"và (\d+) căn nữa", "và {n} căn nữa"),
     (r" \(chuyển tiếp từ (.+)\)", " (chuyển tiếp từ {forward_source})"),
+    # 12/12: the fee line of the re-consent notice, filled by db.consent.fee_notice_text
+    (r"phí giới thiệu khách (\S+) một tháng tiền nhà; thời gian tính phí (\d+) ngày",
+     "phí giới thiệu khách {rate} một tháng tiền nhà; thời gian tính phí {n} ngày"),
+    (r"phí giới thiệu khách (\S+) hoa hồng; thời gian tính phí (\d+) ngày",
+     "phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày"),
 )
 _EXACT_PIECES = ("Sáng nay", "Chiều nay", "Tối nay", "Hôm qua", "Hôm nay", "Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4",
                  "Thứ 5", "Thứ 6", "Thứ 7", "Chưa gắn căn")
 _PHRASE_SLOTS = ("{left}", "{_day_part(viewing['scheduled_at'], now)}", "{fwd_note}", "{_listings(viewing)}", "%s",
-                 "{label}", "{counts}", "{lines}")
+                 "{label}", "{counts}", "{lines}", "{changes}")
 # default client name: the code writes «khách» when the name is empty (decision 09/12, dot1b section 7)
 _NO_NAME = {"khách": "(no name)"}
 _THE_CLIENT = {"khách": "the client"}

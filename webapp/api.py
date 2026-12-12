@@ -644,7 +644,7 @@ def _broker_page_module():
 
 def broker_page_report(broker_id, query=None):
     """GET /api/broker-page/report?range=... (spec 6.2). The page is always the caller's own (no broker id is read from the
-    request). Same 402 as GET /api/broker-page when s_stock is locked; no page yet -> 404 no_page."""
+    request). Same 402 as GET /api/broker-page when s_stock is locked; no page yet -> 402 no_page (L5: the screen then opens GET /api/broker-page, which creates the page)."""
     from db import listing_report as report
     locked = _broker_page_module()._locked(broker_id)
     if locked:
@@ -652,7 +652,7 @@ def broker_page_report(broker_id, query=None):
     refusal = gate.feature_refusal(broker_id, "listing_report")
     result = report.page_report(broker_id, (query or {}).get("range"), full=refusal is None)
     if result is None:
-        return {"error": "no_page"}, 404
+        return {"error": "no_page"}, 402
     result["locked"] = _tier_refusal_body(refusal) if refusal else None
     return result, 200
 
@@ -669,7 +669,7 @@ def broker_page_report_listings(broker_id, query=None):
     query = query or {}
     result = report.page_listings(broker_id, query.get("range"), query.get("sort"))
     if result is None:
-        return {"error": "no_page"}, 404
+        return {"error": "no_page"}, 402
     return result, 200
 
 

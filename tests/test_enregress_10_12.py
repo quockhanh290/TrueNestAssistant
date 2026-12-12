@@ -30,7 +30,7 @@ VI_TEXT_SHA = {
     "T-HOLD": "0e44607a1ff082e1", "T-HOLD-SHORT": "9977e1642771a4bb", "T-RECONSENT-FEE": "6496d42befe378ff",
     "T-START": "c015cc0af2bbbfd7", "T-THANKS": "8b6a27688889f719",
 }
-VI_DOC_SHA = {"tos": "5bc648ddec2f2a80", "privacy": "50a6bb639b0e59cd"}
+VI_DOC_SHA = {"tos": "fdde955a62206cda", "privacy": "50a6bb639b0e59cd"}  # tos: MATCHFREE 7fc9dcec Khanh duyet 12/12
 ODD = ("", "xx", "EN", "vi ", "fr")
 
 

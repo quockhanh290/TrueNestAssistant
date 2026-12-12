@@ -66,7 +66,7 @@ class TestPublicLanding(HTTPCase):
             conn.close()
 
     def test_every_number_follows_the_admin_page(self):
-        for key, value in (("PREMIUM_PRICE_VND", 199000), ("PERSONAL_TRIAL_DAYS", 7), ("TRUENEST_FEE_RATE", 0.25),
+        for key, value in (("PREMIUM_PRICE_VND", 199000), ("PERSONAL_TRIAL_DAYS", 7), ("TRUENEST_FEE_RATE", 0.20),
                            ("TRUENEST_FEE_WINDOW_DAYS", 60), ("DEBT_GRACE_DAYS", 5), ("LISTING_RATE_FREE_PER_HOUR", 12),
                            ("LISTING_RATE_PREMIUM_PER_HOUR", 40), ("PHOTO_DAILY_CAP", 300), ("SEND_MAX_LISTINGS", 4),
                            ("BROADCAST_DAILY_LIMIT", 2), ("BROADCAST_WEEKLY_LIMIT", 8), ("BROADCAST_COOLDOWN_HOURS", 4),
@@ -75,7 +75,7 @@ class TestPublicLanding(HTTPCase):
         status, _h, raw = self.get()
         self.assertEqual(status, 200)
         body = json.loads(raw)
-        want = {"premium_price_vnd": 199000, "trial_days": 7, "fee_rate_pct": 25.0, "fee_window_days": 60,
+        want = {"premium_price_vnd": 199000, "trial_days": 7, "fee_rate_pct": 20.0, "fee_window_days": 60,
                 "debt_grace_days": 5, "listing_rate_free_per_hour": 12, "listing_rate_premium_per_hour": 40,
                 "photo_daily_cap": 300, "send_max_listings": 4, "broadcast_daily_limit": 2,
                 "broadcast_weekly_limit": 8, "broadcast_cooldown_hours": 4, "phase": "renter_trial"}
@@ -151,10 +151,10 @@ class TestPhaseAndTerms(DBCase):
         from db import terms_sync
         _set("PHOTO_DAILY_CAP", 750)
         with patch.object(config, "ADMIN_TELEGRAM_ID", ADMIN):
-            res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=self.path)
+            res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=self.path)
         pub = landing_public.public_numbers()
         self.assertEqual(pub["photo_daily_cap"], 750)                                   # at once
-        self.assertEqual(pub["fee_rate_pct"], 30)                                       # still the old fee ...
+        self.assertEqual(pub["fee_rate_pct"], 25)                                       # still the old fee ...
         self.assertTrue(pub["terms_pending_date"], res)                                 # ... with a «Thay đổi từ» note
         html = (_build({k: v for k, v in pub.items()}) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
         self.assertIn("<!--n:photo_daily_cap-->750<!--/n-->", html)
@@ -207,7 +207,7 @@ class TestTermsPageMatchesConstant(unittest.TestCase):
 
     def test_money_numbers_are_live_and_print_the_defaults(self):
         html = (_build() / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
-        for field, printed in (("premium_price_vnd", "149.000 ₫"), ("fee_rate_pct", "30"), ("fee_window_days", "90"),
+        for field, printed in (("premium_price_vnd", "149.000 ₫"), ("fee_rate_pct", "25"), ("fee_window_days", "90"),
                                ("debt_grace_days", "7")):
             self.assertIn("<!--n:%s-->%s<!--/n-->" % (field, printed), html, field)
         self.assertIn("<!--n:premium_price_vnd:en-->149,000 ₫<!--/n-->", html)
@@ -306,12 +306,12 @@ class TestLandingBuild(unittest.TestCase):
         self.assertIn('<span data-l="vi">Nhận khách tìm thuê qua hệ thống TrueNest, phù hợp với danh mục cho thuê của bạn*</span>', free)
         self.assertLess(free.index("<h3><span data-l=\"vi\">Khách</span>"), free.index("Nhận khách tìm thuê qua hệ thống TrueNest"))
         note = re.search(r'<p data-l="vi" class="pn xs">(\* Phí .*?)</p>', free).group(1)
-        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 30% áp dụng trên hoa hồng thực nhận đối với khách "
+        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note), "* Phí 25% áp dụng trên hoa hồng thực nhận đối với khách "
                          "do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày.")
         self.assertIn("<!--n:fee_rate_pct-->", note)
         self.assertIn("<!--n:fee_window_days-->", note)
         note_en = re.search(r'<p data-l="en" class="pn xs">(\* A .*?)</p>', free).group(1)
-        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note_en), "* A 30% fee applies to your actual commission for "
+        self.assertEqual(re.sub(r"<!--/?n[^>]*-->", "", note_en), "* A 25% fee applies to your actual commission for "
                          "clients TrueNest introduced who sign within 90 days.")
         self.assertNotIn("data-when", free)
         self.assertIn("Miễn phí trọn đời. Premium khi cần nhiều hơn.", idx)
@@ -784,7 +784,7 @@ def test_fee_only_for_truenest_clients_khanh_06_12():
               "Khách anh/chị tự đưa vào hệ thống không phải khách TrueNest.",
               "«Ngày giới thiệu» là ngày đầu tiên hệ thống TrueNest chuyển liên hệ của khách cho anh/chị.",
               "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
-              "Phí giới thiệu khách (30% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "
+              "Phí giới thiệu khách (25% hoa hồng) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, "
               "ở mọi gói, kể cả Premium; khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
               "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."):
         assert s in dk, s
@@ -824,11 +824,14 @@ def test_truenest_owns_miniapp_copy_khanh_07_12():
     idx = (out / "index.html").read_text(encoding="utf-8")
     hd = (out / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
     bot = '<i class="bot-i" aria-hidden="true"></i>'
-    assert (bot + "Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với "
-            "TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn "
+    # Khanh 12/12 (huong A, popup): idx.002 mo bang TrueNest la nen tang, Daisy cho MG + Ember cho nguoi thue; idx.202 la dong nhan tren tieu de
+    assert ("TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý: Daisy cho môi giới và Ember cho người đi thuê "
+            "(Ember sắp ra mắt). " + bot + "Daisy là trợ lý AI trên Telegram giúp công việc của bạn chuyên nghiệp hơn "
             "mỗi ngày.</") in idx
-    assert (bot + "Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a "
-            "smart rental portfolio management system, Daisy makes your work more professional every day.</") in idx
+    assert ("TrueNest is a rental platform in Da Nang with two assistants: Daisy for rental agents and Ember for renters "
+            "(Ember is coming soon). " + bot + "Daisy is an AI assistant on Telegram that makes your work more professional "
+            "every day.</") in idx
+    assert "TrueNest · nền tảng cho thuê nhà tại Đà Nẵng" in idx and "TrueNest · a rental platform in Da Nang" in idx
     assert "Sắp xếp tin đăng, khớp nhu cầu khách thuê" not in idx
     assert "Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào." in hd
     assert "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install." in hd
@@ -841,14 +844,14 @@ def test_termsync_terms_page_prints_server_numbers_and_the_waiting_change_08_12(
     numbers = {"premium_price_vnd": 199000, "fee_rate_pct": 25, "fee_window_days": 60, "debt_grace_days": 10,
                "terms_effective_date": "14/12/2026", "terms_pending_date": "21/12",
                "terms_pending_changes": "phí giới thiệu khách 25% → 20% hoa hồng",
-               "terms_pending_changes_en": "client introduction fee 25% → 20% of commission"}
+               "terms_pending_changes_en": "referral fee 25% → 20% of commission"}
     html = (_build(numbers) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
     assert "<!--n:premium_price_vnd-->199.000 ₫<!--/n-->" in html and "<!--n:premium_price_vnd:en-->199,000 ₫<!--/n-->" in html
     assert "<!--n:fee_rate_pct-->25<!--/n-->% hoa hồng" in html and "<!--n:fee_window_days-->60<!--/n--> ngày" in html
     assert "Áp dụng từ ngày <!--n:terms_effective_date-->14/12/2026<!--/n-->" in html
     assert ("Thay đổi từ <!--n:terms_pending_date-->21/12<!--/n-->: <!--n:terms_pending_changes-->"
             "phí giới thiệu khách 25% → 20% hoa hồng<!--/n-->") in html
-    assert "<!--n:terms_pending_changes:en-->client introduction fee 25% → 20% of commission<!--/n-->" in html
+    assert "<!--n:terms_pending_changes:en-->referral fee 25% → 20% of commission<!--/n-->" in html
 
 
 @unittest.skipUnless(NODE, "node not installed")

@@ -4,7 +4,7 @@
  "legal_links": false,
  "premium_price_vnd": 149000,
  "trial_days": 14,
- "fee_rate_pct": 30,
+ "fee_rate_pct": 25,
  "fee_on_rent": false,
  "fee_floor_vnd": 1000000,
  "fee_cap_vnd": 30000000,

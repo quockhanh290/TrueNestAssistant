@@ -22,7 +22,7 @@ def _pilot_deal(h):
 def test_trial_truenest_deal_stores_shadow_fee_but_owes_nothing(h):
     deal = _pilot_deal(h)
     assert (deal["fee_reason"], int(deal["fee_vnd"] or 0)) == ("pilot", 0), deal
-    assert deal["fee_shadow_vnd"] == round(COMMISSION * 0.30), deal
+    assert deal["fee_shadow_vnd"] == round(COMMISSION * 0.25), deal
     assert db.unpaid_deals(OWNER) == [] and db.has_unpaid_debt(OWNER) is False
     assert gate.fee_owed_for_deal(deal) is False
 
@@ -37,14 +37,14 @@ def test_own_client_deal_has_no_shadow_fee(h):
 def test_shadow_follows_commission_edit(h):
     deal = _pilot_deal(h)
     db.update_deal(deal["id"], OWNER, OWNER, "web", commission_vnd=20_000_000)
-    assert db.get_deal(deal["id"])["fee_shadow_vnd"] == 6_000_000
+    assert db.get_deal(deal["id"])["fee_shadow_vnd"] == 5_000_000
 
 
 def test_admin_page_sees_total_broker_never_does(h):
     deal = _pilot_deal(h)
     from webapp import api_admin, api_clients_deals
     body, status = api_admin.get_settings_api(ADMIN)
-    assert status == 200 and body["pilot_fee_shadow"] == {"deals": 1, "total_vnd": 3_000_000}, body.get("pilot_fee_shadow")
+    assert status == 200 and body["pilot_fee_shadow"] == {"deals": 1, "total_vnd": 2_500_000}, body.get("pilot_fee_shadow")
     assert api_admin.get_settings_api(OWNER)[1] == 403
     for body, _s in (api_clients_deals.list_deals_api(OWNER), api_clients_deals.get_deal_api(OWNER, deal["id"])):
         text = json.dumps(body, ensure_ascii=False, default=str)

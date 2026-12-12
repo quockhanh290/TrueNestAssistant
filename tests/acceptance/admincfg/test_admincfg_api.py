@@ -59,7 +59,7 @@ def test_the_admin_gets_four_groups_with_values_and_sources(app):
     assert items["TRUENEST_FEE_RATE"]["money"] is True and items["BROADCAST_DAILY_LIMIT"]["money"] is False
     assert items["TRANSLATION_ENABLED"]["value"] is True
     assert items["TRUENEST_FEE_ENABLED"]["type"] == "bool" and items["TRUENEST_FEE_RATE"]["type"] == "float"
-    assert items["TRUENEST_FEE_RATE"]["value"] == 0.30 and "PLATFORM_FEE_RATE" not in items
+    assert items["TRUENEST_FEE_RATE"]["value"] == 0.25 and "PLATFORM_FEE_RATE" not in items
     assert isinstance(data.get("audit"), list)
 
 

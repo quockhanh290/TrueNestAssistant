@@ -822,13 +822,6 @@
     var title = [mkTitle(label), T(m.source_label_vi || '')].filter(Boolean).join(' · ');
     return '<span class="tn-mk ' + cls + '" title="' + esc(title) + '">' + I.chart(14) + '<span>' + esc(text) + '</span></span>';
   }
-  /** Dòng hoạt động: số lần gửi, lượt xem trang, lịch hẹn (từ máy chủ: db.listing_rules.listing_activity). Cả ba là 0 thì ẩn. */
-  function activityBlock(a) {
-    if (!a) return '';
-    var sent = Number(a.sent_count) || 0, views = Number(a.page_views) || 0, vw = Number(a.viewing_count) || 0;
-    if (!sent && !views && !vw) return '';
-    return '<div class="tn-card tn-activity">' + esc([T('Đã gửi {n} lần', { n: sent }), TN('{n} lượt xem trang', views), TN('{n} lịch hẹn', vw)].join(' · ')) + '</div>';
-  }
   function detailPetLabel(d) {
     var policy = String(d.pet_policy || '').toLowerCase();
     if (['allowed', 'yes', 'small_only'].indexOf(policy) >= 0) return T('Có');
@@ -871,8 +864,8 @@
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">' + esc(T('Thêm ảnh qua bot')) + '</a>' : '') +
         '<a class="tn-r" href="' + U3.href('/listings/' + id + '/post') + '" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>' + esc(T('Bài đăng')) + '</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a>' +
         '<button type="button" class="tn-r tn-r--act" data-copy-link>' + I.link(22) + '<span class="tn-r__t"><b>' + esc(T('Sao chép link')) + '</b><small>' + esc(T('Dán vào Zalo, WhatsApp')) + '</small></span></button></div>';
-      var actBlock = activityBlock(d.activity);
-      h += UI.sec(T('Hoạt động')).replace('<div class="tn-sec"', '<div data-act-sec' + (actBlock ? '' : ' hidden') + ' class="tn-sec"').replace('tn-sec', 'tn-sec tn-sec--gap') + actBlock + '<div data-bookings hidden><div data-bk></div></div>';
+      /* LISTINGREPORT L4: thẻ «Hiệu quả của căn» thay mục hoạt động cũ (pages-report.js tải số khi chi tiết đã vẽ); giữ khung data-bookings. */
+      h += '<div class="lr-slot" data-lr-slot></div><div data-bookings hidden><div data-bk></div></div>';
     }
     if (!factsDone) h += factsHtml;
     if (d.map) {
@@ -1180,13 +1173,14 @@
           var row = body.querySelector('[data-match-count]');
           if (row) row.remove();
         });
+        var lrSlot = body.querySelector('[data-lr-slot]');
+        if (lrSlot && window.TrueNestReport) window.TrueNestReport.mountCard(lrSlot, id);
         var bk = body.querySelector('[data-bk]'), bookingBlock = body.querySelector('[data-bookings]'); if (!bk || !bookingBlock) return;
         /* bk nằm trong body (đã UI.bindCalls(body)): bind lần hai làm bấm Gọi chạy hai lần. */
         API.shareBookings().then(function (r) {
           var items = (r.items || []).filter(function (b) { return b.listing_id === d.id; });
           if (!items.length) return;
           bookingBlock.hidden = false;
-          var actSec = body.querySelector('[data-act-sec]'); if (actSec) actSec.hidden = false;
           bk.innerHTML = UI.sec(T('Khách đặt xem qua link'), '<span class="tn-sec__n">' + esc(TN('{n} lượt', items.length)) + '</span>') + bookingRows({ items: items });
         }, function () { bookingBlock.hidden = true; });
       } });

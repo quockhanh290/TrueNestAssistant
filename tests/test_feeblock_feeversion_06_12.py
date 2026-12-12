@@ -2,7 +2,7 @@
 terms (article 6: "Mỗi lần thay đổi là một phiên bản mới. ... cần đồng ý phiên bản mới thì mới tiếp tục nhận khách
 TrueNest mới. Khách đang dở luồng không bị ảnh hưởng.").
 
-Choice recorded here: changing back to an earlier value (30% -> 25% -> 30%) is still a change, so it makes a NEW
+Choice recorded here: changing back to an earlier value (25% -> 20% -> 25%) is still a change, so it makes a NEW
 version (brokers agree again); a set/reset that leaves the value equal makes none.
 The file name holds "feeblock" so tests/conftest.py does not stub broker_terms.has_accepted.
 """
@@ -38,22 +38,22 @@ def _clock(monkeypatch, t):
 
 def test_rate_change_makes_a_new_version_in_the_settings_transaction(db):
     assert broker_terms.current_version(db) == broker_terms.CURRENT_VERSION
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     v1 = broker_terms.current_version(db)
     assert v1 != broker_terms.CURRENT_VERSION
     with connect(db) as conn:
         row = conn.execute("SELECT rate, window_days, audit_id FROM fee_terms_versions WHERE version=?", (v1,)).fetchone()
         audit = conn.execute("SELECT id FROM settings_audit WHERE key='TRUENEST_FEE_RATE' ORDER BY id DESC").fetchone()
-    assert (row["rate"], row["window_days"], row["audit_id"]) == (0.25, 90, audit["id"])
+    assert (row["rate"], row["window_days"], row["audit_id"]) == (0.20, 90, audit["id"])
 
 
 def test_back_to_the_old_value_is_a_new_version_and_no_change_is_none(db):
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     v1 = broker_terms.current_version(db)
-    settings.set("TRUENEST_FEE_RATE", 0.30, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
     v2 = broker_terms.current_version(db)
     assert v2 not in (v1, broker_terms.CURRENT_VERSION)
-    settings.set("TRUENEST_FEE_RATE", 0.30, actor=ADMIN, path=db)          # same value: nothing
+    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)          # same value: nothing
     assert broker_terms.current_version(db) == v2
     settings.reset("TRUENEST_FEE_WINDOW_DAYS", actor=ADMIN, path=db)       # no db row: nothing
     assert broker_terms.current_version(db) == v2
@@ -80,7 +80,7 @@ def test_old_broker_only_stops_new_truenest_clients_and_agreeing_again_reopens(d
     assert broker_terms.terms_block(OLD_B, 1_000_100.0, path=db) is False
     in_flight = 1_000_200.0
     _clock(monkeypatch, 1_000_300.0)
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     # (b) agreed to the old version: the bot is not blocked ...
     assert consent.state(OLD_B, path=db) == "ok"
     # ... only new TrueNest clients stop; a client already in flight before the change is kept
@@ -94,7 +94,7 @@ def test_old_broker_only_stops_new_truenest_clients_and_agreeing_again_reopens(d
     with connect(db) as conn:
         rows = conn.execute("SELECT fee_version, fee_rate, fee_window_days FROM broker_consent "
                             "WHERE broker_id=? AND doc='tos' ORDER BY rowid", (OLD_B,)).fetchall()
-    assert [(r["fee_rate"], r["fee_window_days"]) for r in rows] == [(0.30, 90), (0.25, 90)]
+    assert [(r["fee_rate"], r["fee_window_days"]) for r in rows] == [(0.25, 90), (0.20, 90)]
     assert rows[-1]["fee_version"] == broker_terms.current_version(db)
 
 
@@ -102,7 +102,7 @@ def test_never_agreed_broker_is_still_fully_gated(db):
     settings.set("CONSENT_GATE_ENABLED", True, actor=ADMIN, path=db)
     consent.rule_since(path=db)
     get_or_create_broker(NEW_B, path=db)
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     assert consent.state(NEW_B, path=db) == "required"
 
 
@@ -110,15 +110,15 @@ def test_terms_page_data_shows_new_rate_and_asks_again(db):
     get_or_create_broker(OLD_B, path=db)
     consent.accept(OLD_B, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=db)
     assert broker_terms.terms_payload(OLD_B, path=db)["accepted"] is True
-    settings.set("TRUENEST_FEE_RATE", 0.25, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.20, actor=ADMIN, path=db)
     data = broker_terms.terms_payload(OLD_B, path=db)
     assert data["accepted"] is False and data["version"] == broker_terms.current_version(db)
-    assert data["numbers"]["rate_text"] == "25%"
+    assert data["numbers"]["rate_text"] == "20%"
 
 
 def test_pilot_mode_still_makes_a_version(db):
     settings.set("PILOT_MODE", True, actor=ADMIN, path=db)
-    settings.set("TRUENEST_FEE_RATE", 0.2, actor=ADMIN, path=db)
+    settings.set("TRUENEST_FEE_RATE", 0.15, actor=ADMIN, path=db)
     assert broker_terms.current_version(db) != broker_terms.CURRENT_VERSION
 
 

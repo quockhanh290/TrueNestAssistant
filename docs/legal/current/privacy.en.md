@@ -43,7 +43,7 @@ for this when you send the photo.
 1. Turn agents' posts into structured listings, and translate posts.
 2. Find listings that fit clients' and renters' needs, send suggestions, remind about viewings.
 3. Connect renters with agents (under the phone-sharing rules in section 4).
-4. Log deals, calculate and reconcile the client introduction fee, check payment receipts.
+4. Log deals, calculate and reconcile the referral fee, check payment receipts.
 5. Support, answer questions, announce service changes.
 6. Keep the service safe: stop spam, fake listings and fee fraud.
 7. Aggregate statistics (not identifying anyone) to improve the service.

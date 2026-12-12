@@ -764,9 +764,9 @@ def test_q9_free_page_report_when_s_stock_is_opened_and_listing_report_locked(ap
     assert status == 403 and body["error"] == "tier_required" and body["feature"] == "listing_report"
 
 
-def test_page_without_a_row_is_404_no_page(app):
+def test_page_without_a_row_is_402_no_page(app):
     status, body, _, _ = _api(app, "/api/broker-page/report", P)
-    assert status == 404 and body == {"error": "no_page"}
+    assert status == 402 and body == {"error": "no_page"}
 
 
 def test_free_tier_does_not_compute_the_locked_numbers(world, monkeypatch):
