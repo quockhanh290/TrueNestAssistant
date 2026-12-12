@@ -1,0 +1,60 @@
+/* Phương án D–G (12/12/2026): mỗi tính năng nổi bật là MỘT màn điện thoại đầy đủ (ảnh app thật 390×844).
+   Không có mã màu: màu ở tokens.css. */
+
+/* khung máy: màn đúng tỉ lệ 390×844, ảnh phủ từ trên xuống */
+.dev{position:relative;width:var(--pw,240px);flex:none;border-radius:calc(var(--pw,240px)*.13);background:var(--phone-frame);
+  padding:calc(var(--pw,240px)*.03);box-shadow:var(--shadow-lg)}
+.dev .sc{position:relative;aspect-ratio:390/844;border-radius:calc(var(--pw,240px)*.1);overflow:hidden;background:var(--bg)}
+.dev .sc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .45s ease}
+.dev .sc img.off{opacity:0}
+.dev::after{content:"";position:absolute;z-index:2;top:calc(var(--pw,240px)*.05);left:50%;transform:translateX(-50%);width:28%;
+  height:calc(var(--pw,240px)*.062);border-radius:99px;background:var(--phone-frame)}
+.dev .sc .bar{position:absolute;inset:0 0 auto;height:calc(var(--pw,240px)*.12);background:var(--bg);z-index:1}
+.dev .sc .bar+img,.dev .sc .bar~img{top:calc(var(--pw,240px)*.12);height:calc(100% - var(--pw,240px)*.12)}
+.dev .over{position:absolute;z-index:3;width:78%;left:-14%;bottom:12%;border-radius:10px;box-shadow:var(--shadow-lg);border:3px solid var(--surface)}
+.dev .over.r{left:auto;right:-14%}
+
+/* màn chat dựng bằng HTML (minh hoạ) */
+.dev .chatsc{padding:calc(var(--pw,240px)*.15) 10px 10px;background:var(--surface-2);display:flex;flex-direction:column;justify-content:flex-end}
+.dev .chatsc .chat{font-size:calc(var(--pw,240px)*.047)}
+.dev .chatsc .bub{max-width:92%}
+.dev .sc .chead{position:absolute;inset:0 0 auto;padding:calc(var(--pw,240px)*.13) 12px 8px;background:var(--surface);display:flex;gap:8px;align-items:center;
+  font:600 calc(var(--pw,240px)*.05)/1.2 'Be Vietnam Pro',sans-serif;border-bottom:1px solid var(--line)}
+.dev .sc .chead i{width:calc(var(--pw,240px)*.11);height:calc(var(--pw,240px)*.11);border-radius:50%;background:var(--primary);flex:none}
+.dev .sc .chead small{display:block;font-weight:400;color:var(--ink-3);font-size:.8em}
+
+/* nhãn trạng thái của tính năng */
+.tag.ill{background:transparent;color:var(--ink-3);box-shadow:inset 0 0 0 1.5px var(--line)}
+.ftags{display:flex;flex-wrap:wrap;gap:6px}
+
+/* chữ của một tính năng */
+.ft .k{display:flex;align-items:center;gap:8px;font:500 12px/1.3 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.ft h3{font-size:24px;margin:8px 0 8px}
+.ft p{color:var(--ink-2)}
+.ft ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:15px;color:var(--ink-2)}
+.ft li{display:flex;gap:8px}
+.ft li .ic{width:20px;height:20px;color:var(--open);margin-top:2px}
+.ft .ftags{margin-top:12px}
+@media (min-width:744px){.ft h3{font-size:30px}}
+
+/* thanh chọn phía (môi giới / người thuê) */
+.seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--surface-2);gap:2px;user-select:none}
+.seg button,.seg a{border:0;background:transparent;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2);padding:10px 16px;border-radius:99px;cursor:pointer;text-decoration:none}
+.seg [aria-selected="true"],.seg .on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+/* hero gọn dùng chung D–G */
+.hx{padding:28px 0 8px}
+.hx h1{font-size:34px;line-height:1.08;letter-spacing:-.025em}
+.hx .lead{margin-top:12px;max-width:560px}
+.hx .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+@media (min-width:744px){.hx{padding:64px 0 16px}.hx h1{font-size:56px}}
+
+.end2{background:var(--hero-bg);color:var(--hero-fg);text-align:center}
+.end2 h2{font-size:28px}
+.end2 p{color:var(--hero-mute);margin-top:8px}
+.end2 .ctas{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:22px}
+.end2 .sub{color:var(--hero-fg);font-size:15px}
+@media (min-width:744px){.end2 h2{font-size:44px}}
+
+.dev .chatsc.in{position:absolute;inset:0}
+@media (max-width:479px){.top .lnk{display:none}}

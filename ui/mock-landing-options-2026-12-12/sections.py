@@ -6,7 +6,7 @@ phía người thuê đọc từ renter/*.py. Mỗi trang khai ID đã được 
 import html, pathlib, re
 
 ROOT = pathlib.Path(__file__).parent
-P, S = "Premium", "Sắp có"
+P, S, R = "Premium", "Sắp có", "Đang mở dần"
 
 MG = [  # (nhóm, [(id, chữ, nhãn)])
  ("Nhập căn", [
@@ -17,6 +17,8 @@ MG = [  # (nhóm, [(id, chữ, nhãn)])
   ("defaults", "Mặc định khi đăng căn (cọc, thuê tối thiểu, thú cưng) để Daisy bớt hỏi", ""),
   ("score", "Điểm chất lượng tin 0–100, chỉ ra mục còn thiếu", ""),
   ("posts", "Bài đăng soạn sẵn tiếng Việt, tiếng Anh", ""),
+  ("postshare", "Chia sẻ bài kèm ảnh lên Facebook, Zalo, WhatsApp, Telegram: ảnh tự tải lên, bài đã sao chép, chỉ cần dán", R),
+  ("namebar", "Ảnh tải về có dải tên, số điện thoại, link trang của bạn; Premium tắt được dòng TrueNest", ""),
   ("posts3", "Bài đăng thêm tiếng Trung, Hàn, Nga", P),
   ("stale", "Nhắc xác nhận căn còn trống; tin quá hạn tạm ẩn khỏi gợi ý cho khách", ""),
   ("status", "Đổi trạng thái một chạm: còn trống, đang thương lượng, đã cọc, đã thuê", ""),
@@ -69,6 +71,7 @@ MG = [  # (nhóm, [(id, chữ, nhãn)])
  ("Trang cá nhân và danh mục công khai", [
   ("mypage", "Trang môi giới cá nhân mang tên bạn, có danh sách và bản đồ", P),
   ("mypagepick", "Chọn căn ẩn, hiện, căn nổi bật trên trang cá nhân", P),
+  ("lreport", "Hiệu quả từng căn: lượt xem, liên hệ theo kênh, lịch xem, gợi ý sửa tin (đủ báo cáo với Premium)", ""),
   ("pagereport", "Hiệu quả trang: khách đến từ đâu, căn nào được xem nhiều, căn nào chưa ai mở", ""),
   ("catalog", "Căn vào danh mục cho thuê chung của TrueNest, ẩn số điện thoại và địa chỉ chi tiết", ""),
  ]),
@@ -132,10 +135,18 @@ SHOWN = {
       "r-debrief r-privacy r-who r-delete r-kept leads priority posts3 nlsearch dashpro list",
 }
 
+_DG_MG = ("fwd confirm dup score album bridge zalo postshare namebar posts posts3 today digest match matchnotice client clientpaste send sharepage "
+          "opens contacts review xpost xrecv xboard mypage mypagepick lreport pagereport booking remind outcome deal commission market dash dashpro")
+_DG_KH = "r-need r-pin r-offers r-ask r-compare r-watch r-list r-times r-prep r-rebook r-debrief r-rate r-privacy r-who r-delete"
+SHOWN.update({"dg-mg": _DG_MG, "dg-kh": _DG_KH,
+              "g": "fwd confirm postshare namebar posts clientpaste match client send sharepage opens r-list r-times r-privacy booking remind "
+                   "r-debrief lreport zalo bridge mypage today"})
+
 ESC = html.escape
 def tag(t):
     if not t: return ""
-    return f' <span class="tag {"prem" if t == P else "soon"}">{t}</span>'
+    cls = "prem" if t == P else ("roll" if t == R else "soon")
+    return f' <span class="tag {cls}">{t}</span>'
 
 def all_list(groups, shown, title, sub, data_for=""):
     shown = set(shown.split())
@@ -150,7 +161,7 @@ def all_list(groups, shown, title, sub, data_for=""):
     return (f'<section class="sec allf"{df}><div class="wrap">\n  <p class="eyebrow">Tất cả tính năng</p>\n'
             f'  <h2 class="h2" style="margin-top:8px;max-width:760px">{title}</h2>\n'
             f'  <p class="lead" style="margin-top:10px">{sub.format(n=n)}</p>\n  <div class="fgs">{"".join(out)}</div>\n'
-            f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. '
+            f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. '
             f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n</div></section>')
 
 WHY_MG = '''<section class="sec why"{df}><div class="wrap">
@@ -204,6 +215,12 @@ BLOCKS = {
  "b-hai-phia/index.html": {
    "why": WHY_MG.format(df=' data-for="mg"') + "\n" + WHY_KH.format(df=' data-for="kh"'),
    "all": all_list(MG, SHOWN["b-mg"], *T_MG, data_for="mg") + "\n" + all_list(KH, SHOWN["b-kh"], *T_KH, data_for="kh")},
+ **{f: {"why": WHY_MG.format(df="") + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
+        "all": all_list(MG, SHOWN["dg-mg"], *T_MG) + "\n" + all_list(KH, SHOWN["dg-kh"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')}
+    for f in ("d-san-khau/index.html", "e-mot-may/index.html", "f-kieu-store/index.html")},
+ "g-mot-can/index.html": {"why": WHY_MG.format(df="") + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
+   "all": all_list(MG, SHOWN["g"], "Câu chuyện mới kể một phần. Đây là phần còn lại.", "{n} tính năng nữa cho môi giới, gom theo việc.")
+          + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi" data-palette="clm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrueNest · Phương án E · Một máy</title>
+<meta name="claude:search" content="Bản mẫu landing TrueNest: một điện thoại ở giữa, chạm tên tính năng để đổi sang màn app thật tương ứng, tự chạy khi không chạm; một máy cho môi giới, một máy cho người thuê, trang ngắn.">
+<link rel="icon" href="../shared/logo.svg">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/showcase.css">
+<script src="../shared/icons.js"></script>
+<style>
+.demo{padding:24px 0 40px}
+.demo .hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.demo h2{font-size:28px}
+.box{display:grid;gap:16px;align-items:start}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 6px;scroll-snap-type:x mandatory;scroll-padding:0 20px}
+.chips::-webkit-scrollbar{display:none}
+.chip{position:relative;overflow:hidden;flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:var(--surface);color:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);border-radius:99px;padding:10px 14px;
+  font:600 14px/1 'Be Vietnam Pro',sans-serif;user-select:none;text-align:left}
+.chip .ic{width:18px;height:18px}
+.chip[aria-selected="true"]{background:var(--primary);color:var(--on-primary);box-shadow:none}
+.chip .pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--on-primary);opacity:.6}
+.chip .sub{display:none}
+.mid{display:flex;justify-content:center;order:3}
+.mid .dev{--pw:min(60vw,280px)}
+.info{order:2;min-height:150px}
+.info .ft ul{display:none}
+.info .ft h3{font-size:21px;margin:4px 0}
+.info .ft{display:none}
+.info .ft.on{display:block;animation:fin .35s ease}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cnt{font-size:13px;color:var(--ink-3);margin-top:12px}
+@media (min-width:900px){
+  .demo{padding:56px 0 80px}.demo h2{font-size:44px}
+  .box{grid-template-columns:300px 330px 1fr;gap:40px;align-items:center}
+  .mid{order:0}.info{order:0}.info .ft ul{display:grid}.info .ft h3{font-size:30px}
+  .chips{flex-direction:column;overflow:visible;margin:0;padding:0;gap:4px}
+  .chip{border-radius:14px;padding:12px 14px;box-shadow:none;background:transparent;width:100%}
+  .chip:hover{background:var(--surface-2)}
+  .mid .dev{--pw:300px}
+  .info{min-height:0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a><span class="sp"></span>
+  <a class="lnk" href="#mg">Môi giới</a><a class="lnk" href="#kh">Người thuê</a><a class="btn btn-p btn-sm" href="#cta">Dùng thử</a>
+</div></header>
+<section class="hx"><div class="wrap"><p class="eyebrow">TrueNest · Đà Nẵng</p><h1>Bấm thử. Đây là app thật.</h1><p class="lead">Một chiếc điện thoại, 12 màn cho môi giới, 6 màn cho người thuê. Chạm tên tính năng để xem màn đó, hoặc để yên cho máy tự chạy.</p></div></section>
+<section class="demo" id="mg"><div class="wrap"><div class="hd"><div><p class="eyebrow">Cho môi giới · Daisy</p><h2 style="margin-top:6px">Daisy làm phần việc lặp lại</h2></div></div><div class="box" data-demo data-auto><div class="chips" role="tablist"><button class="chip" role="tab" aria-selected="true" data-i="0"><svg class="ic"><use href="#i-fwd"/></svg>Nhập căn<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="1"><svg class="ic"><use href="#i-swap"/></svg>Cầu Zalo · WhatsApp<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="2"><svg class="ic"><use href="#i-send"/></svg>Đăng bài<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="3"><svg class="ic"><use href="#i-sun"/></svg>Mỗi sáng<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="4"><svg class="ic"><use href="#i-match"/></svg>Khách mới<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="5"><svg class="ic"><use href="#i-globe"/></svg>Gửi khách<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="6"><svg class="ic"><use href="#i-net"/></svg>Liên môi giới<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="7"><svg class="ic"><use href="#i-home"/></svg>Trang cá nhân<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="8"><svg class="ic"><use href="#i-eye"/></svg>Hiệu quả căn<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="9"><svg class="ic"><use href="#i-cal"/></svg>Lịch xem<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="10"><svg class="ic"><use href="#i-trend"/></svg>Thị trường<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="11"><svg class="ic"><use href="#i-chart"/></svg>Số liệu<span class="pg"></span></button></div><div class="mid"><div class="dev " data-i="0"><div class="sc chatsc"><div class="chead"><i></i><div>Daisy<small>trợ lý môi giới · TrueNest</small></div></div><div class="chat"><div class="bub me"><div class="fw">Chuyển tiếp từ Zalo · Chủ nhà Sông Hàn</div>Cho thuê 3PN Sông Hàn Residence, 28tr/th, full nội thất, view sông, tầng 24, trống ngay. LH 09xx…<div class="fw" style="margin-top:4px">+ 7 ảnh</div></div><div class="bub bot"><div class="who">Daisy</div>Em đọc được căn này:<div class="kv"><b>Loại</b><span>Căn hộ 3PN · 2WC</span><b>Khu</b><span>An Hải, Sơn Trà</span><b>Giá</b><span class="num">28tr/tháng</span><b>Trống</b><span>ngay</span><b>Ảnh</b><span>7 ảnh</span></div><div class="bt"><span>Đúng rồi</span><span>Sửa</span></div></div></div></div></div><div class="dev " data-i="1" hidden><div class="sc"><img src="../shared/img/app/bridges.webp" alt="Lưu tin ngay trong Zalo" loading="lazy"></div></div><div class="dev " data-i="2" hidden><div class="sc"><img src="../shared/img/app/post.webp" alt="Đăng Facebook, Zalo kèm ảnh trong 2 chạm" loading="lazy"></div><img class="over" src="../shared/img/app/namebar-kem.webp" alt="Ảnh căn có dải tên môi giới" loading="lazy"></div><div class="dev " data-i="3" hidden><div class="sc"><img src="../shared/img/app/hub.webp" alt="Mở app là biết việc hôm nay" loading="lazy"></div></div><div class="dev " data-i="4" hidden><div class="sc"><img src="../shared/img/match.webp" alt="Thêm khách là có căn hợp" loading="lazy"></div></div><div class="dev " data-i="5" hidden><div class="sc"><img src="../shared/img/shareen.webp" alt="Một link, đúng ngôn ngữ của khách" loading="lazy"></div></div><div class="dev " data-i="6" hidden><div class="sc"><img src="../shared/img/xboard.webp" alt="Thiếu căn? Hỏi cả mạng môi giới" loading="lazy"></div></div><div class="dev " data-i="7" hidden><div class="sc"><img src="../shared/img/app/mpage.webp" alt="Trang môi giới mang tên bạn" loading="lazy"></div></div><div class="dev " data-i="8" hidden><div class="sc"><img src="../shared/img/app/lreport.webp" alt="Biết căn nào được xem, căn nào nguội" loading="lazy"></div></div><div class="dev " data-i="9" hidden><div class="sc"><img src="../shared/img/pending.webp" alt="Khách đặt lịch, bạn chỉ xác nhận" loading="lazy"></div></div><div class="dev " data-i="10" hidden><div class="sc"><img src="../shared/img/app/market-todo.webp" alt="Bản tin giá thuê mỗi tuần" loading="lazy"></div></div><div class="dev " data-i="11" hidden><div class="sc"><img src="../shared/img/app/dash.webp" alt="Dashboard hôm nay, 7 và 30 ngày" loading="lazy"></div></div></div><div class="info"><div class="ft on" data-i="0"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-fwd"/></svg>Nhập căn</p><h3>Chuyển tiếp bài là có thẻ căn</h3><p>Chuyển tiếp hoặc dán bài từ nhóm Zalo, Telegram. Daisy đọc giá, vị trí, số phòng, ảnh và chỉ hỏi phần còn thiếu.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Không gõ lại từng ô</li><li><svg class="ic"><use href="#i-tick"/></svg>Báo ngay nếu căn đã có trong danh mục</li><li><svg class="ic"><use href="#i-tick"/></svg>Điểm chất lượng tin chỉ ra mục còn thiếu</li></ul><div class="ftags"><span class="tag ill">Màn minh hoạ</span></div></div><div class="ft" data-i="1"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-swap"/></svg>Cầu Zalo · WhatsApp</p><h3>Lưu tin ngay trong Zalo</h3><p>Liên kết Zalo một lần bằng mã. Từ đó chuyển tiếp bài ngay trong Zalo hoặc WhatsApp, gõ LUU để lưu, BO để bỏ.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Không phải mở app khác để nhập căn</li><li><svg class="ic"><use href="#i-tick"/></svg>Bài chuyển tiếp tự về Daisy để đăng căn</li></ul></div><div class="ft" data-i="2"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-send"/></svg>Đăng bài</p><h3>Đăng Facebook, Zalo kèm ảnh trong 2 chạm</h3><p>Daisy soạn sẵn bài theo kênh và ngôn ngữ. Chạm Chia sẻ: ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Ảnh tải về có dải tên, số điện thoại và link trang của bạn</li><li><svg class="ic"><use href="#i-tick"/></svg>Bài tiếng Việt, tiếng Anh; thêm Trung, Hàn, Nga với Premium</li></ul><div class="ftags"><span class="tag roll">Đang mở dần theo tài khoản</span></div></div><div class="ft" data-i="3"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-sun"/></svg>Mỗi sáng</p><h3>Mở app là biết việc hôm nay</h3><p>Trang chính gom lịch xem, yêu cầu chờ chốt và khách đang cần căn. Chạm một ô là vào thẳng việc đó.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Tối đa 3 ô việc, phần còn lại ở «Xem tất cả»</li><li><svg class="ic"><use href="#i-tick"/></svg>Bản tin việc buổi sáng, trưa, tối trong Telegram</li></ul></div><div class="ft" data-i="4"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-match"/></svg>Khách mới</p><h3>Thêm khách là có căn hợp</h3><p>Dán tin nhắn nhu cầu của khách. Daisy lọc danh mục của bạn và nói rõ vì sao từng căn hợp.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Có căn mới hợp, Daisy báo khách nào đang chờ</li><li><svg class="ic"><use href="#i-tick"/></svg>Miễn phí, không giới hạn</li></ul></div><div class="ft" data-i="5"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-globe"/></svg>Gửi khách</p><h3>Một link, đúng ngôn ngữ của khách</h3><p>Chọn tối đa 5 căn. Khách mở trang tiếng Việt, Anh, Hàn, Trung hoặc Nga, có so sánh, bản đồ và đặt lịch xem.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Trang có tên, số điện thoại, Zalo của bạn</li><li><svg class="ic"><use href="#i-tick"/></svg>Biết khách đã mở link và bấm liên hệ</li></ul></div><div class="ft" data-i="6"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-net"/></svg>Liên môi giới</p><h3>Thiếu căn? Hỏi cả mạng môi giới</h3><p>Đăng nhu cầu của khách mà không lộ tên, số điện thoại. Môi giới khác đề xuất căn; hai bên xác nhận rồi mới mở liên hệ.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Miễn phí đăng 3 yêu cầu, nhận không giới hạn</li><li><svg class="ic"><use href="#i-tick"/></svg>Premium đăng không giới hạn</li></ul></div><div class="ft" data-i="7"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-home"/></svg>Trang cá nhân</p><h3>Trang môi giới mang tên bạn</h3><p>Một link có danh mục căn, bộ lọc và bản đồ. Khách tự lưu căn, so sánh và đặt lịch xem với bạn.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Chọn căn nổi bật, ẩn căn không muốn hiện</li><li><svg class="ic"><use href="#i-tick"/></svg>Đặt link vào bio Facebook, Zalo</li></ul><div class="ftags"><span class="tag prem">Premium</span></div></div><div class="ft" data-i="8"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-eye"/></svg>Hiệu quả căn</p><h3>Biết căn nào được xem, căn nào nguội</h3><p>Mỗi căn có lượt xem, liên hệ theo kênh, lịch xem và gợi ý sửa tin. Trang cá nhân cho biết khách đến từ Zalo hay Facebook.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Gợi ý cụ thể: đổi ảnh bìa, ghi rõ giá, gửi qua kênh hiệu quả</li><li><svg class="ic"><use href="#i-tick"/></svg>Miễn phí xem lượt gửi, lượt xem, liên hệ</li></ul><div class="ftags"><span class="tag">Đủ báo cáo: Premium</span></div></div><div class="ft" data-i="9"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-cal"/></svg>Lịch xem</p><h3>Khách đặt lịch, bạn chỉ xác nhận</h3><p>Khách chọn giờ ngay trên trang. Daisy nhắc trước giờ xem và chép sẵn tin báo giờ để gửi khách.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Ghi kết quả từng căn sau buổi xem</li><li><svg class="ic"><use href="#i-tick"/></svg>Ghi giao dịch và hoa hồng theo tháng</li></ul></div><div class="ft" data-i="10"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-trend"/></svg>Thị trường</p><h3>Bản tin giá thuê mỗi tuần</h3><p>Giá chào và mức khách chịu trả theo quận, số phòng; kèm việc nên làm cho đúng các căn của bạn.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Biết căn nào đang chào cao hơn mức khách trả</li><li><svg class="ic"><use href="#i-tick"/></svg>Số liệu từ tin TrueNest theo dõi tại Đà Nẵng</li></ul><div class="ftags"><span class="tag prem">Premium</span></div></div><div class="ft" data-i="11"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-chart"/></svg>Số liệu</p><h3>Dashboard hôm nay, 7 và 30 ngày</h3><p>Căn đang đăng, khách mới, lịch xem, hoa hồng đã chốt và trạng thái danh mục trong một màn.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Thống kê theo tháng với Premium</li></ul></div><p class="cnt mono"><span data-n>1</span> / 12 · chạm tên tính năng để đổi màn</p></div></div></div></section>
+<!-- gen:why -->
+<section class="sec why"><div class="wrap">
+  <p class="eyebrow">Vì sao môi giới dùng TrueNest</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Bớt việc tay, trông chuyên nghiệp hơn, có thêm khách. Không đổi thói quen.</h2>
+  <div class="whys">
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">0</b><h3>Không cài thêm ứng dụng</h3><p>Daisy chạy trong Telegram. Tin chủ nhà gửi qua Zalo, WhatsApp vẫn chuyển tiếp như bạn đang làm.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-clock"/></svg></span><b class="k num">≤ 2</b><h3>Bớt việc lặp lại</h3><p>Daisy nhập tin, nhớ khách, gợi ý căn hợp, nhắc lịch xem. Mọi việc thường làm cách trang chính tối đa 2 chạm.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Chuyên nghiệp trong mắt khách</h3><p>Gửi khách một trang giới thiệu căn đúng ngôn ngữ của họ, mang tên, số điện thoại và Zalo của bạn.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-users"/></svg></span><b class="k num">+</b><h3>Thêm nguồn khách</h3><p>Nhận người thuê tìm qua TrueNest và yêu cầu từ môi giới khác. Khách bạn tự tìm không bao giờ tính phí.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu không tốn gì</h3><p>Gói Miễn phí trọn đời, không giới hạn số tin. Liên hệ của khách luôn được giữ kín khi qua tay môi giới khác.</p></div>
+  </div>
+  <div class="cmp">
+    <div class="ch"><span></span><span>Zalo, nhóm, sổ tay</span><span>Với TrueNest</span></div>
+    <div class="cr"><b>Nhập tin</b><span>Chép tay, lưu ảnh vào album</span><span>Chuyển tiếp, Daisy tự đọc</span></div>
+    <div class="cr"><b>Nhớ khách</b><span>Trong đầu, trong sổ</span><span>Hồ sơ khách, báo khi có căn hợp</span></div>
+    <div class="cr"><b>Gửi khách</b><span>Ảnh lẻ, tự dịch</span><span>Một trang, 5 ngôn ngữ</span></div>
+    <div class="cr"><b>Hẹn xem</b><span>Nhắn qua lại</span><span>Khách tự chọn, bạn xác nhận</span></div>
+    <div class="cr"><b>Tin cũ</b><span>Khách hỏi căn đã thuê</span><span>Nhắc xác nhận, tự ẩn tin quá hạn</span></div>
+    <div class="cr"><b>Hiệu quả</b><span>Không biết khách đã xem chưa</span><span>Lượt mở link, bấm liên hệ</span></div>
+  </div>
+</div></section>
+<section class="sec why alt"><div class="wrap">
+  <p class="eyebrow">Vì sao tìm nhà qua TrueNest</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Ít phải nhắn lại, ít căn ảo, ít cuộc gọi làm phiền. Và miễn phí.</h2>
+  <div class="whys">
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Nói nhu cầu một lần</h3><p>Ember gửi tới những môi giới có căn hợp, không phải kể lại cho từng người.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-check"/></svg></span><b class="k num">Thật</b><h3>Căn được xác nhận còn trống</h3><p>Tin quá hạn tạm ẩn; căn đổi giá hay đã cho thuê, Ember báo ngay.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">Kín</b><h3>Số của bạn được giữ kín</h3><p>Môi giới chỉ thấy số điện thoại khi xác nhận giờ xem bạn đã đặt.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Đúng ngôn ngữ của bạn</h3><p>Việt, Anh, Nga, Trung, Hàn, từ lúc nói nhu cầu tới trang căn.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-heart"/></svg></span><b class="k num">0 đ</b><h3>Miễn phí cho người thuê</h3><p>TrueNest không thu phí người thuê và không phải một bên trong hợp đồng thuê.</p></div>
+  </div>
+  <div class="cmp">
+    <div class="ch"><span></span><span>Tự tìm qua nhóm</span><span>Qua TrueNest</span></div>
+    <div class="cr"><b>Nhu cầu</b><span>Kể lại cho từng người</span><span>Nói một lần</span></div>
+    <div class="cr"><b>Tin</b><span>Không biết còn trống không</span><span>Được xác nhận, báo khi đổi</span></div>
+    <div class="cr"><b>Số điện thoại</b><span>Đăng lên nhóm là bị gọi</span><span>Chỉ đi khi bạn đặt lịch</span></div>
+    <div class="cr"><b>So sánh</b><span>Lục lại tin nhắn</span><span>Một bảng</span></div>
+    <div class="cr"><b>Hẹn xem</b><span>Hẹn với từng người</span><span>Một danh sách, một buổi</span></div>
+    <div class="cr"><b>Ngôn ngữ</b><span>Tự dịch</span><span>5 ngôn ngữ</span></div>
+  </div>
+</div></section>
+<!-- /gen:why -->
+<section class="demo" id="kh"><div class="wrap"><div class="hd"><div><p class="eyebrow">Cho người thuê · Ember (sắp mở)</p><h2 style="margin-top:6px">Tìm nhà gọn trong một cuộc chat</h2></div></div><div class="box" data-demo data-auto><div class="chips" role="tablist"><button class="chip" role="tab" aria-selected="true" data-i="0"><svg class="ic"><use href="#i-chat"/></svg>Nói nhu cầu<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="1"><svg class="ic"><use href="#i-star"/></svg>Nhận đề xuất<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="2"><svg class="ic"><use href="#i-cols"/></svg>So sánh<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="3"><svg class="ic"><use href="#i-cal"/></svg>Đi xem<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="4"><svg class="ic"><use href="#i-note"/></svg>Sau buổi xem<span class="pg"></span></button><button class="chip" role="tab" aria-selected="false" data-i="5"><svg class="ic"><use href="#i-lock"/></svg>Riêng tư<span class="pg"></span></button></div><div class="mid"><div class="dev " data-i="0"><div class="sc"><img src="../shared/img/r-request.webp" alt="Nói nhu cầu một lần" loading="lazy"></div></div><div class="dev " data-i="1" hidden><div class="sc"><img src="../shared/img/r-offers.webp" alt="Nhiều môi giới đề xuất, xếp theo mức khớp" loading="lazy"></div></div><div class="dev " data-i="2" hidden><div class="sc"><img src="../shared/img/r-compare.webp" alt="So giá, cọc, diện tích cạnh nhau" loading="lazy"></div></div><div class="dev " data-i="3" hidden><div class="sc"><img src="../shared/img/r-sched.webp" alt="Một buổi xem cho cả danh sách" loading="lazy"></div></div><div class="dev " data-i="4" hidden><div class="sc"><img src="../shared/img/r-debrief.webp" alt="Ghi cảm nhận, biết nên hỏi gì trước khi cọc" loading="lazy"></div></div><div class="dev " data-i="5" hidden><div class="sc"><img src="../shared/img/r-me.webp" alt="Số của bạn chỉ tới môi giới đã nhận lịch" loading="lazy"></div></div></div><div class="info"><div class="ft on" data-i="0"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-chat"/></svg>Nói nhu cầu</p><h3>Nói nhu cầu một lần</h3><p>Viết như nhắn tin, bằng tiếng Việt, Anh, Nga, Trung hoặc Hàn; ghim nơi muốn ở trên bản đồ.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Không phải gọi từng môi giới kể lại</li></ul></div><div class="ft" data-i="1"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-star"/></svg>Nhận đề xuất</p><h3>Nhiều môi giới đề xuất, xếp theo mức khớp</h3><p>Căn từ nhiều môi giới về một chỗ, căn khớp nhu cầu nhất lên đầu.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Hỏi thêm về căn bằng câu gợi ý</li></ul></div><div class="ft" data-i="2"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-cols"/></svg>So sánh</p><h3>So giá, cọc, diện tích cạnh nhau</h3><p>Bảng so sánh các căn đã lưu, không phải lục lại ảnh chụp màn hình.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Được báo khi căn đã lưu đổi giá hoặc đã cho thuê</li></ul></div><div class="ft" data-i="3"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-cal"/></svg>Đi xem</p><h3>Một buổi xem cho cả danh sách</h3><p>Chọn giờ rảnh một lần, môi giới chốt giờ cụ thể. Nhắc tối hôm trước kèm việc nên chuẩn bị.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Đổi lịch, chọn lại khung giờ khi kế hoạch thay đổi</li></ul></div><div class="ft" data-i="4"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-note"/></svg>Sau buổi xem</p><h3>Ghi cảm nhận, biết nên hỏi gì trước khi cọc</h3><p>Đánh giá từng căn sau buổi xem và nhận câu nên hỏi chủ nhà trước khi đặt cọc.</p><ul><li><svg class="ic"><use href="#i-tick"/></svg>Đánh giá môi giới, điểm công khai được gộp ẩn danh</li></ul></div><div class="ft" data-i="5"><p class="k"><svg class="ic" style="width:16px;height:16px"><use href="#i-lock"/></svg>Riêng tư</p><h3>Số của bạn chỉ tới môi giới đã nhận lịch</h3><p>Số điện thoại chỉ tới môi giới khi họ xác nhận giờ xem. Mục Riêng tư liệt kê ai đã nhận số; xoá hồ sơ lúc nào cũng được.</p></div><p class="cnt mono"><span data-n>1</span> / 6 · chạm tên tính năng để đổi màn</p></div></div></div></section>
+<!-- gen:all -->
+<section class="sec allf"><div class="wrap">
+  <p class="eyebrow">Tất cả tính năng</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Những việc Daisy còn làm, chưa kể ở trên.</h2>
+  <p class="lead" style="margin-top:10px">24 tính năng nữa cho môi giới, gom theo việc.</p>
+  <div class="fgs"><details class="fg" open><summary>Nhập căn <b class="num">7</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Mặc định khi đăng căn (cọc, thuê tối thiểu, thú cưng) để Daisy bớt hỏi</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Nhắc xác nhận căn còn trống; tin quá hạn tạm ẩn khỏi gợi ý cho khách</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Đổi trạng thái một chạm: còn trống, đang thương lượng, đã cọc, đã thuê</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Sửa giá, ảnh, thông tin của tin đã lưu</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Nhập căn bằng form trong mini app</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Danh mục căn lọc theo còn trống, sắp trống, đã thuê</span></li></ul></details><details class="fg" open><summary>Cầu Zalo, WhatsApp và nhóm Telegram <b class="num">2</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Thêm Daisy vào nhóm môi giới: tin đăng nhóm tự về danh mục người đăng, Daisy không nói trong nhóm</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Mời môi giới khác dùng TrueNest và xem tiến độ mời</span></li></ul></details><details class="fg" open><summary>Khách <b class="num">3</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Tìm căn tương tự cho khách chưa rõ nhu cầu</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Nhắc theo dõi khách gấp, khách không đến, khách lâu chưa liên lạc</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Tìm căn bằng câu nói thường <span class="tag prem">Premium</span></span></li></ul></details><details class="fg" open><summary>Gửi căn cho khách <b class="num">3</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>«Căn đã gửi»: mở lại, sao chép hoặc hủy trang; mỗi trang hiệu lực 30 ngày</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Mẫu tin nhắn có sẵn và mẫu tự soạn <span class="tag prem">Premium</span></span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Gõ @Daisy trong mọi cuộc chat để gửi căn <span class="tag soon">Sắp có</span></span></li></ul></details><details class="fg" open><summary>Lịch xem và chốt <b class="num">2</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Tạo lịch xem tay trên dải 7 ngày, lưới 30 phút</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Nhắc ghi giao dịch khi khách báo đã cọc mà chưa ghi</span></li></ul></details><details class="fg" open><summary>Liên môi giới và nguồn khách <b class="num">2</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Nhận khách tìm thuê qua hệ thống TrueNest, hợp với danh mục của bạn*</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Ưu tiên nhận khách từ hệ thống TrueNest <span class="tag prem">Premium</span></span></li></ul></details><details class="fg" open><summary>Trang cá nhân và danh mục công khai <b class="num">1</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Căn vào danh mục cho thuê chung của TrueNest, ẩn số điện thoại và địa chỉ chi tiết</span></li></ul></details><details class="fg" open><summary>Số liệu và thông báo <b class="num">1</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Bật, tắt từng loại thông báo; đặt giờ yên lặng</span></li></ul></details><details class="fg" open><summary>Cài đặt và hỗ trợ <b class="num">3</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>4 bộ màu, 4 kiểu danh sách; sáng, tối theo Telegram</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Hồ sơ, tên hiển thị, cách xưng hô</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Trợ giúp trong app; gửi câu hỏi hoặc báo lỗi cho TrueNest</span></li></ul></details></div>
+  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. * Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>
+</div></section>
+<section class="sec allf" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Tất cả tính năng</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Ember còn giúp bạn những việc này.</h2>
+  <p class="lead" style="margin-top:10px">4 tính năng nữa cho người thuê.</p>
+  <div class="fgs"><details class="fg" open><summary>Nói nhu cầu <b class="num">1</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Sửa nhu cầu trong app, thấy rõ số lượt sửa còn lại và hạn của yêu cầu</span></li></ul></details><details class="fg" open><summary>Chọn căn <b class="num">2</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Xem danh mục cho thuê công khai và xin xem căn</span></li><li><svg class="ic"><use href="#i-tick"/></svg><span>Lưu căn từ trang của môi giới, đặt lịch ngay trên trang</span></li></ul></details><details class="fg" open><summary>Sau buổi xem <b class="num">1</b></summary><ul><li><svg class="ic"><use href="#i-tick"/></svg><span>Giữ căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm</span></li></ul></details></div>
+  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. * Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>
+</div></section>
+<!-- /gen:all -->
+<section class="sec" id="gia" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Gói dành cho môi giới</p><h2 class="h2" style="margin:8px 0 20px">Bắt đầu miễn phí</h2>
+  <div class="plans">
+    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý nguồn nhà và khách hằng ngày.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Không giới hạn số tin quản lý; tối đa 500 ảnh mỗi ngày, 5 căn mỗi lần gửi</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Thêm căn bằng chuyển tiếp hoặc dán bài từ Telegram, Zalo, WhatsApp</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Hồ sơ khách và gợi ý căn hợp với từng khách</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang giới thiệu căn theo ngôn ngữ của khách, có so sánh, bản đồ, đặt lịch</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lịch xem, nhắc trước giờ, ghi giao dịch và hoa hồng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Nhận khách tìm thuê qua hệ thống TrueNest*</li>
+      </ul></div>
+    <div class="plan hl"><h3>Premium <span class="tag prem">Thử 14 ngày</span></h3><p class="pr num">149.000 đ</p><p class="muted">mỗi 30 ngày, trả trước, không tự gia hạn.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Toàn bộ gói Miễn phí, và:</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách từ hệ thống TrueNest</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn, báo cáo hiệu quả căn và trang</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn tin thêm tiếng Trung, Hàn, Nga; mẫu tin nhắn</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Tìm kiếm bằng câu nói thường</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Dashboard thống kê và bản tin thị trường</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>30 tin mới mỗi giờ; đăng yêu cầu liên môi giới không giới hạn</li>
+      </ul></div>
+  </div>
+  <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ với khách do TrueNest giới thiệu và chốt hợp đồng trong 90 ngày. Số và câu này đọc từ máy chủ như landing hiện tại.</p>
+</div></section>
+<section class="sec faq" style="padding-top:0"><div class="wrap" style="max-width:760px">
+  <h2 class="h2" style="margin-bottom:12px">Câu hỏi thường gặp</h2>
+  <details open><summary>Có cần cài thêm ứng dụng không?</summary><p>Không. Môi giới chỉ cần tài khoản Telegram; tin từ Zalo, WhatsApp vẫn chuyển tiếp được.</p></details>
+  <details><summary>Khách tôi tự tìm có bị tính phí không?</summary><p>Không. Phí giới thiệu chỉ áp dụng cho khách giao dịch với bạn thông qua hệ thống TrueNest.</p></details>
+  <details><summary>Người thuê có phải trả tiền không?</summary><p>Không. Ember miễn phí cho người thuê.</p></details>
+  <details><summary>Ai dùng được lúc này?</summary><p>Daisy đang mở cho môi giới được mời tham gia thử nghiệm. Ember cho người thuê sắp ra mắt.</p></details>
+</div></section>
+<section class="sec end2" id="cta"><div class="wrap">
+  <h2>Mọi việc cho thuê, gọn trong một cuộc chat.</h2><p>Hiện dành cho môi giới được mời tham gia thử nghiệm.</p>
+  <div class="ctas"><a class="btn btn-w" href="#"><svg class="ic"><use href="#i-send"/></svg>Chat với Daisy trên Telegram</a>
+  <a class="sub" href="#kh">Bạn đang tìm nhà? Ember sắp mở cho người thuê →</a></div>
+</div></section>
+<footer class="foot"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a>
+  <p>Nền tảng cho thuê nhà tại Đà Nẵng · <a href="#">Điều khoản</a> · <a href="#">Hỏi đáp</a></p>
+  <p class="note">Ảnh màn hình chụp 12/12/2026 từ mini app v3 với dữ liệu demo (tên, số điện thoại bịa). Màn chat Daisy là minh hoạ dựng bằng HTML.</p>
+</div></footer>
+<div class="mock-badge">MẪU E · 12/12</div>
+<script>
+document.querySelectorAll('[data-demo]').forEach(function(b){
+  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid .dev'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
+  var cur=0, t0=0, user=false, DUR=6000, raf, visible=false;
+  function show(i,fromUser){cur=i;t0=performance.now();if(fromUser)user=true;
+    chips.forEach(function(c,k){c.setAttribute('aria-selected',k===i);c.querySelector('.pg').style.width='0'});
+    devs.forEach(function(d,k){d.hidden=k!==i});infos.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=i+1;
+    if(fromUser)chips[i].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}
+  chips.forEach(function(c,k){c.addEventListener('click',function(){show(k,true)})});
+  new IntersectionObserver(function(es){visible=es[0].isIntersecting;t0=performance.now()},{threshold:.4}).observe(b);
+  var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR;
+      chips[cur].querySelector('.pg').style.width=Math.min(p,1)*100+'%';
+      if(p>=1){var nx=(cur+1)%chips.length;show(nx);chips[nx].parentNode.scrollTo({left:chips[nx].offsetLeft-chips[0].offsetLeft,behavior:'smooth'});}}
+    raf=requestAnimationFrame(tick);}
+  raf=requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

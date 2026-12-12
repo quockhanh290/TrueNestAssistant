@@ -55,3 +55,32 @@ Không dùng số đo thời gian tiết kiệm (phút/giờ) vì repo chưa có
 
 ## Ảnh (`shots/`)
 `00-so-sanh-khung-dau.jpg`, `00-so-sanh-toi.jpg`: khung đầu 390px của cả 5 trang cạnh nhau (sáng / tối). Mỗi trang có `-390-khungdau.png` (ảnh độ phân giải x2), `-390-toi.png`, `-390-ca-trang.jpg` (cả trang), `-1440-khungdau.png`.
+
+## Lượt 3 (12/12): D, E, F, G — mỗi tính năng nổi bật là một màn điện thoại đầy đủ
+Khanh 12/12: «Mỗi highlight 1 màn điện thoại, nhưng có cách nào làm hợp lí hơn», «Làm thêm 3-4 phương án khác»,
+ảnh «Chụp từ app v3 chạy demo». Bốn trang sinh bằng `build_dg.py` (một bộ dữ liệu tính năng `MG` 12 màn + `KH` 6 màn),
+rồi `sections.py` điền «Vì sao» + «Tất cả tính năng». Khung máy mới `.dev` ở `shared/showcase.css` (màn đúng tỉ lệ 390×844).
+
+| | Cách bày | Dài ở 390px | Dài ở 1440px | Hợp với |
+|---|---|---|---|---|
+| D · Sân khấu | Điện thoại dính trên đầu màn hình; cuộn chữ thì màn đổi theo | ≈ 17.200 | ≈ 18.700 | Người cuộn đọc hết |
+| **E · Một máy (đề xuất)** | Một máy, chạm tên tính năng để đổi màn, tự chạy 6 giây/màn khi không chạm | ≈ 9.200 | ≈ 7.300 | 12 màn trong khoảng một màn hình; ngắn nhất |
+| F · Kiểu App Store | Băng khung vuốt ngang, tiêu đề lớn + một màn, chấm vị trí + nút nhóm | ≈ 9.300 | ≈ 7.500 | Quen mắt, xem nhanh |
+| G · Một căn, năm ngày | 9 chương theo căn Sông Hàn + khách Ivan (tiếng Nga), xen kẽ hai phía | ≈ 17.000 | ≈ 15.600 | Kể chuyện, chứng minh các tính năng nối với nhau |
+
+Phần sau phần trưng bày (Vì sao, Tất cả tính năng, Gói, Hỏi đáp) chiếm ≈ 7.000px ở 390px trong mọi phương án; muốn ngắn hơn nữa
+thì gập các nhóm «Tất cả tính năng» hoặc bỏ bảng so sánh.
+
+**Tính năng mới đưa lên nổi bật** (lượt trước chưa có): Đăng Facebook/Zalo kèm ảnh 2 chạm (FBSHARE, nhãn «Đang mở dần theo tài
+khoản» vì còn sau công tắc `POSTSHARE_BROKERS`), ảnh có dải tên môi giới (NAMEBAR), cầu Zalo/WhatsApp, hiệu quả từng căn
+(LISTINGREPORT, nhãn «Đủ báo cáo: Premium» theo đặc tả mục 5), trang cá nhân /m/ (Premium), bản tin thị trường (Premium),
+liên môi giới (màn bảng đề xuất). Ba dòng mới cũng vào danh sách «Tất cả tính năng» của A, B, C: `postshare`, `namebar`, `lreport`.
+
+**Ảnh app chụp 12/12** (`shared/img/app/`): webapp chạy dev trên DB `scripts/dev/seed_demo.py`, thêm lượt mở link/trang mẫu
+(`funnel.record_open`, `broker_page.record_page_open`, `broker_contacts.log_click`) và bài đăng mẫu để màn Hiệu quả căn, Bài đăng
+có số; bật `POSTSHARE_BROKERS=all` trong DB tạm. Ảnh dải tên vẽ bằng chính `webapp/photo_namebar.render`. Ba ảnh bản tin thị trường
+chép từ `ui/market-bulletin-code-2026-12-11/` (ảnh code thật). Ảnh G (`g-*.webp`) cùng khách Ivan Petrov + căn Sông Hàn.
+Màn Ember (người thuê) vẫn là ảnh cũ từ landing, khác bộ dữ liệu: ở G có nhãn «Màn Ember, dữ liệu mẫu khác».
+
+Còn mở thêm: Bản tin thị trường có câu chữ trong app ghi «CHƯA duyệt» (đặc tả 11/12); FBSHARE mới thử thật trên iPhone,
+Android có thể chỉ chép chữ + tải ảnh. Chưa nên hứa hai mục này trên landing thật trước khi bật cho mọi tài khoản.
