@@ -272,6 +272,7 @@ def mark_notification_sent(nid, path=None):
 # (the broker blocked the bot, the chat is gone, the text is refused). Logic only: no telegram import here,
 # the error classes are recognised by name along their MRO.
 OUTBOX_MAX_ATTEMPTS = 5
+NOT_STARTED_PARK_UNTIL = 253402300799.0  # 9999-12-31; interaction clears it explicitly
 _PERMANENT_ERROR_NAMES = frozenset({"Forbidden", "BadRequest", "ChatMigrated", "InvalidToken"})
 _TRANSIENT_ERROR_NAMES = frozenset({"RetryAfter", "TimedOut", "NetworkError", "ConnectionError", "TimeoutError",
                                     "OperationalError"})
@@ -283,6 +284,10 @@ def classify_send_error(exc):
     """'transient' (try again later) or 'permanent' (drop and log). Unknown errors stay permanent: that is
     what the outbox did for every error before, and a code bug does not heal by repeating it."""
     names = {cls.__name__ for cls in type(exc).__mro__}
+    if "Forbidden" in names:
+        from . import outbox_block
+        if outbox_block.is_not_started_error(exc):
+            return "transient"
     if names & _PERMANENT_ERROR_NAMES:
         return "permanent"
     if names & _TRANSIENT_ERROR_NAMES:
@@ -308,6 +313,19 @@ def retry_outbox_row(n, exc=None, path=None, now=None):
     """Put a claimed row back for a later poll (sent_at NULL, not_before pushed out, attempt counted in the
     payload). False when the cap is spent: the caller then drops the row and logs it."""
     payload = dict(n.get("payload") or {})
+    if exc is not None:
+        from . import outbox_block
+        if outbox_block.is_not_started_error(exc):
+            broker_id = outbox_block.target_broker(payload)
+            if broker_id:
+                outbox_block.mark_not_started(broker_id, str(exc), path)
+                payload["_parked"] = "bot_not_started"
+                with closing(connect(path)) as conn:
+                    conn.execute(
+                        "UPDATE outbox_notifications SET sent_at=NULL, not_before=?, payload=? WHERE id=?",
+                        (NOT_STARTED_PARK_UNTIL, json.dumps(payload, ensure_ascii=False), n["id"]))
+                    conn.commit()
+                return True
     attempts = int(payload.get("_attempts") or 0) + 1
     if attempts >= OUTBOX_MAX_ATTEMPTS:
         return False

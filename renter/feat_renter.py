@@ -2171,6 +2171,14 @@ async def apologize_for_late_update(update, context):
         await context.bot.send_message(chat.id, text.get("late_reply_apology", _lang(update)))
 
 
+async def release_not_started(update, context):
+    """Any private renter interaction proves the new bot may initiate future sends."""
+    user = getattr(update, "effective_user", None)
+    if user is not None and not getattr(user, "is_bot", False) and _private(update):
+        from renter import renter_notify
+        renter_notify.release_not_started(user.id)
+
+
 async def on_error(update, context):
     """PRODFIX 19/11 viec 2: application-wide error handler of the renter bot (same shape as bot.py on_error of
     the broker bot): full traceback to the log, one short apology in the renter's language, private chat only."""
@@ -2218,6 +2226,7 @@ def build_application(token):
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
     from core import group_guard  # GROUPGUARD 29/11: the renter bot answers private chats only
+    app.add_handler(TypeHandler(Update, release_not_started), group=-5)
     group_guard.register(app)
     from core import renter_gate  # RENTERGATE 05/12: renters outside the trial read «sắp mở» (group -4)
     renter_gate.install(app)

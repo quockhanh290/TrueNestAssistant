@@ -154,7 +154,7 @@ async def send_first_block_notices(ctx):
             log.warning("first-block notice to %s failed (%s): %s", broker_id,
                         "handled" if forbidden else "retry in 1h", exc)
             try:
-                broker_terms.mark_first_block_failed(broker_id, forbidden)
+                broker_terms.mark_first_block_failed(broker_id, forbidden, error=exc)
             except Exception as exc2:
                 log.warning("first-block attempt not recorded for %s: %s", broker_id, exc2)
 

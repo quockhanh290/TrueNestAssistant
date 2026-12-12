@@ -636,7 +636,10 @@ def first_block_due(path=None, now=None):
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}
+        from . import outbox_block
         for broker_id in sorted(owing | inside):
+            if outbox_block.is_not_started(broker_id, path):
+                continue
             count = fee_overdue(broker_id, now=now, path=path)["count"]
             row = conn.execute("SELECT active, notified_at, attempt_at FROM feeblock_debt_state WHERE broker_id=?",
                                (broker_id,)).fetchone()
@@ -665,12 +668,16 @@ def mark_first_block_sent(broker_id, now=None, path=None):
         conn.commit()
 
 
-def mark_first_block_failed(broker_id, forbidden, now=None, path=None):
+def mark_first_block_failed(broker_id, forbidden, now=None, path=None, error=None):
     """Record a failed sentence-2 send. Forbidden (the broker blocked the bot, nobody can reach him): the notice counts
     as handled for this debt period. Any other error is transient: retried after FIRST_BLOCK_RETRY_SECONDS."""
     now = _now() if now is None else now
+    from . import outbox_block
+    not_started = error is not None and outbox_block.is_not_started_error(error)
+    if not_started:
+        outbox_block.mark_not_started(broker_id, str(error), path)
     with _state_conn(path) as conn:
-        if forbidden:
+        if forbidden and not not_started:
             conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
                          (now, now, broker_id))
         else:
