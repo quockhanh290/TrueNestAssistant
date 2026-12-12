@@ -596,9 +596,9 @@ TRY = [
   "Dán cho Ivan, báo đã gửi."),
  ([("bot", EN_MSG, None), SENT], LINK, "mg",
   "Sang phía Ivan: mở link."),
- (("app/h-en.webp", [0.327, 0.934, 0.632, 0.055]), None, "kh",
+ (("app/h-en-fit.webp", [0.327, 0.9306, 0.632, 0.0577]), None, "kh",
   "Trang căn bằng tiếng Anh."),
- (("app/h-book.webp", [0.077, 0.6185, 0.442, 0.0474]), None, "kh",
+ (("app/h-book-fit.webp", [0.077, 0.650, 0.442, 0.0498]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
  ([SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
@@ -661,7 +661,7 @@ H_CSS = """
 .tr .steps li{display:flex;gap:8px;align-items:baseline}
 .tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
 .try{display:grid;justify-items:center;gap:12px}
-.try{--pw:min(60vw,250px)}
+.try{--pw:min(84vw,320px,calc((100svh - 150px)*.462));--u:calc((var(--pw) - 12px)/100)}
 .try .dev .zw>img,.try .dev .zw>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
 .try .dev .zw>.on{opacity:1;pointer-events:auto}
 /* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», máy nghiêng, tin/nút cần chạm bật ra khỏi máy */
@@ -686,7 +686,7 @@ H_CSS = """
 .try.dim .tgw [data-next]{animation-play-state:running!important}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
 .pop{position:absolute;z-index:8;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
-  transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .25s ease .6s;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
+  transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .25s ease .6s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
 .sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land 1.05s cubic-bezier(.25,.8,.3,1) both;animation-delay:calc(var(--k)*300ms)}
@@ -713,26 +713,44 @@ H_CSS = """
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0}
 .tgw[data-next]{cursor:pointer}
-.tgw .tap{position:absolute;z-index:3;left:50%;top:calc(var(--pw)*.34);transform:translateX(-50%);white-space:nowrap;font:600 calc(var(--pw)*.042)/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
-.tgc{position:absolute;inset:0;background:var(--surface-2);font-size:calc(var(--pw)*.036);line-height:1.38}
-.tgh{position:absolute;z-index:2;inset:0 0 auto;padding:calc(var(--pw)*.13) 12px 7px;background:var(--surface);display:flex;gap:8px;align-items:center;
-  font:600 calc(var(--pw)*.048)/1.2 'Be Vietnam Pro',sans-serif;border-bottom:1px solid var(--line)}
-.tgh i{width:calc(var(--pw)*.1);height:calc(var(--pw)*.1);border-radius:50%;background:var(--primary);flex:none}
-.tgh small{display:block;font-weight:400;color:var(--ink-3);font-size:.78em}
-.tgs{position:absolute;inset:calc(var(--pw)*.27) 0 0;padding:0 8px calc(var(--pw)*.07);display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden}
-.tm{max-width:90%;padding:6px 9px;border-radius:13px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);overflow-wrap:anywhere;flex:none}
-.tm.bot{align-self:flex-start;border-bottom-left-radius:4px}
-.tm.me{align-self:flex-end;background:var(--chip-bg,var(--surface));border-bottom-right-radius:4px}
-.tm .fw{font-size:.86em;color:var(--signal);font-weight:600;margin-bottom:4px}
-.tm .ph{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:8px;overflow:hidden;margin-bottom:5px;position:relative}
+/* chat kiểu Telegram, cùng số đo với khung máy ở landing hiện tại (đơn vị --u = 1% bề rộng màn) */
+.tgw .tap{position:absolute;z-index:3;left:50%;top:calc(var(--u)*19);transform:translateX(-50%);white-space:nowrap;font:600 calc(var(--u)*3.7)/1 'Be Vietnam Pro',sans-serif;padding:calc(var(--u)*2.4) calc(var(--u)*3.6);border-radius:99px;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
+.tgw .tap{display:none}
+@media (prefers-reduced-motion:reduce){.tgw .tap{display:block}}
+.tgc{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif}
+.tgh{flex:none;height:calc(var(--u)*14.4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*3.6);
+  font:600 calc(var(--u)*4)/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
+.tgh i{width:calc(var(--u)*9.7);height:calc(var(--u)*9.7);border-radius:50%;background:var(--primary);color:var(--on-primary);flex:none;display:grid;place-items:center;font:700 calc(var(--u)*4.1)/1 'Be Vietnam Pro',sans-serif;font-style:normal}
+.tgh small{display:block;font-weight:400;color:var(--ink-2);font-size:calc(var(--u)*3.2)}
+.tgs{flex:1;min-height:0;padding:calc(var(--u)*2) calc(var(--u)*2.6);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*1.3);overflow:hidden}
+.tgm{flex:none;height:calc(var(--u)*13.8);background:var(--surface);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 calc(var(--u)*3.6);font-size:calc(var(--u)*3.8);color:var(--ink-3)}
+.tm{max-width:88%;padding:calc(var(--u)*1.8) calc(var(--u)*2.6) calc(var(--u)*1.1);border-radius:calc(var(--u)*3.9);border:1px solid var(--line);background:var(--surface);color:var(--ink);overflow-wrap:anywhere;flex:none}
+.tm .tt{display:block;text-align:right;font-style:normal;font-size:calc(var(--u)*2.8);margin-top:calc(var(--u)*.3);color:var(--ink-3)}
+.tm.bot{align-self:flex-start;border-bottom-left-radius:calc(var(--u)*1)}
+.tm.me{align-self:flex-end;background:var(--primary);color:var(--on-primary);border-color:var(--primary);border-bottom-right-radius:calc(var(--u)*1)}
+.tm.me .tt{color:var(--on-primary)}
+.tm .fw{font-size:calc(var(--u)*3.2);color:var(--on-primary);border-left:calc(var(--u)*.8) solid var(--on-primary);padding-left:calc(var(--u)*1.8);margin-bottom:calc(var(--u)*1.3);line-height:1.3}
+.tm .ph{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:calc(var(--u)*2.6);overflow:hidden;margin-bottom:calc(var(--u)*1.3);position:relative}
 .tgc .tm .ph img{position:static;inset:auto;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;opacity:1}
 .tm .ph span{position:absolute;right:6px;bottom:5px;font-size:.85em;color:var(--white);font-weight:600}
 .tm a[data-next]{color:var(--link);text-decoration:underline;cursor:pointer;border-radius:4px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
-.kb{display:flex;flex-direction:column;gap:3px;max-width:90%;width:90%;flex:none}
-.kr{display:flex;gap:3px}
-.kr span{flex:1;text-align:center;padding:5px 4px;border-radius:9px;background:var(--surface);color:var(--ink);font-weight:600;font-size:.92em;
-  box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb{display:flex;flex-direction:column;gap:calc(var(--u)*.8);max-width:88%;width:88%;flex:none}
+.kr{display:flex;gap:calc(var(--u)*.8)}
+.kr span{flex:1;min-width:0;text-align:center;padding:calc(var(--u)*1.8) calc(var(--u)*1);border-radius:calc(var(--u)*2.3);background:var(--surface-2);color:var(--ink);border:1px solid var(--line);
+  font:500 calc(var(--u)*3.45)/1.2 'Be Vietnam Pro',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr span[data-next]{cursor:pointer;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite;position:relative;z-index:1}
+/* khung máy giống landing hiện tại: viền mực mỏng, bo 30px, tỉ lệ 600/1298, thanh trạng thái 9:41 có đảo */
+.try .dev{width:var(--pw);aspect-ratio:600/1298;padding:0;border:6px solid var(--phone-frame);border-radius:30px;background:var(--bg);box-sizing:border-box}
+.try .dev::after{display:none}
+.try .dev .sc{position:absolute;inset:0;aspect-ratio:auto;border-radius:24px}
+.sbar{position:absolute;z-index:3;left:0;right:0;top:0;height:calc(var(--u)*10.5);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:calc(var(--u)*1.6) calc(var(--u)*8) 0;transition:background .35s}
+.try.app .sbar{background:var(--bg)}
+.sbar b{font:600 calc(var(--u)*4)/1 'Be Vietnam Pro',sans-serif;letter-spacing:.01em}
+.sbar:before{content:'';position:absolute;left:50%;top:calc(var(--u)*2.4);width:calc(var(--u)*25);height:calc(var(--u)*6.6);margin-left:calc(var(--u)*-12.5);border-radius:99px;background:var(--phone-frame)}
+.sbar span{display:flex;align-items:center;gap:calc(var(--u)*1.8)}
+.sbar svg{display:block;height:calc(var(--u)*3.1);width:auto}
+.try .zw{top:calc(var(--u)*10.5)}
+.try .dev .zw>img{object-fit:cover;object-position:top}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
 @keyframes hot{0%{box-shadow:0 0 0 2px var(--signal)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 2px var(--signal)}}
 @media (prefers-reduced-motion:reduce){.hot{animation:none}}
@@ -755,7 +773,7 @@ H_CSS = """
   .wall{height:560px;--pw:260px;--x1:-.913;--x2:-1.673;--y1:44px;--y2:110px;--s1:.904;--s2:.808}
   .tr{padding:72px 0 40px}
   .tr .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
-  .try{--pw:300px}
+  .try{--pw:min(320px,calc((100svh - 150px)*.462))}
 }
 /* phần trưng bày kiểu E, có nhóm */
 .chips .grp{flex:none;display:flex;flex-direction:column;gap:6px}
@@ -780,8 +798,9 @@ def tg_chat(msgs, hot, seen=()):
         side, text = m[0], m[1]
         nw = "" if (side, text) in seen else " nw"
         if side == "me":
-            out.append('<div class="tm me' + nw + '"><div class="fw">%s</div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
-                       '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s</div>' % (E(m[2]), E(text)))
+            src = m[2].replace("Chuyển tiếp từ ", "")
+            out.append('<div class="tm me' + nw + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
+                       '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
             continue
         body = text.replace("\n", "<br>")
         if hot == LINK and LINK in body:
@@ -792,15 +811,24 @@ def tg_chat(msgs, hot, seen=()):
             kb = '<div class="kb' + nw + '">' + "".join('<div class="kr">' + "".join(
                 ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
                 for b in r) + "</div>" for r in rows) + "</div>"
-        out.append('<div class="tm bot%s"><div>%s</div></div>%s' % (nw, body, kb))
-    return '<div class="tgc"><div class="tgh"><i></i><div>Daisy<small>bot</small></div></div><div class="tgs">%s</div></div>' % "".join(out)
+        out.append('<div class="tm bot%s"><div>%s</div><i class="tt">09:41</i></div>%s' % (nw, body, kb))
+    return ('<div class="tgc"><div class="tgh"><i>D</i><div>Daisy · Trợ lý ảo TrueNest<small>bot</small></div></div><div class="tgs">%s</div>'
+            '<div class="tgm">Message</div></div>' % "".join(out))
 
 
 # các khối trong ảnh màn mini app (px trên ảnh 780 rộng): x0 y0 x1 y1 bo-góc; khối có bo góc là card, rơi kèm bóng
-BLOCKS = {"app/h-en.webp": "0 0 780 150 0; 0 165 780 230 0; 32 247 748 786 40; 0 800 780 975 0; 32 992 748 1160 32; 32 1185 748 1320 32;"
-                           "32 1345 748 1556 32/32/0/0; 0 1556 780 1688 0",
-          "app/h-book.webp": "0 0 780 150 0; 0 165 780 230 0; 0 245 780 432 0; 32 455 748 788 40; 32 812 748 1420 40/40/0/0;"
-                             "32 1420 748 1688 0"}
+BLOCKS = {"app/h-en-fit.webp": "0 0 780 150 0; 0 165 780 230 0; 32 247 748 786 40; 0 800 780 975 0; 32 992 748 1160 32; 32 1185 748 1320 32;"
+                               "32 1345 748 1474 32/32/0/0; 0 1474 780 1606 0",
+          "app/h-book-fit.webp": "0 0 780 150 0; 0 165 780 230 0; 0 245 780 432 0; 32 455 748 788 40; 32 812 748 1420 40/40/0/0;"
+                                 "32 1420 748 1606 0"}
+
+
+# thanh trạng thái giống khung máy ở landing hiện tại (giờ, sóng, wifi, pin, đảo)
+SBAR = ('<div class="sbar"><b>9:41</b><span><svg viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/>'
+        '<rect x="4.7" y="5.5" width="3" height="6.5" rx=".8"/><rect x="9.4" y="3" width="3" height="9" rx=".8"/><rect x="14" y="0" width="3" height="12" rx=".8"/></svg>'
+        '<svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.2 4.3a9.6 9.6 0 0 1 13.6 0M3.6 6.9a6.2 6.2 0 0 1 8.8 0M6 9.4a2.8 2.8 0 0 1 4 0"/></svg>'
+        '<svg viewBox="0 0 27 12" fill="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3.3" fill="none" stroke="currentColor" opacity=".4"/>'
+        '<rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.2 4v4c.9-.3 1.6-1.1 1.6-2s-.7-1.7-1.6-2z" opacity=".45"/></svg></span></div>')
 
 
 def h_try():
@@ -822,7 +850,7 @@ def h_try():
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
     done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Từ tin Zalo tới lịch xem đã chốt.</div>')
-    return ('<div class="try" data-try><div class="dev scope-light"><div class="sc"><div class="zw">%s%s</div><i class="rip"></i></div>%s</div>%s'
+    return ('<div class="try" data-try><div class="dev scope-light"><div class="sc">' + SBAR + '<div class="zw">%s%s</div><i class="rip"></i></div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), done, caps, dots, len(TRY))
 
@@ -860,18 +888,18 @@ H_JS = """
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,DW*1.4/geo.w,DH*.82/h),cy=geo.y+h/2,lo=h*S/2-10,hi=DH-h*S/2+10,
+   var S=Math.min(maxS,DW*1.4/geo.w,t.offsetWidth*.9/geo.w,DH*.82/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
    pop.classList.add('on');t.classList.add('dim');
-   pop.style.transform='translate3d('+tx+'px,'+ty+'px,90px) scale('+S+')';}
+   pop.style.transform='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';}
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
      p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),o=loc(h);
    el.className='pim';el.style.width=w+'px';el.style.height=(h.offsetHeight+2*p)+'px';
-   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+sc.offsetWidth+'px;height:'+sc.offsetHeight+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
+   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zw.offsetWidth+'px;height:'+(zw.offsetWidth/780*(img.naturalHeight||1606))+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
    lift([el],null,maxS,{raw:1,w:w,x:o.x-p,y:o.y-p});}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
-   var o=loc(sc),W=sc.offsetWidth,H=sc.offsetHeight,f=W/780,src=img.getAttribute('src'),made=[];
+   var o=loc(zw),W=zw.offsetWidth,f=W/780,H=(img.naturalHeight||1606)*f,src=img.getAttribute('src'),made=[];
    img.classList.add('bld');
    bl.forEach(function(b,j){var v=b.trim().split(/ +/),x0=v[0]*f,y0=v[1]*f,x1=v[2]*f,y1=v[3]*f,r=(v[4]||'0').split('/').map(function(n){return n*f+'px'}).join(' '),
        d=document.createElement('div');d.className='sl'+(v[4]&&v[4]!=='0'?' cd':'');
@@ -896,14 +924,14 @@ H_JS = """
        // tin mới tới thì bật ra, đọc xong tự vào lại màn hình
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
        var pg=g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
-       if(pg&&!reduce){lift(pg,null,1.3);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
+       if(pg&&!reduce){lift(pg,null,1.1);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
      if(!await wait(350,k))return;
-     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.3)}
-     else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.4:1.22);}
-   } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.7)}
+     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.08)}
+     else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1);}
+   } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
- function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+ function show(i){cur=i;t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
  function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
