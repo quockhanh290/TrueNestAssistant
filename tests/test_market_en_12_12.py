@@ -206,3 +206,22 @@ def test_pages_market_js_picks_table_by_ui_lang_and_keeps_vi_literals():
                "renters gave a budget", "Asking", "Most", "Renters pay", "few renters", "Last week: ", "This week",
                "the bulletin"):
         assert "'" + en in text or en + "'" in text or en + " " in text, en
+
+
+def test_weekly_table_listing_count_singular_and_plural():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("không có node")
+    path = os.path.join(os.path.dirname(HERE), "webapp", "static", "v3", "pages-market.js")
+    src = open(path, encoding="utf-8").read()
+    fn = re.search(r"function listingsText\(n\) \{.*?\}\n", src).group(0)
+    num = re.search(r"function number\(value\) \{.*?\n  \}\n", src, re.S).group(0)
+    code = ("var UI={lang:function(){return LANG;}};var EN;" + num + fn +
+            "var out=[];['vi','en'].forEach(function(l){EN=l==='en';[1,0,2,1234].forEach(function(n){out.push(listingsText(n));});});"
+            "console.log(JSON.stringify(out));")
+    res = subprocess.run([node, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    got = json.loads(res.stdout)
+    assert got[:4] == ["1 tin", "0 tin", "2 tin", "1.234 tin"]
+    assert got[4:] == ["1 listing", "0 listings", "2 listings", "1,234 listings"]

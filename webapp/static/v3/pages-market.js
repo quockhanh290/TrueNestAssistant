@@ -22,6 +22,8 @@
     Object.keys(values || {}).forEach(function (name) { text = text.split('{' + name + '}').join(values[name]); });
     return text;
   }
+  /* Khanh duyệt 12/12: «{n} listings», 1 thì «1 listing»; Việt giữ «{n} tin». */
+  function listingsText(n) { return EN ? (Number(n) === 1 ? '1 listing' : number(n) + ' listings') : number(n) + ' tin'; }
   function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
   function bedName(bed) { return cap(copy('mk2.bed.' + bed)); }
   function pctBar(value) {
@@ -210,7 +212,7 @@
       '<div class="mk3-section">' + esc(copy('mk2.wk.price')) + '</div><div class="mk3-card mk3-table"><table><thead><tr><th></th><th>' + esc(L('Tuần này', 'This week')) + '</th><th>' + esc(L('Tuần trước', 'Last week')) + '</th><th></th></tr></thead><tbody>' +
       BED_ORDER.filter(function (bed) { return apt[bed]; }).map(function (bed) {
         var row = apt[bed];
-        return '<tr><td>' + esc(bedName(bed)) + '</td><td>' + arrowMark(row.arrow) + money(row.this) + '</td><td>' + money(row.prev) + '</td><td>' + (EN ? '' : number(row.n) + ' tin') + '</td></tr>';
+        return '<tr><td>' + esc(bedName(bed)) + '</td><td>' + arrowMark(row.arrow) + money(row.this) + '</td><td>' + money(row.prev) + '</td><td>' + listingsText(row.n) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       topicsBlock(weekly.topics) + budgetBlock(weekly.budget) + fieldsBlock(weekly.fields) + areasBlock(weekly.areas) +
       (weekly.foot ? '<p class="mk3-foot">' + esc(weekly.foot) + '</p>' : '');
