@@ -699,6 +699,8 @@ H_CSS = """
 @keyframes landc{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:none}}
 .try .dev .zw>img.bld{opacity:0}
 .tgw .ghost{visibility:hidden}
+.tgw .was{transition:opacity .35s ease,transform .35s ease}.tgw .was.out{opacity:0;transform:scale(.97)}
+.tm.ed .tt{font-style:italic}
 .pop [data-next],.pop .tap,.pop .pim,.pop a{cursor:pointer}
 .pop>.tm,.pop>.kb,.pop>.kr{width:100%;max-width:none;align-self:stretch;margin:0;box-shadow:var(--shadow-lg)}
 .pop .tm .ph img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
@@ -714,7 +716,7 @@ H_CSS = """
 .rip.go{animation:rip .55s ease-out}
 @keyframes rip{from{opacity:.45;transform:scale(.2)}to{opacity:0;transform:scale(2.4)}}
 @media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:none}.dimv{display:none}.pop{display:none}
-  .tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}}
+  .tgw .was{display:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0}
 .tgw[data-next]{cursor:pointer}
@@ -799,27 +801,35 @@ H_CSS = """
 """
 
 
-def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest")):
+def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), was=None):
+    """was: {vị trí: tin cũ} — tin bot sửa tại chỗ (edit_message_text): tin cũ hiện trước, mờ đi, tin mới thay đúng chỗ, giờ có «đã sửa»."""
+    was = was or {}
     out = []
-    for m in msgs:
+
+    def one(m, cls, hot, ed=False):
         side, text = m[0], m[1]
-        nw = "" if (side, text) in seen else " nw"
         if side == "me":
             src = m[2].replace("Chuyển tiếp từ ", "")
-            out.append('<div class="tm me' + nw + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
-                       '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
-            continue
+            return ('<div class="tm me' + cls + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
+                    '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
         body = text.replace("\n", "<br>")
         if hot == LINK and LINK in body:
             body = body.replace("🌐 " + LINK, '🌐 <a data-next role="button" tabindex="0">%s</a>' % LINK, 1)
         rows = m[2] if len(m) > 2 else None
         kb = ""
         if rows:
-            kb = '<div class="kb' + nw + '">' + "".join('<div class="kr">' + "".join(
+            kb = '<div class="kb' + cls + '">' + "".join('<div class="kr">' + "".join(
                 ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
                 for b in r) + "</div>" for r in rows) + "</div>"
         qt = " qt" if (text == EN_MSG and not rows) else ""  # bản chép để copy: hiện nhẹ trong chat, không bật ra (trùng chữ lời nhắn)
-        out.append('<div class="tm bot%s%s"><div>%s</div><i class="tt">09:41</i></div>%s' % (nw, qt, body, kb))
+        return '<div class="tm bot%s%s%s"><div>%s</div><i class="tt">%s09:41</i></div>%s' % (
+            cls, qt, " ed" if ed else "", body, "đã sửa " if ed else "", kb)
+
+    for j, m in enumerate(msgs):
+        isnew = (m[0], m[1]) not in seen
+        if isnew and j in was:
+            out.append(one(was[j], " was", None))
+        out.append(one(m, " nw" if isnew else "", hot, isnew and j in was))
     return ('<div class="tgc"><div class="tgh"><i>%s</i><div>%s<small>bot</small></div></div><div class="tgs">%s</div>'
             '<div class="tgm">Message</div></div>' % (head[0], E(head[1]), "".join(out)))
 
@@ -843,13 +853,17 @@ def h_try(steps=None, blocks=None, done=None, head=("D", "Daisy · Trợ lý ả
     blocks = BLOCKS if blocks is None else blocks
     shots, hots = [], []
     seen = set(seen0)
+    last = []
     for i, (scr, hot, who, cap) in enumerate(steps):
         on = " on" if i == 0 else ""
         if isinstance(scr, list):
             prev = set(seen); seen = seen | {(m[0], m[1]) for m in scr}  # cả cuộc chat là một: tin đã hiện ở bước trước không bật lại
+            keys = {(m[0], m[1]) for m in scr}
+            was = {j: last[j] for j in range(min(len(scr), len(last))) if (last[j][0], last[j][1]) not in keys and last[j][0] == "bot"}
+            last = scr
             whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
             tip = '<span class="tap">%s</span>' % E(hint) if hot == "*" else ""
-            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev, head), tip))
+            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev, head, was), tip))
         else:
             img, rect = scr
             bw, bh = Image.open(ROOT / "shared" / "img" / img).size
@@ -993,16 +1007,20 @@ H_JS = """
    if(pm&&grp[0]===kb&&pm.offsetHeight<sc.offsetHeight*.25)grp.unshift(pm);return grp}
  async function play(i){var k=++tok,s=zw.querySelector(':scope>[data-i="'+i+'"]');busy=true;unlift();
    if(s.classList.contains('tgw')){var nw=[].slice.call(s.querySelectorAll('.nw'));nw.forEach(function(x){x.classList.remove('in','ghost');x.style.transform='';x.style.transition=''});
+     [].forEach.call(s.querySelectorAll('.was'),function(x){x.classList.remove('out');x.style.display=''});
      var box=s.querySelector('.tgs');[].forEach.call(box.querySelectorAll('.typing'),function(x){x.remove()});
      // tìm khối cần chạm trước, để tin chứa nó không bật ra hai lần
      var tg=s.matches('[data-next]')?null:s.querySelector('[data-next]'),tm0=s.matches('[data-next]')?[].slice.call(s.querySelectorAll('.tgs>.tm')).pop():(tg&&(tg.closest('.kb')||tg.closest('.tm')));
      for(var q=0;q<nw.length;q++){var m=nw[q],g=[m],ty=null;
-       if(m.classList.contains('bot')){ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
+       var ed=m.classList.contains('ed'),wv=[];
+       if(ed){var pv=m.previousElementSibling;while(pv&&pv.classList.contains('was')){wv.unshift(pv);pv=pv.previousElementSibling}
+         if(!await wait(700,k))return;wv.forEach(function(x){x.classList.add('out')});if(!await wait(400,k))return;}
+       else if(m.classList.contains('bot')){ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
          flip(box,function(){box.insertBefore(ty,m)});if(!await wait(q?800:650,k)){ty.remove();return}}
        else if(!await wait(450,k))return;
        var qt=m.classList.contains('qt'),nx=nw[q+1]&&nw[q+1].classList.contains('kb')?nw[q+1]:null;
        // gỡ «đang gõ» và chừa chỗ cho tin mới trong cùng một lượt, tin cũ trượt lên chứ không nhảy
-       flip(box,function(){if(ty)ty.remove();if(!reduce&&!qt)m.classList.add('ghost');m.classList.add('in');
+       flip(box,function(){if(ty)ty.remove();wv.forEach(function(x){x.style.display='none'});if(!reduce&&!qt)m.classList.add('ghost');m.classList.add('in');
          if(nx){if(!reduce)nx.classList.add('ghost');nx.classList.add('in')}});ty=null;
        if(nx){g.push(nx);q++}
        if(!await wait(reduce?450:40,k))return;

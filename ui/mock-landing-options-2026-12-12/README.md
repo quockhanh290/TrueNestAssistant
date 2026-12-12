@@ -175,3 +175,7 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 
   Lời bot chép nguyên từ `TN_DEMOS` k1/k2/k45 của landing đang chạy. Cùng hiệu ứng bật ra, hạ vào, dựng từng phần tử; toạ độ phần tử nằm trong `R_BLOCKS` (px trên ảnh 480×1009). Mã try đã tách thành `h_try(...)` dùng chung, JS chạy cho mọi `[data-try]`.
 - **Hero thử dựng màn**: mở `h-chot/?hero=dung` để thử. Máy vừa vào giữa thì màn chia 4 dải, hạ xuống trong khoảng 0,7 s. Mặc định tắt (xem đề xuất trong tin nhắn).
+- **Tin bot sửa tại chỗ hiện rõ** (Khanh: «màn sau báo căn hợp không còn tin báo hợp»). Bot thật dùng `edit_message_text` (feat_sendclient `_show_composed`) nên tin báo hợp biến thành tin soạn sẵn. Demo nay giữ tin cũ khoảng 0,7 giây, cho nó mờ đi, rồi tin mới bật ra đúng chỗ với giờ ghi «đã sửa», giống nhãn «edited» của Telegram. Áp dụng cho 3 chỗ:
+  - thẻ căn → đã lưu;
+  - báo hợp → lời nhắn soạn sẵn;
+  - lời nhắn → đã ghi gửi.
