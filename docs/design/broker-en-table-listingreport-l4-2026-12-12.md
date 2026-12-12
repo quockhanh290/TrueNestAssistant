@@ -98,3 +98,5 @@ Quy ước: phí «referral fee» (màn này không có câu phí), tiền dạn
 | 91 | Đổi ảnh bìa | Change cover photo | đề xuất mới |
 | 92 | Gợi ý tính từ giá, ảnh, thông tin của căn và danh sách khách của __ADDRESS__. Giá thị trường chỉ so khi có từ 5 căn tương tự. | Tips are based on the listing's price, photos and details, and your client list. Market price is compared only when there are at least 5 similar listings. | đề xuất mới |
 | 93 | Đã xác nhận còn trống {n} căn | Confirmed {n} listings as available | đề xuất mới |
+
+**Khanh DUYỆT nguyên văn 12/12** (popup qua điều phối 12/12) toàn bộ bảng này và bảng L5 (ghi chú chung listingreport-11-12/en-l5-cho-duyet.md). Trên màn báo cáo trang: «Xem căn» = «Listing views», «{n} lượt» = «{n} contacts» chỉ dùng trên màn đó; nơi khác giữ «View listing» / «requests». Chưa duyệt: cặp «Xác nhận còn trống {n} ngày trước» → «Confirmed available {n} days ago» (L5b, thêm sau bảng).
