@@ -87,6 +87,54 @@ ASCII_REPLIES = {
     "/api/listings": {"listings": [LISTING], "items": [LISTING], "total": 1},
 }
 
+# --- Man moi cua main a8eb037b, them 12/12: /today, /welcome, /market*, /listings/fresh (chua co ban dich EN; xfail den khi Khanh duyet 12/12) ---
+# Bo qua: /groupgate, /accountblocked (chi hien chu khi may chu tra 403 group_required/account_blocked; driver chung chi tra 200 -> khong ve duoc the that),
+#         /report* (chuyen huong sang /support/new), /me* /request /offers /schedule /booked /debrief /contacts /history /kept /kho /deal /pick-renter (man khach thue /m/, khong phai MG).
+SCREENS_NEW = ["/today", "/welcome", "/market", "/market/thitruong", "/market/solieu", "/listings/fresh"]
+SCREENS += SCREENS_NEW   # màn mới main a8eb037b, thêm 12/12
+_VW_TODAY = [
+    {"kind": "viewing", "label": "Mai Tran", "sub": "09:30 · Sunrise Tower", "time": "09:30", "listing_title": "Sunrise Tower", "target": "/viewings", "state": "upcoming"},
+    {"kind": "pending_viewings", "label": "2 yêu cầu chờ chốt", "sub": "Khách đã gửi giờ xem, chờ anh xác nhận", "target": "/viewings?tab=pending",
+     "label_tpl": "{n} yêu cầu chờ chốt", "sub_tpl": "Khách đã gửi giờ xem, chờ __ADDRESS__ xác nhận", "args": {"n": 2}},
+    {"kind": "canxem", "label": "3 tin chờ anh xem", "sub": "Bot đang giữ, anh chọn cách xử lý", "target": "/canxem",
+     "label_tpl": "{n} tin chờ __ADDRESS__ xem", "sub_tpl": "Bot đang giữ, __ADDRESS__ chọn cách xử lý", "args": {"n": 3}},
+    {"kind": "xbroker", "label": "2 yêu cầu đang tìm căn", "sub": "Phù hợp với căn trong danh mục cho thuê", "target": "/xbroker",
+     "label_tpl": "{n} yêu cầu đang tìm căn", "sub_tpl": "Phù hợp với căn trong danh mục cho thuê", "args": {"n": 2}},
+    {"kind": "followup", "label": "Khách cần theo dõi", "sub": "5 ngày chưa cập nhật", "target": "/clients/c1", "days": 5,
+     "label_tpl": "Khách cần theo dõi", "sub_tpl": "{n} ngày chưa cập nhật", "args": {"n": 5}},
+    {"kind": "stale", "label": "Tin cần làm mới", "sub": "4 căn quá 14 ngày", "target": "/listings",
+     "label_tpl": "Tin cần làm mới", "sub_tpl": "{n} căn quá {days} ngày", "args": {"n": 4, "days": 14}},
+    {"kind": "fresh_soon", "label": "3 căn sắp hết ưu tiên", "sub": "", "target": "/listings/fresh", "count": 3},
+    {"kind": "missing_info", "label": "2 căn thiếu thông tin", "sub": "", "target": "/listings/1/edit?field=price",
+     "label_tpl": "{n} căn thiếu thông tin", "args": {"n": 2}}]
+TODAY_ALL = dict(TODAY_MAIN, today_items=_VW_TODAY[:3], today_all=_VW_TODAY, today_kinds=_VW_TODAY, today_total=len(_VW_TODAY))
+_FRESH_L = [dict(LISTING, id=21, title="Nhà 3PN · Hoa Xuan", bedroom_label="3PN", fresh={"level": "red", "text": "Xác nhận 20 ngày trước", "text_en": "Confirmed 20 days ago"}),
+            dict(LISTING, id=22, title="Căn hộ · My An", bedroom_label="1PN", fresh={"level": "yellow", "text": "Xác nhận 12 ngày trước", "text_en": "Confirmed 12 days ago"})]
+_FRESH = {"title": {"vi": "Căn sắp hết ưu tiên", "en": "Listings about to lose priority"},
+          "explain": {"vi": "Căn không được xác nhận còn trống sẽ bị đẩy xuống cuối danh sách khách xem.", "en": "Listings not confirmed as available are pushed down the client list."},
+          "legend": {"vi": "Xanh: mới xác nhận · Vàng: sắp cũ · Đỏ: sắp hết ưu tiên", "en": "Green: just confirmed · Yellow: getting old · Red: about to lose priority"},
+          "faq": {"vi": "Vì sao cần xác nhận?", "en": "Why confirm?"}, "items": _FRESH_L}
+_MK_LOOKUP = {"district": "Hai Chau", "bed": "2", "bed_label": "2 phòng ngủ", "supply_median": 14.0, "demand_median": 12.0, "supply_p25": 11.0, "supply_p75": 17.0,
+              "supply_n": 42, "demand_budget_n": 17, "levels": [{"price": 12, "pct": 40.5}, {"price": 15, "pct": 30.2}],
+              "compare": [{"district": "Hai Chau", "median": 14.0, "p25": 11.0, "p75": 17.0, "demand_median": 12.0},
+                          {"district": "Son Tra", "median": 15.0, "p25": 12.0, "p75": 18.0, "demand_median": None}]}
+_MK_WEEKLY = {"title": "Tuần 1–7/12 so với tuần trước", "demand": {"this": 30, "prev": 25}, "supply": {"this": 50, "prev": 48},
+              "apt": {"studio": {"this": 8.5, "prev": 8.0, "arrow": "up", "n": 9}, "2": {"this": 14.0, "prev": 15.0, "arrow": "down", "n": 20}},
+              "topics": {"rows": [{"label": "Wifi", "pct": 41.5, "arrow": "up"}]},
+              "budget": {"lead": "Ngân sách khách và giá chào", "rows": [{"bed": "2", "budget_median": 12.0, "supply_median": 14.0, "n": 17, "few": False}]},
+              "fields": {"rows": [{"label": "Wifi", "ask_pct": 40.0, "field_pct": 12.5}]},
+              "areas": {"lead": "Khu khách tìm nhiều", "rows": [{"district": "Hai Chau", "demand_pct": 35.0, "supply_pct": 30.0}]}, "foot": "Số liệu tuần trước."}
+_MARKET = {"status": "ok",
+           "todo": {"lead": "3 việc nên làm tuần này", "stamp": "Cập nhật 12/12", "locked_count": 0, "foot": "Làm theo thứ tự từ trên xuống.",
+                    "cards": [{"n": 1, "title": "Ghi wifi cho 2 căn", "why": "Khách hay hỏi wifi.", "sure": "Chắc chắn cao", "button": "Bổ sung", "target": "/listings"}]},
+           "market": {"lead": "Thị trường tuần này", "stamp": "Cập nhật 12/12", "foot": "Nguồn: tin công khai.",
+                      "items": [{"title": "Giá 2PN giảm nhẹ", "why": "Giá chào trung vị 14 triệu.", "link_card": 1}]},
+           "stats": {"lookup": _MK_LOOKUP, "weekly": _MK_WEEKLY}}
+NEW_SCREEN_REPLIES = {
+    "/today": {"/api/today": TODAY_ALL}, "/welcome": {"/api/today": {"registered": False, "bot_link": "https://t.me/truenest_bot"}},
+    "/market": {"/api/market": _MARKET}, "/market/thitruong": {"/api/market": _MARKET}, "/market/solieu": {"/api/market": _MARKET, "/api/market/lookup": _MK_LOOKUP},
+    "/listings/fresh": {"/api/listings/fresh": _FRESH}}
+
 # --- Nhom 3 (08/12): Quan ly can, chi tiet can, tin trung. Nhan do may chu gui van la chu Viet (the that); chu nguoi dung go thi khong dau. ---
 L_FULL = dict(LISTING, id=11, title="Nhà 3PN · Hoa Xuan", bedroom_label="3PN", bathrooms=2, area_m2=80, age_days=12,
               availability={"state": "dated", "label": "Từ 25/12", "ok": True, "date": "2026-12-25"},
@@ -322,6 +370,7 @@ def en_table(tmp_path):
 
 
 _OLD_Q = "query: () => ({}), path: () => a.path || '/'"
+_OLD_FOCUS = "focus: noop, blur: noop,"
 _NEW_Q = ("query: () => Object.fromEntries(new URLSearchParams(String(a.path || '').split('?')[1] || '')), "
           "path: () => String(a.path || '/').split('?')[0]")
 
@@ -339,6 +388,7 @@ def scripts(table):
     return (base[:i] + ([table] if table else []) + base[i:] + n1._v3_scripts() + [str(n1.V3 / n) for n in ("forms3.js", "pages-forms-listing.js")] +
             [str(n1.V3 / n) for n in ("pages-listings.js", "pages-dupupdate.js", "pages-post3.js", "pages-canxem.js", "pages-clients.js", "pages-matches.js", "pages-xbroker.js", "pages-xboard.js")] +
             [str(n1.V3 / n) for n in ("listpick.js", "pages-forms-more.js", "pages-viewings.js", "pages-viewing-outcome.js", "pages-deals.js", "pages-sponsor.js", "pages-pick.js") if (n1.V3 / n).is_file()] +
+            [str(n1.V3 / n) for n in ("market-copy.js", "pages-market.js") if (n1.V3 / n).is_file()] +   # bản tin thị trường (tải lười ở bản thật), 12/12
             [str(n1.V2 / "pages-forms.js")])   # pages-forms v2: clientPill dung chung
 
 
@@ -373,8 +423,14 @@ def test_index_loads_the_table_before_ui2_and_only_for_brokers():
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize("path", SCREENS)
 @pytest.mark.parametrize("mode", MODES)
-def test_english_screen_has_no_vietnamese(request, tmp_path, en_table, path, mode):
-    res = render(tmp_path, path, mode, en_table())
+def test_english_screen_has_no_vietnamese(request, tmp_path, en_table, path, mode, monkeypatch):
+    if path in SCREENS_NEW:
+        # isConnected chi cho man moi: /market (tai luoi) bo ve neu phan tu goc khong "gan vao trang"; dat cho moi man se doi hanh vi man cu (12/12)
+        monkeypatch.setattr(n1, "DRIVER", n1.DRIVER.replace(_OLD_FOCUS, "isConnected: true, " + _OLD_FOCUS))
+        request.applymarker(pytest.mark.xfail(strict=True, reason="EN chưa dịch, chờ Khanh duyệt 12/12"))
+        res = render_with(tmp_path, path, mode, en_table(), _replies(**NEW_SCREEN_REPLIES[path]))
+    else:
+        res = render(tmp_path, path, mode, en_table())
     assert res["html"], "man khong ve gi"
     left = vietnamese_left(res["html"])
     assert not left, "%s [%s] con chu Viet: %s" % (path, mode, left[:15])
