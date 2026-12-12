@@ -36,8 +36,8 @@
 "✍️ <b>Send to clients</b>\n\nPick a listing → Write post to create a post.\nPick a client → Send message to send them matching listings.\nPremium adds more languages and automatic suggestions."
 ],
 [
-"💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở thông báo match, tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
-"💎 <b>Plans</b>\n\n/premium → see Premium\nPremium unlocks match alerts, natural-language search, multiple languages and posting requests to the agent network."
+"💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
+"💎 <b>Plans</b>\n\n/premium → see Premium\nPremium unlocks natural-language search, multiple languages and posting requests to the agent network."
 ],
 [
 "💎 {pn.capitalize()} biết không? Hồ sơ của {pn} có <b>điểm uy tín</b>.\nĐiểm càng cao → càng được ưu tiên giới thiệu <b>khách hàng thật</b> sau này.\n\nCách tăng điểm:\n✅ Điền đầy đủ thông tin tin đăng\n✅ Cập nhật tình trạng tin thường xuyên\n\nXong! {pn.capitalize()} gửi tin đầu tiên cho em nhé —\ncứ gửi text + ảnh như đăng group là được 📸",

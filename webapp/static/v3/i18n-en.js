@@ -520,7 +520,6 @@ window.TrueNestI18nEN = {
  "Cơ bản": "Basic",
  "Cảm ơn bạn đã thử TrueNest. Mọi tính năng vẫn dùng bình thường.": "Thanks for trying TrueNest. All features keep working as normal.",
  "Cảm ơn bạn!": "Thank you!",
- "Cảnh báo ngay khi có nguồn nhà mới phù hợp": "Instant alerts when a new matching property source comes in",
  "Cần chú ý": "Needs attention",
  "Cần có ít nhất 1 ảnh để lưu tin.": "At least 1 photo is needed to save a listing.",
  "Cần có ít nhất 1 ảnh để đăng căn.": "At least 1 photo is needed to post a listing.",

@@ -1889,7 +1889,6 @@ L2_EN = {
     "mỗi tháng": "per month",
     "Toàn bộ tính năng gói Miễn phí": "Everything in the Free plan",
     "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí": "Priority over Free plan agents for clients from TrueNest",
-    "Cảnh báo ngay khi có nguồn nhà mới phù hợp": "Instant alerts when a new matching property source comes in",
     "Tìm kiếm bằng ngôn ngữ tự nhiên": "Natural-language search",
     "Soạn tin gửi khách thêm tiếng Trung, Hàn và Nga": "Compose client messages in Chinese, Korean and Russian as well",
     "Liên môi giới không giới hạn": "Unlimited agent network",
