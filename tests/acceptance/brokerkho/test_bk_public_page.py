@@ -183,5 +183,6 @@ def test_english_page_queues_translation_of_its_homes(app, monkeypatch):
     slug = open_page(app, P)
     app.m(slug)
     assert calls == []
-    app.m(slug, "lang=en")
+    # MTRANSGUARD 12/12: a bot (and the harness without a User-Agent) queues nothing; a browser does
+    app.call("GET", f"/m/{slug}?lang=en", headers={"User-Agent": "Mozilla/5.0 Safari"})
     assert len(calls) == 1 and calls[0][1] == "en" and len(calls[0][0]) >= 1, calls

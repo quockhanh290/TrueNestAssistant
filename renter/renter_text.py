@@ -1364,6 +1364,11 @@ BROKER_VIEWING_TEXT = {
                "Nếu nhận thì nhận khách này ở giá {own}. Không theo được giá thì bỏ qua."),
     "raised": ("Khách muốn xem căn {home} của anh/chị. Lúc khách yêu cầu, tin ghi {quoted}, giờ ghi {own}. "
                "Nếu đồng ý thì nhận khách này ở giá {quoted}, tin vẫn ghi {own}. Không theo được giá thì bỏ qua."),
+    # 1c (Khanh duyệt nguyên văn 12/12, bản A): một căn mà còn môi giới khác cùng đăng; thay "lowest"/lời mời
+    # thường và dòng giá thị trường. Căn chỉ một môi giới, giá đã tăng ("raised") và tin nhiều căn giữ câu cũ.
+    "shared": ("Có khách đặt lịch xem căn {home} của anh/chị. Mức giá nhận khách: {price}. "
+               "Căn này còn {n} môi giới khác cùng đăng. Anh/chị xác nhận nếu nhận khách ở mức giá này; "
+               "nếu không theo được giá, anh/chị bỏ qua tin này."),
     "market": "Giá thấp nhất trên thị trường cho căn này hiện là {market}.",
     "market_asked": "Các môi giới khác đang đăng căn này ở mức giá khách xin.",
     "nudge_raised": ("Khách vẫn đang chờ câu trả lời của anh/chị. {home}: nhận khách này ở {quoted} "
@@ -1372,6 +1377,8 @@ BROKER_VIEWING_TEXT = {
     "line_lowest": "{i}. {home}: {own}, giá thấp nhất anh/chị đã đăng.",
     "line_raised": "{i}. {home}: nhận ở {quoted}, tin ghi {own}.",
     "line_plain": "{i}. {home}: {price}.",
+    # 1c P1 (Khanh duyệt 12/12): a home of a message of several that other brokers also post; no market line under it
+    "line_shared": "{i}. {home}: mức giá nhận khách {price}, còn {n} môi giới khác cùng đăng.",
     "button_homes": "Chọn căn ({n})",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
     # RENTNOTIFY4 (owner 29/11): the renter's answer to a price / bedrooms change, and a viewing cancelled by a rent.
@@ -1421,6 +1428,9 @@ def broker_ask_message(broker_id, lines, count, nudge=False):
                 return broker_viewing_text("nudge_raised", broker_id, home=line["title"],
                                            quoted=money_vi(line["quoted"]), own=money_vi(line["own_now"])), False
             return plain, False
+        if line["kind"] != "raised" and line.get("others"):
+            return broker_viewing_text("shared", broker_id, home=line["title"], price=money_vi(line["taken"]),
+                                       n=line["others"]), False
         extra = _market_row(broker_id, line, money_vi)
         if line["kind"] == "lowest":
             return broker_viewing_text("lowest", broker_id, home=line["title"], own=money_vi(line["taken"])) + extra, False
@@ -1434,6 +1444,10 @@ def broker_ask_message(broker_id, lines, count, nudge=False):
         return "\n".join([plain] + extra), True
     rows = [broker_viewing_text("many", broker_id, n=n)]
     for i, line in enumerate(lines, 1):
+        if line["kind"] != "raised" and line.get("others"):
+            rows.append(broker_viewing_text("line_shared", broker_id, i=i, home=line["title"],
+                                            price=money_vi(line["taken"]), n=line["others"]))
+            continue
         if line["kind"] == "lowest":
             rows.append(broker_viewing_text("line_lowest", broker_id, i=i, home=line["title"],
                                             own=money_vi(line["taken"])))
