@@ -211,7 +211,17 @@ PHONE_CASES = [
     "LH0905123456",
     "zalo 0 9 0 5 1 2 3 4 5 6",
     "Giá 12.000.000, 45m2, 2PN, HĐ 6 tháng. LH 0905 123 456",
+    "LH 84.905.123.456",
+    "LH +84.905.123.456",
+    "LH 84,905,123,456",
 ]
+
+
+def test_g2_mask_sdt_84_cham_phay_canh_gia():
+    m = ai_reader.mask("Giá 12.000.000/tháng, LH 84.905.123.456 hoặc +84.905.123.456 hoặc 84,905,123,456")
+    assert "12.000.000" in m, m
+    assert m.count("[SĐT]") == 3, m
+    assert "905123456" not in re.sub(r"\D", "", m), m
 
 
 @pytest.mark.parametrize("text", PHONE_CASES)
