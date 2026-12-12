@@ -10,7 +10,7 @@
   function forget() { PF.prefSet(PICK_KEY, ''); }
   var LANGUAGE_NAMES = { vi: 'Tiếng Việt', en: 'English', ru: 'Русский', zh: '中文', ko: '한국어' };
   var ROW_ICON = { offers: 'home', schedule: 'calendar', request: 'doc', kho: 'building', privacy: 'lock' };
-  var TODAY_ICON = { viewing: 'calendar', debrief: 'messageCircle', review: 'user', keep: 'heart', new_offers: 'home', kho: 'building' };
+  var TODAY_ICON = { viewing: 'calendar', debrief: 'messageCircle', review: 'user', keep: 'bookmark', new_offers: 'home', kho: 'building' };
 
   function goRows(el) {
     el.querySelectorAll('[data-go]').forEach(function (row) {
@@ -252,7 +252,7 @@
       var cells = gi('bedrooms', 'bed', t('profile_cell_bedrooms'), (need.bedrooms || []).join(', ')) +
         gi('budget', 'tag', t('profile_cell_budget'), need.budget_text) +
         gi('move_in', 'calendar', t('profile_cell_move_in'), need.move_in_text) +
-        gi('kept', 'heart', t('profile_cell_kept'), String(profile.kept.count), profile.kept.path) +
+        gi('kept', 'bookmark', t('profile_cell_kept'), String(profile.kept.count), profile.kept.path) +
         gi('language', 'globe', t('profile_cell_language'), profile.language_text) +
         gi('areas', 'map', t('profile_cell_areas'), (need.areas || []).join(', '));
       var activity = R.navRow({ icon: 'doc', title: t('profile_requests'), sub: t('profile_requests_sub', profile.requests), go: profile.requests.path, attrs: 'data-profile-row="requests"' }) +
