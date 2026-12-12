@@ -100,3 +100,12 @@ Khanh 12/12 «Hero ko có ảnh demo đẹp, giới thiệu truenest và 2 bot n
 6. Gói, 4 hỏi đáp, nút cuối.
 Dài ≈ 7.500px ở 390, ≈ 6.500px ở 1440 (A môi giới ≈ 16.000px). Điều kiện trước khi lên landing thật như mục Lượt 3:
 đăng bài kèm ảnh bật cho mọi tài khoản + thử Android; câu chữ bản tin thị trường được duyệt.
+
+### H, lượt 12/12 chiều: bấm thử theo đúng từng bước với Daisy
+Khanh: «thiếu từng bước tương tác với bot... fw tin thì bot hỏi thêm và xác nhận nữa chứ, sao lướt đi nhiều vậy».
+Bản thử giờ 12 bước, 10 màn là chat Telegram dựng bằng HTML, chữ của Daisy do chính code bot sinh trên DB demo
+(giả lập `scratchpad/sim_intake.py`: `_confirm_summary` → `_finalize_after_confirm` → `_ask_missing` → `edit_value_cb`;
+`listing_match_notice`; `feat_sendclient._compose` + `sent_confirm_text`; `format_share_booking_lines` + `band_hour_rows`).
+Tin Zalo bỏ trống thời hạn thuê và cọc (ghi sẵn thú cưng, vì thiếu 3 mục thì bot đưa nút «Mở form bổ sung» thay vì hỏi từng câu);
+môi giới coi như đã chọn «Không dùng mặc định» (nếu chưa, bot hỏi 4 điều khoản mặc định trước). Câu «Đã xác nhận lịch xem»
+theo mẫu v1 đã duyệt của landing đang chạy. Ảnh tin Zalo: `shared/img/app/sh-0/1.webp` (ảnh căn trong demo).

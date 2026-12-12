@@ -553,14 +553,66 @@ chs.forEach(function(x){io.observe(x)});
 # ================================================================ H · Phương án chốt (Claude đề xuất 12/12)
 # Khung chữ của A + phần trưng bày kiểu E (một máy, 11 màn MG chia 3 nhóm, 6 màn KH) + app bấm thử ở đầu trang.
 # Luồng bấm thử chụp 12/12 từ app thật, cùng căn Sông Hàn + khách Ivan (Khanh: khách dùng tiếng Anh): MG 4 chạm, khách 2 chạm.
-TRY = [  # (ảnh hoặc None = màn chat, vùng chạm [x,y,w,h] theo tỉ lệ màn 390×844, ai, chữ dưới máy)
- (None, None, "mg", "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cho Daisy; Daisy đọc ra thẻ căn. Chạm «Đúng rồi»."),
- ("app/h-detail.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Căn đã vào danh mục, đủ ảnh và thông số. Chạm «Gửi khách»."),
- ("app/h-pick.webp", [0.04, 0.687, 0.92, 0.066], "mg", "Chọn khách. Ivan cần 3PN ở Sơn Trà, nói tiếng Anh. Chạm Ivan."),
- ("app/h-review.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Lời nhắn tự viết bằng tiếng Anh. Chạm «Gửi cho Ivan Petrov»."),
- ("app/h-en.webp", [0.327, 0.934, 0.632, 0.055], "kh", "Ivan mở link: trang căn bằng tiếng Anh, có tên và liên hệ của chị Yến. Chạm «Book a viewing»."),
- ("app/h-book.webp", [0.077, 0.6185, 0.442, 0.0474], "kh", "Ivan chọn một buổi cho cả danh sách. Chạm «Morning · from 09:00»."),
- ("app/g-viewings.webp", None, "mg", "Buổi xem 10:00 ngày 13/12 đã nằm trong lịch của chị Yến; Daisy nhắc trước giờ."),
+# Luồng bấm thử (Khanh 12/12: «thiếu từng bước tương tác với bot... fw tin thì bot hỏi thêm và xác nhận»).
+# Mọi câu của Daisy dưới đây do chính code bot sinh ra trên DB demo (scratchpad sim_intake.py):
+# intake/feat_intake._confirm_summary, _finalize_after_confirm, _ask_missing, listings.edit_value_cb (câu «Đã lưu»),
+# db/listing_match_notice, broker_clients/feat_sendclient._compose + sent_confirm_text, db/viewings.format_share_booking_lines,
+# feat_viewings.band_hour_rows. Câu «Đã xác nhận lịch xem» theo mẫu v1 của landing đang chạy (TN_DEMOS, Khanh duyệt).
+CARD = ("Em tóm tắt lại tin này nhé:\n\n↗️ (chuyển tiếp từ Zalo · Chủ nhà Sông Hàn)\n\n🏠 Loại: Căn hộ 3PN\n"
+        "📍 Địa chỉ: Sông Hàn Residence, Trần Hưng Đạo, Sơn Trà, An Hải (An Hải Bắc), tầng 24, căn C2402\n"
+        "💰 Giá: 28tr/tháng\n📐 Diện tích: 112m²\n🛏️ Phòng ngủ: 3 | 🛁 Phòng tắm: 2\n🛋️ Nội thất: Full\n"
+        "📱 SĐT: 0900000101\n📸 Ảnh: 7 ảnh\n✨ Điểm nổi bật:\n• View sông\n• Gần cầu Rồng\n• Phòng gym\n• Chỗ đậu ô tô\n\n"
+        "Đúng hết chưa chị? Chỗ nào chưa đúng chị gõ lại luôn (vd: 2PN, giá 13tr).")
+CARD_ROWS = [["✅ Đúng rồi, lưu tin"], ["✨ Thêm điểm nổi bật"], ["✏️ Sửa", "📱 Sửa trong app"]]
+FWD = ("me", "Cho thuê 3PN Sông Hàn Residence, 28tr/th, full nội thất, view sông, tầng 24, trống ngay, "
+              "không nuôi thú cưng. LH 0900000101", "Chuyển tiếp từ Zalo · Chủ nhà Sông Hàn")
+Q_LEASE = ("bot", "Căn 3PN · Sông Hàn Residence 28tr: Thuê tối thiểu bao nhiêu tháng ạ?",
+           [["Thuê tối thiểu 1 tháng", "Thuê tối thiểu 3 tháng", "Thuê tối thiểu 6 tháng"], ["Thuê tối thiểu 12 tháng"]])
+Q_DEP = ("bot", "Căn 3PN · Sông Hàn Residence 28tr: Cọc bao nhiêu tháng ạ?",
+         [["Không cọc", "Cọc 1 tháng", "Cọc 2 tháng"], ["Cọc 3 tháng"]])
+SAVED = ("bot", "Đã lưu ✅ (🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới)\n\nNhập tiếp căn nữa không?", [["➕ Nhập tiếp"], ["✅ Xong"]])
+MATCH = ("bot", "🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:\n1. Ivan Petrov — nhu cầu phù hợp\n"
+                "   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê", [["1. Gửi cho Ivan Petrov"], ["Tắt thông báo này"]])
+LINK = "https://truenest.vn/s/DvFKul1LHQo5"
+EN_MSG = ("Hi Ivan Petrov! I found 1 property matching your needs:\n\n1. 🏠 3BR apartment — Song Han Residence, Tran Hung Dao, "
+          "Son Tra: VND 28M/month\n   📐 112m², Fully furnished\n   ✨ River view, Near the Dragon Bridge, Gym\n"
+          "🔗 View photos and details:\n" + LINK + "\n\nWould you like to view it? 😊")
+COMPOSE = ("bot", EN_MSG + "\n\n<i>👆 Tin nhắn đã soạn xong (🇬🇧 English)</i>",
+           [["📋 Copy tin nhắn"], ["📝 Đổi mẫu"], ["✅ Đã gửi cho khách"], ["🌐 Đổi ngôn ngữ"], ["⬅️ Chọn lại"]])
+SENT = ("bot", "Em đã ghi gửi 1 căn cho <b>Ivan Petrov</b> ✓. Anh ấy mở link đặt lịch xem là em báo chị ngay. Nếu anh ấy trả lời "
+               "qua Zalo hay WhatsApp, chị bấm [Khách đã chọn căn] để ghi lại.\n🌐 " + LINK, [["Khách đã chọn căn"], ["☰ Trang chính"]])
+BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\n📱 0900000209 · Khách chọn WhatsApp\n"
+               "🏠 3PN · Sông Hàn Residence · 28tr\n📍 Trần Hưng Đạo, An Hải\n📅 Muốn xem: Chủ nhật, 13/12 · buổi sáng",
+        [["✅ 09:00", "✅ 10:00", "✅ 11:00"], ["🕙 Giờ khác", "🚫 Từ chối"], ["👀 Xem chi tiết"], ["Nhắn WhatsApp"]])
+DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 10:00\n👤 Ivan Petrov · 📱 0900000209 · Khách chọn WhatsApp",
+        [["Nhắn WhatsApp"], ["☰ Trang chính"]])
+# Mỗi bước: (màn, nút đang chờ chạm, ai làm, chú thích). Màn là list tin chat, hoặc (ảnh app, vùng chạm).
+TRY = [
+ ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)], "*", "mg",
+  "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cả chữ lẫn ảnh cho Daisy, không sửa gì. Chạm màn hình."),
+ ([("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
+  "Daisy đọc ra thẻ căn để chị soát lại; sai chỗ nào thì gõ lại luôn. Chạm «Đúng rồi, lưu tin»."),
+ ([("bot", CARD, None), ("bot", "Ok chị, em lưu nháp rồi nhé. Còn thiếu chút thông tin:", None), Q_LEASE], "Thuê tối thiểu 12 tháng", "mg",
+  "Tin của chủ nhà không ghi thời hạn thuê và tiền cọc. Daisy lưu nháp rồi hỏi từng câu, trả lời bằng nút. Chạm «12 tháng»."),
+ ([("bot", "Ok chị, em lưu nháp rồi nhé. Còn thiếu chút thông tin:", None), Q_LEASE[:2] + (None,),
+   ("bot", "Đã nhận thời hạn/cọc ✓", None), Q_DEP], "Cọc 2 tháng", "mg",
+  "Câu tiếp theo: tiền cọc. Chạm «Cọc 2 tháng»."),
+ ([Q_DEP[:2] + (None,), ("bot", "Đã nhận thời hạn/cọc ✓", None), SAVED, MATCH], "1. Gửi cho Ivan Petrov", "mg",
+  "Đủ thông tin, Daisy lưu căn rồi so ngay với khách đang chờ: hợp với Ivan. Chạm «Gửi cho Ivan Petrov»."),
+ ([COMPOSE], "📋 Copy tin nhắn", "mg",
+  "Ivan nói tiếng Anh nên lời nhắn tự viết bằng tiếng Anh, kèm link trang căn. Chạm «Copy tin nhắn»."),
+ ([COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
+  "Daisy gửi lại đoạn chữ để chị giữ tay chép, dán sang WhatsApp của Ivan. Gửi xong, chạm «Đã gửi cho khách»."),
+ ([("bot", EN_MSG, None), SENT], LINK, "mg",
+  "Daisy ghi lại là đã gửi và sẽ báo khi Ivan đặt lịch. Giờ sang phía Ivan: chạm vào link."),
+ (("app/h-en.webp", [0.327, 0.934, 0.632, 0.055]), None, "kh",
+  "Ivan mở link: trang căn bằng tiếng Anh, có tên và liên hệ của chị Yến. Chạm «Book a viewing»."),
+ (("app/h-book.webp", [0.077, 0.6185, 0.442, 0.0474]), None, "kh",
+  "Ivan chọn ngày và buổi, ghi tên, số WhatsApp rồi gửi. Chạm «Morning · from 09:00»."),
+ ([SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
+  "Daisy báo chị Yến ngay. Chị hỏi chủ nhà rồi chốt giờ trong chat. Chạm «10:00»."),
+ ([BOOK[:2] + (None,), DONE], None, "mg",
+  "Lịch xem 10:00 Chủ nhật 13/12 đã chốt, vào lịch của chị Yến; Daisy nhắc trước giờ."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
             ("Nắm số", ["viewings", "lreport", "market"])]
@@ -601,21 +653,42 @@ H_CSS = """
 .tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
 .try{display:grid;justify-items:center;gap:12px}
 .try .dev{--pw:min(60vw,250px)}
-.try .dev .sc>img,.try .dev .sc>.chatsc{opacity:0;transition:opacity .35s;pointer-events:none}
+.try .dev .sc>img,.try .dev .sc>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
 .try .dev .sc>.on{opacity:1;pointer-events:auto}
-.try .dev .chatsc{position:absolute;inset:0;justify-content:flex-start;padding-top:calc(var(--pw)*.32)}
+/* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
+.tgw{position:absolute;inset:0}
+.tgw[data-next]{cursor:pointer}
+.tgw .tap{position:absolute;z-index:3;left:50%;top:calc(var(--pw)*.34);transform:translateX(-50%);white-space:nowrap;font:600 calc(var(--pw)*.042)/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
+.tgc{position:absolute;inset:0;background:var(--surface-2);font-size:calc(var(--pw)*.036);line-height:1.38}
+.tgh{position:absolute;z-index:2;inset:0 0 auto;padding:calc(var(--pw)*.13) 12px 7px;background:var(--surface);display:flex;gap:8px;align-items:center;
+  font:600 calc(var(--pw)*.048)/1.2 'Be Vietnam Pro',sans-serif;border-bottom:1px solid var(--line)}
+.tgh i{width:calc(var(--pw)*.1);height:calc(var(--pw)*.1);border-radius:50%;background:var(--primary);flex:none}
+.tgh small{display:block;font-weight:400;color:var(--ink-3);font-size:.78em}
+.tgs{position:absolute;inset:calc(var(--pw)*.27) 0 0;padding:0 8px calc(var(--pw)*.07);display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden}
+.tm{max-width:90%;padding:6px 9px;border-radius:13px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);overflow-wrap:anywhere;flex:none}
+.tm.bot{align-self:flex-start;border-bottom-left-radius:4px}
+.tm.me{align-self:flex-end;background:var(--chip-bg,var(--surface));border-bottom-right-radius:4px}
+.tm .fw{font-size:.86em;color:var(--signal);font-weight:600;margin-bottom:4px}
+.tm .ph{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:8px;overflow:hidden;margin-bottom:5px;position:relative}
+.tgc .tm .ph img{position:static;inset:auto;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;opacity:1}
+.tm .ph span{position:absolute;right:6px;bottom:5px;font-size:.85em;color:var(--white);font-weight:600}
+.tm a[data-next]{color:var(--link);text-decoration:underline;cursor:pointer;border-radius:4px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
+.kb{display:flex;flex-direction:column;gap:3px;max-width:90%;width:90%;flex:none}
+.kr{display:flex;gap:3px}
+.kr span{flex:1;text-align:center;padding:5px 4px;border-radius:9px;background:var(--surface);color:var(--ink);font-weight:600;font-size:.92em;
+  box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr span[data-next]{cursor:pointer;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite;position:relative;z-index:1}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
 @keyframes hot{0%{box-shadow:0 0 0 2px var(--signal)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 2px var(--signal)}}
 @media (prefers-reduced-motion:reduce){.hot{animation:none}}
-.chatsc .bt span[data-next]{cursor:pointer;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:4.6em}
 .cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
 .cap b.kh{background:var(--acc-teal);color:var(--white)}
 .trybar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
-.trybar .dots{display:flex;gap:5px}
-.trybar .dots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:width .25s}
-.trybar .dots i.on{width:20px;background:var(--primary)}
-.trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer}
+.trybar .dots{display:flex;gap:4px}
+.trybar .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s}
+.trybar .dots i.on{width:16px;background:var(--primary)}
+.trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
 .done{position:absolute;z-index:5;left:8%;right:8%;bottom:7%;padding:14px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);text-align:center;
   font-size:calc(var(--pw)*.052);line-height:1.35;opacity:0;transform:translateY(8px);transition:.35s;pointer-events:none}
 .done.on{opacity:1;transform:none}
@@ -641,22 +714,45 @@ H_CSS = """
 """
 
 
+def tg_chat(msgs, hot):
+    out = []
+    for m in msgs:
+        side, text = m[0], m[1]
+        if side == "me":
+            out.append('<div class="tm me"><div class="fw">%s</div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
+                       '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s</div>' % (E(m[2]), E(text)))
+            continue
+        body = text.replace("\n", "<br>")
+        if hot == LINK and LINK in body:
+            body = body.replace("🌐 " + LINK, '🌐 <a data-next role="button" tabindex="0">%s</a>' % LINK, 1)
+        rows = m[2] if len(m) > 2 else None
+        kb = ""
+        if rows:
+            kb = '<div class="kb">' + "".join('<div class="kr">' + "".join(
+                ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
+                for b in r) + "</div>" for r in rows) + "</div>"
+        out.append('<div class="tm bot"><div>%s</div></div>%s' % (body, kb))
+    return '<div class="tgc"><div class="tgh"><i></i><div>Daisy<small>bot</small></div></div><div class="tgs">%s</div></div>' % "".join(out)
+
+
 def h_try():
     shots, hots = [], []
-    for i, (img, rect, who, cap) in enumerate(TRY):
+    for i, (scr, hot, who, cap) in enumerate(TRY):
         on = " on" if i == 0 else ""
-        if img is None:
-            shots.append(chat_screen("chatsc" + on, ' data-i="0"').replace("<span>Đúng rồi</span>", '<span data-next role="button" tabindex="0">Đúng rồi</span>'))
+        if isinstance(scr, list):
+            whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
+            hint = '<span class="tap">Chạm để Daisy đọc tin</span>' if hot == "*" else ""
+            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot), hint))
         else:
+            img, rect = scr
             shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s">' % (on.strip(), i, img, E(cap)))
-        if rect:
             hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau" style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
                         % (i, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
-    done = ('<div class="done"><span class="num">4 chạm + 2 chạm</span>Môi giới 4 chạm, người thuê 2 chạm: từ tin Zalo tới lịch xem. '
-            'Chưa tính lúc Ivan gõ số điện thoại.</div>')
+    done = ('<div class="done"><span class="num">7 chạm, không gõ chữ</span>Chị Yến chỉ bấm nút trong chat: từ tin Zalo của chủ nhà tới lịch xem đã chốt. '
+            'Ivan tự đặt lịch trên trang căn.</div>')
     return ('<div class="try" data-try><div class="dev"><div class="sc">%s%s</div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), done, caps, dots, len(TRY))
@@ -672,10 +768,10 @@ H_JS = """
  function next(){if(cur<N-1)show(cur+1)}
  function stop(){clearInterval(timer);timer=null}
  hots.forEach(function(h){h.addEventListener('click',function(){stop();next()})});
- var c0=t.querySelector('[data-next]');c0.addEventListener('click',function(){stop();next()});
- c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();stop();next()}});
+ t.querySelectorAll('[data-next]').forEach(function(c0){c0.addEventListener('click',function(){stop();next()});
+ c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();stop();next()}})});
  t.querySelector('[data-reset]').onclick=function(){stop();show(0)};
- t.querySelector('[data-auto]').onclick=function(){stop();if(cur===N-1)show(0);timer=setInterval(function(){if(cur>=N-1)stop();else next()},2600)};
+ t.querySelector('[data-auto]').onclick=function(){stop();if(cur===N-1)show(0);timer=setInterval(function(){if(cur>=N-1)stop();else next()},3200)};
 })();
 """
 
@@ -718,16 +814,16 @@ def build_h():
             '</div></section>\n')
     hero += ('<section class="tr" id="thu"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử · màn chụp từ app thật</p>'
              '<h2 style="margin-top:6px">Từ tin Zalo tới lịch xem, bạn tự bấm</h2>'
-             '<p class="t">Một căn 3PN ở Sông Hàn, một khách nước ngoài tên Ivan. Chạm vào ô đang nhấp nháy trong máy, hoặc bấm «Tự chạy».</p>'
-             '<ol class="steps"><li><i>1</i>Chuyển tin Zalo cho Daisy, Daisy đọc ra thẻ căn</li>'
-             '<li><i>2</i>Chọn khách, lời nhắn tự viết bằng tiếng của khách</li>'
-             '<li><i>3</i>Khách mở link, chọn buổi xem</li><li><i>4</i>Buổi xem vào lịch của bạn</li></ol></div>'
+             '<p class="t">Một căn 3PN ở Sông Hàn, một khách nước ngoài tên Ivan. Lời Daisy trong máy là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>Chuyển tiếp tin Zalo; Daisy đọc ra thẻ căn, hỏi phần còn thiếu</li>'
+             '<li><i>2</i>Lưu xong, Daisy báo căn hợp với khách nào và soạn sẵn lời nhắn theo tiếng của khách</li>'
+             '<li><i>3</i>Khách mở link, tự chọn ngày và buổi xem</li><li><i>4</i>Daisy báo ngay, bạn chốt giờ trong chat</li></ol></div>'
              + h_try() + '</div></section>\n')
     mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + kh + "<!-- gen:all --><!-- /gen:all -->\n"
     page("H", "h-chot", "Phương án đề xuất", "Bản mẫu landing TrueNest được đề xuất: đầu trang có điện thoại bấm thử được luồng thật từ tin Zalo tới lịch xem "
-         "(môi giới 4 chạm, người thuê 2 chạm), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
+         "(12 bước: chuyển tiếp tin, Daisy hỏi phần thiếu, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
          "danh sách mọi tính năng gập theo nhóm; trang ngắn.", E_CSS + H_CSS, body,
          "Daisy làm phần lặp lại. Bạn lo phần chốt khách.", pal="cl", js=E_JS + H_JS)
 
