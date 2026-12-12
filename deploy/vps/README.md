@@ -216,6 +216,13 @@ cho đường hầm và cho các slice cha (cgroup v2 chỉ tôn trọng MemoryM
 (5 phút, `install.sh` tự bật) ghi `/var/lib/truenest/<env>/logs/memwatch.csv` (ts, scope, current, peak, high_events, psi; giữ 14 ngày) cho slice và từng
 unit; slice ≥ 80% MemoryHigh 2 lượt liền thì 1 tin ops mỗi vụ, < 70% thì 1 tin hạ (câu Khanh duyệt nguyên văn 10/12, trong `tgkit/memwatch.py`).
 Sau ~48 giờ: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.memwatch --env staging summary`
+
+**memwatch@prod chưa có prod (MEMWATCHPROD 12/12).** `install.sh` mục 9 chỉ bật `memwatch@<env>.timer` khi có `<env>.env`, thư mục logs VÀ `app/current/<env>`; unit cũng bỏ qua êm nếu thiếu `app/current/%i`. Máy đã lỡ bật `memwatch@prod` (lỗi 200/CHDIR mỗi 5 phút) thì tắt một lần, KHÔNG tự chạy trong deploy; dọn tay khi điều phối duyệt:
+
+```
+[ -d /opt/truenest/app/current/prod ] || { systemctl disable --now truenest-memwatch@prod.timer; systemctl reset-failed truenest-memwatch@prod.service; }
+```
+Khi cắt prod (có `app/current/prod`), chạy lại `install.sh` thì timer tự bật.
 in MB/giờ từng unit; dương đều = nghi rò rỉ. RAM vật lý của VPS chưa kiểm: tổng trần chỉ là trần, không phải số dùng.
 
 **Hai bản đường hầm song song (TUNNELWATCH vòng 3, 10/12):** mỗi env chạy HAI cloudflared cùng token: bản A (`truenest-tunnel-named-<env>`, metrics

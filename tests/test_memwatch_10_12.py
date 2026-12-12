@@ -113,3 +113,17 @@ def test_units_wiring():
     assert "truenest-memwatch@$e.timer" in inst
     assert "tgkit.memwatch --env %i run" in (ROOT / "deploy/vps/truenest-memwatch@.service").read_text(encoding="utf-8")
     assert "OnUnitActiveSec=5min" in (ROOT / "deploy/vps/truenest-memwatch@.timer").read_text(encoding="utf-8")
+
+
+def test_memwatch_only_enabled_when_env_has_code_dir_memwatchprod_12_12():
+    """prod.env + logs existed since 05/12 but app/current/prod did not: memwatch@prod failed 200/CHDIR every 5 min."""
+    inst = (ROOT / "deploy/vps/install.sh").read_text(encoding="utf-8")
+    sec = inst.split("== 9.")[1].split("== 10.")[0]
+    assert '[ -d "$TN_ROOT/app/current/$e" ]' in sec
+    assert sec.index('app/current/$e') < sec.index("enable --now")
+    svc = (ROOT / "deploy/vps/truenest-memwatch@.service").read_text(encoding="utf-8")
+    assert "ConditionPathExists=/opt/truenest/app/current/%i" in svc
+    assert svc.index("ConditionPathExists=/opt/truenest/app/current/%i") < svc.index("[Service]")
+    readme = (ROOT / "deploy/vps/README.md").read_text(encoding="utf-8")
+    assert "disable --now truenest-memwatch@prod.timer" in readme
+
