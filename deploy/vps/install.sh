@@ -2,8 +2,11 @@
 # install.sh [--dry-run] [--force-registry]
 # Chep unit/slice/bin/registry vao dung cho. Chay BANG TAY bang root, KHONG tu chay.
 # Khong enable, khong start gi; chi daemon-reload. Khong dung toi radar-* hay Caddy.
-# NGOAI LE duy nhat (BACKUP 07/12, Khanh duyet "Bat sao luu ngay"): enable truenest-backup-local@<env>.timer cho env
-# da co <env>.env + DB, de sao luu 6 gio tu bat sau moi deploy ma khong ai phai nho bat tay.
+# NGOAI LE enable (muc 7, 8, 9, 10):
+# - muc 7 (BACKUP 07/12, Khanh duyet "Bat sao luu ngay"): truenest-backup-local@<env>.timer cho env da co <env>.env + DB,
+#   de sao luu 6 gio tu bat sau moi deploy ma khong ai phai nho bat tay.
+# - muc 8 (TUNNELWATCH 10/12): truenest-tunnel-watch@<env>.timer + ban B duong ham; muc 9: truenest-memwatch@<env>.timer.
+# - muc 10 (MARKETAI 12/12, dieu phoi duyet): truenest-market@staging.timer + truenest-market-ai@staging.timer, CHI staging.
 # Co san tren VPS (khong lam lai): user truenest, /opt/truenest/{app,releases,bin,python,venv}, /etc/truenest, /var/lib/truenest/{prod,staging}.
 set -euo pipefail
 
@@ -135,6 +138,15 @@ for e in prod staging; do
     echo "   $e: chua co $e.env hoac thu muc logs -> khong bat truenest-memwatch@$e.timer"
   fi
 done
+
+echo "== 10. ban tin thi truong + AI doc tin (MARKETAI 12/12, ngoai le enable thu tu; chi staging)"
+# MARKETAI 12/12, dieu phoi duyet; prod khong bat
+if [ -f "$TN_ETC/staging.env" ]; then
+  run systemctl enable --now "truenest-market@staging.timer"
+  run systemctl enable --now "truenest-market-ai@staging.timer"
+else
+  echo "   staging: chua co staging.env -> khong bat truenest-market@staging.timer / truenest-market-ai@staging.timer"
+fi
 
 cat <<'MSG'
 

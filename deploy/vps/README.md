@@ -374,11 +374,11 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 
 ## AI đọc lại tin cho bản tin thị trường (MARKETAI 12/12)
 
-`truenest-market-ai@staging.service` đọc bản chụp Radar chỉ-đọc, che SĐT/link/email rồi ghi các cờ thời hạn, wifi, bếp, máy lạnh và thú cưng vào `/var/lib/truenest/staging/market/market_ai.db`. `truenest-market@` chỉ dùng các cờ này khi `MARKET_AI_FIELDS=1`; mặc định build vẫn dùng parser. `install.sh` tự chép hai unit mới bằng glob và chỉ `daemon-reload`, không bật timer.
+`truenest-market-ai@staging.service` đọc bản chụp Radar chỉ-đọc, che SĐT/link/email rồi ghi các cờ thời hạn, wifi, bếp, máy lạnh và thú cưng vào `/var/lib/truenest/staging/market/market_ai.db`. `truenest-market@` chỉ dùng các cờ này khi `MARKET_AI_FIELDS=1`; mặc định build vẫn dùng parser. `install.sh` tự chép hai unit mới bằng glob, `daemon-reload`, rồi (mục 10) bật cả hai timer `truenest-market@staging.timer` và `truenest-market-ai@staging.timer` khi có `/etc/truenest/staging.env`; prod không bật. Giờ chạy (giờ VN): `truenest-market@` 04:40, 05:30, 06:30; `truenest-market-ai@` 04:30, 05:15, 06:15. `truenest-market@` có `MemoryMax=1200M` (12/12 peak đo được 600M, đúng trần cũ).
 
 Khoá `ANTHROPIC_API_KEY` nằm trong env; `MARKET_AI_ENABLED` do unit đặt. Có thể đặt `MARKET_AI_DAILY_USD` (mặc định 1 USD/ngày VN), `MARKET_AI_MONTHLY_USD` (15 USD/tháng VN), và `MARKET_AI_FIELDS=1` trong `staging.env`. Chạm trần được ghi journal và gửi qua bot ops; bộ đọc không dùng sổ `ai_calls` của bot.
 
-Bật staging bằng tay: `systemctl enable --now truenest-market-ai@staging.timer`. Chạy đo nhãn bằng tay (vẫn tính chi phí/caps): `sudo -u truenest /opt/truenest/venv/bin/python -m db.market.ai_reader --snapshot-dir /root/backup-staging --out /var/lib/truenest/staging/market/market_ai.db --eval /duong-dan/tin.jsonl --labels /duong-dan/nhan_tin.jsonl`.
+Timer staging đã do `install.sh` bật; chỉ cần bật tay nếu `staging.env` chưa có lúc cài: `systemctl enable --now truenest-market@staging.timer truenest-market-ai@staging.timer`. Chạy đo nhãn bằng tay (vẫn tính chi phí/caps): `sudo -u truenest /opt/truenest/venv/bin/python -m db.market.ai_reader --snapshot-dir /root/backup-staging --out /var/lib/truenest/staging/market/market_ai.db --eval /duong-dan/tin.jsonl --labels /duong-dan/nhan_tin.jsonl`.
 
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
 - Quy trình dựng lại máy và khôi phục từng loại dữ liệu: [RESTORE.md](RESTORE.md).

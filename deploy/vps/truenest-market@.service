@@ -19,5 +19,6 @@ ProtectSystem=strict
 ProtectHome=read-only
 Nice=19
 IOSchedulingClass=idle
-MemoryMax=600M
+# 12/12 peak 600M = tran cu; VPS available 5530M; cong ca market-ai 400M van con > 3,9G
+MemoryMax=1200M
 TimeoutStartSec=900
