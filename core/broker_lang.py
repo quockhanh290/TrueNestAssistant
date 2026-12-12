@@ -39,6 +39,8 @@ def _approved_pairs():
         pairs.append((table["vi"], table["en"]))
     from core import bot_text_en_enall      # ENALL 12/12: Khanh duyệt trước câu en cho mọi phần còn thiếu
     pairs.extend(bot_text_en_enall.PAIRS)
+    from core import bot_text_en_intake     # ENALL2 12/12: luồng nhập căn và các tệp bot môi giới còn lại
+    pairs.extend(bot_text_en_intake.PAIRS)
     return pairs
 
 

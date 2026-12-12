@@ -130,6 +130,18 @@ def _piece(value, token, special):
     st = _load()
     if special and value in special:
         return special[value]
+    # ENALL2 12/12: «Căn {id}» (a listing without a title, morning brief) and a «, »-joined list of labels
+    # («Cần hỏi thêm: ngân sách, khu vực»): each label is looked up on its own.
+    m = re.fullmatch(r"Căn (\d+)", value or "")
+    if m:
+        return "Listing " + m.group(1)
+    if token == "{labels}" and ", " in (value or "") and value not in st["exact"]:
+        parts = value.split(", ")
+        outs = [st["exact"].get(p, p) for p in parts]
+        if outs != parts:
+            return ", ".join(outs)
+    if token == "{hint}" and value not in st["exact"]:
+        return _whole(value) or value
     en = st["exact"].get(value)
     if en is not None and value in _EXACT_PIECES + ("Chưa gắn căn", "khách", "Hôm nay"):
         return en
@@ -243,7 +255,26 @@ def _line(line):
         phr = _part(body)
         if phr != body:
             return bullet + phr
-    return line
+    return _subject_line(line)
+
+
+def _subject_line(line):
+    """ENALL2 12/12: «{listing}: {question}» (intake._ask_missing puts the listing name before an approved question):
+    the question by its approved English, the listing name as on the English cards (db.market.copy.listing_title).
+    Only when the part after «: » is itself an approved sentence."""
+    left, sep, right = line.partition(": ")
+    if not sep or not left or len(left) > 90:
+        return line
+    right_en = _whole(right)
+    if right_en is None:
+        return line
+    name = left[4:] if left.startswith("Căn ") and not left.startswith("Căn hộ") else left
+    try:
+        from db.market.copy import listing_title
+        name = listing_title(name, "en")
+    except Exception:  # noqa: BLE001 - the name stays as written
+        pass
+    return name + sep + right_en
 
 
 def to_en(text):
