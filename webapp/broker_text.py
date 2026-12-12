@@ -1857,8 +1857,8 @@ L2_EN = {
     "Việc cần làm": "To do",
     "Khách khớp căn đang có": "Clients matching your listings",
     "Khi có khách của môi giới khác khớp căn của __ADDRESS__": "When another agent's client matches one of your listings",
-    "Khách đặt lịch": "Viewing bookings",
-    "Khi khách đặt lịch qua trang giới thiệu căn": "When a client books a viewing through your listing page",
+    "Nhắc khi khách đặt lịch mà chưa phản hồi": "Reminders for unanswered bookings",
+    "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà __ADDRESS__ chưa phản hồi": "Remind me when a client books through a listing page and I haven't replied",
     "Nhắc lịch xem": "Viewing reminders",
     "Nhắc lịch xem nhà sắp tới": "Reminders for upcoming viewings",
     "Nhắc việc tồn (khách, tin cũ)": "Overdue reminders (clients, old listings)",
@@ -2833,3 +2833,28 @@ def js_source():
     return ("/* TU SINH tu webapp/broker_text.py bang tools/gen_broker_i18n.py - KHONG SUA TAY.\n"
             " * Bang vi->en cua mini app moi gioi v3 (BROKER-EN 03/12). */\n"
             "window.TrueNestI18nEN = " + body + ";\n")
+
+
+# --- ENALL 12/12 (Khanh duyệt trước câu en cho mọi phần còn thiếu): chi tiết yêu cầu hỗ trợ, lỗi tải Điều khoản/cổng
+# nhóm, báo cáo căn, mẫu không còn. Thêm sau cùng, không ghi đè khoá đã duyệt.
+ENALL_EN = {
+    'TrueNest trả lời': 'TrueNest replied',
+    'Gửi lúc {time}': 'Sent {time}',
+    'từ app': 'from the app',
+    'từ chat bot': 'from the bot chat',
+    'Yêu cầu #{id}': 'Request #{id}',
+    'Hỏi thêm': 'Ask more',
+    'Yêu cầu đã đóng.': 'Request closed.',
+    'Cần hỏi tiếp thì tạo yêu cầu mới ›': 'Need more help? Create a new request ›',
+    'Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.':
+        "Couldn't send because the connection was lost. Your text is still here; tap Send again.",
+    'Gửi': 'Send',
+    'Không tải được điều khoản': "Couldn't load the terms",
+    'Không tải được trang': "Couldn't load the page",
+    'báo cáo căn': 'listing report',
+    'Không tìm thấy mẫu này': 'Template not found',
+    'Về danh sách mẫu': 'Back to templates',
+    'Điều hướng chính': 'Main navigation',                                        # khung rộng máy tính (shell3)
+    'Chọn một mục trong danh sách để xem chi tiết.': 'Pick an item from the list to see the details.',
+}
+EN.update({k: v for k, v in ENALL_EN.items() if k not in EN})

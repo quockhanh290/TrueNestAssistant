@@ -135,3 +135,7 @@
 
 /* Huy hieu logo S3 (Khanh chon 10/12/2026): logo mau thuong hieu trong vong tron trang. Dung chung hang nut /m/, bang chon kenh, /s/ va nut noi (FAB): gan class brand-badge len <svg> logo. 26px = 20px logo + 3px vien moi ben. */
 svg.brand-badge.brand-badge{box-sizing:border-box;width:26px;height:26px;padding:3px;border-radius:50%;background:var(--brand-badge-bg);flex:none}
+
+/* Khoang cach the «Nen lam» (NENLAM9 12/12, Khanh: «hoi chen chuc, lam gian ra 1 ti»): them mot bac.
+   Cu: cach the 8px, dem 12px 14px, dong chu 19px. Moi: cach the 14px, dem 16px, dong chu 21px. */
+:root{ --mk-card-gap:14px; --mk-card-pad:16px; --mk-line:21px; }

@@ -67,10 +67,11 @@ def log_cards(broker_id, shown_cards, data_day, channel, now=None, path=None):
         migrate_market_card_log(conn)
         conn.executemany(
             "INSERT OR IGNORE INTO market_card_log "
-            "(broker_id, data_day, kind, listing_id, channel, shown_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            [(broker_id, data_day, card["kind"],
-              str((card.get("listing_ids") or [""])[0]), channel, shown_at)
+            "(broker_id, data_day, kind, listing_id, channel, shown_at, sig) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(broker_id, data_day, card["kind"],   # NENLAM9 12/12: khoá thẻ (khách/căn/deal) + chữ ký số
+              str(card["key"]) if "key" in card else str((card.get("listing_ids") or [""])[0]), channel, shown_at,
+              card.get("sig"))
              for card in shown_cards],
         )
         conn.commit()
@@ -131,12 +132,12 @@ def morning_block(broker_id, now, market=None, listings=None, lang=None):
             share = float(price_by_listing[lid]["nums"]["share"])
             line = _text(
                 "mk2.day.price", lang, new_n=fmt_n_(new_n), bed_area=bed_area,
-                title=listing.get("title") or "", price=fmt_m_(listing["price_m"]),
+                title=_copy.listing_title(listing.get("title") or "", lang), price=fmt_m_(listing["price_m"]),
                 over_pct=fmt_pct1_(100.0 - share),
             )
         else:
             line = _text("mk2.day.repost", lang, new_n=fmt_n_(new_n), bed_area=bed_area,
-                         title=listing.get("title") or "")
+                         title=_copy.listing_title(listing.get("title") or "", lang))
         lines.append(line)
         if len(lines) == 3:
             break
