@@ -87,8 +87,8 @@
     "en": "Manage and confirm viewings"
   },
   "idx.023": {
-    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên.",
-    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request, suggests suitable times and reminds everyone automatically."
+    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu và tự động nhắc lịch cho bạn.",
+    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request and reminds you of each viewing automatically."
   },
   "idx.024": {
     "vi": "Theo dõi kết quả và phản hồi sau buổi xem",
