@@ -114,13 +114,25 @@ def test_bad_amount_is_refused_before_the_months_question(h, tn):
 
 def test_english_broker_sees_one_language(h, tn, monkeypatch):
     from broker_clients import deal_months_text as dm
+    assert dm.QUESTION_EN_APPROVED is True                       # Khanh duyet nguyen van vi + en 12/12
     db.core.set_broker_ui_lang(OWNER, "en")
-    out = h.text(OWNER, "15tr")                                  # question not approved yet: all Vietnamese
-    labels = [b.text for e in out for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
-    assert dm.QUESTION in _texts(out) and "3 tháng" in labels, labels
-    h.ctx(OWNER).user_data["adding_deal"].pop("step", None)
-    monkeypatch.setattr(dm, "QUESTION_EN_APPROVED", True)               # = Khanh approved the English
+
+    def labels(out):
+        return [b.text for e in out for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
     out = h.text(OWNER, "15tr")
-    labels = [b.text for e in out for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
-    assert dm.QUESTION_EN in _texts(out) and "3 months" in labels and "Skip" in labels, labels
+    assert dm.QUESTION_EN in _texts(out), _texts(out)
     assert "Leases under 6 months: the fee is halved" in _texts(out)
+    assert {"3 months", "6 months", "12 months", "24 months", "Skip", "❌ Cancel"} <= set(labels(out)), labels(out)
+    assert "tháng" not in _texts(out)
+    bad = h.text(OWNER, "abc")
+    assert "Lease term must be 1 to 60 months" in _texts(bad)
+    h.ctx(OWNER).user_data["adding_deal"].pop("step", None)
+    monkeypatch.setattr(dm, "QUESTION_EN_APPROVED", False)      # flag off: the whole step falls back to Vietnamese
+    out = h.text(OWNER, "15tr")
+    assert dm.QUESTION in _texts(out) and "3 tháng" in labels(out) and "3 months" not in labels(out)
+
+
+def test_vietnamese_broker_unchanged(h, tn):
+    from broker_clients import deal_months_text as dm
+    out = h.text(OWNER, "15tr")
+    assert dm.QUESTION in _texts(out) and dm.QUESTION_EN not in _texts(out)

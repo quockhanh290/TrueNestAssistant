@@ -4,14 +4,14 @@ The rent fee is halved for a lease under TRUENEST_FEE_SHORT_LEASE_MONTHS, and th
 lease-months field; the bot did not ask, so a short lease recorded by bot paid the full fee.
 
 Every sentence here except QUESTION is the mini app's own, already approved with its English (webapp/broker_text.EN).
-QUESTION is new: its Vietnamese and English wait for Khanh's verbatim approval. Until QUESTION_EN_APPROVED is True its
-English is not used, so a broker who chose English (core.broker_lang) sees the whole step in Vietnamese, never a
-mixed message (step_lang decides once for the question, note, buttons and error).
+QUESTION is new: Khanh approved its Vietnamese and English verbatim 12/12 (QUESTION_EN_APPROVED). Setting the flag
+back to False makes a broker who chose English (core.broker_lang) see the whole step in Vietnamese, never a mixed
+message (step_lang decides once for the question, note, buttons and error).
 """
 
 QUESTION = "Thời hạn thuê bao nhiêu tháng ạ? Chọn nhanh hoặc gõ số tháng."
 QUESTION_EN = "How many months is the lease? Tap one or type the number of months."
-QUESTION_EN_APPROVED = False          # Khanh duyet nguyen van -> True
+QUESTION_EN_APPROVED = True           # Khanh duyet nguyen van vi + en 12/12
 
 # Reused verbatim from the mini app deal form (webapp/static/v3/pages-forms-more.js, forms3.js).
 HALF_NOTE = "Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí."
