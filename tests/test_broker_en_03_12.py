@@ -87,7 +87,8 @@ ASCII_REPLIES = {
     "/api/listings": {"listings": [LISTING], "items": [LISTING], "total": 1},
 }
 
-# --- Man moi cua main a8eb037b, them 12/12: /today, /welcome, /market*, /listings/fresh (chua co ban dich EN; xfail den khi Khanh duyet 12/12) ---
+# Du lieu gia cua /market* la bang tieng Anh nhu may chu tra khi MG chon en (MARKET_TEXT_EN)
+# --- Man moi cua main a8eb037b, them 12/12: /today, /welcome, /market*, /listings/fresh (da dich EN, Khanh duyet 12/12) ---
 # Bo qua: /groupgate, /accountblocked (chi hien chu khi may chu tra 403 group_required/account_blocked; driver chung chi tra 200 -> khong ve duoc the that),
 #         /report* (chuyen huong sang /support/new), /me* /request /offers /schedule /booked /debrief /contacts /history /kept /kho /deal /pick-renter (man khach thue /m/, khong phai MG).
 SCREENS_NEW = ["/today", "/welcome", "/market", "/market/thitruong", "/market/solieu", "/listings/fresh"]
@@ -115,21 +116,21 @@ _FRESH = {"title": {"vi": "Căn sắp hết ưu tiên", "en": "Listings about to
           "explain": {"vi": "Căn không được xác nhận còn trống sẽ bị đẩy xuống cuối danh sách khách xem.", "en": "Listings not confirmed as available are pushed down the client list."},
           "legend": {"vi": "Xanh: mới xác nhận · Vàng: sắp cũ · Đỏ: sắp hết ưu tiên", "en": "Green: just confirmed · Yellow: getting old · Red: about to lose priority"},
           "faq": {"vi": "Vì sao cần xác nhận?", "en": "Why confirm?"}, "items": _FRESH_L}
-_MK_LOOKUP = {"district": "Hai Chau", "bed": "2", "bed_label": "2 phòng ngủ", "supply_median": 14.0, "demand_median": 12.0, "supply_p25": 11.0, "supply_p75": 17.0,
+_MK_LOOKUP = {"district": "Hai Chau", "bed": "2", "bed_label": "2-bedroom", "supply_median": 14.0, "demand_median": 12.0, "supply_p25": 11.0, "supply_p75": 17.0,
               "supply_n": 42, "demand_budget_n": 17, "levels": [{"price": 12, "pct": 40.5}, {"price": 15, "pct": 30.2}],
               "compare": [{"district": "Hai Chau", "median": 14.0, "p25": 11.0, "p75": 17.0, "demand_median": 12.0},
                           {"district": "Son Tra", "median": 15.0, "p25": 12.0, "p75": 18.0, "demand_median": None}]}
-_MK_WEEKLY = {"title": "Tuần 1–7/12 so với tuần trước", "demand": {"this": 30, "prev": 25}, "supply": {"this": 50, "prev": 48},
+_MK_WEEKLY = {"title": "Week 1–7 Dec vs last week", "demand": {"this": 30, "prev": 25}, "supply": {"this": 50, "prev": 48},
               "apt": {"studio": {"this": 8.5, "prev": 8.0, "arrow": "up", "n": 9}, "2": {"this": 14.0, "prev": 15.0, "arrow": "down", "n": 20}},
               "topics": {"rows": [{"label": "Wifi", "pct": 41.5, "arrow": "up"}]},
-              "budget": {"lead": "Ngân sách khách và giá chào", "rows": [{"bed": "2", "budget_median": 12.0, "supply_median": 14.0, "n": 17, "few": False}]},
+              "budget": {"lead": "Renter budgets and asking prices", "rows": [{"bed": "2", "budget_median": 12.0, "supply_median": 14.0, "n": 17, "few": False}]},
               "fields": {"rows": [{"label": "Wifi", "ask_pct": 40.0, "field_pct": 12.5}]},
-              "areas": {"lead": "Khu khách tìm nhiều", "rows": [{"district": "Hai Chau", "demand_pct": 35.0, "supply_pct": 30.0}]}, "foot": "Số liệu tuần trước."}
+              "areas": {"lead": "Areas renters search most", "rows": [{"district": "Hai Chau", "demand_pct": 35.0, "supply_pct": 30.0}]}, "foot": "Figures from last week."}
 _MARKET = {"status": "ok",
-           "todo": {"lead": "3 việc nên làm tuần này", "stamp": "Cập nhật 12/12", "locked_count": 0, "foot": "Làm theo thứ tự từ trên xuống.",
-                    "cards": [{"n": 1, "title": "Ghi wifi cho 2 căn", "why": "Khách hay hỏi wifi.", "sure": "Chắc chắn cao", "button": "Bổ sung", "target": "/listings"}]},
-           "market": {"lead": "Thị trường tuần này", "stamp": "Cập nhật 12/12", "foot": "Nguồn: tin công khai.",
-                      "items": [{"title": "Giá 2PN giảm nhẹ", "why": "Giá chào trung vị 14 triệu.", "link_card": 1}]},
+           "todo": {"lead": "3 things to do this week", "stamp": "Updated 12 Dec", "locked_count": 0, "foot": "Work through them from the top.",
+                    "cards": [{"n": 1, "title": "Add wifi details to 2 listings", "why": "Renters often ask about wifi.", "sure": "High confidence", "button": "Add details", "target": "/listings"}]},
+           "market": {"lead": "The market this week", "stamp": "Updated 12 Dec", "foot": "Source: public posts.",
+                      "items": [{"title": "2-bed prices dipped slightly", "why": "Median asking price 14M.", "link_card": 1}]},
            "stats": {"lookup": _MK_LOOKUP, "weekly": _MK_WEEKLY}}
 NEW_SCREEN_REPLIES = {
     "/today": {"/api/today": TODAY_ALL}, "/welcome": {"/api/today": {"registered": False, "bot_link": "https://t.me/truenest_bot"}},
@@ -428,8 +429,6 @@ def test_english_screen_has_no_vietnamese(request, tmp_path, en_table, path, mod
     if path in SCREENS_NEW:
         # isConnected chi cho man moi: /market (tai luoi) bo ve neu phan tu goc khong "gan vao trang"; dat cho moi man se doi hanh vi man cu (12/12)
         monkeypatch.setattr(n1, "DRIVER", n1.DRIVER.replace(_OLD_FOCUS, "isConnected: true, " + _OLD_FOCUS))
-        if path.startswith("/market"):   # /today, /welcome, /listings/fresh đã dịch (Khanh duyệt 12/12); bản tin thị trường còn chờ
-            request.applymarker(pytest.mark.xfail(strict=True, reason="EN chưa dịch, chờ Khanh duyệt 12/12"))
         res = render_with(tmp_path, path, mode, en_table(), _replies(**NEW_SCREEN_REPLIES[path]))
     else:
         res = render(tmp_path, path, mode, en_table())
