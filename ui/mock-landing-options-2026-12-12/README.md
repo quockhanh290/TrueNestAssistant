@@ -109,3 +109,8 @@ Bản thử giờ 12 bước, 10 màn là chat Telegram dựng bằng HTML, ch�
 Tin Zalo bỏ trống thời hạn thuê và cọc (ghi sẵn thú cưng, vì thiếu 3 mục thì bot đưa nút «Mở form bổ sung» thay vì hỏi từng câu);
 môi giới coi như đã chọn «Không dùng mặc định» (nếu chưa, bot hỏi 4 điều khoản mặc định trước). Câu «Đã xác nhận lịch xem»
 theo mẫu v1 đã duyệt của landing đang chạy. Ảnh tin Zalo: `shared/img/app/sh-0/1.webp` (ảnh căn trong demo).
+
+### H, hero kiểu phòng trưng bày (Khanh 12/12 «Phần hero có thể làm theo style phòng trưng bày dc ko?»)
+Hero lấy khung của C: nền `--night-*`, nửa sau H1 màu `--night-signal`, hàng số liệu (5 ngôn ngữ gửi khách theo idx.082,
+≤ 2 chạm, 0 đ gói Miễn phí theo dk.026), vòng cung 5 máy (`g-match`, `today`, `hub`, `h-en`, `dash` của app v3 demo).
+Giữ đoạn giới thiệu TrueNest và 2 thẻ trợ lý Daisy / Ember «Sắp ra mắt». Máy bấm thử vẫn ở mục `#thu` ngay dưới.
