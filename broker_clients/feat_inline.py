@@ -142,7 +142,7 @@ def build_cards(broker_id, rows, lang="vi"):
         try:
             parsed = row.get("parsed") or {}
             token = tokens.get(row["id"]) or share_db.create_share_page(
-                broker_id, [row["id"]], title=listing_display_name(parsed), prepared=True, lang="")   # lang "" = follow the visitor
+                broker_id, [row["id"]], title=listing_display_name(parsed), prepared=True, lang="", origin="inline")   # lang "" = follow the visitor
             text = build_client_message(None, [row], pronoun, lang, base_url=base_url,
                                         token=token, template="short")
             desc, price = _brief(parsed)

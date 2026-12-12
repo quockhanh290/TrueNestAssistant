@@ -33,7 +33,7 @@
     try { if (ids.length) localStorage.setItem(CMP_KEY, JSON.stringify(ids)); else localStorage.removeItem(CMP_KEY); } catch (e) { /* ignore */ }
   }
   function compareUrl(ids) {
-    return '/m/' + encodeURIComponent(slug) + '/so-sanh?ids=' + ids.map(encodeURIComponent).join(',') + (lang() === 'en' ? '&lang=en' : '');
+    return '/m/' + encodeURIComponent(slug) + '/so-sanh?ids=' + ids.map(encodeURIComponent).join(',') + (lang() === 'en' ? '&lang=en' : '') + (isOwn() ? '&own=1' : '');
   }
   /* M-MAUD 11/12: «Danh sách xem» của trang (tim trên dòng/lưới/nổi bật/chi tiết), nhớ trên máy theo từng trang
      (localStorage, khoá cũ tn_m_saved_ của nút «Lưu căn», dữ liệu cũ giữ hết). Khanh 11/12 «Tách lưu và đặt»: danh sách
@@ -103,7 +103,71 @@
     try { var v = localStorage.getItem(VIEW_KEY); return v === 'grid' || v === 'rows' ? v : ''; } catch (e) { return ''; }
   }
   function viewSave(v) { try { localStorage.setItem(VIEW_KEY, v === 'grid' ? 'grid' : 'rows'); } catch (e) { /* ignore */ } }
-  window.MData = { slug: slug, lang: lang, listings: listings, mapMode: mapMode, tabFromHash: tabFromHash, setHash: setHash,
+  /* LISTINGREPORT L2 11/12/2026: ghi hành vi khách (lớp bọc duy nhất được gọi fetch/sendBeacon/localStorage/sessionStorage ở /m/).
+     - Cờ «môi giới tự mở» (?own=1 từ nút «Xem như khách»): nhớ trong sessionStorage cho cả lượt xem; mọi link /m/ trên trang tự
+       gắn ?own=1 khi bấm nên chi tiết căn, so sánh cũng mang cờ; có cờ thì không gửi gì.
+     - Mã khách (Khanh Q1, 11/12): chuỗi ngẫu nhiên lưu 30 ngày trên máy khách này (localStorage), không tên, không số điện thoại;
+       chỉ gửi trong yêu cầu «visit» để máy chủ đếm khách khác nhau (đã băm có muối). */
+  var OWN_KEY = 'tn_m_own', VID_KEY = 'tn_m_vid', VID_DAYS = 30;
+  function ownInit() {
+    try { if (/[?&]own=1(&|$)/.test(location.search)) sessionStorage.setItem(OWN_KEY, '1'); } catch (e) { /* ignore */ }
+  }
+  function isOwn() {
+    try { return sessionStorage.getItem(OWN_KEY) === '1'; } catch (e) { return /[?&]own=1(&|$)/.test(location.search); }
+  }
+  ownInit();
+  function withOwn(href) {
+    if (!isOwn() || !href || /[?&]own=1(&|$)/.test(href)) return href;
+    var hash = '', i = href.indexOf('#');
+    if (i >= 0) { hash = href.slice(i); href = href.slice(0, i); }
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'own=1' + hash;
+  }
+  document.addEventListener('click', function (ev) {
+    if (!isOwn()) return;
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (/^\/m\//.test(h)) a.setAttribute('href', withOwn(h));
+  }, true);
+  function vidLoad() {
+    try {
+      var o = JSON.parse(localStorage.getItem(VID_KEY) || 'null');
+      if (o && typeof o.v === 'string' && /^[A-Za-z0-9]{16,40}$/.test(o.v) && Date.now() - Number(o.t || 0) < VID_DAYS * 86400000) return o.v;
+      var b = new Uint8Array(16), hex = '';
+      (window.crypto || window.msCrypto).getRandomValues(b);
+      for (var k = 0; k < b.length; k++) hex += ('0' + b[k].toString(16)).slice(-2);
+      localStorage.setItem(VID_KEY, JSON.stringify({ v: hex, t: Date.now() }));
+      return hex;
+    } catch (e) { return ''; }
+  }
+  function srcLabel() {
+    var el = document.querySelector('[data-src]');
+    return (el && el.getAttribute('data-src')) || '';
+  }
+  function beacon(path, obj) {
+    if (!slug || isOwn()) return;
+    var url = '/m/' + encodeURIComponent(slug) + '/' + path, raw = JSON.stringify(obj);
+    try {
+      if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([raw], { type: 'application/json' })))) {
+        fetch(url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: raw, keepalive: true });
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function ev(kind) { beacon('ev', { kind: kind }); }
+  function contact(channel) { beacon('contact', { channel: channel, src: srcLabel() }); }
+  function seen(ids) { if (ids && ids.length) beacon('seen', { ids: ids.slice(0, 50) }); }
+  /* một lần mỗi lượt xem + ngày: báo máy chủ «khách có mã này đã mở trang» (xem Q1) */
+  function visit() {
+    if (!slug || isOwn()) return;
+    var day = new Date().toISOString().slice(0, 10), mark = slug + '|' + day;
+    try { if (sessionStorage.getItem('tn_m_vping') === mark) return; } catch (e) { /* ignore */ }
+    var vid = vidLoad();
+    if (!vid) return;
+    try { sessionStorage.setItem('tn_m_vping', mark); } catch (e) { /* ignore */ }
+    beacon('ev', { kind: 'visit', vid: vid });
+  }
+  visit();
+  window.MData = { slug: slug, isOwn: isOwn, ev: ev, contact: contact, seen: seen, lang: lang, listings: listings, mapMode: mapMode, tabFromHash: tabFromHash, setHash: setHash,
                    cmpLoad: cmpLoad, cmpSave: cmpSave, compareUrl: compareUrl,
                    savedLoad: savedLoad, savedSave: savedSave, viewMax: VIEW_MAX, askMany: askMany,
                    bookings: bookings, bookingDrop: bookingDrop, bookingCall: bookingCall, viewLoad: viewLoad, viewSave: viewSave };

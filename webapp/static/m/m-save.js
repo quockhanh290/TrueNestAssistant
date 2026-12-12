@@ -61,7 +61,7 @@
   function toggle(id) {
     var ids = load(), i = ids.indexOf(id);
     if (i >= 0) ids.splice(i, 1);
-    else ids.push(id);
+    else { ids.push(id); if (D.ev) D.ev('save'); }   /* LISTINGREPORT L2: thêm tim mới = một lượt «Lưu căn» */
     D.savedSave(ids); paint();
   }
   var busy = false;

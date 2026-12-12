@@ -102,6 +102,7 @@ def migrate(path=None):
             created_at REAL NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_renter_events_page ON renter_page_events(page_token);
+        CREATE INDEX IF NOT EXISTS idx_renter_events_listing ON renter_page_events(listing_id, created_at);
 
         CREATE TABLE IF NOT EXISTS renter_message_queue (
             id TEXT PRIMARY KEY, renter_telegram_id INTEGER NOT NULL, request_id TEXT,
