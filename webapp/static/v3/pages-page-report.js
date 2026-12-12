@@ -213,8 +213,11 @@
   }
   App.route('/settings/kho/report', T('Hiệu quả trang cá nhân'), function (ctx) {
     ctx.el.innerHTML = U3.page(T('Hiệu quả trang cá nhân'), '<div data-body></div>');
-    var body = ctx.el.querySelector('[data-body]'), range = '30d', last = null, loader;
-    loader = UI.load(body, function () { return guarded(function () { return API.pageReport(range); }); }, function (d) { last = d; return reportHtml(d, range); }, {
+    var body = ctx.el.querySelector('[data-body]'), range = '30d', shown = '30d', last = null, loader;
+    loader = UI.load(body, function () {
+      var asked = range;
+      return guarded(function () { return API.pageReport(asked); }).then(function (d) { shown = asked; return d; });   /* REPORTTAB: nhớ tab đã tải được */
+    }, function (d) { last = d; return reportHtml(d, shown); }, {
       what: T('trang'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
     });
     body.addEventListener('click', function (e) {
@@ -222,7 +225,7 @@
       if (r) {
         var v = r.getAttribute('data-rng'); if (v === range) return;
         PF.haptic.select(); range = v; body.classList.add('lr-busy');
-        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); });
+        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); range = shown; });   /* REPORTTAB: lỗi thì chạm lại được */
         return;
       }
       if (e.target.closest('[data-act="copy"]') && last && last.slug) {
@@ -261,9 +264,10 @@
   function listingsRoute(path, startSort) {
     App.route(path, T('Hiệu quả từng căn'), function (ctx) {
       ctx.el.innerHTML = U3.page(T('Hiệu quả từng căn'), '<div data-body></div>');
-      var body = ctx.el.querySelector('[data-body]'), sort = startSort, total = null, loader;
+      var body = ctx.el.querySelector('[data-body]'), sort = startSort, shownSort = startSort, total = null, loader;
       function load() {
-        return API.pageReportListings('30d', sort).then(null, function (e) {
+        var asked = sort;
+        return API.pageReportListings('30d', asked).then(function (d) { shownSort = asked; return d; }, function (e) {
           if (e && e.status === 403) return { free: true };
           if (e && e.status === 402) {
             var d = e.data || {};
@@ -290,7 +294,7 @@
         var b = e.target.closest('[data-sort]'); if (!b) return;
         var v = b.getAttribute('data-sort'); if (v === sort) return;
         PF.haptic.select(); sort = v; body.classList.add('lr-busy');
-        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); });
+        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); sort = shownSort; });   /* REPORTTAB */
       });
       return { buttons: function () { return {}; } };
     });
