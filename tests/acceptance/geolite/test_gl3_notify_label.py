@@ -63,7 +63,7 @@ def test_gl3_other_switch_names_unchanged(h):
     # db/core.py:1231-1237
     sent = h.tap(OWNER, "notify:page:0")
     text = "\n".join(e.get("text") or "" for e in sent)
-    for name in ("Chất lượng tin", "Khách đặt lịch", "Nhắc lịch xem", "Bản tin sáng, trưa, tối"):
+    for name in ("Chất lượng tin", "Nhắc khi khách đặt lịch mà chưa phản hồi", "Nhắc lịch xem", "Bản tin sáng, trưa, tối"):
         assert name in text, (name, text)
 
 

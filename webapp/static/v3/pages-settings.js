@@ -781,7 +781,7 @@
    * ===================================================================== */
   var PREF_UI = {
     notify_match: ['users', 'Khi có khách của môi giới khác khớp căn của __ADDRESS__'],
-    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang giới thiệu căn'],
+    notify_booking: ['calendar', 'Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà __ADDRESS__ chưa phản hồi'],
     notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ'],

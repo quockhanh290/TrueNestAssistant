@@ -1795,7 +1795,7 @@ _L2_PLANS = {"tier": "premium", "tier_expires_at": 4000000000, "trial_available"
                                                                                  "Tìm kiếm bằng ngôn ngữ tự nhiên", "Liên môi giới không giới hạn", "Tối đa 30 tin mới mỗi giờ"],
                         "note_vi": "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest.", "transfer_info": ""}]}
 _L2_NOTIFY = {"prefs": [{"key": k, "label": lab, "enabled": True} for k, lab in [
-    ("notify_match", "Khách khớp căn đang có"), ("notify_booking", "Khách đặt lịch"), ("notify_viewing", "Nhắc lịch xem"), ("notify_followup", "Nhắc việc tồn (khách, tin cũ)"),
+    ("notify_match", "Khách khớp căn đang có"), ("notify_booking", "Nhắc khi khách đặt lịch mà chưa phản hồi"), ("notify_viewing", "Nhắc lịch xem"), ("notify_followup", "Nhắc việc tồn (khách, tin cũ)"),
     ("notify_quality", "Chất lượng tin"), ("notify_trial", "Lượt thử và hạn gói"), ("notify_digest", "Bản tin sáng, trưa, tối"), ("notify_pilot", "Nhắc việc dùng thử"),
     ("notify_news", "Tính năng mới của TrueNest")]], "quiet": {"mode": "off"}}
 _L2_PROFILE = dict(ASCII_REPLIES["/api/profile"], tier="premium", tier_expires_at=1796000000, phone="0900000101", score=82, completeness=95, freshness=60,
@@ -1806,7 +1806,7 @@ L2_SETTINGS_EXPECT = {
     "/profile": ["Premium plan", "· until", "of 7 listings", "Listings rented", "closed", "Trust score", "Listing completeness (60%)", "Listing freshness (40%)",
                  "Invite friends", "Invite friends to TrueNest", "Invited 2 · 1/3 qualified", "Account", "Edit profile", "Upgrade your plan",
                  "Name, phone number, Zalo, Facebook, form of address", "Get more benefits for your account"],
-    "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Viewing bookings", "Viewing reminders",
+    "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Reminders for unanswered bookings", "Viewing reminders",
                                "Overdue reminders (clients, old listings)", "Listing quality", "Free tries and plan expiry", "Morning, noon and evening digests", "Trial reminders",
                                "New TrueNest features", "Quiet hours", "Off", "Custom", "Times are in Vietnam time.", "Notifications are sent as messages from the bot in Telegram."],
     "/profile/upgrade": ["Current plan: Premium · until", "Unlimited total listings to manage", "Up to 10 new listings per hour", "Up to 30 new listings per hour", "per month",
