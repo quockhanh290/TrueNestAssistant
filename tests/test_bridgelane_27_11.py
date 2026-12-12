@@ -161,7 +161,10 @@ def test_c_mixed_brokers_keep_own_order_and_overlap(lane_db, monkeypatch):
             seq += 1
             _queue("bridge_forward" if (seq % 2) else "bridge_answer", uid, seq)
             expected[uid].append(seq)
-    rec = Recorder(delay=0.05)
+    # READYFIX 12/12: 50 ms/dòng thì phần DB cố định (~0,5 s trên Windows) lấn át, chạy chồng vẫn đo 0,77 s > 0,6 s.
+    # Mỗi dòng 200 ms để thời gian gửi chiếm phần chính; ngưỡng vẫn là «nhanh hơn chạy nối tiếp» (12 × độ trễ).
+    delay = 0.2
+    rec = Recorder(delay=delay)
     _install(fm, monkeypatch, rec)
     t0 = time.perf_counter()
     asyncio.run(fm.send_bridge_outbox(None))
@@ -170,7 +173,7 @@ def test_c_mixed_brokers_keep_own_order_and_overlap(lane_db, monkeypatch):
         assert rec.order(uid) == expected[uid], uid
     assert rec.overlaps(same_broker=True) == 0
     assert rec.overlaps(same_broker=False) >= 3, "các người không chạy chồng nhau"
-    assert took < 12 * 0.05, f"12 dòng × 50 ms phải nhanh hơn chạy nối tiếp, đo {took:.2f} s"
+    assert took < 12 * delay, f"12 dòng × {delay * 1000:.0f} ms phải nhanh hơn chạy nối tiếp, đo {took:.2f} s"
     assert not _unsent()
 
 
