@@ -14,7 +14,7 @@ from renter import renter_text
 CONFIRM_APPROVED = True         # Khanh duyệt mọi câu mới 12/12 (điều phối chuyển lời, chat)
 
 CONFIRM = {
-    "vi": "Đã bật tin báo cho lịch xem của [[you]]. Khi môi giới xác nhận, đổi giờ hay huỷ lịch, TrueNest sẽ nhắn "
+    "vi": "Đã bật tin báo cho lịch xem của [[you]]. Khi môi giới xác nhận, đổi giờ hay hủy lịch, TrueNest sẽ nhắn "
           "[[you]] ngay tại đây.",
     "en": "Updates are on for your viewing. When the agent confirms, moves or cancels it, TrueNest will message you here.",
     "ko": "방문 일정 알림이 켜졌습니다. 중개인이 확정하거나 시간을 바꾸거나 취소하면 TrueNest가 여기로 바로 알려 드립니다.",
