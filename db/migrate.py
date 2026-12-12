@@ -32,6 +32,9 @@ def migrate_market_card_log(conn):
         "shown_at INTEGER NOT NULL, opened_at INTEGER, "
         "PRIMARY KEY (broker_id, data_day, kind, listing_id, channel))"
     )
+    # NENLAM9 12/12: chữ ký số của thẻ (chống lặp «2 ngày liền số không đổi thì nghỉ 3 ngày»).
+    if "sig" not in {r[1] for r in conn.execute("PRAGMA table_info(market_card_log)")}:
+        conn.execute("ALTER TABLE market_card_log ADD COLUMN sig TEXT")
 
 
 def scan_types(conn):

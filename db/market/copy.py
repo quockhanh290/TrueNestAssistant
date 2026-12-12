@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 STATUS = "cho_duyet"
@@ -278,6 +279,30 @@ def text_get(key: str, lang: str = "vi"):
 
 def district_label(name, lang: str = "vi"):
     return DISTRICT_EN.get(name, name) if is_en(lang) else name
+
+
+_KIND_EN = (("Mặt bằng", "Commercial space"), ("Căn hộ", "Apartment"), ("Phòng", "Room"), ("Nhà", "House"))
+_NO_INFO_VI, _NO_INFO_EN = "Căn chưa đủ thông tin", "Listing with missing details"
+
+
+def listing_title(title, lang: str = "vi"):
+    """ENALL 12/12: tên căn (db.listing_rules.listing_display_name, «2PN · Sơn Trà») cho thẻ tiếng Anh: loại phòng
+    sang tiếng Anh («2-bed», «Room»...), quận không dấu như phần còn lại của thẻ; tên đường/toà nhà giữ nguyên
+    (tên riêng). Tiếng Việt trả nguyên chữ."""
+    if not is_en(lang) or not title:
+        return title
+    if title == _NO_INFO_VI:
+        return _NO_INFO_EN
+    kind, sep, place = str(title).partition(" · ")
+    if not sep and not re.search(r"\d+(?:\.\d+)?PN\b", kind) and not kind.startswith(tuple(k for k, _ in _KIND_EN)):
+        kind, place = "", kind
+    for vi, en in _KIND_EN:
+        if kind.startswith(vi):
+            kind = en + kind[len(vi):]
+    kind = re.sub(r"(\d+(?:\.\d+)?)PN\b", r"\1-bed", kind)
+    head, comma, last = place.rpartition(", ")
+    place = head + comma + district_label(last, lang) if comma else district_label(place, lang)
+    return " · ".join(x for x in (kind, place) if x)
 
 
 def bed_in_district(bed_label: str, district, lang: str = "vi") -> str:

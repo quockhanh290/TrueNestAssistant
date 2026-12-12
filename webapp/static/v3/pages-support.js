@@ -34,7 +34,7 @@
       return '<span class="pb-ph' + (small ? ' pb-ph--s' : '') + '">' + (url && url.indexOf('tg:') !== 0 ? '<img src="' + esc(url) + '" alt="">' : I.image(22)) + '</span>';
     }).join('') + '</div>';
   }
-  function source(t) { return t.source === 'bot' ? 'từ chat bot' : 'từ app'; }
+  function source(t) { return T(t.source === 'bot' ? 'từ chat bot' : 'từ app'); }
   var NEW_BTN = '<div class="pb-new-btn"><a class="tn-btn tn-btn--soft" href="' + U3.href('/support/new') + '" data-go="/support/new">' + esc(T('Tạo yêu cầu mới')) + '</a></div>';
 
   /* ---------------------------------------------------------------- /support: danh sách (A3, A4, A6, A7) */
@@ -151,27 +151,27 @@
   /* ---------------------------------------------------------------- hội thoại (A16, quản trị dùng chung) */
   function threadHtml(t, brokerLabel) {
     return (t.thread || []).map(function (e) {
-      if (e.kind === 'reply') return '<div class="pb-reply"><b>TrueNest trả lời</b><span>' + esc(e.text || '') + '</span><small>' + esc(when(e.at, true)) + '</small></div>';
+      if (e.kind === 'reply') return '<div class="pb-reply"><b>' + esc(T('TrueNest trả lời')) + '</b><span>' + esc(e.text || '') + '</span><small>' + esc(when(e.at, true)) + '</small></div>';
       return '<div class="pb-body"><div class="pb-body__cat"><b>' + esc(brokerLabel) + '</b><small>' + esc(when(e.at, true)) + '</small></div><p>' + esc(e.text || '') + '</p>' + photosHtml(e.photos, true) + '</div>';
     }).join('');
   }
   function headHtml(t, extra) {
     return '<div class="pb-body" style="margin-top:0"><div class="pb-body__cat"><b>#' + esc(t.id) + ' · ' + esc(t.category_name || '') + '</b>' + pill(t) + '</div>' +
-      '<small style="margin-top:0">Gửi lúc ' + esc(when(t.created_at, true)) + ' · ' + source(t) + (extra || '') + '</small></div>';
+      '<small style="margin-top:0">' + esc(T('Gửi lúc {time}', { time: when(t.created_at, true) })) + ' · ' + esc(source(t)) + (extra || '') + '</small></div>';
   }
 
   /* ---------------------------------------------------------------- /support/:id (A16) */
-  App.route('/support/:id', function (x) { return x || 'Yêu cầu hỗ trợ'; }, function (ctx) {
+  App.route('/support/:id', function (x) { return x || T('Yêu cầu hỗ trợ'); }, function (ctx) {
     var data = null, text = '', busy = false, error = '', key = API.newKey(), box;
     ctx.el.innerHTML = shell('<div data-support-one></div>'); box = ctx.el.querySelector('[data-support-one]');
     function open() { return data && data.status !== 'closed'; }
     function render() {
       if (!data) return;
-      if (ctx.setTitle) ctx.setTitle('Yêu cầu #' + data.id);
+      if (ctx.setTitle) ctx.setTitle(T('Yêu cầu #{id}', { id: data.id }));
       box.innerHTML = headHtml(data) + threadHtml(data, Xh()) +
-        (open() ? '<div class="tn-fg pb-ask"><div class="tn-fr"><label class="tn-fr__lb" for="hs-more"><span>Hỏi thêm</span></label><textarea id="hs-more" rows="2" maxlength="2000">' + esc(text) + '</textarea></div></div>' +
+        (open() ? '<div class="tn-fg pb-ask"><div class="tn-fr"><label class="tn-fr__lb" for="hs-more"><span>' + esc(T('Hỏi thêm')) + '</span></label><textarea id="hs-more" rows="2" maxlength="2000">' + esc(text) + '</textarea></div></div>' +
           (error ? '<div class="pb-err" role="alert">' + I.alert(18) + '<span>' + esc(error) + '</span></div>' : '')
-          : '<p class="pb-foot">Yêu cầu đã đóng. <a href="' + U3.href('/support/new') + '" data-go="/support/new">Cần hỏi tiếp thì tạo yêu cầu mới ›</a></p>');
+          : '<p class="pb-foot">' + esc(T('Yêu cầu đã đóng.')) + ' <a href="' + U3.href('/support/new') + '" data-go="/support/new">' + esc(T('Cần hỏi tiếp thì tạo yêu cầu mới ›')) + '</a></p>');
       var ta = box.querySelector('#hs-more'); if (ta) ta.addEventListener('input', function () { text = ta.value; App.refreshChrome(); });
       App.refreshChrome();
     }
@@ -182,7 +182,7 @@
         busy = false; text = ''; key = API.newKey(); data = r || data; PF.haptic.success(); render();
       }, function (e) {
         busy = false; PF.haptic.error();
-        error = (e && e.status === 0) || !e || !e.message ? 'Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, ' + xh() + ' bấm Gửi lại.' : e.message;
+        error = (e && e.status === 0) || !e || !e.message ? UI.addressText('Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.') : e.message;
         if (e && e.code === 'closed') { data.status = 'closed'; }
         render();
       });
@@ -192,7 +192,7 @@
     }, { what: 'yêu cầu hỗ trợ', skeleton: skel(3), errorHtml: failure, onData: render });
     return { buttons: function () {
       if (!open()) return {};
-      return { main: { text: error ? 'Gửi lại' : 'Gửi', onClick: send, disabled: busy || text.trim().length < 5, loading: busy } };
+      return { main: { text: T(error ? 'Gửi lại' : 'Gửi'), onClick: send, disabled: busy || text.trim().length < 5, loading: busy } };
     } };
   });
 
@@ -264,11 +264,11 @@
 
   /* ---------------------------------------------------------------- Báo lỗi cũ -> Hỗ trợ (đường dẫn, startapp và nút bot cũ vẫn mở được) */
   function go(to) { return function (ctx) { window.setTimeout(function () { App.replace(typeof to === 'function' ? to(ctx) : to); }, 0); return none(); }; }
-  App.route('/report', 'Yêu cầu hỗ trợ', go('/support/new'));
-  App.route('/report/new', 'Yêu cầu hỗ trợ', go('/support/new'));
-  App.route('/report/sent', 'Yêu cầu hỗ trợ', go('/support'));
-  App.route('/report/mine', 'Yêu cầu hỗ trợ', go('/support'));
-  App.route('/report/mine/:id', 'Yêu cầu hỗ trợ', go('/support'));
+  App.route('/report', T('Yêu cầu hỗ trợ'), go('/support/new'));
+  App.route('/report/new', T('Yêu cầu hỗ trợ'), go('/support/new'));
+  App.route('/report/sent', T('Yêu cầu hỗ trợ'), go('/support'));
+  App.route('/report/mine', T('Yêu cầu hỗ trợ'), go('/support'));
+  App.route('/report/mine/:id', T('Yêu cầu hỗ trợ'), go('/support'));
   App.route('/admin/bugs', 'Yêu cầu hỗ trợ', go('/admin/support?status=all'));
   App.route('/admin/bugs/:id', 'Yêu cầu hỗ trợ', go('/admin/support?status=all'));
 })();

@@ -2660,8 +2660,8 @@ class _BrokerLockTexts:
 
     @staticmethod
     def toast(kind, lang):
-        if kind == "A" and lang == "en":
-            return "Already chosen"
+        if lang == "en":       # TOASTEN 12/12 (Khanh duyet ca bang): G, K
+            return {"A": "Already chosen", "G": "Already sent", "K": "Already deleted"}.get(kind, "Already chosen")
         return CHOICE_LOCK_TOASTS.get(kind, "Đã chọn rồi")
 
     @staticmethod
@@ -2932,6 +2932,10 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    # TOASTEN 12/12: remember who tapped each private-chat button so the toast (answerCallbackQuery, no chat_id) of an
+    # English broker goes out in English (tgkit.lang_request). Own group, before all (-5 is taken, see REMEMBER_GROUP).
+    from tgkit import lang_request
+    app.add_handler(TypeHandler(Update, lang_request.remember_callback), group=lang_request.REMEMBER_GROUP)
     from broker_clients import feat_secretary  # SECRETARY 29/11: business updates stop at group -5, before -4
     feat_secretary.register(app)
     from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
