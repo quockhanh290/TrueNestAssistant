@@ -2833,3 +2833,26 @@ def js_source():
     return ("/* TU SINH tu webapp/broker_text.py bang tools/gen_broker_i18n.py - KHONG SUA TAY.\n"
             " * Bang vi->en cua mini app moi gioi v3 (BROKER-EN 03/12). */\n"
             "window.TrueNestI18nEN = " + body + ";\n")
+
+
+# --- ENALL 12/12 (Khanh duyệt trước câu en cho mọi phần còn thiếu): chi tiết yêu cầu hỗ trợ, lỗi tải Điều khoản/cổng
+# nhóm, báo cáo căn, mẫu không còn. Thêm sau cùng, không ghi đè khoá đã duyệt.
+ENALL_EN = {
+    'TrueNest trả lời': 'TrueNest replied',
+    'Gửi lúc {time}': 'Sent {time}',
+    'từ app': 'from the app',
+    'từ chat bot': 'from the bot chat',
+    'Yêu cầu #{id}': 'Request #{id}',
+    'Hỏi thêm': 'Ask more',
+    'Yêu cầu đã đóng.': 'Request closed.',
+    'Cần hỏi tiếp thì tạo yêu cầu mới ›': 'Need more help? Create a new request ›',
+    'Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.':
+        "Couldn't send because the connection was lost. Your text is still here; tap Send again.",
+    'Gửi': 'Send',
+    'Không tải được điều khoản': "Couldn't load the terms",
+    'Không tải được trang': "Couldn't load the page",
+    'báo cáo căn': 'listing report',
+    'Không tìm thấy mẫu này': 'Template not found',
+    'Về danh sách mẫu': 'Back to templates',
+}
+EN.update({k: v for k, v in ENALL_EN.items() if k not in EN})
