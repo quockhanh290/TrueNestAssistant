@@ -198,6 +198,18 @@ def test_vietnamese_broker_unchanged():
     assert broker_lang.bt(None, vi) == vi       # None = nhóm / không rõ môi giới: luôn tiếng Việt
 
 
+@pytest.mark.parametrize("vi, en", [
+    ("2PN · Sơn Trà", "2-bed · Son Tra"), ("Nhà 3PN · Hải Châu", "House 3-bed · Hai Chau"),
+    ("Phòng · Lê Duẩn, Hải Châu", "Room · Lê Duẩn, Hai Chau"), ("Mặt bằng · Ngũ Hành Sơn", "Commercial space · Ngu Hanh Son"),
+    ("Căn hộ · Sông Hàn Residence", "Apartment · Sông Hàn Residence"), ("Studio · Sơn Trà", "Studio · Son Tra"),
+    ("Căn chưa đủ thông tin", "Listing with missing details"), ("Hải Châu", "Hai Chau"),
+])
+def test_market_card_listing_title_in_english(vi, en):
+    from db.market import copy
+    assert copy.listing_title(vi, "en") == en
+    assert copy.listing_title(vi, "vi") == vi
+
+
 def test_mutation_dropping_a_pair_turns_the_gate_red(monkeypatch):
     from core import bot_text_en, bot_text_en_enall, broker_lang
     pairs = [p for p in bot_text_en_enall.PAIRS if p[0] != "Đã hủy thay đổi."]

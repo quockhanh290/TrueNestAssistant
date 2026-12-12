@@ -115,7 +115,7 @@ def demand_card(sig, lang="vi"):
         return None
     lst = sig["listing"]
     days = [{"day": f"{int(d[8:10])}/{int(d[5:7])}", "n": n} for d, n in sig["days"]]
-    return _card("demand", str(lst["id"]), [lst["id"]], f"{lst['title']} · {_money(lst['price_m'], lang)}",
+    return _card("demand", str(lst["id"]), [lst["id"]], f"{_copy.listing_title(lst['title'], lang)} · {_money(lst['price_m'], lang)}",
                  _t("demand", lang, week_n=fmt_n(sig["week_n"], lang), day_n=fmt_n(sig["day_n"], lang)),
                  f"/listings/{lst['id']}/post", {"days": days, "day_n": sig["day_n"], "week_n": sig["week_n"]}, lang)
 
@@ -125,7 +125,7 @@ def budget_gap_card(sig, lang="vi"):
     if not sig or not (0 < sig["gap_m"] <= N6_GAP_MAX + 1e-9):
         return None
     c, lst = sig["client"], sig["listing"]
-    return _card("budget_gap", str(c["id"]), [lst["id"]], f"{c['name']} · {lst['title']}",
+    return _card("budget_gap", str(c["id"]), [lst["id"]], f"{c['name']} · {_copy.listing_title(lst['title'], lang)}",
                  _t("budget_gap", lang, budget=fmt_m(sig["budget_m"], lang), price=fmt_m(lst["price_m"], lang),
                     gap=fmt_m(round(sig["gap_m"], 1), lang)),
                  f"/listings/{lst['id']}/edit?field=price_vnd",
@@ -137,7 +137,7 @@ def lease_gap_card(sig, lang="vi"):
     if not sig or not sig.get("want") or not sig.get("need") or sig["want"] >= sig["need"]:
         return None
     c, lst = sig["client"], sig["listing"]
-    return _card("lease_gap", f"{c['id']}:{lst['id']}", [lst["id"]], f"{c['name']} · {lst['title']}",
+    return _card("lease_gap", f"{c['id']}:{lst['id']}", [lst["id"]], f"{c['name']} · {_copy.listing_title(lst['title'], lang)}",
                  _t("lease_gap", lang, name=c["name"], need=fmt_n(sig["need"], lang), want=fmt_n(sig["want"], lang)),
                  f"/clients/{c['id']}/matches", {"want": sig["want"], "need": sig["need"]}, lang, name=c["name"])
 
@@ -161,7 +161,7 @@ def photos_card(sig, lang="vi"):
         return None
     lst = sig["listing"]
     k = max(1, round(100.0 / sig["ask_pct"]))
-    return _card("photos", str(lst["id"]), [lst["id"]], f"{lst['title']} · {_money(lst['price_m'], lang)}",
+    return _card("photos", str(lst["id"]), [lst["id"]], f"{_copy.listing_title(lst['title'], lang)} · {_money(lst['price_m'], lang)}",
                  _t("photos", lang, sig["photos"] == 1, photos=fmt_n(sig["photos"], lang), k=fmt_n(k, lang)),
                  f"/listings/{lst['id']}/edit", {"photos": sig["photos"], "min": FEW_PHOTOS, "k": k}, lang)
 
@@ -194,7 +194,7 @@ def lease_end_card(sig, lang="vi"):
     if not sig or not (0 < sig["days_left"] <= N10_DAYS):
         return None
     lst = sig["listing"]
-    return _card("lease_end", str(sig["deal_id"]), [lst["id"]], lst["title"],
+    return _card("lease_end", str(sig["deal_id"]), [lst["id"]], _copy.listing_title(lst["title"], lang),
                  _t("lease_end", lang, days=fmt_n(sig["days_left"], lang)), f"/listings/{lst['id']}",
                  {"months": sig["months"], "days_left": sig["days_left"]}, lang)
 
@@ -208,7 +208,7 @@ def result_card(sig, lang="vi"):
         label = _copy.bed_in_district(_bed_short(lst["bed"], "en"), lst["district"], "en")
     else:
         label = f"{_bed_short(lst['bed'], 'vi')} {lst['district']}"
-    return _card("result", str(lst["id"]), [lst["id"]], lst["title"],
+    return _card("result", str(lst["id"]), [lst["id"]], _copy.listing_title(lst["title"], lang),
                  _t("result", lang, sig["after"] == 1, listing=label, old=fmt_m(sig["old_m"], lang), new=fmt_m(sig["new_m"], lang),
                     after=fmt_n(sig["after"], lang), before=fmt_n(sig["before"], lang)),
                  f"/listings/{lst['id']}", {"before": sig["before"], "after": sig["after"],

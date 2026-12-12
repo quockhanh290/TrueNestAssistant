@@ -87,7 +87,7 @@ def cards(listings, market, params=None, lang="vi"):
             bed_area = _copy.bed_in_district(bed_label, district, lang)
             threshold.append(_base(
                 "threshold", [lid],
-                _txt("mk2.act.threshold.title", lang, title=listing["title"], new_price=_m(new_price), price=_m(amount)),
+                _txt("mk2.act.threshold.title", lang, title=_copy.listing_title(listing["title"], lang), new_price=_m(new_price), price=_m(amount)),
                 _txt("mk2.act.threshold.why", lang, new_price=_m(new_price), bed_label=bed_label,
                      share_new=_p(new), share_old=_p(old), price=_m(amount),
                      week_n=_n(own.get("week_supply_n", 0)), bed_area=bed_area,
@@ -111,7 +111,7 @@ def cards(listings, market, params=None, lang="vi"):
                 lower_share_text = _p(share_all_lower) if share_all_lower is not None else _p(share_all)
                 price.append(_base(
                     "price", [lid],
-                    _txt("mk2.act.price.title", lang, title=listing["title"], price=_m(amount)),
+                    _txt("mk2.act.price.title", lang, title=_copy.listing_title(listing["title"], lang), price=_m(amount)),
                     _txt("mk2.act.price.why", lang, share=_p(share), bed_label=_bed_label(bed, lang), district=_copy.district_label(district, lang),
                          price=_m(amount), week_le=_p(nums["week_le"]), week_n=_n(nums["week_n"]),
                          share_all=_p(share_all), lower_price=lower_text,
@@ -131,7 +131,7 @@ def cards(listings, market, params=None, lang="vi"):
                     _txt("mk2.sure.week", lang, n=_n(demand_n), week=week_label))
             bed_area = _copy.bed_in_district(_bed_label(bed, lang), district, lang)
             sends.append(_base(
-                "send", [lid], _txt("mk2.act.send.title", lang, title=listing["title"], price=_m(amount)),
+                "send", [lid], _txt("mk2.act.send.title", lang, title=_copy.listing_title(listing["title"], lang), price=_m(amount)),
                 _txt("mk2.act.send.why", lang, cheaper_pct=_p(cheaper), bed_area=bed_area,
                      week_median=_m(own.get("week_supply_median") or 0),
                      bed_area_with_at=_copy.bed_in_district_at(_bed_label(bed, lang), district, lang), week_demand_n=_n(demand_n)),

@@ -69,3 +69,4 @@ def test_english_shot(world, path, name, scheme):
     text, errs = _shot(world, path, "%s-%s.png" % (name, "sang" if scheme == "light" else "toi"), scheme)
     assert not errs, errs
     assert not _left(text), _left(text)[:10]
+    assert not re.search(r"\d\s?PN\b|\d(?:,\d+)?tr\b", text), "còn số phòng/giá kiểu Việt"

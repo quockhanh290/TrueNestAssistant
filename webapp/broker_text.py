@@ -2854,5 +2854,7 @@ ENALL_EN = {
     'báo cáo căn': 'listing report',
     'Không tìm thấy mẫu này': 'Template not found',
     'Về danh sách mẫu': 'Back to templates',
+    'Điều hướng chính': 'Main navigation',                                        # khung rộng máy tính (shell3)
+    'Chọn một mục trong danh sách để xem chi tiết.': 'Pick an item from the list to see the details.',
 }
 EN.update({k: v for k, v in ENALL_EN.items() if k not in EN})

@@ -132,12 +132,12 @@ def morning_block(broker_id, now, market=None, listings=None, lang=None):
             share = float(price_by_listing[lid]["nums"]["share"])
             line = _text(
                 "mk2.day.price", lang, new_n=fmt_n_(new_n), bed_area=bed_area,
-                title=listing.get("title") or "", price=fmt_m_(listing["price_m"]),
+                title=_copy.listing_title(listing.get("title") or "", lang), price=fmt_m_(listing["price_m"]),
                 over_pct=fmt_pct1_(100.0 - share),
             )
         else:
             line = _text("mk2.day.repost", lang, new_n=fmt_n_(new_n), bed_area=bed_area,
-                         title=listing.get("title") or "")
+                         title=_copy.listing_title(listing.get("title") or "", lang))
         lines.append(line)
         if len(lines) == 3:
             break
