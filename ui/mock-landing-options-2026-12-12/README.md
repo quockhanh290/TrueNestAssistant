@@ -150,3 +150,4 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Kiểm: 390 sáng và 1440 tối, bấm tay 10/10, tự chạy 10/10, không lỗi trang.
 - Khanh 12/12: nghiêng máy nhiều hơn (rotateY -18°, rotateX 10°, xoay -3°, thu .92).
 - Khanh 12/12: khối tin nổi nghiêng cùng góc với máy (chung biến --tilt), đẩy về phía người xem translateZ(70px).
+- Khanh 12/12: máy nghiêng sẵn suốt demo (không chỉ lúc nổi). Mỗi tin mới tới thì bật ra khỏi máy, đọc ~1,5 giây rồi tự vào lại màn hình; tới khối có nút cần chạm thì nổi và chờ bấm. Tin dài (thẻ căn) bật ra một lượt rồi về, sau đó chỉ hàng nút nổi.
