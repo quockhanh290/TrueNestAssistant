@@ -19,7 +19,7 @@ from consent_harness import LEGAL, consent, dump, legal_hash, need_fn, prod, rw 
 BLOCK_KINDS = {"p", "h3", "ul", "ol", "table", "fee"}
 # sha256 of json.dumps(db.broker_terms.articles(), ensure_ascii=False, sort_keys=True) on 04/12/2026 with the default
 # settings (25% since FEEDEFAULT25 12/12, was 30%; 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
-ARTICLES_VI_SHA = "81abfd99e03451e280deaa42df8825cfbe3f831f9fdd3351dd5631b236527f2b"   # FEEDEFAULT25 12/12: mac dinh 25% (Khanh duyet), chi 2.1 doi 30% -> 25%, chu giu nguyen; before: 86451bc1; Khanh duyet 10/12, doi tu 63c37523 (8.10 tro theo ten muc); before: 89e92cc7; re-pinned 09/12 LEGAL13 (1.1 + 8.10 wording); before: 8697fa6a; re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
+ARTICLES_VI_SHA = "73db3eba16dabd05a3b6beb803dd7ff0d55a0ba78ce9c71d969a362b0afcfddb"   # TERMS1212 12/12: Khanh duyet nguyen van muc 7 (3.1 «đúng các con số dùng tính phí»); before: 81abfd99; FEEDEFAULT25 12/12: mac dinh 25% (Khanh duyet), chi 2.1 doi 30% -> 25%, chu giu nguyen; before: 86451bc1; Khanh duyet 10/12, doi tu 63c37523 (8.10 tro theo ten muc); before: 89e92cc7; re-pinned 09/12 LEGAL13 (1.1 + 8.10 wording); before: 8697fa6a; re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
 
 
 def docs():

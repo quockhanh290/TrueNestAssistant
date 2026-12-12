@@ -111,13 +111,16 @@ def test_a_brokers_run_in_parallel(lane_db, monkeypatch):
     fm = lane_db
     for i, uid in enumerate((A, B, C, D)):
         _queue("bridge_forward" if i % 2 else "bridge_answer", uid, i + 1)
-    rec = Recorder(delay=0.3)
+    # READYFIX 12/12: 0,3 s/dòng thì phần DB cố định trên máy bận đẩy lên 0,97 s > 0,9 s dù đã chạy chồng (peak >= 2).
+    # Mỗi dòng 0,6 s; ngưỡng giữ cùng tỉ lệ 3/4 thời gian chạy nối tiếp.
+    delay = 0.6
+    rec = Recorder(delay=delay)
     _install(fm, monkeypatch, rec)
     t0 = time.perf_counter()
     asyncio.run(fm.send_bridge_outbox(None))
     took = time.perf_counter() - t0
     assert len(rec.calls) == 4
-    assert took < 0.9, f"4 môi giới × 0,3 s phải chạy song song, đo được {took:.2f} s"
+    assert took < 3 * delay, f"4 môi giới × {delay:.1f} s phải chạy song song, đo được {took:.2f} s"
     assert rec.overlaps(same_broker=False) >= 1, "không có handler nào chồng nhau"
     assert rec.peak >= 2
     assert not _unsent()
@@ -161,7 +164,10 @@ def test_c_mixed_brokers_keep_own_order_and_overlap(lane_db, monkeypatch):
             seq += 1
             _queue("bridge_forward" if (seq % 2) else "bridge_answer", uid, seq)
             expected[uid].append(seq)
-    rec = Recorder(delay=0.05)
+    # READYFIX 12/12: 50 ms/dòng thì phần DB cố định (~0,5 s trên Windows) lấn át, chạy chồng vẫn đo 0,77 s > 0,6 s.
+    # Mỗi dòng 200 ms để thời gian gửi chiếm phần chính; ngưỡng vẫn là «nhanh hơn chạy nối tiếp» (12 × độ trễ).
+    delay = 0.2
+    rec = Recorder(delay=delay)
     _install(fm, monkeypatch, rec)
     t0 = time.perf_counter()
     asyncio.run(fm.send_bridge_outbox(None))
@@ -170,7 +176,7 @@ def test_c_mixed_brokers_keep_own_order_and_overlap(lane_db, monkeypatch):
         assert rec.order(uid) == expected[uid], uid
     assert rec.overlaps(same_broker=True) == 0
     assert rec.overlaps(same_broker=False) >= 3, "các người không chạy chồng nhau"
-    assert took < 12 * 0.05, f"12 dòng × 50 ms phải nhanh hơn chạy nối tiếp, đo {took:.2f} s"
+    assert took < 12 * delay, f"12 dòng × {delay * 1000:.0f} ms phải nhanh hơn chạy nối tiếp, đo {took:.2f} s"
     assert not _unsent()
 
 

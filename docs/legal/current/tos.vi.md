@@ -81,6 +81,9 @@ Các căn đang đăng của môi giới TrueNest, có đủ thông tin và ản
 - Thông tin không hiển thị: số điện thoại, Zalo, đường dẫn, số nhà, tên đường, tòa nhà, ghi chú riêng và bài đăng gốc. Mọi dãy từ 8 chữ số trở lên đều bị xóa khỏi nội dung hiển thị.
 - Căn được gỡ khỏi danh mục khi không còn ở trạng thái đang đăng.
 
+### Xác nhận căn còn trống
+TrueNest có thể hỏi anh/chị căn còn trống không. Căn đã đăng nhưng lâu ngày không được xác nhận có thể bị gắn nhãn «chưa xác nhận», rồi tạm ẩn khỏi danh mục công khai và khỏi gợi ý cho khách. Khi anh/chị xác nhận lại, căn hiện lại. Nếu nhiều môi giới cùng đăng một căn, các môi giới dùng chung một thẻ căn: một người báo «đã thuê» thì thẻ chung đó cũng ẩn với mọi người.
+
 ### Trang giới thiệu căn
 Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong 30 ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.
 
@@ -106,7 +109,7 @@ Môi giới tự chịu trách nhiệm có sự đồng ý của khách trước
 [CẦN LUẬT SƯ: phân vai với dữ liệu khách do môi giới nhập — môi giới là bên kiểm soát và TrueNest là bên xử lý, hay hai bên cùng kiểm soát.]
 
 ## 11. Kết quả do AI tạo
-Daisy và Ember dùng AI để đọc tin, dịch và đề xuất căn. AI có thể đọc sai giá, địa chỉ hoặc thông số. Môi giới kiểm lại thông tin căn trước khi gửi khách; người thuê hỏi lại môi giới những điểm quan trọng (giá, cọc, hợp đồng) trước khi quyết định. Đề xuất căn không phải là cam kết về tình trạng hay giá của căn.
+Daisy và Ember dùng AI để đọc tin, dịch và đề xuất căn. AI có thể đọc sai giá, địa chỉ hoặc thông số. Môi giới kiểm lại thông tin căn trước khi gửi khách; người thuê hỏi lại môi giới những điểm quan trọng (giá, cọc, hợp đồng) trước khi quyết định. Đề xuất căn không phải là cam kết về tình trạng hay giá của căn. Nhãn «Xác nhận N ngày trước» và «Xác nhận hôm nay» cho biết lần gần nhất có môi giới xác nhận căn còn trống. Nhãn không bảo đảm căn còn trống tại thời điểm khách xem; khách nên hỏi lại môi giới.
 
 ## 12. Trách nhiệm
 Dịch vụ được cung cấp theo hiện trạng. TrueNest không chịu trách nhiệm đối với căn, tin đăng và các giao dịch giữa các bên.
@@ -119,7 +122,7 @@ Các giới hạn trách nhiệm trong điều khoản này không áp dụng tr
 Gửi khiếu nại tới hotro@truenest.vn, ghi rõ tài khoản Telegram và nội dung. TrueNest xác nhận đã nhận trong 2 ngày làm việc và trả lời trong 15 ngày dương lịch.
 
 ## 14. Thay đổi điều khoản, tạm ngừng và chấm dứt tài khoản
-- Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền trong điều khoản phí vẫn áp dụng sau 7 ngày kể từ ngày TrueNest thông báo.
+- Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền hoặc cách tính trong điều khoản phí vẫn áp dụng sau 7 ngày kể từ ngày TrueNest thông báo.
 - Gian lận phí hoặc đăng căn không có thật: TrueNest có thể khoá tài khoản ngay khi phát hiện, không cần báo trước.
 - Người dùng có thể ngừng sử dụng TrueNest bất cứ lúc nào.
 - Khi tài khoản bị chấm dứt, dữ liệu được xử lý theo Chính sách quyền riêng tư; khoản phí đã phát sinh trước đó vẫn phải thanh toán.

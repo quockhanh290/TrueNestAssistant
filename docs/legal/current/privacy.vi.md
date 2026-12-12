@@ -41,6 +41,8 @@ là dữ liệu cá nhân nhạy cảm. Ảnh chỉ chuyển tới người vậ
 nhận khoản phí, không gửi cho AI, không lưu trong cơ sở dữ liệu của TrueNest. Bạn đồng ý riêng
 cho việc này khi gửi ảnh.
 
+**Tin đăng công khai của người khác**: TrueNest đọc một số tin cho thuê và tin tìm nhà đăng công khai trên các nhóm mạng xã hội để tổng hợp số liệu thị trường. Tin có thể có họ tên, số điện thoại hoặc địa chỉ do người đăng tự công khai. TrueNest che đường dẫn, địa chỉ email và các dãy số dài trước khi đưa tin cho AI, nhưng tên người và tên toà nhà có thể còn.
+
 ## 3. Chúng tôi dùng dữ liệu để làm gì
 1. Đọc tin đăng của môi giới thành căn có cấu trúc, dịch bài đăng.
 2. Tìm căn hợp với nhu cầu của khách và người thuê, gửi đề xuất, nhắc lịch xem.
@@ -49,6 +51,7 @@ cho việc này khi gửi ảnh.
 5. Hỗ trợ, trả lời câu hỏi, báo thay đổi dịch vụ.
 6. Bảo đảm an toàn: chống tin rác, căn giả, gian lận phí.
 7. Thống kê tổng hợp (không định danh) để cải thiện dịch vụ.
+8. Tổng hợp số liệu thị trường từ tin đăng công khai (giá, khu vực, nguồn cung và cầu) để môi giới Premium xem bản tin thị trường. Số liệu hiển thị cho môi giới là tổng hợp, không nêu tên người đăng.
 
 Chúng tôi không bán dữ liệu cá nhân. Chúng tôi không dùng dữ liệu của bạn để gửi quảng cáo
 của bên khác. Tin nhắn giới thiệu sản phẩm của chính TrueNest chỉ gửi khi bạn đồng ý và bạn
@@ -63,7 +66,7 @@ tắt được bất cứ lúc nào.
 - **Danh mục cho thuê công khai**: chỉ hiện giá, ảnh, thông số, bản đồ mức phường và tên công khai
   của môi giới; không hiện số điện thoại, Zalo, số nhà, tên đường, tòa nhà, ghi chú riêng.
 - **Nhà cung cấp dịch vụ xử lý dữ liệu thay chúng tôi**:
-  - Anthropic PBC (Hoa Kỳ) — mô hình AI Claude: đọc tin đăng, yêu cầu thuê, dịch bài đăng.
+  - Anthropic PBC (Hoa Kỳ) — mô hình AI Claude: đọc tin đăng, yêu cầu thuê, dịch bài đăng, và đọc tin đăng công khai của bên thứ ba để tổng hợp số liệu thị trường.
     (Đo code 04/12: Anthropic là nhà cung cấp AI duy nhất.)
   - Telegram (Telegram FZ-LLC / Telegram Messenger Inc.) — chuyển tin nhắn, ảnh, mini app.
   - Zalo (Công ty Cổ phần VNG, Việt Nam) và WhatsApp (Meta Platforms) — chỉ khi môi giới tự

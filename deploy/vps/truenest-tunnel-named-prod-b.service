@@ -2,7 +2,7 @@
 # Dung cach cua truenest-tunnel-named-staging (STAGING-DOMAIN 03/12), ham RIENG (token rieng, khong dung chung ham staging).
 # Kieu "remotely-managed": luat dinh tuyen nam o Cloudflare Zero Trust > Networks > Tunnels > truenest-prod > Public Hostnames
 #   1. app.truenest.vn -> http://127.0.0.1:18080  (mini app prod)
-#   (cau WhatsApp prod chua bat ngay dau: khi bat them app.truenest.vn, path wa-webhook.* -> cong cau WA prod, KHAC 18090)
+#   2. app.truenest.vn, path wa-webhook.* -> http://127.0.0.1:18091  (cau WhatsApp prod, khi bat)
 # Token chi chay duoc dung mot ham nay. Ghi bang:  .\deploy\vps\set-tunnel-token.ps1 -EnvName prod -Domain app.truenest.vn
 # tep /etc/truenest/cloudflared-prod.token (640 root:truenest). Khong co tep thi unit khong chay.
 # Truoc cat chuyen web@prod chua chay -> https://app.truenest.vn/api/health tra 502 (ham noi, goc chua co) la dung.
