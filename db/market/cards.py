@@ -122,7 +122,7 @@ def cards(listings, market, params=None, lang="vi"):
         demand_n = own.get("demand_week_n", 0)
         if (own.get("week_supply_n", 0) >= p["SEND_MIN_SUPPLY"] and cheaper is not None and
                 cheaper >= p["SEND_CHEAPER_MIN"] and demand_n < p["SEND_MAX_WEEK_DEMAND"]):
-            nums = {"cheaper_pct": round(cheaper, 1), "week_median": own.get("week_supply_median"),
+            nums = {"cheaper_pct": round(cheaper, 1), "week_median": own.get("week_supply_median"), "price": amount,
                     "week_demand_n": demand_n}
             low = demand_n < p["LOW_N"]
             sure = (_txt("mk2.sure.low", lang, n=_n(demand_n)) if low else

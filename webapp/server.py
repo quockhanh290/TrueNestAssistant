@@ -579,6 +579,7 @@ ROUTES = [
     Route("GET", "/api/market", lambda r: api_market.get_market_api(r.broker)),
     Route("GET", "/api/market/lookup", lambda r: api_market.get_market_lookup_api(
         r.broker, r.q.get("district"), r.q.get("bed"))),
+    Route("POST", "/api/market/open", lambda r: api_market.post_market_open_api(r.broker, r.body)),   # NENLAM9 12/12
     Route("GET", "/api/location-suggest", lambda r: api.location_suggest(
         r.q.get("kind", ""), r.q.get("q", ""))),
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
