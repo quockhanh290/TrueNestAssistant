@@ -77,6 +77,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import api_market  # noqa: E402
 import share  # noqa: E402
+import share_track  # noqa: E402  (WEBNOTIFY 12/12: /lich/<code>)
 import api_share_questions  # noqa: E402  (SASKQ 08/12: POST /s/<token>/ask + /questions)
 import public_rate  # noqa: E402
 import public_guard  # noqa: E402  (PUBLICGUARD 06/12)
@@ -687,6 +688,10 @@ ROUTES = [
           lambda r: share.handle_booking_status(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
+    # WEBNOTIFY 12/12 (Khanh duyet A+B): the private tracking link of a web booking; the booking code IS the access
+    Route("GET", "/lich/{code}", lambda r: share_track.render_track_page(r.p["code"]), public=True, html=True),
+    Route("POST", "/lich/status", lambda r: share_track.handle_track_status(r.body, r.client_ip), public=True),
+    Route("POST", "/lich/cancel", lambda r: share_track.handle_track_cancel(r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/contact",
           lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("POST", "/s/{token}/seen",      # LISTINGREPORT L1: the visitor opened one home of a several-home link

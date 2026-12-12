@@ -2145,7 +2145,7 @@ function renderConfirm(){
   $$('.field-error,.form-msg',form).forEach(function(x){x.textContent='';});
   tickCount();window.scrollTo(0,0);
 }
-function showSentM(s,ids){
+function showSentM(s,ids,j){
   /* M-MAUD 11/12 (mau D-7): the sent card, the broker's card, «Mo trong Telegram» (the homes just sent
      -> renter bot, /m/<name>/shortlist), «Ve danh sach». Every sentence is an approved one (bk_sent_*, K41). */
   var top=bkEl('div','bk2-sentbox'),ic=bkEl('div','sent__ic');
@@ -2158,8 +2158,10 @@ function showSentM(s,ids){
   var bc=document.querySelector('[data-broker-card]'),mb=$('.s2-mb',list);
   if(bc){var c=bc.cloneNode(true);c.classList.add('bk2-sentmb');$$('[data-zqr]',c).forEach(function(z){z.hidden=true;});s.appendChild(c);}
   else if(mb){var c2=mb.cloneNode(true);var cnt=$('[data-expires]',c2);if(cnt){cnt.parentNode.removeChild(cnt);}c2.classList.add('bk2-sentmb');s.appendChild(c2);}
+  /* WEBNOTIFY 12/12: a renter on the web gets «Nhận báo qua Telegram» + the private tracking link (share_track.SENT_JS) */
+  var nt=window.tnNotify?window.tnNotify(s,j):false;
   var acts=bkEl('div','bk2-sentacts'),url=app.getAttribute('data-m-tg');
-  if(url){
+  if(url&&!nt){
     var tg=bkEl('button','btn btn--sub btn--block',app.getAttribute('data-m-tg-t')||'');tg.type='button';tg.setAttribute('data-m-tg-go','');
     tg.addEventListener('click',function(){
       tg.disabled=true;
@@ -2175,10 +2177,10 @@ function showSentM(s,ids){
   back.setAttribute('data-sent-back','');acts.appendChild(back);
   s.appendChild(acts);
 }
-function showSent(ids,sum){
+function showSent(ids,sum,j){
   /* M-MAUD 11/12 (Khanh duyet s-4): every link uses the D-7 sent screen */
   var s=$('[data-state="sent"]',form);s.textContent='';
-  showSentM(s,ids);conf.setAttribute('data-sent','');setState(form,'sent');window.scrollTo(0,0);
+  showSentM(s,ids,j);conf.setAttribute('data-sent','');setState(form,'sent');window.scrollTo(0,0);
 }
 function submitAll(f){
   var out=$('.form-msg',f),fd=new FormData(f),ids=ticked();
@@ -2207,7 +2209,7 @@ function submitAll(f){
         n:rw?rw.getAttribute('data-title')||'':'',h:rw?rw.getAttribute('data-thumb')||'':''});});
       selSet(curSel().filter(function(l){return ids.indexOf(l)<0;}));
       bks.forEach(function(b){delete res[b.booking_code];});
-      showSent(ids,sum);refreshBookings(true);paint();renderGroups();
+      showSent(ids,sum,j);refreshBookings(true);paint();renderGroups();
     }else if(r.s>=500){setState(f,'error');}
     else{
       var fe=r.j&&r.j.field&&$('[data-error="'+r.j.field+'"]',f);
@@ -2829,6 +2831,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         msgs += f' data-bk-t="{_bk_texts(lang)}" data-broker="{_esc(contact[0])}"'
         if from_m:
             msgs += _m_sent_attrs(page["broker_id"], lang)
+        from webapp import share_track       # WEBNOTIFY 12/12: the two blocks of the sent screen (Vietnamese only for now)
+        msgs += share_track.sent_attrs(lang)
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
@@ -3378,6 +3382,11 @@ TGS_JS = """(function(){
 })();"""
 
 
+def _share_track():
+    from webapp import share_track
+    return share_track
+
+
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None, palette="cl", noindex=False):
     robots = '<meta name="robots" content="noindex">\n' if noindex else ""
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="{_esc(palette)}"><head><meta charset="utf-8">
@@ -3389,10 +3398,10 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None,
 <link rel="stylesheet" href="/static/v3/tokens.css">
 <link rel="stylesheet" href="/static/v3/share3.css">
 <link rel="stylesheet" href="/static/v2/renter.css">
-<link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style>
+<link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}{_share_track().SENT_CSS}</style>
 <link rel="stylesheet" href="/static/v3/wide-share.css"></head>
 <body>{body}<script src="/static/shared/day-picker.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BKGROUP_JS}{BOOKALL_JS}{SASKQ_JS}{TGS_JS}</script></body></html>"""
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}{BKGROUP_JS}{BOOKALL_JS}{SASKQ_JS}{TGS_JS}{_share_track().SENT_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}
@@ -3630,7 +3639,17 @@ def _handle_booking_cancel_raw(token, data, client_ip=None):
 
 def handle_booking(token, data, client_ip=None, telegram_user_id=None):
     payload, status = _handle_booking_raw(token, data, client_ip, telegram_user_id)
-    return _localized_reply(payload, _reply_language(token, data)), status
+    lang = _reply_language(token, data)
+    if status == 200 and not telegram_user_id:
+        # WEBNOTIFY 12/12 (Khanh duyet A+B): a renter on the web gets the «Nhận báo qua Telegram» code for the sent screen
+        try:
+            from webapp import share_track
+            extra = share_track.web_notify(token, payload, lang)
+            if extra is not None:
+                payload = dict(payload, web_notify=extra)
+        except Exception:  # noqa: BLE001 - the booking is saved; the sent screen then shows the old layout
+            log.warning("booking %s: web notify code not made", payload.get("booking_code"), exc_info=True)
+    return _localized_reply(payload, lang), status
 
 
 def handle_booking_status(token, data, client_ip=None):
