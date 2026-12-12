@@ -37,7 +37,16 @@ NL_TEXT_EN = {
     "result": "You cut the {listing} from {old}M to {new}M: its page was opened {after} times, up from {before}.",
 }
 
-# Nhãn nút: chỉ nhãn đã có trong code (vi -> en theo i18n-en.js). Đề xuất nhãn mới ở BUTTON_PROPOSED.
+# Tiếng Anh khi số đếm = 1 (Khanh duyệt 12/12: số ít/số nhiều; n > 1 giữ nguyên văn câu trên).
+NL_TEXT_EN_ONE = {
+    "unopened": "1 client hasn't opened the homes you sent {days} days ago. Follow up today with one new home.",
+    "lease_edge": "{ask} in 10 renters ask about the lease term, but only {has} in 10 listings states it. Your only home does: put it in the first line.",
+    "pets": "{n} renters needed a pet-friendly home last week; only {per100} in 100 listings allow pets. You have 1 that does: say so in the first line.",
+    "photos": "This home has only 1 photo, and 1 in {k} renters asks for more photos before asking the price.",
+    "result": "You cut the {listing} from {old}M to {new}M: its page was opened 1 time, up from {before}.",
+}
+
+# Nhãn nút: nhãn đã có trong code (vi -> en theo i18n-en.js) + 5 nhãn mới Khanh duyệt 12/12.
 BUTTONS = {
     "post": ("Bài đăng", "Post"),
     "price": ("Sửa giá", "Edit price"),
@@ -45,14 +54,14 @@ BUTTONS = {
     "client": ("Xem khách", "View client"),
     "photos": ("Thêm ảnh", "Add photos"),
     "listing": ("Xem căn", "View listing"),
+    "post_it": ("Đăng bài", "Post it"),
+    "client_homes": ("Căn hợp với {name}", "Homes for {name}"),
+    "follow_up": ("Nhắn lại", "Follow up"),
+    "ask_owner": ("Hỏi chủ nhà", "Ask the owner"),
+    "post_lease": ("Đăng bài có thời hạn", "Post with the lease term"),
 }
-BUTTON_OF = {"demand": "post", "budget_gap": "price", "lease_gap": "send", "unopened": "client",
-             "photos": "photos", "lease_edge": "post", "pets": "post", "lease_end": "listing", "result": "listing"}
-BUTTON_PROPOSED = {   # chờ Khanh duyệt; chưa dùng
-    "demand": ("Đăng bài", "Post it"), "lease_gap": ("Căn hợp với {name}", "Homes for {name}"),
-    "unopened": ("Nhắn lại", "Follow up"), "lease_end": ("Hỏi chủ nhà", "Ask the owner"),
-    "lease_edge": ("Đăng bài có thời hạn", "Post with the lease term"),
-}
+BUTTON_OF = {"demand": "post_it", "budget_gap": "price", "lease_gap": "client_homes", "unopened": "follow_up",
+             "photos": "photos", "lease_edge": "post_lease", "pets": "post", "lease_end": "ask_owner", "result": "listing"}
 
 # Lớp trộn (bao-cao.md mục 4): a khách cụ thể · b đổi theo ngày · c giá · d sửa tin · e thẻ tuần.
 LAYER = {"budget_gap": "a", "lease_gap": "a", "unopened": "a", "lease_end": "a",
@@ -71,21 +80,23 @@ N9_MIN_RENTERS, N9_MAX_PER100 = 10, 10   # ≥ 10 khách cần nuôi, ≤ 10/100
 N10_DAYS = 45                            # hợp đồng hết trong ≤ 45 ngày
 
 
-def _t(kind, lang, **values):
-    return (NL_TEXT_EN if lang == "en" else NL_TEXT)[kind].format(**values)
+def _t(kind, lang, one=False, **values):
+    if lang == "en":
+        return (NL_TEXT_EN_ONE[kind] if one else NL_TEXT_EN[kind]).format(**values)
+    return NL_TEXT[kind].format(**values)
 
 
-def _btn(kind, lang):
+def _btn(kind, lang, **values):
     vi, en = BUTTONS[BUTTON_OF[kind]]
-    return en if lang == "en" else vi
+    return (en if lang == "en" else vi).format(**values)
 
 
 def _money(value, lang):
     return fmt_m(value, lang) + ("M" if lang == "en" else " tr")
 
 
-def _card(kind, key, ids, title, why, target, nums, lang):
-    card = _base(kind, ids, title, why, _btn(kind, lang), "", target, None, nums)
+def _card(kind, key, ids, title, why, target, nums, lang, **btn):
+    card = _base(kind, ids, title, why, _btn(kind, lang, **btn), "", target, None, nums)
     card["key"] = key
     card["layer"] = LAYER[kind]
     card["sig"] = hashlib.sha1(why.encode("utf-8")).hexdigest()[:12]
@@ -128,7 +139,7 @@ def lease_gap_card(sig, lang="vi"):
     c, lst = sig["client"], sig["listing"]
     return _card("lease_gap", f"{c['id']}:{lst['id']}", [lst["id"]], f"{c['name']} · {lst['title']}",
                  _t("lease_gap", lang, name=c["name"], need=fmt_n(sig["need"], lang), want=fmt_n(sig["want"], lang)),
-                 f"/clients/{c['id']}/matches", {"want": sig["want"], "need": sig["need"]}, lang)
+                 f"/clients/{c['id']}/matches", {"want": sig["want"], "need": sig["need"]}, lang, name=c["name"])
 
 
 def unopened_card(sig, lang="vi"):
@@ -139,7 +150,7 @@ def unopened_card(sig, lang="vi"):
     names = ", ".join(c["name"] for c in clients[:2]) + (f" +{len(clients) - 2}" if len(clients) > 2 else "")
     target = f"/clients/{clients[0]['id']}" if len(clients) == 1 else "/clients"
     return _card("unopened", "", [], names,
-                 _t("unopened", lang, n=fmt_n(len(clients), lang), days=fmt_n(sig["days"], lang)), target,
+                 _t("unopened", lang, len(clients) == 1, n=fmt_n(len(clients), lang), days=fmt_n(sig["days"], lang)), target,
                  {"n": len(clients), "days": sig["days"],
                   "clients": [{"name": c["name"], "days": c["days"]} for c in clients[:3]]}, lang)
 
@@ -151,7 +162,7 @@ def photos_card(sig, lang="vi"):
     lst = sig["listing"]
     k = max(1, round(100.0 / sig["ask_pct"]))
     return _card("photos", str(lst["id"]), [lst["id"]], f"{lst['title']} · {_money(lst['price_m'], lang)}",
-                 _t("photos", lang, photos=fmt_n(sig["photos"], lang), k=fmt_n(k, lang)),
+                 _t("photos", lang, sig["photos"] == 1, photos=fmt_n(sig["photos"], lang), k=fmt_n(k, lang)),
                  f"/listings/{lst['id']}/edit", {"photos": sig["photos"], "min": FEW_PHOTOS, "k": k}, lang)
 
 
@@ -163,7 +174,7 @@ def lease_edge_card(sig, lang="vi"):
     if ask - has < N3A_GAP_MIN:
         return None
     return _card("lease_edge", "", [sig["first_id"]], _copy.text("mk2.topic.lease_term", lang),
-                 _t("lease_edge", lang, ask=fmt_n(ask, lang), has=fmt_n(has, lang), n=fmt_n(sig["n"], lang)),
+                 _t("lease_edge", lang, sig["n"] == 1, ask=fmt_n(ask, lang), has=fmt_n(has, lang), n=fmt_n(sig["n"], lang)),
                  f"/listings/{sig['first_id']}/post", {"ask": ask, "has": has, "n": sig["n"]}, lang)
 
 
@@ -172,7 +183,7 @@ def pets_card(sig, lang="vi"):
     if not sig or not sig.get("mine") or sig["renters"] < N9_MIN_RENTERS or sig["per100"] > N9_MAX_PER100:
         return None
     return _card("pets", "pets", [sig["first_id"]], _copy.text("mk2.topic.pets", lang),
-                 _t("pets", lang, n=fmt_n(sig["renters"], lang), per100=fmt_n(sig["per100"], lang),
+                 _t("pets", lang, sig["mine"] == 1, n=fmt_n(sig["renters"], lang), per100=fmt_n(sig["per100"], lang),
                     mine=fmt_n(sig["mine"], lang)),
                  f"/listings/{sig['first_id']}/post",
                  {"need_per100": sig["need_per100"], "per100": sig["per100"], "mine": sig["mine"]}, lang)
@@ -198,7 +209,7 @@ def result_card(sig, lang="vi"):
     else:
         label = f"{_bed_short(lst['bed'], 'vi')} {lst['district']}"
     return _card("result", str(lst["id"]), [lst["id"]], lst["title"],
-                 _t("result", lang, listing=label, old=fmt_m(sig["old_m"], lang), new=fmt_m(sig["new_m"], lang),
+                 _t("result", lang, sig["after"] == 1, listing=label, old=fmt_m(sig["old_m"], lang), new=fmt_m(sig["new_m"], lang),
                     after=fmt_n(sig["after"], lang), before=fmt_n(sig["before"], lang)),
                  f"/listings/{lst['id']}", {"before": sig["before"], "after": sig["after"],
                                             "old": sig["old_m"], "new": sig["new_m"]}, lang)

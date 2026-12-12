@@ -93,13 +93,50 @@ def test_approved_sentences_are_the_review_text_word_for_word():
         assert set(re.findall(r"\{(\w+)\}", N.NL_TEXT[k])) == set(re.findall(r"\{(\w+)\}", N.NL_TEXT_EN[k])), k
 
 
-def test_button_labels_are_existing_pairs_from_i18n():
-    with open(os.path.join(V3, "i18n-en.js"), encoding="utf-8") as fh:
-        table = fh.read()
-    for vi, en in N.BUTTONS.values():
-        if (vi, en) == ("Sửa giá", "Edit price"):
-            continue   # nhãn mk2.act.price.btn đã có trong bảng bản tin
-        assert f'"{vi}": "{en}"' in table, vi
+APPROVED_BUTTONS = {   # Khanh duyệt 12/12
+    "demand": ("Đăng bài", "Post it"), "lease_gap": ("Căn hợp với Sophie", "Homes for Sophie"),
+    "unopened": ("Nhắn lại", "Follow up"), "lease_end": ("Hỏi chủ nhà", "Ask the owner"),
+    "lease_edge": ("Đăng bài có thời hạn", "Post with the lease term"),
+    "budget_gap": ("Sửa giá", "Edit price"), "photos": ("Thêm ảnh", "Add photos"), "pets": ("Bài đăng", "Post"),
+    "result": ("Xem căn", "View listing"),
+}
+
+
+@pytest.mark.parametrize("fn,sig,vi,en", CASES, ids=[c[0].__name__ for c in CASES])
+def test_button_labels_are_the_approved_ones(fn, sig, vi, en):
+    card_vi, card_en = fn(sig), fn(sig, "en")
+    assert (card_vi["button"], card_en["button"]) == APPROVED_BUTTONS[card_vi["kind"]]
+    assert not hasattr(N, "BUTTON_PROPOSED")
+
+
+ONE = [   # (hàm, tín hiệu n = 1, câu en số ít, tín hiệu n = 2, câu en số nhiều)
+    (N.unopened_card, {"clients": [{"id": "c1", "name": "A", "days": 4}], "days": 4},
+     "1 client hasn't opened the homes you sent 4 days ago. Follow up today with one new home.",
+     {"clients": [{"id": "c1", "name": "A", "days": 4}, {"id": "c2", "name": "B", "days": 5}], "days": 4},
+     "2 clients haven't opened the homes you sent 4 days ago. Follow up today with one new home."),
+    (N.lease_edge_card, {"ask_pct": 58.6, "field_pct": 10.3, "n": 1, "first_id": "L1"},
+     "6 in 10 renters ask about the lease term, but only 1 in 10 listings states it. Your only home does: put it in the first line.",
+     {"ask_pct": 58.6, "field_pct": 10.3, "n": 2, "first_id": "L1"},
+     "6 in 10 renters ask about the lease term, but only 1 in 10 listings states it. All 2 of your homes do: put it in the first line."),
+    (N.pets_card, {"renters": 47, "per100": 5, "need_per100": 10, "mine": 1, "first_id": "L1"},
+     "47 renters needed a pet-friendly home last week; only 5 in 100 listings allow pets. You have 1 that does: say so in the first line.",
+     {"renters": 47, "per100": 5, "need_per100": 10, "mine": 2, "first_id": "L1"},
+     "47 renters needed a pet-friendly home last week; only 5 in 100 listings allow pets. You have 2 that do: say so in the first line."),
+    (N.photos_card, {"listing": LST, "photos": 1, "ask_pct": 30.9},
+     "This home has only 1 photo, and 1 in 3 renters asks for more photos before asking the price.",
+     {"listing": LST, "photos": 2, "ask_pct": 30.9},
+     "This home has only 2 photos, and 1 in 3 renters asks for more photos before asking the price."),
+    (N.result_card, {"listing": LST, "old_m": 9.5, "new_m": 9.0, "before": 0, "after": 1},
+     "You cut the 1-bedroom in Ngu Hanh Son from 9.5M to 9M: its page was opened 1 time, up from 0.",
+     {"listing": LST, "old_m": 9.5, "new_m": 9.0, "before": 0, "after": 2},
+     "You cut the 1-bedroom in Ngu Hanh Son from 9.5M to 9M: its page was opened 2 times, up from 0."),
+]
+
+
+@pytest.mark.parametrize("fn,one,en1,two,en2", ONE, ids=[c[0].__name__ for c in ONE])
+def test_english_singular_for_one_and_plural_for_two(fn, one, en1, two, en2):
+    assert fn(one, "en")["why"] == en1
+    assert fn(two, "en")["why"] == en2
 
 
 def test_few_photos_threshold_is_the_report_one():
