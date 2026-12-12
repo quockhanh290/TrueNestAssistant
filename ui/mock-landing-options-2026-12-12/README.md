@@ -119,3 +119,8 @@ Giữ đoạn giới thiệu TrueNest và 2 thẻ trợ lý Daisy / Ember «Sắ
 Chị Yến coi như đã đặt mặc định cọc 2 tháng, thuê tối thiểu 12 tháng (`db.listing_defaults.set_default`). Code bot khi đó:
 thẻ tóm tắt có «💵 Cọc: 2 tháng (mặc định)», «📆 Thuê tối thiểu: 12 tháng (mặc định)»; chạm «Đúng rồi, lưu tin» là «Đã lưu ✅» ngay.
 Bản thử còn 10 bước, môi giới 5 chạm.
+
+### H, vòng cung hero (Khanh 12/12): 5 máy đối xứng, 3 máy giữa ưu tiên
+Trái → phải: Dashboard (`dash`), Căn hợp với khách (`g-match`), Chi tiết căn (`h-detail`, giữa, to nhất, trên cùng),
+Trang cá nhân (`mpage`), Bản tin thị trường tab Số liệu (`market-data`). Hai máy trong đè lên hai máy ngoài, góc nghiêng đối xứng.
+Ở 390 chỉ thấy 3 máy giữa; 2 máy ngoài tràn khỏi khung.

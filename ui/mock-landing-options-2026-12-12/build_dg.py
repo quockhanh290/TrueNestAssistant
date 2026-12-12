@@ -634,11 +634,15 @@ H_CSS = """
 .wall{position:relative;height:330px;margin-top:30px}
 .wall .phone{position:absolute;--pw:170px;box-shadow:0 30px 60px var(--scrim)}
 .wall .phone .scr img{height:100%;object-fit:cover;object-position:top}
-.wall .phone:nth-child(1){left:50%;margin-left:-255px;top:70px;transform:rotate(-10deg)}
-.wall .phone:nth-child(2){left:50%;margin-left:-170px;top:30px;transform:rotate(-4deg)}
-.wall .phone:nth-child(3){left:50%;margin-left:-90px;top:0;z-index:3;--pw:180px}
-.wall .phone:nth-child(4){left:50%;margin-left:5px;top:30px;transform:rotate(4deg)}
-.wall .phone:nth-child(5){left:50%;margin-left:85px;top:70px;transform:rotate(10deg)}
+/* đối xứng: máy giữa trên cùng, hai máy trong đè lên hai máy ngoài */
+.wall .phone{left:50%}
+.wall .phone:nth-child(1),.wall .phone:nth-child(5){--pw:140px;top:78px;z-index:1}
+.wall .phone:nth-child(2),.wall .phone:nth-child(4){--pw:160px;top:34px;z-index:2}
+.wall .phone:nth-child(3){--pw:185px;top:0;z-index:3;margin-left:-92.5px}
+.wall .phone:nth-child(1){margin-left:-300px;transform:rotate(-9deg)}
+.wall .phone:nth-child(2){margin-left:-218px;transform:rotate(-4deg)}
+.wall .phone:nth-child(4){margin-left:58px;transform:rotate(4deg)}
+.wall .phone:nth-child(5){margin-left:160px;transform:rotate(9deg)}
 .tr{padding:36px 0 28px}
 .tr .wrap{display:grid;gap:22px}
 .tr .hd p.t{margin-top:10px;color:var(--ink-2);max-width:520px}
@@ -691,13 +695,14 @@ H_CSS = """
   .hh{padding:80px 0 0}
   .hh h1{font-size:64px;max-width:960px}
   .asxs{grid-template-columns:1fr 1fr}
-  .wall{height:520px}
-  .wall .phone{--pw:230px}
-  .wall .phone:nth-child(3){--pw:250px;margin-left:-125px}
-  .wall .phone:nth-child(1){margin-left:-480px}
-  .wall .phone:nth-child(2){margin-left:-310px}
-  .wall .phone:nth-child(4){margin-left:80px}
-  .wall .phone:nth-child(5){margin-left:250px}
+  .wall{height:560px}
+  .wall .phone:nth-child(1),.wall .phone:nth-child(5){--pw:210px;top:110px}
+  .wall .phone:nth-child(2),.wall .phone:nth-child(4){--pw:235px;top:44px}
+  .wall .phone:nth-child(3){--pw:260px;margin-left:-130px}
+  .wall .phone:nth-child(1){margin-left:-540px}
+  .wall .phone:nth-child(2){margin-left:-355px}
+  .wall .phone:nth-child(4){margin-left:120px}
+  .wall .phone:nth-child(5){margin-left:330px}
   .tr{padding:72px 0 40px}
   .tr .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
   .try .dev{--pw:300px}
@@ -793,7 +798,7 @@ def h_demo(sid, eyebrow, h2, groups):
 def build_h():
     bot = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1.5"/></svg>'
     ph = "".join('<div class="phone bare"><div class="scr"><img src="../shared/img/app/%s" alt=""></div></div>' % x
-                 for x in ("g-match.webp", "today.webp", "hub.webp", "h-en.webp", "dash.webp"))
+                 for x in ("dash.webp", "g-match.webp", "h-detail.webp", "mpage.webp", "market-data.webp"))
     hero = ('<section class="hh"><div class="wrap"><p class="eyebrow">TrueNest · nền tảng cho thuê nhà tại Đà Nẵng</p>'
             '<h1>Môi giới đỡ việc.<br><span class="c">Người thuê đỡ mệt.</span></h1>'
             '<p class="lead">TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý AI trên Telegram, '
