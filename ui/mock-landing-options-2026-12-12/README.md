@@ -149,3 +149,4 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Chạm vào khối nổi (nút có viền) để sang bước; khối lún xuống rồi về chỗ cũ. Khối nổi luôn nền sáng như màn máy.
 - Kiểm: 390 sáng và 1440 tối, bấm tay 10/10, tự chạy 10/10, không lỗi trang.
 - Khanh 12/12: nghiêng máy nhiều hơn (rotateY -18°, rotateX 10°, xoay -3°, thu .92).
+- Khanh 12/12: khối tin nổi nghiêng cùng góc với máy (chung biến --tilt), đẩy về phía người xem translateZ(70px).

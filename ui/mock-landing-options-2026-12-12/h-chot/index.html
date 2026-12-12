@@ -114,7 +114,8 @@
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .try{position:relative}
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
-.try.lift .dev{transform:perspective(1000px) rotateY(-18deg) rotateX(10deg) rotateZ(-3deg) scale(.92)}
+.try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}
+.try.lift .dev{transform:perspective(1000px) var(--tilt) scale(.92)}
 .try .dev .sc{transition:filter .5s ease}
 .try.lift .dev .sc{filter:brightness(.62) blur(1.5px)}
 .tgw [data-next]{animation-play-state:paused!important}
@@ -332,7 +333,7 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');t.appendChild(pop);
  pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function unlift(){t.classList.remove('lift');pop.classList.remove('on');pop.style.transform='none'}
+ function unlift(){t.classList.remove('lift');pop.classList.remove('on');pop.style.transform='perspective(1000px) '+getComputedStyle(t).getPropertyValue('--tilt')}
  // nhấc tin/nút cần chạm ra khỏi máy: chép nó vào lớp nổi đặt đúng chỗ cũ, rồi phóng to và kéo về giữa máy; máy nghiêng và tối đi
  function lift(els,extra,maxS,rect){if(reduce)return;
    var T=t.getBoundingClientRect(),D=dev.getBoundingClientRect(),r={l:1e9,t:1e9,r:-1e9,b:-1e9};
@@ -346,7 +347,7 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
        lo=D.top-T.top+h*S/2-12,hi=D.bottom-T.top-h*S/2+12,ty=Math.max(lo,Math.min(hi,cy))-cy-10,
        tx=(D.left+D.width/2)-(r.l+w/2);
    pop.classList.add('on');t.classList.add('lift');
-   pop.style.transform='translate('+tx+'px,'+ty+'px) scale('+S+')';}
+   pop.style.transform='translate('+tx+'px,'+ty+'px) perspective(1000px) '+getComputedStyle(t).getPropertyValue('--tilt')+' translateZ(70px) scale('+S+')';}
  function liftImg(h,maxS){if(reduce)return;var a=sc.getBoundingClientRect(),b=h.getBoundingClientRect(),img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
      p=6,x=b.left-a.left-p,y=b.top-a.top-p,el=document.createElement('div');
    el.className='pim';el.style.width=(b.width+2*p)+'px';el.style.height=(b.height+2*p)+'px';
