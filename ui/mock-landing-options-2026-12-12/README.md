@@ -130,3 +130,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 
 ### Khung máy luôn sáng (Khanh 12/12 «Mock màn đen khó đọc quá»)
 `shared/tokens.css` thêm khối `.scope-light,.dev,.phone` mang bộ màu sáng, đặt sau khối tối: chat dựng bằng HTML trong máy (D–H) giữ nền sáng như ảnh app chụp thật, kể cả khi trang ở chế độ tối. Phần ngoài máy vẫn theo sáng/tối.
+
+### H, slideshow hero + nhãn nhóm + chuyển động (Khanh 12/12)
+- Vòng cung hero là slideshow: 7 màn (dash, g-match, h-detail, mpage, market-data, hub, post) trượt qua 5 vị trí cung mỗi 3,2 giây; máy giữa to nhất, trên cùng, có viền sáng nhẹ. Dừng khi rê chuột, khi khuất màn, khi tab ẩn; tắt hẳn với prefers-reduced-motion.
+- Nhãn nhóm (Đỡ việc / Thêm khách / Nắm số) nằm TRÊN các chip của nhóm, nhóm sau có vạch ngăn: trên điện thoại nhãn nằm ngang cạnh chip trông như một nút.
+- Chữ hero hiện dần; các mục hiện lên khi cuộn tới; màn điện thoại và chữ tính năng chuyển mượt khi đổi chip.
