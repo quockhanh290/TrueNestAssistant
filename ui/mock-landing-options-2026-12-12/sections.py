@@ -1,0 +1,221 @@
+"""Sinh 2 khối dùng chung cho 3 phương án (Khanh 12/12): «Vì sao nên dùng TrueNest» và «Tất cả tính năng».
+Chạy: python ui/mock-landing-options-2026-12-12/sections.py  → ghi vào giữa các chú thích <!-- gen:TÊN --> ... <!-- /gen:TÊN -->.
+Danh sách tính năng: review-06-12/danh-sach-tinh-nang-mg.md (70 dòng, 06/12), cập nhật theo MATCHFREE 12/12 (báo khớp
+khách là Miễn phí), help_commands.SOON_MODES (@bot trong chat còn «Sắp có»), gói theo landing/src/strings.json (mg-plans);
+phía người thuê đọc từ renter/*.py. Mỗi trang khai ID đã được nêu nổi bật; khối «Tất cả tính năng» liệt kê phần còn lại."""
+import html, pathlib, re
+
+ROOT = pathlib.Path(__file__).parent
+P, S = "Premium", "Sắp có"
+
+MG = [  # (nhóm, [(id, chữ, nhãn)])
+ ("Nhập căn", [
+  ("fwd", "Chuyển tiếp hoặc dán bài, Daisy tự đọc giá, vị trí, phòng, ảnh", ""),
+  ("confirm", "Kiểm thẻ căn rồi bấm «Đúng rồi»; Daisy chỉ hỏi tối đa 2 câu phần còn thiếu", ""),
+  ("album", "Gửi ảnh lẻ hoặc cả album, Daisy ghép vào đúng căn", ""),
+  ("dup", "Phát hiện căn trùng, chọn trường muốn cập nhật thay vì nhập lại", ""),
+  ("defaults", "Mặc định khi đăng căn (cọc, thuê tối thiểu, thú cưng) để Daisy bớt hỏi", ""),
+  ("score", "Điểm chất lượng tin 0–100, chỉ ra mục còn thiếu", ""),
+  ("posts", "Bài đăng soạn sẵn tiếng Việt, tiếng Anh", ""),
+  ("posts3", "Bài đăng thêm tiếng Trung, Hàn, Nga", P),
+  ("stale", "Nhắc xác nhận căn còn trống; tin quá hạn tạm ẩn khỏi gợi ý cho khách", ""),
+  ("status", "Đổi trạng thái một chạm: còn trống, đang thương lượng, đã cọc, đã thuê", ""),
+  ("edit", "Sửa giá, ảnh, thông tin của tin đã lưu", ""),
+  ("form", "Nhập căn bằng form trong mini app", ""),
+  ("canxem", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận", ""),
+  ("list", "Danh mục căn lọc theo còn trống, sắp trống, đã thuê", ""),
+ ]),
+ ("Cầu Zalo, WhatsApp và nhóm Telegram", [
+  ("zalo", "Nối Zalo bằng mã QR, nối WhatsApp bằng một lệnh", ""),
+  ("bridge", "Chuyển tiếp bài ngay trong Zalo, WhatsApp; gõ LUU để lưu, BO để bỏ", ""),
+  ("group", "Thêm Daisy vào nhóm môi giới: tin đăng nhóm tự về danh mục người đăng, Daisy không nói trong nhóm", ""),
+  ("invite", "Mời môi giới khác dùng TrueNest và xem tiến độ mời", ""),
+ ]),
+ ("Khách", [
+  ("client", "Hồ sơ khách: nhu cầu, ngân sách, lịch sử xem, căn đã gửi", ""),
+  ("clientpaste", "Thêm khách bằng cách dán tin nhắn nhu cầu", ""),
+  ("match", "Gợi ý căn hợp khi thêm khách, kèm lý do khớp từng căn", ""),
+  ("matchnotice", "Có căn mới hợp, Daisy báo ngay khách nào đang chờ", ""),
+  ("similar", "Tìm căn tương tự cho khách chưa rõ nhu cầu", ""),
+  ("followup", "Nhắc theo dõi khách gấp, khách không đến, khách lâu chưa liên lạc", ""),
+  ("nlsearch", "Tìm căn bằng câu nói thường", P),
+ ]),
+ ("Gửi căn cho khách", [
+  ("send", "Chọn tối đa 5 căn, gửi một trang cho một khách", ""),
+  ("sharepage", "Trang giới thiệu căn theo ngôn ngữ của khách (Việt, Anh, Hàn, Trung, Nga): ảnh, so sánh, bản đồ, đặt lịch", ""),
+  ("review", "Xem lại lời nhắn, chọn mẫu và ngôn ngữ trước khi gửi", ""),
+  ("contacts", "Chọn kênh liên hệ hiện trên trang: số điện thoại, Telegram, Zalo, WhatsApp", ""),
+  ("shares", "«Căn đã gửi»: mở lại, sao chép hoặc hủy trang; mỗi trang hiệu lực 30 ngày", ""),
+  ("opens", "Biết khách đã mở link và bấm liên hệ", ""),
+  ("templates", "Mẫu tin nhắn có sẵn và mẫu tự soạn", P),
+  ("inline", "Gõ @Daisy trong mọi cuộc chat để gửi căn", S),
+ ]),
+ ("Lịch xem và chốt", [
+  ("booking", "Khách đặt lịch trên trang; bạn xác nhận, đổi giờ hoặc từ chối", ""),
+  ("viewnew", "Tạo lịch xem tay trên dải 7 ngày, lưới 30 phút", ""),
+  ("remind", "Nhắc trước giờ xem, chép sẵn tin báo giờ gửi khách", ""),
+  ("outcome", "Ghi kết quả từng căn: Chốt, Sắp chốt, Cân nhắc, Loại, Khách không đến", ""),
+  ("deal", "Ghi giao dịch: giá thuê, ngày dọn vào, thời hạn hợp đồng", ""),
+  ("commission", "Theo dõi hoa hồng theo tháng", ""),
+  ("dealgap", "Nhắc ghi giao dịch khi khách báo đã cọc mà chưa ghi", ""),
+ ]),
+ ("Liên môi giới và nguồn khách", [
+  ("xpost", "Đăng tìm liên môi giới, giữ kín tên và số điện thoại của khách (Miễn phí 3 lần, Premium không giới hạn)", ""),
+  ("xrecv", "Nhận yêu cầu từ môi giới khác và đề xuất căn của bạn", ""),
+  ("xboard", "Bảng đề xuất: chọn căn, xác nhận rồi mới mở liên hệ hai bên", ""),
+  ("leads", "Nhận khách tìm thuê qua hệ thống TrueNest, hợp với danh mục của bạn*", ""),
+  ("priority", "Ưu tiên nhận khách từ hệ thống TrueNest", P),
+ ]),
+ ("Trang cá nhân và danh mục công khai", [
+  ("mypage", "Trang môi giới cá nhân mang tên bạn, có danh sách và bản đồ", P),
+  ("mypagepick", "Chọn căn ẩn, hiện, căn nổi bật trên trang cá nhân", P),
+  ("pagereport", "Hiệu quả trang: khách đến từ đâu, căn nào được xem nhiều, căn nào chưa ai mở", ""),
+  ("catalog", "Căn vào danh mục cho thuê chung của TrueNest, ẩn số điện thoại và địa chỉ chi tiết", ""),
+ ]),
+ ("Số liệu và thông báo", [
+  ("today", "Trang Hôm nay: tối đa 3 ô việc, chạm là vào việc", ""),
+  ("digest", "Bản tin việc buổi sáng, trưa, tối", ""),
+  ("dash", "Dashboard theo hôm nay, 7 và 30 ngày", ""),
+  ("dashpro", "Dashboard thống kê doanh thu, hoa hồng, xu hướng theo tháng", P),
+  ("market", "Bản tin thị trường: giá thuê theo quận và loại căn, cung cầu hằng tuần", P),
+  ("notif", "Bật, tắt từng loại thông báo; đặt giờ yên lặng", ""),
+ ]),
+ ("Cài đặt và hỗ trợ", [
+  ("theme", "4 bộ màu, 4 kiểu danh sách; sáng, tối theo Telegram", ""),
+  ("profile", "Hồ sơ, tên hiển thị, cách xưng hô", ""),
+  ("help", "Trợ giúp trong app; gửi câu hỏi hoặc báo lỗi cho TrueNest", ""),
+ ]),
+]
+
+KH = [
+ ("Nói nhu cầu", [
+  ("r-need", "Viết nhu cầu như nhắn tin, bằng tiếng Việt, Anh, Nga, Trung, Hàn", ""),
+  ("r-pin", "Ghim bản đồ nơi muốn ở, chọn bán kính", ""),
+  ("r-edit", "Sửa nhu cầu trong app, thấy rõ số lượt sửa còn lại và hạn của yêu cầu", ""),
+ ]),
+ ("Chọn căn", [
+  ("r-offers", "Nhận đề xuất từ nhiều môi giới, xếp theo mức khớp với nhu cầu", ""),
+  ("r-compare", "Bảng so sánh giá, diện tích, cọc, nội thất", ""),
+  ("r-ask", "Hỏi thêm về căn bằng câu gợi ý; tin đã có thì trả lời ngay", ""),
+  ("r-watch", "Báo ngay khi căn bạn đang xem đổi giá, đổi số phòng hoặc đã cho thuê", ""),
+  ("r-catalog", "Xem danh mục cho thuê công khai và xin xem căn", ""),
+  ("r-mpage", "Lưu căn từ trang của môi giới, đặt lịch ngay trên trang", ""),
+ ]),
+ ("Đi xem", [
+  ("r-list", "Danh sách xem: một ngày, một buổi cho cả danh sách", ""),
+  ("r-times", "Chọn giờ rảnh một lần; môi giới chốt giờ cụ thể", ""),
+  ("r-prep", "Nhắc tối hôm trước và trước giờ xem, kèm việc nên chuẩn bị", ""),
+  ("r-rebook", "Đổi lịch, chọn lại khung giờ khi kế hoạch thay đổi", ""),
+ ]),
+ ("Sau buổi xem", [
+  ("r-debrief", "Đánh giá từng căn, kèm câu nên hỏi chủ nhà trước khi cọc", ""),
+  ("r-kept", "Giữ căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm", ""),
+  ("r-rate", "Đánh giá môi giới sau buổi xem; điểm công khai được gộp ẩn danh", ""),
+ ]),
+ ("Riêng tư", [
+  ("r-privacy", "Số điện thoại chỉ tới môi giới khi họ xác nhận giờ xem", ""),
+  ("r-who", "Mục Riêng tư liệt kê môi giới đã nhận số của bạn", ""),
+  ("r-delete", "Xoá hồ sơ: họ tên, số điện thoại, tin nhắn, nhu cầu", ""),
+ ]),
+]
+
+# ID đã nêu nổi bật ở phần trên của từng trang (đọc từ chính trang, cập nhật khi sửa trang)
+SHOWN = {
+ "a-mg": "today digest fwd dup client list shares status match matchnotice send sharepage review booking remind outcome followup deal commission dash opens "
+         "stale score inline group xpost mypage pagereport templates market leads priority posts3 nlsearch dashpro",
+ "a-kh": "r-need r-pin r-offers r-compare r-list r-times r-debrief r-kept r-privacy r-who r-delete r-home",
+ "b-mg": "r-need match send sharepage review booking remind outcome followup deal dash fwd dup client matchnotice stale xpost "
+         "today digest score inline group mypage pagereport templates market commission leads priority posts3 nlsearch dashpro",
+ "b-kh": "r-need r-pin r-compare r-list r-booking r-privacy r-debrief r-kept r-delete r-who",
+ "c": "fwd mglist dup score status stale group match client xpost templates sharepage send review mypage inline shares "
+      "booking remind outcome followup dash today pagereport market deal commission r-need r-pin r-compare r-ask r-list "
+      "r-debrief r-privacy r-who r-delete r-kept leads priority posts3 nlsearch dashpro list",
+}
+
+ESC = html.escape
+def tag(t):
+    if not t: return ""
+    return f' <span class="tag {"prem" if t == P else "soon"}">{t}</span>'
+
+def all_list(groups, shown, title, sub, data_for=""):
+    shown = set(shown.split())
+    out, n = [], 0
+    for g, items in groups:
+        rest = [(i, t, l) for i, t, l in items if i not in shown]
+        if not rest: continue
+        n += len(rest)
+        lis = "".join(f'<li><svg class="ic"><use href="#i-tick"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for i, t, l in rest)
+        out.append(f'<details class="fg" open><summary>{ESC(g)} <b class="num">{len(rest)}</b></summary><ul>{lis}</ul></details>')
+    df = f' data-for="{data_for}"' if data_for else ""
+    return (f'<section class="sec allf"{df}><div class="wrap">\n  <p class="eyebrow">Tất cả tính năng</p>\n'
+            f'  <h2 class="h2" style="margin-top:8px;max-width:760px">{title}</h2>\n'
+            f'  <p class="lead" style="margin-top:10px">{sub.format(n=n)}</p>\n  <div class="fgs">{"".join(out)}</div>\n'
+            f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. '
+            f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n</div></section>')
+
+WHY_MG = '''<section class="sec why"{df}><div class="wrap">
+  <p class="eyebrow">Vì sao môi giới dùng TrueNest</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Bớt việc tay, trông chuyên nghiệp hơn, có thêm khách. Không đổi thói quen.</h2>
+  <div class="whys">
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">0</b><h3>Không cài thêm ứng dụng</h3><p>Daisy chạy trong Telegram. Tin chủ nhà gửi qua Zalo, WhatsApp vẫn chuyển tiếp như bạn đang làm.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-clock"/></svg></span><b class="k num">≤ 2</b><h3>Bớt việc lặp lại</h3><p>Daisy nhập tin, nhớ khách, gợi ý căn hợp, nhắc lịch xem. Mọi việc thường làm cách trang chính tối đa 2 chạm.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Chuyên nghiệp trong mắt khách</h3><p>Gửi khách một trang giới thiệu căn đúng ngôn ngữ của họ, mang tên, số điện thoại và Zalo của bạn.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-users"/></svg></span><b class="k num">+</b><h3>Thêm nguồn khách</h3><p>Nhận người thuê tìm qua TrueNest và yêu cầu từ môi giới khác. Khách bạn tự tìm không bao giờ tính phí.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu không tốn gì</h3><p>Gói Miễn phí trọn đời, không giới hạn số tin. Liên hệ của khách luôn được giữ kín khi qua tay môi giới khác.</p></div>
+  </div>
+  <div class="cmp">
+    <div class="ch"><span></span><span>Zalo, nhóm, sổ tay</span><span>Với TrueNest</span></div>
+    <div class="cr"><b>Nhập tin</b><span>Chép tay, lưu ảnh vào album</span><span>Chuyển tiếp, Daisy tự đọc</span></div>
+    <div class="cr"><b>Nhớ khách</b><span>Trong đầu, trong sổ</span><span>Hồ sơ khách, báo khi có căn hợp</span></div>
+    <div class="cr"><b>Gửi khách</b><span>Ảnh lẻ, tự dịch</span><span>Một trang, 5 ngôn ngữ</span></div>
+    <div class="cr"><b>Hẹn xem</b><span>Nhắn qua lại</span><span>Khách tự chọn, bạn xác nhận</span></div>
+    <div class="cr"><b>Tin cũ</b><span>Khách hỏi căn đã thuê</span><span>Nhắc xác nhận, tự ẩn tin quá hạn</span></div>
+    <div class="cr"><b>Hiệu quả</b><span>Không biết khách đã xem chưa</span><span>Lượt mở link, bấm liên hệ</span></div>
+  </div>
+</div></section>'''
+
+WHY_KH = '''<section class="sec why"{df}><div class="wrap">
+  <p class="eyebrow">Vì sao tìm nhà qua TrueNest</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Ít phải nhắn lại, ít căn ảo, ít cuộc gọi làm phiền. Và miễn phí.</h2>
+  <div class="whys">
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Nói nhu cầu một lần</h3><p>Ember gửi tới những môi giới có căn hợp, không phải kể lại cho từng người.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-check"/></svg></span><b class="k num">Thật</b><h3>Căn được xác nhận còn trống</h3><p>Tin quá hạn tạm ẩn; căn đổi giá hay đã cho thuê, Ember báo ngay.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">Kín</b><h3>Số của bạn được giữ kín</h3><p>Môi giới chỉ thấy số điện thoại khi xác nhận giờ xem bạn đã đặt.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Đúng ngôn ngữ của bạn</h3><p>Việt, Anh, Nga, Trung, Hàn, từ lúc nói nhu cầu tới trang căn.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-heart"/></svg></span><b class="k num">0 đ</b><h3>Miễn phí cho người thuê</h3><p>TrueNest không thu phí người thuê và không phải một bên trong hợp đồng thuê.</p></div>
+  </div>
+  <div class="cmp">
+    <div class="ch"><span></span><span>Tự tìm qua nhóm</span><span>Qua TrueNest</span></div>
+    <div class="cr"><b>Nhu cầu</b><span>Kể lại cho từng người</span><span>Nói một lần</span></div>
+    <div class="cr"><b>Tin</b><span>Không biết còn trống không</span><span>Được xác nhận, báo khi đổi</span></div>
+    <div class="cr"><b>Số điện thoại</b><span>Đăng lên nhóm là bị gọi</span><span>Chỉ đi khi bạn đặt lịch</span></div>
+    <div class="cr"><b>So sánh</b><span>Lục lại tin nhắn</span><span>Một bảng</span></div>
+    <div class="cr"><b>Hẹn xem</b><span>Hẹn với từng người</span><span>Một danh sách, một buổi</span></div>
+    <div class="cr"><b>Ngôn ngữ</b><span>Tự dịch</span><span>5 ngôn ngữ</span></div>
+  </div>
+</div></section>'''
+
+T_MG = ("Những việc Daisy còn làm, chưa kể ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
+T_KH = ("Ember còn giúp bạn những việc này.", "{n} tính năng nữa cho người thuê.")
+
+BLOCKS = {
+ "a-mot-ngay/index.html": {"why": WHY_MG.format(df=""), "all": all_list(MG, SHOWN["a-mg"], *T_MG)},
+ "a-mot-ngay/thue.html": {"why": WHY_KH.format(df=""), "all": all_list(KH, SHOWN["a-kh"], *T_KH)},
+ "b-hai-phia/index.html": {
+   "why": WHY_MG.format(df=' data-for="mg"') + "\n" + WHY_KH.format(df=' data-for="kh"'),
+   "all": all_list(MG, SHOWN["b-mg"], *T_MG, data_for="mg") + "\n" + all_list(KH, SHOWN["b-kh"], *T_KH, data_for="kh")},
+ "c-trung-bay/index.html": {
+   "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
+   "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
+          + "\n" + all_list(KH, SHOWN["c"], "Và phía người thuê.", "{n} tính năng nữa cho người thuê.").replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
+}
+
+for f, blocks in BLOCKS.items():
+    p = ROOT / f
+    s = p.read_text(encoding="utf-8")
+    for name, frag in blocks.items():
+        pat = re.compile(rf"<!-- gen:{name} -->.*?<!-- /gen:{name} -->", re.S)
+        assert pat.search(s), (f, name)
+        s = pat.sub(lambda m: f"<!-- gen:{name} -->\n{frag}\n<!-- /gen:{name} -->", s)
+    p.write_text(s, encoding="utf-8")
+    print(f, {k: v.count("<li>") for k, v in blocks.items()})

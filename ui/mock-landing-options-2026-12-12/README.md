@@ -19,6 +19,29 @@ Mở trực tiếp các tệp HTML (không cần máy chủ). Ảnh màn app là
 1. khối «Một buổi xem, hai góc nhìn» của C (một cặp ảnh, nói được chuyện hai phía mà không cần cả mục hai làn của B);
 2. thay lưới «Còn nữa» của A bằng lưới có bộ lọc của C, thu gọn khoảng 12 thẻ để vẫn showcase được nhiều tính năng.
 
+## Lượt 2 (Khanh 12/12): «Vì sao» + «Tất cả tính năng»
+Khanh: landing phải trả lời vì sao môi giới và khách thuê nên dùng TrueNest; tham khảo các đề xuất landing trong repo; vẫn có một khối liệt kê toàn bộ tính năng chưa được nêu nổi bật.
+
+**Hai khối mới, chung cho cả 3 phương án**, sinh bằng `sections.py` (chạy lại sau khi sửa trang; khối nằm giữa `<!-- gen:why -->` / `<!-- gen:all -->`):
+- **Vì sao dùng TrueNest.** Môi giới có 5 lý do: không cài thêm ứng dụng; bớt việc lặp lại (≤ 2 chạm); chuyên nghiệp trong mắt khách (5 ngôn ngữ); thêm nguồn khách (khách tự tìm không tính phí); bắt đầu 0 đ. Kèm bảng «Zalo, nhóm, sổ tay / Với TrueNest» 6 dòng. Người thuê có 5 lý do: nói nhu cầu một lần; căn được xác nhận còn trống; số được giữ kín; đúng ngôn ngữ; miễn phí. Kèm bảng «Tự tìm qua nhóm / Qua TrueNest».
+  Vị trí: A đặt ngay sau dải số (môi giới) hoặc sau màn đầu (người thuê). B đặt ngay sau nút chọn vai, đổi theo vai. C đặt sau màn đầu, trước lưới thẻ, có cả hai phía.
+- **Tất cả tính năng.** Mỗi trang khai trong `SHOWN` các tính năng đã nêu nổi bật; khối này liệt kê phần còn lại, gom theo việc, các nhóm mở sẵn, có nhãn Premium / Sắp có. Số mục còn lại: A môi giới 23, A người thuê 8, B 27 (môi giới) + 10 (người thuê), C 26 + 9.
+- Ảnh: `shots/A-moi-*.jpg`, `B-moi-*.jpg` (vai người thuê), `C-moi-*.jpg`.
+
+**Nguồn đề xuất đã đọc và áp dụng:**
+| Nguồn | Lấy gì |
+|---|---|
+| `review-06-12/danh-sach-tinh-nang-mg.md` (70 tính năng MG, 06/12) | Danh sách gốc cho khối «Tất cả tính năng» (bỏ phần admin, cổng, phí nợ, hạ tầng) |
+| MATCHFREE 12/12 (commit 7fc9dcec) | «Có căn mới hợp, Daisy báo ngay» là gói **Miễn phí**: bỏ nhãn Premium ở khớp khách |
+| `account/help_commands.py` `SOON_MODES` | **@Daisy trong chat vẫn «Sắp có»**: đã gắn nhãn ở A, B, C (lượt 1 ghi như đã chạy, là sai) |
+| `review-06-12/landing-gopy-khanh-06-12.md` | Câu đã duyệt: «Miễn phí trọn đời. Premium khi cần nhiều hơn.», dòng «Nhận khách tìm thuê qua hệ thống TrueNest…*» kèm ghi chú phí |
+| `docs/research/landing-v33-review-2026-12-04.md` | Giữ nút cuối trang, hỏi đáp, bảng gói. Khanh từng muốn «việc nhỏ vuốt ngang, có chỉ báo»: thẻ «Vì sao» vuốt ngang trên điện thoại |
+| `ui/mock-landhero-2026-12-10/kiem-ke.md` mục 4 | Trang Hôm nay có khối riêng (A 07:30); /s/ danh sách xem + đặt lịch (A, B) |
+| `ui/landfix-2026-12-11/cau-nhap.md` | Dữ liệu thị trường, Dashboard thống kê ghi là Premium; hành trình người thuê gộp còn 4 bước |
+| `renter/*.py` | Tính năng người thuê chưa có trên landing: báo khi căn đổi giá hoặc đã cho thuê (RENTNOTIFY), nhắc chuẩn bị trước buổi xem, đánh giá môi giới ẩn danh, lưu căn từ trang /m/, danh mục công khai |
+
+**Lưu ý độ dài:** thêm hai khối làm trang dài thêm. Ở khổ 390: A môi giới ~16.000 px, C ~15.400 px, B ~11.300 px, trang người thuê ~8.000 px. Khanh từng chê «hơi dài» (04/12). Khi chọn phương án, có thể bỏ bảng so sánh trong «Vì sao» hoặc gập các nhóm của «Tất cả tính năng».
+
 ## Số liệu dùng trên trang (đều lấy từ repo, không có số tự đặt)
 3 kênh nhận tin (Telegram, Zalo, WhatsApp) · 5 ngôn ngữ (vi, en, ko, zh, ru) · ≤ 2 chạm (luật CLAUDE.md) · 5 căn mỗi lần gửi, 500 ảnh/ngày, 10/30 tin mới mỗi giờ, Premium 149.000 đ/30 ngày, dùng thử 14 ngày, phí 25% trong 90 ngày (`landing/src/numbers.json`) · đường dẫn gửi khách 30 ngày (idx.069). Phần quyền lợi từng gói chép theo landing hiện tại (`landing/src/strings.json`, mục `mg-plans`). Trên landing thật, các số này vẫn đọc từ máy chủ như hiện nay.
 Không dùng số đo thời gian tiết kiệm (phút/giờ) vì repo chưa có số đo; «tiết kiệm» được thể hiện bằng so sánh bước làm «Trước đây / Với Daisy».
