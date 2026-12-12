@@ -686,7 +686,7 @@ H_CSS = """
 .try.dim .tgw [data-next]{animation-play-state:running!important}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
 .pop{position:absolute;z-index:8;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
-  transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .25s ease .6s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
+  transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .2s ease .9s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
 .sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land 1.05s cubic-bezier(.25,.8,.3,1) both;animation-delay:calc(var(--k)*300ms)}
@@ -694,6 +694,7 @@ H_CSS = """
 @keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:none}}
 @keyframes landc{from{opacity:0;transform:translateZ(110px) translateY(-14px);box-shadow:var(--shadow-lg)}50%{opacity:1}to{opacity:1;transform:none;box-shadow:0 0 0 transparent}}
 .try .dev .zw>img.bld{opacity:0}
+.tgw .ghost{visibility:hidden}
 .pop [data-next],.pop .tap,.pop .pim,.pop a{cursor:pointer}
 .pop>.tm,.pop>.kb,.pop>.kr{width:100%;max-width:none;align-self:stretch;margin:0;box-shadow:var(--shadow-lg)}
 .pop .tm .ph img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
@@ -876,22 +877,26 @@ H_JS = """
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
  pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function unlift(){t.classList.remove('dim');pop.classList.remove('on');pop.style.transform='none'}
+ function unlift(){t.classList.remove('dim');pop.classList.remove('on');pop.style.transform='none';
+   // khối nổi hạ xong thì hiện tin thật bên dưới (khớp đúng chỗ), rồi khối nổi mới mờ đi
+   var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean);pop._src=null;setTimeout(function(){gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:830)}
  function loc(e){var x=0,y=0;while(e&&e!==dev){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x:x,y:y}}
  // nhấc tin ra khỏi máy: chép vào lớp nổi đặt trùng chỗ cũ (cùng góc nghiêng), rồi đẩy về phía người xem và phóng to
  // nhấc tin ra khỏi máy: lớp nổi nằm trong khung máy (cùng mặt phẳng nghiêng), đặt trùng chỗ cũ rồi đẩy lên phía người xem
- function lift(els,extra,maxS,geo){if(reduce)return;
+ function lift(els,extra,maxS,geo,air){if(reduce)return;
    if(!geo){var l=1e9,r=-1e9,tp=1e9;
      els.forEach(function(e){var o=loc(e);l=Math.min(l,o.x);r=Math.max(r,o.x+e.offsetWidth);tp=Math.min(tp,o.y)});geo={x:l,y:tp,w:r-l};}
-   pop.innerHTML='';
-   els.forEach(function(e){var c=geo.raw?e:e.cloneNode(true);c.classList.remove('nw','in');c.removeAttribute('tabindex');pop.appendChild(c)});
+   if(air)geo.air=1;
+   pop.innerHTML='';pop._src=geo.raw?null:els.slice();
+   els.forEach(function(e){var c=geo.raw?e:e.cloneNode(true);c.classList.remove('nw','in','ghost');c.removeAttribute('tabindex');pop.appendChild(c)});
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
    var S=Math.min(maxS,DW*1.4/geo.w,t.offsetWidth*.9/geo.w,DH*.82/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
-   pop.classList.add('on');t.classList.add('dim');
-   pop.style.transform='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';}
+   var fin='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';t.classList.add('dim');
+   if(geo.air){pop.style.transition='none';pop.style.transform=fin+' translateY(-14px) scale(.86)';void pop.offsetWidth;pop.style.transition='';}
+   pop.classList.add('on');pop.style.transform=fin;}
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
      p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),o=loc(h);
    el.className='pim';el.style.width=w+'px';el.style.height=(h.offsetHeight+2*p)+'px';
@@ -919,15 +924,15 @@ H_JS = """
        if(m.classList.contains('bot')){var ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
          box.insertBefore(ty,m);if(!await wait(q?800:650,k)){ty.remove();return}ty.remove();}
        else if(!await wait(450,k))return;
-       m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){nw[q+1].classList.add('in');g.push(nw[q+1]);q++}
-       if(!await wait(450,k))return;
+       if(!reduce)m.classList.add('ghost');m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){if(!reduce)nw[q+1].classList.add('ghost');nw[q+1].classList.add('in');g.push(nw[q+1]);q++}
+       if(!await wait(reduce?450:40,k))return;
        // tin mới tới thì bật ra, đọc xong tự vào lại màn hình
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
        var pg=g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
-       if(pg&&!reduce){lift(pg,null,1.1);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
+       if(pg&&!reduce){lift(pg,null,1.1,null,1);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
      if(!await wait(350,k))return;
-     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.08)}
-     else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1);}
+     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.08,null,1)}
+     else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
