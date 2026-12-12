@@ -221,8 +221,9 @@ with r.bot.session():
             if mode == "queued": r.hand(POSTS[1], ("b1",), save=False)
             elif mode == "kept": keep(POSTS[1])
         out["drafts_before"] = drafts()
-        if mode == "pending_dup":
-            # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        if mode in ("pending_dup", "queued", "kept"):
+            # LATEPHOTO-2 5/11 + 86d39475 (Khanh 01/12): a photo within 10 minutes of the latest post goes into that post
+            # without a question; the which-post question exists only past the 10-minute auto-attach window.
             from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
             r.bot.clock.advance(seconds=LATE_PHOTO_AUTO_WINDOW + 1)   # clock only: the duplicate-hold timer must not fire
         mark = len(r.bot.outbox)
@@ -460,7 +461,10 @@ PHOTO_RECEIPT = "Đã nhận ảnh"   # PHOTOACK (5/11): receipt within 2 s, nev
 def quiet_photo_route(mode, tap=None):
     """FIX5/FIX5b (Khanh 29/11): two homes (card + queued post, or card + kept post) and a photo without text: the
     photo is held quietly 5 minutes, the question comes only when the window ends (driver lets the hold timer fire).
-    Before that: photo held, nothing sent but the photo receipt, the photo is in no home."""
+    Before that: photo held, nothing sent but the photo receipt, the photo is in no home.
+    STALETESTS2 12/12: since 86d39475 (Khanh 01/12) a photo sent within 10 minutes of the latest post goes into that
+    post at once, so these routes (photo11 x5, quote12a) only reach the question when the photo comes past
+    LATE_PHOTO_AUTO_WINDOW; run_sim moves the simulated clock past it before the photo for queued/kept/pending_dup."""
     params = {"kind": "photo_route", "mode": mode, "expire": True}
     if tap:
         params["tap"] = tap
