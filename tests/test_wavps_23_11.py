@@ -243,6 +243,8 @@ def test_w4_registry_env_example_and_caddy():
     env = (VPS / "env.example").read_text(encoding="utf-8").splitlines()
     for key in ("WA_ACCESS_TOKEN", "WA_PHONE_NUMBER_ID", "WA_VERIFY_TOKEN", "WA_APP_SECRET"):
         assert f"{key}=" in env, f"{key}= (empty) missing from env.example"
+    assert "BRIDGE_PORT=18090" in env
+    assert "WA_TUNNEL_TARGET=http://127.0.0.1:18090" in env
     caddy = (VPS / "Caddyfile.example").read_text(encoding="utf-8")
     staging = caddy[caddy.index("staging.{$DOMAIN}"):]
     staging = staging[:staging.index("\n}") + 2]
