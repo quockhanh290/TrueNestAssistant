@@ -2407,7 +2407,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if owned and (refusal := send_rules.send_refusal(
                 update.callback_query.from_user.id, [listing_id], client_id)):
             await update.callback_query.answer()
-            await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+            await feat_sendclient.fresh_if_notice(update.callback_query).edit_message_text(
+                refusal["text_vi"], reply_markup=menu_button_keyboard())    # KEEPMATCH: notice stays
             return
         await feat_clients.client_send_listing(update, ctx)
     elif data.startswith("openclients:"):

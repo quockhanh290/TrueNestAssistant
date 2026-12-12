@@ -220,6 +220,40 @@ def _acked(fn):
     return wrapper
 
 
+# KEEPMATCH 12/12: a tap on "Gửi cho <khách>" under a match notice must not overwrite the notice (it
+# carries which client fits which home). The FIRST screen of the flow goes out as a NEW reply instead;
+# its own buttons then edit that new message as before.
+NOTICE_MARKER_CB = "notify:off:notify_match"
+
+
+def is_match_notice(q):
+    """True when the tapped message is a «báo hợp» notice (it carries the notice's own off-switch)."""
+    markup = getattr(getattr(q, "message", None), "reply_markup", None)
+    rows = getattr(markup, "inline_keyboard", None) or []
+    return any(getattr(b, "callback_data", None) == NOTICE_MARKER_CB for row in rows for b in row)
+
+
+class FreshFirst:
+    """Wrap a callback query: the first edit_message_text becomes a new reply, later ones edit that reply."""
+
+    def __init__(self, q):
+        self._q = q
+        self._sent = None
+
+    def __getattr__(self, name):
+        return getattr(self._q, name)
+
+    async def edit_message_text(self, text, **kwargs):
+        if self._sent is None:
+            self._sent = await self._q.message.reply_text(text, **kwargs)
+            return self._sent
+        return await self._sent.edit_text(text, **kwargs)
+
+
+def fresh_if_notice(q):
+    return FreshFirst(q) if is_match_notice(q) else q
+
+
 @_acked
 async def s2c_unknown(update, ctx):
     """S2CFAST fix2: a send2client tap with an act nobody knows is only answered."""
