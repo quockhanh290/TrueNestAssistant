@@ -18,8 +18,8 @@ from consent_harness import LEGAL, consent, dump, legal_hash, need_fn, prod, rw 
 
 BLOCK_KINDS = {"p", "h3", "ul", "ol", "table", "fee"}
 # sha256 of json.dumps(db.broker_terms.articles(), ensure_ascii=False, sort_keys=True) on 04/12/2026 with the default
-# settings (30%, 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
-ARTICLES_VI_SHA = "86451bc1f907e44ac0bce318df7eb5f6b63f734449655e03e7fea907af33210f"   # Khanh duyet 10/12, doi tu 63c37523 (8.10 tro theo ten muc); before: 89e92cc7; re-pinned 09/12 LEGAL13 (1.1 + 8.10 wording); before: 8697fa6a; re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
+# settings (25% since FEEDEFAULT25 12/12, was 30%; 30 days, 7 days): the Vietnamese fee articles must stay the same character for character.
+ARTICLES_VI_SHA = "81abfd99e03451e280deaa42df8825cfbe3f831f9fdd3351dd5631b236527f2b"   # FEEDEFAULT25 12/12: mac dinh 25% (Khanh duyet), chi 2.1 doi 30% -> 25%, chu giu nguyen; before: 86451bc1; Khanh duyet 10/12, doi tu 63c37523 (8.10 tro theo ten muc); before: 89e92cc7; re-pinned 09/12 LEGAL13 (1.1 + 8.10 wording); before: 8697fa6a; re-pinned 09/12 (TERMS8: Điều 8 + edits to 1.1, 1.2, 2.3, and the Premium sentence of 2.4 - TERMS8 lượt 3)
 
 
 def docs():
@@ -106,5 +106,5 @@ def test_fee_articles_vi_unchanged_and_en_available(rw):
     assert len(en) == len(vi) == 8
     text = dump(en)
     assert '"TrueNest client"' in text or "TrueNest client" in text
-    assert "30%" in text, "the en numbers come from settings too"
+    assert "25%" in text, "the en numbers come from settings too"
     assert "Khách" not in text
