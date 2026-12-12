@@ -91,6 +91,24 @@ REGISTRY: dict[str, Spec] = {
     "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
                             "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
                             "%", 0, 0.5, money=True, scale=100),
+    "TRUENEST_FEE_FLOOR_VND": _s("int", 1_000_000, "money", "Phí giới thiệu tối thiểu",
+                                 "Sàn của phí giới thiệu tính theo tiền nhà (không bao giờ quá 25% tiền nhà).",
+                                 "₫", 0, 5_000_000, money=True),
+    "TRUENEST_FEE_CAP_VND": _s("int", 30_000_000, "money", "Phí giới thiệu tối đa",
+                               "Trần của phí giới thiệu tính theo tiền nhà (0 = không trần).",
+                               "₫", 0, 200_000_000, money=True),
+    "TRUENEST_FEE_ON_RENT": _s("bool", False, "money", "Tính phí theo tiền nhà",
+                               "Bật thì phí giới thiệu của deal mới tính theo một tháng tiền nhà (thay vì theo hoa hồng).",
+                               money=True),
+    "TRUENEST_FEE_SHORT_LEASE_MONTHS": _s("int", 6, "money", "Hợp đồng ngắn được nửa phí (dưới N tháng)",
+                                          "Hợp đồng thuê dưới số tháng này thì phí giới thiệu giảm một nửa.",
+                                          "tháng", 1, 24, money=True),
+    "TRUENEST_FEE_ROUND_VND": _s("int", 100_000, "money", "Làm tròn phí tới",
+                                 "Phí giới thiệu tính theo tiền nhà được làm tròn tới bội số này.",
+                                 "₫", 1_000, 1_000_000, money=True),
+    "TRUENEST_FEE_MAX_SHARE": _s("float", 0.25, "money", "Phí tối thiểu không quá (% tiền nhà)",
+                                 "Phí giới thiệu (kể cả khi làm tròn) không vượt phần trăm này của một tháng tiền nhà.",
+                                 "%", 0.05, 1, money=True, scale=100),
     "TRUENEST_FEE_WINDOW_DAYS": _s("int", 90, "money", "Thời hạn tính phí khách TrueNest",
                                    "Số ngày kể từ khi TrueNest giới thiệu khách mà deal còn bị thu phí.",
                                    "ngày", 1, 365, money=True),
@@ -287,7 +305,10 @@ MENU_OF = {
     "PREMIUM_PRICE_VND": "money", "PERSONAL_TRIAL_DAYS": "money", "PILOT_MODE": "money", "PAYMENT_SAFE_MODE": "money",
     "LEAD_PRIORITY_DELAY_SECONDS": "money", "SPONSOR_ENABLED": "money", "SPONSOR_PRICE_VND": "money",
     "SPONSOR_MIN_TOPUP_VND": "money",
-    "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_WINDOW_DAYS": "money",
+    "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_FLOOR_VND": "money", "TRUENEST_FEE_CAP_VND": "money",
+    "TRUENEST_FEE_ON_RENT": "money", "TRUENEST_FEE_SHORT_LEASE_MONTHS": "money", "TRUENEST_FEE_ROUND_VND": "money",
+    "TRUENEST_FEE_MAX_SHARE": "money",
+    "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",
     "BROADCAST_DAILY_LIMIT": "broker", "BROADCAST_WEEKLY_LIMIT": "broker", "BROADCAST_COOLDOWN_HOURS": "broker",
     "LISTING_RATE_FREE_PER_HOUR": "broker", "LISTING_RATE_PREMIUM_PER_HOUR": "broker", "SEND_MAX_LISTINGS": "broker",
@@ -411,6 +432,7 @@ MENU_OF["LAUNCH_PHASE"] = "broker"
 # AVAIL L1 (Khanh 10/12): «căn còn trống». Labels approved word for word (db/availability_text.py). Read only via
 # db.availability. AVAIL_ENABLED left at its default follows TRUENEST_ENV (staging on, prod off: spec 8).
 from .availability_text import TEXTS as _AV  # noqa: E402
+from .fresh_text import TEXTS as _FT  # noqa: E402
 REGISTRY.update({
     "AVAIL_ENABLED": _s("bool", False, "broker", _AV["A20"]["vi"], _AV["A18"]["vi"]),
     "AVAIL_NEW_POST_DAYS": _s("int", 7, "broker", _AV["A21"]["vi"], "", "ngày", 1, 15),
@@ -419,9 +441,14 @@ REGISTRY.update({
     "AVAIL_KHO_MARK_RELEASE_DAYS": _s("int", 30, "broker", _AV["A28"]["vi"], "", "ngày", 7, 120),
     "AVAIL_UNCERTAIN_DAYS": _s("int", 15, "broker", _AV["A26"]["vi"], "", "ngày", 7, 60),
     "AVAIL_HIDE_DAYS": _s("int", 21, "broker", _AV["A27"]["vi"], "", "ngày", 15, 120),
+    # UI độ tươi (11/12): mốc ưu tiên P, báo trước W; ràng buộc W < P <= UNCERTAIN < HIDE (availability.admin_check).
+    "AVAIL_FRESH_UI_ENABLED": _s("bool", False, "broker", _FT["admin.fresh.on"]["vi"], ""),
+    "AVAIL_PRIORITY_DAYS": _s("int", 7, "broker", _FT["admin.fresh.p"]["vi"], "", "ngày", 2, 60),
+    "AVAIL_WARN_DAYS": _s("int", 2, "broker", _FT["admin.fresh.w"]["vi"], "", "ngày", 1, 14),
 })
 AVAIL_KEYS = ("AVAIL_ENABLED", "AVAIL_NEW_POST_DAYS", "AVAIL_MIN_SHARED_PHOTOS", "AVAIL_MAX_PRICE_GAP_PCT",
-              "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS")
+              "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS",
+              "AVAIL_FRESH_UI_ENABLED", "AVAIL_PRIORITY_DAYS", "AVAIL_WARN_DAYS")
 MENU_OF.update({k: "avail" for k in AVAIL_KEYS})
 
 

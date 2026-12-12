@@ -1023,3 +1023,18 @@ button.du-f{cursor:pointer}
 .du-ask{padding-bottom:12px}
 .du-ask__row{display:flex;gap:8px;margin:10px var(--gutter) 0}
 .du-ask__b{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary);font:inherit;font-weight:600;cursor:pointer;user-select:none}
+
+/* AVAIL L3: tấm đáy «còn trống?» (avail-sheet.js). Nút đáy ghim trong tấm, màu chỉ qua token. */
+.tn-avail .sheet__head { align-items: flex-start; gap: var(--s-2); }
+.tn-avail__sheet { display: flex; flex-direction: column; overflow: hidden; }
+.tn-avail__sheet .sheet__head h2 { padding-top: 10px; }
+.tn-avail__list { display: flex; flex-direction: column; gap: var(--s-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.tn-avail__row { display: flex; flex: none; align-items: center; gap: var(--s-3); width: 100%; min-height: var(--field-h); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-field); background: var(--c-surface); color: var(--c-text); font: 500 15px/20px var(--f-body); text-align: left; }
+.tn-avail__box { flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--c-border); border-radius: 6px; color: transparent; }
+.tn-avail__row[aria-pressed="true"] { border-color: var(--c-bad); }
+.tn-avail__row[aria-pressed="true"] .tn-avail__box { background: var(--c-bad); border-color: var(--c-bad); color: var(--c-bg); }
+.tn-avail__foot { display: flex; flex: none; flex-direction: column; gap: var(--s-2); padding-top: var(--s-3); }
+.tn-avail__send { flex: none; width: 100%; }
+.tn-avail__never { min-height: var(--tap); border: 0; background: none; color: var(--c-accent); font: 600 14px/20px var(--f-body); }
+.tn-avail__msg { margin: 0; color: var(--c-muted); font: var(--t-chip); text-align: center; }
+.tn-avail__msg:empty { display: none; }

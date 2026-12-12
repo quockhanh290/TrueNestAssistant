@@ -1,6 +1,7 @@
 """Shared domain rules for renter feedback after booked viewings."""
 import datetime as dt
 import json
+import logging
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
@@ -460,6 +461,15 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
         elif last and finish:
             _close(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"], now, "done")
         conn.commit()
+    if verdict in ("liked", "disliked", "may_close"):
+        from db import listings as _listings      # AVAIL L4: a seen home the renter rated = weak 'still tended'
+        _listings.mark_soft_signal(home["listing_id"], home["broker_id"], "debrief", now=now, path=path)
+    if reason == "already_rented":
+        try:
+            from db import availability
+            availability.client_said_rented(home["listing_id"], "debrief", path=path)
+        except Exception:
+            logging.getLogger(__name__).exception("availability debrief follow-up failed for %s", home["listing_id"])
     body = page(tg_id, request_id, now, path=path)
     return {"ok": True, **body}, 200
 

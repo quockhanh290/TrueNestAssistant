@@ -2,13 +2,26 @@
 import html
 
 
+def _og(title):
+    """OGAUDIT 11/12: the privacy link goes out in a bot message; its preview = the doc title + the landing image."""
+    try:
+        try:
+            import share      # the server's copy (webapp/ on sys.path, as server.py imports it)
+        except ImportError:
+            from webapp import share
+        return share._og_meta({"site_name": "TrueNest", "title": title, "image": share.LANDING_OG_IMAGE})
+    except Exception:
+        return ""
+
+
 def render(kind, lang):
     from account import legal_docs
     lang = lang if lang in ("vi", "en") else "en"
     doc = legal_docs.doc(kind, lang)
     chunks = ["<!doctype html><html lang=\"", lang, "\"><meta charset=\"utf-8\">",
               "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
-              "<title>", html.escape(doc["title"]), "</title><main><h1>", html.escape(doc["title"]), "</h1>"]
+              "<title>", html.escape(doc["title"]), "</title>", _og(doc["title"]),
+              "<main><h1>", html.escape(doc["title"]), "</h1>"]
     if doc.get("head"):
         chunks.extend(("<p>", html.escape(doc["head"]), "</p>"))
     for section in doc["sections"]:

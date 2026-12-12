@@ -45,7 +45,7 @@ _CHANGED_BY = {
 # Not logged: timestamps and counters that move on every read/share, hashes, derived copies of a
 # logged column (photo_file_ids/photo_urls follow photos), generated post text, bookkeeping.
 SKIPPED_COLUMNS = frozenset({
-    "id", "updated_at", "created_at", "confirmed_at", "last_shared_at", "public_updated_at",
+    "id", "updated_at", "created_at", "confirmed_at", "last_shared_at", "soft_signal_at", "public_updated_at",
     "last_followup_at", "missing_fields", "view_count", "inquiry_count", "content_hash",
     "photo_file_ids", "photo_urls", "photo_hashes", "photo_phashes", "saved_post", "saved_post_meta",
     "city_source",

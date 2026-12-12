@@ -108,7 +108,7 @@ def test_a_one_home_link_has_the_block_too_and_the_form_stays(w):
     a = w.home()
     html = w.html(w.link([a]))
     assert ask_block(html, a)
-    assert 'data-form="book"' in html
+    assert 'data-form="book"' not in html and 'data-form="bookall"' in html   # M-MAUD 11/12: luồng đặt lịch chung
 
 
 def test_quick_answers_come_only_from_the_home_data(w):

@@ -742,6 +742,10 @@ ROUTES = [
           public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
+    Route("GET", "/api/listings/fresh", lambda r: api.get_fresh_screen(r.broker, photo_token=BOT_TOKEN)),
+    Route("POST", "/api/listings/confirm-available", lambda r: api.confirm_available_bulk(r.broker, r.body)),
+    Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang"))),
+    Route("PUT", "/api/share-mode", lambda r: api.put_share_mode(r.broker, r.body)),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
     # Bytes are deliberately handled by Handler._upload_photo rather than the
@@ -831,14 +835,16 @@ ROUTES = [
                                       lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token"),
                                       template=r.body.get("template", "greet"),
-                                      text=r.body.get("text")), idempotent=True,
+                                      text=r.body.get("text"),
+                                      availability=r.body.get("availability")), idempotent=True,
           own_deleted_listing_ok=True),
     Route("POST", "/api/share/prepare",
           lambda r: api.prepare_share(r.broker, r.body.get("listing_ids"),
                                       title=r.body.get("title", ""),
                                       client_id=r.body.get("client_id"),
                                       lang=r.body.get("lang"),
-                                      session_token=r.body.get("session_token")), idempotent=True),
+                                      session_token=r.body.get("session_token"),
+                                      availability=r.body.get("availability")), idempotent=True),
     Route("POST", "/api/share/{share}/confirm",
           lambda r: api.confirm_prepared_share(r.broker, r.p["share"]), idempotent=True),
     Route("POST", "/api/share/{share}/cancel",
@@ -2182,7 +2188,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # RENTMAP-FIX2 09/12: scripts a page loads on demand (not in index.html) get the same ?v=<digest> as the rest.
     # Without it Cloudflare hands the iPhone the file with max-age=14400, so a fix (gestureHandling) waits up to 4 hours.
-    V3_LAZY_SCRIPTS = ("v3/gmap-near.js",)
+    # LAZYMARKET 11/12: ban tin thi truong chi tai khi mo /market (pages-hub.js doc meta tn-lazy-*).
+    V3_LAZY_SCRIPTS = ("v3/gmap-near.js", "v3/market3.css", "v3/market-copy.js", "v3/pages-market.js")
 
     def _v3_lazy_meta(self):
         out = []

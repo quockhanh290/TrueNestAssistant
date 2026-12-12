@@ -206,7 +206,36 @@ def deal_trace(now, path=None):
         return out
 
 
-READERS = (deal_gap, deal_trace)
+# ------------------------------------------------------------------ price_drop (FEERENT 3)
+
+PRICE_MARK = "price_drop_since"
+
+
+def price_drop(now, path=None):
+    """One alert per deal whose home was cut in price after the TrueNest renter opened it (db.deal_price_flags)."""
+    from db import deal_price_flags, ops_act as store
+    since = store.signal_mark(PRICE_MARK, now, path=path)
+    names = {}
+    with closing(connect(path)) as conn:
+        try:
+            rows = deal_price_flags.flags(since, path=path)
+            out = []
+            for r in rows:
+                req = conn.execute("SELECT name FROM renter_requests WHERE id=?", (r["request_id"],)).fetchone()
+                data = {"deal_id": r["deal_id"], "listing_id": r["listing_id"],
+                                     "broker_id": r["broker_id"], "request_id": r["request_id"],
+                                     "price_open_vnd": r["price_open_vnd"], "price_deal_vnd": r["price_deal_vnd"],
+                                     "renter": _renter_name(req["name"]) if req else "",
+                                     "label": _label(conn, r["listing_id"]),
+                                     "broker_name": _name(r["broker_id"], path, names), "at": r["at"]}
+                out.append({"key": f"price_drop:{r['deal_id']}", "signal": "price_drop", "target": r["deal_id"],
+                            "data": data, **data})      # fields also flat: readers and tests read item["deal_id"]
+        except sqlite3.OperationalError:
+            return []
+    return out
+
+
+READERS = (deal_gap, deal_trace, price_drop)
 
 
 # ------------------------------------------------------------------ texts, buttons, reminder
@@ -243,6 +272,20 @@ def _labels(data):
     return out + admin_brokers.view_button(data)
 
 
+def _vnd(value):
+    return f"{int(value):,}".replace(",", ".") + " ₫"
+
+
+def _text_price_drop(d):
+    return (f"Giá hạ sau khi khách mở căn: {d['label']} của {d['broker_name']}, {_who(d)}. "
+            f"Lúc khách mở: {_vnd(d['price_open_vnd'])} · lúc ghi deal: {_vnd(d['price_deal_vnd'])}.")
+
+
+def _labels_price_drop(data):
+    url = timeline_url(data)
+    return [("Xem dòng thời gian", {"web_app": {"url": url}})] if url else []
+
+
 def _payload(d, text):
     payload = {"broker_id": d["broker_id"], "text": text, "parse_mode": None, "button": "deal_new",
                "listing_id": d["listing_id"]}
@@ -268,8 +311,8 @@ def _remind_trace(d, actor, now, path):
     return _payload(d, text)
 
 
-TEXTS = {"deal_gap": _text_gap, "deal_trace": _text_trace}
-LABELS = {"deal_gap": _labels, "deal_trace": _labels}
+TEXTS = {"deal_gap": _text_gap, "deal_trace": _text_trace, "price_drop": _text_price_drop}
+LABELS = {"deal_gap": _labels, "deal_trace": _labels, "price_drop": _labels_price_drop}
 ACTIONS = {
     ("deal_gap", "remind"): {"run": _remind_gap, "confirm": True, "undo": None, "undo_label": None},
     ("deal_trace", "remind"): {"run": _remind_trace, "confirm": True, "undo": None, "undo_label": None},

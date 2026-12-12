@@ -357,6 +357,19 @@
       else legacy();
     });
   }
+  /** FBSHARE 11/12: chép NGAY, đồng bộ (execCommand), trả true/false liền. Dùng trước khi mở bảng chia sẻ của máy: bảng
+   *  che trang nên clipboard.writeText (bất đồng bộ) bị từ chối vì trang mất tiêu điểm, và đường dự phòng chạy sau cũng hỏng. */
+  function copyTextNow(text) {
+    try {
+      var ta = doc.createElement('textarea');
+      ta.value = String(text == null ? '' : text); ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      doc.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      var ok = !!(doc.execCommand && doc.execCommand('copy'));
+      doc.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
   /** COPYLINK2 07/12: chép chữ CHỈ CÓ SAU một lời gọi máy chủ (vd link /s/). PHẢI gọi đồng bộ ngay trong hàm xử lý chạm.
    * WebKit (iOS) chỉ cho ghi bộ nhớ tạm khi lệnh ghi bắt đầu trong lúc chạm; chép trong .then(...) của lời gọi mạng thì
    * writeText lẫn execCommand đều bị từ chối. Nên: mở navigator.clipboard.write([ClipboardItem(promise)]) ngay lúc chạm
@@ -520,6 +533,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFilesApi: canShareFilesApi, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFilesApi: canShareFilesApi, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyTextNow: copyTextNow, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

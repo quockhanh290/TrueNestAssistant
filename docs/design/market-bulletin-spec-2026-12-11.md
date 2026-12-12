@@ -510,3 +510,14 @@ tháng không đệm 0; gạch ngang `–`). Dùng cho `mk2.mk.lead`, `mk2.wk.ti
 - `api_market.py::_offer_prices` lọc `ptype='apartment'`, KHÔNG lọc `bed`, và chỉ `day >= week_start` không chặn trên: mũi
   tên «2PN» so mọi căn hộ mọi số phòng, tuần trước gồm cả tuần này, bỏ condo/studio — lệch mục 7 («căn hộ/condo/studio, day trong tuần»). **[đã xác minh]** đọc code; chưa có test
   bắt. Đề xuất sửa cùng L5b hoặc lô riêng.
+
+## 15. Quyết định của Khanh 11/12 tối (đã duyệt — thay mọi chỗ «chờ duyệt cuối» ở 13.4 và 14)
+
+Khanh chọn qua popup «Giữ hết 5» sau tệp `ui/market-bulletin-2026-12-10/duyet-nhanh-11-12.html`; cả 60 câu đã «Duyệt hết» chiều cùng ngày.
+1. **Lưới giá 0,5 tr** cho bảng «Đặt giá này thì bao nhiêu % khách đủ ngân sách»; giá căn lệch lưới thì không sinh thẻ «Sửa giá».
+2. **Nét biểu đồ chế độ tối dịu hơn**: chấm, vạch, dải dùng `--acc-blue-mark` / `--acc-orange-mark` (tối pha nền 88% / 82%); chữ giữ token gốc.
+3. **Giờ dựng số 04:40, chạy bù 05:30 và 06:30 giờ VN** (`truenest-market@.timer`). Lịch trên VPS: Khanh chọn «Để sau», CHƯA bật — bật bằng `systemctl enable --now truenest-market@<env>.timer` khi Khanh cho.
+4. **Mỗi bản (staging, prod) tự đọc bản chụp đêm của Radar** (`/root/backup-staging`), không dùng chung một lượt đọc.
+5. **Không nhập 287 bài khách cũ (pulse)**; ngân sách khách tính 90 ngày gần nhất, từ 30/10.
+6. **Kiểu %: một số lẻ mọi chỗ** (71,2% · 57,0% · 5,8%) trên màn, câu phát hiện và tin bot (`copy.fmt_pct1`, `pctBar`); Khanh nhắn thẳng «Để 1 chữ số thập phân có vẻ đáng tin cậy hơn đó», thay lựa chọn «57%» trước đó. Lệch mẫu ảnh 07/08 là chủ ý.
+7. **Nạp muộn** (Khanh: «không làm chậm app»): 3 tệp bản tin chỉ tải khi mở `/market` (route ở `pages-hub.js`, `?v=` qua meta `tn-lazy-*`); lần mở đầu mini app không đổi so với trước bản tin (114 yêu cầu, 975 KB so với 974 KB).

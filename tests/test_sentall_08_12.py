@@ -182,7 +182,8 @@ class SentAllCase(unittest.TestCase):
         self.assertTrue(H.has_frame(html, "v-can-1"))
         self.assertTrue(H.has_frame(html, "v-can-2"))
         self.assertIn("Căn đã gửi trước đó", H.frame_text(html, "v-can-1"))
-        self.assertIn("document.getElementById('v-list')?'v-list':views[0].id", html)
+        # M-MAUD 11/12: the hidden list (data-bk-one) carries the homes; a one-home link still opens on its detail.
+        self.assertIn("if(vl&&vl.hasAttribute('data-bk-one')){return 'v-can-1';}", html)
 
     # ---- the renter can act on an earlier home from this link ----
     def test_report_and_contact_tap_on_an_earlier_home_are_accepted_and_foreign_ones_are_not(self):

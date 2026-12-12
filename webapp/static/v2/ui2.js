@@ -518,6 +518,7 @@
     debt_overdue: 'Em chưa đăng lại tin này được: __ADDRESS__ còn phí quá {n} ngày chưa thanh toán. Thanh toán xong, em đăng tiếp.' };
   function errorText(e) {
     e = e || {};
+    if (e.code === 'avail_cancelled') return '';     /* AVAIL L3: đóng tấm hỏi «còn trống?» không phải lỗi */
     if (e.status === 401) return sessionExpiredText(e);
     if (e.code === 'timeout' || e.timeout || e.status === 408 || e.status === 504) return addressText(ERROR_TEXT.timeout);
     if (e.status === 0 || e.code === 'network') return addressText(ERROR_TEXT.network);
@@ -538,6 +539,7 @@
 
   var toastTimer = null;
   function toast(msg) {
+    if (!msg) return;
     var el = doc.getElementById('toast');
     if (!el) { el = doc.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); doc.body.appendChild(el); }
     el.textContent = msg; el.hidden = false;

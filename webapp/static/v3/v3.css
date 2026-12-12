@@ -1503,3 +1503,22 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 /* NAMEBAR 11/12: Cài đặt > Bài đăng, nhóm Ảnh kèm bài */
 .v3-spost__hint{display:block;margin-top:2px;font:400 12px/16px var(--f-body);color:var(--b-ink-2)}
 .switch[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+/* UI DO TUOI 11/12 (mau ui/freshness-2026-12-10/48-54): dong 4 «● xac nhan … ngay truoc» xanh/vang/do + man /listings/fresh. Mau qua token --b-fresh-*. */
+.v3-fresh{--fc:var(--b-fresh-green);color:var(--fc);font-weight:600}
+.v3-fresh[data-level="yellow"]{--fc:var(--b-fresh-yellow)}
+.v3-fresh[data-level="red"]{--fc:var(--b-fresh-red)}
+.v3-fresh>span{overflow:hidden;text-overflow:ellipsis}
+.v3-fresh__dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--fc)}
+:root[data-list="dense"] .v3-lr__l4.v3-fresh{display:flex}
+.v3-fx .v3-h1{margin:8px 4px 10px}
+.v3-fx__card{margin:0 0 14px;padding:16px;border:1px solid var(--b-line);border-radius:20px;background:transparent}
+.v3-fx__ex{margin:0;font:400 15px/22px var(--f-body);color:var(--b-ink-2)}
+.v3-fx__lg{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--b-line);font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-fx__w{font-weight:600;color:var(--fc)}
+.v3-fx__w--green{--fc:var(--b-fresh-green)}.v3-fx__w--yellow{--fc:var(--b-fresh-yellow)}.v3-fx__w--red{--fc:var(--b-fresh-red)}
+.v3-fx__faq{display:inline-block;margin-top:10px;font:500 14px/20px var(--f-body);color:var(--b-link);text-decoration:none}
+.v3-fx .v3-lr--fresh{cursor:pointer}
+.v3-fx .v3-lr--fresh .v3-fx__rent{grid-column:4;grid-row:2 / 4;justify-self:end;align-self:center;margin-left:8px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:transparent;color:var(--b-ink);font:600 13px/18px var(--f-body);cursor:pointer}
+.v3-fx:has(.v3-lr--fresh){padding-bottom:110px}
+.v3-fx .v3-lr--fresh .v3-st3,.v3-fx .v3-lr--fresh .v3-sep{display:none}
+.v3-fx .v3-lr--fresh .v3-lr__l3{grid-column:3}

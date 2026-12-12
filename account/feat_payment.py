@@ -119,9 +119,13 @@ def payment_instructions_text(deal):
         return f"Đã ghi nhận giao dịch. {NO_FEE_NOTE_VI[:-1]} ạ."   # own client, switch off: nothing to pay, no bank text
     short_id = (deal.get("id") or "")[-6:]
     pronoun = get_pronoun(deal.get("broker_id"))
+    pct = round(fee_rate_of(deal) * 100)
+    # FEERENT 5: the sentence follows the basis saved ON THE DEAL, not the live switch
+    head = (f"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà) giúp em nhé:\n\n"
+            if deal.get("fee_basis") == "rent" else
+            f"💰 {pronoun.capitalize()} chuyển phí platform ({pct}% hoa hồng) giúp em nhé:\n\n")
     return (
-        f"💰 {pronoun.capitalize()} chuyển phí platform ({round(fee_rate_of(deal) * 100)}%"
-        f" hoa hồng) giúp em nhé:\n\n"
+        head +
         f"🏦 {db.settings.get('PAYMENT_BANK')}\n"
         f"📱 MoMo: {db.settings.get('PAYMENT_MOMO')}\n"
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"

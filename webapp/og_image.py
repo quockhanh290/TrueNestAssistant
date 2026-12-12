@@ -48,6 +48,7 @@ ICONS = {
     "bath": "M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM6 12V6a2 2 0 0 1 4 0M7 20l-1 1M17 20l1 1",
     "area": "M4 4h16v16H4zM4 9h5M9 4v5M20 15h-5M15 20v-5",
     "home": "M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6",
+    "tag": "M3 12V3h9l9 9-9 9zM7.5 7.5h.01",      # OGAUDIT 11/12: price line of the /m/ and /kho cards
 }
 
 _font_cache = {}
@@ -338,6 +339,33 @@ def _scrim(img):
     img.paste(Image.new("RGB", (W, 380), C.SCRIM_RGB), (0, top), alpha)
 
 
+AVATAR = 64
+
+
+def _avatar(img, x, cy, url, initial, photo_loader):
+    """OGAUDIT 11/12: 64px round avatar at (x, centre cy) with a 3px light ring; the photo when it loads, else the clay
+    circle with the initial (like the /m/ header). -> x where the name starts."""
+    r = AVATAR // 2
+    _circle(img, x + r, cy, r + 3, C.SURFACE)
+    face = None
+    if url:
+        try:
+            face = ImageOps.fit(photo_loader(url).convert("RGB"), (AVATAR, AVATAR), Image.LANCZOS)
+        except Exception:
+            face = None
+    if face is not None:
+        mask = Image.new("L", (AVATAR * SS, AVATAR * SS), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, AVATAR * SS - 1, AVATAR * SS - 1), fill=255)
+        img.paste(face, (round(x), round(cy - r)), mask.resize((AVATAR, AVATAR), Image.LANCZOS))
+    else:
+        _circle(img, x + r, cy, r, C.PRIMARY)
+        ch = (initial or "?")[:1].upper()
+        tw = text_width(ch, "body600", 30)
+        draw_text(ImageDraw.Draw(img), x + r - tw / 2, _baseline(cy - 15, "body600", 30, 30), ch, "body600", 30,
+                  C.ON_PRIMARY)
+    return x + AVATAR + 18
+
+
 # ---------------------------------------------------------------- the card
 def render(spec, photo_loader=load_photo):
     """JPEG bytes of the card. spec: lang, kind ('one'|'many'), photos [urls], price_big, price_small, name,
@@ -395,8 +423,12 @@ def render(spec, photo_loader=load_photo):
             if small:
                 draw_text(draw, x + 10, _baseline(y, "num700", psize, psize), small, "body500", 40, text_color)
         elif kind == "name":
-            name = _fit(spec.get("name") or "", "body600", 46, max_w)
-            draw_text(draw, 48, _baseline(y, "body600", 46, h), name, "body600", 46, text_color)
+            nx = 48
+            if "avatar" in spec:      # OGAUDIT 11/12 (/m/<name> card): round photo or initial before the name
+                nx = _avatar(img, 48, y + h / 2, spec.get("avatar"), spec.get("initial") or "", photo_loader)
+                draw = ImageDraw.Draw(img)
+            name = _fit(spec.get("name") or "", "body600", 46, max_w - (nx - 48))
+            draw_text(draw, nx, _baseline(y, "body600", 46, h), name, "body600", 46, text_color)
         else:
             x = 48
             for idx, (ic, label) in enumerate(specs):
@@ -461,6 +493,17 @@ def _write(token, spec):
     finally:
         with _lock:
             _inflight.pop(path, None)
+
+
+def cached(token, spec):
+    """OGAUDIT 11/12 (Khanh «không làm chậm app»): URL of the card only when it is already on disk; never draws. For a page
+    opened by a person: one stat, no Pillow work in the request process. Never raises."""
+    try:
+        if not token or not re.fullmatch(r"[A-Za-z0-9_-]{4,64}", str(token)):
+            return None
+        return url_for(token, spec) if os.path.isfile(_path_for(token, spec)) else None
+    except Exception:
+        return None
 
 
 def ensure(token, spec, wait=1.0):

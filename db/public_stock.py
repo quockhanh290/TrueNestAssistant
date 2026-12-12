@@ -11,6 +11,7 @@ PUBLIC FIELDS ONLY: no phone, Zalo, link, street, building, private note or raw 
 """
 import json
 import re
+import time
 from contextlib import closing
 
 from db import listing_rules, unit_pick
@@ -130,6 +131,35 @@ def _grouping_copies(conn, copies):
     return list(by_id.values())
 
 
+def _fresh_ages(conn, copies, path=None):
+    """FRESHLABEL /kho (Khanh duyet 11/12): {copy id: age in days} from the same catalogue age the kho hides homes
+    by (kho_age.kho_ages: newest confirmation of the copy or of its same-home group). {} when AVAIL is off or the
+    read fails: then no entry carries "fresh" and the page keeps its old date."""
+    try:
+        from db import availability, kho_age
+        if not availability.enabled(path):
+            return {}
+        now = time.time()
+        return {key: max(0.0, age) / 86400 for key, age in kho_age.kho_ages(conn, copies, now).items()}
+    except Exception:
+        return {}
+
+
+def _uncertain_days(path=None):
+    from db import availability
+    return availability._int("AVAIL_UNCERTAIN_DAYS", path)
+
+
+def _fresh(ages, ids, uncertain):
+    """{"days": n, "old": bool} for one home: its freshest copy (Khanh 11/12: newest confirmation of the home, by any
+    broker). "old" = past AVAIL_UNCERTAIN_DAYS on the raw days, like the /s/ chip."""
+    known = [ages[i] for i in ids if i in ages]
+    if not known:
+        return None
+    raw = min(known)
+    return {"days": int(raw), "old": raw > uncertain}
+
+
 def stock_index(path=None, lang="vi", hide_blocked=False):
     """([entry...] sorted by price then id, {copy listing id: entry id}). The index lets an old link find the entry
     of the home its copy belongs to now (find_entry)."""
@@ -139,6 +169,8 @@ def stock_index(path=None, lang="vi", hide_blocked=False):
         copies = kho_copies(conn, path)
         brokers = _broker_rows(conn, copies)
         merges = kho_review.current_merges(None, conn)
+        ages = _fresh_ages(conn, copies, path)
+        uncertain = _uncertain_days(path) if ages else 0
     from geo import market
     entries, index = [], {}
     with market.cells_scope():      # OFFERSPEED: every home's price check shares one read of the market
@@ -168,6 +200,9 @@ def stock_index(path=None, lang="vi", hide_blocked=False):
             entry = kho_review.build_entry(unit, brokers, lang, own, path)
             if not card_eligible(entry):
                 continue
+            fresh = _fresh(ages, ids, uncertain)
+            if fresh is not None:
+                entry["fresh"] = fresh
             entries.append(entry)
             for listing_id in ids:
                 index[listing_id] = entry["id"]

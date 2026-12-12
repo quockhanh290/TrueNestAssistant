@@ -23,6 +23,7 @@ import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
 import db.money as money  # noqa: E402
 from db import vntime  # noqa: E402
+from db.core import reuse_connections as _db_reuse_connections  # noqa: E402
 from core import utils  # noqa: E402
 from core import schema as master_schema  # noqa: E402
 from core import config  # noqa: E402
@@ -166,7 +167,35 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "labels": labels,
         "highlights": p.get("highlights") or [],
         **listing_chip_flags(row),
+        **_fresh_part(row),
     }
+
+
+def _fresh_part(row):
+    """UI độ tươi (11/12): {"fresh": {...}|None} when AVAIL_FRESH_UI_ENABLED is on, else {} (response unchanged)."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {}
+    return {"fresh": fresh_ui.row_block(row)}
+
+
+def get_fresh_screen(broker_id, photo_token=None):
+    """GET /api/listings/fresh: the broker's yellow listings + the texts of the confirm screen."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {"error": "not_found"}, 404
+    return fresh_ui.screen(broker_id, lambda r: listing_summary(r, photo_token=photo_token, viewer_id=broker_id)), 200
+
+
+def confirm_available_bulk(broker_id, body):
+    """POST /api/listings/confirm-available {"ids": [...]} (<= 50): still available for own yellow/red listings."""
+    from db import fresh_ui
+    if not fresh_ui.enabled():
+        return {"error": "not_found"}, 404
+    ids = (body or {}).get("ids")
+    if not isinstance(ids, list) or not ids or len(ids) > fresh_ui.MAX_BULK:
+        return {"error": "bad_request", "field": "ids", "max": fresh_ui.MAX_BULK}, 400
+    return fresh_ui.bulk_confirm(broker_id, ids), 200
 
 
 def get_listing_codes():
@@ -644,9 +673,73 @@ def broker_page_report_listings(broker_id, query=None):
     return result, 200
 
 
+def _broker_ui_lang(broker_id):
+    """The mini app language the broker chose (brokers.ui_lang); the share question and its answers use it."""
+    try:
+        from db.core import get_broker_ui_lang
+        return "en" if get_broker_ui_lang(broker_id) == "en" else "vi"
+    except Exception:
+        return "vi"
+
+
+def _submitted_listing_ids(broker_id, listing_ids):
+    """Only a live (submitted) listing of this broker is asked about: «còn trống» on a draft or a rented home would
+    publish it again, so those go on to the old flow and get its refusal."""
+    rows = [(item, db.get_listing(item)) for item in listing_ids]
+    return [item for item, row in rows
+            if row and row.get("broker_id") == broker_id and row.get("status") == "submitted"]
+
+
+def _availability_question(broker_id, listing_ids):
+    """The 422 payload of the share sheet. Every sentence is an approved one (db/availability_text.py)."""
+    from db import availability as availability_rules
+    from db.availability_text import text as availability_text
+    from db.brokers import broker_pronoun
+    lang = _broker_ui_lang(broker_id)
+    question = availability_rules.share_question(broker_id, listing_ids, lang=lang)
+    count = len(question["rented_buttons"])
+    # A8 with the number still being sent, for 1..n; with none left the button reads A2.
+    question["send_buttons"] = [availability_text("A2", lang)] + [
+        availability_text("A8", lang).replace("{n}", str(k)) for k in range(1, count + 1)]
+    question["never_done"] = availability_text("S5", lang).replace(
+        "{ban}", broker_pronoun(broker_id).capitalize())
+    return question
+
+
 def listing_link(broker_id, listing_id, body=None):
     """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
+    with _db_reuse_connections():
+        return _listing_link(broker_id, listing_id, body)
+
+
+def _listing_link(broker_id, listing_id, body=None):
     from db import copylink
+    body = body if isinstance(body, dict) else {}
+    answer = None
+    try:
+        from db import availability as availability_rules
+        mode = availability_rules.share_mode(broker_id)
+        answers = body.get("availability")
+        answer = answers.get(listing_id) if isinstance(answers, dict) else None
+        live = mode != "off" and bool(_submitted_listing_ids(broker_id, [listing_id]))
+        if live and (mode == "ask" or answer == "rented"):
+            if answer not in ("available", "rented"):
+                return {"error": "availability_required", "pending_ids": [listing_id],
+                        "question": _availability_question(broker_id, [listing_id])}, 422
+            check = availability_rules.confirm_before_share(
+                broker_id, [listing_id], [listing_id] if answer == "rented" else (), source="web",
+                lang=_broker_ui_lang(broker_id))
+            if answer == "rented":
+                from db.availability_text import text as availability_text
+                return {"error": "all_rented", "error_vi": check["text"] or availability_text(
+                    "A11", _broker_ui_lang(broker_id)).replace("{n}", "1")}, 422
+        elif live:
+            availability_rules.share_auto(broker_id, [listing_id])
+    except Exception:
+        # Availability is an add-on to copying the link; its failure must not block the old flow.
+        __import__("logging").getLogger(__name__).exception("availability link check failed")
+        if answer == "rented":
+            return {"error": "availability_failed"}, 500    # never link a home the broker just called rented
     lang = body.get("lang") if isinstance(body, dict) else None
     result = copylink.listing_link(broker_id, listing_id, lang=lang)
     if not result.get("ok"):
@@ -1490,11 +1583,47 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                  session_token=None, template="greet", text=None,
-                 record_send=True):
+                 record_send=True, availability=None):
     """Create a public share page and record the send."""
     import db.send_rules as send_rules
     from db import prepared_share
     valid = list(dict.fromkeys(listing_ids or []))
+    avail_text = ""
+    answers = availability if isinstance(availability, dict) else {}
+    rented = []
+    try:
+        from db import availability as availability_rules
+        mode = availability_rules.share_mode(broker_id)
+        if mode != "off":
+            live = _submitted_listing_ids(broker_id, valid)
+            rented = [item for item in live if answers.get(item) == "rented"]
+            if mode == "ask":
+                pending = [item for item in live if answers.get(item) not in ("available", "rented")]
+                if pending:
+                    return {"error": "availability_required", "pending_ids": pending,
+                            "question": _availability_question(broker_id, live)}, 422
+            asked = live if mode == "ask" else rented
+            if asked:
+                availability_rules.confirm_before_share(
+                    broker_id, asked, rented, source="web", lang=_broker_ui_lang(broker_id))
+            if mode == "auto":
+                availability_rules.share_auto(broker_id, [item for item in live if item not in rented])
+    except Exception:
+        # AVAIL failures never suppress a share that the old flow could create.
+        __import__("logging").getLogger(__name__).exception("availability share check failed")
+    if rented:
+        # A home the broker called rented never goes out, whatever happened while recording it.
+        from db.availability_text import text as availability_text
+        total = len(valid)
+        valid = [item for item in valid if item not in rented]
+        ui_lang = _broker_ui_lang(broker_id)
+        if not valid:
+            return {"error": "all_rented",
+                    "error_vi": availability_text("A11", ui_lang).replace("{n}", str(total))}, 422
+        avail_text = availability_text("A10", ui_lang).replace(
+            "{k}", str(len(rented))).replace("{m}", str(len(valid)))
+        # The composed message and its page still name the rented home: write both again.
+        text, session_token = None, None
     import db.send_rules as send_rules
     prepare = send_rules.prepare_send if record_send else prepared_share.prepare_send
     result = prepare(broker_id, valid, client_id, lang=lang,
@@ -1517,6 +1646,8 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     out = {"token": result.get("token"), "url": links.get("url"),
            "listing_count": len(valid), "message": result["message"],
            "title": result["title"], "client_name": result.get("client_name")}
+    if avail_text:
+        out["avail_text"] = avail_text
     if result.get("reminder"):
         out["reminder"] = result["reminder"]
     if links.get("compare_url"):
@@ -1529,6 +1660,28 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     except Exception:
         pass
     return out, 200
+
+
+def get_share_mode(broker_id, lang=None):
+    from db import availability as availability_rules
+    from db.availability_text import text as availability_text
+    from db.brokers import broker_pronoun
+    lang = lang or _broker_ui_lang(broker_id)
+    mode = availability_rules.share_mode(broker_id)
+    return {"mode": mode, "title": availability_text("S1", lang), "options": [
+        {"key": "ask", "label": availability_text("S2", lang)},
+        {"key": "auto", "label": availability_text("S3", lang),
+         "hint": availability_text("S6", lang).replace("{ban}", broker_pronoun(broker_id))},
+    ]}, 200
+
+
+def put_share_mode(broker_id, body):
+    from db import availability as availability_rules
+    try:
+        mode = availability_rules.set_share_mode(broker_id, (body or {}).get("mode"))
+    except (AttributeError, TypeError, ValueError):
+        return {"error": "bad_mode", "reason": "Chế độ chia sẻ không hợp lệ."}, 400
+    return {"mode": mode}, 200
 
 
 _tg_log = __import__("logging").getLogger("webapp.telegram")
@@ -1662,17 +1815,19 @@ def _public_photo_url(url):
 
 
 def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
-                  session_token=None):
+                  session_token=None, availability=None):
     """Create a just-in-time PreparedInlineMessage for Telegram 8+ clients."""
     created, status = create_share(broker_id, listing_ids, title=title,
                                    client_id=client_id, lang=lang,
                                    session_token=session_token,
-                                   record_send=False)
+                                   record_send=False, availability=availability)
     if status != 200:
         return created, status
     token = created.get("token")
     url = created.get("url") or ""
-    rows = [db.get_listing(lid) for lid in dict.fromkeys(listing_ids or [])]
+    answers = availability if isinstance(availability, dict) else {}
+    rows = [db.get_listing(lid) for lid in dict.fromkeys(listing_ids or [])
+            if not (created.get("avail_text") and answers.get(lid) == "rented")]
     row = next((item for item in rows if item and item.get("broker_id") == broker_id), None)
     if not row or not token or not url:
         return {"error": "not_found"}, 404
@@ -1702,9 +1857,12 @@ def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
         return {"error": "telegram_unavailable", "url": url}, 503
     if error or not prepared.get("id"):
         return {"error": "telegram_failed", "url": url}, 502
-    return {"id": prepared["id"], "url": url, "token": token,
-            "client_name": created.get("client_name"),
-            "expires_at": prepared.get("expiration_date")}, 200
+    out = {"id": prepared["id"], "url": url, "token": token,
+           "client_name": created.get("client_name"),
+           "expires_at": prepared.get("expiration_date")}
+    if created.get("avail_text"):
+        out["avail_text"] = created["avail_text"]
+    return out, 200
 
 
 def confirm_prepared_share(broker_id, token):

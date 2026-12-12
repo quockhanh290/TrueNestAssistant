@@ -33,7 +33,8 @@
   }
   /* V3FIX 27/11 (mau T6): kenh dang chi la lua chon giao dien (may chu chua co API kenh): doi nhan Xem truoc va cach Chia se.
    * Nhom Telegram -> hop chon chat t.me/share/url (PF.openTelegramShare); Facebook / Zalo -> sao chep roi nhac dan vao app. */
-  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['telegram', 'Nhóm Telegram']];
+  /* FBSHARE 11/12 (Khanh: «Thêm nút whatsapp đi»): WhatsApp di bang chia se kem anh + chu; may khong co bang thi mo wa.me voi chu bai. */
+  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram']];
   App.route('/listings/:id/post', function () { return T('Bài đăng'); }, function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
     var channel = 'facebook', photos = null, postFailed = false;
@@ -48,22 +49,33 @@
     var phToolsEl = ctx.el.querySelector('[data-photo-tools]');
     /* NAMEBAR 11/12: cham anh = tai ban co dai ten moi gioi (may chu ve, URL ky han 30 phut lay mot lan). */
     var named = null, namedAt = 0, namedBusy = false;
-    /* FBSHARE 11/12 (sau cong tac POSTSHARE_BROKERS, tat mac dinh): Chia se gui kem anh co ten. Khanh 11/12 «khong lam cham app»:
-     * anh CHI tai khi cham Chia se (mo man khong tai gi them); may khong co bang chia se kem tep thi khong tai anh nao.
-     * Bang chia se phai mo trong luc cham: tai xong ma may tu choi (iOS) thi nhac cham lan nua, lan sau mo ngay vi tep da co. */
-    var shareOn = false, shareFiles = null, shareLoading = false, shareProgress = null;
+    /* FBSHARE 11/12 (sau cong tac POSTSHARE_BROKERS, tat mac dinh): Chia se gui kem anh co ten.
+     * Khanh 11/12 «tai anh luc bam vao bai dang»: bai hien xong moi tai ngam (khong cham luc mo man), chi khi cong tac bat
+     * va may co bang chia se kem tep. Cham Chia se luc anh da san = mo bang ngay trong lan cham (iPhone chi can bam 1 lan);
+     * con dang tai thi nut dem «Dang tai anh x/N…» (khong im lang), tai xong mo bang; may tu choi thi nhac cham lan nua. */
+    var shareOn = false, shareFiles = null, shareFilesP = null, shareProgress = null, shareWaiting = false;
     function loadShareFiles() {
-      shareLoading = true;
-      return namedList().then(function (items) {
+      if (shareFilesP) return shareFilesP;
+      shareFilesP = namedList().then(function (items) {
         var order = (photos || []).map(function (p) { return items.filter(function (x) { return x.id === p.id; })[0]; }).filter(Boolean);
-        /* Khanh 11/12 «không im lặng»: nút Chia sẻ đếm ảnh đã tải. */
-        return API.namedPhotoFiles(order.length ? order : items, 10, function (got, total) { shareProgress = { got: got, total: total }; App.refreshChrome(); });
-      }).then(function (files) { shareLoading = false; shareProgress = null; shareFiles = files; App.refreshChrome(); return files; },
-        function () { shareLoading = false; shareProgress = null; shareFiles = null; App.refreshChrome(); return []; });
+        return API.namedPhotoFiles(order.length ? order : items, 10, function (got, total) { shareProgress = { got: got, total: total }; if (shareWaiting) App.refreshChrome(); });
+      }).then(function (files) { shareProgress = null; shareFiles = files; if (!files.length) shareFilesP = null; return files; },
+        function () { shareProgress = null; shareFiles = null; shareFilesP = null; return []; });
+      return shareFilesP;
     }
+    function canShareWithFiles() { return shareOn && photos && photos.length && PF.canShareFilesApi && PF.canShareFilesApi(); }
+    /* Khanh 11/12 (duyet nguyen van): kenh Facebook khong nhan chu tu dong, noi ro truoc khi cham Chia se. */
+    function paintFbHint() { var h = body.querySelector('[data-fb-hint]'); if (h) h.hidden = !(channel === 'facebook' && canShareWithFiles()); }
+    function preloadShareFiles() { if (text && canShareWithFiles() && !shareFiles && !shareFilesP) loadShareFiles(); }
+    var textCopied = false;
     function openShareSheet(files) {
+      /* Chep chu XONG roi moi mo bang (bang che trang thi lenh chep bat dong bo bi tu choi). */
+      textCopied = (PF.copyTextNow ? PF.copyTextNow(text) : false) || textCopied;
       PF.shareFiles(files, channel === 'facebook' ? '' : text, function (res) {
-        if (res === 'shared') { PF.haptic.success(); UI.toast(T('Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền')); }
+        if (res === 'shared') {
+          if (textCopied) { PF.haptic.success(); UI.toast(T('Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền')); }
+          else UI.toast(T('Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào'));
+        }
         else if (res === 'notallowed') UI.toast(T('Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa'));
         else if (res === 'error') copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
       });
@@ -71,7 +83,7 @@
     API.listing(id).then(function (d) {
       subEl.textContent = titleOf(d);
       photos = (Array.isArray(d.photos) ? d.photos : []).filter(function (x) { return x && (x.thumbnail || x.web_url); });
-      paintPhotos();
+      paintPhotos(); paintFbHint(); preloadShareFiles();
     }, function () { subEl.hidden = true; photos = null; paintPhotos(); /* tieu de phu + anh, bo qua loi */ });
 
     function namedList() {
@@ -122,24 +134,29 @@
       PF.haptic.select(); channel = b.getAttribute('data-channel'); paintChannels();
       var h = body.querySelector('[data-prev-channel]'); if (h) h.textContent = channelName();
       var s = body.querySelector('[data-share-ch]'); if (s) s.textContent = channelName();
+      paintFbHint();
     });
     function share() {
       if (!text) return;
       PF.haptic.tap();
       if (shareOn && channel === 'telegram' && PF.canSharePrepared && PF.canSharePrepared()) { shareTelegram(); return; }
-      if (shareOn && photos && photos.length && PF.canShareFilesApi && PF.canShareFilesApi()) {
-        if (shareLoading) return;
-        /* Chu chep ngay trong lan cham (Facebook bo chu di kem, Dan la xong). */
-        PF.copyText(text);
+      if (canShareWithFiles()) {
+        if (shareWaiting) return;
+        /* Chep ngay trong lan cham (iOS chi cho chep trong luc cham). */
+        textCopied = PF.copyTextNow ? PF.copyTextNow(text) : false;
         if (shareFiles && shareFiles.length && PF.canShareFiles(shareFiles)) { openShareSheet(shareFiles); return; }
-        shareProgress = { got: 0, total: Math.min(photos.length, 10) }; App.refreshChrome();
+        shareWaiting = true;
+        if (!shareProgress) shareProgress = { got: 0, total: Math.min(photos.length, 10) };
+        App.refreshChrome();
         loadShareFiles().then(function (files) {
+          shareWaiting = false; App.refreshChrome();
           if (files.length && PF.canShareFiles(files)) openShareSheet(files);
           else copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
         });
         return;
       }
       if (channel === 'telegram' && PF.canShareText && PF.canShareText() && PF.openTelegramShare('', text)) return;
+      if (channel === 'whatsapp' && PF.openLink) { PF.copyTextNow && PF.copyTextNow(text); PF.openLink('https://wa.me/?text=' + encodeURIComponent(text)); return; }
       copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
     }
     /* Nhom Telegram: may chu luu san tin (anh bia co ten + chu bai lam chu thich; bai dai hon 1024 ky tu thi chi chu), Telegram mo hop chon chat. */
@@ -195,9 +212,10 @@
         '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
         '<p class="v3-post-meta"><span>' + esc(T('Ký tự')) + ' <b class="tn-num">' + chars + '</b></span><span>' + esc(T('Dòng')) + ' <b class="tn-num">' + lines + '</b></span><span>' + esc(T('Ngôn ngữ')) + ' <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>' + esc(T('Dùng làm mô tả căn')) + '</button></p>' : '') +
+        '<p class="v3-post-fn" data-fb-hint hidden>' + I.doc(16) + '<span>' + esc(T('Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.')) + '</span></p>' +
         '<p class="v3-post-fn">' + I.doc(16) + '<span>' + esc(shareOn ? T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.') : T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài; tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.')) + '</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
-      onData: function () { postFailed = false; paintPhotos(); App.refreshChrome(); },
+      onData: function () { postFailed = false; paintPhotos(); paintFbHint(); App.refreshChrome(); preloadShareFiles(); },
       onError: function () { text = ''; loadedPost = false; postFailed = true; langEl.innerHTML = ''; cfgEl.hidden = true; paintPhotos(); App.refreshChrome(); } });
 
     /* Tao bai: POST /api/post/<id>/generate (idempotent: bai da co thi tra lai bai do). */
@@ -273,7 +291,7 @@
         if (!loadedPost) return {};
         if (!text) return { main: { text: T('Tạo bài đăng'), onClick: generate, disabled: busy, loading: busy } };
         /* Mau T6 (bo mau duyet 23/11): nut day = Sao chep bai dang + Chia se; Sua bai nam o dau khung Xem truoc. */
-        return { main: { text: T('Sao chép bài đăng'), onClick: function () { copyOut(text, T('Đã sao chép')); } }, secondary: { text: shareProgress ? T('Đang tải ảnh {got}/{n}…', { got: shareProgress.got, n: shareProgress.total }) : T('Chia sẻ'), onClick: share, loading: !!shareProgress } };
+        return { main: { text: T('Sao chép bài đăng'), onClick: function () { copyOut(text, T('Đã sao chép')); } }, secondary: { text: shareWaiting && shareProgress ? T('Đang tải ảnh {got}/{n}…', { got: shareProgress.got, n: shareProgress.total }) : T('Chia sẻ'), onClick: share, loading: shareWaiting } };
       }
     };
   });
@@ -348,9 +366,13 @@
         var result = body.querySelector('[data-result]');
         if (result) result.textContent = did === 'copy' ? T('Đã sao chép tin nhắn') : TN('Đã gửi {n} căn cho {name}', ids.length, { name: r.client_name || TK('khách', 'khách|the') });
         PF.haptic.success(); App.refreshChrome();
+        /* AVAIL L3: máy chủ đã bỏ căn đã thuê -> báo A10 và vẽ lại màn với các căn còn lại. */
+        if (r.avail_text) { UI.toast(r.avail_text); edited = false; reload(); }
       }
       function failed(e) {
         busy = false; say(''); App.refreshChrome();
+        if (e && e.code === 'avail_cancelled') return;
+        if (e && e.code === 'all_rented') { PF.haptic.error(); UI.toast(UI.errorText(e)); App.go('/listings'); return; }
         var dropped = e && e.data && e.data.listing_ids;
         if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (x) { return dropped.indexOf(x) < 0; }); if (ids.length) reload(); else App.go('/listings'); }
         if (UI.isTier(e)) { tierSheet(e); return; }
@@ -358,11 +380,13 @@
       }
       function done(r) {
         token = r.token || token; message = r.message || message; say('');
+        var removed = r.avail_removed || [];
+        if (removed.length) ids = ids.filter(function (x) { return removed.indexOf(x) < 0; });
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
           if (!ok) { busy = false; key = API.newKey(); UI.toast(T('Chưa gửi')); App.refreshChrome(); return; }
-          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);
+          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name, avail_text: r.avail_text }, 'send'); }, failed);
         })) {
-          UI.toast(T('Chọn cuộc trò chuyện để gửi'));
+          UI.toast(r.avail_text || T('Chọn cuộc trò chuyện để gửi'));
           return;
         }
         busy = false; key = API.newKey();
@@ -372,7 +396,9 @@
         if (r.notice) UI.toast(SV(r.notice));
         sent(r, copy ? 'copy' : 'send');
       }
-      call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
+      call.then(done, function (e) {
+        if (prepared && !(e && (e.code === 'avail_cancelled' || e.code === 'all_rented'))) API.createShare(p, key).then(done, failed); else failed(e);
+      });
     }
     U3.bindSoftreq(body);   // SOFTREQ: câu trả lời lưu ngay, không chặn nút gửi
     body.addEventListener('click', function (e) {

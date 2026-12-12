@@ -177,6 +177,10 @@ async def send_tick(ctx):
                                               reply_markup=InlineKeyboardMarkup(rows))
             renter_askq.mark_delivered(qid, int(getattr(sent, "message_id", 0) or 0), _now())
             return
+        if payload.get("_kind") == "avail_ask":                                     # AVAIL L3: A13 / A1c
+            from broker_clients import feat_availability
+            await feat_availability.send_ask(ctx, chat_id, payload)
+            return
         if payload.get("_kind") in ("share_question", "share_question_nudge"):     # SASKQ 08/12
             from broker_clients import feat_share_questions
             await feat_share_questions.send(ctx, chat_id, payload)

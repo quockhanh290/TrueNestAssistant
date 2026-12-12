@@ -2,6 +2,7 @@
 from contextlib import closing
 import datetime as _dt
 import html
+import logging
 import uuid
 import base64
 import contextlib
@@ -1375,6 +1376,12 @@ def create_listing_report(token, listing_id, broker_id, reason, path=None):
                             "listing_name": ((get_listing(listing_id, path=path) or {}
                                               ).get("parsed") or {}).get("district") or "Tin đăng"})
             queue_notification("listing_report", payload=payload, path=path)
+        if reason == "rented":
+            try:
+                from . import availability
+                availability.client_said_rented(listing_id, "report", path=path)
+            except Exception:
+                logging.getLogger(__name__).exception("availability report follow-up failed for %s", listing_id)
         return rid
 
 

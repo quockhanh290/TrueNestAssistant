@@ -335,6 +335,9 @@
     'story.brokers_same_price': '{n} brokers list this home at the same price.',
     'story.one_broker_prices': 'The broker has listed this home at {k} prices and the best one is shown.',
     'also': 'Also listed at {list}', 'sus.line': '{p} · Price may be wrong', 'best': 'Best price',
+    /* FRESHLABEL /kho: Khanh duyet nguyen van 11/12 (docs/design/fresh-label-2026-12-11.md) */
+    'fresh.today': 'Confirmed today', 'fresh.yday': 'Confirmed yesterday', 'fresh.days': 'Confirmed {n} days ago', 'fresh.last': 'Last confirmed {n} days ago',
+    'fresh.stale': '⚠️ Last confirmed {n} days ago. Check with the agent before visiting.',
     'lv.row': 'Listed at {k} prices', 'lv.all': 'See all', 'lv.h': 'Price levels', 'lv.same': 'Also listed at this price',
     'lv.posts': '{n} posts', 'lv.post1': '1 post', 'lv.sus': 'Price may be wrong', 'lv.close': 'Close',
     'lv.note': 'The large price on the page is the lowest one in a reasonable range. Prices marked "Price may be wrong" are still shown so you can judge.'
@@ -344,6 +347,9 @@
     'story.brokers_same_price': 'Có {n} môi giới đăng tin này cùng giá.',
     'story.one_broker_prices': 'Môi giới đã rao căn này ở {k} mức giá, hiện giá tốt nhất.',
     'also': 'Còn được rao ở {list}', 'sus.line': '{p} · Giá có thể sai', 'best': 'Giá tốt nhất',
+    /* FRESHLABEL /kho: Khanh duyet nguyen van 11/12 (docs/design/fresh-label-2026-12-11.md) */
+    'fresh.today': 'Xác nhận hôm nay', 'fresh.yday': 'Xác nhận hôm qua', 'fresh.days': 'Xác nhận {n} ngày trước', 'fresh.last': 'Xác nhận lần cuối {n} ngày trước',
+    'fresh.stale': '⚠️ Xác nhận lần cuối {n} ngày trước. Hỏi môi giới trước khi đi xem.',
     'lv.row': 'Rao ở {k} mức giá', 'lv.all': 'Xem tất cả', 'lv.h': 'Các mức giá', 'lv.same': 'Còn được rao ở mức này',
     'lv.posts': '{n} tin đăng', 'lv.post1': '1 tin đăng', 'lv.sus': 'Giá có thể sai', 'lv.close': 'Đóng',
     'lv.note': 'Giá lớn trên trang là mức rẻ nhất trong vùng hợp lý. Mức có nhãn "Giá có thể sai" vẫn hiện để bạn tự cân nhắc.'
@@ -353,6 +359,9 @@
     'story.brokers_same_price': '중개인 {n}명이 이 매물을 같은 가격으로 등록했습니다.',
     'story.one_broker_prices': '중개인이 이 매물을 {k}가지 가격으로 등록했으며 최저가가 표시됩니다.',
     'also': '다른 가격 {list}', 'sus.line': '{p} · 가격 오류 가능', 'best': '최저가',
+    /* FRESHLABEL /kho: Khanh duyet nguyen van 11/12 (docs/design/fresh-label-2026-12-11.md) */
+    'fresh.today': '오늘 확인됨', 'fresh.yday': '어제 확인됨', 'fresh.days': '{n}일 전 확인됨', 'fresh.last': '마지막 확인 {n}일 전',
+    'fresh.stale': '⚠️ 마지막 확인 {n}일 전. 방문 전에 중개인에게 확인하세요.',
     'lv.row': '{k}개 가격으로 게시됨', 'lv.all': '전체 보기', 'lv.h': '가격대', 'lv.same': '이 가격으로도 게시됨',
     'lv.posts': '게시물 {n}개', 'lv.post1': '게시물 1개', 'lv.sus': '가격 오류 가능', 'lv.close': '닫기',
     'lv.note': '페이지의 큰 가격은 합리적인 범위에서 가장 낮은 가격입니다. "가격 오류 가능" 표시가 있는 가격도 직접 판단하실 수 있도록 보여 드립니다.'
@@ -362,6 +371,9 @@
     'story.brokers_same_price': '有 {n} 位经纪人以相同价格发布了该房源。',
     'story.one_broker_prices': '经纪人以 {k} 种价格发布了该房源，当前显示最优价格。',
     'also': '另有报价 {list}', 'sus.line': '{p} · 价格可能有误', 'best': '最优价格',
+    /* FRESHLABEL /kho: Khanh duyet nguyen van 11/12 (docs/design/fresh-label-2026-12-11.md) */
+    'fresh.today': '今天已确认', 'fresh.yday': '昨天已确认', 'fresh.days': '{n}天前已确认', 'fresh.last': '最后确认于{n}天前',
+    'fresh.stale': '⚠️ 最后确认于{n}天前。看房前请先向经纪人确认。',
     'lv.row': '共 {k} 种报价', 'lv.all': '查看全部', 'lv.h': '价格档位', 'lv.same': '该价格也有发布',
     'lv.posts': '{n} 条帖子', 'lv.post1': '1 条帖子', 'lv.sus': '价格可能有误', 'lv.close': '关闭',
     'lv.note': '页面上的大号价格是合理范围内的最低价。标有“价格可能有误”的价格仍会显示，供您自行判断。'
@@ -371,6 +383,9 @@
     'story.brokers_same_price': 'Этот объект разместили {n} брокера(ов) по одной цене.',
     'story.one_broker_prices': 'Брокер разместил объект по {k} разным ценам, показана лучшая.',
     'also': 'Также по цене: {list}', 'sus.line': '{p} · Возможна ошибка в цене', 'best': 'Лучшая цена',
+    /* FRESHLABEL /kho: Khanh duyet nguyen van 11/12 (docs/design/fresh-label-2026-12-11.md) */
+    'fresh.today': 'Подтверждено сегодня', 'fresh.yday': 'Подтверждено вчера', 'fresh.days': 'Подтверждено {n} дн. назад', 'fresh.last': 'Последнее подтверждение {n} дн. назад',
+    'fresh.stale': '⚠️ Последнее подтверждение {n} дн. назад. Уточните у агента перед просмотром.',
     'lv.row': 'Объявлено по {k} ценам', 'lv.all': 'Все', 'lv.h': 'Уровни цен', 'lv.same': 'Также размещено по этой цене',
     'lv.posts': 'Объявлений: {n}', 'lv.post1': '1 объявление', 'lv.sus': 'Возможна ошибка в цене', 'lv.close': 'Закрыть',
     'lv.note': 'Крупная цена на странице — самая низкая в разумном диапазоне. Цены с пометкой «Возможна ошибка в цене» остаются на виду, чтобы вы могли оценить сами.'

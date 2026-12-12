@@ -5,18 +5,30 @@ import time
 
 
 
+def _ensure_refresh_log(conn):
+    """Run the refresh-log migration only when the table or a column is missing (one cheap read otherwise)."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(listing_refresh_log)")}
+    if not {"velocity_flag", "source"} <= cols:
+        _migrate_refresh_log(conn)
+
+
+def log_refresh_claim_conn(conn, listing_id, broker_id, claimed_status, velocity_flag=False, source=None):
+    """Insert one claim row on a caller-owned connection (caller commits)."""
+    _ensure_refresh_log(conn)
+    conn.execute(
+        "INSERT INTO listing_refresh_log"
+        " (listing_id, broker_id, claimed_status, velocity_flag, created_at, source)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (listing_id, broker_id, claimed_status,
+         1 if velocity_flag else 0, _now(), source),
+    )
+
+
 def log_refresh_claim(listing_id, broker_id, claimed_status, path=None,
                       velocity_flag=False, source=None):
     """Record a refresh claim. claimed_status: 'available' | 'rented'."""
     with closing(connect(path)) as conn:
-        _migrate_refresh_log(conn)
-        conn.execute(
-            "INSERT INTO listing_refresh_log"
-            " (listing_id, broker_id, claimed_status, velocity_flag, created_at, source)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (listing_id, broker_id, claimed_status,
-             1 if velocity_flag else 0, _now(), source),
-        )
+        log_refresh_claim_conn(conn, listing_id, broker_id, claimed_status, velocity_flag, source)
         conn.commit()
         conn.close()
 
@@ -31,7 +43,7 @@ def count_recent_refreshes(broker_id, window_min=VELOCITY_WINDOW_MIN,
                            path=None):
     """Count refresh claims by broker in the last window_min minutes."""
     with closing(connect(path)) as conn:
-        _migrate_refresh_log(conn)
+        _ensure_refresh_log(conn)
         cutoff = _now() - window_min * 60
         row = conn.execute(
             "SELECT COUNT(*) AS c FROM listing_refresh_log"

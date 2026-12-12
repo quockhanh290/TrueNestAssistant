@@ -57,6 +57,7 @@
     var h = UI.sec(T('Bộ màu')) + paletteRows(st.palette) +
       '<p class="v3-note">' + I.globe(16) + '<span>' + esc(T('Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.')) + '</span></p>' +
       UI.sec(T('Kiểu danh sách căn')) + listRows(st.list) + '<div data-prev></div>' +
+      '<div data-share-mode></div>' +
       UI.sec(T('Ngôn ngữ · Language')) + langRows(st.lang) +
       UI.sec(T('Thiết lập')) + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: T('Cài đặt thông báo') }),
@@ -72,6 +73,29 @@
     if (p && p.is_admin) h += UI.sec(T('Quản trị')) + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: T('Quản trị') })]);
     return h;
   }
+  /* AVAIL L3: «Khi chia sẻ căn cho khách» (GET/PUT /api/share-mode). Chữ S1/S2/S3/S6 do máy chủ trả; lựa chọn lưu ở máy chủ;
+   * mode "off" (tính năng tắt) thì ẩn cả mục. Dữ liệu đi kèm GET /api/profile (khoá share_mode), nên có đủ bốn trạng thái của trang Cài đặt;
+   * lưu lỗi thì trả lại lựa chọn cũ và báo bằng câu lỗi chung. */
+  function shareModeHtml(d) {
+    if (!d || d.mode === 'off' || !(d.options || []).length) return '';
+    return UI.sec(d.title) + '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(d.title) + '">' + d.options.map(function (o) {
+      return radioRow('data-share', o.key, o.key === d.mode, '', o.label, o.hint || '').replace('<button ', '<button data-testid="share-mode-' + esc(o.key) + '" ');
+    }).join('') + '</div>';
+  }
+  function bindShareMode(slot, first) {
+    var data = first, busy = false;
+    function paint() { slot.innerHTML = shareModeHtml(data); }
+    slot.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-share]');
+      if (!b || busy || !data || b.getAttribute('data-share') === data.mode) return;
+      var before = data.mode; busy = true; PF.haptic.select();
+      data.mode = b.getAttribute('data-share'); paint();
+      API.setShareMode(data.mode).then(function () { busy = false; PF.haptic.success(); }, function (er) {
+        busy = false; data.mode = before; paint(); PF.haptic.error(); UI.toast(UI.errorText(er));
+      });
+    });
+    paint();
+  }
   function syncChoices(body, st) {
     [['[data-pal]', 'data-pal', st.palette], ['[data-lst]', 'data-lst', st.list]].forEach(function (g) {
       Array.prototype.forEach.call(body.querySelectorAll(g[0]), function (b) { b.setAttribute('aria-checked', String(b.getAttribute(g[1]) === g[2])); });
@@ -83,7 +107,8 @@
     UI.load(body, function () { return API.profile(); }, settingsHtml, {
       what: T('cài đặt'), skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được cài đặt'), T('Kiểm tra mạng rồi thử lại. Các lựa chọn vẫn được giữ nguyên.')); },
-      onData: function () {
+      onData: function (d) {
+        var share = body.querySelector('[data-share-mode]'); if (share && !share.__bound) { share.__bound = true; bindShareMode(share, d && d.share_mode); }
         var slot = body.querySelector('[data-prev]'); if (!slot) return;
         API.listings({ limit: 1 }).then(function (r) {
           var first = ((r && (r.items || r.listings)) || [])[0];

@@ -51,8 +51,8 @@ def _lines(html):
     return re.findall(r'<span class="fr(?: fr--old)?">.*?</span>', html)
 
 
-@pytest.mark.parametrize("n,expect", [(0, "Xác nhận còn trống hôm nay"), (1, "Xác nhận còn trống hôm qua"),
-                                      (6, "Xác nhận còn trống 6 ngày trước"), (14, "Xác nhận còn trống 14 ngày trước")])
+@pytest.mark.parametrize("n,expect", [(0, "Xác nhận hôm nay"), (1, "Xác nhận hôm qua"),
+                                      (6, "Xác nhận 6 ngày trước"), (14, "Xác nhận 14 ngày trước")])
 def test_fresh_lines_within_limit(env, n, expect):
     html = _page(env, n)
     rows = _lines(html)
@@ -81,15 +81,15 @@ def test_rented_home_has_no_line(env):
 def test_availability_off_draws_nothing(env, monkeypatch):
     monkeypatch.setattr(share.avail_db, "enabled", lambda path=None: False)
     html = _page(env, 6)
-    assert 'class="fr' not in html and 'class="frd"' not in html and "Xác nhận còn trống" not in html and "Xác nhận lần cuối" not in html
+    assert 'class="fr' not in html and 'class="frd"' not in html and "Xác nhận h" not in html and "ngày trước" not in html
     assert share._fresh_info({"status": "submitted", "confirmed_at": time.time()}) is None
 
 
 def test_languages(env):
-    assert "Confirmed available 6 days ago" in _page(env, 6, "en")
-    assert "6일 전 공실 확인됨" in _page(env, 6, "ko")
-    assert "6天前已确认有空房" in _page(env, 6, "zh")
-    assert "Наличие подтверждено 6 дн. назад" in _page(env, 6, "ru")
+    assert "Confirmed 6 days ago" in _page(env, 6, "en")
+    assert "6일 전 확인됨" in _page(env, 6, "ko")
+    assert "6天前已确认" in _page(env, 6, "zh")
+    assert "Подтверждено 6 дн. назад" in _page(env, 6, "ru")
     assert "Last confirmed 20 days ago" in _page(env, 20, "en")
     assert "⚠️ Last confirmed 20 days ago. Check with the agent before visiting." in _page(env, 20, "en")
     for lang in ("vi", "en", "ko", "zh", "ru"):
@@ -129,12 +129,12 @@ def test_m_row_and_detail(env):
     items = {i["id"]: i for i in broker_page._load_listings(BROKER)}
     row_new = broker_page._row(items[new], "vi", "fresh-label")
     row_old = broker_page._row(items[old], "en", "fresh-label")
-    assert "Xác nhận còn trống 2 ngày trước" in row_new and "v3-lr__fr--old" not in row_new
+    assert "Xác nhận 2 ngày trước" in row_new and "v3-lr__fr--old" not in row_new
     assert "Last confirmed 18 days ago" in row_old and "v3-lr__fr--old" in row_old
     kw = dict(self_href="/m/x/y", back_href="/m/x")
     d_new = share.render_stock_detail(BROKER, db.get_listing(new), "vi", **kw)
     d_old = share.render_stock_detail(BROKER, db.get_listing(old), "en", **kw)
-    assert "Xác nhận còn trống 2 ngày trước" in d_new and 'class="frd"' in d_new
+    assert "Xác nhận 2 ngày trước" in d_new and 'class="frd"' in d_new
     assert "⚠️ Last confirmed 18 days ago. Check with the agent before visiting." in d_old and "avail-warn" in d_old
 
 
@@ -159,7 +159,7 @@ def test_short_confirmation_line_and_featured_card_carry_row_info():
     item = {"id": "tg:x", "area": "Sơn Trà", "price": 12500000, "soon": True, "ptype": "apartment", "beds": 2, "baths": 1,
             "m2": 70, "photos": ["/a.jpg"], "parsed": {}, "fresh": {"days": 3, "old": False}, "title": "Căn hộ 2PN"}
     row = broker_page._row(item, "vi", "x")
-    assert '<span class="m-fr-long">Xác nhận còn trống 3 ngày trước</span><span class="m-fr-short">Xác nhận 3 ngày trước</span>' in row
+    assert '<span class="m-fr-long">Xác nhận 3 ngày trước</span><span class="m-fr-short">Xác nhận 3 ngày trước</span>' in row
     en = broker_page._row(item, "en", "x")
     assert '<span class="m-fr-short">Confirmed 3 days ago</span>' in en
     for days, short in ((0, "Xác nhận hôm nay"), (1, "Xác nhận hôm qua")):
