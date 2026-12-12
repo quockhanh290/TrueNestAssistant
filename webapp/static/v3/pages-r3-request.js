@@ -160,8 +160,12 @@
             root.TrueNestGmapNear.onAuthFailure(function () { if (alive && gm) useStatic(); });
             gmEl = root.document.createElement('div'); gmEl.className = 'r3-near__gm';
             state.map = { dynamic: true }; paint();
-            gm = root.TrueNestGmapNear.create(gmEl, { center: m.center || [16.04435, 108.20265], zoom: 13,
-              onPick: function (lat, lon) { read({ lat: lat, lon: lon }); } });
+            /* RENTERFIX 12/12: Google dung ban do loi (nem loi) thi roi ve anh tinh, khong de o trong. */
+            try {
+              gm = root.TrueNestGmapNear.create(gmEl, { center: m.center || [16.04435, 108.20265], zoom: 13,
+                onPick: function (lat, lon) { read({ lat: lat, lon: lon }); } });
+            } catch (e) { gm = null; gmEl = null; useStatic(); return; }
+            if (!gm) { gmEl = null; useStatic(); return; }
             attachGm();
           });
         }
