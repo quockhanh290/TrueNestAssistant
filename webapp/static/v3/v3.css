@@ -28,7 +28,7 @@
   --st-soon-bg:var(--st-soon-soft); --st-soon-bd:color-mix(in srgb,var(--b-soon) 45%,transparent); --st-soon-fg:var(--b-soon);
   --st-rented-bg:var(--st-rented-soft); --st-rented-bd:color-mix(in srgb,var(--b-rented) 45%,transparent); --st-rented-fg:var(--b-rented);
   --st-attn-bg:var(--st-urgent-soft); --st-attn-bd:color-mix(in srgb,var(--b-urgent) 45%,transparent); --st-attn-fg:var(--b-urgent);
-  --c-scrim:var(--b-scrim); --sh-sheet:var(--b-shadow);
+  --c-scrim:var(--b-scrim); --sh-sheet:none;
   --c-surface-thumb:var(--b-photo-bg); --c-surface-thumb-quiet:var(--b-surface-2); --c-surface-badge:var(--b-surface); --c-thumb-fg:var(--b-ink-3);
   --c-accent-soft:color-mix(in srgb,var(--b-link) 14%,transparent); --c-chip-bg:color-mix(in srgb,var(--b-primary) 14%,transparent);
   --c-chip-border:color-mix(in srgb,var(--b-primary) 35%,transparent); --c-primary-ring:color-mix(in srgb,var(--b-primary) 60%,transparent);

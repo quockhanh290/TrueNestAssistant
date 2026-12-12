@@ -351,9 +351,9 @@ def test_q5_past_due_viewing_not_in_upcoming_tab(world):
 # ==================================================================================================== (B) thẻ phẳng
 CARD_SEL = (".tn-card,.tn-rows,.tn-fg,.v3-card,.v3-today,.v3-tile,.v3-prev,.v3-prow,.v3-lst,.v3-lr,.tn-grp,.v3-disc,"
             ".tn-detail-contact,.tn-detail-work,.tn-facts,.v3-search,.v3-sq,.v3-plan")
-# NOSHADOW 12/12 (Khanh «Bỏ hết»): nút đoạn đang chọn, nhãn trạng thái trên ảnh, ô tích, núm công tắc đã hết bóng,
-# nên không còn nằm trong danh sách được phép. Chỉ còn sheet đáy (phần tử nổi) và nút kênh lịch xem (schedule3, chưa quyết).
-SHADOW_ALLOW = ('.sheet,.sheet *,[class*="sheet"],[data-schedule3] .s3-channels button')
+# NOSHADOW 12/12 (Khanh «Bỏ hết»): nút đoạn, nhãn ảnh, ô tích, núm công tắc, nút kênh lịch xem và sheet đáy đều đã
+# hết bóng, nên danh sách cho phép rỗng: bộ chọn dưới đây không khớp phần tử nào.
+SHADOW_ALLOW = '.no-shadow-allowed-xyz'
 
 
 @pytest.mark.parametrize("path,mocks", [
