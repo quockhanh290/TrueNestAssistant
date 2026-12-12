@@ -58,7 +58,7 @@
     RENTER_QUIET_START: 'moon', RENTER_QUIET_END: 'moon', RENTER_FIRST_NOTICE_MINUTES: 'bell', RENTER_NOTICE_GAP_MINUTES: 'bell',
     RENTER_NO_OFFER_INVITE_MINUTES: 'mailPlus', RENTER_STOCK_INVITE_MIN_OFFERS: 'mailPlus', RENTER_STOCK_INVITE_LATE_HOURS: 'mailPlus', RENTER_REQUEST_DAYS: 'calendar', RENTER_REQUESTS_PER_WEEK: 'clipboard', RENTER_EDITS_MAX: 'pencil',
     LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
-    TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_FLOOR_VND: 'circleDollar', TRUENEST_FEE_CAP_VND: 'circleDollar', TRUENEST_FEE_ON_RENT: 'circleDollar', TRUENEST_FEE_SHORT_LEASE_MONTHS: 'calendarClock', TRUENEST_FEE_ROUND_VND: 'circleDollar', TRUENEST_FEE_MAX_SHARE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
+    TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_FLOOR_VND: 'circleDollar', TRUENEST_FEE_CAP_VND: 'circleDollar', TRUENEST_FEE_SHORT_LEASE_MONTHS: 'calendarClock', TRUENEST_FEE_ROUND_VND: 'circleDollar', TRUENEST_FEE_MAX_SHARE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
     PILOT_MODE: 'flask', PAYMENT_SAFE_MODE: 'shield', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
     SPONSOR_ENABLED: 'wallet', SPONSOR_PRICE_VND: 'circleDollar', SPONSOR_MIN_TOPUP_VND: 'wallet',
     TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge',
@@ -70,7 +70,6 @@
     TRUENEST_FEE_FLOOR_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
     TRUENEST_FEE_CAP_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
     TRUENEST_FEE_WINDOW_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
-    TRUENEST_FEE_ON_RENT: 'Áp dụng sau 7 ngày; mọi môi giới phải đồng ý lại Điều khoản. Deal đã ghi giữ cách tính cũ.',
     TRUENEST_FEE_SHORT_LEASE_MONTHS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
     TRUENEST_FEE_ROUND_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
     TRUENEST_FEE_MAX_SHARE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
@@ -404,7 +403,7 @@
         return { ok: true, value: v };
       }
       function confirmText(next) {
-        if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
+        if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' một tháng tiền nhà, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.';
         /* PAYSAFE: hai câu chép nguyên văn db/paysafe_text.py ADMIN_CONFIRM_ON_VI / ADMIN_CONFIRM_OFF_VI (test so). */
         if (it.key === 'PAYMENT_SAFE_MODE') return next ? 'Bật chế độ an toàn? Bot và mini app sẽ ẩn giá và chuyển khoản của gói Premium.' : 'Tắt chế độ an toàn? Bot và mini app hiện lại giá và chuyển khoản như cũ.';

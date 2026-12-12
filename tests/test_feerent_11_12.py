@@ -1,7 +1,7 @@
 """FEERENT 11/12 (Khanh: «25%», «Ok vậy để trần 30tr»; popup 11/12): referral fee = 25% of ONE month of the listed
 rent, floor min(1tr; 25% rent), cap 30tr, lease < 6 months half, blank lease = full. Spec:
-docs/design/feerent-spec-2026-12-11.md. Acceptance tests (Opus); the product switch deal_source.FEE_BASIS stays
-"commission" until Khanh approves the texts, so every rent-path test patches it to "rent"."""
+docs/design/feerent-spec-2026-12-11.md. Acceptance tests (Opus). FEEONLYRENT 12/12 (Khanh): the commission basis and
+its switch are gone, every new deal is on rent; only the switch parts of this file changed."""
 import pathlib
 import sqlite3
 import sys
@@ -72,28 +72,27 @@ def test_floor_and_cap_settings_exist_with_defaults_and_wait_seven_days(h):
     assert terms_sync.change_text("TRUENEST_FEE_FLOOR_VND", 1 * M, 2 * M)
 
 
-# --- 3. the switch: commission stays exactly as before ---------------------------------------------------------------
+# --- 3. the switch is gone (FEEONLYRENT 12/12): every new deal is on rent ------------------------------------------
 
-def test_switch_ships_off(h):
+def test_switch_is_gone(h):
     from db import settings
-    assert settings.get("TRUENEST_FEE_ON_RENT") is False and deal_source.fee_basis() == "commission"
-    assert not hasattr(deal_source, "FEE_BASIS")              # one switch only: the admin setting
+    assert "TRUENEST_FEE_ON_RENT" not in settings.REGISTRY and deal_source.fee_basis() == "rent"
+    assert not hasattr(deal_source, "FEE_BASIS")
 
 
-def test_commission_basis_unchanged(h):
+def test_new_deal_is_never_on_commission(h):
     lid = h.listing(building_name="Toà Cũ")
     tn = truenest_renter(h, [lid])
     fee_on(rate=0.25)
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid, lease_months=3, rent_price_vnd=2 * M)
-    assert deal["fee_vnd"] == round(COMMISSION * 0.25) and deal["fee_basis"] == "commission"
+    assert deal["fee_basis"] == "rent" and deal["fee_vnd"] != round(COMMISSION * 0.25)
 
 
 # --- 4. rent basis on a real deal ------------------------------------------------------------------------------------
 
 @pytest.fixture
 def rent(h):
-    setting("TRUENEST_FEE_ON_RENT", True)                     # direct set = in force at once (admin page waits 7 days)
-    assert deal_source.fee_basis() == "rent"
+    assert deal_source.fee_basis() == "rent"                  # FEEONLYRENT 12/12: no switch to turn on
 
 
 def _charged_deal(h, price=9_500_000, **kw):
@@ -192,14 +191,17 @@ def test_old_deal_keeps_commission_rule_after_switch(h, monkeypatch):
     tn = truenest_renter(h, [lid])
     fee_on(rate=0.25)
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid)
-    setting("TRUENEST_FEE_ON_RENT", True)
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:     # FEEONLYRENT: a row recorded before, on commission
+        conn.execute("UPDATE deals SET fee_basis='commission', fee_rate=0.25, fee_vnd=? WHERE id=?",
+                     (round(COMMISSION * 0.25), deal["id"]))
+        conn.commit()
     db.update_deal(deal["id"], OWNER, OWNER, "web", commission_vnd=COMMISSION * 2)
     assert db.get_deal(deal["id"])["fee_vnd"] == round(COMMISSION * 2 * 0.25)
 
 
 # --- 5. FEERENT 4 (Khanh 11/12 tối): every level on the admin page, the switch too, all through the 7-day wait ------
 
-NEW_KEYS = {"TRUENEST_FEE_ON_RENT": False, "TRUENEST_FEE_SHORT_LEASE_MONTHS": 6,
+NEW_KEYS = {"TRUENEST_FEE_SHORT_LEASE_MONTHS": 6,
             "TRUENEST_FEE_ROUND_VND": 100_000, "TRUENEST_FEE_MAX_SHARE": 0.25}
 
 
@@ -208,19 +210,13 @@ def test_new_levels_exist_wait_seven_days_and_carry_approved_labels(h):
     for key, default in NEW_KEYS.items():
         assert settings.get(key) == default, key
         assert key in terms_sync.KEYS and settings.MENU_OF[key] == "money", key
-    assert terms_sync.change_text("TRUENEST_FEE_ON_RENT", False, True) ==         "cách tính phí giới thiệu: theo hoa hồng → theo một tháng tiền nhà"
     assert terms_sync.change_text("TRUENEST_FEE_SHORT_LEASE_MONTHS", 6, 4) ==         "hợp đồng ngắn được nửa phí: dưới 6 → dưới 4 tháng"
     assert terms_sync.change_text("TRUENEST_FEE_ROUND_VND", 100_000, 50_000) ==         "làm tròn phí tới 100.000 ₫ → 50.000 ₫"
     assert terms_sync.change_text("TRUENEST_FEE_MAX_SHARE", 0.25, 0.20) ==         "phí tối thiểu không quá 25% → 20% tiền nhà"
-    assert terms_sync.change_text("TRUENEST_FEE_ON_RENT", False, True, "en") == "fee basis: commission → one month's rent"
     assert terms_sync.change_text("TRUENEST_FEE_SHORT_LEASE_MONTHS", 6, 4, "en") ==         "half fee for leases under 6 → 4 months"
     assert terms_sync.change_text("TRUENEST_FEE_ROUND_VND", 100_000, 50_000, "en") ==         "fee rounded to 100,000 ₫ → 50,000 ₫"
     assert terms_sync.change_text("TRUENEST_FEE_MAX_SHARE", 0.25, 0.20, "en") == "minimum fee at most 25% → 20% of rent"
-    terms_sync.schedule({"TRUENEST_FEE_ON_RENT": True}, ADMIN)
-    assert deal_source.fee_basis() == "commission"                       # the switch waits too
-    h.clock.advance(7 * 86400 + 1)
-    terms_sync.apply_due()
-    assert deal_source.fee_basis() == "rent"
+    assert "TRUENEST_FEE_ON_RENT" not in terms_sync.KEYS                   # FEEONLYRENT 12/12: no switch to wait for
 
 
 def test_formula_reads_the_three_levels():

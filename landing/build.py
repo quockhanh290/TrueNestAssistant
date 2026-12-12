@@ -17,8 +17,6 @@ Template language (nothing else):
                               how the text is drawn); the Pages Function rewrites what is between them
   {{N:field}} / {{N:field:en}}  the same inside <span data-n="field"> (only where the old page had such a span)
   {{when:fee_waived}}..{{/when}}  a part shown only while the referral fee is waived (Pages Function removes it)
-  {{when:fee_on_rent}}..{{/when}} / {{when:fee_off_rent}}..{{/when}}  the rent-basis / commission-basis wording of the fee
-                              (FEERENT 5): picked at build time by numbers "fee_on_rent", printed as plain text (no span)
   {{when:legal_links}}..{{/when}} a part shown only when numbers.json "legal_links" is true (links to app.truenest.vn/legal/*; default off)
   {{js:name}}                 src/js/name.js inlined
   {{bot}}                     the broker bot link of the target (staging or prod)
@@ -49,7 +47,7 @@ NUMBER_FIELDS = ("premium_price_vnd", "trial_days", "fee_rate_pct", "fee_window_
                  "listing_rate_free_per_hour", "listing_rate_premium_per_hour", "photo_daily_cap",
                  "send_max_listings", "broadcast_daily_limit", "broadcast_weekly_limit", "broadcast_cooldown_hours",
                  "source_daily_cap", "fee_floor_vnd", "fee_cap_vnd", "fee_max_share_pct", "fee_short_months",
-                 "fee_on_rent", "avail_priority_days", "avail_warn_days", "avail_hide_days")                    # fee_on_rent is a switch, never printed as a number
+                 "avail_priority_days", "avail_warn_days", "avail_hide_days")
 VND_FIELDS = ("premium_price_vnd", "fee_floor_vnd", "fee_cap_vnd")       # printed with « ₫» (FEERENT 5)
 PCT_FIELDS = ("fee_rate_pct", "fee_max_share_pct")                      # percents may have a decimal part
 # TERMSYNC 08/12: text fields of the Terms page (the date it applies from, the change waiting for its date)
@@ -128,13 +126,8 @@ def render_string(text, lang, numbers):
 
     def when(m):
         key = m.group(1)
-        if key not in ("fee_waived", "legal_links", "fee_on_rent", "fee_off_rent"):
+        if key not in ("fee_waived", "legal_links"):     # FEEONLYRENT 12/12: fee_on_rent / fee_off_rent are gone
             raise BuildError("unknown condition %s" % key)
-        if key in ("fee_on_rent", "fee_off_rent"):
-            # FEERENT 5: build-time wording, no span, so the page printed while the switch is off stays byte for byte
-            # as approved. The switch is read from the numbers the build is given (landing/deploy.py).
-            on = bool(numbers.get("fee_on_rent", False))
-            return m.group(2) if on == (key == "fee_on_rent") else ""
         visible = numbers.get(key, key == "fee_waived")
         hidden = "" if visible else " hidden"
         return '<span data-when="%s"%s>%s</span>' % (key, hidden, m.group(2))
@@ -168,7 +161,7 @@ def load_context(target="staging", numbers=None):
     strings = json.loads((SRC / "strings.json").read_text(encoding="utf-8"))
     nums = json.loads((SRC / "numbers.json").read_text(encoding="utf-8"))
     if numbers:
-        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in TEXT_FIELDS or k in ("fee_waived", "fee_on_rent", "legal_links", "phase", "terms_pending_changes_en")})
+        nums.update({k: v for k, v in numbers.items() if k in NUMBER_FIELDS or k in TEXT_FIELDS or k in ("fee_waived", "legal_links", "phase", "terms_pending_changes_en")})
     partials = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "partials").glob("*.html")}
     js = {p.stem: p.read_text(encoding="utf-8") for p in (SRC / "js").glob("*.js")}
     bot = TARGETS[target]["bot"] or (numbers or {}).get("bot_url") or ""

@@ -137,12 +137,12 @@
   });
 
   /* ---------------------------------------------------------------- F7 /deals/new */
-  /* FEERENT 5 (B2/B3, Khanh duyet nguyen van 11/12): while the admin switch «Tinh phi theo tien nha» is on, the small line
-   * under the lease months replaces the old «chi de ghi» note. The switch and the months come from GET /api/terms (numbers). */
+  /* FEERENT 5 (B2/B3, Khanh duyet nguyen van 11/12): the small line under the lease months replaces the old «chi de ghi»
+   * note (FEEONLYRENT 12/12: always, the fee is on one month of rent). The months come from GET /api/terms (numbers). */
   function rentNote(body) {
     if (!body || body.querySelector('[data-rent-note]')) return;
     API.terms().then(function (d) {
-      var n = d && d.numbers; if (!n || !n.on_rent || body.querySelector('[data-rent-note]')) return;
+      var n = d && d.numbers; if (!n || body.querySelector('[data-rent-note]')) return;
       var row = body.querySelector('[data-row="lease_months"]'); if (!row) return;
       var p = document.createElement('p');
       p.className = 'tn-hint'; p.setAttribute('data-rent-note', '');

@@ -62,7 +62,7 @@ class Spec:
     max_len: int = 200
     money: bool = False
     storage: str = "settings"      # "pilot_mode" = the old table stays the source of truth
-    scale: int = 1                 # the page shows value * scale (the fee rate 0.30 is shown as 30 %)
+    scale: int = 1                 # the page shows value * scale (the fee rate 0.25 is shown as 25 %)
     env_one_only: bool = False     # the old code accepted only "1" as on (REPLY_AI): "true" in env stays off
     legacy: tuple | None = None    # (module, attr[, dict key[, divisor]]) read as "env" when it differs from default
 
@@ -88,8 +88,8 @@ REGISTRY: dict[str, Spec] = {
     "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
                                FEETOGGLE_TEXT["fee_help_vi"],
                                money=True),
-    "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
-                            "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
+    "TRUENEST_FEE_RATE": _s("float", 0.25, "money", "Phí khách TrueNest",
+                            "Phần trăm một tháng tiền nhà TrueNest thu khi deal đến từ khách của TrueNest.",
                             "%", 0, 0.5, money=True, scale=100),
     "TRUENEST_FEE_FLOOR_VND": _s("int", 1_000_000, "money", "Phí giới thiệu tối thiểu",
                                  "Sàn của phí giới thiệu tính theo tiền nhà (không bao giờ quá 25% tiền nhà).",
@@ -97,9 +97,8 @@ REGISTRY: dict[str, Spec] = {
     "TRUENEST_FEE_CAP_VND": _s("int", 30_000_000, "money", "Phí giới thiệu tối đa",
                                "Trần của phí giới thiệu tính theo tiền nhà (0 = không trần).",
                                "₫", 0, 200_000_000, money=True),
-    "TRUENEST_FEE_ON_RENT": _s("bool", False, "money", "Tính phí theo tiền nhà",
-                               "Bật thì phí giới thiệu của deal mới tính theo một tháng tiền nhà (thay vì theo hoa hồng).",
-                               money=True),
+    # FEEONLYRENT 12/12 (Khanh): TRUENEST_FEE_ON_RENT is gone, the fee is always on one month of rent. A row or an env
+    # variable of that name left behind is never read (only registry keys are resolved).
     "TRUENEST_FEE_SHORT_LEASE_MONTHS": _s("int", 6, "money", "Hợp đồng ngắn được nửa phí (dưới N tháng)",
                                           "Hợp đồng thuê dưới số tháng này thì phí giới thiệu giảm một nửa.",
                                           "tháng", 1, 24, money=True),
@@ -306,7 +305,7 @@ MENU_OF = {
     "LEAD_PRIORITY_DELAY_SECONDS": "money", "SPONSOR_ENABLED": "money", "SPONSOR_PRICE_VND": "money",
     "SPONSOR_MIN_TOPUP_VND": "money",
     "TRUENEST_FEE_RATE": "money", "TRUENEST_FEE_FLOOR_VND": "money", "TRUENEST_FEE_CAP_VND": "money",
-    "TRUENEST_FEE_ON_RENT": "money", "TRUENEST_FEE_SHORT_LEASE_MONTHS": "money", "TRUENEST_FEE_ROUND_VND": "money",
+    "TRUENEST_FEE_SHORT_LEASE_MONTHS": "money", "TRUENEST_FEE_ROUND_VND": "money",
     "TRUENEST_FEE_MAX_SHARE": "money",
     "TRUENEST_FEE_WINDOW_DAYS": "money",
     "PAYMENT_BANK": "pay", "PAYMENT_MOMO": "pay",

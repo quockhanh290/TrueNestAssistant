@@ -106,12 +106,13 @@ def fee_started_at(path=None):
     return float(row[0]) if row else None
 
 
-def shadow_fee_vnd(commission_vnd, path=None):
-    """COMMREC 29/11 (Khanh): the fee a trial-mode TrueNest deal would have owed (TRUENEST_FEE_RATE x commission).
+def shadow_fee_vnd(rent_vnd, lease_months=None, path=None):
+    """COMMREC 29/11 (Khanh): the fee a trial-mode TrueNest deal would have owed. FEEONLYRENT 12/12 (Khanh): on one
+    month of rent with the admin numbers in force (rent_fee_vnd), never on the commission any more.
     Stored as fee_shadow_vnd for the admin page only: never in fee_vnd, never in a reminder or a broker screen."""
-    if (commission_vnd or 0) <= 0:
+    if (rent_vnd or 0) <= 0:
         return 0
-    return round(int(commission_vnd) * float(settings.get("TRUENEST_FEE_RATE", path)))
+    return rent_fee_vnd(int(rent_vnd), lease_months, *_rent_settings(path))
 
 
 def pilot_fee_shadow(path=None, since=None):
@@ -129,23 +130,33 @@ def pilot_fee_shadow(path=None, since=None):
     return {"deals": int(r[0] or 0), "total_vnd": int(r[1] or 0)}
 
 
-# FEERENT 11/12: product switch. "commission" = fee is a share of the commission (as before); "rent" = a share of one
-# month of rent (docs/design/feerent-spec-2026-12-11.md). FEERENT 4: the switch is the admin setting TRUENEST_FEE_ON_RENT.
+# FEERENT 11/12: the fee is a share of one month of rent (docs/design/feerent-spec-2026-12-11.md).
+# FEEONLYRENT 12/12 (Khanh): the commission basis and its admin switch (TRUENEST_FEE_ON_RENT) are gone; every new deal
+# is "rent". A deal recorded earlier keeps the fee_basis stored on it ("commission"), and every reader of an existing
+# deal reads that column, never a switch.
 FEE_MAX_SHARE = 0.25        # default of TRUENEST_FEE_MAX_SHARE: never more than 25% of one month of rent
 _ROUND_TO = 100_000         # default of TRUENEST_FEE_ROUND_VND
 SHORT_LEASE_MONTHS = 6      # default of TRUENEST_FEE_SHORT_LEASE_MONTHS
 
 
 def fee_basis(path=None):
-    """"rent" while the admin setting TRUENEST_FEE_ON_RENT is on, else "commission"."""
-    return "rent" if settings.get("TRUENEST_FEE_ON_RENT", path) else "commission"
+    """The basis of a deal recorded now: always "rent" (FEEONLYRENT 12/12)."""
+    return "rent"
 
 
-def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_months=SHORT_LEASE_MONTHS,
+def _rent_settings(path=None):
+    """(rate, floor, cap) positional + the keyword numbers of rent_fee_vnd, read from the admin settings in force."""
+    return (float(settings.get("TRUENEST_FEE_RATE", path)), int(settings.get("TRUENEST_FEE_FLOOR_VND", path)),
+            int(settings.get("TRUENEST_FEE_CAP_VND", path)), int(settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path)),
+            int(settings.get("TRUENEST_FEE_ROUND_VND", path)), float(settings.get("TRUENEST_FEE_MAX_SHARE", path)))
+
+
+def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, short_months=SHORT_LEASE_MONTHS,
                  round_vnd=_ROUND_TO, max_share=FEE_MAX_SHARE):
     """Fee on one month of rent (spec sections 1 and 9): rate x rent, floor min(floor; max_share x rent), cap (<= 0 =
-    none), half for a lease under short_months (None = full), rounded to round_vnd half up (integers), rounded down
-    when that passes max_share x rent."""
+    none), never above max_share x rent (FEEONLYRENT 12/12: a rate above max_share, e.g. 30% with 25%, is held at
+    max_share), half for a lease under short_months (None = full), rounded to round_vnd half up (integers), rounded
+    down when that passes max_share x rent. The result is never above max_share x rent."""
     if not rent_vnd or int(rent_vnd) <= 0:
         return 0
     rent = int(rent_vnd)
@@ -156,6 +167,7 @@ def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_mont
     fee = max(fee, min(float(floor_vnd or 0), share * rent))
     if cap_vnd and int(cap_vnd) > 0:
         fee = min(fee, float(int(cap_vnd)))
+    fee = min(fee, share * rent)                         # the promise «không quá {max_share} tiền nhà», whatever the rate
     if isinstance(lease_months, int) and not isinstance(lease_months, bool) and lease_months < short:
         fee = fee / 2
     micro = int(round(fee * 1000))                       # exact integer thousandths of a dong: no float edge cases
@@ -166,6 +178,16 @@ def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_mont
     if up * 1000 > micro and up * 1000 > max_share_micro:
         return down
     return up
+
+
+def rent_base(listing_id, rent_price_vnd, client_id, path=None):
+    """(base_vnd, source) of a rent fee (spec section 2): the listing's price on TrueNest, else the declared rent (never
+    below the renter's budget_min); (0, "missing") when neither is known."""
+    base = _listing_price(listing_id, path)
+    if base > 0:
+        return base, "listing"
+    base = declared_base(rent_price_vnd, client_id, path)
+    return (base, "declared") if base > 0 else (0, "missing")
 
 
 def _listing_price(listing_id, path=None):
@@ -207,11 +229,10 @@ def declared_base(rent_price_vnd, client_id, path=None):
 
 
 def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, rent_price_vnd=None, lease_months=None):
-    """The fields stored on the deal when it is created (spec D2 table)."""
+    """The fields stored on the deal when it is created (spec D2 table). The commission is recorded on the deal but
+    never decides the fee (FEEONLYRENT 12/12); the argument stays for the callers."""
     link = truenest_link(broker_id, client_id, listing_id, path)
-    basis = fee_basis(path)
-    rent_basis = basis == "rent"
-    extra = {"fee_basis": basis, "fee_base_vnd": None, "fee_base_source": None,
+    extra = {"fee_basis": fee_basis(path), "fee_base_vnd": None, "fee_base_source": None,
              "fee_floor_vnd": None, "fee_cap_vnd": None, "fee_short_months": None, "fee_round_vnd": None,
              "fee_max_share": None}
     if not link:
@@ -220,37 +241,17 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, re
     terms = {"source": "truenest", "renter_request_id": link["request_id"], "viewing_id": link["viewing_id"],
              "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0, **extra}
     reason = fee_reason_now(path)
-    if not rent_basis:
-        if reason == "pilot":
-            terms["fee_reason"] = "pilot"
-            terms["fee_shadow_vnd"] = shadow_fee_vnd(commission_vnd, path)
-        elif reason == "switch_off":
-            terms["fee_reason"] = "switch_off"
-        else:
-            rate = float(settings.get("TRUENEST_FEE_RATE", path))
-            terms.update(fee_rate=rate, fee_reason="charged",
-                         fee_vnd=round(int(commission_vnd or 0) * rate) if (commission_vnd or 0) > 0 else 0)
-        return terms
     terms["fee_reason"] = reason
     if reason == "switch_off":
         return terms
-    base = _listing_price(listing_id, path)
-    source = "listing"
-    if base <= 0:
-        base = declared_base(rent_price_vnd, link.get("client_id") or client_id, path)
-        source = "declared"
+    base, source = rent_base(listing_id, rent_price_vnd, link.get("client_id") or client_id, path)
     if base <= 0:
         if reason == "charged":
             terms["needs_rent"] = True
             return terms
         terms["fee_base_source"] = "missing"
         return terms
-    rate = float(settings.get("TRUENEST_FEE_RATE", path))
-    floor = int(settings.get("TRUENEST_FEE_FLOOR_VND", path))
-    cap = int(settings.get("TRUENEST_FEE_CAP_VND", path))
-    short = int(settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path))
-    round_to = int(settings.get("TRUENEST_FEE_ROUND_VND", path))
-    share = float(settings.get("TRUENEST_FEE_MAX_SHARE", path))
+    rate, floor, cap, short, round_to, share = _rent_settings(path)
     fee = rent_fee_vnd(base, lease_months, rate, floor, cap, short_months=short, round_vnd=round_to, max_share=share)
     terms.update(fee_rate=rate, fee_base_vnd=base, fee_base_source=source, fee_floor_vnd=floor, fee_cap_vnd=cap,
                  fee_short_months=short, fee_round_vnd=round_to, fee_max_share=share)

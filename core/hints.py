@@ -34,8 +34,8 @@ HINTS = {
     ),
     "deals": (
         "💰 <b>Hoa hồng</b>\n\n"
-        "Theo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí 30% trên hoa hồng"
-        " thực nhận; giai đoạn thử nghiệm được miễn."
+        "Theo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} một tháng"
+        " tiền nhà; giai đoạn thử nghiệm được miễn."
     ),
     "match": (
         "🤝 <b>Liên môi giới</b>\n\n"
@@ -77,16 +77,15 @@ def should_show_hint(broker_id, hint_key):
     return hint_key not in db.get_seen_hints(broker_id)
 
 
-def _deals_hint_on_rent(text):
-    """FEERENT 5 (A10): switch on = «có phí {rate} một tháng tiền nhà», rate read from the admin page; off = unchanged."""
+def _fee_rate_text():
+    """FEERENT 5 (A10) / FEEONLYRENT 12/12: «có phí {rate} một tháng tiền nhà», rate read from the admin page (the code
+    default when the settings cannot be read)."""
     try:
         from db import broker_terms
-        n = broker_terms.numbers()
+        return broker_terms.numbers()["rate_text"]
     except Exception:
-        return text
-    if not n.get("on_rent"):
-        return text
-    return text.replace("có phí 30% trên hoa hồng thực nhận", "có phí " + n["rate_text"] + " một tháng tiền nhà")
+        from db import settings
+        return f"{settings.REGISTRY['TRUENEST_FEE_RATE'].default * 100:g}".replace(".", ",") + "%"
 
 
 def get_hint_text(hint_key, *, pronoun=None):
@@ -94,10 +93,9 @@ def get_hint_text(hint_key, *, pronoun=None):
     text = HINTS.get(hint_key)
     if not text:
         return None
-    if hint_key == "deals":
-        text = _deals_hint_on_rent(text)
     pn = pronoun or ""
-    return text.format(pn=pn, Pn=pn.capitalize())
+    rate = _fee_rate_text() if "{rate}" in text else ""
+    return text.format(pn=pn, Pn=pn.capitalize(), rate=rate)
 
 
 def mark_seen(broker_id, hint_key):

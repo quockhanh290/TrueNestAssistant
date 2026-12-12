@@ -23,8 +23,10 @@ from .core import connect
 
 DELAY_DAYS = 7
 KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND",
-        "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS", "TRUENEST_FEE_ON_RENT", "TRUENEST_FEE_SHORT_LEASE_MONTHS",
+        "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS", "TRUENEST_FEE_SHORT_LEASE_MONTHS",
         "TRUENEST_FEE_ROUND_VND", "TRUENEST_FEE_MAX_SHARE")
+# FEEONLYRENT 12/12: TRUENEST_FEE_ON_RENT left KEYS with the commission basis. A version saved earlier that still carries
+# it in values_json/changes_json is read without it (apply_due, changes_text and schedule only walk KEYS).
 
 _COLUMNS = (("premium_price", "INTEGER"), ("grace_days", "INTEGER"), ("effective_at", "REAL"),
             ("superseded_at", "REAL"), ("applied_at", "REAL"), ("values_json", "TEXT"), ("changes_json", "TEXT"))
@@ -62,22 +64,9 @@ def _pct(value, lang="vi"):
     return (text if lang == "en" else text.replace(".", ",")) + "%"
 
 
-def _on_rent(on_rent):
-    if on_rent is not None:
-        return bool(on_rent)
-    from . import deal_source
-    return deal_source.fee_basis() == "rent"
-
-
-def change_text(key, old, new, lang="vi", on_rent=None):
+def change_text(key, old, new, lang="vi"):
     """One «mục» of the notice: «gói Premium 299.000 ₫ → 149.000 ₫/tháng». The four labels are Khanh's to approve.
-    FEERENT 5: `on_rent` (default = the live switch) picks «một tháng tiền nhà» over «hoa hồng» for the rate label."""
-    if key == "TRUENEST_FEE_ON_RENT":
-        to_rent = bool(new)
-        if lang == "en":
-            return "fee basis: commission → one month's rent" if to_rent else "fee basis: one month's rent → commission"
-        return ("cách tính phí giới thiệu: theo hoa hồng → theo một tháng tiền nhà" if to_rent
-                else "cách tính phí giới thiệu: theo một tháng tiền nhà → theo hoa hồng")
+    FEERENT 5 / FEEONLYRENT 12/12: the rate label is «một tháng tiền nhà» (the only basis)."""
     if key == "TRUENEST_FEE_SHORT_LEASE_MONTHS":
         if lang == "en":
             return f"half fee for leases under {int(old)} → {int(new)} months"
@@ -94,8 +83,7 @@ def change_text(key, old, new, lang="vi", on_rent=None):
         if key == "PREMIUM_PRICE_VND":
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
         if key == "TRUENEST_FEE_RATE":
-            return (f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of "
-                    + ("one month's rent" if _on_rent(on_rent) else "commission"))
+            return f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of one month's rent"
         if key == "TRUENEST_FEE_FLOOR_VND":
             return f"minimum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
         if key == "TRUENEST_FEE_CAP_VND":
@@ -106,8 +94,7 @@ def change_text(key, old, new, lang="vi", on_rent=None):
     if key == "PREMIUM_PRICE_VND":
         return f"gói Premium {_vnd(old)} → {_vnd(new)}/tháng"
     if key == "TRUENEST_FEE_RATE":
-        return (f"phí giới thiệu khách {_pct(old)} → {_pct(new)} "
-                f"{'một tháng tiền nhà' if _on_rent(on_rent) else 'hoa hồng'}")
+        return f"phí giới thiệu khách {_pct(old)} → {_pct(new)} một tháng tiền nhà"
     if key == "TRUENEST_FEE_FLOOR_VND":
         return f"phí tối thiểu {_vnd(old)} → {_vnd(new)}"
     if key == "TRUENEST_FEE_CAP_VND":
@@ -117,12 +104,10 @@ def change_text(key, old, new, lang="vi", on_rent=None):
     return f"hạn thanh toán phí {int(old)} → {int(new)} ngày"
 
 
-def changes_text(changes, lang="vi", on_rent=None):
-    """The «{thay đổi}» of the notice: the changed items joined with «; » (fixed order of KEYS). The rate label follows
-    the target version's switch: `on_rent`, else the switch change inside `changes`, else the live switch."""
-    if on_rent is None and "TRUENEST_FEE_ON_RENT" in (changes or {}):
-        on_rent = bool(changes["TRUENEST_FEE_ON_RENT"][1])
-    return "; ".join(change_text(k, changes[k][0], changes[k][1], lang, on_rent=on_rent)
+def changes_text(changes, lang="vi"):
+    """The «{thay đổi}» of the notice: the changed items joined with «; » (fixed order of KEYS; a key no longer in KEYS,
+    such as the removed TRUENEST_FEE_ON_RENT of an older version, is left out)."""
+    return "; ".join(change_text(k, changes[k][0], changes[k][1], lang)
                      for k in KEYS if k in (changes or {}))
 
 
@@ -205,7 +190,8 @@ def schedule(changes, actor, source="webapp", path=None, at=None):
             eff = _effective_values(conn, p)
             pend = _decode(_row(conn, "SELECT * FROM fee_terms_versions WHERE superseded_at IS NULL AND "
                                       "effective_at IS NOT NULL AND effective_at > ? ORDER BY rowid DESC LIMIT 1", (at,)))
-            base = dict(pend["values"]) if pend and pend["values"] else dict(eff)
+            base = ({k: v for k, v in pend["values"].items() if k in KEYS} if pend and pend["values"]
+                    else dict(eff))
             for k in KEYS:
                 base.setdefault(k, eff[k])
             target = {**base, **clean}

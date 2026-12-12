@@ -796,8 +796,8 @@
 "Is everything right? If anything's off, just type the fix (e.g. 2BR, price 13M)."
 ],
 [
-"phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày",
-"client introduction fee {n['rate_text']} of the commission; fee period {n['window_days']} days"
+"phí giới thiệu khách {n['rate_text']} một tháng tiền nhà; thời gian tính phí {n['window_days']} ngày",
+"client introduction fee {n['rate_text']} of one month's rent; fee period {n['window_days']} days"
 ],
 [
 "%s người hợp ít nhất một căn của %s — căn hợp nhiều nhất: %s (%s người)",

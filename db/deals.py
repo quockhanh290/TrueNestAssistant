@@ -462,11 +462,8 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
             # DEAL30 D2: a charged deal keeps the rate it was recorded with.
             sets.append("fee_vnd = ?")
             values.append(_deal_fee(dict(old), supplied["commission_vnd"]))
-        if (not is_rent) and "commission_vnd" in changed and old["fee_reason"] == "pilot" and old["source"] == "truenest":
-            # COMMREC 29/11: the admin-only "fee it would have owed" follows the edited commission.
-            from .deal_source import shadow_fee_vnd
-            sets.append("fee_shadow_vnd = ?")
-            values.append(shadow_fee_vnd(supplied["commission_vnd"], path))
+        # FEEONLYRENT 12/12: a trial deal recorded on the old commission basis keeps the admin-only fee_shadow_vnd it
+        # was stored with; the commission no longer computes any fee (COMMREC 29/11 used to follow the edit here).
         cur = conn.execute(
             "UPDATE deals SET " + ", ".join(sets)
             + ", updated_at = ? WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,
