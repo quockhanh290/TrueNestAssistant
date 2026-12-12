@@ -237,6 +237,17 @@ def post_stock_ask(tg_id, request_id, body, now=None):
     return renter_stock.ask(row, body.get("keys"), now, body.get("seen_prices"))
 
 
+def post_stock_skip(tg_id, request_id, body, now=None):
+    """RENTERFIX 12/12: «Bỏ căn này» on the price-changed question in the app; the bot stops asking it."""
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    if not row:
+        return {"error": "not_found"}, 404
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "invalid"}, 400
+    return renter_stock.skip_changed(row, body.get("key"), body.get("price_vnd"), now)
+
+
 def get_schedule(tg_id, request_id, now=None, username=None, photo_token=None, home=None):
     result = renter_schedule.schedule_page(
         tg_id, request_id, _now() if now is None else now, username=username,

@@ -566,6 +566,8 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
             "/api/renter/offers/{request}/shortlist", "/api/renter/offers/{request}/more",
             "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",
+            # RENTERFIX 12/12: owner checked in api_renter.post_stock_skip (renter_rules.owned_request), stranger -> 404
+            "/api/renter/stock/{request}/skip",
             "/api/renter/schedule/{request}", "/api/renter/booked/{request}", "/api/renter/contacts/{request}",
             "/api/renter/debrief/{request}", "/api/renter/kept/{request}",
             # B8 gate-1: broker_review.record_stars checks request owner + viewing of that request, stranger -> 404
