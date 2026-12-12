@@ -824,11 +824,14 @@ def test_truenest_owns_miniapp_copy_khanh_07_12():
     idx = (out / "index.html").read_text(encoding="utf-8")
     hd = (out / "TrueNest-hoi-dap.html").read_text(encoding="utf-8")
     bot = '<i class="bot-i" aria-hidden="true"></i>'
-    assert (bot + "Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với "
-            "TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn "
+    # Khanh 12/12 (huong A, popup): idx.002 mo bang TrueNest la nen tang, Daisy cho MG + Ember cho nguoi thue; idx.202 la dong nhan tren tieu de
+    assert ("TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý: Daisy cho môi giới và Ember cho người đi thuê "
+            "(Ember sắp ra mắt). " + bot + "Daisy là trợ lý AI trên Telegram giúp công việc của bạn chuyên nghiệp hơn "
             "mỗi ngày.</") in idx
-    assert (bot + "Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a "
-            "smart rental portfolio management system, Daisy makes your work more professional every day.</") in idx
+    assert ("TrueNest is a rental platform in Da Nang with two assistants: Daisy for rental agents and Ember for renters "
+            "(Ember is coming soon). " + bot + "Daisy is an AI assistant on Telegram that makes your work more professional "
+            "every day.</") in idx
+    assert "TrueNest · nền tảng cho thuê nhà tại Đà Nẵng" in idx and "TrueNest · a rental platform in Da Nang" in idx
     assert "Sắp xếp tin đăng, khớp nhu cầu khách thuê" not in idx
     assert "Bạn chỉ cần Telegram. Mini app TrueNest mở ngay trong Telegram, không cần cài thêm ứng dụng nào." in hd
     assert "Just Telegram. The TrueNest mini app opens inside Telegram; nothing else to install." in hd

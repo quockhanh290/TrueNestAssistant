@@ -4,8 +4,8 @@
     "en": "<span class=\"pg-nw\">You close the deals.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy does <span class=\"pg-nw\">the rest.</span>"
   },
   "idx.002": {
-    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a smart rental portfolio management system, Daisy makes your work more professional every day."
+    "vi": "TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý: Daisy cho môi giới và Ember cho người đi thuê (Ember sắp ra mắt). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
+    "en": "TrueNest is a rental platform in Da Nang with two assistants: Daisy for rental agents and Ember for renters (Ember is coming soon). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram that makes your work more professional every day."
   },
   "idx.003": {
     "en": "<b>The agent app now speaks English.</b> Switch it in Settings › Language. The screens and chats on this page are shown in English."
@@ -1603,5 +1603,9 @@
   "idx.201": {
     "vi": "Dữ liệu thị trường",
     "en": "Market data"
+  },
+  "idx.202": {
+    "vi": "TrueNest · nền tảng cho thuê nhà tại Đà Nẵng",
+    "en": "TrueNest · a rental platform in Da Nang"
   }
 }
