@@ -151,3 +151,4 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Khanh 12/12: nghiêng máy nhiều hơn (rotateY -18°, rotateX 10°, xoay -3°, thu .92).
 - Khanh 12/12: khối tin nổi nghiêng cùng góc với máy (chung biến --tilt), đẩy về phía người xem translateZ(70px).
 - Khanh 12/12: máy nghiêng sẵn suốt demo (không chỉ lúc nổi). Mỗi tin mới tới thì bật ra khỏi máy, đọc ~1,5 giây rồi tự vào lại màn hình; tới khối có nút cần chạm thì nổi và chờ bấm. Tin dài (thẻ căn) bật ra một lượt rồi về, sau đó chỉ hàng nút nổi.
+- Khanh 12/12: tin nổi nằm trong khung máy (preserve-3d), nên nghiêng đúng cùng góc với máy, chỉ nhấc lên theo trục Z. Màn mini app (trang căn tiếng Anh, đặt lịch) dựng dần: ảnh cắt theo từng khối (BANDS trong build_dg.py), mỗi khối từ trên cao hạ xuống mặt máy, cách nhau 0,19 giây; xong mới nổi vùng cần bấm.

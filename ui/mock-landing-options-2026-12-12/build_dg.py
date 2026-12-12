@@ -677,7 +677,7 @@ H_CSS = """
 .tm.typing i:nth-child(2){animation-delay:.15s}.tm.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .try{position:relative}
-.try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
 .try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}
 .try.tilt .dev{transform:perspective(1000px) var(--tilt) scale(.92)}
 .try .dev .sc{transition:filter .5s ease}
@@ -686,8 +686,12 @@ H_CSS = """
 .try.dim .tgw [data-next]{animation-play-state:running!important}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
 .pop{position:absolute;z-index:8;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
-  transition:transform .65s cubic-bezier(.2,1.3,.35,1),opacity .25s ease;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
-.pop.on{opacity:1;pointer-events:auto}
+  transition:transform .6s cubic-bezier(.3,.7,.3,1),opacity .2s ease .42s;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
+.pop.on{opacity:1;pointer-events:auto;transition:transform .65s cubic-bezier(.2,1.3,.35,1),opacity .2s ease}
+/* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
+.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .7s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k)*190ms)}
+@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px);box-shadow:var(--shadow-lg)}60%{opacity:1}to{opacity:1;transform:none;box-shadow:0 0 0 transparent}}
+.try .dev .zw>img.bld{opacity:0}
 .pop [data-next],.pop .tap,.pop .pim,.pop a{cursor:pointer}
 .pop>.tm,.pop>.kb,.pop>.kr{width:100%;max-width:none;align-self:stretch;margin:0;box-shadow:var(--shadow-lg)}
 .pop .tm .ph img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
@@ -790,6 +794,11 @@ def tg_chat(msgs, hot, seen=()):
     return '<div class="tgc"><div class="tgh"><i></i><div>Daisy<small>bot</small></div></div><div class="tgs">%s</div></div>' % "".join(out)
 
 
+# ranh giới các khối trong ảnh màn mini app (tỉ lệ chiều cao), để dựng dần từng khối
+BANDS = {"app/h-en.webp": "0,.093,.136,.477,.58,.694,.789,.927,1",
+         "app/h-book.webp": "0,.089,.139,.255,.474,.61,.785,.835,1"}
+
+
 def h_try():
     shots, hots = [], []
     seen = set()
@@ -802,7 +811,7 @@ def h_try():
             shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev), hint))
         else:
             img, rect = scr
-            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s">' % (on.strip(), i, img, E(cap)))
+            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bands="%s">' % (on.strip(), i, img, E(cap), BANDS.get(img, "")))
             hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau" style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
                         % (i, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
@@ -832,34 +841,39 @@ H_JS = """
      shots=zw.querySelectorAll(':scope>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
      n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
- var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');t.appendChild(pop);
+ var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
  pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function T0(){return 'perspective(1000px) '+getComputedStyle(t).getPropertyValue('--tilt')+' scale(.92)'}
- function unlift(){t.classList.remove('dim');pop.classList.remove('on');pop.style.transform=T0()}
+ function unlift(){t.classList.remove('dim');pop.classList.remove('on');pop.style.transform='none'}
+ function loc(e){var x=0,y=0;while(e&&e!==dev){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x:x,y:y}}
  // nhấc tin ra khỏi máy: chép vào lớp nổi đặt trùng chỗ cũ (cùng góc nghiêng), rồi đẩy về phía người xem và phóng to
+ // nhấc tin ra khỏi máy: lớp nổi nằm trong khung máy (cùng mặt phẳng nghiêng), đặt trùng chỗ cũ rồi đẩy lên phía người xem
  function lift(els,extra,maxS,geo){if(reduce)return;
-   var T=t.getBoundingClientRect(),D=dev.getBoundingClientRect();
-   if(!geo){var l=1e9,r=-1e9,bl=1e9,bt=1e9,br=-1e9,bb=-1e9;
-     els.forEach(function(e){var o=e.offsetParent===e.parentNode.offsetParent?0:e.parentNode.offsetLeft;l=Math.min(l,o+e.offsetLeft);r=Math.max(r,o+e.offsetLeft+e.offsetWidth);
-       var b=e.getBoundingClientRect();bl=Math.min(bl,b.left);bt=Math.min(bt,b.top);br=Math.max(br,b.right);bb=Math.max(bb,b.bottom)});
-     geo={w:r-l,cx:(bl+br)/2,cy:(bt+bb)/2};}
+   if(!geo){var l=1e9,r=-1e9,tp=1e9;
+     els.forEach(function(e){var o=loc(e);l=Math.min(l,o.x);r=Math.max(r,o.x+e.offsetWidth);tp=Math.min(tp,o.y)});geo={x:l,y:tp,w:r-l};}
    pop.innerHTML='';
    els.forEach(function(e){var c=geo.raw?e:e.cloneNode(true);c.classList.remove('nw','in');c.removeAttribute('tabindex');pop.appendChild(c)});
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
-   pop.style.transition='none';pop.style.width=geo.w+'px';
-   var h=pop.offsetHeight;pop.style.left=(geo.cx-T.left-geo.w/2)+'px';pop.style.top=(geo.cy-T.top-h/2)+'px';pop.style.transform=T0();
-   void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,T.width*.94/geo.w,D.height*.8/h),cy=geo.cy-T.top,
-       lo=D.top-T.top+h*S/2-12,hi=D.bottom-T.top-h*S/2+12,c2=lo>hi?(D.top+D.height/2-T.top):Math.max(lo,Math.min(hi,cy)),
-       tx=(D.left+D.width/2)-geo.cx,ty=c2-cy-8;
+   pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
+   var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
+   var S=Math.min(maxS,DW*1.4/geo.w,DH*.82/h),cy=geo.y+h/2,lo=h*S/2-10,hi=DH-h*S/2+10,
+       c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
    pop.classList.add('on');t.classList.add('dim');
-   pop.style.transform='translate('+tx+'px,'+ty+'px) perspective(1000px) '+getComputedStyle(t).getPropertyValue('--tilt')+' translateZ(70px) scale('+S+')';}
+   pop.style.transform='translate3d('+tx+'px,'+ty+'px,90px) scale('+S+')';}
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
-     p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),b=h.getBoundingClientRect();
+     p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),o=loc(h);
    el.className='pim';el.style.width=w+'px';el.style.height=(h.offsetHeight+2*p)+'px';
    el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+sc.offsetWidth+'px;height:'+sc.offsetHeight+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
-   lift([el],null,maxS,{raw:1,w:w,cx:b.left+b.width/2,cy:b.top+b.height/2});}
+   lift([el],null,maxS,{raw:1,w:w,x:o.x-p,y:o.y-p});}
+ // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
+ async function build(img,k){var bs=(img.dataset.bands||'').split(',').map(Number);if(reduce||bs.length<2)return true;
+   var o=loc(sc),W=sc.offsetWidth,H=sc.offsetHeight,src=img.getAttribute('src'),R=getComputedStyle(sc).borderTopLeftRadius,made=[];
+   img.classList.add('bld');
+   for(var j=0;j<bs.length-1;j++){var d=document.createElement('div'),y0=bs[j]*H,y1=bs[j+1]*H;d.className='sl';
+     d.style.cssText='left:'+o.x+'px;top:'+(o.y+y0)+'px;width:'+W+'px;height:'+(y1-y0+.5)+'px;background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:0 '+(-y0)+'px;--k:'+j+
+       (j===0?';border-radius:'+R+' '+R+' 0 0':'')+(j===bs.length-2?';border-radius:0 0 '+R+' '+R:'');
+     dev.appendChild(d);made.push(d);}
+   var ok=await wait(190*(bs.length-1)+750,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
  // khối nổi cuối: tin ngắn thì nhấc cùng bàn phím; tin dài (thẻ căn, báo đặt lịch) để lại; hàng 3 nút thì chỉ nhấc hàng đó
  function tgGroup(tg){if(!tg)return[];var kb=tg.closest('.kb'),pm=kb&&kb.previousElementSibling,kr=tg.closest('.kr'),
      grp=[kb?(kr.children.length<3?kb:kr):tg.closest('.tm')];
@@ -882,7 +896,7 @@ H_JS = """
      if(!await wait(200,k))return;
      if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.15)}
      else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.4:1.22);}
-   } else {if(!await wait(500,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.7)}
+   } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.7)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:1700,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
@@ -893,7 +907,7 @@ H_JS = """
  function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
    if(pop.classList.contains('on')){var pt=pop.querySelector('[data-next],.tap,.pim');if(pt){pt.classList.add('prs')}d=260}
    else ripple(el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?null:s.querySelector('[data-next]')));
-   setTimeout(function(){if(k!==tok)return;unlift();setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:380)},reduce?0:d);}
+   setTimeout(function(){if(k!==tok)return;unlift();setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:620)},reduce?0:d);}
  hots.forEach(function(h){h.addEventListener('click',function(){auto=false;tap(h)})});
  t.querySelectorAll('.zw [data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();auto=false;tap(c0.matches('.tgw')?null:c0)});
    c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();auto=false;tap(c0)}})});
