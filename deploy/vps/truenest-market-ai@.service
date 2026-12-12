@@ -1,0 +1,21 @@
+[Unit]
+Description=TrueNest AI doc lai tin cho ban tin thi truong (%i)
+OnFailure=truenest-alert@%n.service
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+Environment=MARKET_AI_ENABLED=1
+# Dem dau doc bu ton 35 ngay toi tran 1 USD (~700 lo) co the > 1 gio; tien do ghi theo tung lo nen bi cat cung khong mat.
+ExecStart=/bin/sh -c '/opt/truenest/venv/bin/python -m db.market.ai_reader --snapshot-dir /root/backup-staging --out /var/lib/truenest/%i/market/market_ai.db; rc=$$?; if [ $$rc -eq 3 ] && [ $$(TZ=Asia/Ho_Chi_Minh date +%%H) -lt 6 ]; then exit 0; fi; exit $$rc'
+ReadWritePaths=/var/lib/truenest/%i
+ProtectSystem=strict
+ProtectHome=read-only
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=400M
+TimeoutStartSec=7200

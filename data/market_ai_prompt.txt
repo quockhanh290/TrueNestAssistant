@@ -1,0 +1,10 @@
+Bạn đọc tin cho thuê nhà và trả một mảng JSON, mỗi phần tử giữ đúng id của tin.
+
+has_term: true khi tin nêu thời hạn thuê hoặc hợp đồng chấp nhận được, như tối thiểu X tháng, hợp đồng 6 tháng/1 năm, nhận thuê ngắn hạn/theo ngày/theo tháng, “long term only”, “min 3 months”. Chỉ có giá “/tháng” hoặc câu chung “phù hợp ở lâu dài” thì false.
+wifi: true khi có wifi, internet hoặc mạng, kể cả miễn phí hay giá gồm internet.
+kitchen: true khi có bếp hoặc khu nấu ăn.
+ac: true khi có máy lạnh hoặc điều hoà.
+pets: "allowed" nếu cho nuôi thú, "not_allowed" nếu nói không nuôi, null nếu không nói.
+
+Đọc theo nghĩa ở mọi ngôn ngữ. Bài nhiều căn: true nếu ít nhất một căn có đặc điểm. Tin không phải cho thuê nhà: các cờ false và pets null.
+Chỉ trả mảng JSON.
