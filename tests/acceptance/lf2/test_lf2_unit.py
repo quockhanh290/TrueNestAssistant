@@ -32,7 +32,7 @@ def _unit():
 
 def test_unit_limits_from_lf1():
     svc = _unit()["Service"]
-    assert svc["MemoryMax"] == ["600M"]
+    assert svc["MemoryMax"] == ["550M"]          # 798d614b (TUNNELWATCH vong 3): embed High 450M, Max 550M
     assert svc["CPUQuota"] == ["100%"]
     assert svc["Nice"] == ["10"]
     assert svc["Slice"] == ["truenest-%i.slice"]          # child of truenest.slice (truenest.slice:1-3)

@@ -679,3 +679,30 @@ def test_shots(world, scheme):
         _shot(page, "l4-b-het-phien-%s.png" % tag)
     finally:
         page._ctx.close()
+
+
+# ------------------------------------------------------------------------------------------------ REPORTTAB 12/12
+def test_reporttab_failed_range_tap_can_be_retried(world):
+    """A network error while switching the 7/30/all tab must not mark that tab as chosen: tapping it again reloads."""
+    seen = []
+    page = open_page(world, report_path(world), lambda r: premium(range=r), wait="[data-lr-tile]", requests=seen)
+    state = {"failed": 0}
+
+    def flaky(route):
+        if "range=7d" in route.request.url and not state["failed"]:
+            state["failed"] = 1
+            return route.fulfill(status=500, content_type="application/json", body="{}")
+        return route.fallback()
+
+    try:
+        page.route(re.compile(r"/api/listing/[^/?]+/report"), flaky)
+        page.click("[data-lr-range='7d']")
+        page.wait_for_timeout(700)
+        assert state["failed"] == 1
+        assert page.locator("[data-lr-range][aria-selected=true]").text_content().strip() == "30 ngày"   # shown data is still 30d
+        n7 = sum(1 for u in seen if "range=7d" in u)
+        page.click("[data-lr-range='7d']")
+        page.wait_for_function("document.querySelector('[data-lr-range][aria-selected=true]').textContent.trim() === '7 ngày'", timeout=8000)
+        assert sum(1 for u in seen if "range=7d" in u) > n7
+    finally:
+        page._ctx.close()
