@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi" data-palette="clm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrueNest · Phương án B · Hai phía, một hành trình</title>
+<link rel="icon" href="../shared/logo.svg">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<script src="../shared/icons.js"></script>
+<style>
+body[data-mode="mg"] [data-for="kh"],body[data-mode="kh"] [data-for="mg"]{display:none!important}
+.hero{background:var(--hero-bg);color:var(--hero-fg);padding:40px 0 28px}
+.hero h1{font-size:36px;line-height:1.1}
+.hero h1 i{font-style:normal;color:var(--night-signal)}
+.hero .lead{color:var(--hero-mute);margin-top:14px;max-width:620px}
+.doors{display:grid;gap:12px;margin-top:28px}
+.door{position:relative;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;min-height:180px;padding:18px;border-radius:24px;background:var(--night-surface);color:var(--night-ink);text-decoration:none;overflow:hidden;box-shadow:inset 0 0 0 1px var(--night-line)}
+.door .who{font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--night-ink-2)}
+.door h2{font-size:24px;margin-top:8px}
+.door p{font-size:14px;color:var(--night-ink-2);margin-top:6px;max-width:220px}
+.door .go{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-weight:600;color:var(--night-signal)}
+.door .go .ic{width:18px;height:18px}
+.door .phone{--pw:120px;margin-bottom:-90px;box-shadow:none}
+@media (min-width:744px){.hero{padding:80px 0 56px}.hero h1{font-size:58px;max-width:900px}.doors{grid-template-columns:1fr 1fr}.door{min-height:260px;padding:28px}.door h2{font-size:30px}.door .phone{--pw:160px;margin-bottom:-120px}}
+/* thanh chọn vai, ghim */
+.mode{position:sticky;top:56px;z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
+.mode .wrap{display:flex;align-items:center;gap:10px;height:60px}
+.seg{display:grid;grid-template-columns:1fr 1fr;flex:1;max-width:420px;padding:4px;border-radius:999px;background:var(--surface-2);user-select:none}
+.seg button{border:0;background:transparent;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2);height:40px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button .ic{width:18px;height:18px}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+/* cầu nối hai làn */
+.relay{margin-top:32px;display:grid;gap:0}
+.lanehd{display:none}
+.node{display:grid;gap:10px;position:relative;padding:20px 0;border-top:1px solid var(--line)}
+.node .k{display:flex;align-items:center;gap:10px}
+.node .k .n{font:700 28px/1 'Space Grotesk',sans-serif;color:var(--signal)}
+.node .k h3{font-size:19px}
+.side{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px;border-radius:18px;background:var(--surface)}
+.side .lb{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
+.side p{font-size:14px;color:var(--ink-2)}
+.side .thumb{width:88px;height:128px;border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.side .thumb img{width:100%}
+.side.kh .lb{color:var(--acc-teal)}.side.mg .lb{color:var(--signal)}
+body[data-mode="mg"] .side.mg,body[data-mode="kh"] .side.kh{box-shadow:inset 0 0 0 2px var(--signal)}
+@media (min-width:900px){
+  .lanehd{display:grid;grid-template-columns:200px 1fr 1fr;gap:20px;padding-bottom:12px}
+  .lanehd span{font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+  .node{grid-template-columns:200px 1fr 1fr;gap:20px;align-items:stretch}
+  .node .k{flex-direction:column;align-items:flex-start}
+  .side .thumb{width:96px;height:140px}
+}
+/* vấn đề -> cách giải */
+.vs{margin-top:28px;border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.vs .row{display:grid;gap:0;border-top:1px solid var(--line)}
+.vs .row:first-child{border-top:0}
+.vs .b,.vs .a{padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.vs .b{background:var(--surface-2);color:var(--ink-2)}
+.vs .a{background:var(--surface)}
+.vs .b .ic{color:var(--ink-3)}.vs .a .ic{color:var(--open)}
+.vs .a b{display:block}
+.vs .a span{color:var(--ink-2)}
+.vs .hd{display:none}
+@media (min-width:744px){.vs .row{grid-template-columns:1fr 1.3fr}.vs .hd{display:grid;grid-template-columns:1fr 1.3fr}.vs .hd div{padding:12px 18px;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);background:var(--bg)}}
+/* lưới tính năng */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}
+.tile{padding:14px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:8px;align-content:start}
+.tile h3{font-size:15px;line-height:1.3}
+.tile p{font-size:13px;color:var(--ink-2);line-height:1.45}
+.tile.big{grid-column:span 2;grid-template-columns:1fr auto;align-items:end;gap:14px;overflow:hidden;padding-bottom:0}
+.tile.big .phone{--pw:130px;margin-bottom:-60px;box-shadow:var(--shadow)}
+.tile.big .tx{padding-bottom:16px}
+@media (min-width:744px){.tiles{grid-template-columns:repeat(4,1fr)}.tile.big .phone{--pw:150px}}
+.shots{display:flex;gap:14px;overflow-x:auto;padding:24px 20px 10px;margin:0 -20px;scroll-snap-type:x mandatory}
+.shots .phone{--pw:180px;scroll-snap-align:start;box-shadow:var(--shadow)}
+.endb{background:var(--hero-bg);color:var(--hero-fg)}
+.endb p{color:var(--hero-mute);margin-top:10px}
+.endb .btn{margin-top:22px}
+.endb .btn-s{background:var(--night-signal);color:var(--night-on-signal)}
+</style>
+</head>
+<body data-mode="mg">
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a><span class="sp"></span>
+  <a class="btn btn-p btn-sm" href="#" data-for="mg">Chat với Daisy</a>
+  <span class="tag soon" data-for="kh" style="color:var(--signal)">Ember sắp mở</span>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <p class="eyebrow" style="color:var(--hero-mute)">TrueNest · Cho thuê nhà tại Đà Nẵng</p>
+  <h1 style="margin-top:10px">Một hệ thống nối hai phía: <i>môi giới làm việc gọn hơn</i>, người thuê tìm nhà nhẹ hơn.</h1>
+  <p class="lead">Daisy lo vận hành cho môi giới. Ember lo hành trình tìm nhà cho người thuê. Hai trợ lý cùng chạy trên Telegram và nói chuyện với nhau, để không ai phải nhắn lại từ đầu.</p>
+  <div class="doors">
+    <a class="door" href="#vai" data-go="mg"><div><p class="who">Tôi là môi giới</p><h2>Daisy</h2><p>Nhận tin, khớp khách, gửi căn, giữ lịch xem.</p><span class="go">Xem Daisy làm gì<svg class="ic"><use href="#i-arrow"/></svg></span></div><div class="phone"><div class="scr"><img src="../shared/img/hub.webp" alt=""></div></div></a>
+    <a class="door" href="#vai" data-go="kh"><div><p class="who">Tôi đang tìm nhà</p><h2>Ember</h2><p>Nói nhu cầu một lần, so sánh, đặt lịch xem.</p><span class="go">Xem Ember làm gì<svg class="ic"><use href="#i-arrow"/></svg></span></div><div class="phone"><div class="scr"><img src="../shared/img/r-offers.webp" alt=""></div></div></a>
+  </div>
+</div></section>
+
+<div class="mode" id="vai"><div class="wrap">
+  <div class="seg" role="group" aria-label="Chọn vai">
+    <button type="button" data-set="mg" aria-pressed="true"><svg class="ic"><use href="#i-users"/></svg>Môi giới</button>
+    <button type="button" data-set="kh" aria-pressed="false"><svg class="ic"><use href="#i-home"/></svg>Người thuê</button>
+  </div>
+</div></div>
+
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">Một căn nhà đi qua TrueNest</p>
+  <h2 class="h2" style="margin-top:8px;max-width:800px">Mỗi bước, hai phía cùng thấy một thông tin. Không nhắn lại, không lạc mất.</h2>
+  <p class="lead" style="margin-top:12px" data-for="mg">Làn được tô viền là phần việc của bạn.</p>
+  <p class="lead" style="margin-top:12px" data-for="kh">Làn được tô viền là phần của bạn.</p>
+  <div class="relay">
+    <div class="lanehd"><span></span><span>Người thuê · Ember</span><span>Môi giới · Daisy</span></div>
+    <div class="node"><div class="k"><span class="n">1</span><h3>Nhu cầu</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-request.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Viết nhu cầu bằng 1 trong 5 ngôn ngữ, ghim bản đồ nơi muốn ở. Ember tổng hợp để bạn xác nhận.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/match.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Nhận yêu cầu hợp với danh mục, chưa kèm liên hệ khách. Daisy chọn sẵn các căn khớp nhất.</p></div></div></div>
+    <div class="node"><div class="k"><span class="n">2</span><h3>Đề xuất</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-compare.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Nhận căn từ nhiều môi giới trong một chỗ, so giá, diện tích, mức khớp.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/review.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Gửi tối đa 5 căn trong một trang, đúng ngôn ngữ của khách, xem lại trước khi gửi.</p></div></div></div>
+    <div class="node"><div class="k"><span class="n">3</span><h3>Đặt lịch</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-book.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Gom căn muốn xem, chọn một ngày và một buổi cho cả danh sách.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/pending.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Lịch vào tab Chờ chốt, chạm để xác nhận giờ cụ thể hoặc đổi giờ.</p></div></div></div>
+    <div class="node"><div class="k"><span class="n">4</span><h3>Đi xem</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-booked.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Ember báo khi lịch được xác nhận. Số điện thoại chỉ tới môi giới lúc này.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/viewings.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Lịch xem gom theo ngày, Daisy nhắc trước giờ xem.</p></div></div></div>
+    <div class="node"><div class="k"><span class="n">5</span><h3>Sau buổi xem</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-debrief.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Ghi ưng hay không cho từng căn, có sẵn câu nên hỏi chủ nhà.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/outcome.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Ghi Chốt, Sắp chốt, Cân nhắc hay Loại; Daisy nhắc theo dõi khách.</p></div></div></div>
+    <div class="node"><div class="k"><span class="n">6</span><h3>Chốt</h3></div>
+      <div class="side kh"><div class="thumb"><img src="../shared/img/r-kept.webp" alt=""></div><div><p class="lb">Người thuê</p><p>Giữ lại các căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm.</p></div></div>
+      <div class="side mg"><div class="thumb"><img src="../shared/img/dash.webp" alt=""></div><div><p class="lb">Môi giới</p><p>Ghi giao dịch, hoa hồng; Dashboard theo 7 và 30 ngày.</p></div></div></div>
+  </div>
+</div></section>
+
+<!-- ===== MÔI GIỚI ===== -->
+<section class="sec" data-for="mg" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Việc tay mỗi ngày, giờ Daisy làm</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Chuyên nghiệp hơn trong mắt khách, nhẹ hơn cho chính bạn.</h2>
+  <div class="vs">
+    <div class="hd"><div>Hôm nay bạn đang làm</div><div>Với Daisy</div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Chép tay tin chủ nhà gửi qua Zalo, ảnh lẫn trong album.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Chuyển tiếp là thành tin</b><span>Daisy đọc giá, vị trí, ảnh từ Telegram, Zalo, WhatsApp; báo nếu căn đã có.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Nhớ trong đầu khách nào cần căn gì.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Hồ sơ khách, tự khớp căn</b><span>Có căn mới hợp, Daisy báo ngay khách nào đang chờ.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Dịch tin cho khách nước ngoài, gửi lẻ từng ảnh.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Một trang, 5 ngôn ngữ</b><span>Ảnh, thông số, so sánh, bản đồ, nút đặt lịch; kèm tên và Zalo của bạn.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Nhắn qua lại cả buổi để chốt một khung giờ xem.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Khách tự chọn buổi</b><span>Bạn xác nhận một chạm; Daisy nhắc trước giờ.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Khách hỏi căn đã cho thuê từ lâu.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Danh mục luôn tươi</b><span>Nhắc xác nhận căn còn trống; tin quá hạn tạm ẩn khỏi gợi ý.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Không có căn hợp là mất khách.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Liên môi giới</b><span>Nhờ môi giới khác đề xuất, liên hệ khách vẫn giữ kín.</span></div></div></div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile big"><div class="tx"><span class="chipic t-orange"><svg class="ic"><use href="#i-sun"/></svg></span><h3 style="margin-top:8px">Hôm nay</h3><p>Bản tin việc mỗi sáng, tối đa 3 ô việc trên trang chính.</p></div><div class="phone"><div class="scr"><img src="../shared/img/hub.webp" alt=""></div></div></div>
+    <div class="tile big"><div class="tx"><span class="chipic t-blue"><svg class="ic"><use href="#i-chart"/></svg></span><h3 style="margin-top:8px">Dashboard</h3><p>Căn, khách, lịch xem, hoa hồng, lượt khách mở link.</p></div><div class="phone"><div class="scr"><img src="../shared/img/dash.webp" alt=""></div></div></div>
+    <div class="tile"><span class="chipic t-blue"><svg class="ic"><use href="#i-star"/></svg></span><h3>Chấm điểm tin</h3><p>Điểm trên 100, gợi ý trường thiếu.</p></div>
+    <div class="tile"><span class="chipic t-purple"><svg class="ic"><use href="#i-at"/></svg></span><h3>@Daisy trong chat</h3><p>Gõ «2pn son tra en» là gửi được căn.</p></div>
+    <div class="tile"><span class="chipic t-teal"><svg class="ic"><use href="#i-group"/></svg></span><h3>Daisy trong nhóm</h3><p>Tin đăng nhóm tự về danh mục người đăng.</p></div>
+    <div class="tile"><span class="chipic t-red"><svg class="ic"><use href="#i-home"/></svg></span><h3>Trang mang tên bạn</h3><p>Danh sách và bản đồ căn của bạn. <span class="tag prem">Premium</span></p></div>
+    <div class="tile"><span class="chipic t-green"><svg class="ic"><use href="#i-eye"/></svg></span><h3>Hiệu quả trang</h3><p>Căn nào được xem, khách đến từ đâu.</p></div>
+    <div class="tile"><span class="chipic t-orange"><svg class="ic"><use href="#i-tpl"/></svg></span><h3>Mẫu tin nhắn <span class="tag prem">Premium</span></h3><p>Mẫu chào, mẫu nhắc xem nhà, mẫu riêng.</p></div>
+    <div class="tile"><span class="chipic t-purple"><svg class="ic"><use href="#i-trend"/></svg></span><h3>Dữ liệu thị trường <span class="tag prem">Premium</span></h3><p>Giá thuê theo quận và loại hình.</p></div>
+    <div class="tile"><span class="chipic t-blue"><svg class="ic"><use href="#i-coin"/></svg></span><h3>Giao dịch, hoa hồng</h3><p>Ghi điều khoản thuê, theo dõi hoa hồng.</p></div>
+  </div>
+
+  <h2 class="h2" style="margin:72px 0 24px">Miễn phí trọn đời. Premium khi cần nhiều hơn.</h2>
+  <div class="plans">
+    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý nguồn nhà và khách hằng ngày.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Không giới hạn số tin quản lý; tối đa 500 ảnh mỗi ngày, 5 căn mỗi lần gửi</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Thêm căn bằng chuyển tiếp hoặc dán bài từ Telegram, Zalo, WhatsApp</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Phát hiện căn trùng, chấm điểm tin, nhắc tin cũ</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Hồ sơ khách và gợi ý căn hợp với từng khách</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang giới thiệu căn theo ngôn ngữ của khách, có so sánh, bản đồ, đặt lịch</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lịch xem, nhắc trước giờ, ghi giao dịch và hoa hồng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Nhận khách tìm thuê qua hệ thống TrueNest*</li>
+      </ul></div>
+    <div class="plan hl"><h3>Premium <span class="tag prem">Thử 14 ngày</span></h3><p class="pr num">149.000 đ</p><p class="muted">mỗi 30 ngày, trả trước, không tự gia hạn.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Toàn bộ gói Miễn phí, và:</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách từ hệ thống TrueNest</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn tin thêm tiếng Trung, Hàn, Nga; mẫu tin nhắn</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Tìm kiếm bằng ngôn ngữ tự nhiên</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Dashboard thống kê và dữ liệu thị trường</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>30 tin mới mỗi giờ; đăng yêu cầu liên môi giới không giới hạn</li>
+      </ul></div>
+  </div>
+  <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ với khách do TrueNest giới thiệu và chốt hợp đồng trong 90 ngày. Số và câu này đọc từ máy chủ như landing hiện tại.</p>
+</div></section>
+
+<!-- ===== NGƯỜI THUÊ ===== -->
+<section class="sec" data-for="kh" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Tìm nhà hôm nay mệt ở đâu</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Những chuyện quen thuộc khi thuê nhà, Ember gỡ từng chuyện.</h2>
+  <div class="vs">
+    <div class="hd"><div>Tìm nhà kiểu cũ</div><div>Với Ember</div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Kể lại nhu cầu cho từng môi giới.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Nói một lần</b><span>Ember gửi nhu cầu tới những môi giới có căn hợp.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Ảnh đẹp, tới nơi thì căn đã cho thuê.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Căn được xác nhận còn trống</b><span>Tin quá hạn xác nhận tạm ẩn khỏi đề xuất.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Để lại số là bị gọi liên tục.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Số chỉ đi khi bạn đặt lịch</b><span>Xem được ai đã nhận số; xoá hồ sơ một chạm.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Căn rải rác trong chat, khó so.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Một bảng so sánh</b><span>Giá, diện tích, cọc, nội thất, mức khớp đặt cạnh nhau.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Không nói được tiếng Việt.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>5 ngôn ngữ</b><span>Việt, Anh, Nga, Trung, Hàn, cả khi chat lẫn trang căn.</span></div></div></div>
+    <div class="row"><div class="b"><svg class="ic"><use href="#i-x"/></svg>Xem xong quên căn nào ra sao.</div><div class="a"><svg class="ic"><use href="#i-check"/></svg><div><b>Ghi cảm nhận, giữ căn đã ưng</b><span>Kèm vài câu nên hỏi chủ nhà trước khi cọc.</span></div></div></div>
+  </div>
+  <div class="shots">
+    <div class="phone"><div class="scr"><img src="../shared/img/r-request.webp" alt=""></div></div>
+    <div class="phone"><div class="scr"><img src="../shared/img/r-offers.webp" alt=""></div></div>
+    <div class="phone"><div class="scr"><img src="../shared/img/r-home.webp" alt=""></div></div>
+    <div class="phone"><div class="scr"><img src="../shared/img/r-sched.webp" alt=""></div></div>
+    <div class="phone"><div class="scr"><img src="../shared/img/r-debrief.webp" alt=""></div></div>
+    <div class="phone"><div class="scr"><img src="../shared/img/r-me.webp" alt=""></div></div>
+  </div>
+  <div class="faq" style="max-width:760px;margin-top:48px">
+    <details open><summary>Người thuê có mất phí không?</summary><p>Không. TrueNest miễn phí cho người đi thuê.</p></details>
+    <details><summary>Khi nào môi giới có số điện thoại của tôi?</summary><p>Khi môi giới xác nhận giờ xem bạn đã đặt.</p></details>
+    <details><summary>Khi nào tôi dùng được Ember?</summary><p>Ember chưa mở cho người thuê; bạn vẫn xem được căn qua trang do môi giới dùng TrueNest gửi.</p></details>
+  </div>
+</div></section>
+
+<section class="sec endb"><div class="wrap">
+  <div data-for="mg"><h2 class="h2">Dành thời gian cho việc chốt khách.</h2><p>Hiện dành cho môi giới được mời tham gia thử nghiệm.</p><a class="btn btn-s" href="#"><svg class="ic"><use href="#i-send"/></svg>Chat với Daisy trên Telegram</a></div>
+  <div data-for="kh"><h2 class="h2">Tìm nhà nhẹ nhàng hơn, sắp có.</h2><p>Ember sẽ mở cho người thuê khi ra mắt chính thức.</p><a class="btn btn-s" href="#"><svg class="ic"><use href="#i-bell"/></svg>Báo tôi khi Ember mở</a></div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a>
+  <p>Nền tảng cho thuê nhà tại Đà Nẵng · <a href="#">Điều khoản</a> · <a href="#">Hỏi đáp</a></p>
+  <p class="note">Ảnh màn hình chụp từ app với dữ liệu demo.</p>
+</div></footer>
+<div class="mock-badge">MẪU B · 12/12</div>
+<script>
+(function(){
+  function set(m){document.body.dataset.mode=m;document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.set===m));});try{localStorage.setItem('tn-mode',m);}catch(e){}}
+  document.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set);});});
+  document.querySelectorAll('[data-go]').forEach(function(a){a.addEventListener('click',function(){set(a.dataset.go);});});
+  var q=new URLSearchParams(location.search).get('vai');if(q==='kh'||q==='mg')set(q);
+})();
+</script>
+</body>
+</html>

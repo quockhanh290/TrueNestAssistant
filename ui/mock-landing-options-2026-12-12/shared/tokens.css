@@ -1,0 +1,42 @@
+/* Mẫu landing 12/12/2026: NƠI DUY NHẤT chứa mã màu của các phương án.
+   Giá trị chép từ webapp/static/v3/tokens.css (bộ cl, clm, clo đã đo tương phản 23/11/2026).
+   Mỗi phương án chọn bộ bằng <html data-palette>; sáng/tối theo prefers-color-scheme. */
+:root{
+  --open:#0b6b35; --soon:#8c4a00; --rented:#56636b; --urgent:#b32616;
+  --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
+  --white:#ffffff;
+  --bg:#f5f4ee; --surface:#fbfaf6; --surface-2:#ece9de; --line:#d9d5c7;
+  --ink:#141413; --ink-2:#4a4943; --ink-3:#5e5d59;
+  --primary:#b5502d; --on-primary:#ffffff; --signal:#b5502d; --on-signal:#ffffff; --link:#a2431f;
+  --hero-bg:#b5502d; --hero-fg:#ffffff; --hero-mute:#ffffff; --hero-line:#cf7a58;
+  --phone-frame:#141413; --photo-bg:#e3dfd2;
+  --scrim:rgba(20,20,19,.62);
+  --shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+  --shadow-lg:0 2px 6px rgba(20,20,19,.10),0 24px 60px rgba(20,20,19,.18);
+  /* "đêm": luôn tối, cho khối nền tối của phương án C */
+  --night-bg:#1f1e1d; --night-surface:#282725; --night-surface-2:#31302d; --night-line:#46443f;
+  --night-ink:#faf9f5; --night-ink-2:#b8b5a9; --night-signal:#d97757; --night-on-signal:#1f0f08;
+}
+:root[data-palette="clm"]{
+  --primary:#141413; --on-primary:#faf9f5;
+  --hero-bg:#141413; --hero-fg:#faf9f5; --hero-mute:#b8b5a9; --hero-line:#3a3936;
+}
+:root[data-palette="clo"]{
+  --primary:#4d4a3a; --on-primary:#faf9f5;
+  --hero-bg:#4d4a3a; --hero-fg:#faf9f5; --hero-mute:#d6d2c0; --hero-line:#6b6853;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --open:#4fd88d; --soon:#ffb347; --rented:#9aa8ae; --urgent:#ff7a66;
+    --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+    --bg:#1f1e1d; --surface:#282725; --surface-2:#31302d; --line:#46443f;
+    --ink:#faf9f5; --ink-2:#b8b5a9; --ink-3:#9c998d;
+    --primary:#d97757; --on-primary:#1f0f08; --signal:#d97757; --on-signal:#1f0f08; --link:#e8946f;
+    --hero-bg:#d97757; --hero-fg:#1f0f08; --hero-mute:#4a1f0e; --hero-line:#b85f3f;
+    --phone-frame:#0c0c0b; --photo-bg:#31302d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+    --shadow-lg:0 2px 6px rgba(0,0,0,.5),0 24px 60px rgba(0,0,0,.55);
+  }
+  :root[data-palette="clm"]{ --primary:#faf9f5; --on-primary:#141413; --hero-bg:#faf9f5; --hero-fg:#141413; --hero-mute:#5e5d59; --hero-line:#bdbab0; }
+  :root[data-palette="clo"]{ --primary:#cfc9a8; --on-primary:#1f1e1d; --hero-bg:#cfc9a8; --hero-fg:#1f1e1d; --hero-mute:#4d4a3a; --hero-line:#a29d80; }
+}

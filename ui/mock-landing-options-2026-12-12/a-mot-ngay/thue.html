@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi" data-palette="cl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrueNest · Phương án A · Tìm nhà cùng Ember</title>
+<link rel="icon" href="../shared/logo.svg">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<script src="../shared/icons.js"></script>
+<style>
+.hero{background:var(--surface-2);overflow:hidden}
+.hero .wrap{display:grid;gap:24px;padding-top:36px}
+.hero h1{font-size:38px;line-height:1.08;margin-top:12px}
+.hero h1 em{font-style:normal;color:var(--signal)}
+.hero .lead{margin-top:14px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.langrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.langrow .tag{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.fan{position:relative;height:420px}
+.fan .phone{position:absolute;--pw:200px;top:30px}
+.fan .p1{left:50%;margin-left:-190px;transform:rotate(-7deg);top:60px}
+.fan .p2{left:50%;margin-left:-100px;z-index:2;--pw:210px}
+.fan .p3{left:50%;margin-left:-10px;transform:rotate(7deg);top:60px}
+@media (min-width:744px){
+  .hero .wrap{grid-template-columns:1fr 1fr;align-items:center;padding:72px 32px 40px}
+  .hero h1{font-size:56px}
+  .fan{height:560px}.fan .phone{--pw:240px}.fan .p2{--pw:260px;margin-left:-130px}.fan .p1{margin-left:-250px}.fan .p3{margin-left:10px}
+}
+/* vấn đề -> cách giải */
+.pains{display:grid;gap:14px;margin-top:28px}
+.pain{border-radius:22px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;display:grid}
+.pain .q{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;background:var(--surface-2);color:var(--ink-2);font-size:15px}
+.pain .q .ic{color:var(--ink-3);margin-top:1px}
+.pain .q s{text-decoration:none;font-weight:600;color:var(--ink)}
+.pain .a{padding:16px 18px 18px;display:grid;gap:6px}
+.pain .a h3{font-size:19px;display:flex;gap:10px;align-items:center}
+.pain .a h3 .ic{color:var(--signal)}
+.pain .a p{color:var(--ink-2);font-size:15px}
+.pain .shot{height:200px;overflow:hidden;display:flex;justify-content:center;padding-top:16px;background:var(--bg)}
+.pain .shot .phone{--pw:220px;box-shadow:var(--shadow)}
+@media (min-width:744px){.pains{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1024px){.pains{grid-template-columns:repeat(3,1fr)}}
+/* hành trình */
+.jr{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px 20px 16px;margin:0 -20px}
+.jr .step{flex:none;width:250px;scroll-snap-align:start}
+.jr .phone{--pw:250px;box-shadow:var(--shadow)}
+.jr .n{font:700 14px/1 'Space Grotesk',sans-serif;color:var(--signal);margin-top:16px}
+.jr h3{font-size:17px;margin-top:6px}
+.jr p{font-size:14px;color:var(--ink-2);margin-top:4px}
+@media (min-width:1024px){.jr{justify-content:center;overflow:visible}}
+/* riêng tư */
+.priv{background:var(--ink);color:var(--bg)}
+.priv .eyebrow{color:var(--bg);opacity:.7}
+.priv .rows{display:grid;gap:18px;margin-top:28px}
+.priv .rows>div{display:flex;gap:14px}
+.priv .rows .ic{color:var(--night-signal);margin-top:2px}
+.priv .rows p{opacity:.85;font-size:15px;margin-top:2px}
+@media (min-width:744px){.priv .rows{grid-template-columns:repeat(3,1fr)}}
+.end{text-align:center}
+.end .ctas{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a><span class="sp"></span>
+  <a class="lnk" href="index.html">Dành cho môi giới</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="tag soon" style="color:var(--signal)"><span class="dot"></span>Ember sắp mở cho người thuê</span>
+    <h1>Tìm nhà ở Đà Nẵng, <em>nói nhu cầu một lần</em> là đủ.</h1>
+    <p class="lead">Ember gom nhu cầu của bạn, gửi tới những môi giới có căn hợp, rồi giúp bạn so sánh, đặt lịch xem và ghi lại cảm nhận sau mỗi buổi xem. Miễn phí cho người thuê.</p>
+    <div class="langrow"><span class="tag">Tiếng Việt</span><span class="tag">English</span><span class="tag">Русский</span><span class="tag">中文</span><span class="tag">한국어</span></div>
+    <div class="ctas">
+      <a class="btn btn-s" href="#"><svg class="ic"><use href="#i-bell"/></svg>Báo tôi khi Ember mở</a>
+      <a class="lnk" href="#van-de" style="color:var(--link)">Xem Ember giúp gì →</a>
+    </div>
+  </div>
+  <div class="fan">
+    <div class="phone p1"><div class="scr"><img src="../shared/img/r-offers.webp" alt="Căn dành cho bạn"></div></div>
+    <div class="phone p2"><div class="scr"><img src="../shared/img/r-compare.webp" alt="So sánh đề xuất"></div></div>
+    <div class="phone p3"><div class="scr"><img src="../shared/img/r-booked.webp" alt="Lịch đã đặt"></div></div>
+  </div>
+</div></section>
+
+<section class="sec" id="van-de"><div class="wrap">
+  <p class="eyebrow">Tìm nhà hôm nay mệt ở đâu</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Sáu chuyện quen thuộc, và cách Ember xử lý từng chuyện.</h2>
+  <div class="pains">
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-repeat"/></svg><span><s>Kể lại nhu cầu</s> cho từng môi giới, mỗi người hỏi lại từ đầu.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-chat"/></svg>Nói một lần, nhiều môi giới nhận</h3><p>Viết nhu cầu như nhắn tin, thả ghim lên bản đồ nơi bạn muốn ở và chọn bán kính. Ember gửi tới các môi giới có căn hợp.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-request.webp" alt=""></div></div></div>
+    </div>
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-ghost"/></svg><span><s>Ảnh đẹp nhưng căn đã cho thuê</s> từ tuần trước.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-check"/></svg>Căn còn trống được xác nhận lại</h3><p>Môi giới phải xác nhận căn còn trống định kỳ; tin quá hạn tạm ẩn khỏi đề xuất, căn mới cập nhật có nhãn riêng.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-home.webp" alt=""></div></div></div>
+    </div>
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-mute"/></svg><span><s>Để lại số là bị gọi</s> liên tục, không biết ai đang giữ số mình.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-shield"/></svg>Số điện thoại chỉ đi khi bạn đặt lịch</h3><p>Môi giới chỉ thấy số của bạn khi xác nhận giờ xem. Mục Riêng tư liệt kê ai đã nhận số; bạn xoá hồ sơ được bất cứ lúc nào.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-me.webp" alt=""></div></div></div>
+    </div>
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-maze"/></svg><span><s>Căn nằm rải rác</s> trong mấy chục tin nhắn Zalo, khó so.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-cols"/></svg>Một bảng so sánh</h3><p>Giá, diện tích, phòng, cọc, nội thất, mức khớp với nhu cầu, đặt cạnh nhau. Lưu căn thích, bỏ căn không hợp.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-compare.webp" alt=""></div></div></div>
+    </div>
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-clock"/></svg><span><s>Hẹn giờ qua lại</s> với từng người, mất cả buổi.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-cal"/></svg>Một danh sách xem, một buổi</h3><p>Gom các căn muốn xem, chọn một ngày và một buổi cho cả danh sách. Môi giới chốt giờ, Ember báo ngay khi lịch được xác nhận.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-book.webp" alt=""></div></div></div>
+    </div>
+    <div class="pain">
+      <div class="q"><svg class="ic"><use href="#i-note"/></svg><span><s>Xem xong năm căn</s>, quên căn nào ra sao.</span></div>
+      <div class="a"><h3><svg class="ic"><use href="#i-heart"/></svg>Ghi cảm nhận ngay sau buổi xem</h3><p>Ưng, không ưng, có thể chốt: một chạm cho từng căn. Ember gợi ý vài câu nên hỏi chủ nhà và giữ lại các căn bạn đã ưng.</p></div>
+      <div class="shot"><div class="phone"><div class="scr"><img src="../shared/img/r-debrief.webp" alt=""></div></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Hành trình</p>
+  <h2 class="h2" style="margin-top:8px">Từ nhu cầu tới chìa khoá, trong một khung chat.</h2>
+  <div class="jr">
+    <div class="step"><div class="phone"><div class="scr"><img src="../shared/img/r-request.webp" alt=""></div></div><p class="n">01</p><h3>Mô tả nhu cầu, ghim bản đồ</h3><p>Ember tổng hợp ngân sách, phòng ngủ, ngày chuyển vào để bạn xác nhận.</p></div>
+    <div class="step"><div class="phone"><div class="scr"><img src="../shared/img/r-offers.webp" alt=""></div></div><p class="n">02</p><h3>Nhận đề xuất, so sánh</h3><p>Căn từ nhiều môi giới, xếp theo mức khớp với nhu cầu của bạn.</p></div>
+    <div class="step"><div class="phone"><div class="scr"><img src="../shared/img/r-sched.webp" alt=""></div></div><p class="n">03</p><h3>Chọn buổi xem</h3><p>Chọn giờ rảnh một lần; môi giới chốt giờ cụ thể.</p></div>
+    <div class="step"><div class="phone"><div class="scr"><img src="../shared/img/r-debrief.webp" alt=""></div></div><p class="n">04</p><h3>Đánh giá, quyết định</h3><p>Ghi cảm nhận, giữ căn đã ưng, đổi kế hoạch khi cần.</p></div>
+  </div>
+</div></section>
+
+<section class="sec priv"><div class="wrap">
+  <p class="eyebrow">Quyền riêng tư</p>
+  <h2 class="h2" style="margin-top:8px;max-width:760px">Thông tin của bạn chỉ đi tới đúng người, đúng lúc.</h2>
+  <div class="rows">
+    <div><svg class="ic"><use href="#i-lock"/></svg><div><b>Giữ kín tới lúc đặt lịch</b><p>Môi giới nhận nhu cầu, không nhận tên hay số điện thoại của bạn.</p></div></div>
+    <div><svg class="ic"><use href="#i-eye"/></svg><div><b>Biết ai đã có số của bạn</b><p>Danh sách môi giới đã nhận số hiện rõ trong mục Riêng tư.</p></div></div>
+    <div><svg class="ic"><use href="#i-trash"/></svg><div><b>Xoá hồ sơ một chạm</b><p>Xoá họ tên, số điện thoại, tin nhắn và nhu cầu; các yêu cầu đang mở được đóng.</p></div></div>
+  </div>
+</div></section>
+
+<section class="sec faq"><div class="wrap" style="max-width:760px">
+  <h2 class="h2" style="margin-bottom:12px">Câu hỏi từ người thuê</h2>
+  <details open><summary>Người thuê có mất phí không?</summary><p>Không. TrueNest miễn phí cho người đi thuê.</p></details>
+  <details><summary>TrueNest có trực tiếp cho thuê nhà không?</summary><p>Không. TrueNest không phải là một bên trong hợp đồng thuê nhà.</p></details>
+  <details><summary>Khi nào môi giới có số điện thoại của tôi?</summary><p>Khi môi giới xác nhận giờ xem bạn đã đặt.</p></details>
+  <details><summary>Khi nào tôi dùng được Ember?</summary><p>Ember chưa mở cho người thuê. Bạn vẫn xem được căn qua trang giới thiệu do môi giới dùng TrueNest gửi.</p></details>
+</div></section>
+
+<section class="sec end" style="padding-top:0"><div class="wrap">
+  <h2 class="h2">Tìm nhà nhẹ nhàng hơn, sắp có.</h2>
+  <div class="ctas">
+    <a class="btn btn-s" href="#"><svg class="ic"><use href="#i-bell"/></svg>Báo tôi khi Ember mở</a>
+    <a class="lnk" href="index.html" style="color:var(--link)">Bạn là môi giới? Xem Daisy →</a>
+  </div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <a class="brand" href="#"><img src="../shared/logo.svg" alt="">TrueNest</a>
+  <p>Nền tảng cho thuê nhà tại Đà Nẵng · <a href="#">Điều khoản</a> · <a href="#">Hỏi đáp</a></p>
+  <p class="note">Ảnh màn hình chụp từ app với dữ liệu demo. Nút «Báo tôi khi Ember mở» chưa có chức năng (cần quyết cách thu liên hệ).</p>
+</div></footer>
+<div class="mock-badge">MẪU A · KHÁCH · 12/12</div>
+</body>
+</html>

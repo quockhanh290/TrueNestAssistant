@@ -1,0 +1,34 @@
+# Ba phương án landing mới (12/12/2026) — CHỜ KHANH CHỌN
+
+Mục tiêu (Khanh 12/12): showcase được nhiều tính năng. Môi giới thấy dùng hệ thống là chuyên nghiệp, tiện, tiết kiệm thời gian và công sức. Người thuê thấy trải nghiệm tìm nhà tốt hơn, không gặp các chuyện quen thuộc như hiện nay.
+Khanh trả lời 12/12: ưu tiên điện thoại (390px trước); để Claude đề xuất chung hay tách trang; số liệu chỉ lấy từ repo (không bịa); 3 phương án dựng đầy đủ.
+
+Mở trực tiếp các tệp HTML (không cần máy chủ). Ảnh màn app là ảnh chụp thật đang dùng trên landing (`landing/static/img`, dữ liệu demo), chép vào `shared/img/` với tên dễ đọc. Màu chỉ ở `shared/tokens.css` (chép từ `webapp/static/v3/tokens.css`), phông tự lưu từ `landing/static/fonts`.
+
+| | A · Một ngày cùng Daisy | B · Hai phía, một hành trình | C · Phòng trưng bày |
+|---|---|---|---|
+| Tệp | `a-mot-ngay/index.html` (môi giới) + `a-mot-ngay/thue.html` (người thuê) | `b-hai-phia/index.html` (`?vai=kh` mở sẵn vai người thuê) | `c-trung-bay/index.html` |
+| Cấu trúc | **Tách 2 trang** | 1 trang, **nút chuyển vai** ghim dưới thanh đầu | 1 trang dài, **lọc theo việc** |
+| Bộ màu | `cl` (dải đất sét như hiện tại) | `clm` (mực đen + cam đất sét) | `cl` + khối nền tối |
+| Câu chuyện | Dòng thời gian 07:30 → 21:00; mỗi mốc có «Trước đây / Với Daisy» và ảnh màn thật. Trang người thuê: 6 chuyện quen thuộc → cách Ember xử lý. | Một căn nhà đi qua 6 bước (Nhu cầu → Chốt), mỗi bước hai làn: người thuê thấy gì, môi giới thấy gì. Dưới đó bảng «Hôm nay bạn đang làm / Với Daisy» (hoặc «Tìm nhà kiểu cũ / Với Ember»). | Lưới 30 thẻ tính năng, mỗi thẻ một ảnh màn thật, lọc theo Đăng tin · Khách · Gửi căn · Lịch xem · Số liệu · Cho người thuê. Khối «Một buổi xem, hai góc nhìn». |
+| Mạnh | Dễ thấy **tiết kiệm thời gian** nhất; giọng gần với môi giới; trang người thuê nói thẳng vào nỗi đau. Đường dẫn riêng cho từng đối tượng, dễ chạy quảng cáo. | Cho thấy **hệ thống nối hai phía**, đúng lợi thế khác biệt của TrueNest; một đường dẫn chung. | **Nhiều tính năng nhất** trên một trang; cảm giác sản phẩm lớn, chuyên nghiệp. |
+| Yếu | Hai trang phải giữ đồng bộ; dài trên điện thoại (~12.900px). | Hình nhỏ trong hai làn khó đọc trên 390px; người thuê vào phải bấm chuyển vai. | Nhiều thẻ có thể loãng thông điệp «tiết kiệm thời gian»; ít kể chuyện. |
+| Hợp khi | Kéo môi giới bằng bài đăng nhóm (đường dẫn môi giới) và sau này chạy riêng cho người thuê. | Trình bày cho đối tác / nhà đầu tư, hoặc một đường dẫn dùng cho cả hai. | Môi giới đã biết TrueNest, muốn xem hết tính năng trước khi dùng. |
+
+**Claude đề xuất: A làm khung chính, mượn 2 khối từ B và C.** Khách vào chủ yếu từ điện thoại qua bài đăng nhóm, nên mỗi đối tượng cần một câu chuyện ngắn, thấy ngay mình được gì: A làm việc đó tốt nhất. Thêm vào trang môi giới của A:
+1. khối «Một buổi xem, hai góc nhìn» của C (một cặp ảnh, nói được chuyện hai phía mà không cần cả mục hai làn của B);
+2. thay lưới «Còn nữa» của A bằng lưới có bộ lọc của C, thu gọn khoảng 12 thẻ để vẫn showcase được nhiều tính năng.
+
+## Số liệu dùng trên trang (đều lấy từ repo, không có số tự đặt)
+3 kênh nhận tin (Telegram, Zalo, WhatsApp) · 5 ngôn ngữ (vi, en, ko, zh, ru) · ≤ 2 chạm (luật CLAUDE.md) · 5 căn mỗi lần gửi, 500 ảnh/ngày, 10/30 tin mới mỗi giờ, Premium 149.000 đ/30 ngày, dùng thử 14 ngày, phí 25% trong 90 ngày (`landing/src/numbers.json`) · đường dẫn gửi khách 30 ngày (idx.069). Phần quyền lợi từng gói chép theo landing hiện tại (`landing/src/strings.json`, mục `mg-plans`). Trên landing thật, các số này vẫn đọc từ máy chủ như hiện nay.
+Không dùng số đo thời gian tiết kiệm (phút/giờ) vì repo chưa có số đo; «tiết kiệm» được thể hiện bằng so sánh bước làm «Trước đây / Với Daisy».
+
+## Còn mở, cần Khanh quyết
+- Nút «Báo tôi khi Ember mở» (người thuê) chưa có chức năng: thu liên hệ bằng gì (bot Ember, form, hay bỏ nút).
+- Khối chat «chuyển tiếp từ Zalo → Daisy đọc được căn này» là minh hoạ dựng bằng HTML, câu bot chưa đối chiếu với câu bot thật (`feat_*`); khi làm thật nên chụp tin bot thật.
+- Ảnh màn app chỉ có bản sáng trong mẫu; landing thật đã có cặp ảnh sáng/tối, cần chép theo.
+- Chưa làm bản tiếng Anh; cấu trúc dùng lại được `strings.json` (vi/en) như hiện tại.
+- Chưa đụng `landing/` (landing đang chạy). Chọn xong phương án thì mới chuyển vào `landing/src/`.
+
+## Ảnh (`shots/`)
+`00-so-sanh-khung-dau.jpg`, `00-so-sanh-toi.jpg`: khung đầu 390px của cả 5 trang cạnh nhau (sáng / tối). Mỗi trang có `-390-khungdau.png` (ảnh độ phân giải x2), `-390-toi.png`, `-390-ca-trang.jpg` (cả trang), `-1440-khungdau.png`.
