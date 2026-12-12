@@ -505,7 +505,7 @@ def test_one_home_link_in_the_browser_books_through_the_confirm_step(w, site, pa
 def test_glass_heart_on_the_photo_and_the_thin_bottom_bar_in_the_detail(w, site, page):
     a, b = w.home(), w.home()
     open_page(site, page, w.link([a, b]))
-    assert "M2 9.5a5.5 5.5" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # a heart outline (Lucide 1.89 heart, ICONSWAP 11/12), not a bookmark
+    assert "m19 21-7-4-7 4V5" in page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').inner_html()   # MFIX 12/12 (Khanh): a bookmark again (reverses ICONSWAP 11/12 heart)
     bar = page.locator("[data-bk-bar]")
     assert bar.is_visible() and page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem"
     page.locator(".s2-lrow").first.click()

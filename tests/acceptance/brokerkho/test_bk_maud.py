@@ -137,10 +137,12 @@ def test_browser_unlimited_list_detail_book_five_per_viewing_and_sent_screen(app
         page.reload(wait_until="networkidle")
         assert not page.errors, page.errors
         assert page.locator("[data-bar-n]").inner_text() == "6 căn", "dữ liệu cũ dài hơn 5 giữ hết"
-        page.locator('.bk2-bm[data-bm="L6"]').first.click()        # bỏ rồi thêm lại: không có trần
-        page.locator('.bk2-bm[data-bm="L6"]').first.click()
+        page.locator('.bk2-bm[data-bm="L6"]').first.click()        # MFIX 12/12: dấu trang chỉ hiện khi đã lưu -> chạm = bỏ lưu
         assert page.locator("[data-bk-toast]").is_hidden()
-        assert "/m/" in page.url and "L6" not in page.url, "chạm tim không mở chi tiết"
+        assert "/m/" in page.url and "L6" not in page.url, "chạm dấu trang không mở chi tiết"
+        assert page.locator("[data-bar-n]").inner_text() == "5 căn"
+        page.evaluate("localStorage.setItem('tn_m_saved_%s', JSON.stringify(['L1','L2','L3','L4','L5','L6']))" % slug)   # thêm lại: ở chi tiết, không có trần
+        page.reload(wait_until="networkidle")
         assert page.locator("[data-bar-n]").inner_text() == "6 căn"
         # chi tiết L7: 2 nút; «Đặt lịch xem» = thêm L7 + mở thẳng bước xác nhận
         page.goto(f"{base}/m/{slug}/L7", wait_until="networkidle")
@@ -236,8 +238,9 @@ def test_390px_screenshots(app, monkeypatch):
             page.goto(f"{base}/m/{slug}", wait_until="networkidle")
             page.evaluate("localStorage.clear()")
             page.reload(wait_until="networkidle")
-            for lid in ("L4", "L1"):
-                page.locator(f'.bk2-bm[data-bm="{lid}"]').first.click()
+            # MFIX 12/12: dấu trang chỉ hiện khi căn đã lưu -> đánh dấu sẵn L4, L1 rồi nạp lại (không còn chạm được căn chưa lưu)
+            page.evaluate("localStorage.setItem('tn_m_saved_%s', JSON.stringify(['L4','L1']))" % slug)
+            page.reload(wait_until="networkidle")
             page.evaluate("window.scrollTo(0, document.querySelector('[data-group]:not([data-group=featured])').offsetTop - 60)")
             shot(page, "1-danhsach", scheme)
             page.locator("[data-view-grid]").click()
@@ -326,4 +329,27 @@ def test_390px_s_real_screens(app):
             page.locator("#v-can-1 [data-bk-card]").wait_for(state="visible")
             shot(page, "5-link1can-dadat", scheme)
             page.close()
+        br.close()
+
+
+@pytest.mark.timeout(120)
+def test_browser_bookmark_shows_only_on_saved_rows_and_cards(app):
+    """MFIX 12/12 (Khanh): icon «Lưu» là dấu trang (không phải tim) và chỉ hiện trên căn ĐÃ lưu; căn chưa lưu không có icon."""
+    sync, prof = _browser(app)
+    slug = _seed(app, 5)
+    base = "http://127.0.0.1:%d" % app.port
+    from webapp import share
+    assert "m19 21-7-4-7 4V5" in share._BM_PATH and "a5.5 5.5" not in share._BM_PATH, "dấu trang, không còn đường tim"
+    with sync.sync_playwright() as p:
+        br = p.chromium.launch()
+        page = _new(br, prof)
+        page.goto(f"{base}/m/{slug}", wait_until="networkidle")
+        page.evaluate("localStorage.setItem('tn_m_saved_%s', JSON.stringify(['L4']))" % slug)
+        page.reload(wait_until="networkidle")
+        assert not page.errors, page.errors
+        shown = page.locator(".v3-lr__ph .bk2-bm, .m-ft__p .bk2-bm")
+        assert shown.count() >= 2, "có dòng/thẻ để kiểm"
+        visible = [e.get_attribute("data-bm") for e in shown.all() if e.is_visible()]
+        assert visible and set(visible) == {"L4"}, "chỉ căn đã lưu (L4) có dấu trang: %s" % visible
+        assert page.locator('.bk2-bm[data-bm="L4"]').first.get_attribute("aria-pressed") == "true"
         br.close()
