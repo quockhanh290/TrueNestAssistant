@@ -4,6 +4,7 @@
 [Unit]
 Description=TrueNest memory history and early warning (%i)
 ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i
 
 [Service]
 Type=oneshot

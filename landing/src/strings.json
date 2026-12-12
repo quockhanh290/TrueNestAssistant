@@ -1510,7 +1510,7 @@
   },
   "idx.190": {
     "vi": "{{when:fee_off_rent}}* Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}{{when:fee_on_rent}}* Phí {{n:fee_rate_pct}}% một tháng tiền nhà áp dụng đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}",
-    "en": "* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days."
+    "en": "{{when:fee_off_rent}}* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}{{when:fee_on_rent}}* A fee of {{n:fee_rate_pct}}% of one month's rent applies to clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}"
   },
   "dk.125": {
     "vi": "Quyền sử dụng nội dung",
