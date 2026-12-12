@@ -265,5 +265,6 @@ def test_blocks_only_on_a_vietnamese_page_until_approved(h, monkeypatch):
     assert "data-nt=" not in page_en
     assert "data-nt=" in page_vi and "Nhận báo qua Telegram" in page_vi and "Sao chép link" in page_vi
     assert "Gửi link cho chính tôi" not in page_vi
+    assert f"https://t.me/{BOT}" in page_vi and f"https://t.me/{BOT}" not in page_en   # the button's bot link
     monkeypatch.setattr(share_track, "NOTIFY_I18N_APPROVED", True)
     assert share_track.enabled("en") and share_track.sent_attrs("en")

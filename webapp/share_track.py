@@ -92,7 +92,8 @@ def sent_attrs(lang):
     """data-nt on the app frame of a /s/ page: the words of the two blocks and the renter bot. Empty = old sent screen."""
     if not enabled(lang):
         return ""
-    data = dict(COPY[lang], bot=renter_bot())
+    bot = renter_bot()
+    data = dict(COPY[lang], bot=("https://t.me/" + bot) if bot else "")      # the page holds no t.me URL without a bot
     return f' data-nt="{_esc(json.dumps(data, ensure_ascii=False))}"'
 
 
@@ -165,7 +166,7 @@ window.tnNotify=function(s,j){
   var w=j.web_notify,drewA=false,box=el('div','nt-blocks');box.setAttribute('data-nt-blocks','');
   if(w.start&&N.bot){
     var a=el('section','nt-card');a.setAttribute('data-nt-a','');a.appendChild(head('send',N.a_t,N.a_p));
-    var go=el('a','nt-go');go.href='https://t.me/'+encodeURIComponent(N.bot)+'?start='+encodeURIComponent(w.start);
+    var go=el('a','nt-go');go.href=N.bot+'?start='+encodeURIComponent(w.start);
     go.target='_blank';go.rel='noopener';go.setAttribute('data-nt-go','');go.innerHTML=IC.send;go.appendChild(el('span','',N.a_b));
     a.appendChild(go);box.appendChild(a);box.appendChild(el('p','nt-note',N.a_n));drewA=true;
   }
