@@ -15,6 +15,8 @@ In every mode the admin (ADMIN_TELEGRAM_ID) and the owner test accounts (UNLIMIT
   out by GROUPGATE, per-broker daily cap SHARE_START_DAILY_CAP; also writes the source broker of the renter's next
   request) (Khanh 09/12);
 - /start k_<code>: «Xin xem» on the public /kho page, the code naming a live kho entry (Khanh 05/12);
+- /start b_<code>: «Nhận báo qua Telegram» on the sent screen of a /s/ booking made on the web, the code unused and not
+  expired (db.share_notify, WEBNOTIFY 12/12);
 - a broker-linked record that is valid for good: renter_gate_pass (written the first time one of the two links above
   is used), an open renter request (open / proposed / chosen, not expired), a /s/ booking signed by this renter
   (share_bookings.renter_telegram_id), or a broker contact record (renter_contact_intents of one of his requests).
@@ -119,6 +121,9 @@ def broker_link_source(start_arg, path=None):
         if arg.startswith("mb_"):
             from db import broker_page as bp
             return "mb" if bp.broker_id_for_slug(arg[3:], path) is not None else None
+        if arg.startswith("b_"):   # WEBNOTIFY 12/12: «Nhận báo qua Telegram» of a /s/ booking made on the web
+            from db import share_notify
+            return "b" if share_notify.live(arg, path=path) else None
     except sqlite3.OperationalError:
         return None
     return None
@@ -191,7 +196,7 @@ def _pre(uid, start_arg=None):
         except sqlite3.Error:
             log.warning("rentergate: pass for %s not recorded", uid, exc_info=True)
         return True, True, None
-    if start_arg and str(start_arg).startswith(("m_", "k_", "mb_")):
+    if start_arg and str(start_arg).startswith(("m_", "k_", "mb_", "b_")):
         _note_bad_code(uid)   # OPS2 06/12: a deep-link code that names nothing
     current = mode()
     if current == MODE_OPEN or exempt(uid) or has_pass(uid):
