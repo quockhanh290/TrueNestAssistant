@@ -124,3 +124,6 @@ Bản thử còn 10 bước, môi giới 5 chạm.
 Trái → phải: Dashboard (`dash`), Căn hợp với khách (`g-match`), Chi tiết căn (`h-detail`, giữa, to nhất, trên cùng),
 Trang cá nhân (`mpage`), Bản tin thị trường tab Số liệu (`market-data`). Hai máy trong đè lên hai máy ngoài, góc nghiêng đối xứng.
 Ở 390 chỉ thấy 3 máy giữa; 2 máy ngoài tràn khỏi khung.
+
+### H, chú thích bấm thử ngắn (Khanh 12/12 «Các câu chữ dưới màn hình dài quá»)
+Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhất 297/320px); bỏ «Chạm …» vì nút cần chạm đã nhấp nháy trong máy.

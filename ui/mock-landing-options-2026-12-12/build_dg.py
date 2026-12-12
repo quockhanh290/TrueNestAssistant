@@ -585,25 +585,25 @@ DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 1
 # Mỗi bước: (màn, nút đang chờ chạm, ai làm, chú thích). Màn là list tin chat, hoặc (ảnh app, vùng chạm).
 TRY = [
  ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)], "*", "mg",
-  "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cả chữ lẫn ảnh cho Daisy, không sửa gì. Chạm màn hình."),
+  "Chuyển tiếp tin Zalo cho Daisy."),
  ([("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
-  "Daisy đọc ra thẻ căn. Tin không ghi cọc và thời hạn thuê, Daisy điền theo mặc định chị đã đặt (ghi «mặc định»). Chạm «Đúng rồi, lưu tin»."),
+  "Daisy đọc ra thẻ căn."),
  ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), SAVED, MATCH], "1. Gửi cho Ivan Petrov", "mg",
-  "Căn lưu xong, Daisy so ngay với khách đang chờ: hợp với Ivan. Chạm «Gửi cho Ivan Petrov»."),
+  "Daisy báo: hợp với Ivan."),
  ([COMPOSE], "📋 Copy tin nhắn", "mg",
-  "Ivan nói tiếng Anh nên lời nhắn tự viết bằng tiếng Anh, kèm link trang căn. Chạm «Copy tin nhắn»."),
+  "Lời nhắn tự viết tiếng Anh."),
  ([COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
-  "Daisy gửi lại đoạn chữ để chị giữ tay chép, dán sang WhatsApp của Ivan. Gửi xong, chạm «Đã gửi cho khách»."),
+  "Dán cho Ivan, báo đã gửi."),
  ([("bot", EN_MSG, None), SENT], LINK, "mg",
-  "Daisy ghi lại là đã gửi và sẽ báo khi Ivan đặt lịch. Giờ sang phía Ivan: chạm vào link."),
+  "Sang phía Ivan: mở link."),
  (("app/h-en.webp", [0.327, 0.934, 0.632, 0.055]), None, "kh",
-  "Ivan mở link: trang căn bằng tiếng Anh, có tên và liên hệ của chị Yến. Chạm «Book a viewing»."),
+  "Trang căn bằng tiếng Anh."),
  (("app/h-book.webp", [0.077, 0.6185, 0.442, 0.0474]), None, "kh",
-  "Ivan chọn ngày và buổi, ghi tên, số WhatsApp rồi gửi. Chạm «Morning · from 09:00»."),
+  "Ivan chọn ngày và buổi xem."),
  ([SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
-  "Daisy báo chị Yến ngay. Chị hỏi chủ nhà rồi chốt giờ trong chat. Chạm «10:00»."),
+  "Daisy báo, chị chốt giờ."),
  ([BOOK[:2] + (None,), DONE], None, "mg",
-  "Lịch xem 10:00 Chủ nhật 13/12 đã chốt, vào lịch của chị Yến; Daisy nhắc trước giờ."),
+  "Đã chốt lịch xem 10:00."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
             ("Nắm số", ["viewings", "lreport", "market"])]
@@ -679,7 +679,7 @@ H_CSS = """
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
 @keyframes hot{0%{box-shadow:0 0 0 2px var(--signal)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 2px var(--signal)}}
 @media (prefers-reduced-motion:reduce){.hot{animation:none}}
-.cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:4.6em}
+.cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
 .cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
 .cap b.kh{background:var(--acc-teal);color:var(--white)}
 .trybar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
@@ -751,8 +751,7 @@ def h_try():
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
-    done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Chị Yến chỉ bấm nút trong chat: từ tin Zalo của chủ nhà tới lịch xem đã chốt. '
-            'Ivan tự đặt lịch trên trang căn.</div>')
+    done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Từ tin Zalo tới lịch xem đã chốt.</div>')
     return ('<div class="try" data-try><div class="dev"><div class="sc">%s%s</div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), done, caps, dots, len(TRY))
