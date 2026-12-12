@@ -1385,8 +1385,8 @@
     "en": "Changes, suspension and closing"
   },
   "dk.120": {
-    "vi": "Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền trong điều khoản phí vẫn áp dụng sau <span class=\"num\">7</span> ngày kể từ ngày TrueNest thông báo.",
-    "en": "When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures in the fee terms still apply <span class=\"num\">7</span> days after TrueNest gives notice."
+    "vi": "Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền hoặc cách tính trong điều khoản phí vẫn áp dụng sau <span class=\"num\">7</span> ngày kể từ ngày TrueNest thông báo.",
+    "en": "When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures or the way the fee is calculated in the fee terms still apply <span class=\"num\">7</span> days after TrueNest gives notice."
   },
   "dk.121": {
     "vi": "Gian lận phí hoặc đăng căn không có thật: TrueNest có thể khoá tài khoản ngay khi phát hiện, không cần báo trước.",
