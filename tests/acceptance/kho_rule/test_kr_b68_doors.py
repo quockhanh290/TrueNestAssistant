@@ -26,6 +26,13 @@ def vnd(million):
     return int(round(million * M))
 
 
+def shown(prices, flags):
+    """OFFERBAL 07/12 (unit_pick.offer_order): the offers screen shows the lowest price that is not suspect, or the lowest
+    when every price is; the dearer main price of decision 54/68 stays the kho card's and the price the renter asks."""
+    sound = [p for p in prices if p not in flags]
+    return min(sound or prices)
+
+
 def build(rw, prices, medians):
     named(rw)
     real_area(rw, H, [medians[0]] * 5)                       # RID posts in the first cell
@@ -87,7 +94,7 @@ def test_b68_the_price_asked_and_who_is_invited_at_which_price(app, rw, prices, 
     rw.table("renter_ask_prices")
     written = rw.q("SELECT listing_id, quoted_price_vnd FROM renter_ask_prices WHERE request_id=?", rid)
     assert sorted((r["listing_id"], r["quoted_price_vnd"]) for r in written) == sorted((x, vnd(main)) for x in ids)
-    assert [h["price_vnd"] for h in offered(app, rid)] == [vnd(main)], "the offers screen"
+    assert [h["price_vnd"] for h in offered(app, rid)] == [vnd(shown(prices, flags))], "the offers screen"
     assert responses(rw, rw.mr_of(rid)) == {uid: [lid] for uid, lid in zip(BROKERS, ids)}
     assert post_times(app, rid)[0] == 200
     sent = rw.deliver().calls
