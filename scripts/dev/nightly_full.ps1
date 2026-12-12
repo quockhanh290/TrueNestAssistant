@@ -24,6 +24,21 @@ $log = Join-Path $ResultsDir "$stamp.log"
 function Say($m) { ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) | Add-Content -Encoding utf8 $log }
 "" | Set-Content -Encoding utf8 $log
 
+# 0. Khanh 11/12: chay luc 13:00 Calgary (03:00 VN) va cho hang tang 2 (D:\TrueNest\.tier2-queue) trong het
+#    + khong con pytest -n nao, roi moi chay (toi da 6 gio cho).
+$queueDir = 'D:\TrueNest\.tier2-queue'
+$waitStart = Get-Date
+while ($true) {
+    $live = @(Get-ChildItem $queueDir -Filter *.json -ErrorAction SilentlyContinue | Where-Object {
+        try { $j = Get-Content $_.FullName -Raw | ConvertFrom-Json; [bool](Get-Process -Id $j.pid -ErrorAction SilentlyContinue) } catch { $false } })
+    $par = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match 'pytest' -and $_.CommandLine -match ' -n ?\d' })
+    if ($live.Count -eq 0 -and $par.Count -eq 0) { break }
+    if (((Get-Date) - $waitStart).TotalHours -ge 6) { Say "cho hang 6 gio, chay luon"; break }
+    Start-Sleep -Seconds 60
+}
+Say ("cho hang xong sau {0:N0} phut" -f ((Get-Date) - $waitStart).TotalMinutes)
+$started = Get-Date
+
 # 1. worktree rieng, detach tai $Ref
 git -C $Repo fetch origin 2>&1 | ForEach-Object { Say "fetch: $_" }
 if (-not (Test-Path (Join-Path $Worktree '.git'))) {
@@ -59,7 +74,8 @@ foreach ($ph in $phases) {
     $err = Join-Path $ResultsDir "$stamp.$name.err"
     $xml = Join-Path $ResultsDir "$stamp.$name.junit.xml"
     Remove-Item $xml -ErrorAction SilentlyContinue
-    $argList = @('-m','pytest') + $paths + @('-p','no:cacheprovider','-q','-rfE','--durations=30',"--junitxml=$xml")
+    # --timeout=120 (NIGHTLYFIX 12/12): test cham co y co han rieng trong SLOW_LIMITS_S cua tests/conftest.py.
+    $argList = @('-m','pytest') + $paths + @('-p','no:cacheprovider','-q','-rfE','--durations=30','--timeout=120',"--junitxml=$xml")
     if ($n -gt 1) { $argList += @('-n',"$n",'--dist','load','--max-worker-restart=20') }
     Say ("pha ${name}: python " + ($argList -join ' '))
     $p = Start-Process -FilePath python -ArgumentList $argList -WorkingDirectory $Worktree -NoNewWindow -PassThru `
@@ -86,7 +102,10 @@ foreach ($ph in $phases) {
 $elapsed = (Get-Date) - $started
 
 # 3. tom tat: ten test do + bang cham nhat lay tu junitxml; INTERNALERROR / worker chet / so lieu lech -> CHAY HONG
-$sumArgs = @("$PSScriptRoot\nightly_summary.py")
+# Ban chay that nam o D:\TrueNest\nightly-results (khong co nightly_summary.py): lay ban trong worktree vua checkout.
+$sumPy = Join-Path $PSScriptRoot 'nightly_summary.py'
+if (-not (Test-Path $sumPy)) { $sumPy = Join-Path $Worktree 'scripts\dev\nightly_summary.py' }
+$sumArgs = @($sumPy)
 foreach ($o in $outs) { $sumArgs += @('--out', $o) }
 foreach ($x in $xmls) { $sumArgs += @('--junit', $x) }
 $sumText = @(& python @sumArgs 2>&1 | ForEach-Object { "$_" })
