@@ -21,7 +21,11 @@ from khorule_renter_harness import stock_ok
 from cb_harness import FakeBot, FakeChat, FakeMessage, FakeQuery, FakeUpdate, FakeUser
 from cb2b_harness import buttons  # after the KHO harness, which puts its folder on sys.path
 
-QUESTION = r"Giá căn .+ vừa đổi từ %s triệu sang %s triệu\. Bạn vẫn muốn xem chứ\?"
+# RENTERCOPY 747e1702 (07/12, Khanh): the question and the two buttons are the reviewed copy in renter_text, not a copy here.
+_RT = prod("renter.renter_text")
+QUESTION = (re.escape(_RT._PRICE_CHANGED["vi"][0]).replace(r"\{home\}", ".+")
+            .replace(r"\{old\}", "%s triệu").replace(r"\{new\}", "%s triệu"))
+YES, NO = _RT.price_changed_button("yes", "vi"), _RT.price_changed_button("no", "vi")
 RAISED = ("Khách muốn xem căn {home} của anh/chị. Lúc khách yêu cầu, tin ghi {quoted}, giờ ghi {own}. "
           "Nếu đồng ý thì nhận khách này ở giá {quoted}, tin vẫn ghi {own}. Không theo được giá thì bỏ qua.")
 NUDGE = ("Khách vẫn đang chờ câu trả lời của anh/chị. {home}: nhận khách này ở {quoted} (tin ghi {own}) hoặc bỏ qua.")
@@ -61,7 +65,7 @@ def asked_again(body, key, old, new):
     assert isinstance(changed, list) and [c["key"] for c in changed] == [key], body
     texts = strings(changed)
     assert [t for t in texts if re.fullmatch(QUESTION % (old, new), t)], texts
-    assert "Có" in texts and "Không" in texts, texts
+    assert YES in texts and NO in texts, texts
 
 
 class Renter:
@@ -75,7 +79,7 @@ class Renter:
         found = [c for c in calls if re.search(QUESTION % (old, new), c["text"])]
         assert len(found) == 1, [c["text"] for c in calls]
         choices = buttons(found[0])
-        assert [b.text for b in choices] == ["Có", "Không"]
+        assert [b.text for b in choices] == [YES, NO]
         return {b.text: b.callback_data for b in choices}
 
     def tap(self, data):
@@ -117,7 +121,7 @@ def test_n_decision_40_yes_in_the_bot_sends_at_the_new_price_in_one_tap(app, rw)
     s = stale_page(app, rw)
     press(app, s.rid, s.before)
     chat = Renter(rw)
-    chat.tap(chat.question("11", "12")["Có"])
+    chat.tap(chat.question("11", "12")[YES])
     assert proposed(rw) == {s.lid}
     rw.table("renter_ask_prices")
     assert [r["quoted_price_vnd"] for r in rw.q("SELECT * FROM renter_ask_prices WHERE listing_id=?", s.lid)] == [12 * M]
@@ -136,7 +140,7 @@ def test_n_decision_41_changed_again_is_asked_again_in_the_bot(app, rw):
     s = stale_page(app, rw)
     press(app, s.rid, s.before)
     chat = Renter(rw)
-    yes = chat.question("11", "12")["Có"]
+    yes = chat.question("11", "12")[YES]
     price(rw, s.lid, 13 * M)
     chat.tap(yes)
     assert proposed(rw) == set()
@@ -144,7 +148,7 @@ def test_n_decision_41_changed_again_is_asked_again_in_the_bot(app, rw):
     assert [t for t in again if re.search(QUESTION % ("12", "13"), t)], again
 
 
-@pytest.mark.parametrize("answer", ["Có", "Không"])
+@pytest.mark.parametrize("answer", [YES, NO])
 def test_n_decision_44_the_other_home_is_sent_whatever_the_answer(app, rw, answer):
     x = put(rw, T, 11 * M)
     y = put(rw, L, 9 * M)
@@ -157,7 +161,7 @@ def test_n_decision_44_the_other_home_is_sent_whatever_the_answer(app, rw, answe
     asked_again(body, next(k for k, v in before.items() if v == 11 * M), "11", "12")
     chat = Renter(rw)
     chat.tap(chat.question("11", "12")[answer])
-    assert proposed(rw) == ({x, y} if answer == "Có" else {y})
+    assert proposed(rw) == ({x, y} if answer == YES else {y})
 
 
 def test_n_decision_22_the_quote_is_the_price_of_the_card_he_pressed(app, rw):
