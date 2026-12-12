@@ -328,7 +328,9 @@ Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ ki
   (chạy qua `ssh ... 'bash -s -- --dry-run' < deploy/vps/cutover-prod.sh`; ghi drop-in `/etc/systemd/system/<unit>.d/50-prodprep.conf`,
   không sửa unit trong repo; `--apply` đòi web@prod đang chạy). `disk_guard.sh` tự theo `OPS_HOST_ENV`; `deploy.sh` khởi động lại bot ops
   khi deploy đúng env mà `WorkingDirectory` của nó trỏ tới.
-- Cầu WhatsApp: cổng `BRIDGE_PORT=18090` cứng trong `truenest-wa@.service` cho mọi env → bật WA prod phải đổi cổng riêng trước.
+- Cầu WhatsApp: hai unit đọc cổng theo `/etc/truenest/<env>.env`; mặc định/staging giữ `BRIDGE_PORT=18090` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18090`. Trong `prod.env` đặt `BRIDGE_PORT=18091` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18091`; route `wa-webhook.*` của hầm prod trỏ `http://127.0.0.1:18091`.
 
 ## Việc Khanh phải cung cấp
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.
