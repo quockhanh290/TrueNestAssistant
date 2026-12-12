@@ -179,3 +179,13 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
   - thẻ căn → đã lưu;
   - báo hợp → lời nhắn soạn sẵn;
   - lời nhắn → đã ghi gửi.
+- **Vòng sửa giật lần 2** (Khanh: «trùng tin gửi khách», «vẫn giật», «tăng tốc mini app»). Mình quay video demo, so từng khung để tìm khung đổi đột ngột, rồi sửa từng nguyên nhân:
+  - Hiệu ứng hiện tin giữ `fill-mode: both`, nên lệnh trượt FLIP bị lờ với mọi tin đã hiện (chỉ tin cũ từ bước trước trượt, tin mới thì nhảy). Đổi sang `backwards`.
+  - Neo cuộn của trình duyệt (scroll anchoring) tự cuộn cả trang khi tin trong máy dịch chỗ. Đặt `overflow-anchor:none` cho `.try`.
+  - Màn mini app: ảnh hiện đủ rồi tắt phụt trước khi dựng. Nay ẩn ảnh từ trước khi chuyển màn.
+  - Màn mini app: lúc dựng xong, ảnh thật mờ dần vào trong khi các mảnh đã gỡ, nên màn chớp. Nay ảnh hiện ngay rồi mới gỡ mảnh.
+  - «Đang gõ» mờ đi 0,18 giây thay vì biến mất.
+  - Quãng trượt dài thì chạy chậm hơn (0,42–0,9 giây), dễ vào dễ ra.
+  - Màn không hiện thì `visibility:hidden`.
+  - Dựng mini app nhanh gần gấp đôi: thẻ cách nhau 140 ms, phần tử 55 ms, mỗi mảnh hạ trong 0,55 giây.
+  - Bỏ bản chép lời nhắn trong chat (trùng chữ). Lời nhắn soạn sẵn chạm thẳng «✅ Đã gửi cho khách»; demo môi giới còn 9 bước.

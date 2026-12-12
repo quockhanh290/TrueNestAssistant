@@ -594,19 +594,17 @@ TRY = [
   "Daisy đọc ra thẻ căn."),
  (CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg",
   "Daisy báo: hợp với Ivan."),
- (CTX + [COMPOSE], "📋 Copy tin nhắn", "mg",
-  "Lời nhắn tự viết tiếng Anh."),
- (CTX + [COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
-  "Dán cho Ivan, báo đã gửi."),
- (CTX + [SENT, ("bot", EN_MSG, None)], LINK, "mg",
+ (CTX + [COMPOSE], "✅ Đã gửi cho khách", "mg",
+  "Lời nhắn tiếng Anh viết sẵn, chép gửi Ivan."),
+ (CTX + [SENT], LINK, "mg",
   "Sang phía Ivan: mở link."),
  (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
   "Trang căn bằng tiếng Anh."),
  (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
- (CTX + [SENT[:2] + (None,), ("bot", EN_MSG, None), BOOK], "✅ 10:00", "mg",
+ (CTX + [SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
- (CTX + [SENT[:2] + (None,), ("bot", EN_MSG, None), BOOK[:2] + (None,), DONE], None, "mg",
+ (CTX + [SENT[:2] + (None,), BOOK[:2] + (None,), DONE], None, "mg",
   "Đã chốt lịch xem 10:00."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
@@ -666,19 +664,19 @@ H_CSS = """
 .tr .steps{margin-top:14px;display:grid;gap:6px;font-size:14px;color:var(--ink-2);padding:0;list-style:none}
 .tr .steps li{display:flex;gap:8px;align-items:baseline}
 .tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
-.try{display:grid;justify-items:center;gap:12px}
+.try{display:grid;justify-items:center;gap:12px;overflow-anchor:none}  /* tin trong máy dịch chỗ thì trình duyệt không tự cuộn trang theo */
 .try{--pw:min(84vw,320px,calc((100svh - 150px)*.462));--u:calc((var(--pw) - 12px)/100)}
-.try .dev .zw>img,.try .dev .zw>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
-.try .dev .zw>.on{opacity:1;pointer-events:auto}
+.try .dev .zw>img,.try .dev .zw>.tgw{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;pointer-events:none}
+.try .dev .zw>.on{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s;pointer-events:auto}
 /* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», máy nghiêng, tin/nút cần chạm bật ra khỏi máy */
 .zw{position:absolute;inset:0}
 .tgw .nw{display:none}
-.tgw .nw.in{display:block;animation:pop .45s cubic-bezier(.2,1.2,.3,1) both}
+.tgw .nw.in{display:block;animation:pop .45s cubic-bezier(.2,1.2,.3,1) backwards}
 .tgw .kb.nw.in{display:flex;animation-delay:.08s}
 .tgw .tm.me.nw.in{animation-name:popr}
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.92);transform-origin:0 100%}}
 @keyframes popr{from{opacity:0;transform:translateX(24px) scale(.94)}}
-.tm.typing{animation:pop .3s ease-out both;display:flex;gap:4px;padding:9px 11px;align-self:flex-start}
+.tm.typing{animation:pop .3s ease-out backwards;display:flex;gap:4px;padding:9px 11px;align-self:flex-start}
 .tm.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);animation:dot 1s infinite}
 .tm.typing i:nth-child(2){animation-delay:.15s}.tm.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
@@ -693,10 +691,10 @@ H_CSS = """
   transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .2s ease .9s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
-.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .95s cubic-bezier(.25,.8,.3,1) both}
+.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .55s cubic-bezier(.25,.8,.3,1) both}
 .sl.cd{background:var(--surface);animation-name:landc}
-@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
-@keyframes landc{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:none}}
+@keyframes land{from{opacity:0;transform:translateZ(80px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
+@keyframes landc{from{opacity:0;transform:translateZ(80px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:none}}
 .try .dev .zw>img.bld{opacity:0}
 .tgw .ghost{visibility:hidden}
 .tgw .was{transition:opacity .35s ease,transform .35s ease}.tgw .was.out{opacity:0;transform:scale(.97)}
@@ -875,7 +873,7 @@ def h_try(steps=None, blocks=None, done=None, head=("D", "Daisy · Trợ lý ả
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(steps))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
-    done = done or '<span class="num">5 chạm, không gõ chữ</span>Từ tin Zalo tới lịch xem đã chốt.'
+    done = done or '<span class="num">Không gõ chữ nào</span>Từ tin Zalo tới lịch xem đã chốt.'
     return ('<div class="try" data-try="%s" data-hint="%s"><div class="dev scope-light"><div class="sc">' % (tid, E(hint)) + SBAR +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div><div class="done">%s</div></div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
@@ -965,8 +963,9 @@ H_JS = """
    y.forEach(function(v,e){if(!e.parentNode||!e.offsetParent)return;var d=v-e.offsetTop;if(Math.abs(d)<.5)return;
      e.style.transition='none';e.style.transform='translateY('+d+'px)';mv.push(e)});
    if(!mv.length)return;void box.offsetWidth;
-   mv.forEach(function(e){e.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)';e.style.transform=''});
-   setTimeout(function(){mv.forEach(function(e){if(!e.style.transform)e.style.transition=''})},600)}
+   var D=0;y.forEach(function(v,e){if(e.parentNode&&e.offsetParent)D=Math.max(D,Math.abs(v-e.offsetTop))});var du=Math.round(Math.min(900,Math.max(420,300+D*1.2)));
+   mv.forEach(function(e){e.style.transition='transform '+du+'ms cubic-bezier(.45,.05,.25,1)';e.style.transform=''});
+   setTimeout(function(){mv.forEach(function(e){if(!e.style.transform)e.style.transition=''})},du+50)}
  function loc(e){var x=0,y=0;while(e&&e!==dev){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x:x,y:y}}
  // nhấc tin ra khỏi máy: chép vào lớp nổi đặt trùng chỗ cũ (cùng góc nghiêng), rồi đẩy về phía người xem và phóng to
  // nhấc tin ra khỏi máy: lớp nổi nằm trong khung máy (cùng mặt phẳng nghiêng), đặt trùng chỗ cũ rồi đẩy lên phía người xem
@@ -999,8 +998,9 @@ H_JS = """
      d.className='sl '+(c?'cd':'el');
      d.style.cssText='left:'+(o.x+x0)+'px;top:'+(o.y+y0)+'px;width:'+(x1-x0)+'px;height:'+(y1-y0)+'px;border-radius:'+r+';animation-delay:'+at+'ms'+
        (c?'':';background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:'+(-x0)+'px '+(-y0)+'px');
-     at+=c?260:120;dev.appendChild(d);made.push(d);});
-   var ok=await wait(at+1000,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
+     at+=c?140:55;dev.appendChild(d);made.push(d);});
+   var ok=await wait(at+620,k);img.style.transition='none';img.classList.remove('bld');void img.offsetWidth;
+   requestAnimationFrame(function(){requestAnimationFrame(function(){made.forEach(function(d){d.remove()});img.style.transition=''})});return ok;}
  // khối nổi cuối: tin ngắn thì nhấc cùng bàn phím; tin dài (thẻ căn, báo đặt lịch) để lại; hàng 3 nút thì chỉ nhấc hàng đó
  function tgGroup(tg){if(!tg)return[];var kb=tg.closest('.kb'),pm=kb&&kb.previousElementSibling,kr=tg.closest('.kr'),
      grp=[kb?(kr.children.length<3?kb:kr):tg.closest('.tm')];
@@ -1018,6 +1018,7 @@ H_JS = """
        else if(m.classList.contains('bot')){ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
          flip(box,function(){box.insertBefore(ty,m)});if(!await wait(q?800:650,k)){ty.remove();return}}
        else if(!await wait(450,k))return;
+       if(ty){ty.style.transition='opacity .18s';ty.style.opacity=0;if(!await wait(180,k)){ty.remove();return}}
        var qt=m.classList.contains('qt'),nx=nw[q+1]&&nw[q+1].classList.contains('kb')?nw[q+1]:null;
        // gỡ «đang gõ» và chừa chỗ cho tin mới trong cùng một lượt, tin cũ trượt lên chứ không nhảy
        flip(box,function(){if(ty)ty.remove();wv.forEach(function(x){x.style.display='none'});if(!reduce&&!qt)m.classList.add('ghost');m.classList.add('in');
@@ -1035,7 +1036,7 @@ H_JS = """
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
- function show(i){cur=i;t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+ function show(i){cur=i;var nx=zw.querySelector(':scope>[data-i="'+i+'"]');if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
  function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
@@ -1117,7 +1118,7 @@ def build_h():
             + r_try() + '</div></section>\n')
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + rtry + kh + "<!-- gen:all --><!-- /gen:all -->\n"
     page("H", "h-chot", "Phương án đề xuất", "Bản mẫu landing TrueNest được đề xuất: đầu trang có điện thoại bấm thử được luồng thật từ tin Zalo tới lịch xem "
-         "(10 bước: chuyển tiếp tin, thẻ căn điền sẵn mặc định, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
+         "(9 bước: chuyển tiếp tin, thẻ căn điền sẵn mặc định, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
          "danh sách mọi tính năng gập theo nhóm; trang ngắn.", E_CSS + H_CSS, body,
          "Daisy làm phần lặp lại. Bạn lo phần chốt khách.", pal="cl", js=E_JS + H_JS)
 
