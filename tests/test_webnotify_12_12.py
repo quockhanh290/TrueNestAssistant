@@ -171,8 +171,16 @@ def test_bot_start_ties_the_id_records_start_and_answers(h):
     replies = _start(TG, b["raw"]["web_notify"]["start"])
     assert _owner(b["booking_id"]) == TG
     assert share_guest.chat_started(TG), "pressing Start must count as a chat (chat_started)"
+    from renter import feat_share_notify
+    assert replies == [feat_share_notify.CONFIRM["vi"]], replies
+
+
+def test_bot_confirmation_falls_back_to_the_status_line_when_the_flag_is_off(h, monkeypatch):
+    from renter import feat_share_notify
     from webapp import share_text
-    assert replies == [share_text.text("vi", "r_bk_pending")], replies     # CONFIRM_APPROVED off: nearest approved line
+    monkeypatch.setattr(feat_share_notify, "CONFIRM_APPROVED", False)
+    b = _web_book()
+    assert _start(TG, b["raw"]["web_notify"]["start"]) == [share_text.text("vi", "r_bk_pending")]
 
 
 def test_bot_start_with_a_bad_or_used_code_answers_the_gone_line(h):
@@ -254,17 +262,26 @@ def test_tracking_page_of_a_closed_link_says_expired(h):
 
 # ---- language flag ---------------------------------------------------------------------------------------------------
 
-def test_blocks_only_on_a_vietnamese_page_until_approved(h, monkeypatch):
+def test_language_flag_and_every_page_language(h, monkeypatch):
     from webapp import share_track
-    assert share_track.enabled("vi") and not share_track.enabled("en")
+    assert share_track.NOTIFY_I18N_APPROVED
+    for lang in ("vi", "en", "ko", "zh", "ru"):
+        assert share_track.enabled(lang) and set(share_track.COPY[lang]) == set(share_track.COPY["vi"])
     b = _web_book(lang="en")
-    assert "web_notify" not in b["raw"]
+    assert re.fullmatch(r"b_[a-z0-9]{20}", b["raw"]["web_notify"]["start"])
+    with Web() as w:
+        _, page_en = w.call("GET", f"/s/{b['token']}?lang=en")
+        _, track = w.call("GET", f"/lich/{b['code']}")
+    assert "Get updates on Telegram" in page_en and "Copy link" in page_en
+    assert "Your viewing tracking page" in track            # the tracking page speaks the booking's language
+    assert f"&quot;bot&quot;: &quot;https://t.me/{BOT}&quot;" in page_en
+    # flag off: only Vietnamese draws the blocks, every other language keeps the old sent screen
+    monkeypatch.setattr(share_track, "NOTIFY_I18N_APPROVED", False)
+    assert share_track.enabled("vi") and not share_track.enabled("en")
+    assert share_track.sent_attrs("en") == "" and share_track.web_notify("x", {"ok": True}, "en") is None
     with Web() as w:
         _, page_en = w.call("GET", f"/s/{b['token']}?lang=en")
         _, page_vi = w.call("GET", f"/s/{b['token']}?lang=vi")
     assert "data-nt=" not in page_en
     assert "data-nt=" in page_vi and "Nhận báo qua Telegram" in page_vi and "Sao chép link" in page_vi
     assert "Gửi link cho chính tôi" not in page_vi
-    assert f"&quot;bot&quot;: &quot;https://t.me/{BOT}&quot;" in page_vi     # the button's bot link, from the server
-    monkeypatch.setattr(share_track, "NOTIFY_I18N_APPROVED", True)
-    assert share_track.enabled("en") and share_track.sent_attrs("en")

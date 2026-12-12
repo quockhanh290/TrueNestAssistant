@@ -4,9 +4,9 @@ renter on the web, and the private tracking page /lich/<booking code>.
 A «Nhận tin báo qua Telegram»: a button to the renter bot, /start b_<one-time code> (db/share_notify.py).
 B «Trang theo dõi lịch của bạn»: the private link /lich/<code>, a copy button, the «riêng cho bạn» line.
 
-Only the Vietnamese sentences are approved (Khanh 12/12, nguyên văn). The other languages are drafts: until
-NOTIFY_I18N_APPROVED is True the blocks are drawn only on a Vietnamese page and every other language keeps the old sent
-screen; the tracking page is drawn in Vietnamese.
+The Vietnamese sentences are Khanh's own (12/12, nguyên văn); the other languages were approved with
+NOTIFY_I18N_APPROVED (12/12). With the flag off the blocks are drawn only on a Vietnamese page and the tracking page is
+drawn in Vietnamese. The tracking page speaks the language the renter booked in (share_bookings.consent_lang).
 Colours only through tokens, no shadow. The page script's one API object (trkApi) is the only place that calls fetch.
 """
 import json
@@ -14,7 +14,7 @@ import re
 
 from webapp import share_text
 
-NOTIFY_I18N_APPROVED = False      # en / ko / zh / ru below are DRAFTS waiting for Khanh
+NOTIFY_I18N_APPROVED = True       # Khanh duyệt mọi câu mới 12/12 (điều phối chuyển lời, chat)
 
 COPY = {
     "vi": {"a_t": "Nhận tin báo qua Telegram",
@@ -26,7 +26,7 @@ COPY = {
            "b_p": "Lưu đường link này. Mở lại bất cứ lúc nào để xem môi giới đã xác nhận, đổi giờ hay huỷ.",
            "b_copy": "Sao chép link",
            "b_n": "Link này riêng cho bạn, đừng chia sẻ cho người khác."},
-    # ---- drafts (not approved) ----
+    # ---- en / ko / zh / ru: turned on 12/12 with NOTIFY_I18N_APPROVED ----
     "en": {"a_t": "Get updates on Telegram",
            "a_p": "When the agent confirms, moves or cancels your viewing, you get a message right in Telegram. "
                   "Nothing else to fill in.",
@@ -257,7 +257,9 @@ def render_track_page(code):
     """GET /lich/<code>: the frame of the tracking page (state comes from POST /lich/status). Never says whether the code
     exists (the frame is the same for every code); noindex, no referrer."""
     from webapp import share
-    lang = page_lang("vi")
+    from db import share_notify
+    row = share_notify._row_by_code(code) if isinstance(code, str) else None
+    lang = page_lang((row or {}).get("consent_lang") or "vi")
     words = COPY[lang]
     data = {k: share_text.text(lang, k) for k in _TRK_KEYS}
     ok = isinstance(code, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{20,64}", code))
@@ -313,9 +315,11 @@ def handle_track_cancel(data, client_ip=None):
     """POST /lich/cancel {code}: the /s/ cancel by code for the whole visit; same rules (db.share.cancel_booking_by_code)."""
     from db import share_notify
     code = (data or {}).get("code") if isinstance(data, dict) else None
+    row = share_notify._row_by_code(code) if isinstance(code, str) else None
+    lang = page_lang((row or {}).get("consent_lang") or "vi")
     result = share_notify.track_cancel(code)
     if result.get("error") == "not_found":
         return handle_track_status(data, client_ip)
     if result.get("error"):
-        return {"error": result["error"], "message": share_text.text("vi", "r_bk_cancel_too_late")}, 409
+        return {"error": result["error"], "message": share_text.text(lang, "r_bk_cancel_too_late")}, 409
     return handle_track_status(data, client_ip)

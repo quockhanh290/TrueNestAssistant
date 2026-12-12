@@ -4,14 +4,14 @@ expires); from then on the existing sender (renter/feat_share_guest.py) tells th
 moves, declines or cancels.
 
 Replies: a bad, expired or someone else's code gets the existing «link gone» line (renter_text mhand_gone) and the bot
-goes on with its normal /start. A good code gets CONFIRM below once Khanh approves it (CONFIRM_APPROVED); until then the
+goes on with its normal /start. A good code gets CONFIRM below (CONFIRM_APPROVED, Khanh 12/12); with the flag off, the
 nearest approved sentence: the booking's own status line from the /s/ page (share_text r_bk_*).
 """
 from db import share_notify
 from db import vntime
 from renter import renter_text
 
-CONFIRM_APPROVED = False        # the sentences below are DRAFTS waiting for Khanh
+CONFIRM_APPROVED = True         # Khanh duyệt mọi câu mới 12/12 (điều phối chuyển lời, chat)
 
 CONFIRM = {
     "vi": "Đã bật tin báo cho lịch xem của [[you]]. Khi môi giới xác nhận, đổi giờ hay huỷ lịch, TrueNest sẽ nhắn "
