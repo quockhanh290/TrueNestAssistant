@@ -173,6 +173,33 @@ def test_row_level_follows_admin_p_and_w(app, world, on):
         assert _fresh(items[ids[n]])["level"] == level, (n, items[ids[n]].get("fresh"))
 
 
+def test_ranking_priority_window_follows_admin_p(world, on):
+    """Máy xếp hạng đọc P từ Quản trị: căn ≤ P ngày giữ hệ số 1.0, quá P thì thấp hơn; đổi P thì mốc đổi theo."""
+    from db import matching
+    now = time.time()
+
+    def mult(days):
+        return matching.freshness({"confirmed_at": now - (days + 0.5) * DAY}, now)["multiplier"]
+
+    assert (mult(7), mult(8)) == (1.0, 0.9)                   # P mặc định 7
+    _set(P_KEY, 10)
+    assert (mult(10), mult(11)) == (1.0, 0.9)
+    assert mult(8) == 1.0                                     # trước đây (P=7) đã bị xếp sau
+    _set(P_KEY, 15)                                           # trần: P ≤ Y=15
+    assert mult(15) == 1.0 and mult(16) < 1.0
+    assert mult(29) >= mult(31)                               # mốc sau giữ đơn điệu, không đảo thứ tự
+
+
+def test_ranking_ignores_p_when_availability_off(world, monkeypatch):
+    from db import matching
+    for key in _ENV_KEYS + ("AVAIL_ENABLED",):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("AVAIL_ENABLED", "0")
+    now = time.time()
+    assert matching.freshness({"confirmed_at": now - 6.5 * DAY}, now)["multiplier"] == 1.0
+    assert matching.freshness({"confirmed_at": now - 7.5 * DAY}, now)["multiplier"] == 0.9   # bảng gốc <7
+
+
 def test_rented_listing_has_no_age_line(app, world, on):
     lid = _aged(world, "rent1", A, 6, status="rented")
     live = _aged(world, "live1", A, 6)

@@ -492,13 +492,31 @@ def _own_uncertain(listing, now):
         return False
 
 
+def _tiers():
+    """FRESHNESS_TIERS với mốc «Mới» = P (AVAIL_PRIORITY_DAYS, Quản trị) khi availability bật; tắt -> bảng gốc.
+    Các mốc sau giữ đơn điệu: không bao giờ nhỏ hơn mốc trước + 1."""
+    try:
+        from . import availability, settings
+        if not availability.enabled():
+            return FRESHNESS_TIERS
+        p = int(settings.get("AVAIL_PRIORITY_DAYS"))
+    except Exception:
+        return FRESHNESS_TIERS
+    out, prev = [], 0
+    for i, (below, emoji, label, mult) in enumerate(FRESHNESS_TIERS):
+        edge = p + 1 if i == 0 else max(below, prev + 1)   # n nguyên ≤ P còn ưu tiên (khớp màu vàng ≤ P)
+        out.append((edge, emoji, label, mult))
+        prev = edge
+    return tuple(out)
+
+
 def freshness(listing, now=None):
     """{age_days, emoji, label, multiplier, stale} from the last confirmation."""
     now = time.time() if now is None else now
     ts = fresh_ts(listing) or now   # SHAREFRESH: send signal, capped
     age = max(0.0, (now - ts) / 86400)
     stale_days = _stale_days()
-    for below, emoji, label, mult in FRESHNESS_TIERS:
+    for below, emoji, label, mult in _tiers():
         if age < below:
             break
     else:
