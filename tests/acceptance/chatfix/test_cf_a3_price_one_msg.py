@@ -20,11 +20,18 @@ def _listing(res):
     return rows[0]
 
 
-def test_a3_price_then_defaults_then_one_missing_message():
+def test_a3_price_then_defaults_then_missing_fields():
     """Sửa theo quyết định (Khanh 12/12, PRICEFIRST «Hỏi giá trước 4 điều khoản» + DEFAULTS1 L1):
-    môi giới mới, tin thiếu giá và thiếu điều khoản. Gõ giá -> «Ok, đã nhận giá 13tr/tháng ✓» rồi câu
-    «Bước 1/4» (4 điều khoản mặc định hỏi trước form bổ sung). Chọn «Không dùng mặc định» -> đúng MỘT tin
-    mới «Căn còn thiếu… Mở form bổ sung» (ý gốc PRICEMSG: bước cuối không bắn 2 tin rời). Giá giữ 13tr."""
+    môi giới mới, tin thiếu giá và thiếu điều khoản.
+    - Bước gõ giá (ý «một câu trả lời giá» của PRICEMSG chỉ áp ở bước này): giờ là đúng 2 tin,
+      «Ok, đã nhận giá 13tr/tháng ✓» rồi câu «Bước 1/4», vì 4 điều khoản mặc định hỏi trước phần thiếu.
+    - Chọn «Không dùng mặc định»: bot đi đường lưu chuẩn của DEFAULTS1 (L3/L4, như mọi lần lưu có trường
+      thiếu), gửi đúng 2 tin theo thứ tự: «Ok anh, em lưu nháp rồi nhé. Còn thiếu chút thông tin:» rồi
+      «Căn còn thiếu: …» kèm nút «Mở form bổ sung». Không lặp «Bước 1/4», không ra tin trợ giúp, giá giữ 13tr.
+    Hai câu này không có hằng trong code (viết thẳng trong intake/feat_intake.py: _finalize_after_confirm
+    và _ask_missing); nhãn trường lấy từ db.listing_rules.listing_field_label, như code dựng câu."""
+    import bot
+    import db.listing_rules as listing_rules
     res = scenario("a3_save_then_price")
     mark, mark2 = res["state"]["mark"], res["state"]["mark2"]
     after_price = [e for e in res["events"][mark:mark2] if e["d"] == "bot" and e["kind"] == "msg"]
@@ -34,11 +41,17 @@ def test_a3_price_then_defaults_then_one_missing_message():
     assert "Bước 1/4" in texts[1], f"sau câu nhận giá phải là câu Bước 1/4: {texts[1]!r}"
 
     msgs = _new_msgs({**res, "state": {**res["state"], "mark": mark2}})
-    assert len(msgs) == 1, f"trả lời 4 điều khoản xong bot gửi {len(msgs)} tin: {[m['text'][:60] for m in msgs]}"
-    text = msgs[0]["text"]
-    assert "còn thiếu" in text.lower(), f"tin không báo phần còn thiếu: {text!r}"
-    labels = [b for row in (msgs[0].get("rows") or []) for b in row]
-    assert any("form" in b.lower() for b in labels), f"mất nút mở form bổ sung: {labels}"
+    got = [m["text"] for m in msgs]
+    missing = ", ".join(listing_rules.listing_field_label(f).lower()
+                        for f in ("min_lease_months", "deposit_months", "pet_policy"))
+    assert got == ["Ok anh, em lưu nháp rồi nhé. Còn thiếu chút thông tin:",
+                   f"Căn còn thiếu: {missing}."], f"trả lời 4 điều khoản xong bot gửi: {got}"
+    assert msgs[1].get("rows") == [["Mở form bổ sung"]], f"mất nút mở form bổ sung: {msgs[1].get('rows')}"
+
+    every = [e["text"] for e in bot_after(res, mark)]
+    assert sum("Bước 1/4" in t for t in every) == 1, f"câu Bước 1/4 lặp lại: {every}"
+    help_head = bot.HELP_TEXT.split("\n")[0]
+    assert not any(help_head in t for t in every), f"ra tin trợ giúp: {every}"
     assert _listing(res)["price_vnd"] == 13_000_000
 
 
