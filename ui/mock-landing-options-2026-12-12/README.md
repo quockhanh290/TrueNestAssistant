@@ -156,3 +156,22 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Khanh 12/12: khung máy phần «Bấm thử» làm theo khung `.dm-phone` của landing hiện tại (landing/src/site.css): viền mực 6px, bo 30px, tỉ lệ 600/1298, thanh trạng thái 9:41 có đảo, đầu chat «Daisy · Trợ lý ảo TrueNest», ô «Message» ở đáy, tin của mình nền đất sét, nút bàn phím và cỡ chữ theo cùng số đo (đơn vị --u = 1% bề rộng màn). Màn mini app nằm dưới thanh trạng thái; ảnh `h-en-fit.webp` / `h-book-fit.webp` cắt bớt 82px để vừa khung (trang căn giữ thanh nút đáy). Tin nổi nhỏ lại (1,08–1,25), luôn nằm trong chiều cao máy; bỏ nút gợi ý trong màn ở bước 1 (đã có ở khối nổi).
 - Khanh 12/12: tin mới xuất hiện ở trạng thái nổi trước (từ trên không), đọc xong mới hạ xuống đúng chỗ trong màn; trong màn chỉ chừa chỗ trống (lớp .ghost ẩn tin thật) tới khi khối nổi hạ xong thì tin thật hiện, khối nổi mới mờ đi.
 - Khanh 12/12: cả demo là một cuộc chat liền mạch (CTX giữ tin Zalo, «Đã nhận ảnh», «Đã lưu»); tin bot sửa tại chỗ thì thay đúng chỗ (thẻ căn → đã lưu, báo hợp → lời nhắn soạn sẵn → đã ghi gửi) như bot thật. Bản chép để copy (bot thật gửi lại lời nhắn dạng chữ thường) hiện nhẹ, không bật ra. Màn mini app: ảnh cắt vừa đúng khung (780×1641, hiện object-fit:fill) nên ô tô sáng khớp nút; dựng theo từng phần tử (BLOCKS: «c» nền card vẽ bằng màu surface, «e» phần tử cắt từ ảnh), card hạ trước, phần tử trong card hạ lên sau.
+
+### Vòng 12/12 đêm: làm mượt, demo người thuê, thử hero
+- **Làm mượt demo bấm thử** (sửa theo nguyên nhân giật):
+  - tin mới, «đang gõ» chen vào thì các tin cũ trượt lên (FLIP 0,55 s), không nhảy cả khung chat;
+  - làm tối máy bằng một lớp phủ đổi độ mờ, thay `filter: brightness + blur` phải vẽ lại cả màn mỗi khung;
+  - vòng nhấp nháy quanh nút chỉ đổi độ mờ và cỡ của một lớp `::after`, không còn đổi `box-shadow` mỗi khung;
+  - thẻ hạ xuống không đổi bóng giữa chừng;
+  - lớp nổi có `will-change`.
+- **Demo người thuê (Ember)**, mục `#thu-kh` ngay trước phần tính năng người thuê. Gồm 7 bước:
+  1. Tin báo 5 căn mới;
+  2. So sánh đề xuất;
+  3. So sánh cạnh nhau;
+  4. Chi tiết căn, «Chọn căn này»;
+  5. Chọn giờ rảnh, «Gửi 4 giờ rảnh»;
+  6. Tin gửi giờ + môi giới xác nhận, «Xem lịch»;
+  7. Lịch đã đặt.
+
+  Lời bot chép nguyên từ `TN_DEMOS` k1/k2/k45 của landing đang chạy. Cùng hiệu ứng bật ra, hạ vào, dựng từng phần tử; toạ độ phần tử nằm trong `R_BLOCKS` (px trên ảnh 480×1009). Mã try đã tách thành `h_try(...)` dùng chung, JS chạy cho mọi `[data-try]`.
+- **Hero thử dựng màn**: mở `h-chot/?hero=dung` để thử. Máy vừa vào giữa thì màn chia 4 dải, hạ xuống trong khoảng 0,7 s. Mặc định tắt (xem đề xuất trong tin nhắn).
