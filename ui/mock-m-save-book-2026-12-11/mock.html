@@ -1,0 +1,81 @@
+<!doctype html><html lang="vi" data-palette="cl" data-scheme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Mau luu can + dat lich nhieu can (CHUA DUYET, 11/12/2026)</title><link rel="stylesheet" href="mock.css"></head><body><div id="root"></div>
+<script>
+const M='https://staging.truenest.vn/media/';
+const P1=M+'b7293dd1e78e449da3f8afb04af71890.jpg', P2=M+'4321b8763e6f46399542e6daa9bcfbd5.jpg', P3=M+'84f8936d5998e2edb241a7161197127a.jpg';
+const I=(d,x='')=>`<svg class="i" viewBox="0 0 24 24" ${x}>${d}</svg>`;
+const ic={heart:I('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+ chk:I('<path d="M20 6 9 17l-5-5"/>'),x:I('<path d="M18 6 6 18M6 6l12 12"/>'),plus:I('<path d="M5 12h14M12 5v14"/>'),
+ cal:I('<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>'),
+ back:I('<path d="m15 18-6-6 6-6"/>'),info:I('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
+ trash:I('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'),srch:I('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')};
+const hd=`<div class="top"><div class="brand"><div class="logo"></div><div><b>TrueNest</b><div class="note">Kết nối môi giới và người thuê</div></div></div><span class="lang">VI</span></div>`;
+const homes=[['Căn hộ 1PN','An Hải · 1PN · 1WC','15tr',P1],['Căn hộ 2PN','Ngũ Hành Sơn · 2PN · 70 m²','12,5tr',P2],['Studio','Ngũ Hành Sơn · Studio · 30 m²','5,5tr',P3]];
+const th=u=>`style="background-image:url(${u})"`;
+function detailTop(o){return `<div class="pg">${hd}
+ <div class="back"><a>${ic.back}Danh sách</a>${o.hdr||''}</div>
+ <div class="photo" ${th(P1)}><span class="badge">Còn trống</span>${o.heart||''}</div>
+ <div class="title"><div><h1>Căn hộ 1PN</h1><div class="sub">An Hải, Đà Nẵng</div></div><div class="price">15<small>triệu / tháng</small></div></div>
+ <div class="fresh">${ic.chk}Xác nhận còn trống 3 ngày trước</div>
+ ${o.mid||''}
+ <div class="card facts"><div><b>1</b>Phòng ngủ</div><div><b>1</b>Phòng tắm</div><div><b>Đầy đủ</b>Nội thất</div></div></div>`}
+const rowHome=(h,extra='',cls='')=>`<div class="row"><div class="th" ${th(h[3])}></div><div class="tx"><b>${h[0]}</b><span>${h[1]}</span><span class="pr">${h[2]}</span></div>${extra}</div>`;
+const S={};
+/* ---------- A: tim + thanh gio ---------- */
+S.A1=()=>detailTop({heart:`<button class="heart heart--photo on" aria-label="Bỏ lưu">${ic.heart}</button>`})+
+ `<div class="toast"><span>Đã lưu · 2 căn</span><a>Xem</a></div>
+ <div class="bar"><button class="btn">${ic.cal}Đặt lịch xem căn này</button></div>`;
+S.A2=()=>`<div class="pg">${hd}<div style="display:flex;gap:8px"><div class="field" style="flex:1;display:flex;gap:8px;align-items:center">${ic.srch}Tìm theo tên, khu vực…</div></div>
+ <div class="lab" style="display:flex;justify-content:space-between">Các căn còn lại <span class="note">10</span></div>
+ ${homes.map((h,i)=>rowHome(h,`<button class="heart ${i<2?'on':''}" style="width:44px;height:44px;border:0;background:transparent">${ic.heart}</button>`)).join('')}
+ ${homes.map((h,i)=>rowHome([h[0]+' (B)',h[1],h[2],h[3]],`<button class="heart" style="border:0;background:transparent">${ic.heart}</button>`)).join('')}</div>
+ <div class="bar"><div class="stack"><span ${th(P1)}></span><span ${th(P2)}></span></div><div style="flex:1"><b>2 căn đã lưu</b><div class="note">Hẹn xem cùng một buổi</div></div><button class="btn btn--sm" style="width:auto">Đặt lịch xem</button></div>`;
+S.A3=()=>`<div class="pg" style="filter:none">${hd}${homes.map(h=>rowHome(h)).join('')}</div><div class="scrim"></div>
+ <div class="sheet"><div class="sh-hd"><h2>Căn đã lưu · 2</h2><button class="x">${ic.x}</button></div>
+ <div class="note">Chọn tối đa 5 căn cho một buổi xem.</div>
+ ${homes.slice(0,2).map(h=>rowHome(h,`<button class="x" aria-label="Bỏ lưu">${ic.x}</button>`)).join('')}
+ <div class="hint">${ic.info}<span>Danh sách lưu trên máy này. Bạn có thể xem thêm căn rồi quay lại đặt chung một lần.</span></div>
+ <div class="ft"><button class="btn">${ic.cal}Đặt lịch xem 2 căn</button></div></div>`;
+/* ---------- B: thanh đáy 2 nút + form nhiều căn ---------- */
+S.B1=()=>detailTop({mid:`<div class="hint">${ic.heart}<span>Đã lưu 2 căn khác của môi giới này. Bấm «Đặt lịch xem» để hẹn xem chung một buổi.</span></div>`})+
+ `<div class="bar"><button class="btn btn--line btn--sq" style="flex:0 0 auto;width:auto">${ic.heart}Lưu</button><button class="btn">Đặt lịch xem</button></div>`;
+S.B2=()=>`<div class="pg">${hd}</div><div class="scrim"></div>
+ <div class="sheet" style="top:56px"><div class="sh-hd"><h2>Đặt lịch xem</h2><button class="x">${ic.x}</button></div>
+ <div class="lab" style="display:flex;justify-content:space-between;margin-top:0">Căn muốn xem <span class="pill">3/5</span></div>
+ ${rowHome(homes[0],`<span class="ck on">${ic.chk}</span>`)}
+ ${rowHome(homes[1],`<span class="ck on">${ic.chk}</span>`)}
+ ${rowHome(homes[2],`<span class="ck">${ic.chk}</span>`)}
+ <div class="note" style="margin:4px 0">Căn này và 2 căn bạn đã lưu. Bỏ chọn căn không muốn xem.</div>
+ <div class="lab">Ngày xem</div><div class="chips"><span class="chip">Hôm nay</span><span class="chip on">Mai 12/12</span><span class="chip">Kia 13/12</span><span class="chip">Ngày khác</span></div>
+ <div class="lab">Buổi</div><div class="chips"><span class="chip on">Sáng · từ 09:00</span><span class="chip">Chiều</span><span class="chip">Tối</span></div>
+ <div class="ft"><button class="btn">Tiếp tục</button></div></div>`;
+S.B3=()=>`<div class="pg">${hd}</div><div class="scrim"></div>
+ <div class="sheet" style="top:56px"><div class="sh-hd"><h2>Thông tin của bạn</h2><button class="x">${ic.x}</button></div>
+ <div class="card" style="margin:0 0 6px;display:flex;gap:10px;align-items:center"><span class="stack"><span ${th(P1)}></span><span ${th(P2)}></span></span><div><b>2 căn · Mai 12/12, sáng</b><div class="note">Môi giới sẽ chốt giờ cụ thể trong buổi bạn chọn.</div></div></div>
+ <div class="field">Họ tên của bạn *</div><div class="field">Số điện thoại *</div>
+ <div class="lab" style="margin-top:6px">Liên lạc qua</div><div class="chips"><span class="chip on">Zalo</span><span class="chip">Gọi</span><span class="chip">Telegram</span><span class="chip">WhatsApp</span></div>
+ <div class="note" style="display:flex;gap:10px"><span class="ck" style="width:22px;height:22px"></span><span>Tôi đồng ý để TrueNest lưu họ tên, số điện thoại để môi giới hẹn giờ xem căn.</span></div>
+ <div class="ft" style="margin-top:12px"><button class="btn">Gửi yêu cầu xem 2 căn</button></div></div>`;
+S.B4=()=>`<div class="pg">${hd}<div class="lab" style="display:flex;justify-content:space-between;margin-top:0">Các căn còn lại <span class="note">10</span></div>${homes.map(h=>rowHome(h)).join('')}${homes.map(h=>rowHome([h[0]+' (B)',h[1],h[2],h[3]])).join('')}</div>
+ <div class="bar"><button class="btn btn--line btn--sq" style="width:auto">${ic.heart}Đã lưu 2</button><button class="btn">Đặt lịch xem 2 căn</button></div>`;
+/* ---------- C: buổi xem = giỏ ---------- */
+const chipHdr=n=>`<span class="fabchip">${ic.cal}Buổi xem<i>${n}</i></span>`;
+S.C1=()=>detailTop({hdr:chipHdr(2),mid:`<button class="btn btn--line" style="margin-top:8px">${ic.plus}Thêm vào buổi xem</button><div class="note" style="margin-top:6px">Chọn nhiều căn, hẹn xem chung một lần (tối đa 5 căn).</div>`});
+S.C1b=()=>detailTop({hdr:chipHdr(3),mid:`<button class="btn" style="margin-top:8px;background:var(--b-open)">${ic.chk}Đã thêm vào buổi xem</button><div class="note" style="margin-top:6px">Chạm lần nữa để bỏ khỏi buổi xem.</div>`})+
+ `<div class="toast" style="bottom:20px"><span>Buổi xem có 3 căn</span><a>Xem lịch</a></div>`;
+S.C2=()=>`<div class="pg">${hd}<div class="back"><a>${ic.back}Căn của môi giới</a></div>
+ <div style="font:600 22px/28px 'Be Vietnam Pro'">Buổi xem của bạn</div><div class="note">3 căn · tối đa 5 căn một buổi</div>
+ ${homes.map(h=>rowHome(h,`<button class="x" aria-label="Bỏ">${ic.x}</button>`)).join('')}
+ <button class="btn btn--line btn--sm" style="margin:6px 0">${ic.plus}Thêm căn khác</button>
+ <div class="lab">Ngày xem</div><div class="chips"><span class="chip">Hôm nay</span><span class="chip on">Mai 12/12</span><span class="chip">Kia 13/12</span></div>
+ <div class="lab">Buổi</div><div class="chips"><span class="chip on">Sáng · từ 09:00</span><span class="chip">Chiều</span><span class="chip">Tối</span></div></div>
+ <div class="bar"><button class="btn">Tiếp tục · nhập thông tin</button></div>`;
+S.C3=()=>`<div class="pg">${hd}<div class="back"><a>${ic.back}Buổi xem</a></div>
+ <div style="font:600 22px/28px 'Be Vietnam Pro'">Thông tin của bạn</div>
+ <div class="card" style="display:flex;gap:10px;align-items:center"><span class="stack"><span ${th(P1)}></span><span ${th(P2)}></span><span ${th(P3)}></span></span><div><b>3 căn · Mai 12/12, sáng</b><div class="note">Môi giới chốt giờ cụ thể trong buổi bạn chọn.</div></div></div>
+ <div class="field">Họ tên của bạn *</div><div class="field">Số điện thoại *</div>
+ <div class="lab" style="margin-top:6px">Liên lạc qua</div><div class="chips"><span class="chip on">Zalo</span><span class="chip">Gọi</span><span class="chip">Telegram</span><span class="chip">WhatsApp</span></div>
+ <div class="note" style="display:flex;gap:10px"><span class="ck" style="width:22px;height:22px"></span><span>Tôi đồng ý để TrueNest lưu họ tên, số điện thoại để môi giới hẹn giờ xem căn.</span></div></div>
+ <div class="bar"><button class="btn">Gửi yêu cầu xem 3 căn</button></div>`;
+const k=new URLSearchParams(location.search).get('s')||'A1';document.getElementById('root').innerHTML=S[k]();
+</script></body></html>
