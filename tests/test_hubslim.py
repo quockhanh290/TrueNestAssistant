@@ -218,3 +218,15 @@ def test_profile_has_no_trial_row_when_off_or_missing(tmp_path, pilot):
     html = n1.render(tmp_path, "/profile", mode="data", replies=_profile(extra))["html"]
     assert 'data-go="/trial"' not in html and "9/15" not in html
 
+
+
+def test_hubmarket_nav_has_market_row_right_after_dashboard():
+    """HUBMARKET 12/12 (Khanh): «Bản tin thị trường» o trang chinh, ngay sau Dashboard; loi vao cu trong Dashboard giu nguyen."""
+    import re
+    from pathlib import Path
+    hub = (Path(__file__).resolve().parents[1] / "webapp" / "static" / "v3" / "pages-hub.js").read_text(encoding="utf-8")
+    nav = hub[hub.index("function navItems"):hub.index("function navRows")]
+    tos = re.findall(r"\{ to: '([^']+)'", nav)
+    assert tos.index("/market") == tos.index("/dashboard") + 1
+    assert "to: '/market', icon: 'gauge', label: T('Bản tin thị trường') }" in nav
+    assert hub.count("to: '/market'") == 3  # 1 hang trang chinh + 2 loi vao cu trong Dashboard

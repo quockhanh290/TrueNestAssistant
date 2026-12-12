@@ -31,7 +31,7 @@ openLink:n,openTelegramLink:n,showConfirm:function(m,cb){cb&&cb(true)},showAlert
 BROKER = 790427
 DAY = 86400
 NOW = int(time.time()) // 3600 * 3600
-NAV_LABELS = ["Lịch xem", "Dashboard", "Quản lý căn", "Quản lý khách", "Hồ sơ", "Cài đặt"]
+NAV_LABELS = ["Lịch xem", "Dashboard", "Bản tin thị trường", "Quản lý căn", "Quản lý khách", "Hồ sơ", "Cài đặt"]
 
 
 def today_full(n_items=3, trends=None):
@@ -134,6 +134,11 @@ def test_hub_fits_one_screen_with_full_data(world, n_items):
         for lb in NAV_LABELS:
             assert lb in texts, "thiếu dòng điều hướng %r: %s" % (lb, texts)
         assert r["clientsBottom"] <= 844, "nhóm Khách cần căn tràn khỏi khung đầu: đáy %dpx > 844 (%s)" % (r["clientsBottom"], r)
+        if n_items == 4:   # HUBMARKET 12/12: anh 390px chung minh them dong khong pham luat khung dau
+            out = ROOT / "ui" / "hub-market-2026-12-12"
+            out.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(out / "trang-chinh-390-khung-dau.png"))
+            page.screenshot(path=str(out / "trang-chinh-390-day-du.png"), full_page=True)
     finally:
         close(page)
 

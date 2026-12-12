@@ -408,7 +408,7 @@ def test_q1_q28_two_taps_from_hub(world):
     assert "/clients" in d1, "trang chính phải có lối Quản lý khách: %s" % d1
     reach = set(d1)
     for p in sorted(x for x in d1 if x.startswith("/") and x != "/"):
-        pg = open_page(world, p, wait=".v3-page", settle=600)
+        pg = open_page(world, p, wait=".v3-page, .mk3-page, .mk3-state", settle=600)
         try:
             reach |= set(_go_targets(pg))
         finally:
