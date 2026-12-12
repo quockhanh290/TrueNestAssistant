@@ -3542,8 +3542,16 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
               "merged": bool(created.get("merged")),
               "origin": "m" if bp_db.is_m_page(token) else "",
              "viewing_id": pending["viewing_id"]})
-    except Exception:
-        pass
+    except Exception as exc:
+        # RENTERFIX 12/12: the booking is saved, but the broker would never hear of it; say so (no renter phone)
+        log.exception("booking %s: broker push not queued", created.get("booking_code"))
+        try:
+            from tgkit import admin_notify
+            admin_notify.send_sync(
+                "⚠️ Lịch xem %s (môi giới %s) đã lưu nhưng không xếp được tin báo môi giới: %s. Cần báo môi giới bằng tay."
+                % (created.get("booking_code"), page.get("broker_id"), type(exc).__name__), via="ops")
+        except Exception:  # noqa: BLE001 - telling ops never changes the renter's answer
+            log.warning("booking %s: ops alert not sent", created.get("booking_code"), exc_info=True)
     return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"],
             "booking_code": created["booking_code"], "merged": bool(created.get("merged")),
             "bookings": created.get("bookings") or [
