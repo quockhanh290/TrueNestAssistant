@@ -62,7 +62,12 @@ def _render_text(doc, lang, path=None, nums=None):
     copy = _page_copy()
     def tr(vi):
         return broker_text.EN.get(vi, vi) if lang == "en" else vi
-    box = tr(copy[doc]).replace("{rate}", (nums or numbers(path))["rate_text"]) if doc == "tos" else tr(copy[doc])
+    if doc == "tos":
+        # CONSENTFIX 12/12: the same sentence pages-terms.js shows — tosRent while the fee is on one month's rent
+        n = nums or numbers(path)
+        box = tr(copy["tosRent" if n.get("on_rent") else "tos"]).replace("{rate}", n["rate_text"])
+    else:
+        box = tr(copy[doc])
     body = {"summary": tr(copy["sum"]), "checkbox": box, "document": legal_docs.doc(doc, lang, path=path, nums=nums)}
     return json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -77,8 +82,9 @@ def _ops_alert(key, text):
 
 
 def store_texts(lang, now=None, path=None, fee_version=None, nums=None):
-    """{doc: consent_texts.id or None} for the current versions in `lang`; writes a text the first time it is used.
-    None = the stored text of this version differs from today's render (ops alert sent, stored text kept)."""
+    """{doc: consent_texts.id} for the current versions in `lang`; writes a text the first time it is used.
+    A render that differs from the stored text of the same key is appended under fee_version '<fee>#<sha256>'
+    (ops alert once), so the id is always the text the broker is shown."""
     import hashlib
     from .broker_terms import current_version
     lang = "en" if lang == "en" else "vi"
@@ -99,11 +105,21 @@ def store_texts(lang, now=None, path=None, fee_version=None, nums=None):
                                "AND lang=?", (doc, version, fee, lang)).fetchone()
             if row["sha256"] == digest:
                 out[doc] = row["id"]
-            else:
-                out[doc] = None
+                continue
+            # CONSENTFIX 12/12 (Khanh duyet): the wording changed under the same version. The stored row stays as it
+            # is (append only); this wording gets its own row keyed by its hash, so text_id always points at the
+            # text on screen. Brokers who agreed earlier keep their rows and are not asked again (same version).
+            rev = f"{fee}#{digest}"
+            added = conn.execute("INSERT OR IGNORE INTO consent_texts (doc,version,fee_version,lang,sha256,body,"
+                                 "created_at) VALUES (?,?,?,?,?,?,?)",
+                                 (doc, version, rev, lang, digest, body, stamp)).rowcount == 1
+            out[doc] = conn.execute("SELECT id FROM consent_texts WHERE doc=? AND version=? AND fee_version=? "
+                                    "AND lang=?", (doc, version, rev, lang)).fetchone()["id"]
+            if added:
                 _ops_alert(f"consent_text_{doc}_{lang}_{digest[:12]}",
                            f"⚠️ Văn bản đồng ý «{doc}» bản {version} {fee} ({lang}) đã đổi nội dung mà chưa nâng phiên "
-                           f"bản. Bản đã lưu giữ nguyên, không ghi đè; cần nâng phiên bản rồi deploy lại.")
+                           f"bản. Bản cũ giữ nguyên; bản mới lưu thành dòng riêng (id {out[doc]}) và các lần đồng ý "
+                           f"từ giờ trỏ vào đó. Môi giới đã đồng ý không bị hỏi lại.")
         conn.commit()
     return out
 

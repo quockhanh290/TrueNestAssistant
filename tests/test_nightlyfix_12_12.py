@@ -35,3 +35,16 @@ def test_nightly_script_flags():
     assert "'--dist','load'" in src and "--max-worker-restart=" in src
     assert "'--dist','loadgroup'" not in src
     assert "tier2-queue" in src   # waits for the shared queue like the runner copy did
+
+
+def test_nightly_script_never_dies_silently_while_waiting_for_the_queue():
+    # 11/12 13:00 run: killed (267014) during the queue wait; log was 5 bytes and no summary -> unexplained.
+    src = (ROOT / "scripts" / "dev" / "nightly_full.ps1").read_text(encoding="utf-8")
+    start = src.index('"" | Set-Content -Encoding utf8 $log')
+    wait = src.index("while ($true)")
+    assert 'Say "bat dau ban dem' in src[start:wait]              # a log line before the wait starts
+    assert "CHUA XONG" in src[start:wait] and "Set-Content -Encoding utf8 $summary" in src[start:wait]
+    loop = src[wait:src.index("cho hang xong sau")]
+    assert "van cho:" in loop and "TotalMinutes -ge 10" in loop    # heartbeat inside the loop
+    assert "-OperationTimeoutSec" in loop                          # a hung CIM call cannot freeze the loop silently
+
