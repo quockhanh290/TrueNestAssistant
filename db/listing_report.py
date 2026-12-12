@@ -372,7 +372,7 @@ def _fixes(conn, broker_id, row, parsed, first, last, now, path, limit=FIXES_MAX
     return out[:limit]
 
 
-_REASON_KEYS = {"price": ("pct",), "photos": ("count",), "send": ("n",), "missing": ("fields",), "stale": ("state",),
+_REASON_KEYS = {"price": ("pct",), "photos": ("count",), "send": ("n",), "missing": ("fields", "labels"), "stale": ("state", "days"),
                 "seen_not_tapped": ("seen",)}
 
 

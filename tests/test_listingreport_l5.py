@@ -54,8 +54,8 @@ def listings(sort="views", rows=None, total=None):
     if sort == "cold":
         base = [dict(base[2], days=14, reason={"kind": "price", "pct": 19}), dict(base[1], title="Opera View", views=0, days=9, reason={"kind": "photos", "count": 2}),
                 dict(base[0], title="Ocean Villa", views=0, won=False, days=5, reason={"kind": "send", "n": 3}),
-                dict(base[0], title="Fusion Suite", views=0, won=False, days=3, reason={"kind": "missing", "fields": ["area_m2x", "furnishing", "bedrooms"]}),
-                dict(base[0], title="Stale Home", views=0, won=False, days=2, reason={"kind": "stale", "state": "uncertain"}),
+                dict(base[0], title="Fusion Suite", views=0, won=False, days=3, reason={"kind": "missing", "fields": ["area_m2x", "furnishing", "bedrooms"], "labels": ["Diện tích", "Nội thất", "Phòng ngủ"]}),
+                dict(base[0], title="Stale Home", views=0, won=False, days=2, reason={"kind": "stale", "state": "uncertain", "days": 45}),
                 dict(base[0], title="Seen Home", views=0, won=False, days=1, reason={"kind": "seen_not_tapped", "seen": 46})]
     rows = base if rows is None else rows
     return {"total": len(rows) if total is None else total, "range": "30d", "sort": sort, "rows": rows}
@@ -349,11 +349,28 @@ def test_screen_d_cold_filter_days_and_reasons(world):
         assert "Chưa ai xem 14 ngày" in rows[0] and "Giá cao hơn thị trường 19%" in rows[0]
         assert "Chưa ai xem 9 ngày" in rows[1] and "Mới có 2 ảnh" in rows[1]
         assert "Chưa ai xem 5 ngày" in rows[2] and "Chưa gửi khách nào · 3 khách hợp" in rows[2]
-        assert "Chưa ai xem 3 ngày" in rows[3] and "Thiếu Diện tích" not in rows[3] and "Thiếu area_m2x, Nội thất, Phòng ngủ" in rows[3]
-        assert "Chưa ai xem 2 ngày" in rows[4] and page.locator(".lr-cold a").nth(4).locator(".why").count() == 0     # stale: API không trả số ngày -> ẩn
+        assert "Chưa ai xem 3 ngày" in rows[3] and "Thiếu Diện tích, Nội thất, Phòng ngủ" in rows[3] and "area_m2x" not in rows[3]     # nhãn của máy chủ
+        assert "Chưa ai xem 2 ngày" in rows[4] and "Xác nhận còn trống 45 ngày trước" in rows[4]     # m11, có days
         assert "Chưa ai xem 1 ngày" in rows[5] and "Hiện 46 lần, chưa ai bấm" in rows[5]
-        assert page.locator(".lr-cold .why svg").count() == 5
+        assert page.locator(".lr-cold .why svg").count() == 6
         assert "Mỗi căn ghi một lý do có thể làm khách không mở. Chạm để xem đủ gợi ý và sửa ngay." in t
+    finally:
+        done(page)
+
+
+def test_screen_d_row_opens_real_screen_b_of_l4(world):
+    """Liên thông L4+L5: chạm một căn ở màn D mở màn B thật (/listings/:id/report) và hiện báo cáo của căn đó."""
+    from test_listingreport_l4 import premium
+    page = open_page(world, "/settings/kho/report/listings", wait=".lr-cl")
+    seen = []
+    page._qa.ctx.route(re.compile(r"/api/listing/[^/?]+/report"),
+                       lambda r: (seen.append(r.request.url), r.fulfill(status=200, content_type="application/json", body=json.dumps(premium(), ensure_ascii=False)))[1])
+    try:
+        page.click(".lr-cl a")
+        page.wait_for_url(re.compile(r"/v3/listings/tg:aaaaaaaaaaaa/report"))
+        page.wait_for_selector("[data-lr-tile]")
+        assert page.locator("[data-lr-tile]").count() == 6
+        assert "Hiệu quả của căn" in body_text(page) and seen and "tg:aaaaaaaaaaaa" in seen[0].replace("%3A", ":")
     finally:
         done(page)
 
@@ -503,7 +520,9 @@ MUTANTS = [
     ("cold_days_fixed", ("r.days || 14", "14"), test_screen_d_cold_filter_days_and_reasons),
     ("p1_suffix_all_sources", ("t.src === 'zalo' || t.src === 'facebook'", "true"), test_p1_other_source_uses_readme_sentence),
     ("free_entry_ignored", ("if (d.locked) {", "if (false) {"), test_entry_free_shows_chip_lock_and_three_blurred_tiles),
-    ("stale_reason_invented", ("/* r.kind === 'stale'", "else if (r.kind === 'stale') m = ['clock', 'x'];  /* "), test_screen_d_cold_filter_days_and_reasons),
+    ("stale_days_ignored", ("r.kind === 'stale' && r.days", "false"), test_screen_d_cold_filter_days_and_reasons),
+    ("stale_days_invented", ("TN('Xác nhận còn trống {n} ngày trước', r.days)", "TN('Xác nhận còn trống {n} ngày trước', 30)"), test_screen_d_cold_filter_days_and_reasons),
+    ("labels_ignored", ("r.labels && r.labels.length ?", "false ?"), test_screen_d_cold_filter_days_and_reasons),
 ]
 
 

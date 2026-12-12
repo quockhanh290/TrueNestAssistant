@@ -1729,6 +1729,8 @@ window.TrueNestI18nEN = {
  "Xác nhận buổi · {n} căn|one": "Confirm viewing · {n} listing",
  "Xác nhận còn trống": "Confirm still available",
  "Xác nhận còn trống hoặc đã thuê": "Confirm it's still available or rented",
+ "Xác nhận còn trống {n} ngày trước": "Confirmed available {n} days ago",
+ "Xác nhận còn trống {n} ngày trước|one": "Confirmed available {n} day ago",
  "Xác nhận căn còn trống": "Confirm availability",
  "Xác nhận hoặc sửa thẻ căn": "Confirm or edit a listing card",
  "Xác nhận lại để khách biết căn vẫn còn.": "Confirm again so clients know the listing is still available.",

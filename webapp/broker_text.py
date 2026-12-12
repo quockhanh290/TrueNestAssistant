@@ -2793,6 +2793,9 @@ EN.update({
     "trang": "page",
     "{n} căn không ai mở 14 ngày qua": "{n} listings had no opens in the last 14 days",
     "{n} căn không ai mở 14 ngày qua|one": "{n} listing had no opens in the last 14 days",
+    # L5b: ly do «lau chua xac nhan» o man D (cau m11 Khanh duyet); ban EN la de xuat.
+    "Xác nhận còn trống {n} ngày trước": "Confirmed available {n} days ago",
+    "Xác nhận còn trống {n} ngày trước|one": "Confirmed available {n} day ago",
 })
 
 
