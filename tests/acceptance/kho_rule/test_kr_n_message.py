@@ -46,7 +46,14 @@ def test_n_the_bot_tells_the_dearer_broker_the_lower_price_and_not_who(app, rw, 
 @pytest.mark.parametrize("when", ["ask", "nudge"])
 def test_n_the_lowest_broker_is_not_shown_a_price_question(app, rw, when):
     scheduled(app, rw)
-    assert not ELEVEN.search(sent(delivered(rw, when), T))
+    text = sent(delivered(rw, when), T)
+    if when == "nudge":
+        assert not ELEVEN.search(text), text
+        return
+    # 1c (Khanh duyệt nguyên văn 12/12, bản A): another broker posts this home, so the invitation says the price he
+    # takes the renter at (his own, 11) and how many others post it.
+    assert text.startswith("Có khách đặt lịch xem căn ") and "Mức giá nhận khách: 11 triệu." in text, text
+    assert "Căn này còn 1 môi giới khác cùng đăng." in text, text
 
 
 @pytest.mark.parametrize("when", ["ask", "nudge"])

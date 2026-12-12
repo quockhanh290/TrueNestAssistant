@@ -16,7 +16,7 @@ V3 = ROOT / "webapp" / "static" / "v3"
 CHK1_VI = ("Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch "
            "với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ "
            "thống TrueNest.")
-CHK1_EN = ("I accept the Terms of use, including the {rate} client introduction fee, which applies only to clients who "
+CHK1_EN = ("I accept the Terms of use, including the {rate} referral fee, which applies only to clients who "
            "deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.")
 CHK2_VI = "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư."
 CHK2_EN = "I agree that TrueNest processes my personal data under the Privacy policy."
@@ -29,7 +29,7 @@ SUM_EN = ("To post listings and find clients for you, I keep your name, phone, a
 PAIRS = [(CHK1_VI, CHK1_EN), (CHK2_VI, CHK2_EN), (SUM_VI, SUM_EN)]
 OLD = ["gồm phí giới thiệu khách {rate} hoa hồng.", "gồm việc chuyển dữ liệu ra nước ngoài nêu trong đó",
        "không hiện trên trang công khai", "including the transfers abroad it describes",
-       "never appear on public pages", "including the {rate} client introduction fee."]
+       "never appear on public pages", "including the {rate} referral fee."]
 
 
 def test_new_sentences_in_page_table_and_generated_js():

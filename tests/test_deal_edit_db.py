@@ -47,7 +47,7 @@ def test_edit_amount_writes_old_and_new_value_and_both_fees_in_the_same_transact
     log = db.audit_for_admin(0, path=deal_db)
     assert result["changed"] == ["commission_vnd"]
     assert (log[0]["old_value"], log[0]["new_value"]) == ("10000001", "10000004")
-    assert (log[0]["fee_old"], log[0]["fee_new"]) == (3_000_000, 3_000_001)
+    assert (log[0]["fee_old"], log[0]["fee_new"]) == (2_500_000, 2_500_001)
 
 
 @pytest.mark.real_init_db
@@ -130,7 +130,7 @@ def test_cancel_removes_the_row_and_keeps_a_full_snapshot_in_the_log(deal_db):
     log = db.audit_for_admin(0, path=deal_db)[0]
     assert db.get_deal(deal_id, path=deal_db) is None
     assert json.loads(log["old_value"]) == old == json.loads(log["snapshot"])
-    assert (log["action"], log["field"], log["fee_old"], log["fee_new"]) == ("delete", "*", 600_000, 0)
+    assert (log["action"], log["field"], log["fee_old"], log["fee_new"]) == ("delete", "*", 500_000, 0)
 
 
 def test_cancelled_deal_is_not_debt_and_does_not_block_reserve(deal_db):
@@ -190,18 +190,18 @@ def test_audit_failure_rolls_back_the_deal_edit_in_the_same_transaction(deal_db,
 def test_fee_reconciliation_uses_each_deals_rounded_fee_and_persists_rate(deal_db, monkeypatch):
     ids = [make_tn_deal(deal_db, value, listing=f"tg:{i}")
            for i, value in enumerate((15_000_000, 8_000_000, 20_000_000))]
-    before = sum(round(value * .3) for value in (15_000_000, 8_000_000, 20_000_000))
+    before = sum(round(value * .25) for value in (15_000_000, 8_000_000, 20_000_000))
     db.update_deal(ids[0], BROKER, BROKER, "web", commission_vnd=12_000_000, path=deal_db)
     db.cancel_deal(ids[1], BROKER, BROKER, "web", path=deal_db)
     db.update_deal(ids[2], BROKER, BROKER, "web", commission_vnd=25_000_000, path=deal_db)
     audit = db.audit_for_admin(0, BROKER, path=deal_db)
     delta = sum(row["fee_new"] - row["fee_old"] for row in audit)
-    after = sum(round(d["commission_vnd"] * .3) for d in db.unpaid_deals(BROKER, path=deal_db))
-    assert (before, delta, after, before + delta) == (12_900_000, -1_800_000, 11_100_000, 11_100_000)
+    after = sum(round(d["commission_vnd"] * .25) for d in db.unpaid_deals(BROKER, path=deal_db))
+    assert (before, delta, after, before + delta) == (10_750_000, -1_500_000, 9_250_000, 9_250_000)
     assert sum(d["commission_vnd"] for d in db.unpaid_deals(BROKER, path=deal_db)) == 37_000_000
-    assert all(row["fee_rate"] == .3 for row in audit)
-    monkeypatch.setattr(config, "PLATFORM_FEE_RATE", .25)
-    assert all(row["fee_rate"] == .3 for row in db.audit_for_admin(0, BROKER, path=deal_db))
+    assert all(row["fee_rate"] == .25 for row in audit)
+    monkeypatch.setattr(config, "PLATFORM_FEE_RATE", .20)
+    assert all(row["fee_rate"] == .25 for row in db.audit_for_admin(0, BROKER, path=deal_db))
 
 
 def test_ownership_paid_bill_and_audit_guards_have_mutation_proofs(deal_db, monkeypatch):

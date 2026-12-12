@@ -8,8 +8,8 @@ import re
 import pytest
 
 from khorule_min_harness import (  # noqa: F401
-    ABOVE, ALPHA, BETA, BETWEEN, BOOKED_LOWER, DROPPED_59, L, LOWER, LOWEST, LOWEST_LINE, MANY, NAMES, OWN, OWN_BETA,
-    QUOTE, RAISED, RAISES, REMINDER, T, agreements, alone, app, asked, booked_text, bridged, cancelled_by_renter,
+    ABOVE, ALPHA, BETA, BETWEEN, BOOKED_LOWER, DROPPED_59, L, LINE_SHARED, LOWER, LOWEST, LOWEST_LINE, MANY, NAMES, OWN, OWN_BETA,
+    QUOTE, RAISED, RAISES, REMINDER, SHARED, T, agreements, alone, app, asked, booked_text, bridged, cancelled_by_renter,
     confirm_at, dearer, homes, no_ops_send, nudged, post_times, put, remove, reprice, row, rw, said, taken_at, texts,
     to, twins, two_homes, under, words,
 )
@@ -23,8 +23,10 @@ def edit(rw, lid, new):
         reprice(rw, lid, new)
 
 
-def has_65(sent, due):
-    assert any(re.search(words(LOWEST, own=said(due)), t) for t in sent), sent
+def has_65(sent, due, others=1):
+    """1c (12/12): with other brokers on the home the approved shared words, alone the words of 65."""
+    pattern = words(SHARED, price=said(due), n=others) if others else words(LOWEST, own=said(due))
+    assert any(re.search(pattern, t) for t in sent), sent
     assert not any(DROPPED_59 in t for t in sent), "decision 59 is out"
 
 
@@ -91,7 +93,7 @@ def test_n65_two_listings_of_one_home_are_one_message(app, rw, build, change):
     bot = rw.deliver()
     sent = texts(bot.calls)
     assert len(sent) == 1, sent
-    has_65(sent, OWN)
+    has_65(sent, OWN, others=0 if build is twins else 1)   # two photos of his own: nobody else posts it
     [text] = texts(nudged(rw, bot))
     assert re.fullmatch(words(REMINDER, n=1), text.strip()), text
 
@@ -101,7 +103,7 @@ def test_n65_who_lowers_under_the_price_asked_gets_those_words(app, rw, build):
     s = asked(app, rw, build)
     reprice(rw, s.cheap, OWN)
     taken_at(app, s.rid, OWN)
-    has_65(texts(rw.deliver().calls), OWN)
+    has_65(texts(rw.deliver().calls), OWN, others=0 if build is alone else 1)
 
 
 def test_n38_at_the_price_asked_then_raised_keeps_its_own_words(app, rw):
@@ -132,7 +134,8 @@ def test_n65_the_line_in_a_message_of_several_homes(app, rw, new, due):
     for name, amount in ((ALPHA, due), (BETA, OWN_BETA)):
         found = []
         for i in (1, 2):
-            pattern = words(LOWEST_LINE, i=i, home="\x00" + name + "\x00", own=said(amount))
+            # 1c P1 (Khanh 12/12): L posts Alpha too, THIRD posts Beta too, so each home has one other broker
+            pattern = words(LINE_SHARED, i=i, home="\x00" + name + "\x00", price=said(amount), n=1)
             found += re.findall("(?m)^%s$" % pattern.replace("[^\\n]+?", "[^\\n]*?"), text)
         assert len(found) == 1, (name, text)
     assert {h.get("listing_id"): h.get("agree_price_vnd") for h in homes(app, s.rid, T)} == \
@@ -142,7 +145,7 @@ def test_n65_the_line_in_a_message_of_several_homes(app, rw, new, due):
 def test_n62_the_reminder_of_several_homes_has_no_price(app, rw):
     asked(app, rw, two_homes)
     bot = rw.deliver()
-    assert "giá thấp nhất" in texts(bot.calls)[-1], "fixture: he is under the price asked"
+    assert "mức giá nhận khách" in texts(bot.calls)[-1], "fixture: he is under the price asked (1c P1 words)"
     [text] = texts(nudged(rw, bot))
     assert re.fullmatch(words(REMINDER, n=2), text.strip()), text
 

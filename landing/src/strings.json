@@ -4,8 +4,8 @@
     "en": "<span class=\"pg-nw\">You close the deals.</span><br><i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy does <span class=\"pg-nw\">the rest.</span>"
   },
   "idx.002": {
-    "vi": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram dành riêng cho môi giới cho thuê nhà tại Đà Nẵng. Kết hợp với TrueNest, hệ thống quản lý danh mục cho thuê thông minh, Daisy giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
-    "en": "<i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram built for rental agents in Da Nang. Together with TrueNest, a smart rental portfolio management system, Daisy makes your work more professional every day."
+    "vi": "TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý: Daisy cho môi giới và Ember cho người đi thuê (Ember sắp ra mắt). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy là trợ lý AI trên Telegram giúp công việc của bạn chuyên nghiệp hơn mỗi ngày.",
+    "en": "TrueNest is a rental platform in Da Nang with two assistants: Daisy for rental agents and Ember for renters (Ember is coming soon). <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy is an AI assistant on Telegram that makes your work more professional every day."
   },
   "idx.003": {
     "en": "<b>The agent app now speaks English.</b> Switch it in Settings › Language. The screens and chats on this page are shown in English."
@@ -87,8 +87,8 @@
     "en": "Manage and confirm viewings"
   },
   "idx.023": {
-    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu, đề xuất khung giờ phù hợp và tự động nhắc lịch cho các bên.",
-    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request, suggests suitable times and reminds everyone automatically."
+    "vi": "Quản lý và xác nhận lịch hẹn trực tiếp trong khung chat và mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy tiếp nhận yêu cầu và tự động nhắc lịch cho bạn.",
+    "en": "Manage and confirm viewings right in the chat and the mini app. <i class=\"bot-i\" aria-hidden=\"true\"></i>Daisy takes each request and reminds you of each viewing automatically."
   },
   "idx.024": {
     "vi": "Theo dõi kết quả và phản hồi sau buổi xem",
@@ -211,8 +211,8 @@
     "en": "Viewings"
   },
   "idx.056": {
-    "vi": "Lịch hẹn trong ngày và số lịch xem mỗi ngày trong 7 ngày tới.",
-    "en": "Today's viewings and how many are booked each day for the next 7 days."
+    "vi": "Lịch hẹn trong ngày.",
+    "en": "Today's viewings."
   },
   "idx.058": {
     "vi": "Sắp ra mắt",
@@ -305,8 +305,8 @@
     "en": "A polished page to send to clients: in the client's language (Vietnamese, English, Korean, Chinese, Russian), with a comparison table, map, call and booking buttons"
   },
   "idx.084": {
-    "vi": "Nhắc theo dõi khách: chưa gửi căn, đã gửi chưa chọn, lâu chưa liên lạc",
-    "en": "Follow-up reminders: homes not sent yet, sent but not chosen, no contact for a while"
+    "vi": "Nhắc theo dõi khách: khách gấp, khách không đến, lâu chưa liên lạc.",
+    "en": "Follow-up reminders: urgent clients, no-shows, no contact for a while."
   },
   "idx.086": {
     "vi": "Lịch xem, nhắc trước giờ xem, ghi giao dịch và hoa hồng",
@@ -331,10 +331,6 @@
   "idx.093": {
     "vi": "Ưu tiên nhận khách từ hệ thống TrueNest so với gói Miễn phí",
     "en": "Priority over Free for renters from TrueNest"
-  },
-  "idx.094": {
-    "vi": "Cảnh báo ngay khi có nguồn nhà mới phù hợp",
-    "en": "Alerts when a new home matches a client"
   },
   "idx.095": {
     "vi": "Tìm kiếm bằng ngôn ngữ tự nhiên",
@@ -725,7 +721,7 @@
     "en": "Is the app in English?"
   },
   "hd.019": {
-    "vi": "Ứng dụng dành cho môi giới hiện chỉ có tiếng Việt; bản tiếng Anh đang được phát triển. Daisy soạn bài đăng bằng 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga (tiếng Trung, Hàn và Nga thuộc gói Premium). Trang giới thiệu căn gửi khách và Ember cũng hỗ trợ đủ 5 ngôn ngữ này.",
+    "vi": "Ứng dụng dành cho môi giới có tiếng Việt và tiếng Anh. Daisy soạn bài đăng bằng 5 ngôn ngữ: Việt, Anh, Trung, Hàn, Nga (tiếng Trung, Hàn và Nga thuộc gói Premium). Trang giới thiệu căn gửi khách và Ember cũng hỗ trợ đủ 5 ngôn ngữ này.",
     "en": "The agent app is available in English and Vietnamese. Daisy writes posts in 5 languages: Vietnamese, English, Chinese, Korean, Russian (Chinese, Korean and Russian are on Premium). Home pages for clients and Ember come in those 5 languages."
   },
   "hd.020": {
@@ -781,24 +777,24 @@
     "en": "What are the limits on Free?"
   },
   "hd.035": {
-    "vi": "Gói Miễn phí không giới hạn tổng số tin đăng và số lần gửi căn cho khách, nhưng có giới hạn tần suất: tối đa {{n:listing_rate_free_per_hour}} căn mới mỗi giờ, {{n:photo_daily_cap}} ảnh mỗi ngày và {{n:send_max_listings}} căn mỗi lần gửi. Liên môi giới được dùng thử 3 lần đăng yêu cầu và 3 lần nhận yêu cầu. Bài đăng tiếng Trung, Hàn, Nga, thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, mẫu tin nhắn gửi khách, liên môi giới không giới hạn và trang Môi giới cá nhân thuộc gói Premium.",
-    "en": "No limit on the total number of posts or on sending to clients, but there are rate limits: {{n:listing_rate_free_per_hour}} new homes an hour, {{n:photo_daily_cap}} photos a day and up to {{n:send_max_listings}} homes per send. Cross-agent requests come with a trial of 3 posted and 3 received. Chinese, Korean and Russian posts, new-match alerts, plain-language search, message templates, unlimited cross-agent requests and your own public personal agent page are on Premium."
+    "vi": "Gói Miễn phí không giới hạn tổng số tin đăng và số lần gửi căn cho khách, nhưng có giới hạn tần suất: tối đa {{n:listing_rate_free_per_hour}} căn mới mỗi giờ, {{n:photo_daily_cap}} ảnh mỗi ngày và {{n:send_max_listings}} căn mỗi lần gửi. Liên môi giới được dùng thử 3 lần đăng yêu cầu. Bài đăng tiếng Trung, Hàn, Nga, tìm kiếm bằng ngôn ngữ tự nhiên, mẫu tin nhắn gửi khách, liên môi giới không giới hạn và trang Môi giới cá nhân thuộc gói Premium.",
+    "en": "No limit on the total number of posts or on sending to clients, but there are rate limits: {{n:listing_rate_free_per_hour}} new homes an hour, {{n:photo_daily_cap}} photos a day and up to {{n:send_max_listings}} homes per send. Cross-agent requests come with a trial of 3 posted. Chinese, Korean and Russian posts, plain-language search, message templates, unlimited cross-agent requests and your own public personal agent page are on Premium."
   },
   "hd.036": {
     "vi": "Gói Premium có giá bao nhiêu và có thêm những gì?",
     "en": "How much is Premium and what does it add?"
   },
   "hd.037": {
-    "vi": "{{N:premium_price_vnd}} cho mỗi 30 ngày, thanh toán trước, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán. Mỗi tài khoản được dùng thử {{N:trial_days}} ngày một lần. Premium bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên bạn và giới hạn {{n:listing_rate_premium_per_hour}} căn mới mỗi giờ.",
-    "en": "{{N:premium_price_vnd}} per 30 days, paid ahead, with no auto-renewal and no refund for a period already paid; one {{N:trial_days}}-day trial per account. Adds: alerts when a new home matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, and {{n:listing_rate_premium_per_hour}} new homes an hour."
+    "vi": "{{N:premium_price_vnd}} cho mỗi 30 ngày, thanh toán trước, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán. Mỗi tài khoản được dùng thử {{N:trial_days}} ngày một lần. Premium bổ sung: tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên bạn và giới hạn {{n:listing_rate_premium_per_hour}} căn mới mỗi giờ.",
+    "en": "{{N:premium_price_vnd}} per 30 days, paid ahead, with no auto-renewal and no refund for a period already paid; one {{N:trial_days}}-day trial per account. Adds: search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, and {{n:listing_rate_premium_per_hour}} new homes an hour."
   },
   "hd.038": {
     "vi": "Phí giới thiệu khách {{n:fee_rate_pct}}% được tính như thế nào?",
-    "en": "How is the {{n:fee_rate_pct}}% client introduction fee calculated?"
+    "en": "How is the {{n:fee_rate_pct}}% referral fee calculated?"
   },
   "hd.039": {
     "vi": "{{when:fee_off_rent}}Khi bạn chốt hợp đồng thuê với khách do TrueNest giới thiệu trong vòng {{n:fee_window_days}} ngày kể từ ngày giới thiệu, bạn trả TrueNest {{n:fee_rate_pct}}% số hoa hồng bạn nhận được. Phí tính trên hoa hồng, không tính trên tiền thuê hay giá trị hợp đồng, và áp dụng cho mọi căn khách chốt, kể cả căn của chính bạn.{{/when}}{{when:fee_on_rent}}Bạn trả TrueNest {{n:fee_rate_pct}}% một tháng tiền nhà của căn, tối thiểu {{n:fee_floor_vnd}}, tối đa {{n:fee_cap_vnd}}; hợp đồng dưới {{n:fee_short_months}} tháng chỉ một nửa.{{/when}} Giao dịch chốt sau {{n:fee_window_days}} ngày không tính phí.{{when:fee_waived}} Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này và sẽ báo trước khi bắt đầu thu.{{/when}}",
-    "en": "When you close a lease with a client TrueNest introduced, within {{n:fee_window_days}} days of the introduction, you pay TrueNest {{n:fee_rate_pct}}% of the commission you receive. It is counted on the commission, not on the rent or the lease value, and applies whichever home the client takes, including your own. Deals closed after {{n:fee_window_days}} days carry no fee.{{when:fee_waived}} During the trial period, TrueNest does not charge this fee and will tell you before it starts charging.{{/when}}"
+    "en": "{{when:fee_off_rent}}When you close a lease with a client TrueNest introduced, within {{n:fee_window_days}} days of the introduction, you pay TrueNest {{n:fee_rate_pct}}% of the commission you receive. It is counted on the commission, not on the rent or the lease value, and applies whichever home the client takes, including your own.{{/when}}{{when:fee_on_rent}}You pay TrueNest {{n:fee_rate_pct}}% of one month's rent for the home, with a minimum of {{n:fee_floor_vnd}} and a maximum of {{n:fee_cap_vnd}}; contracts shorter than {{n:fee_short_months}} months pay half.{{/when}} Deals closed after {{n:fee_window_days}} days carry no fee.{{when:fee_waived}} During the trial period, TrueNest does not charge this fee and will tell you before it starts charging.{{/when}}"
   },
   "hd.040": {
     "vi": "Tôi có phải trả phí đối với khách do mình tự tìm không?",
@@ -810,7 +806,7 @@
   },
   "hd.042": {
     "vi": "Sử dụng Premium có được miễn phí giới thiệu khách không?",
-    "en": "Does Premium remove the introduction fee?"
+    "en": "Does Premium remove the referral fee?"
   },
   "hd.043": {
     "vi": "Không. Phí giới thiệu khách áp dụng cho mọi gói, kể cả Premium, nhưng chỉ với khách giao dịch với bạn thông qua hệ thống TrueNest.",
@@ -938,7 +934,7 @@
   },
   "dk.009": {
     "vi": "Phí giới thiệu khách hàng",
-    "en": "Client introduction fee"
+    "en": "Referral fee"
   },
   "dk.010": {
     "vi": "Giới hạn sử dụng",
@@ -1005,16 +1001,16 @@
     "en": "Plans for agents"
   },
   "dk.026": {
-    "vi": "<strong>Miễn phí</strong>: <span class=\"num\">0 ₫</span>. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục «Giới hạn sử dụng»); quản lý tin đăng và khách; gợi ý căn hợp với từng khách; trang giới thiệu căn gửi khách theo ngôn ngữ của khách; lịch xem nhà, ghi giao dịch và hoa hồng; soạn bài đăng tiếng Việt và tiếng Anh; dùng thử liên môi giới <span class=\"num\">3</span> lần đăng yêu cầu và <span class=\"num\">3</span> lần nhận yêu cầu.",
-    "en": "<strong>Free</strong>: <span class=\"num\">0 ₫</span>. No cap on the total number of posts (rate limits in section 5); manage listings and clients; matching listings for each client; listing pages for clients in the client's language; viewing schedule, deal and commission log; posts in Vietnamese and English; a cross-agent trial of <span class=\"num\">3</span> requests posted and <span class=\"num\">3</span> received."
+    "vi": "<strong>Miễn phí</strong>: <span class=\"num\">0 ₫</span>. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục «Giới hạn sử dụng»); quản lý tin đăng và khách; gợi ý căn hợp với từng khách; trang giới thiệu căn gửi khách theo ngôn ngữ của khách; lịch xem nhà, ghi giao dịch và hoa hồng; soạn bài đăng tiếng Việt và tiếng Anh; dùng thử liên môi giới <span class=\"num\">3</span> lần đăng yêu cầu.",
+    "en": "<strong>Free</strong>: <span class=\"num\">0 ₫</span>. No cap on the total number of posts (rate limits in section 5); manage listings and clients; matching listings for each client; listing pages for clients in the client's language; viewing schedule, deal and commission log; posts in Vietnamese and English; a cross-agent trial of <span class=\"num\">3</span> requests posted."
   },
   "dk.027": {
-    "vi": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/tháng, dùng thử <span class=\"num\">14</span> ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên môi giới, giới hạn <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> căn mới mỗi giờ.",
-    "en": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/month, one <span class=\"num\">14</span>-day trial. Adds: alerts when a new listing matches a client, search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> new listings an hour."
+    "vi": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/tháng, dùng thử <span class=\"num\">14</span> ngày một lần. Bổ sung: tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, mẫu tin nhắn gửi khách (mẫu có sẵn và mẫu tự soạn), liên môi giới không giới hạn (đăng và nhận yêu cầu), trang Môi giới cá nhân mang tên môi giới, giới hạn <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> căn mới mỗi giờ.",
+    "en": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/month, one <span class=\"num\">14</span>-day trial. Adds: search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> new listings an hour."
   },
   "dk.028": {
     "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{n:fee_rate_pct}}% {{when:fee_off_rent}}hoa hồng{{/when}}{{when:fee_on_rent}}một tháng tiền nhà{{/when}}) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
-    "en": "Premium does not waive the client introduction fee. The fee ({{n:fee_rate_pct}}% {{when:fee_off_rent}}of commission{{/when}}{{when:fee_on_rent}}of one month's rent{{/when}}) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
+    "en": "Premium does not waive the referral fee. The fee ({{n:fee_rate_pct}}% {{when:fee_off_rent}}of commission{{/when}}{{when:fee_on_rent}}of one month's rent{{/when}}) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
   },
   "dk.029": {
     "vi": "Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.",
@@ -1030,7 +1026,7 @@
   },
   "dk.030": {
     "vi": "Phí giới thiệu khách hàng",
-    "en": "Client introduction fee"
+    "en": "Referral fee"
   },
   "dk.031": {
     "vi": "Dưới đây là nguyên văn điều khoản phí mà môi giới đã đồng ý trong mini app (Cài đặt › Điều khoản).",
@@ -1058,7 +1054,7 @@
   },
   "dk.037": {
     "vi": "{{when:fee_off_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% hoa hồng anh/chị nhận được.{{/when}}{{when:fee_on_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {{n:fee_floor_vnd}} nhưng không quá {{n:fee_max_share_pct}}% tiền nhà, tối đa {{n:fee_cap_vnd}}. Hợp đồng dưới {{n:fee_short_months}} tháng: nửa phí. Gia hạn không tính thêm.{{/when}}",
-    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of one month's rent.{{/when}}"
+    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a referral fee equal to {{n:fee_rate_pct}}% of one month's listed rent for the home on TrueNest, with a minimum of {{n:fee_floor_vnd}} but not more than {{n:fee_max_share_pct}}% of the rent, and a maximum of {{n:fee_cap_vnd}}. Contracts shorter than {{n:fee_short_months}} months: half the fee. Renewals incur no additional fee.{{/when}}"
   },
   "dk.038": {
     "vi": "Giao dịch chốt sau {{n:fee_window_days}} ngày thì không tính phí.",
@@ -1066,7 +1062,7 @@
   },
   "dk.039": {
     "vi": "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium.",
-    "en": "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee; the fee in this article applies to Premium too."
+    "en": "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."
   },
   "dk.040": {
     "vi": "<strong>3. Ghi giao dịch trung thực</strong>",
@@ -1250,7 +1246,7 @@
   },
   "dk.085": {
     "vi": "Trang giới thiệu căn mà môi giới gửi cho khách hiển thị tên, số điện thoại và Zalo của môi giới đó để khách liên hệ trực tiếp. Đường dẫn có hiệu lực trong <span class=\"num\">30</span> ngày; môi giới có thể hủy đường dẫn bất cứ lúc nào. Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.",
-    "en": "A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for <span class=\"num\">30</span> days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source agent is notified first."
+    "en": "A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for <span class=\"num\">30</span> days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Referral fee”) describes how the source agent is notified first."
   },
   "dk.086": {
     "vi": "Trách nhiệm về nội dung",
@@ -1366,7 +1362,7 @@
   },
   "dk.114": {
     "vi": "Người thuê: nút «Xóa hồ sơ của tôi» đóng các yêu cầu đang mở và xóa họ tên, số điện thoại, tin nhắn gốc và nhu cầu. Thông tin trong danh sách khách của môi giới được ẩn danh. Bản ghi những lần số điện thoại đã được chia sẻ với môi giới vẫn được giữ ở dạng ẩn danh, vì đó là căn cứ tính phí giới thiệu khách.",
-    "en": "Renters: \"Delete my profile\" closes open requests and deletes your name, phone, original message and needs. The details in agents' client lists are anonymised. The record of each time the phone number was shared with an agent is kept in anonymised form, because it is the basis for the client introduction fee."
+    "en": "Renters: \"Delete my profile\" closes open requests and deletes your name, phone, original message and needs. The details in agents' client lists are anonymised. The record of each time the phone number was shared with an agent is kept in anonymised form, because it is the basis for the referral fee."
   },
   "dk.115": {
     "vi": "Môi giới muốn xóa tài khoản và dữ liệu có thể gửi yêu cầu tới email liên hệ tại mục «Phạm vi áp dụng»; TrueNest xử lý yêu cầu trong vòng <span class=\"num\">20</span> ngày dương lịch.",
@@ -1558,7 +1554,7 @@
   },
   "dk.136": {
     "vi": "Phí giới thiệu khách (điều 2) tính trên giao dịch của môi giới chốt giao dịch đó, kể cả khi người chốt là môi giới nguồn. Nếu môi giới khác chốt khách có nguồn là anh/chị, anh/chị không nhận khoản nào và không phải trả khoản nào cho giao dịch đó. Ngược lại, môi giới khác cũng không nhận gì từ giao dịch anh/chị chốt.",
-    "en": "The client introduction fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe nothing for that transaction. Likewise, no other agent receives anything from a transaction you close."
+    "en": "The referral fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe nothing for that transaction. Likewise, no other agent receives anything from a transaction you close."
   },
   "dk.137": {
     "vi": "Phí chỉ tính khi TrueNest đã chuyển liên hệ của khách cho anh/chị và anh/chị chốt giao dịch với chính khách đó trong {{n:fee_window_days}} ngày kể từ lần đầu TrueNest chuyển liên hệ của khách này cho anh/chị. Được báo trước là môi giới nguồn không phải là chuyển liên hệ và không làm phát sinh phí. TrueNest không xét khách đó đã quen với anh/chị từ trước hay chưa.",
@@ -1586,7 +1582,7 @@
   },
   "dk.143": {
     "vi": "Báo trước cho môi giới nguồn: tối đa <span class=\"num\">{{n:source_daily_cap}}</span> yêu cầu mới mỗi ngày (điều 8.5 của điều khoản phí, mục «Phí giới thiệu khách hàng»).",
-    "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5 of the fee terms, section “Client introduction fee”)."
+    "en": "Notified first as source agent: up to <span class=\"num\">{{n:source_daily_cap}}</span> new requests a day (article 8.5 of the fee terms, section “Referral fee”)."
   },
   "idx.197": {
     "vi": "Dữ liệu thị trường: bản tin định kỳ về giá thuê theo quận và loại hình, cùng diễn biến cung cầu hằng tuần",
@@ -1607,5 +1603,9 @@
   "idx.201": {
     "vi": "Dữ liệu thị trường",
     "en": "Market data"
+  },
+  "idx.202": {
+    "vi": "TrueNest · nền tảng cho thuê nhà tại Đà Nẵng",
+    "en": "TrueNest · a rental platform in Da Nang"
   }
 }

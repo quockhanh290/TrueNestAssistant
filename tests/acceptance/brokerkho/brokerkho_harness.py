@@ -119,14 +119,22 @@ class World:
             conn.commit()
 
     def rows(self, sql, args=()):
+        _flush_counts()                         # LISTINGREPORT PERF: page counts are written by a background thread
         with closing(sqlite3.connect(self.path)) as conn:
             conn.row_factory = sqlite3.Row
             return [dict(r) for r in conn.execute(sql, args).fetchall()]
 
 
+def _flush_counts():
+    broker_page = sys.modules.get("broker_page")        # the module webapp/server.py imported (top-level name)
+    if broker_page is not None and hasattr(broker_page, "flush_counts"):
+        broker_page.flush_counts()
+
+
 @pytest.fixture
 def world(monkeypatch, tmp_path):
-    return World(monkeypatch, str(tmp_path / "brokerkho.db"))
+    yield World(monkeypatch, str(tmp_path / "brokerkho.db"))
+    _flush_counts()                             # nothing queued may write into the next test's database
 
 
 def sign_init_data(token, user_id, username=None):

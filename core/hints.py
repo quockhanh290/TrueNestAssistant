@@ -49,8 +49,7 @@ HINTS = {
     ),
     "premium": (
         "💎 <b>Gói Premium</b>\n\n"
-        "Thêm: cảnh báo khi có nguồn nhà mới phù hợp,\n"
-        "tìm kiếm bằng ngôn ngữ tự nhiên, soạn tin tiếng Trung, Hàn và Nga."
+        "Thêm: tìm kiếm bằng ngôn ngữ tự nhiên, soạn tin tiếng Trung, Hàn và Nga."
     ),
     "profile": (
         "📊 <b>Hồ sơ</b>\n\n"

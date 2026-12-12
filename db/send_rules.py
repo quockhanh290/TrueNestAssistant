@@ -391,7 +391,8 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
         share.set_share_page_lang(token, lang, path=path)
     if not token and base:
         title = f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"
-        token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
+        token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path,
+                                        origin="client")
     if lang != "vi":
         from ai import translate
         translate.schedule_listings_translation(ids, lang, path=path)

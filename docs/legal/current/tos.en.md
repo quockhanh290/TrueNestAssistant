@@ -26,15 +26,15 @@ Users must be 18 or older. Agents are responsible for following the rules that a
 
 ## 4. Plans for agents
 - **Free**: 0 ₫. No cap on the total number of posts (rate limits in section “Usage limits”); manage listings and clients; pick listings to send to clients; posts in Vietnamese and English.
-- **Premium**: {{premium_price}}/month, one 14-day trial. Adds: alerts when a new listing matches a client, search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new listings an hour.
+- **Premium**: {{premium_price}}/month, one 14-day trial. Adds: search in plain words, posts in Chinese, Korean and Russian too, cross-agent requests, your own message templates, up to 30 new listings an hour.
 
-Premium does not waive the client introduction fee (“referral fee”). The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
+Premium does not waive the referral fee. The fee ({{fee_rate}} of commission) applies to every plan, including Premium.
 
 Premium is paid in advance for each 30-day period and does not renew automatically. When it ends, the account moves back to the Free plan. TrueNest does not refund a period already paid.
 
 When a new client matches a listing, TrueNest notifies agents on the Premium plan first, then agents on the Free plan; the two rounds are usually only a few seconds apart. Every agent with a matching listing is notified; no plan is blocked or held back. During the first 30 minutes, only agents whose listings meet the quality score can send listings to the client; other agents can send after 30 minutes. This rule applies equally to every plan. Exception: the source agent under article 8 is notified ahead of even Premium agents in the first round.
 
-## 5. Client introduction fee
+## 5. Referral fee
 {{fee_articles}}
 
 ### Other limits while a fee is overdue
@@ -53,7 +53,7 @@ To keep the service steady for everyone, Daisy has these limits:
 - Up to 500 photos a day, Vietnam time.
 - Up to 5 listings each time you send to a client.
 - Requests to the agent group: up to 3 a day, 10 a week, at least 6 hours apart.
-- Notified first as source agent: up to {{source_cap}} new requests a day (article 8.5 of the fee terms, section “Client introduction fee”).
+- Notified first as source agent: up to {{source_cap}} new requests a day (article 8.5 of the fee terms, section “Referral fee”).
 - 5 messages unrelated to renting within 60 minutes count as one violation.
 
 ### Handling violations
@@ -82,7 +82,7 @@ Live listings from TrueNest agents that have full details and photos are shown o
 - A listing leaves the catalogue once it is no longer live.
 
 ### Listing pages
-A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source agent is notified first.
+A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Referral fee”) describes how the source agent is notified first.
 
 ### Responsibility for content
 Agents are responsible for posts being true and for having the right to post the photos. TrueNest may summarise, translate and show posts within the service, and remove posts that are false or break these terms.

@@ -121,14 +121,14 @@ def refusal_text_terms(broker_id=None, path=None):
 
 FEETOGGLE_TEXT = {
     "status_off_vi": "Hiện tại TrueNest chưa thu phí giới thiệu khách.",
-    "status_off_en": "TrueNest does not charge the client introduction fee at the moment.",
+    "status_off_en": "TrueNest does not charge the referral fee at the moment.",
     "status_on_vi": "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.",
-    "status_on_en": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
+    "status_on_en": "TrueNest currently charges the referral fee on deals recorded from {date}.",
     "notice_on_vi": ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} cho giao dịch với "
                      "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
-    "notice_on_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of commission on deals with "
+    "notice_on_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of commission on deals with "
                      "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
-    "notice_on_rent_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of one month's rent "
+    "notice_on_rent_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of one month's rent "
                           "on deals with clients TrueNest introduced within {window} days. The fee only applies to deals "
                           "you record from now on."),
     "notice_button_vi": "Xem điều khoản phí",
@@ -494,11 +494,13 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
-                (f"you pay TrueNest a fee equal to {rate} of one month's rent." if n.get("on_rent") else
+                (f"you pay TrueNest a fee equal to {rate} of one month's rent as listed on TrueNest, at least {n['floor_text']} "
+                 f"but no more than {n['max_share_text']} of the rent, and at most {n['cap_text']}. Leases under "
+                 f"{n['short_months']} months: half fee. Renewals are not charged again." if n.get("on_rent") else
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]
              + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
             ("Accurate transaction records", [
                 "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
@@ -530,7 +532,7 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 "with every client.",
                 f"Each agent is notified first for at most {cap} new requests a day. Beyond that, the client can "
                 "still create a request but you are not notified first.",
-                "The client introduction fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is "
+                "The referral fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is "
                 "the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe "
                 "nothing for that transaction. Likewise, no other agent receives anything from a transaction you close.",
                 f"The fee applies only when TrueNest has passed the client's contact to you and you close a transaction with "

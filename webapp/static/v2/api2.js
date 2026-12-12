@@ -593,6 +593,13 @@
     setUiLang: function (lang) { return request('PUT', '/api/profile', null, { fields: { ui_lang: lang } }); },
     /** BROKER-KHO: trang kho riêng /m/<tên>. GET -> cài đặt trang (402 tier_required: state locked|expired + text_vi). */
     brokerPage: function () { return request('GET', '/api/broker-page'); },
+    /** LISTINGREPORT L3: GET /api/listing/<id>/report?range=7d|30d|all -> { listing, range, first_day, last_day, locked, tiles, by_channel, sources, daily, clients, tips, cold, data_since }.
+     *  Gói Miễn phí: 200 với locked + 3 ô (sent, views, contacts), các ô khác null. Lỗi: 404 not_found. */
+    listingReport: function (id, range) { return request('GET', '/api/listing/' + seg(id) + '/report', { range: range || '30d' }); },
+    /** GET /api/broker-page/report?range= -> { slug, shown, range, locked, tiles, tips, sources, top_listings, by_channel, contact_clients, actions, daily, data_since }. 402 khi trang khoá (s_stock), 404 no_page. */
+    pageReport: function (range) { return request('GET', '/api/broker-page/report', { range: range || '30d' }); },
+    /** GET /api/broker-page/report/listings?range=&sort=views|contacts|cold -> { total, range, sort, rows[{id,title,photo,views,contacts,viewings,won,reason,days}] }. Gói Miễn phí: 403 tier_required. */
+    pageReportListings: function (range, sort) { return request('GET', '/api/broker-page/report/listings', { range: range || '30d', sort: sort || 'views' }); },
     updateBrokerPage: function (fields) { return request('PUT', '/api/broker-page', null, fields, { 'Idempotency-Key': newKey() }); },
     hideListingOnPage: function (id, hidden) { return request('PUT', '/api/broker-page/hidden', null, { listing_id: id, hidden: !!hidden }, { 'Idempotency-Key': newKey() }); },
     createPageGroup: function (title) { return request('POST', '/api/broker-page/groups', null, { title: title }, { 'Idempotency-Key': newKey() }); },

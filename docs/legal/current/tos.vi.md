@@ -26,7 +26,7 @@ Người dùng phải từ đủ 18 tuổi trở lên. Môi giới tự chịu t
 
 ## 4. Gói dịch vụ cho môi giới
 - **Miễn phí**: 0 ₫. Không giới hạn tổng số tin đăng (áp dụng giới hạn tần suất tại mục «Giới hạn sử dụng»); quản lý căn và khách; chọn căn gửi khách; soạn bài đăng tiếng Việt và tiếng Anh.
-- **Premium**: {{premium_price}}/tháng, dùng thử 14 ngày một lần. Bổ sung: thông báo khi có căn mới phù hợp với khách, tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ.
+- **Premium**: {{premium_price}}/tháng, dùng thử 14 ngày một lần. Bổ sung: tìm kiếm bằng ngôn ngữ tự nhiên, bài đăng thêm tiếng Trung, Hàn và Nga, đăng yêu cầu liên môi giới, mẫu tin nhắn riêng, giới hạn 30 căn mới mỗi giờ.
 
 Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{fee_rate}} hoa hồng) áp dụng cho mọi gói, kể cả Premium.
 

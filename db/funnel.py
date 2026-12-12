@@ -20,6 +20,7 @@ import hashlib
 import json
 import logging
 import secrets
+import sqlite3
 import time
 from contextlib import closing
 
@@ -38,6 +39,9 @@ LIVE_STATUSES = ("submitted", "uncertain", "active")
 CHANNELS = ("phone", "zalo", "whatsapp", "telegram")
 SOURCES = ("s", "m")
 SEEN_WHERE = ("dashboard", "brief")
+KEEP_DAYS = 400                  # LISTINGREPORT Q8 (Khanh 11/12): every table added for the report keeps 400 days, then is deleted
+PREVIEW_KINDS = ("s", "m")
+_SRC_SET = frozenset(("zalo", "facebook", "telegram", "whatsapp", "google", "m", "direct", "truenest", "unknown"))   # = kho_metrics.VISIT_SOURCES
 LIST_LIMIT = 3
 
 
@@ -50,12 +54,42 @@ def vn_day(ts):
     return (dt.datetime(1970, 1, 1) + dt.timedelta(seconds=float(ts) + 7 * 3600)).strftime("%Y-%m-%d")
 
 
+# LISTINGREPORT PERF: every table/index migrate() makes. A page request must not re-run ~20 CREATE ... IF NOT EXISTS, so migrate()
+# first asks THIS connection's database (one sqlite_master query, ~10 us) whether all of them exist. It is keyed on the database
+# the connection really points at, not on a path, so a test that deletes and recreates the same file still gets its tables.
+#
+# LISTINGREPORT PERF2: the list is DERIVED from _migrate_full itself (run once at import on a throwaway in-memory database), so it
+# can never drift from the code that creates the tables and indexes (a hand-kept list once missed two L3 indexes).
+def _derive_schema_names():
+    probe = sqlite3.connect(":memory:")
+    try:
+        _migrate_full(probe)
+        rows = probe.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%' "
+                             "ORDER BY rowid").fetchall()
+    finally:
+        probe.close()
+    return tuple(r[0] for r in rows)
+
+
+def _schema_complete(conn):
+    marks = ",".join("?" * len(_SCHEMA_NAMES))
+    row = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN (%s)" % marks, _SCHEMA_NAMES).fetchone()
+    return row[0] == len(_SCHEMA_NAMES)
+
+
 def migrate(conn):
+    if _schema_complete(conn):
+        return
+    _migrate_full(conn)
+
+
+def _migrate_full(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS funnel_opens (
         day TEXT NOT NULL, token TEXT NOT NULL, broker_id INTEGER NOT NULL, listing_id TEXT NOT NULL DEFAULT '',
         source TEXT NOT NULL CHECK (source IN ('s','m')), opens INTEGER NOT NULL DEFAULT 0, last_at REAL NOT NULL,
         PRIMARY KEY (day, token, listing_id, source))""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_opens_broker ON funnel_opens(broker_id, day)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_opens_listing ON funnel_opens(broker_id, listing_id, day)")   # LISTINGREPORT L3
     conn.execute("""CREATE TABLE IF NOT EXISTS funnel_recent (
         token TEXT NOT NULL, visitor TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (token, visitor))""")
     conn.execute("CREATE TABLE IF NOT EXISTS funnel_salts (day TEXT PRIMARY KEY, salt TEXT NOT NULL)")
@@ -63,6 +97,35 @@ def migrate(conn):
         id INTEGER PRIMARY KEY AUTOINCREMENT, broker_id INTEGER NOT NULL,
         place TEXT NOT NULL CHECK (place IN ('dashboard','brief')), day TEXT NOT NULL, at REAL NOT NULL)""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_seen_broker ON funnel_seen(broker_id, at)")
+    # LISTINGREPORT L1 11/12: per-home opens inside a several-home link, source of each counted open, link-preview bots.
+    conn.execute("""CREATE TABLE IF NOT EXISTS funnel_listing_opens (
+        day TEXT NOT NULL, token TEXT NOT NULL, broker_id INTEGER NOT NULL, listing_id TEXT NOT NULL,
+        opens INTEGER NOT NULL DEFAULT 0, last_at REAL NOT NULL, PRIMARY KEY (day, token, listing_id))""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_listing_opens_broker ON funnel_listing_opens(broker_id, listing_id, day)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS funnel_open_src (
+        day TEXT NOT NULL, token TEXT NOT NULL, listing_id TEXT NOT NULL DEFAULT '', src TEXT NOT NULL,
+        opens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, token, listing_id, src))""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funnel_open_src_listing ON funnel_open_src(listing_id, day)")   # LISTINGREPORT L3
+    conn.execute("""CREATE TABLE IF NOT EXISTS link_previews (
+        day TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('s','m')), token TEXT NOT NULL, src TEXT NOT NULL,
+        n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, token, src))""")
+    # LISTINGREPORT L2 11/12: the broker's public page /m/<name> (opens, behaviour, cards seen, visitors by a random code).
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_opens (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, src TEXT NOT NULL, opens INTEGER NOT NULL DEFAULT 0,
+        last_at REAL NOT NULL, PRIMARY KEY (day, broker_id, src))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_events (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('map','filter','compare','save','share')),
+        n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, broker_id, kind))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_impressions (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, listing_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, broker_id, listing_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS mpage_visitors (
+        day TEXT NOT NULL, broker_id INTEGER NOT NULL, vkey TEXT NOT NULL, PRIMARY KEY (day, broker_id, vkey))""")
+    conn.execute("CREATE TABLE IF NOT EXISTS mpage_vsalt (broker_id INTEGER PRIMARY KEY, salt TEXT NOT NULL)")
+
+
+_SCHEMA_NAMES = _derive_schema_names()
 
 
 def _ensure_clicks(conn):
@@ -83,12 +146,103 @@ def visitor_key(ip, user_agent, now=None, path=None):
         else:
             conn.execute("INSERT OR IGNORE INTO funnel_salts(day, salt) VALUES (?,?)", (day, secrets.token_hex(16)))
             conn.execute("DELETE FROM funnel_salts WHERE day<>?", (day,))
+            prune_report_tables(conn, day)       # once a day, when the day's salt is made
             conn.commit()
             salt = conn.execute("SELECT salt FROM funnel_salts WHERE day=?", (day,)).fetchone()[0]
     return hashlib.sha256(("%s|%s|%s" % (salt, ip or "", user_agent or "")).encode("utf-8")).hexdigest()[:16]
 
 
-def record_open(token, broker_id, listing_id=None, source="s", visitor_key=None, now=None, path=None):
+def _day_shift(day, n):
+    return (dt.date.fromisoformat(day) + dt.timedelta(days=n)).isoformat()
+
+
+def prune_report_tables(conn, today):
+    """LISTINGREPORT Q8: delete rows older than KEEP_DAYS from the tables added for the report (caller commits)."""
+    cut = _day_shift(today, -KEEP_DAYS)
+    for table in ("funnel_listing_opens", "funnel_open_src", "link_previews", "mpage_opens", "mpage_events",
+                  "mpage_impressions", "mpage_visitors"):
+        conn.execute("DELETE FROM %s WHERE day < ?" % table, (cut,))
+
+
+def _write_src(conn, day, token, listing_id, src):
+    conn.execute("INSERT INTO funnel_open_src(day, token, listing_id, src, opens) VALUES (?,?,?,?,1)"
+                 " ON CONFLICT(day, token, listing_id, src) DO UPDATE SET opens = opens + 1",
+                 (day, token, listing_id, src if src in _SRC_SET else "unknown"))
+
+
+def _same_visitor_recently(conn, key, visitor_key, now):
+    """True when this visitor already counted `key` in the last 30 minutes; else records the visit (caller commits)."""
+    who = hashlib.sha256(("%s|%s" % (key, visitor_key)).encode("utf-8")).hexdigest()[:24]
+    conn.execute("DELETE FROM funnel_recent WHERE at < ?", (now - REPEAT_WINDOW,))
+    row = conn.execute("SELECT at FROM funnel_recent WHERE token=? AND visitor=?", (key, who)).fetchone()
+    if row and now - float(row[0]) < REPEAT_WINDOW:
+        return True
+    conn.execute("INSERT OR REPLACE INTO funnel_recent(token, visitor, at) VALUES (?,?,?)", (key, who, now))
+    return False
+
+
+def record_preview(kind, token, src, now=None, path=None):
+    """A link-preview bot (Facebook, Telegram, WhatsApp, Zalo) fetched the link: one «lượt dán», not an open."""
+    if kind not in PREVIEW_KINDS or not token or src not in _SRC_SET or src == "unknown":
+        return False
+    now = _now(now)
+    try:
+        with closing(connect(path)) as conn:
+            migrate(conn)
+            conn.execute("INSERT INTO link_previews(day, kind, token, src, n) VALUES (?,?,?,?,1)"
+                         " ON CONFLICT(day, kind, token, src) DO UPDATE SET n = n + 1",
+                         (vn_day(now), kind, str(token)[:120], src))
+            conn.commit()
+        return True
+    except Exception:
+        log.exception("funnel.record_preview failed")
+        return False
+
+
+def attribute_src(token, src, kind="s", path=None):
+    """An 'unknown' open of a link whose previews all came from ONE app is that app's; two apps or none stay 'unknown'."""
+    if src != "unknown" or not token:
+        return src
+    try:
+        with closing(connect(path)) as conn:
+            migrate(conn)
+            apps = [r[0] for r in conn.execute("SELECT DISTINCT src FROM link_previews WHERE kind=? AND token=?",
+                                               (kind, str(token)[:120])).fetchall()]
+        return apps[0] if len(apps) == 1 else "unknown"
+    except Exception:
+        log.exception("funnel.attribute_src failed")
+        return src
+
+
+def record_listing_open(token, broker_id, listing_id, visitor_key=None, src="unknown", now=None, path=None):
+    """One open of ONE home inside a several-home link (the visitor opened that home's screen). Its own table, never
+    funnel_opens, so the Dashboard's «khách xem căn» keeps its meaning. Same visitor + same home inside 30 minutes = one.
+    True when counted; never raises."""
+    if not token or broker_id is None or not listing_id:
+        return False
+    now = _now(now)
+    token = str(token)[:120]
+    listing_id = str(listing_id)[:80]
+    try:
+        with closing(connect(path)) as conn:
+            migrate(conn)
+            if visitor_key and _same_visitor_recently(conn, token + "#" + listing_id, visitor_key, now):
+                conn.commit()
+                return False
+            day = vn_day(now)
+            conn.execute(
+                "INSERT INTO funnel_listing_opens(day, token, broker_id, listing_id, opens, last_at) VALUES (?,?,?,?,1,?)"
+                " ON CONFLICT(day, token, listing_id) DO UPDATE SET opens = opens + 1,"
+                " last_at = MAX(last_at, excluded.last_at)", (day, token, int(broker_id), listing_id, now))
+            _write_src(conn, day, token, listing_id, src)
+            conn.commit()
+        return True
+    except Exception:
+        log.exception("funnel.record_listing_open failed")
+        return False
+
+
+def record_open(token, broker_id, listing_id=None, source="s", visitor_key=None, now=None, path=None, src="unknown"):
     """Count one open of a link (/s/<token>) or of a home on the broker's page (/m/, source 'm').
 
     True when counted; False when the same visitor opened the same link less than 30 minutes ago, or on a bad
@@ -113,6 +267,7 @@ def record_open(token, broker_id, listing_id=None, source="s", visitor_key=None,
                 " ON CONFLICT(day, token, listing_id, source) DO UPDATE SET opens = opens + 1,"
                 " last_at = MAX(last_at, excluded.last_at)",
                 (vn_day(now), token, int(broker_id), "" if listing_id is None else str(listing_id), source, now))
+            _write_src(conn, vn_day(now), token, "" if listing_id is None else str(listing_id), src)
             conn.commit()
         return True
     except Exception:

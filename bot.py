@@ -484,7 +484,7 @@ HELP_TOPICS = {
     "listings": "🏠 <b>Căn</b>\n\n/menu → Quản lý căn\n/edit → sửa tin đã đăng\nGửi chữ + ảnh để thêm căn mới.\nTrong chi tiết căn có thể đổi trạng thái, ảnh và ngày trống.",
     "clients": "👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần liên hệ lại.",
     "send": "✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPremium hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
-    "premium": "💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở thông báo match, tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
+    "premium": "💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
 }
 
 

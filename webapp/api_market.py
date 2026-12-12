@@ -9,7 +9,8 @@ from db import gate, vntime
 from db.market.bulletin import log_cards
 from db.market.cards import cards
 from db.market.build import APT_TYPES
-from db.market.copy import MARKET_TEXT, TOPIC_LABELED, fmt_m, fmt_n, fmt_pct1, week_label
+from db.market import copy as _copy
+from db.market.copy import TOPIC_LABELED, fmt_m, fmt_n, fmt_pct1, week_label
 from db.market.listings import listing_inputs
 from db.market.stats import price_arrow
 from db.market.store import PRICE_LEVELS, load_market
@@ -30,8 +31,16 @@ def _now(value=None):
     return value.astimezone(vntime.VN_TZ)
 
 
-def _txt(key, **values):
-    return MARKET_TEXT[key].format(**values)
+def _txt(key, _lang="vi", **values):
+    return _copy.text(key, _lang).format(**values)
+
+
+def _lang_of(broker_id, lang):
+    """lang truyền thẳng thì dùng; không thì theo ngôn ngữ môi giới đã chọn (core.broker_lang), mặc định 'vi'."""
+    if lang is not None:
+        return "en" if lang == "en" else "vi"
+    from core.broker_lang import broker_lang
+    return broker_lang(broker_id)
 
 
 def _refusal(refusal):
@@ -58,65 +67,66 @@ def _lower_first(text):
     return text[:1].lower() + text[1:]
 
 
-def _bed_label(bed):
-    return MARKET_TEXT.get(f"mk2.bed.{bed}", str(bed or ""))
+def _bed_label(bed, lang="vi"):
+    table = _copy.MARKET_TEXT_EN if lang == "en" else _copy.MARKET_TEXT
+    return table.get(f"mk2.bed.{bed}", str(bed or ""))
 
 
-def _insight_text(item):
+def _insight_text(item, lang="vi"):
     kind, p = item.get("kind"), item.get("params") or {}
     if kind == "lease":
-        return (_txt("mk2.ins.lease.title"),
-                _txt("mk2.ins.lease.why", ask_pct=fmt_pct1(p.get("ask_pct", 0)),
-                     field_pct=fmt_pct1(p.get("field_pct", 0)),
-                     foreign_pct=fmt_pct1(p.get("foreign_pct", 0))))
+        return (_txt("mk2.ins.lease.title", lang),
+                _txt("mk2.ins.lease.why", lang, ask_pct=fmt_pct1(p.get("ask_pct", 0), lang),
+                     field_pct=fmt_pct1(p.get("field_pct", 0), lang),
+                     foreign_pct=fmt_pct1(p.get("foreign_pct", 0), lang)))
     if kind == "gap":
-        bed = _bed_label(p.get("bed"))
-        return (_txt("mk2.ins.gap.title", bed_label=bed, gap=fmt_m(p.get("gap", 0))),
-                _txt("mk2.ins.gap.why", bed_label=bed, budget_median=fmt_m(p.get("budget_median", 0)),
-                     supply_median=fmt_m(p.get("supply_median", 0)), share_ge=fmt_pct1(p.get("share_ge", 0))))
+        bed = _bed_label(p.get("bed"), lang)
+        return (_txt("mk2.ins.gap.title", lang, bed_label=bed, gap=fmt_m(p.get("gap", 0), lang)),
+                _txt("mk2.ins.gap.why", lang, bed_label=bed, budget_median=fmt_m(p.get("budget_median", 0), lang),
+                     supply_median=fmt_m(p.get("supply_median", 0), lang), share_ge=fmt_pct1(p.get("share_ge", 0), lang)))
     if kind == "area":
-        return (_txt("mk2.ins.area.title", district=p.get("district", "")),
-                _txt("mk2.ins.area.why", district=p.get("district", ""),
-                     demand_pct=fmt_pct1(p.get("demand_pct", 0)), supply_pct=fmt_pct1(p.get("supply_pct", 0))))
+        return (_txt("mk2.ins.area.title", lang, district=_copy.district_label(p.get("district", ""), lang)),
+                _txt("mk2.ins.area.why", lang, district=_copy.district_label(p.get("district", ""), lang),
+                     demand_pct=fmt_pct1(p.get("demand_pct", 0), lang), supply_pct=fmt_pct1(p.get("supply_pct", 0), lang)))
     if kind == "foreign":
-        return (MARKET_TEXT["mk2.ins.foreign.title"],
-                _txt("mk2.ins.foreign.why", **{key: fmt_pct1(p.get(key, 0))
+        return (_copy.text("mk2.ins.foreign.title", lang),
+                _txt("mk2.ins.foreign.why", lang, **{key: fmt_pct1(p.get(key, 0), lang)
                                                for key in ("foreign_pct", "wifi", "quiet", "workspace", "field_wifi")}))
     if kind == "trend":
-        label = MARKET_TEXT.get(f"mk2.topic.{p.get('topic')}")
+        label = _copy.text_get(f"mk2.topic.{p.get('topic')}", lang)
         if not label:
             return "", ""
         topic = _lower_first(label)
-        return (_txt("mk2.ins.trend.title", topic=topic),
-                _txt("mk2.ins.trend.why", topic=topic, prev_pct=fmt_pct1(p.get("prev_pct", 0)),
-                     pct=fmt_pct1(p.get("pct", 0))))
+        return (_txt("mk2.ins.trend.title", lang, topic=topic),
+                _txt("mk2.ins.trend.why", lang, topic=topic, prev_pct=fmt_pct1(p.get("prev_pct", 0), lang),
+                     pct=fmt_pct1(p.get("pct", 0), lang)))
     return "", ""
 
 
-def _market_tab(market, shown_cards):
+def _market_tab(market, shown_cards, lang="vi"):
     links = {"gap": "price", "foreign": "fields", "trend": "post"}
     card_no = {card["kind"]: card["n"] for card in shown_cards}
     items = []
     for insight in market.get("insights") or []:
-        title, why = _insight_text(insight)
+        title, why = _insight_text(insight, lang)
         if not title:
             continue
         kind = insight.get("kind")
         items.append({"rank": insight.get("rank"), "kind": kind, "title": title, "why": why,
                       "link_card": card_no.get(links.get(kind))})
     meta = market.get("meta") or {}
-    label = week_label(meta.get("week_start"), meta.get("week_end"))
-    lead = (_txt("mk2.mk.lead", week=label, n=fmt_n(len(items))) if items
-            else _txt("mk2.mk.none", week=label))
+    label = week_label(meta.get("week_start"), meta.get("week_end"), lang)
+    lead = (_txt("mk2.mk.lead", lang, week=label, n=fmt_n(len(items), lang)) if items
+            else _txt("mk2.mk.none", lang, week=label))
     sent = _plus_days(meta.get("week_end"), 1)
     stamp = None
     if sent:
         day = dt.date.fromisoformat(sent)
-        stamp = _txt("mk2.mk.sent", date=f"{day.day}/{day.month}")
-    return {"lead": lead, "stamp": stamp, "items": items, "foot": MARKET_TEXT["mk2.mk.foot"]}
+        stamp = _txt("mk2.mk.sent", lang, date=_copy.day_label(day, lang))
+    return {"lead": lead, "stamp": stamp, "items": items, "foot": _copy.text("mk2.mk.foot", lang)}
 
 
-def _lookup(market, district, bed):
+def _lookup(market, district, bed, lang="vi"):
     cell = (market.get("cells") or {}).get((district, bed)) or {}
     levels = [{"price": price, "pct": cell.get("demand_ge", {}).get(float(price))}
               for price in PRICE_LEVELS[bed]]
@@ -126,15 +136,22 @@ def _lookup(market, district, bed):
         if not other:
             continue
         enough = int(other.get("demand_budget_n") or 0) >= 30
-        compare.append({"district": name, "median": other.get("supply_median"),
-                        "p25": other.get("supply_p25"), "p75": other.get("supply_p75"),
-                        "demand_median": other.get("demand_median") if enough else None})
+        row = {"district": name, "median": other.get("supply_median"),
+               "p25": other.get("supply_p25"), "p75": other.get("supply_p75"),
+               "demand_median": other.get("demand_median") if enough else None}
+        if lang == "en":
+            row["district_label"] = _copy.district_label(name, lang)
+        compare.append(row)
     enough = int(cell.get("demand_budget_n") or 0) >= 30
-    return {"district": district, "bed": bed, "supply_n": cell.get("supply_n", 0),
-            "supply_median": cell.get("supply_median"), "supply_p25": cell.get("supply_p25"),
-            "supply_p75": cell.get("supply_p75"), "demand_budget_n": cell.get("demand_budget_n", 0),
-            "demand_median": cell.get("demand_median") if enough else None,
-            "levels": levels, "compare": compare}
+    out = {"district": district, "bed": bed, "supply_n": cell.get("supply_n", 0),
+           "supply_median": cell.get("supply_median"), "supply_p25": cell.get("supply_p25"),
+           "supply_p75": cell.get("supply_p75"), "demand_budget_n": cell.get("demand_budget_n", 0),
+           "demand_median": cell.get("demand_median") if enough else None,
+           "levels": levels, "compare": compare}
+    if lang == "en":       # nhãn hiển thị; khoá "district" vẫn là tên Việt để gọi lại API
+        out["district_label"] = _copy.district_label(district, lang)
+        out["bed_label"] = _bed_label(bed, lang)
+    return out
 
 
 def _offer_prices(market, bed, start, end):
@@ -164,7 +181,7 @@ def _n(week, metric, dim=""):
     return 0 if not row else int(row.get("n") or 0)
 
 
-def _weekly_topics(week, trends):
+def _weekly_topics(week, trends, lang="vi"):
     pairs = [(topic, _val(week, "topic_pct", topic)) for topic in TOPIC_LABELED]
     pairs = [(topic, pct) for topic, pct in pairs if pct is not None]
     pairs.sort(key=lambda item: -item[1])        # sort ổn định: bằng nhau giữ thứ tự TOPIC_LABELED
@@ -172,11 +189,11 @@ def _weekly_topics(week, trends):
     for topic, pct in pairs[:8]:
         z = (trends.get(topic) or {}).get("z")
         arrow = "up" if z is not None and z >= 2 else "down" if z is not None and z <= -2 else None
-        rows.append({"topic": topic, "label": MARKET_TEXT[f"mk2.topic.{topic}"], "pct": pct, "arrow": arrow})
+        rows.append({"topic": topic, "label": _copy.text(f"mk2.topic.{topic}", lang), "pct": pct, "arrow": arrow})
     return {"rows": rows}
 
 
-def _weekly_budget(week, insights):
+def _weekly_budget(week, insights, lang="vi"):
     rows = []
     for bed in BEDS:
         median = _val(week, "budget_median", bed)
@@ -196,32 +213,35 @@ def _weekly_budget(week, insights):
     lead = None
     if lead_bed is not None:
         row = by_bed[lead_bed]
-        lead = _txt("mk2.wk.budget.lead", bed_label=_bed_label(lead_bed), budget_median=fmt_m(row["budget_median"]),
-                    supply_median=fmt_m(row["supply_median"]))
+        lead = _txt("mk2.wk.budget.lead", lang, bed_label=_bed_label(lead_bed, lang), budget_median=fmt_m(row["budget_median"], lang),
+                    supply_median=fmt_m(row["supply_median"], lang))
     return {"lead": lead, "rows": rows}
 
 
-def _weekly_fields(week):
+def _weekly_fields(week, lang="vi"):
     rows = []
     for topic, field in FIELD_PAIRS:
         ask, has = _val(week, "topic_pct", topic), _val(week, "field_pct", field)
         if ask is None or has is None:
             continue
-        rows.append({"topic": topic, "label": MARKET_TEXT[f"mk2.wk.field.{topic}"], "ask_pct": ask, "field_pct": has})
+        rows.append({"topic": topic, "label": _copy.text(f"mk2.wk.field.{topic}", lang), "ask_pct": ask, "field_pct": has})
     return {"rows": rows}
 
 
-def _weekly_areas(week):
+def _weekly_areas(week, lang="vi"):
     pairs = [(name, _val(week, "district_demand_pct", name)) for name in ALL_DISTRICTS]
     pairs = sorted([item for item in pairs if item[1] is not None], key=lambda item: -item[1])[:3]
     rows = [{"district": name, "demand_pct": pct, "supply_pct": _val(week, "district_supply_pct", name)}
             for name, pct in pairs]
+    if lang == "en":
+        for row in rows:
+            row["district_label"] = _copy.district_label(row["district"], lang)
     area = _val(week, "area_pct")
-    lead = _txt("mk2.wk.areas.lead", pct=fmt_pct1(area)) if area is not None else None
+    lead = _txt("mk2.wk.areas.lead", lang, pct=fmt_pct1(area, lang)) if area is not None else None
     return {"lead": lead, "rows": rows}
 
 
-def _weekly(market):
+def _weekly(market, lang="vi"):
     week, prev = market.get("week") or {}, market.get("prev_week") or {}
     meta = market.get("meta") or {}
     (start, end), (prev_start, prev_end) = _week_ranges(meta)
@@ -236,17 +256,17 @@ def _weekly(market):
         prev_prices = _offer_prices(market, bed, prev_start, prev_end)
         if this_prices and prev_prices:
             apt[bed]["arrow"] = price_arrow(this_prices, prev_prices)
-    label, prev_label = week_label(start, end), week_label(prev_start, prev_end)
-    return {"title": _txt("mk2.wk.title", week=label, prev_week=prev_label),
+    label, prev_label = week_label(start, end, lang), week_label(prev_start, prev_end, lang)
+    return {"title": _txt("mk2.wk.title", lang, week=label, prev_week=prev_label),
             "week_label": label, "prev_week_label": prev_label, "apt": apt,
             "demand": {"this": (week.get(("demand_n", "")) or {}).get("value"),
                        "prev": (prev.get(("demand_n", "")) or {}).get("value")},
             "supply": {"this": (week.get(("supply_n", "")) or {}).get("value"),
                        "prev": (prev.get(("supply_n", "")) or {}).get("value")},
-            "topics": _weekly_topics(week, market.get("trends") or {}),
-            "budget": _weekly_budget(week, market.get("insights") or []),
-            "fields": _weekly_fields(week), "areas": _weekly_areas(week),
-            "foot": MARKET_TEXT["mk2.wk.foot"]}
+            "topics": _weekly_topics(week, market.get("trends") or {}, lang),
+            "budget": _weekly_budget(week, market.get("insights") or [], lang),
+            "fields": _weekly_fields(week, lang), "areas": _weekly_areas(week, lang),
+            "foot": _copy.text("mk2.wk.foot", lang)}
 
 
 def _default_cell(listings, shown_cards):
@@ -258,8 +278,9 @@ def _default_cell(listings, shown_cards):
     return "Sơn Trà", "2"
 
 
-def get_market_api(broker_id, now=None):
+def get_market_api(broker_id, now=None, lang=None):
     now = _now(now)
+    lang = _lang_of(broker_id, lang)
     market = load_market()
     listings = listing_inputs(broker_id)
     refusal = gate.feature_refusal(broker_id, "market")
@@ -267,7 +288,7 @@ def get_market_api(broker_id, now=None):
     meta = (market or {}).get("meta") or {}
     yesterday = (now.date() - dt.timedelta(days=1)).isoformat()
     fresh = bool(market and meta.get("data_day") >= yesterday)
-    shown_cards = cards(listings, market) if market else []
+    shown_cards = cards(listings, market, lang=lang) if market else []
     visible_cards = shown_cards if tier == "premium" else shown_cards[:1]
     week = ({"start": meta.get("week_start"), "end": meta.get("week_end"),
              "prev_start": meta.get("prev_week_start")} if market else None)
@@ -277,31 +298,41 @@ def get_market_api(broker_id, now=None):
             "week": week, "todo": None, "market": None, "stats": None,
             "locked": _refusal(refusal) if refusal else None}
     if fresh:
-        body["todo"] = {"lead": _txt("mk2.todo.lead", n=fmt_n(len(shown_cards)), listing_n=fmt_n(len(listings))),
-                        "stamp": MARKET_TEXT["mk2.todo.stamp"], "cards": visible_cards,
+        body["todo"] = {"lead": _txt("mk2.todo.lead", lang, n=fmt_n(len(shown_cards), lang), listing_n=fmt_n(len(listings), lang)),
+                        "stamp": _copy.text("mk2.todo.stamp", lang), "cards": visible_cards,
                         "locked_count": len(shown_cards) - len(visible_cards),
-                        "foot": MARKET_TEXT["mk2.todo.foot"]}
+                        "foot": _copy.text("mk2.todo.foot", lang)}
         log_cards(broker_id, visible_cards, meta.get("data_day"), "app", now)
     if market and tier == "premium":
         district, bed = _default_cell(listings, shown_cards)
-        body["market"] = _market_tab(market, shown_cards)
-        body["stats"] = {"lookup": _lookup(market, district, bed), "weekly": _weekly(market)}
+        body["market"] = _market_tab(market, shown_cards, lang)
+        body["stats"] = {"lookup": _lookup(market, district, bed, lang), "weekly": _weekly(market, lang)}
     return body, 200
 
 
-def get_market_lookup_api(broker_id, district=None, bed=None, now=None):
+def get_market_lookup_api(broker_id, district=None, bed=None, now=None, lang=None):
+    lang = _lang_of(broker_id, lang)
     refusal = gate.feature_refusal(broker_id, "market")
     if refusal:
         return _refusal(refusal), 403
     market = load_market()
     if not market:
-        return {"error": "market_unavailable", "error_vi": "Số thị trường chưa về."}, 404
+        body = {"error": "market_unavailable", "error_vi": "Số thị trường chưa về."}
+        if lang == "en":
+            body["error_en"] = "Market numbers aren't in yet."
+        return body, 404
     listings = listing_inputs(broker_id)
-    shown_cards = cards(listings, market)
+    shown_cards = cards(listings, market, lang=lang)
     if not district or not bed:
         district, bed = _default_cell(listings, shown_cards)
     if district not in DISTRICTS:
-        return {"error": "bad_field", "field": "district", "error_vi": "Quận không hợp lệ."}, 400
+        body = {"error": "bad_field", "field": "district", "error_vi": "Quận không hợp lệ."}
+        if lang == "en":
+            body["error_en"] = "Invalid district."
+        return body, 400
     if bed not in BEDS:
-        return {"error": "bad_field", "field": "bed", "error_vi": "Số phòng ngủ không hợp lệ."}, 400
-    return _lookup(market, district, bed), 200
+        body = {"error": "bad_field", "field": "bed", "error_vi": "Số phòng ngủ không hợp lệ."}
+        if lang == "en":
+            body["error_en"] = "Invalid number of bedrooms."
+        return body, 400
+    return _lookup(market, district, bed, lang), 200

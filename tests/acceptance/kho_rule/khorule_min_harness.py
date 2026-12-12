@@ -24,6 +24,12 @@ RAISES = {"between": BETWEEN, "to_the_asked": QUOTE, "above_the_asked": ABOVE}
 LOWEST = ("Khách muốn xem căn {home} của anh/chị. Giá thấp nhất anh/chị đã đăng cho căn này là {own}. "
           "Nếu nhận thì nhận khách này ở giá {own}. Không theo được giá thì bỏ qua.")
 LOWEST_LINE = "{i}. {home}: {own}, giá thấp nhất anh/chị đã đăng."
+# 1c (Khanh duyệt nguyên văn 12/12, bản A): one home that other brokers also post replaces LOWEST and decision 79's
+# market line; a home of one broker keeps LOWEST.
+SHARED = ("Có khách đặt lịch xem căn {home} của anh/chị. Mức giá nhận khách: {price}. "
+          "Căn này còn {n} môi giới khác cùng đăng. Anh/chị xác nhận nếu nhận khách ở mức giá này; "
+          "nếu không theo được giá, anh/chị bỏ qua tin này.")
+LINE_SHARED = "{i}. {home}: mức giá nhận khách {price}, còn {n} môi giới khác cùng đăng."   # 1c P1, Khanh 12/12
 BOOKED_LOWER = "{broker} nhận cho bạn xem căn {home} ở giá {price}, thấp hơn {quoted} bạn đã xin."
 REMINDER = "Khách đã chọn {n} căn của anh/chị. Anh/chị chọn một giờ xem phù hợp nhé."
 RAISED = ("Khách muốn xem căn {home} của anh/chị. Lúc khách yêu cầu, tin ghi {quoted}, giờ ghi {own}. "

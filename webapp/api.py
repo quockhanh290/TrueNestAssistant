@@ -616,6 +616,63 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     return result, 200
 
 
+def listing_report(broker_id, listing_id, query=None, *, photo_token=None):
+    """GET /api/listing/<id>/report?range=7d|30d|all (LISTINGREPORT L3, spec 6.1). Numbers and codes only; the screen builds the
+    sentences. Free tier: 200 with Đã gửi / Lượt xem / Liên hệ and `locked`; the other numbers are not computed. Not his -> 404."""
+    from db import listing_report as report
+    row = db.get_listing(listing_id)
+    if not row or row.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    refusal = gate.feature_refusal(broker_id, "listing_report")
+    result = report.listing_report(broker_id, listing_id, (query or {}).get("range"), full=refusal is None)
+    if result is None:
+        return {"error": "not_found"}, 404
+    summary = listing_summary(row, photo_token=photo_token)
+    urls = summary.get("photo_urls") or []
+    result["listing"] = {"id": row["id"], "title": summary.get("title"), "price_text": summary.get("price"),
+                         "photo": urls[0] if urls else "", "status": row.get("status")}
+    result["locked"] = _tier_refusal_body(refusal) if refusal else None
+    return result, 200
+
+
+def _broker_page_module():
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import broker_page as bpage
+    return bpage
+
+
+def broker_page_report(broker_id, query=None):
+    """GET /api/broker-page/report?range=... (spec 6.2). The page is always the caller's own (no broker id is read from the
+    request). Same 402 as GET /api/broker-page when s_stock is locked; no page yet -> 402 no_page (L5: the screen then opens GET /api/broker-page, which creates the page)."""
+    from db import listing_report as report
+    locked = _broker_page_module()._locked(broker_id)
+    if locked:
+        return locked, 402
+    refusal = gate.feature_refusal(broker_id, "listing_report")
+    result = report.page_report(broker_id, (query or {}).get("range"), full=refusal is None)
+    if result is None:
+        return {"error": "no_page"}, 402
+    result["locked"] = _tier_refusal_body(refusal) if refusal else None
+    return result, 200
+
+
+def broker_page_report_listings(broker_id, query=None):
+    """GET /api/broker-page/report/listings?range=...&sort=views|contacts|cold (spec 6.3). Premium only (403)."""
+    from db import listing_report as report
+    locked = _broker_page_module()._locked(broker_id)
+    if locked:
+        return locked, 402
+    refusal = gate.feature_refusal(broker_id, "listing_report")
+    if refusal:
+        return _tier_refusal_body(refusal), 403
+    query = query or {}
+    result = report.page_listings(broker_id, query.get("range"), query.get("sort"))
+    if result is None:
+        return {"error": "no_page"}, 402
+    return result, 200
+
+
 def _broker_ui_lang(broker_id):
     """The mini app language the broker chose (brokers.ui_lang); the share question and its answers use it."""
     try:

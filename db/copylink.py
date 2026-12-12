@@ -62,7 +62,7 @@ def listing_link(broker_id, listing_id, *, path=None, lang=None):
         reused = True
     else:
         token = share.create_share_page(broker_id, [listing_id], client_id=None,
-                                        lang=wanted or "vi", path=path)
+                                        lang=wanted or "vi", path=path, origin="copy")
         lang = wanted or "vi"
         reused = False
     url = send_rules.share_links(base, token, 1)["url"]

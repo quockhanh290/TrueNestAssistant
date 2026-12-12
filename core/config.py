@@ -84,8 +84,8 @@ PAYMENT_BANK = os.getenv("PAYMENT_BANK", "")
 PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")
 
 # Old platform fee, kept only as the fallback rate in db/deals._audit (both callers pass fee_rate).
-# Default equals settings TRUENEST_FEE_RATE (30%, Khanh 04/12); tests/test_fee_rate_parity.py locks them equal.
-PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.30"))
+# Default equals settings TRUENEST_FEE_RATE (25%, Khanh 12/12); tests/test_fee_rate_parity.py locks them equal.
+PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.25"))
 
 # Claude translation for saved posts and public listing descriptions.
 # When a broker edits the Vietnamese post, other language versions are

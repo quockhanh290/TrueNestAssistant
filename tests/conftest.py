@@ -151,14 +151,60 @@ def _brokers_agreed_to_terms(request, monkeypatch):
     yield
 
 
+# NIGHTLYFIX 12/12: tests that are slow on purpose get their own limit, for BOTH guards (this hang guard and
+# pytest-timeout --timeout=120).  Nightly 04/12-10/12: the 3 chatfix a3 tests landed on the 3 xdist workers at
+# once, each worker ran the whole CHATFIX scenario child cold (168-173 s on 03/12, more since), passed 180 s,
+# and the hang guard ended all 3 workers; xdist --dist loadgroup then crashed (KeyError WorkerController).
+# Limit = about 2-4x the slowest measured time (nightly 27/11-03/12, 3 workers; night_tests.txt, 1 thread).
+# Prefix of the repo-relative path -> seconds.  A test's own @pytest.mark.timeout wins.
+SLOW_LIMITS_S = (
+    ("tests/acceptance/err1_clean/test_e1c_sites_guarded.py", 1800),  # setup 801 s
+    ("tests/acceptance/dupupdate2/test_l1_equiv.py", 900),             # setup 357 s
+    ("tests/acceptance/multicity2/test_mc2_a_cities.py", 1500),        # call 298 s, own guard 1500 s
+    ("tests/acceptance/multicity1/test_multicity1.py", 1200),          # call 262 s, own guard 1200 s
+    ("tests/acceptance/dupfix/", 900),                                 # setup 242 s
+    ("tests/acceptance/chatfix/", 900),                                # call 173 s (cold child run), child timeout 900 s
+    ("tests/acceptance/readfix3/test_readfix3.py", 900),               # night, 174 s one thread
+    ("tests/acceptance/geoseg/test_geoseg_golden.py", 600),            # call 148 s
+    ("tests/acceptance/pregate_clean/", 600),                          # call 125 s
+    ("tests/test_v3_v2routes.py", 600),                                # night, 115 s one thread
+    ("tests/acceptance/uirow/", 600),                                  # call 113 s
+    ("tests/acceptance/err1_clean/test_e1c_no_source_grep.py", 600),   # call 102 s
+    ("tests/acceptance/hoian/", 600),                                  # call 89 s
+    ("tests/acceptance/renterui6/test_langmix.py", 300),               # night, 45 s one thread
+)
+
+
+def _slow_limit(rel):
+    for prefix, limit in SLOW_LIMITS_S:
+        if rel.startswith(prefix):
+            return limit
+    return None
+
+
+def _item_timeout(node):
+    mark = node.get_closest_marker("timeout")
+    if mark is None:
+        return None
+    value = mark.args[0] if mark.args else mark.kwargs.get("timeout")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 @pytest.fixture(autouse=True)
 def _hang_guard(request):
     import faulthandler
+    limit = HANG_LIMIT_S
+    own = _item_timeout(request.node)
+    if own and own > 0:
+        limit = max(limit, own + 30)   # pytest-timeout reports first, with the test's stack
     _HANG_DUMP.seek(0)
     _HANG_DUMP.truncate()
-    _HANG_DUMP.write(f"HANG > {HANG_LIMIT_S:.0f}s in {request.node.nodeid}\n")
+    _HANG_DUMP.write(f"HANG > {limit:.0f}s in {request.node.nodeid}\n")
     _HANG_DUMP.flush()
-    faulthandler.dump_traceback_later(HANG_LIMIT_S, exit=True, file=_HANG_DUMP)
+    faulthandler.dump_traceback_later(limit, exit=True, file=_HANG_DUMP)
     try:
         yield
     finally:
@@ -307,16 +353,18 @@ def _night_ids():
 
 def pytest_collection_modifyitems(config, items):
     """Tests listed in tests/night_tests.txt (slow on purpose: real Chromium + a full world) get the `night` marker and
-    are left out of ordinary runs.  They run with `-m night`, with TRUENEST_NIGHT=1, or when named by ::nodeid."""
+    are left out of ordinary runs.  They run with `-m night`, with TRUENEST_NIGHT=1, or when named by ::nodeid.
+    Tests in SLOW_LIMITS_S get a timeout marker with their own limit (NIGHTLYFIX 12/12)."""
     night = _night_ids()
-    if not night:
-        return
     marked = []
     for item in items:
         try:
             rel = item.path.relative_to(_REPO_ROOT).as_posix()
         except ValueError:
             continue
+        slow = _slow_limit(rel)
+        if slow and _item_timeout(item) is None:
+            item.add_marker(pytest.mark.timeout(slow))
         if f"{rel}::{item.name}" in night:
             item.add_marker(pytest.mark.night)
             marked.append(item)

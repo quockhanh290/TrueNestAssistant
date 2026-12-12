@@ -59,46 +59,46 @@ def _notices(path):
 def test_save_waits_seven_days_and_changes_nothing_before(db):
     path, clock = db
     old_version = broker_terms.current_version(path)
-    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     assert res["changed"] and res["effective_at"] == T0 + 7 * DAY
     # before the effective moment: every reader still sees the old number
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.30
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25
     assert broker_terms.current_version(path) == old_version
-    assert broker_terms.numbers(path)["rate_text"] == "30%"
+    assert broker_terms.numbers(path)["rate_text"] == "25%"
     assert broker_terms.has_accepted(AGREED, path=path)
     from db import landing_public
     pub = landing_public.public_numbers(path)
-    assert pub["fee_rate_pct"] == 30
+    assert pub["fee_rate_pct"] == 25
     assert pub["terms_pending_date"] == "01/02" or pub["terms_pending_date"]    # dd/mm of save + 7 days (Vietnam time)
-    assert "25%" in pub["terms_pending_changes"] and "30%" in pub["terms_pending_changes"]
+    assert "20%" in pub["terms_pending_changes"] and "25%" in pub["terms_pending_changes"]
     payload = broker_terms.terms_payload(AGREED, path=path)
-    assert payload["numbers"]["rate_text"] == "30%"
-    assert payload["pending"]["changes_vi"] == "phí giới thiệu khách 30% → 25% hoa hồng"
+    assert payload["numbers"]["rate_text"] == "25%"
+    assert payload["pending"]["changes_vi"] == "phí giới thiệu khách 25% → 20% hoa hồng"
     assert payload["pending"]["effective_at"] == T0 + 7 * DAY
     from account import legal_docs
-    assert "30% hoa hồng" in json.dumps(legal_docs.doc("tos", "vi", path=path), ensure_ascii=False)
+    assert "25% hoa hồng" in json.dumps(legal_docs.doc("tos", "vi", path=path), ensure_ascii=False)
 
 
 def test_after_seven_days_every_reader_uses_the_new_numbers(db):
     path, clock = db
     old_version = broker_terms.current_version(path)
-    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25, "PREMIUM_PRICE_VND": 199_000}, ADMIN, path=path)
+    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20, "PREMIUM_PRICE_VND": 199_000}, ADMIN, path=path)
     _go(path, clock, T0 + 7 * DAY - 1)
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.30 and broker_terms.current_version(path) == old_version
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25 and broker_terms.current_version(path) == old_version
     _go(path, clock, T0 + 7 * DAY)
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.20
     assert settings.get("PREMIUM_PRICE_VND", path) == 199_000
     assert broker_terms.current_version(path) != old_version
-    assert broker_terms.numbers(path)["rate_text"] == "25%"
+    assert broker_terms.numbers(path)["rate_text"] == "20%"
     from db import brokers, landing_public
     from db.deal_source import shadow_fee_vnd
-    assert shadow_fee_vnd(10_000_000, path) == 2_500_000                      # the fee calculation
+    assert shadow_fee_vnd(10_000_000, path) == 2_000_000                      # the fee calculation
     assert brokers.tier_price_vnd("premium", path) == 199_000                  # the plan price
     pub = landing_public.public_numbers(path)
-    assert pub["fee_rate_pct"] == 25 and pub["premium_price_vnd"] == 199_000 and pub["terms_pending_date"] == ""
+    assert pub["fee_rate_pct"] == 20 and pub["premium_price_vnd"] == 199_000 and pub["terms_pending_date"] == ""
     from account import legal_docs
     text = json.dumps(legal_docs.doc("tos", "vi", path=path), ensure_ascii=False)
-    assert "199.000 ₫/tháng" in text and "25% hoa hồng" in text
+    assert "199.000 ₫/tháng" in text and "20% hoa hồng" in text
     assert broker_terms.terms_payload(AGREED, path=path)["pending"] is None
     # applied once: the settings audit has one termsync row per key
     rows = [h for h in settings.history(50, path=path) if h["source"] == "termsync"]
@@ -121,16 +121,16 @@ def test_agreed_broker_gets_one_notice_word_for_word_never_agreed_gets_none(db):
 
 def test_notice_items_are_joined_with_semicolons(db):
     path, clock = db
-    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25, "TRUENEST_FEE_WINDOW_DAYS": 60, "DEBT_GRACE_DAYS": 10}, ADMIN, path=path)
+    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20, "TRUENEST_FEE_WINDOW_DAYS": 60, "DEBT_GRACE_DAYS": 10}, ADMIN, path=path)
     version = _notices(path)[0][1]["fee_version"]
     text = consent.fee_notice_text(version, broker_id=AGREED, path=path)
-    assert ": phí giới thiệu khách 30% → 25% hoa hồng; thời gian tính phí 90 → 60 ngày; hạn thanh toán phí 7 → 10 ngày. " in text
+    assert ": phí giới thiệu khách 25% → 20% hoa hồng; thời gian tính phí 90 → 60 ngày; hạn thanh toán phí 7 → 10 ngày. " in text
 
 
 def test_broker_not_agreed_to_new_version_stops_new_truenest_clients_only(db):
     path, clock = db
     assert broker_terms.can_receive_truenest_clients(AGREED, path=path) == (True, None)
-    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     assert broker_terms.can_receive_truenest_clients(AGREED, path=path) == (True, None)    # still before the date
     _go(path, clock, T0 + 7 * DAY + 60)
     assert broker_terms.can_receive_truenest_clients(AGREED, path=path) == (False, "terms_missing")
@@ -146,14 +146,14 @@ def test_broker_not_agreed_to_new_version_stops_new_truenest_clients_only(db):
 
 def test_second_save_replaces_the_waiting_version(db):
     path, clock = db
-    first = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    first = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     _go(path, clock, T0 + 3 * DAY)
     second = terms_sync.schedule({"TRUENEST_FEE_WINDOW_DAYS": 60}, ADMIN, path=path)
     assert second["version"] != first["version"]
     assert second["effective_at"] == T0 + 10 * DAY                              # counted again from the new save
     pend = terms_sync.pending(path, clock["now"])
     assert pend["version"] == second["version"]
-    assert pend["values"]["TRUENEST_FEE_RATE"] == 0.25 and pend["values"]["TRUENEST_FEE_WINDOW_DAYS"] == 60
+    assert pend["values"]["TRUENEST_FEE_RATE"] == 0.20 and pend["values"]["TRUENEST_FEE_WINDOW_DAYS"] == 60
     with connect(path) as conn:
         waiting = conn.execute("SELECT COUNT(*) FROM fee_terms_versions WHERE superseded_at IS NULL "
                                "AND effective_at > ?", (clock["now"],)).fetchone()[0]
@@ -162,11 +162,11 @@ def test_second_save_replaces_the_waiting_version(db):
     assert not consent.fee_notice_due({"broker_id": AGREED, "fee_version": first["version"]}, path=path)   # superseded
     assert consent.fee_notice_due({"broker_id": AGREED, "fee_version": second["version"]}, path=path)
     _go(path, clock, T0 + 8 * DAY)                                              # the first date passed: nothing applied
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.30
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25
     _go(path, clock, T0 + 10 * DAY)
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25 and settings.get("TRUENEST_FEE_WINDOW_DAYS", path) == 60
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.20 and settings.get("TRUENEST_FEE_WINDOW_DAYS", path) == 60
     # putting every number back cancels what waits
-    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     assert terms_sync.pending(path, clock["now"]) is None
 
 
@@ -185,12 +185,12 @@ def test_admin_api_saves_as_pending_and_reports_it(db):
     cfg_path = cfg.DB_PATH
     cfg.DB_PATH = path
     try:
-        body, status = api_admin.put_setting_api(ADMIN, {"key": "TRUENEST_FEE_RATE", "value": 0.25})
-        assert status == 200 and body["changed"] and body["pending"] and body["new"] == 0.25 and body["old"] == 0.30
-        assert settings.get("TRUENEST_FEE_RATE") == 0.30
+        body, status = api_admin.put_setting_api(ADMIN, {"key": "TRUENEST_FEE_RATE", "value": 0.20})
+        assert status == 200 and body["changed"] and body["pending"] and body["new"] == 0.20 and body["old"] == 0.25
+        assert settings.get("TRUENEST_FEE_RATE") == 0.25
         state, status = api_admin.get_settings_api(ADMIN)
         tc = state["terms_check"]
-        assert tc["delay_days"] == 7 and tc["pending"]["changes_text"] == "phí giới thiệu khách 30% → 25% hoa hồng"
+        assert tc["delay_days"] == 7 and tc["pending"]["changes_text"] == "phí giới thiệu khách 25% → 20% hoa hồng"
         bad, status = api_admin.put_setting_api(ADMIN, {"key": "TRUENEST_FEE_RATE", "value": 0.9})
         assert status == 400
         body, status = api_admin.put_setting_api(ADMIN, {"key": "TRUENEST_FEE_RATE", "reset": True})
@@ -201,7 +201,7 @@ def test_admin_api_saves_as_pending_and_reports_it(db):
 
 def test_broker_consent_stays_append_only(db):
     path, clock = db
-    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     _go(path, clock, T0 + 8 * DAY)
     with connect(path) as conn:
         before = conn.execute("SELECT COUNT(*) FROM broker_consent").fetchone()[0]
@@ -219,10 +219,10 @@ def test_broker_consent_stays_append_only(db):
 
 def test_early_agreement_records_the_waiting_version_with_its_numbers(db):
     path, clock = db
-    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     _go(path, clock, T0 + DAY)
     payload = broker_terms.terms_payload(AGREED, path=path)
-    assert payload["pending"]["accepted"] is False and payload["pending"]["numbers"]["rate_text"] == "25%"
+    assert payload["pending"]["accepted"] is False and payload["pending"]["numbers"]["rate_text"] == "20%"
     with pytest.raises(ValueError):                                   # only the waiting version may be agreed early
         consent.accept(AGREED, consent.TOS_VERSION, consent.PRIVACY_VERSION, fee_version="2026-12-06.f99", path=path)
     consent.accept(AGREED, consent.TOS_VERSION, consent.PRIVACY_VERSION, fee_version=res["version"], path=path)
@@ -234,10 +234,10 @@ def test_early_agreement_records_the_waiting_version_with_its_numbers(db):
         body = conn.execute("SELECT body FROM consent_texts WHERE id=?", (row["text_id"],)).fetchone()[0]
         with pytest.raises(sqlite3.DatabaseError):
             conn.execute("UPDATE broker_consent SET fee_rate=0")
-    assert (row["fee_version"], row["fee_rate"]) == (res["version"], 0.25)
-    assert "25%" in body and "30% hoa hồng" not in body               # the text he read carries the waiting numbers
+    assert (row["fee_version"], row["fee_rate"]) == (res["version"], 0.20)
+    assert "20%" in body and "25% hoa hồng" not in body               # the text he read carries the waiting numbers
     assert broker_terms.current_version(path) != res["version"]       # still before the day: the old numbers apply
-    assert settings.get("TRUENEST_FEE_RATE", path) == 0.30
+    assert settings.get("TRUENEST_FEE_RATE", path) == 0.25
     # the notice is no longer due, and on the day he is not held back
     assert not consent.fee_notice_due(_notices(path)[0][1], path=path)
     _go(path, clock, T0 + 7 * DAY)
@@ -250,7 +250,7 @@ def test_early_agreement_through_the_api(db):
     path, clock = db
     import core.config as cfg
     from webapp import api
-    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.25}, ADMIN, path=path)
+    res = terms_sync.schedule({"TRUENEST_FEE_RATE": 0.20}, ADMIN, path=path)
     saved = cfg.DB_PATH
     cfg.DB_PATH = path
     try:

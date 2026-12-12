@@ -38,6 +38,7 @@ def _find_key(table, vi):
 @pytest.mark.parametrize("code", MINI_CODES)
 def test_mini_app_sentence_word_for_word(code):
     vi, en = spec_sentences()[code]
+    en = en.replace("client introduction fee", "referral fee")     # referral fee: Khanh quyet 12/12 doi het ngay (spec in docs/design stays as approved)
     table = prod("webapp.broker_text").EN
     key = _find_key(table, vi)
     assert key is not None, f"{code}: the vi sentence is not a key of webapp.broker_text.EN"

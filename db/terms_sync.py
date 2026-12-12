@@ -94,7 +94,7 @@ def change_text(key, old, new, lang="vi", on_rent=None):
         if key == "PREMIUM_PRICE_VND":
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
         if key == "TRUENEST_FEE_RATE":
-            return (f"client introduction fee {_pct(old, 'en')} → {_pct(new, 'en')} of "
+            return (f"referral fee {_pct(old, 'en')} → {_pct(new, 'en')} of "
                     + ("one month's rent" if _on_rent(on_rent) else "commission"))
         if key == "TRUENEST_FEE_FLOOR_VND":
             return f"minimum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
