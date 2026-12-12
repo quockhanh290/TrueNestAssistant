@@ -108,7 +108,7 @@ def test_en_cards_use_en_sentences_with_money_percent_district_week(market):
     cards = cards_mod.cards(F.broker_listings(), market(), lang="en")
     assert [c["kind"] for c in cards] == ["price", "threshold", "fields", "send", "post"]
     price, threshold, fields, send, post = cards
-    assert price["title"] == "Review the price of 2PN Võ Nguyên Giáp (22M)"
+    assert price["title"] == "Review the price of 2-bed Võ Nguyên Giáp (22M)"
     assert price["why"] == ("Only 28.8% of renters looking for 2-bedroom in Son Tra have a budget of 22M or more. 62.0% of the 100 "
                             "similar listings this week ask the same or less. Across all areas: at 22M, 26.9% of 2-bedroom "
                             "renters can afford it; at 20M it's 39.4%.")
@@ -128,7 +128,7 @@ def test_en_bulletin_day_block(market):
     b = bulletin.morning_block(7001, SUN, market=market(), listings=F.broker_listings(), lang="en")
     assert b["title"] == "📊 Market yesterday: 2 tasks for your listings"
     assert b["lines"] == [
-        "• 3 new renters looking for 2-bedroom in Son Tra. 2PN Võ Nguyên Giáp at 22M is above the budget of 71.2% of these "
+        "• 3 new renters looking for 2-bedroom in Son Tra. 2-bed Võ Nguyên Giáp at 22M is above the budget of 71.2% of these "
         "renters: review the price",
         "• 3 new renters looking for studio in Ngu Hanh Son: repost Studio Nguyễn Văn Thoại today"]
     assert (b["button"]["text"], b["stamp"]) == ("See what to do", "Calculated at 08:05 this morning.")

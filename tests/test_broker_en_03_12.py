@@ -128,7 +128,13 @@ _MK_WEEKLY = {"title": "Week 1–7 Dec vs last week", "demand": {"this": 30, "pr
               "areas": {"lead": "Areas renters search most", "rows": [{"district": "Hai Chau", "demand_pct": 35.0, "supply_pct": 30.0}]}, "foot": "Figures from last week."}
 _MARKET = {"status": "ok",
            "todo": {"lead": "3 things to do this week", "stamp": "Updated 12 Dec", "locked_count": 0, "foot": "Work through them from the top.",
-                    "cards": [{"n": 1, "title": "Add wifi details to 2 listings", "why": "Renters often ask about wifi.", "sure": "High confidence", "button": "Add details", "target": "/listings"}]},
+                    "cards": [{"n": 1, "title": "Add wifi details to 2 listings", "why": "Renters often ask about wifi.", "sure": "High confidence", "button": "Add details", "target": "/listings"}] +
+                    # NENLAM9 12/12: thẻ mới có hình nhỏ (nhãn lấy bảng EN, đơn vị tháng theo i18n)
+                    [{"n": 2, "kind": "lease_gap", "key": "c1:1", "title": "Mai Tran · Sunrise Tower", "button": "Send to client", "target": "/clients/c1/matches",
+                      "why": "The home you sent Mai needs at least 6 months; Mai needs 3. Ask the owner, or send another home.", "nums": {"want": 3, "need": 6}},
+                     {"n": 3, "kind": "lease_edge", "key": "", "title": "Lease term", "button": "Post", "target": "/listings/1/post",
+                      "why": "6 in 10 renters ask about the lease term, but only 1 in 10 listings states it. All 2 of your homes do: put it in the first line.",
+                      "nums": {"ask": 6, "has": 1, "n": 2}}]},
            "market": {"lead": "The market this week", "stamp": "Updated 12 Dec", "foot": "Source: public posts.",
                       "items": [{"title": "2-bed prices dipped slightly", "why": "Median asking price 14M.", "link_card": 1}]},
            "stats": {"lookup": _MK_LOOKUP, "weekly": _MK_WEEKLY}}

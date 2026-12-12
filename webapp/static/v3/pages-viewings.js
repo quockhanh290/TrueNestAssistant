@@ -43,7 +43,7 @@
     return '<a class="v3-lr' + (cls ? ' ' + cls : '') + '" data-home="' + esc(id) + '" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + inner + '</a>';
   }
   function homeGone(title) {
-    return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || T('Căn đã xoá')) + '</span></span><span class="v3-lr__l3"><span class="v3-where">' + esc(T('Căn không còn để mở')) + '</span></span></span></div>';
+    return '<div class="v3-lr is-rented" aria-disabled="true"><span class="v3-lr__ph" aria-hidden="true"><span class="v3-lr__ph0">' + I.home(22) + '</span></span><span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title || T('Căn đã xóa')) + '</span></span><span class="v3-lr__l3"><span class="v3-where">' + esc(T('Căn không còn để mở')) + '</span></span></span></div>';
   }
   /* BOOKALL 08/12 (B06): buổi nhiều căn, mỗi căn một nhãn trạng thái riêng (Xem được / Chờ xác nhận / Không xem được);
    * căn chờ trong buổi đã hẹn có hai nút trả lời ngay trong dòng. Buổi một căn giữ nguyên như cũ (không nhãn). */

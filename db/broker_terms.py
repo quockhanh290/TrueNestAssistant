@@ -310,6 +310,12 @@ def _vnd_text(value):
     return f"{int(value):,}".replace(",", ".") + " ₫"
 
 
+def _en_vnd(text):
+    """TERMS1212 mục 4 (Khanh 12/12): English terms write money like the Premium price, «1,000,000 ₫» (thousands
+    comma), never the Vietnamese «1.000.000 ₫» an English reader takes for 1.000."""
+    return text.replace(".", ",")
+
+
 def _rent_numbers(on_rent, floor, cap, max_share, short_months):
     """FEERENT 5: the numbers the «một tháng tiền nhà» sentences need (admin page values, one copy)."""
     return {"on_rent": bool(on_rent), "floor_text": _vnd_text(floor), "cap_text": _vnd_text(cap),
@@ -427,14 +433,16 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest " +
             ((f"phí bằng {rate} một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {n['floor_text']} nhưng "
              f"không quá {n['max_share_text']} tiền nhà, tối đa {n['cap_text']}. Hợp đồng dưới {n['short_months']} "
-             f"tháng: nửa phí. Gia hạn không tính thêm.") if n.get("on_rent") else
+             f"tháng: nửa phí. Gia hạn không tính thêm. Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính "
+             "phí là số tiền nhà <<pn>> khai khi ghi giao dịch. Phí được làm tròn tới 100.000 ₫ gần nhất và không "
+             "vượt giới hạn nói trên.") if n.get("on_rent") else
              f"phí bằng {rate} hoa hồng <<pn>> nhận được."),
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]
          + ([PILOT_FREE_VI] if pilot_on(n, path) else [])),
         ("Ghi giao dịch trung thực", [
-            "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
+            "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng các con số dùng tính phí.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
         ("Thời hạn và cách thanh toán", [
             f"<<Pn>> trả phí trong {grace} ngày kể từ ngày chốt giao dịch.",
@@ -494,16 +502,19 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
-                (f"you pay TrueNest a fee equal to {rate} of one month's rent as listed on TrueNest, at least {n['floor_text']} "
-                 f"but no more than {n['max_share_text']} of the rent, and at most {n['cap_text']}. Leases under "
-                 f"{n['short_months']} months: half fee. Renewals are not charged again." if n.get("on_rent") else
+                (f"you pay TrueNest a fee equal to {rate} of one month's rent as listed on TrueNest, at least "
+                 f"{_en_vnd(n['floor_text'])} but no more than {n['max_share_text']} of the rent, and at most "
+                 f"{_en_vnd(n['cap_text'])}. Leases under {n['short_months']} months: half fee. Renewals are not charged "
+                 "again. If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you "
+                 "enter when you record the transaction. The fee is rounded to the nearest 100,000 ₫ and never exceeds "
+                 "the limits above." if n.get("on_rent") else
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
                 "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]
              + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
             ("Accurate transaction records", [
-                "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
+                "Record a transaction in the app as soon as it closes, with the correct client, listing and figures used to calculate the fee.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
             ("Payment deadline and method", [
                 f"Pay the fee within {grace} days after the transaction closes.",

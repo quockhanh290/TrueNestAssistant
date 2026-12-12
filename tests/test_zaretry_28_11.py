@@ -55,10 +55,18 @@ def test_relay_failed_counts_then_fails_third_time_with_note(env):
 
 
 def test_failed_row_leaves_relay_pending_and_backoff_hides_it(env):
+    import time
     rid = _row()["id"]
+    t0 = time.time()
     (r1,) = _worker(env, {"cmd": "relay_failed", "row_id": rid, "code": "500"})
     assert r1["failed"] is False
-    # giãn 5 s: chưa tới hạn thì relay_pending không trả dòng
+    # giãn RELAY_RETRY_DELAYS[0] (5 s) tính từ lúc ghi lỗi
+    assert _row()["next_try_at"] >= t0 + B.RELAY_RETRY_DELAYS[0] - 0.01
+    # READYFIX 12/12: mỗi lần mở save_cli trên máy bận mất > 5 s nên hạn thật có thể đã qua khi relay_pending chạy;
+    # đẩy hạn ra xa để kiểm «chưa tới hạn thì relay_pending không trả dòng» không phụ thuộc tốc độ máy.
+    with closing(db.core.connect()) as c:
+        c.execute("UPDATE bridge_relay_out SET next_try_at=?", (time.time() + 3600,))
+        c.commit()
     (pend,) = _worker(env, {"cmd": "relay_pending"})
     assert pend == []
     with closing(db.core.connect()) as c:

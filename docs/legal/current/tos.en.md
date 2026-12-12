@@ -81,6 +81,9 @@ Live listings from TrueNest agents that have full details and photos are shown o
 - Not shown: phone, Zalo, links, house number, street, building, private notes, the original post. Any run of 8 or more digits is removed from the text.
 - A listing leaves the catalogue once it is no longer live.
 
+### Availability confirmation
+TrueNest may ask you whether a listing is still available. A listing that stays live but has not been confirmed for a long time may be labelled "not confirmed" and then hidden from the public catalogue and from client suggestions. When you confirm again, it shows again. When several agents post the same listing, they share one listing card: if one agent reports it as rented, that shared card is hidden for everyone.
+
 ### Listing pages
 A listing page an agent sends to a client shows that agent's name, phone number and Zalo so the client can contact them directly. The link is valid for 30 days; the agent can cancel it at any time. The page may include your rentals list and a button that opens the TrueNest client bot; article 8 of the fee terms (section “Referral fee”) describes how the source agent is notified first.
 
@@ -106,7 +109,7 @@ Agents are responsible for having their client's consent before entering the cli
 [NEEDS LAWYER: roles for client data entered by agents — agent as controller and TrueNest as processor, or joint controllers.]
 
 ## 11. AI output
-Daisy and Ember use AI to read posts, translate and suggest listings. AI can misread a price, address or detail. Agents check a listing's details before sending it to a client; renters confirm key points (price, deposit, lease) with the agent before deciding. A suggestion is not a promise about a listing's condition or price.
+Daisy and Ember use AI to read posts, translate and suggest listings. AI can misread a price, address or detail. Agents check a listing's details before sending it to a client; renters confirm key points (price, deposit, lease) with the agent before deciding. A suggestion is not a promise about a listing's condition or price. The labels "Confirmed N days ago" and "Confirmed today" show when an agent last confirmed that a listing was still available. A label does not guarantee that the listing is still available when a client views it; clients should check with the agent.
 
 ## 12. Liability
 The service is provided as is. TrueNest is not responsible for listings, posts or deals between the parties.
@@ -119,7 +122,7 @@ These limits do not apply where the law does not allow them, including TrueNest'
 Send complaints to hotro@truenest.vn, stating your Telegram account and the details. TrueNest confirms receipt within 2 working days and replies within 15 calendar days.
 
 ## 14. Changes, suspension and closing
-- When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures in the fee terms still apply 7 days after TrueNest gives notice.
+- When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures or the way the fee is calculated in the fee terms still apply 7 days after TrueNest gives notice.
 - Cheating on fees or posting listings that do not exist: TrueNest may lock the account as soon as it finds out, without prior notice.
 - Users can stop using TrueNest at any time.
 - When an account is closed, its data is handled under the Privacy policy; fees that arose before still have to be paid.
