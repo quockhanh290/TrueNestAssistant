@@ -108,6 +108,7 @@
     return adminRow.concat([
       { to: '/viewings', icon: 'calendar', label: T('Lịch xem'), val: num(c.viewings_pending) > 0 ? T('{n} chờ chốt', { n: num(c.viewings_pending) }) : '' },
       { to: '/dashboard', icon: 'chart', label: 'Dashboard' },
+      { to: '/market', icon: 'gauge', label: T('Bản tin thị trường') },
       { to: '/listings', icon: 'building', label: T('Quản lý căn'), val: positive(c.listings) },
       { to: '/clients', icon: 'users', label: T('Quản lý khách'), val: positive(c.clients) },
       { to: '/profile', icon: 'user', label: T('Hồ sơ'), val: p && p.tier ? (TIER[p.tier] ? T(TIER[p.tier]) : p.tier) : '' },
